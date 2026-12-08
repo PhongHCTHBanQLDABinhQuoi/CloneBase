@@ -28,7 +28,7 @@ const CSRF_VALUE: &str = "qtdh";
 const MAX_FAILED: i32 = 5;
 const LOCK_MINUTES: i32 = 15;
 
-fn csrf_ok(headers: &HeaderMap) -> bool {
+pub fn csrf_ok(headers: &HeaderMap) -> bool {
     headers
         .get(CSRF_HEADER)
         .and_then(|v| v.to_str().ok())
@@ -36,7 +36,7 @@ fn csrf_ok(headers: &HeaderMap) -> bool {
         .unwrap_or(false)
 }
 
-fn err(status: StatusCode, msg: &str) -> Response {
+pub fn err(status: StatusCode, msg: &str) -> Response {
     (status, Json(json!({ "error": msg }))).into_response()
 }
 

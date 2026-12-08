@@ -9,10 +9,13 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
+use platform_core::entity::EntityRegistry;
 use platform_core::{cache, config::Config, db, PgPool, RedisConn};
 use serde_json::{json, Value};
+use std::sync::Arc;
 
 mod auth;
+mod news;
 mod proxy;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
@@ -26,6 +29,10 @@ pub struct AppState {
     pub http: reqwest::Client,
     /// Upstream Node; rỗng ⇒ tắt proxy. Lấy từ `Config::node_upstream`.
     pub node_upstream: String,
+    /// Service module Bảng tin.
+    pub news: news::NewsService,
+    /// Sổ đăng ký thực thể per-object (file/comment). Mỗi module tự đăng ký loại của mình.
+    pub entities: Arc<EntityRegistry>,
 }
 
 #[tokio::main]
@@ -48,6 +55,8 @@ async fn main() -> anyhow::Result<()> {
     platform_core::migrate::run(&pg).await?;
     tracing::info!("gieo vai trò hệ thống...");
     platform_core::seed::seed_system_roles(&pg).await?;
+    tracing::info!("gieo quyền module news...");
+    news::seed_perms(&pg).await?;
 
     // Tạo admin đầu tiên nếu chưa có — ghi mật khẩu ra file MỘT LẦN (KHÔNG log mật khẩu).
     match platform_core::bootstrap::ensure_admin(&pg).await? {
@@ -73,12 +82,22 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("kết nối Redis...");
     let redis = cache::connect_redis(&cfg.redis_url).await?;
 
+    // Service module + sổ thực thể (mỗi module đăng ký loại của mình để per-object authz file/comment).
+    let news_svc = news::NewsService::new(pg.clone());
+    let mut registry = EntityRegistry::new();
+    registry.register(
+        "news_post",
+        Arc::new(news::NewsPostEntity::new(news_svc.clone())),
+    );
+
     let state = AppState {
         pg,
         redis,
         cookie_secure: cfg.cookie_secure,
         http: reqwest::Client::new(),
         node_upstream: cfg.node_upstream.clone(),
+        news: news_svc,
+        entities: Arc::new(registry),
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");
@@ -96,6 +115,10 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/auth/change-password", post(auth::change_password))
         // Route nền tảng (Rust sở hữu, namespace _platform) — minh hoạ enforcement phân quyền.
         .route("/api/_platform/users", get(auth::list_users))
+        // Kiểm quyền XEM một thực thể bất kỳ qua sổ thực thể per-object (loại chưa đăng ký ⇒ false).
+        .route("/api/_platform/can-view/{type}/{id}", get(entity_can_view))
+        // Module Bảng tin (đã port sang Rust) — các route khác vẫn rơi xuống fallback → Node.
+        .merge(news::routes())
         .fallback(proxy::proxy_handler)
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(
@@ -108,6 +131,17 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("bql-platform đang lắng nghe tại http://{}", cfg.bind_addr);
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// GET /api/_platform/can-view/{type}/{id} — người dùng hiện tại có quyền XEM thực thể này không
+/// (điều phối qua sổ thực thể per-object; loại chưa đăng ký ⇒ false). Hữu ích cho giao diện.
+async fn entity_can_view(
+    State(st): State<AppState>,
+    auth::AuthUser(user): auth::AuthUser,
+    axum::extract::Path((entity_type, id)): axum::extract::Path<(String, i64)>,
+) -> Json<Value> {
+    let can = st.entities.can_view(&user, &entity_type, id).await;
+    Json(json!({ "type": entity_type, "id": id, "can_view": can }))
 }
 
 /// GET /health — trả về trạng thái sống của PostgreSQL và Redis.
