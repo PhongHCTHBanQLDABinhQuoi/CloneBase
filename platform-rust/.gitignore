@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+.env
+*.log
+# Dữ liệu runtime — chứa file mật khẩu admin lần đầu, KHÔNG commit.
+/data/

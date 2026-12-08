@@ -1,0 +1,301 @@
+//! auth — tầng HTTP xác thực của gateway (Axum).
+//!
+//! Cung cấp:
+//!   * `auth_middleware` — đọc cookie `qtdh_sid`, tra phiên + nạp User vào request extensions.
+//!   * `AuthUser` — extractor lấy User đã xác thực (401 nếu chưa đăng nhập).
+//!   * handler `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`,
+//!     `POST /api/auth/change-password`.
+//!
+//! CSRF: mọi request đổi trạng thái phải mang header `X-Requested-With: qtdh` (giống Node).
+//! Khoá mềm: sai mật khẩu đủ `MAX_FAILED` lần ⇒ khoá `LOCK_MINUTES` phút.
+
+use axum::extract::{FromRequestParts, Request, State};
+use axum::http::request::Parts;
+use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
+use platform_core::{auth, rbac, User};
+use serde::Deserialize;
+use serde_json::json;
+use time::Duration;
+
+use crate::AppState;
+
+const CSRF_HEADER: &str = "x-requested-with";
+const CSRF_VALUE: &str = "qtdh";
+const MAX_FAILED: i32 = 5;
+const LOCK_MINUTES: i32 = 15;
+
+fn csrf_ok(headers: &HeaderMap) -> bool {
+    headers
+        .get(CSRF_HEADER)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v == CSRF_VALUE)
+        .unwrap_or(false)
+}
+
+fn err(status: StatusCode, msg: &str) -> Response {
+    (status, Json(json!({ "error": msg }))).into_response()
+}
+
+/// Dựng cookie phiên `qtdh_sid` (httpOnly, SameSite=Lax, path=/, hạn 7 ngày).
+fn session_cookie(token: &str, secure: bool) -> Cookie<'static> {
+    Cookie::build((auth::SESSION_COOKIE, token.to_owned()))
+        .http_only(true)
+        .same_site(SameSite::Lax)
+        .path("/")
+        .secure(secure)
+        .max_age(Duration::days(auth::SESSION_TTL_DAYS as i64))
+        .build()
+}
+
+// ── Middleware + extractor ──────────────────────────────────────────────────
+
+/// Đọc cookie phiên → tra `sessions` → nạp `User` vào `req.extensions`. Luôn gọi `next`
+/// (route công khai vẫn chạy; route cần quyền dùng extractor `AuthUser` để chặn).
+pub async fn auth_middleware(
+    State(st): State<AppState>,
+    jar: CookieJar,
+    mut req: Request,
+    next: Next,
+) -> Response {
+    if let Some(cookie) = jar.get(auth::SESSION_COOKIE) {
+        let token = cookie.value().to_string();
+        if let Ok(Some(uid)) = auth::lookup_session(&st.pg, &token).await {
+            if let Ok(Some(user)) = rbac::load_user(&st.pg, uid).await {
+                req.extensions_mut().insert(user);
+            }
+        }
+    }
+    next.run(req).await
+}
+
+/// Extractor: User đã xác thực (do `auth_middleware` đặt vào extensions). 401 nếu không có.
+pub struct AuthUser(pub User);
+
+impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
+    type Rejection = Response;
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        parts
+            .extensions
+            .get::<User>()
+            .cloned()
+            .map(AuthUser)
+            .ok_or_else(|| err(StatusCode::UNAUTHORIZED, "chưa đăng nhập"))
+    }
+}
+
+// ── Handlers ────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct LoginReq {
+    pub username: String,
+    pub password: String,
+}
+
+/// POST /api/auth/login — xác thực username/password, mở phiên, đặt cookie.
+pub async fn login(
+    State(st): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(body): Json<LoginReq>,
+) -> Response {
+    if !csrf_ok(&headers) {
+        return err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh");
+    }
+
+    // Node: username UNIQUE COLLATE NOCASE + login dùng lower(username). Chuẩn hoá về chữ thường.
+    let username = body.username.trim().to_lowercase();
+    let row: Option<(i64, String, bool, bool, bool, i32)> = match sqlx::query_as(
+        "SELECT id, password_hash, is_active, \
+                (locked_until IS NOT NULL AND locked_until > now()) AS locked, \
+                must_change_password, failed_logins \
+         FROM users WHERE username = $1",
+    )
+    .bind(&username)
+    .fetch_optional(&st.pg)
+    .await
+    {
+        Ok(r) => r,
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "lỗi truy vấn"),
+    };
+
+    // Thông báo chung để không lộ tài khoản nào tồn tại.
+    let Some((uid, phc, is_active, locked, must_change, _failed)) = row else {
+        return err(StatusCode::UNAUTHORIZED, "sai tài khoản hoặc mật khẩu");
+    };
+    if !is_active {
+        return err(StatusCode::FORBIDDEN, "tài khoản đã bị vô hiệu hoá");
+    }
+    if locked {
+        return err(
+            StatusCode::TOO_MANY_REQUESTS,
+            "tài khoản tạm khoá do đăng nhập sai nhiều lần, thử lại sau",
+        );
+    }
+
+    if !auth::verify_password(&body.password, &phc) {
+        // tăng đếm sai; đạt ngưỡng ⇒ khoá mềm.
+        let _ = sqlx::query(
+            "UPDATE users SET failed_logins = failed_logins + 1, \
+             locked_until = CASE WHEN failed_logins + 1 >= $2 \
+                                 THEN now() + ($3 * INTERVAL '1 minute') \
+                                 ELSE locked_until END \
+             WHERE id = $1",
+        )
+        .bind(uid)
+        .bind(MAX_FAILED)
+        .bind(LOCK_MINUTES)
+        .execute(&st.pg)
+        .await;
+        return err(StatusCode::UNAUTHORIZED, "sai tài khoản hoặc mật khẩu");
+    }
+
+    // Thành công: reset đếm sai + mở phiên.
+    let _ = sqlx::query("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1")
+        .bind(uid)
+        .execute(&st.pg)
+        .await;
+
+    // Nâng cấp hash scrypt cũ (Node) sang Argon2id — trong suốt với người dùng.
+    if auth::needs_rehash(&phc) {
+        if let Ok(new_hash) = auth::hash_password(&body.password) {
+            let _ = sqlx::query("UPDATE users SET password_hash = $2 WHERE id = $1")
+                .bind(uid)
+                .bind(&new_hash)
+                .execute(&st.pg)
+                .await;
+        }
+    }
+
+    let token = match auth::create_session(&st.pg, uid).await {
+        Ok(t) => t,
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "không tạo được phiên"),
+    };
+    let user = match rbac::load_user(&st.pg, uid).await {
+        Ok(Some(u)) => u,
+        _ => return err(StatusCode::INTERNAL_SERVER_ERROR, "không nạp được người dùng"),
+    };
+
+    let jar = jar.add(session_cookie(&token, st.cookie_secure));
+    (
+        jar,
+        Json(json!({
+            "id": user.id,
+            "username": user.username,
+            "is_admin": user.is_admin,
+            "perms": user.perms,
+            "must_change_password": must_change,
+        })),
+    )
+        .into_response()
+}
+
+/// POST /api/auth/logout — huỷ phiên + xoá cookie.
+pub async fn logout(State(st): State<AppState>, jar: CookieJar, headers: HeaderMap) -> Response {
+    if !csrf_ok(&headers) {
+        return err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh");
+    }
+    if let Some(c) = jar.get(auth::SESSION_COOKIE) {
+        let _ = auth::destroy_session(&st.pg, c.value()).await;
+    }
+    let removal = Cookie::build((auth::SESSION_COOKIE, "")).path("/").build();
+    let jar = jar.remove(removal);
+    (jar, Json(json!({ "ok": true }))).into_response()
+}
+
+/// GET /api/auth/me — thông tin người dùng hiện tại.
+pub async fn me(State(st): State<AppState>, AuthUser(user): AuthUser) -> Response {
+    let must_change: Option<bool> =
+        sqlx::query_scalar("SELECT must_change_password FROM users WHERE id = $1")
+            .bind(user.id)
+            .fetch_optional(&st.pg)
+            .await
+            .ok()
+            .flatten();
+    Json(json!({
+        "id": user.id,
+        "username": user.username,
+        "is_admin": user.is_admin,
+        "perms": user.perms,
+        "must_change_password": must_change.unwrap_or(false),
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
+pub struct ChangePwReq {
+    pub old_password: String,
+    pub new_password: String,
+}
+
+/// POST /api/auth/change-password — đổi mật khẩu; vô hiệu hoá các phiên KHÁC.
+pub async fn change_password(
+    State(st): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    AuthUser(user): AuthUser,
+    Json(body): Json<ChangePwReq>,
+) -> Response {
+    if !csrf_ok(&headers) {
+        return err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh");
+    }
+    if auth::validate_password_policy(&body.new_password).is_err() {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "mật khẩu mới không đạt: tối thiểu 8 ký tự, có cả chữ và số",
+        );
+    }
+
+    let phc: Option<String> = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+        .bind(user.id)
+        .fetch_optional(&st.pg)
+        .await
+        .ok()
+        .flatten();
+    let Some(phc) = phc else {
+        return err(StatusCode::UNAUTHORIZED, "chưa đăng nhập");
+    };
+    if !auth::verify_password(&body.old_password, &phc) {
+        return err(StatusCode::UNAUTHORIZED, "mật khẩu hiện tại không đúng");
+    }
+
+    let new_hash = match auth::hash_password(&body.new_password) {
+        Ok(h) => h,
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "không băm được mật khẩu"),
+    };
+    if sqlx::query(
+        "UPDATE users SET password_hash = $2, must_change_password = FALSE, updated_at = now() \
+         WHERE id = $1",
+    )
+    .bind(user.id)
+    .bind(&new_hash)
+    .execute(&st.pg)
+    .await
+    .is_err()
+    {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "không cập nhật được mật khẩu");
+    }
+
+    // Vô hiệu hoá các phiên khác (giữ phiên hiện tại).
+    match jar.get(auth::SESSION_COOKIE).map(|c| auth::hash_token(c.value())) {
+        Some(current) => {
+            let _ = sqlx::query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2")
+                .bind(user.id)
+                .bind(current)
+                .execute(&st.pg)
+                .await;
+        }
+        None => {
+            let _ = sqlx::query("DELETE FROM sessions WHERE user_id = $1")
+                .bind(user.id)
+                .execute(&st.pg)
+                .await;
+        }
+    }
+
+    Json(json!({ "ok": true })).into_response()
+}

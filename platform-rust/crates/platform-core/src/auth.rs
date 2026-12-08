@@ -1,0 +1,241 @@
+//! auth — băm mật khẩu (Argon2id) + phiên đăng nhập.
+//!
+//! Port từ `server/core/auth.js` của bản Node, nâng cấp:
+//!   * Node dùng scrypt (`scrypt$N$r$p$salt$hash`); bản này dùng **Argon2id** (PHC string).
+//!   * Phiên: token ngẫu nhiên 32 byte (→ hex) đặt trong cookie `qtdh_sid`
+//!     (httpOnly, SameSite=Lax); CSDL chỉ lưu SHA-256(token) ở `sessions.token_hash`.
+//!
+//! `verify_password` hiện chỉ hiểu Argon2id. Đọc hash scrypt cũ của bản Node là việc
+//! của `platform-migrate` (TODO): parse `scrypt$...`, verify bằng scrypt, rồi rehash
+//! sang Argon2id ngay khi user đăng nhập lần đầu. Chưa cần ở bước Core (PG còn trống).
+
+// argon2 0.6 re-export các trait + kiểu PasswordHash (= phc::PasswordHash) ở crate-root.
+use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
+use base64::engine::general_purpose::STANDARD as B64;
+use base64::Engine as _;
+use sha2::{Digest, Sha256};
+use sqlx::PgPool;
+
+/// Thời hạn phiên (ngày). Node dùng 7 ngày trượt (sliding); giữ nguyên.
+pub const SESSION_TTL_DAYS: i32 = 7;
+
+/// Tên cookie phiên — GIỮ NGUYÊN như bản Node để tương thích khi chạy song song
+/// (strangler-fig: gateway Rust và app Node chia sẻ cùng khái niệm phiên sau này).
+pub const SESSION_COOKIE: &str = "qtdh_sid";
+
+#[derive(Debug, thiserror::Error)]
+pub enum AuthError {
+    #[error("băm mật khẩu thất bại: {0}")]
+    Hash(String),
+    #[error("mật khẩu không đạt: tối thiểu 8 ký tự, có cả chữ và số")]
+    WeakPassword,
+    #[error(transparent)]
+    Db(#[from] sqlx::Error),
+}
+
+/// Băm mật khẩu bằng Argon2id (tham số mặc định của crate `argon2`, đã là Argon2id).
+///
+/// `hash_password` tự sinh salt 16 byte từ OS RNG (feature `getrandom` của argon2, bật mặc định).
+/// Trả về PHC string `$argon2id$v=19$m=...,t=...,p=...$<salt>$<hash>` để lưu `users.password_hash`.
+pub fn hash_password(plain: &str) -> Result<String, AuthError> {
+    let phc = Argon2::default()
+        .hash_password(plain.as_bytes())
+        .map_err(|e| AuthError::Hash(e.to_string()))?;
+    Ok(phc.to_string())
+}
+
+/// Xác minh mật khẩu với giá trị đã lưu. Hiểu CẢ hai định dạng:
+///   * `scrypt$N$r$p$salt(b64)$hash(b64)` — hash cũ do bản Node tạo (verify tương thích);
+///   * PHC Argon2id — hash mới.
+/// Trả `false` nếu không khớp hoặc chuỗi hỏng. Sau khi login đúng bằng hash scrypt, nên gọi
+/// [`needs_rehash`] để nâng cấp sang Argon2id (xem login handler ở platform-web).
+pub fn verify_password(plain: &str, stored: &str) -> bool {
+    if let Some(result) = verify_scrypt_legacy(plain, stored) {
+        return result;
+    }
+    match PasswordHash::new(stored) {
+        Ok(parsed) => Argon2::default()
+            .verify_password(plain.as_bytes(), &parsed)
+            .is_ok(),
+        Err(_) => false,
+    }
+}
+
+/// `true` nếu hash đã lưu KHÔNG phải Argon2id (ví dụ scrypt cũ của Node) ⇒ nên rehash sang
+/// Argon2id sau khi xác thực đúng, để dần loại bỏ scrypt.
+pub fn needs_rehash(stored: &str) -> bool {
+    !stored.starts_with("$argon2")
+}
+
+/// Verify hash scrypt định dạng Node. Trả `Some(bool)` nếu `stored` đúng định dạng `scrypt$...`,
+/// `None` nếu không phải (để caller thử Argon2). So khớp hằng-thời-gian.
+fn verify_scrypt_legacy(plain: &str, stored: &str) -> Option<bool> {
+    let rest = stored.strip_prefix("scrypt$")?;
+    let mut it = rest.split('$');
+    let n: u64 = it.next()?.parse().ok()?;
+    let r: u32 = it.next()?.parse().ok()?;
+    let p: u32 = it.next()?.parse().ok()?;
+    let salt = B64.decode(it.next()?).ok()?;
+    let expected = B64.decode(it.next()?).ok()?;
+    if it.next().is_some() {
+        return Some(false); // thừa trường ⇒ chuỗi hỏng
+    }
+    if n < 2 || !n.is_power_of_two() {
+        return Some(false);
+    }
+    let log_n = n.trailing_zeros() as u8; // 16384 → 14
+    // scrypt 0.12: Params::new(log_n, r, p); độ dài khoá = độ dài buffer output bên dưới.
+    let params = scrypt::Params::new(log_n, r, p).ok()?;
+    let mut out = vec![0u8; expected.len()];
+    if scrypt::scrypt(plain.as_bytes(), &salt, &params, &mut out).is_err() {
+        return Some(false);
+    }
+    Some(ct_eq(&out, &expected))
+}
+
+/// So sánh hằng-thời-gian (chống timing attack).
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+/// Chính sách mật khẩu tối thiểu (khớp bản Node): ≥ 8 ký tự, có ít nhất 1 chữ và 1 số.
+pub fn validate_password_policy(pw: &str) -> Result<(), AuthError> {
+    let has_letter = pw.chars().any(|c| c.is_alphabetic());
+    let has_digit = pw.chars().any(|c| c.is_ascii_digit());
+    if pw.chars().count() >= 8 && has_letter && has_digit {
+        Ok(())
+    } else {
+        Err(AuthError::WeakPassword)
+    }
+}
+
+/// Sinh token phiên: 32 byte ngẫu nhiên → hex (64 ký tự). Đây là giá trị đặt vào cookie.
+pub fn new_session_token() -> Result<String, AuthError> {
+    let mut b = [0u8; 32];
+    getrandom::fill(&mut b).map_err(|e| AuthError::Hash(e.to_string()))?;
+    Ok(hex::encode(b))
+}
+
+/// SHA-256(token) → hex. CSDL chỉ lưu giá trị này, không bao giờ lưu token thật.
+pub fn hash_token(token: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(token.as_bytes());
+    hex::encode(h.finalize())
+}
+
+/// Tạo phiên cho `user_id`, trả về **token thật** để caller đặt vào cookie `qtdh_sid`.
+/// Hạn phiên tính bằng SQL (`now() + N ngày`) nên không cần kiểu thời gian ở Rust.
+pub async fn create_session(pool: &PgPool, user_id: i64) -> Result<String, AuthError> {
+    let token = new_session_token()?;
+    let token_hash = hash_token(&token);
+    sqlx::query(
+        "INSERT INTO sessions (token_hash, user_id, expires_at) \
+         VALUES ($1, $2, now() + ($3 * INTERVAL '1 day'))",
+    )
+    .bind(&token_hash)
+    .bind(user_id)
+    .bind(SESSION_TTL_DAYS)
+    .execute(pool)
+    .await?;
+    Ok(token)
+}
+
+/// Tra phiên từ token (giá trị cookie). Trả `Some(user_id)` nếu phiên còn hạn.
+/// Đồng thời gia hạn trượt + cập nhật `last_seen_at` (giống Node).
+pub async fn lookup_session(pool: &PgPool, token: &str) -> Result<Option<i64>, AuthError> {
+    let token_hash = hash_token(token);
+    let row: Option<(i64,)> = sqlx::query_as(
+        "UPDATE sessions \
+         SET last_seen_at = now(), expires_at = now() + ($2 * INTERVAL '1 day') \
+         WHERE token_hash = $1 AND expires_at > now() \
+         RETURNING user_id",
+    )
+    .bind(&token_hash)
+    .bind(SESSION_TTL_DAYS)
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|r| r.0))
+}
+
+/// Xoá phiên (đăng xuất). Idempotent.
+pub async fn destroy_session(pool: &PgPool, token: &str) -> Result<(), AuthError> {
+    let token_hash = hash_token(token);
+    sqlx::query("DELETE FROM sessions WHERE token_hash = $1")
+        .bind(&token_hash)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hash_then_verify_roundtrip() {
+        let phc = hash_password("matkhau123").expect("hash ok");
+        assert!(phc.starts_with("$argon2id$"), "phải là PHC Argon2id: {phc}");
+        assert!(verify_password("matkhau123", &phc));
+        assert!(!verify_password("saibet", &phc));
+    }
+
+    #[test]
+    fn two_hashes_of_same_password_differ() {
+        // salt ngẫu nhiên ⇒ hai PHC khác nhau nhưng cùng verify đúng.
+        let a = hash_password("matkhau123").unwrap();
+        let b = hash_password("matkhau123").unwrap();
+        assert_ne!(a, b);
+        assert!(verify_password("matkhau123", &a));
+        assert!(verify_password("matkhau123", &b));
+    }
+
+    #[test]
+    fn verify_rejects_garbage_hash() {
+        // chuỗi hỏng ⇒ false, không panic.
+        assert!(!verify_password("x", "không-phải-phc"));
+        assert!(!verify_password("x", "scrypt$16384$8$1$@@@$@@@")); // base64 hỏng
+    }
+
+    #[test]
+    fn verify_node_scrypt_vector() {
+        // Hash THẬT do Node sinh (crypto.scryptSync, N=16384 r=8 p=1 keylen=64) cho "Test@12345".
+        const NODE_HASH: &str = "scrypt$16384$8$1$CluqoKGddTztUY7IHsawlA==$NxB2kDYbPZakA9URFFoaUjH1fWp6GfTddZyJ1HSIiEgmLNqfooTF/aO9CUKd9D965u0IzK/QkDCm0oMwqCvJqA==";
+        assert!(verify_password("Test@12345", NODE_HASH), "phải verify được hash scrypt của Node");
+        assert!(!verify_password("Test@12346", NODE_HASH), "mật khẩu sai phải trượt");
+        assert!(needs_rehash(NODE_HASH), "scrypt cần rehash sang Argon2id");
+    }
+
+    #[test]
+    fn argon2_does_not_need_rehash() {
+        let phc = hash_password("matkhau123").unwrap();
+        assert!(!needs_rehash(&phc));
+    }
+
+    #[test]
+    fn password_policy() {
+        assert!(validate_password_policy("abc12345").is_ok());
+        assert!(validate_password_policy("short1").is_err()); // < 8
+        assert!(validate_password_policy("khongchuso").is_err()); // thiếu số
+        assert!(validate_password_policy("12345678").is_err()); // thiếu chữ
+    }
+
+    #[test]
+    fn token_is_64_hex_chars_and_hash_is_deterministic() {
+        let t = new_session_token().unwrap();
+        assert_eq!(t.len(), 64);
+        assert!(t.chars().all(|c| c.is_ascii_hexdigit()));
+        // SHA-256 → 32 byte → 64 hex; cùng input ⇒ cùng hash.
+        let h1 = hash_token(&t);
+        let h2 = hash_token(&t);
+        assert_eq!(h1, h2);
+        assert_eq!(h1.len(), 64);
+        assert_ne!(h1, t); // hash khác token thật
+    }
+}
