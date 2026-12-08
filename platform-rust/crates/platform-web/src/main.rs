@@ -94,6 +94,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/auth/logout", post(auth::logout))
         .route("/api/auth/me", get(auth::me))
         .route("/api/auth/change-password", post(auth::change_password))
+        // Route nền tảng (Rust sở hữu, namespace _platform) — minh hoạ enforcement phân quyền.
+        .route("/api/_platform/users", get(auth::list_users))
         .fallback(proxy::proxy_handler)
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(

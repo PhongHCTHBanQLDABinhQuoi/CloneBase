@@ -18,7 +18,7 @@ use axum::Json;
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use platform_core::{auth, rbac, User};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 use time::Duration;
 
 use crate::AppState;
@@ -298,4 +298,43 @@ pub async fn change_password(
     }
 
     Json(json!({ "ok": true })).into_response()
+}
+
+// ── Phân quyền per-request (requirePerm) ─────────────────────────────────────
+
+/// Chặn nếu `user` KHÔNG có `perm` (admin giữ `*` nên luôn qua). Trả `Err(403)` để handler
+/// dùng toán tử `?`. Handler được bảo vệ nên khai báo trả `Result<Response, Response>`
+/// (cả Ok lẫn Err đều `IntoResponse`). Đây là bản Rust của `requirePerm` bên Node.
+pub fn forbid_unless(user: &User, perm: &str) -> Result<(), Response> {
+    if user.can(perm) {
+        Ok(())
+    } else {
+        Err(err(
+            StatusCode::FORBIDDEN,
+            "bạn không có quyền dùng chức năng này",
+        ))
+    }
+}
+
+/// GET /api/_platform/users — liệt kê người dùng (cần quyền `admin.users.view`; admin `*` qua).
+/// Namespace `_platform` do gateway Rust sở hữu — KHÔNG đụng/đè module nào của Node.
+/// Đây cũng là route đầu tiên minh hoạ enforcement phân quyền trên dữ liệu thật trong PG.
+pub async fn list_users(
+    State(st): State<AppState>,
+    AuthUser(user): AuthUser,
+) -> Result<Response, Response> {
+    forbid_unless(&user, "admin.users.view")?;
+    let rows: Vec<(i64, String, String, bool)> = sqlx::query_as(
+        "SELECT id, username, full_name, is_active FROM users ORDER BY username",
+    )
+    .fetch_all(&st.pg)
+    .await
+    .map_err(|_| err(StatusCode::INTERNAL_SERVER_ERROR, "lỗi truy vấn"))?;
+    let users: Vec<Value> = rows
+        .into_iter()
+        .map(|(id, username, full_name, is_active)| {
+            json!({ "id": id, "username": username, "full_name": full_name, "is_active": is_active })
+        })
+        .collect();
+    Ok(Json(json!({ "users": users })).into_response())
 }
