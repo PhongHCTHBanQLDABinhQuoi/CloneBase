@@ -26,12 +26,24 @@ pub async fn load_user(pool: &PgPool, user_id: i64) -> Result<Option<User>, sqlx
         return Ok(None);
     };
 
+    // Quyền = hợp quyền của vai trò GÁN TRỰC TIẾP (user_roles) + vai trò THỪA HƯỞNG qua nhóm
+    // người dùng (user_group_*). Vai trò admin KHÔNG bao giờ thừa hưởng qua nhóm (`r.code <> 'admin'`)
+    // ⇒ là thành viên nhóm không thể lên admin. Khớp `rbac.js::loadUser`.
     let perm_rows: Vec<(String,)> = sqlx::query_as(
-        "SELECT DISTINCT p.code \
-         FROM user_roles ur \
-         JOIN role_permissions rp ON rp.role_id = ur.role_id \
-         JOIN permissions p        ON p.id = rp.permission_id \
-         WHERE ur.user_id = $1",
+        "WITH role_ids AS ( \
+             SELECT role_id FROM user_roles WHERE user_id = $1 \
+             UNION \
+             SELECT gr.role_id \
+               FROM user_group_members m \
+               JOIN user_groups g      ON g.id = m.group_id AND g.deleted_at IS NULL \
+               JOIN user_group_roles gr ON gr.group_id = m.group_id \
+               JOIN roles r             ON r.id = gr.role_id \
+              WHERE m.user_id = $1 AND r.code <> 'admin' \
+         ) \
+         SELECT DISTINCT p.code \
+           FROM role_ids ri \
+           JOIN role_permissions rp ON rp.role_id = ri.role_id \
+           JOIN permissions p        ON p.id = rp.permission_id",
     )
     .bind(id)
     .fetch_all(pool)

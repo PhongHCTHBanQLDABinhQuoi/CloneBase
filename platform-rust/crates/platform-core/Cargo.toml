@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 argon2 = "0.6.0"
+async-trait = "0.1.89"
 base64 = "0.23.1"
 getrandom = "0.4.4"
 hex = "0.4.3"
@@ -17,3 +18,6 @@ sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
 thiserror = "2.0.21"
 tracing = "0.1.44"
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["macros", "rt"] }

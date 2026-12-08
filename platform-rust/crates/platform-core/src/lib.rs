@@ -11,6 +11,8 @@ pub mod bootstrap;
 pub mod cache;
 pub mod config;
 pub mod db;
+pub mod entity;
+pub mod files;
 pub mod migrate;
 pub mod rbac;
 pub mod scope;
