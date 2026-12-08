@@ -1,0 +1,268 @@
+﻿STT,Module,Chức năng,Chức năng con,Quyền sử dụng,Mức độ ưu tiên,Trạng thái triển khai
+1,Base Account → M01 Quản trị hệ thống,Xác thực,"Đăng nhập, đăng xuất",VC,Cao,GĐ1 – Đã xây dựng
+2,Base Account → M01 Quản trị hệ thống,Xác thực,Khóa tài khoản tạm thời sau 5 lần nhập sai mật khẩu; QTHT mở khóa,VC; QTHT (mở khóa),Cao,GĐ1 – Đã xây dựng
+3,Base Account → M01 Quản trị hệ thống,Xác thực,Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên,VC,Cao,GĐ1 – Đã xây dựng
+4,Base Account → M01 Quản trị hệ thống,Xác thực,Tự đổi mật khẩu,VC,Cao,GĐ1 – Đã xây dựng
+5,Base Account → M01 Quản trị hệ thống,Xác thực,Tự khôi phục mật khẩu quên qua email,VC,Trung bình,GĐ2 – Kế hoạch
+6,Base Account → M01 Quản trị hệ thống,Xác thực,Xác thực hai lớp (2FA) bằng ứng dụng tạo mã,VC; QTHT (bắt buộc theo vai trò),Trung bình,GĐ2 – Kế hoạch
+7,Base Account → M01 Quản trị hệ thống,Xác thực,Đăng nhập một lần (SSO) với hệ thống khác,QTHT,Thấp,GĐ3 – Kế hoạch
+8,Base Account → M01 Quản trị hệ thống,Quản lý tài khoản,"Thêm mới, sửa thông tin tài khoản (họ tên, email, điện thoại)",QTHT,Cao,GĐ1 – Đã xây dựng
+9,Base Account → M01 Quản trị hệ thống,Quản lý tài khoản,"Khóa/mở khóa tài khoản (nghỉ việc, chuyển công tác)",QTHT,Cao,GĐ1 – Đã xây dựng
+10,Base Account → M01 Quản trị hệ thống,Quản lý tài khoản,Đặt lại mật khẩu cho người dùng,QTHT,Cao,GĐ1 – Đã xây dựng
+11,Base Account → M01 Quản trị hệ thống,Quản lý tài khoản,"Gán vai trò, phòng ban, chức danh cho tài khoản",QTHT,Cao,GĐ1 – Đã xây dựng
+12,Base Account → M01 Quản trị hệ thống,Quản lý tài khoản,Nhập danh sách tài khoản từ tệp CSV,QTHT,Trung bình,GĐ1 – Đã xây dựng
+13,Base Account → M01 Quản trị hệ thống,Quản lý tài khoản,"Cập nhật thông tin, khóa, đặt lại mật khẩu hàng loạt",QTHT,Thấp,GĐ2 – Kế hoạch
+14,Base Account → M01 Quản trị hệ thống,Quản lý tài khoản,"Tài khoản khách (tư vấn, nhà thầu) với quyền giới hạn",QTHT,Thấp,GĐ3 – Kế hoạch
+15,Base Account → M01 Quản trị hệ thống,Thông tin cá nhân,"Người dùng tự cập nhật ảnh đại diện, số điện thoại; thiết lập quyền xem thông tin cá nhân của người khác",VC; QTHT,Trung bình,"GĐ1 – Xây dựng một phần (tự cập nhật điện thoại, email, màu ảnh đại diện; chưa tải ảnh đại diện, chưa thiết lập quyền xem thông tin)"
+16,Base Account → M01 Quản trị hệ thống,Cơ cấu tổ chức,"Phòng ban dạng cây (thêm, sửa, xóa, đơn vị cha – con)",QTHT,Cao,GĐ1 – Đã xây dựng
+17,Base Account → M01 Quản trị hệ thống,Cơ cấu tổ chức,Gán trưởng phòng và lãnh đạo Ban phụ trách cho từng phòng,QTHT,Cao,GĐ1 – Đã xây dựng
+18,Base Account → M01 Quản trị hệ thống,Cơ cấu tổ chức,Danh mục chức danh,QTHT,Cao,GĐ1 – Đã xây dựng
+19,Base Account → M01 Quản trị hệ thống,Cơ cấu tổ chức,Sơ đồ tổ chức trực quan,VC (xem); QTHT (cập nhật),Trung bình,GĐ1 – Đã xây dựng
+20,Base Account → M01 Quản trị hệ thống,Cơ cấu tổ chức,"Nhóm người dùng ngoài phòng ban (tổ công tác, ban chỉ đạo)",QTHT,Thấp,GĐ2 – Kế hoạch
+21,Base Account → M01 Quản trị hệ thống,Cơ cấu tổ chức,"Vị trí việc làm (bản mô tả, khung năng lực, định biên)",QTHT; CBNS,Trung bình,GĐ2 – Kế hoạch
+22,Base Account → M01 Quản trị hệ thống,Phân quyền,"Danh mục vai trò (thêm, sửa, ngừng dùng)",QTHT,Cao,GĐ1 – Đã xây dựng
+23,Base Account → M01 Quản trị hệ thống,Phân quyền,Ma trận phân quyền vai trò × chức năng × thao tác,QTHT,Cao,GĐ1 – Đã xây dựng
+24,Base Account → M01 Quản trị hệ thống,Phân quyền,Giao quyền quản trị riêng từng phân hệ (tương đương App Admin) qua vai trò,QTHT,Trung bình,GĐ1 – Đã xây dựng
+25,Base Account → M01 Quản trị hệ thống,Cấu hình hệ thống,"Thông tin đơn vị (tên, địa chỉ, biểu trưng)",QTHT,Cao,"GĐ1 – Xây dựng một phần (cấu hình tên, địa chỉ, điện thoại, email đơn vị; biểu trưng cố định, chưa thay được trên giao diện)"
+26,Base Account → M01 Quản trị hệ thống,Cấu hình hệ thống,"Giờ làm việc (dùng tính hạn xử lý, ngày công)",QTHT,Cao,GĐ1 – Đã xây dựng
+27,Base Account → M01 Quản trị hệ thống,Cấu hình hệ thống,"Danh mục ngày nghỉ lễ, Tết theo năm",QTHT,Cao,GĐ1 – Đã xây dựng
+28,Base Account → M01 Quản trị hệ thống,Nhật ký & an toàn dữ liệu,"Nhật ký hoạt động (người, thao tác, đối tượng, thời điểm) và tra cứu",QTHT,Cao,GĐ1 – Đã xây dựng
+29,Base Account → M01 Quản trị hệ thống,Nhật ký & an toàn dữ liệu,Sao lưu thủ công và sao lưu tự động hằng ngày,QTHT,Cao,GĐ1 – Đã xây dựng
+30,Base Account → M01 Quản trị hệ thống,Nhật ký & an toàn dữ liệu,Phục hồi dữ liệu từ bản sao lưu,QTHT,Cao,GĐ1 – Đã xây dựng
+31,Base Account → M01 Quản trị hệ thống,Thông báo,"Thông báo realtime trong hệ thống (chuông, số chưa đọc, đánh dấu đã đọc)",VC,Cao,GĐ1 – Đã xây dựng
+32,Base Account → M01 Quản trị hệ thống,Thông báo,Thông báo qua email,VC,Trung bình,GĐ2 – Kế hoạch
+33,Base Account → M01 Quản trị hệ thống,Thông báo,"Thông báo qua Zalo, thông báo đẩy trên di động",VC,Trung bình,GĐ3 – Kế hoạch
+34,Base Account → M01 Quản trị hệ thống,Tiện ích chung,"Tìm kiếm toàn cục (công việc, văn bản, đề xuất, người, tài liệu)",VC (theo quyền),Trung bình,GĐ1 – Đã xây dựng
+35,Base Account → M01 Quản trị hệ thống,Tiện ích chung,Danh bạ nội bộ,VC,Trung bình,GĐ1 – Đã xây dựng
+36,Base Account → M01 Quản trị hệ thống,Tiện ích chung,"Trang tổng quan cá nhân (việc cần làm, đề xuất chờ duyệt, lịch họp, thông báo)",VC,Cao,GĐ1 – Đã xây dựng
+37,Base Account → M01 Quản trị hệ thống,Tiện ích chung,Ứng dụng di động (iOS/Android),VC,Trung bình,GĐ3 – Kế hoạch
+38,Base Account → M01 Quản trị hệ thống,Tích hợp,"API, webhook kết nối hệ thống ngoài",QTHT,Thấp,GĐ3 – Kế hoạch
+39,Base Wework → M02 Công việc,Dự án / nhóm công việc,Tạo dự án/nhóm công việc (theo phòng hoặc theo dự án có thời hạn),BGĐ; TP; QTHT,Cao,GĐ1 – Đã xây dựng
+40,Base Wework → M02 Công việc,Dự án / nhóm công việc,Quản lý thành viên và người quản lý dự án/nhóm,Quản lý dự án/nhóm,Cao,GĐ1 – Đã xây dựng
+41,Base Wework → M02 Công việc,Dự án / nhóm công việc,"Nhóm việc trong dự án (tạo, sửa, sắp xếp)",Quản lý dự án/nhóm,Trung bình,GĐ1 – Đã xây dựng
+42,Base Wework → M02 Công việc,Dự án / nhóm công việc,"Đóng/mở lại, lưu trữ dự án/nhóm; mốc (milestone) dự án",Quản lý dự án/nhóm,Trung bình,"GĐ1 – Xây dựng một phần (có đóng/mở lại, xóa dự án; chưa có mốc (milestone) dự án)"
+43,Base Wework → M02 Công việc,Dự án / nhóm công việc,Trường dữ liệu tùy chỉnh; phân quyền xem công việc trong dự án (công khai/riêng tư),Quản lý dự án/nhóm,Trung bình,GĐ1 – Xây dựng một phần (có phạm vi xem dự án: thành viên/phòng/toàn cơ quan; chưa có trường tùy chỉnh)
+44,Base Wework → M02 Công việc,Dự án / nhóm công việc,"Tạo dự án từ mẫu, nhân bản dự án",Quản lý dự án/nhóm,Thấp,GĐ3 – Kế hoạch
+45,Base Wework → M02 Công việc,Giao việc,"Tạo công việc và giao việc (tên, mô tả, người giao)","Người giao việc (BGĐ, TP, VC theo quyền)",Cao,GĐ1 – Đã xây dựng
+46,Base Wework → M02 Công việc,Giao việc,Chỉ định một người chủ trì duy nhất,Người giao việc,Cao,GĐ1 – Đã xây dựng
+47,Base Wework → M02 Công việc,Giao việc,"Chỉ định người phối hợp, người theo dõi",Người giao việc; Người chủ trì (thêm người theo dõi),Cao,GĐ1 – Đã xây dựng
+48,Base Wework → M02 Công việc,Giao việc,"Ngày bắt đầu, hạn hoàn thành, mức độ ưu tiên",Người giao việc,Cao,GĐ1 – Đã xây dựng
+49,Base Wework → M02 Công việc,Giao việc,Sản phẩm đầu ra yêu cầu,Người giao việc,Cao,GĐ1 – Đã xây dựng
+50,Base Wework → M02 Công việc,Giao việc,"Công việc lặp lại định kỳ (báo cáo tuần, tháng)",Người giao việc,Trung bình,GĐ2 – Kế hoạch
+51,Base Wework → M02 Công việc,Giao việc,Ủy quyền cho người khác giao việc thay,BGĐ; TP,Thấp,GĐ2 – Kế hoạch
+52,Base Wework → M02 Công việc,Giao việc,Công việc phụ thuộc (việc sau chỉ bắt đầu khi xong việc trước),Quản lý dự án/nhóm,Thấp,GĐ3 – Kế hoạch
+53,Base Wework → M02 Công việc,Cấu trúc công việc,Công việc con,Người giao việc; Người chủ trì,Cao,GĐ1 – Đã xây dựng
+54,Base Wework → M02 Công việc,Cấu trúc công việc,Checklist (danh sách đầu mục kiểm tra),Người chủ trì,Trung bình,GĐ1 – Đã xây dựng
+55,Base Wework → M02 Công việc,Trao đổi,"Bình luận, đính kèm tệp trong công việc",Người tham gia công việc,Cao,GĐ1 – Đã xây dựng
+56,Base Wework → M02 Công việc,Thực hiện & hoàn thành,Cập nhật % tiến độ,Người chủ trì,Cao,GĐ1 – Đã xây dựng
+57,Base Wework → M02 Công việc,Thực hiện & hoàn thành,"Báo cáo kết quả (nội dung, tệp sản phẩm) và trình duyệt hoàn thành",Người chủ trì,Cao,GĐ1 – Đã xây dựng
+58,Base Wework → M02 Công việc,Thực hiện & hoàn thành,"Duyệt hoàn thành hoặc trả lại, kèm đánh giá chất lượng",Người giao việc,Cao,GĐ1 – Đã xây dựng
+59,Base Wework → M02 Công việc,Thực hiện & hoàn thành,Đề nghị gia hạn và duyệt gia hạn,Người chủ trì (đề nghị); Người giao việc (duyệt),Cao,GĐ1 – Đã xây dựng
+60,Base Wework → M02 Công việc,Thực hiện & hoàn thành,Lịch sử thay đổi công việc,Người tham gia công việc,Trung bình,GĐ1 – Đã xây dựng
+61,Base Wework → M02 Công việc,Thực hiện & hoàn thành,"Nhân bản, di chuyển công việc sang dự án khác; thiết lập quyền sửa, xóa theo dự án",Quản lý dự án/nhóm,Thấp,"GĐ1 – Xây dựng một phần (có chuyển công việc sang dự án khác khi sửa; chưa có nhân bản, thiết lập quyền sửa/xóa theo dự án)"
+62,Base Wework → M02 Công việc,Nhắc việc,Nhắc việc sắp đến hạn tự động,Hệ thống → Người chủ trì,Cao,GĐ1 – Đã xây dựng
+63,Base Wework → M02 Công việc,Nhắc việc,Thông báo quá hạn tự động,"Hệ thống → Người chủ trì, Người giao việc",Cao,GĐ1 – Đã xây dựng
+64,Base Wework → M02 Công việc,Nhắc việc,Đưa công việc vào lịch Google/iOS,VC,Thấp,GĐ3 – Kế hoạch
+65,Base Wework → M02 Công việc,Hiển thị,Dạng danh sách và dạng Kanban,VC,Cao,GĐ1 – Đã xây dựng
+66,Base Wework → M02 Công việc,Hiển thị,Dạng Gantt và dạng lịch tháng,VC,Trung bình,GĐ2 – Kế hoạch
+67,Base Wework → M02 Công việc,Hiển thị,"""Việc của tôi"": tôi chủ trì / tôi giao / tôi phối hợp, theo dõi",VC,Cao,GĐ1 – Đã xây dựng
+68,Base Wework → M02 Công việc,Hiển thị,"Bộ lọc theo trạng thái, hạn, người, dự án, mức ưu tiên",VC,Cao,GĐ1 – Đã xây dựng
+69,Base Wework → M02 Công việc,Hiển thị,Lưu chế độ xem/bộ lọc tùy chỉnh,VC,Thấp,GĐ2 – Kế hoạch
+70,Base Wework → M02 Công việc,Báo cáo,"Thống kê theo phòng (tổng số, đang làm, hoàn thành, đúng hạn, quá hạn)",BGĐ; TP,Cao,GĐ1 – Đã xây dựng
+71,Base Wework → M02 Công việc,Báo cáo,Thống kê theo người (gồm cấp dưới trực tiếp),BGĐ; TP; VC (của bản thân),Cao,GĐ1 – Đã xây dựng
+72,Base Wework → M02 Công việc,Báo cáo,Xuất danh sách công việc ra CSV,BGĐ; TP; VC,Trung bình,GĐ1 – Đã xây dựng
+73,Base Wework → M02 Công việc,Báo cáo,Biểu đồ tổng hợp toàn Ban (dashboard lãnh đạo),BGĐ,Trung bình,GĐ2 – Kế hoạch
+74,Base Wework → M02 Công việc,Báo cáo,Nhập/cập nhật công việc hàng loạt từ Excel; in danh sách việc của một người,Quản lý dự án/nhóm; TP,Thấp,GĐ2 – Kế hoạch
+75,Base Request → M03 Đề xuất,Cấu hình loại đề xuất,"Tạo, sửa, ngừng dùng loại đề xuất",QTHT,Cao,GĐ1 – Đã xây dựng
+76,Base Request → M03 Đề xuất,Cấu hình loại đề xuất,"Biểu mẫu trường động (văn bản, số, ngày, danh sách chọn, tệp)",QTHT,Cao,GĐ1 – Đã xây dựng
+77,Base Request → M03 Đề xuất,Cấu hình loại đề xuất,Giới hạn người/phòng được dùng từng loại đề xuất,QTHT,Trung bình,GĐ2 – Kế hoạch
+78,Base Request → M03 Đề xuất,Cấu hình loại đề xuất,"Mẫu in đề xuất, tự động đánh mã đề xuất",QTHT,Trung bình,"GĐ1 – Xây dựng một phần (có mã đề xuất tự động, in phiếu theo mẫu chung; chưa thiết kế mẫu in riêng theo loại)"
+79,Base Request → M03 Đề xuất,Cấu hình loại đề xuất,"Phân loại, tạo từ mẫu, nhân bản loại đề xuất",QTHT,Thấp,"GĐ1 – Xây dựng một phần (có nhóm loại, nhân bản loại; chưa có thư viện mẫu)"
+80,Base Request → M03 Đề xuất,Luồng duyệt,Luồng duyệt nhiều bước tuần tự,QTHT,Cao,GĐ1 – Đã xây dựng
+81,Base Request → M03 Đề xuất,Luồng duyệt,Người duyệt là người cụ thể hoặc theo vai trò,QTHT,Cao,GĐ1 – Đã xây dựng
+82,Base Request → M03 Đề xuất,Luồng duyệt,Người duyệt là trưởng phòng hoặc lãnh đạo Ban phụ trách của người đề xuất,QTHT,Cao,GĐ1 – Đã xây dựng
+83,Base Request → M03 Đề xuất,Luồng duyệt,Bước duyệt có điều kiện (theo giá trị trường dữ liệu),QTHT,Cao,GĐ1 – Đã xây dựng
+84,Base Request → M03 Đề xuất,Luồng duyệt,Người duyệt linh động (người tạo tự chọn); duyệt song song và hợp nhất kết quả,QTHT,Trung bình,GĐ1 – Xây dựng một phần (người duyệt mời thêm người cùng duyệt trong bước; người tạo chưa tự chọn người duyệt)
+85,Base Request → M03 Đề xuất,Luồng duyệt,Thời hạn xử lý (SLA) cho từng người duyệt; thay thế người duyệt hàng loạt,QTHT,Trung bình,GĐ2 – Kế hoạch
+86,Base Request → M03 Đề xuất,Gửi đề xuất,Tạo và gửi đề xuất theo loại,VC,Cao,GĐ1 – Đã xây dựng
+87,Base Request → M03 Đề xuất,Gửi đề xuất,"Đính kèm tệp, thêm người theo dõi",VC,Cao,GĐ1 – Đã xây dựng
+88,Base Request → M03 Đề xuất,Gửi đề xuất,Hủy đề xuất,Người tạo đề xuất,Cao,GĐ1 – Đã xây dựng
+89,Base Request → M03 Đề xuất,Gửi đề xuất,Bổ sung và gửi lại khi bị trả lại,Người tạo đề xuất,Cao,GĐ1 – Đã xây dựng
+90,Base Request → M03 Đề xuất,Gửi đề xuất,Nhân bản đề xuất cũ; đề xuất tự do không theo mẫu,VC,Thấp,GĐ1 – Xây dựng một phần (có tạo đề xuất tương tự từ đề xuất cũ; đề xuất tự do dùng loại “Đề xuất chung”)
+91,Base Request → M03 Đề xuất,Xử lý đề xuất,Duyệt,Người duyệt,Cao,GĐ1 – Đã xây dựng
+92,Base Request → M03 Đề xuất,Xử lý đề xuất,Từ chối kèm lý do,Người duyệt,Cao,GĐ1 – Đã xây dựng
+93,Base Request → M03 Đề xuất,Xử lý đề xuất,Trả lại yêu cầu bổ sung,Người duyệt,Cao,GĐ1 – Đã xây dựng
+94,Base Request → M03 Đề xuất,Xử lý đề xuất,"Bình luận trao đổi; lịch sử xử lý (ai, làm gì, khi nào)",Người tạo; Người duyệt; Người theo dõi,Cao,GĐ1 – Đã xây dựng
+95,Base Request → M03 Đề xuất,Xử lý đề xuất,Chuyển tiếp xin ý kiến người ngoài luồng; ủy quyền duyệt khi vắng mặt,Người duyệt,Trung bình,"GĐ1 – Xây dựng một phần (có chuyển tiếp, bổ sung người duyệt; chưa có ủy quyền duyệt)"
+96,Base Request → M03 Đề xuất,Xử lý đề xuất,Duyệt hàng loạt; vô hiệu hóa đề xuất đã duyệt,Người duyệt; QTHT,Thấp,GĐ2 – Kế hoạch
+97,Base Request → M03 Đề xuất,Xử lý đề xuất,Tạo công việc từ đề xuất đã duyệt,Người duyệt; Người tạo,Trung bình,GĐ2 – Kế hoạch
+98,Base Request → M03 Đề xuất,Xử lý đề xuất,Ký số trên đề xuất,Người duyệt,Thấp,GĐ3 – Kế hoạch
+99,Base Request → M03 Đề xuất,Theo dõi,"Danh sách ""Cần tôi duyệt"" / ""Của tôi"" / ""Tôi theo dõi""",VC; Người duyệt,Cao,GĐ1 – Đã xây dựng
+100,Base Request → M03 Đề xuất,Theo dõi,Theo dõi trạng thái và bước đang xử lý,VC,Cao,GĐ1 – Đã xây dựng
+101,Base Request → M03 Đề xuất,Thông báo,"Thông báo trong hệ thống khi gửi, đến lượt duyệt, có kết quả",Hệ thống,Cao,GĐ1 – Đã xây dựng
+102,Base Request → M03 Đề xuất,Thông báo,Thông báo qua email theo loại đề xuất,Hệ thống,Thấp,GĐ2 – Kế hoạch
+103,Base Request → M03 Đề xuất,Báo cáo,"Thống kê theo loại, trạng thái, phòng, khoảng thời gian",QTHT; BGĐ; TP,Trung bình,GĐ1 – Đã xây dựng
+104,Base Request → M03 Đề xuất,Báo cáo,"Xuất danh sách đề xuất; chỉ số thời gian xử lý, tỷ lệ duyệt đúng hạn",QTHT; BGĐ; TP,Trung bình,"GĐ1 – Xây dựng một phần (có xuất CSV, thời gian xử lý trung bình; chưa có tỷ lệ duyệt đúng hạn)"
+105,Base Timeoff → M04 Nghỉ phép & vắng mặt,Danh mục,"Loại nghỉ (phép năm, việc riêng, không lương, ốm đau, chế độ…)",QTHT; CBNS,Cao,GĐ1 – Đã xây dựng
+106,Base Timeoff → M04 Nghỉ phép & vắng mặt,Quỹ phép,Quỹ phép năm theo từng người,CBNS (thiết lập); VC (xem),Cao,GĐ1 – Đã xây dựng
+107,Base Timeoff → M04 Nghỉ phép & vắng mặt,Quỹ phép,Cộng ngày phép theo thâm niên,CBNS,Cao,GĐ1 – Đã xây dựng
+108,Base Timeoff → M04 Nghỉ phép & vắng mặt,Quỹ phép,"Trừ quỹ phép khi đơn được duyệt, hiển thị số dư",Hệ thống,Cao,GĐ1 – Đã xây dựng
+109,Base Timeoff → M04 Nghỉ phép & vắng mặt,Quỹ phép,"Chuyển phép tồn năm trước, hạn dùng phép tồn, thứ tự trừ phép",CBNS,Trung bình,"GĐ1 – Xây dựng một phần (có chuyển phép còn lại sang năm sau; chưa có hạn dùng phép tồn, thứ tự trừ phép)"
+110,Base Timeoff → M04 Nghỉ phép & vắng mặt,Quỹ phép,Nhập/điều chỉnh quỹ phép từ Excel,CBNS,Thấp,GĐ1 – Xây dựng một phần (điều chỉnh quỹ phép từng người trên giao diện; chưa nhập từ Excel)
+111,Base Timeoff → M04 Nghỉ phép & vắng mặt,Quỹ phép,Tự động cộng dồn phép theo tháng,CBNS,Thấp,GĐ3 – Kế hoạch
+112,Base Timeoff → M04 Nghỉ phép & vắng mặt,Đơn nghỉ,"Tạo đơn nghỉ theo buổi (sáng/chiều/cả ngày, nhiều ngày)",VC,Cao,GĐ1 – Đã xây dựng
+113,Base Timeoff → M04 Nghỉ phép & vắng mặt,Đơn nghỉ,"Tự tính số ngày làm việc (trừ thứ Bảy, Chủ nhật, ngày lễ)",Hệ thống,Cao,GĐ1 – Đã xây dựng
+114,Base Timeoff → M04 Nghỉ phép & vắng mặt,Đơn nghỉ,"Sửa, hủy đơn nghỉ",Người tạo đơn,Trung bình,GĐ1 – Đã xây dựng
+115,Base Timeoff → M04 Nghỉ phép & vắng mặt,Đơn nghỉ,"Tạo hộ đơn nghỉ cho người khác (từng người, hàng loạt)",CBNS,Thấp,GĐ2 – Kế hoạch
+116,Base Timeoff → M04 Nghỉ phép & vắng mặt,Đơn nghỉ,Nghỉ theo giờ; trường tùy chỉnh trong đơn,VC; QTHT,Thấp,GĐ3 – Kế hoạch
+117,Base Timeoff → M04 Nghỉ phép & vắng mặt,Luồng duyệt,Luồng duyệt theo thời lượng: nửa buổi → phụ trách phòng; 01 ngày → lãnh đạo Ban phụ trách; trên 01 ngày → Giám đốc,TP; BGĐ; Giám đốc,Cao,GĐ1 – Đã xây dựng
+118,Base Timeoff → M04 Nghỉ phép & vắng mặt,Luồng duyệt,Duyệt/từ chối đơn,Người duyệt,Cao,GĐ1 – Đã xây dựng
+119,Base Timeoff → M04 Nghỉ phép & vắng mặt,Luồng duyệt,Duyệt hàng loạt,Người duyệt,Thấp,GĐ2 – Kế hoạch
+120,Base Timeoff → M04 Nghỉ phép & vắng mặt,Luồng duyệt,Ủy quyền duyệt,Người duyệt,Trung bình,GĐ2 – Kế hoạch
+121,Base Timeoff → M04 Nghỉ phép & vắng mặt,Luồng duyệt,Khóa duyệt sau mốc chốt công,CBNS,Thấp,GĐ3 – Kế hoạch
+122,Base Timeoff → M04 Nghỉ phép & vắng mặt,Công tác ngoài cơ quan,Đăng ký đi công tác; đăng ký đi họp công tác bên ngoài cơ quan,VC,Cao,GĐ1 – Đã xây dựng
+123,Base Timeoff → M04 Nghỉ phép & vắng mặt,Lịch vắng mặt,"Lịch vắng mặt toàn đơn vị (nghỉ, công tác, đi họp)",VC,Cao,GĐ1 – Đã xây dựng
+124,Base Timeoff → M04 Nghỉ phép & vắng mặt,Lịch vắng mặt,Đồng bộ lịch nghỉ sang Google Calendar,VC,Thấp,GĐ3 – Kế hoạch
+125,Base Timeoff → M04 Nghỉ phép & vắng mặt,Báo cáo,"Thống kê ngày nghỉ theo người, phòng, loại nghỉ",CBNS; TP; BGĐ,Cao,GĐ1 – Đã xây dựng
+126,Base Timeoff → M04 Nghỉ phép & vắng mặt,Báo cáo,Xuất dữ liệu nghỉ phép; in đơn nghỉ theo mẫu,CBNS; VC,Trung bình,"GĐ1 – Xây dựng một phần (có xuất CSV; in trang chi tiết đơn, chưa có mẫu đơn nghỉ chuẩn)"
+127,Base HRM → M05 Hồ sơ nhân sự,Hồ sơ,"Hồ sơ chi tiết (sơ yếu lý lịch, liên hệ, trình độ, lý luận chính trị, ngạch – bậc)",CBNS (cập nhật); VC (xem của mình),Cao,GĐ1 – Đã xây dựng
+128,Base HRM → M05 Hồ sơ nhân sự,Hồ sơ,"Phân quyền xem thông tin nhạy cảm (lương, giấy tờ tùy thân) theo vai trò",QTHT,Cao,GĐ1 – Đã xây dựng
+129,Base HRM → M05 Hồ sơ nhân sự,Hồ sơ,"Trường thông tin tùy chỉnh; thư mục giấy tờ đính kèm, nhắc giấy tờ hết hạn",CBNS,Trung bình,"GĐ1 – Xây dựng một phần (có đính kèm giấy tờ hồ sơ; chưa có trường tùy chỉnh, nhắc giấy tờ hết hạn)"
+130,Base HRM → M05 Hồ sơ nhân sự,Hồ sơ,"Người lao động đề nghị cập nhật thông tin, CBNS duyệt",VC; CBNS,Trung bình,"GĐ1 – Xây dựng một phần (người lao động tự sửa thông tin cá nhân, Phòng HCTH được thông báo; chưa có bước duyệt)"
+131,Base HRM → M05 Hồ sơ nhân sự,Hợp đồng,"Danh sách hợp đồng theo người (loại, số, ngày hiệu lực, thời hạn)",CBNS,Cao,GĐ1 – Đã xây dựng
+132,Base HRM → M05 Hồ sơ nhân sự,Hợp đồng,Nhắc hợp đồng sắp hết hạn,CBNS,Cao,GĐ1 – Đã xây dựng
+133,Base HRM → M05 Hồ sơ nhân sự,Hợp đồng,"Sinh hợp đồng, quyết định từ mẫu Word",CBNS,Trung bình,GĐ2 – Kế hoạch
+134,Base HRM → M05 Hồ sơ nhân sự,Quá trình công tác,"Ghi nhận bổ nhiệm, điều động, luân chuyển, thay đổi chức danh",CBNS,Cao,GĐ1 – Đã xây dựng
+135,Base HRM → M05 Hồ sơ nhân sự,Khen thưởng – kỷ luật,"Ghi nhận khen thưởng, kỷ luật",CBNS,Trung bình,GĐ1 – Đã xây dựng
+136,Base HRM → M05 Hồ sơ nhân sự,Đào tạo bồi dưỡng,"Ghi nhận khóa đào tạo, bồi dưỡng, chứng chỉ",CBNS,Trung bình,GĐ1 – Đã xây dựng
+137,Base HRM → M05 Hồ sơ nhân sự,Lương,"Diễn biến ngạch, bậc, hệ số lương",CBNS,Cao,GĐ1 – Đã xây dựng
+138,Base HRM → M05 Hồ sơ nhân sự,Lương,Nhắc đến hạn nâng lương,CBNS,Cao,GĐ1 – Đã xây dựng
+139,Base HRM → M05 Hồ sơ nhân sự,Báo cáo,"Báo cáo cơ cấu nhân sự (giới tính, độ tuổi, trình độ, ngạch, phòng)",CBNS; BGĐ,Cao,GĐ1 – Đã xây dựng
+140,Base HRM → M05 Hồ sơ nhân sự,Báo cáo,Xuất danh sách nhân sự,CBNS,Trung bình,GĐ1 – Đã xây dựng
+141,Base HRM → M05 Hồ sơ nhân sự,Biến động,"Ghi nhận nghỉ việc, nghỉ hưu, thôi việc",CBNS,Trung bình,GĐ2 – Kế hoạch
+142,Base HRM → M05 Hồ sơ nhân sự,Chính sách,"Bảo hiểm, thuế TNCN, phúc lợi gắn với người",CBNS; KT,Thấp,GĐ3 – Kế hoạch
+143,Base HRM → M05 Hồ sơ nhân sự,Phát triển,Kế hoạch phát triển cá nhân; duyệt quyết định nhân sự có thời hạn,CBNS; TP,Thấp,GĐ3 – Kế hoạch
+144,Base E-Hiring/Onboard (chưa xác nhận) → Tuyển dụng,Tuyển dụng,"Nhu cầu, vị trí cần tuyển; hồ sơ ứng viên và các vòng xét tuyển",CBNS,Thấp,GĐ3 – Kế hoạch
+145,Base E-Hiring/Onboard (chưa xác nhận) → Tuyển dụng,Tuyển dụng,"Lịch phỏng vấn/kiểm tra, phiếu đánh giá của hội đồng; chuyển người trúng tuyển thành hồ sơ nhân sự",CBNS; Hội đồng tuyển dụng,Thấp,GĐ3 – Kế hoạch
+146,Base Checkin/Timesheet/Schedule/Overtime (chưa xác nhận) → Chấm công,Chấm công,"Kết nối máy chấm công, đồng bộ dữ liệu vào/ra; nhập dữ liệu chấm công từ Excel",QTHT; CBNS,Trung bình,GĐ2 – Kế hoạch
+147,Base Checkin/Timesheet/Schedule/Overtime (chưa xác nhận) → Chấm công,Chấm công,"Giải trình, đề nghị bổ sung công khi quên chấm",VC; TP (duyệt),Trung bình,GĐ2 – Kế hoạch
+148,Base Checkin/Timesheet/Schedule/Overtime (chưa xác nhận) → Chấm công,Chấm công,Bảng công tháng (chấm công + nghỉ phép + công tác),CBNS; TP,Trung bình,GĐ2 – Kế hoạch
+149,Base Checkin/Timesheet/Schedule/Overtime (chưa xác nhận) → Chấm công,Chấm công,Đăng ký và duyệt làm thêm giờ,VC; TP; BGĐ,Trung bình,GĐ2 – Kế hoạch
+150,Base Checkin/Timesheet/Schedule/Overtime (chưa xác nhận) → Chấm công,Chấm công,"Chấm công qua web (IP cơ quan), di động (GPS); ca làm việc, phân ca",VC; CBNS,Thấp,GĐ3 – Kế hoạch
+151,Base Payroll (chưa xác nhận) → Lương,Lương,"Chu kỳ lương, công thức tính lương từ dữ liệu nhân sự, chấm công; thuế TNCN, BHXH",KT; CBNS,Thấp,GĐ3 – Kế hoạch
+152,Base Payroll (chưa xác nhận) → Lương,Lương,"Duyệt, khóa bảng lương; phiếu lương gửi từng người, người lao động xác nhận/phản hồi",KT; Giám đốc; VC,Thấp,GĐ3 – Kế hoạch
+153,Base Workflow → M06 Quy trình,Thiết kế quy trình,"Tạo quy trình (tên, mô tả, chủ quy trình, thành viên)",QTHT; Chủ quy trình,Cao,GĐ1 – Đã xây dựng
+154,Base Workflow → M06 Quy trình,Thiết kế quy trình,"Thêm, sửa, xóa, sắp xếp các bước",Chủ quy trình,Cao,GĐ1 – Đã xây dựng
+155,Base Workflow → M06 Quy trình,Thiết kế quy trình,Người phụ trách và thời hạn xử lý của từng bước,Chủ quy trình,Cao,GĐ1 – Đã xây dựng
+156,Base Workflow → M06 Quy trình,Thiết kế quy trình,Trường dữ liệu của phiếu/bước (bắt buộc hoặc không),Chủ quy trình,Cao,GĐ1 – Đã xây dựng
+157,Base Workflow → M06 Quy trình,Thiết kế quy trình,"Tự động giao người xử lý, giao theo điều kiện; đầu việc mặc định của bước",Chủ quy trình,Trung bình,"GĐ1 – Xây dựng một phần (có người xử lý mặc định theo bước; chưa giao theo điều kiện, đầu việc mặc định của bước)"
+158,Base Workflow → M06 Quy trình,Thiết kế quy trình,"Mẫu in phiếu, bộ đếm mã phiếu",Chủ quy trình,Trung bình,GĐ1 – Xây dựng một phần (có mã phiếu tự tăng theo ký hiệu quy trình; chưa có mẫu in phiếu)
+159,Base Workflow → M06 Quy trình,Thiết kế quy trình,"Tạo từ mẫu, nhân bản, phân loại quy trình",Chủ quy trình; QTHT,Thấp,GĐ3 – Kế hoạch
+160,Base Workflow → M06 Quy trình,Vận hành phiếu,Tạo phiếu chạy quy trình,Thành viên quy trình,Cao,GĐ1 – Đã xây dựng
+161,Base Workflow → M06 Quy trình,Vận hành phiếu,Chuyển bước tiếp theo,Người xử lý bước,Cao,GĐ1 – Đã xây dựng
+162,Base Workflow → M06 Quy trình,Vận hành phiếu,Trả về bước trước,Người xử lý bước,Cao,GĐ1 – Đã xây dựng
+163,Base Workflow → M06 Quy trình,Vận hành phiếu,Giao/đổi người xử lý,Người phụ trách bước; Chủ quy trình,Cao,GĐ1 – Đã xây dựng
+164,Base Workflow → M06 Quy trình,Vận hành phiếu,"Theo dõi hạn từng bước, cảnh báo quá hạn",Người xử lý bước; Chủ quy trình,Cao,GĐ1 – Đã xây dựng
+165,Base Workflow → M06 Quy trình,Vận hành phiếu,"Bình luận, đính kèm tệp, lịch sử xử lý phiếu",Người tham gia phiếu,Cao,GĐ1 – Đã xây dựng
+166,Base Workflow → M06 Quy trình,Vận hành phiếu,Người theo dõi phiếu; kết thúc phiếu không thành công kèm lý do,Người tạo phiếu; Người xử lý bước,Trung bình,GĐ1 – Đã xây dựng
+167,Base Workflow → M06 Quy trình,Vận hành phiếu,"Gắn nhãn, lọc, lưu trữ phiếu",Thành viên quy trình,Thấp,"GĐ1 – Xây dựng một phần (có lọc phiếu; chưa có gắn nhãn, lưu trữ phiếu)"
+168,Base Workflow → M06 Quy trình,Vận hành phiếu,Chuyển phiếu sang quy trình khác; nhập phiếu từ Excel; in phiếu có mã QR,Người xử lý bước; Chủ quy trình,Thấp,GĐ3 – Kế hoạch
+169,Base Workflow → M06 Quy trình,Hiển thị,Kanban theo bước,Thành viên quy trình,Cao,GĐ1 – Đã xây dựng
+170,Base Workflow → M06 Quy trình,Hiển thị,"Danh sách phiếu, đầu việc của tôi trên mọi quy trình",VC,Trung bình,GĐ1 – Đã xây dựng
+171,Base Workflow → M06 Quy trình,Báo cáo,"Thống kê phiếu theo bước, trạng thái, người xử lý, đúng/quá hạn",Chủ quy trình; BGĐ,Trung bình,"GĐ1 – Xây dựng một phần (thống kê theo bước, trạng thái, đúng/quá hạn; chưa thống kê theo người xử lý)"
+172,Base Workflow → M06 Quy trình,Báo cáo,Xuất danh sách phiếu ra Excel,Chủ quy trình,Trung bình,GĐ1 – Đã xây dựng
+173,Base Workflow → M06 Quy trình,Báo cáo,Bảng điều khiển tùy chỉnh theo quy trình,Chủ quy trình,Thấp,GĐ3 – Kế hoạch
+174,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Danh mục,"Sổ văn bản đến, sổ văn bản đi (theo năm)",VT,Cao,GĐ1 – Đã xây dựng
+175,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Danh mục,"Loại văn bản, quy tắc số – ký hiệu",VT; QTHT,Cao,GĐ1 – Đã xây dựng
+176,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đến,"Đăng ký văn bản đến (số đến, ngày đến, nơi gửi, số ký hiệu, trích yếu, độ khẩn, tệp)",VT,Cao,GĐ1 – Đã xây dựng
+177,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đến,"Trình lãnh đạo cho ý kiến, phân công xử lý (chủ trì, phối hợp, hạn)",VT; BGĐ; TP,Cao,GĐ1 – Đã xây dựng
+178,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đến,Tạo công việc từ văn bản đến (liên kết hai chiều),BGĐ; TP,Cao,GĐ1 – Đã xây dựng
+179,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đến,Theo dõi hạn xử lý văn bản đến,VT; BGĐ; TP,Cao,GĐ1 – Đã xây dựng
+180,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đến,"Bút phê trực tiếp trên tệp; tự động tóm tắt, trích xuất thông tin",BGĐ; VT,Thấp,GĐ3 – Kế hoạch
+181,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đi,Dự thảo văn bản đi,VC,Cao,GĐ1 – Đã xây dựng
+182,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đi,Trình ký nháy (trưởng phòng kiểm tra) và trình ký (lãnh đạo Ban),TP; BGĐ,Cao,GĐ1 – Đã xây dựng
+183,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đi,Cấp số tự động theo sổ và loại văn bản,VT,Cao,GĐ1 – Đã xây dựng
+184,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đi,"Ban hành, chọn nơi nhận nội bộ",VT,Cao,GĐ1 – Đã xây dựng
+185,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản đi,Ký số văn bản đi,BGĐ; VT (ký số tổ chức),Trung bình,GĐ3 – Kế hoạch
+186,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Liên thông,"Nhận, gửi văn bản điện tử qua trục liên thông/email với cơ quan bên ngoài",VT,Trung bình,GĐ3 – Kế hoạch
+187,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Văn bản nội bộ,"Văn bản nội bộ, thông báo nội bộ",VT,Thấp,"GĐ1 – Xây dựng một phần (văn bản đi gửi nơi nhận nội bộ, thông báo qua Bảng tin; chưa có sổ văn bản nội bộ riêng)"
+188,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Tra cứu & thống kê,Tra cứu văn bản theo nhiều tiêu chí,VC (theo quyền),Cao,GĐ1 – Đã xây dựng
+189,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Tra cứu & thống kê,"Thống kê văn bản đến/đi, tình hình xử lý đúng/quá hạn",VT; BGĐ,Trung bình,GĐ1 – Đã xây dựng
+190,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Tra cứu & thống kê,In/xuất sổ đăng ký văn bản,VT,Trung bình,GĐ1 – Đã xây dựng
+191,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Quản trị văn bản,"Xóa mềm, xóa vĩnh viễn, sửa văn bản sau ban hành có lưu vết",VT; QTHT,Thấp,"GĐ1 – Xây dựng một phần (có xóa mềm dự thảo, văn bản đến kèm lưu vết; chưa có xóa vĩnh viễn, sửa sau ban hành)"
+192,Base Office (chưa xác nhận) → M07 Văn bản – văn thư,Lưu trữ,"Lập hồ sơ công việc, danh mục hồ sơ",VC; VT,Trung bình,GĐ2 – Kế hoạch
+193,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Phòng họp,Danh mục phòng họp,QTHT; HCTH,Cao,GĐ1 – Đã xây dựng
+194,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Phòng họp,Đặt phòng và chống trùng lịch,Chủ trì cuộc họp; HCTH,Cao,GĐ1 – Đã xây dựng
+195,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,"Tạo cuộc họp (chủ trì, thời gian, địa điểm, chương trình, tài liệu)",BGĐ; TP; HCTH,Cao,GĐ1 – Đã xây dựng
+196,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,Mời thành viên; phản hồi tham dự/vắng (kèm lý do),Chủ trì; Thư ký cuộc họp; Người được mời,Cao,GĐ1 – Đã xây dựng
+197,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,Điểm danh đúng giờ/muộn/vắng,Thư ký cuộc họp,Cao,GĐ1 – Đã xây dựng
+198,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,"Biên bản, kết luận cuộc họp",Thư ký cuộc họp; Chủ trì,Cao,GĐ1 – Đã xây dựng
+199,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,Giao việc từ kết luận (tạo công việc),Chủ trì,Cao,GĐ1 – Đã xây dựng
+200,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,Nhắc họp tự động,Hệ thống,Cao,GĐ1 – Đã xây dựng
+201,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,"Ghi chú chung, ghi chú cá nhân",Người tham dự,Thấp,"GĐ1 – Xây dựng một phần (có biên bản, trao đổi chung trong cuộc họp; chưa có ghi chú cá nhân)"
+202,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,"Thống kê số cuộc họp, tỷ lệ tham dự, việc sau họp",BGĐ; HCTH,Trung bình,GĐ2 – Kế hoạch
+203,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Cuộc họp,Mời khách ngoài đơn vị; ghi âm – biên bản tự động; họp trực tuyến; biểu quyết,Chủ trì; Thư ký,Thấp,"GĐ1 – Xây dựng một phần (có ghi khách mời ngoài cơ quan; chưa có ghi âm, họp trực tuyến, biểu quyết)"
+204,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Lịch công tác,Lập và công bố lịch công tác tuần của Ban; mọi người xem,HCTH; BGĐ (lập); VC (xem),Cao,GĐ1 – Đã xây dựng
+205,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Lịch công tác,In/xuất lịch công tác tuần,HCTH,Trung bình,GĐ1 – Đã xây dựng
+206,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Đặt tài nguyên,"Đặt xe công vụ, có duyệt",VC; HCTH (duyệt),Trung bình,GĐ2 – Kế hoạch
+207,Base Meeting/Booking (chưa xác nhận) → M08 Lịch họp & lịch công tác,Đặt tài nguyên,"Đặt thiết bị dùng chung, thống kê sử dụng",VC; HCTH,Thấp,GĐ3 – Kế hoạch
+208,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,Đăng bài/thông báo theo chuyên mục,BGĐ; HCTH; người được cấp quyền,Cao,GĐ1 – Đã xây dựng
+209,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,"Chọn đối tượng nhận (toàn Ban, phòng, cá nhân)",Người đăng,Cao,GĐ1 – Xây dựng một phần (chọn toàn cơ quan hoặc phòng; chưa chọn từng cá nhân)
+210,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,Ghim bài,Người đăng; QTHT,Trung bình,GĐ1 – Đã xây dựng
+211,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,"Bình luận, thích",VC,Trung bình,GĐ1 – Đã xây dựng
+212,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,Thống kê đã đọc/chưa đọc,Người đăng; BGĐ,Cao,GĐ1 – Đã xây dựng
+213,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,Duyệt bài trước khi đăng,HCTH; BGĐ,Trung bình,GĐ2 – Kế hoạch
+214,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,Thăm dò ý kiến,Người đăng; VC,Trung bình,GĐ2 – Kế hoạch
+215,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,Tắt bình luận theo bài; hẹn giờ đăng; kênh có thành viên riêng,Người đăng; QTHT,Thấp,"GĐ1 – Xây dựng một phần (có tắt bình luận, hẹn giờ đăng; chưa có kênh thành viên riêng)"
+216,Base Inside → M09 Bảng tin & diễn đàn,Bảng tin,"Sự kiện có đăng ký tham gia; trang thư lãnh đạo, giá trị cốt lõi, nguyên tắc làm việc",BGĐ; HCTH,Thấp,GĐ3 – Kế hoạch
+217,Base Square → M09 Bảng tin & diễn đàn,Diễn đàn,"Đặt câu hỏi theo chủ đề; trả lời, trao đổi",VC,Trung bình,GĐ1 – Đã xây dựng
+218,Base Square → M09 Bảng tin & diễn đàn,Diễn đàn,"Góp ý, đề xuất sáng kiến",VC,Trung bình,GĐ1 – Đã xây dựng
+219,Base Square → M09 Bảng tin & diễn đàn,Diễn đàn,"Kho tri thức (bài viết, chuyển hỏi – đáp thành tri thức)",VC; HCTH,Trung bình,GĐ2 – Kế hoạch
+220,Base Square → M09 Bảng tin & diễn đàn,Diễn đàn,"Chấp thuận câu trả lời, bình chọn; theo dõi chủ đề, thông báo email",VC; người hỏi,Thấp,"GĐ1 – Xây dựng một phần (có chấp nhận câu trả lời, thích bài; chưa có bình chọn câu trả lời, theo dõi chủ đề, email)"
+221,Base Square → M09 Bảng tin & diễn đàn,Diễn đàn,"Bảng xếp hạng, điểm thưởng",VC,Thấp,GĐ3 – Kế hoạch
+222,Base Drive (chưa xác nhận) → M10 Tài liệu,Thư mục,"Cây thư mục (tạo, đổi tên, xóa)",VC (theo quyền),Cao,GĐ1 – Đã xây dựng
+223,Base Drive (chưa xác nhận) → M10 Tài liệu,Tệp,"Tải lên, tải xuống",VC,Cao,GĐ1 – Đã xây dựng
+224,Base Drive (chưa xác nhận) → M10 Tài liệu,Tệp,"Đổi tên, di chuyển tệp; xem trước tệp trực tuyến (PDF, ảnh)",VC,Trung bình,GĐ1 – Đã xây dựng
+225,Base Drive (chưa xác nhận) → M10 Tài liệu,Chia sẻ,"Chia sẻ cho người, cho phòng",Chủ sở hữu tệp/thư mục,Cao,GĐ1 – Đã xây dựng
+226,Base Drive (chưa xác nhận) → M10 Tài liệu,Tìm kiếm,Tìm kiếm tài liệu,VC,Cao,GĐ1 – Đã xây dựng
+227,Base Drive (chưa xác nhận) → M10 Tài liệu,Thùng rác,"Thùng rác: khôi phục, xóa vĩnh viễn",Chủ sở hữu; QTHT,Trung bình,GĐ1 – Đã xây dựng
+228,Base Drive (chưa xác nhận) → M10 Tài liệu,Mở rộng,Lịch sử phiên bản; soạn thảo trực tuyến; hạn mức dung lượng,VC; QTHT,Thấp,"GĐ1 – Xây dựng một phần (có lịch sử phiên bản; chưa có soạn thảo trực tuyến, hạn mức dung lượng)"
+229,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Kỳ đánh giá,Tạo kỳ đánh giá tháng/quý,HCTH,Cao,GĐ1 – Đã xây dựng
+230,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Tiêu chí,"Bộ tiêu chí Mẫu 1A, Mẫu 1B theo QĐ 09/QĐ-BQLDA-HCTH",QTHT; HCTH,Cao,GĐ1 – Đã xây dựng
+231,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Vi phạm,Sổ vi phạm và điểm trừ,TP; HCTH,Cao,GĐ1 – Đã xây dựng
+232,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Chấm điểm,Cá nhân tự chấm,VC,Cao,GĐ1 – Đã xây dựng
+233,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Chấm điểm,Gợi ý tỷ lệ số lượng / tiến độ / chất lượng từ dữ liệu Công việc,Hệ thống,Cao,GĐ1 – Đã xây dựng
+234,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Chấm điểm,"Trưởng phòng nhận xét, chấm điểm",TP,Cao,GĐ1 – Đã xây dựng
+235,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Chấm điểm,Phòng HCTH tổng hợp,HCTH,Cao,GĐ1 – Đã xây dựng
+236,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Chấm điểm,Giám đốc phê duyệt,Giám đốc,Cao,GĐ1 – Đã xây dựng
+237,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Kết quả,Xếp loại tự động theo thang điểm,Hệ thống,Cao,GĐ1 – Đã xây dựng
+238,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Kết quả,Tổng hợp kết quả quý,HCTH,Cao,GĐ1 – Đã xây dựng
+239,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Kết quả,Kiến nghị về kết quả đánh giá,VC,Trung bình,GĐ1 – Đã xây dựng
+240,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Kết quả,Xuất bảng tổng hợp xếp loại để trình ký; so sánh kết quả giữa các kỳ,HCTH; BGĐ; TP,Trung bình,"GĐ1 – Xây dựng một phần (có xuất CSV, in bảng tổng hợp tháng/quý; chưa có so sánh giữa các kỳ)"
+241,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Mục tiêu (OKR),"Chu kỳ mục tiêu, mục tiêu các cấp, chỉ số – công thức, cập nhật tiến độ (check-in)",BGĐ; TP; VC,Thấp,GĐ3 – Kế hoạch
+242,Base Goal/Review (chưa xác nhận) → M11 Đánh giá xếp loại KPI,Đánh giá mở rộng,"Đánh giá đồng cấp, ma trận 9 ô",TP; HCTH,Thấp,GĐ1 – Xây dựng một phần (có đánh giá đồng nghiệp Mẫu 2A/2B; chưa có ma trận 9 ô)
+243,Base Message (chưa xác nhận) → Tin nhắn,Tin nhắn,"Nhắn tin 1–1; nhóm/kênh chat theo phòng, dự án",VC,Trung bình,GĐ2 – Kế hoạch
+244,Base Message (chưa xác nhận) → Tin nhắn,Tin nhắn,"Gửi tệp, xem lại tệp trong nhóm",VC,Trung bình,GĐ2 – Kế hoạch
+245,Base Message (chưa xác nhận) → Tin nhắn,Tin nhắn,"Ghim, xóa tin nhắn, tắt thông báo; quản trị, đóng nhóm",VC; Quản trị nhóm,Thấp,GĐ3 – Kế hoạch
+246,Base Sign (chưa xác nhận) → Ký số,Ký số,"Chữ ký điện tử nội bộ (ký nháy, ký duyệt hiển thị trên văn bản)",TP; BGĐ,Trung bình,GĐ2 – Kế hoạch
+247,Base Sign (chưa xác nhận) → Ký số,Ký số,"Tích hợp chữ ký số của nhà cung cấp dịch vụ chứng thực; ký ngay trong Đề xuất, Quy trình, Văn bản",BGĐ; VT,Trung bình,GĐ3 – Kế hoạch
+248,Base Asset (chưa xác nhận) → Tài sản công,Tài sản,"Danh mục tài sản; cấp phát, thu hồi, điều chuyển cho người/phòng",KT; HCTH,Trung bình,GĐ2 – Kế hoạch
+249,Base Asset (chưa xác nhận) → Tài sản công,Tài sản,"Kiểm kê, mã QR tài sản",KT; HCTH,Thấp,GĐ3 – Kế hoạch
+250,Base Finance/Expense (chưa xác nhận) → Tài chính – chi tiêu,Chi tiêu,"Theo dõi tạm ứng – hoàn ứng, dự toán chi theo nguồn và kỳ (đề nghị tạm ứng/thanh toán dùng M03 ở GĐ1)",VC; KT; BGĐ,Trung bình,GĐ3 – Kế hoạch
+251,Base Finance/Expense (chưa xác nhận) → Tài chính – chi tiêu,Kế toán,"Hệ thống tài khoản, kỳ kế toán, báo cáo tài chính",KT,Thấp,GĐ3 – Kế hoạch
+252,Base Table/Service (chưa xác nhận) → Dữ liệu dùng chung & biểu mẫu công khai,Dữ liệu dùng chung,Bảng dữ liệu dùng chung tham chiếu trong biểu mẫu; biểu mẫu công khai cho người ngoài,QTHT,Thấp,GĐ3 – Kế hoạch
+253,Bổ sung (không có trên Base) → Tiếp công dân & đơn thư KN-TC,Tiếp công dân,"Sổ tiếp công dân (định kỳ, đột xuất)",Cán bộ tiếp công dân; BGĐ,Cao,GĐ2 – Kế hoạch
+254,Bổ sung (không có trên Base) → Tiếp công dân & đơn thư KN-TC,Đơn thư,"Tiếp nhận, phân loại đơn thư (khiếu nại, tố cáo, kiến nghị, phản ánh)",VT; Cán bộ tiếp công dân,Cao,GĐ2 – Kế hoạch
+255,Bổ sung (không có trên Base) → Tiếp công dân & đơn thư KN-TC,Đơn thư,"Giao xử lý, theo dõi thời hạn giải quyết, kết quả trả lời",BGĐ; TP,Cao,GĐ2 – Kế hoạch
+256,Bổ sung (không có trên Base) → Tiếp công dân & đơn thư KN-TC,Báo cáo,"Báo cáo định kỳ công tác tiếp công dân, giải quyết đơn thư",HCTH; BGĐ,Trung bình,GĐ2 – Kế hoạch
+257,Bổ sung (không có trên Base) → Quản lý dự án ĐTXD,Danh mục dự án,"Thông tin chung dự án (quyết định đầu tư, tổng mức, nguồn vốn, giai đoạn)",QLCTXD; KH-TC; BGĐ,Cao,GĐ2 – Kế hoạch
+258,Bổ sung (không có trên Base) → Quản lý dự án ĐTXD,Vốn,"Kế hoạch vốn và giải ngân theo dự án, nguồn vốn",KH-TC,Cao,GĐ2 – Kế hoạch
+259,Bổ sung (không có trên Base) → Quản lý dự án ĐTXD,Hợp đồng,"Hợp đồng, nhà thầu, bảo lãnh",KH-TC; QLCTXD,Cao,GĐ2 – Kế hoạch
+260,Bổ sung (không có trên Base) → Quản lý dự án ĐTXD,Thực hiện,"Tiến độ thi công, nghiệm thu, hồ sơ pháp lý theo giai đoạn",QLCTXD,Trung bình,GĐ2 – Kế hoạch
+261,Bổ sung (không có trên Base) → Quản lý dự án ĐTXD,Báo cáo,"Báo cáo giám sát, đánh giá đầu tư định kỳ",KH-TC; BGĐ,Trung bình,GĐ3 – Kế hoạch
+262,Bổ sung (không có trên Base) → Hồ sơ bồi thường GPMB,Hồ sơ,"Hồ sơ hộ bị ảnh hưởng, thửa đất theo dự án",BT&PTQĐ,Cao,GĐ2 – Kế hoạch
+263,Bổ sung (không có trên Base) → Hồ sơ bồi thường GPMB,Tiến trình,"Theo dõi các bước bồi thường (thông báo thu hồi, kiểm đếm, lập – công khai – phê duyệt phương án, chi trả, bàn giao mặt bằng)",BT&PTQĐ; BGĐ,Cao,GĐ2 – Kế hoạch
+264,Bổ sung (không có trên Base) → Hồ sơ bồi thường GPMB,Chi trả,"Theo dõi chi trả, tái định cư, quỹ đất",BT&PTQĐ; KH-TC,Trung bình,GĐ3 – Kế hoạch
+265,Bổ sung (không có trên Base) → Hồ sơ bồi thường GPMB,Bản đồ,Bản đồ ranh giới giải phóng mặt bằng,BT&PTQĐ,Thấp,GĐ3 – Kế hoạch
+266,Bổ sung (không có trên Base) → Kho lưu trữ,Lưu trữ,"Nộp lưu hồ sơ vào lưu trữ cơ quan, mục lục, thời hạn bảo quản; mượn – trả hồ sơ",VT; VC,Trung bình,GĐ3 – Kế hoạch
+267,Bổ sung (không có trên Base) → Đào tạo nội bộ,Đào tạo,"Khóa học nội bộ trực tuyến, tài liệu học tập",HCTH; VC,Thấp,GĐ3 – Kế hoạch

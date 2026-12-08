@@ -1,0 +1,79 @@
+/* Module Tiếp công dân – Đơn thư (nạp bằng loadCss khi mở trang module). Chỉ dùng biến màu ở :root. */
+
+/* Bảng người đứng đơn, người đại diện trong biểu mẫu */
+.ct-people { display: flex; flex-direction: column; gap: 8px; }
+.ct-people .ct-person { display: grid; grid-template-columns: 1.4fr 1fr 1.8fr 1fr auto auto; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-2); }
+.ct-people .ct-person input[type=text] { min-width: 0; }
+.ct-people .ct-person .check { white-space: nowrap; font-size: 13px; }
+.ct-people .ct-head { display: grid; grid-template-columns: 1.4fr 1fr 1.8fr 1fr auto auto; gap: 6px; padding: 0 8px; font-size: 13px; color: var(--muted); }
+.ct-people.no-rep .ct-person, .ct-people.no-rep .ct-head { grid-template-columns: 1.4fr 1fr 1.8fr 1fr auto; }
+.ct-people.no-rep .ct-rep { display: none; }
+
+/* Hộp gợi ý: đơn trùng, hạn dự kiến, cảnh báo */
+.ct-hint { border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: var(--r-ctl); padding: 8px 12px; background: var(--brand-50); font-size: 14px; }
+.ct-hint.warn { border-left-color: var(--warning); background: var(--warning-50); }
+.ct-hint.danger { border-left-color: var(--danger); background: var(--danger-50); }
+.ct-hint.ok { border-left-color: var(--success); background: var(--success-50); }
+.ct-hint ul { margin: 4px 0 0 18px; padding: 0; }
+.ct-dup { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+
+/* Thẻ số liệu tổng quan */
+.ct-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.ct-stats a.card { text-decoration: none; }
+
+/* Chi tiết đơn */
+.ct-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-due { font-variant-numeric: tabular-nums; }
+.ct-secret { color: var(--muted); font-style: italic; }
+.ct-section { margin-top: 16px; }
+.ct-section > h3 { font-family: var(--font-head); font-size: 15px; font-weight: 500; margin: 0 0 8px; color: var(--ink); }
+.ct-cond { display: flex; gap: 6px; align-items: baseline; font-size: 14px; }
+.ct-cond .icon { flex: none; }
+.ct-cond.no { color: var(--danger); }
+.ct-lookup { font-family: var(--font-head); letter-spacing: .04em; }
+
+/* Lịch tiếp công dân */
+.ct-sched-day { border-top: 1px solid var(--line); padding: 10px 0; display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
+.ct-sched-day:first-child { border-top: 0; }
+.ct-sched-day .d { font-family: var(--font-head); color: var(--ink); }
+.ct-sched-day .d.off { color: var(--muted); }
+.ct-sched-item { display: flex; gap: 10px; align-items: flex-start; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); margin-bottom: 6px; background: var(--surface); }
+.ct-sched-item.periodic { border-left: 3px solid var(--brand); }
+.ct-sched-item.regular { border-left: 3px solid var(--cyan); }
+.ct-sched-item.adhoc { border-left: 3px solid var(--warning); }
+.ct-sched-item.cancelled { opacity: .6; text-decoration: line-through; }
+.ct-sched-item .t { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+
+/* Mẫu in */
+.ct-print .ct-doc-head { display: grid; grid-template-columns: 42% 58%; text-align: center; }
+.ct-print .ct-doc-head .l b, .ct-print .ct-doc-head .r b { display: block; }
+.ct-print .ct-doc-head .rule { width: 35%; margin: 2px auto 6px; border-top: 1px solid currentColor; }
+.ct-print .ct-doc-head .rule.long { width: 60%; }
+.ct-print .ct-doc-title { text-align: center; font-weight: bold; margin-top: 18px; }
+.ct-print .ct-doc-body p { text-indent: 1cm; text-align: justify; margin: 6px 0; line-height: 1.45; }
+.ct-print .ct-doc-foot { display: grid; grid-template-columns: 45% 55%; margin-top: 16px; }
+.ct-print .ct-doc-foot .recv { font-size: 11pt; }
+.ct-print .ct-doc-foot .sign { text-align: center; }
+.ct-print .ct-doc-foot .sign .space { height: 80px; }
+.ct-print table.ct-ledger td, .ct-print table.ct-ledger th { font-size: 10.5pt; }
+.ct-print .ct-sheet-title { text-align: center; margin: 12px 0 4px; font-weight: bold; font-size: 14pt; }
+
+/* Trang tra cứu công khai (/api/public/citizen/) */
+body.ct-public { background: var(--bg); min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px; font-family: var(--font); color: var(--ink); }
+.ct-public-box { width: 100%; max-width: 560px; padding: 24px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); }
+.ct-public-head { display: flex; gap: 12px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ct-public-head h1 { font-family: var(--font-head); font-size: 17px; margin: 2px 0 0; color: var(--brand-700); }
+.ct-public h2 { font-family: var(--font-head); font-size: 20px; font-weight: 500; margin: 18px 0 6px; }
+.ct-public input { flex: 1; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-ctl); letter-spacing: .05em; text-transform: uppercase; }
+.ct-public .ct-msg { border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: var(--r-ctl); padding: 10px 14px; background: var(--brand-50); }
+.ct-public .ct-msg.warn { border-left-color: var(--warning); background: var(--warning-50); }
+.ct-public .ct-status { font-family: var(--font-head); font-size: 17px; color: var(--brand-700); margin: 2px 0 4px; }
+.ct-public .ct-steps { margin: 12px 0 0 0; padding-left: 20px; }
+.ct-public .ct-steps li { padding: 3px 0; }
+.ct-public .ct-steps .d { font-variant-numeric: tabular-nums; color: var(--muted); margin-right: 6px; }
+
+@media (max-width: 900px) {
+  .ct-people .ct-person, .ct-people .ct-head, .ct-people.no-rep .ct-person { grid-template-columns: 1fr 1fr; }
+  .ct-people .ct-head { display: none; }
+  .ct-sched-day { grid-template-columns: 1fr; }
+}

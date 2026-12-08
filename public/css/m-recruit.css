@@ -1,0 +1,35 @@
+/* Module Tuyển dụng — chỉ dùng biến màu ở :root của app.css */
+.rc-line { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.rc-line:last-child { border-bottom: 0; }
+.rc-line > div { flex: 1; min-width: 0; }
+.rc-line:hover { background: var(--accent-50); text-decoration: none; }
+
+.rc-round { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rc-round:first-child { padding-top: 0; }
+.rc-round:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.rc-crit { display: grid; grid-template-columns: minmax(0, 2fr) 96px minmax(0, 2fr) auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+
+.rc-board .kanban-col { min-width: 250px; width: 250px; }
+.rc-card .km { margin-top: 4px; }
+.rc-card[draggable="true"] { cursor: grab; }
+
+.rc-sheet input[type=number] { width: 110px; text-align: right; margin-left: auto; display: block; }
+.table tr.rc-passed td { background: var(--success-50); }
+
+/* Biên bản kết quả (in) */
+.rc-print h3 { margin: 10px 0 4px; line-height: 1.4; }
+.rc-print p { margin: 6px 0; text-align: justify; }
+.rc-print p.center { text-align: center; }
+.rc-print table { margin: 4px 0 10px; }
+.rc-print th { text-align: center; }
+.rc-org { display: grid; grid-template-columns: 44% 56%; text-align: center; line-height: 1.35; font-size: 12.5pt; }
+.rc-rule { width: 40%; margin: 3px auto 0; border-top: 1px solid currentColor; }
+.rc-place { text-align: right; font-style: italic; margin: 6px 0 10px; }
+.rc-person { margin: 2px 0 2px 18px; }
+.rc-sign { height: 80px; }
+
+@media (max-width: 760px) {
+  .rc-crit { grid-template-columns: 1fr 80px; }
+  .rc-crit input[data-k=desc] { grid-column: 1 / -1; }
+}

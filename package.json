@@ -1,0 +1,28 @@
+{
+  "name": "qtdh-bqlda-binhquoi",
+  "version": "1.0.0",
+  "description": "Hệ thống Quản trị – Điều hành nội bộ Ban QLDA ĐTXD phường Bình Quới",
+  "private": true,
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "express": "^5.1.0",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.4",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@fontsource/lexend": "^5.3.1",
+    "@fontsource/source-sans-3": "^5.3.2"
+  }
+}

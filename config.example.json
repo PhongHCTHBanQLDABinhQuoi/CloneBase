@@ -1,0 +1,15 @@
+{
+  "port": 8080,
+  "host": "0.0.0.0",
+  "dataDir": "data",
+  "sessionHours": 12,
+  "rememberDays": 14,
+  "uploadMaxMb": 50,
+  "maxLoginFails": 5,
+  "lockMinutes": 15,
+  "defaultPassword": "BinhQuoi@2026",
+  "secureCookie": false,
+  "trustProxy": false,
+  "httpsKey": "",
+  "httpsCert": ""
+}

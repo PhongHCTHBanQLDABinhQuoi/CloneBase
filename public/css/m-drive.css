@@ -1,0 +1,52 @@
+/* Module Tài liệu (đợt 3): trình soạn thảo có định dạng (dùng chung với Bảng tin), hạn mức dung lượng, trang soạn thảo.
+   Chỉ dùng biến màu ở :root của app.css. */
+
+/* ---- Biểu tượng, đánh dấu */
+.drv-ic { display: inline-flex; color: var(--warning); }
+.drv-ic.doc { color: var(--accent); }
+.drv-fav { color: var(--gold); display: inline-flex; }
+
+/* ---- Thanh hạn mức */
+.drv-quota { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); }
+.drv-quota-bar { flex: 1; min-width: 140px; max-width: 360px; }
+
+/* ---- Trình soạn thảo có định dạng */
+.rte { border: 1px solid var(--line-strong); border-radius: var(--r-ctl); background: var(--surface); }
+.rte:focus-within { box-shadow: var(--ring); border-color: var(--accent); }
+.rte-bar { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 6px; border-bottom: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r-ctl) var(--r-ctl) 0 0; position: sticky; top: 0; z-index: 2; }
+.rte-bar select { width: auto; min-width: 120px; padding: 3px 6px; min-height: 30px; }
+.rte-bar .btn { min-height: 30px; }
+.rte-sep { width: 1px; height: 22px; background: var(--line-strong); margin: 0 4px; }
+.rte.ro .rte-bar { display: none; }
+.rte-body { padding: 14px 18px; outline: none; overflow-wrap: anywhere; line-height: 1.6; }
+.rte-body:empty::before { content: attr(data-placeholder); color: var(--faint); }
+.rte-body, .rte-view { font-size: 15px; color: var(--ink); }
+.rte-body h1, .rte-view h1 { font-size: 22px; margin: 14px 0 8px; font-family: var(--font-head); font-weight: 600; }
+.rte-body h2, .rte-view h2 { font-size: 19px; margin: 12px 0 6px; font-family: var(--font-head); font-weight: 600; }
+.rte-body h3, .rte-view h3 { font-size: 16px; margin: 10px 0 6px; font-family: var(--font-head); font-weight: 600; }
+.rte-body h4, .rte-view h4 { font-size: 15px; margin: 8px 0 4px; font-weight: 700; }
+.rte-body p, .rte-view p { margin: 0 0 8px; }
+.rte-body ul, .rte-body ol, .rte-view ul, .rte-view ol { margin: 0 0 8px; padding-left: 26px; }
+.rte-body blockquote, .rte-view blockquote { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--line-strong); color: var(--ink-2); background: var(--surface-2); }
+.rte-body table, .rte-view table { border-collapse: collapse; margin: 8px 0; min-width: 40%; max-width: 100%; }
+.rte-body td, .rte-body th, .rte-view td, .rte-view th { border: 1px solid var(--line-strong); padding: 5px 8px; vertical-align: top; min-width: 60px; }
+.rte-body th, .rte-view th { background: var(--surface-2); font-weight: 600; text-align: left; }
+.rte-body a, .rte-view a { color: var(--accent); text-decoration: underline; }
+.rte-body hr, .rte-view hr { border: 0; border-top: 1px solid var(--line-strong); margin: 12px 0; }
+.rte-body pre, .rte-view pre { background: var(--surface-2); padding: 8px; border-radius: var(--r-ctl); white-space: pre-wrap; }
+.rte-view { line-height: 1.6; overflow-wrap: anywhere; }
+.rte-view > :first-child { margin-top: 0; }
+
+/* ---- Trang soạn thảo, tệp văn bản */
+.drv-doc { max-width: 980px; }
+.drv-doc .rte { border: 0; }
+.drv-doc .rte-bar { top: calc(var(--top-h) * 0); }
+.drv-doc .rte-body { padding: 24px 40px; min-height: 60vh; }
+.drv-doc-preview { border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 22px; max-height: 70vh; overflow: auto; background: var(--surface); }
+.drv-banner.warn { border-left: 4px solid var(--warning); background: var(--warning-50); }
+.drv-text { width: 100%; min-height: 62vh; border: 0; padding: 14px 16px; font-family: Consolas, 'Courier New', monospace; font-size: 14px; line-height: 1.5; resize: vertical; tab-size: 4; }
+.drv-text[readonly] { background: var(--surface-2); }
+
+@media (max-width: 760px) {
+  .drv-doc .rte-body { padding: 14px; }
+}
