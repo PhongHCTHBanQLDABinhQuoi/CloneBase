@@ -75,6 +75,10 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
 - [x] **meetings** (Cuộc họp) — VIẾT XONG lõi + động cơ quy tắc lặp (commit `f383f83`,`7e64c70`; 19 test xanh). **NỢ còn lại:** series (sinh lần họp, CRUD, tác vụ ngày), ext.js đợt 3, assign, xlsx, chặn trùng booking, nối main.rs — xem `MEETINGS-GHI-CHU-TICH-HOP.md`.
 - [x] **booking** (Đặt phòng/tài nguyên) — VIẾT XONG lõi (nhánh `module/booking`, 6 test xanh). NỢ: batch/rules CRUD/pickup/đổi tài nguyên/nhắc — xem `BOOKING-GHI-CHU-TICH-HOP.md`.
+- [~] **A4/news** — `news.rs` đã chuyển SQLite + nối gateway (commit `bad1c95`, build sạch). Contract
+      `news-drive-chat` qua cổng: **0 đạt** — hình dạng phản hồi Rust (`{posts}`, mảng chuyên mục thiếu…) KHÁC
+      Node (`{items,total}`, `review{}`, `PUT categories/{id}`, tab/lọc, duyệt bài…); test dùng ~218 lệnh gọi.
+      → cần viết lại news.rs bám đúng Node `index.js/extra.js/inside.js` (~2.900 dòng) chứ không vá. Chưa bật vào `PORTED_MODULES`.
 - [~] (đang làm — Claude terminal) **goals** (Mục tiêu/OKR)
 - [ ] **assets** (Tài sản)
 - [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
