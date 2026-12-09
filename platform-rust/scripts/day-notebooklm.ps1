@@ -32,8 +32,8 @@ if (-not (Test-Path $gcloud)) { Write-Error "Khong thay gcloud tai $gcloud"; exi
 # 1) Lấy access token (tự làm mới; KHÔNG in token ra màn hình).
 $tok = (& $gcloud auth application-default print-access-token 2>$null | Out-String).Trim()
 if (-not $tok -or $tok -like 'ERROR*' -or $tok.Length -lt 40) {
-  Write-Error "Khong lay duoc token NotebookLM (het han/chua dang nhap). Dang nhap lai gcloud (xem dau script)."
-  exit 3
+  Write-Warning "[NotebookLM best-effort] Khong lay duoc token (het han/chua dang nhap) - BO QUA, van tiep tuc. Tri thuc da luu o git/Obsidian. Dang nhap lai gcloud khi can (xem dau script)."
+  exit 0
 }
 
 # 2) Dựng body JSON (UTF-8 không BOM; content phải là CHUỖI, không object).
@@ -56,5 +56,14 @@ try {
 }
 
 Write-Output $resp
-if ($resp -match 'HTTP:200') { Write-Output "OK - da day nguon '$Title' len NotebookLM." }
-else { Write-Error "That bai khi day NotebookLM (xem phan hoi tren)."; exit 4 }
+if ($resp -match 'HTTP:200') {
+  Write-Output "OK - da day nguon '$Title' len NotebookLM."
+}
+elseif ($resp -match 'HTTP:400') {
+  Write-Warning "[NotebookLM best-effort] HTTP 400 - notebook co the da DAY (tran 50 nguon/notebook). Can don/gop nguon qua giao dien web NotebookLM. BO QUA, van tiep tuc (tri thuc da o git/Obsidian)."
+  exit 0
+}
+else {
+  Write-Warning "[NotebookLM best-effort] Day khong thanh cong (xem phan hoi tren). BO QUA, van tiep tuc (tri thuc da o git/Obsidian)."
+  exit 0
+}
