@@ -20,6 +20,7 @@ const { createScheduler } = require('./core/scheduler');
 const { createMail } = require('./core/mail');
 const { setupModules } = require('./core/modules');
 const { coreRoutes } = require('./core/routes');
+const { createInternalEventsRoute } = require('./core/internal-events');
 const { createGroups } = require('./core/groups');
 const { createApiTokens } = require('./core/apitokens');
 const { createWebhooks } = require('./core/webhooks');
@@ -123,6 +124,11 @@ function createApp(ctx) {
 
   app.use(express.json({ limit: '5mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+
+  // A3 — Cầu nối sự kiện nội bộ Rust → Node (loopback + INTERNAL_EVENT_SECRET). Đặt TRƯỚC
+  // session/CSRF và ngoài '/api' (máy-tới-máy). Chi tiết + kiểm thử: server/core/internal-events.js.
+  app.post('/_internal/events', createInternalEventsRoute(ctx));
+
   app.use(ctx.auth.sessionMiddleware);
   app.use('/api', ctx.auth.csrfGuard);
   app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });

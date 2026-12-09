@@ -20,6 +20,10 @@ pub struct Config {
     /// Biến `NODE_UPSTREAM`, mặc định `http://127.0.0.1:8081` (Node chạy cổng nội bộ 8081;
     /// gateway Rust giữ cổng trước 8080). Để trống "" ⇒ tắt proxy (route lạ trả 502).
     pub node_upstream: String,
+    /// Secret chung Rust↔Node cho cầu nối sự kiện nội bộ (`POST /_internal/events`). Biến
+    /// `INTERNAL_EVENT_SECRET`; cả gateway Rust lẫn app Node phải đặt CÙNG giá trị. Rỗng ⇒ cầu nối
+    /// sự kiện TẮT (an toàn: Node từ chối, Rust không phát). KHÔNG commit giá trị thật (đặt ở `.env`).
+    pub internal_event_secret: String,
     /// Danh sách phân hệ ĐÃ PORT ĐỦ — gateway mới mount route Rust cho chúng. Biến `PORTED_MODULES`
     /// phân tách bằng dấu phẩy, ví dụ `PORTED_MODULES=news,tasks`. Mặc định RỖNG ⇒ KHÔNG mount route
     /// module nào, mọi `/api/<module>/*` proxy sang Node (an toàn: tránh nuốt nhầm tuyến / 405 khi một
@@ -40,6 +44,7 @@ impl Config {
             ),
             node_upstream: env::var("NODE_UPSTREAM")
                 .unwrap_or_else(|_| "http://127.0.0.1:8081".to_string()),
+            internal_event_secret: env::var("INTERNAL_EVENT_SECRET").unwrap_or_default(),
             ported_modules: env::var("PORTED_MODULES")
                 .unwrap_or_default()
                 .split(',')

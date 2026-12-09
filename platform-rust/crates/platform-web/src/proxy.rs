@@ -50,6 +50,13 @@ pub async fn proxy_handler(State(st): State<AppState>, req: Request) -> Response
             .into_response();
     }
 
+    // CHẶN tuyến nội bộ: `/_internal/*` (ví dụ cầu nối sự kiện) KHÔNG BAO GIỜ được proxy từ client
+    // công khai sang Node — nếu không, client ngoài có thể đi vòng qua gateway để chạm tuyến mà Node
+    // tưởng là loopback. Chỉ chính gateway (events.rs) mới gọi thẳng Node, không qua đây.
+    if req.uri().path().starts_with("/_internal/") {
+        return (StatusCode::NOT_FOUND, "not found").into_response();
+    }
+
     // User đã xác thực (nếu có) do auth_middleware đặt — lấy TRƯỚC khi phân rã req.
     let user = req.extensions().get::<User>().cloned();
 

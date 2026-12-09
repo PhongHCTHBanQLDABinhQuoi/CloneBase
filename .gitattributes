@@ -1,0 +1,10 @@
+# Giữ line-ending ỔN ĐỊNH cho file migration .sql.
+# sqlx NHÚNG nội dung file lúc build và lưu checksum (SHA-384) vào _sqlx_migrations của app.db.
+# Trên Windows, autocrlf đổi LF<->CRLF qua các lần checkout/rebase sẽ làm lệch checksum so với lúc
+# migration đã được ÁP => gateway báo "migration N ... has been modified" và TỪ CHỐI khởi động.
+# Khóa .sql = LF để nội dung nhúng luôn khớp bản đã áp.
+*.sql text eol=lf
+
+# Script PowerShell giữ CRLF (quy ước Windows); shell script giữ LF.
+*.ps1 text eol=crlf
+*.sh  text eol=lf
