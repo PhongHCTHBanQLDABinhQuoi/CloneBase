@@ -167,7 +167,7 @@ impl GoalService {
     fn can_manage(&self, u: &User) -> bool {
         u.can(PERM_MANAGE)
     }
-    async fn dept_of(&self, uid: i64) -> Option<i64> {
+    pub(crate) async fn dept_of(&self, uid: i64) -> Option<i64> {
         sqlx::query_scalar("SELECT department_id FROM users WHERE id = ?").bind(uid).fetch_optional(&self.db).await.ok().flatten().flatten()
     }
     /// `rbac.manages(user, owner)`: phòng của owner thuộc phạm vi quản lý, hoặc owner là cấp dưới trực tiếp.
@@ -578,6 +578,212 @@ async fn period_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(pid): Pa
     ok(json!({ "ok": true }))
 }
 
+/// Hàng SQLite → JSON (INTEGER/REAL/TEXT/NULL), giữ tên cột như Node.
+pub(crate) fn row_json(r: &sqlx::sqlite::SqliteRow) -> Value {
+    use sqlx::{Column, TypeInfo, ValueRef};
+    let mut m = serde_json::Map::new();
+    for (i, c) in r.columns().iter().enumerate() {
+        let raw = r.try_get_raw(i).ok();
+        let v = match raw {
+            Some(rv) if !rv.is_null() => match rv.type_info().name() {
+                "INTEGER" | "BOOLEAN" => r.try_get::<i64, _>(i).map(|x| json!(x)).unwrap_or(Value::Null),
+                "REAL" => r.try_get::<f64, _>(i).map(|x| json!(x)).unwrap_or(Value::Null),
+                _ => r.try_get::<String, _>(i).map(|x| json!(x)).unwrap_or(Value::Null),
+            },
+            _ => Value::Null,
+        };
+        m.insert(c.name().to_string(), v);
+    }
+    Value::Object(m)
+}
+
+const GOAL_SQL: &str = "SELECT g.*, d.name AS department_name, u.full_name AS owner_name, p.name AS period_name, p.status AS period_status, \
+    (SELECT COUNT(*) FROM gl_goals c WHERE c.parent_id = g.id AND c.deleted_at IS NULL) AS child_count \
+    FROM gl_goals g JOIN gl_periods p ON p.id = g.period_id LEFT JOIN departments d ON d.id = g.department_id LEFT JOIN users u ON u.id = g.owner_id";
+
+impl GoalService {
+    async fn period_row(&self, id: i64) -> Result<Option<sqlx::sqlite::SqliteRow>, sqlx::Error> {
+        sqlx::query("SELECT * FROM gl_periods WHERE id = ? AND deleted_at IS NULL").bind(id).fetch_optional(&self.db).await
+    }
+    /// Khóa cây mục tiêu theo kỳ (cột `tree_locked` do ext Node thêm; chưa có cột ⇒ không khóa).
+    async fn assert_unlocked(&self, period_id: i64) -> Result<(), (u16, String)> {
+        let locked: Option<i64> = sqlx::query_scalar("SELECT tree_locked FROM gl_periods WHERE id = ?").bind(period_id).fetch_optional(&self.db).await.ok().flatten();
+        if locked.unwrap_or(0) != 0 {
+            let name: String = sqlx::query_scalar("SELECT name FROM gl_periods WHERE id = ?").bind(period_id).fetch_one(&self.db).await.unwrap_or_default();
+            return Err((400, format!("Cây mục tiêu kỳ {name} đã khóa. Đề nghị lãnh đạo Ban hoặc người quản trị phân hệ mở khóa trước khi thay đổi mục tiêu, kết quả then chốt")));
+        }
+        Ok(())
+    }
+    async fn user_active(&self, uid: i64) -> bool {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL").bind(uid).fetch_one(&self.db).await.unwrap_or(0) > 0
+    }
+}
+
+#[derive(serde::Deserialize, Default)]
+struct ListQ {
+    period_id: Option<String>,
+    owner_id: Option<i64>,
+    department_id: Option<i64>,
+    level: Option<String>,
+    q: Option<String>,
+}
+
+async fn goals_list(Extension(svc): Svc, AuthUser(u): AuthUser, axum::extract::Query(p): axum::extract::Query<ListQ>) -> Out {
+    let period_id: Option<i64> = match p.period_id.as_deref() {
+        Some("all") => None,
+        Some(s) if s.parse::<i64>().map_or(false, |x| x > 0) => s.parse().ok(),
+        _ => svc.current_period_id().await.map_err(|e| into_resp(db_err(e)))?,
+    };
+    let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new(format!("{GOAL_SQL} WHERE g.deleted_at IS NULL AND p.deleted_at IS NULL"));
+    match period_id {
+        Some(id) => {
+            qb.push(" AND g.period_id = ").push_bind(id);
+        }
+        None => {
+            qb.push(" AND p.status = 'open'");
+        }
+    }
+    if let Some(o) = p.owner_id {
+        qb.push(" AND g.owner_id = ").push_bind(o);
+    }
+    if let Some(d) = p.department_id {
+        qb.push(" AND g.department_id = ").push_bind(d);
+    }
+    if let Some(l) = p.level.as_deref().filter(|l| level_rank(l).is_some()) {
+        qb.push(" AND g.level = ").push_bind(l.to_string());
+    }
+    if let Some(t) = p.q.as_deref().filter(|t| !t.is_empty()) {
+        let like = format!("%{t}%");
+        qb.push(" AND (g.title LIKE ").push_bind(like.clone()).push(" OR g.description LIKE ").push_bind(like).push(")");
+    }
+    qb.push(" ORDER BY CASE g.level WHEN 'org' THEN 0 WHEN 'dept' THEN 1 ELSE 2 END, g.sort_order, g.id");
+    let rows = qb.build().fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let mut out: Vec<Value> = Vec::new();
+    for r in &rows {
+        let mut g = row_json(r);
+        let goal: Goal = sqlx::query_as(sqlx::AssertSqlSafe(format!("{GOAL_SELECT} WHERE id = ?"))).bind(g["id"].as_i64().unwrap_or(0)).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+        if !svc.can_view(&u, &goal).await {
+            continue;
+        }
+        let krs: Vec<Value> = sqlx::query("SELECT * FROM gl_key_results WHERE deleted_at IS NULL AND goal_id = ? ORDER BY sort_order, id")
+            .bind(goal.id).fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?.iter().map(row_json).collect();
+        let can_edit = svc.can_edit(&u, &goal).await;
+        let period_open = g["period_status"] == "open";
+        let krs: Vec<Value> = krs.into_iter().map(|mut k| {
+            let mine = k["owner_id"].as_i64() == Some(u.id);
+            k["can_update"] = json!(can_edit || mine);
+            k
+        }).collect();
+        let due = next_checkin_due(&goal_str(&g, "checkin_freq", "weekly"), &goal.status, g["last_checkin_at"].as_str(), g["created_at"].as_str());
+        g["can_edit"] = json!(can_edit);
+        g["can_checkin"] = json!(svc.can_checkin(&u, &goal).await && (period_open || svc.can_manage(&u)));
+        g["next_checkin"] = json!(due);
+        g["needs_checkin"] = json!(period_open && goal.status == "active" && due.as_deref().map_or(false, |d| d <= today_str().as_str()));
+        g["kr_count"] = json!(krs.len());
+        g["mine"] = json!(goal.owner_id == u.id || krs.iter().any(|k| k["owner_id"].as_i64() == Some(u.id)));
+        g["krs"] = json!(krs);
+        out.push(g);
+    }
+    ok(json!({ "period_id": period_id, "rows": out }))
+}
+fn goal_str(g: &Value, k: &str, d: &str) -> String {
+    g[k].as_str().unwrap_or(d).to_string()
+}
+
+async fn goal_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let s = |k: &str| b.get(k).and_then(|v| v.as_str()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty());
+    let n = |k: &str| b.get(k).and_then(|v| v.as_i64()).filter(|x| *x > 0);
+    let title = s("title").ok_or_else(|| into_resp(bad("Tên mục tiêu là bắt buộc")))?;
+    if title.chars().count() > 300 {
+        return Err(into_resp(bad("Tên mục tiêu tối đa 300 ký tự")));
+    }
+    let level = s("level").filter(|l| level_rank(l).is_some()).ok_or_else(|| into_resp(bad("Cấp mục tiêu không hợp lệ")))?;
+    let period_id = n("period_id").ok_or_else(|| into_resp(bad("Kỳ mục tiêu là bắt buộc")))?;
+    let Some(period) = svc.period_row(period_id).await.map_err(|e| into_resp(db_err(e)))? else {
+        return Err(into_resp(not_found("Không tìm thấy kỳ mục tiêu")));
+    };
+    if period.get::<String, _>("status") != "open" && !svc.can_manage(&u) {
+        return Err(into_resp(bad("Kỳ mục tiêu đã đóng, không thể thêm mục tiêu")));
+    }
+    svc.assert_unlocked(period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
+    let owner = n("owner_id").unwrap_or(u.id);
+    if !svc.user_active(owner).await {
+        return Err(into_resp(bad("Người phụ trách không hợp lệ")));
+    }
+    let dept: Option<i64> = match level.as_str() {
+        "personal" => svc.dept_of(owner).await,
+        "dept" => {
+            let d = n("department_id").ok_or_else(|| into_resp(bad("Cần chọn phòng cho mục tiêu cấp phòng")))?;
+            let ex: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM departments WHERE id = ? AND deleted_at IS NULL").bind(d).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+            if ex == 0 {
+                return Err(into_resp(not_found("Không tìm thấy phòng")));
+            }
+            Some(d)
+        }
+        _ => None,
+    };
+    if !svc.can_create(&u, &level, dept, owner).await {
+        let m = match level.as_str() {
+            "org" => "Chỉ lãnh đạo Ban được tạo mục tiêu cấp Ban",
+            "dept" => "Chỉ trưởng phòng (người phụ trách phòng) hoặc lãnh đạo Ban được tạo mục tiêu của phòng",
+            _ => "Bạn chỉ được tạo mục tiêu cá nhân của mình hoặc của nhân sự do mình quản lý",
+        };
+        return Err(into_resp(forbidden(m)));
+    }
+    let parent = n("parent_id");
+    svc.check_parent(&level, parent, None).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
+    let pick = |k: &str, allowed: &[&str], d: &str| -> Result<String, axum::response::Response> {
+        match s(k) {
+            None => Ok(d.to_string()),
+            Some(v) if allowed.contains(&v.as_str()) => Ok(v),
+            Some(_) => Err(into_resp(bad(format!("Giá trị {k} không hợp lệ")))),
+        }
+    };
+    let mode = pick("progress_mode", &["auto", "kr", "children"], "auto")?;
+    let freq = pick("checkin_freq", &["weekly", "biweekly", "monthly", "none"], "weekly")?;
+    let vis = pick("visibility", &["public", "dept", "private"], "public")?;
+    let weight = b.get("weight").and_then(|v| v.as_f64()).unwrap_or(1.0);
+    if !(0.0..=1000.0).contains(&weight) {
+        return Err(into_resp(bad("Trọng số phải từ 0 đến 1000")));
+    }
+    let now = now_str();
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO gl_goals (period_id, parent_id, level, department_id, owner_id, title, description, weight, progress_mode, progress, status, visibility, \
+         checkin_freq, sort_order, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'active', ?, ?, ?, ?, ?, ?) RETURNING id",
+    )
+    .bind(period_id).bind(parent).bind(&level).bind(dept).bind(owner).bind(&title).bind(s("description")).bind(weight).bind(&mode).bind(&vis).bind(&freq)
+    .bind(b.get("sort_order").and_then(|v| v.as_i64()).unwrap_or(0)).bind(u.id).bind(&now).bind(&now)
+    .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    if let Some(p) = parent {
+        svc.recalc_goal(p).await.map_err(|e| into_resp(db_err(e)))?;
+    }
+    ok(json!({ "id": id }))
+}
+
+async fn goal_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    let g = svc.get(id).await.map_err(|e| into_resp(db_err(e)))?.ok_or_else(|| into_resp(not_found("Không tìm thấy mục tiêu")))?;
+    if !svc.can_view(&u, &g).await {
+        return Err(into_resp(forbidden("Bạn không có quyền xem mục tiêu này")));
+    }
+    if !svc.can_edit(&u, &g).await {
+        return Err(into_resp(forbidden("Bạn không có quyền xóa mục tiêu này")));
+    }
+    svc.assert_unlocked(g.period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
+    let kids: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM gl_goals WHERE parent_id = ? AND deleted_at IS NULL").bind(id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    if kids > 0 {
+        return Err(into_resp(bad(format!("Mục tiêu còn {kids} mục tiêu con căn chỉnh vào. Hãy chuyển hoặc gỡ căn chỉnh các mục tiêu con trước."))));
+    }
+    let now = now_str();
+    sqlx::query("UPDATE gl_goals SET deleted_at = ? WHERE id = ?").bind(&now).bind(id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    sqlx::query("UPDATE gl_key_results SET deleted_at = ? WHERE goal_id = ? AND deleted_at IS NULL").bind(&now).bind(id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    if let Some(p) = g.parent_id {
+        svc.recalc_goal(p).await.map_err(|e| into_resp(db_err(e)))?;
+    }
+    ok(json!({ "ok": true }))
+}
+
 /// Tuyến đã port của goals (đợt 1: meta + kỳ). Các tuyến còn lại (mục tiêu/KR/check-in/ext) NỢ.
 pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router<S> {
     Router::new()
@@ -585,6 +791,8 @@ pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router
         .route("/api/goals/periods", get(periods_list).post(period_create))
         .route("/api/goals/periods/{pid}", axum::routing::put(period_update).delete(period_delete))
         .route("/api/goals/periods/{pid}/status", post(period_status))
+        .route("/api/goals", get(goals_list).post(goal_create))
+        .route("/api/goals/{id}", axum::routing::delete(goal_delete))
         .layer(Extension(svc))
 }
 
