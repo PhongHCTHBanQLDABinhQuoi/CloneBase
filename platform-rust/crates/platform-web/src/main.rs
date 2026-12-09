@@ -17,6 +17,7 @@ use std::sync::Arc;
 mod auth;
 mod booking;
 mod events;
+mod goals;
 mod meetings;
 mod proxy;
 // A1 (chuyển SQLite): TẠM TẮT module cho đến khi neo lại theo lược đồ Node (docs/02-CHUYEN-SQLITE.md A4).

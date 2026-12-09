@@ -1,0 +1,483 @@
+//! goals — module MỤC TIÊU (OKR), port từ Node `server/modules/goals/service.js` (dialect SQLite).
+//!
+//! Đã port (lõi, có test): khoảng ngày + tên kỳ, tiến độ KR (số/%/có-không/tự động theo việc),
+//! tiến độ mục tiêu (bình quân gia quyền KR + mục tiêu con), lan tiến độ lên mục tiêu cha, hạn check-in,
+//! kiểm quyền 2 lớp (theo cấp + per-object: xem/sửa/check-in/đánh giá), kiểm cây (cha hợp lệ, không vòng).
+//! NỢ (đợt sau): routes HTTP (`/api/goals/*`), ext (khóa kỳ, viewers, review, scoreboard, import/export),
+//! nhắc check-in định kỳ, thông báo/audit, đăng ký thực thể per-object vào main.
+
+use crate::meetings::{add_days, now_str, today_str};
+use platform_core::{PgPool, User};
+use sqlx::Row;
+use std::collections::HashSet;
+
+pub const PERM_MANAGE: &str = "goals.manage";
+
+pub fn level_rank(l: &str) -> Option<i32> {
+    match l {
+        "org" => Some(0),
+        "dept" => Some(1),
+        "personal" => Some(2),
+        _ => None,
+    }
+}
+fn level_name(l: &str) -> &'static str {
+    match l {
+        "org" => "cấp ban",
+        "dept" => "cấp phòng",
+        _ => "cá nhân",
+    }
+}
+pub fn freq_days(f: &str) -> i64 {
+    match f {
+        "weekly" => 7,
+        "biweekly" => 14,
+        "monthly" => 30,
+        "none" => 0,
+        _ => 7,
+    }
+}
+
+fn last_day(y: i32, m: u32) -> u32 {
+    match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        _ => {
+            if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 {
+                29
+            } else {
+                28
+            }
+        }
+    }
+}
+
+/// Khoảng ngày + tên mặc định của kỳ. Lỗi = thông điệp 400.
+pub fn period_range(kind: &str, year: i32, quarter: Option<u32>, month: Option<u32>) -> Result<(String, String, String), String> {
+    if !(2000..=2100).contains(&year) {
+        return Err("Năm không hợp lệ".into());
+    }
+    match kind {
+        "year" => Ok((format!("{year}-01-01"), format!("{year}-12-31"), format!("Năm {year}"))),
+        "quarter" => {
+            let q = quarter.filter(|q| (1..=4).contains(q)).ok_or("Quý phải từ 1 đến 4")?;
+            let m1 = (q - 1) * 3 + 1;
+            let m3 = m1 + 2;
+            let roman = ["", "I", "II", "III", "IV"][q as usize];
+            Ok((
+                format!("{year}-{m1:02}-01"),
+                format!("{year}-{m3:02}-{:02}", last_day(year, m3)),
+                format!("Quý {roman}/{year}"),
+            ))
+        }
+        "month" => {
+            let m = month.filter(|m| (1..=12).contains(m)).ok_or("Tháng phải từ 1 đến 12")?;
+            Ok((
+                format!("{year}-{m:02}-01"),
+                format!("{year}-{m:02}-{:02}", last_day(year, m)),
+                format!("Tháng {m:02}/{year}"),
+            ))
+        }
+        _ => Err("Loại kỳ không hợp lệ".into()),
+    }
+}
+
+fn round1(x: f64) -> f64 {
+    (x * 10.0).round() / 10.0
+}
+
+/// Tiến độ KR không tự động (số / % / có-không).
+pub fn kr_value_progress(kind: &str, start: f64, target: f64, current: f64) -> f64 {
+    if kind == "boolean" {
+        return if current >= 1.0 { 100.0 } else { 0.0 };
+    }
+    if target == start {
+        return if current >= target { 100.0 } else { 0.0 };
+    }
+    round1((((current - start) / (target - start)) * 100.0).clamp(0.0, 100.0))
+}
+
+/// Bình quân gia quyền (progress, weight); tổng trọng số 0 ⇒ bình quân thường.
+pub fn weighted_progress(items: &[(f64, f64)]) -> f64 {
+    if items.is_empty() {
+        return 0.0;
+    }
+    let sw: f64 = items.iter().map(|(_, w)| w.max(0.0)).sum();
+    if sw == 0.0 {
+        return round1(items.iter().map(|(p, _)| p).sum::<f64>() / items.len() as f64);
+    }
+    round1(items.iter().map(|(p, w)| p * w.max(0.0)).sum::<f64>() / sw)
+}
+
+/// Hạn check-in kế tiếp (YYYY-MM-DD) hoặc None nếu không nhắc / không còn hoạt động.
+pub fn next_checkin_due(freq: &str, status: &str, last_checkin_at: Option<&str>, created_at: Option<&str>) -> Option<String> {
+    let n = freq_days(freq);
+    if n == 0 || status != "active" {
+        return None;
+    }
+    let base = last_checkin_at.or(created_at).map(|s| s.chars().take(10).collect::<String>()).unwrap_or_else(today_str);
+    Some(add_days(&base, n))
+}
+
+#[derive(Clone, sqlx::FromRow)]
+pub struct Goal {
+    pub id: i64,
+    pub period_id: i64,
+    pub parent_id: Option<i64>,
+    pub level: String,
+    pub department_id: Option<i64>,
+    pub owner_id: i64,
+    pub title: String,
+    pub progress_mode: String,
+    pub progress: f64,
+    pub status: String,
+    pub visibility: String,
+    pub created_by: Option<i64>,
+}
+const GOAL_SELECT: &str = "SELECT id, period_id, parent_id, level, department_id, owner_id, title, progress_mode, \
+     progress, status, visibility, created_by FROM gl_goals";
+
+#[derive(Clone)]
+pub struct GoalService {
+    db: PgPool,
+}
+
+impl GoalService {
+    pub fn new(db: PgPool) -> Self {
+        Self { db }
+    }
+
+    pub async fn get(&self, id: i64) -> Result<Option<Goal>, sqlx::Error> {
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{GOAL_SELECT} WHERE id = ? AND deleted_at IS NULL")))
+            .bind(id)
+            .fetch_optional(&self.db)
+            .await
+    }
+
+    pub async fn is_director(&self, u: &User) -> bool {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.code = 'director'",
+        )
+        .bind(u.id)
+        .fetch_one(&self.db)
+        .await
+        .unwrap_or(0)
+            > 0
+    }
+    fn can_manage(&self, u: &User) -> bool {
+        u.can(PERM_MANAGE)
+    }
+    async fn dept_of(&self, uid: i64) -> Option<i64> {
+        sqlx::query_scalar("SELECT department_id FROM users WHERE id = ?").bind(uid).fetch_optional(&self.db).await.ok().flatten().flatten()
+    }
+    /// `rbac.manages(user, owner)`: phòng của owner thuộc phạm vi quản lý, hoặc owner là cấp dưới trực tiếp.
+    async fn manages(&self, u: &User, owner: i64) -> bool {
+        if u.is_admin || u.direct_report_ids.contains(&owner) {
+            return true;
+        }
+        match self.dept_of(owner).await {
+            Some(d) => u.managed_dept_ids.contains(&d),
+            None => false,
+        }
+    }
+
+    /// Tầng 1: quyền tạo mục tiêu theo cấp.
+    pub async fn can_create(&self, u: &User, level: &str, department_id: Option<i64>, owner_id: i64) -> bool {
+        if self.can_manage(u) {
+            return true;
+        }
+        match level {
+            "org" => self.is_director(u).await,
+            "dept" => self.is_director(u).await || department_id.map_or(false, |d| u.managed_dept_ids.contains(&d)),
+            "personal" => owner_id == u.id || self.manages(u, owner_id).await,
+            _ => false,
+        }
+    }
+    /// Tầng 2 (per-object): sửa nội dung / KR / xóa.
+    pub async fn can_edit(&self, u: &User, g: &Goal) -> bool {
+        if self.can_manage(u) || g.owner_id == u.id || g.created_by == Some(u.id) {
+            return true;
+        }
+        match g.level.as_str() {
+            "org" => self.is_director(u).await,
+            "dept" => self.is_director(u).await || g.department_id.map_or(false, |d| u.managed_dept_ids.contains(&d)),
+            _ => self.manages(u, g.owner_id).await,
+        }
+    }
+    pub async fn is_kr_owner(&self, u: &User, goal_id: i64) -> bool {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM gl_key_results WHERE goal_id = ? AND owner_id = ? AND deleted_at IS NULL")
+            .bind(goal_id)
+            .bind(u.id)
+            .fetch_one(&self.db)
+            .await
+            .unwrap_or(0)
+            > 0
+    }
+    pub async fn can_checkin(&self, u: &User, g: &Goal) -> bool {
+        self.can_edit(u, g).await || self.is_kr_owner(u, g.id).await
+    }
+    async fn is_viewer(&self, u: &User, goal_id: i64) -> bool {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM gl_goal_viewers WHERE goal_id = ? AND user_id = ?")
+            .bind(goal_id)
+            .bind(u.id)
+            .fetch_one(&self.db)
+            .await
+            .unwrap_or(0)
+            > 0
+    }
+    /// Quyền xem theo phạm vi: public / dept / private.
+    pub async fn can_view(&self, u: &User, g: &Goal) -> bool {
+        if g.visibility == "public" || g.visibility.is_empty() {
+            return true;
+        }
+        if self.can_checkin(u, g).await || self.is_director(u).await {
+            return true;
+        }
+        if g.department_id.map_or(false, |d| u.managed_dept_ids.contains(&d)) || self.manages(u, g.owner_id).await {
+            return true;
+        }
+        if self.is_viewer(u, g.id).await {
+            return true;
+        }
+        if g.visibility == "dept" {
+            let dept = match g.department_id {
+                Some(d) => Some(d),
+                None => self.dept_of(g.owner_id).await,
+            };
+            return dept.is_some() && u.department_id == dept;
+        }
+        false
+    }
+    /// Lãnh đạo đánh giá: không tự đánh giá mục tiêu mình phụ trách.
+    pub async fn can_review(&self, u: &User, g: &Goal) -> bool {
+        if g.owner_id == u.id {
+            return false;
+        }
+        if self.can_manage(u) || self.is_director(u).await {
+            return true;
+        }
+        match g.level.as_str() {
+            "org" => false,
+            "dept" => g.department_id.map_or(false, |d| u.managed_dept_ids.contains(&d)),
+            _ => self.manages(u, g.owner_id).await,
+        }
+    }
+
+    pub async fn descendant_ids(&self, goal_id: i64) -> Result<HashSet<i64>, sqlx::Error> {
+        let mut out: HashSet<i64> = HashSet::new();
+        let mut frontier = vec![goal_id];
+        while !frontier.is_empty() {
+            let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new("SELECT id FROM gl_goals WHERE deleted_at IS NULL AND parent_id IN (");
+            let mut sep = qb.separated(", ");
+            for f in &frontier {
+                sep.push_bind(*f);
+            }
+            qb.push(")");
+            let rows: Vec<(i64,)> = qb.build_query_as().fetch_all(&self.db).await?;
+            frontier = rows.into_iter().map(|r| r.0).filter(|id| *id != goal_id && out.insert(*id)).collect();
+        }
+        Ok(out)
+    }
+
+    /// Kiểm mục tiêu cha hợp lệ. Lỗi: (mã HTTP, thông điệp).
+    pub async fn check_parent(&self, level: &str, parent_id: Option<i64>, self_id: Option<i64>) -> Result<(), (u16, String)> {
+        let Some(pid) = parent_id else { return Ok(()) };
+        let db_err = |_: sqlx::Error| (500u16, "lỗi truy vấn".to_string());
+        let p = self.get(pid).await.map_err(db_err)?.ok_or((404, "Không tìm thấy mục tiêu cha".to_string()))?;
+        if let Some(sid) = self_id {
+            if p.id == sid || self.descendant_ids(sid).await.map_err(db_err)?.contains(&p.id) {
+                return Err((400, "Không thể căn chỉnh vào chính mục tiêu này hoặc mục tiêu con của nó".into()));
+            }
+        }
+        if level_rank(&p.level).unwrap_or(2) > level_rank(level).unwrap_or(2) {
+            return Err((400, format!("Mục tiêu {} không thể căn chỉnh vào mục tiêu {}", level_name(level), level_name(&p.level))));
+        }
+        if p.status == "cancelled" {
+            return Err((400, "Mục tiêu cha đã bị hủy".into()));
+        }
+        Ok(())
+    }
+
+    async fn tasks_ready(&self) -> bool {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='tasks'")
+            .fetch_one(&self.db)
+            .await
+            .unwrap_or(0)
+            > 0
+    }
+    pub async fn kr_progress(&self, kr_id: i64) -> Result<Option<f64>, sqlx::Error> {
+        let Some(r) = sqlx::query("SELECT kind, start_value, target_value, current_value, auto_tasks FROM gl_key_results WHERE id = ? AND deleted_at IS NULL")
+            .bind(kr_id)
+            .fetch_optional(&self.db)
+            .await?
+        else {
+            return Ok(None);
+        };
+        if r.get::<i64, _>("auto_tasks") != 0 {
+            if !self.tasks_ready().await {
+                return Ok(Some(0.0));
+            }
+            let (total, done): (i64, i64) = sqlx::query_as(
+                "SELECT COUNT(*), COALESCE(SUM(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END), 0) FROM gl_kr_tasks k \
+                 JOIN tasks t ON t.id = k.task_id WHERE k.kr_id = ? AND t.deleted_at IS NULL AND t.status <> 'cancelled'",
+            )
+            .bind(kr_id)
+            .fetch_one(&self.db)
+            .await?;
+            return Ok(Some(if total > 0 { round1(done as f64 / total as f64 * 100.0) } else { 0.0 }));
+        }
+        Ok(Some(kr_value_progress(
+            &r.get::<String, _>("kind"),
+            r.get::<f64, _>("start_value"),
+            r.get::<f64, _>("target_value"),
+            r.get::<f64, _>("current_value"),
+        )))
+    }
+
+    pub async fn goal_progress(&self, g: &Goal) -> Result<f64, sqlx::Error> {
+        let mut items: Vec<(f64, f64)> = Vec::new();
+        if g.progress_mode != "children" {
+            items.extend(
+                sqlx::query_as::<_, (f64, f64)>("SELECT progress, weight FROM gl_key_results WHERE goal_id = ? AND deleted_at IS NULL")
+                    .bind(g.id)
+                    .fetch_all(&self.db)
+                    .await?,
+            );
+        }
+        if g.progress_mode != "kr" {
+            items.extend(
+                sqlx::query_as::<_, (f64, f64)>(
+                    "SELECT progress, weight FROM gl_goals WHERE parent_id = ? AND deleted_at IS NULL AND status <> 'cancelled'",
+                )
+                .bind(g.id)
+                .fetch_all(&self.db)
+                .await?,
+            );
+        }
+        Ok(weighted_progress(&items))
+    }
+
+    /// Tính lại một mục tiêu rồi lan lên các mục tiêu cha (chống vòng).
+    pub async fn recalc_goal(&self, goal_id: i64) -> Result<(), sqlx::Error> {
+        let mut seen: HashSet<i64> = HashSet::new();
+        let mut cur = Some(goal_id);
+        while let Some(id) = cur {
+            if !seen.insert(id) {
+                break;
+            }
+            let Some(g) = self.get(id).await? else { break };
+            let p = self.goal_progress(&g).await?;
+            if (p - g.progress).abs() > f64::EPSILON {
+                sqlx::query("UPDATE gl_goals SET progress = ?, updated_at = ? WHERE id = ?").bind(p).bind(now_str()).bind(g.id).execute(&self.db).await?;
+            }
+            cur = g.parent_id;
+        }
+        Ok(())
+    }
+
+    /// Tính lại một KR (giá trị hoặc việc liên kết) rồi lan lên mục tiêu.
+    pub async fn recalc_kr(&self, kr_id: i64) -> Result<Option<f64>, sqlx::Error> {
+        let Some(p) = self.kr_progress(kr_id).await? else { return Ok(None) };
+        let (goal_id, auto): (i64, i64) = sqlx::query_as("SELECT goal_id, auto_tasks FROM gl_key_results WHERE id = ?").bind(kr_id).fetch_one(&self.db).await?;
+        if auto != 0 {
+            sqlx::query("UPDATE gl_key_results SET progress = ?, current_value = ?, updated_at = ? WHERE id = ?")
+                .bind(p)
+                .bind(p)
+                .bind(now_str())
+                .bind(kr_id)
+                .execute(&self.db)
+                .await?;
+        } else {
+            sqlx::query("UPDATE gl_key_results SET progress = ?, updated_at = ? WHERE id = ?").bind(p).bind(now_str()).bind(kr_id).execute(&self.db).await?;
+        }
+        self.recalc_goal(goal_id).await?;
+        Ok(Some(p))
+    }
+}
+
+/// Gieo quyền `goals.manage` + gán director/hr (theo roleDefaults Node). Idempotent.
+pub async fn seed_perms(db: &PgPool) -> Result<(), sqlx::Error> {
+    sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'goals', 'Quản lý toàn bộ mục tiêu/kỳ OKR')")
+        .bind(PERM_MANAGE)
+        .execute(db)
+        .await?;
+    for role in ["director", "hr"] {
+        sqlx::query("INSERT OR IGNORE INTO role_permissions (role_id, perm_code) SELECT r.id, ? FROM roles r WHERE r.code = ?")
+            .bind(PERM_MANAGE)
+            .bind(role)
+            .execute(db)
+            .await?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ranges() {
+        assert_eq!(period_range("quarter", 2026, Some(2), None).unwrap(), ("2026-04-01".into(), "2026-06-30".into(), "Quý II/2026".into()));
+        assert_eq!(period_range("month", 2024, None, Some(2)).unwrap().1, "2024-02-29");
+        assert_eq!(period_range("year", 2026, None, None).unwrap().2, "Năm 2026");
+        assert!(period_range("quarter", 2026, Some(5), None).is_err());
+        assert!(period_range("year", 1999, None, None).is_err());
+        assert!(period_range("week", 2026, None, None).is_err());
+    }
+
+    #[test]
+    fn kr_progress_rules() {
+        assert_eq!(kr_value_progress("number", 0.0, 200.0, 50.0), 25.0);
+        assert_eq!(kr_value_progress("number", 100.0, 0.0, 40.0), 60.0); // chỉ tiêu giảm
+        assert_eq!(kr_value_progress("number", 0.0, 10.0, 99.0), 100.0);
+        assert_eq!(kr_value_progress("number", 5.0, 5.0, 5.0), 100.0);
+        assert_eq!(kr_value_progress("number", 5.0, 5.0, 4.0), 0.0);
+        assert_eq!(kr_value_progress("boolean", 0.0, 1.0, 1.0), 100.0);
+        assert_eq!(kr_value_progress("percent", 0.0, 100.0, 33.33), 33.3);
+    }
+
+    #[test]
+    fn weighted() {
+        assert_eq!(weighted_progress(&[]), 0.0);
+        assert_eq!(weighted_progress(&[(100.0, 1.0), (0.0, 3.0)]), 25.0);
+        assert_eq!(weighted_progress(&[(100.0, 0.0), (50.0, 0.0)]), 75.0);
+    }
+
+    #[test]
+    fn due() {
+        assert_eq!(next_checkin_due("weekly", "active", Some("2026-12-01 09:00:00"), None).unwrap(), "2026-12-08");
+        assert!(next_checkin_due("none", "active", None, None).is_none());
+        assert!(next_checkin_due("weekly", "done", None, None).is_none());
+    }
+
+    async fn mem() -> PgPool {
+        let p = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        for ddl in [
+            "CREATE TABLE gl_goals (id INTEGER PRIMARY KEY AUTOINCREMENT, period_id INTEGER, parent_id INTEGER, level TEXT DEFAULT 'personal', department_id INTEGER, owner_id INTEGER, title TEXT, description TEXT, weight REAL DEFAULT 1, progress_mode TEXT DEFAULT 'auto', progress REAL DEFAULT 0, status TEXT DEFAULT 'active', visibility TEXT DEFAULT 'public', created_by INTEGER, updated_at TEXT, deleted_at TEXT)",
+            "CREATE TABLE gl_key_results (id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER, kind TEXT DEFAULT 'number', start_value REAL DEFAULT 0, target_value REAL DEFAULT 100, current_value REAL DEFAULT 0, weight REAL DEFAULT 1, auto_tasks INTEGER DEFAULT 0, progress REAL DEFAULT 0, owner_id INTEGER, updated_at TEXT, deleted_at TEXT)",
+            "CREATE TABLE gl_kr_tasks (kr_id INTEGER, task_id INTEGER)",
+        ] {
+            sqlx::query(ddl).execute(&p).await.unwrap();
+        }
+        p
+    }
+
+    #[tokio::test]
+    async fn rollup_to_parent() {
+        let db = mem().await;
+        sqlx::query("INSERT INTO gl_goals (id, period_id, owner_id, level) VALUES (1,1,1,'org'), (2,1,1,'dept')").execute(&db).await.unwrap();
+        sqlx::query("UPDATE gl_goals SET parent_id = 1 WHERE id = 2").execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO gl_key_results (id, goal_id, target_value, current_value) VALUES (10, 2, 200, 100)").execute(&db).await.unwrap();
+        let svc = GoalService::new(db.clone());
+        assert_eq!(svc.recalc_kr(10).await.unwrap(), Some(50.0));
+        let g1 = svc.get(1).await.unwrap().unwrap();
+        let g2 = svc.get(2).await.unwrap().unwrap();
+        assert_eq!(g2.progress, 50.0);
+        assert_eq!(g1.progress, 50.0); // lan lên cha
+        // chặn vòng: 1 không thể căn chỉnh vào 2 (con của 1)
+        assert!(svc.check_parent("org", Some(2), Some(1)).await.is_err());
+        // cấp cha không được thấp hơn cấp con
+        assert!(svc.check_parent("org", Some(2), None).await.is_err());
+        assert!(svc.check_parent("dept", Some(1), None).await.is_ok());
+    }
+}

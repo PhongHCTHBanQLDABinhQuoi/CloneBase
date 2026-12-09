@@ -79,7 +79,7 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
       `news-drive-chat` qua cổng: **0 đạt** — hình dạng phản hồi Rust (`{posts}`, mảng chuyên mục thiếu…) KHÁC
       Node (`{items,total}`, `review{}`, `PUT categories/{id}`, tab/lọc, duyệt bài…); test dùng ~218 lệnh gọi.
       → cần viết lại news.rs bám đúng Node `index.js/extra.js/inside.js` (~2.900 dòng) chứ không vá. Chưa bật vào `PORTED_MODULES`.
-- [~] (đang làm — Claude terminal) **goals** (Mục tiêu/OKR)
+- [~] **goals** (Mục tiêu/OKR) — LÕI XONG (`goals.rs`: kỳ, tiến độ KR→mục tiêu→cha, quyền 2 lớp, kiểm cây; 5 test xanh). NỢ: routes `/api/goals/*` (periods, goals, krs, checkins, tasks), ext (khóa kỳ, viewers, review, scoreboard, import/export), nhắc check-in, đăng ký entity + nối main.
 - [ ] **assets** (Tài sản)
 - [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
 - [ ] **automation** (Liên kết tự động/bot)
