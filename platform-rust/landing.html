@@ -146,7 +146,7 @@
   }
   .logo-crest svg { width: 22px; height: 22px; color: #ffffff; }
   .brand-text { display: flex; flex-direction: column; min-width: 0; }
-  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand-sub { font-size: 11.5px; color: var(--light-muted); font-weight: 500; line-height: 1.3; white-space: nowrap; }
 
   .nav-links {
@@ -778,7 +778,7 @@
     margin-bottom: 6px;
   }
   .infra-card b .accent { color: var(--accent); }
-  .infra-card span { display: block; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
+  .infra-card > span { display: block; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
 
   .cta-banner {
     padding: 56px 42px;
@@ -853,6 +853,9 @@
     .hero-dock-item:last-child { border-bottom: 0; }
     .lc-rail, .mod-grid, .infra-grid { grid-template-columns: 1fr; }
     .cam-pills { flex-wrap: wrap; }
+  }
+  @media (max-width: 360px) {
+    .brand-title { font-size: 13.5px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1540,9 +1543,9 @@
 
   var camera = new THREE.PerspectiveCamera(44, (stage.clientWidth || 780) / (stage.clientHeight || 680), 0.1, 160);
   var camPreset = {
-    overview: { x: 11.5, y: 8.6, z: 15.5, lx: 0.4, ly: 3.0, lz: 0 },
-    blueprint: { x: 16.0, y: 11.2, z: 4.5, lx: 0, ly: 2.6, lz: 0 },
-    telemetry: { x: 0.8, y: 18.0, z: 9.2, lx: 0, ly: 1.4, lz: 0 }
+    overview: { x: 12.8, y: 9.6, z: 17.8, lx: 0.2, ly: 4.3, lz: 0 },
+    blueprint: { x: 17.5, y: 11.8, z: 5.0, lx: 0, ly: 3.8, lz: 0 },
+    telemetry: { x: 0.8, y: 20.5, z: 10.5, lx: 0, ly: 2.2, lz: 0 }
   };
   var targetCam = { ...camPreset.overview };
   camera.position.set(targetCam.x, targetCam.y, targetCam.z);
