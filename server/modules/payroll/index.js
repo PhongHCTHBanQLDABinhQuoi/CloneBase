@@ -4,6 +4,10 @@
  *  mẫu bảng lương (cột nhập tay / cột công thức, hằng số), kỳ lương theo tháng (nháp, chờ duyệt, đã duyệt, đã gửi phiếu),
  *  nhập dữ liệu dán từ Excel / CSV, sửa từng ô, tổng theo phòng và toàn Ban, xuất CSV, duyệt, gửi phiếu lương,
  *  "Phiếu lương của tôi" (in phiếu, gửi thắc mắc riêng), đề xuất ứng lương.
+ * Đợt 3: công thức IF/AND/OR/NOT/SUM/so sánh/THUE_TNCN; cột "Hệ thống" (Hồ sơ nhân sự, Chấm công, Ứng lương, tham số cấu hình,
+ *  cộng từ kỳ nguồn) và nút "Cập nhật dữ liệu nguồn"; tham số lương – bảo hiểm – thuế có lịch sử theo ngày áp dụng; mẫu viên chức dựng sẵn;
+ *  xác nhận phiếu lương; in bảng lương (số tiền bằng chữ, khối chữ ký), in phiếu hàng loạt; tệp chuyển khoản; kỳ "Tổng hợp";
+ *  quyết toán thuế TNCN năm (bảng hỗ trợ 05-1/BK-QTT-TNCN); "Thu nhập năm của tôi".
  *
  * BẢO MẬT: quyền payroll.* được kiểm tra trực tiếp trên tập quyền của người dùng; tài khoản quản trị hệ thống (quyền '*')
  * KHÔNG tự động xem được số liệu lương. Không đưa số liệu lương vào thông báo, tìm kiếm hay nhật ký.

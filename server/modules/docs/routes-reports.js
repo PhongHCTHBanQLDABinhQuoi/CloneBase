@@ -47,7 +47,7 @@ function buildReportRoutes(r, ctx, svc) {
     if (!canBooks(req.user)) throw forbidden('Chỉ văn thư, lãnh đạo được xem sổ đăng ký văn bản');
     const { from, to } = period(req.query);
     const rows = incomingRows(req.user, from, to);
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `so-dang-ky-van-ban-den-${from}-${to}.csv`, [
         { label: '(1) Ngày đến', value: (x) => fmtD(x.received_date) }, { label: '(2) Số đến', key: 'number' }, { label: '(3) Tác giả', key: 'issuer' },
         { label: '(4) Số, ký hiệu văn bản', key: 'symbol' }, { label: '(5) Ngày tháng văn bản', value: (x) => fmtD(x.doc_date) },
@@ -103,7 +103,7 @@ function buildReportRoutes(r, ctx, svc) {
     if (!canBooks(req.user)) throw forbidden('Chỉ văn thư, lãnh đạo được xem sổ đăng ký văn bản');
     const { from, to } = period(req.query);
     const rows = outgoingRows(req.user, from, to);
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `so-dang-ky-van-ban-di-${from}-${to}.csv`, [
         { label: '(1) Số, ký hiệu văn bản', key: 'symbol' }, { label: '(2) Ngày tháng văn bản', value: (x) => fmtD(x.issued_date) },
         { label: '(3) Tên loại và trích yếu nội dung văn bản', key: 'type_summary' }, { label: '(4) Người ký', key: 'signer' },
@@ -135,7 +135,7 @@ function buildReportRoutes(r, ctx, svc) {
         note: svc.isSecret(d) ? C.SECRECY[d.secrecy] : '', overdue: d.status !== 'done' && !!d.due_date && d.due_date < td,
       };
     });
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `so-theo-doi-giai-quyet-van-ban-den-${from}-${to}.csv`, [
         { label: '(1) Số đến', key: 'number' }, { label: '(2) Tên loại, số, ký hiệu, ngày, tháng và tên cơ quan ban hành văn bản', key: 'doc_info' },
         { label: '(3) Đơn vị hoặc người nhận', key: 'recipients' }, { label: '(4) Thời hạn giải quyết', value: (x) => fmtD(x.due_date) },

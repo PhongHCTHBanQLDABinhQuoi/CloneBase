@@ -148,7 +148,7 @@ function buildArchiveRoutes(r, ctx, svc) {
   r.get('/archive', (req, res) => {
     const { where, params } = listQuery(req.user, req.query);
     const rows = db.all(`SELECT f.* FROM doc_archive_files f WHERE ${where} ORDER BY f.year DESC, f.code, f.id LIMIT 2000`, ...params).map((f) => fileRow(f, req.user));
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `danh-muc-ho-so-${req.query.year || 'tat-ca'}.csv`, [
         { label: 'Số và ký hiệu hồ sơ', key: 'code' }, { label: 'Tên đề mục và tiêu đề hồ sơ', key: 'title' }, { label: 'Năm', key: 'year' },
         { label: 'Thời hạn bảo quản', key: 'retention_text' }, { label: 'Đơn vị lập', key: 'dept_name' }, { label: 'Người lập hồ sơ', key: 'owner_name' },

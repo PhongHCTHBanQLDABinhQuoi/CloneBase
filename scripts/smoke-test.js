@@ -49,7 +49,7 @@ async function login(username, password, newPassword) {
   srv.stdout.on('data', (d) => { log += d; });
   srv.stderr.on('data', (d) => { log += d; });
   try {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 480; i++) {
       try { const r = await fetch(`${BASE}/api/meta`); if (r.ok) break; } catch (_) { /* chờ */ }
       await new Promise((r) => setTimeout(r, 250));
     }

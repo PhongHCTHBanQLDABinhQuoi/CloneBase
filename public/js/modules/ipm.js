@@ -425,7 +425,7 @@ async function projectsPage(el, ctx) {
       ${fin ? html`<a class="card stat ${rows.some((p) => p.late) ? 'tone-orange' : ''}" href="#/ipm/capital?year=${year}"><span class="val">${planSum ? pctText(Math.round((disbSum / planSum) * 1000) / 10) : '—'}</span><span class="lbl">Giải ngân năm ${year}: ${money(disbSum)} / ${money(planSum)} đồng</span></a>`
     : html`<div class="card stat"><span class="val">${byPhase('close')}</span><span class="lbl">Kết thúc xây dựng</span></div>`}
     </div>
-    <div class="filters">
+    <div class="filters ipm-filters">
       <input type="search" placeholder="Tìm mã, tên dự án, địa điểm" value="${q.q || ''}" data-f="q" aria-label="Tìm dự án">
       <select data-f="phase" aria-label="Giai đoạn"><option value="">Mọi giai đoạn</option>${mapOpts(m.phases).map((o) => html`<option value="${o.value}" ${q.phase === o.value ? raw('selected') : ''}>${o.label}</option>`)}</select>
       <select data-f="status" aria-label="Trạng thái"><option value="open" ${!q.status || q.status === 'open' ? raw('selected') : ''}>Đang triển khai, tạm dừng</option><option value="all" ${q.status === 'all' ? raw('selected') : ''}>Mọi trạng thái</option>${mapOpts(m.statuses).map((o) => html`<option value="${o.value}" ${q.status === o.value ? raw('selected') : ''}>${o.label}</option>`)}</select>
@@ -784,7 +784,7 @@ async function packagesPage(el, ctx) {
   const [rows, projects] = await Promise.all([api.get('/ipm/packages', { project_id: q.project_id, status: q.status, field: q.field, q: q.q }), projectOptions()]);
   const pg = slicePage(rows, q.page, 30);
   el.innerHTML = String(html`${shell(m, 'packages', { sub: 'Kế hoạch lựa chọn nhà thầu và kết quả lựa chọn nhà thầu của các dự án', actions: m.perms.procure ? html`<button class="btn primary" data-act="pkg-new">${icon('plus', 'sm')} Thêm gói thầu</button>` : '' })}
-    <div class="filters">
+    <div class="filters ipm-filters">
       <input type="search" placeholder="Tìm tên gói, số QĐ, mã dự án" value="${q.q || ''}" data-f="q" aria-label="Tìm gói thầu">
       <select data-f="project_id" aria-label="Dự án"><option value="">Mọi dự án</option>${projects.map((o) => html`<option value="${o.value}" ${String(q.project_id) === String(o.value) ? raw('selected') : ''}>${o.label}</option>`)}</select>
       <select data-f="field" aria-label="Lĩnh vực"><option value="">Mọi lĩnh vực</option>${opts(m.catalogs.package_fields).map((o) => html`<option value="${o.value}" ${q.field === o.value ? raw('selected') : ''}>${o.label}</option>`)}</select>
@@ -810,7 +810,7 @@ async function contractsPage(el, ctx) {
   const [rows, projects] = await Promise.all([api.get('/ipm/contracts', { project_id: q.project_id, status: q.status, warranty: q.warranty, q: q.q }), projectOptions()]);
   const pg = slicePage(rows, q.page, 30);
   el.innerHTML = String(html`${shell(m, 'contracts', { sub: 'Hợp đồng, phụ lục, bảo lãnh, tạm ứng, thanh toán, nghiệm thu, bảo hành', actions: m.perms.procure ? html`<button class="btn primary" data-act="ct-new">${icon('plus', 'sm')} Thêm hợp đồng</button>` : '' })}
-    <div class="filters">
+    <div class="filters ipm-filters">
       <input type="search" placeholder="Tìm số, tên hợp đồng, nhà thầu" value="${q.q || ''}" data-f="q" aria-label="Tìm hợp đồng">
       <select data-f="project_id" aria-label="Dự án"><option value="">Mọi dự án</option>${projects.map((o) => html`<option value="${o.value}" ${String(q.project_id) === String(o.value) ? raw('selected') : ''}>${o.label}</option>`)}</select>
       <select data-f="status" aria-label="Trạng thái"><option value="">Mọi trạng thái</option>${mapOpts(m.contract_status).map((o) => html`<option value="${o.value}" ${q.status === o.value ? raw('selected') : ''}>${o.label}</option>`)}</select>
@@ -971,7 +971,7 @@ async function contractorsPage(el, ctx) {
   const rows = await api.get('/ipm/contractors', { q: q.q });
   const pg = slicePage(rows, q.page, 30);
   el.innerHTML = String(html`${shell(m, 'contractors', { sub: 'Danh mục nhà thầu dùng chung cho các dự án, kèm đánh giá thực hiện hợp đồng', actions: m.perms.procure ? html`<button class="btn primary" data-act="k-new">${icon('plus', 'sm')} Thêm nhà thầu</button>` : '' })}
-    <div class="filters"><input type="search" placeholder="Tìm tên, mã số thuế, người đại diện" value="${q.q || ''}" data-f="q" aria-label="Tìm nhà thầu"></div>
+    <div class="filters ipm-filters"><input type="search" placeholder="Tìm tên, mã số thuế, người đại diện" value="${q.q || ''}" data-f="q" aria-label="Tìm nhà thầu"></div>
     ${table([
     { label: 'Tên nhà thầu', render: (k) => html`<b>${k.name}</b><div class="small muted">${k.address || ''}</div>` },
     { label: 'Mã số thuế', render: (k) => k.tax_code || '' },
@@ -1053,7 +1053,7 @@ async function capitalPage(el, ctx) {
     { key: 'guarantees', label: 'Bảo lãnh sắp hết hạn', href: `#/ipm/capital${qs({ year, tab: 'guarantees' })}` },
   ];
   const reload = () => ctx.navigate(`/ipm/capital${qs(q)}`);
-  const filterBar = html`<div class="filters">
+  const filterBar = html`<div class="filters ipm-filters">
     <select data-f="year" aria-label="Năm kế hoạch">${yearList().map((y) => html`<option value="${y}" ${y === year ? raw('selected') : ''}>Năm ${y}</option>`)}</select>
     ${tab !== 'guarantees' ? html`<select data-f="project_id" aria-label="Dự án"><option value="">Mọi dự án</option>${projects.map((o) => html`<option value="${o.value}" ${String(q.project_id) === String(o.value) ? raw('selected') : ''}>${o.label}</option>`)}</select>
     <select data-f="source" aria-label="Nguồn vốn"><option value="">Mọi nguồn vốn</option>${opts(m.catalogs.funding_sources).map((o) => html`<option value="${o.value}" ${q.source === o.value ? raw('selected') : ''}>${o.label}</option>`)}</select>` : ''}
@@ -1167,10 +1167,10 @@ async function reportsPage(el, ctx) {
     content = reportTable(data.columns, data.rows, fmtCell, data.can_edit_notes ? (r) => html`<button class="btn xs no-print" data-act="notes" data-id="${r.id}">${icon('edit', 'sm')} Vướng mắc, kiến nghị</button>` : null);
   }
   const org = store.meta || {};
-  el.innerHTML = String(html`${shell(m, 'reports', { sub: 'Báo cáo tổng hợp, giải ngân, giám sát đánh giá đầu tư — xuất Excel, in', actions: html`<button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button><button class="btn" data-act="print">${icon('printer', 'sm')} In</button>` })}
+  el.innerHTML = String(html`${shell(m, 'reports', { sub: 'Báo cáo tổng hợp danh mục, giải ngân, giám sát đánh giá đầu tư; xuất Excel, in', actions: html`<button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button><button class="btn" data-act="print">${icon('printer', 'sm')} In</button>` })}
     <div class="no-print">
       <div class="btn-group mb">${types.map((t) => html`<a class="btn ${t.key === type ? 'active' : ''}" href="#/ipm/reports${qs({ type: t.key, year: q.year, unit: q.unit })}">${t.label}</a>`)}</div>
-      <div class="filters">
+      <div class="filters ipm-filters">
         ${type !== 'catalog' ? html`<select data-f="year" aria-label="Năm">${yearList().map((y) => html`<option value="${y}" ${y === year ? raw('selected') : ''}>Năm ${y}</option>`)}</select>` : ''}
         ${type === 'disbursement' ? html`<select data-f="month" aria-label="Đến tháng">${Array.from({ length: 12 }, (_, i) => i + 1).map((mm) => html`<option value="${mm}" ${mm === data.month ? raw('selected') : ''}>Đến hết tháng ${mm}</option>`)}</select>` : ''}
         ${type === 'monitoring' ? html`<select data-f="period" aria-label="Kỳ báo cáo"><option value="H1" ${q.period === 'H1' ? raw('selected') : ''}>6 tháng đầu năm</option><option value="Y" ${q.period !== 'H1' ? raw('selected') : ''}>Cả năm</option></select>` : ''}
@@ -1224,7 +1224,7 @@ async function settingsPage(el, ctx) {
   const can = s.can_edit;
   const o = s.options;
   const reload = async () => { await meta(true); ctx.navigate('/ipm/settings'); };
-  el.innerHTML = String(html`${shell(m, 'settings', { sub: 'Danh mục, tham số nhắc hạn, chỉ tiêu giải ngân và mẫu báo cáo — mọi giá trị đều có ghi chú căn cứ để Phòng HCTH xác nhận' })}
+  el.innerHTML = String(html`${shell(m, 'settings', { sub: 'Danh mục, tham số nhắc hạn, chỉ tiêu giải ngân và mẫu báo cáo; mọi giá trị đều có ghi chú căn cứ để Phòng HCTH xác nhận' })}
     <div class="notice mb">Quy định pháp luật có thể đã thay đổi: các danh mục, ngưỡng, thời hạn dưới đây là giá trị mặc định kèm căn cứ tham khảo, cần Phòng HCTH, Phòng KH-TC, Phòng QLCTXD rà soát, xác nhận.</div>
     <div class="grid c2 mb">
       <div class="card"><div class="card-head">${icon('clock')}<h3>Tham số nhắc hạn, cảnh báo</h3>${can ? html`<div class="actions"><button class="btn sm" data-act="options">${icon('edit', 'sm')} Sửa</button></div>` : ''}</div><div class="card-body"><div class="detail-grid">
@@ -1254,7 +1254,7 @@ async function settingsPage(el, ctx) {
     const r = await formModal({
       title: 'Tham số nhắc hạn, cảnh báo', size: 'sm',
       fields: [
-        { name: 'guarantee_remind_days', label: 'Nhắc bảo lãnh trước hết hạn (ngày, cách nhau dấu phẩy)', required: true, full: true, help: 'VD: 30, 7 — nhắc một lần ở mỗi mốc' },
+        { name: 'guarantee_remind_days', label: 'Nhắc bảo lãnh trước hết hạn (ngày, cách nhau dấu phẩy)', required: true, full: true, help: 'VD: 30, 7 (nhắc một lần ở mỗi mốc)' },
         { name: 'milestone_remind_days', label: 'Nhắc mốc tiến độ trước hạn (ngày, 0 = tắt)', type: 'number', min: 0, max: 60, required: true, full: true },
         { name: 'disburse_tolerance', label: 'Biên độ cảnh báo chậm giải ngân (điểm %)', type: 'number', min: 0, max: 50, step: 0.5, required: true, full: true },
       ],

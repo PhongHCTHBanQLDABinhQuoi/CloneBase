@@ -183,12 +183,13 @@ function buildCampaignRoutes(r, ctx, svc) {
 
   // ------------------------------------------------------------------ VỊ TRÍ, CHỈ TIÊU
   const posSchema = {
-    position_ref: { type: 'int' }, position_name: { type: 'string', required: true, max: 300, label: 'Vị trí việc làm' }, department_id: { type: 'int' },
+    position_ref: { type: 'int' }, position_name: { type: 'string', max: 300, label: 'Vị trí việc làm' }, department_id: { type: 'int' },
     quota: { type: 'int', required: true, min: 1, max: 500, label: 'Chỉ tiêu' }, requirements: { type: 'string', max: 5000 }, sort_order: { type: 'int' },
   };
-  async function checkPos(d) {
+  async function checkPos(d, partial = false) {
     if (d.position_ref) { const list = await svc.hrmPositions(); const p = list && list.find((x) => x.id === d.position_ref); if (!p) throw badRequest('Vị trí việc làm không có trong danh mục'); if (!d.position_name) d.position_name = p.name; }
     if (d.department_id && !db.get('SELECT 1 FROM departments WHERE id = ? AND deleted_at IS NULL', d.department_id)) throw badRequest('Phòng không tồn tại');
+    if ((!partial && !d.position_name) || d.position_name === '') throw badRequest('Vị trí việc làm là bắt buộc');
     return d;
   }
   r.post('/campaigns/:id/positions', ah(async (req, res) => {
@@ -202,7 +203,7 @@ function buildCampaignRoutes(r, ctx, svc) {
     const { c, a } = loadCampaign(req); needConfig(a); notLocked(c);
     const p = db.get('SELECT * FROM rc_campaign_positions WHERE id = ? AND campaign_id = ? AND deleted_at IS NULL', toInt(req.params.pid), c.id);
     if (!p) throw notFound('Không tìm thấy vị trí');
-    const d = await checkPos(validate(req.body, posSchema, { partial: true }));
+    const d = await checkPos(validate(req.body, posSchema, { partial: true }), true);
     db.update('rc_campaign_positions', p.id, { ...d, updated_at: T() });
     audit.log(req, 'recruit.position', 'rc_campaign', c.id, `Sửa vị trí ${p.position_name}`);
     res.json({ ok: true });
@@ -829,7 +830,7 @@ function buildCampaignRoutes(r, ctx, svc) {
       }
       if (d.create_profile !== 0) {
         profileVia = svc.writeHrmProfile(uid, {
-          education_level: x.education_level, major: x.major, job_position: (pos && pos.position_name) || d.title, recruited_at: d.joined_at,
+          education_level: x.education_level, major: x.major, job_position: (pos && pos.position_name) || d.title, job_position_id: (pos && pos.position_ref) || undefined, recruited_at: d.joined_at,
           staff_type: d.staff_type || (c.method === 'hdld' ? 'hdld' : 'vien_chuc'),
           note: `Trúng tuyển ${c.title}${c.result_decision_no ? ` (Quyết định ${c.result_decision_no})` : ''}`,
         }, req.user.id);

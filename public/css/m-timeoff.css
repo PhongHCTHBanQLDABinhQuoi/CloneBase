@@ -1,0 +1,33 @@
+/* Module Nghỉ phép – Công tác: lịch tổng quan nhân sự, quỹ nghỉ bù, ghi chú kỳ chốt công. Chỉ dùng biến màu sẵn có. */
+.to-note { border-left: 4px solid var(--accent); }
+.to-note.warn { border-left-color: var(--warning); background: var(--warning-50); }
+.to-big { font-family: var(--font-head); font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+
+/* Lịch tổng quan: nhân sự × ngày */
+.to-grid .table { font-size: 12px; }
+.to-grid th, .to-grid td { padding: 4px 2px; }
+.to-grid th.center { min-width: 30px; font-weight: 600; }
+.to-grid .to-dow { font-weight: 400; color: var(--muted); font-size: 11px; }
+.to-grid .to-name { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 200px; padding: 4px 8px; }
+.to-grid thead .to-name { z-index: 2; }
+.to-grid .to-off { background: var(--surface-2); }
+.to-grid .to-today { box-shadow: inset 0 0 0 2px var(--brand-100); }
+.to-grid .to-cell { text-align: center; vertical-align: middle; height: 30px; }
+.to-grid .to-add { cursor: pointer; }
+.to-grid .to-add:hover { background: var(--brand-50); }
+.to-grid .to-sum td { background: var(--surface-2); }
+.to-chip { display: inline-block; min-width: 26px; padding: 1px 3px; margin: 1px 0; border-radius: 3px; font-size: 11px; font-weight: 600; cursor: default;
+  background: var(--surface-3); color: var(--ink-2); line-height: 1.5; }
+.to-chip[data-rid] { cursor: pointer; }
+.to-chip.blue { background: var(--accent-50); color: var(--accent-600); }
+.to-chip.green { background: var(--success-50); color: var(--success); }
+.to-chip.orange { background: var(--warning-50); color: var(--warning); }
+.to-chip.red { background: var(--danger-50); color: var(--danger); }
+.to-chip.violet { background: var(--violet-50); color: var(--violet); }
+.to-chip.cyan { background: var(--cyan-50); color: var(--cyan); }
+.to-chip.gray { background: var(--surface-3); color: var(--muted); }
+.to-chip.pending { outline: 1px dashed currentColor; outline-offset: -1px; background: var(--surface); }
+
+@media print {
+  .to-grid .to-name { position: static; }
+}

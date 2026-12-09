@@ -1,14 +1,16 @@
 // Giao diện module TIN NHẮN NỘI BỘ (tương đương Base Message):
 //  - Trang /chat: cột trái danh sách hội thoại (tìm, lọc, Nhắn tin mới, Tạo nhóm), cột phải khung tin nhắn.
 //  - /chat/admin: quản lý kênh (quyền chat.manage_all) — chỉ danh sách & thành viên, không xem nội dung.
-//  - onShell: nút chat nổi góc dưới phải (huy hiệu số chưa đọc) → danh sách nhanh + cửa sổ chat nhỏ; huy hiệu ở mục "Tin nhắn".
+//  - onShell: nút chat nổi góc dưới phải (huy hiệu số chưa đọc), danh sách nhanh và cửa sổ chat nhỏ; huy hiệu ở mục "Tin nhắn".
+//  - Đợt 3: trả lời theo luồng, bình chọn trong kênh, chuyển tiếp, lưu tin và "Tin đã lưu", tạo công việc / đề xuất từ tin,
+//    webhook đầu vào cho kênh (quản trị kênh), Trợ lý điều hành (bản tin buổi sáng, bật/tắt), /chat/msg/:id định vị tin.
 // Nội dung tin nhắn luôn hiển thị qua textToHtml (tự thoát ký tự) — không chèn HTML do người dùng nhập.
 import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import {
   html, $, on, el, icon, avatar, avatars, badge, fmtDate, fmtTime, fmtDateTime, textToHtml, toast, toastError, formModal,
   confirmDialog, promptDialog, modal, dropdownMenu, empty, loading, unaccent, debounce, fmtSize, copyText, pageHead, parseDate,
-  todayStr, addDays, WEEKDAYS,
+  todayStr, addDays, WEEKDAYS, loadCss, raw, progressBar,
 } from '../core/ui.js';
 import { fileLink, simpleTable } from '../core/components.js';
 
@@ -132,7 +134,7 @@ function searchResults(rows, withConv) {
   if (!rows.length) return empty('Không tìm thấy tin nhắn phù hợp', 'search');
   return html`<div class="list">${rows.map((r) => html`<div class="list-item" data-hit="${r.id}" data-hitconv="${r.conversation_id}" style="cursor:pointer;align-items:flex-start">
     ${avatar({ full_name: r.user_name, avatar_color: r.avatar_color })}
-    <div class="grow"><div class="small"><b>${r.user_name || ''}</b>${withConv ? html` <span class="muted">trong</span> <b>${r.conversation_name}</b>` : ''} <span class="muted">· ${fmtDateTime(r.created_at)}</span></div>
+    <div class="grow"><div class="small"><b>${r.user_name || ''}</b>${withConv ? html` <span class="muted">trong</span> <b>${r.conversation_name}</b>` : ''} <span class="muted">${fmtDateTime(r.created_at)}</span>${r.thread_root_id ? html` ${badge('Trong luồng', 'gray')}` : ''}</div>
       <div class="pre small">${r.body}</div></div></div>`)}</div>`;
 }
 /** Khung chat chiếm hết chiều cao còn lại của vùng nội dung (lề dưới 16px, không làm vùng nội dung cuộn). */
@@ -148,6 +150,230 @@ function fitHeight(card) {
   const onResize = () => { if (!card.isConnected) { window.removeEventListener('resize', onResize); return; } fit(); };
   requestAnimationFrame(fit); setTimeout(fit, 80);
   window.addEventListener('resize', onResize);
+}
+
+/** Thẻ bình chọn trong tin nhắn. */
+function pollHtml(m) {
+  const p = m.poll;
+  if (!p) return '';
+  const mine = new Set(p.my_votes || []);
+  const can = !p.closed;
+  return html`<div class="cht-poll" data-poll="${m.id}">
+    <div class="bold mb">${icon('bar-chart', 'sm')} ${m.body || ''}</div>
+    ${p.options.map((o) => { const pct = p.voter_count ? Math.round((o.count / p.voter_count) * 100) : 0; return html`<label class="cht-poll-opt ${mine.has(o.id) ? 'mine' : ''}">
+      <input type="${p.multi ? 'checkbox' : 'radio'}" name="cpoll${m.id}" value="${o.id}" ${mine.has(o.id) ? raw('checked') : ''} ${can ? '' : raw('disabled')}>
+      <span class="grow">${o.label}<span class="cht-poll-bar">${progressBar(pct, mine.has(o.id) ? 'green' : '')}</span></span>
+      <span class="small nowrap" title="${o.voter_ids ? o.voter_ids.map((id) => (store.user(id) || {}).full_name || '').join(', ') : 'Ẩn danh'}">${o.count} phiếu</span></label>`; })}
+    <div class="row wrap small muted" style="gap:8px;margin-top:4px">${p.voter_count} người đã bình chọn${p.multi ? ', chọn nhiều' : ''}${p.anonymous ? ', ẩn danh' : ''}${p.deadline ? `, hạn ${fmtDateTime(p.deadline)}` : ''}${p.closed ? ', đã kết thúc' : ''}
+      ${can ? html`<button class="btn xs primary" data-pvote="${m.id}">Gửi bình chọn</button>` : ''}
+      ${can && (p.created_by === meId()) ? html`<button class="btn xs ghost" data-pclose="${m.id}">Đóng bình chọn</button>` : ''}</div></div>`;
+}
+/** Bản tin Trợ lý điều hành (meta.type = digest). */
+function digestHtml(m) {
+  const d = m.meta;
+  if (!d || d.type !== 'digest' || !Array.isArray(d.sections)) return '';
+  return html`<div class="cht-digest">${d.sections.map((sec) => html`<div class="cht-digest-sec">
+    <a href="#${sec.link}" class="row" style="gap:6px"><b>${sec.title}</b>${badge(String(sec.count), sec.count ? (sec.tone === 'red' ? 'red' : 'blue') : 'gray')}</a>
+    ${sec.note ? html`<div class="small text-danger">${sec.note}</div>` : ''}
+    ${(sec.items || []).length ? html`<ul class="cht-digest-items">${sec.items.map((it) => html`<li><a href="#${it.link}">${it.text}</a> <span class="small muted">${it.sub || ''}</span></li>`)}</ul>` : ''}</div>`)}</div>`;
+}
+function linksHtml(m) {
+  if (!m.links || !m.links.length) return '';
+  return html`<div class="row wrap" style="gap:4px;margin-top:4px">${m.links.map((l) => html`<a class="badge ${l.kind === 'task' ? 'blue' : 'violet'}" href="#${l.kind === 'task' ? `/tasks/${l.target_id}` : `/requests/${l.target_id}`}">${icon(l.kind === 'task' ? 'check-square' : 'send', 'sm')} ${l.label}</a>`)}</div>`;
+}
+
+/** Chuyển tiếp tin sang hội thoại khác hoặc nhắn riêng. */
+async function openForward(m) {
+  let convs = [];
+  try { convs = await loadConvs(); } catch (e) { toastError(e); return; }
+  const opts = convs.filter((c) => c.kind !== 'bot' && !(c.admin_only_post && c.my_role !== 'admin')).map((c) => ({ value: c.id, label: c.kind === 'direct' ? `${c.name} (cá nhân)` : c.name }));
+  const r = await formModal({
+    title: 'Chuyển tiếp tin nhắn', size: 'lg', submitText: 'Chuyển tiếp',
+    intro: html`<div class="small muted">Nội dung và tệp đính kèm được gửi lại kèm dòng “Chuyển tiếp từ …”.</div><div class="cht-quote mt">${m.body ? textToHtml(m.body) : '[Tệp đính kèm]'}</div>`,
+    fields: [
+      { name: 'conversation_ids', label: 'Hội thoại, nhóm', type: 'checks', options: opts },
+      { name: 'user_ids', label: 'Hoặc nhắn riêng tới', type: 'users', filter: (u) => u.id !== meId() && u.username !== 'admin' },
+      { name: 'note', label: 'Lời nhắn kèm (không bắt buộc)', type: 'textarea', rows: 2 },
+    ],
+    onSubmit: (v) => {
+      if (!(v.conversation_ids || []).length && !(v.user_ids || []).length) throw new Error('Chọn ít nhất một hội thoại hoặc người nhận');
+      return api.post(`/chat/messages/${m.id}/forward`, { conversation_ids: (v.conversation_ids || []).map(Number), user_ids: v.user_ids || [], note: v.note || '' });
+    },
+  });
+  if (r) toast(`Đã chuyển tiếp tới ${r.items.length} hội thoại`, 'success');
+}
+/** Tạo công việc từ tin nhắn (điền sẵn nội dung, lưu liên kết ngược tới tin). */
+async function openTaskFromMessage(m, conv) {
+  const firstLine = String(m.body || '').split('\n').find((x) => x.trim()) || 'Công việc từ tin nhắn';
+  const r = await formModal({
+    title: 'Tạo công việc từ tin nhắn', size: 'lg', submitText: 'Giao việc',
+    values: {
+      title: firstLine.slice(0, 200), assignee_id: m.user_id && m.user_id !== meId() ? m.user_id : meId(), priority: 'normal',
+      description: `${m.body || ''}\n\nNguồn: tin nhắn của ${m.user_name} trong “${conv.name}”, ${fmtDateTime(m.created_at)}.`,
+    },
+    fields: [
+      { name: 'title', label: 'Tên công việc', required: true, full: true, maxlength: 500 },
+      { name: 'assignee_id', label: 'Người chủ trì', type: 'user', required: true },
+      { name: 'due_date', label: 'Hạn hoàn thành', type: 'date' },
+      { name: 'priority', label: 'Mức ưu tiên', type: 'select', required: true, options: [{ value: 'low', label: 'Thấp' }, { value: 'normal', label: 'Bình thường' }, { value: 'high', label: 'Cao' }, { value: 'urgent', label: 'Khẩn' }] },
+      { name: 'collaborators', label: 'Người phối hợp', type: 'users' },
+      { name: 'description', label: 'Mô tả', type: 'textarea', rows: 6, full: true },
+    ],
+    onSubmit: (v) => api.post(`/chat/messages/${m.id}/task`, { ...v, due_date: v.due_date || null, collaborators: v.collaborators || [] }),
+  });
+  if (r && r.id) { toast('Đã giao việc, liên kết đã gắn vào tin nhắn', 'success'); return r.id; }
+  return null;
+}
+/** Lập đề xuất (nháp) từ tin nhắn: chọn loại, điền sẵn tiêu đề và nội dung, rồi mở đề xuất để hoàn thiện và gửi. */
+async function openRequestFromMessage(m, conv) {
+  let types = [];
+  try { types = await api.get('/requests/types', { usable: '1' }); } catch (e) { toastError(e); return; }
+  if (!types.length) { toast('Bạn chưa được sử dụng loại đề xuất nào', 'warning'); return; }
+  const firstLine = String(m.body || '').split('\n').find((x) => x.trim()) || 'Đề xuất từ tin nhắn';
+  const r = await formModal({
+    title: 'Lập đề xuất từ tin nhắn', size: 'lg', submitText: 'Tạo nháp và mở đề xuất',
+    intro: html`<div class="small muted">Hệ thống tạo đề xuất nháp với nội dung tin nhắn; bạn bổ sung các trường bắt buộc và bấm Gửi trong trang đề xuất.</div>`,
+    values: { title: firstLine.slice(0, 200), type_id: types[0].id },
+    fields: [
+      { name: 'type_id', label: 'Loại đề xuất', type: 'select', required: true, numeric: true, options: types.map((t) => ({ value: t.id, label: t.name })) },
+      { name: 'title', label: 'Tiêu đề đề xuất', required: true, full: true, maxlength: 500 },
+    ],
+    onSubmit: async (v) => {
+      const t = await api.get(`/requests/types/${v.type_id}`);
+      const fieldsDef = Array.isArray(t.fields) ? t.fields : [];
+      const target = fieldsDef.find((x) => x.type === 'textarea') || fieldsDef.find((x) => x.type === 'text');
+      const content = `${m.body || ''}\n\nNguồn: tin nhắn của ${m.user_name} trong “${conv.name}”, ${fmtDateTime(m.created_at)}.`;
+      const data = {};
+      if (target && target.key) data[target.key] = content;
+      const created = await api.post('/requests', { type_id: Number(v.type_id), title: v.title, data, submit: false });
+      await api.post(`/chat/messages/${m.id}/links`, { kind: 'request', target_id: created.id });
+      return created;
+    },
+  });
+  if (r && r.id) { toast('Đã tạo đề xuất nháp', 'success'); location.hash = `/requests/${r.id}`; }
+}
+/** Tạo bình chọn trong nhóm, kênh. */
+async function openPollForm(cid) {
+  return formModal({
+    title: 'Tạo bình chọn', size: 'lg', submitText: 'Đăng bình chọn', values: { multi: false, anonymous: false },
+    fields: [
+      { name: 'question', label: 'Câu hỏi bình chọn', required: true, full: true, maxlength: 500 },
+      { name: 'options', label: 'Các lựa chọn (mỗi dòng một lựa chọn)', type: 'textarea', rows: 5, required: true, full: true,
+        validate: (v) => (String(v || '').split('\n').map((x) => x.trim()).filter(Boolean).length < 2 ? 'Nhập ít nhất 2 lựa chọn' : '') },
+      { name: 'multi', label: 'Cách chọn', type: 'checkbox', checkLabel: 'Cho phép chọn nhiều lựa chọn' },
+      { name: 'anonymous', label: 'Người chọn', type: 'checkbox', checkLabel: 'Ẩn danh (không hiện ai chọn gì)' },
+      { name: 'deadline', label: 'Hạn bình chọn (không bắt buộc)', type: 'datetime' },
+    ],
+    onSubmit: (v) => api.post(`/chat/conversations/${cid}/polls`, {
+      question: v.question, options: String(v.options || '').split('\n').map((x) => x.trim()).filter(Boolean), multi: !!v.multi, anonymous: !!v.anonymous, deadline: v.deadline || null,
+    }),
+  });
+}
+/** Quản lý webhook đầu vào của kênh (quản trị kênh). */
+async function openWebhooks(cid, convName) {
+  const m = modal({ title: `Webhook đầu vào: ${convName}`, size: 'lg', body: loading(), footer: html`<button class="btn left" data-wadd>${icon('plus', 'sm')} Tạo webhook</button><button class="btn primary" data-close>Đóng</button>` });
+  async function load() {
+    const rows = await api.get(`/chat/conversations/${cid}/webhooks`);
+    m.body.innerHTML = String(html`<div class="small muted mb">Hệ thống bên ngoài gửi tin vào kênh bằng yêu cầu POST tới đường dẫn bí mật, kèm tiêu đề
+      <code>X-Requested-With: qtdh</code>, <code>Content-Type: application/json</code>, nội dung <code>{"text": "..."}</code> (chỉ văn bản, tối đa 4000 ký tự, tối đa 30 tin mỗi phút).
+      Đường dẫn chỉ hiện một lần khi tạo; nếu lộ, hãy thu hồi và tạo mới.</div>
+      ${rows.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tên bot</th><th>Mã</th><th>Người tạo</th><th>Dùng gần nhất</th><th class="num">Số tin</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        ${rows.map((w) => html`<tr><td class="bold">${w.name}</td><td class="small muted">…${w.token_hint || ''}</td><td class="small">${w.created_by_name || ''}, ${fmtDate(w.created_at)}</td>
+          <td class="small">${w.last_used_at ? fmtDateTime(w.last_used_at) : 'Chưa dùng'}</td><td class="num">${w.use_count}</td>
+          <td>${w.revoked_at ? badge('Đã thu hồi', 'gray') : badge('Đang hoạt động', 'green')}</td>
+          <td>${w.revoked_at ? '' : html`<button class="btn xs danger" data-wrev="${w.id}">Thu hồi</button>`}</td></tr>`)}</tbody></table></div>` : empty('Kênh chưa có webhook', 'link')}`);
+  }
+  on(m.el, 'click', '[data-wadd]', async () => {
+    const r = await formModal({ title: 'Tạo webhook', size: 'sm', submitText: 'Tạo', fields: [{ name: 'name', label: 'Tên hiển thị của bot', required: true, full: true, maxlength: 60, placeholder: 'VD: Hệ thống giám sát công trình' }],
+      onSubmit: (v) => api.post(`/chat/conversations/${cid}/webhooks`, v) });
+    if (!r) return;
+    const url = /^https?:/.test(r.url) ? r.url : `${location.origin}${r.path}`;
+    modal({ title: 'Đường dẫn webhook (chỉ hiện một lần)', size: 'lg', body: html`<div class="small muted mb">Sao chép và lưu giữ bí mật. Ví dụ gửi thử:</div>
+      <textarea readonly rows="2" data-wurl style="font-family:monospace">${url}</textarea>
+      <pre class="cht-code">curl -X POST -H "Content-Type: application/json" -H "X-Requested-With: qtdh" -d "{\\"text\\":\\"Xin chào\\"}" ${url}</pre>`,
+    footer: html`<button class="btn" data-wcopy>${icon('copy', 'sm')} Sao chép đường dẫn</button><button class="btn primary" data-close>Xong</button>` }).el
+      .querySelector('[data-wcopy]').addEventListener('click', () => copyText(url));
+    await load();
+  });
+  on(m.body, 'click', '[data-wrev]', async (e, t) => {
+    if (!(await confirmDialog('Thu hồi webhook này? Hệ thống ngoài sẽ không gửi được tin vào kênh nữa.', { danger: true, okText: 'Thu hồi' }))) return;
+    try { await api.del(`/chat/conversations/${cid}/webhooks/${t.dataset.wrev}`); toast('Đã thu hồi', 'success'); await load(); } catch (err) { toastError(err); }
+  });
+  try { await load(); } catch (e) { m.body.innerHTML = String(html`<div class="text-danger">${e.message}</div>`); }
+}
+/** Tin đã lưu. */
+async function openSaved() {
+  const m = modal({ title: 'Tin đã lưu', size: 'lg', body: loading() });
+  const load = async () => {
+    const rows = await api.get('/chat/saved');
+    m.body.innerHTML = String(rows.length ? html`<div class="list">${rows.map((x) => html`<div class="list-item" style="align-items:flex-start">
+      ${avatar({ full_name: x.user_name, avatar_color: x.avatar_color })}
+      <div class="grow" style="cursor:pointer" data-sgo="${x.id}" data-sconv="${x.conversation_id}" data-sthread="${x.thread_root_id || ''}"><div class="small"><b>${x.user_name}</b> <span class="muted">trong</span> <b>${x.conversation_name}</b> <span class="muted">${fmtDateTime(x.created_at)}</span></div>
+        <div class="pre small">${x.body || (x.files.length ? '[Tệp đính kèm]' : '')}</div></div>
+      <button class="btn xs ghost" data-sun="${x.id}" title="Bỏ lưu">${icon('x', 'sm')}</button></div>`)}</div>` : empty('Chưa lưu tin nhắn nào. Mở menu của tin nhắn và chọn “Lưu tin”.', 'flag'));
+  };
+  on(m.body, 'click', '[data-sgo]', (e, t) => { m.close(); location.hash = t.dataset.sthread ? `/chat/${t.dataset.sconv}?msg=${t.dataset.sthread}&thread=1` : `/chat/${t.dataset.sconv}?msg=${t.dataset.sgo}`; });
+  on(m.body, 'click', '[data-sun]', async (e, t) => { try { await api.post(`/chat/messages/${t.dataset.sun}/save`, { saved: false }); await load(); } catch (err) { toastError(err); } });
+  try { await load(); } catch (e) { m.body.innerHTML = String(html`<div class="text-danger">${e.message}</div>`); }
+}
+/** Cài đặt Trợ lý điều hành. */
+async function openAssistant() {
+  let a;
+  try { a = await api.get('/chat/assistant'); } catch (e) { toastError(e); return; }
+  const m = modal({ title: 'Trợ lý điều hành', size: 'lg', body: html`<p>Mỗi sáng ngày làm việc (từ ${a.time}), trợ lý gửi tin nhắn riêng tóm tắt: việc đến hạn hôm nay, việc quá hạn, đề xuất chờ bạn duyệt (chỉ số lượng), lịch họp hôm nay.
+      Mặc định bật cho lãnh đạo Ban và trưởng, phó phòng.${a.skip_empty ? ' Ngày không có số liệu thì không gửi.' : ''}</p>
+    ${a.system_enabled ? '' : html`<div class="mb">${badge('Quản trị đang tạm tắt trợ lý cho toàn hệ thống', 'orange')}</div>`}
+    <label class="check"><input type="checkbox" data-aon ${a.enabled ? raw('checked') : ''}> Nhận bản tin điều hành buổi sáng</label>
+    <div class="small muted mt">${a.custom ? 'Bạn đã tự chọn.' : `Đang theo mặc định (${a.default_enabled ? 'bật' : 'tắt'}).`}</div>
+    ${a.can_manage ? html`<div class="section-title mt mb">Quản trị</div><div class="row wrap">
+      <label class="small">Gửi từ <input type="time" data-atime value="${a.time}" style="width:auto"></label><label class="small">Muộn nhất <input type="time" data-auntil value="${a.until}" style="width:auto"></label>
+      <label class="check small"><input type="checkbox" data-asys ${a.system_enabled ? raw('checked') : ''}> Bật cho toàn hệ thống</label>
+      <button class="btn sm" data-asave>Lưu cấu hình</button><button class="btn sm ghost" data-arun>Gửi ngay cho mọi người đã bật</button></div>` : ''}`,
+  footer: html`<button class="btn left" data-aprev>${icon('send', 'sm')} Gửi thử bản tin hôm nay cho tôi</button><button class="btn primary" data-close>Đóng</button>` });
+  on(m.el, 'change', '[data-aon]', async (e, t) => { try { await api.put('/chat/assistant', { enabled: t.checked }); toast(t.checked ? 'Đã bật bản tin buổi sáng' : 'Đã tắt bản tin buổi sáng', 'success'); } catch (err) { toastError(err); t.checked = !t.checked; } });
+  on(m.el, 'click', '[data-aprev]', async () => { try { const r = await api.post('/chat/assistant/preview'); m.close(); if (r.conversation_id) location.hash = `/chat/${r.conversation_id}`; } catch (err) { toastError(err); } });
+  on(m.el, 'click', '[data-asave]', async () => {
+    try { await api.put('/chat/assistant/settings', { time: $('[data-atime]', m.el).value, until: $('[data-auntil]', m.el).value, enabled: $('[data-asys]', m.el).checked }); toast('Đã lưu cấu hình trợ lý', 'success'); } catch (err) { toastError(err); }
+  });
+  on(m.el, 'click', '[data-arun]', async () => {
+    if (!(await confirmDialog('Gửi ngay bản tin cho mọi người đang bật trợ lý (người đã nhận hôm nay sẽ không nhận lại)?', { okText: 'Gửi' }))) return;
+    try { const r = await api.post('/chat/assistant/run'); toast(`Đã gửi ${r.sent} bản tin`, 'success'); } catch (err) { toastError(err); }
+  });
+}
+
+/** Khung luồng trả lời: tin gốc, các trả lời, ô soạn. */
+async function openThread(rootId, { conv, onChanged } = {}) {
+  loadCss('/css/m-chat.css');
+  const m = modal({ title: 'Luồng trả lời', size: 'lg', body: loading() });
+  let data = null;
+  const row = (x) => html`<div class="cm" style="border-bottom:0;padding:6px 0">${avatar({ full_name: x.user_name, avatar_color: x.avatar_color })}
+    <div class="cm-body"><div class="cm-head"><b>${x.user_name}</b> <span class="muted">${fmtDateTime(x.created_at)}</span></div>
+    ${x.recalled ? html`<div class="muted" style="font-style:italic">Tin nhắn đã được thu hồi</div>` : html`${x.body ? html`<div class="cm-text">${textToHtml(x.body)}</div>` : ''}${filesHtml(x.files)}`}</div></div>`;
+  async function load() {
+    data = await api.get(`/chat/messages/${rootId}/thread`);
+    const canPost = !conv || !conv.perms || conv.perms.post;
+    m.body.innerHTML = String(html`<div class="cht-thread-root">${row(data.root)}</div>
+      <div class="small muted" style="margin:6px 0">${data.items.length} trả lời</div>
+      <div class="cht-thread-list">${data.items.map(row)}</div>
+      ${canPost ? html`<div class="row mt" style="align-items:flex-end;gap:6px"><textarea data-tin rows="2" placeholder="Trả lời trong luồng… (Enter để gửi, Shift+Enter xuống dòng)" style="flex:1"></textarea>
+        <button class="btn primary" data-tsend>${icon('send', 'sm')} Gửi</button></div>` : html`<div class="small muted mt">Bạn không được gửi tin trong hội thoại này.</div>`}`);
+    const list = $('.cht-thread-list', m.body); if (list) list.scrollTop = list.scrollHeight;
+    const ta = $('[data-tin]', m.body);
+    if (ta) { ta.focus(); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } }); }
+  }
+  async function send() {
+    const ta = $('[data-tin]', m.body); if (!ta || !ta.value.trim()) return;
+    try {
+      await api.post(`/chat/conversations/${data.root.conversation_id}/messages`, { body: ta.value, thread_root_id: data.root.id });
+      await load(); if (onChanged) onChanged();
+    } catch (e) { toastError(e); }
+  }
+  on(m.body, 'click', '[data-tsend]', send);
+  subscribe(m.el, (type, d) => {
+    if (!data || d.conversation_id !== data.root.conversation_id) return;
+    if (type === 'message.new' && d.message && d.message.thread_root_id === data.root.id && d.message.user_id !== meId()) load().catch(() => {});
+  });
+  try { await load(); } catch (e) { m.body.innerHTML = String(html`<div class="text-danger">${e.message}</div>`); }
 }
 
 // ------------------------------------------------------------------ Hộp thoại dùng chung
@@ -257,6 +483,7 @@ async function openConvInfo(cid, { onChanged, onGone } = {}) {
       ${c.member_count > 8 ? html`<input type="search" placeholder="Lọc thành viên…" data-mfilter value="${filter}" style="margin-bottom:8px">` : ''}
       <div class="list" data-mlist style="max-height:46vh;overflow-y:auto;border:1px solid var(--border);border-radius:8px">${memberRows()}</div>
       <div class="row mt" style="gap:6px">${c.perms.leave ? html`<button class="btn sm" data-iact="leave">${icon('log-out', 'sm')} Rời nhóm</button>` : ''}
+        ${c.perms.manage && c.is_member ? html`<button class="btn sm" data-iact="webhooks">${icon('link', 'sm')} Webhook đầu vào</button>` : ''}
         ${c.perms.delete ? html`<button class="btn sm danger ml-auto" data-iact="delete">${icon('trash', 'sm')} Xóa kênh</button>` : ''}</div>`);
   }
   async function load() {
@@ -294,6 +521,8 @@ async function openConvInfo(cid, { onChanged, onGone } = {}) {
           onSubmit: async (v) => api.post(`/chat/conversations/${cid}/members`, { user_ids: v.user_ids }),
         });
         if (r) { toast('Đã thêm thành viên', 'success'); await load(); changed(); }
+      } else if (act === 'webhooks') {
+        await openWebhooks(cid, c.name);
       } else if (act === 'edit') {
         const r = await openGroupForm({ conv: c });
         if (r) { await load(); changed(); }
@@ -329,7 +558,7 @@ function mountConvList(host, { activeId = null, onOpen } = {}) {
       ${convAvatar(c)}
       <div class="grow">
         <div class="row" style="gap:6px"><span class="title" style="flex:1;min-width:0;${unread ? '' : 'font-weight:500'}">${c.name}</span>
-          ${c.pinned ? html`<span class="muted" title="Đã ghim">${icon('pin', 'sm')}</span>` : ''}${c.muted ? html`<span class="small" title="Đã tắt thông báo">🔕</span>` : ''}
+          ${c.pinned ? html`<span class="muted" title="Đã ghim">${icon('pin', 'sm')}</span>` : ''}${c.muted ? html`<span class="muted" title="Đã tắt thông báo">${icon('bell', 'sm')}</span>` : ''}
           <span class="small muted nowrap">${shortTime(c.last_message_at)}</span></div>
         <div class="row" style="gap:6px"><span class="small ellipsis ${unread ? 'bold' : 'muted'}" style="flex:1;min-width:0">${lastPreview(c)}</span>
           ${c.mention ? badge('@', 'red') : ''}${unread ? badge(unread > 99 ? '99+' : unread, c.muted ? 'gray' : 'red') : ''}</div>
@@ -390,7 +619,8 @@ function mountConvList(host, { activeId = null, onOpen } = {}) {
 }
 
 // ------------------------------------------------------------------ Khung hội thoại (trang & cửa sổ nhỏ)
-function mountConversation(host, cid, { compact = false, msgId = null, onBack = null, onClose = null, onLeft = null } = {}) {
+function mountConversation(host, cid, { compact = false, msgId = null, onBack = null, onClose = null, onLeft = null, openThreadOnLoad = false } = {}) {
+  loadCss('/css/m-chat.css');
   const st = {
     conv: null, msgs: [], hasBefore: false, hasAfter: false, loadingOlder: false, loadingNewer: false, stick: true, newBtn: false,
     replyTo: null, pending: [], uploading: 0, typers: new Map(), sending: false, destroyed: false, lastTypingSent: 0, composerMode: null, member: false,
@@ -457,7 +687,7 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
     head.innerHTML = String(html`
       ${onBack ? html`<button class="btn xs ghost" data-hact="back" title="Quay lại">${icon('arrow-left', 'sm')}</button>` : ''}
       ${convAvatar(c)}
-      <div style="flex:1;min-width:0;cursor:pointer" data-hact="info" title="Thông tin hội thoại"><div class="bold ellipsis">${c.name}${c.muted ? ' 🔕' : ''}</div><div class="small muted ellipsis">${sub}</div></div>
+      <div style="flex:1;min-width:0;cursor:pointer" data-hact="info" title="Thông tin hội thoại"><div class="bold ellipsis">${c.name}${c.muted ? ', đã tắt thông báo' : ''}</div><div class="small muted ellipsis">${sub}</div></div>
       <div class="actions" style="gap:2px">
         ${compact ? '' : html`<button class="btn xs ghost" data-hact="search" title="Tìm trong hội thoại">${icon('search', 'sm')}</button>
           <button class="btn xs ghost" data-hact="pins" title="Tin nhắn đã ghim">${icon('pin', 'sm')}${c.pinned_count ? ` ${c.pinned_count}` : ''}</button>
@@ -488,17 +718,21 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
     if (m.kind === 'system') {
       return html`<div data-mid="${m.id}">${sepHtml}<div class="small muted" style="text-align:center;padding:4px 0">${m.body}, ${fmtTime(m.created_at)}</div></div>`;
     }
-    const cont = !sep && prev && prev.kind === 'text' && prev.user_id === m.user_id && minutesBetween(prev.created_at, m.created_at) < 5;
+    const cont = !sep && prev && prev.kind === 'text' && m.kind === 'text' && prev.user_id === m.user_id && minutesBetween(prev.created_at, m.created_at) < 5;
     const mine = m.user_id === me;
-    const content = m.recalled
-      ? html`<div class="cm-text muted" style="font-style:italic">Tin nhắn đã được thu hồi</div>`
-      : html`${m.reply_to ? quoteHtml(m.reply_to) : ''}${m.body ? html`<div class="cm-text">${textToHtml(m.body)}</div>` : ''}${filesHtml(m.files)}`;
-    const meta = [m.edited && !m.recalled ? 'đã sửa' : '', m.pinned ? 'đã ghim' : ''].filter(Boolean).join(', ');
+    const bot = m.kind === 'bot';
+    let content;
+    if (m.recalled) content = html`<div class="cm-text muted" style="font-style:italic">Tin nhắn đã được thu hồi</div>`;
+    else if (m.kind === 'poll') content = pollHtml(m);
+    else if (bot && m.meta && m.meta.type === 'digest') content = html`<div class="cm-text">${textToHtml(String(m.body || '').split('\n')[0])}</div>${digestHtml(m)}`;
+    else content = html`${m.forwarded ? html`<div class="small muted">${icon('arrow-right', 'sm')} Chuyển tiếp từ ${m.forwarded_from_name || ''}</div>` : ''}${m.reply_to ? quoteHtml(m.reply_to) : ''}${m.body ? html`<div class="cm-text">${textToHtml(m.body)}</div>` : ''}${filesHtml(m.files)}`;
+    const meta = [m.edited && !m.recalled ? 'đã sửa' : '', m.pinned ? 'đã ghim' : '', m.saved ? 'đã lưu' : ''].filter(Boolean).join(', ');
+    const thread = m.thread_count ? html`<button class="btn xs ghost cht-thread-chip" data-thread="${m.id}">${icon('message', 'sm')} ${m.thread_count} trả lời trong luồng${m.thread_last_at ? `, gần nhất ${shortTime(m.thread_last_at)}` : ''}</button>` : '';
     return html`<div data-mid="${m.id}">${sepHtml}<div class="cm" style="border-bottom:0;padding:${cont ? '1px' : '8px'} 0 1px">
-      ${cont ? html`<span style="width:28px;flex:none"></span>` : avatar({ full_name: m.user_name, avatar_color: m.avatar_color })}
+      ${cont ? html`<span style="width:28px;flex:none"></span>` : (bot ? html`<span class="cht-bot-av">${icon('activity', 'sm')}</span>` : avatar({ full_name: m.user_name, avatar_color: m.avatar_color }))}
       <div class="cm-body">
-        ${cont ? '' : html`<div class="cm-head"><b style="${mine ? 'color:var(--primary)' : ''}">${m.user_name}</b> <span class="muted" title="${fmtDateTime(m.created_at)}">· ${fmtTime(m.created_at)}</span></div>`}
-        ${content}
+        ${cont ? '' : html`<div class="cm-head"><b style="${mine ? 'color:var(--primary)' : ''}">${m.user_name}</b>${bot ? html` ${badge('Ứng dụng', 'cyan')}` : ''} <span class="muted" title="${fmtDateTime(m.created_at)}">${fmtTime(m.created_at)}</span></div>`}
+        ${content}${linksHtml(m)}${thread}
         ${meta ? html`<div class="small muted">${m.pinned ? icon('pin', 'sm') : ''} ${meta}</div>` : ''}
         ${m.reactions && m.reactions.length ? html`<div class="row wrap" style="gap:4px;margin-top:4px">${m.reactions.map((r) => html`<button class="btn xs ${r.user_ids.includes(me) ? '' : 'ghost'}" data-react="${r.emoji}" title="${reactNames(r)}" style="border-color:${r.user_ids.includes(me) ? 'var(--primary)' : 'var(--border)'}">${r.emoji} ${r.count}</button>`)}</div>` : ''}
       </div>
@@ -595,6 +829,14 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
     } catch (e) { toastError(e); }
   }
   async function loadInitial(around) {
+    if (around && !st.threadChecked) {
+      st.threadChecked = true;
+      try {
+        const loc = await api.get(`/chat/messages/${around}/locate`);
+        if (loc.thread_root_id) { setTimeout(() => openThread(loc.thread_root_id, { conv: st.conv }), 200); around = loc.thread_root_id; }
+        else if (openThreadOnLoad) setTimeout(() => openThread(around, { conv: st.conv }), 200);
+      } catch (_) { /* bỏ qua */ }
+    }
     try {
       const r = await api.get(`/chat/conversations/${cid}/messages`, around ? { around, limit: 40 } : { limit: 40 });
       st.msgs = r.items; st.hasBefore = r.has_more_before; st.hasAfter = r.has_more_after;
@@ -652,12 +894,15 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
     if (onlyIfChanged && st.composerMode === mode) return;
     st.composerMode = mode;
     if (mode === 'ro') {
-      box.innerHTML = String(html`<div class="small muted" style="text-align:center;padding:6px">${icon('lock', 'sm')} Chỉ quản trị kênh được gửi tin nhắn trong kênh này. Bạn vẫn có thể thả cảm xúc.</div>`);
+      box.innerHTML = String(st.conv.kind === 'bot'
+        ? html`<div class="small muted" style="text-align:center;padding:6px">${icon('activity', 'sm')} Trợ lý điều hành gửi bản tin tự động mỗi sáng ngày làm việc. <a href="#" data-assist>Bật, tắt hoặc gửi thử</a></div>`
+        : html`<div class="small muted" style="text-align:center;padding:6px">${icon('lock', 'sm')} Chỉ quản trị kênh được gửi tin nhắn trong kênh này. Bạn vẫn có thể thả cảm xúc.</div>`);
       return;
     }
     box.innerHTML = String(html`<div data-replybar></div><div data-pending class="row wrap" style="gap:4px"></div>
       <div class="row" style="align-items:flex-end;gap:6px">
         <label class="btn ghost sm" title="Đính kèm tệp, ảnh (có thể dán ảnh hoặc kéo thả tệp vào khung)" style="padding:7px 8px">${icon('paperclip', 'sm')}<input type="file" multiple hidden data-file></label>
+        ${st.conv.kind === 'group' ? html`<button class="btn ghost sm" data-newpoll title="Tạo bình chọn" style="padding:7px 8px">${icon('bar-chart', 'sm')}</button>` : ''}
         <textarea data-input rows="1" placeholder="${compact ? 'Nhập tin nhắn… (@ để nhắc tên)' : 'Nhập tin nhắn… (Enter để gửi, Shift+Enter xuống dòng, @ để nhắc tên)'}" style="min-height:38px;max-height:160px;resize:none;flex:1"></textarea>
         <button class="btn primary" data-send title="Gửi (Enter)" style="padding:8px 12px">${icon('send', 'sm')}</button>
       </div>`);
@@ -770,6 +1015,12 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
   async function pinMsg(m, pinned) {
     try { replaceMsg(await api.post(`/chat/messages/${m.id}/pin`, { pinned })); reloadDetail(); toast(pinned ? 'Đã ghim tin nhắn' : 'Đã bỏ ghim', 'success'); } catch (e) { toastError(e); }
   }
+  async function refreshMsg(id) {
+    try { replaceMsg(await api.get(`/chat/messages/${id}`)); } catch (_) { /* bỏ qua */ }
+  }
+  async function saveMsg(m) {
+    try { const r = await api.post(`/chat/messages/${m.id}/save`, { saved: !m.saved }); toast(r.saved ? 'Đã lưu tin, xem lại trong “Tin đã lưu”' : 'Đã bỏ lưu', 'success'); refreshMsg(m.id); } catch (e) { toastError(e); }
+  }
   async function editMsg(m) {
     const v = await promptDialog({ title: 'Sửa tin nhắn', label: 'Nội dung', value: m.body || '', multiline: true, required: !(m.files && m.files.length), okText: 'Lưu' });
     if (v === null || v === m.body) return;
@@ -782,7 +1033,13 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
   function messageMenu(t, m) {
     const mine = m.user_id === meId();
     const dd = dropdownMenu(t, [
-      canPost() && { label: 'Trả lời', icon: 'undo', onClick: () => { st.replyTo = m; renderReply(); focusInput(); } },
+      canPost() && m.kind !== 'poll' && { label: 'Trả lời trích dẫn', icon: 'undo', onClick: () => { st.replyTo = m; renderReply(); focusInput(); } },
+      { label: m.thread_count ? `Xem luồng (${m.thread_count} trả lời)` : 'Trả lời trong luồng', icon: 'message', onClick: () => openThread(m.id, { conv: st.conv }) },
+      { label: 'Chuyển tiếp', icon: 'arrow-right', onClick: () => openForward(m) },
+      { label: m.saved ? 'Bỏ lưu tin' : 'Lưu tin', icon: 'flag', onClick: () => saveMsg(m) },
+      store.can('tasks.create') && m.kind !== 'poll' && { label: 'Tạo công việc từ tin này', icon: 'check-square', onClick: async () => { if (await openTaskFromMessage(m, st.conv)) refreshMsg(m.id); } },
+      store.hasModule && store.hasModule('requests') && m.kind !== 'poll' && { label: 'Lập đề xuất từ tin này', icon: 'send', onClick: () => openRequestFromMessage(m, st.conv) },
+      { label: 'Sao chép liên kết tin', icon: 'link', onClick: () => copyText(`${location.origin}/#/chat/msg/${m.id}`) },
       st.conv.perms.pin && { label: m.pinned ? 'Bỏ ghim tin nhắn' : 'Ghim tin nhắn', icon: 'pin', onClick: () => pinMsg(m, !m.pinned) },
       m.body && { label: 'Sao chép nội dung', icon: 'copy', onClick: () => copyText(m.body) },
       mine && canEdit(m) && m.body !== null && { label: 'Sửa tin nhắn', icon: 'edit', onClick: () => editMsg(m) },
@@ -816,7 +1073,7 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
       const rows = await api.get(`/chat/conversations/${cid}/pins`);
       m.body.innerHTML = String(rows.length ? html`<div class="list">${rows.map((p) => html`<div class="list-item" style="align-items:flex-start">
         ${avatar({ full_name: p.user_name, avatar_color: p.avatar_color })}
-        <div class="grow" style="cursor:pointer" data-hit="${p.id}"><div class="small"><b>${p.user_name}</b> <span class="muted">· ${fmtDateTime(p.created_at)}</span></div>
+        <div class="grow" style="cursor:pointer" data-hit="${p.id}"><div class="small"><b>${p.user_name}</b> <span class="muted">${fmtDateTime(p.created_at)}</span></div>
           ${p.body ? html`<div class="pre">${textToHtml(p.body)}</div>` : ''}${p.files.length ? html`<div class="small muted">${icon('paperclip', 'sm')} ${p.files.length} tệp</div>` : ''}</div>
         ${st.conv.perms.pin ? html`<button class="btn xs ghost" data-unpin="${p.id}" title="Bỏ ghim">${icon('x', 'sm')}</button>` : ''}</div>`)}</div>` : empty('Chưa có tin nhắn được ghim', 'pin'));
     };
@@ -877,6 +1134,19 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
   on(root, 'click', '[data-mmenu]', (e, t) => { const m = msgOf(t); if (m) messageMenu(t, m); });
   on(root, 'click', '[data-react]', (e, t) => { const m = msgOf(t); if (m) react(m, t.dataset.react); });
   on(root, 'click', '[data-jump]', (e, t) => jumpTo(Number(t.dataset.jump)));
+  on(root, 'click', '[data-thread]', (e, t) => openThread(Number(t.dataset.thread), { conv: st.conv }));
+  on(root, 'click', '[data-assist]', (e) => { e.preventDefault(); openAssistant(); });
+  on(root, 'click', '[data-newpoll]', async () => { const r = await openPollForm(cid); if (r && !st.msgs.some((x) => x.id === r.id)) { appendMsgs([r]); toBottom(); } });
+  on(root, 'click', '[data-pvote]', async (e, t) => {
+    const id = Number(t.dataset.pvote);
+    const ids = [...root.querySelectorAll(`[data-poll="${id}"] input:checked`)].map((i) => Number(i.value));
+    if (!ids.length) { toast('Chọn ít nhất một lựa chọn', 'warning'); return; }
+    try { replaceMsg(await api.post(`/chat/messages/${id}/vote`, { option_ids: ids })); toast('Đã ghi nhận bình chọn', 'success'); } catch (err) { toastError(err); }
+  });
+  on(root, 'click', '[data-pclose]', async (e, t) => {
+    if (!(await confirmDialog('Đóng bình chọn? Sau khi đóng không ai bình chọn được nữa.', { okText: 'Đóng bình chọn' }))) return;
+    try { replaceMsg(await api.post(`/chat/messages/${t.dataset.pclose}/poll-close`)); } catch (err) { toastError(err); }
+  });
   on(root, 'click', '[data-older-btn]', () => loadOlder());
   on(root, 'click', '[data-tobottom]', () => { if (st.hasAfter) loadInitial(null); else toBottom(); });
   on(root, 'click', '[data-cancelreply]', () => { st.replyTo = null; renderReply(); focusInput(); });
@@ -922,6 +1192,7 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
     if (type === 'message.new') {
       const m = d.message;
       if (!m || st.msgs.some((x) => x.id === m.id)) return;
+      if (m.thread_root_id) return;
       if (st.hasAfter) { showNewBtn(); return; }
       const stick = st.stick;
       if (m.user_id && st.typers.delete(m.user_id)) renderTyping();
@@ -930,6 +1201,11 @@ function mountConversation(host, cid, { compact = false, msgId = null, onBack = 
       if (stick || m.user_id === meId()) toBottom(); else showNewBtn();
       maybeRead();
     } else if (type === 'message.update') {
+      if (d.message && (d.message.kind === 'poll' || (d.message.links && d.message.links.length))) {
+        const cur = st.msgs.find((x) => x.id === d.message.id);
+        if (cur) { refreshMsg(d.message.id); return; }
+      }
+      if (d.message) { const cur = st.msgs.find((x) => x.id === d.message.id); if (cur && cur.saved !== undefined) d.message.saved = cur.saved; }
       const old = replaceMsg(d.message);
       if (!old || old.pinned !== d.message.pinned) reloadDetail();
     } else if (type === 'typing') {
@@ -989,6 +1265,8 @@ async function chatPage(host, ctx) {
     <div data-side style="border-right:1px solid var(--border);display:${mobile && cid ? 'none' : 'flex'};flex-direction:column;min-height:0;min-width:0">
       <div class="card-head" style="padding:10px 12px"><h3>Tin nhắn</h3><div class="actions">
         <button class="btn xs ghost" data-pact="search" title="Tìm trong mọi tin nhắn">${icon('search', 'sm')}</button>
+        <button class="btn xs ghost" data-pact="saved" title="Tin đã lưu">${icon('flag', 'sm')}</button>
+        <button class="btn xs ghost" data-pact="assistant" title="Trợ lý điều hành">${icon('activity', 'sm')}</button>
         ${canManageAll() ? html`<a class="btn xs ghost" href="#/chat/admin" title="Quản lý kênh">${icon('settings', 'sm')}</a>` : ''}
         <button class="btn xs" data-pact="direct" title="Nhắn tin mới">${icon('message', 'sm')} Nhắn tin</button>
         <button class="btn xs primary" data-pact="group" title="Tạo nhóm / kênh">${icon('plus', 'sm')} Nhóm</button></div></div>
@@ -1010,7 +1288,7 @@ async function chatPage(host, ctx) {
     if (view) view.destroy();
     cid = id;
     view = mountConversation(main, id, {
-      msgId: msg,
+      msgId: msg, openThreadOnLoad: !!(msg && ctx.query.thread === '1'),
       onBack: mobile ? () => { location.hash = '/chat'; } : null,
       onLeft: () => { location.hash = '/chat'; },
     });
@@ -1020,6 +1298,8 @@ async function chatPage(host, ctx) {
   on(host, 'click', '[data-pact]', async (e, t) => {
     const a = t.dataset.pact;
     if (a === 'search') globalSearchModal();
+    else if (a === 'saved') openSaved();
+    else if (a === 'assistant') openAssistant();
     else if (a === 'direct') openNewDirect((id) => { list.reload(); openConv(id); });
     else if (a === 'group') { const r = await openGroupForm(); if (r && r.id) { list.reload(); openConv(r.id); } }
   });
@@ -1127,8 +1407,19 @@ export function onShell({ app }) {
   }
 }
 
+/** /chat/msg/:mid — liên kết tới một tin nhắn (VD: nguồn của công việc), chuyển tới hội thoại chứa tin. */
+async function locatePage(host, ctx) {
+  const mid = Number(ctx.params.mid);
+  try {
+    const loc = await api.get(`/chat/messages/${mid}/locate`);
+    history.replaceState(null, '', loc.thread_root_id ? `#/chat/${loc.conversation_id}?msg=${loc.thread_root_id}&thread=1` : `#/chat/${loc.conversation_id}?msg=${mid}`);
+    ctx.navigate(loc.thread_root_id ? `/chat/${loc.conversation_id}?msg=${loc.thread_root_id}&thread=1` : `/chat/${loc.conversation_id}?msg=${mid}`);
+  } catch (e) { host.innerHTML = String(html`<div class="card">${empty(e.message, 'lock')}</div>`); }
+}
+
 export default {
   routes: [
+    { path: '/chat/msg/:mid', render: locatePage },
     { path: '/chat', render: chatPage },
     { path: '/chat/admin', render: adminPage },
     { path: '/chat/:id', render: chatPage },

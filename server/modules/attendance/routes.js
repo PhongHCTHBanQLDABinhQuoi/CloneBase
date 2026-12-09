@@ -742,7 +742,8 @@ function buildRoutes(r, ctx) {
   }
 
   r.get('/overtime', (req, res) => {
-    const sc = listScope(req, 'o');
+    // “Chờ tôi xác nhận giờ thực tế”: đăng ký đã duyệt do tôi duyệt, người làm thêm đã khai giờ
+    const sc = req.query.actual === 'declared' && String(req.query.scope) === 'approve' ? { where: 'o.approver_id = ?', params: [req.user.id] } : listScope(req, 'o');
     const where = ['o.deleted_at IS NULL', sc.where]; const p = [...sc.params];
     if (req.query.status && svc.REQ_STATUS[req.query.status]) { where.push('o.status = ?'); p.push(String(req.query.status)); }
     if (req.query.actual === 'declared') where.push(`o.status = 'approved' AND o.actual_status = 'declared'`);

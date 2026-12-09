@@ -209,6 +209,26 @@ function makeService(ctx) {
     const inside = !!deptId && set.has(deptId);
     return dc.op === 'not_in' ? !inside : inside;
   }
+  /** Bước có điều kiện tham chiếu trường dành cho người duyệt (trực tiếp hoặc qua công thức)? */
+  function condUsesApproverFields(s, fields) {
+    const ap = new Set(fields.filter((f) => f.approver_step).map((f) => f.key));
+    if (!ap.size) return false;
+    // Trường công thức phụ thuộc trường người duyệt cũng tính là trường người duyệt
+    for (let i = 0; i < 5; i++) {
+      for (const f of fields) {
+        if (f.type !== 'formula' || ap.has(f.key)) continue;
+        try { if (K.formulaRefs(K.parseFormula(f.formula)).some((x) => ap.has(x.split('.')[0]))) ap.add(f.key); } catch (_) { /* bỏ qua */ }
+      }
+    }
+    if (s.condition && ap.has(s.condition.field)) return true;
+    for (const g of (s.cond && s.cond.groups) || []) {
+      for (const it of g.items || []) {
+        if (it.kind === 'field' && ap.has(it.field)) return true;
+        if (it.kind === 'expr') { try { if (K.formulaRefs(K.parseFormula(it.expr)).some((x) => ap.has(x.split('.')[0]))) return true; } catch (_) { /* bỏ qua */ } }
+      }
+    }
+    return false;
+  }
   /** Đánh giá toàn bộ điều kiện của một bước (phòng người đề xuất, điều kiện đơn, điều kiện nhóm AND/OR). */
   function stepMatches(s, fields, data, reqDept, tree = rbac.deptTree()) {
     if (s.dept_condition && !deptMatch(s.dept_condition, reqDept, tree)) return false;
@@ -431,7 +451,10 @@ function makeService(ctx) {
         missing: false, cond_skipped: false,
         cond_json: s.condition || s.cond || s.dept_condition ? JSON.stringify({ condition: s.condition || null, cond: s.cond || null, dept_condition: s.dept_condition || null }) : null,
       };
-      const condFail = !stepMatches(s, type.fields, data, reqDept, tree);
+      // Điều kiện dựa trên trường do người duyệt điền (VD số tiền chốt) → chưa xét lúc gửi, xét lại khi phiếu đến bước
+      const deferred = condUsesApproverFields(s, type.fields);
+      const condFail = deferred ? false : !stepMatches(s, type.fields, data, reqDept, tree);
+      if (deferred) item.condition_text = `${item.condition_text} (xét khi đến bước, theo thông tin người duyệt điền)`;
       if (condFail) {
         item.status = 'skipped'; item.cond_skipped = true; item.skip_reason = `Không áp dụng (điều kiện: ${item.condition_text})`;
         plan.push(item); return;

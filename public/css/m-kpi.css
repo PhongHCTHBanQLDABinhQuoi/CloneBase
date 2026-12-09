@@ -1,0 +1,55 @@
+/* Module Đánh giá xếp loại (đợt 3): biểu đồ so sánh kỳ, đánh giá năm, ma trận 9 ô, sản phẩm công việc. Chỉ dùng biến màu ở :root. */
+.kx-chart-wrap { overflow-x: auto; }
+.kx-chart { display: block; max-width: none; font-family: var(--font); }
+.kx-chart .grid { stroke: var(--line); stroke-width: 1; }
+.kx-chart .ax { fill: var(--muted); font-size: 12px; }
+.kx-chart .thr { stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.kx-chart .thr-l { fill: var(--faint); font-size: 11px; }
+.kx-chart .bar { fill: var(--brand); }
+.kx-chart .bar:hover { fill: var(--brand-400); }
+.kx-chart .val { fill: var(--ink-2); font-size: 11px; font-family: var(--font-head); }
+.kx-chart .ln { fill: none; stroke-width: 2.5; }
+.kx-chart .ln.dash { stroke-dasharray: 6 4; stroke-width: 2; }
+.kx-chart .ln.s0, .kx-chart .dot.s0 { stroke: var(--brand); }
+.kx-chart .dot.s0 { fill: var(--brand); }
+.kx-chart .ln.s1 { stroke: var(--warning); } .kx-chart .dot.s1 { fill: var(--warning); }
+.kx-chart .ln.s2 { stroke: var(--success); } .kx-chart .dot.s2 { fill: var(--success); }
+.kx-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.kx-legend .sw { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.kx-legend .sw.s0 { background: var(--brand); } .kx-legend .sw.s1 { background: var(--warning); } .kx-legend .sw.s2 { background: var(--success); }
+.kx-legend .sw.thr { background: var(--line-strong); }
+.kx-warn { border-left: 4px solid var(--warning); background: var(--warning-50); }
+.kx-big { font-family: var(--font-head); font-size: 26px; color: var(--brand); font-weight: 500; }
+
+/* Ma trận 9 ô */
+.kx-matrix { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
+.kx-yaxis { display: flex; flex-direction: column; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
+.kx-yaxis span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.kx-xaxis { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; padding: 0 4px; }
+.kx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kx-cell { border: 1px solid var(--line); border-radius: var(--r-panel); padding: 10px 12px; min-height: 150px; background: var(--surface); }
+.kx-cell-h { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 2px; }
+.kx-p3-3, .kx-p3-2, .kx-p2-3 { background: var(--success-50); border-color: var(--success-50); }
+.kx-p3-1, .kx-p2-2, .kx-p1-3 { background: var(--brand-50); border-color: var(--brand-100); }
+.kx-p2-1, .kx-p1-2 { background: var(--warning-50); }
+.kx-p1-1 { background: var(--danger-50); }
+.kx-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.kx-chip { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 14px; padding: 2px 10px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
+.kx-chip:hover { border-color: var(--brand); color: var(--brand); }
+.kx-chip span { color: var(--muted); margin-left: 6px; font-size: 12px; }
+.kx-chip.muted { color: var(--muted); }
+
+/* Bản in theo thể thức (Times New Roman, chữ đen) */
+.kx-orghead { display: grid; grid-template-columns: 44% 56%; text-align: center; line-height: 1.35; font-family: "Times New Roman", Times, serif; font-size: 12.5pt; color: black; }
+.kx-rule { width: 40%; margin: 3px auto 0; border-top: 1px solid currentColor; }
+.kx-rule.wide { width: 50%; }
+.kx-doc-title { text-align: center; font-family: "Times New Roman", Times, serif; font-weight: 700; font-size: 14pt; margin: 14px 0 10px; color: black; }
+.kx-sign { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: 14px; page-break-inside: avoid; }
+.kx-sign-space { height: 70px; }
+.kx-sheet { font-family: "Times New Roman", Times, serif; font-size: 13pt; color: black; }
+@media print {
+  .kx-print-table th, .kx-print-table td { border: 1px solid black; color: black; font-size: 11pt; }
+  .kx-print-table .badge { border: 0; padding: 0; background: none; color: black; }
+  .kx-print-table .avatar { display: none; }
+}
+@media (max-width: 900px) { .kx-grid { grid-template-columns: 1fr; } .kx-matrix { grid-template-columns: 1fr; } .kx-yaxis { display: none; } }

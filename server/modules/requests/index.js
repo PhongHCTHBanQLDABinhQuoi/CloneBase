@@ -166,6 +166,7 @@ CREATE INDEX IF NOT EXISTS idx_req_rl_label ON req_request_labels(label_id);
         if (r.requester_id === user.id) return ['draft', 'returned', 'pending'].includes(r.status);
         return svc.isApproverAny(r.id, user.id) || !!svc.actorRow(r, user.id);
       },
+      isFileLocked: (f) => !!db.get('SELECT 1 FROM req_locked_files WHERE file_id = ?', f.id),
       canDeleteFile: (user, id, f) => {
         const r = svc.get(id);
         // Tệp đã khóa (để trình ký) không xóa được
@@ -555,7 +556,7 @@ function buildRoutes(r, ctx) {
     const limit = Math.min(5000, toInt(req.query.limit) || 1000);
     const rows = db.all(`${LIST_SQL(where)} ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'returned' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END,
                          r.urgent DESC, COALESCE(r.submitted_at, r.created_at) DESC, r.id DESC LIMIT ${limit}`, ...params).map(decorator(req.user));
-    if (req.query.format === 'csv') {
+    if (req.query.format === 'csv' || req.query.format === 'xlsx') {
       const cols = [
         { label: 'Mã đề xuất', value: (x) => x.code || 'Nháp' }, { label: 'Bộ đếm', value: (x) => x.counter_label || '' },
         { label: 'Loại đề xuất', key: 'type_name' }, { label: 'Tiêu đề', key: 'title' },
@@ -610,7 +611,7 @@ function buildRoutes(r, ctx) {
       if (x.avg_hours !== null && ['approved', 'rejected'].includes(x.status)) { o.hours += x.avg_hours * x.n; o.decided += x.n; }
     }
     const list = [...byType.values()].map((o) => ({ ...o, avg_hours: o.decided ? Math.round((o.hours / o.decided) * 10) / 10 : null })).sort((a, b) => b.total - a.total);
-    if (req.query.format === 'csv') {
+    if (req.query.format === 'csv' || req.query.format === 'xlsx') {
       return sendCsv(res, `thong-ke-de-xuat-${from}-${to}.csv`, [
         { label: 'Loại đề xuất', key: 'type_name' }, { label: 'Tổng số', key: 'total' }, { label: 'Chờ duyệt', key: 'pending' },
         { label: 'Đã duyệt', key: 'approved' }, { label: 'Từ chối', key: 'rejected' }, { label: 'Trả lại bổ sung', key: 'returned' },

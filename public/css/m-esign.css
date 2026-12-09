@@ -1,0 +1,18 @@
+/* Module Ký điện tử (đợt 3): ký hàng loạt, hồ sơ thay thế, mẫu hiển thị chữ ký, biên bản ký. Chỉ dùng biến màu của app.css. */
+.esg-chk { width: 34px; text-align: center; }
+.esg-batch-list { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 6px 10px; background: var(--surface-2); }
+.esg-warn { color: var(--warning); }
+.esg-replace-note { border-left: 4px solid var(--cyan); background: var(--cyan-50); }
+.esg-replaced-note { border-left: 4px solid var(--muted); background: var(--surface-2); }
+.esg-turn-note { border-left: 4px solid var(--warning); background: var(--warning-50); }
+.esg-break { word-break: break-all; }
+.esg-record h2 { margin: 16px 0 4px; font-family: var(--font-head); }
+.esg-record h3 { margin: 18px 0 8px; font-size: 15px; }
+.esg-record .center { text-align: center; }
+.esg-ap { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.esg-ap-form { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
+.esg-ap-preview { width: 300px; min-height: 110px; border: 1px dashed var(--line-strong); border-radius: var(--r-ctl); background: var(--paper); padding: 8px; text-align: center; color: var(--primary-600); }
+.esg-ap-preview.black { color: var(--ink); }
+.esg-ap-preview img { max-width: 100%; max-height: 70px; display: block; margin: 0 auto 4px; }
+.esg-ap-text { font-family: 'Times New Roman', serif; font-size: 12px; line-height: 1.3; }
+@media print { .esg-record { border: 0; padding: 0; } }

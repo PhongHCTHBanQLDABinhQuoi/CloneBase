@@ -46,7 +46,8 @@ function projectRoutes(r, ctx, svc) {
     }
     return data;
   }
-  const codeTaken = (code, exceptId = 0) => !!db.get('SELECT 1 FROM ipm_projects WHERE deleted_at IS NULL AND lower(code) = lower(?) AND id <> ?', code, exceptId);
+  const codeTaken = (code, exceptId = 0) => db.all('SELECT code FROM ipm_projects WHERE deleted_at IS NULL AND id <> ?', exceptId)
+    .some((x) => String(x.code).trim().toLowerCase() === String(code).trim().toLowerCase());
 
   r.get('/projects', (req, res) => {
     need(svc.canView(req.user), 'Bạn không có quyền xem danh mục dự án');

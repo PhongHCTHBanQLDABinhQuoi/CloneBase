@@ -269,8 +269,8 @@ function makeService(ctx) {
 
   // ------------------------------------------------------------------ Người nhận thông báo (không kèm dữ liệu công dân)
   const managerIds = () => (ctx.rbac.usersWithPerm ? ctx.rbac.usersWithPerm(PERM.manage, { exact: true }) : []).map((x) => (typeof x === 'object' ? x.id : x));
-  function notifyPetition(ids, p, title, body, actorId, type = 'citizen.petition') {
-    ctx.notify.send(ids, { type, title, body: body || null, link: `/citizen/petitions/${p.id}`, entity: 'citizen_petition', entityId: p.id, actorId });
+  function notifyPetition(ids, p, title, body, actorId, type = 'citizen.petition', action = false) {
+    ctx.notify.send(ids, { type, title, body: body || null, link: `/citizen/petitions/${p.id}`, entity: 'citizen_petition', entityId: p.id, actorId, ...(action ? { action: true } : {}) });
   }
   const userName = (id) => (id ? (db.get('SELECT full_name FROM users WHERE id = ?', id) || {}).full_name || '' : '');
   const isActiveUser = (id) => !!id && !!db.get(`SELECT 1 FROM users WHERE id = ? AND deleted_at IS NULL AND status = 'active'`, id);

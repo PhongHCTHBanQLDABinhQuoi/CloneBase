@@ -1,0 +1,5 @@
+/* Module Mục tiêu (đợt 3): khóa cây, bảng điểm. Chỉ dùng biến màu ở :root. */
+.gx-lock { border-left: 4px solid var(--violet); background: var(--violet-50); }
+.gx-score { font-family: var(--font-head); font-size: 26px; font-weight: 500; color: var(--brand); }
+.gx-line { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.gx-line span { color: var(--muted); }

@@ -42,7 +42,12 @@ function parseDate(v) {
   if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   return 'invalid';
 }
-const validYmd = (s) => !!s && s !== 'invalid' && !Number.isNaN(new Date(`${s}T00:00:00`).getTime()) && new Date(`${s}T00:00:00`).toISOString().slice(0, 10) === s;
+function validYmd(s) {
+  if (!s || s === 'invalid' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
 function matchEnum(map, v, def) {
   if (v === null || v === undefined || String(v).trim() === '') return def;
   const n = norm(v);

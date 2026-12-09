@@ -222,6 +222,9 @@ function procureRoutes(r, ctx, svc) {
     settlement_value: { ...MONEY, label: 'Giá trị quyết toán' },
     note: { type: 'string', max: 3000, label: 'Ghi chú' },
   };
+  /** Số hợp đồng đã có trong dự án (so sánh không phân biệt hoa thường, kể cả chữ có dấu như “HĐ”). */
+  const numberTaken = (pid, number, exceptId = 0) => db.all('SELECT number FROM ipm_contracts WHERE deleted_at IS NULL AND project_id = ? AND id <> ?', pid, exceptId)
+    .some((x) => String(x.number || '').trim().toLowerCase() === String(number || '').trim().toLowerCase());
   function checkContractRefs(data, cur = {}) {
     const pid = data.project_id || cur.project_id;
     if (data.project_id) projectOr404(data.project_id);
@@ -261,7 +264,7 @@ function procureRoutes(r, ctx, svc) {
     need(svc.canProcure(req.user), 'Bạn không có quyền thêm hợp đồng');
     const data = dropMoney(req.user, validate(req.body, cSchema), ['value', 'settlement_value']);
     checkContractRefs(data);
-    if (db.get('SELECT 1 FROM ipm_contracts WHERE deleted_at IS NULL AND project_id = ? AND lower(number) = lower(?)', data.project_id, data.number)) throw conflict(`Số hợp đồng ${data.number} đã có trong dự án`);
+    if (numberTaken(data.project_id, data.number)) throw conflict(`Số hợp đồng ${data.number} đã có trong dự án`);
     const t = now();
     const id = db.insert('ipm_contracts', { status: 'active', ...data, created_by: req.user.id, created_at: t, updated_at: t });
     if (data.package_id) db.run("UPDATE ipm_packages SET status = 'awarded', contractor_id = COALESCE(contractor_id, ?), updated_at = ? WHERE id = ?", data.contractor_id, t, data.package_id);
@@ -296,7 +299,7 @@ function procureRoutes(r, ctx, svc) {
       throw badRequest('Hợp đồng đã có giải ngân — không chuyển sang dự án khác được');
     }
     checkContractRefs(data, c);
-    if (data.number && db.get('SELECT 1 FROM ipm_contracts WHERE deleted_at IS NULL AND project_id = ? AND lower(number) = lower(?) AND id <> ?', data.project_id || c.project_id, data.number, c.id)) {
+    if (data.number && numberTaken(data.project_id || c.project_id, data.number, c.id)) {
       throw conflict(`Số hợp đồng ${data.number} đã có trong dự án`);
     }
     db.update('ipm_contracts', c.id, { ...data, updated_at: now() });

@@ -1096,7 +1096,7 @@ async function settingsPage(el, ctx) {
         <table class="table"><tbody>${reasons.map((r) => html`<tr><td>${r.name}${r.active ? '' : html` ${badge('Ngừng dùng', 'gray')}`}</td><td class="nowrap"><button class="btn xs ghost" data-erea="${r.id}" title="Sửa">${icon('edit', 'sm')}</button><button class="btn xs ghost" data-drea="${r.id}" title="Xóa">${icon('trash', 'sm')}</button></td></tr>`)}</tbody></table></section>
       ${ret ? html`<section class="card"><div class="card-head">${icon('shield')}<h3>Thời hạn lưu dữ liệu ứng viên</h3></div><div class="card-body">
         <div class="detail-grid"><div class="k">Thời hạn lưu</div><div>${ret.months} tháng</div><div class="k">Hồ sơ đến hạn ẩn danh</div><div>${ret.due}</div><div class="k">Đã ẩn danh</div><div>${ret.anonymized}</div></div>
-        <div class="small muted mt">Tác vụ hằng ngày (02:40) tự ẩn danh hồ sơ ứng viên không trúng tuyển quá thời hạn lưu: xóa họ tên, ngày sinh (giữ năm), liên hệ, tệp hồ sơ, nhận xét; giữ số liệu thống kê.</div>
+        <div class="small muted mt">Tác vụ hằng ngày (02:40) tự ẩn danh hồ sơ ứng viên không trúng tuyển quá thời hạn lưu: xóa họ tên, ngày sinh, liên hệ, tệp hồ sơ, nhận xét; giữ số liệu thống kê.</div>
         <button class="btn sm danger mt" data-act="anon" ${ret.due ? '' : raw('disabled')}>Ẩn danh ngay ${ret.due} hồ sơ đến hạn</button></div></section>` : ''}
     </div>`);
   const save = (b) => api.put('/recruit/settings', b).then(async () => { await meta(true); toast('Đã lưu cấu hình', 'success'); ctx.setQuery({}, { replace: true }); });

@@ -1,0 +1,43 @@
+/* Module Đào tạo – Bồi dưỡng — chỉ dùng biến màu ở :root của app.css */
+.tr-course { display: block; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+a.tr-course:hover { border-color: var(--brand-100); background: var(--brand-50); text-decoration: none; }
+.tr-course h3 { margin: 8px 0 4px; font-size: 16px; }
+.tr-clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.tr-learn { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+.tr-lessons a { display: flex; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; align-items: flex-start; }
+.tr-lessons a > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.tr-lessons a:hover { background: var(--accent-50); text-decoration: none; }
+.tr-lessons a.active { background: var(--brand-50); box-shadow: inset 3px 0 0 var(--brand); }
+.tr-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); }
+.tr-dot.done { background: var(--success); border-color: var(--success); color: var(--surface); }
+.tr-quiz { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tr-quiz:last-child { border-bottom: 0; }
+.tr-text { line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-width: 80ch; }
+.tr-video { width: 100%; max-height: 70vh; background: var(--ink); border-radius: var(--r-panel); }
+.tr-pdf { width: 100%; height: 72vh; border: 1px solid var(--line); border-radius: var(--r-panel); }
+
+.tr-q .tr-opts { display: flex; flex-direction: column; gap: 8px; }
+.tr-timer { font-family: var(--font-head); font-size: 18px; padding: 4px 10px; border-radius: var(--r-ctl); background: var(--brand-50); color: var(--brand); font-variant-numeric: tabular-nums; }
+.tr-timer.low { background: var(--danger-50); color: var(--danger); }
+.tr-answer { padding: 10px 12px; background: var(--surface-2); border-radius: var(--r-ctl); }
+.tr-opt { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); }
+.tr-opt.chosen { border-color: var(--line-strong); background: var(--surface-2); }
+.tr-opt.right { border-color: var(--success); background: var(--success-50); }
+.tr-opt.wrong { border-color: var(--danger); background: var(--danger-50); }
+.tr-sp { display: inline-block; width: 16px; }
+.center { text-align: center; }
+
+/* Chứng nhận (in khổ A4 ngang) */
+.tr-cert { padding: 12mm; }
+.tr-cert-in { border: 3px double var(--brand); padding: 10mm 14mm; min-height: 160mm; display: flex; flex-direction: column; }
+.tr-cert-head { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-size: 12pt; line-height: 1.4; }
+.tr-cert h1 { font-size: 30pt; margin: 14mm 0 2mm; color: var(--brand); letter-spacing: 0; }
+.tr-cert-sub { text-align: center; font-size: 15pt; font-style: italic; }
+.tr-cert-body { margin: 10mm auto 0; font-size: 15pt; line-height: 1.7; max-width: 220mm; }
+.tr-cert-body p { margin: 0 0 2mm; }
+.tr-cert-foot { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; align-items: end; text-align: center; }
+.tr-sign { height: 26mm; }
+
+@media (max-width: 900px) { .tr-learn { grid-template-columns: 1fr; } }
+@media print { .tr-cert { padding: 0; } .tr-cert-in { min-height: 175mm; } }

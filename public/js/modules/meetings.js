@@ -6,9 +6,9 @@ import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, userCell, badge, statusBadge, fmtDate, fmtDateTime, relTime, pageHead, tabs, empty, formModal, modal,
   confirmDialog, promptDialog, toast, toastError, progressBar, textToHtml, download, qs, todayStr, addDays, dropdownMenu, userName,
-  WEEKDAYS, ymd, parseDate, toInputDateTime, debounce,
+  WEEKDAYS, ymd, parseDate, toInputDateTime, debounce, loadCss, fmtNum, unaccent,
 } from '../core/ui.js';
-import { mountAttachments, mountComments, historyTimeline } from '../core/components.js';
+import { mountAttachments, mountComments, historyTimeline, simpleTable } from '../core/components.js';
 
 const KIND_COLOR = { weekly_briefing: '', topic: '', dept: 'green', external: 'orange', citizen: 'green', flag_ceremony: 'red', business_trip: 'gray' };
 const KIND_BADGE = { weekly_briefing: 'blue', topic: 'blue', dept: 'green', external: 'orange', citizen: 'cyan', flag_ceremony: 'red', business_trip: 'gray' };
@@ -45,7 +45,9 @@ function shell(m, active) {
     { key: 'mine', label: 'Cuộc họp của tôi', href: '#/meetings?tab=mine', icon: 'user' },
     { key: 'series', label: 'Cuộc họp lặp lại', href: '#/meetings?tab=series', icon: 'refresh' },
     { key: 'rooms', label: 'Phòng họp', href: '#/meetings?tab=rooms', icon: 'map-pin' },
-  ], active)}`;
+    m.perms.stats ? { key: 'stats', label: 'Thống kê họp', href: '#/meetings?tab=stats', icon: 'bar-chart' } : null,
+    { key: 'templates', label: 'Mẫu văn bản', href: '#/meetings?tab=templates', icon: 'file-text' },
+  ].filter(Boolean), active)}`;
 }
 
 // =====================================================================================================
@@ -603,8 +605,10 @@ async function seriesPage(el, ctx) {
 async function mainPage(el, ctx) {
   ctx.setTitle('Lịch họp – Lịch công tác tuần');
   const m = await meta(true);
-  const tab = ['mine', 'rooms', 'series'].includes(ctx.query.tab) ? ctx.query.tab : 'week';
-  if (tab === 'mine') await mineTab(el, ctx, m);
+  const tab = ['mine', 'rooms', 'series', 'stats', 'templates'].includes(ctx.query.tab) ? ctx.query.tab : 'week';
+  if (tab === 'stats') await statsTab(el, ctx, m);
+  else if (tab === 'templates') await templatesTab(el, ctx, m);
+  else if (tab === 'mine') await mineTab(el, ctx, m);
   else if (tab === 'rooms') await roomsTab(el, ctx, m);
   else if (tab === 'series') await seriesTab(el, ctx, m);
   else await weekTab(el, ctx, m);
@@ -673,7 +677,9 @@ function noticeTemplate(m, mt) {
 }
 
 async function detailPage(el, ctx) {
+  loadCss('/css/m-meetings.css');
   const [m, mt] = await Promise.all([meta(), api.get(`/meetings/${ctx.params.id}`)]);
+  const X = extCards(mt);
   ctx.setTitle(mt.title);
   const p = mt.perm;
   const me = store.me.id;
@@ -688,6 +694,7 @@ async function detailPage(el, ctx) {
     p.respond && myRow && myRow.response !== 'accept' ? html`<button class="btn success" data-resp="accept">${icon('check', 'sm')} Tham dự</button>` : '',
     p.respond && myRow && myRow.response !== 'decline' ? html`<button class="btn" data-resp="decline">${icon('x', 'sm')} Không tham dự</button>` : '',
     p.attendance ? html`<button class="btn primary" data-act="attendance">${icon('user-check', 'sm')} Điểm danh</button>` : '',
+    html`<button class="btn" data-act="printmenu">${icon('printer', 'sm')} In, xuất văn bản</button>`,
     html`<button class="btn ghost" data-act="more">${icon('more')}</button>`,
   ];
   el.innerHTML = String(html`${pageHead({
@@ -718,10 +725,13 @@ async function detailPage(el, ctx) {
       <tbody>${mt.members.map((x) => html`<tr><td>${userCell(x.user_id, x.department_name || '')}</td><td class="small">${ROLE[x.role] || ''}</td>
         <td class="small">${statusBadge(respMap, x.response)}${x.response_note ? html`<div class="muted">${x.response_note}</div>` : ''}</td>
         <td class="small">${attendLabel(x)}${x.attendance_note ? html`<div class="muted">${x.attendance_note}</div>` : ''}</td></tr>`)}</tbody></table></div></div>
+    ${X.agenda}${X.prep}
     <div class="card"><div class="card-head">${icon('file-text', 'sm')}<h3>Biên bản cuộc họp</h3>${p.minutes ? html`<div class="actions"><button class="btn sm" data-act="minutes">${icon('edit', 'sm')} ${mt.minutes ? 'Sửa biên bản' : 'Ghi biên bản'}</button></div>` : ''}</div>
       <div class="card-body">${mt.minutes ? html`<div class="pre">${textToHtml(mt.minutes)}</div><div class="small muted mt">Cập nhật: ${mt.minutes_by_name}, ${fmtDateTime(mt.minutes_at)}</div>` : html`<div class="muted small">Chưa có biên bản</div>`}
       <div class="mt" data-minutes-files></div></div></div>
-    <div class="card"><div class="card-head">${icon('check-square', 'sm')}<h3>Kết luận – nhiệm vụ (${mt.conclusions.length})</h3>${p.conclusions ? html`<div class="actions"><button class="btn sm primary" data-act="addc">${icon('plus', 'sm')} Thêm kết luận</button></div>` : ''}</div>
+    <div class="card"><div class="card-head">${icon('check-square', 'sm')}<h3>Kết luận, nhiệm vụ (${mt.conclusions.length})</h3>${p.conclusions ? html`<div class="actions"><button class="btn sm primary" data-act="addc">${icon('plus', 'sm')} Thêm kết luận</button></div>` : ''}</div>
+      <div class="card-body tight">${conclusionHead(mt)}</div>
+      ${mt.conclusion_visible ? '' : html`<div class="card-body small muted">${icon('lock', 'sm')} Kết luận cuộc họp này chỉ chia sẻ cho người được chủ trì cho phép xem.</div>`}
       ${mt.conclusions.length ? html`<div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>#</th><th>Nội dung kết luận / nhiệm vụ</th><th>Chủ trì</th><th>Hạn</th><th>Công việc</th>${p.conclusions ? html`<th></th>` : ''}</tr></thead>
         <tbody>${mt.conclusions.map((c, i) => html`<tr><td>${i + 1}</td><td class="pre">${c.content}</td><td class="small">${c.assignee_id ? userCell(c.assignee_id) : html`<span class="muted">—</span>`}</td>
           <td class="nowrap small">${fmtDate(c.due_date) || '—'}</td>
@@ -733,6 +743,7 @@ async function detailPage(el, ctx) {
       ${p.minutes ? html`<button class="btn sm" data-act="notice">${icon('edit', 'sm')} ${mt.conclusion_notice ? 'Sửa' : 'Soạn'}</button>` : ''}
       ${p.minutes && mt.conclusion_notice && store.hasModule('docs') ? html`<button class="btn sm" data-act="todraft">${icon('file-text', 'sm')} Tạo dự thảo văn bản đi</button>` : ''}</div></div>
       <div class="card-body">${mt.conclusion_notice ? html`<div class="pre">${mt.conclusion_notice}</div>` : html`<div class="muted small">Chưa soạn nội dung thông báo kết luận</div>`}</div></div>
+    ${X.polls}${X.notes}${X.guests}
     <div class="card card-body" data-comments></div>
   </div>
   <div class="stack">
@@ -750,6 +761,7 @@ async function detailPage(el, ctx) {
     if (note) act(() => api.post(`/meetings/${mt.id}/respond`, { response: 'decline', note }), 'Đã gửi phản hồi');
   });
   on(el, 'click', '[data-act=attendance]', () => attendanceDialog(mt, reload));
+  bindExt(el, mt, reload, ctx);
   on(el, 'click', '[data-act=minutes]', async () => {
     const r = await formModal({
       title: 'Biên bản cuộc họp', size: 'lg', values: { minutes: mt.minutes || `Thời gian: ${timeRange(mt)} ngày ${fmtDate(mt.start_at)}\nĐịa điểm: ${mt.place}\nChủ trì: ${mt.chair_name || mt.chair_text || ''}\nThư ký: ${mt.secretary_name || ''}\nThành phần: ${mt.participants_label}\n\nNỘI DUNG:\n` },
@@ -851,10 +863,308 @@ async function detailPage(el, ctx) {
   ]));
 }
 
+
+// =====================================================================================================
+// ĐỢT 3: THỐNG KÊ HỌP, MẪU VĂN BẢN, CHƯƠNG TRÌNH, CHUẨN BỊ, GHI CHÚ, BIỂU QUYẾT, KẾT LUẬN, KHÁCH MỜI, IN
+// =====================================================================================================
+const CONCL_COLOR = { draft: 'orange', submitted: 'blue', approved: 'green' };
+const CONCL_VIS = { viewers: 'Mọi người xem được cuộc họp', members: 'Thành phần dự họp và người liên quan', restricted: 'Chủ trì, thư ký, người tổng hợp và người liên quan' };
+const DOC_LABEL = { invite: 'Giấy mời', minutes: 'Biên bản', notice: 'Thông báo kết luận' };
+const GUEST_ST = { pending: ['Chưa gửi', 'gray'], sent: ['Đã gửi thư', 'green'], failed: ['Gửi lỗi', 'red'], no_email: ['Không có địa chỉ thư', 'gray'] };
+const pctTxt = (a, b) => (b ? `${fmtNum(Math.round((a / b) * 1000) / 10, 1)}%` : '—');
+
+async function statsTab(el, ctx, m) {
+  loadCss('/css/m-meetings.css');
+  const q = ctx.query;
+  const y = new Date().getFullYear();
+  const params = { from: q.from || `${y}-01-01`, to: q.to || todayStr(), dept_id: q.dept_id || '', kind: q.kind || '' };
+  let d = null; let err = null;
+  try { d = await api.get('/meetings/stats', params); } catch (e) { err = e.message; }
+  el.innerHTML = String(html`${shell(m, 'stats')}
+  <div class="filters"><label class="small muted">Từ ngày <input type="date" data-f="from" value="${params.from}"></label><label class="small muted">đến <input type="date" data-f="to" value="${params.to}"></label>
+    <select data-f="dept_id"><option value="">Tất cả phòng được xem</option>${store.depts.map((x) => opt(x.id, x.name, params.dept_id))}</select>
+    <select data-f="kind"><option value="">Mọi loại cuộc họp</option>${Object.entries(m.kinds).map(([k, l]) => opt(k, l, params.kind))}</select>
+    ${d ? html`<button class="btn sm ml-auto" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button>` : ''}</div>
+  ${err ? html`<div class="card card-body">${err}</div>` : html`
+  <div class="grid c4 mb">
+    <div class="card stat"><div><div class="val">${fmtNum(d.meetings)}</div><div class="lbl">Cuộc họp (${d.checked_meetings} đã điểm danh)</div></div></div>
+    <div class="card stat"><div><div class="val">${fmtNum(d.hours, 1)}</div><div class="lbl">Tổng giờ họp, bình quân ${fmtNum(d.avg_hours, 1)} giờ một cuộc</div></div></div>
+    <div class="card stat"><div><div class="val">${d.overall_rate === null ? '—' : `${fmtNum(d.overall_rate, 1)}%`}</div><div class="lbl">Tỷ lệ tham dự (có mặt, đến muộn)</div></div></div>
+    <div class="card stat ${d.tasks.overdue ? 'tone-red' : 'tone-green'}"><div><div class="val">${d.tasks.done}/${d.tasks.total}</div><div class="lbl">Việc sau họp hoàn thành, ${d.tasks.overdue} quá hạn</div></div></div></div>
+  <div class="grid c2 mb">
+    <div class="card"><div class="card-head">${icon('pie-chart', 'sm')}<h3>Theo loại cuộc họp</h3></div><div class="card-body">${d.by_kind.length ? d.by_kind.map((k) => html`<div class="bar-row"><span>${k.label}</span>${progressBar(d.meetings ? (k.count / d.meetings) * 100 : 0)}<span class="num">${k.count} cuộc, ${fmtNum(k.hours, 1)} giờ</span></div>`) : empty('Không có cuộc họp')}</div></div>
+    <div class="card"><div class="card-head">${icon('check-square', 'sm')}<h3>Việc sau họp (công việc giao từ kết luận)</h3></div><div class="card-body">
+      ${d.has_tasks ? html`<div class="detail-grid"><div class="k">Tổng số việc</div><div>${d.tasks.total}</div><div class="k">Đã hoàn thành</div><div>${d.tasks.done} (${d.tasks.done_on_time} đúng hạn)</div><div class="k">Đang thực hiện</div><div>${d.tasks.open}</div><div class="k">Quá hạn</div><div class="${d.tasks.overdue ? 'text-danger bold' : ''}">${d.tasks.overdue}</div></div>
+        ${d.tasks.items.length ? html`<div class="list mt">${d.tasks.items.slice(0, 10).map((t) => html`<a class="list-item" href="#/tasks/${t.id}"><div class="grow"><div class="title">${t.title}</div><div class="small muted">${t.assignee_name || ''}, hạn ${fmtDate(t.due_date)}, ${t.meeting_title}</div></div>${badge('Quá hạn', 'red')}</a>`)}</div>` : ''}`
+    : html`<div class="muted small">Chưa có module Công việc</div>`}</div></div></div>
+  <div class="card mb"><div class="card-head">${icon('users', 'sm')}<h3>Tỷ lệ tham dự theo phòng</h3></div>
+    ${simpleTable([{ label: 'Phòng', key: 'department_name' }, { label: 'Số người', cls: 'num', key: 'people' }, { label: 'Lượt được mời', cls: 'num', key: 'invited' }, { label: 'Lượt đã điểm danh', cls: 'num', key: 'checked' },
+      { label: 'Có mặt', cls: 'num', key: 'present' }, { label: 'Đến muộn', cls: 'num', key: 'late' }, { label: 'Vắng có lý do', cls: 'num', key: 'absent_excused' }, { label: 'Vắng không lý do', cls: 'num', key: 'absent_unexcused' },
+      { label: 'Tỷ lệ tham dự', cls: 'num', render: (r) => (r.rate === null ? '—' : html`<b>${fmtNum(r.rate, 1)}%</b>`) }], d.depts, { emptyText: 'Chưa có dữ liệu điểm danh' })}</div>
+  <div class="card"><div class="card-head">${icon('user', 'sm')}<h3>Tỷ lệ tham dự theo người (${d.people.length})</h3><div class="actions"><input type="search" data-psearch placeholder="Tìm họ tên…"></div></div>
+    ${d.people.length ? html`<div class="table-wrap" style="border:0;max-height:560px"><table class="table"><thead><tr><th>Họ và tên</th><th>Phòng</th><th class="num">Được mời</th><th class="num">Đã điểm danh</th><th class="num">Có mặt</th><th class="num">Muộn</th><th class="num">Vắng có lý do</th><th class="num">Vắng không lý do</th><th class="num">Tỷ lệ</th></tr></thead>
+      <tbody>${d.people.map((r) => html`<tr data-prow="${unaccent(r.full_name)}"><td>${userCell(r.user_id)}</td><td class="small">${r.department_name || ''}</td><td class="num">${r.invited}</td><td class="num">${r.checked}</td><td class="num">${r.present}</td><td class="num">${r.late}</td>
+        <td class="num">${r.absent_excused}</td><td class="num ${r.absent_unexcused ? 'text-danger' : ''}">${r.absent_unexcused}</td><td class="num bold">${r.rate === null ? '—' : `${fmtNum(r.rate, 1)}%`}</td></tr>`)}</tbody></table></div>`
+    : html`<div class="card-body">${empty('Chưa có dữ liệu')}</div>`}</div>`}`);
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value }, { replace: true })));
+  const ps = $('[data-psearch]', el);
+  if (ps) ps.addEventListener('input', debounce(() => { const s = unaccent(ps.value.trim()); $$('[data-prow]', el).forEach((tr) => { tr.hidden = !!s && !tr.dataset.prow.includes(s); }); }, 200));
+  on(el, 'click', '[data-act=xlsx]', () => download(`/api/meetings/stats${qs({ ...params, format: 'xlsx' })}`));
+}
+
+async function templatesTab(el, ctx, m) {
+  loadCss('/css/m-meetings.css');
+  const d = await api.get('/meetings/templates');
+  el.innerHTML = String(html`${shell(m, 'templates')}
+  <div class="card mb"><div class="card-head">${icon('file-text', 'sm')}<h3>Mẫu Word giấy mời, biên bản, thông báo kết luận (${d.rows.length})</h3>${d.can_manage ? html`<div class="actions"><button class="btn sm primary" data-act="addtpl">${icon('plus', 'sm')} Thêm mẫu .docx</button></div>` : ''}</div>
+    ${simpleTable([{ label: 'Tên mẫu', render: (t) => html`<b>${t.name}</b><div class="small muted">${t.original_name || ''}</div>` }, { label: 'Loại văn bản', render: (t) => d.doc_types[t.doc_type] },
+      { label: 'Áp dụng cho', render: (t) => (t.meeting_kind ? d.kinds[t.meeting_kind] : 'Mọi loại cuộc họp') }, { label: 'Người thêm', render: (t) => html`${t.created_by_name || ''}<div class="small muted">${fmtDate(t.created_at)}</div>` },
+      { label: '', cls: 'nowrap', render: (t) => html`<a class="btn xs" href="/api/files/${t.file_id}" title="Tải mẫu">${icon('download', 'sm')}</a>${d.can_manage ? html` <button class="btn xs ghost" data-deltpl="${t.id}" title="Xóa">${icon('trash', 'sm')}</button>` : ''}` }],
+    d.rows, { emptyText: 'Chưa có mẫu Word; vẫn in được giấy mời, biên bản, thông báo kết luận theo mẫu HTML có sẵn' })}</div>
+  <div class="card card-body small"><b>Biến dùng trong mẫu Word</b> (đặt trong dấu {{ }}; danh sách lặp đặt trong một dòng bảng {{#ten}}…{{/ten}}):
+    <div class="mx-ph mt">${d.placeholders.map((p) => html`<code>${p.startsWith('#') ? p : `{{${p}}}`}</code>`)}</div></div>`);
+  on(el, 'click', '[data-act=addtpl]', async () => {
+    const r = await formModal({ title: 'Thêm mẫu Word', size: 'lg', values: { doc_type: 'invite' },
+      fields: [{ name: 'name', label: 'Tên mẫu', required: true, full: true }, { name: 'doc_type', label: 'Loại văn bản', type: 'select', required: true, options: Object.entries(d.doc_types).map(([value, label]) => ({ value, label })) },
+        { name: 'meeting_kind', label: 'Loại cuộc họp', type: 'select', options: Object.entries(d.kinds).map(([value, label]) => ({ value, label })), placeholder: 'Mọi loại cuộc họp' },
+        { name: 'file_ids', label: 'Tệp mẫu .docx', type: 'files', required: true }],
+      onSubmit: (v) => { if ((v.file_ids || []).length !== 1) throw new Error('Chọn đúng một tệp .docx'); return api.post('/meetings/templates', { name: v.name, doc_type: v.doc_type, meeting_kind: v.meeting_kind || null, file_id: v.file_ids[0] }); } });
+    if (r) { toast(`Đã thêm mẫu (${(r.placeholders || []).length} biến)`, 'success'); ctx.setQuery({}, { replace: true }); }
+  });
+  on(el, 'click', '[data-deltpl]', async (e, b) => {
+    if (!(await confirmDialog('Xóa mẫu này?', { danger: true, okText: 'Xóa' }))) return;
+    try { await api.del(`/meetings/templates/${b.dataset.deltpl}`); toast('Đã xóa', 'success'); ctx.setQuery({}, { replace: true }); } catch (err) { toastError(err); }
+  });
+}
+
+/** Các khối bổ sung trên trang chi tiết cuộc họp. */
+function extCards(mt) {
+  const p = mt.perm; const me = store.me.id;
+  const meetingMin = Math.round((parseDate(mt.end_at) - parseDate(mt.start_at)) / 60000);
+  const agenda = html`<div class="card"><div class="card-head">${icon('list', 'sm')}<h3>Chương trình họp (${mt.agenda.length})</h3>
+      <div class="actions small muted">${mt.agenda_minutes ? `${mt.agenda_minutes}/${meetingMin} phút` : ''}${p.agenda ? html` <button class="btn sm" data-act="ag-add">${icon('plus', 'sm')} Thêm mục</button>` : ''}</div></div>
+    ${mt.agenda.length ? html`<div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>#</th><th>Nội dung</th><th>Người trình bày</th><th class="num">Thời lượng</th>${p.agenda ? html`<th></th>` : ''}</tr></thead>
+      <tbody>${mt.agenda.map((a, i) => html`<tr><td>${i + 1}</td><td><div>${a.title}</div>${a.note ? html`<div class="small muted">${a.note}</div>` : ''}</td><td class="small">${a.presenter_name || a.presenter_text || html`<span class="muted">—</span>`}</td>
+        <td class="num">${a.duration_min ? `${a.duration_min} phút` : '—'}</td>
+        ${p.agenda ? html`<td class="nowrap"><button class="btn xs ghost" data-ag-up="${a.id}" title="Lên" ${i === 0 ? raw('disabled') : ''}>${icon('arrow-up', 'sm')}</button><button class="btn xs ghost" data-ag-edit="${a.id}" title="Sửa">${icon('edit', 'sm')}</button><button class="btn xs ghost" data-ag-del="${a.id}" title="Xóa">${icon('trash', 'sm')}</button></td>` : ''}</tr>`)}</tbody></table></div>`
+    : html`<div class="card-body small muted">Chưa có chương trình chi tiết${mt.agenda_text ? '' : ''}</div>`}
+    ${mt.agenda_minutes > meetingMin ? html`<div class="card-body small text-warning">${icon('alert', 'sm')} Tổng thời lượng chương trình vượt thời gian cuộc họp</div>` : ''}</div>`;
+  const prep = html`<div class="card"><div class="card-head">${icon('clipboard', 'sm')}<h3>Chuẩn bị trước cuộc họp (${mt.prep.filter((x) => x.status === 'done').length}/${mt.prep.length})</h3>${p.prep && mt.status === 'scheduled' ? html`<div class="actions"><button class="btn sm" data-act="prep-add">${icon('plus', 'sm')} Giao chuẩn bị</button></div>` : ''}</div>
+    ${mt.prep.length ? html`<div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Người chuẩn bị</th><th>Nội dung, tài liệu</th><th>Hạn</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody>${mt.prep.map((x) => html`<tr><td>${userCell(x.user_id)}</td><td><div class="pre">${x.content}</div>${x.agenda_title ? html`<div class="small muted">Mục: ${x.agenda_title}</div>` : ''}${x.done_note ? html`<div class="small">${x.done_note}</div>` : ''}</td>
+        <td class="small nowrap">${x.due_at ? `${hm(x.due_at)} ${fmtDate(x.due_at)}` : '—'}</td>
+        <td>${x.status === 'done' ? html`${badge('Đã chuẩn bị', 'green')}<div class="small muted">${fmtDateTime(x.done_at)}</div>` : x.overdue ? badge('Quá hạn', 'red') : badge('Chưa chuẩn bị', 'orange')}</td>
+        <td class="nowrap">${x.can_done ? html`<button class="btn xs success" data-prep-done="${x.id}">${icon('check', 'sm')} Đã chuẩn bị</button>` : ''}${x.can_undo ? html`<button class="btn xs ghost" data-prep-undo="${x.id}">Bỏ xác nhận</button>` : ''}
+          ${p.prep ? html`<button class="btn xs ghost" data-prep-edit="${x.id}" title="Sửa">${icon('edit', 'sm')}</button><button class="btn xs ghost" data-prep-del="${x.id}" title="Xóa">${icon('trash', 'sm')}</button>` : ''}</td></tr>`)}</tbody></table></div>`
+    : html`<div class="card-body small muted">Chưa giao yêu cầu chuẩn bị. Quy chế làm việc Điều 12: bộ phận tổ chức chuẩn bị kỹ nội dung, tài liệu họp.</div>`}</div>`;
+  const pollHtml = (pl) => {
+    const total = pl.voters_count;
+    return html`<div class="mx-poll"><div class="row wrap"><b class="grow">${pl.question}</b>${pl.secret ? badge('Biểu quyết kín', 'violet') : badge('Công khai', 'blue')}${pl.multi ? badge('Nhiều lựa chọn', 'gray') : ''}${pl.status === 'open' ? badge('Đang mở', 'green') : badge('Đã kết thúc', 'gray')}</div>
+      <div class="small muted">${total}/${pl.eligible} người tham dự đã bỏ phiếu${pl.voted ? ', bạn đã bỏ phiếu' : ''}</div>
+      ${pl.can_vote ? html`<form data-vote="${pl.id}" class="mt">${pl.options.map((o, i) => html`<label class="check"><input type="${pl.multi ? 'checkbox' : 'radio'}" name="opt" value="${i}" ${pl.my_choices.includes(i) ? raw('checked') : ''}> ${o}</label>`)}
+        <button type="button" class="btn sm primary mt" data-vote-go="${pl.id}">${pl.voted ? 'Sửa phiếu' : 'Bỏ phiếu'}</button></form>` : ''}
+      ${pl.results ? html`<div class="mt">${pl.options.map((o, i) => html`<div class="bar-row"><span>${o}</span>${progressBar(total ? (pl.results[i] / total) * 100 : 0)}<span class="num">${pl.results[i]} (${pctTxt(pl.results[i], total)})</span></div>
+        ${pl.by_option && pl.by_option[i].length ? html`<div class="small muted mx-voters">${pl.by_option[i].map((v) => v.full_name).join(', ')}</div>` : ''}`)}</div>`
+    : !pl.can_vote ? html`<div class="small muted mt">Kết quả hiển thị sau khi bạn bỏ phiếu hoặc khi biểu quyết kết thúc</div>` : ''}
+      <div class="row wrap mt">${pl.results ? html`<button class="btn xs" data-poll-x="${pl.id}">${icon('download', 'sm')} Xuất kết quả</button>` : ''}
+        ${pl.can_manage && pl.status === 'open' ? html`<button class="btn xs" data-poll-close="${pl.id}">Kết thúc biểu quyết</button>` : ''}
+        ${pl.can_manage && pl.status === 'closed' ? html`<button class="btn xs ghost" data-poll-reopen="${pl.id}">Mở lại</button>` : ''}
+        ${pl.can_delete ? html`<button class="btn xs ghost" data-poll-del="${pl.id}">${icon('trash', 'sm')} Xóa</button>` : ''}</div></div>`;
+  };
+  const polls = html`<div class="card"><div class="card-head">${icon('thumbs-up', 'sm')}<h3>Biểu quyết (${mt.polls.length})</h3>${p.polls && mt.status === 'scheduled' ? html`<div class="actions"><button class="btn sm" data-act="poll-add">${icon('plus', 'sm')} Tạo biểu quyết</button></div>` : ''}</div>
+    <div class="card-body">${mt.polls.length ? mt.polls.map(pollHtml) : html`<div class="small muted">Chưa có biểu quyết. Chỉ người tham dự (không báo vắng, không vắng mặt khi điểm danh) được bỏ phiếu.</div>`}</div></div>`;
+  const notes = html`<div class="card"><div class="card-head">${icon('edit', 'sm')}<h3>Ghi chú</h3></div><div class="card-body">
+    <label class="lbl">Ghi chú của tôi <span class="small muted">(chỉ mình bạn xem)</span></label>
+    <textarea data-mynote rows="4" placeholder="Ghi chú riêng về cuộc họp">${mt.my_note ? mt.my_note.body : ''}</textarea>
+    <div class="row mt"><button class="btn sm" data-act="note-save">${icon('check', 'sm')} Lưu ghi chú riêng</button>${mt.my_note ? html`<span class="small muted">Cập nhật ${fmtDateTime(mt.my_note.updated_at)}</span>` : ''}</div>
+    ${p.notes_shared || mt.shared_notes.length ? html`<hr><div class="row"><b class="grow">Ghi chú chung (${mt.shared_notes.length})</b>${p.notes_shared ? html`<button class="btn sm" data-act="snote-add">${icon('plus', 'sm')} Thêm ghi chú chung</button>` : ''}</div>
+      ${mt.shared_notes.map((n) => html`<div class="mx-note"><div class="small muted">${n.user_name}, ${fmtDateTime(n.updated_at || n.created_at)}${n.can_edit ? html` <button class="btn xs ghost" data-snote-edit="${n.id}">${icon('edit', 'sm')}</button><button class="btn xs ghost" data-snote-del="${n.id}">${icon('trash', 'sm')}</button>` : ''}</div><div class="pre">${n.body}</div></div>`)}` : ''}</div></div>`;
+  const guests = p.guests ? html`<div class="card"><div class="card-head">${icon('mail', 'sm')}<h3>Khách mời ngoài cơ quan (${mt.guests_list.length})</h3><div class="actions">
+      <button class="btn sm" data-act="g-add">${icon('plus', 'sm')} Thêm</button>${mt.guests_list.some((g) => g.email) ? html`<button class="btn sm primary" data-act="g-send" ${mt.mail_configured ? '' : raw('disabled')}>${icon('send', 'sm')} Gửi giấy mời qua thư</button>` : ''}</div></div>
+    ${mt.mail_configured ? '' : html`<div class="card-body small text-warning">${icon('alert', 'sm')} Chưa cấu hình máy chủ thư (SMTP); lưu danh sách khách trước, gửi khi quản trị hệ thống cấu hình xong.</div>`}
+    ${mt.guests_list.length ? html`<div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Họ tên, chức vụ</th><th>Đơn vị</th><th>Thư điện tử</th><th>Tình trạng</th><th></th></tr></thead>
+      <tbody>${mt.guests_list.map((g) => html`<tr><td>${g.name}${g.title ? html`<div class="small muted">${g.title}</div>` : ''}</td><td class="small">${g.org || ''}</td><td class="small">${g.email || ''}</td>
+        <td>${statusBadge(GUEST_ST, g.status)}${g.sent_at ? html`<div class="small muted">${fmtDateTime(g.sent_at)}</div>` : ''}</td><td><button class="btn xs ghost" data-g-del="${g.id}" title="Xóa">${icon('trash', 'sm')}</button></td></tr>`)}</tbody></table></div>`
+    : html`<div class="card-body small muted">Chưa có khách mời ngoài cơ quan qua thư điện tử</div>`}</div>` : '';
+  return { agenda, prep, polls, notes, guests };
+}
+
+function conclusionHead(mt) {
+  const c = mt.conclusion; const cc = c.can;
+  return html`<div class="mx-concl small"><span>${badge(c.status_label, CONCL_COLOR[c.status])}</span><span>Người tổng hợp: <b>${c.drafter_name || '—'}</b></span>
+    <span>Quyền xem: ${CONCL_VIS[c.visibility]}</span>${c.approved_at ? html`<span>Phê duyệt: ${c.approved_by_name}, ${fmtDateTime(c.approved_at)}</span>` : ''}
+    ${c.sent_at ? html`<span>Đã gửi thông báo: ${fmtDateTime(c.sent_at)}</span>` : ''}
+    <span class="ml-auto row wrap">${cc.settings ? html`<button class="btn xs" data-cc="settings">${icon('settings', 'sm')} Thiết lập</button>` : ''}
+      ${cc.submit ? html`<button class="btn xs primary" data-cc="submit">${icon('send', 'sm')} Trình chủ trì phê duyệt</button>` : ''}
+      ${cc.approve ? html`<button class="btn xs success" data-cc="approve">${icon('check', 'sm')} Phê duyệt kết luận</button>` : ''}
+      ${cc.return ? html`<button class="btn xs warning" data-cc="return">${icon('undo', 'sm')} Trả lại</button>` : ''}
+      ${cc.send ? html`<button class="btn xs primary" data-cc="send">${icon('send', 'sm')} Gửi thông báo kết luận</button>` : ''}
+      ${cc.reopen ? html`<button class="btn xs ghost" data-cc="reopen">${icon('undo', 'sm')} Mở lại để sửa</button>` : ''}</span>
+    ${c.return_note && c.status === 'draft' ? html`<div class="text-danger">Chủ trì trả lại: ${c.return_note}</div>` : ''}</div>`;
+}
+
+function bindExt(el, mt, reload, ctx) {
+  const act = async (fn, msg) => { try { const r = await fn(); toast(typeof msg === 'function' ? msg(r) : msg, 'success'); reload(); } catch (e) { toastError(e); } };
+  const agFields = [{ name: 'title', label: 'Nội dung', type: 'textarea', rows: 2, required: true, full: true }, { name: 'presenter_id', label: 'Người trình bày', type: 'user' },
+    { name: 'presenter_text', label: 'Người trình bày (ngoài cơ quan)' }, { name: 'duration_min', label: 'Thời lượng (phút)', type: 'number', min: 0, max: 1440 }, { name: 'note', label: 'Ghi chú', full: true }];
+  on(el, 'click', '[data-act=ag-add]', async () => { if (await formModal({ title: 'Thêm mục chương trình', fields: agFields, onSubmit: (v) => api.post(`/meetings/${mt.id}/agenda`, v) })) reload(); });
+  on(el, 'click', '[data-ag-edit]', async (e, b) => { const a = mt.agenda.find((x) => String(x.id) === b.dataset.agEdit); if (await formModal({ title: 'Sửa mục chương trình', fields: agFields, values: a, onSubmit: (v) => api.put(`/meetings/agenda/${a.id}`, v) })) reload(); });
+  on(el, 'click', '[data-ag-del]', async (e, b) => { if (await confirmDialog('Xóa mục chương trình này?', { danger: true, okText: 'Xóa' })) act(() => api.del(`/meetings/agenda/${b.dataset.agDel}`), 'Đã xóa'); });
+  on(el, 'click', '[data-ag-up]', (e, b) => {
+    const ids = mt.agenda.map((x) => x.id); const i = ids.indexOf(Number(b.dataset.agUp)); if (i < 1) return;
+    [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+    act(() => api.post(`/meetings/${mt.id}/agenda/reorder`, { ids }), 'Đã đổi thứ tự');
+  });
+  const prepFields = [{ name: 'user_id', label: 'Người chuẩn bị', type: 'user', required: true }, { name: 'due_at', label: 'Hạn hoàn thành', type: 'datetime' },
+    { name: 'agenda_item_id', label: 'Thuộc mục chương trình', type: 'select', numeric: true, options: mt.agenda.map((a, i) => ({ value: a.id, label: `${i + 1}. ${a.title.slice(0, 80)}` })), placeholder: 'Không gắn mục' },
+    { name: 'content', label: 'Nội dung, tài liệu cần chuẩn bị', type: 'textarea', rows: 3, required: true, full: true }];
+  on(el, 'click', '[data-act=prep-add]', async () => { if (await formModal({ title: 'Giao chuẩn bị trước cuộc họp', fields: prepFields, values: { due_at: `${addDays(mt.start_at.slice(0, 10), -1)} 16:00:00` }, onSubmit: (v) => api.post(`/meetings/${mt.id}/prep`, v) })) { toast('Đã giao và thông báo', 'success'); reload(); } });
+  on(el, 'click', '[data-prep-edit]', async (e, b) => { const x = mt.prep.find((y) => String(y.id) === b.dataset.prepEdit); if (await formModal({ title: 'Sửa yêu cầu chuẩn bị', fields: prepFields, values: x, onSubmit: (v) => api.put(`/meetings/prep/${x.id}`, v) })) reload(); });
+  on(el, 'click', '[data-prep-del]', async (e, b) => { if (await confirmDialog('Xóa yêu cầu chuẩn bị này?', { danger: true, okText: 'Xóa' })) act(() => api.del(`/meetings/prep/${b.dataset.prepDel}`), 'Đã xóa'); });
+  on(el, 'click', '[data-prep-done]', async (e, b) => {
+    const r = await formModal({ title: 'Xác nhận đã chuẩn bị', fields: [{ name: 'note', label: 'Ghi chú', type: 'textarea', rows: 2 }, { name: 'file_ids', label: 'Tài liệu đã chuẩn bị (đưa vào Tài liệu họp)', type: 'files' }],
+      submitText: 'Xác nhận', onSubmit: (v) => api.post(`/meetings/prep/${b.dataset.prepDone}/done`, v) });
+    if (r) { toast('Đã xác nhận', 'success'); reload(); }
+  });
+  on(el, 'click', '[data-prep-undo]', (e, b) => act(() => api.post(`/meetings/prep/${b.dataset.prepUndo}/undo`), 'Đã bỏ xác nhận'));
+  on(el, 'click', '[data-act=note-save]', () => act(() => api.put(`/meetings/${mt.id}/my-note`, { body: $('[data-mynote]', el).value }), 'Đã lưu ghi chú riêng'));
+  on(el, 'click', '[data-act=snote-add]', async () => { if (await formModal({ title: 'Thêm ghi chú chung', fields: [{ name: 'body', label: 'Nội dung', type: 'textarea', rows: 5, required: true, full: true }], onSubmit: (v) => api.post(`/meetings/${mt.id}/notes`, v) })) reload(); });
+  on(el, 'click', '[data-snote-edit]', async (e, b) => { const n = mt.shared_notes.find((x) => String(x.id) === b.dataset.snoteEdit); if (await formModal({ title: 'Sửa ghi chú chung', values: n, fields: [{ name: 'body', label: 'Nội dung', type: 'textarea', rows: 5, required: true, full: true }], onSubmit: (v) => api.put(`/meetings/notes/${n.id}`, v) })) reload(); });
+  on(el, 'click', '[data-snote-del]', async (e, b) => { if (await confirmDialog('Xóa ghi chú chung này?', { danger: true, okText: 'Xóa' })) act(() => api.del(`/meetings/notes/${b.dataset.snoteDel}`), 'Đã xóa'); });
+  on(el, 'click', '[data-act=poll-add]', async () => {
+    const r = await formModal({ title: 'Tạo biểu quyết', values: { secret: false, multi: false },
+      fields: [{ name: 'question', label: 'Nội dung biểu quyết', type: 'textarea', rows: 2, required: true, full: true },
+        { name: 'options', label: 'Các phương án (mỗi dòng một phương án)', type: 'textarea', rows: 4, required: true, full: true, value: 'Đồng ý\nKhông đồng ý\nÝ kiến khác' },
+        { name: 'secret', label: 'Hình thức', type: 'checkbox', checkLabel: 'Biểu quyết kín (không lưu ai chọn phương án nào; mỗi người bỏ phiếu một lần)' },
+        { name: 'multi', label: 'Lựa chọn', type: 'checkbox', checkLabel: 'Cho phép chọn nhiều phương án' }],
+      onSubmit: (v) => api.post(`/meetings/${mt.id}/polls`, { ...v, options: String(v.options).split('\n').map((s) => s.trim()).filter(Boolean) }) });
+    if (r) { toast('Đã mở biểu quyết', 'success'); reload(); }
+  });
+  on(el, 'click', '[data-vote-go]', (e, b) => {
+    const f = $(`[data-vote="${b.dataset.voteGo}"]`, el);
+    const choices = $$('input[name=opt]', f).filter((i) => i.checked).map((i) => Number(i.value));
+    if (!choices.length) { toast('Chọn phương án', 'warning'); return; }
+    act(() => api.post(`/meetings/polls/${b.dataset.voteGo}/vote`, { choices }), 'Đã ghi nhận phiếu');
+  });
+  on(el, 'click', '[data-poll-close]', async (e, b) => { if (await confirmDialog('Kết thúc biểu quyết và công bố kết quả?', { okText: 'Kết thúc' })) act(() => api.post(`/meetings/polls/${b.dataset.pollClose}/close`), 'Đã kết thúc biểu quyết'); });
+  on(el, 'click', '[data-poll-reopen]', (e, b) => act(() => api.post(`/meetings/polls/${b.dataset.pollReopen}/reopen`), 'Đã mở lại'));
+  on(el, 'click', '[data-poll-del]', async (e, b) => { if (await confirmDialog('Xóa biểu quyết chưa có phiếu này?', { danger: true, okText: 'Xóa' })) act(() => api.del(`/meetings/polls/${b.dataset.pollDel}`), 'Đã xóa'); });
+  on(el, 'click', '[data-poll-x]', (e, b) => download(`/api/meetings/polls/${b.dataset.pollX}/export`));
+  on(el, 'click', '[data-act=g-add]', async () => {
+    const r = await formModal({ title: 'Thêm khách mời ngoài cơ quan', size: 'lg',
+      fields: [{ name: 'list', label: 'Danh sách (mỗi dòng: Họ tên; địa chỉ thư; đơn vị; chức vụ)', type: 'textarea', rows: 6, required: true, full: true, placeholder: 'Nguyễn Văn A; nguyenvana@example.com; Công ty B; Giám đốc' }],
+      onSubmit: (v) => api.post(`/meetings/${mt.id}/guests`, { items: String(v.list).split('\n').map((l) => l.split(/[;\t]/).map((s) => s.trim())).filter((x) => x[0]).map(([name, email, org, title]) => ({ name, email, org, title })) }) });
+    if (r) { toast(`Đã thêm ${r.added} khách mời`, 'success'); reload(); }
+  });
+  on(el, 'click', '[data-g-del]', async (e, b) => { if (await confirmDialog('Xóa khách mời này?', { danger: true, okText: 'Xóa' })) act(() => api.del(`/meetings/guests/${b.dataset.gDel}`), 'Đã xóa'); });
+  on(el, 'click', '[data-act=g-send]', async () => {
+    if (await confirmDialog('Gửi giấy mời qua thư điện tử cho các khách mời chưa được gửi?', { okText: 'Gửi' })) act(() => api.post(`/meetings/${mt.id}/guests/send`, {}), (r) => `Đã xếp hàng gửi ${r.sent} thư`);
+  });
+  on(el, 'click', '[data-cc]', async (e, b) => {
+    const c = mt.conclusion; const k = b.dataset.cc;
+    if (k === 'settings') {
+      const r = await formModal({ title: 'Thiết lập kết luận cuộc họp', size: 'lg',
+        values: { drafter_id: c.drafter_id, visibility: c.visibility, recipients: c.recipients, notice_no: c.notice_no, notice_date: c.notice_date, signer_mode: c.signer_mode, signer_name: c.signer_name, invite_no: c.invite_no, minutes_no: c.minutes_no },
+        fields: [{ name: 'drafter_id', label: 'Người tổng hợp kết luận', type: 'user' }, { name: 'visibility', label: 'Quyền xem kết luận', type: 'select', required: true, options: Object.entries(CONCL_VIS).map(([value, label]) => ({ value, label })) },
+          { name: 'recipients', label: 'Người liên quan (nhận thông báo, xem được kết luận)', type: 'users' },
+          { type: 'section', label: 'Số văn bản và người ký (in theo thể thức)' },
+          { name: 'notice_no', label: 'Số thông báo kết luận' }, { name: 'notice_date', label: 'Ngày thông báo', type: 'date' },
+          { name: 'invite_no', label: 'Số giấy mời' }, { name: 'minutes_no', label: 'Số biên bản' },
+          { name: 'signer_mode', label: 'Thẩm quyền ký', type: 'select', required: true, options: [{ value: 'tl', label: 'TL. Giám đốc, Trưởng phòng HCTH ký' }, { value: 'gd', label: 'Giám đốc ký' }] },
+          { name: 'signer_name', label: 'Họ tên người ký (để trống: theo mặc định)' }],
+        onSubmit: (v) => api.put(`/meetings/${mt.id}/conclusion/settings`, v) });
+      if (r) { toast('Đã lưu thiết lập', 'success'); reload(); }
+    } else if (k === 'submit') {
+      if (await confirmDialog('Trình chủ trì phê duyệt kết luận (danh sách kết luận và nội dung thông báo)?', { okText: 'Trình' })) act(() => api.post(`/meetings/${mt.id}/conclusion/submit`), 'Đã trình chủ trì');
+    } else if (k === 'approve') {
+      const note = await promptDialog({ title: 'Phê duyệt kết luận', label: 'Ý kiến (không bắt buộc)', multiline: true, okText: 'Phê duyệt' });
+      if (note !== null) act(() => api.post(`/meetings/${mt.id}/conclusion/approve`, { note }), 'Đã phê duyệt kết luận');
+    } else if (k === 'return') {
+      const note = await promptDialog({ title: 'Trả lại kết luận', label: 'Ý kiến chỉnh sửa', required: true, multiline: true, okText: 'Trả lại' });
+      if (note) act(() => api.post(`/meetings/${mt.id}/conclusion/return`, { note }), 'Đã trả lại');
+    } else if (k === 'reopen') {
+      if (await confirmDialog('Mở lại kết luận để chỉnh sửa? Sau khi sửa cần trình chủ trì phê duyệt lại.')) act(() => api.post(`/meetings/${mt.id}/conclusion/reopen`), 'Đã mở lại');
+    } else if (k === 'send') {
+      const r = await formModal({ title: 'Gửi thông báo kết luận', values: { include_members: true, recipients: [], email_guests: false },
+        fields: [{ name: 'include_members', label: 'Thành phần dự họp', type: 'checkbox', checkLabel: 'Gửi cho toàn bộ thành phần dự họp' },
+          { name: 'recipients', label: 'Thêm người liên quan', type: 'users' },
+          mt.guests_list && mt.guests_list.some((g) => g.email) ? { name: 'email_guests', label: 'Khách mời ngoài', type: 'checkbox', checkLabel: mt.mail_configured ? 'Gửi thư điện tử cho khách mời ngoài cơ quan' : 'Gửi thư cho khách mời (chưa cấu hình SMTP)' } : null].filter(Boolean),
+        intro: html`<div class="small muted">Người được giao việc trong kết luận luôn nhận thông báo; người liên quan được thêm vào danh sách xem kết luận.</div>`,
+        submitText: 'Gửi', onSubmit: (v) => api.post(`/meetings/${mt.id}/conclusion/send`, { include_members: !!v.include_members, recipients: v.recipients || [], email_guests: !!v.email_guests }) });
+      if (r) { toast(`Đã gửi cho ${r.sent} người${r.emailed ? `, ${r.emailed} thư cho khách` : ''}`, 'success'); reload(); }
+    }
+  });
+  on(el, 'click', '[data-act=printmenu]', (e, b) => dropdownMenu(b, [
+    { header: 'In theo thể thức (HTML)' },
+    { label: 'Giấy mời', icon: 'printer', onClick: () => ctx.navigate(`/meetings/${mt.id}/print?doc=invite`) },
+    { label: 'Biên bản cuộc họp', icon: 'printer', onClick: () => ctx.navigate(`/meetings/${mt.id}/print?doc=minutes`) },
+    mt.conclusion_visible ? { label: 'Thông báo kết luận', icon: 'printer', onClick: () => ctx.navigate(`/meetings/${mt.id}/print?doc=notice`) } : null,
+    ...(mt.templates.length ? [{ sep: true }, { header: 'Xuất Word theo mẫu (.docx)' }] : []),
+    ...mt.templates.filter((t) => t.doc_type !== 'notice' || mt.conclusion_visible).map((t) => ({ label: `${DOC_LABEL[t.doc_type]}: ${t.name}`, icon: 'download', onClick: () => download(`/api/meetings/${mt.id}/docx?template_id=${t.id}`) })),
+  ]));
+}
+
+/** Trang in giấy mời, biên bản, thông báo kết luận theo thể thức Nghị định 30/2020/NĐ-CP. */
+async function printPage(el, ctx) {
+  loadCss('/css/m-meetings.css');
+  const doc = ['invite', 'minutes', 'notice'].includes(ctx.query.doc) ? ctx.query.doc : 'invite';
+  const d = await api.get(`/meetings/${ctx.params.id}/print-data`, { doc });
+  const mt = d.meeting; const o = d.org;
+  ctx.setTitle(`${d.doc_label}: ${mt.title}`);
+  const header = html`<div class="mx-head"><div>${String(o.parent || '').toUpperCase()}<br><b>${String(o.name || '').toUpperCase()}</b><div class="mx-rule"></div><div class="mx-no">${d.number}</div></div>
+    <div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b class="mx-motto">Độc lập - Tự do - Hạnh phúc</b><div class="mx-rule wide"></div><div class="mx-date"><i>${d.date_line}</i></div></div></div>`;
+  const sign = d.signer.left
+    ? html`<div class="mx-sign3"><div><b>${d.signer.left.title}</b><br><i>(Ký, ghi rõ họ tên)</i><div class="mx-space"></div><b>${d.signer.left.name}</b></div><div></div><div><b>${d.signer.right.title}</b><br><i>(Ký, ghi rõ họ tên)</i><div class="mx-space"></div><b>${d.signer.right.name}</b></div></div>`
+    : html`<div class="mx-foot"><div class="mx-recv"><b><i>Nơi nhận:</i></b>${d.recipients.map((r) => html`<div>- ${r}</div>`)}</div>
+      <div class="mx-signer">${d.signer.tl ? html`<b>${d.signer.tl}</b><br>` : ''}<b>${d.signer.title}</b><div class="mx-space"></div><b>${d.signer.name || ''}</b></div></div>`;
+  let body;
+  if (doc === 'invite') {
+    body = html`<h2 class="mx-title">GIẤY MỜI</h2>
+      <p class="mx-p">${o.name} trân trọng kính mời:</p>
+      <p class="mx-p">${mt.participants || '……………………………………………………'}${mt.guests_text ? html`<br>${mt.guests_text}` : ''}${d.guests.length ? html`<br>${d.guests.map((g) => `${g.title ? `${g.title} ` : ''}${g.name}${g.org ? `, ${g.org}` : ''}`).join('; ')}` : ''}</p>
+      <p class="mx-p"><b>Đến dự:</b> ${mt.kind_name.toLowerCase()} “${mt.title}”.</p>
+      ${d.agenda.length ? html`<p class="mx-p"><b>Nội dung:</b></p>${d.agenda.map((a) => html`<p class="mx-p">${a.stt}. ${a.title}${a.presenter ? ` (trình bày: ${a.presenter})` : ''}</p>`)}` : mt.agenda_text ? html`<p class="mx-p"><b>Nội dung:</b> ${mt.agenda_text}</p>` : ''}
+      <p class="mx-p"><b>Thời gian:</b> ${mt.time}, ${mt.weekday}, ngày ${mt.date}.</p>
+      <p class="mx-p"><b>Địa điểm:</b> ${mt.place || o.address}.</p>
+      ${mt.chair ? html`<p class="mx-p"><b>Chủ trì:</b> ${mt.chair_title ? `${mt.chair_title} ` : ''}${mt.chair}.</p>` : ''}
+      <p class="mx-p">Đề nghị Quý đại biểu đến dự đúng thời gian. Rất mong sự có mặt của Quý đại biểu./.</p>`;
+  } else if (doc === 'minutes') {
+    body = html`<h2 class="mx-title">${d.title}</h2><div class="mx-sub"><b>${d.subtitle}</b></div>
+      <p class="mx-p">Hôm nay, vào lúc ${hm(mt.start_at)} ${mt.weekday}, ngày ${mt.date}, tại ${mt.place}.</p>
+      <p class="mx-p"><b>I. THÀNH PHẦN THAM DỰ</b></p>
+      <p class="mx-p">Chủ trì: ${mt.chair_title ? `${mt.chair_title} ` : ''}${mt.chair}. Thư ký: ${mt.secretary || '……………'}.</p>
+      <p class="mx-p">Thành phần: ${mt.participants}. Có mặt ${d.present}/${d.members.length} người${d.absent.length ? `; vắng: ${d.absent.join(', ')}` : ''}.</p>
+      <p class="mx-p"><b>II. NỘI DUNG</b></p>
+      ${d.agenda.map((a) => html`<p class="mx-p">${a.stt}. ${a.title}${a.presenter ? ` (${a.presenter} trình bày)` : ''}</p>`)}
+      ${mt.minutes ? html`<div class="mx-p pre">${mt.minutes}</div>` : html`<p class="mx-p">……………………………………………………………………</p>`}
+      <p class="mx-p"><b>III. KẾT LUẬN</b></p>
+      ${d.conclusions.length ? d.conclusions.map((c) => html`<p class="mx-p">${c.stt}. ${c.content}${c.assignee ? ` Giao ${c.assignee} thực hiện${c.due ? `, hoàn thành trước ngày ${c.due}` : ''}.` : ''}</p>`) : html`<p class="mx-p">……………………………………………………………………</p>`}
+      <p class="mx-p">Biên bản kết thúc lúc ${hm(mt.end_at)} cùng ngày, đã đọc lại cho mọi người cùng nghe và thống nhất./.</p>`;
+  } else {
+    body = html`<h2 class="mx-title">THÔNG BÁO</h2><div class="mx-sub"><b>${d.subtitle}</b></div>
+      ${!d.approved ? html`<p class="mx-p no-print text-warning">${icon('alert', 'sm')} Kết luận chưa được chủ trì phê duyệt; đây là bản dự thảo.</p>` : ''}
+      ${mt.notice_text ? html`<div class="mx-p pre">${mt.notice_text}</div>` : html`
+        <p class="mx-p">Ngày ${mt.date}, tại ${mt.place}, ${mt.chair_title ? `${mt.chair_title} ` : ''}${mt.chair} chủ trì ${mt.kind_name.toLowerCase()} “${mt.title}”. Tham dự có: ${mt.participants}.</p>
+        <p class="mx-p">Sau khi nghe báo cáo và ý kiến của các thành viên dự họp, ${mt.chair} kết luận như sau:</p>
+        ${d.conclusions.map((c) => html`<p class="mx-p">${c.stt}. ${c.content}${c.assignee ? ` Giao ${c.assignee} thực hiện${c.due ? `, hoàn thành trước ngày ${c.due}` : ''}.` : ''}</p>`)}
+        <p class="mx-p">${o.hcth_name} thông báo để các phòng, cá nhân liên quan biết, thực hiện./.</p>`}`;
+  }
+  el.innerHTML = String(html`<div class="no-print">${pageHead({
+    crumbs: html`<a href="#/meetings">Lịch họp</a> › <a href="#/meetings/${mt.id}">${mt.title}</a>`, title: `In ${d.doc_label.toLowerCase()}`,
+    sub: 'Bản in khổ A4 theo thể thức Nghị định 30/2020/NĐ-CP; số văn bản, người ký đặt tại Kết luận, Thiết lập',
+    actions: html`<div class="btn-group">${Object.entries(DOC_LABEL).map(([k, l]) => html`<a class="btn sm ${k === doc ? 'active' : ''}" href="#/meetings/${mt.id}/print?doc=${k}">${l}</a>`)}</div>
+      <a class="btn" href="#/meetings/${mt.id}">${icon('arrow-left', 'sm')} Quay lại</a><button class="btn primary" data-act="print">${icon('printer', 'sm')} In</button>`,
+  })}</div>
+  <div class="print-sheet mx-sheet">${header}${body}${sign}</div>`);
+  on(el, 'click', '[data-act=print]', () => window.print());
+}
+
+
 export default {
   routes: [
     { path: '/meetings', render: mainPage },
     { path: '/meetings/series/:sid', render: seriesPage },
+    { path: '/meetings/:id/print', render: printPage },
     { path: '/meetings/:id', render: detailPage },
   ],
 };

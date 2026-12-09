@@ -1,0 +1,26 @@
+/* Module Bảng tin (đợt 3): điều hướng phụ, kho tri thức, thư viện, hỏi – đáp, báo cáo. Chỉ dùng biến màu ở :root. */
+.nws-subnav { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
+.nws-subnav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink-2); font-weight: 500; }
+.nws-subnav a.active { background: var(--accent-50); border-color: var(--accent); color: var(--accent-600); }
+.nws-title { font-size: 16px; font-weight: 600; color: var(--ink); }
+.nws-match { padding: 4px 8px; background: var(--warning-50); border-radius: var(--r-ctl); color: var(--ink-2); }
+.nws-kpi { font-family: var(--font-head); font-size: 24px; font-weight: 600; color: var(--ink); }
+.nws-bars { display: grid; gap: 6px; }
+.nws-bar-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 150px; gap: 8px; align-items: center; }
+.nws-banner { display: flex; gap: 8px; align-items: flex-start; }
+.nws-banner.warn { border-left: 4px solid var(--warning); background: var(--warning-50); }
+.nws-banner.danger { border-left: 4px solid var(--danger); background: var(--danger-50); }
+.nws-reviewnote { padding: 6px 10px; margin-top: 6px; border-radius: var(--r-ctl); background: var(--warning-50); color: var(--ink-2); }
+.nws-page h2 { font-family: var(--font-head); margin: 0 0 12px; }
+/* Thư viện tài liệu */
+.nws-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.nws-lib-card { display: flex; flex-direction: column; overflow: hidden; }
+.nws-cover { height: 140px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--line); }
+.nws-cover img { width: 100%; height: 100%; object-fit: cover; }
+.nws-fmt { font-family: var(--font-head); font-size: 22px; font-weight: 600; color: var(--accent-600); }
+.nws-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Hỏi – đáp */
+.nws-ans { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.nws-ans.accepted { background: var(--success-50); border-left: 3px solid var(--success); padding-left: 8px; }
+.nws-vote { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 36px; }
+@media (max-width: 760px) { .nws-bar-row { grid-template-columns: 70px minmax(0, 1fr); } .nws-bar-row > :last-child { grid-column: 2; } }

@@ -21,6 +21,8 @@ const P = {
   groups: 'admin.groups.manage', api: 'admin.api.manage', handover: 'admin.handover.manage', usage: 'admin.usage.view',
 };
 const ACCOUNT_TYPES = ['staff', 'guest', 'service'];
+/** Ngày YYYY-MM-DD có thật (loại 2031-13-01, 2031-02-30). */
+const validDate = (s) => { const [y, m, d] = String(s).split('-').map(Number); const x = new Date(y, m - 1, d); return x.getFullYear() === y && x.getMonth() === m - 1 && x.getDate() === d; };
 
 const userSchema = {
   username: { type: 'string', label: 'Tên đăng nhập', required: true, max: 50, pattern: /^[a-zA-Z0-9_.-]{3,50}$/ },
@@ -509,6 +511,8 @@ module.exports = {
         kind: { type: 'enum', values: ['holiday', 'makeup'], default: 'holiday', label: 'Loại ngày' },
       });
       if (data.kind === 'makeup') data.part = 'full';
+      if (!validDate(data.date)) throw badRequest('Ngày không hợp lệ');
+      if (db.get('SELECT 1 FROM holidays WHERE date = ?', data.date)) throw badRequest('Ngày này đã được khai báo, hãy sửa dòng hiện có');
       const id = db.insert('holidays', data);
       audit.log(req, 'holiday.create', 'holiday', id, `${data.date} – ${data.name}${data.kind === 'makeup' ? ' (làm bù)' : data.part !== 'full' ? ` (nghỉ buổi ${data.part === 'morning' ? 'sáng' : 'chiều'})` : ''}`);
       res.json({ id });
@@ -522,6 +526,7 @@ module.exports = {
         part: { type: 'enum', values: ['full', 'morning', 'afternoon'] }, kind: { type: 'enum', values: ['holiday', 'makeup'] },
       }, { partial: true });
       if ((data.kind || old.kind) === 'makeup') data.part = 'full';
+      if (data.date && !validDate(data.date)) throw badRequest('Ngày không hợp lệ');
       db.update('holidays', id, data);
       audit.log(req, 'holiday.update', 'holiday', id, `Sửa ngày ${old.date} – ${old.name}`, data);
       res.json({ ok: true });

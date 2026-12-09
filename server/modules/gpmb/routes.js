@@ -109,7 +109,9 @@ function buildRoutes(r, ctx, svc) {
     const pa = data.parcel_area !== undefined ? data.parcel_area : cur.parcel_area;
     if (ra && pa && ra > pa + 0.0001) throw badRequest('Diện tích thu hồi không được lớn hơn diện tích thửa');
     if (data.code !== undefined && data.code) {
-      if (db.get('SELECT 1 FROM gpmb_cases WHERE deleted_at IS NULL AND project_id = ? AND lower(code) = lower(?) AND id <> ?', pid, data.code, cur.id || 0)) throw conflict(`Mã hồ sơ ${data.code} đã có trong dự án`);
+      const taken = db.all('SELECT code FROM gpmb_cases WHERE deleted_at IS NULL AND project_id = ? AND id <> ?', pid, cur.id || 0)
+        .some((x) => String(x.code).trim().toLowerCase() === String(data.code).trim().toLowerCase());
+      if (taken) throw conflict(`Mã hồ sơ ${data.code} đã có trong dự án`);
     }
     return data;
   }
@@ -510,7 +512,7 @@ function buildRoutes(r, ctx, svc) {
     for (const x of db.all('SELECT code, map_sheet, parcel_no FROM gpmb_cases WHERE deleted_at IS NULL AND project_id = ?', projectId)) {
       if (x.map_sheet && x.parcel_no) existing.set(`${norm(x.map_sheet)}|${norm(x.parcel_no)}`, x.code);
     }
-    const existingCodes = new Set(db.all('SELECT lower(code) c FROM gpmb_cases WHERE deleted_at IS NULL AND project_id = ?', projectId).map((x) => x.c));
+    const existingCodes = new Set(db.all('SELECT code FROM gpmb_cases WHERE deleted_at IS NULL AND project_id = ?', projectId).map((x) => String(x.code).toLowerCase()));
     const seen = new Map(); const seenCodes = new Set();
     const out = [];
     for (let i = headerIdx + 1; i < sheet.rows.length && out.length < 3000; i++) {

@@ -209,7 +209,7 @@ function buildInternalRoutes(r, ctx, svc) {
     const limit = Math.min(5000, toInt(req.query.limit) || 1000);
     const rows = db.all(`${LIST_SQL(where)} ORDER BY CASE n.status WHEN 'issued' THEN 1 ELSE 0 END, COALESCE(n.issued_date, '9999') DESC,
                          n.year DESC, n.number DESC, n.id DESC LIMIT ${limit}`, req.user.id, ...params).map((d) => decorate(req.user, d));
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `van-ban-noi-bo-${req.query.year || 'tat-ca'}.csv`, [
         { label: 'Số, ký hiệu', key: 'symbol' }, { label: 'Ngày ban hành', value: (d) => fmtD(d.issued_date) }, { label: 'Sổ', key: 'book_name' },
         { label: 'Loại', key: 'type_name' }, { label: 'Trích yếu', key: 'summary' }, { label: 'Đơn vị soạn thảo', key: 'dept_name' },
@@ -276,7 +276,7 @@ function buildInternalRoutes(r, ctx, svc) {
     if (from > to) throw badRequest('Khoảng thời gian không hợp lệ');
     const bookId = toInt(req.query.book_id);
     const rows = internalRows(req.user, from, to, bookId);
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `so-dang-ky-van-ban-noi-bo-${from}-${to}.csv`, [
         { label: 'Sổ', key: 'book_name' }, { label: '(1) Số, ký hiệu văn bản', key: 'symbol' }, { label: '(2) Ngày tháng văn bản', value: (x) => fmtD(x.issued_date) },
         { label: '(3) Tên loại và trích yếu nội dung văn bản', key: 'type_summary' }, { label: '(4) Người ký', key: 'signer' },

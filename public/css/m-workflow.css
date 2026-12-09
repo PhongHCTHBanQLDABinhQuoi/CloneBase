@@ -1,0 +1,11 @@
+/* Quy trình (đợt 3): cấu hình bước, quy tắc điều kiện, mẫu email, bảo mật trường, việc cần làm.
+   Dùng kèm m-requests.css (các lớp .xf-* dùng chung). Chỉ dùng biến màu của hệ thống. */
+.wf-cfg { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-2); }
+.wf-cfg .section-title { margin: 6px 0 0; }
+.wf-cfg textarea { width: 100%; }
+.wf-rule { border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 6px 8px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.wf-mail { padding: 8px 10px; }
+.wf-mail input, .wf-mail textarea { width: 100%; }
+.wf-secure { flex-basis: 100%; margin-top: 4px; padding: 6px 8px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--r-ctl); }
+.wf-checklist { display: flex; flex-direction: column; gap: 6px; }
+.wf-checklist .check { align-items: flex-start; }

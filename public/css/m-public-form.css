@@ -1,0 +1,35 @@
+/* Trang biểu mẫu công khai (/form.html): xanh dương – trắng, dùng biến màu của app.css (không mã màu cứng). */
+.pf-body { background: var(--grad-soft); min-height: 100vh; display: flex; flex-direction: column; height: auto; }
+.pf-top { background: var(--grad-brand); color: var(--surface); }
+.pf-top-inner { max-width: 760px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 14px; align-items: center; }
+.pf-logo { width: 48px; height: 48px; border-radius: 50%; background: var(--surface); flex: none; }
+.pf-org { font-family: var(--font-head); font-weight: 600; font-size: 17px; line-height: 1.3; }
+.pf-parent { font-size: 14px; opacity: .9; }
+.pf-main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 20px 32px; }
+.pf-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 28px 32px; position: relative; overflow: hidden; }
+.pf-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--grad-nav); }
+.pf-title { font-size: 22px; margin: 0 0 10px; color: var(--brand-900); }
+.pf-intro { color: var(--ink-2); margin-bottom: 8px; }
+.pf-req-note { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+.pf-req-note .req, .pf-field .req { color: var(--danger); }
+.pf-form { display: flex; flex-direction: column; gap: 18px; }
+.pf-field input:not([type=checkbox]):not([type=radio]):not([type=file]), .pf-field select, .pf-field textarea { width: 100%; }
+.pf-field input[type=file] { display: block; padding: 6px 0; }
+.pf-files { margin-top: 4px; }
+.pf-alert { padding: 10px 14px; border-radius: var(--r-ctl); background: var(--danger-50); color: var(--danger); border-left: 3px solid var(--danger); margin-bottom: 16px; }
+.pf-actions { display: flex; justify-content: flex-start; padding-top: 4px; }
+.pf-submit { min-width: 160px; min-height: 42px; font-size: 16px; }
+.pf-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.pf-state { padding: 24px 0; color: var(--muted); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pf-state-title { font-family: var(--font-head); font-size: 18px; color: var(--ink); }
+.pf-state.error .pf-state-title { color: var(--danger); }
+.pf-done .pf-title { color: var(--success); }
+.pf-code { font-size: 16px; padding: 10px 14px; background: var(--brand-50); border-radius: var(--r-ctl); display: inline-block; }
+.pf-foot { max-width: 760px; margin: 0 auto 24px; padding: 0 20px; color: var(--muted); font-size: 13.5px; text-align: center; }
+.pf-foot div + div { margin-top: 4px; }
+@media (max-width: 600px) {
+  .pf-card { padding: 20px 16px; }
+  .pf-main { padding: 14px 10px 24px; }
+  .pf-org { font-size: 15px; }
+  .pf-submit { width: 100%; }
+}

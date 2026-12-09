@@ -1,0 +1,4 @@
+/* Module Hội nhập – nghỉ việc — đánh dấu bước dành cho chính người mới */
+.ob-self td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.ob-self-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ob-docs { margin-top: 4px; }

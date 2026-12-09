@@ -581,7 +581,9 @@ function fileNameOf(res, fallback) {
  */
 export async function exportFile(url, format = 'xlsx') {
   const u = new URL(url, location.origin);
-  u.searchParams.set('format', format);
+  // Giữ nguyên format=csv của module (nhiều route chỉ xuất khi format=csv); as=xlsx để sendCsv trả tệp Excel thật
+  if (format === 'xlsx') u.searchParams.set('as', 'xlsx');
+  else { u.searchParams.delete('as'); if (u.searchParams.get('format') === 'xlsx') u.searchParams.set('format', 'csv'); }
   let res;
   try { res = await fetch(u.pathname + u.search, { credentials: 'same-origin', headers: { 'X-Requested-With': 'qtdh' } }); } catch (_) { toast('Không kết nối được máy chủ. Kiểm tra mạng.', 'error'); return false; }
   if (!res.ok) {

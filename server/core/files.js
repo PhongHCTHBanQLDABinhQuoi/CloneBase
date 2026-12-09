@@ -114,6 +114,8 @@ function createFiles({ db, config, entities }) {
     if (!f || f.deleted_at) throw new HttpError(404, 'Tệp không tồn tại');
     // Tệp đã gắn vào thực thể có khai báo canDeleteFile (VD: tài liệu có phiên bản, thùng rác) → thực thể quyết định
     const def = f.entity && f.entity !== 'comment' ? entities.get(f.entity) : null;
+    // Tệp đã khóa (VD: đang trình ký) thì không ai xóa được, kể cả quản trị hệ thống
+    if (def && typeof def.isFileLocked === 'function' && def.isFileLocked(f)) throw new HttpError(403, 'Tệp đã khóa để trình ký, không xóa được');
     let allowed;
     if (user.perms.has('*')) allowed = true;
     else if (def && def.canDeleteFile) allowed = !!def.canDeleteFile(user, f.entity_id, f);

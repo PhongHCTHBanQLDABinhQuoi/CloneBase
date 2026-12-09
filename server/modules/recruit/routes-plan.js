@@ -178,12 +178,12 @@ function buildPlanRoutes(r, ctx, svc) {
     res.json({ ok: true });
   }));
   const itemSchema = {
-    position_ref: { type: 'int', label: 'Vị trí việc làm' }, position_name: { type: 'string', required: true, max: 300, label: 'Vị trí việc làm' },
+    position_ref: { type: 'int', label: 'Vị trí việc làm' }, position_name: { type: 'string', max: 300, label: 'Vị trí việc làm' },
     department_id: { type: 'int', label: 'Phòng' }, quantity: { type: 'int', required: true, min: 1, max: 500, label: 'Số lượng' },
     method: { type: 'enum', values: METHOD_KEYS, required: true, label: 'Hình thức' }, requirements: { type: 'string', max: 3000 },
     expected_time: { type: 'string', max: 100, label: 'Thời gian dự kiến' }, note: { type: 'string', max: 2000 }, sort_order: { type: 'int' },
   };
-  async function resolvePosition(d) {
+  async function resolvePosition(d, partial = false) {
     if (d.position_ref) {
       const list = await svc.hrmPositions();
       const p = list && list.find((x) => x.id === d.position_ref);
@@ -191,6 +191,8 @@ function buildPlanRoutes(r, ctx, svc) {
       if (!d.position_name) d.position_name = p.name;
     }
     if (d.department_id && !db.get('SELECT 1 FROM departments WHERE id = ? AND deleted_at IS NULL', d.department_id)) throw badRequest('Phòng không tồn tại');
+    if (!partial && !d.position_name) throw badRequest('Vị trí việc làm là bắt buộc');
+    if (d.position_name === '') throw badRequest('Vị trí việc làm là bắt buộc');
     return d;
   }
   r.post('/plans/:id/items', ah(async (req, res) => {
@@ -204,7 +206,7 @@ function buildPlanRoutes(r, ctx, svc) {
     const p = editablePlan(req);
     const it = db.get('SELECT * FROM rc_plan_items WHERE id = ? AND plan_id = ? AND deleted_at IS NULL', toInt(req.params.iid), p.id);
     if (!it) throw notFound('Không tìm thấy dòng kế hoạch');
-    const d = await resolvePosition(validate(req.body, itemSchema, { partial: true }));
+    const d = await resolvePosition(validate(req.body, itemSchema, { partial: true }), true);
     db.update('rc_plan_items', it.id, { ...d, updated_at: T() });
     audit.log(req, 'recruit.plan.item', 'rc_plan', p.id, `Sửa vị trí ${it.position_name} trong kế hoạch ${p.title}`);
     res.json({ ok: true });
@@ -257,7 +259,7 @@ function buildPlanRoutes(r, ctx, svc) {
 
   // ------------------------------------------------------------------ ĐỀ NGHỊ TUYỂN DỤNG CỦA PHÒNG
   const reqSchema = {
-    department_id: { type: 'int', required: true, label: 'Phòng' }, position_ref: { type: 'int' }, position_name: { type: 'string', required: true, max: 300, label: 'Vị trí việc làm' },
+    department_id: { type: 'int', required: true, label: 'Phòng' }, position_ref: { type: 'int' }, position_name: { type: 'string', max: 300, label: 'Vị trí việc làm' },
     quantity: { type: 'int', required: true, min: 1, max: 100, label: 'Số lượng' }, method: { type: 'enum', values: METHOD_KEYS, required: true, label: 'Hình thức đề xuất' },
     reason: { type: 'string', required: true, max: 3000, label: 'Lý do, sự cần thiết' }, requirements: { type: 'string', max: 3000 }, needed_by: { type: 'date', label: 'Thời gian cần' },
   };
@@ -302,7 +304,7 @@ function buildPlanRoutes(r, ctx, svc) {
     const q = loadReq(req);
     if (q.status !== 'pending') throw badRequest('Đề nghị đã được xử lý, không sửa được');
     if (q.requested_by !== req.user.id && !svc.canAdmin(req.user)) throw forbidden('Chỉ người lập đề nghị được sửa');
-    const d = await resolvePosition(validate(req.body, reqSchema, { partial: true }));
+    const d = await resolvePosition(validate(req.body, reqSchema, { partial: true }), true);
     if (d.department_id && !svc.canAdmin(req.user) && !svc.requestDeptIds(req.user).includes(d.department_id)) throw forbidden('Bạn chỉ lập đề nghị cho phòng mình phụ trách');
     db.update('rc_requests', q.id, { ...d, updated_at: T() });
     audit.log(req, 'recruit.request.update', 'rc_request', q.id, `Sửa đề nghị tuyển dụng ${q.position_name}`);

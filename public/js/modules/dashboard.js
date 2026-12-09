@@ -3,7 +3,10 @@
 // có nhãn số và chú giải; bấm vào số liệu để mở danh sách tương ứng.
 import { api } from '../core/api.js';
 import { store } from '../core/store.js';
-import { html, raw, $, on, icon, badge, fmtDate, fmtDateTime, fmtNum, pageHead, empty, qs, todayStr, ymd, WEEKDAYS } from '../core/ui.js';
+import {
+  html, raw, $, on, icon, badge, fmtDate, fmtDateTime, fmtNum, pageHead, empty, qs, todayStr, ymd, WEEKDAYS, tabs, modal, renderFields,
+  confirmDialog, toast, toastError,
+} from '../core/ui.js';
 
 const PRESETS = { month: 'Tháng này', last_month: 'Tháng trước', quarter: 'Quý này', year: 'Năm nay', d30: '30 ngày qua', d90: '90 ngày qua', custom: 'Tùy chọn' };
 const PART = { full: 'Cả ngày', morning: 'Buổi sáng', afternoon: 'Buổi chiều' };
@@ -272,6 +275,7 @@ async function page(el, ctx) {
     sub: html`${d.scope.label}; số liệu trong kỳ từ ${fmtDate(d.range.from)} đến ${fmtDate(d.range.to)}; cập nhật ${fmtDateTime(d.generated_at)}`,
     actions: html`<button class="btn" data-act="reload">${icon('refresh', 'sm')} Làm mới</button><button class="btn" data-act="print">${icon('printer', 'sm')} In</button>`,
   })}
+  <div class="no-print">${dashTabs('main')}</div>
   <div class="filters no-print">
     <label class="row small" style="gap:6px">Kỳ <select data-f="preset">${Object.entries(PRESETS).map(([k, l]) => html`<option value="${k}" ${k === preset ? raw('selected') : ''}>${l}</option>`)}</select></label>
     <label class="row small" style="gap:6px">Từ <input type="date" data-f="from" value="${rg.from}"></label>
@@ -308,4 +312,164 @@ async function page(el, ctx) {
   void store;
 }
 
-export default { routes: [{ path: '/dashboard', render: page }] };
+// ------------------------------------------------------------------ Bảng điều hành tùy chỉnh
+const canDash = () => store.can('dashboard.view') || store.can('dashboard.view_all');
+/** Thẻ chuyển giữa bảng điều hành chung và các bảng tùy chỉnh. */
+function dashTabs(active, boards = null) {
+  return tabs([
+    canDash() && { key: 'main', label: 'Bảng điều hành chung', href: '#/dashboard', icon: 'pie-chart' },
+    { key: 'boards', label: 'Bảng tùy chỉnh', href: '#/dashboard/boards', icon: 'grid', count: boards ? boards.length : null },
+  ].filter(Boolean), active);
+}
+const presetOf = (b, q) => (PRESETS[q.preset] && q.preset !== 'custom' ? q.preset : (b.preset || 'month'));
+
+/** Nội dung một widget từ số liệu đã tính theo quyền người xem. */
+function widgetHtml(w, data, lib) {
+  const def = lib.find((x) => x.key === w.key) || { label: w.key };
+  const d = data.dashboard;
+  if (w.key === 'my_work') {
+    const work = (data.my_work || []).filter((c) => Number(String(c.value ?? 0).replace(',', '.')) > 0);
+    return html`<section class="card ledger"><div class="card-head">${icon('check-square', 'sm')}<h3>${def.label}</h3></div>
+      ${work.length ? work.map((c) => html`<a class="tone-${c.tone || 'blue'}" href="#${c.link || '/'}"><span class="t">${c.label}</span><span class="n">${c.value}</span></a>`) : html`<div class="clear">Không có việc nào đang chờ bạn.</div>`}</section>`;
+  }
+  if (!d) {
+    return html`<section class="card"><div class="card-head">${icon('lock', 'sm')}<h3>${def.label}</h3></div><div class="card-body small muted">${data.dashboard_error || 'Bạn chưa có quyền xem số liệu này'}</div></section>`;
+  }
+  const t = d.tasks && !d.tasks.error ? d.tasks : null;
+  switch (w.key) {
+    case 'kpi_tiles': {
+      const rq = d.requests && !d.requests.error ? d.requests : null; const wf = d.workflow && !d.workflow.error ? d.workflow : null;
+      const dc = d.docs && !d.docs.error ? d.docs : null; const mt = d.meetings && !d.meetings.error ? d.meetings : null; const to = d.timeoff && !d.timeoff.error ? d.timeoff : null;
+      return html`<section class="card"><div class="card-head">${icon('bar-chart', 'sm')}<h3>${def.label}</h3><span class="small muted">${d.scope.label}</span></div><div class="card-body"><div class="grid c4" style="gap:10px">
+        ${t ? tile({ value: num(t.totals.open), label: 'Công việc đang thực hiện', link: t.links.open }) : ''}
+        ${t ? tile({ value: num(t.totals.done), label: 'Hoàn thành trong kỳ', link: t.links.done, tone: 'green', sub: `Đúng hạn ${pctTxt(t.totals.on_time_rate)}` }) : ''}
+        ${t ? tile({ value: num(t.totals.overdue), label: 'Công việc quá hạn', link: t.links.overdue, tone: t.totals.overdue ? 'red' : 'green' }) : ''}
+        ${rq ? tile({ value: num(rq.totals.pending), label: 'Đề xuất chờ duyệt', link: rq.links.pending }) : ''}
+        ${wf ? tile({ value: num(wf.totals.active), label: 'Phiếu quy trình đang xử lý', link: wf.links.active }) : ''}
+        ${dc ? tile({ value: num(dc.totals.overdue), label: 'Văn bản đến quá hạn', link: dc.links.overdue, tone: dc.totals.overdue ? 'red' : 'green' }) : ''}
+        ${mt ? tile({ value: num(mt.total), label: 'Cuộc họp tuần này', link: mt.link }) : ''}
+        ${to ? tile({ value: num(to.total), label: 'Vắng mặt hôm nay', link: to.link }) : ''}</div></div></section>`;
+    }
+    case 'tasks_by_dept': return block(d.tasks, def.label, 'check-square', tasksCard);
+    case 'tasks_trend': return t ? trendCard(t) : block(d.tasks, def.label, 'activity', trendCard);
+    case 'requests': return block(d.requests, def.label, 'send', requestsCard);
+    case 'workflow': return block(d.workflow, def.label, 'workflow', workflowCard);
+    case 'docs': return block(d.docs, def.label, 'inbox', docsCard);
+    case 'meetings': return block(d.meetings, def.label, 'calendar', meetingsCard);
+    case 'timeoff': return block(d.timeoff, def.label, 'umbrella', timeoffCard);
+    default: return html`<section class="card">${empty(`Widget không còn hỗ trợ: ${w.key}`)}</section>`;
+  }
+}
+
+/** Hộp thoại tạo / sửa bảng: tên, kỳ mặc định, danh sách widget (thêm, sắp xếp, đổi cỡ, bỏ), chia sẻ cho người / phòng. */
+async function boardEditor(board, lib) {
+  let widgets = board ? board.widgets.map((w) => ({ ...w })) : [{ key: 'my_work', size: 'full' }];
+  const libOf = (k) => lib.find((x) => x.key === k) || { label: k };
+  return new Promise((resolve) => {
+    let done = false;
+    const m = modal({
+      title: board ? `Sửa bảng: ${board.name}` : 'Tạo bảng điều hành', size: 'xl',
+      body: html`<div data-meta></div>
+        <div class="section-title mt">Widget trên bảng (theo thứ tự hiển thị)</div><div class="board-editor-list" data-wlist></div>
+        <div class="section-title mt">Thư viện widget, bấm để thêm</div><div class="board-lib">${lib.map((x) => html`<button type="button" data-addw="${x.key}" ${x.available ? '' : raw('disabled title="Cần quyền xem bảng điều hành"')}>
+          <b>${x.label}</b><div class="small muted">${x.description}${x.available ? '' : '. Bạn chưa có quyền xem; người được chia sẻ có quyền vẫn xem được.'}</div></button>`)}</div>
+        <div class="section-title mt">Chia sẻ</div><div data-share></div>
+        <p class="small muted">Người được chia sẻ chỉ xem, không sửa được bảng. Mỗi người luôn thấy số liệu theo quyền của chính họ.</p>`,
+      footer: html`<button class="btn" data-close>Hủy</button><button class="btn primary" data-save>Lưu bảng</button>`,
+      onClose: () => { if (!done) resolve(null); },
+    });
+    const meta = renderFields($('[data-meta]', m.el), [
+      { name: 'name', label: 'Tên bảng', required: true, placeholder: 'VD: Theo dõi tiến độ phòng Kỹ thuật' },
+      { name: 'preset', label: 'Kỳ số liệu mặc định', type: 'select', required: true, options: Object.entries(PRESETS).filter(([k]) => k !== 'custom').map(([value, label]) => ({ value, label })) },
+      { name: 'description', label: 'Mô tả', type: 'textarea', rows: 2 },
+    ], { name: board ? board.name : '', preset: board ? board.preset : 'month', description: board ? board.description : '' });
+    const share = renderFields($('[data-share]', m.el), [
+      { name: 'share_users', label: 'Chia sẻ cho người', type: 'users' },
+      { name: 'share_depts', label: 'Chia sẻ cho phòng ban', type: 'checks', options: store.depts.map((d) => ({ value: d.id, label: d.name })) },
+    ], { share_users: board ? board.share_users : [], share_depts: board ? board.share_depts.map(String) : [] });
+    const drawList = () => {
+      $('[data-wlist]', m.el).innerHTML = String(widgets.length ? html`${widgets.map((w, i) => html`<div class="board-editor-row"><span class="grow"><b>${libOf(w.key).label}</b></span>
+        <select data-size="${i}" aria-label="Độ rộng"><option value="half" ${w.size !== 'full' ? raw('selected') : ''}>Nửa bề rộng</option><option value="full" ${w.size === 'full' ? raw('selected') : ''}>Cả bề rộng</option></select>
+        <button type="button" class="btn xs ghost" data-up="${i}" title="Lên trên" aria-label="Lên trên" ${i === 0 ? raw('disabled') : ''}>${icon('arrow-up', 'sm')}</button>
+        <button type="button" class="btn xs ghost" data-down="${i}" title="Xuống dưới" aria-label="Xuống dưới" ${i === widgets.length - 1 ? raw('disabled') : ''}>${icon('arrow-down', 'sm')}</button>
+        <button type="button" class="btn xs ghost" data-rmw="${i}" title="Bỏ khỏi bảng" aria-label="Bỏ khỏi bảng">${icon('trash', 'sm')}</button></div>`)}`
+        : html`<div class="small muted">Chưa có widget nào. Chọn trong thư viện bên dưới.</div>`);
+    };
+    drawList();
+    on(m.el, 'click', '[data-addw]', (e, t) => { if (widgets.length >= 24) { toast('Mỗi bảng tối đa 24 widget', 'warning'); return; } widgets.push({ key: t.dataset.addw, size: ['tasks_by_dept', 'kpi_tiles'].includes(t.dataset.addw) ? 'full' : 'half' }); drawList(); });
+    on(m.el, 'click', '[data-up]', (e, t) => { const i = Number(t.dataset.up); [widgets[i - 1], widgets[i]] = [widgets[i], widgets[i - 1]]; drawList(); });
+    on(m.el, 'click', '[data-down]', (e, t) => { const i = Number(t.dataset.down); [widgets[i + 1], widgets[i]] = [widgets[i], widgets[i + 1]]; drawList(); });
+    on(m.el, 'click', '[data-rmw]', (e, t) => { widgets.splice(Number(t.dataset.rmw), 1); drawList(); });
+    on(m.el, 'change', '[data-size]', (e, t) => { widgets[Number(t.dataset.size)].size = t.value; });
+    on(m.el, 'click', '[data-save]', async (e, t) => {
+      const v = meta.validate(); if (!v) return;
+      if (!widgets.length) { toast('Thêm ít nhất một widget', 'warning'); return; }
+      const sh = share.getValues();
+      const body = { ...v, widgets, share_users: sh.share_users, share_depts: (sh.share_depts || []).map(Number) };
+      t.disabled = true;
+      try {
+        const r = board ? await api.put(`/dashboard/boards/${board.id}`, body) : await api.post('/dashboard/boards', body);
+        done = true; m.close(); resolve(board ? board.id : r.id);
+      } catch (err) { toastError(err); t.disabled = false; }
+    });
+  });
+}
+
+async function boardsPage(el, ctx) {
+  ctx.setTitle('Bảng điều hành tùy chỉnh');
+  const [boards, lib] = await Promise.all([api.get('/dashboard/boards'), api.get('/dashboard/widgets')]);
+  const mine = boards.filter((b) => b.can_edit); const shared = boards.filter((b) => !b.can_edit);
+  const card = (b) => html`<a class="card card-body" href="#/dashboard/boards/${b.id}" style="color:inherit;text-decoration:none;display:block">
+    <div class="row"><b>${b.name}</b>${b.can_edit ? '' : html`<span class="ml-auto">${badge('Được chia sẻ', 'cyan')}</span>`}</div>
+    ${b.description ? html`<div class="small muted mt">${b.description}</div>` : ''}
+    <div class="small muted mt">${b.widgets.length} widget${b.can_edit ? (b.share_users.length || b.share_depts.length ? `, chia sẻ cho ${b.share_users.length} người, ${b.share_depts.length} phòng` : ', chưa chia sẻ') : `, của ${b.owner_name || ''}`}</div></a>`;
+  el.innerHTML = String(html`${pageHead({ title: 'Bảng điều hành', sub: 'Tự tạo bảng từ thư viện số liệu, sắp xếp và chia sẻ cho đồng nghiệp', actions: html`<button class="btn primary" data-act="new">${icon('plus', 'sm')} Tạo bảng</button>` })}
+    ${dashTabs('boards', boards)}
+    <h3>Bảng của tôi</h3>
+    ${mine.length ? html`<div class="grid c3 mb">${mine.map(card)}</div>` : html`<div class="card mb">${empty('Bạn chưa tạo bảng nào. Bấm "Tạo bảng" để chọn các số liệu cần theo dõi.', 'grid')}</div>`}
+    <h3>Được chia sẻ với tôi</h3>
+    ${shared.length ? html`<div class="grid c3">${shared.map(card)}</div>` : html`<div class="card">${empty('Chưa có bảng nào được chia sẻ', 'grid')}</div>`}`);
+  on(el, 'click', '[data-act=new]', async () => { const id = await boardEditor(null, lib); if (id) { toast('Đã tạo bảng', 'success'); ctx.navigate(`/dashboard/boards/${id}`); } });
+}
+
+async function boardPage(el, ctx) {
+  const id = Number(ctx.params.id);
+  const [board, lib] = await Promise.all([api.get(`/dashboard/boards/${id}`), api.get('/dashboard/widgets')]);
+  ctx.setTitle(board.name);
+  const q = ctx.query;
+  const preset = presetOf(board, q);
+  const rg = q.preset === 'custom' && q.from && q.to ? { from: q.from, to: q.to } : presetRange(preset);
+  const data = await api.get(`/dashboard/boards/${id}/data`, { from: rg.from, to: rg.to, department_id: q.dept });
+  const depts = data.scope ? data.scope.departments : [];
+  el.innerHTML = String(html`${pageHead({
+    title: board.name, crumbs: html`<a href="#/dashboard/boards">Bảng điều hành tùy chỉnh</a>`,
+    sub: html`${board.can_edit ? (board.share_users.length || board.share_depts.length ? 'Bảng của bạn, đã chia sẻ' : 'Bảng của bạn') : `Bảng của ${board.owner_name || ''}, được chia sẻ với bạn`}${data.range ? `; số liệu từ ${fmtDate(data.range.from)} đến ${fmtDate(data.range.to)}` : ''}; cập nhật ${fmtDateTime(data.generated_at)}`,
+    actions: html`<button class="btn" data-act="reload">${icon('refresh', 'sm')} Làm mới</button><button class="btn" data-act="print">${icon('printer', 'sm')} In</button>
+      ${board.can_edit ? html`<button class="btn" data-act="edit">${icon('edit', 'sm')} Sửa bảng, chia sẻ</button><button class="btn ghost" data-act="del" title="Xóa bảng">${icon('trash', 'sm')}</button>` : ''}`,
+  })}
+  <div class="filters no-print">
+    <label class="row small" style="gap:6px">Kỳ <select data-f="preset">${Object.entries(PRESETS).filter(([k]) => k !== 'custom').map(([k, l]) => html`<option value="${k}" ${k === preset ? raw('selected') : ''}>${l}</option>`)}</select></label>
+    ${depts.length > 1 ? html`<label class="row small" style="gap:6px">Phòng <select data-f="dept"><option value="">${data.scope.all ? 'Toàn Ban' : 'Các phòng tôi phụ trách'}</option>${depts.map((x) => html`<option value="${x.id}" ${String(x.id) === String(q.dept || '') ? raw('selected') : ''}>${x.name}</option>`)}</select></label>` : ''}
+    ${board.description ? html`<span class="small muted">${board.description}</span>` : ''}
+  </div>
+  <div class="board-grid">${board.widgets.map((w) => html`<div class="${w.size === 'full' ? 'w-full' : 'w-half'}">${widgetHtml(w, data, lib)}</div>`)}</div>
+  <p class="small muted mt">Số liệu tính theo quyền của bạn: phần bạn chưa có quyền xem sẽ không hiển thị số liệu.</p>`);
+  const sel = (k) => $(`[data-f="${k}"]`, el);
+  sel('preset').addEventListener('change', () => ctx.setQuery({ preset: sel('preset').value, from: '', to: '' }, { replace: true }));
+  if (sel('dept')) sel('dept').addEventListener('change', () => ctx.setQuery({ dept: sel('dept').value }, { replace: true }));
+  on(el, 'click', '[data-act=reload]', () => ctx.setQuery({}, { replace: true }));
+  on(el, 'click', '[data-act=print]', () => window.print());
+  on(el, 'click', '[data-act=edit]', async () => { if (await boardEditor(board, lib)) { toast('Đã lưu bảng', 'success'); ctx.setQuery({}, { replace: true }); } });
+  on(el, 'click', '[data-act=del]', async () => {
+    if (!(await confirmDialog(`Xóa bảng "${board.name}"? Người được chia sẻ cũng không xem được nữa.`, { danger: true, okText: 'Xóa bảng' }))) return;
+    try { await api.del(`/dashboard/boards/${id}`); toast('Đã xóa bảng', 'success'); ctx.navigate('/dashboard/boards'); } catch (err) { toastError(err); }
+  });
+}
+
+async function mainPage(el, ctx) {
+  if (!canDash()) return boardsPage(el, ctx);
+  return page(el, ctx);
+}
+
+export default { routes: [{ path: '/dashboard', render: mainPage }, { path: '/dashboard/boards', render: boardsPage }, { path: '/dashboard/boards/:id', render: boardPage }] };
+

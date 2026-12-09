@@ -438,10 +438,9 @@ function makeService(ctx) {
           try { require('fs').unlinkSync(ctx.files.absPath(f)); } catch (_) { /* tệp có thể đã mất */ }
           db.run('UPDATE files SET deleted_at = ?, deleted_by = ?, original_name = ? WHERE id = ?', T(), uid, 'tep-da-xoa', f.id);
         }
-        const birthYear = (db.get('SELECT birth_date FROM rc_candidates WHERE id = ?', id) || {}).birth_date;
-        db.run(`UPDATE rc_candidates SET full_name = ?, birth_date = ?, phone = NULL, email = NULL, address = NULL, school = NULL, note = NULL,
+        db.run(`UPDATE rc_candidates SET full_name = ?, birth_date = NULL, phone = NULL, email = NULL, address = NULL, school = NULL, note = NULL,
                 reject_note = NULL, result_note = NULL, anonymized_at = ?, updated_at = ? WHERE id = ?`,
-        `Ứng viên ẩn danh #${id}`, birthYear ? `${String(birthYear).slice(0, 4)}-01-01` : null, T(), T(), id);
+        `Ứng viên ẩn danh #${id}`, T(), T(), id);
         db.run('UPDATE rc_scores SET comment = NULL WHERE candidate_id = ?', id);
         db.run('UPDATE rc_history SET text = ? WHERE candidate_id = ?', '(đã ẩn danh)', id);
       });

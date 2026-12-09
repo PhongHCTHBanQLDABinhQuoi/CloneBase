@@ -6,7 +6,7 @@ import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, avatar, userCell, badge, fmtDateTime, fmtDate, fmtSize, pageHead, tabs, empty, formModal,
-  confirmDialog, promptDialog, toast, toastError, modal, download, pager, unaccent, qs, copyText, renderFields, fmtNum, dropdownMenu,
+  confirmDialog, promptDialog, toast, toastError, modal, download, pager, unaccent, qs, copyText, renderFields, fmtNum, dropdownMenu, exportFile,
 } from '../core/ui.js';
 import { LOGIN_METHODS } from '../core/security.js';
 import { mountGroups } from '../core/groups-ui.js';
@@ -488,21 +488,398 @@ async function renderMailCard(host) {
   });
 }
 
-// ------------------------------------------------------------------ Ngày lễ
+// ------------------------------------------------------------------ Ngày lễ (nửa ngày, làm bù, khai báo nhiều năm)
+const H_PARTS = [{ value: 'full', label: 'Nghỉ cả ngày' }, { value: 'morning', label: 'Nghỉ buổi sáng' }, { value: 'afternoon', label: 'Nghỉ buổi chiều' }];
+const H_KINDS = [{ value: 'holiday', label: 'Ngày nghỉ (lễ, Tết, nghỉ bù)' }, { value: 'makeup', label: 'Ngày đi làm bù' }];
 async function holidaysTab(el, ctx) {
   const can = store.can('admin.settings.manage');
   const year = Number(ctx.query.year) || new Date().getFullYear();
   const rows = await api.get('/admin/holidays', { year });
-  el.innerHTML = String(html`<div class="filters"><select data-year>${[year - 1, year, year + 1, year + 2].map((y) => html`<option ${y === year ? raw('selected') : ''}>${y}</option>`)}</select>
-    <span class="small muted">Ngày nghỉ lễ, Tết, nghỉ bù — dùng để tính ngày làm việc, hạn xử lý, ngày nghỉ phép. Cập nhật theo thông báo hằng năm.</span>
-    ${can ? html`<button class="btn primary ml-auto" data-act="new">${icon('plus', 'sm')} Thêm ngày nghỉ</button>` : ''}</div>
-    <div class="table-wrap"><table class="table"><thead><tr><th>Ngày</th><th>Thứ</th><th>Tên ngày nghỉ</th><th></th></tr></thead>
-    <tbody>${rows.length ? rows.map((h) => html`<tr><td>${fmtDate(h.date)}</td><td>${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(h.date).getDay()]}</td><td>${h.name}</td><td>${can ? html`<button class="btn xs ghost" data-del="${h.id}">${icon('trash', 'sm')}</button>` : ''}</td></tr>`) : html`<tr><td colspan="4" class="muted">Chưa có ngày nghỉ</td></tr>`}</tbody></table></div>`);
+  const typeBadge = (h) => (h.kind === 'makeup' ? badge('Làm bù', 'green') : h.part === 'morning' ? badge('Nghỉ buổi sáng', 'cyan') : h.part === 'afternoon' ? badge('Nghỉ buổi chiều', 'cyan') : badge('Nghỉ cả ngày', 'red'));
+  const off = rows.filter((h) => h.kind !== 'makeup').reduce((a, h) => a + (h.part && h.part !== 'full' ? 0.5 : 1), 0);
+  el.innerHTML = String(html`<div class="filters"><select data-year>${[year - 2, year - 1, year, year + 1, year + 2, year + 3].map((y) => html`<option ${y === year ? raw('selected') : ''}>${y}</option>`)}</select>
+    <span class="small muted">Ngày nghỉ lễ, Tết, nghỉ bù, nghỉ nửa ngày và ngày đi làm bù (kể cả thứ Bảy) — dùng để tính ngày làm việc, hạn xử lý, nghỉ phép, chấm công. Năm ${year}: ${fmtNum(off, 1)} ngày nghỉ, ${rows.filter((h) => h.kind === 'makeup').length} ngày làm bù.</span>
+    ${can ? html`<div class="ml-auto row"><button class="btn" data-act="bulk">${icon('upload', 'sm')} Khai báo nhiều ngày</button>
+      <button class="btn" data-act="copy" ${rows.length ? '' : raw('disabled')}>${icon('copy', 'sm')} Sao chép sang năm khác</button>
+      <button class="btn primary" data-act="new">${icon('plus', 'sm')} Thêm ngày</button></div>` : ''}</div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Ngày</th><th>Thứ</th><th>Tên ngày</th><th>Loại</th><th></th></tr></thead>
+    <tbody>${rows.length ? rows.map((h) => html`<tr><td>${fmtDate(h.date)}</td><td>${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(`${h.date}T00:00:00`).getDay()]}</td><td>${h.name}</td><td>${typeBadge(h)}</td>
+      <td class="nowrap">${can ? html`<button class="btn xs" data-edit="${h.id}" title="Sửa">${icon('edit', 'sm')}</button> <button class="btn xs ghost" data-del="${h.id}" title="Xóa">${icon('trash', 'sm')}</button>` : ''}</td></tr>`) : html`<tr><td colspan="5" class="muted">Chưa khai báo ngày nghỉ cho năm ${year}</td></tr>`}</tbody></table></div>
+    <p class="small muted mt">Căn cứ: Điều 112 Bộ luật Lao động 2019 (Tết Dương lịch 1 ngày, Tết Âm lịch 5 ngày, Giỗ Tổ Hùng Vương 1 ngày, 30/4 và 1/5 mỗi ngày 1 ngày, Quốc khánh 2 ngày) và thông báo nghỉ lễ, hoán đổi ngày làm việc hằng năm của cơ quan có thẩm quyền. Ngày âm lịch, ngày nghỉ bù, ngày làm bù phải khai báo theo từng năm.</p>`);
   $('[data-year]', el).addEventListener('change', (e) => ctx.setQuery({ year: e.target.value }, { replace: true }));
+  const reload = () => ctx.navigate(ctx.path + qs(ctx.query));
+  const fields = [
+    { name: 'date', label: 'Ngày', type: 'date', required: true, full: true },
+    { name: 'name', label: 'Tên', required: true, full: true, placeholder: 'VD: Tết Nguyên đán, Nghỉ bù Giỗ Tổ, Làm bù cho ngày 2/1…' },
+    { name: 'kind', label: 'Loại ngày', type: 'select', options: H_KINDS, required: true, full: true },
+    { name: 'part', label: 'Buổi nghỉ', type: 'select', options: H_PARTS, required: true, full: true, help: 'Ngày nghỉ nửa ngày vẫn tính là ngày làm việc nửa buổi.' },
+  ];
+  const onChange = (v, form) => form.show('part', v.kind !== 'makeup');
   on(el, 'click', '[data-act=new]', async () => {
-    if (await formModal({ title: 'Thêm ngày nghỉ', size: 'sm', fields: [{ name: 'date', label: 'Ngày', type: 'date', required: true, full: true }, { name: 'name', label: 'Tên', required: true, full: true, placeholder: 'VD: Tết Nguyên đán, Nghỉ bù Giỗ Tổ…' }], onSubmit: (v) => api.post('/admin/holidays', v) })) ctx.navigate(ctx.path + qs(ctx.query));
+    if (await formModal({ title: 'Thêm ngày', size: 'sm', fields, values: { kind: 'holiday', part: 'full' }, onChange, onSubmit: (v) => api.post('/admin/holidays', v) })) reload();
   });
-  on(el, 'click', '[data-del]', async (e, t) => { await api.del(`/admin/holidays/${t.dataset.del}`); ctx.navigate(ctx.path + qs(ctx.query)); });
+  on(el, 'click', '[data-edit]', async (e, t) => {
+    const h = rows.find((x) => x.id === Number(t.dataset.edit));
+    if (await formModal({ title: `Sửa ngày ${fmtDate(h.date)}`, size: 'sm', fields, values: h, onChange, onSubmit: (v) => api.put(`/admin/holidays/${h.id}`, v) })) reload();
+  });
+  on(el, 'click', '[data-del]', async (e, t) => {
+    const h = rows.find((x) => x.id === Number(t.dataset.del));
+    if (!(await confirmDialog(`Xóa ngày ${fmtDate(h.date)} (${h.name})?`, { danger: true, okText: 'Xóa' }))) return;
+    try { await api.del(`/admin/holidays/${h.id}`); reload(); } catch (err) { toastError(err); }
+  });
+  on(el, 'click', '[data-act=bulk]', async () => {
+    const r = await formModal({
+      title: 'Khai báo nhiều ngày (có thể nhiều năm)', size: 'lg', submitText: 'Lưu khai báo',
+      intro: html`<div class="small">Mỗi dòng một ngày, các cột cách nhau bằng dấu chấm phẩy: <code>ngày; tên; buổi nghỉ; loại</code>. Ngày viết <code>2027-01-01</code> hoặc <code>01/01/2027</code>.
+        Buổi nghỉ: <i>cả ngày</i> (mặc định), <i>sáng</i>, <i>chiều</i>. Loại: <i>nghỉ</i> (mặc định) hoặc <i>làm bù</i>. Ngày đã có sẽ được cập nhật.</div>
+        <pre class="code">01/01/2027; Tết Dương lịch
+15/02/2027; Nghỉ Tết Nguyên đán
+24/04/2027; Nghỉ chiều trước lễ; chiều
+09/01/2027; Làm bù cho ngày 02/01/2027; cả ngày; làm bù</pre>`,
+      fields: [{ name: 'text', label: 'Danh sách ngày', type: 'textarea', rows: 10, required: true }],
+      onSubmit: (v) => api.post('/admin/holidays/bulk', { text: v.text }),
+    });
+    if (r) {
+      modal({ title: 'Kết quả khai báo', size: 'sm', body: html`<p>Thêm mới <b>${r.created}</b>, cập nhật <b>${r.updated}</b> ngày.</p>${r.errors.length ? html`<div class="text-danger small pre">${r.errors.join('\n')}</div>` : ''}`, footer: html`<button class="btn primary" data-close>Đóng</button>` });
+      reload();
+    }
+  });
+  on(el, 'click', '[data-act=copy]', async () => {
+    const fixed = rows.filter((h) => /^(01-01|04-30|05-01|09-02)$/.test(h.date.slice(5)));
+    const r = await formModal({
+      title: `Sao chép ngày của năm ${year} sang năm khác`, size: 'lg', submitText: 'Sao chép',
+      intro: html`<p class="small muted">Giữ nguyên ngày, tháng (phù hợp ngày lễ dương lịch cố định: 1/1, 30/4, 1/5, 2/9). Ngày âm lịch (Tết Nguyên đán, Giỗ Tổ), nghỉ bù, làm bù khác nhau mỗi năm, cần khai báo riêng.</p>`,
+      fields: [
+        { name: 'ids', label: 'Ngày cần sao chép', type: 'checks', options: rows.map((h) => ({ value: h.id, label: `${fmtDate(h.date)}, ${h.name}` })), required: true },
+        { name: 'years', label: 'Sao chép tới năm', type: 'checks', options: [1, 2, 3, 4, 5].map((i) => ({ value: year + i, label: String(year + i) })), required: true },
+      ],
+      values: { ids: fixed.map((h) => String(h.id)), years: [String(year + 1)] },
+      onSubmit: (v) => api.post('/admin/holidays/copy', { ids: v.ids.map(Number), years: v.years.map(Number) }),
+    });
+    if (r) { toast(`Đã thêm ${r.created}, cập nhật ${r.updated} ngày${r.skipped.length ? `; bỏ qua ${r.skipped.length} ngày không hợp lệ` : ''}`, 'success', 6000); reload(); }
+  });
+}
+
+// ------------------------------------------------------------------ Nhóm người dùng
+async function groupsTab(el) {
+  const roles = store.can('admin.roles.manage') ? await api.get('/admin/roles').catch(() => null) : null;
+  await mountGroups(el, { manage: true, roles });
+}
+
+// ------------------------------------------------------------------ Bàn giao công việc
+async function handoverTab(el, ctx) {
+  const [hooks, logs] = await Promise.all([api.get('/admin/handover/hooks'), api.get('/admin/handover/logs', { size: 30 })]);
+  el.innerHTML = String(html`<div class="grid side" style="align-items:start"><div>
+      <section class="card mb"><div class="card-head">${icon('git-merge', 'sm')}<h3>Bàn giao công việc khi nhân sự nghỉ việc, điều chuyển</h3></div><div class="card-body">
+        <p class="small muted">Chuyển các mục ĐANG MỞ của người bàn giao (công việc, đề xuất chờ xử lý, văn bản đang giao…) sang người nhận. Bấm "Xem trước" để đếm số mục từng phân hệ trước khi thực hiện.</p>
+        <div data-hform></div>
+        <div class="row wrap mt"><button class="btn" data-act="preview">${icon('eye', 'sm')} Xem trước</button><button class="btn primary" data-act="run" disabled>${icon('check', 'sm')} Thực hiện bàn giao</button></div>
+        <div data-preview class="mt"></div></div></section>
+    </div>
+    <div class="card card-body"><h3>Phân hệ hỗ trợ bàn giao</h3>
+      ${hooks.length ? html`<ul class="small" style="padding-left:18px">${hooks.map((h) => html`<li>${h.name}</li>`)}</ul>` : html`<p class="small muted">Chưa có phân hệ nào khai báo bàn giao.</p>`}
+      <p class="small muted">Phân hệ khác tự thêm vào danh sách khi khai báo móc nối bàn giao.</p></div></div>
+    <section class="card mt"><div class="card-head">${icon('clock', 'sm')}<h3>Nhật ký bàn giao</h3></div>
+      ${logs.items.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Thời gian</th><th>Người bàn giao</th><th>Người nhận</th><th class="num">Số mục</th><th>Chi tiết</th><th>Người thực hiện</th></tr></thead>
+      <tbody>${logs.items.map((h) => html`<tr><td class="small nowrap">${fmtDateTime(h.created_at)}</td><td>${h.from_name || ''}${h.disabled_account ? html`<div class="small muted">Đã vô hiệu tài khoản</div>` : ''}</td><td>${h.to_name || ''}</td>
+        <td class="num">${h.total}</td><td class="small">${h.results.filter((x) => x.count || x.error).map((x) => html`<div>${x.label}: ${x.error ? html`<span class="text-danger">lỗi, ${x.error}</span>` : x.count}</div>`)}${h.note ? html`<div class="muted">${h.note}</div>` : ''}</td>
+        <td class="small">${h.actor_name || ''}</td></tr>`)}</tbody></table></div>` : empty('Chưa có lần bàn giao nào', 'git-merge')}</section>`);
+  const form = renderFields($('[data-hform]', el), [
+    { name: 'from_user_id', label: 'Người bàn giao', type: 'user', required: true },
+    { name: 'to_user_id', label: 'Người nhận bàn giao', type: 'user', required: true },
+    { name: 'note', label: 'Ghi chú (lý do bàn giao)', full: true },
+    { name: 'disable_account', type: 'checkbox', checkLabel: 'Vô hiệu hóa tài khoản người bàn giao sau khi bàn giao xong', full: true },
+  ], { from_user_id: ctx.query.from ? Number(ctx.query.from) : null });
+  let preview = null;
+  const runBtn = $('[data-act=run]', el);
+  const showPreview = (p, done = false) => {
+    $('[data-preview]', el).innerHTML = String(html`<div class="table-wrap"><table class="table"><thead><tr><th>Phân hệ</th><th>Nội dung</th><th class="num">Số mục</th>${done ? '' : html`<th>Bàn giao</th>`}</tr></thead>
+      <tbody>${p.results.length ? p.results.map((x) => html`<tr><td>${x.module_name}</td><td>${x.label}${x.error ? html`<div class="small text-danger">${x.error}</div>` : ''}</td><td class="num">${x.count}</td>
+        ${done ? '' : html`<td><input type="checkbox" data-mod="${x.module}" ${x.count && !x.error ? raw('checked') : ''} ${x.error ? raw('disabled') : ''} aria-label="Bàn giao ${x.label}"></td>`}</tr>`) : html`<tr><td colspan="4" class="muted">Không có phân hệ nào hỗ trợ bàn giao</td></tr>`}
+      <tr><td colspan="2" class="bold">${done ? 'Đã bàn giao' : 'Tổng số mục đang mở'}</td><td class="num bold">${p.total}</td>${done ? '' : html`<td></td>`}</tr></tbody></table></div>`);
+  };
+  on(el, 'click', '[data-act=preview]', async (e, t) => {
+    const v = form.validate(); if (!v) return;
+    t.disabled = true;
+    try { preview = await api.post('/admin/handover/preview', v); showPreview(preview); runBtn.disabled = false; } catch (err) { toastError(err); } finally { t.disabled = false; }
+  });
+  $('[data-hform]', el).addEventListener('change', () => { preview = null; runBtn.disabled = true; $('[data-preview]', el).innerHTML = ''; });
+  on(el, 'click', '[data-act=run]', async () => {
+    const v = form.validate(); if (!v || !preview) return;
+    const mods = [...new Set($$('[data-mod]', el).filter((c) => c.checked).map((c) => c.dataset.mod))];
+    if (!mods.length && !v.disable_account) { toast('Chọn ít nhất một phân hệ cần bàn giao', 'warning'); return; }
+    const fromU = store.user(v.from_user_id); const toU = store.user(v.to_user_id);
+    if (!(await confirmDialog(`Bàn giao các mục đang mở của ${fromU ? fromU.full_name : 'người bàn giao'} cho ${toU ? toU.full_name : 'người nhận'}?${v.disable_account ? '\nTài khoản người bàn giao sẽ bị vô hiệu hóa.' : ''}\nThao tác không tự hoàn tác được.`, { danger: true, okText: 'Thực hiện bàn giao' }))) return;
+    runBtn.disabled = true;
+    try {
+      const r = await api.post('/admin/handover', { ...v, modules: mods });
+      showPreview(r, true);
+      toast(`Đã bàn giao ${r.total} mục${r.disabled_account ? ', đã vô hiệu tài khoản' : ''}`, 'success', 6000);
+      if (r.disabled_account) await store.loadDirectory();
+      setTimeout(() => ctx.navigate('/admin/handover'), 1800);
+    } catch (err) { toastError(err); runBtn.disabled = false; }
+  });
+}
+
+// ------------------------------------------------------------------ Báo cáo sử dụng hệ thống
+async function usageTab(el, ctx) {
+  const q = ctx.query;
+  const params = { from: q.from, to: q.to, group: q.group || 'day', inactive_days: q.inactive_days || 60 };
+  const u = await api.get('/admin/usage', params);
+  const maxL = Math.max(1, ...u.logins.map((x) => x.logins));
+  const maxM = Math.max(1, ...u.modules.map((x) => x.users));
+  const maxS = Math.max(1, ...u.storage.by_module.map((x) => x.size));
+  const canManage = store.can('admin.users.manage');
+  el.innerHTML = String(html`<div class="filters">
+      <label class="row small" style="gap:6px">Từ <input type="date" data-f="from" value="${u.range.from}"></label>
+      <label class="row small" style="gap:6px">Đến <input type="date" data-f="to" value="${u.range.to}"></label>
+      <label class="row small" style="gap:6px">Gộp theo <select data-f="group"><option value="day" ${u.range.group === 'day' ? raw('selected') : ''}>Ngày</option><option value="week" ${u.range.group === 'week' ? raw('selected') : ''}>Tuần</option></select></label>
+      <label class="row small" style="gap:6px">Không hoạt động quá <input type="number" min="1" max="3650" data-f="inactive_days" value="${u.range.inactive_days}" style="width:90px;min-width:0"> ngày</label>
+      <button class="btn ml-auto" data-act="export">${icon('download', 'sm')} Xuất Excel</button></div>
+    <div class="grid c4 mb">
+      <div class="card stat"><div class="val">${fmtNum(u.totals.logins)}</div><div class="lbl">Lượt đăng nhập thành công</div><div class="small muted">${fmtNum(u.totals.failed)} lượt thất bại</div></div>
+      <div class="card stat"><div class="val">${fmtNum(u.totals.active_users)}</div><div class="lbl">Người đã đăng nhập trong kỳ</div><div class="small muted">Trên ${fmtNum(u.totals.total_users)} tài khoản đang hoạt động</div></div>
+      <div class="card stat ${u.totals.inactive ? 'tone-orange' : 'tone-green'}"><div class="val">${fmtNum(u.totals.inactive)}</div><div class="lbl">Tài khoản không hoạt động quá ${u.range.inactive_days} ngày</div></div>
+      <div class="card stat"><div class="val">${fmtSize(u.storage.size)}</div><div class="lbl">Dung lượng tệp đính kèm</div><div class="small muted">${fmtNum(u.storage.files)} tệp; CSDL ${fmtSize(u.storage.db_size)}; sao lưu ${fmtSize(u.storage.backup_size)}</div></div>
+    </div>
+    <div class="grid c2 mb" style="align-items:start">
+      <section class="card"><div class="card-head">${icon('activity', 'sm')}<h3>Đăng nhập theo ${u.range.group === 'week' ? 'tuần' : 'ngày'}</h3></div><div class="card-body usage-bars">
+        ${u.logins.length ? u.logins.map((x) => html`<div class="bar-row"><span class="small">${u.range.group === 'week' ? `${fmtDate(x.period)} đến ${fmtDate(x.period_end)}` : fmtDate(x.period)}</span>
+          <div class="progress" style="height:10px" title="${x.logins} lượt, ${x.users} người"><span style="width:${Math.round((x.logins / maxL) * 100)}%"></span></div>
+          <span class="small" style="text-align:right"><b>${x.logins}</b>, ${x.users} người</span></div>`) : empty('Không có dữ liệu', 'activity')}
+        <p class="small muted mt">Số đầu: lượt đăng nhập thành công; số sau: số người khác nhau đã đăng nhập.</p></div></section>
+      <section class="card"><div class="card-head">${icon('users', 'sm')}<h3>Người dùng hoạt động theo phân hệ</h3></div><div class="card-body usage-bars">
+        ${u.modules.length ? u.modules.map((x) => html`<div class="bar-row"><span class="small ellipsis" title="${x.label}">${x.label}</span>
+          <div class="progress" style="height:10px"><span style="width:${Math.round((x.users / maxM) * 100)}%"></span></div>
+          <span class="small" style="text-align:right"><b>${x.users}</b> người</span></div>`) : empty('Không có dữ liệu', 'users')}
+        <p class="small muted mt">Tính từ nhật ký hoạt động: số người có ít nhất một thao tác trong phân hệ trong kỳ.</p></div></section>
+    </div>
+    <section class="card mb"><div class="card-head">${icon('archive', 'sm')}<h3>Dung lượng tệp theo phân hệ</h3></div><div class="card-body">
+      <div class="grid c2" style="align-items:start"><div class="usage-bars">${u.storage.by_module.length ? u.storage.by_module.map((x) => html`<div class="bar-row"><span class="small ellipsis" title="${x.label}">${x.label}</span>
+        <div class="progress" style="height:10px"><span style="width:${Math.round((x.size / maxS) * 100)}%"></span></div><span class="small" style="text-align:right">${fmtSize(x.size)}</span></div>`) : empty('Chưa có tệp', 'archive')}</div>
+      <div><div class="small bold mb">Người tải lên nhiều nhất</div>${u.storage.top_uploaders.map((x) => html`<div class="row between small" style="padding:3px 0;border-bottom:1px solid var(--line)"><span>${x.full_name || 'Không rõ'}</span><span>${fmtNum(x.files)} tệp, ${fmtSize(x.size)}</span></div>`)}
+        <p class="small muted mt">Tệp đã xóa chờ dọn: ${fmtNum(u.storage.deleted_files)} tệp, ${fmtSize(u.storage.deleted_size)}.</p></div></div></div></section>
+    <section class="card"><div class="card-head">${icon('lock', 'sm')}<h3>Tài khoản không hoạt động quá ${u.range.inactive_days} ngày</h3>
+      ${canManage && u.inactive.length ? html`<div class="actions"><button class="btn sm danger" data-act="disable-sel" disabled>${icon('lock', 'sm')} Vô hiệu các tài khoản đã chọn</button></div>` : ''}</div>
+      ${u.inactive.length ? html`<div class="table-wrap"><table class="table"><thead><tr>${canManage ? html`<th class="sel"><input type="checkbox" data-check-all aria-label="Chọn tất cả"></th>` : ''}<th>Họ và tên</th><th>Phòng ban</th><th>Đăng nhập gần nhất</th><th class="num">Số ngày</th></tr></thead>
+      <tbody>${u.inactive.map((x) => html`<tr>${canManage ? html`<td class="sel"><input type="checkbox" data-check="${x.id}" aria-label="Chọn ${x.full_name}"></td>` : ''}
+        <td>${userCell(store.user(x.id) || { full_name: x.full_name }, '@' + x.username)}${x.account_type === 'guest' ? html` <span class="badge guest">Khách</span>` : ''}</td><td class="small">${x.department_name || ''}</td>
+        <td class="small">${x.last_login_at ? fmtDateTime(x.last_login_at) : html`<span class="muted">Chưa đăng nhập lần nào</span>`}</td><td class="num">${x.days ?? ''}</td></tr>`)}</tbody></table></div>`
+    : empty('Không có tài khoản nào', 'user-check')}</section>`);
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => {
+    const patch = {}; $$('[data-f]', el).forEach((x) => { patch[x.dataset.f] = x.value; }); ctx.setQuery(patch, { replace: true });
+  }));
+  on(el, 'click', '[data-act=export]', () => exportFile(`/api/admin/usage/export${qs({ from: u.range.from, to: u.range.to, group: u.range.group, inactive_days: u.range.inactive_days })}`, 'xlsx'));
+  const sel = new Set();
+  const btn = $('[data-act=disable-sel]', el);
+  const sync = () => { if (btn) { btn.disabled = !sel.size; btn.textContent = sel.size ? `Vô hiệu ${sel.size} tài khoản đã chọn` : 'Vô hiệu các tài khoản đã chọn'; } };
+  on(el, 'change', '[data-check]', (e, t) => { if (t.checked) sel.add(Number(t.dataset.check)); else sel.delete(Number(t.dataset.check)); sync(); });
+  on(el, 'change', '[data-check-all]', (e, t) => { $$('[data-check]', el).forEach((c) => { c.checked = t.checked; if (t.checked) sel.add(Number(c.dataset.check)); else sel.delete(Number(c.dataset.check)); }); sync(); });
+  on(el, 'click', '[data-act=disable-sel]', async () => {
+    if (!sel.size) return;
+    if (!(await confirmDialog(`Vô hiệu hóa ${sel.size} tài khoản không hoạt động? Người dùng sẽ không đăng nhập được cho tới khi được mở lại.`, { danger: true, okText: 'Vô hiệu hóa' }))) return;
+    try {
+      const r = await api.post('/admin/users/bulk', { action: 'disable', ids: [...sel] });
+      toast(`Đã vô hiệu ${r.done} tài khoản${r.skipped.length ? `, bỏ qua ${r.skipped.length}` : ''}`, 'success', 6000);
+      await store.loadDirectory(); ctx.setQuery({}, { replace: true });
+    } catch (err) { toastError(err); }
+  });
+}
+
+// ================================================================== TÍCH HỢP: mã truy cập API, webhook, tài liệu API
+const SCOPE_LABEL = { read: 'Chỉ đọc', write: 'Đọc và ghi' };
+const TOKEN_STATE = { active: ['Đang dùng', 'green'], revoked: ['Đã thu hồi', 'gray'], expired: ['Hết hạn', 'orange'], disabled: ['Tài khoản bị khóa', 'red'] };
+const DELIVERY_STATE = { pending: ['Đang chờ gửi', 'orange'], success: ['Thành công', 'green'], failed: ['Thất bại', 'red'] };
+function secretModal(title, secret, note) {
+  const m = modal({
+    title, size: 'lg',
+    body: html`<p>${note}</p><div class="secret-box" data-secret>${secret}</div><p class="small text-danger mt">Chỉ hiển thị một lần. Hệ thống không lưu lại giá trị gốc nên không xem lại được; nếu mất, hãy tạo mới.</p>`,
+    footer: html`<button class="btn" data-copy>${icon('copy', 'sm')} Sao chép</button><button class="btn primary" data-close>Đã lưu an toàn</button>`,
+  });
+  on(m.el, 'click', '[data-copy]', () => copyText(secret));
+}
+
+async function tokensTab(el, ctx) {
+  const d = await api.get('/admin/api-tokens');
+  const modName = Object.fromEntries(d.modules.map((m) => [m.id, m.name]));
+  el.innerHTML = String(html`<div class="row mb"><div class="small muted">Mã truy cập cho hệ thống khác gọi API (Authorization: Bearer). Mỗi mã gắn với một tài khoản dịch vụ; quyền thực tế là quyền vai trò của tài khoản đó, giới hạn trong phạm vi và chức năng của mã. Giới hạn ${d.rate_per_minute} lượt mỗi phút.</div>
+      <div class="ml-auto row"><button class="btn" data-act="svc">${icon('user', 'sm')} Tạo tài khoản dịch vụ</button><button class="btn primary" data-act="new">${icon('plus', 'sm')} Tạo mã truy cập</button></div></div>
+    ${d.items.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tên mã</th><th>Tài khoản dịch vụ</th><th>Phạm vi</th><th>Chức năng</th><th>Hạn dùng</th><th>Dùng gần nhất</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>${d.items.map((k) => html`<tr><td><b>${k.name}</b><div class="small muted api-ep">${k.prefix}…</div>${k.note ? html`<div class="small muted">${k.note}</div>` : ''}</td>
+      <td>${k.user_name}<div class="small muted">@${k.username}</div></td><td>${badge(SCOPE_LABEL[k.scope], k.scope === 'write' ? 'orange' : 'blue')}</td>
+      <td class="small">${k.modules.map((m) => modName[m] || m).join(', ')}</td><td class="small nowrap">${fmtDate(k.expires_at) || 'Không hạn'}</td>
+      <td class="small">${k.last_used_at ? html`${fmtDateTime(k.last_used_at)}<div class="muted">${k.last_used_ip || ''}, ${fmtNum(k.use_count)} lượt</div>` : html`<span class="muted">Chưa dùng</span>`}</td>
+      <td>${badge(...(TOKEN_STATE[k.state] || [k.state, 'gray']))}</td>
+      <td class="nowrap"><button class="btn xs" data-logs="${k.id}">${icon('list', 'sm')} Nhật ký</button>${k.state !== 'revoked' ? html` <button class="btn xs danger" data-revoke="${k.id}">Thu hồi</button>` : ''}</td></tr>`)}</tbody></table></div>`
+    : html`<div class="card">${empty('Chưa có mã truy cập API nào', 'key')}</div>`}`);
+  const reload = () => ctx.navigate('/integrations/tokens');
+  const createSvc = async () => {
+    const roles = await api.get('/admin/roles');
+    const r = await formModal({
+      title: 'Tạo tài khoản dịch vụ', size: 'sm',
+      intro: html`<p class="small muted">Tài khoản dịch vụ không đăng nhập vào giao diện, chỉ dùng với mã truy cập API. Quyền của tài khoản xác định theo vai trò.</p>`,
+      fields: [{ name: 'username', label: 'Tên đăng nhập', required: true, full: true, placeholder: 'VD: svc.ketoan' }, { name: 'full_name', label: 'Tên hiển thị', required: true, full: true, placeholder: 'VD: Phần mềm kế toán' },
+        { name: 'roles', label: 'Vai trò', type: 'checks', options: roles.filter((x) => x.code !== 'admin').map((x) => ({ value: x.code, label: x.name })), full: true }, { name: 'note', label: 'Ghi chú', full: true }],
+      values: { roles: ['staff'] },
+      onSubmit: (v) => api.post('/admin/service-accounts', v),
+    });
+    if (r) { toast('Đã tạo tài khoản dịch vụ', 'success'); return r.id; }
+    return null;
+  };
+  on(el, 'click', '[data-act=svc]', async () => { if (await createSvc()) reload(); });
+  on(el, 'click', '[data-act=new]', async () => {
+    let svcs = d.service_accounts.filter((u) => u.status === 'active');
+    if (!svcs.length) {
+      if (!(await confirmDialog('Chưa có tài khoản dịch vụ nào. Tạo tài khoản dịch vụ trước?', { okText: 'Tạo tài khoản dịch vụ' }))) return;
+      if (!(await createSvc())) return;
+      svcs = (await api.get('/admin/api-tokens')).service_accounts.filter((u) => u.status === 'active');
+    }
+    const exp = new Date(); exp.setFullYear(exp.getFullYear() + 1);
+    const r = await formModal({
+      title: 'Tạo mã truy cập API', size: 'lg', submitText: 'Tạo mã',
+      fields: [
+        { name: 'name', label: 'Tên mã (mục đích dùng)', required: true, full: true, placeholder: 'VD: Đồng bộ công việc sang phần mềm báo cáo' },
+        { name: 'user_id', label: 'Tài khoản dịch vụ', type: 'select', numeric: true, required: true, options: svcs.map((u) => ({ value: u.id, label: `${u.full_name} (@${u.username})` })) },
+        { name: 'scope', label: 'Phạm vi', type: 'radio', options: [{ value: 'read', label: 'Chỉ đọc (GET)' }, { value: 'write', label: 'Đọc và ghi (GET, POST, PUT, DELETE)' }], required: true },
+        { name: 'expires_at', label: 'Hạn dùng (tối đa 3 năm)', type: 'date', required: true },
+        { name: 'modules', label: 'Chức năng được gọi', type: 'checks', required: true, options: d.modules.map((m) => ({ value: m.id, label: m.name })) },
+        { name: 'note', label: 'Ghi chú', full: true },
+      ],
+      values: { scope: 'read', expires_at: `${exp.getFullYear()}-${String(exp.getMonth() + 1).padStart(2, '0')}-${String(exp.getDate()).padStart(2, '0')}`, user_id: svcs[0] && svcs[0].id },
+      onSubmit: (v) => api.post('/admin/api-tokens', v),
+    });
+    if (r) { secretModal('Mã truy cập API mới', r.token, 'Sao chép mã dưới đây và cấu hình vào hệ thống gọi API (header Authorization: Bearer <mã>).'); reload(); }
+  });
+  on(el, 'click', '[data-revoke]', async (e, t) => {
+    const k = d.items.find((x) => x.id === Number(t.dataset.revoke));
+    if (!(await confirmDialog(`Thu hồi mã "${k.name}"? Hệ thống đang dùng mã này sẽ không gọi được API nữa.`, { danger: true, okText: 'Thu hồi' }))) return;
+    try { await api.del(`/admin/api-tokens/${k.id}`); toast('Đã thu hồi mã', 'success'); reload(); } catch (err) { toastError(err); }
+  });
+  on(el, 'click', '[data-logs]', async (e, t) => {
+    const k = d.items.find((x) => x.id === Number(t.dataset.logs));
+    let lg;
+    try { lg = await api.get(`/admin/api-tokens/${k.id}/logs`, { size: 100 }); } catch (err) { toastError(err); return; }
+    modal({ title: `Nhật ký gọi API: ${k.name}`, size: 'lg', body: lg.items.length ? html`<p class="small muted">${fmtNum(lg.total)} lượt gọi; hiển thị 100 lượt gần nhất.</p><div class="table-wrap" style="max-height:60vh"><table class="table"><thead><tr><th>Thời gian</th><th>Yêu cầu</th><th class="num">Mã HTTP</th><th class="num">Xử lý</th><th>IP</th></tr></thead>
+      <tbody>${lg.items.map((x) => html`<tr><td class="small nowrap">${fmtDateTime(x.created_at)}</td><td class="api-ep"><span class="api-method m-${String(x.method).toLowerCase()}">${x.method}</span>${x.path}</td>
+        <td class="num ${x.status >= 400 ? 'text-danger' : ''}">${x.status}</td><td class="num small">${x.ms} ms</td><td class="small">${x.ip}</td></tr>`)}</tbody></table></div>` : empty('Chưa có lượt gọi nào', 'list'),
+    footer: html`<button class="btn" data-close>Đóng</button>` });
+  });
+}
+
+async function webhooksTab(el, ctx) {
+  const d = await api.get('/admin/webhooks');
+  const evLabel = Object.fromEntries(d.events.map((x) => [x.name, x.label]));
+  el.innerHTML = String(html`<div class="row mb"><div class="small muted">Gửi sự kiện nghiệp vụ tới hệ thống khác qua HTTP POST (JSON), ký HMAC-SHA256 ở header X-QTDH-Signature. Lỗi được thử lại tối đa ${d.max_attempts} lần, thời gian chờ tăng dần (30 giây, 1, 2, 4… phút). Không gửi dữ liệu nhạy cảm.</div>
+      <div class="ml-auto row"><button class="btn" data-act="process">${icon('refresh', 'sm')} Gửi các lượt đến hạn</button><button class="btn primary" data-act="new">${icon('plus', 'sm')} Thêm webhook</button></div></div>
+    ${d.items.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tên</th><th>Địa chỉ nhận</th><th>Sự kiện</th><th>Kết quả gần nhất</th><th>Hàng đợi</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>${d.items.map((w) => html`<tr><td><b>${w.name}</b><div class="small muted">Khóa: ${w.secret_hint}</div></td><td class="small api-ep" style="max-width:280px;word-break:break-all">${w.url}</td>
+      <td class="small">${w.events.includes('*') ? 'Mọi sự kiện' : w.events.map((ev) => evLabel[ev] || ev).join(', ')}</td>
+      <td class="small">${w.last_status || html`<span class="muted">Chưa gửi</span>`}${w.last_delivery_at ? html`<div class="muted">${fmtDateTime(w.last_delivery_at)}</div>` : ''}</td>
+      <td class="small">${w.stats.pending} chờ, ${w.stats.failed} lỗi, ${w.stats.ok24h} thành công trong 24 giờ</td>
+      <td>${w.enabled ? badge('Đang bật', 'green') : badge('Đã tắt', 'gray')}</td>
+      <td class="nowrap"><button class="btn xs" data-log="${w.id}">${icon('list', 'sm')} Nhật ký</button> <button class="btn xs ghost" data-more="${w.id}" title="Thao tác khác">${icon('more', 'sm')}</button></td></tr>`)}</tbody></table></div>`
+    : html`<div class="card">${empty('Chưa có webhook nào', 'send')}</div>`}`);
+  const reload = () => ctx.navigate('/integrations/webhooks');
+  const fields = [
+    { name: 'name', label: 'Tên webhook', required: true, full: true, placeholder: 'VD: Đồng bộ sang cổng thông tin điện tử' },
+    { name: 'url', label: 'Địa chỉ nhận (URL)', required: true, full: true, placeholder: 'https://…', help: 'Chỉ http, https. Không cho phép địa chỉ liên kết cục bộ 169.254.x.x.' },
+    { name: 'events', label: 'Sự kiện gửi đi', type: 'checks', required: true, options: [{ value: '*', label: 'Mọi sự kiện' }, ...d.events.map((x) => ({ value: x.name, label: `${x.label} (${x.name})` }))] },
+    { name: 'enabled', label: 'Trạng thái', type: 'checkbox', checkLabel: 'Bật gửi sự kiện' },
+  ];
+  on(el, 'click', '[data-act=new]', async () => {
+    const r = await formModal({ title: 'Thêm webhook', size: 'lg', fields, values: { enabled: true, events: [] }, onSubmit: (v) => api.post('/admin/webhooks', v) });
+    if (r) { secretModal('Khóa bí mật ký webhook', r.secret, 'Cấu hình khóa này ở máy nhận để kiểm chữ ký: X-QTDH-Signature bằng "sha256=" nối HMAC-SHA256(khóa, thân yêu cầu) dạng hex.'); reload(); }
+  });
+  on(el, 'click', '[data-act=process]', async () => { try { const r = await api.post('/admin/webhooks/process'); toast(`Đã xử lý ${r.processed} lượt gửi`, 'success'); reload(); } catch (err) { toastError(err); } });
+  on(el, 'click', '[data-more]', (e, t) => {
+    const w = d.items.find((x) => x.id === Number(t.dataset.more));
+    dropdownMenu(t, [
+      { label: 'Sửa', icon: 'edit', onClick: async () => { if (await formModal({ title: `Sửa webhook: ${w.name}`, size: 'lg', fields, values: w, onSubmit: (v) => api.put(`/admin/webhooks/${w.id}`, v) })) reload(); } },
+      { label: 'Gửi thử', icon: 'send', onClick: async () => {
+        try { const r = await api.post(`/admin/webhooks/${w.id}/test`); toast(r.status === 'success' ? `Gửi thử thành công (HTTP ${r.http_status}, ${r.duration_ms} ms)` : `Gửi thử lỗi: ${r.last_error}`, r.status === 'success' ? 'success' : 'error', 7000); reload(); } catch (err) { toastError(err); }
+      } },
+      { label: w.enabled ? 'Tắt webhook' : 'Bật webhook', icon: w.enabled ? 'lock' : 'unlock', onClick: async () => { try { await api.put(`/admin/webhooks/${w.id}`, { enabled: !w.enabled }); reload(); } catch (err) { toastError(err); } } },
+      { label: 'Tạo lại khóa bí mật', icon: 'key', onClick: async () => {
+        if (!(await confirmDialog('Tạo khóa bí mật mới? Máy nhận phải cập nhật khóa mới, nếu không sẽ từ chối các lượt gửi tiếp theo.', { danger: true, okText: 'Tạo khóa mới' }))) return;
+        try { const r = await api.post(`/admin/webhooks/${w.id}/secret`); secretModal('Khóa bí mật mới', r.secret, 'Cập nhật khóa này ở máy nhận.'); } catch (err) { toastError(err); }
+      } },
+      { sep: true },
+      { label: 'Xóa webhook', icon: 'trash', danger: true, onClick: async () => {
+        if (!(await confirmDialog(`Xóa webhook "${w.name}"? Các lượt đang chờ gửi sẽ bị hủy.`, { danger: true, okText: 'Xóa' }))) return;
+        try { await api.del(`/admin/webhooks/${w.id}`); toast('Đã xóa webhook', 'success'); reload(); } catch (err) { toastError(err); }
+      } },
+    ]);
+  });
+  on(el, 'click', '[data-log]', async (e, t) => {
+    const w = d.items.find((x) => x.id === Number(t.dataset.log));
+    const m = modal({ title: `Nhật ký gửi: ${w.name}`, size: 'xl', body: html`<div data-dl></div>`, footer: html`<button class="btn" data-close>Đóng</button>` });
+    let status = ''; let lg = { items: [], total: 0 };
+    const load = async () => {
+      try { lg = await api.get(`/admin/webhooks/${w.id}/deliveries`, { size: 100, status }); } catch (err) { toastError(err); return; }
+      $('[data-dl]', m.el).innerHTML = String(html`<div class="filters"><select data-st aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>${Object.entries(DELIVERY_STATE).map(([k, v]) => html`<option value="${k}" ${k === status ? raw('selected') : ''}>${v[0]}</option>`)}</select><span class="small muted">${fmtNum(lg.total)} lượt</span></div>
+        ${lg.items.length ? html`<div class="table-wrap" style="max-height:60vh"><table class="table"><thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Trạng thái</th><th class="num">Lần thử</th><th class="num">HTTP</th><th class="num">Thời gian</th><th>Lỗi</th><th></th></tr></thead>
+        <tbody>${lg.items.map((x) => html`<tr><td class="small nowrap">${fmtDateTime(x.created_at)}${x.manual ? html`<div class="muted">Gửi thủ công</div>` : ''}</td><td class="small"><code>${x.event}</code></td>
+          <td>${badge(...(DELIVERY_STATE[x.status] || [x.status, 'gray']))}${x.status === 'pending' && x.next_attempt_at ? html`<div class="small muted">Thử lại lúc ${fmtDateTime(x.next_attempt_at)}</div>` : ''}</td>
+          <td class="num">${x.attempts}</td><td class="num">${x.http_status || ''}</td><td class="num small">${x.duration_ms !== null ? `${x.duration_ms} ms` : ''}</td><td class="small text-danger" style="max-width:260px">${x.last_error || ''}</td>
+          <td class="nowrap"><button class="btn xs ghost" data-payload="${x.id}" title="Xem nội dung gửi">${icon('eye', 'sm')}</button> <button class="btn xs" data-resend="${x.id}">Gửi lại</button></td></tr>`)}</tbody></table></div>` : empty('Chưa có lượt gửi nào', 'send')}`);
+    };
+    on(m.el, 'change', '[data-st]', (ev, s0) => { status = s0.value; load(); });
+    on(m.el, 'click', '[data-payload]', (ev, b) => {
+      const x = lg.items.find((y) => y.id === Number(b.dataset.payload));
+      if (!x) return;
+      let pretty = x.payload; try { pretty = JSON.stringify(JSON.parse(x.payload), null, 2); } catch (_) { /* giữ nguyên */ }
+      modal({ title: `Nội dung lượt gửi #${x.id}`, body: html`<pre class="code">${pretty}</pre>`, footer: html`<button class="btn" data-close>Đóng</button>` });
+    });
+    on(m.el, 'click', '[data-resend]', async (ev, b) => {
+      b.disabled = true;
+      try { const r = await api.post(`/admin/webhooks/deliveries/${b.dataset.resend}/resend`); toast(r.status === 'success' ? `Gửi lại thành công (HTTP ${r.http_status})` : `Gửi lại lỗi: ${r.last_error}`, r.status === 'success' ? 'success' : 'error', 6000); await load(); } catch (err) { toastError(err); b.disabled = false; }
+    });
+    await load();
+  });
+}
+
+async function apiDocsTab(el) {
+  const d = await api.get('/admin/api-docs');
+  const ep = (e) => html`<div class="api-ep">${e.methods.map((m) => html`<span class="api-method m-${m.toLowerCase()}">${m}</span>`)}${e.path}</div>`;
+  const sec = (m) => html`<details class="card mb"><summary class="card-head" style="cursor:pointer"><h3>${m.name}</h3><span class="small muted">${m.endpoints.length} endpoint${m.token_allowed === false ? ', không gọi được bằng mã truy cập' : ''}</span></summary>
+    <div class="card-body">${m.endpoints.length ? m.endpoints.map(ep) : html`<span class="muted small">Không có</span>`}</div></details>`;
+  el.innerHTML = String(html`<section class="card mb"><div class="card-head">${icon('book', 'sm')}<h3>Hướng dẫn gọi API</h3></div><div class="card-body">
+      <ol class="small" style="padding-left:18px">
+        <li>Quản trị tạo tài khoản dịch vụ, gán vai trò phù hợp, rồi tạo mã truy cập (thẻ "Mã truy cập API") với phạm vi chỉ đọc hoặc đọc-ghi và danh sách chức năng được gọi.</li>
+        <li>Gửi mã trong header <code>Authorization: Bearer &lt;mã&gt;</code>. Không cần cookie, không cần header X-Requested-With. Dữ liệu gửi lên dạng JSON (<code>Content-Type: application/json</code>).</li>
+        <li>Giới hạn ${d.rate_per_minute} lượt gọi mỗi phút cho một mã (vượt: mã 429, header Retry-After). Mã sai, thu hồi, hết hạn: 401. Ngoài phạm vi: 403. Mọi lượt gọi được ghi nhật ký.</li>
+        <li>Dữ liệu trả về theo đúng quyền của tài khoản dịch vụ; dữ liệu nhạy cảm (lương, căn cước, số tài khoản) chỉ trả khi vai trò được cấp quyền tương ứng.</li>
+        <li>Ngày giờ dạng <code>YYYY-MM-DD HH:MM:SS</code> giờ Việt Nam; ngày dạng <code>YYYY-MM-DD</code>. Lỗi trả về <code>{"error": "…"}</code>.</li>
+      </ol>
+      <pre class="code">curl -H "Authorization: Bearer qtdh_…" ${d.base_url}/api/tasks
+
+curl -X POST -H "Authorization: Bearer qtdh_…" -H "Content-Type: application/json" \
+  -d '{"title":"…"}' ${d.base_url}/api/tasks</pre>
+      <h4 class="mt">Webhook ra</h4>
+      <p class="small">Mỗi sự kiện gửi POST JSON: <code>{"event","id","type","title","actor_id","occurred_at","url"}</code>, header <code>X-QTDH-Event</code>, <code>X-QTDH-Delivery</code>, <code>X-QTDH-Timestamp</code>,
+        <code>X-QTDH-Signature: sha256=&lt;HMAC-SHA256(khóa bí mật, thân yêu cầu) dạng hex&gt;</code>. Máy nhận trả mã 2xx để xác nhận; mã khác hoặc quá 10 giây được coi là lỗi và thử lại.</p>
+      <pre class="code">// Kiểm chữ ký (Node.js)
+const sig = 'sha256=' + crypto.createHmac('sha256', KHOA_BI_MAT).update(rawBody).digest('hex');
+if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(req.headers['x-qtdh-signature']))) return res.status(401).end();</pre>
+      <p class="small">Sự kiện chuẩn: ${d.events.map((x, i) => html`${i ? ', ' : ''}<code>${x.name}</code> (${x.label.toLowerCase()})`)}.</p>
+    </div></section>
+    <h3>Danh sách endpoint (tự lấy từ hệ thống)</h3>
+    ${d.core.map(sec)}${d.modules.map(sec)}
+    ${d.public.length ? html`<h3 class="mt">Endpoint công khai (không cần đăng nhập, có giới hạn tần suất)</h3>${d.public.map(sec)}` : ''}`);
+}
+
+const INTEGRATION_TABS = [
+  { key: 'tokens', label: 'Mã truy cập API', icon: 'key', render: tokensTab },
+  { key: 'webhooks', label: 'Webhook', icon: 'send', render: webhooksTab },
+  { key: 'docs', label: 'Tài liệu API', icon: 'book', render: apiDocsTab },
+];
+async function integrationsPage(el, ctx) {
+  ctx.setTitle('Tích hợp, API');
+  const tab = INTEGRATION_TABS.find((t) => t.key === ctx.params.tab) || INTEGRATION_TABS[0];
+  el.innerHTML = String(html`${pageHead({ title: 'Tích hợp, API', sub: 'Mã truy cập cho hệ thống khác, webhook gửi sự kiện ra ngoài, tài liệu API' })}
+    ${tabs(INTEGRATION_TABS.map((t) => ({ ...t, href: `#/integrations/${t.key}` })), tab.key)}<div data-tab></div>`);
+  if (!store.can('admin.api.manage')) { $('[data-tab]', el).innerHTML = String(empty('Bạn không có quyền quản lý tích hợp API')); return; }
+  await tab.render($('[data-tab]', el), ctx);
 }
 
 // ------------------------------------------------------------------ Nhật ký
@@ -515,7 +892,7 @@ async function auditTab(el, ctx) {
       <select data-f="user_id"><option value="">Mọi người dùng</option>${store.users.map((u) => html`<option value="${u.id}" ${String(u.id) === q.user_id ? raw('selected') : ''}>${u.full_name}</option>`)}</select>
       <input type="text" placeholder="Hành động (VD: auth, task)" value="${q.action || ''}" data-f="action" style="min-width:160px">
       <input type="date" value="${q.from || ''}" data-f="from"> <input type="date" value="${q.to || ''}" data-f="to">
-      <button class="btn ml-auto" data-act="csv">${icon('download', 'sm')} Xuất CSV</button></div>
+      <button class="btn ml-auto" data-act="csv">${icon('download', 'sm')} Xuất dữ liệu</button></div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Nội dung</th><th>IP</th></tr></thead>
     <tbody>${data.items.map((a) => html`<tr class="clickable" data-aid="${a.id}"><td class="nowrap small">${fmtDateTime(a.created_at)}</td><td>${a.user_name || html`<span class="muted">—</span>`}</td>
       <td><code class="small">${a.action}</code>${a.entity ? html`<div class="small muted">${a.entity}${a.entity_id ? ` #${a.entity_id}` : ''}</div>` : ''}</td><td>${a.summary || ''}</td><td class="small muted">${a.ip || ''}</td></tr>`)}</tbody></table></div>
@@ -545,7 +922,7 @@ async function loginsTab(el, ctx) {
       <select data-f="success"><option value="">Mọi kết quả</option><option value="1" ${sel(1, q.success)}>Thành công</option><option value="0" ${sel(0, q.success)}>Thất bại</option></select>
       <input type="text" placeholder="Địa chỉ IP" value="${q.ip || ''}" data-f="ip" style="min-width:140px">
       <input type="date" value="${q.from || ''}" data-f="from" aria-label="Từ ngày"> <input type="date" value="${q.to || ''}" data-f="to" aria-label="Đến ngày">
-      <button class="btn ml-auto" data-act="csv">${icon('download', 'sm')} Xuất CSV</button></div>
+      <button class="btn ml-auto" data-act="csv">${icon('download', 'sm')} Xuất dữ liệu</button></div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Kết quả</th><th>Phương thức</th><th>IP</th><th>Trình duyệt</th></tr></thead>
     <tbody>${data.items.length ? data.items.map((h) => html`<tr><td class="nowrap small">${fmtDateTime(h.created_at)}</td>
       <td>${h.user_id && store.user(h.user_id) ? userCell(h.user_id, '@' + (h.username || '')) : html`<span>${h.full_name || ''}</span> <span class="muted small">@${h.username || '?'}</span>`}</td>
@@ -606,7 +983,7 @@ async function backupsTab(el, ctx) {
   });
 }
 
-const RENDER = { users: usersTab, departments: departmentsTab, positions: positionsTab, roles: rolesTab, settings: settingsTab, holidays: holidaysTab, audit: auditTab, logins: loginsTab, sessions: sessionsTab, backups: backupsTab };
+const RENDER = { users: usersTab, departments: departmentsTab, positions: positionsTab, roles: rolesTab, settings: settingsTab, groups: groupsTab, holidays: holidaysTab, handover: handoverTab, usage: usageTab, audit: auditTab, logins: loginsTab, sessions: sessionsTab, backups: backupsTab };
 
 async function adminPage(el, ctx) {
   const avail = TABS.filter((t) => (t.perms || [t.perm]).some((p) => store.can(p)));
@@ -618,4 +995,4 @@ async function adminPage(el, ctx) {
   await RENDER[tab]($('[data-tab]', el), ctx);
 }
 
-export default { routes: [{ path: '/admin/:tab?', render: adminPage }] };
+export default { routes: [{ path: '/admin/:tab?', render: adminPage }, { path: '/integrations/:tab?', render: integrationsPage }] };

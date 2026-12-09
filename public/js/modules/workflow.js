@@ -3,14 +3,21 @@
 // chuyển bước có kiểm tra trường bắt buộc, trả về, giao lại, hoàn thành, hủy, thất bại, mở lại, chuyển tiếp), thống kê,
 // thiết kế quy trình (trường theo bước đầu vào/đầu ra, lý do thất bại, chuyển tiếp, bộ đếm, theo dõi bước, phòng được tạo/xem),
 // nhập phiếu hàng loạt từ CSV.
+// Đợt 3: trường bảng / công thức / tiền bằng chữ / văn bản định dạng / từ bảng dữ liệu, bảo mật trường, khóa thông tin chung, chặn sửa bước trước,
+// giao người theo điều kiện, tự chuyển bước, SLA theo điều kiện, việc cần làm, kéo ngược theo mức, thao tác hàng loạt, tra mã phiếu, báo cáo phễu,
+// xuất lịch sử bước, mẫu in Word, ký điện tử, liên kết đề xuất, email theo sự kiện bước.
 import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, avatar, avatars, userCell, badge, statusBadge, fmtDate, fmtDateTime, relTime, daysLeft, pageHead, tabs, empty,
   modal, formModal, confirmDialog, promptDialog, toast, toastError, renderFields, userPicker, textToHtml, download, qs,
-  dropdownMenu, progressBar, fmtNum, unaccent,
+  dropdownMenu, progressBar, fmtNum, unaccent, loadCss, debounce, loading, userName,
 } from '../core/ui.js';
 import { mountAttachments, mountComments, historyTimeline, fileLink } from '../core/components.js';
+import {
+  mountExtraFields, toFormFields as rqToFormFields, fmtValue as rqFmtValue, condTreeEditor, esignCardHtml, bindEsign, printTemplatesDialog,
+  pickLinkTarget, sanitizeHtml, moneyWords, COL_TYPES, parseFormula,
+} from './requests.js';
 
 export const JOB_STATUS = { active: ['Đang xử lý', 'blue'], done: ['Hoàn thành', 'green'], failed: ['Thất bại', 'red'], cancelled: ['Đã hủy', 'gray'] };
 const VISIT_RESULT = {
@@ -20,6 +27,8 @@ const VISIT_RESULT = {
 const OTHER = 'Khác';
 const P = 'd__';
 const MONEY = ['currency', 'money'];
+const XT = ['table', 'richtext', 'table_ref', 'formula'];
+const loadStyles = () => { loadCss('/css/m-requests.css'); loadCss('/css/m-workflow.css'); };
 const SELECTS = ['select', 'select_multi'];
 const safeColor = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#1d64d8');
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -52,11 +61,13 @@ const startStepOf = (t) => (t.start_step_key && (t.steps || []).find((s) => s.st
 const generalFields = (fields) => (fields || []).filter((f) => !f.stage_key);
 const stepFields = (fields, key, io) => (fields || []).filter((f) => f.stage_key === key && (!io || f.io === io));
 function isEmptyVal(f, v, fm) {
+  if (f.type === 'formula' || f.type === 'title') return false;
   if (f.type === 'file') { const ids = Array.isArray(v) ? v : []; return !ids.some((id) => (fm ? fm[id] : true)); }
   return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (f.type === 'checkbox' && !v);
 }
 
 function fieldValue(f, v, fm = {}) {
+  if (XT.includes(f.type) || MONEY.includes(f.type)) return rqFmtValue(f, v, { filesMeta: fm });
   if (f.type === 'checkbox') return v ? html`${icon('check', 'sm')} Có` : html`<span class="muted">Không</span>`;
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return html`<span class="muted">—</span>`;
   switch (f.type) {
@@ -76,17 +87,19 @@ function fieldValue(f, v, fm = {}) {
   }
 }
 /** Lưới hiển thị (chỉ đọc) — trường tiêu đề nhóm thành dòng tiêu đề. */
-function fieldsGrid(fields, data, fm, { highlight = new Set() } = {}) {
+function fieldsGrid(fields, data, fm, { highlight = new Set(), hidden = new Set() } = {}) {
   if (!fields.length) return html`<div class="muted small">Không có trường dữ liệu</div>`;
   return html`<div class="detail-grid">${fields.map((f) => (f.type === 'title'
     ? html`<div class="section-title" style="grid-column:1/-1">${f.label}</div>`
-    : html`<div class="k">${f.label}${f.required ? html` <span class="text-danger">*</span>` : ''}${f.io === 'input' ? html` <span class="badge cyan" title="Đầu vào: cần có khi phiếu vào bước">vào</span>` : ''}</div>
-      <div class="${highlight.has(f.key) ? 'text-danger' : ''}">${highlight.has(f.key) ? html`${icon('alert', 'sm')} Chưa nhập` : fieldValue(f, (data || {})[f.key], fm)}</div>`))}</div>`;
+    : html`<div class="k">${f.label}${f.required ? html` <span class="text-danger">*</span>` : ''}${f.io === 'input' ? html` <span class="badge cyan" title="Đầu vào: cần có khi phiếu vào bước">vào</span>` : ''}${f.secure ? html` <span title="Trường bảo mật">${icon('lock', 'sm')}</span>` : ''}</div>
+      <div class="${highlight.has(f.key) ? 'text-danger' : ''} ${f.type === 'table' ? 'xf-cell-wide' : ''}">${hidden.has(f.key) ? html`<span class="muted">${icon('lock', 'sm')} Bảo mật — bạn không được xem</span>`
+    : highlight.has(f.key) ? html`${icon('alert', 'sm')} Chưa nhập` : fieldValue(f, (data || {})[f.key], fm)}</div>`))}</div>`;
 }
 /** Định nghĩa trường → trường của renderFields/formModal. */
 function toForm(fields, data = {}, fm = {}) {
   return (fields || []).map((f) => {
     if (f.type === 'title') return { type: 'section', label: f.label };
+    if (XT.includes(f.type)) return rqToFormFields([f])[0];
     const base = { name: P + f.key, label: f.label, required: !!f.required, help: f.help || '' };
     switch (f.type) {
       case 'textarea': return { ...base, type: 'textarea', rows: 3, full: true };
@@ -109,17 +122,19 @@ function toForm(fields, data = {}, fm = {}) {
 function toValues(fields, data = {}) {
   const out = {};
   for (const f of fields || []) {
-    if (f.type === 'title' || f.type === 'file') continue;
+    if (f.type === 'title' || f.type === 'file' || XT.includes(f.type)) continue;
     const v = data[f.key];
     out[P + f.key] = MONEY.includes(f.type) && v !== null && v !== undefined && v !== '' ? fmtNum(v) : v;
   }
   return out;
 }
 /** Lấy dữ liệu từ giá trị biểu mẫu (chỉ các trường có trên biểu mẫu). */
-function collect(vals, fields) {
+function collect(vals, fields, container = null) {
   const out = {};
+  const xw = container && container._xw;
   for (const f of fields || []) {
-    if (f.type === 'title') continue;
+    if (f.type === 'title' || f.type === 'formula') continue;
+    if (XT.includes(f.type)) { if (xw && xw.has(f.key)) out[f.key] = xw.value(f.key); continue; }
     if (!Object.prototype.hasOwnProperty.call(vals, P + f.key)) continue;
     let v = vals[P + f.key];
     if (MONEY.includes(f.type)) { const s = String(v ?? '').replace(/[^\d]/g, ''); v = s ? Number(s) : null; }
@@ -139,6 +154,17 @@ function bindMoney(container, fields) {
     inp.addEventListener('blur', () => { const s = inp.value.replace(/[^\d]/g, ''); inp.value = s ? fmtNum(Number(s)) : ''; });
   }
 }
+/** onChange cho formModal: gắn ô nhập riêng (bảng, văn bản định dạng, bảng dữ liệu, công thức) một lần. */
+function mountX(fields, data = {}, allFields = null) {
+  let done = false;
+  return (v, form) => {
+    if (done) return;
+    done = true;
+    mountExtraFields(form.container, fields, { apiBase: '/workflow', hasTables: !!(metaCache && metaCache.hasTables), data, allFields: allFields || fields });
+  };
+}
+const xValid = (form) => !form || !form.container || !form.container._xw || form.container._xw.validate();
+
 /** Nhóm trường bắt buộc còn thiếu trước khi rời bước cur để vào target (giống kiểm tra phía máy chủ). */
 function missingGroups(j, cur, target) {
   const groups = [];
@@ -198,7 +224,8 @@ async function chooseTemplate() {
 }
 
 /** Hộp thoại tạo phiếu theo quy trình. Trả về { id, code } hoặc null. */
-export async function openJobForm({ template } = {}) {
+export async function openJobForm({ template, linkRequestId = null } = {}) {
+  await getMeta();
   if (!template) { template = await chooseTemplate(); if (!template) return null; }
   if (!template.fields) template = await api.get(`/workflow/templates/${template.id}`);
   if (template.can_create === false) { toast('Bạn không thuộc phòng được tạo phiếu theo quy trình này', 'warning'); return null; }
@@ -222,11 +249,14 @@ export async function openJobForm({ template } = {}) {
       { name: 'followers', label: 'Người theo dõi', type: 'users' },
       { name: 'file_ids', label: 'Tài liệu đính kèm khác', type: 'files' },
     ],
-    onChange: (v, form) => bindMoney(form.container, all),
-    onSubmit: (v) => api.post('/workflow/jobs', {
-      template_id: template.id, title: v.title, urgent: !!v.urgent, description: v.description, assignee_id: v.assignee_id || undefined,
-      followers: v.followers || [], file_ids: v.file_ids || [], data: collect(v, all),
-    }),
+    onChange: mountX(all, {}, template.fields),
+    onSubmit: (v, form) => {
+      if (!xValid(form)) throw new Error('Vui lòng nhập đủ các trường bắt buộc');
+      return api.post('/workflow/jobs', {
+        template_id: template.id, title: v.title, urgent: !!v.urgent, description: v.description, assignee_id: v.assignee_id || undefined,
+        followers: v.followers || [], file_ids: v.file_ids || [], data: collect(v, all, form.container), link_request_id: linkRequestId || undefined,
+      });
+    },
   });
   if (r) toast(`Đã tạo phiếu ${r.code}${r.counter_no ? ` (số ${r.counter_no})` : ''}`, 'success');
   return r;
@@ -237,9 +267,10 @@ async function forwardDialog(j, target = null) {
   if (!target) { toast('Phiếu đang ở bước cuối — hãy chọn “Hoàn thành”', 'warning'); return null; }
   const cur = j.current_step;
   const miss = missingGroups(j, cur, target);
-  const missGeneral = generalFields(j.fields).filter((f) => f.type !== 'title' && f.required && isEmptyVal(f, j.data[f.key], j.files_meta));
-  const missCur = cur ? stepFields(j.fields, cur.step_key, 'output').filter((f) => f.type !== 'title' && f.required && isEmptyVal(f, j.data[f.key], j.files_meta)) : [];
-  const inputs = stepFields(j.fields, target.step_key, 'input');
+  const hidX = new Set(j.hidden_fields || []);
+  const missGeneral = generalFields(j.fields).filter((f) => f.type !== 'title' && !hidX.has(f.key) && f.required && isEmptyVal(f, j.data[f.key], j.files_meta));
+  const missCur = cur ? stepFields(j.fields, cur.step_key, 'output').filter((f) => f.type !== 'title' && !hidX.has(f.key) && f.required && isEmptyVal(f, j.data[f.key], j.files_meta)) : [];
+  const inputs = stepFields(j.fields, target.step_key, 'input').filter((f) => !hidX.has(f.key));
   const shown = [...missGeneral, ...missCur, ...inputs];
   const jump = j.next_step && target.id !== j.next_step.id;
   return formModal({
@@ -253,13 +284,15 @@ async function forwardDialog(j, target = null) {
       ...(missCur.length ? [{ type: 'section', label: `Đầu ra bước ${stepTitle(cur)} còn thiếu` }, ...toForm(missCur, j.data, j.files_meta)] : []),
       ...(inputs.length ? [{ type: 'section', label: `Đầu vào bước ${stepTitle(target)}` }, ...toForm(inputs, j.data, j.files_meta)] : []),
       ...(shown.length ? [{ type: 'section', label: 'Chuyển bước' }] : []),
-      { name: 'assignee_id', label: 'Người xử lý bước tiếp theo', type: 'user', required: true, full: true, help: 'Mặc định theo cấu hình quy trình, có thể chọn người khác' },
+      { name: 'assignee_id', label: 'Người xử lý bước tiếp theo', type: 'user', required: true, full: true,
+        help: target.assign_how && target.assign_how !== 'default' ? ({ rule: 'Gợi ý theo quy tắc giao người theo điều kiện', random: 'Gợi ý ngẫu nhiên trong nhóm người của bước', least_busy: 'Gợi ý người đang có ít phiếu nhất trong nhóm', owner_decides: 'Giao người phụ trách bước — người phụ trách sẽ phân công lại' }[target.assign_how] || '') : 'Mặc định theo cấu hình quy trình, có thể chọn người khác' },
       { name: 'note', label: 'Ghi chú / kết quả xử lý bước hiện tại', type: 'textarea', rows: 3, full: true },
     ],
-    onChange: (v, form) => bindMoney(form.container, shown),
-    onSubmit: (v) => api.post(`/workflow/jobs/${j.id}/forward`, {
-      assignee_id: v.assignee_id, note: v.note, to_step_id: target.id, data: shown.length ? collect(v, shown) : undefined,
-    }),
+    onChange: mountX(shown, j.data, j.fields),
+    onSubmit: (v, form) => {
+      if (!xValid(form)) throw new Error('Vui lòng nhập đủ các trường bắt buộc');
+      return api.post(`/workflow/jobs/${j.id}/forward`, { assignee_id: v.assignee_id, note: v.note, to_step_id: target.id, data: shown.length ? collect(v, shown, form.container) : undefined });
+    },
   });
 }
 async function jumpDialog(j) {
@@ -289,8 +322,9 @@ async function backDialog(j, toStepId) {
 }
 async function completeDialog(j) {
   const cur = j.current_step;
-  const missGeneral = generalFields(j.fields).filter((f) => f.type !== 'title' && f.required && isEmptyVal(f, j.data[f.key], j.files_meta));
-  const missCur = cur ? stepFields(j.fields, cur.step_key).filter((f) => f.type !== 'title' && f.required && f.io === 'output' && isEmptyVal(f, j.data[f.key], j.files_meta)) : [];
+  const hidX = new Set(j.hidden_fields || []);
+  const missGeneral = generalFields(j.fields).filter((f) => f.type !== 'title' && !hidX.has(f.key) && f.required && isEmptyVal(f, j.data[f.key], j.files_meta));
+  const missCur = cur ? stepFields(j.fields, cur.step_key).filter((f) => f.type !== 'title' && !hidX.has(f.key) && f.required && f.io === 'output' && isEmptyVal(f, j.data[f.key], j.files_meta)) : [];
   const shown = [...missGeneral, ...missCur];
   return formModal({
     title: 'Hoàn thành phiếu', size: shown.length ? 'lg' : 'sm', submitText: 'Hoàn thành',
@@ -300,8 +334,11 @@ async function completeDialog(j) {
       ...(shown.length ? [{ type: 'section', label: 'Trường bắt buộc còn thiếu' }, ...toForm(shown, j.data, j.files_meta), { type: 'section', label: 'Kết quả' }] : []),
       { name: 'note', label: 'Kết quả xử lý (VD: số văn bản phát hành, số chứng từ chi…)', type: 'textarea', rows: 3, full: true },
     ],
-    onChange: (v, form) => bindMoney(form.container, shown),
-    onSubmit: (v) => api.post(`/workflow/jobs/${j.id}/complete`, { note: v.note, data: shown.length ? collect(v, shown) : undefined }),
+    onChange: mountX(shown, j.data, j.fields),
+    onSubmit: (v, form) => {
+      if (!xValid(form)) throw new Error('Vui lòng nhập đủ các trường bắt buộc');
+      return api.post(`/workflow/jobs/${j.id}/complete`, { note: v.note, data: shown.length ? collect(v, shown, form.container) : undefined });
+    },
   });
 }
 async function failDialog(j) {
@@ -350,8 +387,8 @@ async function transferDialog(j) {
 // =====================================================================================================================
 // Trang chính: thẻ trạng thái + danh sách quy trình theo phòng
 // =====================================================================================================================
-function jobRow(j, showTemplate = true) {
-  return html`<tr class="clickable" data-jid="${j.id}">
+function jobRow(j, showTemplate = true, select = false) {
+  return html`<tr class="clickable" data-jid="${j.id}">${select ? html`<td style="width:30px">${j.status === 'active' ? html`<input type="checkbox" data-sel="${j.id}" aria-label="Chọn phiếu ${j.code}">` : ''}</td>` : ''}
     <td><div class="bold">${j.urgent ? html`<span class="text-danger">${icon('flag', 'sm')}</span> ` : ''}${j.title}</div>
       <div class="small muted">${jobNo(j)}${showTemplate ? `, ${j.template_name}` : ''}${j.comment_count ? html`, ${icon('message', 'sm')} ${j.comment_count}` : ''}</div>
       ${(j.tags || []).length ? html`<div class="row wrap" style="gap:4px;margin-top:3px">${j.tags.map((t) => badge(t, 'cyan'))}</div>` : ''}</td>
@@ -362,10 +399,59 @@ function jobRow(j, showTemplate = true) {
     <td class="small">${userCell(j.created_by)}<div class="muted">${fmtDate(j.created_at)}</div></td>
     <td>${jobStatus(j)}${j.archived_at ? html` ${badge('Đã lưu trữ', 'gray')}` : ''}</td></tr>`;
 }
-function jobTable(rows, showTemplate = true) {
+function jobTable(rows, showTemplate = true, select = false) {
   if (!rows.length) return html`<div class="card">${empty('Không có phiếu nào', 'workflow')}</div>`;
-  return html`<div class="table-wrap"><table class="table"><thead><tr><th>Phiếu</th><th>Bước hiện tại</th><th>Người xử lý</th><th>Hạn bước</th><th>Người tạo</th><th>Trạng thái</th></tr></thead>
-    <tbody>${rows.map((j) => jobRow(j, showTemplate))}</tbody></table></div>`;
+  return html`<div class="table-wrap"><table class="table"><thead><tr>${select ? html`<th style="width:30px"><input type="checkbox" data-selall aria-label="Chọn tất cả"></th>` : ''}<th>Phiếu</th><th>Bước hiện tại</th><th>Người xử lý</th><th>Hạn bước</th><th>Người tạo</th><th>Trạng thái</th></tr></thead>
+    <tbody>${rows.map((j) => jobRow(j, showTemplate, select))}</tbody></table></div>`;
+}
+/** Chuyển bước / kéo ngược hàng loạt (tối đa 20 phiếu) — dùng ở danh sách phiếu. */
+function bindBulk(el, refresh) {
+  const sel = () => $$('[data-sel]', el).filter((c) => c.checked).map((c) => Number(c.dataset.sel));
+  const bar = () => { const n = sel().length; const c = $('[data-selcount]', el); if (c) c.textContent = String(n); $$('[data-bulk]', el).forEach((b) => { b.disabled = !n || n > 20; }); };
+  on(el, 'change', '[data-sel]', bar);
+  on(el, 'change', '[data-selall]', (e, c) => { $$('[data-sel]', el).slice(0, 20).forEach((x) => { x.checked = c.checked; }); bar(); });
+  on(el, 'click', '[data-sel]', (e) => e.stopPropagation());
+  on(el, 'click', '[data-bulk]', async (e, b) => {
+    const ids = sel();
+    if (!ids.length) return;
+    if (ids.length > 20) { toast('Mỗi lần xử lý tối đa 20 phiếu', 'warning'); return; }
+    const fwd = b.dataset.bulk === 'forward';
+    const r = await formModal({
+      title: fwd ? `Chuyển bước ${ids.length} phiếu` : `Kéo ngược ${ids.length} phiếu về bước trước`, size: 'sm', submitText: fwd ? 'Chuyển bước' : 'Kéo ngược',
+      intro: html`<div class="small muted">${fwd ? 'Mỗi phiếu chuyển sang bước kế tiếp, giao người xử lý theo cấu hình (hoặc người được chọn dưới đây); phiếu thiếu trường bắt buộc hoặc việc cần làm sẽ báo lỗi riêng.'
+        : 'Mỗi phiếu được kéo ngược về bước liền trước (theo mức quy trình cho phép), dữ liệu đã nhập được giữ nguyên.'}</div>`,
+      fields: [
+        ...(fwd ? [{ name: 'assignee_id', label: 'Người xử lý bước tiếp theo (để trống: theo cấu hình)', type: 'user', full: true }] : []),
+        { name: 'note', label: fwd ? 'Ghi chú' : 'Lý do kéo ngược', type: 'textarea', rows: 2, full: true, required: !fwd },
+      ],
+      onSubmit: (v) => api.post('/workflow/jobs/bulk', { ids, action: fwd ? 'forward' : 'back', note: v.note || null, assignee_id: v.assignee_id || null }),
+    });
+    if (!r) return;
+    await new Promise((resolve) => modal({
+      title: `Kết quả: ${r.ok} phiếu thành công, ${r.failed} phiếu không thực hiện được`, size: 'lg', onClose: resolve,
+      body: html`<div class="table-wrap"><table class="table"><thead><tr><th>Phiếu</th><th>Kết quả</th></tr></thead><tbody>${r.results.map((x) => html`<tr><td><div class="bold">${x.title || `#${x.id}`}</div><div class="small muted">${x.code || ''}</div></td>
+        <td>${x.ok ? html`${badge('Đã thực hiện', 'green')} <span class="small">${x.step_name}, ${x.assignee_name}</span>` : html`${badge('Lỗi', 'red')} <span class="small">${x.error}</span>`}</td></tr>`)}</tbody></table></div>`,
+      footer: html`<button class="btn primary" data-close>Đóng</button>`,
+    }));
+    refresh();
+  });
+}
+/** Tra phiếu theo mã / số phiếu trên mọi quy trình. */
+async function lookupCode(code, navigate) {
+  code = String(code || '').trim();
+  if (!code) return;
+  let list = [];
+  try { list = await api.get('/workflow/jobs/lookup', { code }); } catch (e) { toastError(e); return; }
+  if (!list.length) { toast(`Không tìm thấy phiếu “${code}” trong phạm vi bạn được xem`, 'warning'); return; }
+  const exact = list.filter((x) => x.exact);
+  if (exact.length === 1) { navigate(`/workflow/jobs/${exact[0].id}`); return; }
+  const m = modal({
+    title: `Kết quả tra mã “${code}”`, size: 'lg', closeOnBackdrop: true,
+    body: html`<div class="list">${list.map((x) => html`<a class="list-item" href="#/workflow/jobs/${x.id}" data-close><div class="grow"><div class="title">${x.code}${x.counter_no ? `, số ${x.counter_no}` : ''}: ${x.title}</div>
+      <div class="small muted">${x.template_name}, ${x.status_label}${x.archived_at ? ', đã lưu trữ' : ''}</div></div></a>`)}</div>`,
+    footer: html`<button class="btn" data-close>Đóng</button>`,
+  });
+  return m;
 }
 const TABS = [['all', 'Tất cả'], ['active', 'Đang xử lý'], ['done', 'Hoàn thành'], ['failed', 'Thất bại'], ['overdue', 'Quá hạn'], ['archived', 'Lưu trữ']];
 
@@ -379,6 +465,7 @@ async function seedBase(after) {
 }
 
 async function homePage(el, ctx) {
+  loadStyles();
   ctx.setTitle('Quy trình');
   const q = ctx.query;
   const meta = await getMeta();
@@ -399,9 +486,11 @@ async function homePage(el, ctx) {
   ].filter(Boolean);
   const link = (patch) => `#/workflow${qs({ ...q, ...patch })}`;
   const canImport = tpls.some((t) => t.can_import);
+  const bulkOk = ['active', 'overdue', 'all'].includes(tab) && rows.some((j) => j.status === 'active');
   el.innerHTML = String(html`${pageHead({
     title: 'Quy trình', sub: 'Xử lý hồ sơ, công việc theo quy trình nhiều bước — rõ người, rõ bước, rõ thời hạn',
-    actions: html`<a class="btn" href="#/workflow/stats">${icon('bar-chart', 'sm')} Thống kê người xử lý</a>
+    actions: html`<input type="search" data-lookup placeholder="Tra mã phiếu, số phiếu…" style="width:200px" aria-label="Tra mã phiếu trên mọi quy trình">
+      <a class="btn" href="#/workflow/stats">${icon('bar-chart', 'sm')} Thống kê người xử lý</a>
       ${meta.canManageTemplates || canImport ? html`<button class="btn" data-act="admin">${icon('settings', 'sm')} Quản trị quy trình</button>` : ''}
       <button class="btn primary" data-act="new">${icon('plus', 'sm')} Tạo phiếu</button>`,
   })}
@@ -421,13 +510,18 @@ async function homePage(el, ctx) {
     <input type="search" placeholder="Tìm mã phiếu, số phiếu, tiêu đề, nội dung…" value="${q.q || ''}" data-f="q">
     <select data-f="template_id"><option value="">Mọi quy trình</option>${tpls.map((t) => html`<option value="${t.id}" ${String(t.id) === q.template_id ? raw('selected') : ''}>${t.name}</option>`)}</select>
     ${tagList.length || q.tag ? html`<select data-f="tag"><option value="">Mọi nhãn</option>${tagList.map((t) => html`<option value="${t.tag}" ${t.tag === q.tag ? raw('selected') : ''}>${t.tag} (${t.count})</option>`)}</select>` : ''}
-    <div class="ml-auto row"><span class="small muted">${rows.length} phiếu</span><button class="btn sm" data-act="csv">${icon('download', 'sm')} CSV</button></div></div>
-  ${jobTable(rows)}`);
+    <div class="ml-auto row"><span class="small muted">${rows.length} phiếu</span><button class="btn sm" data-act="csv">${icon('download', 'sm')} Xuất Excel</button></div></div>
+  ${bulkOk ? html`<div class="row wrap mb"><span class="small muted">Chọn tối đa 20 phiếu đang xử lý để chuyển bước hoặc kéo ngược cùng lúc. Đã chọn <b data-selcount>0</b>.</span>
+    <button class="btn sm ml-auto" data-bulk="back" disabled>${icon('undo', 'sm')} Kéo ngược hàng loạt</button><button class="btn sm primary" data-bulk="forward" disabled>${icon('arrow-right', 'sm')} Chuyển bước hàng loạt</button></div>` : ''}
+  ${jobTable(rows, true, bulkOk)}`);
   $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value }, { replace: true })));
   $('[data-tpls]', el).addEventListener('toggle', (e) => history.replaceState(null, '', link({ tpl: e.target.open ? '' : '0' })));
-  on(el, 'click', '[data-jid]', (e, t) => ctx.navigate(`/workflow/jobs/${t.dataset.jid}`));
-  on(el, 'click', '[data-act=csv]', () => download(`/api/workflow/jobs${qs({ ...filter, format: 'csv' })}`));
+  on(el, 'click', '[data-jid]', (e, t) => { if (e.target.closest('[data-sel]') || e.target.closest('td:first-child input')) return; ctx.navigate(`/workflow/jobs/${t.dataset.jid}`); });
+  on(el, 'click', '[data-act=csv]', () => download(`/api/workflow/jobs${qs({ ...filter, format: 'xlsx' })}`));
   const refresh = () => ctx.setQuery({}, { replace: true });
+  const lk = $('[data-lookup]', el);
+  lk.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookupCode(lk.value, ctx.navigate); } });
+  if (bulkOk) bindBulk(el, refresh);
   on(el, 'click', '[data-act=seed]', () => seedBase(refresh));
   on(el, 'click', '[data-act=admin]', (e, b) => dropdownMenu(b, [
     meta.canManageTemplates ? { label: 'Thiết kế quy trình mới', icon: 'plus', href: '#/workflow/design' } : null,
@@ -458,6 +552,7 @@ function kcard(j, me, canManage) {
 }
 
 async function boardPage(el, ctx) {
+  loadStyles();
   const tid = ctx.params.id;
   const meta = await getMeta();
   const t = await api.get(`/workflow/templates/${tid}`);
@@ -469,7 +564,10 @@ async function boardPage(el, ctx) {
     sub: html`${t.department_name || ''}${t.is_active ? '' : html`, ${badge('Ngừng sử dụng', 'gray')}`}, ${t.steps.length} bước, ${t.field_count} trường${t.counter_enabled ? `, bộ đếm: số tiếp theo ${t.counter_next}` : ''}`,
     actions: html`<div class="btn-group"><button class="btn sm ${view === 'kanban' ? 'active' : ''}" data-view="kanban">${icon('columns', 'sm')} Kanban</button>
       <button class="btn sm ${view === 'list' ? 'active' : ''}" data-view="list">${icon('list', 'sm')} Danh sách</button>
-      <button class="btn sm ${view === 'stats' ? 'active' : ''}" data-view="stats">${icon('bar-chart', 'sm')} Thống kê</button></div>
+      <button class="btn sm ${view === 'stats' ? 'active' : ''}" data-view="stats">${icon('bar-chart', 'sm')} Thống kê</button>
+      <button class="btn sm ${view === 'report' ? 'active' : ''}" data-view="report">${icon('activity', 'sm')} Báo cáo</button></div>
+      <button class="btn" data-act="visits-xlsx" title="Xuất Excel thời gian vào, ra, thời lượng từng bước và số lần kéo ngược">${icon('download', 'sm')} Lịch sử bước</button>
+      ${meta.canManageTemplates ? html`<button class="btn" data-act="print-tpls" title="Mẫu in Word của quy trình">${icon('printer', 'sm')} Mẫu in</button>` : ''}
       ${t.can_import ? html`<a class="btn" href="#/workflow/import?template_id=${t.id}">${icon('upload', 'sm')} Nhập CSV</a>` : ''}
       ${t.can_manage_jobs ? html`<button class="btn" data-act="archive-bulk" title="Lưu trữ các phiếu đã kết thúc trước một ngày">${icon('archive', 'sm')} Lưu trữ phiếu</button>` : ''}
       ${meta.canManageTemplates ? html`<a class="btn" href="#/workflow/design/${t.id}">${icon('edit', 'sm')} Thiết kế</a>` : ''}
@@ -500,15 +598,36 @@ async function boardPage(el, ctx) {
     const rows = await api.get('/workflow/jobs', { template_id: t.id, tab, q: ctx.query.q, scope: ctx.query.scope || '' });
     body = html`<div class="filters"><input type="search" placeholder="Tìm phiếu…" value="${ctx.query.q || ''}" data-f="q">
       <select data-f="tab">${TABS.map(([k, l]) => html`<option value="${k}" ${tab === k ? raw('selected') : ''}>${l}</option>`)}<option value="cancelled" ${tab === 'cancelled' ? raw('selected') : ''}>Đã hủy</option></select>
-      <div class="ml-auto row"><span class="small muted">${rows.length} phiếu</span><button class="btn sm" data-act="csv">${icon('download', 'sm')} Xuất CSV kèm trường dữ liệu</button></div></div>
+      <div class="ml-auto row"><span class="small muted">${rows.length} phiếu</span><button class="btn sm" data-act="csv">${icon('download', 'sm')} Xuất Excel kèm trường dữ liệu</button></div></div>
       ${jobTable(rows, false)}`;
+  } else if (view === 'report') {
+    const from = ctx.query.from || ''; const to = ctx.query.to || '';
+    const d = await api.get(`/workflow/templates/${t.id}/report`, { from, to });
+    const T = d.totals;
+    const maxR = Math.max(1, ...d.funnel.map((x) => x.reached));
+    body = html`<div class="filters"><label>Phiếu tạo từ <input type="date" value="${from}" data-f="from"></label><label>đến <input type="date" value="${to}" data-f="to"></label>
+      <div class="ml-auto"><button class="btn sm" data-act="report-xlsx">${icon('download', 'sm')} Xuất Excel báo cáo</button></div></div>
+      <div class="small muted mb">Tổng ${T.total} phiếu: ${T.active} đang xử lý, ${T.done} hoàn thành${T.done_pct !== null ? ` (${fmtNum(T.done_pct, 1)}%)` : ''}, ${T.failed} thất bại${T.fail_pct !== null ? ` (${fmtNum(T.fail_pct, 1)}%)` : ''}, ${T.cancelled} đã hủy.</div>
+      <div class="card mb"><div class="card-head">${icon('filter', 'sm')}<h3>Phễu chuyển đổi giữa các bước</h3></div><div class="card-body tight"><div class="table-wrap" style="border:0;box-shadow:none"><table class="table">
+        <thead><tr><th>Bước</th><th style="min-width:220px">Số phiếu đã đến bước</th><th class="num">% tổng</th><th class="num">% từ bước trước</th><th class="num">Đang ở bước</th><th class="num">Thất bại</th><th class="num">Hoàn thành</th><th class="num">Kéo ngược</th></tr></thead>
+        <tbody>${d.funnel.map((x) => html`<tr><td>${stepTitle(x)}${x.deleted ? html` ${badge('đã xóa', 'gray')}` : ''}</td>
+          <td><div class="row">${progressBar((x.reached / maxR) * 100)}<span class="small nowrap">${x.reached}</span></div></td>
+          <td class="num">${x.pct_total === null ? '—' : `${fmtNum(x.pct_total, 1)}%`}</td><td class="num ${x.conversion !== null && x.conversion < 50 ? 'text-danger' : ''}">${x.conversion === null ? '—' : `${fmtNum(x.conversion, 1)}%`}</td>
+          <td class="num">${x.at_step}</td><td class="num ${x.failed_here ? 'text-danger' : ''}">${x.failed_here}</td><td class="num">${x.done_here}</td><td class="num ${x.backs ? 'text-warning' : ''}">${x.backs}</td></tr>`)}</tbody></table></div></div></div>
+      <div class="grid c2 mb"><div class="card"><div class="card-head">${icon('clock', 'sm')}<h3>Thời gian trung bình theo bước và người</h3></div><div class="card-body tight">
+        ${d.by_step_user.length ? html`<div class="table-wrap" style="border:0;box-shadow:none;max-height:420px;overflow:auto"><table class="table"><thead><tr><th>Bước</th><th>Người xử lý</th><th class="num">Lượt</th><th class="num">TG TB</th><th class="num">Trễ hạn</th></tr></thead>
+          <tbody>${d.by_step_user.map((x) => html`<tr><td class="small">${stepTitle({ step_no: x.step_no, name: x.step_name })}</td><td>${userCell(x.user_id)}</td><td class="num">${x.n}</td><td class="num nowrap">${fmtHours(x.avg_hours)}</td><td class="num ${x.late ? 'text-danger' : ''}">${x.late}</td></tr>`)}</tbody></table></div>`
+    : html`<div class="muted small" style="padding:8px 16px">Chưa có lượt xử lý đã kết thúc</div>`}</div></div>
+        <div class="card"><div class="card-head">${icon('x', 'sm')}<h3>Lý do thất bại</h3></div><div class="card-body">
+        ${d.fail_reasons.length ? d.fail_reasons.map((x) => html`<div class="bar-row"><span>${x.reason}</span>${progressBar(x.pct || 0, 'red')}<span class="num">${x.count} (${fmtNum(x.pct || 0, 1)}%)</span></div>
+          <div class="small muted mb">${x.steps.map((y) => `${y.name}: ${y.count}`).join(', ')}</div>`) : html`<div class="muted small">Không có phiếu thất bại trong kỳ</div>`}</div></div></div>`;
   } else {
     const from = ctx.query.from || ''; const to = ctx.query.to || '';
     const s = await api.get(`/workflow/templates/${t.id}/stats`, { from, to });
     const maxH = Math.max(1, ...s.steps.map((x) => x.avg_hours || 0));
     const card = (ic, val, lbl, tone = '') => html`<div class="card stat ${tone}"><div class="ic">${icon(ic)}</div><div><div class="val">${val}</div><div class="lbl">${lbl}</div></div></div>`;
     body = html`<div class="filters"><label>Phiếu tạo từ <input type="date" value="${from}" data-f="from"></label><label>đến <input type="date" value="${to}" data-f="to"></label>
-      <div class="ml-auto"><button class="btn sm" data-act="stats-csv">${icon('download', 'sm')} Xuất CSV</button></div></div>
+      <div class="ml-auto"><button class="btn sm" data-act="stats-csv">${icon('download', 'sm')} Xuất Excel</button></div></div>
       <div class="grid mb" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
         ${card('workflow', s.totals.total, 'Tổng số phiếu')}${card('activity', s.totals.active, 'Đang xử lý', 'tone-cyan')}
         ${card('check', s.totals.done, `Hoàn thành, TB ${fmtHours(s.totals.avg_total_hours)}/phiếu`, 'tone-green')}
@@ -525,8 +644,12 @@ async function boardPage(el, ctx) {
   on(el, 'click', '[data-view]', (e, b) => ctx.setQuery({ view: b.dataset.view }, { replace: true }));
   on(el, 'click', '[data-jid]', (e, c) => ctx.navigate(`/workflow/jobs/${c.dataset.jid}`));
   on(el, 'click', '[data-act=new]', async () => { const r = await openJobForm({ template: t }); if (r) ctx.navigate(`/workflow/jobs/${r.id}`); });
-  on(el, 'click', '[data-act=csv]', () => download(`/api/workflow/jobs${qs({ template_id: t.id, tab: ctx.query.tab || 'all', q: ctx.query.q, format: 'csv' })}`));
-  on(el, 'click', '[data-act=stats-csv]', () => download(`/api/workflow/templates/${t.id}/stats${qs({ from: ctx.query.from, to: ctx.query.to, format: 'csv' })}`));
+  on(el, 'click', '[data-act=csv]', () => download(`/api/workflow/jobs${qs({ template_id: t.id, tab: ctx.query.tab || 'all', q: ctx.query.q, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=stats-csv]', () => download(`/api/workflow/templates/${t.id}/stats${qs({ from: ctx.query.from, to: ctx.query.to, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=report-xlsx]', () => download(`/api/workflow/templates/${t.id}/report${qs({ from: ctx.query.from, to: ctx.query.to, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=visits-xlsx]', () => download(`/api/workflow/templates/${t.id}/visits-export${qs({ from: ctx.query.from, to: ctx.query.to })}`));
+  on(el, 'click', '[data-act=print-tpls]', () => printTemplatesDialog({ title: `Mẫu in Word: ${t.name}`, listUrl: `/workflow/templates/${t.id}/print-templates`, sampleUrl: `/workflow/templates/${t.id}/print-templates/sample`,
+    createUrl: `/workflow/templates/${t.id}/print-templates`, itemUrl: (pid) => `/workflow/print-templates/${pid}`, allowComments: true }));
   on(el, 'click', '[data-act=archive-bulk]', async () => {
     const r = await formModal({
       title: `Lưu trữ phiếu đã kết thúc: ${t.name}`, size: 'sm', submitText: 'Lưu trữ',
@@ -580,7 +703,10 @@ async function boardPage(el, ctx) {
 // Chi tiết phiếu
 // =====================================================================================================================
 async function jobPage(el, ctx) {
+  loadStyles();
+  await getMeta();
   const j = await api.get(`/workflow/jobs/${ctx.params.id}`);
+  const hiddenSet = new Set(j.hidden_fields || []);
   ctx.setTitle(`${j.code} – ${j.title}`);
   const p = j.perm;
   const fm = j.files_meta || {};
@@ -638,7 +764,7 @@ async function jobPage(el, ctx) {
   const total = (fs) => fs.filter((f) => f.type !== 'title').length;
   const stepSection = ({ s, fields }) => {
     const st = stepState(s);
-    const editable = st === 'current' && p.edit_step;
+    const editable = (st === 'current' && p.edit_step) || (st === 'passed' && p.edit_prev);
     const reqMiss = fields.filter((f) => f.type !== 'title' && f.required && isEmptyVal(f, j.data[f.key], fm)).length;
     return html`<details class="mb" data-stepsec="${s.id}" ${st === 'current' || st === 'stopped' ? raw('open') : ''} style="border:1px solid var(--border);border-radius:8px;${st === 'future' ? 'opacity:.75' : ''}">
       <summary style="cursor:pointer;padding:8px 12px" class="row wrap"><b>Bước ${stepTitle(s)}</b> ${statusBadge(STATE_BADGE, st)}
@@ -646,7 +772,7 @@ async function jobPage(el, ctx) {
       <div style="padding:4px 12px 12px">${editable ? html`<div data-stepform="${s.id}"></div>
         <div class="row mt"><span class="small muted">Trường <span class="text-danger">*</span> đầu ra phải nhập trước khi chuyển bước; trường “vào” là đầu vào của bước.</span>
           <button class="btn primary sm ml-auto" data-savestep="${s.id}">${icon('check', 'sm')} Lưu dữ liệu bước</button></div>`
-    : fieldsGrid(fields, j.data, fm, { highlight: st === 'current' ? new Set(fields.filter((f) => missKeys.has(f.key) && isEmptyVal(f, j.data[f.key], fm)).map((f) => f.key)) : new Set() })}</div></details>`;
+    : fieldsGrid(fields, j.data, fm, { hidden: hiddenSet, highlight: st === 'current' ? new Set(fields.filter((f) => missKeys.has(f.key) && isEmptyVal(f, j.data[f.key], fm)).map((f) => f.key)) : new Set() })}</div></details>`;
   };
   const linkRow = (l) => html`<div class="list-item">${l.direction === 'to' ? html`<span class="badge blue">Chuyển tiếp đến</span>` : html`<span class="badge violet">Chuyển tiếp từ</span>`}
     <div class="grow" style="min-width:0">${l.job.hidden ? html`<span class="muted">${l.job.code}, ${l.job.template_name} (không có quyền xem)</span>`
@@ -664,11 +790,24 @@ async function jobPage(el, ctx) {
   ${active && p.handle ? missingBox(missNext, j.next_step ? `Cần nhập trước khi chuyển sang bước “${j.next_step.name}”` : 'Cần nhập trước khi hoàn thành phiếu') : ''}
   <div class="grid side"><div class="stack">
     <div class="card"><div class="card-head">${icon('file-text', 'sm')}<h3>Thông tin chung</h3>${p.edit ? html`<div class="actions"><button class="btn sm" data-act="edit">${icon('edit', 'sm')} Sửa</button></div>` : ''}</div><div class="card-body">
-      ${general.length ? fieldsGrid(general, j.data, fm, { highlight: new Set(general.filter((f) => missKeys.has(f.key)).map((f) => f.key)) }) : html`<div class="muted small">Quy trình không có trường chung</div>`}
+      ${j.general_locked ? html`<div class="small muted mb">${icon('lock', 'sm')} Thông tin chung đã khóa sau bước đầu tiên (chỉ quản lý quy trình sửa được).</div>` : ''}
+      ${general.length ? fieldsGrid(general, j.data, fm, { hidden: hiddenSet, highlight: new Set(general.filter((f) => missKeys.has(f.key)).map((f) => f.key)) }) : html`<div class="muted small">Quy trình không có trường chung</div>`}
       ${j.description ? html`<div class="mt"><div class="small muted bold">MÔ TẢ, GHI CHÚ</div><div class="pre">${textToHtml(j.description)}</div></div>` : ''}</div></div>
     ${stepGroups.length ? html`<div class="card"><div class="card-head">${icon('layers', 'sm')}<h3>Dữ liệu theo bước</h3>
       <div class="actions"><button class="btn xs ghost" data-act="open-all">Mở tất cả</button><button class="btn xs ghost" data-act="close-all">Thu gọn</button></div></div>
       <div class="card-body">${stepGroups.map(stepSection)}</div></div>` : ''}
+    ${(j.checklist || []).length || p.checklist ? html`<div class="card"><div class="card-head">${icon('check', 'sm')}<h3>Việc cần làm của bước “${cur ? cur.name : ''}” (${(j.checklist || []).filter((c) => c.done).length}/${(j.checklist || []).length})</h3>
+      ${p.checklist ? html`<div class="actions"><button class="btn sm" data-act="check-add">${icon('plus', 'sm')} Thêm việc</button></div>` : ''}</div><div class="card-body">
+      ${cur && cur.config && cur.config.checklist_required ? html`<div class="small muted mb">Phải hoàn thành hết việc cần làm trước khi chuyển bước hoặc hoàn thành phiếu.</div>` : ''}
+      ${(j.checklist || []).length ? html`<div class="wf-checklist">${j.checklist.map((c) => html`<label class="check"><input type="checkbox" data-check="${c.id}" ${c.done ? raw('checked') : ''} ${p.checklist ? '' : raw('disabled')}>
+        <span class="${c.done ? 'muted' : ''}" style="${c.done ? 'text-decoration:line-through' : ''}">${c.content}</span>${c.done && c.done_at ? html` <span class="small muted">(${userName(c.done_by)}, ${fmtDateTime(c.done_at)})</span>` : ''}</label>`)}</div>`
+    : html`<div class="muted small">Chưa có việc cần làm</div>`}</div></div>` : ''}
+    ${(j.request_links || []).length || p.link_request ? html`<div class="card"><div class="card-head">${icon('send', 'sm')}<h3>Đề xuất liên kết (${(j.request_links || []).length})</h3>
+      ${p.link_request ? html`<div class="actions"><button class="btn sm" data-act="link-req">${icon('link', 'sm')} Liên kết đề xuất</button></div>` : ''}</div><div class="card-body tight">
+      ${(j.request_links || []).length ? html`<div class="list">${j.request_links.map((l) => html`<div class="list-item">${l.request.hidden ? html`<span class="muted">${l.request.title}</span>`
+    : html`<div class="grow"><a href="#/requests/${l.request.id}">${l.request.code || ''} ${l.request.title}</a><div class="small muted">${l.request.type_name || ''}, ${l.request.status_label || ''}${l.note ? `, ${l.note}` : ''}</div></div>`}
+        ${p.link_request ? html`<button class="btn xs ghost" data-unlink-req="${l.link_id}" title="Bỏ liên kết">${icon('x', 'sm')}</button>` : ''}</div>`)}</div>`
+    : html`<div class="muted small" style="padding:8px 16px">Chưa liên kết với đề xuất nào</div>`}</div></div>` : ''}
     ${j.links.length ? html`<div class="card"><div class="card-head">${icon('git-merge', 'sm')}<h3>Phiếu liên kết (chuyển tiếp)</h3></div><div class="card-body tight"><div class="list">${j.links.map(linkRow)}</div></div></div>` : ''}
     <div class="card"><div class="card-head">${icon('git-merge', 'sm')}<h3>Lịch sử chuyển bước</h3></div><div class="card-body tight">
       <div class="table-wrap" style="border:0;box-shadow:none"><table class="table"><thead><tr><th>Bước</th><th>Người xử lý</th><th>Nhận lúc</th><th>Thời gian</th><th>Kết quả</th></tr></thead><tbody>
@@ -698,6 +837,7 @@ async function jobPage(el, ctx) {
       <div class="k">Người theo dõi</div><div>${j.followers.length ? avatars(j.followers, 8) : html`<span class="muted">—</span>`}${p.followers ? html` <button class="btn xs ghost" data-act="followers">${icon('edit', 'sm')}</button>` : ''}</div>
     </div></div>
     <div class="card card-body" data-files></div>
+    ${p.esign || (j.esign_docs || []).length ? esignCardHtml({ docs: j.esign_docs, signLabel: p.handle ? 'Ký và chuyển bước' : 'Ký', note: p.esign ? 'Bước hiện tại cho phép trình ký điện tử: khóa tệp PDF rồi bấm “Trình ký”.' : '' }) : ''}
     <div class="card"><div class="card-head">${icon('clock', 'sm')}<h3>Nhật ký phiếu</h3></div><div class="card-body" style="max-height:420px;overflow:auto">${historyTimeline(j.history)}</div></div>
   </div></div>`);
 
@@ -706,14 +846,16 @@ async function jobPage(el, ctx) {
   for (const { s, fields } of stepGroups) {
     const host = $(`[data-stepform="${s.id}"]`, el);
     if (!host) continue;
-    forms[s.id] = { form: renderFields(host, toForm(fields, j.data, fm), toValues(fields, j.data)), fields };
-    bindMoney(host, fields);
+    const editable = fields.filter((f) => !hiddenSet.has(f.key));
+    forms[s.id] = { form: renderFields(host, toForm(editable, j.data, fm), toValues(editable, j.data)), fields: editable, host };
+    mountExtraFields(host, editable, { apiBase: '/workflow', hasTables: !!(metaCache && metaCache.hasTables), data: j.data, allFields: j.fields });
   }
   on(el, 'click', '[data-savestep]', async (e, b) => {
     const f = forms[b.dataset.savestep];
     if (!f) return;
+    if (f.host._xw && !f.host._xw.validate()) { toast('Vui lòng kiểm tra dữ liệu nhập', 'warning'); return; }
     b.disabled = true;
-    try { await api.put(`/workflow/jobs/${j.id}`, { data: collect(f.form.getValues(), f.fields) }); toast('Đã lưu dữ liệu bước', 'success'); reload(); } catch (err) { toastError(err); b.disabled = false; }
+    try { await api.put(`/workflow/jobs/${j.id}`, { data: collect(f.form.getValues(), f.fields, f.host) }); toast('Đã lưu dữ liệu bước', 'success'); reload(); } catch (err) { toastError(err); b.disabled = false; }
   });
   on(el, 'click', '[data-act=open-all]', () => $$('[data-stepsec]', el).forEach((d) => { d.open = true; }));
   on(el, 'click', '[data-act=close-all]', () => $$('[data-stepsec]', el).forEach((d) => { d.open = false; }));
@@ -731,6 +873,46 @@ async function jobPage(el, ctx) {
   }
 
   const done = (r, msg) => { if (r) { toast(msg, 'success'); reload(); } };
+  // Việc cần làm
+  on(el, 'change', '[data-check]', async (e, c) => {
+    try { await api.put(`/workflow/jobs/${j.id}/checklist/${c.dataset.check}`, { done: c.checked }); reload(); } catch (err) { toastError(err); c.checked = !c.checked; }
+  });
+  on(el, 'click', '[data-act=check-add]', async () => {
+    const content = await promptDialog({ title: 'Thêm việc cần làm', label: 'Nội dung việc', required: true });
+    if (content) { try { await api.post(`/workflow/jobs/${j.id}/checklist`, { content }); reload(); } catch (err) { toastError(err); } }
+  });
+  // Liên kết đề xuất
+  on(el, 'click', '[data-act=link-req]', async () => {
+    const t = await pickLinkTarget({ title: 'Liên kết phiếu với đề xuất', types: ['request'] });
+    if (t) { try { await api.post(`/workflow/jobs/${j.id}/link-request`, { request_id: t.target_id, note: t.note }); toast('Đã liên kết đề xuất', 'success'); reload(); } catch (err) { toastError(err); } }
+  });
+  on(el, 'click', '[data-unlink-req]', async (e, b) => {
+    if (!(await confirmDialog('Bỏ liên kết với đề xuất này?', { okText: 'Bỏ liên kết' }))) return;
+    try { await api.del(`/workflow/jobs/${j.id}/link-request/${b.dataset.unlinkReq}`); toast('Đã bỏ liên kết', 'success'); reload(); } catch (err) { toastError(err); }
+  });
+  // Ký điện tử: khóa tệp, trình ký ở bước được phép, ký (và chuyển bước)
+  bindEsign(el, {
+    base: `/workflow/jobs/${j.id}`, entity: 'workflow_job', entityId: j.id, locked: j.locked_files, canLock: p.lock_files, canCreate: p.esign, reload,
+    defaultSigners: [j.assignee_id].filter(Boolean), defaultTitle: `${j.code}: ${j.title}`.slice(0, 300),
+    onSign: async (docId) => {
+      const d = (j.esign_docs || []).find((y) => y.id === docId);
+      const canFwd = p.handle && !!j.next_step;
+      const r = await formModal({
+        title: canFwd ? 'Ký và chuyển bước' : 'Ký điện tử', size: 'sm', submitText: canFwd ? 'Ký và chuyển bước' : 'Ký',
+        intro: html`<div class="small muted">Ký hồ sơ <b>${d ? d.code : ''}</b>${canFwd ? html` rồi chuyển phiếu sang bước “${j.next_step.name}”` : ''}. Nhập mật khẩu đăng nhập để xác thực chữ ký.</div>`,
+        values: { forward: canFwd, assignee_id: j.next_step ? j.next_step.default_assignee_id : null },
+        fields: [
+          ...(canFwd ? [{ name: 'forward', label: 'Chuyển bước', type: 'checkbox', checkLabel: 'Chuyển bước ngay sau khi ký' },
+            { name: 'assignee_id', label: 'Người xử lý bước tiếp theo', type: 'user', full: true }] : []),
+          { name: 'note', label: 'Ghi chú', type: 'textarea', rows: 2, full: true },
+          { name: 'password', label: 'Mật khẩu đăng nhập', type: 'password', required: true, full: true, autocomplete: 'current-password' },
+        ],
+        onSubmit: (v) => api.post(`/workflow/jobs/${j.id}/sign-forward`, { esign_doc_id: docId, password: v.password, note: v.note || null, forward: !!v.forward, assignee_id: v.assignee_id || null }),
+      });
+      if (r) { toast(r.forwarded ? 'Đã ký và chuyển bước' : 'Đã ký điện tử', 'success'); reload(); }
+    },
+  });
+  const printDocx = (b) => dropdownMenu(b, (j.print_templates || []).map((t) => ({ label: `${t.name}${t.include_comments ? ' (kèm thảo luận)' : ''}`, icon: 'download', onClick: () => download(`/api/workflow/jobs/${j.id}/print/${t.id}`) })));
   on(el, 'click', '[data-act=forward]', async () => done(await forwardDialog(j), 'Đã chuyển bước'));
   on(el, 'click', '[data-act=back]', async () => done(await backDialog(j), 'Đã trả về bước trước'));
   on(el, 'click', '[data-act=complete]', async () => done(await completeDialog(j), 'Phiếu đã hoàn thành'));
@@ -757,10 +939,13 @@ async function jobPage(el, ctx) {
     title: `Sửa thông tin chung ${j.code}`, size: 'lg',
     values: { title: j.title, description: j.description, urgent: !!j.urgent, ...toValues(general, j.data) },
     fields: [{ name: 'title', label: 'Tiêu đề phiếu', required: true, full: true }, { name: 'urgent', label: 'Mức độ', type: 'checkbox', checkLabel: 'Khẩn' },
-      ...(general.length ? [{ type: 'section', label: 'Thông tin chung' }, ...toForm(general, j.data, fm)] : []),
+      ...(general.length ? [{ type: 'section', label: 'Thông tin chung' }, ...toForm(general.filter((f) => !hiddenSet.has(f.key)), j.data, fm)] : []),
       { name: 'description', label: 'Mô tả, ghi chú', type: 'textarea', rows: 3 }],
-    onChange: (v, form) => bindMoney(form.container, general),
-    onSubmit: (v) => api.put(`/workflow/jobs/${j.id}`, { title: v.title, description: v.description, urgent: !!v.urgent, data: collect(v, general) }),
+    onChange: mountX(general.filter((f) => !hiddenSet.has(f.key)), j.data, j.fields),
+    onSubmit: (v, form) => {
+      if (!xValid(form)) throw new Error('Vui lòng nhập đủ các trường bắt buộc');
+      return api.put(`/workflow/jobs/${j.id}`, { title: v.title, description: v.description, urgent: !!v.urgent, data: collect(v, general.filter((f) => !hiddenSet.has(f.key)), form.container) });
+    },
   }), 'Đã lưu');
   on(el, 'click', '[data-act=edit]', editGeneral);
   const giveTask = async () => {
@@ -799,6 +984,8 @@ async function jobPage(el, ctx) {
     p.archive ? { label: 'Lưu trữ phiếu', icon: 'archive', onClick: () => archive(true) } : null,
     p.unarchive ? { label: 'Bỏ lưu trữ', icon: 'archive', onClick: () => archive(false) } : null,
     { label: 'In phiếu quy trình', icon: 'printer', href: `#/workflow/jobs/${j.id}/print` },
+    (j.print_templates || []).length ? { label: 'In theo mẫu Word…', icon: 'file', onClick: () => printDocx(b) } : null,
+    p.link_request ? { label: 'Liên kết với đề xuất', icon: 'link', onClick: () => $('[data-act=link-req]', el).click() } : null,
     { label: 'Sao chép liên kết', icon: 'link', onClick: () => { navigator.clipboard.writeText(`${location.origin}/#/workflow/jobs/${j.id}`); toast('Đã sao chép liên kết', 'success'); } },
     p.fail || p.cancel ? { sep: true } : null,
     p.fail ? { label: 'Đánh dấu thất bại…', icon: 'x', danger: true, onClick: async () => done(await failDialog(j), 'Đã đánh dấu phiếu thất bại') } : null,
@@ -815,6 +1002,7 @@ async function jobPage(el, ctx) {
 const ioLabel = { input: 'Đầu vào', output: 'Đầu ra' };
 
 async function designPage(el, ctx) {
+  loadStyles();
   const meta = await getMeta();
   if (!meta.canManageTemplates) { el.innerHTML = String(html`<div class="card">${empty('Bạn không có quyền thiết kế quy trình', 'lock')}</div>`); return; }
   const id = ctx.params.id;
@@ -829,10 +1017,14 @@ async function designPage(el, ctx) {
   if (!isNew) t = await api.get(`/workflow/templates/${id}`);
   ctx.setTitle(isNew ? 'Thiết kế quy trình mới' : `Thiết kế: ${t.name}`);
   const S = {
-    steps: t.steps.map((s) => ({ ...s, followers: s.followers || [], follower_depts: s.follower_depts || [], _u: uid() })),
-    fields: t.fields.map((f) => ({ ...f, options: Array.isArray(f.options) ? f.options.join('\n') : (f.options || ''), _u: uid(), _manual: true })),
+    steps: t.steps.map((s) => ({ ...s, followers: s.followers || [], follower_depts: s.follower_depts || [], config: JSON.parse(JSON.stringify(s.config || {})), _u: uid() })),
+    fields: t.fields.map((f) => ({ ...f, options: Array.isArray(f.options) ? f.options.join('\n') : (f.options || ''),
+      columns: (f.columns || []).map((c) => ({ ...c, options: Array.isArray(c.options) ? c.options.join('\n') : (c.options || '') })),
+      secure: f.secure ? { users: [...(f.secure.users || [])], steps: [...(f.secure.steps || [])] } : null, _u: uid(), _manual: true })),
     start: t.start_step_key || '',
+    emails: JSON.parse(JSON.stringify(((t.options || {}).email_rules) || [])),
   };
+  const openCfg = new Set();
   const openGroups = new Set(['']);
   el.innerHTML = String(html`${pageHead({
     crumbs: html`<a href="#/workflow">Quy trình</a>${isNew ? '' : html` › <a href="#/workflow/templates/${t.id}">${t.name}</a>`}`,
@@ -844,7 +1036,10 @@ async function designPage(el, ctx) {
   })}
   <div class="stack">
     <div class="card"><div class="card-head">${icon('settings', 'sm')}<h3>Thông tin chung</h3></div><div class="card-body" data-general></div></div>
-    <details class="card"><summary class="card-head" style="cursor:pointer">${icon('shield', 'sm')}<h3>Phân quyền, Bộ đếm số phiếu, Lý do thất bại, Chuyển tiếp</h3></summary><div class="card-body" data-adv></div></details>
+    <details class="card"><summary class="card-head" style="cursor:pointer">${icon('shield', 'sm')}<h3>Phân quyền, Bộ đếm số phiếu, Lý do thất bại, Chuyển tiếp, Kiểm soát sửa và kéo ngược</h3></summary><div class="card-body" data-adv></div></details>
+    <details class="card"><summary class="card-head" style="cursor:pointer">${icon('mail', 'sm')}<h3>Email theo sự kiện bước (${S.emails.length})</h3></summary><div class="card-body">
+      <div class="small muted mb">Gửi email cho người liên quan khi phiếu vào bước, hoàn thành, thất bại, quá hạn. Chỉ gửi khi quản trị đã cấu hình máy chủ thư (SMTP)${meta.mailConfigured ? '' : ' — hiện chưa cấu hình'}.
+        Nội dung chỉ dùng các biến thông tin chung của phiếu (không gồm dữ liệu trường): ${(meta.emailVars || []).map((v) => `{{${v}}}`).join(', ')}.</div><div data-emails></div></div></details>
     <div class="card"><div class="card-head">${icon('git-merge', 'sm')}<h3>Các bước xử lý</h3></div><div class="card-body">
       <div class="small muted mb">Phiếu đi tuần tự qua các bước. Khi chuyển bước, người xử lý được chọn mặc định theo cấu hình và có thể đổi.
         “Bước bắt đầu”: bước phiếu mới được đặt vào (các bước trước đó dùng khi trả về, VD bước “Hồ sơ vướng mắc”).
@@ -881,23 +1076,101 @@ async function designPage(el, ctx) {
     { type: 'section', label: 'Thất bại và chuyển tiếp' },
     { name: 'fail_reasons', label: 'Lý do thất bại (mỗi dòng một lý do)', type: 'textarea', rows: 3, help: 'Luôn có thêm lựa chọn “Khác” (bắt buộc ghi chú). Để trống: nhập lý do tự do.' },
     { name: 'forwards', label: 'Được chuyển tiếp sang quy trình', type: 'checks', options: others.map((x) => ({ value: x.id, label: x.name })), help: 'Từ phiếu bấm “Chuyển tiếp” → tạo phiếu ở quy trình đích, sao chép trường cùng mã hoặc cùng tên' },
+    { type: 'section', label: 'Kiểm soát sửa, kéo ngược, lưu trữ' },
+    { name: 'opt_lock_general', label: 'Thông tin chung', type: 'checkbox', checkLabel: 'Khóa sửa thông tin chung khi phiếu đã chuyển khỏi bước đầu tiên (quản lý quy trình vẫn sửa được)' },
+    { name: 'opt_prev_edit', label: 'Sửa trường của các bước trước', type: 'select', required: true, options: Object.entries(meta.prevEdit || {}).map(([k, l]) => ({ value: k, label: l })) },
+    { name: 'opt_back_mode', label: 'Kéo ngược phiếu về bước trước', type: 'select', required: true, options: Object.entries(meta.backModes || {}).map(([k, l]) => ({ value: k, label: l })) },
+    { name: 'opt_auto_archive_days', label: 'Tự lưu trữ phiếu đã kết thúc sau (ngày)', type: 'number', min: 0, max: 3650, help: 'Để trống hoặc 0: không tự lưu trữ. Áp dụng cho phiếu hoàn thành, thất bại, đã hủy.' },
   ], {
     managers: t.managers || [], create_depts: (t.create_depts || []).map(String), view_depts: (t.view_depts || []).map(String),
     counter_enabled: !!t.counter_enabled, counter_pattern: t.counter_pattern || meta.defaultCounterPattern, counter_next: t.counter_next || 1, counter_reset: t.counter_reset || 'none',
     fail_reasons: (t.fail_reasons || []).join('\n'), forwards: (t.forwards || []).map(String),
+    opt_lock_general: !!(t.options || {}).lock_general, opt_prev_edit: (t.options || {}).prev_edit || 'locked', opt_back_mode: (t.options || {}).back_mode || 'any',
+    opt_auto_archive_days: (t.options || {}).auto_archive_days || '',
   });
+
+  // ---------------------------------------------------------------- Email theo sự kiện bước
+  const emailsHost = $('[data-emails]', el);
+  function renderEmails() {
+    emailsHost.innerHTML = String(html`${S.emails.map((r, i) => html`<div class="card card-body mb wf-mail" data-mi="${i}">
+      <div class="row wrap small"><select data-m="event" style="width:auto">${Object.entries(meta.emailEvents || {}).map(([k, l]) => html`<option value="${k}" ${r.event === k ? raw('selected') : ''}>${l}</option>`)}</select>
+        <select data-m="step_key" style="width:auto"><option value="">Mọi bước</option>${S.steps.map((st, k) => html`<option value="${st.step_key}" ${r.step_key === st.step_key ? raw('selected') : ''}>Bước ${k + 1}. ${st.name || ''}</option>`)}</select>
+        <span class="muted">gửi cho</span>${Object.entries(meta.emailTo || {}).map(([k, l]) => html`<label class="check small"><input type="checkbox" data-m="to" value="${k}" ${(r.to || []).includes(k) ? raw('checked') : ''}> ${l}</label>`)}
+        <label class="check small"><input type="checkbox" data-m="active" ${r.active !== false ? raw('checked') : ''}> Đang dùng</label>
+        <button type="button" class="btn xs ghost ml-auto" data-m-del>${icon('trash', 'sm')}</button></div>
+      <input data-m="subject" value="${r.subject || ''}" placeholder="Tiêu đề thư, VD: Phiếu {{ma_phieu}} chuyển đến bước {{buoc}}" style="margin-top:6px">
+      <textarea data-m="body" rows="2" placeholder="Nội dung, VD: Đề nghị {{nguoi_xu_ly}} xử lý phiếu {{tieu_de}} trước {{han_buoc}}." style="margin-top:6px">${r.body || ''}</textarea></div>`)}
+      <button type="button" class="btn xs" data-m-add>${icon('plus', 'sm')} Thêm mẫu email</button>`);
+  }
+  const mOf = (n) => S.emails[Number(n.closest('[data-mi]').dataset.mi)];
+  emailsHost.addEventListener('input', (e) => { const k = e.target.dataset.m; if (['subject', 'body'].includes(k)) mOf(e.target)[k] = e.target.value; });
+  emailsHost.addEventListener('change', (e) => {
+    const k = e.target.dataset.m; if (!k) return;
+    const r = mOf(e.target);
+    if (k === 'to') { const set = new Set(r.to || []); if (e.target.checked) set.add(e.target.value); else set.delete(e.target.value); r.to = [...set]; }
+    else if (k === 'active') r.active = e.target.checked;
+    else if (k === 'event' || k === 'step_key') r[k] = e.target.value;
+  });
+  on(emailsHost, 'click', '[data-m-add]', () => { S.emails.push({ event: 'enter', step_key: '', to: ['assignee'], subject: 'Phiếu {{ma_phieu}} chuyển đến bước {{buoc}}', body: 'Đề nghị {{nguoi_xu_ly}} xử lý phiếu {{tieu_de}}.', active: true }); renderEmails(); });
+  on(emailsHost, 'click', '[data-m-del]', (e, b) => { S.emails.splice(Number(b.closest('[data-mi]').dataset.mi), 1); renderEmails(); });
+  renderEmails();
 
   // ---------------------------------------------------------------- Bước
   const stepsHost = $('[data-steps]', el);
   const fieldsHost = $('[data-fields]', el);
   let pickers = {};
+  let cfgEd = {};
   const syncSteps = () => {
     for (const s of S.steps) {
       const pk = pickers[s._u];
-      if (!pk) continue;
-      if (pk.assignee) s.assignee_user_id = pk.assignee.getValue();
-      if (pk.followers) s.followers = pk.followers.getValue();
+      if (pk) {
+        if (pk.assignee) s.assignee_user_id = pk.assignee.getValue();
+        if (pk.followers) s.followers = pk.followers.getValue();
+      }
+      const ce = cfgEd[s._u];
+      if (!ce) continue;
+      const c = s.config || (s.config = {});
+      if (ce.pool) c.pool_users = ce.pool.getValue();
+      (c.assign_rules || []).forEach((r, i) => { if (ce.rules[i]) { r.cond = ce.rules[i].ct.getValue(); if (ce.rules[i].up) r.assignee_user_id = ce.rules[i].up.getValue(); } });
+      (c.jumps || []).forEach((r, i) => { if (ce.jumps[i]) r.cond = ce.jumps[i].getValue(); });
+      (c.sla_rules || []).forEach((r, i) => { if (ce.sla[i]) r.cond = ce.sla[i].getValue(); });
     }
+  };
+  const condFields = () => cleanFields().filter((f) => f.key && f.label);
+  const cfgCount = (c) => (c.assign_rules || []).length + (c.jumps || []).length + (c.sla_rules || []).length + ((c.checklist || []).length ? 1 : 0) + (c.esign ? 1 : 0) + (c.assign_kind && c.assign_kind !== 'default' ? 1 : 0);
+  const assigneeSel = (r, ri) => html`<select data-k="rule_type" data-ri="${ri}" style="width:auto">${Object.entries(meta.assigneeTypes).filter(([k]) => k !== 'creator').map(([k, l]) => html`<option value="${k}" ${r.assignee_type === k ? raw('selected') : ''}>${l}</option>`)}</select>
+    ${r.assignee_type === 'user' ? html`<div style="min-width:220px;flex:1" data-rup="${ri}"></div>` : ''}
+    ${r.assignee_type === 'role' ? html`<select data-k="rule_role" data-ri="${ri}" style="width:auto"><option value="">— Vai trò —</option>${meta.roles.map((x) => html`<option value="${x.code}" ${r.assignee_role === x.code ? raw('selected') : ''}>${x.name}</option>`)}</select>` : ''}
+    ${r.assignee_type === 'department' ? html`<select data-k="rule_dept" data-ri="${ri}" style="width:auto"><option value="">— Phòng —</option>${store.depts.map((d) => html`<option value="${d.id}" ${Number(r.assignee_dept_id) === d.id ? raw('selected') : ''}>${d.name}</option>`)}</select>` : ''}`;
+  const stepCfgHtml = (s, i) => {
+    const c = s.config || (s.config = {});
+    const later = S.steps.slice(i + 1);
+    const n = cfgCount(c);
+    return html`<details style="margin-top:6px" data-cfgd="${s._u}" ${openCfg.has(s._u) ? raw('open') : ''}><summary class="small" style="cursor:pointer">Giao việc theo điều kiện, tự chuyển bước, thời hạn theo điều kiện, việc cần làm, ký điện tử${n ? ` (${n} thiết lập)` : ''}</summary>
+      <div class="wf-cfg">
+        <div class="row wrap small"><span class="muted">Kiểu giao người xử lý khi phiếu vào bước</span><select data-k="assign_kind" style="width:auto">${Object.entries(meta.assignKinds || {}).map(([k, l]) => html`<option value="${k}" ${(c.assign_kind || 'default') === k ? raw('selected') : ''}>${l}</option>`)}</select></div>
+        ${['random', 'least_busy'].includes(c.assign_kind) ? html`<div class="small muted">Nhóm người được giao (người và / hoặc thành viên phòng):</div><div data-pool="${s._u}"></div>
+          <div class="checks">${store.depts.map((d) => html`<label class="check small"><input type="checkbox" data-k="pool_dept" value="${d.id}" ${(c.pool_depts || []).map(Number).includes(d.id) ? raw('checked') : ''}> ${d.name}</label>`)}</div>` : ''}
+        ${c.assign_kind === 'owner_decides' ? html`<div class="small muted">Phiếu giao người phụ trách mặc định của bước; người phụ trách dùng “Giao lại” để phân công người xử lý.</div>` : ''}
+        <div class="section-title small">Giao người theo điều kiện (quy tắc đầu tiên thỏa được áp dụng, ưu tiên hơn kiểu giao)</div>
+        ${(c.assign_rules || []).map((r, ri) => html`<div class="wf-rule"><div data-rct="${ri}"></div><div class="row wrap small"><span class="muted">thì giao</span>${assigneeSel(r, ri)}
+          <button type="button" class="btn xs ghost ml-auto" data-rule-del="${ri}">${icon('trash', 'sm')} Bỏ</button></div></div>`)}
+        <button type="button" class="btn xs" data-rule-add>${icon('plus', 'sm')} Thêm quy tắc giao người</button>
+        <div class="section-title small">Tự chuyển bước khi phiếu vào bước này</div>
+        ${(c.jumps || []).map((jx, ji) => html`<div class="wf-rule"><div data-jct="${ji}"></div><div class="row wrap small"><span class="muted">thì chuyển ngay tới</span>
+          <select data-k="jump_to" data-ji="${ji}" style="width:auto"><option value="">— Chọn bước —</option>${later.map((x) => html`<option value="${x.step_key}" ${jx.to === x.step_key ? raw('selected') : ''}>${x.name || x.step_key}</option>`)}</select>
+          <button type="button" class="btn xs ghost ml-auto" data-jump-del="${ji}">${icon('trash', 'sm')} Bỏ</button></div></div>`)}
+        ${later.length ? html`<button type="button" class="btn xs" data-jump-add>${icon('plus', 'sm')} Thêm quy tắc tự chuyển bước</button>` : html`<div class="small muted">Bước cuối không tự chuyển</div>`}
+        <div class="section-title small">Thời hạn bước theo điều kiện (thay cho thời hạn mặc định)</div>
+        ${(c.sla_rules || []).map((x, xi) => html`<div class="wf-rule"><div data-sct="${xi}"></div><div class="row wrap small"><span class="muted">thì thời hạn</span>
+          <input type="number" min="0" max="365" data-k="sla_days" data-xi="${xi}" value="${x.days ?? ''}" style="width:80px"><span class="muted">ngày làm việc</span>
+          <button type="button" class="btn xs ghost ml-auto" data-sla-del="${xi}">${icon('trash', 'sm')} Bỏ</button></div></div>`)}
+        <button type="button" class="btn xs" data-sla-add>${icon('plus', 'sm')} Thêm thời hạn theo điều kiện</button>
+        <div class="section-title small">Việc cần làm mặc định khi phiếu vào bước</div>
+        <textarea data-k="checklist" rows="3" placeholder="Mỗi dòng một việc, VD: Kiểm tra đủ hồ sơ">${(c.checklist || []).join('\n')}</textarea>
+        <label class="check small"><input type="checkbox" data-k="checklist_required" ${c.checklist_required ? raw('checked') : ''}> Phải hoàn thành hết việc cần làm trước khi chuyển bước</label>
+        <label class="check small"><input type="checkbox" data-k="esign" ${c.esign ? raw('checked') : ''}> Cho phép trình ký điện tử tệp của phiếu ở bước này</label>
+      </div></details>`;
   };
   const fieldCount = (key) => S.fields.filter((f) => f.stage_key === key).length;
   const stepRow = (s, i) => {
@@ -922,7 +1195,8 @@ async function designPage(el, ctx) {
       <div style="margin-top:6px"><input data-k="description" value="${s.description || ''}" placeholder="Hướng dẫn xử lý tại bước (không bắt buộc)"></div>
       <div class="small muted" style="margin-top:6px">Người theo dõi bước</div><div data-sf="${s._u}"></div>
       <div class="small muted" style="margin-top:6px">Phòng theo dõi bước (mọi thành viên)</div>
-      <div class="checks">${store.depts.map((d) => html`<label class="check small"><input type="checkbox" data-k="follower_depts" value="${d.id}" ${(s.follower_depts || []).map(Number).includes(d.id) ? raw('checked') : ''}> ${d.name}</label>`)}</div></details></div>`;
+      <div class="checks">${store.depts.map((d) => html`<label class="check small"><input type="checkbox" data-k="follower_depts" value="${d.id}" ${(s.follower_depts || []).map(Number).includes(d.id) ? raw('checked') : ''}> ${d.name}</label>`)}</div></details>
+    ${stepCfgHtml(s, i)}</div>`;
   };
   function renderSteps() {
     syncSteps();
@@ -937,17 +1211,52 @@ async function designPage(el, ctx) {
       if (f) pk.followers = userPicker(f, { multi: true, value: s.followers || [], placeholder: 'Thêm người theo dõi…' });
       pickers[s._u] = pk;
     });
+    cfgEd = {};
+    S.steps.forEach((s, i) => {
+      const box = $(`[data-si="${i}"]`, stepsHost);
+      const c = s.config || {};
+      const ce = { rules: [], jumps: [], sla: [] };
+      const pool = $(`[data-pool="${s._u}"]`, box);
+      if (pool) ce.pool = userPicker(pool, { multi: true, value: c.pool_users || [], placeholder: 'Thêm người vào nhóm…' });
+      (c.assign_rules || []).forEach((r, ri) => {
+        ce.rules[ri] = { ct: condTreeEditor($(`[data-rct="${ri}"]`, box), r.cond, { getFields: condFields, kinds: ['field', 'expr', 'tag'] }) };
+        const up = $(`[data-rup="${ri}"]`, box);
+        if (up) ce.rules[ri].up = userPicker(up, { value: r.assignee_user_id, placeholder: 'Chọn người xử lý…' });
+      });
+      (c.jumps || []).forEach((r, ji) => { ce.jumps[ji] = condTreeEditor($(`[data-jct="${ji}"]`, box), r.cond, { getFields: condFields, kinds: ['field', 'expr', 'tag'] }); });
+      (c.sla_rules || []).forEach((r, xi) => { ce.sla[xi] = condTreeEditor($(`[data-sct="${xi}"]`, box), r.cond, { getFields: condFields, kinds: ['field', 'expr', 'tag'] }); });
+      cfgEd[s._u] = ce;
+    });
   }
+  stepsHost.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.cfgd) { if (d.open) openCfg.add(d.dataset.cfgd); else openCfg.delete(d.dataset.cfgd); } }, true);
+  const cfgOfNode = (n) => { const st = S.steps[sIdx(n)]; return st.config || (st.config = {}); };
+  on(stepsHost, 'click', '[data-rule-add]', (e, b) => { syncSteps(); const c = cfgOfNode(b); (c.assign_rules = c.assign_rules || []).push({ cond: null, assignee_type: 'user' }); renderSteps(); });
+  on(stepsHost, 'click', '[data-rule-del]', (e, b) => { syncSteps(); cfgOfNode(b).assign_rules.splice(Number(b.dataset.ruleDel), 1); renderSteps(); });
+  on(stepsHost, 'click', '[data-jump-add]', (e, b) => { syncSteps(); const c = cfgOfNode(b); (c.jumps = c.jumps || []).push({ cond: null, to: '' }); renderSteps(); });
+  on(stepsHost, 'click', '[data-jump-del]', (e, b) => { syncSteps(); cfgOfNode(b).jumps.splice(Number(b.dataset.jumpDel), 1); renderSteps(); });
+  on(stepsHost, 'click', '[data-sla-add]', (e, b) => { syncSteps(); const c = cfgOfNode(b); (c.sla_rules = c.sla_rules || []).push({ cond: null, days: 1 }); renderSteps(); });
+  on(stepsHost, 'click', '[data-sla-del]', (e, b) => { syncSteps(); cfgOfNode(b).sla_rules.splice(Number(b.dataset.slaDel), 1); renderSteps(); });
   const sIdx = (node) => Number(node.closest('[data-si]').dataset.si);
   stepsHost.addEventListener('input', (e) => {
     const k = e.target.dataset.k; if (!k || !e.target.closest('[data-si]')) return;
     const s = S.steps[sIdx(e.target)];
     if (k === 'name' || k === 'description') s[k] = e.target.value;
     else if (k === 'duration_days') s.duration_days = e.target.value === '' ? null : Number(e.target.value);
+    else if (k === 'checklist') (s.config || (s.config = {})).checklist = e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    else if (k === 'sla_days') { const c = s.config || {}; if (c.sla_rules && c.sla_rules[Number(e.target.dataset.xi)]) c.sla_rules[Number(e.target.dataset.xi)].days = e.target.value === '' ? '' : Number(e.target.value); }
   });
   stepsHost.addEventListener('change', (e) => {
     const k = e.target.dataset.k; if (!k || !e.target.closest('[data-si]')) return;
     const s = S.steps[sIdx(e.target)];
+    const c = s.config || (s.config = {});
+    if (k === 'assign_kind') { syncSteps(); c.assign_kind = e.target.value; renderSteps(); return; }
+    if (k === 'pool_dept') { const set = new Set((c.pool_depts || []).map(Number)); if (e.target.checked) set.add(Number(e.target.value)); else set.delete(Number(e.target.value)); c.pool_depts = [...set]; return; }
+    if (k === 'rule_type') { syncSteps(); c.assign_rules[Number(e.target.dataset.ri)].assignee_type = e.target.value; renderSteps(); return; }
+    if (k === 'rule_role') { c.assign_rules[Number(e.target.dataset.ri)].assignee_role = e.target.value; return; }
+    if (k === 'rule_dept') { c.assign_rules[Number(e.target.dataset.ri)].assignee_dept_id = Number(e.target.value) || null; return; }
+    if (k === 'jump_to') { c.jumps[Number(e.target.dataset.ji)].to = e.target.value; return; }
+    if (k === 'checklist_required' || k === 'esign') { c[k] = e.target.checked; return; }
+    if (k === 'checklist' || k === 'sla_days') return;
     if (k === 'is_final') s.is_final = e.target.checked ? 1 : 0;
     else if (k === 'start') { S.start = s.step_key; renderSteps(); }
     else if (k === 'follower_depts') {
@@ -994,9 +1303,32 @@ async function designPage(el, ctx) {
     <div class="row wrap" style="margin-top:6px;${f._x ? '' : 'display:none'}" data-more>
       <span class="small muted">Mã</span><input data-k="key" value="${f.key || ''}" style="width:170px" class="small" title="Chữ thường không dấu, số, gạch dưới — dùng khi chuyển tiếp (sao chép trường cùng mã) và nhập CSV">
       <input data-k="help" value="${f.help || ''}" placeholder="Hướng dẫn nhập (không bắt buộc)" style="flex:1;min-width:180px">
-      <span class="small muted">Nhóm</span><select data-k="stage_key" style="width:auto">${groups().map((g) => html`<option value="${g.key}" ${(f.stage_key || '') === g.key ? raw('selected') : ''}>${g.title}</option>`)}</select></div>
-    ${SELECTS.includes(f.type) ? html`<div style="margin-top:6px"><textarea data-k="options" rows="3" placeholder="Các lựa chọn — mỗi dòng một lựa chọn">${f.options || ''}</textarea></div>` : ''}</div>`;
+      <span class="small muted">Nhóm</span><select data-k="stage_key" style="width:auto">${groups().map((g) => html`<option value="${g.key}" ${(f.stage_key || '') === g.key ? raw('selected') : ''}>${g.title}</option>`)}</select>
+      ${!['title', 'file'].includes(f.type) ? html`<div class="wf-secure"><label class="check small"><input type="checkbox" data-k="secure_on" ${f.secure ? raw('checked') : ''}> ${icon('lock', 'sm')} Bảo mật trường: chỉ người hoặc người xử lý bước chỉ định được xem, nhập</label>
+        ${f.secure ? html`<div class="small muted">Người được xem:</div><div data-fsu="${f._u}"></div><div class="small muted">Người xử lý các bước:</div>
+          <div class="checks">${S.steps.map((st, k) => html`<label class="check small"><input type="checkbox" data-k="secure_step" value="${st.step_key}" ${(f.secure.steps || []).includes(st.step_key) ? raw('checked') : ''}> Bước ${k + 1}. ${st.name || ''}</label>`)}</div>` : ''}</div>` : ''}</div>
+    ${SELECTS.includes(f.type) ? html`<div style="margin-top:6px"><textarea data-k="options" rows="3" placeholder="Các lựa chọn — mỗi dòng một lựa chọn">${f.options || ''}</textarea></div>` : ''}
+    ${f.type === 'table' ? html`<div class="xf-cols"><div class="small muted mb">Các cột của bảng (cột số / số tiền có thể cộng tổng; công thức dùng tổng cột: <code>${f.key || 'ma_bang'}.ma_cot</code>)</div>
+      ${(f.columns || []).map((c, ci) => html`<div class="row wrap xf-col" data-ci="${ci}"><span class="badge gray">${ci + 1}</span>
+        <input data-ck="label" value="${c.label || ''}" placeholder="Tên cột" style="flex:1;min-width:140px">
+        <select data-ck="type" style="width:auto">${Object.entries(COL_TYPES).map(([k, l]) => html`<option value="${k}" ${c.type === k ? raw('selected') : ''}>${l}</option>`)}</select>
+        <span class="small muted">mã</span><input data-ck="key" value="${c.key || ''}" style="width:110px" class="small">
+        ${['number', 'money'].includes(c.type) ? html`<label class="check small"><input type="checkbox" data-ck="total" ${c.total !== false ? raw('checked') : ''}> Cộng tổng</label>` : ''}
+        <label class="check small"><input type="checkbox" data-ck="required" ${c.required ? raw('checked') : ''}> Bắt buộc</label>
+        <button type="button" class="btn xs ghost" data-col-del title="Xóa cột">${icon('x', 'sm')}</button>
+        ${c.type === 'select' ? html`<textarea data-ck="options" rows="2" placeholder="Các lựa chọn, mỗi dòng một lựa chọn" style="flex-basis:100%">${c.options || ''}</textarea>` : ''}</div>`)}
+      <button type="button" class="btn xs" data-col-add>${icon('plus', 'sm')} Thêm cột</button></div>` : ''}
+    ${f.type === 'formula' ? html`<div class="row wrap" style="margin-top:6px"><span class="small muted">Công thức</span>
+      <input data-k="formula" value="${f.formula || ''}" placeholder="VD: round(gia_tri * 0.08, 0) hoặc sum(du_toan.kinh_phi)" style="flex:1;min-width:220px">
+      <select data-k="format" style="width:auto"><option value="number" ${f.format !== 'money' ? raw('selected') : ''}>Kết quả là số</option><option value="money" ${f.format === 'money' ? raw('selected') : ''}>Kết quả là số tiền</option></select></div>
+      <div class="small muted" data-ferr="${f._u}">Dùng mã trường số / tiền tệ của quy trình; phép + - * / ( ), hàm ROUND, MIN, MAX, SUM, IF.</div>` : ''}
+    ${f.type === 'table_ref' ? html`<div class="row wrap" style="margin-top:6px"><span class="small muted">Bảng dữ liệu nguồn</span>
+      ${(meta.tables || []).length ? html`<select data-k="table_id" style="width:auto"><option value="">— Chọn bảng —</option>${meta.tables.map((tb) => html`<option value="${tb.id}" ${String(f.table_id) === tb.id ? raw('selected') : ''}>${tb.name}</option>`)}</select>`
+    : html`<input data-k="table_id" value="${f.table_id || ''}" placeholder="Mã bảng" style="width:140px"><span class="small muted">Chưa có module Bảng dữ liệu</span>`}</div>` : ''}</div>`;
+  let fpickers = {};
+  const syncFieldPickers = () => { for (const f of S.fields) if (f.secure && fpickers[f._u]) f.secure.users = fpickers[f._u].getValue(); };
   function renderFieldsDesigner() {
+    syncFieldPickers();
     fieldsHost.innerHTML = String(html`${groups().map((g) => {
       const list = S.fields.filter((f) => (f.stage_key || '') === g.key);
       const req = list.filter((f) => f.required && f.type !== 'title').length;
@@ -1007,25 +1339,52 @@ async function designPage(el, ctx) {
           <div class="row"><button type="button" class="btn xs" data-fd-add="${g.key}">${icon('plus', 'sm')} Thêm trường</button>
             <button type="button" class="btn xs ghost" data-fd-add="${g.key}" data-title="1">${icon('plus', 'sm')} Tiêu đề nhóm</button></div></div></details>`;
     })}`);
+    fpickers = {};
+    for (const f of S.fields) {
+      const h = f.secure ? $(`[data-fsu="${f._u}"]`, fieldsHost) : null;
+      if (h) fpickers[f._u] = userPicker(h, { multi: true, value: f.secure.users || [], placeholder: 'Thêm người được xem…' });
+      if (f.type === 'formula' && f.formula) { const e = $(`[data-ferr="${f._u}"]`, fieldsHost); try { parseFormula(f.formula); } catch (err) { if (e) { e.textContent = `Công thức lỗi: ${err.message}`; e.classList.add('text-danger'); } } }
+    }
     applyFilter();
   }
   const fOf = (node) => S.fields.find((f) => f._u === node.closest('[data-fu]').dataset.fu);
   fieldsHost.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.g !== undefined) { if (d.open) openGroups.add(d.dataset.g); else openGroups.delete(d.dataset.g); } }, true);
   fieldsHost.addEventListener('input', (e) => {
-    const k = e.target.dataset.k; if (!k || !e.target.closest('[data-fu]')) return;
+    const k = e.target.dataset.k; if ((!k && !e.target.dataset.ck) || !e.target.closest('[data-fu]')) return;
     const f = fOf(e.target);
     if (k === 'label') {
       f.label = e.target.value;
       if (!f._manual) { f.key = uniqueKey(slugKey(f.label), f); const ki = $('[data-k=key]', e.target.closest('[data-fu]')); if (ki) ki.value = f.key; }
     } else if (k === 'key') { f.key = e.target.value.trim().toLowerCase(); f._manual = true; }
-    else if (k === 'help' || k === 'options') f[k] = e.target.value;
+    else if (k === 'help' || k === 'options' || k === 'formula') f[k] = e.target.value;
+    else if (e.target.dataset.ck) {
+      const c = f.columns[Number(e.target.closest('[data-ci]').dataset.ci)];
+      const ck = e.target.dataset.ck;
+      if (ck === 'label') { c.label = e.target.value; if (!c._manual) { c.key = slugKey(c.label).slice(0, 30); const kk = $('[data-ck=key]', e.target.closest('[data-ci]')); if (kk) kk.value = c.key; } }
+      else if (ck === 'key') { c.key = e.target.value.trim().toLowerCase(); c._manual = true; } else if (ck === 'options') c.options = e.target.value;
+    }
   });
   fieldsHost.addEventListener('change', (e) => {
-    const k = e.target.dataset.k; if (!k || !e.target.closest('[data-fu]')) return;
+    const k = e.target.dataset.k; if ((!k && !e.target.dataset.ck) || !e.target.closest('[data-fu]')) return;
     const f = fOf(e.target);
+    if (e.target.dataset.ck) {
+      const c = f.columns[Number(e.target.closest('[data-ci]').dataset.ci)];
+      const ck = e.target.dataset.ck;
+      if (ck === 'type') { c.type = e.target.value; renderFieldsDesigner(); } else if (ck === 'total') c.total = e.target.checked; else if (ck === 'required') c.required = e.target.checked;
+      return;
+    }
+    if (k === 'secure_on') { syncFieldPickers(); f.secure = e.target.checked ? { users: [], steps: [] } : null; renderFieldsDesigner(); return; }
+    if (k === 'secure_step') { const set = new Set(f.secure.steps || []); if (e.target.checked) set.add(e.target.value); else set.delete(e.target.value); f.secure.steps = [...set]; return; }
+    if (k === 'formula') { renderFieldsDesigner(); return; }
+    if (k === 'format' || k === 'table_id') { f[k] = e.target.value; return; }
     if (k === 'required') f.required = e.target.checked;
     else if (k === 'io') f.io = e.target.value;
-    else if (k === 'type') { f.type = e.target.value; if (f.type === 'title') f.required = false; renderFieldsDesigner(); }
+    else if (k === 'type') {
+      f.type = e.target.value;
+      if (['title', 'formula'].includes(f.type)) f.required = false;
+      if (f.type === 'table' && !(f.columns || []).length) f.columns = [{ key: 'noi_dung', label: 'Nội dung', type: 'text' }, { key: 'so_tien', label: 'Số tiền', type: 'money', total: true }];
+      renderFieldsDesigner();
+    }
     else if (k === 'stage_key') {
       f.stage_key = e.target.value; f.io = f.stage_key ? (f.io || 'output') : '';
       openGroups.add(f.stage_key); renderFieldsDesigner(); renderSteps();
@@ -1050,6 +1409,8 @@ async function designPage(el, ctx) {
     [S.fields[i], S.fields[k]] = [S.fields[k], S.fields[i]]; renderFieldsDesigner();
   });
   on(fieldsHost, 'click', '[data-fd-del]', (e, b) => { const f = fOf(b); S.fields.splice(S.fields.indexOf(f), 1); renderFieldsDesigner(); renderSteps(); });
+  on(fieldsHost, 'click', '[data-col-add]', (e, b) => { const f = fOf(b); (f.columns = f.columns || []).push({ key: `cot_${f.columns.length + 1}`, label: '', type: 'text' }); renderFieldsDesigner(); });
+  on(fieldsHost, 'click', '[data-col-del]', (e, b) => { const f = fOf(b); f.columns.splice(Number(b.closest('[data-ci]').dataset.ci), 1); renderFieldsDesigner(); });
   const filterInput = $('[data-ffilter]', el);
   function applyFilter() {
     const q = unaccent(filterInput.value.trim());
@@ -1066,11 +1427,20 @@ async function designPage(el, ctx) {
   renderFieldsDesigner();
 
   // ---------------------------------------------------------------- Kiểm tra, lưu
-  const cleanFields = () => S.fields.map((f) => ({
-    key: f.key || (f.type === 'title' ? uniqueKey(`tieu_de_${slugKey(f.label || 'nhom')}`.slice(0, 40), f) : ''), label: String(f.label || '').trim(), type: f.type,
-    required: f.type === 'title' ? false : !!f.required, help: f.help || undefined, stage_key: f.stage_key || '', io: f.stage_key ? (f.io || 'output') : '',
-    options: SELECTS.includes(f.type) ? String(f.options || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : undefined,
-  }));
+  function cleanFields() {
+    syncFieldPickers();
+    return S.fields.map((f) => ({
+      key: f.key || (f.type === 'title' ? uniqueKey(`tieu_de_${slugKey(f.label || 'nhom')}`.slice(0, 40), f) : ''), label: String(f.label || '').trim(), type: f.type,
+      required: ['title', 'formula'].includes(f.type) ? false : !!f.required, help: f.help || undefined, stage_key: f.stage_key || '', io: f.stage_key ? (f.io || 'output') : '',
+      options: SELECTS.includes(f.type) ? String(f.options || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : undefined,
+      columns: f.type === 'table' ? (f.columns || []).map((c) => ({ key: c.key, label: String(c.label || '').trim(), type: c.type || 'text', required: !!c.required, total: c.total !== false,
+        options: c.type === 'select' ? String(c.options || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : undefined })) : undefined,
+      formula: f.type === 'formula' ? String(f.formula || '').trim() : undefined, format: f.type === 'formula' ? (f.format === 'money' ? 'money' : 'number') : undefined,
+      table_id: f.type === 'table_ref' ? String(f.table_id || '') : undefined,
+      table_name: f.type === 'table_ref' ? ((meta.tables || []).find((tb) => tb.id === String(f.table_id)) || {}).name : undefined,
+      secure: f.secure && ((f.secure.users || []).length || (f.secure.steps || []).length) ? { users: f.secure.users || [], steps: f.secure.steps || [] } : undefined,
+    }));
+  }
   function validateFields(list) {
     const keys = new Set();
     for (let i = 0; i < list.length; i++) {
@@ -1080,6 +1450,9 @@ async function designPage(el, ctx) {
       if (keys.has(f.key)) return `Mã trường “${f.key}” bị trùng`;
       keys.add(f.key);
       if (SELECTS.includes(f.type) && !f.options.length) return `Trường “${f.label}” cần ít nhất một lựa chọn`;
+      if (f.type === 'table' && (!f.columns.length || f.columns.some((c) => !c.label))) return `Bảng “${f.label}” cần ít nhất một cột và mọi cột phải có tên`;
+      if (f.type === 'formula') { if (!f.formula) return `Trường “${f.label}” chưa có công thức`; try { parseFormula(f.formula); } catch (e) { return `Công thức của “${f.label}”: ${e.message}`; } }
+      if (f.type === 'table_ref' && !f.table_id) return `Trường “${f.label}” cần chọn bảng dữ liệu nguồn`;
     }
     return '';
   }
@@ -1096,7 +1469,21 @@ async function designPage(el, ctx) {
       ...(inp.length ? [{ type: 'section', label: `Đầu vào bước bắt đầu: ${start.name}` }, ...toForm(inp)] : []),
       { name: 'description', label: 'Mô tả, ghi chú', type: 'textarea', rows: 2 },
     ]);
+    mountExtraFields($('[data-pv]', m.el), [...gen, ...inp], { apiBase: '/workflow', hasTables: !!meta.hasTables, allFields: fields });
   });
+  const stepConfigOut = (c) => {
+    c = c || {};
+    const o = {};
+    if (c.assign_kind && c.assign_kind !== 'default') o.assign_kind = c.assign_kind;
+    if ((c.pool_users || []).length) o.pool_users = c.pool_users;
+    if ((c.pool_depts || []).length) o.pool_depts = c.pool_depts;
+    if ((c.assign_rules || []).length) o.assign_rules = c.assign_rules.map((r) => ({ cond: r.cond, assignee_type: r.assignee_type, assignee_user_id: r.assignee_user_id, assignee_role: r.assignee_role, assignee_dept_id: r.assignee_dept_id }));
+    if ((c.jumps || []).length) o.jumps = c.jumps.map((r) => ({ cond: r.cond, to: r.to }));
+    if ((c.sla_rules || []).length) o.sla_rules = c.sla_rules.map((r) => ({ cond: r.cond, days: Number(r.days) }));
+    if ((c.checklist || []).length) { o.checklist = c.checklist; if (c.checklist_required) o.checklist_required = true; }
+    if (c.esign) o.esign = true;
+    return o;
+  };
   on(el, 'click', '[data-act=save]', async (e, b) => {
     const g = general.validate();
     if (!g) { toast('Vui lòng kiểm tra thông tin chung', 'warning'); return; }
@@ -1106,6 +1493,8 @@ async function designPage(el, ctx) {
     if (!S.steps.length) { toast('Quy trình cần ít nhất một bước', 'warning'); return; }
     const bad = S.steps.findIndex((s) => !String(s.name || '').trim() || (s.assignee_type === 'user' && !s.assignee_user_id) || (s.assignee_type === 'role' && !s.assignee_role) || (s.assignee_type === 'department' && !s.assignee_dept_id));
     if (bad >= 0) { toast(`Bước ${bad + 1}: cần nhập tên bước và chọn người phụ trách / vai trò / phòng`, 'warning'); return; }
+    const badCfg = S.steps.findIndex((s) => { const c = s.config || {}; return (c.assign_rules || []).some((r) => !r.cond || (r.assignee_type === 'user' && !r.assignee_user_id)) || (c.jumps || []).some((r) => !r.cond || !r.to) || (c.sla_rules || []).some((r) => !r.cond); });
+    if (badCfg >= 0) { toast(`Bước ${badCfg + 1}: quy tắc giao người / tự chuyển bước / thời hạn cần đủ điều kiện và giá trị`, 'warning'); return; }
     const fields = cleanFields();
     const err = validateFields(fields);
     if (err) { toast(err, 'warning'); return; }
@@ -1114,9 +1503,12 @@ async function designPage(el, ctx) {
       managers: a.managers || [], create_depts: (a.create_depts || []).map(Number), view_depts: (a.view_depts || []).map(Number),
       counter_enabled: !!a.counter_enabled, counter_pattern: a.counter_pattern || meta.defaultCounterPattern, counter_next: a.counter_next || 1, counter_reset: a.counter_reset || 'none',
       fail_reasons: a.fail_reasons || '', forwards: (a.forwards || []).map(Number), start_step_key: S.start || null,
+      options: { lock_general: !!a.opt_lock_general, prev_edit: a.opt_prev_edit || 'locked', back_mode: a.opt_back_mode || 'any', auto_archive_days: a.opt_auto_archive_days ? Number(a.opt_auto_archive_days) : 0,
+        email_rules: S.emails.filter((r) => r.subject && (r.to || []).length) },
       steps: S.steps.map((s) => ({
         id: s.id, step_key: s.step_key, name: String(s.name || '').trim(), description: s.description, assignee_type: s.assignee_type, assignee_user_id: s.assignee_user_id,
         assignee_role: s.assignee_role, assignee_dept_id: s.assignee_dept_id, duration_days: s.duration_days, is_final: s.is_final, followers: s.followers || [], follower_depts: s.follower_depts || [],
+        config: stepConfigOut(s.config),
       })),
       fields,
     };
@@ -1291,10 +1683,13 @@ async function statsPage(el, ctx) {
 // Mẫu in phiếu quy trình (.print-sheet)
 // =====================================================================================================================
 function printValue(f, v, fm = {}) {
+  if (f.type === 'table' || f.type === 'richtext') return rqFmtValue(f, v, { filesMeta: fm });
   if (f.type === 'checkbox') return v ? 'Có' : 'Không';
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '';
   switch (f.type) {
-    case 'money': case 'currency': return fmtMoney(v);
+    case 'money': case 'currency': return `${fmtMoney(v)} (${moneyWords(v)})`;
+    case 'formula': return f.format === 'money' ? `${fmtMoney(v)} (${moneyWords(v)})` : fmtNum(v, 4);
+    case 'table_ref': return v && typeof v === 'object' ? v.label : String(v);
     case 'int': case 'float': case 'number': return fmtNum(v, 4);
     case 'date': return fmtDate(v);
     case 'datetime': return fmtDateTime(v);
@@ -1305,15 +1700,19 @@ function printValue(f, v, fm = {}) {
     default: return String(v);
   }
 }
-function printFields(fields, data, fm) {
-  const list = (fields || []);
+function printFields(fields, data, fm, hidden = new Set()) {
+  const list = (fields || []).filter((f) => !hidden.has(f.key));
   if (!list.filter((f) => f.type !== 'title').length) return '';
   return html`<table style="margin:4px 0 8px"><tbody>${list.map((f) => (f.type === 'title'
     ? html`<tr><td colspan="2"><b>${f.label}</b></td></tr>`
     : html`<tr><td style="width:36%">${f.label}</td><td>${printValue(f, (data || {})[f.key], fm)}</td></tr>`))}</tbody></table>`;
 }
 async function printPage(el, ctx) {
+  loadStyles();
   const j = await api.get(`/workflow/jobs/${ctx.params.id}`);
+  const withComments = ctx.query.comments === '1';
+  const comments = withComments ? await api.get('/comments', { entity: 'workflow_job', entity_id: j.id }).catch(() => []) : [];
+  const hiddenP = new Set(j.hidden_fields || []);
   ctx.setTitle(`In phiếu ${j.code}`);
   const meta = store.meta || {};
   const fm = j.files_meta || {};
@@ -1330,7 +1729,9 @@ async function printPage(el, ctx) {
   el.innerHTML = String(html`<div class="no-print">${pageHead({
     crumbs: html`<a href="#/workflow">Quy trình</a> › <a href="#/workflow/jobs/${j.id}">${j.code}</a>`, title: `In phiếu ${j.code}`,
     sub: 'Xem trước bản in khổ A4: thông tin phiếu, các bước, người xử lý, thời điểm, trường dữ liệu',
-    actions: html`<a class="btn" href="#/workflow/jobs/${j.id}">${icon('arrow-left', 'sm')} Quay lại</a><button class="btn primary" data-act="print">${icon('printer', 'sm')} In</button>`,
+    actions: html`<label class="check"><input type="checkbox" data-cm ${withComments ? raw('checked') : ''}> In kèm thảo luận</label>
+      ${(j.print_templates || []).length ? html`<button class="btn" data-act="docx">${icon('download', 'sm')} Mẫu Word</button>` : ''}
+      <a class="btn" href="#/workflow/jobs/${j.id}">${icon('arrow-left', 'sm')} Quay lại</a><button class="btn primary" data-act="print">${icon('printer', 'sm')} In</button>`,
   })}</div>
   <div class="print-sheet">
     <div style="display:grid;grid-template-columns:42% 58%;text-align:center;line-height:1.35;font-size:12.5pt">
@@ -1347,7 +1748,7 @@ async function printPage(el, ctx) {
       ${(j.tags || []).length ? html`<tr><td>Nhãn</td><td>${j.tags.join(', ')}</td></tr>` : ''}
       ${j.description ? html`<tr><td>Mô tả, ghi chú</td><td style="white-space:pre-wrap">${j.description}</td></tr>` : ''}
     </tbody></table>
-    ${general.some((f) => f.type !== 'title') ? html`<div style="margin:10px 0 2px"><b>I. Thông tin chung</b></div>${printFields(general, j.data, fm)}` : ''}
+    ${general.some((f) => f.type !== 'title') ? html`<div style="margin:10px 0 2px"><b>I. Thông tin chung</b></div>${printFields(general, j.data, fm, hiddenP)}` : ''}
     <div style="margin:10px 0 2px"><b>${general.some((f) => f.type !== 'title') ? 'II' : 'I'}. Các bước xử lý</b></div>
     <table><thead><tr><th style="width:5%">TT</th><th>Bước</th><th>Người xử lý</th><th>Nhận lúc</th><th>Kết thúc</th><th>Kết quả, ý kiến</th></tr></thead><tbody>
       ${j.visits.length ? j.visits.map((v, i) => html`<tr><td class="center">${i + 1}</td><td>${stepTitle({ step_no: v.step_no, name: v.step_name })}</td>
@@ -1357,7 +1758,9 @@ async function printPage(el, ctx) {
         <td>${v.result ? RESULT[v.result] || v.result : ''}${v.note ? html`<div style="white-space:pre-wrap">${v.note}</div>` : ''}</td></tr>`)
     : html`<tr><td colspan="6" class="center">Chưa có lượt xử lý</td></tr>`}</tbody></table>
     ${stepData.length ? html`<div style="margin:12px 0 2px"><b>${general.some((f) => f.type !== 'title') ? 'III' : 'II'}. Dữ liệu theo bước</b></div>
-      ${stepData.map(({ s, fields }) => html`<div style="margin:6px 0 0"><i>Bước ${stepTitle(s)}</i></div>${printFields(fields, j.data, fm)}`)}` : ''}
+      ${stepData.map(({ s, fields }) => html`<div style="margin:6px 0 0"><i>Bước ${stepTitle(s)}</i></div>${printFields(fields, j.data, fm, hiddenP)}`)}` : ''}
+    ${withComments ? html`<div style="margin:12px 0 2px"><b>Thảo luận</b></div>${comments.length ? html`<table><thead><tr><th style="width:5%">TT</th><th style="width:22%">Người viết</th><th style="width:18%">Thời gian</th><th>Nội dung</th></tr></thead>
+      <tbody>${comments.map((c, i) => html`<tr><td class="center">${i + 1}</td><td>${c.user_name}</td><td>${fmtDateTime(c.created_at)}</td><td style="white-space:pre-wrap">${c.body}</td></tr>`)}</tbody></table>` : html`<div><i>Không có thảo luận</i></div>`}` : ''}
     <div class="sign-row" style="grid-template-columns:1fr 1fr;page-break-inside:avoid;margin-top:18px">
       <div><b>NGƯỜI TẠO PHIẾU</b><br><i>(Ký, ghi rõ họ tên)</i><div style="height:80px"></div><b>${j.creator_name}</b></div>
       <div><b>${j.status === 'active' ? 'NGƯỜI ĐANG XỬ LÝ' : 'NGƯỜI XỬ LÝ CUỐI'}</b><br><i>(Ký, ghi rõ họ tên)</i><div style="height:80px"></div>
@@ -1365,6 +1768,8 @@ async function printPage(el, ctx) {
     <p style="margin-top:16px;font-size:11pt"><i>In từ Hệ thống Quản trị – Điều hành lúc ${fmtDateTime(new Date())}.</i></p>
   </div>`);
   on(el, 'click', '[data-act=print]', () => window.print());
+  on(el, 'change', '[data-cm]', (e, c) => ctx.setQuery({ comments: c.checked ? '1' : '' }, { replace: true }));
+  on(el, 'click', '[data-act=docx]', (e, b) => dropdownMenu(b, j.print_templates.map((t) => ({ label: t.name, icon: 'download', onClick: () => download(`/api/workflow/jobs/${j.id}/print/${t.id}?comments=${withComments ? '1' : '0'}`) }))));
 }
 
 export default {

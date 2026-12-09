@@ -437,7 +437,7 @@ function makeExtra(ctx, svc, { PERM, L }) {
     r.put('/docs/:id/content', ah(async (req, res) => {
       const user = req.user;
       const { it } = loadDoc(user, toInt(req.params.id), L.EDIT);
-      const v = validate(req.body, { html: { type: 'string', max: DOC_MAX * 1.5, trim: false, label: 'Nội dung' }, rev: { type: 'int', label: 'Phiên lưu' } });
+      const v = validate(req.body, { html: { type: 'string', max: DOC_MAX * 1.5, trim: false, label: 'Nội dung' }, rev: { type: 'int', label: 'Phiên lưu' }, release: { type: 'bool' } });
       const lock = acquireLock(user, it);
       const d = getDoc(it.id) || { html: '', rev: 0 };
       if (v.rev !== undefined && v.rev !== null && v.rev !== d.rev && d.saved_by !== user.id) {
@@ -458,8 +458,10 @@ function makeExtra(ctx, svc, { PERM, L }) {
         const stale = !last || last.created_by !== user.id || (Date.now() - new Date(String(last.created_at).replace(' ', 'T')).getTime()) > 10 * 60000;
         if (stale) version = snapshot(it.id, user, 'Tự lưu');
       });
+      // Rời trình soạn: lưu nốt rồi mở khóa, chụp phiên bản kết thúc phiên
+      if (v.release) { releaseLock(user, it); version = db.tx(() => snapshot(it.id, user, 'Kết thúc phiên soạn thảo')) || version; }
       const after = getDoc(it.id);
-      res.json({ rev: after.rev, saved_at: after.saved_at, size, version, lock, sanitized: clean !== String(v.html || '') ? clean : undefined });
+      res.json({ rev: after.rev, saved_at: after.saved_at, size, version, lock: v.release ? null : lock, sanitized: clean !== String(v.html || '') ? clean : undefined });
     }));
 
     r.post('/docs/:id/versions', ah(async (req, res) => {

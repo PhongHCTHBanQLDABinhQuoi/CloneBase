@@ -348,10 +348,11 @@ function makeService(ctx) {
   function symbolLegend() {
     const S = symbols();
     const out = new Map();
-    for (const [k, c] of Object.entries(S.codes)) if (c && !out.has(c)) out.set(c, SYMBOL_LABELS[k] || k);
     let types = [];
     try { types = db.all('SELECT code, name FROM to_types WHERE deleted_at IS NULL ORDER BY sort_order, id'); } catch (_) { types = []; }
+    // Ký hiệu theo loại nghỉ trước (tên cụ thể), sau đó ký hiệu chung
     for (const t of types) { const c = S.types[t.code]; if (c && !out.has(c)) out.set(c, t.name); }
+    for (const [k, c] of Object.entries(S.codes)) if (c && !out.has(c)) out.set(c, SYMBOL_LABELS[k] || k);
     return [...out.entries()].map(([code, label]) => ({ code, label, priority: S.priority[code] ?? 50 })).sort((a, b) => a.priority - b.priority);
   }
 

@@ -592,11 +592,8 @@ function buildRoutes(r, ctx) {
   /** Ghi nhật ký biến động khi Phòng HCTH điều chỉnh / nhập quỹ phép (so trước và sau). */
   function ledgerAdjust(uid, year, before, after, actorId, note) {
     const bo = (v) => (v === null || v === undefined ? null : Number(v));
-    if (bo(before.base_override) !== bo(after.base_override)) {
-      const ent = svc.entitlement(uid, year).annual;
-      const a = bo(before.base_override) ?? ent; const b = bo(after.base_override) ?? ent;
-      if (Math.abs(a - b) > 1e-9) svc.ledger({ userId: uid, year, fund: 'annual', kind: 'adjust', days: svc.rd(b - a), actorId, note: `Ấn định phép năm ${year}: ${fmtN(a)} thành ${fmtN(b)} ngày; ${note}` });
-    }
+    // Ấn định số ngày phép năm: đồng bộ dòng cấp / cộng dồn phép năm (không ghi trùng thành “điều chỉnh”)
+    if (bo(before.base_override) !== bo(after.base_override)) svc.syncAnnualLedger(uid, year, actorId);
     const dc = svc.rd(Number(after.carried_over || 0) - Number(before.carried_over || 0));
     if (Math.abs(dc) > 1e-9) svc.ledger({ userId: uid, year, fund: 'carried', kind: 'adjust', days: dc, actorId, note: `Phép tồn năm trước: ${fmtN(before.carried_over || 0)} thành ${fmtN(after.carried_over || 0)} ngày; ${note}` });
     const da = svc.rd(Number(after.adjustment || 0) - Number(before.adjustment || 0));

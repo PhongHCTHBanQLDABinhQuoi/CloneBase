@@ -309,6 +309,15 @@ CREATE INDEX IF NOT EXISTS idx_att_sheet_appr ON att_sheet_approvals(month, leve
       { label, value, link: '/attendance', tone, icon: 'clock' },
       { label: 'Đề xuất chấm công chờ tôi duyệt', value: corrN, link: '/attendance/requests?type=correction&scope=approve', tone: corrN ? 'orange' : 'green', icon: 'user-check' },
     ];
+    // Giờ làm thêm thực tế chờ tôi xác nhận; bảng công chờ tôi duyệt (cấp hiện tại)
+    const actN = db.value(`SELECT COUNT(*) FROM att_overtime WHERE deleted_at IS NULL AND status = 'approved' AND actual_status = 'declared' AND approver_id = ?`, user.id) || 0;
+    if (actN) cards.push({ label: 'Giờ làm thêm thực tế chờ tôi xác nhận', value: actN, link: '/attendance/requests?type=overtime&scope=approve&actual=declared', tone: 'orange', icon: 'clock' });
+    try {
+      for (const sh of db.all(`SELECT month FROM att_timesheets WHERE status = 'locked' ORDER BY month DESC LIMIT 3`)) {
+        const st = svc.approvalState(sh.month, user);
+        if (st.can.approve) cards.push({ label: `Bảng công tháng ${sh.month.slice(5, 7)}/${sh.month.slice(0, 4)} chờ tôi duyệt`, value: 1, link: `/attendance/timesheet?month=${sh.month}`, tone: 'red', icon: 'check-square' });
+      }
+    } catch (e) { console.error('[attendance] summary:', e.message); }
     const lists = [];
     if (corrN + otN + swN) {
       const items = [

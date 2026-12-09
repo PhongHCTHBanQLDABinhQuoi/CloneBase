@@ -74,7 +74,7 @@ function bootstrap() {
     emitDepth++;
     try {
       for (const fn of anyListeners.slice()) {
-        try { fn(name, payload); r = true; } catch (e) { console.error(`[events] onAny ${name}:`, e.message); }
+        try { fn(name, payload); } catch (e) { console.error(`[events] onAny ${name}:`, e.message); }
       }
     } finally { emitDepth--; }
     return r;

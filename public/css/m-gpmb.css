@@ -1,0 +1,29 @@
+/* Module Bồi thường – GPMB — chỉ dùng biến màu ở :root của app.css */
+.gpmb-owner-cell { font-weight: 600; max-width: 36ch; }
+.gpmb-prog { min-width: 110px; margin-top: 4px; }
+.gpmb-big { font-family: var(--font-head); font-size: 24px; font-weight: 500; color: var(--brand); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.gpmb-ms { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.gpmb-ms .done { color: var(--success); font-weight: 600; }
+.gpmb-figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 16px; }
+.gpmb-fig { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-2); margin-bottom: 8px; }
+.gpmb-fig b { font-family: var(--font-head); font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; }
+.gpmb-fig.strong { background: var(--brand-50); border-color: var(--brand-100); }
+.gpmb-fig.strong b { color: var(--brand-700); }
+.table tr.gpmb-done td { background: var(--success-50); }
+.gpmb-owners input, .gpmb-owners select { width: 100%; min-width: 90px; }
+.gpmb-owners td { padding: 6px 8px; }
+.gpmb-funnel .bar-row { grid-template-columns: 220px 1fr 70px; }
+.gpmb-rep-title { text-align: center; font-size: 18px; margin: 4px 0 16px; }
+.gpmb-filters label.check input[type=checkbox] { min-width: 0; width: auto; }
+.gpmb-cat-list { display: flex; flex-direction: column; gap: 3px; font-size: 14.5px; max-height: 300px; overflow-y: auto; }
+.gpmb-no { display: inline-block; min-width: 48px; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 13px; color: var(--muted); }
+.gpmb-cat-edit input, .gpmb-cat-edit select { width: 100%; min-width: 70px; }
+.gpmb-cat-edit td { padding: 6px 8px; }
+@media print {
+  .gpmb-print-head { display: flex; justify-content: space-between; text-align: center; margin-bottom: 8px; }
+  .gpmb-rep { border: 0; overflow: visible; }
+  .gpmb-rep .table { font-size: 10.5pt; }
+  .gpmb-rep .table th, .gpmb-rep .table td { border: 1px solid var(--ink); padding: 3px 5px; background: none; }
+  .gpmb-proj { break-inside: avoid; }
+}
+@media (max-width: 760px) { .gpmb-funnel .bar-row { grid-template-columns: 1fr 1fr 60px; } }

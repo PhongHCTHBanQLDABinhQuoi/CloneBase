@@ -439,7 +439,7 @@ function buildRoutes(r, ctx, svc) {
     const isDriver = resource && resource.driver_id === req.user.id;
     if (b.status !== 'approved') throw badRequest('Chỉ ghi nhận trả với lượt đặt đã duyệt');
     if (!isOwner && !isDriver && !isApprover) throw forbidden('Chỉ người đăng ký, lái xe hoặc người quản lý tài nguyên được ghi nhận trả');
-    if (b.start_at > T()) throw badRequest('Chưa đến thời gian sử dụng');
+    if (b.start_at > T() && !b.picked_up_at) throw badRequest('Chưa đến thời gian sử dụng'); // đã nhận sớm (trong 02 giờ trước) thì được trả
     const data = validate(req.body, returnSchema);
     if ((data.km_start === undefined || data.km_start === null) && b.km_start !== null && b.km_start !== undefined) data.km_start = b.km_start; // đã ghi khi nhận xe
     checkKm(b.resource_kind, data);
@@ -514,7 +514,7 @@ function buildRoutes(r, ctx, svc) {
         });
       }
     }
-    if (req.query.format === 'csv' && req.query.detail === '1') {
+    if (['csv', 'xlsx'].includes(req.query.format) && req.query.detail === '1') {
       const detail = db.all(`${LIST_SQL(`b.deleted_at IS NULL AND b.status IN ('approved','completed') AND b.start_at >= ? AND b.start_at < ? ${kind ? 'AND b.resource_kind = ?' : ''}`)} ORDER BY b.resource_kind, b.resource_id, b.start_at`,
         lo, hi, ...(kind ? [kind] : []));
       const dec = decorate(detail, req.user);
@@ -528,7 +528,7 @@ function buildRoutes(r, ctx, svc) {
         { label: 'Trạng thái', value: (b) => STATUS[b.status] }, { label: 'Ghi chú khi trả', key: 'return_note' },
       ], dec);
     }
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `bao-cao-su-dung-tai-nguyen-${month}.csv`, [
         { label: 'Loại', key: 'kind_label' }, { label: 'Tài nguyên', key: 'name' }, { label: 'Mã, biển số', key: 'code' },
         { label: 'Số lượt đặt', key: 'count' }, { label: 'Đã hoàn thành', key: 'completed' }, { label: 'Số giờ sử dụng', key: 'hours' },

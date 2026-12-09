@@ -754,7 +754,7 @@ function buildRoutes(r, ctx, svc) {
     svc.hist('petition', p.id, user.id, 'assign', `giao ${svc.userName(handler_id)} xử lý${handler_dept_id ? ` (${svc.deptName(handler_dept_id)})` : ''}${taskId && taskId !== prevTask ? ', tạo công việc' : ''}${note ? `: ${note}` : ''}`);
     if (changed) {
       const due = svc.currentDue(p);
-      svc.notifyPetition([handler_id], p, `${user.full_name} giao bạn xử lý ${svc.safeTitle(p)}`, due ? `Hạn: ${svc.fmtVn(due)}` : null, user.id, 'citizen.assign');
+      svc.notifyPetition([handler_id], p, `${user.full_name} giao bạn xử lý ${svc.safeTitle(p)}`, due ? `Hạn: ${svc.fmtVn(due)}` : null, user.id, 'citizen.assign', true);
     }
     return taskId;
   }
@@ -1086,9 +1086,13 @@ function buildRoutes(r, ctx, svc) {
       ho_ten: `Theo đơn ${p.code}`, dia_chi: 'Xem tại Sổ đơn thư (phân hệ Tiếp công dân – Đơn thư)', ngay_nhan_don: p.received_date,
       loai_don: C.CATEGORY[p.category] || 'Khác', tom_tat: `Đơn ${p.code} (${svc.typeLabelOf(p)}): nội dung xem tại phân hệ Tiếp công dân – Đơn thư.`,
     };
-    const data = wf.prepareData(req.user, tpl, null, input, { draft: true, only: (f) => !f.stage_key || (f.stage_key === start.step_key && f.io === 'input') });
+    const title = `Đơn ${p.code} (${svc.typeLabelOf(p)})`;
+    const description = `Liên kết đơn ${p.code} trong Sổ đơn thư.`;
+    // Dịch vụ công khai mới của module Quy trình: create(user, { template_id, title, data }); bản cũ: create(user, tpl, {...})
+    const publicApi = typeof wf.advance === 'function';
+    const data = publicApi ? input : wf.prepareData(req.user, tpl, null, input, { draft: true, only: (f) => !f.stage_key || (f.stage_key === start.step_key && f.io === 'input') });
     const job = db.tx(() => {
-      const j = wf.create(req.user, tpl, { title: `Đơn ${p.code} (${svc.typeLabelOf(p)})`, description: `Liên kết đơn ${p.code} trong Sổ đơn thư.`, data });
+      const j = publicApi ? wf.create(req.user, { template_id: tpl.id, title, description, data }) : wf.create(req.user, tpl, { title, description, data });
       db.update('ct_petitions', p.id, { workflow_job_id: j.id, updated_at: now() });
       svc.hist('petition', p.id, req.user.id, 'workflow', `tạo phiếu quy trình ${b.template} số ${j.code}`);
       return j;

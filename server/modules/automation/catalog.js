@@ -132,7 +132,7 @@ function templates(ctx) {
         actions: [{ type: 'create_task', config: {
           title: 'Thực hiện mua sắm theo đề xuất {{code}}: {{title}}',
           description: 'Công việc tạo tự động khi đề xuất {{code}} được duyệt. Xem đề xuất tại {{link}}.',
-          assignee: khtc ? { kind: 'dept_head', dept_id: khtc.id } : { kind: 'var', field: 'actor_id' },
+          assignee: khtc ? { kind: 'dept', id: khtc.id, scope: 'head' } : { kind: 'var', field: 'actor_id' },
           due: { kind: 'days', days: 5 }, priority: 'normal', followers: [{ kind: 'var', field: 'requester_id' }],
         } }],
       },

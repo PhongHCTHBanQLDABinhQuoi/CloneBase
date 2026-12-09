@@ -5,7 +5,7 @@ import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, avatars, userCell, badge, statusBadge, fmtDate, fmtDateTime, fmtNum, pageHead, tabs, empty, modal,
-  formModal, confirmDialog, promptDialog, toast, toastError, download, qs, todayStr, addDays, parseDate, WEEKDAYS, debounce, ymd,
+  formModal, confirmDialog, promptDialog, toast, toastError, download, qs, todayStr, addDays, parseDate, WEEKDAYS, debounce, ymd, loadCss,
 } from '../core/ui.js';
 import { mountAttachments, mountComments, historyTimeline, simpleTable } from '../core/components.js';
 
@@ -31,7 +31,10 @@ async function meta() {
 }
 const kindLabel = (m, k) => (m.kinds.find((x) => x.value === k) || {}).label || k;
 
+const ISO_WD = [[1, 'Thứ Hai'], [2, 'Thứ Ba'], [3, 'Thứ Tư'], [4, 'Thứ Năm'], [5, 'Thứ Sáu'], [6, 'Thứ Bảy'], [7, 'Chủ nhật']];
+const rulesText = (r) => (r ? [r.max_per_month ? `tối đa ${r.max_per_month} lượt/tháng mỗi người` : '', r.max_hours ? `tối đa ${fmtNum(r.max_hours, 2)} giờ/lượt` : '', r.buffer_min ? `đệm ${r.buffer_min} phút giữa các lượt` : ''].filter(Boolean).join(', ') : '');
 function shell(m, active, counts = {}) {
+  loadCss('/css/m-booking.css');
   return html`${pageHead({
     title: 'Đặt lịch tài nguyên', sub: 'Đặt xe công, thiết bị, phòng họp dùng chung; người quản lý tài nguyên duyệt',
     actions: html`<button class="btn primary" data-act="new">${icon('plus', 'sm')} Đặt lịch</button>`,
@@ -64,7 +67,7 @@ export async function openBookingForm({ values = {}, booking = null } = {}) {
   const byKey = new Map(resources.map((r) => [key(r), r]));
   const v = booking
     ? { ...booking, resource: `${booking.resource_kind}:${booking.resource_id}`, participants: booking.participants || [] }
-    : { resource: values.resource_kind && values.resource_id ? `${values.resource_kind}:${values.resource_id}` : '', ...values };
+    : { resource: values.resource_kind && values.resource_id ? `${values.resource_kind}:${values.resource_id}` : '', interval: 1, working_days_only: true, skip_holidays: true, ...values };
   if (!v.start_at) { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); v.start_at = `${ymd(d)} ${pad(d.getHours())}:00:00`; }
   if (!v.end_at) { const d = parseDate(v.start_at); d.setHours(d.getHours() + 2); v.end_at = `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`; }
   const anyApprover = resources.some((r) => r.can_approve);
@@ -81,13 +84,42 @@ export async function openBookingForm({ values = {}, booking = null } = {}) {
     { name: 'participants_text', label: 'Khách, người ngoài cơ quan', full: true },
     { name: 'note', label: 'Ghi chú', type: 'textarea', rows: 2 },
     !booking && anyApprover ? { name: 'requester_id', label: 'Đăng ký thay cho', type: 'user', help: 'Chỉ người quản lý tài nguyên; để trống nếu tự đăng ký' } : null,
+    ...(!booking ? [
+      { type: 'section', label: 'Đặt thêm tài nguyên, đặt lặp lại' },
+      { name: 'more', label: 'Đặt cùng lúc thêm tài nguyên', type: 'checks', options: opts },
+      { name: 'repeat', label: 'Lặp lại', type: 'select', options: [{ value: 'daily', label: 'Hằng ngày' }, { value: 'weekly', label: 'Hằng tuần' }], placeholder: 'Không lặp lại' },
+      { name: 'until', label: 'Đến ngày', type: 'date' },
+      { name: 'interval', label: 'Chu kỳ (tuần)', type: 'number', min: 1, max: 8 },
+      { name: 'weekdays', label: 'Vào các thứ', type: 'checks', options: ISO_WD.map(([value, label]) => ({ value, label })) },
+      { name: 'working_days_only', label: 'Ngày làm việc', type: 'checkbox', checkLabel: 'Chỉ ngày làm việc (bỏ thứ Bảy, Chủ nhật, ngày lễ)' },
+      { name: 'skip_holidays', label: 'Ngày lễ', type: 'checkbox', checkLabel: 'Bỏ qua ngày nghỉ lễ' },
+      { name: 'skip_conflicts', label: 'Khi có lượt không đặt được', type: 'checkbox', checkLabel: 'Bỏ qua các lượt bị trùng hoặc vượt quy định, đặt các lượt còn lại' },
+    ] : []),
   ].filter(Boolean);
+  const batchOf = (vals) => {
+    const keys = [vals.resource, ...(vals.more || [])].filter(Boolean);
+    const list = [...new Set(keys)].map((k) => byKey.get(k)).filter(Boolean);
+    const rep = vals.repeat ? { freq: vals.repeat, until: vals.until, interval: vals.interval || 1, weekdays: (vals.weekdays || []).map(Number), working_days_only: !!vals.working_days_only, skip_holidays: !!vals.skip_holidays } : null;
+    return { list, rep, batch: !booking && (list.length > 1 || !!rep) };
+  };
   let lastCheck = '';
   const check = debounce(async (vals, form) => {
     const box = $('[data-avail]', form.container);
     if (!box || !vals.resource || !vals.start_at || !vals.end_at) return;
     const [kind, rid] = vals.resource.split(':');
     const sig = `${vals.resource}|${vals.start_at}|${vals.end_at}`;
+    const bt = batchOf(vals);
+    if (bt.batch) {
+      const sig2 = JSON.stringify([bt.list.map((x) => key(x)), bt.rep, vals.start_at, vals.end_at, vals.destination]);
+      if (sig2 === lastCheck) return; lastCheck = sig2;
+      if (bt.rep && !bt.rep.until) { box.innerHTML = String(html`<span class="muted">Chọn ngày kết thúc lặp lại</span>`); return; }
+      try {
+        const pv = await api.post('/booking/bookings/batch/preview', { resources: bt.list.map((x) => ({ kind: x.kind, id: x.id })), title: vals.title || 'Đặt lịch', start_at: vals.start_at, end_at: vals.end_at, repeat: bt.rep, destination: vals.destination || 'Chưa ghi', passengers: vals.passengers || null, participants: vals.participants || [], requester_id: vals.requester_id || null });
+        box.innerHTML = String(html`<div class="${pv.problems ? 'text-warning' : 'text-success'}">${icon(pv.problems ? 'alert' : 'check', 'sm')} ${pv.ok} lượt đặt được${pv.problems ? `, ${pv.problems} lượt không đặt được` : ''}${pv.repeat_text ? ` (${pv.repeat_text})` : ''}</div>
+          <div class="bx-occ">${pv.items.slice(0, 40).map((x) => html`<div class="${x.ok ? '' : 'text-danger'}">${x.resource_label}: ${range(x.start_at, x.end_at)}${x.ok ? (x.auto_approve ? ', xác nhận ngay' : ', chờ duyệt') : `, ${x.reason}`}</div>`)}${pv.items.length > 40 ? html`<div class="muted">và ${pv.items.length - 40} lượt khác</div>` : ''}</div>`);
+      } catch (e) { box.textContent = e.message; }
+      return;
+    }
     if (sig === lastCheck) return;
     lastCheck = sig;
     if (vals.end_at <= vals.start_at) { box.innerHTML = String(html`<span class="text-danger">${icon('alert', 'sm')} Thời gian kết thúc phải sau thời gian bắt đầu</span>`); return; }
@@ -102,8 +134,13 @@ export async function openBookingForm({ values = {}, booking = null } = {}) {
     title: booking ? 'Sửa lượt đặt' : 'Đặt lịch tài nguyên', size: 'lg', fields, values: v, submitText: booking ? 'Lưu' : 'Đặt lịch',
     onChange: (vals, form) => {
       const r = byKey.get(vals.resource);
-      const isCar = r && r.kind === 'vehicle';
+      const bt = batchOf(vals);
+      const isCar = bt.list.some((x) => x.kind === 'vehicle') || (r && r.kind === 'vehicle');
       ['destination', 'pickup', 'passengers'].forEach((f) => form.show(f, isCar));
+      if (!booking) {
+        form.show('until', !!vals.repeat); form.show('interval', vals.repeat === 'weekly'); form.show('weekdays', vals.repeat === 'weekly');
+        form.show('working_days_only', vals.repeat === 'daily'); form.show('skip_holidays', vals.repeat === 'weekly'); form.show('skip_conflicts', bt.batch);
+      }
       check(vals, form);
     },
     onSubmit: async (vals) => {
@@ -116,6 +153,14 @@ export async function openBookingForm({ values = {}, booking = null } = {}) {
       if (r.kind === 'vehicle') Object.assign(body, { destination: vals.destination || null, pickup: vals.pickup || null, passengers: vals.passengers || null });
       if (vals.requester_id) body.requester_id = vals.requester_id;
       if (booking) { await api.put(`/booking/bookings/${booking.id}`, body); toast('Đã lưu lượt đặt', 'success'); return { id: booking.id }; }
+      const bt = batchOf(vals);
+      if (bt.batch) {
+        if (bt.rep && !bt.rep.until) throw new Error('Chọn ngày kết thúc lặp lại');
+        const res = await api.post('/booking/bookings/batch', { ...body, resources: bt.list.map((x) => ({ kind: x.kind, id: x.id })), repeat: bt.rep, skip_conflicts: !!vals.skip_conflicts,
+          destination: vals.destination || null, pickup: vals.pickup || null, passengers: vals.passengers || null, requester_id: vals.requester_id || null });
+        toast(`Đã đặt ${res.created} lượt${res.pending ? `, ${res.pending} lượt chờ duyệt` : ''}${res.skipped ? `, bỏ qua ${res.skipped} lượt` : ''}`, 'success', 6000);
+        return { id: res.ids[0], group_id: res.group_id };
+      }
       const res = await api.post('/booking/bookings', body);
       toast(res.status === 'approved' ? 'Đã đặt lịch, lịch được xác nhận ngay' : 'Đã gửi đăng ký, chờ người quản lý tài nguyên duyệt', 'success');
       return res;
@@ -231,12 +276,15 @@ async function returnDialog(b, { edit = false } = {}) {
   const fields = [
     isCar ? { name: 'km_start', label: 'Số km đầu (đồng hồ khi nhận xe)', type: 'number', min: 0, required: true } : null,
     isCar ? { name: 'km_end', label: 'Số km cuối (khi trả xe)', type: 'number', min: 0, required: true, validate: (v, all) => (Number(v) < Number(all.km_start) ? 'Phải lớn hơn hoặc bằng số km đầu' : '') } : null,
+    isCar ? { name: 'fuel_end_pct', label: 'Mức nhiên liệu khi trả (%)', type: 'number', min: 0, max: 100 } : null,
+    isCar ? { name: 'fuel_liters', label: 'Số lít nhiên liệu đổ thêm', type: 'number', min: 0, step: 'any' } : null,
+    isCar ? { name: 'fuel_cost', label: 'Chi phí nhiên liệu (đồng)', type: 'number', min: 0 } : null,
     { name: 'returned_at', label: 'Thời gian trả', type: 'datetime' },
-    { name: 'note', label: isCar ? 'Ghi chú (tình trạng xe, nhiên liệu, chi phí phát sinh…)' : 'Ghi chú (tình trạng thiết bị)', type: 'textarea', rows: 3 },
+    { name: 'note', label: isCar ? 'Ghi chú (tình trạng xe, chi phí phát sinh khác)' : 'Ghi chú (tình trạng thiết bị)', type: 'textarea', rows: 3 },
   ].filter(Boolean);
   const values = edit
-    ? { km_start: b.km_start, km_end: b.km_end, returned_at: b.returned_at, note: b.return_note }
-    : { km_start: odo ?? '', returned_at: nowLocal() };
+    ? { km_start: b.km_start, km_end: b.km_end, returned_at: b.returned_at, note: b.return_note, fuel_end_pct: b.fuel_end_pct, fuel_liters: b.fuel_liters, fuel_cost: b.fuel_cost }
+    : { km_start: b.km_start ?? odo ?? '', returned_at: nowLocal() };
   return formModal({
     title: edit ? 'Sửa nhật ký' : (isCar ? 'Trả xe, ghi nhật ký xe' : 'Xác nhận đã trả'), size: 'sm', fields, values, submitText: edit ? 'Lưu' : 'Xác nhận',
     intro: isCar && !edit && odo !== null && odo !== undefined ? html`<div class="small muted">Số km hiện tại của xe trên hệ thống: <b>${fmtNum(odo)}</b></div>` : '',
@@ -260,7 +308,10 @@ async function detailPage(el, ctx) {
     crumbs: html`<a href="#/booking">Đặt lịch tài nguyên</a> › <a href="#/booking/list">Danh sách</a>`,
     title: b.title, sub: html`${kindLabel(m, b.resource_kind)}: ${res.label || ''}, ${range(b.start_at, b.end_at)}`,
     actions: html`${c.approve ? html`<button class="btn success" data-act="approve">${icon('check', 'sm')} Duyệt</button><button class="btn warning" data-act="reject">Từ chối</button>` : ''}
+      ${c.pickup ? html`<button class="btn primary" data-act="pickup">${icon('key', 'sm')} ${isCar ? 'Nhận xe' : b.resource_kind === 'room' ? 'Nhận phòng' : 'Nhận thiết bị'}</button>` : ''}
       ${c.return ? html`<button class="btn primary" data-act="return">${icon('check-square', 'sm')} ${isCar ? 'Trả xe, ghi nhật ký' : 'Xác nhận đã trả'}</button>` : ''}
+      ${c.change_resource ? html`<button class="btn" data-act="change">${icon('refresh', 'sm')} Đổi tài nguyên</button>` : ''}
+      ${b.group_id ? html`<button class="btn" data-act="group">${icon('layers', 'sm')} Cả nhóm (${b.group_count} lượt)</button>` : ''}
       ${c.edit ? html`<button class="btn" data-act="edit">${icon('edit', 'sm')} Sửa</button>` : ''}
       ${c.edit_log ? html`<button class="btn" data-act="editlog">${icon('edit', 'sm')} Sửa nhật ký</button>` : ''}
       ${c.cancel ? html`<button class="btn danger" data-act="cancel">${icon('x', 'sm')} Hủy lượt đặt</button>` : ''}`,
@@ -272,7 +323,9 @@ async function detailPage(el, ctx) {
       <div class="detail-grid">
         <div class="k">Tài nguyên</div><div><b>${res.label || ''}</b>${res.seats ? html` <span class="small muted">(${res.seats} ${b.resource_kind === 'room' ? 'người' : 'chỗ'})</span>` : ''}${res.location ? html`<div class="small muted">${res.location}</div>` : ''}</div>
         ${isCar ? html`<div class="k">Lái xe</div><div>${res.driver_user_name || res.driver_name || html`<span class="muted">Chưa phân công</span>`}</div>` : ''}
-        <div class="k">Thời gian</div><div>${range(b.start_at, b.end_at)}</div>
+        <div class="k">Thời gian</div><div>${range(b.start_at, b.end_at)}${b.repeat_text ? html`<div class="small muted">${icon('refresh', 'sm')} ${b.repeat_text}</div>` : ''}</div>
+        ${rulesText(b.rules) ? html`<div class="k">Quy định tài nguyên</div><div class="small">${rulesText(b.rules)}</div>` : ''}
+        ${b.picked_up_at ? html`<div class="k">Đã nhận</div><div>${b.picked_up_by_name || ''}, ${fmtDateTime(b.picked_up_at)}${isCar && b.km_start !== null ? html`<div class="small">Km khi nhận ${fmtNum(b.km_start)}${b.fuel_start_pct !== null ? `, nhiên liệu ${b.fuel_start_pct}%` : ''}</div>` : ''}${b.pickup_note ? html`<div class="small">${b.pickup_note}</div>` : ''}</div>` : ''}
         <div class="k">Mục đích</div><div>${b.title}</div>
         ${b.destination ? html`<div class="k">Điểm đến</div><div>${b.destination}</div>` : ''}
         ${b.pickup ? html`<div class="k">Điểm đón</div><div>${b.pickup}</div>` : ''}
@@ -284,7 +337,8 @@ async function detailPage(el, ctx) {
         ${b.decided_at ? html`<div class="k">${b.status === 'rejected' ? 'Từ chối' : 'Duyệt'}</div><div>${b.decided_by_name || ''}, ${fmtDateTime(b.decided_at)}${b.decision_note ? html`<div class="small">${b.decision_note}</div>` : ''}</div>` : ''}
         ${b.status === 'cancelled' ? html`<div class="k">Hủy</div><div>${b.cancelled_by_name || ''}, ${fmtDateTime(b.cancelled_at)}<div class="small">${b.cancel_reason || ''}</div></div>` : ''}
         ${b.status === 'completed' ? html`<div class="k">${isCar ? 'Nhật ký xe' : 'Đã trả'}</div><div>${isCar ? html`Km ${fmtNum(b.km_start)} đến ${fmtNum(b.km_end)}, <b>${fmtNum(b.km_end - b.km_start)} km</b><br>` : ''}
-          <span class="small muted">${b.returned_by_name || ''}, ${fmtDateTime(b.returned_at)}</span>${b.return_note ? html`<div class="small">${b.return_note}</div>` : ''}</div>` : ''}
+          <span class="small muted">${b.returned_by_name || ''}, ${fmtDateTime(b.returned_at)}</span>${b.return_note ? html`<div class="small">${b.return_note}</div>` : ''}
+          ${isCar && (b.fuel_end_pct !== null || b.fuel_liters || b.fuel_cost) ? html`<div class="small">Nhiên liệu: ${[b.fuel_start_pct !== null ? `khi nhận ${b.fuel_start_pct}%` : '', b.fuel_end_pct !== null ? `khi trả ${b.fuel_end_pct}%` : '', b.fuel_liters ? `đổ thêm ${fmtNum(b.fuel_liters, 1)} lít` : '', b.fuel_cost ? `chi phí ${fmtNum(b.fuel_cost)} đồng` : ''].filter(Boolean).join(', ')}</div>` : ''}</div>` : ''}
       </div></div>
     ${c.involved ? html`<div class="card card-body" data-comments></div>` : ''}
   </div><div class="stack">
@@ -312,6 +366,38 @@ async function detailPage(el, ctx) {
   on(el, 'click', '[data-act=edit]', async () => { if (await openBookingForm({ booking: b })) reload(); });
   on(el, 'click', '[data-act=return]', async () => { if (await returnDialog(b)) reload(); });
   on(el, 'click', '[data-act=editlog]', async () => { if (await returnDialog(b, { edit: true })) reload(); });
+  on(el, 'click', '[data-act=pickup]', async () => {
+    const r = await formModal({ title: isCar ? 'Nhận xe' : 'Ghi nhận nhận tài nguyên', size: 'sm', values: { km_start: res.odometer ?? '', at: nowLocal() },
+      intro: isCar && res.odometer !== null && res.odometer !== undefined ? html`<div class="small muted">Số km hiện tại của xe trên hệ thống: <b>${fmtNum(res.odometer)}</b></div>` : '',
+      fields: [isCar ? { name: 'km_start', label: 'Số km đồng hồ khi nhận', type: 'number', min: 0, required: true } : null, isCar ? { name: 'fuel_start_pct', label: 'Mức nhiên liệu khi nhận (%)', type: 'number', min: 0, max: 100 } : null,
+        { name: 'at', label: 'Thời gian nhận', type: 'datetime' }, { name: 'note', label: 'Ghi chú tình trạng khi nhận', type: 'textarea', rows: 2 }].filter(Boolean),
+      submitText: 'Xác nhận đã nhận', onSubmit: (v) => api.post(`/booking/bookings/${b.id}/pickup`, v) });
+    if (r) { if (r.warning) toast(r.warning, 'warning', 6000); else toast('Đã ghi nhận', 'success'); reload(); }
+  });
+  on(el, 'click', '[data-act=change]', async () => {
+    const list = (await api.get('/booking/resources', { kind: b.resource_kind })).filter((x) => x.id !== b.resource_id);
+    if (!list.length) { toast('Không có tài nguyên cùng loại khác đang sử dụng', 'warning'); return; }
+    const r = await formModal({ title: 'Đổi tài nguyên đã đặt', size: 'sm',
+      intro: html`<div class="small muted">Chỉ đổi sang tài nguyên cùng loại; hệ thống kiểm tra trùng lịch và quy định. Tài nguyên mới cần duyệt thì lượt đặt chờ duyệt lại.</div>`,
+      fields: [{ name: 'resource_id', label: 'Tài nguyên mới', type: 'select', numeric: true, required: true, full: true, options: list.map((x) => ({ value: x.id, label: `${x.label}${x.seats ? `, ${x.seats} ${b.resource_kind === 'room' ? 'người' : 'chỗ'}` : ''}` })) },
+        { name: 'reason', label: 'Lý do đổi', type: 'textarea', rows: 2, required: true }],
+      submitText: 'Đổi tài nguyên', onSubmit: (v) => api.post(`/booking/bookings/${b.id}/change-resource`, v) });
+    if (r) { toast(r.status === 'pending' ? 'Đã đổi tài nguyên, chờ duyệt lại' : 'Đã đổi tài nguyên', 'success'); reload(); }
+  });
+  on(el, 'click', '[data-act=group]', async () => {
+    const g = await api.get(`/booking/bookings/${b.id}/group`);
+    const canApprove = g.items.some((x) => x.can_approve);
+    const md = modal({ title: `Nhóm lượt đặt: ${b.title}`, size: 'lg',
+      body: html`${g.repeat_text ? html`<div class="small muted mb">${g.repeat_text}</div>` : ''}${simpleTable([{ label: 'Thời gian', render: (x) => range(x.start_at, x.end_at) }, { label: 'Tài nguyên', key: 'resource_label' }, { label: 'Trạng thái', render: (x) => statusBadge(STATUS, x.status) }], g.items, { onRowAttr: (x) => `class="clickable" data-gb="${x.id}"` })}`,
+      footer: html`${c.group_cancel ? html`<button class="btn danger left" data-gcancel>Hủy các lượt từ lượt này</button>` : ''}${canApprove ? html`<button class="btn success" data-gappr>Duyệt các lượt chờ duyệt</button>` : ''}<button class="btn" data-close>Đóng</button>` });
+    on(md.el, 'click', '[data-gb]', (e, t) => { md.close(); ctx.navigate(`/booking/${t.dataset.gb}`); });
+    on(md.el, 'click', '[data-gappr]', async () => { try { const r = await api.post(`/booking/bookings/${b.id}/group/approve`, {}); md.close(); toast(`Đã duyệt ${r.approved} lượt${r.conflicts.length ? `, ${r.conflicts.length} lượt trùng lịch` : ''}`, 'success'); reload(); } catch (err) { toastError(err); } });
+    on(md.el, 'click', '[data-gcancel]', async () => {
+      const reason = await promptDialog({ title: 'Hủy các lượt trong nhóm', label: 'Lý do hủy (hủy lượt này và các lượt sau chưa diễn ra)', required: true, multiline: true, okText: 'Hủy các lượt' });
+      if (!reason) return;
+      try { const r = await api.post(`/booking/bookings/${b.id}/group/cancel`, { reason, from_this: true }); md.close(); toast(`Đã hủy ${r.cancelled} lượt`, 'success'); reload(); } catch (err) { toastError(err); }
+    });
+  });
 }
 
 // =====================================================================================================
@@ -374,15 +460,17 @@ async function resourcesPage(el, ctx) {
       <div class="actions">${m.perms.manage && !isRoom ? html`<button class="btn sm" data-add="${k}">${icon('plus', 'sm')} Thêm</button>` : ''}
         ${isRoom && store.hasModule('meetings') ? html`<a class="small" href="#/meetings">Quản lý phòng họp tại Lịch họp</a>` : ''}</div></div>
       <div class="card-body tight">${rows.length ? html`<div class="table-wrap" style="border:0"><table class="table"><thead><tr>
-        <th>Tên</th><th>${isCar ? 'Biển số, số chỗ' : isRoom ? 'Sức chứa' : 'Loại'}</th>${isCar ? html`<th>Lái xe</th><th class="num">Số km</th>` : ''}<th>Nơi để, vị trí</th><th>Duyệt</th><th></th></tr></thead>
+        <th>Tên</th><th>${isCar ? 'Biển số, số chỗ' : isRoom ? 'Sức chứa' : 'Loại'}</th>${isCar ? html`<th>Lái xe</th><th class="num">Số km</th>` : ''}<th>Nơi để, vị trí</th><th>Duyệt</th><th>Quy định đặt</th><th></th></tr></thead>
         <tbody>${rows.map((r) => html`<tr>
           <td><div class="bold">${r.name}</div>${r.code ? html`<div class="small muted">${r.code}${r.asset_code ? `, tài sản ${r.asset_code}` : ''}</div>` : ''}${!r.active ? html` ${badge('Tạm ngừng', 'gray')}` : ''}</td>
           <td>${isCar ? [r.plate_no || 'Chưa có biển số', r.seats ? `${r.seats} chỗ` : ''].filter(Boolean).join(', ') : isRoom ? (r.seats ? `${r.seats} người` : '') : (r.category || '')}</td>
           ${isCar ? html`<td>${r.driver_user_name || r.driver_name || html`<span class="muted">Chưa phân công</span>`}</td><td class="num">${fmtNum(r.odometer)}</td>` : ''}
           <td class="small">${r.location || ''}${r.description ? html`<div class="muted">${r.description}</div>` : ''}</td>
           <td class="small">${r.require_approval ? (r.manager_name ? `Cần duyệt: ${r.manager_name}` : 'Cần duyệt') : 'Tự xác nhận'}</td>
+          <td class="small">${rulesText(r.rules) || html`<span class="muted">Không giới hạn</span>`}</td>
           <td class="nowrap"><a class="btn xs" href="#/booking${qs({ kind: k })}">${icon('calendar', 'sm')} Lịch</a>
             ${isCar ? html`<button class="btn xs" data-log="${r.id}">${icon('book', 'sm')} Nhật ký</button>` : ''}
+            ${m.perms.manage || r.can_approve ? html`<button class="btn xs" data-rules="${r.kind}:${r.id}" title="Quy định đặt">${icon('settings', 'sm')}</button>` : ''}
             ${m.perms.manage && !isRoom ? html`<button class="btn xs ghost" data-edit="${r.kind}:${r.id}" title="Sửa">${icon('edit', 'sm')}</button><button class="btn xs ghost" data-del="${r.id}" title="Xóa">${icon('trash', 'sm')}</button>` : ''}</td></tr>`)}</tbody></table></div>`
       : html`<div class="small muted" style="padding:10px 16px">${isRoom ? 'Chưa có phòng họp' : 'Chưa có tài nguyên'}</div>`}</div></section>`;
   };
@@ -404,6 +492,17 @@ async function resourcesPage(el, ctx) {
     try { await api.del(`/booking/resources/${r.id}`); toast('Đã xóa', 'success'); ctx.setQuery({}, { replace: true }); } catch (err) { toastError(err); }
   });
   on(el, 'click', '[data-log]', (e, t) => vehicleLog(find(t.dataset.log), ctx).catch(toastError));
+  on(el, 'click', '[data-rules]', async (e, t) => {
+    const [k, id] = t.dataset.rules.split(':');
+    const r0 = list.find((x) => x.kind === k && x.id === Number(id));
+    const ru = r0.rules || {};
+    const r = await formModal({ title: `Quy định đặt: ${r0.label || r0.name}`, size: 'sm', values: { max_per_month: ru.max_per_month, max_hours: ru.max_hours, buffer_min: ru.buffer_min || null },
+      intro: html`<div class="small muted">Để trống là không giới hạn. Người quản lý tài nguyên không bị giới hạn số lượt, số giờ. Khoảng đệm áp dụng cả với cuộc họp đặt phòng ở Lịch họp.</div>`,
+      fields: [{ name: 'max_per_month', label: 'Số lượt tối đa mỗi tháng của mỗi người', type: 'number', min: 1, full: true }, { name: 'max_hours', label: 'Số giờ tối đa mỗi lượt', type: 'number', min: 0.25, step: 'any', full: true },
+        { name: 'buffer_min', label: 'Khoảng đệm giữa các lượt (phút)', type: 'number', min: 0, max: 1440, full: true }],
+      onSubmit: (v) => api.put(`/booking/resources/${k}/${id}/rules`, v) });
+    if (r) { toast('Đã lưu quy định', 'success'); ctx.setQuery({}, { replace: true }); }
+  });
   const ra = $('[data-roomappr]', el);
   if (ra) ra.addEventListener('change', async () => {
     try { await api.put('/booking/settings', { rooms_require_approval: ra.checked }); metaCache = null; toast('Đã lưu cấu hình', 'success'); } catch (err) { toastError(err); ra.checked = !ra.checked; }
@@ -424,7 +523,7 @@ async function reportPage(el, ctx) {
     <div class="filters">
       <label class="small muted">Tháng <input type="month" data-f="month" value="${month}"></label>
       <select data-f="kind"><option value="">Mọi loại tài nguyên</option>${m.kinds.map((k) => html`<option value="${k.value}" ${q.kind === k.value ? raw('selected') : ''}>${k.label}</option>`)}</select>
-      <div class="ml-auto row"><button class="btn sm" data-csv="sum">${icon('download', 'sm')} Xuất báo cáo (CSV)</button><button class="btn sm" data-csv="detail">${icon('download', 'sm')} Xuất nhật ký chi tiết (CSV)</button></div>
+      <div class="ml-auto row"><button class="btn sm" data-csv="sum">${icon('download', 'sm')} Xuất báo cáo Excel</button><button class="btn sm" data-csv="detail">${icon('download', 'sm')} Xuất nhật ký chi tiết Excel</button></div>
     </div>
     <div class="grid c4 mb">
       <div class="card stat"><div><div class="val">${fmtNum(data.totals.count)}</div><div class="lbl">Lượt sử dụng đã duyệt</div></div></div>
@@ -432,10 +531,12 @@ async function reportPage(el, ctx) {
       <div class="card stat"><div><div class="val">${fmtNum(data.totals.km)}</div><div class="lbl">Km xe công</div></div></div>
       <div class="card stat"><div><div class="val">${fmtNum(data.totals.meetings)}</div><div class="lbl">Cuộc họp đặt phòng</div></div></div>
     </div>
+    ${data.totals.fuel_liters || data.totals.fuel_cost ? html`<div class="small mb">Nhiên liệu xe công: <b>${fmtNum(data.totals.fuel_liters, 1)}</b> lít, chi phí <b>${fmtNum(data.totals.fuel_cost)}</b> đồng</div>` : ''}
     ${simpleTable([
       { label: 'Loại', key: 'kind_label' }, { label: 'Tài nguyên', render: (r) => html`<b>${r.name}</b>${r.code ? html`<div class="small muted">${r.code}</div>` : ''}` },
       { label: 'Số lượt', cls: 'num', key: 'count' }, { label: 'Đã hoàn thành', cls: 'num', key: 'completed' },
       { label: 'Số giờ', cls: 'num', render: (r) => n1(r.hours) }, { label: 'Km', cls: 'num', render: (r) => (r.km === null ? '' : fmtNum(r.km)) },
+      { label: 'Nhiên liệu (lít)', cls: 'num', render: (r) => (r.fuel_liters === null ? '' : fmtNum(r.fuel_liters, 1)) }, { label: 'Chi phí nhiên liệu', cls: 'num', render: (r) => (r.fuel_cost === null ? '' : fmtNum(r.fuel_cost)) },
       { label: 'Người sử dụng', cls: 'num', key: 'users' },
       { label: 'Chưa ghi nhận trả', cls: 'num', render: (r) => (r.not_returned ? html`<span class="text-danger bold">${r.not_returned}</span>` : (r.not_returned === null ? '' : '0')) },
       { label: 'Cuộc họp', cls: 'num', render: (r) => (r.meetings === null ? '' : r.meetings) }, { label: 'Giờ họp', cls: 'num', render: (r) => n1(r.meeting_hours) },
@@ -443,7 +544,7 @@ async function reportPage(el, ctx) {
     <div class="small muted mt">Tính các lượt đặt đã duyệt hoặc đã hoàn thành có thời gian bắt đầu trong tháng; số km lấy từ nhật ký trả xe. Phòng họp tính thêm các cuộc họp đặt phòng ở Lịch họp.</div>`);
   $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value }, { replace: true })));
   bindNew(el, ctx);
-  on(el, 'click', '[data-csv]', (e, t) => download(`/api/booking/report${qs({ month, kind: q.kind, format: 'csv', detail: t.dataset.csv === 'detail' ? '1' : '' })}`));
+  on(el, 'click', '[data-csv]', (e, t) => download(`/api/booking/report${qs({ month, kind: q.kind, format: 'xlsx', detail: t.dataset.csv === 'detail' ? '1' : '' })}`));
 }
 
 export default {

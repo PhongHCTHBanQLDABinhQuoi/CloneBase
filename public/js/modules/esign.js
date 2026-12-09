@@ -6,18 +6,19 @@ import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, avatar, avatars, userCell, badge, statusBadge, fmtDateTime, relTime, pageHead, tabs, empty,
   modal, confirmDialog, promptDialog, formModal, toast, toastError, qs, dropdownMenu, userName, fmtSize, pager, loading, userPicker,
+  loadCss, fmtDate, todayStr, download,
 } from '../core/ui.js';
 import { mountComments, historyTimeline } from '../core/components.js';
 
 const STATUS = { pending: ['Chờ ký', 'orange'], completed: ['Hoàn thành', 'green'], rejected: ['Đã từ chối', 'red'], voided: ['Đã vô hiệu', 'gray'] };
-const ROLE = { sign: ['Ký', 'blue'], initial: ['Ký nháy', 'violet'], approve: ['Xác nhận', 'cyan'] };
+const ROLE = { sign: ['Ký', 'blue'], initial: ['Ký nháy', 'violet'], approve: ['Xác nhận', 'cyan'], number: ['Cấp số, ngày ban hành', 'orange'] };
 const SIGNER_STATUS = {
   waiting: ['Chưa đến lượt', 'gray'], pending: ['Đến lượt', 'orange'], signed: ['Đã ký', 'green'], approved: ['Đã xác nhận', 'green'],
   rejected: ['Từ chối', 'red'], skipped: ['Không thực hiện', 'gray'],
 };
 const SOURCES = { esign: 'Ký điện tử', request: 'Đề xuất', workflow: 'Quy trình', docs: 'Văn bản' };
 const COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#65a30d', '#4f46e5', '#0d9488'];
-const DEF_BOX = { sign: { w: 0.26, h: 0.085 }, initial: { w: 0.15, h: 0.055 } };
+const DEF_BOX = { sign: { w: 0.26, h: 0.085 }, initial: { w: 0.15, h: 0.055 }, number: { w: 0.34, h: 0.026 }, numberDate: { w: 0.47, h: 0.026 } };
 const DISCLAIMER_SHORT = 'Chữ ký điện tử NỘI BỘ (mật khẩu đăng nhập + ảnh chữ ký + dấu thời gian + mã băm SHA-256) — KHÔNG thay thế chữ ký số CA (MISA eSign) cho văn bản phát hành ra ngoài cơ quan.';
 
 let META = null;
@@ -93,12 +94,14 @@ function boxEl(p, { label, color, removeKey, dashed = true, strong = false }) {
 }
 
 // ------------------------------------------------------------------ Khung chung của module
-function moduleTabs(active) {
+function moduleTabs(active, m = META) {
+  loadCss('/css/m-esign.css');
   return tabs([
     { key: 'docs', label: 'Hồ sơ ký', href: '#/esign', icon: 'file-text' },
     { key: 'signatures', label: 'Chữ ký của tôi', href: '#/esign/signatures', icon: 'edit' },
     { key: 'verify', label: 'Xác minh tài liệu', href: '#/esign/verify', icon: 'shield' },
-  ], active);
+    m && m.perms && m.perms.report ? { key: 'report', label: 'Báo cáo ký', href: '#/esign/report', icon: 'bar-chart' } : null,
+  ].filter(Boolean), active);
 }
 const disclaimerBox = (text) => html`<div class="card card-body mb small" style="border-left:4px solid var(--warning);background:var(--warning-50)">${icon('alert', 'sm')} <b>Lưu ý pháp lý:</b> ${text || DISCLAIMER_SHORT}</div>`;
 const fontWarnBox = (m) => (m && m.font && !m.font.ok ? html`<div class="card card-body mb small text-danger" style="border-left:4px solid var(--danger-600)">${icon('alert', 'sm')} ${m.font.warning}</div>` : '');
@@ -119,6 +122,7 @@ async function listPage(el, ctx) {
   const [m, counts] = await Promise.all([meta(), api.get('/esign/counts')]);
   const page = Number(q.page) || 1;
   const data = await api.get('/esign', { box, status: q.status, source: q.source, q: q.q, page, size: 30 });
+  const batchable = box === 'my_turn' ? data.items.filter((d) => d.status === 'pending' && d.my_status === 'pending' && ['sign', 'initial'].includes(d.my_role)) : [];
   const link = (patch) => `#/esign${qs({ ...q, page: '', ...patch })}`;
   const boxes = [
     { key: 'all', label: m.perms.viewAll ? 'Tất cả (toàn cơ quan)' : 'Tất cả' },
@@ -144,13 +148,16 @@ async function listPage(el, ctx) {
       <select data-f="status"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, [l]]) => html`<option value="${k}" ${q.status === k ? raw('selected') : ''}>${l}</option>`)}</select>
       <select data-f="source"><option value="">Mọi nơi ký</option>${Object.entries(SOURCES).map(([k, l]) => html`<option value="${k}" ${q.source === k ? raw('selected') : ''}>${l}</option>`)}</select>
       <span class="ml-auto small muted">${data.total} hồ sơ</span>
+      ${batchable.length ? html`<button class="btn sm primary" data-act="batch" disabled>${icon('edit', 'sm')} Ký các hồ sơ đã chọn</button>` : ''}
     </div>
-    ${data.items.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tài liệu</th><th>Người trình</th><th>Người ký</th><th>Hạn ký</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+    ${data.items.length ? html`<div class="table-wrap"><table class="table"><thead><tr>${batchable.length ? html`<th class="esg-chk"><input type="checkbox" data-chkall title="Chọn tất cả"></th>` : ''}<th>Tài liệu</th><th>Người trình</th><th>Người ký</th><th>Hạn ký</th><th>Hạn lượt</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
       <tbody>${data.items.map((d) => html`<tr class="clickable" data-id="${d.id}">
-        <td><div class="bold">${d.title}</div><div class="small muted">${d.code}, ${d.page_count || '?'} trang ${sourceBadge(d.source_group)}</div></td>
+        ${batchable.length ? html`<td class="esg-chk">${batchable.some((x) => x.id === d.id) ? html`<input type="checkbox" data-chk="${d.id}">` : ''}</td>` : ''}
+        <td><div class="bold">${d.title}</div><div class="small muted">${d.code}, ${d.page_count || '?'} trang ${sourceBadge(d.source_group)}${d.replaces_id ? html` ${badge('Hồ sơ thay thế', 'cyan')}` : ''}${d.provider && d.provider !== 'internal' ? html` ${badge('Chữ ký số', 'blue')}` : ''}</div></td>
         <td class="small">${userCell(d.created_by)}</td>
         <td>${avatars(d.signer_ids, 5)}<div class="small muted">${d.done_count}/${d.signer_count}, ${d.sign_order === 'parallel' ? 'song song' : 'tuần tự'}</div></td>
         <td class="small nowrap">${d.due_date ? html`<span class="${d.overdue ? 'text-danger bold' : ''}">${fmtDateTime(d.due_date)}</span>` : html`<span class="muted">—</span>`}</td>
+        <td class="small nowrap">${d.status === 'pending' ? slaCell(d.sla_due_at, d.sla_overdue) : html`<span class="muted">—</span>`}</td>
         <td>${docStatus(d)}${d.status === 'pending' && d.my_status === 'pending' ? html`<div class="mt0">${badge(d.my_role === 'approve' ? 'Đến lượt bạn xác nhận' : 'Đến lượt bạn ký', 'violet')}</div>` : ''}
           ${d.status === 'pending' && d.pending_ids.length ? html`<div class="small muted">Đang chờ: ${d.pending_ids.map(userName).join(', ')}</div>` : ''}</td>
         <td class="small muted nowrap">${relTime(d.updated_at || d.created_at)}</td></tr>`)}</tbody></table></div>
@@ -159,21 +166,15 @@ async function listPage(el, ctx) {
 
   const apply = () => { const patch = { page: '' }; $$('[data-f]', el).forEach((i) => { patch[i.dataset.f] = i.value; }); ctx.setQuery(patch, { replace: true }); };
   $$('[data-f]', el).forEach((i) => i.addEventListener('change', apply));
-  on(el, 'click', '[data-id]', (e, t) => ctx.navigate(`/esign/${t.dataset.id}`));
+  on(el, 'click', '[data-id]', (e, t) => { if (e.target.closest('.esg-chk')) return; ctx.navigate(`/esign/${t.dataset.id}`); });
   on(el, 'click', '[data-page]', (e, t) => ctx.setQuery({ page: t.dataset.page }, { replace: true }));
+  const picked = () => $$('[data-chk]', el).filter((i) => i.checked).map((i) => batchable.find((x) => String(x.id) === i.dataset.chk)).filter(Boolean);
+  const syncBatch = () => { const b = $('[data-act=batch]', el); if (b) { const n = picked().length; b.disabled = !n; b.textContent = n ? `Ký ${n} hồ sơ đã chọn` : 'Ký các hồ sơ đã chọn'; } };
+  on(el, 'change', '[data-chk]', syncBatch);
+  on(el, 'change', '[data-chkall]', (e, t) => { $$('[data-chk]', el).forEach((i) => { i.checked = t.checked; }); syncBatch(); });
+  on(el, 'click', '[data-act=batch]', () => { const items = picked(); if (items.length) openBatchSign(items, () => ctx.setQuery({}, { replace: true })); });
   on(el, 'click', '[data-act=new]', async () => { const r = await openSignFlow(); if (r && r.id) ctx.navigate(`/esign/${r.id}`); });
-  on(el, 'click', '[data-act=settings]', async () => {
-    const r = await formModal({
-      title: 'Thiết lập Ký điện tử', size: 'lg', values: m.settings || {},
-      intro: html`<div class="small muted">Phông hiện tại: <b>${m.font.path}</b> — ${m.font.ok ? html`<span class="text-success">đã tìm thấy</span>` : html`<span class="text-danger">không tìm thấy (PDF sẽ in không dấu)</span>`}</div>`,
-      fields: [
-        { name: 'font_path', label: 'Đường dẫn phông Times New Roman (.ttf) trên máy chủ', full: true, placeholder: 'C:\\Windows\\Fonts\\times.ttf', help: 'Để trống = mặc định C:\\Windows\\Fonts\\times.ttf. Phông đậm tự lấy tệp cùng thư mục có hậu tố “bd” (timesbd.ttf).' },
-        { name: 'base_url', label: 'Địa chỉ truy cập hệ thống (dùng cho mã QR xác minh)', full: true, placeholder: 'VD: http://192.168.1.10:8080', help: 'Để trống = lấy theo địa chỉ người ký cuối đang dùng.' },
-      ],
-      onSubmit: (v) => api.put('/esign/settings', v),
-    });
-    if (r) { toast(r.font && r.font.ok ? 'Đã lưu thiết lập' : 'Đã lưu — chưa tìm thấy phông tại đường dẫn này', r.font && r.font.ok ? 'success' : 'warning'); await meta(true); ctx.setQuery({}, { replace: true }); }
-  });
+  on(el, 'click', '[data-act=settings]', () => openSettings(m, () => ctx.setQuery({}, { replace: true })));
   if (q.new === '1') { history.replaceState(null, '', link({ new: '' })); const r = await openSignFlow(); if (r && r.id) ctx.navigate(`/esign/${r.id}`); }
 }
 
@@ -210,17 +211,20 @@ function pickSourceFile() {
  * Hộp thoại trình ký điện tử. Dùng được từ module khác:
  *   const r = await openSignFlow({ fileId, title, sourceType, sourceId }); // r = { id, code } hoặc null khi hủy
  */
-export async function openSignFlow({ fileId = null, title = '', sourceType = null, sourceId = null, fileName = '' } = {}) {
+export async function openSignFlow({ fileId = null, title = '', sourceType = null, sourceId = null, fileName = '', replacesId = null, replacesCode = '', signers = null } = {}) {
   let m;
   try { m = await meta(); } catch (e) { toastError(e); return null; }
   return new Promise((resolve) => {
     let done = false; let seq = 0;
     const st = { fileId: fileId ? Number(fileId) : null, fileName, sourceType, sourceId, numPages: 0, view: null, signers: [], cur: null };
     const newSigner = (uid = null, role = 'sign') => ({ key: `s${++seq}`, user_id: uid, role, placements: [], color: COLORS[(seq - 1) % COLORS.length] });
-    st.signers.push(newSigner());
+    if (Array.isArray(signers) && signers.length) signers.forEach((x) => st.signers.push(newSigner(x.user_id, ROLE[x.role] ? x.role : 'sign')));
+    else st.signers.push(newSigner());
+    const roleOpts = Object.entries(ROLE).filter(([k]) => k !== 'number' || (m.numberUsers || []).length);
     const dlg = modal({
-      title: 'Trình ký điện tử', size: 'xl',
+      title: replacesId ? `Trình ký hồ sơ thay thế cho ${replacesCode}` : 'Trình ký điện tử', size: 'xl',
       body: html`<div class="small mb" style="color:var(--warning)">${icon('alert', 'sm')} ${m.disclaimer}</div>${fontWarnBox(m)}
+        ${replacesId ? html`<div class="small mb esg-replace-note">${icon('refresh', 'sm')} Hồ sơ mới sẽ mang nhãn “Thay thế cho ${replacesCode}”; hồ sơ cũ bị vô hiệu ngay khi trình ký hồ sơ mới.</div>` : ''}
         <div class="grid side">
           <div style="min-width:0">
             <div class="row wrap mb" data-placebar><b class="small">Đặt vị trí chữ ký cho:</b> <select data-cur></select>
@@ -237,6 +241,8 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
               <div class="small muted">Ký: đặt chữ ký đầy đủ, Ký nháy: chữ ký tắt, Xác nhận: đọc và xác nhận, không đặt chữ ký.</div></div>
             <div class="field"><label class="lbl">Người theo dõi</label><div data-watchers></div></div>
             <div class="field"><label class="lbl">Hạn ký</label><input type="datetime-local" data-due></div>
+            <div class="field"><label class="lbl">Thời hạn mỗi lượt ký (giờ làm việc)</label><input type="number" min="1" max="720" step="1" data-sla placeholder="${m.slaHours}"><div class="help">Để trống: theo thiết lập chung (${m.slaHours} giờ làm việc). Quá hạn hệ thống nhắc người ký và người trình.</div></div>
+            <div class="field"><label class="lbl">Hình thức ký</label><div class="checks">${(m.providers || []).map((p) => html`<label class="check"><input type="radio" name="esign_provider" value="${p.code}" ${p.code === 'internal' ? raw('checked') : ''} ${p.configured ? '' : raw('disabled')}> ${p.name}${p.configured ? '' : ' (chưa cấu hình)'}</label>`)}</div></div>
             <div class="field"><label class="lbl">Ghi chú / nội dung trình</label><textarea rows="3" data-desc maxlength="5000"></textarea></div>
           </div>
         </div>`,
@@ -296,7 +302,8 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
         const name = s.user_id ? userName(s.user_id) : 'Chưa chọn người';
         s.placements.forEach((p, i) => {
           const pg = st.view.pages[p.page - 1];
-          if (pg) pg.layer.appendChild(boxEl(p, { label: `${ROLE[s.role][0]}: ${name}`, color: s.color, removeKey: `${s.key}:${i}`, strong: s.key === st.cur }));
+          const lbl = s.role === 'number' ? `${i === 0 ? 'Ô Số' : 'Ô Ngày ban hành'}: ${name}` : `${ROLE[s.role][0]}: ${name}`;
+          if (pg) pg.layer.appendChild(boxEl(p, { label: lbl, color: s.color, removeKey: `${s.key}:${i}`, strong: s.key === st.cur }));
         });
       }
     }
@@ -320,8 +327,9 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
       if (!layer) return;
       const s = st.signers.find((x) => x.key === st.cur);
       if (!s) { toast('Hãy thêm người ký (vai trò Ký / Ký nháy) trước khi đặt vị trí', 'warning'); return; }
+      if (s.role === 'number' && s.placements.length >= 2) { toast('Bước cấp số đặt tối đa 2 ô: ô Số và ô Ngày ban hành (bấm × để đặt lại)', 'warning'); return; }
       const r = layer.getBoundingClientRect();
-      const box = DEF_BOX[s.role] || DEF_BOX.sign;
+      const box = s.role === 'number' && s.placements.length === 1 ? DEF_BOX.numberDate : (DEF_BOX[s.role] || DEF_BOX.sign);
       const x = clamp((e.clientX - r.left) / r.width - box.w / 2, 0, 1 - box.w);
       const y = clamp((e.clientY - r.top) / r.height - box.h / 2, 0, 1 - box.h);
       s.placements.push({ page: Number(layer.dataset.layer), x: +x.toFixed(4), y: +y.toFixed(4), w: box.w, h: box.h });
@@ -336,7 +344,7 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
         pickers.clear();
         host.innerHTML = String(html`${st.signers.map((s, i) => html`<div data-sk="${s.key}" style="border:1px solid var(--border);border-left:4px solid ${s.color};border-radius:8px;padding:8px;margin-bottom:8px">
           <div class="row"><b style="min-width:18px">${par ? '•' : `${i + 1}.`}</b><div data-up style="flex:1;min-width:0"></div></div>
-          <div class="row mt"><select data-role>${Object.entries(ROLE).map(([k, [l]]) => html`<option value="${k}" ${k === s.role ? raw('selected') : ''}>${l}</option>`)}</select>
+          <div class="row mt"><select data-role>${roleOpts.map(([k, [l]]) => html`<option value="${k}" ${k === s.role ? raw('selected') : ''}>${l}</option>`)}</select>
             <span class="small muted" data-pc></span>
             <span class="ml-auto"></span>
             <button class="btn xs ghost" type="button" data-mv="-1" title="Lên" ${i === 0 ? raw('disabled') : ''}>${icon('arrow-up', 'sm')}</button>
@@ -349,7 +357,7 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
       }
       for (const s of st.signers) {
         const pc = $(`[data-sk="${s.key}"] [data-pc]`, host);
-        if (pc) pc.textContent = s.role === 'approve' ? 'không đặt chữ ký' : (s.placements.length ? `${s.placements.length} vị trí` : 'chưa đặt vị trí');
+        if (pc) pc.textContent = s.role === 'approve' ? 'không đặt chữ ký' : s.role === 'number' ? (s.placements.length ? `${s.placements.length}/2 ô (Số, Ngày)` : 'chưa đặt ô, tự đặt ở đầu trang 1') : (s.placements.length ? `${s.placements.length} vị trí` : 'chưa đặt vị trí');
       }
     }
     const signerOf = (node) => st.signers.find((s) => s.key === node.closest('[data-sk]').dataset.sk);
@@ -361,7 +369,7 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
     on(E, 'change', '[data-sk] [data-role]', (e, t) => {
       const s = signerOf(t);
       s.role = t.value;
-      if (s.role === 'approve') s.placements = [];
+      if (s.role === 'approve' || s.role === 'number') s.placements = [];
       else { const b = DEF_BOX[s.role]; s.placements = s.placements.map((p) => ({ ...p, w: b.w, h: b.h, x: Math.min(p.x, 1 - b.w), y: Math.min(p.y, 1 - b.h) })); }
       renderSigners(false); renderCur(); drawBoxes();
     });
@@ -390,7 +398,9 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
       if (list.length !== st.signers.length) { toast('Có dòng người ký chưa chọn người — chọn người hoặc bỏ dòng đó', 'warning'); return; }
       const ids = list.map((s) => s.user_id);
       if (new Set(ids).size !== ids.length) { toast('Một người được chọn trùng nhiều lần', 'warning'); return; }
-      const noPlace = list.filter((s) => s.role !== 'approve' && !s.placements.length);
+      if (list.filter((s) => s.role === 'number').length > 1) { toast('Chỉ một người làm bước cấp số, ngày ban hành', 'warning'); return; }
+      if (list.some((s) => s.role === 'number') && !list.some((s) => s.role === 'sign')) { toast('Bước cấp số phải sau ít nhất một người ký', 'warning'); return; }
+      const noPlace = list.filter((s) => !['approve', 'number'].includes(s.role) && !s.placements.length);
       if (noPlace.length && !(await confirmDialog(`${noPlace.map((s) => userName(s.user_id)).join(', ')} chưa được đặt vị trí chữ ký.\nHệ thống sẽ tự đặt ở cuối trang cuối của tài liệu. Tiếp tục trình ký?`, { okText: 'Tiếp tục' }))) return;
       const due = $('[data-due]', E).value;
       const body = {
@@ -399,6 +409,8 @@ export async function openSignFlow({ fileId = null, title = '', sourceType = nul
         signers: list.map((s) => ({ user_id: s.user_id, role: s.role, placements: s.role === 'approve' ? [] : s.placements })),
         watchers: watchers.getValue(), due_date: due ? due.replace('T', ' ') : null,
         source_type: st.sourceType || null, source_id: st.sourceId || null,
+        sla_hours: $('[data-sla]', E).value ? Number($('[data-sla]', E).value) : null,
+        provider: ($('input[name=esign_provider]:checked', E) || {}).value || 'internal', replaces_id: replacesId || null,
       };
       btn.disabled = true;
       try {
@@ -441,6 +453,7 @@ async function detailPage(el, ctx) {
   const actions = [
     p.sign ? html`<button class="btn success" data-act="sign">${icon('edit', 'sm')} ${d.me.role === 'initial' ? 'Ký nháy' : 'Ký'}</button>` : '',
     p.approve ? html`<button class="btn success" data-act="approve">${icon('check', 'sm')} Xác nhận</button>` : '',
+    p.number ? html`<button class="btn success" data-act="number">${icon('hash', 'sm')} Điền số, ngày ban hành</button>` : '',
     p.reject ? html`<button class="btn warning" data-act="reject">${icon('x', 'sm')} Từ chối</button>` : '',
     p.finalize ? html`<button class="btn primary" data-act="finalize">${icon('refresh', 'sm')} Hoàn tất lại</button>` : '',
     d.final_file_id ? html`<a class="btn primary" href="/api/files/${d.final_file_id}">${icon('download', 'sm')} Tải bản đã ký</a>` : '',
@@ -452,6 +465,9 @@ async function detailPage(el, ctx) {
     sub: html`${d.code}, Trình bởi ${d.creator_name}, ${relTime(d.created_at)} ${sourceBadge(d.source_group)}`, actions,
   })}
   ${disclaimerBox(d.disclaimer)}
+  ${d.replaces ? html`<div class="card card-body mb esg-replace-note">${icon('refresh', 'sm')} <b>Thay thế cho</b> hồ sơ ${d.replaces.can_view ? html`<a href="#/esign/${d.replaces.id}">${d.replaces.code}</a>` : d.replaces.code}: ${d.replaces.title} (hồ sơ cũ đã bị vô hiệu)</div>` : ''}
+  ${d.replaced_by ? html`<div class="card card-body mb esg-replaced-note">${icon('lock', 'sm')} Hồ sơ này <b>đã được thay thế</b> bởi hồ sơ ${d.replaced_by.can_view ? html`<a href="#/esign/${d.replaced_by.id}">${d.replaced_by.code}</a>` : d.replaced_by.code}: ${d.replaced_by.title}</div>` : ''}
+  ${p.number ? html`<div class="card card-body mb esg-turn-note">${icon('bell', 'sm')} <b>Đến lượt bạn điền số, ngày ban hành.</b> Lãnh đạo đã ký; ô “Số” và ô “Ngày ban hành” được tô đậm trên tài liệu.</div>` : ''}
   ${p.sign || p.approve ? html`<div class="card card-body mb" style="border-left:4px solid var(--violet)">${icon('bell', 'sm')} <b>Đến lượt bạn ${p.approve ? 'xác nhận' : d.me.role === 'initial' ? 'ký nháy' : 'ký'}.</b> ${p.approve ? 'Đọc tài liệu rồi bấm “Xác nhận”.' : 'Vị trí chữ ký của bạn được tô đậm trên tài liệu.'}</div>` : ''}
   ${d.status === 'rejected' ? html`<div class="card card-body mb" style="border-left:4px solid var(--danger-600)">${icon('x', 'sm')} <b>Đã từ chối</b> bởi ${d.rejected_by_name} lúc ${fmtDateTime(d.rejected_at)}: ${d.reject_reason}</div>` : ''}
   ${d.status === 'voided' ? html`<div class="card card-body mb" style="border-left:4px solid var(--muted)">${icon('lock', 'sm')} <b>Đã thu hồi / vô hiệu</b> bởi ${d.voided_by_name} lúc ${fmtDateTime(d.voided_at)}: ${d.void_reason}</div>` : ''}
@@ -474,6 +490,9 @@ async function detailPage(el, ctx) {
       <div class="k">Thứ tự ký</div><div>${d.sign_order === 'parallel' ? 'Song song' : 'Tuần tự'}</div>
       <div class="k">Hạn ký</div><div>${d.due_date ? html`<span class="${d.overdue ? 'text-danger bold' : ''}">${fmtDateTime(d.due_date)}</span>` : '—'}</div>
       <div class="k">Số trang</div><div>${d.page_count}</div>
+      <div class="k">Hình thức ký</div><div>${d.provider_name || 'Chữ ký điện tử nội bộ'}</div>
+      <div class="k">Thời hạn mỗi lượt</div><div>${d.sla_hours} giờ làm việc</div>
+      ${d.number_text ? html`<div class="k">Số, ngày ban hành</div><div class="bold">${d.number_text}, ${fmtDate(d.number_date)}</div>` : ''}
       <div class="k">Nơi ký</div><div>${d.source ? (d.source.can_view && d.source.link ? html`<a href="#${d.source.link}">${d.source.label} #${d.source.id}${d.source.title ? ` – ${d.source.title}` : ''}</a>` : `${d.source.label} #${d.source.id}`) : 'Ký điện tử (tải lên trực tiếp)'}</div>
       <div class="k">Theo dõi</div><div>${d.watchers.length ? avatars(d.watchers, 8) : html`<span class="muted">—</span>`}</div>
       ${d.description ? html`<div class="k">Nội dung trình</div><div class="pre small">${d.description}</div>` : ''}
@@ -483,6 +502,8 @@ async function detailPage(el, ctx) {
       <div class="grow" style="min-width:0"><div class="title">${d.sign_order === 'parallel' ? '' : `${i + 1}. `}${s.full_name}</div>
         <div class="small muted">${s.signer_title || s.user_title || s.position_name || ''}</div>
         ${s.acted_at ? html`<div class="small">${fmtDateTime(s.acted_at)}${s.ip ? html`, <span class="muted">IP ${s.ip}</span>` : ''}</div>` : ''}
+        ${s.status === 'pending' && s.sla_due_at ? html`<div class="small">Hạn lượt: ${slaCell(s.sla_due_at, s.sla_due_at < nowStamp())}</div>` : ''}
+        ${s.delegated_from ? html`<div class="small muted">Nhận bàn giao từ ${userName(s.delegated_from)}</div>` : ''}
         ${s.note ? html`<div class="small muted">“${s.note}”</div>` : ''}
         ${s.auto_placed && s.status !== 'signed' ? html`<div class="small muted">Vị trí ký đặt tự động (cuối trang cuối)</div>` : ''}</div>
       <div style="text-align:right">${roleBadge(s.role)}<div class="mt0">${statusBadge(SIGNER_STATUS, s.status)}</div></div></div>`)}</div></div></div>
@@ -504,10 +525,11 @@ async function detailPage(el, ctx) {
     d.signers.forEach((s, i) => {
       if (s.role === 'approve' || !['waiting', 'pending'].includes(s.status)) return;
       const mine = s.user_id === store.me.id;
-      for (const pl of s.placements) {
+      s.placements.forEach((pl, k) => {
         const pg = view.pages[pl.page - 1];
-        if (pg) pg.layer.appendChild(boxEl(pl, { label: `${mine ? 'Vị trí của bạn' : s.full_name} (${ROLE[s.role][0]})`, color: mine ? '#6d28d9' : COLORS[i % COLORS.length], dashed: !mine, strong: mine }));
-      }
+        const what = s.role === 'number' ? (k === 0 ? 'Ô Số' : 'Ô Ngày ban hành') : ROLE[s.role][0];
+        if (pg) pg.layer.appendChild(boxEl(pl, { label: `${mine ? 'Vị trí của bạn' : s.full_name} (${what})`, color: mine ? '#6d28d9' : COLORS[i % COLORS.length], dashed: !mine, strong: mine }));
+      });
     });
   };
   const verSel = $('[data-ver]', el);
@@ -516,6 +538,7 @@ async function detailPage(el, ctx) {
 
   // ---- Thao tác
   on(el, 'click', '[data-act=sign]', async () => { if (await openSignDialog(d, m)) reload(); });
+  on(el, 'click', '[data-act=number]', async () => { if (await openNumberDialog(d, m)) reload(); });
   on(el, 'click', '[data-act=approve]', async () => {
     const r = await formModal({
       title: 'Xác nhận tài liệu', size: 'sm', submitText: 'Xác nhận',
@@ -538,6 +561,12 @@ async function detailPage(el, ctx) {
       if (r) reload();
     } } : null,
     { label: 'Tải phiên bản hiện tại', icon: 'download', href: `/api/files/${d.current_file_id}` },
+    { label: 'Biên bản ký (PDF)', icon: 'file-text', href: `/api/esign/${d.id}/record.pdf` },
+    { label: 'Biên bản ký (bản in)', icon: 'printer', href: `#/esign/${d.id}/record` },
+    p.replace ? { label: 'Tạo hồ sơ thay thế', icon: 'refresh', onClick: async () => {
+      const r = await openSignFlow({ title: d.title, replacesId: d.id, replacesCode: d.code, signers: d.signers.map((s) => ({ user_id: s.user_id, role: s.role })) });
+      if (r && r.id) ctx.navigate(`/esign/${r.id}`);
+    } } : null,
     { label: 'Mở trang xác minh', icon: 'shield', href: `#/esign/verify?code=${encodeURIComponent(d.verify_token)}` },
     { label: 'Sao chép liên kết', icon: 'link', onClick: () => { navigator.clipboard.writeText(`${location.origin}/#/esign/${d.id}`); toast('Đã sao chép liên kết', 'success'); } },
     p.void ? { sep: true } : null,
@@ -742,12 +771,15 @@ async function signaturesPage(el, ctx) {
         <div style="height:110px;display:flex;align-items:center;justify-content:center;margin-top:8px;background:repeating-conic-gradient(#f3f5f9 0% 25%, #fff 0% 50%) 50% / 14px 14px;border-radius:6px"><img src="/api/files/${s.file_id}?inline=1" alt="" style="max-height:100px;max-width:100%"></div>
         <div class="small muted mt">Tạo ${relTime(s.created_at)}</div></div>`)}</div>` : html`<div class="muted small">Chưa có mẫu ${label.toLowerCase()}.</div>`}</div></div>`;
   };
+  await meta();
   el.innerHTML = String(html`${pageHead({
     title: 'Chữ ký của tôi', sub: 'Mẫu chữ ký dùng khi ký điện tử nội bộ — ảnh lưu riêng tư, chỉ bạn xem được',
     actions: html`<button class="btn primary" data-act="new">${icon('plus', 'sm')} Thêm chữ ký</button>`,
   })}${moduleTabs('signatures')}
     ${disclaimerBox()}
-    ${group('signature', 'Chữ ký')}${group('initial', 'Ký nháy (chữ ký tắt)')}`);
+    ${group('signature', 'Chữ ký')}${group('initial', 'Ký nháy (chữ ký tắt)')}
+    <div class="card mb" data-ap-card></div>`);
+  mountAppearance($('[data-ap-card]', el), sigs);
   const reload = () => ctx.setQuery({}, { replace: true });
   on(el, 'click', '[data-act=new]', async () => { if (await openSignatureCreator()) reload(); });
   on(el, 'click', '[data-more]', (e, b) => {
@@ -819,11 +851,257 @@ async function verifyPage(el, ctx) {
   dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('over'); check(e.dataTransfer.files[0]); });
 }
 
+// =====================================================================================================
+// ĐỢT 3: THIẾT LẬP, KÝ HÀNG LOẠT, CẤP SỐ TRONG LUỒNG KÝ, BIÊN BẢN KÝ, BÁO CÁO KÝ, MẪU HIỂN THỊ CHỮ KÝ
+// =====================================================================================================
+const nowStamp = () => { const d = new Date(); const p2 = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; };
+const fmtHours = (h) => (h === null || h === undefined ? '—' : `${String(h).replace('.', ',')} giờ`);
+const slaCell = (due, overdue) => (due ? html`<span class="${overdue ? 'text-danger bold' : ''}">${fmtDateTime(due)}</span>` : html`<span class="muted">—</span>`);
+
+/** Thiết lập toàn hệ thống (quản trị): phông, địa chỉ, SLA, giờ làm việc, mẫu hiển thị chữ ký chung. */
+async function openSettings(m, onDone) {
+  const s = m.settings || {};
+  const ap = s.appearance || {};
+  const r = await formModal({
+    title: 'Thiết lập Ký điện tử', size: 'lg',
+    values: { ...s, ap_image: ap.show_image, ap_label: ap.show_label, ap_name: ap.show_name, ap_title: ap.show_title, ap_time: ap.show_time, ap_format: ap.date_format, ap_color: ap.color, ap_personal: ap.allow_personal },
+    intro: html`<div class="small muted">Phông hiện tại: <b>${m.font.path}</b> — ${m.font.ok ? html`<span class="text-success">đã tìm thấy</span>` : html`<span class="text-danger">không tìm thấy (PDF sẽ in không dấu)</span>`}</div>`,
+    fields: [
+      { name: 'font_path', label: 'Đường dẫn phông Times New Roman (.ttf) trên máy chủ', full: true, placeholder: 'C:\\Windows\\Fonts\\times.ttf', help: 'Để trống = mặc định C:\\Windows\\Fonts\\times.ttf. Phông đậm, nghiêng tự lấy tệp cùng thư mục có hậu tố “bd”, “i”.' },
+      { name: 'base_url', label: 'Địa chỉ truy cập hệ thống (dùng cho mã QR xác minh)', full: true, placeholder: 'VD: http://192.168.1.10:8080', help: 'Để trống = lấy theo địa chỉ người ký cuối đang dùng.' },
+      { type: 'section', label: 'Thời hạn ký (SLA) theo giờ làm việc' },
+      { name: 'sla_hours', label: 'Thời hạn mỗi lượt ký (giờ làm việc)', type: 'number', min: 1, max: 720, help: 'Mặc định 24 giờ làm việc (3 ngày làm việc) — cần HCTH xác nhận' },
+      { name: 'sla_remind_hours', label: 'Nhắc trước hạn (giờ làm việc)', type: 'number', min: 0, max: 72 },
+      { name: 'work_hours', label: 'Giờ làm việc', placeholder: '07:30-11:30,13:00-17:00', help: 'Theo Nội quy cơ quan; không tính Thứ Bảy, Chủ nhật, ngày lễ' },
+      { name: 'place_name', label: 'Địa danh ghi trước ngày tháng năm', placeholder: 'Bình Quới', help: 'Dùng khi văn thư điền ngày ban hành vào PDF' },
+      { type: 'section', label: 'Mẫu hiển thị chữ ký chung' },
+      { name: 'ap_image', label: 'Ảnh chữ ký', type: 'checkbox', checkLabel: 'Hiển thị ảnh chữ ký' },
+      { name: 'ap_label', label: 'Nhãn', type: 'checkbox', checkLabel: 'Ghi “Đã ký”, “Đã ký nháy”' },
+      { name: 'ap_name', label: 'Họ tên', type: 'checkbox', checkLabel: 'Hiển thị họ tên' },
+      { name: 'ap_title', label: 'Chức vụ', type: 'checkbox', checkLabel: 'Hiển thị chức vụ' },
+      { name: 'ap_time', label: 'Thời gian', type: 'checkbox', checkLabel: 'Hiển thị thời gian ký' },
+      { name: 'ap_format', label: 'Định dạng thời gian', type: 'select', options: Object.entries(m.dateFormats).map(([value, label]) => ({ value, label })) },
+      { name: 'ap_color', label: 'Màu chữ', type: 'select', options: [{ value: 'blue', label: 'Xanh đậm' }, { value: 'black', label: 'Đen' }] },
+      { name: 'ap_personal', label: 'Cá nhân', type: 'checkbox', checkLabel: 'Cho phép mỗi người tự chỉnh mẫu hiển thị của mình' },
+    ],
+    onSubmit: (v) => api.put('/esign/settings', {
+      font_path: v.font_path, base_url: v.base_url, sla_hours: v.sla_hours, sla_remind_hours: v.sla_remind_hours, work_hours: v.work_hours, place_name: v.place_name,
+      appearance: { show_image: v.ap_image, show_label: v.ap_label, show_name: v.ap_name, show_title: v.ap_title, show_time: v.ap_time, date_format: v.ap_format, color: v.ap_color, allow_personal: v.ap_personal },
+    }),
+  });
+  if (r) { toast(r.font && r.font.ok ? 'Đã lưu thiết lập' : 'Đã lưu — chưa tìm thấy phông tại đường dẫn này', r.font && r.font.ok ? 'success' : 'warning'); await meta(true); if (onDone) onDone(); }
+}
+
+/** Ký hàng loạt: chọn mẫu chữ ký, nhập mật khẩu một lần. */
+async function openBatchSign(items, onDone) {
+  let sigs = [];
+  try { sigs = await api.get('/esign/signatures'); } catch (e) { toastError(e); return; }
+  const def = sigs.find((s) => s.kind === 'signature' && s.is_default) || sigs.find((s) => s.kind === 'signature') || sigs[0];
+  const r = await formModal({
+    title: `Ký hàng loạt ${items.length} hồ sơ`, size: 'lg', submitText: 'Ký tất cả',
+    values: { signature_id: def ? def.id : '' },
+    intro: html`<div class="small mb">Chữ ký được đóng tại các vị trí đã đặt sẵn của từng hồ sơ (ký nháy dùng mẫu ký nháy mặc định nếu chọn mẫu chữ ký chính).</div>
+      <div class="esg-batch-list">${items.map((d) => html`<div class="small">${icon('file-text', 'sm')} ${d.code}: ${d.title}${d.my_role === 'initial' ? html` ${badge('Ký nháy', 'violet')}` : ''}</div>`)}</div>
+      <div class="small mt esg-warn">${icon('alert', 'sm')} ${DISCLAIMER_SHORT}</div>`,
+    fields: [
+      { name: 'signature_id', label: 'Mẫu chữ ký', type: 'select', numeric: true, required: true, full: true, options: sigs.map((s) => ({ value: s.id, label: `${s.name} (${s.kind === 'initial' ? 'ký nháy' : 'chữ ký'})${s.is_default ? ', mặc định' : ''}` })), help: sigs.length ? '' : 'Bạn chưa có mẫu chữ ký — vào “Chữ ký của tôi” để tạo' },
+      { name: 'password', label: 'Mật khẩu đăng nhập (xác thực một lần cho tất cả)', type: 'password', required: true, full: true, autocomplete: 'current-password' },
+      { name: 'note', label: 'Ý kiến (không bắt buộc, ghi cho mọi hồ sơ)', type: 'text', full: true },
+    ],
+    onSubmit: (v) => api.post('/esign/batch-sign', { ids: items.map((d) => d.id), password: v.password, signature_id: v.signature_id, note: v.note || null }),
+  });
+  if (!r) return;
+  const dlg = modal({
+    title: `Kết quả ký hàng loạt: ${r.signed}/${r.total} hồ sơ`, size: 'lg',
+    body: html`<div class="list">${r.results.map((x) => html`<div class="list-item"><div class="grow"><div>${x.code || `#${x.id}`}: ${x.title || ''}</div>${x.error ? html`<div class="small text-danger">${x.error}</div>` : html`<div class="small muted">Phiên bản ${x.version}${x.status === 'completed' ? ', hồ sơ đã hoàn thành' : ''}</div>`}</div>${x.ok ? badge('Đã ký', 'green') : badge('Chưa ký', 'red')}</div>`)}</div>`,
+    footer: html`<button class="btn primary" data-close>Đóng</button>`, onClose: () => { if (onDone) onDone(); },
+  });
+  void dlg;
+}
+
+/** Văn thư điền số, ngày ban hành vào ô đặt trước (sau khi lãnh đạo ký). */
+async function openNumberDialog(d, m) {
+  const fromOut = d.source_type === 'doc_outgoing';
+  let reservations = []; let docsMeta = null;
+  if (!fromOut && m.hasDocs) {
+    try { reservations = (await api.get('/docs/numbers', { scope: 'all', status: 'approved' })).filter((x) => !x.used_id); } catch (_) { reservations = []; }
+    try { docsMeta = await api.get('/docs/meta'); } catch (_) { docsMeta = null; }
+  }
+  const types = docsMeta ? docsMeta.types.filter((t) => t.scope === 'all') : [];
+  const r = await formModal({
+    title: 'Điền số, ngày ban hành', size: 'lg', submitText: 'Điền vào tài liệu',
+    values: { issued_date: todayStr(), mode: reservations.length ? 'res' : 'new', kind: 'out', dept_id: store.me.department_id, number_label: true, date_place: true },
+    intro: html`<div class="small">${fromOut ? html`Hồ sơ trình ký từ <b>văn bản đi</b>: hệ thống cấp số theo dãy số văn bản đi (hoặc dùng số đã giữ của văn bản) rồi điền vào ô “Số” và ô “Ngày”.`
+      : m.hasDocs ? 'Chọn số đã giữ (đã được duyệt cấp) hoặc cấp số mới theo sổ; hệ thống kiểm trùng và điền vào ô đã đặt.' : 'Nhập số, ký hiệu văn bản.'}
+      Chữ điền màu đen, Times New Roman; ngày dưới 10 và tháng 1, 2 ghi thêm số 0 (Phụ lục I NĐ 30/2020/NĐ-CP).</div>`,
+    fields: [
+      !fromOut && m.hasDocs ? { name: 'mode', label: 'Nguồn số', type: 'radio', full: true, options: [{ value: 'res', label: 'Dùng số đã giữ' }, { value: 'new', label: 'Cấp số mới theo sổ' }] } : null,
+      !fromOut && m.hasDocs ? { name: 'reservation_id', label: 'Số đã giữ', type: 'select', numeric: true, full: true, options: reservations.map((x) => ({ value: x.id, label: `${x.symbol} – ${x.summary}` })), placeholder: reservations.length ? '— Chọn —' : 'Chưa có số đã giữ' } : null,
+      !fromOut && m.hasDocs ? { name: 'kind', label: 'Sổ', type: 'select', options: [{ value: 'out', label: 'Văn bản đi' }, { value: 'internal', label: 'Văn bản nội bộ' }] } : null,
+      !fromOut && m.hasDocs ? { name: 'book_id', label: 'Sổ văn bản nội bộ', type: 'select', numeric: true, options: ((docsMeta && docsMeta.books) || []).map((b) => ({ value: b.id, label: b.name })) } : null,
+      !fromOut && m.hasDocs ? { name: 'type_code', label: 'Loại văn bản', type: 'select', options: types.map((t) => ({ value: t.code, label: t.name })) } : null,
+      !fromOut && m.hasDocs ? { name: 'dept_id', label: 'Đơn vị soạn thảo', type: 'department' } : null,
+      !m.hasDocs ? { name: 'manual_number', label: 'Số, ký hiệu', required: true } : null,
+      { name: 'issued_date', label: 'Ngày ban hành', type: 'date', required: true },
+      { name: 'number_label', label: 'Ô số', type: 'checkbox', checkLabel: 'In kèm chữ “Số:” trước số, ký hiệu' },
+      { name: 'date_place', label: 'Ô ngày', type: 'checkbox', checkLabel: 'In kèm địa danh trước ngày tháng năm' },
+      { name: 'password', label: 'Mật khẩu đăng nhập (xác thực)', type: 'password', required: true, autocomplete: 'current-password' },
+    ].filter(Boolean),
+    onChange: (v, form) => {
+      if (fromOut || !m.hasDocs) return;
+      const res = v.mode === 'res';
+      form.show('reservation_id', res);
+      ['kind', 'type_code', 'dept_id'].forEach((n) => form.show(n, !res));
+      form.show('book_id', !res && v.kind === 'internal');
+    },
+    onSubmit: (v) => {
+      const body = { issued_date: v.issued_date, number_label: !!v.number_label, date_place: !!v.date_place, password: v.password };
+      if (!fromOut && m.hasDocs) {
+        if (v.mode === 'res') { if (!v.reservation_id) throw new Error('Chọn số đã giữ'); body.reservation_id = v.reservation_id; }
+        else { if (!v.type_code || !v.dept_id) throw new Error('Chọn loại văn bản và đơn vị soạn thảo'); Object.assign(body, { kind: v.kind, type_code: v.type_code, dept_id: v.dept_id, book_id: v.book_id }); }
+      }
+      if (!m.hasDocs) body.manual_number = v.manual_number;
+      return api.post(`/esign/${d.id}/number`, body);
+    },
+  });
+  if (r) { toast(`Đã điền số ${r.symbol}${r.status === 'completed' ? ' — hồ sơ hoàn thành' : ''}`, 'success'); if (r.warning) toast(r.warning, 'warning', 8000); }
+  return r;
+}
+
+// ------------------------------------------------------------------ Biên bản ký (bản in HTML)
+async function recordPage(el, ctx) {
+  liveReload = null;
+  loadCss('/css/m-esign.css');
+  const x = await api.get(`/esign/${ctx.params.id}/record`);
+  ctx.setTitle(`Biên bản ký ${x.code}`);
+  el.innerHTML = String(html`<div class="no-print">${pageHead({
+    crumbs: html`<a href="#/esign">Ký điện tử</a> › <a href="#/esign/${ctx.params.id}">${x.code}</a>`, title: 'Biên bản ký điện tử',
+    actions: html`<a class="btn" href="/api/esign/${ctx.params.id}/record.pdf">${icon('download', 'sm')} Tải PDF</a><button class="btn primary" data-act="print">${icon('printer', 'sm')} In biên bản</button>`,
+  })}</div>
+  <div class="card card-body esg-record">
+    <div class="center">${String(x.orgParent || '').toUpperCase()}<br><b>${String(x.orgName || '').toUpperCase()}</b></div>
+    <h2 class="center">BIÊN BẢN KÝ ĐIỆN TỬ NỘI BỘ</h2>
+    <div class="center muted">Mã hồ sơ ${x.code}, trạng thái: ${x.status}</div>
+    <div class="detail-grid mt">
+      <div class="k">Tài liệu</div><div>${x.title}</div><div class="k">Người trình ký</div><div>${x.creator}</div>
+      <div class="k">Thời điểm trình</div><div>${x.createdAt}</div><div class="k">Thời điểm hoàn thành</div><div>${x.completedAt || '—'}</div>
+      <div class="k">Thứ tự ký</div><div>${x.signOrder}</div><div class="k">Nơi ký</div><div>${x.source}</div>
+      <div class="k">Hình thức ký</div><div>${x.provider}</div><div class="k">Thời hạn mỗi lượt</div><div>${x.sla_hours} giờ làm việc</div>
+      ${x.number_text ? html`<div class="k">Số, ngày ban hành</div><div>${x.number_text}, ${fmtDate(x.number_date)}</div>` : ''}
+      ${x.replaces ? html`<div class="k">Thay thế cho hồ sơ</div><div>${x.replaces}</div>` : ''}${x.replacedBy ? html`<div class="k">Được thay thế bởi</div><div>${x.replacedBy}</div>` : ''}
+      <div class="k">Đường dẫn xác minh</div><div class="small esg-break">${x.verifyUrl}</div>
+    </div>
+    <h3>1. Các bước ký, xác nhận</h3>
+    <div class="table-wrap"><table class="table"><thead><tr><th>STT</th><th>Người thực hiện</th><th>Vai trò</th><th>Đến lượt lúc</th><th>Thực hiện lúc</th><th>Thời gian xử lý</th><th>Địa chỉ IP</th><th>Kết quả</th></tr></thead>
+      <tbody>${x.steps.map((s, i) => html`<tr><td>${i + 1}</td><td>${s.name}${s.title ? html`<div class="small muted">${s.title}</div>` : ''}</td><td>${s.role}</td><td class="small">${s.activated || '—'}</td><td class="small">${s.acted || '—'}</td>
+        <td class="small">${s.duration || '—'}${s.late ? html` ${badge('Quá hạn', 'red')}` : ''}</td><td class="small">${s.ip || '—'}</td><td class="small">${s.result}${s.note ? html`<div class="muted">${s.note}</div>` : ''}</td></tr>`)}</tbody></table></div>
+    <h3>2. Mã băm SHA-256 các phiên bản</h3>
+    ${x.versions.map((v) => html`<div class="small mb">${v.label}<div class="esg-break muted"><code>${v.sha256}</code></div></div>`)}
+    <h3>3. Nhật ký thao tác</h3>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Nội dung</th><th>Địa chỉ IP</th></tr></thead>
+      <tbody>${x.events.map((e) => html`<tr><td class="small nowrap">${e.time}</td><td class="small">${e.user || 'Hệ thống'}</td><td class="small">${e.text}</td><td class="small">${e.ip || '—'}</td></tr>`)}</tbody></table></div>
+    <div class="small muted mt">${x.disclaimer}</div>
+    <div class="small muted mt">Biên bản lập tự động lúc ${x.generatedAt}, theo yêu cầu của ${x.generatedBy}.</div>
+  </div>`);
+  on(el, 'click', '[data-act=print]', () => window.print());
+}
+
+// ------------------------------------------------------------------ Báo cáo ký
+async function reportPage(el, ctx) {
+  ctx.setTitle('Báo cáo ký điện tử');
+  liveReload = null;
+  const m = await meta();
+  const q = ctx.query;
+  const y = new Date().getFullYear();
+  const from = q.from || `${y}-01-01`; const to = q.to || todayStr();
+  let r;
+  try { r = await api.get('/esign/report', { from, to }); } catch (e) {
+    el.innerHTML = String(html`${pageHead({ title: 'Báo cáo ký điện tử' })}${moduleTabs('report', m)}<div class="card">${empty(e.message, 'lock')}</div>`); return;
+  }
+  el.innerHTML = String(html`${pageHead({ title: 'Báo cáo ký điện tử', sub: `Thời hạn mỗi lượt ký: ${r.sla_hours} giờ làm việc (${r.work_hours})`,
+    actions: html`${m.perms.settings ? html`<button class="btn" data-act="sla">${icon('refresh', 'sm')} Kiểm tra thời hạn ngay</button>` : ''}<button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button>` })}
+    ${moduleTabs('report', m)}
+    <div class="filters"><label>Từ ngày <input type="date" value="${from}" data-f="from"></label><label>Đến ngày <input type="date" value="${to}" data-f="to"></label></div>
+    <div class="grid c4 mb">
+      <div class="card stat"><div class="ic">${icon('file-text')}</div><div><div class="val">${r.docs_total}</div><div class="lbl">Hồ sơ trình ký trong kỳ (hoàn thành ${r.docs.completed}, từ chối ${r.docs.rejected}, vô hiệu ${r.docs.voided})</div></div></div>
+      <div class="card stat tone-green"><div class="ic">${icon('clock')}</div><div><div class="val">${fmtHours(r.avg_action_hours)}</div><div class="lbl">Thời gian ký trung bình mỗi lượt (giờ làm việc)</div></div></div>
+      <div class="card stat tone-cyan"><div class="ic">${icon('check')}</div><div><div class="val">${fmtHours(r.avg_doc_hours)}</div><div class="lbl">Thời gian hoàn thành trung bình một hồ sơ</div></div></div>
+      <div class="card stat tone-red"><div class="ic">${icon('alert')}</div><div><div class="val">${r.pending_overdue}</div><div class="lbl">Lượt đang chờ đã quá hạn (trên ${r.pending} lượt chờ)</div></div></div>
+    </div>
+    <div class="card mb"><div class="card-head"><h3>Theo người ký</h3></div>
+      ${r.people.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Họ và tên</th><th>Phòng</th><th class="num">Đã xử lý</th><th class="num">Ký</th><th class="num">Ký nháy</th><th class="num">Xác nhận</th><th class="num">Cấp số</th><th class="num">Từ chối</th><th class="num">Trung bình</th><th class="num">Xử lý quá hạn</th><th class="num">Đang chờ</th><th class="num">Chờ quá hạn</th></tr></thead>
+        <tbody>${r.people.map((p) => html`<tr><td>${p.name}</td><td class="small">${p.dept}</td><td class="num bold">${p.total}</td><td class="num">${p.signed}</td><td class="num">${p.initial}</td><td class="num">${p.approved}</td><td class="num">${p.numbered}</td><td class="num">${p.rejected}</td>
+          <td class="num">${fmtHours(p.avg_hours)}</td><td class="num ${p.late ? 'text-danger' : ''}">${p.late}</td><td class="num">${p.pending}</td><td class="num ${p.pending_overdue ? 'text-danger bold' : ''}">${p.pending_overdue}</td></tr>`)}</tbody></table></div>`
+      : html`<div class="card-body">${empty('Chưa có lượt ký trong kỳ', 'users')}</div>`}</div>
+    <div class="card"><div class="card-head">${icon('alert', 'sm')}<h3>Lượt ký đang quá hạn</h3></div>
+      ${r.overdue.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Hồ sơ</th><th>Người đang chờ</th><th>Vai trò</th><th>Đến lượt lúc</th><th>Hạn lượt</th><th class="num">Quá (giờ làm việc)</th></tr></thead>
+        <tbody>${r.overdue.map((o) => html`<tr class="clickable" data-id="${o.doc_id}"><td><b>${o.code}</b><div class="small muted">${o.title}</div></td><td>${o.name}</td><td>${roleBadge(o.role)}</td><td class="small">${fmtDateTime(o.activated_at)}</td><td class="small text-danger">${fmtDateTime(o.sla_due_at)}</td><td class="num text-danger bold">${String(o.late_hours).replace('.', ',')}</td></tr>`)}</tbody></table></div>`
+      : html`<div class="card-body">${empty('Không có lượt ký quá hạn', 'check')}</div>`}</div>`);
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value }, { replace: true })));
+  on(el, 'click', '[data-id]', (e, t) => ctx.navigate(`/esign/${t.dataset.id}`));
+  on(el, 'click', '[data-act=xlsx]', () => download(`/api/esign/report${qs({ from, to, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=sla]', async () => {
+    try { const x = await api.post('/esign/sla/run'); toast(`Đã nhắc ${x.reminded} lượt sắp hết hạn, báo ${x.overdue} lượt quá hạn`, 'success'); ctx.setQuery({}, { replace: true }); } catch (err) { toastError(err); }
+  });
+}
+
+// ------------------------------------------------------------------ Mẫu hiển thị chữ ký cá nhân
+async function mountAppearance(host, sigs) {
+  let a;
+  try { a = await api.get('/esign/appearance'); } catch (e) { host.innerHTML = String(html`<div class="card-body text-danger">${e.message}</div>`); return; }
+  const def = sigs.find((s) => s.kind === 'signature' && s.is_default) || sigs.find((s) => s.kind === 'signature');
+  const e = a.effective;
+  const canEdit = a.global.allow_personal;
+  host.innerHTML = String(html`<div class="card-head"><h3>Mẫu hiển thị chữ ký</h3>${a.mine ? html`<div class="actions">${badge('Mẫu cá nhân', 'violet')}</div>` : html`<div class="actions">${badge('Mẫu chung', 'gray')}</div>`}</div>
+    <div class="card-body"><div class="esg-ap">
+      <div class="esg-ap-form">
+        ${canEdit ? '' : html`<div class="small muted mb">Quản trị hệ thống đang áp dụng một mẫu chung cho mọi người.</div>`}
+        ${[['show_image', 'Ảnh chữ ký'], ['show_label', 'Nhãn “Đã ký”'], ['show_name', 'Họ tên'], ['show_title', 'Chức vụ'], ['show_time', 'Thời gian ký']].map(([k, l]) => html`<label class="check"><input type="checkbox" data-ap="${k}" ${e[k] ? raw('checked') : ''} ${canEdit ? '' : raw('disabled')}> ${l}</label>`)}
+        <div class="field mt"><label class="lbl">Định dạng thời gian</label><select data-ap="date_format" ${canEdit ? '' : raw('disabled')}>${Object.entries(a.formats).map(([k, l]) => html`<option value="${k}" ${k === e.date_format ? raw('selected') : ''}>${l}</option>`)}</select></div>
+        <div class="field"><label class="lbl">Màu chữ</label><select data-ap="color" ${canEdit ? '' : raw('disabled')}><option value="blue" ${e.color === 'blue' ? raw('selected') : ''}>Xanh đậm</option><option value="black" ${e.color === 'black' ? raw('selected') : ''}>Đen</option></select></div>
+        ${canEdit ? html`<div class="row mt"><button class="btn sm primary" data-ap-save>Lưu mẫu của tôi</button>${a.mine ? html`<button class="btn sm ghost" data-ap-reset>Dùng mẫu chung</button>` : ''}</div>` : ''}
+      </div>
+      <div><div class="small muted mb">Xem trước</div><div class="esg-ap-preview ${e.color === 'black' ? 'black' : ''}" data-ap-prev>
+        ${e.show_image && def ? html`<img src="/api/files/${def.file_id}?inline=1" alt="">` : ''}<div class="esg-ap-text">${a.sample}</div></div></div>
+    </div></div>`);
+  host._sigs = sigs;
+  if (host.dataset.bound) return;
+  host.dataset.bound = '1';
+  const vals = () => Object.fromEntries($$('[data-ap]', host).map((i) => [i.dataset.ap, i.type === 'checkbox' ? i.checked : i.value]));
+  host.addEventListener('change', () => {
+    const v = vals(); const prev = $('[data-ap-prev]', host);
+    if (!prev) return;
+    const d0 = (host._sigs || []).find((x) => x.kind === 'signature' && x.is_default) || (host._sigs || []).find((x) => x.kind === 'signature');
+    prev.classList.toggle('black', v.color === 'black');
+    prev.innerHTML = String(html`${v.show_image && d0 ? html`<img src="/api/files/${d0.file_id}?inline=1" alt="">` : ''}<div class="esg-ap-text">${apText(v)}</div>`);
+  });
+  on(host, 'click', '[data-ap-save]', async () => {
+    const v = vals();
+    if (!v.show_image && !v.show_name) { toast('Cần hiển thị ít nhất ảnh chữ ký hoặc họ tên', 'warning'); return; }
+    try { await api.put('/esign/appearance/me', v); toast('Đã lưu mẫu hiển thị chữ ký', 'success'); mountAppearance(host, host._sigs); } catch (err) { toastError(err); }
+  });
+  on(host, 'click', '[data-ap-reset]', async () => {
+    try { await api.del('/esign/appearance/me'); toast('Đã dùng lại mẫu chung', 'success'); mountAppearance(host, host._sigs); } catch (err) { toastError(err); }
+  });
+}
+/** Dòng chữ xem trước (cùng quy tắc với máy chủ). */
+function apText(v) {
+  const d = new Date(); const p2 = (n) => String(n).padStart(2, '0');
+  const [Y, M, D, h, mi, s] = [d.getFullYear(), p2(d.getMonth() + 1), p2(d.getDate()), p2(d.getHours()), p2(d.getMinutes()), p2(d.getSeconds())];
+  const t = { 'dd/MM/yyyy HH:mm': `${D}/${M}/${Y} ${h}:${mi}`, 'HH:mm:ss dd/MM/yyyy': `${h}:${mi}:${s} ${D}/${M}/${Y}`, 'dd/MM/yyyy': `${D}/${M}/${Y}`, long: `lúc ${h}:${mi} ngày ${D} tháng ${M} năm ${Y}` }[v.date_format] || `${h}:${mi} ${D}/${M}/${Y}`;
+  const parts = [v.show_name ? store.me.full_name : null, v.show_title && store.me.title ? store.me.title : null, v.show_time ? t : null].filter(Boolean);
+  if (!parts.length) return v.show_label ? 'Đã ký' : '';
+  return `${v.show_label ? 'Đã ký: ' : ''}${parts.join(' – ')}`;
+}
+
 export default {
   routes: [
     { path: '/esign', render: listPage },
     { path: '/esign/signatures', render: signaturesPage },
     { path: '/esign/verify', render: verifyPage },
+    { path: '/esign/report', render: reportPage },
+    { path: '/esign/:id/record', render: recordPage },
     { path: '/esign/:id', render: detailPage },
+
   ],
 };

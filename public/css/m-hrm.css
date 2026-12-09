@@ -1,0 +1,5 @@
+/* Module Hồ sơ nhân sự — bổ sung nhỏ, dùng biến màu chung của app.css */
+.hrm-nav { margin-bottom: 4px; }
+.hrm-nav .tabs { flex-wrap: wrap; }
+.hrm-nav + .tabs { margin-top: 4px; }
+@media print { .hrm-nav { display: none !important; } }

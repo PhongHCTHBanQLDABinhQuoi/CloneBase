@@ -842,10 +842,10 @@ async function docPage(el, ctx) {
   }
   async function save({ keepalive = false } = {}) {
     if (st.ro || !st.dirty) return;
-    if (st.saving) { saveSoon(); return; }
     const htmlNow = editor.getHtml();
+    if (!keepalive && st.saving) { saveSoon(); return; }
     if (keepalive) {
-      fetch(`/api/drive/docs/${id}/content`, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'qtdh' }, body: JSON.stringify({ html: htmlNow, rev: st.rev }) }).catch(() => {});
+      fetch(`/api/drive/docs/${id}/content`, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'qtdh' }, body: JSON.stringify({ html: htmlNow, rev: st.rev, release: true }) }).catch(() => {});
       st.dirty = false;
       return;
     }
@@ -869,7 +869,7 @@ async function docPage(el, ctx) {
   }, 60000);
   onLeave(el, () => {
     clearInterval(beat);
-    if (!st.ro) { if (st.dirty) save({ keepalive: true }); setTimeout(() => postKeepalive(`/api/drive/files/${id}/unlock`), st.dirty ? 400 : 0); }
+    if (!st.ro) { if (st.dirty) save({ keepalive: true }); else postKeepalive(`/api/drive/files/${id}/unlock`); }
   });
   on(el, 'click', '[data-act=retry]', () => tryLock());
   on(el, 'click', '[data-act=print]', () => printHtml(d.name, editor.getHtml()));

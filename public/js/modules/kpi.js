@@ -4,9 +4,9 @@ import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, userCell, badge, fmtDate, fmtDateTime, fmtNum, pageHead, tabs, empty, modal, formModal, confirmDialog,
-  promptDialog, toast, toastError, textToHtml, download, qs, todayStr, dropdownMenu,
+  promptDialog, toast, toastError, textToHtml, download, qs, todayStr, dropdownMenu, loadCss, esc, unaccent, debounce, pager, userPicker,
 } from '../core/ui.js';
-import { mountAttachments, mountComments, historyTimeline } from '../core/components.js';
+import { mountAttachments, mountComments, historyTimeline, simpleTable } from '../core/components.js';
 
 // ------------------------------------------------------------------ Hằng số, tiện ích
 const STATUS = {
@@ -41,6 +41,12 @@ function kpiTabs(active, m) {
   if (m.perms.viewAll || m.perms.manage || (m.perms.managedDeptIds || []).length) items.push({ key: 'periods', label: 'Kỳ đánh giá', href: '#/kpi/periods', icon: 'calendar' });
   items.push({ key: 'violations', label: 'Sổ theo dõi vi phạm', href: '#/kpi/violations', icon: 'flag' });
   items.push({ key: 'quarter', label: 'Tổng hợp quý', href: '#/kpi/quarter', icon: 'bar-chart' });
+  // Đợt 3
+  items.push({ key: 'annual', label: 'Đánh giá năm', href: '#/kpi/annual', icon: 'award' });
+  items.push({ key: 'compare', label: 'So sánh kỳ', href: '#/kpi/compare', icon: 'activity' });
+  if (m.perms.viewAll || m.perms.manage || m.perms.approve || (m.perms.managedDeptIds || []).length) items.push({ key: 'matrix', label: 'Ma trận 9 ô', href: '#/kpi/matrix', icon: 'grid' });
+  items.push({ key: 'products', label: 'Sản phẩm công việc', href: '#/kpi/products', icon: 'list' });
+  loadCss('/css/m-kpi.css');
   return tabs(items, active);
 }
 
@@ -865,6 +871,601 @@ async function peerPage(el, ctx) {
   });
 }
 
+// ================================================================== ĐỢT 3: so sánh kỳ, đánh giá năm, ma trận 9 ô, sản phẩm công việc chuẩn
+let XMETA = null;
+async function xmeta(force = false) { if (!XMETA || force) XMETA = await api.get('/kpi/ext/meta'); return XMETA; }
+const yearOpts = (cur, from = 2024) => { const y = new Date().getFullYear(); const out = []; for (let i = y + 1; i >= from; i--) out.push(i); if (!out.includes(cur)) out.push(cur); return out; };
+const num1 = (n) => (n === null || n === undefined || n === '' ? '—' : fmtNum(n, 2));
+const ANNUAL_COLOR = { draft: 'orange', self_submitted: 'blue', reviewed: 'violet', approved: 'green' };
+function orgHead() {
+  return html`<div class="kx-orghead"><div>${String(store.meta.parentOrg || 'Ủy ban nhân dân phường Bình Quới').toUpperCase()}<br><b>${String(store.meta.orgName || 'Ban Quản lý dự án đầu tư xây dựng phường Bình Quới').toUpperCase()}</b><div class="kx-rule"></div></div>
+    <div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><div class="kx-rule wide"></div></div></div>`;
+}
+
+/** Biểu đồ cột/đường SVG (màu theo biến CSS trong m-kpi.css). */
+function chartSvg(periods, series, { type = 'bar', max = 100, thresholds = [90, 75, 50] } = {}) {
+  const n = periods.length;
+  if (!n) return html`<div class="muted small">Chưa có kỳ nào có dữ liệu</div>`;
+  const W = Math.max(640, n * 58 + 90); const H = 290; const L = 44; const R = 18; const TP = 18; const B = 46;
+  const iw = W - L - R; const ih = H - TP - B;
+  const x = (i) => L + ((i + 0.5) * iw) / n;
+  const y = (v) => TP + ih - (Math.max(0, Math.min(max, v)) / max) * ih;
+  const parts = [];
+  for (const g of [0, 25, 50, 75, 100]) parts.push(`<line class="grid" x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}"/><text class="ax" x="${L - 6}" y="${y(g) + 4}" text-anchor="end">${g}</text>`);
+  for (const t of thresholds) parts.push(`<line class="thr" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="thr-l" x="${W - R - 2}" y="${y(t) - 3}" text-anchor="end">${t}</text>`);
+  const main = series[0];
+  if (main) {
+    if (type === 'bar') {
+      const bw = Math.min(34, (iw / n) * 0.55);
+      main.points.forEach((p, i) => {
+        if (p.value === null) return;
+        parts.push(`<rect class="bar" x="${x(i) - bw / 2}" y="${y(p.value)}" width="${bw}" height="${Math.max(0, y(0) - y(p.value))}"><title>${esc(`${p.label}: ${fmtNum(p.value, 2)}`)}</title></rect>`);
+        parts.push(`<text class="val" x="${x(i)}" y="${y(p.value) - 4}" text-anchor="middle">${esc(fmtNum(p.value, 1))}</text>`);
+      });
+    } else {
+      const pts = main.points.map((p, i) => (p.value === null ? null : `${x(i)},${y(p.value)}`)).filter(Boolean);
+      if (pts.length > 1) parts.push(`<polyline class="ln s0" points="${pts.join(' ')}"/>`);
+      main.points.forEach((p, i) => { if (p.value !== null) parts.push(`<circle class="dot s0" cx="${x(i)}" cy="${y(p.value)}" r="4"><title>${esc(`${p.label}: ${fmtNum(p.value, 2)}`)}</title></circle><text class="val" x="${x(i)}" y="${y(p.value) - 8}" text-anchor="middle">${esc(fmtNum(p.value, 1))}</text>`); });
+    }
+  }
+  series.slice(1).forEach((s, k) => {
+    const pts = s.points.map((p, i) => (p.value === null ? null : `${x(i)},${y(p.value)}`)).filter(Boolean);
+    if (pts.length > 1) parts.push(`<polyline class="ln s${k + 1} dash" points="${pts.join(' ')}"/>`);
+    s.points.forEach((p, i) => { if (p.value !== null) parts.push(`<circle class="dot s${k + 1}" cx="${x(i)}" cy="${y(p.value)}" r="3"><title>${esc(`${s.label}, ${p.label}: ${fmtNum(p.value, 2)}`)}</title></circle>`); });
+  });
+  periods.forEach((p, i) => parts.push(`<text class="ax" x="${x(i)}" y="${H - B + 16}" text-anchor="middle">${esc(p.label)}</text>`));
+  return html`<div class="kx-chart-wrap"><svg class="kx-chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Biểu đồ điểm đánh giá theo kỳ">${raw(parts.join(''))}</svg></div>
+    <div class="kx-legend">${series.map((s, k) => html`<span><i class="sw s${k}"></i>${s.label}</span>`)}<span><i class="sw thr"></i>Ngưỡng xếp loại</span></div>`;
+}
+
+// ------------------------------------------------------------------ /kpi/compare
+async function comparePage(el, ctx) {
+  loadCss('/css/m-kpi.css');
+  ctx.setTitle('So sánh kết quả giữa các kỳ');
+  const [m, xm] = await Promise.all([meta(), xmeta()]);
+  const q = ctx.query;
+  const p = xm.perms;
+  const canOrg = p.viewAll; const canDept = p.viewAll || (p.managedDeptIds || []).length > 0;
+  const y = new Date().getFullYear();
+  const params = { scope: q.scope || 'user', kind: q.kind || 'month', from_year: q.from_year || y, to_year: q.to_year || y, user_id: q.user_id || '', dept_id: q.dept_id || '' };
+  if (params.scope === 'org' && !canOrg) params.scope = 'user';
+  if (params.scope === 'dept' && !canDept) params.scope = 'user';
+  if (params.scope === 'dept' && !params.dept_id) params.dept_id = String((p.managedDeptIds || [])[0] || store.me.department_id || '');
+  let d = null; let err = null;
+  try { d = await api.get('/kpi/compare', params); } catch (e) { err = e.message; }
+  const type = q.chart === 'line' ? 'line' : 'bar';
+  const depts = store.depts.filter((x) => p.viewAll || (p.managedDeptIds || []).includes(x.id));
+  el.innerHTML = String(html`${pageHead({
+    title: 'So sánh kết quả đánh giá giữa các kỳ', sub: 'Điểm chính thức các tháng đã phê duyệt; điểm quý là bình quân 03 tháng (Hướng dẫn Điều 7). Xu hướng tính theo đường hồi quy qua các kỳ.',
+    actions: d ? html`<button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button>` : '',
+  })}${kpiTabs('compare', m)}
+  <div class="filters">
+    <div class="btn-group">${[['user', 'Cá nhân', true], ['dept', 'Phòng', canDept], ['org', 'Toàn Ban', canOrg]].filter((x) => x[2]).map(([k, l]) => html`<button class="btn sm ${params.scope === k ? 'active' : ''}" data-scope="${k}">${l}</button>`)}</div>
+    ${params.scope === 'user' && canDept ? html`<div data-userpick style="min-width:240px"></div>` : ''}
+    ${params.scope === 'dept' ? html`<select data-f="dept_id" aria-label="Phòng">${depts.map((x) => html`<option value="${x.id}" ${String(x.id) === String(params.dept_id) ? raw('selected') : ''}>${x.name}</option>`)}</select>` : ''}
+    <select data-f="kind" aria-label="Loại kỳ"><option value="month" ${params.kind === 'month' ? raw('selected') : ''}>Theo tháng</option><option value="quarter" ${params.kind === 'quarter' ? raw('selected') : ''}>Theo quý</option></select>
+    <label class="small muted">Từ năm <select data-f="from_year">${yearOpts(Number(params.from_year)).map((v) => html`<option ${String(v) === String(params.from_year) ? raw('selected') : ''}>${v}</option>`)}</select></label>
+    <label class="small muted">đến năm <select data-f="to_year">${yearOpts(Number(params.to_year)).map((v) => html`<option ${String(v) === String(params.to_year) ? raw('selected') : ''}>${v}</option>`)}</select></label>
+    <div class="btn-group ml-auto"><button class="btn sm ${type === 'bar' ? 'active' : ''}" data-chart="bar">${icon('bar-chart', 'sm')} Cột</button><button class="btn sm ${type === 'line' ? 'active' : ''}" data-chart="line">${icon('activity', 'sm')} Đường</button></div>
+  </div>
+  ${err ? html`<div class="card card-body text-danger">${err}</div>` : html`
+  <div class="card mb"><div class="card-head">${icon('bar-chart', 'sm')}<h3>${d.subject.label}: ${d.kind === 'month' ? 'điểm theo tháng' : 'điểm bình quân theo quý'}</h3>
+    <div class="actions small">${d.trend.direction !== 'none' ? badge(d.trend.direction === 'up' ? 'Xu hướng tăng' : d.trend.direction === 'down' ? 'Xu hướng giảm' : 'Ổn định', d.trend.direction === 'up' ? 'green' : d.trend.direction === 'down' ? 'red' : 'blue') : ''}</div></div>
+    <div class="card-body">${chartSvg(d.periods, d.series, { type })}<div class="small muted mt">${d.trend.label}</div></div></div>
+  <div class="card mb"><div class="card-head">${icon('list', 'sm')}<h3>Số liệu theo kỳ</h3></div>
+    ${d.periods.length ? html`<div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Kỳ</th><th class="num">${d.series[0].label}</th><th class="num">Thay đổi</th>
+      ${d.scope === 'user' ? html`<th>Xếp loại</th>` : html`<th class="num">Số người</th>${RANK_ORDER.slice().reverse().map((rk) => html`<th class="num">${RANK[rk][2]}</th>`)}`}
+      ${d.series.slice(1).map((s) => html`<th class="num">${s.label}</th>`)}</tr></thead>
+      <tbody>${d.series[0].points.map((pt, i) => html`<tr><td class="bold">${d.periods[i].long}</td><td class="num bold">${num1(pt.value)}</td>
+        <td class="num ${pt.delta > 0 ? 'text-success' : pt.delta < 0 ? 'text-danger' : ''}">${pt.delta === null ? '—' : `${pt.delta > 0 ? '+' : ''}${fmtNum(pt.delta, 2)}`}</td>
+        ${d.scope === 'user' ? html`<td>${rankBadge(pt.rank, true)}</td>` : html`<td class="num">${pt.n}</td>${RANK_ORDER.slice().reverse().map((rk) => html`<td class="num">${pt.ranks[rk] || ''}</td>`)}`}
+        ${d.series.slice(1).map((s) => html`<td class="num">${num1(s.points[i].value)}</td>`)}</tr>`)}</tbody></table></div>`
+    : html`<div class="card-body">${empty('Chưa có kết quả đã phê duyệt trong khoảng thời gian này', 'bar-chart')}</div>`}</div>
+  ${d.members ? html`<div class="card"><div class="card-head">${icon('users', 'sm')}<h3>Theo từng người (${d.members.length})</h3><div class="actions"><input type="search" data-msearch placeholder="Tìm họ tên…" style="min-width:200px"></div></div>
+    ${d.members.length ? html`<div class="table-wrap" style="border:0;max-height:520px"><table class="table"><thead><tr><th>Họ và tên</th>${d.periods.map((pp) => html`<th class="num">${pp.label}</th>`)}<th class="num">Bình quân</th><th>Xu hướng</th></tr></thead>
+      <tbody>${d.members.map((mm) => html`<tr data-mrow="${unaccent(mm.full_name)}"><td><a href="#/kpi/compare${qs({ scope: 'user', user_id: mm.user_id, kind: d.kind, from_year: d.from_year, to_year: d.to_year })}">${mm.full_name}</a></td>
+        ${mm.values.map((v, i) => html`<td class="num">${v === null ? html`<span class="muted">—</span>` : html`<span title="${RANK[mm.ranks[i]] ? RANK[mm.ranks[i]][0] : ''}">${fmtNum(v, 2)}</span>`}</td>`)}
+        <td class="num bold">${num1(mm.average)}</td><td>${mm.trend === 'up' ? badge('Tăng', 'green') : mm.trend === 'down' ? badge('Giảm', 'red') : mm.trend === 'flat' ? badge('Ổn định', 'blue') : html`<span class="muted small">—</span>`}</td></tr>`)}</tbody></table></div>`
+    : html`<div class="card-body">${empty('Chưa có dữ liệu')}</div>`}</div>` : ''}`}`);
+  const set = (patch) => ctx.setQuery(patch, { replace: true });
+  on(el, 'click', '[data-scope]', (e, b) => set({ scope: b.dataset.scope }));
+  on(el, 'click', '[data-chart]', (e, b) => set({ chart: b.dataset.chart }));
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => set({ [i.dataset.f]: i.value })));
+  const up = $('[data-userpick]', el);
+  if (up) {
+    const pk = userPicker(up, { value: params.user_id || store.me.id, placeholder: 'Chọn người…', filter: (u) => p.viewAll || u.id === store.me.id || (p.managedDeptIds || []).includes(u.department_id) });
+    up.addEventListener('change', () => { const v = pk.getValue(); if (v) set({ user_id: v }); });
+  }
+  const ms = $('[data-msearch]', el);
+  if (ms) ms.addEventListener('input', debounce(() => { const s = unaccent(ms.value.trim()); $$('[data-mrow]', el).forEach((tr) => { tr.hidden = !!s && !tr.dataset.mrow.includes(s); }); }, 200));
+  on(el, 'click', '[data-act=xlsx]', () => download(`/api/kpi/compare${qs({ ...params, format: 'xlsx' })}`));
+}
+
+// ------------------------------------------------------------------ Cấu hình (Phòng HCTH)
+async function openExtConfig() {
+  const xm = await xmeta(true);
+  const c = xm.config;
+  const r = await formModal({
+    title: 'Cấu hình đánh giá năm, ma trận 9 ô, quy đổi sản phẩm công việc', size: 'lg',
+    intro: html`<div class="small muted">Giá trị mặc định theo căn cứ ghi bên dưới; quy định pháp luật có thể thay đổi, Phòng HCTH rà soát trước khi áp dụng.</div>`,
+    values: {
+      a_htxs: c.annual.thresholds.HTXS, a_htt: c.annual.thresholds.HTT, a_ht: c.annual.thresholds.HT, a_basis: c.annual.basis, a_kht: !!c.annual.noHtxsIfQuarterKht, a_disc: !!c.annual.disciplineKht,
+      a_cap: c.annual.htxsCapPercent, a_capbase: c.annual.capBase, m_high: c.matrix.perfHigh, m_mid: c.matrix.perfMid,
+      p_wp: c.product.weights.progress, p_wr: c.product.weights.result, p_kpi: c.product.kpiMax, p_gen: c.product.generalMax, p_bi: c.product.bonusPerItemPct, p_bc: c.product.bonusCapPct, p_bp: c.product.bonusCapPoints,
+      p_htxs: c.product.thresholds.HTXS, p_htt: c.product.thresholds.HTT, p_ht: c.product.thresholds.HT, p_ex: c.product.exceedMinPct, p_late: c.product.lateMaxPctForHT, p_std: c.product.defaultStdPoints, p_diff: c.product.defaultDifficulty,
+      p_lv: c.product.progressByLate.map((x) => `${x.max === null ? '' : x.max}:${x.pct}`).join('; '),
+    },
+    fields: [
+      { type: 'section', label: 'Xếp loại chất lượng năm' },
+      { name: 'a_htxs', label: 'Hoàn thành xuất sắc từ (điểm)', type: 'number', min: 0, max: 100, step: 0.5, required: true },
+      { name: 'a_htt', label: 'Hoàn thành tốt từ (điểm)', type: 'number', min: 0, max: 100, step: 0.5, required: true },
+      { name: 'a_ht', label: 'Hoàn thành nhiệm vụ từ (điểm)', type: 'number', min: 0, max: 100, step: 0.5, required: true },
+      { name: 'a_basis', label: 'Điểm năm tính theo', type: 'select', required: true, options: [{ value: 'quarters', label: 'Bình quân điểm các quý' }, { value: 'months', label: 'Bình quân điểm các tháng' }] },
+      { name: 'a_kht', label: 'Quý không hoàn thành', type: 'checkbox', checkLabel: 'Có quý KHTNV thì không xếp loại HTXSNV cả năm' },
+      { name: 'a_disc', label: 'Kỷ luật', type: 'checkbox', checkLabel: 'Bị kỷ luật trong năm thì xếp loại KHTNV' },
+      { name: 'a_cap', label: 'Tỷ lệ tối đa HTXSNV (%)', type: 'number', min: 0, max: 100, required: true },
+      { name: 'a_capbase', label: 'Tỷ lệ tính trên', type: 'select', required: true, options: [{ value: 'HTT_UP', label: 'Số xếp loại HTTNV trở lên' }, { value: 'HTT', label: 'Số xếp loại HTTNV' }] },
+      { type: 'html', html: html`<div class="small muted">${xm.notes['annual.thresholds']} ${xm.notes['annual.htxsCapPercent']}</div>` },
+      { type: 'section', label: 'Ma trận 9 ô: trục hiệu suất' },
+      { name: 'm_high', label: 'Hiệu suất cao từ (điểm)', type: 'number', min: 0, max: 100, step: 0.5, required: true },
+      { name: 'm_mid', label: 'Hiệu suất trung bình từ (điểm)', type: 'number', min: 0, max: 100, step: 0.5, required: true },
+      { type: 'section', label: 'Quy đổi sản phẩm công việc (Phụ lục 4 HD 06-HD/BTCTU)' },
+      { name: 'p_wp', label: 'Tỷ trọng tiến độ (%)', type: 'number', min: 0, max: 100, required: true }, { name: 'p_wr', label: 'Tỷ trọng kết quả (%)', type: 'number', min: 0, max: 100, required: true },
+      { name: 'p_lv', label: 'Bảng tiến độ theo số ngày làm việc chậm (số ngày tối đa:tỷ lệ %; mức cuối để trống số ngày)', full: true, required: true, help: 'Mặc định 0:100; 3:80; 5:60; :0 (đúng hạn 100%, chậm 1 đến 3 ngày 80%, 4 đến 5 ngày 60%, trên 5 ngày 0%)' },
+      { name: 'p_kpi', label: 'Điểm KPI tối đa', type: 'number', min: 1, max: 100, required: true }, { name: 'p_gen', label: 'Điểm tiêu chuẩn chung tối đa', type: 'number', min: 0, max: 100, required: true },
+      { name: 'p_bi', label: 'Điểm thưởng mỗi việc nổi trội (% điểm KPI của việc)', type: 'number', min: 0, max: 100, required: true },
+      { name: 'p_bc', label: 'Trần điểm thưởng (% điểm KPI tối đa)', type: 'number', min: 0, max: 100, required: true }, { name: 'p_bp', label: 'Trần điểm thưởng (điểm)', type: 'number', min: 0, max: 100, required: true },
+      { name: 'p_htxs', label: 'HTXSNV từ (điểm)', type: 'number', min: 0, max: 100, required: true }, { name: 'p_htt', label: 'HTTNV từ (điểm)', type: 'number', min: 0, max: 100, required: true },
+      { name: 'p_ht', label: 'HTNV từ (điểm)', type: 'number', min: 0, max: 100, required: true }, { name: 'p_ex', label: 'Tỷ lệ việc vượt mức tối thiểu để HTXSNV (%)', type: 'number', min: 0, max: 100, required: true },
+      { name: 'p_late', label: 'Tỷ lệ việc chậm tiến độ tối đa để HTNV (%)', type: 'number', min: 0, max: 100, required: true },
+      { name: 'p_std', label: 'Điểm chuẩn mặc định khi lấy từ công việc', type: 'number', min: 0, max: 1000, required: true }, { name: 'p_diff', label: 'Hệ số độ khó mặc định (%)', type: 'number', min: 1, max: 1000, required: true },
+      { type: 'html', html: html`<div class="small muted">${xm.notes.product}</div>` },
+    ],
+    onSubmit: async (v) => {
+      const lv = String(v.p_lv).split(/[;\n]+/).map((s) => s.trim()).filter(Boolean).map((s) => { const [a, b] = s.split(':'); return { max: a === undefined || a.trim() === '' ? null : Number(a), pct: Number(b) }; });
+      return api.put('/kpi/ext/config', {
+        annual: { thresholds: { HTXS: v.a_htxs, HTT: v.a_htt, HT: v.a_ht }, basis: v.a_basis, noHtxsIfQuarterKht: v.a_kht, disciplineKht: v.a_disc, htxsCapPercent: v.a_cap, capBase: v.a_capbase },
+        matrix: { perfHigh: v.m_high, perfMid: v.m_mid },
+        product: { weights: { progress: v.p_wp, result: v.p_wr }, progressByLate: lv, kpiMax: v.p_kpi, generalMax: v.p_gen, bonusPerItemPct: v.p_bi, bonusCapPct: v.p_bc, bonusCapPoints: v.p_bp,
+          thresholds: { HTXS: v.p_htxs, HTT: v.p_htt, HT: v.p_ht }, exceedMinPct: v.p_ex, lateMaxPctForHT: v.p_late, defaultStdPoints: v.p_std, defaultDifficulty: v.p_diff },
+      });
+    },
+  });
+  if (r) { XMETA = null; toast('Đã lưu cấu hình', 'success'); }
+  return r;
+}
+
+
+// ------------------------------------------------------------------ /kpi/annual
+async function annualPage(el, ctx) {
+  loadCss('/css/m-kpi.css');
+  const [m, xm] = await Promise.all([meta(), xmeta()]);
+  const q = ctx.query;
+  const year = Number(q.year) || new Date().getFullYear();
+  ctx.setTitle(`Đánh giá, xếp loại năm ${year}`);
+  const d = await api.get('/kpi/annual', { year, dept_id: q.dept_id, status: q.status });
+  if (q.mine === '1' && d.mine) { ctx.navigate(`/kpi/annual/${d.mine.id}`); return; }
+  const text = unaccent(q.q || '').trim();
+  const rows = d.rows.filter((r) => !text || unaccent(`${r.full_name} ${r.department_name || ''}`).includes(text));
+  const size = 50; const page = Math.max(1, Number(q.page) || 1);
+  const pageRows = rows.slice((page - 1) * size, page * size);
+  const qScore = (r, n) => { const it = (r.quarters || []).find((k) => k.quarter === n); return it && it.score !== null ? fmtNum(it.score, 2) : '—'; };
+  const depts = [...new Map(d.rows.map((r) => [r.department_id, r.department_name])).entries()];
+  const reviewedCount = d.rows.filter((r) => r.status === 'reviewed' && r.actions.approve).length;
+  el.innerHTML = String(html`${pageHead({
+    title: `Đánh giá, xếp loại chất lượng năm ${year}`,
+    sub: 'Tổng hợp từ kết quả các quý (Hướng dẫn Điều 8 QĐ 09); phiếu đánh giá năm: cá nhân tự đánh giá, lãnh đạo trực tiếp nhận xét, Giám đốc phê duyệt (Nghị định 90/2020/NĐ-CP, sửa đổi bởi Nghị định 48/2023/NĐ-CP)',
+    actions: html`${d.mine ? html`<a class="btn primary" href="#/kpi/annual/${d.mine.id}">${icon('edit', 'sm')} Phiếu của tôi</a>` : ''}
+      ${d.can.generate ? html`<button class="btn" data-act="gen">${icon('plus', 'sm')} ${d.generated ? 'Bổ sung phiếu, tính lại' : 'Lập phiếu đánh giá năm'}</button>` : ''}
+      ${d.can.bulkApprove && reviewedCount ? html`<button class="btn success" data-act="bulk">${icon('user-check', 'sm')} Phê duyệt theo đề xuất (${reviewedCount})</button>` : ''}
+      ${d.can.export ? html`<button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button>` : ''}
+      <button class="btn" data-act="print">${icon('printer', 'sm')} In danh sách</button>
+      ${xm.perms.manage ? html`<button class="btn ghost" data-act="cfg" title="Cấu hình ngưỡng, tỷ lệ">${icon('settings', 'sm')}</button>` : ''}`,
+  })}${kpiTabs('annual', m)}
+  <div class="filters no-print">
+    <select data-f="year" aria-label="Năm">${yearOpts(year).map((v) => html`<option ${v === year ? raw('selected') : ''}>${v}</option>`)}</select>
+    <input type="search" data-f="q" placeholder="Tìm họ tên, phòng…" value="${q.q || ''}">
+    <select data-f="dept_id"><option value="">Tất cả phòng</option>${depts.map(([id, name]) => html`<option value="${id}" ${String(id) === String(q.dept_id || '') ? raw('selected') : ''}>${name || 'Chưa phân phòng'}</option>`)}</select>
+    <select data-f="status"><option value="">Mọi trạng thái</option>${Object.entries(d.statuses).map(([k, l]) => html`<option value="${k}" ${q.status === k ? raw('selected') : ''}>${l}</option>`)}</select>
+    <span class="ml-auto small muted">${rows.length} phiếu</span></div>
+  ${!d.generated ? html`<div class="card card-body mb no-print">${icon('alert', 'sm')} Chưa lập phiếu đánh giá năm ${year}. ${d.can.generate ? 'Bấm “Lập phiếu đánh giá năm” để tạo phiếu cho toàn bộ viên chức, người lao động và tính điểm từ kết quả các quý.' : 'Phòng HCTH sẽ lập phiếu khi đến kỳ đánh giá năm.'}</div>` : ''}
+  <div class="grid c4 mb no-print">${['HTXS', 'HTT', 'HT', 'KHT'].map((r) => html`<div class="card stat tone-${{ HTXS: 'green', HTT: 'blue', HT: 'orange', KHT: 'red' }[r]}"><div><div class="val">${d.counts[r] || 0}</div><div class="lbl">${RANK[r][0]}</div></div></div>`)}</div>
+  ${d.cap ? html`<div class="card card-body mb small no-print ${d.cap.exceeded ? 'kx-warn' : ''}">${icon(d.cap.exceeded ? 'alert' : 'check', 'sm')} Tỷ lệ Hoàn thành xuất sắc nhiệm vụ (không tính Giám đốc): <b>${d.cap.htxs}</b> người; tối đa ${d.cap.percent}% của ${d.cap.base} người ${d.cap.basis === 'HTT' ? 'xếp loại HTTNV' : 'từ HTTNV trở lên'} là <b>${d.cap.cap}</b> người.
+    ${d.cap.exceeded ? html`<b class="text-danger">Vượt tỷ lệ</b>, đề nghị Giám đốc xem xét trước khi phê duyệt.` : 'Trong giới hạn.'} <span class="muted">(Theo mức đề xuất mới nhất; cấu hình được.)</span></div>` : ''}
+  <div class="print-only">${orgHead()}<h3 class="kx-doc-title">DANH SÁCH XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC, NGƯỜI LAO ĐỘNG NĂM ${year}</h3></div>
+  ${rows.length ? html`<div class="table-wrap"><table class="table kx-print-table"><thead><tr><th>STT</th><th>Họ và tên</th><th>Phòng</th>${[1, 2, 3, 4].map((n) => html`<th class="num">Quý ${ROMAN[n]}</th>`)}
+    <th class="num">Điểm năm</th><th>Theo tính toán</th><th>Tự xếp loại</th><th>Lãnh đạo đề xuất</th><th>Xếp loại năm</th><th class="no-print">Trạng thái</th></tr></thead>
+    <tbody>${pageRows.map((r, i) => html`<tr class="clickable" data-an="${r.id}"><td>${(page - 1) * size + i + 1}</td><td>${userCell(r.user_id, r.title || r.position_name)}</td><td class="small">${r.department_name || ''}</td>
+      ${[1, 2, 3, 4].map((n) => html`<td class="num">${qScore(r, n)}</td>`)}<td class="num bold">${num1(r.score)}</td>
+      <td>${rankBadge(r.computed_rank, true)}${(r.reasons || []).length ? html`<div class="small muted" title="${(r.reasons || []).join('; ')}">có điều chỉnh</div>` : ''}</td>
+      <td>${rankBadge(r.self_rank, true)}</td><td>${rankBadge(r.leader_rank, true)}</td><td>${r.final_rank ? rankBadge(r.final_rank) : html`<span class="muted small">Chưa phê duyệt</span>`}</td>
+      <td class="no-print">${badge(d.statuses[r.status] || r.status, ANNUAL_COLOR[r.status] || 'gray')}</td></tr>`)}</tbody></table></div>
+    ${rows.length > size ? html`<div class="no-print">${pager({ page, size, total: rows.length })}</div>` : ''}`
+    : html`<div class="card">${empty(d.generated ? 'Không có phiếu phù hợp' : 'Chưa có phiếu đánh giá năm', 'award')}</div>`}
+  <div class="print-only kx-sign"><div></div><div><i>Bình Quới, ngày …… tháng …… năm ……</i><br><b>GIÁM ĐỐC</b><div class="kx-sign-space"></div></div></div>
+  <p class="small muted mt no-print">Điểm năm bằng bình quân điểm các quý có kết quả; điều chỉnh theo kỷ luật và quý không hoàn thành nhiệm vụ (cấu hình được). Giám đốc phê duyệt kết quả cuối cùng; xếp loại Giám đốc do Chủ tịch UBND phường quyết định.</p>`);
+  const set = (patch) => ctx.setQuery({ page: '', ...patch }, { replace: true });
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => set({ [i.dataset.f]: i.value })));
+  on(el, 'click', '[data-page]', (e, b) => set({ page: b.dataset.page }));
+  on(el, 'click', '[data-an]', (e, t) => ctx.navigate(`/kpi/annual/${t.dataset.an}`));
+  on(el, 'click', '[data-act=print]', () => window.print());
+  on(el, 'click', '[data-act=xlsx]', () => download(`/api/kpi/annual/export${qs({ year, dept_id: q.dept_id, status: q.status, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=cfg]', async () => { if (await openExtConfig()) set({}); });
+  on(el, 'click', '[data-act=gen]', async () => {
+    if (!(await confirmDialog(`Lập phiếu đánh giá năm ${year} cho viên chức, người lao động chưa có phiếu và tính lại điểm từ kết quả các quý (các phiếu chưa phê duyệt)?`, { okText: 'Lập phiếu' }))) return;
+    try { const r = await api.post('/kpi/annual/generate', { year }); toast(`Đã tạo ${r.created} phiếu, tính lại ${r.updated} phiếu`, 'success'); set({}); } catch (err) { toastError(err); }
+  });
+  on(el, 'click', '[data-act=bulk]', async () => {
+    if (!(await confirmDialog(`Phê duyệt ${reviewedCount} phiếu đã có nhận xét theo mức lãnh đạo trực tiếp đề xuất?`, { okText: 'Phê duyệt' }))) return;
+    try { const r = await api.post('/kpi/annual/bulk-approve', { year }); toast(`Đã phê duyệt ${r.approved} phiếu${r.skipped ? `, bỏ qua ${r.skipped}` : ''}`, 'success'); set({}); } catch (err) { toastError(err); }
+  });
+}
+
+// ------------------------------------------------------------------ /kpi/annual/:id
+async function annualDetailPage(el, ctx) {
+  loadCss('/css/m-kpi.css');
+  const [m, xm, d] = await Promise.all([meta(), xmeta(), api.get(`/kpi/annual/${ctx.params.id}`)]);
+  const a = d.annual; const ac = d.actions; const u = d.user || {};
+  ctx.setTitle(`Phiếu đánh giá năm ${a.year}: ${a.full_name}`);
+  const reload = () => ctx.navigate(`/kpi/annual/${a.id}`);
+  const rankSel = (name, cur) => html`<select name="${name}"><option value="">Chọn mức xếp loại</option>${RANK_ORDER.slice().reverse().map((r) => html`<option value="${r}" ${cur === r ? raw('selected') : ''}>${RANK[r][0]}</option>`)}</select>`;
+  const stepNames = ['Cá nhân tự đánh giá', a.is_director ? 'Phòng HCTH tổng hợp' : 'Lãnh đạo trực tiếp nhận xét', a.is_director ? 'Ghi nhận kết quả (Chủ tịch UBND phường)' : 'Giám đốc phê duyệt'];
+  const stepIdx = { draft: 0, self_submitted: 1, reviewed: 2, approved: 3 }[a.status];
+  const qRow = (n) => (a.quarters || []).find((k) => k.quarter === n);
+  el.innerHTML = String(html`<div class="no-print">${pageHead({
+    crumbs: html`<a href="#/kpi">Đánh giá xếp loại</a> › <a href="#/kpi/annual?year=${a.year}">Đánh giá năm ${a.year}</a>`,
+    title: `Phiếu đánh giá, xếp loại chất lượng năm ${a.year}`, sub: html`${a.full_name}${a.department_name ? `, ${a.department_name}` : ''} ${badge(d.statuses[a.status], ANNUAL_COLOR[a.status])}`,
+    actions: html`<button class="btn" data-act="print">${icon('printer', 'sm')} In phiếu</button>${ac.revoke ? html`<button class="btn ghost" data-act="revoke">${icon('undo', 'sm')} Thu hồi phê duyệt</button>` : ''}`,
+  })}${kpiTabs('annual', m)}
+  <div class="steps mb">${stepNames.map((n, i) => html`<div class="step ${i < stepIdx ? 'done' : i === stepIdx ? (a.return_note ? 'rejected' : 'current') : ''}"><span class="n">${i + 1}</span>${n}</div>`)}</div>
+  ${a.return_note && a.status !== 'approved' ? html`<div class="card card-body mb kx-warn">${icon('alert', 'sm')} <b>Phiếu bị trả lại</b> (${d.people.returned_by}): ${a.return_note}</div>` : ''}
+  ${d.authorityNote ? html`<div class="card card-body mb small">${d.authorityNote}</div>` : ''}
+  <div class="grid side"><div class="stack">
+    <div class="card"><div class="card-head">${icon('bar-chart', 'sm')}<h3>Kết quả các quý, tháng trong năm</h3>${a.status !== 'approved' && (ac.role.owner || xm.perms.manage) ? html`<div class="actions"><button class="btn sm ghost" data-act="recompute">${icon('refresh', 'sm')} Tính lại</button></div>` : ''}</div>
+      <div class="card-body"><div class="table-wrap"><table class="table"><thead><tr><th>Kỳ</th><th class="num">Điểm</th><th>Xếp loại</th><th>Tình trạng</th></tr></thead><tbody>
+        ${[1, 2, 3, 4].map((n) => { const it = qRow(n); return html`<tr><td class="bold">Quý ${ROMAN[n]}</td><td class="num">${it ? num1(it.score) : '—'}</td><td>${it ? rankBadge(it.rank, true) : html`<span class="muted">—</span>`}</td>
+          <td class="small">${!it ? 'Chưa có kết quả' : it.status === 'approved' ? 'Giám đốc đã phê duyệt' : it.status === 'closed' ? 'Đã chốt, chờ phê duyệt' : 'Tạm tính từ các tháng'}${it && it.discipline ? ', có kỷ luật' : ''}</td></tr>`; })}
+      </tbody></table></div>
+      <div class="small muted mt">Tháng đã phê duyệt: ${(a.months || []).length ? (a.months || []).slice().sort((x1, x2) => x1.month - x2.month).map((x1) => `T${pad(x1.month)}: ${fmtNum(x1.score, 2)}`).join(', ') : 'chưa có'}</div>
+      <div class="detail-grid mt"><div class="k">Điểm bình quân năm</div><div><b class="kx-big">${num1(a.score)}</b> <span class="small muted">${a.basis === 'months' ? '(bình quân các tháng)' : a.basis === 'quarters' ? '(bình quân các quý)' : ''}</span></div>
+        <div class="k">Xếp loại theo điểm</div><div>${rankBadge(a.base_rank)}</div>
+        <div class="k">Xếp loại theo tính toán</div><div>${rankBadge(a.computed_rank)}${(a.reasons || []).map((x1) => html`<div class="small">${x1}</div>`)}</div>
+        ${(a.notes || []).length ? html`<div class="k">Ghi chú</div><div class="small muted">${(a.notes || []).map((x1) => html`<div>${x1}</div>`)}</div>` : ''}</div></div></div>
+    <div class="card"><div class="card-head">${icon('user', 'sm')}<h3>I. Cá nhân tự đánh giá</h3></div><div class="card-body">
+      ${ac.self ? html`<form data-self><label class="lbl">Báo cáo tự đánh giá kết quả công tác năm (chính trị tư tưởng, đạo đức, lối sống, ý thức tổ chức kỷ luật; kết quả thực hiện nhiệm vụ; ưu điểm, hạn chế)</label>
+        <textarea name="self_report" rows="10">${a.self_report || ''}</textarea>
+        <div class="row wrap mt"><label class="lbl" style="margin:0">Tự xếp loại</label>${rankSel('self_rank', a.self_rank || a.computed_rank)}
+          <button type="button" class="btn" data-act="self-save">${icon('check', 'sm')} Lưu nháp</button><button type="button" class="btn primary" data-act="self-submit">${icon('send', 'sm')} Nộp phiếu</button></div></form>`
+    : html`${a.self_report ? html`<div class="pre">${a.self_report}</div>` : html`<div class="muted small">Chưa có báo cáo tự đánh giá</div>`}
+        <div class="mt">Tự xếp loại: ${rankBadge(a.self_rank)} ${a.self_submitted_at ? html`<span class="small muted">nộp ${fmtDateTime(a.self_submitted_at)}</span>` : ''}</div>`}</div></div>
+    ${!a.is_director ? html`<div class="card"><div class="card-head">${icon('user-check', 'sm')}<h3>II. Ý kiến nhận xét của lãnh đạo trực tiếp</h3></div><div class="card-body">
+      ${ac.review ? html`<form data-review><textarea name="leader_comment" rows="6" placeholder="Nhận xét ưu điểm, hạn chế, đề xuất mức xếp loại">${a.leader_comment || ''}</textarea>
+        <div class="row wrap mt"><label class="lbl" style="margin:0">Đề xuất xếp loại</label>${rankSel('leader_rank', a.leader_rank || a.self_rank || a.computed_rank)}
+          <button type="button" class="btn primary" data-act="review">${icon('send', 'sm')} Gửi nhận xét, trình Giám đốc</button>${ac.return ? html`<button type="button" class="btn warning" data-act="return">${icon('undo', 'sm')} Trả lại</button>` : ''}</div></form>`
+    : html`${a.leader_comment ? html`<div class="pre">${a.leader_comment}</div><div class="mt">Đề xuất: ${rankBadge(a.leader_rank)} <span class="small muted">${d.people.leader}${a.leader_reviewed_at ? `, ${fmtDateTime(a.leader_reviewed_at)}` : ''}</span></div>` : html`<div class="muted small">Chưa có nhận xét${d.leaders.length ? ` (lãnh đạo trực tiếp: ${d.leaders.map((x1) => x1.full_name).join(', ')})` : ''}</div>`}`}</div></div>` : ''}
+    <div class="card"><div class="card-head">${icon('award', 'sm')}<h3>III. Kết quả đánh giá, xếp loại của cấp có thẩm quyền</h3></div><div class="card-body">
+      ${ac.approve ? html`<form data-approve><div class="row wrap"><label class="lbl" style="margin:0">Xếp loại chất lượng năm</label>${rankSel('final_rank', a.leader_rank || a.computed_rank)}</div>
+        <textarea name="note" rows="3" class="mt" placeholder="Căn cứ (bắt buộc khi khác mức đề xuất)"></textarea>
+        <div class="row wrap mt"><button type="button" class="btn success" data-act="approve">${icon('check', 'sm')} ${a.is_director ? 'Ghi nhận kết quả' : 'Phê duyệt'}</button>${ac.return && !ac.review ? html`<button type="button" class="btn warning" data-act="return">${icon('undo', 'sm')} Trả lại</button>` : ''}</div></form>`
+    : a.final_rank ? html`<div class="row wrap">${rankBadge(a.final_rank)} <span class="small muted">${d.people.approver}, ${fmtDateTime(a.approved_at)}</span></div>${a.approve_note ? html`<div class="small mt">${a.approve_note}</div>` : ''}` : html`<div class="muted small">Chưa phê duyệt</div>`}</div></div>
+  </div><div class="stack">
+    <div class="card card-body"><div class="detail-grid"><div class="k">Họ và tên</div><div>${userCell(a.user_id)}</div><div class="k">Chức vụ</div><div>${a.title || a.position_name || ''}</div>
+      <div class="k">Phòng</div><div>${a.department_name || ''}</div></div></div>
+    <div class="card"><div class="card-head">${icon('clock', 'sm')}<h3>Lịch sử</h3></div><div class="card-body">${historyTimeline(d.history)}</div></div>
+  </div></div></div>
+  <div class="print-only kx-sheet">${orgHead()}
+    <h3 class="kx-doc-title">PHIẾU ĐÁNH GIÁ VÀ PHÂN LOẠI VIÊN CHỨC, NGƯỜI LAO ĐỘNG<br>Năm ${a.year}</h3>
+    <p>Họ và tên: <b>${a.full_name}</b></p><p>Chức danh, chức vụ: ${a.title || a.position_name || u.position_name || ''}</p><p>Đơn vị công tác: ${a.department_name || ''}</p>
+    <p><b>I. KẾT QUẢ TỰ ĐÁNH GIÁ</b></p><div class="pre">${a.self_report || '……………………………………………………………………'}</div>
+    <p>Tự xếp loại: <b>${a.self_rank ? RANK[a.self_rank][0] : '……………………'}</b></p>
+    <p>Kết quả đánh giá các quý: ${[1, 2, 3, 4].map((n) => { const it = qRow(n); return `Quý ${ROMAN[n]}: ${it && it.score !== null ? fmtNum(it.score, 2) : '……'}`; }).join('; ')}. Điểm bình quân năm: <b>${num1(a.score)}</b>.</p>
+    <div class="kx-sign"><div></div><div><i>Bình Quới, ngày …… tháng …… năm ……</i><br><b>NGƯỜI TỰ ĐÁNH GIÁ</b><div class="kx-sign-space"></div><b>${a.full_name}</b></div></div>
+    ${!a.is_director ? html`<p><b>II. Ý KIẾN NHẬN XÉT, ĐÁNH GIÁ CỦA LÃNH ĐẠO TRỰC TIẾP</b></p><div class="pre">${a.leader_comment || '……………………………………………………………………'}</div>
+    <p>Đề xuất mức xếp loại: <b>${a.leader_rank ? RANK[a.leader_rank][0] : '……………………'}</b></p>
+    <div class="kx-sign"><div></div><div><i>Bình Quới, ngày …… tháng …… năm ……</i><br><b>LÃNH ĐẠO TRỰC TIẾP</b><div class="kx-sign-space"></div><b>${d.people.leader || ''}</b></div></div>` : ''}
+    <p><b>III. KẾT QUẢ ĐÁNH GIÁ, XẾP LOẠI CỦA CẤP CÓ THẨM QUYỀN</b></p><p>Xếp loại chất lượng: <b>${a.final_rank ? RANK[a.final_rank][0] : '……………………'}</b></p>
+    ${a.approve_note ? html`<p>${a.approve_note}</p>` : ''}
+    <div class="kx-sign"><div></div><div><i>Bình Quới, ngày …… tháng …… năm ……</i><br><b>${a.is_director ? 'CHỦ TỊCH UBND PHƯỜNG BÌNH QUỚI' : 'GIÁM ĐỐC'}</b><div class="kx-sign-space"></div><b>${a.is_director ? '' : d.directorName}</b></div></div>
+  </div>`);
+  const fv = (sel, name) => { const f = $(sel, el); return f && f.elements[name] ? f.elements[name].value : null; };
+  const act = async (fn, msg) => { try { await fn(); toast(msg, 'success'); reload(); } catch (err) { toastError(err); } };
+  on(el, 'click', '[data-act=print]', () => window.print());
+  on(el, 'click', '[data-act=self-save]', () => act(() => api.put(`/kpi/annual/${a.id}/self`, { self_report: fv('[data-self]', 'self_report'), self_rank: fv('[data-self]', 'self_rank') || null }), 'Đã lưu nháp'));
+  on(el, 'click', '[data-act=self-submit]', async () => {
+    if (!(await confirmDialog('Nộp phiếu tự đánh giá năm? Sau khi nộp, phiếu chuyển lãnh đạo trực tiếp nhận xét.', { okText: 'Nộp phiếu' }))) return;
+    act(() => api.put(`/kpi/annual/${a.id}/self`, { self_report: fv('[data-self]', 'self_report'), self_rank: fv('[data-self]', 'self_rank') || null, submit: true }), 'Đã nộp phiếu');
+  });
+  on(el, 'click', '[data-act=review]', () => act(() => api.put(`/kpi/annual/${a.id}/review`, { leader_comment: fv('[data-review]', 'leader_comment'), leader_rank: fv('[data-review]', 'leader_rank') || null }), 'Đã gửi nhận xét'));
+  on(el, 'click', '[data-act=approve]', async () => {
+    const rk = fv('[data-approve]', 'final_rank');
+    if (!rk) { toast('Chọn mức xếp loại', 'warning'); return; }
+    if (!(await confirmDialog(`${a.is_director ? 'Ghi nhận' : 'Phê duyệt'} xếp loại năm ${a.year} của ${a.full_name}: ${RANK[rk][0]}?`, { okText: a.is_director ? 'Ghi nhận' : 'Phê duyệt' }))) return;
+    act(() => api.post(`/kpi/annual/${a.id}/approve`, { final_rank: rk, note: fv('[data-approve]', 'note') }), 'Đã phê duyệt');
+  });
+  on(el, 'click', '[data-act=return]', async () => {
+    const r = await formModal({ title: 'Trả lại phiếu đánh giá năm', size: 'sm', values: { to: 'draft' },
+      fields: [a.status === 'reviewed' ? { name: 'to', label: 'Trả lại cho', type: 'radio', options: [{ value: 'draft', label: 'Cá nhân (tự đánh giá lại)' }, { value: 'self_submitted', label: 'Lãnh đạo trực tiếp (nhận xét lại)' }] } : null,
+        { name: 'note', label: 'Lý do trả lại', type: 'textarea', rows: 3, required: true }].filter(Boolean),
+      onSubmit: (v) => api.post(`/kpi/annual/${a.id}/return`, v) });
+    if (r) { toast('Đã trả lại', 'success'); reload(); }
+  });
+  on(el, 'click', '[data-act=revoke]', async () => {
+    const note = await promptDialog({ title: 'Thu hồi phê duyệt xếp loại năm', label: 'Lý do', required: true, multiline: true, okText: 'Thu hồi' });
+    if (note) act(() => api.post(`/kpi/annual/${a.id}/revoke`, { note }), 'Đã thu hồi phê duyệt');
+  });
+  on(el, 'click', '[data-act=recompute]', () => act(() => api.post(`/kpi/annual/${a.id}/recompute`), 'Đã tính lại điểm năm'));
+}
+
+// ------------------------------------------------------------------ /kpi/matrix
+async function matrixPage(el, ctx) {
+  loadCss('/css/m-kpi.css');
+  ctx.setTitle('Ma trận 9 ô');
+  const m = await meta();
+  const q = ctx.query;
+  let d;
+  try { d = await api.get('/kpi/matrix', { period: q.period, dept_id: q.dept_id }); } catch (e) {
+    el.innerHTML = String(html`${pageHead({ title: 'Ma trận 9 ô (hiệu suất, tiềm năng)' })}${kpiTabs('matrix', m)}<div class="card card-body">${e.message}</div>`); return;
+  }
+  const byId = new Map(d.people.map((p) => [p.user_id, p]));
+  const missing = d.people.filter((p) => !p.box);
+  const chip = (p) => html`<button class="kx-chip" data-hist="${p.user_id}" title="${p.full_name}, ${p.department_name || ''}: điểm ${p.score === null ? 'chưa có' : fmtNum(p.score, 2)}${p.potential_note ? `; ${p.potential_note}` : ''}">${p.full_name}<span>${p.score === null ? '' : fmtNum(p.score, 1)}</span></button>`;
+  const cell = (c) => html`<div class="kx-cell kx-p${c.potential}-${c.perf}"><div class="kx-cell-h"><b>${c.label}</b><span class="badge gray">${c.users.length}</span></div>
+    <div class="small muted">${c.hint}</div><div class="kx-chips">${c.users.map((id) => chip(byId.get(id)))}</div></div>`;
+  const canRate = d.people.some((p) => p.can_rate);
+  el.innerHTML = String(html`${pageHead({
+    title: 'Ma trận 9 ô (hiệu suất, tiềm năng)', sub: `Hiệu suất theo điểm KPI ${d.period_label || ''} (Cao từ ${d.config.perfHigh}, Trung bình từ ${d.config.perfMid}); tiềm năng do lãnh đạo đánh giá 3 mức theo năm ${d.year}`,
+    actions: canRate ? html`<button class="btn primary" data-act="rate">${icon('star', 'sm')} Đánh giá tiềm năng năm ${d.year}</button>` : '',
+  })}${kpiTabs('matrix', m)}
+  <div class="filters"><select data-f="period" aria-label="Kỳ">${d.periods.map((p) => html`<option value="${p.value}" ${p.value === d.period ? raw('selected') : ''}>${p.label}</option>`)}</select>
+    <select data-f="dept_id" aria-label="Phòng"><option value="">Tất cả phòng được xem</option>${d.depts.map((x1) => html`<option value="${x1.id}" ${x1.id === d.dept_id ? raw('selected') : ''}>${x1.name}</option>`)}</select>
+    <span class="ml-auto small muted">${d.people.length - missing.length}/${d.people.length} người đã đủ dữ liệu</span></div>
+  ${d.periods.length ? '' : html`<div class="card card-body mb">${empty('Chưa có kỳ đánh giá nào có kết quả', 'grid')}</div>`}
+  <div class="kx-matrix">
+    <div class="kx-yaxis"><span>Cao</span><span>Tiềm năng</span><span>Thấp</span></div>
+    <div class="kx-grid">${d.cells.map(cell)}</div>
+    <div></div><div class="kx-xaxis"><span>Thấp</span><span>Hiệu suất</span><span>Cao</span></div>
+  </div>
+  ${missing.length ? html`<div class="card mt"><div class="card-head">${icon('alert', 'sm')}<h3>Chưa đủ dữ liệu (${missing.length})</h3></div><div class="card-body"><div class="kx-chips">${missing.map((p) => html`<button class="kx-chip muted" data-hist="${p.user_id}">${p.full_name}<span>${p.score === null ? 'chưa có điểm' : 'chưa đánh giá tiềm năng'}</span></button>`)}</div></div></div>` : ''}
+  <p class="small muted mt">Ma trận 9 ô là công cụ quản trị nhân sự nội bộ (bồi dưỡng, quy hoạch, bố trí công việc), không thay thế kết quả xếp loại chất lượng. Bấm vào tên để xem lịch sử qua các kỳ.</p>`);
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value }, { replace: true })));
+  on(el, 'click', '[data-hist]', async (e, b) => {
+    try {
+      const h = await api.get('/kpi/matrix/history', { user_id: b.dataset.hist });
+      modal({ title: `Lịch sử ma trận 9 ô: ${h.full_name}`, size: 'lg', footer: html`<button class="btn" data-close>Đóng</button>`,
+        body: h.items.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Kỳ</th><th class="num">Điểm</th><th>Hiệu suất</th><th>Tiềm năng</th><th>Ô</th></tr></thead><tbody>
+          ${h.items.map((it) => html`<tr><td>${it.label}</td><td class="num">${num1(it.score)}</td><td>${it.perf ? d.perf[it.perf] : '—'}</td><td>${it.potential ? d.potential[it.potential] : html`<span class="muted">Chưa đánh giá</span>`}</td><td>${it.box_label ? badge(it.box_label, 'blue') : html`<span class="muted">—</span>`}</td></tr>`)}</tbody></table></div>`
+          : empty('Chưa có kỳ đánh giá') });
+    } catch (err) { toastError(err); }
+  });
+  on(el, 'click', '[data-act=rate]', () => {
+    const list = d.people.filter((p) => p.can_rate);
+    const md = modal({ title: `Đánh giá tiềm năng năm ${d.year}`, size: 'xl',
+      body: html`<div class="small muted mb">Ba mức: Cao (có khả năng đảm nhận nhiệm vụ, vị trí cao hơn), Trung bình (phát triển tốt ở vị trí hiện tại), Thấp (cần bồi dưỡng thêm). Không tự đánh giá chính mình.</div>
+        <div class="table-wrap" style="max-height:60vh"><table class="table"><thead><tr><th>Họ và tên</th><th>Phòng</th><th class="num">Điểm</th><th>Tiềm năng</th><th>Ghi chú</th></tr></thead><tbody>
+        ${list.map((p) => html`<tr data-uid="${p.user_id}"><td>${p.full_name}</td><td class="small">${p.department_name || ''}</td><td class="num">${num1(p.score)}</td>
+          <td><select data-lv><option value="">Chưa đánh giá</option>${[3, 2, 1].map((lv) => html`<option value="${lv}" ${p.potential === lv ? raw('selected') : ''}>${d.potential[lv]}</option>`)}</select></td>
+          <td><input data-note value="${p.potential_note || ''}" placeholder="Nhận xét ngắn"></td></tr>`)}</tbody></table></div>`,
+      footer: html`<button class="btn" data-close>Hủy</button><button class="btn primary" data-save>Lưu đánh giá</button>` });
+    on(md.el, 'click', '[data-save]', async (e, btn) => {
+      const items = $$('tr[data-uid]', md.el).map((tr) => ({ user_id: Number(tr.dataset.uid), level: $('[data-lv]', tr).value ? Number($('[data-lv]', tr).value) : null, note: $('[data-note]', tr).value.trim() }))
+        .filter((it) => { const p = byId.get(it.user_id); return (p.potential || null) !== it.level || (p.potential_note || '') !== it.note; });
+      if (!items.length) { md.close(); return; }
+      btn.disabled = true;
+      try { const r = await api.put('/kpi/matrix/potential', { year: d.year, items }); md.close(); toast(`Đã lưu ${r.saved} đánh giá`, 'success'); ctx.setQuery({}, { replace: true }); } catch (err) { toastError(err); btn.disabled = false; }
+    });
+  });
+}
+
+
+// ------------------------------------------------------------------ /kpi/products (Phụ lục 4 HD 06-HD/BTCTU)
+const SHEET_COLOR = { draft: 'orange', submitted: 'blue', confirmed: 'green' };
+async function productsPage(el, ctx) {
+  loadCss('/css/m-kpi.css');
+  ctx.setTitle('Sản phẩm công việc chuẩn');
+  const m = await meta();
+  const q = ctx.query;
+  const t = new Date();
+  const year = Number(q.year) || t.getFullYear(); const quarter = Number(q.quarter) || Math.floor(t.getMonth() / 3) + 1;
+  const d = await api.get('/kpi/products/sheets', { year, quarter, dept_id: q.dept_id });
+  const text = unaccent(q.q || '').trim();
+  const rows = d.rows.filter((r) => !text || unaccent(`${r.full_name} ${r.department_name || ''}`).includes(text));
+  el.innerHTML = String(html`${pageHead({
+    title: 'Danh mục sản phẩm công việc chuẩn và quy đổi KPI', sub: 'Phụ lục 4 HD 06-HD/BTCTU: Điểm thực hiện = Điểm chuẩn × (30% Tiến độ + 70% Kết quả); KPI = B / A × 70. Dùng cho báo cáo trên phần mềm đánh giá của Thành phố, không thay thế phiếu Mẫu 1A, 1B.',
+    actions: html`${d.mine ? html`<a class="btn primary" href="#/kpi/products/${d.mine}">${icon('edit', 'sm')} Bảng của tôi</a>` : html`<button class="btn primary" data-act="new">${icon('plus', 'sm')} Lập bảng của tôi Quý ${ROMAN[quarter]}/${year}</button>`}
+      <a class="btn" href="#/kpi/products/catalog">${icon('book', 'sm')} Danh mục chuẩn</a>
+      ${rows.length ? html`<button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button>` : ''}`,
+  })}${kpiTabs('products', m)}
+  <div class="filters"><select data-f="quarter">${[1, 2, 3, 4].map((x1) => html`<option value="${x1}" ${x1 === quarter ? raw('selected') : ''}>Quý ${ROMAN[x1]}</option>`)}</select>
+    <select data-f="year">${yearOpts(year).map((v) => html`<option ${v === year ? raw('selected') : ''}>${v}</option>`)}</select>
+    <input type="search" data-f="q" placeholder="Tìm họ tên, phòng…" value="${q.q || ''}">
+    ${d.can.manager || d.can.viewAll ? html`<button class="btn sm" data-act="newfor">${icon('users', 'sm')} Lập bảng cho nhân sự</button>` : ''}
+    <span class="ml-auto small muted">${rows.length} bảng</span></div>
+  ${simpleTable([
+    { label: 'Họ và tên', render: (r) => userCell(r.user_id, r.department_name) }, { label: 'Số nhiệm vụ', cls: 'num', key: 'n' },
+    { label: 'A (tối đa)', cls: 'num', render: (r) => num1(r.A) }, { label: 'B (thực tế)', cls: 'num', render: (r) => num1(r.B) },
+    { label: 'KPI', cls: 'num', render: (r) => html`<b>${num1(r.kpi)}</b>` }, { label: 'Thưởng', cls: 'num', render: (r) => num1(r.bonus) },
+    { label: 'Tổng điểm', cls: 'num', render: (r) => num1(r.total) }, { label: 'Vượt yêu cầu', cls: 'num', key: 'exceedCount' },
+    { label: 'Mức tham khảo', render: (r) => rankBadge(r.rank, true) }, { label: 'Trạng thái', render: (r) => badge(d.statuses[r.status], SHEET_COLOR[r.status]) },
+  ], rows, { onRowAttr: (r) => `class="clickable" data-sheet="${r.id}"`, emptyText: `Chưa có bảng sản phẩm công việc Quý ${ROMAN[quarter]}/${year}` })}`);
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value }, { replace: true })));
+  on(el, 'click', '[data-sheet]', (e, tr) => ctx.navigate(`/kpi/products/${tr.dataset.sheet}`));
+  on(el, 'click', '[data-act=xlsx]', () => download(`/api/kpi/products/sheets${qs({ year, quarter, dept_id: q.dept_id, format: 'xlsx' })}`));
+  const create = async (userId) => { try { const r = await api.post('/kpi/products/sheets', { year, quarter, user_id: userId }); ctx.navigate(`/kpi/products/${r.id}`); } catch (err) { toastError(err); } };
+  on(el, 'click', '[data-act=new]', () => create(store.me.id));
+  on(el, 'click', '[data-act=newfor]', async () => {
+    const r = await formModal({ title: `Lập bảng sản phẩm công việc Quý ${ROMAN[quarter]}/${year}`, size: 'sm', fields: [{ name: 'user_id', label: 'Nhân sự', type: 'user', required: true }], submitText: 'Lập bảng' });
+    if (r) create(r.user_id);
+  });
+}
+
+async function productSheetPage(el, ctx) {
+  loadCss('/css/m-kpi.css');
+  const m = await meta();
+  const d = await api.get(`/kpi/products/sheets/${ctx.params.id}`);
+  const s = d.sheet; const c = d.calc; const can = d.can; const cfg = c.config;
+  ctx.setTitle(`Bảng sản phẩm công việc Quý ${ROMAN[s.quarter]}/${s.year}: ${s.full_name}`);
+  const reload = () => ctx.navigate(`/kpi/products/${s.id}`);
+  let catalog = null;
+  const getCatalog = async () => { if (!catalog) catalog = (await api.get('/kpi/products/catalog', { active: '1', dept_id: s.department_id || '' })).rows; return catalog; };
+  const itemForm = async (it = null) => {
+    const cat = await getCatalog();
+    const v = it ? { ...it, outstanding: !!it.outstanding } : { std_points: cfg.defaultStdPoints, difficulty: cfg.defaultDifficulty, work_type: 'regular', result_pct: 100 };
+    const r = await formModal({
+      title: it ? 'Sửa công việc' : 'Thêm công việc vào bảng', size: 'lg', values: v,
+      fields: [
+        { name: 'catalog_id', label: 'Chọn từ danh mục chuẩn', type: 'select', numeric: true, full: true, options: cat.map((x1) => ({ value: x1.id, label: `${x1.code ? `${x1.code}: ` : ''}${x1.name} (${fmtNum(x1.std_points, 2)} điểm, hệ số ${fmtNum(x1.difficulty, 0)}%)` })), placeholder: 'Công việc ngoài danh mục' },
+        { name: 'name', label: 'Tên công việc', full: true, help: 'Để trống khi chọn từ danh mục' },
+        { name: 'output', label: 'Kết quả đầu ra', full: true },
+        { name: 'work_type', label: 'Loại công việc', type: 'select', required: true, options: Object.entries(d.work_types).map(([value, label]) => ({ value, label })) },
+        { name: 'std_points', label: 'Điểm chuẩn', type: 'number', min: 0, step: 'any' }, { name: 'difficulty', label: 'Hệ số độ khó (%)', type: 'number', min: 1, step: 'any' },
+        { name: 'due_date', label: 'Thời hạn hoàn thành', type: 'date' }, { name: 'done_date', label: 'Ngày hoàn thành', type: 'date', help: 'Có thời hạn và ngày hoàn thành thì tiến độ tự tính theo số ngày làm việc chậm' },
+        { name: 'progress_pct', label: 'Tiến độ % (khi không có ngày)', type: 'select', numeric: true, options: cfg.progressByLate.map((x1) => ({ value: x1.pct, label: `${x1.pct}%` })) },
+        { name: 'result_pct', label: 'Kết quả % (chất lượng sản phẩm)', type: 'select', numeric: true, options: cfg.resultLevels.map((x1) => ({ value: x1, label: `${x1}%, ${d.result_labels[x1] || ''}` })), placeholder: 'Chưa đánh giá' },
+        { name: 'outstanding', label: 'Điểm thưởng', type: 'checkbox', checkLabel: 'Đề xuất điểm thưởng (công việc nổi trội, sáng kiến được áp dụng)' },
+        { name: 'evidence', label: 'Minh chứng, số liệu kết quả', type: 'textarea', rows: 2, help: 'Không đưa nội dung văn bản MẬT vào minh chứng' },
+      ],
+      onSubmit: async (val) => {
+        const body = { ...val, outstanding: !!val.outstanding };
+        for (const k of ['due_date', 'done_date', 'catalog_id', 'progress_pct', 'result_pct']) if (body[k] === '' || body[k] === undefined) body[k] = null;
+        if (!body.name) delete body.name;
+        return it ? api.put(`/kpi/products/sheets/${s.id}/items/${it.id}`, body) : api.post(`/kpi/products/sheets/${s.id}/items`, body);
+      },
+    });
+    if (r) reload();
+  };
+  el.innerHTML = String(html`<div class="no-print">${pageHead({
+    crumbs: html`<a href="#/kpi/products?year=${s.year}&quarter=${s.quarter}">Sản phẩm công việc</a>`,
+    title: `Bảng thống kê sản phẩm công việc Quý ${ROMAN[s.quarter]}/${s.year}`, sub: html`${s.full_name}${s.department_name ? `, ${s.department_name}` : ''} ${badge(d.statuses[s.status], SHEET_COLOR[s.status])}`,
+    actions: html`${can.edit ? html`<button class="btn primary" data-act="add">${icon('plus', 'sm')} Thêm công việc</button>` : ''}
+      ${can.import_tasks ? html`<button class="btn" data-act="tasks">${icon('check-square', 'sm')} Lấy từ Công việc</button>` : ''}
+      ${can.submit ? html`<button class="btn success" data-act="submit">${icon('send', 'sm')} Gửi lãnh đạo xác nhận</button>` : ''}
+      ${can.confirm ? html`<button class="btn success" data-act="confirm">${icon('check', 'sm')} Xác nhận</button>` : ''}
+      ${can.reopen ? html`<button class="btn warning" data-act="reopen">${icon('undo', 'sm')} ${s.user_id === store.me.id && s.status === 'submitted' ? 'Rút lại' : 'Trả lại'}</button>` : ''}
+      <button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button><button class="btn" data-act="print">${icon('printer', 'sm')} In</button>
+      ${can.remove ? html`<button class="btn ghost" data-act="del" title="Xóa bảng">${icon('trash', 'sm')}</button>` : ''}`,
+  })}${kpiTabs('products', m)}</div>
+  ${s.return_note && s.status === 'draft' ? html`<div class="card card-body mb kx-warn no-print">${icon('alert', 'sm')} Bảng được trả lại: ${s.return_note}</div>` : ''}
+  <div class="grid c4 mb no-print">
+    <div class="card stat"><div><div class="val">${num1(c.kpi)}</div><div class="lbl">KPI (tối đa ${cfg.kpiMax}) = B/A × ${cfg.kpiMax}</div></div></div>
+    <div class="card stat"><div><div class="val">${num1(c.bonus)}</div><div class="lbl">Điểm thưởng (tối đa ${fmtNum(c.bonusCap, 2)})</div></div></div>
+    <div class="card stat"><div><div class="val">${num1(c.total)}</div><div class="lbl">Tổng điểm (tiêu chuẩn chung ${c.general === null ? 'chưa nhập' : fmtNum(c.general, 2)})</div></div></div>
+    <div class="card stat"><div><div class="val">${c.rank ? RANK[c.rank][2] : '—'}</div><div class="lbl">Mức xếp loại tham khảo (HD 06)</div></div></div></div>
+  ${c.reasons.length ? html`<div class="card card-body mb small no-print">${c.reasons.map((x1) => html`<div>${icon('alert', 'sm')} ${x1}</div>`)}</div>` : ''}
+  <div class="card mb no-print"><div class="card-body row wrap small">
+    <span>A = <b>${num1(c.A)}</b></span><span>B = <b>${num1(c.B)}</b></span><span>${c.n} nhiệm vụ</span><span>${c.exceedCount} vượt yêu cầu (${fmtNum(c.exceedRate, 1)}%)</span>
+    <span>${c.lateCount} chậm tiến độ</span><span>${c.notDone} chưa hoàn thành hoặc không đạt</span>
+    ${can.edit ? html`<label class="ml-auto row">Điểm tiêu chuẩn chung (tối đa ${cfg.generalMax}) <input type="number" data-general min="0" max="${cfg.generalMax}" step="0.5" value="${s.general_score ?? ''}" style="width:90px"><button class="btn xs" data-act="general">Lưu</button></label>` : ''}
+  </div></div>
+  <div class="print-only">${orgHead()}<h3 class="kx-doc-title">BẢNG THỐNG KÊ DANH MỤC THỰC HIỆN NHIỆM VỤ CHUẨN<br>Quý ${ROMAN[s.quarter]} năm ${s.year}</h3><p>Họ và tên: <b>${s.full_name}</b>; đơn vị: ${s.department_name || ''}</p></div>
+  ${c.items.length ? html`<div class="table-wrap"><table class="table kx-print-table"><thead><tr><th>(1) Stt</th><th>(2) Tên công việc</th><th class="num">(3) Điểm chuẩn</th><th class="num">(4) Hệ số độ khó</th><th class="num">(5) Điểm quy đổi tối đa</th>
+    <th class="num">(6) Tiến độ %</th><th class="num">(7) Kết quả %</th><th class="num">(8) Điểm thực hiện</th><th class="num">(9) Điểm quy đổi thực tế</th><th class="center">(10) Vượt yêu cầu</th>${can.edit ? html`<th class="no-print"></th>` : ''}</tr></thead>
+    <tbody>${c.items.map((it, i) => html`<tr><td>${i + 1}</td><td><div>${it.name}</div><div class="small muted">${[it.output, it.due_date ? `hạn ${fmtDate(it.due_date)}` : '', it.done_date ? `xong ${fmtDate(it.done_date)}` : '', it.calc.late ? `chậm ${it.calc.late} ngày làm việc` : '', it.outstanding ? `đề xuất thưởng ${fmtNum(it.calc.bonus, 2)}` : '', it.task_id ? `công việc #${it.task_id}` : ''].filter(Boolean).join(', ')}</div></td>
+      <td class="num">${fmtNum(it.std_points, 2)}</td><td class="num">${fmtNum(it.difficulty, 0)}%</td><td class="num">${fmtNum(it.calc.maxPts, 2)}</td>
+      <td class="num">${it.calc.progress === null || it.calc.progress === undefined ? '—' : `${fmtNum(it.calc.progress, 0)}%`}</td><td class="num">${it.result_pct === null ? html`<span class="text-warning">Chưa đánh giá</span>` : `${fmtNum(it.result_pct, 0)}%`}</td>
+      <td class="num">${fmtNum(it.calc.exec, 2)}</td><td class="num bold">${fmtNum(it.calc.actual, 2)}</td><td class="center">${it.calc.exceed ? 'X' : ''}</td>
+      ${can.edit ? html`<td class="nowrap no-print"><button class="btn xs ghost" data-edit="${it.id}" title="Sửa">${icon('edit', 'sm')}</button><button class="btn xs ghost" data-del="${it.id}" title="Xóa">${icon('trash', 'sm')}</button></td>` : ''}</tr>`)}
+      <tr class="bold"><td></td><td>Tổng cộng</td><td></td><td></td><td class="num">A = ${fmtNum(c.A, 2)}</td><td></td><td></td><td></td><td class="num">B = ${fmtNum(c.B, 2)}</td><td class="center">${c.exceedCount}</td>${can.edit ? html`<td class="no-print"></td>` : ''}</tr></tbody></table></div>`
+    : html`<div class="card">${empty('Chưa có công việc. Thêm từ danh mục chuẩn hoặc lấy từ module Công việc.', 'list')}</div>`}
+  <div class="print-only"><p>KPI = B/A × ${cfg.kpiMax} = <b>${num1(c.kpi)}</b>; điểm thưởng: ${num1(c.bonus)}; tiêu chuẩn chung: ${c.general === null ? '……' : fmtNum(c.general, 2)}; tổng điểm: <b>${num1(c.total)}</b>.</p>
+    <div class="kx-sign"><div><b>XÁC NHẬN CỦA LÃNH ĐẠO, ĐƠN VỊ</b><div class="kx-sign-space"></div><b>${d.confirmed_by_name || ''}</b></div><div><b>CÁ NHÂN LẬP DANH MỤC SẢN PHẨM CÔNG VIỆC</b><div class="kx-sign-space"></div><b>${s.full_name}</b></div></div></div>
+  <p class="small muted mt no-print">Tiến độ theo số ngày làm việc chậm: ${cfg.progressByLate.map((x1, i) => (i === 0 ? `đúng hoặc trước hạn ${x1.pct}%` : x1.max === null ? `chậm trên ${cfg.progressByLate[i - 1].max} ngày ${x1.pct}%` : `chậm đến ${x1.max} ngày ${x1.pct}%`)).join(', ')}. Cột 10 tự tổng hợp: hoàn thành sớm hơn thời hạn và kết quả 100%. ${s.confirmed_at ? `Lãnh đạo xác nhận: ${d.confirmed_by_name}, ${fmtDateTime(s.confirmed_at)}.` : ''}</p>`);
+  const act = async (fn, msg) => { try { const r = await fn(); toast(typeof msg === 'function' ? msg(r) : msg, 'success'); reload(); } catch (err) { toastError(err); } };
+  on(el, 'click', '[data-act=add]', () => itemForm().catch(toastError));
+  on(el, 'click', '[data-edit]', (e, b) => itemForm(c.items.find((x1) => String(x1.id) === b.dataset.edit)).catch(toastError));
+  on(el, 'click', '[data-del]', async (e, b) => { if (await confirmDialog('Xóa công việc này khỏi bảng?', { danger: true, okText: 'Xóa' })) act(() => api.del(`/kpi/products/sheets/${s.id}/items/${b.dataset.del}`), 'Đã xóa'); });
+  on(el, 'click', '[data-act=tasks]', () => act(() => api.post(`/kpi/products/sheets/${s.id}/import-tasks`), (r) => `Đã thêm ${r.added}/${r.total} công việc có hạn trong quý`));
+  on(el, 'click', '[data-act=general]', () => { const v = $('[data-general]', el).value; act(() => api.put(`/kpi/products/sheets/${s.id}`, { general_score: v === '' ? null : Number(v) }), 'Đã lưu điểm tiêu chuẩn chung'); });
+  on(el, 'click', '[data-act=submit]', async () => { if (await confirmDialog('Gửi bảng cho lãnh đạo xác nhận? Sau khi gửi không sửa được trừ khi rút lại.', { okText: 'Gửi' })) act(() => api.post(`/kpi/products/sheets/${s.id}/submit`), 'Đã gửi'); });
+  on(el, 'click', '[data-act=confirm]', async () => { const note = await promptDialog({ title: 'Xác nhận bảng sản phẩm công việc', label: 'Ý kiến (không bắt buộc)', multiline: true, okText: 'Xác nhận' }); if (note !== null) act(() => api.post(`/kpi/products/sheets/${s.id}/confirm`, { note }), 'Đã xác nhận'); });
+  on(el, 'click', '[data-act=reopen]', async () => {
+    const own = s.user_id === store.me.id && s.status === 'submitted';
+    if (own) { if (await confirmDialog('Rút lại bảng để sửa?')) act(() => api.post(`/kpi/products/sheets/${s.id}/reopen`, {}), 'Đã chuyển về đang lập'); return; }
+    const note = await promptDialog({ title: 'Trả lại bảng để bổ sung', label: 'Lý do', required: true, multiline: true, okText: 'Trả lại' });
+    if (note) act(() => api.post(`/kpi/products/sheets/${s.id}/reopen`, { note }), 'Đã trả lại');
+  });
+  on(el, 'click', '[data-act=del]', async () => {
+    if (!(await confirmDialog('Xóa bảng sản phẩm công việc đang lập?', { danger: true, okText: 'Xóa' }))) return;
+    try { await api.del(`/kpi/products/sheets/${s.id}`); toast('Đã xóa', 'success'); ctx.navigate('/kpi/products'); } catch (err) { toastError(err); }
+  });
+  on(el, 'click', '[data-act=xlsx]', () => download(`/api/kpi/products/sheets/${s.id}?format=xlsx`));
+  on(el, 'click', '[data-act=print]', () => window.print());
+}
+
+async function productCatalogPage(el, ctx) {
+  loadCss('/css/m-kpi.css');
+  ctx.setTitle('Danh mục sản phẩm công việc chuẩn');
+  const m = await meta();
+  const q = ctx.query;
+  const d = await api.get('/kpi/products/catalog', { q: q.q, dept_id: q.dept_id });
+  const can = d.can_manage;
+  const size = 50; const page = Math.max(1, Number(q.page) || 1);
+  const rows = d.rows.slice((page - 1) * size, page * size);
+  const form = async (c = null) => {
+    const r = await formModal({ title: c ? 'Sửa sản phẩm công việc chuẩn' : 'Thêm sản phẩm công việc chuẩn', size: 'lg',
+      values: c ? { ...c, active: !!c.active } : { work_type: 'regular', std_points: 10, difficulty: 100, active: true },
+      fields: [
+        { name: 'code', label: 'Mã' }, { name: 'work_type', label: 'Loại công việc', type: 'select', required: true, options: Object.entries(d.work_types).map(([value, label]) => ({ value, label })) },
+        { name: 'name', label: 'Tên công việc', required: true, full: true }, { name: 'output', label: 'Kết quả đầu ra', full: true },
+        { name: 'deadline_text', label: 'Thời hạn hoàn thành' }, { name: 'deadline_days', label: 'Thời hạn (ngày làm việc)', type: 'number', min: 0 },
+        { name: 'std_points', label: 'Điểm chuẩn', type: 'number', min: 0, step: 'any', required: true }, { name: 'difficulty', label: 'Hệ số độ khó (%)', type: 'number', min: 1, step: 'any', required: true, help: 'Ví dụ 100, 110, 120' },
+        { name: 'department_id', label: 'Phòng áp dụng', type: 'department', placeholder: 'Toàn Ban' }, { name: 'position_text', label: 'Vị trí việc làm áp dụng' },
+        { name: 'note', label: 'Ghi chú', type: 'textarea', rows: 2 }, { name: 'active', label: 'Tình trạng', type: 'checkbox', checkLabel: 'Đang áp dụng' },
+      ],
+      onSubmit: (v) => { const b = { ...v, active: v.active ? 1 : 0 }; return c ? api.put(`/kpi/products/catalog/${c.id}`, b) : api.post('/kpi/products/catalog', b); } });
+    if (r) { toast('Đã lưu', 'success'); ctx.setQuery({}, { replace: true }); }
+  };
+  el.innerHTML = String(html`${pageHead({
+    crumbs: html`<a href="#/kpi/products">Sản phẩm công việc</a>`, title: 'Danh mục sản phẩm công việc chuẩn', sub: 'Phụ lục 4 HD 06-HD/BTCTU: tên công việc, kết quả đầu ra, thời hạn, loại, điểm chuẩn, hệ số độ khó; điểm quy đổi tối đa = điểm chuẩn × hệ số độ khó',
+    actions: html`${can ? html`<button class="btn primary" data-act="add">${icon('plus', 'sm')} Thêm</button><button class="btn" data-act="import">${icon('upload', 'sm')} Nhập Excel</button>` : ''}
+      <button class="btn" data-act="xlsx">${icon('download', 'sm')} Xuất Excel</button>`,
+  })}${kpiTabs('products', m)}
+  <div class="filters"><input type="search" data-f="q" placeholder="Tìm tên, mã, kết quả đầu ra…" value="${q.q || ''}">
+    <select data-f="dept_id"><option value="">Mọi phòng</option>${store.depts.map((x1) => html`<option value="${x1.id}" ${String(x1.id) === String(q.dept_id || '') ? raw('selected') : ''}>${x1.name}</option>`)}</select>
+    <span class="ml-auto small muted">${d.rows.length} sản phẩm</span></div>
+  ${simpleTable([
+    { label: 'Mã', key: 'code' }, { label: 'Tên công việc', render: (c) => html`<div class="bold">${c.name}</div>${c.output ? html`<div class="small muted">${c.output}</div>` : ''}${!c.active ? badge('Ngừng áp dụng', 'gray') : ''}` },
+    { label: 'Thời hạn', render: (c) => [c.deadline_text, c.deadline_days ? `${c.deadline_days} ngày làm việc` : ''].filter(Boolean).join(', ') },
+    { label: 'Loại', render: (c) => d.work_types[c.work_type] || '' }, { label: 'Điểm chuẩn', cls: 'num', render: (c) => fmtNum(c.std_points, 2) },
+    { label: 'Hệ số độ khó', cls: 'num', render: (c) => `${fmtNum(c.difficulty, 0)}%` }, { label: 'Quy đổi tối đa', cls: 'num', render: (c) => html`<b>${fmtNum(c.max_points, 2)}</b>` },
+    { label: 'Phòng', render: (c) => c.department_name || 'Toàn Ban' },
+    can ? { label: '', cls: 'nowrap', render: (c) => html`<button class="btn xs ghost" data-edit="${c.id}" title="Sửa">${icon('edit', 'sm')}</button><button class="btn xs ghost" data-del="${c.id}" title="Xóa">${icon('trash', 'sm')}</button>` } : null,
+  ].filter(Boolean), rows, { emptyText: can ? 'Chưa có sản phẩm công việc chuẩn. Thêm từng dòng hoặc nhập từ Excel theo mẫu.' : 'Phòng HCTH chưa ban hành danh mục sản phẩm công việc chuẩn' })}
+  ${d.rows.length > size ? pager({ page, size, total: d.rows.length }) : ''}`);
+  $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value, page: '' }, { replace: true })));
+  on(el, 'click', '[data-page]', (e, b) => ctx.setQuery({ page: b.dataset.page }, { replace: true }));
+  on(el, 'click', '[data-act=add]', () => form());
+  on(el, 'click', '[data-edit]', (e, b) => form(d.rows.find((x1) => String(x1.id) === b.dataset.edit)));
+  on(el, 'click', '[data-del]', async (e, b) => {
+    if (!(await confirmDialog('Xóa sản phẩm công việc chuẩn này khỏi danh mục? Bảng đã lập vẫn giữ nguyên.', { danger: true, okText: 'Xóa' }))) return;
+    try { await api.del(`/kpi/products/catalog/${b.dataset.del}`); toast('Đã xóa', 'success'); ctx.setQuery({}, { replace: true }); } catch (err) { toastError(err); }
+  });
+  on(el, 'click', '[data-act=xlsx]', () => download('/api/kpi/products/catalog?format=xlsx'));
+  on(el, 'click', '[data-act=import]', () => {
+    let fileId = null;
+    const md = modal({ title: 'Nhập danh mục sản phẩm công việc chuẩn từ Excel', size: 'lg',
+      body: html`<div class="small mb">Tải <a href="#" data-tpl>tệp mẫu</a>, điền mỗi dòng một sản phẩm rồi chọn tệp .xlsx. Hệ thống kiểm tra trước khi ghi.</div>
+        <input type="file" accept=".xlsx" data-file><div data-out class="mt small"></div>`,
+      footer: html`<button class="btn" data-close>Hủy</button><button class="btn primary" data-go disabled>Nhập</button>` });
+    on(md.el, 'click', '[data-tpl]', (e) => { e.preventDefault(); download('/api/kpi/products/catalog/template'); });
+    $('[data-file]', md.el).addEventListener('change', async (e) => {
+      const out = $('[data-out]', md.el); const f = e.target.files[0]; if (!f) return;
+      try {
+        out.textContent = 'Đang kiểm tra…';
+        fileId = (await api.upload([f]))[0].id;
+        const r = await api.post('/kpi/products/catalog/import', { file_id: fileId, dry_run: true });
+        out.innerHTML = String(r.errors.length ? html`<div class="text-danger">${r.errors.map((x1) => html`<div>${x1}</div>`)}</div>`
+          : html`<div class="text-success">${icon('check', 'sm')} Hợp lệ: ${r.count} sản phẩm</div><div class="muted">${r.preview.slice(0, 8).map((x1) => x1.name).join('; ')}${r.count > 8 ? '…' : ''}</div>`);
+        $('[data-go]', md.el).disabled = !!r.errors.length || !r.count;
+      } catch (err) { out.textContent = err.message; }
+    });
+    on(md.el, 'click', '[data-go]', async (e, btn) => {
+      btn.disabled = true;
+      try { const r = await api.post('/kpi/products/catalog/import', { file_id: fileId }); md.close(); toast(`Đã nhập ${r.count} sản phẩm`, 'success'); ctx.setQuery({}, { replace: true }); } catch (err) { toastError(err); btn.disabled = false; }
+    });
+  });
+}
+
+
 export default {
   routes: [
     { path: '/kpi', render: homePage },
@@ -874,5 +1475,12 @@ export default {
     { path: '/kpi/violations', render: violationsPage },
     { path: '/kpi/quarter', render: quarterPage },
     { path: '/kpi/peer/:periodId', render: peerPage },
+    { path: '/kpi/compare', render: comparePage },
+    { path: '/kpi/annual', render: annualPage },
+    { path: '/kpi/annual/:id', render: annualDetailPage },
+    { path: '/kpi/matrix', render: matrixPage },
+    { path: '/kpi/products', render: productsPage },
+    { path: '/kpi/products/catalog', render: productCatalogPage },
+    { path: '/kpi/products/:id', render: productSheetPage },
   ],
 };

@@ -51,7 +51,9 @@ function buildRoutes(r, ctx, E) {
             if (!field || /[{}]/.test(field)) throw badRequest(`Nhóm ${gi + 1}, điều kiện ${ii + 1}: cần nhập tên trường`);
             const op = String((it && it.op) || '');
             if (!C.OPS[op]) throw badRequest(`Nhóm ${gi + 1}, điều kiện ${ii + 1}: phép so sánh không hợp lệ`);
-            return { source: it && it.source === 'object' ? 'object' : 'payload', field, op, value: ['empty', 'not_empty'].includes(op) ? '' : str(it && it.value, 500) };
+            const value = ['empty', 'not_empty'].includes(op) ? '' : str(it && it.value, 500);
+            if (['contains', 'not_contains', 'gt', 'lt', 'gte', 'lte'].includes(op) && !value.trim()) throw badRequest(`Nhóm ${gi + 1}, điều kiện ${ii + 1}: cần nhập giá trị so sánh`);
+            return { source: it && it.source === 'object' ? 'object' : 'payload', field, op, value };
           }),
         };
       }),

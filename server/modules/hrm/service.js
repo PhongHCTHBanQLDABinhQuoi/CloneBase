@@ -430,6 +430,22 @@ function makeService(ctx) {
 
   const workStatusOf = (p) => (p && p.work_status) || 'working';
 
+  /**
+   * Số tài khoản, ngân hàng của danh sách người (module Tiền lương gọi; NGƯỜI GỌI tự kiểm quyền nghiệp vụ, không đưa vào thông báo/nhật ký).
+   * bankAccounts([id…]) → Map(user_id → { bank_account, bank_name })
+   */
+  function bankAccounts(userIds) {
+    const out = new Map();
+    const ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
+    for (let i = 0; i < ids.length; i += 400) {
+      const chunk = ids.slice(i, i + 400);
+      for (const r of db.all(`SELECT user_id, bank_account, bank_name FROM hrm_profiles WHERE user_id IN (${inList(chunk)})`, ...chunk)) {
+        out.set(r.user_id, { bank_account: r.bank_account ? String(r.bank_account).trim() : '', bank_name: r.bank_name ? String(r.bank_name).trim() : '' });
+      }
+    }
+    return out;
+  }
+
   return {
     PERM, FIELDS, FIELD_MAP, SENSITIVE, SELF_EDITABLE, USER_FIELDS, STAFF_TYPES, GRADE_GROUPS, WORK_STATUS, JP_GROUPS, CF_TYPES, POLICY, schemaFor, fmtD, normNo,
     canManage, canViewAll, hasSensitive, canViewProfile, canViewSensitive, scopeDeptIds, userRow, profileRow, ensureProfile, codeOf, stripSensitive,
@@ -439,7 +455,7 @@ function makeService(ctx) {
     parseJson, customFields, customField, customValues, validateCustom, saveCustom, customLabel, isSensitiveCustom,
     policy, fieldLabel, isSensitiveKey,
     topDeptMap, positions, jobPosition,
-    storeBuffer, moveFiles, attachOwn, workStatusOf,
+    storeBuffer, moveFiles, attachOwn, workStatusOf, bankAccounts,
   };
 }
 

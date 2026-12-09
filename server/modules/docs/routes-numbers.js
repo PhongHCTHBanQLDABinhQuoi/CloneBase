@@ -51,7 +51,7 @@ function buildNumberRoutes(r, ctx, svc) {
     if (q.q) { where.push('(r.summary LIKE ? OR r.symbol LIKE ?)'); params.push(`%${q.q}%`, `%${q.q}%`); }
     const rows = db.all(`${LIST} AND ${where.join(' AND ')} ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, r.id DESC LIMIT 1000`, ...params)
       .map((x) => decorate(x, req.user));
-    if (q.format === 'csv') {
+    if (['csv', 'xlsx'].includes(q.format)) {
       return sendCsv(res, 'giu-so-van-ban.csv', [
         { label: 'Sổ', value: (x) => (x.kind === 'out' ? 'Văn bản đi' : `Nội bộ – ${x.book_name || ''}`) }, { label: 'Loại', key: 'type_name' },
         { label: 'Trích yếu', key: 'summary' }, { label: 'Đơn vị', key: 'dept_name' }, { label: 'Người yêu cầu', key: 'requested_by_name' },

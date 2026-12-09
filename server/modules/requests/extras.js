@@ -376,7 +376,8 @@ function routes(r, ctx, svc, { loadReq, listQuery }) {
     if (!canManage(req.user)) throw forbidden('Chỉ người quản lý loại đề xuất được tạo nhãn');
     const d = validate(req.body, labelSchema);
     const g = d.group_name || '';
-    if (db.get('SELECT 1 FROM req_labels WHERE deleted_at IS NULL AND group_name = ? AND lower(name) = lower(?)', g, d.name)) throw badRequest('Nhãn đã có trong nhóm này');
+    const lc = (x) => String(x).toLocaleLowerCase('vi').normalize('NFC');
+    if (db.all('SELECT name FROM req_labels WHERE deleted_at IS NULL AND group_name = ?', g).some((x) => lc(x.name) === lc(d.name))) throw badRequest('Nhãn đã có trong nhóm này');
     const id = db.insert('req_labels', { group_name: g, name: d.name, color: d.color || 'blue', sort_order: d.sort_order || 0, created_by: req.user.id, created_at: T() });
     audit.log(req, 'request_label.create', 'request_label', id, `Tạo nhãn đề xuất “${d.name}”${g ? ` (nhóm ${g})` : ''}`);
     res.json({ id });
@@ -586,7 +587,7 @@ function routes(r, ctx, svc, { loadReq, listQuery }) {
     const buf = PK.sampleDocx({
       orgParent: ctx.settings.get('org.parent', 'Ủy ban nhân dân phường Bình Quới'), orgName: ctx.settings.get('org.name', 'Ban Quản lý dự án đầu tư xây dựng phường Bình Quới'),
       title: 'PHIẾU ĐỀ XUẤT', subtitle: t.name, rows, loops,
-      notes: ['Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến {{...}} theo danh sách biến; dòng bảng chứa {{#...}} được lặp cho từng dòng dữ liệu.'],
+      notes: ['Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến (tên biến đặt trong cặp ngoặc nhọn kép) theo danh sách biến; dòng bảng có biến bắt đầu bằng dấu # được lặp cho từng dòng dữ liệu.'],
     });
     PK.sendDocx(res, `mau-in-${unaccent(t.name).replace(/[^a-z0-9]+/g, '-')}.docx`, buf);
   });

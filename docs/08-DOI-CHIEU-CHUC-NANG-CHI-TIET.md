@@ -33,5 +33,11 @@
 
 Thư viện dùng chung viết trước khi giao việc: xuất Excel .xlsx thật (mọi nút xuất), điền mẫu Word .docx (biến, lặp dòng bảng), đọc/ghi tệp nén; cơ chế trang công khai có giới hạn tần suất.
 
-## 4. Kết quả
-_(cập nhật sau khi tích hợp, kiểm thử)_
+## 4. Kết quả (08/12/2026)
+- 13/13 nhóm hoàn thành đủ danh sách; hệ thống có **29 phân hệ** (thêm 7: Tuyển dụng, Đào tạo – Bồi dưỡng, Dự án đầu tư, Bồi thường – GPMB, Tiếp công dân – Đơn thư, Bảng dữ liệu, Liên kết tự động).
+- Mỗi nhóm tự kiểm thử trên CSDL mới và bản sao dữ liệu dùng thử, gồm cả các trường hợp bị từ chối quyền và dữ liệu sai: API Nền tảng 158, Công việc 217, Đề xuất – Quy trình 150 (+30 trong tiến trình), Văn bản – Ký 256, Nghỉ phép – Chấm công 171, Lương 144 (+141 công thức), Hồ sơ 295, Tuyển dụng – Đào tạo 249, Đánh giá – Họp 262, Bảng tin – Tài liệu – Tin nhắn 222, Tiếp công dân 206, Dự án – GPMB 227, Bảng dữ liệu – Liên kết 247 — tất cả đạt, 0 lỗi; kiểm giao diện bằng Chrome không lỗi.
+- Tích hợp: kiểm cú pháp toàn bộ mã; kiểm thử nhanh toàn hệ thống (`scripts/smoke-test.js`, chế độ nghiêm ngặt) **42/42**; trên bản sao dữ liệu dùng thử cả 29 phân hệ khởi động, mọi migration chạy sạch; mở **127 trang** bằng Chrome: 0 lỗi JavaScript, 0 lỗi máy chủ.
+- Sửa khi ghép: tệp đã khóa trình ký không ai xóa được (kể cả quản trị); liên kết ngược từ công việc về tin nhắn, đơn thư; biến `DISABLE_JOBS` nhận "1".
+- Bản dùng thử đã nâng cấp; sao lưu trước nâng cấp: `data-demo/backups/truoc-nang-cap-dot3-*.db`, mã nguồn trước nâng cấp: `data-demo/backups/ma-nguon-truoc-dot3-*.zip`.
+- Điểm cần xác nhận: `05-VAN-DE-CAN-QUYET-DINH.md` mục G.
+- Giới hạn còn lại: ký số CA, liên thông văn bản quốc gia, nộp BHXH/thuế điện tử, SSO, Zalo, đồng bộ máy chấm công khuôn mặt (cần nhà cung cấp); tệp chuyển khoản theo định dạng riêng từng ngân hàng; email chưa đính kèm tệp (gửi liên kết tải).

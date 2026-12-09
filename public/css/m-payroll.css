@@ -1,0 +1,78 @@
+/* Module Lương — chỉ dùng biến màu sẵn có (không mã màu cứng). Nạp bằng loadCss('/css/m-payroll.css'). */
+
+/* ---------- Bảng lương của kỳ ---------- */
+.pr-grid-wrap { max-height: calc(100vh - 240px); }
+.pr-grid { font-size: 14px; }
+.pr-grid thead th { position: static; padding: 6px 10px; }
+.pr-grid th.pr-grp { border-left: 1px solid var(--line); }
+.pr-grid td { padding: 6px 10px; min-width: 96px; }
+.pr-grid td.pr-text { min-width: 140px; }
+.pr-grid td.pr-name { min-width: 180px; }
+.pr-grid td.pr-calc { background: var(--surface-2); }
+.pr-grid td.pr-sys, .pr-grid th.pr-sys-h { background: var(--brand-50); }
+.pr-grid td.pr-edit { cursor: text; }
+.pr-grid td.pr-warn { box-shadow: inset 0 -2px 0 var(--warning); }
+.pr-grid tr.pr-row-missing td.pr-name { box-shadow: inset 3px 0 0 var(--warning); }
+.pr-grid tr.pr-sum td { background: var(--surface-2); }
+.pr-grid tr.pr-sum.strong td { border-top: 2px solid var(--line-strong); }
+.pr-miss { color: var(--warning); font-weight: 600; font-size: 13px; }
+.pr-miss-text { color: var(--warning); }
+.pr-cell-input { min-width: 90px; width: 100%; min-height: 30px; padding: 3px 6px; }
+.pr-cell-input.num { text-align: right; }
+.pr-warn-box { border-left: 4px solid var(--warning); background: var(--warning-50); }
+.pr-err-box { border-left: 4px solid var(--danger); }
+.pr-row-error td { background: var(--danger-50); }
+.pr-total td { background: var(--surface-2); border-top: 2px solid var(--line-strong); }
+.pr-paste { font-family: monospace; font-size: 13px; white-space: pre; overflow: auto; }
+.pr-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 720px; }
+.pr-narrow { max-width: 210mm; margin-left: auto; margin-right: auto; }
+
+/* ---------- Soạn mẫu ---------- */
+.pr-sys-row td { background: var(--brand-50); }
+
+/* ---------- Tham số: biểu thuế ---------- */
+.pr-taxbox { border: 1px solid var(--line); border-radius: var(--r-panel); padding: 12px 14px; background: var(--surface); }
+.pr-taxbox.current { border-color: var(--brand); box-shadow: inset 3px 0 0 var(--brand); }
+.pr-taxbox .table td, .pr-taxbox .table th { padding: 4px 8px; }
+
+/* ---------- Phiếu lương ---------- */
+.pr-slip .pr-slip-head { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; font-size: 12pt; }
+.pr-slip .italic { font-style: italic; }
+.pr-slip .bold { font-weight: bold; }
+.pr-slip-title { margin: 10px 0 2px; }
+.pr-slip-sub { margin-bottom: 14px; }
+.pr-slip-grp { margin: 14px 0 6px; }
+.pr-slip-foot { margin-top: 14px; font-size: 11pt; font-style: italic; }
+.print-sheet .pr-words { margin-top: 12px; font-size: 12.5pt; }
+.pr-slips .print-sheet { margin-bottom: 18px; }
+
+/* ---------- In bảng lương (A4 ngang) ---------- */
+.pr-print { font-size: 11pt; }
+.pr-print-head { display: grid; grid-template-columns: 1fr 1fr; font-size: 12pt; }
+.pr-print .bold { font-weight: bold; }
+.pr-print-title { margin: 14px 0 2px; text-transform: none; }
+.pr-print-sub { margin-bottom: 10px; }
+.pr-print { overflow-x: auto; }
+.pr-print-table th { font-size: 9.5pt; text-align: center; vertical-align: middle; padding: 3px 4px; }
+.pr-print-table td { font-size: 9.5pt; padding: 3px 4px; }
+.pr-print-table td.pr-pname { min-width: 38mm; }
+.pr-print-table tr.pr-dep td { font-weight: bold; font-style: italic; }
+.pr-print-table tr.pr-subtotal td { font-weight: bold; }
+.pr-print-table tr.pr-grand td { font-weight: bold; border-top: 2px solid var(--ink); }
+.pr-print .pr-sm { font-size: 9.5pt; font-style: italic; }
+.pr-print .pr-date { text-align: right; font-style: italic; margin-top: 14px; padding-right: 6%; }
+.pr-sign { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin-top: 8px; }
+.pr-sign .pr-sign-name { margin-top: 70px; font-weight: bold; min-height: 1.2em; }
+.pr-colpick { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+@page prland { size: A4 landscape; margin: 12mm 10mm 12mm 15mm; }
+@media print {
+  .pr-print { page: prland; font-size: 10.5pt; overflow: visible; }
+  .pr-print-table { page-break-inside: auto; }
+  .pr-print-table tr { page-break-inside: avoid; }
+  .pr-print-table thead { display: table-header-group; }
+  .pr-sign { page-break-inside: avoid; }
+  .pr-page-break { page-break-after: always; break-after: page; }
+  .pr-slips .print-sheet { margin: 0; }
+  .pr-grid td.pr-sys, .pr-grid td.pr-calc { background: none; }
+}

@@ -502,7 +502,7 @@ function routes(r, ctx, svc, { loadJob, loadTpl, listQuery, stepTitle }) {
     const buf = PK.sampleDocx({
       orgParent: ctx.settings.get('org.parent', 'Ủy ban nhân dân phường Bình Quới'), orgName: ctx.settings.get('org.name', 'Ban Quản lý dự án đầu tư xây dựng phường Bình Quới'),
       title: 'PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH', subtitle: t.name, rows, loops,
-      notes: ['Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến {{...}}; dòng bảng chứa {{#...}} được lặp cho từng dòng dữ liệu.'],
+      notes: ['Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến (tên biến đặt trong cặp ngoặc nhọn kép); dòng bảng có biến bắt đầu bằng dấu # được lặp cho từng dòng dữ liệu.'],
     });
     PK.sendDocx(res, `mau-in-${unaccent(t.code || 'qt')}.docx`, buf);
   });

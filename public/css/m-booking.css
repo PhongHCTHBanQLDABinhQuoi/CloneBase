@@ -1,0 +1,2 @@
+/* Module Đặt lịch tài nguyên (đợt 3): xem trước đặt lặp lại, nhiều tài nguyên. Chỉ dùng biến màu ở :root. */
+.bx-occ { max-height: 180px; overflow: auto; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-2); font-size: 13px; }

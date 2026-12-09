@@ -516,7 +516,7 @@ function makeService(ctx) {
         db.tx(() => {
           const vid = db.insert('esign_versions', { doc_id: d.id, version, file_id: saved.id, sha256: saved.sha256, kind: 'signed', signer_id: s.id, user_id: user.id, created_at: t });
           db.update('esign_signers', s.id, {
-            status: 'signed', acted_at: t, ip, user_agent: String(req.headers && req.headers['user-agent'] || '').slice(0, 300), signature_id: sig.id,
+            status: 'signed', acted_at: t, ip, user_agent: String(req.headers && req.headers['user-agent'] || '').slice(0, 300), signature_id: sig ? sig.id : null,
             version_id: vid, signer_name: user.full_name, signer_title: signerTitle || null, note,
             work_minutes: s.activated_at ? sla().between(s.activated_at, t) : null,
           });

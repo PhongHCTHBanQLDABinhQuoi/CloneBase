@@ -286,16 +286,19 @@ function makeEngine(ctx) {
         const assigneeId = cfg.assignee ? resolveUsers([cfg.assignee], scope)[0] || null : null;
         let after;
         if (cfg.op === 'advance') {
-          const fn = typeof ws.advance === 'function' && typeof ws.forward !== 'function' ? ws.advance : ws.forward;
+          const fn = typeof ws.advance === 'function' ? ws.advance : ws.forward;
           if (typeof fn !== 'function') throw new ActionError('Dịch vụ quy trình chưa có hàm chuyển bước');
           after = db.tx(() => fn(user, job, { note, assignee_id: assigneeId || undefined }));
         } else if (cfg.op === 'rollback') {
-          const fn = typeof ws.rollback === 'function' && typeof ws.back !== 'function' ? ws.rollback : ws.back;
+          const fn = typeof ws.rollback === 'function' ? ws.rollback : ws.back;
           if (typeof fn !== 'function') throw new ActionError('Dịch vụ quy trình chưa có hàm trả về bước trước');
           after = db.tx(() => fn(user, job, { note }));
         } else if (cfg.op === 'complete') {
-          if (typeof ws.complete !== 'function') throw new ActionError('Dịch vụ quy trình chưa có hàm hoàn thành');
-          after = db.tx(() => ws.complete(user, job, { note }));
+          if (typeof ws.advance === 'function') {
+            if (typeof ws.nextStepOf === 'function' && ws.nextStepOf(job)) throw new ActionError(`Phiếu ${job.code || `#${job.id}`} chưa ở bước kết thúc nên chưa hoàn thành được`);
+            after = db.tx(() => ws.advance(user, job, { note, complete_if_last: true }));
+          } else if (typeof ws.complete === 'function') after = db.tx(() => ws.complete(user, job, { note }));
+          else throw new ActionError('Dịch vụ quy trình chưa có hàm hoàn thành');
         } else if (cfg.op === 'fail') {
           if (typeof ws.fail !== 'function') throw new ActionError('Dịch vụ quy trình chưa có hàm đánh dấu thất bại');
           let reason = render(cfg.reason, scope, 300).trim() || OTHER_REASON;
@@ -393,7 +396,7 @@ function makeEngine(ctx) {
   }
   function notifyFailure(rule, runId, message) {
     try {
-      const to = new Set([...rbac.usersWithPerm(PERM, { exact: true }), rule.run_as].filter(Boolean));
+      const to = new Set([...rbac.usersWithPerm(PERM, { exact: true }), ...rbac.usersWithRole('admin'), rule.run_as].filter(Boolean));
       const pending = new Set(db.all(`SELECT user_id FROM notifications WHERE type = 'automation.failed' AND entity = 'automation_rule' AND entity_id = ? AND is_read = 0`, rule.id).map((r) => r.user_id));
       const ids = activeUserIds([...to]).filter((id) => !pending.has(id));
       if (ids.length) {
@@ -455,10 +458,12 @@ function makeEngine(ctx) {
 
   /** Xử lý một luật với một sự kiện. */
   async function handleRule(rule, eventName, payload, depth, chain) {
-    if (chain.includes(rule.id)) return logSkip(rule, eventName, payload, depth, chain, 'Sự kiện phát sinh từ hành động của chính luật này nên không kích hoạt lại (chống vòng lặp)');
-    if (depth >= MAX_DEPTH) return logSkip(rule, eventName, payload, depth, chain, `Vượt độ sâu chuỗi tự động tối đa (${MAX_DEPTH} cấp): dừng để chống vòng lặp`);
+    // Lý do chống vòng lặp: chỉ ghi nhật ký khi điều kiện của luật thực sự khớp (tránh nhật ký rác)
+    const loopReason = chain.includes(rule.id) ? 'Sự kiện phát sinh từ hành động của chính luật này nên không kích hoạt lại (chống vòng lặp)'
+      : (depth >= MAX_DEPTH ? `Vượt độ sâu chuỗi tự động tối đa (${MAX_DEPTH} cấp): dừng để chống vòng lặp` : null);
     const ra = runAsUser(rule);
     if (ra.error) {
+      if (loopReason) return { status: 'skipped' };
       const id = insertRun(rule, eventName, payload, depth, chain, { status: 'failed', reason: ra.error });
       finishRule(rule, 'failed');
       notifyFailure(rule, id, ra.error);
@@ -476,6 +481,7 @@ function makeEngine(ctx) {
       return { status: 'nomatch' };
     }
     db.run('UPDATE auto_rules SET last_event_at = ? WHERE id = ?', T(), rule.id);
+    if (loopReason) return logSkip(rule, eventName, payload, depth, chain, loopReason, { run_as: ra.user.id });
     return execute(rule, eventName, payload, depth, chain, objInfo, ra);
   }
 

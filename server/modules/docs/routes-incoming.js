@@ -99,7 +99,7 @@ function buildIncomingRoutes(r, ctx, svc) {
     const { where, params } = listQuery(req.user, req.query);
     const limit = Math.min(5000, toInt(req.query.limit) || 1000);
     const rows = db.all(`${LIST_SQL(where)} ORDER BY i.year DESC, i.number DESC LIMIT ${limit}`, ...params).map((d) => decorate(d));
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `van-ban-den-${req.query.year || 'tat-ca'}.csv`, [
         { label: 'Số đến', value: (d) => `${d.number}/${d.year}` }, { label: 'Ngày đến', value: (d) => fmtD(d.received_date) },
         { label: 'Số, ký hiệu', key: 'symbol' }, { label: 'Ngày văn bản', value: (d) => fmtD(d.doc_date) },

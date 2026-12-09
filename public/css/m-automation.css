@@ -1,0 +1,30 @@
+/* Module Liên kết tự động: trình soạn luật, nhật ký thực thi. Chỉ dùng biến màu của app.css. */
+.au-section { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.au-section select { width: auto; min-width: 260px; }
+.au-k { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; padding: 3px 10px; border-radius: var(--r-ctl); background: var(--brand); color: var(--surface); font-family: var(--font-head); font-weight: 500; font-size: 14px; }
+.au-cond { display: block; }
+.au-cond > .row { margin-bottom: 10px; }
+.au-group { border: 1px solid var(--line); border-left: 3px solid var(--brand-400); border-radius: var(--r-ctl); padding: 10px 12px; margin-bottom: 10px; background: var(--surface-2); }
+.au-group select { width: auto; }
+.au-item { margin-bottom: 8px; }
+.au-item select, .au-item input { width: auto; min-width: 140px; }
+.au-item .au-field { min-width: 200px; }
+.au-action { margin-bottom: 12px; }
+.au-action .card-head select { width: auto; min-width: 280px; }
+.au-form { display: flex; flex-direction: column; gap: 12px; }
+.au-form .row.wrap > .field { flex: 1 1 200px; }
+.au-rec { margin-bottom: 6px; }
+.au-rec select, .au-rec input { width: auto; min-width: 200px; flex: 1 1 200px; }
+.au-key { max-width: 200px; }
+.au-vals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.au-vars summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.au-vars code { background: var(--surface-2); padding: 0 4px; border-radius: 3px; font-size: 13px; }
+.au-vars div { margin-top: 6px; }
+.au-json, .au-pre { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.au-pre { margin: 0; white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; background: var(--surface-2); padding: 10px 12px; border-radius: var(--r-ctl); }
+.au-reason { max-width: 380px; overflow-wrap: anywhere; }
+.au-rule .au-step { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.au-rule .au-step > div { padding-top: 3px; }
+.au-dg { grid-template-columns: 190px 1fr; }
+.au-warn { background: var(--warning-50); border-left-color: var(--warning); }
+@media (max-width: 760px) { .au-vals { grid-template-columns: 1fr; } .au-dg { grid-template-columns: 1fr; } }

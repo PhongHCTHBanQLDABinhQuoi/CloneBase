@@ -12,6 +12,8 @@ function buildRoutes(r, ctx) {
   r.param('mid', numOnly);
   r.param('uid', numOnly);
   const id = (req) => toInt(req.params.id);
+  // Đợt 3: lưu tin, chuyển tiếp, bình chọn, luồng, công việc từ tin, webhook, Trợ lý điều hành (extra.js)
+  svc.extra.buildRoutes(r);
 
   // ------------------------------------------------------------------ Tổng hợp
   r.get('/unread', (req, res) => res.json(svc.unreadSummary(req.user.id)));
@@ -54,7 +56,7 @@ function buildRoutes(r, ctx) {
 
   r.post('/conversations/:id/messages', ah(async (req, res) => {
     const b = req.body || {};
-    res.json(svc.sendMessage(req.user, id(req), { body: b.body, reply_to_id: toInt(b.reply_to_id), file_ids: b.file_ids }));
+    res.json(svc.sendMessage(req.user, id(req), { body: b.body, reply_to_id: toInt(b.reply_to_id), file_ids: b.file_ids, thread_root_id: toInt(b.thread_root_id) }));
   }));
 
   r.post('/conversations/:id/read', (req, res) => res.json(svc.markRead(req.user, id(req), toInt((req.body || {}).message_id))));

@@ -11,6 +11,7 @@
 const { makeService, PERM } = require('./service');
 const { buildRoutes } = require('./routes');
 const { seedChannels } = require('./seed');
+const { makeExtra, migrate002 } = require('./extra');
 const { unaccent } = require('../../core/http');
 
 module.exports = {
@@ -69,6 +70,10 @@ CREATE TABLE IF NOT EXISTS chat_reactions (
   user_id INTEGER NOT NULL, emoji TEXT NOT NULL, created_at TEXT,
   PRIMARY KEY (message_id, user_id, emoji));
 `,
+  }, {
+    // Đợt 3: luồng trả lời, tin của bot (webhook, Trợ lý điều hành), bình chọn, tin chuyển tiếp, tin đã lưu, liên kết công việc/đề xuất
+    id: '002_dot3',
+    up: (db) => migrate002(db),
   }],
 
   seed(ctx) {
@@ -78,6 +83,9 @@ CREATE TABLE IF NOT EXISTS chat_reactions (
   init(ctx) {
     const svc = makeService(ctx);
     ctx.chatService = svc;
+    svc.extra = makeExtra(ctx, svc, { PERM });
+    // Trợ lý điều hành: kiểm tra mỗi 5 phút, chỉ gửi trong khung giờ buổi sáng ngày làm việc, mỗi người một lần mỗi ngày
+    ctx.scheduler.every('chat.assistant_digest', 5 * 60 * 1000, () => svc.extra.runAssistant());
     const noComment = () => false;
     ctx.entities.register('chat_conversation', {
       canView: (user, id) => svc.isMember(user, id),
@@ -98,6 +106,9 @@ CREATE TABLE IF NOT EXISTS chat_reactions (
   },
 
   routes(r, ctx) { buildRoutes(r, ctx); },
+
+  /** Webhook đầu vào: POST /api/public/chat/hook/:id/:token (giới hạn tần suất, chỉ văn bản). */
+  publicRoutes(r, ctx) { ctx.chatService.extra.buildPublicRoutes(r); },
 
   summary(ctx, user) {
     const { unread, conversations } = ctx.chatService.unreadSummary(user.id);

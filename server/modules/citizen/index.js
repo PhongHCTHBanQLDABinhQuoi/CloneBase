@@ -180,7 +180,7 @@ CREATE INDEX IF NOT EXISTS idx_ct_hist ON ct_history(entity, entity_id);
           if (p.overdue_notified_due === due) continue;
           if (!db.run('UPDATE ct_petitions SET overdue_notified_due = ? WHERE id = ? AND COALESCE(overdue_notified_due, \'\') <> ?', due, p.id, due).changes) continue;
           svc.notifyPetition([...(p.handler_id ? [p.handler_id] : officers()), ...managers()], p,
-            `${svc.safeTitle(p)} đã quá hạn ${phase}`, `Hạn ${phase}: ${svc.fmtVn(due)}`, null, 'citizen.overdue');
+            `${svc.safeTitle(p)} đã quá hạn ${phase}`, `Hạn ${phase}: ${svc.fmtVn(due)}`, null, 'citizen.overdue', true);
           overdue++;
         } else if (due <= soon) {
           if (p.reminded_due === due) continue;

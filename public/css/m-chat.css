@@ -1,0 +1,17 @@
+/* Module Tin nhắn (đợt 3): bình chọn trong kênh, bản tin Trợ lý điều hành, luồng trả lời, tin của bot. Chỉ dùng biến màu ở :root. */
+.cht-bot-av { width: 28px; height: 28px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--cyan-50); color: var(--cyan); }
+.cht-poll { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-2); max-width: 520px; }
+.cht-poll-opt { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); margin-bottom: 4px; cursor: pointer; }
+.cht-poll-opt.mine { border-color: var(--success); }
+.cht-poll-opt .grow { min-width: 0; }
+.cht-poll-bar { display: block; margin-top: 3px; }
+.cht-digest { margin-top: 6px; display: grid; gap: 6px; max-width: 560px; }
+.cht-digest-sec { padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-ctl); background: var(--surface); }
+.cht-digest-sec a { color: var(--ink); }
+.cht-digest-items { margin: 4px 0 0; padding-left: 18px; }
+.cht-digest-items a { color: var(--accent); }
+.cht-thread-chip { margin-top: 4px; color: var(--accent); }
+.cht-thread-root { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.cht-thread-list { max-height: 48vh; overflow-y: auto; }
+.cht-quote { padding: 8px 10px; border-left: 3px solid var(--line-strong); background: var(--surface-2); border-radius: var(--r-ctl); max-height: 160px; overflow: auto; }
+.cht-code { background: var(--surface-2); padding: 8px; border-radius: var(--r-ctl); white-space: pre-wrap; word-break: break-all; font-size: 12.5px; }

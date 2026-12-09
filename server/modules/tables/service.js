@@ -618,7 +618,7 @@ function makeService(ctx) {
       case 'user': ex = `(SELECT u.full_name FROM users u WHERE u.id = ${col.options.multi ? `json_extract(r.data, '$.${key(col.id)}[0]')` : colExpr(col)})`; break;
       default: ex = colExpr(col);
     }
-    return { sql: `(${ex} IS NULL) ASC, ${ex} ${dir}`, params };
+    return { sql: `(${ex} IS NULL) ASC, ${ex} ${dir}`, params: [...params, ...params] };
   }
   /** Truy vấn bản ghi. q, filters[], match 'all'|'any', sort[], trash. Trả về { where, params, order, orderParams }. */
   function buildQuery(table, cols, user, { q = '', filters = [], match = 'all', sort = [], trash = false } = {}) {

@@ -159,7 +159,7 @@ function buildSendRoutes(r, ctx, svc) {
       const d = svc.getOut(s.doc_id);
       return { ...sendRow(s), symbol: d ? d.symbol : '', summary: d ? d.summary : '' };
     });
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, 'nhat-ky-gui-van-ban.csv', [
         { label: 'Thời điểm gửi', key: 'sent_at' }, { label: 'Số, ký hiệu', key: 'symbol' }, { label: 'Trích yếu', key: 'summary' },
         { label: 'Nơi nhận', value: (x) => x.name || '' }, { label: 'Thư điện tử', key: 'email' }, { label: 'Người gửi', key: 'sent_by_name' },

@@ -138,10 +138,11 @@ function unaccent(s) {
 /**
  * Xuất CSV (UTF-8 BOM) để mở bằng Excel.
  * Thêm ?format=xlsx vào địa chỉ xuất (mọi route dùng sendCsv) để nhận tệp Excel .xlsx thật.
+ * Route chỉ gọi sendCsv khi format=csv: thêm ?as=xlsx (giữ format=csv) — giao diện lõi (ui.js download/exportFile) dùng cách này.
  */
 function sendCsv(res, filename, columns, rows) {
   const q = (res.req && res.req.query) || {};
-  if (q.format === 'xlsx') {
+  if (q.format === 'xlsx' || q.as === 'xlsx') {
     const { buildXlsx } = require('../lib/xlsx');
     const name = String(filename || 'du-lieu').replace(/\.csv$/i, '') + '.xlsx';
     const buf = buildXlsx([{ name: name.replace(/\.xlsx$/i, '').slice(0, 31), columns, rows }]);

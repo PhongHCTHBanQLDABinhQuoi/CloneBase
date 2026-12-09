@@ -40,7 +40,7 @@ const config = {
   seedDemo: String(pick('SEED_DEMO', 'seedDemo', 'true')) === 'true',
   defaultPassword: pick('DEFAULT_PASSWORD', 'defaultPassword', 'BinhQuoi@2026'),
   adminPassword: pick('ADMIN_PASSWORD', 'adminPassword', ''),
-  disableJobs: String(pick('DISABLE_JOBS', 'disableJobs', 'false')) === 'true',
+  disableJobs: ['true', '1', 'yes'].includes(String(pick('DISABLE_JOBS', 'disableJobs', 'false')).toLowerCase()),
   trustProxy: String(pick('TRUST_PROXY', 'trustProxy', 'false')) === 'true',
 };
 

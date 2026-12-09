@@ -115,7 +115,7 @@ function buildOutgoingRoutes(r, ctx, svc) {
     const limit = Math.min(5000, toInt(req.query.limit) || 1000);
     const rows = db.all(`${LIST_SQL(where)} ORDER BY CASE o.status WHEN 'issued' THEN 1 ELSE 0 END, COALESCE(o.issued_date, '9999') DESC,
                          o.year DESC, o.number DESC, o.id DESC LIMIT ${limit}`, ...params).map(decorate);
-    if (req.query.format === 'csv') {
+    if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `van-ban-di-${req.query.year || 'tat-ca'}.csv`, [
         { label: 'Số, ký hiệu', key: 'symbol' }, { label: 'Ngày ban hành', value: (d) => fmtD(d.issued_date) },
         { label: 'Loại', key: 'type_name' }, { label: 'Trích yếu', value: (d) => (svc.isSecret(d) ? '(Văn bản mật)' : d.summary) },

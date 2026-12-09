@@ -66,6 +66,7 @@ function buildRoutes(r, ctx, svc) {
       perms: {
         rooms: rbac.can(req.user, PERM.rooms), viewAll: rbac.can(req.user, PERM.viewAll),
         fixed: rbac.isAdmin(req.user) || rbac.can(req.user, PERM.fixed), admin: rbac.isAdmin(req.user),
+        stats: rbac.can(req.user, PERM.viewAll) || rbac.can(req.user, 'meetings.stats') || (req.user.managedDeptIds || []).length > 0, templates: rbac.can(req.user, 'meetings.templates'),
       },
       series: ctx.meetingsSeries ? {
         horizonDays: ctx.meetingsSeries.horizonDays(),

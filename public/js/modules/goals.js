@@ -4,7 +4,7 @@ import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, avatar, userCell, userName, badge, statusBadge, fmtDate, fmtDateTime, relTime, pageHead, tabs, empty, loading,
-  formModal, confirmDialog, modal, toast, toastError, progressBar, textToHtml, qs, dropdownMenu, fmtNum, debounce, unaccent,
+  formModal, confirmDialog, modal, toast, toastError, progressBar, textToHtml, qs, dropdownMenu, fmtNum, debounce, unaccent, loadCss, download,
 } from '../core/ui.js';
 import { mountAttachments, mountComments } from '../core/components.js';
 
@@ -18,6 +18,7 @@ const MODE = { auto: 'Theo KR và mục tiêu con', kr: 'Chỉ theo kết quả 
 const MODE_TEXT = { auto: 'theo các KR và mục tiêu con', kr: 'chỉ theo kết quả then chốt', children: 'chỉ theo mục tiêu con' };
 const PKIND = { year: 'Năm', quarter: 'Quý', month: 'Tháng' };
 const TSTATUS = { todo: ['Chưa thực hiện', 'gray'], doing: ['Đang thực hiện', 'blue'], review: ['Chờ duyệt kết quả', 'violet'], done: ['Hoàn thành', 'green'], cancelled: ['Đã hủy', 'gray'] };
+const VIS = { public: 'Công khai (toàn Ban)', dept: 'Nội bộ phòng', private: 'Hạn chế (người liên quan, lãnh đạo)' };
 const opts = (m) => Object.entries(m).map(([value, v]) => ({ value, label: Array.isArray(v) ? v[0] : v }));
 
 const pct = (p) => `${fmtNum(Math.round(Number(p) || 0))}%`;
@@ -99,7 +100,7 @@ export async function goalForm({ goal = null, values = {} } = {}) {
     { name: 'progress_mode', label: 'Cách tính tiến độ', type: 'select', required: true, options: opts(MODE) },
     { name: 'weight', label: 'Trọng số khi tính vào mục tiêu cha', type: 'number', min: 0, step: 'any' },
     { name: 'checkin_freq', label: 'Nhắc check-in', type: 'select', required: true, options: opts(FREQ) },
-    { name: 'visibility', label: 'Phạm vi xem', type: 'select', required: true, options: [{ value: 'public', label: 'Toàn Ban' }, { value: 'private', label: 'Người liên quan và lãnh đạo' }] },
+    { name: 'visibility', label: 'Phạm vi xem', type: 'select', required: true, options: opts(VIS), help: 'Nội bộ phòng: nhân sự cùng phòng và lãnh đạo; Hạn chế: người phụ trách, người phụ trách KR, lãnh đạo, người được chia sẻ riêng' },
   ];
   return formModal({
     title: goal ? 'Sửa mục tiêu' : 'Tạo mục tiêu', size: 'lg', fields, values: v, submitText: goal ? 'Lưu' : 'Tạo mục tiêu',
@@ -170,14 +171,15 @@ async function checkinModal(g) {
   const values = { confidence: g.confidence || 'on_track' };
   for (const k of editable) values[`kr_${k.id}`] = k.kind === 'boolean' ? Number(k.current_value) >= 1 : k.current_value;
   const r = await formModal({
-    title: `Check-in: ${g.title}`, size: 'lg', submitText: 'Lưu check-in', fields, values,
+    title: `${g.owner_id !== store.me.id && !krs.some((k) => k.owner_id === store.me.id) ? 'Check-in hộ' : 'Check-in'}: ${g.title}`, size: 'lg', submitText: 'Lưu check-in', fields, values,
+    intro: g.owner_id !== store.me.id && !krs.some((k) => k.owner_id === store.me.id) ? html`<div class="small muted">Bạn đang check-in hộ người phụ trách ${userName(g.owner_id)}; lần check-in được ghi nhận là check-in hộ và thông báo cho người phụ trách.</div>` : '',
     onSubmit: (v) => {
       const vals = {};
       for (const k of editable) vals[k.id] = k.kind === 'boolean' ? (v[`kr_${k.id}`] ? 1 : 0) : v[`kr_${k.id}`];
       return api.post(`/goals/${g.id}/checkins`, { confidence: v.confidence, note: v.note, values: vals });
     },
   });
-  if (r) toast(`Đã check-in, tiến độ mục tiêu ${pct(r.progress)}`, 'success');
+  if (r) toast(`Đã ${r.proxy ? 'check-in hộ' : 'check-in'}, tiến độ mục tiêu ${pct(r.progress)}`, 'success');
   return r;
 }
 /** Cập nhật nhanh một KR (người phụ trách KR). */
@@ -292,7 +294,8 @@ async function mainPage(el, ctx) {
   ctx.setTitle('Mục tiêu');
   const q = ctx.query;
   const m = await meta(true);
-  const tab = ['tree', 'dept', 'mine'].includes(q.tab) ? q.tab : 'tree';
+  loadCss('/css/m-goals.css');
+  const tab = ['tree', 'dept', 'mine', 'score'].includes(q.tab) ? q.tab : 'tree';
   const periodId = Number(q.period) || m.current_period_id || null;
   const period = m.periods.find((p) => p.id === periodId);
   const data = periodId ? await api.get('/goals', { period_id: periodId }) : { rows: [] };
@@ -329,6 +332,21 @@ async function mainPage(el, ctx) {
     body = html`<div class="filters"><select data-dept aria-label="Chọn phòng"><option value="">Tất cả phòng</option>${store.depts.map((d) => html`<option value="${d.id}" ${String(d.id) === dept ? raw('selected') : ''}>${d.name}</option>`)}</select>
       <span class="small muted">Mục tiêu cấp phòng và mục tiêu cá nhân của nhân sự trong phòng. Mục tiêu cấp Ban xem ở thẻ Toàn Ban.</span></div>
       ${sections.filter(Boolean).length ? sections : html`<div class="card">${empty('Phòng chưa có mục tiêu trong kỳ này', 'target')}</div>`}`;
+  } else if (tab === 'score') {
+    const type = q.type === 'dept' ? 'dept' : 'personal';
+    let sb = null;
+    try { sb = periodId ? await api.get('/goals/scoreboard', { period_id: periodId, type }) : null; } catch (e) { sb = { rows: [], error: e.message }; }
+    const srows = sb ? sb.rows.filter((x) => !text || unaccent(`${x.name} ${x.department_name || ''}`).includes(text)) : [];
+    statRows = rows.filter((g) => g.level === (type === 'dept' ? 'dept' : 'personal'));
+    body = html`<div class="filters"><div class="btn-group"><a class="btn sm ${type === 'personal' ? 'active' : ''}" href="${link({ type: 'personal' })}">Cá nhân</a><a class="btn sm ${type === 'dept' ? 'active' : ''}" href="${link({ type: 'dept' })}">Phòng</a></div>
+      <span class="small muted">Điểm mục tiêu = tiến độ × điểm lãnh đạo đánh giá (%), bình quân theo trọng số. Mục tiêu chưa được đánh giá tạm tính ${sb && sb.unreviewed_score !== null ? `${sb.unreviewed_score}%` : 'không tính'}.</span>
+      ${srows.length ? html`<button class="btn sm ml-auto" data-act="sbxlsx">${icon('download', 'sm')} Xuất Excel</button>` : ''}${m.perms.manage_periods ? html`<button class="btn sm ghost" data-act="sbcfg" title="Cấu hình">${icon('settings', 'sm')}</button>` : ''}</div>
+      ${srows.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th class="num">Hạng</th><th>${type === 'dept' ? 'Phòng' : 'Họ và tên'}</th>${type === 'dept' ? '' : html`<th>Phòng</th>`}<th class="num">Số mục tiêu</th><th class="num">Đã đánh giá</th><th>Tiến độ</th><th class="num">Điểm đánh giá bình quân</th><th class="num">Điểm</th></tr></thead>
+        <tbody>${srows.map((x) => html`<tr class="clickable" data-sbrow="${x.key}"><td class="num"><b>${x.rank ?? '—'}</b></td><td>${type === 'dept' ? html`<b>${x.name}</b>` : userCell(x.key)}</td>${type === 'dept' ? '' : html`<td class="small">${x.department_name || ''}</td>`}
+          <td class="num">${x.goal_count}</td><td class="num">${x.reviewed_count}</td><td style="min-width:150px"><div class="row">${progressBar(x.progress)}<span class="small">${pct(x.progress)}</span></div></td>
+          <td class="num">${x.review_avg === null ? '—' : `${fmtNum(x.review_avg, 1)}%`}</td><td class="num"><b>${x.points === null ? '—' : fmtNum(x.points, 1)}</b>${x.provisional ? html`<div class="small muted">tạm tính</div>` : ''}</td></tr>
+          <tr data-sbdet="${x.key}" hidden><td></td><td colspan="${type === 'dept' ? 6 : 7}"><div class="small">${x.goals.map((gg) => html`<div class="gx-line"><a href="#/goals/${gg.id}">${gg.title}</a><span>tiến độ ${pct(gg.progress)}, đánh giá ${gg.review_score === null || gg.review_score === undefined ? 'chưa có' : `${fmtNum(gg.review_score, 0)}%`}, điểm ${gg.points === null ? '—' : fmtNum(gg.points, 1)}</span></div>`)}</div></td></tr>`)}</tbody></table></div>`
+    : html`<div class="card">${empty(sb && sb.error ? sb.error : 'Chưa có mục tiêu để xếp hạng trong kỳ này', 'award')}</div>`}`;
   } else {
     statRows = rows.filter((g) => g.mine && match(g));
     body = statRows.length ? html`<div class="grid c2">${statRows.map(mineCard)}</div>`
@@ -338,19 +356,23 @@ async function mainPage(el, ctx) {
   el.innerHTML = String(html`${pageHead({
     title: 'Mục tiêu', sub: 'Mục tiêu và kết quả then chốt của Ban, các phòng và từng cá nhân; căn chỉnh từ trên xuống, tiến độ tự tính từ dưới lên',
     actions: html`${m.perms.manage_periods ? html`<a class="btn" href="#/goals/periods">${icon('calendar', 'sm')} Kỳ mục tiêu</a>` : ''}
-      <button class="btn primary" data-act="new">${icon('plus', 'sm')} Tạo mục tiêu</button>`,
+      ${period ? html`<button class="btn" data-act="export">${icon('download', 'sm')} Xuất Excel</button>` : ''}
+      ${period && period.status === 'open' && !period.tree_locked ? html`<button class="btn" data-act="import">${icon('upload', 'sm')} Nhập Excel</button>` : ''}
+      ${period && period.tree_locked ? '' : html`<button class="btn primary" data-act="new">${icon('plus', 'sm')} Tạo mục tiêu</button>`}`,
   })}
     ${tabs([
       { key: 'tree', label: 'Toàn Ban', icon: 'layers', href: link({ tab: 'tree' }) },
       { key: 'dept', label: 'Theo phòng', icon: 'users', href: link({ tab: 'dept' }) },
       { key: 'mine', label: 'Mục tiêu của tôi', icon: 'user', href: link({ tab: 'mine' }), count: rows.filter((g) => g.mine).length },
+      { key: 'score', label: 'Bảng điểm, xếp hạng', icon: 'award', href: link({ tab: 'score' }) },
     ], tab)}
     <div class="filters">
       <select data-period aria-label="Kỳ mục tiêu">${m.periods.map((p) => html`<option value="${p.id}" ${p.id === periodId ? raw('selected') : ''}>${p.name}${p.status === 'closed' ? ' (đã đóng)' : ''}</option>`)}</select>
       <input type="search" placeholder="Tìm mục tiêu, người phụ trách…" value="${q.q || ''}" data-q aria-label="Tìm mục tiêu">
       ${tab !== 'mine' ? html`<div class="ml-auto row"><button class="btn sm" data-all="0">Thu gọn tất cả</button><button class="btn sm" data-all="1">Mở rộng tất cả</button></div>` : ''}
     </div>
-    ${period ? html`<div class="small muted mb">${period.name}: ${fmtDate(period.start_date)} – ${fmtDate(period.end_date)}${period.status === 'closed' ? ', kỳ đã đóng (không thêm mục tiêu, không check-in)' : ''}</div>` : ''}
+    ${period ? html`<div class="small muted mb">${period.name}: ${fmtDate(period.start_date)} đến ${fmtDate(period.end_date)}${period.status === 'closed' ? ', kỳ đã đóng (không thêm mục tiêu, không check-in)' : ''}</div>` : ''}
+    ${period && period.tree_locked ? html`<div class="card card-body mb gx-lock">${icon('lock', 'sm')} Cây mục tiêu kỳ này đã khóa${period.locked_at ? ` từ ${fmtDateTime(period.locked_at)}` : ''}: không thêm, sửa, xóa mục tiêu và kết quả then chốt; vẫn check-in tiến độ và đánh giá.</div>` : ''}
     ${statsStrip(statRows)}
     ${body}`);
 
@@ -369,6 +391,18 @@ async function mainPage(el, ctx) {
   };
   on(el, 'click', '[data-toggle]', (e, b) => toggle(b, b.getAttribute('aria-expanded') !== 'true'));
   on(el, 'click', '[data-all]', (e, b) => $$('[data-toggle]', el).forEach((t) => toggle(t, b.dataset.all === '1')));
+  on(el, 'click', '[data-act=export]', () => download(`/api/goals/export${qs({ period_id: periodId })}`));
+  on(el, 'click', '[data-act=import]', () => importDialog(period, () => ctx.setQuery({}, { replace: true })));
+  on(el, 'click', '[data-act=sbxlsx]', () => download(`/api/goals/scoreboard${qs({ period_id: periodId, type: q.type === 'dept' ? 'dept' : 'personal', format: 'xlsx' })}`));
+  on(el, 'click', '[data-sbrow]', (e, tr) => { const det = $(`[data-sbdet="${tr.dataset.sbrow}"]`, el); if (det && !e.target.closest('a')) det.hidden = !det.hidden; });
+  on(el, 'click', '[data-act=sbcfg]', async () => {
+    const cf = await api.get('/goals/ext/config');
+    const r = await formModal({ title: 'Cấu hình bảng điểm mục tiêu', size: 'sm', values: { unreviewed_score: cf.unreviewed_score },
+      intro: html`<div class="small muted">${cf.note}</div>`,
+      fields: [{ name: 'unreviewed_score', label: 'Hệ số tạm tính khi chưa được đánh giá (%)', type: 'number', min: 0, max: 100, full: true, help: 'Để trống: mục tiêu chưa được đánh giá không tính vào bảng điểm' }],
+      onSubmit: (v) => api.put('/goals/ext/config', { unreviewed_score: v.unreviewed_score }) });
+    if (r) { toast('Đã lưu cấu hình', 'success'); ctx.setQuery({}, { replace: true }); }
+  });
   on(el, 'click', '[data-act=new]', async () => {
     const r = await goalForm({ values: { period_id: period && period.status === 'open' ? period.id : m.current_period_id } });
     if (r && r.id) ctx.navigate(`/goals/${r.id}`);
@@ -381,6 +415,7 @@ async function mainPage(el, ctx) {
 
 // ------------------------------------------------------------------ Chi tiết mục tiêu
 async function detailPage(el, ctx) {
+  loadCss('/css/m-goals.css');
   const g = await api.get(`/goals/${ctx.params.id}`);
   ctx.setTitle(g.title);
   const p = g.perm;
@@ -406,7 +441,7 @@ async function detailPage(el, ctx) {
         ${p.edit || k.owner_id === store.me.id ? html`<button class="btn xs ghost" data-unlink="${k.id}:${t.id}" title="Gỡ liên kết" aria-label="Gỡ liên kết công việc">${icon('x', 'sm')}</button>` : ''}</div>`)}</div>` : ''}
   </div>`;
 
-  const checkinItem = (c) => html`<div class="tl-item"><div><b>${c.user_name || 'Hệ thống'}</b> check-in ${c.confidence ? statusBadge(CONF, c.confidence) : ''}
+  const checkinItem = (c) => html`<div class="tl-item"><div><b>${c.user_name || 'Hệ thống'}</b> ${c.on_behalf_of ? html`check-in hộ <b>${c.on_behalf_name || ''}</b>` : 'check-in'} ${c.confidence ? statusBadge(CONF, c.confidence) : ''}
       <span class="small">tiến độ ${c.progress_before !== null && c.progress_before !== c.progress_after ? `từ ${pct(c.progress_before)} lên ${pct(c.progress_after)}` : pct(c.progress_after)}</span></div>
     ${c.values.length ? html`<div class="small">${c.values.map((v) => html`<div>${v.kr_title}: ${fmtVal(v.value_before, v)} thành <b>${fmtVal(v.value_after, v)}</b></div>`)}</div>` : ''}
     ${c.note ? html`<div class="pre small" style="margin-top:2px">${textToHtml(c.note)}</div>` : ''}
@@ -416,10 +451,12 @@ async function detailPage(el, ctx) {
     crumbs: html`<a href="#/goals">Mục tiêu</a> › <a href="#/goals?period=${g.period_id}">${g.period_name}</a>${g.ancestors.map((a) => html` › <a href="#/goals/${a.id}">${a.title}</a>`)}`,
     title: g.title,
     sub: html`${LEVEL[g.level][0]}${g.department_name ? `, ${g.department_name}` : ''}, phụ trách: ${g.owner_name || ''}`,
-    actions: html`${p.checkin && g.status === 'active' ? html`<button class="btn primary" data-act="checkin">${icon('check', 'sm')} Check-in</button>` : ''}
+    actions: html`${p.checkin && g.status === 'active' ? html`<button class="btn primary" data-act="checkin">${icon('check', 'sm')} ${p.proxy_checkin ? 'Check-in hộ' : 'Check-in'}</button>` : ''}
+      ${p.review ? html`<button class="btn" data-act="review">${icon('star', 'sm')} Đánh giá</button>` : ''}
       ${p.edit ? html`<button class="btn" data-act="kr">${icon('plus', 'sm')} Thêm kết quả then chốt</button>` : ''}
       <button class="btn ghost" data-act="more" aria-label="Thêm thao tác">${icon('more')}</button>`,
   })}
+  ${g.tree_locked ? html`<div class="card card-body mb gx-lock">${icon('lock', 'sm')} Cây mục tiêu kỳ ${g.period_name} đã khóa: không sửa mục tiêu, kết quả then chốt; vẫn check-in và đánh giá.</div>` : ''}
   <div class="grid side"><div class="stack">
     <div class="card card-body">
       <div class="row wrap" style="gap:12px 20px;align-items:flex-end">
@@ -444,6 +481,11 @@ async function detailPage(el, ctx) {
           ${c.status !== 'active' ? statusBadge(GSTATUS, c.status) : confBadge(c)}</a>`)}</div>`
         : html`<div class="small muted" style="padding:10px 18px">Chưa có mục tiêu con. Mục tiêu phòng và cá nhân căn chỉnh vào đây sẽ được tính vào tiến độ.</div>`}</div></div>
 
+    <div class="card"><div class="card-head">${icon('star', 'sm')}<h3>Lãnh đạo đánh giá</h3>${p.review ? html`<div class="actions"><button class="btn sm" data-act="review">${icon('edit', 'sm')} ${g.review ? 'Sửa đánh giá' : 'Đánh giá'}</button></div>` : ''}</div>
+      <div class="card-body">${g.review ? html`<div class="row wrap"><b class="gx-score">${fmtNum(g.review.score, 0)}%</b><span>Điểm mục tiêu: <b>${fmtNum((Number(g.progress) || 0) * g.review.score / 100, 1)}</b> (tiến độ ${pct(g.progress)} × ${fmtNum(g.review.score, 0)}%)</span></div>
+        ${g.review.comment ? html`<div class="pre small mt">${g.review.comment}</div>` : ''}<div class="small muted mt">${g.review.reviewer_name || ''}, ${fmtDateTime(g.review.updated_at)}</div>`
+    : html`<div class="small muted">Chưa được lãnh đạo đánh giá. Điểm mục tiêu trên bảng xếp hạng bằng tiến độ nhân điểm đánh giá (%).</div>`}</div></div>
+
     <div class="card"><div class="card-head">${icon('clock', 'sm')}<h3>Lịch sử check-in (${g.checkins.length})</h3></div>
       <div class="card-body" style="max-height:480px;overflow:auto">${g.checkins.length ? html`<div class="timeline">${g.checkins.map(checkinItem)}</div>` : empty('Chưa có lần check-in nào', 'clock')}</div></div>
 
@@ -459,7 +501,7 @@ async function detailPage(el, ctx) {
       <div class="k">Căn chỉnh vào</div><div>${g.ancestors.length ? html`<a href="#/goals/${g.ancestors[g.ancestors.length - 1].id}">${g.ancestors[g.ancestors.length - 1].title}</a>` : html`<span class="muted">Mục tiêu gốc</span>`}</div>
       <div class="k">Trọng số</div><div>${fmtNum(g.weight, 2)}</div>
       <div class="k">Nhắc check-in</div><div>${FREQ[g.checkin_freq] || ''}</div>
-      <div class="k">Phạm vi xem</div><div>${g.visibility === 'private' ? 'Người liên quan và lãnh đạo' : 'Toàn Ban'}</div>
+      <div class="k">Phạm vi xem</div><div>${VIS[g.visibility] || VIS.public}${(g.viewers || []).length ? html`<div class="small muted">Chia sẻ riêng: ${g.viewers.map((id) => userName(id)).filter(Boolean).join(', ')}</div>` : ''}</div>
     </div></div>
     <div class="card card-body" data-files></div>
   </div></div>`);
@@ -468,6 +510,13 @@ async function detailPage(el, ctx) {
   mountAttachments($('[data-files]', el), { entity: 'goal', entityId: g.id, canUpload: p.checkin });
 
   on(el, 'click', '[data-act=checkin]', async () => { if (await checkinModal(g)) reload(); });
+  on(el, 'click', '[data-act=review]', async () => {
+    const r = await formModal({ title: `Đánh giá mục tiêu: ${g.title}`, size: 'sm', values: { score: g.review ? g.review.score : 100, comment: g.review ? g.review.comment : '' },
+      intro: html`<div class="small muted">Điểm đánh giá (%) phản ánh chất lượng, hiệu quả kết quả đạt được; điểm mục tiêu = tiến độ (${pct(g.progress)}) × điểm đánh giá.</div>`,
+      fields: [{ name: 'score', label: 'Điểm đánh giá (%)', type: 'number', min: 0, max: 100, step: 1, full: true, help: 'Để trống để bỏ đánh giá' }, { name: 'comment', label: 'Nhận xét', type: 'textarea', rows: 3 }],
+      onSubmit: (v) => api.put(`/goals/${g.id}/review`, v) });
+    if (r) { toast('Đã lưu đánh giá', 'success'); reload(); }
+  });
   on(el, 'click', '[data-act=kr]', async () => { if (await krForm(g)) reload(); });
   on(el, 'click', '[data-act=child]', async () => {
     const m = await meta();
@@ -513,6 +562,12 @@ async function detailPage(el, ctx) {
       if (!(await confirmDialog('Hủy mục tiêu này? Mục tiêu đã hủy không được tính vào tiến độ mục tiêu cha.', { danger: true, okText: 'Hủy mục tiêu', cancelText: 'Không' }))) return;
       act(() => api.put(`/goals/${g.id}`, { status: 'cancelled' }), 'Đã hủy mục tiêu');
     } } : null,
+    p.share ? { label: 'Chia sẻ riêng cho người khác xem', icon: 'users', onClick: async () => {
+      const r = await formModal({ title: 'Chia sẻ riêng mục tiêu', size: 'sm', values: { user_ids: g.viewers || [] },
+        intro: html`<div class="small muted">Áp dụng khi phạm vi xem là Nội bộ phòng hoặc Hạn chế: người được chọn xem được mục tiêu này.</div>`,
+        fields: [{ name: 'user_ids', label: 'Người được xem', type: 'users' }], onSubmit: (v) => api.put(`/goals/${g.id}/viewers`, { user_ids: v.user_ids || [] }) });
+      if (r) { toast('Đã lưu chia sẻ', 'success'); reload(); }
+    } } : null,
     { label: 'Sao chép liên kết', icon: 'link', onClick: () => { navigator.clipboard.writeText(`${location.origin}/#/goals/${g.id}`); toast('Đã sao chép liên kết', 'success'); } },
     p.delete ? { sep: true } : null,
     p.delete ? { label: 'Xóa mục tiêu', icon: 'trash', danger: true, onClick: async () => {
@@ -520,6 +575,32 @@ async function detailPage(el, ctx) {
       try { await api.del(`/goals/${g.id}`); toast('Đã xóa mục tiêu', 'success'); ctx.navigate('/goals'); } catch (err) { toastError(err); }
     } } : null,
   ]));
+}
+
+/** Nhập mục tiêu, kết quả then chốt từ Excel: tải mẫu, kiểm tra, ghi. */
+function importDialog(period, done) {
+  let fileId = null;
+  const md = modal({ title: `Nhập mục tiêu, kết quả then chốt từ Excel: ${period.name}`, size: 'lg',
+    body: html`<div class="small mb">Tải <a href="#" data-tpl>tệp mẫu</a> (có trang hướng dẫn), mỗi dòng là một mục tiêu hoặc một kết quả then chốt. Hệ thống kiểm tra quyền tạo theo cấp, người phụ trách, mục tiêu cha trước khi ghi.</div>
+      <input type="file" accept=".xlsx" data-file><div data-out class="mt small"></div>`,
+    footer: html`<button class="btn" data-close>Hủy</button><button class="btn primary" data-go disabled>Nhập vào kỳ</button>` });
+  on(md.el, 'click', '[data-tpl]', (e) => { e.preventDefault(); download('/api/goals/import/template'); });
+  $('[data-file]', md.el).addEventListener('change', async (e) => {
+    const out = $('[data-out]', md.el); const f = e.target.files[0]; if (!f) return;
+    try {
+      out.textContent = 'Đang kiểm tra…';
+      fileId = (await api.upload([f]))[0].id;
+      const r = await api.post('/goals/import', { file_id: fileId, period_id: period.id, dry_run: true });
+      out.innerHTML = String(r.errors.length ? html`<div class="text-danger">${r.errors.slice(0, 30).map((x) => html`<div>${x}</div>`)}</div>`
+        : html`<div class="text-success">${icon('check', 'sm')} Hợp lệ: ${r.goals} mục tiêu, ${r.krs} kết quả then chốt</div>
+          <div class="table-wrap mt"><table class="table"><thead><tr><th>Mã</th><th>Cấp</th><th>Mục tiêu</th><th>Phụ trách</th><th class="num">KR</th></tr></thead><tbody>${r.items.map((x) => html`<tr><td>${x.code}</td><td>${LEVEL[x.level][0]}</td><td>${x.title}</td><td>${x.owner}</td><td class="num">${x.krs}</td></tr>`)}</tbody></table></div>`);
+      $('[data-go]', md.el).disabled = !!r.errors.length;
+    } catch (err) { out.textContent = err.message; }
+  });
+  on(md.el, 'click', '[data-go]', async (e, btn) => {
+    btn.disabled = true;
+    try { const r = await api.post('/goals/import', { file_id: fileId, period_id: period.id }); md.close(); toast(`Đã nhập ${r.created_goals} mục tiêu, ${r.created_krs} kết quả then chốt`, 'success'); done(); } catch (err) { toastError(err); btn.disabled = false; }
+  });
 }
 
 // ------------------------------------------------------------------ Kỳ mục tiêu
@@ -549,6 +630,7 @@ async function periodForm(p = null) {
   });
 }
 async function periodsPage(el, ctx) {
+  loadCss('/css/m-goals.css');
   ctx.setTitle('Kỳ mục tiêu');
   const m = await meta(true);
   const can = m.perms.manage_periods;
@@ -559,7 +641,7 @@ async function periodsPage(el, ctx) {
   ${m.periods.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tên kỳ</th><th>Loại</th><th>Từ ngày</th><th>Đến ngày</th><th class="num">Số mục tiêu</th><th>Trạng thái</th><th></th></tr></thead>
     <tbody>${m.periods.map((p) => html`<tr><td><a class="bold" href="#/goals?period=${p.id}">${p.name}</a>${p.note ? html`<div class="small muted">${p.note}</div>` : ''}</td>
       <td>${PKIND[p.kind] || p.kind}</td><td>${fmtDate(p.start_date)}</td><td>${fmtDate(p.end_date)}</td><td class="num">${p.goal_count}</td>
-      <td>${p.status === 'open' ? badge('Đang mở', 'green') : badge('Đã đóng', 'gray')}${p.id === m.current_period_id ? html` ${badge('Kỳ hiện tại', 'blue')}` : ''}</td>
+      <td>${p.status === 'open' ? badge('Đang mở', 'green') : badge('Đã đóng', 'gray')}${p.tree_locked ? html` ${badge('Đã khóa cây', 'violet')}` : ''}${p.id === m.current_period_id ? html` ${badge('Kỳ hiện tại', 'blue')}` : ''}</td>
       <td class="nowrap">${can ? html`<button class="btn xs" data-edit="${p.id}" aria-label="Sửa kỳ ${p.name}">${icon('edit', 'sm')}</button> <button class="btn xs ghost" data-more="${p.id}" aria-label="Thao tác khác">${icon('more', 'sm')}</button>` : ''}</td></tr>`)}</tbody></table></div>`
     : html`<div class="card">${empty('Chưa có kỳ mục tiêu', 'calendar')}</div>`}`);
   const reload = () => ctx.setQuery({}, { replace: true });
@@ -571,6 +653,10 @@ async function periodsPage(el, ctx) {
     dropdownMenu(b, [
       { label: p.status === 'open' ? 'Đóng kỳ' : 'Mở lại kỳ', icon: p.status === 'open' ? 'lock' : 'unlock', onClick: async () => {
         try { await api.post(`/goals/periods/${p.id}/status`, { status: p.status === 'open' ? 'closed' : 'open' }); toast(p.status === 'open' ? 'Đã đóng kỳ' : 'Đã mở lại kỳ', 'success'); reload(); } catch (err) { toastError(err); }
+      } },
+      { label: p.tree_locked ? 'Mở khóa cây mục tiêu' : 'Khóa cây mục tiêu', icon: p.tree_locked ? 'unlock' : 'lock', onClick: async () => {
+        if (!(await confirmDialog(p.tree_locked ? `Mở khóa cây mục tiêu kỳ "${p.name}"? Người dùng được thêm, sửa mục tiêu và kết quả then chốt.` : `Khóa cây mục tiêu kỳ "${p.name}"? Không ai thêm, sửa, xóa được mục tiêu và kết quả then chốt; vẫn check-in tiến độ.`, { okText: p.tree_locked ? 'Mở khóa' : 'Khóa' }))) return;
+        try { await api.post(`/goals/periods/${p.id}/lock`, { locked: !p.tree_locked }); toast(p.tree_locked ? 'Đã mở khóa' : 'Đã khóa cây mục tiêu', 'success'); reload(); } catch (err) { toastError(err); }
       } },
       { sep: true },
       { label: 'Xóa kỳ', icon: 'trash', danger: true, onClick: async () => {

@@ -1,0 +1,42 @@
+/* Phân hệ Công việc (đợt 3): bảng có nhóm, mã công việc, nhãn, ma trận ưu tiên, tài liệu dự án, báo cáo tiến độ.
+   Chỉ dùng biến màu có sẵn ở :root (app.css). */
+.tk-code { font-family: var(--font-head); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tk-label { font-weight: 500; }
+.tk-table tr.tk-group td { background: var(--surface-2); font-family: var(--font-head); font-weight: 500; color: var(--ink); border-bottom-color: var(--line-strong); }
+.tk-listbar { gap: 10px; }
+.tk-sub { padding: 8px 18px 4px; }
+.tk-span { grid-column: 1 / -1; }
+.tk-note { border-left: 4px solid var(--brand); display: flex; gap: 8px; align-items: center; }
+.tk-note.warn { border-left-color: var(--warning); background: var(--warning-50); }
+.tk-row-err td { background: var(--danger-50); }
+.tk-selrow td { background: var(--brand-50); }
+.tk-dep-svg path.tk-dep { fill: none; stroke: var(--faint); stroke-width: 1.5; }
+.tk-dep-svg path.tk-dep.late { stroke: var(--danger); }
+
+/* Ma trận Eisenhower */
+.tk-matrix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.tk-quad { border-top: 3px solid var(--line-strong); }
+.tk-quad .card-head { gap: 8px; flex-wrap: wrap; }
+.tk-quad .card-body { max-height: 420px; overflow: auto; }
+.tk-q-red { border-top-color: var(--danger); }
+.tk-q-blue { border-top-color: var(--brand); }
+.tk-q-orange { border-top-color: var(--warning); }
+.tk-q-gray { border-top-color: var(--faint); }
+
+/* Tài liệu dự án */
+.tk-docs { grid-template-columns: 280px minmax(0, 1fr); align-items: start; }
+.tk-docs .list-item { padding: 8px 14px; }
+.tk-docs .list-item a.grow { color: var(--ink); }
+.tk-docs .tk-active { background: var(--brand-50); }
+
+/* Báo cáo tiến độ */
+.tk-compare { display: grid; grid-template-columns: 80px minmax(0, 1fr) 60px; gap: 10px; align-items: center; margin-bottom: 6px; }
+.tk-compare b { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .tk-matrix, .tk-docs { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .tk-listbar, .bulk-bar { display: none !important; }
+}

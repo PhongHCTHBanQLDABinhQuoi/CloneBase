@@ -227,6 +227,7 @@ CREATE INDEX IF NOT EXISTS idx_wf_locked_job ON wf_locked_files(job_id);
           || !!db.get('SELECT 1 FROM wf_visits WHERE job_id = ? AND assignee_id = ?', j.id, user.id);
       },
       // Tệp đã khóa (để trình ký) không xóa được; còn lại: người tải lên hoặc quản lý quy trình
+      isFileLocked: (f) => !!db.get('SELECT 1 FROM wf_locked_files WHERE file_id = ?', f.id),
       canDeleteFile: (user, id, f) => {
         if (db.get('SELECT 1 FROM wf_locked_files WHERE file_id = ?', f.id)) return false;
         const j = svc.get(id);
@@ -591,7 +592,7 @@ function buildRoutes(r, ctx) {
       avg_total_hours: done.length ? Math.round((done.reduce((a, j) => a + (new Date(j.completed_at.replace(' ', 'T')) - new Date(j.created_at.replace(' ', 'T'))) / 3600000, 0) / done.length) * 10) / 10 : null,
       fail_reasons: Object.entries(reasons).map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
     };
-    if (req.query.format === 'csv') {
+    if (req.query.format === 'csv' || req.query.format === 'xlsx') {
       return sendCsv(res, `thong-ke-quy-trinh-${t.id}-${today()}.csv`, [
         { label: 'Bước', value: (x) => `${stepTitle(x)}${x.deleted ? ' (đã xóa)' : ''}` }, { label: 'Thời hạn (ngày làm việc)', key: 'duration_days' },
         { label: 'Phiếu đang ở bước', key: 'open' }, { label: 'Quá hạn bước', key: 'overdue' }, { label: 'Thất bại tại bước', key: 'failed' },
@@ -675,14 +676,14 @@ function buildRoutes(r, ctx) {
   r.get('/jobs', (req, res) => {
     const { where, params } = listQuery(req.user, req.query);
     const n = T();
-    const limit = Math.min(5000, toInt(req.query.limit) || (req.query.format === 'csv' ? 5000 : 1000));
+    const limit = Math.min(5000, toInt(req.query.limit) || (['csv', 'xlsx'].includes(req.query.format) ? 5000 : 1000));
     const order = req.query.sort === 'recent' ? 'COALESCE(j.completed_at, j.failed_at, j.cancelled_at, j.updated_at) DESC, j.id DESC'
       : `CASE j.status WHEN 'active' THEN 0 ELSE 1 END, j.urgent DESC, COALESCE(j.step_due_at, '9999'), j.id DESC`;
     const rows = db.all(`${LIST_SQL(where)} ORDER BY ${order} LIMIT ${limit}`, ...params).map((j) => decorate(j, n));
     // Phiếu tôi xử lý thay theo ủy quyền
     const ps = new Set(svc.principalsOf(req.user.id));
     for (const j of rows) j.on_behalf_of = j.status === 'active' && j.assignee_id !== req.user.id && ps.has(j.assignee_id) ? j.assignee_id : null;
-    if (req.query.format === 'csv') {
+    if (req.query.format === 'csv' || req.query.format === 'xlsx') {
       const cols = [
         { label: 'Mã phiếu', key: 'code' }, { label: 'Số phiếu', key: 'counter_no' }, { label: 'Quy trình', key: 'template_name' }, { label: 'Tiêu đề phiếu', key: 'title' },
         { label: 'Nhãn', value: (j) => j.tags.join('; ') },
@@ -789,7 +790,7 @@ function buildRoutes(r, ctx) {
     const totals = rows.reduce((a, x) => { for (const k of ['active', 'active_overdue', 'processed', 'with_due', 'on_time', 'late', 'no_due', 'delegated']) a[k] += x[k]; return a; },
       { active: 0, active_overdue: 0, processed: 0, with_due: 0, on_time: 0, late: 0, no_due: 0, delegated: 0 });
     totals.rate = totals.with_due ? Math.round((totals.on_time / totals.with_due) * 1000) / 10 : null;
-    if (req.query.format === 'csv') {
+    if (req.query.format === 'csv' || req.query.format === 'xlsx') {
       return sendCsv(res, `thong-ke-nguoi-xu-ly-quy-trinh-${from}-${to}.csv`, [
         { label: 'Người xử lý', key: 'name' }, { label: 'Phòng', key: 'department_name' }, { label: 'Đang xử lý', key: 'active' },
         { label: 'Đang quá hạn', key: 'active_overdue' }, { label: 'Lượt đã xử lý trong kỳ', key: 'processed' }, { label: 'Có hạn bước', key: 'with_due' },

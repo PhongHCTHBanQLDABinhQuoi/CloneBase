@@ -248,6 +248,11 @@ CREATE TABLE IF NOT EXISTS doc_templates (
   id INTEGER PRIMARY KEY AUTOINCREMENT, tpl TEXT NOT NULL, name TEXT, file_id INTEGER NOT NULL, placeholders TEXT,
   created_by INTEGER, created_at TEXT, deleted_at TEXT);
 CREATE INDEX IF NOT EXISTS idx_doc_templates ON doc_templates(tpl);
+INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'Dự án đầu tư', 'blue', 1, datetime('now','localtime'), datetime('now','localtime') WHERE NOT EXISTS (SELECT 1 FROM doc_tags WHERE name = 'Dự án đầu tư');
+INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'Bồi thường, giải phóng mặt bằng', 'orange', 2, datetime('now','localtime'), datetime('now','localtime') WHERE NOT EXISTS (SELECT 1 FROM doc_tags WHERE name = 'Bồi thường, giải phóng mặt bằng');
+INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'Tài chính, kế hoạch', 'green', 3, datetime('now','localtime'), datetime('now','localtime') WHERE NOT EXISTS (SELECT 1 FROM doc_tags WHERE name = 'Tài chính, kế hoạch');
+INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'Tổ chức, cán bộ', 'violet', 4, datetime('now','localtime'), datetime('now','localtime') WHERE NOT EXISTS (SELECT 1 FROM doc_tags WHERE name = 'Tổ chức, cán bộ');
+INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'Cần báo cáo định kỳ', 'red', 5, datetime('now','localtime'), datetime('now','localtime') WHERE NOT EXISTS (SELECT 1 FROM doc_tags WHERE name = 'Cần báo cáo định kỳ');
 `,
   }],
 
@@ -256,11 +261,6 @@ CREATE INDEX IF NOT EXISTS idx_doc_templates ON doc_templates(tpl);
     if (settings.get('docs.org_code', null) === null) settings.set('docs.org_code', 'BQLDA');
     if (settings.get('docs.tl_dept_code', null) === null) settings.set('docs.tl_dept_code', 'HCTH');
     if (settings.get('docs.due_days', null) === null) settings.set('docs.due_days', 7);
-    if (ctx.db.get(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'doc_tags'`) && !ctx.db.value('SELECT COUNT(*) FROM doc_tags')) {
-      const t = now();
-      [['Dự án đầu tư', 1], ['Bồi thường, giải phóng mặt bằng', 2], ['Tài chính, kế hoạch', 3], ['Tổ chức, cán bộ', 4], ['Cần báo cáo định kỳ', 5]]
-        .forEach(([name, i]) => ctx.db.insert('doc_tags', { name, sort_order: i, created_at: t, updated_at: t }));
-    }
   },
 
   init(ctx) {

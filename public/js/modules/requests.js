@@ -2,13 +2,16 @@
 // lập/gửi đề xuất theo biểu mẫu động (kèm chọn người duyệt cho bước "tự chọn", xem trước luồng), chi tiết + tiến trình duyệt
 // (tuần tự/song song, SLA, bộ đếm), duyệt / từ chối / trả lại / chuyển tiếp / bổ sung người duyệt, in phiếu,
 // quản lý loại đề xuất (thiết kế biểu mẫu + luồng duyệt, nạp mẫu theo Base), thống kê.
-// Xuất các hàm thiết kế biểu mẫu động dùng chung cho module Quy trình: fieldDesigner, toFormFields, collectData, dataGrid, fmtValue.
+// Đợt 3: trường bảng / công thức / tiền bằng chữ / nhiều tệp / văn bản định dạng / từ bảng dữ liệu, trường dành cho người duyệt, điều kiện VÀ / HOẶC,
+// giao hẳn bước, SLA do người đề xuất đặt, người theo dõi theo điều kiện, liên kết, chuyển loại, mẫu in Word (QR), ký điện tử, nhãn theo nhóm, xuất Excel.
+// Xuất các thành phần dùng chung cho module Quy trình: mountExtraFields, toFormFields, collectData, dataGrid, fmtValue, condTreeEditor,
+// esignCardHtml, bindEsign, printTemplatesDialog, pickLinkTarget, sanitizeHtml, moneyWords, computeFormulas.
 import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import {
   html, raw, $, $$, on, icon, avatar, avatars, userCell, badge, statusBadge, fmtDate, fmtDateTime, relTime, pageHead, tabs, empty,
   modal, formModal, confirmDialog, promptDialog, toast, toastError, renderFields, userPicker, textToHtml, download, qs, fmtNum, unaccent,
-  dropdownMenu, debounce, progressBar, todayStr, loading,
+  dropdownMenu, debounce, progressBar, todayStr, loading, loadCss,
 } from '../core/ui.js';
 import { mountAttachments, mountComments, historyTimeline } from '../core/components.js';
 
@@ -37,12 +40,19 @@ const fmtSla = (h) => `${fmtNum(h, 2)} giờ`;
 // Biểu mẫu động (dùng chung với module Quy trình)
 // =====================================================================================================================
 export const FIELD_TYPES = {
-  text: 'Văn bản ngắn', textarea: 'Đoạn văn bản', number: 'Số', money: 'Số tiền (đồng)', date: 'Ngày', datetime: 'Ngày giờ',
-  select: 'Danh sách chọn', checkbox: 'Ô đánh dấu (có/không)', user: 'Chọn một người', users: 'Chọn nhiều người',
+  text: 'Văn bản ngắn', textarea: 'Đoạn văn bản', richtext: 'Văn bản có định dạng', number: 'Số', money: 'Số tiền (đồng, kèm bằng chữ)',
+  formula: 'Công thức (tự tính)', date: 'Ngày', datetime: 'Ngày giờ', select: 'Danh sách chọn', checkbox: 'Ô đánh dấu (có/không)',
+  user: 'Chọn một người', users: 'Chọn nhiều người', table: 'Bảng (nhiều dòng)', files: 'Nhiều tệp đính kèm', table_ref: 'Từ bảng dữ liệu',
+  title: 'Tiêu đề nhóm (không nhập)',
 };
-export const COND_TYPES = ['number', 'money', 'select', 'checkbox'];
+export const COND_TYPES = ['number', 'money', 'select', 'checkbox', 'formula'];
 const OPS = { '>': 'lớn hơn', '>=': 'từ (≥)', '<': 'nhỏ hơn', '<=': 'không quá (≤)', '=': 'bằng', '!=': 'khác' };
 const PREFIX = 'd__';
+/** Kiểu cần ô nhập riêng (gắn sau khi dựng biểu mẫu): bảng, văn bản định dạng, từ bảng dữ liệu, công thức (chỉ hiển thị). */
+const XTYPES = ['table', 'richtext', 'table_ref', 'formula'];
+const NUMERIC = ['number', 'money', 'int', 'float', 'currency', 'formula'];
+const MONEYISH = ['money', 'currency'];
+export const COL_TYPES = { text: 'Chữ', number: 'Số', money: 'Số tiền (đồng)', date: 'Ngày', select: 'Danh sách chọn' };
 
 export function fmtMoney(n) { return n === null || n === undefined || n === '' ? '' : `${fmtNum(n)} đồng`; }
 export function fmtHours(h) {
@@ -59,40 +69,251 @@ export function slugKey(label) {
   return k;
 }
 
-/** Hiển thị giá trị một trường dữ liệu. */
-export function fmtValue(f, v) {
+// ---------------------------------------------------------------------------------------------------------------------
+// Số tiền bằng chữ, số kiểu Việt Nam, công thức (cùng cú pháp với máy chủ, không dùng eval)
+// ---------------------------------------------------------------------------------------------------------------------
+const DIG = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+const UNIT = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
+function readTriple(n, full) {
+  const h = Math.floor(n / 100); const t = Math.floor((n % 100) / 10); const u = n % 10; const o = [];
+  if (full || h > 0) o.push(DIG[h], 'trăm');
+  if (t === 0) { if (u > 0) { if (full || h > 0) o.push('linh'); o.push(DIG[u]); } } else if (t === 1) { o.push('mười'); if (u === 5) o.push('lăm'); else if (u > 0) o.push(DIG[u]); } else {
+    o.push(DIG[t], 'mươi'); if (u === 1) o.push('mốt'); else if (u === 4) o.push('tư'); else if (u === 5) o.push('lăm'); else if (u > 0) o.push(DIG[u]);
+  }
+  return o.join(' ');
+}
+/** "Năm mươi triệu đồng" */
+export function moneyWords(n) {
+  if (n === null || n === undefined || n === '' || !Number.isFinite(Number(n))) return '';
+  let x = Math.round(Number(n));
+  if (x === 0) return 'Không đồng';
+  const neg = x < 0; x = Math.abs(x);
+  const g = []; while (x > 0) { g.push(x % 1000); x = Math.floor(x / 1000); }
+  const parts = [];
+  for (let i = g.length - 1; i >= 0; i--) if (g[i]) parts.push(`${readTriple(g[i], i < g.length - 1)}${UNIT[i] ? ` ${UNIT[i]}` : ''}`);
+  const s = `${neg ? 'âm ' : ''}${parts.join(' ')}`.replace(/\s+/g, ' ').trim();
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)} đồng`;
+}
+export function parseViNumber(v) {
+  if (typeof v === 'number') return v;
+  let s = String(v ?? '').replace(/\s|đồng|đ/gi, '').trim();
+  if (!s) return NaN;
+  const dot = s.includes('.'); const comma = s.includes(',');
+  if (dot && comma) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (comma) s = (s.match(/,/g).length > 1) ? s.replace(/,/g, '') : s.replace(',', '.');
+  else if (dot && (s.match(/\./g).length > 1 || /^-?\d{1,3}\.\d{3}$/.test(s))) s = s.replace(/\./g, '');
+  return Number(s);
+}
+const parseMoneyText = (v) => { if (typeof v === 'number') return Math.round(v); const s = String(v ?? '').replace(/[^\d-]/g, ''); return s ? Number(s) : null; };
+const FN = { round: [1, 2], min: [1, 30], max: [1, 30], abs: [1, 1], sum: [1, 30], count: [1, 1], ceil: [1, 1], floor: [1, 1], if: [3, 3], avg: [1, 30] };
+export function parseFormula(src) {
+  const s = String(src || '');
+  if (s.length > 500) throw new Error('Công thức tối đa 500 ký tự');
+  const toks = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    let m;
+    if (/[0-9.]/.test(c)) { m = /^(\d+(\.\d+)?|\.\d+)/.exec(s.slice(i)); if (!m) throw new Error('Số không hợp lệ'); toks.push({ t: 'num', v: Number(m[0]) }); i += m[0].length; continue; }
+    if (/[a-zA-Z_]/.test(c)) { m = /^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)?/.exec(s.slice(i)); toks.push({ t: 'id', v: m[0].toLowerCase() }); i += m[0].length; continue; }
+    const two = s.slice(i, i + 2);
+    if (['>=', '<=', '!=', '<>', '=='].includes(two)) { toks.push({ t: 'op', v: two === '<>' ? '!=' : two === '==' ? '=' : two }); i += 2; continue; }
+    if ('+-*/%^()<>=,'.includes(c)) { toks.push({ t: '(),'.includes(c) ? c : 'op', v: c }); i++; continue; }
+    throw new Error(`Ký tự không hợp lệ “${c}”`);
+  }
+  if (!toks.length) throw new Error('Công thức trống');
+  let p = 0;
+  const peek = () => toks[p]; const next = () => toks[p++];
+  const isOp = (k, list) => k && k.t === 'op' && list.includes(k.v);
+  const cmp = () => { let a = add(); const k = peek(); if (isOp(k, ['>', '>=', '<', '<=', '=', '!='])) { next(); a = { t: 'bin', op: k.v, a, b: add() }; } return a; };
+  const add = () => { let a = mul(); for (let k = peek(); isOp(k, ['+', '-']); k = peek()) { next(); a = { t: 'bin', op: k.v, a, b: mul() }; } return a; };
+  const mul = () => { let a = un(); for (let k = peek(); isOp(k, ['*', '/', '%']); k = peek()) { next(); a = { t: 'bin', op: k.v, a, b: un() }; } return a; };
+  const un = () => { const k = peek(); if (isOp(k, ['-', '+'])) { next(); return { t: 'un', op: k.v, a: un() }; } const a = prim(); if (isOp(peek(), ['^'])) { next(); return { t: 'bin', op: '^', a, b: un() }; } return a; };
+  const prim = () => {
+    const k = next();
+    if (!k) throw new Error('Công thức chưa hoàn chỉnh');
+    if (k.t === 'num') return { t: 'num', v: k.v };
+    if (k.t === '(') { const e = cmp(); if (!peek() || peek().t !== ')') throw new Error('Thiếu dấu đóng ngoặc'); next(); return e; }
+    if (k.t === 'id') {
+      if (peek() && peek().t === '(') {
+        if (!FN[k.v]) throw new Error(`Hàm “${k.v.toUpperCase()}” không được hỗ trợ`);
+        next(); const args = [];
+        if (!(peek() && peek().t === ')')) { args.push(cmp()); while (peek() && peek().t === ',') { next(); args.push(cmp()); } }
+        if (!peek() || peek().t !== ')') throw new Error('Thiếu dấu đóng ngoặc'); next();
+        if (args.length < FN[k.v][0] || args.length > FN[k.v][1]) throw new Error(`Hàm ${k.v.toUpperCase()} sai số tham số`);
+        return { t: 'fn', n: k.v, args };
+      }
+      const [key, col] = k.v.split('.'); return { t: 'ref', k: key, c: col || null };
+    }
+    throw new Error(`Không mong đợi “${k.v}”`);
+  };
+  const tree = cmp();
+  if (p < toks.length) throw new Error(`Thừa “${toks[p].v}”`);
+  return tree;
+}
+export function formulaRefs(t, out = []) { if (!t) return out; if (t.t === 'ref') out.push(t.c ? `${t.k}.${t.c}` : t.k); if (t.a) formulaRefs(t.a, out); if (t.b) formulaRefs(t.b, out); (t.args || []).forEach((x) => formulaRefs(x, out)); return out; }
+function evalFormula(tree, lookup, rows) {
+  const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 0 : Number(v));
+  const ev = (n) => {
+    switch (n.t) {
+      case 'num': return n.v;
+      case 'ref': return num(lookup(n.k, n.c));
+      case 'un': return n.op === '-' ? -ev(n.a) : ev(n.a);
+      case 'bin': { const a = ev(n.a); const b = ev(n.b); return ({ '+': a + b, '-': a - b, '*': a * b, '/': b === 0 ? NaN : a / b, '%': b === 0 ? NaN : a % b, '^': a ** b, '>': +(a > b), '>=': +(a >= b), '<': +(a < b), '<=': +(a <= b), '=': +(a === b), '!=': +(a !== b) })[n.op]; }
+      case 'fn': {
+        if (n.n === 'if') return ev(n.args[0]) ? ev(n.args[1]) : ev(n.args[2]);
+        if (n.n === 'count') { const r = n.args[0].t === 'ref' ? rows(n.args[0].k) : null; return Array.isArray(r) ? r.length : 0; }
+        const v = n.args.map(ev);
+        if (n.n === 'round') { const m = 10 ** Math.max(0, Math.min(10, Math.round(v[1] || 0))); return Math.round(v[0] * m) / m; }
+        return ({ min: () => Math.min(...v), max: () => Math.max(...v), abs: () => Math.abs(v[0]), sum: () => v.reduce((x, y) => x + y, 0), avg: () => v.reduce((x, y) => x + y, 0) / v.length, ceil: () => Math.ceil(v[0]), floor: () => Math.floor(v[0]) })[n.n]();
+      }
+      default: return NaN;
+    }
+  };
+  const v = ev(tree);
+  return Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : null;
+}
+const cellNum = (c, v) => (c.type === 'money' ? parseMoneyText(v) : parseViNumber(v));
+export function tableTotals(f, rows) {
+  const out = {};
+  for (const c of f.columns || []) {
+    if (!['number', 'money'].includes(c.type)) continue;
+    out[c.key] = (Array.isArray(rows) ? rows : []).reduce((a, r) => { const n = cellNum(c, r && r[c.key]); return a + (Number.isFinite(n) && n !== null ? n : 0); }, 0);
+    out[c.key] = Math.round(out[c.key] * 1e6) / 1e6;
+  }
+  return out;
+}
+/** Tính các trường công thức trên dữ liệu (để hiển thị ngay khi nhập; máy chủ tính lại khi lưu). */
+export function computeFormulas(fields, data) {
+  const list = (fields || []).filter((f) => f.type === 'formula');
+  if (!list.length) return data;
+  const by = new Map((fields || []).map((f) => [f.key, f]));
+  const lookup = (k, c) => {
+    const f = by.get(k);
+    if (!f) return null;
+    if (f.type === 'table') { const t = tableTotals(f, data[k]); return c ? t[c] : Object.values(t).reduce((a, b) => a + b, 0); }
+    if (MONEYISH.includes(f.type)) return parseMoneyText(data[k]);
+    return typeof data[k] === 'string' ? parseViNumber(data[k]) : data[k];
+  };
+  for (let pass = 0; pass < list.length; pass++) {
+    let changed = false;
+    for (const f of list) {
+      let v = null;
+      try { v = evalFormula(parseFormula(f.formula), lookup, (k) => (Array.isArray(data[k]) ? data[k] : null)); } catch { v = null; }
+      if (v !== null && f.format === 'money') v = Math.round(v);
+      if (data[f.key] !== v) { data[f.key] = v; changed = true; }
+    }
+    if (!changed) break;
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// HTML có định dạng: làm sạch phía trình duyệt (máy chủ đã làm sạch khi lưu — đây là lớp bảo vệ thứ hai khi hiển thị)
+// ---------------------------------------------------------------------------------------------------------------------
+const RT_ALLOWED = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'SUB', 'SUP', 'UL', 'OL', 'LI', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'DIV', 'SPAN', 'HR', 'PRE', 'CODE']);
+const RT_DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'TEMPLATE', 'NOSCRIPT', 'TEXTAREA', 'SELECT', 'TITLE', 'HEAD', 'LINK', 'META', 'BASE']);
+export function sanitizeHtml(src) {
+  const doc = new DOMParser().parseFromString(`<!DOCTYPE html><body>${String(src || '')}</body>`, 'text/html');
+  const box = document.createElement('div');
+  const walk = (node, out) => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) { out.appendChild(document.createTextNode(n.nodeValue)); continue; }
+      if (n.nodeType !== 1 || RT_DROP.has(n.tagName)) continue;
+      if (!RT_ALLOWED.has(n.tagName)) { walk(n, out); continue; }
+      const e = document.createElement(n.tagName.toLowerCase());
+      if (n.tagName === 'A') {
+        const h = String(n.getAttribute('href') || '').trim();
+        if (/^(https?:|mailto:)/i.test(h) || /^#[\w-]*$/.test(h) || /^\/(?!\/)/.test(h)) { e.setAttribute('href', h); e.setAttribute('rel', 'noopener noreferrer'); e.setAttribute('target', '_blank'); }
+      }
+      if (n.tagName === 'TD' || n.tagName === 'TH') for (const a of ['colspan', 'rowspan']) { const v = n.getAttribute(a); if (v && /^\d{1,2}$/.test(v)) e.setAttribute(a, v); }
+      walk(n, e); out.appendChild(e);
+    }
+  };
+  walk(doc.body, box);
+  return box.innerHTML;
+}
+const htmlText = (s) => { const d = document.createElement('div'); d.innerHTML = sanitizeHtml(s); return d.textContent.trim(); };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Hiển thị giá trị
+// ---------------------------------------------------------------------------------------------------------------------
+const cellText = (c, v) => {
+  if (v === null || v === undefined || v === '') return '';
+  if (c.type === 'money') { const n = parseMoneyText(v); return n === null ? String(v) : fmtNum(n); }
+  if (c.type === 'number') { const n = parseViNumber(v); return Number.isFinite(n) ? fmtNum(n, 4) : String(v); }
+  if (c.type === 'date') return fmtDate(v);
+  return String(v);
+};
+/** Bảng chỉ đọc (kèm dòng tổng). */
+export function tableView(f, rows) {
+  rows = Array.isArray(rows) ? rows : [];
+  if (!rows.length) return html`<span class="muted">—</span>`;
+  const tot = tableTotals(f, rows);
+  const hasTot = (f.columns || []).some((c) => c.total);
+  return html`<div class="table-wrap xf-view"><table class="table"><thead><tr><th class="num">TT</th>${(f.columns || []).map((c) => html`<th class="${['number', 'money'].includes(c.type) ? 'num' : ''}">${c.label}</th>`)}</tr></thead>
+    <tbody>${rows.map((r, i) => html`<tr><td class="num">${i + 1}</td>${(f.columns || []).map((c) => html`<td class="${['number', 'money'].includes(c.type) ? 'num' : ''}">${cellText(c, r[c.key])}</td>`)}</tr>`)}</tbody>
+    ${hasTot ? html`<tfoot><tr><td class="bold">Tổng</td>${(f.columns || []).map((c) => html`<td class="num bold">${c.total ? cellText(c, tot[c.key]) : ''}</td>`)}</tr></tfoot>` : ''}</table></div>`;
+}
+const fileLinks = (ids, fm) => {
+  const list = (Array.isArray(ids) ? ids : []).map((id) => (fm || {})[id]).filter(Boolean);
+  return list.length ? html`<div class="files-list">${list.map((x) => html`<div class="file-row">${icon('paperclip', 'sm')}<a class="name" href="/api/files/${x.id}">${x.original_name}</a></div>`)}</div>` : html`<span class="muted">— (tệp đã bị xóa)</span>`;
+};
+/** Hiển thị giá trị một trường dữ liệu. ctx: { filesMeta } */
+export function fmtValue(f, v, ctx = {}) {
+  if (f.type === 'checkbox') return v ? html`${icon('check', 'sm')} Có` : 'Không';
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return html`<span class="muted">—</span>`;
   switch (f.type) {
-    case 'money': return html`<b>${fmtMoney(v)}</b>`;
-    case 'number': return fmtNum(v, 2);
+    case 'money': case 'currency': return html`<b>${fmtMoney(v)}</b><div class="small muted">${moneyWords(v)}</div>`;
+    case 'formula': return f.format === 'money' ? html`<b>${fmtMoney(v)}</b><div class="small muted">${moneyWords(v)}</div>` : html`<b>${fmtNum(v, f.decimals ?? 4)}</b>`;
+    case 'number': case 'int': case 'float': return fmtNum(v, 4);
     case 'date': return fmtDate(v);
     case 'datetime': return fmtDateTime(v);
-    case 'checkbox': return v ? html`${icon('check', 'sm')} Có` : 'Không';
     case 'user': return userCell(v);
     case 'users': return html`${(Array.isArray(v) ? v : [v]).map((id) => html`<div>${userCell(id)}</div>`)}`;
     case 'textarea': return html`<div class="pre">${textToHtml(String(v))}</div>`;
+    case 'richtext': return html`<div class="xf-rich">${raw(sanitizeHtml(v))}</div>`;
+    case 'table': return tableView(f, v);
+    case 'table_ref': return v && typeof v === 'object' ? (v.label || `#${v.id}`) : String(v);
+    case 'files': case 'file': return fileLinks(v, ctx.filesMeta);
+    case 'select_multi': return html`${(Array.isArray(v) ? v : [v]).map((x) => html`<span class="badge gray" style="margin:0 4px 4px 0">${x}</span>`)}`;
     default: return String(v);
   }
 }
-/** Lưới hiển thị dữ liệu theo biểu mẫu. */
-export function dataGrid(fields, data) {
+/** Lưới hiển thị dữ liệu theo biểu mẫu (trường tiêu đề nhóm thành dòng tiêu đề; trường bảo mật bị ẩn hiển thị “Bảo mật”). */
+export function dataGrid(fields, data, ctx = {}) {
   if (!fields || !fields.length) return html`<div class="muted small">Biểu mẫu không có trường dữ liệu</div>`;
-  return html`<div class="detail-grid">${fields.map((f) => html`<div class="k">${f.label}</div><div>${fmtValue(f, (data || {})[f.key])}</div>`)}</div>`;
+  const hidden = new Set(ctx.hidden || []);
+  return html`<div class="detail-grid">${fields.map((f) => (f.type === 'title' ? html`<div class="section-title" style="grid-column:1/-1">${f.label}</div>`
+    : html`<div class="k">${f.label}${f.approver_step ? html` <span class="badge violet" title="Người duyệt điền">người duyệt</span>` : ''}</div>
+      <div class="${f.type === 'table' ? 'xf-cell-wide' : ''}">${hidden.has(f.key) ? html`<span class="muted">${icon('lock', 'sm')} Bảo mật — bạn không được xem</span>` : fmtValue(f, (data || {})[f.key], ctx)}</div>`))}</div>`;
 }
-/** Chuyển định nghĩa trường động → trường của renderFields/formModal. */
-export function toFormFields(fields) {
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Biểu mẫu: chuyển định nghĩa trường → trường renderFields; ô nhập riêng cho bảng / văn bản định dạng / bảng dữ liệu / công thức
+// ---------------------------------------------------------------------------------------------------------------------
+const xHost = (f, inner = '') => html`<div class="field full xf-field" data-xfield="${f.key}"><label class="lbl">${f.label} ${f.required ? html`<span class="req">*</span>` : ''}</label>
+  <div data-xf="${f.key}">${inner}</div>${f.help ? html`<div class="help">${f.help}</div>` : ''}<div class="err" data-xerr="${f.key}"></div></div>`;
+/** Chuyển định nghĩa trường động → trường của renderFields/formModal. ctx: { filesMeta, data } */
+export function toFormFields(fields, ctx = {}) {
   return (fields || []).map((f) => {
     const base = { name: PREFIX + f.key, label: f.label, required: !!f.required, help: f.help || '' };
+    if (XTYPES.includes(f.type)) return { name: `${PREFIX}${f.key}__x`, type: 'html', html: xHost(f) };
     switch (f.type) {
+      case 'title': return { type: 'section', label: f.label };
       case 'textarea': return { ...base, type: 'textarea', rows: 3 };
       case 'number': return { ...base, type: 'number', step: 'any' };
-      case 'money': return { ...base, type: 'text', placeholder: 'VD: 50.000.000', help: f.help || 'Đơn vị: đồng', money: true };
+      case 'int': return { ...base, type: 'number', step: 1 };
+      case 'float': return { ...base, type: 'number', step: 'any' };
+      case 'money': case 'currency': return { ...base, type: 'text', placeholder: 'VD: 50.000.000', help: f.help || 'Đơn vị: đồng', money: true };
       case 'date': return { ...base, type: 'date' };
       case 'datetime': return { ...base, type: 'datetime' };
       case 'select': return { ...base, type: 'select', options: (f.options || []).map((o) => ({ value: o, label: o })) };
+      case 'select_multi': return { ...base, type: 'checks', options: (f.options || []).map((o) => ({ value: o, label: o })) };
       case 'checkbox': return { ...base, type: 'checkbox', checkLabel: f.help || 'Có', help: '' };
       case 'user': return { ...base, type: 'user' };
       case 'users': return { ...base, type: 'users' };
+      case 'files': case 'file': return { ...base, type: 'files', initial: ((ctx.data || {})[f.key] || []).map((id) => (ctx.filesMeta || {})[id]).filter(Boolean) };
       default: return { ...base, type: 'text' };
     }
   });
@@ -101,74 +322,382 @@ export function toFormFields(fields) {
 export function toFormValues(fields, data) {
   const out = {};
   for (const f of fields || []) {
+    if (XTYPES.includes(f.type) || ['title', 'files', 'file'].includes(f.type)) continue;
     const v = (data || {})[f.key];
-    out[PREFIX + f.key] = f.type === 'money' && v !== null && v !== undefined && v !== '' ? fmtNum(v) : v;
+    out[PREFIX + f.key] = MONEYISH.includes(f.type) && v !== null && v !== undefined && v !== '' ? fmtNum(v) : v;
   }
   return out;
 }
-/** Lấy dữ liệu biểu mẫu từ giá trị form. */
-export function collectData(vals, fields) {
+/** Lấy dữ liệu biểu mẫu từ giá trị form (+ ô nhập riêng gắn vào container). */
+export function collectData(vals, fields, container = null) {
   const out = {};
+  const xw = container && container._xw;
   for (const f of fields || []) {
+    if (['title', 'formula'].includes(f.type)) continue;
+    if (XTYPES.includes(f.type)) { if (xw && xw.has(f.key)) out[f.key] = xw.value(f.key); continue; }
+    if (!Object.prototype.hasOwnProperty.call(vals, PREFIX + f.key)) continue;
     let v = vals[PREFIX + f.key];
-    if (f.type === 'money') { const s = String(v ?? '').replace(/[^\d]/g, ''); v = s ? Number(s) : null; }
+    if (MONEYISH.includes(f.type)) { const s = String(v ?? '').replace(/[^\d]/g, ''); v = s ? Number(s) : null; }
+    else if (['int', 'float'].includes(f.type)) v = v === null || v === undefined || v === '' ? null : Number(v);
+    else if (f.type === 'select') v = v || null;
     out[f.key] = v;
   }
   return out;
 }
-/** Định dạng ô số tiền khi rời ô (50000000 → 50.000.000). */
+/** Định dạng ô số tiền khi rời ô (50000000 → 50.000.000) và hiện số tiền bằng chữ ngay dưới ô. */
 export function bindMoneyInputs(container, fields) {
   for (const f of fields || []) {
-    if (f.type !== 'money') continue;
+    if (!MONEYISH.includes(f.type)) continue;
     const inp = $(`[name="${PREFIX}${f.key}"]`, container);
-    if (!inp) continue;
+    if (!inp || inp.dataset.money) continue;
+    inp.dataset.money = '1';
     inp.setAttribute('inputmode', 'numeric');
-    inp.addEventListener('blur', () => { const s = inp.value.replace(/[^\d]/g, ''); inp.value = s ? fmtNum(Number(s)) : ''; });
+    const words = document.createElement('div');
+    words.className = 'small muted xf-words';
+    inp.insertAdjacentElement('afterend', words);
+    const upd = () => { const s = inp.value.replace(/[^\d]/g, ''); words.textContent = s ? moneyWords(Number(s)) : ''; };
+    inp.addEventListener('input', upd);
+    inp.addEventListener('blur', () => { const s = inp.value.replace(/[^\d]/g, ''); inp.value = s ? fmtNum(Number(s)) : ''; upd(); });
+    upd();
   }
 }
 
+/** Ô nhập bảng: thêm / xóa dòng, dòng tổng, nhập từ Excel (.xlsx) hoặc CSV. */
+function tableWidget(host, f, initial, { apiBase, onChange }) {
+  const cols = f.columns || [];
+  let rows = (Array.isArray(initial) ? initial : []).map((r) => {
+    const o = {}; for (const c of cols) o[c.key] = c.type === 'money' && r[c.key] !== null && r[c.key] !== undefined && r[c.key] !== '' ? fmtNum(parseMoneyText(r[c.key])) : (r[c.key] ?? '');
+    return o;
+  });
+  const max = Number(f.max_rows) || 200;
+  const input = (c, v, i) => {
+    if (c.type === 'select') return html`<select data-xc="${c.key}" data-ri="${i}"><option value=""></option>${(c.options || []).map((o) => html`<option ${String(v) === o ? raw('selected') : ''}>${o}</option>`)}</select>`;
+    if (c.type === 'date') return html`<input type="date" data-xc="${c.key}" data-ri="${i}" value="${v || ''}">`;
+    return html`<input type="text" data-xc="${c.key}" data-ri="${i}" value="${v ?? ''}" ${['number', 'money'].includes(c.type) ? raw('inputmode="decimal" class="num"') : ''}>`;
+  };
+  const totals = () => {
+    const t = tableTotals(f, rows);
+    for (const c of cols) { const td = $(`[data-tot="${c.key}"]`, host); if (td) td.textContent = c.total ? cellText(c, t[c.key]) : ''; }
+  };
+  function render() {
+    host.innerHTML = String(html`<div class="xf-table"><div class="table-wrap"><table class="table xf-grid"><thead><tr><th class="num">TT</th>
+      ${cols.map((c) => html`<th>${c.label}${c.required ? html` <span class="req">*</span>` : ''}</th>`)}<th></th></tr></thead>
+      <tbody>${rows.length ? rows.map((r, i) => html`<tr><td class="num">${i + 1}</td>${cols.map((c) => html`<td>${input(c, r[c.key], i)}</td>`)}
+        <td><button type="button" class="btn xs ghost" data-xt-del="${i}" title="Xóa dòng">${icon('trash', 'sm')}</button></td></tr>`)
+    : html`<tr><td colspan="${cols.length + 2}" class="muted small">Chưa có dòng nào</td></tr>`}</tbody>
+      ${cols.some((c) => c.total) ? html`<tfoot><tr><td class="bold">Tổng</td>${cols.map((c) => html`<td class="num bold" data-tot="${c.key}"></td>`)}<td></td></tr></tfoot>` : ''}</table></div>
+      <div class="row wrap" style="margin-top:6px"><button type="button" class="btn xs" data-xt-add>${icon('plus', 'sm')} Thêm dòng</button>
+        <label class="btn xs ghost">${icon('upload', 'sm')} Nhập từ Excel/CSV<input type="file" accept=".xlsx,.csv" hidden data-xt-file></label>
+        <span class="small muted">Tệp có dòng tiêu đề trùng tên cột; tối đa ${max} dòng</span></div></div>`);
+    totals();
+  }
+  host.addEventListener('input', (e) => {
+    const t = e.target; if (!t.dataset.xc) return;
+    rows[Number(t.dataset.ri)][t.dataset.xc] = t.value; totals(); if (onChange) onChange();
+  });
+  host.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.xc) {
+      const c = cols.find((x) => x.key === t.dataset.xc);
+      if (c && c.type === 'money') { const n = parseMoneyText(t.value); t.value = n === null ? '' : fmtNum(n); }
+      rows[Number(t.dataset.ri)][t.dataset.xc] = t.value; totals(); if (onChange) onChange();
+    }
+  });
+  on(host, 'click', '[data-xt-add]', () => {
+    if (rows.length >= max) { toast(`Tối đa ${max} dòng`, 'warning'); return; }
+    rows.push(Object.fromEntries(cols.map((c) => [c.key, '']))); render(); if (onChange) onChange();
+    const ins = $$('tbody tr:last-child input, tbody tr:last-child select', host); if (ins[0]) ins[0].focus();
+  });
+  on(host, 'click', '[data-xt-del]', (e, b) => { rows.splice(Number(b.dataset.xtDel), 1); render(); if (onChange) onChange(); });
+  on(host, 'change', '[data-xt-file]', async (e, inp) => {
+    const file = inp.files[0]; inp.value = '';
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) { toast('Tệp quá lớn (tối đa 3 MB)', 'warning'); return; }
+    const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(file); });
+    try {
+      const r = await api.post(`${apiBase}/table-parse`, { name: file.name, data: b64, columns: cols });
+      if (!r.rows.length) { toast('Tệp không có dòng dữ liệu phù hợp', 'warning'); return; }
+      const append = rows.length && await confirmDialog(`Đọc được ${r.rows.length} dòng. Thêm vào cuối bảng (Đồng ý) hay thay toàn bộ dữ liệu bảng (Hủy để thay)?`, { okText: 'Thêm vào cuối', cancelText: 'Thay toàn bộ' });
+      const mapped = r.rows.map((x) => Object.fromEntries(cols.map((c) => [c.key, c.type === 'money' && x[c.key] !== null ? fmtNum(x[c.key]) : (x[c.key] ?? '')])));
+      rows = (append ? rows.concat(mapped) : mapped).slice(0, max);
+      render(); if (onChange) onChange();
+      toast(`Đã nhập ${mapped.length} dòng${r.warnings.length ? `. ${r.warnings.join(' ')}` : ''}`, r.warnings.length ? 'warning' : 'success', 6000);
+    } catch (err) { toastError(err); }
+  });
+  render();
+  return {
+    value: () => rows.filter((r) => cols.some((c) => String(r[c.key] ?? '').trim() !== '')).map((r) => Object.fromEntries(cols.map((c) => [c.key, r[c.key] === '' ? null : r[c.key]]))),
+    validate: () => {
+      const v = rows.filter((r) => cols.some((c) => String(r[c.key] ?? '').trim() !== ''));
+      if (f.required && !v.length) return 'Cần nhập ít nhất 1 dòng';
+      for (let i = 0; i < v.length; i++) for (const c of cols) if (c.required && String(v[i][c.key] ?? '').trim() === '') return `Dòng ${i + 1}: cần nhập “${c.label}”`;
+      return '';
+    },
+  };
+}
+/** Trình soạn thảo có định dạng (đậm, nghiêng, gạch chân, danh sách) — nội dung được làm sạch trước khi gửi. */
+function richWidget(host, f, initial, { onChange }) {
+  host.innerHTML = String(html`<div class="xf-rte"><div class="xf-rte-bar" role="toolbar" aria-label="Định dạng">
+    <button type="button" class="btn xs ghost" data-cmd="bold" title="Chữ đậm"><b>Đ</b></button>
+    <button type="button" class="btn xs ghost" data-cmd="italic" title="Chữ nghiêng"><i>N</i></button>
+    <button type="button" class="btn xs ghost" data-cmd="underline" title="Gạch chân"><u>G</u></button>
+    <button type="button" class="btn xs ghost" data-cmd="insertUnorderedList" title="Danh sách gạch đầu dòng">${icon('list', 'sm')}</button>
+    <button type="button" class="btn xs ghost" data-cmd="insertOrderedList" title="Danh sách đánh số">1.</button>
+    <button type="button" class="btn xs ghost" data-cmd="removeFormat" title="Bỏ định dạng">${icon('x', 'sm')}</button></div>
+    <div class="xf-rte-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${f.label}">${raw(sanitizeHtml(initial || ''))}</div></div>`);
+  const body = $('.xf-rte-body', host);
+  host.addEventListener('mousedown', (e) => { if (e.target.closest('[data-cmd]')) e.preventDefault(); });
+  on(host, 'click', '[data-cmd]', (e, b) => { body.focus(); document.execCommand(b.dataset.cmd, false, null); if (onChange) onChange(); });
+  body.addEventListener('paste', (e) => {
+    // Dán: giữ chữ thuần để tránh mang định dạng / mã lạ từ nơi khác
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, t);
+  });
+  body.addEventListener('input', () => { if (onChange) onChange(); });
+  return {
+    value: () => { const s = sanitizeHtml(body.innerHTML); return htmlText(s) ? s : null; },
+    validate: () => (f.required && !htmlText(body.innerHTML) ? 'Vui lòng nhập nội dung' : ''),
+  };
+}
+/** Chọn giá trị từ bảng dữ liệu (module Bảng dữ liệu). */
+function tableRefWidget(host, f, initial, { apiBase, hasTables, onChange }) {
+  let sel = initial && typeof initial === 'object' ? initial : null;
+  if (!hasTables) {
+    host.innerHTML = String(html`<div class="small muted">${sel ? html`<b>${sel.label}</b> — ` : ''}Chưa có module Bảng dữ liệu, chưa chọn được giá trị.</div>`);
+    return { value: () => sel, validate: () => (f.required && !sel ? 'Chưa chọn được giá trị (chưa có module Bảng dữ liệu)' : '') };
+  }
+  host.innerHTML = String(html`<div class="picker"><div class="picker-box"><span data-chip></span><input type="text" placeholder="Tìm trong bảng ${f.table_name || ''}…" data-q></div></div>`);
+  const chip = $('[data-chip]', host); const q = $('[data-q]', host); const box = $('.picker', host);
+  let dd = null;
+  const renderChip = () => { chip.innerHTML = String(sel ? html`<span class="chip">${sel.label}<span class="x" data-x-clear>×</span></span>` : ''); q.placeholder = sel ? '' : `Tìm trong bảng ${f.table_name || ''}…`; };
+  const close = () => { if (dd) { dd.remove(); dd = null; } };
+  const search = debounce(async () => {
+    let list = [];
+    try { list = await api.get(`${apiBase}/table-options`, { table_id: f.table_id, q: q.value.trim() }); } catch (e) { list = []; }
+    close();
+    dd = document.createElement('div'); dd.className = 'dropdown';
+    dd.innerHTML = String(list.length ? html`${list.map((x) => html`<div class="dd-item" data-pick="${x.id}" data-label="${x.label}">${x.label}</div>`)}` : html`<div class="muted small" style="padding:8px">Không tìm thấy</div>`);
+    box.appendChild(dd);
+  }, 250);
+  q.addEventListener('focus', search); q.addEventListener('input', search); q.addEventListener('blur', () => setTimeout(close, 150));
+  on(host, 'mousedown', '[data-pick]', (e, t) => { e.preventDefault(); sel = { id: t.dataset.pick, label: t.dataset.label }; q.value = ''; close(); renderChip(); if (onChange) onChange(); });
+  on(host, 'click', '[data-x-clear]', () => { sel = null; renderChip(); if (onChange) onChange(); });
+  renderChip();
+  return { value: () => sel, validate: () => (f.required && !sel ? 'Vui lòng chọn giá trị' : '') };
+}
 /**
- * Trình thiết kế biểu mẫu: thêm / xóa / sắp xếp trường, chọn kiểu, bắt buộc, lựa chọn (danh sách chọn).
- * Trả về { getFields(), validate() }.
+ * Gắn ô nhập riêng (bảng, văn bản định dạng, bảng dữ liệu) và ô hiển thị công thức vào container đã dựng bằng renderFields.
+ * opts: { apiBase: '/requests' | '/workflow', hasTables, data } — lưu sổ đăng ký vào container._xw.
  */
-export function fieldDesigner(host, initial = [], { onChange } = {}) {
-  const state = (initial || []).map((f) => ({ ...f, options: Array.isArray(f.options) ? f.options.join('\n') : (f.options || ''), _manual: true }));
+export function mountExtraFields(container, fields, opts = {}) {
+  const data = opts.data || {};
+  const widgets = new Map();
+  const formulas = (fields || []).filter((f) => f.type === 'formula');
+  const allFields = opts.allFields || fields;
+  const refresh = () => {
+    if (!formulas.length) return;
+    const cur = { ...data };
+    for (const f of allFields || []) {
+      if (widgets.has(f.key)) { cur[f.key] = widgets.get(f.key).value(); continue; }
+      const inp = $(`[name="${PREFIX}${f.key}"]`, container);
+      if (inp && NUMERIC.includes(f.type)) cur[f.key] = MONEYISH.includes(f.type) ? parseMoneyText(inp.value) : parseViNumber(inp.value);
+    }
+    computeFormulas(allFields, cur);
+    for (const f of formulas) {
+      const box = $(`[data-xf="${f.key}"]`, container);
+      if (box) box.innerHTML = String(cur[f.key] === null || cur[f.key] === undefined ? html`<span class="muted">— (tự tính khi nhập đủ số liệu)</span>` : fmtValue(f, cur[f.key]));
+    }
+  };
+  for (const f of fields || []) {
+    const host = $(`[data-xf="${f.key}"]`, container);
+    if (!host) continue;
+    const o = { apiBase: opts.apiBase || '/requests', hasTables: !!opts.hasTables, onChange: refresh };
+    if (f.type === 'table') widgets.set(f.key, tableWidget(host, f, data[f.key], o));
+    else if (f.type === 'richtext') widgets.set(f.key, richWidget(host, f, data[f.key], o));
+    else if (f.type === 'table_ref') widgets.set(f.key, tableRefWidget(host, f, data[f.key], o));
+  }
+  bindMoneyInputs(container, fields);
+  container.addEventListener('input', refresh);
+  container.addEventListener('change', refresh);
+  refresh();
+  const reg = {
+    has: (k) => widgets.has(k), value: (k) => widgets.get(k).value(), refresh,
+    /** Kiểm tra trường bắt buộc của ô nhập riêng; trả về true nếu hợp lệ. */
+    validate: () => {
+      let okAll = true;
+      for (const [k, w] of widgets) {
+        const err = w.validate();
+        const box = $(`[data-xfield="${k}"]`, container); const e = $(`[data-xerr="${k}"]`, container);
+        if (box) box.classList.toggle('invalid', !!err);
+        if (e) e.textContent = err || '';
+        if (err) okAll = false;
+      }
+      return okAll;
+    },
+  };
+  container._xw = reg;
+  return reg;
+}
+
+/**
+ * Trình soạn điều kiện kết hợp AND/OR theo nhóm. kinds: 'field' | 'expr' | 'dept' | 'tag'.
+ * Giá trị: { match: 'all'|'any', groups: [{ match, items: [{ kind, field, op, value, expr, ids }] }] } hoặc null.
+ */
+export function condTreeEditor(host, value, { getFields = () => [], kinds = ['field', 'expr'], onChange } = {}) {
+  const st = { match: value && value.match === 'any' ? 'any' : 'all', groups: ((value && value.groups) || []).map((g) => ({ match: g.match === 'any' ? 'any' : 'all', items: (g.items || []).map((it) => ({ ...it, kind: it.kind || 'field' })) })) };
+  const KIND = { field: 'Theo trường', expr: 'Theo công thức', dept: 'Phòng/tổ người lập', tag: 'Theo nhãn phiếu' };
+  const OPX = { '>': 'lớn hơn', '>=': 'từ', '<': 'nhỏ hơn', '<=': 'không quá', '=': 'bằng', '!=': 'khác', contains: 'có chứa' };
+  const condFields = () => getFields().filter((f) => f.key && f.label && !['title', 'file', 'files', 'table', 'users', 'richtext'].includes(f.type));
+  const fire = () => { if (onChange) onChange(); };
+  const itemRow = (it, gi, ii) => {
+    const f = it.kind === 'field' ? condFields().find((x) => x.key === it.field) : null;
+    const num = f && NUMERIC.includes(f.type);
+    const ops = it.kind === 'dept' ? { in: 'thuộc', not_in: 'không thuộc' } : it.kind === 'tag' ? { has: 'có nhãn', not_has: 'không có nhãn' }
+      : it.kind === 'expr' || num ? Object.fromEntries(Object.entries(OPX).filter(([k]) => k !== 'contains'))
+        : f && ['checkbox', 'select'].includes(f.type) ? { '=': 'bằng', '!=': 'khác' } : { '=': 'bằng', '!=': 'khác', contains: 'có chứa' };
+    let val = '';
+    if (it.kind === 'dept') val = html`<select data-cx="ids" style="width:auto"><option value="">— Chọn phòng/tổ —</option>${store.depts.map((d) => html`<option value="${d.id}" ${(it.ids || []).map(Number).includes(d.id) ? raw('selected') : ''}>${d.name}</option>`)}</select>`;
+    else if (f && f.type === 'select') val = html`<select data-cx="value" style="width:auto"><option value="">— Chọn —</option>${(f.options || []).map((o) => html`<option ${String(it.value) === o ? raw('selected') : ''}>${o}</option>`)}</select>`;
+    else if (f && f.type === 'checkbox') val = html`<select data-cx="value" style="width:auto"><option value="1" ${it.value === true || it.value === '1' ? raw('selected') : ''}>Có</option><option value="0" ${it.value === false || it.value === '0' ? raw('selected') : ''}>Không</option></select>`;
+    else val = html`<input data-cx="value" value="${it.value ?? ''}" placeholder="${num || it.kind === 'expr' ? 'Số, VD: 50.000.000' : 'Giá trị'}" style="width:150px">`;
+    return html`<div class="row wrap xf-cond-item" data-gi="${gi}" data-ii="${ii}">
+      <select data-cx="kind" style="width:auto">${kinds.map((k) => html`<option value="${k}" ${it.kind === k ? raw('selected') : ''}>${KIND[k]}</option>`)}</select>
+      ${it.kind === 'field' ? html`<select data-cx="field" style="width:auto"><option value="">— Chọn trường —</option>${condFields().map((x) => html`<option value="${x.key}" ${x.key === it.field ? raw('selected') : ''}>${x.label}</option>`)}</select>` : ''}
+      ${it.kind === 'expr' ? html`<input data-cx="expr" value="${it.expr || ''}" placeholder="VD: so_tien / 1000 hoặc sum(bang.thanh_tien)" style="min-width:200px;flex:1">` : ''}
+      <select data-cx="op" style="width:auto">${Object.entries(ops).map(([k, l]) => html`<option value="${k}" ${it.op === k ? raw('selected') : ''}>${l}</option>`)}</select>
+      ${val}<button type="button" class="btn xs ghost" data-cx-del title="Bỏ điều kiện">${icon('x', 'sm')}</button></div>`;
+  };
+  function render() {
+    host.innerHTML = String(html`<div class="xf-cond">${st.groups.length > 1 ? html`<div class="row small"><span class="muted">Áp dụng khi</span>
+      <select data-cg="match" style="width:auto"><option value="all" ${st.match === 'all' ? raw('selected') : ''}>tất cả các nhóm đều thỏa (VÀ)</option><option value="any" ${st.match === 'any' ? raw('selected') : ''}>một trong các nhóm thỏa (HOẶC)</option></select></div>` : ''}
+      ${st.groups.map((g, gi) => html`<div class="xf-cond-group" data-gi="${gi}"><div class="row small"><b>Nhóm ${gi + 1}</b>
+        ${g.items.length > 1 ? html`<select data-cgm="${gi}" style="width:auto"><option value="all" ${g.match === 'all' ? raw('selected') : ''}>thỏa tất cả điều kiện (VÀ)</option><option value="any" ${g.match === 'any' ? raw('selected') : ''}>thỏa một điều kiện (HOẶC)</option></select>` : ''}
+        <button type="button" class="btn xs ghost ml-auto" data-cg-del="${gi}">${icon('trash', 'sm')} Bỏ nhóm</button></div>
+        ${g.items.map((it, ii) => itemRow(it, gi, ii))}
+        <button type="button" class="btn xs ghost" data-ci-add="${gi}">${icon('plus', 'sm')} Thêm điều kiện</button></div>`)}
+      <button type="button" class="btn xs" data-cg-add>${icon('plus', 'sm')} ${st.groups.length ? 'Thêm nhóm điều kiện' : 'Thêm điều kiện'}</button></div>`);
+  }
+  const itemOf = (t) => { const r = t.closest('[data-ii]'); return r ? st.groups[Number(r.dataset.gi)].items[Number(r.dataset.ii)] : null; };
+  host.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.cg === 'match') { st.match = t.value; fire(); return; }
+    if (t.dataset.cgm !== undefined) { st.groups[Number(t.dataset.cgm)].match = t.value; fire(); return; }
+    const it = itemOf(t); if (!it) return;
+    const k = t.dataset.cx;
+    if (k === 'kind') { Object.assign(it, { kind: t.value, field: '', expr: '', value: '', ids: [], op: t.value === 'dept' ? 'in' : t.value === 'tag' ? 'has' : t.value === 'expr' ? '>' : '=' }); render(); }
+    else if (k === 'field') { const f = condFields().find((x) => x.key === t.value); Object.assign(it, { field: t.value, op: f && NUMERIC.includes(f.type) ? '>' : '=', value: f && f.type === 'checkbox' ? '1' : '' }); render(); }
+    else if (k === 'ids') it.ids = t.value ? [Number(t.value)] : [];
+    else if (k) it[k] = t.value;
+    fire();
+  });
+  host.addEventListener('input', (e) => { const it = itemOf(e.target); const k = e.target.dataset.cx; if (it && (k === 'value' || k === 'expr')) { it[k] = e.target.value; fire(); } });
+  on(host, 'click', '[data-cg-add]', () => { st.groups.push({ match: 'all', items: [{ kind: kinds[0], op: kinds[0] === 'dept' ? 'in' : kinds[0] === 'tag' ? 'has' : '=', value: '' }] }); render(); fire(); });
+  on(host, 'click', '[data-cg-del]', (e, b) => { st.groups.splice(Number(b.dataset.cgDel), 1); render(); fire(); });
+  on(host, 'click', '[data-ci-add]', (e, b) => { st.groups[Number(b.dataset.ciAdd)].items.push({ kind: kinds[0], op: kinds[0] === 'dept' ? 'in' : kinds[0] === 'tag' ? 'has' : '=', value: '' }); render(); fire(); });
+  on(host, 'click', '[data-cx-del]', (e, b) => { const r = b.closest('[data-ii]'); const g = st.groups[Number(r.dataset.gi)]; g.items.splice(Number(r.dataset.ii), 1); if (!g.items.length) st.groups.splice(Number(r.dataset.gi), 1); render(); fire(); });
+  render();
+  return {
+    refresh: render,
+    getValue: () => {
+      const groups = st.groups.map((g) => ({ match: g.match, items: g.items.filter((it) => (it.kind === 'dept' ? (it.ids || []).length : it.kind === 'expr' ? it.expr : it.kind === 'tag' ? it.value : it.field)).map((it) => {
+        if (it.kind === 'dept') return { kind: 'dept', op: it.op || 'in', ids: it.ids };
+        if (it.kind === 'tag') return { kind: 'tag', op: it.op || 'has', value: it.value };
+        if (it.kind === 'expr') return { kind: 'expr', expr: it.expr, op: it.op || '>', value: it.value };
+        const f = condFields().find((x) => x.key === it.field);
+        let v = it.value;
+        if (f && f.type === 'checkbox') v = v === true || v === '1';
+        return { kind: 'field', field: it.field, op: it.op || '=', value: v };
+      }) })).filter((g) => g.items.length);
+      return groups.length ? { match: st.match, groups } : null;
+    },
+  };
+}
+
+/**
+ * Trình thiết kế biểu mẫu: thêm / xóa / sắp xếp trường, chọn kiểu, bắt buộc, lựa chọn, cột bảng, công thức, bảng dữ liệu nguồn,
+ * trường dành cho người duyệt (getSteps → [{ key, name }]). Trả về { getFields(), validate(), refresh() }.
+ */
+export function fieldDesigner(host, initial = [], { onChange, meta = {}, getSteps = null } = {}) {
+  const state = (initial || []).map((f) => ({ ...f, options: Array.isArray(f.options) ? f.options.join('\n') : (f.options || ''),
+    columns: (f.columns || []).map((c) => ({ ...c, options: Array.isArray(c.options) ? c.options.join('\n') : (c.options || '') })), _manual: true }));
   const changed = debounce(() => { if (onChange) onChange(); }, 300);
   const uniqueKey = (base, idx) => { let k = base; let n = 2; while (state.some((f, j) => j !== idx && f.key === k)) k = `${base.slice(0, 36)}_${n++}`; return k; };
-  const rowHtml = (f, i) => html`<div class="card card-body mb" data-fi="${i}" style="padding:10px 12px">
+  const tables = meta.tables || [];
+  const numKeys = () => state.filter((f) => NUMERIC.includes(f.type) || f.type === 'table').map((f) => (f.type === 'table' ? (f.columns || []).filter((c) => ['number', 'money'].includes(c.type)).map((c) => `${f.key}.${c.key}`) : [f.key])).flat();
+  const colRow = (c, ci) => html`<div class="row wrap xf-col" data-ci="${ci}"><span class="badge gray">${ci + 1}</span>
+    <input data-ck="label" value="${c.label || ''}" placeholder="Tên cột" style="flex:1;min-width:140px">
+    <select data-ck="type" style="width:auto">${Object.entries(COL_TYPES).map(([k, l]) => html`<option value="${k}" ${c.type === k ? raw('selected') : ''}>${l}</option>`)}</select>
+    <span class="small muted">mã</span><input data-ck="key" value="${c.key || ''}" style="width:110px" class="small">
+    ${['number', 'money'].includes(c.type) ? html`<label class="check small"><input type="checkbox" data-ck="total" ${c.total !== false ? raw('checked') : ''}> Cộng tổng</label>` : ''}
+    <label class="check small"><input type="checkbox" data-ck="required" ${c.required ? raw('checked') : ''}> Bắt buộc</label>
+    <button type="button" class="btn xs ghost" data-col-del title="Xóa cột">${icon('x', 'sm')}</button>
+    ${c.type === 'select' ? html`<textarea data-ck="options" rows="2" placeholder="Các lựa chọn, mỗi dòng một lựa chọn" style="flex-basis:100%">${c.options || ''}</textarea>` : ''}</div>`;
+  const rowHtml = (f, i) => {
+    let fErr = '';
+    if (f.type === 'formula' && f.formula) { try { parseFormula(f.formula); } catch (e) { fErr = e.message; } }
+    const steps = getSteps ? getSteps() : [];
+    return html`<div class="card card-body mb xf-fd" data-fi="${i}">
     <div class="row wrap"><span class="badge gray">${i + 1}</span>
-      <input data-k="label" value="${f.label || ''}" placeholder="Tên trường, VD: Dự toán kinh phí" style="flex:2;min-width:200px">
+      <input data-k="label" value="${f.label || ''}" placeholder="${f.type === 'title' ? 'Tiêu đề nhóm, VD: THÔNG TIN MUA SẮM' : 'Tên trường, VD: Dự toán kinh phí'}" style="flex:2;min-width:200px">
       <select data-k="type" style="width:auto">${Object.entries(FIELD_TYPES).map(([k, l]) => html`<option value="${k}" ${f.type === k ? raw('selected') : ''}>${l}</option>`)}</select>
-      <label class="check"><input type="checkbox" data-k="required" ${f.required ? raw('checked') : ''}> Bắt buộc</label>
+      ${!['title', 'formula'].includes(f.type) ? html`<label class="check"><input type="checkbox" data-k="required" ${f.required ? raw('checked') : ''}> Bắt buộc</label>` : ''}
       <div class="ml-auto row"><button type="button" class="btn xs ghost" data-fd-mv="-1" title="Lên">↑</button><button type="button" class="btn xs ghost" data-fd-mv="1" title="Xuống">↓</button>
         <button type="button" class="btn xs ghost" data-fd-del title="Xóa trường">${icon('trash', 'sm')}</button></div></div>
     <div class="row wrap" style="margin-top:6px"><span class="small muted">Mã trường</span><input data-k="key" value="${f.key || ''}" style="width:170px" class="small" title="Chữ thường không dấu, số, gạch dưới">
-      <input data-k="help" value="${f.help || ''}" placeholder="Hướng dẫn nhập (không bắt buộc)" style="flex:1;min-width:200px"></div>
-    ${f.type === 'select' ? html`<div style="margin-top:6px"><textarea data-k="options" rows="3" placeholder="Các lựa chọn — mỗi dòng một lựa chọn">${f.options || ''}</textarea></div>` : ''}</div>`;
+      ${f.type !== 'title' ? html`<input data-k="help" value="${f.help || ''}" placeholder="Hướng dẫn nhập (không bắt buộc)" style="flex:1;min-width:200px">` : ''}
+      ${getSteps && !['title', 'formula'].includes(f.type) ? html`<span class="small muted">Người nhập</span><select data-k="approver_step" style="width:auto">
+        <option value="">Người đề xuất</option>${steps.filter((s) => s.key).map((s) => html`<option value="${s.key}" ${f.approver_step === s.key ? raw('selected') : ''}>Người duyệt ở bước “${s.name || s.key}”</option>`)}</select>` : ''}</div>
+    ${f.type === 'select' ? html`<div style="margin-top:6px"><textarea data-k="options" rows="3" placeholder="Các lựa chọn — mỗi dòng một lựa chọn">${f.options || ''}</textarea></div>` : ''}
+    ${f.type === 'table' ? html`<div class="xf-cols"><div class="small muted mb">Các cột của bảng (cột số / số tiền có thể cộng tổng; công thức dùng tổng cột: <code>${f.key || 'ma_bang'}.ma_cot</code>):</div>
+      ${(f.columns || []).map(colRow)}<button type="button" class="btn xs" data-col-add>${icon('plus', 'sm')} Thêm cột</button></div>` : ''}
+    ${f.type === 'formula' ? html`<div class="row wrap" style="margin-top:6px"><span class="small muted">Công thức</span>
+      <input data-k="formula" value="${f.formula || ''}" placeholder="VD: so_luong * don_gia + sum(bang.thanh_tien)" style="flex:1;min-width:240px" class="${fErr ? 'invalid' : ''}">
+      <select data-k="format" style="width:auto"><option value="number" ${f.format !== 'money' ? raw('selected') : ''}>Kết quả là số</option><option value="money" ${f.format === 'money' ? raw('selected') : ''}>Kết quả là số tiền</option></select></div>
+      <div class="small ${fErr ? 'text-danger' : 'muted'}">${fErr || html`Dùng mã trường số / số tiền: ${numKeys().filter((k) => k !== f.key).join(', ') || '(chưa có)'}; phép + - * / ( ), hàm ROUND, MIN, MAX, SUM, IF.`}</div>` : ''}
+    ${f.type === 'table_ref' ? html`<div class="row wrap" style="margin-top:6px"><span class="small muted">Bảng dữ liệu nguồn</span>
+      ${tables.length ? html`<select data-k="table_id" style="width:auto"><option value="">— Chọn bảng —</option>${tables.map((t) => html`<option value="${t.id}" ${String(f.table_id) === t.id ? raw('selected') : ''}>${t.name}</option>`)}</select>`
+    : html`<input data-k="table_id" value="${f.table_id || ''}" placeholder="Mã bảng" style="width:140px"><span class="small muted">Chưa có module Bảng dữ liệu — nhập mã bảng để dùng sau.</span>`}</div>` : ''}</div>`;
+  };
   function render() {
     host.innerHTML = String(html`${state.length ? state.map(rowHtml) : html`<div class="muted small mb">Chưa có trường dữ liệu nào. Bấm “Thêm trường” để thiết kế biểu mẫu.</div>`}
       <button type="button" class="btn sm" data-fd-add>${icon('plus', 'sm')} Thêm trường</button>`);
   }
   const idxOf = (t) => Number(t.closest('[data-fi]').dataset.fi);
+  const colOf = (t) => { const f = state[idxOf(t)]; return f.columns[Number(t.closest('[data-ci]').dataset.ci)]; };
   host.addEventListener('input', (e) => {
-    const k = e.target.dataset.k; if (!k || !e.target.closest('[data-fi]')) return;
-    const i = idxOf(e.target); const f = state[i];
+    const t = e.target; if (!t.closest('[data-fi]')) return;
+    if (t.dataset.ck) {
+      const c = colOf(t);
+      if (t.dataset.ck === 'label') { c.label = t.value; if (!c._manual) { c.key = slugKey(t.value).slice(0, 30); const kk = $('[data-ck=key]', t.closest('[data-ci]')); if (kk) kk.value = c.key; } }
+      else if (t.dataset.ck === 'key') { c.key = t.value.trim().toLowerCase(); c._manual = true; } else if (t.dataset.ck === 'options') c.options = t.value;
+      changed(); return;
+    }
+    const k = t.dataset.k; if (!k) return;
+    const i = idxOf(t); const f = state[i];
     if (k === 'label') {
-      f.label = e.target.value;
-      if (!f._manual) { f.key = uniqueKey(slugKey(f.label), i); const kk = $('[data-k=key]', e.target.closest('[data-fi]')); if (kk) kk.value = f.key; }
-    } else if (k === 'key') { f.key = e.target.value.trim().toLowerCase(); f._manual = true; }
-    else if (k === 'help') f.help = e.target.value;
-    else if (k === 'options') f.options = e.target.value;
+      f.label = t.value;
+      if (!f._manual) { f.key = uniqueKey(slugKey(f.label), i); const kk = $('[data-k=key]', t.closest('[data-fi]')); if (kk) kk.value = f.key; }
+    } else if (k === 'key') { f.key = t.value.trim().toLowerCase(); f._manual = true; } else f[k] = t.value;
     changed();
   });
   host.addEventListener('change', (e) => {
-    const k = e.target.dataset.k; if (!k || !e.target.closest('[data-fi]')) return;
-    const f = state[idxOf(e.target)];
-    if (k === 'type') { f.type = e.target.value; render(); changed(); }
-    if (k === 'required') f.required = e.target.checked;
+    const t = e.target; if (!t.closest('[data-fi]')) return;
+    if (t.dataset.ck) {
+      const c = colOf(t);
+      if (t.dataset.ck === 'type') { c.type = t.value; render(); } else if (t.dataset.ck === 'total') c.total = t.checked; else if (t.dataset.ck === 'required') c.required = t.checked;
+      changed(); return;
+    }
+    const k = t.dataset.k; if (!k) return;
+    const f = state[idxOf(t)];
+    if (k === 'type') { f.type = t.value; if (f.type === 'table' && !f.columns.length) f.columns = [{ key: 'noi_dung', label: 'Nội dung', type: 'text' }, { key: 'so_tien', label: 'Số tiền', type: 'money', total: true }]; render(); }
+    else if (k === 'required') f.required = t.checked;
+    else if (k === 'formula') render();
+    else if (['format', 'table_id', 'approver_step'].includes(k)) f[k] = t.value;
+    changed();
   });
   on(host, 'click', '[data-fd-add]', () => {
-    state.push({ key: uniqueKey(`truong_${state.length + 1}`, -1), label: '', type: 'text', required: false, options: '', _manual: false });
+    state.push({ key: uniqueKey(`truong_${state.length + 1}`, -1), label: '', type: 'text', required: false, options: '', columns: [], _manual: false });
     render(); const ins = $$('[data-k=label]', host); if (ins.length) ins[ins.length - 1].focus(); changed();
   });
   on(host, 'click', '[data-fd-mv]', (e, b) => {
@@ -176,12 +705,19 @@ export function fieldDesigner(host, initial = [], { onChange } = {}) {
     if (j < 0 || j >= state.length) return;
     [state[i], state[j]] = [state[j], state[i]]; render(); changed();
   });
-  on(host, 'click', '[data-fd-del]', (e, b) => { state.splice(idxOf(b), 1); render(); changed(); });
+  on(host, 'click', '[data-fd-del]', async (e, b) => { if (!(await confirmDialog('Xóa trường này khỏi biểu mẫu?', { danger: true, okText: 'Xóa' }))) return; state.splice(idxOf(b), 1); render(); changed(); });
+  on(host, 'click', '[data-col-add]', (e, b) => { const f = state[idxOf(b)]; f.columns.push({ key: `cot_${f.columns.length + 1}`, label: '', type: 'text' }); render(); changed(); });
+  on(host, 'click', '[data-col-del]', (e, b) => { const f = state[idxOf(b)]; f.columns.splice(Number(b.closest('[data-ci]').dataset.ci), 1); render(); changed(); });
   render();
   const getFields = () => state.map((f) => {
     const o = { key: f.key, label: String(f.label || '').trim(), type: f.type, required: !!f.required };
     if (f.help) o.help = String(f.help).trim();
     if (f.type === 'select') o.options = String(f.options || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    if (f.type === 'table') o.columns = (f.columns || []).map((c) => ({ key: c.key, label: String(c.label || '').trim(), type: c.type || 'text', required: !!c.required, total: c.total !== false,
+      options: c.type === 'select' ? String(c.options || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : undefined }));
+    if (f.type === 'formula') { o.formula = String(f.formula || '').trim(); o.format = f.format === 'money' ? 'money' : 'number'; }
+    if (f.type === 'table_ref') { o.table_id = String(f.table_id || ''); const t = tables.find((x) => x.id === o.table_id); if (t) o.table_name = t.name; }
+    if (f.approver_step && !['title', 'formula'].includes(f.type)) o.approver_step = f.approver_step;
     return o;
   });
   function validate() {
@@ -193,18 +729,28 @@ export function fieldDesigner(host, initial = [], { onChange } = {}) {
       if (keys.has(f.key)) return `Mã trường “${f.key}” bị trùng`;
       keys.add(f.key);
       if (f.type === 'select' && !f.options.length) return `Trường “${f.label}” cần ít nhất một lựa chọn`;
+      if (f.type === 'table') {
+        if (!f.columns.length) return `Bảng “${f.label}” cần ít nhất một cột`;
+        if (f.columns.some((c) => !c.label)) return `Bảng “${f.label}”: có cột chưa đặt tên`;
+        if (f.columns.some((c) => c.type === 'select' && !(c.options || []).length)) return `Bảng “${f.label}”: cột danh sách chọn cần ít nhất một lựa chọn`;
+      }
+      if (f.type === 'formula') { if (!f.formula) return `Trường “${f.label}” chưa có công thức`; try { parseFormula(f.formula); } catch (e) { return `Công thức của “${f.label}”: ${e.message}`; } }
+      if (f.type === 'table_ref' && !f.table_id) return `Trường “${f.label}” cần chọn bảng dữ liệu nguồn`;
     }
     return null;
   }
-  return { getFields, validate };
+  return { getFields, validate, refresh: render };
 }
 
 /** Xem trước biểu mẫu (không lưu). */
-export function previewForm(title, fields) {
+export function previewForm(title, fields, { apiBase = '/requests', hasTables = false } = {}) {
+  const shown = (fields || []).filter((f) => !f.approver_step);
+  let mounted = false;
   return formModal({
     title: `Xem trước: ${title || 'biểu mẫu'}`, size: 'lg', submitText: 'Đóng',
-    intro: html`<div class="small muted">Đây là giao diện người dùng sẽ nhập khi lập. Dữ liệu nhập thử không được lưu.</div>`,
-    fields: toFormFields(fields).map((f) => ({ ...f, required: false })), onSubmit: () => true,
+    intro: html`<div class="small muted">Đây là giao diện người dùng sẽ nhập khi lập. Dữ liệu nhập thử không được lưu.${shown.length < (fields || []).length ? ' Trường dành cho người duyệt không hiện ở đây.' : ''}</div>`,
+    fields: toFormFields(shown).map((f) => ({ ...f, required: false })), onSubmit: () => true,
+    onChange: (v, form) => { if (!mounted) { mounted = true; mountExtraFields(form.container, shown, { apiBase, hasTables }); } },
   });
 }
 
@@ -278,7 +824,16 @@ export async function openRequestForm({ type, request = null, copyFrom = null } 
       : { id: request.type_id, name: request.type_name, fields: request.fields, description: request.type_description, steps: [], attach_label: request.attach_label, attach_required: request.attach_required };
   }
   if (!type) { type = await chooseType(); if (!type) return null; }
-  const src = request || copyFrom;
+  const meta = await getMeta();
+  let src = request || copyFrom;
+  // Bản sao: bỏ tệp (thuộc đề xuất gốc) và trường của người duyệt
+  if (copyFrom && !request) {
+    const d = { ...(copyFrom.data || {}) };
+    for (const f of type.fields || []) if (f.approver_step || ['files', 'formula'].includes(f.type)) delete d[f.key];
+    src = { ...copyFrom, data: d };
+  }
+  // Trường người đề xuất nhập (trường dành cho người duyệt điền khi duyệt)
+  const inputFields = (type.fields || []).filter((f) => !f.approver_step);
   const requesterId = request ? request.requester_id : store.me.id;
   // Các bước người đề xuất tự chọn người duyệt
   const flex = (type.steps || []).map((s, i) => ({ ...s, _key: s.key || `idx${i + 1}`, _max: Number(s.max) || 1 })).filter((s) => s.approver_type === 'flexible');
@@ -288,7 +843,16 @@ export async function openRequestForm({ type, request = null, copyFrom = null } 
     title: request ? request.title : (copyFrom ? `${copyFrom.title} (bản sao)` : `${type.name} – ${store.me.full_name}`),
     urgent: src ? !!src.urgent : false,
     followers: src ? src.followers : (type.default_followers || []),
-    ...toFormValues(type.fields, src ? src.data : {}),
+    ...toFormValues(inputFields, src ? src.data : {}),
+  };
+  // SLA từng bước do người đề xuất đặt (loại đề xuất cho phép)
+  const slaSteps = type.sla_editable ? (type.steps || []).map((s, i) => ({ ...s, _key: s.key || `idx${i + 1}` })) : [];
+  const slaOv = (src && src.sla_overrides) || {};
+  for (const s of slaSteps) values[`sla__${s._key}`] = slaOv[s._key] !== undefined ? slaOv[s._key] : (s.sla_hours || '');
+  const collectSla = (vals) => {
+    const o = {};
+    for (const s of slaSteps) { const v = vals[`sla__${s._key}`]; if (v !== null && v !== undefined && v !== '') o[s._key] = Number(v); }
+    return o;
   };
   for (const s of flex) {
     const v = (choices[s._key] || []).map(Number);
@@ -330,21 +894,26 @@ export async function openRequestForm({ type, request = null, copyFrom = null } 
       { name: 'title', label: 'Tiêu đề đề xuất', required: true, full: true, maxlength: 500 },
       { name: 'urgent', label: 'Mức độ', type: 'checkbox', checkLabel: 'Khẩn – đề nghị xử lý gấp' },
       { type: 'section', label: 'Nội dung đề xuất' },
-      ...toFormFields(type.fields),
+      ...toFormFields(inputFields, { data: src ? src.data : {}, filesMeta: request ? request.files_meta : {} }),
       ...flexFields,
+      ...(slaSteps.length ? [{ type: 'section', label: 'Thời hạn xử lý (SLA) từng bước' },
+        { type: 'html', html: html`<div class="small muted">Loại đề xuất cho phép người đề xuất đặt lại số giờ làm việc tối đa cho từng bước; để trống: không giới hạn.</div>` },
+        ...slaSteps.map((s) => ({ name: `sla__${s._key}`, label: `${s.name} (giờ)`, type: 'number', min: 0, max: 2000, step: 0.5, help: s.sla_hours ? `Mặc định ${fmtNum(s.sla_hours, 2)} giờ` : 'Mặc định không giới hạn' }))] : []),
       { type: 'section', label: 'Người theo dõi, tài liệu' },
       { name: 'followers', label: 'Người theo dõi (nhận thông báo kết quả)', type: 'users' },
       { name: 'file_ids', label: request ? `Bổ sung: ${attachLabel}` : attachLabel, type: 'files', help: type.attach_required ? 'Bắt buộc có tệp đính kèm khi gửi duyệt' : '' },
     ];
-    const form = renderFields($('[data-fields]', m.el), fields, values);
-    bindMoneyInputs(m.el, type.fields);
+    const fieldsBox = $('[data-fields]', m.el);
+    const form = renderFields(fieldsBox, fields, values);
+    const xw = mountExtraFields(fieldsBox, inputFields, { apiBase: '/requests', hasTables: meta.hasTables, data: src ? src.data : {} });
     const flowBox = $('[data-flow]', m.el);
     let lastPlan = [];
     const refreshFlow = debounce(async () => {
       try {
         const vals = form.getValues();
         const plan = await api.post('/requests/flow-preview', {
-          type_id: type.id, request_id: request ? request.id : undefined, data: collectData(vals, type.fields), approver_choices: collectChoices(vals),
+          type_id: type.id, request_id: request ? request.id : undefined, data: collectData(vals, inputFields, fieldsBox), approver_choices: collectChoices(vals),
+          sla_overrides: collectSla(vals),
         });
         lastPlan = plan;
         // Bước tự chọn không áp dụng theo điều kiện → ẩn ô chọn người duyệt
@@ -359,7 +928,7 @@ export async function openRequestForm({ type, request = null, copyFrom = null } 
     on(m.el, 'click', '[data-save]', async (e, b) => {
       const submit = b.dataset.save === '1';
       const vals = submit ? form.validate() : form.getValues();
-      if (!vals) { toast('Vui lòng nhập đủ các trường bắt buộc', 'warning'); return; }
+      if (!vals || (submit && !xw.validate())) { toast('Vui lòng nhập đủ các trường bắt buộc', 'warning'); return; }
       if (!vals.title) { toast('Vui lòng nhập tiêu đề đề xuất', 'warning'); return; }
       for (const s of flex) {
         const v = vals[FLEX + s._key];
@@ -373,9 +942,10 @@ export async function openRequestForm({ type, request = null, copyFrom = null } 
       }
       if (submit && !(await confirmDialog(isReturned ? 'Gửi lại đề xuất đã bổ sung? Đề xuất sẽ được duyệt lại từ bước đầu.' : 'Gửi đề xuất để phê duyệt? Sau khi gửi không sửa được (trừ khi bị trả lại).', { okText: isReturned ? 'Gửi lại' : 'Gửi duyệt' }))) return;
       const body = {
-        title: vals.title, urgent: !!vals.urgent, followers: vals.followers || [], file_ids: vals.file_ids || [], data: collectData(vals, type.fields),
+        title: vals.title, urgent: !!vals.urgent, followers: vals.followers || [], file_ids: vals.file_ids || [], data: collectData(vals, inputFields, fieldsBox),
         approver_choices: collectChoices(vals), submit,
       };
+      if (slaSteps.length) body.sla_overrides = collectSla(vals);
       btns.forEach((x) => { x.disabled = true; });
       try {
         const r = request ? await api.put(`/requests/${request.id}`, body) : await api.post('/requests', { ...body, type_id: type.id });
@@ -393,7 +963,7 @@ export async function openRequestForm({ type, request = null, copyFrom = null } 
 // =====================================================================================================================
 const starBtn = (x) => html`<button type="button" class="btn xs ghost" data-star="${x.id}" data-on="${x.starred ? '1' : ''}" title="${x.starred ? 'Bỏ đánh dấu' : 'Đánh dấu sao'}">${starIcon(x.starred)}</button>`;
 
-function requestRow(x, { select = false } = {}) {
+function requestRow(x, { select = false, labels = new Map() } = {}) {
   const waiting = x.status === 'pending' && x.step_activated_at;
   const behalf = (x.on_behalf_ids || []).length ? x.on_behalf_ids.map(nameOfUser).join(', ') : '';
   return html`<tr class="clickable" data-rid="${x.id}">
@@ -401,7 +971,8 @@ function requestRow(x, { select = false } = {}) {
     <td style="width:34px">${starBtn(x)}</td>
     <td><div class="bold">${x.urgent ? html`<span class="text-danger">${icon('flag', 'sm')}</span> ` : ''}${x.title}</div>
       <div class="small muted">${reqLabel(x)}${x.counter_label ? html`, Bộ đếm: <b>${x.counter_label}</b>` : ''}, ${x.type_name || ''}${x.comment_count ? html`, ${icon('message', 'sm')} ${x.comment_count}` : ''}</div>
-      ${behalf ? html`<div class="small" style="color:var(--violet)">${icon('user-check', 'sm')} Duyệt thay ${behalf} (ủy quyền)</div>` : ''}</td>
+      ${behalf ? html`<div class="small" style="color:var(--violet)">${icon('user-check', 'sm')} Duyệt thay ${behalf} (ủy quyền)</div>` : ''}
+      ${(x.label_ids || []).length ? html`<div class="row wrap" style="gap:4px;margin-top:3px">${x.label_ids.map((id) => labels.get(id)).filter(Boolean).map((l) => badge(l.name, l.color))}</div>` : ''}</td>
     <td>${userCell(x.requester_id, x.department_name || '')}</td>
     <td class="small">${x.status === 'pending' ? html`<div>Bước ${x.step_no}/${x.step_total}: ${x.step_name}</div><div class="mt0" style="margin-top:3px">${avatars(x.current_approver_ids, 4)}</div>
       ${x.step_due_at ? html`<div class="${x.overdue ? 'text-danger' : 'muted'}">${x.overdue ? 'Quá hạn từ' : 'Hạn xử lý'} ${fmtDateTime(x.step_due_at)}</div>` : ''}` : html`<span class="muted">—</span>`}</td>
@@ -423,9 +994,11 @@ async function toggleStar(btn, { withText = false } = {}) {
 }
 
 async function listPage(el, ctx) {
+  loadCss('/css/m-requests.css');
   ctx.setTitle('Đề xuất – Phê duyệt');
   const q = ctx.query;
-  const [counts, types, meta] = await Promise.all([api.get('/requests/counts'), api.get('/requests/types'), getMeta()]);
+  const [counts, types, meta, labelList] = await Promise.all([api.get('/requests/counts'), api.get('/requests/types'), getMeta(), api.get('/requests/labels').catch(() => [])]);
+  const labels = new Map(labelList.map((l) => [l.id, l]));
   const isManager = store.me.managedDeptIds.length > 0;
   const scope = q.scope || (counts.todo ? 'todo' : 'mine');
   const scopes = [
@@ -439,7 +1012,7 @@ async function listPage(el, ctx) {
     meta.canViewAll ? { key: 'all', label: 'Tất cả' } : null,
   ].filter(Boolean);
   const cats = categoriesOf(types);
-  const filter = { scope, category: q.category, type_id: q.type_id, status: q.status, from: q.from, to: q.to, q: q.q, urgent: q.urgent };
+  const filter = { scope, category: q.category, type_id: q.type_id, status: q.status, from: q.from, to: q.to, q: q.q, urgent: q.urgent, label_id: q.label_id };
   const rows = await api.get('/requests', filter);
   // Duyệt hàng loạt: thẻ "Cần tôi duyệt" / "Quá hạn" khi có ít nhất một đề xuất mình được duyệt
   const bulk = ['todo', 'overdue'].includes(scope) && rows.some((x) => x.can_act);
@@ -460,13 +1033,15 @@ async function listPage(el, ctx) {
         ${Object.entries(STATUS).map(([k, [l]]) => html`<option value="${k}" ${q.status === k ? raw('selected') : ''}>${l}</option>`)}</select>
       <label class="small">Từ <input type="date" value="${q.from || ''}" data-f="from" style="min-width:0"></label>
       <label class="small">đến <input type="date" value="${q.to || ''}" data-f="to" style="min-width:0"></label>
+      ${labelList.length ? html`<select data-f="label_id"><option value="">Mọi nhãn</option>${labelList.filter((l) => !q.category || !l.group_name || l.group_name === q.category).map((l) => html`<option value="${l.id}" ${String(l.id) === q.label_id ? raw('selected') : ''}>${l.group_name ? `${l.group_name}: ` : ''}${l.name}</option>`)}</select>` : ''}
       <label class="check"><input type="checkbox" data-f="urgent" ${q.urgent === '1' ? raw('checked') : ''}> Chỉ đề xuất khẩn</label>
       <div class="ml-auto row"><span class="small muted">${rows.length} đề xuất</span>
-        <button class="btn sm" data-act="csv" title="Xuất Excel (CSV)">${icon('download', 'sm')} CSV</button></div></div>
+        <button class="btn sm" data-act="csv" title="Xuất danh sách đang lọc ra Excel">${icon('download', 'sm')} Xuất Excel</button>
+        <button class="btn sm" data-act="xlsx-group" title="Xuất Excel theo nhóm đề xuất đang chọn, mỗi trạng thái một trang tính">${icon('download', 'sm')} Excel theo nhóm</button></div></div>
     ${bulk ? html`<div class="row wrap mb" data-bulkbar><span class="small muted">Chọn nhiều đề xuất đang chờ bạn duyệt để duyệt cùng lúc; từng đề xuất được kiểm tra quyền riêng.</span>
       <button class="btn success sm ml-auto" data-act="bulk" disabled>${icon('check', 'sm')} Duyệt đề xuất đã chọn <span data-selcount>(0)</span></button></div>` : ''}
     ${rows.length ? html`<div class="table-wrap"><table class="table"><thead><tr>${bulk ? html`<th style="width:30px"><input type="checkbox" data-selall aria-label="Chọn tất cả"></th>` : ''}<th></th><th>Đề xuất</th><th>Người đề xuất</th><th>Bước hiện tại / người duyệt</th><th>Ngày gửi</th><th>Trạng thái</th></tr></thead>
-      <tbody>${rows.map((x) => requestRow(x, { select: bulk }))}</tbody></table></div>`
+      <tbody>${rows.map((x) => requestRow(x, { select: bulk, labels }))}</tbody></table></div>`
     : html`<div class="card">${empty({
       todo: 'Không có đề xuất nào chờ bạn duyệt', overdue: 'Không có đề xuất nào quá hạn', starred: 'Chưa đánh dấu đề xuất nào', draft: 'Không có đề xuất nháp',
     }[scope] || 'Không có đề xuất nào', 'send')}</div>`}`);
@@ -484,7 +1059,8 @@ async function listPage(el, ctx) {
     if (on2 === false && scope === 'starred') { const tr = b.closest('tr'); if (tr) tr.remove(); }
   });
   on(el, 'click', '[data-rid]', (e, t) => { if (e.target.closest('[data-star]') || e.target.closest('[data-sel]') || e.target.closest('td:first-child input')) return; ctx.navigate(`/requests/${t.dataset.rid}`); });
-  on(el, 'click', '[data-act=csv]', () => download(`/api/requests${qs({ ...filter, format: 'csv' })}`));
+  on(el, 'click', '[data-act=csv]', () => download(`/api/requests${qs({ ...filter, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=xlsx-group]', () => download(`/api/requests/export-group${qs({ scope: ['all', 'dept', 'mine', 'follow', 'done'].includes(scope) ? scope : '', category: q.category, from: q.from, to: q.to, label_id: q.label_id })}`));
   if (bulk) {
     const selected = () => $$('[data-sel]', el).filter((c) => c.checked).map((c) => Number(c.dataset.sel));
     const refreshBar = () => {
@@ -530,6 +1106,231 @@ async function listPage(el, ctx) {
 // =====================================================================================================================
 // Chi tiết
 // =====================================================================================================================
+// =====================================================================================================================
+// Đợt 3: liên kết, nhãn, ký điện tử, mẫu in Word, chuyển loại, giao hẳn bước (một phần dùng chung với Quy trình)
+// =====================================================================================================================
+const LINK_TYPE_LABEL = { request: 'Đề xuất', task: 'Công việc', workflow_job: 'Phiếu quy trình' };
+const LABEL_COLORS = { blue: 'Xanh dương', green: 'Xanh lá', orange: 'Cam', red: 'Đỏ', violet: 'Tím', cyan: 'Xanh ngọc', gray: 'Xám' };
+const ESIGN_COLOR = { pending: 'violet', completed: 'green', rejected: 'red', voided: 'gray' };
+
+/** Hộp thoại chọn mục để liên kết (tìm theo mã / tiêu đề). searchPath trả về [{ id, label }]. */
+export async function pickLinkTarget({ title = 'Thêm liên kết', types = ['request', 'task', 'workflow_job'], searchPath = '/requests/link-search' } = {}) {
+  return new Promise((resolve) => {
+    let picked = null; let type = types[0]; let seq = 0;
+    const m = modal({
+      title, size: 'lg', closeOnBackdrop: true,
+      body: html`<div class="row wrap mb"><select data-lt style="width:auto">${types.map((t) => html`<option value="${t}">${LINK_TYPE_LABEL[t]}</option>`)}</select>
+        <input type="search" data-lq placeholder="Tìm theo mã, số, tiêu đề…" style="flex:1;min-width:220px"></div>
+        <div data-lres class="list" style="max-height:320px;overflow:auto"></div>
+        <div class="field mt"><label class="lbl">Ghi chú liên kết</label><input data-lnote maxlength="500" placeholder="VD: phiếu thực hiện đề xuất"></div>`,
+      footer: html`<button class="btn" data-close>Hủy</button>`,
+      onClose: () => resolve(picked),
+    });
+    const res = $('[data-lres]', m.el);
+    const search = debounce(async () => {
+      const my = ++seq;
+      let list = [];
+      try { list = await api.get(searchPath, { type, q: $('[data-lq]', m.el).value.trim() }); } catch (e) { res.innerHTML = String(html`<div class="small text-danger">${e.message}</div>`); return; }
+      if (my !== seq) return;
+      res.innerHTML = String(list.length ? html`${list.map((x) => html`<a href="#" class="list-item" data-pick="${x.id}"><div class="grow"><div class="title">${x.label}</div>${x.status ? html`<div class="small muted">${x.status}</div>` : ''}</div>${icon('link', 'sm')}</a>`)}`
+        : html`<div class="muted small" style="padding:8px">Không tìm thấy mục phù hợp (chỉ hiện mục bạn được xem)</div>`);
+    }, 250);
+    $('[data-lt]', m.el).addEventListener('change', (e) => { type = e.target.value; search(); });
+    $('[data-lq]', m.el).addEventListener('input', search);
+    on(m.el, 'click', '[data-pick]', (e, a) => { e.preventDefault(); picked = { target_type: type, target_id: Number(a.dataset.pick), note: $('[data-lnote]', m.el).value.trim() || null }; m.close(); });
+    search();
+  });
+}
+
+/** Danh sách liên kết (đề xuất). */
+function linksCardHtml(x) {
+  const p = x.perm;
+  const items = x.links || [];
+  return html`<div class="card"><div class="card-head">${icon('link', 'sm')}<h3>Liên kết (${items.length})</h3>
+    ${p.link ? html`<div class="actions"><button class="btn sm" data-act="link-add">${icon('plus', 'sm')} Liên kết</button></div>` : ''}</div>
+    <div class="card-body tight">${items.length ? html`<div class="list">${items.map((l) => html`<div class="list-item">
+      ${badge(LINK_TYPE_LABEL[l.target.type] || l.target.type, l.target.type === 'request' ? 'violet' : l.target.type === 'task' ? 'blue' : 'cyan')}
+      <div class="grow" style="min-width:0">${l.target.hidden ? html`<span class="muted">${l.target.title}</span>`
+    : html`<a href="#${l.target.link}">${l.target.code ? `${l.target.code} ` : ''}${l.target.title}</a>`}
+        <div class="small muted">${l.dir === 'in' ? 'Liên kết từ mục bên kia, ' : ''}${l.created_by_name || ''}, ${fmtDateTime(l.created_at)}${l.note ? `, ${l.note}` : ''}</div></div>
+      ${(l.created_by === store.me.id || x.requester_id === store.me.id || store.can('*')) ? html`<button class="btn xs ghost" data-link-del="${l.id}" title="Bỏ liên kết">${icon('x', 'sm')}</button>` : ''}</div>`)}</div>`
+    : html`<div class="muted small" style="padding:8px 16px">Chưa liên kết với đề xuất, công việc hoặc phiếu quy trình nào</div>`}</div></div>`;
+}
+
+/**
+ * Khối ký điện tử dùng chung (đề xuất, phiếu quy trình): hồ sơ ký đã tạo, tệp đính kèm (khóa / mở khóa, trình ký).
+ * o: { base: '/requests/12', entity, entityId, docs, locked, canCreate, canLock, note }
+ */
+export function esignCardHtml(o) {
+  const docs = o.docs || [];
+  return html`<div class="card" data-esign-card><div class="card-head">${icon('edit', 'sm')}<h3>Ký điện tử (${docs.length})</h3></div><div class="card-body">
+    ${o.note ? html`<div class="small muted mb">${o.note}</div>` : ''}
+    ${docs.length ? html`<div class="list mb">${docs.map((d) => html`<div class="list-item"><div class="grow" style="min-width:0">
+      <a href="#${d.link}">${d.code}</a> ${badge(d.status_label, ESIGN_COLOR[d.status] || 'gray')}<div class="small">${d.title}</div>
+      <div class="small muted">${d.signers.map((s) => `${s.name}: ${s.status_label}`).join(', ')}</div></div>
+      ${d.my_turn ? html`<button class="btn sm primary" data-esign-sign="${d.id}">${icon('edit', 'sm')} ${o.signLabel || 'Ký'}</button>` : ''}</div>`)}</div>` : ''}
+    <div class="small bold mb">Tệp đính kèm</div><div data-esign-files class="small muted">Đang tải…</div>
+    <div class="small muted mt">Chỉ trình ký tệp PDF đã khóa; tệp đã khóa không xóa được.</div></div></div>`;
+}
+export function bindEsign(el, o) {
+  const box = $('[data-esign-files]', el);
+  if (!box) return;
+  const lockedSet = new Set((o.locked || []).map((x) => x.file_id));
+  (async () => {
+    let list = [];
+    try { list = await api.get('/files', { entity: o.entity, entity_id: o.entityId }); } catch (e) { box.textContent = e.message; return; }
+    box.classList.remove('muted');
+    box.innerHTML = String(list.length ? html`<div class="files-list">${list.map((f) => {
+      const locked = lockedSet.has(f.id); const pdf = /\.pdf$/i.test(f.original_name) || f.mime === 'application/pdf';
+      return html`<div class="file-row">${icon(locked ? 'lock' : 'paperclip', 'sm')}<a class="name" href="/api/files/${f.id}">${f.original_name}</a>
+        ${locked ? badge('Đã khóa', 'blue') : ''}
+        ${o.canLock ? html`<button class="btn xs ghost" data-lock="${f.id}" data-on="${locked ? '1' : ''}">${locked ? 'Mở khóa' : 'Khóa'}</button>` : ''}
+        ${o.canCreate && locked && pdf ? html`<button class="btn xs" data-esign-new="${f.id}">${icon('send', 'sm')} Trình ký</button>` : ''}</div>`;
+    })}</div>` : html`<span class="muted">Chưa có tệp đính kèm</span>`);
+  })();
+  on(el, 'click', '[data-lock]', async (e, b) => {
+    const want = b.dataset.on !== '1';
+    if (want && !(await confirmDialog('Khóa tệp để trình ký? Tệp đã khóa không xóa được cho đến khi mở khóa.', { okText: 'Khóa tệp' }))) return;
+    try { await api.post(`${o.base}/files/${b.dataset.lock}/lock`, { locked: want }); toast(want ? 'Đã khóa tệp' : 'Đã mở khóa tệp', 'success'); o.reload(); } catch (err) { toastError(err); }
+  });
+  on(el, 'click', '[data-esign-new]', async (e, b) => {
+    const r = await formModal({
+      title: 'Trình ký điện tử', size: 'lg', submitText: 'Trình ký',
+      intro: html`<div class="small muted">Tạo hồ sơ ký điện tử nội bộ từ tệp đã khóa. Người ký nhận thông báo, ký trên trang Ký điện tử (hoặc ngay tại đây nếu là người đang xử lý).</div>`,
+      values: { signers: o.defaultSigners || [], sign_order: 'sequential', title: o.defaultTitle || '' },
+      fields: [
+        { name: 'title', label: 'Tiêu đề hồ sơ ký', required: true, full: true, maxlength: 300 },
+        { name: 'signers', label: 'Người ký (theo thứ tự chọn)', type: 'users', required: true },
+        { name: 'sign_order', label: 'Thứ tự ký', type: 'select', required: true, options: [{ value: 'sequential', label: 'Tuần tự (lần lượt)' }, { value: 'parallel', label: 'Song song (cùng lúc)' }] },
+        { name: 'due_date', label: 'Hạn ký', type: 'date' },
+        { name: 'watchers', label: 'Người theo dõi', type: 'users' },
+      ],
+      onSubmit: (v) => api.post(`${o.base}/esign`, { file_id: Number(b.dataset.esignNew), title: v.title, signers: (v.signers || []).map((id) => ({ user_id: id, role: 'sign' })), sign_order: v.sign_order, due_date: v.due_date || null, watchers: v.watchers || [] }),
+    });
+    if (r) { toast('Đã tạo hồ sơ ký điện tử', 'success'); o.reload(); }
+  });
+  on(el, 'click', '[data-esign-sign]', async (e, b) => {
+    if (o.onSign) return o.onSign(Number(b.dataset.esignSign));
+    location.hash = `#/esign/${b.dataset.esignSign}`;
+    return null;
+  });
+}
+
+/** Hộp thoại điền thông tin người duyệt (nếu có) + ý kiến; dùng cho Duyệt và Ký và chấp thuận. */
+async function approveDialog(x, curStep, { sign = null } = {}) {
+  const meta = await getMeta();
+  const afs = (x.fields || []).filter((f) => (x.approver_fields || []).includes(f.key));
+  const intro = html`<div class="small muted">Bước “${curStep ? curStep.name : ''}”, ${x.code}: ${x.title}</div>
+    ${sign ? html`<div class="small mt">Ký điện tử hồ sơ <b>${sign.code}</b> và đồng ý duyệt bước này. Nhập mật khẩu đăng nhập để xác thực chữ ký.</div>` : ''}`;
+  let mounted = false; let box = null;
+  return formModal({
+    title: sign ? 'Ký và chấp thuận' : 'Duyệt đề xuất', size: afs.length ? 'lg' : 'sm', submitText: sign ? 'Ký và chấp thuận' : 'Đồng ý duyệt', intro,
+    values: toFormValues(afs, x.data),
+    fields: [
+      ...(afs.length ? [{ type: 'section', label: 'Thông tin người duyệt điền' }, ...toFormFields(afs, { data: x.data, filesMeta: x.files_meta })] : []),
+      { name: 'note', label: 'Ý kiến (không bắt buộc)', type: 'textarea', rows: 3, full: true },
+      ...(sign ? [{ name: 'password', label: 'Mật khẩu đăng nhập (xác thực chữ ký)', type: 'password', required: true, full: true, autocomplete: 'current-password' }] : []),
+    ],
+    onChange: (v, form) => { if (!mounted) { mounted = true; box = form.container; mountExtraFields(box, afs, { apiBase: '/requests', hasTables: meta.hasTables, data: x.data }); } },
+    onSubmit: (v, form) => {
+      if (box && box._xw && !box._xw.validate()) throw new Error('Vui lòng nhập đủ thông tin người duyệt');
+      const data = afs.length ? collectData(v, afs, form.container) : undefined;
+      if (sign) return api.post(`/requests/${x.id}/sign-approve`, { esign_doc_id: sign.id, password: v.password, note: v.note || null, data });
+      return api.post(`/requests/${x.id}/approve`, { note: v.note || null, data });
+    },
+  });
+}
+
+/** Chuyển đề xuất sang loại khác: chọn loại, ghép trường (gợi ý theo mã / tên). */
+async function convertDialog(x) {
+  const types = (await api.get('/requests/types', { usable: '1' })).filter((t) => t.id !== x.type_id);
+  if (!types.length) { toast('Không có loại đề xuất khác bạn được sử dụng', 'warning'); return null; }
+  const first = await formModal({
+    title: 'Chuyển sang loại đề xuất khác', size: 'sm', submitText: 'Tiếp tục',
+    intro: html`<div class="small muted">${['draft', 'returned'].includes(x.status) ? 'Đề xuất nháp / bị trả lại được chuyển loại ngay (giữ mã, dữ liệu được ghép theo trường).'
+      : 'Đề xuất đã gửi: hệ thống tạo đề xuất nháp mới thuộc loại đã chọn, sao chép dữ liệu và liên kết với đề xuất này.'}</div>`,
+    fields: [{ name: 'type_id', label: 'Loại đề xuất đích', type: 'select', numeric: true, required: true, full: true, options: types.map((t) => ({ value: t.id, label: `${t.group_name ? `${t.group_name}: ` : ''}${t.name}` })) }],
+  });
+  if (!first) return null;
+  const pv = await api.get(`/requests/${x.id}/convert-preview`, { type_id: first.type_id });
+  const srcOpts = [{ value: '', label: '— Không lấy dữ liệu —' }, ...pv.source_fields.map((f) => ({ value: f.key, label: f.label }))];
+  return formModal({
+    title: `Ghép trường sang loại “${pv.target.name}”`, size: 'lg', submitText: pv.mode === 'inplace' ? 'Chuyển loại' : 'Tạo đề xuất mới',
+    intro: html`<div class="small muted">Chọn trường của đề xuất hiện tại để lấy dữ liệu cho từng trường của loại mới. Giá trị không phù hợp kiểu trường sẽ bị bỏ qua.</div>`,
+    values: { title: x.title, ...Object.fromEntries(Object.entries(pv.mapping).map(([k, v]) => [`m__${k}`, v || ''])) },
+    fields: [{ name: 'title', label: 'Tiêu đề', required: true, full: true },
+      ...pv.target.fields.map((f) => ({ name: `m__${f.key}`, label: f.label, type: 'select', options: srcOpts }))],
+    onSubmit: (v) => api.post(`/requests/${x.id}/convert`, { type_id: pv.target.id, title: v.title, mapping: Object.fromEntries(pv.target.fields.map((f) => [f.key, v[`m__${f.key}`] || null])) }),
+  });
+}
+
+/** Quản lý mẫu in Word (dùng chung): danh sách, tải mẫu gợi ý, tải lên mẫu mới, bật / tắt, xóa, danh sách biến. */
+export async function printTemplatesDialog({ title, listUrl, sampleUrl, createUrl, itemUrl, allowComments = false }) {
+  const m = modal({ title, size: 'lg', body: html`<div data-pt>${loading()}</div>`, footer: html`<button class="btn" data-close>Đóng</button>` });
+  const host = $('[data-pt]', m.el);
+  async function load() {
+    let d;
+    try { d = await api.get(listUrl); } catch (e) { host.innerHTML = String(html`<div class="text-danger small">${e.message}</div>`); return; }
+    const groups = [...new Set(d.vars.map((v) => v.group))];
+    host.innerHTML = String(html`<div class="row wrap mb"><a class="btn sm" href="/api${sampleUrl}">${icon('download', 'sm')} Tải mẫu gợi ý (.docx)</a>
+      <label class="btn sm primary">${icon('upload', 'sm')} Tải lên mẫu mới<input type="file" accept=".docx" hidden data-pt-up></label></div>
+      ${d.templates.length ? html`<div class="table-wrap mb"><table class="table"><thead><tr><th>Tên mẫu</th><th>Tệp</th>${allowComments ? html`<th>In kèm thảo luận</th>` : ''}<th>Trạng thái</th><th></th></tr></thead><tbody>
+        ${d.templates.map((t) => html`<tr><td class="bold">${t.name}<div class="small muted">${t.description || ''}</div></td><td class="small"><a href="/api/files/${t.file_id}">${t.original_name || 'mau.docx'}</a></td>
+          ${allowComments ? html`<td><label class="check small"><input type="checkbox" data-pt-cm="${t.id}" ${t.include_comments ? raw('checked') : ''}> Có</label></td>` : ''}
+          <td>${t.is_active ? badge('Đang dùng', 'green') : badge('Tạm ngừng', 'gray')}</td>
+          <td class="nowrap"><button class="btn xs ghost" data-pt-toggle="${t.id}" data-on="${t.is_active ? '1' : ''}">${t.is_active ? 'Tạm ngừng' : 'Dùng lại'}</button>
+            <button class="btn xs ghost" data-pt-del="${t.id}" title="Xóa mẫu">${icon('trash', 'sm')}</button></td></tr>`)}</tbody></table></div>`
+    : html`<div class="muted small mb">Chưa có mẫu in. Tải mẫu gợi ý về, chỉnh sửa trong Word rồi tải lên.</div>`}
+      <details><summary class="small bold" style="cursor:pointer">Danh sách biến dùng trong mẫu (${d.vars.length})</summary>
+        <div class="small muted mt">Viết biến trong cặp ngoặc nhọn kép trong tệp Word. Biến bắt đầu bằng # dùng cho dòng bảng lặp: đặt biến mở ở ô đầu và biến đóng (dấu /) ở ô cuối của cùng một dòng bảng. Biến ma_qr chèn ảnh mã QR dẫn tới hồ sơ.</div>
+        ${groups.map((g) => html`<div class="section-title mt">${g}</div><div class="detail-grid">${d.vars.filter((v) => v.group === g).map((v) => html`<div class="k"><code>${v.var}</code></div><div class="small">${v.label}</div>`)}</div>`)}</details>`);
+  }
+  on(host, 'change', '[data-pt-up]', async (e, inp) => {
+    const f = inp.files[0]; inp.value = '';
+    if (!f) return;
+    const name = await promptDialog({ title: 'Tên mẫu in', label: 'Tên mẫu', value: f.name.replace(/\.docx$/i, ''), required: true });
+    if (!name) return;
+    try {
+      const up = await api.upload([f]);
+      const r = await api.post(createUrl, { name, file_id: up[0].id });
+      toast(r.unknown && r.unknown.length ? `Đã thêm mẫu. Biến chưa nhận diện: ${r.unknown.join(', ')}` : 'Đã thêm mẫu in', r.unknown && r.unknown.length ? 'warning' : 'success', 7000);
+      load();
+    } catch (err) { toastError(err); }
+  });
+  on(host, 'click', '[data-pt-toggle]', async (e, b) => { try { await api.put(itemUrl(b.dataset.ptToggle), { is_active: b.dataset.on !== '1' }); load(); } catch (err) { toastError(err); } });
+  on(host, 'change', '[data-pt-cm]', async (e, c) => { try { await api.put(itemUrl(c.dataset.ptCm), { include_comments: c.checked }); toast('Đã cập nhật', 'success', 1500); } catch (err) { toastError(err); } });
+  on(host, 'click', '[data-pt-del]', async (e, b) => {
+    if (!(await confirmDialog('Xóa mẫu in này?', { danger: true, okText: 'Xóa' }))) return;
+    try { await api.del(itemUrl(b.dataset.ptDel)); load(); } catch (err) { toastError(err); }
+  });
+  load();
+}
+
+/** Quản lý nhãn theo nhóm đề xuất. */
+async function labelsDialog(groups) {
+  const m = modal({ title: 'Nhãn theo nhóm đề xuất', size: 'lg', body: html`<div data-lb>${loading()}</div>`, footer: html`<button class="btn" data-close>Đóng</button>` });
+  const host = $('[data-lb]', m.el);
+  async function load() {
+    const list = await api.get('/requests/labels');
+    const gs = ['', ...groups];
+    host.innerHTML = String(html`<div class="small muted mb">Nhãn gắn với một nhóm (danh mục) đề xuất; nhãn “Dùng chung” áp dụng cho mọi nhóm. Người đề xuất, người duyệt gắn nhãn trên đề xuất; danh sách lọc được theo nhãn.</div>
+      ${gs.map((g) => html`<div class="section-title mt">${g || 'Dùng chung mọi nhóm'}</div><div class="row wrap mb">${list.filter((l) => (l.group_name || '') === g).map((l) => html`<span class="badge ${l.color}" style="gap:6px">${l.name} <span class="muted">(${l.used})</span>
+        <button class="btn xs ghost" data-lb-del="${l.id}" title="Xóa nhãn">${icon('x', 'sm')}</button></span>`)}
+        <button class="btn xs" data-lb-add="${g}">${icon('plus', 'sm')} Thêm nhãn</button></div>`)}`);
+  }
+  on(host, 'click', '[data-lb-add]', async (e, b) => {
+    const r = await formModal({ title: 'Thêm nhãn', size: 'sm', values: { color: 'blue' },
+      fields: [{ name: 'name', label: 'Tên nhãn', required: true, maxlength: 60, full: true }, { name: 'color', label: 'Màu', type: 'select', required: true, options: Object.entries(LABEL_COLORS).map(([k, l]) => ({ value: k, label: l })) }],
+      onSubmit: (v) => api.post('/requests/labels', { ...v, group_name: b.dataset.lbAdd }) });
+    if (r) load();
+  });
+  on(host, 'click', '[data-lb-del]', async (e, b) => {
+    if (!(await confirmDialog('Xóa nhãn này? Nhãn sẽ được gỡ khỏi các đề xuất đã gắn.', { danger: true, okText: 'Xóa' }))) return;
+    try { await api.del(`/requests/labels/${b.dataset.lbDel}`); load(); } catch (err) { toastError(err); }
+  });
+  load();
+}
+
 function stepClass(s) {
   return { approved: 'done', pending: 'current', rejected: 'rejected', returned: 'rejected' }[s.status] || '';
 }
@@ -597,6 +1398,7 @@ function printSheet(x) {
 }
 
 async function detailPage(el, ctx) {
+  loadCss('/css/m-requests.css');
   const x = await api.get(`/requests/${ctx.params.id}`);
   ctx.setTitle(`${reqLabel(x)} – ${x.title}`);
   const p = x.perm;
@@ -612,7 +1414,8 @@ async function detailPage(el, ctx) {
       <button class="btn danger" data-act="reject">${icon('x', 'sm')} Từ chối</button>` : '',
     p.edit ? html`<button class="btn" data-act="edit">${icon('edit', 'sm')} Sửa</button>` : '',
     p.submit ? html`<button class="btn primary" data-act="submit">${icon('send', 'sm')} ${x.status === 'returned' ? 'Gửi lại' : 'Gửi duyệt'}</button>` : '',
-    x.status !== 'draft' ? html`<button class="btn" data-act="print" title="In phiếu đề xuất">${icon('printer', 'sm')} In phiếu</button>` : '',
+    x.status !== 'draft' && p.print ? html`<button class="btn" data-act="print" title="In phiếu đề xuất">${icon('printer', 'sm')} In phiếu</button>` : '',
+    x.status !== 'draft' && p.print && (x.print_templates || []).length ? html`<button class="btn" data-act="print-docx" title="In theo mẫu Word của loại đề xuất">${icon('file', 'sm')} In mẫu Word</button>` : '',
     html`<button class="btn ghost" data-act="more">${icon('more')}</button>`,
   ];
   const banner = x.status === 'returned' && x.decided_note ? html`<div class="card card-body mb" style="border-left:4px solid var(--warning)">${icon('undo', 'sm')} <b>Đề xuất bị trả lại để bổ sung:</b> ${x.decided_note}
@@ -635,7 +1438,7 @@ async function detailPage(el, ctx) {
   ${overdueBanner}${banner}
   ${cur.length ? html`<div class="card card-body mb">${progressSteps(cur)}</div>` : ''}
   <div class="grid side"><div class="stack">
-    <div class="card"><div class="card-head">${icon('file-text', 'sm')}<h3>Nội dung đề xuất</h3></div><div class="card-body">${dataGrid(x.fields, x.data)}</div></div>
+    <div class="card"><div class="card-head">${icon('file-text', 'sm')}<h3>Nội dung đề xuất</h3></div><div class="card-body">${dataGrid(x.fields, x.data, { filesMeta: x.files_meta })}</div></div>
     <div class="card"><div class="card-head">${icon('git-merge', 'sm')}<h3>Luồng phê duyệt${x.round > 1 ? ` (vòng ${x.round})` : ''}</h3></div><div class="card-body">
       ${cur.length ? cur.map(stepBlock) : html`<div class="muted small">Đề xuất chưa gửi — luồng duyệt được xác định khi gửi.</div>`}
       ${oldRounds.length ? html`<details class="mt"><summary class="small muted" style="cursor:pointer">Các vòng duyệt trước (${oldRounds.length})</summary>
@@ -653,10 +1456,13 @@ async function detailPage(el, ctx) {
       <div class="k">Ngày gửi</div><div>${x.submitted_at ? fmtDateTime(x.submitted_at) : '—'}</div>
       ${x.decided_at ? html`<div class="k">Kết thúc</div><div>${fmtDateTime(x.decided_at)}</div>` : ''}
       <div class="k">Mức độ</div><div>${x.urgent ? badge('Khẩn', 'red') : 'Bình thường'}</div>
+      <div class="k">Nhãn</div><div>${(x.labels || []).length ? x.labels.map((l) => badge(l.name, l.color)) : html`<span class="muted">—</span>`}${p.labels ? html` <button class="btn xs ghost" data-act="labels" title="Gắn nhãn">${icon('edit', 'sm')}</button>` : ''}</div>
       <div class="k">Người theo dõi</div><div>${x.followers.length ? avatars(x.followers, 8) : html`<span class="muted">—</span>`}
         ${p.followers ? html` <button class="btn xs ghost" data-act="followers">${icon('edit', 'sm')}</button>` : ''}</div>
     </div></div>
     <div class="card card-body" data-files></div>
+    ${linksCardHtml(x)}
+    ${p.esign || (x.esign_docs || []).length ? esignCardHtml({ docs: x.esign_docs, signLabel: p.approve ? 'Ký và chấp thuận' : 'Ký', note: p.esign ? 'Khóa tệp PDF cần ký rồi bấm “Trình ký”. Người duyệt đang đến lượt đồng thời là người ký có thể “Ký và chấp thuận” ngay tại đây.' : '' }) : ''}
     ${store.hasModule('tasks') && (p.task || (x.tasks || []).length) ? html`<div class="card"><div class="card-head">${icon('check-square', 'sm')}<h3>Công việc thực hiện đề xuất</h3>
       ${p.task ? html`<div class="actions"><button class="btn sm" data-act="task">${icon('plus', 'sm')} Tạo công việc</button></div>` : ''}</div>
       <div class="card-body tight">${(x.tasks || []).length ? html`<div class="list">${x.tasks.map((t) => (t.hidden ? html`<div class="list-item muted small">${t.title}</div>`
@@ -669,17 +1475,56 @@ async function detailPage(el, ctx) {
 
   if (x.status !== 'draft') mountComments($('[data-comments]', el), { entity: 'request', entityId: x.id });
   else $('[data-comments]', el).innerHTML = String(html`<div class="small muted">${icon('message', 'sm')} Trao đổi được mở sau khi gửi đề xuất.</div>`);
-  mountAttachments($('[data-files]', el), { entity: 'request', entityId: x.id, canUpload: p.attach });
+  mountAttachments($('[data-files]', el), { entity: 'request', entityId: x.id, canUpload: p.attach, onChange: () => { const c = $('[data-esign-card]', el); if (c) reload(); } });
 
   const act = async (fn, okMsg) => { try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg, 'success'); reload(); } catch (e) { toastError(e); } };
+  // Ký điện tử: khóa tệp, trình ký, ký và chấp thuận (người duyệt đang đến lượt) hoặc mở trang ký
+  const roundApprovers = [...new Set(cur.flatMap((s) => s.approvers.filter((a) => !['skipped', 'transferred', 'forwarded'].includes(a.status)).map((a) => a.user_id)))];
+  bindEsign(el, {
+    base: `/requests/${x.id}`, entity: 'request', entityId: x.id, locked: x.locked_files, canLock: p.lock_files, canCreate: p.esign, reload,
+    defaultSigners: roundApprovers, defaultTitle: `${x.code || 'Đề xuất'}: ${x.title}`.slice(0, 300),
+    onSign: async (docId) => {
+      const d = (x.esign_docs || []).find((y) => y.id === docId);
+      if (!p.approve) { ctx.navigate(`/esign/${docId}`); return; }
+      const r = await approveDialog(x, curStep, { sign: d });
+      if (r) { toast(r.final ? 'Đã ký và phê duyệt đề xuất' : 'Đã ký và duyệt bước', 'success'); reload(); }
+    },
+  });
+  // Liên kết
+  on(el, 'click', '[data-act=link-add]', async () => {
+    const t = await pickLinkTarget({ title: 'Liên kết đề xuất với', types: ['request', ...(store.hasModule('tasks') ? ['task'] : []), ...(store.hasModule('workflow') ? ['workflow_job'] : [])] });
+    if (t) act(() => api.post(`/requests/${x.id}/links`, t), 'Đã liên kết');
+  });
+  on(el, 'click', '[data-link-del]', async (e, b) => {
+    if (await confirmDialog('Bỏ liên kết này?', { okText: 'Bỏ liên kết' })) act(() => api.del(`/requests/${x.id}/links/${b.dataset.linkDel}`), 'Đã bỏ liên kết');
+  });
+  // Nhãn
+  on(el, 'click', '[data-act=labels]', async () => {
+    const list = await api.get('/requests/labels', { group: x.group_name || '' });
+    if (!list.length) { toast('Nhóm đề xuất này chưa có nhãn. Người quản lý loại đề xuất tạo nhãn ở trang Loại đề xuất.', 'warning', 6000); return; }
+    const r = await formModal({
+      title: 'Gắn nhãn đề xuất', size: 'sm', values: { label_ids: (x.labels || []).map((l) => String(l.id)) },
+      fields: [{ name: 'label_ids', label: `Nhãn của nhóm “${x.group_name || 'Khác'}”`, type: 'checks', options: list.map((l) => ({ value: l.id, label: l.name })) }],
+      onSubmit: (v) => api.put(`/requests/${x.id}/labels`, { label_ids: (v.label_ids || []).map(Number) }),
+    });
+    if (r) { toast('Đã cập nhật nhãn', 'success'); reload(); }
+  });
+  // In theo mẫu Word
+  on(el, 'click', '[data-act=print-docx]', (e, b) => dropdownMenu(b, x.print_templates.map((t) => ({ label: t.name, icon: 'download', onClick: () => download(`/api/requests/${x.id}/print/${t.id}`) }))));
+  const convert = async () => { const r = await convertDialog(x); if (r) { toast(r.mode === 'inplace' ? 'Đã chuyển loại đề xuất' : 'Đã tạo đề xuất nháp thuộc loại mới', 'success'); ctx.navigate(`/requests/${r.id}`); } };
+  const transferStep = async () => {
+    const r = await formModal({
+      title: 'Giao bước cho người khác duyệt', size: 'sm', submitText: 'Giao bước',
+      intro: html`<div class="small muted">Toàn bộ lượt duyệt đang chờ của bước “${curStep ? curStep.name : ''}” chuyển cho người được chọn; người đó trở thành người duyệt duy nhất của bước.</div>`,
+      fields: [{ name: 'user_id', label: 'Giao cho', type: 'user', required: true, full: true, filter: (u) => u.id !== x.requester_id },
+        { name: 'note', label: 'Ghi chú', type: 'textarea', rows: 2, full: true }],
+      onSubmit: (v) => api.post(`/requests/${x.id}/transfer-step`, v),
+    });
+    if (r) { toast('Đã giao bước cho người khác', 'success'); reload(); }
+  };
   on(el, 'click', '[data-star]', (e, b) => toggleStar(b, { withText: true }));
   on(el, 'click', '[data-act=approve]', async () => {
-    const r = await formModal({
-      title: 'Duyệt đề xuất', size: 'sm', submitText: 'Đồng ý duyệt',
-      intro: html`<div class="small muted">Bước “${curStep ? curStep.name : ''}” — ${x.code}: ${x.title}</div>`,
-      fields: [{ name: 'note', label: 'Ý kiến (không bắt buộc)', type: 'textarea', rows: 3, full: true }],
-      onSubmit: (v) => api.post(`/requests/${x.id}/approve`, v),
-    });
+    const r = await approveDialog(x, curStep);
     if (r) {
       toast(r.final ? 'Đề xuất đã được phê duyệt' : r.stepDone ? 'Đã duyệt, chuyển bước tiếp theo'
         : r.nextApprover ? 'Đã duyệt — chuyển lượt cho người duyệt kế tiếp trong bước' : 'Đã duyệt — chờ người duyệt khác cùng bước', 'success');
@@ -754,6 +1599,9 @@ async function detailPage(el, ctx) {
   on(el, 'click', '[data-act=more]', (e, b) => dropdownMenu(b, [
     p.approve ? { label: 'Chuyển tiếp người duyệt', icon: 'arrow-right', onClick: forward } : null,
     p.approve ? { label: 'Bổ sung người duyệt', icon: 'users', onClick: addApprovers } : null,
+    p.transfer_step ? { label: 'Giao bước cho người khác', icon: 'user-check', onClick: transferStep } : null,
+    p.link ? { label: 'Liên kết với đề xuất, công việc, phiếu', icon: 'link', onClick: () => $('[data-act=link-add]', el).click() } : null,
+    p.convert ? { label: 'Chuyển sang loại đề xuất khác', icon: 'refresh', onClick: convert } : null,
     p.followers ? { label: 'Người theo dõi', icon: 'eye', onClick: editFollowers } : null,
     p.task ? { label: 'Tạo công việc từ đề xuất', icon: 'check-square', onClick: createTask } : null,
     { label: 'Tạo đề xuất tương tự', icon: 'copy', onClick: async () => {
@@ -780,6 +1628,7 @@ async function detailPage(el, ctx) {
 // Quản lý loại đề xuất
 // =====================================================================================================================
 async function typesPage(el, ctx) {
+  loadCss('/css/m-requests.css');
   ctx.setTitle('Loại đề xuất');
   const meta = await getMeta();
   const manage = meta.canManageTypes;
@@ -803,6 +1652,7 @@ async function typesPage(el, ctx) {
     actions: manage ? html`<button class="btn" data-act="load-base" title="Nạp 12 loại đề xuất theo cấu hình Base Request đang dùng">${icon('download', 'sm')} Nạp mẫu loại đề xuất theo Base</button>
       <button class="btn" data-act="sla" title="Đánh dấu bước quá hạn và nhắc người duyệt ngay">${icon('clock', 'sm')} Kiểm tra quá hạn</button>
       <button class="btn" data-act="replace" title="Chuyển các lượt duyệt đang chờ của một người (nghỉ việc, chuyển công tác) sang người khác">${icon('users', 'sm')} Thay thế người duyệt</button>
+      <button class="btn" data-act="labels" title="Nhãn gắn cho đề xuất theo từng nhóm">${icon('flag', 'sm')} Nhãn theo nhóm</button>
       <a class="btn primary" href="#/requests/types/new">${icon('plus', 'sm')} Thêm loại đề xuất</a>` : '',
   })}
   ${rows.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Loại đề xuất</th><th>Biểu mẫu</th><th>Luồng duyệt</th><th class="num">Đã gửi</th><th>Trạng thái</th>${manage ? html`<th></th>` : ''}</tr></thead><tbody>
@@ -850,6 +1700,7 @@ async function typesPage(el, ctx) {
     } catch (e) { toastError(e); }
   });
   on(el, 'click', '[data-act=replace]', () => replaceApproverDialog());
+  on(el, 'click', '[data-act=labels]', () => labelsDialog(cats.map((c) => c.name).filter((n) => n !== 'Khác')));
   on(el, 'click', '[data-more]', (e, b) => {
     const t = rows.find((x) => x.id === Number(b.dataset.more));
     dropdownMenu(b, [
@@ -857,7 +1708,8 @@ async function typesPage(el, ctx) {
       { label: t.is_active ? 'Ngừng sử dụng' : 'Sử dụng lại', icon: t.is_active ? 'lock' : 'unlock', onClick: async () => {
         try { await api.put(`/requests/types/${t.id}`, { is_active: !t.is_active }); toast('Đã cập nhật', 'success'); reload(); } catch (err) { toastError(err); }
       } },
-      { label: 'Xem trước biểu mẫu', icon: 'eye', onClick: () => previewForm(t.name, t.fields) },
+      { label: 'Xem trước biểu mẫu', icon: 'eye', onClick: () => previewForm(t.name, t.fields, { hasTables: meta.hasTables }) },
+      { label: 'Mẫu in Word', icon: 'printer', onClick: () => printTemplatesDialog({ title: `Mẫu in Word: ${t.name}`, listUrl: `/requests/types/${t.id}/print-templates`, sampleUrl: `/requests/types/${t.id}/print-templates/sample`, createUrl: `/requests/types/${t.id}/print-templates`, itemUrl: (pid) => `/requests/print-templates/${pid}` }) },
       { sep: true },
       { label: 'Xóa loại đề xuất', icon: 'trash', danger: true, onClick: async () => {
         if (!(await confirmDialog(`Xóa loại đề xuất “${t.name}”? Các đề xuất đã lập vẫn được lưu.`, { danger: true, okText: 'Xóa' }))) return;
@@ -913,10 +1765,12 @@ async function replaceApproverDialog() {
  * Trình thiết kế luồng duyệt: các bước, loại người duyệt (quản lý trực tiếp, cố định, vai trò, người đề xuất tự chọn…),
  * chế độ tuần tự/song song, SLA (giờ làm việc), điều kiện theo trường và theo phòng/tổ người đề xuất, ghi chú cấu hình.
  */
-function stepsDesigner(host, initial, { getFields, meta }) {
+function stepsDesigner(host, initial, { getFields, meta, onChange }) {
   const MULTI = ['users', 'role', 'flexible'];
+  const genKey = () => `b${Math.random().toString(16).slice(2, 10)}`;
+  let condEditors = [];
   const state = (initial || []).map((s) => ({
-    ...s, condition: s.condition ? { ...s.condition } : null,
+    ...s, key: s.key || genKey(), cond: s.cond || null, condition: s.condition ? { ...s.condition } : null,
     dept_condition: s.dept_condition ? { op: s.dept_condition.op || 'in', ids: [...(s.dept_condition.ids || [])] } : null,
     user_ids: [...(s.user_ids || [])], candidates: [...(s.candidates || [])],
     mode: s.mode || (s.approver_type === 'role' ? 'any' : 'sequential'),
@@ -924,6 +1778,7 @@ function stepsDesigner(host, initial, { getFields, meta }) {
   let pickers = [];
   const sync = () => {
     state.forEach((s, i) => {
+      if (condEditors[i]) s.cond = condEditors[i].getValue();
       const p = pickers[i];
       if (!p) return;
       if (s.approver_type === 'user') s.user_id = p.getValue();
@@ -975,6 +1830,8 @@ function stepsDesigner(host, initial, { getFields, meta }) {
           ${s.condition && s.condition.field && !cf ? html`<option value="${s.condition.field}" selected>${s.condition.field} (không còn trong biểu mẫu)</option>` : ''}</select>
         ${s.condition && s.condition.field ? html`<select data-k="cond_op" style="width:auto">${ops.map((o) => html`<option value="${o}" ${s.condition.op === o ? raw('selected') : ''}>${OPS[o]}</option>`)}</select>${condValue(s, cf)}` : ''}</div>
       ${deptBox(s)}
+      <details class="small" style="margin-top:6px" ${s.cond ? raw('open') : ''}><summary style="cursor:pointer">${icon('filter', 'sm')} Điều kiện nâng cao: kết hợp VÀ / HOẶC theo nhóm (trường, công thức, phòng/tổ người đề xuất)</summary>
+        <div class="muted" style="margin:4px 0">Bước chỉ áp dụng khi thỏa cả điều kiện ở trên và điều kiện nâng cao. Điều kiện theo trường do người duyệt điền được xét khi đến bước.</div><div data-ct="${i}"></div></details>
       <div class="row wrap small" style="margin-top:6px"><span class="muted">${icon('message', 'sm')} Ghi chú cấu hình:</span>
         <input data-k="note" value="${s.note || ''}" placeholder="VD: cần Phòng HCTH xác nhận" style="flex:1;min-width:220px"></div></div>`;
   }
@@ -991,13 +1848,13 @@ function stepsDesigner(host, initial, { getFields, meta }) {
       else if (s.approver_type === 'users') pickers[i] = userPicker(h, { multi: true, value: s.user_ids, placeholder: 'Chọn những người duyệt…' });
       else if (s.approver_type === 'flexible') pickers[i] = userPicker(h, { multi: true, value: s.candidates, placeholder: 'Thêm người vào danh sách lựa chọn…' });
     });
+    condEditors = state.map((s, i) => { const h = $(`[data-ct="${i}"]`, host); return h ? condTreeEditor(h, s.cond, { getFields, kinds: ['field', 'expr', 'dept'] }) : null; });
   }
   const idxOf = (t) => Number(t.closest('[data-si]').dataset.si);
   host.addEventListener('input', (e) => {
     const k = e.target.dataset.k; if (!k || !e.target.closest('[data-si]')) return;
     const s = state[idxOf(e.target)];
-    if (k === 'name') s.name = e.target.value;
-    else if (k === 'note') s.note = e.target.value;
+    if (k === 'name') { s.name = e.target.value; if (onChange) onChange(); } else if (k === 'note') s.note = e.target.value;
     else if (k === 'sla_hours') s.sla_hours = e.target.value;
     else if (k === 'max') s.max = e.target.value;
     else if (k === 'cond_value' && s.condition) s.condition.value = e.target.value;
@@ -1032,18 +1889,19 @@ function stepsDesigner(host, initial, { getFields, meta }) {
     else if (k === 'cond_value' && s.condition) s.condition.value = e.target.value;
   });
   on(host, 'click', '[data-sd-add]', () => {
-    sync(); state.push({ name: '', approver_type: 'direct_manager', mode: 'sequential', condition: null, dept_condition: null, user_ids: [], candidates: [] });
-    render(); const ins = $$('[data-k=name]', host); if (ins.length) ins[ins.length - 1].focus();
+    sync(); state.push({ key: genKey(), name: '', approver_type: 'direct_manager', mode: 'sequential', condition: null, cond: null, dept_condition: null, user_ids: [], candidates: [] });
+    render(); if (onChange) onChange(); const ins = $$('[data-k=name]', host); if (ins.length) ins[ins.length - 1].focus();
   });
   on(host, 'click', '[data-sd-mv]', (e, b) => {
     sync(); const i = idxOf(b); const j = i + Number(b.dataset.sdMv);
     if (j < 0 || j >= state.length) return;
     [state[i], state[j]] = [state[j], state[i]]; render();
   });
-  on(host, 'click', '[data-sd-del]', (e, b) => { sync(); state.splice(idxOf(b), 1); render(); });
+  on(host, 'click', '[data-sd-del]', (e, b) => { sync(); state.splice(idxOf(b), 1); render(); if (onChange) onChange(); });
   render();
   return {
     refresh: render,
+    list: () => state.map((s) => ({ key: s.key, name: s.name })),
     getSteps: () => {
       sync();
       return state.map((s) => {
@@ -1069,6 +1927,7 @@ function stepsDesigner(host, initial, { getFields, meta }) {
           o.condition = { field: s.condition.field, op: s.condition.op, value: v };
         }
         if (s.dept_condition) o.dept_condition = { op: s.dept_condition.op, ids: [...s.dept_condition.ids] };
+        if (s.cond) o.cond = s.cond;
         if (s.note && String(s.note).trim()) o.note = String(s.note).trim();
         return o;
       });
@@ -1094,7 +1953,34 @@ function checkSteps(st) {
   return null;
 }
 
+/** Người theo dõi theo điều kiện: các quy tắc { cond, user_ids }. */
+function condFollowersEditor(host, initial, { getFields }) {
+  let rules = (initial || []).map((r) => ({ cond: r.cond || null, user_ids: [...(r.user_ids || [])] }));
+  let eds = [];
+  const sync = () => eds.forEach((e, i) => { if (e && rules[i]) { rules[i].cond = e.ct.getValue(); rules[i].user_ids = e.up.getValue(); } });
+  function render() {
+    host.innerHTML = String(html`${rules.length ? '' : html`<div class="small muted mb">Chưa có quy tắc. VD: khi “Số tiền dự trù” lớn hơn 50.000.000 đồng thì thêm Phụ trách kế toán theo dõi.</div>`}
+      ${rules.map((r, i) => html`<div class="card card-body mb" data-cf="${i}" style="padding:8px 10px"><div class="row"><b class="small">Quy tắc ${i + 1}</b>
+        <button type="button" class="btn xs ghost ml-auto" data-cf-del="${i}">${icon('trash', 'sm')} Bỏ quy tắc</button></div>
+        <div class="small muted">Khi thỏa điều kiện:</div><div data-cf-cond="${i}"></div><div class="small muted" style="margin-top:6px">thì thêm người theo dõi:</div><div data-cf-users="${i}"></div></div>`)}
+      <button type="button" class="btn xs" data-cf-add>${icon('plus', 'sm')} Thêm quy tắc</button>`);
+    eds = rules.map((r, i) => ({
+      ct: condTreeEditor($(`[data-cf-cond="${i}"]`, host), r.cond, { getFields, kinds: ['field', 'expr', 'dept'] }),
+      up: userPicker($(`[data-cf-users="${i}"]`, host), { multi: true, value: r.user_ids, placeholder: 'Chọn người theo dõi…' }),
+    }));
+  }
+  on(host, 'click', '[data-cf-add]', () => { sync(); rules.push({ cond: null, user_ids: [] }); render(); });
+  on(host, 'click', '[data-cf-del]', (e, b) => { sync(); rules.splice(Number(b.dataset.cfDel), 1); render(); });
+  render();
+  return {
+    refresh: () => { sync(); render(); },
+    getValue: () => { sync(); return rules.filter((r) => r.user_ids.length).map((r) => ({ cond: r.cond, user_ids: r.user_ids })); },
+    validate: () => { sync(); const bad = rules.findIndex((r) => !r.user_ids.length || !r.cond); return bad >= 0 ? `Quy tắc người theo dõi thứ ${bad + 1}: cần chọn điều kiện và người theo dõi` : null; },
+  };
+}
+
 async function typeEditPage(el, ctx) {
+  loadCss('/css/m-requests.css');
   const meta = await getMeta();
   if (!meta.canManageTypes) { el.innerHTML = String(html`<div class="card">${empty('Bạn không có quyền quản lý loại đề xuất', 'lock')}</div>`); return; }
   const isNew = ctx.params.id === 'new';
@@ -1113,6 +1999,7 @@ async function typeEditPage(el, ctx) {
     title: isNew ? 'Thêm loại đề xuất' : `Thiết kế loại đề xuất: ${t.name}`,
     sub: 'Thiết kế biểu mẫu nhập liệu, luồng phê duyệt nhiều bước, bộ đếm số phiếu',
     actions: html`<button class="btn" data-act="preview">${icon('eye', 'sm')} Xem trước biểu mẫu</button>
+      ${isNew ? '' : html`<button class="btn" data-act="print-tpls">${icon('printer', 'sm')} Mẫu in Word</button>`}
       <a class="btn" href="#/requests/types">Hủy</a><button class="btn primary" data-act="save">${icon('check', 'sm')} Lưu</button>`,
   })}
   <div class="stack">
@@ -1126,6 +2013,8 @@ async function typeEditPage(el, ctx) {
         Bước có nhiều người duyệt: tuần tự (lần lượt), song song (cùng nhận, phải đồng ý hết) hoặc một người bất kỳ. SLA tính theo giờ làm việc;
         quá SLA hệ thống đánh dấu quá hạn và nhắc người duyệt.</div>
       <div data-steps></div></div></div>
+    <div class="card"><div class="card-head">${icon('eye', 'sm')}<h3>Người theo dõi theo điều kiện</h3></div><div class="card-body">
+      <div class="small muted mb">Khi gửi đề xuất, hệ thống thêm người theo dõi theo các quy tắc dưới đây (ngoài người theo dõi mặc định và người theo dõi do người đề xuất chọn).</div><div data-condf></div></div></div>
   </div>`);
   const general = renderFields($('[data-general]', el), [
     { name: 'name', label: 'Tên loại đề xuất', required: true, maxlength: 200 },
@@ -1142,6 +2031,9 @@ async function typeEditPage(el, ctx) {
     { type: 'section', label: 'Tài liệu đính kèm' },
     { name: 'attach_label', label: 'Nhãn mục tài liệu đính kèm', placeholder: 'VD: Văn bản, File danh sách VPP', maxlength: 200 },
     { name: 'attach_required', label: 'Bắt buộc', type: 'checkbox', checkLabel: 'Bắt buộc có tệp đính kèm khi gửi' },
+    { type: 'section', label: 'Thời hạn xử lý, in phiếu' },
+    { name: 'sla_editable', label: 'SLA', type: 'checkbox', checkLabel: 'Cho phép người đề xuất đặt lại SLA (số giờ) từng bước khi lập đề xuất' },
+    { name: 'print_approved_only', label: 'In phiếu', type: 'checkbox', checkLabel: 'Chỉ cho in phiếu (kể cả mẫu Word) sau khi đề xuất được phê duyệt' },
     { type: 'section', label: 'Phạm vi sử dụng' },
     { type: 'html', html: html`<div class="small muted">Để trống cả ba mục: mọi người được lập đề xuất loại này. Chọn ít nhất một mục: chỉ người thuộc danh sách người,
       hoặc thuộc phòng/tổ đã chọn (kể cả phòng/tổ trực thuộc), hoặc có vai trò đã chọn mới được lập đề xuất.</div>` },
@@ -1149,7 +2041,7 @@ async function typeEditPage(el, ctx) {
     { name: 'allow_depts', label: 'Phòng/tổ được sử dụng', type: 'checks', options: store.depts.map((d) => ({ value: d.id, label: d.name })) },
     { name: 'allow_roles', label: 'Vai trò được sử dụng', type: 'checks', options: (meta.roles || []).filter((r) => r.code !== 'admin').map((r) => ({ value: r.code, label: r.name })) },
   ], {
-    ...t, is_active: !!t.is_active, counter_enabled: !!t.counter_enabled, attach_required: !!t.attach_required,
+    ...t, is_active: !!t.is_active, counter_enabled: !!t.counter_enabled, attach_required: !!t.attach_required, sla_editable: !!t.sla_editable, print_approved_only: !!t.print_approved_only,
     counter_pattern: t.counter_pattern || '', counter_start: t.counter_start || 1, attach_label: t.attach_label || '',
     allow_users: t.allow_users || [], allow_depts: t.allow_depts || [], allow_roles: t.allow_roles || [],
   });
@@ -1158,10 +2050,13 @@ async function typeEditPage(el, ctx) {
     gi.setAttribute('list', 'req-groups');
     gi.insertAdjacentHTML('afterend', String(html`<datalist id="req-groups">${groups.map((g) => html`<option value="${g}">`)}</datalist>`));
   }
-  let steps = null;
-  const fd = fieldDesigner($('[data-fields]', el), t.fields, { onChange: () => steps && steps.refresh() });
-  steps = stepsDesigner($('[data-steps]', el), t.steps, { getFields: fd.getFields, meta });
-  on(el, 'click', '[data-act=preview]', () => previewForm(general.getValues().name, fd.getFields()));
+  let steps = null; let fd = null; let condF = null;
+  const refreshFields = debounce(() => { if (fd) fd.refresh(); }, 600);
+  fd = fieldDesigner($('[data-fields]', el), t.fields, { meta, getSteps: () => (steps ? steps.list() : (t.steps || [])), onChange: () => { if (steps) steps.refresh(); if (condF) condF.refresh(); } });
+  steps = stepsDesigner($('[data-steps]', el), t.steps, { getFields: fd.getFields, meta, onChange: refreshFields });
+  condF = condFollowersEditor($('[data-condf]', el), t.cond_followers || [], { getFields: fd.getFields });
+  on(el, 'click', '[data-act=preview]', () => previewForm(general.getValues().name, fd.getFields(), { hasTables: meta.hasTables }));
+  on(el, 'click', '[data-act=print-tpls]', () => printTemplatesDialog({ title: `Mẫu in Word: ${t.name}`, listUrl: `/requests/types/${t.id}/print-templates`, sampleUrl: `/requests/types/${t.id}/print-templates/sample`, createUrl: `/requests/types/${t.id}/print-templates`, itemUrl: (pid) => `/requests/print-templates/${pid}` }));
   on(el, 'click', '[data-act=save]', async (e, b) => {
     const g = general.validate();
     if (!g) { toast('Vui lòng nhập tên loại đề xuất', 'warning'); return; }
@@ -1172,8 +2067,11 @@ async function typeEditPage(el, ctx) {
     const bad = checkSteps(st);
     if (bad) { toast(bad, 'warning'); return; }
     if (g.counter_pattern && !g.counter_pattern.includes('{counter}')) { toast('Mẫu số phiếu phải chứa {counter}', 'warning'); return; }
+    const cfErr = condF.validate();
+    if (cfErr) { toast(cfErr, 'warning'); return; }
     const body = {
       ...g, is_active: !!g.is_active, counter_enabled: !!g.counter_enabled, attach_required: !!g.attach_required,
+      sla_editable: !!g.sla_editable, print_approved_only: !!g.print_approved_only, cond_followers: condF.getValue(),
       counter_start: Number(g.counter_start) || 1, fields: fd.getFields(), steps: st,
       allow_users: g.allow_users || [], allow_depts: (g.allow_depts || []).map(Number), allow_roles: g.allow_roles || [],
     };
@@ -1190,6 +2088,7 @@ async function typeEditPage(el, ctx) {
 // Thống kê
 // =====================================================================================================================
 async function reportPage(el, ctx) {
+  loadCss('/css/m-requests.css');
   ctx.setTitle('Thống kê đề xuất');
   const meta = await getMeta();
   const from = ctx.query.from || `${todayStr().slice(0, 4)}-01-01`;
@@ -1204,26 +2103,31 @@ async function reportPage(el, ctx) {
   const rateCell = (r) => (r === null || r === undefined ? html`<span class="muted">—</span>`
     : html`<div style="min-width:120px">${progressBar(r, r >= 90 ? 'green' : r >= 70 ? '' : 'red')}<div class="small ${r < 70 ? 'text-danger' : 'muted'}">${fmtNum(r, 1)}%</div></div>`);
   const slaHtml = sla ? html`<div class="card mt"><div class="card-head">${icon('clock', 'sm')}<h3>Tỷ lệ duyệt đúng hạn theo SLA</h3>
-      <div class="actions"><button class="btn sm" data-act="sla-csv-type">${icon('download', 'sm')} CSV theo loại</button><button class="btn sm" data-act="sla-csv-appr">${icon('download', 'sm')} CSV theo người duyệt</button></div></div>
+      <div class="actions"><button class="btn sm" data-act="sla-csv-group">${icon('download', 'sm')} Excel theo nhóm</button><button class="btn sm" data-act="sla-csv-type">${icon('download', 'sm')} Excel theo loại</button><button class="btn sm" data-act="sla-csv-appr">${icon('download', 'sm')} Excel theo người duyệt</button></div></div>
     <div class="card-body">
       <div class="small muted mb">Chỉ tính các bước có cấu hình SLA: bước đúng hạn khi có kết quả (duyệt, từ chối, trả lại) trước hạn xử lý.
         Toàn kỳ: ${sla.totals.on_time} đúng hạn, ${sla.totals.late} trễ hạn${sla.totals.rate !== null ? `, tỷ lệ ${fmtNum(sla.totals.rate, 1)}%` : ''}, ${sla.totals.pending_overdue} bước đang quá hạn.</div>
-      ${sla.by_type.length ? html`<div class="table-wrap mb"><table class="table"><thead><tr><th>Loại đề xuất</th><th class="num">Bước có SLA</th><th class="num">Đúng hạn</th><th class="num">Trễ hạn</th>
+      ${(sla.by_group || []).length ? html`<div class="section-title mb">Tỷ lệ quá hạn theo nhóm đề xuất</div><div class="table-wrap mb"><table class="table"><thead><tr><th>Nhóm đề xuất</th><th class="num">Đề xuất đã gửi</th>
+        <th class="num">Có bước quá hạn</th><th>Tỷ lệ đề xuất quá hạn</th><th class="num">Bước có SLA</th><th class="num">Trễ hạn</th><th class="num">Đang quá hạn</th><th>Tỷ lệ bước đúng hạn</th></tr></thead><tbody>
+        ${sla.by_group.map((r) => html`<tr><td class="bold">${r.group_name}</td><td class="num">${r.requests}</td><td class="num ${r.overdue_requests ? 'text-danger' : ''}">${r.overdue_requests}</td>
+          <td>${r.overdue_pct === null ? html`<span class="muted">—</span>` : html`<div style="min-width:120px">${progressBar(r.overdue_pct, r.overdue_pct > 20 ? 'red' : '')}<div class="small muted">${fmtNum(r.overdue_pct, 1)}%</div></div>`}</td>
+          <td class="num">${r.sla_steps}</td><td class="num">${r.late}</td><td class="num ${r.pending_overdue ? 'text-danger bold' : ''}">${r.pending_overdue}</td><td>${rateCell(r.rate)}</td></tr>`)}</tbody></table></div>` : ''}
+      ${sla.by_type.length ? html`<div class="section-title mb">Theo loại đề xuất</div><div class="table-wrap mb"><table class="table"><thead><tr><th>Loại đề xuất</th><th class="num">Bước có SLA</th><th class="num">Đúng hạn</th><th class="num">Trễ hạn</th>
         <th>Tỷ lệ đúng hạn</th><th class="num">Đang chờ</th><th class="num">Đang quá hạn</th></tr></thead><tbody>
         ${sla.by_type.map((r) => html`<tr><td class="bold">${r.type_name}</td><td class="num">${r.sla_steps}</td><td class="num">${r.on_time}</td><td class="num ${r.late ? 'text-danger' : ''}">${r.late}</td>
           <td>${rateCell(r.rate)}</td><td class="num">${r.pending}</td><td class="num ${r.pending_overdue ? 'text-danger bold' : ''}">${r.pending_overdue}</td></tr>`)}</tbody></table></div>`
     : html`<div class="muted small mb">Chưa có loại đề xuất nào cấu hình SLA trong kỳ.</div>`}
       ${sla.by_approver.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Người duyệt</th><th class="num">Lượt đã xử lý</th><th class="num">Có SLA</th>
-        <th class="num">Đúng hạn</th><th class="num">Trễ hạn</th><th>Tỷ lệ đúng hạn</th><th class="num">Ủy quyền xử lý thay</th><th class="num">Phản hồi TB</th><th class="num">Đang chờ</th><th class="num">Đang quá hạn</th></tr></thead><tbody>
+        <th class="num">Đúng hạn</th><th class="num">Trễ hạn</th><th>Tỷ lệ đúng hạn</th><th class="num">SLA TB</th><th class="num">Phản hồi TB</th><th class="num">Trễ TB so với SLA</th><th class="num">Ủy quyền xử lý thay</th><th class="num">Đang chờ</th><th class="num">Đang quá hạn</th></tr></thead><tbody>
         ${sla.by_approver.map((r) => html`<tr><td>${userCell(r.user_id)}</td><td class="num">${r.actions}</td><td class="num">${r.sla_actions}</td><td class="num">${r.on_time}</td>
-          <td class="num ${r.late ? 'text-danger' : ''}">${r.late}</td><td>${rateCell(r.rate)}</td><td class="num">${r.delegated || ''}</td>
-          <td class="num nowrap">${fmtHours(r.avg_hours)}</td><td class="num">${r.pending}</td><td class="num ${r.pending_overdue ? 'text-danger bold' : ''}">${r.pending_overdue}</td></tr>`)}</tbody></table></div>` : ''}
+          <td class="num ${r.late ? 'text-danger' : ''}">${r.late}</td><td>${rateCell(r.rate)}</td><td class="num nowrap">${fmtHours(r.avg_sla_hours)}</td>
+          <td class="num nowrap">${fmtHours(r.avg_hours)}</td><td class="num nowrap ${r.avg_late_hours ? 'text-danger' : ''}">${r.avg_late_hours ? fmtHours(r.avg_late_hours) : '—'}</td><td class="num">${r.delegated || ''}</td><td class="num">${r.pending}</td><td class="num ${r.pending_overdue ? 'text-danger bold' : ''}">${r.pending_overdue}</td></tr>`)}</tbody></table></div>` : ''}
       <p class="small muted mt">Theo người duyệt: tính cho người được giao lượt duyệt; lượt do người được ủy quyền xử lý thay vẫn tính cho người giao. Thời gian phản hồi tính từ khi bước bắt đầu đến khi xử lý.</p>
     </div></div>` : '';
   el.innerHTML = String(html`${pageHead({
     crumbs: html`<a href="#/requests">Đề xuất – Phê duyệt</a>`, title: 'Thống kê đề xuất',
     sub: meta.canViewAll ? 'Toàn cơ quan' : (store.me.managedDeptIds.length ? 'Các đề xuất của phòng bạn quản lý và đề xuất bạn liên quan' : 'Các đề xuất bạn liên quan'),
-    actions: html`<button class="btn" data-act="csv">${icon('download', 'sm')} Xuất Excel (CSV)</button><button class="btn" data-act="print">${icon('printer', 'sm')} In</button>`,
+    actions: html`<button class="btn" data-act="csv">${icon('download', 'sm')} Xuất Excel</button><button class="btn" data-act="print">${icon('printer', 'sm')} In</button>`,
   })}
   <div class="filters"><label>Từ <input type="date" value="${from}" data-f="from"></label><label>Đến <input type="date" value="${to}" data-f="to"></label>
     ${meta.canViewAll || store.me.managedDeptIds.length > 1 ? html`<select data-f="department_id"><option value="">Mọi phòng</option>${store.depts.map((x) => html`<option value="${x.id}" ${String(x.id) === dept ? raw('selected') : ''}>${x.name}</option>`)}</select>` : ''}</div>
@@ -1244,9 +2148,10 @@ async function reportPage(el, ctx) {
   <p class="small muted mt">Thời gian xử lý trung bình tính từ lúc gửi đến khi có kết quả (đã duyệt / từ chối), gồm cả ngày nghỉ.</p>
   ${slaHtml}`);
   $$('[data-f]', el).forEach((i) => i.addEventListener('change', () => ctx.setQuery({ [i.dataset.f]: i.value }, { replace: true })));
-  on(el, 'click', '[data-act=csv]', () => download(`/api/requests/report${qs({ from, to, department_id: dept, format: 'csv' })}`));
-  on(el, 'click', '[data-act=sla-csv-type]', () => download(`/api/requests/report/sla${qs({ from, to, department_id: dept, format: 'csv' })}`));
-  on(el, 'click', '[data-act=sla-csv-appr]', () => download(`/api/requests/report/sla${qs({ from, to, department_id: dept, format: 'csv', by: 'approver' })}`));
+  on(el, 'click', '[data-act=csv]', () => download(`/api/requests/report${qs({ from, to, department_id: dept, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=sla-csv-type]', () => download(`/api/requests/report/sla${qs({ from, to, department_id: dept, format: 'xlsx' })}`));
+  on(el, 'click', '[data-act=sla-csv-appr]', () => download(`/api/requests/report/sla${qs({ from, to, department_id: dept, format: 'xlsx', by: 'approver' })}`));
+  on(el, 'click', '[data-act=sla-csv-group]', () => download(`/api/requests/report/sla${qs({ from, to, department_id: dept, format: 'xlsx', by: 'group' })}`));
   on(el, 'click', '[data-act=print]', () => window.print());
   const listScope = meta.canViewAll ? 'all' : (store.me.managedDeptIds.length ? 'dept' : 'mine');
   on(el, 'click', '[data-type]', (e, t) => ctx.navigate(`/requests${qs({ scope: listScope, type_id: t.dataset.type, from, to })}`));
