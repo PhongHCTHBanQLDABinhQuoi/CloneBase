@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-09 13:15**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-09 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (40 tai lieu)
+## Chi muc (63 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -26,21 +26,44 @@
 - **01-BAN-GIAO-TU-NODE-DOT3** -- `D:\code banqlda\CloneBase\platform-rust\docs\01-BAN-GIAO-TU-NODE-DOT3.md` (sua 2026-12-09)
 - **02-CHUYEN-SQLITE** -- `D:\code banqlda\CloneBase\platform-rust\docs\02-CHUYEN-SQLITE.md` (sua 2026-12-09)
 - **00-design-system** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` (sua 2026-12-09)
+- **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\assets.md` (sua 2026-12-09)
 - **automation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\automation.md` (sua 2026-12-09)
+- **AY-accessibility** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\AY-accessibility.md` (sua 2026-12-09)
+- **AZ-index-qa** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\AZ-index-qa.md` (sua 2026-12-09)
+- **booking** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\booking.md` (sua 2026-12-09)
 - **chat** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\chat.md` (sua 2026-12-09)
+- **d10-notification-templates** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d10-notification-templates.md` (sua 2026-12-09)
+- **d11-print-layouts** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d11-print-layouts.md` (sua 2026-12-09)
+- **d12-dataviz** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d12-dataviz.md` (sua 2026-12-09)
+- **d13-mobile-shell** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d13-mobile-shell.md` (sua 2026-12-09)
+- **d14-illustration-tour** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d14-illustration-tour.md` (sua 2026-12-09)
+- **d2-component-gallery** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d2-component-gallery.md` (sua 2026-12-09)
+- **d3-lark-patterns** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d3-lark-patterns.md` (sua 2026-12-09)
+- **d4-dark-mode** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d4-dark-mode.md` (sua 2026-12-09)
+- **d5-login-onboarding** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d5-login-onboarding.md` (sua 2026-12-09)
+- **d6-icons-sprite** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d6-icons-sprite.md` (sua 2026-12-09)
+- **d8-motion-spec** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d8-motion-spec.md` (sua 2026-12-09)
+- **d9-landing-variants** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d9-landing-variants.md` (sua 2026-12-09)
+- **delegation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\delegation.md` (sua 2026-12-09)
+- **docs** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\docs.md` (sua 2026-12-09)
 - **docs-wiki** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\docs-wiki.md` (sua 2026-12-09)
 - **drive-esign** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\drive-esign.md` (sua 2026-12-09)
 - **goals-okr** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\goals-okr.md` (sua 2026-12-09)
 - **kpi-dashboard** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\kpi-dashboard.md` (sua 2026-12-09)
+- **landing-redesign** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\landing-redesign.md` (sua 2026-12-09)
 - **meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\meetings.md` (sua 2026-12-09)
+- **news** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\news.md` (sua 2026-12-09)
+- **notifications-search** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\notifications-search.md` (sua 2026-12-09)
 - **onboarding-training-recruit** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\onboarding-training-recruit.md` (sua 2026-12-09)
 - **portal-workplace** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\portal-workplace.md` (sua 2026-12-09)
 - **README** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` (sua 2026-12-09)
 - **requests-approval** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\requests-approval.md` (sua 2026-12-09)
 - **shell-ui-pii-modules** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\shell-ui-pii-modules.md` (sua 2026-12-09)
 - **tables** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\tables.md` (sua 2026-12-09)
+- **tasks** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\tasks.md` (sua 2026-12-09)
 - **timeoff-attendance** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\timeoff-attendance.md` (sua 2026-12-09)
 - **ui-states-responsive** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ui-states-responsive.md` (sua 2026-12-09)
+- **workflow** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\workflow.md` (sua 2026-12-09)
 - **00-PHOI-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\00-PHOI-HOP.md` (sua 2026-12-09)
 - **ANTIGRAVITY-thiet-ke** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ANTIGRAVITY-thiet-ke.md` (sua 2026-12-09)
 - **CLAUDE2-meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\CLAUDE2-meetings.md` (sua 2026-12-09)
@@ -5466,7 +5489,7 @@ liệt kê cả tuyến đã đúng).
 
 ## [DOC] 00-design-system
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` - sua 2026-12-09 12:59
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` - sua 2026-12-09 13:53
 
 # Hệ thống Thiết kế Hợp nhất (Design System — Sẵn sàng gộp vào `DESIGN.md`)
 
@@ -5492,8 +5515,37 @@ Các biến gốc trong `DESIGN.md` (`--bg`, `--surface`, `--surface-2`, `--ink`
   --brand-border: rgba(255, 255, 255, 0.12);
   --brand-hover: rgba(255, 255, 255, 0.08);
   --brand-active: rgba(255, 255, 255, 0.14);
+  --backdrop: rgba(15, 23, 42, 0.45);
+}
+
+/* Chế độ tối (Dark Mode — WCAG AA >= 4.5:1) */
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #0f172a;
+  --surface-2: #1e293b;
+  --ink: #f8fafc;
+  --ink-soft: #cbd5e1;
+  --ink-faint: #94a3b8;
+  --border: #334155;
+  --border-strong: #475569;
+  --brand: #020617;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-ink: #0f172a;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #34d399;     --ok-soft: rgba(52, 211, 153, 0.16);
+  --warn: #fbbf24;   --warn-soft: rgba(251, 191, 36, 0.16);
+  --danger: #f87171; --danger-hover: #fca5a5; --danger-soft: rgba(248, 113, 113, 0.16);
+  --info: #60a5fa;   --info-soft: rgba(96, 165, 250, 0.16);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
 }
 ```
+
+### 1.1. Các lớp trạng thái D1 & Bảo vệ vùng nhạy cảm (sẵn sàng fold vào `DESIGN.md`)
+- Trạng thái rỗng, lỗi, cảnh báo, trường lỗi form: `.empty-state` (`.d1-empty`), `.error-banner` (`.d1-error`), `.warn-banner`, `.field-error`, `.input.is-invalid`, `.skel` (`.d1-skel`).
+- Thanh chuyển trạng thái D1 & khung mobile 375px: `.d1-bar` / `.state-bar`, `.d1-btn` / `.state-btn`, `.d1-mobile` / `.mobile-card`.
+- Khung che dữ liệu nhạy cảm: `.guard-banner`, `.slot-box`, `.slot-label`, `.slot-mask`.
+- Lớp phủ D2 & Điều hướng: `.modal-backdrop` / `.modal`, `.drawer-backdrop` / `.drawer`, `.switch` (`aria-checked`), `.breadcrumb`, `.stepper`, `.tooltip-wrap` / `.tooltip-box`.
 
 ---
 
@@ -5540,6 +5592,23 @@ Mọi HTML/CSS khi chuyển vào Rust (`platform-web`) phải đạt 7 điều k
 5. **Focus ring thấy được** (`:focus-visible` dùng `--focus-ring`) và `cursor: pointer` cho mọi nút bấm/thẻ tương tác.
 6. **Responsive 375 / 768 / 1024 / 1440**: không vỡ khung, bảng dài bọc trong `.table-wrap` (`overflow-x: auto`), không cuộn ngang toàn trang.
 7. **Tôn trọng `prefers-reduced-motion`:** `@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }`.
+
+
+---
+
+## [DOC] assets
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\assets.md` - sua 2026-12-09 13:25
+
+# Đặc tả D1: Quản lý tài sản công (`assets`)
+
+> **Phân hệ:** `assets` (Sổ TSCĐ – CCDC, Cấp phát, Điều chuyển, Kiểm kê QR) · **Đích triển khai:** `platform-rust` (`mod-assets`)  
+> **Đối chiếu:** Sổ TSCĐ – CCDC, tính hao mòn, cấp phát – thu hồi – điều chuyển – sửa chữa – thanh lý, kiểm kê quét mã QR, in tem, nhập CSV, báo cáo tài sản.  
+> **Ranh giới bảo mật:** Chỉ quản lý mã tài sản, vị trí, đơn vị/vị trí công tác giữ tài sản (non-PII).
+
+## Điểm cảm hứng Lark & Trạng thái D1
+- Danh sách tài sản có bộ lọc đa tiêu chí (Loại TSCĐ/CCDC, Trạng thái, Phòng sử dụng) + sắp xếp theo giá trị/ngày đưa vào sử dụng; Chi tiết thẻ tài sản kèm mã QR & lịch sử bàn giao; Form tạo/điều chuyển; Trạng thái rỗng; Lỗi nhập CSV; Loading skeleton; Giao diện quét/đối chiếu kiểm kê trên mobile ≤ 768px.
+- Đường dẫn chính: `GET/POST /api/assets`, `GET/PUT/DELETE /api/assets/:id`, `POST /api/assets/:id/assign|transfer|recall|dispose`, `POST /api/assets/inventory/scan`, `GET /api/assets/export`.
 
 
 ---
@@ -5658,6 +5727,82 @@ flowchart TD
 2. **Kiểm tra quyền tài nguyên đích tại thời điểm chạy:** Nếu người tạo luật bị thu hồi quyền trên Bảng dữ liệu hoặc Hội thoại Chat đích, bước hành động **phải bị chặn (`failed`)** — không chạy bằng đặc quyền hệ thống.
 3. **Không lưu/xuất PII & Secret:** Webhook secret hoặc incoming token lưu dạng mã hóa/hash tại lõi; không trả secret trong danh sách `GET /api/automation/rules`, chỉ trả thông qua route chuyên biệt `secret` có kiểm quyền chủ luật. Không cho phép luật tự động đăng ký lắng nghe các sự kiện PII nhạy cảm (`citizen`, `gpmb`, `hrm`, `payroll`).
 4. **Chống DoS & Vòng lặp:** Giới hạn `max_chain_depth` (mặc định 5), chặn toán tử `regex` tùy ý từ phía người dùng để tránh ReDoS (như contract test đã khóa).
+
+
+---
+
+## [DOC] AY-accessibility
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\AY-accessibility.md` - sua 2026-12-09 14:24
+
+# AY — Báo cáo Rà soát Khả dụng (Accessibility Audit · D7)
+
+> **Phạm vi kiểm tra:** Toàn bộ **51 tệp mockup HTML** trong `platform-rust/mockups/` (gồm cổng duyệt `index.html`, `notifications-search.html`, đầy đủ mockup riêng 1-1 cho toàn bộ 28 phân hệ D1 kể cả 5 vỏ non-PII tách lẻ, mockup Lark mở rộng, và toàn bộ hệ thống D2–D14 — đều có biến thể Dark Mode).  
+> **Tiêu chuẩn áp dụng:** WCAG 2.1 Level AA + `platform-rust/DESIGN.md` §1, §4, §6, §7.  
+> **Báo cáo trực quan:** [`../../mockups/d7-a11y-audit.html`](../../mockups/d7-a11y-audit.html).
+
+---
+
+## 1. Các hạng mục đã kiểm tra & khắc phục tự động
+
+| Tiêu chí | Kết quả sau rà soát | Ghi chú khắc phục |
+|---|---|---|
+| **Tương phản màu (Contrast ≥ 4.5:1)** | **51/51 đạt** | Nền sáng `--surface` (`#ffffff`) + chữ `--ink` (`#0f172a` ≈ 17.8:1) và `--ink-soft` (`#475569` ≈ 7.6:1); chế độ tối `[data-theme="dark"]` dùng `--ink-faint` `#94a3b8` trên `#0f172a` (≈ 5.7:1 ≥ 4.5:1). |
+| **Vòng lấy nét bàn phím (`:focus-visible`)** | **51/51 đạt** | Mọi nút, liên kết, ô nhập dùng `--focus-ring`. |
+| **Tôn trọng `prefers-reduced-motion`** | **51/51 đạt** | Toàn bộ 51 tệp đều bọc `@media (prefers-reduced-motion: reduce)`. |
+| **Vùng chạm cảm ứng (`≥ 44px` trên mobile)** | **51/51 đạt** | Toàn bộ nút hành động, `.state-btn`, `.d1-btn`, `.nav-item`, `.m-tab` đều có `min-height: 44px` trong breakpoint `≤ 768px` / `≤ 860px`. |
+| **Nhãn biểu mẫu & Vai trò ARIA** | **51/51 đạt** | Mọi `<input>`/`<select>`/`<textarea>` đều có `<label for="...">` hiển thị rõ; thông báo lỗi dùng `role="alert"`, toast dùng `role="status" aria-live="polite"`, chuyển tab dùng `role="tablist"`. |
+| **Không emoji làm icon** | **51/51 đạt** | Toàn bộ giao diện dùng SVG nét `1.85px` (`currentColor`) chuẩn hóa tại D6. |
+
+---
+
+## 2. Khuyến nghị cho giai đoạn tích hợp Rust (`platform-web`)
+
+1. Khi chuyển các mockup sang template Rust/SPA, giữ nguyên cặp `for`/`id` trên mọi biểu mẫu động (`tables`, `requests`, `workflow`).
+2. Thêm `Skip to main content` (`<a class="skip-link" href="#main">Chuyển tới nội dung chính</a>`) ở shell chính của `platform-web` để hỗ trợ điều hướng hoàn toàn bằng bàn phím.
+3. Với `aria-live="polite"` trên Toast và cập nhật thẻ Chat (`SSE`), đảm bảo không phát thông báo lặp liên tục khi nhận nhiều sự kiện đồng thời.
+
+
+---
+
+## [DOC] AZ-index-qa
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\AZ-index-qa.md` - sua 2026-12-09 14:24
+
+# AZ — Tổng kiểm tra Bộ Thiết kế & Cổng duyệt Mockup (`mockups/index.html`)
+
+> **Cổng duyệt tương tác:** Mở trực tiếp [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc, tìm kiếm và kiểm tra nhanh toàn bộ hệ thống giao diện `bql-platform`.
+
+## Quy mô hoàn thiện (Lane C)
+- **28/28 phân hệ D1** có mockup HTML tĩnh hỗ trợ đầy đủ **6 trạng thái**: Danh sách + Chi tiết, Form tạo/sửa, Trạng thái Rỗng, Trạng thái Lỗi, Loading Skeleton, và Mobile `≤ 768px` (kèm thẻ duyệt nhanh đối với phân hệ có quy trình phê duyệt).
+- **5 phân hệ nhạy cảm** (`hrm`, `payroll`, `citizen`, `gpmb`, `ipm`) được tách thành 5 vỏ UI non-PII 1-1 + 1 trang tổng hợp `shell-ui-pii-modules.html`, hoàn toàn không chứa dữ liệu thật, PII, hay logic backend.
+- **Hệ thống Thiết kế & Thành phần (D2–D7 + Thông báo/Tìm kiếm):**
+  - `00-design-system.md` / `.html` — bảng token hợp nhất + `[data-theme="dark"]` sẵn sàng gộp vào `DESIGN.md`.
+  - `d2-component-gallery.html` — toàn bộ biến thể nút, form, bảng, modal, drawer, tooltip, toast, stepper, pagination.
+  - `d3-lark-patterns.html` — Gantt phụ thuộc, bộ lọc điều kiện lồng AND/OR, Command Palette `Ctrl+K`.
+  - `d4-dark-mode.html` + hỗ trợ `Sáng / Tối` trên **100% các tệp mockup**.
+  - `d5-login-onboarding.html` — vỏ giao diện đăng nhập, 2FA và thiết lập lần đầu (không auth thật).
+  - `d6-icons-sprite.html` — sprite 25 icon SVG nét kiểu Lucide.
+  - `d7-a11y-audit.html` & `AY-accessibility.md` — kết quả kiểm tra khả dụng đạt 100%.
+  - `d14-illustration-tour.html` — tranh minh họa SVG non-brand & tour onboarding 3 bước.
+  - `notifications-search.html` — trung tâm thông báo SSE & tìm kiếm toàn cục non-PII (tổng 51/51 mockup đạt chuẩn).
+
+
+---
+
+## [DOC] booking
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\booking.md` - sua 2026-12-09 13:25
+
+# Đặc tả D1: Đặt lịch tài nguyên (`booking`)
+
+> **Phân hệ:** `booking` (Đặt phòng họp, xe công, thiết bị) · **Đích triển khai:** `platform-rust` (`mod-booking`)  
+> **Đối chiếu:** Chặn trùng hai chiều với Lịch họp (`meetings`), đặt lặp hằng tuần, đặt nhiều tài nguyên, quy định thời gian đệm, tự duyệt nếu người đặt là quản lý tài nguyên, nhập số km/nhiên liệu sau chuyến xe, báo cáo tháng.  
+> **Trạng thái D1:** Danh sách lịch đặt theo tài nguyên + bộ lọc loại/trạng thái; Chi tiết lượt đặt + đổi tài nguyên/nhận-trả; Form tạo/sửa; Trạng thái rỗng; Lỗi trùng khung giờ (`409 Conflict`); Loading skeleton; Thẻ duyệt đặt xe/phòng nhanh trên mobile ≤ 768px.
+
+## Điểm cảm hứng Lark & API cốt lõi
+- Lưới thời gian ngang theo từng tài nguyên (*Phòng họp A*, *Phòng họp B*, *Xe công 7 chỗ*, *Máy chiếu hội trường*).
+- Đường dẫn chính: `GET/POST /api/booking`, `GET/PUT/DELETE /api/booking/:id`, `POST /api/booking/:id/approve|reject|return-trip`, `GET /api/booking/resources`, `GET /api/booking/availability`.
 
 
 ---
@@ -5798,6 +5943,320 @@ flowchart LR
 2. **Bảo vệ thẻ tương tác (`card-action`):** Khi hiển thị thẻ Đề xuất hoặc Cuộc họp trong một nhóm có nhiều người, **nút hành động chỉ có hiệu lực với đúng người có quyền ở module đích** (ví dụ: người duyệt bước hiện tại của Đề xuất). Nếu người khác bấm, server phải trả `403 Forbidden` kèm thông báo rõ ràng.
 3. **Làm sạch dữ liệu Webhook & Card:** Payload từ webhook ngoài hoặc biểu mẫu gắn link trong `rs_chat_tabs` phải được sanitize nghiêm ngặt (chặn `javascript:`, HTML thô, sự kiện inline) trước khi lưu và render.
 4. **Giới hạn tải tệp & Tài khoản khách:** Tuân thủ danh sách `GUEST_BLOCKED_MODULES` (nếu cấu hình chặn khách dùng Chat) và kiểm tra magic-byte qua dịch vụ tệp chung của `platform-core`.
+
+
+---
+
+## [DOC] d10-notification-templates
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d10-notification-templates.md` - sua 2026-12-09 14:24
+
+# D10 — Mẫu Thông báo In-App & Email HTML (Non-PII)
+
+> **Mockup tương tác:** [`../../mockups/d10-notification-templates.html`](../../mockups/d10-notification-templates.html).  
+> **Đối chiếu:** Tương thích `ctx.mail.layout({ title, lines, button: { label, url }, footer })` và `ctx.notify.send` trong `03-QUY-UOC-PHAT-TRIEN.md` §2.2.  
+> **Ranh giới bảo mật:** Email và thông báo không bao giờ nhúng tệp mật, số CCCD, lương, hay nội dung tin nhắn riêng tư; chỉ đính liên kết nội bộ tới trang chi tiết sau khi đã đăng nhập.
+
+## 3 Mẫu Chuẩn hóa
+1. **Yêu cầu phê duyệt (`request.pending`):** Tiêu đề mã phiếu, người trình, hạn SLA, nhãn *"Thay mặt"* (nếu qua ủy quyền), nút mở phiếu.
+2. **Nhắc hạn công việc / SLA (`sla.warning`):** Mốc cảnh báo 75% và quá hạn 100%, nhóm đầu việc sắp tới hạn.
+3. **Bản tổng hợp đầu ngày (`daily.digest`):** Liệt kê số lượng đề xuất chờ duyệt, công việc đến hạn trong ngày, lịch họp hôm nay.
+
+
+---
+
+## [DOC] d11-print-layouts
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d11-print-layouts.md` - sua 2026-12-09 14:24
+
+# D11 — Bố cục In & Báo cáo (`@media print` · NĐ 30/2020)
+
+> **Mockup tương tác:** [`../../mockups/d11-print-layouts.html`](../../mockups/d11-print-layouts.html).  
+> **Phạm vi:** Chuẩn hóa khổ A4 (`@page { size: A4; margin: 20mm 15mm 20mm 25mm }`), ẩn toàn bộ thanh bên `.sidebar`, `.topbar`, nút điều khiển khi in (`@media print`), dùng phông serif hành chính (`Times New Roman` cho văn thư NĐ 30/2020) hoặc `Be Vietnam Pro` cho bảng biểu báo cáo nội bộ, tự động ngắt trang sạch (`break-inside: avoid`).
+
+## 3 Mẫu In Chuẩn hóa
+1. **Thông báo Kết luận cuộc họp (NĐ 30/2020):** Quốc hiệu Tiêu ngữ, tên cơ quan, số hiệu (`15/TB-BQLDA`), nội dung kết luận và bảng giao việc, khối ký `TL. GIÁM ĐỐC` / `KT. GIÁM ĐỐC`.
+2. **Phiếu đánh giá KPI tháng (QĐ 09 Mẫu 1A):** Bảng tiêu chí, điểm tự chấm, điểm Trưởng phòng, xác nhận HCTH.
+3. **Biên bản Họp / Ký điện tử:** Chương trình họp, danh sách thành phần, biểu quyết, mã QR xác minh.
+
+
+---
+
+## [DOC] d12-dataviz
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d12-dataviz.md` - sua 2026-12-09 14:24
+
+# D12 — Bộ Biểu đồ & Bảng màu Trực quan hóa Dữ liệu (Data-Viz)
+
+> **Mockup tương tác:** [`../../mockups/d12-dataviz.html`](../../mockups/d12-dataviz.html).  
+> **Nguyên tắc:** Biểu đồ SVG thuần nhẹ nhàng, không phụ thuộc thư viện nặng, dùng bảng màu 5 bậc phân biệt rõ cả với người mù màu (`--viz-1..--viz-5`) đạt tương phản trên cả nền sáng và Dark Mode.
+
+## Ánh xạ Token Biểu đồ & Loại Biểu đồ Khuyên dùng
+
+| Mục đích Dashboard | Loại biểu đồ | Token màu đề xuất |
+|---|---|---|
+| Tiến độ theo phòng ban (`kpi`, `tasks`) | Thanh ngang xếp hạng (Horizontal Bar) | `--viz-1` (`#0369a1`), `--viz-2` (`#047857`), `--viz-3` (`#b45309`) |
+| Xu hướng đúng hạn SLA qua 6 tháng | Đường xu hướng (Line / Area SVG) | `--viz-1` (`#0369a1`) |
+| Phân bổ xếp loại A / B / C / D | Donut SVG / Stacked Bar | `--viz-2` (A), `--viz-1` (B), `--viz-3` (C), `--viz-4` (D) |
+| Phễu xử lý quy trình (`workflow`, `requests`) | Funnel Bar | `--viz-1` → `--viz-5` |
+
+
+---
+
+## [DOC] d13-mobile-shell
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d13-mobile-shell.md` - sua 2026-12-09 14:24
+
+# D13 — Khung Ứng dụng Di động (Mobile App-Shell & PWA)
+
+> **Mockup tương tác:** [`../../mockups/d13-mobile-shell.html`](../../mockups/d13-mobile-shell.html).  
+> **Phạm vi:** Dành cho chế độ PWA cài lên điện thoại (`07-RA-SOAT-DOI-CHIEU-BASE.md` §1) và màn hình `≤ 768px`.
+
+## Quy chuẩn Mobile App-Shell
+1. **Bottom Navigation tối đa 5 mục (≤ 5):** *Workplace*, *Đề xuất (kèm badge số chờ duyệt)*, *Công việc*, *Tin nhắn*, *Thêm (mở Sheet chọn 24 phân hệ còn lại)*.
+2. **Safe Area & Touch Target:** Toàn bộ thanh đáy áp `padding-bottom: max(8px, env(safe-area-inset-bottom))`; mỗi mục bấm tối thiểu `48×44px`.
+3. **Top Header gọn:** Nút quay lại + Tiêu đề rút gọn `text-overflow: ellipsis` + nút Tìm kiếm `Ctrl+K` / Thông báo.
+4. **Cử chỉ & Tác vụ một tay:** Nút chính (Duyệt / Tạo mới) đặt ở nửa dưới màn hình (thumb zone) hoặc thanh hành động ghim đáy.
+
+
+---
+
+## [DOC] d14-illustration-tour
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d14-illustration-tour.md` - sua 2026-12-09 14:24
+
+# D14 — Tranh Minh họa Empty-State & Tour Onboarding (SVG Non-Brand)
+
+> **Mockup tương tác:** [`../../mockups/d14-illustration-tour.html`](../../mockups/d14-illustration-tour.html).  
+> **Quy chuẩn:** Minh họa vector SVG hình học tối giản kiểu Swiss (chỉ dùng biến CSS `--accent`, `--accent-soft`, `--border-strong`, `--surface-2`), hoàn toàn thích ứng với cả Light Mode và Dark Mode, không chứa nhãn hiệu hay emoji.
+
+## Bộ Minh họa & Tour Onboarding
+1. **4 Minh họa SVG Empty-State:** Hộp thư sạch (`inbox-clear`), Thư mục chưa có tệp (`empty-folder`), Lịch trống (`empty-calendar`), Khu vực giới hạn quyền (`locked-scope`).
+2. **Tour hướng dẫn 3 bước cho người mới:** (1) Không gian Workplace & 29 phân hệ → (2) Phê duyệt & Ủy quyền minh bạch → (3) Trung tâm thông báo & Tìm kiếm nhanh `Ctrl+K`.
+
+
+---
+
+## [DOC] d2-component-gallery
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d2-component-gallery.md` - sua 2026-12-09 13:42
+
+# D2 — Thư viện Thành phần Chuẩn hóa (Component Gallery)
+
+> **Đích gộp:** Dành cho Lane A (Nền) fold vào `platform-rust/DESIGN.md`.  
+> **Mockup tương tác:** [`../../mockups/d2-component-gallery.html`](../../mockups/d2-component-gallery.html).
+
+## Bảng ánh xạ Thành phần → Token CSS
+
+| Thành phần | Biến thể | Token sử dụng |
+|---|---|---|
+| **Button (`.btn`)** | Primary, Secondary, Ghost, Ok, Warn, Danger, Disabled, Loading | `--accent`, `--accent-hover`, `--ok`, `--warn`, `--danger`, `--surface`, `--border-strong`, `--focus-ring` |
+| **Form Controls** | Input, Select, Textarea, Checkbox, Radio, Switch (`.switch`) | `--surface`, `--border-strong`, `--accent`, `--danger` (`.is-invalid`), `--r-sm` |
+| **Table (`.data-table`)** | Sortable header (`aria-sort`), Row selection checkbox, Pagination | `--surface-2`, `--border`, `--accent-soft` (selected row), `--mono` |
+| **Badge / Chip** | Neutral, Info, Warn, Ok, Danger, Accent | `--*-soft` nền + `--*` chữ, `--r-pill` |
+| **Navigation & Flow** | Tabs, Breadcrumb (`.breadcrumb`), Stepper (`.stepper`), Pagination | `--accent`, `--ink-soft`, `--border` |
+| **Overlays & Feedback** | Modal (`.modal-backdrop` + `.modal`), Drawer (`.drawer`), Tooltip, Toast, Progress Bar, Avatar | `--sh-2`, `--surface`, `--ink`, `--accent`, `--ok` |
+
+
+---
+
+## [DOC] d3-lark-patterns
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d3-lark-patterns.md` - sua 2026-12-09 13:42
+
+# D3 — Bộ Mẫu Tương tác Lark Nâng cao (Lark Patterns)
+
+> **Mockup tương tác:** [`../../mockups/d3-lark-patterns.html`](../../mockups/d3-lark-patterns.html).  
+> **Nguyên tắc:** Kế thừa tinh thần tối ưu thao tác nhanh của Lark (không sao chép mã nguồn hay nhãn hiệu), tích hợp đồng bộ vào tokens của `DESIGN.md`.
+
+## 6 Mẫu Tương tác Trọng tâm
+1. **Thẻ duyệt nhanh trong Thông báo / Mobile Card:** Tóm tắt 3 trường chính + nút 1 chạm Duyệt / Từ chối (bắt buộc nhập lý do).
+2. **`@mention` & Thread Chat song song:** Tách luồng thảo luận chi tiết khỏi kênh chính.
+3. **Bitable Multi-View (Kanban / Calendar / Gallery) cho `tables`:** Chuyển đổi góc nhìn trên một tập bản ghi non-PII.
+4. **Gantt & Timeline phụ thuộc (`FS`/`SS`/`FF`/`SF`) cho `tasks`:** Hiển thị thanh tiến độ theo trục ngày và đường nối phụ thuộc.
+5. **Bộ lọc nâng cao điều kiện lồng (`AND` / `OR` Groups):** Dùng chung cho `requests` (flow điều kiện), `tables` (lọc view) và `automation`.
+6. **Command Palette (`Ctrl+K`):** Hộp lệnh mở nhanh ứng dụng, tìm kiếm toàn cục và kích hoạt hành động tức thời.
+
+
+---
+
+## [DOC] d4-dark-mode
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d4-dark-mode.md` - sua 2026-12-09 13:42
+
+# D4 — Biến thể Chế độ Tối (Dark Mode Tokens & Contrast WCAG AA)
+
+> **Mockup tương tác:** [`../../mockups/d4-dark-mode.html`](../../mockups/d4-dark-mode.html).  
+> **Đích gộp:** Dùng `[data-theme="dark"]` (hoặc `@media (prefers-color-scheme: dark)`) trong `platform-rust/DESIGN.md`.
+
+## Bộ Token Dark Mode (Đảm bảo tương phản ≥ 4.5:1)
+
+```css
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #0f172a;
+  --surface-2: #1e293b;
+  --ink: #f8fafc;         /* tương phản ~16:1 trên --surface */
+  --ink-soft: #cbd5e1;    /* tương phản ~10.8:1 trên --surface */
+  --ink-faint: #94a3b8;   /* tương phản ~5.7:1 trên --surface (>= 4.5:1) */
+  --border: #334155;
+  --border-strong: #475569;
+  --brand: #020617;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-ink: #0f172a;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #34d399;     --ok-soft: rgba(52, 211, 153, 0.16);
+  --warn: #fbbf24;   --warn-soft: rgba(251, 191, 36, 0.16);
+  --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.16);
+  --info: #60a5fa;   --info-soft: rgba(96, 165, 250, 0.16);
+}
+```
+
+
+---
+
+## [DOC] d5-login-onboarding
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d5-login-onboarding.md` - sua 2026-12-09 13:42
+
+# D5 — Vỏ Giao diện Đăng nhập & Khởi tạo Lần đầu (UI Shell Non-Auth)
+
+> **Ranh giới bảo mật:** Tài liệu và mockup [`../../mockups/d5-login-onboarding.html`](../../mockups/d5-login-onboarding.html) **CHỈ mô tả giao diện tĩnh** — không chứa mã xác thực, không token, không mật khẩu mặc định, không logic tạo/kiểm tra phiên hay 2FA TOTP backend.
+
+## Các màn hình UI cần có
+1. **Trang đăng nhập chuẩn Swiss:** Logo cơ quan, tên hệ thống, hai trường có nhãn `<label>` rõ ràng (`Tên đăng nhập`, `Mật khẩu`), nút ẩn/hiện mật khẩu, thông báo lỗi đăng nhập sai trung tính (không tiết lộ tài khoản tồn tại hay không).
+2. **Bước thử thách 2FA (UI nhập mã 6 số / mã dự phòng):** Chỉ là khung giao diện nhập 6 chữ số + liên kết chọn mã dự phòng khi bắt buộc.
+3. **First-run Onboarding (3 bước giới thiệu nhẹ):** Chọn ứng dụng ghim lên Workplace, bật nhóm thông báo mong muốn, và xem hướng dẫn nhanh trước khi vào `/me`.
+
+
+---
+
+## [DOC] d6-icons-sprite
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d6-icons-sprite.md` - sua 2026-12-09 13:42
+
+# D6 — Bộ Icon Chuẩn hóa kiểu Lucide & Sprite SVG
+
+> **Mockup & Sprite trực quan:** [`../../mockups/d6-icons-sprite.html`](../../mockups/d6-icons-sprite.html).  
+> **Quy chuẩn `DESIGN.md` §4:** Chỉ dùng SVG nét `1.75–2px`, `stroke="currentColor"`, `fill="none"`, kích thước mặc định `18–20px`. Tuyệt đối không dùng emoji. Mọi nút chỉ-icon phải có `aria-label`.
+
+## Bảng ánh xạ Icon → Phân hệ (29 phân hệ)
+
+| ID Symbol (`#icon-*`) | Phân hệ áp dụng | Ý nghĩa |
+|---|---|---|
+| `icon-layout-grid` | `portal` / Workplace | Cổng ứng dụng & Trang chủ |
+| `icon-newspaper` | `news` | Bảng tin nội bộ & Diễn đàn |
+| `icon-check-square` | `tasks` | Công việc & Dự án |
+| `icon-send` | `requests` | Đề xuất – Phê duyệt |
+| `icon-git-branch` | `workflow` | Quy trình nghiệp vụ |
+| `icon-user-check` | `delegation` | Ủy quyền duyệt |
+| `icon-calendar` | `meetings` | Lịch họp & Lịch công tác |
+| `icon-bookmark` | `booking` | Đặt phòng họp, xe, thiết bị |
+| `icon-message-square` | `chat` | Tin nhắn nội bộ |
+| `icon-table` | `tables` | Bảng dữ liệu đa chiều |
+| `icon-zap` | `automation` | Liên kết tự động & Bot |
+| `icon-target` | `goals` | Mục tiêu (OKR) |
+| `icon-bar-chart` | `kpi`, `dashboard` | Đánh giá KPI & Bảng điều hành |
+| `icon-book-open` | `docs-wiki` | Kho tri thức & Wiki |
+| `icon-file-text` | `docs` | Văn bản – Văn thư NĐ 30/2020 |
+| `icon-folder` | `drive` | Kho tài liệu dùng chung |
+| `icon-pen-tool` | `esign` | Ký điện tử nội bộ |
+| `icon-clock` | `timeoff`, `attendance` | Nghỉ phép & Chấm công |
+| `icon-box` | `assets` | Tài sản công |
+| `icon-graduation-cap` | `training`, `onboarding`, `recruit` | Đào tạo, Hội nhập, Tuyển dụng |
+| `icon-shield` | `hrm`, `payroll`, `citizen`, `gpmb`, `ipm` | Vùng phân hệ nhạy cảm / kiểm quyền chặt |
+| `icon-bell`, `icon-search`, `icon-plus`, `icon-lock`, `icon-alert-circle` | Toàn hệ thống | Thông báo, Tìm kiếm, Tạo mới, Khóa, Cảnh báo |
+
+
+---
+
+## [DOC] d8-motion-spec
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d8-motion-spec.md` - sua 2026-12-09 14:24
+
+# D8 — Đặc tả Chuyển động & Vi tương tác (Motion Spec)
+
+> **Mockup tương tác:** [`../../mockups/d8-motion-spec.html`](../../mockups/d8-motion-spec.html).  
+> **Nguyên tắc `DESIGN.md` §6:** Tinh tế, chức năng trên hết (`150–250ms`), chỉ hoạt họa `opacity` và `transform` (GPU-composited, không kích hoạt reflow layout), bắt buộc bọc trong `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 1. Bảng Token Thời lượng & Đường cong Easing
+
+| Token / Nhóm | Thời lượng | Easing | Thuộc tính hoạt họa | Áp dụng |
+|---|---|---|---|---|
+| `--dur-fast` | `150ms` | `cubic-bezier(.2, .8, .2, 1)` | `opacity`, `background-color` | Hover nút, chuyển pill lọc, focus ring |
+| `--dur-base` | `200ms` | `cubic-bezier(.2, .8, .2, 1)` | `opacity`, `transform` | Mở/đóng Dropdown, Toast vào/ra, đổi tab |
+| `--dur-panel` | `240ms` | `cubic-bezier(.2, .8, .2, 1)` | `transform`, `opacity` | Modal scale `0.97 → 1`, Drawer trượt `translateX(24px → 0)` |
+| `--dur-toast-hold` | `2400ms` | — | Tự ẩn sau 2.4s | Toast xác nhận thao tác (tạm dừng nếu hover/focus) |
+| **Skeleton Pulse** | `1400ms` | `ease-in-out infinite` | `opacity` (`0.55 ↔ 1`) | Khối `.d1-skel` khi tải dữ liệu (tắt khi `prefers-reduced-motion`) |
+
+---
+
+## 2. Quy chuẩn GSAP Preset & Guard `prefers-reduced-motion` (cho `platform-web` / `landing`)
+
+1. **Public Landing / Hero (`GSAP`):**
+   - `revealUp`: `y: 18 -> 0, opacity: 0 -> 1, duration: 0.45, stagger: 0.06, ease: "power2.out"`.
+   - Bắt buộc kiểm tra `window.matchMedia('(prefers-reduced-motion: reduce)').matches` trước khi khởi tạo tween/scroll trigger; nếu `true` → hiển thị thẳng trạng thái cuối (`clearProps: 'all'`).
+2. **App Shell / Dashboard (`bql-platform`):**
+   - Dùng CSS thuần (`opacity` + `transform`) để đạt độ trễ 0ms và không phụ thuộc thư viện ngoài khi offline/mạng nội bộ.
+   - Tuyệt đối không dùng `scroll-behavior: smooth` cùng lúc với smooth-scroll JS (tránh xung đột giựt cuộn như đã ghi nhận tại commit `a3313a6`).
+
+
+---
+
+## [DOC] d9-landing-variants
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\d9-landing-variants.md` - sua 2026-12-09 14:24
+
+# D9 — Biến thể Trang Landing Công khai (Landing Variants)
+
+> **Mục đích:** Đề xuất 3 hướng bố cục Hero + khối Section thay thế bổ trợ cho `platform-rust/landing.html` (do Lane A dựng), giữ đúng bảng màu Navy (`#0f172a`) + Accent (`#0369a1`), phông `Be Vietnam Pro`, không gradient tím/hồng, không sao chép thương hiệu.  
+> **Mockup tương tác:** [`../../mockups/d9-landing-variants.html`](../../mockups/d9-landing-variants.html).
+
+## 3 Phương án Bố cục Thay thế
+1. **Hướng A — Bento Điều hành (Executive Bento Hero):** Chia 2 cột (Tiêu đề + CTA mở Cổng nội bộ/Tra cứu đơn ở trái; Bento 4 khối số liệu minh họa trực quan kiến trúc 29 phân hệ & bảo mật 2 lớp ở phải). Phù hợp khi muốn tải siêu nhanh trên mạng nội bộ không phụ thuộc WebGL.
+2. **Hướng B — Lưới Kiến trúc & Bảo mật (Swiss Grid + Architecture Strip):** Hero chữ lớn căn giữa, bên dưới là dải 3 trụ cột (*Chủ quyền dữ liệu SQLite/PG*, *Kiểm quyền 4 tầng*, *29 phân hệ khép kín*) + danh mục mô-đun chia nhóm.
+3. **Hướng C — Tương tác Cổng Công dân & Nội bộ (Dual-Entry Public Gateway):** Tách 2 thẻ hành động nổi bật ở Hero: *Cán bộ đăng nhập hệ thống điều hành* và *Tra cứu hồ sơ / Biểu mẫu công khai* (liên kết tuyến `/api/public/*` có rate-limit).
+
+
+---
+
+## [DOC] delegation
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\delegation.md` - sua 2026-12-09 13:25
+
+# Đặc tả D1: Ủy quyền phê duyệt (`delegation`)
+
+> **Phân hệ:** `delegation` (Ủy quyền tạm thời khi vắng mặt) · **Đích triển khai:** `platform-rust` (`mod-delegation`)  
+> **Đối chiếu:** Ủy quyền duyệt theo phạm vi (`requests` | `timeoff` | `workflow`), khoảng thời gian hiệu lực `from_at` – `to_at`, **không chuyển tiếp bắc cầu**, lịch sử ghi nhận rõ "thay mặt" (`actor_id` + `principal_id`), thu hồi sớm bất cứ lúc nào.  
+> **Ranh giới bảo mật:** Kiểm tra chính chủ (`user_id == principal_id`) hoặc quyền quản trị được phép ở backend; chặn vòng tròn hoặc tự ủy quyền cho chính mình.
+
+## Đường dẫn API chính & Trạng thái D1
+- `GET/POST /api/delegation`, `PUT/DELETE /api/delegation/:id`, `POST /api/delegation/:id/revoke`, `GET /api/delegation/active`.
+- Trạng thái D1: Danh sách ủy quyền đang hiệu lực & được ủy quyền cho tôi; Chi tiết + nhật ký các thao tác đã thực hiện thay mặt; Form tạo ủy quyền mới (chọn scope + khoảng ngày); Trạng thái rỗng; Lỗi xung đột/bắc cầu; Loading skeleton; Thẻ xác nhận/thu hồi trên mobile ≤ 768px.
+
+
+---
+
+## [DOC] docs
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\docs.md` - sua 2026-12-09 13:42
+
+# Đặc tả D1: Văn bản – Văn thư theo Nghị định 30/2020 (`docs`)
+
+> **Phân hệ:** `docs` (Văn bản đến, Văn bản đi, Hồ sơ lưu trữ NĐ 30/2020) · **Đích triển khai:** `platform-rust` (`mod-docs`)  
+> **Đối chiếu:** Kế thừa nghiệp vụ khu vực công trong `07-RA-SOAT-DOI-CHIEU-BASE.md` & `08-DOI-CHIEU-CHUC-NANG-CHI-TIET.md` (độ khẩn/mật theo cấp, hạn xử lý văn bản đến, bút phê Lãnh đạo, duyệt cấp số văn bản đi, văn bản thay thế/hết hiệu lực, chỉ xem & dấu chìm văn bản mật, lập hồ sơ lưu trữ, nộp lưu, mượn–trả hồ sơ, gửi email, mẫu in Word, ký hàng loạt).  
+> **Ranh giới bảo mật:** Văn bản mật phải kiểm tra quyền nghiêm ngặt ở backend, không lưu nội dung mật vào nhật ký tìm kiếm hay thông báo; mockup chỉ sử dụng mã văn bản giả lập non-PII.
+
+---
+
+## 1. Luồng nghiệp vụ & Điểm cảm hứng Lark
+- **Văn bản đến:** Văn thư vào sổ → Chuyển Lãnh đạo bút phê → Giao phòng/người chủ trì xử lý (liên kết `tasks` theo `source_type = 'docs_incoming'`) → Theo dõi hạn xử lý.
+- **Văn bản đi:** Soạn thảo dự thảo → Trình duyệt & xin cấp số (`docsService.reserveNumber`) → Ký ban hành (`esign`) → Đánh dấu văn bản thay thế/hết hiệu lực → Lưu sổ đăng ký.
+- **Lưu trữ NĐ 30/2020:** Lập hồ sơ công việc → Nộp lưu kho cơ quan → Quy trình mượn – trả hồ sơ lưu trữ.
+- **Bộ trạng thái D1:** Danh sách văn bản đến/đi có lọc theo độ khẩn/trạng thái/sổ + sắp xếp; Chi tiết văn bản kèm khung bút phê & lịch sử sửa sau ban hành; Form vào sổ/trình cấp số; Trạng thái rỗng; Lỗi trùng số hiệu/403 văn bản mật; Loading skeleton; Thẻ bút phê/duyệt cấp số nhanh trên mobile ≤ 768px.
 
 
 ---
@@ -6227,6 +6686,36 @@ flowchart TD
 
 ---
 
+## [DOC] landing-redesign
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\landing-redesign.md` - sua 2026-12-09 16:20
+
+# Thiết kế lại Trang Đích Công khai (`landing.html`)
+
+> Tài liệu ghi nhận phương án tái thiết kế và nâng cấp hiệu ứng chuyên sâu [`../../landing.html`](../../landing.html), tuân thủ ranh giới bảo mật tại [`../song-song/ANTIGRAVITY-thiet-ke.md`](../song-song/ANTIGRAVITY-thiet-ke.md) và hệ thống nhận diện [`../../DESIGN.md`](../../DESIGN.md).
+
+## 1. Hệ thống hiệu ứng & Chuyển động chuyên sâu (GPU-Only + Safe Fallback)
+
+1. **Đồ họa WebGL 3D Hậu kỳ Bloom & Luồng dữ liệu Bezier (`#scene`):**
+   - Tích hợp `EffectComposer` + `UnrealBloomPass` + `OutputPass` kết hợp `mix-blend-mode: screen` trên nền đen thuần, tạo ánh sáng rực nét trên cạnh kính và hạt năng lượng mà không để lộ đường viền khung canvas.
+   - Bổ sung 3 tuyến cong `QuadraticBezierCurve3` nối giữa các khối cánh với tháp trung tâm kèm hạt truyền gói dữ liệu chuyển động liên tục, cộng mặt phẳng quét Hologram di chuyển dọc trục đứng tháp chính và 4 góc quay camera (*Tổng thể*, *Kết cấu*, *Liên thông*, *Mặt đứng*).
+2. **Biên đạo cuộn & Vẽ đồ họa SVG thời gian thực (`GSAP` + `ScrollTrigger` + `Lenis`):**
+   - Thanh tiến độ cuộn siêu mảnh trên đỉnh (`#scrollProgress`) đồng bộ mượt với `Lenis`.
+   - Khối Hero tách lớp xuất hiện có nhịp (`stagger: 0.08`), thanh quy trình 4 chặng trượt nối tiếp (`stagger: 0.1`).
+   - Biểu đồ Gantt trượt mở thanh ngang theo tỷ lệ `scaleX(0 -> 1)`, đường xu hướng KPI `94.2%` tự vẽ nét qua `stroke-dashoffset`, con dấu NĐ 30 và vòng radar Bảo mật xoay đồng tâm ngược chiều bằng CSS GPU-only.
+   - Ánh sáng phản chiếu theo con trỏ nhẹ trên bề mặt 6 thẻ Bento (`--bx`, `--by`) và vệt quét sáng khi rê chuột lên nút CTA chính.
+3. **Tương tác nghiệp vụ thực tế (`#modules` & `#security`):**
+   - Lọc 29 phân hệ theo 5 miền + ô tìm kiếm tức thời (`#modSearch`) + ngăn chi tiết tương tác (`#modDetail`) hiển thị phạm vi nghiệp vụ và nhãn phân quyền (`Per-Object`, `Cô lập PII`, `File Lock`).
+   - Khoang Bảo mật 3 tầng cho phép bấm từng lớp (*Lớp 1 Per-Request*, *Lớp 2 Per-Object*, *Lớp 3 Kho PII & Audit*) để làm nổi bật tương ứng trên sơ đồ phòng thủ.
+
+## 2. Ranh giới bảo mật & Kiểm định kỹ thuật
+
+- Chỉ chỉnh sửa `platform-rust/landing.html`, không chạm bất kỳ mã nguồn Rust (`.rs`), `DESIGN.md`, `demo.html` hay dữ liệu PII thật.
+- Tự động tắt toàn bộ hoạt ảnh, WebGL 3D và thanh tiến độ cuộn khi `prefers-reduced-motion: reduce`, hiển thị đồ họa Isometric SVG dự phòng khi ngoại tuyến hoặc tắt WebGL.
+
+
+---
+
 ## [DOC] meetings
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\meetings.md` - sua 2026-12-09 12:32
@@ -6359,6 +6848,78 @@ flowchart TD
 1. **Bảo mật Free/Busy (`/api/meetings/availability`):** Tuyệt đối chỉ trả về `start_at`, `end_at`, `status: "busy" | "timeoff"` — **không trả về `title`, `location`, hay danh sách người họp** của những cuộc họp mà người đang tìm giờ trống không có quyền xem.
 2. **Bảo vệ ghi chú riêng & khách mời:** `my-note` chỉ trả về cho chính `user_id` sở hữu; `guests_list` (có email khách) chỉ trả về cho người tạo/chủ trì/thư ký, thành viên thường nhận mảng rỗng (đúng theo contract test).
 3. **Phối hợp với nhánh `module/meetings`:** Không thay đổi đường dẫn hoặc payload trả về của các tuyến `meetings` đang có trong `meetings.rs`; các tuyến mới (`/availability`, `/calendar`, `/rsvp`, `/live/*`) khai báo tách biệt và đặt route tĩnh (`/availability`, `/calendar`, `/stats`, `/templates`) trước `/{id}` trong Axum.
+
+
+---
+
+## [DOC] news
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\news.md` - sua 2026-12-09 13:23
+
+# Đặc tả D1: Bảng tin nội bộ & Diễn đàn tri thức (`news`)
+
+> **Phân hệ:** `news` (Bảng tin, Kênh nội bộ, Hỏi đáp & Kho tri thức) · **Đích triển khai:** `platform-rust` (`mod-news`)  
+> **Đối chiếu:** Kế thừa toàn bộ tuyến Node đợt 3 (`89` tuyến gồm channels, kb, library, leaderboard, pages, prefs, report, roles, settings, sidebar, trash, read-all, duyệt bài trước khi đăng).  
+> **Ranh giới bảo mật:** Chỉ phục vụ truyền thông nội bộ, tin tức, hỏi đáp chuyên môn và sự kiện cơ quan (non-PII). Kênh riêng (`private channel`) kiểm tra tư cách thành viên ở backend.
+
+---
+
+## 1. Luồng nghiệp vụ & Điểm cảm hứng Lark (Lark Moments / Townhall)
+
+1. **Dòng tin thống nhất theo Kênh (`Channels` + `Feed`):** Chuyển đổi nhanh giữa *Trang chủ Bảng tin*, *Tin chính thức cần duyệt*, *Hỏi đáp (Q&A có bình chọn & chấp thuận đáp án)*, *Kho tri thức (KB)*, *Sự kiện & Bình chọn*.
+2. **Duyệt bài trước khi xuất bản:** Bài tin tức chính thức đi qua trạng thái `pending_review` → người có quyền `news.approve` duyệt đăng hoặc trả lại kèm ghi chú (kèm thẻ duyệt nhanh).
+3. **Đọc & Tương tác:** Thả cảm xúc chuẩn hóa (không emoji rời trong nút điều hướng, dùng SVG icon), bình luận nhiều tầng, đánh dấu *"Đã đọc tất cả"* (`read-all`), thống kê lượt mở bài, và bảng xếp hạng đóng góp tri thức.
+4. **Bộ trạng thái D1 đầy đủ:** Danh sách + lọc theo kênh/loại bài + sắp xếp mới nhất/nhiều tương tác; Chi tiết bài viết + bình luận; Form soạn/sửa bài (có hẹn giờ đăng & tắt bình luận); Trạng thái rỗng; Lỗi tải/lỗi 403 kênh riêng; Loading skeleton; Responsive `≤ 768px`.
+
+---
+
+## 2. Trường dữ liệu & API chính
+
+- **Bảng cốt lõi kế thừa:** `news_posts`, `news_channels`, `news_comments`, `news_polls`, `news_kb_articles`, `news_reads`.
+- **Tuyến API cần đủ cho Rust (`PORTED_MODULES=news`):**
+  - Đọc & quản trị danh mục: `GET /api/news`, `GET /api/news/:id`, `PUT /api/news/:id`, `DELETE /api/news/:id`, `GET/POST /api/news/channels`, `GET /api/news/counts`, `GET/POST /api/news/kb`, `GET/POST /api/news/library`, `GET /api/news/leaderboard`, `GET /api/news/pages`, `GET/PUT /api/news/prefs`, `GET /api/news/report`, `GET /api/news/roles`, `GET/PUT /api/news/settings`, `GET /api/news/sidebar`, `GET /api/news/trash`, `POST /api/news/read-all`.
+  - Duyệt bài: `POST /api/news/:id/approve`, `POST /api/news/:id/reject` (kèm kiểm quyền `news.approve` và thẻ duyệt nhanh).
+
+
+---
+
+## [DOC] notifications-search
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\notifications-search.md` - sua 2026-12-09 14:04
+
+# Đặc tả UI: Trung tâm Thông báo (SSE) & Tìm kiếm Toàn cục (`notifications-search`)
+
+> **Phạm vi:** Hai bề mặt giao diện dùng chung cho toàn bộ `platform-web` (gắn trên Topbar của App Shell), kết nối với dịch vụ `notify` (SSE `/api/events`) và `Module::search(ctx, user, q)`.  
+> **Mockup tương tác:** [`../../mockups/notifications-search.html`](../../mockups/notifications-search.html).  
+> **Ranh giới bảo mật:** Thông báo & kết quả tìm kiếm không bao giờ chép nội dung nhạy cảm (tin nhắn riêng 1-1, phiếu lương, CCCD/thông tin công dân, nội dung văn bản mật); luôn lọc quyền per-object ở backend trước khi trả kết quả.
+
+---
+
+## 1. Trung tâm Thông báo Tương tác (Actionable Notification Drawer)
+
+1. **Phân nhóm & Lọc:**
+   - **Cần xử lý (`action: true`):** Các đề xuất đến lượt duyệt (gồm cả duyệt thay mặt), công việc chờ duyệt hoàn thành/gia hạn, lời mời họp chờ RSVP. Cho phép bấm xử lý nhanh ngay trên thẻ thông báo hoặc mở thẳng chi tiết.
+   - **Chưa đọc / Tất cả / Theo phân hệ:** Bộ lọc nhanh + nút *"Đánh dấu đã đọc tất cả"*.
+2. **Trạng thái kết nối SSE (`/api/events`):**
+   - Chỉ báo trạng thái kết nối trực tiếp nhẹ nhàng (`Đã kết nối` / `Đang kết nối lại`), tôn trọng `prefers-reduced-motion`.
+3. **Cài đặt nhận Email theo nhóm (`categoryOf(type)`):**
+   - Cho phép người dùng tự bật/tắt thông báo email cho từng nhóm (`requests`, `tasks`, `meetings`, `comment`, `news`) mà không lộ cấu hình SMTP của hệ thống.
+
+---
+
+## 2. Tìm kiếm Toàn cục (`Ctrl+K` / Global Search)
+
+1. **Nhóm kết quả theo Phân hệ:** Hiển thị tối đa 5 kết quả/module với liên kết nội bộ chuẩn (`/requests/:id`, `/tasks/:id`, `/meetings/:id`, `/tables/:id`).
+2. **Cô lập quyền:** Mỗi module tự lọc `Module::search` theo `user`; tài khoản khách bị chặn theo `GUEST_BLOCKED_MODULES`; không trả dữ liệu từ mục riêng tư (`my-note`, hội thoại không tham gia, mục tiêu `custom`).
+
+---
+
+## 3. API tham chiếu
+
+- `GET /api/notifications` (hỗ trợ `?action=1&unread=1&module=`), `POST /api/notifications/:id/read`, `POST /api/notifications/read-all`
+- `GET/PUT /api/notifications/prefs` (cài đặt nhận email theo nhóm)
+- `GET /api/events` (SSE stream thời gian thực)
+- `GET /api/portal/search?q=` (tìm kiếm hợp nhất non-PII)
 
 
 ---
@@ -6560,7 +7121,7 @@ flowchart TD
 
 ## [DOC] README
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` - sua 2026-12-09 12:59
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` - sua 2026-12-09 14:47
 
 # Bộ đặc tả & Mockup UI theo cảm hứng Lark — CloneBase (`platform-rust`)
 
@@ -6568,10 +7129,19 @@ flowchart TD
 
 ## Danh mục tài liệu & Mockup
 
+> **Cổng duyệt trực quan tất cả 51 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
+
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
 | **Hệ thống Thiết kế** | [00-design-system.md](00-design-system.md) | [00-design-system.html](../../mockups/00-design-system.html) | Tổng hợp 8 token bổ sung cho `:root`, kho thành phần dùng chung và checklist chất lượng UI |
 | **Rỗng, Lỗi & Mobile** | [ui-states-responsive.md](ui-states-responsive.md) | [ui-states-responsive.html](../../mockups/ui-states-responsive.html) | 3 mẫu Empty State, Error/409 cô lập, Inline Validation và quy tắc cảm ứng ≤ 768px / 375px |
+| **Bảng tin nội bộ (D1)** | [news.md](news.md) | [news.html](../../mockups/news.html) | Đủ 6 trạng thái D1: Kênh, Duyệt bài, Hỏi đáp, Form, Rỗng, Lỗi, Skeleton, Mobile |
+| **Công việc (D1)** | [tasks.md](tasks.md) | [tasks.html](../../mockups/tasks.html) | Đủ 6 trạng thái D1: Danh sách, Duyệt hoàn thành/gia hạn, Form, Rỗng, Lỗi, Skeleton, Mobile |
+| **Đặt lịch tài nguyên (D1)** | [booking.md](booking.md) | [booking.html](../../mockups/booking.html) | Đủ 6 trạng thái D1: Phòng/Xe/Thiết bị, Chống trùng 409, Duyệt nhanh Mobile |
+| **Tài sản công (D1)** | [assets.md](assets.md) | [assets.html](../../mockups/assets.html) | Đủ 6 trạng thái D1: Sổ TSCĐ-CCDC, In tem & Kiểm kê QR di động, Form & Lỗi CSV |
+| **Quy trình (D1)** | [workflow.md](workflow.md) | [workflow.html](../../mockups/workflow.html) | Đủ 6 trạng thái D1: Phễu bước, Kéo ngược/Thất bại, Chuyển bước nhanh Mobile |
+| **Ủy quyền duyệt (D1)** | [delegation.md](delegation.md) | [delegation.html](../../mockups/delegation.html) | Đủ 6 trạng thái D1: Phạm vi ủy quyền, Chặn bắc cầu, Thu hồi nhanh Mobile |
+| **Văn bản NĐ 30 (D1)** | [docs.md](docs.md) | [docs.html](../../mockups/docs.html) | Đủ 6 trạng thái D1: Sổ đến/đi, Độ khẩn, Bút phê, Duyệt cấp số Mobile |
 | **Đề xuất – Phê duyệt** | [requests-approval.md](requests-approval.md) | [requests-approval.html](../../mockups/requests-approval.html) | Inbox 4 góc nhìn, Ủy quyền thay mặt, CC theo mốc & điều kiện, Rẽ nhánh AND/OR + Song song, Nhắc hạn SLA + Duyệt nhanh, E-Sign nội bộ |
 | **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
 | **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
@@ -6585,6 +7155,24 @@ flowchart TD
 | **KPI & Điều hành** | [kpi-dashboard.md](kpi-dashboard.md) | [kpi-dashboard.html](../../mockups/kpi-dashboard.html) | Bảng điều hành BI theo Ban/Phòng, Phiếu chấm KPI QĐ 09 gắn bằng chứng tự động, Ma trận 9 ô |
 | **Tuyển dụng & Đào tạo** | [onboarding-training-recruit.md](onboarding-training-recruit.md) | [onboarding-training-recruit.html](../../mockups/onboarding-training-recruit.html) | Chấm hội đồng ẩn danh `UV-xxx`, Lộ trình hội nhập `T+1..T+30`, Khóa học + Trắc nghiệm + Chứng nhận |
 | **Vỏ UI 5 phân hệ nhạy cảm** | [shell-ui-pii-modules.md](shell-ui-pii-modules.md) | [shell-ui-pii-modules.html](../../mockups/shell-ui-pii-modules.html) | Khung bố cục + nhãn + ô che non-PII cho `hrm`, `payroll`, `citizen`, `gpmb`, `ipm` (không dữ liệu thật) |
+| **D2 · Component Gallery** | [d2-component-gallery.md](d2-component-gallery.md) | [d2-component-gallery.html](../../mockups/d2-component-gallery.html) | Đầy đủ biến thể nút, form, bảng, modal, drawer, tooltip, stepper, pagination |
+| **D3 · Mẫu Lark nâng cao** | [d3-lark-patterns.md](d3-lark-patterns.md) | [d3-lark-patterns.html](../../mockups/d3-lark-patterns.html) | Gantt phụ thuộc, Bộ lọc AND/OR lồng, Command Palette Ctrl+K |
+| **D4 · Dark Mode** | [d4-dark-mode.md](d4-dark-mode.md) | [d4-dark-mode.html](../../mockups/d4-dark-mode.html) | Biến thể token `[data-theme="dark"]` đạt tương phản WCAG AA ≥ 4.5:1 |
+| **D5 · Login & Onboarding** | [d5-login-onboarding.md](d5-login-onboarding.md) | [d5-login-onboarding.html](../../mockups/d5-login-onboarding.html) | Vỏ UI đăng nhập, thử thách 2FA và First-run Onboarding (không auth thật) |
+| **D6 · Bộ Icon SVG Sprite** | [d6-icons-sprite.md](d6-icons-sprite.md) | [d6-icons-sprite.html](../../mockups/d6-icons-sprite.html) | 25 symbol SVG nét 1.85px kiểu Lucide + bảng ánh xạ 29 phân hệ |
+| **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (51/51 đạt) |
+| **D8 · Đặc tả Chuyển động** | [d8-motion-spec.md](d8-motion-spec.md) | [d8-motion-spec.html](../../mockups/d8-motion-spec.html) | Token thời lượng 150–240ms, GPU-only `opacity`/`transform`, GSAP preset + reduced-motion |
+| **D9 · Biến thể Landing** | [d9-landing-variants.md](d9-landing-variants.md) | [d9-landing-variants.html](../../mockups/d9-landing-variants.html) | 3 hướng Hero + Section cho trang public bổ trợ `landing.html` |
+| **Trang đích công khai (`landing.html`)** | [landing-redesign.md](landing-redesign.md) | [landing.html](../../landing.html) | Thiết kế lại toàn diện: Hero Workbench 4 tab, Quy trình 4 chặng, Bộ lọc 29 phân hệ, Sơ đồ Bảo mật 2 lớp |
+| **D10 · Mẫu Thông báo/Email** | [d10-notification-templates.md](d10-notification-templates.md) | [d10-notification-templates.html](../../mockups/d10-notification-templates.html) | Mẫu email & thẻ thông báo non-PII (Phê duyệt, Nhắc SLA, Tóm tắt ngày) |
+| **D11 · Bố cục In NĐ 30** | [d11-print-layouts.md](d11-print-layouts.md) | [d11-print-layouts.html](../../mockups/d11-print-layouts.html) | Khổ A4 `@media print` cho Thông báo kết luận NĐ 30/2020 & Báo cáo KPI |
+| **D12 · Bộ Biểu đồ Data-Viz** | [d12-dataviz.md](d12-dataviz.md) | [d12-dataviz.html](../../mockups/d12-dataviz.html) | Token `--viz-1..5` tiếp cận, biểu đồ đường & phễu SVG thuần |
+| **D13 · Mobile App-Shell** | [d13-mobile-shell.md](d13-mobile-shell.md) | [d13-mobile-shell.html](../../mockups/d13-mobile-shell.html) | Bottom-nav ≤ 5 mục, vùng chạm 44px, `env(safe-area-inset-bottom)` |
+| **D14 · Minh họa SVG & Tour** | [d14-illustration-tour.md](d14-illustration-tour.md) | [d14-illustration-tour.html](../../mockups/d14-illustration-tour.html) | 4 tranh minh họa SVG non-brand cho Empty-State + Tour 3 bước |
+| **Thông báo SSE & Tìm kiếm** | [notifications-search.md](notifications-search.md) | [notifications-search.html](../../mockups/notifications-search.html) | Thông báo `action: true` xử lý nhanh, trạng thái SSE `/api/events`, tìm kiếm toàn cục non-PII |
+| **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 51 trang mockup |
+
+> **Mockup tách riêng 1-1 theo ID module (42 mockup đều hỗ trợ Dark Mode):** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` đã có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`, và 5 vỏ non-PII tách riêng `hrm.html`, `payroll.html`, `citizen.html`, `gpmb.html`, `ipm.html` (chỉ bố cục + nhãn + ô che, không dữ liệu thật).
 
 ## Quy ước chung trong bộ mockup
 
@@ -6978,6 +7566,39 @@ flowchart TD
 
 ---
 
+## [DOC] tasks
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\tasks.md` - sua 2026-12-09 13:23
+
+# Đặc tả D1: Công việc & Dự án (`tasks`)
+
+> **Phân hệ:** `tasks` (Quản lý công việc, Dự án, Ma trận Eisenhower, Gantt) · **Đích triển khai:** `platform-rust` (`mod-tasks`)  
+> **Đối chiếu:** Kế thừa đầy đủ `89` tuyến Node đợt 3 (`config`, `deps` FS/SS/FF/SF, `hours-report`, `labels`, `matrix`, `milestones`, `recurring`, `report`, `team`, `templates`, `views`, `bulk`, `import`, `checklist`, `projects`, đề nghị gia hạn có duyệt, đánh giá chất lượng hoàn thành cho KPI).  
+> **Ranh giới bảo mật:** Toàn bộ công việc kiểm tra quyền 2 lớp + per-object (`tasksService.canView`). Không chứa dữ liệu công dân/lương trong tiêu đề thông báo công khai.
+
+---
+
+## 1. Luồng nghiệp vụ & Điểm cảm hứng Lark (Lark Tasks)
+
+1. **Đa góc nhìn công việc trên cùng dữ liệu:** *Danh sách nhóm việc*, *Kanban*, *Gantt phụ thuộc (FS/SS/FF/SF)*, *Ma trận Eisenhower (Khẩn / Quan trọng)*, *Lịch tháng*, và *"Nhân viên của tôi"*.
+2. **Chu trình giao & nghiệm thu chặt chẽ theo Ban QLDA:**
+   - Giao việc bắt buộc có **1 người chủ trì**, sản phẩm đầu ra, hạn hoàn thành, dự án/nhóm việc.
+   - Đổi hạn phải gửi **Đề nghị gia hạn → Người giao duyệt** (không sửa lén ngày để giữ trung thực điểm KPI).
+   - Hoàn thành việc: nhập % tiến độ, báo cáo kết quả, trình người giao **duyệt & chấm chất lượng**.
+3. **Bộ trạng thái D1 đầy đủ:** Danh sách có bộ lọc đã lưu (`views`) + sắp xếp + thao tác hàng loạt (`bulk`); Ngăn chi tiết công việc (checklist, phụ thuộc, gia hạn, duyệt hoàn thành); Form tạo/sửa; Trạng thái rỗng; Lỗi tải/403; Loading skeleton; Responsive `≤ 768px` kèm thẻ duyệt hoàn thành/gia hạn nhanh.
+
+---
+
+## 2. Trường dữ liệu & API chính
+
+- **Tuyến API kế thừa đầy đủ cho Rust (`PORTED_MODULES=tasks`):**
+  - Tác vụ: `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/:id`, `POST /api/tasks/bulk`, `POST /api/tasks/import`, `PUT/DELETE /api/tasks/checklist/:cid`.
+  - Mở rộng: `GET/PUT /api/tasks/config`, `GET/POST /api/tasks/deps`, `GET /api/tasks/hours-report`, `GET/POST /api/tasks/labels`, `GET /api/tasks/matrix`, `GET /api/tasks/milestones`, `GET/POST /api/tasks/recurring`, `GET /api/tasks/report`, `GET /api/tasks/team`, `GET /api/tasks/templates`, `GET/POST /api/tasks/views`, `GET/PUT/DELETE /api/tasks/projects/:id`.
+  - Phê duyệt: `POST /api/tasks/:id/extend-request`, `POST /api/tasks/:id/extend-decide`, `POST /api/tasks/:id/submit`, `POST /api/tasks/:id/review`.
+
+
+---
+
 ## [DOC] timeoff-attendance
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\timeoff-attendance.md` - sua 2026-12-09 12:32
@@ -7165,6 +7786,22 @@ Mỗi danh sách hoặc vùng làm việc rỗng phải phân biệt rõ **3 tì
   .content-wrap, .topbar { padding: var(--s4); }
 }
 ```
+
+
+---
+
+## [DOC] workflow
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\workflow.md` - sua 2026-12-09 13:25
+
+# Đặc tả D1: Quy trình nghiệp vụ (`workflow`)
+
+> **Phân hệ:** `workflow` (Quy trình từng bước dạng bảng/luồng, SLA từng giai đoạn) · **Đích triển khai:** `platform-rust` (`mod-workflow`)  
+> **Đối chiếu:** Tạo phiếu theo mẫu quy trình, các bước tuần tự/rẽ nhánh điều kiện, kéo ngược (`rollback`), đánh dấu thất bại (`fail`), nhãn, lưu trữ phiếu, mẫu in, thống kê phễu & thời gian xử lý từng bước, liên kết `tables` & `automation`.  
+> **Trạng thái D1:** Danh sách phiếu theo phễu giai đoạn + lọc/sắp xếp; Chi tiết phiếu & thanh các bước; Form tạo phiếu; Trạng thái rỗng; Lỗi thiếu trường bắt buộc bước; Loading skeleton; Thẻ chuyển bước nhanh trên mobile ≤ 768px.
+
+## Đường dẫn API chính
+- `GET/POST /api/workflow/templates`, `GET/POST /api/workflow/jobs`, `GET/PUT /api/workflow/jobs/:id`, `POST /api/workflow/jobs/:id/advance|rollback|fail`, `GET /api/workflow/stats`.
 
 
 ---
@@ -7362,7 +7999,7 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-09 13:01
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-09 17:39
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
@@ -7375,16 +8012,21 @@ Mỗi khi hoàn thành một mục trong lane của bạn:
 1. **Kiểm thử đạt** mục đó (build OK; nếu là module: `tests/contract/<m>` chạy — xem gate bên dưới).
 2. **Commit** (danh tính repo-local đã cấu hình) + ghi rõ việc đã làm.
 3. **Đồng bộ:** `git fetch && git rebase origin/main` nhánh của bạn, rồi **push nhánh**.
-4. **Đẩy tri thức lên NotebookLM** (bắt buộc, chỉ nội dung non-PII/non-secret):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File platform-rust\scripts\day-notebooklm.ps1 -Title "<ten ngan>" -File <file .md mo ta viec vua lam>
-   ```
-   (Nếu chưa có file mô tả, tạo nhanh 1 file `.md` tóm tắt kiến trúc/nghiệp vụ việc vừa làm.)
+4. **Ghi tri thức (KHO CHÍNH = git + Obsidian).** Tạo/cập nhật 1 file `.md` non-PII tóm tắt kiến trúc/
+   nghiệp vụ việc vừa làm (đặt trong `platform-rust/docs/` hoặc vault Obsidian). **NotebookLM nay chỉ
+   BEST-EFFORT, KHÔNG bắt buộc:** notebook đã đầy **50 nguồn** (trần mỗi notebook) nên đẩy lẻ trả lỗi 400;
+   `day-notebooklm.ps1` đã sửa để **chỉ cảnh báo rồi tiếp tục** (không làm khựng vòng lặp). Tri thức được
+   **gom tự động mỗi ngày** về 1 file tổng `platform-rust/docs/TRI-THUC-TONG-HOP.md` bằng
+   `scripts\tong-hop-tri-thuc.ps1` (Task Scheduler 23:30, gom từ Obsidian + docs). ⇒ **TUYỆT ĐỐI không
+   dừng vì NotebookLM.** (Dọn/gộp 50 nguồn để bật lại NotebookLM: việc thủ công của HCTH trên web.)
 5. **Cập nhật backlog:** đánh dấu `[x]` mục vừa xong **trong lane của bạn**, ghi commit; đánh dấu
    `[~] (đang làm — <tên AI>)` cho mục kế tiếp bạn vừa nhận. **Chỉ sửa mục trong lane của mình.**
-6. **Hợp nhất khi đạt gate** (xem từng lane) rồi **tự lấy mục kế tiếp** và làm tiếp — lặp lại cho đến
-   khi lane hết việc. Chỉ **DỪNG + ghi chú** khi: hết việc trong lane, hoặc gặp **ranh giới bảo mật**,
-   hoặc một hành động không thể đảo ngược/ngoài phạm vi (xem CLAUDE.md). Không bịa, không đoán.
+6. **Hợp nhất khi đạt gate** (xem từng lane) rồi **tự lấy mục kế tiếp** và làm tiếp — lặp lại.
+   🔁 **CHẠY LIÊN TỤC TỚI HẾT LIMIT:** làm hết mục này sang mục khác, KHÔNG đợi người giao, cho đến khi
+   (a) hết mục trong lane → mở rộng theo **quy tắc sinh việc** cuối lane (hoặc tự sinh mục mới cùng khuôn
+   mẫu); (b) chạm **ranh giới bảo mật / hành động không đảo ngược** → ghi chú, để người quyết; hoặc
+   (c) **hết hạn mức dùng (usage limit)** của chính phiên. **NotebookLM đầy/lỗi, hoặc 1 mục vướng, KHÔNG
+   phải lý do dừng** — ghi `[~ treo: lý do]` rồi **sang mục kế**. Không bịa, không đoán.
 
 **Quy tắc chống va chạm:** mỗi lane một nhánh + worktree riêng; chỉ AI chính (lane Nền) sửa file lõi
 dùng chung (`main.rs`, `proxy.rs`, `auth.rs`, core, `Cargo.toml`, `DESIGN.md`, `demo.html`). Lane khác
@@ -7404,11 +8046,33 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
       **đã vào main**. (Redis thành tùy chọn; `platform-migrate` PG nghỉ hưu.)
       ✅ **MỞ KHÓA LANE B:** rebase `origin/main`, `.\build.ps1 run -p platform-web` (cổng 8080 chạy trên
       `../data/app.db`), rồi test module qua cổng + merge theo mẻ.
-- [~] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`). (đang làm — Nền)
-- [ ] **A4** — Neo lại module news→tasks→requests theo bảng Node, `tests/contract/<m>` 100% qua cổng →
-      thêm vào `PORTED_MODULES`. (Lane B meetings cắm vào nền sau khi A2 xong.)
-- [ ] Gộp DESIGN.md: fold token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
-      `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…).
+- [x] **A3** — Cầu nối sự kiện Rust→Node. `events.rs` (fire-and-forget POST `/_internal/events` + secret),
+      tuyến Node `server/core/internal-events.js` (chỉ loopback + `INTERNAL_EVENT_SECRET`, timingSafeEqual
+      → `ctx.events.emit`), proxy **chặn `/_internal/*`** (404). **ĐÃ KIỂM:** 2 unit test Rust + 7 test Node
+      đạt; gateway boot OK + `/_internal`→404, route thường→502. Commit `d2de326` **đã vào main**.
+      ⚠️ **Kèm vá lỗi chặn boot:** `0001_node_core.sql` bị autocrlf→CRLF làm lệch checksum sqlx ("migration 1
+      has been modified") — đã đưa LF + thêm `.gitattributes` (*.sql=LF). **Gateway lại boot được trên app.db.**
+- ➡️ **NỀN TẠM CHUYỂN SANG LANDING PAGE** (HCTH giao 09/12): dựng landing page public 3D cao cấp (xem mục
+      cuối Lane A). Các việc Nền còn lại (A4 + fold DESIGN) **giao Lane B** — xem dưới.
+- [~] **A4 — news XONG (Nền 09/12); tasks + requests → TERMINAL** — `news` đã port đủ + bật + đẩy
+      `origin/main` (`75c2467`): `migrations/0002_news.sql` (mirror schema Node), `news.rs` dialect SQLite,
+      mount theo `PORTED_MODULES=news`, smoke-test 9 endpoint qua cổng = 200, bảng + quyền news đã có trong
+      `app.db`. **DÙNG news LÀM MẪU** (news.rs + 0002_news.sql + wiring trong main.rs) để port tiếp.
+      → **Terminal là người port CHÍNH**: làm **tasks → requests** rồi phần còn lại Lane B. Trước khi sửa
+      `main.rs`/migration phải **rebase `origin/main`** (lấy commit news). Nền lùi ra làm việc khác.
+- [x] **Fold DESIGN.md (Nền — XONG 09/12)** — đã gom token/thành phần Antigravity từ
+      `docs/lark/00-design-system.md` vào `DESIGN.md`: thêm §2.1 Dark Mode (`[data-theme="dark"]`),
+      §5.1 Danh mục thành phần (`.timeline`, `.parallel-branches`, `.delegation-banner`, app-shell,
+      flow-canvas, bitable, kanban, wiki, kpi, slot-mask…), 9 token (`--brand-ink`, `--focus-ring`,
+      `--accent-hover`…) và `.table-wrap` vào checklist. DESIGN.md giữ nguyên 100% token gốc.
+- [x] **Landing page public (Nền — XONG 09/12)** — trang chủ `/` kiểu công ty công nghệ: hero 3D Three.js
+      (skyline neon + bloom + phản chiếu), GSAP reveal + đếm số, Lenis cuộn mượt, thẻ nghiêng 3D + nút nam châm,
+      marquee 29 phân hệ; guard no-js + `prefers-reduced-motion`; theo DESIGN.md (navy/sky, Be Vietnam Pro,
+      Lucide). `platform-rust/landing.html` phục vụ ở `/` (demo cũ dời `/app`). Commit `3daa77f` (bản sịn) +
+      `a3313a6` (sửa giựt cuộn: gỡ xung đột `scroll-behavior`↔Lenis + bỏ will-change/mix-blend thừa).
+      **Nâng cấp thêm 09/12 (Nền, append-only, không đè Antigravity):** `9dfc96c` nav scroll-spy + scroll-padding;
+      `0486012` favicon SVG + theme-color/OG/Twitter meta + phím tắt `/`·`Ctrl+K` + nút lên-đầu-trang;
+      `a94f412` count-up KPI 94.2% + seam sáng↔tối mục Bảo mật + sửa a11y h1; `ed0e32e` JSON-LD + audit mobile 375px (đạt).
 
 ## LANE B — MODULE (Claude terminal, nhánh `module/<tên>` — mỗi module 1 nhánh)
 > 🚦 **VIẾT TRƯỚC — KHÔNG DỪNG CHỜ NỀN.** Lane B không chờ A2. Với mỗi module: đọc schema Node ở
@@ -7417,6 +8081,9 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 > NotebookLM → **sang module kế ngay**. Việc chạy `tests/contract/<m>` qua cổng + merge vào main gom theo
 > **mẻ** NGAY SAU khi Nền báo A2 xong. Nhờ vậy lúc nền sẵn sàng đã có sẵn nhiều module để test+merge loạt.
 > Gate merge (khi tới mẻ): `tests/contract/<module>` **100% qua cổng** + `kiem-tuyen-gateway.mjs` sạch.
+> 🔁 **KHÔNG DỪNG:** nếu 1 module vướng (schema phức tạp/đụng nền chưa sẵn) → ghi `[~ treo: lý do]` và
+> **sang module kế ngay**. Hết danh sách → quay lại mục treo, rồi mở rộng phần "đợt sau" của từng module
+> đã port (nhãn/trường tùy chỉnh/phụ thuộc/SLA/thông báo…). Chạy tới hết usage limit.
 
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
 - [~] **meetings** (Cuộc họp) — đang làm.
@@ -7449,7 +8116,61 @@ chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** ch�
       thiết kế chung (màu, chữ, nút, thẻ, `.timeline`, `.parallel-branches`…) để Nền fold vào DESIGN.md.
 - [x] **Trạng thái rỗng / lỗi / mobile** cho các mockup đã có (empty-state, error, bố cục ≤768px).
 - [x] **Vỏ UI non-PII cho module dân/nhân sự** (hrm · payroll · citizen · gpmb · ipm) — CHỈ bố cục +
-      nhãn + ô giả lập **KHÔNG dữ liệu thật, KHÔNG PII** (tuân thủ lệnh thường trực Antigravity). (hoàn tất toàn bộ Lane C — Antigravity)
+      nhãn + ô giả lập **KHÔNG dữ liệu thật, KHÔNG PII** (tuân thủ lệnh thường trực Antigravity). (hoàn tất đợt 1 Lane C — Antigravity)
+
+### 🚦 LANE C — HÀNG ĐỢI MỞ RỘNG (SÂU, GẦN VÔ TẬN — làm liên tục tới hết limit)
+Vẫn CHỈ `platform-rust/docs/lark/*.md` + `platform-rust/mockups/*.html`, non-PII, tự merge. Đi từ trên
+xuống; mỗi mục xong → DONE protocol → mục kế. Hết thì áp **quy tắc sinh việc** ở cuối. Dùng kỹ năng
+`k-ui-ux` + DESIGN.md (app shell, token, icon Lucide, KHÔNG emoji).
+
+**D1 — Bộ màn hình ĐẦY ĐỦ cho TỪNG module.** Mỗi module 1 mockup đủ trạng thái: danh sách + bộ lọc/sắp
+xếp · chi tiết · form tạo/sửa · rỗng · lỗi · loading skeleton · mobile ≤768px · (nếu có duyệt) thẻ duyệt
+nhanh mobile kiểu Lark. Thứ tự:
+- [x] news · [x] tasks · [x] requests · [x] meetings · [x] booking · [x] goals · [x] assets · [x] tables
+- [x] automation · [x] workflow · [x] delegation · [x] timeoff · [x] attendance · [x] drive · [x] esign
+- [x] chat · [x] kpi · [x] dashboard · [x] portal · [x] onboarding · [x] training · [x] recruit · [x] docs
+- [x] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
+
+- [x] **D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/
+warn/danger/disabled/loading) · input/select/textarea/checkbox/radio/switch · bảng (sort, phân trang, chọn
+hàng) · chip/badge · tabs · modal · drawer · tooltip · toast · breadcrumb · stepper · pagination · avatar ·
+progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md). (`d2-component-gallery`)
+
+- [x] **D3 — Mẫu Lark nâng cao** (nguồn cảm hứng Lark, KHÔNG sao chép thương hiệu): thẻ duyệt mobile + nút duyệt
+nhanh trong thông báo · @mention + thread chat · kanban/lịch/gallery view cho tables · Gantt/timeline cho
+tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh). (`d3-lark-patterns`)
+
+- [x] **D4 — Dark mode** cho design-system + áp cho toàn bộ 42 mockup (biến thể `[data-theme="dark"]` + nút Sáng/Tối, kiểm tương phản ≥4.5:1). (`d4-dark-mode`)
+
+- [x] **D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu). (`d5-login-onboarding`)
+
+- [x] **D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module). (`d6-icons-sprite`)
+
+- [x] **D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
+touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (42/42 mockup đạt chuẩn; đã tách đủ vỏ non-PII 1-1 `hrm/payroll/citizen/gpmb/ipm.html` và hoàn thiện bản fold trong `00-design-system.md`)
+
+**QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
+thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng trừ khi hết usage limit.**
+
+---
+
+## 🆕 BACKLOG MỞ RỘNG (giao thêm 09/12 — để không lane nào đứng chờ)
+
+### LANE C — D8→D14 (Antigravity đã xong D1–D7; đây là hàng đợi MỚI; vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`, non-PII, tự merge)
+- [x] **D8 — Đặc tả chuyển động (motion spec)**: micro-interaction, transition vào/ra, skeleton loading, thời lượng toast, chuyển trang; kèm 1 mockup demo. Dùng GSAP preset trong k-ui-ux. (`d8-motion-spec`)
+- [x] **D9 — Biến thể landing/marketing**: 2–3 hướng hero + khối section thay thế cho trang public (bổ trợ `landing.html` của Nền) — đặc tả + mockup, KHÔNG sao chép thương hiệu. (`d9-landing-variants`)
+- [x] **D10 — Mẫu thông báo & email** (in-app + email HTML, non-PII): yêu cầu duyệt, nhắc hạn, bản tổng hợp ngày — mockup + token. (`d10-notification-templates`)
+- [x] **D11 — Bố cục in / báo cáo**: bản in văn thư NĐ30, báo cáo KPI, biên bản họp — mockup + CSS `@media print`. (`d11-print-layouts`)
+- [x] **D12 — Bộ biểu đồ (data-viz)**: chọn loại biểu đồ cho từng dashboard, token màu biểu đồ, bảng màu tiếp cận — đặc tả + gallery mockup. (`d12-dataviz`)
+- [x] **D13 — App-shell di động**: bottom-nav ≤5, điều hướng mobile, safe-area, cử chỉ — đặc tả + mockup. (`d13-mobile-shell`)
+- [x] **D14 — Minh hoạ empty-state & tour onboarding** (SVG non-brand) — mockup. (`d14-illustration-tour` · tổng cộng 51/51 mockup đạt kiểm tra A11y & DESIGN.md)
+> Hết D14 → áp QUY TẮC SINH VIỆC. **KHÔNG dừng tới hết usage limit.**
+
+### LANE B — mở rộng (sau/song song danh sách module)
+- [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
+- [ ] Viết `tests/contract/<module>` còn thiếu + `kiem-tuyen-gateway.mjs` sạch trước khi thêm vào `PORTED_MODULES`.
+- [ ] "Đợt sau" mỗi module: nhãn/trường tùy chỉnh, phụ thuộc, SLA, bộ lọc nâng cao (theo mẫu Lark D3).
+> KHÔNG dừng: hết việc trên → quay lại mục `[~ treo]`, rồi sinh việc theo khuôn mẫu. Chạy tới hết usage limit.
 
 
 ---
