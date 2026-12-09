@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>D13 — App-Shell Di động (Bottom-Nav ≤5 &amp; Safe-Area) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22); --brand-ink:#f8fafc;
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,a{font-family:inherit;font-size:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .wrap{max-width:960px;margin:0 auto;padding:var(--s5);display:flex;flex-direction:column;gap:var(--s4);align-items:center}
+    .bar{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s4);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+    .btn{min-height:38px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface-2);color:var(--ink);font-weight:600;cursor:pointer;display:inline-flex;align-items:center}
+
+    /* Mobile PWA Frame */
+    .phone{width:375px;max-width:100%;height:660px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);box-shadow:var(--sh-2);display:flex;flex-direction:column;overflow:hidden}
+    .m-head{background:var(--brand);color:var(--brand-ink);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+    .m-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .m-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+    .m-nav{background:var(--surface);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px max(8px,env(safe-area-inset-bottom))}
+    .m-tab{border:none;background:transparent;color:var(--ink-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;min-height:44px;cursor:pointer;border-radius:var(--r-sm)}
+    .m-tab.active{color:var(--accent);background:var(--accent-soft)}
+    .icon{width:18px;height:18px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    @media(max-width:768px){.wrap{padding:var(--s4)}.btn{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="bar">
+      <h1 style="margin:0;font-size:18px">D13 — App-Shell Di động (Bottom-Nav ≤ 5 · Safe-Area)</h1>
+      <div style="display:flex;gap:8px"><a class="btn" href="index.html">Mục lục</a><button type="button" class="btn" id="btn-theme">Sáng / Tối</button></div>
+    </header>
+
+    <div class="phone" aria-label="Khung ứng dụng PWA 375px">
+      <div class="m-head">
+        <strong id="m-title">Workplace · Ban QLDA</strong>
+        <span style="font-size:12px">PWA</span>
+      </div>
+      <div class="m-body" id="m-body">
+        <div class="m-card"><strong>Cần bạn duyệt (3)</strong><div style="font-size:12.5px;color:var(--ink-soft)">DX-2026-0148 · Duyệt thay mặt KT</div></div>
+        <div class="m-card"><strong>Cuộc họp hôm nay (2)</strong><div style="font-size:12.5px;color:var(--ink-soft)">09:00 Họp triển khai Q4 · Phòng A</div></div>
+        <div class="m-card"><strong>Cử chỉ &amp; Safe Area</strong><div style="font-size:12.5px;color:var(--ink-soft)">Bottom-nav giữ tối đa 5 mục, vùng chạm ≥ 44px, tôn trọng <code>env(safe-area-inset-bottom)</code>.</div></div>
+      </div>
+      <nav class="m-nav" aria-label="Điều hướng đáy di động">
+        <button type="button" class="m-tab active" data-mt="Workplace">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Trang chủ</span>
+        </button>
+        <button type="button" class="m-tab" data-mt="Đề xuất (3)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Đề xuất</span>
+        </button>
+        <button type="button" class="m-tab" data-mt="Công việc">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/></svg>
+          <span>Việc</span>
+        </button>
+        <button type="button" class="m-tab" data-mt="Tin nhắn (4)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Chat</span>
+        </button>
+        <button type="button" class="m-tab" data-mt="29 Phân hệ">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+          <span>Thêm</span>
+        </button>
+      </nav>
+    </div>
+  </main>
+  <script>
+    (function(){
+      document.querySelectorAll('.m-tab').forEach(function(b){b.addEventListener('click',function(){
+        document.querySelectorAll('.m-tab').forEach(function(x){x.classList.remove('active');}); b.classList.add('active');
+        document.getElementById('m-title').textContent=b.dataset.mt;
+      });});
+      document.getElementById('btn-theme').addEventListener('click',function(){var r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');});
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D8 — Đặc tả Chuyển động (Motion Spec) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --r-sm:6px; --r:10px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22); --brand-ink:#f8fafc; --brand-border:rgba(255,255,255,0.12);
+      --dur-fast:150ms; --dur-base:200ms; --dur-panel:240ms; --ease-swiss:cubic-bezier(.2,.8,.2,1);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);border-right:1px solid var(--brand-border)}
+    .nav-item{display:flex;align-items:center;padding:10px 12px;border-radius:var(--r-sm);color:var(--brand-ink);min-height:40px}
+    .nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;transition:transform var(--dur-fast) var(--ease-swiss),opacity var(--dur-fast) var(--ease-swiss)}
+    .btn:active{transform:scale(0.98)}
+    .btn.secondary{background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .mono{font-family:var(--mono);font-size:12.5px}
+
+    /* Demo Transitions (GPU-only: opacity + transform) */
+    .demo-panel{padding:var(--s4);border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2);transition:opacity var(--dur-panel) var(--ease-swiss),transform var(--dur-panel) var(--ease-swiss)}
+    .demo-panel.is-hidden{opacity:0;transform:translateY(8px);pointer-events:none}
+    @keyframes skelPulse{0%,100%{opacity:0.55}50%{opacity:1}}
+    .skel-anim{height:16px;background:var(--border);border-radius:var(--r-sm);animation:skelPulse 1.4s ease-in-out infinite}
+    .toast{position:fixed;right:var(--s5);bottom:var(--s5);background:var(--ink);color:var(--accent-ink);padding:10px 16px;border-radius:var(--r-sm);box-shadow:var(--sh-2);font-size:13px;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity var(--dur-base) var(--ease-swiss),transform var(--dur-base) var(--ease-swiss);z-index:50}
+    .toast.show{opacity:1;transform:translateY(0)}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;display:flex;gap:8px;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
+      <a class="nav-item active" href="d8-motion-spec.html">D8 · Motion Spec</a>
+      <a class="nav-item" href="d9-landing-variants.html">D9 · Landing Variants</a>
+      <a class="nav-item" href="index.html">Mục lục Mockup</a>
+    </aside>
+    <div>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:20px">D8 — Đặc tả Chuyển động (150–240ms · GPU-only)</h1><span class="badge">opacity + transform</span></div>
+        <button type="button" class="btn secondary" id="btn-theme">Sáng / Tối</button>
+      </header>
+      <main class="content-wrap">
+        <section class="card">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+            <button type="button" class="btn" id="btn-panel">Bật / Tắt Thẻ (240ms)</button>
+            <button type="button" class="btn secondary" id="btn-toast">Thử Toast (2.4s)</button>
+          </div>
+          <div class="demo-panel" id="demo-panel">
+            <strong>Thẻ chuyển cảnh chuẩn Swiss:</strong> Chỉ hoạt họa <code>opacity</code> và <code>transform: translateY</code>, tự động tắt hoàn toàn khi bật <code>prefers-reduced-motion</code>.
+          </div>
+        </section>
+        <section class="card" aria-busy="true">
+          <div style="font-size:12px;font-weight:700;color:var(--ink-faint);margin-bottom:10px">SKELETON LOADING (1.4s PULSE)</div>
+          <div class="skel-anim" style="width:40%;margin-bottom:10px"></div>
+          <div class="skel-anim" style="width:82%"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite">Thông báo hoàn tất (tự ẩn sau 2.4 giây)</div>
+  <script>
+    (function(){
+      var p=document.getElementById('demo-panel'), t=document.getElementById('toast'), tm=null;
+      document.getElementById('btn-panel').addEventListener('click',function(){p.classList.toggle('is-hidden');});
+      document.getElementById('btn-toast').addEventListener('click',function(){t.classList.add('show');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('show');},2400);});
+      document.getElementById('btn-theme').addEventListener('click',function(){var r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');});
+    })();
+  </script>
+</body>
+</html>

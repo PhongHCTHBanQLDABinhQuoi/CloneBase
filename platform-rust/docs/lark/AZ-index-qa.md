@@ -13,4 +13,5 @@
   - `d5-login-onboarding.html` — vỏ giao diện đăng nhập, 2FA và thiết lập lần đầu (không auth thật).
   - `d6-icons-sprite.html` — sprite 25 icon SVG nét kiểu Lucide.
   - `d7-a11y-audit.html` & `AY-accessibility.md` — kết quả kiểm tra khả dụng đạt 100%.
-  - `notifications-search.html` — trung tâm thông báo SSE & tìm kiếm toàn cục non-PII.
+  - `d14-illustration-tour.html` — tranh minh họa SVG non-brand & tour onboarding 3 bước.
+  - `notifications-search.html` — trung tâm thông báo SSE & tìm kiếm toàn cục non-PII (tổng 51/51 mockup đạt chuẩn).

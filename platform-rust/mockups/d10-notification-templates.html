@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D10 — Mẫu Thông báo &amp; Email HTML (Non-PII) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --warn:#b45309; --warn-soft:#fef3c7; --ok:#047857; --ok-soft:#d1fae5;
+      --r-sm:6px; --r:10px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22); --brand-ink:#f8fafc;
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16); --ok:#34d399; --ok-soft:rgba(52,211,153,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,a{font-family:inherit;font-size:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .wrap{max-width:1100px;margin:0 auto;padding:var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4)}
+    .topbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s4) var(--s5);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .grid-2{display:grid;grid-template-columns:1fr 1.15fr;gap:var(--s4);align-items:start}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s5);box-shadow:var(--sh-1)}
+    .email-frame{border:1px solid var(--border-strong);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+    .email-hd{background:var(--brand);color:var(--brand-ink);padding:var(--s4) var(--s5);font-weight:700}
+    .email-bd{padding:var(--s5)}
+    .email-ft{background:var(--surface-2);border-top:1px solid var(--border);padding:var(--s3) var(--s5);font-size:12px;color:var(--ink-soft)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 16px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--warn-soft);color:var(--warn)}
+    .tpl-btn{width:100%;text-align:left;padding:var(--s3);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);margin-bottom:8px;cursor:pointer}
+    .tpl-btn.active{border-color:var(--accent);background:var(--accent-soft)}
+    @media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+    @media(max-width:768px){.wrap{padding:var(--s4)}.btn,.tpl-btn{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div><h1 style="margin:0;font-size:20px">D10 — Mẫu Thông báo &amp; Email HTML (Non-PII)</h1></div>
+      <div style="display:flex;gap:8px"><a class="btn secondary" href="index.html">Mục lục</a><button type="button" class="btn secondary" id="btn-theme">Sáng / Tối</button></div>
+    </header>
+    <div class="grid-2">
+      <section class="card">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-faint);margin-bottom:10px">CHỌN MẪU THÔNG BÁO</div>
+        <button type="button" class="tpl-btn active" data-t="approve"><strong>1. Yêu cầu phê duyệt (kèm Ủy quyền)</strong><div style="font-size:12px;color:var(--ink-soft)">Nhóm: requests · Có nút hành động</div></button>
+        <button type="button" class="tpl-btn" data-t="sla"><strong>2. Cảnh báo sắp quá hạn SLA (75%)</strong><div style="font-size:12px;color:var(--ink-soft)">Nhóm: tasks / requests</div></button>
+        <button type="button" class="tpl-btn" data-t="digest"><strong>3. Bản tổng hợp công việc đầu ngày</strong><div style="font-size:12px;color:var(--ink-soft)">Nhóm: assistant · Gửi lúc 07:30</div></button>
+      </section>
+      <section class="email-frame" aria-label="Xem trước Email HTML">
+        <div class="email-hd">Ban QLDA Bình Quới · Thông báo Hệ thống</div>
+        <div class="email-bd">
+          <span class="badge" id="e-badge">Cần bạn xử lý · Đề xuất</span>
+          <h2 id="e-title" style="margin:10px 0 8px;font-size:18px">[DX-2026-0148] Đề nghị phê duyệt dự toán mua sắm Q4</h2>
+          <p id="e-body" style="color:var(--ink-soft)">Phiếu đang chờ bạn phê duyệt với tư cách <strong>Thay mặt Phụ trách Kế toán</strong> (còn 2 giờ 15 phút theo SLA làm việc). Không đính kèm nội dung nhạy cảm qua thư.</p>
+          <a class="btn" href="requests-approval.html" id="e-cta">Mở phiếu xử lý</a>
+        </div>
+        <div class="email-ft">Bạn nhận được thông báo này theo cấu hình nhóm <code>requests</code>. Có thể tắt từng nhóm trong Cài đặt cá nhân.</div>
+      </section>
+    </div>
+  </main>
+  <script>
+    (function(){
+      var data={
+        approve:{b:'Cần bạn xử lý · Đề xuất',t:'[DX-2026-0148] Đề nghị phê duyệt dự toán mua sắm Q4',p:'Phiếu đang chờ bạn phê duyệt với tư cách Thay mặt Phụ trách Kế toán (còn 2h15m theo SLA làm việc).'},
+        sla:{b:'Cảnh báo SLA 75%',t:'Nhắc hạn: Công việc #412 còn 4 giờ làm việc',p:'Đầu việc kiểm tra khối lượng gói thầu số 02 sắp đến mốc hạn hoàn thành trong hôm nay.'},
+        digest:{b:'Tổng hợp buổi sáng · 07:30',t:'Lịch trình & Đầu việc hôm nay (09/12/2026)',p:'Bạn có 3 đề xuất chờ duyệt, 2 công việc đến hạn trong ngày và 2 cuộc họp theo lịch tuần.'}
+      };
+      document.querySelectorAll('.tpl-btn').forEach(function(b){b.addEventListener('click',function(){
+        document.querySelectorAll('.tpl-btn').forEach(function(x){x.classList.remove('active');}); b.classList.add('active');
+        var d=data[b.dataset.t]; document.getElementById('e-badge').textContent=d.b; document.getElementById('e-title').textContent=d.t; document.getElementById('e-body').textContent=d.p;
+      });});
+      document.getElementById('btn-theme').addEventListener('click',function(){var r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');});
+    })();
+  </script>
+</body>
+</html>

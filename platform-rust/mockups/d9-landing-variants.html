@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D9 — Biến thể Landing Public (3 Hướng) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --r-sm:6px; --r:10px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22); --brand-ink:#f8fafc;
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,a{font-family:inherit;font-size:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .nav{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .wrap{max-width:1200px;margin:0 auto;padding:var(--s6);display:flex;flex-direction:column;gap:var(--s5)}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);font-weight:600;cursor:pointer;min-height:38px}
+    .tab.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s6);box-shadow:var(--sh-1)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)}
+    .hero-a{display:grid;grid-template-columns:1.15fr 1fr;gap:var(--s6);align-items:center}
+    .bento{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+    .bento-tile{padding:var(--s4);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2)}
+    .cols-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4)}
+    .dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .hidden{display:none!important}
+    @media(max-width:900px){.hero-a,.cols-3,.dual{grid-template-columns:1fr}}
+    @media(max-width:768px){.nav,.wrap{padding:var(--s4)}.btn,.tab{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <strong>Ban QLDA ĐTXD phường Bình Quới · bql-platform</strong>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a href="index.html">Mục lục Mockup</a>
+      <button type="button" class="btn secondary" id="btn-theme">Sáng / Tối</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-v="a">Hướng A · Bento Điều hành (Siêu nhẹ)</button>
+      <button type="button" class="tab" data-v="b">Hướng B · Swiss Grid &amp; 3 Trụ cột</button>
+      <button type="button" class="tab" data-v="c">Hướng C · Cổng 2 Lối vào (Nội bộ / Công khai)</button>
+    </div>
+
+    <section id="v-a" class="card hero-a">
+      <div>
+        <span class="badge">Kiến trúc Rust · 29 Phân hệ</span>
+        <h1 style="font-size:28px;line-height:1.25;margin:12px 0">Hệ thống Điều hành Dự án &amp; Hành chính Nội bộ</h1>
+        <p style="color:var(--ink-soft)">Vận hành tập trung toàn bộ quy trình công việc, phê duyệt, văn thư NĐ 30/2020 và quản lý dự án đầu tư trên hạ tầng dữ liệu tự chủ.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+          <a class="btn" href="d5-login-onboarding.html">Đăng nhập hệ thống</a>
+          <a class="btn secondary" href="portal-workplace.html">Xem bản thử Workplace</a>
+        </div>
+      </div>
+      <div class="bento">
+        <div class="bento-tile"><strong style="font-size:22px">29</strong><div style="color:var(--ink-soft);font-size:13px">Phân hệ nghiệp vụ</div></div>
+        <div class="bento-tile"><strong style="font-size:22px">2 lớp</strong><div style="color:var(--ink-soft);font-size:13px">Kiểm quyền Backend</div></div>
+        <div class="bento-tile"><strong style="font-size:22px">NĐ 30</strong><div style="color:var(--ink-soft);font-size:13px">Chuẩn Văn thư &amp; Lưu trữ</div></div>
+        <div class="bento-tile"><strong style="font-size:22px">100%</strong><div style="color:var(--ink-soft);font-size:13px">Dữ liệu tại máy chủ Ban</div></div>
+      </div>
+    </section>
+
+    <section id="v-b" class="card hidden">
+      <div style="text-align:center;max-width:720px;margin:0 auto 24px">
+        <span class="badge">Minimalism &amp; Swiss Architecture</span>
+        <h1 style="font-size:28px;margin:12px 0">Nền tảng Quản trị Số cho Cơ quan Nhà nước</h1>
+        <p style="color:var(--ink-soft)">Tối ưu độ tương phản, phản hồi tức thì qua SSE và kiểm soát chặt dữ liệu nhạy cảm.</p>
+      </div>
+      <div class="cols-3">
+        <div class="bento-tile"><strong>1. Tự chủ dữ liệu</strong><p style="color:var(--ink-soft);font-size:13px;margin-bottom:0">Lưu trữ tại cơ sở dữ liệu nội bộ, sao lưu định kỳ và nhật ký audit toàn diện.</p></div>
+        <div class="bento-tile"><strong>2. Phân quyền 2 tầng</strong><p style="color:var(--ink-soft);font-size:13px;margin-bottom:0">Kiểm tra per-request và per-object; quản trị không tự vượt quyền xem dữ liệu mật.</p></div>
+        <div class="bento-tile"><strong>3. Liên thông tự động</strong><p style="color:var(--ink-soft);font-size:13px;margin-bottom:0">Văn bản, Đề xuất, Cuộc họp tự sinh công việc và cập nhật điểm KPI QĐ 09.</p></div>
+      </div>
+    </section>
+
+    <section id="v-c" class="dual hidden">
+      <div class="card">
+        <span class="badge">Dành cho Viên chức Ban QLDA</span>
+        <h2 style="margin:10px 0">Cổng Điều hành Nội bộ</h2>
+        <p style="color:var(--ink-soft)">Truy cập Workplace, phê duyệt đề xuất, ký điện tử nội bộ, lịch họp và quản lý công việc.</p>
+        <a class="btn" href="d5-login-onboarding.html">Đăng nhập tài khoản Ban</a>
+      </div>
+      <div class="card">
+        <span class="badge">Tuyến Công khai · Có Rate-limit</span>
+        <h2 style="margin:10px 0">Tra cứu &amp; Tiếp nhận Biểu mẫu</h2>
+        <p style="color:var(--ink-soft)">Tra cứu tình trạng tiếp nhận hồ sơ qua mã định danh hoặc gửi biểu mẫu công khai bảo vệ spam.</p>
+        <a class="btn secondary" href="tables.html">Mở Biểu mẫu Công khai</a>
+      </div>
+    </section>
+  </main>
+  <script>
+    (function(){
+      var map={a:'v-a',b:'v-b',c:'v-c'};
+      document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){
+        document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');}); b.classList.add('active');
+        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==b.dataset.v);});
+      });});
+      document.getElementById('btn-theme').addEventListener('click',function(){var r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');});
+    })();
+  </script>
+</body>
+</html>

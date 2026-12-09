@@ -146,13 +146,13 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 ## 🆕 BACKLOG MỞ RỘNG (giao thêm 09/12 — để không lane nào đứng chờ)
 
 ### LANE C — D8→D14 (Antigravity đã xong D1–D7; đây là hàng đợi MỚI; vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`, non-PII, tự merge)
-- [ ] **D8 — Đặc tả chuyển động (motion spec)**: micro-interaction, transition vào/ra, skeleton loading, thời lượng toast, chuyển trang; kèm 1 mockup demo. Dùng GSAP preset trong k-ui-ux. (`d8-motion-spec`)
-- [ ] **D9 — Biến thể landing/marketing**: 2–3 hướng hero + khối section thay thế cho trang public (bổ trợ `landing.html` của Nền) — đặc tả + mockup, KHÔNG sao chép thương hiệu. (`d9-landing-variants`)
-- [ ] **D10 — Mẫu thông báo & email** (in-app + email HTML, non-PII): yêu cầu duyệt, nhắc hạn, bản tổng hợp ngày — mockup + token. (`d10-notification-templates`)
-- [ ] **D11 — Bố cục in / báo cáo**: bản in văn thư NĐ30, báo cáo KPI, biên bản họp — mockup + CSS `@media print`. (`d11-print-layouts`)
-- [ ] **D12 — Bộ biểu đồ (data-viz)**: chọn loại biểu đồ cho từng dashboard, token màu biểu đồ, bảng màu tiếp cận — đặc tả + gallery mockup. (`d12-dataviz`)
-- [ ] **D13 — App-shell di động**: bottom-nav ≤5, điều hướng mobile, safe-area, cử chỉ — đặc tả + mockup. (`d13-mobile-shell`)
-- [ ] **D14 — Minh hoạ empty-state & tour onboarding** (SVG non-brand) — mockup. (`d14-illustration-tour`)
+- [x] **D8 — Đặc tả chuyển động (motion spec)**: micro-interaction, transition vào/ra, skeleton loading, thời lượng toast, chuyển trang; kèm 1 mockup demo. Dùng GSAP preset trong k-ui-ux. (`d8-motion-spec`)
+- [x] **D9 — Biến thể landing/marketing**: 2–3 hướng hero + khối section thay thế cho trang public (bổ trợ `landing.html` của Nền) — đặc tả + mockup, KHÔNG sao chép thương hiệu. (`d9-landing-variants`)
+- [x] **D10 — Mẫu thông báo & email** (in-app + email HTML, non-PII): yêu cầu duyệt, nhắc hạn, bản tổng hợp ngày — mockup + token. (`d10-notification-templates`)
+- [x] **D11 — Bố cục in / báo cáo**: bản in văn thư NĐ30, báo cáo KPI, biên bản họp — mockup + CSS `@media print`. (`d11-print-layouts`)
+- [x] **D12 — Bộ biểu đồ (data-viz)**: chọn loại biểu đồ cho từng dashboard, token màu biểu đồ, bảng màu tiếp cận — đặc tả + gallery mockup. (`d12-dataviz`)
+- [x] **D13 — App-shell di động**: bottom-nav ≤5, điều hướng mobile, safe-area, cử chỉ — đặc tả + mockup. (`d13-mobile-shell`)
+- [x] **D14 — Minh hoạ empty-state & tour onboarding** (SVG non-brand) — mockup. (`d14-illustration-tour` · tổng cộng 51/51 mockup đạt kiểm tra A11y & DESIGN.md)
 > Hết D14 → áp QUY TẮC SINH VIỆC. **KHÔNG dừng tới hết usage limit.**
 
 ### LANE B — mở rộng (sau/song song danh sách module)
