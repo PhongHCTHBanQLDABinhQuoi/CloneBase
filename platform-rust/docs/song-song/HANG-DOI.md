@@ -57,9 +57,11 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 - [ ] **Fold DESIGN.md → LANE C/Nền-sau** — gom token/thành phần Antigravity (`.timeline`,
       `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…). Lane C có thể chuẩn bị
       bản gom trong `docs/lark/00-design-system.md`; Nền fold vào DESIGN.md khi xong landing.
-- [~] **Landing page public (Nền đang làm)** — trang chủ `/` kiểu công ty công nghệ hàng đầu: hero 3D
-      (Three.js), chuyển cảnh mượt (GSAP), glass/mesh, tôn trọng `prefers-reduced-motion`, theo DESIGN.md
-      (navy/accent, Be Vietnam Pro, icon Lucide). File: `platform-rust/landing.html` (+ phục vụ ở `/`).
+- [x] **Landing page public (Nền — XONG 09/12)** — trang chủ `/` kiểu công ty công nghệ: hero 3D Three.js
+      (skyline neon + bloom + phản chiếu), GSAP reveal + đếm số, Lenis cuộn mượt, thẻ nghiêng 3D + nút nam châm,
+      marquee 29 phân hệ; guard no-js + `prefers-reduced-motion`; theo DESIGN.md (navy/sky, Be Vietnam Pro,
+      Lucide). `platform-rust/landing.html` phục vụ ở `/` (demo cũ dời `/app`). Commit `3daa77f` (bản sịn) +
+      `a3313a6` (sửa giựt cuộn: gỡ xung đột `scroll-behavior`↔Lenis + bỏ will-change/mix-blend thừa).
 
 ## LANE B — MODULE (Claude terminal, nhánh `module/<tên>` — mỗi module 1 nhánh)
 > 🚦 **VIẾT TRƯỚC — KHÔNG DỪNG CHỜ NỀN.** Lane B không chờ A2. Với mỗi module: đọc schema Node ở
@@ -131,14 +133,14 @@ progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md). (`d2
 nhanh trong thông báo · @mention + thread chat · kanban/lịch/gallery view cho tables · Gantt/timeline cho
 tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh). (`d3-lark-patterns`)
 
-- [x] **D4 — Dark mode** cho design-system + áp cho các mockup chính (biến thể màu, kiểm tương phản ≥4.5:1). (`d4-dark-mode`)
+- [x] **D4 — Dark mode** cho design-system + áp cho toàn bộ 42 mockup (biến thể `[data-theme="dark"]` + nút Sáng/Tối, kiểm tương phản ≥4.5:1). (`d4-dark-mode`)
 
 - [x] **D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu). (`d5-login-onboarding`)
 
 - [x] **D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module). (`d6-icons-sprite`)
 
 - [x] **D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
-touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (28/28 mockup đạt chuẩn)
+touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (42/42 mockup đạt chuẩn; đã tách đủ vỏ non-PII 1-1 `hrm/payroll/citizen/gpmb/ipm.html` và hoàn thiện bản fold trong `00-design-system.md`)
 
 ### 🆕 LANE C — ĐỢT 2 (HCTH giao 09/12; vẫn CHỈ `docs/lark/` + `mockups/`, non-PII, tự merge)
 Làm từ trên xuống, mỗi mục xong theo GIAO THỨC XONG VIỆC. Kết quả phục vụ trực tiếp Lane B đang port.
@@ -168,3 +170,23 @@ Làm từ trên xuống, mỗi mục xong theo GIAO THỨC XONG VIỆC. Kết qu
 
 **QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
 thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng trừ khi hết usage limit.**
+
+---
+
+## 🆕 BACKLOG MỞ RỘNG (giao thêm 09/12 — để không lane nào đứng chờ)
+
+### LANE C — D8→D14 (Antigravity đã xong D1–D7; đây là hàng đợi MỚI; vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`, non-PII, tự merge)
+- [x] **D8 — Đặc tả chuyển động (motion spec)**: micro-interaction, transition vào/ra, skeleton loading, thời lượng toast, chuyển trang; kèm 1 mockup demo. Dùng GSAP preset trong k-ui-ux. (`d8-motion-spec`)
+- [x] **D9 — Biến thể landing/marketing**: 2–3 hướng hero + khối section thay thế cho trang public (bổ trợ `landing.html` của Nền) — đặc tả + mockup, KHÔNG sao chép thương hiệu. (`d9-landing-variants`)
+- [x] **D10 — Mẫu thông báo & email** (in-app + email HTML, non-PII): yêu cầu duyệt, nhắc hạn, bản tổng hợp ngày — mockup + token. (`d10-notification-templates`)
+- [x] **D11 — Bố cục in / báo cáo**: bản in văn thư NĐ30, báo cáo KPI, biên bản họp — mockup + CSS `@media print`. (`d11-print-layouts`)
+- [x] **D12 — Bộ biểu đồ (data-viz)**: chọn loại biểu đồ cho từng dashboard, token màu biểu đồ, bảng màu tiếp cận — đặc tả + gallery mockup. (`d12-dataviz`)
+- [x] **D13 — App-shell di động**: bottom-nav ≤5, điều hướng mobile, safe-area, cử chỉ — đặc tả + mockup. (`d13-mobile-shell`)
+- [x] **D14 — Minh hoạ empty-state & tour onboarding** (SVG non-brand) — mockup. (`d14-illustration-tour` · tổng cộng 51/51 mockup đạt kiểm tra A11y & DESIGN.md)
+> Hết D14 → áp QUY TẮC SINH VIỆC. **KHÔNG dừng tới hết usage limit.**
+
+### LANE B — mở rộng (sau/song song danh sách module)
+- [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
+- [ ] Viết `tests/contract/<module>` còn thiếu + `kiem-tuyen-gateway.mjs` sạch trước khi thêm vào `PORTED_MODULES`.
+- [ ] "Đợt sau" mỗi module: nhãn/trường tùy chỉnh, phụ thuộc, SLA, bộ lọc nâng cao (theo mẫu Lark D3).
+> KHÔNG dừng: hết việc trên → quay lại mục `[~ treo]`, rồi sinh việc theo khuôn mẫu. Chạy tới hết usage limit.

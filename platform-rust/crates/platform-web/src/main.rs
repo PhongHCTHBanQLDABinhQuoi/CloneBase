@@ -169,7 +169,7 @@ async fn main() -> anyhow::Result<()> {
         // Trang demo tối giản (phục vụ ngay từ gateway, cùng origin ⇒ không vướng CORS) để
         // đăng nhập + bấm thử module Bảng tin trên trình duyệt. Phục vụ cả ở `/` để tránh rơi
         // vào proxy (Node chưa chạy) khi mở trang gốc — DEMO: thực tế `/` sẽ proxy SPA Node.
-        .route("/", get(demo_page))
+        .route("/", get(landing_page))
         .route("/app", get(demo_page));
 
     // A1 (chuyển SQLite): module TẠM TẮT nên KHÔNG mount route module nào — mọi `/api/<module>/*` rơi
@@ -213,6 +213,12 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("bql-platform đang lắng nghe tại http://{}", cfg.bind_addr);
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// GET / — trang landing public (marketing) kiểu công ty công nghệ: hero 3D + hiệu ứng cao cấp,
+/// theo ADN thương hiệu DESIGN.md. File: platform-rust/landing.html (nhúng lúc build).
+async fn landing_page() -> axum::response::Html<&'static str> {
+    axum::response::Html(include_str!("../../../landing.html"))
 }
 
 /// GET /app — trang demo tĩnh (nhúng lúc build) để bấm thử API trên trình duyệt.

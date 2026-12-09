@@ -4,6 +4,8 @@
 
 ## Danh mục tài liệu & Mockup
 
+> **Cổng duyệt trực quan tất cả 51 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
+
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
 | **Hệ thống Thiết kế** | [00-design-system.md](00-design-system.md) | [00-design-system.html](../../mockups/00-design-system.html) | Tổng hợp 8 token bổ sung cho `:root`, kho thành phần dùng chung và checklist chất lượng UI |
@@ -33,9 +35,19 @@
 | **D4 · Dark Mode** | [d4-dark-mode.md](d4-dark-mode.md) | [d4-dark-mode.html](../../mockups/d4-dark-mode.html) | Biến thể token `[data-theme="dark"]` đạt tương phản WCAG AA ≥ 4.5:1 |
 | **D5 · Login & Onboarding** | [d5-login-onboarding.md](d5-login-onboarding.md) | [d5-login-onboarding.html](../../mockups/d5-login-onboarding.html) | Vỏ UI đăng nhập, thử thách 2FA và First-run Onboarding (không auth thật) |
 | **D6 · Bộ Icon SVG Sprite** | [d6-icons-sprite.md](d6-icons-sprite.md) | [d6-icons-sprite.html](../../mockups/d6-icons-sprite.html) | 25 symbol SVG nét 1.85px kiểu Lucide + bảng ánh xạ 29 phân hệ |
-| **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (37/37 đạt) |
+| **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (51/51 đạt) |
+| **D8 · Đặc tả Chuyển động** | [d8-motion-spec.md](d8-motion-spec.md) | [d8-motion-spec.html](../../mockups/d8-motion-spec.html) | Token thời lượng 150–240ms, GPU-only `opacity`/`transform`, GSAP preset + reduced-motion |
+| **D9 · Biến thể Landing** | [d9-landing-variants.md](d9-landing-variants.md) | [d9-landing-variants.html](../../mockups/d9-landing-variants.html) | 3 hướng Hero + Section cho trang public bổ trợ `landing.html` |
+| **Trang đích công khai (`landing.html`)** | [landing-redesign.md](landing-redesign.md) | [landing.html](../../landing.html) | Thiết kế lại toàn diện: Hero Workbench 4 tab, Quy trình 4 chặng, Bộ lọc 29 phân hệ, Sơ đồ Bảo mật 2 lớp |
+| **D10 · Mẫu Thông báo/Email** | [d10-notification-templates.md](d10-notification-templates.md) | [d10-notification-templates.html](../../mockups/d10-notification-templates.html) | Mẫu email & thẻ thông báo non-PII (Phê duyệt, Nhắc SLA, Tóm tắt ngày) |
+| **D11 · Bố cục In NĐ 30** | [d11-print-layouts.md](d11-print-layouts.md) | [d11-print-layouts.html](../../mockups/d11-print-layouts.html) | Khổ A4 `@media print` cho Thông báo kết luận NĐ 30/2020 & Báo cáo KPI |
+| **D12 · Bộ Biểu đồ Data-Viz** | [d12-dataviz.md](d12-dataviz.md) | [d12-dataviz.html](../../mockups/d12-dataviz.html) | Token `--viz-1..5` tiếp cận, biểu đồ đường & phễu SVG thuần |
+| **D13 · Mobile App-Shell** | [d13-mobile-shell.md](d13-mobile-shell.md) | [d13-mobile-shell.html](../../mockups/d13-mobile-shell.html) | Bottom-nav ≤ 5 mục, vùng chạm 44px, `env(safe-area-inset-bottom)` |
+| **D14 · Minh họa SVG & Tour** | [d14-illustration-tour.md](d14-illustration-tour.md) | [d14-illustration-tour.html](../../mockups/d14-illustration-tour.html) | 4 tranh minh họa SVG non-brand cho Empty-State + Tour 3 bước |
+| **Thông báo SSE & Tìm kiếm** | [notifications-search.md](notifications-search.md) | [notifications-search.html](../../mockups/notifications-search.html) | Thông báo `action: true` xử lý nhanh, trạng thái SSE `/api/events`, tìm kiếm toàn cục non-PII |
+| **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 51 trang mockup |
 
-> **Mockup tách riêng 1-1 theo ID module:** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` còn có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`.
+> **Mockup tách riêng 1-1 theo ID module (42 mockup đều hỗ trợ Dark Mode):** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` đã có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`, và 5 vỏ non-PII tách riêng `hrm.html`, `payroll.html`, `citizen.html`, `gpmb.html`, `ipm.html` (chỉ bố cục + nhãn + ô che, không dữ liệu thật).
 
 ## Quy ước chung trong bộ mockup
 

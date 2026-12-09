@@ -236,6 +236,16 @@
     .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
     .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
     @media(max-width:768px){.d1-btn{min-height:44px}}
+  
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
+      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
+      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
   </style>
 </head>
 <body>
@@ -278,6 +288,7 @@
           <button type="button" class="btn secondary" id="btn-history">Lịch sử phiên bản (v4)</button>
           <button type="button" class="btn" id="btn-new-page">+ Trang mới</button>
         </div>
+        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
       </header>
 
       <main class="content-wrap">
@@ -285,11 +296,13 @@
         <div class="d1-bar" id="d1-state-bar" role="group" aria-label="Trạng thái D1">
           <span class="section-label" style="margin:0 6px 0 0">Trạng thái D1:</span>
           <button type="button" class="d1-btn active" data-d1="normal">1. Đầy đủ (Mặc định)</button>
-          <button type="button" class="d1-btn" data-d1="empty">2. Rỗng</button>
-          <button type="button" class="d1-btn" data-d1="error">3. Lỗi</button>
-          <button type="button" class="d1-btn" data-d1="loading">4. Skeleton</button>
-          <button type="button" class="d1-btn" data-d1="mobile">5. Mobile ≤768px</button>
+          <button type="button" class="d1-btn" data-d1="form">2. Form tạo/sửa</button>
+          <button type="button" class="d1-btn" data-d1="empty">3. Rỗng</button>
+          <button type="button" class="d1-btn" data-d1="error">4. Lỗi</button>
+          <button type="button" class="d1-btn" data-d1="loading">5. Skeleton</button>
+          <button type="button" class="d1-btn" data-d1="mobile">6. Mobile ≤768px</button>
         </div>
+        <section id="d1-form" class="card hidden" style="max-width:620px"><div class="section-label">Biểu mẫu tạo mới / chỉnh sửa (D1 Form)</div><div class="field-group" style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px"><label for="d1-inp-docs-wiki.html" style="font-size:12.5px;font-weight:600;color:var(--ink-soft)">Tiêu đề trang Wiki *</label><input id="d1-inp-docs-wiki.html" class="input" style="width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px" type="text" placeholder="VD: Hướng dẫn quy trình nghiệm thu..." /></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary sm" data-d1-reset="1">Hủy</button><button type="button" class="btn sm" data-d1-reset="1">Lưu thông tin</button></div></section>
         <section id="d1-empty" class="d1-empty hidden"><strong>Không gian Wiki này chưa có trang nào</strong><span style="color:var(--ink-soft)">Chưa có bản ghi nào khớp bộ lọc hiện tại.</span><button type="button" class="btn secondary sm" data-d1-reset="1">Quay lại</button></section>
         <section id="d1-error" class="d1-error hidden" role="alert"><span><strong>Cảnh báo lỗi:</strong> Xung đột phiên bản (409): Trang vừa được cập nhật lên v5.</span><button type="button" class="btn secondary sm" data-d1-reset="1">Thử lại</button></section>
         <section id="d1-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:40%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%;margin-bottom:8px"></div><div class="d1-skel" style="width:65%"></div></section>
@@ -414,13 +427,41 @@
     (function(){
       var bar = document.getElementById('d1-state-bar');
       if (!bar) return;
-      var extras = { empty: document.getElementById('d1-empty'), error: document.getElementById('d1-error'), loading: document.getElementById('d1-loading'), mobile: document.getElementById('d1-mobile') };
+      var mainWrap = bar.parentElement;
+      var d1Ids = ['d1-form', 'd1-empty', 'd1-error', 'd1-loading', 'd1-mobile'];
+      var d1Set = new Set(d1Ids);
+      // Capture original visibility of normal content children (except proposal-box and d1 elements)
+      var normalChildren = Array.from(mainWrap.children).filter(function(el){
+        return el !== bar && !d1Set.has(el.id) && !el.classList.contains('proposal-box');
+      });
+      var initialHidden = normalChildren.map(function(el){ return el.classList.contains('hidden'); });
       function setMode(mode) {
         bar.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active', x.dataset.d1 === mode); });
-        Object.keys(extras).forEach(function(k){ extras[k].classList.toggle('hidden', k !== mode); });
+        d1Ids.forEach(function(id){
+          var el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', id !== 'd1-' + mode);
+        });
+        normalChildren.forEach(function(el, idx){
+          if (mode === 'normal') {
+            el.classList.toggle('hidden', initialHidden[idx]);
+          } else {
+            el.classList.add('hidden');
+          }
+        });
       }
       bar.querySelectorAll('[data-d1]').forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.d1); }); });
       document.querySelectorAll('[data-d1-reset]').forEach(function(b){ b.addEventListener('click', function(){ setMode('normal'); }); });
+    })();
+  </script>
+
+  <script>
+    (function(){
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var r = document.documentElement;
+          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+      });
     })();
   </script>
 </body>

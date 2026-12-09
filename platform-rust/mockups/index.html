@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mục lục Toàn bộ Mockup — Ban QLDA Bình Quới (bql-platform)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22); --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --danger:#f87171; --danger-soft:rgba(248,113,113,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .wrap{max-width:1360px;margin:0 auto;padding:var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4)}
+    .head{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s5);display:flex;justify-content:space-between;align-items:center;gap:var(--s4);flex-wrap:wrap;box-shadow:var(--sh-1)}
+    .controls{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:flex-end}
+    .field{display:flex;flex-direction:column;gap:4px} .field label{font-size:12px;font-weight:600;color:var(--ink-soft)}
+    .input,.select{padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
+    .btn{min-height:38px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface-2);color:var(--ink);font-weight:600;cursor:pointer}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:var(--s3)}
+    .tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s4);box-shadow:var(--sh-1);display:flex;flex-direction:column;justify-content:space-between;gap:var(--s2)}
+    .tile:hover{border-color:var(--accent)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.danger{background:var(--danger-soft);color:var(--danger)}
+    .mono{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
+    .hidden{display:none!important}
+    @media(max-width:768px){.wrap{padding:var(--s4)}.btn{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1 style="margin:0;font-size:22px">Cổng Duyệt Mockup UI — bql-platform (Lane C)</h1>
+        <div style="font-size:13px;color:var(--ink-soft);margin-top:4px">Toàn bộ giao diện theo DESIGN.md · 28 phân hệ D1 + Hệ thống Thiết kế D2–D7 · Hỗ trợ Dark Mode</div>
+      </div>
+      <div class="controls">
+        <div class="field"><label for="q">Tìm phân hệ</label><input id="q" class="input" type="text" placeholder="VD: đề xuất, họp, hrm..." /></div>
+        <div class="field"><label for="grp">Nhóm</label><select id="grp" class="select"><option value="all">Tất cả</option><option value="core">Cộng tác &amp; Điều hành</option><option value="hr">Nhân sự &amp; Đào tạo</option><option value="asset">Tài liệu &amp; Tài sản</option><option value="pii">Vỏ Non-PII</option><option value="sys">Design System (D2–D7)</option></select></div>
+        <button type="button" class="btn" id="btn-theme">Sáng / Tối</button>
+      </div>
+    </header>
+    <section class="grid" id="grid"></section>
+  </main>
+  <script>
+    (function(){
+      var items=[
+        ['requests-approval.html','Đề xuất – Phê duyệt (Lark Approval)','core'],['meetings.html','Lịch họp & Điều hành (Lark Meetings)','core'],
+        ['chat.html','Tin nhắn & Thread (Lark Messenger)','core'],['tables.html','Bảng dữ liệu (Lark Base)','core'],
+        ['news.html','Bảng tin & Hỏi đáp','core'],['tasks.html','Công việc & Dự án','core'],
+        ['automation.html','Liên kết tự động & Bot','core'],['workflow.html','Quy trình nghiệp vụ','core'],
+        ['delegation.html','Ủy quyền duyệt','core'],['portal-workplace.html','Cổng ứng dụng Workplace','core'],
+        ['goals-okr.html','Mục tiêu & OKR','core'],['kpi-dashboard.html','KPI (QĐ 09) & Dashboard (Gộp)','core'],
+        ['kpi.html','Chấm điểm KPI (1-1)','core'],['dashboard.html','Bảng điều hành BI (1-1)','core'],
+        ['notifications-search.html','Thông báo SSE & Tìm kiếm Toàn cục','core'],
+        ['docs.html','Văn bản – Văn thư NĐ 30/2020','asset'],['docs-wiki.html','Kho tri thức & Wiki (Lark Docs)','asset'],
+        ['drive-esign.html','Drive & Ký điện tử (Gộp)','asset'],['drive.html','Kho tài liệu Drive (1-1)','asset'],
+        ['esign.html','Ký điện tử E-Sign (1-1)','asset'],['booking.html','Đặt lịch Phòng, Xe & Thiết bị','asset'],
+        ['assets.html','Quản lý Tài sản công & QR','asset'],
+        ['timeoff-attendance.html','Nghỉ phép & Chấm công (Gộp)','hr'],['timeoff.html','Nghỉ phép & Công tác (1-1)','hr'],
+        ['attendance.html','Chấm công & Phân ca (1-1)','hr'],['onboarding-training-recruit.html','Tuyển dụng, Hội nhập, Đào tạo (Gộp)','hr'],
+        ['onboarding.html','Hội nhập & Bàn giao (1-1)','hr'],['training.html','Đào tạo nội bộ (1-1)','hr'],
+        ['recruit.html','Tuyển dụng ẩn danh (1-1)','hr'],
+        ['shell-ui-pii-modules.html','Tổng hợp Vỏ 5 phân hệ nhạy cảm','pii'],['hrm.html','Vỏ Non-PII: Hồ sơ nhân sự (HRM)','pii'],
+        ['payroll.html','Vỏ Non-PII: Lương (Payroll)','pii'],['citizen.html','Vỏ Non-PII: Tiếp công dân (Citizen)','pii'],
+        ['gpmb.html','Vỏ Non-PII: Bồi thường GPMB','pii'],['ipm.html','Vỏ Non-PII: Dự án đầu tư (IPM)','pii'],
+        ['00-design-system.html','Design System Hợp nhất','sys'],['ui-states-responsive.html','Trạng thái Rỗng, Lỗi & Mobile','sys'],
+        ['d2-component-gallery.html','D2 · Thư viện Thành phần','sys'],['d3-lark-patterns.html','D3 · Mẫu Lark Nâng cao','sys'],
+        ['d4-dark-mode.html','D4 · Chế độ Tối (Dark Mode)','sys'],['d5-login-onboarding.html','D5 · Vỏ Đăng nhập & Onboarding','sys'],
+        ['d6-icons-sprite.html','D6 · Bộ Icon SVG Sprite','sys'],['d7-a11y-audit.html','D7 · Báo cáo Khả dụng (A11y)','sys'],
+        ['d8-motion-spec.html','D8 · Đặc tả Chuyển động (Motion)','sys'],['d9-landing-variants.html','D9 · Biến thể Landing (3 Hướng)','sys'],
+        ['d10-notification-templates.html','D10 · Mẫu Thông báo & Email HTML','sys'],['d11-print-layouts.html','D11 · Bố cục In NĐ 30 (@media print)','sys'],
+        ['d12-dataviz.html','D12 · Bộ Biểu đồ SVG Data-Viz','sys'],['d13-mobile-shell.html','D13 · App-Shell Di động PWA','sys'],
+        ['d14-illustration-tour.html','D14 · Minh họa SVG & Tour','sys']
+      ];
+      var g=document.getElementById('grid');
+      function render(){
+        var q=document.getElementById('q').value.trim().toLowerCase();
+        var grp=document.getElementById('grp').value;
+        g.innerHTML='';
+        items.forEach(function(it){
+          if(grp!=='all'&&it[2]!==grp) return;
+          if(q&&(it[0]+it[1]).toLowerCase().indexOf(q)===-1) return;
+          var a=document.createElement('a'); a.className='tile'; a.href=it[0];
+          var cls=it[2]==='pii'?'badge danger':(it[2]==='sys'?'badge ok':'badge');
+          var lbl=it[2]==='pii'?'Vỏ Non-PII':(it[2]==='sys'?'Design System':'D1 Đầy đủ');
+          a.innerHTML='<div><span class="'+cls+'">'+lbl+'</span><div style="font-weight:700;margin-top:6px;color:var(--ink)">'+it[1]+'</div></div><div class="mono">'+it[0]+'</div>';
+          g.appendChild(a);
+        });
+      }
+      render();
+      document.getElementById('q').addEventListener('input',render);
+      document.getElementById('grp').addEventListener('change',render);
+      document.getElementById('btn-theme').addEventListener('click',function(){var r=document.documentElement;r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');});
+    })();
+  </script>
+</body>
+</html>

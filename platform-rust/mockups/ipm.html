@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Dự án đầu tư (IPM · Vỏ Non-PII) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22); --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,0.16);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);border-right:1px solid var(--brand-border)}
+    .nav-item{display:flex;align-items:center;padding:10px 12px;border-radius:var(--r-sm);color:var(--brand-ink);min-height:40px}
+    .nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--danger-soft);color:var(--danger)}
+    .guard-banner{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger);font-size:13px}
+    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .shell-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+    .slot-box{padding:var(--s3);border:1px dashed var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .slot-label{font-weight:600;color:var(--ink-soft)} .slot-mask{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
+    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+    .input{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
+    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2)}
+    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
+    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+    .hidden{display:none!important}
+    @media(max-width:900px){.shell-grid{grid-template-columns:1fr}}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;display:flex;gap:8px;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
+      <a class="nav-item active" href="ipm.html">Quản lý Dự án đầu tư (IPM · Vỏ Non-PII)</a>
+      <a class="nav-item" href="shell-ui-pii-modules.html">Tổng hợp 5 vỏ UI</a>
+      <a class="nav-item" href="00-design-system.html">Design System</a>
+    </aside>
+    <div>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:20px">Quản lý Dự án đầu tư (IPM · Vỏ Non-PII)</h1><span class="badge">Vỏ UI Non-PII · ipm</span></div>
+        <button type="button" class="btn secondary" id="btn-theme">Sáng / Tối</button>
+      </header>
+      <main class="content-wrap">
+        <div class="guard-banner"><strong>Vỏ giao diện Non-PII:</strong> Số liệu vốn, hợp đồng và giải ngân dự án đầu tư chỉ hiển thị theo phân quyền quản lý dự án.</div>
+        <div class="d1-bar" role="tablist">
+          <button type="button" class="d1-btn active" data-st="main">1. Khung bố cục (DA-000)</button>
+          <button type="button" class="d1-btn" data-st="form">2. Form nhãn mẫu</button>
+          <button type="button" class="d1-btn" data-st="empty">3. Rỗng</button>
+          <button type="button" class="d1-btn" data-st="error">4. Lỗi phân quyền</button>
+          <button type="button" class="d1-btn" data-st="loading">5. Skeleton</button>
+          <button type="button" class="d1-btn" data-st="mobile">6. Mobile ≤768px</button>
+        </div>
+        <section id="st-main" class="card">
+          <div class="shell-grid">
+          <div class="slot-box"><span class="slot-label">Danh mục & Hồ sơ pháp lý dự án</span><span class="slot-mask">[Khung theo dõi quyết định đầu tư]</span></div>
+          <div class="slot-box"><span class="slot-label">Gói thầu & Nhà thầu thực hiện</span><span class="slot-mask">[Liên kết nguồn Bảng dữ liệu Tables]</span></div>
+          <div class="slot-box"><span class="slot-label">Hợp đồng & Bảo lãnh thực hiện</span><span class="slot-mask">[Theo dõi mốc hạn bảo lãnh]</span></div>
+          <div class="slot-box"><span class="slot-label">Kế hoạch vốn & Tiến độ giải ngân</span><span class="slot-mask">[Số liệu vốn ẩn theo quyền]</span></div>
+          </div>
+        </section>
+        <section id="st-form" class="card hidden" style="max-width:540px">
+          <div class="field-group"><label for="sh-code">Mã định danh trừu tượng (Không nhập PII lên URL)</label><input id="sh-code" class="input" type="text" value="DA-000" readonly /></div>
+          <button type="button" class="btn">Lưu cấu trúc mẫu</button>
+        </section>
+        <section id="st-empty" class="d1-empty hidden"><strong>Chưa có dự án đầu tư nào trong phạm vi theo dõi</strong></section>
+        <section id="st-error" class="guard-banner hidden" role="alert"><strong>Từ chối truy cập:</strong> Không có quyền xem số liệu tài chính của dự án này (403).</section>
+        <section id="st-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:45%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%"></div></section>
+        <section id="st-mobile" class="hidden"><div class="d1-mobile"><strong>Quản lý Dự án đầu tư (IPM · Vỏ Non-PII)</strong><span style="font-size:12.5px;color:var(--ink-soft)">Mã: DA-000 · Trường nhạy cảm được che mặc định.</span><button type="button" class="btn">Kiểm tra quyền &amp; mở</button></div></section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
+      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){
+        document.querySelectorAll('.d1-btn').forEach(function(x){x.classList.remove('active');}); b.classList.add('active');
+        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==b.dataset.st);});
+      });});
+      document.getElementById('btn-theme').addEventListener('click',function(){
+        var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+      });
+    })();
+  </script>
+</body>
+</html>
