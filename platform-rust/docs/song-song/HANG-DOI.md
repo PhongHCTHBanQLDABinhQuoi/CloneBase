@@ -51,10 +51,12 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
       has been modified") — đã đưa LF + thêm `.gitattributes` (*.sql=LF). **Gateway lại boot được trên app.db.**
 - ➡️ **NỀN TẠM CHUYỂN SANG LANDING PAGE** (HCTH giao 09/12): dựng landing page public 3D cao cấp (xem mục
       cuối Lane A). Các việc Nền còn lại (A4 + fold DESIGN) **giao Lane B** — xem dưới.
-- [~] **A4 — NỀN ĐANG LÀM (09/12)** — Landing đã xong → Nền tự làm A4: neo lại **news → tasks → requests**
-      theo bảng Node (SQLite). Đã thêm `migrations/0002_news.sql` (mirror schema Node) + chuyển `news.rs`
-      sang SQLite + mount theo `PORTED_MODULES`. **Lane B (terminal) KHÔNG đụng news/tasks/requests** — làm
-      các module khác (meetings trở đi). Nền sở hữu lại wiring gateway (`main.rs`, `PORTED_MODULES`).
+- [~] **A4 — news XONG (Nền 09/12); tasks + requests → TERMINAL** — `news` đã port đủ + bật + đẩy
+      `origin/main` (`75c2467`): `migrations/0002_news.sql` (mirror schema Node), `news.rs` dialect SQLite,
+      mount theo `PORTED_MODULES=news`, smoke-test 9 endpoint qua cổng = 200, bảng + quyền news đã có trong
+      `app.db`. **DÙNG news LÀM MẪU** (news.rs + 0002_news.sql + wiring trong main.rs) để port tiếp.
+      → **Terminal là người port CHÍNH**: làm **tasks → requests** rồi phần còn lại Lane B. Trước khi sửa
+      `main.rs`/migration phải **rebase `origin/main`** (lấy commit news). Nền lùi ra làm việc khác.
 - [ ] **Fold DESIGN.md → LANE C/Nền-sau** — gom token/thành phần Antigravity (`.timeline`,
       `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…). Lane C có thể chuẩn bị
       bản gom trong `docs/lark/00-design-system.md`; Nền fold vào DESIGN.md khi xong landing.
