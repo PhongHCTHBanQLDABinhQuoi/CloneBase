@@ -38,6 +38,7 @@
 | **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (51/51 đạt) |
 | **D8 · Đặc tả Chuyển động** | [d8-motion-spec.md](d8-motion-spec.md) | [d8-motion-spec.html](../../mockups/d8-motion-spec.html) | Token thời lượng 150–240ms, GPU-only `opacity`/`transform`, GSAP preset + reduced-motion |
 | **D9 · Biến thể Landing** | [d9-landing-variants.md](d9-landing-variants.md) | [d9-landing-variants.html](../../mockups/d9-landing-variants.html) | 3 hướng Hero + Section cho trang public bổ trợ `landing.html` |
+| **Trang đích công khai (`landing.html`)** | [landing-redesign.md](landing-redesign.md) | [landing.html](../../landing.html) | Thiết kế lại toàn diện: Hero Workbench 4 tab, Quy trình 4 chặng, Bộ lọc 29 phân hệ, Sơ đồ Bảo mật 2 lớp |
 | **D10 · Mẫu Thông báo/Email** | [d10-notification-templates.md](d10-notification-templates.md) | [d10-notification-templates.html](../../mockups/d10-notification-templates.html) | Mẫu email & thẻ thông báo non-PII (Phê duyệt, Nhắc SLA, Tóm tắt ngày) |
 | **D11 · Bố cục In NĐ 30** | [d11-print-layouts.md](d11-print-layouts.md) | [d11-print-layouts.html](../../mockups/d11-print-layouts.html) | Khổ A4 `@media print` cho Thông báo kết luận NĐ 30/2020 & Báo cáo KPI |
 | **D12 · Bộ Biểu đồ Data-Viz** | [d12-dataviz.md](d12-dataviz.md) | [d12-dataviz.html](../../mockups/d12-dataviz.html) | Token `--viz-1..5` tiếp cận, biểu đồ đường & phễu SVG thuần |
