@@ -4,7 +4,7 @@
 //! phụ trách) thấy dữ liệu của phòng mình và mọi phòng con". Dùng cho query-scoping khi port
 //! từng module nghiệp vụ (lọc danh sách theo phạm vi quản lý, không rò chéo phòng ban).
 
-use sqlx::PgPool;
+use crate::PgPool;
 use std::collections::HashSet;
 
 /// Nút cây phòng ban (rút gọn để tính phạm vi quản lý).
@@ -85,7 +85,7 @@ pub async fn managed_dept_ids(
 /// Id nhân sự do `user_id` là quản lý trực tiếp (`users.manager_id`), bỏ tài khoản đã xoá.
 pub async fn direct_report_ids(pool: &PgPool, user_id: i64) -> Result<Vec<i64>, sqlx::Error> {
     let rows: Vec<(i64,)> =
-        sqlx::query_as("SELECT id FROM users WHERE manager_id = $1 AND deleted_at IS NULL")
+        sqlx::query_as("SELECT id FROM users WHERE manager_id = ? AND deleted_at IS NULL")
             .bind(user_id)
             .fetch_all(pool)
             .await?;

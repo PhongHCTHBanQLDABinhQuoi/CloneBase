@@ -6,6 +6,8 @@
 
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
+| **Hệ thống Thiết kế** | [00-design-system.md](00-design-system.md) | [00-design-system.html](../../mockups/00-design-system.html) | Tổng hợp 8 token bổ sung cho `:root`, kho thành phần dùng chung và checklist chất lượng UI |
+| **Rỗng, Lỗi & Mobile** | [ui-states-responsive.md](ui-states-responsive.md) | [ui-states-responsive.html](../../mockups/ui-states-responsive.html) | 3 mẫu Empty State, Error/409 cô lập, Inline Validation và quy tắc cảm ứng ≤ 768px / 375px |
 | **Đề xuất – Phê duyệt** | [requests-approval.md](requests-approval.md) | [requests-approval.html](../../mockups/requests-approval.html) | Inbox 4 góc nhìn, Ủy quyền thay mặt, CC theo mốc & điều kiện, Rẽ nhánh AND/OR + Song song, Nhắc hạn SLA + Duyệt nhanh, E-Sign nội bộ |
 | **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
 | **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
@@ -16,6 +18,9 @@
 | **Docs & Wiki** | [docs-wiki.md](docs-wiki.md) | [docs-wiki.html](../../mockups/docs-wiki.html) | Wiki cây phân cấp, Soạn thảo khối `blocks_json`, Inline comment neo khối, Snapshot & Xác nhận đọc quy chế |
 | **Nghỉ phép & Chấm công** | [timeoff-attendance.md](timeoff-attendance.md) | [timeoff-attendance.html](../../mockups/timeoff-attendance.html) | Đồng hồ ca + Quỹ phép, Tính khấu trừ tức thời, Giải trình công trên bảng, Xác nhận 2 chiều & Lịch ẩn lý do |
 | **Kho tài liệu & Ký số** | [drive-esign.md](drive-esign.md) | [drive-esign.html](../../mockups/drive-esign.html) | Cây thư mục + Hạn mức + Phiên bản, Gửi trình ký 1 chạm, Đặt khung chữ ký & QR trên PDF, Khóa tệp tuyệt đối |
+| **KPI & Điều hành** | [kpi-dashboard.md](kpi-dashboard.md) | [kpi-dashboard.html](../../mockups/kpi-dashboard.html) | Bảng điều hành BI theo Ban/Phòng, Phiếu chấm KPI QĐ 09 gắn bằng chứng tự động, Ma trận 9 ô |
+| **Tuyển dụng & Đào tạo** | [onboarding-training-recruit.md](onboarding-training-recruit.md) | [onboarding-training-recruit.html](../../mockups/onboarding-training-recruit.html) | Chấm hội đồng ẩn danh `UV-xxx`, Lộ trình hội nhập `T+1..T+30`, Khóa học + Trắc nghiệm + Chứng nhận |
+| **Vỏ UI 5 phân hệ nhạy cảm** | [shell-ui-pii-modules.md](shell-ui-pii-modules.md) | [shell-ui-pii-modules.html](../../mockups/shell-ui-pii-modules.html) | Khung bố cục + nhãn + ô che non-PII cho `hrm`, `payroll`, `citizen`, `gpmb`, `ipm` (không dữ liệu thật) |
 
 ## Quy ước chung trong bộ mockup
 

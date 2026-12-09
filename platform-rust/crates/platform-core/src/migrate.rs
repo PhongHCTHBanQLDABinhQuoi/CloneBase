@@ -4,13 +4,13 @@
 //! (đường mặc định = `$CARGO_MANIFEST_DIR/migrations`). Không cần tệp SQL lúc chạy, không
 //! cần sqlx-cli. Chạy lúc khởi động server; sqlx tự tạo bảng `_sqlx_migrations` để theo dõi.
 
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Áp mọi migration chưa chạy. An toàn khi gọi lại (sqlx bỏ qua migration đã áp).
 ///
 /// Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
 /// (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
-/// Lần nhúng gần nhất: 0006_requests.sql (module Đề xuất – Phê duyệt).
+/// Lần nhúng gần nhất: 0001_node_core.sql (A2 — lược đồ lõi Node cho SQLite, idempotent).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }

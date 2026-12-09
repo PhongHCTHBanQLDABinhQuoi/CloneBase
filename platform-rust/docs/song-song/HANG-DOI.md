@@ -9,16 +9,21 @@ Mỗi khi hoàn thành một mục trong lane của bạn:
 1. **Kiểm thử đạt** mục đó (build OK; nếu là module: `tests/contract/<m>` chạy — xem gate bên dưới).
 2. **Commit** (danh tính repo-local đã cấu hình) + ghi rõ việc đã làm.
 3. **Đồng bộ:** `git fetch && git rebase origin/main` nhánh của bạn, rồi **push nhánh**.
-4. **Đẩy tri thức lên NotebookLM** (bắt buộc, chỉ nội dung non-PII/non-secret):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File platform-rust\scripts\day-notebooklm.ps1 -Title "<ten ngan>" -File <file .md mo ta viec vua lam>
-   ```
-   (Nếu chưa có file mô tả, tạo nhanh 1 file `.md` tóm tắt kiến trúc/nghiệp vụ việc vừa làm.)
+4. **Ghi tri thức (KHO CHÍNH = git + Obsidian).** Tạo/cập nhật 1 file `.md` non-PII tóm tắt kiến trúc/
+   nghiệp vụ việc vừa làm (đặt trong `platform-rust/docs/` hoặc vault Obsidian). **NotebookLM nay chỉ
+   BEST-EFFORT, KHÔNG bắt buộc:** notebook đã đầy **50 nguồn** (trần mỗi notebook) nên đẩy lẻ trả lỗi 400;
+   `day-notebooklm.ps1` đã sửa để **chỉ cảnh báo rồi tiếp tục** (không làm khựng vòng lặp). Tri thức được
+   **gom tự động mỗi ngày** về 1 file tổng `platform-rust/docs/TRI-THUC-TONG-HOP.md` bằng
+   `scripts\tong-hop-tri-thuc.ps1` (Task Scheduler 23:30, gom từ Obsidian + docs). ⇒ **TUYỆT ĐỐI không
+   dừng vì NotebookLM.** (Dọn/gộp 50 nguồn để bật lại NotebookLM: việc thủ công của HCTH trên web.)
 5. **Cập nhật backlog:** đánh dấu `[x]` mục vừa xong **trong lane của bạn**, ghi commit; đánh dấu
    `[~] (đang làm — <tên AI>)` cho mục kế tiếp bạn vừa nhận. **Chỉ sửa mục trong lane của mình.**
-6. **Hợp nhất khi đạt gate** (xem từng lane) rồi **tự lấy mục kế tiếp** và làm tiếp — lặp lại cho đến
-   khi lane hết việc. Chỉ **DỪNG + ghi chú** khi: hết việc trong lane, hoặc gặp **ranh giới bảo mật**,
-   hoặc một hành động không thể đảo ngược/ngoài phạm vi (xem CLAUDE.md). Không bịa, không đoán.
+6. **Hợp nhất khi đạt gate** (xem từng lane) rồi **tự lấy mục kế tiếp** và làm tiếp — lặp lại.
+   🔁 **CHẠY LIÊN TỤC TỚI HẾT LIMIT:** làm hết mục này sang mục khác, KHÔNG đợi người giao, cho đến khi
+   (a) hết mục trong lane → mở rộng theo **quy tắc sinh việc** cuối lane (hoặc tự sinh mục mới cùng khuôn
+   mẫu); (b) chạm **ranh giới bảo mật / hành động không đảo ngược** → ghi chú, để người quyết; hoặc
+   (c) **hết hạn mức dùng (usage limit)** của chính phiên. **NotebookLM đầy/lỗi, hoặc 1 mục vướng, KHÔNG
+   phải lý do dừng** — ghi `[~ treo: lý do]` rồi **sang mục kế**. Không bịa, không đoán.
 
 **Quy tắc chống va chạm:** mỗi lane một nhánh + worktree riêng; chỉ AI chính (lane Nền) sửa file lõi
 dùng chung (`main.rs`, `proxy.rs`, `auth.rs`, core, `Cargo.toml`, `DESIGN.md`, `demo.html`). Lane khác
@@ -32,10 +37,13 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 - [x] Chiến lược chuyển SQLite (neo theo lược đồ Node) — `platform-rust/docs/02-CHUYEN-SQLITE.md`.
 - [x] **A1** — Plumbing SQLite (Cargo `sqlite` + `db.rs` SqlitePool WAL/busy_timeout + `lib.rs` alias +
       tạm tắt module) — **core biên dịch OK**, commit `17865a9` (nhánh `nen/sqlite-cong`).
-- [~] **A2** — Core SQL theo lược đồ Node: `seed.rs`/`bootstrap.rs`/`auth.rs`/`rbac.rs`/`scope.rs`
-      (mảng→`IN (?,…)`, `$n`→`?`, tương thích cookie phiên). Mốc: gateway chạy trên app.db + đăng nhập được.
-      **(đang làm — Nền; ƯU TIÊN để mở khóa cổng cho Lane B test+merge sớm.)**
-- [ ] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`).
+- [x] **A2** — Core SQL theo lược đồ Node (seed/bootstrap/auth/rbac/scope + migration `0001_node_core`,
+      phiên khớp `sessions.id`=sha256(token), giờ địa phương). **ĐÃ KIỂM THẬT:** gateway chạy trên
+      `app.db`, đăng nhập admin (`perms:["*"]`), `/api/auth/me` + `/_platform/users` OK. Commit `c231575`
+      **đã vào main**. (Redis thành tùy chọn; `platform-migrate` PG nghỉ hưu.)
+      ✅ **MỞ KHÓA LANE B:** rebase `origin/main`, `.\build.ps1 run -p platform-web` (cổng 8080 chạy trên
+      `../data/app.db`), rồi test module qua cổng + merge theo mẻ.
+- [~] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`). (đang làm — Nền)
 - [ ] **A4** — Neo lại module news→tasks→requests theo bảng Node, `tests/contract/<m>` 100% qua cổng →
       thêm vào `PORTED_MODULES`. (Lane B meetings cắm vào nền sau khi A2 xong.)
 - [ ] Gộp DESIGN.md: fold token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
@@ -48,6 +56,9 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 > NotebookLM → **sang module kế ngay**. Việc chạy `tests/contract/<m>` qua cổng + merge vào main gom theo
 > **mẻ** NGAY SAU khi Nền báo A2 xong. Nhờ vậy lúc nền sẵn sàng đã có sẵn nhiều module để test+merge loạt.
 > Gate merge (khi tới mẻ): `tests/contract/<module>` **100% qua cổng** + `kiem-tuyen-gateway.mjs` sạch.
+> 🔁 **KHÔNG DỪNG:** nếu 1 module vướng (schema phức tạp/đụng nền chưa sẵn) → ghi `[~ treo: lý do]` và
+> **sang module kế ngay**. Hết danh sách → quay lại mục treo, rồi mở rộng phần "đợt sau" của từng module
+> đã port (nhãn/trường tùy chỉnh/phụ thuộc/SLA/thông báo…). Chạy tới hết usage limit.
 
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
 - [x] **meetings** (Cuộc họp) — VIẾT XONG lõi + động cơ quy tắc lặp (commit `f383f83`,`7e64c70`; 19 test xanh). **NỢ còn lại:** series (sinh lần họp, CRUD, tác vụ ngày), ext.js đợt 3, assign, xlsx, chặn trùng booking, nối main.rs — xem `MEETINGS-GHI-CHU-TICH-HOP.md`.
@@ -74,10 +85,44 @@ chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** ch�
 - [x] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup
 - [x] **drive + esign** (tệp + ký số) — đặc tả + mockup
 > 🚦 **CÒN VIỆC — KHÔNG DỪNG. Làm tiếp hàng đợi dưới (thiết kế gần như vô tận, cứ xuống từng mục):**
-- [ ] **kpi + dashboard** (theo dõi OKR + bảng điều khiển kiểu Lark) — đặc tả + mockup
-- [ ] **onboarding + training + recruit** (nhập môn / đào tạo / tuyển dụng kiểu Lark) — đặc tả + mockup
-- [ ] **00-design-system.md** — GOM mọi token/thành phần dùng lại từ toàn bộ mockup thành 1 hệ thống
+- [x] **kpi + dashboard** (theo dõi OKR + bảng điều khiển kiểu Lark) — đặc tả + mockup
+- [x] **onboarding + training + recruit** (nhập môn / đào tạo / tuyển dụng kiểu Lark) — đặc tả + mockup
+- [x] **00-design-system.md** — GOM mọi token/thành phần dùng lại từ toàn bộ mockup thành 1 hệ thống
       thiết kế chung (màu, chữ, nút, thẻ, `.timeline`, `.parallel-branches`…) để Nền fold vào DESIGN.md.
-- [ ] **Trạng thái rỗng / lỗi / mobile** cho các mockup đã có (empty-state, error, bố cục ≤768px).
-- [ ] **Vỏ UI non-PII cho module dân/nhân sự** (hrm · payroll · citizen · gpmb · ipm) — CHỈ bố cục +
-      nhãn + ô giả lập **KHÔNG dữ liệu thật, KHÔNG PII** (tuân thủ lệnh thường trực Antigravity).
+- [x] **Trạng thái rỗng / lỗi / mobile** cho các mockup đã có (empty-state, error, bố cục ≤768px).
+- [x] **Vỏ UI non-PII cho module dân/nhân sự** (hrm · payroll · citizen · gpmb · ipm) — CHỈ bố cục +
+      nhãn + ô giả lập **KHÔNG dữ liệu thật, KHÔNG PII** (tuân thủ lệnh thường trực Antigravity). (hoàn tất đợt 1 Lane C — Antigravity)
+
+### 🚦 LANE C — HÀNG ĐỢI MỞ RỘNG (SÂU, GẦN VÔ TẬN — làm liên tục tới hết limit)
+Vẫn CHỈ `platform-rust/docs/lark/*.md` + `platform-rust/mockups/*.html`, non-PII, tự merge. Đi từ trên
+xuống; mỗi mục xong → DONE protocol → mục kế. Hết thì áp **quy tắc sinh việc** ở cuối. Dùng kỹ năng
+`k-ui-ux` + DESIGN.md (app shell, token, icon Lucide, KHÔNG emoji).
+
+**D1 — Bộ màn hình ĐẦY ĐỦ cho TỪNG module.** Mỗi module 1 mockup đủ trạng thái: danh sách + bộ lọc/sắp
+xếp · chi tiết · form tạo/sửa · rỗng · lỗi · loading skeleton · mobile ≤768px · (nếu có duyệt) thẻ duyệt
+nhanh mobile kiểu Lark. Thứ tự:
+- [ ] news · [ ] tasks · [ ] requests · [ ] meetings · [ ] booking · [ ] goals · [ ] assets · [ ] tables
+- [ ] automation · [ ] workflow · [ ] delegation · [ ] timeoff · [ ] attendance · [ ] drive · [ ] esign
+- [ ] chat · [ ] kpi · [ ] dashboard · [ ] portal · [ ] onboarding · [ ] training · [ ] recruit · [ ] docs
+- [ ] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
+
+**D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/
+warn/danger/disabled/loading) · input/select/textarea/checkbox/radio/switch · bảng (sort, phân trang, chọn
+hàng) · chip/badge · tabs · modal · drawer · tooltip · toast · breadcrumb · stepper · pagination · avatar ·
+progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md).
+
+**D3 — Mẫu Lark nâng cao** (nguồn cảm hứng Lark, KHÔNG sao chép thương hiệu): thẻ duyệt mobile + nút duyệt
+nhanh trong thông báo · @mention + thread chat · kanban/lịch/gallery view cho tables · Gantt/timeline cho
+tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh).
+
+**D4 — Dark mode** cho design-system + áp cho các mockup chính (biến thể màu, kiểm tương phản ≥4.5:1).
+
+**D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu).
+
+**D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module).
+
+**D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
+touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`.
+
+**QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
+thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng trừ khi hết usage limit.**

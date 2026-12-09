@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trạng thái Rỗng, Lỗi &amp; Mobile (≤768px) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #94a3b8;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --accent: #0369a1; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --danger: #b91c1c; --danger-soft: #fee2e2; --info: #1d4ed8; --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06); --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08); --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s3);
+      display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500; cursor: pointer; min-height: 40px;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); font-weight: 600; border-left: 3px solid var(--accent-soft); padding-left: 9px; }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
+    }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .content-wrap { padding: var(--s5) var(--s6); display: flex; flex-direction: column; gap: var(--s4); max-width: 1440px; width: 100%; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5); }
+    .section-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent;
+      background: var(--accent); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+
+    /* Chuẩn hóa Empty & Error States */
+    .states-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+    .empty-state {
+      padding: var(--s6) var(--s4); text-align: center;
+      border: 1px dashed var(--border-strong); border-radius: var(--r);
+      background: var(--surface-2); display: flex; flex-direction: column; align-items: center; gap: var(--s2);
+    }
+    .empty-icon { width: 32px; height: 32px; color: var(--ink-faint); stroke: currentColor; stroke-width: 1.75; fill: none; }
+
+    .error-banner {
+      padding: var(--s3) var(--s4); border: 1px solid var(--danger); border-left-width: 4px;
+      border-radius: var(--r-sm); background: var(--danger-soft); color: var(--danger);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    }
+    .warn-banner {
+      padding: var(--s3) var(--s4); border: 1px solid var(--warn); border-left-width: 4px;
+      border-radius: var(--r-sm); background: var(--warn-soft); color: var(--warn);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--s3); }
+    .field-group label { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+    .input { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); min-height: 38px; }
+    .input.is-invalid { border-color: var(--danger); }
+    .field-error { font-size: 12px; font-weight: 600; color: var(--danger); }
+
+    /* Mobile Frame Simulator (375px & 768px) */
+    .mobile-preview-wrap { display: flex; gap: var(--s5); flex-wrap: wrap; align-items: flex-start; }
+    .phone-frame {
+      width: 375px; max-width: 100%; border: 2px solid var(--ink); border-radius: var(--r-lg);
+      background: var(--bg); overflow: hidden; box-shadow: var(--sh-2);
+    }
+    .phone-top {
+      background: var(--brand); color: var(--brand-ink); padding: var(--s3) var(--s4);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+    }
+    .phone-nav-strip {
+      display: flex; gap: 6px; overflow-x: auto; padding: var(--s2) var(--s3);
+      background: var(--brand); border-top: 1px solid var(--brand-border);
+    }
+    .phone-pill {
+      white-space: nowrap; min-height: 44px; padding: 0 12px;
+      display: inline-flex; align-items: center; border-radius: var(--r-sm);
+      color: var(--brand-ink); background: var(--brand-hover); font-size: 13px; font-weight: 600;
+    }
+    .phone-pill.active { background: var(--brand-active); }
+    .phone-body { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+    .phone-sticky-actions {
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: var(--s3) var(--s4); display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2);
+    }
+    .phone-sticky-actions .btn { min-height: 44px; width: 100%; }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5); background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm); box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1080px) { .states-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3); }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .btn { min-height: 44px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · UI States</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Chuẩn giao diện</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="00-design-system.html"><span>Design System</span></a>
+          <a class="nav-item active" href="ui-states-responsive.html"><span>Rỗng, Lỗi &amp; Mobile</span></a>
+          <a class="nav-item" href="requests-approval.html"><span>Đề xuất</span></a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <h1 class="page-title">Trạng thái Rỗng, Lỗi &amp; Bố cục Di động (≤ 768px)</h1>
+        <span class="badge accent">Empty · Error · 375px / 768px</span>
+      </header>
+
+      <main class="content-wrap">
+        <!-- 1. Empty States -->
+        <section class="card">
+          <div class="section-label">1. Ba mẫu Trạng thái Rỗng (.empty-state)</div>
+          <div class="states-grid">
+            <div class="empty-state">
+              <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+              <strong>Chưa có đề xuất nào chờ duyệt</strong>
+              <span style="font-size:12.5px;color:var(--ink-soft)">Mọi phiếu đến lượt bạn đã được xử lý xong.</span>
+              <button type="button" class="btn sm" data-toast="Mở tạo đề xuất mới">+ Tạo đề xuất</button>
+            </div>
+            <div class="empty-state">
+              <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <strong>Không có kết quả khớp bộ lọc</strong>
+              <span style="font-size:12.5px;color:var(--ink-soft)">Thử bỏ bớt điều kiện lọc trạng thái hoặc ngày.</span>
+              <button type="button" class="btn secondary sm" data-toast="Đã đặt lại bộ lọc mặc định">Xóa bộ lọc</button>
+            </div>
+            <div class="empty-state">
+              <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <strong>Không thuộc phạm vi truy cập</strong>
+              <span style="font-size:12.5px;color:var(--ink-soft)">Tài khoản của bạn chưa được cấp quyền xem bảng dữ liệu này.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Error & Inline Validation -->
+        <section class="card">
+          <div class="section-label">2. Trạng thái Lỗi cô lập &amp; Xác thực Biểu mẫu</div>
+          <div style="display:flex;flex-direction:column;gap:var(--s3);margin-bottom:var(--s4)">
+            <div class="error-banner" role="alert">
+              <span><strong>Không tải được khối Dữ liệu cuộc họp:</strong> Máy chủ tạm thời gián đoạn (các khối khác vẫn hoạt động bình thường).</span>
+              <button type="button" class="btn secondary sm" data-toast="Đang tải lại khối dữ liệu">Thử lại</button>
+            </div>
+            <div class="warn-banner" role="status">
+              <span><strong>Xung đột phiên bản (409):</strong> Trang Wiki vừa được người khác cập nhật lên phiên bản v5 trong lúc bạn đang soạn.</span>
+              <button type="button" class="btn secondary sm" data-toast="Tải bản mới nhất v5">Xem bản mới</button>
+            </div>
+          </div>
+
+          <div style="max-width:460px">
+            <div class="field-group">
+              <label for="err-amount">Số tiền chốt duyệt (VNĐ) *</label>
+              <input id="err-amount" class="input is-invalid mono" type="text" value="-50000" aria-invalid="true" aria-describedby="err-amount-msg" />
+              <div id="err-amount-msg" class="field-error">Giá trị phải lớn hơn 0 và không chứa dấu âm.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Mobile Layout <= 768px / 375px -->
+        <section class="card">
+          <div class="section-label">3. Mô phỏng Bố cục Di động (375px · Vùng chạm ≥ 44px)</div>
+          <div class="mobile-preview-wrap">
+            <div class="phone-frame" aria-label="Mô phỏng màn hình điện thoại 375px">
+              <div class="phone-top">
+                <strong>Ban QLDA Bình Quới</strong>
+                <span class="mono" style="font-size:11px">375px</span>
+              </div>
+              <div class="phone-nav-strip">
+                <span class="phone-pill active">Đề xuất</span>
+                <span class="phone-pill">Cuộc họp</span>
+                <span class="phone-pill">Tin nhắn</span>
+                <span class="phone-pill">Bảng</span>
+              </div>
+              <div class="phone-body">
+                <button type="button" class="btn secondary" style="justify-content:flex-start;min-height:44px" data-toast="Quay lại danh sách đề xuất">← Quay lại danh sách (3)</button>
+                <div class="card" style="padding:var(--s4)">
+                  <span class="mono">DX-2026-0148</span>
+                  <div style="font-weight:700;margin:4px 0">Đề nghị mua sắm máy in &amp; mực in Q4</div>
+                  <div style="font-size:12.5px;color:var(--ink-soft)">12.500.000 đ · Duyệt thay mặt KT</div>
+                </div>
+              </div>
+              <div class="phone-sticky-actions">
+                <button type="button" class="btn secondary" data-toast="Mở nhập lý do trả lại">Trả lại</button>
+                <button type="button" class="btn" data-toast="Đã duyệt nhanh trên di động">Duyệt nhanh</button>
+              </div>
+            </div>
+            <div style="flex:1;min-width:240px">
+              <h3 style="margin-top:0">Nguyên tắc hiển thị ≤ 768px</h3>
+              <ul class="proposal-list">
+                <li>Thanh bên trái tự động thu thành dải cuộn ngang ở đỉnh trang, mỗi mục cao ≥ <strong>44px</strong>.</li>
+                <li>Bố cục 2 cột (Split Layout) chuyển sang 1 cột tuần tự kèm nút <em>"Quay lại danh sách"</em>.</li>
+                <li>Thanh nút hành động quan trọng (Duyệt / Trả lại / Gửi) cố định ở đáy màn hình, chia đều 2 cột dễ bấm bằng ngón cái.</li>
+                <li>Bảng dữ liệu rộng luôn bọc trong <code>.table-wrap</code> cuộn ngang cục bộ, không đẩy tràn trang.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md</div>
+          <ul class="proposal-list">
+            <li>Thêm lớp <code>.empty-state</code>, <code>.error-banner</code>, <code>.warn-banner</code>, <code>.field-error</code>, <code>.input.is-invalid</code> và quy tắc <code>min-height: 44px</code> cho breakpoint <code>@media (max-width: 768px)</code>.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+      document.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', () => showToast(b.dataset.toast)));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm lớp chuẩn .empty-state, .error-banner, .warn-banner, .field-error, .is-invalid và breakpoint 768px (min-height 44px).
+-->

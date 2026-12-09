@@ -1,6 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/platform-core", "crates/platform-web", "crates/platform-migrate"]
+# platform-migrate (nhập Node→PostgreSQL) đã NGHỈ HƯU ở giai đoạn SQLite (docs/02-CHUYEN-SQLITE.md):
+# bỏ khỏi workspace để `cargo build` không biên dịch mã PG cũ. Giữ lại file để tham khảo/di trú sau.
+members = ["crates/platform-core", "crates/platform-web"]
+exclude = ["crates/platform-migrate"]
 
 [workspace.package]
 version = "0.1.0"

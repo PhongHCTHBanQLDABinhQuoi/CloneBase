@@ -6,7 +6,7 @@
 //! Mật khẩu KHÔNG bao giờ được log. Chạy lại khi đã có admin ⇒ trả `None`, không đổi gì.
 
 use crate::auth::{hash_password, validate_password_policy, AuthError};
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Bảng chữ sinh mật khẩu — bỏ ký tự dễ nhầm (0/O/1/I/l) để đọc/gõ lại dễ.
 const PW_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -49,9 +49,11 @@ pub async fn ensure_admin(pool: &PgPool) -> Result<Option<String>, AuthError> {
     // Tạo user 'admin'. Nếu username đã tồn tại (nhưng chưa có vai trò admin) thì tái dùng id
     // và KHÔNG trả mật khẩu (vì ta không đổi mật khẩu của user sẵn có).
     let inserted: Option<i64> = sqlx::query_scalar(
-        "INSERT INTO users (username, full_name, password_hash, must_change_password) \
-         VALUES ('admin', 'Quản trị hệ thống', $1, TRUE) \
-         ON CONFLICT (username) DO NOTHING \
+        "INSERT INTO users \
+           (username, full_name, password_hash, status, must_change_password, created_at, updated_at) \
+         VALUES ('admin', 'Quản trị hệ thống', ?, 'active', 1, \
+                 datetime('now','localtime'), datetime('now','localtime')) \
+         ON CONFLICT(username) DO NOTHING \
          RETURNING id",
     )
     .bind(&hash)
@@ -71,7 +73,7 @@ pub async fn ensure_admin(pool: &PgPool) -> Result<Option<String>, AuthError> {
     // Gán vai trò admin (idempotent).
     sqlx::query(
         "INSERT INTO user_roles (user_id, role_id) \
-         SELECT $1, id FROM roles WHERE code = 'admin' \
+         SELECT ?, id FROM roles WHERE code = 'admin' \
          ON CONFLICT DO NOTHING",
     )
     .bind(uid)

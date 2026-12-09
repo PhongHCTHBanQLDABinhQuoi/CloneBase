@@ -109,11 +109,13 @@ pub async fn login(
 
     // Node: username UNIQUE COLLATE NOCASE + login dùng lower(username). Chuẩn hoá về chữ thường.
     let username = body.username.trim().to_lowercase();
-    let row: Option<(i64, String, bool, bool, bool, i32)> = match sqlx::query_as(
-        "SELECT id, password_hash, is_active, \
-                (locked_until IS NOT NULL AND locked_until > now()) AS locked, \
+    let row: Option<(i64, Option<String>, i64, i64, i64, i64)> = match sqlx::query_as(
+        "SELECT id, password_hash, \
+                CASE WHEN status = 'active' THEN 1 ELSE 0 END AS active, \
+                CASE WHEN locked_until IS NOT NULL AND locked_until > datetime('now','localtime') \
+                     THEN 1 ELSE 0 END AS locked, \
                 must_change_password, failed_logins \
-         FROM users WHERE username = $1",
+         FROM users WHERE lower(username) = ? AND deleted_at IS NULL",
     )
     .bind(&username)
     .fetch_optional(&st.pg)
@@ -124,7 +126,14 @@ pub async fn login(
     };
 
     // Thông báo chung để không lộ tài khoản nào tồn tại.
-    let Some((uid, phc, is_active, locked, must_change, _failed)) = row else {
+    let Some((uid, phc_opt, active_i, locked_i, must_change_i, _failed)) = row else {
+        return err(StatusCode::UNAUTHORIZED, "sai tài khoản hoặc mật khẩu");
+    };
+    let is_active = active_i != 0;
+    let locked = locked_i != 0;
+    let must_change = must_change_i != 0;
+    // Tài khoản dịch vụ (password_hash NULL) không đăng nhập bằng mật khẩu.
+    let Some(phc) = phc_opt else {
         return err(StatusCode::UNAUTHORIZED, "sai tài khoản hoặc mật khẩu");
     };
     if !is_active {
@@ -141,21 +150,21 @@ pub async fn login(
         // tăng đếm sai; đạt ngưỡng ⇒ khoá mềm.
         let _ = sqlx::query(
             "UPDATE users SET failed_logins = failed_logins + 1, \
-             locked_until = CASE WHEN failed_logins + 1 >= $2 \
-                                 THEN now() + ($3 * INTERVAL '1 minute') \
+             locked_until = CASE WHEN failed_logins + 1 >= ? \
+                                 THEN datetime('now','localtime', '+' || ? || ' minutes') \
                                  ELSE locked_until END \
-             WHERE id = $1",
+             WHERE id = ?",
         )
-        .bind(uid)
         .bind(MAX_FAILED)
         .bind(LOCK_MINUTES)
+        .bind(uid)
         .execute(&st.pg)
         .await;
         return err(StatusCode::UNAUTHORIZED, "sai tài khoản hoặc mật khẩu");
     }
 
     // Thành công: reset đếm sai + mở phiên.
-    let _ = sqlx::query("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1")
+    let _ = sqlx::query("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?")
         .bind(uid)
         .execute(&st.pg)
         .await;
@@ -163,9 +172,9 @@ pub async fn login(
     // Nâng cấp hash scrypt cũ (Node) sang Argon2id — trong suốt với người dùng.
     if auth::needs_rehash(&phc) {
         if let Ok(new_hash) = auth::hash_password(&body.password) {
-            let _ = sqlx::query("UPDATE users SET password_hash = $2 WHERE id = $1")
-                .bind(uid)
+            let _ = sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
                 .bind(&new_hash)
+                .bind(uid)
                 .execute(&st.pg)
                 .await;
         }
@@ -209,8 +218,8 @@ pub async fn logout(State(st): State<AppState>, jar: CookieJar, headers: HeaderM
 
 /// GET /api/auth/me — thông tin người dùng hiện tại.
 pub async fn me(State(st): State<AppState>, AuthUser(user): AuthUser) -> Response {
-    let must_change: Option<bool> =
-        sqlx::query_scalar("SELECT must_change_password FROM users WHERE id = $1")
+    let must_change: Option<i64> =
+        sqlx::query_scalar("SELECT must_change_password FROM users WHERE id = ?")
             .bind(user.id)
             .fetch_optional(&st.pg)
             .await
@@ -221,7 +230,7 @@ pub async fn me(State(st): State<AppState>, AuthUser(user): AuthUser) -> Respons
         "username": user.username,
         "is_admin": user.is_admin,
         "perms": user.perms,
-        "must_change_password": must_change.unwrap_or(false),
+        "must_change_password": must_change.map(|v| v != 0).unwrap_or(false),
     }))
     .into_response()
 }
@@ -250,7 +259,7 @@ pub async fn change_password(
         );
     }
 
-    let phc: Option<String> = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+    let phc: Option<String> = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?")
         .bind(user.id)
         .fetch_optional(&st.pg)
         .await
@@ -268,11 +277,11 @@ pub async fn change_password(
         Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "không băm được mật khẩu"),
     };
     if sqlx::query(
-        "UPDATE users SET password_hash = $2, must_change_password = FALSE, updated_at = now() \
-         WHERE id = $1",
+        "UPDATE users SET password_hash = ?, must_change_password = 0, \
+         updated_at = datetime('now','localtime') WHERE id = ?",
     )
-    .bind(user.id)
     .bind(&new_hash)
+    .bind(user.id)
     .execute(&st.pg)
     .await
     .is_err()
@@ -283,14 +292,14 @@ pub async fn change_password(
     // Vô hiệu hoá các phiên khác (giữ phiên hiện tại).
     match jar.get(auth::SESSION_COOKIE).map(|c| auth::hash_token(c.value())) {
         Some(current) => {
-            let _ = sqlx::query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2")
+            let _ = sqlx::query("DELETE FROM sessions WHERE user_id = ? AND id <> ?")
                 .bind(user.id)
                 .bind(current)
                 .execute(&st.pg)
                 .await;
         }
         None => {
-            let _ = sqlx::query("DELETE FROM sessions WHERE user_id = $1")
+            let _ = sqlx::query("DELETE FROM sessions WHERE user_id = ?")
                 .bind(user.id)
                 .execute(&st.pg)
                 .await;
@@ -324,8 +333,10 @@ pub async fn list_users(
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     forbid_unless(&user, "admin.users.view")?;
-    let rows: Vec<(i64, String, String, bool)> = sqlx::query_as(
-        "SELECT id, username, full_name, is_active FROM users ORDER BY username",
+    let rows: Vec<(i64, String, String, i64)> = sqlx::query_as(
+        "SELECT id, username, full_name, \
+                CASE WHEN status = 'active' THEN 1 ELSE 0 END AS is_active \
+         FROM users WHERE deleted_at IS NULL ORDER BY username",
     )
     .fetch_all(&st.pg)
     .await
@@ -333,7 +344,7 @@ pub async fn list_users(
     let users: Vec<Value> = rows
         .into_iter()
         .map(|(id, username, full_name, is_active)| {
-            json!({ "id": id, "username": username, "full_name": full_name, "is_active": is_active })
+            json!({ "id": id, "username": username, "full_name": full_name, "is_active": is_active != 0 })
         })
         .collect();
     Ok(Json(json!({ "users": users })).into_response())

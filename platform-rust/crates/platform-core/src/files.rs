@@ -13,7 +13,7 @@
 
 use crate::entity::EntityRegistry;
 use crate::User;
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Thông tin tệp cần để quyết quyền (không gồm nội dung/đường dẫn).
 #[derive(Debug, Clone)]

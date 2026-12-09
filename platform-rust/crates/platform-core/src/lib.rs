@@ -21,7 +21,9 @@ pub mod seed;
 // Re-export các kiểu hạ tầng để binary (platform-web) dùng qua `platform_core::`
 // mà không phải khai báo trực tiếp sqlx/redis — giữ platform-core là nơi sở hữu hạ tầng.
 pub use redis::aio::MultiplexedConnection as RedisConn;
-pub use sqlx::PgPool;
+/// Pool CSDL dùng chung. Giai đoạn chuyển tiếp = **SQLite** (chung tệp app.db với Node); tên `PgPool`
+/// giữ tạm để ít phải sửa chữ ký khắp nơi, sẽ đổi tên ở bước dọn dẹp (docs/02-CHUYEN-SQLITE.md).
+pub type PgPool = sqlx::SqlitePool;
 
 /// Chuỗi quyền, ví dụ `"tasks.view_all"`. admin giữ wildcard `"*"`.
 pub type Perm = String;
