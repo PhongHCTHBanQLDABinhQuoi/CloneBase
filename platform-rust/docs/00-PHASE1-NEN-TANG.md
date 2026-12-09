@@ -164,6 +164,10 @@ Rủi ro lớn nhất — các "SQLite-ism" phải xử lý:
 > *Ràng buộc môi trường phát sinh:* phiên không có quyền admin và **chưa có WSL2** →
 > Docker Desktop cần admin+reboot (chờ HCTH); Rust cài được ngay bằng **GNU toolchain**
 > (user-scope). PostgreSQL có thể dựng **bản portable (không cần admin)** nếu không muốn reboot cho Docker.
+>
+> **ĐỔI (2026-12-09, HCTH chốt):** giai đoạn chuyển tiếp **Rust dùng chung SQLite với Node**
+> (phương án (a) ở §2); chỉ cắt sang PostgreSQL khi đủ 29 phân hệ trong Rust. Lý do và hệ quả:
+> `01-BAN-GIAO-TU-NODE-DOT3.md` §3.2–3.3.
 
 1. **Tên/vị trí repo**: đề xuất `D:\code banqlda\bql-platform` (có thể đổi). Có tạo Git repo riêng không?
 2. **Cài toolchain**: cần **Rust (rustup/cargo)** ngay; **PostgreSQL + Redis** để sau (giai đoạn đầu

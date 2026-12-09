@@ -92,16 +92,45 @@ bảng tin, công việc, đề xuất. Hệ quả khi bật cổng:
   thư → giao việc, đề xuất → tạo việc, họp → việc sau họp, KPI đọc việc để chấm điểm.
 - id người dùng ở PG khác id ở SQLite ⇒ mọi tham chiếu `user_id` giữa hai bên lệch nhau.
 
-Đây là quyết định kiến trúc, cần chốt trước khi chuyển thêm phân hệ. Các hướng:
+> **ĐÃ CHỐT (HCTH, 09/12/2026): phương án (a)** — xem §3.3.
+
+Các hướng đã cân nhắc:
 - **(a)** Giai đoạn chuyển tiếp Rust dùng **chung SQLite** với Node (phương án (a) tài liệu 00 §2
   từng khuyến nghị), cắt sang PG khi đã chuyển đủ. Đơn giản nhất, giữ đúng tinh thần strangler-fig.
 - **(b)** Chuyển **theo cụm** có dữ liệu liên quan, mỗi lần chuyển: nhập dữ liệu cụm sang PG, và
   sửa các phân hệ Node còn lại để gọi **API** của cụm đó thay vì ghi thẳng bảng. Tốn công sửa Node.
 - **(c)** Chuyển một lần toàn bộ khi Rust đủ 29 phân hệ (bỏ strangler-fig). Rủi ro cao nhất.
 
+### 3.3. Phương án đã chốt: Rust dùng chung SQLite với Node trong giai đoạn chuyển tiếp
+
+Thay cho dòng "dùng PostgreSQL ngay từ đầu" ở tài liệu 00 §10. Hệ quả cụ thể:
+
+1. **Một CSDL duy nhất** là tệp SQLite của Node (`<DATA_DIR>/app.db`). Cổng Rust mở cùng tệp đó
+   bằng `sqlx` (tính năng `sqlite`; `libsqlite3-sys` bản `bundled` biên dịch được bằng gcc
+   MinGW mà `build.ps1` đã đưa vào PATH). Chế độ WAL, `busy_timeout` ≥ 5 giây, giao dịch ngắn —
+   SQLite chỉ cho một bên ghi tại một thời điểm.
+2. **Lược đồ (schema) do Node sở hữu** cho đến mốc cắt: bảng vẫn tạo/đổi bằng migration của Node;
+   Rust đọc ghi đúng các bảng, cột, quy ước hiện có — id số nguyên của Node, thời gian dạng chuỗi
+   như Node ghi, JSON lưu dạng TEXT, xóa mềm `deleted_at`. Bảng mới chỉ Rust dùng đặt tiền tố
+   `rs_` để không đụng migration Node.
+3. **Bỏ dữ liệu đã nhập vào PostgreSQL** (người dùng, vai trò, phòng ban có id mới). Rust dùng thẳng
+   bảng `users`, `roles`, `departments`, `sessions`… của Node ⇒ không còn lệch id.
+4. **Hoãn đến mốc cắt** các nâng cấp làm Node không đọc được dữ liệu chung: băm lại mật khẩu sang
+   Argon2id (Node chỉ kiểm được scrypt — nếu phải quay về Node, người đã đăng nhập qua Rust sẽ
+   không đăng nhập được) và mã hóa khóa TOTP khi lưu. Giữ nguyên định dạng của Node đến lúc cắt.
+5. **Sự kiện chéo:** bản ghi do Rust tạo không tự kích hoạt bộ nghe sự kiện trong tiến trình Node
+   (thông báo, Liên kết tự động, KPI…). Trước khi bật phân hệ đầu tiên cần một cầu nối — ví dụ Node
+   mở tuyến nội bộ chỉ nhận từ 127.0.0.1 để Rust đẩy sự kiện sang `ctx.events.emit`. Đây là sửa
+   nhỏ ở lõi Node, được phép trong chế độ bảo trì.
+6. **Mốc cắt sang PostgreSQL:** khi đủ 29 phân hệ chạy trong Rust và `tests/contract/` đạt 100 %
+   qua cổng. Lúc đó `platform-migrate` nhập toàn bộ SQLite → PG một lần, rồi mới bật Argon2id,
+   mã hóa TOTP, PII mã hóa at-rest.
+7. Redis, Docker, PostgreSQL **chưa cần** trong giai đoạn chuyển tiếp.
+
 ## 4. Đề xuất thứ tự làm tiếp
 
-1. Chốt 3.2 (khuyến nghị (a)) và sửa 3.1 theo cách 1 trước khi chuyển thêm phân hệ.
+1. Đổi lớp CSDL của Rust sang SQLite chung (§3.3), làm cầu nối sự kiện, và sửa 3.1 theo cách 1
+   trước khi chuyển thêm phân hệ.
 2. Với ba phân hệ đã chuyển một phần (news, tasks, requests): bổ sung đủ tuyến theo bảng ở Phụ lục
    A, chạy `tests/contract/` qua cổng đến khi đạt hết, rồi mới bật.
 3. Tiếp tục theo lộ trình §8 của tài liệu 00, mỗi phân hệ: chạy `tests/contract/<pk>` với Node →
