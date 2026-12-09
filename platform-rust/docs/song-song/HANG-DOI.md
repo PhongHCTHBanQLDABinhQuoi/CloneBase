@@ -29,18 +29,29 @@ cần đổi file chung → để trong nhánh mình + ghi vào backlog cho lane
 ## LANE A — NỀN (AI chính, nhánh `nen/sqlite-cong`)
 Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng chung.
 - [x] Gating `PORTED_MODULES` ở gateway (commit `7204e3f`, đã vào main `cbeb08e`).
-- [~] Đổi lớp CSDL Rust sang **SQLite chung** với Node (sqlx `sqlite`, đọc/ghi bảng Node, dialect SQLite).
-- [ ] Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 để Rust đẩy `ctx.events.emit`).
-- [ ] Hoàn thiện ĐỦ tuyến news/tasks/requests (Phụ lục A của `01-BAN-GIAO-TU-NODE-DOT3.md`), chạy
-      `tests/contract/<m>` 100% qua cổng, rồi thêm tên vào `PORTED_MODULES` để bật thật.
-- [ ] Gộp DESIGN.md: fold các token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
+- [x] Chiến lược chuyển SQLite (neo theo lược đồ Node) — `platform-rust/docs/02-CHUYEN-SQLITE.md`.
+- [x] **A1** — Plumbing SQLite (Cargo `sqlite` + `db.rs` SqlitePool WAL/busy_timeout + `lib.rs` alias +
+      tạm tắt module) — **core biên dịch OK**, commit `17865a9` (nhánh `nen/sqlite-cong`).
+- [~] **A2** — Core SQL theo lược đồ Node: `seed.rs`/`bootstrap.rs`/`auth.rs`/`rbac.rs`/`scope.rs`
+      (mảng→`IN (?,…)`, `$n`→`?`, tương thích cookie phiên). Mốc: gateway chạy trên app.db + đăng nhập được.
+      **(đang làm — Nền; ƯU TIÊN để mở khóa cổng cho Lane B test+merge sớm.)**
+- [ ] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`).
+- [ ] **A4** — Neo lại module news→tasks→requests theo bảng Node, `tests/contract/<m>` 100% qua cổng →
+      thêm vào `PORTED_MODULES`. (Lane B meetings cắm vào nền sau khi A2 xong.)
+- [ ] Gộp DESIGN.md: fold token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
       `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…).
 
 ## LANE B — MODULE (Claude terminal, nhánh `module/<tên>` — mỗi module 1 nhánh)
-Gate hợp nhất vào main: `tests/contract/<module>` **100% qua cổng** + `kiem-tuyen-gateway.mjs` sạch
-cho module đó. Chưa đạt → để nhánh, KHÔNG merge; ghi lý do vào backlog. Viết **dialect SQLite**, đọc
-schema Node ở `server/modules/<module>/`. Thứ tự (non-PII trước, PII-nặng CUỐI):
-- [~] **meetings** (Cuộc họp) — đang làm (Claude terminal). Đợt 1 LÕI xong (commit `f383f83`, 11 unit test xanh, đã push + NotebookLM). CHƯA merge: gate chưa đạt — còn thiếu series.js, ext.js (đợt 3), assign, xlsx, booking; và lane Nền chưa có sqlite trong Cargo/main (chưa chạy được contract qua cổng). Việc kế: port series → ext → nối main.rs khi Nền xong → chạy tests/contract/meetings-booking.
+> 🚦 **VIẾT TRƯỚC — KHÔNG DỪNG CHỜ NỀN.** Lane B không chờ A2. Với mỗi module: đọc schema Node ở
+> `server/modules/<module>/`, viết service **dialect SQLite** (`?` thay `$n`, mảng→`IN (?,…)`, lấy i64),
+> `cargo build -p platform-web` **sạch** là XONG phần viết → commit + push nhánh `module/<tên>` →
+> NotebookLM → **sang module kế ngay**. Việc chạy `tests/contract/<m>` qua cổng + merge vào main gom theo
+> **mẻ** NGAY SAU khi Nền báo A2 xong. Nhờ vậy lúc nền sẵn sàng đã có sẵn nhiều module để test+merge loạt.
+> Gate merge (khi tới mẻ): `tests/contract/<module>` **100% qua cổng** + `kiem-tuyen-gateway.mjs` sạch.
+
+Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
+- [x] **meetings** (Cuộc họp) — VIẾT XONG lõi + động cơ quy tắc lặp (commit `f383f83`,`7e64c70`; 19 test xanh). **NỢ còn lại:** series (sinh lần họp, CRUD, tác vụ ngày), ext.js đợt 3, assign, xlsx, chặn trùng booking, nối main.rs — xem `MEETINGS-GHI-CHU-TICH-HOP.md`.
+- [~] (đang làm — Claude terminal) **booking** (Đặt phòng/tài nguyên) — kế tiếp.
 - [ ] **booking** (Đặt phòng/tài nguyên)
 - [ ] **goals** (Mục tiêu/OKR)
 - [ ] **assets** (Tài sản)
@@ -59,7 +70,15 @@ chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** ch�
 - [x] requests-approval, meetings, chat, tables (đặc tả + mockup) — đã vào main `ed99379`.
 - [x] **automation** (bot/luồng tự động kiểu Lark) — đặc tả + mockup
 - [x] **portal / workplace** (cổng ứng dụng kiểu Lark) — đặc tả + mockup
-- [~] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup (đang làm — Antigravity)
-- [ ] **docs / wiki** (soạn thảo cộng tác + wiki cây kiểu Lark Docs) — đặc tả + mockup
-- [ ] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup
-- [ ] **drive + esign** (tệp + ký số) — đặc tả + mockup
+- [x] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup
+- [x] **docs / wiki** (soạn thảo cộng tác + wiki cây kiểu Lark Docs) — đặc tả + mockup
+- [x] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup
+- [x] **drive + esign** (tệp + ký số) — đặc tả + mockup
+> 🚦 **CÒN VIỆC — KHÔNG DỪNG. Làm tiếp hàng đợi dưới (thiết kế gần như vô tận, cứ xuống từng mục):**
+- [ ] **kpi + dashboard** (theo dõi OKR + bảng điều khiển kiểu Lark) — đặc tả + mockup
+- [ ] **onboarding + training + recruit** (nhập môn / đào tạo / tuyển dụng kiểu Lark) — đặc tả + mockup
+- [ ] **00-design-system.md** — GOM mọi token/thành phần dùng lại từ toàn bộ mockup thành 1 hệ thống
+      thiết kế chung (màu, chữ, nút, thẻ, `.timeline`, `.parallel-branches`…) để Nền fold vào DESIGN.md.
+- [ ] **Trạng thái rỗng / lỗi / mobile** cho các mockup đã có (empty-state, error, bố cục ≤768px).
+- [ ] **Vỏ UI non-PII cho module dân/nhân sự** (hrm · payroll · citizen · gpmb · ipm) — CHỈ bố cục +
+      nhãn + ô giả lập **KHÔNG dữ liệu thật, KHÔNG PII** (tuân thủ lệnh thường trực Antigravity).
