@@ -33,7 +33,7 @@ const OPEN_TYPES: &[&str] = &["question", "idea"];
 /// Loại bài được đánh dấu "quan trọng – yêu cầu xác nhận đã đọc".
 const IMPORTANT_TYPES: &[&str] = &["announcement", "post"];
 
-const NOW: &str = "datetime('now','+7 hours')";
+const TS_FMT: &str = "YYYY-MM-DD\"T\"HH24:MI:SSOF";
 
 // ── Service: gom logic + kiểm quyền của module ──────────────────────────────────────────────
 #[derive(Clone)]
@@ -64,8 +64,8 @@ pub struct PostRow {
 
 const POST_SELECT: &str = "SELECT id, type, category_id, title, body, audience, pinned, important, \
      allow_comments, status, author_id, view_count, \
-     (status = 'published' AND publish_at IS NOT NULL AND publish_at <= datetime('now','+7 hours')) AS is_published, \
-     publish_at \
+     (status = 'published' AND publish_at IS NOT NULL AND publish_at <= now()) AS is_published, \
+     to_char(publish_at, 'YYYY-MM-DD\"T\"HH24:MI:SSOF') AS publish_at \
      FROM news_posts";
 
 impl NewsService {
@@ -76,7 +76,7 @@ impl NewsService {
     pub async fn get(&self, id: i64) -> Result<Option<PostRow>, sqlx::Error> {
         // An toàn: chuỗi chỉ ghép từ hằng số (POST_SELECT), không có dữ liệu người dùng.
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "{POST_SELECT} WHERE id = ? AND deleted_at IS NULL"
+            "{POST_SELECT} WHERE id = $1 AND deleted_at IS NULL"
         )))
         .bind(id)
         .fetch_optional(&self.pg)
@@ -103,7 +103,7 @@ impl NewsService {
             if !ids.insert(id) {
                 break;
             }
-            cur = sqlx::query_scalar("SELECT parent_id FROM departments WHERE id = ?")
+            cur = sqlx::query_scalar("SELECT parent_id FROM departments WHERE id = $1")
                 .bind(id)
                 .fetch_optional(&self.pg)
                 .await?
@@ -120,14 +120,13 @@ impl NewsService {
         if ids.is_empty() {
             return Ok(false);
         }
-        let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new("SELECT post_id FROM news_post_depts WHERE post_id = ");
-        qb.push_bind(p.id).push(" AND department_id IN (");
-        let mut sep = qb.separated(", ");
-        for i in &ids {
-            sep.push_bind(*i);
-        }
-        qb.push(") LIMIT 1");
-        let hit: Option<(i64,)> = qb.build_query_as().fetch_optional(&self.pg).await?;
+        let hit: Option<(i64,)> = sqlx::query_as(
+            "SELECT post_id FROM news_post_depts WHERE post_id = $1 AND department_id = ANY($2) LIMIT 1",
+        )
+        .bind(p.id)
+        .bind(&ids)
+        .fetch_optional(&self.pg)
+        .await?;
         Ok(hit.is_some())
     }
 
@@ -199,11 +198,14 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
         (PERM_KB, "Quản lý Kho tri thức"),
     ];
     for (code, desc) in perms {
-        sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'news', ?)")
-            .bind(code)
-            .bind(desc)
-            .execute(pg)
-            .await?;
+        sqlx::query(
+            "INSERT INTO permissions (code, description) VALUES ($1, $2) \
+             ON CONFLICT (code) DO NOTHING",
+        )
+        .bind(code)
+        .bind(desc)
+        .execute(pg)
+        .await?;
     }
     // roleDefaults: director/hr = tất cả; manager = post; clerk = post+kb; staff = không.
     let grants: [(&str, &[&str]); 4] = [
@@ -215,11 +217,12 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
     for (role_code, codes) in grants {
         for code in codes {
             sqlx::query(
-                "INSERT OR IGNORE INTO role_permissions (role_id, perm_code) \
-                 SELECT r.id, ? FROM roles r WHERE r.code = ?",
+                "INSERT INTO role_permissions (role_id, permission_id) \
+                 SELECT r.id, p.id FROM roles r, permissions p \
+                 WHERE r.code = $1 AND p.code = $2 ON CONFLICT DO NOTHING",
             )
-            .bind(code)
             .bind(role_code)
+            .bind(code)
             .execute(pg)
             .await?;
         }
@@ -255,7 +258,7 @@ struct FeedRow {
     category_color: Option<String>,
     like_count: i64,
     comment_count: i64,
-    liked: i64,
+    liked: bool,
     read_at: Option<String>,
     confirmed_at: Option<String>,
 }
@@ -265,7 +268,7 @@ fn feed_json(r: FeedRow) -> Value {
         "id": r.id, "type": r.type_, "title": r.title, "pinned": r.pinned, "important": r.important,
         "publish_at": r.publish_at, "author_name": r.author_name,
         "category_name": r.category_name, "category_color": r.category_color,
-        "like_count": r.like_count, "comment_count": r.comment_count, "liked": r.liked != 0,
+        "like_count": r.like_count, "comment_count": r.comment_count, "liked": r.liked,
         "read_at": r.read_at, "confirmed_at": r.confirmed_at,
         "unread": r.read_at.is_none(),
     })
@@ -279,35 +282,31 @@ async fn list(
     let user = user.0;
     let is_mgr = user.is_admin || st.news.is_manager(&user);
     let dept_ids = st.news.audience_dept_ids(&user).await.map_err(|_| ise())?;
-    let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new(
-        "SELECT p.id, p.type, p.title, p.pinned, p.important, p.publish_at AS publish_at, \
+    let sql = format!(
+        "SELECT p.id, p.type, p.title, p.pinned, p.important, \
+            to_char(p.publish_at, '{TS_FMT}') AS publish_at, \
             u.full_name AS author_name, c.name AS category_name, c.color AS category_color, \
             (SELECT count(*) FROM news_likes l WHERE l.post_id = p.id) AS like_count, \
             (SELECT count(*) FROM comments cm WHERE cm.entity = 'news_post' AND cm.entity_id = p.id AND cm.deleted_at IS NULL) AS comment_count, \
-            EXISTS (SELECT 1 FROM news_likes l WHERE l.post_id = p.id AND l.user_id = ",
-    );
-    qb.push_bind(user.id);
-    qb.push(") AS liked, r.read_at AS read_at, r.confirmed_at AS confirmed_at \
-         FROM news_posts p LEFT JOIN users u ON u.id = p.author_id \
+            EXISTS (SELECT 1 FROM news_likes l WHERE l.post_id = p.id AND l.user_id = $1) AS liked, \
+            to_char(r.read_at, '{TS_FMT}') AS read_at, to_char(r.confirmed_at, '{TS_FMT}') AS confirmed_at \
+         FROM news_posts p \
+         LEFT JOIN users u ON u.id = p.author_id \
          LEFT JOIN news_categories c ON c.id = p.category_id \
-         LEFT JOIN news_reads r ON r.post_id = p.id AND r.user_id = ");
-    qb.push_bind(user.id);
-    qb.push(" WHERE p.deleted_at IS NULL AND p.status = 'published' AND p.publish_at <= ");
-    qb.push(NOW);
-    qb.push(" AND (");
-    qb.push_bind(is_mgr);
-    qb.push(" OR p.audience = 'all' OR p.author_id = ");
-    qb.push_bind(user.id);
-    if !dept_ids.is_empty() {
-        qb.push(" OR EXISTS (SELECT 1 FROM news_post_depts pd WHERE pd.post_id = p.id AND pd.department_id IN (");
-        let mut sep = qb.separated(", ");
-        for d in &dept_ids {
-            sep.push_bind(*d);
-        }
-        qb.push("))");
-    }
-    qb.push(") ORDER BY p.pinned DESC, p.publish_at DESC, p.id DESC LIMIT 50");
-    let rows: Vec<FeedRow> = qb.build_query_as().fetch_all(&st.pg).await.map_err(|_| ise())?;
+         LEFT JOIN news_reads r ON r.post_id = p.id AND r.user_id = $1 \
+         WHERE p.deleted_at IS NULL AND p.status = 'published' AND p.publish_at <= now() \
+           AND ($2 OR p.audience = 'all' OR p.author_id = $1 \
+                OR EXISTS (SELECT 1 FROM news_post_depts pd WHERE pd.post_id = p.id AND pd.department_id = ANY($3))) \
+         ORDER BY p.pinned DESC, p.publish_at DESC, p.id DESC LIMIT 50"
+    );
+    // An toàn: `sql` chỉ ghép từ hằng số TS_FMT, tham số thật đều truyền qua bind ($1..$3).
+    let rows: Vec<FeedRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(user.id)
+        .bind(is_mgr)
+        .bind(&dept_ids)
+        .fetch_all(&st.pg)
+        .await
+        .map_err(|_| ise())?;
     Ok(Json(json!({ "posts": rows.into_iter().map(feed_json).collect::<Vec<_>>() })).into_response())
 }
 
@@ -326,8 +325,8 @@ async fn detail(
     }
     // Đánh dấu đã đọc (không ghi đè confirmed_at đã có).
     let _ = sqlx::query(
-        "INSERT INTO news_reads (post_id, user_id, read_at) VALUES (?, ?, datetime('now','+7 hours')) \
-         ON CONFLICT (post_id, user_id) DO UPDATE SET read_at = COALESCE(news_reads.read_at, excluded.read_at)",
+        "INSERT INTO news_reads (post_id, user_id, read_at) VALUES ($1, $2, now()) \
+         ON CONFLICT (post_id, user_id) DO UPDATE SET read_at = COALESCE(news_reads.read_at, now())",
     )
     .bind(id)
     .bind(user.id)
@@ -335,13 +334,13 @@ async fn detail(
     .await;
 
     let author_name: Option<String> =
-        sqlx::query_scalar("SELECT full_name FROM users WHERE id = ?")
+        sqlx::query_scalar("SELECT full_name FROM users WHERE id = $1")
             .bind(p.author_id)
             .fetch_optional(&st.pg)
             .await
             .ok()
             .flatten();
-    let like_count: i64 = sqlx::query_scalar("SELECT count(*) FROM news_likes WHERE post_id = ?")
+    let like_count: i64 = sqlx::query_scalar("SELECT count(*) FROM news_likes WHERE post_id = $1")
         .bind(id)
         .fetch_one(&st.pg)
         .await
@@ -418,7 +417,7 @@ async fn create(
     // Kiểm chuyên mục + đối tượng nhận.
     if let Some(cid) = b.category_id {
         let ok: Option<(i64,)> =
-            sqlx::query_as("SELECT id FROM news_categories WHERE id = ? AND deleted_at IS NULL")
+            sqlx::query_as("SELECT id FROM news_categories WHERE id = $1 AND deleted_at IS NULL")
                 .bind(cid)
                 .fetch_optional(&st.pg)
                 .await
@@ -433,13 +432,13 @@ async fn create(
         if depts.is_empty() {
             return Err(err(StatusCode::BAD_REQUEST, "cần chọn ít nhất một phòng nhận"));
         }
-        let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new("SELECT id FROM departments WHERE deleted_at IS NULL AND id IN (");
-        let mut sep = qb.separated(", ");
-        for d in &depts {
-            sep.push_bind(*d);
-        }
-        qb.push(")");
-        let ok: Vec<(i64,)> = qb.build_query_as().fetch_all(&st.pg).await.map_err(|_| ise())?;
+        let ok: Vec<(i64,)> = sqlx::query_as(
+            "SELECT id FROM departments WHERE deleted_at IS NULL AND id = ANY($1)",
+        )
+        .bind(&depts)
+        .fetch_all(&st.pg)
+        .await
+        .map_err(|_| ise())?;
         if ok.len() != depts.len() {
             return Err(err(StatusCode::BAD_REQUEST, "phòng nhận không hợp lệ"));
         }
@@ -448,8 +447,8 @@ async fn create(
     let mut tx = st.pg.begin().await.map_err(|_| ise())?;
     let (post_id,): (i64,) = sqlx::query_as(
         "INSERT INTO news_posts (type, category_id, title, body, audience, pinned, important, \
-            allow_comments, status, publish_at, author_id, created_by, created_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published', datetime('now','+7 hours'), ?, ?, datetime('now','+7 hours')) RETURNING id",
+            allow_comments, status, publish_at, author_id, created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'published', now(), $9, $9) RETURNING id",
     )
     .bind(type_)
     .bind(b.category_id)
@@ -460,14 +459,14 @@ async fn create(
     .bind(important)
     .bind(b.allow_comments)
     .bind(user.id)
-    .bind(user.id)
     .fetch_one(&mut *tx)
     .await
     .map_err(|_| ise())?;
     if audience == "depts" {
         for d in &depts {
             sqlx::query(
-                "INSERT OR IGNORE INTO news_post_depts (post_id, department_id) VALUES (?, ?)",
+                "INSERT INTO news_post_depts (post_id, department_id) VALUES ($1, $2) \
+                 ON CONFLICT DO NOTHING",
             )
             .bind(post_id)
             .bind(d)
@@ -507,10 +506,10 @@ async fn mark_read(
     }
     sqlx::query(
         "INSERT INTO news_reads (post_id, user_id, read_at, confirmed_at) \
-         VALUES (?, ?, datetime('now','+7 hours'), CASE WHEN ? THEN datetime('now','+7 hours') ELSE NULL END) \
+         VALUES ($1, $2, now(), CASE WHEN $3 THEN now() ELSE NULL END) \
          ON CONFLICT (post_id, user_id) DO UPDATE SET \
-           read_at = COALESCE(news_reads.read_at, excluded.read_at), \
-           confirmed_at = COALESCE(news_reads.confirmed_at, excluded.confirmed_at)",
+           read_at = COALESCE(news_reads.read_at, now()), \
+           confirmed_at = COALESCE(news_reads.confirmed_at, CASE WHEN $3 THEN now() ELSE NULL END)",
     )
     .bind(id)
     .bind(user.id)
@@ -548,7 +547,7 @@ async fn like(
     }
     require_viewable(&st, &user, id).await?;
     sqlx::query(
-        "INSERT OR IGNORE INTO news_likes (post_id, user_id, created_at) VALUES (?, ?, datetime('now','+7 hours'))",
+        "INSERT INTO news_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
     )
     .bind(id)
     .bind(user.id)
@@ -569,7 +568,7 @@ async fn unlike(
     if !csrf_ok(&headers) {
         return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
     }
-    sqlx::query("DELETE FROM news_likes WHERE post_id = ? AND user_id = ?")
+    sqlx::query("DELETE FROM news_likes WHERE post_id = $1 AND user_id = $2")
         .bind(id)
         .bind(user.id)
         .execute(&st.pg)
@@ -580,7 +579,7 @@ async fn unlike(
 
 /// GET /api/news/categories — danh sách chuyên mục kèm số bài.
 async fn list_categories(State(st): State<AppState>, _user: crate::auth::AuthUser) -> Response {
-    let rows: Vec<(i64, String, Option<String>, Option<String>, i64, i64)> = match sqlx::query_as(
+    let rows: Vec<(i64, String, Option<String>, Option<String>, i32, i64)> = match sqlx::query_as(
         "SELECT c.id, c.name, c.description, c.color, c.sort_order, \
             (SELECT count(*) FROM news_posts p WHERE p.category_id = c.id AND p.deleted_at IS NULL) AS post_count \
          FROM news_categories c WHERE c.deleted_at IS NULL ORDER BY c.sort_order, c.name",
@@ -609,7 +608,7 @@ struct CategoryReq {
     #[serde(default)]
     color: Option<String>,
     #[serde(default)]
-    sort_order: Option<i64>,
+    sort_order: Option<i32>,
 }
 
 /// POST /api/news/categories — tạo chuyên mục (cần quyền news.manage).
@@ -629,8 +628,8 @@ async fn create_category(
         return Err(err(StatusCode::BAD_REQUEST, "tên chuyên mục bắt buộc, tối đa 120 ký tự"));
     }
     let (id,): (i64,) = sqlx::query_as(
-        "INSERT INTO news_categories (name, description, color, sort_order, created_by, created_at) \
-         VALUES (?, ?, ?, COALESCE(?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM news_categories)), ?, datetime('now','+7 hours')) \
+        "INSERT INTO news_categories (name, description, color, sort_order, created_by) \
+         VALUES ($1, $2, $3, COALESCE($4::int, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM news_categories)), $5) \
          RETURNING id",
     )
     .bind(name)
