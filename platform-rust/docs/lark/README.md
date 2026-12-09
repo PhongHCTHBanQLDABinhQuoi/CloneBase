@@ -12,6 +12,7 @@
 | **Bảng dữ liệu** | [tables.md](tables.md) | [tables.html](../../mockups/tables.html) | Đa góc nhìn (Grid / Kanban / Gallery / Calendar / Form), Cột Link / Lookup / Rollup, Inline edit, ACL cấp cột & góc nhìn (chỉ non-PII) |
 | **Liên kết tự động** | [automation.md](automation.md) | [automation.html](../../mockups/automation.html) | Luồng Khi–Nếu–Thì trực quan, Trigger lịch/webhook, Biến mẫu an toàn, Thẻ Bot Chat, Step Inspector + Retry |
 | **Cổng ứng dụng** | [portal-workplace.md](portal-workplace.md) | [portal-workplace.html](../../mockups/portal-workplace.html) | Workplace Launcher phân nhóm, Action Hub, Command Palette, Bento `portal()` cô lập lỗi |
+| **Mục tiêu & OKR** | [goals-okr.md](goals-okr.md) | [goals-okr.html](../../mockups/goals-okr.html) | Cây căn chỉnh Ban–Phòng–Cá nhân, Confidence Check-in, Đồng bộ KR từ Tasks/Tables, Quyền xem chi tiết |
 
 ## Quy ước chung trong bộ mockup
 

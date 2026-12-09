@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mục tiêu &amp; Kết quả then chốt (Lark OKR) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s3); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; min-height: 40px; transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 600;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 6px 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: var(--r-pill);
+      font-size: 13px; color: var(--ink-soft);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s5) var(--s6);
+      display: flex; flex-direction: column; gap: var(--s4);
+      max-width: 1440px; width: 100%;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3);
+    }
+
+    .view-tabs {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s3); border-bottom: 1px solid var(--border); padding-bottom: var(--s2); flex-wrap: wrap;
+    }
+    .tab-group { display: flex; gap: var(--s2); flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 14px; border-radius: var(--r-sm); border: 1px solid transparent;
+      background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--accent); border-color: var(--border); box-shadow: var(--sh-1); }
+
+    /* OKR Objective Card */
+    .okr-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5);
+      display: flex; flex-direction: column; gap: var(--s3);
+    }
+    .okr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+    .progress-bar { height: 6px; width: 100%; background: var(--border); border-radius: var(--r-pill); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); }
+    .progress-fill.ok { background: var(--ok); }
+    .progress-fill.warn { background: var(--warn); }
+
+    .kr-row {
+      padding: var(--s3) var(--s4); border: 1px solid var(--border);
+      border-radius: var(--r-sm); background: var(--surface-2);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kr-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+
+    /* Alignment Tree */
+    .align-tree { display: flex; flex-direction: column; gap: var(--s3); }
+    .align-children {
+      margin-left: var(--s6); padding-left: var(--s4);
+      border-left: 2px solid var(--border-strong);
+      display: flex; flex-direction: column; gap: var(--s3);
+    }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .align-children { margin-left: var(--s3); padding-left: var(--s3); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Mục tiêu &amp; Điều hành</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="portal-workplace.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Workplace</span>
+          </a>
+          <a class="nav-item active" href="goals-okr.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span>Mục tiêu (OKR)</span>
+          </a>
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+          <a class="nav-item" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Mục tiêu &amp; Kết quả then chốt</h1>
+          <span class="badge accent">Lark OKR</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-chip"><span>Nguyễn Văn Minh · Phòng HCTH</span></span>
+          <button type="button" class="btn secondary" id="btn-scorecard">Bảng điểm chu kỳ</button>
+          <button type="button" class="btn" id="btn-new-obj">+ Tạo mục tiêu</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="view-tabs" role="tablist">
+          <div class="tab-group">
+            <button type="button" class="tab-btn active" data-tab="list">Danh sách OKR Quý IV/2026</button>
+            <button type="button" class="tab-btn" data-tab="align">Sơ đồ cây căn chỉnh (Alignment)</button>
+          </div>
+          <span class="badge warn">1 KR cần check-in tuần này</span>
+        </div>
+
+        <!-- TAB 1: DANH SÁCH OKR -->
+        <section id="panel-list" style="display:flex;flex-direction:column;gap:var(--s4)">
+          <article class="okr-card">
+            <div class="okr-head">
+              <div>
+                <div style="display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;margin-bottom:4px">
+                  <span class="badge accent">Cấp Ban QLDA</span>
+                  <span class="badge ok">Đúng tiến độ (On Track)</span>
+                  <span class="badge neutral">Công khai toàn Ban</span>
+                </div>
+                <h2 style="margin:0;font-size:17px">O1: Đảm bảo tiến độ giải ngân vốn đầu tư công và hoàn tất số hóa quy trình Q4/2026</h2>
+                <div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px">Chủ sở hữu: Ban Giám đốc · Check-in gần nhất: 07/12/2026</div>
+              </div>
+              <div style="text-align:right">
+                <div class="mono" style="font-size:22px;font-weight:700">74%</div>
+                <button type="button" class="btn secondary sm" data-checkin="O1">Check-in</button>
+              </div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill ok" style="width:74%"></div></div>
+
+            <div class="kr-row">
+              <div class="kr-top">
+                <strong>KR1 (Trọng số 60%): Hoàn thành 100% đầu mục hồ sơ nghiệm thu các gói thầu chuyển tiếp</strong>
+                <div style="display:flex;gap:var(--s2);align-items:center">
+                  <span class="badge info">Tự đồng bộ từ Tasks (16/20 việc)</span>
+                  <span class="mono"><strong>80%</strong></span>
+                </div>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+            </div>
+
+            <div class="kr-row">
+              <div class="kr-top">
+                <strong>KR2 (Trọng số 40%): Đạt tỷ lệ xử lý đúng hạn SLA ≥ 90% đối với đề xuất hành chính</strong>
+                <div style="display:flex;gap:var(--s2);align-items:center">
+                  <span class="badge warn">Có rủi ro (At Risk · 65%)</span>
+                  <span class="mono"><strong>65%</strong></span>
+                </div>
+              </div>
+              <div class="progress-bar"><div class="progress-fill warn" style="width:65%"></div></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- TAB 2: ALIGNMENT TREE -->
+        <section id="panel-align" class="card hidden">
+          <div class="section-label">Sơ đồ căn chỉnh mục tiêu (Ban → Phòng → Cá nhân)</div>
+          <div class="align-tree">
+            <div class="kr-row" style="border-left:4px solid var(--brand);background:var(--surface)">
+              <div class="kr-top">
+                <div><span class="badge accent">Mục tiêu Ban (O1)</span> <strong>Đảm bảo tiến độ giải ngân &amp; số hóa quy trình Q4/2026</strong></div>
+                <span class="mono"><strong>74%</strong></span>
+              </div>
+            </div>
+            <div class="align-children">
+              <div class="kr-row" style="border-left:4px solid var(--accent)">
+                <div class="kr-top">
+                  <div><span class="badge info">Phòng HCTH</span> <strong>Số hóa 12 biểu mẫu đề xuất và quy trình họp không giấy</strong></div>
+                  <span class="badge ok mono">85% · Đúng tiến độ</span>
+                </div>
+              </div>
+              <div class="kr-row" style="border-left:4px solid var(--warn)">
+                <div class="kr-top">
+                  <div><span class="badge info">Phòng Kỹ thuật</span> <strong>Hoàn tất thẩm định &amp; nghiệm thu 4 gói thầu trọng điểm</strong></div>
+                  <span class="badge warn mono">62% · Có rủi ro</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Goals / OKR)</div>
+          <ul class="proposal-list">
+            <li><strong>Cây căn chỉnh mục tiêu:</strong> <code>.align-tree</code> và <code>.align-children</code> (đường dẫn dọc bên trái thể hiện cấp cha-con).</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      const listP = document.getElementById('panel-list');
+      const alignP = document.getElementById('panel-align');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          listP.classList.toggle('hidden', b.dataset.tab !== 'list');
+          alignP.classList.toggle('hidden', b.dataset.tab !== 'align');
+        });
+      });
+
+      document.querySelectorAll('[data-checkin]').forEach(b => b.addEventListener('click', () => showToast('Mở hộp thoại Check-in & chọn trạng thái tự tin cho ' + b.dataset.checkin)));
+      document.getElementById('btn-scorecard').addEventListener('click', () => showToast('Mở bảng điểm tổng hợp OKR cuối chu kỳ'));
+      document.getElementById('btn-new-obj').addEventListener('click', () => showToast('Mở biểu mẫu tạo Mục tiêu mới & chọn mục tiêu căn chỉnh'));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần cây căn chỉnh .align-tree và .align-children.
+-->
