@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ban QLDA ĐTXD Bình Quới — Cổng Quản trị &amp; Điều hành Số</title>
 <meta name="description" content="Cổng Quản trị – Điều hành hợp nhất của Ban Quản lý Dự án Đầu tư Xây dựng khu vực phường Bình Quới: 29 phân hệ nghiệp vụ, kiểm quyền 2 lớp, chuẩn văn thư Nghị định 30/2020 trên nền tảng Rust.">
+<meta name="theme-color" content="#050a14">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23050a14'/%3E%3Cpath d='M4 20h16M6 20V9l6-4 6 4v11M9.5 20v-5h5v5' fill='none' stroke='%2338bdf8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:site_name" content="Ban QLDA ĐTXD phường Bình Quới">
+<meta property="og:title" content="Ban QLDA ĐTXD Bình Quới — Cổng Quản trị &amp; Điều hành Số">
+<meta property="og:description" content="29 phân hệ nghiệp vụ, kiểm quyền 2 lớp, chuẩn văn thư Nghị định 30/2020 trên nền tảng Rust nội bộ.">
+<meta name="twitter:card" content="summary">
 <script>document.documentElement.className=document.documentElement.className.replace('no-js','js');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1098,6 +1107,23 @@
   @media (max-width: 860px) {
     .nav-links a.active { background: transparent; color: var(--sky); }
   }
+
+  /* Nâng cấp: nút "lên đầu trang" (hiện sau khi cuộn) + gợi ý phím tắt. */
+  .to-top {
+    position: fixed; right: 22px; bottom: 22px; width: 46px; height: 46px;
+    display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--night-border); background: rgba(5, 10, 20, 0.82);
+    color: #e0f2fe; cursor: pointer; z-index: 60;
+    opacity: 0; transform: translateY(12px) scale(0.92); pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s ease;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    box-shadow: 0 12px 30px -12px rgba(2, 6, 20, 0.7);
+  }
+  .to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+  .to-top:hover { background: rgba(14, 165, 233, 0.92); color: #ffffff; border-color: transparent; }
+  .to-top:active { transform: scale(0.94); }
+  @media (max-width: 640px) { .to-top { right: 14px; bottom: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .to-top { transition: opacity 0.2s ease; transform: none; } }
 </style>
 </head>
 <body>
@@ -2386,6 +2412,39 @@
   }
   var obs = new IntersectionObserver(refresh, { rootMargin: '-50% 0px -50% 0px', threshold: 0 });
   ids.forEach(function (id) { obs.observe(document.getElementById(id)); });
+})();
+</script>
+<script>
+/* Nâng cấp: phím tắt "/" hoặc Ctrl/⌘+K nhảy tới ô tìm 29 phân hệ; nút "lên đầu trang". */
+(function () {
+  function typing(el) { return el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable); }
+  var search = document.getElementById('modSearch');
+  var modules = document.getElementById('modules');
+  document.addEventListener('keydown', function (e) {
+    var hot = e.key === '/' || ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey));
+    if (!hot || !search || typing(document.activeElement)) return;
+    e.preventDefault();
+    if (modules) modules.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(function () { search.focus(); }, 420);
+  });
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'to-top';
+  btn.setAttribute('aria-label', 'Lên đầu trang');
+  btn.title = 'Lên đầu trang';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+  document.body.appendChild(btn);
+  btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  var shown = false;
+  function onScroll() {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var want = y > 700;
+    if (want !== shown) { shown = want; btn.classList.toggle('show', want); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 })();
 </script>
 </body>
