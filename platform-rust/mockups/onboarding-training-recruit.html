@@ -130,6 +130,15 @@
       .kanban-4 { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  
+    .d1-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:5px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:600;cursor:pointer;min-height:32px}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
+    .d1-error{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger);display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
+    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+    @media(max-width:768px){.d1-btn{min-height:44px}}
   </style>
 </head>
 <body>
@@ -171,6 +180,19 @@
       </header>
 
       <main class="content-wrap">
+
+        <div class="d1-bar" id="d1-state-bar" role="group" aria-label="Trạng thái D1">
+          <span class="section-label" style="margin:0 6px 0 0">Trạng thái D1:</span>
+          <button type="button" class="d1-btn active" data-d1="normal">1. Đầy đủ (Mặc định)</button>
+          <button type="button" class="d1-btn" data-d1="empty">2. Rỗng</button>
+          <button type="button" class="d1-btn" data-d1="error">3. Lỗi</button>
+          <button type="button" class="d1-btn" data-d1="loading">4. Skeleton</button>
+          <button type="button" class="d1-btn" data-d1="mobile">5. Mobile ≤768px</button>
+        </div>
+        <section id="d1-empty" class="d1-empty hidden"><strong>Chưa có đợt tuyển dụng / khóa học nào mở</strong><span style="color:var(--ink-soft)">Chưa có bản ghi nào khớp bộ lọc hiện tại.</span><button type="button" class="btn secondary sm" data-d1-reset="1">Quay lại</button></section>
+        <section id="d1-error" class="d1-error hidden" role="alert"><span><strong>Cảnh báo lỗi:</strong> Vòng chấm điểm đã bị Chủ tịch hội đồng khóa (409 Locked).</span><button type="button" class="btn secondary sm" data-d1-reset="1">Thử lại</button></section>
+        <section id="d1-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:40%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%;margin-bottom:8px"></div><div class="d1-skel" style="width:65%"></div></section>
+        <section id="d1-mobile" class="hidden"><div class="d1-mobile"><span class="badge accent">Mobile 375px</span><strong>UV-2026-002 · Phiếu chấm ẩn danh</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn secondary" style="min-height:44px">Trả lại</button><button type="button" class="btn" style="min-height:44px">Duyệt nhanh</button></div></div></section>
         <div class="view-tabs" role="tablist">
           <button type="button" class="tab-btn active" data-tab="recruit">Tuyển dụng viên chức (Pipeline &amp; Chấm điểm)</button>
           <button type="button" class="tab-btn" data-tab="onboard">Hội nhập / Bàn giao (Checklist)</button>
@@ -299,6 +321,20 @@
       document.querySelectorAll('[data-cert]').forEach(b => b.addEventListener('click', () => showToast('Hiển thị chứng nhận ' + b.dataset.cert)));
       document.getElementById('btn-blind-info').addEventListener('click', () => showToast('Chế độ ẩn danh che tên/PII ứng viên tới khi Chủ tịch hội đồng chốt điểm'));
       document.getElementById('btn-new-cycle').addEventListener('click', () => showToast('Mở trình tạo đợt tuyển dụng / hội nhập / khóa đào tạo mới'));
+    })();
+  </script>
+
+  <script>
+    (function(){
+      var bar = document.getElementById('d1-state-bar');
+      if (!bar) return;
+      var extras = { empty: document.getElementById('d1-empty'), error: document.getElementById('d1-error'), loading: document.getElementById('d1-loading'), mobile: document.getElementById('d1-mobile') };
+      function setMode(mode) {
+        bar.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active', x.dataset.d1 === mode); });
+        Object.keys(extras).forEach(function(k){ extras[k].classList.toggle('hidden', k !== mode); });
+      }
+      bar.querySelectorAll('[data-d1]').forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.d1); }); });
+      document.querySelectorAll('[data-d1-reset]').forEach(function(b){ b.addEventListener('click', function(){ setMode('normal'); }); });
     })();
   </script>
 </body>

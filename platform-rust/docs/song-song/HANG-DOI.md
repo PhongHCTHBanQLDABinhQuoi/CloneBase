@@ -101,12 +101,12 @@ xuống; mỗi mục xong → DONE protocol → mục kế. Hết thì áp **quy
 **D1 — Bộ màn hình ĐẦY ĐỦ cho TỪNG module.** Mỗi module 1 mockup đủ trạng thái: danh sách + bộ lọc/sắp
 xếp · chi tiết · form tạo/sửa · rỗng · lỗi · loading skeleton · mobile ≤768px · (nếu có duyệt) thẻ duyệt
 nhanh mobile kiểu Lark. Thứ tự:
-- [x] news · [x] tasks · [ ] requests · [ ] meetings · [x] booking · [ ] goals · [x] assets · [ ] tables
-- [ ] automation · [x] workflow · [x] delegation · [ ] timeoff · [ ] attendance · [ ] drive · [ ] esign
-- [ ] chat · [ ] kpi · [ ] dashboard · [ ] portal · [ ] onboarding · [ ] training · [ ] recruit · [ ] docs
-- [ ] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
+- [x] news · [x] tasks · [x] requests · [x] meetings · [x] booking · [x] goals · [x] assets · [x] tables
+- [x] automation · [x] workflow · [x] delegation · [x] timeoff · [x] attendance · [x] drive · [x] esign
+- [x] chat · [x] kpi · [x] dashboard · [x] portal · [x] onboarding · [x] training · [x] recruit · [x] docs
+- [x] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
 
-**D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/
+- [~] **D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/ (đang làm — Antigravity)
 warn/danger/disabled/loading) · input/select/textarea/checkbox/radio/switch · bảng (sort, phân trang, chọn
 hàng) · chip/badge · tabs · modal · drawer · tooltip · toast · breadcrumb · stepper · pagination · avatar ·
 progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md).

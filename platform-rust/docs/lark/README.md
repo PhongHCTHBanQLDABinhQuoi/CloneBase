@@ -14,6 +14,7 @@
 | **Tài sản công (D1)** | [assets.md](assets.md) | [assets.html](../../mockups/assets.html) | Đủ 6 trạng thái D1: Sổ TSCĐ-CCDC, In tem & Kiểm kê QR di động, Form & Lỗi CSV |
 | **Quy trình (D1)** | [workflow.md](workflow.md) | [workflow.html](../../mockups/workflow.html) | Đủ 6 trạng thái D1: Phễu bước, Kéo ngược/Thất bại, Chuyển bước nhanh Mobile |
 | **Ủy quyền duyệt (D1)** | [delegation.md](delegation.md) | [delegation.html](../../mockups/delegation.html) | Đủ 6 trạng thái D1: Phạm vi ủy quyền, Chặn bắc cầu, Thu hồi nhanh Mobile |
+| **Văn bản NĐ 30 (D1)** | [docs.md](docs.md) | [docs.html](../../mockups/docs.html) | Đủ 6 trạng thái D1: Sổ đến/đi, Độ khẩn, Bút phê, Duyệt cấp số Mobile |
 | **Đề xuất – Phê duyệt** | [requests-approval.md](requests-approval.md) | [requests-approval.html](../../mockups/requests-approval.html) | Inbox 4 góc nhìn, Ủy quyền thay mặt, CC theo mốc & điều kiện, Rẽ nhánh AND/OR + Song song, Nhắc hạn SLA + Duyệt nhanh, E-Sign nội bộ |
 | **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
 | **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
