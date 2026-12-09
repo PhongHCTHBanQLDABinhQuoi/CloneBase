@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ban QLDA ĐTXD Bình Quới — Cổng Quản trị &amp; Điều hành Nội bộ</title>
-<meta name="description" content="Hệ thống quản trị – điều hành hợp nhất của Ban Quản lý Dự án Đầu tư Xây dựng khu vực phường Bình Quới: 29 phân hệ nghiệp vụ, phân quyền 2 lớp tới từng hồ sơ, chuẩn văn thư NĐ 30/2020.">
+<title>Ban QLDA ĐTXD Bình Quới — Cổng Quản trị &amp; Điều hành Số</title>
+<meta name="description" content="Cổng Quản trị – Điều hành hợp nhất của Ban Quản lý Dự án Đầu tư Xây dựng khu vực phường Bình Quới: 29 phân hệ nghiệp vụ, kiểm quyền 2 lớp, chuẩn văn thư Nghị định 30/2020 trên nền tảng Rust.">
 <script>document.documentElement.className=document.documentElement.className.replace('no-js','js');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,34 +12,51 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
   }
 }
 </script>
 <style>
   :root {
-    --ink: #070d18;
-    --ink-2: #0b1424;
-    --surface: #0f1a2e;
-    --surface-2: #15233d;
-    --surface-glass: rgba(11, 20, 36, 0.84);
-    --border: rgba(148, 163, 184, 0.16);
-    --border-strong: rgba(56, 189, 248, 0.36);
-    --accent: #38bdf8;
-    --accent-mid: #0284c7;
-    --accent-deep: #0369a1;
-    --ok: #10b981;
-    --warn: #f59e0b;
-    --text: #f8fafc;
-    --text-2: #cbd5e1;
-    --text-muted: #94a3b8;
+    /* Dark Blueprint Canvas Tokens */
+    --night: #060b14;
+    --night-2: #0b1526;
+    --night-card: rgba(13, 25, 45, 0.78);
+    --night-border: rgba(125, 211, 252, 0.18);
+
+    /* Daylight Editorial Tokens (aligned with DESIGN.md) */
+    --day-bg: #f4f7fb;
+    --day-surface: #ffffff;
+    --day-surface-2: #f8fafc;
+    --day-border: #e2e8f0;
+    --day-border-strong: #bae6fd;
+
+    /* Brand & Architectural Accents */
+    --brand: #0f172a;
+    --accent: #0369a1;
+    --accent-bright: #0ea5e9;
+    --sky: #38bdf8;
+    --sky-soft: #e0f2fe;
+    --ok: #059669;
+    --ok-bright: #10b981;
+    --warn: #d97706;
+
+    /* Text Contrast Tokens (WCAG AA) */
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --ink-muted: #475569;
+    --light-text: #f8fafc;
+    --light-text-2: #cbd5e1;
+    --light-muted: #94a3b8;
+
     --font: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
-    --r-sm: 8px;
-    --r-md: 12px;
-    --r-lg: 18px;
-    --container: 1200px;
+    --r-sm: 10px;
+    --r-md: 14px;
+    --r-lg: 22px;
+    --container: 1220px;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+    --shadow-card-hover: 0 12px 36px -10px rgba(3, 105, 161, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05);
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -50,8 +67,8 @@
 
   body {
     margin: 0;
-    background: var(--ink);
-    color: var(--text);
+    background: var(--day-bg);
+    color: var(--ink);
     font-family: var(--font);
     font-size: 16px;
     line-height: 1.62;
@@ -60,48 +77,22 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Lưới kỹ thuật bản vẽ kiến trúc (tĩnh, sạch, không nhiễu hạt) */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to right, rgba(56, 189, 248, 0.032) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(56, 189, 248, 0.032) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse 85% 65% at 50% 14%, #000 30%, transparent 100%);
-    -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 14%, #000 30%, transparent 100%);
-  }
-
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -3;
-    pointer-events: none;
-    background:
-      radial-gradient(64% 48% at 18% 8%, rgba(2, 132, 199, 0.16), transparent 68%),
-      radial-gradient(52% 40% at 84% 18%, rgba(3, 105, 161, 0.12), transparent 65%);
-  }
-
   a { color: inherit; text-decoration: none; }
   button { font-family: inherit; }
 
   a:focus-visible, button:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--sky);
     outline-offset: 3px;
   }
 
   .skip-link {
     position: absolute;
     left: -9999px;
-    top: 10px;
+    top: 12px;
     z-index: 999;
-    padding: 10px 16px;
+    padding: 10px 18px;
     border-radius: var(--r-sm);
-    background: var(--accent);
+    background: var(--sky);
     color: #041322;
     font-weight: 700;
     font-size: 14px;
@@ -112,22 +103,25 @@
   .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .tabular { font-variant-numeric: tabular-nums; }
 
-  /* ===== Top Navigation ===== */
+  /* ===== Sticky Navigation ===== */
   .nav {
     position: fixed;
     top: 0; left: 0; right: 0;
     z-index: 60;
-    border-bottom: 1px solid transparent;
-    transition: background 0.25s ease, border-color 0.25s ease;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    background: rgba(6, 11, 20, 0.42);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--light-text);
+    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   }
   .nav.scrolled {
-    background: rgba(7, 13, 24, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom-color: var(--border);
+    background: rgba(6, 11, 20, 0.92);
+    border-bottom-color: rgba(56, 189, 248, 0.18);
+    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.28);
   }
   .nav-row {
-    height: 70px;
+    height: 72px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -139,21 +133,21 @@
     gap: 12px;
     min-width: 0;
   }
-  .logo {
-    width: 38px;
-    height: 38px;
+  .logo-crest {
+    width: 40px;
+    height: 40px;
     flex-shrink: 0;
-    border-radius: 10px;
-    background: linear-gradient(145deg, #0ea5e9, #0369a1);
+    border-radius: 11px;
+    background: linear-gradient(145deg, #0ea5e9 0%, #0369a1 100%);
     display: grid;
     place-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 8px 22px rgba(14, 165, 233, 0.34);
   }
-  .logo svg { width: 20px; height: 20px; color: #ffffff; }
+  .logo-crest svg { width: 22px; height: 22px; color: #ffffff; }
   .brand-text { display: flex; flex-direction: column; min-width: 0; }
-  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.015em; line-height: 1.2; color: var(--text); white-space: nowrap; }
-  .brand-sub { font-size: 11.5px; color: var(--text-muted); font-weight: 500; line-height: 1.3; white-space: nowrap; }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 11.5px; color: var(--light-muted); font-weight: 500; line-height: 1.3; white-space: nowrap; }
 
   .nav-links {
     display: flex;
@@ -161,14 +155,14 @@
     gap: 4px;
   }
   .nav-links a {
-    padding: 8px 13px;
-    border-radius: var(--r-sm);
+    padding: 8px 14px;
+    border-radius: 8px;
     font-size: 13.5px;
     font-weight: 500;
-    color: var(--text-2);
+    color: var(--light-text-2);
     transition: color 0.18s ease, background 0.18s ease;
   }
-  .nav-links a:hover { color: var(--text); background: rgba(148, 163, 184, 0.1); }
+  .nav-links a:hover { color: #ffffff; background: rgba(56, 189, 248, 0.12); }
 
   .nav-cta { display: flex; align-items: center; gap: 10px; }
 
@@ -177,9 +171,9 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 40px;
+    min-height: 42px;
     padding: 9px 18px;
-    border-radius: var(--r-sm);
+    border-radius: 10px;
     font-weight: 600;
     font-size: 14px;
     border: 1px solid transparent;
@@ -188,26 +182,27 @@
     transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   }
   .btn.primary {
-    background: var(--accent-mid);
+    background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
     color: #ffffff;
     border-color: rgba(125, 211, 252, 0.35);
-    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.3);
+    box-shadow: 0 10px 24px -6px rgba(14, 165, 233, 0.48);
   }
   .btn.primary:hover {
-    background: #0ea5e9;
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
     transform: translateY(-1px);
-    box-shadow: 0 12px 28px rgba(14, 165, 233, 0.36);
+    box-shadow: 0 14px 28px -6px rgba(56, 189, 248, 0.56);
   }
-  .btn.ghost {
-    background: rgba(15, 26, 46, 0.65);
-    color: var(--text);
-    border-color: var(--border);
+  .btn.ghost-dark {
+    background: rgba(15, 23, 42, 0.56);
+    color: var(--light-text);
+    border-color: rgba(148, 163, 184, 0.28);
+    backdrop-filter: blur(8px);
   }
-  .btn.ghost:hover {
-    background: var(--surface-2);
-    border-color: var(--border-strong);
+  .btn.ghost-dark:hover {
+    background: rgba(15, 23, 42, 0.85);
+    border-color: rgba(56, 189, 248, 0.45);
   }
-  .btn.lg { min-height: 46px; padding: 12px 22px; font-size: 14.5px; }
+  .btn.lg { min-height: 48px; padding: 12px 24px; font-size: 14.5px; }
 
   .menu-btn {
     display: none;
@@ -215,25 +210,24 @@
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--border);
-    background: rgba(15, 26, 46, 0.8);
-    color: var(--text);
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
     cursor: pointer;
   }
 
-  /* Ngăn điều hướng di động */
   .mobile-drawer {
     display: none;
     position: fixed;
-    top: 70px;
-    left: 0; right: 0;
+    top: 72px; left: 0; right: 0;
     z-index: 59;
-    background: rgba(7, 13, 24, 0.96);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border);
-    padding: 14px 20px 20px;
+    background: rgba(6, 11, 20, 0.97);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--night-border);
+    padding: 14px 20px 22px;
+    color: var(--light-text);
   }
   .mobile-drawer.open { display: block; }
   .mobile-drawer nav { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
@@ -241,552 +235,578 @@
     display: flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 12px;
-    border-radius: var(--r-sm);
-    color: var(--text-2);
+    padding: 0 14px;
+    border-radius: 10px;
+    color: var(--light-text-2);
     font-weight: 500;
     font-size: 15px;
     border: 1px solid transparent;
   }
-  .mobile-drawer a.m-link:hover { background: var(--surface); border-color: var(--border); color: var(--text); }
+  .mobile-drawer a.m-link:hover { background: rgba(56, 189, 248, 0.1); border-color: var(--night-border); color: #ffffff; }
   .mobile-drawer .btn.primary { width: 100%; min-height: 46px; }
 
-  /* ===== Hero ===== */
+  /* ===== HERO STAGE (Cinematic 3D Architectural Complex + Clear Stage) ===== */
   .hero {
     position: relative;
-    padding: 116px 0 72px;
+    min-height: 760px;
+    padding: 128px 0 88px;
+    background:
+      radial-gradient(75% 65% at 72% 45%, rgba(14, 165, 233, 0.22) 0%, rgba(3, 105, 161, 0.08) 48%, transparent 75%),
+      radial-gradient(50% 45% at 15% 18%, rgba(2, 132, 199, 0.16) 0%, transparent 70%),
+      linear-gradient(180deg, #050a14 0%, #091324 72%, #0c192d 100%);
+    color: var(--light-text);
     overflow: hidden;
-    border-bottom: 1px solid var(--border);
   }
-  #scene {
+
+  /* Lưới tọa độ bản vẽ tinh tế trên nền Hero */
+  .hero-grid-bg {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
     z-index: 0;
     pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.9s ease;
+    background-image:
+      linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 90% 80% at 62% 48%, #000 35%, transparent 95%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 62% 48%, #000 35%, transparent 95%);
   }
-  #scene.ready { opacity: 0.72; }
+
+  /* Vùng chứa mô hình 3D bên phải — rõ nét, không bị màn che tối làm mờ */
+  .hero-3d-stage {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 62%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  #scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+  #scene.ready { opacity: 1; }
+
+  /* Dự phòng SVG 3D Isometric nếu WebGL bị tắt hoặc reduced-motion */
+  .hero-3d-fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0.92;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .hero-3d-stage.webgl-on .hero-3d-fallback { opacity: 0; }
+
+  /* Chuyển mượt đáy Hero sang nền sáng bên dưới */
   .hero::after {
     content: "";
     position: absolute;
-    inset: 0;
-    z-index: 1;
+    left: 0; right: 0; bottom: -1px;
+    height: 92px;
+    z-index: 2;
     pointer-events: none;
-    background: linear-gradient(180deg, rgba(7, 13, 24, 0.35) 0%, rgba(7, 13, 24, 0.58) 55%, var(--ink) 100%);
+    background: linear-gradient(180deg, rgba(12, 25, 45, 0) 0%, var(--day-bg) 100%);
   }
-  .hero > .container { position: relative; z-index: 2; }
 
-  .hero-grid {
+  .hero > .container { position: relative; z-index: 3; }
+
+  .hero-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 44px;
-    align-items: center;
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    gap: 32px;
+    align-items: end;
+    min-height: 510px;
+  }
+
+  .hero-copy {
+    position: relative;
+    z-index: 4;
   }
 
   .eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    border-radius: 6px;
-    background: rgba(2, 132, 199, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.28);
+    gap: 9px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(14, 165, 233, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.34);
     color: #bae6fd;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+    backdrop-filter: blur(8px);
   }
-  .eyebrow .dot {
-    width: 7px;
-    height: 7px;
+  .eyebrow .pulse {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: var(--ok);
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    background: var(--ok-bright);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.24);
   }
 
   .hero-title {
-    margin: 20px 0 18px;
-    font-size: clamp(2.15rem, 4.1vw, 3.35rem);
+    margin: 22px 0 18px;
+    font-size: clamp(2.35rem, 4.5vw, 3.65rem);
     font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    color: var(--text);
+    line-height: 1.07;
+    letter-spacing: -0.035em;
+    color: #ffffff;
   }
-  .hero-title .hl { color: var(--accent); }
+  .hero-title .hl {
+    background: linear-gradient(92deg, #7dd3fc 0%, #38bdf8 55%, #0ea5e9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 
   .hero-sub {
     margin: 0;
-    max-width: 540px;
     font-size: 16.5px;
-    color: var(--text-2);
-    line-height: 1.65;
+    color: var(--light-text-2);
+    line-height: 1.66;
+    max-width: 520px;
   }
+
   .hero-actions {
-    margin-top: 28px;
+    margin-top: 30px;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
   }
 
-  .hero-mini {
-    margin-top: 32px;
-    padding-top: 22px;
-    border-top: 1px solid var(--border);
-    display: grid;
+  /* Thanh thông số nổi gọn đáy trái Hero */
+  .hero-dock {
+    margin-top: 38px;
+    display: inline-grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    max-width: 480px;
+    border-radius: var(--r-md);
+    background: rgba(9, 19, 36, 0.78);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    overflow: hidden;
+    max-width: 500px;
+    width: 100%;
   }
-  .hero-mini div { font-size: 12.5px; color: var(--text-muted); line-height: 1.35; }
-  .hero-mini b {
+  .hero-dock-item {
+    padding: 14px 16px;
+    border-right: 1px solid rgba(125, 211, 252, 0.14);
+  }
+  .hero-dock-item:last-child { border-right: 0; }
+  .hero-dock-item b {
     display: block;
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 800;
-    color: var(--text);
+    color: #ffffff;
+    line-height: 1.2;
     letter-spacing: -0.02em;
-    margin-bottom: 2px;
+  }
+  .hero-dock-item span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--light-muted);
   }
 
-  /* Bàn làm việc tương tác Hero (không dùng chấm macOS) */
-  .workbench {
-    border-radius: var(--r-lg);
-    background: var(--surface-glass);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-  }
-  .wb-top {
+  /* Bộ điều khiển góc nhìn 3D trên sân khấu Hero */
+  .stage-hud {
+    justify-self: end;
+    align-self: end;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 13px 16px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(15, 26, 46, 0.7);
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    z-index: 4;
   }
-  .wb-brand {
+  .hud-caption {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
-    font-family: var(--mono);
-    color: var(--text-2);
-  }
-  .wb-brand svg { width: 15px; height: 15px; color: var(--accent); }
-  .wb-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    color: #6ee7b7;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.28);
-    padding: 3px 9px;
+    padding: 6px 12px;
     border-radius: 999px;
-    font-weight: 600;
+    background: rgba(6, 11, 20, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.24);
+    color: #bae6fd;
+    font-size: 11.5px;
+    font-family: var(--mono);
+    backdrop-filter: blur(10px);
   }
-  .wb-status::before {
+  .hud-caption::before {
     content: "";
-    width: 6px; height: 6px;
+    width: 7px; height: 7px;
     border-radius: 50%;
-    background: var(--ok);
+    background: var(--sky);
   }
-
-  .wb-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .cam-pills {
+    display: inline-flex;
     gap: 4px;
-    padding: 8px 10px;
-    background: rgba(7, 13, 24, 0.55);
-    border-bottom: 1px solid var(--border);
+    padding: 5px;
+    border-radius: 12px;
+    background: rgba(6, 11, 20, 0.82);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
-  .wb-tab {
+  .cam-btn {
     min-height: 36px;
-    padding: 6px 8px;
-    border-radius: 7px;
+    padding: 6px 12px;
+    border-radius: 8px;
     border: 1px solid transparent;
     background: transparent;
-    color: var(--text-muted);
+    color: var(--light-text-2);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
   }
-  .wb-tab:hover { color: var(--text); background: rgba(148, 163, 184, 0.08); }
-  .wb-tab[aria-selected="true"] {
-    background: var(--surface-2);
-    color: #e0f2fe;
-    border-color: var(--border-strong);
+  .cam-btn:hover { color: #ffffff; background: rgba(56, 189, 248, 0.12); }
+  .cam-btn[aria-pressed="true"] {
+    background: rgba(14, 165, 233, 0.24);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #ffffff;
   }
 
-  .wb-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 256px; }
-  .wb-panel { display: none; flex-direction: column; gap: 10px; }
-  .wb-panel.active { display: flex; }
-
-  .wb-row {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 13px;
-    border-radius: var(--r-md);
-    background: rgba(15, 26, 46, 0.78);
-    border: 1px solid var(--border);
-  }
-  .wb-ic {
-    width: 36px; height: 36px;
-    border-radius: 9px;
-    display: grid;
-    place-items: center;
-    background: rgba(2, 132, 199, 0.16);
-    border: 1px solid rgba(56, 189, 248, 0.22);
-    color: var(--accent);
-  }
-  .wb-ic svg { width: 17px; height: 17px; }
-  .wb-t { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.3; }
-  .wb-s { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
-  .wb-tag {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 4px 9px;
-    border-radius: 6px;
-    white-space: nowrap;
-  }
-  .tag-sky { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
-  .tag-ok { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
-  .tag-warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
-
-  .wb-foot {
-    margin-top: auto;
-    padding: 10px 14px;
-    border-top: 1px solid var(--border);
-    background: rgba(7, 13, 24, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-
-  /* ===== Sections ===== */
-  section { padding: 84px 0; }
+  /* ===== Daylight Sections ===== */
+  .section-day { padding: 84px 0; position: relative; }
   .sec-head { max-width: 680px; margin: 0 auto 48px; text-align: center; }
   .sec-tag {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--sky-soft);
+    color: var(--accent);
     font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .sec-head h2 {
     margin: 0 0 12px;
-    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    font-size: clamp(1.75rem, 3.1vw, 2.5rem);
     font-weight: 800;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.028em;
     line-height: 1.15;
-    color: var(--text);
+    color: var(--ink);
   }
-  .sec-head p { margin: 0; color: var(--text-2); font-size: 15.5px; }
+  .sec-head p { margin: 0; color: var(--ink-muted); font-size: 16px; }
 
-  /* Băng chỉ số tin cậy */
-  .stats-sec { padding: 40px 0 28px; }
-  .stats {
+  /* ===== Bento Showcase (Artwork & Interactive Previews inside cards) ===== */
+  .bento-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-radius: var(--r-md);
-    background: var(--surface);
-    border: 1px solid var(--border);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .bento-card {
+    grid-column: span 4;
+    background: var(--day-surface);
+    border: 1px solid var(--day-border);
+    border-radius: var(--r-lg);
+    padding: 26px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
     overflow: hidden;
-  }
-  .stat {
-    padding: 24px 20px;
-    border-right: 1px solid var(--border);
-    text-align: left;
-  }
-  .stat:last-child { border-right: 0; }
-  .stat b {
-    display: block;
-    font-size: clamp(1.7rem, 2.8vw, 2.2rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: var(--text);
-    line-height: 1.15;
-    margin-bottom: 6px;
-  }
-  .stat b .unit { color: var(--accent); }
-  .stat span { display: block; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
-
-  /* Quy trình liên thông 4 chặng */
-  .lifecycle-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .lc-step {
     position: relative;
-    padding: 24px 20px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    transition: border-color 0.2s ease, background 0.2s ease;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   }
-  .lc-step:hover { border-color: var(--border-strong); background: var(--surface-2); }
-  .lc-num {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--accent);
-    margin-bottom: 14px;
-  }
-  .lc-num::after {
-    content: "";
-    width: 24px;
-    height: 1px;
-    background: rgba(56, 189, 248, 0.45);
-  }
-  .lc-step h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 700; color: var(--text); }
-  .lc-step p { margin: 0 0 14px; font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
-  .lc-mods { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
-
-  /* 6 thẻ tính năng cốt lõi */
-  .features {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-  }
-  .feat {
-    padding: 26px 24px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
-  }
-  .feat:hover {
-    border-color: var(--border-strong);
-    background: var(--surface-2);
+  .bento-card:hover {
     transform: translateY(-3px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--day-border-strong);
   }
-  .fic {
-    width: 42px; height: 42px;
-    border-radius: 10px;
+  .bento-card.span-7 { grid-column: span 7; }
+  .bento-card.span-5 { grid-column: span 5; }
+  .bento-card.span-6 { grid-column: span 6; }
+
+  .bento-top { display: flex; align-items: flex-start; gap: 14px; }
+  .duotone-ic {
+    width: 46px; height: 46px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #e0f2fe 0%, #f0f9ff 100%);
+    border: 1px solid #bae6fd;
     display: grid;
     place-items: center;
-    background: rgba(2, 132, 199, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.26);
     color: var(--accent);
-    margin-bottom: 16px;
   }
-  .fic svg { width: 20px; height: 20px; }
-  .feat h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
-  .feat p { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+  .duotone-ic svg { width: 23px; height: 23px; }
+  .bento-card h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .bento-card p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-muted);
+    line-height: 1.58;
+  }
 
-  /* Danh mục 29 phân hệ có bộ lọc theo miền */
+  /* Khung minh họa đồ họa bên trong từng thẻ Bento */
+  .bento-art {
+    border-radius: var(--r-md);
+    background: var(--day-surface-2);
+    border: 1px solid var(--day-border);
+    padding: 16px;
+  }
+  .bento-art svg { display: block; width: 100%; height: auto; }
+
+  /* ===== 4-Stage Connected Lifecycle ===== */
+  .lifecycle-wrap {
+    margin-top: 22px;
+    padding: 30px;
+    border-radius: var(--r-lg);
+    background: var(--day-surface);
+    border: 1px solid var(--day-border);
+    box-shadow: var(--shadow-card);
+  }
+  .lc-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--day-border);
+  }
+  .lc-header h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
+  .lc-header span { font-size: 13px; font-family: var(--mono); color: var(--accent); font-weight: 600; }
+
+  .lc-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .lc-node {
+    padding: 18px;
+    border-radius: var(--r-md);
+    background: var(--day-surface-2);
+    border: 1px solid var(--day-border);
+    position: relative;
+  }
+  .lc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--sky-soft);
+    padding: 3px 9px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+  .lc-node h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+  .lc-node p { margin: 0; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
+
+  /* ===== 29 Modules Interactive Explorer (Daylight) ===== */
   .mod-filters {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    margin-bottom: 26px;
+    margin-bottom: 28px;
   }
   .mod-btn {
-    min-height: 38px;
-    padding: 7px 14px;
+    min-height: 40px;
+    padding: 8px 16px;
     border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 13px;
+    border: 1px solid var(--day-border);
+    background: var(--day-surface);
+    color: var(--ink-2);
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: all 0.16s ease;
   }
-  .mod-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .mod-btn:hover { border-color: var(--accent-bright); color: var(--accent); }
   .mod-btn[aria-pressed="true"] {
-    background: var(--accent-mid);
-    border-color: rgba(125, 211, 252, 0.4);
+    background: var(--brand);
+    border-color: var(--brand);
     color: #ffffff;
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);
   }
 
   .mod-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 28px;
-  }
-  .mod-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 14px;
-    border-radius: var(--r-sm);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .mod-item.hidden { display: none; }
-  .mod-left { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
-  .mod-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
-  .mod-cat {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--text-muted);
-    background: rgba(148, 163, 184, 0.1);
-    padding: 2px 7px;
-    border-radius: 4px;
-    white-space: nowrap;
-  }
-
-  /* Băng chạy phụ nhẹ */
-  .marquee {
-    overflow: hidden;
-    padding: 6px 0;
-    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  }
-  .track {
-    display: flex;
-    gap: 10px;
-    width: max-content;
-    animation: slide 52s linear infinite;
-  }
-  .marquee.rev .track { animation-direction: reverse; animation-duration: 60s; }
-  .marquee:hover .track { animation-play-state: paused; }
-  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 13px;
-    border-radius: 999px;
-    background: rgba(15, 26, 46, 0.65);
-    border: 1px solid var(--border);
-    font-size: 12.5px;
-    color: var(--text-muted);
-    white-space: nowrap;
-  }
-  .chip .cd { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: 0.75; }
-
-  /* Bảo mật 2 lớp */
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 44px;
-    align-items: center;
-  }
-  .sec-list { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 16px; }
-  .sec-list li { display: flex; gap: 14px; align-items: flex-start; }
-  .li-ic {
-    width: 38px; height: 38px;
-    flex-shrink: 0;
-    border-radius: 9px;
-    display: grid;
-    place-items: center;
-    background: rgba(2, 132, 199, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    color: var(--accent);
-  }
-  .li-ic svg { width: 18px; height: 18px; }
-  .sec-list h4 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: var(--text); }
-  .sec-list p { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.55; }
-
-  /* Sơ đồ kiến trúc 2 lớp RBAC */
-  .arch-card {
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 24px;
-    box-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.65);
-  }
-  .arch-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 14px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--border);
-    font-size: 12.5px;
-    color: var(--text-muted);
-    font-family: var(--mono);
-  }
-  .arch-stack { display: flex; flex-direction: column; gap: 12px; }
-  .arch-layer {
-    padding: 15px 16px;
-    border-radius: var(--r-md);
-    background: rgba(7, 13, 24, 0.65);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 12px;
   }
-  .arch-layer.focus {
-    border-color: var(--border-strong);
-    background: rgba(2, 132, 199, 0.08);
+  .mod-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 15px;
+    border-radius: var(--r-md);
+    background: var(--day-surface);
+    border: 1px solid var(--day-border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   }
-  .arch-layer strong { display: block; font-size: 14px; color: var(--text); margin-bottom: 2px; }
-  .arch-layer span { font-size: 12.5px; color: var(--text-muted); }
-  .arch-badge {
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 8px;
-    border-radius: 5px;
-    background: rgba(56, 189, 248, 0.14);
-    color: #7dd3fc;
-    white-space: nowrap;
+  .mod-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--day-border-strong);
+    box-shadow: var(--shadow-card-hover);
   }
-  .arch-arrow {
-    text-align: center;
+  .mod-card.hidden { display: none; }
+  .mod-ic {
+    width: 36px; height: 36px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
     color: var(--accent);
-    font-size: 12px;
-    line-height: 1;
-    opacity: 0.7;
+    display: grid;
+    place-items: center;
   }
+  .mod-ic svg { width: 18px; height: 18px; }
+  .mod-meta { min-width: 0; }
+  .mod-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+  .mod-cat { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
 
-  /* CTA Banner */
-  .cta {
-    padding: 56px 40px;
-    border-radius: var(--r-lg);
-    background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
-    border: 1px solid var(--border-strong);
-    text-align: center;
+  /* ===== Security Vault Section (Deep Architectural Obsidian) ===== */
+  .vault-section {
+    background:
+      radial-gradient(60% 60% at 80% 45%, rgba(14, 165, 233, 0.15) 0%, transparent 70%),
+      linear-gradient(180deg, #060b14 0%, #0a1426 100%);
+    color: var(--light-text);
+    padding: 92px 0;
     position: relative;
     overflow: hidden;
   }
-  .cta::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 20%; right: 20%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  .vault-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 48px;
+    align-items: center;
   }
-  .cta h2 {
-    margin: 0 0 10px;
-    font-size: clamp(1.65rem, 3vw, 2.25rem);
+  .vault-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #7dd3fc;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .vault-section h2 {
+    margin: 0 0 14px;
+    font-size: clamp(1.75rem, 3.1vw, 2.45rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .vault-lead { margin: 0 0 26px; color: var(--light-text-2); font-size: 15.5px; }
+
+  .sec-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .sec-list li {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: var(--r-md);
+    background: rgba(15, 26, 46, 0.68);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .sec-ic {
+    width: 38px; height: 38px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: rgba(14, 165, 233, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: var(--sky);
+    display: grid;
+    place-items: center;
+  }
+  .sec-ic svg { width: 18px; height: 18px; }
+  .sec-list h4 { margin: 0 0 3px; font-size: 15px; font-weight: 700; color: #ffffff; }
+  .sec-list p { margin: 0; font-size: 13.5px; color: var(--light-muted); line-height: 1.5; }
+
+  .vault-visual {
+    border-radius: var(--r-lg);
+    background: rgba(10, 20, 38, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    padding: 24px;
+    box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.72);
+  }
+  .vault-visual svg { display: block; width: 100%; height: auto; }
+
+  /* ===== Rust Infrastructure + CTA (Daylight) ===== */
+  .infra-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 64px;
+  }
+  .infra-card {
+    padding: 26px 22px;
+    border-radius: var(--r-lg);
+    background: var(--day-surface);
+    border: 1px solid var(--day-border);
+    box-shadow: var(--shadow-card);
+  }
+  .infra-card b {
+    display: block;
+    font-size: clamp(1.6rem, 2.5vw, 2.05rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--brand);
+    margin-bottom: 6px;
+  }
+  .infra-card b .accent { color: var(--accent); }
+  .infra-card > span { display: block; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
+
+  .cta-banner {
+    padding: 56px 42px;
+    border-radius: var(--r-lg);
+    background:
+      radial-gradient(60% 90% at 85% 20%, rgba(56, 189, 248, 0.22) 0%, transparent 65%),
+      linear-gradient(135deg, #091529 0%, #0f2547 100%);
+    color: #ffffff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    box-shadow: 0 24px 56px -18px rgba(15, 23, 42, 0.4);
+  }
+  .cta-banner h2 {
+    margin: 0 0 8px;
+    font-size: clamp(1.6rem, 2.8vw, 2.2rem);
     font-weight: 800;
     letter-spacing: -0.025em;
   }
-  .cta p { margin: 0 auto 26px; max-width: 520px; color: var(--text-2); font-size: 15.5px; }
+  .cta-banner p { margin: 0; color: var(--light-text-2); font-size: 15.5px; max-width: 560px; }
 
-  /* Footer */
+  /* ===== Footer ===== */
   footer {
-    border-top: 1px solid var(--border);
-    padding: 36px 0;
-    background: rgba(7, 13, 24, 0.65);
+    border-top: 1px solid var(--day-border);
+    background: var(--day-surface);
+    padding: 34px 0;
   }
   .foot-row {
     display: flex;
@@ -795,40 +815,47 @@
     justify-content: space-between;
     gap: 16px;
   }
-  footer small { color: var(--text-muted); font-size: 13px; }
+  footer .brand-title { color: var(--ink); }
+  footer .brand-sub { color: var(--ink-muted); }
+  footer small { color: var(--ink-muted); font-size: 13px; }
 
-  /* Reveal safety: fallback visible by default for no-js, animated only when js + gsap present */
-  .js.gsap-ready .reveal { opacity: 0; transform: translateY(20px); }
+  /* Reveal Animation Safe Default */
+  .js.gsap-ready .reveal { opacity: 0; transform: translateY(22px); }
 
-  /* ===== Responsive ===== */
-  @media (max-width: 1024px) {
-    .hero-grid, .split { grid-template-columns: 1fr; gap: 32px; }
-    .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .lifecycle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* ===== Responsive Breakpoints ===== */
+  @media (max-width: 1040px) {
+    .hero-3d-stage { width: 100%; opacity: 0.45; }
+    .hero-layout { grid-template-columns: 1fr; min-height: auto; }
+    .stage-hud { justify-self: start; align-items: flex-start; }
+    .bento-card.span-7, .bento-card.span-5, .bento-card.span-6, .bento-card { grid-column: span 6; }
+    .lc-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .mod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .vault-grid { grid-template-columns: 1fr; }
+    .infra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   @media (max-width: 768px) {
     .nav-links, .nav-cta { display: none; }
     .menu-btn { display: inline-flex; }
-    .hero { padding: 98px 0 54px; }
-    section { padding: 62px 0; }
-    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .stat:nth-child(2) { border-right: 0; }
-    .stat:nth-child(1), .stat:nth-child(2) { border-bottom: 1px solid var(--border); }
+    .hero { min-height: auto; padding: 104px 0 72px; }
+    .section-day, .vault-section { padding: 62px 0; }
+    .bento-card.span-7, .bento-card.span-5, .bento-card.span-6, .bento-card { grid-column: span 12; }
     .mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .wb-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .mod-btn, .wb-tab, .btn { min-height: 44px; }
+    .btn, .mod-btn, .cam-btn { min-height: 44px; }
+    .cta-banner { padding: 36px 24px; }
   }
 
   @media (max-width: 560px) {
     .container { padding: 0 18px; }
     .brand-sub { display: none; }
-    .features, .lifecycle-grid, .mod-grid { grid-template-columns: 1fr; }
-    .hero-mini { grid-template-columns: 1fr; gap: 12px; }
-    .cta { padding: 38px 20px; }
-    .wb-row { grid-template-columns: 34px minmax(0, 1fr); }
-    .wb-tag { grid-column: 2; justify-self: start; margin-top: 4px; }
+    .hero-dock { grid-template-columns: 1fr; }
+    .hero-dock-item { border-right: 0; border-bottom: 1px solid rgba(125, 211, 252, 0.14); }
+    .hero-dock-item:last-child { border-bottom: 0; }
+    .lc-rail, .mod-grid, .infra-grid { grid-template-columns: 1fr; }
+    .cam-pills { flex-wrap: wrap; }
+  }
+  @media (max-width: 360px) {
+    .brand-title { font-size: 13.5px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -838,8 +865,8 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
     }
-    .track { animation: none !important; }
     #scene { display: none; }
+    .hero-3d-fallback { opacity: 0.9 !important; }
     .js.gsap-ready .reveal { opacity: 1 !important; transform: none !important; }
   }
 </style>
@@ -850,28 +877,35 @@
 <header class="nav" id="nav">
   <div class="container nav-row">
     <a class="brand" href="#top" aria-label="Trang chủ Ban QLDA ĐTXD Bình Quới">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5"/></svg>
+      <span class="logo-crest" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"/>
+          <path d="M5 21V9l7-5 7 5v12"/>
+          <path d="M9 21v-6h6v6"/>
+          <path d="M9 11h1M14 11h1"/>
+        </svg>
       </span>
       <span class="brand-text">
         <span class="brand-title">Ban QLDA ĐTXD Bình Quới</span>
-        <span class="brand-sub">Cổng Quản trị – Điều hành Nội bộ</span>
+        <span class="brand-sub">Cổng Quản trị &amp; Điều hành Nội bộ</span>
       </span>
     </a>
+
     <nav class="nav-links" aria-label="Điều hướng chính">
-      <a href="#lifecycle">Quy trình</a>
-      <a href="#features">Tính năng</a>
+      <a href="#features">Kiến trúc Bento</a>
       <a href="#modules">29 Phân hệ</a>
-      <a href="#security">Bảo mật</a>
-      <a href="#tech">Hạ tầng</a>
+      <a href="#security">Bảo mật 2 lớp</a>
+      <a href="#tech">Hạ tầng Rust</a>
     </nav>
+
     <div class="nav-cta">
-      <a class="btn ghost" href="#modules">Danh mục</a>
+      <a class="btn ghost-dark" href="#modules">Danh mục</a>
       <a class="btn primary" href="/app">
         <span>Đăng nhập</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </div>
+
     <button type="button" class="menu-btn" id="menuBtn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileDrawer">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -880,8 +914,7 @@
 
 <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
   <nav aria-label="Menu di động">
-    <a class="m-link" href="#lifecycle">Quy trình 4 chặng</a>
-    <a class="m-link" href="#features">Tính năng cốt lõi</a>
+    <a class="m-link" href="#features">Kiến trúc tính năng</a>
     <a class="m-link" href="#modules">29 Phân hệ nghiệp vụ</a>
     <a class="m-link" href="#security">Bảo mật 2 lớp</a>
     <a class="m-link" href="#tech">Hạ tầng Rust</a>
@@ -892,260 +925,286 @@
 <main id="main">
 <a id="top"></a>
 <section class="hero">
-  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="hero-grid-bg" aria-hidden="true"></div>
+
+  <!-- Sân khấu Mô hình 3D Kiến trúc ĐTXD + Luồng kết nối Số -->
+  <div class="hero-3d-stage" id="heroStage" aria-hidden="true">
+    <canvas id="scene"></canvas>
+    <!-- Minh họa Vector Isometric 3D dự phòng khi ngoại tuyến hoặc giảm chuyển động -->
+    <div class="hero-3d-fallback">
+      <svg viewBox="0 0 640 520" width="580" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="towerGrad" x1="320" y1="80" x2="320" y2="390" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.42"/>
+            <stop offset="100%" stop-color="#0369a1" stop-opacity="0.1"/>
+          </linearGradient>
+          <radialGradient id="stageGlow" cx="50%" cy="62%" r="48%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#060b14" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="340" cy="360" rx="250" ry="110" fill="url(#stageGlow)"/>
+        <ellipse cx="340" cy="370" rx="225" ry="86" stroke="#38bdf8" stroke-opacity="0.26" stroke-dasharray="6 6"/>
+        <ellipse cx="340" cy="370" rx="160" ry="60" stroke="#7dd3fc" stroke-opacity="0.34"/>
+        <!-- Tòa nhà trung tâm Isometric -->
+        <path d="M340 92L420 132V342L340 382L260 342V132L340 92Z" fill="url(#towerGrad)" stroke="#7dd3fc" stroke-width="1.6"/>
+        <path d="M340 92V382M260 132L340 172L420 132" stroke="#bae6fd" stroke-opacity="0.7" stroke-width="1.3"/>
+        <path d="M260 185L340 225L420 185M260 238L340 278L420 238M260 291L340 331L420 291" stroke="#38bdf8" stroke-opacity="0.45"/>
+        <!-- Khối cánh trái & phải -->
+        <path d="M210 210L260 235V355L210 380L160 355V235L210 210Z" fill="#0e2a4a" fill-opacity="0.65" stroke="#38bdf8" stroke-width="1.3"/>
+        <path d="M470 190L520 215V345L470 370L420 345V215L470 190Z" fill="#0e2a4a" fill-opacity="0.65" stroke="#38bdf8" stroke-width="1.3"/>
+        <!-- Vòng quỹ đạo dữ liệu -->
+        <path d="M135 280C170 170 500 140 545 255" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="4 5"/>
+        <circle cx="155" cy="242" r="7" fill="#38bdf8"/>
+        <circle cx="518" cy="212" r="7" fill="#10b981"/>
+        <circle cx="340" cy="70" r="6" fill="#e0f2fe"/>
+        <line x1="340" y1="70" x2="340" y2="92" stroke="#bae6fd" stroke-width="1.5"/>
+      </svg>
+    </div>
+  </div>
+
   <div class="container">
-    <div class="hero-grid">
+    <div class="hero-layout">
       <div class="hero-copy">
-        <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Ban QLDA ĐTXD khu vực phường Bình Quới</span>
-        <h1 class="hero-title">Điều hành đồng bộ.<br><span class="hl">Minh bạch từng hồ sơ.</span></h1>
-        <p class="hero-sub">Hợp nhất <strong style="color:var(--text);font-weight:600">29 phân hệ</strong> quản lý dự án, hành chính công, văn thư Nghị định 30/2020 và luồng phê duyệt kiểu Lark trên một hạ tầng Rust an toàn nội bộ.</p>
+        <span class="eyebrow"><span class="pulse" aria-hidden="true"></span> Ban QLDA ĐTXD khu vực phường Bình Quới</span>
+        <h1 class="hero-title">Kiến tạo nền tảng<br><span class="hl">Điều hành dự án số.</span></h1>
+        <p class="hero-sub">Hợp nhất <strong style="color:#ffffff;font-weight:600">29 phân hệ nghiệp vụ</strong> trên hạ tầng Rust an toàn nội bộ — từ giao việc, phê duyệt kiểu Lark đến văn thư Nghị định 30/2020 và bảo vệ dữ liệu công dân hai lớp.</p>
+
         <div class="hero-actions">
           <a class="btn primary lg" href="/app">
             <span>Vào không gian làm việc</span>
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
-          <a class="btn ghost lg" href="#lifecycle">Xem luồng vận hành</a>
+          <a class="btn ghost-dark lg" href="#features">Khám phá kiến trúc</a>
         </div>
-        <div class="hero-mini tabular">
-          <div><b data-count="29">29</b>phân hệ nghiệp vụ</div>
-          <div><b data-count="2">2</b>lớp kiểm quyền</div>
-          <div><b>100%</b>vận hành nội bộ</div>
+
+        <div class="hero-dock tabular">
+          <div class="hero-dock-item">
+            <b data-count="29">29</b>
+            <span>Phân hệ hợp nhất</span>
+          </div>
+          <div class="hero-dock-item">
+            <b data-count="2">2</b>
+            <span>Lớp kiểm quyền</span>
+          </div>
+          <div class="hero-dock-item">
+            <b>NĐ 30</b>
+            <span>Chuẩn văn thư số</span>
+          </div>
         </div>
       </div>
 
-      <div class="workbench" aria-label="Mô phỏng không gian làm việc trực tiếp">
-        <div class="wb-top">
-          <span class="wb-brand">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>
-            <span>clonebase.local / workspace</span>
+      <div class="stage-hud" aria-label="Điều khiển góc nhìn mô hình 3D kiến trúc">
+        <span class="hud-caption">MÔ HÌNH TỔ HỢP SỐ 3D · BÌNH QUỚI</span>
+        <div class="cam-pills" role="group" aria-label="Chọn góc quay 3D">
+          <button type="button" class="cam-btn" aria-pressed="true" data-cam="overview">Tổng thể</button>
+          <button type="button" class="cam-btn" aria-pressed="false" data-cam="blueprint">Kết cấu</button>
+          <button type="button" class="cam-btn" aria-pressed="false" data-cam="telemetry">Liên thông</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== BENTO VISUAL SHOWCASE (DAYLIGHT EDITORIAL) ===== -->
+<section class="section-day" id="features">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-tag">Kiến trúc trải nghiệm mới</div>
+      <h2>Trực quan từng đầu việc, chuẩn mực từng văn bản</h2>
+      <p>Thiết kế lại hoàn toàn với các khối đồ họa mô phỏng nghiệp vụ thực tế của Ban Quản lý Dự án — rõ ràng, sạch sẽ và đồng bộ trải nghiệm Lark.</p>
+    </div>
+
+    <div class="bento-grid">
+      <!-- Bento 1 (Large 7 cols): Gantt & Project Progress -->
+      <article class="bento-card span-7 reveal">
+        <div class="bento-top">
+          <span class="duotone-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2" fill="rgba(56,189,248,0.18)"/>
+              <path d="M7 9h7M9 13h8M7 17h5"/>
+            </svg>
           </span>
-          <span class="wb-status">Axum Rust · Nội bộ</span>
-        </div>
-
-        <div class="wb-tabs" role="tablist" aria-label="Chuyển đổi góc nhìn mô phỏng">
-          <button type="button" class="wb-tab" role="tab" aria-selected="true" data-wb="approval">Phê duyệt</button>
-          <button type="button" class="wb-tab" role="tab" aria-selected="false" data-wb="docs">Văn thư NĐ 30</button>
-          <button type="button" class="wb-tab" role="tab" aria-selected="false" data-wb="meeting">Lịch họp</button>
-          <button type="button" class="wb-tab" role="tab" aria-selected="false" data-wb="kpi">Dự án &amp; KPI</button>
-        </div>
-
-        <div class="wb-body">
-          <div class="wb-panel active" data-wb-panel="approval" role="tabpanel">
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-              <div>
-                <div class="wb-t">Đề xuất mua sắm thiết bị văn phòng</div>
-                <div class="wb-s mono">ĐX-2026-0184 · Phòng HC-TH · Hạn SLA 4 giờ</div>
-              </div>
-              <span class="wb-tag tag-warn">Chờ duyệt</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-              <div>
-                <div class="wb-t">Ủy quyền ký duyệt theo phạm vi phòng</div>
-                <div class="wb-s mono">UQ-019 · Chặn ủy quyền bắc cầu</div>
-              </div>
-              <span class="wb-tag tag-sky">Đang hiệu lực</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg></span>
-              <div>
-                <div class="wb-t">Tờ trình phương án tổ chức nghiệm thu</div>
-                <div class="wb-s mono">TTr-248/QLDA · Chữ ký số hợp lệ</div>
-              </div>
-              <span class="wb-tag tag-ok">Đã duyệt</span>
-            </div>
-          </div>
-
-          <div class="wb-panel" data-wb-panel="docs" role="tabpanel" hidden>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h3"/></svg></span>
-              <div>
-                <div class="wb-t">Thông báo kết luận giao ban tuần</div>
-                <div class="wb-s mono">Số 312/TB · Chuẩn thể thức NĐ 30/2020</div>
-              </div>
-              <span class="wb-tag tag-ok">Đã phát hành</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-              <div>
-                <div class="wb-t">Hồ sơ trình ký đang chờ Lãnh đạo Ban</div>
-                <div class="wb-s mono">Khóa xóa tuyệt đối tệp đính kèm</div>
-              </div>
-              <span class="wb-tag tag-sky">Đã khóa tệp</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
-              <div>
-                <div class="wb-t">Sổ văn bản đến &amp; chuyển bút phê</div>
-                <div class="wb-s mono">Số 142/UBND-ĐT · Cấp số tự động</div>
-              </div>
-              <span class="wb-tag tag-warn">Chờ xử lý</span>
-            </div>
-          </div>
-
-          <div class="wb-panel" data-wb-panel="meeting" role="tabpanel" hidden>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
-              <div>
-                <div class="wb-t">Họp rà soát tiến độ gói thầu hạ tầng</div>
-                <div class="wb-s mono">08:30 – 10:00 · Phòng họp A2 · 0 xung đột</div>
-              </div>
-              <span class="wb-tag tag-sky">Đang diễn ra</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-              <div>
-                <div class="wb-t">Kết luận họp chuyển thẳng thành đầu việc</div>
-                <div class="wb-s mono">Liên kết phân hệ Công việc &amp; KPI</div>
-              </div>
-              <span class="wb-tag tag-ok">Đồng bộ</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
-              <div>
-                <div class="wb-t">Xuất biên bản .docx chuẩn Nghị định 30</div>
-                <div class="wb-s mono">Mẫu biên bản Ban QLDA Bình Quới</div>
-              </div>
-              <span class="wb-tag tag-ok">Sẵn sàng</span>
-            </div>
-          </div>
-
-          <div class="wb-panel" data-wb-panel="kpi" role="tabpanel" hidden>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></span>
-              <div>
-                <div class="wb-t">Chấm điểm KPI tháng theo QĐ 09/2026</div>
-                <div class="wb-s mono">Phòng HC-TH · Dữ liệu tổng hợp đạt 94%</div>
-              </div>
-              <span class="wb-tag tag-ok">Hoàn thành tốt</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>
-              <div>
-                <div class="wb-t">Cây mục tiêu OKR liên thông phòng ban</div>
-                <div class="wb-s mono">Ban &rarr; Phòng chuyên môn &rarr; Đầu việc</div>
-              </div>
-              <span class="wb-tag tag-sky">Đúng tiến độ</span>
-            </div>
-            <div class="wb-row">
-              <span class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-              <div>
-                <div class="wb-t">Dữ liệu nhạy cảm &amp; PII cô lập phân vùng</div>
-                <div class="wb-s mono">Không lộ lọt sang bảng tin hay tìm kiếm</div>
-              </div>
-              <span class="wb-tag tag-ok">Bảo vệ 2 lớp</span>
-            </div>
+          <div>
+            <h3>Quản lý Dự án &amp; Tiến độ Gantt liên phòng</h3>
+            <p>Theo dõi từ bước chuẩn bị đầu tư, GPMB đến nghiệm thu — cảnh báo trễ hạn tự động và gắn thẳng trách nhiệm từng phòng chuyên môn.</p>
           </div>
         </div>
+        <div class="bento-art" aria-hidden="true">
+          <svg viewBox="0 0 560 154" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="196" y1="8" x2="196" y2="146" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="330" y1="8" x2="330" y2="146" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="436" y1="8" x2="436" y2="146" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle cx="436" cy="10" r="4" fill="#0ea5e9"/>
+            <text x="12" y="34" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">01 · Chuẩn bị đầu tư</text>
+            <rect x="204" y="20" width="150" height="22" rx="6" fill="#0369a1"/>
+            <text x="214" y="35" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">100% Hoàn tất</text>
 
-        <div class="wb-foot">
-          <span>Dữ liệu minh họa phi định danh (non-PII)</span>
-          <span class="mono">RBAC Per-Object</span>
+            <text x="12" y="76" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">02 · Thẩm định &amp; Đấu thầu</text>
+            <rect x="256" y="62" width="195" height="22" rx="6" fill="#0ea5e9"/>
+            <text x="266" y="77" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">Đang thực hiện · Đúng hạn</text>
+
+            <text x="12" y="118" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">03 · Nghiệm thu &amp; Quyết toán</text>
+            <rect x="374" y="104" width="170" height="22" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+            <text x="384" y="119" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10.5">Kế hoạch Q4/2026</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Bento 2 (5 cols): Lark Approval Routing Graph -->
+      <article class="bento-card span-5 reveal">
+        <div class="bento-top">
+          <span class="duotone-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" fill="rgba(56,189,248,0.18)"/>
+              <path d="M8.5 12.5l2.5 2.5 5-5"/>
+            </svg>
+          </span>
+          <div>
+            <h3>Phê duyệt Lark &amp; Ủy quyền</h3>
+            <p>Tự động định tuyến người ký theo cơ cấu tổ chức, chặn ủy quyền bắc cầu và nhắc hạn SLA theo giờ.</p>
+          </div>
+        </div>
+        <div class="bento-art" aria-hidden="true">
+          <svg viewBox="0 0 360 154" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="14" width="340" height="36" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+            <circle cx="30" cy="32" r="9" fill="#e0f2fe"/>
+            <path d="M26 32l3 3 5-5" stroke="#0369a1" stroke-width="1.8" stroke-linecap="round"/>
+            <text x="48" y="36" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">Tạo đề xuất ĐX-0184</text>
+            <rect x="266" y="22" width="72" height="20" rx="5" fill="#dcfce7"/>
+            <text x="278" y="36" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">ĐÃ GỬI</text>
+
+            <line x1="30" y1="50" x2="30" y2="62" stroke="#0ea5e9" stroke-width="1.6"/>
+            <rect x="10" y="62" width="340" height="36" rx="8" fill="#ffffff" stroke="#7dd3fc"/>
+            <circle cx="30" cy="80" r="9" fill="#0ea5e9"/>
+            <circle cx="30" cy="80" r="3" fill="#ffffff"/>
+            <text x="48" y="84" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">Trưởng phòng duyệt · SLA 4h</text>
+            <rect x="256" y="70" width="82" height="20" rx="5" fill="#fef3c7"/>
+            <text x="266" y="84" fill="#b45309" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CHỜ DUYỆT</text>
+
+            <line x1="30" y1="98" x2="30" y2="110" stroke="#cbd5e1" stroke-width="1.6"/>
+            <rect x="10" y="110" width="340" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-dasharray="4 3"/>
+            <circle cx="30" cy="127" r="8" fill="#e2e8f0"/>
+            <text x="48" y="131" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="500">Lãnh đạo Ban ký số &amp; Khóa tệp</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Bento 3 (5 cols): ND 30 Official Docs & Digital Seal -->
+      <article class="bento-card span-5 reveal">
+        <div class="bento-top">
+          <span class="duotone-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="rgba(56,189,248,0.18)"/>
+              <path d="M14 2v6h6M8 13h8M8 17h5"/>
+            </svg>
+          </span>
+          <div>
+            <h3>Văn thư &amp; Ký số Nghị định 30</h3>
+            <p>Cấp số công văn tự động, trình ký chuẩn thể thức hành chính và khóa xóa tuyệt đối hồ sơ đang trình ký.</p>
+          </div>
+        </div>
+        <div class="bento-art" aria-hidden="true">
+          <svg viewBox="0 0 360 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="10" width="232" height="136" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+            <rect x="30" y="24" width="90" height="8" rx="3" fill="#0f172a"/>
+            <rect x="30" y="38" width="140" height="5" rx="2.5" fill="#cbd5e1"/>
+            <rect x="30" y="54" width="196" height="6" rx="3" fill="#e2e8f0"/>
+            <rect x="30" y="66" width="176" height="6" rx="3" fill="#e2e8f0"/>
+            <rect x="30" y="78" width="190" height="6" rx="3" fill="#e2e8f0"/>
+            <rect x="30" y="108" width="110" height="22" rx="6" fill="#eff6ff" stroke="#bae6fd"/>
+            <text x="40" y="123" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Số 312/TB-QLDA</text>
+            <!-- Con dấu xác thực số -->
+            <circle cx="282" cy="78" r="46" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="282" cy="78" r="34" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.6"/>
+            <path d="M270 78l8 8 17-17" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="249" y="138" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">LOCKED · NĐ30</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Bento 4 (7 cols): KPI QD 09 Sparkline + Automated Analytics -->
+      <article class="bento-card span-7 reveal">
+        <div class="bento-top">
+          <span class="duotone-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/>
+              <path d="M7 15l4-4 3 3 5-6" stroke-width="2"/>
+              <circle cx="19" cy="8" r="2" fill="rgba(56,189,248,0.4)"/>
+            </svg>
+          </span>
+          <div>
+            <h3>Bảng điểm KPI QĐ 09 &amp; Tổng hợp thời gian thực</h3>
+            <p>Kết quả hoàn thành đầu việc, tỷ lệ đúng hạn SLA và kết luận họp tự động quy đổi vào phiếu đánh giá kỳ mà không cần nhập lại.</p>
+          </div>
+        </div>
+        <div class="bento-art" aria-hidden="true">
+          <svg viewBox="0 0 560 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="areaFill" x1="200" y1="22" x2="200" y2="136" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            <!-- Thẻ điểm trái -->
+            <rect x="10" y="14" width="168" height="128" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+            <text x="26" y="42" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="11.5" font-weight="600">CHỈ SỐ HIỆU SUẤT KỲ</text>
+            <text x="26" y="84" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="34" font-weight="800">94.2%</text>
+            <rect x="26" y="102" width="110" height="22" rx="6" fill="#dcfce7"/>
+            <text x="36" y="117" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Đạt chuẩn QĐ 09</text>
+            <!-- Đường biểu đồ khu vực -->
+            <path d="M196 112L252 92L310 100L370 62L432 70L492 34L542 26V136H196V112Z" fill="url(#areaFill)"/>
+            <path d="M196 112L252 92L310 100L370 62L432 70L492 34L542 26" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="370" cy="62" r="4.5" fill="#ffffff" stroke="#0369a1" stroke-width="2.2"/>
+            <circle cx="492" cy="34" r="4.5" fill="#ffffff" stroke="#0ea5e9" stroke-width="2.2"/>
+            <circle cx="542" cy="26" r="5" fill="#0ea5e9"/>
+          </svg>
+        </div>
+      </article>
+    </div>
+
+    <!-- Thanh Quy trình 4 Chặng Khép Kín -->
+    <div class="lifecycle-wrap reveal">
+      <div class="lc-header">
+        <h3>Chuỗi nghiệp vụ khép kín từ khởi tạo đến đánh giá</h3>
+        <span>WORKFLOW CONTINUUM · 04 STAGES</span>
+      </div>
+      <div class="lc-rail">
+        <div class="lc-node">
+          <span class="lc-badge">01 · KHỞI TẠO</span>
+          <h4>Văn bản &amp; Mục tiêu</h4>
+          <p>Tiếp nhận công văn đến hoặc giao chỉ tiêu OKR, bóc tách đầu việc và hạn hoàn thành.</p>
+        </div>
+        <div class="lc-node">
+          <span class="lc-badge">02 · ĐIỀU HÀNH</span>
+          <h4>Họp &amp; Thảo luận</h4>
+          <p>Đặt phòng không xung đột, họp theo chương trình và chuyển kết luận thành nhiệm vụ.</p>
+        </div>
+        <div class="lc-node">
+          <span class="lc-badge">03 · TRÌNH KÝ</span>
+          <h4>Đề xuất &amp; Ký số</h4>
+          <p>Định tuyến duyệt nhiều cấp, khóa xóa tệp trình ký và phát hành chuẩn NĐ 30/2020.</p>
+        </div>
+        <div class="lc-node">
+          <span class="lc-badge">04 · TỔNG HỢP</span>
+          <h4>KPI &amp; Tự động hóa</h4>
+          <p>Ghi nhận bằng chứng tự động vào bảng điểm QĐ 09 và báo cáo điều hành tập trung.</p>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="stats-sec" aria-label="Thông số nền tảng">
-  <div class="container">
-    <div class="stats">
-      <div class="stat reveal"><b class="tabular"><span data-count="29">29</span><span class="unit">+</span></b><span>phân hệ nghiệp vụ hợp nhất</span></div>
-      <div class="stat reveal"><b class="tabular" data-count="2">2</b><span>lớp kiểm quyền ở backend</span></div>
-      <div class="stat reveal"><b>NĐ 30</b><span>chuẩn thể thức văn thư số</span></div>
-      <div class="stat reveal"><b>Rust</b><span>cổng Axum hiệu năng cao</span></div>
-    </div>
-  </div>
-</section>
-
-<section id="lifecycle">
+<!-- ===== 29 MODULES INTERACTIVE EXPLORER ===== -->
+<section class="section-day" id="modules" style="padding-top:16px">
   <div class="container">
     <div class="sec-head reveal">
-      <div class="sec-tag">Quy trình khép kín</div>
-      <h2>Một dòng chảy dữ liệu xuyên suốt mọi phòng ban</h2>
-      <p>Loại bỏ tình trạng gửi file rời rạc qua chat hoặc tổng hợp thủ công bằng bảng tính — mọi hồ sơ giữ nguyên dấu vết từ lúc giao việc tới khi nghiệm thu.</p>
-    </div>
-    <div class="lifecycle-grid">
-      <article class="lc-step reveal">
-        <div class="lc-num">CHẶNG 01</div>
-        <h3>Khởi tạo &amp; Giao việc</h3>
-        <p>Tiếp nhận công văn đến hoặc mục tiêu OKR, bóc tách thành công việc cụ thể với hạn xử lý và phòng chủ trì.</p>
-        <div class="lc-mods">Văn thư &middot; Mục tiêu &middot; Công việc</div>
-      </article>
-      <article class="lc-step reveal">
-        <div class="lc-num">CHẶNG 02</div>
-        <h3>Phối hợp &amp; Họp</h3>
-        <p>Đặt phòng họp không trùng lịch, trao đổi theo luồng thảo luận và gắn kết luận thành đầu việc theo dõi.</p>
-        <div class="lc-mods">Cuộc họp &middot; Đặt phòng &middot; Trò chuyện</div>
-      </article>
-      <article class="lc-step reveal">
-        <div class="lc-num">CHẶNG 03</div>
-        <h3>Đề xuất &amp; Trình ký</h3>
-        <p>Tạo đề xuất biểu mẫu động, định tuyến người duyệt tự động, ký số và khóa xóa tệp trình ký theo NĐ 30.</p>
-        <div class="lc-mods">Đề xuất &middot; Ủy quyền &middot; Ký số</div>
-      </article>
-      <article class="lc-step reveal">
-        <div class="lc-num">CHẶNG 04</div>
-        <h3>Tổng hợp &amp; KPI</h3>
-        <p>Đồng bộ bằng chứng hoàn thành sang phiếu chấm điểm QĐ 09 và bảng điều hành theo thời gian thực.</p>
-        <div class="lc-mods">KPI &middot; Bảng điều khiển &middot; Tự động hóa</div>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section id="features">
-  <div class="container">
-    <div class="sec-head reveal">
-      <div class="sec-tag">Năng lực cốt lõi</div>
-      <h2>Thiết kế chuẩn mực cho đặc thù Ban QLDA</h2>
-      <p>Kế thừa trải nghiệm trực quan kiểu Lark kết hợp chặt chẽ quy chuẩn hành chính công và bảo mật nội bộ.</p>
-    </div>
-    <div class="features">
-      <article class="feat reveal">
-        <div class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-        <h3>Công việc &amp; Dự án</h3>
-        <p>Giao việc đa tầng, theo dõi tiến độ theo phòng chuyên môn, duyệt hoàn thành và lưu lịch sử từ lúc khởi tạo đến nghiệm thu.</p>
-      </article>
-      <article class="feat reveal">
-        <div class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg></div>
-        <h3>Đề xuất &amp; Phê duyệt</h3>
-        <p>Biểu mẫu linh hoạt, luồng duyệt tuần tự hoặc song song, tự động phân giải người duyệt theo sơ đồ tổ chức và quy tắc ủy quyền.</p>
-      </article>
-      <article class="feat reveal">
-        <div class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></div>
-        <h3>Văn thư Nghị định 30</h3>
-        <p>Quản lý sổ văn bản đến/đi, cấp số hiệu tự động, trình ký điện tử và phát hành đúng quy chuẩn thể thức hành chính nhà nước.</p>
-      </article>
-      <article class="feat reveal">
-        <div class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></div>
-        <h3>KPI &amp; Điều hành</h3>
-        <p>Chấm điểm theo quy chế nội bộ, tự động tổng hợp dữ liệu công việc thực tế và xuất báo cáo đánh giá minh bạch theo kỳ.</p>
-      </article>
-      <article class="feat reveal">
-        <div class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
-        <h3>Phân quyền Per-Object</h3>
-        <p>Kiểm quyền hai lớp ở backend đến từng bản ghi. Tài khoản quản trị <strong style="color:var(--text)">không</strong> vượt quyền thực thể nhạy cảm đã đăng ký; tệp trình ký bị khóa xóa.</p>
-      </article>
-      <article class="feat reveal">
-        <div class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg></div>
-        <h3>Tự động hóa &amp; Tích hợp</h3>
-        <p>Kích hoạt quy tắc Khi–Nếu–Thì liên phân hệ, nhắc hạn SLA đúng lúc qua thông báo tập trung và nhật ký thực thi có khả năng thử lại.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section id="modules">
-  <div class="container">
-    <div class="sec-head reveal">
-      <div class="sec-tag">Danh mục đầy đủ</div>
-      <h2>29 phân hệ chuyên môn, một danh tính duy nhất</h2>
-      <p>Lọc theo nhóm nghiệp vụ để kiểm tra phạm vi bao phủ toàn diện của hệ thống nội bộ.</p>
+      <div class="sec-tag">Hệ sinh thái 29 phân hệ</div>
+      <h2>Bao phủ toàn diện nghiệp vụ Ban QLDA</h2>
+      <p>Mỗi phân hệ dùng chung một danh tính đăng nhập, một cây tổ chức và cùng một cơ chế kiểm quyền từ backend.</p>
     </div>
 
-    <div class="mod-filters reveal" role="group" aria-label="Lọc phân hệ theo nhóm">
+    <div class="mod-filters reveal" role="group" aria-label="Lọc 29 phân hệ theo nhóm">
       <button type="button" class="mod-btn" aria-pressed="true" data-filter="all">Tất cả (29)</button>
       <button type="button" class="mod-btn" aria-pressed="false" data-filter="work">Điều hành &amp; Mục tiêu</button>
       <button type="button" class="mod-btn" aria-pressed="false" data-filter="admin">Hành chính – Văn thư</button>
@@ -1155,97 +1214,102 @@
     </div>
 
     <div class="mod-grid reveal" id="modGrid"></div>
-
-    <div class="reveal" aria-hidden="true">
-      <div class="marquee"><div class="track" id="mq1"></div></div>
-      <div class="marquee rev"><div class="track" id="mq2"></div></div>
-    </div>
   </div>
 </section>
 
-<section id="security">
+<!-- ===== SECURITY VAULT SECTION (DARK OBSIDIAN) ===== -->
+<section class="vault-section" id="security">
   <div class="container">
-    <div class="split">
+    <div class="vault-grid">
       <div class="reveal">
-        <div class="sec-tag">Bảo mật theo thiết kế</div>
-        <h2 style="margin:0 0 12px;font-size:clamp(1.7rem,3vw,2.35rem);font-weight:800;letter-spacing:-0.025em;line-height:1.15">Dữ liệu công dân &amp; hồ sơ trình ký được bảo vệ từ lõi</h2>
-        <p style="margin:0;color:var(--text-2);font-size:15.5px">Mọi quy tắc kiểm soát truy cập nằm ở tầng máy chủ Rust — không phụ thuộc việc ẩn nút trên giao diện trình duyệt.</p>
+        <span class="vault-tag">Bảo mật theo thiết kế · Zero Trust nội bộ</span>
+        <h2>Dữ liệu công dân &amp; hồ sơ trình ký được cô lập ở mọi tầng</h2>
+        <p class="vault-lead">Cơ chế bảo vệ được cưỡng chế trực tiếp tại máy chủ Rust — không thể vượt quyền bằng thao tác giao diện hay tham số API.</p>
         <ul class="sec-list">
           <li>
-            <span class="li-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-            <div><h4>Kiểm quyền 2 lớp</h4><p>Xác thực từng HTTP request kết hợp kiểm tra quyền sở hữu/phạm vi trên từng đối tượng dữ liệu.</p></div>
+            <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <div><h4>Kiểm quyền 2 lớp (Per-Request + Per-Object)</h4><p>Xác thực phiên cùng lúc đối chiếu quyền trên từng thực thể dự án, văn bản và phòng ban.</p></div>
           </li>
           <li>
-            <span class="li-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-            <div><h4>Cô lập dữ liệu nhạy cảm (PII)</h4><p>Thông tin công dân, GPMB và bảng lương tách biệt hoàn toàn khỏi tìm kiếm chung, thông báo và nhật ký.</p></div>
+            <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <div><h4>Tách lớp dữ liệu nhạy cảm (PII)</h4><p>Phân hệ Tiếp công dân, Bồi thường – GPMB, Nhân sự và Tiền lương cô lập khỏi tìm kiếm chung và bảng tin.</p></div>
           </li>
           <li>
-            <span class="li-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M12 18v-4M9 15h6"/></svg></span>
-            <div><h4>Khóa xóa tệp đang trình ký</h4><p>Tệp gắn luồng phê duyệt hoặc ký số được khóa cứng ở backend — đảm bảo tính toàn vẹn pháp lý của hồ sơ.</p></div>
-          </li>
-          <li>
-            <span class="li-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></span>
-            <div><h4>Nhật ký kiểm toán đầy đủ</h4><p>Ghi vết hành động nhạy cảm, từ chối truy cập trái phép và luồng ủy quyền thay mặt.</p></div>
+            <span class="sec-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M12 18v-4M9 15h6"/></svg></span>
+            <div><h4>Khóa xóa tệp đang trình ký &amp; Nhật ký kiểm toán</h4><p>Tài liệu gắn luồng ký số bị khóa xóa cứng và ghi vết mọi truy cập nhạy cảm.</p></div>
           </li>
         </ul>
       </div>
 
-      <div class="arch-card reveal" aria-label="Sơ đồ 3 tầng kiểm soát truy cập">
-        <div class="arch-head">
-          <span>KIẾN TRÚC PHÒNG THỦ CHIỀU SÂU</span>
-          <span>STRICT AUTHZ</span>
-        </div>
-        <div class="arch-stack">
-          <div class="arch-layer">
-            <div>
-              <strong>Lớp 1 · Xác thực Phiên &amp; Vai trò</strong>
-              <span>Kiểm tra cookie phiên, CSRF và quyền phân hệ tại cổng Axum</span>
-            </div>
-            <span class="arch-badge">Per-Request</span>
-          </div>
-          <div class="arch-arrow" aria-hidden="true">&darr;</div>
-          <div class="arch-layer focus">
-            <div>
-              <strong>Lớp 2 · Kiểm quyền Thực thể</strong>
-              <span>Đối chiếu phạm vi phòng ban, người tham gia và khóa trình ký</span>
-            </div>
-            <span class="arch-badge">Per-Object</span>
-          </div>
-          <div class="arch-arrow" aria-hidden="true">&darr;</div>
-          <div class="arch-layer">
-            <div>
-              <strong>Lớp 3 · Kho lưu trữ Cô lập PII</strong>
-              <span>Tách chỉ mục tìm kiếm và kiểm toán bất biến cho dữ liệu mật</span>
-            </div>
-            <span class="arch-badge">Isolated</span>
-          </div>
-        </div>
+      <!-- Đồ họa Sơ đồ Pháo đài Kiểm quyền 3 Tầng -->
+      <div class="vault-visual reveal" aria-label="Sơ đồ 3 tầng phòng thủ dữ liệu">
+        <svg viewBox="0 0 480 390" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="shieldCore" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#060b14" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="240" cy="185" r="158" fill="url(#shieldCore)"/>
+          <!-- 3 Vòng phòng thủ đồng tâm -->
+          <circle cx="240" cy="185" r="146" stroke="#38bdf8" stroke-opacity="0.22" stroke-dasharray="6 6"/>
+          <circle cx="240" cy="185" r="106" stroke="#38bdf8" stroke-opacity="0.38" stroke-width="1.4"/>
+          <circle cx="240" cy="185" r="68" fill="#0d2342" stroke="#7dd3fc" stroke-width="1.8"/>
+          <!-- Biểu tượng Khiên lõi -->
+          <path d="M240 144L270 156V184C270 205 256 221 240 228C224 221 210 205 210 184V156L240 144Z" fill="#0284c7" fill-opacity="0.35" stroke="#7dd3fc" stroke-width="2"/>
+          <path d="M229 186L237 194L253 176" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Nhãn tầng bảo mật -->
+          <rect x="16" y="24" width="166" height="34" rx="8" fill="#0f1f38" stroke="#38bdf8" stroke-opacity="0.4"/>
+          <text x="28" y="45" fill="#bae6fd" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 1 · PER-REQUEST</text>
+
+          <rect x="298" y="24" width="166" height="34" rx="8" fill="#0f1f38" stroke="#38bdf8" stroke-opacity="0.4"/>
+          <text x="310" y="45" fill="#bae6fd" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 2 · PER-OBJECT</text>
+
+          <rect x="148" y="334" width="184" height="36" rx="8" fill="#064e3b" fill-opacity="0.55" stroke="#10b981" stroke-opacity="0.6"/>
+          <text x="165" y="356" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">KHO PII CÔ LẬP · AUDIT</text>
+
+          <line x1="125" y1="58" x2="178" y2="112" stroke="#38bdf8" stroke-opacity="0.45" stroke-dasharray="3 3"/>
+          <line x1="355" y1="58" x2="302" y2="112" stroke="#38bdf8" stroke-opacity="0.45" stroke-dasharray="3 3"/>
+          <line x1="240" y1="253" x2="240" y2="334" stroke="#10b981" stroke-opacity="0.6" stroke-dasharray="3 3"/>
+        </svg>
       </div>
     </div>
   </div>
 </section>
 
-<section id="tech">
+<!-- ===== INFRASTRUCTURE & FINAL CTA (DAYLIGHT) ===== -->
+<section class="section-day" id="tech">
   <div class="container">
     <div class="sec-head reveal">
-      <div class="sec-tag">Hạ tầng kỹ thuật</div>
-      <h2>Viết lại bằng Rust — nhanh, an toàn bộ nhớ, tự chủ hoàn toàn</h2>
-      <p>Chuyển đổi theo kiến trúc strangler-fig: cổng Axum hiệu năng cao, không phụ thuộc dịch vụ đám mây bên ngoài cho dữ liệu nội bộ.</p>
+      <div class="sec-tag">Hạ tầng tự chủ</div>
+      <h2>Viết lại bằng Rust — nhanh, bền vững, không phụ thuộc ngoài</h2>
+      <p>Kiến trúc strangler-fig từng bước chuyển đổi an toàn, giữ trọn quyền làm chủ dữ liệu nội bộ tại đơn vị.</p>
     </div>
-    <div class="stats">
-      <div class="stat reveal"><b>Axum</b><span>cổng API bất đồng bộ</span></div>
-      <div class="stat reveal"><b>SQLite</b><span>sẵn sàng nâng lên PostgreSQL</span></div>
-      <div class="stat reveal"><b>Argon2id</b><span>chuẩn băm mật khẩu an toàn</span></div>
-      <div class="stat reveal"><b class="tabular">0</b><span>ràng buộc dữ liệu bên thứ ba</span></div>
-    </div>
-  </div>
-</section>
 
-<section>
-  <div class="container">
-    <div class="cta reveal">
-      <h2>Sẵn sàng vận hành tập trung trên một cổng duy nhất</h2>
-      <p>Đăng nhập bằng tài khoản nội bộ để truy cập không gian làm việc, hoặc liên hệ Phòng HC-TH nếu cần cấp quyền phân hệ.</p>
+    <div class="infra-grid">
+      <div class="infra-card reveal">
+        <b>Axum</b>
+        <span>Cổng API bất đồng bộ độ trễ thấp, xử lý đồng thời mượt mà.</span>
+      </div>
+      <div class="infra-card reveal">
+        <b>SQLite <span class="accent">&rarr;</span> PG</b>
+        <span>Triển khai gọn nhẹ ngay lập tức, sẵn sàng mở rộng lên PostgreSQL.</span>
+      </div>
+      <div class="infra-card reveal">
+        <b>Argon2id</b>
+        <span>Thuật toán băm mật khẩu hiện đại chuẩn an toàn bộ nhớ.</span>
+      </div>
+      <div class="infra-card reveal">
+        <b class="tabular">100<span class="accent">%</span></b>
+        <span>Vận hành độc lập tại chỗ, không rò rỉ dữ liệu ra đám mây ngoài.</span>
+      </div>
+    </div>
+
+    <div class="cta-banner reveal">
+      <div>
+        <h2>Sẵn sàng bước vào không gian điều hành mới</h2>
+        <p>Đăng nhập bằng tài khoản nội bộ để bắt đầu công việc hôm nay hoặc liên hệ Phòng HC-TH để được phân quyền phân hệ.</p>
+      </div>
       <a class="btn primary lg" href="/app">
         <span>Đăng nhập hệ thống</span>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -1258,13 +1322,15 @@
 <footer>
   <div class="container foot-row">
     <div class="brand">
-      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5"/></svg></span>
+      <span class="logo-crest" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
+      </span>
       <span class="brand-text">
         <span class="brand-title">Ban QLDA ĐTXD phường Bình Quới</span>
         <span class="brand-sub">Hệ thống Quản trị – Điều hành Nội bộ</span>
       </span>
     </div>
-    <small>&copy; 2026 &middot; Vận hành nội bộ &middot; Tuân thủ bảo mật và an toàn dữ liệu theo quy định</small>
+    <small>&copy; 2026 &middot; Vận hành nội bộ &middot; Bảo mật và toàn vẹn dữ liệu theo quy định</small>
   </div>
 </footer>
 
@@ -1275,15 +1341,15 @@
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* 1. Sticky nav state */
+  /* 1. Sticky Navigation */
   var nav = document.getElementById('nav');
   var onScroll = function () {
-    if (nav) nav.classList.toggle('scrolled', window.scrollY > 24);
+    if (nav) nav.classList.toggle('scrolled', window.scrollY > 28);
   };
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  /* 2. Mobile navigation drawer */
+  /* 2. Mobile Drawer */
   var menuBtn = document.getElementById('menuBtn');
   var drawer = document.getElementById('mobileDrawer');
   function setDrawer(open) {
@@ -1311,25 +1377,15 @@
     }, { passive: true });
   }
 
-  /* 3. Interactive Workbench Tab Switcher in Hero */
-  var wbTabs = document.querySelectorAll('.wb-tab[data-wb]');
-  var wbPanels = document.querySelectorAll('.wb-panel[data-wb-panel]');
-  wbTabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      var target = tab.getAttribute('data-wb');
-      wbTabs.forEach(function (t) {
-        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-      });
-      wbPanels.forEach(function (p) {
-        var match = p.getAttribute('data-wb-panel') === target;
-        p.classList.toggle('active', match);
-        if (match) p.removeAttribute('hidden');
-        else p.setAttribute('hidden', '');
-      });
-    });
-  });
+  /* 3. 29 Modules Directory + Icon Sprites + Filter */
+  var ICONS = {
+    work: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+    hr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    project: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>',
+    platform: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>'
+  };
 
-  /* 4. 29 Modules directory + Domain Filter + Dual Ticker */
   var MODULE_DATA = [
     { name: 'Công việc', cat: 'work', label: 'Điều hành' },
     { name: 'Mục tiêu', cat: 'work', label: 'Điều hành' },
@@ -1369,9 +1425,9 @@
   var modGrid = document.getElementById('modGrid');
   if (modGrid) {
     modGrid.innerHTML = MODULE_DATA.map(function (m) {
-      return '<div class="mod-item" data-cat="' + m.cat + '">' +
-        '<span class="mod-left"><span class="mod-dot" aria-hidden="true"></span><span>' + m.name + '</span></span>' +
-        '<span class="mod-cat">' + m.label + '</span>' +
+      return '<div class="mod-card" data-cat="' + m.cat + '">' +
+        '<span class="mod-ic" aria-hidden="true">' + (ICONS[m.cat] || ICONS.platform) + '</span>' +
+        '<div class="mod-meta"><div class="mod-name">' + m.name + '</div><div class="mod-cat">' + m.label + '</div></div>' +
       '</div>';
     }).join('');
   }
@@ -1382,24 +1438,13 @@
       var cat = btn.getAttribute('data-filter');
       filterBtns.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
       if (!modGrid) return;
-      modGrid.querySelectorAll('.mod-item').forEach(function (item) {
+      modGrid.querySelectorAll('.mod-card').forEach(function (item) {
         item.classList.toggle('hidden', cat !== 'all' && item.getAttribute('data-cat') !== cat);
       });
     });
   });
 
-  function fillTrack(id, items) {
-    var t = document.getElementById(id);
-    if (!t) return;
-    var html = items.map(function (m) {
-      return '<span class="chip"><span class="cd"></span>' + m.name + '</span>';
-    }).join('');
-    t.innerHTML = html + html;
-  }
-  fillTrack('mq1', MODULE_DATA.slice(0, 15));
-  fillTrack('mq2', MODULE_DATA.slice(14));
-
-  /* 5. Reduced motion fallback */
+  /* 4. Reduced Motion Exit */
   if (reduce) {
     document.querySelectorAll('[data-count]').forEach(function (el) {
       el.textContent = el.getAttribute('data-count');
@@ -1407,10 +1452,10 @@
     return;
   }
 
-  /* 6. Smooth scroll & Lenis */
+  /* 5. Smooth Scroll + Lenis */
   var lenis = null;
   if (window.Lenis) {
-    lenis = new Lenis({ lerp: 0.12, smoothWheel: true, wheelMultiplier: 0.9 });
+    lenis = new Lenis({ lerp: 0.11, smoothWheel: true, wheelMultiplier: 0.9 });
     if (window.gsap) {
       lenis.on('scroll', function () {
         if (window.ScrollTrigger) ScrollTrigger.update();
@@ -1429,12 +1474,12 @@
       var el = document.querySelector(id);
       if (!el) return;
       e.preventDefault();
-      if (lenis) lenis.scrollTo(el, { offset: -76 });
+      if (lenis) lenis.scrollTo(el, { offset: -74 });
       else el.scrollIntoView({ behavior: 'smooth' });
     });
   });
 
-  /* 7. GSAP Reveal & Count Animation (an toàn nếu CDN offline) */
+  /* 6. GSAP Scroll Reveal */
   if (window.gsap && window.ScrollTrigger) {
     document.documentElement.classList.add('gsap-ready');
     gsap.registerPlugin(ScrollTrigger);
@@ -1443,7 +1488,7 @@
       gsap.to(el, {
         opacity: 1,
         y: 0,
-        duration: 0.65,
+        duration: 0.68,
         ease: 'power3.out',
         scrollTrigger: { trigger: el, start: 'top 88%', once: true }
       });
@@ -1454,12 +1499,12 @@
       var obj = { v: 0 };
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 92%',
+        start: 'top 94%',
         once: true,
         onEnter: function () {
           gsap.to(obj, {
             v: target,
-            duration: 1.1,
+            duration: 1.05,
             ease: 'power2.out',
             onUpdate: function () { el.textContent = Math.round(obj.v); }
           });
@@ -1474,12 +1519,13 @@
 })();
 </script>
 
-<!-- Hero 3D Architectural Skyline (Thuần xanh dương kiến trúc, tự tắt khi offline hoặc reduced-motion) -->
+<!-- Mô hình 3D Kiến trúc ĐTXD Tương tác (Three.js Sculptural Complex + Vệ tinh Kết nối Dữ liệu) -->
 <script type="module">
 (async function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var canvas = document.getElementById('scene');
-  if (reduce || !canvas) return;
+  var stage = document.getElementById('heroStage');
+  if (reduce || !canvas || !stage) return;
 
   var THREE;
   try {
@@ -1493,68 +1539,188 @@
   }
 
   var scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x070d18, 0.032);
+  scene.fog = new THREE.FogExp2(0x07101f, 0.022);
 
-  var camera = new THREE.PerspectiveCamera(50, (canvas.clientWidth || 1200) / (canvas.clientHeight || 700), 0.1, 180);
-  camera.position.set(0, 11, 27);
-  camera.lookAt(0, 3.2, 0);
+  var camera = new THREE.PerspectiveCamera(44, (stage.clientWidth || 780) / (stage.clientHeight || 680), 0.1, 160);
+  var camPreset = {
+    overview: { x: 12.8, y: 9.6, z: 17.8, lx: 0.2, ly: 4.3, lz: 0 },
+    blueprint: { x: 17.5, y: 11.8, z: 5.0, lx: 0, ly: 3.8, lz: 0 },
+    telemetry: { x: 0.8, y: 20.5, z: 10.5, lx: 0, ly: 2.2, lz: 0 }
+  };
+  var targetCam = { ...camPreset.overview };
+  camera.position.set(targetCam.x, targetCam.y, targetCam.z);
+  camera.lookAt(targetCam.lx, targetCam.ly, targetCam.lz);
 
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 
-  scene.add(new THREE.AmbientLight(0x4a78a8, 0.75));
-  var keyLight = new THREE.DirectionalLight(0x7dd3fc, 1.15);
-  keyLight.position.set(10, 18, 12);
-  scene.add(keyLight);
+  /* Ánh sáng kiến trúc: key sky + rim ice blue */
+  scene.add(new THREE.AmbientLight(0x5b8ec4, 0.85));
+  var key = new THREE.DirectionalLight(0xbae6fd, 1.45);
+  key.position.set(12, 22, 14);
+  scene.add(key);
+  var rim = new THREE.PointLight(0x0ea5e9, 2.2, 48);
+  rim.position.set(-10, 10, -8);
+  scene.add(rim);
 
-  var GX = 18, GZ = 18, GAP = 1.8, COUNT = GX * GZ;
-  var geo = new THREE.BoxGeometry(0.68, 1, 0.68);
-  var mat = new THREE.MeshStandardMaterial({
-    color: 0x0f2442,
-    roughness: 0.45,
-    metalness: 0.58,
-    emissive: 0x0369a1,
-    emissiveIntensity: 0.55
+  var complex = new THREE.Group();
+  scene.add(complex);
+
+  /* 1. Đế địa hình đồng tâm + lưới bản vẽ */
+  var baseGrid = new THREE.GridHelper(28, 28, 0x1d4e80, 0x0f2744);
+  baseGrid.material.transparent = true;
+  baseGrid.material.opacity = 0.46;
+  complex.add(baseGrid);
+
+  [4.8, 7.6, 10.6].forEach(function (radius, idx) {
+    var ringGeo = new THREE.RingGeometry(radius - 0.03, radius, 72);
+    ringGeo.rotateX(-Math.PI / 2);
+    var ringMat = new THREE.MeshBasicMaterial({
+      color: idx === 1 ? 0x38bdf8 : 0x1e5b8e,
+      transparent: true,
+      opacity: idx === 1 ? 0.52 : 0.3,
+      side: THREE.DoubleSide
+    });
+    var ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.y = 0.03;
+    complex.add(ring);
   });
-  var mesh = new THREE.InstancedMesh(geo, mat, COUNT);
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
-  var dummy = new THREE.Object3D();
-  var baseH = new Float32Array(COUNT), phase = new Float32Array(COUNT), px = new Float32Array(COUNT), pz = new Float32Array(COUNT);
-  var ox = (GX - 1) * GAP / 2, oz = (GZ - 1) * GAP / 2;
-  var cBase = new THREE.Color(0x102846), cSky = new THREE.Color(0x38bdf8), tmp = new THREE.Color();
-  var idx = 0;
+  /* Helper tạo khối kiến trúc kính + khung viền wireframe phát sáng */
+  var glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0b2545,
+    emissive: 0x0369a1,
+    emissiveIntensity: 0.42,
+    roughness: 0.22,
+    metalness: 0.65,
+    transparent: true,
+    opacity: 0.86
+  });
+  var edgeMat = new THREE.LineBasicMaterial({
+    color: 0x7dd3fc,
+    transparent: true,
+    opacity: 0.88
+  });
 
-  for (var x = 0; x < GX; x++) {
-    for (var z = 0; z < GZ; z++) {
-      px[idx] = x * GAP - ox;
-      pz[idx] = z * GAP - oz;
-      var dist = Math.sqrt(px[idx] * px[idx] + pz[idx] * pz[idx]);
-      baseH[idx] = 0.9 + Math.max(0, 6.2 - dist * 0.34) * (0.45 + Math.random() * 0.85);
-      phase[idx] = Math.random() * Math.PI * 2;
-      tmp.copy(cBase).lerp(cSky, Math.min(0.85, baseH[idx] / 7.5));
-      mesh.setColorAt(idx, tmp);
-      idx++;
+  function addBuildingBlock(w, h, d, x, y, z, accentFloors) {
+    var g = new THREE.BoxGeometry(w, h, d);
+    var m = new THREE.Mesh(g, glassMat);
+    m.position.set(x, y, z);
+    complex.add(m);
+
+    var edges = new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat);
+    edges.position.copy(m.position);
+    complex.add(edges);
+
+    if (accentFloors) {
+      for (var f = 1; f <= accentFloors; f++) {
+        var plateGeo = new THREE.BoxGeometry(w + 0.06, 0.045, d + 0.06);
+        var plate = new THREE.Mesh(plateGeo, new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.55
+        }));
+        plate.position.set(x, (y - h / 2) + (h / (accentFloors + 1)) * f, z);
+        complex.add(plate);
+      }
     }
+    return m;
   }
-  scene.add(mesh);
 
-  var grid = new THREE.GridHelper(GX * GAP + 8, 28, 0x1e4068, 0x0f233b);
-  grid.position.y = 0.01;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.38;
-  scene.add(grid);
+  /* 2. Tổ hợp Tháp Ban QLDA Đa tầng (Tháp chính + 2 Cánh + Cầu nối trên cao) */
+  addBuildingBlock(3.1, 0.6, 3.1, 0, 0.3, 0, 0);          // Bệ móng chính
+  addBuildingBlock(2.2, 6.2, 2.2, 0, 3.4, 0, 5);          // Tháp trung tâm 5 tầng sáng
+  addBuildingBlock(1.4, 2.0, 1.4, 0, 7.5, 0, 1);          // Đỉnh kỹ thuật
+  addBuildingBlock(2.0, 3.6, 1.8, -3.1, 1.8, 1.2, 3);     // Khối Văn thư & Phê duyệt (trái)
+  addBuildingBlock(1.9, 4.2, 1.9, 3.2, 2.1, -1.1, 3);     // Khối Dự án & KPI (phải)
+  addBuildingBlock(1.7, 2.3, 1.6, 2.6, 1.15, 2.4, 2);     // Khối Dữ liệu & Lưu trữ
+  addBuildingBlock(3.8, 0.42, 0.72, -1.4, 3.0, 0.6, 0);   // Cầu kết nối cánh trái - tháp chính
+  addBuildingBlock(3.8, 0.42, 0.72, 1.5, 3.4, -0.5, 0);   // Cầu kết nối cánh phải - tháp chính
+
+  /* Cột ăng-ten đỉnh tháp + điểm sáng chuẩn */
+  var spireGeo = new THREE.CylinderGeometry(0.03, 0.07, 1.6, 12);
+  var spire = new THREE.Mesh(spireGeo, new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+  spire.position.set(0, 9.3, 0);
+  complex.add(spire);
+  var beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  beacon.position.set(0, 10.25, 0);
+  complex.add(beacon);
+
+  /* 3. Quỹ đạo Liên thông & Vệ tinh Phân hệ bay chính xác trên vòng tròn nghiêng */
+  var orbitGroup = new THREE.Group();
+  orbitGroup.position.y = 3.8;
+  orbitGroup.rotation.z = 0.18;
+  orbitGroup.rotation.x = 0.08;
+  complex.add(orbitGroup);
+
+  var orbitCurve1 = new THREE.EllipseCurve(0, 0, 6.2, 6.2, 0, 2 * Math.PI, false, 0);
+  var pts1 = orbitCurve1.getPoints(96).map(function (p) { return new THREE.Vector3(p.x, 0, p.y); });
+  var orbitLine1 = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts1),
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.48 })
+  );
+  orbitGroup.add(orbitLine1);
+
+  var satellites = [];
+  var satColors = [0x38bdf8, 0x10b981, 0xbae6fd];
+  for (var s = 0; s < 3; s++) {
+    var sat = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.28, 0),
+      new THREE.MeshBasicMaterial({ color: satColors[s] })
+    );
+    var halo = new THREE.Mesh(
+      new THREE.RingGeometry(0.38, 0.46, 24),
+      new THREE.MeshBasicMaterial({ color: satColors[s], transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+    );
+    halo.rotation.x = Math.PI / 2;
+    sat.add(halo);
+    orbitGroup.add(sat);
+    satellites.push({ mesh: sat, angle: (s * Math.PI * 2) / 3, radius: 6.2 });
+  }
+
+  /* Chùm điểm hạt ánh sáng kiến trúc tinh tế */
+  var pCount = 140;
+  var pPos = new Float32Array(pCount * 3);
+  for (var p = 0; p < pCount; p++) {
+    pPos[p * 3] = (Math.random() - 0.5) * 26;
+    pPos[p * 3 + 1] = Math.random() * 12 + 0.5;
+    pPos[p * 3 + 2] = (Math.random() - 0.5) * 26;
+  }
+  var pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  complex.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.09, transparent: true, opacity: 0.55 })));
+
+  /* Nút chọn góc camera trên HUD */
+  var camBtns = document.querySelectorAll('.cam-btn[data-cam]');
+  camBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-cam');
+      if (!camPreset[mode]) return;
+      targetCam = { ...camPreset[mode] };
+      camBtns.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+    });
+  });
 
   function resize() {
-    var w = canvas.clientWidth || window.innerWidth;
-    var h = canvas.clientHeight || 680;
+    var w = stage.clientWidth || 720;
+    var h = stage.clientHeight || 640;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
   resize();
   window.addEventListener('resize', resize, { passive: true });
-  requestAnimationFrame(function () { canvas.classList.add('ready'); });
+  requestAnimationFrame(function () {
+    canvas.classList.add('ready');
+    stage.classList.add('webgl-on');
+  });
+
+  /* Parallax theo con trỏ mượt mà */
+  var mx = 0, my = 0, tmx = 0, tmy = 0;
+  window.addEventListener('pointermove', function (e) {
+    tmx = (e.clientX / window.innerWidth - 0.5) * 2;
+    tmy = (e.clientY / window.innerHeight - 0.5) * 2;
+  }, { passive: true });
 
   var visible = true;
   var heroEl = document.querySelector('.hero');
@@ -1568,24 +1734,39 @@
   window.addEventListener('scroll', function () {
     scrolling = true;
     clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(function () { scrolling = false; }, 120);
+    scrollTimer = setTimeout(function () { scrolling = false; }, 110);
   }, { passive: true });
 
+  var curLook = new THREE.Vector3(targetCam.lx, targetCam.ly, targetCam.lz);
   var clock = new THREE.Clock();
+
   function animate() {
     requestAnimationFrame(animate);
     if (!visible || document.hidden || scrolling) return;
     var t = clock.getElapsedTime();
-    for (var k = 0; k < COUNT; k++) {
-      var h = baseH[k] * (0.86 + 0.14 * Math.sin(t * 0.75 + phase[k]));
-      dummy.position.set(px[k], h / 2, pz[k]);
-      dummy.scale.set(1, h, 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(k, dummy.matrix);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    camera.position.x = Math.sin(t * 0.07) * 2.5;
-    camera.lookAt(0, 3.2, 0);
+
+    mx += (tmx - mx) * 0.05;
+    my += (tmy - my) * 0.05;
+
+    complex.rotation.y = Math.sin(t * 0.16) * 0.22 + mx * 0.18;
+    beacon.rotation.y = t * 1.4;
+    beacon.position.y = 10.25 + Math.sin(t * 2.2) * 0.12;
+
+    satellites.forEach(function (sat) {
+      var a = sat.angle + t * 0.42;
+      sat.mesh.position.set(Math.cos(a) * sat.radius, 0, Math.sin(a) * sat.radius);
+      sat.mesh.rotation.y = -a;
+    });
+
+    camera.position.x += (targetCam.x + mx * 1.1 - camera.position.x) * 0.06;
+    camera.position.y += (targetCam.y - my * 0.65 - camera.position.y) * 0.06;
+    camera.position.z += (targetCam.z - camera.position.z) * 0.06;
+
+    curLook.x += (targetCam.lx - curLook.x) * 0.06;
+    curLook.y += (targetCam.ly - curLook.y) * 0.06;
+    curLook.z += (targetCam.lz - curLook.z) * 0.06;
+    camera.lookAt(curLook);
+
     renderer.render(scene, camera);
   }
   animate();
