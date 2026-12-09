@@ -75,8 +75,8 @@ chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** ch�
 - [x] **drive + esign** (tệp + ký số) — đặc tả + mockup
 > 🚦 **CÒN VIỆC — KHÔNG DỪNG. Làm tiếp hàng đợi dưới (thiết kế gần như vô tận, cứ xuống từng mục):**
 - [x] **kpi + dashboard** (theo dõi OKR + bảng điều khiển kiểu Lark) — đặc tả + mockup
-- [~] **onboarding + training + recruit** (nhập môn / đào tạo / tuyển dụng kiểu Lark) — đặc tả + mockup (đang làm — Antigravity)
-- [ ] **00-design-system.md** — GOM mọi token/thành phần dùng lại từ toàn bộ mockup thành 1 hệ thống
+- [x] **onboarding + training + recruit** (nhập môn / đào tạo / tuyển dụng kiểu Lark) — đặc tả + mockup
+- [~] **00-design-system.md** — GOM mọi token/thành phần dùng lại từ toàn bộ mockup thành 1 hệ thống (đang làm — Antigravity)
       thiết kế chung (màu, chữ, nút, thẻ, `.timeline`, `.parallel-branches`…) để Nền fold vào DESIGN.md.
 - [ ] **Trạng thái rỗng / lỗi / mobile** cho các mockup đã có (empty-state, error, bố cục ≤768px).
 - [ ] **Vỏ UI non-PII cho module dân/nhân sự** (hrm · payroll · citizen · gpmb · ipm) — CHỈ bố cục +

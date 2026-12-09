@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuyển dụng, Hội nhập &amp; Đào tạo (Lark People) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #94a3b8;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --accent: #0369a1; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --danger: #b91c1c; --danger-soft: #fee2e2; --info: #1d4ed8; --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06); --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08); --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s3);
+      display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500; cursor: pointer; min-height: 40px;
+      transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); font-weight: 600; border-left: 3px solid var(--accent-soft); padding-left: 9px; }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent;
+      background: var(--accent); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px;
+      border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap { padding: var(--s5) var(--s6); display: flex; flex-direction: column; gap: var(--s4); max-width: 1440px; width: 100%; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5); }
+    .section-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3); }
+
+    .view-tabs { display: flex; align-items: center; gap: var(--s2); border-bottom: 1px solid var(--border); padding-bottom: var(--s2); flex-wrap: wrap; }
+    .tab-btn { padding: 8px 14px; border-radius: var(--r-sm); border: 1px solid transparent; background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+    .tab-btn.active { background: var(--surface); color: var(--accent); border-color: var(--border); box-shadow: var(--sh-1); }
+
+    .kanban-4 { display: grid; grid-template-columns: repeat(4, minmax(210px, 1fr)); gap: var(--s3); overflow-x: auto; }
+    .stage-col { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); min-height: 240px; }
+    .cand-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--s3); display: flex; flex-direction: column; gap: 6px; }
+
+    .course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s4); }
+    .milestone-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); flex-wrap: wrap; }
+    .progress-bar { height: 6px; width: 100%; background: var(--border); border-radius: var(--r-pill); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5); background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm); box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1050px) { .kanban-4 { grid-template-columns: repeat(2, minmax(210px, 1fr)); } }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3); }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .kanban-4 { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Phát triển năng lực</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="portal-workplace.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Workplace</span>
+          </a>
+          <a class="nav-item active" href="onboarding-training-recruit.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            <span>Tuyển dụng &amp; Đào tạo</span>
+          </a>
+          <a class="nav-item" href="timeoff-attendance.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Nghỉ phép &amp; Công</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Tuyển dụng, Hội nhập &amp; Đào tạo</h1>
+          <span class="badge accent">Lark People &amp; Learning</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn secondary" id="btn-blind-info">Chế độ chấm ẩn danh (Non-PII)</button>
+          <button type="button" class="btn" id="btn-new-cycle">+ Mở đợt mới</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="recruit">Tuyển dụng viên chức (Pipeline &amp; Chấm điểm)</button>
+          <button type="button" class="tab-btn" data-tab="onboard">Hội nhập / Bàn giao (Checklist)</button>
+          <button type="button" class="tab-btn" data-tab="training">Đào tạo &amp; Quy chế nội bộ</button>
+        </div>
+
+        <!-- TAB 1: RECRUIT -->
+        <section id="panel-recruit" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Đợt tuyển dụng Q4/2026 · Vị trí: Kỹ sư Giám sát &amp; Chuyên viên KH-TC (Mã ẩn danh)</div>
+            <span class="badge info">Hội đồng chấm ẩn danh đang mở</span>
+          </div>
+          <div class="kanban-4">
+            <div class="stage-col">
+              <strong>Vòng 1 · Sơ tuyển hồ sơ</strong>
+              <div class="cand-card">
+                <span class="mono">UV-2026-004</span>
+                <span style="font-size:12.5px">Vị trí: Kỹ sư Giám sát</span>
+                <span class="badge neutral">Chờ rà soát điều kiện</span>
+              </div>
+            </div>
+            <div class="stage-col">
+              <strong>Vòng 2 · Thi viết / Thực hành</strong>
+              <div class="cand-card">
+                <span class="mono">UV-2026-002</span>
+                <span style="font-size:12.5px">Vị trí: Chuyên viên KH-TC</span>
+                <button type="button" class="btn secondary sm" data-score="UV-2026-002">Nhập phiếu chấm</button>
+              </div>
+            </div>
+            <div class="stage-col">
+              <strong>Vòng 3 · Hội đồng phỏng vấn</strong>
+              <div class="cand-card">
+                <span class="mono">UV-2026-001</span>
+                <span style="font-size:12.5px">Vị trí: Kỹ sư Giám sát</span>
+                <span class="badge ok mono">Bình quân: 86.5/100</span>
+              </div>
+            </div>
+            <div class="stage-col">
+              <strong>Đề xuất trúng tuyển</strong>
+              <div class="cand-card">
+                <span class="mono">UV-2026-003</span>
+                <span style="font-size:12.5px">Hạng 1 · Vị trí KH-TC</span>
+                <span class="badge accent">Chờ phê duyệt Giám đốc</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: ONBOARDING -->
+        <section id="panel-onboard" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Lộ trình Hội nhập chuẩn · Đợt #OB-2026-08 (Tự đồng bộ từ Tasks)</div>
+            <span class="badge ok mono">Hoàn tất 67% (4/6 đầu việc)</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:var(--s2)">
+            <div class="milestone-row">
+              <div><strong>Ngày 1 (T+1): Cấp tài khoản nội bộ &amp; Hướng dẫn bảo mật 2FA</strong><div style="font-size:12px;color:var(--ink-soft)">Phụ trách: Quản trị hệ thống · Liên kết Tasks #501</div></div>
+              <span class="badge ok">Hoàn thành</span>
+            </div>
+            <div class="milestone-row">
+              <div><strong>Ngày 3 (T+3): Cấp phát thiết bị công tác &amp; Bàn giao tài sản</strong><div style="font-size:12px;color:var(--ink-soft)">Phụ trách: Bộ phận Tài sản HCTH · Liên kết Tasks #502</div></div>
+              <span class="badge ok">Hoàn thành</span>
+            </div>
+            <div class="milestone-row">
+              <div><strong>Ngày 7 (T+7): Đọc Quy chế làm việc &amp; Làm bài kiểm tra hội nhập</strong><div style="font-size:12px;color:var(--ink-soft)">Phụ trách: Viên chức mới · Tự mở khóa khóa học</div></div>
+              <span class="badge warn">Đang thực hiện</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: TRAINING -->
+        <section id="panel-training" class="course-grid hidden">
+          <div class="card">
+            <span class="badge danger">Bắt buộc · Hạn 20/12</span>
+            <h3 style="margin:var(--s2) 0">Nghiệp vụ Văn thư – Lưu trữ theo Nghị định 30/2020</h3>
+            <p style="font-size:13px;color:var(--ink-soft)">4 bài giảng tài liệu + 1 bài kiểm tra 15 câu (đạt ≥ 80% cấp chứng nhận).</p>
+            <div class="progress-bar" style="margin-bottom:var(--s3)"><div class="progress-fill" style="width:75%"></div></div>
+            <button type="button" class="btn sm" data-quiz="NĐ 30">Làm bài kiểm tra</button>
+          </div>
+          <div class="card">
+            <span class="badge ok">Đã cấp chứng nhận</span>
+            <h3 style="margin:var(--s2) 0">Quy chế chấm điểm KPI &amp; Quy trình chuẩn Ban QLDA</h3>
+            <p style="font-size:13px;color:var(--ink-soft)">Điểm kiểm tra: <strong class="mono">95/100</strong> · Mã chứng nhận: <span class="mono">DT-2026-104</span>.</p>
+            <button type="button" class="btn secondary sm" data-cert="DT-2026-104">Xem chứng nhận</button>
+          </div>
+        </section>
+
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Onboarding / Training / Recruit)</div>
+          <ul class="proposal-list">
+            <li><strong>Cột quy trình 4 vòng:</strong> <code>.kanban-4</code>, <code>.stage-col</code>, <code>.cand-card</code> và dòng mốc hội nhập <code>.milestone-row</code>.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      const panels = {
+        recruit: document.getElementById('panel-recruit'),
+        onboard: document.getElementById('panel-onboard'),
+        training: document.getElementById('panel-training')
+      };
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          Object.entries(panels).forEach(([k, el]) => el.classList.toggle('hidden', k !== b.dataset.tab));
+        });
+      });
+
+      document.querySelectorAll('[data-score]').forEach(b => b.addEventListener('click', () => showToast('Mở phiếu chấm hội đồng (chế độ ẩn danh) cho ' + b.dataset.score)));
+      document.querySelectorAll('[data-quiz]').forEach(b => b.addEventListener('click', () => showToast('Mở bài kiểm tra trắc nghiệm khóa ' + b.dataset.quiz)));
+      document.querySelectorAll('[data-cert]').forEach(b => b.addEventListener('click', () => showToast('Hiển thị chứng nhận ' + b.dataset.cert)));
+      document.getElementById('btn-blind-info').addEventListener('click', () => showToast('Chế độ ẩn danh che tên/PII ứng viên tới khi Chủ tịch hội đồng chốt điểm'));
+      document.getElementById('btn-new-cycle').addEventListener('click', () => showToast('Mở trình tạo đợt tuyển dụng / hội nhập / khóa đào tạo mới'));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần .kanban-4, .stage-col, .cand-card và .milestone-row.
+-->
