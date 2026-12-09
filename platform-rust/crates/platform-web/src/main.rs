@@ -17,11 +17,10 @@ use std::sync::Arc;
 mod auth;
 mod events;
 mod proxy;
-// A1 (chuyển SQLite): TẠM TẮT module cho đến khi neo lại theo lược đồ Node (docs/02-CHUYEN-SQLITE.md A4).
-// Chúng còn SQL PostgreSQL (`= ANY($n)`, `$n`, hàm PG) nên không biên dịch/chạy trên SQLite.
-// mod news;
-// mod requests;
-// mod tasks;
+// A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
+mod news;
+// mod requests;  // A4 đợt sau — còn SQL PostgreSQL
+// mod tasks;     // A4 đợt sau — còn SQL PostgreSQL
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]
@@ -41,6 +40,8 @@ pub struct AppState {
     /// Cầu nối phát sự kiện Rust → Node (A3). Handler module gọi `st.events.emit(name, payload)`
     /// SAU commit để kích hoạt thông báo/automation/KPI… bên tiến trình Node.
     pub events: events::Events,
+    /// A4: service phân hệ Bảng tin (news) — gói logic + 4 tầng kiểm quyền. Handler dùng `st.news`.
+    pub news: news::NewsService,
 }
 
 #[tokio::main]
@@ -63,7 +64,8 @@ async fn main() -> anyhow::Result<()> {
     platform_core::migrate::run(&pg).await?;
     tracing::info!("gieo vai trò hệ thống...");
     platform_core::seed::seed_system_roles(&pg).await?;
-    // A1: gieo quyền module tạm bỏ (module tắt). Sẽ gieo lại khi bật từng module ở A4.
+    // A4: gieo quyền phân hệ đã bật (news) + gán theo vai trò mặc định. Idempotent.
+    news::seed_perms(&pg).await?;
 
     // Tạo admin đầu tiên nếu chưa có — ghi mật khẩu ra file MỘT LẦN (KHÔNG log mật khẩu).
     match platform_core::bootstrap::ensure_admin(&pg).await? {
@@ -103,9 +105,13 @@ async fn main() -> anyhow::Result<()> {
         }
     };
 
-    // A1: sổ thực thể để TRỐNG (module tạm tắt). Mỗi module sẽ đăng ký lại loại của mình khi neo
-    // theo lược đồ Node (A4) để bật per-object authz file/comment.
-    let registry = EntityRegistry::new();
+    // A4: đăng ký thực thể per-object cho các phân hệ ĐÃ BẬT (news). Loại chưa đăng ký ⇒ từ chối.
+    let mut registry = EntityRegistry::new();
+    let news_svc = news::NewsService::new(pg.clone());
+    registry.register(
+        "news_post",
+        std::sync::Arc::new(news::NewsPostEntity::new(news_svc.clone())),
+    );
 
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
@@ -128,6 +134,7 @@ async fn main() -> anyhow::Result<()> {
         node_upstream: cfg.node_upstream.clone(),
         entities: Arc::new(registry),
         events,
+        news: news_svc,
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");
@@ -153,10 +160,12 @@ async fn main() -> anyhow::Result<()> {
         .route("/", get(landing_page))
         .route("/app", get(demo_page));
 
-    // A1 (chuyển SQLite): module TẠM TẮT nên KHÔNG mount route module nào — mọi `/api/<module>/*` rơi
-    // xuống fallback → proxy sang Node. Khi neo lại từng module theo lược đồ Node (A4) sẽ mount lại theo
-    // `PORTED_MODULES` (cơ chế gating đã có ở Config::is_ported). Hiện `cfg.ported_modules` không dùng tới.
-    let _ = &cfg.ported_modules;
+    // A4: mount route Rust cho phân hệ ĐÃ bật trong PORTED_MODULES; còn lại rơi fallback → proxy Node.
+    let mut app = app;
+    if cfg.is_ported("news") {
+        app = app.merge(news::routes());
+        tracing::info!("phân hệ 'news' BẬT — mount route Rust /api/news/*");
+    }
 
     let app = app
         .fallback(proxy::proxy_handler)

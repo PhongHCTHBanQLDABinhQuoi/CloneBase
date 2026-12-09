@@ -51,9 +51,10 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
       has been modified") — đã đưa LF + thêm `.gitattributes` (*.sql=LF). **Gateway lại boot được trên app.db.**
 - ➡️ **NỀN TẠM CHUYỂN SANG LANDING PAGE** (HCTH giao 09/12): dựng landing page public 3D cao cấp (xem mục
       cuối Lane A). Các việc Nền còn lại (A4 + fold DESIGN) **giao Lane B** — xem dưới.
-- [ ] **A4 → LANE B** — Neo lại news/tasks/requests theo bảng Node + `tests/contract/<m>` 100% qua cổng →
-      thêm vào `PORTED_MODULES`. Vì Nền đang làm landing, **Lane B tạm sở hữu wiring gateway** (`main.rs`
-      mount route, `PORTED_MODULES`) cho module mình bật — commit gọn, ghi rõ, Nền sẽ rà lại khi quay lại.
+- [~] **A4 — NỀN ĐANG LÀM (09/12)** — Landing đã xong → Nền tự làm A4: neo lại **news → tasks → requests**
+      theo bảng Node (SQLite). Đã thêm `migrations/0002_news.sql` (mirror schema Node) + chuyển `news.rs`
+      sang SQLite + mount theo `PORTED_MODULES`. **Lane B (terminal) KHÔNG đụng news/tasks/requests** — làm
+      các module khác (meetings trở đi). Nền sở hữu lại wiring gateway (`main.rs`, `PORTED_MODULES`).
 - [ ] **Fold DESIGN.md → LANE C/Nền-sau** — gom token/thành phần Antigravity (`.timeline`,
       `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…). Lane C có thể chuẩn bị
       bản gom trong `docs/lark/00-design-system.md`; Nền fold vào DESIGN.md khi xong landing.

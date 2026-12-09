@@ -10,7 +10,7 @@ use crate::PgPool;
 ///
 /// Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
 /// (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
-/// Lần nhúng gần nhất: 0001_node_core.sql (A2 — lược đồ lõi Node cho SQLite, idempotent).
+/// Lần nhúng gần nhất: 0002_news.sql (A4 — bảng phân hệ Bảng tin, mirror lược đồ Node, IF NOT EXISTS).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }
