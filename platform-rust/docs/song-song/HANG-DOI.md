@@ -78,6 +78,10 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 > đã port (nhãn/trường tùy chỉnh/phụ thuộc/SLA/thông báo…). Chạy tới hết usage limit.
 
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
+- [~] **requests — LÕI ĐỌC đã port (09/12, Terminal):** `requests_core.rs` (SQLite, bảng `req_*`): phạm vi xem 2 lớp + ủy quyền (`dl_delegations`),
+      `GET /api/requests` (+ bộ lọc, 9 phạm vi), `/counts`, `POST /{id}/star`; 2 test xanh; kiểm tuyến sạch. Contract `requests-workflow` qua cổng = **140/150, y hệt
+      Node thuần** (10 ca lỗi nền do môi trường: mật khẩu ký số/quyền quản lý quy trình — không do Rust). Tuyến còn lại (tạo/gửi/duyệt/từ chối/trả lại/chuyển tiếp, loại,
+      SLA, bộ đếm, nhãn, liên kết, in, ký, xuất tệp) **chuyển Node**. NỢ: động cơ luồng duyệt. `requests.rs` PG cũ → `requests.rs.pg-draft` (tham khảo).
 - [x] **tasks + meetings + booking — ĐẠT GATE (09/12, Terminal/Lane B):** `PORTED_MODULES=tasks` → `tests/contract/tasks` **217/217**;
       `PORTED_MODULES=meetings,booking,tasks` → `tests/contract/meetings-booking` **134/134**; `kiem-tuyen-gateway.mjs meetings booking tasks` **sạch**.
       Cách làm: lõi + route Rust; tính năng ext chưa port (nhãn, trường tùy chỉnh, phụ thuộc, Gantt, nhập/xuất, series, mẫu .docx, thống kê,

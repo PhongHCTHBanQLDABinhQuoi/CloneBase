@@ -24,6 +24,7 @@ mod proxy;
 // A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
 mod news;
 // mod requests;  // A4 đợt sau — còn SQL PostgreSQL
+mod requests_core;
 mod tasks;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
@@ -121,6 +122,10 @@ async fn main() -> anyhow::Result<()> {
     let meetings_svc = meetings::MeetingService::new(pg.clone());
     let goals_svc = goals::GoalService::new(pg.clone());
     let tasks_svc = tasks::TaskService::new(pg.clone());
+    let requests_svc = requests_core::RequestService::new(pg.clone());
+    if cfg.is_ported("requests") {
+        requests_core::seed_perms(&pg).await?;
+    }
     if cfg.is_ported("tasks") {
         tasks::seed_perms(&pg).await?;
     }
@@ -193,6 +198,9 @@ async fn main() -> anyhow::Result<()> {
             .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+    }
+    if cfg.is_ported("requests") {
+        app = app.merge(requests_core::routes_with(requests_svc));
     }
     if cfg.is_ported("tasks") {
         // Tuyến đơn-đoạn của Node chưa port phải đi thẳng sang Node (nếu không `{id}` nuốt / 405).
