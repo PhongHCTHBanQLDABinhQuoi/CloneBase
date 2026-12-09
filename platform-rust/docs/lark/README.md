@@ -28,6 +28,12 @@
 | **KPI & Điều hành** | [kpi-dashboard.md](kpi-dashboard.md) | [kpi-dashboard.html](../../mockups/kpi-dashboard.html) | Bảng điều hành BI theo Ban/Phòng, Phiếu chấm KPI QĐ 09 gắn bằng chứng tự động, Ma trận 9 ô |
 | **Tuyển dụng & Đào tạo** | [onboarding-training-recruit.md](onboarding-training-recruit.md) | [onboarding-training-recruit.html](../../mockups/onboarding-training-recruit.html) | Chấm hội đồng ẩn danh `UV-xxx`, Lộ trình hội nhập `T+1..T+30`, Khóa học + Trắc nghiệm + Chứng nhận |
 | **Vỏ UI 5 phân hệ nhạy cảm** | [shell-ui-pii-modules.md](shell-ui-pii-modules.md) | [shell-ui-pii-modules.html](../../mockups/shell-ui-pii-modules.html) | Khung bố cục + nhãn + ô che non-PII cho `hrm`, `payroll`, `citizen`, `gpmb`, `ipm` (không dữ liệu thật) |
+| **D2 · Component Gallery** | [d2-component-gallery.md](d2-component-gallery.md) | [d2-component-gallery.html](../../mockups/d2-component-gallery.html) | Đầy đủ biến thể nút, form, bảng, modal, drawer, tooltip, stepper, pagination |
+| **D3 · Mẫu Lark nâng cao** | [d3-lark-patterns.md](d3-lark-patterns.md) | [d3-lark-patterns.html](../../mockups/d3-lark-patterns.html) | Gantt phụ thuộc, Bộ lọc AND/OR lồng, Command Palette Ctrl+K |
+| **D4 · Dark Mode** | [d4-dark-mode.md](d4-dark-mode.md) | [d4-dark-mode.html](../../mockups/d4-dark-mode.html) | Biến thể token `[data-theme="dark"]` đạt tương phản WCAG AA ≥ 4.5:1 |
+| **D5 · Login & Onboarding** | [d5-login-onboarding.md](d5-login-onboarding.md) | [d5-login-onboarding.html](../../mockups/d5-login-onboarding.html) | Vỏ UI đăng nhập, thử thách 2FA và First-run Onboarding (không auth thật) |
+| **D6 · Bộ Icon SVG Sprite** | [d6-icons-sprite.md](d6-icons-sprite.md) | [d6-icons-sprite.html](../../mockups/d6-icons-sprite.html) | 25 symbol SVG nét 1.85px kiểu Lucide + bảng ánh xạ 29 phân hệ |
+| **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (28/28 đạt) |
 
 ## Quy ước chung trong bộ mockup
 

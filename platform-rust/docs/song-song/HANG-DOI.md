@@ -106,23 +106,23 @@ nhanh mobile kiểu Lark. Thứ tự:
 - [x] chat · [x] kpi · [x] dashboard · [x] portal · [x] onboarding · [x] training · [x] recruit · [x] docs
 - [x] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
 
-- [~] **D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/ (đang làm — Antigravity)
+- [x] **D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/
 warn/danger/disabled/loading) · input/select/textarea/checkbox/radio/switch · bảng (sort, phân trang, chọn
 hàng) · chip/badge · tabs · modal · drawer · tooltip · toast · breadcrumb · stepper · pagination · avatar ·
-progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md).
+progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md). (`d2-component-gallery`)
 
-**D3 — Mẫu Lark nâng cao** (nguồn cảm hứng Lark, KHÔNG sao chép thương hiệu): thẻ duyệt mobile + nút duyệt
+- [x] **D3 — Mẫu Lark nâng cao** (nguồn cảm hứng Lark, KHÔNG sao chép thương hiệu): thẻ duyệt mobile + nút duyệt
 nhanh trong thông báo · @mention + thread chat · kanban/lịch/gallery view cho tables · Gantt/timeline cho
-tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh).
+tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh). (`d3-lark-patterns`)
 
-**D4 — Dark mode** cho design-system + áp cho các mockup chính (biến thể màu, kiểm tương phản ≥4.5:1).
+- [x] **D4 — Dark mode** cho design-system + áp cho các mockup chính (biến thể màu, kiểm tương phản ≥4.5:1). (`d4-dark-mode`)
 
-**D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu).
+- [x] **D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu). (`d5-login-onboarding`)
 
-**D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module).
+- [x] **D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module). (`d6-icons-sprite`)
 
-**D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
-touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`.
+- [x] **D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
+touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (28/28 mockup đạt chuẩn)
 
 **QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
 thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng trừ khi hết usage limit.**

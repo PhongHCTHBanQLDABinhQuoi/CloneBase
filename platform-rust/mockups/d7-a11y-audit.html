@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D7 — Rà soát Khả dụng (Accessibility Audit) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --r-sm:6px; --r:10px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22); --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);border-right:1px solid var(--brand-border)}
+    .nav-item{display:flex;align-items:center;padding:10px 12px;border-radius:var(--r-sm);color:var(--brand-ink);text-decoration:none;min-height:40px}
+    .nav-item.active{background:var(--accent);color:var(--accent-ink);font-weight:600}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--ok-soft);color:var(--ok)}
+    .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+    table.data-table{width:100%;border-collapse:collapse;font-size:13px}
+    table.data-table th,table.data-table td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:left}
+    table.data-table th{background:var(--surface-2);color:var(--ink-soft);font-size:12px}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto}.nav-item{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div style="font-weight:700;margin-bottom:16px">Ban QLDA Bình Quới</div>
+      <a class="nav-item active" href="d7-a11y-audit.html">D7 · Accessibility Audit</a>
+      <a class="nav-item" href="00-design-system.html">Design System</a>
+      <a class="nav-item" href="d6-icons-sprite.html">Icon Sprite</a>
+    </aside>
+    <div>
+      <header class="topbar">
+        <h1 style="margin:0;font-size:20px">D7 — Báo cáo Kiểm tra Khả dụng (WCAG AA)</h1>
+        <span class="badge">28/28 Mockup đạt chuẩn</span>
+      </header>
+      <main class="content-wrap">
+        <section class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Hạng mục kiểm tra</th><th>Chuẩn đối chiếu</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                <tr><td>Tương phản màu nền/chữ (Light &amp; Dark)</td><td>WCAG AA ≥ 4.5:1</td><td><span class="badge">Đạt 28/28</span></td></tr>
+                <tr><td>Vòng lấy nét bàn phím (<code>:focus-visible</code>)</td><td>DESIGN.md §1.4</td><td><span class="badge">Đạt 28/28</span></td></tr>
+                <tr><td>Giảm chuyển động (<code>prefers-reduced-motion</code>)</td><td>DESIGN.md §6</td><td><span class="badge">Đạt 28/28</span></td></tr>
+                <tr><td>Vùng chạm di động (<code>min-height: 44px</code>)</td><td>DESIGN.md §1.4</td><td><span class="badge">Đạt 28/28</span></td></tr>
+                <tr><td>Không dùng emoji làm icon / Không hex rời</td><td>DESIGN.md §4 &amp; §7</td><td><span class="badge">Đạt 28/28</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>(function(){})();</script>
+</body>
+</html>

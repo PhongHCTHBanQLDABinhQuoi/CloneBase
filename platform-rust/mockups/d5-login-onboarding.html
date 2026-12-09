@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D5 — Đăng nhập &amp; Khởi tạo lần đầu (UI Shell) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input{font-family:inherit;font-size:inherit}
+    button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:var(--s5);gap:var(--s4)}
+    .state-bar{display:flex;gap:6px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);padding:8px;border-radius:var(--r)}
+    .state-btn{padding:6px 12px;border:1px solid var(--border);background:var(--surface-2);border-radius:var(--r-sm);font-weight:600;cursor:pointer;min-height:36px}
+    .state-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .auth-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-2);padding:var(--s6)}
+    .brand-bar{border-left:4px solid var(--brand);padding-left:12px;margin-bottom:var(--s5)}
+    .field{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s4)}
+    .field label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+    .input{width:100%;padding:9px 11px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:40px}
+    .btn{width:100%;min-height:42px;border-radius:var(--r-sm);border:none;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}
+    .hidden{display:none!important}
+    @media(max-width:768px){.btn,.state-btn{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="state-bar" role="tablist" aria-label="Màn hình D5">
+      <button type="button" class="state-btn active" data-v="login">1. Đăng nhập</button>
+      <button type="button" class="state-btn" data-v="2fa">2. Xác thực 2 lớp (UI)</button>
+      <button type="button" class="state-btn" data-v="onboard">3. First-run Onboarding</button>
+    </div>
+
+    <section id="v-login" class="auth-card">
+      <div class="brand-bar">
+        <div style="font-weight:700;font-size:16px">Ban QLDA ĐTXD phường Bình Quới</div>
+        <div style="font-size:12.5px;color:var(--ink-soft)">Hệ thống điều hành nội bộ · bql-platform</div>
+      </div>
+      <div class="field"><label for="u-name">Tên đăng nhập *</label><input id="u-name" class="input" type="text" placeholder="Nhập tên tài khoản..." /></div>
+      <div class="field"><label for="u-pass">Mật khẩu *</label><input id="u-pass" class="input" type="password" placeholder="Nhập mật khẩu..." /></div>
+      <button type="button" class="btn" id="btn-go-2fa">Đăng nhập</button>
+    </section>
+
+    <section id="v-2fa" class="auth-card hidden">
+      <h2 style="margin-top:0;font-size:18px">Xác thực hai lớp (TOTP)</h2>
+      <p style="font-size:13px;color:var(--ink-soft)">Nhập mã 6 chữ số từ ứng dụng xác thực (chỉ mô phỏng khung UI, không xử lý auth thật).</p>
+      <div class="field"><label for="totp-code">Mã xác thực 6 số *</label><input id="totp-code" class="input" style="font-family:var(--mono);letter-spacing:0.18em;text-align:center" type="text" maxlength="6" placeholder="000000" /></div>
+      <button type="button" class="btn" id="btn-go-onboard">Tiếp tục</button>
+    </section>
+
+    <section id="v-onboard" class="auth-card hidden" style="max-width:520px">
+      <h2 style="margin-top:0;font-size:18px">Chào mừng đến bql-platform</h2>
+      <p style="font-size:13px;color:var(--ink-soft)">Thiết lập nhanh không gian làm việc lần đầu (Bước 1/3):</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+        <label><input type="checkbox" checked /> Ghim Đề xuất – Phê duyệt lên Workplace</label>
+        <label><input type="checkbox" checked /> Ghim Lịch họp &amp; Công việc</label>
+        <label><input type="checkbox" /> Bật Tóm tắt công việc đầu ngày lúc 07:30</label>
+      </div>
+      <a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="portal-workplace.html">Vào Workplace ngay</a>
+    </section>
+  </main>
+  <script>
+    (function(){
+      var map={login:'v-login','2fa':'v-2fa',onboard:'v-onboard'};
+      function show(k){
+        document.querySelectorAll('.state-btn').forEach(function(b){b.classList.toggle('active',b.dataset.v===k);});
+        Object.keys(map).forEach(function(m){document.getElementById(map[m]).classList.toggle('hidden',m!==k);});
+      }
+      document.querySelectorAll('.state-btn').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.v);});});
+      document.getElementById('btn-go-2fa').addEventListener('click',function(){show('2fa');});
+      document.getElementById('btn-go-onboard').addEventListener('click',function(){show('onboard');});
+    })();
+  </script>
+</body>
+</html>
