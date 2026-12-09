@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng ứng dụng &amp; Không gian cá nhân (Lark Workplace) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s3); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; min-height: 40px; transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 600;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 6px 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: var(--r-pill);
+      font-size: 13px; color: var(--ink-soft);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s5) var(--s6);
+      display: flex; flex-direction: column; gap: var(--s5);
+      max-width: 1440px; width: 100%;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3);
+    }
+
+    /* Search Bar & Action Summary Strip */
+    .welcome-strip {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .global-search {
+      display: flex; align-items: flex-end; gap: var(--s2); min-width: 320px; flex: 1; max-width: 480px;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .field-group label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input {
+      width: 100%; padding: 8px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      background: var(--surface); min-height: 38px;
+    }
+
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3);
+    }
+    .action-stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent); border-radius: var(--r);
+      padding: var(--s4); box-shadow: var(--sh-1);
+      display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
+    }
+    .action-stat.danger { border-left-color: var(--danger); }
+    .action-stat.warn { border-left-color: var(--warn); }
+    .action-stat.ok { border-left-color: var(--ok); }
+    .action-stat:hover { background: var(--surface-2); }
+    .stat-num { font-size: 24px; font-weight: 700; font-family: var(--mono); line-height: 1.2; }
+    .stat-lbl { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+
+    /* Workplace App Launcher */
+    .app-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: var(--s3);
+    }
+    .app-tile {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: var(--s3) var(--s4); border: 1px solid var(--border);
+      border-radius: var(--r-sm); background: var(--surface-2);
+      cursor: pointer; text-align: left; transition: border-color 150ms ease;
+    }
+    .app-tile:hover { border-color: var(--accent); background: var(--surface); text-decoration: none; }
+    .app-icon-box {
+      width: 36px; height: 36px; border-radius: var(--r-sm);
+      background: var(--accent-soft); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Bento Portal Blocks */
+    .bento-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4);
+      align-items: start;
+    }
+    .bento-list { display: flex; flex-direction: column; gap: var(--s2); }
+    .bento-row {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
+      background: var(--surface-2); font-size: 13px;
+    }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .proposal-list li { margin-bottom: 4px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1120px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .kpi-strip, .bento-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Không gian làm việc</div>
+        <nav class="nav-list">
+          <a class="nav-item active" href="portal-workplace.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Workplace</span>
+          </a>
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+          <a class="nav-item" href="meetings.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Cuộc họp</span>
+          </a>
+          <a class="nav-item" href="chat.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Tin nhắn</span>
+          </a>
+          <a class="nav-item" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+          <a class="nav-item" href="automation.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Tự động hóa</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Cổng ứng dụng &amp; Không gian cá nhân</h1>
+          <span class="badge accent">Lark Workplace</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-chip">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Nguyễn Văn Minh · Phòng HCTH</span>
+          </span>
+          <button type="button" class="btn secondary" id="btn-custom-layout">Tùy biến khối hiển thị</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- Chào buổi sáng + Command Search -->
+        <section class="card welcome-strip">
+          <div>
+            <h2 style="margin:0;font-size:18px">Xin chào, Nguyễn Văn Minh</h2>
+            <div style="font-size:13px;color:var(--ink-soft)">Thứ Tư, 09/12/2026 · Tuần làm việc 50 · Tin ghim: Kế hoạch kiểm kê cuối năm 2026</div>
+          </div>
+          <div class="global-search">
+            <div class="field-group">
+              <label for="cmd-search">Tìm kiếm toàn cục (Ctrl+K)</label>
+              <input id="cmd-search" class="input" type="text" placeholder="Tìm công việc, đề xuất, cuộc họp, tài liệu..." />
+            </div>
+            <button type="button" class="btn" id="btn-search">Tìm</button>
+          </div>
+        </section>
+
+        <!-- Action Hub: Cần bạn xử lý -->
+        <section aria-label="Cần bạn xử lý">
+          <div class="section-label">Cần bạn xử lý hôm nay</div>
+          <div class="kpi-strip">
+            <button type="button" class="action-stat danger" data-nav="requests-approval.html">
+              <span class="stat-num">3</span>
+              <span class="stat-lbl">Đề xuất chờ duyệt (1 quá hạn SLA)</span>
+            </button>
+            <button type="button" class="action-stat warn" data-toast="Mở danh sách Công việc đến hạn hôm nay">
+              <span class="stat-num">4</span>
+              <span class="stat-lbl">Công việc cần hoàn thành tuần này</span>
+            </button>
+            <button type="button" class="action-stat" data-nav="meetings.html">
+              <span class="stat-num">2</span>
+              <span class="stat-lbl">Cuộc họp hôm nay (1 đang diễn ra)</span>
+            </button>
+            <button type="button" class="action-stat ok" data-nav="chat.html">
+              <span class="stat-num">4</span>
+              <span class="stat-lbl">Tin nhắn chưa đọc &amp; @Nhắc tôi</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Kho ứng dụng đã ghim -->
+        <section class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Ứng dụng đã ghim (Lark Workplace Launcher)</div>
+            <span style="font-size:12px;color:var(--ink-soft)">Tự ẩn phân hệ không thuộc quyền truy cập</span>
+          </div>
+          <div class="app-grid">
+            <a class="app-tile" href="requests-approval.html">
+              <div class="app-icon-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+              <div><strong>Đề xuất duyệt</strong><div style="font-size:12px;color:var(--ink-soft)">3 chờ duyệt</div></div>
+            </a>
+            <a class="app-tile" href="meetings.html">
+              <div class="app-icon-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+              <div><strong>Lịch họp &amp; Phòng</strong><div style="font-size:12px;color:var(--ink-soft)">2 lịch hôm nay</div></div>
+            </a>
+            <a class="app-tile" href="chat.html">
+              <div class="app-icon-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+              <div><strong>Tin nhắn nội bộ</strong><div style="font-size:12px;color:var(--ink-soft)">4 tin mới</div></div>
+            </a>
+            <a class="app-tile" href="tables.html">
+              <div class="app-icon-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></div>
+              <div><strong>Bảng dữ liệu</strong><div style="font-size:12px;color:var(--ink-soft)">Gói thầu &amp; Danh mục</div></div>
+            </a>
+            <a class="app-tile" href="automation.html">
+              <div class="app-icon-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              <div><strong>Tự động hóa</strong><div style="font-size:12px;color:var(--ink-soft)">2 luật đang bật</div></div>
+            </a>
+          </div>
+        </section>
+
+        <!-- Bento Portal Blocks (portal(ctx, user)) -->
+        <section class="bento-grid" aria-label="Các khối cổng thông tin cá nhân">
+          <div class="card">
+            <div class="section-label">Công việc của tôi</div>
+            <div class="bento-list">
+              <div class="bento-row"><span>Hoàn thiện dự thảo báo cáo Q4</span><span class="badge danger">Hôm nay</span></div>
+              <div class="bento-row"><span>Đối chiếu phụ lục gói thầu 02</span><span class="badge info">Đang làm</span></div>
+              <div class="bento-row"><span>Rà soát lịch công tác tuần 51</span><span class="badge neutral">Chờ làm</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-label">Lịch họp &amp; Phép cá nhân</div>
+            <div class="bento-list">
+              <div class="bento-row"><span>09:00 Họp ĐTC Q4 (Phòng A)</span><span class="badge ok">Đang họp</span></div>
+              <div class="bento-row"><span>15:00 Thống nhất mẫu bàn giao</span><span class="badge warn">Chờ RSVP</span></div>
+              <div class="bento-row"><span>Quỹ phép năm còn lại</span><span class="mono"><strong>7.5 ngày</strong></span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-label">Phân hệ dữ liệu riêng tư (Chỉ liên kết)</div>
+            <div class="bento-list">
+              <div class="bento-row"><span>Phiếu thu nhập cá nhân</span><button type="button" class="btn secondary sm" data-toast="Mở phân hệ Phiếu lương (không hiển thị số liệu tại Portal)">Mở trang riêng</button></div>
+              <div class="bento-row"><span>Hồ sơ công tác &amp; hợp đồng</span><button type="button" class="btn secondary sm" data-toast="Mở Hồ sơ nhân sự cá nhân">Mở trang riêng</button></div>
+              <div class="bento-row"><span>Tài sản đang được giao</span><span class="mono">2 thiết bị</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Portal / Workplace)</div>
+          <ul class="proposal-list">
+            <li><strong>Thẻ chỉ số hành động:</strong> <code>.action-stat</code> (viền trái 4px ngữ nghĩa + số liệu <code>--mono</code> 24px) và <code>.app-tile</code> cho kho ứng dụng Workplace.</li>
+            <li><strong>Lưới Bento Portal:</strong> <code>.bento-grid</code> 3 cột tự thu gọn 2 cột / 1 cột theo breakpoints chuẩn.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.addEventListener('click', () => { window.location.href = el.dataset.nav; });
+      });
+      document.querySelectorAll('[data-toast]').forEach(el => {
+        el.addEventListener('click', () => showToast(el.dataset.toast));
+      });
+      document.getElementById('btn-search').addEventListener('click', () => {
+        const q = document.getElementById('cmd-search').value.trim();
+        showToast(q ? 'Tìm kiếm toàn cục cho: "' + q + '"' : 'Nhập từ khóa để tìm across non-PII modules');
+      });
+      document.getElementById('btn-custom-layout').addEventListener('click', () => {
+        showToast('Mở hộp thoại ẩn/hiện & sắp xếp thứ tự khối Portal');
+      });
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần .action-stat, .app-tile, và .bento-grid cho trang chủ Workplace / Portal.
+-->
