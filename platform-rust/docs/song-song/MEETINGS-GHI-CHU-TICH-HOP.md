@@ -26,3 +26,14 @@ Chưa chạy được `tests/contract/meetings-booking` qua cổng (chờ nền)
 `meetings/series.rs`: `rule_dates`, `rule_text`, `normalize_rule`, `Calendar` (đọc `holidays` + `settings.work.saturday` của Node) — 8 test xanh.
 Còn lại của series: sinh/gỡ/bố trí lại từng lần (`generate`, `healIssues`, `removeOccurrence`), CRUD `/series*`, tạm dừng/kết thúc,
 lịch cố định hằng tuần, tác vụ hằng ngày `generateAll` (cần scheduler + thông báo của lane Nền; `usersWithRole` cần đọc `user_roles`).
+
+## Kết quả chạy contract qua cổng (09/12, sau A2)
+Cách chạy: Node (cổng 8081, `DATA_DIR` trống, `SEED_DEMO=true`) + Rust (`DATABASE_URL=sqlite://<DATA_DIR>/app.db`, `PORTED_MODULES=meetings,booking`, cổng 9000) → `node tests/contract/run.mjs --base http://127.0.0.1:9000 --db <app.db> meetings-booking`.
+`main.rs` đã được nối thử trên nhánh này (mod + seed + entity + `routes_with`, và proxy tường minh cho `/api/meetings/{series,stats,templates}` + `/api/booking/{rules,bookings/batch}` để `{id}` không nuốt/405).
+- smoke: 7/8 đạt; lỗi duy nhất "meeting detail ext" = thiếu phần mở rộng đợt 3 trong chi tiết (agenda, prep, notes, polls, guests, conclusion workflow → `ext.js`).
+- meetings-booking-api: dừng ở "chi tiết có phần mở rộng" (cùng nguyên nhân).
+→ Gate CHƯA đạt; việc kế của meetings: port `ext.js` + `series` rồi chạy lại.
+### Phát hiện cho lane Nền (auth.rs — không sửa ở nhánh này)
+1. Rust `/api/auth/login` trả JSON phẳng `{id,is_admin,must_change_password,perms,username}`; Node trả `{user:{…}}` → test/UI đọc `data.user.must_change_password` sẽ undefined.
+2. Hệ quả: client contract không tự đổi mật khẩu bắt buộc nên mọi API qua proxy trả 403 `MUST_CHANGE_PASSWORD`. Khi test phải `UPDATE users SET must_change_password=0` trên DB thử.
+3. Sau khi Rust đăng nhập admin, đăng nhập thẳng vào Node bằng cùng mật khẩu báo sai (đếm lần thử) — cần kiểm định dạng băm/đếm khóa giữa hai bên.
