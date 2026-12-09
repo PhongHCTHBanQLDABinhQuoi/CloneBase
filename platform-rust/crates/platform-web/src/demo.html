@@ -3,120 +3,283 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>BQL Platform — Bảng tin (demo Rust)</title>
+<title>BQL Platform — Hệ thống điều hành nội bộ</title>
 <style>
-  :root { --bg:#f1f5f9; --card:#fff; --line:#e2e8f0; --ink:#0f172a; --muted:#64748b;
-          --brand:#2563eb; --brandink:#1d4ed8; --red:#dc2626; --green:#059669; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:var(--brandink); color:#fff; padding:14px 22px; display:flex; align-items:center; gap:12px; }
-  header h1 { font-size:17px; margin:0; font-weight:600; }
-  header .tag { font-size:12px; background:rgba(255,255,255,.18); padding:2px 8px; border-radius:999px; }
-  header .who { margin-left:auto; font-size:13px; opacity:.95; }
-  header button { margin-left:10px; }
-  main { max-width:1040px; margin:22px auto; padding:0 16px; }
-  .grid { display:grid; grid-template-columns:360px 1fr; gap:18px; align-items:start; }
-  @media(max-width:860px){ .grid{ grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  .card h2 { font-size:14px; margin:0 0 12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
-  label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
-  input, textarea, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
-  textarea { min-height:70px; resize:vertical; }
-  .row { display:flex; gap:10px; align-items:center; }
-  .row label { margin:0; } .row input[type=checkbox]{ width:auto; }
-  button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:9px 14px; font:inherit; font-weight:600; cursor:pointer; }
-  button:hover{ background:var(--brandink); }
-  button.ghost{ background:#fff; color:var(--brandink); border:1px solid var(--line); }
-  button.sm{ padding:4px 10px; font-size:13px; }
-  .post { border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
-  .post .meta{ font-size:12.5px; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .post h3{ margin:6px 0; font-size:16px; }
-  .chip{ font-size:11.5px; padding:1px 8px; border-radius:999px; background:#eef2ff; color:var(--brandink); }
-  .chip.red{ background:#fef2f2; color:var(--red); } .chip.gray{ background:#f1f5f9; color:var(--muted); }
-  .pin{ color:var(--brandink); font-weight:700; }
-  .acts{ margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
-  .muted{ color:var(--muted); font-size:13px; }
-  .hide{ display:none; }
-  #toast{ position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:9px 16px; border-radius:8px; font-size:13.5px; opacity:0; transition:.25s; pointer-events:none; }
-  #toast.show{ opacity:1; }
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+  :root{
+    --bg:#f1f5f9; --surface:#fff; --surface-2:#f8fafc;
+    --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --brand:#0f172a; --accent:#0369a1; --accent-ink:#fff; --accent-soft:#e0f2fe;
+    --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7;
+    --danger:#b91c1c; --danger-soft:#fee2e2; --info:#1d4ed8; --info-soft:#dbeafe;
+    --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px;
+    --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+    --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;
+    --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{ margin:0; font-family:var(--font); font-size:14px; line-height:1.5; color:var(--ink); background:var(--bg); }
+  h1,h2,h3{ margin:0; line-height:1.3; }
+  a{ color:inherit; text-decoration:none; }
+  svg{ display:block; }
+  .hide{ display:none !important; }
+  .muted{ color:var(--ink-soft); } .faint{ color:var(--ink-faint); font-size:13px; }
+  .mono{ font-family:var(--mono); font-size:12px; color:var(--ink-soft); }
+
+  /* ---- App shell ---- */
+  .app{ display:flex; min-height:100%; }
+  .sidebar{ width:232px; flex-shrink:0; background:var(--brand); color:#cbd5e1; display:flex; flex-direction:column; }
+  .brand{ display:flex; gap:10px; align-items:center; padding:16px 18px; color:#fff; border-bottom:1px solid rgba(255,255,255,.08); }
+  .brand .logo{ width:34px; height:34px; border-radius:9px; background:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .brand b{ font-size:15px; font-weight:700; display:block; } .brand small{ color:#94a3b8; font-size:11px; }
+  .nav{ padding:10px; display:flex; flex-direction:column; gap:2px; flex:1; }
+  .nav a{ display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:var(--r-sm); color:#cbd5e1; font-size:14px; font-weight:500; cursor:pointer; transition:background .16s,color .16s; }
+  .nav a:hover{ background:rgba(255,255,255,.08); color:#fff; }
+  .nav a.active{ background:var(--accent); color:#fff; }
+  .nav a.dim{ opacity:.4; cursor:default; }
+  .nav a svg{ width:18px; height:18px; flex-shrink:0; }
+  .nav .seclabel{ font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; padding:14px 12px 4px; }
+  .side-foot{ padding:12px 16px; font-size:11px; color:#64748b; border-top:1px solid rgba(255,255,255,.08); }
+  .content{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar{ height:56px; flex-shrink:0; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; padding:0 20px; position:sticky; top:0; z-index:5; }
+  .topbar h1{ font-size:18px; font-weight:600; }
+  .topbar .user{ margin-left:auto; display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-soft); }
+  .avatar{ width:30px; height:30px; border-radius:var(--r-pill); background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  main{ padding:20px; width:100%; max-width:1120px; }
+
+  /* ---- Components ---- */
+  .grid{ display:grid; grid-template-columns:340px 1fr; gap:var(--s5); align-items:start; }
+  @media(max-width:900px){ .grid{ grid-template-columns:1fr; } }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--r); box-shadow:var(--sh-1); padding:var(--s5); margin-bottom:var(--s5); }
+  .card-h{ display:flex; align-items:center; gap:8px; margin-bottom:var(--s4); }
+  .card-h h2{ font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-faint); }
+  .card-h .tools{ margin-left:auto; display:flex; gap:6px; }
+  label{ display:block; font-size:13px; color:var(--ink-soft); margin:10px 0 4px; font-weight:500; }
+  input,textarea,select{ width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:var(--r-sm); font:inherit; font-size:14px; color:var(--ink); background:var(--surface); transition:border-color .16s, box-shadow .16s; }
+  input:focus,textarea:focus,select:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(3,105,161,.15); }
+  textarea{ min-height:64px; resize:vertical; }
+  .field-row{ display:flex; gap:10px; } .field-row > div{ flex:1; min-width:0; }
+  .check{ display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:14px; color:var(--ink); cursor:pointer; }
+  .check input{ width:16px; height:16px; accent-color:var(--accent); }
+  .btn{ display:inline-flex; align-items:center; gap:7px; background:var(--accent); color:var(--accent-ink); border:1px solid var(--accent); border-radius:var(--r-sm); padding:9px 15px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:filter .16s, box-shadow .16s; }
+  .btn:hover{ filter:brightness(1.08); } .btn:focus-visible{ outline:none; box-shadow:0 0 0 3px rgba(3,105,161,.3); }
+  .btn svg{ width:16px; height:16px; }
+  .btn.secondary{ background:var(--surface); color:var(--accent); border-color:var(--border-strong); } .btn.secondary:hover{ background:var(--surface-2); filter:none; }
+  .btn.ghost{ background:transparent; color:var(--ink-soft); border-color:transparent; } .btn.ghost:hover{ background:var(--surface-2); filter:none; }
+  .btn.ok{ background:var(--ok); border-color:var(--ok); } .btn.warn{ background:var(--warn); border-color:var(--warn); } .btn.danger{ background:var(--danger); border-color:var(--danger); }
+  .btn.sm{ padding:5px 10px; font-size:13px; }
+  .chip{ display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:500; padding:2px 9px; border-radius:var(--r-pill); background:var(--surface-2); color:var(--ink-soft); border:1px solid var(--border); }
+  .chip svg{ width:13px; height:13px; }
+  .chip.todo{ background:var(--surface-2); color:var(--ink-soft); }
+  .chip.doing{ background:var(--info-soft); color:var(--info); border-color:transparent; }
+  .chip.review{ background:var(--warn-soft); color:var(--warn); border-color:transparent; }
+  .chip.done{ background:var(--ok-soft); color:var(--ok); border-color:transparent; }
+  .chip.cancelled,.chip.danger{ background:var(--danger-soft); color:var(--danger); border-color:transparent; }
+  .chip.accent{ background:var(--accent-soft); color:var(--accent); border-color:transparent; }
+  .item{ border:1px solid var(--border); border-radius:var(--r); padding:var(--s4); margin-bottom:var(--s3); transition:box-shadow .16s,border-color .16s; }
+  .item:hover{ box-shadow:var(--sh-1); border-color:var(--border-strong); }
+  .item .meta{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--ink-soft); }
+  .item h3{ font-size:15.5px; font-weight:600; margin:7px 0; }
+  .acts{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .bar{ height:6px; background:var(--border); border-radius:var(--r-pill); overflow:hidden; margin:9px 0; }
+  .bar > i{ display:block; height:100%; background:var(--accent); transition:width .3s; }
+  .bar > i.full{ background:var(--ok); }
+  .detail{ margin-top:10px; padding:var(--s4); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-sm); }
+  .hist{ font-size:12.5px; color:var(--ink-soft); border-left:2px solid var(--border); padding-left:10px; margin:4px 0; }
+  .empty{ color:var(--ink-faint); font-size:13.5px; padding:16px 2px; }
+
+  /* ---- Login ---- */
+  .login-wrap{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .login{ width:100%; max-width:380px; }
+  .login .brand{ justify-content:center; border:0; padding-bottom:0; color:var(--ink); }
+  .login .brand b{ color:var(--ink); } .login .brand small{ color:var(--ink-soft); }
+
+  /* ---- Toast ---- */
+  #toast{ position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--ink); color:#fff; padding:10px 18px; border-radius:var(--r-sm); font-size:13.5px; box-shadow:var(--sh-2); opacity:0; pointer-events:none; transition:opacity .22s, transform .22s; z-index:50; }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---- Responsive: sidebar → dải ngang ---- */
+  @media(max-width:860px){
+    .app{ flex-direction:column; }
+    .sidebar{ width:100%; flex-direction:row; align-items:center; overflow-x:auto; }
+    .brand{ border:0; padding:12px 14px; } .brand .txt{ display:none; }
+    .nav{ flex-direction:row; padding:8px; gap:4px; flex:1; }
+    .nav a{ white-space:nowrap; } .nav .seclabel, .nav a.dim, .side-foot{ display:none; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>BQL Platform</h1>
-  <span class="tag">Gateway Rust · Axum · PostgreSQL</span>
-  <span class="tag">module: Bảng tin</span>
-  <span class="who" id="who"></span>
-  <button class="ghost sm hide" id="logoutBtn" onclick="logout()">Đăng xuất</button>
-</header>
-<main>
-  <!-- ĐĂNG NHẬP -->
-  <div class="card" id="loginCard" style="max-width:380px;margin:40px auto;">
-    <h2>Đăng nhập</h2>
-    <label>Tên đăng nhập</label>
-    <input id="u" value="admin" autocomplete="username" />
-    <label>Mật khẩu</label>
-    <input id="p" type="password" placeholder="mật khẩu admin lần đầu" autocomplete="current-password" />
-    <div style="margin-top:14px"><button onclick="login()">Đăng nhập</button></div>
-    <p class="muted" id="loginMsg" style="margin-top:10px"></p>
-  </div>
-
-  <!-- ỨNG DỤNG -->
-  <div class="hide" id="app">
-    <div class="grid">
-      <div>
-        <div class="card">
-          <h2>Đăng bài</h2>
-          <label>Loại</label>
-          <select id="type">
-            <option value="announcement">Thông báo</option>
-            <option value="post">Tin</option>
-            <option value="question">Hỏi – đáp</option>
-            <option value="idea">Sáng kiến</option>
-          </select>
-          <label>Chuyên mục</label>
-          <select id="cat"><option value="">— không —</option></select>
-          <label>Tiêu đề</label>
-          <input id="title" placeholder="Tiêu đề bài viết" />
-          <label>Nội dung</label>
-          <textarea id="body" placeholder="Nội dung…"></textarea>
-          <div class="row" style="margin-top:10px">
-            <input type="checkbox" id="important" /><label for="important">Quan trọng (xác nhận đã đọc)</label>
-            <input type="checkbox" id="pinned" /><label for="pinned">Ghim</label>
-          </div>
-          <div style="margin-top:12px"><button onclick="createPost()">Đăng bài</button></div>
-        </div>
-        <div class="card">
-          <h2>Tạo chuyên mục <span class="muted">(cần quyền news.manage)</span></h2>
-          <label>Tên chuyên mục</label>
-          <input id="catName" placeholder="VD: Thông báo" />
-          <div style="margin-top:10px"><button class="ghost" onclick="createCat()">Thêm chuyên mục</button></div>
-        </div>
-      </div>
-      <div>
-        <div class="card">
-          <h2 style="display:flex;align-items:center">Dòng tin
-            <button class="ghost sm" style="margin-left:auto" onclick="loadFeed()">Tải lại</button>
-          </h2>
-          <div id="feed"><p class="muted">Đang tải…</p></div>
-        </div>
-      </div>
+<!-- ĐĂNG NHẬP -->
+<div class="login-wrap" id="loginWrap">
+  <div class="login card">
+    <div class="brand">
+      <span class="logo" id="loginLogo"></span>
+      <span><b>BQL Platform</b><small>Hệ thống điều hành nội bộ</small></span>
+    </div>
+    <div style="margin-top:18px">
+      <label>Tên đăng nhập</label>
+      <input id="u" value="admin" autocomplete="username" />
+      <label>Mật khẩu</label>
+      <input id="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" />
+      <div style="margin-top:16px"><button class="btn" style="width:100%;justify-content:center" onclick="login()">Đăng nhập</button></div>
+      <p class="faint" id="loginMsg" style="margin:10px 0 0; color:var(--danger)"></p>
     </div>
   </div>
-</main>
+</div>
+
+<!-- APP -->
+<div class="app hide" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo" id="navLogo"></span>
+      <span class="txt"><b>BQL Platform</b><small>Điều hành nội bộ</small></span>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">Gateway Rust · Axum · PostgreSQL<br>Strangler-fig · bản demo</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <h1 id="pageTitle">Bảng tin</h1>
+      <div class="user">
+        <span class="avatar" id="avatar">A</span>
+        <span id="who"></span>
+        <button class="btn ghost sm" onclick="logout()" id="logoutBtn">Đăng xuất</button>
+      </div>
+    </header>
+    <main>
+      <!-- BẢNG TIN -->
+      <section id="view-news" class="hide">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <div class="card-h"><h2>Đăng bài</h2></div>
+              <label>Loại</label>
+              <select id="type">
+                <option value="announcement">Thông báo</option>
+                <option value="post">Tin</option>
+                <option value="question">Hỏi – đáp</option>
+                <option value="idea">Sáng kiến</option>
+              </select>
+              <label>Chuyên mục</label>
+              <select id="cat"><option value="">— không —</option></select>
+              <label>Tiêu đề</label>
+              <input id="title" placeholder="Tiêu đề bài viết" />
+              <label>Nội dung</label>
+              <textarea id="body" placeholder="Nội dung…"></textarea>
+              <label class="check"><input type="checkbox" id="important"> Quan trọng (yêu cầu xác nhận đã đọc)</label>
+              <label class="check"><input type="checkbox" id="pinned"> Ghim lên đầu</label>
+              <div style="margin-top:14px"><button class="btn" onclick="createPost()">Đăng bài</button></div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Chuyên mục</h2><span class="faint">cần quyền news.manage</span></div>
+              <input id="catName" placeholder="VD: Thông báo" />
+              <div style="margin-top:12px"><button class="btn secondary" onclick="createCat()">Thêm chuyên mục</button></div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-h"><h2>Dòng tin</h2><div class="tools"><button class="btn ghost sm" onclick="loadFeed()">Tải lại</button></div></div>
+              <div id="feed"><p class="empty">Đang tải…</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CÔNG VIỆC -->
+      <section id="view-tasks" class="hide">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <div class="card-h"><h2>Giao việc</h2><span class="faint">cần tasks.create</span></div>
+              <label>Tên công việc</label>
+              <input id="tTitle" placeholder="VD: Lập báo cáo tháng 12" />
+              <label>Dự án</label>
+              <select id="tProject"><option value="">— không —</option></select>
+              <label>Người chủ trì</label>
+              <select id="tAssignee"></select>
+              <div class="field-row">
+                <div><label>Hạn hoàn thành</label><input id="tDue" type="date" /></div>
+                <div><label>Ưu tiên</label>
+                  <select id="tPriority"><option value="normal">Bình thường</option><option value="high">Cao</option><option value="urgent">Khẩn</option><option value="low">Thấp</option></select>
+                </div>
+              </div>
+              <label>Các bước thực hiện (mỗi dòng một mục)</label>
+              <textarea id="tChecklist" placeholder="Thu thập số liệu&#10;Soạn dự thảo&#10;Trình ký"></textarea>
+              <label class="check"><input type="checkbox" id="tImportant"> Đánh dấu quan trọng</label>
+              <div style="margin-top:14px"><button class="btn" onclick="createTask()">Giao việc</button></div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Dự án</h2><span class="faint">cần tasks.project.create</span></div>
+              <input id="tProjName" placeholder="VD: Số hóa hồ sơ 2026" />
+              <div style="margin-top:12px"><button class="btn secondary" onclick="createProject()">Thêm dự án</button></div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-h"><h2>Công việc</h2>
+                <div class="tools">
+                  <select id="tScope" class="sm" style="width:auto;padding:5px 9px;font-size:13px" onchange="loadTasks()">
+                    <option value="involved">Tôi liên quan</option>
+                    <option value="mine">Tôi chủ trì</option>
+                    <option value="assigned">Tôi giao</option>
+                  </select>
+                  <button class="btn ghost sm" onclick="loadTasks()">Tải lại</button>
+                </div>
+              </div>
+              <div id="tasklist"><p class="empty">Đang tải…</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
+/* ---------- Icon (SVG nét, phong cách Lucide — KHÔNG emoji) ---------- */
+const P = {
+  newspaper:'<path d="M4 4h13v15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6"/><path d="M17 8h3v11a2 2 0 0 1-3 0"/><path d="M8 8h5M8 12h5M8 16h3"/>',
+  tasks:'<path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 15v3M12 9v9M17 5v13"/>',
+  folder:'<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z"/>',
+  pin:'<path d="M12 17v5M9 10.76V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4.76l2 3.24H7z"/>',
+  like:'<path d="M7 10v11M14 4l-2 6h6a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 16.7 21H7V10l4-7a1.6 1.6 0 0 1 3 1z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22V3"/>',
+  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+};
+function svg(name, cls){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${cls?` class="${cls}"`:''}>${P[name]||''}</svg>`; }
+
+/* ---------- Hạ tầng ---------- */
 const H = { 'Content-Type':'application/json', 'X-Requested-With':'qtdh' };
 const api = (m,u,b) => fetch(u,{ method:m, headers:H, credentials:'same-origin', body:b?JSON.stringify(b):undefined });
-let ME = null;
-
-function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); }
+let ME = null, VIEW='news';
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2400); }
 function esc(s){ return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 function dt(s){ if(!s) return ''; return s.slice(11,16)+' '+s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4); }
-const TYPES={ announcement:'Thông báo', post:'Tin', question:'Hỏi – đáp', idea:'Sáng kiến' };
+function dd(s){ if(!s) return ''; return s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4); }
 
-async function login(){
+const NAV = [
+  { id:'news', icon:'newspaper', label:'Bảng tin' },
+  { id:'tasks', icon:'tasks', label:'Công việc' },
+];
+const SOON = [
+  { icon:'file', label:'Văn thư' }, { icon:'calendar', label:'Cuộc họp' },
+  { icon:'users', label:'Nhân sự' }, { icon:'chart', label:'KPI' },
+];
+const TITLES = { news:'Bảng tin', tasks:'Công việc' };
+
+function login(){ doLogin(); }
+async function doLogin(){
   const r = await api('POST','/api/auth/login',{ username:document.getElementById('u').value, password:document.getElementById('p').value });
   const j = await r.json();
   if(!r.ok){ document.getElementById('loginMsg').textContent = j.error||'Đăng nhập thất bại'; return; }
@@ -124,14 +287,31 @@ async function login(){
 }
 async function logout(){ await api('POST','/api/auth/logout'); ME=null; location.reload(); }
 
+function buildNav(){
+  const el = document.getElementById('nav');
+  let h = NAV.map(n=>`<a data-view="${n.id}" class="${n.id===VIEW?'active':''}" onclick="go('${n.id}')">${svg(n.icon)}<span>${n.label}</span></a>`).join('');
+  h += `<div class="seclabel">Sắp có</div>` + SOON.map(s=>`<a class="dim">${svg(s.icon)}<span>${s.label}</span></a>`).join('');
+  el.innerHTML = h;
+}
 function showApp(){
-  document.getElementById('loginCard').classList.add('hide');
+  document.getElementById('loginWrap').classList.add('hide');
   document.getElementById('app').classList.remove('hide');
-  document.getElementById('logoutBtn').classList.remove('hide');
-  document.getElementById('who').textContent = '👤 '+ME.username + (ME.is_admin?' · quản trị':'');
-  loadCats(); loadFeed();
+  document.getElementById('who').textContent = ME.username + (ME.is_admin?' · Quản trị':'');
+  document.getElementById('avatar').textContent = (ME.username||'?').slice(0,1).toUpperCase();
+  document.getElementById('navLogo').innerHTML = svg('building');
+  buildNav(); go('news');
+}
+function go(v){
+  VIEW=v; buildNav();
+  document.getElementById('pageTitle').textContent = TITLES[v]||'';
+  document.getElementById('view-news').classList.toggle('hide', v!=='news');
+  document.getElementById('view-tasks').classList.toggle('hide', v!=='tasks');
+  if(v==='news'){ loadCats(); loadFeed(); }
+  if(v==='tasks'){ loadUsers(); loadProjects(); loadTasks(); }
 }
 
+/* ===================== BẢNG TIN ===================== */
+const NTYPES={ announcement:'Thông báo', post:'Tin', question:'Hỏi – đáp', idea:'Sáng kiến' };
 async function loadCats(){
   const j = await (await api('GET','/api/news/categories')).json();
   const sel = document.getElementById('cat'); sel.innerHTML = '<option value="">— không —</option>';
@@ -139,53 +319,146 @@ async function loadCats(){
 }
 async function createCat(){
   const name = document.getElementById('catName').value.trim(); if(!name) return;
-  const r = await api('POST','/api/news/categories',{ name, color:'#2563eb' });
-  const j = await r.json(); if(!r.ok){ toast(j.error); return; }
+  const r = await api('POST','/api/news/categories',{ name }); const j = await r.json();
+  if(!r.ok){ toast(j.error); return; }
   document.getElementById('catName').value=''; toast('Đã tạo chuyên mục'); loadCats();
 }
 async function createPost(){
-  const body = { type:document.getElementById('type').value, title:document.getElementById('title').value,
-    body:document.getElementById('body').value, important:important.checked, pinned:pinned.checked };
-  const c = document.getElementById('cat').value; if(c) body.category_id = Number(c);
+  const body = { type:type.value, title:title.value, body:document.getElementById('body').value, important:important.checked, pinned:pinned.checked };
+  if(cat.value) body.category_id = Number(cat.value);
   const r = await api('POST','/api/news',body); const j = await r.json();
   if(!r.ok){ toast(j.error); return; }
-  document.getElementById('title').value=''; document.getElementById('body').value='';
-  important.checked=false; pinned.checked=false; toast('Đã đăng bài #'+j.id); loadFeed();
+  title.value=''; document.getElementById('body').value=''; important.checked=false; pinned.checked=false;
+  toast('Đã đăng bài'); loadFeed();
 }
 async function loadFeed(){
   const j = await (await api('GET','/api/news')).json();
-  const el = document.getElementById('feed');
-  const posts = j.posts||[];
-  if(!posts.length){ el.innerHTML='<p class="muted">Chưa có bài viết.</p>'; return; }
+  const el = document.getElementById('feed'); const posts = j.posts||[];
+  if(!posts.length){ el.innerHTML='<p class="empty">Chưa có bài viết.</p>'; return; }
   el.innerHTML = posts.map(p=>`
-    <div class="post">
+    <div class="item">
       <div class="meta">
-        ${p.pinned?'<span class="pin">📌 Ghim</span>':''}
-        <span class="chip">${TYPES[p.type]||p.type}</span>
-        ${p.important?'<span class="chip red">Quan trọng</span>':''}
-        ${p.unread?'<span class="chip gray">Chưa đọc</span>':'<span class="chip">Đã đọc</span>'}
-        ${p.category_name?`<span class="chip" style="background:${p.category_color||'#eef2ff'}22;color:${p.category_color||'#1d4ed8'}">${esc(p.category_name)}</span>`:''}
+        ${p.pinned?`<span class="chip accent">${svg('pin')}Ghim</span>`:''}
+        <span class="chip">${NTYPES[p.type]||p.type}</span>
+        ${p.important?`<span class="chip danger">${svg('flag')}Quan trọng</span>`:''}
+        ${p.unread?'<span class="chip">Chưa đọc</span>':'<span class="chip done">Đã đọc</span>'}
+        ${p.category_name?`<span class="chip">${esc(p.category_name)}</span>`:''}
       </div>
       <h3>${esc(p.title)}</h3>
-      <div class="meta">${esc(p.author_name||'')} · ${dt(p.publish_at)} · 👍 ${p.like_count} · 💬 ${p.comment_count}</div>
+      <div class="meta">${esc(p.author_name||'')} · ${dt(p.publish_at)} · ${p.like_count} thích · ${p.comment_count} bình luận</div>
       <div class="acts">
-        <button class="ghost sm" onclick="view(${p.id})">Xem</button>
-        <button class="ghost sm" onclick="toggleLike(${p.id},${p.liked})">${p.liked?'Bỏ thích':'👍 Thích'}</button>
-        ${p.important?`<button class="ghost sm" onclick="confirmRead(${p.id})">Xác nhận đã đọc</button>`:''}
+        <button class="btn secondary sm" onclick="viewPost(${p.id})">Xem</button>
+        <button class="btn ghost sm" onclick="toggleLike(${p.id},${p.liked})">${svg('like')}${p.liked?'Bỏ thích':'Thích'}</button>
+        ${p.important?`<button class="btn ghost sm" onclick="confirmRead(${p.id})">Xác nhận đã đọc</button>`:''}
       </div>
-      <div class="muted" id="detail-${p.id}"></div>
+      <div id="pd-${p.id}"></div>
     </div>`).join('');
 }
-async function view(id){
+async function viewPost(id){
   const j = await (await api('GET','/api/news/'+id)).json();
-  document.getElementById('detail-'+id).innerHTML =
-    '<div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:8px;white-space:pre-wrap">'+esc(j.body||'(không có nội dung)')+'</div>';
+  document.getElementById('pd-'+id).innerHTML = '<div class="detail" style="white-space:pre-wrap">'+esc(j.body||'(không có nội dung)')+'</div>';
   loadFeed();
 }
 async function toggleLike(id,liked){ await api(liked?'DELETE':'POST','/api/news/'+id+'/like'); loadFeed(); }
 async function confirmRead(id){ await api('POST','/api/news/'+id+'/read',{confirm:true}); toast('Đã xác nhận đọc'); loadFeed(); }
 
-// Tự nạp nếu đã có phiên
+/* ===================== CÔNG VIỆC ===================== */
+const TSTATUS={ todo:['Chưa thực hiện','todo'], doing:['Đang thực hiện','doing'], review:['Chờ duyệt','review'], done:['Hoàn thành','done'], cancelled:['Đã hủy','cancelled'] };
+const TPRIO={ low:'Thấp', normal:'Bình thường', high:'Cao', urgent:'Khẩn' };
+function stChip(s,overdue){ if(overdue) return '<span class="chip cancelled">Quá hạn</span>'; const m=TSTATUS[s]||[s,'todo']; return `<span class="chip ${m[1]}">${m[0]}</span>`; }
+
+async function loadUsers(){
+  const sel = document.getElementById('tAssignee'); if(sel.options.length) return;
+  const r = await api('GET','/api/_platform/users');
+  if(!r.ok){ sel.innerHTML=`<option value="${ME.id}">${esc(ME.username)} (tôi)</option>`; return; }
+  const j = await r.json();
+  sel.innerHTML = (j.users||[]).filter(u=>u.is_active).map(u=>`<option value="${u.id}" ${u.id===ME.id?'selected':''}>${esc(u.full_name||u.username)}${u.id===ME.id?' (tôi)':''}</option>`).join('');
+}
+async function loadProjects(){
+  const j = await (await api('GET','/api/tasks/projects')).json();
+  const sel = document.getElementById('tProject'); sel.innerHTML = '<option value="">— không —</option>';
+  (j.projects||[]).forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; sel.appendChild(o); });
+}
+async function createProject(){
+  const name = document.getElementById('tProjName').value.trim(); if(!name) return;
+  const r = await api('POST','/api/tasks/projects',{ name }); const j = await r.json();
+  if(!r.ok){ toast(j.error); return; }
+  document.getElementById('tProjName').value=''; toast('Đã tạo dự án'); loadProjects();
+}
+async function createTask(){
+  const body = { title:tTitle.value, assignee_id:Number(document.getElementById('tAssignee').value||ME.id), priority:tPriority.value, is_important:tImportant.checked };
+  if(tDue.value) body.due_date = tDue.value;
+  if(tProject.value) body.project_id = Number(tProject.value);
+  const cl = tChecklist.value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(cl.length) body.checklist = cl;
+  const r = await api('POST','/api/tasks',body); const j = await r.json();
+  if(!r.ok){ toast(j.error); return; }
+  tTitle.value=''; tChecklist.value=''; tImportant.checked=false; tDue.value='';
+  toast('Đã giao việc '+j.code); loadTasks();
+}
+async function loadTasks(){
+  const scope = document.getElementById('tScope').value;
+  const j = await (await api('GET','/api/tasks?scope='+scope)).json();
+  const el = document.getElementById('tasklist'); const ts = j.tasks||[];
+  if(!ts.length){ el.innerHTML='<p class="empty">Chưa có công việc.</p>'; return; }
+  el.innerHTML = ts.map(t=>`
+    <div class="item">
+      <div class="meta">
+        <span class="mono">${t.code}</span> ${stChip(t.status,t.overdue)}
+        ${t.is_important?`<span class="chip danger">${svg('flag')}Quan trọng</span>`:''}
+        ${t.priority!=='normal'?`<span class="chip">${TPRIO[t.priority]||t.priority}</span>`:''}
+        ${t.project_name?`<span class="chip">${svg('folder')}${esc(t.project_name)}</span>`:''}
+      </div>
+      <h3>${esc(t.title)}</h3>
+      <div class="bar"><i class="${t.progress>=100?'full':''}" style="width:${t.progress}%"></i></div>
+      <div class="meta">Chủ trì: ${esc(t.assignee_name||'—')} · Giao: ${esc(t.assigner_name||'—')}${t.due_date?' · Hạn '+dd(t.due_date):''}${t.check_count?' · '+t.check_done+'/'+t.check_count+' bước':''}</div>
+      <div class="acts"><button class="btn secondary sm" onclick="viewTask(${t.id})">Xem / thao tác</button></div>
+      <div id="td-${t.id}"></div>
+    </div>`).join('');
+}
+async function viewTask(id){
+  const box = document.getElementById('td-'+id);
+  if(box.dataset.open==='1'){ box.innerHTML=''; box.dataset.open='0'; return; }
+  const t = await (await api('GET','/api/tasks/'+id)).json();
+  const p = t.perm||{};
+  let acts = [];
+  if(p.work && t.status==='todo') acts.push(`<button class="btn sm" onclick="tAct(${id},'start')">Bắt đầu</button>`);
+  if(p.work && (t.status==='todo'||t.status==='doing')){
+    acts.push(`<button class="btn secondary sm" onclick="tProgress(${id})">Cập nhật tiến độ</button>`);
+    acts.push(`<button class="btn ok sm" onclick="tSubmit(${id})">Báo cáo kết quả</button>`);
+  }
+  if(p.approve && t.status==='review'){
+    acts.push(`<button class="btn ok sm" onclick="tApprove(${id})">Duyệt: Đạt</button>`);
+    acts.push(`<button class="btn warn sm" onclick="tReturn(${id})">Trả lại</button>`);
+  }
+  if(p.manage && (t.status==='done'||t.status==='cancelled')) acts.push(`<button class="btn secondary sm" onclick="tAct(${id},'reopen')">Mở lại</button>`);
+  if(p.manage && t.status!=='cancelled' && t.status!=='done') acts.push(`<button class="btn ghost sm" onclick="tCancel(${id})">Hủy</button>`);
+  const checks = (t.checklist||[]).map(c=>`<label class="check"><input type="checkbox" ${c.done?'checked':''} onchange="tCheck(${c.id},this.checked)"> ${esc(c.content)}</label>`).join('');
+  const hist = (t.history||[]).map(h=>`<div class="hist">${dt(h.created_at)} · ${esc(h.user_name||'')}: ${esc(h.text||h.action||'')}</div>`).join('');
+  box.innerHTML = `<div class="detail">
+    ${t.description?`<div style="white-space:pre-wrap;margin-bottom:8px">${esc(t.description)}</div>`:''}
+    ${t.result?`<div class="muted" style="margin-bottom:4px"><b>Kết quả:</b> ${esc(t.result)}</div>`:''}
+    ${t.quality?`<div class="muted" style="margin-bottom:4px"><b>Chất lượng:</b> ${t.quality==='dat'?'Đạt':'Không đạt'}${t.quality_note?' — '+esc(t.quality_note):''}</div>`:''}
+    ${checks?`<div style="margin:8px 0"><div class="faint" style="margin-bottom:4px">Các bước thực hiện</div>${checks}</div>`:''}
+    <div class="acts">${acts.join('')||'<span class="faint">Không có thao tác khả dụng ở bước này</span>'}</div>
+    ${hist?`<div style="margin-top:12px"><div class="faint" style="margin-bottom:4px">Lịch sử</div>${hist}</div>`:''}
+  </div>`;
+  box.dataset.open='1';
+}
+async function tAct(id,action,body){
+  const r = await api('POST','/api/tasks/'+id+'/'+action, body||{});
+  const j = await r.json(); if(!r.ok){ toast(j.error||'Lỗi'); return; }
+  toast('Đã cập nhật'); const b=document.getElementById('td-'+id); if(b) b.dataset.open='0'; loadTasks();
+}
+async function tProgress(id){ const s=window.prompt?window.prompt('Tiến độ (%)','70'):'70'; if(s===null)return; const v=Number(s); if(Number.isNaN(v))return; await tAct(id,'progress',{progress:Math.max(0,Math.min(100,v))}); }
+async function tSubmit(id){ const r=window.prompt?window.prompt('Nội dung báo cáo kết quả:',''):''; if(!r||!r.trim())return; await tAct(id,'submit',{result:r}); }
+async function tApprove(id){ await tAct(id,'approve',{quality:'dat',note:'Đạt yêu cầu'}); }
+async function tReturn(id){ const n=window.prompt?window.prompt('Lý do trả lại:',''):''; if(!n||!n.trim())return; await tAct(id,'return',{note:n}); }
+async function tCancel(id){ const n=window.prompt?window.prompt('Lý do hủy:',''):''; if(!n||!n.trim())return; await tAct(id,'cancel',{note:n}); }
+async function tCheck(cid,done){ await api('PUT','/api/tasks/checklist/'+cid,{done}); toast(done?'Đã đánh dấu xong':'Bỏ đánh dấu'); }
+
+/* Tự nạp nếu đã có phiên */
+document.getElementById('loginLogo').innerHTML = svg('building');
 (async()=>{ const r=await api('GET','/api/auth/me'); if(r.ok){ ME=await r.json(); showApp(); } })();
 </script>
 </body>
