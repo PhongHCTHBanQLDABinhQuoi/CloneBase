@@ -100,7 +100,17 @@ pub(super) async fn decorate(svc: &MeetingService, u: &User, m: &MeetingRow, ful
         polls.push(poll_view(svc, &p, u, m).await?);
     }
     full["polls"] = json!(polls);
-    full["conclusion_visible"] = json!(true);
+    let vis = c["concl_visibility"].as_str().unwrap_or("viewers").to_string();
+    let rec_ids: Vec<i64> = recipients.as_array().map(|a| a.iter().filter_map(|x| x.as_i64()).collect()).unwrap_or_default();
+    let see = manage || drafter == Some(u.id) || rec_ids.contains(&u.id)
+        || match vis.as_str() { "restricted" => false, "members" => member || u.can(PERM_VIEW_ALL), _ => true };
+    full["conclusion_visible"] = json!(see);
+    if !see {
+        full["conclusions"] = json!([]);
+        full["conclusion_notice"] = Value::Null;
+    } else if status != "approved" && !manage && drafter != Some(u.id) && !is_chair(u, m) {
+        full["conclusion_notice"] = Value::Null; // bản tổng hợp chưa phê duyệt chỉ người tổ chức xem
+    }
     full["conclusion"] = json!({
         "status": status, "status_label": concl_label(&status), "drafter_id": drafter, "drafter_name": dn,
         "submitted_at": c["concl_submitted_at"], "approved_at": c["concl_approved_at"], "approved_by_name": an, "return_note": c["concl_return_note"],
@@ -115,7 +125,7 @@ pub(super) async fn decorate(svc: &MeetingService, u: &User, m: &MeetingRow, ful
             "send": manage && status == "approved",
         },
     });
-    full["guests_list"] = json!([]);
+    full["guests_list"] = if manage { json!(sqlx::query("SELECT * FROM mt_guests WHERE meeting_id = ? AND deleted_at IS NULL ORDER BY id").bind(m.id).fetch_all(&svc.db).await?.iter().map(row_json).collect::<Vec<_>>()) } else { json!([]) };
     full["mail_configured"] = json!(false);
     full["templates"] = json!([]);
     if let Some(p) = full.get_mut("perm").and_then(|p| p.as_object_mut()) {
@@ -637,6 +647,207 @@ async fn poll_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
     ok(json!({ "ok": true }))
 }
 
+// ── Quy trình kết luận ───────────────────────────────────────────────────────────────────────
+/// Nội dung kết luận đổi sau khi đã trình/phê duyệt → quay về bước tổng hợp (Node `conclusionChanged`).
+pub(super) async fn conclusion_changed(svc: &MeetingService, mid: i64, actor: i64) {
+    let st: Option<String> = sqlx::query_scalar("SELECT concl_status FROM mt_meetings WHERE id = ?").bind(mid).fetch_optional(&svc.db).await.ok().flatten();
+    if matches!(st.as_deref(), Some(s) if !s.is_empty() && s != "draft") {
+        let _ = sqlx::query("UPDATE mt_meetings SET concl_status = 'draft', concl_approved_at = NULL, concl_approved_by = NULL, updated_at = ? WHERE id = ?").bind(now_str()).bind(mid).execute(&svc.db).await;
+        svc.hist(mid, actor, "conclusion", "nội dung kết luận thay đổi, cần trình chủ trì phê duyệt lại").await;
+    }
+}
+
+async fn concl_state(svc: &MeetingService, mid: i64) -> Result<(String, Option<i64>), Response> {
+    let r: (Option<String>, Option<i64>) = q(sqlx::query_as("SELECT concl_status, concl_drafter_id FROM mt_meetings WHERE id = ?").bind(mid).fetch_one(&svc.db).await)?;
+    Ok((r.0.filter(|x| !x.is_empty()).unwrap_or_else(|| "draft".into()), r.1))
+}
+
+async fn concl_settings(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let m = load_for_item(&svc, &u, id).await?;
+    req_manage(&svc, &u, &m, MANAGE_MSG)?;
+    let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new("UPDATE mt_meetings SET updated_at = ");
+    qb.push_bind(now_str());
+    if b.get("drafter_id").is_some() {
+        qb.push(", concl_drafter_id = ").push_bind(i_of(&b, "drafter_id").filter(|x| *x > 0));
+    }
+    if let Some(v) = b.get("visibility") {
+        let v = v.as_str().unwrap_or("");
+        if !["viewers", "members", "restricted"].contains(&v) {
+            return Err(into_resp(bad("Quyền xem kết luận không hợp lệ")));
+        }
+        qb.push(", concl_visibility = ").push_bind(v.to_string());
+    }
+    if let Some(r) = b.get("recipients") {
+        let mut ids: Vec<i64> = r.as_array().map(|a| a.iter().filter_map(to_i64).collect()).ok_or_else(|| into_resp(bad("Người liên quan không hợp lệ")))?;
+        ids.sort_unstable();
+        ids.dedup();
+        qb.push(", concl_recipients = ").push_bind(serde_json::to_string(&ids).unwrap_or_default());
+    }
+    for (k, max) in [("notice_no", 30usize), ("signer_name", 200), ("invite_no", 30), ("minutes_no", 30)] {
+        if b.get(k).is_some() {
+            let v = s_of(&b, k).unwrap_or_default();
+            if v.chars().count() > max {
+                return Err(into_resp(bad(format!("{k} tối đa {max} ký tự"))));
+            }
+            qb.push(format!(", {k} = ")).push_bind(Some(v).filter(|x| !x.is_empty()));
+        }
+    }
+    if b.get("notice_date").is_some() {
+        let v = s_of(&b, "notice_date").unwrap_or_default();
+        if !v.is_empty() && (v.len() != 10 || parse_ymd(&v).is_none()) {
+            return Err(into_resp(bad("Ngày thông báo không hợp lệ")));
+        }
+        qb.push(", notice_date = ").push_bind(Some(v).filter(|x| !x.is_empty()));
+    }
+    if let Some(v) = b.get("signer_mode") {
+        let v = v.as_str().unwrap_or("");
+        if v != "tl" && v != "gd" {
+            return Err(into_resp(bad("Hình thức ký không hợp lệ")));
+        }
+        qb.push(", signer_mode = ").push_bind(v.to_string());
+    }
+    qb.push(" WHERE id = ").push_bind(m.id);
+    q(qb.build().execute(&svc.db).await)?;
+    svc.hist(m.id, u.id, "conclusion", "cập nhật thiết lập kết luận (người tổng hợp, quyền xem, số văn bản)").await;
+    ok(json!({ "ok": true }))
+}
+
+async fn concl_submit(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let m = load_for_item(&svc, &u, id).await?;
+    let (st, drafter) = concl_state(&svc, m.id).await?;
+    let drafter_eff = drafter.or(m.secretary_id).or(m.created_by);
+    if !svc.can_manage(&u, &m) && drafter_eff != Some(u.id) {
+        return Err(forbid("Chỉ người tổng hợp hoặc người tổ chức trình kết luận"));
+    }
+    if st != "draft" {
+        return Err(into_resp(bad("Kết luận đã được trình hoặc đã phê duyệt")));
+    }
+    let nc: i64 = q(sqlx::query_scalar("SELECT COUNT(*) FROM mt_conclusions WHERE meeting_id = ? AND deleted_at IS NULL").bind(m.id).fetch_one(&svc.db).await)?;
+    if nc == 0 && m.conclusion_notice.as_deref().unwrap_or("").trim().is_empty() {
+        return Err(into_resp(bad("Chưa có nội dung kết luận để trình")));
+    }
+    let now = now_str();
+    q(sqlx::query("UPDATE mt_meetings SET concl_status = 'submitted', concl_submitted_at = ?, concl_return_note = NULL, concl_drafter_id = COALESCE(concl_drafter_id, ?), updated_at = ? WHERE id = ?").bind(&now).bind(u.id).bind(&now).bind(m.id).execute(&svc.db).await)?;
+    svc.hist(m.id, u.id, "conclusion", "trình chủ trì phê duyệt kết luận").await;
+    ok(json!({ "ok": true }))
+}
+
+fn note_of(b: &Value, required: bool) -> Result<Option<String>, Response> {
+    let n = s_of(b, "note").filter(|x| !x.is_empty());
+    if required && n.is_none() {
+        return Err(into_resp(bad("Ý kiến chỉnh sửa là bắt buộc")));
+    }
+    if n.as_ref().map_or(false, |x| x.chars().count() > 2000) {
+        return Err(into_resp(bad("Ghi chú tối đa 2000 ký tự")));
+    }
+    Ok(n)
+}
+
+async fn concl_approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, body: Option<Json<Value>>) -> Out {
+    guard_csrf(&h)?;
+    let m = load_for_item(&svc, &u, id).await?;
+    if !is_chair(&u, &m) && !u.is_admin {
+        return Err(forbid("Chỉ chủ trì cuộc họp phê duyệt kết luận"));
+    }
+    let (st, _) = concl_state(&svc, m.id).await?;
+    if st != "submitted" {
+        return Err(into_resp(bad("Kết luận chưa được trình phê duyệt")));
+    }
+    let note = note_of(&body.map(|j| j.0).unwrap_or(json!({})), false)?;
+    let now = now_str();
+    q(sqlx::query("UPDATE mt_meetings SET concl_status = 'approved', concl_approved_by = ?, concl_approved_at = ?, notice_date = COALESCE(notice_date, ?), updated_at = ? WHERE id = ?").bind(u.id).bind(&now).bind(today_str()).bind(&now).bind(m.id).execute(&svc.db).await)?;
+    svc.hist(m.id, u.id, "conclusion", &format!("phê duyệt kết luận{}", note.map(|n| format!(": {n}")).unwrap_or_default())).await;
+    ok(json!({ "ok": true }))
+}
+
+async fn concl_return(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let m = load_for_item(&svc, &u, id).await?;
+    if !is_chair(&u, &m) && !u.is_admin {
+        return Err(forbid("Chỉ chủ trì cuộc họp trả lại kết luận"));
+    }
+    let (st, _) = concl_state(&svc, m.id).await?;
+    if st != "submitted" {
+        return Err(into_resp(bad("Kết luận chưa được trình phê duyệt")));
+    }
+    let note = note_of(&b, true)?.unwrap_or_default();
+    q(sqlx::query("UPDATE mt_meetings SET concl_status = 'draft', concl_return_note = ?, updated_at = ? WHERE id = ?").bind(&note).bind(now_str()).bind(m.id).execute(&svc.db).await)?;
+    svc.hist(m.id, u.id, "conclusion", &format!("trả lại kết luận để chỉnh sửa: {note}")).await;
+    ok(json!({ "ok": true }))
+}
+
+async fn concl_reopen(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let m = load_for_item(&svc, &u, id).await?;
+    if !is_chair(&u, &m) && !svc.can_manage(&u, &m) {
+        return Err(forbid("Bạn không có quyền"));
+    }
+    let (st, _) = concl_state(&svc, m.id).await?;
+    if st != "approved" {
+        return Err(into_resp(bad("Kết luận chưa được phê duyệt")));
+    }
+    q(sqlx::query("UPDATE mt_meetings SET concl_status = 'draft', concl_approved_at = NULL, concl_approved_by = NULL, updated_at = ? WHERE id = ?").bind(now_str()).bind(m.id).execute(&svc.db).await)?;
+    svc.hist(m.id, u.id, "conclusion", "mở lại kết luận để chỉnh sửa (cần phê duyệt lại)").await;
+    ok(json!({ "ok": true }))
+}
+
+// ── Khách mời ngoài ──────────────────────────────────────────────────────────────────────────
+fn email_ok(e: &str) -> bool {
+    let bad = |c: char| c.is_whitespace() || "@<>()\",;".contains(c);
+    match e.split_once('@') {
+        Some((l, r)) => !l.is_empty() && !l.contains(bad) && !r.contains(bad) && r.contains('.') && !r.starts_with('.') && !r.ends_with('.'),
+        None => false,
+    }
+}
+
+async fn guests_add(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let m = load_for_item(&svc, &u, id).await?;
+    req_manage(&svc, &u, &m, MANAGE_MSG)?;
+    let items = b.get("items").and_then(|v| v.as_array()).ok_or_else(|| into_resp(bad("Danh sách khách mời là bắt buộc")))?;
+    let cut = |v: &Value, k: &str, n: usize| -> String { v.get(k).and_then(|x| x.as_str()).unwrap_or("").trim().chars().take(n).collect() };
+    let mut out: Vec<(String, Option<String>, Option<String>, Option<String>)> = Vec::new();
+    for (i, it) in items.iter().take(200).enumerate() {
+        let name = cut(it, "name", 200);
+        let email = cut(it, "email", 200).to_lowercase();
+        if name.is_empty() && email.is_empty() {
+            continue;
+        }
+        if !email.is_empty() && !email_ok(&email) {
+            return Err(into_resp(bad(format!("Dòng {}: địa chỉ thư không hợp lệ ({email})", i + 1))));
+        }
+        let dup: i64 = q(sqlx::query_scalar("SELECT COUNT(*) FROM mt_guests WHERE meeting_id = ? AND email = ? AND deleted_at IS NULL").bind(m.id).bind(&email).fetch_one(&svc.db).await)?;
+        if !email.is_empty() && (dup > 0 || out.iter().any(|o| o.1.as_deref() == Some(email.as_str()))) {
+            return Err(into_resp(bad(format!("Dòng {}: {email} đã có trong danh sách", i + 1))));
+        }
+        let nz = |s: String| if s.is_empty() { None } else { Some(s) };
+        out.push((if name.is_empty() { email.clone() } else { name }, nz(email), nz(cut(it, "org", 300)), nz(cut(it, "title", 200))));
+    }
+    if out.is_empty() {
+        return Err(into_resp(bad("Danh sách khách mời trống")));
+    }
+    let now = now_str();
+    let n = out.len();
+    for (name, email, org, title) in out {
+        let status = if email.is_some() { "pending" } else { "no_email" };
+        q(sqlx::query("INSERT INTO mt_guests (meeting_id, name, email, org, title, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(m.id).bind(name).bind(email).bind(org).bind(title).bind(status).bind(u.id).bind(&now).bind(&now).execute(&svc.db).await)?;
+    }
+    svc.hist(m.id, u.id, "guests", &format!("thêm {n} khách mời ngoài cơ quan")).await;
+    ok(json!({ "added": n }))
+}
+
+async fn guest_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(gid): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let mid: i64 = q(sqlx::query_scalar("SELECT meeting_id FROM mt_guests WHERE id = ? AND deleted_at IS NULL").bind(gid).fetch_optional(&svc.db).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy khách mời")))?;
+    let m = load_for_item(&svc, &u, mid).await?;
+    req_manage(&svc, &u, &m, MANAGE_MSG)?;
+    q(sqlx::query("UPDATE mt_guests SET deleted_at = ? WHERE id = ?").bind(now_str()).bind(gid).execute(&svc.db).await)?;
+    ok(json!({ "ok": true }))
+}
+
 pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
         .route("/api/meetings/{id}/agenda", post(agenda_create))
@@ -651,6 +862,13 @@ pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/meetings/polls/{pid}/vote", post(poll_vote))
         .route("/api/meetings/polls/{pid}/close", post(poll_close))
         .route("/api/meetings/polls/{pid}/reopen", post(poll_reopen))
+        .route("/api/meetings/{id}/conclusion/settings", put(concl_settings))
+        .route("/api/meetings/{id}/conclusion/submit", post(concl_submit))
+        .route("/api/meetings/{id}/conclusion/approve", post(concl_approve))
+        .route("/api/meetings/{id}/conclusion/return", post(concl_return))
+        .route("/api/meetings/{id}/conclusion/reopen", post(concl_reopen))
+        .route("/api/meetings/{id}/guests", post(guests_add))
+        .route("/api/meetings/guests/{gid}", axum::routing::delete(guest_delete))
         .route("/api/meetings/{id}/my-note", put(my_note))
         .route("/api/meetings/{id}/notes", post(note_create))
         .route("/api/meetings/notes/{nid}", put(note_update).delete(note_delete))

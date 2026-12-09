@@ -1815,8 +1815,10 @@ async fn minutes(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     if let Some(v) = get_str(&b, "conclusion_notice", 50000, "conclusion_notice", false).map_err(|x| into_resp(bad(x)))? { d.push(("conclusion_notice", v)); }
     let t = now_str();
     let extra = [("minutes_by", Val::Int(u.id)), ("minutes_at", Val::Str(t.clone())), ("updated_at", Val::Str(t))];
-    // TODO(ext): `conclusionChanged` (đồng bộ quy trình kết luận đợt 3) khi đổi conclusion_notice.
     q(update_row(&svc.db, "mt_meetings", m.id, &d, &extra).await)?;
+    if matches!(val_of(&d, "conclusion_notice"), Some(Val::Str(n)) if Some(n.as_str()) != m.conclusion_notice.as_deref()) {
+        ext::conclusion_changed(&svc, m.id, u.id).await;
+    }
     let only_notice = val_of(&d, "conclusion_notice").is_some() && val_of(&d, "minutes").is_none();
     svc.hist(m.id, u.id, "minutes", if only_notice { "cập nhật nội dung thông báo kết luận" } else { "cập nhật biên bản cuộc họp" }).await;
     // TODO(hạ tầng): files.attach(file_ids,'meeting_minutes'), notify nếu body.notify, audit.log('meeting.minutes').
@@ -1875,6 +1877,7 @@ async fn conclusion_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
         .execute(&svc.db)
         .await)?;
     svc.hist(m.id, u.id, "conclusion", &format!("thêm kết luận: {}", content.chars().take(200).collect::<String>())).await;
+    ext::conclusion_changed(&svc, m.id, u.id).await;
     ok(json!({"id": r.last_insert_rowid(), "task_id": Value::Null}))
 }
 
@@ -1901,6 +1904,9 @@ async fn conclusion_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
     let (c, m) = load_conclusion(&svc, &u, cid).await?;
     let d = validate_conclusion(&b, true).map_err(|x| into_resp(bad(x)))?;
     q(update_row(&svc.db, "mt_conclusions", c.id, &d, &[("updated_at", Val::Str(now_str()))]).await)?;
+    if str_of(&d, "content").map_or(false, |n| n != c.content) {
+        ext::conclusion_changed(&svc, m.id, u.id).await;
+    }
     let text = str_of(&d, "content").unwrap_or(c.content);
     svc.hist(m.id, u.id, "conclusion", &format!("sửa kết luận: {}", text.chars().take(200).collect::<String>())).await;
     ok(json!({"ok": true}))
@@ -1912,6 +1918,7 @@ async fn conclusion_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
         return Err(into_resp(bad("Kết luận đã giao việc — hãy hủy công việc liên kết trước")));
     }
     q(update_row(&svc.db, "mt_conclusions", c.id, &[], &[("deleted_at", Val::Str(now_str()))]).await)?;
+    ext::conclusion_changed(&svc, m.id, u.id).await;
     svc.hist(m.id, u.id, "conclusion", &format!("xóa kết luận: {}", c.content.chars().take(200).collect::<String>())).await;
     ok(json!({"ok": true}))
 }
