@@ -56,5 +56,5 @@ try {
 }
 
 Write-Output $resp
-if ($resp -match 'HTTP:200') { Write-Output "OK — da day nguon '$Title' len NotebookLM." }
+if ($resp -match 'HTTP:200') { Write-Output "OK - da day nguon '$Title' len NotebookLM." }
 else { Write-Error "That bai khi day NotebookLM (xem phan hoi tren)."; exit 4 }
