@@ -1,0 +1,19 @@
+# Bộ đặc tả & Mockup UI theo cảm hứng Lark — CloneBase (`platform-rust`)
+
+> Tài liệu thiết kế sản phẩm và giao diện tĩnh cho các phân hệ non-PII của `bql-platform`, tuân thủ ranh giới bảo mật tại [`../song-song/ANTIGRAVITY-thiet-ke.md`](../song-song/ANTIGRAVITY-thiet-ke.md) và hệ thống thiết kế [`../../DESIGN.md`](../../DESIGN.md).
+
+## Danh mục tài liệu & Mockup
+
+| Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
+|---|---|---|---|
+| **Đề xuất – Phê duyệt** | [requests-approval.md](requests-approval.md) | [requests-approval.html](../../mockups/requests-approval.html) | Inbox 4 góc nhìn, Ủy quyền thay mặt, CC theo mốc & điều kiện, Rẽ nhánh AND/OR + Song song, Nhắc hạn SLA + Duyệt nhanh, E-Sign nội bộ |
+| **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
+| **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
+| **Bảng dữ liệu** | [tables.md](tables.md) | [tables.html](../../mockups/tables.html) | Đa góc nhìn (Grid / Kanban / Gallery / Calendar / Form), Cột Link / Lookup / Rollup, Inline edit, ACL cấp cột & góc nhìn (chỉ non-PII) |
+
+## Quy ước chung trong bộ mockup
+
+- **App shell thống nhất:** Thanh bên trái nền `--brand` (`#0f172a`), màu nhấn `--accent` (`#0369a1`), nền `--bg` (`#f1f5f9`), thẻ `--surface` (`#ffffff`), viền `--border` (`#e2e8f0`).
+- **Typography & Icon:** Phông `Be Vietnam Pro` (fallback `Segoe UI`, `system-ui`), `ui-monospace` cho mã phiếu/số tiền/mã hiệu. Toàn bộ icon dùng SVG nét (`stroke-width: 1.75–2`, `currentColor`), không dùng emoji, không gradient.
+- **Tương tác thử nghiệm:** Mỗi tệp HTML chạy độc lập khi mở trực tiếp bằng trình duyệt (chuyển tab, lọc danh sách, chuyển góc nhìn, xem ngăn chi tiết / drawer / modal mẫu) bằng JS nội bộ thuần, không gọi mạng ngoài (trừ `@import` Google Fonts có fallback hệ thống).
+- **Đề xuất mở rộng `DESIGN.md`:** Toàn bộ biến CSS hoặc thành phần mới phát sinh khi dựng mockup (ví dụ: `--nav-item-active`, `--split-pane`, `.timeline-step`, `.kanban-col`, `.thread-panel`, `.freebusy-grid`) đều được ghi chú thành mục **"Đề xuất bổ sung cho DESIGN.md"** ở cuối từng tệp HTML để AI chính xem xét gộp vào `platform-rust/DESIGN.md`.

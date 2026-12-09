@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tin nhắn &amp; Cộng tác (Lark Messenger) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      /* === DESIGN.md tokens === */
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      /* === Đề xuất bổ sung DESIGN.md === */
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: none; box-shadow: var(--focus-ring);
+    }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s3); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft);
+      padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; min-height: 40px; transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 600;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+    .nav-badge {
+      margin-left: auto; background: var(--accent); color: var(--accent-ink);
+      font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill);
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 6px 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: var(--r-pill);
+      font-size: 13px; color: var(--ink-soft);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s4) var(--s6);
+      display: flex; flex-direction: column; gap: var(--s4);
+      max-width: 1440px; width: 100%;
+    }
+
+    /* === Messenger 3-Pane Workspace === */
+    .chat-workspace {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr) 330px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--sh-1);
+      min-height: 680px;
+      overflow: hidden;
+    }
+    .chat-workspace.no-thread {
+      grid-template-columns: 290px minmax(0, 1fr);
+    }
+
+    .conv-pane {
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      background: var(--surface-2);
+    }
+    .conv-head {
+      padding: var(--s3); border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: var(--s2); background: var(--surface);
+    }
+    .filter-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+    .pill-btn {
+      padding: 4px 9px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--ink-soft); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .conv-group-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint);
+      padding: var(--s3) var(--s3) var(--s1);
+    }
+    .conv-item {
+      width: 100%; text-align: left; background: transparent; border: none;
+      border-bottom: 1px solid var(--border); padding: var(--s3);
+      display: flex; gap: var(--s2); align-items: flex-start; cursor: pointer;
+    }
+    .conv-item:hover { background: var(--surface); }
+    .conv-item.active {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding-left: calc(var(--s3) - 3px);
+    }
+    .avatar-circle {
+      width: 34px; height: 34px; border-radius: var(--r-pill);
+      background: var(--brand); color: var(--brand-ink);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .avatar-circle.accent { background: var(--accent); color: var(--accent-ink); }
+    .conv-body { min-width: 0; flex: 1; }
+    .conv-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .conv-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv-preview { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    /* === Center Chat Pane === */
+    .stream-pane {
+      display: flex; flex-direction: column; min-width: 0; background: var(--surface);
+    }
+    .stream-header {
+      padding: var(--s3) var(--s4);
+      border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: var(--s2);
+    }
+    .stream-title-row {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap;
+    }
+    .channel-tabs {
+      display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap;
+    }
+    .ch-tab {
+      padding: 5px 10px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: transparent;
+      font-size: 12.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer;
+    }
+    .ch-tab.active {
+      background: var(--accent-soft); color: var(--accent); border-color: var(--border);
+    }
+
+    .pin-bar {
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      padding: 8px var(--s4); display: flex; align-items: center;
+      justify-content: space-between; gap: var(--s2); font-size: 12.5px;
+    }
+
+    .messages-scroll {
+      flex: 1; padding: var(--s4); display: flex; flex-direction: column;
+      gap: var(--s4); overflow-y: auto; max-height: 520px;
+    }
+    .msg-block { display: flex; gap: var(--s3); align-items: flex-start; }
+    .msg-content { flex: 1; min-width: 0; }
+    .msg-meta { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .msg-author { font-weight: 700; font-size: 13.5px; }
+    .msg-time { font-size: 12px; color: var(--ink-faint); }
+    .msg-text { margin-top: 4px; color: var(--ink); }
+    .mention {
+      background: var(--accent-soft); color: var(--accent);
+      padding: 1px 6px; border-radius: var(--r-sm); font-weight: 600;
+    }
+
+    .msg-actions {
+      display: flex; align-items: center; gap: var(--s2); margin-top: 6px; flex-wrap: wrap;
+    }
+    .react-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 12px; color: var(--ink-soft); cursor: pointer;
+    }
+    .react-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .thread-link {
+      font-size: 12px; font-weight: 600; color: var(--accent);
+      background: var(--accent-soft); border: none; border-radius: var(--r-sm);
+      padding: 3px 9px; cursor: pointer;
+    }
+
+    /* Interactive Card inside Chat */
+    .chat-card {
+      margin-top: 6px;
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      padding: var(--s3) var(--s4);
+      max-width: 520px;
+    }
+    .chat-card.ok { border-left-color: var(--ok); }
+    .chat-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+      font-weight: 700; font-size: 13.5px;
+    }
+    .chat-card-kv {
+      display: grid; grid-template-columns: 120px 1fr; gap: 4px 8px;
+      margin: var(--s2) 0 var(--s3); font-size: 12.5px;
+    }
+    .kv-k { color: var(--ink-soft); }
+    .kv-v { font-weight: 600; }
+
+    /* Composer */
+    .composer {
+      border-top: 1px solid var(--border); padding: var(--s3) var(--s4);
+      background: var(--surface-2); display: flex; flex-direction: column; gap: var(--s2);
+    }
+    .composer-row { display: flex; gap: var(--s2); align-items: flex-end; }
+
+    /* === Thread Panel === */
+    .thread-pane {
+      border-left: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex; flex-direction: column;
+    }
+    .thread-head {
+      padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border);
+      background: var(--surface); display: flex; align-items: center; justify-content: space-between;
+    }
+    .thread-body {
+      flex: 1; padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s3);
+      overflow-y: auto; max-height: 520px;
+    }
+    .thread-reply-box {
+      padding: var(--s3); border-top: 1px solid var(--border); background: var(--surface);
+      display: flex; flex-direction: column; gap: var(--s2);
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .field-group label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .textarea {
+      width: 100%; padding: 8px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      background: var(--surface); min-height: 36px;
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s4);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s2);
+    }
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .proposal-list li { margin-bottom: 4px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1180px) {
+      .chat-workspace { grid-template-columns: 250px minmax(0, 1fr); }
+      .thread-pane { grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--border); }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .chat-workspace { grid-template-columns: 1fr; }
+      .conv-pane { border-right: none; border-bottom: 1px solid var(--border); max-height: 260px; overflow-y: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Cộng tác &amp; Điều hành</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+          <a class="nav-item" href="meetings.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Cuộc họp</span>
+          </a>
+          <a class="nav-item active" href="chat.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Tin nhắn</span>
+            <span class="nav-badge">4</span>
+          </a>
+          <a class="nav-item" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Tin nhắn &amp; Cộng tác</h1>
+          <span class="badge accent">Lark Messenger</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-chip">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Nguyễn Văn Minh · Phòng HCTH</span>
+          </span>
+          <button type="button" class="btn secondary" id="btn-assistant">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+            <span>Tóm tắt buổi sáng</span>
+          </button>
+          <button type="button" class="btn" id="btn-new-chat">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Nhóm mới</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <section class="chat-workspace" id="chat-workspace">
+          <!-- CỘT 1: DANH SÁCH HỘI THOẠI -->
+          <div class="conv-pane">
+            <div class="conv-head">
+              <div class="field-group">
+                <label for="chat-search">Tìm hội thoại hoặc nội dung tin</label>
+                <input id="chat-search" class="input" type="text" placeholder="Nhập từ khóa..." />
+              </div>
+              <div class="filter-pills">
+                <button type="button" class="pill-btn active" data-filter="all">Tất cả</button>
+                <button type="button" class="pill-btn" data-filter="unread">Chưa đọc (4)</button>
+                <button type="button" class="pill-btn" data-filter="mention">@Nhắc tôi</button>
+              </div>
+            </div>
+
+            <div style="overflow-y:auto;flex:1">
+              <div class="conv-group-title">Đã ghim</div>
+              <button type="button" class="conv-item active" data-conv="da-a">
+                <div class="avatar-circle accent">DA</div>
+                <div class="conv-body">
+                  <div class="conv-row">
+                    <span class="conv-name">Nhóm Dự án Hạ tầng A</span>
+                    <span class="badge info">3</span>
+                  </div>
+                  <div class="conv-preview">@Nguyễn Văn Minh kiểm tra lại dự toán...</div>
+                </div>
+              </button>
+
+              <div class="conv-group-title">Trợ lý &amp; Phê duyệt (Bot)</div>
+              <button type="button" class="conv-item" data-conv="bot">
+                <div class="avatar-circle">TL</div>
+                <div class="conv-body">
+                  <div class="conv-row">
+                    <span class="conv-name">Trợ lý buổi sáng &amp; Duyệt nhanh</span>
+                    <span class="badge warn">1</span>
+                  </div>
+                  <div class="conv-preview">DX-2026-0148 chờ bạn duyệt thay mặt</div>
+                </div>
+              </button>
+
+              <div class="conv-group-title">Phòng ban &amp; Trực tiếp</div>
+              <button type="button" class="conv-item" data-conv="hcth">
+                <div class="avatar-circle">HC</div>
+                <div class="conv-body">
+                  <div class="conv-row">
+                    <span class="conv-name">Phòng Hành chính Tổng hợp</span>
+                    <span class="mono" style="font-size:11px;color:var(--ink-faint)">09:10</span>
+                  </div>
+                  <div class="conv-preview">Đã cập nhật lịch họp tuần 50</div>
+                </div>
+              </button>
+              <button type="button" class="conv-item" data-conv="lan">
+                <div class="avatar-circle">TL</div>
+                <div class="conv-body">
+                  <div class="conv-row">
+                    <span class="conv-name">Trần Thị Lan (Kế toán)</span>
+                    <span class="mono" style="font-size:11px;color:var(--ink-faint)">Hôm qua</span>
+                  </div>
+                  <div class="conv-preview">Nhờ anh duyệt giúp phiếu mua sắm...</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- CỘT 2: LUỒNG TIN NHẮN CHÍNH -->
+          <div class="stream-pane">
+            <div class="stream-header">
+              <div class="stream-title-row">
+                <div>
+                  <strong style="font-size:15.5px" id="ch-title">Nhóm Dự án Hạ tầng A</strong>
+                  <span class="badge neutral" style="margin-left:6px">12 thành viên · Kênh nội bộ</span>
+                </div>
+                <div style="display:flex;gap:var(--s2);flex-wrap:wrap">
+                  <button type="button" class="btn secondary sm" id="btn-toggle-thread">Ẩn/Hiện Thread</button>
+                  <button type="button" class="btn secondary sm" id="btn-webhook-cfg">Webhook kênh</button>
+                </div>
+              </div>
+              <div class="channel-tabs" role="tablist" aria-label="Tab tài nguyên kênh">
+                <button type="button" class="ch-tab active" data-ctab="msg">Tin nhắn</button>
+                <button type="button" class="ch-tab" data-ctab="links">Việc &amp; Đề xuất liên kết (3)</button>
+                <button type="button" class="ch-tab" data-ctab="files">Tệp &amp; Ảnh (8)</button>
+                <button type="button" class="ch-tab" data-ctab="pins">Tin đã ghim (2)</button>
+              </div>
+            </div>
+
+            <div class="pin-bar">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                <svg class="icon" style="width:15px;height:15px;color:var(--accent)" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><strong>Ghim:</strong> Quy trình nộp hồ sơ thanh toán đợt 4 trước 17:00 Thứ Sáu</span>
+              </div>
+              <button type="button" class="btn ghost sm" id="btn-locate-pin">Đi tới tin</button>
+            </div>
+
+            <div class="messages-scroll" id="messages-scroll">
+              <!-- Tin nhắn 1: Thảo luận có Thread -->
+              <div class="msg-block">
+                <div class="avatar-circle">VT</div>
+                <div class="msg-content">
+                  <div class="msg-meta">
+                    <span class="msg-author">Võ Minh Tuấn · Phòng Kỹ thuật</span>
+                    <span class="msg-time">08:45</span>
+                    <span class="badge neutral">Đã gắn vào Tasks #412</span>
+                  </div>
+                  <div class="msg-text">
+                    Nhờ <span class="mention">@Nguyễn Văn Minh</span> và tổ nghiệm thu kiểm tra lại bảng khối lượng gói thầu số 02 trước khi trình Ban Giám đốc phê duyệt dự toán bổ sung.
+                  </div>
+                  <div class="msg-actions">
+                    <button type="button" class="react-chip" data-react="noted">Đã ghi nhận · 2</button>
+                    <button type="button" class="react-chip" data-react="done">Hoàn thành · 1</button>
+                    <button type="button" class="thread-link" id="btn-open-thread">4 phản hồi trong chủ đề (Thread)</button>
+                    <button type="button" class="btn ghost sm" data-msg-act="task">Tạo công việc</button>
+                    <button type="button" class="btn ghost sm" data-msg-act="save">Lưu tin</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tin nhắn 2: Thẻ tương tác từ module Requests -->
+              <div class="msg-block">
+                <div class="avatar-circle accent">BOT</div>
+                <div class="msg-content">
+                  <div class="msg-meta">
+                    <span class="msg-author">Thông báo Đề xuất (Hệ thống)</span>
+                    <span class="msg-time">09:15</span>
+                    <span class="badge warn">Cần xử lý · Ủy quyền thay mặt</span>
+                  </div>
+                  <div class="chat-card" id="approval-card">
+                    <div class="chat-card-head">
+                      <span>DX-2026-0148 · Đề nghị mua sắm thiết bị Q4</span>
+                      <span class="badge warn" id="card-badge">Chờ duyệt</span>
+                    </div>
+                    <div class="chat-card-kv">
+                      <span class="kv-k">Người trình:</span><span class="kv-v">Lê Quốc Bảo (Phòng HCTH)</span>
+                      <span class="kv-k">Tổng dự toán:</span><span class="kv-v mono">12.500.000 đ</span>
+                      <span class="kv-k">Vai trò của bạn:</span><span class="kv-v">Duyệt thay mặt Phụ trách Kế toán</span>
+                      <span class="kv-k">Hạn SLA:</span><span class="kv-v">Còn 2h15m</span>
+                    </div>
+                    <div style="display:flex;gap:var(--s2);flex-wrap:wrap" id="card-actions">
+                      <button type="button" class="btn sm" id="card-approve">Duyệt nhanh</button>
+                      <button type="button" class="btn secondary sm" id="card-detail">Mở phiếu chi tiết</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tin nhắn 3: Trợ lý buổi sáng -->
+              <div class="msg-block">
+                <div class="avatar-circle">TL</div>
+                <div class="msg-content">
+                  <div class="msg-meta">
+                    <span class="msg-author">Trợ lý buổi sáng (Assistant)</span>
+                    <span class="msg-time">07:30</span>
+                    <span class="badge info">Riêng tư · Chỉ bạn xem</span>
+                  </div>
+                  <div class="chat-card ok">
+                    <div class="chat-card-head">
+                      <span>Tổng hợp đầu ngày · Thứ Tư 09/12/2026</span>
+                      <span class="badge ok">Tự động</span>
+                    </div>
+                    <div class="chat-card-kv">
+                      <span class="kv-k">Đề xuất chờ duyệt:</span><span class="kv-v">3 phiếu (1 quá hạn SLA)</span>
+                      <span class="kv-k">Công việc hôm nay:</span><span class="kv-v">2 việc đến hạn trong ngày</span>
+                      <span class="kv-k">Lịch họp:</span><span class="kv-v">09:00 Kế hoạch đầu tư công Q4</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer">
+              <div class="field-group">
+                <label for="chat-input">Soạn tin nhắn tới Nhóm Dự án Hạ tầng A</label>
+                <div class="composer-row">
+                  <input id="chat-input" class="input" type="text" placeholder="Nhập tin nhắn, gõ @ để nhắc thành viên..." />
+                  <button type="button" class="btn secondary" id="btn-poll">Bình chọn</button>
+                  <button type="button" class="btn" id="btn-send-msg">Gửi</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CỘT 3: NGĂN THREAD SONG SONG -->
+          <aside class="thread-pane" id="thread-pane" aria-label="Chủ đề thảo luận">
+            <div class="thread-head">
+              <div>
+                <strong style="font-size:14px">Chủ đề (Thread)</strong>
+                <div style="font-size:12px;color:var(--ink-soft)">4 phản hồi · không làm trôi kênh chính</div>
+              </div>
+              <button type="button" class="btn ghost sm" id="btn-close-thread" aria-label="Đóng ngăn chủ đề">Đóng</button>
+            </div>
+            <div class="thread-body" id="thread-body">
+              <div style="padding-bottom:var(--s2);border-bottom:1px solid var(--border)">
+                <div class="msg-meta"><span class="msg-author">Võ Minh Tuấn</span><span class="msg-time">08:45</span></div>
+                <div class="msg-text" style="font-size:13px">Kiểm tra lại bảng khối lượng gói thầu số 02 trước khi trình Ban Giám đốc...</div>
+              </div>
+              <div>
+                <div class="msg-meta"><span class="msg-author">Đặng Thu Hà</span><span class="msg-time">08:52</span></div>
+                <div class="msg-text" style="font-size:13px">Em đã đối chiếu phụ lục 2 với bảng dữ liệu nhà thầu, khớp đơn giá rồi ạ.</div>
+              </div>
+              <div>
+                <div class="msg-meta"><span class="msg-author">Nguyễn Văn Minh</span><span class="msg-time">09:01</span></div>
+                <div class="msg-text" style="font-size:13px">Cảm ơn Hà, đã gắn vào công việc <span class="mono">#412</span> để theo dõi tiến độ.</div>
+              </div>
+            </div>
+            <div class="thread-reply-box">
+              <div class="field-group">
+                <label for="thread-input">Trả lời trong chủ đề</label>
+                <input id="thread-input" class="input" type="text" placeholder="Nhập phản hồi..." />
+              </div>
+              <button type="button" class="btn sm" id="btn-send-thread">Gửi phản hồi</button>
+            </div>
+          </aside>
+        </section>
+
+        <!-- Đề xuất bổ sung DESIGN.md -->
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Chat)</div>
+          <ul class="proposal-list">
+            <li><strong>Bố cục 3 cột hội thoại:</strong> <code>.chat-workspace</code> (danh sách hội thoại 290px + khung chat co giãn + ngăn <code>.thread-pane</code> 330px có thể đóng/mở).</li>
+            <li><strong>Thẻ tương tác trong luồng tin:</strong> <code>.chat-card</code> (nền <code>--surface-2</code>, viền trái ngữ nghĩa, lưới key-value <code>.chat-card-kv</code>) và chip phản hồi <code>.react-chip</code>.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let timer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      const ws = document.getElementById('chat-workspace');
+      const threadPane = document.getElementById('thread-pane');
+      function toggleThread(show) {
+        const next = show !== undefined ? show : threadPane.classList.contains('hidden');
+        threadPane.classList.toggle('hidden', !next);
+        ws.classList.toggle('no-thread', !next);
+      }
+      document.getElementById('btn-toggle-thread').addEventListener('click', () => toggleThread());
+      document.getElementById('btn-open-thread').addEventListener('click', () => toggleThread(true));
+      document.getElementById('btn-close-thread').addEventListener('click', () => toggleThread(false));
+
+      // Duyệt nhanh trên thẻ Chat Card
+      document.getElementById('card-approve').addEventListener('click', () => {
+        const card = document.getElementById('approval-card');
+        card.classList.add('ok');
+        const badge = document.getElementById('card-badge');
+        badge.className = 'badge ok';
+        badge.textContent = 'Đã duyệt thay mặt';
+        document.getElementById('card-actions').innerHTML =
+          '<span style="font-size:12.5px;color:var(--ok);font-weight:600">Đã duyệt bởi Nguyễn Văn Minh (Thay mặt Phụ trách Kế toán) · Cập nhật đồng bộ sang Đề xuất</span>';
+        showToast('Đã duyệt DX-2026-0148 ngay từ thẻ Chat');
+      });
+      document.getElementById('card-detail').addEventListener('click', () => {
+        window.location.href = 'requests-approval.html';
+      });
+
+      // Gửi tin nhắn & trả lời Thread mô phỏng
+      document.getElementById('btn-send-msg').addEventListener('click', () => {
+        const inp = document.getElementById('chat-input');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        const box = document.getElementById('messages-scroll');
+        const div = document.createElement('div');
+        div.className = 'msg-block';
+        div.innerHTML = '<div class="avatar-circle accent">NM</div><div class="msg-content"><div class="msg-meta"><span class="msg-author">Nguyễn Văn Minh · Phòng HCTH</span><span class="msg-time">Vừa xong</span></div><div class="msg-text"></div></div>';
+        div.querySelector('.msg-text').textContent = txt;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        inp.value = '';
+      });
+
+      document.getElementById('btn-send-thread').addEventListener('click', () => {
+        const inp = document.getElementById('thread-input');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        const tb = document.getElementById('thread-body');
+        const div = document.createElement('div');
+        div.innerHTML = '<div class="msg-meta"><span class="msg-author">Nguyễn Văn Minh</span><span class="msg-time">Vừa xong</span></div><div class="msg-text" style="font-size:13px"></div>';
+        div.querySelector('.msg-text').textContent = txt;
+        tb.appendChild(div);
+        tb.scrollTop = tb.scrollHeight;
+        inp.value = '';
+      });
+
+      document.querySelectorAll('.conv-item').forEach(c => {
+        c.addEventListener('click', () => {
+          document.querySelectorAll('.conv-item').forEach(x => x.classList.remove('active'));
+          c.classList.add('active');
+          document.getElementById('ch-title').textContent = c.querySelector('.conv-name').textContent;
+        });
+      });
+      document.querySelectorAll('.ch-tab').forEach(t => {
+        t.addEventListener('click', () => {
+          document.querySelectorAll('.ch-tab').forEach(x => x.classList.remove('active'));
+          t.classList.add('active');
+          showToast('Tab kênh: ' + t.textContent);
+        });
+      });
+      document.querySelectorAll('.pill-btn').forEach(p => {
+        p.addEventListener('click', () => {
+          document.querySelectorAll('.pill-btn').forEach(x => x.classList.remove('active'));
+          p.classList.add('active');
+        });
+      });
+      document.querySelectorAll('[data-react]').forEach(r => r.addEventListener('click', () => showToast('Đã thả phản hồi')));
+      document.querySelectorAll('[data-msg-act]').forEach(b => b.addEventListener('click', () => showToast(b.dataset.msgAct === 'task' ? 'Mở tạo Công việc gắn liên kết tin nhắn này' : 'Đã lưu vào mục Tin đã lưu')));
+      document.getElementById('btn-assistant').addEventListener('click', () => showToast('Đã làm mới tóm tắt buổi sáng từ Tasks, Requests & Meetings'));
+      document.getElementById('btn-new-chat').addEventListener('click', () => showToast('Mở hộp thoại tạo hội thoại / kênh mới'));
+      document.getElementById('btn-webhook-cfg').addEventListener('click', () => showToast('Cấu hình Webhook nhận thông báo vào kênh'));
+      document.getElementById('btn-poll').addEventListener('click', () => showToast('Mở tạo bình chọn nhanh trong nhóm'));
+      document.getElementById('btn-locate-pin').addEventListener('click', () => showToast('Định vị tới tin nhắn đã ghim'));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm bố cục 3 cột .chat-workspace (sidebar hội thoại + luồng tin + ngăn Thread đóng/mở).
+2. Thêm thẻ tương tác .chat-card với .chat-card-kv và chip phản hồi .react-chip.
+-->

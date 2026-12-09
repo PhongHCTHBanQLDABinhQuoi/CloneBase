@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng dữ liệu đa chiều (Lark Base) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      /* === DESIGN.md tokens === */
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      /* === Đề xuất bổ sung DESIGN.md === */
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none; box-shadow: var(--focus-ring);
+    }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s3); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft);
+      padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; min-height: 40px; transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 600;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 6px 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: var(--r-pill);
+      font-size: 13px; color: var(--ink-soft);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s5) var(--s6);
+      display: flex; flex-direction: column; gap: var(--s4);
+      max-width: 1440px; width: 100%;
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3);
+    }
+
+    .pii-guard-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s3); padding: var(--s3) var(--s4);
+      background: var(--warn-soft); border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--warn); border-radius: var(--r);
+      font-size: 13px; flex-wrap: wrap;
+    }
+
+    /* === View Switcher & Toolbar === */
+    .base-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s3); flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: var(--s3) var(--s4);
+      box-shadow: var(--sh-1);
+    }
+    .view-switcher { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .view-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--ink-soft); font-size: 13px; font-weight: 600; cursor: pointer;
+      min-height: 36px;
+    }
+    .view-btn.active {
+      background: var(--accent-soft); color: var(--accent); border-color: var(--accent);
+    }
+
+    /* === Grid View === */
+    .grid-wrap {
+      width: 100%; overflow-x: auto;
+      border: 1px solid var(--border); border-radius: var(--r);
+      background: var(--surface); box-shadow: var(--sh-1);
+    }
+    table.bitable {
+      width: 100%; border-collapse: collapse; min-width: 960px; font-size: 13px;
+    }
+    table.bitable th, table.bitable td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      text-align: left; vertical-align: middle;
+    }
+    table.bitable th {
+      background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--ink-soft);
+    }
+    table.bitable th:last-child, table.bitable td:last-child { border-right: none; }
+    table.bitable tfoot td {
+      background: var(--surface-2); font-weight: 700; border-bottom: none;
+    }
+    .col-type-tag {
+      display: inline-block; margin-left: 4px; padding: 1px 6px;
+      border-radius: var(--r-sm); background: var(--surface);
+      border: 1px solid var(--border); font-size: 10.5px; color: var(--ink-faint);
+    }
+    .num { text-align: right; font-family: var(--mono); }
+    .cell-edit {
+      width: 100%; border: 1px solid transparent; background: transparent;
+      padding: 3px 6px; border-radius: var(--r-sm); cursor: pointer; text-align: left;
+    }
+    .cell-edit:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .acl-locked { color: var(--ink-soft); font-style: italic; }
+
+    /* === Kanban View === */
+    .kanban-board {
+      display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr));
+      gap: var(--s3); overflow-x: auto;
+    }
+    .kanban-col {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: var(--s3);
+      display: flex; flex-direction: column; gap: var(--s2); min-height: 360px;
+    }
+    .kanban-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: var(--s2); border-bottom: 1px solid var(--border);
+      font-weight: 700; font-size: 13px;
+    }
+    .kanban-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r-sm); padding: var(--s3);
+      box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 6px;
+      cursor: pointer;
+    }
+    .kanban-card:hover { border-color: var(--accent); }
+
+    /* === Calendar View === */
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(5, minmax(140px, 1fr));
+      gap: var(--s2); overflow-x: auto;
+    }
+    .cal-day {
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      background: var(--surface-2); padding: var(--s2); min-height: 140px;
+    }
+    .cal-chip {
+      margin-top: 6px; padding: 6px 8px; border-radius: var(--r-sm);
+      background: var(--accent-soft); border-left: 3px solid var(--accent);
+      font-size: 12px; font-weight: 600;
+    }
+
+    /* === Form View === */
+    .form-preview-grid {
+      display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+      gap: var(--s4); align-items: start;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--s3); }
+    .field-group label { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select, .textarea {
+      width: 100%; padding: 8px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      background: var(--surface); min-height: 38px;
+    }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .proposal-list li { margin-bottom: 4px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1100px) {
+      .kanban-board { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+      .form-preview-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .kanban-board, .cal-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Cộng tác &amp; Điều hành</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+          <a class="nav-item" href="meetings.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Cuộc họp</span>
+          </a>
+          <a class="nav-item" href="chat.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Tin nhắn</span>
+          </a>
+          <a class="nav-item active" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Bảng dữ liệu: Danh mục Gói thầu &amp; Hợp đồng</h1>
+          <span class="badge accent">Lark Base</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-chip">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Nguyễn Văn Minh · Biên tập viên bảng</span>
+          </span>
+          <button type="button" class="btn secondary" id="btn-import-xlsx">Nhập Excel (.xlsx)</button>
+          <button type="button" class="btn secondary" id="btn-export-xlsx">Xuất Excel</button>
+          <button type="button" class="btn" id="btn-add-row">+ Thêm dòng</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="pii-guard-banner">
+          <div>
+            <strong>Phạm vi dữ liệu dùng chung (Non-PII):</strong> Bảng dữ liệu chỉ dùng cho danh mục gói thầu, nhà thầu, thiết bị, văn phòng phẩm. Không nhập CCCD công dân, hồ sơ bồi thường hay bảng lương vào đây.
+          </div>
+          <span class="badge neutral">Liên kết nguồn: Đề xuất &amp; Automation</span>
+        </div>
+
+        <!-- Thanh chuyển góc nhìn -->
+        <div class="base-toolbar">
+          <div class="view-switcher" role="tablist" aria-label="Góc nhìn bảng dữ liệu">
+            <button type="button" class="view-btn active" data-view="grid">Bảng tính (Grid)</button>
+            <button type="button" class="view-btn" data-view="kanban">Bảng thẻ (Kanban)</button>
+            <button type="button" class="view-btn" data-view="calendar">Lịch hạn bàn giao</button>
+            <button type="button" class="view-btn" data-view="form">Biểu mẫu nhập (Form)</button>
+          </div>
+          <div style="display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap">
+            <span class="badge info">Liên kết Bảng Nhà thầu</span>
+            <button type="button" class="btn secondary sm" id="btn-acl">Phân quyền cột (ACL)</button>
+          </div>
+        </div>
+
+        <!-- VIEW 1: GRID -->
+        <section id="view-grid" class="grid-wrap">
+          <table class="bitable" aria-label="Bảng tính gói thầu">
+            <thead>
+              <tr>
+                <th>Mã gói thầu <span class="col-type-tag">Primary</span></th>
+                <th>Tên gói thầu / đầu mục <span class="col-type-tag">Text</span></th>
+                <th>Nhà thầu thực hiện <span class="col-type-tag">Link</span></th>
+                <th>Số hợp đồng đã ký <span class="col-type-tag">Rollup</span></th>
+                <th>Trạng thái <span class="col-type-tag">Select</span></th>
+                <th class="num">Giá trị hợp đồng (đ) <span class="col-type-tag">Money</span></th>
+                <th>Thuế VAT dự kiến (10%) <span class="col-type-tag">Formula</span></th>
+                <th>Hạn bàn giao <span class="col-type-tag">Date</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">GT-2026-01</td>
+                <td><button type="button" class="cell-edit" data-cell>Cải tạo hệ thống thoát nước tuyến D1</button></td>
+                <td><span class="badge accent">Công ty XD Phương Nam</span></td>
+                <td class="mono">3 HĐ</td>
+                <td><span class="badge info">Đang thi công</span></td>
+                <td class="num">6.400.000.000</td>
+                <td class="num acl-locked">640.000.000</td>
+                <td class="mono">20/12/2026</td>
+              </tr>
+              <tr>
+                <td class="mono">GT-2026-02</td>
+                <td><button type="button" class="cell-edit" data-cell>Tư vấn giám sát công trình hạ tầng khu A</button></td>
+                <td><span class="badge accent">Công ty TV Đông Sài Gòn</span></td>
+                <td class="mono">2 HĐ</td>
+                <td><span class="badge warn">Đang mời thầu</span></td>
+                <td class="num">1.850.000.000</td>
+                <td class="num acl-locked">185.000.000</td>
+                <td class="mono">28/12/2026</td>
+              </tr>
+              <tr>
+                <td class="mono">GT-2026-03</td>
+                <td><button type="button" class="cell-edit" data-cell>Mua sắm trang thiết bị phòng họp trực tuyến</button></td>
+                <td><span class="badge accent">Công ty Thiết bị Việt</span></td>
+                <td class="mono">1 HĐ</td>
+                <td><span class="badge ok">Nghiệm thu</span></td>
+                <td class="num">920.000.000</td>
+                <td class="num acl-locked">92.000.000</td>
+                <td class="mono">15/12/2026</td>
+              </tr>
+              <tr>
+                <td class="mono">GT-2026-04</td>
+                <td><button type="button" class="cell-edit" data-cell>Nâng cấp chiếu sáng công cộng khu dân cư B</button></td>
+                <td><span class="badge accent">Công ty XD Phương Nam</span></td>
+                <td class="mono">3 HĐ</td>
+                <td><span class="badge neutral">Đang chuẩn bị</span></td>
+                <td class="num">5.680.000.000</td>
+                <td class="num acl-locked">568.000.000</td>
+                <td class="mono">10/01/2027</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Tổng: 4 dòng</td>
+                <td colspan="4" style="color:var(--ink-soft);font-weight:500">Thanh tổng hợp cuối bảng (Summary Row) · Công thức <span class="mono">ROUND({Giá trị} * 0.1)</span></td>
+                <td class="num">14.850.000.000</td>
+                <td class="num">1.485.000.000</td>
+                <td>—</td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
+
+        <!-- VIEW 2: KANBAN -->
+        <section id="view-kanban" class="kanban-board hidden">
+          <div class="kanban-col">
+            <div class="kanban-head"><span>Đang chuẩn bị</span><span class="badge neutral">1</span></div>
+            <div class="kanban-card" data-kcard>
+              <span class="mono">GT-2026-04</span>
+              <strong>Nâng cấp chiếu sáng công cộng khu dân cư B</strong>
+              <span class="badge accent">Công ty XD Phương Nam</span>
+              <span class="mono" style="font-size:12px;color:var(--ink-soft)">5.680.000.000 đ · Hạn 10/01</span>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-head"><span>Đang mời thầu</span><span class="badge warn">1</span></div>
+            <div class="kanban-card" data-kcard>
+              <span class="mono">GT-2026-02</span>
+              <strong>Tư vấn giám sát công trình hạ tầng khu A</strong>
+              <span class="badge accent">Công ty TV Đông Sài Gòn</span>
+              <span class="mono" style="font-size:12px;color:var(--ink-soft)">1.850.000.000 đ · Hạn 28/12</span>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-head"><span>Đang thi công</span><span class="badge info">1</span></div>
+            <div class="kanban-card" data-kcard>
+              <span class="mono">GT-2026-01</span>
+              <strong>Cải tạo hệ thống thoát nước tuyến D1</strong>
+              <span class="badge accent">Công ty XD Phương Nam</span>
+              <span class="mono" style="font-size:12px;color:var(--ink-soft)">6.400.000.000 đ · Hạn 20/12</span>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-head"><span>Nghiệm thu</span><span class="badge ok">1</span></div>
+            <div class="kanban-card" data-kcard>
+              <span class="mono">GT-2026-03</span>
+              <strong>Mua sắm trang thiết bị phòng họp trực tuyến</strong>
+              <span class="badge accent">Công ty Thiết bị Việt</span>
+              <span class="mono" style="font-size:12px;color:var(--ink-soft)">920.000.000 đ · Hạn 15/12</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: CALENDAR -->
+        <section id="view-calendar" class="card hidden">
+          <div class="section-label">Lịch hạn bàn giao theo cột Ngày (Tháng 12/2026)</div>
+          <div class="cal-grid">
+            <div class="cal-day">
+              <strong class="mono">15/12</strong>
+              <div class="cal-chip">GT-2026-03 · Thiết bị phòng họp (Nghiệm thu)</div>
+            </div>
+            <div class="cal-day">
+              <strong class="mono">16/12</strong>
+            </div>
+            <div class="cal-day">
+              <strong class="mono">20/12</strong>
+              <div class="cal-chip">GT-2026-01 · Thoát nước tuyến D1</div>
+            </div>
+            <div class="cal-day">
+              <strong class="mono">24/12</strong>
+            </div>
+            <div class="cal-day">
+              <strong class="mono">28/12</strong>
+              <div class="cal-chip">GT-2026-02 · Tư vấn giám sát khu A</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: FORM -->
+        <section id="view-form" class="form-preview-grid hidden">
+          <div class="card">
+            <div class="section-label">Xem trước Biểu mẫu thu thập dữ liệu</div>
+            <div class="field-group">
+              <label for="f-code">Mã gói thầu *</label>
+              <input id="f-code" class="input mono" type="text" value="GT-2026-05" />
+            </div>
+            <div class="field-group">
+              <label for="f-name">Tên gói thầu / đầu mục *</label>
+              <input id="f-name" class="input" type="text" placeholder="Nhập tên gói thầu..." />
+            </div>
+            <div class="field-group">
+              <label for="f-vendor">Nhà thầu thực hiện (Link từ Bảng Nhà thầu)</label>
+              <select id="f-vendor" class="select">
+                <option>Công ty XD Phương Nam</option>
+                <option>Công ty TV Đông Sài Gòn</option>
+                <option>Công ty Thiết bị Việt</option>
+              </select>
+            </div>
+            <button type="button" class="btn" id="btn-submit-form">Gửi bản ghi vào bảng</button>
+          </div>
+          <div class="card">
+            <div class="section-label">Cấu hình chia sẻ công khai</div>
+            <p style="font-size:13px;color:var(--ink-soft);margin-top:0">
+              Đường dẫn công khai (<span class="mono">/api/public/tables/:token</span>) có giới hạn tần suất (rate-limit), không trả về các dòng đã lưu trước đó.
+            </p>
+            <div class="badge ok">Đang bật token chia sẻ · Giới hạn 20 lượt/phút</div>
+          </div>
+        </section>
+
+        <!-- Đề xuất bổ sung DESIGN.md -->
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Tables)</div>
+          <ul class="proposal-list">
+            <li><strong>Thành phần bảng tính đa chiều:</strong> <code>table.bitable</code> (viền ô dọc nhẹ, hàng tổng hợp <code>tfoot</code>, nhãn kiểu cột <code>.col-type-tag</code>) và thanh chuyển góc nhìn <code>.view-switcher</code>.</li>
+            <li><strong>Bảng thẻ Kanban:</strong> <code>.kanban-board</code> + <code>.kanban-col</code> + <code>.kanban-card</code> dùng nền <code>--surface-2</code> và thẻ <code>--surface</code> chuẩn Swiss.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let timer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      const views = {
+        grid: document.getElementById('view-grid'),
+        kanban: document.getElementById('view-kanban'),
+        calendar: document.getElementById('view-calendar'),
+        form: document.getElementById('view-form')
+      };
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          Object.entries(views).forEach(([k, el]) => el.classList.toggle('hidden', k !== btn.dataset.view));
+        });
+      });
+
+      document.querySelectorAll('[data-cell]').forEach(btn => {
+        btn.addEventListener('click', () => showToast('Sửa trực tiếp tại ô (PATCH /api/tables/:id/records/:rid/cell)'));
+      });
+      document.querySelectorAll('[data-kcard]').forEach(card => {
+        card.addEventListener('click', () => showToast('Mở ngăn chi tiết bản ghi & trường Lookup'));
+      });
+      document.getElementById('btn-import-xlsx').addEventListener('click', () => showToast('Mở trình nhập Excel (có bước kiểm thử dry_run)'));
+      document.getElementById('btn-export-xlsx').addEventListener('click', () => showToast('Đang xuất .xlsx theo bộ lọc & cột được phép xem'));
+      document.getElementById('btn-add-row').addEventListener('click', () => showToast('Thêm dòng mới vào bảng dữ liệu'));
+      document.getElementById('btn-acl').addEventListener('click', () => showToast('Phân quyền đọc/ghi theo từng cột & góc nhìn'));
+      document.getElementById('btn-submit-form').addEventListener('click', () => showToast('Đã lưu bản ghi mới & phát sự kiện tables.record.created'));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần bảng tính .bitable (có .col-type-tag và hàng tổng hợp tfoot) và .view-switcher.
+2. Thêm bảng thẻ .kanban-board / .kanban-col / .kanban-card và lịch .cal-grid / .cal-chip.
+-->

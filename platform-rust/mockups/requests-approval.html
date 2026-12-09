@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đề xuất & Phê duyệt (Lark Approval) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      /* === DESIGN.md tokens === */
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      /* === Đề xuất bổ sung DESIGN.md === */
+      --accent-hover: #075985;
+      --danger-hover: #991b1b;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* === App Shell === */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: var(--s5) var(--s3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand-box {
+      padding: 0 var(--s2) var(--s3);
+      border-bottom: 1px solid var(--brand-border);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--brand-ink-soft);
+      margin-top: var(--s1);
+    }
+
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand-ink-soft);
+      padding: 0 var(--s2);
+      margin-bottom: var(--s1);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      padding: 10px var(--s3);
+      border-radius: var(--r-sm);
+      color: var(--brand-ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 40px;
+      transition: background-color 160ms ease;
+    }
+    .nav-item:hover {
+      background: var(--brand-hover);
+      text-decoration: none;
+    }
+    .nav-item.active {
+      background: var(--brand-active);
+      font-weight: 600;
+      border-left: 3px solid var(--accent-soft);
+      padding-left: 9px;
+    }
+    .nav-badge {
+      margin-left: auto;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: var(--r-pill);
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s4);
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      flex-wrap: wrap;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      flex-wrap: wrap;
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s2);
+      padding: 6px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    /* === Buttons & Inputs === */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--s2);
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost {
+      background: transparent;
+      color: var(--ink-soft);
+    }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.danger {
+      background: var(--danger);
+      color: var(--accent-ink);
+    }
+    .btn.danger:hover { background: var(--danger-hover); }
+    .btn.sm {
+      min-height: 32px;
+      padding: 0 10px;
+      font-size: 12.5px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    /* === Workspace Content === */
+    .content-wrap {
+      padding: var(--s5) var(--s6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      max-width: 1440px;
+      width: 100%;
+    }
+
+    .delegation-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      padding: var(--s3) var(--s4);
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--r);
+      color: var(--ink);
+      flex-wrap: wrap;
+    }
+    .delegation-banner-left {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+    }
+
+    .view-tabs {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: var(--s2);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s2);
+      padding: 8px 14px;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-soft);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .tab-btn:hover { background: var(--surface); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--border);
+      box-shadow: var(--sh-1);
+    }
+
+    /* === Split Pane === */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: var(--s4);
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--sh-1);
+      padding: var(--s5);
+    }
+
+    .list-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .list-header {
+      padding: var(--s4);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s3);
+      background: var(--surface);
+    }
+
+    .inbox-pills {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .inbox-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .inbox-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      color: var(--ink);
+      min-height: 38px;
+    }
+    .textarea { min-height: 76px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s2);
+    }
+
+    .req-list {
+      display: flex;
+      flex-direction: column;
+      max-height: 680px;
+      overflow-y: auto;
+    }
+
+    .req-item {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: var(--s4);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background-color 150ms ease;
+    }
+    .req-item:hover { background: var(--surface-2); }
+    .req-item.active {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding-left: calc(var(--s4) - 3px);
+    }
+    .req-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s2);
+    }
+    .req-item-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+    .req-item-meta {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s2);
+      align-items: center;
+    }
+
+    /* === Detail Pane === */
+    .detail-pane {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s5);
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--s4);
+      padding-bottom: var(--s4);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .detail-title {
+      margin: 6px 0 4px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-faint);
+      margin-bottom: var(--s3);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--s3);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: var(--s4);
+    }
+    .meta-cell-label {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .meta-cell-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.data-table th, table.data-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    table.data-table th {
+      background: var(--surface-2);
+      font-weight: 600;
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-family: var(--mono); }
+
+    .file-lock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      padding: var(--s3) var(--s4);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      flex-wrap: wrap;
+    }
+
+    /* === Lark Approval Timeline === */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .tl-step {
+      position: relative;
+      padding-left: 32px;
+      padding-bottom: var(--s4);
+      border-left: 2px solid var(--border);
+      margin-left: 9px;
+    }
+    .tl-step:last-child {
+      border-left-color: transparent;
+      padding-bottom: 0;
+    }
+    .tl-dot {
+      position: absolute;
+      left: -10px;
+      top: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 2px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tl-step.done .tl-dot {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .tl-step.active .tl-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .tl-step.pending .tl-dot {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .tl-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: var(--s3) var(--s4);
+    }
+    .tl-step.active .tl-box {
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: var(--sh-1);
+    }
+    .tl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s2);
+      flex-wrap: wrap;
+    }
+    .tl-title { font-weight: 600; font-size: 13.5px; }
+    .tl-sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+
+    .parallel-branches {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s2);
+      margin-top: var(--s3);
+    }
+    .branch-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: var(--s3);
+    }
+    .branch-card.mine {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cc-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      flex-wrap: wrap;
+      padding: var(--s3) var(--s4);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+    }
+
+    .action-panel {
+      border-top: 1px solid var(--border);
+      padding-top: var(--s4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s3);
+    }
+    .action-grid {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: var(--s3);
+    }
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+    }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      flex-wrap: wrap;
+    }
+
+    /* === Flow Designer Tab === */
+    .flow-layout {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: var(--s4);
+      align-items: start;
+    }
+    .flow-canvas {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s2);
+      padding: var(--s4);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+    .flow-node {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r);
+      padding: var(--s4);
+      box-shadow: var(--sh-1);
+    }
+    .flow-node.highlight {
+      border-color: var(--accent);
+      border-width: 2px;
+    }
+    .flow-node.dimmed {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+    .flow-connector {
+      width: 2px;
+      height: 18px;
+      background: var(--border-strong);
+    }
+    .flow-split {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s3);
+    }
+
+    /* === Proposal Note === */
+    .proposal-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border-strong);
+      margin-top: var(--s4);
+    }
+    .proposal-list {
+      margin: var(--s2) 0 0;
+      padding-left: var(--s5);
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+    .proposal-list li { margin-bottom: 4px; }
+
+    /* === Toast === */
+    .toast {
+      position: fixed;
+      right: var(--s5);
+      bottom: var(--s5);
+      background: var(--ink);
+      color: var(--accent-ink);
+      padding: 10px 16px;
+      border-radius: var(--r-sm);
+      box-shadow: var(--sh-2);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1120px) {
+      .split-layout, .flow-layout {
+        grid-template-columns: 1fr;
+      }
+      .req-list { max-height: 340px; }
+    }
+
+    @media (max-width: 860px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--s3) var(--s4);
+        overflow-x: auto;
+        gap: var(--s3);
+      }
+      .brand-box {
+        border-bottom: none;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--s1);
+      }
+      .nav-item {
+        white-space: nowrap;
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+      .topbar, .content-wrap {
+        padding: var(--s4);
+      }
+      .meta-grid, .parallel-branches, .action-grid, .flow-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Thanh điều hướng trái -->
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Cộng tác & Điều hành</div>
+        <nav class="nav-list">
+          <a class="nav-item active" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+            <span class="nav-badge" id="nav-badge-count">3</span>
+          </a>
+          <a class="nav-item" href="meetings.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Cuộc họp</span>
+          </a>
+          <a class="nav-item" href="chat.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Tin nhắn</span>
+          </a>
+          <a class="nav-item" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Cột nội dung chính -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Đề xuất & Phê duyệt</h1>
+          <span class="badge accent">Lark Approval</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-chip">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Nguyễn Văn Minh · Phòng HCTH</span>
+          </span>
+          <button type="button" class="btn secondary" id="btn-toggle-flow">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 7.4l6.8 9.2"/></svg>
+            <span>Xem luồng động</span>
+          </button>
+          <button type="button" class="btn" id="btn-create-req">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Tạo đề xuất</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- Banner Ủy quyền -->
+        <div class="delegation-banner" role="region" aria-label="Thông tin ủy quyền duyệt">
+          <div class="delegation-banner-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <div>
+              <strong>Ủy quyền đang hiệu lực:</strong> Bạn đang được ủy quyền duyệt thay mặt <strong>Trần Thị Lan (Phụ trách Kế toán)</strong> đến hết ngày <span class="mono">12/12/2026</span>.
+            </div>
+          </div>
+          <span class="badge info">Ghi nhận lịch sử: Thay mặt</span>
+        </div>
+
+        <!-- Tabs chuyển góc nhìn -->
+        <div class="view-tabs" role="tablist" aria-label="Chế độ làm việc">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="inbox">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span>Hộp thư phê duyệt</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="flow">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>
+            <span>Thiết kế luồng điều kiện &amp; song song</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: HỘP THƯ PHÊ DUYỆT -->
+        <section id="panel-inbox" class="split-layout">
+          <!-- Danh sách trái -->
+          <div class="card list-card">
+            <div class="list-header">
+              <div class="inbox-pills" role="group" aria-label="Nhóm hộp thư">
+                <button type="button" class="inbox-pill active" data-box="to_approve">
+                  <span>Cần tôi duyệt</span><span class="mono">3</span>
+                </button>
+                <button type="button" class="inbox-pill" data-box="mine">
+                  <span>Tôi đã gửi</span><span class="mono">4</span>
+                </button>
+                <button type="button" class="inbox-pill" data-box="cc">
+                  <span>CC / Đồng-kính</span><span class="mono">2</span>
+                </button>
+                <button type="button" class="inbox-pill" data-box="done">
+                  <span>Đã xử lý</span><span class="mono">12</span>
+                </button>
+              </div>
+              <div class="field-group">
+                <label for="search-req">Tìm theo mã hoặc tiêu đề đề xuất</label>
+                <input id="search-req" class="input" type="text" placeholder="Ví dụ: DX-2026, mua sắm, công tác..." />
+              </div>
+              <div class="filter-row">
+                <div class="field-group">
+                  <label for="filter-sla">Trạng thái SLA</label>
+                  <select id="filter-sla" class="select">
+                    <option value="all">Tất cả SLA</option>
+                    <option value="warn">Sắp đến hạn (75%)</option>
+                    <option value="breach">Quá hạn SLA</option>
+                    <option value="delegate">Duyệt thay mặt</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="filter-type">Loại đề xuất</label>
+                  <select id="filter-type" class="select">
+                    <option value="all">Mọi loại</option>
+                    <option value="buy">Mua sắm thiết bị</option>
+                    <option value="trip">Công tác ngoài cơ quan</option>
+                    <option value="sign">Phiếu trình ký</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="req-list" id="req-list" role="listbox" aria-label="Danh sách đề xuất">
+              <button type="button" class="req-item active" data-id="148" data-sla="warn delegate" data-type="buy">
+                <div class="req-item-top">
+                  <span class="mono">DX-2026-0148</span>
+                  <span class="badge warn">Sắp hạn · còn 2h15m</span>
+                </div>
+                <div class="req-item-title">Đề nghị phê duyệt dự toán mua sắm máy in &amp; mực in quý IV</div>
+                <div class="req-item-meta">
+                  <span>Lê Quốc Bảo · Phòng HCTH</span>
+                  <span class="badge accent">Thay mặt KT</span>
+                  <span class="badge neutral">Song song 1/2</span>
+                </div>
+              </button>
+
+              <button type="button" class="req-item" data-id="149" data-sla="breach" data-type="sign">
+                <div class="req-item-top">
+                  <span class="mono">DX-2026-0149</span>
+                  <span class="badge danger">Quá hạn SLA 1h20m</span>
+                </div>
+                <div class="req-item-title">Phiếu trình phê duyệt phương án khảo sát hạ tầng khu vực A</div>
+                <div class="req-item-meta">
+                  <span>Võ Minh Tuấn · Phòng Kỹ thuật</span>
+                  <span class="badge info">Chờ E-Sign</span>
+                </div>
+              </button>
+
+              <button type="button" class="req-item" data-id="150" data-sla="normal" data-type="trip">
+                <div class="req-item-top">
+                  <span class="mono">DX-2026-0150</span>
+                  <span class="badge ok">Trong hạn SLA (6h)</span>
+                </div>
+                <div class="req-item-title">Đề xuất đi họp công tác tại Sở Xây dựng TP.HCM</div>
+                <div class="req-item-meta">
+                  <span>Đặng Thu Hà · Phòng KH-TC</span>
+                  <span class="badge neutral">Bước 1/2</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Chi tiết phải -->
+          <div class="card detail-pane" id="detail-pane">
+            <div class="detail-header">
+              <div>
+                <div class="req-item-meta">
+                  <span class="mono" id="d-code">DX-2026-0148</span>
+                  <span class="badge info" id="d-status">Đang xử lý · Nhánh song song</span>
+                  <span class="badge warn" id="d-sla">SLA 75% (còn 2h15m giờ làm việc)</span>
+                </div>
+                <h2 class="detail-title" id="d-title">Đề nghị phê duyệt dự toán mua sắm máy in &amp; mực in quý IV</h2>
+                <div class="req-item-meta" id="d-sub">Người trình: Lê Quốc Bảo · Phòng Hành chính Tổng hợp · Trình lúc 09/12/2026 08:30</div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn secondary sm" data-action="nudge">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  <span>Nhắc duyệt</span>
+                </button>
+                <button type="button" class="btn secondary sm" data-action="print">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  <span>In mẫu Word</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Thông tin biểu mẫu -->
+            <div>
+              <div class="section-label">Nội dung biểu mẫu &amp; Bảng dự toán</div>
+              <div class="meta-grid">
+                <div>
+                  <div class="meta-cell-label">Loại đề xuất</div>
+                  <div class="meta-cell-val" id="d-type">Đề nghị mua sắm thiết bị</div>
+                </div>
+                <div>
+                  <div class="meta-cell-label">Chi phí dự phòng</div>
+                  <div class="meta-cell-val mono">500.000 đ</div>
+                </div>
+                <div>
+                  <div class="meta-cell-label">Tổng dự toán (Formula)</div>
+                  <div class="meta-cell-val mono" id="d-total">12.500.000 đ</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" aria-label="Danh mục hàng hóa đề xuất">
+                <thead>
+                  <tr>
+                    <th>STT</th>
+                    <th>Tên hàng hóa / dịch vụ</th>
+                    <th class="num">Số lượng</th>
+                    <th class="num">Đơn giá (đ)</th>
+                    <th class="num">Thành tiền (đ)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>1</td>
+                    <td>Máy in laser đen trắng khổ A4 (dùng chung phòng)</td>
+                    <td class="num">2</td>
+                    <td class="num">5.200.000</td>
+                    <td class="num">10.400.000</td>
+                  </tr>
+                  <tr>
+                    <td>2</td>
+                    <td>Hộp mực in dự phòng chính hãng</td>
+                    <td class="num">4</td>
+                    <td class="num">400.000</td>
+                    <td class="num">1.600.000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Tệp đính kèm + Khóa trình ký -->
+            <div class="file-lock-row">
+              <div class="req-item-meta">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span><strong>To_trinh_mua_sam_Q4.pdf</strong> (412 KB)</span>
+                <span class="badge ok">Đã gắn E-Sign · Khóa xóa tệp</span>
+              </div>
+              <button type="button" class="btn ghost sm" data-action="esign">Xem luồng ký điện tử</button>
+            </div>
+
+            <!-- Luồng duyệt Lark Approval -->
+            <div>
+              <div class="section-label">Tiến trình phê duyệt &amp; Đồng-kính (CC)</div>
+              <div class="timeline">
+                <div class="tl-step done">
+                  <div class="tl-dot">
+                    <svg class="icon" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  </div>
+                  <div class="tl-box">
+                    <div class="tl-head">
+                      <span class="tl-title">Bước 1 · Quản lý trực tiếp (Trưởng phòng HCTH)</span>
+                      <span class="badge ok">Đã duyệt · 09:50</span>
+                    </div>
+                    <div class="tl-sub">Ý kiến: "Đúng nhu cầu trang bị quý IV, chuyển KH-TC rà soát dự toán." (Hoàn thành trong 1h20m / SLA 8h)</div>
+                  </div>
+                </div>
+
+                <div class="tl-step active">
+                  <div class="tl-dot">
+                    <svg class="icon" style="width:11px;height:11px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>
+                  </div>
+                  <div class="tl-box">
+                    <div class="tl-head">
+                      <span class="tl-title">Bước 2 · Nhánh song song (Yêu cầu đồng thuận 2/2 · ALL)</span>
+                      <div class="btn-row">
+                        <button type="button" class="btn secondary sm" data-action="add-approver">+ Chèn bước / Xin ý kiến</button>
+                      </div>
+                    </div>
+                    <div class="tl-sub">Điều kiện kích hoạt: <span class="mono">tong_du_toan &gt; 1.000.000</span></div>
+                    <div class="parallel-branches">
+                      <div class="branch-card mine">
+                        <div class="tl-head">
+                          <strong>Phụ trách Kế toán (Trần Thị Lan)</strong>
+                          <span class="badge warn">Chờ bạn duyệt</span>
+                        </div>
+                        <div class="tl-sub">Bạn duyệt <strong>thay mặt</strong> theo ủy quyền · Còn 2h15m SLA</div>
+                      </div>
+                      <div class="branch-card">
+                        <div class="tl-head">
+                          <strong>Chuyên viên Thẩm định KH-TC</strong>
+                          <span class="badge ok">Đã duyệt · 10:15</span>
+                        </div>
+                        <div class="tl-sub">Đã kiểm tra đơn giá định mức hợp lệ.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tl-step pending">
+                  <div class="tl-dot"></div>
+                  <div class="tl-box">
+                    <div class="tl-head">
+                      <span class="tl-title">Bước 3 · Phó Giám đốc phụ trách + E-Sign nội bộ</span>
+                      <span class="badge neutral">Chờ bước 2 · Kích hoạt khi &gt; 10tr</span>
+                    </div>
+                    <div class="tl-sub">Sau khi duyệt sẽ tự mở luồng ký điện tử QR trên tệp đính kèm.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CC / Đồng-kính -->
+            <div class="cc-bar">
+              <span class="tl-title">CC / Đồng-kính:</span>
+              <span class="badge neutral">Văn thư HCTH (Khi trình)</span>
+              <span class="badge accent">Thủ quỹ KH-TC (Điều kiện &gt; 5tr · Khi duyệt cuối)</span>
+              <button type="button" class="btn ghost sm" data-action="add-cc">+ Thêm người nhận CC</button>
+            </div>
+
+            <!-- Hộp thao tác duyệt nhanh -->
+            <div class="action-panel">
+              <div class="section-label" style="margin-bottom:0">Thao tác phê duyệt bước hiện tại (Thay mặt Phụ trách Kế toán)</div>
+              <div class="action-grid">
+                <div class="field-group">
+                  <label for="approver-amount">Số tiền chốt duyệt (trường người duyệt) *</label>
+                  <input id="approver-amount" class="input mono" type="text" value="12.500.000" />
+                </div>
+                <div class="field-group">
+                  <label for="approver-comment">Ý kiến xử lý (bắt buộc nếu Từ chối / Trả lại)</label>
+                  <textarea id="approver-comment" class="textarea" placeholder="Nhập ghi chú phê duyệt hoặc nội dung yêu cầu bổ sung..."></textarea>
+                </div>
+              </div>
+              <div class="action-buttons">
+                <span class="tl-sub">Hành động sẽ ghi lịch sử: <strong>Nguyễn Văn Minh</strong> duyệt thay mặt <strong>Trần Thị Lan</strong>.</span>
+                <div class="btn-row">
+                  <button type="button" class="btn danger" id="btn-reject">Từ chối</button>
+                  <button type="button" class="btn secondary" id="btn-return">Trả lại bổ sung</button>
+                  <button type="button" class="btn" id="btn-approve">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>Duyệt thay mặt</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: THIẾT KẾ LUỒNG ĐỘNG -->
+        <section id="panel-flow" class="flow-layout hidden">
+          <div class="card">
+            <div class="section-label">Giả lập điều kiện biểu mẫu (Flow Preview)</div>
+            <div style="display:flex;flex-direction:column;gap:var(--s3)">
+              <div class="field-group">
+                <label for="sim-budget">Tổng dự toán giả lập (VNĐ)</label>
+                <select id="sim-budget" class="select">
+                  <option value="high">12.500.000 đ (&gt; 10 triệu · Đi qua cả Ban Giám đốc)</option>
+                  <option value="mid">6.000.000 đ (1–10 triệu · Dừng ở KH-TC)</option>
+                  <option value="low">800.000 đ (&le; 1 triệu · Bỏ qua KH-TC &amp; Giám đốc)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="sim-skip">Tự bỏ qua người duyệt trùng lặp</label>
+                <select id="sim-skip" class="select">
+                  <option value="on">Bật (Bỏ qua nếu người tạo chính là Trưởng phòng)</option>
+                  <option value="off">Tắt</option>
+                </select>
+              </div>
+              <p class="tl-sub">
+                Cơ chế này ánh xạ trực tiếp với <span class="mono">POST /api/requests/flow-preview</span> và cấu hình <span class="mono">rs_req_type_ext.flow_tree_json</span>.
+              </p>
+            </div>
+          </div>
+
+          <div class="flow-canvas" id="flow-canvas">
+            <div class="flow-node highlight">
+              <div class="tl-head">
+                <strong>Nút khởi tạo · Người đề xuất gửi phiếu</strong>
+                <span class="badge neutral">Mọi trường hợp</span>
+              </div>
+              <div class="tl-sub">CC ngay khi trình: Văn thư HCTH</div>
+            </div>
+            <div class="flow-connector"></div>
+
+            <div class="flow-node highlight" id="fn-step1">
+              <div class="tl-head">
+                <strong>Bước 1 · Quản lý trực tiếp</strong>
+                <span class="badge info">SLA 8h làm việc</span>
+              </div>
+              <div class="tl-sub">Tự giải quyết theo phòng ban người trình · Bật tự bỏ qua nếu trùng người tạo</div>
+            </div>
+            <div class="flow-connector"></div>
+
+            <div class="flow-node highlight" id="fn-cond">
+              <div class="tl-head">
+                <strong>Điều kiện rẽ nhánh · Đánh giá công thức</strong>
+                <span class="badge accent">AND / OR</span>
+              </div>
+              <div class="tl-sub"><span class="mono">IF tong_du_toan &gt; 1.000.000</span> → Vào nhánh song song Kế toán &amp; KH-TC</div>
+            </div>
+            <div class="flow-connector"></div>
+
+            <div class="flow-split" id="fn-parallel">
+              <div class="flow-node highlight">
+                <div class="tl-head"><strong>Nhánh A · Phụ trách Kế toán</strong><span class="badge neutral">ALL</span></div>
+                <div class="tl-sub">Hỗ trợ ủy quyền thay mặt · Nhắc 75% SLA</div>
+              </div>
+              <div class="flow-node highlight">
+                <div class="tl-head"><strong>Nhánh B · Thẩm định KH-TC</strong><span class="badge neutral">ALL</span></div>
+                <div class="tl-sub">Bắt buộc điền trường <span class="mono">so_tien_chot</span></div>
+              </div>
+            </div>
+            <div class="flow-connector"></div>
+
+            <div class="flow-node highlight" id="fn-director">
+              <div class="tl-head">
+                <strong>Bước 3 · Phó Giám đốc phụ trách + Ký E-Sign</strong>
+                <span class="badge warn">Điều kiện &gt; 10.000.000đ</span>
+              </div>
+              <div class="tl-sub">Duyệt kèm ký số nội bộ (QR xác minh) &amp; khóa xóa tệp · CC cuối: Thủ quỹ</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Đề xuất bổ sung DESIGN.md -->
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Requests Approval)</div>
+          <ul class="proposal-list">
+            <li><strong>Token mới cho thanh bên nền <code>--brand</code> (#0f172a):</strong> thêm <code>--brand-ink</code>, <code>--brand-ink-soft</code>, <code>--brand-border</code>, <code>--brand-hover</code>, <code>--brand-active</code>, <code>--accent-hover</code>, <code>--danger-hover</code>, <code>--focus-ring</code> vào <code>:root</code> để component không dùng mã màu rời.</li>
+            <li><strong>Thành phần mới:</strong> <code>.split-layout</code> (danh sách 370px + chi tiết co giãn), <code>.timeline</code> (luồng duyệt dọc + nhánh song song <code>.parallel-branches</code>), và <code>.delegation-banner</code> (dải thông báo ủy quyền).</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      // Chuyển tab chính
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const panelInbox = document.getElementById('panel-inbox');
+      const panelFlow = document.getElementById('panel-flow');
+      function switchTab(name) {
+        tabBtns.forEach(b => {
+          const on = b.dataset.tab === name;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panelInbox.classList.toggle('hidden', name !== 'inbox');
+        panelFlow.classList.toggle('hidden', name !== 'flow');
+      }
+      tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.getElementById('btn-toggle-flow').addEventListener('click', () => {
+        const isFlow = !panelFlow.classList.contains('hidden');
+        switchTab(isFlow ? 'inbox' : 'flow');
+      });
+
+      // Chọn đề xuất bên trái
+      const sampleData = {
+        '148': {
+          code: 'DX-2026-0148',
+          status: 'Đang xử lý · Nhánh song song',
+          sla: 'SLA 75% (còn 2h15m giờ làm việc)',
+          title: 'Đề nghị phê duyệt dự toán mua sắm máy in & mực in quý IV',
+          sub: 'Người trình: Lê Quốc Bảo · Phòng Hành chính Tổng hợp · Trình lúc 09/12/2026 08:30',
+          type: 'Đề nghị mua sắm thiết bị',
+          total: '12.500.000 đ'
+        },
+        '149': {
+          code: 'DX-2026-0149',
+          status: 'Chờ E-Sign nội bộ',
+          sla: 'Quá hạn SLA 1h20m',
+          title: 'Phiếu trình phê duyệt phương án khảo sát hạ tầng khu vực A',
+          sub: 'Người trình: Võ Minh Tuấn · Phòng Kỹ thuật · Trình lúc 08/12/2026 14:00',
+          type: 'Phiếu trình ký điện tử',
+          total: '45.000.000 đ'
+        },
+        '150': {
+          code: 'DX-2026-0150',
+          status: 'Đang xử lý · Bước 1/2',
+          sla: 'Trong hạn SLA (6h)',
+          title: 'Đề xuất đi họp công tác tại Sở Xây dựng TP.HCM',
+          sub: 'Người trình: Đặng Thu Hà · Phòng KH-TC · Trình lúc 09/12/2026 09:15',
+          type: 'Đi họp công tác ngoài cơ quan',
+          total: '0 đ'
+        }
+      };
+
+      const reqItems = document.querySelectorAll('.req-item');
+      reqItems.forEach(item => {
+        item.addEventListener('click', () => {
+          reqItems.forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+          const d = sampleData[item.dataset.id];
+          if (!d) return;
+          document.getElementById('d-code').textContent = d.code;
+          document.getElementById('d-status').textContent = d.status;
+          document.getElementById('d-sla').textContent = d.sla;
+          document.getElementById('d-title').textContent = d.title;
+          document.getElementById('d-sub').textContent = d.sub;
+          document.getElementById('d-type').textContent = d.type;
+          document.getElementById('d-total').textContent = d.total;
+        });
+      });
+
+      // Lọc hộp thư
+      document.querySelectorAll('.inbox-pill').forEach(p => {
+        p.addEventListener('click', () => {
+          document.querySelectorAll('.inbox-pill').forEach(x => x.classList.remove('active'));
+          p.classList.add('active');
+          showToast('Đã chuyển góc nhìn: ' + p.querySelector('span').textContent);
+        });
+      });
+
+      const searchEl = document.getElementById('search-req');
+      const slaEl = document.getElementById('filter-sla');
+      const typeEl = document.getElementById('filter-type');
+      function applyFilters() {
+        const q = searchEl.value.trim().toLowerCase();
+        const sla = slaEl.value;
+        const tp = typeEl.value;
+        reqItems.forEach(el => {
+          const textOk = !q || el.textContent.toLowerCase().includes(q);
+          const slaOk = sla === 'all' || (el.dataset.sla || '').includes(sla);
+          const typeOk = tp === 'all' || el.dataset.type === tp;
+          el.classList.toggle('hidden', !(textOk && slaOk && typeOk));
+        });
+      }
+      searchEl.addEventListener('input', applyFilters);
+      slaEl.addEventListener('change', applyFilters);
+      typeEl.addEventListener('change', applyFilters);
+
+      // Giả lập thao tác duyệt nhanh
+      document.getElementById('btn-approve').addEventListener('click', () => {
+        showToast('Đã duyệt thay mặt Phụ trách Kế toán · Chuyển tiếp sang bước 3');
+      });
+      document.getElementById('btn-return').addEventListener('click', () => {
+        const c = document.getElementById('approver-comment').value.trim();
+        if (!c) { showToast('Vui lòng nhập ý kiến lý do trả lại bổ sung'); return; }
+        showToast('Đã trả lại phiếu cho người tạo bổ sung');
+      });
+      document.getElementById('btn-reject').addEventListener('click', () => {
+        const c = document.getElementById('approver-comment').value.trim();
+        if (!c) { showToast('Vui lòng nhập lý do từ chối'); return; }
+        showToast('Đã từ chối đề xuất và ghi nhật ký');
+      });
+      document.getElementById('btn-create-req').addEventListener('click', () => {
+        showToast('Mở hộp thoại chọn loại đề xuất (12 mẫu có sẵn)');
+      });
+      document.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.action;
+          if (act === 'nudge') showToast('Đã gửi nhắc duyệt tới người xử lý bước hiện tại');
+          if (act === 'print') showToast('Đang xuất mẫu Word (.docx) theo biểu mẫu đã cấu hình');
+          if (act === 'esign') showToast('Hồ sơ trình ký đang chờ ký duyệt sau bước 3');
+          if (act === 'add-approver') showToast('Mở chọn người chèn bước / xin ý kiến giữa luồng');
+          if (act === 'add-cc') showToast('Đã mở danh sách thêm người nhận CC / Đồng-kính');
+        });
+      });
+
+      // Giả lập điều kiện luồng động
+      const simBudget = document.getElementById('sim-budget');
+      const simSkip = document.getElementById('sim-skip');
+      function updateFlowPreview() {
+        const val = simBudget.value;
+        const parallel = document.getElementById('fn-parallel');
+        const director = document.getElementById('fn-director');
+        const step1 = document.getElementById('fn-step1');
+        parallel.querySelectorAll('.flow-node').forEach(n => n.classList.toggle('dimmed', val === 'low'));
+        director.classList.toggle('dimmed', val !== 'high');
+        step1.classList.toggle('dimmed', simSkip.value === 'on' && false);
+      }
+      simBudget.addEventListener('change', updateFlowPreview);
+      simSkip.addEventListener('change', updateFlowPreview);
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm biến CSS vào :root: --accent-hover, --danger-hover, --focus-ring, --brand-ink, --brand-ink-soft, --brand-border, --brand-hover, --brand-active.
+2. Thêm mẫu bố cục .split-layout (danh sách phê duyệt + chi tiết), .timeline & .parallel-branches (luồng duyệt Lark), .delegation-banner.
+-->
