@@ -3,7 +3,8 @@
 //! Port từ `server/core/auth.js` của bản Node, nâng cấp:
 //!   * Node dùng scrypt (`scrypt$N$r$p$salt$hash`); bản này dùng **Argon2id** (PHC string).
 //!   * Phiên: token ngẫu nhiên 32 byte (→ hex) đặt trong cookie `qtdh_sid`
-//!     (httpOnly, SameSite=Lax); CSDL chỉ lưu SHA-256(token) ở `sessions.token_hash`.
+//!     (httpOnly, SameSite=Lax); CSDL lưu SHA-256(token) ở `sessions.id` — KHỚP Node (base64url
+//!     token, id = sha256(token)) nên cùng cookie hai bên đọc được một phiên.
 //!
 //! `verify_password` hiện chỉ hiểu Argon2id. Đọc hash scrypt cũ của bản Node là việc
 //! của `platform-migrate` (TODO): parse `scrypt$...`, verify bằng scrypt, rồi rehash
@@ -131,15 +132,21 @@ pub fn hash_token(token: &str) -> String {
 }
 
 /// Tạo phiên cho `user_id`, trả về **token thật** để caller đặt vào cookie `qtdh_sid`.
-/// Hạn phiên tính bằng SQL (`now() + N ngày`) nên không cần kiểu thời gian ở Rust.
+///
+/// KHỚP cơ chế phiên của Node (`server/core/auth.js`) để chạy strangler-fig chung app.db:
+/// cột `sessions.id` = `SHA-256(token)` (hex), các mốc thời gian là chuỗi GIỜ ĐỊA PHƯƠNG
+/// `YYYY-MM-DD HH:MM:SS` (`datetime('now','localtime')`) — để Node đọc/so sánh được cùng phiên.
 pub async fn create_session(pool: &PgPool, user_id: i64) -> Result<String, AuthError> {
     let token = new_session_token()?;
-    let token_hash = hash_token(&token);
+    let sid = hash_token(&token); // = SHA-256(token) hex = id phiên Node dùng
     sqlx::query(
-        "INSERT INTO sessions (token_hash, user_id, expires_at) \
-         VALUES ($1, $2, now() + ($3 * INTERVAL '1 day'))",
+        "INSERT INTO sessions \
+           (id, user_id, created_at, expires_at, last_seen_at, ip, user_agent, remember) \
+         VALUES (?, ?, datetime('now','localtime'), \
+                 datetime('now','localtime', '+' || ? || ' days'), \
+                 datetime('now','localtime'), '', '', 0)",
     )
-    .bind(&token_hash)
+    .bind(&sid)
     .bind(user_id)
     .bind(SESSION_TTL_DAYS)
     .execute(pool)
@@ -148,17 +155,18 @@ pub async fn create_session(pool: &PgPool, user_id: i64) -> Result<String, AuthE
 }
 
 /// Tra phiên từ token (giá trị cookie). Trả `Some(user_id)` nếu phiên còn hạn.
-/// Đồng thời gia hạn trượt + cập nhật `last_seen_at` (giống Node).
+/// Đồng thời gia hạn trượt + cập nhật `last_seen_at` (giống Node). So hạn bằng chuỗi giờ địa phương.
 pub async fn lookup_session(pool: &PgPool, token: &str) -> Result<Option<i64>, AuthError> {
-    let token_hash = hash_token(token);
+    let sid = hash_token(token);
     let row: Option<(i64,)> = sqlx::query_as(
         "UPDATE sessions \
-         SET last_seen_at = now(), expires_at = now() + ($2 * INTERVAL '1 day') \
-         WHERE token_hash = $1 AND expires_at > now() \
+         SET last_seen_at = datetime('now','localtime'), \
+             expires_at   = datetime('now','localtime', '+' || ? || ' days') \
+         WHERE id = ? AND expires_at > datetime('now','localtime') \
          RETURNING user_id",
     )
-    .bind(&token_hash)
     .bind(SESSION_TTL_DAYS)
+    .bind(&sid)
     .fetch_optional(pool)
     .await?;
     Ok(row.map(|r| r.0))
@@ -166,9 +174,9 @@ pub async fn lookup_session(pool: &PgPool, token: &str) -> Result<Option<i64>, A
 
 /// Xoá phiên (đăng xuất). Idempotent.
 pub async fn destroy_session(pool: &PgPool, token: &str) -> Result<(), AuthError> {
-    let token_hash = hash_token(token);
-    sqlx::query("DELETE FROM sessions WHERE token_hash = $1")
-        .bind(&token_hash)
+    let sid = hash_token(token);
+    sqlx::query("DELETE FROM sessions WHERE id = ?")
+        .bind(&sid)
         .execute(pool)
         .await?;
     Ok(())

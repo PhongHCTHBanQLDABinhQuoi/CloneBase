@@ -26,7 +26,8 @@ mod proxy;
 #[derive(Clone)]
 pub struct AppState {
     pub pg: PgPool,
-    pub redis: RedisConn,
+    /// Kết nối Redis (TÙY CHỌN — hạ tầng cũ). `None` ⇒ chạy không có Redis (giai đoạn SQLite).
+    pub redis: Option<RedisConn>,
     /// Đặt cờ Secure cho cookie phiên (prod/HTTPS). Lấy từ `Config::cookie_secure`.
     pub cookie_secure: bool,
     /// HTTP client tái dùng để proxy sang Node (strangler-fig).
@@ -50,7 +51,7 @@ async fn main() -> anyhow::Result<()> {
 
     let cfg = Config::from_env()?;
 
-    tracing::info!("kết nối PostgreSQL...");
+    tracing::info!("kết nối SQLite (app.db dùng chung với Node)...");
     let pg = db::connect_pg(&cfg.database_url).await?;
 
     // Áp migration lõi + gieo vai trò hệ thống TRƯỚC khi nhận request.
@@ -81,8 +82,22 @@ async fn main() -> anyhow::Result<()> {
         None => tracing::info!("admin đã tồn tại — bỏ qua bootstrap"),
     }
 
-    tracing::info!("kết nối Redis...");
-    let redis = cache::connect_redis(&cfg.redis_url).await?;
+    // Redis TÙY CHỌN (giai đoạn SQLite): rỗng hoặc kết nối lỗi ⇒ vẫn chạy, không có Redis.
+    let redis = if cfg.redis_url.is_empty() {
+        tracing::info!("REDIS_URL rỗng — chạy KHÔNG có Redis");
+        None
+    } else {
+        match cache::connect_redis(&cfg.redis_url).await {
+            Ok(r) => {
+                tracing::info!("đã kết nối Redis");
+                Some(r)
+            }
+            Err(e) => {
+                tracing::warn!("không kết nối được Redis ({e}) — chạy KHÔNG có Redis");
+                None
+            }
+        }
+    };
 
     // A1: sổ thực thể để TRỐNG (module tạm tắt). Mỗi module sẽ đăng ký lại loại của mình khi neo
     // theo lược đồ Node (A4) để bật per-object authz file/comment.
@@ -156,13 +171,17 @@ async fn entity_can_view(
     Json(json!({ "type": entity_type, "id": id, "can_view": can }))
 }
 
-/// GET /health — trả về trạng thái sống của PostgreSQL và Redis.
+/// GET /health — trạng thái sống của SQLite (và Redis nếu có). Redis là tùy chọn nên KHÔNG
+/// kéo trạng thái xuống "degraded" khi vắng: chỉ cần SQLite sống là "ok".
 async fn health(State(state): State<AppState>) -> Json<Value> {
     let pg_ok = db::pg_ping(&state.pg).await.is_ok();
-    let redis_ok = cache::redis_ping(&state.redis).await.unwrap_or(false);
+    let redis_ok = match &state.redis {
+        Some(r) => cache::redis_ping(r).await.unwrap_or(false),
+        None => false,
+    };
     Json(json!({
-        "status": if pg_ok && redis_ok { "ok" } else { "degraded" },
-        "postgres": pg_ok,
-        "redis": redis_ok,
+        "status": if pg_ok { "ok" } else { "degraded" },
+        "sqlite": pg_ok,
+        "redis": if state.redis.is_some() { json!(redis_ok) } else { json!("disabled") },
     }))
 }

@@ -5,9 +5,11 @@ use std::env;
 /// Cấu hình runtime của nền tảng.
 #[derive(Debug, Clone)]
 pub struct Config {
-    /// Chuỗi kết nối PostgreSQL, ví dụ `postgres://user:pw@localhost:5432/db?sslmode=disable`.
+    /// Chuỗi kết nối SQLite (giai đoạn chuyển tiếp — dùng chung tệp app.db với Node),
+    /// ví dụ `sqlite://./data/app.db`. Biến `DATABASE_URL`.
     pub database_url: String,
-    /// Chuỗi kết nối Redis, ví dụ `redis://:pw@localhost:6379`.
+    /// Chuỗi kết nối Redis (TÙY CHỌN — chỉ cho hạ tầng cũ). Rỗng ⇒ chạy không cần Redis.
+    /// Biến `REDIS_URL`; thiếu ⇒ "".
     pub redis_url: String,
     /// Địa chỉ HTTP lắng nghe, mặc định `127.0.0.1:8080`.
     pub bind_addr: String,
@@ -30,7 +32,7 @@ impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
         Ok(Self {
             database_url: require("DATABASE_URL")?,
-            redis_url: require("REDIS_URL")?,
+            redis_url: env::var("REDIS_URL").unwrap_or_default(),
             bind_addr: env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".to_string()),
             cookie_secure: matches!(
                 env::var("COOKIE_SECURE").unwrap_or_default().as_str(),
