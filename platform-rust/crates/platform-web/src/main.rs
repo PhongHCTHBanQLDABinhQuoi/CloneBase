@@ -24,7 +24,7 @@ mod proxy;
 // A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
 mod news;
 // mod requests;  // A4 đợt sau — còn SQL PostgreSQL
-// mod tasks;     // A4 đợt sau — còn SQL PostgreSQL
+mod tasks;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]
