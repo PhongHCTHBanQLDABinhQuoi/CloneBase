@@ -1,0 +1,8 @@
+{
+  "title": "Công việc",
+  "modules": ["tasks"],
+  "steps": [
+    { "file": "api-test.js" },
+    { "file": "inproc-test.js", "db": true, "local": true }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Lịch họp + Đặt lịch (phòng, xe, thiết bị)",
+  "modules": ["meetings", "booking"],
+  "steps": [
+    { "file": "smoke.mjs" },
+    { "file": "meetings-booking-api.mjs" },
+    { "file": "handover.cjs", "db": true, "local": true }
+  ]
+}

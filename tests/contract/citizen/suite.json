@@ -1,0 +1,7 @@
+{
+  "title": "Tiếp công dân – Đơn thư",
+  "modules": ["citizen"],
+  "steps": [
+    { "file": "api-test.mjs" }
+  ]
+}

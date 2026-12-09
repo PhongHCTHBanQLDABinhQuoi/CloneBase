@@ -1,0 +1,7 @@
+{
+  "title": "Tuyển dụng, Đào tạo – Bồi dưỡng",
+  "modules": ["recruit", "training"],
+  "steps": [
+    { "file": "api-test.mjs" }
+  ]
+}

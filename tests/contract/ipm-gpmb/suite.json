@@ -1,0 +1,7 @@
+{
+  "title": "Dự án đầu tư – Bồi thường GPMB",
+  "modules": ["ipm", "gpmb"],
+  "steps": [
+    { "file": "test-api.mjs" }
+  ]
+}

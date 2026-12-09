@@ -1,0 +1,7 @@
+{
+  "title": "Nghỉ phép – Chấm công",
+  "modules": ["timeoff", "attendance"],
+  "steps": [
+    { "file": "test-api.mjs" }
+  ]
+}

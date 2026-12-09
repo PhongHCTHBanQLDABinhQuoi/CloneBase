@@ -1,5 +1,9 @@
 # QUY ƯỚC PHÁT TRIỂN MODULE
 
+> **Từ 09/12/2026 bản Node chỉ bảo trì.** HCTH đã chốt dồn sức viết lại sang Rust
+> (`platform-rust/`). Không thêm chức năng mới vào `server/` và `public/`; chỉ sửa lỗi để bản
+> đang dùng chạy ổn đến khi Rust thay thế. Xem `platform-rust/docs/01-BAN-GIAO-TU-NODE-DOT3.md`.
+
 Tài liệu dành cho người lập trình bổ sung hoặc sửa module. **Module mẫu chuẩn**: `server/modules/tasks/index.js` + `public/js/modules/tasks.js` — khi phân vân, làm theo cách module này đã làm.
 
 ## 1. Công nghệ

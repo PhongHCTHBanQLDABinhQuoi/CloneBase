@@ -1,0 +1,8 @@
+{
+  "title": "Đề xuất – Quy trình",
+  "modules": ["requests", "workflow"],
+  "steps": [
+    { "file": "api-test.mjs" },
+    { "file": "inproc-test.js", "db": true, "local": true }
+  ]
+}

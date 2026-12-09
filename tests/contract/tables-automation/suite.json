@@ -1,0 +1,8 @@
+{
+  "title": "Bảng dữ liệu, Liên kết tự động",
+  "modules": ["tables", "automation"],
+  "steps": [
+    { "file": "test-tables.js" },
+    { "file": "test-automation.js" }
+  ]
+}

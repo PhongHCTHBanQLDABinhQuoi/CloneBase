@@ -1,0 +1,10 @@
+{
+  "title": "Văn bản – Ký điện tử",
+  "modules": ["docs", "esign"],
+  "steps": [
+    { "file": "test-events.mjs", "args": ["setup"], "db": true },
+    { "file": "test-docs.mjs" },
+    { "file": "test-esign.mjs" },
+    { "file": "test-events.mjs", "args": ["check"], "db": true }
+  ]
+}

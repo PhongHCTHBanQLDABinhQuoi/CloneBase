@@ -1,0 +1,19 @@
+{
+  "title": "Nền tảng: quản trị, nhóm, khách, mã API, webhook, bàn giao, ngày nghỉ, bảng điều hành, thông báo",
+  "modules": [
+    "core",
+    "admin",
+    "dashboard",
+    "platform"
+  ],
+  "order": 10,
+  "steps": [
+    {
+      "file": "api-test.mjs"
+    },
+    {
+      "file": "inproc-test.js",
+      "local": true
+    }
+  ]
+}

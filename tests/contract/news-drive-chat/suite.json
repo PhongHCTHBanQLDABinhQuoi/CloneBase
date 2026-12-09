@@ -1,0 +1,8 @@
+{
+  "title": "Bảng tin – Tri thức – Tài liệu – Tin nhắn",
+  "modules": ["news", "drive", "chat"],
+  "steps": [
+    { "file": "compat.js" },
+    { "file": "api-test.js" }
+  ]
+}

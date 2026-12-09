@@ -1,0 +1,8 @@
+{
+  "title": "Đánh giá (KPI) + Mục tiêu",
+  "modules": ["kpi", "goals"],
+  "steps": [
+    { "file": "smoke.mjs" },
+    { "file": "kpi-goals-api.mjs", "db": true }
+  ]
+}

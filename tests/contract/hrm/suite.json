@@ -1,0 +1,8 @@
+{
+  "title": "Hồ sơ nhân sự + Hội nhập",
+  "modules": ["hrm", "onboarding"],
+  "steps": [
+    { "file": "test-api.mjs" },
+    { "file": "inproc.mjs", "db": true, "local": true }
+  ]
+}
