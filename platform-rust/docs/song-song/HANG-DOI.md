@@ -59,7 +59,7 @@ chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** ch�
 - [x] requests-approval, meetings, chat, tables (đặc tả + mockup) — đã vào main `ed99379`.
 - [x] **automation** (bot/luồng tự động kiểu Lark) — đặc tả + mockup
 - [x] **portal / workplace** (cổng ứng dụng kiểu Lark) — đặc tả + mockup
-- [~] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup (đang làm — Antigravity)
-- [ ] **docs / wiki** (soạn thảo cộng tác + wiki cây kiểu Lark Docs) — đặc tả + mockup
+- [x] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup
+- [~] **docs / wiki** (soạn thảo cộng tác + wiki cây kiểu Lark Docs) — đặc tả + mockup (đang làm — Antigravity)
 - [ ] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup
 - [ ] **drive + esign** (tệp + ký số) — đặc tả + mockup
