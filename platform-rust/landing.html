@@ -35,7 +35,12 @@
   --container:1200px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:auto}
+/* Lenis: tắt cuộn-mượt gốc để không đánh nhau (nguyên nhân giựt) */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:hidden}
 body{
   font-family:var(--font); color:var(--text); background:var(--ink);
   line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden;
@@ -59,7 +64,7 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- NAV ---------- */
 header.nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s,border-color .3s,backdrop-filter .3s}
-header.nav.scrolled{background:rgba(6,10,22,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header.nav.scrolled{background:rgba(6,10,22,.88);backdrop-filter:blur(9px);border-bottom:1px solid var(--line)}
 .nav-row{display:flex;align-items:center;justify-content:space-between;height:72px}
 .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.01em}
 .logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
@@ -171,13 +176,13 @@ footer{border-top:1px solid var(--line);padding:46px 0;margin-top:40px}
 /* reveal: CHỈ ẩn khi có JS (tiến bộ tăng tiến) — không JS thì nội dung hiện bình thường */
 /* ===== NÂNG CẤP "SỊN" ===== */
 .spotlight{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .8s;
-  background:radial-gradient(420px 420px at var(--mx,50%) var(--my,28%),rgba(56,189,248,.16),transparent 62%);mix-blend-mode:screen}
+  background:radial-gradient(460px 460px at var(--mx,50%) var(--my,28%),rgba(56,189,248,.11),transparent 62%)}
 html.js .spotlight{opacity:1}
-.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 h1.hero-title .grad{background-size:220% auto;animation:shimmer 7s linear infinite}
 @keyframes shimmer{to{background-position:220% center}}
-.feat,.hero-card{will-change:transform;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.feat,.hero-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
 .feat .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;
   background:radial-gradient(260px 260px at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.16),transparent 58%)}
 .feat:hover .glare{opacity:1}
@@ -450,8 +455,14 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   // ===== Tương tác cao cấp (bỏ qua khi prefers-reduced-motion) =====
   var lenis=null;
   if (window.Lenis){
-    lenis=new Lenis({lerp:.1, smoothWheel:true});
-    (function raf(t){ lenis.raf(t); requestAnimationFrame(raf); })();
+    lenis=new Lenis({lerp:.12, smoothWheel:true, wheelMultiplier:0.9});
+    if (window.gsap){ // đồng bộ 1 vòng rAF chung với GSAP -> hết đua khung hình -> cuộn mượt
+      lenis.on('scroll', function(){ if(window.ScrollTrigger) ScrollTrigger.update(); });
+      gsap.ticker.add(function(time){ lenis.raf(time*1000); });
+      gsap.ticker.lagSmoothing(0);
+    } else {
+      (function raf(t){ lenis.raf(t); requestAnimationFrame(raf); })();
+    }
   }
   // Neo mượt cho liên kết #
   document.querySelectorAll('a[href^="#"]').forEach(function(a){
@@ -538,7 +549,7 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   camera.lookAt(0, 3, 0);
 
   var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true, alpha:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
 
@@ -548,7 +559,7 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   var fill = new THREE.PointLight(0x6366f1, 0.8, 80); fill.position.set(-12, 8, -6); scene.add(fill);
 
   // "Thành phố số": lưới cột (toà nhà) InstancedMesh
-  var GX = 26, GZ = 26, GAP = 1.5, COUNT = GX*GZ;
+  var GX = 22, GZ = 22, GAP = 1.6, COUNT = GX*GZ;
   var geo = new THREE.BoxGeometry(0.72, 1, 0.72);
   var mat = new THREE.MeshStandardMaterial({color:0x14233d, roughness:0.4, metalness:0.62, emissive:0x0e3f6b, emissiveIntensity:0.8});
   var mesh = new THREE.InstancedMesh(geo, mat, COUNT);
@@ -617,10 +628,13 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   if ('IntersectionObserver' in window && hero){
     new IntersectionObserver(function(ent){ visible = ent[0].isIntersecting; }, {threshold:0.02}).observe(hero);
   }
+  // Tạm dừng render 3D trong lúc cuộn -> nhường trọn khung hình cho cuộn mượt
+  var scrolling=false, _st;
+  window.addEventListener('scroll', function(){ scrolling=true; clearTimeout(_st); _st=setTimeout(function(){ scrolling=false; }, 110); }, {passive:true});
   var clock = new THREE.Clock();
   function animate(){
     requestAnimationFrame(animate);
-    if (!visible || document.hidden) return;
+    if (!visible || document.hidden || scrolling) return;
     var t = clock.getElapsedTime();
     mx += (tmx - mx)*0.04; my += (tmy - my)*0.04;
     for (var k=0; k<COUNT; k++){
