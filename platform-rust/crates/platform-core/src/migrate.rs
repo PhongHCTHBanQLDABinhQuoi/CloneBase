@@ -4,7 +4,7 @@
 //! (đường mặc định = `$CARGO_MANIFEST_DIR/migrations`). Không cần tệp SQL lúc chạy, không
 //! cần sqlx-cli. Chạy lúc khởi động server; sqlx tự tạo bảng `_sqlx_migrations` để theo dõi.
 
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Áp mọi migration chưa chạy. An toàn khi gọi lại (sqlx bỏ qua migration đã áp).
 ///

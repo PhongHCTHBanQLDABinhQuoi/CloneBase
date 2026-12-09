@@ -8,7 +8,7 @@
 //! theo phòng ban, chủ sở hữu…) là tầng thứ hai, thêm cùng từng module nghiệp vụ.
 
 use crate::{scope, Perm, User};
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Nạp `User` đã xác thực theo `user_id`. Trả `None` nếu không có hoặc đã bị khoá
 /// (`is_active = false`). Gộp quyền qua các role được gán; nạp thêm phạm vi quản lý

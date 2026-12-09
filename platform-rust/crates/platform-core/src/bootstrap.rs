@@ -6,7 +6,7 @@
 //! Mật khẩu KHÔNG bao giờ được log. Chạy lại khi đã có admin ⇒ trả `None`, không đổi gì.
 
 use crate::auth::{hash_password, validate_password_policy, AuthError};
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Bảng chữ sinh mật khẩu — bỏ ký tự dễ nhầm (0/O/1/I/l) để đọc/gõ lại dễ.
 const PW_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";

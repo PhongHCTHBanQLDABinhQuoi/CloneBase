@@ -5,7 +5,7 @@
 //! lại nhiều lần vẫn an toàn. KHÔNG tạo user admin ở đây — việc tạo admin đầu tiên
 //! (sinh mật khẩu ngẫu nhiên, ghi file một lần) làm ở bước tiếp theo, giống Node.
 
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Vai trò hệ thống, khớp bản Node (`server/core/rbac.js`): admin/director/manager/hr/clerk/staff.
 const SYSTEM_ROLES: &[(&str, &str)] = &[

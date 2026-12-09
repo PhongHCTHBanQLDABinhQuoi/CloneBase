@@ -14,7 +14,7 @@ use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine as _;
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
+use crate::PgPool;
 
 /// Thời hạn phiên (ngày). Node dùng 7 ngày trượt (sliding); giữ nguyên.
 pub const SESSION_TTL_DAYS: i32 = 7;

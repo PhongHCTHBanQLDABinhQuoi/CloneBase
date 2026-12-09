@@ -4,7 +4,7 @@
 //! phụ trách) thấy dữ liệu của phòng mình và mọi phòng con". Dùng cho query-scoping khi port
 //! từng module nghiệp vụ (lọc danh sách theo phạm vi quản lý, không rò chéo phòng ban).
 
-use sqlx::PgPool;
+use crate::PgPool;
 use std::collections::HashSet;
 
 /// Nút cây phòng ban (rút gọn để tính phạm vi quản lý).
