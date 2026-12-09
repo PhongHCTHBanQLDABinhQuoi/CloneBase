@@ -136,5 +136,25 @@ tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh
 - [x] **D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
 touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (28/28 mockup đạt chuẩn)
 
+### 🆕 LANE C — ĐỢT 2 (HCTH giao 09/12; vẫn CHỈ `docs/lark/` + `mockups/`, non-PII, tự merge)
+Làm từ trên xuống, mỗi mục xong theo GIAO THỨC XONG VIỆC. Kết quả phục vụ trực tiếp Lane B đang port.
+- [ ] **D8 — Mẫu IN theo Nghị định 30/2020** (HTML in A4, `@media print`, KHÔNG dữ liệu thật): giấy mời (GM),
+      biên bản họp (BB), thông báo kết luận (TB), công văn, tờ trình — khớp trường Node `meetings/ext.js`
+      (`printData`: quốc hiệu, cơ quan, số/ký hiệu, trích yếu, nơi nhận, chữ ký TL/KT). File `mockups/d8-in-nd30-*.html`
+      + `docs/lark/d8-mau-in-nd30.md` (danh sách placeholder để Lane B ghép).
+- [ ] **D9 — Mẫu thông báo & email** (giao diện chuông thông báo, hộp thư thông báo, mẫu email HTML giấy mời họp /
+      nhắc hạn / duyệt đề xuất / xác nhận đặt phòng): chỉ nhãn + placeholder `{{...}}`. `mockups/d9-thong-bao.html`.
+- [ ] **D10 — Luồng người dùng xuyên module (click-through tĩnh)**: 1 trang liên kết các mockup theo kịch bản
+      (đặt phòng → họp → kết luận → giao việc → báo cáo; đề xuất → ủy quyền → duyệt → ký). Kèm sơ đồ luồng
+      (Mermaid trong md). `docs/lark/d10-luong-xuyen-module.md`.
+- [ ] **D11 — Vi chữ (microcopy) tiếng Việt thống nhất**: bảng thuật ngữ, thông điệp lỗi/xác nhận/rỗng chuẩn
+      cho toàn bộ module (dùng skill `design:ux-copy`). `docs/lark/d11-vi-chu.md`.
+- [ ] **D12 — Kịch bản kiểm thử nghiệm thu (UAT) theo module non-PII** (news, tasks, requests, meetings, booking,
+      goals, assets, tables, automation, workflow): bảng bước–kết quả mong đợi, KHÔNG dữ liệu thật; Lane B dùng
+      đối chiếu với `tests/contract`. `docs/lark/uat/<module>.md`.
+- [ ] **D13 — Minh họa trạng thái rỗng (SVG)** theo bộ icon D6 cho mọi module; **D14 — kiểm tra responsive** 360/768/1280
+      cho các mockup D1 và ghi lỗi vào `AY-responsive.md`.
+- ⛔ Vẫn KHÔNG chạm: `.rs`, `main.rs`, auth/rbac, hrm/payroll/citizen/gpmb, PII, `.env`, `data/`.
+
 **QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
 thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng trừ khi hết usage limit.**

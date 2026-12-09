@@ -21,7 +21,7 @@ mod meetings;
 mod proxy;
 // A1 (chuyển SQLite): TẠM TẮT module cho đến khi neo lại theo lược đồ Node (docs/02-CHUYEN-SQLITE.md A4).
 // Chúng còn SQL PostgreSQL (`= ANY($n)`, `$n`, hàm PG) nên không biên dịch/chạy trên SQLite.
-// mod news;
+mod news;
 // mod requests;
 // mod tasks;
 
@@ -40,6 +40,7 @@ pub struct AppState {
     /// Sổ đăng ký thực thể per-object (file/comment). Mỗi module tự đăng ký loại của mình.
     /// A1: trống trong lúc module tạm tắt; module sẽ đăng ký lại khi neo theo lược đồ Node (A4).
     pub entities: Arc<EntityRegistry>,
+    pub news: news::NewsService,
     /// Cầu nối phát sự kiện Rust → Node (A3). Handler module gọi `st.events.emit(name, payload)`
     /// SAU commit để kích hoạt thông báo/automation/KPI… bên tiến trình Node.
     pub events: events::Events,
@@ -111,6 +112,11 @@ async fn main() -> anyhow::Result<()> {
 
     // Lane B — module bật theo PORTED_MODULES (chỉ khi đã phủ ĐỦ tuyến + contract 100% qua cổng).
     let meetings_svc = meetings::MeetingService::new(pg.clone());
+    let news_svc = news::NewsService::new(pg.clone());
+    if cfg.is_ported("news") {
+        news::seed_perms(&pg).await?;
+        registry.register("news_post", Arc::new(news::NewsPostEntity::new(news_svc.clone())));
+    }
     let booking_svc = booking::BookingService::new(pg.clone());
     if cfg.is_ported("meetings") {
         meetings::seed_perms(&pg).await?;
@@ -141,6 +147,7 @@ async fn main() -> anyhow::Result<()> {
         http,
         node_upstream: cfg.node_upstream.clone(),
         entities: Arc::new(registry),
+        news: news_svc,
         events,
     };
     if state.node_upstream.is_empty() {
@@ -171,6 +178,9 @@ async fn main() -> anyhow::Result<()> {
     // xuống fallback → proxy sang Node. Khi neo lại từng module theo lược đồ Node (A4) sẽ mount lại theo
     // `PORTED_MODULES` (cơ chế gating đã có ở Config::is_ported). Hiện `cfg.ported_modules` không dùng tới.
     let mut app = app;
+    if cfg.is_ported("news") {
+        app = app.merge(news::routes());
+    }
     if cfg.is_ported("meetings") {
         // Tuyến đơn-đoạn Node còn (chưa port) phải đi thẳng sang Node, nếu không `{id}` nuốt (GET) hoặc 405 (POST).
         app = app
