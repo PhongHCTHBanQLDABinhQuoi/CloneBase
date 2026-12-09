@@ -43,11 +43,23 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
       **đã vào main**. (Redis thành tùy chọn; `platform-migrate` PG nghỉ hưu.)
       ✅ **MỞ KHÓA LANE B:** rebase `origin/main`, `.\build.ps1 run -p platform-web` (cổng 8080 chạy trên
       `../data/app.db`), rồi test module qua cổng + merge theo mẻ.
-- [~] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`). (đang làm — Nền)
-- [ ] **A4** — Neo lại module news→tasks→requests theo bảng Node, `tests/contract/<m>` 100% qua cổng →
-      thêm vào `PORTED_MODULES`. (Lane B meetings cắm vào nền sau khi A2 xong.)
-- [ ] Gộp DESIGN.md: fold token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
-      `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…).
+- [x] **A3** — Cầu nối sự kiện Rust→Node. `events.rs` (fire-and-forget POST `/_internal/events` + secret),
+      tuyến Node `server/core/internal-events.js` (chỉ loopback + `INTERNAL_EVENT_SECRET`, timingSafeEqual
+      → `ctx.events.emit`), proxy **chặn `/_internal/*`** (404). **ĐÃ KIỂM:** 2 unit test Rust + 7 test Node
+      đạt; gateway boot OK + `/_internal`→404, route thường→502. Commit `d2de326` **đã vào main**.
+      ⚠️ **Kèm vá lỗi chặn boot:** `0001_node_core.sql` bị autocrlf→CRLF làm lệch checksum sqlx ("migration 1
+      has been modified") — đã đưa LF + thêm `.gitattributes` (*.sql=LF). **Gateway lại boot được trên app.db.**
+- ➡️ **NỀN TẠM CHUYỂN SANG LANDING PAGE** (HCTH giao 09/12): dựng landing page public 3D cao cấp (xem mục
+      cuối Lane A). Các việc Nền còn lại (A4 + fold DESIGN) **giao Lane B** — xem dưới.
+- [ ] **A4 → LANE B** — Neo lại news/tasks/requests theo bảng Node + `tests/contract/<m>` 100% qua cổng →
+      thêm vào `PORTED_MODULES`. Vì Nền đang làm landing, **Lane B tạm sở hữu wiring gateway** (`main.rs`
+      mount route, `PORTED_MODULES`) cho module mình bật — commit gọn, ghi rõ, Nền sẽ rà lại khi quay lại.
+- [ ] **Fold DESIGN.md → LANE C/Nền-sau** — gom token/thành phần Antigravity (`.timeline`,
+      `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…). Lane C có thể chuẩn bị
+      bản gom trong `docs/lark/00-design-system.md`; Nền fold vào DESIGN.md khi xong landing.
+- [~] **Landing page public (Nền đang làm)** — trang chủ `/` kiểu công ty công nghệ hàng đầu: hero 3D
+      (Three.js), chuyển cảnh mượt (GSAP), glass/mesh, tôn trọng `prefers-reduced-motion`, theo DESIGN.md
+      (navy/accent, Be Vietnam Pro, icon Lucide). File: `platform-rust/landing.html` (+ phục vụ ở `/`).
 
 ## LANE B — MODULE (Claude terminal, nhánh `module/<tên>` — mỗi module 1 nhánh)
 > 🚦 **VIẾT TRƯỚC — KHÔNG DỪNG CHỜ NỀN.** Lane B không chờ A2. Với mỗi module: đọc schema Node ở
@@ -101,28 +113,28 @@ xuống; mỗi mục xong → DONE protocol → mục kế. Hết thì áp **quy
 **D1 — Bộ màn hình ĐẦY ĐỦ cho TỪNG module.** Mỗi module 1 mockup đủ trạng thái: danh sách + bộ lọc/sắp
 xếp · chi tiết · form tạo/sửa · rỗng · lỗi · loading skeleton · mobile ≤768px · (nếu có duyệt) thẻ duyệt
 nhanh mobile kiểu Lark. Thứ tự:
-- [ ] news · [ ] tasks · [ ] requests · [ ] meetings · [ ] booking · [ ] goals · [ ] assets · [ ] tables
-- [ ] automation · [ ] workflow · [ ] delegation · [ ] timeoff · [ ] attendance · [ ] drive · [ ] esign
-- [ ] chat · [ ] kpi · [ ] dashboard · [ ] portal · [ ] onboarding · [ ] training · [ ] recruit · [ ] docs
-- [ ] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
+- [x] news · [x] tasks · [x] requests · [x] meetings · [x] booking · [x] goals · [x] assets · [x] tables
+- [x] automation · [x] workflow · [x] delegation · [x] timeoff · [x] attendance · [x] drive · [x] esign
+- [x] chat · [x] kpi · [x] dashboard · [x] portal · [x] onboarding · [x] training · [x] recruit · [x] docs
+- [x] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
 
-**D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/
+- [x] **D2 — Thư viện thành phần (component gallery).** 1 mockup liệt kê MỌI biến thể: nút (chính/phụ/ghost/ok/
 warn/danger/disabled/loading) · input/select/textarea/checkbox/radio/switch · bảng (sort, phân trang, chọn
 hàng) · chip/badge · tabs · modal · drawer · tooltip · toast · breadcrumb · stepper · pagination · avatar ·
-progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md).
+progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md). (`d2-component-gallery`)
 
-**D3 — Mẫu Lark nâng cao** (nguồn cảm hứng Lark, KHÔNG sao chép thương hiệu): thẻ duyệt mobile + nút duyệt
+- [x] **D3 — Mẫu Lark nâng cao** (nguồn cảm hứng Lark, KHÔNG sao chép thương hiệu): thẻ duyệt mobile + nút duyệt
 nhanh trong thông báo · @mention + thread chat · kanban/lịch/gallery view cho tables · Gantt/timeline cho
-tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh).
+tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh). (`d3-lark-patterns`)
 
-**D4 — Dark mode** cho design-system + áp cho các mockup chính (biến thể màu, kiểm tương phản ≥4.5:1).
+- [x] **D4 — Dark mode** cho design-system + áp cho các mockup chính (biến thể màu, kiểm tương phản ≥4.5:1). (`d4-dark-mode`)
 
-**D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu).
+- [x] **D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu). (`d5-login-onboarding`)
 
-**D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module).
+- [x] **D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module). (`d6-icons-sprite`)
 
-**D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
-touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`.
+- [x] **D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
+touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (28/28 mockup đạt chuẩn)
 
 **QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
 thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng trừ khi hết usage limit.**

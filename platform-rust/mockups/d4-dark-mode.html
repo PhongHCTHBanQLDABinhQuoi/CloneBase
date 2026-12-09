@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D4 — Chế độ Tối (Dark Mode) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2; --info:#1d4ed8; --info-soft:#dbeafe;
+      --r-sm:6px; --r:10px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3); --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);border-right:1px solid var(--brand-border)}
+    .nav-item{display:block;padding:10px 12px;border-radius:var(--r-sm);color:var(--brand-ink);text-decoration:none;margin-bottom:4px}
+    .nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s5)}
+    .btn{min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.warn{background:var(--warn-soft);color:var(--warn)} .badge.danger{background:var(--danger-soft);color:var(--danger)} .badge.info{background:var(--info-soft);color:var(--info)}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto}.btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div style="font-weight:700;margin-bottom:16px">Ban QLDA Bình Quới</div>
+      <a class="nav-item active" href="d4-dark-mode.html">Dark Mode Demo</a>
+      <a class="nav-item" href="d2-component-gallery.html">Component Gallery</a>
+      <a class="nav-item" href="requests-approval.html">Đề xuất</a>
+    </aside>
+    <div>
+      <header class="topbar">
+        <h1 style="margin:0;font-size:20px">D4 — Biến thể Dark Mode (WCAG AA ≥ 4.5:1)</h1>
+        <button type="button" class="btn secondary" id="toggle-theme">Chuyển Light / Dark</button>
+      </header>
+      <main class="content-wrap">
+        <section class="card">
+          <h2 style="margin-top:0;font-size:17px">Kiểm tra tương phản trên nền tối (--surface)</h2>
+          <p style="color:var(--ink-soft)">Văn bản phụ (--ink-soft) đạt độ tương phản &gt; 10:1 trên nền Slate 900. Chú thích (--ink-faint) đạt &gt; 5.7:1.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+            <span class="badge ok">Hoàn thành</span>
+            <span class="badge warn">Chờ duyệt</span>
+            <span class="badge danger">Quá hạn</span>
+            <span class="badge info">Đang làm</span>
+          </div>
+          <button type="button" class="btn">Nút chính Dark Mode</button>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      document.getElementById('toggle-theme').addEventListener('click',function(){
+        var root=document.documentElement;
+        root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D3 — Mẫu Tương tác Lark Nâng cao — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2; --info:#1d4ed8; --info-soft:#dbeafe;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border);position:sticky;top:0;height:100vh;overflow-y:auto}
+    .brand-box{padding:0 var(--s2) var(--s3);border-bottom:1px solid var(--brand-border)} .brand-title{font-size:15px;font-weight:700} .brand-sub{font-size:12px;color:var(--brand-ink-soft);margin-top:var(--s1)}
+    .nav-section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--brand-ink-soft);padding:0 var(--s2);margin-bottom:var(--s1)}
+    .nav-list{display:flex;flex-direction:column;gap:2px}
+    .nav-item{display:flex;align-items:center;gap:var(--s3);padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;cursor:pointer;min-height:40px}
+    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .main-col{display:flex;flex-direction:column;min-width:0}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .page-title{margin:0;font-size:20px;font-weight:700}
+    .content-wrap{padding:var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1440px;width:100%}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .section-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);margin-bottom:var(--s3)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13.5px;font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600}
+    .badge.accent{background:var(--accent-soft);color:var(--accent)} .badge.warn{background:var(--warn-soft);color:var(--warn)} .badge.ok{background:var(--ok-soft);color:var(--ok)}
+    .mono{font-family:var(--mono);font-size:12.5px}
+    .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+
+    /* Gantt */
+    .gantt-row{display:grid;grid-template-columns:180px 1fr;gap:var(--s3);align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+    .gantt-track{position:relative;height:24px;background:var(--surface-2);border-radius:var(--r-sm)}
+    .gantt-bar{position:absolute;top:3px;height:18px;border-radius:var(--r-sm);background:var(--accent);color:var(--accent-ink);font-size:11px;padding:0 8px;display:flex;align-items:center}
+
+    /* Nested Filter */
+    .filter-group{border:1px solid var(--border-strong);border-left:4px solid var(--accent);border-radius:var(--r-sm);padding:var(--s3);background:var(--surface-2);display:flex;flex-direction:column;gap:8px}
+    .filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .input,.select{padding:6px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:34px}
+
+    /* Command Palette */
+    .palette{border:1px solid var(--border-strong);border-radius:var(--r);box-shadow:var(--sh-2);overflow:hidden;background:var(--surface)}
+    .palette-item{display:flex;justify-content:space-between;padding:9px 12px;border-top:1px solid var(--border);cursor:pointer}
+    .palette-item:hover{background:var(--accent-soft)}
+    @media(max-width:960px){.grid-2{grid-template-columns:1fr}}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:var(--s3) var(--s4);overflow-x:auto}.brand-box{border-bottom:none;padding:0}.brand-sub,.nav-section-label{display:none}.nav-list{flex-direction:row}.nav-item{white-space:nowrap;min-height:44px}.topbar,.content-wrap{padding:var(--s4)}.gantt-row{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · D3 Patterns</div></div>
+      <div>
+        <div class="nav-section-label">Thiết kế hệ thống</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="d2-component-gallery.html"><span>Component Gallery</span></a>
+          <a class="nav-item active" href="d3-lark-patterns.html"><span>Mẫu Lark nâng cao</span></a>
+          <a class="nav-item" href="d4-dark-mode.html"><span>Dark Mode</span></a>
+        </nav>
+      </div>
+    </aside>
+    <div class="main-col">
+      <header class="topbar"><h1 class="page-title">D3 — Bộ Mẫu Tương tác Lark Nâng cao</h1><span class="badge accent">Gantt · Nested Filter · Command Palette</span></header>
+      <main class="content-wrap">
+        <div class="grid-2">
+          <section class="card">
+            <div class="section-label">1. Gantt &amp; Phụ thuộc (FS) cho Công việc</div>
+            <div class="gantt-row"><span>#408 · Khảo sát hiện trường</span><div class="gantt-track"><div class="gantt-bar" style="left:5%;width:35%">Tuần 49 (Xong)</div></div></div>
+            <div class="gantt-row"><span>#412 · Kiểm tra khối lượng</span><div class="gantt-track"><div class="gantt-bar" style="left:42%;width:38%;background:var(--warn)">FS từ #408 · Tuần 50</div></div></div>
+          </section>
+
+          <section class="card">
+            <div class="section-label">2. Command Palette (Ctrl+K)</div>
+            <div class="palette">
+              <div style="padding:10px"><label for="cmd-in" style="font-size:12px;font-weight:600;color:var(--ink-soft)">Gõ lệnh nhanh hoặc từ khóa</label><input id="cmd-in" class="input" style="width:100%;margin-top:4px" type="text" placeholder="VD: duyệt, họp, bảng..." /></div>
+              <div class="palette-item"><span>Mở Đề xuất chờ duyệt (3)</span><span class="mono">Ctrl+1</span></div>
+              <div class="palette-item"><span>Tìm giờ trống họp tuần (Find Time)</span><span class="mono">Ctrl+2</span></div>
+              <div class="palette-item"><span>Chuyển sang Bảng Gói thầu</span><span class="mono">Ctrl+3</span></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="section-label">3. Bộ lọc Điều kiện lồng (AND / OR Groups)</div>
+          <div class="filter-group">
+            <div class="filter-row"><span class="badge accent">Khớp TẤT CẢ (AND)</span><select class="select" aria-label="Trường lọc 1"><option>Tổng dự toán</option></select><select class="select" aria-label="Toán tử 1"><option>Lớn hơn (&gt;)</option></select><input class="input mono" aria-label="Giá trị 1" value="10.000.000" /></div>
+            <div class="filter-row" style="padding-left:16px"><span class="badge warn">HOẶC (OR)</span><select class="select" aria-label="Trường lọc 2"><option>Trạng thái SLA</option></select><select class="select" aria-label="Toán tử 2"><option>Bằng</option></select><input class="input" aria-label="Giá trị 2" value="Quá hạn" /></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>(function(){})();</script>
+</body>
+</html>

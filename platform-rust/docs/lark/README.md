@@ -8,6 +8,13 @@
 |---|---|---|---|
 | **Hệ thống Thiết kế** | [00-design-system.md](00-design-system.md) | [00-design-system.html](../../mockups/00-design-system.html) | Tổng hợp 8 token bổ sung cho `:root`, kho thành phần dùng chung và checklist chất lượng UI |
 | **Rỗng, Lỗi & Mobile** | [ui-states-responsive.md](ui-states-responsive.md) | [ui-states-responsive.html](../../mockups/ui-states-responsive.html) | 3 mẫu Empty State, Error/409 cô lập, Inline Validation và quy tắc cảm ứng ≤ 768px / 375px |
+| **Bảng tin nội bộ (D1)** | [news.md](news.md) | [news.html](../../mockups/news.html) | Đủ 6 trạng thái D1: Kênh, Duyệt bài, Hỏi đáp, Form, Rỗng, Lỗi, Skeleton, Mobile |
+| **Công việc (D1)** | [tasks.md](tasks.md) | [tasks.html](../../mockups/tasks.html) | Đủ 6 trạng thái D1: Danh sách, Duyệt hoàn thành/gia hạn, Form, Rỗng, Lỗi, Skeleton, Mobile |
+| **Đặt lịch tài nguyên (D1)** | [booking.md](booking.md) | [booking.html](../../mockups/booking.html) | Đủ 6 trạng thái D1: Phòng/Xe/Thiết bị, Chống trùng 409, Duyệt nhanh Mobile |
+| **Tài sản công (D1)** | [assets.md](assets.md) | [assets.html](../../mockups/assets.html) | Đủ 6 trạng thái D1: Sổ TSCĐ-CCDC, In tem & Kiểm kê QR di động, Form & Lỗi CSV |
+| **Quy trình (D1)** | [workflow.md](workflow.md) | [workflow.html](../../mockups/workflow.html) | Đủ 6 trạng thái D1: Phễu bước, Kéo ngược/Thất bại, Chuyển bước nhanh Mobile |
+| **Ủy quyền duyệt (D1)** | [delegation.md](delegation.md) | [delegation.html](../../mockups/delegation.html) | Đủ 6 trạng thái D1: Phạm vi ủy quyền, Chặn bắc cầu, Thu hồi nhanh Mobile |
+| **Văn bản NĐ 30 (D1)** | [docs.md](docs.md) | [docs.html](../../mockups/docs.html) | Đủ 6 trạng thái D1: Sổ đến/đi, Độ khẩn, Bút phê, Duyệt cấp số Mobile |
 | **Đề xuất – Phê duyệt** | [requests-approval.md](requests-approval.md) | [requests-approval.html](../../mockups/requests-approval.html) | Inbox 4 góc nhìn, Ủy quyền thay mặt, CC theo mốc & điều kiện, Rẽ nhánh AND/OR + Song song, Nhắc hạn SLA + Duyệt nhanh, E-Sign nội bộ |
 | **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
 | **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
@@ -21,6 +28,14 @@
 | **KPI & Điều hành** | [kpi-dashboard.md](kpi-dashboard.md) | [kpi-dashboard.html](../../mockups/kpi-dashboard.html) | Bảng điều hành BI theo Ban/Phòng, Phiếu chấm KPI QĐ 09 gắn bằng chứng tự động, Ma trận 9 ô |
 | **Tuyển dụng & Đào tạo** | [onboarding-training-recruit.md](onboarding-training-recruit.md) | [onboarding-training-recruit.html](../../mockups/onboarding-training-recruit.html) | Chấm hội đồng ẩn danh `UV-xxx`, Lộ trình hội nhập `T+1..T+30`, Khóa học + Trắc nghiệm + Chứng nhận |
 | **Vỏ UI 5 phân hệ nhạy cảm** | [shell-ui-pii-modules.md](shell-ui-pii-modules.md) | [shell-ui-pii-modules.html](../../mockups/shell-ui-pii-modules.html) | Khung bố cục + nhãn + ô che non-PII cho `hrm`, `payroll`, `citizen`, `gpmb`, `ipm` (không dữ liệu thật) |
+| **D2 · Component Gallery** | [d2-component-gallery.md](d2-component-gallery.md) | [d2-component-gallery.html](../../mockups/d2-component-gallery.html) | Đầy đủ biến thể nút, form, bảng, modal, drawer, tooltip, stepper, pagination |
+| **D3 · Mẫu Lark nâng cao** | [d3-lark-patterns.md](d3-lark-patterns.md) | [d3-lark-patterns.html](../../mockups/d3-lark-patterns.html) | Gantt phụ thuộc, Bộ lọc AND/OR lồng, Command Palette Ctrl+K |
+| **D4 · Dark Mode** | [d4-dark-mode.md](d4-dark-mode.md) | [d4-dark-mode.html](../../mockups/d4-dark-mode.html) | Biến thể token `[data-theme="dark"]` đạt tương phản WCAG AA ≥ 4.5:1 |
+| **D5 · Login & Onboarding** | [d5-login-onboarding.md](d5-login-onboarding.md) | [d5-login-onboarding.html](../../mockups/d5-login-onboarding.html) | Vỏ UI đăng nhập, thử thách 2FA và First-run Onboarding (không auth thật) |
+| **D6 · Bộ Icon SVG Sprite** | [d6-icons-sprite.md](d6-icons-sprite.md) | [d6-icons-sprite.html](../../mockups/d6-icons-sprite.html) | 25 symbol SVG nét 1.85px kiểu Lucide + bảng ánh xạ 29 phân hệ |
+| **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (37/37 đạt) |
+
+> **Mockup tách riêng 1-1 theo ID module:** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` còn có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`.
 
 ## Quy ước chung trong bộ mockup
 

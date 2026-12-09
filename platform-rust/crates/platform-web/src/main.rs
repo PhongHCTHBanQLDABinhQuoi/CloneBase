@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 mod auth;
 mod booking;
+mod events;
 mod meetings;
 mod proxy;
 // A1 (chuyển SQLite): TẠM TẮT module cho đến khi neo lại theo lược đồ Node (docs/02-CHUYEN-SQLITE.md A4).
@@ -39,6 +40,9 @@ pub struct AppState {
     /// Sổ đăng ký thực thể per-object (file/comment). Mỗi module tự đăng ký loại của mình.
     /// A1: trống trong lúc module tạm tắt; module sẽ đăng ký lại khi neo theo lược đồ Node (A4).
     pub entities: Arc<EntityRegistry>,
+    /// Cầu nối phát sự kiện Rust → Node (A3). Handler module gọi `st.events.emit(name, payload)`
+    /// SAU commit để kích hoạt thông báo/automation/KPI… bên tiến trình Node.
+    pub events: events::Events,
 }
 
 #[tokio::main]
@@ -117,13 +121,27 @@ async fn main() -> anyhow::Result<()> {
         registry.register("booking", Arc::new(booking::BookingEntity::new(booking_svc.clone())));
     }
 
+    let http = reqwest::Client::new();
+    let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
+    if events.is_enabled() {
+        tracing::info!(
+            "cầu nối sự kiện Rust→Node: BẬT (POST {}/_internal/events)",
+            cfg.node_upstream.trim_end_matches('/')
+        );
+    } else {
+        tracing::info!(
+            "cầu nối sự kiện Rust→Node: TẮT (thiếu NODE_UPSTREAM hoặc INTERNAL_EVENT_SECRET)"
+        );
+    }
+
     let state = AppState {
         pg,
         redis,
         cookie_secure: cfg.cookie_secure,
-        http: reqwest::Client::new(),
+        http,
         node_upstream: cfg.node_upstream.clone(),
         entities: Arc::new(registry),
+        events,
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");

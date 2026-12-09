@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D2 — Thư viện Thành phần (Component Gallery) — bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2; --info:#1d4ed8; --info-soft:#dbeafe;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --accent-hover:#075985; --danger-hover:#991b1b; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+      --backdrop:rgba(15,23,42,0.45);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+    a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border);position:sticky;top:0;height:100vh;overflow-y:auto}
+    .brand-box{padding:0 var(--s2) var(--s3);border-bottom:1px solid var(--brand-border)} .brand-title{font-size:15px;font-weight:700} .brand-sub{font-size:12px;color:var(--brand-ink-soft);margin-top:var(--s1)}
+    .nav-section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--brand-ink-soft);padding:0 var(--s2);margin-bottom:var(--s1)}
+    .nav-list{display:flex;flex-direction:column;gap:2px}
+    .nav-item{display:flex;align-items:center;gap:var(--s3);padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;cursor:pointer;min-height:40px}
+    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .main-col{display:flex;flex-direction:column;min-width:0}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .page-title{margin:0;font-size:20px;font-weight:700}
+    .content-wrap{padding:var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1440px;width:100%}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .section-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);margin-bottom:var(--s3)}
+    .mono{font-family:var(--mono);font-size:12.5px}
+
+    /* Buttons */
+    .btn-row{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13.5px;font-weight:600;cursor:pointer}
+    .btn:hover:not(:disabled){background:var(--accent-hover)}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}
+    .btn.ghost{background:transparent;color:var(--ink-soft)}
+    .btn.ok{background:var(--ok);color:var(--accent-ink)}
+    .btn.warn{background:var(--warn);color:var(--accent-ink)}
+    .btn.danger{background:var(--danger);color:var(--accent-ink)}
+    .btn:disabled{opacity:0.5;cursor:not-allowed}
+
+    /* Form Controls */
+    .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4)}
+    .field-group{display:flex;flex-direction:column;gap:4px}
+    .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+    .input,.select,.textarea{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
+    .switch-label{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:500}
+    .switch{position:relative;width:40px;height:22px;background:var(--border-strong);border-radius:var(--r-pill);border:none;cursor:pointer;padding:2px}
+    .switch[aria-checked="true"]{background:var(--accent)}
+    .switch-knob{display:block;width:18px;height:18px;background:var(--surface);border-radius:var(--r-pill);transition:transform 160ms ease}
+    .switch[aria-checked="true"] .switch-knob{transform:translateX(18px)}
+
+    /* Badges, Breadcrumb, Stepper, Pagination, Avatar, Progress */
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600}
+    .badge.neutral{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border)}
+    .badge.info{background:var(--info-soft);color:var(--info)} .badge.warn{background:var(--warn-soft);color:var(--warn)}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.danger{background:var(--danger-soft);color:var(--danger)} .badge.accent{background:var(--accent-soft);color:var(--accent)}
+    .breadcrumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);flex-wrap:wrap}
+    .stepper{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+    .step-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);font-size:13px;font-weight:600}
+    .step-chip.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+    .step-chip.done{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+    .avatar{width:34px;height:34px;border-radius:var(--r-pill);background:var(--brand);color:var(--brand-ink);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+    .progress{height:6px;width:240px;max-width:100%;background:var(--border);border-radius:var(--r-pill);overflow:hidden}
+    .progress-fill{height:100%;width:68%;background:var(--accent)}
+
+    /* Table */
+    .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+    table.data-table{width:100%;border-collapse:collapse;font-size:13px}
+    table.data-table th,table.data-table td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:left}
+    table.data-table th{background:var(--surface-2);font-size:12px;color:var(--ink-soft)}
+    table.data-table tr.selected td{background:var(--accent-soft)}
+    .pager{display:flex;align-items:center;justify-content:space-between;margin-top:var(--s3);flex-wrap:wrap;gap:8px}
+
+    /* Tooltip, Modal, Drawer, Toast */
+    .tooltip-wrap{position:relative;display:inline-block}
+    .tooltip-box{position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--accent-ink);padding:4px 8px;border-radius:var(--r-sm);font-size:11.5px;white-space:nowrap;display:none}
+    .tooltip-wrap:hover .tooltip-box,.tooltip-wrap:focus-within .tooltip-box{display:block}
+
+    .modal-backdrop{position:fixed;inset:0;background:var(--backdrop);display:flex;align-items:center;justify-content:center;padding:var(--s4);z-index:40}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-2);width:100%;max-width:480px;padding:var(--s5)}
+    .drawer-backdrop{position:fixed;inset:0;background:var(--backdrop);display:flex;justify-content:flex-end;z-index:40}
+    .drawer{background:var(--surface);border-left:1px solid var(--border);width:100%;max-width:380px;height:100%;padding:var(--s5);box-shadow:var(--sh-2);display:flex;flex-direction:column;justify-content:space-between}
+    .hidden{display:none!important}
+    .toast{position:fixed;right:var(--s5);bottom:var(--s5);background:var(--ink);color:var(--accent-ink);padding:10px 16px;border-radius:var(--r-sm);box-shadow:var(--sh-2);font-size:13px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 180ms ease,transform 180ms ease;z-index:50}
+    .toast.show{opacity:1;transform:translateY(0)}
+    @media(max-width:900px){.form-grid{grid-template-columns:1fr}}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:var(--s3) var(--s4);overflow-x:auto}.brand-box{border-bottom:none;padding:0}.brand-sub,.nav-section-label{display:none}.nav-list{flex-direction:row}.nav-item{white-space:nowrap;min-height:44px}.btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · D2 Gallery</div></div>
+      <div>
+        <div class="nav-section-label">Thiết kế hệ thống</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="00-design-system.html"><span>Design System</span></a>
+          <a class="nav-item active" href="d2-component-gallery.html"><span>Component Gallery</span></a>
+          <a class="nav-item" href="d3-lark-patterns.html"><span>Mẫu Lark nâng cao</span></a>
+          <a class="nav-item" href="d4-dark-mode.html"><span>Dark Mode</span></a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar"><h1 class="page-title">D2 — Thư viện Thành phần Đầy đủ</h1><span class="badge accent">Toàn bộ biến thể &amp; Token</span></header>
+      <main class="content-wrap">
+        <section class="card">
+          <div class="section-label">1. Nút bấm (8 biến thể)</div>
+          <div class="btn-row">
+            <button type="button" class="btn">Chính</button>
+            <button type="button" class="btn secondary">Phụ</button>
+            <button type="button" class="btn ghost">Ghost</button>
+            <button type="button" class="btn ok">Hoàn thành (Ok)</button>
+            <button type="button" class="btn warn">Cảnh báo (Warn)</button>
+            <button type="button" class="btn danger">Nguy hiểm (Danger)</button>
+            <button type="button" class="btn" disabled>Vô hiệu (Disabled)</button>
+            <button type="button" class="btn secondary" aria-busy="true">Đang xử lý...</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-label">2. Trường nhập liệu (Input, Select, Textarea, Checkbox, Radio, Switch)</div>
+          <div class="form-grid">
+            <div class="field-group"><label for="g-in">Input chuẩn</label><input id="g-in" class="input" type="text" value="DX-2026-0148" /></div>
+            <div class="field-group"><label for="g-sel">Select chuẩn</label><select id="g-sel" class="select"><option>Phòng HCTH</option><option>Phòng KH-TC</option></select></div>
+            <div class="field-group"><label for="g-txt">Textarea</label><textarea id="g-txt" class="textarea" rows="1">Ghi chú mẫu...</textarea></div>
+          </div>
+          <div class="btn-row" style="margin-top:var(--s3)">
+            <label><input type="checkbox" checked /> Checkbox chọn</label>
+            <label><input type="radio" name="r1" checked /> Radio A</label>
+            <label><input type="radio" name="r1" /> Radio B</label>
+            <label class="switch-label"><button type="button" class="switch" role="switch" aria-checked="true" id="sw-demo" aria-label="Bật tự động"><span class="switch-knob"></span></button><span>Switch bật/tắt</span></label>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-label">3. Bảng dữ liệu (Sort · Chọn hàng · Phân trang)</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" /></th><th aria-sort="descending">Mã phiếu ↓</th><th>Tiêu đề</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                <tr class="selected"><td><input type="checkbox" checked aria-label="Chọn dòng 1" /></td><td class="mono">DX-0148</td><td>Mua sắm thiết bị Q4</td><td><span class="badge warn">Chờ duyệt</span></td></tr>
+                <tr><td><input type="checkbox" aria-label="Chọn dòng 2" /></td><td class="mono">DX-0147</td><td>Đi họp công tác</td><td><span class="badge ok">Đã duyệt</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span style="font-size:12.5px;color:var(--ink-soft)">Hiển thị 1–2 / 24 bản ghi</span>
+            <div class="btn-row"><button type="button" class="btn secondary">Trước</button><button type="button" class="btn">1</button><button type="button" class="btn secondary">2</button><button type="button" class="btn secondary">Sau</button></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-label">4. Breadcrumb · Stepper · Avatar · Progress · Overlay (Modal / Drawer / Tooltip / Toast)</div>
+          <div class="breadcrumb" style="margin-bottom:var(--s3)"><a href="#">Trang chủ</a><span>/</span><a href="#">Đề xuất</a><span>/</span><strong>DX-2026-0148</strong></div>
+          <div class="stepper" style="margin-bottom:var(--s3)">
+            <span class="step-chip done">1. Gửi phiếu</span>
+            <span class="step-chip active">2. Duyệt bước hiện tại</span>
+            <span class="step-chip">3. Ký E-Sign</span>
+          </div>
+          <div class="btn-row" style="margin-bottom:var(--s3)">
+            <span class="avatar">NM</span><span class="avatar">TL</span>
+            <div class="progress"><div class="progress-fill"></div></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn secondary" id="open-modal">Mở Modal</button>
+            <button type="button" class="btn secondary" id="open-drawer">Mở Drawer</button>
+            <span class="tooltip-wrap"><button type="button" class="btn secondary">Hover Tooltip</button><span class="tooltip-box">Chú thích chuẩn SVG/Token</span></span>
+            <button type="button" class="btn" id="open-toast">Hiện Toast</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Hộp thoại xác nhận"><h3 style="margin-top:0">Xác nhận thao tác</h3><p style="color:var(--ink-soft)">Hộp thoại mẫu tuân thủ shadow <code>--sh-2</code> và focus ring <code>--focus-ring</code>.</p><div class="btn-row" style="justify-content:flex-end"><button type="button" class="btn secondary" id="close-modal">Đóng</button><button type="button" class="btn" id="ok-modal">Đồng ý</button></div></div></div>
+  <div class="drawer-backdrop hidden" id="drawer-bg"><div class="drawer" role="dialog" aria-modal="true" aria-label="Ngăn trượt chi tiết"><div><h3 style="margin-top:0">Ngăn chi tiết (Drawer)</h3><p style="color:var(--ink-soft)">Mở từ cạnh phải cho xem nhanh hồ sơ hoặc thiết lập cột.</p></div><button type="button" class="btn secondary" id="close-drawer">Đóng Drawer</button></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function(){
+      var toast=document.getElementById('toast'), tm=null;
+      function msg(s){toast.textContent=s;toast.classList.add('show');clearTimeout(tm);tm=setTimeout(function(){toast.classList.remove('show');},2200);}
+      document.getElementById('sw-demo').addEventListener('click',function(){this.setAttribute('aria-checked',this.getAttribute('aria-checked')==='true'?'false':'true');});
+      document.getElementById('open-modal').addEventListener('click',function(){document.getElementById('modal-bg').classList.remove('hidden');});
+      document.getElementById('close-modal').addEventListener('click',function(){document.getElementById('modal-bg').classList.add('hidden');});
+      document.getElementById('ok-modal').addEventListener('click',function(){document.getElementById('modal-bg').classList.add('hidden');msg('Đã xác nhận modal');});
+      document.getElementById('open-drawer').addEventListener('click',function(){document.getElementById('drawer-bg').classList.remove('hidden');});
+      document.getElementById('close-drawer').addEventListener('click',function(){document.getElementById('drawer-bg').classList.add('hidden');});
+      document.getElementById('open-toast').addEventListener('click',function(){msg('Thông báo Toast chuẩn DESIGN.md');});
+    })();
+  </script>
+</body>
+</html>
