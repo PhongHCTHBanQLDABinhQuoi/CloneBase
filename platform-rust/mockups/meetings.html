@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuộc họp &amp; Lịch điều hành (Lark Meetings) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      /* === DESIGN.md tokens === */
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      /* === Đề xuất bổ sung DESIGN.md === */
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: var(--s5) var(--s3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand-ink-soft);
+      padding: 0 var(--s2);
+      margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      padding: 10px var(--s3);
+      border-radius: var(--r-sm);
+      color: var(--brand-ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 40px;
+      transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active);
+      font-weight: 600;
+      border-left: 3px solid var(--accent-soft);
+      padding-left: 9px;
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s4);
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 6px 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: var(--r-pill);
+      font-size: 13px; color: var(--ink-soft);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s5) var(--s6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      max-width: 1440px;
+      width: 100%;
+    }
+
+    .view-tabs {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s3); border-bottom: 1px solid var(--border);
+      padding-bottom: var(--s2); flex-wrap: wrap;
+    }
+    .tab-group { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 8px 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: transparent;
+      color: var(--ink-soft); font-weight: 600; font-size: 13.5px;
+      cursor: pointer; min-height: 36px;
+    }
+    .tab-btn:hover { background: var(--surface); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--surface); color: var(--accent);
+      border-color: var(--border); box-shadow: var(--sh-1);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--sh-1);
+      padding: var(--s5);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3);
+    }
+
+    /* === Week Calendar + Free/Busy === */
+    .calendar-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: var(--s4);
+      align-items: start;
+    }
+
+    .week-grid-wrap { overflow-x: auto; }
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: var(--s2);
+      min-width: 760px;
+    }
+    .day-col {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: var(--s2);
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s2);
+    }
+    .day-col.today { border-color: var(--accent); background: var(--surface); }
+    .day-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 6px 8px; border-bottom: 1px solid var(--border);
+      font-size: 13px; font-weight: 700;
+    }
+    .mtg-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--r-sm);
+      padding: var(--s2) var(--s3);
+      display: flex; flex-direction: column; gap: 4px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .mtg-block:hover { background: var(--accent-soft); }
+    .mtg-block.live { border-left-color: var(--ok); background: var(--ok-soft); }
+    .mtg-block.pending { border-left-color: var(--warn); }
+    .mtg-time { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+    .mtg-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+    .mtg-room { font-size: 12px; color: var(--ink-soft); }
+
+    /* === Find Time Free/Busy Matrix === */
+    .fb-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s3);
+    }
+    .fb-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+    }
+    .fb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 360px;
+    }
+    .fb-table th, .fb-table td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .fb-table th:first-child, .fb-table td:first-child {
+      text-align: left;
+      padding-left: 10px;
+      font-weight: 600;
+      background: var(--surface-2);
+      min-width: 135px;
+    }
+    .slot-free { background: var(--surface); color: var(--ok); font-weight: 600; cursor: pointer; }
+    .slot-free:hover { background: var(--ok-soft); }
+    .slot-busy { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
+    .slot-leave { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+    .slot-picked { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+    /* === Live Meeting Mode === */
+    .live-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s3); padding: var(--s3) var(--s4);
+      background: var(--ok-soft); border: 1px solid var(--border);
+      border-left: 4px solid var(--ok); border-radius: var(--r);
+      flex-wrap: wrap;
+    }
+    .live-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--s4);
+      align-items: start;
+    }
+    .stack { display: flex; flex-direction: column; gap: var(--s4); }
+
+    .agenda-item {
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: var(--s3) var(--s4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      background: var(--surface-2);
+    }
+    .agenda-item.running {
+      background: var(--surface);
+      border-color: var(--accent);
+      border-left: 4px solid var(--accent);
+      box-shadow: var(--sh-1);
+    }
+
+    .poll-option {
+      display: flex; flex-direction: column; gap: 4px;
+      padding: var(--s3);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .poll-option:hover { border-color: var(--accent); }
+    .poll-bar-bg {
+      height: 6px; width: 100%;
+      background: var(--border); border-radius: var(--r-pill); overflow: hidden;
+    }
+    .poll-bar-fill { height: 100%; background: var(--accent); }
+
+    .table-wrap {
+      width: 100%; overflow-x: auto;
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+    }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data-table th, table.data-table td {
+      padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left;
+    }
+    table.data-table th { background: var(--surface-2); font-size: 12px; color: var(--ink-soft); }
+    table.data-table tr:last-child td { border-bottom: none; }
+
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select, .textarea {
+      width: 100%; padding: 8px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      background: var(--surface); min-height: 36px;
+    }
+    .textarea { min-height: 82px; resize: vertical; }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .proposal-list li { margin-bottom: 4px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1120px) {
+      .calendar-layout, .live-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Cộng tác &amp; Điều hành</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+          <a class="nav-item active" href="meetings.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Cuộc họp</span>
+          </a>
+          <a class="nav-item" href="chat.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Tin nhắn</span>
+          </a>
+          <a class="nav-item" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Cuộc họp &amp; Lịch điều hành</h1>
+          <span class="badge accent">Lark Meetings</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-chip">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Nguyễn Văn Minh · Thư ký họp</span>
+          </span>
+          <button type="button" class="btn secondary" id="btn-export-ics">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Xuất lịch .ics</span>
+          </button>
+          <button type="button" class="btn" id="btn-new-meeting">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Lên lịch họp mới</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="view-tabs" role="tablist" aria-label="Góc nhìn lịch họp">
+          <div class="tab-group">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="calendar">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              <span>Lịch tuần &amp; Tìm giờ trống (Free/Busy)</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="live">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+              <span>Điều hành họp trực tiếp (Live Meeting)</span>
+            </button>
+          </div>
+          <span class="mono" style="color:var(--ink-soft)">Tuần 50 · 07/12 – 11/12/2026</span>
+        </div>
+
+        <!-- TAB 1: LỊCH TUẦN & FIND A TIME -->
+        <section id="panel-calendar" class="calendar-layout">
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+              <div class="section-label" style="margin-bottom:0">Lịch công tác &amp; Cuộc họp trong tuần</div>
+              <div style="display:flex;gap:var(--s2);flex-wrap:wrap">
+                <span class="badge ok">Đang họp</span>
+                <span class="badge accent">Đã RSVP</span>
+                <span class="badge warn">Chờ xác nhận</span>
+              </div>
+            </div>
+            <div class="week-grid-wrap">
+              <div class="week-grid">
+                <div class="day-col">
+                  <div class="day-head"><span>Thứ 2</span><span class="mono">07/12</span></div>
+                  <button type="button" class="mtg-block" data-open-live="1">
+                    <span class="mtg-time">08:30 – 10:00</span>
+                    <span class="mtg-name">Giao ban Ban Giám đốc đầu tuần</span>
+                    <span class="mtg-room">Phòng họp A · Chuỗi lặp</span>
+                  </button>
+                </div>
+                <div class="day-col">
+                  <div class="day-head"><span>Thứ 3</span><span class="mono">08/12</span></div>
+                  <button type="button" class="mtg-block" data-open-live="1">
+                    <span class="mtg-time">14:00 – 15:30</span>
+                    <span class="mtg-name">Rà soát tiến độ gói thầu hạ tầng</span>
+                    <span class="mtg-room">Phòng họp B · 8 người</span>
+                  </button>
+                </div>
+                <div class="day-col today">
+                  <div class="day-head"><span>Thứ 4 (Hôm nay)</span><span class="mono">09/12</span></div>
+                  <button type="button" class="mtg-block live" data-open-live="1">
+                    <span class="mtg-time">09:00 – 10:30 · ĐANG DIỄN RA</span>
+                    <span class="mtg-name">Họp triển khai kế hoạch đầu tư công Q4</span>
+                    <span class="mtg-room">Phòng họp A · Thư ký: Bạn</span>
+                  </button>
+                  <button type="button" class="mtg-block pending" data-rsvp="1">
+                    <span class="mtg-time">15:00 – 16:00 · CHỜ RSVP</span>
+                    <span class="mtg-name">Thống nhất mẫu hồ sơ bàn giao năm</span>
+                    <span class="mtg-room">Trực tuyến + Phòng B</span>
+                  </button>
+                </div>
+                <div class="day-col">
+                  <div class="day-head"><span>Thứ 5</span><span class="mono">10/12</span></div>
+                  <button type="button" class="mtg-block" data-open-live="1">
+                    <span class="mtg-time">09:30 – 11:00</span>
+                    <span class="mtg-name">Làm việc với đơn vị tư vấn giám sát</span>
+                    <span class="mtg-room">Phòng họp A · 2 khách mời</span>
+                  </button>
+                </div>
+                <div class="day-col">
+                  <div class="day-head"><span>Thứ 6</span><span class="mono">11/12</span></div>
+                  <button type="button" class="mtg-block" data-open-live="1">
+                    <span class="mtg-time">14:00 – 15:00</span>
+                    <span class="mtg-name">Tổng hợp công việc tuần 50</span>
+                    <span class="mtg-room">Phòng họp HCTH</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tìm giờ trống (Free/Busy) -->
+          <div class="card fb-matrix">
+            <div>
+              <div class="section-label" style="margin-bottom:4px">Tìm giờ trống (Find Time · Thứ 5, 10/12)</div>
+              <p style="margin:0;font-size:12.5px;color:var(--ink-soft)">
+                Chỉ hiển thị trạng thái Bận / Nghỉ phép, ẩn tiêu đề cuộc họp riêng tư của người khác.
+              </p>
+            </div>
+
+            <div class="field-group">
+              <label for="fb-room">Phòng họp cần đặt</label>
+              <select id="fb-room" class="select">
+                <option>Phòng họp A (Tầng 2 · 20 chỗ)</option>
+                <option>Phòng họp B (Tầng 3 · 10 chỗ)</option>
+              </select>
+            </div>
+
+            <div class="fb-table-wrap">
+              <table class="fb-table" aria-label="Bảng giờ rảnh bận">
+                <thead>
+                  <tr>
+                    <th>Thành phần / Phòng</th>
+                    <th>08:00</th>
+                    <th>09:30</th>
+                    <th>13:30</th>
+                    <th>15:00</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Phó Giám đốc</td>
+                    <td class="slot-busy">Bận</td>
+                    <td class="slot-busy">Bận</td>
+                    <td class="slot-free" data-slot="13:30 – 15:00">Rảnh</td>
+                    <td class="slot-free" data-slot="15:00 – 16:30">Rảnh</td>
+                  </tr>
+                  <tr>
+                    <td>Trưởng phòng HCTH</td>
+                    <td class="slot-free" data-slot="08:00 – 09:30">Rảnh</td>
+                    <td class="slot-busy">Bận</td>
+                    <td class="slot-free" data-slot="13:30 – 15:00">Rảnh</td>
+                    <td class="slot-leave">Nghỉ phép</td>
+                  </tr>
+                  <tr>
+                    <td>Phụ trách KH-TC</td>
+                    <td class="slot-free" data-slot="08:00 – 09:30">Rảnh</td>
+                    <td class="slot-free" data-slot="09:30 – 11:00">Rảnh</td>
+                    <td class="slot-free" data-slot="13:30 – 15:00">Rảnh</td>
+                    <td class="slot-free" data-slot="15:00 – 16:30">Rảnh</td>
+                  </tr>
+                  <tr>
+                    <td>Phòng họp A</td>
+                    <td class="slot-free" data-slot="08:00 – 09:30">Trống</td>
+                    <td class="slot-busy">Đã đặt</td>
+                    <td class="slot-free slot-picked" data-slot="13:30 – 15:00">Khớp 100%</td>
+                    <td class="slot-free" data-slot="15:00 – 16:30">Trống</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap">
+              <span style="font-size:12.5px">Gợi ý tốt nhất: <strong class="mono" id="picked-slot">13:30 – 15:00 (Thứ 5)</strong></span>
+              <button type="button" class="btn sm" id="btn-book-slot">Đặt khung giờ này</button>
+            </div>
+
+            <!-- Thẻ RSVP nhanh -->
+            <div style="border-top:1px solid var(--border);padding-top:var(--s3)">
+              <div class="section-label" style="margin-bottom:6px">Lời mời đang chờ xác nhận (RSVP)</div>
+              <div style="font-weight:600;font-size:13.5px">Thống nhất mẫu hồ sơ bàn giao năm · 15:00 hôm nay</div>
+              <div style="display:flex;gap:var(--s2);margin-top:var(--s2);flex-wrap:wrap">
+                <button type="button" class="btn sm" data-rsvp-act="accepted">Tham dự</button>
+                <button type="button" class="btn secondary sm" data-rsvp-act="tentative">Có thể</button>
+                <button type="button" class="btn ghost sm" data-rsvp-act="declined">Xin vắng</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: ĐIỀU HÀNH HỌP TRỰC TIẾP (LIVE MEETING) -->
+        <section id="panel-live" class="stack hidden">
+          <div class="live-banner">
+            <div>
+              <div style="display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap">
+                <span class="badge ok">Đang diễn ra</span>
+                <strong>Họp triển khai kế hoạch đầu tư công Q4</strong>
+                <span class="mono">09:00 – 10:30 · Phòng họp A</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px">
+                Chủ trì: Phạm Hoàng Nam (Phó Giám đốc) · Thư ký: Nguyễn Văn Minh · Việc tồn kỳ trước (Carry-over): <strong>1 việc chưa xong</strong>
+              </div>
+            </div>
+            <div style="display:flex;gap:var(--s2);flex-wrap:wrap">
+              <button type="button" class="btn secondary sm" id="btn-docx">Xuất Thông báo .docx (NĐ 30)</button>
+              <button type="button" class="btn sm" id="btn-submit-conclusion">Trình Chủ trì duyệt kết luận</button>
+            </div>
+          </div>
+
+          <div class="live-grid">
+            <!-- Cột trái: Chương trình + Điểm danh + Biểu quyết -->
+            <div class="stack">
+              <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s3)">
+                  <div class="section-label" style="margin-bottom:0">Chương trình họp &amp; Đồng hồ điều phối</div>
+                  <span class="badge accent mono">Tổng 65 phút</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:var(--s2)">
+                  <div class="agenda-item">
+                    <div>
+                      <div style="font-weight:600">1. Rà soát việc tồn từ kỳ họp tuần 49</div>
+                      <div style="font-size:12px;color:var(--ink-soft)">Trình bày: Thư ký HCTH · 15 phút</div>
+                    </div>
+                    <span class="badge ok">Đã xong</span>
+                  </div>
+                  <div class="agenda-item running">
+                    <div>
+                      <div style="font-weight:600">2. Báo cáo tiến độ giải ngân &amp; vướng mắc mặt bằng</div>
+                      <div style="font-size:12px;color:var(--ink-soft)">Trình bày: Phòng KH-TC · 30 phút</div>
+                    </div>
+                    <span class="badge info mono">Đang chạy · 18:40</span>
+                  </div>
+                  <div class="agenda-item">
+                    <div>
+                      <div style="font-weight:600">3. Thống nhất mốc hoàn thành hồ sơ trình duyệt</div>
+                      <div style="font-size:12px;color:var(--ink-soft)">Chủ trì kết luận · 20 phút</div>
+                    </div>
+                    <button type="button" class="btn secondary sm" data-agenda-next="3">Chuyển sang mục 3</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Điểm danh KPI & Biểu quyết -->
+              <div class="card">
+                <div class="section-label">Điểm danh thành phần (đồng bộ KPI)</div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Thành phần</th>
+                        <th>RSVP</th>
+                        <th>Điểm danh thực tế</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Phạm Hoàng Nam (Chủ trì)</td>
+                        <td><span class="badge ok">Tham dự</span></td>
+                        <td><span class="badge ok">Đúng giờ</span></td>
+                      </tr>
+                      <tr>
+                        <td>Trần Thị Lan (Phụ trách KT)</td>
+                        <td><span class="badge ok">Tham dự</span></td>
+                        <td><span class="badge warn">Muộn 10 phút</span></td>
+                      </tr>
+                      <tr>
+                        <td>Võ Minh Tuấn (Kỹ thuật)</td>
+                        <td><span class="badge neutral">Xin vắng</span></td>
+                        <td><span class="badge neutral">Vắng có phép</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style="margin-top:var(--s4)">
+                  <div class="section-label">Biểu quyết trực tiếp · Phiếu kín</div>
+                  <div style="font-weight:600;margin-bottom:var(--s2)">Thông qua phương án điều chỉnh mốc tiến độ gói thầu số 02?</div>
+                  <div style="display:flex;flex-direction:column;gap:var(--s2)">
+                    <div class="poll-option" data-vote="0">
+                      <div style="display:flex;justify-content:space-between"><span>1. Đồng ý điều chỉnh theo đề xuất</span><strong class="mono">75% (6 phiếu)</strong></div>
+                      <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:75%"></div></div>
+                    </div>
+                    <div class="poll-option" data-vote="1">
+                      <div style="display:flex;justify-content:space-between"><span>2. Giữ nguyên mốc cũ, tăng nhân lực</span><strong class="mono">25% (2 phiếu)</strong></div>
+                      <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:25%"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cột phải: Kết luận + Giao việc + Ghi chú cá nhân -->
+            <div class="stack">
+              <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+                  <div class="section-label" style="margin-bottom:0">Kết luận cuộc họp &amp; Giao việc sang Tasks</div>
+                  <span class="badge warn">Trạng thái: Đang soạn (Draft)</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Nội dung kết luận</th>
+                        <th>Đầu mối</th>
+                        <th>Hạn</th>
+                        <th>Liên kết Tasks</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Hoàn thiện dự thảo hồ sơ điều chỉnh tiến độ gói thầu 02</td>
+                        <td>Phòng Kỹ thuật</td>
+                        <td class="mono">15/12</td>
+                        <td><span class="badge info">Tự giao việc</span></td>
+                      </tr>
+                      <tr>
+                        <td>Tổng hợp bảng giải ngân đến ngày 15/12 báo cáo Giám đốc</td>
+                        <td>Phòng KH-TC</td>
+                        <td class="mono">16/12</td>
+                        <td><span class="badge info">Tự giao việc</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div style="display:flex;gap:var(--s2);margin-top:var(--s3);flex-wrap:wrap">
+                  <button type="button" class="btn secondary sm" id="btn-add-conclusion">+ Thêm dòng kết luận</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="section-label">Ghi chú cá nhân của tôi (My Note · Riêng tư)</div>
+                <div class="field-group">
+                  <label for="my-note">Chỉ mình bạn nhìn thấy ghi chú này</label>
+                  <textarea id="my-note" class="textarea">Nhớ đối chiếu phụ lục khối lượng với Phòng Kỹ thuật trước ngày 14/12 trước khi phát hành thông báo kết luận số 15/TB-BQLDA.</textarea>
+                </div>
+                <div style="margin-top:var(--s2);display:flex;justify-content:flex-end">
+                  <button type="button" class="btn secondary sm" id="btn-save-note">Lưu ghi chú riêng</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Đề xuất bổ sung DESIGN.md -->
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Meetings)</div>
+          <ul class="proposal-list">
+            <li><strong>Lưới lịch &amp; Ma trận Free/Busy:</strong> thành phần <code>.week-grid</code> (cột ngày co giãn tối thiểu 150px), thẻ sự kiện <code>.mtg-block</code> (viền trái màu ngữ nghĩa), và ô trạng thái ma trận <code>.slot-free / .slot-busy / .slot-leave / .slot-picked</code>.</li>
+            <li><strong>Thanh tiến trình biểu quyết:</strong> <code>.poll-bar-bg / .poll-bar-fill</code> dùng chung chiều cao 6px và token <code>--border / --accent</code> của thanh tiến độ trong DESIGN.md.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let timer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const panelCal = document.getElementById('panel-calendar');
+      const panelLive = document.getElementById('panel-live');
+      function switchTab(name) {
+        tabBtns.forEach(b => {
+          const on = b.dataset.tab === name;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panelCal.classList.toggle('hidden', name !== 'calendar');
+        panelLive.classList.toggle('hidden', name !== 'live');
+      }
+      tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('[data-open-live]').forEach(b => b.addEventListener('click', () => switchTab('live')));
+
+      document.querySelectorAll('.slot-free').forEach(cell => {
+        cell.addEventListener('click', () => {
+          document.querySelectorAll('.slot-picked').forEach(x => x.classList.remove('slot-picked'));
+          cell.classList.add('slot-picked');
+          document.getElementById('picked-slot').textContent = cell.dataset.slot + ' (Thứ 5)';
+          showToast('Đã chọn khung giờ ' + cell.dataset.slot);
+        });
+      });
+
+      document.querySelectorAll('[data-rsvp-act]').forEach(b => {
+        b.addEventListener('click', () => showToast('Đã cập nhật phản hồi RSVP: ' + b.textContent));
+      });
+      document.querySelectorAll('[data-vote]').forEach(opt => {
+        opt.addEventListener('click', () => showToast('Đã ghi nhận phiếu biểu quyết kín của bạn'));
+      });
+      document.querySelectorAll('[data-agenda-next]').forEach(btn => {
+        btn.addEventListener('click', () => showToast('Đã chuyển đồng hồ điều phối sang mục 3'));
+      });
+
+      document.getElementById('btn-book-slot').addEventListener('click', () => showToast('Mở biểu mẫu tạo cuộc họp với khung giờ đã chọn'));
+      document.getElementById('btn-export-ics').addEventListener('click', () => showToast('Đang tải xuống tệp lịch .ics (RFC 5545)'));
+      document.getElementById('btn-new-meeting').addEventListener('click', () => showToast('Mở trình lên lịch họp mới'));
+      document.getElementById('btn-docx').addEventListener('click', () => showToast('Đang xuất Thông báo kết luận .docx theo mẫu NĐ 30/2020'));
+      document.getElementById('btn-submit-conclusion').addEventListener('click', () => showToast('Đã trình Chủ trì phê duyệt kết luận cuộc họp'));
+      document.getElementById('btn-add-conclusion').addEventListener('click', () => showToast('Thêm dòng kết luận mới (có tùy chọn tự tạo việc trên Tasks)'));
+      document.getElementById('btn-save-note').addEventListener('click', () => showToast('Đã lưu ghi chú riêng tư (chỉ bạn xem được)'));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần lưới lịch tuần (.week-grid, .day-col, .mtg-block) và ma trận rảnh/bận (.fb-table, .slot-free/.slot-busy/.slot-leave/.slot-picked).
+2. Tái sử dụng thanh tiến độ 6px cho kết quả biểu quyết (.poll-bar-bg, .poll-bar-fill).
+-->
