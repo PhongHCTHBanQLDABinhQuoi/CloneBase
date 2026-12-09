@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soạn thảo &amp; Kho tri thức cây (Lark Docs &amp; Wiki) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s3); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; min-height: 40px; transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 600;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s4) var(--s6);
+      display: flex; flex-direction: column; gap: var(--s4);
+      max-width: 1440px; width: 100%;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3);
+    }
+
+    /* 3-Column Wiki Workspace */
+    .wiki-shell {
+      display: grid; grid-template-columns: 260px minmax(0, 1fr) 290px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); overflow: hidden; min-height: 640px;
+    }
+    .wiki-tree {
+      border-right: 1px solid var(--border); background: var(--surface-2); padding: var(--s4);
+      display: flex; flex-direction: column; gap: var(--s2);
+    }
+    .tree-btn {
+      width: 100%; text-align: left; border: none; background: transparent;
+      padding: 7px 10px; border-radius: var(--r-sm); font-size: 13px;
+      font-weight: 500; color: var(--ink-soft); cursor: pointer;
+    }
+    .tree-btn:hover { background: var(--surface); color: var(--ink); }
+    .tree-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .tree-btn.child { padding-left: 24px; }
+
+    .doc-editor {
+      padding: var(--s6) var(--s8); display: flex; flex-direction: column; gap: var(--s4);
+      max-width: 780px;
+    }
+    .doc-callout {
+      padding: var(--s3) var(--s4); border-radius: var(--r-sm);
+      background: var(--accent-soft); border-left: 4px solid var(--accent);
+      font-size: 13.5px;
+    }
+    .doc-embed {
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      padding: var(--s3) var(--s4); background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    }
+    .ack-box {
+      margin-top: var(--s3); padding: var(--s4); border: 1px solid var(--border-strong);
+      border-radius: var(--r); background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    }
+
+    .comment-rail {
+      border-left: 1px solid var(--border); background: var(--surface-2);
+      padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3);
+    }
+    .comment-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r-sm); padding: var(--s3); display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input {
+      width: 100%; padding: 8px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      background: var(--surface); min-height: 36px;
+    }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1120px) {
+      .wiki-shell { grid-template-columns: 230px minmax(0, 1fr); }
+      .comment-rail { grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--border); }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .wiki-shell { grid-template-columns: 1fr; }
+      .wiki-tree { border-right: none; border-bottom: 1px solid var(--border); }
+      .doc-editor { padding: var(--s4); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Tri thức &amp; Tài liệu</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="portal-workplace.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Workplace</span>
+          </a>
+          <a class="nav-item active" href="docs-wiki.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Wiki &amp; Docs</span>
+          </a>
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+          <a class="nav-item" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Kho tri thức &amp; Soạn thảo cộng tác</h1>
+          <span class="badge accent">Lark Docs &amp; Wiki</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn secondary" id="btn-history">Lịch sử phiên bản (v4)</button>
+          <button type="button" class="btn" id="btn-new-page">+ Trang mới</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <section class="wiki-shell">
+          <!-- Cây trang Wiki -->
+          <aside class="wiki-tree" aria-label="Cây trang Wiki">
+            <div class="section-label" style="margin-bottom:4px">Sổ tay Quy trình Ban QLDA</div>
+            <button type="button" class="tree-btn" data-page="1">1. Giới thiệu chung &amp; Cơ cấu</button>
+            <button type="button" class="tree-btn active" data-page="2">2. Quy trình chuẩn xử lý nhiệm vụ</button>
+            <button type="button" class="tree-btn child" data-page="2a">2.1. Nhận &amp; báo cáo tiến độ</button>
+            <button type="button" class="tree-btn child" data-page="2b">2.2. Trình ký &amp; ban hành</button>
+            <button type="button" class="tree-btn" data-page="3">3. Hướng dẫn đặt phòng &amp; họp</button>
+            <button type="button" class="tree-btn" data-page="4">4. Quy chế chấm điểm KPI (QĐ 09)</button>
+          </aside>
+
+          <!-- Nội dung khối cấu trúc -->
+          <article class="doc-editor">
+            <div style="display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap">
+              <span class="badge neutral">Sổ tay Quy trình Ban QLDA</span>
+              <span class="badge ok">Phiên bản v4</span>
+              <span style="font-size:12px;color:var(--ink-faint)">Cập nhật lúc 09/12/2026 · Non-PII</span>
+            </div>
+
+            <h2 style="margin:0;font-size:22px;line-height:1.3" id="doc-title">2. Quy trình chuẩn xử lý nhiệm vụ trên hệ thống</h2>
+
+            <div class="doc-callout">
+              <strong>Lưu ý áp dụng:</strong> Toàn bộ đầu việc giao sau cuộc họp hoặc từ đề xuất đã duyệt phải cập nhật tiến độ trước 16:30 thứ Sáu hằng tuần.
+            </div>
+
+            <p style="margin:0">
+              Quy trình gồm 4 bước liên thông: Nhận nhiệm vụ từ <span class="mono">/tasks</span> → Thực hiện &amp; trao đổi qua bình luận/thread → Trình duyệt qua <span class="mono">/requests</span> hoặc trình ký điện tử → Cập nhật trạng thái hoàn thành.
+            </p>
+
+            <div class="doc-embed">
+              <div>
+                <div style="font-weight:700">Khối nhúng sống · Danh mục Gói thầu &amp; Hợp đồng</div>
+                <div style="font-size:12.5px;color:var(--ink-soft)">Liên kết trực tiếp tới Bảng dữ liệu (chỉ người có quyền xem mới thấy số liệu)</div>
+              </div>
+              <a class="btn secondary sm" href="tables.html">Mở Bảng dữ liệu</a>
+            </div>
+
+            <div class="ack-box">
+              <div>
+                <strong>Xác nhận đã đọc quy định (v4)</strong>
+                <div style="font-size:12.5px;color:var(--ink-soft)">32/38 viên chức đã xác nhận đọc bản cập nhật này.</div>
+              </div>
+              <button type="button" class="btn" id="btn-ack">Tôi đã đọc &amp; nắm rõ</button>
+            </div>
+          </article>
+
+          <!-- Bình luận neo khối -->
+          <aside class="comment-rail" aria-label="Góp ý theo đoạn">
+            <div class="section-label" style="margin-bottom:0">Góp ý gắn đoạn (Inline Comments)</div>
+            <div class="comment-card">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong style="font-size:13px">Trần Thị Lan</strong>
+                <span class="badge warn">Mở</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--ink-soft)">Nhờ bổ sung liên kết tới mẫu phiếu trình mua sắm mới ở mục 2.2.</div>
+              <button type="button" class="btn secondary sm" data-resolve="1">Đánh dấu đã xử lý</button>
+            </div>
+            <div class="field-group" style="margin-top:auto">
+              <label for="wiki-cmt">Thêm góp ý cho trang này</label>
+              <input id="wiki-cmt" class="input" type="text" placeholder="Nhập nội dung góp ý..." />
+              <button type="button" class="btn sm" id="btn-add-cmt" style="margin-top:6px">Gửi góp ý</button>
+            </div>
+          </aside>
+        </section>
+
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Docs / Wiki)</div>
+          <ul class="proposal-list">
+            <li><strong>Bố cục 3 cột tài liệu Wiki:</strong> <code>.wiki-shell</code> (cây trang 260px + vùng đọc tối đa 780px + lề góp ý 290px).</li>
+            <li><strong>Khối nội dung tài liệu:</strong> <code>.doc-callout</code> và <code>.doc-embed</code> nhúng liên kết phân hệ.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      document.querySelectorAll('.tree-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.tree-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          document.getElementById('doc-title').textContent = b.textContent;
+        });
+      });
+      document.getElementById('btn-ack').addEventListener('click', (e) => {
+        e.currentTarget.textContent = 'Đã xác nhận đọc (v4)';
+        e.currentTarget.classList.add('secondary');
+        showToast('Đã ghi nhận xác nhận đọc phiên bản v4');
+      });
+      document.querySelectorAll('[data-resolve]').forEach(b => {
+        b.addEventListener('click', () => showToast('Đã đánh dấu góp ý đã xử lý'));
+      });
+      document.getElementById('btn-add-cmt').addEventListener('click', () => {
+        const inp = document.getElementById('wiki-cmt');
+        if (!inp.value.trim()) return;
+        inp.value = '';
+        showToast('Đã gắn góp ý mới vào tài liệu');
+      });
+      document.getElementById('btn-history').addEventListener('click', () => showToast('Xem lịch sử 4 phiên bản lưu trữ'));
+      document.getElementById('btn-new-page').addEventListener('click', () => showToast('Tạo trang Wiki mới trong không gian hiện tại'));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm bố cục .wiki-shell và khối tài liệu .doc-callout, .doc-embed, .comment-rail.
+-->
