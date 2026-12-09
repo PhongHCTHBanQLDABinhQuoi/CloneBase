@@ -8,6 +8,8 @@
 |---|---|---|---|
 | **Hệ thống Thiết kế** | [00-design-system.md](00-design-system.md) | [00-design-system.html](../../mockups/00-design-system.html) | Tổng hợp 8 token bổ sung cho `:root`, kho thành phần dùng chung và checklist chất lượng UI |
 | **Rỗng, Lỗi & Mobile** | [ui-states-responsive.md](ui-states-responsive.md) | [ui-states-responsive.html](../../mockups/ui-states-responsive.html) | 3 mẫu Empty State, Error/409 cô lập, Inline Validation và quy tắc cảm ứng ≤ 768px / 375px |
+| **Bảng tin nội bộ (D1)** | [news.md](news.md) | [news.html](../../mockups/news.html) | Đủ 6 trạng thái D1: Kênh, Duyệt bài, Hỏi đáp, Form, Rỗng, Lỗi, Skeleton, Mobile |
+| **Công việc (D1)** | [tasks.md](tasks.md) | [tasks.html](../../mockups/tasks.html) | Đủ 6 trạng thái D1: Danh sách, Duyệt hoàn thành/gia hạn, Form, Rỗng, Lỗi, Skeleton, Mobile |
 | **Đề xuất – Phê duyệt** | [requests-approval.md](requests-approval.md) | [requests-approval.html](../../mockups/requests-approval.html) | Inbox 4 góc nhìn, Ủy quyền thay mặt, CC theo mốc & điều kiện, Rẽ nhánh AND/OR + Song song, Nhắc hạn SLA + Duyệt nhanh, E-Sign nội bộ |
 | **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
 | **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
