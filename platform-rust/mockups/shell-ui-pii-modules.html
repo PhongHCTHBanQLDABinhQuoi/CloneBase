@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vỏ UI Non-PII: HRM · Payroll · Citizen · GPMB · IPM — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #94a3b8;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --accent: #0369a1; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --danger: #b91c1c; --danger-soft: #fee2e2; --info: #1d4ed8; --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06); --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08); --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s3);
+      display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500; cursor: pointer; min-height: 40px;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); font-weight: 600; border-left: 3px solid var(--accent-soft); padding-left: 9px; }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .content-wrap { padding: var(--s5) var(--s6); display: flex; flex-direction: column; gap: var(--s4); max-width: 1440px; width: 100%; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5); }
+    .section-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .guard-banner {
+      padding: var(--s3) var(--s4); border: 1px solid var(--danger); border-left-width: 4px;
+      border-radius: var(--r); background: var(--danger-soft); color: var(--danger);
+      font-size: 13px; font-weight: 500;
+    }
+
+    .view-tabs { display: flex; align-items: center; gap: var(--s2); border-bottom: 1px solid var(--border); padding-bottom: var(--s2); flex-wrap: wrap; }
+    .tab-btn { padding: 8px 14px; border-radius: var(--r-sm); border: 1px solid transparent; background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+    .tab-btn.active { background: var(--surface); color: var(--accent); border-color: var(--border); box-shadow: var(--sh-1); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent;
+      background: var(--accent); color: var(--accent-ink); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+    .shell-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+    .slot-box {
+      padding: var(--s3); border: 1px dashed var(--border-strong);
+      border-radius: var(--r-sm); background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+    }
+    .slot-label { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+    .slot-mask { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+
+    .step-strip { display: flex; gap: 6px; flex-wrap: wrap; margin: var(--s3) 0; }
+    .step-pill { padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; font-weight: 600; }
+    .step-pill.current { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) { .shell-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3); }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .btn, .tab-btn { min-height: 44px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · UI Shell Non-PII</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Vỏ giao diện (Không PII)</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="00-design-system.html"><span>Design System</span></a>
+          <a class="nav-item active" href="shell-ui-pii-modules.html"><span>Vỏ UI 5 phân hệ</span></a>
+          <a class="nav-item" href="ui-states-responsive.html"><span>Rỗng, Lỗi &amp; Mobile</span></a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Vỏ Bố cục Giao diện (Non-PII Placeholders)</h1>
+          <span class="badge danger">Chỉ khung bố cục · Không dữ liệu thật</span>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="guard-banner">
+          <strong>Lưu ý ranh giới:</strong> Toàn bộ màn hình dưới đây chỉ minh họa khung bố cục, nhãn trường và ô che mặc định theo <code>DESIGN.md</code>. Không chứa dữ liệu cá nhân, số liệu lương, hay mã xử lý phân quyền backend.
+        </div>
+
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="hrm">1. Hồ sơ nhân sự (HRM)</button>
+          <button type="button" class="tab-btn" data-tab="payroll">2. Lương (Payroll)</button>
+          <button type="button" class="tab-btn" data-tab="citizen">3. Tiếp công dân (Citizen)</button>
+          <button type="button" class="tab-btn" data-tab="gpmb">4. Bồi thường GPMB</button>
+          <button type="button" class="tab-btn" data-tab="ipm">5. Dự án đầu tư (IPM)</button>
+        </div>
+
+        <!-- 1. HRM SHELL -->
+        <section id="shell-hrm" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Vỏ giao diện HRM · Khung hồ sơ nhân sự &amp; vị trí việc làm</div>
+            <span class="badge neutral">Mã khung: HS-NS-000</span>
+          </div>
+          <div class="shell-grid">
+            <div class="slot-box"><span class="slot-label">Vị trí việc làm &amp; Phòng ban</span><span class="slot-mask">[Ô nhãn vị trí mẫu]</span></div>
+            <div class="slot-box"><span class="slot-label">Định danh cá nhân (CCCD / Tài khoản)</span><span class="slot-mask">[Ẩn theo quyền CBNS]</span></div>
+            <div class="slot-box"><span class="slot-label">Giấy tờ có thời hạn</span><span class="slot-mask">[Ô nhắc hạn tài liệu]</span></div>
+            <div class="slot-box"><span class="slot-label">Đề xuất cập nhật hồ sơ</span><span class="slot-mask">[Luồng gửi duyệt thay đổi]</span></div>
+          </div>
+        </section>
+
+        <!-- 2. PAYROLL SHELL -->
+        <section id="shell-payroll" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Vỏ giao diện Payroll · Phiếu lương cá nhân &amp; Kỳ tổng hợp</div>
+            <span class="badge warn">Quản trị hệ thống không tự xem số liệu</span>
+          </div>
+          <div class="shell-grid">
+            <div class="slot-box"><span class="slot-label">Kỳ lương (Tháng / Năm)</span><span class="slot-mask">[YYYY-MM · Trạng thái kỳ]</span></div>
+            <div class="slot-box"><span class="slot-label">Nguồn chấm công &amp; Phép</span><span class="slot-mask">[Liên kết bảng công đã chốt]</span></div>
+            <div class="slot-box"><span class="slot-label">Công thức mẫu bảng lương</span><span class="slot-mask">[IF / MIN / MAX / ROUND]</span></div>
+            <div class="slot-box"><span class="slot-label">Phiếu thu nhập cá nhân</span><span class="slot-mask">[Ẩn · Chỉ chủ phiếu mở]</span></div>
+          </div>
+        </section>
+
+        <!-- 3. CITIZEN SHELL -->
+        <section id="shell-citizen" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Vỏ giao diện Citizen · Sổ tiếp công dân &amp; Phân loại đơn thư</div>
+            <span class="badge danger">Chế độ giữ bí mật người tố cáo</span>
+          </div>
+          <div class="shell-grid">
+            <div class="slot-box"><span class="slot-label">Mã đơn / Hồ sơ tiếp dân</span><span class="slot-mask">[DT-0000 · Mã tra cứu]</span></div>
+            <div class="slot-box"><span class="slot-label">Thông tin công dân liên hệ</span><span class="slot-mask">[Cô lập &amp; mã hóa at-rest]</span></div>
+            <div class="slot-box"><span class="slot-label">Thời hạn xử lý theo Luật</span><span class="slot-mask">[Đếm ngày làm việc]</span></div>
+            <div class="slot-box"><span class="slot-label">Tệp đính kèm riêng biệt</span><span class="slot-mask">[API tệp cô lập ngoài nhật ký]</span></div>
+          </div>
+        </section>
+
+        <!-- 4. GPMB SHELL -->
+        <section id="shell-gpmb" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Vỏ giao diện GPMB · Hồ sơ bồi thường &amp; Tiến trình 21 bước</div>
+            <span class="badge accent">Mã hồ sơ mẫu: GPMB-000</span>
+          </div>
+          <div class="step-strip" aria-label="Khung 21 bước GPMB">
+            <span class="step-pill">Bước 1..5: Thông báo &amp; Đo đạc</span>
+            <span class="step-pill current">Bước 6..12: Kiểm đếm &amp; Phương án</span>
+            <span class="step-pill">Bước 13..18: Chi trả &amp; Tái định cư</span>
+            <span class="step-pill">Bước 19..21: Bàn giao mặt bằng</span>
+          </div>
+          <div class="shell-grid">
+            <div class="slot-box"><span class="slot-label">Thông tin chủ sử dụng đất</span><span class="slot-mask">[Cô lập theo phân quyền]</span></div>
+            <div class="slot-box"><span class="slot-label">Phương án &amp; Giá trị chi trả</span><span class="slot-mask">[Ẩn theo phạm vi dự án]</span></div>
+          </div>
+        </section>
+
+        <!-- 5. IPM SHELL -->
+        <section id="shell-ipm" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);flex-wrap:wrap;gap:var(--s2)">
+            <div class="section-label" style="margin-bottom:0">Vỏ giao diện IPM · Dự án đầu tư, Gói thầu, Hợp đồng &amp; Giải ngân</div>
+            <span class="badge neutral">Mã dự án mẫu: DA-000</span>
+          </div>
+          <div class="shell-grid">
+            <div class="slot-box"><span class="slot-label">Hồ sơ pháp lý dự án</span><span class="slot-mask">[Khung danh mục văn bản]</span></div>
+            <div class="slot-box"><span class="slot-label">Gói thầu &amp; Nhà thầu</span><span class="slot-mask">[Liên kết nguồn Tables]</span></div>
+            <div class="slot-box"><span class="slot-label">Hợp đồng &amp; Bảo lãnh</span><span class="slot-mask">[Theo dõi hạn bảo lãnh]</span></div>
+            <div class="slot-box"><span class="slot-label">Kế hoạch vốn &amp; Giải ngân</span><span class="slot-mask">[Ẩn theo quyền tài chính]</span></div>
+          </div>
+        </section>
+
+        <section class="card proposal-box" aria-label="Ghi chú chuyển giao">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md</div>
+          <ul class="proposal-list">
+            <li><strong>Thành phần khung che dữ liệu nhạy cảm:</strong> <code>.slot-box</code>, <code>.slot-label</code>, <code>.slot-mask</code> và <code>.guard-banner</code> để thống nhất cách trình bày vùng dữ liệu bị giới hạn quyền trên UI.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const shells = {
+        hrm: document.getElementById('shell-hrm'),
+        payroll: document.getElementById('shell-payroll'),
+        citizen: document.getElementById('shell-citizen'),
+        gpmb: document.getElementById('shell-gpmb'),
+        ipm: document.getElementById('shell-ipm')
+      };
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          Object.entries(shells).forEach(([k, el]) => el.classList.toggle('hidden', k !== b.dataset.tab));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần khung che dữ liệu nhạy cảm .slot-box / .slot-label / .slot-mask và .guard-banner.
+-->
