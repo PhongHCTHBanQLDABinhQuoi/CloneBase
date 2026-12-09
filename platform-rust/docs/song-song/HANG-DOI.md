@@ -29,11 +29,15 @@ cần đổi file chung → để trong nhánh mình + ghi vào backlog cho lane
 ## LANE A — NỀN (AI chính, nhánh `nen/sqlite-cong`)
 Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng chung.
 - [x] Gating `PORTED_MODULES` ở gateway (commit `7204e3f`, đã vào main `cbeb08e`).
-- [~] Đổi lớp CSDL Rust sang **SQLite chung** với Node (sqlx `sqlite`, đọc/ghi bảng Node, dialect SQLite).
-- [ ] Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 để Rust đẩy `ctx.events.emit`).
-- [ ] Hoàn thiện ĐỦ tuyến news/tasks/requests (Phụ lục A của `01-BAN-GIAO-TU-NODE-DOT3.md`), chạy
-      `tests/contract/<m>` 100% qua cổng, rồi thêm tên vào `PORTED_MODULES` để bật thật.
-- [ ] Gộp DESIGN.md: fold các token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
+- [x] Chiến lược chuyển SQLite (neo theo lược đồ Node) — `platform-rust/docs/02-CHUYEN-SQLITE.md`.
+- [~] **A1** — Plumbing: Cargo `sqlite` + `db.rs` SqlitePool (WAL/busy_timeout) + config path app.db +
+      `lib.rs` alias pool + `0001_node_core.sql` (sao lược đồ Node); tạm vô hiệu module để core build.
+- [ ] **A2** — Core SQL theo lược đồ Node: `seed.rs`/`bootstrap.rs`/`auth.rs`/`rbac.rs`/`scope.rs`
+      (mảng→`IN (?,…)`, `$n`→`?`, tương thích cookie phiên). Mốc: gateway chạy trên app.db + đăng nhập được.
+- [ ] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`).
+- [ ] **A4** — Neo lại module news→tasks→requests theo bảng Node, `tests/contract/<m>` 100% qua cổng →
+      thêm vào `PORTED_MODULES`. (Lane B meetings cắm vào nền sau khi A2 xong.)
+- [ ] Gộp DESIGN.md: fold token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
       `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…).
 
 ## LANE B — MODULE (Claude terminal, nhánh `module/<tên>` — mỗi module 1 nhánh)
