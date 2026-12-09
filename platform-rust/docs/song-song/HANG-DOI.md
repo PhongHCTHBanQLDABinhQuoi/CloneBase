@@ -40,7 +40,7 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 Gate hợp nhất vào main: `tests/contract/<module>` **100% qua cổng** + `kiem-tuyen-gateway.mjs` sạch
 cho module đó. Chưa đạt → để nhánh, KHÔNG merge; ghi lý do vào backlog. Viết **dialect SQLite**, đọc
 schema Node ở `server/modules/<module>/`. Thứ tự (non-PII trước, PII-nặng CUỐI):
-- [~] **meetings** (Cuộc họp) — đang làm.
+- [~] **meetings** (Cuộc họp) — đang làm (Claude terminal). Đợt 1 LÕI xong (commit `f383f83`, 11 unit test xanh, đã push + NotebookLM). CHƯA merge: gate chưa đạt — còn thiếu series.js, ext.js (đợt 3), assign, xlsx, booking; và lane Nền chưa có sqlite trong Cargo/main (chưa chạy được contract qua cổng). Việc kế: port series → ext → nối main.rs khi Nền xong → chạy tests/contract/meetings-booking.
 - [ ] **booking** (Đặt phòng/tài nguyên)
 - [ ] **goals** (Mục tiêu/OKR)
 - [ ] **assets** (Tài sản)
