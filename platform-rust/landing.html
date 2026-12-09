@@ -1091,6 +1091,13 @@
     .kpi-line { stroke-dashoffset: 0 !important; }
     .js.gsap-ready .reveal { opacity: 1 !important; transform: none !important; }
   }
+
+  /* Nâng cấp: nav scroll-spy (mục đang xem sáng lên) + bù lề khi nhảy neo dưới thanh nav dính. */
+  html { scroll-padding-top: 86px; }
+  .nav-links a.active { color: #ffffff; background: rgba(56, 189, 248, 0.16); }
+  @media (max-width: 860px) {
+    .nav-links a.active { background: transparent; color: var(--sky); }
+  }
 </style>
 </head>
 <body>
@@ -2351,6 +2358,34 @@
     else renderer.render(scene, camera);
   }
   animate();
+})();
+</script>
+<script>
+/* Nâng cấp: nav "scroll-spy" — mục đang ở giữa khung nhìn thì liên kết điều hướng tương ứng sáng lên. */
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var map = {}, ids = [];
+  links.forEach(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    var sec = id && document.getElementById(id);
+    if (sec) { map[id] = a; ids.push(id); }
+  });
+  if (!ids.length) return;
+  var current = null;
+  function refresh() {
+    var mid = window.innerHeight / 2, chosen = null;
+    for (var i = 0; i < ids.length; i++) {
+      var r = document.getElementById(ids[i]).getBoundingClientRect();
+      if (r.top <= mid && r.bottom >= mid) { chosen = ids[i]; break; }
+    }
+    if (chosen === current) return;           // không đổi
+    current = chosen;
+    links.forEach(function (a) { a.classList.remove('active'); });
+    if (chosen) map[chosen].classList.add('active'); // ngoài mọi mục (hero/chân trang) → không mục nào sáng
+  }
+  var obs = new IntersectionObserver(refresh, { rootMargin: '-50% 0px -50% 0px', threshold: 0 });
+  ids.forEach(function (id) { obs.observe(document.getElementById(id)); });
 })();
 </script>
 </body>
