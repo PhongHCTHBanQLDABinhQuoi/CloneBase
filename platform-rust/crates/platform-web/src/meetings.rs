@@ -59,10 +59,10 @@ fn kind_name(k: &str) -> String {
 }
 
 // ── Thời gian (chuỗi địa phương GMT+7, khớp `now()`/`today()` của Node) ──────────────────────
-fn local_now() -> OffsetDateTime {
+pub(crate) fn local_now() -> OffsetDateTime {
     OffsetDateTime::now_utc().to_offset(UtcOffset::from_hms(7, 0, 0).expect("offset hợp lệ"))
 }
-fn fmt_dt(d: OffsetDateTime) -> String {
+pub(crate) fn fmt_dt(d: OffsetDateTime) -> String {
     format!(
         "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
         d.year(), d.month() as u8, d.day(), d.hour(), d.minute(), d.second()
@@ -348,26 +348,26 @@ struct MemberConflict {
 
 /// Lỗi nghiệp vụ → (mã HTTP, thông điệp).
 pub type ApiErr = (StatusCode, String);
-fn bad(m: impl Into<String>) -> ApiErr {
+pub(crate) fn bad(m: impl Into<String>) -> ApiErr {
     (StatusCode::BAD_REQUEST, m.into())
 }
-fn forbidden(m: &str) -> ApiErr {
+pub(crate) fn forbidden(m: &str) -> ApiErr {
     (StatusCode::FORBIDDEN, m.into())
 }
-fn not_found(m: &str) -> ApiErr {
+pub(crate) fn not_found(m: &str) -> ApiErr {
     (StatusCode::NOT_FOUND, m.into())
 }
-fn conflict(m: impl Into<String>) -> ApiErr {
+pub(crate) fn conflict(m: impl Into<String>) -> ApiErr {
     (StatusCode::CONFLICT, m.into())
 }
-fn db_err(e: sqlx::Error) -> ApiErr {
+pub(crate) fn db_err(e: sqlx::Error) -> ApiErr {
     tracing::error!("meetings: lỗi CSDL: {e}");
     (StatusCode::INTERNAL_SERVER_ERROR, "lỗi truy vấn".into())
 }
-fn into_resp(e: ApiErr) -> Response {
+pub(crate) fn into_resp(e: ApiErr) -> Response {
     err(e.0, &e.1)
 }
-type R<T> = Result<T, ApiErr>;
+pub(crate) type R<T> = Result<T, ApiErr>;
 
 // ── Service ──────────────────────────────────────────────────────────────────────────────────
 #[derive(Clone)]
@@ -695,7 +695,7 @@ pub enum Val {
     Str(String),
 }
 
-fn get_str(b: &Value, key: &str, max: usize, label: &str, required: bool) -> Result<Option<Val>, String> {
+pub(crate) fn get_str(b: &Value, key: &str, max: usize, label: &str, required: bool) -> Result<Option<Val>, String> {
     match b.get(key) {
         None => Ok(None),
         Some(Value::Null) => {
@@ -716,14 +716,14 @@ fn get_str(b: &Value, key: &str, max: usize, label: &str, required: bool) -> Res
         }
     }
 }
-fn to_i64(v: &Value) -> Option<i64> {
+pub(crate) fn to_i64(v: &Value) -> Option<i64> {
     match v {
         Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i64)),
         Value::String(s) => s.trim().parse().ok(),
         _ => None,
     }
 }
-fn get_int(b: &Value, key: &str, label: &str) -> Result<Option<Val>, String> {
+pub(crate) fn get_int(b: &Value, key: &str, label: &str) -> Result<Option<Val>, String> {
     match b.get(key) {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(Val::Null)),
@@ -731,15 +731,15 @@ fn get_int(b: &Value, key: &str, label: &str) -> Result<Option<Val>, String> {
         Some(v) => to_i64(v).map(|n| Some(Val::Int(n))).ok_or_else(|| format!("{label} phải là số nguyên")),
     }
 }
-fn truthy(v: &Value) -> bool {
+pub(crate) fn truthy(v: &Value) -> bool {
     matches!(v, Value::Bool(true))
         || matches!(v, Value::Number(n) if n.as_i64() == Some(1))
         || matches!(v, Value::String(s) if matches!(s.as_str(), "1" | "true" | "on"))
 }
-fn get_bool(b: &Value, key: &str) -> Option<Val> {
+pub(crate) fn get_bool(b: &Value, key: &str) -> Option<Val> {
     b.get(key).map(|v| if v.is_null() { Val::Null } else { Val::Int(truthy(v) as i64) })
 }
-fn get_dt(b: &Value, key: &str, label: &str, required: bool) -> Result<Option<Val>, String> {
+pub(crate) fn get_dt(b: &Value, key: &str, label: &str, required: bool) -> Result<Option<Val>, String> {
     match b.get(key) {
         None => Ok(None),
         Some(Value::Null) => if required { Err(format!("{label} là bắt buộc")) } else { Ok(Some(Val::Null)) },
@@ -782,16 +782,16 @@ pub fn validate_meeting(b: &Value, partial: bool) -> Result<Vec<(&'static str, V
     put("all_staff", get_bool(b, "all_staff"), false, "")?;
     Ok(out)
 }
-fn val_of<'a>(d: &'a [(&'static str, Val)], k: &str) -> Option<&'a Val> {
+pub(crate) fn val_of<'a>(d: &'a [(&'static str, Val)], k: &str) -> Option<&'a Val> {
     d.iter().find(|(n, _)| *n == k).map(|(_, v)| v)
 }
-fn str_of(d: &[(&'static str, Val)], k: &str) -> Option<String> {
+pub(crate) fn str_of(d: &[(&'static str, Val)], k: &str) -> Option<String> {
     match val_of(d, k) {
         Some(Val::Str(s)) => Some(s.clone()),
         _ => None,
     }
 }
-fn int_of(d: &[(&'static str, Val)], k: &str) -> Option<i64> {
+pub(crate) fn int_of(d: &[(&'static str, Val)], k: &str) -> Option<i64> {
     match val_of(d, k) {
         Some(Val::Int(n)) => Some(*n),
         _ => None,
@@ -805,7 +805,7 @@ fn set_val(d: &mut Vec<(&'static str, Val)>, k: &'static str, v: Val) {
     }
 }
 
-fn uniq(it: impl IntoIterator<Item = i64>) -> Vec<i64> {
+pub(crate) fn uniq(it: impl IntoIterator<Item = i64>) -> Vec<i64> {
     it.into_iter().filter(|x| *x > 0).collect::<BTreeSet<_>>().into_iter().collect()
 }
 fn ids_of(b: &Value, key: &str) -> Vec<i64> {
@@ -984,21 +984,21 @@ pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: MeetingService) -> Rou
 }
 
 type Svc = Extension<MeetingService>;
-type Out = Result<Response, Response>;
+pub(crate) type Out = Result<Response, Response>;
 
-fn guard_csrf(h: &HeaderMap) -> Result<(), Response> {
+pub(crate) fn guard_csrf(h: &HeaderMap) -> Result<(), Response> {
     if csrf_ok(h) { Ok(()) } else { Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With")) }
 }
-fn need_perm(u: &User, p: &str) -> Result<(), Response> {
+pub(crate) fn need_perm(u: &User, p: &str) -> Result<(), Response> {
     if u.can(p) { Ok(()) } else { Err(err(StatusCode::FORBIDDEN, "bạn không có quyền dùng chức năng này")) }
 }
-fn ok(v: Value) -> Out {
+pub(crate) fn ok(v: Value) -> Out {
     Ok(Json(v).into_response())
 }
-fn e<T>(r: R<T>) -> Result<T, Response> {
+pub(crate) fn e<T>(r: R<T>) -> Result<T, Response> {
     r.map_err(into_resp)
 }
-fn q<T>(r: Result<T, sqlx::Error>) -> Result<T, Response> {
+pub(crate) fn q<T>(r: Result<T, sqlx::Error>) -> Result<T, Response> {
     r.map_err(|x| into_resp(db_err(x)))
 }
 
@@ -1147,7 +1147,7 @@ fn validate_room(b: &Value, partial: bool) -> Result<Vec<(&'static str, Val)>, S
     if let Some(v) = get_int(b, "sort_order", "sort_order")? { out.push(("sort_order", v)); }
     Ok(out)
 }
-fn bind_val<'a>(qb: &mut QueryBuilder<Sqlite>, v: &'a Val) {
+pub(crate) fn bind_val<'a>(qb: &mut QueryBuilder<Sqlite>, v: &'a Val) {
     match v {
         Val::Null => { qb.push_bind(Option::<i64>::None); }
         Val::Int(n) => { qb.push_bind(*n); }
@@ -1155,7 +1155,7 @@ fn bind_val<'a>(qb: &mut QueryBuilder<Sqlite>, v: &'a Val) {
     }
 }
 /// UPDATE động; tên cột lấy từ hằng `&'static str` do code quyết định (không từ người dùng).
-async fn update_row(db: &SqlitePool, table: &'static str, id: i64, data: &[(&'static str, Val)], extra: &[(&'static str, Val)]) -> Result<(), sqlx::Error> {
+pub(crate) async fn update_row(db: &SqlitePool, table: &'static str, id: i64, data: &[(&'static str, Val)], extra: &[(&'static str, Val)]) -> Result<(), sqlx::Error> {
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(format!("UPDATE {table} SET "));
     let mut first = true;
     for (k, v) in data.iter().chain(extra.iter()) {
@@ -1289,14 +1289,14 @@ fn filter_of(p: &ListQ) -> ListFilter {
 }
 
 /// Ô CSV an toàn: bọc nháy khi cần + chống chèn công thức Excel (`=`, `+`, `-`, `@`).
-fn csv_cell(s: &str) -> String {
+pub(crate) fn csv_cell(s: &str) -> String {
     let mut t = s.to_string();
     if t.starts_with(['=', '+', '-', '@']) {
         t.insert(0, '\'');
     }
     if t.contains([',', '"', '\n', '\r']) { format!("\"{}\"", t.replace('"', "\"\"")) } else { t }
 }
-fn csv_response(name: &str, header: &[&str], rows: Vec<Vec<String>>) -> Response {
+pub(crate) fn csv_response(name: &str, header: &[&str], rows: Vec<Vec<String>>) -> Response {
     let mut out = String::from('\u{feff}');
     out.push_str(&header.iter().map(|h| csv_cell(h)).collect::<Vec<_>>().join(","));
     out.push_str("\r\n");

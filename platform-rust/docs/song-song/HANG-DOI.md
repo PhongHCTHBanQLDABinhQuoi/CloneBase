@@ -51,8 +51,8 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
 - [x] **meetings** (Cuộc họp) — VIẾT XONG lõi + động cơ quy tắc lặp (commit `f383f83`,`7e64c70`; 19 test xanh). **NỢ còn lại:** series (sinh lần họp, CRUD, tác vụ ngày), ext.js đợt 3, assign, xlsx, chặn trùng booking, nối main.rs — xem `MEETINGS-GHI-CHU-TICH-HOP.md`.
-- [~] (đang làm — Claude terminal) **booking** (Đặt phòng/tài nguyên) — kế tiếp.
-- [ ] **goals** (Mục tiêu/OKR)
+- [x] **booking** (Đặt phòng/tài nguyên) — VIẾT XONG lõi (nhánh `module/booking`, 6 test xanh). NỢ: batch/rules CRUD/pickup/đổi tài nguyên/nhắc — xem `BOOKING-GHI-CHU-TICH-HOP.md`.
+- [~] (đang làm — Claude terminal) **goals** (Mục tiêu/OKR)
 - [ ] **assets** (Tài sản)
 - [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
 - [ ] **automation** (Liên kết tự động/bot)
