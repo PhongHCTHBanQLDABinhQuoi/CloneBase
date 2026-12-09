@@ -117,6 +117,11 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/_platform/users", get(auth::list_users))
         // Kiểm quyền XEM một thực thể bất kỳ qua sổ thực thể per-object (loại chưa đăng ký ⇒ false).
         .route("/api/_platform/can-view/{type}/{id}", get(entity_can_view))
+        // Trang demo tối giản (phục vụ ngay từ gateway, cùng origin ⇒ không vướng CORS) để
+        // đăng nhập + bấm thử module Bảng tin trên trình duyệt. Phục vụ cả ở `/` để tránh rơi
+        // vào proxy (Node chưa chạy) khi mở trang gốc — DEMO: thực tế `/` sẽ proxy SPA Node.
+        .route("/", get(demo_page))
+        .route("/app", get(demo_page))
         // Module Bảng tin (đã port sang Rust) — các route khác vẫn rơi xuống fallback → Node.
         .merge(news::routes())
         .fallback(proxy::proxy_handler)
@@ -131,6 +136,11 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("bql-platform đang lắng nghe tại http://{}", cfg.bind_addr);
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// GET /app — trang demo tĩnh (nhúng lúc build) để bấm thử API trên trình duyệt.
+async fn demo_page() -> axum::response::Html<&'static str> {
+    axum::response::Html(include_str!("demo.html"))
 }
 
 /// GET /api/_platform/can-view/{type}/{id} — người dùng hiện tại có quyền XEM thực thể này không
