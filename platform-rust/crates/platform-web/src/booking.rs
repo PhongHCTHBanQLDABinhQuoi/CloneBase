@@ -251,13 +251,13 @@ struct BookingList {
     decided_by_name: Option<String>,
 }
 #[derive(sqlx::FromRow, Serialize)]
-struct BkConflict {
-    id: i64,
-    title: String,
-    start_at: String,
-    end_at: String,
-    status: String,
-    requester_name: Option<String>,
+pub(crate) struct BkConflict {
+    pub(crate) id: i64,
+    pub(crate) title: String,
+    pub(crate) start_at: String,
+    pub(crate) end_at: String,
+    pub(crate) status: String,
+    pub(crate) requester_name: Option<String>,
 }
 #[derive(sqlx::FromRow, Serialize)]
 struct MtConflict {
@@ -268,7 +268,7 @@ struct MtConflict {
     in_week_schedule: i64,
 }
 pub struct Conflicts {
-    bookings: Vec<BkConflict>,
+    pub(crate) bookings: Vec<BkConflict>,
     meetings: Vec<MtConflict>,
     buffer_min: i64,
 }
@@ -560,7 +560,7 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 }
 
 // ── Routes ───────────────────────────────────────────────────────────────────────────────────
-pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
+pub fn routes() -> Router<crate::AppState> {
     Router::new()
         .route("/api/booking/meta", get(meta))
         .route("/api/booking/resources", get(resources).post(resource_create))
@@ -579,8 +579,8 @@ pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/booking/bookings/{id}/return", post(do_return))
         .route("/api/booking/bookings/{id}/log", put(edit_log))
 }
-pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: BookingService) -> Router<S> {
-    routes::<S>().layer(Extension(svc))
+pub fn routes_with(svc: BookingService) -> Router<crate::AppState> {
+    routes().layer(Extension(svc))
 }
 type Svc = Extension<BookingService>;
 
@@ -608,7 +608,7 @@ async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
         "rooms_require_approval": svc.rooms_need_approval().await,
         "perms": {"manage": u.can(PERM_MANAGE), "approver": q(svc.is_any_approver(&u).await)?},
         "has_meetings": svc.has_table("mt_meetings").await,
-        "features": {"batch": false, "rules": true, "pickup": false, "fuel": true}, // TODO(ext): batch/pickup chưa port
+        "features": {"batch": true, "rules": true, "pickup": true, "fuel": true}, // batch/pickup: route chuyển Node
     }))
 }
 
@@ -1033,6 +1033,8 @@ async fn booking_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(id): P
         if c.any() { Some(svc.conflict_message(&me, &c).await) } else { None }
     } else { None };
     let (rb, pb, cb) = (svc.name_of(b.returned_by).await, svc.name_of(b.picked_up_by).await, svc.name_of(b.cancelled_by).await);
+    let soon = crate::meetings::fmt_dt(crate::meetings::local_now() + time::Duration::hours(2));
+    let can_pickup = b.status == "approved" && b.picked_up_at.is_none() && (is_owner || is_driver || is_approver || participants.contains(&me.id)) && b.start_at <= soon;
     let can_return = b.status == "approved" && (is_owner || is_driver || is_approver) && (b.start_at <= t || b.picked_up_at.is_some());
     if let Value::Object(o) = &mut out {
         o.insert("resource".into(), match &res {
@@ -1056,8 +1058,8 @@ async fn booking_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(id): P
             "cancel": open && (is_approver || (is_owner && b.end_at > t)),
             "return": can_return,
             "edit_log": b.status == "completed" && is_approver,
-            "pickup": false, // TODO(ext): nhận xe (pickup) chưa port
-            "change_resource": false, // TODO(ext)
+            "pickup": can_pickup,
+            "change_resource": open && b.picked_up_at.is_none() && (is_approver || (is_owner && b.end_at > t)),
             "group_cancel": b.group_id.is_some() && (is_owner || is_approver),
         }));
     }
@@ -1280,7 +1282,17 @@ struct RepQ {
     kind: Option<String>,
     format: Option<String>,
 }
-async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<RepQ>) -> Out {
+async fn report(axum::extract::State(st): axum::extract::State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<RepQ>, req: axum::extract::Request) -> axum::response::Response {
+    // Xuất tệp (csv/xlsx) chưa port ⇒ chuyển Node.
+    if req.uri().query().map_or(false, |q| q.split('&').any(|kv| kv.starts_with("format="))) {
+        return crate::proxy::proxy_handler(axum::extract::State(st), req).await;
+    }
+    match report_local(Extension(svc), AuthUser(u), Query(p)).await {
+        Ok(r) | Err(r) => r,
+    }
+}
+
+async fn report_local(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<RepQ>) -> Out {
     need_perm(&u, PERM_MANAGE)?;
     let month = match p.month.as_deref() { Some(m) if m.len() == 7 && m.as_bytes()[4] == b'-' && m[..4].parse::<i32>().is_ok() && m[5..].parse::<u8>().map_or(false, |x| (1..=12).contains(&x)) => m.to_string(), _ => today_str()[..7].to_string() };
     let (y, m): (i32, u8) = (month[..4].parse().unwrap_or(2026), month[5..].parse().unwrap_or(1));

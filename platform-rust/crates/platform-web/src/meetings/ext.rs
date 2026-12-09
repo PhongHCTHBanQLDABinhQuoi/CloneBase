@@ -3,6 +3,7 @@
 //! mẫu .docx (templates), thống kê (stats), in (print-data/docx). Chi tiết đang trả `polls: []`, `guests_list: []`.
 
 use super::*;
+use axum::routing::delete;
 use crate::goals::row_json;
 
 const CONCL_STATUS: &[(&str, &str)] = &[("draft", "Đang tổng hợp"), ("submitted", "Chờ chủ trì phê duyệt"), ("approved", "Chủ trì đã phê duyệt")];
@@ -858,7 +859,7 @@ pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/meetings/prep/{pid}/done", post(prep_done))
         .route("/api/meetings/prep/{pid}/undo", post(prep_undo))
         .route("/api/meetings/{id}/polls", post(poll_create))
-        .route("/api/meetings/polls/{pid}", axum::routing::delete(poll_delete))
+        .route("/api/meetings/polls/{pid}", delete(poll_delete))
         .route("/api/meetings/polls/{pid}/vote", post(poll_vote))
         .route("/api/meetings/polls/{pid}/close", post(poll_close))
         .route("/api/meetings/polls/{pid}/reopen", post(poll_reopen))
@@ -868,7 +869,7 @@ pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/meetings/{id}/conclusion/return", post(concl_return))
         .route("/api/meetings/{id}/conclusion/reopen", post(concl_reopen))
         .route("/api/meetings/{id}/guests", post(guests_add))
-        .route("/api/meetings/guests/{gid}", axum::routing::delete(guest_delete))
+        .route("/api/meetings/guests/{gid}", delete(guest_delete))
         .route("/api/meetings/{id}/my-note", put(my_note))
         .route("/api/meetings/{id}/notes", post(note_create))
         .route("/api/meetings/notes/{nid}", put(note_update).delete(note_delete))

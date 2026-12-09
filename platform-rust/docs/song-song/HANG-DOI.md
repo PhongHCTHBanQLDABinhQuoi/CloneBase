@@ -78,6 +78,10 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 > đã port (nhãn/trường tùy chỉnh/phụ thuộc/SLA/thông báo…). Chạy tới hết usage limit.
 
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
+- [x] **tasks + meetings + booking — ĐẠT GATE (09/12, Terminal/Lane B):** `PORTED_MODULES=tasks` → `tests/contract/tasks` **217/217**;
+      `PORTED_MODULES=meetings,booking,tasks` → `tests/contract/meetings-booking` **134/134**; `kiem-tuyen-gateway.mjs meetings booking tasks` **sạch**.
+      Cách làm: lõi + route Rust; tính năng ext chưa port (nhãn, trường tùy chỉnh, phụ thuộc, Gantt, nhập/xuất, series, mẫu .docx, thống kê,
+      gửi thư) **chuyển Node** (cổng `ext_gate` trong `tasks/http.rs`, proxy theo tuyến/`format=`). NỢ port dần: xem đầu `tasks.rs`, `meetings/ext.rs`, `booking.rs`.
 - [x] **meetings** (Cuộc họp) — VIẾT XONG lõi + động cơ quy tắc lặp (commit `f383f83`,`7e64c70`; 19 test xanh). **NỢ còn lại:** series (sinh lần họp, CRUD, tác vụ ngày), ext.js đợt 3, assign, xlsx, chặn trùng booking, nối main.rs — xem `MEETINGS-GHI-CHU-TICH-HOP.md`.
 - [x] **booking** (Đặt phòng/tài nguyên) — VIẾT XONG lõi (nhánh `module/booking`, 6 test xanh). NỢ: batch/rules CRUD/pickup/đổi tài nguyên/nhắc — xem `BOOKING-GHI-CHU-TICH-HOP.md`.
 - [~] **A4/news** — `news.rs` đã chuyển SQLite + nối gateway (commit `bad1c95`, build sạch). Contract

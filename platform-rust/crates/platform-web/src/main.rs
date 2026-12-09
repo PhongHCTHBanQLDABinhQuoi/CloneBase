@@ -224,7 +224,7 @@ async fn main() -> anyhow::Result<()> {
     }
     if cfg.is_ported("booking") {
         app = app
-            .merge(booking::routes_with::<AppState>(booking_svc))
+            .merge(booking::routes_with(booking_svc))
             .route("/api/booking/rules", axum::routing::any(proxy::proxy_handler))
             .route("/api/booking/bookings/batch", axum::routing::any(proxy::proxy_handler));
     }

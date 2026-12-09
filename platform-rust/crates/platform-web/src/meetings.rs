@@ -315,6 +315,10 @@ struct ConclusionRow {
     created_at: Option<String>,
     updated_at: Option<String>,
     assignee_name: Option<String>,
+    task_status: Option<String>,
+    task_progress: Option<i64>,
+    task_due: Option<String>,
+    task_completed_at: Option<String>,
 }
 
 #[derive(sqlx::FromRow, Serialize)]
@@ -331,6 +335,7 @@ struct HistoryRow {
 #[derive(sqlx::FromRow, Serialize)]
 struct RoomConflict {
     id: i64,
+    booking_id: Option<i64>,
     title: String,
     start_at: String,
     end_at: String,
@@ -505,7 +510,7 @@ impl MeetingService {
     /// khi `booking` được port sang Rust phải thêm kiểm tra ở đây.
     pub async fn room_conflict(&self, room_id: i64, start: &str, end: &str, exclude: i64) -> Result<Option<RoomConflict>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT m.id, m.title, m.start_at, m.end_at, u.full_name AS chair_name FROM mt_meetings m \
+            "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.full_name AS chair_name FROM mt_meetings m \
              LEFT JOIN users u ON u.id = m.chair_id \
              WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.room_id = ? AND m.id <> ? \
                AND m.start_at < ? AND m.end_at > ? ORDER BY m.start_at LIMIT 1",
@@ -516,6 +521,26 @@ impl MeetingService {
         .bind(start)
         .fetch_optional(&self.db)
         .await
+        .and_then(|r: Option<RoomConflict>| Ok(r))
+    }
+    /// Chặn trùng hai chiều với phân hệ Đặt lịch (lượt đặt phòng họp) — khớp `ctx.bookingService.conflicts('room', …)` của Node.
+    pub async fn room_conflict_any(&self, room_id: i64, start: &str, end: &str, exclude: i64) -> Result<Option<RoomConflict>, sqlx::Error> {
+        if let Some(c) = self.room_conflict(room_id, start, end, exclude).await? {
+            return Ok(Some(c));
+        }
+        let has: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'bk_bookings'").fetch_one(&self.db).await?;
+        if has == 0 {
+            return Ok(None);
+        }
+        let c = crate::booking::BookingService::new(self.db.clone()).conflicts("room", room_id, start, end, 0).await?;
+        Ok(c.bookings.into_iter().next().map(|b| RoomConflict {
+            id: 0,
+            booking_id: Some(b.id),
+            title: format!("Lượt đặt phòng “{}”", b.title),
+            start_at: b.start_at,
+            end_at: b.end_at,
+            chair_name: b.requester_name,
+        }))
     }
     /// Thành viên bị trùng lịch với cuộc họp khác (chỉ cảnh báo).
     pub async fn member_conflicts(&self, ids: &[i64], start: &str, end: &str, exclude: i64) -> Result<Vec<MemberConflict>, sqlx::Error> {
@@ -840,12 +865,13 @@ impl MeetingService {
             return Err(bad("Cần chọn phòng họp hoặc nhập địa điểm"));
         }
         if let Some(rid) = room_id {
-            if let Some(rc) = self.room_conflict(rid, start, end, exclude).await.map_err(db_err)? {
+            if let Some(rc) = self.room_conflict_any(rid, start, end, exclude).await.map_err(db_err)? {
                 let other = self.get(rc.id).await.map_err(db_err)?;
-                let vis = match &other {
-                    Some(o) => self.can_view(user, o).await.map_err(db_err)?,
-                    None => false,
-                };
+                let vis = rc.booking_id.is_some()
+                    || match &other {
+                        Some(o) => self.can_view(user, o).await.map_err(db_err)?,
+                        None => false,
+                    };
                 let title = if vis { format!(": “{}”", rc.title) } else { String::new() };
                 return Err(conflict(format!(
                     "Phòng họp đã có lịch từ {} đến {}{} — vui lòng chọn phòng hoặc thời gian khác",
@@ -970,6 +996,7 @@ pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/meetings/counts", get(counts))
         .route("/api/meetings/week", get(week))
         .route("/api/meetings/conclusions/{cid}", put(conclusion_update).delete(conclusion_delete))
+        .route("/api/meetings/conclusions/{cid}/assign", post(conclusion_assign))
         .route("/api/meetings", get(list).post(create))
         .route("/api/meetings/{id}", get(detail).put(update).delete(remove))
         .route("/api/meetings/{id}/cancel", post(cancel))
@@ -1233,12 +1260,12 @@ async fn check(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b)
     let members = q(svc.expand_members(&b, all_staff, pick("chair_id"), pick("secretary_id")).await)?;
     let exclude = pick("exclude_id").unwrap_or(0);
     let room = match pick("room_id") { Some(r) => q(svc.get_room(r).await)?, None => None };
-    let rc = match pick("room_id") { Some(r) => q(svc.room_conflict(r, &start, &end, exclude).await)?, None => None };
+    let rc = match pick("room_id") { Some(r) => q(svc.room_conflict_any(r, &start, &end, exclude).await)?, None => None };
     let rc_json = match rc {
         Some(c) => {
             let other = q(svc.get(c.id).await)?;
-            let vis = match &other { Some(o) => q(svc.can_view(&u, o).await)?, None => false };
-            Some(json!({"id": c.id, "title": if vis { c.title } else { "Đã có lịch".into() }, "start_at": c.start_at, "end_at": c.end_at, "chair_name": c.chair_name}))
+            let vis = c.booking_id.is_some() || match &other { Some(o) => q(svc.can_view(&u, o).await)?, None => false };
+            Some(json!({"id": c.id, "booking_id": c.booking_id, "title": if vis { c.title } else { "Đã có lịch".into() }, "start_at": c.start_at, "end_at": c.end_at, "chair_name": c.chair_name}))
         }
         None => None,
     };
@@ -1494,7 +1521,8 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     // Node chỉ nối `tasks` khi module Công việc có; Rust đọc thẳng bảng `tasks` (chung SQLite) nên luôn nối được.
     let conclusions: Vec<ConclusionRow> = q(sqlx::query_as(
         "SELECT c.id, c.meeting_id, c.content, c.assignee_id, c.due_date, c.task_id, c.sort_order, c.created_by, c.created_at, c.updated_at, \
-         u.full_name AS assignee_name FROM mt_conclusions c LEFT JOIN users u ON u.id = c.assignee_id \
+         u.full_name AS assignee_name, t.status AS task_status, t.progress AS task_progress, t.due_date AS task_due, t.completed_at AS task_completed_at \
+         FROM mt_conclusions c LEFT JOIN users u ON u.id = c.assignee_id LEFT JOIN tasks t ON t.id = c.task_id AND t.deleted_at IS NULL \
          WHERE c.meeting_id = ? AND c.deleted_at IS NULL ORDER BY c.sort_order, c.id",
     )
     .bind(m.id)
@@ -1532,7 +1560,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
             "attendance": manage && scheduled && m.start_at <= soon,
             "minutes": manage, "conclusions": manage,
             // TODO(tasks): giao việc từ kết luận cần module Công việc ghi được trên SQLite chung.
-            "assign": false, "upload": manage || is_member,
+            "assign": manage, "upload": manage || is_member,
         }));
         o.insert("has_tasks".into(), json!(false));
         // TODO(series/ext): `series`, `series_issue` và phần mở rộng đợt 3 (decorateDetail) chưa port.
@@ -1858,9 +1886,9 @@ async fn conclusion_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
         return Err(into_resp(forbidden("Chỉ chủ trì, thư ký hoặc người tạo được ghi kết luận")));
     }
     let d = validate_conclusion(&b, false).map_err(|x| into_resp(bad(x)))?;
-    if b.get("assign").map_or(false, truthy) {
-        // TODO(tasks): giao việc ngay khi tạo kết luận cần tasksService trên SQLite chung.
-        return Err(err(StatusCode::NOT_IMPLEMENTED, "chưa hỗ trợ giao việc từ kết luận"));
+    let want_assign = b.get("assign").map_or(false, truthy);
+    if want_assign && int_of(&d, "assignee_id").is_none() {
+        return Err(into_resp(bad("Cần chọn người chủ trì thực hiện")));
     }
     let max: i64 = q(sqlx::query_scalar("SELECT COALESCE(MAX(sort_order), 0) FROM mt_conclusions WHERE meeting_id = ?").bind(m.id).fetch_one(&svc.db).await)?;
     let t = now_str();
@@ -1878,13 +1906,25 @@ async fn conclusion_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
         .await)?;
     svc.hist(m.id, u.id, "conclusion", &format!("thêm kết luận: {}", content.chars().take(200).collect::<String>())).await;
     ext::conclusion_changed(&svc, m.id, u.id).await;
-    ok(json!({"id": r.last_insert_rowid(), "task_id": Value::Null}))
+    let cid = r.last_insert_rowid();
+    let mut task_id = Value::Null;
+    if want_assign {
+        let c = q(load_conclusion_raw(&svc, cid).await)?;
+        match assign_task(&svc, &u, &m, &c, &b).await {
+            Ok(t) => task_id = json!(t),
+            Err(e) => {
+                let _ = sqlx::query("DELETE FROM mt_conclusions WHERE id = ?").bind(cid).execute(&svc.db).await;
+                return Err(e);
+            }
+        }
+    }
+    ok(json!({"id": cid, "task_id": task_id}))
 }
 
 async fn load_conclusion(svc: &MeetingService, u: &User, cid: i64) -> Result<(ConclusionRow, MeetingRow), Response> {
     let c: ConclusionRow = q(sqlx::query_as(
         "SELECT c.id, c.meeting_id, c.content, c.assignee_id, c.due_date, c.task_id, c.sort_order, c.created_by, c.created_at, c.updated_at, \
-         NULL AS assignee_name FROM mt_conclusions c WHERE c.id = ? AND c.deleted_at IS NULL",
+         NULL AS assignee_name, NULL AS task_status, NULL AS task_progress, NULL AS task_due, NULL AS task_completed_at FROM mt_conclusions c WHERE c.id = ? AND c.deleted_at IS NULL",
     )
     .bind(cid)
     .fetch_optional(&svc.db)
@@ -1922,7 +1962,62 @@ async fn conclusion_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
     svc.hist(m.id, u.id, "conclusion", &format!("xóa kết luận: {}", c.content.chars().take(200).collect::<String>())).await;
     ok(json!({"ok": true}))
 }
-// TODO(tasks): POST /api/meetings/conclusions/{cid}/assign — chưa port (cần tasksService); KHÔNG bật cổng khi còn thiếu.
+async fn load_conclusion_raw(svc: &MeetingService, cid: i64) -> Result<ConclusionRow, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT c.id, c.meeting_id, c.content, c.assignee_id, c.due_date, c.task_id, c.sort_order, c.created_by, c.created_at, c.updated_at, \
+         NULL AS assignee_name, NULL AS task_status, NULL AS task_progress, NULL AS task_due, NULL AS task_completed_at FROM mt_conclusions c WHERE c.id = ?",
+    )
+    .bind(cid)
+    .fetch_one(&svc.db)
+    .await
+}
+
+/// Giao việc từ kết luận: tạo công việc qua `TaskService::create` (nguồn `meeting`) rồi gắn `task_id` vào kết luận.
+async fn assign_task(svc: &MeetingService, u: &User, m: &MeetingRow, c: &ConclusionRow, b: &Value) -> Result<i64, Response> {
+    if c.task_id.is_some() {
+        return Err(into_resp(bad("Kết luận này đã được giao việc")));
+    }
+    let assignee = b.get("assignee_id").and_then(|v| v.as_i64()).filter(|x| *x > 0).or(c.assignee_id).ok_or_else(|| into_resp(bad("Cần chọn người chủ trì thực hiện")))?;
+    let due = match b.get("due_date").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+        Some(s) => {
+            let d: String = s.chars().take(10).collect();
+            if d.len() != 10 || parse_ymd(&d).is_none() {
+                return Err(into_resp(bad("Hạn không phải ngày hợp lệ")));
+            }
+            Some(d)
+        }
+        None => c.due_date.clone(),
+    };
+    let chair = if m.chair_id.is_some() { format!(" do {} chủ trì", svc.name_of(m.chair_id).await) } else { String::new() };
+    let title: String = c.content.split('\n').next().unwrap_or("").chars().take(480).collect();
+    let tasks = crate::tasks::TaskService::new(svc.db.clone());
+    let nt = crate::tasks::NewTask {
+        title,
+        assignee_id: assignee,
+        description: Some(format!("Kết luận tại cuộc họp “{}” ngày {}{}:\n{}\nXem cuộc họp: /#/meetings/{}", m.title, fmt_d_vn(&m.start_at), chair, c.content, m.id)),
+        expected_output: b.get("expected_output").and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string),
+        due_date: due.clone(),
+        source_type: Some("meeting".into()),
+        source_id: Some(m.id),
+        collaborators: b.get("collaborators").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_i64()).collect()).unwrap_or_default(),
+        ..Default::default()
+    };
+    let tid = tasks.create(u, nt).await.map_err(|(code, msg)| match code {
+        403 => into_resp(forbidden(&msg)),
+        404 => into_resp(not_found(&msg)),
+        _ => into_resp(bad(msg)),
+    })?;
+    q(sqlx::query("UPDATE mt_conclusions SET task_id = ?, assignee_id = ?, due_date = ?, updated_at = ? WHERE id = ?").bind(tid).bind(assignee).bind(&due).bind(now_str()).bind(c.id).execute(&svc.db).await)?;
+    svc.hist(m.id, u.id, "assign", &format!("giao việc #{tid} cho {}: {}", svc.name_of(Some(assignee)).await, c.content.chars().take(200).collect::<String>())).await;
+    Ok(tid)
+}
+
+async fn conclusion_assign(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(cid): Path<i64>, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let (c, m) = load_conclusion(&svc, &u, cid).await?;
+    let tid = assign_task(&svc, &u, &m, &c, &b).await?;
+    ok(json!({"ok": true, "task_id": tid}))
+}
 
 #[cfg(test)]
 mod tests {
