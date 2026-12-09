@@ -17,6 +17,7 @@ use std::sync::Arc;
 mod auth;
 mod news;
 mod proxy;
+mod tasks;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]
@@ -31,6 +32,8 @@ pub struct AppState {
     pub node_upstream: String,
     /// Service module Bảng tin.
     pub news: news::NewsService,
+    /// Service module Công việc.
+    pub tasks: tasks::TaskService,
     /// Sổ đăng ký thực thể per-object (file/comment). Mỗi module tự đăng ký loại của mình.
     pub entities: Arc<EntityRegistry>,
 }
@@ -57,6 +60,8 @@ async fn main() -> anyhow::Result<()> {
     platform_core::seed::seed_system_roles(&pg).await?;
     tracing::info!("gieo quyền module news...");
     news::seed_perms(&pg).await?;
+    tracing::info!("gieo quyền module tasks...");
+    tasks::seed_perms(&pg).await?;
 
     // Tạo admin đầu tiên nếu chưa có — ghi mật khẩu ra file MỘT LẦN (KHÔNG log mật khẩu).
     match platform_core::bootstrap::ensure_admin(&pg).await? {
@@ -84,10 +89,16 @@ async fn main() -> anyhow::Result<()> {
 
     // Service module + sổ thực thể (mỗi module đăng ký loại của mình để per-object authz file/comment).
     let news_svc = news::NewsService::new(pg.clone());
+    let tasks_svc = tasks::TaskService::new(pg.clone());
     let mut registry = EntityRegistry::new();
     registry.register(
         "news_post",
         Arc::new(news::NewsPostEntity::new(news_svc.clone())),
+    );
+    registry.register("task", Arc::new(tasks::TaskEntity::new(tasks_svc.clone())));
+    registry.register(
+        "task_project",
+        Arc::new(tasks::TaskProjectEntity::new(tasks_svc.clone())),
     );
 
     let state = AppState {
@@ -97,6 +108,7 @@ async fn main() -> anyhow::Result<()> {
         http: reqwest::Client::new(),
         node_upstream: cfg.node_upstream.clone(),
         news: news_svc,
+        tasks: tasks_svc,
         entities: Arc::new(registry),
     };
     if state.node_upstream.is_empty() {
@@ -124,6 +136,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/app", get(demo_page))
         // Module Bảng tin (đã port sang Rust) — các route khác vẫn rơi xuống fallback → Node.
         .merge(news::routes())
+        // Module Công việc (đã port sang Rust).
+        .merge(tasks::routes())
         .fallback(proxy::proxy_handler)
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(
