@@ -226,6 +226,16 @@
     .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
     .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
     @media(max-width:768px){.d1-btn{min-height:44px}}
+  
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
+      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
+      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
   </style>
 </head>
 <body>
@@ -268,6 +278,7 @@
           <button type="button" class="btn secondary" id="btn-export-docx">Mẫu đơn .docx</button>
           <button type="button" class="btn" id="btn-clock">Chấm công vào ca (IP cơ quan)</button>
         </div>
+        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
       </header>
 
       <main class="content-wrap">
@@ -484,6 +495,17 @@
       }
       bar.querySelectorAll('[data-d1]').forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.d1); }); });
       document.querySelectorAll('[data-d1-reset]').forEach(function(b){ b.addEventListener('click', function(){ setMode('normal'); }); });
+    })();
+  </script>
+
+  <script>
+    (function(){
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var r = document.documentElement;
+          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+      });
     })();
   </script>
 </body>

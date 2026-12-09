@@ -127,14 +127,14 @@ progress. Ghi token dùng cho mỗi cái (để Nền fold vào DESIGN.md). (`d2
 nhanh trong thông báo · @mention + thread chat · kanban/lịch/gallery view cho tables · Gantt/timeline cho
 tasks · bộ lọc nâng cao (điều kiện lồng) · command palette (lệnh nhanh). (`d3-lark-patterns`)
 
-- [x] **D4 — Dark mode** cho design-system + áp cho các mockup chính (biến thể màu, kiểm tương phản ≥4.5:1). (`d4-dark-mode`)
+- [x] **D4 — Dark mode** cho design-system + áp cho toàn bộ 42 mockup (biến thể `[data-theme="dark"]` + nút Sáng/Tối, kiểm tương phản ≥4.5:1). (`d4-dark-mode`)
 
 - [x] **D5 — Trang đăng nhập + first-run onboarding** (CHỈ UI, không auth thật, không dữ liệu). (`d5-login-onboarding`)
 
 - [x] **D6 — Icon set kiểu Lucide** chuẩn hóa cho mọi module (1 file sprite SVG + bảng tên icon→module). (`d6-icons-sprite`)
 
 - [x] **D7 — Rà soát khả dụng (accessibility)**: duyệt lại mọi mockup, ghi chú & sửa contrast/focus-ring/aria/
-touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (28/28 mockup đạt chuẩn)
+touch 44px theo k-ui-ux; xuất `docs/lark/AY-accessibility.md`. (42/42 mockup đạt chuẩn; đã tách đủ vỏ non-PII 1-1 `hrm/payroll/citizen/gpmb/ipm.html` và hoàn thiện bản fold trong `00-design-system.md`)
 
 **QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
 thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng trừ khi hết usage limit.**

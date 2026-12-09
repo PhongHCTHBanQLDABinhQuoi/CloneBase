@@ -22,8 +22,37 @@ Các biến gốc trong `DESIGN.md` (`--bg`, `--surface`, `--surface-2`, `--ink`
   --brand-border: rgba(255, 255, 255, 0.12);
   --brand-hover: rgba(255, 255, 255, 0.08);
   --brand-active: rgba(255, 255, 255, 0.14);
+  --backdrop: rgba(15, 23, 42, 0.45);
+}
+
+/* Chế độ tối (Dark Mode — WCAG AA >= 4.5:1) */
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #0f172a;
+  --surface-2: #1e293b;
+  --ink: #f8fafc;
+  --ink-soft: #cbd5e1;
+  --ink-faint: #94a3b8;
+  --border: #334155;
+  --border-strong: #475569;
+  --brand: #020617;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-ink: #0f172a;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #34d399;     --ok-soft: rgba(52, 211, 153, 0.16);
+  --warn: #fbbf24;   --warn-soft: rgba(251, 191, 36, 0.16);
+  --danger: #f87171; --danger-hover: #fca5a5; --danger-soft: rgba(248, 113, 113, 0.16);
+  --info: #60a5fa;   --info-soft: rgba(96, 165, 250, 0.16);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
 }
 ```
+
+### 1.1. Các lớp trạng thái D1 & Bảo vệ vùng nhạy cảm (sẵn sàng fold vào `DESIGN.md`)
+- Trạng thái rỗng, lỗi, cảnh báo, trường lỗi form: `.empty-state` (`.d1-empty`), `.error-banner` (`.d1-error`), `.warn-banner`, `.field-error`, `.input.is-invalid`, `.skel` (`.d1-skel`).
+- Thanh chuyển trạng thái D1 & khung mobile 375px: `.d1-bar` / `.state-bar`, `.d1-btn` / `.state-btn`, `.d1-mobile` / `.mobile-card`.
+- Khung che dữ liệu nhạy cảm: `.guard-banner`, `.slot-box`, `.slot-label`, `.slot-mask`.
+- Lớp phủ D2 & Điều hướng: `.modal-backdrop` / `.modal`, `.drawer-backdrop` / `.drawer`, `.switch` (`aria-checked`), `.breadcrumb`, `.stepper`, `.tooltip-wrap` / `.tooltip-box`.
 
 ---
 
