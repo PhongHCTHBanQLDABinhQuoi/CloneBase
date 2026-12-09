@@ -42,10 +42,20 @@ Worktree riêng (chạy 1 lần ở `D:\code banqlda\CloneBase`):
 `git worktree add "..\CloneBase-lark" -b thiet-ke/lark` → làm trong `D:\code banqlda\CloneBase-lark`.
 Commit + **push nhánh** `thiet-ke/lark`; **không** push `main`. Theo lệnh thường trực.
 
+## Tự làm tiếp (KHÔNG cần hỏi ai)
+Việc của bạn nằm ở **Lane C** trong `platform-rust/docs/song-song/HANG-DOI.md`. Làm **hết lane**: xong
+một mục (đặc tả + mockup một phân hệ) thì theo **GIAO THỨC XONG VIỆC** trong HANG-DOI.md:
+1. Commit; `git fetch && git rebase origin/main`; **push nhánh** `thiet-ke/lark`.
+2. **Đẩy tri thức lên NotebookLM** (bắt buộc, non-PII):
+   `powershell -ExecutionPolicy Bypass -File platform-rust\scripts\day-notebooklm.ps1 -Title "Thiet ke Lark <phan he>" -File platform-rust\docs\lark\<phan he>.md`
+3. Vì chỉ chạm `docs/lark/` + `mockups/` → **tự merge vào `main`** rồi tự lấy **mục kế tiếp trong Lane C**.
+4. Lặp đến khi Lane C hết. Chỉ dừng nếu gặp ranh giới bảo mật. Việc tiếp theo ngay: **automation**.
+
 ## "Mồi" dán vào Antigravity
 > Bạn soạn tài liệu thiết kế cho dự án CloneBase (viết lại Base.vn). Chỉ tạo **file markdown đặc tả** và
 > **mockup HTML tĩnh**, KHÔNG viết code backend, KHÔNG đụng file dùng chung. **Đọc trước:**
-> `platform-rust/docs/song-song/ANTIGRAVITY-thiet-ke.md` và tuân thủ **đúng** ranh giới bảo mật trong đó
-> (tuyệt đối không chạm auth/rbac, module công dân/gpmb/hrm/lương, PII, token/secret, .env, data/). Làm
-> theo DESIGN.md. Output đặt trong `platform-rust/docs/lark/` và `platform-rust/mockups/` trên nhánh
-> `thiet-ke/lark`.
+> `platform-rust/docs/song-song/ANTIGRAVITY-thiet-ke.md`, `CLAUDE.md`, `platform-rust/docs/song-song/HANG-DOI.md`
+> và tuân thủ **đúng** ranh giới bảo mật (tuyệt đối không chạm auth/rbac, module công dân/gpmb/hrm/lương,
+> PII, token/secret, .env, data/). Làm theo DESIGN.md. **Tự làm hết Lane C trong HANG-DOI.md** (việc kế
+> tiếp: automation), mỗi mục xong thì theo GIAO THỨC XONG VIỆC (commit, push nhánh thiet-ke/lark, chạy
+> day-notebooklm.ps1 đẩy tri thức, tự merge vào main, tự lấy mục kế tiếp) — KHÔNG cần hỏi.

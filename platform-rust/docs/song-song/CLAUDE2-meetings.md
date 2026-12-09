@@ -40,10 +40,22 @@ cứ viết trong nhánh của bạn (AI chính sẽ gộp/resolve khi merge), h
 - Theo lệnh thường trực: rebase nhánh lên `main` mới trước khi sửa; commit + **push nhánh** `module/meetings`
   thường xuyên; **không** push thẳng `main`. Danh tính commit repo-local đã cấu hình sẵn.
 
-## "Mồi" dán vào Claude Code (terminal)
+## Tự làm tiếp (KHÔNG cần hỏi ai)
+Việc của bạn là **Lane B** trong `platform-rust/docs/song-song/HANG-DOI.md`. Làm **hết lane** theo thứ tự
+(meetings → booking → goals → …; PII-nặng để CUỐI). Xong mỗi module, theo **GIAO THỨC XONG VIỆC**:
+1. `tests/contract/<module>` chạy; commit; `git fetch && git rebase origin/main`; **push nhánh** `module/<module>`.
+2. **Đẩy NotebookLM** (non-PII): `powershell -ExecutionPolicy Bypass -File platform-rust\scripts\day-notebooklm.ps1 -Title "Port module <module>" -File <file .md mo ta>`.
+3. **Chỉ merge vào `main` khi** `tests/contract/<module>` 100% qua cổng + `kiem-tuyen-gateway.mjs` sạch
+   cho module đó; đạt rồi thêm tên vào `PORTED_MODULES` (phối hợp lane Nền). Chưa đạt → để nhánh, ghi backlog.
+4. Cập nhật backlog, **tự lấy module kế tiếp** trong Lane B, làm tiếp. Mỗi module 1 nhánh `module/<tên>`.
+Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động không đảo ngược/ngoài phạm vi (xem CLAUDE.md).
+
+## "Mồi" dán vào Claude Code (terminal) — chạy `claude --dangerously-skip-permissions` để tự động liền mạch
 > Bạn là trợ lý kỹ thuật cho HCTH (Ban QLDA ĐTXD phường Bình Quới), xưng "HCTH", trả lời tiếng Việt.
-> Dự án CloneBase (viết lại Base.vn sang Rust). Nhiệm vụ của bạn: **port module meetings (Cuộc họp)**
-> sang Rust, chạy song song với 2 AI khác. **Đọc trước:** `CloneBase/BAT-DAU-CHO-AI.md`,
-> `platform-rust/docs/song-song/00-PHOI-HOP.md`, `platform-rust/docs/song-song/CLAUDE2-meetings.md`
-> rồi làm đúng phạm vi + luật trong đó (worktree `module/meetings`, dialect SQLite, không đụng core,
-> chưa bật route đến khi được báo nền xong). Theo lệnh thường trực bảo mật.
+> Dự án CloneBase (viết lại Base.vn sang Rust), chạy song song với 2 AI khác. **Đọc trước:**
+> `CloneBase/BAT-DAU-CHO-AI.md`, `CLAUDE.md`, `platform-rust/docs/song-song/00-PHOI-HOP.md`,
+> `platform-rust/docs/song-song/CLAUDE2-meetings.md`, `platform-rust/docs/song-song/HANG-DOI.md`.
+> Nhiệm vụ: **tự làm hết Lane B** trong HANG-DOI.md (bắt đầu: port module meetings; dialect SQLite;
+> worktree `module/<tên>`; không đụng core). Mỗi module xong thì theo GIAO THỨC XONG VIỆC (test, commit,
+> push nhánh, chạy day-notebooklm.ps1 đẩy tri thức, merge vào main khi contract 100% qua cổng, tự lấy
+> module kế tiếp) — KHÔNG cần hỏi. Tuân thủ mọi lệnh thường trực bảo mật.
