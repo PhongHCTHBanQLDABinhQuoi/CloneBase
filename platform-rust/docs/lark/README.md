@@ -16,6 +16,7 @@
 | **Docs & Wiki** | [docs-wiki.md](docs-wiki.md) | [docs-wiki.html](../../mockups/docs-wiki.html) | Wiki cây phân cấp, Soạn thảo khối `blocks_json`, Inline comment neo khối, Snapshot & Xác nhận đọc quy chế |
 | **Nghỉ phép & Chấm công** | [timeoff-attendance.md](timeoff-attendance.md) | [timeoff-attendance.html](../../mockups/timeoff-attendance.html) | Đồng hồ ca + Quỹ phép, Tính khấu trừ tức thời, Giải trình công trên bảng, Xác nhận 2 chiều & Lịch ẩn lý do |
 | **Kho tài liệu & Ký số** | [drive-esign.md](drive-esign.md) | [drive-esign.html](../../mockups/drive-esign.html) | Cây thư mục + Hạn mức + Phiên bản, Gửi trình ký 1 chạm, Đặt khung chữ ký & QR trên PDF, Khóa tệp tuyệt đối |
+| **KPI & Điều hành** | [kpi-dashboard.md](kpi-dashboard.md) | [kpi-dashboard.html](../../mockups/kpi-dashboard.html) | Bảng điều hành BI theo Ban/Phòng, Phiếu chấm KPI QĐ 09 gắn bằng chứng tự động, Ma trận 9 ô |
 
 ## Quy ước chung trong bộ mockup
 
