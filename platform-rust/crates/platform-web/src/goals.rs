@@ -411,6 +411,183 @@ pub async fn seed_perms(db: &PgPool) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+// ── HTTP: kỳ mục tiêu + meta (đợt 1 của routes) ─────────────────────────────────────────────
+use crate::auth::AuthUser;
+use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, ok, Out};
+use axum::extract::Path;
+use axum::http::HeaderMap;
+use axum::routing::{get, post};
+use axum::{Extension, Json, Router};
+use serde_json::{json, Value};
+
+#[derive(sqlx::FromRow, serde::Serialize)]
+struct PeriodRow {
+    id: i64,
+    name: String,
+    kind: String,
+    year: i64,
+    quarter: Option<i64>,
+    month: Option<i64>,
+    start_date: String,
+    end_date: String,
+    status: String,
+    note: Option<String>,
+    goal_count: i64,
+}
+const PERIOD_SQL: &str = "SELECT p.id, p.name, p.kind, p.year, p.quarter, p.month, p.start_date, p.end_date, p.status, p.note, \
+    (SELECT COUNT(*) FROM gl_goals g WHERE g.period_id = p.id AND g.deleted_at IS NULL) AS goal_count \
+    FROM gl_periods p WHERE p.deleted_at IS NULL ORDER BY p.start_date DESC, p.kind";
+
+impl GoalService {
+    pub async fn periods(&self) -> Result<Vec<PeriodRow>, sqlx::Error> {
+        sqlx::query_as(PERIOD_SQL).fetch_all(&self.db).await
+    }
+    /// Kỳ hiện tại: kỳ đang mở bao hôm nay (ưu tiên quý > năm > tháng), không thì kỳ mở mới nhất, không thì kỳ mới nhất.
+    pub async fn current_period_id(&self) -> Result<Option<i64>, sqlx::Error> {
+        let td = today_str();
+        let open: Vec<(i64, String, String, String)> = sqlx::query_as(
+            "SELECT id, kind, start_date, end_date FROM gl_periods WHERE deleted_at IS NULL AND status = 'open' ORDER BY start_date DESC",
+        )
+        .fetch_all(&self.db)
+        .await?;
+        let pref = |k: &str| match k {
+            "quarter" => 0,
+            "year" => 1,
+            "month" => 2,
+            _ => 9,
+        };
+        let mut cur: Vec<&(i64, String, String, String)> = open.iter().filter(|p| p.2 <= td && p.3 >= td).collect();
+        cur.sort_by_key(|p| pref(&p.1));
+        if let Some(p) = cur.first() {
+            return Ok(Some(p.0));
+        }
+        if let Some(p) = open.first() {
+            return Ok(Some(p.0));
+        }
+        sqlx::query_scalar("SELECT id FROM gl_periods WHERE deleted_at IS NULL ORDER BY start_date DESC LIMIT 1").fetch_optional(&self.db).await
+    }
+    async fn can_manage_periods(&self, u: &User) -> bool {
+        self.can_manage(u) || self.is_director(u).await
+    }
+}
+
+type Svc = Extension<GoalService>;
+
+async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
+    let periods = svc.periods().await.map_err(|e| into_resp(db_err(e)))?;
+    let cur = svc.current_period_id().await.map_err(|e| into_resp(db_err(e)))?;
+    let dir = svc.is_director(&u).await;
+    let create_dept: Value = if svc.can_manage(&u) || dir { json!("all") } else { json!(u.managed_dept_ids) };
+    ok(json!({
+        "periods": periods, "current_period_id": cur,
+        "perms": { "manage": svc.can_manage(&u), "manage_periods": svc.can_manage_periods(&u).await, "is_director": dir,
+                   "create_org": svc.can_create(&u, "org", None, u.id).await, "create_dept_ids": create_dept },
+        "levels": {"org":"Cấp Ban","dept":"Cấp phòng","personal":"Cá nhân"},
+        "kinds": {"number":"Số lượng","percent":"Phần trăm","boolean":"Hoàn thành có/không"},
+        "confidence": {"on_track":"Đúng hướng","at_risk":"Có rủi ro","off_track":"Chệch hướng"},
+        "freq": {"weekly":"Hằng tuần","biweekly":"Hai tuần một lần","monthly":"Hằng tháng","none":"Không nhắc"},
+        "statuses": {"active":"Đang thực hiện","done":"Đã hoàn thành","cancelled":"Đã hủy"},
+        "progress_modes": {"auto":"Theo KR và mục tiêu con","kr":"Chỉ theo KR","children":"Chỉ theo mục tiêu con"},
+    }))
+}
+
+async fn periods_list(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
+    ok(json!(svc.periods().await.map_err(|e| into_resp(db_err(e)))?))
+}
+
+fn period_payload(b: &Value, base: Option<&PeriodRow>) -> Result<(String, i64, Option<i64>, Option<i64>, String, String, String, Option<String>), String> {
+    let s = |k: &str| b.get(k).and_then(|v| v.as_str()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty());
+    let n = |k: &str| b.get(k).and_then(|v| v.as_i64());
+    let kind = s("kind").or(base.map(|p| p.kind.clone())).ok_or("Loại kỳ là bắt buộc")?;
+    let year = n("year").or(base.map(|p| p.year)).ok_or("Năm là bắt buộc")?;
+    let quarter = n("quarter").or(base.and_then(|p| p.quarter));
+    let month = n("month").or(base.and_then(|p| p.month));
+    let (rs, re, rn) = period_range(&kind, year as i32, quarter.map(|x| x as u32), month.map(|x| x as u32))?;
+    let start = s("start_date").unwrap_or(rs);
+    let end = s("end_date").unwrap_or(re);
+    if end < start {
+        return Err("Ngày kết thúc phải sau ngày bắt đầu".into());
+    }
+    let name = s("name").unwrap_or(rn);
+    let note = s("note");
+    Ok((kind.clone(), year, if kind == "quarter" { quarter } else { None }, if kind == "month" { month } else { None }, name, start, end, note))
+}
+
+async fn require_period_admin(svc: &GoalService, u: &User) -> Result<(), axum::response::Response> {
+    if svc.can_manage_periods(u).await {
+        Ok(())
+    } else {
+        Err(into_resp(forbidden("Chỉ lãnh đạo Ban hoặc người quản trị phân hệ Mục tiêu được quản lý kỳ mục tiêu")))
+    }
+}
+
+async fn period_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    require_period_admin(&svc, &u).await?;
+    let (kind, year, quarter, month, name, start, end, note) = period_payload(&b, None).map_err(|m| into_resp(bad(m)))?;
+    let dup: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM gl_periods WHERE deleted_at IS NULL AND kind = ? AND start_date = ? AND end_date = ?")
+        .bind(&kind).bind(&start).bind(&end).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    if dup > 0 {
+        return Err(into_resp(bad(format!("Kỳ \"{name}\" đã có"))));
+    }
+    let now = now_str();
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO gl_periods (name, kind, year, quarter, month, start_date, end_date, status, note, created_by, created_at, updated_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?) RETURNING id",
+    )
+    .bind(&name).bind(&kind).bind(year).bind(quarter).bind(month).bind(&start).bind(&end).bind(&note).bind(u.id).bind(&now).bind(&now)
+    .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    ok(json!({ "id": id }))
+}
+
+async fn load_period(svc: &GoalService, pid: i64) -> Result<PeriodRow, axum::response::Response> {
+    svc.periods().await.map_err(|e| into_resp(db_err(e)))?.into_iter().find(|p| p.id == pid).ok_or_else(|| into_resp(not_found("Không tìm thấy kỳ mục tiêu")))
+}
+
+async fn period_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(pid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    require_period_admin(&svc, &u).await?;
+    let p = load_period(&svc, pid).await?;
+    let (kind, year, quarter, month, name, start, end, note) = period_payload(&b, Some(&p)).map_err(|m| into_resp(bad(m)))?;
+    sqlx::query("UPDATE gl_periods SET kind=?, year=?, quarter=?, month=?, name=?, start_date=?, end_date=?, note=?, updated_at=? WHERE id=?")
+        .bind(kind).bind(year).bind(quarter).bind(month).bind(name).bind(start).bind(end).bind(note).bind(now_str()).bind(pid)
+        .execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    ok(json!({ "ok": true }))
+}
+
+async fn period_status(Extension(svc): Svc, AuthUser(u): AuthUser, Path(pid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    require_period_admin(&svc, &u).await?;
+    load_period(&svc, pid).await?;
+    let st = b.get("status").and_then(|v| v.as_str()).unwrap_or("");
+    if st != "open" && st != "closed" {
+        return Err(into_resp(bad("Trạng thái không hợp lệ")));
+    }
+    sqlx::query("UPDATE gl_periods SET status = ?, updated_at = ? WHERE id = ?").bind(st).bind(now_str()).bind(pid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    ok(json!({ "ok": true }))
+}
+
+async fn period_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(pid): Path<i64>, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    require_period_admin(&svc, &u).await?;
+    let p = load_period(&svc, pid).await?;
+    if p.goal_count > 0 {
+        return Err(into_resp(bad(format!("Kỳ còn {} mục tiêu. Hãy đóng kỳ thay vì xóa.", p.goal_count))));
+    }
+    sqlx::query("UPDATE gl_periods SET deleted_at = ? WHERE id = ?").bind(now_str()).bind(pid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    ok(json!({ "ok": true }))
+}
+
+/// Tuyến đã port của goals (đợt 1: meta + kỳ). Các tuyến còn lại (mục tiêu/KR/check-in/ext) NỢ.
+pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router<S> {
+    Router::new()
+        .route("/api/goals/meta", get(meta))
+        .route("/api/goals/periods", get(periods_list).post(period_create))
+        .route("/api/goals/periods/{pid}", axum::routing::put(period_update).delete(period_delete))
+        .route("/api/goals/periods/{pid}/status", post(period_status))
+        .layer(Extension(svc))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
