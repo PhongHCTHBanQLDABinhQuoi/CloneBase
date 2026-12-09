@@ -32,10 +32,13 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 - [x] Chiến lược chuyển SQLite (neo theo lược đồ Node) — `platform-rust/docs/02-CHUYEN-SQLITE.md`.
 - [x] **A1** — Plumbing SQLite (Cargo `sqlite` + `db.rs` SqlitePool WAL/busy_timeout + `lib.rs` alias +
       tạm tắt module) — **core biên dịch OK**, commit `17865a9` (nhánh `nen/sqlite-cong`).
-- [~] **A2** — Core SQL theo lược đồ Node: `seed.rs`/`bootstrap.rs`/`auth.rs`/`rbac.rs`/`scope.rs`
-      (mảng→`IN (?,…)`, `$n`→`?`, tương thích cookie phiên). Mốc: gateway chạy trên app.db + đăng nhập được.
-      **(đang làm — Nền; ƯU TIÊN để mở khóa cổng cho Lane B test+merge sớm.)**
-- [ ] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`).
+- [x] **A2** — Core SQL theo lược đồ Node (seed/bootstrap/auth/rbac/scope + migration `0001_node_core`,
+      phiên khớp `sessions.id`=sha256(token), giờ địa phương). **ĐÃ KIỂM THẬT:** gateway chạy trên
+      `app.db`, đăng nhập admin (`perms:["*"]`), `/api/auth/me` + `/_platform/users` OK. Commit `c231575`
+      **đã vào main**. (Redis thành tùy chọn; `platform-migrate` PG nghỉ hưu.)
+      ✅ **MỞ KHÓA LANE B:** rebase `origin/main`, `.\build.ps1 run -p platform-web` (cổng 8080 chạy trên
+      `../data/app.db`), rồi test module qua cổng + merge theo mẻ.
+- [~] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`). (đang làm — Nền)
 - [ ] **A4** — Neo lại module news→tasks→requests theo bảng Node, `tests/contract/<m>` 100% qua cổng →
       thêm vào `PORTED_MODULES`. (Lane B meetings cắm vào nền sau khi A2 xong.)
 - [ ] Gộp DESIGN.md: fold token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
