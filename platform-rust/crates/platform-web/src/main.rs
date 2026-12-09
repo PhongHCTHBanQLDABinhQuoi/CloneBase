@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 mod assets;
+mod assets_http;
 mod auth;
 mod booking;
 mod events;
@@ -132,6 +133,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("goals") {
         goals::seed_perms(&pg).await?;
     }
+    let assets_svc = assets::AssetService::new(pg.clone());
+    if cfg.is_ported("assets") {
+        assets::seed_perms(&pg).await?;
+    }
     let booking_svc = booking::BookingService::new(pg.clone());
     if cfg.is_ported("meetings") {
         meetings::seed_perms(&pg).await?;
@@ -198,6 +203,9 @@ async fn main() -> anyhow::Result<()> {
             .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+    }
+    if cfg.is_ported("assets") {
+        app = app.merge(assets_http::routes_with(assets_svc));
     }
     if cfg.is_ported("requests") {
         app = app.merge(requests_core::routes_with(requests_svc));

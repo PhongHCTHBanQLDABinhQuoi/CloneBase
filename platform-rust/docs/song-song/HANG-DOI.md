@@ -98,7 +98,7 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
       Node (`{items,total}`, `review{}`, `PUT categories/{id}`, tab/lọc, duyệt bài…); test dùng ~218 lệnh gọi.
       → cần viết lại news.rs bám đúng Node `index.js/extra.js/inside.js` (~2.900 dòng) chứ không vá. Chưa bật vào `PORTED_MODULES`.
 - [x] **goals** (Mục tiêu/OKR) — **ĐẠT GATE (09/12):** `tests/contract/kpi-goals` **145/145** qua cổng Rust (`PORTED_MODULES=goals`, Node cổng 8081, DB trống) + `kiem-tuyen-gateway.mjs goals` sạch. Rust xử lý meta/kỳ/mục tiêu/KR/check-in; ext (scoreboard, export, import, viewers, review, lock) và liên kết việc **proxy sang Node** (tường minh trong `main.rs`). Nhánh `module/meetings` (commit sau `8ff9d29`). Chưa merge main vì nhánh còn chứa news/meetings/booking chưa đạt gate (đều bị tắt mặc định) — Nền/HCTH quyết cắt riêng. NỢ: thông báo/audit, đăng ký entity, port ext.
-- [~] **assets** (Tài sản) — LÕI XONG (`assets.rs`: tiền/ngày/mã quét, sinh mã theo mẫu + đếm nguyên tử, hao mòn đường thẳng 3 quy tắc + số chốt + số dư đầu, phạm vi xem; 7 test xanh). NỢ: routes `/api/assets/*` (danh mục, sổ, biến động, kiểm kê, báo cáo, CSV, QR), entity, thông báo/audit, chốt cuối năm.
+- [~] **assets** (Tài sản) — LÕI XONG (`assets.rs`: tiền/ngày/mã quét, sinh mã theo mẫu + đếm nguyên tử, hao mòn đường thẳng 3 quy tắc + số chốt + số dư đầu, phạm vi xem; 7 test xanh). ROUTES DANH MỤC XONG (`assets_http.rs`: meta, loại/địa điểm/nguồn CRUD + audit, đọc cấu hình; ghi cấu hình + còn lại chuyển Node; kiểm tuyến sạch, core 19/19). NỢ: sổ tài sản, biến động, kiểm kê, báo cáo, CSV, QR, entity, chốt cuối năm.
 - [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
 - [ ] **automation** (Liên kết tự động/bot)
 - [ ] **workflow** (Quy trình)
