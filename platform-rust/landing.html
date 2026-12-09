@@ -9,6 +9,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
 <style>
 :root{
   /* ADN thương hiệu (DESIGN.md) — biến thể MARKETING cho nền tối */
@@ -163,6 +169,29 @@ footer{border-top:1px solid var(--line);padding:46px 0;margin-top:40px}
 .foot-row small{color:var(--text-faint);font-size:13px}
 
 /* reveal: CHỈ ẩn khi có JS (tiến bộ tăng tiến) — không JS thì nội dung hiện bình thường */
+/* ===== NÂNG CẤP "SỊN" ===== */
+.spotlight{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .8s;
+  background:radial-gradient(420px 420px at var(--mx,50%) var(--my,28%),rgba(56,189,248,.16),transparent 62%);mix-blend-mode:screen}
+html.js .spotlight{opacity:1}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1.hero-title .grad{background-size:220% auto;animation:shimmer 7s linear infinite}
+@keyframes shimmer{to{background-position:220% center}}
+.feat,.hero-card{will-change:transform;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.feat .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(260px 260px at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.16),transparent 58%)}
+.feat:hover .glare{opacity:1}
+.marquee{overflow:hidden;padding:4px 0;-webkit-mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.marquee .track{display:flex;gap:10px;width:max-content;animation:scroll-x 42s linear infinite}
+.marquee.rev .track{animation-direction:reverse}
+.marquee:hover .track{animation-play-state:paused}
+.marquee + .marquee{margin-top:12px}
+@keyframes scroll-x{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.btn.primary{position:relative;overflow:hidden}
+.btn.primary::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-18deg);transition:left .7s}
+.btn.primary:hover::after{left:140%}
+
 html.js .reveal{opacity:0;transform:translateY(26px)}
 
 @media(max-width:980px){
@@ -186,6 +215,8 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
 </style>
 </head>
 <body>
+<div class="spotlight" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
 
 <header class="nav" id="nav">
   <div class="container nav-row">
@@ -319,8 +350,9 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
       <h2>Một nền tảng — bao phủ toàn bộ bộ công cụ</h2>
       <p>Dựng lại trọn vẹn nghiệp vụ, không phụ thuộc dịch vụ bên thứ ba cho dữ liệu nội bộ.</p>
     </div>
-    <div class="modules-wrap reveal">
-      <div class="modules" id="modules-list"></div>
+    <div class="reveal">
+      <div class="marquee"><div class="track" id="mq1"></div></div>
+      <div class="marquee rev"><div class="track" id="mq2"></div></div>
     </div>
   </div>
 </section>
@@ -389,6 +421,7 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
 <!-- GSAP (hiệu ứng cuộn) -->
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
 <script>
 (function(){
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -400,8 +433,10 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
 
   // Danh sách 29 phân hệ
   var MODULES = ['Quản trị','Văn thư','Dự án đầu tư','Bồi thường – GPMB','Tiếp công dân','Công việc','Đề xuất','Quy trình','Nghỉ phép','Nhân sự','KPI','Cuộc họp','Tài liệu','Tin tức','Trò chuyện','Ký số','Mục tiêu','Tài sản','Chấm công','Tiền lương','Đặt phòng','Bảng dữ liệu','Tuyển dụng','Nhập môn','Đào tạo','Ủy quyền','Tự động hóa','Bảng điều khiển','Cổng thông tin'];
-  var ml = document.getElementById('modules-list');
-  if (ml) MODULES.forEach(function(m){ var c=document.createElement('span'); c.className='chip'; c.innerHTML='<span class="cd"></span>'+m; ml.appendChild(c); });
+  function fillTrack(id){ var t=document.getElementById(id); if(!t) return;
+    var html=MODULES.map(function(m){return '<span class="chip"><span class="cd"></span>'+m+'</span>';}).join('');
+    t.innerHTML = html + html; } // nhân đôi để cuộn liền mạch -50%
+  fillTrack('mq1'); fillTrack('mq2');
 
   // Menu mobile: cuộn tới features
   var mb = document.getElementById('menuBtn');
@@ -411,6 +446,41 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
     document.querySelectorAll('[data-count]').forEach(function(el){ el.textContent = el.getAttribute('data-count'); });
     return;
   }
+
+  // ===== Tương tác cao cấp (bỏ qua khi prefers-reduced-motion) =====
+  var lenis=null;
+  if (window.Lenis){
+    lenis=new Lenis({lerp:.1, smoothWheel:true});
+    (function raf(t){ lenis.raf(t); requestAnimationFrame(raf); })();
+  }
+  // Neo mượt cho liên kết #
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click',function(e){ var id=a.getAttribute('href'); if(id.length<2) return;
+      var el=document.querySelector(id); if(!el) return; e.preventDefault();
+      if(lenis) lenis.scrollTo(el,{offset:-72}); else el.scrollIntoView({behavior:'smooth'});
+    });
+  });
+  // Đốm sáng theo con trỏ
+  window.addEventListener('pointermove',function(e){
+    document.documentElement.style.setProperty('--mx', e.clientX+'px');
+    document.documentElement.style.setProperty('--my', e.clientY+'px');
+  },{passive:true});
+  // Thẻ tính năng: nghiêng 3D + vệt sáng theo con trỏ
+  document.querySelectorAll('.feat').forEach(function(card){
+    var g=document.createElement('span'); g.className='glare'; card.appendChild(g);
+    card.addEventListener('pointermove',function(e){
+      var r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+      card.style.transform='perspective(820px) rotateY('+((x-.5)*8).toFixed(2)+'deg) rotateX('+((.5-y)*8).toFixed(2)+'deg) translateY(-6px)';
+      card.style.setProperty('--gx',(x*100).toFixed(1)+'%'); card.style.setProperty('--gy',(y*100).toFixed(1)+'%');
+    });
+    card.addEventListener('pointerleave',function(){ card.style.transform=''; });
+  });
+  // Nút chính: hiệu ứng nam châm
+  document.querySelectorAll('.btn.primary').forEach(function(b){
+    b.addEventListener('pointermove',function(e){ var r=b.getBoundingClientRect();
+      b.style.transform='translate('+((e.clientX-r.left-r.width/2)*.2).toFixed(1)+'px,'+((e.clientY-r.top-r.height/2)*.3).toFixed(1)+'px)'; });
+    b.addEventListener('pointerleave',function(){ b.style.transform=''; });
+  });
 
   if (window.gsap) {
     gsap.registerPlugin(ScrollTrigger);
@@ -450,9 +520,15 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var canvas = document.getElementById('scene');
   if (reduce || !canvas) return;
-  var THREE;
-  try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
-  catch(e){ return; } // tải lỗi → giữ nền gradient tĩnh, vẫn đẹp
+  var THREE, PP={};
+  try { THREE = await import('three'); }
+  catch(e){ try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); } catch(e2){ return; } }
+  try { // postprocessing cho hiệu ứng neon glow (bloom) — có thì sịn, không có vẫn đẹp
+    PP.EffectComposer  = (await import('three/addons/postprocessing/EffectComposer.js')).EffectComposer;
+    PP.RenderPass      = (await import('three/addons/postprocessing/RenderPass.js')).RenderPass;
+    PP.UnrealBloomPass = (await import('three/addons/postprocessing/UnrealBloomPass.js')).UnrealBloomPass;
+    PP.OutputPass      = (await import('three/addons/postprocessing/OutputPass.js')).OutputPass;
+  } catch(e){ PP = {}; }
 
   var scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x060a16, 0.028);
@@ -463,6 +539,8 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
 
   var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true, alpha:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
 
   // Ánh sáng
   scene.add(new THREE.AmbientLight(0x4a6a9a, 0.7));
@@ -472,7 +550,7 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   // "Thành phố số": lưới cột (toà nhà) InstancedMesh
   var GX = 26, GZ = 26, GAP = 1.5, COUNT = GX*GZ;
   var geo = new THREE.BoxGeometry(0.72, 1, 0.72);
-  var mat = new THREE.MeshStandardMaterial({color:0x14233d, roughness:0.45, metalness:0.55, emissive:0x0a2a4a, emissiveIntensity:0.35});
+  var mat = new THREE.MeshStandardMaterial({color:0x14233d, roughness:0.4, metalness:0.62, emissive:0x0e3f6b, emissiveIntensity:0.8});
   var mesh = new THREE.InstancedMesh(geo, mat, COUNT);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   var dummy = new THREE.Object3D();
@@ -492,6 +570,12 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   }
   scene.add(mesh);
 
+  // Phản chiếu mờ dưới "mặt nước" (gương rẻ: bản lật của skyline)
+  var reflMat = mat.clone(); reflMat.transparent = true; reflMat.opacity = 0.16; reflMat.emissiveIntensity = 0.55; reflMat.depthWrite = false;
+  var reflMesh = new THREE.InstancedMesh(geo, reflMat, COUNT);
+  reflMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(reflMesh);
+
   // Mặt lưới blueprint
   var grid = new THREE.GridHelper(GX*GAP+6, 30, 0x1d3a5c, 0x12263f);
   grid.position.y = 0.01; grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
@@ -503,10 +587,20 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
   var stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color:0x7dd3fc, size:0.12, transparent:true, opacity:0.5}));
   scene.add(stars);
 
+  // Bloom / neon glow (nếu tải được postprocessing)
+  var composer = null;
+  if (PP.EffectComposer){
+    composer = new PP.EffectComposer(renderer);
+    composer.addPass(new PP.RenderPass(scene, camera));
+    composer.addPass(new PP.UnrealBloomPass(new THREE.Vector2(canvas.clientWidth, canvas.clientHeight), 0.95, 0.55, 0.2));
+    if (PP.OutputPass) composer.addPass(new PP.OutputPass());
+  }
+
   function resize(){
     var w = canvas.clientWidth, h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w/h; camera.updateProjectionMatrix();
+    if (composer) composer.setSize(w, h);
   }
   resize(); window.addEventListener('resize', resize);
   requestAnimationFrame(function(){ canvas.classList.add('ready'); });
@@ -535,14 +629,19 @@ html.js .reveal{opacity:0;transform:translateY(26px)}
       dummy.scale.set(1, h, 1);
       dummy.updateMatrix();
       mesh.setMatrixAt(k, dummy.matrix);
+      // bản phản chiếu: lật qua mặt y=0
+      dummy.position.set(px[k], -h/2 - 0.08, pz[k]);
+      dummy.updateMatrix();
+      reflMesh.setMatrixAt(k, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    reflMesh.instanceMatrix.needsUpdate = true;
     // camera drift + parallax
     camera.position.x = Math.sin(t*0.08)*3 + mx*6;
     camera.position.y = 10 + my*-3;
     camera.lookAt(0, 3.4, 0);
     stars.rotation.y = t*0.01;
-    renderer.render(scene, camera);
+    if (composer) composer.render(); else renderer.render(scene, camera);
   }
   animate();
 })();
