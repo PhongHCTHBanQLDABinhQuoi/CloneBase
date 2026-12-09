@@ -4,6 +4,8 @@
 
 ## Danh mục tài liệu & Mockup
 
+> **Cổng duyệt trực quan tất cả 44 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
+
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
 | **Hệ thống Thiết kế** | [00-design-system.md](00-design-system.md) | [00-design-system.html](../../mockups/00-design-system.html) | Tổng hợp 8 token bổ sung cho `:root`, kho thành phần dùng chung và checklist chất lượng UI |
@@ -33,7 +35,9 @@
 | **D4 · Dark Mode** | [d4-dark-mode.md](d4-dark-mode.md) | [d4-dark-mode.html](../../mockups/d4-dark-mode.html) | Biến thể token `[data-theme="dark"]` đạt tương phản WCAG AA ≥ 4.5:1 |
 | **D5 · Login & Onboarding** | [d5-login-onboarding.md](d5-login-onboarding.md) | [d5-login-onboarding.html](../../mockups/d5-login-onboarding.html) | Vỏ UI đăng nhập, thử thách 2FA và First-run Onboarding (không auth thật) |
 | **D6 · Bộ Icon SVG Sprite** | [d6-icons-sprite.md](d6-icons-sprite.md) | [d6-icons-sprite.html](../../mockups/d6-icons-sprite.html) | 25 symbol SVG nét 1.85px kiểu Lucide + bảng ánh xạ 29 phân hệ |
-| **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (42/42 đạt) |
+| **D7 · Accessibility Audit** | [AY-accessibility.md](AY-accessibility.md) | [d7-a11y-audit.html](../../mockups/d7-a11y-audit.html) | Rà soát tương phản, `:focus-visible`, `prefers-reduced-motion`, chạm 44px (44/44 đạt) |
+| **Thông báo SSE & Tìm kiếm** | [notifications-search.md](notifications-search.md) | [notifications-search.html](../../mockups/notifications-search.html) | Thông báo `action: true` xử lý nhanh, trạng thái SSE `/api/events`, tìm kiếm toàn cục non-PII |
+| **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 44 trang mockup |
 
 > **Mockup tách riêng 1-1 theo ID module (42 mockup đều hỗ trợ Dark Mode):** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` đã có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`, và 5 vỏ non-PII tách riêng `hrm.html`, `payroll.html`, `citizen.html`, `gpmb.html`, `ipm.html` (chỉ bố cục + nhãn + ô che, không dữ liệu thật).
 

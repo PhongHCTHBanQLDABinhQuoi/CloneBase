@@ -1,6 +1,6 @@
 # AY — Báo cáo Rà soát Khả dụng (Accessibility Audit · D7)
 
-> **Phạm vi kiểm tra:** Toàn bộ **42 tệp mockup HTML** trong `platform-rust/mockups/` (gồm đầy đủ mockup riêng 1-1 cho toàn bộ 28 phân hệ D1 kể cả 5 vỏ non-PII tách lẻ, mockup Lark mở rộng, và các tệp D2–D7 — toàn bộ đều có biến thể Dark Mode).  
+> **Phạm vi kiểm tra:** Toàn bộ **44 tệp mockup HTML** trong `platform-rust/mockups/` (gồm cổng duyệt `index.html`, `notifications-search.html`, đầy đủ mockup riêng 1-1 cho toàn bộ 28 phân hệ D1 kể cả 5 vỏ non-PII tách lẻ, mockup Lark mở rộng, và các tệp D2–D7 — toàn bộ đều có biến thể Dark Mode).  
 > **Tiêu chuẩn áp dụng:** WCAG 2.1 Level AA + `platform-rust/DESIGN.md` §1, §4, §6, §7.  
 > **Báo cáo trực quan:** [`../../mockups/d7-a11y-audit.html`](../../mockups/d7-a11y-audit.html).
 
