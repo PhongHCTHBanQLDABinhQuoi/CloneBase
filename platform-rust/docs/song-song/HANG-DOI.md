@@ -57,14 +57,19 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
       `app.db`. **DÙNG news LÀM MẪU** (news.rs + 0002_news.sql + wiring trong main.rs) để port tiếp.
       → **Terminal là người port CHÍNH**: làm **tasks → requests** rồi phần còn lại Lane B. Trước khi sửa
       `main.rs`/migration phải **rebase `origin/main`** (lấy commit news). Nền lùi ra làm việc khác.
-- [ ] **Fold DESIGN.md → LANE C/Nền-sau** — gom token/thành phần Antigravity (`.timeline`,
-      `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…). Lane C có thể chuẩn bị
-      bản gom trong `docs/lark/00-design-system.md`; Nền fold vào DESIGN.md khi xong landing.
+- [x] **Fold DESIGN.md (Nền — XONG 09/12)** — đã gom token/thành phần Antigravity từ
+      `docs/lark/00-design-system.md` vào `DESIGN.md`: thêm §2.1 Dark Mode (`[data-theme="dark"]`),
+      §5.1 Danh mục thành phần (`.timeline`, `.parallel-branches`, `.delegation-banner`, app-shell,
+      flow-canvas, bitable, kanban, wiki, kpi, slot-mask…), 9 token (`--brand-ink`, `--focus-ring`,
+      `--accent-hover`…) và `.table-wrap` vào checklist. DESIGN.md giữ nguyên 100% token gốc.
 - [x] **Landing page public (Nền — XONG 09/12)** — trang chủ `/` kiểu công ty công nghệ: hero 3D Three.js
       (skyline neon + bloom + phản chiếu), GSAP reveal + đếm số, Lenis cuộn mượt, thẻ nghiêng 3D + nút nam châm,
       marquee 29 phân hệ; guard no-js + `prefers-reduced-motion`; theo DESIGN.md (navy/sky, Be Vietnam Pro,
       Lucide). `platform-rust/landing.html` phục vụ ở `/` (demo cũ dời `/app`). Commit `3daa77f` (bản sịn) +
       `a3313a6` (sửa giựt cuộn: gỡ xung đột `scroll-behavior`↔Lenis + bỏ will-change/mix-blend thừa).
+      **Nâng cấp thêm 09/12 (Nền, append-only, không đè Antigravity):** `9dfc96c` nav scroll-spy + scroll-padding;
+      `0486012` favicon SVG + theme-color/OG/Twitter meta + phím tắt `/`·`Ctrl+K` + nút lên-đầu-trang;
+      `a94f412` count-up KPI 94.2% + seam sáng↔tối mục Bảo mật + sửa a11y h1; `ed0e32e` JSON-LD + audit mobile 375px (đạt).
 
 ## LANE B — MODULE (Claude terminal, nhánh `module/<tên>` — mỗi module 1 nhánh)
 > 🚦 **VIẾT TRƯỚC — KHÔNG DỪNG CHỜ NỀN.** Lane B không chờ A2. Với mỗi module: đọc schema Node ở

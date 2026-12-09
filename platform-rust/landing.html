@@ -14,6 +14,25 @@
 <meta property="og:title" content="Ban QLDA ĐTXD Bình Quới — Cổng Quản trị &amp; Điều hành Số">
 <meta property="og:description" content="29 phân hệ nghiệp vụ, kiểm quyền 2 lớp, chuẩn văn thư Nghị định 30/2020 trên nền tảng Rust nội bộ.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "GovernmentOrganization",
+      "name": "Ban Quản lý Dự án Đầu tư Xây dựng khu vực phường Bình Quới",
+      "alternateName": "Ban QLDA ĐTXD Bình Quới",
+      "description": "Cổng Quản trị – Điều hành nội bộ hợp nhất 29 phân hệ nghiệp vụ, kiểm quyền 2 lớp, chuẩn văn thư Nghị định 30/2020 trên nền tảng Rust.",
+      "areaServed": "Phường Bình Quới"
+    },
+    {
+      "@type": "WebSite",
+      "name": "Cổng Quản trị & Điều hành Số — Ban QLDA ĐTXD Bình Quới",
+      "inLanguage": "vi-VN"
+    }
+  ]
+}
+</script>
 <script>document.documentElement.className=document.documentElement.className.replace('no-js','js');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1124,6 +1143,15 @@
   .to-top:active { transform: scale(0.94); }
   @media (max-width: 640px) { .to-top { right: 14px; bottom: 14px; } }
   @media (prefers-reduced-motion: reduce) { .to-top { transition: opacity 0.2s ease; transform: none; } }
+
+  /* (b) Seam sáng↔tối: dải gradient blend ở mép trên & dưới mục Bảo mật (nền tối giữa 2 mục nền sáng). */
+  .vault-section::before, .vault-section::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 92px;
+    pointer-events: none; z-index: 1;
+  }
+  .vault-section::before { top: 0; background: linear-gradient(180deg, var(--day-bg) 0%, rgba(244, 247, 251, 0) 100%); }
+  .vault-section::after { bottom: 0; background: linear-gradient(0deg, var(--day-bg) 0%, rgba(244, 247, 251, 0) 100%); }
+  .vault-section .container { position: relative; z-index: 2; }
 </style>
 </head>
 <body>
@@ -1220,7 +1248,7 @@
     <div class="hero-layout">
       <div class="hero-copy">
         <span class="eyebrow hero-anim"><span class="pulse" aria-hidden="true"></span> Ban QLDA ĐTXD khu vực phường Bình Quới</span>
-        <h1 class="hero-title hero-anim">Kiến tạo nền tảng<br><span class="hl">Điều hành dự án số.</span></h1>
+        <h1 class="hero-title hero-anim">Kiến tạo nền tảng <br><span class="hl">Điều hành dự án số.</span></h1>
         <p class="hero-sub hero-anim">Hợp nhất <strong style="color:#ffffff;font-weight:600">29 phân hệ nghiệp vụ</strong> trên hạ tầng Rust an toàn nội bộ — từ giao việc, phê duyệt kiểu Lark đến văn thư Nghị định 30/2020 và bảo vệ dữ liệu công dân hai lớp.</p>
 
         <div class="hero-actions hero-anim">
@@ -1416,10 +1444,10 @@
             </defs>
             <rect x="10" y="10" width="174" height="148" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
             <text x="24" y="34" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="11" font-weight="700">CHỈ SỐ HIỆU SUẤT</text>
-            <text x="24" y="72" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="32" font-weight="800">94.2%</text>
+            <text id="kpiNum" x="24" y="72" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="32" font-weight="800">94.2%</text>
             <text x="24" y="92" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">+3.8% so với kỳ trước</text>
             <rect x="24" y="104" width="144" height="7" rx="3.5" fill="#e2e8f0"/>
-            <rect x="24" y="104" width="134" height="7" rx="3.5" fill="#0ea5e9"/>
+            <rect id="kpiBar" x="24" y="104" width="134" height="7" rx="3.5" fill="#0ea5e9"/>
             <rect x="24" y="122" width="118" height="22" rx="6" fill="#dcfce7"/>
             <text x="83" y="137" text-anchor="middle" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">Đạt chuẩn QĐ 09</text>
 
@@ -2032,6 +2060,29 @@
         ease: 'power2.out',
         scrollTrigger: { trigger: bentoKpi, start: 'top 84%', once: true }
       });
+
+      // (a) Count-up so KPI 94.2% + chay thanh tien do dong bo voi duong bieu do
+      var kpiNum = document.getElementById('kpiNum');
+      var kpiBar = document.getElementById('kpiBar');
+      var kpiRM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (kpiRM) {
+        if (kpiNum) kpiNum.textContent = '94.2%';
+        if (kpiBar) kpiBar.setAttribute('width', '134');
+      } else {
+        if (kpiNum) kpiNum.textContent = '0.0%';
+        if (kpiBar) kpiBar.setAttribute('width', '0');
+        ScrollTrigger.create({
+          trigger: bentoKpi, start: 'top 84%', once: true,
+          onEnter: function () {
+            if (kpiNum) {
+              var ko = { v: 0 };
+              gsap.to(ko, { v: 94.2, duration: 1.25, ease: 'power2.out',
+                onUpdate: function () { kpiNum.textContent = ko.v.toFixed(1) + '%'; } });
+            }
+            if (kpiBar) gsap.fromTo(kpiBar, { attr: { width: 0 } }, { attr: { width: 134 }, duration: 1.25, ease: 'power2.out' });
+          }
+        });
+      }
     }
 
     document.querySelectorAll('[data-count]').forEach(function (el) {

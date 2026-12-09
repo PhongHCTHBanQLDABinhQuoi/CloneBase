@@ -4,6 +4,7 @@
 > **toàn bộ giao diện** của bql-platform (gateway Rust). Mọi module khi dựng UI PHẢI theo file
 > này để 29 module trông như **một sản phẩm thống nhất**. Rút ra từ UI/UX Pro Max Skill
 > (phong cách *Minimalism & Swiss Style*, mật độ dashboard) + điều chỉnh cho tiếng Việt.
+> Đã **fold** tokens/thành phần dùng lại từ Lane C (`docs/lark/00-design-system.md`, kiểm qua 51 mockup) — xem §2.1 Dark Mode và §5.1 Danh mục thành phần.
 
 ## 1. Nguyên tắc
 1. **Swiss / Tối giản, chức năng trên hết.** Lưới rõ ràng, nhiều khoảng trắng có chủ đích, phân cấp bằng cỡ chữ & khoảng cách — KHÔNG trang trí thừa.
@@ -45,6 +46,32 @@ Khai báo ở `:root`; **component KHÔNG dùng mã hex trực tiếp**, chỉ d
   /* Chữ */
   --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  /* Bổ sung (fold Lane C) — hover/focus chuẩn hóa & nền thanh bên tối (--brand) */
+  --accent-hover:#075985;    /* hover nút chính (sky-800) */
+  --danger-hover:#991b1b;    /* hover nút xóa/từ chối (red-800) */
+  --focus-ring:0 0 0 3px rgba(3,105,161,.22);
+  --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8;
+  --brand-border:rgba(255,255,255,.12);
+  --brand-hover:rgba(255,255,255,.08); --brand-active:rgba(255,255,255,.14);
+  --backdrop:rgba(15,23,42,.45);
+}
+```
+
+### 2.1. Chế độ tối (Dark Mode — WCAG AA ≥ 4.5:1)
+Bật bằng thuộc tính `[data-theme="dark"]` trên `<html>`; **chỉ ghi đè token**, component giữ nguyên.
+
+```css
+[data-theme="dark"]{
+  --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b;
+  --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+  --border:#334155; --border-strong:#475569;
+  --brand:#020617;
+  --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,.16);
+  --ok:#34d399; --ok-soft:rgba(52,211,153,.16);
+  --warn:#fbbf24; --warn-soft:rgba(251,191,36,.16);
+  --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,.16);
+  --info:#60a5fa; --info-soft:rgba(96,165,250,.16);
+  --focus-ring:0 0 0 3px rgba(56,189,248,.3);
 }
 ```
 
@@ -75,6 +102,16 @@ Khai báo ở `:root`; **component KHÔNG dùng mã hex trực tiếp**, chỉ d
 - **Thanh tiến độ:** cao 6px, nền `--border`, phần chạy `--accent` (hoặc `--ok` khi 100%).
 - **Toast:** góc dưới, nền `--ink`, chữ trắng, tự ẩn ~2.4s.
 
+## 5.1. Danh mục thành phần chuẩn hóa (fold Lane C — kiểm qua 51 mockup)
+Tên lớp dùng lại cho toàn bộ module; component mới PHẢI tái dùng, không tự chế.
+
+- **Khung & điều hướng:** `.app-shell` (lưới `248px minmax(0,1fr)`; ≤860px gập 1 cột, `.sidebar` thành thanh ngang cuộn, chạm ≥44px) · `.sidebar`/`.nav-item`(`.active`)/`.nav-badge` (nền `--brand`, mục chọn nền `--brand-active` + vạch trái `3px var(--accent-soft)`) · `.topbar`/`.user-chip`/`.badge.accent` · `.view-tabs`/`.tab-btn`(`.active`).
+- **Phê duyệt & quy trình:** `.delegation-banner` (nền `--accent-soft`, viền trái `4px var(--accent)`) · `.split-layout` (2 cột `370px minmax(0,1fr)`, gập ≤1120px) · `.timeline`/`.tl-step`(`.done`/`.active`/`.pending`)/`.tl-dot`/`.tl-box` · `.parallel-branches`/`.branch-card`(`.mine`) · `.flow-canvas`/`.flow-step`(`.cond`/`.action`)/`.flow-connector`/`.var-chip`.
+- **Cộng tác & dữ liệu:** `.week-grid`/`.day-col`/`.mtg-block`(`.live`/`.pending`) · `.fb-table`/`.slot-free|busy|leave|picked` (ẩn tiêu đề họp mật) · `.chat-workspace`/`.conv-pane`/`.stream-pane`/`.thread-pane` · `.chat-card`/`.react-chip` · `table.bitable`/`.col-type-tag`/`.cell-edit`/`.view-switcher` · `.kanban-board`/`.kanban-col`/`.kanban-card`(`.kanban-4`) · `.wiki-shell`/`.wiki-tree`/`.doc-editor`/`.doc-callout`/`.comment-rail`.
+- **Mục tiêu / KPI / thời gian / tài liệu:** `.kpi-strip`/`.action-stat`/`.app-grid`/`.app-tile`/`.bento-grid` · `.align-tree`/`.align-children` · `.metric-card`/`.bar-track`/`.nine-box`/`.box-cell` · `.clock-card`/`.bal-card`/`.deduct-preview` · `.pdf-page`/`.sig-box`/`.qr-box`/`.quota-bar`.
+- **Trạng thái & lớp phủ (D1/D2):** `.empty-state`/`.error-banner`/`.warn-banner`/`.field-error`/`.input.is-invalid`/`.skel` · `.modal-backdrop`/`.modal` · `.drawer-backdrop`/`.drawer` · `.switch`(`aria-checked`) · `.breadcrumb`/`.stepper`/`.tooltip-wrap`/`.tooltip-box`.
+- **Che dữ liệu nhạy cảm (PII):** `.guard-banner`/`.slot-box`/`.slot-label`/`.slot-mask` — chỉ vỏ bố cục, KHÔNG render dữ liệu thật.
+
 ## 6. Chuyển động
 Tinh tế: 150–250ms, easing `ease`/`cubic-bezier(.2,.8,.2,1)`. Chỉ hoạt họa `opacity`/`transform`. Bọc mọi chuyển động không thiết yếu trong `@media (prefers-reduced-motion: reduce){ *{transition:none!important} }`.
 
@@ -83,7 +120,7 @@ Tinh tế: 150–250ms, easing `ease`/`cubic-bezier(.2,.8,.2,1)`. Chỉ hoạt h
 - [ ] Mọi phần tử bấm được có `cursor:pointer` + focus thấy được.
 - [ ] Tương phản chữ ≥ 4.5:1; không chữ xám-trên-xám.
 - [ ] Chỉ dùng token màu, không hex rời trong component.
-- [ ] Responsive 375/768/1024; không cuộn ngang; không chặn zoom.
+- [ ] Responsive 375/768/1024/1440; không cuộn ngang; không chặn zoom; bảng dài bọc `.table-wrap` (`overflow-x:auto`).
 - [ ] `prefers-reduced-motion` được tôn trọng.
 - [ ] Nhãn form hiện rõ; lỗi đặt cạnh trường.
 
