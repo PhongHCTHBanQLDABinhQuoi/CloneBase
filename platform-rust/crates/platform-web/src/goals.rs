@@ -784,6 +784,263 @@ async fn goal_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
     ok(json!({ "ok": true }))
 }
 
+// ── KR + check-in ────────────────────────────────────────────────────────────────────────────
+#[derive(sqlx::FromRow, Clone)]
+struct Kr {
+    id: i64,
+    goal_id: i64,
+    title: String,
+    kind: String,
+    start_value: f64,
+    target_value: f64,
+    current_value: f64,
+    owner_id: Option<i64>,
+    auto_tasks: i64,
+    progress: f64,
+}
+const KR_SELECT: &str = "SELECT id, goal_id, title, kind, start_value, target_value, current_value, owner_id, auto_tasks, progress FROM gl_key_results";
+
+impl GoalService {
+    async fn kr(&self, id: i64) -> Result<Option<Kr>, sqlx::Error> {
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{KR_SELECT} WHERE id = ? AND deleted_at IS NULL"))).bind(id).fetch_optional(&self.db).await
+    }
+    async fn load_kr(&self, u: &User, kid: i64) -> Result<(Kr, Goal), axum::response::Response> {
+        let k = self.kr(kid).await.map_err(|e| into_resp(db_err(e)))?.ok_or_else(|| into_resp(not_found("Không tìm thấy kết quả then chốt")))?;
+        let g = self.get(k.goal_id).await.map_err(|e| into_resp(db_err(e)))?;
+        match g {
+            Some(g) if self.can_view(u, &g).await => Ok((k, g)),
+            _ => Err(into_resp(forbidden("Bạn không có quyền xem mục tiêu này"))),
+        }
+    }
+    async fn load_goal(&self, u: &User, id: i64) -> Result<Goal, axum::response::Response> {
+        let g = self.get(id).await.map_err(|e| into_resp(db_err(e)))?.ok_or_else(|| into_resp(not_found("Không tìm thấy mục tiêu")))?;
+        if !self.can_view(u, &g).await {
+            return Err(into_resp(forbidden("Bạn không có quyền xem mục tiêu này")));
+        }
+        Ok(g)
+    }
+}
+
+/// Chuẩn hóa giá trị KR theo kiểu chỉ số: (start, target, unit, current).
+fn normalize_kr(b: &Value, kind: &str, base: Option<&Kr>) -> Result<(f64, f64, Option<String>, Option<f64>), String> {
+    let f = |k: &str| b.get(k).and_then(|v| v.as_f64());
+    if kind == "boolean" {
+        let cur = f("current_value").map(|c| if c >= 1.0 { 1.0 } else { 0.0 });
+        return Ok((0.0, 1.0, None, cur));
+    }
+    let start = f("start_value").or(base.map(|k| k.start_value)).unwrap_or(0.0);
+    let target = f("target_value").or(base.map(|k| k.target_value)).or(if kind == "percent" { Some(100.0) } else { None }).ok_or("Giá trị đích là bắt buộc")?;
+    if target == start {
+        return Err("Giá trị đích phải khác giá trị đầu".into());
+    }
+    let unit = match b.get("unit").and_then(|v| v.as_str()) {
+        Some(u) if !u.is_empty() => Some(u.to_string()),
+        Some(_) => if kind == "percent" { Some("%".into()) } else { None },
+        None => if base.is_none() && kind == "percent" { Some("%".into()) } else { None },
+    };
+    let cur = f("current_value").or(if base.is_none() { Some(start) } else { None });
+    Ok((start, target, unit, cur))
+}
+
+async fn kr_create(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let g = svc.load_goal(&u, id).await?;
+    if !svc.can_edit(&u, &g).await {
+        return Err(into_resp(forbidden("Bạn không có quyền thêm kết quả then chốt cho mục tiêu này")));
+    }
+    svc.assert_unlocked(g.period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
+    let title = b.get("title").and_then(|v| v.as_str()).map(str::trim).filter(|t| !t.is_empty()).ok_or_else(|| into_resp(bad("Tên kết quả then chốt là bắt buộc")))?.to_string();
+    let auto = b.get("auto_tasks").and_then(|v| v.as_bool()).unwrap_or(false);
+    let mut kind = b.get("kind").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if !["number", "percent", "boolean"].contains(&kind.as_str()) && !auto {
+        return Err(into_resp(bad("Kiểu chỉ số không hợp lệ")));
+    }
+    let mut b2 = b.clone();
+    if auto {
+        kind = "percent".into();
+        b2 = json!({"start_value":0,"target_value":100,"unit":"%","current_value":0});
+    }
+    let owner = b.get("owner_id").and_then(|v| v.as_i64()).filter(|x| *x > 0).unwrap_or(g.owner_id);
+    if !svc.user_active(owner).await {
+        return Err(into_resp(bad("Người phụ trách KR không hợp lệ")));
+    }
+    let (start, target, unit, cur) = normalize_kr(&b2, &kind, None).map_err(|m| into_resp(bad(m)))?;
+    let max: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(sort_order), 0) FROM gl_key_results WHERE goal_id = ?").bind(id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let now = now_str();
+    let kid: i64 = sqlx::query_scalar(
+        "INSERT INTO gl_key_results (goal_id, title, kind, start_value, target_value, current_value, unit, weight, owner_id, auto_tasks, progress, due_date, sort_order, created_by, created_at, updated_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?) RETURNING id",
+    )
+    .bind(id).bind(&title).bind(&kind).bind(start).bind(target).bind(cur.unwrap_or(start)).bind(unit).bind(b.get("weight").and_then(|v| v.as_f64()).unwrap_or(1.0))
+    .bind(owner).bind(auto as i64).bind(b.get("due_date").and_then(|v| v.as_str()).filter(|d| !d.is_empty()).map(|d| d.to_string()))
+    .bind(b.get("sort_order").and_then(|v| v.as_i64()).unwrap_or(max + 1)).bind(u.id).bind(&now).bind(&now)
+    .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    svc.recalc_kr(kid).await.map_err(|e| into_resp(db_err(e)))?;
+    ok(json!({ "id": kid }))
+}
+
+async fn kr_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let (k, g) = svc.load_kr(&u, kid).await?;
+    if !svc.can_edit(&u, &g).await {
+        return Err(into_resp(forbidden("Bạn không có quyền sửa kết quả then chốt này")));
+    }
+    svc.assert_unlocked(g.period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
+    let mut b = b;
+    if let Value::Object(m) = &mut b {
+        m.remove("current_value"); // giá trị hiện tại chỉ cập nhật qua check-in
+    }
+    let auto = b.get("auto_tasks").and_then(|v| v.as_bool()).unwrap_or(k.auto_tasks != 0);
+    let mut kind = b.get("kind").and_then(|v| v.as_str()).unwrap_or(&k.kind).to_string();
+    if !["number", "percent", "boolean"].contains(&kind.as_str()) {
+        return Err(into_resp(bad("Kiểu chỉ số không hợp lệ")));
+    }
+    if auto {
+        kind = "percent".into();
+        b = json!({"title": b.get("title"), "weight": b.get("weight"), "owner_id": b.get("owner_id"), "due_date": b.get("due_date"), "sort_order": b.get("sort_order"), "auto_tasks": true, "start_value":0, "target_value":100, "unit":"%"});
+    }
+    if let Some(t) = b.get("title").and_then(|v| v.as_str()) {
+        if t.trim().is_empty() {
+            return Err(into_resp(bad("Tên kết quả then chốt là bắt buộc")));
+        }
+    }
+    let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new("UPDATE gl_key_results SET updated_at = ");
+    qb.push_bind(now_str());
+    if let Some(t) = b.get("title").and_then(|v| v.as_str()) {
+        qb.push(", title = ").push_bind(t.trim().to_string());
+    }
+    if let Some(w) = b.get("weight").and_then(|v| v.as_f64()) {
+        qb.push(", weight = ").push_bind(w);
+    }
+    if let Some(d) = b.get("due_date") {
+        qb.push(", due_date = ").push_bind(d.as_str().filter(|x| !x.is_empty()).map(|x| x.to_string()));
+    }
+    if let Some(so) = b.get("sort_order").and_then(|v| v.as_i64()) {
+        qb.push(", sort_order = ").push_bind(so);
+    }
+    if b.get("auto_tasks").is_some() {
+        qb.push(", auto_tasks = ").push_bind(auto as i64);
+    }
+    if let Some(o) = b.get("owner_id").and_then(|v| v.as_i64()) {
+        if Some(o) != k.owner_id {
+            if o <= 0 || !svc.user_active(o).await {
+                return Err(into_resp(bad("Người phụ trách KR không hợp lệ")));
+            }
+            qb.push(", owner_id = ").push_bind(o);
+        }
+    }
+    let touches = ["kind", "start_value", "target_value", "unit"].iter().any(|f| b.get(*f).is_some());
+    if touches {
+        let b2 = if kind == "boolean" && k.kind != "boolean" { let mut x = b.clone(); x["current_value"] = json!(0); x } else { b.clone() };
+        let (start, target, unit, cur) = normalize_kr(&b2, &kind, Some(&k)).map_err(|m| into_resp(bad(m)))?;
+        qb.push(", kind = ").push_bind(kind.clone()).push(", start_value = ").push_bind(start).push(", target_value = ").push_bind(target).push(", unit = ").push_bind(unit);
+        if let Some(c) = cur {
+            qb.push(", current_value = ").push_bind(c);
+        }
+    }
+    qb.push(" WHERE id = ").push_bind(kid);
+    qb.build().execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    svc.recalc_kr(kid).await.map_err(|e| into_resp(db_err(e)))?;
+    ok(json!({ "ok": true }))
+}
+
+async fn kr_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    let (_k, g) = svc.load_kr(&u, kid).await?;
+    if !svc.can_edit(&u, &g).await {
+        return Err(into_resp(forbidden("Bạn không có quyền xóa kết quả then chốt này")));
+    }
+    svc.assert_unlocked(g.period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
+    sqlx::query("UPDATE gl_key_results SET deleted_at = ? WHERE id = ?").bind(now_str()).bind(kid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    svc.recalc_goal(g.id).await.map_err(|e| into_resp(db_err(e)))?;
+    ok(json!({ "ok": true }))
+}
+
+async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, note: Option<String>, values: &serde_json::Map<String, Value>) -> Result<Value, axum::response::Response> {
+    if !svc.can_checkin(u, g).await {
+        return Err(into_resp(forbidden("Chỉ người phụ trách mục tiêu hoặc người phụ trách KR được check-in")));
+    }
+    let open: Option<String> = sqlx::query_scalar("SELECT status FROM gl_periods WHERE id = ?").bind(g.period_id).fetch_optional(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    if open.as_deref() != Some("open") && !svc.can_manage(u) {
+        return Err(into_resp(bad("Kỳ mục tiêu đã đóng, không thể check-in")));
+    }
+    if g.status == "cancelled" {
+        return Err(into_resp(bad("Mục tiêu đã hủy")));
+    }
+    let edit_all = svc.can_edit(u, g).await;
+    let krs: Vec<Kr> = sqlx::query_as(sqlx::AssertSqlSafe(format!("{KR_SELECT} WHERE goal_id = ? AND deleted_at IS NULL"))).bind(g.id).fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let mut changes: Vec<(Kr, f64)> = Vec::new();
+    for (raw_id, raw) in values {
+        let kid: i64 = raw_id.parse().unwrap_or(0);
+        let k = krs.iter().find(|k| k.id == kid).ok_or_else(|| into_resp(bad("Kết quả then chốt không thuộc mục tiêu này")))?;
+        if !edit_all && k.owner_id != Some(u.id) {
+            return Err(into_resp(forbidden(&format!("Bạn không phụ trách kết quả then chốt \"{}\"", k.title))));
+        }
+        if k.auto_tasks != 0 || raw.is_null() || raw.as_str() == Some("") {
+            continue;
+        }
+        let v = if k.kind == "boolean" {
+            if matches!(raw, Value::Bool(true)) || raw.as_i64() == Some(1) || matches!(raw.as_str(), Some("1") | Some("true")) { 1.0 } else { 0.0 }
+        } else {
+            raw.as_f64().or_else(|| raw.as_str().and_then(|s| s.trim().parse().ok())).filter(|x: &f64| x.is_finite())
+                .ok_or_else(|| into_resp(bad(format!("Giá trị của \"{}\" phải là số", k.title))))?
+        };
+        if v != k.current_value {
+            changes.push((k.clone(), v));
+        }
+    }
+    let t = now_str();
+    let proxy = g.owner_id != u.id && !svc.is_kr_owner(u, g.id).await;
+    let before: f64 = sqlx::query_scalar("SELECT progress FROM gl_goals WHERE id = ?").bind(g.id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let cid: i64 = sqlx::query_scalar(
+        "INSERT INTO gl_checkins (goal_id, user_id, confidence, note, progress_before, created_at, on_behalf_of) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+    )
+    .bind(g.id).bind(u.id).bind(confidence).bind(note).bind(before).bind(&t).bind(if proxy { Some(g.owner_id) } else { None })
+    .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    for (k, v) in &changes {
+        sqlx::query("UPDATE gl_key_results SET current_value = ?, last_checkin_at = ?, updated_at = ? WHERE id = ?").bind(v).bind(&t).bind(&t).bind(k.id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+        let p = svc.kr_progress(k.id).await.map_err(|e| into_resp(db_err(e)))?.unwrap_or(0.0);
+        sqlx::query("UPDATE gl_key_results SET progress = ? WHERE id = ?").bind(p).bind(k.id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+        sqlx::query("INSERT INTO gl_checkin_values (checkin_id, kr_id, value_before, value_after, progress_before, progress_after) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(cid).bind(k.id).bind(k.current_value).bind(v).bind(k.progress).bind(p).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    }
+    svc.recalc_goal(g.id).await.map_err(|e| into_resp(db_err(e)))?;
+    let after: f64 = sqlx::query_scalar("SELECT progress FROM gl_goals WHERE id = ?").bind(g.id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    sqlx::query("UPDATE gl_checkins SET progress_after = ? WHERE id = ?").bind(after).bind(cid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    sqlx::query("UPDATE gl_goals SET confidence = ?, last_checkin_at = ?, updated_at = ? WHERE id = ?").bind(confidence).bind(&t).bind(&t).bind(g.id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    Ok(json!({ "id": cid, "progress": after, "proxy": proxy }))
+}
+
+fn parse_confidence(b: &Value) -> Result<String, axum::response::Response> {
+    match b.get("confidence").and_then(|v| v.as_str()) {
+        Some(c) if ["on_track", "at_risk", "off_track"].contains(&c) => Ok(c.to_string()),
+        _ => Err(into_resp(bad("Mức tự tin không hợp lệ"))),
+    }
+}
+
+async fn goal_checkin(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let g = svc.load_goal(&u, id).await?;
+    let conf = parse_confidence(&b)?;
+    let values = match b.get("values") {
+        None | Some(Value::Null) => serde_json::Map::new(),
+        Some(Value::Object(m)) => m.clone(),
+        _ => return Err(into_resp(bad("Giá trị check-in không hợp lệ"))),
+    };
+    let note = b.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty());
+    ok(do_checkin(&svc, &u, &g, &conf, note, &values).await?)
+}
+
+async fn kr_checkin(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let (k, g) = svc.load_kr(&u, kid).await?;
+    let conf = parse_confidence(&b)?;
+    let mut m = serde_json::Map::new();
+    m.insert(k.id.to_string(), b.get("value").cloned().unwrap_or(Value::Null));
+    let note = b.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty());
+    ok(do_checkin(&svc, &u, &g, &conf, note, &m).await?)
+}
+
 /// Tuyến đã port của goals (đợt 1: meta + kỳ). Các tuyến còn lại (mục tiêu/KR/check-in/ext) NỢ.
 pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router<S> {
     Router::new()
@@ -793,6 +1050,10 @@ pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router
         .route("/api/goals/periods/{pid}/status", post(period_status))
         .route("/api/goals", get(goals_list).post(goal_create))
         .route("/api/goals/{id}", axum::routing::delete(goal_delete))
+        .route("/api/goals/{id}/krs", post(kr_create))
+        .route("/api/goals/{id}/checkins", post(goal_checkin))
+        .route("/api/goals/krs/{kid}", axum::routing::put(kr_update).delete(kr_delete))
+        .route("/api/goals/krs/{kid}/checkins", post(kr_checkin))
         .layer(Extension(svc))
 }
 
@@ -833,6 +1094,12 @@ mod tests {
         assert_eq!(next_checkin_due("weekly", "active", Some("2026-12-01 09:00:00"), None).unwrap(), "2026-12-08");
         assert!(next_checkin_due("none", "active", None, None).is_none());
         assert!(next_checkin_due("weekly", "done", None, None).is_none());
+    }
+
+    #[tokio::test]
+    async fn router_builds_without_conflict() {
+        let db = mem().await;
+        let _r: axum::Router<()> = routes_with(GoalService::new(db));
     }
 
     async fn mem() -> PgPool {

@@ -79,7 +79,7 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
       `news-drive-chat` qua cổng: **0 đạt** — hình dạng phản hồi Rust (`{posts}`, mảng chuyên mục thiếu…) KHÁC
       Node (`{items,total}`, `review{}`, `PUT categories/{id}`, tab/lọc, duyệt bài…); test dùng ~218 lệnh gọi.
       → cần viết lại news.rs bám đúng Node `index.js/extra.js/inside.js` (~2.900 dòng) chứ không vá. Chưa bật vào `PORTED_MODULES`.
-- [~] **goals** (Mục tiêu/OKR) — LÕI XONG (`goals.rs`: kỳ, tiến độ KR→mục tiêu→cha, quyền 2 lớp, kiểm cây; 5 test xanh). NỢ: routes `/api/goals/*` (periods, goals, krs, checkins, tasks), ext (khóa kỳ, viewers, review, scoreboard, import/export), nhắc check-in, đăng ký entity + nối main.
+- [~] **goals** (Mục tiêu/OKR) — LÕI + routes meta/kỳ/danh sách/tạo/xóa/KR/check-in XONG (còn GET+PUT /{id}, liên kết việc, ext) —  LÕI XONG (`goals.rs`: kỳ, tiến độ KR→mục tiêu→cha, quyền 2 lớp, kiểm cây; 5 test xanh). NỢ: routes `/api/goals/*` (periods, goals, krs, checkins, tasks), ext (khóa kỳ, viewers, review, scoreboard, import/export), nhắc check-in, đăng ký entity + nối main.
 - [ ] **assets** (Tài sản)
 - [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
 - [ ] **automation** (Liên kết tự động/bot)
@@ -158,6 +158,12 @@ Làm từ trên xuống, mỗi mục xong theo GIAO THỨC XONG VIỆC. Kết qu
       đối chiếu với `tests/contract`. `docs/lark/uat/<module>.md`.
 - [ ] **D13 — Minh họa trạng thái rỗng (SVG)** theo bộ icon D6 cho mọi module; **D14 — kiểm tra responsive** 360/768/1280
       cho các mockup D1 và ghi lỗi vào `AY-responsive.md`.
+- [ ] **D15 — Đặc tả hình dạng API (chỉ markdown, từ mô tả công khai của module non-PII)**: với goals, assets, tables,
+      automation, workflow: bảng "màn hình ↔ API cần" (đường dẫn, phương thức, trường vào/ra dự kiến, mã lỗi) để Lane B
+      đối chiếu. `docs/lark/d15-api-<module>.md`. KHÔNG đọc mã `.rs`/`.js`, chỉ dựa mockup + đặc tả Lark đã có.
+- [ ] **D16 — Màn hình còn thiếu của goals**: chi tiết mục tiêu (cây căn chỉnh, KR, check-in, lịch sử), bảng điểm đánh giá,
+      nhập/xuất Excel — `mockups/d16-goals-*.html` (6 trạng thái + mobile).
+- [ ] **D17 — Trang quản trị phân quyền dạng VỎ** (ma trận vai trò × quyền, chỉ nhãn giả, KHÔNG dữ liệu/PII, KHÔNG logic auth).
 - ⛔ Vẫn KHÔNG chạm: `.rs`, `main.rs`, auth/rbac, hrm/payroll/citizen/gpmb, PII, `.env`, `data/`.
 
 **QUY TẮC SINH VIỆC (khi hết D1–D7):** còn module nào chưa đủ bộ màn hình D1 → làm tiếp; rồi bổ sung biến
