@@ -12,7 +12,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
   }
 }
 </script>
@@ -51,7 +52,7 @@
     --r-lg: 22px;
     --container: 1220px;
     --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.08);
-    --shadow-card-hover: 0 16px 38px -12px rgba(3, 105, 161, 0.18), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-card-hover: 0 18px 42px -12px rgba(3, 105, 161, 0.2), 0 2px 6px rgba(15, 23, 42, 0.05);
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -98,6 +99,19 @@
   .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .tabular { font-variant-numeric: tabular-nums; }
 
+  /* Thanh tiến độ cuộn siêu mảnh trên đỉnh */
+  .scroll-progress {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2.5px;
+    z-index: 80;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #0284c7, #38bdf8, #10b981);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+    pointer-events: none;
+  }
+
   /* ===== Sticky Navigation ===== */
   .nav {
     position: fixed;
@@ -108,12 +122,12 @@
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     color: var(--light-text);
-    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    transition: background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
   }
   .nav.scrolled {
     background: rgba(5, 10, 20, 0.94);
-    border-bottom-color: rgba(56, 189, 248, 0.2);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.3);
+    border-bottom-color: rgba(56, 189, 248, 0.22);
+    box-shadow: 0 12px 34px rgba(2, 6, 23, 0.34);
   }
   .nav-row {
     height: 72px;
@@ -129,8 +143,7 @@
     min-width: 0;
   }
   .logo-crest {
-    width: 40px;
-    height: 40px;
+    width: 40px; height: 40px;
     flex-shrink: 0;
     border-radius: 11px;
     background: linear-gradient(145deg, #0ea5e9 0%, #0369a1 100%);
@@ -138,7 +151,9 @@
     place-items: center;
     border: 1px solid rgba(255, 255, 255, 0.24);
     box-shadow: 0 8px 22px rgba(14, 165, 233, 0.34);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .brand:hover .logo-crest { transform: scale(1.05); }
   .logo-crest svg { width: 22px; height: 22px; color: #ffffff; }
   .brand-text { display: flex; flex-direction: column; min-width: 0; }
   .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -153,11 +168,13 @@
     color: var(--light-text-2);
     transition: color 0.18s ease, background 0.18s ease;
   }
-  .nav-links a:hover { color: #ffffff; background: rgba(56, 189, 248, 0.12); }
+  .nav-links a:hover { color: #ffffff; background: rgba(56, 189, 248, 0.14); }
 
   .nav-cta { display: flex; align-items: center; gap: 10px; }
 
   .btn {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -170,28 +187,44 @@
     border: 1px solid transparent;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
   }
   .btn.primary {
     background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
     color: #ffffff;
-    border-color: rgba(125, 211, 252, 0.35);
-    box-shadow: 0 10px 24px -6px rgba(14, 165, 233, 0.48);
+    border-color: rgba(125, 211, 252, 0.38);
+    box-shadow: 0 10px 26px -6px rgba(14, 165, 233, 0.52);
   }
+  /* Vệt ánh sáng lướt mượt khi hover nút chính */
+  .btn.primary::after {
+    content: "";
+    position: absolute;
+    top: -40%; left: -60%;
+    width: 45%; height: 180%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+    transform: rotate(22deg);
+    transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .btn.primary:hover::after { left: 135%; }
   .btn.primary:hover {
     background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
-    transform: translateY(-1px);
-    box-shadow: 0 14px 28px -6px rgba(56, 189, 248, 0.56);
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -6px rgba(56, 189, 248, 0.6);
   }
+  .btn.primary svg { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+  .btn.primary:hover svg { transform: translateX(3px); }
+
   .btn.ghost-dark {
-    background: rgba(15, 23, 42, 0.56);
+    background: rgba(15, 23, 42, 0.58);
     color: var(--light-text);
     border-color: rgba(148, 163, 184, 0.28);
     backdrop-filter: blur(8px);
   }
   .btn.ghost-dark:hover {
-    background: rgba(15, 23, 42, 0.85);
-    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(15, 23, 42, 0.88);
+    border-color: rgba(56, 189, 248, 0.5);
+    transform: translateY(-1px);
   }
   .btn.lg { min-height: 48px; padding: 12px 24px; font-size: 14.5px; }
 
@@ -274,7 +307,8 @@
     width: 100%;
     height: 100%;
     opacity: 0;
-    transition: opacity 0.8s ease;
+    mix-blend-mode: screen;
+    transition: opacity 0.9s ease;
   }
   #scene.ready { opacity: 1; }
 
@@ -289,7 +323,6 @@
   }
   .hero-3d-stage.webgl-on .hero-3d-fallback { opacity: 0; }
 
-  /* Đáy Hero cắt vát SVG sắc nét (không tạo dải xám mờ) */
   .hero-horizon {
     position: absolute;
     left: 0; right: 0; bottom: -1px;
@@ -330,7 +363,7 @@
     width: 8px; height: 8px;
     border-radius: 50%;
     background: var(--ok-bright);
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.24);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
   }
 
   .hero-title {
@@ -342,7 +375,8 @@
     color: #ffffff;
   }
   .hero-title .hl {
-    background: linear-gradient(92deg, #7dd3fc 0%, #38bdf8 55%, #0ea5e9 100%);
+    background: linear-gradient(92deg, #7dd3fc 0%, #38bdf8 50%, #0ea5e9 100%);
+    background-size: 200% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -391,7 +425,6 @@
   }
   .hero-dock-item span { display: block; margin-top: 2px; font-size: 12px; color: var(--light-muted); }
 
-  /* HUD & Chú thích nổi quanh mô hình 3D */
   .stage-hud {
     justify-self: end;
     align-self: end;
@@ -443,13 +476,14 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
   }
   .cam-btn:hover { color: #ffffff; background: rgba(56, 189, 248, 0.12); }
   .cam-btn[aria-pressed="true"] {
-    background: rgba(14, 165, 233, 0.26);
-    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(14, 165, 233, 0.28);
+    border-color: rgba(56, 189, 248, 0.5);
     color: #ffffff;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25);
   }
 
   /* ===== Daylight Sections ===== */
@@ -479,7 +513,7 @@
   }
   .sec-head p { margin: 0; color: var(--ink-muted); font-size: 16px; }
 
-  /* ===== 6-Card Bento Grid ===== */
+  /* ===== 6-Card Bento Grid + Specular Sheen ===== */
   .bento-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -498,10 +532,21 @@
     gap: 20px;
     overflow: hidden;
     position: relative;
-    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
   }
+  /* Ánh sáng phản chiếu theo con trỏ nhẹ nhàng trên mặt thẻ */
+  .bento-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(380px circle at var(--bx, 50%) var(--by, 50%), rgba(14, 165, 233, 0.085), transparent 64%);
+    opacity: 0;
+    transition: opacity 0.28s ease;
+  }
+  .bento-card:hover::after { opacity: 1; }
   .bento-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
     box-shadow: var(--shadow-card-hover);
     border-color: var(--day-border-strong);
   }
@@ -509,7 +554,7 @@
   .bento-card.span-5 { grid-column: span 5; }
   .bento-card.span-6 { grid-column: span 6; }
 
-  .bento-top { display: flex; align-items: flex-start; gap: 14px; }
+  .bento-top { display: flex; align-items: flex-start; gap: 14px; position: relative; z-index: 1; }
   .duotone-ic {
     width: 46px; height: 46px;
     flex-shrink: 0;
@@ -519,7 +564,9 @@
     display: grid;
     place-items: center;
     color: var(--accent);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  .bento-card:hover .duotone-ic { transform: scale(1.06) rotate(-2deg); }
   .duotone-ic svg { width: 23px; height: 23px; }
   .bento-card h3 {
     margin: 0 0 6px;
@@ -536,12 +583,19 @@
   }
 
   .bento-art {
+    position: relative;
+    z-index: 1;
     border-radius: var(--r-md);
     background: var(--day-surface-2);
     border: 1px solid var(--day-border);
     padding: 16px;
+    transition: border-color 0.25s ease;
   }
+  .bento-card:hover .bento-art { border-color: #cbd5e1; }
   .bento-art svg { display: block; width: 100%; height: auto; }
+
+  .gantt-bar { transform-box: fill-box; transform-origin: 0 50%; }
+  .kpi-line { stroke-dasharray: 460; stroke-dashoffset: 460; }
 
   /* ===== 4-Stage Workflow Rail ===== */
   .lifecycle-wrap {
@@ -566,6 +620,7 @@
   .lc-header span { font-size: 12.5px; font-family: var(--mono); color: var(--accent); font-weight: 600; }
 
   .lc-rail {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
@@ -575,7 +630,25 @@
     border-radius: var(--r-md);
     background: var(--day-surface-2);
     border: 1px solid var(--day-border);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, background 0.24s ease;
   }
+  .lc-node:hover {
+    transform: translateY(-2px);
+    border-color: var(--day-border-strong);
+    background: #ffffff;
+  }
+  .lc-node::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+    opacity: 0;
+    transition: opacity 0.24s ease;
+  }
+  .lc-node:hover::before { opacity: 1; }
   .lc-badge {
     display: inline-flex;
     align-items: center;
@@ -600,11 +673,7 @@
     gap: 14px;
     margin-bottom: 24px;
   }
-  .mod-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+  .mod-filters { display: flex; flex-wrap: wrap; gap: 8px; }
   .mod-btn {
     min-height: 40px;
     padding: 8px 15px;
@@ -616,9 +685,9 @@
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    transition: all 0.16s ease;
+    transition: all 0.18s ease;
   }
-  .mod-btn:hover { border-color: var(--accent-bright); color: var(--accent); }
+  .mod-btn:hover { border-color: var(--accent-bright); color: var(--accent); transform: translateY(-1px); }
   .mod-btn[aria-pressed="true"] {
     background: var(--brand);
     border-color: var(--brand);
@@ -626,18 +695,12 @@
     box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);
   }
 
-  .mod-search-wrap {
-    position: relative;
-    min-width: 240px;
-    flex: 0 1 280px;
-  }
+  .mod-search-wrap { position: relative; min-width: 240px; flex: 0 1 280px; }
   .mod-search-wrap svg {
     position: absolute;
-    left: 12px;
-    top: 50%;
+    left: 12px; top: 50%;
     transform: translateY(-50%);
-    width: 16px;
-    height: 16px;
+    width: 16px; height: 16px;
     color: var(--ink-muted);
     pointer-events: none;
   }
@@ -650,7 +713,9 @@
     background: var(--day-surface);
     color: var(--ink);
     font-size: 13.5px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
   }
+  .mod-search:focus { border-color: var(--accent-bright); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14); }
   .mod-search::placeholder { color: var(--ink-muted); }
 
   .mod-grid {
@@ -671,16 +736,18 @@
     border: 1px solid var(--day-border);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
     cursor: pointer;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
   .mod-card:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     border-color: var(--day-border-strong);
     box-shadow: var(--shadow-card-hover);
   }
+  .mod-card:active { transform: scale(0.985); }
   .mod-card[aria-expanded="true"] {
     border-color: var(--accent);
     background: #f0f9ff;
+    box-shadow: 0 8px 24px -8px rgba(3, 105, 161, 0.24);
   }
   .mod-card.hidden { display: none; }
   .mod-card-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -693,12 +760,15 @@
     color: var(--accent);
     display: grid;
     place-items: center;
+    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
   }
+  .mod-card:hover .mod-ic { background: var(--accent); color: #ffffff; transform: scale(1.06); }
   .mod-ic svg { width: 18px; height: 18px; }
   .mod-meta { min-width: 0; }
   .mod-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.25; }
   .mod-cat { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
-  .mod-arrow { width: 15px; height: 15px; color: var(--ink-muted); flex-shrink: 0; opacity: 0.65; }
+  .mod-arrow { width: 15px; height: 15px; color: var(--ink-muted); flex-shrink: 0; opacity: 0.65; transition: transform 0.2s ease; }
+  .mod-card:hover .mod-arrow { transform: translateX(2px); opacity: 1; color: var(--accent); }
 
   .mod-empty {
     padding: 32px;
@@ -712,7 +782,6 @@
   }
   .mod-empty.show { display: block; }
 
-  /* Bảng chi tiết nhanh khi chọn 1 phân hệ */
   .mod-detail {
     margin-top: 18px;
     padding: 20px 22px;
@@ -726,7 +795,10 @@
     flex-wrap: wrap;
     gap: 16px;
   }
-  .mod-detail.open { display: flex; }
+  .mod-detail.open {
+    display: flex;
+    animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
   .mod-detail-info h4 { margin: 0 0 4px; font-size: 16.5px; font-weight: 700; color: var(--ink); }
   .mod-detail-info p { margin: 0; font-size: 14px; color: var(--ink-muted); max-width: 720px; }
   .mod-detail-badges { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -750,7 +822,7 @@
     display: grid; place-items: center;
   }
 
-  /* ===== Security Vault Section (Interactive 3-Layer Explorer) ===== */
+  /* ===== Security Vault Section ===== */
   .vault-section {
     background:
       radial-gradient(60% 60% at 80% 45%, rgba(14, 165, 233, 0.16) 0%, transparent 70%),
@@ -803,12 +875,13 @@
     border: 1px solid rgba(148, 163, 184, 0.16);
     color: inherit;
     cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   }
-  .sec-layer-btn:hover { background: rgba(18, 34, 60, 0.85); border-color: rgba(56, 189, 248, 0.35); }
+  .sec-layer-btn:hover { background: rgba(18, 34, 60, 0.88); border-color: rgba(56, 189, 248, 0.4); transform: translateX(3px); }
   .sec-layer-btn[aria-pressed="true"] {
-    background: rgba(14, 165, 233, 0.14);
-    border-color: rgba(56, 189, 248, 0.6);
+    background: rgba(14, 165, 233, 0.15);
+    border-color: rgba(56, 189, 248, 0.65);
+    box-shadow: 0 8px 24px -8px rgba(14, 165, 233, 0.28);
   }
   .sec-ic {
     width: 38px; height: 38px;
@@ -832,8 +905,8 @@
     box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.72);
   }
   .vault-visual svg { display: block; width: 100%; height: auto; }
-  .v-node { transition: opacity 0.22s ease, stroke-width 0.22s ease; }
-  .v-node.dim { opacity: 0.38; }
+  .v-node { transition: opacity 0.28s ease; }
+  .v-node.dim { opacity: 0.34; }
 
   /* ===== Rust Infrastructure + CTA ===== */
   .infra-grid {
@@ -848,6 +921,12 @@
     background: var(--day-surface);
     border: 1px solid var(--day-border);
     box-shadow: var(--shadow-card);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+  }
+  .infra-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--day-border-strong);
+    box-shadow: var(--shadow-card-hover);
   }
   .infra-card b {
     display: block;
@@ -902,6 +981,48 @@
 
   .js.gsap-ready .reveal { opacity: 0; transform: translateY(22px); }
 
+  /* ===== Keyframe Motion Choreography (GPU-Only) ===== */
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes radarSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes radarSpinRev {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+  }
+  @keyframes haloPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+    65% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+  }
+  @keyframes flowDrop {
+    0% { transform: translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translateY(62px); opacity: 0; }
+  }
+  @keyframes svgPulse {
+    0%, 100% { transform: scale(1); opacity: 0.75; }
+    50% { transform: scale(1.6); opacity: 0.15; }
+  }
+  @keyframes textGradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .eyebrow .pulse { animation: haloPulse 2.4s ease-out infinite; }
+    .hero-title .hl { animation: textGradientShift 8s ease-in-out infinite; }
+    .radar-spin { transform-origin: 240px 185px; animation: radarSpin 46s linear infinite; }
+    .radar-spin-rev { transform-origin: 240px 185px; animation: radarSpinRev 32s linear infinite; }
+    .seal-spin { transform-origin: 282px 78px; animation: radarSpin 28s linear infinite; }
+    .flow-packet { animation: flowDrop 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .spark-halo { transform-origin: 542px 26px; animation: svgPulse 2.2s ease-out infinite; }
+  }
+
   /* ===== Responsive ===== */
   @media (max-width: 1040px) {
     .hero-3d-stage { width: 100%; opacity: 0.44; }
@@ -947,13 +1068,17 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
     }
+    .scroll-progress { display: none; }
     #scene { display: none; }
     .hero-3d-fallback { opacity: 0.9 !important; }
+    .gantt-bar { transform: none !important; }
+    .kpi-line { stroke-dashoffset: 0 !important; }
     .js.gsap-ready .reveal { opacity: 1 !important; transform: none !important; }
   }
 </style>
 </head>
 <body>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 <a class="skip-link" href="#main">Chuyển đến nội dung chính</a>
 
 <header class="nav" id="nav">
@@ -1009,7 +1134,7 @@
 <section class="hero">
   <div class="hero-grid-bg" aria-hidden="true"></div>
 
-  <!-- Sân khấu Mô hình 3D Kiến trúc ĐTXD -->
+  <!-- Sân khấu Mô hình 3D Kiến trúc ĐTXD + Bloom + Đường truyền Dữ liệu -->
   <div class="hero-3d-stage" id="heroStage" aria-hidden="true">
     <canvas id="scene"></canvas>
     <div class="hero-3d-fallback">
@@ -1041,7 +1166,6 @@
     </div>
   </div>
 
-  <!-- Chân Hero cắt vát SVG sắc nét xuống nền Daylight -->
   <div class="hero-horizon" aria-hidden="true">
     <svg viewBox="0 0 1440 48" preserveAspectRatio="none">
       <path d="M0 48L1440 48L1440 6C1180 34 860 44 520 34C270 26 110 14 0 24Z" fill="#f4f7fb"/>
@@ -1051,11 +1175,11 @@
   <div class="container">
     <div class="hero-layout">
       <div class="hero-copy">
-        <span class="eyebrow"><span class="pulse" aria-hidden="true"></span> Ban QLDA ĐTXD khu vực phường Bình Quới</span>
-        <h1 class="hero-title">Kiến tạo nền tảng<br><span class="hl">Điều hành dự án số.</span></h1>
-        <p class="hero-sub">Hợp nhất <strong style="color:#ffffff;font-weight:600">29 phân hệ nghiệp vụ</strong> trên hạ tầng Rust an toàn nội bộ — từ giao việc, phê duyệt kiểu Lark đến văn thư Nghị định 30/2020 và bảo vệ dữ liệu công dân hai lớp.</p>
+        <span class="eyebrow hero-anim"><span class="pulse" aria-hidden="true"></span> Ban QLDA ĐTXD khu vực phường Bình Quới</span>
+        <h1 class="hero-title hero-anim">Kiến tạo nền tảng<br><span class="hl">Điều hành dự án số.</span></h1>
+        <p class="hero-sub hero-anim">Hợp nhất <strong style="color:#ffffff;font-weight:600">29 phân hệ nghiệp vụ</strong> trên hạ tầng Rust an toàn nội bộ — từ giao việc, phê duyệt kiểu Lark đến văn thư Nghị định 30/2020 và bảo vệ dữ liệu công dân hai lớp.</p>
 
-        <div class="hero-actions">
+        <div class="hero-actions hero-anim">
           <a class="btn primary lg" href="/app">
             <span>Vào không gian làm việc</span>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -1063,7 +1187,7 @@
           <a class="btn ghost-dark lg" href="#features">Khám phá kiến trúc</a>
         </div>
 
-        <div class="hero-dock tabular">
+        <div class="hero-dock tabular hero-anim">
           <div class="hero-dock-item">
             <b data-count="29">29</b>
             <span>Phân hệ hợp nhất</span>
@@ -1079,7 +1203,7 @@
         </div>
       </div>
 
-      <div class="stage-hud" aria-label="Điều khiển góc nhìn mô hình 3D kiến trúc">
+      <div class="stage-hud hero-anim" aria-label="Điều khiển góc nhìn mô hình 3D kiến trúc">
         <div class="hud-metrics">
           <span class="hud-tag"><span class="hud-dot ok"></span>AXUM RUST · NỘI BỘ</span>
           <span class="hud-tag"><span class="hud-dot"></span>MÔ HÌNH TỔ HỢP 3D</span>
@@ -1106,7 +1230,7 @@
 
     <div class="bento-grid">
       <!-- Bento 1 (7 cols): Gantt -->
-      <article class="bento-card span-7 reveal">
+      <article class="bento-card span-7 reveal" id="bentoGantt">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1125,22 +1249,29 @@
             <line x1="330" y1="8" x2="330" y2="146" stroke="#e2e8f0" stroke-dasharray="3 3"/>
             <line x1="436" y1="8" x2="436" y2="146" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="4 3"/>
             <circle cx="436" cy="10" r="4" fill="#0ea5e9"/>
+
             <text x="12" y="34" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">01 · Chuẩn bị đầu tư</text>
-            <rect x="204" y="20" width="150" height="22" rx="6" fill="#0369a1"/>
-            <text x="214" y="35" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">100% Hoàn tất</text>
+            <g class="gantt-bar">
+              <rect x="204" y="20" width="150" height="22" rx="6" fill="#0369a1"/>
+              <text x="214" y="35" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">100% Hoàn tất</text>
+            </g>
 
             <text x="12" y="76" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">02 · Thẩm định &amp; Đấu thầu</text>
-            <rect x="256" y="62" width="195" height="22" rx="6" fill="#0ea5e9"/>
-            <text x="266" y="77" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">Đang thực hiện · Đúng hạn</text>
+            <g class="gantt-bar">
+              <rect x="256" y="62" width="195" height="22" rx="6" fill="#0ea5e9"/>
+              <text x="266" y="77" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">Đang thực hiện · Đúng hạn</text>
+            </g>
 
             <text x="12" y="118" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">03 · Nghiệm thu &amp; Quyết toán</text>
-            <rect x="374" y="104" width="170" height="22" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
-            <text x="384" y="119" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10.5">Kế hoạch Q4/2026</text>
+            <g class="gantt-bar">
+              <rect x="374" y="104" width="170" height="22" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+              <text x="384" y="119" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10.5">Kế hoạch Q4/2026</text>
+            </g>
           </svg>
         </div>
       </article>
 
-      <!-- Bento 2 (5 cols): Lark Approval -->
+      <!-- Bento 2 (5 cols): Lark Approval with Flowing Packet -->
       <article class="bento-card span-5 reveal">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1156,6 +1287,9 @@
         </div>
         <div class="bento-art" aria-hidden="true">
           <svg viewBox="0 0 360 154" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="30" y1="38" x2="30" y2="122" stroke="#bae6fd" stroke-width="2"/>
+            <circle class="flow-packet" cx="30" cy="48" r="3.5" fill="#0ea5e9"/>
+
             <rect x="10" y="14" width="340" height="36" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
             <circle cx="30" cy="32" r="9" fill="#e0f2fe"/>
             <path d="M26 32l3 3 5-5" stroke="#0369a1" stroke-width="1.8" stroke-linecap="round"/>
@@ -1163,7 +1297,6 @@
             <rect x="266" y="22" width="72" height="20" rx="5" fill="#dcfce7"/>
             <text x="278" y="36" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">ĐÃ GỬI</text>
 
-            <line x1="30" y1="50" x2="30" y2="62" stroke="#0ea5e9" stroke-width="1.6"/>
             <rect x="10" y="62" width="340" height="36" rx="8" fill="#ffffff" stroke="#7dd3fc"/>
             <circle cx="30" cy="80" r="9" fill="#0ea5e9"/>
             <circle cx="30" cy="80" r="3" fill="#ffffff"/>
@@ -1171,7 +1304,6 @@
             <rect x="256" y="70" width="82" height="20" rx="5" fill="#fef3c7"/>
             <text x="266" y="84" fill="#b45309" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CHỜ DUYỆT</text>
 
-            <line x1="30" y1="98" x2="30" y2="110" stroke="#cbd5e1" stroke-width="1.6"/>
             <rect x="10" y="110" width="340" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-dasharray="4 3"/>
             <circle cx="30" cy="127" r="8" fill="#e2e8f0"/>
             <text x="48" y="131" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="500">Lãnh đạo Ban ký số &amp; Khóa tệp</text>
@@ -1179,7 +1311,7 @@
         </div>
       </article>
 
-      <!-- Bento 3 (5 cols): ND 30 Digital Seal -->
+      <!-- Bento 3 (5 cols): ND 30 Digital Seal with Orbiting Ring -->
       <article class="bento-card span-5 reveal">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1203,7 +1335,7 @@
             <rect x="30" y="78" width="190" height="6" rx="3" fill="#e2e8f0"/>
             <rect x="30" y="108" width="110" height="22" rx="6" fill="#eff6ff" stroke="#bae6fd"/>
             <text x="40" y="123" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Số 312/TB-QLDA</text>
-            <circle cx="282" cy="78" r="46" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle class="seal-spin" cx="282" cy="78" r="46" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" stroke-dasharray="5 4"/>
             <circle cx="282" cy="78" r="34" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.6"/>
             <path d="M270 78l8 8 17-17" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             <text x="249" y="138" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">LOCKED · NĐ30</text>
@@ -1211,8 +1343,8 @@
         </div>
       </article>
 
-      <!-- Bento 4 (7 cols): KPI QD 09 -->
-      <article class="bento-card span-7 reveal">
+      <!-- Bento 4 (7 cols): KPI QD 09 with Self-Drawing Sparkline -->
+      <article class="bento-card span-7 reveal" id="bentoKpi">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1240,15 +1372,16 @@
             <rect x="26" y="102" width="110" height="22" rx="6" fill="#dcfce7"/>
             <text x="36" y="117" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Đạt chuẩn QĐ 09</text>
             <path d="M196 112L252 92L310 100L370 62L432 70L492 34L542 26V136H196V112Z" fill="url(#areaFill)"/>
-            <path d="M196 112L252 92L310 100L370 62L432 70L492 34L542 26" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="kpi-line" d="M196 112L252 92L310 100L370 62L432 70L492 34L542 26" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="370" cy="62" r="4.5" fill="#ffffff" stroke="#0369a1" stroke-width="2.2"/>
             <circle cx="492" cy="34" r="4.5" fill="#ffffff" stroke="#0ea5e9" stroke-width="2.2"/>
-            <circle cx="542" cy="26" r="5" fill="#0ea5e9"/>
+            <circle class="spark-halo" cx="542" cy="26" r="7" fill="#0ea5e9"/>
+            <circle cx="542" cy="26" r="4.5" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.5"/>
           </svg>
         </div>
       </article>
 
-      <!-- Bento 5 (6 cols): Smart Meetings & Booking -->
+      <!-- Bento 5 (6 cols): Smart Meetings -->
       <article class="bento-card span-6 reveal">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1259,7 +1392,7 @@
           </span>
           <div>
             <h3>Lịch họp Thông minh &amp; Đặt phòng Không xung đột</h3>
-            <p>Tự động kiểm tra trùng giờ phòng họp/xe công tác (`409 Conflict`) và xuất thẳng biên bản kết luận chuẩn NĐ 30.</p>
+            <p>Tự động kiểm tra trùng giờ phòng họp/xe công tác (<code>409 Conflict</code>) và xuất thẳng biên bản kết luận chuẩn NĐ 30.</p>
           </div>
         </div>
         <div class="bento-art" aria-hidden="true">
@@ -1313,7 +1446,6 @@
       </article>
     </div>
 
-    <!-- Thanh Quy trình 4 Chặng Khép Kín -->
     <div class="lifecycle-wrap reveal">
       <div class="lc-header">
         <h3>Chuỗi nghiệp vụ khép kín từ khởi tạo đến đánh giá</h3>
@@ -1372,7 +1504,6 @@
     <div class="mod-grid reveal" id="modGrid"></div>
     <div class="mod-empty" id="modEmpty">Không tìm thấy phân hệ phù hợp với từ khóa vừa nhập.</div>
 
-    <!-- Ngăn xem tóm tắt nhanh khi bấm vào thẻ phân hệ -->
     <div class="mod-detail" id="modDetail" role="region" aria-live="polite" aria-label="Chi tiết phân hệ được chọn">
       <div class="mod-detail-info">
         <h4 id="mdTitle">Phân hệ</h4>
@@ -1432,8 +1563,8 @@
             </radialGradient>
           </defs>
           <circle cx="240" cy="185" r="158" fill="url(#shieldCore)"/>
-          <circle id="vRing1" class="v-node" cx="240" cy="185" r="146" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 6"/>
-          <circle id="vRing2" class="v-node" cx="240" cy="185" r="106" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.4"/>
+          <circle id="vRing1" class="v-node radar-spin" cx="240" cy="185" r="146" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 6"/>
+          <circle id="vRing2" class="v-node radar-spin-rev" cx="240" cy="185" r="106" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="12 4"/>
           <circle id="vRing3" class="v-node" cx="240" cy="185" r="68" fill="#0d2342" stroke="#7dd3fc" stroke-width="1.8"/>
 
           <path d="M240 144L270 156V184C270 205 256 221 240 228C224 221 210 205 210 184V156L240 144Z" fill="#0284c7" fill-opacity="0.35" stroke="#7dd3fc" stroke-width="2"/>
@@ -1526,13 +1657,19 @@
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* 1. Sticky Navigation */
+  /* 1. Sticky Navigation & Scroll Progress Bar */
   var nav = document.getElementById('nav');
-  var onScroll = function () {
-    if (nav) nav.classList.toggle('scrolled', window.scrollY > 28);
+  var progressBar = document.getElementById('scrollProgress');
+  var updateScrollUI = function () {
+    var y = window.scrollY || 0;
+    if (nav) nav.classList.toggle('scrolled', y > 28);
+    if (progressBar) {
+      var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      progressBar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, y / max)).toFixed(4) + ')';
+    }
   };
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
+  updateScrollUI();
+  window.addEventListener('scroll', updateScrollUI, { passive: true });
 
   /* 2. Mobile Drawer */
   var menuBtn = document.getElementById('menuBtn');
@@ -1715,13 +1852,23 @@
     return;
   }
 
-  /* 6. Smooth Scroll + Lenis */
+  /* 6. Specular Border/Card Light Reflection */
+  document.querySelectorAll('.bento-card').forEach(function (card) {
+    card.addEventListener('pointermove', function (e) {
+      var r = card.getBoundingClientRect();
+      card.style.setProperty('--bx', (e.clientX - r.left).toFixed(1) + 'px');
+      card.style.setProperty('--by', (e.clientY - r.top).toFixed(1) + 'px');
+    });
+  });
+
+  /* 7. Smooth Scroll + Lenis */
   var lenis = null;
   if (window.Lenis) {
-    lenis = new Lenis({ lerp: 0.11, smoothWheel: true, wheelMultiplier: 0.9 });
+    lenis = new Lenis({ lerp: 0.1, smoothWheel: true, wheelMultiplier: 0.92 });
     if (window.gsap) {
       lenis.on('scroll', function () {
         if (window.ScrollTrigger) ScrollTrigger.update();
+        updateScrollUI();
       });
       gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
       gsap.ticker.lagSmoothing(0);
@@ -1742,19 +1889,62 @@
     });
   });
 
-  /* 7. GSAP Scroll Reveal */
+  /* 8. GSAP Staggered Choreography + SVG Draw/Scale Motion */
   if (window.gsap && window.ScrollTrigger) {
     document.documentElement.classList.add('gsap-ready');
     gsap.registerPlugin(ScrollTrigger);
+
+    gsap.from('.hero-anim', {
+      y: 22,
+      opacity: 0,
+      duration: 0.72,
+      stagger: 0.08,
+      ease: 'power3.out',
+      clearProps: 'transform,opacity'
+    });
 
     gsap.utils.toArray('.reveal').forEach(function (el) {
       gsap.to(el, {
         opacity: 1,
         y: 0,
-        duration: 0.65,
+        duration: 0.68,
         ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+        scrollTrigger: { trigger: el, start: 'top 89%', once: true }
       });
+    });
+
+    /* Gantt Bars Slide-Open Choreography */
+    var bentoGantt = document.getElementById('bentoGantt');
+    if (bentoGantt) {
+      gsap.from('#bentoGantt .gantt-bar', {
+        scaleX: 0,
+        duration: 0.8,
+        stagger: 0.14,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: bentoGantt, start: 'top 82%', once: true }
+      });
+    }
+
+    /* KPI Sparkline Draw Choreography */
+    var bentoKpi = document.getElementById('bentoKpi');
+    if (bentoKpi) {
+      gsap.to('#bentoKpi .kpi-line', {
+        strokeDashoffset: 0,
+        duration: 1.25,
+        ease: 'power2.out',
+        scrollTrigger: { trigger: bentoKpi, start: 'top 82%', once: true }
+      });
+    }
+
+    /* Lifecycle 4-stage Stagger */
+    gsap.from('.lc-node', {
+      y: 16,
+      opacity: 0,
+      duration: 0.55,
+      stagger: 0.1,
+      ease: 'power2.out',
+      clearProps: 'transform,opacity',
+      scrollTrigger: { trigger: '.lc-rail', start: 'top 86%', once: true }
     });
 
     document.querySelectorAll('[data-count]').forEach(function (el) {
@@ -1762,7 +1952,7 @@
       var obj = { v: 0 };
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 94%',
+        start: 'top 95%',
         once: true,
         onEnter: function () {
           gsap.to(obj, {
@@ -1775,6 +1965,8 @@
       });
     });
   } else {
+    document.querySelectorAll('.gantt-bar').forEach(function (b) { b.style.transform = 'none'; });
+    document.querySelectorAll('.kpi-line').forEach(function (l) { l.style.strokeDashoffset = '0'; });
     document.querySelectorAll('[data-count]').forEach(function (el) {
       el.textContent = el.getAttribute('data-count');
     });
@@ -1782,7 +1974,7 @@
 })();
 </script>
 
-<!-- Mô hình 3D Kiến trúc ĐTXD Tương tác (Three.js Twin-Orbit Architectural Complex) -->
+<!-- Mô hình 3D Kiến trúc ĐTXD + Postprocessing Bloom + Đường truyền Dữ liệu Bezier + Mặt phẳng Quét -->
 <script type="module">
 (async function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1790,7 +1982,7 @@
   var stage = document.getElementById('heroStage');
   if (reduce || !canvas || !stage) return;
 
-  var THREE;
+  var THREE, PP = {};
   try {
     THREE = await import('three');
   } catch (e) {
@@ -1800,9 +1992,15 @@
       return;
     }
   }
+  try {
+    PP.EffectComposer = (await import('three/addons/postprocessing/EffectComposer.js')).EffectComposer;
+    PP.RenderPass = (await import('three/addons/postprocessing/RenderPass.js')).RenderPass;
+    PP.UnrealBloomPass = (await import('three/addons/postprocessing/UnrealBloomPass.js')).UnrealBloomPass;
+    PP.OutputPass = (await import('three/addons/postprocessing/OutputPass.js')).OutputPass;
+  } catch (e) { PP = {}; }
 
   var scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x050a14, 0.02);
+  scene.fog = new THREE.FogExp2(0x000000, 0.019);
 
   var camera = new THREE.PerspectiveCamera(44, (stage.clientWidth || 780) / (stage.clientHeight || 680), 0.1, 160);
   var camPreset = {
@@ -1815,14 +2013,17 @@
   camera.position.set(targetCam.x, targetCam.y, targetCam.z);
   camera.lookAt(targetCam.lx, targetCam.ly, targetCam.lz);
 
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
+  renderer.setClearColor(0x000000, 1);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
 
-  scene.add(new THREE.AmbientLight(0x5b8ec4, 0.9));
-  var key = new THREE.DirectionalLight(0xbae6fd, 1.55);
+  scene.add(new THREE.AmbientLight(0x5b8ec4, 0.88));
+  var key = new THREE.DirectionalLight(0xbae6fd, 1.5);
   key.position.set(12, 24, 14);
   scene.add(key);
-  var rim = new THREE.PointLight(0x0ea5e9, 2.5, 52);
+  var rim = new THREE.PointLight(0x0ea5e9, 2.4, 52);
   rim.position.set(-10, 11, -8);
   scene.add(rim);
 
@@ -1838,13 +2039,12 @@
   [4.8, 7.6, 10.6, 13.4].forEach(function (radius, idx) {
     var ringGeo = new THREE.RingGeometry(radius - 0.035, radius, 80);
     ringGeo.rotateX(-Math.PI / 2);
-    var ringMat = new THREE.MeshBasicMaterial({
+    var ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
       color: idx === 1 ? 0x38bdf8 : 0x1e5b8e,
       transparent: true,
-      opacity: idx === 1 ? 0.56 : 0.28,
+      opacity: idx === 1 ? 0.58 : 0.28,
       side: THREE.DoubleSide
-    });
-    var ring = new THREE.Mesh(ringGeo, ringMat);
+    }));
     ring.position.y = 0.03;
     complex.add(ring);
   });
@@ -1852,7 +2052,7 @@
   var glassMat = new THREE.MeshPhysicalMaterial({
     color: 0x0a2240,
     emissive: 0x0369a1,
-    emissiveIntensity: 0.46,
+    emissiveIntensity: 0.44,
     roughness: 0.2,
     metalness: 0.68,
     transparent: true,
@@ -1865,40 +2065,35 @@
     var m = new THREE.Mesh(g, glassMat);
     m.position.set(x, y, z);
     complex.add(m);
-
     var edges = new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat);
     edges.position.copy(m.position);
     complex.add(edges);
 
     if (accentFloors) {
       for (var f = 1; f <= accentFloors; f++) {
-        var plateGeo = new THREE.BoxGeometry(w + 0.06, 0.045, d + 0.06);
-        var plate = new THREE.Mesh(plateGeo, new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          transparent: true,
-          opacity: 0.58
-        }));
+        var plate = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.06, 0.045, d + 0.06),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 })
+        );
         plate.position.set(x, (y - h / 2) + (h / (accentFloors + 1)) * f, z);
         complex.add(plate);
       }
     }
-
     if (addRibs) {
       [-w / 2, w / 2].forEach(function (rx) {
         [-d / 2, d / 2].forEach(function (rz) {
           var rib = new THREE.Mesh(
             new THREE.BoxGeometry(0.08, h + 0.12, 0.08),
-            new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65 })
+            new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72 })
           );
           rib.position.set(x + rx, y, z + rz);
           complex.add(rib);
         });
       });
     }
-    return m;
   }
 
-  /* 2. Tổ hợp Tháp Ban QLDA Đa tầng (Bệ bậc thang + Tháp gân đứng + 2 Cánh + Cầu kính) */
+  /* 2. Tổ hợp Tháp Ban QLDA Đa tầng */
   addBuildingBlock(4.2, 0.35, 4.2, 0, 0.175, 0, 0, false);
   addBuildingBlock(3.2, 0.45, 3.2, 0, 0.575, 0, 0, false);
   addBuildingBlock(2.2, 6.2, 2.2, 0, 3.9, 0, 5, true);
@@ -1909,27 +2104,40 @@
   addBuildingBlock(3.8, 0.42, 0.72, -1.5, 3.2, 0.6, 0, false);
   addBuildingBlock(3.8, 0.42, 0.72, 1.6, 3.6, -0.5, 0, false);
 
-  /* Cột ăng-ten + lõi năng lượng trung tâm */
-  var spire = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.03, 0.07, 1.5, 12),
-    new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+  /* Mặt phẳng quét Hologram di chuyển dọc trục tháp chính */
+  var scanRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.42, 1.72, 4),
+    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
   );
+  scanRing.rotation.x = -Math.PI / 2;
+  scanRing.rotation.z = Math.PI / 4;
+  complex.add(scanRing);
+
+  var spire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 1.5, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
   spire.position.set(0, 9.75, 0);
   complex.add(spire);
-  var beacon = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.24, 0),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-  );
+  var beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
   beacon.position.set(0, 10.65, 0);
   complex.add(beacon);
 
-  var dataPulse = new THREE.Mesh(
-    new THREE.SphereGeometry(0.14, 12, 12),
-    new THREE.MeshBasicMaterial({ color: 0x10b981 })
-  );
+  var dataPulse = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
   complex.add(dataPulse);
 
-  /* 3. Hai Quỹ đạo Vệ tinh Phân hệ (Vòng chính xanh sky + Vòng phụ emerald nghiêng ngược) */
+  /* 3. Đường cong Bezier truyền gói dữ liệu giữa các Khối Tháp */
+  var dataArcs = [];
+  function addDataArc(p0, pCtrl, p1, colorHex, speed, offset) {
+    var curve = new THREE.QuadraticBezierCurve3(p0, pCtrl, p1);
+    var arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
+    complex.add(new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.42 })));
+    var packet = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), new THREE.MeshBasicMaterial({ color: colorHex }));
+    complex.add(packet);
+    dataArcs.push({ curve: curve, mesh: packet, speed: speed, offset: offset });
+  }
+  addDataArc(new THREE.Vector3(-3.2, 3.85, 1.2), new THREE.Vector3(-1.6, 6.4, 0.6), new THREE.Vector3(0, 7.2, 0), 0x38bdf8, 0.38, 0.0);
+  addDataArc(new THREE.Vector3(3.3, 4.45, -1.1), new THREE.Vector3(1.8, 7.0, -0.5), new THREE.Vector3(0, 8.2, 0), 0x10b981, 0.32, 0.45);
+  addDataArc(new THREE.Vector3(2.6, 2.55, 2.5), new THREE.Vector3(0.4, 5.2, 1.8), new THREE.Vector3(-3.2, 3.85, 1.2), 0xbae6fd, 0.28, 0.72);
+
+  /* 4. Hai Quỹ đạo Vệ tinh Phân hệ */
   function createOrbitRing(radius, yPos, rotZ, rotX, lineColor, count, nodeColors) {
     var grp = new THREE.Group();
     grp.position.y = yPos;
@@ -1941,7 +2149,7 @@
       .getPoints(96).map(function (p) { return new THREE.Vector3(p.x, 0, p.y); });
     grp.add(new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: lineColor, transparent: true, opacity: 0.46 })
+      new THREE.LineBasicMaterial({ color: lineColor, transparent: true, opacity: 0.48 })
     ));
 
     var nodes = [];
@@ -1950,7 +2158,7 @@
       var sat = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: col }));
       var halo = new THREE.Mesh(
         new THREE.RingGeometry(0.36, 0.44, 24),
-        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.62, side: THREE.DoubleSide })
       );
       halo.rotation.x = Math.PI / 2;
       sat.add(halo);
@@ -1974,6 +2182,18 @@
   pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
   complex.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.09, transparent: true, opacity: 0.55 })));
 
+  /* Hậu kỳ UnrealBloom tinh tế nếu tải được postprocessing */
+  var composer = null;
+  if (PP.EffectComposer) {
+    composer = new PP.EffectComposer(renderer);
+    composer.addPass(new PP.RenderPass(scene, camera));
+    composer.addPass(new PP.UnrealBloomPass(
+      new THREE.Vector2(stage.clientWidth || 720, stage.clientHeight || 640),
+      0.42, 0.45, 0.72
+    ));
+    if (PP.OutputPass) composer.addPass(new PP.OutputPass());
+  }
+
   var camBtns = document.querySelectorAll('.cam-btn[data-cam]');
   camBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -1990,6 +2210,7 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (composer) composer.setSize(w, h);
   }
   resize();
   window.addEventListener('resize', resize, { passive: true });
@@ -2012,11 +2233,12 @@
     }, { threshold: 0.02 }).observe(heroEl);
   }
 
-  var scrolling = false, scrollTimer;
+  var scrolling = false, scrollTimer, scrollParallax = 0;
   window.addEventListener('scroll', function () {
+    scrollParallax = Math.min(1, Math.max(0, (window.scrollY || 0) / 700));
     scrolling = true;
     clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(function () { scrolling = false; }, 110);
+    scrollTimer = setTimeout(function () { scrolling = false; }, 95);
   }, { passive: true });
 
   var curLook = new THREE.Vector3(targetCam.lx, targetCam.ly, targetCam.lz);
@@ -2027,13 +2249,22 @@
     if (!visible || document.hidden || scrolling) return;
     var t = clock.getElapsedTime();
 
-    mx += (tmx - mx) * 0.05;
-    my += (tmy - my) * 0.05;
+    mx += (tmx - mx) * 0.055;
+    my += (tmy - my) * 0.055;
 
-    complex.rotation.y = Math.sin(t * 0.16) * 0.24 + mx * 0.18;
-    beacon.rotation.y = t * 1.4;
+    complex.rotation.y = Math.sin(t * 0.16) * 0.24 + mx * 0.18 + scrollParallax * 0.35;
+    beacon.rotation.y = t * 1.6;
     beacon.position.y = 10.65 + Math.sin(t * 2.2) * 0.12;
     dataPulse.position.set(0, 1.2 + ((t * 2.4) % 7.5), 0);
+
+    var scanY = 4.6 + Math.sin(t * 0.9) * 3.4;
+    scanRing.position.y = scanY;
+    scanRing.material.opacity = 0.25 + 0.25 * Math.cos(t * 1.8);
+
+    dataArcs.forEach(function (arc) {
+      var u = (t * arc.speed + arc.offset) % 1;
+      arc.mesh.position.copy(arc.curve.getPoint(u));
+    });
 
     orbitNodes1.forEach(function (sat) {
       var a = sat.angle + t * 0.42;
@@ -2046,16 +2277,17 @@
       sat.mesh.rotation.y = -a;
     });
 
-    camera.position.x += (targetCam.x + mx * 1.1 - camera.position.x) * 0.06;
-    camera.position.y += (targetCam.y - my * 0.65 - camera.position.y) * 0.06;
-    camera.position.z += (targetCam.z - camera.position.z) * 0.06;
+    camera.position.x += (targetCam.x + mx * 1.15 - camera.position.x) * 0.065;
+    camera.position.y += (targetCam.y - my * 0.65 + scrollParallax * 1.8 - camera.position.y) * 0.065;
+    camera.position.z += (targetCam.z - camera.position.z) * 0.065;
 
-    curLook.x += (targetCam.lx - curLook.x) * 0.06;
-    curLook.y += (targetCam.ly - curLook.y) * 0.06;
-    curLook.z += (targetCam.lz - curLook.z) * 0.06;
+    curLook.x += (targetCam.lx - curLook.x) * 0.065;
+    curLook.y += (targetCam.ly - curLook.y) * 0.065;
+    curLook.z += (targetCam.lz - curLook.z) * 0.065;
     camera.lookAt(curLook);
 
-    renderer.render(scene, camera);
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
   }
   animate();
 })();
