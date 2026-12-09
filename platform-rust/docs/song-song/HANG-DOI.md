@@ -43,11 +43,23 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
       **đã vào main**. (Redis thành tùy chọn; `platform-migrate` PG nghỉ hưu.)
       ✅ **MỞ KHÓA LANE B:** rebase `origin/main`, `.\build.ps1 run -p platform-web` (cổng 8080 chạy trên
       `../data/app.db`), rồi test module qua cổng + merge theo mẻ.
-- [~] **A3** — Cầu nối sự kiện Rust→Node (tuyến nội bộ 127.0.0.1 phát `ctx.events.emit`). (đang làm — Nền)
-- [ ] **A4** — Neo lại module news→tasks→requests theo bảng Node, `tests/contract/<m>` 100% qua cổng →
-      thêm vào `PORTED_MODULES`. (Lane B meetings cắm vào nền sau khi A2 xong.)
-- [ ] Gộp DESIGN.md: fold token/thành phần Antigravity đề xuất ở cuối các mockup (`.timeline`,
-      `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…).
+- [x] **A3** — Cầu nối sự kiện Rust→Node. `events.rs` (fire-and-forget POST `/_internal/events` + secret),
+      tuyến Node `server/core/internal-events.js` (chỉ loopback + `INTERNAL_EVENT_SECRET`, timingSafeEqual
+      → `ctx.events.emit`), proxy **chặn `/_internal/*`** (404). **ĐÃ KIỂM:** 2 unit test Rust + 7 test Node
+      đạt; gateway boot OK + `/_internal`→404, route thường→502. Commit `d2de326` **đã vào main**.
+      ⚠️ **Kèm vá lỗi chặn boot:** `0001_node_core.sql` bị autocrlf→CRLF làm lệch checksum sqlx ("migration 1
+      has been modified") — đã đưa LF + thêm `.gitattributes` (*.sql=LF). **Gateway lại boot được trên app.db.**
+- ➡️ **NỀN TẠM CHUYỂN SANG LANDING PAGE** (HCTH giao 09/12): dựng landing page public 3D cao cấp (xem mục
+      cuối Lane A). Các việc Nền còn lại (A4 + fold DESIGN) **giao Lane B** — xem dưới.
+- [ ] **A4 → LANE B** — Neo lại news/tasks/requests theo bảng Node + `tests/contract/<m>` 100% qua cổng →
+      thêm vào `PORTED_MODULES`. Vì Nền đang làm landing, **Lane B tạm sở hữu wiring gateway** (`main.rs`
+      mount route, `PORTED_MODULES`) cho module mình bật — commit gọn, ghi rõ, Nền sẽ rà lại khi quay lại.
+- [ ] **Fold DESIGN.md → LANE C/Nền-sau** — gom token/thành phần Antigravity (`.timeline`,
+      `.parallel-branches`, `.delegation-banner`, `--brand-ink`, `--focus-ring`…). Lane C có thể chuẩn bị
+      bản gom trong `docs/lark/00-design-system.md`; Nền fold vào DESIGN.md khi xong landing.
+- [~] **Landing page public (Nền đang làm)** — trang chủ `/` kiểu công ty công nghệ hàng đầu: hero 3D
+      (Three.js), chuyển cảnh mượt (GSAP), glass/mesh, tôn trọng `prefers-reduced-motion`, theo DESIGN.md
+      (navy/accent, Be Vietnam Pro, icon Lucide). File: `platform-rust/landing.html` (+ phục vụ ở `/`).
 
 ## LANE B — MODULE (Claude terminal, nhánh `module/<tên>` — mỗi module 1 nhánh)
 > 🚦 **VIẾT TRƯỚC — KHÔNG DỪNG CHỜ NỀN.** Lane B không chờ A2. Với mỗi module: đọc schema Node ở
