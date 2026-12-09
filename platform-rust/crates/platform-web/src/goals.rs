@@ -416,7 +416,7 @@ use crate::auth::AuthUser;
 use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, ok, Out};
 use axum::extract::Path;
 use axum::http::HeaderMap;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post, put};
 use axum::{Extension, Json, Router};
 use serde_json::{json, Value};
 
@@ -1041,18 +1041,240 @@ async fn kr_checkin(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<
     ok(do_checkin(&svc, &u, &g, &conf, note, &m).await?)
 }
 
+// ── Chi tiết + sửa mục tiêu ──────────────────────────────────────────────────────────────────
+impl GoalService {
+    async fn ancestors(&self, goal_id: i64) -> Result<Vec<Goal>, sqlx::Error> {
+        let mut out: Vec<Goal> = Vec::new();
+        let mut seen: HashSet<i64> = HashSet::from([goal_id]);
+        let mut cur = self.get(goal_id).await?;
+        while let Some(g) = cur {
+            let Some(pid) = g.parent_id else { break };
+            if !seen.insert(pid) {
+                break;
+            }
+            let Some(p) = self.get(pid).await? else { break };
+            out.insert(0, p.clone());
+            cur = Some(p);
+        }
+        Ok(out)
+    }
+    async fn rows_json(&self, sql: &str, binds: &[i64]) -> Result<Vec<Value>, sqlx::Error> {
+        let mut q = sqlx::query(sqlx::AssertSqlSafe(sql.to_string()));
+        for b in binds {
+            q = q.bind(*b);
+        }
+        Ok(q.fetch_all(&self.db).await?.iter().map(row_json).collect())
+    }
+}
+
+async fn goal_detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
+    let g0 = svc.load_goal(&u, id).await?;
+    let dbe = |e| into_resp(db_err(e));
+    // KR tự động theo công việc: tính lại ngay khi xem
+    let autos: Vec<i64> = sqlx::query_scalar("SELECT id FROM gl_key_results WHERE goal_id = ? AND deleted_at IS NULL AND auto_tasks = 1").bind(id).fetch_all(&svc.db).await.map_err(dbe)?;
+    for k in autos {
+        svc.recalc_kr(k).await.map_err(dbe)?;
+    }
+    svc.recalc_goal(id).await.map_err(dbe)?;
+    let row = sqlx::query(sqlx::AssertSqlSafe(format!("{GOAL_SQL} WHERE g.id = ?"))).bind(id).fetch_one(&svc.db).await.map_err(dbe)?;
+    let mut g = row_json(&row);
+    let goal = svc.get(id).await.map_err(dbe)?.unwrap_or(g0);
+    let can_edit = svc.can_edit(&u, &goal).await;
+    let period = svc.period_row(goal.period_id).await.map_err(dbe)?.map(|r| row_json(&r));
+    let period_open = period.as_ref().map_or(false, |p| p["status"] == "open");
+    let locked = period.as_ref().map_or(false, |p| p["tree_locked"].as_i64().unwrap_or(0) != 0);
+    let due = next_checkin_due(&goal_str(&g, "checkin_freq", "weekly"), &goal.status, g["last_checkin_at"].as_str(), g["created_at"].as_str());
+    let can_checkin = svc.can_checkin(&u, &goal).await && (period_open || svc.can_manage(&u));
+    g["can_edit"] = json!(can_edit);
+    g["can_checkin"] = json!(can_checkin);
+    g["next_checkin"] = json!(due);
+    g["needs_checkin"] = json!(period_open && goal.status == "active" && due.as_deref().map_or(false, |d| d <= today_str().as_str()));
+    g["period"] = json!(period);
+    g["creator_name"] = json!(sqlx::query_scalar::<_, String>("SELECT full_name FROM users WHERE id = ?").bind(goal.created_by).fetch_optional(&svc.db).await.map_err(dbe)?.unwrap_or_default());
+    let mut anc: Vec<Value> = Vec::new();
+    for a in svc.ancestors(id).await.map_err(dbe)? {
+        if svc.can_view(&u, &a).await {
+            anc.push(json!({"id": a.id, "title": a.title, "level": a.level, "progress": a.progress}));
+        }
+    }
+    g["ancestors"] = json!(anc);
+    // KR + công việc liên kết (tiêu đề chỉ lộ khi là người được giao/tạo — chưa có kiểm quyền Công việc đầy đủ)
+    let mut krs = svc.rows_json("SELECT k.*, ow.full_name AS owner_name FROM gl_key_results k LEFT JOIN users ow ON ow.id = k.owner_id WHERE k.goal_id = ? AND k.deleted_at IS NULL ORDER BY k.sort_order, k.id", &[id]).await.map_err(dbe)?;
+    let tasks_ready = svc.tasks_ready().await;
+    let now = now_str();
+    for k in krs.iter_mut() {
+        let kid = k["id"].as_i64().unwrap_or(0);
+        k["can_update"] = json!(can_edit || k["owner_id"].as_i64() == Some(u.id));
+        let mut tl: Vec<Value> = Vec::new();
+        let (mut total, mut done) = (0i64, 0i64);
+        if tasks_ready {
+            let rows = sqlx::query("SELECT t.id, t.title, t.status, t.assignee_id, t.due_date, t.progress, t.created_by FROM gl_kr_tasks l JOIN tasks t ON t.id = l.task_id WHERE l.kr_id = ? AND t.deleted_at IS NULL ORDER BY t.due_date IS NULL, t.due_date, t.id")
+                .bind(kid).fetch_all(&svc.db).await.map_err(dbe)?;
+            for r in &rows {
+                let t = row_json(r);
+                let st = t["status"].as_str().unwrap_or("");
+                if st != "cancelled" {
+                    total += 1;
+                    if st == "done" {
+                        done += 1;
+                    }
+                }
+                let visible = u.is_admin || t["assignee_id"].as_i64() == Some(u.id) || t["created_by"].as_i64() == Some(u.id);
+                let overdue = matches!(st, "todo" | "doing") && t["due_date"].as_str().map_or(false, |d| d < now.as_str());
+                tl.push(json!({"id": t["id"], "title": if visible { t["title"].clone() } else { json!("Công việc (không có quyền xem)") }, "status": st,
+                    "assignee_id": t["assignee_id"], "due_date": t["due_date"], "progress": t["progress"], "can_view": visible, "overdue": overdue}));
+            }
+        }
+        k["tasks"] = json!(tl);
+        k["task_total"] = json!(total);
+        k["task_done"] = json!(done);
+    }
+    g["krs"] = json!(krs);
+    let kids = svc.rows_json(&format!("{GOAL_SQL} WHERE g.parent_id = ? AND g.deleted_at IS NULL ORDER BY CASE g.level WHEN 'org' THEN 0 WHEN 'dept' THEN 1 ELSE 2 END, g.id"), &[id]).await.map_err(dbe)?;
+    let mut children: Vec<Value> = Vec::new();
+    for c in kids {
+        if let Some(cg) = svc.get(c["id"].as_i64().unwrap_or(0)).await.map_err(dbe)? {
+            if svc.can_view(&u, &cg).await {
+                children.push(json!({"id": c["id"], "title": c["title"], "level": c["level"], "owner_id": c["owner_id"], "owner_name": c["owner_name"],
+                    "department_name": c["department_name"], "progress": c["progress"], "confidence": c["confidence"], "status": c["status"], "weight": c["weight"]}));
+            }
+        }
+    }
+    g["children"] = json!(children);
+    let mut cks = svc.rows_json("SELECT c.*, us.full_name AS user_name FROM gl_checkins c LEFT JOIN users us ON us.id = c.user_id WHERE c.goal_id = ? AND c.deleted_at IS NULL ORDER BY c.id DESC LIMIT 100", &[id]).await.map_err(dbe)?;
+    for c in cks.iter_mut() {
+        let cid = c["id"].as_i64().unwrap_or(0);
+        c["values"] = json!(svc.rows_json("SELECT v.*, k.title AS kr_title, k.unit, k.kind FROM gl_checkin_values v JOIN gl_key_results k ON k.id = v.kr_id WHERE v.checkin_id = ?", &[cid]).await.map_err(dbe)?);
+        if let Some(ob) = c["on_behalf_of"].as_i64() {
+            c["on_behalf_name"] = json!(sqlx::query_scalar::<_, String>("SELECT full_name FROM users WHERE id = ?").bind(ob).fetch_optional(&svc.db).await.map_err(dbe)?);
+        }
+    }
+    g["checkins"] = json!(cks);
+    g["review"] = sqlx::query("SELECT r.*, us.full_name AS reviewer_name FROM gl_goal_reviews r LEFT JOIN users us ON us.id = r.reviewer_id WHERE r.goal_id = ?")
+        .bind(id).fetch_optional(&svc.db).await.ok().flatten().map(|r| row_json(&r)).unwrap_or(Value::Null);
+    g["viewers"] = json!(sqlx::query_scalar::<_, i64>("SELECT user_id FROM gl_goal_viewers WHERE goal_id = ? ORDER BY user_id").bind(id).fetch_all(&svc.db).await.unwrap_or_default());
+    g["tree_locked"] = json!(locked);
+    let child_count = g["child_count"].as_i64().unwrap_or(0);
+    g["perm"] = json!({
+        "edit": can_edit && !locked, "checkin": can_checkin, "delete": can_edit && child_count == 0 && !locked, "manage": svc.can_manage(&u),
+        "add_child": !locked && goal.status != "cancelled" && period_open, "create_task": false,
+        "review": svc.can_review(&u, &goal).await, "proxy_checkin": can_checkin && goal.owner_id != u.id && !svc.is_kr_owner(&u, id).await, "share": can_edit,
+    });
+    ok(g)
+}
+
+async fn goal_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let dbe = |e| into_resp(db_err(e));
+    let g = svc.load_goal(&u, id).await?;
+    if !svc.can_edit(&u, &g).await {
+        return Err(into_resp(forbidden("Bạn không có quyền sửa mục tiêu này")));
+    }
+    svc.assert_unlocked(g.period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
+    let s = |k: &str| b.get(k).and_then(|v| v.as_str()).map(|x| x.trim().to_string());
+    let has = |k: &str| b.get(k).is_some();
+    let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new("UPDATE gl_goals SET updated_at = ");
+    qb.push_bind(now_str());
+    if has("title") {
+        let t = s("title").unwrap_or_default();
+        if t.is_empty() {
+            return Err(into_resp(bad("Tên mục tiêu là bắt buộc")));
+        }
+        qb.push(", title = ").push_bind(t);
+    }
+    if has("description") {
+        qb.push(", description = ").push_bind(s("description").filter(|x| !x.is_empty()));
+    }
+    if let Some(w) = b.get("weight").and_then(|v| v.as_f64()) {
+        if !(0.0..=1000.0).contains(&w) {
+            return Err(into_resp(bad("Trọng số phải từ 0 đến 1000")));
+        }
+        qb.push(", weight = ").push_bind(w);
+    }
+    for (k, allowed) in [("progress_mode", &["auto", "kr", "children"][..]), ("checkin_freq", &["weekly", "biweekly", "monthly", "none"][..]),
+                         ("visibility", &["public", "dept", "private"][..]), ("status", &["active", "done", "cancelled"][..])] {
+        if has(k) {
+            let v = s(k).unwrap_or_default();
+            if !allowed.contains(&v.as_str()) {
+                return Err(into_resp(bad(format!("Giá trị {k} không hợp lệ"))));
+            }
+            qb.push(format!(", {k} = ")).push_bind(v);
+        }
+    }
+    if let Some(so) = b.get("sort_order").and_then(|v| v.as_i64()) {
+        qb.push(", sort_order = ").push_bind(so);
+    }
+    // Đổi cấp / phòng / người phụ trách → kiểm lại quyền tạo theo cấu hình mới
+    let level = s("level").unwrap_or_else(|| g.level.clone());
+    if level_rank(&level).is_none() {
+        return Err(into_resp(bad("Cấp mục tiêu không hợp lệ")));
+    }
+    let owner = b.get("owner_id").and_then(|v| v.as_i64()).filter(|x| *x > 0).unwrap_or(g.owner_id);
+    let dept_in = if has("department_id") { b.get("department_id").and_then(|v| v.as_i64()) } else { g.department_id };
+    if level != g.level || owner != g.owner_id || (level == "dept" && dept_in != g.department_id) {
+        if !svc.user_active(owner).await {
+            return Err(into_resp(bad("Người phụ trách không hợp lệ")));
+        }
+        let dept = match level.as_str() {
+            "personal" => svc.dept_of(owner).await,
+            "dept" => Some(dept_in.ok_or_else(|| into_resp(bad("Cần chọn phòng cho mục tiêu cấp phòng")))?),
+            _ => None,
+        };
+        if !svc.can_create(&u, &level, dept, owner).await {
+            return Err(into_resp(forbidden("Bạn không có quyền đặt cấp/phòng/người phụ trách này")));
+        }
+        let min_child: Option<String> = sqlx::query_scalar("SELECT level FROM gl_goals WHERE parent_id = ? AND deleted_at IS NULL ORDER BY CASE level WHEN 'org' THEN 0 WHEN 'dept' THEN 1 ELSE 2 END LIMIT 1")
+            .bind(id).fetch_optional(&svc.db).await.map_err(dbe)?;
+        if let Some(c) = min_child {
+            if level_rank(&c).unwrap_or(2) < level_rank(&level).unwrap_or(2) {
+                return Err(into_resp(bad(format!("Mục tiêu có mục tiêu con {}, không thể chuyển xuống {}", level_name(&c), level_name(&level)))));
+            }
+        }
+        qb.push(", level = ").push_bind(level.clone()).push(", owner_id = ").push_bind(owner).push(", department_id = ").push_bind(dept);
+    }
+    if let Some(pid) = b.get("period_id").and_then(|v| v.as_i64()).filter(|p| *p != g.period_id) {
+        let Some(p) = svc.period_row(pid).await.map_err(dbe)? else { return Err(into_resp(not_found("Không tìm thấy kỳ mục tiêu"))) };
+        if p.get::<String, _>("status") != "open" && !svc.can_manage(&u) {
+            return Err(into_resp(bad("Kỳ mục tiêu đã đóng")));
+        }
+        svc.assert_unlocked(pid).await.map_err(|(_, m)| into_resp(bad(m)))?;
+        qb.push(", period_id = ").push_bind(pid);
+    }
+    let old_parent = g.parent_id;
+    let mut parent_changed = false;
+    if has("parent_id") {
+        let np = b.get("parent_id").and_then(|v| v.as_i64()).filter(|x| *x > 0);
+        if np != g.parent_id {
+            svc.check_parent(&level, np, Some(id)).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
+            qb.push(", parent_id = ").push_bind(np);
+            parent_changed = true;
+        }
+    } else if level != g.level && g.parent_id.is_some() {
+        svc.check_parent(&level, g.parent_id, Some(id)).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
+    }
+    qb.push(" WHERE id = ").push_bind(id);
+    qb.build().execute(&svc.db).await.map_err(dbe)?;
+    svc.recalc_goal(id).await.map_err(dbe)?;
+    if parent_changed {
+        if let Some(op) = old_parent {
+            svc.recalc_goal(op).await.map_err(dbe)?;
+        }
+    }
+    ok(json!({ "ok": true }))
+}
+
 /// Tuyến đã port của goals (đợt 1: meta + kỳ). Các tuyến còn lại (mục tiêu/KR/check-in/ext) NỢ.
 pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router<S> {
     Router::new()
         .route("/api/goals/meta", get(meta))
         .route("/api/goals/periods", get(periods_list).post(period_create))
-        .route("/api/goals/periods/{pid}", axum::routing::put(period_update).delete(period_delete))
+        .route("/api/goals/periods/{pid}", put(period_update).delete(period_delete))
         .route("/api/goals/periods/{pid}/status", post(period_status))
         .route("/api/goals", get(goals_list).post(goal_create))
-        .route("/api/goals/{id}", axum::routing::delete(goal_delete))
+        .route("/api/goals/{id}", get(goal_detail).put(goal_update).delete(goal_delete))
         .route("/api/goals/{id}/krs", post(kr_create))
         .route("/api/goals/{id}/checkins", post(goal_checkin))
-        .route("/api/goals/krs/{kid}", axum::routing::put(kr_update).delete(kr_delete))
+        .route("/api/goals/krs/{kid}", put(kr_update).delete(kr_delete))
         .route("/api/goals/krs/{kid}/checkins", post(kr_checkin))
         .layer(Extension(svc))
 }

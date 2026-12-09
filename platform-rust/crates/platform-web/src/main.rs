@@ -118,6 +118,10 @@ async fn main() -> anyhow::Result<()> {
         news::seed_perms(&pg).await?;
         registry.register("news_post", Arc::new(news::NewsPostEntity::new(news_svc.clone())));
     }
+    let goals_svc = goals::GoalService::new(pg.clone());
+    if cfg.is_ported("goals") {
+        goals::seed_perms(&pg).await?;
+    }
     let booking_svc = booking::BookingService::new(pg.clone());
     if cfg.is_ported("meetings") {
         meetings::seed_perms(&pg).await?;
@@ -189,6 +193,15 @@ async fn main() -> anyhow::Result<()> {
             .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+    }
+    if cfg.is_ported("goals") {
+        // Tuyến đơn-đoạn của ext Node (chưa port) phải đi thẳng sang Node, nếu không `{id}` nuốt/405.
+        app = app.merge(goals::routes_with::<AppState>(goals_svc));
+        app = app
+            .route("/api/goals/scoreboard", axum::routing::any(proxy::proxy_handler))
+            .route("/api/goals/export", axum::routing::any(proxy::proxy_handler))
+            .route("/api/goals/import", axum::routing::any(proxy::proxy_handler))
+            .route("/api/goals/import/template", axum::routing::any(proxy::proxy_handler));
     }
     if cfg.is_ported("booking") {
         app = app

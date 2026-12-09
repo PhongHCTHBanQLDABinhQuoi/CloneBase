@@ -79,7 +79,7 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
       `news-drive-chat` qua cổng: **0 đạt** — hình dạng phản hồi Rust (`{posts}`, mảng chuyên mục thiếu…) KHÁC
       Node (`{items,total}`, `review{}`, `PUT categories/{id}`, tab/lọc, duyệt bài…); test dùng ~218 lệnh gọi.
       → cần viết lại news.rs bám đúng Node `index.js/extra.js/inside.js` (~2.900 dòng) chứ không vá. Chưa bật vào `PORTED_MODULES`.
-- [~] **goals** (Mục tiêu/OKR) — LÕI + routes meta/kỳ/danh sách/tạo/xóa/KR/check-in XONG (còn GET+PUT /{id}, liên kết việc, ext) —  LÕI XONG (`goals.rs`: kỳ, tiến độ KR→mục tiêu→cha, quyền 2 lớp, kiểm cây; 5 test xanh). NỢ: routes `/api/goals/*` (periods, goals, krs, checkins, tasks), ext (khóa kỳ, viewers, review, scoreboard, import/export), nhắc check-in, đăng ký entity + nối main.
+- [x] **goals** (Mục tiêu/OKR) — **ĐẠT GATE (09/12):** `tests/contract/kpi-goals` **145/145** qua cổng Rust (`PORTED_MODULES=goals`, Node cổng 8081, DB trống) + `kiem-tuyen-gateway.mjs goals` sạch. Rust xử lý meta/kỳ/mục tiêu/KR/check-in; ext (scoreboard, export, import, viewers, review, lock) và liên kết việc **proxy sang Node** (tường minh trong `main.rs`). Nhánh `module/meetings` (commit sau `8ff9d29`). Chưa merge main vì nhánh còn chứa news/meetings/booking chưa đạt gate (đều bị tắt mặc định) — Nền/HCTH quyết cắt riêng. NỢ: thông báo/audit, đăng ký entity, port ext.
 - [ ] **assets** (Tài sản)
 - [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
 - [ ] **automation** (Liên kết tự động/bot)
