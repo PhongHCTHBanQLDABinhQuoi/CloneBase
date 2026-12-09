@@ -14,6 +14,7 @@ use platform_core::{cache, config::Config, db, PgPool, RedisConn};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
+mod assets;
 mod auth;
 mod booking;
 mod events;
