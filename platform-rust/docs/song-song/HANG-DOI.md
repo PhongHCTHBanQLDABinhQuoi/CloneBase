@@ -101,8 +101,8 @@ xuống; mỗi mục xong → DONE protocol → mục kế. Hết thì áp **quy
 **D1 — Bộ màn hình ĐẦY ĐỦ cho TỪNG module.** Mỗi module 1 mockup đủ trạng thái: danh sách + bộ lọc/sắp
 xếp · chi tiết · form tạo/sửa · rỗng · lỗi · loading skeleton · mobile ≤768px · (nếu có duyệt) thẻ duyệt
 nhanh mobile kiểu Lark. Thứ tự:
-- [x] news · [x] tasks · [ ] requests · [ ] meetings · [~] booking · [ ] goals · [~] assets · [ ] tables
-- [ ] automation · [ ] workflow · [ ] delegation · [ ] timeoff · [ ] attendance · [ ] drive · [ ] esign
+- [x] news · [x] tasks · [ ] requests · [ ] meetings · [x] booking · [ ] goals · [x] assets · [ ] tables
+- [ ] automation · [x] workflow · [x] delegation · [ ] timeoff · [ ] attendance · [ ] drive · [ ] esign
 - [ ] chat · [ ] kpi · [ ] dashboard · [ ] portal · [ ] onboarding · [ ] training · [ ] recruit · [ ] docs
 - [ ] *(vỏ non-PII, KHÔNG dữ liệu thật)* hrm · payroll · citizen · gpmb · ipm
 

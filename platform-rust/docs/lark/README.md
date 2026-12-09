@@ -10,6 +10,10 @@
 | **Rỗng, Lỗi & Mobile** | [ui-states-responsive.md](ui-states-responsive.md) | [ui-states-responsive.html](../../mockups/ui-states-responsive.html) | 3 mẫu Empty State, Error/409 cô lập, Inline Validation và quy tắc cảm ứng ≤ 768px / 375px |
 | **Bảng tin nội bộ (D1)** | [news.md](news.md) | [news.html](../../mockups/news.html) | Đủ 6 trạng thái D1: Kênh, Duyệt bài, Hỏi đáp, Form, Rỗng, Lỗi, Skeleton, Mobile |
 | **Công việc (D1)** | [tasks.md](tasks.md) | [tasks.html](../../mockups/tasks.html) | Đủ 6 trạng thái D1: Danh sách, Duyệt hoàn thành/gia hạn, Form, Rỗng, Lỗi, Skeleton, Mobile |
+| **Đặt lịch tài nguyên (D1)** | [booking.md](booking.md) | [booking.html](../../mockups/booking.html) | Đủ 6 trạng thái D1: Phòng/Xe/Thiết bị, Chống trùng 409, Duyệt nhanh Mobile |
+| **Tài sản công (D1)** | [assets.md](assets.md) | [assets.html](../../mockups/assets.html) | Đủ 6 trạng thái D1: Sổ TSCĐ-CCDC, In tem & Kiểm kê QR di động, Form & Lỗi CSV |
+| **Quy trình (D1)** | [workflow.md](workflow.md) | [workflow.html](../../mockups/workflow.html) | Đủ 6 trạng thái D1: Phễu bước, Kéo ngược/Thất bại, Chuyển bước nhanh Mobile |
+| **Ủy quyền duyệt (D1)** | [delegation.md](delegation.md) | [delegation.html](../../mockups/delegation.html) | Đủ 6 trạng thái D1: Phạm vi ủy quyền, Chặn bắc cầu, Thu hồi nhanh Mobile |
 | **Đề xuất – Phê duyệt** | [requests-approval.md](requests-approval.md) | [requests-approval.html](../../mockups/requests-approval.html) | Inbox 4 góc nhìn, Ủy quyền thay mặt, CC theo mốc & điều kiện, Rẽ nhánh AND/OR + Song song, Nhắc hạn SLA + Duyệt nhanh, E-Sign nội bộ |
 | **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
 | **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
