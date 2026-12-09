@@ -58,8 +58,8 @@ Chỉ tạo `platform-rust/docs/lark/*.md` + `platform-rust/mockups/*.html` (fil
 chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** chạm code/auth/PII (xem ANTIGRAVITY-thiet-ke.md).
 - [x] requests-approval, meetings, chat, tables (đặc tả + mockup) — đã vào main `ed99379`.
 - [x] **automation** (bot/luồng tự động kiểu Lark) — đặc tả + mockup
-- [~] **portal / workplace** (cổng ứng dụng kiểu Lark) — đặc tả + mockup (đang làm — Antigravity)
-- [ ] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup
+- [x] **portal / workplace** (cổng ứng dụng kiểu Lark) — đặc tả + mockup
+- [~] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup (đang làm — Antigravity)
 - [ ] **docs / wiki** (soạn thảo cộng tác + wiki cây kiểu Lark Docs) — đặc tả + mockup
 - [ ] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup
 - [ ] **drive + esign** (tệp + ký số) — đặc tả + mockup
