@@ -12,7 +12,7 @@ use async_trait::async_trait;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use platform_core::entity::EntityAccess;
 use platform_core::{PgPool, User};
@@ -235,12 +235,31 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/news", get(list).post(create))
+        .route("/api/news/trash", get(trash_list))
         .route("/api/news/{id}", get(detail).put(update_post).delete(delete_post))
         .route("/api/news/{id}/pin", post(pin_post))
+        .route("/api/news/{id}/restore", post(restore_post))
+        .route("/api/news/{id}/purge", delete(purge_post))
         .route("/api/news/{id}/read", post(mark_read))
         .route("/api/news/{id}/like", post(like).delete(unlike))
         .route("/api/news/categories", get(list_categories).post(create_category))
+        .route(
+            "/api/news/categories/{cid}",
+            put(update_category).delete(delete_category),
+        )
 }
+
+/// Nhãn loại bài (phần lõi) để hiển thị trong thùng rác.
+fn type_label(t: &str) -> &'static str {
+    match t {
+        "announcement" => "Thông báo",
+        "question" => "Câu hỏi",
+        "idea" => "Ý tưởng",
+        _ => "Bài viết",
+    }
+}
+
+const TRASH_DAYS: i64 = 30;
 
 fn ise() -> Response {
     err(StatusCode::INTERNAL_SERVER_ERROR, "lỗi truy vấn")
@@ -833,6 +852,193 @@ async fn pin_post(
     .await
     .map_err(|_| ise())?;
     Ok(Json(json!({ "ok": true, "pinned": b.pinned })).into_response())
+}
+
+/// GET /api/news/trash — thùng rác: bài đã xóa mềm mà mình là tác giả, hoặc mình là quản lý/admin.
+async fn trash_list(State(st): State<AppState>, user: crate::auth::AuthUser) -> Response {
+    let user = user.0;
+    let mgr = st.news.is_manager(&user);
+    let rows: Vec<(i64, String, String, i64, Option<String>, Option<String>, i64)> =
+        match sqlx::query_as(
+            "SELECT p.id, p.title, p.type, p.author_id, p.deleted_at, a.full_name AS author_name, \
+                max(0, ? - CAST(julianday('now','localtime') - julianday(p.deleted_at) AS INTEGER)) AS days_left \
+             FROM news_posts p LEFT JOIN users a ON a.id = p.author_id \
+             WHERE p.deleted_at IS NOT NULL ORDER BY p.deleted_at DESC",
+        )
+        .bind(TRASH_DAYS)
+        .fetch_all(&st.pg)
+        .await
+        {
+            Ok(r) => r,
+            Err(_) => return ise(),
+        };
+    let items: Vec<Value> = rows
+        .iter()
+        .filter(|(_, _, _, author_id, _, _, _)| *author_id == user.id || mgr)
+        .map(|(id, title, type_, _author_id, deleted_at, author_name, days_left)| {
+            json!({
+                "kind": "post", "id": id, "title": title,
+                "type_name": type_label(type_), "author_name": author_name,
+                "deleted_at": deleted_at, "days_left": days_left,
+            })
+        })
+        .collect();
+    Json(json!({ "items": items, "trash_days": TRASH_DAYS })).into_response()
+}
+
+/// Nạp bài ĐÃ xóa mềm trong thùng rác + kiểm quyền (tác giả hoặc quản lý). Trả author_id.
+async fn load_trashed(st: &AppState, user: &User, id: i64) -> Result<(), Response> {
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT author_id FROM news_posts WHERE id = ? AND deleted_at IS NOT NULL")
+            .bind(id)
+            .fetch_optional(&st.pg)
+            .await
+            .map_err(|_| ise())?;
+    let Some((author_id,)) = row else {
+        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy mục trong thùng rác"));
+    };
+    if author_id != user.id && !st.news.is_manager(user) {
+        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền với mục này"));
+    }
+    Ok(())
+}
+
+/// POST /api/news/{id}/restore — khôi phục bài từ thùng rác.
+async fn restore_post(
+    State(st): State<AppState>,
+    user: crate::auth::AuthUser,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, Response> {
+    let user = user.0;
+    if !csrf_ok(&headers) {
+        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+    }
+    load_trashed(&st, &user, id).await?;
+    sqlx::query(
+        "UPDATE news_posts SET deleted_at = NULL, updated_by = ?, \
+         updated_at = datetime('now','localtime') WHERE id = ?",
+    )
+    .bind(user.id)
+    .bind(id)
+    .execute(&st.pg)
+    .await
+    .map_err(|_| ise())?;
+    Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// DELETE /api/news/{id}/purge — xóa VĨNH VIỄN bài trong thùng rác (kèm phòng nhận/đã đọc/thích/bình luận).
+async fn purge_post(
+    State(st): State<AppState>,
+    user: crate::auth::AuthUser,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, Response> {
+    let user = user.0;
+    if !csrf_ok(&headers) {
+        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+    }
+    load_trashed(&st, &user, id).await?;
+    let mut tx = st.pg.begin().await.map_err(|_| ise())?;
+    for sql in [
+        "DELETE FROM news_post_depts WHERE post_id = ?",
+        "DELETE FROM news_reads WHERE post_id = ?",
+        "DELETE FROM news_likes WHERE post_id = ?",
+    ] {
+        sqlx::query(sql).bind(id).execute(&mut *tx).await.map_err(|_| ise())?;
+    }
+    sqlx::query("DELETE FROM comments WHERE entity = 'news_post' AND entity_id = ?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| ise())?;
+    sqlx::query("DELETE FROM news_posts WHERE id = ?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| ise())?;
+    tx.commit().await.map_err(|_| ise())?;
+    Ok(Json(json!({ "ok": true })).into_response())
+}
+
+#[derive(Deserialize)]
+struct CatUpdateReq {
+    name: Option<String>,
+    description: Option<String>,
+    color: Option<String>,
+    sort_order: Option<i32>,
+}
+
+/// PUT /api/news/categories/{cid} — sửa chuyên mục (cần quyền quản lý Bảng tin).
+async fn update_category(
+    State(st): State<AppState>,
+    user: crate::auth::AuthUser,
+    Path(cid): Path<i64>,
+    headers: HeaderMap,
+    Json(b): Json<CatUpdateReq>,
+) -> Result<Response, Response> {
+    let user = user.0;
+    if !csrf_ok(&headers) {
+        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+    }
+    forbid_unless(&user, PERM_MANAGE)?;
+    let exists: Option<(i64,)> =
+        sqlx::query_as("SELECT id FROM news_categories WHERE id = ? AND deleted_at IS NULL")
+            .bind(cid)
+            .fetch_optional(&st.pg)
+            .await
+            .map_err(|_| ise())?;
+    if exists.is_none() {
+        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy chuyên mục"));
+    }
+    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+        "UPDATE news_categories SET updated_at = datetime('now','localtime')",
+    );
+    if let Some(name) = &b.name {
+        let v = name.trim();
+        if v.is_empty() || v.chars().count() > 150 {
+            return Err(err(StatusCode::BAD_REQUEST, "tên chuyên mục bắt buộc, tối đa 150 ký tự"));
+        }
+        qb.push(", name = ").push_bind(v.to_string());
+    }
+    if let Some(desc) = &b.description {
+        qb.push(", description = ").push_bind(desc.clone());
+    }
+    if let Some(color) = &b.color {
+        qb.push(", color = ").push_bind(color.clone());
+    }
+    if let Some(so) = b.sort_order {
+        qb.push(", sort_order = ").push_bind(so);
+    }
+    qb.push(" WHERE id = ").push_bind(cid);
+    qb.build().execute(&st.pg).await.map_err(|_| ise())?;
+    Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// DELETE /api/news/categories/{cid} — xóa mềm chuyên mục (cần quyền quản lý Bảng tin).
+async fn delete_category(
+    State(st): State<AppState>,
+    user: crate::auth::AuthUser,
+    Path(cid): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, Response> {
+    let user = user.0;
+    if !csrf_ok(&headers) {
+        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+    }
+    forbid_unless(&user, PERM_MANAGE)?;
+    let res = sqlx::query(
+        "UPDATE news_categories SET deleted_at = datetime('now','localtime') \
+         WHERE id = ? AND deleted_at IS NULL",
+    )
+    .bind(cid)
+    .execute(&st.pg)
+    .await
+    .map_err(|_| ise())?;
+    if res.rows_affected() == 0 {
+        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy chuyên mục"));
+    }
+    Ok(Json(json!({ "ok": true })).into_response())
 }
 
 /// GET /api/news/categories — danh sách chuyên mục kèm số bài.
