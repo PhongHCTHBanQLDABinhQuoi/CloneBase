@@ -99,7 +99,6 @@
   .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .tabular { font-variant-numeric: tabular-nums; }
 
-  /* Thanh tiến độ cuộn siêu mảnh trên đỉnh */
   .scroll-progress {
     position: fixed;
     top: 0; left: 0; right: 0;
@@ -118,7 +117,7 @@
     top: 0; left: 0; right: 0;
     z-index: 60;
     border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-    background: rgba(5, 10, 20, 0.48);
+    background: rgba(5, 10, 20, 0.5);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     color: var(--light-text);
@@ -136,12 +135,7 @@
     justify-content: space-between;
     gap: 16px;
   }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
+  .brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
   .logo-crest {
     width: 40px; height: 40px;
     flex-shrink: 0;
@@ -169,7 +163,6 @@
     transition: color 0.18s ease, background 0.18s ease;
   }
   .nav-links a:hover { color: #ffffff; background: rgba(56, 189, 248, 0.14); }
-
   .nav-cta { display: flex; align-items: center; gap: 10px; }
 
   .btn {
@@ -195,7 +188,6 @@
     border-color: rgba(125, 211, 252, 0.38);
     box-shadow: 0 10px 26px -6px rgba(14, 165, 233, 0.52);
   }
-  /* Vệt ánh sáng lướt mượt khi hover nút chính */
   .btn.primary::after {
     content: "";
     position: absolute;
@@ -269,15 +261,15 @@
   .mobile-drawer a.m-link:hover { background: rgba(56, 189, 248, 0.1); border-color: var(--night-border); color: #ffffff; }
   .mobile-drawer .btn.primary { width: 100%; min-height: 46px; }
 
-  /* ===== HERO STAGE ===== */
+  /* ===== HERO STAGE (Clean Separation: Copy Left, Sculpted 3D Complex Center-Right, HUD Dock Cleanly Below) ===== */
   .hero {
     position: relative;
-    min-height: 750px;
-    padding: 128px 0 92px;
+    min-height: 760px;
+    padding: 120px 0 88px;
     background:
-      radial-gradient(65% 65% at 73% 44%, rgba(14, 165, 233, 0.24) 0%, rgba(3, 105, 161, 0.08) 50%, transparent 76%),
+      radial-gradient(62% 62% at 72% 40%, rgba(14, 165, 233, 0.22) 0%, rgba(3, 105, 161, 0.08) 50%, transparent 76%),
       radial-gradient(48% 44% at 15% 18%, rgba(2, 132, 199, 0.16) 0%, transparent 70%),
-      linear-gradient(180deg, #040913 0%, #081224 72%, #0c192d 100%);
+      linear-gradient(180deg, #040913 0%, #081224 78%, #0b182e 100%);
     color: var(--light-text);
     overflow: hidden;
   }
@@ -288,21 +280,24 @@
     z-index: 0;
     pointer-events: none;
     background-image:
-      linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
     background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 90% 80% at 62% 48%, #000 35%, transparent 95%);
-    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 62% 48%, #000 35%, transparent 95%);
+    mask-image: radial-gradient(ellipse 88% 76% at 64% 44%, #000 32%, transparent 94%);
+    -webkit-mask-image: radial-gradient(ellipse 88% 76% at 64% 44%, #000 32%, transparent 94%);
   }
 
+  /* Chiều cao 3D Stage dừng phía trên dải điều khiển đáy để không bao giờ bị HUD đè lên tòa tháp */
   .hero-3d-stage {
     position: absolute;
-    top: 0; right: 0; bottom: 0;
-    width: 66%;
+    top: 12px; right: 0; bottom: 88px;
+    width: 64%;
     z-index: 1;
     mix-blend-mode: screen;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%),
+                linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+    mask-composite: intersect;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%);
     pointer-events: none;
   }
   #scene {
@@ -325,14 +320,16 @@
   }
   .hero-3d-stage.webgl-on .hero-3d-fallback { opacity: 0; }
 
+  /* Đường chân trời tinh gọn phía dưới */
   .hero-horizon {
     position: absolute;
     left: 0; right: 0; bottom: -1px;
+    height: 18px;
     z-index: 2;
+    background: linear-gradient(180deg, rgba(11, 24, 46, 0) 0%, var(--day-bg) 100%);
+    border-bottom: 1px solid var(--day-border);
     pointer-events: none;
-    line-height: 0;
   }
-  .hero-horizon svg { width: 100%; height: 48px; display: block; }
 
   .hero > .container { position: relative; z-index: 3; }
 
@@ -341,7 +338,7 @@
     grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
     gap: 32px;
     align-items: end;
-    min-height: 500px;
+    min-height: 520px;
   }
 
   .hero-copy { position: relative; z-index: 4; }
@@ -404,8 +401,8 @@
     display: inline-grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border-radius: var(--r-md);
-    background: rgba(9, 19, 36, 0.8);
-    border: 1px solid rgba(125, 211, 252, 0.22);
+    background: rgba(9, 19, 36, 0.84);
+    border: 1px solid rgba(125, 211, 252, 0.24);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     overflow: hidden;
@@ -427,31 +424,27 @@
   }
   .hero-dock-item span { display: block; margin-top: 2px; font-size: 12px; color: var(--light-muted); }
 
+  /* HUD đặt gọn ở chân bên phải bên dưới mô hình 3D */
   .stage-hud {
     justify-self: end;
     align-self: end;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 10px;
+    gap: 8px;
     z-index: 4;
   }
-  .hud-metrics {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-  }
+  .hud-metrics { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   .hud-tag {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 6px 11px;
+    padding: 5px 11px;
     border-radius: 999px;
-    background: rgba(6, 11, 20, 0.78);
-    border: 1px solid rgba(125, 211, 252, 0.24);
+    background: rgba(6, 11, 20, 0.82);
+    border: 1px solid rgba(125, 211, 252, 0.26);
     color: #bae6fd;
-    font-size: 11.5px;
+    font-size: 11px;
     font-family: var(--mono);
     backdrop-filter: blur(10px);
   }
@@ -463,8 +456,8 @@
     gap: 4px;
     padding: 5px;
     border-radius: 12px;
-    background: rgba(6, 11, 20, 0.85);
-    border: 1px solid rgba(125, 211, 252, 0.24);
+    background: rgba(6, 11, 20, 0.88);
+    border: 1px solid rgba(125, 211, 252, 0.26);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
@@ -478,9 +471,9 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
   }
-  .cam-btn:hover { color: #ffffff; background: rgba(56, 189, 248, 0.12); }
+  .cam-btn:hover { color: #ffffff; background: rgba(56, 189, 248, 0.14); }
   .cam-btn[aria-pressed="true"] {
     background: rgba(14, 165, 233, 0.28);
     border-color: rgba(56, 189, 248, 0.5);
@@ -490,7 +483,7 @@
 
   /* ===== Daylight Sections ===== */
   .section-day { padding: 80px 0; position: relative; }
-  .sec-head { max-width: 700px; margin: 0 auto 46px; text-align: center; }
+  .sec-head { max-width: 740px; margin: 0 auto 46px; text-align: center; }
   .sec-tag {
     display: inline-flex;
     align-items: center;
@@ -515,7 +508,7 @@
   }
   .sec-head p { margin: 0; color: var(--ink-muted); font-size: 16px; }
 
-  /* ===== 6-Card Bento Grid + Specular Sheen ===== */
+  /* ===== 6-Card Bento Grid ===== */
   .bento-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -536,7 +529,6 @@
     position: relative;
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
   }
-  /* Ánh sáng phản chiếu theo con trỏ nhẹ nhàng trên mặt thẻ */
   .bento-card::after {
     content: "";
     position: absolute;
@@ -570,18 +562,15 @@
   }
   .bento-card:hover .duotone-ic { transform: scale(1.06) rotate(-2deg); }
   .duotone-ic svg { width: 23px; height: 23px; }
-  .bento-card h3 {
-    margin: 0 0 6px;
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    color: var(--ink);
-  }
-  .bento-card p {
-    margin: 0;
-    font-size: 14.5px;
-    color: var(--ink-muted);
-    line-height: 1.58;
+  .bento-card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); }
+  .bento-card p { margin: 0; font-size: 14.5px; color: var(--ink-muted); line-height: 1.58; }
+  .bento-card code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: #eff6ff;
+    color: var(--accent);
+    padding: 1px 6px;
+    border-radius: 4px;
   }
 
   .bento-art {
@@ -599,7 +588,7 @@
   .gantt-bar { transform-box: fill-box; transform-origin: 0 50%; }
   .kpi-line { stroke-dasharray: 460; stroke-dashoffset: 460; }
 
-  /* ===== 4-Stage Workflow Rail ===== */
+  /* ===== 4-Stage Workflow Rail (Equal Height + Directional Connectors) ===== */
   .lifecycle-wrap {
     margin-top: 22px;
     padding: 28px 30px;
@@ -622,18 +611,20 @@
   .lc-header span { font-size: 12.5px; font-family: var(--mono); color: var(--accent); font-weight: 600; }
 
   .lc-rail {
-    position: relative;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 20px;
+    align-items: stretch;
   }
   .lc-node {
-    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 20px 18px;
     border-radius: var(--r-md);
     background: var(--day-surface-2);
     border: 1px solid var(--day-border);
     position: relative;
-    overflow: hidden;
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, background 0.24s ease;
   }
   .lc-node:hover {
@@ -641,17 +632,21 @@
     border-color: var(--day-border-strong);
     background: #ffffff;
   }
-  .lc-node::before {
+  /* Mũi tên kết nối ngang giữa các chặng trên desktop */
+  .lc-node:not(:last-child)::after {
     content: "";
     position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
-    opacity: 0;
-    transition: opacity 0.24s ease;
+    right: -14px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--accent-bright);
+    border-right: 2px solid var(--accent-bright);
+    transform: translateY(-50%) rotate(45deg);
+    pointer-events: none;
   }
-  .lc-node:hover::before { opacity: 1; }
   .lc-badge {
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     font-family: var(--mono);
@@ -659,26 +654,26 @@
     font-weight: 600;
     color: var(--accent);
     background: var(--sky-soft);
-    padding: 3px 9px;
+    padding: 4px 10px;
     border-radius: 6px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
-  .lc-node h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; color: var(--ink); }
-  .lc-node p { margin: 0; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
+  .lc-node h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+  .lc-node p { margin: 0; font-size: 13.5px; color: var(--ink-muted); line-height: 1.52; }
 
-  /* ===== 29 Modules Interactive Directory + Quick Detail ===== */
+  /* ===== 29 Modules Interactive Directory (Zero Orphan Card + Group Color Coding) ===== */
   .mod-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
     margin-bottom: 24px;
   }
-  .mod-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mod-filters { display: flex; flex-wrap: wrap; gap: 6px; }
   .mod-btn {
     min-height: 40px;
-    padding: 8px 15px;
+    padding: 7px 13px;
     border-radius: 999px;
     border: 1px solid var(--day-border);
     background: var(--day-surface);
@@ -697,7 +692,7 @@
     box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);
   }
 
-  .mod-search-wrap { position: relative; min-width: 240px; flex: 0 1 280px; }
+  .mod-search-wrap { position: relative; flex: 1 1 260px; max-width: 310px; }
   .mod-search-wrap svg {
     position: absolute;
     left: 12px; top: 50%;
@@ -740,8 +735,16 @@
     cursor: pointer;
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
+  /* Thẻ thứ 29 (Cổng thông tin) trải rộng làm dải nền tảng hợp nhất khi xem Tất cả -> không còn ô trống mồ côi */
+  .mod-card.portal-wide {
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, #ffffff 0%, #f0f9ff 100%);
+    border-color: #bae6fd;
+    padding: 16px 20px;
+  }
+  .mod-card.portal-wide .mod-name { font-size: 15px; }
   .mod-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     border-color: var(--day-border-strong);
     box-shadow: var(--shadow-card-hover);
   }
@@ -757,14 +760,17 @@
     width: 36px; height: 36px;
     flex-shrink: 0;
     border-radius: 9px;
-    background: #eff6ff;
-    border: 1px solid #dbeafe;
-    color: var(--accent);
     display: grid;
     place-items: center;
-    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    transition: transform 0.2s ease;
   }
-  .mod-card:hover .mod-ic { background: var(--accent); color: #ffffff; transform: scale(1.06); }
+  /* Mã màu theo 5 miền nghiệp vụ giúp quét thị giác tức thì */
+  .mod-card[data-cat="work"] .mod-ic { background: #e0f2fe; border: 1px solid #bae6fd; color: #0369a1; }
+  .mod-card[data-cat="admin"] .mod-ic { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
+  .mod-card[data-cat="hr"] .mod-ic { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+  .mod-card[data-cat="project"] .mod-ic { background: #fffbeb; border: 1px solid #fde68a; color: #b45309; }
+  .mod-card[data-cat="platform"] .mod-ic { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; }
+  .mod-card:hover .mod-ic { transform: scale(1.06); }
   .mod-ic svg { width: 18px; height: 18px; }
   .mod-meta { min-width: 0; }
   .mod-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.25; }
@@ -873,16 +879,16 @@
     align-items: flex-start;
     padding: 15px 16px;
     border-radius: var(--r-md);
-    background: rgba(15, 26, 46, 0.65);
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(15, 26, 46, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
     color: inherit;
     cursor: pointer;
     transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   }
-  .sec-layer-btn:hover { background: rgba(18, 34, 60, 0.88); border-color: rgba(56, 189, 248, 0.4); transform: translateX(3px); }
+  .sec-layer-btn:hover { background: rgba(18, 34, 60, 0.92); border-color: rgba(56, 189, 248, 0.42); transform: translateX(3px); }
   .sec-layer-btn[aria-pressed="true"] {
-    background: rgba(14, 165, 233, 0.15);
-    border-color: rgba(56, 189, 248, 0.65);
+    background: rgba(14, 165, 233, 0.16);
+    border-color: rgba(56, 189, 248, 0.68);
     box-shadow: 0 8px 24px -8px rgba(14, 165, 233, 0.28);
   }
   .sec-ic {
@@ -897,20 +903,21 @@
   }
   .sec-ic svg { width: 18px; height: 18px; }
   .sec-layer-btn h4 { margin: 0 0 3px; font-size: 15px; font-weight: 700; color: #ffffff; }
-  .sec-layer-btn p { margin: 0; font-size: 13.5px; color: var(--light-muted); line-height: 1.5; }
+  /* Nâng độ tương phản mô tả thẻ lớp không chọn lên #cbd5e1 */
+  .sec-layer-btn p { margin: 0; font-size: 13.5px; color: var(--light-text-2); line-height: 1.5; }
 
   .vault-visual {
     border-radius: var(--r-lg);
     background: rgba(10, 20, 38, 0.88);
     border: 1px solid rgba(56, 189, 248, 0.24);
-    padding: 24px;
+    padding: 20px;
     box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.72);
   }
   .vault-visual svg { display: block; width: 100%; height: auto; }
   .v-node { transition: opacity 0.28s ease; }
   .v-node.dim { opacity: 0.34; }
 
-  /* ===== Rust Infrastructure + CTA ===== */
+  /* ===== Rust Infrastructure Cards (Upgraded with Icons & Spec Tags) ===== */
   .infra-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -918,11 +925,15 @@
     margin-bottom: 64px;
   }
   .infra-card {
-    padding: 26px 22px;
+    padding: 24px 22px;
     border-radius: var(--r-lg);
     background: var(--day-surface);
     border: 1px solid var(--day-border);
     box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
   }
   .infra-card:hover {
@@ -930,13 +941,32 @@
     border-color: var(--day-border-strong);
     box-shadow: var(--shadow-card-hover);
   }
+  .infra-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .infra-ic {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+  }
+  .infra-ic svg { width: 19px; height: 19px; }
+  .infra-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--sky-soft);
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
   .infra-card b {
     display: block;
-    font-size: clamp(1.55rem, 2.4vw, 2rem);
+    font-size: clamp(1.45rem, 2.2vw, 1.85rem);
     font-weight: 800;
     letter-spacing: -0.03em;
     color: var(--brand);
-    margin-bottom: 6px;
     white-space: nowrap;
   }
   .infra-card b .accent { color: var(--accent); }
@@ -956,12 +986,7 @@
     gap: 28px;
     box-shadow: 0 24px 56px -18px rgba(15, 23, 42, 0.4);
   }
-  .cta-banner h2 {
-    margin: 0 0 8px;
-    font-size: clamp(1.6rem, 2.8vw, 2.2rem);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-  }
+  .cta-banner h2 { margin: 0 0 8px; font-size: clamp(1.6rem, 2.8vw, 2.2rem); font-weight: 800; letter-spacing: -0.025em; }
   .cta-banner p { margin: 0; color: var(--light-text-2); font-size: 15.5px; max-width: 560px; }
 
   /* ===== Footer ===== */
@@ -970,32 +995,20 @@
     background: var(--day-surface);
     padding: 34px 0;
   }
-  .foot-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
+  .foot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
   footer .brand-title { color: var(--ink); }
   footer .brand-sub { color: var(--ink-muted); }
   footer small { color: var(--ink-muted); font-size: 13px; }
 
   .js.gsap-ready .reveal { opacity: 0; transform: translateY(22px); }
 
-  /* ===== Keyframe Motion Choreography (GPU-Only) ===== */
+  /* ===== Keyframes ===== */
   @keyframes popIn {
     from { opacity: 0; transform: translateY(8px) scale(0.985); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
-  @keyframes radarSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  @keyframes radarSpinRev {
-    from { transform: rotate(360deg); }
-    to { transform: rotate(0deg); }
-  }
+  @keyframes radarSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes radarSpinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
   @keyframes haloPulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
     65% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
@@ -1018,21 +1031,22 @@
   @media (prefers-reduced-motion: no-preference) {
     .eyebrow .pulse { animation: haloPulse 2.4s ease-out infinite; }
     .hero-title .hl { animation: textGradientShift 8s ease-in-out infinite; }
-    .radar-spin { transform-origin: 240px 185px; animation: radarSpin 46s linear infinite; }
-    .radar-spin-rev { transform-origin: 240px 185px; animation: radarSpinRev 32s linear infinite; }
-    .seal-spin { transform-origin: 282px 78px; animation: radarSpin 28s linear infinite; }
+    .radar-spin { transform-origin: 240px 190px; animation: radarSpin 46s linear infinite; }
+    .radar-spin-rev { transform-origin: 240px 190px; animation: radarSpinRev 32s linear infinite; }
+    .seal-spin { transform-origin: 288px 74px; animation: radarSpin 28s linear infinite; }
     .flow-packet { animation: flowDrop 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .spark-halo { transform-origin: 542px 26px; animation: svgPulse 2.2s ease-out infinite; }
+    .spark-halo { transform-origin: 542px 24px; animation: svgPulse 2.2s ease-out infinite; }
   }
 
   /* ===== Responsive ===== */
   @media (max-width: 1040px) {
-    .hero-3d-stage { width: 100%; opacity: 0.44; }
+    .hero-3d-stage { width: 100%; bottom: 40px; opacity: 0.44; }
     .hero-layout { grid-template-columns: 1fr; min-height: auto; }
     .stage-hud { justify-self: start; align-items: flex-start; }
     .hud-metrics { justify-content: flex-start; }
     .bento-card.span-7, .bento-card.span-5, .bento-card.span-6, .bento-card { grid-column: span 12; }
     .lc-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lc-node:not(:last-child)::after { display: none; }
     .mod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .vault-grid { grid-template-columns: 1fr; }
     .infra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1041,7 +1055,7 @@
   @media (max-width: 768px) {
     .nav-links, .nav-cta { display: none; }
     .menu-btn { display: inline-flex; }
-    .hero { min-height: auto; padding: 104px 0 72px; }
+    .hero { min-height: auto; padding: 104px 0 64px; }
     .section-day, .vault-section { padding: 62px 0; }
     .mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .mod-search-wrap { flex: 1 1 100%; max-width: none; }
@@ -1136,7 +1150,6 @@
 <section class="hero">
   <div class="hero-grid-bg" aria-hidden="true"></div>
 
-  <!-- Sân khấu Mô hình 3D Kiến trúc ĐTXD + Bloom + Đường truyền Dữ liệu -->
   <div class="hero-3d-stage" id="heroStage" aria-hidden="true">
     <canvas id="scene"></canvas>
     <div class="hero-3d-fallback">
@@ -1168,11 +1181,7 @@
     </div>
   </div>
 
-  <div class="hero-horizon" aria-hidden="true">
-    <svg viewBox="0 0 1440 48" preserveAspectRatio="none">
-      <path d="M0 48L1440 48L1440 6C1180 34 860 44 520 34C270 26 110 14 0 24Z" fill="#f4f7fb"/>
-    </svg>
-  </div>
+  <div class="hero-horizon" aria-hidden="true"></div>
 
   <div class="container">
     <div class="hero-layout">
@@ -1208,7 +1217,7 @@
       <div class="stage-hud hero-anim" aria-label="Điều khiển góc nhìn mô hình 3D kiến trúc">
         <div class="hud-metrics">
           <span class="hud-tag"><span class="hud-dot ok"></span>AXUM RUST · NỘI BỘ</span>
-          <span class="hud-tag"><span class="hud-dot"></span>MÔ HÌNH TỔ HỢP 3D</span>
+          <span class="hud-tag"><span class="hud-dot"></span>TỔ HỢP KIẾN TRÚC 3D</span>
         </div>
         <div class="cam-pills" role="group" aria-label="Chọn góc quay 3D">
           <button type="button" class="cam-btn" aria-pressed="true" data-cam="overview">Tổng thể</button>
@@ -1246,7 +1255,7 @@
           </div>
         </div>
         <div class="bento-art" aria-hidden="true">
-          <svg viewBox="0 0 560 154" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 560 156" fill="none" xmlns="http://www.w3.org/2000/svg">
             <line x1="196" y1="8" x2="196" y2="146" stroke="#e2e8f0" stroke-dasharray="3 3"/>
             <line x1="330" y1="8" x2="330" y2="146" stroke="#e2e8f0" stroke-dasharray="3 3"/>
             <line x1="436" y1="8" x2="436" y2="146" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="4 3"/>
@@ -1273,7 +1282,7 @@
         </div>
       </article>
 
-      <!-- Bento 2 (5 cols): Lark Approval with Flowing Packet -->
+      <!-- Bento 2 (5 cols): Lark Approval -->
       <article class="bento-card span-5 reveal">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1288,7 +1297,7 @@
           </div>
         </div>
         <div class="bento-art" aria-hidden="true">
-          <svg viewBox="0 0 360 154" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 360 156" fill="none" xmlns="http://www.w3.org/2000/svg">
             <line x1="30" y1="38" x2="30" y2="122" stroke="#bae6fd" stroke-width="2"/>
             <circle class="flow-packet" cx="30" cy="48" r="3.5" fill="#0ea5e9"/>
 
@@ -1313,7 +1322,7 @@
         </div>
       </article>
 
-      <!-- Bento 3 (5 cols): ND 30 Digital Seal with Orbiting Ring -->
+      <!-- Bento 3 (5 cols): ND 30 Official Docs + Digital Seal (Fixed margin & detailed lines) -->
       <article class="bento-card span-5 reveal">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1328,24 +1337,28 @@
           </div>
         </div>
         <div class="bento-art" aria-hidden="true">
-          <svg viewBox="0 0 360 156" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="14" y="10" width="232" height="136" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-            <rect x="30" y="24" width="90" height="8" rx="3" fill="#0f172a"/>
-            <rect x="30" y="38" width="140" height="5" rx="2.5" fill="#cbd5e1"/>
-            <rect x="30" y="54" width="196" height="6" rx="3" fill="#e2e8f0"/>
-            <rect x="30" y="66" width="176" height="6" rx="3" fill="#e2e8f0"/>
-            <rect x="30" y="78" width="190" height="6" rx="3" fill="#e2e8f0"/>
-            <rect x="30" y="108" width="110" height="22" rx="6" fill="#eff6ff" stroke="#bae6fd"/>
-            <text x="40" y="123" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Số 312/TB-QLDA</text>
-            <circle class="seal-spin" cx="282" cy="78" r="46" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" stroke-dasharray="5 4"/>
-            <circle cx="282" cy="78" r="34" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.6"/>
-            <path d="M270 78l8 8 17-17" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <text x="249" y="138" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">LOCKED · NĐ30</text>
+          <svg viewBox="0 0 360 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="10" width="222" height="148" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="26" y="29" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="9.5" font-weight="800">BAN QLDA ĐTXD BÌNH QUỚI</text>
+            <text x="26" y="42" fill="#475569" font-family="JetBrains Mono, monospace" font-size="8.5">THỂ THỨC HÀNH CHÍNH · NĐ 30/2020</text>
+            <line x1="26" y1="50" x2="218" y2="50" stroke="#e2e8f0"/>
+            <text x="26" y="67" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="10.5" font-weight="700">THÔNG BÁO KẾT LUẬN</text>
+            <rect x="26" y="77" width="184" height="5" rx="2.5" fill="#e2e8f0"/>
+            <rect x="26" y="88" width="168" height="5" rx="2.5" fill="#e2e8f0"/>
+            <rect x="26" y="99" width="176" height="5" rx="2.5" fill="#e2e8f0"/>
+            <rect x="26" y="118" width="114" height="24" rx="6" fill="#eff6ff" stroke="#bae6fd"/>
+            <text x="35" y="134" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">Số 312/TB-QLDA</text>
+
+            <circle class="seal-spin" cx="288" cy="74" r="44" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <circle cx="288" cy="74" r="32" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.6"/>
+            <path d="M276 74l8 8 17-17" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="242" y="128" width="92" height="22" rx="6" fill="#0f172a"/>
+            <text x="288" y="143" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">LOCKED · NĐ30</text>
           </svg>
         </div>
       </article>
 
-      <!-- Bento 4 (7 cols): KPI QD 09 with Self-Drawing Sparkline -->
+      <!-- Bento 4 (7 cols): KPI QD 09 (Enriched left progress card + X-axis period labels) -->
       <article class="bento-card span-7 reveal" id="bentoKpi">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1361,29 +1374,44 @@
           </div>
         </div>
         <div class="bento-art" aria-hidden="true">
-          <svg viewBox="0 0 560 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 560 170" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <linearGradient id="areaFill" x1="200" y1="22" x2="200" y2="136" gradientUnits="userSpaceOnUse">
+              <linearGradient id="areaFill" x1="200" y1="20" x2="200" y2="136" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"/>
                 <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.01"/>
               </linearGradient>
             </defs>
-            <rect x="10" y="14" width="168" height="128" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
-            <text x="26" y="42" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="11.5" font-weight="600">CHỈ SỐ HIỆU SUẤT KỲ</text>
-            <text x="26" y="84" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="34" font-weight="800">94.2%</text>
-            <rect x="26" y="102" width="110" height="22" rx="6" fill="#dcfce7"/>
-            <text x="36" y="117" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Đạt chuẩn QĐ 09</text>
-            <path d="M196 112L252 92L310 100L370 62L432 70L492 34L542 26V136H196V112Z" fill="url(#areaFill)"/>
-            <path class="kpi-line" d="M196 112L252 92L310 100L370 62L432 70L492 34L542 26" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="370" cy="62" r="4.5" fill="#ffffff" stroke="#0369a1" stroke-width="2.2"/>
-            <circle cx="492" cy="34" r="4.5" fill="#ffffff" stroke="#0ea5e9" stroke-width="2.2"/>
-            <circle class="spark-halo" cx="542" cy="26" r="7" fill="#0ea5e9"/>
-            <circle cx="542" cy="26" r="4.5" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.5"/>
+            <rect x="10" y="10" width="174" height="148" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+            <text x="24" y="34" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="11" font-weight="700">CHỈ SỐ HIỆU SUẤT</text>
+            <text x="24" y="72" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="32" font-weight="800">94.2%</text>
+            <text x="24" y="92" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">+3.8% so với kỳ trước</text>
+            <rect x="24" y="104" width="144" height="7" rx="3.5" fill="#e2e8f0"/>
+            <rect x="24" y="104" width="134" height="7" rx="3.5" fill="#0ea5e9"/>
+            <rect x="24" y="122" width="118" height="22" rx="6" fill="#dcfce7"/>
+            <text x="83" y="137" text-anchor="middle" fill="#059669" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">Đạt chuẩn QĐ 09</text>
+
+            <line x1="204" y1="44" x2="544" y2="44" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="204" y1="90" x2="544" y2="90" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="204" y1="136" x2="544" y2="136" stroke="#cbd5e1"/>
+
+            <path d="M206 112L268 92L334 100L402 58L470 68L542 24V136H206V112Z" fill="url(#areaFill)"/>
+            <path class="kpi-line" d="M206 112L268 92L334 100L402 58L470 68L542 24" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="402" cy="58" r="4.5" fill="#ffffff" stroke="#0369a1" stroke-width="2.2"/>
+            <circle cx="470" cy="68" r="4.5" fill="#ffffff" stroke="#0ea5e9" stroke-width="2.2"/>
+            <circle class="spark-halo" cx="542" cy="24" r="7" fill="#0ea5e9"/>
+            <circle cx="542" cy="24" r="4.5" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.5"/>
+
+            <text x="206" y="154" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">T7</text>
+            <text x="268" y="154" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">T8</text>
+            <text x="334" y="154" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">T9</text>
+            <text x="398" y="154" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">T10</text>
+            <text x="466" y="154" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">T11</text>
+            <text x="530" y="154" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">T12</text>
           </svg>
         </div>
       </article>
 
-      <!-- Bento 5 (6 cols): Smart Meetings -->
+      <!-- Bento 5 (6 cols): Smart Meetings (Balanced badges on both rooms) -->
       <article class="bento-card span-6 reveal">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1398,24 +1426,26 @@
           </div>
         </div>
         <div class="bento-art" aria-hidden="true">
-          <svg viewBox="0 0 460 132" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="10" y="10" width="212" height="52" rx="10" fill="#ffffff" stroke="#7dd3fc"/>
+          <svg viewBox="0 0 460 138" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="212" height="58" rx="10" fill="#ffffff" stroke="#7dd3fc"/>
             <text x="24" y="31" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="700">Phòng họp A2 · 08:30</text>
-            <text x="24" y="49" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10.5">Giao ban đầu tuần · 0 xung đột</text>
+            <rect x="24" y="41" width="96" height="18" rx="4" fill="#e0f2fe"/>
+            <text x="72" y="53" text-anchor="middle" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">0 XUNG ĐỘT</text>
 
-            <rect x="238" y="10" width="212" height="52" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+            <rect x="238" y="10" width="212" height="58" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
             <text x="252" y="31" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="700">Hội trường B · 14:00</text>
-            <text x="252" y="49" fill="#475569" font-family="JetBrains Mono, monospace" font-size="10.5">Rà soát hồ sơ gói thầu</text>
+            <rect x="252" y="41" width="112" height="18" rx="4" fill="#dcfce7"/>
+            <text x="308" y="53" text-anchor="middle" fill="#059669" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">ĐÃ XÁC NHẬN PHÒNG</text>
 
-            <rect x="10" y="76" width="440" height="44" rx="10" fill="#eff6ff" stroke="#bae6fd"/>
-            <circle cx="32" cy="98" r="8" fill="#059669"/>
-            <path d="M28.5 98l2.5 2.5 4.5-4.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-            <text x="50" y="102" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">Chuyển kết luận cuộc họp &rarr; Đầu việc &amp; Xuất .docx NĐ 30</text>
+            <rect x="10" y="80" width="440" height="46" rx="10" fill="#eff6ff" stroke="#bae6fd"/>
+            <circle cx="32" cy="103" r="8" fill="#059669"/>
+            <path d="M28.5 103l2.5 2.5 4.5-4.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+            <text x="50" y="107" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">Chuyển kết luận cuộc họp &rarr; Đầu việc &amp; Xuất .docx NĐ 30</text>
           </svg>
         </div>
       </article>
 
-      <!-- Bento 6 (6 cols): Command Palette + Wiki -->
+      <!-- Bento 6 (6 cols): Command Palette + Wiki (2 realistic results) -->
       <article class="bento-card span-6 reveal">
         <div class="bento-top">
           <span class="duotone-ic" aria-hidden="true">
@@ -1430,24 +1460,29 @@
           </div>
         </div>
         <div class="bento-art" aria-hidden="true">
-          <svg viewBox="0 0 460 132" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="10" y="10" width="440" height="38" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-            <circle cx="30" cy="29" r="6" stroke="#0369a1" stroke-width="1.8"/>
-            <line x1="35" y1="34" x2="39" y2="38" stroke="#0369a1" stroke-width="1.8" stroke-linecap="round"/>
-            <text x="48" y="33" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="12">Tìm đề xuất, văn bản NĐ 30, công việc...</text>
-            <rect x="386" y="19" width="52" height="20" rx="5" fill="#f1f5f9" stroke="#e2e8f0"/>
-            <text x="394" y="33" fill="#334155" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Ctrl+K</text>
+          <svg viewBox="0 0 460 138" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="440" height="36" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+            <circle cx="30" cy="28" r="6" stroke="#0369a1" stroke-width="1.8"/>
+            <line x1="35" y1="33" x2="39" y2="37" stroke="#0369a1" stroke-width="1.8" stroke-linecap="round"/>
+            <text x="48" y="32" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="12">Tìm đề xuất, văn bản NĐ 30, quy chế...</text>
+            <rect x="386" y="18" width="52" height="20" rx="5" fill="#f1f5f9" stroke="#e2e8f0"/>
+            <text x="412" y="32" text-anchor="middle" fill="#334155" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">Ctrl+K</text>
 
-            <rect x="10" y="58" width="440" height="62" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
-            <rect x="24" y="70" width="128" height="18" rx="5" fill="#e0f2fe"/>
-            <text x="32" y="83" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">NON-PII INDEX</text>
-            <text x="164" y="83" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">Quy chế đánh giá KPI QĐ 09/2026</text>
-            <text x="24" y="106" fill="#475569" font-family="Be Vietnam Pro, sans-serif" font-size="11.5">Kho Wiki chuẩn hóa · Đã xác nhận đọc nội bộ</text>
+            <rect x="10" y="54" width="440" height="34" rx="8" fill="#ffffff" stroke="#7dd3fc"/>
+            <rect x="22" y="62" width="112" height="18" rx="4" fill="#e0f2fe"/>
+            <text x="78" y="75" text-anchor="middle" fill="#0369a1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">NON-PII INDEX</text>
+            <text x="146" y="75" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">Quy chế đánh giá KPI QĐ 09/2026</text>
+
+            <rect x="10" y="94" width="440" height="34" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+            <rect x="22" y="102" width="112" height="18" rx="4" fill="#eff6ff"/>
+            <text x="78" y="115" text-anchor="middle" fill="#1d4ed8" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">VĂN THƯ NĐ 30</text>
+            <text x="146" y="115" fill="#0f172a" font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="600">Thông báo kết luận Số 312/TB-QLDA</text>
           </svg>
         </div>
       </article>
     </div>
 
+    <!-- Thanh Quy trình 4 Chặng (cân bằng tuyệt đối + mũi tên chỉ hướng) -->
     <div class="lifecycle-wrap reveal">
       <div class="lc-header">
         <h3>Chuỗi nghiệp vụ khép kín từ khởi tạo đến đánh giá</h3>
@@ -1457,35 +1492,35 @@
         <div class="lc-node">
           <span class="lc-badge">01 · KHỞI TẠO</span>
           <h4>Văn bản &amp; Mục tiêu</h4>
-          <p>Tiếp nhận công văn đến hoặc giao chỉ tiêu OKR, bóc tách đầu việc và hạn hoàn thành.</p>
+          <p>Tiếp nhận công văn đến hoặc giao chỉ tiêu OKR, bóc tách đầu việc và hạn hoàn thành rõ ràng.</p>
         </div>
         <div class="lc-node">
           <span class="lc-badge">02 · ĐIỀU HÀNH</span>
           <h4>Họp &amp; Thảo luận</h4>
-          <p>Đặt phòng không xung đột, họp theo chương trình và chuyển kết luận thành nhiệm vụ.</p>
+          <p>Đặt phòng không xung đột, điều hành theo chương trình và chuyển kết luận thẳng thành đầu việc.</p>
         </div>
         <div class="lc-node">
           <span class="lc-badge">03 · TRÌNH KÝ</span>
           <h4>Đề xuất &amp; Ký số</h4>
-          <p>Định tuyến duyệt nhiều cấp, khóa xóa tệp trình ký và phát hành chuẩn NĐ 30/2020.</p>
+          <p>Định tuyến duyệt nhiều cấp, khóa xóa tệp trình ký và phát hành chuẩn thể thức NĐ 30/2020.</p>
         </div>
         <div class="lc-node">
           <span class="lc-badge">04 · TỔNG HỢP</span>
           <h4>KPI &amp; Tự động hóa</h4>
-          <p>Ghi nhận bằng chứng tự động vào bảng điểm QĐ 09 và báo cáo điều hành tập trung.</p>
+          <p>Ghi nhận bằng chứng tự động vào bảng điểm QĐ 09 và báo cáo điều hành theo thời gian thực.</p>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ===== 29 MODULES INTERACTIVE EXPLORER ===== -->
+<!-- ===== 29 MODULES INTERACTIVE EXPLORER (ZERO ORPHAN GRID + DOMAIN COLORS) ===== -->
 <section class="section-day" id="modules" style="padding-top:16px">
   <div class="container">
     <div class="sec-head reveal">
       <div class="sec-tag">Hệ sinh thái 29 phân hệ</div>
-      <h2>Bao phủ toàn diện nghiệp vụ Ban QLDA</h2>
-      <p>Lọc theo nhóm hoặc gõ tên để tìm nhanh — bấm vào từng phân hệ để xem tóm tắt phạm vi nghiệp vụ và cơ chế phân quyền.</p>
+      <h2>Bao phủ toàn bộ 29 nghiệp vụ chuyên môn</h2>
+      <p>Lọc theo nhóm hoặc tìm nhanh theo tên — bấm vào từng phân hệ để xem phạm vi nghiệp vụ và cơ chế bảo vệ dữ liệu.</p>
     </div>
 
     <div class="mod-toolbar reveal">
@@ -1499,7 +1534,7 @@
       </div>
       <div class="mod-search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-        <input type="search" id="modSearch" class="mod-search" placeholder="Tìm phân hệ (vd: Ký số, KPI, GPMB)..." aria-label="Tìm nhanh trong 29 phân hệ">
+        <input type="search" id="modSearch" class="mod-search" placeholder="Tìm phân hệ (Ký số, KPI, GPMB)..." aria-label="Tìm nhanh trong 29 phân hệ">
       </div>
     </div>
 
@@ -1556,38 +1591,39 @@
         </div>
       </div>
 
+      <!-- Fortress SVG: center-aligned pills, zero clipping, crisp perimeter detail -->
       <div class="vault-visual reveal" aria-label="Sơ đồ 3 tầng phòng thủ dữ liệu">
-        <svg viewBox="0 0 480 390" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 480 400" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <radialGradient id="shieldCore" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
               <stop offset="100%" stop-color="#050a14" stop-opacity="0"/>
             </radialGradient>
           </defs>
-          <circle cx="240" cy="185" r="158" fill="url(#shieldCore)"/>
-          <circle id="vRing1" class="v-node radar-spin" cx="240" cy="185" r="146" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 6"/>
-          <circle id="vRing2" class="v-node radar-spin-rev" cx="240" cy="185" r="106" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="12 4"/>
-          <circle id="vRing3" class="v-node" cx="240" cy="185" r="68" fill="#0d2342" stroke="#7dd3fc" stroke-width="1.8"/>
+          <circle cx="240" cy="190" r="165" fill="url(#shieldCore)"/>
+          <circle id="vRing1" class="v-node radar-spin" cx="240" cy="190" r="154" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 6"/>
+          <circle id="vRing2" class="v-node radar-spin-rev" cx="240" cy="190" r="112" stroke="#38bdf8" stroke-opacity="0.48" stroke-width="1.5" stroke-dasharray="12 4"/>
+          <circle id="vRing3" class="v-node" cx="240" cy="190" r="72" fill="#0d2342" stroke="#7dd3fc" stroke-width="1.8"/>
 
-          <path d="M240 144L270 156V184C270 205 256 221 240 228C224 221 210 205 210 184V156L240 144Z" fill="#0284c7" fill-opacity="0.35" stroke="#7dd3fc" stroke-width="2"/>
-          <path d="M229 186L237 194L253 176" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M240 148L272 160V190C272 212 257 229 240 236C223 229 208 212 208 190V160L240 148Z" fill="#0284c7" fill-opacity="0.35" stroke="#7dd3fc" stroke-width="2"/>
+          <path d="M228 192L237 201L254 182" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 
           <g id="vTag1" class="v-node">
-            <rect x="16" y="24" width="168" height="34" rx="8" fill="#0f2544" stroke="#38bdf8" stroke-width="1.4"/>
-            <text x="28" y="45" fill="#e0f2fe" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 1 · PER-REQUEST</text>
-            <line x1="125" y1="58" x2="178" y2="112" stroke="#38bdf8" stroke-opacity="0.65" stroke-dasharray="3 3"/>
+            <rect x="16" y="18" width="186" height="36" rx="8" fill="#0f2544" stroke="#38bdf8" stroke-width="1.4"/>
+            <text x="109" y="40" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 1 · PER-REQUEST</text>
+            <line x1="126" y1="54" x2="176" y2="114" stroke="#38bdf8" stroke-opacity="0.65" stroke-dasharray="3 3"/>
           </g>
 
           <g id="vTag2" class="v-node">
-            <rect x="296" y="24" width="168" height="34" rx="8" fill="#0f2544" stroke="#38bdf8" stroke-opacity="0.45"/>
-            <text x="310" y="45" fill="#bae6fd" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 2 · PER-OBJECT</text>
-            <line x1="355" y1="58" x2="302" y2="112" stroke="#38bdf8" stroke-opacity="0.45" stroke-dasharray="3 3"/>
+            <rect x="278" y="18" width="186" height="36" rx="8" fill="#0f2544" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="371" y="40" text-anchor="middle" fill="#bae6fd" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 2 · PER-OBJECT</text>
+            <line x1="354" y1="54" x2="304" y2="114" stroke="#38bdf8" stroke-opacity="0.45" stroke-dasharray="3 3"/>
           </g>
 
           <g id="vTag3" class="v-node">
-            <rect x="136" y="334" width="208" height="36" rx="8" fill="#064e3b" fill-opacity="0.65" stroke="#10b981" stroke-opacity="0.65"/>
-            <text x="152" y="356" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 3 · KHO PII CÔ LẬP &amp; AUDIT</text>
-            <line x1="240" y1="253" x2="240" y2="334" stroke="#10b981" stroke-opacity="0.65" stroke-dasharray="3 3"/>
+            <rect x="106" y="346" width="268" height="38" rx="8" fill="#064e3b" fill-opacity="0.72" stroke="#10b981" stroke-opacity="0.72"/>
+            <text x="240" y="369" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LỚP 3 · KHO PII CÔ LẬP &amp; AUDIT</text>
+            <line x1="240" y1="262" x2="240" y2="346" stroke="#10b981" stroke-opacity="0.65" stroke-dasharray="3 3"/>
           </g>
         </svg>
       </div>
@@ -1601,25 +1637,52 @@
     <div class="sec-head reveal">
       <div class="sec-tag">Hạ tầng tự chủ</div>
       <h2>Viết lại bằng Rust — nhanh, bền vững, không phụ thuộc ngoài</h2>
-      <p>Kiến trúc strangler-fig từng bước chuyển đổi an toàn, giữ trọn quyền làm chủ dữ liệu nội bộ tại đơn vị.</p>
+      <p>Kiến trúc strangler-fig chuyển đổi an toàn từng bước, giữ trọn dữ liệu tại hạ tầng đơn vị.</p>
     </div>
 
     <div class="infra-grid">
       <div class="infra-card reveal">
-        <b>Axum</b>
-        <span>Cổng API bất đồng bộ độ trễ thấp, xử lý đồng thời mượt mà.</span>
+        <div class="infra-top">
+          <span class="infra-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <span class="infra-tag">ASYNC HTTP/2</span>
+        </div>
+        <div>
+          <b>Axum <span class="accent">Rust</span></b>
+          <span>Cổng API bất đồng bộ độ trễ thấp, xử lý đồng thời mượt mà.</span>
+        </div>
       </div>
+
       <div class="infra-card reveal">
-        <b>SQLite <span class="accent">&rarr;</span> PG</b>
-        <span>Triển khai gọn nhẹ ngay lập tức, sẵn sàng mở rộng lên PostgreSQL.</span>
+        <div class="infra-top">
+          <span class="infra-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+          <span class="infra-tag">ACID WAL</span>
+        </div>
+        <div>
+          <b>SQLite <span class="accent">&rarr;</span> PG</b>
+          <span>Triển khai gọn nhẹ ngay lập tức, sẵn sàng mở rộng lên PostgreSQL.</span>
+        </div>
       </div>
+
       <div class="infra-card reveal">
-        <b>Argon2id</b>
-        <span>Thuật toán băm mật khẩu hiện đại chuẩn an toàn bộ nhớ.</span>
+        <div class="infra-top">
+          <span class="infra-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <span class="infra-tag">MEMORY-HARD</span>
+        </div>
+        <div>
+          <b>Argon2<span class="accent">id</span></b>
+          <span>Thuật toán băm mật khẩu hiện đại chuẩn an toàn bộ nhớ.</span>
+        </div>
       </div>
+
       <div class="infra-card reveal">
-        <b class="tabular">100<span class="accent">%</span></b>
-        <span>Vận hành độc lập tại chỗ, không rò rỉ dữ liệu ra đám mây ngoài.</span>
+        <div class="infra-top">
+          <span class="infra-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          <span class="infra-tag">ON-PREMISE</span>
+        </div>
+        <div>
+          <b class="tabular">100<span class="accent">%</span> Nội bộ</b>
+          <span>Vận hành độc lập tại chỗ, không rò rỉ dữ liệu ra đám mây ngoài.</span>
+        </div>
       </div>
     </div>
 
@@ -1701,7 +1764,7 @@
     }, { passive: true });
   }
 
-  /* 3. 29 Modules Directory + Search + Quick Detail Drawer */
+  /* 3. 29 Modules Directory + Zero Orphan Layout + Search + Quick Detail Drawer */
   var ICONS = {
     work: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
     admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
@@ -1743,7 +1806,7 @@
     { name: 'Quản trị', cat: 'platform', label: 'Nền tảng', auth: 'Audit Log', desc: 'Cấu hình sơ đồ phòng ban, vai trò và tra cứu nhật ký kiểm toán truy cập toàn hệ thống.' },
     { name: 'Bảng dữ liệu', cat: 'platform', label: 'Nền tảng', auth: 'Column ACL', desc: 'Bảng dữ liệu linh hoạt đa góc nhìn (Grid, Kanban, Calendar) hỗ trợ liên kết và tổng hợp số liệu.' },
     { name: 'Tự động hóa', cat: 'platform', label: 'Nền tảng', auth: 'Rule Engine', desc: 'Thiết lập quy tắc Khi–Nếu–Thì nhắc hạn SLA, gửi thông báo liên phân hệ và nhật ký thử lại.' },
-    { name: 'Cổng thông tin', cat: 'platform', label: 'Nền tảng', auth: 'Unified SSO', desc: 'Điểm truy cập hợp nhất 29 phân hệ, phím tắt tìm kiếm nhanh và trung tâm việc cần xử lý.' }
+    { name: 'Cổng thông tin', cat: 'platform', label: 'Nền tảng hợp nhất · Kết nối toàn bộ 28 phân hệ trên một danh tính SSO', auth: 'Unified SSO', wide: true, desc: 'Điểm truy cập hợp nhất 29 phân hệ, phím tắt tìm kiếm nhanh và trung tâm việc cần xử lý.' }
   ];
 
   var modGrid = document.getElementById('modGrid');
@@ -1760,7 +1823,7 @@
 
   if (modGrid) {
     modGrid.innerHTML = MODULE_DATA.map(function (m, idx) {
-      return '<button type="button" class="mod-card" data-idx="' + idx + '" data-cat="' + m.cat + '" aria-expanded="false">' +
+      return '<button type="button" class="mod-card' + (m.wide ? ' portal-wide' : '') + '" data-idx="' + idx + '" data-cat="' + m.cat + '" aria-expanded="false">' +
         '<span class="mod-card-left">' +
           '<span class="mod-ic" aria-hidden="true">' + (ICONS[m.cat] || ICONS.platform) + '</span>' +
           '<span class="mod-meta"><span class="mod-name" style="display:block">' + m.name + '</span><span class="mod-cat" style="display:block">' + m.label + '</span></span>' +
@@ -1773,6 +1836,7 @@
   function applyModuleFilter() {
     if (!modGrid) return;
     var q = modSearch ? modSearch.value.trim().toLowerCase() : '';
+    var isDefaultAll = activeCat === 'all' && !q;
     var shown = 0;
     modGrid.querySelectorAll('.mod-card').forEach(function (card) {
       var idx = +card.getAttribute('data-idx');
@@ -1781,6 +1845,7 @@
       var matchText = !q || m.name.toLowerCase().indexOf(q) !== -1 || m.label.toLowerCase().indexOf(q) !== -1;
       var visible = matchCat && matchText;
       card.classList.toggle('hidden', !visible);
+      if (m.wide) card.classList.toggle('portal-wide', isDefaultAll);
       if (visible) shown++;
     });
     if (modEmpty) modEmpty.classList.toggle('show', shown === 0);
@@ -1800,7 +1865,7 @@
     cards.forEach(function (c) { c.setAttribute('aria-expanded', +c.getAttribute('data-idx') === idx ? 'true' : 'false'); });
     if (mdTitle) mdTitle.textContent = m.name;
     if (mdDesc) mdDesc.textContent = m.desc;
-    if (mdCat) mdCat.textContent = m.label;
+    if (mdCat) mdCat.textContent = m.wide ? 'Nền tảng' : m.label;
     if (mdAuth) {
       mdAuth.textContent = m.auth;
       mdAuth.classList.toggle('pii', m.auth.indexOf('PII') !== -1);
@@ -1854,7 +1919,7 @@
     return;
   }
 
-  /* 6. Specular Border/Card Light Reflection */
+  /* 6. Specular Card Reflection */
   document.querySelectorAll('.bento-card').forEach(function (card) {
     card.addEventListener('pointermove', function (e) {
       var r = card.getBoundingClientRect();
@@ -1911,11 +1976,10 @@
         y: 0,
         duration: 0.68,
         ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 89%', once: true }
+        scrollTrigger: { trigger: el, start: 'top 90%', once: true }
       });
     });
 
-    /* Gantt Bars Slide-Open Choreography */
     var bentoGantt = document.getElementById('bentoGantt');
     if (bentoGantt) {
       gsap.from('#bentoGantt .gantt-bar', {
@@ -1923,31 +1987,19 @@
         duration: 0.8,
         stagger: 0.14,
         ease: 'power3.out',
-        scrollTrigger: { trigger: bentoGantt, start: 'top 82%', once: true }
+        scrollTrigger: { trigger: bentoGantt, start: 'top 84%', once: true }
       });
     }
 
-    /* KPI Sparkline Draw Choreography */
     var bentoKpi = document.getElementById('bentoKpi');
     if (bentoKpi) {
       gsap.to('#bentoKpi .kpi-line', {
         strokeDashoffset: 0,
         duration: 1.25,
         ease: 'power2.out',
-        scrollTrigger: { trigger: bentoKpi, start: 'top 82%', once: true }
+        scrollTrigger: { trigger: bentoKpi, start: 'top 84%', once: true }
       });
     }
-
-    /* Lifecycle 4-stage Stagger */
-    gsap.from('.lc-node', {
-      y: 16,
-      opacity: 0,
-      duration: 0.55,
-      stagger: 0.1,
-      ease: 'power2.out',
-      clearProps: 'transform,opacity',
-      scrollTrigger: { trigger: '.lc-rail', start: 'top 86%', once: true }
-    });
 
     document.querySelectorAll('[data-count]').forEach(function (el) {
       var target = +el.getAttribute('data-count');
@@ -1976,7 +2028,7 @@
 })();
 </script>
 
-<!-- Mô hình 3D Kiến trúc ĐTXD + Postprocessing Bloom + Đường truyền Dữ liệu Bezier + Mặt phẳng Quét -->
+<!-- Mô hình 3D Kiến trúc ĐTXD + Postprocessing Bloom + Luồng Bezier + Mặt đứng rõ thoáng phía trên HUD -->
 <script type="module">
 (async function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2002,14 +2054,15 @@
   } catch (e) { PP = {}; }
 
   var scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x000000, 0.019);
+  scene.fog = new THREE.FogExp2(0x000000, 0.02);
 
-  var camera = new THREE.PerspectiveCamera(44, (stage.clientWidth || 780) / (stage.clientHeight || 680), 0.1, 160);
+  var camera = new THREE.PerspectiveCamera(42, (stage.clientWidth || 780) / (stage.clientHeight || 620), 0.1, 160);
+  /* Canh tháp dịch lên nhẹ (ly: 3.7, z: 19) để toàn bộ đế vòng tròn và đỉnh nằm gọn thoáng trên HUD */
   var camPreset = {
-    overview:  { x: 13.0, y: 9.8,  z: 18.0, lx: 0.2, ly: 4.3, lz: 0 },
-    blueprint: { x: 17.8, y: 12.2, z: 5.2,  lx: 0,   ly: 3.9, lz: 0 },
-    telemetry: { x: 0.8,  y: 21.0, z: 10.6, lx: 0,   ly: 2.2, lz: 0 },
-    elevation: { x: 0.0,  y: 5.2,  z: 20.5, lx: 0,   ly: 4.5, lz: 0 }
+    overview:  { x: 13.6, y: 10.2, z: 19.2, lx: -0.2, ly: 3.6, lz: 0 },
+    blueprint: { x: 18.6, y: 12.6, z: 5.5,  lx: 0,    ly: 3.6, lz: 0 },
+    telemetry: { x: 0.8,  y: 22.0, z: 11.2, lx: 0,    ly: 2.0, lz: 0 },
+    elevation: { x: 0.0,  y: 5.4,  z: 21.5, lx: 0,    ly: 4.0, lz: 0 }
   };
   var targetCam = { ...camPreset.overview };
   camera.position.set(targetCam.x, targetCam.y, targetCam.z);
@@ -2022,10 +2075,10 @@
   renderer.toneMappingExposure = 1.12;
 
   scene.add(new THREE.AmbientLight(0x5b8ec4, 0.88));
-  var key = new THREE.DirectionalLight(0xbae6fd, 1.5);
+  var key = new THREE.DirectionalLight(0xbae6fd, 1.55);
   key.position.set(12, 24, 14);
   scene.add(key);
-  var rim = new THREE.PointLight(0x0ea5e9, 2.4, 52);
+  var rim = new THREE.PointLight(0x0ea5e9, 2.5, 52);
   rim.position.set(-10, 11, -8);
   scene.add(rim);
 
@@ -2033,18 +2086,18 @@
   scene.add(complex);
 
   /* 1. Đế địa hình đồng tâm + lưới bản vẽ kỹ thuật */
-  var baseGrid = new THREE.GridHelper(30, 30, 0x1d4e80, 0x0f2744);
+  var baseGrid = new THREE.GridHelper(28, 28, 0x1d4e80, 0x0f2744);
   baseGrid.material.transparent = true;
-  baseGrid.material.opacity = 0.45;
+  baseGrid.material.opacity = 0.44;
   complex.add(baseGrid);
 
-  [4.8, 7.6, 10.6, 13.4].forEach(function (radius, idx) {
+  [4.8, 7.4, 10.2].forEach(function (radius, idx) {
     var ringGeo = new THREE.RingGeometry(radius - 0.035, radius, 80);
     ringGeo.rotateX(-Math.PI / 2);
     var ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
       color: idx === 1 ? 0x38bdf8 : 0x1e5b8e,
       transparent: true,
-      opacity: idx === 1 ? 0.58 : 0.28,
+      opacity: idx === 1 ? 0.56 : 0.28,
       side: THREE.DoubleSide
     }));
     ring.position.y = 0.03;
@@ -2054,7 +2107,7 @@
   var glassMat = new THREE.MeshPhysicalMaterial({
     color: 0x0a2240,
     emissive: 0x0369a1,
-    emissiveIntensity: 0.44,
+    emissiveIntensity: 0.45,
     roughness: 0.2,
     metalness: 0.68,
     transparent: true,
@@ -2074,8 +2127,8 @@
     if (accentFloors) {
       for (var f = 1; f <= accentFloors; f++) {
         var plate = new THREE.Mesh(
-          new THREE.BoxGeometry(w + 0.06, 0.045, d + 0.06),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 })
+          new THREE.BoxGeometry(w + 0.06, 0.04, d + 0.06),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.58 })
         );
         plate.position.set(x, (y - h / 2) + (h / (accentFloors + 1)) * f, z);
         complex.add(plate);
@@ -2095,18 +2148,25 @@
     }
   }
 
-  /* 2. Tổ hợp Tháp Ban QLDA Đa tầng */
+  /* 2. Tổ hợp Tháp Ban QLDA + Thanh giằng chéo + Lõi ánh sáng */
   addBuildingBlock(4.2, 0.35, 4.2, 0, 0.175, 0, 0, false);
   addBuildingBlock(3.2, 0.45, 3.2, 0, 0.575, 0, 0, false);
-  addBuildingBlock(2.2, 6.2, 2.2, 0, 3.9, 0, 5, true);
-  addBuildingBlock(1.4, 2.0, 1.4, 0, 8.0, 0, 1, true);
-  addBuildingBlock(2.0, 3.8, 1.8, -3.2, 1.9, 1.2, 3, true);
-  addBuildingBlock(1.9, 4.4, 1.9, 3.3, 2.2, -1.1, 3, true);
+  addBuildingBlock(2.2, 6.2, 2.2, 0, 3.9, 0, 7, true);
+  addBuildingBlock(1.4, 1.9, 1.4, 0, 7.95, 0, 2, true);
+  addBuildingBlock(2.0, 3.8, 1.8, -3.2, 1.9, 1.2, 4, true);
+  addBuildingBlock(1.9, 4.4, 1.9, 3.3, 2.2, -1.1, 4, true);
   addBuildingBlock(1.7, 2.5, 1.6, 2.6, 1.25, 2.5, 2, false);
   addBuildingBlock(3.8, 0.42, 0.72, -1.5, 3.2, 0.6, 0, false);
   addBuildingBlock(3.8, 0.42, 0.72, 1.6, 3.6, -0.5, 0, false);
 
-  /* Mặt phẳng quét Hologram di chuyển dọc trục tháp chính */
+  /* Lõi trụ ánh sáng trung tâm xuyên suốt tháp */
+  var coreBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.28, 8.6, 16),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 })
+  );
+  coreBeam.position.set(0, 4.6, 0);
+  complex.add(coreBeam);
+
   var scanRing = new THREE.Mesh(
     new THREE.RingGeometry(1.42, 1.72, 4),
     new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
@@ -2116,10 +2176,10 @@
   complex.add(scanRing);
 
   var spire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 1.5, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
-  spire.position.set(0, 9.75, 0);
+  spire.position.set(0, 9.65, 0);
   complex.add(spire);
   var beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
-  beacon.position.set(0, 10.65, 0);
+  beacon.position.set(0, 10.55, 0);
   complex.add(beacon);
 
   var dataPulse = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
@@ -2170,10 +2230,10 @@
     return nodes;
   }
 
-  var orbitNodes1 = createOrbitRing(6.3, 4.1, 0.18, 0.08, 0x38bdf8, 3, [0x38bdf8, 0x10b981, 0xbae6fd]);
-  var orbitNodes2 = createOrbitRing(5.0, 5.6, -0.32, -0.14, 0x10b981, 2, [0x10b981, 0x7dd3fc]);
+  var orbitNodes1 = createOrbitRing(6.1, 4.1, 0.18, 0.08, 0x38bdf8, 3, [0x38bdf8, 0x10b981, 0xbae6fd]);
+  var orbitNodes2 = createOrbitRing(4.9, 5.6, -0.32, -0.14, 0x10b981, 2, [0x10b981, 0x7dd3fc]);
 
-  var pCount = 150;
+  var pCount = 140;
   var pPos = new Float32Array(pCount * 3);
   for (var p = 0; p < pCount; p++) {
     pPos[p * 3] = (Math.random() - 0.5) * 26;
@@ -2184,13 +2244,12 @@
   pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
   complex.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.09, transparent: true, opacity: 0.55 })));
 
-  /* Hậu kỳ UnrealBloom tinh tế nếu tải được postprocessing */
   var composer = null;
   if (PP.EffectComposer) {
     composer = new PP.EffectComposer(renderer);
     composer.addPass(new PP.RenderPass(scene, camera));
     composer.addPass(new PP.UnrealBloomPass(
-      new THREE.Vector2(stage.clientWidth || 720, stage.clientHeight || 640),
+      new THREE.Vector2(stage.clientWidth || 720, stage.clientHeight || 580),
       0.42, 0.45, 0.72
     ));
     if (PP.OutputPass) composer.addPass(new PP.OutputPass());
@@ -2208,7 +2267,7 @@
 
   function resize() {
     var w = stage.clientWidth || 720;
-    var h = stage.clientHeight || 640;
+    var h = stage.clientHeight || 580;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -2256,10 +2315,10 @@
 
     complex.rotation.y = Math.sin(t * 0.16) * 0.24 + mx * 0.18 + scrollParallax * 0.35;
     beacon.rotation.y = t * 1.6;
-    beacon.position.y = 10.65 + Math.sin(t * 2.2) * 0.12;
+    beacon.position.y = 10.55 + Math.sin(t * 2.2) * 0.12;
     dataPulse.position.set(0, 1.2 + ((t * 2.4) % 7.5), 0);
 
-    var scanY = 4.6 + Math.sin(t * 0.9) * 3.4;
+    var scanY = 4.5 + Math.sin(t * 0.9) * 3.3;
     scanRing.position.y = scanY;
     scanRing.material.opacity = 0.25 + 0.25 * Math.cos(t * 1.8);
 
