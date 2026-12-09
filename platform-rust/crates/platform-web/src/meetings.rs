@@ -15,6 +15,7 @@
 //! .docx, thống kê, bàn giao), giao việc từ kết luận (cần module tasks trên SQLite), xuất `?format=xlsx`.
 //! Hạ tầng chưa có trong Rust nên để TODO: thông báo, audit, sự kiện `meeting.*`, đính kèm tệp.
 
+mod ext;
 pub mod series;
 
 use crate::auth::{csrf_ok, err, AuthUser};
@@ -976,6 +977,7 @@ pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/meetings/{id}/attendance", put(attendance))
         .route("/api/meetings/{id}/minutes", put(minutes))
         .route("/api/meetings/{id}/conclusions", post(conclusion_create))
+        .merge(ext::routes())
 }
 
 /// Tiện ích: routes đã gắn sẵn service (trả `Router<S>` gắn được vào gateway bất kỳ state nào).
@@ -1537,6 +1539,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
         o.insert("series".into(), Value::Null);
         o.insert("series_issue".into(), Value::Null);
     }
+    q(ext::decorate(&svc, &u, &m, &mut full).await)?;
     ok(full)
 }
 
