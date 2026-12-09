@@ -13,6 +13,7 @@
 | **Liên kết tự động** | [automation.md](automation.md) | [automation.html](../../mockups/automation.html) | Luồng Khi–Nếu–Thì trực quan, Trigger lịch/webhook, Biến mẫu an toàn, Thẻ Bot Chat, Step Inspector + Retry |
 | **Cổng ứng dụng** | [portal-workplace.md](portal-workplace.md) | [portal-workplace.html](../../mockups/portal-workplace.html) | Workplace Launcher phân nhóm, Action Hub, Command Palette, Bento `portal()` cô lập lỗi |
 | **Mục tiêu & OKR** | [goals-okr.md](goals-okr.md) | [goals-okr.html](../../mockups/goals-okr.html) | Cây căn chỉnh Ban–Phòng–Cá nhân, Confidence Check-in, Đồng bộ KR từ Tasks/Tables, Quyền xem chi tiết |
+| **Docs & Wiki** | [docs-wiki.md](docs-wiki.md) | [docs-wiki.html](../../mockups/docs-wiki.html) | Wiki cây phân cấp, Soạn thảo khối `blocks_json`, Inline comment neo khối, Snapshot & Xác nhận đọc quy chế |
 
 ## Quy ước chung trong bộ mockup
 
