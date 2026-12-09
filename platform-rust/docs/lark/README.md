@@ -10,6 +10,7 @@
 | **Cuộc họp & Lịch** | [meetings.md](meetings.md) | [meetings.html](../../mockups/meetings.html) | Lưới lịch + Find Time (Free/Busy), Chuỗi họp định kỳ (Carry-over), Live Meeting Mode (Agenda Timer + Biểu quyết + Điểm danh KPI), Xuất `.docx` NĐ 30 |
 | **Tin nhắn** | [chat.md](chat.md) | [chat.html](../../mockups/chat.html) | Hội thoại phân nhóm, Ngăn Thread song song, Tab tài nguyên ghim đầu kênh, Thẻ tương tác Duyệt nhanh / RSVP / Tạo việc, Trợ lý buổi sáng |
 | **Bảng dữ liệu** | [tables.md](tables.md) | [tables.html](../../mockups/tables.html) | Đa góc nhìn (Grid / Kanban / Gallery / Calendar / Form), Cột Link / Lookup / Rollup, Inline edit, ACL cấp cột & góc nhìn (chỉ non-PII) |
+| **Liên kết tự động** | [automation.md](automation.md) | [automation.html](../../mockups/automation.html) | Luồng Khi–Nếu–Thì trực quan, Trigger lịch/webhook, Biến mẫu an toàn, Thẻ Bot Chat, Step Inspector + Retry |
 
 ## Quy ước chung trong bộ mockup
 
