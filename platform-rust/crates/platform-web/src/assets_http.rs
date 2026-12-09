@@ -531,6 +531,240 @@ async fn src_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<
     ok(json!({ "ok": true }))
 }
 
+// ── sổ tài sản (đọc): danh sách, tra mã ───────────────────────────────────────────────────────
+const ASSET_SELECT: &str = "SELECT a.*, c.name AS category_name, c.code AS category_code, c.depreciation_rate AS cat_rate, \
+    c.useful_life_years AS cat_life, c.maintenance_months AS cat_maint, \
+    d.name AS department_name, u.full_name AS holder_name, l.name AS location_name, s.name AS source_name \
+  FROM ast_assets a \
+  LEFT JOIN ast_categories c ON c.id = a.category_id LEFT JOIN departments d ON d.id = a.department_id \
+  LEFT JOIN users u ON u.id = a.holder_id LEFT JOIN ast_locations l ON l.id = a.location_id LEFT JOIN ast_sources s ON s.id = a.source_id";
+
+fn f64_of(v: &Value, k: &str) -> Option<f64> {
+    v.get(k).and_then(|x| x.as_f64())
+}
+fn label_of(tbl: &[(&str, &str)], k: &str) -> String {
+    tbl.iter().find(|(a, _)| *a == k).map(|(_, b)| b.to_string()).unwrap_or_else(|| k.to_string())
+}
+
+/// Gắn hao mòn/giá trị còn lại + nhãn vào từng hàng (giống `decorate` của Node).
+async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64) {
+    let rule = {
+        let cfg = settings_json(svc).await;
+        cfg.get("first_year_rule").and_then(|v| v.as_str()).unwrap_or("full").to_string()
+    };
+    let mut closed: HashMap<i64, HashMap<i64, (f64, f64)>> = HashMap::new();
+    if let Ok(rs) = sqlx::query("SELECT asset_id, year, amount, accumulated FROM ast_depreciation").fetch_all(&svc.db).await {
+        use sqlx::Row;
+        for r in rs {
+            closed.entry(r.get::<i64, _>(0)).or_default().insert(r.get::<i64, _>(1), (r.get::<f64, _>(2), r.get::<f64, _>(3)));
+        }
+    }
+    let empty = HashMap::new();
+    let due = today_str();
+    for a in rows.iter_mut() {
+        let id = a.get("id").and_then(|x| x.as_i64()).unwrap_or(0);
+        let fin = crate::assets::AssetFin {
+            id,
+            original_cost: f64_of(a, "original_cost").unwrap_or(0.0),
+            rate: f64_of(a, "depreciation_rate").or_else(|| f64_of(a, "cat_rate")).unwrap_or(0.0),
+            in_use_date: a.get("in_use_date").and_then(|x| x.as_str()).map(String::from),
+            purchase_date: a.get("purchase_date").and_then(|x| x.as_str()).map(String::from),
+            decrease_date: a.get("decrease_date").and_then(|x| x.as_str()).map(String::from),
+            opening_depreciation: f64_of(a, "opening_depreciation"),
+            opening_year: a.get("opening_year").and_then(|x| x.as_i64()),
+        };
+        let sc = crate::assets::schedule(&fin, year, closed.get(&id).unwrap_or(&empty), &rule);
+        let status = a.get("status").and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let kind = a.get("kind").and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let next_m = a.get("next_maintenance_date").and_then(|x| x.as_str()).map(String::from);
+        let m = a.as_object_mut().unwrap();
+        m.insert("rate".into(), json!(sc.rate));
+        m.insert("annual_amount".into(), json!(sc.annual));
+        m.insert("accumulated".into(), json!(sc.accumulated));
+        m.insert("remaining".into(), json!(sc.remaining));
+        m.insert("amount_year".into(), json!(sc.amount_year));
+        m.insert("accumulated_begin".into(), json!(sc.accumulated_begin));
+        m.insert("value_year".into(), json!(year));
+        m.insert("status_label".into(), json!(label_of(STATUS, &status)));
+        m.insert("kind_label".into(), json!(label_of(KIND, &kind)));
+        let on_book = crate::assets::ON_BOOK.contains(&status.as_str());
+        m.insert("maintenance_due".into(), json!(next_m.map_or(false, |d| d <= due) && on_book));
+    }
+}
+
+fn int_q(q: &HashMap<String, String>, k: &str) -> Option<i64> {
+    q.get(k).and_then(|s| s.trim().parse().ok()).filter(|n: &i64| *n != 0)
+}
+
+async fn assets_list(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
+    Extension(svc): Svc,
+    AuthUser(u): AuthUser,
+    Query(q): Query<HashMap<String, String>>,
+    req: axum::extract::Request,
+) -> axum::response::Response {
+    if q.get("format").is_some() {
+        return crate::proxy::proxy_handler(axum::extract::State(st), req).await;
+    }
+    match assets_list_inner(&svc, &u, &q).await {
+        Ok(r) | Err(r) => r,
+    }
+}
+
+async fn assets_list_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<String, String>) -> Out {
+    let sc = svc.scope_of(u).await;
+    let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(format!("{ASSET_SELECT} WHERE a.deleted_at IS NULL AND "));
+    if sc.all {
+        qb.push("1=1");
+    } else {
+        qb.push("(a.holder_id = ").push_bind(u.id);
+        if !sc.dept_ids.is_empty() {
+            qb.push(" OR a.department_id IN (");
+            let mut sp = qb.separated(", ");
+            for d in &sc.dept_ids {
+                sp.push_bind(*d);
+            }
+            qb.push(")");
+        }
+        qb.push(")");
+    }
+    match q.get("scope").map(|s| s.as_str()) {
+        Some("mine") => {
+            qb.push(" AND a.holder_id = ").push_bind(u.id);
+        }
+        Some("dept") => {
+            if u.managed_dept_ids.is_empty() {
+                qb.push(" AND 0");
+            } else {
+                qb.push(" AND a.department_id IN (");
+                let mut sp = qb.separated(", ");
+                for d in &u.managed_dept_ids {
+                    sp.push_bind(*d);
+                }
+                qb.push(")");
+            }
+        }
+        _ => {}
+    }
+    let st = q.get("status").map(|s| s.as_str()).unwrap_or("");
+    if st.is_empty() || st == "active" {
+        qb.push(" AND a.status IN (");
+        let mut sp = qb.separated(", ");
+        for s in crate::assets::ON_BOOK {
+            sp.push_bind(*s);
+        }
+        qb.push(")");
+    } else if st != "all" {
+        let list: Vec<&str> = st.split(',').filter(|s| STATUS.iter().any(|(k, _)| k == s)).collect();
+        if !list.is_empty() {
+            qb.push(" AND a.status IN (");
+            let mut sp = qb.separated(", ");
+            for s in list {
+                sp.push_bind(s.to_string());
+            }
+            qb.push(")");
+        }
+    }
+    if let Some(k) = q.get("kind").filter(|k| KIND.iter().any(|(a, _)| a == k)) {
+        qb.push(" AND a.kind = ").push_bind(k.clone());
+    }
+    for (k, col) in [("category_id", "a.category_id"), ("department_id", "a.department_id"), ("location_id", "a.location_id"), ("holder_id", "a.holder_id"), ("source_id", "a.source_id")] {
+        if q.get(k).map(|s| s.as_str()) == Some("none") {
+            qb.push(format!(" AND {col} IS NULL"));
+        } else if let Some(n) = int_q(q, k) {
+            qb.push(format!(" AND {col} = ")).push_bind(n);
+        }
+    }
+    if let Some(ids) = q.get("ids").filter(|s| !s.is_empty()) {
+        let v: Vec<i64> = ids.split(',').filter_map(|x| x.trim().parse().ok()).filter(|n: &i64| *n != 0).take(2000).collect();
+        if v.is_empty() {
+            qb.push(" AND 0");
+        } else {
+            qb.push(" AND a.id IN (");
+            let mut sp = qb.separated(", ");
+            for n in v {
+                sp.push_bind(n);
+            }
+            qb.push(")");
+        }
+    }
+    if q.get("maintenance_due").map(|s| s.as_str()) == Some("1") {
+        let days = settings_json(svc).await.get("maintenance_remind_days").and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))).unwrap_or(0);
+        qb.push(" AND a.next_maintenance_date IS NOT NULL AND a.next_maintenance_date <= ").push_bind(crate::meetings::add_days(&today_str(), days));
+        qb.push(" AND a.status IN ('in_use','unused','broken')");
+    }
+    if let Some(t) = q.get("q").map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        let like = format!("%{t}%");
+        qb.push(" AND (a.code LIKE ").push_bind(like.clone());
+        for col in ["a.name", "a.serial_no", "a.spec", "a.note"] {
+            qb.push(format!(" OR {col} LIKE ")).push_bind(like.clone());
+        }
+        qb.push(")");
+    }
+    let order = match q.get("sort").map(|s| s.as_str()) {
+        Some("name") => "a.name",
+        Some("cost") => "a.original_cost DESC",
+        Some("in_use") => "a.in_use_date DESC",
+        Some("created") => "a.id DESC",
+        Some("dept") => "d.name, a.code",
+        _ => "a.code",
+    };
+    qb.push(format!(" ORDER BY {order}"));
+    let rs = qb.build().fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let mut rows: Vec<Value> = rs.iter().map(row_json).collect();
+    let year = int_q(q, "year").unwrap_or_else(|| today_str().get(..4).and_then(|y| y.parse().ok()).unwrap_or(0));
+    decorate(svc, &mut rows, year).await;
+    let page = int_q(q, "page").unwrap_or(1).max(1);
+    let size = int_q(q, "size").unwrap_or(50).clamp(1, 1000);
+    let sum = |k: &str| rows.iter().map(|a| f64_of(a, k).unwrap_or(0.0)).sum::<f64>();
+    let totals = json!({ "count": rows.len(), "quantity": sum("quantity"), "original_cost": sum("original_cost"), "accumulated": sum("accumulated"), "remaining": sum("remaining") });
+    let total = rows.len();
+    let items: Vec<Value> = rows.into_iter().skip(((page - 1) * size) as usize).take(size as usize).collect();
+    ok(json!({ "items": items, "total": total, "page": page, "size": size, "totals": totals, "year": year }))
+}
+
+/// Tầng 2: quản lý/giữ/phòng quản lý, người từng giao-nhận-báo hỏng, tổ kiểm kê.
+async fn can_view_asset(svc: &AssetService, u: &platform_core::User, a: &Value) -> bool {
+    let sc = svc.scope_of(u).await;
+    let holder = a.get("holder_id").and_then(|x| x.as_i64());
+    let dept = a.get("department_id").and_then(|x| x.as_i64());
+    if AssetService::can_view_basic(&sc, u.id, holder, dept) {
+        return true;
+    }
+    let id = a.get("id").and_then(|x| x.as_i64()).unwrap_or(0);
+    let moved: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM ast_move_items i JOIN ast_moves m ON m.id = i.move_id WHERE i.asset_id = ? AND m.deleted_at IS NULL \
+         AND (m.created_by = ? OR m.to_user_id = ? OR m.from_user_id = ? OR m.giver_id = ? OR m.receiver_id = ? OR i.from_holder_id = ?)",
+    )
+    .bind(id).bind(u.id).bind(u.id).bind(u.id).bind(u.id).bind(u.id).bind(u.id)
+    .fetch_one(&svc.db).await.unwrap_or(0);
+    if moved > 0 {
+        return true;
+    }
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM ast_audit_items it JOIN ast_audits au ON au.id = it.audit_id WHERE it.asset_id = ? AND au.deleted_at IS NULL \
+         AND (au.leader_id = ? OR au.created_by = ? OR EXISTS (SELECT 1 FROM ast_audit_members m WHERE m.audit_id = au.id AND m.user_id = ?))",
+    )
+    .bind(id).bind(u.id).bind(u.id).bind(u.id)
+    .fetch_one(&svc.db).await.unwrap_or(0)
+        > 0
+}
+
+async fn asset_lookup(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+    use crate::assets::{parse_code_input, CodeInput};
+    let input = q.get("code").cloned().unwrap_or_default();
+    let (row, shown) = match parse_code_input(&input) {
+        CodeInput::Id(id) => (sqlx::query("SELECT * FROM ast_assets WHERE id = ? AND deleted_at IS NULL").bind(id).fetch_optional(&svc.db).await, id.to_string()),
+        CodeInput::Code(c) => (sqlx::query("SELECT * FROM ast_assets WHERE upper(code) = upper(?) AND deleted_at IS NULL").bind(c.clone()).fetch_optional(&svc.db).await, c),
+        CodeInput::Empty => (Ok(None), String::new()),
+    };
+    let a = row.map_err(|e| into_resp(db_err(e)))?.map(|r| row_json(&r)).ok_or_else(|| into_resp(not_found(&format!("Không tìm thấy tài sản có mã {shown}"))))?;
+    if !can_view_asset(&svc, &u, &a).await {
+        return Err(into_resp(forbidden("Bạn không có quyền xem tài sản này")));
+    }
+    ok(json!({ "id": a["id"], "code": a["code"], "name": a["name"] }))
+}
+
 async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
     ok(settings_json(&svc).await)
 }
@@ -545,6 +779,8 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/locations/{lid}", put(loc_update).delete(loc_delete))
         .route("/api/assets/sources", get(srcs_list).post(src_create))
         .route("/api/assets/sources/{sid}", put(src_update).delete(src_delete))
+        .route("/api/assets", get(assets_list).post(crate::proxy::proxy_handler))
+        .route("/api/assets/lookup", get(asset_lookup))
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
         .layer(Extension(svc))
 }
