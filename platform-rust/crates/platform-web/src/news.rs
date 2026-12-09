@@ -235,7 +235,8 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/news", get(list).post(create))
-        .route("/api/news/{id}", get(detail))
+        .route("/api/news/{id}", get(detail).put(update_post).delete(delete_post))
+        .route("/api/news/{id}/pin", post(pin_post))
         .route("/api/news/{id}/read", post(mark_read))
         .route("/api/news/{id}/like", post(like).delete(unlike))
         .route("/api/news/categories", get(list_categories).post(create_category))
@@ -292,12 +293,14 @@ async fn list(
             "EXISTS (SELECT 1 FROM news_post_depts pd WHERE pd.post_id = p.id AND pd.department_id IN ({ph}))"
         )
     };
-    // comment_count: bảng `comments` (per-object) CHƯA port/CHƯA có trong app.db ⇒ tạm 0 (đợt sau).
+    // comment_count: đếm từ bảng `comments` dùng chung (0003_comments.sql). Rust chỉ ĐỌC để đếm;
+    // route /api/comments vẫn do Node phục vụ cho tới khi lõi comments được port.
     let sql = format!(
         "SELECT p.id, p.type, p.title, p.pinned, p.important, p.publish_at AS publish_at, \
             u.full_name AS author_name, c.name AS category_name, c.color AS category_color, \
             (SELECT count(*) FROM news_likes l WHERE l.post_id = p.id) AS like_count, \
-            0 AS comment_count, \
+            (SELECT count(*) FROM comments cm WHERE cm.entity = 'news_post' AND cm.entity_id = p.id \
+                AND cm.deleted_at IS NULL) AS comment_count, \
             EXISTS (SELECT 1 FROM news_likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked, \
             r.read_at AS read_at, r.confirmed_at AS confirmed_at \
          FROM news_posts p \
@@ -589,6 +592,247 @@ async fn unlike(
         .await
         .map_err(|_| ise())?;
     Ok(Json(json!({ "ok": true, "liked": false })).into_response())
+}
+
+#[derive(Deserialize)]
+struct UpdateReq {
+    title: Option<String>,
+    body: Option<String>,
+    category_id: Option<i64>,
+    audience: Option<String>,
+    #[serde(default)]
+    dept_ids: Option<Vec<i64>>,
+    important: Option<bool>,
+    pinned: Option<bool>,
+    allow_comments: Option<bool>,
+    status: Option<String>,
+    publish_at: Option<String>,
+}
+
+const STATUSES: &[&str] = &["draft", "published", "hidden"];
+
+/// Nạp bài để SỬA: tồn tại + chưa xóa + người này được sửa (tác giả / quản trị / quản lý Bảng tin).
+async fn load_editable(st: &AppState, user: &User, id: i64) -> Result<PostRow, Response> {
+    let p = st
+        .news
+        .get(id)
+        .await
+        .map_err(|_| ise())?
+        .ok_or_else(|| err(StatusCode::NOT_FOUND, "không tìm thấy bài"))?;
+    if !st.news.can_edit(user, &p) {
+        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền sửa bài này"));
+    }
+    Ok(p)
+}
+
+/// PUT /api/news/{id} — sửa trường lõi của bài. KHÔNG gồm kênh/bình chọn/sự kiện/duyệt (đợt sau).
+async fn update_post(
+    State(st): State<AppState>,
+    user: crate::auth::AuthUser,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+    Json(b): Json<UpdateReq>,
+) -> Result<Response, Response> {
+    let user = user.0;
+    if !csrf_ok(&headers) {
+        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+    }
+    let p = load_editable(&st, &user, id).await?;
+    let official = st.news.can_publish_official(&user);
+
+    if let Some(cid) = b.category_id {
+        let ok: Option<(i64,)> =
+            sqlx::query_as("SELECT id FROM news_categories WHERE id = ? AND deleted_at IS NULL")
+                .bind(cid)
+                .fetch_optional(&st.pg)
+                .await
+                .map_err(|_| ise())?;
+        if ok.is_none() {
+            return Err(err(StatusCode::BAD_REQUEST, "chuyên mục không tồn tại"));
+        }
+    }
+    if let Some(t) = &b.title {
+        if t.trim().is_empty() || t.trim().chars().count() > 300 {
+            return Err(err(StatusCode::BAD_REQUEST, "tiêu đề bắt buộc, tối đa 300 ký tự"));
+        }
+    }
+    // Đối tượng nhận (nếu đổi): 'depts' cần phòng hợp lệ; 'all' ⇒ xóa phòng nhận.
+    let mut new_audience: Option<&str> = None;
+    let mut new_depts: Option<Vec<i64>> = None;
+    if let Some(a) = &b.audience {
+        let a = if a == "depts" { "depts" } else { "all" };
+        new_audience = Some(a);
+        if a == "depts" {
+            let depts: Vec<i64> = b
+                .dept_ids
+                .clone()
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|d| *d > 0)
+                .collect();
+            if depts.is_empty() {
+                return Err(err(StatusCode::BAD_REQUEST, "cần chọn ít nhất một phòng nhận"));
+            }
+            let ph = depts.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+            let mut q = sqlx::query_as::<_, (i64,)>(sqlx::AssertSqlSafe(format!(
+                "SELECT id FROM departments WHERE deleted_at IS NULL AND id IN ({ph})"
+            )));
+            for d in &depts {
+                q = q.bind(*d);
+            }
+            let okd: Vec<(i64,)> = q.fetch_all(&st.pg).await.map_err(|_| ise())?;
+            if okd.len() != depts.len() {
+                return Err(err(StatusCode::BAD_REQUEST, "phòng nhận không hợp lệ"));
+            }
+            new_depts = Some(depts);
+        } else {
+            new_depts = Some(vec![]);
+        }
+    }
+
+    // Dựng UPDATE động CHỈ với trường được gửi (QueryBuilder tự ra placeholder theo dialect).
+    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+        "UPDATE news_posts SET updated_at = datetime('now','localtime'), updated_by = ",
+    );
+    qb.push_bind(user.id);
+    if let Some(t) = &b.title {
+        qb.push(", title = ").push_bind(t.trim().to_string());
+    }
+    if let Some(body) = &b.body {
+        let v = body.trim();
+        if v.is_empty() {
+            qb.push(", body = NULL");
+        } else {
+            qb.push(", body = ").push_bind(v.to_string());
+        }
+    }
+    if b.category_id.is_some() {
+        qb.push(", category_id = ").push_bind(b.category_id);
+    }
+    if let Some(a) = new_audience {
+        qb.push(", audience = ").push_bind(a.to_string());
+    }
+    if official {
+        if let Some(pin) = b.pinned {
+            qb.push(", pinned = ").push_bind(pin);
+        }
+        if let Some(imp) = b.important {
+            let v = imp && IMPORTANT_TYPES.contains(&p.type_.as_str());
+            qb.push(", important = ").push_bind(v);
+        }
+    }
+    if p.type_ != "question" {
+        if let Some(ac) = b.allow_comments {
+            qb.push(", allow_comments = ").push_bind(ac);
+        }
+    }
+    let mut final_status = p.status.clone();
+    if let Some(s) = &b.status {
+        if !STATUSES.contains(&s.as_str()) {
+            return Err(err(StatusCode::BAD_REQUEST, "trạng thái không hợp lệ"));
+        }
+        qb.push(", status = ").push_bind(s.clone());
+        final_status = s.clone();
+    }
+    if let Some(pa) = &b.publish_at {
+        qb.push(", publish_at = ").push_bind(pa.clone());
+    }
+    // Đăng mà chưa đặt giờ ⇒ đăng ngay.
+    if final_status == "published" {
+        let has_pub = b
+            .publish_at
+            .as_ref()
+            .map(|s| !s.is_empty())
+            .unwrap_or(p.publish_at.is_some());
+        if !has_pub {
+            qb.push(", publish_at = datetime('now','localtime')");
+        }
+    }
+    qb.push(" WHERE id = ")
+        .push_bind(p.id)
+        .push(" AND deleted_at IS NULL");
+
+    let mut tx = st.pg.begin().await.map_err(|_| ise())?;
+    qb.build().execute(&mut *tx).await.map_err(|_| ise())?;
+    if let Some(depts) = new_depts {
+        sqlx::query("DELETE FROM news_post_depts WHERE post_id = ?")
+            .bind(p.id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| ise())?;
+        for d in &depts {
+            sqlx::query(
+                "INSERT INTO news_post_depts (post_id, department_id) VALUES (?, ?) \
+                 ON CONFLICT DO NOTHING",
+            )
+            .bind(p.id)
+            .bind(*d)
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| ise())?;
+        }
+    }
+    tx.commit().await.map_err(|_| ise())?;
+    Ok(Json(json!({ "ok": true, "status": final_status })).into_response())
+}
+
+/// DELETE /api/news/{id} — xóa mềm (vào thùng rác 30 ngày). news_posts không có cột deleted_by.
+async fn delete_post(
+    State(st): State<AppState>,
+    user: crate::auth::AuthUser,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, Response> {
+    let user = user.0;
+    if !csrf_ok(&headers) {
+        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+    }
+    let p = load_editable(&st, &user, id).await?;
+    sqlx::query(
+        "UPDATE news_posts SET deleted_at = datetime('now','localtime'), \
+         updated_by = ?, updated_at = datetime('now','localtime') WHERE id = ?",
+    )
+    .bind(user.id)
+    .bind(p.id)
+    .execute(&st.pg)
+    .await
+    .map_err(|_| ise())?;
+    Ok(Json(json!({ "ok": true, "trash_days": 30 })).into_response())
+}
+
+#[derive(Deserialize)]
+struct PinReq {
+    #[serde(default)]
+    pinned: bool,
+}
+
+/// POST /api/news/{id}/pin — ghim / bỏ ghim (cần quyền đăng tin chính thức).
+async fn pin_post(
+    State(st): State<AppState>,
+    user: crate::auth::AuthUser,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+    Json(b): Json<PinReq>,
+) -> Result<Response, Response> {
+    let user = user.0;
+    if !csrf_ok(&headers) {
+        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+    }
+    let p = load_editable(&st, &user, id).await?;
+    if !st.news.can_publish_official(&user) {
+        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền ghim bài"));
+    }
+    sqlx::query(
+        "UPDATE news_posts SET pinned = ?, updated_by = ?, \
+         updated_at = datetime('now','localtime') WHERE id = ?",
+    )
+    .bind(b.pinned)
+    .bind(user.id)
+    .bind(p.id)
+    .execute(&st.pg)
+    .await
+    .map_err(|_| ise())?;
+    Ok(Json(json!({ "ok": true, "pinned": b.pinned })).into_response())
 }
 
 /// GET /api/news/categories — danh sách chuyên mục kèm số bài.
