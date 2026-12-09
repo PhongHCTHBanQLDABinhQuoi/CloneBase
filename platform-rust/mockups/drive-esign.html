@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho tài liệu &amp; Ký điện tử (Lark Drive &amp; E-Sign) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s3); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; min-height: 40px; transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 600;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s5) var(--s6);
+      display: flex; flex-direction: column; gap: var(--s4);
+      max-width: 1440px; width: 100%;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3);
+    }
+
+    .view-tabs {
+      display: flex; align-items: center; gap: var(--s2);
+      border-bottom: 1px solid var(--border); padding-bottom: var(--s2); flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 14px; border-radius: var(--r-sm); border: 1px solid transparent;
+      background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--accent); border-color: var(--border); box-shadow: var(--sh-1); }
+
+    /* Drive 3-pane */
+    .drive-layout {
+      display: grid; grid-template-columns: 230px minmax(0, 1fr) 310px;
+      gap: var(--s4); align-items: start;
+    }
+    .folder-btn {
+      width: 100%; text-align: left; border: none; background: transparent;
+      padding: 8px 10px; border-radius: var(--r-sm); font-size: 13px;
+      font-weight: 500; color: var(--ink-soft); cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .folder-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .folder-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+    .quota-bar { height: 6px; width: 100%; background: var(--border); border-radius: var(--r-pill); overflow: hidden; margin-top: 6px; }
+    .quota-fill { height: 100%; width: 42%; background: var(--accent); }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data-table th, table.data-table td {
+      padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left;
+    }
+    table.data-table th { background: var(--surface-2); font-size: 12px; color: var(--ink-soft); }
+    table.data-table tr:last-child td { border-bottom: none; }
+
+    /* E-Sign PDF Canvas */
+    .esign-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--s4); align-items: start; }
+    .pdf-page {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--r-sm); padding: var(--s6); min-height: 460px;
+      box-shadow: var(--sh-2); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .sig-slots {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s6);
+    }
+    .sig-box {
+      border: 2px dashed var(--accent); border-radius: var(--r-sm);
+      background: var(--accent-soft); padding: var(--s3); text-align: center; font-size: 12.5px;
+    }
+    .sig-box.signed { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
+    .qr-box {
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      background: var(--surface-2); padding: var(--s3); text-align: center; font-size: 12px;
+    }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1120px) {
+      .drive-layout, .esign-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .sig-slots { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Tài liệu &amp; Ký số</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="portal-workplace.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Workplace</span>
+          </a>
+          <a class="nav-item active" href="drive-esign.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span>Drive &amp; E-Sign</span>
+          </a>
+          <a class="nav-item" href="docs-wiki.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Wiki &amp; Docs</span>
+          </a>
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Kho tài liệu &amp; Ký điện tử nội bộ</h1>
+          <span class="badge accent">Lark Drive &amp; E-Sign</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn secondary" id="btn-batch-sign">Ký hàng loạt (2)</button>
+          <button type="button" class="btn" id="btn-upload">+ Tải tệp lên Drive</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="drive">Kho tài liệu dùng chung (Drive)</button>
+          <button type="button" class="tab-btn" data-tab="esign">Trình ký &amp; Đặt vị trí chữ ký PDF (E-Sign)</button>
+        </div>
+
+        <!-- TAB 1: DRIVE -->
+        <section id="panel-drive" class="drive-layout">
+          <div class="card" style="padding:var(--s4)">
+            <div class="section-label">Thư mục lưu trữ</div>
+            <button type="button" class="folder-btn active" data-folder="Hồ sơ Ban QLDA">Hồ sơ Ban QLDA</button>
+            <button type="button" class="folder-btn" data-folder="Tài liệu Phòng HCTH">Tài liệu Phòng HCTH</button>
+            <button type="button" class="folder-btn" data-folder="Biên bản Nghiệm thu">Biên bản Nghiệm thu</button>
+            <button type="button" class="folder-btn" data-folder="Thùng rác">Thùng rác</button>
+            <div style="margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--border)">
+              <div style="font-size:12px;color:var(--ink-soft)">Hạn mức dung lượng: <strong class="mono">4.2 / 10 GB</strong></div>
+              <div class="quota-bar"><div class="quota-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:var(--s4)">
+            <div class="section-label" id="folder-title">Tệp trong: Hồ sơ Ban QLDA</div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tên tệp</th>
+                    <th>Phiên bản</th>
+                    <th>Trạng thái ký</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>To_trinh_ke_hoach_Q4.pdf</strong></td>
+                    <td class="mono">v2</td>
+                    <td><span class="badge warn">Đang E-Sign · Khóa xóa</span></td>
+                    <td><button type="button" class="btn secondary sm" data-open-esign="1">Mở ký số</button></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Mau_bien_ban_ban_giao.docx</strong></td>
+                    <td class="mono">v1</td>
+                    <td><span class="badge neutral">Chưa trình ký</span></td>
+                    <td><button type="button" class="btn secondary sm" data-send-sign="1">Gửi E-Sign</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="padding:var(--s4)">
+            <div class="section-label">Chi tiết &amp; Phiên bản</div>
+            <div style="font-weight:700">To_trinh_ke_hoach_Q4.pdf</div>
+            <div style="font-size:12.5px;color:var(--ink-soft);margin-top:4px">
+              Tệp đang nằm trong quy trình ký điện tử nội bộ. Hệ thống tự khóa thao tác xóa hoặc ghi đè (kể cả với quản trị viên).
+            </div>
+            <div style="margin-top:var(--s3);display:flex;flex-direction:column;gap:6px;font-size:12.5px">
+              <div class="badge ok">v2 · 09/12/2026 (Hiện hành · Khóa)</div>
+              <div class="badge neutral">v1 · 08/12/2026 (Bản nháp)</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: E-SIGN -->
+        <section id="panel-esign" class="esign-layout hidden">
+          <div class="card">
+            <div class="section-label">Luồng ký tuần tự (E-Sign nội bộ)</div>
+            <div style="display:flex;flex-direction:column;gap:var(--s2)">
+              <div style="padding:var(--s3);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--ok-soft)">
+                <strong>1. Ký nháy · Trưởng phòng HCTH</strong>
+                <div style="font-size:12px">Đã ký lúc 09:30 · Chữ ký nội bộ</div>
+              </div>
+              <div style="padding:var(--s3);border:1px solid var(--accent);border-radius:var(--r-sm);background:var(--accent-soft)">
+                <strong>2. Ký duyệt · Phó Giám đốc</strong>
+                <div style="font-size:12px">Đang chờ ký ở trang 1 (Khung 2)</div>
+              </div>
+            </div>
+            <div style="margin-top:var(--s4);display:flex;flex-direction:column;gap:var(--s2)">
+              <button type="button" class="btn" id="btn-sign-now">Thực hiện ký điện tử (Nội bộ)</button>
+              <button type="button" class="btn secondary" id="btn-cert">Xem biên bản &amp; Mã QR</button>
+            </div>
+          </div>
+
+          <div class="pdf-page">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:var(--s2)">
+                <strong class="mono">Trang 1 / 1 · To_trinh_ke_hoach_Q4.pdf</strong>
+                <span class="badge info">Chữ ký nội bộ + QR xác minh</span>
+              </div>
+              <h3 style="text-align:center;margin:var(--s5) 0 var(--s2)">TỜ TRÌNH KẾ HOẠCH TRIỂN KHAI QUÝ IV/2026</h3>
+              <p style="font-size:13px;color:var(--ink-soft)">
+                (Khung xem trước vị trí đặt chữ ký số nội bộ và mã QR kiểm tra tính toàn vẹn văn bản sau khi đóng dấu SHA-256.)
+              </p>
+            </div>
+            <div class="sig-slots">
+              <div class="sig-box signed" id="slot-1">
+                <strong>Ký nháy (HCTH)</strong>
+                <div style="font-size:11.5px;margin-top:4px">Đã ký · 09/12 09:30</div>
+              </div>
+              <div class="sig-box" id="slot-2">
+                <strong>Ký duyệt (Lãnh đạo)</strong>
+                <div style="font-size:11.5px;margin-top:4px">Vị trí đặt chữ ký chính</div>
+              </div>
+              <div class="qr-box">
+                <strong class="mono">QR XÁC MINH</strong>
+                <div style="font-size:11px;color:var(--ink-soft);margin-top:4px">Mã: <span class="mono">ES-2026-881</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Drive + E-Sign)</div>
+          <ul class="proposal-list">
+            <li><strong>Khung đặt chữ ký PDF:</strong> <code>.pdf-page</code>, <code>.sig-box</code> (nét đứt chờ đặt / nét liền xanh khi đã ký) và <code>.qr-box</code>.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      const driveP = document.getElementById('panel-drive');
+      const esignP = document.getElementById('panel-esign');
+      function switchTab(name) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+        driveP.classList.toggle('hidden', name !== 'drive');
+        esignP.classList.toggle('hidden', name !== 'esign');
+      }
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('[data-open-esign]').forEach(b => b.addEventListener('click', () => switchTab('esign')));
+      document.querySelectorAll('[data-send-sign]').forEach(b => b.addEventListener('click', () => showToast('Đã khởi tạo hồ sơ trình ký và khóa xóa tệp nguồn')));
+
+      document.querySelectorAll('.folder-btn').forEach(f => {
+        f.addEventListener('click', () => {
+          document.querySelectorAll('.folder-btn').forEach(x => x.classList.remove('active'));
+          f.classList.add('active');
+          document.getElementById('folder-title').textContent = 'Tệp trong: ' + f.dataset.folder;
+        });
+      });
+
+      document.getElementById('btn-sign-now').addEventListener('click', () => {
+        const s2 = document.getElementById('slot-2');
+        s2.classList.add('signed');
+        s2.innerHTML = '<strong>Ký duyệt (Lãnh đạo)</strong><div style="font-size:11.5px;margin-top:4px">Đã ký &amp; Đóng dấu QR</div>';
+        showToast('Đã ký điện tử nội bộ và sinh mã xác minh SHA-256');
+      });
+      document.getElementById('btn-batch-sign').addEventListener('click', () => showToast('Mở hộp thoại ký hàng loạt 2 văn bản chờ ký'));
+      document.getElementById('btn-upload').addEventListener('click', () => showToast('Chọn tệp tải lên Drive (kiểm tra magic-byte tại backend)'));
+      document.getElementById('btn-cert').addEventListener('click', () => showToast('Hiển thị Biên bản ký và liên kết tra cứu mã QR'));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần .pdf-page, .sig-box, .qr-box và .quota-bar.
+-->
