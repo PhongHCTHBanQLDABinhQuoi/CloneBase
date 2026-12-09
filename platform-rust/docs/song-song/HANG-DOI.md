@@ -61,5 +61,5 @@ chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** ch�
 - [x] **portal / workplace** (cổng ứng dụng kiểu Lark) — đặc tả + mockup
 - [x] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup
 - [x] **docs / wiki** (soạn thảo cộng tác + wiki cây kiểu Lark Docs) — đặc tả + mockup
-- [~] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup (đang làm — Antigravity)
-- [ ] **drive + esign** (tệp + ký số) — đặc tả + mockup
+- [x] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup
+- [~] **drive + esign** (tệp + ký số) — đặc tả + mockup (đang làm — Antigravity)
