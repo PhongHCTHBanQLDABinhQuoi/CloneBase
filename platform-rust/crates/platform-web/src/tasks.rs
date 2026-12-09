@@ -6,6 +6,8 @@
 //! NỢ: routes `/api/tasks/*` (danh sách, chi tiết, sửa, trạng thái start/progress/submit/approve/return/cancel/reopen,
 //! gia hạn, checklist, dự án, cột, mốc, báo cáo), ext (nhãn, trường tùy chỉnh, Gantt, nhập/xuất), lặp lại, thông báo, nhắc hạn.
 
+mod http;
+pub use http::{code_of, parse_code, routes_with};
 use platform_core::{PgPool, User};
 use sqlx::Row;
 
@@ -179,6 +181,10 @@ impl TaskService {
     }
     pub async fn can_work(&self, u: &User, t: &Task) -> bool {
         t.assignee_id == Some(u.id) || self.can_manage(u, t).await
+    }
+    pub async fn is_collaborator(&self, u: &User, t: &Task) -> bool {
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM task_participants WHERE task_id = ? AND user_id = ? AND role = 'collaborator'").bind(t.id).bind(u.id).fetch_one(&self.db).await.unwrap_or(0);
+        n > 0
     }
     pub async fn hist(&self, task_id: i64, user_id: i64, action: &str, text: &str) {
         let _ = sqlx::query(sqlx::AssertSqlSafe(format!("INSERT INTO task_history (task_id, user_id, action, text, created_at) VALUES (?, ?, ?, ?, {NOW})"))).bind(task_id).bind(user_id).bind(action).bind(text).execute(&self.db).await;

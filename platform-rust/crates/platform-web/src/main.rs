@@ -120,6 +120,10 @@ async fn main() -> anyhow::Result<()> {
     // Lane B — module bật theo PORTED_MODULES (chỉ khi đã phủ ĐỦ tuyến + contract 100% qua cổng).
     let meetings_svc = meetings::MeetingService::new(pg.clone());
     let goals_svc = goals::GoalService::new(pg.clone());
+    let tasks_svc = tasks::TaskService::new(pg.clone());
+    if cfg.is_ported("tasks") {
+        tasks::seed_perms(&pg).await?;
+    }
     if cfg.is_ported("goals") {
         goals::seed_perms(&pg).await?;
     }
@@ -189,6 +193,25 @@ async fn main() -> anyhow::Result<()> {
             .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+    }
+    if cfg.is_ported("tasks") {
+        // Tuyến đơn-đoạn của Node chưa port phải đi thẳng sang Node (nếu không `{id}` nuốt / 405).
+        app = app.merge(tasks::routes_with(tasks_svc, state.clone()));
+        app = app
+            .route("/api/tasks/config", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/deps", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/hours-report", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/labels", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/matrix", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/milestones", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/projects", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/recurring", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/report", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/team", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/templates", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/views", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/bulk", axum::routing::any(proxy::proxy_handler))
+            .route("/api/tasks/import", axum::routing::any(proxy::proxy_handler));
     }
     if cfg.is_ported("goals") {
         // Tuyến đơn-đoạn của ext Node (chưa port) phải đi thẳng sang Node, nếu không `{id}` nuốt/405.
