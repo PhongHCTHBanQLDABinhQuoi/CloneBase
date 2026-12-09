@@ -235,6 +235,47 @@
           </div>
         </div>
       </section>
+
+      <!-- ĐỀ XUẤT – PHÊ DUYỆT -->
+      <section id="view-requests" class="hide">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <div class="card-h"><h2>Lập đề xuất</h2></div>
+              <label>Loại đề xuất</label>
+              <select id="rType" onchange="renderReqFields()"></select>
+              <label>Tiêu đề</label>
+              <input id="rTitle" placeholder="Tiêu đề đề xuất" />
+              <div id="rFields"></div>
+              <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" onclick="createReq(true)">Gửi duyệt</button>
+                <button class="btn secondary" onclick="createReq(false)">Lưu nháp</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Loại đề xuất</h2><span class="faint">cần requests.types.manage</span></div>
+              <p class="faint" style="margin:0 0 10px">Tạo nhanh một loại mẫu (mua sắm VPP, duyệt 2 bước: Trưởng phòng → Giám đốc) để thử.</p>
+              <button class="btn secondary" onclick="seedReqType()">Tạo loại mẫu</button>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-h"><h2>Đề xuất</h2>
+                <div class="tools">
+                  <select id="rScope" class="sm" style="width:auto;padding:5px 9px;font-size:13px" onchange="loadReqs()">
+                    <option value="mine">Của tôi</option>
+                    <option value="todo">Chờ tôi duyệt</option>
+                    <option value="follow">Tôi theo dõi</option>
+                    <option value="draft">Nháp của tôi</option>
+                  </select>
+                  <button class="btn ghost sm" onclick="loadReqs()">Tải lại</button>
+                </div>
+              </div>
+              <div id="reqlist"><p class="empty">Đang tải…</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 </div>
@@ -253,6 +294,7 @@ const P = {
   pin:'<path d="M12 17v5M9 10.76V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4.76l2 3.24H7z"/>',
   like:'<path d="M7 10v11M14 4l-2 6h6a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 16.7 21H7V10l4-7a1.6 1.6 0 0 1 3 1z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  send:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22V3"/>',
   building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
@@ -271,12 +313,13 @@ function dd(s){ if(!s) return ''; return s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.sl
 const NAV = [
   { id:'news', icon:'newspaper', label:'Bảng tin' },
   { id:'tasks', icon:'tasks', label:'Công việc' },
+  { id:'requests', icon:'send', label:'Đề xuất' },
 ];
 const SOON = [
   { icon:'file', label:'Văn thư' }, { icon:'calendar', label:'Cuộc họp' },
   { icon:'users', label:'Nhân sự' }, { icon:'chart', label:'KPI' },
 ];
-const TITLES = { news:'Bảng tin', tasks:'Công việc' };
+const TITLES = { news:'Bảng tin', tasks:'Công việc', requests:'Đề xuất – Phê duyệt' };
 
 function login(){ doLogin(); }
 async function doLogin(){
@@ -306,8 +349,10 @@ function go(v){
   document.getElementById('pageTitle').textContent = TITLES[v]||'';
   document.getElementById('view-news').classList.toggle('hide', v!=='news');
   document.getElementById('view-tasks').classList.toggle('hide', v!=='tasks');
+  document.getElementById('view-requests').classList.toggle('hide', v!=='requests');
   if(v==='news'){ loadCats(); loadFeed(); }
   if(v==='tasks'){ loadUsers(); loadProjects(); loadTasks(); }
+  if(v==='requests'){ loadReqTypes(); loadReqs(); }
 }
 
 /* ===================== BẢNG TIN ===================== */
@@ -456,6 +501,94 @@ async function tApprove(id){ await tAct(id,'approve',{quality:'dat',note:'Đạt
 async function tReturn(id){ const n=window.prompt?window.prompt('Lý do trả lại:',''):''; if(!n||!n.trim())return; await tAct(id,'return',{note:n}); }
 async function tCancel(id){ const n=window.prompt?window.prompt('Lý do hủy:',''):''; if(!n||!n.trim())return; await tAct(id,'cancel',{note:n}); }
 async function tCheck(cid,done){ await api('PUT','/api/tasks/checklist/'+cid,{done}); toast(done?'Đã đánh dấu xong':'Bỏ đánh dấu'); }
+
+/* ===================== ĐỀ XUẤT – PHÊ DUYỆT ===================== */
+const RSTATUS={ draft:['Nháp','todo'], pending:['Chờ duyệt','review'], approved:['Đã duyệt','done'], rejected:['Từ chối','cancelled'], returned:['Trả lại bổ sung','doing'], cancelled:['Đã hủy','cancelled'] };
+function rChip(s){ const m=RSTATUS[s]||[s,'todo']; return `<span class="chip ${m[1]}">${m[0]}</span>`; }
+let REQTYPES=[];
+async function loadReqTypes(){
+  const j=await (await api('GET','/api/requests/types')).json();
+  REQTYPES=j.types||[];
+  const sel=document.getElementById('rType');
+  sel.innerHTML = REQTYPES.length ? REQTYPES.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('') : '<option value="">(chưa có loại — bấm “Tạo loại mẫu”)</option>';
+  renderReqFields();
+}
+function curType(){ return REQTYPES.find(t=>String(t.id)===String(document.getElementById('rType').value)); }
+function renderReqFields(){
+  const t=curType(); const box=document.getElementById('rFields');
+  if(!t){ box.innerHTML=''; return; }
+  box.innerHTML=(t.fields||[]).map(f=>{
+    const req=f.required?' <span style="color:var(--danger)">*</span>':'';
+    let input;
+    if(f.type==='textarea') input=`<textarea data-k="${f.key}" placeholder="${esc(f.label)}"></textarea>`;
+    else if(f.type==='select') input=`<select data-k="${f.key}">${(f.options||[]).map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+    else { const tp=f.type==='number'?'number':(f.type==='date'?'date':'text'); input=`<input type="${tp}" data-k="${f.key}" placeholder="${esc(f.label)}">`; }
+    return `<label>${esc(f.label)}${req}</label>${input}`;
+  }).join('');
+}
+function collectReqData(){
+  const d={}; document.querySelectorAll('#rFields [data-k]').forEach(el=>{ let v=el.value; if(el.type==='number'&&v!=='') v=Number(v); if(v!=='') d[el.dataset.k]=v; }); return d;
+}
+async function seedReqType(){
+  const r=await api('POST','/api/requests/types/seed-sample'); const j=await r.json();
+  if(!r.ok){ toast(j.error||'Cần quyền quản lý loại đề xuất'); return; }
+  toast(j.created?'Đã tạo loại mẫu':'Loại mẫu đã có sẵn'); loadReqTypes();
+}
+async function createReq(sendNow){
+  const t=curType(); if(!t){ toast('Chưa có loại đề xuất — tạo loại mẫu trước'); return; }
+  const body={ type_id:t.id, title:document.getElementById('rTitle').value, data:collectReqData() };
+  const r=await api('POST','/api/requests',body); const j=await r.json();
+  if(!r.ok){ toast(j.error); return; }
+  if(sendNow){ const s=await api('POST','/api/requests/'+j.id+'/submit'); const sj=await s.json(); if(!s.ok){ toast(sj.error); loadReqs(); return; } toast('Đã gửi '+(sj.code||'')); }
+  else toast('Đã lưu nháp');
+  document.getElementById('rTitle').value=''; renderReqFields(); loadReqs();
+}
+async function loadReqs(){
+  const scope=document.getElementById('rScope').value;
+  const j=await (await api('GET','/api/requests?scope='+scope)).json();
+  const el=document.getElementById('reqlist'); const rs=j.requests||[];
+  if(!rs.length){ el.innerHTML='<p class="empty">Không có đề xuất.</p>'; return; }
+  el.innerHTML=rs.map(r=>`
+    <div class="item">
+      <div class="meta"><span class="mono">${r.code||'Nháp'}</span> ${rChip(r.status)} ${r.urgent?'<span class="chip danger">Khẩn</span>':''} ${r.type_name?`<span class="chip">${esc(r.type_name)}</span>`:''}</div>
+      <h3>${esc(r.title)}</h3>
+      <div class="meta">Người đề xuất: ${esc(r.requester_name||'—')}${r.current_approvers?' · Chờ: '+esc(r.current_approvers):''}${r.department_name?' · '+esc(r.department_name):''}</div>
+      <div class="acts"><button class="btn secondary sm" onclick="viewReq(${r.id})">Xem / thao tác</button></div>
+      <div id="rd-${r.id}"></div>
+    </div>`).join('');
+}
+const RSTEP={ waiting:'Chưa đến lượt', pending:'Đang chờ', approved:'Đã duyệt', rejected:'Từ chối', returned:'Trả lại', skipped:'Bỏ qua', cancelled:'Không thực hiện' };
+function rStepCls(s){ return s==='approved'?'done':(s==='pending'?'review':((s==='rejected'||s==='cancelled')?'cancelled':(s==='returned'?'doing':'todo'))); }
+async function viewReq(id){
+  const box=document.getElementById('rd-'+id);
+  if(box.dataset.open==='1'){ box.innerHTML=''; box.dataset.open='0'; return; }
+  const r=await (await api('GET','/api/requests/'+id)).json(); const p=r.perm||{};
+  const dataRows=(r.fields||[]).filter(f=>r.data&&r.data[f.key]!=null&&r.data[f.key]!=='').map(f=>`<div><span class="faint">${esc(f.label)}:</span> ${esc(String(r.data[f.key]))}</div>`).join('');
+  const steps=(r.steps||[]).map(s=>`<div class="hist">Bước ${s.step_no}. ${esc(s.name)} — <span class="chip ${rStepCls(s.status)}">${RSTEP[s.status]||s.status}</span>${s.pending_names?' · chờ: '+esc(s.pending_names):(s.approver_names?' · '+esc(s.approver_names):'')}</div>`).join('');
+  const hist=(r.history||[]).map(h=>`<div class="hist">${dt(h.created_at)} · ${esc(h.user_name||'Hệ thống')}: ${esc(h.text||'')}</div>`).join('');
+  let acts=[];
+  if(p.edit) acts.push(`<button class="btn sm" onclick="rSubmit(${id})">Gửi duyệt</button>`);
+  if(p.act){ acts.push(`<button class="btn ok sm" onclick="rAct(${id},'approve')">Duyệt</button>`); acts.push(`<button class="btn warn sm" onclick="rAct(${id},'return')">Trả lại</button>`); acts.push(`<button class="btn danger sm" onclick="rAct(${id},'reject')">Từ chối</button>`); }
+  if(p.cancel) acts.push(`<button class="btn ghost sm" onclick="rAct(${id},'cancel')">Hủy</button>`);
+  box.innerHTML=`<div class="detail">
+    ${dataRows?`<div style="margin-bottom:8px">${dataRows}</div>`:''}
+    ${r.decided_note?`<div class="muted" style="margin-bottom:6px"><b>Ý kiến gần nhất:</b> ${esc(r.decided_note)}</div>`:''}
+    <div class="faint" style="margin:6px 0 2px">Luồng duyệt</div>${steps||'<div class="hist">(không có bước)</div>'}
+    <div class="acts">${acts.join('')||'<span class="faint">Không có thao tác khả dụng ở bước này</span>'}</div>
+    <div class="faint" style="margin:10px 0 2px">Lịch sử</div>${hist}
+  </div>`; box.dataset.open='1';
+}
+async function rSubmit(id){ const r=await api('POST','/api/requests/'+id+'/submit'); const j=await r.json(); if(!r.ok){ toast(j.error); return; } toast('Đã gửi '+(j.code||'')); const b=document.getElementById('rd-'+id); if(b)b.dataset.open='0'; loadReqs(); }
+async function rAct(id,action){
+  let body={};
+  if(action==='approve'){ const n=window.prompt?window.prompt('Ý kiến duyệt (có thể bỏ trống):',''):''; body={note:n||''}; }
+  if(action==='return'){ const n=window.prompt?window.prompt('Nội dung cần bổ sung:',''):''; if(!n||!n.trim())return; body={note:n}; }
+  if(action==='reject'){ const n=window.prompt?window.prompt('Lý do từ chối:',''):''; if(!n||!n.trim())return; body={note:n}; }
+  if(action==='cancel'){ const n=window.prompt?window.prompt('Lý do hủy (tùy chọn):',''):''; body={note:n||''}; }
+  const r=await api('POST','/api/requests/'+id+'/'+action,body); const j=await r.json();
+  if(!r.ok){ toast(j.error||'Lỗi'); return; }
+  toast('Đã cập nhật'); const b=document.getElementById('rd-'+id); if(b)b.dataset.open='0'; loadReqs();
+}
 
 /* Tự nạp nếu đã có phiên */
 document.getElementById('loginLogo').innerHTML = svg('building');

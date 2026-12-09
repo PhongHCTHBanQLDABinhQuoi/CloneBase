@@ -17,6 +17,7 @@ use std::sync::Arc;
 mod auth;
 mod news;
 mod proxy;
+mod requests;
 mod tasks;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
@@ -34,6 +35,8 @@ pub struct AppState {
     pub news: news::NewsService,
     /// Service module Công việc.
     pub tasks: tasks::TaskService,
+    /// Service module Đề xuất – Phê duyệt.
+    pub requests: requests::RequestService,
     /// Sổ đăng ký thực thể per-object (file/comment). Mỗi module tự đăng ký loại của mình.
     pub entities: Arc<EntityRegistry>,
 }
@@ -62,6 +65,8 @@ async fn main() -> anyhow::Result<()> {
     news::seed_perms(&pg).await?;
     tracing::info!("gieo quyền module tasks...");
     tasks::seed_perms(&pg).await?;
+    tracing::info!("gieo quyền module requests...");
+    requests::seed_perms(&pg).await?;
 
     // Tạo admin đầu tiên nếu chưa có — ghi mật khẩu ra file MỘT LẦN (KHÔNG log mật khẩu).
     match platform_core::bootstrap::ensure_admin(&pg).await? {
@@ -90,6 +95,7 @@ async fn main() -> anyhow::Result<()> {
     // Service module + sổ thực thể (mỗi module đăng ký loại của mình để per-object authz file/comment).
     let news_svc = news::NewsService::new(pg.clone());
     let tasks_svc = tasks::TaskService::new(pg.clone());
+    let requests_svc = requests::RequestService::new(pg.clone());
     let mut registry = EntityRegistry::new();
     registry.register(
         "news_post",
@@ -100,6 +106,10 @@ async fn main() -> anyhow::Result<()> {
         "task_project",
         Arc::new(tasks::TaskProjectEntity::new(tasks_svc.clone())),
     );
+    registry.register(
+        "request",
+        Arc::new(requests::RequestEntity::new(requests_svc.clone())),
+    );
 
     let state = AppState {
         pg,
@@ -109,6 +119,7 @@ async fn main() -> anyhow::Result<()> {
         node_upstream: cfg.node_upstream.clone(),
         news: news_svc,
         tasks: tasks_svc,
+        requests: requests_svc,
         entities: Arc::new(registry),
     };
     if state.node_upstream.is_empty() {
@@ -138,6 +149,8 @@ async fn main() -> anyhow::Result<()> {
         .merge(news::routes())
         // Module Công việc (đã port sang Rust).
         .merge(tasks::routes())
+        // Module Đề xuất – Phê duyệt (đã port sang Rust).
+        .merge(requests::routes())
         .fallback(proxy::proxy_handler)
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(
