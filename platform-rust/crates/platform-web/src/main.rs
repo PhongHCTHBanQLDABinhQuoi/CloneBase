@@ -15,6 +15,8 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 mod auth;
+mod booking;
+mod meetings;
 mod proxy;
 // A1 (chuyển SQLite): TẠM TẮT module cho đến khi neo lại theo lược đồ Node (docs/02-CHUYEN-SQLITE.md A4).
 // Chúng còn SQL PostgreSQL (`= ANY($n)`, `$n`, hàm PG) nên không biên dịch/chạy trên SQLite.
@@ -101,7 +103,19 @@ async fn main() -> anyhow::Result<()> {
 
     // A1: sổ thực thể để TRỐNG (module tạm tắt). Mỗi module sẽ đăng ký lại loại của mình khi neo
     // theo lược đồ Node (A4) để bật per-object authz file/comment.
-    let registry = EntityRegistry::new();
+    let mut registry = EntityRegistry::new();
+
+    // Lane B — module bật theo PORTED_MODULES (chỉ khi đã phủ ĐỦ tuyến + contract 100% qua cổng).
+    let meetings_svc = meetings::MeetingService::new(pg.clone());
+    let booking_svc = booking::BookingService::new(pg.clone());
+    if cfg.is_ported("meetings") {
+        meetings::seed_perms(&pg).await?;
+        registry.register("meeting", Arc::new(meetings::MeetingEntity::new(meetings_svc.clone())));
+    }
+    if cfg.is_ported("booking") {
+        booking::seed_perms(&pg).await?;
+        registry.register("booking", Arc::new(booking::BookingEntity::new(booking_svc.clone())));
+    }
 
     let state = AppState {
         pg,
@@ -138,7 +152,21 @@ async fn main() -> anyhow::Result<()> {
     // A1 (chuyển SQLite): module TẠM TẮT nên KHÔNG mount route module nào — mọi `/api/<module>/*` rơi
     // xuống fallback → proxy sang Node. Khi neo lại từng module theo lược đồ Node (A4) sẽ mount lại theo
     // `PORTED_MODULES` (cơ chế gating đã có ở Config::is_ported). Hiện `cfg.ported_modules` không dùng tới.
-    let _ = &cfg.ported_modules;
+    let mut app = app;
+    if cfg.is_ported("meetings") {
+        // Tuyến đơn-đoạn Node còn (chưa port) phải đi thẳng sang Node, nếu không `{id}` nuốt (GET) hoặc 405 (POST).
+        app = app
+            .merge(meetings::routes_with::<AppState>(meetings_svc))
+            .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
+            .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
+            .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+    }
+    if cfg.is_ported("booking") {
+        app = app
+            .merge(booking::routes_with::<AppState>(booking_svc))
+            .route("/api/booking/rules", axum::routing::any(proxy::proxy_handler))
+            .route("/api/booking/bookings/batch", axum::routing::any(proxy::proxy_handler));
+    }
 
     let app = app
         .fallback(proxy::proxy_handler)
