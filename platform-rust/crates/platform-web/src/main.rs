@@ -130,7 +130,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Route gateway TỰ phục vụ; mọi route khác (chưa port) rơi vào fallback → proxy sang Node.
     // Dùng path tuyệt đối (KHÔNG nest) để `/api/<module-chưa-port>` lọt xuống fallback thay vì 404.
-    let app = Router::new()
+    let mut app = Router::new()
         .route("/health", get(health))
         .route("/api/auth/login", post(auth::login))
         .route("/api/auth/logout", post(auth::logout))
@@ -144,13 +144,26 @@ async fn main() -> anyhow::Result<()> {
         // đăng nhập + bấm thử module Bảng tin trên trình duyệt. Phục vụ cả ở `/` để tránh rơi
         // vào proxy (Node chưa chạy) khi mở trang gốc — DEMO: thực tế `/` sẽ proxy SPA Node.
         .route("/", get(demo_page))
-        .route("/app", get(demo_page))
-        // Module Bảng tin (đã port sang Rust) — các route khác vẫn rơi xuống fallback → Node.
-        .merge(news::routes())
-        // Module Công việc (đã port sang Rust).
-        .merge(tasks::routes())
-        // Module Đề xuất – Phê duyệt (đã port sang Rust).
-        .merge(requests::routes())
+        .route("/app", get(demo_page));
+
+    // Mount route module CHỈ khi phân hệ đã port ĐỦ (PORTED_MODULES). Mặc định rỗng ⇒ không mount
+    // route module nào → mọi `/api/<module>/*` rơi xuống fallback → proxy sang Node (tránh axum nuốt
+    // nhầm tuyến `{id}` hoặc trả 405 khi mới port một phần). Chỉ thêm tên vào PORTED_MODULES khi đã
+    // phủ đủ mọi tuyến + `tests/contract/<m>` đạt 100% qua cổng (xem docs/01-BAN-GIAO-TU-NODE-DOT3 §3.1).
+    for m in &cfg.ported_modules {
+        tracing::info!("bật route Rust cho phân hệ đã port: {m}");
+    }
+    if cfg.is_ported("news") {
+        app = app.merge(news::routes());
+    }
+    if cfg.is_ported("tasks") {
+        app = app.merge(tasks::routes());
+    }
+    if cfg.is_ported("requests") {
+        app = app.merge(requests::routes());
+    }
+
+    let app = app
         .fallback(proxy::proxy_handler)
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(

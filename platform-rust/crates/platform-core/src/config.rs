@@ -18,6 +18,11 @@ pub struct Config {
     /// Biến `NODE_UPSTREAM`, mặc định `http://127.0.0.1:8081` (Node chạy cổng nội bộ 8081;
     /// gateway Rust giữ cổng trước 8080). Để trống "" ⇒ tắt proxy (route lạ trả 502).
     pub node_upstream: String,
+    /// Danh sách phân hệ ĐÃ PORT ĐỦ — gateway mới mount route Rust cho chúng. Biến `PORTED_MODULES`
+    /// phân tách bằng dấu phẩy, ví dụ `PORTED_MODULES=news,tasks`. Mặc định RỖNG ⇒ KHÔNG mount route
+    /// module nào, mọi `/api/<module>/*` proxy sang Node (an toàn: tránh nuốt nhầm tuyến / 405 khi một
+    /// phân hệ mới port MỘT PHẦN). Chỉ thêm tên khi đã phủ ĐỦ mọi tuyến + `tests/contract/<m>` 100% qua cổng.
+    pub ported_modules: Vec<String>,
 }
 
 impl Config {
@@ -33,7 +38,18 @@ impl Config {
             ),
             node_upstream: env::var("NODE_UPSTREAM")
                 .unwrap_or_else(|_| "http://127.0.0.1:8081".to_string()),
+            ported_modules: env::var("PORTED_MODULES")
+                .unwrap_or_default()
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
         })
+    }
+
+    /// Phân hệ `module` đã được bật (port đủ) để gateway mount route Rust? (xem `ported_modules`).
+    pub fn is_ported(&self, module: &str) -> bool {
+        self.ported_modules.iter().any(|m| m == module)
     }
 }
 
