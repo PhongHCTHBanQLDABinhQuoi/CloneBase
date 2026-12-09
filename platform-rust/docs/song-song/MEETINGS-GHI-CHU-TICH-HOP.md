@@ -21,3 +21,8 @@ Nếu muốn bật sớm: proxy các tuyến chưa có sang Node bằng danh sá
 ## Kiểm
 `cargo test -p platform-web meetings` (logic quyền/thời gian/CSV + SQLite bộ nhớ: trùng phòng, lọc hiển thị, đồng bộ thành viên).
 Chưa chạy được `tests/contract/meetings-booking` qua cổng (chờ nền).
+
+## Đợt 2 (series — động cơ quy tắc)
+`meetings/series.rs`: `rule_dates`, `rule_text`, `normalize_rule`, `Calendar` (đọc `holidays` + `settings.work.saturday` của Node) — 8 test xanh.
+Còn lại của series: sinh/gỡ/bố trí lại từng lần (`generate`, `healIssues`, `removeOccurrence`), CRUD `/series*`, tạm dừng/kết thúc,
+lịch cố định hằng tuần, tác vụ hằng ngày `generateAll` (cần scheduler + thông báo của lane Nền; `usersWithRole` cần đọc `user_roles`).

@@ -15,6 +15,8 @@
 //! .docx, thống kê, bàn giao), giao việc từ kết luận (cần module tasks trên SQLite), xuất `?format=xlsx`.
 //! Hạ tầng chưa có trong Rust nên để TODO: thông báo, audit, sự kiện `meeting.*`, đính kèm tệp.
 
+pub mod series;
+
 use crate::auth::{csrf_ok, err, AuthUser};
 use async_trait::async_trait;
 use axum::extract::{Extension, Path, Query};
