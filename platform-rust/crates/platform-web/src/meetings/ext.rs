@@ -95,7 +95,11 @@ pub(super) async fn decorate(svc: &MeetingService, u: &User, m: &MeetingRow, ful
     full["prep"] = json!(prep);
     full["my_note"] = json!(my);
     full["shared_notes"] = json!(shared);
-    full["polls"] = json!([]);
+    let mut polls: Vec<Value> = Vec::new();
+    for p in sqlx::query("SELECT * FROM mt_polls WHERE meeting_id = ? AND deleted_at IS NULL ORDER BY id").bind(m.id).fetch_all(&svc.db).await?.iter().map(row_json) {
+        polls.push(poll_view(svc, &p, u, m).await?);
+    }
+    full["polls"] = json!(polls);
     full["conclusion_visible"] = json!(true);
     full["conclusion"] = json!({
         "status": status, "status_label": concl_label(&status), "drafter_id": drafter, "drafter_name": dn,
@@ -455,6 +459,184 @@ async fn note_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
     ok(json!({ "ok": true }))
 }
 
+// ── Biểu quyết ───────────────────────────────────────────────────────────────────────────────
+/// Người được bỏ phiếu: thành viên không báo vắng; nếu đã điểm danh thì phải có mặt hoặc đến muộn.
+async fn can_vote(svc: &MeetingService, u: &User, m: &MeetingRow) -> Result<bool, sqlx::Error> {
+    let x: Option<(Option<String>, Option<String>)> = sqlx::query_as("SELECT response, attendance FROM mt_members WHERE meeting_id = ? AND user_id = ?").bind(m.id).bind(u.id).fetch_optional(&svc.db).await?;
+    Ok(match x {
+        None => false,
+        Some((resp, Some(att))) if !att.is_empty() => { let _ = resp; att == "present" || att == "late" }
+        Some((resp, _)) => resp.as_deref() != Some("decline"),
+    })
+}
+
+fn poll_options(p: &Value) -> Vec<String> {
+    p["options_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default()
+}
+
+async fn poll_view(svc: &MeetingService, p: &Value, u: &User, m: &MeetingRow) -> Result<Value, sqlx::Error> {
+    let pid = p["id"].as_i64().unwrap_or(0);
+    let opts = poll_options(p);
+    let secret = p["secret"].as_i64().unwrap_or(0) != 0;
+    let multi = p["multi"].as_i64().unwrap_or(0) != 0;
+    let status = p["status"].as_str().unwrap_or("open");
+    let voted: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM mt_poll_voters WHERE poll_id = ? AND user_id = ?").bind(pid).bind(u.id).fetch_one(&svc.db).await?;
+    let voted = voted > 0;
+    let manage = svc.can_manage(u, m);
+    let show = manage || voted || status == "closed";
+    let mut counts = vec![0i64; opts.len()];
+    for (idx, n) in sqlx::query_as::<_, (i64, i64)>("SELECT option_idx, COUNT(*) FROM mt_poll_votes WHERE poll_id = ? GROUP BY option_idx").bind(pid).fetch_all(&svc.db).await? {
+        if let Some(c) = counts.get_mut(idx as usize) {
+            *c = n;
+        }
+    }
+    let voters: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM mt_poll_voters WHERE poll_id = ?").bind(pid).fetch_one(&svc.db).await?;
+    let eligible: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM mt_members WHERE meeting_id = ? AND (CASE WHEN attendance IS NOT NULL AND attendance <> '' THEN attendance IN ('present','late') ELSE COALESCE(response,'') <> 'decline' END)",
+    ).bind(m.id).fetch_one(&svc.db).await?;
+    let mine: Vec<i64> = if secret { vec![] } else { sqlx::query_scalar("SELECT option_idx FROM mt_poll_votes WHERE poll_id = ? AND user_id = ?").bind(pid).bind(u.id).fetch_all(&svc.db).await? };
+    let mut by_option = Value::Null;
+    if !secret && show {
+        let mut v = Vec::new();
+        for i in 0..opts.len() {
+            let rows = sqlx::query("SELECT v.user_id, us.full_name FROM mt_poll_votes v JOIN users us ON us.id = v.user_id WHERE v.poll_id = ? AND v.option_idx = ? ORDER BY us.full_name").bind(pid).bind(i as i64).fetch_all(&svc.db).await?;
+            v.push(json!(rows.iter().map(row_json).collect::<Vec<_>>()));
+        }
+        by_option = json!(v);
+    }
+    let cv = can_vote(svc, u, m).await?;
+    Ok(json!({
+        "id": pid, "question": p["question"], "options": opts, "multi": multi, "secret": secret, "status": status, "created_at": p["created_at"], "closed_at": p["closed_at"],
+        "voted": voted, "my_choices": mine, "can_vote": status == "open" && cv && (!voted || !secret), "voters_count": voters, "eligible": eligible,
+        "results": if show { json!(counts) } else { Value::Null }, "by_option": by_option, "can_manage": manage, "can_delete": manage && voters == 0,
+    }))
+}
+
+async fn poll_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let m = load_for_item(&svc, &u, id).await?;
+    req_manage(&svc, &u, &m, "Chỉ chủ trì, thư ký hoặc người tạo được tổ chức biểu quyết")?;
+    let question = s_of(&b, "question").unwrap_or_default();
+    if question.is_empty() {
+        return Err(into_resp(bad("Nội dung biểu quyết là bắt buộc")));
+    }
+    if question.chars().count() > 1000 {
+        return Err(into_resp(bad("Nội dung biểu quyết tối đa 1000 ký tự")));
+    }
+    let raw = b.get("options").and_then(|v| v.as_array()).ok_or_else(|| into_resp(bad("Các lựa chọn là bắt buộc")))?;
+    let mut opts: Vec<String> = Vec::new();
+    for o in raw {
+        let t: String = o.as_str().map(str::trim).unwrap_or("").chars().take(300).collect();
+        if !t.is_empty() && !opts.contains(&t) {
+            opts.push(t);
+        }
+    }
+    if opts.len() < 2 {
+        return Err(into_resp(bad("Cần ít nhất 02 lựa chọn khác nhau")));
+    }
+    if opts.len() > 20 {
+        return Err(into_resp(bad("Tối đa 20 lựa chọn")));
+    }
+    let (multi, secret) = (b.get("multi").map_or(false, truthy), b.get("secret").map_or(false, truthy));
+    let now = now_str();
+    let pid: i64 = q(sqlx::query_scalar(
+        "INSERT INTO mt_polls (meeting_id, question, options_json, multi, secret, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?) RETURNING id",
+    ).bind(m.id).bind(&question).bind(serde_json::to_string(&opts).unwrap_or_default()).bind(multi as i64).bind(secret as i64).bind(u.id).bind(&now).bind(&now).fetch_one(&svc.db).await)?;
+    svc.hist(m.id, u.id, "poll", &format!("mở biểu quyết{}: {}", if secret { " kín" } else { "" }, question.chars().take(200).collect::<String>())).await;
+    ok(json!({ "id": pid }))
+}
+
+async fn load_poll(svc: &MeetingService, u: &User, pid: i64) -> Result<(Value, MeetingRow), Response> {
+    let row = q(sqlx::query("SELECT * FROM mt_polls WHERE id = ? AND deleted_at IS NULL").bind(pid).fetch_optional(&svc.db).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy biểu quyết")))?;
+    let p = row_json(&row);
+    let m = svc.get(p["meeting_id"].as_i64().unwrap_or(0)).await.ok().flatten().ok_or_else(|| forbid("Không có quyền"))?;
+    if !q(svc.can_view(u, &m).await)? {
+        return Err(forbid("Bạn không có quyền xem cuộc họp này"));
+    }
+    Ok((p, m))
+}
+
+async fn poll_vote(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(pid): Path<i64>, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let (p, m) = load_poll(&svc, &u, pid).await?;
+    if p["status"] != "open" {
+        return Err(into_resp(bad("Biểu quyết đã kết thúc")));
+    }
+    if !q(can_vote(&svc, &u, &m).await)? {
+        return Err(forbid("Chỉ người tham dự cuộc họp được biểu quyết"));
+    }
+    let choices: Vec<i64> = b.get("choices").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(to_i64).collect()).ok_or_else(|| into_resp(bad("Lựa chọn là bắt buộc")))?;
+    let n = poll_options(&p).len() as i64;
+    let mut pick: Vec<i64> = Vec::new();
+    for c in choices {
+        if c >= 0 && c < n && !pick.contains(&c) {
+            pick.push(c);
+        }
+    }
+    if pick.is_empty() {
+        return Err(into_resp(bad("Chưa chọn phương án")));
+    }
+    let (multi, secret) = (p["multi"].as_i64().unwrap_or(0) != 0, p["secret"].as_i64().unwrap_or(0) != 0);
+    if !multi && pick.len() > 1 {
+        return Err(into_resp(bad("Biểu quyết này chỉ được chọn 01 phương án")));
+    }
+    let voted: i64 = q(sqlx::query_scalar("SELECT COUNT(*) FROM mt_poll_voters WHERE poll_id = ? AND user_id = ?").bind(pid).bind(u.id).fetch_one(&svc.db).await)?;
+    if voted > 0 && secret {
+        return Err(into_resp(bad("Biểu quyết kín: mỗi người chỉ bỏ phiếu một lần, không sửa được")));
+    }
+    let now = now_str();
+    let mut tx = q(svc.db.begin().await)?;
+    if voted > 0 {
+        q(sqlx::query("DELETE FROM mt_poll_votes WHERE poll_id = ? AND user_id = ?").bind(pid).bind(u.id).execute(&mut *tx).await)?;
+    } else {
+        q(sqlx::query("INSERT INTO mt_poll_voters (poll_id, user_id, voted_at) VALUES (?, ?, ?)").bind(pid).bind(u.id).bind(&now).execute(&mut *tx).await)?;
+    }
+    for i in pick {
+        // Phiếu kín: không lưu người bỏ phiếu cùng phương án đã chọn
+        q(sqlx::query("INSERT INTO mt_poll_votes (poll_id, user_id, option_idx, created_at) VALUES (?, ?, ?, ?)")
+            .bind(pid).bind(if secret { None } else { Some(u.id) }).bind(i).bind(if secret { None } else { Some(now.clone()) }).execute(&mut *tx).await)?;
+    }
+    q(tx.commit().await)?;
+    ok(json!({ "ok": true }))
+}
+
+async fn poll_close(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(pid): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let (p, m) = load_poll(&svc, &u, pid).await?;
+    req_manage(&svc, &u, &m, MANAGE_MSG)?;
+    if p["status"] == "closed" {
+        return Err(into_resp(bad("Biểu quyết đã kết thúc")));
+    }
+    let now = now_str();
+    q(sqlx::query("UPDATE mt_polls SET status = 'closed', closed_at = ?, closed_by = ?, updated_at = ? WHERE id = ?").bind(&now).bind(u.id).bind(&now).bind(pid).execute(&svc.db).await)?;
+    let voters: i64 = q(sqlx::query_scalar("SELECT COUNT(*) FROM mt_poll_voters WHERE poll_id = ?").bind(pid).fetch_one(&svc.db).await)?;
+    svc.hist(m.id, u.id, "poll", &format!("kết thúc biểu quyết: {} ({voters} người bỏ phiếu)", p["question"].as_str().unwrap_or("").chars().take(150).collect::<String>())).await;
+    ok(json!({ "ok": true }))
+}
+
+async fn poll_reopen(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(pid): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let (p, m) = load_poll(&svc, &u, pid).await?;
+    req_manage(&svc, &u, &m, MANAGE_MSG)?;
+    if p["status"] == "open" {
+        return Err(into_resp(bad("Biểu quyết đang mở")));
+    }
+    q(sqlx::query("UPDATE mt_polls SET status = 'open', closed_at = NULL, closed_by = NULL, updated_at = ? WHERE id = ?").bind(now_str()).bind(pid).execute(&svc.db).await)?;
+    ok(json!({ "ok": true }))
+}
+
+async fn poll_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(pid): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let (_p, m) = load_poll(&svc, &u, pid).await?;
+    req_manage(&svc, &u, &m, MANAGE_MSG)?;
+    let voters: i64 = q(sqlx::query_scalar("SELECT COUNT(*) FROM mt_poll_voters WHERE poll_id = ?").bind(pid).fetch_one(&svc.db).await)?;
+    if voters > 0 {
+        return Err(into_resp(bad("Biểu quyết đã có người bỏ phiếu — chỉ được kết thúc, không xóa")));
+    }
+    q(sqlx::query("UPDATE mt_polls SET deleted_at = ? WHERE id = ?").bind(now_str()).bind(pid).execute(&svc.db).await)?;
+    ok(json!({ "ok": true }))
+}
+
 pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
         .route("/api/meetings/{id}/agenda", post(agenda_create))
@@ -464,6 +646,11 @@ pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/meetings/prep/{pid}", put(prep_update).delete(prep_delete))
         .route("/api/meetings/prep/{pid}/done", post(prep_done))
         .route("/api/meetings/prep/{pid}/undo", post(prep_undo))
+        .route("/api/meetings/{id}/polls", post(poll_create))
+        .route("/api/meetings/polls/{pid}", axum::routing::delete(poll_delete))
+        .route("/api/meetings/polls/{pid}/vote", post(poll_vote))
+        .route("/api/meetings/polls/{pid}/close", post(poll_close))
+        .route("/api/meetings/polls/{pid}/reopen", post(poll_reopen))
         .route("/api/meetings/{id}/my-note", put(my_note))
         .route("/api/meetings/{id}/notes", post(note_create))
         .route("/api/meetings/notes/{nid}", put(note_update).delete(note_delete))
