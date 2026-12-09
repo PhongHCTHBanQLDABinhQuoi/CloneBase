@@ -57,8 +57,8 @@ schema Node ở `server/modules/<module>/`. Thứ tự (non-PII trước, PII-n�
 Chỉ tạo `platform-rust/docs/lark/*.md` + `platform-rust/mockups/*.html` (file riêng). Gate hợp nhất:
 chỉ chạm 2 thư mục đó → được tự merge vào main. **KHÔNG** chạm code/auth/PII (xem ANTIGRAVITY-thiet-ke.md).
 - [x] requests-approval, meetings, chat, tables (đặc tả + mockup) — đã vào main `ed99379`.
-- [ ] **automation** (bot/luồng tự động kiểu Lark) — đặc tả + mockup
-- [ ] **portal / workplace** (cổng ứng dụng kiểu Lark) — đặc tả + mockup
+- [x] **automation** (bot/luồng tự động kiểu Lark) — đặc tả + mockup
+- [~] **portal / workplace** (cổng ứng dụng kiểu Lark) — đặc tả + mockup (đang làm — Antigravity)
 - [ ] **goals / OKR** (kiểu Lark OKR) — đặc tả + mockup
 - [ ] **docs / wiki** (soạn thảo cộng tác + wiki cây kiểu Lark Docs) — đặc tả + mockup
 - [ ] **timeoff + attendance** (nghỉ phép + chấm công kiểu Lark Attendance) — đặc tả + mockup

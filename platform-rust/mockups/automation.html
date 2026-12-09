@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liên kết tự động &amp; Bot (Lark Automation) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+      --accent-hover: #075985;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none; box-shadow: var(--focus-ring);
+    }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s3); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s3);
+      padding: 10px var(--s3); border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; min-height: 40px; transition: background-color 160ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 600;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+
+    .icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      stroke: currentColor; stroke-width: 1.85; fill: none;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s4); flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 6px 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: var(--r-pill);
+      font-size: 13px; color: var(--ink-soft);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    .content-wrap {
+      padding: var(--s5) var(--s6);
+      display: flex; flex-direction: column; gap: var(--s4);
+      max-width: 1440px; width: 100%;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5);
+    }
+    .section-label {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--ink-faint); margin-bottom: var(--s3);
+    }
+
+    .view-tabs {
+      display: flex; align-items: center; gap: var(--s2);
+      border-bottom: 1px solid var(--border); padding-bottom: var(--s2); flex-wrap: wrap;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: var(--s2);
+      padding: 8px 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: transparent;
+      color: var(--ink-soft); font-weight: 600; font-size: 13.5px;
+      cursor: pointer; min-height: 36px;
+    }
+    .tab-btn.active {
+      background: var(--surface); color: var(--accent);
+      border-color: var(--border); box-shadow: var(--sh-1);
+    }
+
+    .auto-layout {
+      display: grid; grid-template-columns: 330px minmax(0, 1fr);
+      gap: var(--s4); align-items: start;
+    }
+    .rule-item {
+      width: 100%; text-align: left; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      padding: var(--s3); margin-bottom: var(--s2);
+      cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+    }
+    .rule-item:hover { background: var(--surface-2); }
+    .rule-item.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Visual Flow Canvas */
+    .flow-canvas {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: var(--s5);
+      display: flex; flex-direction: column; align-items: center; gap: 0;
+    }
+    .flow-step {
+      width: 100%; max-width: 660px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--r); padding: var(--s4); box-shadow: var(--sh-1);
+    }
+    .flow-step.cond { border-left-color: var(--warn); }
+    .flow-step.action { border-left-color: var(--ok); }
+    .flow-line { width: 2px; height: 20px; background: var(--border-strong); }
+    .step-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s2);
+    }
+
+    .var-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: var(--s2); }
+    .var-chip {
+      padding: 2px 8px; border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--surface-2);
+      font-family: var(--mono); font-size: 12px; color: var(--accent); cursor: pointer;
+    }
+    .var-chip:hover { background: var(--accent-soft); }
+
+    .field-group { display: flex; flex-direction: column; gap: 4px; margin-top: var(--s2); }
+    .field-group label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select {
+      width: 100%; padding: 8px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      background: var(--surface); min-height: 36px;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data-table th, table.data-table td {
+      padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left;
+    }
+    table.data-table th { background: var(--surface-2); font-size: 12px; color: var(--ink-soft); }
+    table.data-table tr:last-child td { border-bottom: none; }
+
+    .proposal-box { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+    .proposal-list { margin: var(--s2) 0 0; padding-left: var(--s5); color: var(--ink-soft); font-size: 13px; }
+    .proposal-list li { margin-bottom: 4px; }
+
+    .toast {
+      position: fixed; right: var(--s5); bottom: var(--s5);
+      background: var(--ink); color: var(--accent-ink);
+      padding: 10px 16px; border-radius: var(--r-sm);
+      box-shadow: var(--sh-2); font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1040px) { .auto-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static; height: auto; flex-direction: row;
+        align-items: center; justify-content: space-between;
+        padding: var(--s3) var(--s4); overflow-x: auto; gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; align-items: center; gap: var(--s1); }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Mockup UI</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Cộng tác &amp; Tự động</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="requests-approval.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Đề xuất</span>
+          </a>
+          <a class="nav-item" href="tables.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Bảng dữ liệu</span>
+          </a>
+          <a class="nav-item" href="chat.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Tin nhắn</span>
+          </a>
+          <a class="nav-item active" href="automation.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Tự động hóa</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Liên kết tự động &amp; Bot</h1>
+          <span class="badge accent">Lark Automation</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-chip">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Nguyễn Văn Minh · Quản trị quy tắc</span>
+          </span>
+          <button type="button" class="btn secondary" id="btn-test-run">Chạy thử (Dry-run)</button>
+          <button type="button" class="btn" id="btn-new-rule">+ Tạo luật mới</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="builder">Trình dựng luồng (Khi – Nếu – Thì)</button>
+          <button type="button" class="tab-btn" data-tab="runs">Nhật ký chạy &amp; Thử lại (Run History)</button>
+          <button type="button" class="tab-btn" data-tab="gallery">Kho mẫu có sẵn (4)</button>
+        </div>
+
+        <!-- TAB 1: FLOW BUILDER -->
+        <section id="panel-builder" class="auto-layout">
+          <div class="card">
+            <div class="section-label">Danh sách luật tự động (Non-PII)</div>
+            <button type="button" class="rule-item active" data-rule="1">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>Đề xuất duyệt → Giao việc &amp; Báo Chat</strong>
+                <span class="badge ok">Đang bật</span>
+              </div>
+              <span style="font-size:12px;color:var(--ink-soft)">Khi: <span class="mono">request.approved</span> · 3 hành động</span>
+            </button>
+            <button type="button" class="rule-item" data-rule="2">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>Nhắc hạn bàn giao gói thầu (-3 ngày)</strong>
+                <span class="badge ok">Đang bật</span>
+              </div>
+              <span style="font-size:12px;color:var(--ink-soft)">Theo lịch: 08:00 hằng ngày · Bảng Gói thầu</span>
+            </button>
+            <button type="button" class="rule-item" data-rule="3">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>Cuộc họp mới → Gửi thẻ RSVP vào kênh</strong>
+                <span class="badge neutral">Tạm tắt</span>
+              </div>
+              <span style="font-size:12px;color:var(--ink-soft)">Khi: <span class="mono">meeting.created</span> · 1 hành động</span>
+            </button>
+          </div>
+
+          <div class="flow-canvas">
+            <div class="flow-step">
+              <div class="step-head">
+                <strong>1. KHI (Trigger) · Sự kiện hệ thống</strong>
+                <span class="badge accent mono">request.approved</span>
+              </div>
+              <div class="field-group">
+                <label for="trig-event">Chọn sự kiện kích hoạt</label>
+                <select id="trig-event" class="select">
+                  <option value="request.approved">request.approved — Khi Đề xuất được phê duyệt cuối</option>
+                  <option value="tables.record.created">tables.record.created — Khi thêm dòng mới vào Bảng dữ liệu</option>
+                  <option value="task.done">task.done — Khi Công việc hoàn thành</option>
+                  <option value="schedule">Lịch định kỳ — Nhắc trước hạn ngày (Cron)</option>
+                </select>
+              </div>
+              <div style="font-size:12px;color:var(--ink-soft);margin-top:6px">
+                Biến đầu vào sẵn có (bấm để chèn):
+              </div>
+              <div class="var-chips">
+                <button type="button" class="var-chip" data-var="{{code}}">{{code}}</button>
+                <button type="button" class="var-chip" data-var="{{title}}">{{title}}</button>
+                <button type="button" class="var-chip" data-var="{{requester_id|name}}">{{requester_id|name}}</button>
+              </div>
+            </div>
+
+            <div class="flow-line"></div>
+
+            <div class="flow-step cond">
+              <div class="step-head">
+                <strong>2. NẾU (Condition) · Bộ lọc AND/OR an toàn</strong>
+                <span class="badge warn">Không dùng regex</span>
+              </div>
+              <div style="font-size:13px">
+                Loại đề xuất <span class="mono">equals</span> <strong>Mua sắm thiết bị</strong> <span class="badge neutral">AND</span> Tổng dự toán <span class="mono">&gt; 5.000.000</span>
+              </div>
+            </div>
+
+            <div class="flow-line"></div>
+
+            <div class="flow-step action">
+              <div class="step-head">
+                <strong>3. THÌ (Action 1) · Tạo Công việc trên Tasks</strong>
+                <span class="badge ok">Bước #1</span>
+              </div>
+              <div class="field-group">
+                <label for="act-task-title">Tiêu đề công việc tự sinh</label>
+                <input id="act-task-title" class="input" type="text" value="Thực hiện mua sắm theo phiếu {{code}} - {{title}}" />
+              </div>
+            </div>
+
+            <div class="flow-line"></div>
+
+            <div class="flow-step action">
+              <div class="step-head">
+                <strong>4. THÌ (Action 2) · Gửi Thẻ Bot vào nhóm Chat</strong>
+                <span class="badge ok">Bước #2</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-soft)">
+                Kênh đích: <strong>Nhóm Dự án Hạ tầng A</strong> · Hiển thị nút mở nhanh Công việc &amp; Phiếu đề xuất. Giới hạn độ sâu chuỗi: <span class="mono">chain_depth &lt;= 5</span>.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: RUN HISTORY -->
+        <section id="panel-runs" class="card hidden">
+          <div class="section-label">Nhật ký chạy chi tiết từng bước (Step Inspector)</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã chạy</th>
+                  <th>Luật tự động</th>
+                  <th>Sự kiện</th>
+                  <th>Chuỗi độ sâu</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">RUN-1042</td>
+                  <td>Đề xuất duyệt → Giao việc &amp; Báo Chat</td>
+                  <td class="mono">request.approved (#145)</td>
+                  <td class="mono">1 / 5</td>
+                  <td><span class="badge ok">Thành công (2/2 bước · 34ms)</span></td>
+                  <td><button type="button" class="btn ghost sm" data-inspect="1042">Xem bước</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">RUN-1041</td>
+                  <td>Đẩy webhook sang hệ thống theo dõi ngoài</td>
+                  <td class="mono">tables.record.created</td>
+                  <td class="mono">2 / 5</td>
+                  <td><span class="badge danger">Lỗi bước 2 (Timeout 5000ms)</span></td>
+                  <td><button type="button" class="btn secondary sm" data-retry="1041">Thử lại (Retry)</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 3: TEMPLATE GALLERY -->
+        <section id="panel-gallery" class="card hidden">
+          <div class="section-label">Mẫu tự động hóa đề xuất cho Ban QLDA</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s3)">
+            <div class="card" style="padding:var(--s4)">
+              <strong>Đề xuất duyệt → Tự tạo công việc</strong>
+              <p style="font-size:12.5px;color:var(--ink-soft)">Khi đề xuất đạt trạng thái Đã duyệt, tự giao việc cho người thực hiện và gửi thẻ báo.</p>
+              <button type="button" class="btn secondary sm" data-tpl="1">Dùng mẫu này</button>
+            </div>
+            <div class="card" style="padding:var(--s4)">
+              <strong>Nhắc hạn gói thầu trên Bảng dữ liệu</strong>
+              <p style="font-size:12.5px;color:var(--ink-soft)">Quét cột Hạn bàn giao trước 3 ngày và gửi thông báo tới phòng phụ trách.</p>
+              <button type="button" class="btn secondary sm" data-tpl="2">Dùng mẫu này</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card proposal-box" aria-label="Đề xuất bổ sung cho DESIGN.md">
+          <div class="section-label" style="margin-bottom:4px">Đề xuất bổ sung cho DESIGN.md (từ mockup Automation)</div>
+          <ul class="proposal-list">
+            <li><strong>Khối dựng luồng tự động:</strong> <code>.flow-canvas</code>, <code>.flow-step</code> (viền trái phân biệt Trigger / Condition / Action) và nút chèn biến <code>.var-chip</code> dùng font <code>--mono</code>.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      const panels = {
+        builder: document.getElementById('panel-builder'),
+        runs: document.getElementById('panel-runs'),
+        gallery: document.getElementById('panel-gallery')
+      };
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          Object.entries(panels).forEach(([k, el]) => el.classList.toggle('hidden', k !== b.dataset.tab));
+        });
+      });
+
+      document.querySelectorAll('.rule-item').forEach(r => {
+        r.addEventListener('click', () => {
+          document.querySelectorAll('.rule-item').forEach(x => x.classList.remove('active'));
+          r.classList.add('active');
+          showToast('Đã nạp cấu hình luật #' + r.dataset.rule);
+        });
+      });
+      document.querySelectorAll('.var-chip').forEach(v => {
+        v.addEventListener('click', () => {
+          const inp = document.getElementById('act-task-title');
+          inp.value = inp.value + ' ' + v.dataset.var;
+          showToast('Đã chèn biến ' + v.dataset.var);
+        });
+      });
+      document.getElementById('btn-test-run').addEventListener('click', () => showToast('Chạy thử Dry-run thành công: khớp 2/2 điều kiện, mô phỏng 2 bước'));
+      document.getElementById('btn-new-rule').addEventListener('click', () => showToast('Khởi tạo khung luật tự động mới'));
+      document.querySelectorAll('[data-retry]').forEach(b => b.addEventListener('click', () => showToast('Đang chạy lại bước lỗi cho ' + b.dataset.retry)));
+      document.querySelectorAll('[data-inspect]').forEach(b => b.addEventListener('click', () => showToast('Mở chi tiết các bước của ' + b.dataset.inspect)));
+      document.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => showToast('Đã nạp mẫu tự động hóa #' + b.dataset.tpl)));
+    })();
+  </script>
+</body>
+</html>
+<!--
+ĐỀ XUẤT BỔ SUNG CHO DESIGN.md:
+1. Thêm thành phần khối dựng luồng .flow-canvas, .flow-step (.cond, .action) và .var-chip.
+-->
