@@ -1366,6 +1366,106 @@ pub(crate) async fn asset_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
     ok(json!({ "ok": true }))
 }
 
+async fn assets_mine(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
+    let book: Vec<String> = crate::assets::ON_BOOK.iter().map(|s| s.to_string()).collect();
+    let ph = book.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+    let year: i64 = today_str().get(..4).and_then(|y| y.parse().ok()).unwrap_or(0);
+    let q = |sql: String, ids: Vec<i64>, strs: Vec<String>| {
+        let svc = svc.clone();
+        async move {
+            let mut qy = sqlx::query(sqlx::AssertSqlSafe(sql));
+            for i in ids { qy = qy.bind(i); }
+            for s in strs { qy = qy.bind(s); }
+            qy.fetch_all(&svc.db).await.map(|rs| rs.iter().map(row_json).collect::<Vec<Value>>()).unwrap_or_default()
+        }
+    };
+    let mut items = q(format!("{ASSET_SELECT} WHERE a.deleted_at IS NULL AND a.holder_id = ? AND a.status IN ({ph}) ORDER BY a.code"), vec![u.id], book.clone()).await;
+    decorate(&svc, &mut items, year, true).await;
+    let mut pending = rows_of(&svc, "SELECT m.*, u.full_name AS created_by_name, g.full_name AS giver_name FROM ast_moves m LEFT JOIN users u ON u.id = m.created_by LEFT JOIN users g ON g.id = m.giver_id WHERE m.deleted_at IS NULL AND m.status = 'pending' AND m.type IN ('allocate','transfer') AND m.to_user_id = ? ORDER BY m.id DESC", &[u.id]).await;
+    for m in pending.iter_mut() {
+        let mid = m["id"].as_i64().unwrap_or(0);
+        let t = s_of(m, "type");
+        let its = rows_of(&svc, "SELECT a.id, a.code, a.name, i.quantity FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = ?", &[mid]).await;
+        let o = m.as_object_mut().unwrap();
+        o.insert("type_label".into(), json!(label_of(MOVE_TYPE, &t)));
+        o.insert("items".into(), Value::Array(its));
+    }
+    let mut reports = rows_of(&svc, "SELECT m.id, m.code, m.type, m.status, m.report_kind, m.move_date, m.reason, m.decided_note, m.created_at, (SELECT group_concat(a.code, ', ') FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = m.id) AS asset_codes FROM ast_moves m WHERE m.deleted_at IS NULL AND m.type = 'report' AND m.created_by = ? ORDER BY m.id DESC LIMIT 20", &[u.id]).await;
+    for m in reports.iter_mut() {
+        let st = s_of(m, "status");
+        m.as_object_mut().unwrap().insert("status_label".into(), json!(label_of(MOVE_STATUS, &st)));
+    }
+    let ids = u.managed_dept_ids.clone();
+    let mut dept: Vec<Value> = vec![];
+    if !ids.is_empty() {
+        let p1 = ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+        dept = q(format!("{ASSET_SELECT} WHERE a.deleted_at IS NULL AND a.department_id IN ({p1}) AND a.status IN ({ph}) ORDER BY d.name, a.code LIMIT 2000"), ids.clone(), book).await;
+        decorate(&svc, &mut dept, year, true).await;
+    }
+    ok(json!({ "items": items, "pending": pending, "reports": reports, "dept": dept, "managed_dept_ids": ids }))
+}
+
+async fn asset_depreciation(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
+    Extension(svc): Svc,
+    AuthUser(u): AuthUser,
+    Path(id): Path<i64>,
+    Query(q): Query<HashMap<String, String>>,
+    req: axum::extract::Request,
+) -> Response {
+    if q.get("format").is_some() {
+        return crate::proxy::proxy_handler(axum::extract::State(st), req).await;
+    }
+    match asset_depreciation_inner(&svc, &u, id).await {
+        Ok(r) | Err(r) => r,
+    }
+}
+async fn asset_depreciation_inner(svc: &AssetService, u: &platform_core::User, id: i64) -> Out {
+    let a = load_asset_full(svc, u, id).await?;
+    let cfg = settings_json(svc).await;
+    let rule = cfg["first_year_rule"].as_str().unwrap_or("full").to_string();
+    let cur_year: i64 = today_str().get(..4).and_then(|y| y.parse().ok()).unwrap_or(0);
+    let mut closed: HashMap<i64, (f64, f64)> = HashMap::new();
+    for r in rows_of(svc, "SELECT year, amount, accumulated FROM ast_depreciation WHERE asset_id = ?", &[id]).await {
+        closed.insert(r["year"].as_i64().unwrap_or(0), (r["amount"].as_f64().unwrap_or(0.0), r["accumulated"].as_f64().unwrap_or(0.0)));
+    }
+    let fin = fin_of_value(&a);
+    let start = fin.in_use_date.clone().or(fin.purchase_date.clone());
+    let sy: i64 = start.as_deref().and_then(|s| s.get(..4)).and_then(|y| y.parse().ok()).unwrap_or(cur_year);
+    let life = if fin.rate > 0.0 { (100.0 / fin.rate).ceil() as i64 + 1 } else { 0 };
+    let to = (sy + 150).min(cur_year.max(sy + life));
+    let mut full = crate::assets::schedule(&fin, to, &closed, &rule);
+    if let Some(ey) = full.end_year {
+        full.rows.retain(|x| x.year <= ey.max(cur_year));
+    }
+    let opening = match (fin.opening_depreciation, fin.opening_year) {
+        (Some(op), Some(oy)) if fin.rate > 0.0 && fin.original_cost > 0.0 && start.is_some() && oy > 0 => json!({ "year": oy, "accumulated": fin.original_cost.min(op.max(0.0)) }),
+        _ => Value::Null,
+    };
+    let rows_json: Vec<Value> = full.rows.iter().map(|r| json!({ "year": r.year, "amount": r.amount, "accumulated": r.accumulated, "remaining": r.remaining, "closed": r.closed })).collect();
+    let mut out = json!({
+        "code": a["code"], "name": a["name"], "original_cost": a["original_cost"],
+        "rate": full.rate, "annual": full.annual, "rows": rows_json, "accumulated": full.accumulated, "remaining": full.remaining,
+        "amount_year": full.amount_year, "accumulated_begin": full.accumulated_begin, "start_year": full.start_year, "end_year": full.end_year,
+    });
+    if !opening.is_null() {
+        out["opening"] = opening;
+    }
+    ok(out)
+}
+pub(crate) fn fin_of_value(a: &Value) -> crate::assets::AssetFin {
+    crate::assets::AssetFin {
+        id: a["id"].as_i64().unwrap_or(0),
+        original_cost: f64_of(a, "original_cost").unwrap_or(0.0),
+        rate: f64_of(a, "depreciation_rate").or_else(|| f64_of(a, "cat_rate")).unwrap_or(0.0),
+        in_use_date: a["in_use_date"].as_str().map(String::from),
+        purchase_date: a["purchase_date"].as_str().map(String::from),
+        decrease_date: a["decrease_date"].as_str().map(String::from),
+        opening_depreciation: f64_of(a, "opening_depreciation"),
+        opening_year: a["opening_year"].as_i64(),
+    }
+}
+
 pub(crate) async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
     ok(settings_json(&svc).await)
 }
@@ -1384,7 +1484,8 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/lookup", get(asset_lookup))
         .route("/api/assets/labels", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
-        .route("/api/assets/mine", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/mine", get(assets_mine))
+        .route("/api/assets/{id}/depreciation", get(asset_depreciation))
         .route("/api/assets/{id}", get(asset_detail).put(asset_update).delete(asset_delete))
         .route("/api/assets/{id}/status", post(asset_status))
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
