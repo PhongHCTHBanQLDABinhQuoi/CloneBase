@@ -99,8 +99,8 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
       → cần viết lại news.rs bám đúng Node `index.js/extra.js/inside.js` (~2.900 dòng) chứ không vá. Chưa bật vào `PORTED_MODULES`.
 - [x] **goals** (Mục tiêu/OKR) — **ĐẠT GATE (09/12):** `tests/contract/kpi-goals` **145/145** qua cổng Rust (`PORTED_MODULES=goals`, Node cổng 8081, DB trống) + `kiem-tuyen-gateway.mjs goals` sạch. Rust xử lý meta/kỳ/mục tiêu/KR/check-in; ext (scoreboard, export, import, viewers, review, lock) và liên kết việc **proxy sang Node** (tường minh trong `main.rs`). Nhánh `module/meetings` (commit sau `8ff9d29`). Chưa merge main vì nhánh còn chứa news/meetings/booking chưa đạt gate (đều bị tắt mặc định) — Nền/HCTH quyết cắt riêng. NỢ: thông báo/audit, đăng ký entity, port ext.
 - [x] **assets** (Tài sản) — ĐẠT GATE (10/12): `assets.rs` lõi + `assets_http/moves/audits/reports.rs` (danh mục, sổ, ghi sổ, biến động, kiểm kê, báo cáo, hao mòn + chốt, QR svg/tem, tài sản của tôi). Contract `tests/contract/assets` 143/143 qua cổng Rust (và Node), kiểm tuyến sạch (53/55 tuyến Rust). Chuyển Node: nhập CSV (`/import`, `/import/template`), xuất `format=csv|xlsx`, QR `format=png`. Sửa lỗi Node: `GET /api/assets/moves` 500 với người không quản lý (thừa dấu "(" trong visibleWhere). Thông báo ghi bảng `notifications` (chưa đẩy SSE).
-- [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
-- [ ] **automation** (Liên kết tự động/bot)
+- [x] **tables** (Bảng dữ liệu) — ĐẠT GATE (10/12): `tables_svc/http/formula.rs`; `tests/contract/tables-automation` 247/247 qua cổng Rust (`PORTED_MODULES=tables`, automation do Node), kiểm tuyến sạch. Chuyển Node: `PUT /settings`, xuất/đọc Excel, biểu mẫu công khai. `/api/auth/me` proxy sang Node (giao diện cần `{user,nav}`) — Nền lưu ý khi gộp `main.rs`. Cần `INTERNAL_EVENT_SECRET` ở cả hai tiến trình để automation nhận sự kiện.
+- [~] **automation** (Liên kết tự động/bot) — đang làm (clonebase-d2)
 - [ ] **workflow** (Quy trình)
 - [ ] **delegation** (Ủy quyền — cần cho nâng cấp requests-Lark; ưu tiên nếu lane Nền yêu cầu)
 - [ ] **timeoff** (Nghỉ phép) · **attendance** (Chấm công)

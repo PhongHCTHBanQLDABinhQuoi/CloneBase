@@ -1142,6 +1142,7 @@ dependencies = [
  "axum",
  "axum-extra",
  "dotenvy",
+ "getrandom",
  "platform-core",
  "qrcode",
  "reqwest",

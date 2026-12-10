@@ -18,6 +18,9 @@ mod assets;
 mod assets_http;
 mod assets_moves;
 mod assets_audits;
+mod tables_formula;
+mod tables_http;
+mod tables_svc;
 mod assets_reports;
 mod auth;
 mod booking;
@@ -137,6 +140,7 @@ async fn main() -> anyhow::Result<()> {
         goals::seed_perms(&pg).await?;
     }
     let assets_svc = assets::AssetService::new(pg.clone());
+    let tables_db = pg.clone();
     if cfg.is_ported("assets") {
         assets::seed_perms(&pg).await?;
     }
@@ -185,7 +189,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/health", get(health))
         .route("/api/auth/login", post(auth::login))
         .route("/api/auth/logout", post(auth::logout))
-        .route("/api/auth/me", get(auth::me))
+        .route("/api/auth/me", axum::routing::any(proxy::proxy_handler)) // Node trả {user, nav} cho giao diện; phiên dùng chung bảng sessions
         .route("/api/auth/change-password", post(auth::change_password))
         // Route nền tảng (Rust sở hữu, namespace _platform) — minh hoạ enforcement phân quyền.
         .route("/api/_platform/users", get(auth::list_users))
@@ -206,6 +210,9 @@ async fn main() -> anyhow::Result<()> {
             .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+    }
+    if cfg.is_ported("tables") {
+        app = app.merge(tables_http::routes_with(tables_db));
     }
     if cfg.is_ported("assets") {
         app = app.merge(assets_http::routes_with(assets_svc));
