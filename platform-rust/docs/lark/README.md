@@ -4,7 +4,7 @@
 
 ## Danh mục tài liệu & Mockup
 
-> **Cổng duyệt trực quan tất cả 51 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
+> **Cổng duyệt trực quan tất cả 54 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
 
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
@@ -47,7 +47,7 @@
 | **Thông báo SSE & Tìm kiếm** | [notifications-search.md](notifications-search.md) | [notifications-search.html](../../mockups/notifications-search.html) | Thông báo `action: true` xử lý nhanh, trạng thái SSE `/api/events`, tìm kiếm toàn cục non-PII |
 | **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 51 trang mockup |
 
-> **Mockup tách riêng 1-1 theo ID module (42 mockup đều hỗ trợ Dark Mode):** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` đã có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`, và 5 vỏ non-PII tách riêng `hrm.html`, `payroll.html`, `citizen.html`, `gpmb.html`, `ipm.html` (chỉ bố cục + nhãn + ô che, không dữ liệu thật).
+> **Mockup tách riêng 1-1 theo ID module (đều hỗ trợ Dark Mode):** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` đã có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `requests.html`, `goals.html`, `portal.html`, `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`, và 5 vỏ non-PII tách riêng `hrm.html`, `payroll.html`, `citizen.html`, `gpmb.html`, `ipm.html` (chỉ bố cục + nhãn + ô che, không dữ liệu thật). Đặc tả tương ứng: [requests.md](requests.md), [goals.md](goals.md), [portal.md](portal.md).
 
 ## Quy ước chung trong bộ mockup
 
