@@ -32,7 +32,6 @@ pub const PERM_TYPES: &str = "requests.types.manage";
 pub const PERM_VIEW_ALL: &str = "requests.view_all";
 pub const PERM_INVALIDATE: &str = "requests.invalidate";
 
-const TS: &str = "YYYY-MM-DD\"T\"HH24:MI:SSOF";
 const FIELD_TYPES: &[&str] = &["text", "textarea", "number", "date", "select"];
 const APPROVER_TYPES: &[&str] = &[
     "direct_manager",
@@ -134,7 +133,7 @@ impl RequestService {
 
     pub async fn get(&self, id: i64) -> Result<Option<ReqRow>, sqlx::Error> {
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT {} FROM req_requests WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT {} FROM req_requests WHERE id = ?1 AND deleted_at IS NULL",
             req_cols()
         )))
         .bind(id)
@@ -145,7 +144,7 @@ impl RequestService {
     pub async fn get_type(&self, id: i64) -> Result<Option<TypeRow>, sqlx::Error> {
         sqlx::query_as(
             "SELECT id, name, group_name, description, fields, steps, is_active, sort_order \
-             FROM req_types WHERE id = $1 AND deleted_at IS NULL",
+             FROM req_types WHERE id = ?1 AND deleted_at IS NULL",
         )
         .bind(id)
         .fetch_optional(&self.pg)
@@ -153,7 +152,7 @@ impl RequestService {
     }
 
     async fn is_active_user(&self, uid: i64) -> bool {
-        sqlx::query_scalar::<_, bool>("SELECT is_active FROM users WHERE id = $1")
+        sqlx::query_scalar::<_, bool>("SELECT is_active FROM users WHERE id = ?1")
             .bind(uid)
             .fetch_optional(&self.pg)
             .await
@@ -163,7 +162,7 @@ impl RequestService {
     }
 
     async fn requester_dept(&self, uid: i64) -> Option<i64> {
-        sqlx::query_scalar::<_, Option<i64>>("SELECT department_id FROM users WHERE id = $1")
+        sqlx::query_scalar::<_, Option<i64>>("SELECT department_id FROM users WHERE id = ?1")
             .bind(uid)
             .fetch_optional(&self.pg)
             .await
@@ -187,7 +186,7 @@ impl RequestService {
     async fn users_with_role(&self, code: &str) -> Vec<i64> {
         sqlx::query_scalar::<_, i64>(
             "SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id \
-             JOIN roles r ON r.id = ur.role_id WHERE r.code = $1 AND u.is_active ORDER BY u.id",
+             JOIN roles r ON r.id = ur.role_id WHERE r.code = ?1 AND u.is_active ORDER BY u.id",
         )
         .bind(code)
         .fetch_all(&self.pg)
@@ -198,7 +197,7 @@ impl RequestService {
     async fn dept_person(&self, requester: i64, col: &str) -> Option<i64> {
         // col ∈ head_user_id | leader_user_id (an toàn: không nhận giá trị ngoài danh sách)
         let sql = format!(
-            "SELECT d.{col} FROM users u JOIN departments d ON d.id = u.department_id WHERE u.id = $1"
+            "SELECT d.{col} FROM users u JOIN departments d ON d.id = u.department_id WHERE u.id = ?1"
         );
         sqlx::query_scalar::<_, Option<i64>>(sqlx::AssertSqlSafe(sql))
             .bind(requester)
@@ -210,7 +209,7 @@ impl RequestService {
     }
 
     async fn direct_manager(&self, requester: i64) -> Option<i64> {
-        sqlx::query_scalar::<_, Option<i64>>("SELECT manager_id FROM users WHERE id = $1")
+        sqlx::query_scalar::<_, Option<i64>>("SELECT manager_id FROM users WHERE id = ?1")
             .bind(requester)
             .fetch_optional(&self.pg)
             .await
@@ -220,7 +219,7 @@ impl RequestService {
     }
 
     pub async fn name_of(&self, uid: i64) -> String {
-        sqlx::query_scalar::<_, String>("SELECT full_name FROM users WHERE id = $1")
+        sqlx::query_scalar::<_, String>("SELECT full_name FROM users WHERE id = ?1")
             .bind(uid)
             .fetch_optional(&self.pg)
             .await
@@ -327,7 +326,7 @@ impl RequestService {
     // ── Phân quyền xem ────────────────────────────────────────────────────────
     async fn is_follower(&self, rid: i64, uid: i64) -> bool {
         sqlx::query_scalar::<_, i64>(
-            "SELECT 1 FROM req_followers WHERE request_id = $1 AND user_id = $2",
+            "SELECT 1 FROM req_followers WHERE request_id = ?1 AND user_id = ?2",
         )
         .bind(rid)
         .bind(uid)
@@ -340,7 +339,7 @@ impl RequestService {
 
     async fn is_approver_any(&self, rid: i64, uid: i64) -> bool {
         sqlx::query_scalar::<_, i64>(
-            "SELECT 1 FROM req_approvers WHERE request_id = $1 AND (user_id = $2 OR acted_by = $2) LIMIT 1",
+            "SELECT 1 FROM req_approvers WHERE request_id = ?1 AND (user_id = ?2 OR acted_by = ?2) LIMIT 1",
         )
         .bind(rid)
         .bind(uid)
@@ -379,7 +378,7 @@ impl RequestService {
         };
         sqlx::query_scalar::<_, i64>(
             "SELECT a.id FROM req_approvers a JOIN req_steps s ON s.id = a.step_id \
-             WHERE a.step_id = $1 AND a.user_id = $2 AND a.status = 'pending' AND s.status = 'pending' \
+             WHERE a.step_id = ?1 AND a.user_id = ?2 AND a.status = 'pending' AND s.status = 'pending' \
              LIMIT 1",
         )
         .bind(sid)
@@ -392,20 +391,20 @@ impl RequestService {
 
     pub async fn watchers(&self, rid: i64) -> Vec<i64> {
         let mut out: Vec<i64> = sqlx::query_scalar(
-            "SELECT requester_id FROM req_requests WHERE id = $1",
+            "SELECT requester_id FROM req_requests WHERE id = ?1",
         )
         .bind(rid)
         .fetch_all(&self.pg)
         .await
         .unwrap_or_default();
         let fol: Vec<i64> =
-            sqlx::query_scalar("SELECT user_id FROM req_followers WHERE request_id = $1")
+            sqlx::query_scalar("SELECT user_id FROM req_followers WHERE request_id = ?1")
                 .bind(rid)
                 .fetch_all(&self.pg)
                 .await
                 .unwrap_or_default();
         let appr: Vec<i64> = sqlx::query_scalar(
-            "SELECT DISTINCT user_id FROM req_approvers WHERE request_id = $1 AND status <> 'queued'",
+            "SELECT DISTINCT user_id FROM req_approvers WHERE request_id = ?1 AND status <> 'queued'",
         )
         .bind(rid)
         .fetch_all(&self.pg)
@@ -421,7 +420,7 @@ impl RequestService {
     async fn hist(&self, rid: i64, uid: Option<i64>, action: &str, text: &str) {
         let t: String = text.chars().take(4000).collect();
         let _ = sqlx::query(
-            "INSERT INTO req_history (request_id, user_id, action, text) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO req_history (request_id, user_id, action, text) VALUES (?1, ?2, ?3, ?4)",
         )
         .bind(rid)
         .bind(uid)
@@ -487,9 +486,11 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
     ];
     for (code, desc) in perms {
         sqlx::query(
-            "INSERT INTO permissions (code, description) VALUES ($1, $2) ON CONFLICT (code) DO NOTHING",
+            "INSERT INTO permissions (code, module, name, description) VALUES (?1, 'requests', ?2, ?3) \
+             ON CONFLICT (code) DO NOTHING",
         )
         .bind(code)
+        .bind(desc)
         .bind(desc)
         .execute(pg)
         .await?;
@@ -502,12 +503,11 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
     for (role_code, codes) in grants {
         for code in codes {
             sqlx::query(
-                "INSERT INTO role_permissions (role_id, permission_id) \
-                 SELECT r.id, p.id FROM roles r, permissions p \
-                 WHERE r.code = $1 AND p.code = $2 ON CONFLICT DO NOTHING",
+                "INSERT INTO role_permissions (role_id, perm_code) \
+                 SELECT r.id, ?1 FROM roles r WHERE r.code = ?2 ON CONFLICT DO NOTHING",
             )
-            .bind(role_code)
             .bind(code)
+            .bind(role_code)
             .execute(pg)
             .await?;
         }
@@ -693,8 +693,8 @@ async fn create_type(
     let (id,): (i64,) = sqlx::query_as(
         "INSERT INTO req_types (name, group_name, description, fields, steps, is_active, \
             sort_order, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, \
-            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM req_types), $7) RETURNING id",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, \
+            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM req_types), ?7) RETURNING id",
     )
     .bind(&name)
     .bind(b.group_name.as_deref())
@@ -718,7 +718,7 @@ async fn seed_sample_type(
     require_csrf(&headers)?;
     forbid_unless(&user, PERM_TYPES)?;
     let exists: Option<i64> =
-        sqlx::query_scalar("SELECT id FROM req_types WHERE name = $1 AND deleted_at IS NULL")
+        sqlx::query_scalar("SELECT id FROM req_types WHERE name = ?1 AND deleted_at IS NULL")
             .bind("Đề xuất mua sắm văn phòng phẩm")
             .fetch_optional(&st.pg)
             .await
@@ -739,8 +739,8 @@ async fn seed_sample_type(
     let (id,): (i64,) = sqlx::query_as(
         "INSERT INTO req_types (name, group_name, description, fields, steps, is_active, \
             sort_order, created_by) \
-         VALUES ($1, 'Hành chính', $2, $3, $4, TRUE, \
-            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM req_types), $5) RETURNING id",
+         VALUES (?1, 'Hành chính', ?2, ?3, ?4, TRUE, \
+            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM req_types), ?5) RETURNING id",
     )
     .bind("Đề xuất mua sắm văn phòng phẩm")
     .bind("Mẫu demo: mua sắm VPP, duyệt 2 bước (Trưởng phòng → Giám đốc).")
@@ -776,10 +776,10 @@ fn list_select() -> String {
         "SELECT r.id, r.code, r.title, r.type_name, r.status, r.urgent, r.requester_id, \
             u.full_name AS requester_name, d.name AS department_name, \
             s.name AS step_name, \
-            (SELECT string_agg(ua.full_name, ', ') FROM req_approvers a \
+            (SELECT group_concat(ua.full_name, ', ') FROM req_approvers a \
                 JOIN users ua ON ua.id = a.user_id \
                 WHERE a.step_id = r.current_step_id AND a.status = 'pending') AS current_approvers, \
-            to_char(r.submitted_at, '{TS}') AS submitted_at, \
+            r.submitted_at AS submitted_at, \
             (SELECT count(*) FROM comments c WHERE c.entity = 'request' AND c.entity_id = r.id \
                 AND c.deleted_at IS NULL) AS comment_count \
          FROM req_requests r \
@@ -789,20 +789,32 @@ fn list_select() -> String {
     )
 }
 
-/// Điều kiện WHERE phạm vi xem ($1 = uid, $2 = managed_dept_ids[]). viewAll ⇒ thấy mọi đề xuất
+/// Điều kiện WHERE phạm vi xem (?1 = uid, ?2 = managed_dept_ids[]). viewAll ⇒ thấy mọi đề xuất
 /// đã gửi + nháp của mình.
+/// "(1,2,3)" từ danh sách id; rỗng → "(-1)" (không khớp gì) để SQL vẫn hợp lệ.
+/// Inline số nguyên an toàn (không phải chuỗi người dùng) vì sqlx-sqlite không bind mảng.
+fn in_list(ids: &[i64]) -> String {
+    if ids.is_empty() {
+        return "(-1)".into();
+    }
+    let parts: Vec<String> = ids.iter().map(|x| x.to_string()).collect();
+    format!("({})", parts.join(","))
+}
+
 fn visible_where(user: &User) -> String {
+    let uid = user.id;
+    let depts = in_list(&user.managed_dept_ids);
     let va = if user.is_admin || user.can(PERM_VIEW_ALL) {
         "r.status <> 'draft'"
     } else {
         "FALSE"
     };
     format!(
-        "r.deleted_at IS NULL AND (r.requester_id = $1 OR {va} OR (r.status <> 'draft' AND ( \
-            EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = $1) \
+        "r.deleted_at IS NULL AND (r.requester_id = {uid} OR {va} OR (r.status <> 'draft' AND ( \
+            EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = {uid}) \
             OR EXISTS (SELECT 1 FROM req_approvers a WHERE a.request_id = r.id \
-                AND (a.user_id = $1 OR a.acted_by = $1)) \
-            OR r.department_id = ANY($2))))"
+                AND (a.user_id = {uid} OR a.acted_by = {uid})) \
+            OR r.department_id IN {depts})))"
     )
 }
 
@@ -811,17 +823,20 @@ async fn list(
     AuthUser(user): AuthUser,
     Query(q): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Response, Response> {
+    let uid = user.id;
     let mut where_sql = visible_where(&user);
     match q.get("scope").map(String::as_str) {
-        Some("mine") => where_sql.push_str(" AND r.requester_id = $1"),
-        Some("draft") => where_sql.push_str(" AND r.requester_id = $1 AND r.status = 'draft'"),
-        Some("todo") => where_sql.push_str(
+        Some("mine") => where_sql.push_str(&format!(" AND r.requester_id = {uid}")),
+        Some("draft") => {
+            where_sql.push_str(&format!(" AND r.requester_id = {uid} AND r.status = 'draft'"))
+        }
+        Some("todo") => where_sql.push_str(&format!(
             " AND r.status = 'pending' AND EXISTS (SELECT 1 FROM req_approvers a \
-              WHERE a.step_id = r.current_step_id AND a.user_id = $1 AND a.status = 'pending')",
-        ),
-        Some("follow") => where_sql.push_str(
-            " AND EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = $1)",
-        ),
+              WHERE a.step_id = r.current_step_id AND a.user_id = {uid} AND a.status = 'pending')"
+        )),
+        Some("follow") => where_sql.push_str(&format!(
+            " AND EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = {uid})"
+        )),
         _ => {}
     }
     let sql = format!(
@@ -832,8 +847,6 @@ async fn list(
         where_sql
     );
     let rows: Vec<ListRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(user.id)
-        .bind(&user.managed_dept_ids)
         .fetch_all(&st.pg)
         .await
         .map_err(|_| ise())?;
@@ -856,19 +869,18 @@ async fn counts(
     State(st): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
+    let uid = user.id;
     let base = visible_where(&user);
     let scopes = [
-        ("todo", format!("{base} AND r.status = 'pending' AND EXISTS (SELECT 1 FROM req_approvers a WHERE a.step_id = r.current_step_id AND a.user_id = $1 AND a.status = 'pending')")),
-        ("mine", format!("{base} AND r.requester_id = $1 AND r.status IN ('pending','returned')")),
-        ("draft", format!("{base} AND r.requester_id = $1 AND r.status = 'draft'")),
-        ("follow", format!("{base} AND EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = $1)")),
+        ("todo", format!("{base} AND r.status = 'pending' AND EXISTS (SELECT 1 FROM req_approvers a WHERE a.step_id = r.current_step_id AND a.user_id = {uid} AND a.status = 'pending')")),
+        ("mine", format!("{base} AND r.requester_id = {uid} AND r.status IN ('pending','returned')")),
+        ("draft", format!("{base} AND r.requester_id = {uid} AND r.status = 'draft'")),
+        ("follow", format!("{base} AND EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = {uid})")),
     ];
     let mut out = Map::new();
     for (name, w) in scopes {
         let sql = format!("SELECT count(*) FROM req_requests r WHERE {w}");
         let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
-            .bind(user.id)
-            .bind(&user.managed_dept_ids)
             .fetch_one(&st.pg)
             .await
             .map_err(|_| ise())?;
@@ -916,7 +928,7 @@ async fn create(
     let (id,): (i64,) = sqlx::query_as(
         "INSERT INTO req_requests (type_id, type_name, fields, title, data, urgent, \
             requester_id, department_id, status, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'draft', $7) RETURNING id",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'draft', ?7) RETURNING id",
     )
     .bind(t.id)
     .bind(&t.name)
@@ -930,7 +942,7 @@ async fn create(
     .await
     .map_err(|_| ise())?;
     for uid in b.followers.iter().copied().filter(|x| *x > 0 && *x != user.id).collect::<HashSet<_>>() {
-        let _ = sqlx::query("INSERT INTO req_followers (request_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+        let _ = sqlx::query("INSERT INTO req_followers (request_id, user_id) VALUES (?1, ?2) ON CONFLICT DO NOTHING")
             .bind(id)
             .bind(uid)
             .execute(&st.pg)
@@ -966,7 +978,7 @@ async fn update(
         return Err(err(StatusCode::BAD_REQUEST, "chỉ sửa được khi ở trạng thái nháp / trả lại"));
     }
     if let Some(tt) = b.title.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        let _ = sqlx::query("UPDATE req_requests SET title = $2, updated_at = now() WHERE id = $1")
+        let _ = sqlx::query("UPDATE req_requests SET title = ?2, updated_at = datetime('now','localtime') WHERE id = ?1")
             .bind(id)
             .bind(tt)
             .execute(&st.pg)
@@ -974,7 +986,7 @@ async fn update(
     }
     if let Some(d) = &b.data {
         if d.is_object() {
-            let _ = sqlx::query("UPDATE req_requests SET data = $2, updated_at = now() WHERE id = $1")
+            let _ = sqlx::query("UPDATE req_requests SET data = ?2, updated_at = datetime('now','localtime') WHERE id = ?1")
                 .bind(id)
                 .bind(d.to_string())
                 .execute(&st.pg)
@@ -982,7 +994,7 @@ async fn update(
         }
     }
     if let Some(u) = b.urgent {
-        let _ = sqlx::query("UPDATE req_requests SET urgent = $2, updated_at = now() WHERE id = $1")
+        let _ = sqlx::query("UPDATE req_requests SET urgent = ?2, updated_at = datetime('now','localtime') WHERE id = ?1")
             .bind(id)
             .bind(u)
             .execute(&st.pg)
@@ -1005,7 +1017,7 @@ async fn delete_req(
     if r.status != "draft" {
         return Err(err(StatusCode::BAD_REQUEST, "chỉ xóa được đề xuất nháp (đã gửi thì hủy)"));
     }
-    let _ = sqlx::query("UPDATE req_requests SET deleted_at = now() WHERE id = $1")
+    let _ = sqlx::query("UPDATE req_requests SET deleted_at = datetime('now','localtime') WHERE id = ?1")
         .bind(id)
         .execute(&st.pg)
         .await;
@@ -1084,12 +1096,12 @@ async fn submit(
     // Cấp mã lần gửi đầu.
     let mut code = r.code.clone();
     if code.is_none() {
-        let yr: i32 = sqlx::query_scalar("SELECT EXTRACT(YEAR FROM now())::int")
+        let yr: i32 = sqlx::query_scalar("SELECT CAST(strftime('%Y','now','localtime') AS INTEGER)")
             .fetch_one(&st.pg)
             .await
             .map_err(|_| ise())?;
         let seq: i32 = sqlx::query_scalar(
-            "SELECT COALESCE(MAX(code_seq), 0) + 1 FROM req_requests WHERE code_year = $1",
+            "SELECT COALESCE(MAX(code_seq), 0) + 1 FROM req_requests WHERE code_year = ?1",
         )
         .bind(yr)
         .fetch_one(&st.pg)
@@ -1097,7 +1109,7 @@ async fn submit(
         .map_err(|_| ise())?;
         code = Some(format!("ĐX-{yr}-{seq:04}"));
         let _ = sqlx::query(
-            "UPDATE req_requests SET code = $2, code_year = $3, code_seq = $4 WHERE id = $1",
+            "UPDATE req_requests SET code = ?2, code_year = ?3, code_seq = ?4 WHERE id = ?1",
         )
         .bind(id)
         .bind(code.as_deref())
@@ -1108,9 +1120,9 @@ async fn submit(
     }
     // Chụp lại biểu mẫu + dữ liệu đã validate, nâng vòng duyệt.
     let _ = sqlx::query(
-        "UPDATE req_requests SET fields = $2, type_name = $3, data = $4, round = $5, \
-            submitted_at = now(), updated_at = now(), decided_at = NULL, decided_note = NULL \
-         WHERE id = $1",
+        "UPDATE req_requests SET fields = ?2, type_name = ?3, data = ?4, round = ?5, \
+            submitted_at = datetime('now','localtime'), updated_at = datetime('now','localtime'), decided_at = NULL, decided_note = NULL \
+         WHERE id = ?1",
     )
     .bind(id)
     .bind(t.fields.clone())
@@ -1125,7 +1137,7 @@ async fn submit(
         let step_no = (i + 1) as i32;
         let (sid,): (i64,) = sqlx::query_as(
             "INSERT INTO req_steps (request_id, round, step_no, name, approver_type, step_key, \
-                mode, status) VALUES ($1, $2, $3, $4, $5, $6, $7, 'waiting') RETURNING id",
+                mode, status) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'waiting') RETURNING id",
         )
         .bind(id)
         .bind(round)
@@ -1166,7 +1178,7 @@ async fn insert_approvers(pg: &PgPool, step_id: i64, rid: i64, ids: &[i64], mode
         let status = if mode == "sequential" && i > 0 { "queued" } else { "pending" };
         let _ = sqlx::query(
             "INSERT INTO req_approvers (step_id, request_id, user_id, grp, kind, status) \
-             VALUES ($1, $2, $3, $4, 'auto', $5)",
+             VALUES (?1, ?2, ?3, ?4, 'auto', ?5)",
         )
         .bind(step_id)
         .bind(rid)
@@ -1181,8 +1193,8 @@ async fn insert_approvers(pg: &PgPool, step_id: i64, rid: i64, ids: &[i64], mode
 /// Kích hoạt bước chờ kế tiếp; hết bước → duyệt. Trả về true nếu đã kích hoạt một bước.
 async fn activate_next(pg: &PgPool, rid: i64, round: i32, after_step_no: i32) -> Result<bool, sqlx::Error> {
     let next: Option<(i64, i32)> = sqlx::query_as(
-        "SELECT id, step_no FROM req_steps WHERE request_id = $1 AND round = $2 \
-         AND status = 'waiting' AND step_no > $3 ORDER BY step_no LIMIT 1",
+        "SELECT id, step_no FROM req_steps WHERE request_id = ?1 AND round = ?2 \
+         AND status = 'waiting' AND step_no > ?3 ORDER BY step_no LIMIT 1",
     )
     .bind(rid)
     .bind(round)
@@ -1193,7 +1205,7 @@ async fn activate_next(pg: &PgPool, rid: i64, round: i32, after_step_no: i32) ->
         None => {
             sqlx::query(
                 "UPDATE req_requests SET status = 'approved', current_step_id = NULL, \
-                 decided_at = now(), updated_at = now() WHERE id = $1",
+                 decided_at = datetime('now','localtime'), updated_at = datetime('now','localtime') WHERE id = ?1",
             )
             .bind(rid)
             .execute(pg)
@@ -1201,12 +1213,12 @@ async fn activate_next(pg: &PgPool, rid: i64, round: i32, after_step_no: i32) ->
             Ok(false)
         }
         Some((sid, _)) => {
-            sqlx::query("UPDATE req_steps SET status = 'pending', activated_at = now() WHERE id = $1")
+            sqlx::query("UPDATE req_steps SET status = 'pending', activated_at = datetime('now','localtime') WHERE id = ?1")
                 .bind(sid)
                 .execute(pg)
                 .await?;
             sqlx::query(
-                "UPDATE req_requests SET status = 'pending', current_step_id = $2, updated_at = now() WHERE id = $1",
+                "UPDATE req_requests SET status = 'pending', current_step_id = ?2, updated_at = datetime('now','localtime') WHERE id = ?1",
             )
             .bind(rid)
             .bind(sid)
@@ -1234,7 +1246,7 @@ async fn require_actor(st: &AppState, r: &ReqRow, uid: i64) -> Result<(i64, i64,
     };
     let sid = r.current_step_id.unwrap();
     let (grp, step_no, step_name): (i32, i32, String) = sqlx::query_as(
-        "SELECT a.grp, s.step_no, s.name FROM req_approvers a JOIN req_steps s ON s.id = a.step_id WHERE a.id = $1",
+        "SELECT a.grp, s.step_no, s.name FROM req_approvers a JOIN req_steps s ON s.id = a.step_id WHERE a.id = ?1",
     )
     .bind(row_id)
     .fetch_one(&st.pg)
@@ -1257,7 +1269,7 @@ async fn approve(
     let sid = r.current_step_id.unwrap();
     let note = b.note.as_deref().unwrap_or("");
 
-    sqlx::query("UPDATE req_approvers SET status = 'approved', note = $2, acted_at = now(), acted_by = $3 WHERE id = $1")
+    sqlx::query("UPDATE req_approvers SET status = 'approved', note = ?2, acted_at = datetime('now','localtime'), acted_by = ?3 WHERE id = ?1")
         .bind(row_id)
         .bind(if note.is_empty() { None } else { Some(note) })
         .bind(user.id)
@@ -1265,7 +1277,7 @@ async fn approve(
         .await
         .map_err(|_| ise())?;
     // Chế độ "một người bất kỳ": người cùng nhóm không cần duyệt nữa.
-    sqlx::query("UPDATE req_approvers SET status = 'skipped', acted_at = now() WHERE step_id = $1 AND grp = $2 AND status = 'pending'")
+    sqlx::query("UPDATE req_approvers SET status = 'skipped', acted_at = datetime('now','localtime') WHERE step_id = ?1 AND grp = ?2 AND status = 'pending'")
         .bind(sid)
         .bind(grp as i32)
         .execute(&st.pg)
@@ -1276,7 +1288,7 @@ async fn approve(
         .await;
 
     // Còn người phải duyệt ở bước này?
-    let remaining: i64 = sqlx::query_scalar("SELECT count(*) FROM req_approvers WHERE step_id = $1 AND status = 'pending'")
+    let remaining: i64 = sqlx::query_scalar("SELECT count(*) FROM req_approvers WHERE step_id = ?1 AND status = 'pending'")
         .bind(sid)
         .fetch_one(&st.pg)
         .await
@@ -1289,7 +1301,7 @@ async fn approve(
         return Ok(Json(json!({ "ok": true, "step_done": false, "next_turn": true })).into_response());
     }
     // Bước xong → kích hoạt bước sau hoặc kết thúc.
-    sqlx::query("UPDATE req_steps SET status = 'approved', decided_at = now() WHERE id = $1")
+    sqlx::query("UPDATE req_steps SET status = 'approved', decided_at = datetime('now','localtime') WHERE id = ?1")
         .bind(sid)
         .execute(&st.pg)
         .await
@@ -1305,7 +1317,7 @@ async fn approve(
 async fn promote_queued(pg: &PgPool, step_id: i64) -> Result<bool, sqlx::Error> {
     loop {
         let q: Option<(i64, i64)> = sqlx::query_as(
-            "SELECT id, user_id FROM req_approvers WHERE step_id = $1 AND status = 'queued' ORDER BY grp, id LIMIT 1",
+            "SELECT id, user_id FROM req_approvers WHERE step_id = ?1 AND status = 'queued' ORDER BY grp, id LIMIT 1",
         )
         .bind(step_id)
         .fetch_optional(pg)
@@ -1313,19 +1325,19 @@ async fn promote_queued(pg: &PgPool, step_id: i64) -> Result<bool, sqlx::Error> 
         let Some((aid, uid)) = q else {
             return Ok(false);
         };
-        let active: bool = sqlx::query_scalar("SELECT is_active FROM users WHERE id = $1")
+        let active: bool = sqlx::query_scalar("SELECT is_active FROM users WHERE id = ?1")
             .bind(uid)
             .fetch_optional(pg)
             .await?
             .unwrap_or(false);
         if !active {
-            sqlx::query("UPDATE req_approvers SET status = 'skipped', acted_at = now() WHERE id = $1")
+            sqlx::query("UPDATE req_approvers SET status = 'skipped', acted_at = datetime('now','localtime') WHERE id = ?1")
                 .bind(aid)
                 .execute(pg)
                 .await?;
             continue;
         }
-        sqlx::query("UPDATE req_approvers SET status = 'pending' WHERE id = $1")
+        sqlx::query("UPDATE req_approvers SET status = 'pending' WHERE id = ?1")
             .bind(aid)
             .execute(pg)
             .await?;
@@ -1335,16 +1347,16 @@ async fn promote_queued(pg: &PgPool, step_id: i64) -> Result<bool, sqlx::Error> 
 
 /// Đóng vòng duyệt hiện tại (từ chối / trả lại): chốt bước, bỏ các lượt còn chờ, hủy bước sau.
 async fn close_round(pg: &PgPool, rid: i64, round: i32, step_id: i64, step_status: &str) {
-    let _ = sqlx::query("UPDATE req_steps SET status = $2, decided_at = now() WHERE id = $1")
+    let _ = sqlx::query("UPDATE req_steps SET status = ?2, decided_at = datetime('now','localtime') WHERE id = ?1")
         .bind(step_id)
         .bind(step_status)
         .execute(pg)
         .await;
-    let _ = sqlx::query("UPDATE req_approvers SET status = 'skipped', acted_at = now() WHERE step_id = $1 AND status IN ('pending','queued')")
+    let _ = sqlx::query("UPDATE req_approvers SET status = 'skipped', acted_at = datetime('now','localtime') WHERE step_id = ?1 AND status IN ('pending','queued')")
         .bind(step_id)
         .execute(pg)
         .await;
-    let _ = sqlx::query("UPDATE req_steps SET status = 'cancelled' WHERE request_id = $1 AND round = $2 AND status = 'waiting'")
+    let _ = sqlx::query("UPDATE req_steps SET status = 'cancelled' WHERE request_id = ?1 AND round = ?2 AND status = 'waiting'")
         .bind(rid)
         .bind(round)
         .execute(pg)
@@ -1366,7 +1378,7 @@ async fn reject(
         return Err(err(StatusCode::BAD_REQUEST, "cần nêu lý do từ chối"));
     };
     let sid = r.current_step_id.unwrap();
-    sqlx::query("UPDATE req_approvers SET status = 'rejected', note = $2, acted_at = now(), acted_by = $3 WHERE id = $1")
+    sqlx::query("UPDATE req_approvers SET status = 'rejected', note = ?2, acted_at = datetime('now','localtime'), acted_by = ?3 WHERE id = ?1")
         .bind(row_id)
         .bind(note)
         .bind(user.id)
@@ -1374,7 +1386,7 @@ async fn reject(
         .await
         .map_err(|_| ise())?;
     close_round(&st.pg, id, r.round, sid, "rejected").await;
-    sqlx::query("UPDATE req_requests SET status = 'rejected', current_step_id = NULL, decided_at = now(), decided_note = $2, updated_at = now() WHERE id = $1")
+    sqlx::query("UPDATE req_requests SET status = 'rejected', current_step_id = NULL, decided_at = datetime('now','localtime'), decided_note = ?2, updated_at = datetime('now','localtime') WHERE id = ?1")
         .bind(id)
         .bind(note)
         .execute(&st.pg)
@@ -1401,7 +1413,7 @@ async fn give_back(
         return Err(err(StatusCode::BAD_REQUEST, "cần nêu nội dung cần bổ sung"));
     };
     let sid = r.current_step_id.unwrap();
-    sqlx::query("UPDATE req_approvers SET status = 'returned', note = $2, acted_at = now(), acted_by = $3 WHERE id = $1")
+    sqlx::query("UPDATE req_approvers SET status = 'returned', note = ?2, acted_at = datetime('now','localtime'), acted_by = ?3 WHERE id = ?1")
         .bind(row_id)
         .bind(note)
         .bind(user.id)
@@ -1409,7 +1421,7 @@ async fn give_back(
         .await
         .map_err(|_| ise())?;
     close_round(&st.pg, id, r.round, sid, "returned").await;
-    sqlx::query("UPDATE req_requests SET status = 'returned', current_step_id = NULL, decided_note = $2, updated_at = now() WHERE id = $1")
+    sqlx::query("UPDATE req_requests SET status = 'returned', current_step_id = NULL, decided_note = ?2, updated_at = datetime('now','localtime') WHERE id = ?1")
         .bind(id)
         .bind(note)
         .execute(&st.pg)
@@ -1440,7 +1452,7 @@ async fn cancel(
         close_round(&st.pg, id, r.round, sid, "cancelled").await;
     }
     let note = b.note.as_deref().unwrap_or("");
-    sqlx::query("UPDATE req_requests SET status = 'cancelled', current_step_id = NULL, decided_at = now(), decided_note = $2, updated_at = now() WHERE id = $1")
+    sqlx::query("UPDATE req_requests SET status = 'cancelled', current_step_id = NULL, decided_at = datetime('now','localtime'), decided_note = ?2, updated_at = datetime('now','localtime') WHERE id = ?1")
         .bind(id)
         .bind(if note.is_empty() { None } else { Some(note) })
         .execute(&st.pg)
@@ -1459,7 +1471,7 @@ async fn follow(
 ) -> Result<Response, Response> {
     require_csrf(&headers)?;
     let _ = load_req(&st, &user, id).await?;
-    let _ = sqlx::query("INSERT INTO req_followers (request_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+    let _ = sqlx::query("INSERT INTO req_followers (request_id, user_id) VALUES (?1, ?2) ON CONFLICT DO NOTHING")
         .bind(id)
         .bind(user.id)
         .execute(&st.pg)
@@ -1474,7 +1486,7 @@ async fn unfollow(
     Path(id): Path<i64>,
 ) -> Result<Response, Response> {
     require_csrf(&headers)?;
-    let _ = sqlx::query("DELETE FROM req_followers WHERE request_id = $1 AND user_id = $2")
+    let _ = sqlx::query("DELETE FROM req_followers WHERE request_id = ?1 AND user_id = ?2")
         .bind(id)
         .bind(user.id)
         .execute(&st.pg)
@@ -1493,12 +1505,12 @@ async fn detail(
     let steps: Vec<(i64, i32, String, String, String, Option<String>, Option<String>, Option<String>)> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "SELECT s.id, s.step_no, s.name, s.status, s.mode, \
-                (SELECT string_agg(u.full_name, ', ' ORDER BY a.grp, a.id) FROM req_approvers a \
+                (SELECT group_concat(u.full_name, ', ') FROM req_approvers a \
                     JOIN users u ON u.id = a.user_id WHERE a.step_id = s.id) AS approver_names, \
-                (SELECT string_agg(u.full_name, ', ') FROM req_approvers a \
+                (SELECT group_concat(u.full_name, ', ') FROM req_approvers a \
                     JOIN users u ON u.id = a.user_id WHERE a.step_id = s.id AND a.status = 'pending') AS pending_names, \
-                to_char(s.decided_at, '{TS}') AS decided_at \
-             FROM req_steps s WHERE s.request_id = $1 AND s.round = $2 ORDER BY s.step_no"
+                s.decided_at AS decided_at \
+             FROM req_steps s WHERE s.request_id = ?1 AND s.round = ?2 ORDER BY s.step_no"
         )))
         .bind(id)
         .bind(r.round)
@@ -1515,9 +1527,9 @@ async fn detail(
 
     let hist: Vec<(Option<String>, Option<String>, Option<String>, Option<String>)> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT to_char(h.created_at, '{TS}') AS created_at, \
+            "SELECT h.created_at AS created_at, \
                 (SELECT full_name FROM users WHERE id = h.user_id) AS user_name, \
-                h.action, h.text FROM req_history h WHERE h.request_id = $1 ORDER BY h.id"
+                h.action, h.text FROM req_history h WHERE h.request_id = ?1 ORDER BY h.id"
         )))
         .bind(id)
         .fetch_all(&st.pg)

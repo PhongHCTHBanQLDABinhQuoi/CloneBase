@@ -20,7 +20,7 @@ mod proxy;
 // A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
 mod news;
 mod tasks;
-// mod requests;  // A4 đợt sau — còn SQL PostgreSQL (port tiếp sau tasks)
+mod requests;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]
@@ -44,6 +44,8 @@ pub struct AppState {
     pub news: news::NewsService,
     /// A4: service phân hệ Công việc (tasks) — gói logic + 4 tầng kiểm quyền. Handler dùng `st.tasks`.
     pub tasks: tasks::TaskService,
+    /// A4: service phân hệ Đề xuất (requests) — logic + 4 tầng kiểm quyền.
+    pub requests: requests::RequestService,
 }
 
 #[tokio::main]
@@ -69,6 +71,7 @@ async fn main() -> anyhow::Result<()> {
     // A4: gieo quyền phân hệ đã bật (news) + gán theo vai trò mặc định. Idempotent.
     news::seed_perms(&pg).await?;
     tasks::seed_perms(&pg).await?;
+    requests::seed_perms(&pg).await?;
 
     // Tạo admin đầu tiên nếu chưa có — ghi mật khẩu ra file MỘT LẦN (KHÔNG log mật khẩu).
     match platform_core::bootstrap::ensure_admin(&pg).await? {
@@ -124,6 +127,11 @@ async fn main() -> anyhow::Result<()> {
         "task_project",
         std::sync::Arc::new(tasks::TaskProjectEntity::new(tasks_svc.clone())),
     );
+    let requests_svc = requests::RequestService::new(pg.clone());
+    registry.register(
+        "request",
+        std::sync::Arc::new(requests::RequestEntity::new(requests_svc.clone())),
+    );
 
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
@@ -148,6 +156,7 @@ async fn main() -> anyhow::Result<()> {
         events,
         news: news_svc,
         tasks: tasks_svc,
+        requests: requests_svc,
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");
@@ -182,6 +191,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("tasks") {
         app = app.merge(tasks::routes());
         tracing::info!("phân hệ 'tasks' BẬT — mount route Rust /api/tasks/*");
+    }
+    if cfg.is_ported("requests") {
+        app = app.merge(requests::routes());
+        tracing::info!("phân hệ 'requests' BẬT — mount route Rust /api/requests/*");
     }
 
     let app = app
