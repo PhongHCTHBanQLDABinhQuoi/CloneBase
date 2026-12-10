@@ -579,7 +579,7 @@ pub(crate) fn label_of(tbl: &[(&str, &str)], k: &str) -> String {
 }
 
 /// Gắn hao mòn/giá trị còn lại + nhãn vào từng hàng (giống `decorate` của Node).
-pub(crate) async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64) {
+pub(crate) async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64, labels: bool) {
     let rule = {
         let cfg = settings_json(svc).await;
         cfg.get("first_year_rule").and_then(|v| v.as_str()).unwrap_or("full").to_string()
@@ -588,7 +588,8 @@ pub(crate) async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64) 
     if let Ok(rs) = sqlx::query("SELECT asset_id, year, amount, accumulated FROM ast_depreciation").fetch_all(&svc.db).await {
         use sqlx::Row;
         for r in rs {
-            closed.entry(r.get::<i64, _>(0)).or_default().insert(r.get::<i64, _>(1), (r.get::<f64, _>(2), r.get::<f64, _>(3)));
+            let n = |i: usize| r.try_get::<f64, _>(i).or_else(|_| r.try_get::<i64, _>(i).map(|x| x as f64)).unwrap_or(0.0);
+            closed.entry(r.get::<i64, _>(0)).or_default().insert(r.get::<i64, _>(1), (n(2), n(3)));
         }
     }
     let empty = HashMap::new();
@@ -617,10 +618,12 @@ pub(crate) async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64) 
         m.insert("amount_year".into(), json!(sc.amount_year));
         m.insert("accumulated_begin".into(), json!(sc.accumulated_begin));
         m.insert("value_year".into(), json!(year));
-        m.insert("status_label".into(), json!(label_of(STATUS, &status)));
-        m.insert("kind_label".into(), json!(label_of(KIND, &kind)));
-        let on_book = crate::assets::ON_BOOK.contains(&status.as_str());
-        m.insert("maintenance_due".into(), json!(next_m.map_or(false, |d| d <= due) && on_book));
+        if labels {
+            m.insert("status_label".into(), json!(label_of(STATUS, &status)));
+            m.insert("kind_label".into(), json!(label_of(KIND, &kind)));
+            let on_book = crate::assets::ON_BOOK.contains(&status.as_str());
+            m.insert("maintenance_due".into(), json!(next_m.map_or(false, |d| d <= due) && on_book));
+        }
     }
 }
 
@@ -745,7 +748,7 @@ pub(crate) async fn assets_list_inner(svc: &AssetService, u: &platform_core::Use
     let rs = qb.build().fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     let mut rows: Vec<Value> = rs.iter().map(row_json).collect();
     let year = int_q(q, "year").unwrap_or_else(|| today_str().get(..4).and_then(|y| y.parse().ok()).unwrap_or(0));
-    decorate(svc, &mut rows, year).await;
+    decorate(svc, &mut rows, year, true).await;
     let page = int_q(q, "page").unwrap_or(1).max(1);
     let size = int_q(q, "size").unwrap_or(50).clamp(1, 1000);
     let sum = |k: &str| rows.iter().map(|a| f64_of(a, k).unwrap_or(0.0)).sum::<f64>();
@@ -1380,7 +1383,6 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets", get(assets_list).post(asset_create))
         .route("/api/assets/lookup", get(asset_lookup))
         .route("/api/assets/labels", axum::routing::any(crate::proxy::proxy_handler))
-        .route("/api/assets/depreciation", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/mine", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/{id}", get(asset_detail).put(asset_update).delete(asset_delete))
@@ -1388,6 +1390,7 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
         .merge(crate::assets_moves::routes())
         .merge(crate::assets_audits::routes())
+        .merge(crate::assets_reports::routes())
         .layer(Extension(svc))
 }
 

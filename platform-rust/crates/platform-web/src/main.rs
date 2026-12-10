@@ -18,6 +18,7 @@ mod assets;
 mod assets_http;
 mod assets_moves;
 mod assets_audits;
+mod assets_reports;
 mod auth;
 mod booking;
 mod events;
