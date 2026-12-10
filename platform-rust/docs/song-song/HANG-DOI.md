@@ -14,12 +14,16 @@ Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "gh
   `app.db`). Đây là việc **đối soát schema Node↔Rust trên DB THẬT + mã lõi Node** → KHÔNG tự sửa dưới sức
   ép (lệnh thường trực). ⇒ tasks/requests (và 27 module còn lại qua proxy) **chưa coi được** cho tới khi
   chọn 1 trong 2 hướng dưới.
-- ℹ️ `tasks.rs`/`requests.rs` hiện có nhưng **SQL kiểu PostgreSQL** (`$n`, `to_char`, `::timestamptz`) +
-  **chưa có migration** → `mod` còn comment, chưa mount.
+- ✅ **Công việc (tasks) + Đề xuất (requests) chạy NATIVE Rust** — đã chuyển dialect SQLite, thêm
+  `0004_tasks.sql` + `0005_requests.sql`, wiring `main.rs`, bật `PORTED_MODULES=news,tasks,requests`.
+  Gateway boot sạch (migration + `seed_perms`), route `/api/tasks/*` + `/api/requests/*` mount (401 khi
+  chưa đăng nhập), 15/15 (tasks) + 12/12 (requests) câu SQL tiêu biểu `prepare()` hợp lệ trên `app.db`
+  thật (gồm `group_concat`, `strftime`, JOIN, `visible_where` inline). Commit `121e6a4` + `0a2c82c`.
 
 **CHIA VIỆC (10/12):**
-- **Lane Nền (phiên này)** — nhận **re-anchor tasks + requests về SQLite + wiring main.rs + bật** (UI đã sẵn
-  trong `demo.html`). Đây là đường AN TOÀN, thuần Rust, không đụng db Node. ⇒ sẽ có 3 module native để coi.
+- **Lane Nền (phiên này)** — ✅ XONG re-anchor tasks + requests về SQLite + wiring `main.rs` + bật (push
+  `121e6a4`, `0a2c82c`). ⇒ **3 module native để coi: news + tasks + requests**. HCTH đăng nhập ở `/app`
+  để bấm thử (Nền KHÔNG đọc được mật khẩu admin — xem tệp `platform-rust/data/MAT-KHAU-ADMIN-LAN-DAU.txt`).
 - **Lane Module (clonebase-d2)** — **KHÔNG đụng** `tasks.rs`/`requests.rs`/`main.rs` (Nền đang làm); cứ chạy
   tiếp meetings → booking → goals → … như brief.
 - **Lane Thiết kế (Antigravity)** — D1–D14 xong (51/51 mockup); áp quy tắc sinh việc / hỗ trợ mockup module mới.
@@ -74,12 +78,16 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
       has been modified") — đã đưa LF + thêm `.gitattributes` (*.sql=LF). **Gateway lại boot được trên app.db.**
 - ➡️ **NỀN TẠM CHUYỂN SANG LANDING PAGE** (HCTH giao 09/12): dựng landing page public 3D cao cấp (xem mục
       cuối Lane A). Các việc Nền còn lại (A4 + fold DESIGN) **giao Lane B** — xem dưới.
-- [~] **A4 — news XONG (Nền 09/12); tasks + requests → TERMINAL** — `news` đã port đủ + bật + đẩy
-      `origin/main` (`75c2467`): `migrations/0002_news.sql` (mirror schema Node), `news.rs` dialect SQLite,
-      mount theo `PORTED_MODULES=news`, smoke-test 9 endpoint qua cổng = 200, bảng + quyền news đã có trong
-      `app.db`. **DÙNG news LÀM MẪU** (news.rs + 0002_news.sql + wiring trong main.rs) để port tiếp.
-      → **Terminal là người port CHÍNH**: làm **tasks → requests** rồi phần còn lại Lane B. Trước khi sửa
-      `main.rs`/migration phải **rebase `origin/main`** (lấy commit news). Nền lùi ra làm việc khác.
+- [x] **A4 — news + tasks + requests XONG NATIVE (Nền 10/12)** — `news` (`75c2467`, `0002_news.sql`),
+      `tasks` (`121e6a4`, `0004_tasks.sql`), `requests` (`0a2c82c`, `0005_requests.sql`): đều mirror schema
+      Node → SQLite, dialect chuyển (`$n`→`?n`, `to_char`/`::cast` bỏ, `now()`→`datetime`, `string_agg`→
+      `group_concat`, `= ANY`→`IN` inline, `seed_perms` khớp `role_permissions(role_id,perm_code)`), wiring
+      `main.rs`, bật `PORTED_MODULES=news,tasks,requests`. Gateway boot sạch + prepare-check SQL hợp lệ.
+      **DÙNG 3 module này LÀM MẪU** để port tiếp. → **Terminal/Lane B**: port phần còn lại (meetings →
+      booking → …); **KHÔNG đụng** tasks/requests/news nữa. Trước khi sửa `main.rs`/migration phải
+      **rebase `origin/main`** (lấy 3 commit trên). Bẫy đã gặp: `build.ps1` qua Bash + `| tail` nuốt mã lỗi
+      (binary không cập nhật) → build bằng PowerShell; `role_permissions` dùng `perm_code` KHÔNG phải
+      `permission_id`; `permissions` cần cột `module,name`.
 - [x] **Fold DESIGN.md (Nền — XONG 09/12)** — đã gom token/thành phần Antigravity từ
       `docs/lark/00-design-system.md` vào `DESIGN.md`: thêm §2.1 Dark Mode (`[data-theme="dark"]`),
       §5.1 Danh mục thành phần (`.timeline`, `.parallel-branches`, `.delegation-banner`, app-shell,
