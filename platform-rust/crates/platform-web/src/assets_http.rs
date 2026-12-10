@@ -13,9 +13,9 @@ use serde_json::{json, Map, Value};
 use sqlx::{QueryBuilder, Sqlite};
 use std::collections::HashMap;
 
-type Svc = Extension<AssetService>;
+pub(crate) type Svc = Extension<AssetService>;
 
-const STATUS: &[(&str, &str)] = &[
+pub(crate) const STATUS: &[(&str, &str)] = &[
     ("in_use", "Đang sử dụng"),
     ("unused", "Chưa sử dụng"),
     ("broken", "Hỏng"),
@@ -24,8 +24,8 @@ const STATUS: &[(&str, &str)] = &[
     ("disposed", "Đã thanh lý"),
     ("lost", "Mất"),
 ];
-const KIND: &[(&str, &str)] = &[("fixed", "Tài sản cố định"), ("tool", "Công cụ, dụng cụ")];
-const MOVE_TYPE: &[(&str, &str)] = &[
+pub(crate) const KIND: &[(&str, &str)] = &[("fixed", "Tài sản cố định"), ("tool", "Công cụ, dụng cụ")];
+pub(crate) const MOVE_TYPE: &[(&str, &str)] = &[
     ("allocate", "Cấp phát, bàn giao"),
     ("revoke", "Thu hồi"),
     ("transfer", "Điều chuyển"),
@@ -33,22 +33,22 @@ const MOVE_TYPE: &[(&str, &str)] = &[
     ("dispose", "Thanh lý"),
     ("report", "Báo hỏng, mất"),
 ];
-const MOVE_STATUS: &[(&str, &str)] =
+pub(crate) const MOVE_STATUS: &[(&str, &str)] =
     &[("pending", "Chờ xác nhận"), ("in_progress", "Đang thực hiện"), ("done", "Hoàn thành"), ("rejected", "Từ chối"), ("cancelled", "Đã hủy")];
-const AUDIT_RESULT: &[(&str, &str)] =
+pub(crate) const AUDIT_RESULT: &[(&str, &str)] =
     &[("pending", "Chưa kiểm"), ("found", "Có"), ("missing", "Không có"), ("broken", "Hỏng"), ("surplus", "Thừa")];
-const FIRST_YEAR_RULES: &[(&str, &str)] = &[
+pub(crate) const FIRST_YEAR_RULES: &[(&str, &str)] = &[
     ("full", "Năm đưa vào sử dụng tính đủ hao mòn cả năm"),
     ("months", "Năm đưa vào sử dụng (và năm ghi giảm) tính theo số tháng sử dụng"),
     ("next_year", "Năm đưa vào sử dụng chưa tính, bắt đầu tính từ năm sau"),
 ];
 
-fn obj(pairs: &[(&str, &str)]) -> Value {
+pub(crate) fn obj(pairs: &[(&str, &str)]) -> Value {
     Value::Object(pairs.iter().map(|(k, v)| (k.to_string(), json!(v))).collect::<Map<_, _>>())
 }
 
 // ── cấu hình ──────────────────────────────────────────────────────────────────────────────────
-fn default_of(k: &str) -> Value {
+pub(crate) fn default_of(k: &str) -> Value {
     match k {
         "code_pattern" => json!("{prefix}-{yyyy}-{seq:4}"),
         "first_year_rule" => json!("full"),
@@ -59,9 +59,9 @@ fn default_of(k: &str) -> Value {
         _ => Value::Null, // store_location_id
     }
 }
-const CFG_KEYS: &[&str] = &["code_pattern", "first_year_rule", "fixed_threshold", "maintenance_remind_days", "store_location_id", "qr_base_url", "place_name"];
+pub(crate) const CFG_KEYS: &[&str] = &["code_pattern", "first_year_rule", "fixed_threshold", "maintenance_remind_days", "store_location_id", "qr_base_url", "place_name"];
 
-async fn settings_json(svc: &AssetService) -> Value {
+pub(crate) async fn settings_json(svc: &AssetService) -> Value {
     let mut m = Map::new();
     for k in CFG_KEYS {
         let raw: Option<String> =
@@ -77,10 +77,10 @@ async fn settings_json(svc: &AssetService) -> Value {
 }
 
 // ── danh sách ─────────────────────────────────────────────────────────────────────────────────
-async fn list_rows(svc: &AssetService, sql: &str) -> Vec<Value> {
+pub(crate) async fn list_rows(svc: &AssetService, sql: &str) -> Vec<Value> {
     sqlx::query(sqlx::AssertSqlSafe(sql.to_string())).fetch_all(&svc.db).await.map(|rs| rs.iter().map(row_json).collect()).unwrap_or_default()
 }
-async fn list_categories(svc: &AssetService, all: bool) -> Vec<Value> {
+pub(crate) async fn list_categories(svc: &AssetService, all: bool) -> Vec<Value> {
     list_rows(
         svc,
         &format!(
@@ -91,7 +91,7 @@ async fn list_categories(svc: &AssetService, all: bool) -> Vec<Value> {
     )
     .await
 }
-async fn list_locations(svc: &AssetService, all: bool) -> Vec<Value> {
+pub(crate) async fn list_locations(svc: &AssetService, all: bool) -> Vec<Value> {
     list_rows(
         svc,
         &format!(
@@ -102,7 +102,7 @@ async fn list_locations(svc: &AssetService, all: bool) -> Vec<Value> {
     )
     .await
 }
-async fn list_sources(svc: &AssetService, all: bool) -> Vec<Value> {
+pub(crate) async fn list_sources(svc: &AssetService, all: bool) -> Vec<Value> {
     list_rows(
         svc,
         &format!(
@@ -114,11 +114,11 @@ async fn list_sources(svc: &AssetService, all: bool) -> Vec<Value> {
     .await
 }
 
-fn all_flag(q: &HashMap<String, String>) -> bool {
+pub(crate) fn all_flag(q: &HashMap<String, String>) -> bool {
     q.get("all").map(|s| s == "1").unwrap_or(false)
 }
 
-async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+pub(crate) async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     let s = svc.scope_of(&u).await;
     let all = all_flag(&q) && s.manage;
     let audit_member: i64 = sqlx::query_scalar(
@@ -142,7 +142,7 @@ async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMa
 
 // ── kiểm dữ liệu vào ──────────────────────────────────────────────────────────────────────────
 #[derive(Clone, Copy)]
-enum T {
+pub(crate) enum T {
     S(usize),             // chuỗi, độ dài tối đa
     Sp(usize, fn(&str) -> bool), // chuỗi + kiểm mẫu
     N(f64, f64),          // số thực
@@ -151,20 +151,20 @@ enum T {
     D,                    // ngày YYYY-MM-DD
     E(&'static [&'static str]),
 }
-struct F {
-    name: &'static str,
-    label: &'static str,
-    t: T,
-    required: bool,
+pub(crate) struct F {
+    pub(crate) name: &'static str,
+    pub(crate) label: &'static str,
+    pub(crate) t: T,
+    pub(crate) required: bool,
 }
-enum V {
+pub(crate) enum V {
     Null,
     Int(i64),
     Real(f64),
     Text(String),
 }
 
-fn num_of(v: &Value) -> Option<f64> {
+pub(crate) fn num_of(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64(),
         Value::String(s) => s.trim().parse().ok(),
@@ -174,7 +174,7 @@ fn num_of(v: &Value) -> Option<f64> {
 }
 
 /// Giống `validate` của Node: vắng ⇒ bỏ qua (partial hoặc không bắt buộc) / lỗi; "" (không phải chuỗi) hoặc null ⇒ NULL.
-fn collect(b: &Value, specs: &[F], partial: bool) -> Result<Vec<(&'static str, V)>, (&'static str, String)> {
+pub(crate) fn collect(b: &Value, specs: &[F], partial: bool) -> Result<Vec<(&'static str, V)>, (&'static str, String)> {
     let mut out = vec![];
     for f in specs {
         let raw = match b.get(f.name) {
@@ -264,18 +264,18 @@ fn collect(b: &Value, specs: &[F], partial: bool) -> Result<Vec<(&'static str, V
     Ok(out)
 }
 
-fn verr(e: (&'static str, String)) -> Response {
+pub(crate) fn verr(e: (&'static str, String)) -> Response {
     (axum::http::StatusCode::BAD_REQUEST, Json(json!({ "error": e.1, "details": { e.0: e.1 } }))).into_response()
 }
-fn get_text<'a>(d: &'a [(&'static str, V)], k: &str) -> Option<&'a str> {
+pub(crate) fn get_text<'a>(d: &'a [(&'static str, V)], k: &str) -> Option<&'a str> {
     d.iter().find(|(n, _)| *n == k).and_then(|(_, v)| if let V::Text(s) = v { Some(s.as_str()) } else { None })
 }
-fn put_text(d: &mut Vec<(&'static str, V)>, k: &'static str, s: String) {
+pub(crate) fn put_text(d: &mut Vec<(&'static str, V)>, k: &'static str, s: String) {
     d.retain(|(n, _)| *n != k);
     d.push((k, V::Text(s)));
 }
 
-fn bind_v(qb: &mut QueryBuilder<Sqlite>, v: V) {
+pub(crate) fn bind_v(qb: &mut QueryBuilder<Sqlite>, v: V) {
     match v {
         V::Null => {
             qb.push_bind(Option::<String>::None);
@@ -292,7 +292,7 @@ fn bind_v(qb: &mut QueryBuilder<Sqlite>, v: V) {
     }
 }
 
-async fn insert_row(svc: &AssetService, table: &'static str, mut d: Vec<(&'static str, V)>, uid: i64) -> Result<i64, Response> {
+pub(crate) async fn insert_row(svc: &AssetService, table: &'static str, mut d: Vec<(&'static str, V)>, uid: i64) -> Result<i64, Response> {
     if !d.iter().any(|(n, _)| *n == "active") {
         d.push(("active", V::Int(1)));
     }
@@ -317,7 +317,7 @@ async fn insert_row(svc: &AssetService, table: &'static str, mut d: Vec<(&'stati
     qb.build_query_scalar::<i64>().fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))
 }
 
-async fn update_row(svc: &AssetService, table: &'static str, id: i64, mut d: Vec<(&'static str, V)>) -> Result<(), Response> {
+pub(crate) async fn update_row(svc: &AssetService, table: &'static str, id: i64, mut d: Vec<(&'static str, V)>) -> Result<(), Response> {
     d.push(("updated_at", V::Text(now_str())));
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(format!("UPDATE {table} SET "));
     let n = d.len();
@@ -335,7 +335,7 @@ async fn update_row(svc: &AssetService, table: &'static str, id: i64, mut d: Vec
 
 use axum::response::{IntoResponse, Response};
 
-async fn audit(svc: &AssetService, uid: i64, action: &str, entity: &str, id: Option<i64>, summary: &str, data: Option<&Value>) {
+pub(crate) async fn audit(svc: &AssetService, uid: i64, action: &str, entity: &str, id: Option<i64>, summary: &str, data: Option<&Value>) {
     let _ = sqlx::query("INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .bind(uid)
         .bind(action)
@@ -348,7 +348,7 @@ async fn audit(svc: &AssetService, uid: i64, action: &str, entity: &str, id: Opt
         .await;
 }
 
-async fn need_manage(u: &platform_core::User) -> Result<(), Response> {
+pub(crate) async fn need_manage(u: &platform_core::User) -> Result<(), Response> {
     if u.can(PERM_MANAGE) {
         Ok(())
     } else {
@@ -356,18 +356,18 @@ async fn need_manage(u: &platform_core::User) -> Result<(), Response> {
     }
 }
 
-async fn row_by_id(svc: &AssetService, table: &str, id: i64) -> Option<Value> {
+pub(crate) async fn row_by_id(svc: &AssetService, table: &str, id: i64) -> Option<Value> {
     sqlx::query(sqlx::AssertSqlSafe(format!("SELECT * FROM {table} WHERE id = ? AND deleted_at IS NULL"))).bind(id).fetch_optional(&svc.db).await.ok().flatten().map(|r| row_json(&r))
 }
-fn s_of(v: &Value, k: &str) -> String {
+pub(crate) fn s_of(v: &Value, k: &str) -> String {
     v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string()
 }
-async fn count_used(svc: &AssetService, col: &str, id: i64) -> i64 {
+pub(crate) async fn count_used(svc: &AssetService, col: &str, id: i64) -> i64 {
     sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM ast_assets WHERE {col} = ? AND deleted_at IS NULL"))).bind(id).fetch_one(&svc.db).await.unwrap_or(0)
 }
 
 // ── loại tài sản ──────────────────────────────────────────────────────────────────────────────
-fn cat_specs() -> Vec<F> {
+pub(crate) fn cat_specs() -> Vec<F> {
     vec![
         F { name: "code", label: "Mã loại", t: T::S(20), required: true },
         F { name: "name", label: "Tên loại tài sản", t: T::S(200), required: true },
@@ -382,10 +382,10 @@ fn cat_specs() -> Vec<F> {
         F { name: "active", label: "Đang dùng", t: T::B, required: false },
     ]
 }
-fn code_ok(s: &str) -> bool {
+pub(crate) fn code_ok(s: &str) -> bool {
     s.chars().all(|c| c.is_ascii_alphanumeric() || "_.-".contains(c))
 }
-fn norm_cat(d: &mut Vec<(&'static str, V)>) -> Result<(), String> {
+pub(crate) fn norm_cat(d: &mut Vec<(&'static str, V)>) -> Result<(), String> {
     for (k, label) in [("code", "Mã loại"), ("code_prefix", "Tiền tố mã")] {
         if let Some(s) = get_text(d, k) {
             if !code_ok(s) {
@@ -405,7 +405,7 @@ fn norm_cat(d: &mut Vec<(&'static str, V)>) -> Result<(), String> {
     }
     Ok(())
 }
-async fn cat_dup(svc: &AssetService, code: &str, except: i64) -> bool {
+pub(crate) async fn cat_dup(svc: &AssetService, code: &str, except: i64) -> bool {
     sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ast_categories WHERE code = ? AND deleted_at IS NULL AND id <> ?")
         .bind(code)
         .bind(except)
@@ -415,10 +415,10 @@ async fn cat_dup(svc: &AssetService, code: &str, except: i64) -> bool {
         > 0
 }
 
-async fn cats_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+pub(crate) async fn cats_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     ok(Value::Array(list_categories(&svc, all_flag(&q)).await))
 }
-async fn cat_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn cat_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let mut d = collect(&b, &cat_specs(), false).map_err(verr)?;
@@ -431,7 +431,7 @@ async fn cat_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Js
     audit(&svc, u.id, "asset_category.create", "asset_category", Some(id), &format!("Thêm loại tài sản {}", s_of(&b, "name")), Some(&b)).await;
     ok(json!({ "id": id }))
 }
-async fn cat_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn cat_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let c = row_by_id(&svc, "ast_categories", cid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy loại tài sản")))?;
@@ -465,7 +465,7 @@ async fn cat_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<
     audit(&svc, u.id, "asset_category.update", "asset_category", Some(cid), &format!("Cập nhật loại tài sản {}", s_of(&c, "name")), Some(&b)).await;
     ok(json!({ "ok": true }))
 }
-async fn cat_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<i64>, h: HeaderMap) -> Out {
+pub(crate) async fn cat_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let c = row_by_id(&svc, "ast_categories", cid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy")))?;
@@ -478,7 +478,7 @@ async fn cat_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<
 }
 
 // ── địa điểm ──────────────────────────────────────────────────────────────────────────────────
-fn loc_specs() -> Vec<F> {
+pub(crate) fn loc_specs() -> Vec<F> {
     vec![
         F { name: "name", label: "Tên địa điểm", t: T::S(200), required: true },
         F { name: "code", label: "Mã", t: T::S(30), required: false },
@@ -489,10 +489,10 @@ fn loc_specs() -> Vec<F> {
         F { name: "active", label: "Đang dùng", t: T::B, required: false },
     ]
 }
-async fn locs_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+pub(crate) async fn locs_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     ok(Value::Array(list_locations(&svc, all_flag(&q)).await))
 }
-async fn loc_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn loc_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let d = collect(&b, &loc_specs(), false).map_err(verr)?;
@@ -500,7 +500,7 @@ async fn loc_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Js
     audit(&svc, u.id, "asset_location.create", "asset_location", Some(id), &format!("Thêm địa điểm {}", s_of(&b, "name")), None).await;
     ok(json!({ "id": id }))
 }
-async fn loc_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn loc_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let l = row_by_id(&svc, "ast_locations", lid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy địa điểm")))?;
@@ -509,7 +509,7 @@ async fn loc_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<
     audit(&svc, u.id, "asset_location.update", "asset_location", Some(lid), &format!("Cập nhật địa điểm {}", s_of(&l, "name")), Some(&b)).await;
     ok(json!({ "ok": true }))
 }
-async fn loc_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<i64>, h: HeaderMap) -> Out {
+pub(crate) async fn loc_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let l = row_by_id(&svc, "ast_locations", lid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy")))?;
@@ -522,7 +522,7 @@ async fn loc_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<
 }
 
 // ── nguồn hình thành ──────────────────────────────────────────────────────────────────────────
-fn src_specs() -> Vec<F> {
+pub(crate) fn src_specs() -> Vec<F> {
     vec![
         F { name: "code", label: "Mã nguồn", t: T::S(20), required: true },
         F { name: "name", label: "Tên nguồn", t: T::S(200), required: true },
@@ -531,10 +531,10 @@ fn src_specs() -> Vec<F> {
         F { name: "active", label: "Đang dùng", t: T::B, required: false },
     ]
 }
-async fn srcs_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+pub(crate) async fn srcs_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     ok(Value::Array(list_sources(&svc, all_flag(&q)).await))
 }
-async fn src_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn src_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let d = collect(&b, &src_specs(), false).map_err(verr)?;
@@ -542,7 +542,7 @@ async fn src_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Js
     audit(&svc, u.id, "asset_source.create", "asset_source", Some(id), &format!("Thêm nguồn hình thành {}", s_of(&b, "name")), None).await;
     ok(json!({ "id": id }))
 }
-async fn src_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn src_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let s = row_by_id(&svc, "ast_sources", sid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy nguồn hình thành")))?;
@@ -551,7 +551,7 @@ async fn src_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<
     audit(&svc, u.id, "asset_source.update", "asset_source", Some(sid), &format!("Cập nhật nguồn {}", s_of(&s, "name")), Some(&b)).await;
     ok(json!({ "ok": true }))
 }
-async fn src_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap) -> Out {
+pub(crate) async fn src_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let s = row_by_id(&svc, "ast_sources", sid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy")))?;
@@ -564,22 +564,22 @@ async fn src_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<
 }
 
 // ── sổ tài sản (đọc): danh sách, tra mã ───────────────────────────────────────────────────────
-const ASSET_SELECT: &str = "SELECT a.*, c.name AS category_name, c.code AS category_code, c.depreciation_rate AS cat_rate, \
+pub(crate) const ASSET_SELECT: &str = "SELECT a.*, c.name AS category_name, c.code AS category_code, c.depreciation_rate AS cat_rate, \
     c.useful_life_years AS cat_life, c.maintenance_months AS cat_maint, \
     d.name AS department_name, u.full_name AS holder_name, l.name AS location_name, s.name AS source_name \
   FROM ast_assets a \
   LEFT JOIN ast_categories c ON c.id = a.category_id LEFT JOIN departments d ON d.id = a.department_id \
   LEFT JOIN users u ON u.id = a.holder_id LEFT JOIN ast_locations l ON l.id = a.location_id LEFT JOIN ast_sources s ON s.id = a.source_id";
 
-fn f64_of(v: &Value, k: &str) -> Option<f64> {
+pub(crate) fn f64_of(v: &Value, k: &str) -> Option<f64> {
     v.get(k).and_then(|x| x.as_f64())
 }
-fn label_of(tbl: &[(&str, &str)], k: &str) -> String {
+pub(crate) fn label_of(tbl: &[(&str, &str)], k: &str) -> String {
     tbl.iter().find(|(a, _)| *a == k).map(|(_, b)| b.to_string()).unwrap_or_else(|| k.to_string())
 }
 
 /// Gắn hao mòn/giá trị còn lại + nhãn vào từng hàng (giống `decorate` của Node).
-async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64) {
+pub(crate) async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64) {
     let rule = {
         let cfg = settings_json(svc).await;
         cfg.get("first_year_rule").and_then(|v| v.as_str()).unwrap_or("full").to_string()
@@ -624,11 +624,11 @@ async fn decorate(svc: &AssetService, rows: &mut [Value], year: i64) {
     }
 }
 
-fn int_q(q: &HashMap<String, String>, k: &str) -> Option<i64> {
+pub(crate) fn int_q(q: &HashMap<String, String>, k: &str) -> Option<i64> {
     q.get(k).and_then(|s| s.trim().parse().ok()).filter(|n: &i64| *n != 0)
 }
 
-async fn assets_list(
+pub(crate) async fn assets_list(
     axum::extract::State(st): axum::extract::State<crate::AppState>,
     Extension(svc): Svc,
     AuthUser(u): AuthUser,
@@ -643,7 +643,7 @@ async fn assets_list(
     }
 }
 
-async fn assets_list_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<String, String>) -> Out {
+pub(crate) async fn assets_list_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<String, String>) -> Out {
     let sc = svc.scope_of(u).await;
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(format!("{ASSET_SELECT} WHERE a.deleted_at IS NULL AND "));
     if sc.all {
@@ -756,7 +756,7 @@ async fn assets_list_inner(svc: &AssetService, u: &platform_core::User, q: &Hash
 }
 
 /// Tầng 2: quản lý/giữ/phòng quản lý, người từng giao-nhận-báo hỏng, tổ kiểm kê.
-async fn can_view_asset(svc: &AssetService, u: &platform_core::User, a: &Value) -> bool {
+pub(crate) async fn can_view_asset(svc: &AssetService, u: &platform_core::User, a: &Value) -> bool {
     let sc = svc.scope_of(u).await;
     let holder = a.get("holder_id").and_then(|x| x.as_i64());
     let dept = a.get("department_id").and_then(|x| x.as_i64());
@@ -782,7 +782,7 @@ async fn can_view_asset(svc: &AssetService, u: &platform_core::User, a: &Value) 
         > 0
 }
 
-async fn asset_lookup(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+pub(crate) async fn asset_lookup(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     use crate::assets::{parse_code_input, CodeInput};
     let input = q.get("code").cloned().unwrap_or_default();
     let (row, shown) = match parse_code_input(&input) {
@@ -797,18 +797,18 @@ async fn asset_lookup(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Quer
     ok(json!({ "id": a["id"], "code": a["code"], "name": a["name"] }))
 }
 
-async fn rows_of(svc: &AssetService, sql: &'static str, binds: &[i64]) -> Vec<Value> {
+pub(crate) async fn rows_of(svc: &AssetService, sql: &'static str, binds: &[i64]) -> Vec<Value> {
     let mut q = sqlx::query(sql);
     for b in binds {
         q = q.bind(*b);
     }
     q.fetch_all(&svc.db).await.map(|rs| rs.iter().map(row_json).collect()).unwrap_or_default()
 }
-async fn one_of(svc: &AssetService, sql: &'static str, binds: &[i64]) -> Value {
+pub(crate) async fn one_of(svc: &AssetService, sql: &'static str, binds: &[i64]) -> Value {
     rows_of(svc, sql, binds).await.into_iter().next().unwrap_or(Value::Null)
 }
 
-async fn asset_detail(
+pub(crate) async fn asset_detail(
     Extension(svc): Svc,
     AuthUser(u): AuthUser,
     Path(id): Path<i64>,
@@ -910,10 +910,10 @@ async fn asset_detail(
 }
 
 // ── ghi sổ tài sản: thêm / sửa / đổi tình trạng / xóa ────────────────────────────────────────
-fn asset_code_pat(s: &str) -> bool {
+pub(crate) fn asset_code_pat(s: &str) -> bool {
     s.chars().all(|c| c.is_ascii_alphanumeric() || "_.-/".contains(c))
 }
-fn asset_specs() -> Vec<F> {
+pub(crate) fn asset_specs() -> Vec<F> {
     let big = i64::MAX;
     vec![
         F { name: "code", label: "Mã tài sản", t: T::Sp(40, asset_code_pat), required: false },
@@ -948,7 +948,7 @@ fn asset_specs() -> Vec<F> {
         F { name: "note", label: "note", t: T::S(2000), required: false },
     ]
 }
-fn field_label(k: &str) -> &str {
+pub(crate) fn field_label(k: &str) -> &str {
     match k {
         "code" => "mã", "name" => "tên", "category_id" => "loại", "spec" => "quy cách", "serial_no" => "số seri",
         "origin_country" => "nước sản xuất", "manufacture_year" => "năm sản xuất", "purchase_date" => "ngày mua",
@@ -964,7 +964,7 @@ fn field_label(k: &str) -> &str {
     }
 }
 
-fn v_json(v: &V) -> Value {
+pub(crate) fn v_json(v: &V) -> Value {
     match v {
         V::Null => Value::Null,
         V::Int(i) => json!(i),
@@ -972,13 +972,13 @@ fn v_json(v: &V) -> Value {
         V::Text(s) => json!(s),
     }
 }
-fn same(a: &Value, b: &Value) -> bool {
+pub(crate) fn same(a: &Value, b: &Value) -> bool {
     match (a.as_f64(), b.as_f64()) {
         (Some(x), Some(y)) => x == y,
         _ => a == b,
     }
 }
-fn json_to_v(v: &Value) -> V {
+pub(crate) fn json_to_v(v: &Value) -> V {
     match v {
         Value::Null => V::Null,
         Value::Number(n) if n.is_i64() => V::Int(n.as_i64().unwrap()),
@@ -989,7 +989,7 @@ fn json_to_v(v: &Value) -> V {
     }
 }
 
-fn add_months(date: &str, n: i64) -> String {
+pub(crate) fn add_months(date: &str, n: i64) -> String {
     let y: i64 = date.get(..4).and_then(|x| x.parse().ok()).unwrap_or(1970);
     let m: i64 = date.get(5..7).and_then(|x| x.parse().ok()).unwrap_or(1);
     let d: i64 = date.get(8..10).and_then(|x| x.parse().ok()).unwrap_or(1);
@@ -999,18 +999,18 @@ fn add_months(date: &str, n: i64) -> String {
     format!("{ny:04}-{nm:02}-{:02}", d.min(dim))
 }
 
-async fn exists(svc: &AssetService, sql: &'static str, id: i64) -> bool {
+pub(crate) async fn exists(svc: &AssetService, sql: &'static str, id: i64) -> bool {
     sqlx::query_scalar::<_, i64>(sql).bind(id).fetch_one(&svc.db).await.unwrap_or(0) > 0
 }
 
-async fn hist(svc: &AssetService, asset_id: i64, uid: Option<i64>, action: &str, text: &str) {
+pub(crate) async fn hist(svc: &AssetService, asset_id: i64, uid: Option<i64>, action: &str, text: &str) {
     let _ = sqlx::query("INSERT INTO ast_history (asset_id, user_id, action, text, move_id, audit_id, created_at) VALUES (?, ?, ?, ?, NULL, NULL, ?)")
         .bind(asset_id).bind(uid).bind(action).bind(text.chars().take(1000).collect::<String>()).bind(now_str())
         .execute(&svc.db).await;
 }
 
 /// Thông báo trong ứng dụng (ghi bảng `notifications`; đẩy SSE tức thời do Node đảm nhiệm — hạ tầng sau).
-async fn notify_asset(svc: &AssetService, a: &Value, ids: &[i64], title: &str, body: Option<&str>, actor: i64) {
+pub(crate) async fn notify_asset(svc: &AssetService, a: &Value, ids: &[i64], title: &str, body: Option<&str>, actor: i64) {
     let mut seen = vec![];
     for id in ids.iter().copied().filter(|i| *i != 0 && *i != actor) {
         if seen.contains(&id) {
@@ -1029,14 +1029,14 @@ async fn notify_asset(svc: &AssetService, a: &Value, ids: &[i64], title: &str, b
     }
 }
 
-async fn attach_files(svc: &AssetService, uid: i64, ids: &[i64], asset_id: i64) {
+pub(crate) async fn attach_files(svc: &AssetService, uid: i64, ids: &[i64], asset_id: i64) {
     for fid in ids {
         let _ = sqlx::query("UPDATE files SET entity = 'asset', entity_id = ? WHERE uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL AND id = ?")
             .bind(asset_id).bind(uid).bind(*fid).execute(&svc.db).await;
     }
 }
 
-async fn load_asset_full(svc: &AssetService, u: &platform_core::User, id: i64) -> Result<Value, Response> {
+pub(crate) async fn load_asset_full(svc: &AssetService, u: &platform_core::User, id: i64) -> Result<Value, Response> {
     let r = sqlx::query(sqlx::AssertSqlSafe(format!("{ASSET_SELECT} WHERE a.id = ? AND a.deleted_at IS NULL"))).bind(id).fetch_optional(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     let a = r.map(|r| row_json(&r)).ok_or_else(|| into_resp(not_found("Không tìm thấy tài sản")))?;
     if !can_view_asset(svc, u, &a).await {
@@ -1046,7 +1046,7 @@ async fn load_asset_full(svc: &AssetService, u: &platform_core::User, id: i64) -
 }
 
 /// Kiểm tra tham chiếu + ràng buộc; đặt `kind` theo loại. Trả lỗi 400.
-async fn prepare_asset(svc: &AssetService, data: &mut Map<String, Value>, cat: Option<&Value>, existing: Option<&Value>) -> Result<(), Response> {
+pub(crate) async fn prepare_asset(svc: &AssetService, data: &mut Map<String, Value>, cat: Option<&Value>, existing: Option<&Value>) -> Result<(), Response> {
     let id_of = |k: &str| data.get(k).and_then(|v| v.as_i64()).filter(|n| *n != 0);
     for (k, sql, msg) in [
         ("holder_id", "SELECT COUNT(*) FROM users WHERE id = ? AND deleted_at IS NULL", "Người sử dụng không tồn tại"),
@@ -1081,14 +1081,14 @@ async fn prepare_asset(svc: &AssetService, data: &mut Map<String, Value>, cat: O
     Ok(())
 }
 
-fn to_map(d: Vec<(&'static str, V)>) -> Map<String, Value> {
+pub(crate) fn to_map(d: Vec<(&'static str, V)>) -> Map<String, Value> {
     d.into_iter().map(|(k, v)| (k.to_string(), v_json(&v))).collect()
 }
-fn bind_json(qb: &mut QueryBuilder<Sqlite>, v: &Value) {
+pub(crate) fn bind_json(qb: &mut QueryBuilder<Sqlite>, v: &Value) {
     bind_v(qb, json_to_v(v));
 }
 
-async fn create_asset(svc: &AssetService, u: &platform_core::User, mut data: Map<String, Value>, file_ids: Vec<i64>, silent: bool) -> Result<i64, Response> {
+pub(crate) async fn create_asset(svc: &AssetService, u: &platform_core::User, mut data: Map<String, Value>, file_ids: Vec<i64>, silent: bool) -> Result<i64, Response> {
     let cid = data.get("category_id").and_then(|v| v.as_i64()).unwrap_or(0);
     let cat = row_by_id(svc, "ast_categories", cid).await.ok_or_else(|| into_resp(bad("Loại tài sản không tồn tại")))?;
     prepare_asset(svc, &mut data, Some(&cat), None).await?;
@@ -1188,11 +1188,11 @@ async fn create_asset(svc: &AssetService, u: &platform_core::User, mut data: Map
     Ok(id)
 }
 
-fn file_ids_of(b: &Value) -> Vec<i64> {
+pub(crate) fn file_ids_of(b: &Value) -> Vec<i64> {
     b.get("file_ids").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_i64().or_else(|| x.as_str().and_then(|s| s.parse().ok()))).collect()).unwrap_or_default()
 }
 
-async fn asset_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn asset_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let d = collect(&b, &asset_specs(), false).map_err(verr)?;
@@ -1213,7 +1213,7 @@ async fn asset_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     ok(json!({ "id": id, "code": a["code"], "warning": warning }))
 }
 
-async fn asset_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn asset_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let a = load_asset_full(&svc, &u, id).await?;
@@ -1315,7 +1315,7 @@ async fn asset_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path
     ok(json!({ "ok": true, "changed": changes }))
 }
 
-async fn asset_status(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn asset_status(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let a = load_asset_full(&svc, &u, id).await?;
@@ -1346,7 +1346,7 @@ async fn asset_status(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path
     ok(json!({ "ok": true }))
 }
 
-async fn asset_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+pub(crate) async fn asset_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u).await?;
     let a = load_asset_full(&svc, &u, id).await?;
@@ -1363,7 +1363,7 @@ async fn asset_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path
     ok(json!({ "ok": true }))
 }
 
-async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
+pub(crate) async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
     ok(settings_json(&svc).await)
 }
 
@@ -1380,7 +1380,6 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets", get(assets_list).post(asset_create))
         .route("/api/assets/lookup", get(asset_lookup))
         .route("/api/assets/labels", axum::routing::any(crate::proxy::proxy_handler))
-        .route("/api/assets/moves", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/audits", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/depreciation", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
@@ -1388,6 +1387,7 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/{id}", get(asset_detail).put(asset_update).delete(asset_delete))
         .route("/api/assets/{id}/status", post(asset_status))
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
+        .merge(crate::assets_moves::routes())
         .layer(Extension(svc))
 }
 
