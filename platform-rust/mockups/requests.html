@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đề xuất &amp; Phê duyệt (D1 1-1) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,0.16);
+      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
+      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
+    .nav-item{display:flex;align-items:center;gap:8px;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
+    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .split-2{display:grid;grid-template-columns:1.15fr .85fr;gap:var(--s4)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn:hover{background:var(--accent-hover)} .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.warn{background:var(--warn-soft);color:var(--warn)}
+    .mono{font-family:var(--mono);font-size:12.5px}
+    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .req-row{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s3);padding:var(--s3);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);cursor:pointer;margin-bottom:var(--s2)}
+    .req-row.sel{border-color:var(--accent);background:var(--surface)}
+    .timeline{display:flex;flex-direction:column;gap:10px;margin:var(--s3) 0}
+    .tl-step{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2)}
+    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+    .input,.select{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
+    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2)}
+    .d1-error{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger)}
+    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
+    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+    .hidden{display:none!important}
+    @media(max-width:900px){.split-2{grid-template-columns:1fr}}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn,.req-row{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
+      <nav style="display:flex;flex-direction:column;gap:2px">
+        <a class="nav-item" href="portal.html">Cổng thông tin</a>
+        <a class="nav-item active" href="requests.html">Đề xuất – Phê duyệt</a>
+        <a class="nav-item" href="requests-approval.html">Lark Approval (Chi tiết)</a>
+        <a class="nav-item" href="delegation.html">Ủy quyền duyệt</a>
+        <a class="nav-item" href="00-design-system.html">Design System</a>
+      </nav>
+    </aside>
+    <div>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <h1 style="margin:0;font-size:20px">Đề xuất &amp; Phê duyệt (Lark Flow)</h1>
+          <span class="badge">D1 · requests</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+          <button type="button" class="btn" id="btn-create">+ Tạo đề xuất</button>
+          <button type="button" class="btn secondary sm" data-theme-toggle="1">Sáng / Tối</button>
+        </div>
+      </header>
+      <main class="content-wrap">
+        <div class="d1-bar" role="tablist" aria-label="Chuyển trạng thái màn hình">
+          <button type="button" class="d1-btn active" data-st="main">1. Hộp thư + Chi tiết</button>
+          <button type="button" class="d1-btn" data-st="form">2. Form tạo đề xuất</button>
+          <button type="button" class="d1-btn" data-st="empty">3. Rỗng</button>
+          <button type="button" class="d1-btn" data-st="error">4. Lỗi SLA / Khóa tệp</button>
+          <button type="button" class="d1-btn" data-st="loading">5. Skeleton</button>
+          <button type="button" class="d1-btn" data-st="mobile">6. Mobile ≤768px</button>
+        </div>
+
+        <section id="st-main" class="split-2">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+              <strong style="font-size:15.5px">Tôi cần duyệt (3)</strong>
+              <select class="select" style="width:auto;min-height:32px;padding:4px 8px" aria-label="Lọc trạng thái đề xuất">
+                <option>Tất cả hộp thư</option>
+                <option>Sắp quá hạn SLA</option>
+                <option>Có ủy quyền thay mặt</option>
+              </select>
+            </div>
+            <div class="req-row sel">
+              <div>
+                <div style="font-weight:600">Đề xuất mua sắm thiết bị văn phòng</div>
+                <div class="mono" style="color:var(--ink-soft)">ĐX-2026-0184 · Phòng HC-TH · Tuần tự</div>
+              </div>
+              <span class="badge warn">SLA 4h</span>
+            </div>
+            <div class="req-row">
+              <div>
+                <div style="font-weight:600">Tờ trình phương án nghiệm thu hạ tầng</div>
+                <div class="mono" style="color:var(--ink-soft)">TTr-248/QLDA · Phòng KT-DA · Song song AND</div>
+              </div>
+              <span class="badge">Chờ bước 2</span>
+            </div>
+            <div class="req-row">
+              <div>
+                <div style="font-weight:600">Đề nghị cấp văn phòng phẩm quý IV</div>
+                <div class="mono" style="color:var(--ink-soft)">ĐX-2026-0179 · Đã duyệt xong</div>
+              </div>
+              <span class="badge ok">Hoàn tất</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <strong style="font-size:15.5px">Chi tiết luồng duyệt · ĐX-2026-0184</strong>
+              <span class="badge">Tệp khóa xóa</span>
+            </div>
+            <div class="timeline">
+              <div class="tl-step">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--ok)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+                <div><div style="font-weight:600">Bước 1 · Khởi tạo &amp; Gửi duyệt</div><div style="font-size:12.5px;color:var(--ink-soft)">Chuyên viên Phòng HC-TH · Đã đính kèm 01 PDF báo giá mẫu</div></div>
+              </div>
+              <div class="tl-step">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--warn)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <div><div style="font-weight:600">Bước 2 · Trưởng phòng HC-TH duyệt</div><div style="font-size:12.5px;color:var(--ink-soft)">Resolve tự động theo cây phòng · Hạn SLA còn 04 giờ</div></div>
+              </div>
+              <div class="tl-step">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--ink-faint)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <div><div style="font-weight:600">Bước 3 · Lãnh đạo Ban ký số</div><div style="font-size:12.5px;color:var(--ink-soft)">Chờ hoàn tất Bước 2 · CC tự động Kế toán khi đạt mốc</div></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn secondary sm">Trả lại (ghi lý do)</button>
+              <button type="button" class="btn sm">Phê duyệt &amp; Chuyển bước</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="st-form" class="card hidden" style="max-width:600px">
+          <h2 style="margin-top:0;font-size:17px">Tạo đề xuất mới</h2>
+          <div class="field-group"><label for="f-tpl">Loại biểu mẫu *</label><select id="f-tpl" class="select"><option>Đề xuất mua sắm thiết bị</option><option>Tờ trình thẩm định nội bộ</option><option>Đề nghị thanh toán tạm ứng</option></select></div>
+          <div class="field-group"><label for="f-title">Tiêu đề đề xuất *</label><input id="f-title" class="input" type="text" placeholder="Nhập nội dung tóm tắt đề xuất..." /></div>
+          <div class="field-group"><label for="f-cc">Người theo dõi (CC điều kiện)</label><input id="f-cc" class="input" type="text" placeholder="Chọn phòng hoặc vai trò nhận thông báo..." /></div>
+          <button type="button" class="btn">Gửi trình duyệt</button>
+        </section>
+
+        <section id="st-empty" class="d1-empty hidden"><strong>Hộp thư "Tôi cần duyệt" hiện đang trống</strong><div style="color:var(--ink-soft);margin-top:4px">Tất cả đề xuất thuộc phạm vi của bạn đã được xử lý xong.</div></section>
+        <section id="st-error" class="d1-error hidden" role="alert"><strong>Lỗi khóa hồ sơ (409 Conflict):</strong> Không thể xóa tệp đính kèm khi đề xuất <code>ĐX-2026-0184</code> đang nằm trong luồng trình ký.</section>
+        <section id="st-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:40%;margin-bottom:10px"></div><div class="d1-skel" style="width:88%;margin-bottom:8px"></div><div class="d1-skel" style="width:72%"></div></section>
+        <section id="st-mobile" class="hidden">
+          <div class="d1-mobile">
+            <span class="badge">375px Mobile · Duyệt nhanh</span>
+            <strong>Đề xuất mua sắm thiết bị văn phòng</strong>
+            <div class="mono" style="color:var(--ink-soft)">ĐX-2026-0184 · Phòng HC-TH · SLA 4h</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <button type="button" class="btn secondary">Trả lại</button>
+              <button type="button" class="btn">Duyệt nhanh</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
+      function setSt(s){
+        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
+        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
+      }
+      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
+      document.getElementById('btn-create').addEventListener('click',function(){setSt('form');});
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var r=document.documentElement;
+          r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
