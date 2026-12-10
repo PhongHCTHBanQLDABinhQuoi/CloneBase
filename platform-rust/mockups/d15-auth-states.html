@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D15 · Trạng thái Xác thực UI — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+      --brand-ink:#f8fafc; --brand-border:rgba(255,255,255,0.12);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,0.16); --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .wrap{max-width:960px;margin:0 auto;padding:var(--s6) var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+    .topbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s4) var(--s5);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s3);box-shadow:var(--sh-1)}
+    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .auth-stage{display:grid;place-items:center;padding:var(--s4) 0}
+    .auth-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-2);padding:var(--s6)}
+    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)}
+    .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+    .input{width:100%;padding:9px 11px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:40px}
+    .input.is-invalid{border-color:var(--danger)}
+    .field-error{font-size:12px;color:var(--danger);font-weight:500}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}
+    .btn.danger{background:var(--danger);color:var(--accent-ink)}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .badge.warn{background:var(--warn-soft);color:var(--warn)} .badge.danger{background:var(--danger-soft);color:var(--danger)} .badge.ok{background:var(--ok-soft);color:var(--ok)}
+    .banner{padding:var(--s3) var(--s4);border-radius:var(--r-sm);border:1px solid var(--border);border-left-width:4px;margin-bottom:var(--s4);font-size:13.5px}
+    .banner.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--ink)}
+    .banner.danger{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+    .banner.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+    .meter{height:6px;background:var(--border);border-radius:999px;overflow:hidden;margin-top:6px}
+    .meter > span{display:block;height:100%;width:72%;background:var(--ok)}
+    .mono{font-family:var(--mono)}
+    .hidden{display:none!important}
+    @media(max-width:768px){.btn,.d1-btn,.input{min-height:44px}.auth-card{padding:var(--s5)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h1 style="margin:0;font-size:19px">D15 · Màn hình Trạng thái Xác thực UI</h1>
+        <span class="badge">UI Mẫu (Không Auth Thật)</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a class="btn secondary" href="index.html">Mục lục Mockup</a>
+        <button type="button" class="btn secondary" data-theme-toggle="1">Sáng / Tối</button>
+      </div>
+    </header>
+
+    <div class="d1-bar" role="tablist" aria-label="Chọn trạng thái xác thực">
+      <button type="button" class="d1-btn active" data-st="force">1. Đổi mật khẩu lần đầu</button>
+      <button type="button" class="d1-btn" data-st="lock">2. Khóa mềm (5 lần / 15')</button>
+      <button type="button" class="d1-btn" data-st="expired">3. Phiên hết hạn (401)</button>
+      <button type="button" class="d1-btn" data-st="logout">4. Đăng xuất an toàn</button>
+      <button type="button" class="d1-btn" data-st="csrf">5. Lỗi CSRF Header</button>
+    </div>
+
+    <div class="auth-stage">
+      <!-- 1. must_change_password -->
+      <section id="st-force" class="auth-card">
+        <span class="badge warn" style="margin-bottom:10px">must_change_password = true</span>
+        <h2 style="margin:0 0 6px;font-size:19px">Đổi mật khẩu bắt buộc lần đầu</h2>
+        <p style="margin:0 0 16px;color:var(--ink-soft);font-size:13.5px">Vì lý do an toàn, vui lòng thiết lập mật khẩu mới trước khi vào không gian làm việc.</p>
+        <div class="field-group">
+          <label for="cur-pw">Mật khẩu hiện tại *</label>
+          <input id="cur-pw" class="input" type="password" placeholder="Nhập mật khẩu tạm đã cấp" />
+        </div>
+        <div class="field-group">
+          <label for="new-pw">Mật khẩu mới (tối thiểu 12 ký tự) *</label>
+          <input id="new-pw" class="input" type="password" placeholder="Gồm chữ hoa, chữ thường, số và ký tự" />
+          <div class="meter" aria-hidden="true"><span></span></div>
+          <span style="font-size:12px;color:var(--ok)">Độ mạnh: Đạt chuẩn an toàn</span>
+        </div>
+        <div class="field-group">
+          <label for="cf-pw">Xác nhận mật khẩu mới *</label>
+          <input id="cf-pw" class="input is-invalid" type="password" placeholder="Nhập lại mật khẩu mới" aria-describedby="err-cf" />
+          <span id="err-cf" class="field-error">Mật khẩu nhập lại chưa khớp với mật khẩu mới.</span>
+        </div>
+        <button type="button" class="btn" style="width:100%">Cập nhật mật khẩu &amp; Tiếp tục</button>
+      </section>
+
+      <!-- 2. Soft lock -->
+      <section id="st-lock" class="auth-card hidden">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="var(--danger)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <h2 style="margin:0;font-size:19px">Tài khoản tạm khóa bảo vệ</h2>
+        </div>
+        <div class="banner danger" role="alert">
+          Bạn đã nhập sai thông tin xác thực <strong>5 lần liên tiếp</strong>. Để bảo vệ tài khoản, hệ thống tạm khóa đăng nhập trong <strong>15 phút</strong>.
+        </div>
+        <div style="padding:14px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border);text-align:center;margin-bottom:16px">
+          <div style="font-size:12px;color:var(--ink-soft)">Thời gian mở khóa dự kiến</div>
+          <div class="mono" style="font-size:24px;font-weight:700;margin-top:4px">14:42</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" class="btn" disabled>Thử đăng nhập lại (đang tạm khóa)</button>
+          <button type="button" class="btn secondary">Hướng dẫn liên hệ Phòng HC-TH</button>
+        </div>
+      </section>
+
+      <!-- 3. Session expired -->
+      <section id="st-expired" class="auth-card hidden">
+        <span class="badge warn" style="margin-bottom:10px">HTTP 401 · Phiên hết hạn</span>
+        <h2 style="margin:0 0 6px;font-size:19px">Phiên làm việc đã hết hạn</h2>
+        <p style="margin:0 0 16px;color:var(--ink-soft)">Phiên đăng nhập của bạn đã hết thời gian hiệu lực hoặc bị đăng xuất từ thiết bị khác. Nội dung đang soạn thảo sẽ được giữ lại sau khi xác thực lại.</p>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn" style="flex:1">Đăng nhập lại</button>
+          <button type="button" class="btn secondary">Về trang chủ</button>
+        </div>
+      </section>
+
+      <!-- 4. Logout -->
+      <section id="st-logout" class="auth-card hidden">
+        <div class="banner ok">
+          <strong>Đã đăng xuất an toàn</strong> — Toàn bộ phiên làm việc cục bộ và cookie xác thực đã được xóa sạch.
+        </div>
+        <h2 style="margin:0 0 8px;font-size:18px">Bạn muốn kết thúc phiên làm việc?</h2>
+        <p style="margin:0 0 16px;color:var(--ink-soft);font-size:13.5px">Hệ thống sẽ gọi <code>POST /api/auth/logout</code> kèm CSRF header trước khi chuyển về màn hình đăng nhập.</p>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn secondary" style="flex:1">Ở lại hệ thống</button>
+          <button type="button" class="btn danger" style="flex:1">Xác nhận đăng xuất</button>
+        </div>
+      </section>
+
+      <!-- 5. CSRF Error -->
+      <section id="st-csrf" class="auth-card hidden">
+        <span class="badge danger" style="margin-bottom:10px">HTTP 403 · Bảo vệ CSRF</span>
+        <h2 style="margin:0 0 8px;font-size:19px">Yêu cầu không hợp lệ hoặc phiên trang đã cũ</h2>
+        <div class="banner warn" role="alert">
+          Thiếu mã xác nhận ngữ cảnh trình duyệt (<code>X-Requested-With: qtdh</code>) hoặc phiên trang đã được làm mới ở tab khác.
+        </div>
+        <button type="button" class="btn" style="width:100%">Tải lại trang để làm mới phiên</button>
+      </section>
+    </div>
+  </main>
+  <script>
+    (function(){
+      var map={force:'st-force',lock:'st-lock',expired:'st-expired',logout:'st-logout',csrf:'st-csrf'};
+      function setSt(s){
+        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
+        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
+      }
+      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var r=document.documentElement;
+          r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

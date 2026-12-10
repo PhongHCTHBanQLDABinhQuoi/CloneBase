@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D18 · Trung tâm Thông báo &amp; Dòng Hoạt động — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+      --brand-ink:#f8fafc; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,0.16); --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
+    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
+    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1080px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .notif-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);margin-bottom:10px}
+    .notif-item.unread{border-left:4px solid var(--accent);background:var(--surface)}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.danger{background:var(--danger-soft);color:var(--danger)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:30px;padding:0 10px;font-size:12.5px}
+    .hidden{display:none!important}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.notif-item{flex-direction:column}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
+      <nav style="display:flex;flex-direction:column;gap:2px">
+        <a class="nav-item" href="portal.html">Cổng thông tin</a>
+        <a class="nav-item active" href="d18-notifications.html">Thông báo &amp; Hoạt động</a>
+        <a class="nav-item" href="news.html">Bảng tin</a>
+        <a class="nav-item" href="index.html">Mục lục Mockup</a>
+      </nav>
+    </aside>
+    <div>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h1 style="margin:0;font-size:20px">D18 · Trung tâm Thông báo &amp; Dòng Hoạt động</h1>
+          <span class="badge ok">SSE /api/events · Kết nối</span>
+          <span class="badge" id="unreadBadge">Chưa đọc: 2</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" class="btn secondary sm" id="markAllBtn">Đánh dấu tất cả đã đọc</button>
+          <button type="button" class="btn secondary sm" data-theme-toggle="1">Sáng / Tối</button>
+        </div>
+      </header>
+      <main class="content-wrap">
+        <div class="d1-bar" role="tablist" aria-label="Lọc thông báo">
+          <button type="button" class="d1-btn active" data-tab="all">Tất cả (3)</button>
+          <button type="button" class="d1-btn" data-tab="unread">Chưa đọc</button>
+          <button type="button" class="d1-btn" data-tab="important">Quan trọng (News)</button>
+          <button type="button" class="d1-btn" data-tab="feed">Dòng hoạt động (A3)</button>
+        </div>
+
+        <section class="card" id="notifList">
+          <article class="notif-item unread" data-kind="important">
+            <div>
+              <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+                <span class="badge danger">Quan trọng</span>
+                <span class="badge">Bảng tin · News</span>
+                <span style="font-size:12px;color:var(--ink-soft)">10 phút trước</span>
+              </div>
+              <strong>Thông báo lịch rà soát hồ sơ quý IV toàn Ban</strong>
+              <div style="font-size:13px;color:var(--ink-soft)">Cần xác nhận đã đọc qua <code>POST /api/news/12/read</code>.</div>
+            </div>
+            <button type="button" class="btn sm ack-btn">Xác nhận đã đọc</button>
+          </article>
+
+          <article class="notif-item unread" data-kind="action">
+            <div>
+              <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+                <span class="badge">Chờ duyệt</span>
+                <span style="font-size:12px;color:var(--ink-soft)">25 phút trước</span>
+              </div>
+              <strong>Đề xuất ĐX-2026-0184 chờ bạn phê duyệt (SLA còn 4h)</strong>
+              <div style="font-size:13px;color:var(--ink-soft)">Cầu sự kiện A3 chuyển từ phân hệ Đề xuất.</div>
+            </div>
+            <a class="btn secondary sm" href="requests.html">Mở duyệt ngay</a>
+          </article>
+
+          <article class="notif-item" data-kind="feed">
+            <div>
+              <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+                <span class="badge ok">Hoạt động · A3</span>
+                <span style="font-size:12px;color:var(--ink-soft)">1 giờ trước</span>
+              </div>
+              <strong>Phòng KT-DA đã cập nhật tiến độ công việc CV-0142 lên 100%</strong>
+              <div style="font-size:13px;color:var(--ink-soft)">Sự kiện <code>tasks.completed</code> đã phát về dòng hoạt động nội bộ (non-PII).</div>
+            </div>
+            <span class="badge ok">Đã đọc</span>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      function updateUnreadCount(){
+        var n=document.querySelectorAll('.notif-item.unread').length;
+        document.getElementById('unreadBadge').textContent='Chưa đọc: '+n;
+      }
+      document.querySelectorAll('.d1-btn[data-tab]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var tab=b.dataset.tab;
+          document.querySelectorAll('.d1-btn').forEach(function(x){x.classList.toggle('active',x===b);});
+          document.querySelectorAll('.notif-item').forEach(function(it){
+            var show = tab==='all' || (tab==='unread' && it.classList.contains('unread')) || (tab==='important' && it.dataset.kind==='important') || (tab==='feed' && it.dataset.kind==='feed');
+            it.classList.toggle('hidden',!show);
+          });
+        });
+      });
+      document.querySelectorAll('.ack-btn').forEach(function(btn){
+        btn.addEventListener('click',function(){
+          var row=btn.closest('.notif-item');
+          row.classList.remove('unread');
+          btn.outerHTML='<span class="badge ok">Đã xác nhận đọc</span>';
+          updateUnreadCount();
+        });
+      });
+      document.getElementById('markAllBtn').addEventListener('click',function(){
+        document.querySelectorAll('.notif-item.unread').forEach(function(r){r.classList.remove('unread');});
+        updateUnreadCount();
+      });
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var r=document.documentElement;
+          r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

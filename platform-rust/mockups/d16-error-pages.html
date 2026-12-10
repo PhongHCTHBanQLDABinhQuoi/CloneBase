@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D16 · Trang Lỗi Hệ thống — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16); --danger:#f87171; --danger-soft:rgba(248,113,113,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,a{font-family:inherit;font-size:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .wrap{max-width:960px;margin:0 auto;padding:var(--s6) var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+    .topbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s4) var(--s5);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s3);box-shadow:var(--sh-1)}
+    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .err-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-2);padding:40px 28px;text-align:center;max-width:600px;margin:12px auto}
+    .code-pill{display:inline-block;padding:4px 12px;border-radius:var(--r-pill);font-family:var(--mono);font-size:12px;font-weight:700;background:var(--accent-soft);color:var(--accent);margin-bottom:14px}
+    .code-pill.danger{background:var(--danger-soft);color:var(--danger)} .code-pill.warn{background:var(--warn-soft);color:var(--warn)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}
+    .hidden{display:none!important}
+    @media(max-width:768px){.btn,.d1-btn{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <h1 style="margin:0;font-size:19px">D16 · Bộ Trang Lỗi &amp; Strangler Proxy</h1>
+      <div style="display:flex;gap:8px">
+        <a class="btn secondary" href="index.html">Mục lục Mockup</a>
+        <button type="button" class="btn secondary" data-theme-toggle="1">Sáng / Tối</button>
+      </div>
+    </header>
+
+    <div class="d1-bar" role="tablist" aria-label="Chọn mã lỗi">
+      <button type="button" class="d1-btn active" data-st="e401">401 Chưa đăng nhập</button>
+      <button type="button" class="d1-btn" data-st="e403">403 Thiếu quyền</button>
+      <button type="button" class="d1-btn" data-st="e404">404 Không tìm thấy</button>
+      <button type="button" class="d1-btn" data-st="e500">500 Lỗi máy chủ</button>
+      <button type="button" class="d1-btn" data-st="e502">502 Module đang hoàn thiện</button>
+      <button type="button" class="d1-btn" data-st="maint">Bảo trì định kỳ</button>
+    </div>
+
+    <section id="st-e401" class="err-card">
+      <svg viewBox="0 0 96 96" width="84" height="84" fill="none" style="margin:0 auto 12px" aria-hidden="true"><circle cx="48" cy="48" r="42" fill="var(--accent-soft)"/><rect x="30" y="44" width="36" height="24" rx="4" stroke="var(--accent)" stroke-width="2.4"/><path d="M36 44V36a12 12 0 0 1 24 0v8" stroke="var(--accent)" stroke-width="2.4"/></svg>
+      <div><span class="code-pill">HTTP 401 · UNAUTHORIZED</span></div>
+      <h2 style="margin:0 0 8px;font-size:21px">Vui lòng đăng nhập để tiếp tục</h2>
+      <p style="margin:0 0 22px;color:var(--ink-soft)">Bạn chưa có phiên làm việc hợp lệ hoặc phiên đã hết thời gian sử dụng.</p>
+      <a class="btn" href="d15-auth-states.html">Đi tới màn hình đăng nhập</a>
+    </section>
+
+    <section id="st-e403" class="err-card hidden">
+      <svg viewBox="0 0 96 96" width="84" height="84" fill="none" style="margin:0 auto 12px" aria-hidden="true"><circle cx="48" cy="48" r="42" fill="var(--danger-soft)"/><path d="M48 22l22 9v17c0 14-9.5 26-22 30-12.5-4-22-16-22-30V31l22-9z" stroke="var(--danger)" stroke-width="2.4"/><path d="M40 42l16 16M56 42L40 58" stroke="var(--danger)" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div><span class="code-pill danger">HTTP 403 · PER-OBJECT FORBIDDEN</span></div>
+      <h2 style="margin:0 0 8px;font-size:21px">Không đủ quyền truy cập hồ sơ này</h2>
+      <p style="margin:0 0 22px;color:var(--ink-soft)">Hệ thống áp dụng kiểm quyền 2 lớp ở backend. Tài khoản hiện tại không nằm trong phạm vi phòng ban hoặc danh sách người tham gia thực thể này.</p>
+      <a class="btn secondary" href="portal.html">Quay về Cổng thông tin</a>
+    </section>
+
+    <section id="st-e404" class="err-card hidden">
+      <svg viewBox="0 0 96 96" width="84" height="84" fill="none" style="margin:0 auto 12px" aria-hidden="true"><circle cx="48" cy="48" r="42" fill="var(--accent-soft)"/><circle cx="44" cy="44" r="16" stroke="var(--accent)" stroke-width="2.4"/><path d="M56 56l14 14" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div><span class="code-pill">HTTP 404 · NOT FOUND</span></div>
+      <h2 style="margin:0 0 8px;font-size:21px">Không tìm thấy nội dung yêu cầu</h2>
+      <p style="margin:0 0 22px;color:var(--ink-soft)">Đường dẫn có thể đã thay đổi hoặc bản ghi đã được chuyển vào thùng rác theo quy định lưu trữ.</p>
+      <a class="btn" href="portal.html">Về trang chính</a>
+    </section>
+
+    <section id="st-e500" class="err-card hidden">
+      <svg viewBox="0 0 96 96" width="84" height="84" fill="none" style="margin:0 auto 12px" aria-hidden="true"><circle cx="48" cy="48" r="42" fill="var(--danger-soft)"/><path d="M48 26L72 68H24L48 26z" stroke="var(--danger)" stroke-width="2.4" stroke-linejoin="round"/><path d="M48 42v12M48 60h.01" stroke="var(--danger)" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <div><span class="code-pill danger">HTTP 500 · INTERNAL ERROR</span></div>
+      <h2 style="margin:0 0 8px;font-size:21px">Máy chủ gặp sự cố xử lý tạm thời</h2>
+      <p style="margin:0 0 22px;color:var(--ink-soft)">Sự cố đã được ghi nhận vào nhật ký kỹ thuật (Mã tham chiếu: <code>ERR-REF-000</code>). Vui lòng thử lại sau ít phút.</p>
+      <button type="button" class="btn">Thử tải lại trang</button>
+    </section>
+
+    <section id="st-e502" class="err-card hidden">
+      <svg viewBox="0 0 96 96" width="84" height="84" fill="none" style="margin:0 auto 12px" aria-hidden="true"><circle cx="48" cy="48" r="42" fill="var(--warn-soft)"/><rect x="26" y="34" width="44" height="28" rx="4" stroke="var(--warn)" stroke-width="2.4"/><path d="M36 48h24M48 24v10M48 62v10" stroke="var(--warn)" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div><span class="code-pill warn">HTTP 502 · MODULE ĐANG HOÀN THIỆN</span></div>
+      <h2 style="margin:0 0 8px;font-size:21px">Phân hệ đang trong lộ trình chuyển đổi sang Rust</h2>
+      <p style="margin:0 0 22px;color:var(--ink-soft)">Cổng strangler-fig đang tạm đóng hoặc nâng cấp dịch vụ đích cho phân hệ này. Các phân hệ lõi khác vẫn hoạt động bình thường:</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <a class="btn secondary" href="news.html">Bảng tin</a>
+        <a class="btn secondary" href="tasks.html">Công việc</a>
+        <a class="btn" href="requests.html">Đề xuất – Phê duyệt</a>
+      </div>
+    </section>
+
+    <section id="st-maint" class="err-card hidden">
+      <svg viewBox="0 0 96 96" width="84" height="84" fill="none" style="margin:0 auto 12px" aria-hidden="true"><circle cx="48" cy="48" r="42" fill="var(--accent-soft)"/><circle cx="48" cy="48" r="18" stroke="var(--accent)" stroke-width="2.4"/><path d="M48 38v10l6 4" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div><span class="code-pill">BẢO TRÌ ĐỊNH KỲ</span></div>
+      <h2 style="margin:0 0 8px;font-size:21px">Hệ thống đang sao lưu &amp; cập nhật định kỳ</h2>
+      <p style="margin:0 0 22px;color:var(--ink-soft)">Dữ liệu đang được sao lưu an toàn. Thời gian hoạt động trở lại dự kiến: <strong>23:45 cùng ngày</strong>.</p>
+      <button type="button" class="btn secondary">Kiểm tra trạng thái lại</button>
+    </section>
+  </main>
+  <script>
+    (function(){
+      var map={e401:'st-e401',e403:'st-e403',e404:'st-e404',e500:'st-e500',e502:'st-e502',maint:'st-maint'};
+      function setSt(s){
+        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
+        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
+      }
+      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var r=document.documentElement;
+          r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

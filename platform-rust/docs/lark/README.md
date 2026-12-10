@@ -4,7 +4,7 @@
 
 ## Danh mục tài liệu & Mockup
 
-> **Cổng duyệt trực quan tất cả 54 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
+> **Cổng duyệt trực quan tất cả 59 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
 
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
@@ -44,6 +44,13 @@
 | **D12 · Bộ Biểu đồ Data-Viz** | [d12-dataviz.md](d12-dataviz.md) | [d12-dataviz.html](../../mockups/d12-dataviz.html) | Token `--viz-1..5` tiếp cận, biểu đồ đường & phễu SVG thuần |
 | **D13 · Mobile App-Shell** | [d13-mobile-shell.md](d13-mobile-shell.md) | [d13-mobile-shell.html](../../mockups/d13-mobile-shell.html) | Bottom-nav ≤ 5 mục, vùng chạm 44px, `env(safe-area-inset-bottom)` |
 | **D14 · Minh họa SVG & Tour** | [d14-illustration-tour.md](d14-illustration-tour.md) | [d14-illustration-tour.html](../../mockups/d14-illustration-tour.html) | 4 tranh minh họa SVG non-brand cho Empty-State + Tour 3 bước |
+| **D15 · Trạng thái Xác thực UI** | [d15-auth-states.md](d15-auth-states.md) | [d15-auth-states.html](../../mockups/d15-auth-states.html) | Đổi MK lần đầu, khóa mềm 5 lần/15', hết hạn 401, đăng xuất, lỗi CSRF (UI mẫu) |
+| **D16 · Trang lỗi hệ thống** | [d16-error-pages.md](d16-error-pages.md) | [d16-error-pages.html](../../mockups/d16-error-pages.html) | 401, 403 Per-Object, 404, 500, 502 "Module đang hoàn thiện", Bảo trì |
+| **D17 · Khu Quản trị (Vỏ Non-PII)** | [d17-admin-shell.md](d17-admin-shell.md) | [d17-admin-shell.html](../../mockups/d17-admin-shell.html) | Người dùng giả lập, Ma trận RBAC trực quan, Cây phòng ban, Audit Log Shell |
+| **D18 · Thông báo & Hoạt động** | [d18-notifications.md](d18-notifications.md) | [d18-notifications.html](../../mockups/d18-notifications.html) | Notification center, đọc bài News quan trọng, hoạt động cầu A3 & SSE |
+| **D19 · Bàn giao dựng Build Handoff** | [D19-build-handoff.md](D19-build-handoff.md) | [demo.html](../../crates/platform-web/src/demo.html) | Ánh xạ App-Shell + `news` + `tasks` + `requests` sang route API & `X-Requested-With: qtdh` |
+| **D20 · Command Palette & Phím tắt** | [d20-command-palette.md](d20-command-palette.md) | [d20-command-palette.html](../../mockups/d20-command-palette.html) | Lớp phủ `Ctrl+K` / `/` và Cheat-sheet phím tắt thống nhất |
+| **D21 · Xuất Token CSS** | [tokens.css](tokens.css) | [DESIGN.md](../../DESIGN.md) | Xuất nguyên bản toàn bộ `:root` & `[data-theme="dark"]` để nhúng thẳng vào app thật |
 | **Thông báo SSE & Tìm kiếm** | [notifications-search.md](notifications-search.md) | [notifications-search.html](../../mockups/notifications-search.html) | Thông báo `action: true` xử lý nhanh, trạng thái SSE `/api/events`, tìm kiếm toàn cục non-PII |
 | **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 51 trang mockup |
 

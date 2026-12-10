@@ -187,13 +187,13 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 
 ### 🆕 LANE C — D15→D21 (GIAO 10/12, Nền điều phối — gắn với hệ thống THẬT; vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`, non-PII, tự merge)
 > Ưu tiên theo thứ tự: **D19 + D21 trước** (bắc cầu mockup → app thật, Nền đang dựng app-shell native) rồi D15→D18, D20.
-- [ ] **D19 — Bàn giao dựng (BUILD HANDOFF)** `docs/lark/D19-build-handoff.md`: ánh xạ từng mockup → **route thật** + component + token + đủ states, để Nền/porter dựng app-shell thật từ mockup. **Làm trước cho: app-shell (sidebar/topbar/nav) + news + tasks + requests** (3 module sắp chạy native), khớp `demo.html` hiện có. Ghi rõ API nào gọi (vd `/api/news`, `/api/tasks?scope=`, CSRF header `X-Requested-With: qtdh`).
-- [ ] **D21 — Xuất token → CSS** `docs/lark/tokens.css`: biến CSS cho MỌI token (sáng + `[data-theme="dark"]`) để Nền nhúng thẳng vào app thật, khớp §2–§2.1 DESIGN.md (không thêm token mới nếu DESIGN.md chưa có — chỉ xuất lại).
-- [ ] **D15 — Màn hình trạng thái XÁC THỰC thật** (khớp backend `auth.rs`): đổi mật khẩu bắt buộc lần đầu (`must_change_password`), tài khoản khóa mềm (sai 5 lần → khóa 15'), phiên hết hạn, đăng xuất, lỗi CSRF — mockup + đủ states. (`d15-auth-states`)
-- [ ] **D16 — Trang lỗi hệ thống**: 401 (chưa đăng nhập) · 403 (không đủ quyền) · 404 · 500 · **502 "module đang hoàn thiện"** (khớp strangler proxy khi module chưa port) · trang bảo trì — minh hoạ non-brand. (`d16-error-pages`)
-- [ ] **D17 — Khu Quản trị (vỏ non-PII)**: quản lý người dùng, **ma trận vai trò–quyền (RBAC trực quan)**, cây phòng ban, nhật ký hoạt động (audit) — CHỈ bố cục + ô giả lập, **KHÔNG dữ liệu thật / KHÔNG PII**. (`d17-admin-shell`)
-- [ ] **D18 — Trung tâm thông báo + dòng hoạt động**: notification center, activity feed, badge đếm chưa đọc, đánh dấu đã đọc — khớp news "quan trọng/đã đọc" + cầu sự kiện A3. (`d18-notifications`)
-- [ ] **D20 — Command palette + cheat-sheet phím tắt**: overlay lệnh nhanh + bảng phím tắt (khớp `/`·`Ctrl+K` đã có ở landing/app). (`d20-command-palette`)
+- [x] **D19 — Bàn giao dựng (BUILD HANDOFF)** `docs/lark/D19-build-handoff.md`: ánh xạ từng mockup → **route thật** + component + token + đủ states, để Nền/porter dựng app-shell thật từ mockup. **Làm trước cho: app-shell (sidebar/topbar/nav) + news + tasks + requests** (3 module sắp chạy native), khớp `demo.html` hiện có. Ghi rõ API nào gọi (vd `/api/news`, `/api/tasks?scope=`, CSRF header `X-Requested-With: qtdh`).
+- [x] **D21 — Xuất token → CSS** `docs/lark/tokens.css`: biến CSS cho MỌI token (sáng + `[data-theme="dark"]`) để Nền nhúng thẳng vào app thật, khớp §2–§2.1 DESIGN.md (không thêm token mới nếu DESIGN.md chưa có — chỉ xuất lại).
+- [x] **D15 — Màn hình trạng thái XÁC THỰC thật** (khớp backend `auth.rs`): đổi mật khẩu bắt buộc lần đầu (`must_change_password`), tài khoản khóa mềm (sai 5 lần → khóa 15'), phiên hết hạn, đăng xuất, lỗi CSRF — mockup + đủ states. (`d15-auth-states`)
+- [x] **D16 — Trang lỗi hệ thống**: 401 (chưa đăng nhập) · 403 (không đủ quyền) · 404 · 500 · **502 "module đang hoàn thiện"** (khớp strangler proxy khi module chưa port) · trang bảo trì — minh hoạ non-brand. (`d16-error-pages`)
+- [x] **D17 — Khu Quản trị (vỏ non-PII)**: quản lý người dùng, **ma trận vai trò–quyền (RBAC trực quan)**, cây phòng ban, nhật ký hoạt động (audit) — CHỈ bố cục + ô giả lập, **KHÔNG dữ liệu thật / KHÔNG PII**. (`d17-admin-shell`)
+- [x] **D18 — Trung tâm thông báo + dòng hoạt động**: notification center, activity feed, badge đếm chưa đọc, đánh dấu đã đọc — khớp news "quan trọng/đã đọc" + cầu sự kiện A3. (`d18-notifications`)
+- [x] **D20 — Command palette + cheat-sheet phím tắt**: overlay lệnh nhanh + bảng phím tắt (khớp `/`·`Ctrl+K` đã có ở landing/app). (`d20-command-palette`)
 > Hết D21 → áp QUY TẮC SINH VIỆC. **KHÔNG dừng tới hết usage limit.** Mỗi mục xong: DONE protocol (commit → rebase+push nhánh `thiet-ke/lark` → cập nhật `[x]` ở đây) → mục kế.
 
 ### LANE B — mở rộng (sau/song song danh sách module)

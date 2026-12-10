@@ -1,0 +1,93 @@
+/* BQL Platform — Xuất nguyên bản CSS Design Tokens (D21)
+ * Nguồn chân lý duy nhất: platform-rust/DESIGN.md (§2 và §2.1).
+ * Nhúng trực tiếp vào app thật hoặc CSS dùng chung (không tự ý thêm biến ngoài DESIGN.md).
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Màu nền & mực */
+  --bg: #f1f5f9;            /* nền app (slate-100) */
+  --surface: #ffffff;       /* thẻ/card, thanh bên */
+  --surface-2: #f8fafc;     /* nền phụ, hàng hover */
+  --ink: #0f172a;           /* chữ chính (slate-900) */
+  --ink-soft: #475569;      /* chữ phụ (slate-600) */
+  --ink-faint: #94a3b8;     /* chú thích (slate-400) */
+  --border: #e2e8f0;        /* viền (slate-200) */
+  --border-strong: #cbd5e1;
+
+  /* Thương hiệu / nhấn */
+  --brand: #0f172a;         /* xanh đen chủ đạo (thanh bên, tiêu đề) */
+  --accent: #0369a1;        /* xanh nhấn — nút chính, liên kết, focus (sky-700) */
+  --accent-ink: #ffffff;
+  --accent-soft: #e0f2fe;   /* nền nhạt của nhấn (sky-100) */
+
+  /* Ngữ nghĩa */
+  --ok: #047857;
+  --ok-soft: #d1fae5;       /* xanh lá — hoàn thành/đạt */
+  --warn: #b45309;
+  --warn-soft: #fef3c7;     /* hổ phách — chờ duyệt/cảnh báo */
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;   /* đỏ — quá hạn/hủy/lỗi */
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;     /* xanh dương — đang làm/thông tin */
+
+  /* Hình khối */
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+  --sh-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --sh-2: 0 4px 12px rgba(15, 23, 42, 0.08);
+
+  /* Khoảng cách (mật độ dashboard: thang 4 -> 32) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  /* Chữ */
+  --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* Bổ sung (fold Lane C) — hover/focus chuẩn hóa & nền thanh bên tối (--brand) */
+  --accent-hover: #075985;  /* hover nút chính (sky-800) */
+  --danger-hover: #991b1b;  /* hover nút xóa/từ chối (red-800) */
+  --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+  --brand-ink: #f8fafc;
+  --brand-ink-soft: #94a3b8;
+  --brand-border: rgba(255, 255, 255, 0.12);
+  --brand-hover: rgba(255, 255, 255, 0.08);
+  --brand-active: rgba(255, 255, 255, 0.14);
+  --backdrop: rgba(15, 23, 42, 0.45);
+}
+
+/* Chế độ tối (Dark Mode — WCAG AA >= 4.5:1) */
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #0f172a;
+  --surface-2: #1e293b;
+  --ink: #f8fafc;
+  --ink-soft: #cbd5e1;
+  --ink-faint: #94a3b8;
+  --border: #334155;
+  --border-strong: #475569;
+  --brand: #020617;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-ink: #0f172a;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.16);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.16);
+  --danger: #f87171;
+  --danger-hover: #fca5a5;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.16);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
+}

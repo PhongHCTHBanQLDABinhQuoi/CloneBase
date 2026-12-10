@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D20 · Command Palette &amp; Bảng Phím tắt — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --r-sm:6px; --r:10px; --r-lg:14px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 12px 32px rgba(15,23,42,.16);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .wrap{max-width:1040px;margin:0 auto;padding:var(--s6) var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+    .topbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s4) var(--s5);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s3);box-shadow:var(--sh-1)}
+    .grid-2{display:grid;grid-template-columns:1.1fr .9fr;gap:var(--s5);align-items:start}
+    .palette-box{background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-lg);box-shadow:var(--sh-2);overflow:hidden}
+    .palette-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
+    .palette-input{border:0;background:transparent;width:100%;font-size:15px;outline:none}
+    .cmd-list{padding:8px;display:flex;flex-direction:column;gap:4px}
+    .cmd-row{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:var(--r-sm);border:0;background:transparent;cursor:pointer}
+    .cmd-row:hover,.cmd-row.active{background:var(--accent-soft);color:var(--accent)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .kbd{display:inline-block;padding:2px 7px;border-radius:5px;border:1px solid var(--border-strong);background:var(--surface-2);font-family:var(--mono);font-size:12px;font-weight:600}
+    .cheat-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+    .cheat-row:last-child{border-bottom:0}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);font-weight:600;cursor:pointer}
+    .hidden{display:none!important}
+    @media(max-width:860px){.grid-2{grid-template-columns:1fr}.btn,.cmd-row{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div>
+        <h1 style="margin:0;font-size:19px">D20 · Command Palette &amp; Cheat-Sheet Phím tắt</h1>
+        <div style="font-size:12.5px;color:var(--ink-soft)">Thử gõ tìm lệnh trực tiếp bên dưới hoặc nhấn phím <span class="kbd">/</span></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a class="btn" href="index.html">Mục lục Mockup</a>
+        <button type="button" class="btn" data-theme-toggle="1">Sáng / Tối</button>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <section class="palette-box" aria-label="Bảng lệnh nhanh Command Palette">
+        <div class="palette-head">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="cmdQuery" class="palette-input" type="text" placeholder="Gõ lệnh hoặc tên phân hệ (VD: tạo đề xuất, bảng tin, KPI)..." aria-label="Tìm lệnh nhanh" />
+          <span class="kbd">ESC</span>
+        </div>
+        <div class="cmd-list" id="cmdList">
+          <button type="button" class="cmd-row active" data-txt="Tạo đề xuất mới Phê duyệt"><span>Tạo đề xuất mới (Lark Approval)</span><span class="kbd">C R</span></button>
+          <button type="button" class="cmd-row" data-txt="Chuyển tới Bảng tin news"><span>Đi tới Bảng tin nội bộ</span><span class="kbd">G N</span></button>
+          <button type="button" class="cmd-row" data-txt="Chuyển tới Công việc tasks"><span>Đi tới Danh sách Công việc</span><span class="kbd">G T</span></button>
+          <button type="button" class="cmd-row" data-txt="Chuyển tới KPI QĐ 09"><span>Mở Phiếu chấm KPI QĐ 09</span><span class="kbd">G K</span></button>
+          <button type="button" class="cmd-row" data-txt="Đổi giao diện Sáng Tối theme"><span>Bật / Tắt chế độ Tối (Dark Mode)</span><span class="kbd">T D</span></button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Bảng tham chiếu phím tắt">
+        <h2 style="margin-top:0;font-size:17px">Bảng phím tắt hệ thống (Cheat-Sheet)</h2>
+        <div class="cheat-row"><span>Mở Command Palette</span><span><span class="kbd">Ctrl</span> + <span class="kbd">K</span> hoặc <span class="kbd">/</span></span></div>
+        <div class="cheat-row"><span>Di chuyển &amp; chọn lệnh</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> + <span class="kbd">Enter</span></span></div>
+        <div class="cheat-row"><span>Đóng lớp phủ hiện tại</span><span><span class="kbd">Esc</span></span></div>
+        <div class="cheat-row"><span>Đi tới Bảng tin / Công việc / Đề xuất</span><span><span class="kbd">G</span> rồi <span class="kbd">N</span> / <span class="kbd">T</span> / <span class="kbd">R</span></span></div>
+        <div class="cheat-row"><span>Mở bảng phím tắt này</span><span><span class="kbd">?</span></span></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    (function(){
+      var q=document.getElementById('cmdQuery');
+      var rows=document.querySelectorAll('.cmd-row');
+      q.addEventListener('input',function(){
+        var v=q.value.trim().toLowerCase();
+        rows.forEach(function(r){ r.classList.toggle('hidden', v && r.dataset.txt.toLowerCase().indexOf(v)===-1); });
+      });
+      document.addEventListener('keydown',function(e){
+        if(e.key==='/' && document.activeElement!==q){ e.preventDefault(); q.focus(); }
+      });
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var r=document.documentElement;
+          r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

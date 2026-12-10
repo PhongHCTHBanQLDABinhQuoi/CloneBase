@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D17 · Khu Quản trị Vỏ Non-PII — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+      --brand-ink:#f8fafc; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,0.16); --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
+    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
+    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .guard-banner{padding:var(--s3) var(--s4);border-radius:var(--r-sm);background:var(--warn-soft);border:1px solid var(--warn);color:var(--ink);font-size:13px}
+    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:620px}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13.5px}
+    th{background:var(--surface-2);font-weight:600;color:var(--ink-soft)}
+    .slot-mask{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--border);color:var(--ink-soft);font-family:var(--mono);font-size:12px}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.danger{background:var(--danger-soft);color:var(--danger)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:30px;padding:0 9px;font-size:12px}
+    .dept-node{padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);margin-bottom:8px}
+    .dept-child{margin-left:24px;border-left:3px solid var(--accent)}
+    .mono{font-family:var(--mono);font-size:12.5px}
+    .hidden{display:none!important}
+    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
+      <nav style="display:flex;flex-direction:column;gap:2px">
+        <a class="nav-item" href="portal.html">Cổng thông tin</a>
+        <a class="nav-item active" href="d17-admin-shell.html">Quản trị (Vỏ Non-PII)</a>
+        <a class="nav-item" href="d18-notifications.html">Thông báo &amp; Hoạt động</a>
+        <a class="nav-item" href="index.html">Mục lục Mockup</a>
+      </nav>
+    </aside>
+    <div>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <h1 style="margin:0;font-size:20px">D17 · Khu Quản trị Hệ thống (Vỏ Non-PII)</h1>
+          <span class="badge">Chỉ bố cục + Ô giả lập</span>
+        </div>
+        <button type="button" class="btn secondary sm" data-theme-toggle="1">Sáng / Tối</button>
+      </header>
+      <main class="content-wrap">
+        <div class="guard-banner">
+          <strong>Nguyên tắc bảo mật vỏ UI:</strong> Màn hình này chỉ mô phỏng khung quản trị và dùng mã giả lập (`USR-xxx`, `DEPT-xx`). Không hiển thị tên thật, email hay PII, và nhấn mạnh quy tắc Admin không vượt quyền per-object đã đăng ký.
+        </div>
+
+        <div class="d1-bar" role="tablist" aria-label="Phân khu quản trị">
+          <button type="button" class="d1-btn active" data-st="users">1. Người dùng (Shell)</button>
+          <button type="button" class="d1-btn" data-st="rbac">2. Ma trận Vai trò – Quyền</button>
+          <button type="button" class="d1-btn" data-st="depts">3. Cây Phòng ban</button>
+          <button type="button" class="d1-btn" data-st="audit">4. Nhật ký Hoạt động</button>
+        </div>
+
+        <section id="st-users" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+            <strong>Danh sách tài khoản hệ thống (ô giả lập)</strong>
+            <button type="button" class="btn sm">+ Cấp mã tài khoản mới</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã định danh</th><th>Tên hiển thị (Che PII)</th><th>Đơn vị mẫu</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">USR-001</td><td><span class="slot-mask">[HỌ TÊN MẪU A]</span></td><td class="mono">DEPT-HCTH</td><td>Quản trị viên</td><td><span class="badge ok">Hoạt động</span></td><td><button type="button" class="btn secondary sm">Đặt lại MK</button></td></tr>
+                <tr><td class="mono">USR-002</td><td><span class="slot-mask">[HỌ TÊN MẪU B]</span></td><td class="mono">DEPT-KTDA</td><td>Trưởng phòng</td><td><span class="badge ok">Hoạt động</span></td><td><button type="button" class="btn secondary sm">Khóa mềm</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="st-rbac" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+            <strong>Ma trận Vai trò – Quyền theo phân hệ (Role-Based Access Control)</strong>
+            <span class="badge">Phối hợp Per-Object ở Backend</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Phân hệ / Nhóm</th><th>Xem (read)</th><th>Tạo/Sửa (write)</th><th>Phê duyệt (approve)</th><th>Quản trị mục (manage)</th></tr></thead>
+              <tbody>
+                <tr><td>Bảng tin (`news`)</td><td><input type="checkbox" checked aria-label="Xem Bảng tin" /></td><td><input type="checkbox" checked aria-label="Tạo Bảng tin" /></td><td><input type="checkbox" checked aria-label="Duyệt Bảng tin" /></td><td><input type="checkbox" aria-label="Quản lý chuyên mục Bảng tin" /></td></tr>
+                <tr><td>Công việc (`tasks`)</td><td><input type="checkbox" checked aria-label="Xem Công việc" /></td><td><input type="checkbox" checked aria-label="Giao việc" /></td><td><input type="checkbox" checked aria-label="Duyệt hoàn thành Công việc" /></td><td><input type="checkbox" aria-label="Quản trị dự án" /></td></tr>
+                <tr><td>Đề xuất (`requests`)</td><td><input type="checkbox" checked aria-label="Xem Đề xuất" /></td><td><input type="checkbox" checked aria-label="Tạo Đề xuất" /></td><td><input type="checkbox" checked aria-label="Phê duyệt Đề xuất" /></td><td><input type="checkbox" aria-label="Quản lý loại mẫu" /></td></tr>
+                <tr><td>Phân hệ nhạy cảm (`citizen` / `gpmb` / `hrm`)</td><td><span class="slot-mask">Tách vùng</span></td><td><span class="slot-mask">Tách vùng</span></td><td><span class="slot-mask">Per-Object</span></td><td><span class="slot-mask">Không vượt quyền</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="st-depts" class="card hidden">
+          <strong style="display:block;margin-bottom:12px">Cây cơ cấu tổ chức giả lập</strong>
+          <div class="dept-node"><strong>Ban Giám đốc Ban QLDA</strong> <span class="mono">(ORG-ROOT)</span></div>
+          <div class="dept-node dept-child"><strong>Phòng Hành chính – Tổng hợp</strong> <span class="mono">(DEPT-HCTH)</span></div>
+          <div class="dept-node dept-child"><strong>Phòng Kỹ thuật – Quản lý Dự án</strong> <span class="mono">(DEPT-KTDA)</span></div>
+          <div class="dept-node dept-child"><strong>Phòng Bồi thường – GPMB</strong> <span class="mono">(DEPT-GPMB)</span></div>
+        </section>
+
+        <section id="st-audit" class="card hidden">
+          <strong style="display:block;margin-bottom:12px">Nhật ký kiểm toán truy cập (Audit Log Shell)</strong>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Thời điểm mẫu</th><th>Tác nhân</th><th>Hành động</th><th>Đối tượng</th><th>Kết quả</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">09/12 · 10:15</td><td class="mono">USR-001</td><td>Cập nhật cấu hình chuyên mục</td><td class="mono">news.category#2</td><td><span class="badge ok">200 OK</span></td></tr>
+                <tr><td class="mono">09/12 · 10:18</td><td class="mono">USR-002</td><td>Truy cập hồ sơ ngoài phạm vi phòng</td><td class="mono">requests#104</td><td><span class="badge danger">403 Denied</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var map={users:'st-users',rbac:'st-rbac',depts:'st-depts',audit:'st-audit'};
+      function setSt(s){
+        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
+        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
+      }
+      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var r=document.documentElement;
+          r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
