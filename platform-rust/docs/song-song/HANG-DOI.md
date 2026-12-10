@@ -2,7 +2,30 @@
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 09/12/2026.
+> kế tiếp trong lane đó. Cập nhật 10/12/2026.
+
+## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
+Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
+- ✅ **Gateway Rust `:8080` sống** — landing `/` + trang login `/app` render đúng; `/health`=200.
+- ✅ **Đăng nhập + Bảng tin (news) chạy NATIVE Rust** — `/api/news` yêu cầu phiên (401 khi chưa đăng nhập),
+  mount theo `PORTED_MODULES=news`. Đây là module đầu chạy thuần Rust end-to-end trên db dùng chung.
+- ⛔ **Strangler proxy sang Node ĐANG KẸT** — chạy `PORT=8081 node server/index.js` thất bại:
+  migration lõi Node `ADD COLUMN manager_id` **trùng cột** (migration Rust `0001_node_core` đã thêm vào
+  `app.db`). Đây là việc **đối soát schema Node↔Rust trên DB THẬT + mã lõi Node** → KHÔNG tự sửa dưới sức
+  ép (lệnh thường trực). ⇒ tasks/requests (và 27 module còn lại qua proxy) **chưa coi được** cho tới khi
+  chọn 1 trong 2 hướng dưới.
+- ℹ️ `tasks.rs`/`requests.rs` hiện có nhưng **SQL kiểu PostgreSQL** (`$n`, `to_char`, `::timestamptz`) +
+  **chưa có migration** → `mod` còn comment, chưa mount.
+
+**CHIA VIỆC (10/12):**
+- **Lane Nền (phiên này)** — nhận **re-anchor tasks + requests về SQLite + wiring main.rs + bật** (UI đã sẵn
+  trong `demo.html`). Đây là đường AN TOÀN, thuần Rust, không đụng db Node. ⇒ sẽ có 3 module native để coi.
+- **Lane Module (clonebase-d2)** — **KHÔNG đụng** `tasks.rs`/`requests.rs`/`main.rs` (Nền đang làm); cứ chạy
+  tiếp meetings → booking → goals → … như brief.
+- **Lane Thiết kế (Antigravity)** — D1–D14 xong (51/51 mockup); áp quy tắc sinh việc / hỗ trợ mockup module mới.
+- **QUYẾT ĐỊNH HCTH:** muốn coi NGAY toàn bộ 29 module qua proxy Node thì phải **đối soát migration Node↔Rust**
+  trên `app.db` (đụng lõi Node + db thật) — cần HCTH đồng ý; hoặc đi đường **native từng module** (an toàn hơn,
+  chậm hơn) như Nền đang làm.
 
 ## GIAO THỨC XONG VIỆC (DONE) — làm đúng thứ tự, KHÔNG chờ người
 Mỗi khi hoàn thành một mục trong lane của bạn:
