@@ -765,6 +765,118 @@ async fn asset_lookup(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Quer
     ok(json!({ "id": a["id"], "code": a["code"], "name": a["name"] }))
 }
 
+async fn rows_of(svc: &AssetService, sql: &'static str, binds: &[i64]) -> Vec<Value> {
+    let mut q = sqlx::query(sql);
+    for b in binds {
+        q = q.bind(*b);
+    }
+    q.fetch_all(&svc.db).await.map(|rs| rs.iter().map(row_json).collect()).unwrap_or_default()
+}
+async fn one_of(svc: &AssetService, sql: &'static str, binds: &[i64]) -> Value {
+    rows_of(svc, sql, binds).await.into_iter().next().unwrap_or(Value::Null)
+}
+
+async fn asset_detail(
+    Extension(svc): Svc,
+    AuthUser(u): AuthUser,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Out {
+    let mut a = one_of(&svc, "SELECT a.*, c.name AS category_name, c.code AS category_code, c.depreciation_rate AS cat_rate, c.useful_life_years AS cat_life, c.maintenance_months AS cat_maint, d.name AS department_name, u.full_name AS holder_name, l.name AS location_name, s.name AS source_name FROM ast_assets a LEFT JOIN ast_categories c ON c.id = a.category_id LEFT JOIN departments d ON d.id = a.department_id LEFT JOIN users u ON u.id = a.holder_id LEFT JOIN ast_locations l ON l.id = a.location_id LEFT JOIN ast_sources s ON s.id = a.source_id WHERE a.id = ? AND a.deleted_at IS NULL", &[id]).await;
+    if a.is_null() {
+        return Err(into_resp(not_found("Không tìm thấy tài sản")));
+    }
+    if !can_view_asset(&svc, &u, &a).await {
+        return Err(into_resp(forbidden("Bạn không có quyền xem tài sản này")));
+    }
+    let cfg = settings_json(&svc).await;
+    let rule = cfg["first_year_rule"].as_str().unwrap_or("full").to_string();
+    let cur_year: i64 = today_str().get(..4).and_then(|y| y.parse().ok()).unwrap_or(0);
+    let mut closed: HashMap<i64, (f64, f64)> = HashMap::new();
+    for r in rows_of(&svc, "SELECT year, amount, accumulated FROM ast_depreciation WHERE asset_id = ?", &[id]).await {
+        closed.insert(r["year"].as_i64().unwrap_or(0), (r["amount"].as_f64().unwrap_or(0.0), r["accumulated"].as_f64().unwrap_or(0.0)));
+    }
+    let fin = crate::assets::AssetFin {
+        id,
+        original_cost: f64_of(&a, "original_cost").unwrap_or(0.0),
+        rate: f64_of(&a, "depreciation_rate").or_else(|| f64_of(&a, "cat_rate")).unwrap_or(0.0),
+        in_use_date: a["in_use_date"].as_str().map(String::from),
+        purchase_date: a["purchase_date"].as_str().map(String::from),
+        decrease_date: a["decrease_date"].as_str().map(String::from),
+        opening_depreciation: f64_of(&a, "opening_depreciation"),
+        opening_year: a["opening_year"].as_i64(),
+    };
+    let start = fin.in_use_date.clone().or(fin.purchase_date.clone());
+    let sy: i64 = start.as_deref().and_then(|s| s.get(..4)).and_then(|y| y.parse().ok()).unwrap_or(cur_year);
+    let life = if fin.rate > 0.0 { (100.0 / fin.rate).ceil() as i64 + 1 } else { 0 };
+    let to = (sy + 150).min(cur_year.max(sy + life));
+    let mut full = crate::assets::schedule(&fin, to, &closed, &rule);
+    if let Some(ey) = full.end_year {
+        full.rows.retain(|x| x.year <= ey.max(cur_year));
+    }
+    let cur = crate::assets::schedule(&fin, cur_year, &closed, &rule);
+    let opening = match (fin.opening_depreciation, fin.opening_year) {
+        (Some(op), Some(oy)) if fin.rate > 0.0 && fin.original_cost > 0.0 && start.is_some() && oy > 0 => json!({ "year": oy, "accumulated": fin.original_cost.min(op.max(0.0)) }),
+        _ => Value::Null,
+    };
+    let rows_json: Vec<Value> = full.rows.iter().map(|r| json!({ "year": r.year, "amount": r.amount, "accumulated": r.accumulated, "remaining": r.remaining, "closed": r.closed })).collect();
+    let status = a["status"].as_str().unwrap_or("").to_string();
+    let kind = a["kind"].as_str().unwrap_or("").to_string();
+    let history = rows_of(&svc, "SELECT h.*, u.full_name AS user_name, m.code AS move_code FROM ast_history h LEFT JOIN users u ON u.id = h.user_id LEFT JOIN ast_moves m ON m.id = h.move_id WHERE h.asset_id = ? ORDER BY h.id DESC", &[id]).await;
+    let mut moves = rows_of(&svc, "SELECT m.id, m.code, m.type, m.status, m.move_date, m.report_kind, m.repair_kind, m.cost, m.vendor, m.reason, m.created_at, m.to_user_id, tu.full_name AS to_user_name, td.name AS to_dept_name, i.before_status, i.after_status, i.from_holder_id, fu.full_name AS from_holder_name FROM ast_move_items i JOIN ast_moves m ON m.id = i.move_id LEFT JOIN users tu ON tu.id = m.to_user_id LEFT JOIN departments td ON td.id = m.to_dept_id LEFT JOIN users fu ON fu.id = i.from_holder_id WHERE i.asset_id = ? AND m.deleted_at IS NULL ORDER BY m.id DESC", &[id]).await;
+    let mut repair_total = 0.0;
+    for m in moves.iter_mut() {
+        let (t, st) = (m["type"].as_str().unwrap_or("").to_string(), m["status"].as_str().unwrap_or("").to_string());
+        if t == "repair" && st == "done" {
+            repair_total += f64_of(m, "cost").unwrap_or(0.0);
+        }
+        let mo = m.as_object_mut().unwrap();
+        mo.insert("type_label".into(), json!(label_of(MOVE_TYPE, &t)));
+        mo.insert("status_label".into(), json!(label_of(MOVE_STATUS, &st)));
+    }
+    let audits = rows_of(&svc, "SELECT au.id, au.code, au.name, au.audit_date, au.status, it.result FROM ast_audit_items it JOIN ast_audits au ON au.id = it.audit_id WHERE it.asset_id = ? AND au.deleted_at IS NULL ORDER BY au.id DESC LIMIT 20", &[id]).await;
+    let pending_move = match a["pending_move_id"].as_i64() {
+        Some(pm) => one_of(&svc, "SELECT id, code, type, to_user_id, status FROM ast_moves WHERE id = ?", &[pm]).await,
+        None => Value::Null,
+    };
+    let pending_report = one_of(&svc, "SELECT m.id, m.code, m.report_kind FROM ast_moves m JOIN ast_move_items i ON i.move_id = m.id WHERE i.asset_id = ? AND m.type = 'report' AND m.status = 'pending' AND m.deleted_at IS NULL LIMIT 1", &[id]).await;
+    let base = match cfg["qr_base_url"].as_str().filter(|s| !s.is_empty()) {
+        Some(b) => b.to_string(),
+        None => format!("http://{}", headers.get("host").and_then(|h| h.to_str().ok()).unwrap_or("")),
+    };
+    let code = a["code"].as_str().unwrap_or("").to_string();
+    let enc: String = code.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    let maint = a["maintenance_months"].as_i64().filter(|n| *n != 0).or_else(|| a["cat_maint"].as_i64().filter(|n| *n != 0));
+    let thr = cfg["fixed_threshold"].as_f64().or_else(|| cfg["fixed_threshold"].as_str().and_then(|s| s.parse().ok())).unwrap_or(0.0);
+    let cost = fin.original_cost;
+    let warn = if kind == "fixed" && thr > 0.0 && cost < thr { json!(format!("Nguyên giá thấp hơn ngưỡng tài sản cố định ({})", crate::assets::fmt_money(Some(thr)))) } else { Value::Null };
+    let sc = svc.scope_of(&u).await;
+    let on_book = crate::assets::ON_BOOK.contains(&status.as_str());
+    let holder = a["holder_id"].as_i64();
+    let dept = a["department_id"].as_i64();
+    let can_report = sc.manage || holder == Some(u.id) || dept.map_or(false, |d| u.managed_dept_ids.contains(&d));
+    let confirm = pending_move.get("to_user_id").and_then(|x| x.as_i64()) == Some(u.id);
+    let m = a.as_object_mut().unwrap();
+    m.insert("status_label".into(), json!(label_of(STATUS, &status)));
+    m.insert("kind_label".into(), json!(label_of(KIND, &kind)));
+    m.insert("depreciation".into(), json!({ "rate": full.rate, "annual": full.annual, "rows": rows_json, "start_year": full.start_year, "end_year": full.end_year, "opening": opening }));
+    m.insert("accumulated".into(), json!(cur.accumulated));
+    m.insert("remaining".into(), json!(cur.remaining));
+    m.insert("amount_year".into(), json!(cur.amount_year));
+    m.insert("value_year".into(), json!(cur_year));
+    m.insert("history".into(), Value::Array(history));
+    m.insert("moves".into(), Value::Array(moves));
+    m.insert("repair_total".into(), json!(repair_total));
+    m.insert("audits".into(), Value::Array(audits));
+    m.insert("pending_move".into(), pending_move);
+    m.insert("pending_report".into(), pending_report.clone());
+    m.insert("qr_content".into(), json!(format!("{}/#/assets/code/{enc}", base.trim_end_matches('/'))));
+    m.insert("maint_months_effective".into(), json!(maint));
+    m.insert("threshold_warning".into(), warn);
+    m.insert("perm".into(), json!({ "manage": sc.manage, "report": on_book && pending_report.is_null() && can_report, "confirm": confirm, "comment": true }));
+    ok(a)
+}
+
 async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
     ok(settings_json(&svc).await)
 }
@@ -781,6 +893,13 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/sources/{sid}", put(src_update).delete(src_delete))
         .route("/api/assets", get(assets_list).post(crate::proxy::proxy_handler))
         .route("/api/assets/lookup", get(asset_lookup))
+        .route("/api/assets/labels", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/moves", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/audits", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/depreciation", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/mine", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/{id}", get(asset_detail).put(crate::proxy::proxy_handler).delete(crate::proxy::proxy_handler))
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
         .layer(Extension(svc))
 }
