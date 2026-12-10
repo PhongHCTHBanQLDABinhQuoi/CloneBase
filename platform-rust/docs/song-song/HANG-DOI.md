@@ -14,16 +14,30 @@ Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "gh
   `app.db`). Đây là việc **đối soát schema Node↔Rust trên DB THẬT + mã lõi Node** → KHÔNG tự sửa dưới sức
   ép (lệnh thường trực). ⇒ tasks/requests (và 27 module còn lại qua proxy) **chưa coi được** cho tới khi
   chọn 1 trong 2 hướng dưới.
-- ✅ **Công việc (tasks) + Đề xuất (requests) chạy NATIVE Rust** — đã chuyển dialect SQLite, thêm
+- ⚠️ **Công việc (tasks) + Đề xuất (requests) mới chạy NATIVE phần LÕI** — đã chuyển dialect SQLite, thêm
   `0004_tasks.sql` + `0005_requests.sql`, wiring `main.rs`, bật `PORTED_MODULES=news,tasks,requests`.
-  Gateway boot sạch (migration + `seed_perms`), route `/api/tasks/*` + `/api/requests/*` mount (401 khi
-  chưa đăng nhập), 15/15 (tasks) + 12/12 (requests) câu SQL tiêu biểu `prepare()` hợp lệ trên `app.db`
-  thật (gồm `group_concat`, `strftime`, JOIN, `visible_where` inline). Commit `121e6a4` + `0a2c82c`.
+  Gateway boot sạch, route mount, SQL `prepare()` hợp lệ. Commit `121e6a4` + `0a2c82c`.
+  **ĐÍNH CHÍNH (10/12):** đây CHƯA phải "hoàn thiện" — mới ~20% endpoint: tasks 19/89, requests 12/55.
+  Giao diện `/app` vẫn là `demo.html` (trang bấm thử API), KHÔNG phải UI sản phẩm. Xem CHUẨN MỚI dưới.
+
+## 🎯 CHUẨN MỚI (HCTH chốt 10/12) — ÁP CHO MỌI LANE
+> "Làm Rust HOÀN THIỆN. Module nào hoàn thiện thì mới báo hoàn thiện, xong bắt đầu nối UI vào — KHÔNG để demo."
+
+Một module chỉ được gọi **HOÀN THIỆN** khi đủ CẢ 3:
+1. **Đủ endpoint ngang Node** (đếm `grep -oE "r\.(get|post|put|delete)\('..'" server/modules/<m>/*.js`).
+   Hiện trạng: tasks **19/89**, requests **12/55**, news (kiểm lại). KHÔNG báo xong khi còn thiếu.
+2. **Kiểm thử đạt**: contract test / `prepare()` toàn bộ endpoint trên `app.db` thật, giữ **kiểm quyền 2 lớp**
+   + khóa xóa tệp trình ký (lệnh thường trực #2).
+3. **UI thật nối vào** (từ `mockups/` → wiring API, thay trang demo). Không còn `demo.html` cho module đó.
+
+- **tasks — tiến độ:** [x] B1 schema đầy đủ (0006_tasks_full.sql, 22 bảng, push `c93587e`). [~] B2 service+70 route
+  còn thiếu (recurring, templates, views, fields, labels, deps, milestones, gantt, import/export, report, docs
+  dự án, bulk, clone/move/flags). [ ] B3 contract test. [ ] B4 UI thật. ⇒ **Lane Nền đang làm, các lane khác
+  KHÔNG đụng tasks.**
 
 **CHIA VIỆC (10/12):**
-- **Lane Nền (phiên này)** — ✅ XONG re-anchor tasks + requests về SQLite + wiring `main.rs` + bật (push
-  `121e6a4`, `0a2c82c`). ⇒ **3 module native để coi: news + tasks + requests**. HCTH đăng nhập ở `/app`
-  để bấm thử (Nền KHÔNG đọc được mật khẩu admin — xem tệp `platform-rust/data/MAT-KHAU-ADMIN-LAN-DAU.txt`).
+- **Lane Nền (phiên này)** — đang đưa **tasks lên HOÀN THIỆN** theo CHUẨN MỚI (schema đủ xong `c93587e`;
+  tiếp: service+route, rồi UI). Mật khẩu admin đã được HCTH đặt lại (dev) để đăng nhập `/app` kiểm tra — KHÔNG ghi mật khẩu vào Git.
 - **Lane Module (clonebase-d2)** — **KHÔNG đụng** `tasks.rs`/`requests.rs`/`main.rs` (Nền đang làm); cứ chạy
   tiếp meetings → booking → goals → … như brief.
 - **Lane Thiết kế (Antigravity)** — D1–D14 xong (51/51 mockup); áp quy tắc sinh việc / hỗ trợ mockup module mới.
