@@ -1380,7 +1380,6 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets", get(assets_list).post(asset_create))
         .route("/api/assets/lookup", get(asset_lookup))
         .route("/api/assets/labels", axum::routing::any(crate::proxy::proxy_handler))
-        .route("/api/assets/audits", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/depreciation", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/mine", axum::routing::any(crate::proxy::proxy_handler))
@@ -1388,6 +1387,7 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/{id}/status", post(asset_status))
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
         .merge(crate::assets_moves::routes())
+        .merge(crate::assets_audits::routes())
         .layer(Extension(svc))
 }
 

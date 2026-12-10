@@ -17,6 +17,7 @@ use std::sync::Arc;
 mod assets;
 mod assets_http;
 mod assets_moves;
+mod assets_audits;
 mod auth;
 mod booking;
 mod events;

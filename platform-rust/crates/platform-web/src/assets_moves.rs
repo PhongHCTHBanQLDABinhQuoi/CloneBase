@@ -27,16 +27,16 @@ const LIST_SQL: &str = "SELECT m.*, cu.full_name AS created_by_name, tu.full_nam
     LEFT JOIN departments td ON td.id = m.to_dept_id LEFT JOIN ast_locations tl ON tl.id = m.to_location_id \
     LEFT JOIN users fu ON fu.id = m.from_user_id LEFT JOIN users gu ON gu.id = m.giver_id LEFT JOIN users ru ON ru.id = m.receiver_id";
 
-fn gi(d: &Map<String, Value>, k: &str) -> Option<i64> {
+pub(crate) fn gi(d: &Map<String, Value>, k: &str) -> Option<i64> {
     d.get(k).and_then(|v| v.as_i64()).filter(|n| *n != 0)
 }
-fn gs(d: &Map<String, Value>, k: &str) -> Option<String> {
+pub(crate) fn gs(d: &Map<String, Value>, k: &str) -> Option<String> {
     d.get(k).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(String::from)
 }
-fn i_of(v: &Value, k: &str) -> Option<i64> {
+pub(crate) fn i_of(v: &Value, k: &str) -> Option<i64> {
     v.get(k).and_then(|x| x.as_i64())
 }
-fn lbl(tbl: &[(&str, &str)], k: &str) -> String {
+pub(crate) fn lbl(tbl: &[(&str, &str)], k: &str) -> String {
     tbl.iter().find(|(a, _)| *a == k).map(|(_, b)| b.to_string()).unwrap_or_default()
 }
 fn fmt_date_vn(s: &str) -> String {
@@ -46,19 +46,19 @@ fn short(list: &[String]) -> String {
     if list.len() > 3 { format!("{} và {} tài sản khác", list[..3].join("; "), list.len() - 3) } else { list.join("; ") }
 }
 
-async fn name_of(svc: &AssetService, id: Option<i64>) -> String {
+pub(crate) async fn name_of(svc: &AssetService, id: Option<i64>) -> String {
     match id {
         Some(i) => sqlx::query_scalar::<_, String>("SELECT full_name FROM users WHERE id = ?").bind(i).fetch_optional(&svc.db).await.ok().flatten().unwrap_or_default(),
         None => String::new(),
     }
 }
-async fn dept_name(svc: &AssetService, id: Option<i64>) -> String {
+pub(crate) async fn dept_name(svc: &AssetService, id: Option<i64>) -> String {
     match id {
         Some(i) => sqlx::query_scalar::<_, String>("SELECT name FROM departments WHERE id = ?").bind(i).fetch_optional(&svc.db).await.ok().flatten().unwrap_or_default(),
         None => String::new(),
     }
 }
-async fn loc_name(svc: &AssetService, id: Option<i64>) -> String {
+pub(crate) async fn loc_name(svc: &AssetService, id: Option<i64>) -> String {
     match id {
         Some(i) => sqlx::query_scalar::<_, String>("SELECT name FROM ast_locations WHERE id = ?").bind(i).fetch_optional(&svc.db).await.ok().flatten().unwrap_or_default(),
         None => String::new(),
@@ -68,7 +68,7 @@ async fn user_dept(svc: &AssetService, uid: i64) -> Option<i64> {
     sqlx::query_scalar::<_, Option<i64>>("SELECT department_id FROM users WHERE id = ?").bind(uid).fetch_optional(&svc.db).await.ok().flatten().flatten()
 }
 
-fn fin_of(a: &Value, decrease_override: Option<&str>) -> AssetFin {
+pub(crate) fn fin_of(a: &Value, decrease_override: Option<&str>) -> AssetFin {
     AssetFin {
         id: i_of(a, "id").unwrap_or(0),
         original_cost: a.get("original_cost").and_then(|x| x.as_f64()).unwrap_or(0.0),
@@ -81,7 +81,7 @@ fn fin_of(a: &Value, decrease_override: Option<&str>) -> AssetFin {
     }
 }
 
-async fn manager_ids(svc: &AssetService) -> Vec<i64> {
+pub(crate) async fn manager_ids(svc: &AssetService) -> Vec<i64> {
     let q = |perms: &'static str| async move {
         sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
             "SELECT DISTINCT ur.user_id FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id JOIN users u ON u.id = ur.user_id \
@@ -116,7 +116,7 @@ async fn notify_move(svc: &AssetService, m: &Value, ids: &[i64], title: &str, bo
 }
 
 // ── kết nối giao dịch ────────────────────────────────────────────────────────────────────────
-async fn ins(c: &mut SqliteConnection, table: &str, m: &Map<String, Value>) -> Result<i64, Response> {
+pub(crate) async fn ins(c: &mut SqliteConnection, table: &str, m: &Map<String, Value>) -> Result<i64, Response> {
     let keys: Vec<&String> = m.keys().collect();
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(format!("INSERT INTO {table} ("));
     qb.push(keys.iter().map(|k| k.as_str()).collect::<Vec<_>>().join(", ")).push(") VALUES (");
@@ -129,7 +129,7 @@ async fn ins(c: &mut SqliteConnection, table: &str, m: &Map<String, Value>) -> R
     qb.push(") RETURNING id");
     qb.build_query_scalar::<i64>().fetch_one(c).await.map_err(|e| into_resp(db_err(e)))
 }
-async fn upd(c: &mut SqliteConnection, table: &str, id: i64, m: &Map<String, Value>) -> Result<(), Response> {
+pub(crate) async fn upd(c: &mut SqliteConnection, table: &str, id: i64, m: &Map<String, Value>) -> Result<(), Response> {
     if m.is_empty() {
         return Ok(());
     }
@@ -152,7 +152,7 @@ async fn hist_c(c: &mut SqliteConnection, asset_id: i64, uid: i64, action: &str,
         .execute(c).await.map_err(|e| into_resp(db_err(e)))?;
     Ok(())
 }
-fn mp(pairs: Vec<(&str, Value)>) -> Map<String, Value> {
+pub(crate) fn mp(pairs: Vec<(&str, Value)>) -> Map<String, Value> {
     pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect()
 }
 
@@ -202,7 +202,7 @@ async fn asset_list(svc: &AssetService, id: i64) -> Vec<String> {
     rows_of(svc, "SELECT a.code, a.name FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = ?", &[id]).await
         .iter().map(|a| format!("{} – {}", s_of(a, "code"), s_of(a, "name"))).collect()
 }
-async fn get_asset(svc: &AssetService, id: i64) -> Option<Value> {
+pub(crate) async fn get_asset(svc: &AssetService, id: i64) -> Option<Value> {
     let a = one_of(svc, "SELECT * FROM ast_assets WHERE id = ? AND deleted_at IS NULL", &[id]).await;
     if a.is_null() { None } else { Some(a) }
 }
@@ -665,7 +665,7 @@ async fn pos_of(svc: &AssetService, uid: Option<i64>) -> Value {
         None => Value::Null,
     }
 }
-async fn setting_str(svc: &AssetService, key: &str) -> String {
+pub(crate) async fn setting_str(svc: &AssetService, key: &str) -> String {
     let raw: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(key).fetch_optional(&svc.db).await.ok().flatten();
     match raw { Some(s) => match serde_json::from_str::<Value>(&s) { Ok(Value::String(x)) => x, Ok(Value::Null) => String::new(), Ok(o) => o.to_string(), Err(_) => s }, None => String::new() }
 }
@@ -716,7 +716,7 @@ async fn move_detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(mid): Path
     o.insert("perm".into(), perm);
     ok(m)
 }
-async fn one_of_sql(svc: &AssetService, sql: &str, id: i64) -> Value {
+pub(crate) async fn one_of_sql(svc: &AssetService, sql: &str, id: i64) -> Value {
     sqlx::query(sqlx::AssertSqlSafe(sql.to_string())).bind(id).fetch_optional(&svc.db).await.ok().flatten().map(|r| row_json(&r)).unwrap_or(Value::Null)
 }
 
