@@ -24,6 +24,7 @@ mod tables_svc;
 mod assets_reports;
 mod auth;
 mod booking;
+mod delegation;
 mod events;
 mod goals;
 mod meetings;
@@ -141,6 +142,10 @@ async fn main() -> anyhow::Result<()> {
     }
     let assets_svc = assets::AssetService::new(pg.clone());
     let tables_db = pg.clone();
+    let delegation_db = pg.clone();
+    if cfg.is_ported("delegation") {
+        delegation::seed_perms(&pg).await?;
+    }
     if cfg.is_ported("assets") {
         assets::seed_perms(&pg).await?;
     }
@@ -210,6 +215,9 @@ async fn main() -> anyhow::Result<()> {
             .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
             .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+    }
+    if cfg.is_ported("delegation") {
+        app = app.merge(delegation::routes_with(delegation_db));
     }
     if cfg.is_ported("tables") {
         app = app.merge(tables_http::routes_with(tables_db));
