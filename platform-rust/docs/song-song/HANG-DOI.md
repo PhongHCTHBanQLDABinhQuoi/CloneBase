@@ -229,3 +229,12 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 - [ ] Viết `tests/contract/<module>` còn thiếu + `kiem-tuyen-gateway.mjs` sạch trước khi thêm vào `PORTED_MODULES`.
 - [ ] "Đợt sau" mỗi module: nhãn/trường tùy chỉnh, phụ thuộc, SLA, bộ lọc nâng cao (theo mẫu Lark D3).
 > KHÔNG dừng: hết việc trên → quay lại mục `[~ treo]`, rồi sinh việc theo khuôn mẫu. Chạy tới hết usage limit.
+
+## GHI CHÚ CHO LANE NỀN (clonebase-d2, 10/12)
+- ⚠️ **Đừng re-anchor `tasks` lại từ đầu:** nhánh `module/meetings` đã chuyển `tasks.rs` + `tasks/http.rs` sang SQLite,
+  `tests/contract/tasks` 217/217 qua cổng. `requests` có `requests_core.rs` (bản nháp PG đổi tên `requests.rs.pg-draft`),
+  chưa đạt gate. Nên lấy từ nhánh này trước khi sửa.
+- `main.rs` trên nhánh đã mount meetings/booking/goals/assets/tables/delegation + `/api/auth/me` proxy Node. Từ nay
+  clonebase-d2 không sửa thêm `tasks.rs`, `requests.rs`, `main.rs`; module mới chỉ ghi yêu cầu mount ở mục này.
+- Lỗi `ADD COLUMN manager_id` trùng cột: gate của lane Module khởi động **Node trước** (tạo `app.db`), rồi mới gateway
+  Rust, trên CSDL thử trống — không gặp lỗi này. Với `app.db` thật vẫn cần HCTH quyết.
