@@ -251,7 +251,7 @@ async fn moves_list_inner(svc: &AssetService, u: &platform_core::User, q: &HashM
     if sc.all {
         qb.push("1=1");
     } else {
-        qb.push("((m.created_by = ").push_bind(u.id);
+        qb.push("(m.created_by = ").push_bind(u.id);
         for k in ["m.to_user_id", "m.from_user_id", "m.giver_id", "m.receiver_id"] {
             qb.push(format!(" OR {k} = ")).push_bind(u.id);
         }

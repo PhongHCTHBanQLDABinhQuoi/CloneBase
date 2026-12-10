@@ -39,7 +39,7 @@ module.exports = function moveRoutes(r, ctx) {
     if (s.all) return { where: '1=1', params: [] };
     const ids = s.deptIds;
     const inDept = ids.length ? ids.map(() => '?').join(',') : null;
-    let where = `(m.created_by = ? OR m.to_user_id = ? OR m.from_user_id = ? OR m.giver_id = ? OR m.receiver_id = ?
+    let where = `m.created_by = ? OR m.to_user_id = ? OR m.from_user_id = ? OR m.giver_id = ? OR m.receiver_id = ?
       OR EXISTS (SELECT 1 FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = m.id AND (i.from_holder_id = ? OR a.holder_id = ?`;
     const params = [user.id, user.id, user.id, user.id, user.id, user.id, user.id];
     if (inDept) { where += ` OR a.department_id IN (${inDept}) OR i.from_dept_id IN (${inDept})`; params.push(...ids, ...ids); }

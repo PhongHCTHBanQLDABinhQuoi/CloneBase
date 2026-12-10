@@ -1,0 +1,7 @@
+{
+  "title": "Tài sản công",
+  "modules": ["assets"],
+  "steps": [
+    { "file": "api-test.js" }
+  ]
+}

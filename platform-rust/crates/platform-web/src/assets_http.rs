@@ -646,7 +646,7 @@ pub(crate) async fn assets_list(
     }
 }
 
-pub(crate) async fn assets_list_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<String, String>) -> Out {
+pub(crate) async fn list_qb(svc: &AssetService, u: &platform_core::User, q: &HashMap<String, String>) -> QueryBuilder<Sqlite> {
     let sc = svc.scope_of(u).await;
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(format!("{ASSET_SELECT} WHERE a.deleted_at IS NULL AND "));
     if sc.all {
@@ -736,6 +736,11 @@ pub(crate) async fn assets_list_inner(svc: &AssetService, u: &platform_core::Use
         }
         qb.push(")");
     }
+    qb
+}
+
+pub(crate) async fn assets_list_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<String, String>) -> Out {
+    let mut qb = list_qb(svc, u, q).await;
     let order = match q.get("sort").map(|s| s.as_str()) {
         Some("name") => "a.name",
         Some("cost") => "a.original_cost DESC",
@@ -1466,6 +1471,96 @@ pub(crate) fn fin_of_value(a: &Value) -> crate::assets::AssetFin {
     }
 }
 
+// ── mã QR & tem ──────────────────────────────────────────────────────────────────────────────
+fn qr_svg(content: &str, margin: usize) -> String {
+    use qrcode::{Color, EcLevel, QrCode};
+    let Ok(code) = QrCode::with_error_correction_level(content.as_bytes(), EcLevel::M) else { return String::new() };
+    let w = code.width();
+    let total = w + margin * 2;
+    let mut d = String::new();
+    for y in 0..w {
+        for x in 0..w {
+            if code[(x, y)] == Color::Dark {
+                d.push_str(&format!("M{} {}h1v1h-1z", x + margin, y + margin));
+            }
+        }
+    }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {total} {total}\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h{total}v{total}H0z\"/><path fill=\"#000000\" d=\"{d}\"/></svg>")
+}
+fn b64(data: &[u8]) -> String {
+    const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for c in data.chunks(3) {
+        let n = ((c[0] as u32) << 16) | ((*c.get(1).unwrap_or(&0) as u32) << 8) | (*c.get(2).unwrap_or(&0) as u32);
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    out
+}
+fn enc_uri(s: &str) -> String {
+    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+fn qr_content(cfg: &Value, headers: &HeaderMap, code: &str) -> String {
+    let base = match cfg["qr_base_url"].as_str().filter(|s| !s.is_empty()) {
+        Some(b) => b.to_string(),
+        None => format!("http://{}", headers.get("host").and_then(|h| h.to_str().ok()).unwrap_or("")),
+    };
+    format!("{}/#/assets/code/{}", base.trim_end_matches('/'), enc_uri(code))
+}
+
+pub(crate) async fn asset_qr(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
+    Extension(svc): Svc,
+    AuthUser(u): AuthUser,
+    Path(id): Path<i64>,
+    Query(q): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+    req: axum::extract::Request,
+) -> Response {
+    if q.get("format").map(|f| f == "png").unwrap_or(false) {
+        return crate::proxy::proxy_handler(axum::extract::State(st), req).await;
+    }
+    let a = match load_asset_full(&svc, &u, id).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    let code = s_of(&a, "code");
+    let content = qr_content(&settings_json(&svc).await, &headers, &code);
+    let svg = qr_svg(&content, 1);
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, "image/svg+xml; charset=utf-8".to_string()),
+            (axum::http::header::CONTENT_DISPOSITION, format!("inline; filename=\"QR-{}.svg\"", enc_uri(&code))),
+        ],
+        svg,
+    )
+        .into_response()
+}
+
+pub(crate) async fn assets_labels(Extension(svc): Svc, AuthUser(u): AuthUser, Query(mut q): Query<HashMap<String, String>>, headers: HeaderMap) -> Out {
+    if q.get("status").map_or(true, |s| s.is_empty()) {
+        q.insert("status".into(), if q.contains_key("ids") { "all".into() } else { String::new() });
+    }
+    let mut qb = list_qb(&svc, &u, &q).await;
+    qb.push(" ORDER BY a.code LIMIT 1000");
+    let rows = qb.build().fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let cfg = settings_json(&svc).await;
+    let mut out = vec![];
+    for r in rows {
+        let a = row_json(&r);
+        let svg = qr_svg(&qr_content(&cfg, &headers, &s_of(&a, "code")), 0);
+        let year: String = ["in_use_date", "purchase_date"].iter().find_map(|k| a[*k].as_str().filter(|s| !s.is_empty())).unwrap_or("").chars().take(4).collect();
+        out.push(json!({
+            "id": a["id"], "code": a["code"], "name": a["name"], "category_name": a["category_name"], "department_name": a["department_name"],
+            "location_name": a["location_name"], "holder_name": a["holder_name"], "serial_no": a["serial_no"],
+            "in_use_year": year, "qr": format!("data:image/svg+xml;base64,{}", b64(svg.as_bytes())),
+        }));
+    }
+    ok(Value::Array(out))
+}
+
 pub(crate) async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
     ok(settings_json(&svc).await)
 }
@@ -1482,10 +1577,11 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/sources/{sid}", put(src_update).delete(src_delete))
         .route("/api/assets", get(assets_list).post(asset_create))
         .route("/api/assets/lookup", get(asset_lookup))
-        .route("/api/assets/labels", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/labels", get(assets_labels))
         .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/mine", get(assets_mine))
         .route("/api/assets/{id}/depreciation", get(asset_depreciation))
+        .route("/api/assets/{id}/qr", get(asset_qr))
         .route("/api/assets/{id}", get(asset_detail).put(asset_update).delete(asset_delete))
         .route("/api/assets/{id}/status", post(asset_status))
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
