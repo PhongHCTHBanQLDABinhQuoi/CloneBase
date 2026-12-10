@@ -21,6 +21,19 @@ mod proxy;
 mod news;
 mod tasks;
 mod requests;
+// Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
+mod meetings;
+mod goals;
+mod assets;
+mod assets_http;
+mod assets_moves;
+mod assets_audits;
+mod assets_reports;
+mod tables_formula;
+mod tables_http;
+mod tables_svc;
+mod booking;
+mod delegation;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]
@@ -133,6 +146,25 @@ async fn main() -> anyhow::Result<()> {
         std::sync::Arc::new(requests::RequestEntity::new(requests_svc.clone())),
     );
 
+    // Lane B (porter): dựng service + gieo quyền + đăng ký thực thể cho 6 phân hệ đã port.
+    let meetings_svc = meetings::MeetingService::new(pg.clone());
+    let goals_svc = goals::GoalService::new(pg.clone());
+    let assets_svc = assets::AssetService::new(pg.clone());
+    let booking_svc = booking::BookingService::new(pg.clone());
+    let tables_db = pg.clone();
+    let delegation_db = pg.clone();
+    if cfg.is_ported("meetings") {
+        meetings::seed_perms(&pg).await?;
+        registry.register("meeting", std::sync::Arc::new(meetings::MeetingEntity::new(meetings_svc.clone())));
+    }
+    if cfg.is_ported("booking") {
+        booking::seed_perms(&pg).await?;
+        registry.register("booking", std::sync::Arc::new(booking::BookingEntity::new(booking_svc.clone())));
+    }
+    if cfg.is_ported("goals") { goals::seed_perms(&pg).await?; }
+    if cfg.is_ported("assets") { assets::seed_perms(&pg).await?; }
+    if cfg.is_ported("delegation") { delegation::seed_perms(&pg).await?; }
+
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
     if events.is_enabled() {
@@ -195,6 +227,44 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("requests") {
         app = app.merge(requests::routes());
         tracing::info!("phân hệ 'requests' BẬT — mount route Rust /api/requests/*");
+    }
+    // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
+    // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
+    if cfg.is_ported("meetings") {
+        app = app
+            .merge(meetings::routes_with::<AppState>(meetings_svc))
+            .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
+            .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
+            .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+        tracing::info!("phân hệ 'meetings' BẬT — /api/meetings/*");
+    }
+    if cfg.is_ported("delegation") {
+        app = app.merge(delegation::routes_with(delegation_db));
+        tracing::info!("phân hệ 'delegation' BẬT — /api/delegation/*");
+    }
+    if cfg.is_ported("tables") {
+        app = app.merge(tables_http::routes_with(tables_db));
+        tracing::info!("phân hệ 'tables' BẬT — /api/tables/*");
+    }
+    if cfg.is_ported("assets") {
+        app = app.merge(assets_http::routes_with(assets_svc));
+        tracing::info!("phân hệ 'assets' BẬT — /api/assets/*");
+    }
+    if cfg.is_ported("goals") {
+        app = app
+            .merge(goals::routes_with::<AppState>(goals_svc))
+            .route("/api/goals/scoreboard", axum::routing::any(proxy::proxy_handler))
+            .route("/api/goals/export", axum::routing::any(proxy::proxy_handler))
+            .route("/api/goals/import", axum::routing::any(proxy::proxy_handler))
+            .route("/api/goals/import/template", axum::routing::any(proxy::proxy_handler));
+        tracing::info!("phân hệ 'goals' BẬT — /api/goals/*");
+    }
+    if cfg.is_ported("booking") {
+        app = app
+            .merge(booking::routes_with(booking_svc))
+            .route("/api/booking/rules", axum::routing::any(proxy::proxy_handler))
+            .route("/api/booking/bookings/batch", axum::routing::any(proxy::proxy_handler));
+        tracing::info!("phân hệ 'booking' BẬT — /api/booking/*");
     }
 
     let app = app

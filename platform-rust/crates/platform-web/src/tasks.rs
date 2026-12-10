@@ -117,6 +117,28 @@ const PROJECT_COLS: &str =
     "id, name, code, description, department_id, owner_id, visibility, status, color, created_by";
 
 // ── Service: gom logic + 4 tầng kiểm quyền ───────────────────────────────────────────────────
+/// Dữ liệu tạo công việc dùng chung — để các phân hệ khác (meetings, assets, văn bản, quy trình…)
+/// tự sinh việc qua [`TaskService::create`]. Mọi trường tùy chọn có mặc định hợp lý.
+#[derive(Default, Clone)]
+pub struct NewTask {
+    pub title: String,
+    pub assignee_id: i64,
+    pub description: Option<String>,
+    pub expected_output: Option<String>,
+    pub project_id: Option<i64>,
+    pub section_id: Option<i64>,
+    pub parent_id: Option<i64>,
+    pub priority: Option<String>,
+    pub start_date: Option<String>,
+    pub due_date: Option<String>,
+    pub require_approval: Option<bool>,
+    pub source_type: Option<String>,
+    pub source_id: Option<i64>,
+    pub collaborators: Vec<i64>,
+    pub followers: Vec<i64>,
+    pub checklist: Vec<String>,
+}
+
 #[derive(Clone)]
 pub struct TaskService {
     pg: PgPool,
@@ -125,6 +147,100 @@ pub struct TaskService {
 impl TaskService {
     pub fn new(pg: PgPool) -> Self {
         Self { pg }
+    }
+
+    /// Tạo công việc dùng chung (gọi từ các phân hệ khác). Trả id việc mới.
+    /// Lỗi: `(mã HTTP, thông điệp)` — 403 thiếu quyền, 400 sai dữ liệu, 500 lỗi CSDL.
+    pub async fn create(&self, user: &User, d: NewTask) -> Result<i64, (u16, String)> {
+        if !user.can(PERM_CREATE) {
+            return Err((403, "không có quyền tạo công việc".into()));
+        }
+        if d.title.trim().is_empty() {
+            return Err((400, "thiếu tên công việc".into()));
+        }
+        let title: String = d.title.chars().take(500).collect();
+        let priority = d.priority.unwrap_or_else(|| "normal".into());
+        let require_approval = d.require_approval.unwrap_or(true);
+        let due = d.due_date.as_deref().and_then(norm_due);
+        let dept = self.dept_of(d.assignee_id).await;
+        let mapdb = |_e: sqlx::Error| (500u16, "lỗi truy vấn".to_string());
+        let mut tx = self.pg.begin().await.map_err(mapdb)?;
+        let (id,): (i64,) = sqlx::query_as(
+            "INSERT INTO tasks (project_id, section_id, parent_id, title, description, expected_output, \
+                assigner_id, assignee_id, department_id, priority, status, progress, \
+                start_date, due_date, original_due_date, require_approval, source_type, source_id, created_by) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'todo', 0, \
+                COALESCE(?11, date('now','localtime')), ?12, ?12, ?13, ?14, ?15, ?7) \
+             RETURNING id",
+        )
+        .bind(d.project_id)
+        .bind(d.section_id)
+        .bind(d.parent_id)
+        .bind(&title)
+        .bind(d.description.as_deref())
+        .bind(d.expected_output.as_deref())
+        .bind(user.id)
+        .bind(d.assignee_id)
+        .bind(dept)
+        .bind(&priority)
+        .bind(d.start_date.as_deref())
+        .bind(due.as_deref())
+        .bind(require_approval)
+        .bind(d.source_type.as_deref())
+        .bind(d.source_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(mapdb)?;
+        let collabs: std::collections::HashSet<i64> = d
+            .collaborators
+            .iter()
+            .copied()
+            .filter(|x| *x > 0 && *x != d.assignee_id)
+            .collect();
+        for uid in collabs {
+            let _ = sqlx::query(
+                "INSERT INTO task_participants (task_id, user_id, role) VALUES (?1, ?2, 'collaborator') ON CONFLICT DO NOTHING",
+            )
+            .bind(id)
+            .bind(uid)
+            .execute(&mut *tx)
+            .await;
+        }
+        for uid in d
+            .followers
+            .iter()
+            .copied()
+            .filter(|x| *x > 0)
+            .collect::<std::collections::HashSet<_>>()
+        {
+            let _ = sqlx::query(
+                "INSERT INTO task_participants (task_id, user_id, role) VALUES (?1, ?2, 'follower') ON CONFLICT DO NOTHING",
+            )
+            .bind(id)
+            .bind(uid)
+            .execute(&mut *tx)
+            .await;
+        }
+        for (i, c) in d.checklist.iter().filter(|c| !c.trim().is_empty()).enumerate() {
+            let content: String = c.chars().take(500).collect();
+            let _ = sqlx::query(
+                "INSERT INTO task_checklist (task_id, content, sort_order) VALUES (?1, ?2, ?3)",
+            )
+            .bind(id)
+            .bind(&content)
+            .bind(i as i32)
+            .execute(&mut *tx)
+            .await;
+        }
+        let _ = sqlx::query(
+            "INSERT INTO task_history (task_id, user_id, action, text) VALUES (?1, ?2, 'create', 'tạo công việc')",
+        )
+        .bind(id)
+        .bind(user.id)
+        .execute(&mut *tx)
+        .await;
+        tx.commit().await.map_err(mapdb)?;
+        Ok(id)
     }
 
     pub async fn get(&self, id: i64) -> Result<Option<TaskRow>, sqlx::Error> {

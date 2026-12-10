@@ -46,6 +46,8 @@ for (const f of walk(rustSrc)) {
   const src = fs.readFileSync(f, 'utf8');
   for (const m of src.matchAll(/\.route\(\s*"([^"]+)"\s*,\s*([^;]*?)\)\s*(?=\n\s*\.|\n\s*\/\/|\s*$|;)/gm)) {
     const methods = [...m[2].matchAll(/(?:^|[.\s(,])(get|post|put|delete|patch)\(/g)].map((x) => x[1]);
+    // `any(proxy::proxy_handler)` = chuyển thẳng sang Node (mọi phương thức) — tuyến tường minh để `{id}` không nuốt/405.
+    if (/\bany\(\s*(?:crate::)?(?:proxy::)?proxy_handler\s*\)/.test(m[2])) { rust.push({ p: m[1], segs: m[1].split('/').filter(Boolean), methods: [], passthrough: true }); continue; }
     rust.push({ p: m[1], segs: m[1].split('/').filter(Boolean), methods });
   }
 }
@@ -76,7 +78,7 @@ for (const mod of modules) {
     });
     const hit = cands[0];
     const label = `${meth.toUpperCase()} /api/${mod}${p === '/' ? '' : p}`;
-    if (!hit) { rows.node.push(label); continue; }
+    if (!hit || hit.passthrough) { rows.node.push(label); continue; }
     const sameShape = hit.segs.every((s, i) => s.startsWith('{') === nsegs[i].startsWith(':'));
     if (!sameShape) rows.swallowed.push(`${label}   ← bị tuyến Rust ${hit.p} nuốt`);
     else if (!hit.methods.includes(meth)) rows.trap405.push(`${label}   ← 405 (Rust ${hit.p} chỉ có ${hit.methods.join('/').toUpperCase()})`);

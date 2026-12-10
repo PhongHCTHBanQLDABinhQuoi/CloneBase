@@ -1,0 +1,7 @@
+{
+  "title": "Ủy quyền khi vắng mặt",
+  "modules": ["delegation"],
+  "steps": [
+    { "file": "api-test.js" }
+  ]
+}
