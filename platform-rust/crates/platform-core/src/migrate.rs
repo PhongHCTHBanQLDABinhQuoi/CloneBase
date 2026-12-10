@@ -10,7 +10,7 @@ use crate::PgPool;
 ///
 /// Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
 /// (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
-/// Lần nhúng gần nhất: 0003_comments.sql (bảng bình luận per-object dùng chung, mirror Node, IF NOT EXISTS).
+/// Lần nhúng gần nhất: 0004_tasks.sql (phân hệ Công việc, mirror Node 001_init + is_urgent/is_important, IF NOT EXISTS).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }

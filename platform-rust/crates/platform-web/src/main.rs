@@ -19,8 +19,8 @@ mod events;
 mod proxy;
 // A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
 mod news;
-// mod requests;  // A4 đợt sau — còn SQL PostgreSQL
-// mod tasks;     // A4 đợt sau — còn SQL PostgreSQL
+mod tasks;
+// mod requests;  // A4 đợt sau — còn SQL PostgreSQL (port tiếp sau tasks)
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]
@@ -42,6 +42,8 @@ pub struct AppState {
     pub events: events::Events,
     /// A4: service phân hệ Bảng tin (news) — gói logic + 4 tầng kiểm quyền. Handler dùng `st.news`.
     pub news: news::NewsService,
+    /// A4: service phân hệ Công việc (tasks) — gói logic + 4 tầng kiểm quyền. Handler dùng `st.tasks`.
+    pub tasks: tasks::TaskService,
 }
 
 #[tokio::main]
@@ -66,6 +68,7 @@ async fn main() -> anyhow::Result<()> {
     platform_core::seed::seed_system_roles(&pg).await?;
     // A4: gieo quyền phân hệ đã bật (news) + gán theo vai trò mặc định. Idempotent.
     news::seed_perms(&pg).await?;
+    tasks::seed_perms(&pg).await?;
 
     // Tạo admin đầu tiên nếu chưa có — ghi mật khẩu ra file MỘT LẦN (KHÔNG log mật khẩu).
     match platform_core::bootstrap::ensure_admin(&pg).await? {
@@ -112,6 +115,15 @@ async fn main() -> anyhow::Result<()> {
         "news_post",
         std::sync::Arc::new(news::NewsPostEntity::new(news_svc.clone())),
     );
+    let tasks_svc = tasks::TaskService::new(pg.clone());
+    registry.register(
+        "task",
+        std::sync::Arc::new(tasks::TaskEntity::new(tasks_svc.clone())),
+    );
+    registry.register(
+        "task_project",
+        std::sync::Arc::new(tasks::TaskProjectEntity::new(tasks_svc.clone())),
+    );
 
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
@@ -135,6 +147,7 @@ async fn main() -> anyhow::Result<()> {
         entities: Arc::new(registry),
         events,
         news: news_svc,
+        tasks: tasks_svc,
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");
@@ -165,6 +178,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("news") {
         app = app.merge(news::routes());
         tracing::info!("phân hệ 'news' BẬT — mount route Rust /api/news/*");
+    }
+    if cfg.is_ported("tasks") {
+        app = app.merge(tasks::routes());
+        tracing::info!("phân hệ 'tasks' BẬT — mount route Rust /api/tasks/*");
     }
 
     let app = app

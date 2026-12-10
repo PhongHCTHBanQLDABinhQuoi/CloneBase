@@ -32,7 +32,6 @@ pub const PERM_VIEW_ALL: &str = "tasks.view_all";
 pub const PERM_REPORT: &str = "tasks.report";
 pub const PERM_CONFIG: &str = "tasks.config";
 
-const TS: &str = "YYYY-MM-DD\"T\"HH24:MI:SSOF";
 const PRIORITIES: &[&str] = &["low", "normal", "high", "urgent"];
 
 fn ise() -> Response {
@@ -43,7 +42,7 @@ fn code_of(id: i64) -> String {
     format!("CV-{id:06}")
 }
 
-/// Chuẩn hóa hạn hoàn thành: chỉ ngày → 17:00 cùng ngày (hết giờ làm). Trả chuỗi để bind ::timestamptz.
+/// Chuẩn hóa hạn hoàn thành: chỉ ngày → 17:00 cùng ngày (hết giờ làm). Trả chuỗi để bind .
 fn norm_due(v: &str) -> Option<String> {
     let s = v.trim().replace('T', " ");
     if s.is_empty() {
@@ -88,15 +87,15 @@ pub struct TaskRow {
     pub created_by: Option<i64>,
 }
 
-/// Danh sách cột của `tasks` (dates → to_char/::text). Dùng cho get() và detail.
+/// Danh sách cột của `tasks` (dates → to_char/). Dùng cho get() và detail.
 fn task_cols() -> String {
     format!(
         "id, project_id, section_id, parent_id, title, description, expected_output, \
          assigner_id, assignee_id, department_id, priority, status, progress, \
-         start_date::text AS start_date, \
-         to_char(due_date, '{TS}') AS due_date, \
-         to_char(submitted_at, '{TS}') AS submitted_at, \
-         to_char(completed_at, '{TS}') AS completed_at, \
+         start_date AS start_date, \
+         due_date AS due_date, \
+         submitted_at AS submitted_at, \
+         completed_at AS completed_at, \
          result, quality, quality_note, require_approval, is_urgent, is_important, created_by"
     )
 }
@@ -130,7 +129,7 @@ impl TaskService {
 
     pub async fn get(&self, id: i64) -> Result<Option<TaskRow>, sqlx::Error> {
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT {} FROM tasks WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT {} FROM tasks WHERE id = ?1 AND deleted_at IS NULL",
             task_cols()
         )))
         .bind(id)
@@ -140,7 +139,7 @@ impl TaskService {
 
     pub async fn get_project(&self, id: i64) -> Result<Option<ProjectRow>, sqlx::Error> {
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT {PROJECT_COLS} FROM task_projects WHERE id = $1 AND deleted_at IS NULL"
+            "SELECT {PROJECT_COLS} FROM task_projects WHERE id = ?1 AND deleted_at IS NULL"
         )))
         .bind(id)
         .fetch_optional(&self.pg)
@@ -149,7 +148,7 @@ impl TaskService {
 
     async fn project_role(&self, pid: i64, uid: i64) -> Option<String> {
         sqlx::query_scalar(
-            "SELECT role FROM task_project_members WHERE project_id = $1 AND user_id = $2",
+            "SELECT role FROM task_project_members WHERE project_id = ?1 AND user_id = ?2",
         )
         .bind(pid)
         .bind(uid)
@@ -160,7 +159,7 @@ impl TaskService {
     }
 
     pub async fn participant_ids(&self, task_id: i64, role: &str) -> Vec<i64> {
-        sqlx::query_scalar("SELECT user_id FROM task_participants WHERE task_id = $1 AND role = $2")
+        sqlx::query_scalar("SELECT user_id FROM task_participants WHERE task_id = ?1 AND role = ?2")
             .bind(task_id)
             .bind(role)
             .fetch_all(&self.pg)
@@ -170,7 +169,7 @@ impl TaskService {
 
     async fn is_participant(&self, task_id: i64, uid: i64) -> bool {
         sqlx::query_scalar::<_, i64>(
-            "SELECT user_id FROM task_participants WHERE task_id = $1 AND user_id = $2 LIMIT 1",
+            "SELECT user_id FROM task_participants WHERE task_id = ?1 AND user_id = ?2 LIMIT 1",
         )
         .bind(task_id)
         .bind(uid)
@@ -183,7 +182,7 @@ impl TaskService {
 
     pub async fn is_collaborator(&self, user: &User, t: &TaskRow) -> bool {
         sqlx::query_scalar::<_, i64>(
-            "SELECT user_id FROM task_participants WHERE task_id = $1 AND user_id = $2 \
+            "SELECT user_id FROM task_participants WHERE task_id = ?1 AND user_id = ?2 \
              AND role = 'collaborator' LIMIT 1",
         )
         .bind(t.id)
@@ -305,7 +304,7 @@ impl TaskService {
             ids.push(a);
         }
         ids.extend(
-            sqlx::query_scalar::<_, i64>("SELECT user_id FROM task_participants WHERE task_id = $1")
+            sqlx::query_scalar::<_, i64>("SELECT user_id FROM task_participants WHERE task_id = ?1")
                 .bind(id)
                 .fetch_all(&self.pg)
                 .await
@@ -316,7 +315,7 @@ impl TaskService {
 
     async fn hist(&self, task_id: i64, user_id: i64, action: &str, text: &str) {
         let _ = sqlx::query(
-            "INSERT INTO task_history (task_id, user_id, action, text) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO task_history (task_id, user_id, action, text) VALUES (?1, ?2, ?3, ?4)",
         )
         .bind(task_id)
         .bind(user_id)
@@ -327,7 +326,7 @@ impl TaskService {
     }
 
     async fn dept_of(&self, uid: i64) -> Option<i64> {
-        sqlx::query_scalar("SELECT department_id FROM users WHERE id = $1")
+        sqlx::query_scalar("SELECT department_id FROM users WHERE id = ?1")
             .bind(uid)
             .fetch_optional(&self.pg)
             .await
@@ -337,14 +336,14 @@ impl TaskService {
     }
 
     async fn set_participants(&self, task_id: i64, role: &str, ids: &[i64]) {
-        let _ = sqlx::query("DELETE FROM task_participants WHERE task_id = $1 AND role = $2")
+        let _ = sqlx::query("DELETE FROM task_participants WHERE task_id = ?1 AND role = ?2")
             .bind(task_id)
             .bind(role)
             .execute(&self.pg)
             .await;
         for uid in ids.iter().copied().filter(|x| *x > 0).collect::<std::collections::HashSet<_>>() {
             let _ = sqlx::query(
-                "INSERT INTO task_participants (task_id, user_id, role) VALUES ($1, $2, $3) \
+                "INSERT INTO task_participants (task_id, user_id, role) VALUES (?1, ?2, ?3) \
                  ON CONFLICT DO NOTHING",
             )
             .bind(task_id)
@@ -429,10 +428,11 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
     ];
     for (code, desc) in perms {
         sqlx::query(
-            "INSERT INTO permissions (code, description) VALUES ($1, $2) \
+            "INSERT INTO permissions (code, module, name, description) VALUES (?1, 'tasks', ?2, ?3) \
              ON CONFLICT (code) DO NOTHING",
         )
         .bind(code)
+        .bind(desc)
         .bind(desc)
         .execute(pg)
         .await?;
@@ -449,12 +449,11 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
     for (role_code, codes) in grants {
         for code in codes {
             sqlx::query(
-                "INSERT INTO role_permissions (role_id, permission_id) \
-                 SELECT r.id, p.id FROM roles r, permissions p \
-                 WHERE r.code = $1 AND p.code = $2 ON CONFLICT DO NOTHING",
+                "INSERT INTO role_permissions (role_id, perm_code) \
+                 SELECT r.id, ?1 FROM roles r WHERE r.code = ?2 ON CONFLICT DO NOTHING",
             )
-            .bind(role_code)
             .bind(code)
+            .bind(role_code)
             .execute(pg)
             .await?;
         }
@@ -541,9 +540,9 @@ fn list_select() -> String {
             t.assignee_id, t.assigner_id, t.department_id, \
             a.full_name AS assignee_name, g.full_name AS assigner_name, \
             p.name AS project_name, d.name AS department_name, \
-            t.start_date::text AS start_date, to_char(t.due_date, '{TS}') AS due_date, \
+            t.start_date AS start_date, t.due_date AS due_date, \
             t.is_urgent, t.is_important, \
-            (t.due_date IS NOT NULL AND t.status IN ('todo','doing') AND t.due_date < now()) AS overdue, \
+            (t.due_date IS NOT NULL AND t.status IN ('todo','doing') AND t.due_date < datetime('now','localtime')) AS overdue, \
             (SELECT count(*) FROM tasks s WHERE s.parent_id = t.id AND s.deleted_at IS NULL) AS sub_count, \
             (SELECT count(*) FROM tasks s WHERE s.parent_id = t.id AND s.deleted_at IS NULL AND s.status = 'done') AS sub_done, \
             (SELECT count(*) FROM task_checklist c WHERE c.task_id = t.id) AS check_count, \
@@ -569,23 +568,38 @@ fn list_row_json(r: ListRow) -> Value {
     })
 }
 
-/// Mệnh đề phạm vi hiển thị (tầng 2–4). Bind cố định: $1=user.id, $2=department_id,
-/// $3=direct_report_ids[], $4=managed_dept_ids[]. Admin/tasks.view_all ⇒ TRUE.
+/// Danh sách id → "(1,2,3)" cho IN; rỗng → "(-1)" (không khớp ai). Chỉ nhận i64 ⇒ an toàn ghép SQL.
+fn in_list(ids: &[i64]) -> String {
+    if ids.is_empty() {
+        "(-1)".to_string()
+    } else {
+        format!("({})", ids.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","))
+    }
+}
+
+/// Mệnh đề phạm vi hiển thị (tầng 2–4) — inline số nguyên từ phiên đã xác thực (user.id, phòng ban,
+/// direct_report_ids, managed_dept_ids). Toàn i64 nên ghép thẳng an toàn (giống cách list() inline uid).
+/// Admin/tasks.view_all ⇒ TRUE.
 fn visible_where(user: &User) -> String {
     if user.can(PERM_VIEW_ALL) {
         return "TRUE".into();
     }
-    "(t.assigner_id = $1 OR t.assignee_id = $1 OR t.created_by = $1 \
-      OR EXISTS (SELECT 1 FROM task_participants p WHERE p.task_id = t.id AND p.user_id = $1) \
-      OR (t.project_id IS NOT NULL AND ( \
-            EXISTS (SELECT 1 FROM task_project_members m WHERE m.project_id = t.project_id AND m.user_id = $1) \
-         OR EXISTS (SELECT 1 FROM task_projects pp WHERE pp.id = t.project_id \
-                    AND (pp.visibility = 'public' OR pp.owner_id = $1 OR pp.created_by = $1 \
-                         OR (pp.visibility = 'department' AND pp.department_id = $2))))) \
-      OR t.assignee_id = ANY($3) \
-      OR t.department_id = ANY($4) \
-      OR t.project_id IN (SELECT px.id FROM task_projects px WHERE px.department_id = ANY($4)))"
-        .into()
+    let uid = user.id;
+    let dept = user.department_id.unwrap_or(-1);
+    let reports = in_list(&user.direct_report_ids);
+    let depts = in_list(&user.managed_dept_ids);
+    format!(
+        "(t.assigner_id = {uid} OR t.assignee_id = {uid} OR t.created_by = {uid} \
+          OR EXISTS (SELECT 1 FROM task_participants p WHERE p.task_id = t.id AND p.user_id = {uid}) \
+          OR (t.project_id IS NOT NULL AND ( \
+                EXISTS (SELECT 1 FROM task_project_members m WHERE m.project_id = t.project_id AND m.user_id = {uid}) \
+             OR EXISTS (SELECT 1 FROM task_projects pp WHERE pp.id = t.project_id \
+                        AND (pp.visibility = 'public' OR pp.owner_id = {uid} OR pp.created_by = {uid} \
+                             OR (pp.visibility = 'department' AND pp.department_id = {dept}))))) \
+          OR t.assignee_id IN {reports} \
+          OR t.department_id IN {depts} \
+          OR t.project_id IN (SELECT px.id FROM task_projects px WHERE px.department_id IN {depts}))"
+    )
 }
 
 #[derive(Deserialize)]
@@ -632,7 +646,7 @@ async fn list(
         _ => {}
     }
     if q.overdue.as_deref() == Some("1") {
-        clauses.push("t.status IN ('todo','doing') AND t.due_date < now()".into());
+        clauses.push("t.status IN ('todo','doing') AND t.due_date < datetime('now','localtime')".into());
     }
     if let Some(pid) = q.project_id {
         clauses.push(format!("t.project_id = {pid}"));
@@ -642,15 +656,12 @@ async fn list(
     }
     let where_sql = clauses.join(" AND ");
     let order = "CASE t.status WHEN 'review' THEN 0 WHEN 'doing' THEN 1 WHEN 'todo' THEN 2 \
-                 WHEN 'done' THEN 3 ELSE 4 END, COALESCE(t.due_date, 'infinity'::timestamptz), t.id DESC";
+                 WHEN 'done' THEN 3 ELSE 4 END, COALESCE(t.due_date, '9999-12-31'), t.id DESC";
     // An toàn: chỉ hằng số + số nguyên đã lọc (uid/pid/aid là i64, status qua sql_enum) được ghép;
-    // mọi giá trị động khác đi qua bind ($1..$4).
+    // mọi giá trị động khác đi qua bind (?1..?4).
     let sql = format!("{} WHERE {where_sql} ORDER BY {order} LIMIT 500", list_select());
+    // visible_where + scope đã inline toàn bộ (số nguyên từ phiên) ⇒ không còn tham số bind.
     let rows: Vec<ListRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(user.id)
-        .bind(user.department_id.unwrap_or(-1))
-        .bind(&user.direct_report_ids)
-        .bind(&user.managed_dept_ids)
         .fetch_all(&st.pg)
         .await
         .map_err(|_| ise())?;
@@ -685,10 +696,6 @@ async fn counts(
             scope_sql
         );
         let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
-            .bind(user.id)
-            .bind(user.department_id.unwrap_or(-1))
-            .bind(&user.direct_report_ids)
-            .bind(&user.managed_dept_ids)
             .fetch_one(&st.pg)
             .await
             .map_err(|_| ise())?;
@@ -789,8 +796,8 @@ async fn create(
         "INSERT INTO tasks (project_id, section_id, parent_id, title, description, expected_output, \
             assigner_id, assignee_id, department_id, priority, status, progress, \
             start_date, due_date, original_due_date, require_approval, is_urgent, is_important, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'todo', 0, \
-            COALESCE($11::date, CURRENT_DATE), $12::timestamptz, $12::timestamptz, $13, $14, $15, $7) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'todo', 0, \
+            COALESCE(?11, date('now','localtime')), ?12, ?12, ?13, ?14, ?15, ?7) \
          RETURNING id",
     )
     .bind(b.project_id)
@@ -816,7 +823,7 @@ async fn create(
     let collabs: Vec<i64> = b.collaborators.iter().copied().filter(|x| *x != b.assignee_id).collect();
     for uid in collabs.iter().copied().filter(|x| *x > 0).collect::<std::collections::HashSet<_>>() {
         let _ = sqlx::query(
-            "INSERT INTO task_participants (task_id, user_id, role) VALUES ($1, $2, 'collaborator') ON CONFLICT DO NOTHING",
+            "INSERT INTO task_participants (task_id, user_id, role) VALUES (?1, ?2, 'collaborator') ON CONFLICT DO NOTHING",
         )
         .bind(id)
         .bind(uid)
@@ -825,7 +832,7 @@ async fn create(
     }
     for uid in b.followers.iter().copied().filter(|x| *x > 0).collect::<std::collections::HashSet<_>>() {
         let _ = sqlx::query(
-            "INSERT INTO task_participants (task_id, user_id, role) VALUES ($1, $2, 'follower') ON CONFLICT DO NOTHING",
+            "INSERT INTO task_participants (task_id, user_id, role) VALUES (?1, ?2, 'follower') ON CONFLICT DO NOTHING",
         )
         .bind(id)
         .bind(uid)
@@ -835,7 +842,7 @@ async fn create(
     for (i, c) in b.checklist.iter().filter(|c| !c.trim().is_empty()).enumerate() {
         let content: String = c.chars().take(500).collect();
         let _ = sqlx::query(
-            "INSERT INTO task_checklist (task_id, content, sort_order) VALUES ($1, $2, $3)",
+            "INSERT INTO task_checklist (task_id, content, sort_order) VALUES (?1, ?2, ?3)",
         )
         .bind(id)
         .bind(&content)
@@ -861,7 +868,7 @@ async fn detail(
     let assignee_name: Option<String> = name_of(&st.pg, t.assignee_id).await;
     let assigner_name: Option<String> = name_of(&st.pg, t.assigner_id).await;
     let project_name: Option<String> = match t.project_id {
-        Some(pid) => sqlx::query_scalar("SELECT name FROM task_projects WHERE id = $1")
+        Some(pid) => sqlx::query_scalar("SELECT name FROM task_projects WHERE id = ?1")
             .bind(pid)
             .fetch_optional(&st.pg)
             .await
@@ -873,7 +880,7 @@ async fn detail(
     let followers = st.tasks.participant_ids(t.id, "follower").await;
 
     let checklist: Vec<(i64, String, bool, Option<i64>)> = sqlx::query_as(
-        "SELECT id, content, done, done_by FROM task_checklist WHERE task_id = $1 ORDER BY sort_order, id",
+        "SELECT id, content, done, done_by FROM task_checklist WHERE task_id = ?1 ORDER BY sort_order, id",
     )
     .bind(t.id)
     .fetch_all(&st.pg)
@@ -882,9 +889,9 @@ async fn detail(
 
     let extensions: Vec<(i64, Option<i64>, Option<String>, Option<String>, Option<String>, String, Option<String>)> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT id, requested_by, to_char(old_due, '{TS}') AS old_due, \
-                to_char(new_due, '{TS}') AS new_due, reason, status, note \
-             FROM task_extensions WHERE task_id = $1 ORDER BY id DESC"
+            "SELECT id, requested_by, old_due AS old_due, \
+                new_due AS new_due, reason, status, note \
+             FROM task_extensions WHERE task_id = ?1 ORDER BY id DESC"
         )))
         .bind(t.id)
         .fetch_all(&st.pg)
@@ -893,9 +900,9 @@ async fn detail(
 
     let history: Vec<(Option<String>, Option<String>, Option<String>, Option<String>)> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT u.full_name AS user_name, h.action, h.text, to_char(h.created_at, '{TS}') AS created_at \
+            "SELECT u.full_name AS user_name, h.action, h.text, h.created_at AS created_at \
              FROM task_history h LEFT JOIN users u ON u.id = h.user_id \
-             WHERE h.task_id = $1 ORDER BY h.id DESC"
+             WHERE h.task_id = ?1 ORDER BY h.id DESC"
         )))
         .bind(t.id)
         .fetch_all(&st.pg)
@@ -903,7 +910,7 @@ async fn detail(
         .unwrap_or_default();
 
     let subtasks: Vec<ListRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{} WHERE t.parent_id = $1 AND t.deleted_at IS NULL ORDER BY t.id",
+        "{} WHERE t.parent_id = ?1 AND t.deleted_at IS NULL ORDER BY t.id",
         list_select()
     )))
     .bind(t.id)
@@ -942,7 +949,7 @@ async fn detail(
 
 async fn name_of(pg: &PgPool, uid: Option<i64>) -> Option<String> {
     match uid {
-        Some(u) => sqlx::query_scalar("SELECT full_name FROM users WHERE id = $1")
+        Some(u) => sqlx::query_scalar("SELECT full_name FROM users WHERE id = ?1")
             .bind(u)
             .fetch_optional(pg)
             .await
@@ -997,7 +1004,7 @@ async fn update(
     if !st.tasks.can_manage(&user, &t).await {
         return Err(err(StatusCode::FORBIDDEN, "chỉ người giao việc / quản lý dự án được sửa"));
     }
-    let mut sets: Vec<String> = vec!["updated_at = now()".into()];
+    let mut sets: Vec<String> = vec!["updated_at = datetime('now','localtime')".into()];
     // Các trường text/enum/bool: ghép SET với giá trị đã làm sạch (bind phức tạp do số cột động,
     // nên dùng literal an toàn: text qua escape, enum qua sql_enum, bool literal).
     if let Some(v) = b.title.as_ref() {
@@ -1019,11 +1026,11 @@ async fn update(
         }
     }
     if let Some(v) = b.start_date.as_ref() {
-        sets.push(format!("start_date = {}::date", sql_str(v)));
+        sets.push(format!("start_date = {}", sql_str(v)));
     }
     if let Some(v) = b.due_date.as_ref() {
         match norm_due(v) {
-            Some(d) => sets.push(format!("due_date = {}::timestamptz, reminded_at = NULL", sql_str(&d))),
+            Some(d) => sets.push(format!("due_date = {}, reminded_at = NULL", sql_str(&d))),
             None => sets.push("due_date = NULL".into()),
         }
     }
@@ -1048,7 +1055,7 @@ async fn update(
         }
     }
     let set_sql = sets.join(", ");
-    sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE tasks SET {set_sql} WHERE id = $1")))
+    sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE tasks SET {set_sql} WHERE id = ?1")))
         .bind(t.id)
         .execute(&st.pg)
         .await
@@ -1082,7 +1089,7 @@ async fn delete_task(
     if !st.tasks.can_manage(&user, &t).await {
         return Err(err(StatusCode::FORBIDDEN, "chỉ người giao việc được xóa"));
     }
-    sqlx::query("UPDATE tasks SET deleted_at = now() WHERE id = $1 OR parent_id = $1")
+    sqlx::query("UPDATE tasks SET deleted_at = datetime('now','localtime') WHERE id = ?1 OR parent_id = ?1")
         .bind(t.id)
         .execute(&st.pg)
         .await
@@ -1107,7 +1114,7 @@ async fn start(
     if t.status != "todo" {
         return Err(err(StatusCode::BAD_REQUEST, "công việc không ở trạng thái chưa thực hiện"));
     }
-    sqlx::query("UPDATE tasks SET status = 'doing', updated_at = now() WHERE id = $1")
+    sqlx::query("UPDATE tasks SET status = 'doing', updated_at = datetime('now','localtime') WHERE id = ?1")
         .bind(t.id)
         .execute(&st.pg)
         .await
@@ -1140,8 +1147,8 @@ async fn progress(
     }
     let p = b.progress.clamp(0, 100);
     sqlx::query(
-        "UPDATE tasks SET progress = $2, status = CASE WHEN status = 'todo' THEN 'doing' ELSE status END, \
-         updated_at = now() WHERE id = $1",
+        "UPDATE tasks SET progress = ?2, status = CASE WHEN status = 'todo' THEN 'doing' ELSE status END, \
+         updated_at = datetime('now','localtime') WHERE id = ?1",
     )
     .bind(t.id)
     .bind(p)
@@ -1179,7 +1186,7 @@ async fn submit(
         return Err(err(StatusCode::BAD_REQUEST, "công việc không ở trạng thái đang thực hiện"));
     }
     let open: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM tasks WHERE parent_id = $1 AND deleted_at IS NULL AND status IN ('todo','doing','review')",
+        "SELECT count(*) FROM tasks WHERE parent_id = ?1 AND deleted_at IS NULL AND status IN ('todo','doing','review')",
     )
     .bind(t.id)
     .fetch_one(&st.pg)
@@ -1194,10 +1201,10 @@ async fn submit(
     }
     let self_approve = !t.require_approval || t.assigner_id == t.assignee_id;
     sqlx::query(
-        "UPDATE tasks SET result = $2, submitted_at = now(), progress = 100, \
-            status = CASE WHEN $3 THEN 'done' ELSE 'review' END, \
-            completed_at = CASE WHEN $3 THEN now() ELSE NULL END, updated_at = now() \
-         WHERE id = $1",
+        "UPDATE tasks SET result = ?2, submitted_at = datetime('now','localtime'), progress = 100, \
+            status = CASE WHEN ?3 THEN 'done' ELSE 'review' END, \
+            completed_at = CASE WHEN ?3 THEN datetime('now','localtime') ELSE NULL END, updated_at = datetime('now','localtime') \
+         WHERE id = ?1",
     )
     .bind(t.id)
     .bind(result)
@@ -1237,8 +1244,8 @@ async fn approve(
         return Err(err(StatusCode::BAD_REQUEST, "đánh giá chất lượng không hợp lệ"));
     }
     sqlx::query(
-        "UPDATE tasks SET status = 'done', completed_at = now(), quality = $2, quality_note = $3, \
-            approved_by = $4, approved_at = now(), updated_at = now() WHERE id = $1",
+        "UPDATE tasks SET status = 'done', completed_at = datetime('now','localtime'), quality = ?2, quality_note = ?3, \
+            approved_by = ?4, approved_at = datetime('now','localtime'), updated_at = datetime('now','localtime') WHERE id = ?1",
     )
     .bind(t.id)
     .bind(&b.quality)
@@ -1279,7 +1286,7 @@ async fn return_task(
     }
     sqlx::query(
         "UPDATE tasks SET status = 'doing', completed_at = NULL, submitted_at = NULL, quality = NULL, \
-            progress = LEAST(progress, 90), updated_at = now() WHERE id = $1",
+            progress = MIN(progress, 90), updated_at = datetime('now','localtime') WHERE id = ?1",
     )
     .bind(t.id)
     .execute(&st.pg)
@@ -1306,7 +1313,7 @@ async fn cancel(
         return Err(err(StatusCode::BAD_REQUEST, "công việc đã hủy"));
     }
     let reason = b.note.trim();
-    sqlx::query("UPDATE tasks SET status = 'cancelled', updated_at = now() WHERE id = $1")
+    sqlx::query("UPDATE tasks SET status = 'cancelled', updated_at = datetime('now','localtime') WHERE id = ?1")
         .bind(t.id)
         .execute(&st.pg)
         .await
@@ -1330,7 +1337,7 @@ async fn reopen(
     if t.status != "done" && t.status != "cancelled" {
         return Err(err(StatusCode::BAD_REQUEST, "công việc đang mở"));
     }
-    sqlx::query("UPDATE tasks SET status = 'doing', completed_at = NULL, updated_at = now() WHERE id = $1")
+    sqlx::query("UPDATE tasks SET status = 'doing', completed_at = NULL, updated_at = datetime('now','localtime') WHERE id = ?1")
         .bind(t.id)
         .execute(&st.pg)
         .await
@@ -1362,7 +1369,7 @@ async fn request_extension(
         return Err(err(StatusCode::BAD_REQUEST, "công việc không còn đang thực hiện"));
     }
     let exists: i64 = sqlx::query_scalar(
-        "SELECT id FROM task_extensions WHERE task_id = $1 AND status = 'pending' LIMIT 1",
+        "SELECT id FROM task_extensions WHERE task_id = ?1 AND status = 'pending' LIMIT 1",
     )
     .bind(t.id)
     .fetch_optional(&st.pg)
@@ -1384,9 +1391,9 @@ async fn request_extension(
     let self_decide = t.assigner_id == t.assignee_id;
     let (eid,): (i64,) = sqlx::query_as(
         "INSERT INTO task_extensions (task_id, requested_by, old_due, new_due, reason, status, decided_by, decided_at) \
-         VALUES ($1, $2, (SELECT due_date FROM tasks WHERE id = $1), $3::timestamptz, $4, \
-            CASE WHEN $5 THEN 'approved' ELSE 'pending' END, \
-            CASE WHEN $5 THEN $2 ELSE NULL END, CASE WHEN $5 THEN now() ELSE NULL END) RETURNING id",
+         VALUES (?1, ?2, (SELECT due_date FROM tasks WHERE id = ?1), ?3, ?4, \
+            CASE WHEN ?5 THEN 'approved' ELSE 'pending' END, \
+            CASE WHEN ?5 THEN ?2 ELSE NULL END, CASE WHEN ?5 THEN datetime('now','localtime') ELSE NULL END) RETURNING id",
     )
     .bind(t.id)
     .bind(user.id)
@@ -1397,7 +1404,7 @@ async fn request_extension(
     .await
     .map_err(|_| ise())?;
     if self_decide {
-        sqlx::query("UPDATE tasks SET due_date = $2::timestamptz, reminded_at = NULL, updated_at = now() WHERE id = $1")
+        sqlx::query("UPDATE tasks SET due_date = ?2, reminded_at = NULL, updated_at = datetime('now','localtime') WHERE id = ?1")
             .bind(t.id)
             .bind(&nd)
             .execute(&st.pg)
@@ -1424,7 +1431,7 @@ async fn decide_extension(
 ) -> Result<Response, Response> {
     require_csrf(&headers)?;
     let row: Option<(i64, String, Option<String>)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT task_id, status, to_char(new_due, '{TS}') AS new_due FROM task_extensions WHERE id = $1"
+        "SELECT task_id, status, new_due AS new_due FROM task_extensions WHERE id = ?1"
     )))
     .bind(eid)
     .fetch_optional(&st.pg)
@@ -1441,8 +1448,8 @@ async fn decide_extension(
         return Err(err(StatusCode::BAD_REQUEST, "đề nghị đã được xử lý"));
     }
     sqlx::query(
-        "UPDATE task_extensions SET status = CASE WHEN $2 THEN 'approved' ELSE 'rejected' END, \
-            decided_by = $3, decided_at = now(), note = $4 WHERE id = $1",
+        "UPDATE task_extensions SET status = CASE WHEN ?2 THEN 'approved' ELSE 'rejected' END, \
+            decided_by = ?3, decided_at = datetime('now','localtime'), note = ?4 WHERE id = ?1",
     )
     .bind(eid)
     .bind(b.approve)
@@ -1454,8 +1461,8 @@ async fn decide_extension(
     if b.approve {
         if let Some(nd) = new_due {
             sqlx::query(
-                "UPDATE tasks SET due_date = $2::timestamptz, reminded_at = NULL, overdue_notified_at = NULL, \
-                 updated_at = now() WHERE id = $1",
+                "UPDATE tasks SET due_date = ?2, reminded_at = NULL, overdue_notified_at = NULL, \
+                 updated_at = datetime('now','localtime') WHERE id = ?1",
             )
             .bind(task_id)
             .bind(&nd)
@@ -1494,7 +1501,7 @@ async fn add_checklist(
     }
     let (cid,): (i64,) = sqlx::query_as(
         "INSERT INTO task_checklist (task_id, content, sort_order) \
-         VALUES ($1, $2, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM task_checklist WHERE task_id = $1)) RETURNING id",
+         VALUES (?1, ?2, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM task_checklist WHERE task_id = ?1)) RETURNING id",
     )
     .bind(t.id)
     .bind(content)
@@ -1520,7 +1527,7 @@ async fn update_checklist(
     Json(b): Json<ChecklistUpdReq>,
 ) -> Result<Response, Response> {
     require_csrf(&headers)?;
-    let task_id: Option<i64> = sqlx::query_scalar("SELECT task_id FROM task_checklist WHERE id = $1")
+    let task_id: Option<i64> = sqlx::query_scalar("SELECT task_id FROM task_checklist WHERE id = ?1")
         .bind(cid)
         .fetch_optional(&st.pg)
         .await
@@ -1534,8 +1541,8 @@ async fn update_checklist(
     }
     if let Some(done) = b.done {
         sqlx::query(
-            "UPDATE task_checklist SET done = $2, done_by = CASE WHEN $2 THEN $3 ELSE NULL END, \
-             done_at = CASE WHEN $2 THEN now() ELSE NULL END WHERE id = $1",
+            "UPDATE task_checklist SET done = ?2, done_by = CASE WHEN ?2 THEN ?3 ELSE NULL END, \
+             done_at = CASE WHEN ?2 THEN datetime('now','localtime') ELSE NULL END WHERE id = ?1",
         )
         .bind(cid)
         .bind(done)
@@ -1546,7 +1553,7 @@ async fn update_checklist(
     }
     if let Some(c) = b.content.as_ref() {
         let c: String = c.chars().take(500).collect();
-        sqlx::query("UPDATE task_checklist SET content = $2 WHERE id = $1")
+        sqlx::query("UPDATE task_checklist SET content = ?2 WHERE id = ?1")
             .bind(cid)
             .bind(&c)
             .execute(&st.pg)
@@ -1556,7 +1563,7 @@ async fn update_checklist(
     // Tự tính % tiến độ theo checklist khi việc đang mở.
     if b.done.is_some() && (t.status == "todo" || t.status == "doing") {
         let (tot, dn): (i64, i64) = sqlx::query_as(
-            "SELECT count(*), count(*) FILTER (WHERE done) FROM task_checklist WHERE task_id = $1",
+            "SELECT count(*), COALESCE(SUM(CASE WHEN done<>0 THEN 1 ELSE 0 END),0) FROM task_checklist WHERE task_id = ?1",
         )
         .bind(task_id)
         .fetch_one(&st.pg)
@@ -1565,8 +1572,8 @@ async fn update_checklist(
         if tot > 0 {
             let pct = ((dn as f64 / tot as f64) * 100.0).round() as i32;
             let _ = sqlx::query(
-                "UPDATE tasks SET progress = $2, status = CASE WHEN status = 'todo' AND $2 > 0 THEN 'doing' ELSE status END, \
-                 updated_at = now() WHERE id = $1",
+                "UPDATE tasks SET progress = ?2, status = CASE WHEN status = 'todo' AND ?2 > 0 THEN 'doing' ELSE status END, \
+                 updated_at = datetime('now','localtime') WHERE id = ?1",
             )
             .bind(task_id)
             .bind(pct)
@@ -1595,14 +1602,14 @@ async fn list_projects(
             continue;
         }
         let task_count: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM tasks WHERE project_id = $1 AND deleted_at IS NULL AND parent_id IS NULL",
+            "SELECT count(*) FROM tasks WHERE project_id = ?1 AND deleted_at IS NULL AND parent_id IS NULL",
         )
         .bind(p.id)
         .fetch_one(&st.pg)
         .await
         .unwrap_or(0);
         let done_count: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM tasks WHERE project_id = $1 AND deleted_at IS NULL AND parent_id IS NULL AND status = 'done'",
+            "SELECT count(*) FROM tasks WHERE project_id = ?1 AND deleted_at IS NULL AND parent_id IS NULL AND status = 'done'",
         )
         .bind(p.id)
         .fetch_one(&st.pg)
@@ -1663,7 +1670,7 @@ async fn create_project(
     let mut tx = st.pg.begin().await.map_err(|_| ise())?;
     let (pid,): (i64,) = sqlx::query_as(
         "INSERT INTO task_projects (name, code, description, department_id, owner_id, visibility, status, color, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8) RETURNING id",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7, ?8) RETURNING id",
     )
     .bind(name)
     .bind(b.code.as_deref())
@@ -1685,7 +1692,7 @@ async fn create_project(
     for uid in members {
         let role = if managers.contains(&uid) { "manager" } else { "member" };
         let _ = sqlx::query(
-            "INSERT INTO task_project_members (project_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+            "INSERT INTO task_project_members (project_id, user_id, role) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
         )
         .bind(pid)
         .bind(uid)
@@ -1697,7 +1704,7 @@ async fn create_project(
         vec!["Cần làm".into(), "Đang làm".into(), "Hoàn thành".into()]
     });
     for (i, s) in sections.iter().enumerate() {
-        let _ = sqlx::query("INSERT INTO task_sections (project_id, name, sort_order) VALUES ($1, $2, $3)")
+        let _ = sqlx::query("INSERT INTO task_sections (project_id, name, sort_order) VALUES (?1, ?2, ?3)")
             .bind(pid)
             .bind(s)
             .bind(i as i32)
@@ -1722,14 +1729,14 @@ async fn project_detail(
     }
     let members: Vec<(i64, String, Option<String>)> = sqlx::query_as(
         "SELECT m.user_id, m.role, u.full_name FROM task_project_members m \
-         JOIN users u ON u.id = m.user_id WHERE m.project_id = $1 ORDER BY m.role, u.full_name",
+         JOIN users u ON u.id = m.user_id WHERE m.project_id = ?1 ORDER BY m.role, u.full_name",
     )
     .bind(p.id)
     .fetch_all(&st.pg)
     .await
     .unwrap_or_default();
     let sections: Vec<(i64, String)> =
-        sqlx::query_as("SELECT id, name FROM task_sections WHERE project_id = $1 ORDER BY sort_order, id")
+        sqlx::query_as("SELECT id, name FROM task_sections WHERE project_id = ?1 ORDER BY sort_order, id")
             .bind(p.id)
             .fetch_all(&st.pg)
             .await
@@ -1766,7 +1773,7 @@ async fn project_status(
         return Err(err(StatusCode::FORBIDDEN, "chỉ quản lý dự án được đổi trạng thái"));
     }
     let status = if b.status == "closed" { "closed" } else { "active" };
-    sqlx::query("UPDATE task_projects SET status = $2, updated_at = now() WHERE id = $1")
+    sqlx::query("UPDATE task_projects SET status = ?2, updated_at = datetime('now','localtime') WHERE id = ?1")
         .bind(p.id)
         .bind(status)
         .execute(&st.pg)
@@ -1800,7 +1807,7 @@ async fn add_section(
     }
     let (sid,): (i64,) = sqlx::query_as(
         "INSERT INTO task_sections (project_id, name, sort_order) \
-         VALUES ($1, $2, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM task_sections WHERE project_id = $1)) RETURNING id",
+         VALUES (?1, ?2, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM task_sections WHERE project_id = ?1)) RETURNING id",
     )
     .bind(p.id)
     .bind(name)
