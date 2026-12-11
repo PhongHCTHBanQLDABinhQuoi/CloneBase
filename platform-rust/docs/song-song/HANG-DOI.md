@@ -68,6 +68,21 @@
 > `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi terminal đạt gate và nhắn. ⛔ clonebase-d2 / phiên
 > schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
 > (automation/workflow/…).
+>
+> **✅ docs (port-docs) — H1+H2 lõi XONG, đã push nhánh `module/docs` (commit `55dc646`):**
+> `0014_docs.sql` (26 bảng doc_*, test-apply 2 lần trên SQLite :memory: — idempotent, không lỗi) +
+> `crates/platform-web/src/docs.rs` (DocsService; `/api/docs/incoming` + `/api/docs/outgoing`: vào sổ
+> → trình lãnh đạo chỉ đạo → phân công xử lý → hoàn thành; dự thảo → ký nháy → ký → cấp số giao dịch
+> (không trùng số/ký hiệu trong năm, Điều 15 NĐ30) → phát hành; kiểm quyền per-request + per-object
+> `DocIncomingEntity`/`DocOutgoingEntity` + `seed_perms`). Build-check: tạm wire `main.rs` cục bộ để
+> `cargo check` xanh (full route mount, không injection warning) rồi **revert main.rs** — CHỈ 3 tệp
+> `0014_docs.sql`/`docs.rs`/bump `migrate.rs` được commit, main.rs/.env không đụng.
+> **[~] TREO sang đợt sau** (bảng đã có sẵn trong `0014_docs.sql`, không cần migration mới): văn bản
+> nội bộ (`doc_internal*`), kho lưu trữ hồ sơ (`doc_archive_*`), văn bản mật (dấu chìm/tải bản gốc),
+> nhãn/trường tùy chỉnh/tìm kiếm nâng cao, giữ số, gửi email, mẫu in, nhập Excel, CSV, UI thật.
+> → **NHẮN NỀN**: gộp nhánh `module/docs`, thêm `docs` vào `PORTED_MODULES`, wire `main.rs` thật
+> (mod docs; AppState.docs; registry.register "doc_incoming"/"doc_outgoing"; `docs::seed_perms`;
+> `app.merge(docs::routes())`) theo đúng mẫu `requests`/`news` đã có.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
