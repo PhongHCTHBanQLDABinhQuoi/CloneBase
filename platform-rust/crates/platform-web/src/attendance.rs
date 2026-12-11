@@ -8,7 +8,11 @@
 
 pub mod engine;
 pub mod svc;
+mod r_core;
+mod r_ext;
+mod r_requests;
 
+use axum::{Extension, Router};
 use sqlx::SqlitePool;
 
 pub use svc::Svc;
@@ -36,4 +40,9 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
         }
     }
     Ok(())
+}
+
+/// Gộp route (merge, không nest). Tĩnh trước `{id}` trong từng nhóm; mỗi file tự khai đủ phương thức.
+pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
+    Router::new().merge(r_core::routes()).merge(r_requests::routes()).merge(r_ext::routes()).layer(Extension(Svc::new(db)))
 }
