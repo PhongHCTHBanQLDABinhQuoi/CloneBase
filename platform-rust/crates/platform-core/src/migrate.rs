@@ -10,7 +10,7 @@ use crate::PgPool;
 ///
 /// Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
 /// (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
-/// Lần nhúng gần nhất: 0013_hrm.sql (Lane B hrm: 20 bảng hrm_*); trước đó 0012_goals.sql (Lane B: schema native 6 module porter — 0007_assets,
+/// Lần nhúng gần nhất: 0024_portal.sql (Lane B portal: bảng portal_ical_tokens); trước đó 0013_hrm.sql (Lane B hrm: 20 bảng hrm_*); trước đó 0012_goals.sql (Lane B: schema native 6 module porter — 0007_assets,
 /// 0008_tables, 0009_delegation, 0010_meetings, 0011_booking, 0012_goals; 49 bảng ast_/tbl_/dl_/mt_/bk_/gl_).
 /// + 0014_docs.sql (Lane port-docs, chạy song song: Văn bản – Văn thư NĐ30, 26 bảng doc_*,
 /// giai đoạn chuyển tiếp đọc/ghi đúng bảng Node hiện có).

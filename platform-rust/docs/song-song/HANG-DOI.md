@@ -123,6 +123,11 @@
 > Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
 > **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
 
+> **✅ portal (Lane B, 11/12) — backend Rust xong, CHỜ NỀN MOUNT:** nhánh `module/portal` — `0024_portal.sql` (bảng `portal_ical_tokens`)
+> + `portal.rs` (+ `portal/tests.rs`, 3 test đạt). **Nền cần:** `mod portal;` + `portal::seed_perms(&db)` (rỗng, cổng không có quyền riêng)
+> + `.merge(portal::routes_with(db.clone()))` (gồm cả `/api/public/portal/ical/{token}` — cần mở public, không qua auth cổng gateway). Chưa thêm `portal` vào PORTED_MODULES.
+> **Nợ:** móc nối `module.portal(ctx,user)` của module khác (cổng đọc dự phòng trực tiếp bảng), URL tuyệt đối trong .ics, thẻ `summary` thâm niên, tài khoản khách chỉ lọc theo `allowed_modules`.
+
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
 - ✅ **Gateway Rust `:8080` sống** — landing `/` + trang login `/app` render đúng; `/health`=200.
