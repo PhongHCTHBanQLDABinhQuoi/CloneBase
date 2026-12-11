@@ -71,11 +71,11 @@
         <button
           type="button"
           class="theme-btn"
-          :aria-label="themeStore.theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'"
+          :aria-label="themeStore.isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'"
           @click="themeStore.toggle()"
         >
-          <AppIcon :name="themeStore.theme === 'dark' ? 'sun' : 'moon'" :size="16" />
-          <span>{{ themeStore.theme === 'dark' ? 'Sáng' : 'Tối' }}</span>
+          <AppIcon :name="themeStore.isDark ? 'sun' : 'moon'" :size="16" />
+          <span>{{ themeStore.isDark ? 'Sáng' : 'Tối' }}</span>
         </button>
       </div>
 
@@ -89,28 +89,25 @@
           <form @submit.prevent="submit" novalidate>
             <div class="field-group">
               <label for="login-u">Tên đăng nhập</label>
-              <InputText
-                id="login-u"
-                v-model.trim="username"
-                fluid
-                autocomplete="username"
+              <NInput
+                v-model:value="username"
+                size="large"
                 placeholder="Nhập tên đăng nhập"
-                :invalid="!!err && !username"
+                :status="err && !username.trim() ? 'error' : undefined"
+                :input-props="{ id: 'login-u', autocomplete: 'username' }"
               />
             </div>
 
             <div class="field-group">
               <label for="login-p">Mật khẩu</label>
               <div class="pw-wrap">
-                <InputText
-                  id="login-p"
-                  v-model="password"
+                <NInput
+                  v-model:value="password"
+                  size="large"
                   :type="showPassword ? 'text' : 'password'"
-                  fluid
-                  autocomplete="current-password"
                   placeholder="Nhập mật khẩu"
-                  :invalid="!!err && !password"
-                  style="padding-right: 42px"
+                  :status="err && !password ? 'error' : undefined"
+                  :input-props="{ id: 'login-p', autocomplete: 'current-password', style: 'padding-right: 36px' }"
                 />
                 <button
                   type="button"
@@ -128,7 +125,7 @@
               <span>{{ err }}</span>
             </div>
 
-            <BaseButton type="submit" block :loading="submitting" style="margin-top: 8px; min-height: 42px">
+            <BaseButton type="submit" block :loading="submitting" style="margin-top: 8px; height: 42px">
               {{ submitting ? 'Đang xác thực...' : 'Đăng nhập' }}
             </BaseButton>
           </form>
@@ -152,7 +149,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import InputText from 'primevue/inputtext';
+import { NInput } from 'naive-ui';
 import { useAuthStore } from '@/stores/auth';
 import { useThemeStore } from '@/stores/theme';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -170,13 +167,14 @@ const err = ref('');
 
 async function submit() {
   err.value = '';
-  if (!username.value || !password.value) {
+  const u = username.value.trim();
+  if (!u || !password.value) {
     err.value = 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.';
     return;
   }
   submitting.value = true;
   try {
-    await auth.login(username.value, password.value);
+    await auth.login(u, password.value);
     router.replace('/timeoff');
   } catch (e) {
     err.value = e?.message || 'Thông tin đăng nhập chưa chính xác hoặc phiên bị từ chối.';
@@ -438,6 +436,7 @@ async function submit() {
   color: var(--ink-faint);
   display: grid;
   place-items: center;
+  z-index: 2;
 }
 .pw-toggle:hover {
   color: var(--ink);

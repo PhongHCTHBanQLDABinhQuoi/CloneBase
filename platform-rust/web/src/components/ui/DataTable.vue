@@ -1,40 +1,21 @@
 <template>
   <div class="dt-shell">
-    <DataTable
-      :value="rows"
-      :data-key="rowKey"
-      :row-hover="clickable"
-      :row-class="rowClass"
-      :paginator="rows.length > 10"
-      :rows="10"
-      :rows-per-page-options="[10, 20, 50]"
-      scrollable
-      responsive-layout="scroll"
-      @row-click="onRowClick"
-    >
-      <Column
-        v-for="col in columns"
-        :key="col.key"
-        :field="col.key"
-        :header="col.label"
-        :sortable="col.sortable !== false"
-        :style="col.width ? { width: col.width, minWidth: col.width } : undefined"
-        :header-class="col.align === 'right' ? 'dt-right' : undefined"
-        :body-class="col.align === 'right' ? 'dt-right tabular' : undefined"
-      >
-        <template #body="{ data }">
-          <slot :name="`cell-${col.key}`" :row="data" :value="data[col.key]">
-            {{ data[col.key] ?? '—' }}
-          </slot>
-        </template>
-      </Column>
-    </DataTable>
+    <NDataTable
+      :columns="naiveColumns"
+      :data="rows"
+      :row-key="(row) => row[rowKey] ?? JSON.stringify(row)"
+      :row-props="rowProps"
+      :pagination="rows.length > 10 ? { pageSize: 10 } : false"
+      :bordered="false"
+      :single-line="false"
+      :scroll-x="620"
+    />
   </div>
 </template>
 
 <script setup>
-import DataTable from 'primevue/datatable';
-import Column from 'primevue/column';
+import { computed, useSlots } from 'vue';
+import { NDataTable } from 'naive-ui';
 
 const props = defineProps({
   columns: { type: Array, required: true },
@@ -45,20 +26,43 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['row-click']);
+const slots = useSlots();
 
-function rowClass(data) {
+const naiveColumns = computed(() =>
+  props.columns.map((col) => {
+    const slotFn = slots[`cell-${col.key}`];
+    const colDef = {
+      key: col.key,
+      title: col.label,
+      align: col.align === 'right' ? 'right' : 'left',
+      width: col.width ? parseInt(String(col.width), 10) || undefined : undefined,
+      render: (row) => (slotFn ? slotFn({ row, value: row[col.key] }) : row[col.key] ?? '—')
+    };
+    if (col.sortable !== false) {
+      colDef.sorter = (a, b) => {
+        const va = a?.[col.key];
+        const vb = b?.[col.key];
+        if (typeof va === 'number' && typeof vb === 'number') return va - vb;
+        return String(va ?? '').localeCompare(String(vb ?? ''), 'vi');
+      };
+    }
+    return colDef;
+  })
+);
+
+function rowProps(row) {
   const classes = [];
   if (props.clickable) classes.push('dt-clickable');
-  if (props.selectedKey !== null && data?.[props.rowKey] === props.selectedKey) {
+  if (props.selectedKey !== null && row?.[props.rowKey] === props.selectedKey) {
     classes.push('dt-selected');
   }
-  return classes.join(' ');
-}
-
-function onRowClick(event) {
-  if (props.clickable && event?.data) {
-    emit('row-click', event.data);
-  }
+  return {
+    class: classes.join(' '),
+    style: props.clickable ? 'cursor: pointer' : undefined,
+    onClick: () => {
+      if (props.clickable) emit('row-click', row);
+    }
+  };
 }
 </script>
 
@@ -70,25 +74,7 @@ function onRowClick(event) {
   box-shadow: var(--sh-1);
   overflow: hidden;
 }
-.dt-shell :deep(.p-datatable-table) {
-  min-width: 600px;
-}
-.dt-shell :deep(tr.dt-clickable) {
-  cursor: pointer;
-}
-.dt-shell :deep(tr.dt-selected > td) {
-  background: var(--row-selected) !important;
-}
-.dt-shell :deep(.dt-right) {
-  text-align: right;
-  justify-content: flex-end;
-}
-.dt-shell :deep(.dt-right .p-datatable-column-header-content) {
-  justify-content: flex-end;
-}
-.dt-shell :deep(.p-paginator) {
-  background: var(--surface-2);
-  border-top: 1px solid var(--border);
-  padding: 8px 14px;
+.dt-shell :deep(.n-data-table-wrapper) {
+  border-radius: var(--r-lg);
 }
 </style>

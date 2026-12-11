@@ -158,7 +158,7 @@
     <DetailDrawer :open="!!selectedCorr" title="Chi tiết đề xuất bổ sung công" @close="selectedCorr = null">
       <template #header>
         <div>
-          <h3 style="font-size: 17px; font-weight: 700">Đề xuất bổ sung công</h3>
+          <h3 style="font-size: 17px; font-weight: 700; margin: 0">Đề xuất bổ sung công</h3>
           <div v-if="selectedCorr" style="display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap">
             <span class="faint">{{ selectedCorr.full_name || selectedCorr.user_name || '—' }}</span>
             <StatusChip :tone="corrTone(selectedCorr.status)">{{ corrLabel(selectedCorr.status) }}</StatusChip>
@@ -192,21 +192,27 @@
       <form id="att-corr-form" @submit.prevent="submitCorrection">
         <div class="field-group">
           <label for="c-date">Ngày giải trình *</label>
-          <InputText id="c-date" v-model="corrForm.date" type="date" fluid required />
+          <NInput v-model:value="corrForm.date" placeholder="" :input-props="{ id: 'c-date', type: 'date', required: true }" />
         </div>
         <div class="field-row">
           <div class="field-group">
             <label for="c-in">Giờ vào thực tế</label>
-            <InputText id="c-in" v-model="corrForm.check_in" type="time" fluid />
+            <NInput v-model:value="corrForm.check_in" placeholder="" :input-props="{ id: 'c-in', type: 'time' }" />
           </div>
           <div class="field-group">
             <label for="c-out">Giờ ra thực tế</label>
-            <InputText id="c-out" v-model="corrForm.check_out" type="time" fluid />
+            <NInput v-model:value="corrForm.check_out" placeholder="" :input-props="{ id: 'c-out', type: 'time' }" />
           </div>
         </div>
         <div class="field-group" style="margin-bottom: 0">
           <label for="c-reason">Lý do *</label>
-          <Textarea id="c-reason" v-model.trim="corrForm.reason" rows="3" auto-resize fluid required placeholder="Mô tả lý do quên chấm công / đi công tác..." />
+          <NInput
+            v-model:value="corrForm.reason"
+            type="textarea"
+            :autosize="{ minRows: 3, maxRows: 5 }"
+            placeholder="Mô tả lý do quên chấm công / đi công tác..."
+            :input-props="{ id: 'c-reason', required: true }"
+          />
         </div>
       </form>
       <template #footer>
@@ -219,8 +225,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import InputText from 'primevue/inputtext';
-import Textarea from 'primevue/textarea';
+import { NInput } from 'naive-ui';
 import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
@@ -380,8 +385,13 @@ async function submitCorrection() {
     corrModalOpen.value = false;
     return;
   }
+  const reason = (corrForm.reason || '').trim();
+  if (!corrForm.date || !reason) {
+    toast.push('Vui lòng nhập ngày giải trình và lý do.', 'danger');
+    return;
+  }
   try {
-    await api.post('/api/attendance/corrections', { ...corrForm });
+    await api.post('/api/attendance/corrections', { ...corrForm, reason });
     toast.push('Đã gửi đề xuất bổ sung công', 'ok');
     corrModalOpen.value = false;
     corrForm.reason = '';

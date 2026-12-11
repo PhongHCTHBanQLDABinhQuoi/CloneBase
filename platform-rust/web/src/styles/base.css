@@ -81,37 +81,6 @@ svg {
   letter-spacing: 0.01em;
 }
 
-.field-input,
-.field-select,
-.field-textarea {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--ink);
-  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
-}
-
-.field-input:hover,
-.field-select:hover,
-.field-textarea:hover {
-  border-color: var(--ink-faint);
-}
-
-.field-input:focus,
-.field-select:focus,
-.field-textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-
-.field-textarea {
-  min-height: 88px;
-  resize: vertical;
-}
-
 .field-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -132,147 +101,28 @@ svg {
   flex-wrap: wrap;
 }
 
-/* PrimeVue Aura refinement (clean Linear/Stripe hairline polish & crisp Light/Dark contrast) */
-.p-component {
-  font-family: var(--font);
-}
-
-.p-inputtext,
-.p-textarea,
-.p-select {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  border-color: var(--border-strong) !important;
-  border-radius: var(--r-sm) !important;
-  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
-}
-
-.app-dark .p-inputtext,
-.app-dark .p-textarea,
-.app-dark .p-select {
-  background: var(--surface-2) !important;
-  color: var(--ink) !important;
-  border-color: var(--border-strong) !important;
-}
-
-.p-inputtext::placeholder,
-.p-textarea::placeholder {
-  color: var(--ink-faint) !important;
-}
-
-.p-select-label {
-  color: var(--ink) !important;
-}
-
-.p-select-overlay {
-  background: var(--surface) !important;
-  border: 1px solid var(--border-strong) !important;
-  box-shadow: var(--sh-2) !important;
-  border-radius: var(--r) !important;
-}
-
-.p-select-option {
-  color: var(--ink) !important;
-}
-
-.p-select-option:hover,
-.p-select-option.p-focus {
-  background: var(--surface-3) !important;
-}
-
-.p-select-option.p-select-option-selected {
-  background: var(--accent-soft) !important;
-  color: var(--accent-strong) !important;
-}
-
-.p-button {
-  font-weight: 600;
-  border-radius: var(--r-sm);
-  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
-}
-
-.p-dialog {
-  border-radius: var(--r-lg) !important;
-  border: 1px solid var(--border) !important;
-  box-shadow: var(--sh-3) !important;
-  background: var(--surface) !important;
-}
-
-.p-dialog-header {
-  border-bottom: 1px solid var(--border);
-  padding: 16px 20px !important;
-}
-
-.p-dialog-title {
-  font-size: 16px !important;
-  font-weight: 700 !important;
-}
-
-.p-dialog-content {
-  padding: 18px 20px !important;
-}
-
-.p-dialog-footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface-2);
-  padding: 12px 20px !important;
-}
-
-.p-drawer {
-  background: var(--surface) !important;
-  border-left: 1px solid var(--border) !important;
-  box-shadow: var(--sh-3) !important;
-}
-
-.p-drawer-header {
-  border-bottom: 1px solid var(--border);
-  padding: 16px 20px !important;
-}
-
-.p-drawer-content {
-  padding: 18px 20px !important;
-}
-
-.p-drawer-footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface-2);
-  padding: 12px 20px !important;
-}
-
-.p-datatable .p-datatable-thead > tr > th {
-  background: var(--surface-2) !important;
-  color: var(--ink-soft) !important;
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
+/* Naive UI refinement (Linear/Stripe hairline polish) */
+.n-data-table .n-data-table-th {
+  font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-bottom: 1px solid var(--border) !important;
-  padding: 11px 14px !important;
 }
 
-.p-datatable .p-datatable-tbody > tr {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  transition: background var(--t-fast);
+.n-data-table .n-data-table-tr.dt-selected > td {
+  background-color: var(--row-selected) !important;
 }
 
-.p-datatable .p-datatable-tbody > tr > td {
-  border-bottom: 1px solid var(--border) !important;
-  padding: 12px 14px !important;
-  font-size: 13.5px;
+.n-card.n-modal {
+  border: 1px solid var(--border);
 }
 
-.p-datatable.p-datatable-hoverable .p-datatable-tbody > tr:hover {
-  background: var(--row-hover) !important;
+.n-drawer {
+  border-left: 1px solid var(--border);
 }
 
 @media (max-width: 768px) {
   .field-row {
     grid-template-columns: 1fr;
-  }
-  .field-input,
-  .field-select {
-    min-height: 44px;
   }
 }
 

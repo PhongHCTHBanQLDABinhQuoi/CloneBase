@@ -21,34 +21,35 @@
     </aside>
 
     <!-- Ngăn điều hướng trên tablet/mobile < 1024px -->
-    <Drawer
-      v-model:visible="mobileNavOpen"
-      position="left"
-      :show-close-icon="false"
-      class="mobile-nav-drawer"
-      :style="{ width: '276px', maxWidth: '86vw' }"
+    <NDrawer
+      v-model:show="mobileNavOpen"
+      placement="left"
+      :width="276"
+      :style="{ maxWidth: '86vw' }"
     >
-      <div class="drawer-nav-wrap">
-        <div class="brand drawer-brand">
-          <span class="logo">
-            <AppIcon name="building" :size="19" />
-          </span>
-          <div class="brand-txt">
-            <b>BQL Platform</b>
-            <small>Ban QLDA ĐTXD P. Bình Quới</small>
+      <NDrawerContent :body-content-style="{ padding: 0, height: '100%' }">
+        <div class="drawer-nav-wrap">
+          <div class="brand drawer-brand">
+            <span class="logo">
+              <AppIcon name="building" :size="19" />
+            </span>
+            <div class="brand-txt">
+              <b>BQL Platform</b>
+              <small>Ban QLDA ĐTXD P. Bình Quới</small>
+            </div>
+            <button
+              type="button"
+              class="drawer-close"
+              aria-label="Đóng thanh điều hướng"
+              @click="mobileNavOpen = false"
+            >
+              <AppIcon name="x" :size="18" />
+            </button>
           </div>
-          <button
-            type="button"
-            class="drawer-close"
-            aria-label="Đóng thanh điều hướng"
-            @click="mobileNavOpen = false"
-          >
-            <AppIcon name="x" :size="18" />
-          </button>
+          <SideNav :badges="badges" @navigate="mobileNavOpen = false" />
         </div>
-        <SideNav :badges="badges" @navigate="mobileNavOpen = false" />
-      </div>
-    </Drawer>
+      </NDrawerContent>
+    </NDrawer>
 
     <div class="app-content">
       <header class="topbar">
@@ -76,11 +77,11 @@
           <button
             type="button"
             class="icon-btn"
-            :aria-label="themeStore.theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'"
-            :title="themeStore.theme === 'dark' ? 'Chế độ Sáng' : 'Chế độ Tối'"
+            :aria-label="themeStore.isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'"
+            :title="themeStore.isDark ? 'Chế độ Sáng' : 'Chế độ Tối'"
             @click="themeStore.toggle()"
           >
-            <AppIcon :name="themeStore.theme === 'dark' ? 'sun' : 'moon'" :size="18" />
+            <AppIcon :name="themeStore.isDark ? 'sun' : 'moon'" :size="18" />
           </button>
 
           <button type="button" class="icon-btn" aria-label="Thông báo" @click="onNotif">
@@ -127,7 +128,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import Drawer from 'primevue/drawer';
+import { NDrawer, NDrawerContent } from 'naive-ui';
 import { useAuthStore } from '@/stores/auth';
 import { useThemeStore } from '@/stores/theme';
 import { useToastStore } from '@/stores/toast';
@@ -450,14 +451,5 @@ onMounted(async () => {
     min-width: 44px;
     min-height: 44px;
   }
-}
-</style>
-
-<style>
-.mobile-nav-drawer .p-drawer-header {
-  display: none !important;
-}
-.mobile-nav-drawer .p-drawer-content {
-  padding: 0 !important;
 }
 </style>

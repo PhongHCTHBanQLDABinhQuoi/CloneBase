@@ -1,16 +1,17 @@
 <template>
   <div class="filter-bar">
     <div v-if="searchable" class="filter-search">
-      <AppIcon name="search" :size="15" />
-      <InputText
-        :model-value="modelValue"
-        type="search"
+      <NInput
+        :value="modelValue"
+        clearable
         :placeholder="placeholder"
-        :aria-label="placeholder"
-        fluid
-        class="filter-input"
-        @update:model-value="$emit('update:modelValue', $event ?? '')"
-      />
+        :input-props="{ 'aria-label': placeholder, type: 'search' }"
+        @update:value="$emit('update:modelValue', $event ?? '')"
+      >
+        <template #prefix>
+          <AppIcon name="search" :size="15" />
+        </template>
+      </NInput>
     </div>
     <div class="filter-tools">
       <slot />
@@ -19,7 +20,7 @@
 </template>
 
 <script setup>
-import InputText from 'primevue/inputtext';
+import { NInput } from 'naive-ui';
 import AppIcon from './AppIcon.vue';
 
 defineProps({
@@ -41,22 +42,8 @@ defineEmits(['update:modelValue']);
   margin-bottom: 14px;
 }
 .filter-search {
-  position: relative;
   flex: 1 1 250px;
   max-width: 360px;
-}
-.filter-search svg {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--ink-faint);
-  pointer-events: none;
-  z-index: 1;
-}
-.filter-search :deep(.filter-input) {
-  padding-left: 36px;
-  min-height: 38px;
 }
 .filter-tools {
   display: flex;
@@ -68,9 +55,6 @@ defineEmits(['update:modelValue']);
   .filter-search {
     max-width: none;
     flex-basis: 100%;
-  }
-  .filter-search :deep(.filter-input) {
-    min-height: 44px;
   }
 }
 </style>

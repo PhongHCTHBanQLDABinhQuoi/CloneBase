@@ -1,35 +1,45 @@
 <template>
-  <Drawer
-    :visible="open"
-    position="right"
-    :header="title || 'Chi tiết'"
-    :style="{ width: width, maxWidth: '96vw' }"
-    @update:visible="(val) => { if (!val) $emit('close'); }"
+  <NDrawer
+    :show="open"
+    placement="right"
+    :width="widthNum"
+    :style="{ maxWidth: '96vw' }"
+    @update:show="(val) => { if (!val) $emit('close'); }"
   >
-    <template v-if="$slots.header" #header>
-      <div class="bql-drawer-head">
-        <slot name="header" />
-      </div>
-    </template>
-    <slot />
-    <template v-if="$slots.footer" #footer>
-      <div class="bql-drawer-foot">
-        <slot name="footer" />
-      </div>
-    </template>
-  </Drawer>
+    <NDrawerContent :closable="true" :native-scrollbar="false">
+      <template #header>
+        <div class="bql-drawer-head">
+          <slot name="header">
+            <h3 style="font-size: 17px; font-weight: 700; margin: 0">{{ title || 'Chi tiết' }}</h3>
+          </slot>
+        </div>
+      </template>
+      <slot />
+      <template v-if="$slots.footer" #footer>
+        <div class="bql-drawer-foot">
+          <slot name="footer" />
+        </div>
+      </template>
+    </NDrawerContent>
+  </NDrawer>
 </template>
 
 <script setup>
-import Drawer from 'primevue/drawer';
+import { computed } from 'vue';
+import { NDrawer, NDrawerContent } from 'naive-ui';
 
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, default: '' },
-  width: { type: String, default: '520px' }
+  width: { type: [String, Number], default: 520 }
 });
 
 defineEmits(['close']);
+
+const widthNum = computed(() => {
+  const n = parseInt(String(props.width), 10);
+  return Number.isFinite(n) ? n : 520;
+});
 </script>
 
 <style scoped>
@@ -42,5 +52,6 @@ defineEmits(['close']);
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  width: 100%;
 }
 </style>

@@ -4,7 +4,7 @@
     <EmptyState
       :icon="icon"
       :title="`Phân hệ ${title} đang chờ triển khai đồng loạt sau bước duyệt mẫu`"
-      description="Theo lộ trình Phase 2 trong GIAO-ANTIGRAVITY-UI-DEP.md, sau khi HCTH duyệt giao diện mẫu Nghỉ phép và Chấm công trên nền PrimeVue Aura, hệ thống sẽ nhân bản sang toàn bộ 29 phân hệ."
+      description="Theo lộ trình Phase 2 trong GIAO-ANTIGRAVITY-UI-DEP.md, sau khi HCTH duyệt giao diện mẫu Nghỉ phép và Chấm công trên nền Naive UI (MIT), hệ thống sẽ nhân bản sang toàn bộ 29 phân hệ."
     >
       <template #action>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">

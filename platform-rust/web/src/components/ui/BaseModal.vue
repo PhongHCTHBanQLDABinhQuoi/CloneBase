@@ -1,12 +1,12 @@
 <template>
-  <Dialog
-    :visible="open"
-    modal
-    :header="title"
-    :dismissable-mask="true"
-    :draggable="false"
+  <NModal
+    :show="open"
+    preset="card"
+    :title="title"
+    :bordered="false"
+    :mask-closable="true"
     :style="{ width: width, maxWidth: '94vw' }"
-    @update:visible="(val) => { if (!val) $emit('close'); }"
+    @update:show="(val) => { if (!val) $emit('close'); }"
   >
     <slot />
     <template v-if="$slots.footer" #footer>
@@ -14,11 +14,11 @@
         <slot name="footer" />
       </div>
     </template>
-  </Dialog>
+  </NModal>
 </template>
 
 <script setup>
-import Dialog from 'primevue/dialog';
+import { NModal } from 'naive-ui';
 
 defineProps({
   open: { type: Boolean, default: false },

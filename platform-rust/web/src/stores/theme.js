@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 const STORAGE_KEY = 'bql_ui_theme';
 
 export const useThemeStore = defineStore('theme', () => {
   const theme = ref('light');
+  const isDark = computed(() => theme.value === 'dark');
 
   function apply(next) {
     const mode = next === 'dark' ? 'dark' : 'light';
@@ -12,7 +13,6 @@ export const useThemeStore = defineStore('theme', () => {
     if (typeof document !== 'undefined') {
       const root = document.documentElement;
       root.dataset.theme = mode;
-      root.classList.toggle('app-dark', mode === 'dark');
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
         meta.setAttribute('content', mode === 'dark' ? '#090d16' : '#0b1220');
@@ -44,6 +44,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   return {
     theme,
+    isDark,
     init,
     apply,
     toggle

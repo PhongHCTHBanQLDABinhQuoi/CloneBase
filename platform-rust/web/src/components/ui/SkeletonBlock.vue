@@ -1,13 +1,18 @@
 <template>
   <div class="skel-stack" aria-busy="true" aria-label="Đang tải dữ liệu">
-    <div v-for="n in count" :key="n" class="skel-item">
-      <Skeleton width="100%" :height="`${height}px`" borderRadius="10px" />
-    </div>
+    <NSkeleton
+      v-for="n in count"
+      :key="n"
+      width="100%"
+      :height="`${height}px`"
+      :sharp="false"
+      style="border-radius: 10px"
+    />
   </div>
 </template>
 
 <script setup>
-import Skeleton from 'primevue/skeleton';
+import { NSkeleton } from 'naive-ui';
 
 defineProps({
   count: { type: Number, default: 3 },
@@ -20,11 +25,5 @@ defineProps({
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.skel-item {
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  overflow: hidden;
-  background: var(--surface);
 }
 </style>

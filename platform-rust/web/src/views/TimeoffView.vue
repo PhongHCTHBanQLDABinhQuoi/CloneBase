@@ -86,11 +86,9 @@
     <!-- Tab 1..3: Danh sách đơn nghỉ -->
     <template v-else>
       <FilterBar v-model="search" placeholder="Tìm theo loại nghỉ, người nghỉ, lý do...">
-        <Select
-          v-model="statusFilter"
+        <NSelect
+          v-model:value="statusFilter"
           :options="statusOptions"
-          option-label="label"
-          option-value="value"
           aria-label="Lọc theo trạng thái"
           class="filter-sel"
         />
@@ -157,7 +155,7 @@
     >
       <template #header>
         <div>
-          <h3 style="font-size: 17px; font-weight: 700">{{ detail?.type_name || 'Chi tiết đơn nghỉ' }}</h3>
+          <h3 style="font-size: 17px; font-weight: 700; margin: 0">{{ detail?.type_name || 'Chi tiết đơn nghỉ' }}</h3>
           <div v-if="detail" style="display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap">
             <span class="faint">{{ detail.user_name || '—' }}</span>
             <StatusChip :tone="statusTone(detail.status)">{{ statusLabel(detail.status) }}</StatusChip>
@@ -218,42 +216,52 @@
       <form id="timeoff-create-form" @submit.prevent="submitCreate">
         <div class="field-group">
           <label for="to-type">Loại nghỉ / vắng mặt *</label>
-          <Select
-            input-id="to-type"
-            v-model="form.type_id"
+          <NSelect
+            v-model:value="form.type_id"
             :options="types"
-            option-label="name"
-            option-value="id"
-            fluid
-            @change="refreshPreview"
+            label-field="name"
+            value-field="id"
+            :input-props="{ id: 'to-type' }"
+            @update:value="refreshPreview"
           />
         </div>
         <div class="field-row">
           <div class="field-group">
             <label for="to-from">Từ ngày *</label>
-            <InputText id="to-from" v-model="form.from_date" type="date" fluid required @change="refreshPreview" />
+            <NInput
+              v-model:value="form.from_date"
+              placeholder=""
+              :input-props="{ id: 'to-from', type: 'date', required: true }"
+              @update:value="refreshPreview"
+            />
           </div>
           <div class="field-group">
             <label for="to-to">Đến ngày (trống nếu 1 ngày)</label>
-            <InputText id="to-to" v-model="form.to_date" type="date" fluid @change="refreshPreview" />
+            <NInput
+              v-model:value="form.to_date"
+              placeholder=""
+              :input-props="{ id: 'to-to', type: 'date' }"
+              @update:value="refreshPreview"
+            />
           </div>
         </div>
         <div class="field-row">
           <div class="field-group">
             <label for="to-part">Buổi nghỉ</label>
-            <Select
-              input-id="to-part"
-              v-model="form.part"
+            <NSelect
+              v-model:value="form.part"
               :options="partOptions"
-              option-label="label"
-              option-value="value"
-              fluid
-              @change="refreshPreview"
+              :input-props="{ id: 'to-part' }"
+              @update:value="refreshPreview"
             />
           </div>
           <div class="field-group">
             <label for="to-loc">Địa điểm (nếu công tác)</label>
-            <InputText id="to-loc" v-model="form.location" fluid placeholder="Không bắt buộc" />
+            <NInput
+              v-model:value="form.location"
+              placeholder="Không bắt buộc"
+              :input-props="{ id: 'to-loc' }"
+            />
           </div>
         </div>
         <div v-if="previewInfo" class="preview-box">
@@ -262,7 +270,13 @@
         </div>
         <div class="field-group" style="margin-bottom: 0">
           <label for="to-reason">Lý do / Nội dung *</label>
-          <Textarea id="to-reason" v-model.trim="form.reason" rows="3" auto-resize fluid required placeholder="Nhập lý do đề xuất nghỉ..." />
+          <NInput
+            v-model:value="form.reason"
+            type="textarea"
+            :autosize="{ minRows: 3, maxRows: 5 }"
+            placeholder="Nhập lý do đề xuất nghỉ..."
+            :input-props="{ id: 'to-reason', required: true }"
+          />
         </div>
       </form>
       <template #footer>
@@ -275,7 +289,12 @@
     <BaseModal :open="!!actionKind" :title="actionKind === 'reject' ? 'Không duyệt đơn' : 'Hủy đơn nghỉ'" width="460px" @close="actionKind = ''">
       <div class="field-group" style="margin-bottom: 0">
         <label for="to-act-note">{{ actionKind === 'reject' ? 'Lý do không duyệt *' : 'Lý do hủy (nếu có)' }}</label>
-        <Textarea id="to-act-note" v-model.trim="actionNote" rows="3" fluid :required="actionKind === 'reject'" />
+        <NInput
+          v-model:value="actionNote"
+          type="textarea"
+          :autosize="{ minRows: 3, maxRows: 5 }"
+          :input-props="{ id: 'to-act-note', required: actionKind === 'reject' }"
+        />
       </div>
       <template #footer>
         <BaseButton variant="ghost" @click="actionKind = ''">Đóng</BaseButton>
@@ -289,9 +308,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
-import Textarea from 'primevue/textarea';
+import { NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
@@ -574,9 +591,14 @@ async function submitCreate() {
     createOpen.value = false;
     return;
   }
+  const reason = (form.reason || '').trim();
+  if (!form.from_date || !reason) {
+    toast.push('Vui lòng nhập đầy đủ từ ngày và lý do nghỉ.', 'danger');
+    return;
+  }
   creating.value = true;
   try {
-    const body = { type_id: form.type_id, from_date: form.from_date, reason: form.reason };
+    const body = { type_id: form.type_id, from_date: form.from_date, reason };
     if (form.to_date) body.to_date = form.to_date;
     if (form.part !== 'full') { body.from_part = form.part; body.to_part = form.part; }
     if (form.location) body.location = form.location;
@@ -627,14 +649,15 @@ async function submitActionPrompt() {
     drawerOpen.value = false;
     return;
   }
-  if (actionKind.value === 'reject' && !actionNote.value) {
+  const note = (actionNote.value || '').trim();
+  if (actionKind.value === 'reject' && !note) {
     toast.push('Vui lòng nhập lý do không duyệt', 'danger');
     return;
   }
   acting.value = true;
   try {
     const endpoint = actionKind.value === 'reject' ? 'reject' : 'cancel';
-    const body = actionNote.value ? { reason: actionNote.value } : {};
+    const body = note ? { reason: note } : {};
     await api.post(`/api/timeoff/requests/${detail.value.id}/${endpoint}`, body);
     toast.push(actionKind.value === 'reject' ? 'Đã ghi nhận không duyệt' : 'Đã hủy đơn', 'ok');
     actionKind.value = '';
@@ -707,7 +730,7 @@ onMounted(loadAll);
   transition: width var(--t-base);
 }
 .filter-sel {
-  min-width: 180px;
+  width: 190px;
 }
 .cell-primary {
   font-weight: 600;
