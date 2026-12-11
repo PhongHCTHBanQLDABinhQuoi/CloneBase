@@ -319,9 +319,10 @@ const NAV=[
  {id:'tasks',icon:'tasks',label:'Công việc'},
  {id:'requests',icon:'send',label:'Đề xuất'},
  {id:'hrm',icon:'users',label:'Hồ sơ nhân sự'},
+ {id:'docs',icon:'file',label:'Văn thư'},
 ];
-const SOON=[{icon:'file',label:'Văn thư'},{icon:'calendar',label:'Cuộc họp'},{icon:'box',label:'Tài sản'},{icon:'target',label:'Mục tiêu'},{icon:'chart',label:'KPI'}];
-const TITLE={news:['Bảng tin','Thông báo & trao đổi nội bộ'],tasks:['Công việc','Giao việc & theo dõi tiến độ'],requests:['Đề xuất · Phê duyệt','Trình & duyệt đề xuất nhiều bước'],hrm:['Hồ sơ nhân sự','Hồ sơ, hợp đồng, lương, quá trình công tác']};
+const SOON=[{icon:'send',label:'Tin nhắn'},{icon:'file',label:'Tệp dùng chung'},{icon:'calendar',label:'Nghỉ phép'},{icon:'calendar',label:'Chấm công'},{icon:'edit',label:'Ký số'},{icon:'calendar',label:'Cuộc họp'},{icon:'box',label:'Tài sản'},{icon:'chart',label:'KPI'}];
+const TITLE={news:['Bảng tin','Thông báo & trao đổi nội bộ'],tasks:['Công việc','Giao việc & theo dõi tiến độ'],requests:['Đề xuất · Phê duyệt','Trình & duyệt đề xuất nhiều bước'],hrm:['Hồ sơ nhân sự','Hồ sơ, hợp đồng, lương, quá trình công tác'],docs:['Văn thư · Văn bản','Văn bản đến/đi theo Nghị định 30/2020']};
 
 /* ========== Auth ========== */
 async function doLogin(){
@@ -353,10 +354,10 @@ async function refreshCounts(){
 
 function go(v){VIEW=v;C.q='';document.getElementById('q').value='';buildNav();
   pageTitle.textContent=TITLE[v][0];pageSub.textContent=TITLE[v][1];
-  if(v==='news')viewNews();if(v==='tasks')viewTasks();if(v==='requests')viewReqs();if(v==='hrm')viewHRM();
+  if(v==='news')viewNews();if(v==='tasks')viewTasks();if(v==='requests')viewReqs();if(v==='hrm')viewHRM();if(v==='docs')viewDocs();
 }
 function onSearch(v){C.q=(v||'').toLowerCase().trim();
-  if(VIEW==='news')renderFeed();if(VIEW==='tasks')renderTasks();if(VIEW==='requests')renderReqs();if(VIEW==='hrm')renderPeople();}
+  if(VIEW==='news')renderFeed();if(VIEW==='tasks')renderTasks();if(VIEW==='requests')renderReqs();if(VIEW==='hrm')renderPeople();if(VIEW==='docs')renderDocs();}
 const match=t=>!C.q||(t||'').toLowerCase().includes(C.q);
 
 /* ========== Modal / Drawer ========== */
@@ -679,6 +680,29 @@ function renderHrmReport(j){const el=document.getElementById('hrmbody');if(!el)r
   el.innerHTML=`<div class="faint" style="margin-bottom:12px">Tổng số: <b>${j.total||0}</b> nhân sự đang làm việc</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
     ${grp('Theo phòng/đơn vị',j.by_department)}${grp('Theo chức vụ',j.by_position)}${grp('Theo loại nhân sự',j.by_staff_type)}${grp('Theo giới tính',j.by_gender)}${grp('Theo độ tuổi',j.by_age)}${grp('Theo trình độ',j.by_education)}</div>`;}
+
+/* ========== Văn thư (docs — NĐ30) ========== */
+const DOCIN={registered:'Đã vào sổ',pending_direction:'Chờ chỉ đạo',processing:'Đang xử lý',done:'Đã xử lý',archived:'Đã lưu'};
+const DOCOUT={draft:'Dự thảo',reviewing:'Chờ ký nháy',signing:'Chờ ký',signed:'Đã ký',issued:'Đã phát hành',returned:'Trả lại'};
+const dinTone=s=>s==='done'?'done':(s==='processing'?'review':'');
+const doutTone=s=>(s==='issued'||s==='signed')?'done':((s==='reviewing'||s==='signing')?'review':(s==='returned'?'cancelled':''));
+let DOCVIEW='in',DIN=[],DOUT=[];
+function viewDocs(){document.getElementById('view').innerHTML=`
+  <div class="toolbar"><div class="seg">
+    <button id="dvIn" class="on" onclick="setDocsView('in')">Văn bản đến</button>
+    <button id="dvOut" onclick="setDocsView('out')">Văn bản đi</button>
+  </div></div><div id="docsbody"></div>`;setDocsView(DOCVIEW);}
+function setDocsView(v){DOCVIEW=v;const a=document.getElementById('dvIn'),b=document.getElementById('dvOut');if(a)a.classList.toggle('on',v==='in');if(b)b.classList.toggle('on',v==='out');if(v==='in')loadDocsIn();else loadDocsOut();}
+function docsSoon(el,code){el.innerHTML=`<div class="card empty">${I('file')}<div style="font-weight:600;color:var(--ink-soft);margin-bottom:5px">Mô-đun Văn thư đang hoàn thiện</div><div class="faint" style="max-width:460px;margin:0 auto">Backend Văn bản – Văn thư (NĐ30) đã gắn vào cổng; nếu chưa thấy dữ liệu thì phân hệ đang bật dần hoặc tuyến còn qua proxy Node.${code?` <span class="mono">(API ${code})</span>`:''}</div></div>`;}
+async function loadDocsIn(){const el=document.getElementById('docsbody');if(!el)return;let r;try{r=await api('GET','/api/docs/incoming');}catch(e){return docsSoon(el);}if(!r.ok)return docsSoon(el,r.status);let j;try{j=await r.json();}catch(e){return docsSoon(el);}DIN=Array.isArray(j)?j:(j.items||j.incoming||j.docs||[]);renderDocsIn();}
+async function loadDocsOut(){const el=document.getElementById('docsbody');if(!el)return;let r;try{r=await api('GET','/api/docs/outgoing');}catch(e){return docsSoon(el);}if(!r.ok)return docsSoon(el,r.status);let j;try{j=await r.json();}catch(e){return docsSoon(el);}DOUT=Array.isArray(j)?j:(j.items||j.outgoing||j.docs||[]);renderDocsOut();}
+function renderDocsIn(){const el=document.getElementById('docsbody');if(!el)return;let rows=DIN;if(C.q)rows=rows.filter(d=>((d.summary||'')+' '+(d.issuer||'')+' '+(d.symbol||'')).toLowerCase().includes(C.q));
+  if(!rows.length)return el.innerHTML=`<div class="card empty">${I('inbox')}<div class="faint">${C.q?'Không tìm thấy văn bản':'Chưa có văn bản đến'}</div></div>`;
+  el.innerHTML=`<div class="faint" style="margin-bottom:10px">${rows.length} văn bản đến</div>`+rows.map(d=>{const sec=d.secrecy&&d.secrecy!=='normal';return `<div class="row"><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14.5px">${sec?'<i>Văn bản mật</i>':esc(d.summary||'—')}</b><span class="chip ${dinTone(d.status)}">${DOCIN[d.status]||d.status||'—'}</span></div><div class="sub" style="margin-top:4px"><span>Số đến ${d.number||'—'}/${d.year||''}</span>${d.symbol?`<span>· ${esc(d.symbol)}</span>`:''}${d.issuer?`<span>· ${esc(d.issuer)}</span>`:''}${d.received_date?`<span>· ${esc(d.received_date)}</span>`:''}</div></div></div>`;}).join('');}
+function renderDocsOut(){const el=document.getElementById('docsbody');if(!el)return;let rows=DOUT;if(C.q)rows=rows.filter(d=>((d.summary||'')+' '+(d.symbol||'')).toLowerCase().includes(C.q));
+  if(!rows.length)return el.innerHTML=`<div class="card empty">${I('send')}<div class="faint">${C.q?'Không tìm thấy văn bản':'Chưa có văn bản đi'}</div></div>`;
+  el.innerHTML=`<div class="faint" style="margin-bottom:10px">${rows.length} văn bản đi</div>`+rows.map(d=>`<div class="row"><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14.5px">${esc(d.summary||'—')}</b><span class="chip ${doutTone(d.status)}">${DOCOUT[d.status]||d.status||'—'}</span></div><div class="sub" style="margin-top:4px"><span>${esc(d.symbol||'Chưa cấp số')}</span></div></div></div>`).join('');}
+function renderDocs(){if(DOCVIEW==='in')renderDocsIn();else renderDocsOut();}
 
 /* ========== boot ========== */
 document.getElementById('artLogo').innerHTML=I('building');
