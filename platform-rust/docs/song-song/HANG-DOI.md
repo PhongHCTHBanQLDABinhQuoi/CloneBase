@@ -58,11 +58,16 @@
 > | hrm (Hồ sơ nhân sự) | hrm-backend | `D:\code banqlda\clonebase-hrm` | `module/hrm` | `0013_hrm.sql` |
 > | docs (Văn thư NĐ30) | port-docs | `D:\code banqlda\clonebase-docs` | `module/docs` | `0014_docs.sql` |
 > | drive (Tệp) | port-drive | `D:\code banqlda\clonebase-drive` | `module/drive` | `0015_drive.sql` |
-> | chat (Tin nhắn) | port-chat | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
+> | chat (Tin nhắn) | terminal | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
+> | timeoff (Nghỉ phép) | terminal | `D:\code banqlda\clonebase-timeoff` | `module/timeoff` | `0017_timeoff.sql` |
+> | attendance (Chấm công) | terminal | `D:\code banqlda\clonebase-attendance` | `module/attendance` | `0018_attendance.sql` |
+> | esign (Ký số) | terminal | `D:\code banqlda\clonebase-esign` | `module/esign` | `0019_esign.sql` |
 >
-> Mỗi phiên CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump comment `migrate.rs`; Nền ("Clone Base") sở hữu
-> `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi phiên đạt gate và nhắn. ⛔ clonebase-d2 / phiên
-> schema KHÔNG lấy 4 module này. Số migration kế tiếp còn trống bắt đầu từ `0017` (automation/workflow/…).
+> **Chạy trên TERMINAL MÁY (tài khoản AI khác), KHÔNG mở phiên từ app Nền** (tránh ăn token phiên Nền).
+> Mỗi terminal CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump comment `migrate.rs`; Nền ("Clone Base") sở hữu
+> `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi terminal đạt gate và nhắn. ⛔ clonebase-d2 / phiên
+> schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
+> (automation/workflow/…).
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
