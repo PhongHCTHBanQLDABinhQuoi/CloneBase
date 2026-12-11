@@ -405,7 +405,10 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
   - Gỡ bỏ `primevue` / `@primeuix/*` (tránh license/watermark), chuyển sang **Naive UI** (`naive-ui`) + `lucide-vue-next` thuần MIT, tùy biến `src/theme/naiveTheme.js` qua `NConfigProvider` (`#0f172a` navy + `#0369a1` teal, hairline borders, subtle elevation, Light + Dark mode lưu `localStorage`, tôn trọng `prefers-reduced-motion`).
   - Re-skin `AppShell`/`SideNav` (hamburger `NDrawer` trên `< 1024px`), `LoginView` (split architectural stage, 0 emoji), 14 UI primitives bọc Naive UI tree-shakeable (`NButton`, `NDataTable`, `NModal`, `NDrawer`, `NInput`, `NSelect`, `NSkeleton`, `NMessageProvider`), cùng 2 module mẫu `timeoff` & `attendance` (đủ skeleton/empty/error/retry, timeline drawer, filter/sort, responsive 375/768/1024/1440).
   - Kiểm chứng trình duyệt cả Light & Dark, 0 lỗi JS console, **0 watermark/cảnh báo license**, bundle chia chunk gọn. Push nhánh **`frontend/vue-ui`** — **chờ HCTH duyệt mẫu trước khi nhân ra toàn bộ 29 module**.
-- [ ] **Phase 2 (Bước 3 — nhân bản toàn hệ thống)**: Sau khi HCTH duyệt mẫu, dựng đồng bộ các module còn lại (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v.).
+- [x] **Phase 2 (Bước 3 — nhân bản đủ 29 phân hệ trên Naive UI · MIT)**:
+  - Dựng 5 màn hình chuyên sâu riêng: `TasksView` (`/api/tasks/*`), `RequestsView` (`/api/requests/*`), `DocsView` (`/api/docs/*`), `ChatView` (`/api/chat/*`), `HrmView` (`/api/hrm/*`).
+  - Dựng khung chuẩn `ModuleWorkspaceView` + `src/config/modulesRegistry.js` cho **22 phân hệ còn lại** (`news`, `dashboard`, `portal`, `onboarding`, `training`, `recruit`, `kpi`, `payroll`, `drive`, `esign`, `meetings`, `booking`, `goals`, `assets`, `tables`, `delegation`, `workflow`, `automation`, `citizen`, `gpmb`, `ipm`, `admin` — cộng với `timeoff` & `attendance` đủ **29 module**).
+  - Cập nhật `SideNav` 4 nhóm (`Cốt lõi`, `Nhân sự`, `Văn phòng & Điều hành`, `Nghiệp vụ & Tự động`) kèm ô tìm nhanh phân hệ; xóa `ModuleShellView`. Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`).
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.

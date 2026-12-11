@@ -438,6 +438,21 @@ onMounted(async () => {
 }
 
 @media (max-width: 768px) {
+  .topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .tb-left {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+  .tb-title {
+    font-size: 14.5px;
+  }
+  .tb-right {
+    gap: 6px;
+  }
   .tb-sub,
   .user-meta,
   .legacy-link,
@@ -445,11 +460,15 @@ onMounted(async () => {
     display: none;
   }
   .user-chip {
-    padding: 3px;
+    padding: 2px;
+  }
+  .mobile-menu-btn {
+    width: 40px;
+    height: 40px;
   }
   .icon-btn {
-    min-width: 44px;
-    min-height: 44px;
+    width: 38px;
+    height: 38px;
   }
 }
 </style>

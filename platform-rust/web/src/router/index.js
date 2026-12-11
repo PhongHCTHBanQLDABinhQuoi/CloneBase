@@ -1,27 +1,28 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { WORKSPACE_MODULES } from '@/config/modulesRegistry';
 import { useAuthStore } from '@/stores/auth';
 
 const LoginView = () => import('@/views/LoginView.vue');
 const TimeoffView = () => import('@/views/TimeoffView.vue');
 const AttendanceView = () => import('@/views/AttendanceView.vue');
-const ModuleShellView = () => import('@/views/ModuleShellView.vue');
+const TasksView = () => import('@/views/TasksView.vue');
+const RequestsView = () => import('@/views/RequestsView.vue');
+const DocsView = () => import('@/views/DocsView.vue');
+const ChatView = () => import('@/views/ChatView.vue');
+const HrmView = () => import('@/views/HrmView.vue');
+const ModuleWorkspaceView = () => import('@/views/ModuleWorkspaceView.vue');
 
-const shellModules = [
-  ['news', 'Bảng tin', 'Thông báo & trao đổi nội bộ', 'newspaper'],
-  ['tasks', 'Công việc', 'Giao việc & theo dõi tiến độ', 'tasks'],
-  ['requests', 'Đề xuất', 'Trình & duyệt đề xuất nhiều bước', 'send'],
-  ['dashboard', 'Bảng điều hành', 'Số liệu & chỉ số tổng hợp', 'chart'],
-  ['hrm', 'Hồ sơ nhân sự', 'Quản trị hồ sơ cán bộ', 'users'],
-  ['onboarding', 'Hội nhập', 'Quy trình hội nhập & thử việc', 'box'],
-  ['training', 'Đào tạo', 'Khóa học & kết quả đào tạo', 'book'],
-  ['kpi', 'KPI', 'Kỳ đánh giá & xếp loại QĐ 09', 'target'],
-  ['docs', 'Văn thư', 'Công văn đến/đi chuẩn NĐ 30', 'file'],
-  ['drive', 'Tệp', 'Kho tài liệu dùng chung', 'folder'],
-  ['chat', 'Tin nhắn', 'Trao đổi trực tiếp & nhóm', 'comment'],
-  ['workflow', 'Quy trình', 'Luồng việc nhiều bước', 'workflow'],
-  ['automation', 'Tự động hóa', 'Luật tự động & nhật ký chạy', 'zap'],
-  ['portal', 'Cổng thông tin', 'Tổng hợp lối tắt & thông báo', 'grid']
-];
+const workspaceRoutes = Object.values(WORKSPACE_MODULES).map((m) => ({
+  path: `/${m.id}`,
+  name: m.id,
+  component: ModuleWorkspaceView,
+  meta: {
+    moduleId: m.id,
+    title: m.title,
+    subtitle: m.subtitle,
+    icon: m.icon
+  }
+}));
 
 const routes = [
   { path: '/', redirect: '/timeoff' },
@@ -38,12 +39,37 @@ const routes = [
     component: AttendanceView,
     meta: { title: 'Chấm công', subtitle: 'Ca làm việc, chấm công & đề xuất bổ sung' }
   },
-  ...shellModules.map(([id, title, subtitle, icon]) => ({
-    path: `/${id}`,
-    name: id,
-    component: ModuleShellView,
-    meta: { moduleId: id, title, subtitle, icon }
-  })),
+  {
+    path: '/tasks',
+    name: 'tasks',
+    component: TasksView,
+    meta: { title: 'Công việc', subtitle: 'Giao việc, checklist nghiệm thu & tiến độ dự án' }
+  },
+  {
+    path: '/requests',
+    name: 'requests',
+    component: RequestsView,
+    meta: { title: 'Đề xuất', subtitle: 'Lập tờ trình theo mẫu & phê duyệt nhiều cấp' }
+  },
+  {
+    path: '/docs',
+    name: 'docs',
+    component: DocsView,
+    meta: { title: 'Văn thư', subtitle: 'Công văn đến/đi chuẩn Nghị định 30' }
+  },
+  {
+    path: '/chat',
+    name: 'chat',
+    component: ChatView,
+    meta: { title: 'Tin nhắn', subtitle: 'Trao đổi trực tiếp & kênh nhóm nội bộ' }
+  },
+  {
+    path: '/hrm',
+    name: 'hrm',
+    component: HrmView,
+    meta: { title: 'Hồ sơ nhân sự', subtitle: 'Quản trị hồ sơ cán bộ, hợp đồng & diễn biến' }
+  },
+  ...workspaceRoutes,
   { path: '/:pathMatch(.*)*', redirect: '/timeoff' }
 ];
 

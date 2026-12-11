@@ -14,10 +14,10 @@ Tầng giao diện **Vue 3 + Vite + Pinia + Vue Router** phục vụ song song t
   - Gọi trực tiếp `fetch` tới Rust backend (`/api/*`) với `credentials: 'include'` và header chống CSRF `X-Requested-With: qtdh`.
   - Hiển thị nút hành động theo quyền `perm.*` từ backend (không hardcode logic phân quyền).
   - Hỗ trợ tham số `?preview=sample` (dữ liệu mẫu phi PII) để reviewer kiểm tra giao diện offline khi chưa bật backend Rust.
-- **2 Module hoàn chỉnh Phase 1**:
-  - **Nghỉ phép (`src/views/TimeoffView.vue`)**: gắn `/api/timeoff/{types,preview,requests,requests/counts,requests/{id},approve,reject,cancel,balances,today}`.
-  - **Chấm công (`src/views/AttendanceView.vue`)**: gắn `/api/attendance/{today,counts,meta,punch,my,punches,corrections,month-summary,confirmation,overtime,timesheet}`.
-  - Các module khác sử dụng `ModuleShellView.vue` chờ Phase 2–4.
+- **Đủ 29 phân hệ trên `/ui` (Phase 1 + Phase 2 Bước 1–3)**:
+  - **2 module mẫu**: `TimeoffView.vue` (`/api/timeoff/*`), `AttendanceView.vue` (`/api/attendance/*`).
+  - **5 module chuyên sâu**: `TasksView.vue` (`/api/tasks/*`), `RequestsView.vue` (`/api/requests/*`), `DocsView.vue` (`/api/docs/*`), `ChatView.vue` (`/api/chat/*`), `HrmView.vue` (`/api/hrm/*`).
+  - **22 module dùng khung chuẩn `ModuleWorkspaceView.vue` + `src/config/modulesRegistry.js`**: `news`, `dashboard`, `portal`, `onboarding`, `training`, `recruit`, `kpi`, `payroll`, `drive`, `esign`, `meetings`, `booking`, `goals`, `assets`, `tables`, `delegation`, `workflow`, `automation`, `citizen`, `gpmb`, `ipm`, `admin` (các module backend chưa port dùng `plannedApi: true` kèm vỏ phi-PII sạch).
 
 ## 2. Lệnh phát triển & build
 
