@@ -61,6 +61,16 @@
 > | chat (Tin nhắn) | terminal | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
 > | timeoff (Nghỉ phép) | terminal | `D:\code banqlda\clonebase-timeoff` | `module/timeoff` | `0017_timeoff.sql` |
 > | attendance (Chấm công) | terminal | `D:\code banqlda\clonebase-attendance` | `module/attendance` | `0018_attendance.sql` |
+> **attendance — ĐÃ ĐẨY NHÁNH (11/12), CHỜ NỀN GỘP:** `0018_attendance.sql` + `crates/platform-web/src/attendance/`
+> (engine.rs, svc.rs, r_core.rs 28 route, r_requests.rs 27 route, r_ext.rs 24 route, `seed_perms`+`seed_data`) —
+> đủ endpoint khớp `server/modules/attendance` (routes.js + ext-routes.js), kiểm quyền 2 lớp, khóa bảng công/khóa
+> phân ca giữ nguyên. `cargo check` sạch + tự dựng Router kiểm không trùng route (test tạm, đã xóa khỏi code).
+> CHƯA chạy được `tests/contract/timeoff-attendance` vì `main.rs`/`PORTED_MODULES` do Nền sở hữu — cần Nền thêm
+> `mod attendance;`, gọi `attendance::seed_perms(&db)` + `attendance::seed_data(&db)` lúc khởi động,
+> `.merge(attendance::routes_with(db))`, rồi mới chạy gate. TODO còn ghi trong code: `syncComp` sang module
+> timeoff (TODO(timeoff) — chưa cộng/thu hồi quỹ nghỉ bù từ làm thêm giờ), event bus
+> `attendance.timesheet.approved` (TODO(events) — module Lương chưa nhận), xuất CSV/XLSX một số endpoint
+> (`overtime`, `timesheet`, `timesheet/print`) tạm chuyển proxy sang Node.
 > | esign (Ký số) | terminal | `D:\code banqlda\clonebase-esign` | `module/esign` | `0019_esign.sql` |
 >
 > **Chạy trên TERMINAL MÁY (tài khoản AI khác), KHÔNG mở phiên từ app Nền** (tránh ăn token phiên Nền).
