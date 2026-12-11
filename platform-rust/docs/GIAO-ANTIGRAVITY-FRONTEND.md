@@ -17,9 +17,20 @@ dùng chung** cho cả 29 module.
   - **Node CHỈ dùng lúc build** (máy dev/CI). **Production KHÔNG chạy Node** — Rust phục vụ `dist/`
     qua `tower-http ServeDir`, hoặc nhúng bằng `include_dir!`. **Tuyệt đối không Next.js/Nuxt SSR.**
   - Gắn bước build vào `platform-rust/build.ps1` (chạy `npm ci && npm run build` trước `cargo build`).
-- **Chạy song song, không phá cái cũ**: phục vụ bản mới ở đường dẫn riêng (ví dụ `/ui`), giữ nguyên
+- **Chạy song song, không phá cái cũ**: phục vụ bản mới ở đường dẫn riêng `/ui`, giữ nguyên
   `/app` (bản HTML hiện tại) cho tới khi HCTH duyệt xong mới chuyển. **KHÔNG xóa/sửa `workspace.html`.**
-- Thư mục nguồn frontend đặt tại `platform-rust/web/` (hoặc `frontend/`), tách khỏi mã Rust.
+- Thư mục nguồn frontend đặt tại **`platform-rust/web/`**, build ra **`platform-rust/web/dist/`**.
+
+### Phần Rust-side ĐÃ CHUẨN BỊ SẴN (đội nội bộ làm, Antigravity chỉ cần khớp)
+- Rust đã phục vụ `web/dist` tại **`/ui`** (tuyến `nest_service("/ui", ServeDir.fallback(index.html))`
+  trong `crates/platform-web/src/main.rs`) — có **SPA fallback** để vue-router history-mode deep-link
+  chạy. Đổi đường dẫn bằng env `UI_DIST_DIR` nếu cần. Khi `web/dist` chưa có thì `/ui` trả 404 (không lỗi).
+- `build.ps1` đã móc: **`.\build.ps1 build`** tự build frontend (nếu có `web/package.json` + npm) rồi
+  build Rust; **`.\build.ps1 ui`** chỉ build frontend. Thiếu npm/web thì bỏ qua, không chặn Rust.
+- **Antigravity BẮT BUỘC khớp 2 điểm** để `/ui` chạy đúng:
+  1. Vite đặt **`base: '/ui/'`** (trong `vite.config`) để asset nạp đúng `/ui/assets/...`.
+  2. vue-router dùng **`createWebHistory('/ui/')`**.
+  3. Output build đúng `web/dist/` (mặc định của Vite — giữ nguyên).
 
 ## 2. HỆ THIẾT KẾ (DESIGN SYSTEM) — làm TRƯỚC TIÊN
 Lấy đúng token hiện có trong `platform-rust/crates/platform-web/src/workspace.html` (phần `:root` của

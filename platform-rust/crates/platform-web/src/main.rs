@@ -388,7 +388,16 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("phân hệ 'booking' BẬT — /api/booking/*");
     }
 
+    // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.
+    // An toàn khi web/dist CHƯA tồn tại (Antigravity chưa build): ServeDir trả 404, KHÔNG panic.
+    // Đổi đường dẫn dist bằng env UI_DIST_DIR nếu cần.
+    let ui_dir = std::env::var("UI_DIST_DIR").unwrap_or_else(|_| "web/dist".to_string());
+    let ui_service = tower_http::services::ServeDir::new(&ui_dir)
+        .fallback(tower_http::services::ServeFile::new(format!("{ui_dir}/index.html")));
+    tracing::info!("giao diện Vue (nếu đã build) phục vụ tại /ui ← {}", ui_dir);
+
     let app = app
+        .nest_service("/ui", ui_service)
         .fallback(proxy::proxy_handler)
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(
