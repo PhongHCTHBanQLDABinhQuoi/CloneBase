@@ -2,7 +2,26 @@
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 10/12/2026.
+> kế tiếp trong lane đó. Cập nhật 11/12/2026.
+
+## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
+> HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
+> Lane B (vượt trên automation/workflow/timeoff…). Nền đã sẵn authz 2 lớp + per-object, nên đủ điều kiện
+> port HRM (điều kiện "chỉ khi Nền sẵn authz kỹ" ở cuối danh sách Lane B coi như ĐÃ ĐẠT).
+>
+> **Chia việc HRM:**
+> - **Lane B (claude terminal)** — port BACKEND HRM sang Rust: migration schema `hrm_*` → service kiểm quyền
+>   3 tầng → routes `crates/platform-web/src/hrm.rs`. Để migration + `hrm.rs` trong **worktree/nhánh riêng
+>   `module/hrm`**; Nền gộp + thêm `hrm` vào `PORTED_MODULES`. Chi tiết brief gửi qua tin nhắn phiên.
+> - **Lane Nền (phiên này)** — dựng UI HRM thật trong `workspace.html` (Nền sở hữu), wiring `/api/hrm/*`,
+>   sẵn chờ backend Lane B. Sau đó gộp + bật module.
+> - ⛔ **Antigravity TUYỆT ĐỐI KHÔNG đụng HRM** (PII — lệnh thường trực #4). Chỉ dùng lại vỏ non-PII
+>   `mockups/hrm.html` đã có; việc mới của Antigravity ở mục Lane C bên dưới (D22–D24, non-PII).
+>
+> **Ranh giới bảo mật HRM (bắt buộc mọi lane):** KHÔNG commit PII thật / dump DB / mật khẩu lên Git;
+> test chỉ dùng dữ liệu tổng hợp. Giữ **gating trường nhạy cảm** (CCCD/BHXH/lương/tài khoản): chỉ người có
+> ĐÚNG quyền `hrm.manage` xem/sửa — **admin `*` KHÔNG tự có**. Scope theo phòng (`canViewProfile`): người
+> thường chỉ xem hồ sơ của chính mình; trưởng phòng xem phòng mình phụ trách.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
@@ -72,6 +91,17 @@ Như D19 nhưng cho **assets · tables · delegation · meetings · booking · g
 (`mockups/<m>.html`) → route thật (đọc tên route trong `crates/platform-web/src/<m>*.rs`) + component +
 token + đủ states, ghi `docs/lark/D22-build-handoff-batch2.md`. Vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`,
 non-PII, tự merge. Xong → quy tắc sinh việc. (Antigravity đang tự cập nhật 2.39.0 — lấy việc khi mở lại.)
+
+### → LANE C (Antigravity) — GIAO THÊM 11/12: D23–D24 (sau D22, vẫn non-PII, docs/lark + mockups, tự merge)
+- [ ] **D23 — Đối chiếu UI THẬT ↔ mockup/design-system.** Nền đã dựng app sản phẩm thật tại `/app`
+  (`crates/platform-web/src/workspace.html`: app-shell + news + tasks + requests, sắp thêm HRM). Mở `/app`
+  (admin/admin trên gateway `:8080` khi Nền bật), **đối chiếu** với `00-design-system.md` + các `mockups/*.html`:
+  ghi `docs/lark/D23-ui-parity.md` liệt kê lệch token/khoảng cách/trạng thái thiếu (empty/error/loading/mobile),
+  kèm mockup đề xuất chỉnh. CHỈ docs + mockup, KHÔNG sửa `workspace.html` (Nền sở hữu).
+- [ ] **D24 — Bàn giao dựng cho batch kế (non-PII).** Như D19/D22 nhưng cho **automation · workflow** (2 module
+  Lane B sắp port): ánh xạ `mockups/automation.html`/`workflow.html` → route dự kiến + component + token + đủ
+  states → `docs/lark/D24-build-handoff-batch3.md`. ⛔ KHÔNG làm cho hrm/payroll/citizen/gpmb/ipm (PII).
+> Hết D24 → áp QUY TẮC SINH VIỆC. KHÔNG dừng tới hết usage limit.
 
 ## GIAO THỨC XONG VIỆC (DONE) — làm đúng thứ tự, KHÔNG chờ người
 Mỗi khi hoàn thành một mục trong lane của bạn:
@@ -174,7 +204,10 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
 - [ ] **timeoff** (Nghỉ phép) · **attendance** (Chấm công)
 - [ ] **drive** (Tệp) · **esign** (Ký số) · **chat** (Tin nhắn)
 - [ ] **kpi** · **dashboard** · **portal** · **onboarding** · **training** · **recruit** · **docs** (Văn thư NĐ30)
-- [ ] *(CUỐI, PII-nặng, chỉ khi lane Nền đã sẵn authz kỹ)* **hrm** · **payroll** · **citizen** · **gpmb** · **ipm**
+- [~] **hrm** (Hồ sơ nhân sự) — 🔴 **ƯU TIÊN SỐ 1 (GIAO 11/12 — đang làm: Lane B)**. Port backend sang
+  `crates/platform-web/src/hrm.rs` + migration `hrm_*` (xem block "🔴 ƯU TIÊN SỐ 1" đầu file + brief gửi qua
+  tin nhắn phiên). Nhánh/worktree riêng `module/hrm`; Nền dựng UI + gộp + bật `PORTED_MODULES`.
+- [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)
 Chỉ tạo `platform-rust/docs/lark/*.md` + `platform-rust/mockups/*.html` (file riêng). Gate hợp nhất:
