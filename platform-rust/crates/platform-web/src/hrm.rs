@@ -17,6 +17,7 @@
 //! dependents, changes, decisions/leaves, templates, catalogs (contract-types…), movement, edit-policy, import Excel,
 //! `?format=xlsx` (các tuyến xuất tự chuyển Node), nhắc giấy tờ/tạm nghỉ, cân đối phép (`leave`), bàn giao nhân sự.
 
+mod customfields;
 mod positions;
 
 use crate::auth::AuthUser;
@@ -786,7 +787,7 @@ impl HrmService {
     }
 
     // — trường tùy chỉnh
-    async fn custom_fields(&self, all: bool) -> R<Vec<Value>> {
+    pub(crate) async fn custom_fields(&self, all: bool) -> R<Vec<Value>> {
         let mut rows = self
             .rows(&format!("SELECT * FROM hrm_custom_fields WHERE deleted_at IS NULL {} ORDER BY group_name, sort_order, id", if all { "" } else { "AND active = 1" }), &[])
             .await?;
@@ -796,7 +797,7 @@ impl HrmService {
         }
         Ok(rows)
     }
-    async fn custom_field(&self, id: i64) -> R<Option<Value>> {
+    pub(crate) async fn custom_field(&self, id: i64) -> R<Option<Value>> {
         let mut f = self.row("SELECT * FROM hrm_custom_fields WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await?;
         if let Some(x) = f.as_mut() {
             let o = parse_json(x["options"].as_str(), json!([]));
@@ -1269,6 +1270,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/export", get(export))
         .route("/api/hrm/reminders/run", post(reminders_run))
         .route("/api/hrm/settings", get(settings_get).put(settings_put))
+        .merge(customfields::routes())
         .merge(positions::routes())
 }
 pub fn routes_with(svc: HrmService) -> Router<crate::AppState> {
