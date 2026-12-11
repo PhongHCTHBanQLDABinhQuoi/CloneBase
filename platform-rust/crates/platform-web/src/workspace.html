@@ -293,6 +293,10 @@ const P={
  play:'<path d="m6 3 14 9-14 9z"/>',
  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ download:'<path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/>',
+ shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
 };
 const I=(n,s)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${s?` style="${s}"`:''}>${P[n]||''}</svg>`;
 
@@ -314,9 +318,10 @@ const NAV=[
  {id:'news',icon:'newspaper',label:'Bảng tin'},
  {id:'tasks',icon:'tasks',label:'Công việc'},
  {id:'requests',icon:'send',label:'Đề xuất'},
+ {id:'hrm',icon:'users',label:'Hồ sơ nhân sự'},
 ];
-const SOON=[{icon:'file',label:'Văn thư'},{icon:'calendar',label:'Cuộc họp'},{icon:'box',label:'Tài sản'},{icon:'target',label:'Mục tiêu'},{icon:'users',label:'Nhân sự'},{icon:'chart',label:'KPI'}];
-const TITLE={news:['Bảng tin','Thông báo & trao đổi nội bộ'],tasks:['Công việc','Giao việc & theo dõi tiến độ'],requests:['Đề xuất · Phê duyệt','Trình & duyệt đề xuất nhiều bước']};
+const SOON=[{icon:'file',label:'Văn thư'},{icon:'calendar',label:'Cuộc họp'},{icon:'box',label:'Tài sản'},{icon:'target',label:'Mục tiêu'},{icon:'chart',label:'KPI'}];
+const TITLE={news:['Bảng tin','Thông báo & trao đổi nội bộ'],tasks:['Công việc','Giao việc & theo dõi tiến độ'],requests:['Đề xuất · Phê duyệt','Trình & duyệt đề xuất nhiều bước'],hrm:['Hồ sơ nhân sự','Hồ sơ, hợp đồng, lương, quá trình công tác']};
 
 /* ========== Auth ========== */
 async function doLogin(){
@@ -348,10 +353,10 @@ async function refreshCounts(){
 
 function go(v){VIEW=v;C.q='';document.getElementById('q').value='';buildNav();
   pageTitle.textContent=TITLE[v][0];pageSub.textContent=TITLE[v][1];
-  if(v==='news')viewNews();if(v==='tasks')viewTasks();if(v==='requests')viewReqs();
+  if(v==='news')viewNews();if(v==='tasks')viewTasks();if(v==='requests')viewReqs();if(v==='hrm')viewHRM();
 }
 function onSearch(v){C.q=(v||'').toLowerCase().trim();
-  if(VIEW==='news')renderFeed();if(VIEW==='tasks')renderTasks();if(VIEW==='requests')renderReqs();}
+  if(VIEW==='news')renderFeed();if(VIEW==='tasks')renderTasks();if(VIEW==='requests')renderReqs();if(VIEW==='hrm')renderPeople();}
 const match=t=>!C.q||(t||'').toLowerCase().includes(C.q);
 
 /* ========== Modal / Drawer ========== */
@@ -584,6 +589,96 @@ async function submitReq(send){const t=curType();if(!t){toast('Chưa chọn lo�
   if(send){const s=await api('POST','/api/requests/'+j.id+'/submit');const sj=await s.json();if(!s.ok){toast(sj.error||'Lỗi');closeModal();loadReqs();return;}toast('Đã gửi '+(sj.code||''),1);}else toast('Đã lưu nháp',1);
   closeModal();loadReqs();refreshCounts();}
 async function seedType(){const r=await api('POST','/api/requests/types/seed-sample');const j=await r.json();if(!r.ok){toast(j.error||'Cần quyền quản lý loại đề xuất');return;}toast(j.created?'Đã tạo loại mẫu':'Loại mẫu đã có sẵn',1);loadReqTypes();}
+
+/* ================= HỒ SƠ NHÂN SỰ ================= */
+const WST={working:'Đang làm việc',leave:'Nghỉ chế độ',suspended:'Tạm nghỉ',left:'Đã nghỉ việc',retired:'Nghỉ hưu'};
+const STAFFT={civil_servant:'Công chức',public_employee:'Viên chức',contract:'Hợp đồng',contract_111:'HĐ 111',worker:'Người lao động',other:'Khác'};
+let HRMVIEW='list',PEOPLE=[];
+function wst(s){return WST[s]||s||'—';}
+function viewHRM(){document.getElementById('view').innerHTML=`
+  <div class="toolbar"><div class="seg">
+     <button id="hvList" class="${HRMVIEW==='list'?'on':''}" onclick="setHrmView('list')">${I('users')}Danh sách</button>
+     <button id="hvRep" class="${HRMVIEW==='report'?'on':''}" onclick="setHrmView('report')">${I('chart')}Báo cáo cơ cấu</button>
+   </div><div class="spacer"></div>
+   <button class="btn secondary sm" onclick="hrmExport()">${I('download')}Xuất trích ngang</button></div>
+  <div id="hrmbody"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>`;
+  if(HRMVIEW==='report')loadHrmReport();else loadPeople();}
+function setHrmView(v){HRMVIEW=v;const a=document.getElementById('hvList'),b=document.getElementById('hvRep');if(a)a.classList.toggle('on',v==='list');if(b)b.classList.toggle('on',v==='report');if(v==='report')loadHrmReport();else loadPeople();}
+function hrmSoon(el,code){el.innerHTML=`<div class="card empty">${I('users')}<div style="font-weight:600;color:var(--ink-soft);margin-bottom:5px">Mô-đun Hồ sơ nhân sự đang được hoàn thiện</div><div class="faint" style="max-width:440px;margin:0 auto">Giao diện đã sẵn sàng; dữ liệu sẽ hiển thị ngay khi backend HRM (Lane B đang dựng) được bật.${code?` <span class="mono">(API ${code})</span>`:''}</div></div>`;}
+async function loadPeople(){const el=document.getElementById('hrmbody');if(!el)return;
+  let r;try{r=await api('GET','/api/hrm/people');}catch(e){return hrmSoon(el);}
+  if(!r.ok)return hrmSoon(el,r.status);
+  let j;try{j=await r.json();}catch(e){return hrmSoon(el);}
+  PEOPLE=Array.isArray(j)?j:(j.people||[]);renderPeople();}
+function renderPeople(){const el=document.getElementById('hrmbody');if(!el)return;const ps=PEOPLE.filter(x=>match(x.full_name)||match(x.employee_code)||match(x.job_position_name));
+  if(!ps.length){el.innerHTML=`<div class="card empty">${I('users')}<div>${C.q?'Không tìm thấy nhân sự phù hợp':'Chưa có hồ sơ nhân sự'}</div></div>`;return;}
+  el.innerHTML=`<div class="faint" style="margin-bottom:10px">${ps.length} nhân sự</div>`+ps.map(x=>{const ce=x.contract_end;const exp=ce&&(new Date(ce)-Date.now())/86400000<=45;const stTone=x.work_status==='left'?'cancelled':((x.work_status==='working'||!x.work_status)?'done':'review');return `<div class="row" onclick="openPerson(${x.id})">
+    <div style="display:flex;gap:12px;align-items:center">${av(x.full_name,40)}
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">${esc(x.full_name||'—')}</b><span class="mono">${esc(x.employee_code||x.username||'')}</span><span class="chip ${stTone}">${wst(x.work_status)}</span></div>
+        <div class="sub" style="margin-top:4px">${x.department_name?`<span>${esc(x.department_name)}</span>`:''}${(x.title||x.position_name)?`<span>· ${esc(x.title||x.position_name)}</span>`:''}${(x.job_position_name||x.job_position)?`<span>· ${esc(x.job_position_name||x.job_position)}</span>`:''}${x.staff_type?`<span>· ${esc(STAFFT[x.staff_type]||x.staff_type)}</span>`:''}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">${ce?`<div><span class="chip ${exp?'cancelled':''}">${I('file')}HĐ đến ${dd(ce)}</span></div>`:''}${x.next_raise?`<div class="faint" style="margin-top:5px">Nâng bậc: ${dd(x.next_raise)}</div>`:''}</div>
+    </div></div>`;}).join('');
+}
+async function openPerson(uid){let r;try{r=await api('GET','/api/hrm/people/'+uid);}catch(e){return toast('Không tải được hồ sơ');}
+  if(!r.ok){toast('Không tải được hồ sơ ('+r.status+')');return;}
+  const j=await r.json();const u=j.user||{};const pf=j.profile||{};const perm=j.perm||{};
+  const kv=(k,v)=>(v||v===0)?`<div class="kv"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`:'';
+  const genKv=[
+    kv('Mã nhân sự',u.employee_code||u.username),kv('Phòng/đơn vị',j.department_name||u.department_name),
+    kv('Chức vụ',u.title||j.position_name),kv('Vị trí việc làm',(j.job_position&&j.job_position.name)||pf.job_position),
+    kv('Ngày sinh',dd(u.birth_date)),kv('Giới tính',u.gender),kv('Ngày vào làm',dd(u.joined_at)),
+    kv('Điện thoại',u.phone),kv('Email',u.email),
+    kv('Chức danh nghề nghiệp/ngạch',pf.rank_title),kv('Mã ngạch',pf.rank_code),
+    kv('Bậc',pf.salary_step),kv('Hệ số lương',pf.salary_coef),kv('Ngày hưởng bậc',dd(pf.step_date)),
+    kv('Nâng bậc dự kiến',dd(j.next_raise)),kv('Trình độ chuyên môn',pf.education_level),kv('Chuyên ngành',pf.major),
+    kv('Lý luận chính trị',pf.political_theory),kv('Dân tộc',pf.ethnicity),kv('Tôn giáo',pf.religion),
+    kv('Quê quán',pf.hometown),kv('Nơi thường trú',pf.permanent_address),
+  ].join('');
+  let sens;
+  if(perm.sensitive){sens=`<div class="sechd">${I('shield')}Thông tin nhạy cảm</div>`+[
+     kv('Số CCCD',pf.id_number),kv('Ngày cấp',dd(pf.id_issue_date)),kv('Nơi cấp',pf.id_issue_place),
+     kv('Mã số BHXH',pf.social_insurance_no),kv('Mã số thuế',pf.tax_code),
+     kv('Số tài khoản',pf.bank_account),kv('Ngân hàng',pf.bank_name)].join('');}
+  else sens=`<div class="faint" style="margin-top:14px;display:flex;gap:7px;align-items:center">${I('lock')}<span>Một số trường nhạy cảm (CCCD, BHXH, tài khoản) bị ẩn theo phân quyền.</span></div>`;
+  const listSec=(title,arr,fn)=>(arr&&arr.length)?`<div class="sechd">${title}</div>`+arr.map(fn).join(''):'';
+  const contracts=listSec('Hợp đồng',j.contracts,c=>`<div class="kv"><div class="k">${esc(c.contract_type||'HĐ')}</div><div class="v">${esc(c.contract_no||'')} · ${dd(c.start_date)}${c.end_date?' → '+dd(c.end_date):''}</div></div>`);
+  const salary=listSec('Diễn biến lương',j.salary,s=>`<div class="kv"><div class="k">${dd(s.effective_date)}</div><div class="v">${esc(s.rank_title||'')} ${s.step?('bậc '+s.step):''} ${s.coef?('· HS '+s.coef):''}</div></div>`);
+  const work=listSec('Quá trình công tác',j.work,w=>`<div class="kv"><div class="k">${dd(w.from_date)}${w.to_date?' → '+dd(w.to_date):''}</div><div class="v">${esc(w.position||'')} ${esc(w.unit||'')}</div></div>`);
+  const rewards=listSec('Khen thưởng – kỷ luật',j.rewards,x=>`<div class="kv"><div class="k">${x.kind==='discipline'?'Kỷ luật':'Khen thưởng'}</div><div class="v">${esc(x.form||'')} · ${dd(x.date)}</div></div>`);
+  const trainings=listSec('Đào tạo – bồi dưỡng',j.trainings,t=>`<div class="kv"><div class="k">${dd(t.from_date)}</div><div class="v">${esc(t.course||'')}${t.institution?(' · '+esc(t.institution)):''}</div></div>`);
+  let acts=[];
+  if(perm.manage||perm.edit_self)acts.push(`<button class="btn secondary" onclick="editPerson(${uid})">${I('edit')}Sửa thông tin</button>`);
+  if(perm.manage){acts.push(`<button class="btn sm" onclick="addContract(${uid})">${I('plus')}Hợp đồng</button>`);acts.push(`<button class="btn sm secondary" onclick="addSalary(${uid})">${I('plus')}Diễn biến lương</button>`);}
+  openDrawer(`<div class="dh"><div style="flex:1;display:flex;gap:11px;align-items:center">${av(u.full_name,44)}<div><h3>${esc(u.full_name||'—')}</h3><div class="faint" style="margin-top:3px"><span class="mono">${esc(u.employee_code||u.username||'')}</span> · ${wst(pf.work_status||u.work_status)}${perm.sensitive?` · <span style="color:var(--accent-strong)">quyền nhạy cảm</span>`:''}</div></div></div><button class="iconbtn" onclick="closeDrawer()">${I('x')}</button></div>
+    <div class="db">
+      <div class="sechd">Thông tin chung</div>${genKv||'<div class="faint">Chưa có dữ liệu hồ sơ</div>'}
+      ${sens}
+      ${contracts}${salary}${work}${rewards}${trainings}
+    </div>
+    <div class="df">${acts.join('')||'<span class="faint" style="padding:4px">Chỉ xem</span>'}</div>`);
+}
+async function editPerson(uid){const v=await ask('Sửa thông tin cơ bản',[{label:'Điện thoại'},{label:'Email'},{label:'Nơi thường trú'}],'Lưu');
+  if(!v)return;const b={};if(v[0])b.phone=v[0];if(v[1])b.email=v[1];if(v[2])b.permanent_address=v[2];
+  if(!Object.keys(b).length){toast('Không có thay đổi');return;}
+  const r=await api('PUT','/api/hrm/people/'+uid,b);const j=await r.json().catch(()=>({}));if(!r.ok){toast(j.error||'Không đủ quyền');return;}
+  toast('Đã lưu',1);closeDrawer();}
+async function addContract(uid){const v=await ask('Thêm hợp đồng',[{label:'Số hợp đồng'},{label:'Loại hợp đồng',required:true},{label:'Hiệu lực từ ngày',type:'date',required:true},{label:'Đến ngày',type:'date'}],'Thêm');
+  if(!v)return;const b={contract_no:v[0],contract_type:v[1],start_date:v[2]};if(v[3])b.end_date=v[3];
+  const r=await api('POST','/api/hrm/people/'+uid+'/contracts',b);const j=await r.json().catch(()=>({}));if(!r.ok){toast(j.error||'Lỗi');return;}toast('Đã thêm hợp đồng',1);openPerson(uid);}
+async function addSalary(uid){const v=await ask('Thêm diễn biến lương',[{label:'Ngày hưởng',type:'date',required:true},{label:'Ngạch/chức danh'},{label:'Bậc',type:'number'},{label:'Hệ số',type:'number'}],'Thêm');
+  if(!v)return;const b={effective_date:v[0]};if(v[1])b.rank_title=v[1];if(v[2]!==''&&v[2]!=null)b.step=v[2];if(v[3]!==''&&v[3]!=null)b.coef=v[3];
+  const r=await api('POST','/api/hrm/people/'+uid+'/salary',b);const j=await r.json().catch(()=>({}));if(!r.ok){toast(j.error||'Lỗi');return;}toast('Đã thêm diễn biến lương',1);openPerson(uid);}
+function hrmExport(){window.open('/api/hrm/export','_blank');}
+async function loadHrmReport(){const el=document.getElementById('hrmbody');if(!el)return;
+  let r;try{r=await api('GET','/api/hrm/reports');}catch(e){return hrmSoon(el);}
+  if(!r.ok)return hrmSoon(el,r.status);let j;try{j=await r.json();}catch(e){return hrmSoon(el);}renderHrmReport(j);}
+function renderHrmReport(j){const el=document.getElementById('hrmbody');if(!el)return;
+  const grp=(title,arr)=>`<div class="card" style="padding:15px 17px"><h4 style="font-size:13px;margin-bottom:11px">${esc(title)}</h4>${(arr||[]).length?arr.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--surface-3);font-size:13.5px"><span>${esc(x.label||'—')}</span><b>${x.value}</b></div>`).join(''):'<span class="faint">Không có</span>'}</div>`;
+  el.innerHTML=`<div class="faint" style="margin-bottom:12px">Tổng số: <b>${j.total||0}</b> nhân sự đang làm việc</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
+    ${grp('Theo phòng/đơn vị',j.by_department)}${grp('Theo chức vụ',j.by_position)}${grp('Theo loại nhân sự',j.by_staff_type)}${grp('Theo giới tính',j.by_gender)}${grp('Theo độ tuổi',j.by_age)}${grp('Theo trình độ',j.by_education)}</div>`;}
 
 /* ========== boot ========== */
 document.getElementById('artLogo').innerHTML=I('building');

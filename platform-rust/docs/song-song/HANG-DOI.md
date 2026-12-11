@@ -22,6 +22,34 @@
 > test chỉ dùng dữ liệu tổng hợp. Giữ **gating trường nhạy cảm** (CCCD/BHXH/lương/tài khoản): chỉ người có
 > ĐÚNG quyền `hrm.manage` xem/sửa — **admin `*` KHÔNG tự có**. Scope theo phòng (`canViewProfile`): người
 > thường chỉ xem hồ sơ của chính mình; trưởng phòng xem phòng mình phụ trách.
+>
+> **📋 BRIEF CHI TIẾT HRM CHO LANE B (nguồn sự thật — tự lấy, không chờ tin nhắn):**
+> - CHUẨN BỊ: `git fetch origin`; dùng WORKTREE RIÊNG để không va checkout Nền + có target/ riêng:
+>   `git worktree add ../clonebase-hrm -b module/hrm origin/main` rồi `cd ../clonebase-hrm`.
+> - NGUỒN NODE `server/modules/hrm/`: đọc `migrations.js` (DDL), `service.js` (FIELDS/USER_FIELDS/SENSITIVE/
+>   STAFF_TYPES/WORK_STATUS + hàm quyền), `routes.js` (bề mặt API), 9 tệp con positions/customfields/
+>   documents/dependents/changes/decisions/templates/catalogs/movement.
+> - **H1 — Migration `platform-core/migrations/0013_hrm.sql`:** port TOÀN BỘ bảng `hrm_*` (dialect SQLite,
+>   ÉP LF, test-apply trên BẢN SAO app.db bằng `node -e "...DatabaseSync('copy.db').exec(sql)"` trước khi
+>   commit; KHÔNG sửa migration đã áp — thêm số mới; BUMP comment `platform-core/src/migrate.rs`). Bảng:
+>   hrm_profiles, hrm_contracts, hrm_contract_types, hrm_work_history, hrm_salary_history, hrm_rewards,
+>   hrm_trainings, hrm_dependents, hrm_documents, hrm_doc_types, hrm_change_requests, hrm_decisions,
+>   hrm_custom_fields, hrm_custom_values, hrm_job_positions, hrm_leave_reasons, hrm_templates (+ bảng khác).
+> - **H2 — Service + routes LÕI `crates/platform-web/src/hrm.rs`** theo KHUÔN MẪU 5 BƯỚC (BAT-DAU-CHO-AI §5):
+>   service kiểm quyền → đăng ký per-object (hrm_contract/hrm_profile/hrm_document/hrm_change_request/
+>   hrm_decision/hrm_template) → seed_perms `hrm.manage`+`hrm.viewall` → routes MERGE (không nest), route
+>   tĩnh TRƯỚC `{id}`, đủ PUT/DELETE. Endpoint lõi: `GET /people`, `GET|PUT /people/:uid`, CRUD thẻ con
+>   (contracts/work/salary/rewards/trainings), `GET /reports`, `GET /export` (CSV), `GET|PUT /settings`,
+>   `POST /reminders/run`.
+> - **H3 (sau):** 9 tệp con + nhập Excel. Vướng → `[~ treo: lý do]`, sang mục kế.
+> - KIỂM QUYỀN 3 TẦNG sao y Node, KHÔNG nới: (a) per-request; (b) per-object scope phòng (`canViewProfile`);
+>   (c) gating trường nhạy cảm (CCCD/BHXH/mã số thuế/số tài khoản/lương) chỉ `hrm.manage` (`hasSensitive`),
+>   **admin/`*` KHÔNG tự có**; danh sách `/people` phải `stripSensitive`.
+> - SỞ HỮU TỆP: CHỈ `0013_hrm.sql` + `hrm.rs` + bump `migrate.rs`. KHÔNG đụng main.rs/.env/workspace.html/
+>   demo.html/tasks.rs/requests.rs/news.rs (Nền). Mount `main.rs` + thêm `hrm` vào `PORTED_MODULES` là của Nền.
+> - XONG: build `.\build.ps1` XANH (PowerShell, KHÔNG Bash|tail) → commit → rebase+push `module/hrm` →
+>   `[x]/[~]` mục HRM → NHẮN NỀN (phiên "Clone Base") gộp. Nếu `tests/contract/hrm` chưa chạy được thì
+>   tối thiểu prepare()-check toàn bộ SQL + boot sạch + `kiem-tuyen-gateway.mjs` sạch, ghi phần treo.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
