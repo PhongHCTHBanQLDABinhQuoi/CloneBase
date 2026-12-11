@@ -212,7 +212,8 @@ async fn main() -> anyhow::Result<()> {
         // đăng nhập + bấm thử module Bảng tin trên trình duyệt. Phục vụ cả ở `/` để tránh rơi
         // vào proxy (Node chưa chạy) khi mở trang gốc — DEMO: thực tế `/` sẽ proxy SPA Node.
         .route("/", get(landing_page))
-        .route("/app", get(demo_page));
+        .route("/app", get(workspace_page))
+        .route("/app-demo", get(demo_page));
 
     // A4: mount route Rust cho phân hệ ĐÃ bật trong PORTED_MODULES; còn lại rơi fallback → proxy Node.
     let mut app = app;
@@ -288,7 +289,13 @@ async fn landing_page() -> axum::response::Html<&'static str> {
     axum::response::Html(include_str!("../../../landing.html"))
 }
 
-/// GET /app — trang demo tĩnh (nhúng lúc build) để bấm thử API trên trình duyệt.
+/// GET /app — KHÔNG GIAN LÀM VIỆC thật (UI sản phẩm, nhúng lúc build): app-shell Base-style,
+/// feed Bảng tin, Công việc (list + bảng Kanban + drawer), Đề xuất (stepper + drawer). Nối API thật.
+async fn workspace_page() -> axum::response::Html<&'static str> {
+    axum::response::Html(include_str!("workspace.html"))
+}
+
+/// GET /app-demo — trang demo kỹ thuật cũ (nhúng lúc build) để bấm thử API thô khi cần debug.
 async fn demo_page() -> axum::response::Html<&'static str> {
     axum::response::Html(include_str!("demo.html"))
 }
