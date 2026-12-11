@@ -156,14 +156,21 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 > đã port (nhãn/trường tùy chỉnh/phụ thuộc/SLA/thông báo…). Chạy tới hết usage limit.
 
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
-- [~] **meetings** (Cuộc họp) — đang làm.
-- [ ] **booking** (Đặt phòng/tài nguyên)
-- [ ] **goals** (Mục tiêu/OKR)
-- [ ] **assets** (Tài sản)
-- [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
+- [x] **meetings** (Cuộc họp) — schema native XONG (`0010_meetings.sql`, 15 bảng mt_*).
+- [x] **booking** (Đặt phòng/tài nguyên) — schema native XONG (`0011_booking.sql`, 5 bảng bk_*).
+- [x] **goals** (Mục tiêu/OKR) — schema native XONG (`0012_goals.sql`, 8 bảng gl_* — tiền tố THẬT gl_).
+- [x] **assets** (Tài sản) — schema native XONG (`0007_assets.sql`, 13 bảng ast_* + role asset_manager).
+- [x] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base) — schema native XONG (`0008_tables.sql`, 7 bảng tbl_*).
 - [ ] **automation** (Liên kết tự động/bot)
 - [ ] **workflow** (Quy trình)
-- [ ] **delegation** (Ủy quyền — cần cho nâng cấp requests-Lark; ưu tiên nếu lane Nền yêu cầu)
+- [x] **delegation** (Ủy quyền) — schema native XONG (`0009_delegation.sql`, 1 bảng dl_delegations).
+  > 🆕 GIAO 11/12 (Lane B): 6 migration trên đã port DDL từ `server/modules/*`, test-apply OK trên bản sao
+  > app.db, áp tuần tự không xung đột (49 bảng), build platform-web XANH, gateway bật đủ 6 module boot sạch
+  > → app.db thật đã có 49 bảng (sqlx ghi migration 7-12), **hết "no such table"** (401 auth, route native).
+  > `kiem-tuyen-gateway` sạch (0 nuốt nhầm, 0 405). Push nhánh **`module/schema-native`** (`335378e`).
+  > **CHỜ NỀN GỘP:** merge 6 file `.sql` + bump `migrate.rs` + thêm `assets,tables,delegation,meetings,booking,goals`
+  > vào `PORTED_MODULES` của `.env`/main. `tests/contract/<m>` qua cổng CHƯA chạy (cần Node tham chiếu + phiên
+  > đăng nhập + handler route là của Nền).
 - [ ] **timeoff** (Nghỉ phép) · **attendance** (Chấm công)
 - [ ] **drive** (Tệp) · **esign** (Ký số) · **chat** (Tin nhắn)
 - [ ] **kpi** · **dashboard** · **portal** · **onboarding** · **training** · **recruit** · **docs** (Văn thư NĐ30)
