@@ -126,6 +126,25 @@
 > Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
 > **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
 
+> **✅ esign (Lane B, 11/12) — backend Rust xong, CHỜ NỀN MOUNT:** nhánh `module/esign` — `0027_esign.sql` (7 bảng `esign_*`,
+> 0019 CHỪA TRỐNG VĨNH VIỄN không dùng) + `esign.rs` (+ `esign/tests.rs`, 4 test đạt: vòng đời ký tuần tự, từ chối/thu hồi,
+> danh sách theo hộp vai trò, PDF/sha256). Kiểm quyền 2 lớp (`esign.use`/`esign.view_all` + per-object người trình/người ký/
+> theo dõi); KHÓA XÓA: không có route xóa hồ sơ (chỉ "thu hồi" đổi trạng thái), `can_attach` của cả 2 thực thể LUÔN false
+> (kể cả admin). **Nền cần:** `mod esign;` + `esign::seed_perms(&db)` + `.merge(esign::routes_with(EsignService::new(db, upload_dir)))`
+> + đăng ký `EsignDocEntity`/`EsignSigEntity`; thêm dep `base64 = "0.22.1"` + `sha2 = "0.11.3"` vào `platform-web/Cargo.toml`
+> (đã thêm trong nhánh này). Chưa thêm `esign` vào PORTED_MODULES.
+> **NỢ KỸ THUẬT LỚN:** chưa có thư viện PDF/ảnh trong Rust — `sign`/`approve`/`finalize` chạy đúng máy trạng thái nhưng
+> COPY NGUYÊN byte PDF cũ (không đóng dấu chữ ký/chữ/trang xác nhận cuối/QR), trả `stamped:false` + cảnh báo rõ. `inspect_pdf`
+> chỉ ước lượng số trang (đếm `/Type/Page`). Chưa port: ký hàng loạt, bước "Cấp số, ngày ban hành" (cần module Văn bản),
+> mẫu hiển thị chữ ký cá nhân, biên bản ký PDF, nhà cung cấp CA, SLA nhắc/quá hạn theo lịch (cần scheduler), bàn giao người ký.
+>
+> **⚠️ LỖI PHÁT HIỆN (không thuộc esign — ghi lại cho lane workflow/Nền):** `workflow::routes()` trong
+> `crates/platform-web/src/workflow.rs` KHÔNG `.layer(Extension(workflow_svc))` — biến `workflow_svc` ở `main.rs` chỉ dùng để
+> đăng ký entity, không bao giờ được gắn vào router. Mọi handler dùng `Extension<WorkflowService>` (VD `job_list`,
+> `GET /api/workflow/jobs`) sẽ LUÔN 500 (Axum `Extension` thiếu ⇒ 500), **kể cả khi đã đăng nhập** — không riêng trường hợp
+> chưa đăng nhập. Sửa: thêm `.layer(Extension(workflow_svc))` vào cuối `workflow::routes()` (nhận `svc` làm tham số) hoặc
+> đổi `main.rs` gọi `workflow::routes_with(workflow_svc)`.
+
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
 - ✅ **Gateway Rust `:8080` sống** — landing `/` + trang login `/app` render đúng; `/health`=200.
