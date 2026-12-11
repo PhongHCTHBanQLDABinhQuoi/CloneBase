@@ -691,7 +691,21 @@ function viewDocs(){document.getElementById('view').innerHTML=`
   <div class="toolbar"><div class="seg">
     <button id="dvIn" class="on" onclick="setDocsView('in')">Văn bản đến</button>
     <button id="dvOut" onclick="setDocsView('out')">Văn bản đi</button>
-  </div></div><div id="docsbody"></div>`;setDocsView(DOCVIEW);}
+  </div><button class="btn sm" style="margin-left:auto" onclick="docAdd()">${I('plus')}Vào sổ</button></div><div id="docsbody"></div>`;setDocsView(DOCVIEW);}
+function docAdd(){if(DOCVIEW==='in')addDocIn();else toast('Soạn văn bản đi đang hoàn thiện');}
+async function addDocIn(){const v=await ask('Vào sổ văn bản đến',[
+  {label:'Ngày đến',type:'date',required:true},
+  {label:'Cơ quan ban hành',required:true},
+  {label:'Trích yếu',required:true},
+  {label:'Số, ký hiệu'},
+  {label:'Ngày văn bản',type:'date'},
+  {label:'Hạn xử lý',type:'date'},
+  {label:'Ghi chú'}],'Vào sổ');
+  if(!v)return;const b={received_date:v[0],issuer:v[1],summary:v[2]};
+  if(v[3])b.symbol=v[3];if(v[4])b.doc_date=v[4];if(v[5])b.due_date=v[5];if(v[6])b.note=v[6];
+  const r=await api('POST','/api/docs/incoming',b);const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast(j.error||'Không vào sổ được ('+r.status+')');return;}
+  toast('Đã vào sổ văn bản đến',1);loadDocsIn();}
 function setDocsView(v){DOCVIEW=v;const a=document.getElementById('dvIn'),b=document.getElementById('dvOut');if(a)a.classList.toggle('on',v==='in');if(b)b.classList.toggle('on',v==='out');if(v==='in')loadDocsIn();else loadDocsOut();}
 function docsSoon(el,code){el.innerHTML=`<div class="card empty">${I('file')}<div style="font-weight:600;color:var(--ink-soft);margin-bottom:5px">Mô-đun Văn thư đang hoàn thiện</div><div class="faint" style="max-width:460px;margin:0 auto">Backend Văn bản – Văn thư (NĐ30) đã gắn vào cổng; nếu chưa thấy dữ liệu thì phân hệ đang bật dần hoặc tuyến còn qua proxy Node.${code?` <span class="mono">(API ${code})</span>`:''}</div></div>`;}
 async function loadDocsIn(){const el=document.getElementById('docsbody');if(!el)return;let r;try{r=await api('GET','/api/docs/incoming');}catch(e){return docsSoon(el);}if(!r.ok)return docsSoon(el,r.status);let j;try{j=await r.json();}catch(e){return docsSoon(el);}DIN=Array.isArray(j)?j:(j.items||j.incoming||j.docs||[]);renderDocsIn();}
