@@ -121,6 +121,24 @@
 > | training (Đào tạo) | `D:\code banqlda\clonebase-training` | `module/training` | `0026_training.sql` | `server/modules/training/` |
 >
 > Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
+
+**[xong — onboarding, 2026-12-11]** Đã đẩy nhánh `module/onboarding` (commit `4445fff`): migration
+`0025_onboarding.sql` (6 bảng `ob_*`, gộp `002_self_steps` vào CREATE) + `crates/platform-web/src/onboarding.rs`
+(~25 route: meta/settings/probation.run, templates CRUD+items+copy+reorder+preview, processes
+list/counts/create/get/update/cancel/add-item, items update/done/skip/reopen, tự-phục-vụ start/ack/form) +
+`seed_perms`/`seed_templates` (2 mẫu mặc định ONBOARD/OFFBOARD khớp `seed.js`). Quyền 2 lớp: `can_view`/
+`can_manage_process` (per-object) trên nền `onboarding.manage` (per-request). Gọi `TaskService::create` để giao
+việc theo đầu mục (mẫu `assets_moves.rs`/`meetings.rs`). `.\build.ps1 check -p platform-web` xanh — KHÔNG đụng
+`main.rs`/`.env`/`workspace.html`.
+
+Còn cần Lane Nền: thêm `mod onboarding;` + gọi `onboarding::seed_perms(&db)`/`onboarding::seed_templates(&db)`
+lúc khởi động + `.merge(onboarding::routes())` + thêm `onboarding` vào `PORTED_MODULES` khi đạt gate (contract
+test module onboarding, nếu có, 100% qua cổng).
+
+TODO còn lại (đã ghi rõ trong code bằng comment TODO): (1) đồng bộ đầu mục↔trạng thái công việc chỉ chạy qua
+`reconcile()` khi mở quy trình — chưa có event bus `task.status` nội bộ Rust; (2) đầu mục `form` (biểu mẫu →
+đề xuất đổi hồ sơ HRM) trả lỗi "chưa sẵn sàng" vì `hrm.rs` chưa có hàm tương đương `createChangeRequest`; (3)
+CSV export `GET /processes` chưa port.
 > **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
