@@ -55,7 +55,7 @@
 >
 > | Module | Phiên | Worktree | Nhánh | Migration |
 > |---|---|---|---|---|
-> | hrm (Hồ sơ nhân sự) | hrm-backend | `D:\code banqlda\clonebase-hrm` | `module/hrm` | `0013_hrm.sql` |
+> | hrm (Hồ sơ nhân sự) ✅ **ĐÃ GỘP** | hrm-backend | `D:\code banqlda\clonebase-hrm` | `module/hrm` | `0013_hrm.sql` (merge `dea570d`) |
 > | docs (Văn thư NĐ30) | port-docs | `D:\code banqlda\clonebase-docs` | `module/docs` | `0014_docs.sql` |
 > | drive (Tệp) | port-drive | `D:\code banqlda\clonebase-drive` | `module/drive` | `0015_drive.sql` |
 > | chat (Tin nhắn) | terminal | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
@@ -68,6 +68,25 @@
 > `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi terminal đạt gate và nhắn. ⛔ clonebase-d2 / phiên
 > schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
 > (automation/workflow/…).
+
+## ✅ CẬP NHẬT 11/12 (Nền "Clone Base") — GỘP HRM + QUY TẮC THỨ TỰ MIGRATION
+> **GỘP HRM:** `module/hrm` đã merge vào `main` (commit `dea570d`): `main.rs` mount `/api/hrm/*`, đăng ký
+> per-object `hrm_contract`/`hrm_profile`, `PORTED_MODULES += hrm`. Boot-test trên BẢN SAO `app.db` cổng 8099:
+> migration **0013 áp sạch**, mount OK, `/health`=200. UI HRM đã sẵn trong `workspace.html`. ⇒ `module/hrm`
+> KHÓA, các lane KHÔNG đụng nữa.
+>
+> **⚠️ QUY TẮC THỨ TỰ MIGRATION (sqlx áp TĂNG DẦN và TỪ CHỐI số nhỏ hơn số đã áp vào DB):** Nền chỉ gộp
+> migration vào `app.db` thật theo **ĐÚNG THỨ TỰ SỐ, LIỀN MẠCH**. Đã áp tới **0013**. ⇒ gộp kế tiếp phải là
+> **0014 (docs)** → 0015 (drive) → 0016 (chat) → … Nếu nhánh số cao xong trước nhánh số thấp, Nền **GIỮ** nhánh
+> đó và **CHỜ** nhánh số thấp xong rồi gộp một lượt theo thứ tự. (Hiện: `module/chat` 0016 ĐÃ push nhưng **CHỜ**
+> `module/drive` 0015.) Terminal cứ làm xong phần mình + push; việc xếp thứ tự ÁP là của Nền.
+>
+> **Trạng thái nhánh (11/12):** `module/docs` 0014 ✅ push xong (sẵn gộp kế) · `module/chat` 0016 ✅ push (chờ 0015) ·
+> `module/drive` 0015, `module/timeoff` 0017, `module/attendance` 0018, `module/esign` 0019 → đang chạy.
+>
+> **Số migration CỐ ĐỊNH module kế (đừng tự chọn):** 0020 automation · 0021 workflow · 0022 kpi · 0023 dashboard ·
+> 0024 portal · 0025 onboarding · 0026 training · 0027 recruit · 0028 survey · 0029 calendar. ⛔ Module PII
+> (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
