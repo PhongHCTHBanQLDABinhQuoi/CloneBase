@@ -21,6 +21,16 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/@primeuix')) return 'primeuix-theme';
+          if (id.includes('node_modules/primevue')) return 'primevue-ui';
+          if (id.includes('node_modules/vue') || id.includes('node_modules/pinia')) return 'vue-vendor';
+          return undefined;
+        }
+      }
+    }
   }
 });

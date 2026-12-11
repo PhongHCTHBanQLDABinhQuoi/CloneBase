@@ -1,16 +1,23 @@
 <template>
-  <button
+  <Button
     :type="type"
-    :class="['btn', variant, size, { block }]"
+    :severity="mappedSeverity"
+    :variant="mappedVariant"
+    :size="size === 'sm' ? 'small' : undefined"
     :disabled="disabled || loading"
+    :loading="loading"
+    :class="['bql-btn', `v-${variant}`, { 'w-full': block }]"
     @click="$emit('click', $event)"
   >
     <slot />
-  </button>
+  </Button>
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+import Button from 'primevue/button';
+
+const props = defineProps({
   type: { type: String, default: 'button' },
   variant: { type: String, default: 'accent' }, // accent | secondary | ghost | ok | warn | danger
   size: { type: String, default: 'md' }, // md | sm
@@ -20,82 +27,77 @@ defineProps({
 });
 
 defineEmits(['click']);
+
+const mappedSeverity = computed(() => {
+  if (props.variant === 'secondary') return 'secondary';
+  if (props.variant === 'ghost') return 'secondary';
+  if (props.variant === 'ok') return 'success';
+  if (props.variant === 'warn') return 'warn';
+  if (props.variant === 'danger') return 'danger';
+  return undefined; // primary (accent teal #0369a1)
+});
+
+const mappedVariant = computed(() => {
+  if (props.variant === 'secondary') return 'outlined';
+  if (props.variant === 'ghost') return 'text';
+  return undefined;
+});
 </script>
 
 <style scoped>
-.btn {
+.bql-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border-radius: var(--r-sm);
-  padding: 8px 15px;
   min-height: 36px;
+  padding: 7px 14px;
   font-size: 13.5px;
   font-weight: 600;
-  cursor: pointer;
   white-space: nowrap;
-  border: 1px solid transparent;
-  transition: filter 0.14s, background 0.14s, box-shadow 0.14s, transform 0.06s;
+  cursor: pointer;
 }
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.btn.sm {
+.bql-btn.p-button-sm,
+.bql-btn.p-button-small {
   min-height: 32px;
   padding: 5px 11px;
   font-size: 12.5px;
 }
-.btn.block {
+.bql-btn.w-full {
   width: 100%;
 }
-.btn.accent {
+.bql-btn.v-accent {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-ink);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(3, 105, 161, 0.18);
 }
-.btn.accent:hover:not(:disabled) {
-  background: var(--accent-strong);
-  box-shadow: 0 4px 12px rgba(3, 105, 161, 0.25);
+.bql-btn.v-accent:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  box-shadow: 0 4px 12px rgba(3, 105, 161, 0.24);
 }
-.btn.secondary {
+.bql-btn.v-secondary {
   background: var(--surface);
-  color: var(--accent-strong);
   border-color: var(--border-strong);
+  color: var(--ink);
 }
-.btn.secondary:hover:not(:disabled) {
-  background: var(--surface-2);
-  box-shadow: var(--sh-1);
+.bql-btn.v-secondary:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--ink-faint);
+  color: var(--ink);
 }
-.btn.ghost {
+.bql-btn.v-ghost {
   background: transparent;
+  border-color: transparent;
   color: var(--ink-soft);
 }
-.btn.ghost:hover:not(:disabled) {
+.bql-btn.v-ghost:hover:not(:disabled) {
   background: var(--surface-3);
   color: var(--ink);
 }
-.btn.ok {
-  background: var(--ok);
-  border-color: var(--ok);
-  color: #ffffff;
-}
-.btn.warn {
-  background: var(--warn);
-  border-color: var(--warn);
-  color: #ffffff;
-}
-.btn.danger {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #ffffff;
-}
 @media (max-width: 768px) {
-  .btn {
+  .bql-btn {
     min-height: 44px;
   }
 }

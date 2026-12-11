@@ -1,33 +1,92 @@
 <template>
   <div class="app-shell">
+    <!-- Sidebar cố định trên desktop >= 1024px -->
     <aside class="sidebar">
       <div class="brand">
         <span class="logo">
-          <AppIcon name="building" :size="20" />
+          <AppIcon name="building" :size="19" />
         </span>
         <div class="brand-txt">
           <b>BQL Platform</b>
-          <small>Không gian làm việc (/ui)</small>
+          <small>Ban QLDA ĐTXD P. Bình Quới</small>
         </div>
       </div>
       <SideNav :badges="badges" />
       <div class="side-foot">
-        Nền tảng <b>Rust · Axum</b><br />
-        Phân quyền 2 lớp per-object
+        <div class="foot-row">
+          <AppIcon name="shield" :size="14" />
+          <span>Rust · Axum · RBAC 2 lớp</span>
+        </div>
       </div>
     </aside>
 
+    <!-- Ngăn điều hướng trên tablet/mobile < 1024px -->
+    <Drawer
+      v-model:visible="mobileNavOpen"
+      position="left"
+      :show-close-icon="false"
+      class="mobile-nav-drawer"
+      :style="{ width: '276px', maxWidth: '86vw' }"
+    >
+      <div class="drawer-nav-wrap">
+        <div class="brand drawer-brand">
+          <span class="logo">
+            <AppIcon name="building" :size="19" />
+          </span>
+          <div class="brand-txt">
+            <b>BQL Platform</b>
+            <small>Ban QLDA ĐTXD P. Bình Quới</small>
+          </div>
+          <button
+            type="button"
+            class="drawer-close"
+            aria-label="Đóng thanh điều hướng"
+            @click="mobileNavOpen = false"
+          >
+            <AppIcon name="x" :size="18" />
+          </button>
+        </div>
+        <SideNav :badges="badges" @navigate="mobileNavOpen = false" />
+      </div>
+    </Drawer>
+
     <div class="app-content">
       <header class="topbar">
-        <div class="tt">
-          <div class="tb-title">{{ currentTitle }}</div>
-          <div class="tb-sub">{{ currentSub }}</div>
+        <div class="tb-left">
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            aria-label="Mở danh mục phân hệ"
+            @click="mobileNavOpen = true"
+          >
+            <AppIcon name="menu" :size="20" />
+          </button>
+          <div class="tt">
+            <div class="tb-title">{{ currentTitle }}</div>
+            <div class="tb-sub">{{ currentSub }}</div>
+          </div>
         </div>
+
         <div class="tb-right">
-          <a class="legacy-link" href="/app" title="Mở giao diện HTML hiện tại">Bản /app cũ</a>
+          <a class="legacy-link" href="/app" title="Mở giao diện HTML cũ (/app)">
+            <span>Bản /app</span>
+            <AppIcon name="external" :size="13" />
+          </a>
+
+          <button
+            type="button"
+            class="icon-btn"
+            :aria-label="themeStore.theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'"
+            :title="themeStore.theme === 'dark' ? 'Chế độ Sáng' : 'Chế độ Tối'"
+            @click="themeStore.toggle()"
+          >
+            <AppIcon :name="themeStore.theme === 'dark' ? 'sun' : 'moon'" :size="18" />
+          </button>
+
           <button type="button" class="icon-btn" aria-label="Thông báo" @click="onNotif">
             <AppIcon name="bell" :size="18" />
           </button>
+
           <div class="user-chip">
             <span class="avatar">{{ initials }}</span>
             <div class="user-meta">
@@ -35,15 +94,19 @@
               <div class="user-role">{{ roleLabel }}</div>
             </div>
           </div>
+
           <BaseButton variant="ghost" size="sm" @click="askLogout = true">
             <AppIcon name="logout" :size="15" />
-            <span>Thoát</span>
+            <span class="logout-lbl">Thoát</span>
           </BaseButton>
         </div>
       </header>
 
       <div v-if="auth.previewMode" class="preview-banner">
-        <strong>CHẾ ĐỘ XEM MẪU GIAO DIỆN:</strong> Đang hiển thị dữ liệu giả lập non-PII vì mở qua <code>?preview=sample</code> (không kết nối backend thật).
+        <AppIcon name="alert" :size="15" />
+        <span>
+          <strong>Chế độ xem mẫu phi-PII:</strong> Đang hiển thị dữ liệu giả lập qua <code>?preview=sample</code> (không kết nối dữ liệu vận hành).
+        </span>
       </div>
 
       <main class="main-area">
@@ -51,7 +114,7 @@
       </main>
     </div>
 
-    <BaseModal :open="askLogout" title="Đăng xuất khỏi hệ thống" @close="askLogout = false">
+    <BaseModal :open="askLogout" title="Đăng xuất khỏi hệ thống" width="420px" @close="askLogout = false">
       <p style="margin: 0; color: var(--ink-soft)">Bạn có muốn kết thúc phiên làm việc hiện tại?</p>
       <template #footer>
         <BaseButton variant="ghost" @click="askLogout = false">Ở lại</BaseButton>
@@ -64,7 +127,9 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import Drawer from 'primevue/drawer';
 import { useAuthStore } from '@/stores/auth';
+import { useThemeStore } from '@/stores/theme';
 import { useToastStore } from '@/stores/toast';
 import { api } from '@/api/client';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -75,9 +140,11 @@ import SideNav from './SideNav.vue';
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const themeStore = useThemeStore();
 const toast = useToastStore();
 
 const askLogout = ref(false);
+const mobileNavOpen = ref(false);
 const badges = ref({ timeoff: 0, tasks: 0, requests: 0 });
 
 const currentTitle = computed(() => route.meta?.title || 'Không gian làm việc');
@@ -128,11 +195,13 @@ onMounted(async () => {
 .app-shell {
   display: flex;
   min-height: 100vh;
+  background: var(--bg);
 }
 .sidebar {
-  width: 244px;
+  width: 252px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, var(--brand), var(--brand-2));
+  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-2) 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--brand-muted);
   display: flex;
   flex-direction: column;
@@ -144,36 +213,50 @@ onMounted(async () => {
   display: flex;
   gap: 11px;
   align-items: center;
-  padding: 16px 18px;
+  padding: 16px 16px 14px;
   color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .brand .logo {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--accent);
+  background: #0369a1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
+.brand-txt {
+  min-width: 0;
+  flex: 1;
+}
 .brand-txt b {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   display: block;
+  letter-spacing: -0.01em;
 }
 .brand-txt small {
   color: var(--brand-faint);
   font-size: 11px;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .side-foot {
   padding: 12px 16px;
-  font-size: 11px;
-  color: #5b6880;
+  font-size: 11.5px;
+  color: #94a3b8;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-.side-foot b {
-  color: #8fa0bb;
+.foot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .app-content {
   flex: 1;
@@ -184,65 +267,104 @@ onMounted(async () => {
 .topbar {
   height: 60px;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--topbar-bg);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 22px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px;
   position: sticky;
   top: 0;
   z-index: 20;
 }
+.tb-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.mobile-menu-btn {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  place-items: center;
+  flex-shrink: 0;
+}
+.tt {
+  min-width: 0;
+}
 .tb-title {
-  font-size: 17px;
+  font-size: 15.5px;
   font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tb-sub {
   font-size: 12px;
   color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tb-right {
-  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .legacy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--accent);
-  padding: 5px 10px;
+  color: var(--ink-soft);
+  padding: 6px 11px;
   border-radius: var(--r-sm);
   border: 1px solid var(--border);
-  background: var(--surface-2);
+  background: var(--surface);
+  transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast);
 }
 .legacy-link:hover {
   border-color: var(--accent);
+  color: var(--accent-strong);
 }
 .icon-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--ink-soft);
   display: grid;
   place-items: center;
-  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
 }
 .icon-btn:hover {
   background: var(--surface-3);
+  color: var(--ink);
+  border-color: var(--border-strong);
 }
 .user-chip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  padding: 3px 8px 3px 4px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 .avatar {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--r-pill);
   background: var(--accent);
   color: #ffffff;
@@ -250,12 +372,13 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 11.5px;
 }
 .user-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.2;
+  color: var(--ink);
 }
 .user-role {
   font-size: 11px;
@@ -263,42 +386,78 @@ onMounted(async () => {
 }
 .preview-banner {
   background: var(--warn-soft);
-  border-bottom: 1px solid var(--warn);
-  color: var(--ink);
-  padding: 8px 22px;
+  border-bottom: 1px solid var(--warn-border);
+  color: var(--warn);
+  padding: 9px 24px;
   font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .main-area {
-  padding: 22px;
+  padding: 24px 28px 36px;
   width: 100%;
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
 }
+.drawer-nav-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-2) 100%);
+  color: var(--brand-muted);
+}
+.drawer-close {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: #e2e8f0;
+  display: grid;
+  place-items: center;
+}
 
-@media (max-width: 860px) {
-  .app-shell {
-    flex-direction: column;
-  }
+@media (max-width: 1023px) {
   .sidebar {
-    width: 100%;
-    height: auto;
-    position: static;
-  }
-  .side-foot,
-  .brand-txt,
-  .user-meta,
-  .legacy-link {
     display: none;
+  }
+  .mobile-menu-btn {
+    display: grid;
   }
   .topbar {
     padding: 0 14px;
+  }
+  .main-area {
+    padding: 18px 16px 28px;
+  }
+  .preview-banner {
+    padding: 9px 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .tb-sub,
+  .user-meta,
+  .legacy-link,
+  .logout-lbl {
+    display: none;
+  }
+  .user-chip {
+    padding: 3px;
   }
   .icon-btn {
     min-width: 44px;
     min-height: 44px;
   }
-  .main-area {
-    padding: 16px;
-  }
+}
+</style>
+
+<style>
+.mobile-nav-drawer .p-drawer-header {
+  display: none !important;
+}
+.mobile-nav-drawer .p-drawer-content {
+  padding: 0 !important;
 }
 </style>

@@ -11,15 +11,19 @@ html, body {
 body {
   font-family: var(--font);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1, h2, h3, h4 {
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--ink);
 }
 
 a {
@@ -33,11 +37,20 @@ button, input, select, textarea {
   color: inherit;
 }
 
+button, a[href], select, [role="button"], [role="tab"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+[tabindex]:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -46,23 +59,26 @@ svg {
   display: block;
 }
 
+/* Type scale & utilities */
 .muted { color: var(--ink-soft); }
 .faint { color: var(--ink-faint); font-size: 12.5px; }
 .mono { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
 .tabular { font-variant-numeric: tabular-nums; }
 .table-wrap { overflow-x: auto; width: 100%; }
 
+/* Form fields */
 .field-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
 .field-group label {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ink-soft);
   font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .field-input,
@@ -74,7 +90,13 @@ svg {
   border-radius: var(--r-sm);
   background: var(--surface);
   color: var(--ink);
-  transition: border-color 0.14s, box-shadow 0.14s;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+}
+
+.field-input:hover,
+.field-select:hover,
+.field-textarea:hover {
+  border-color: var(--ink-faint);
 }
 
 .field-input:focus,
@@ -86,7 +108,7 @@ svg {
 }
 
 .field-textarea {
-  min-height: 82px;
+  min-height: 88px;
   resize: vertical;
 }
 
@@ -97,10 +119,10 @@ svg {
 }
 
 .error-banner {
-  padding: 12px 16px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--danger);
-  border-left-width: 4px;
+  padding: 13px 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--danger-border);
+  border-left: 4px solid var(--danger);
   background: var(--danger-soft);
   color: var(--danger);
   display: flex;
@@ -108,6 +130,140 @@ svg {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* PrimeVue Aura refinement (clean Linear/Stripe hairline polish & crisp Light/Dark contrast) */
+.p-component {
+  font-family: var(--font);
+}
+
+.p-inputtext,
+.p-textarea,
+.p-select {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--border-strong) !important;
+  border-radius: var(--r-sm) !important;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+}
+
+.app-dark .p-inputtext,
+.app-dark .p-textarea,
+.app-dark .p-select {
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+  border-color: var(--border-strong) !important;
+}
+
+.p-inputtext::placeholder,
+.p-textarea::placeholder {
+  color: var(--ink-faint) !important;
+}
+
+.p-select-label {
+  color: var(--ink) !important;
+}
+
+.p-select-overlay {
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: var(--sh-2) !important;
+  border-radius: var(--r) !important;
+}
+
+.p-select-option {
+  color: var(--ink) !important;
+}
+
+.p-select-option:hover,
+.p-select-option.p-focus {
+  background: var(--surface-3) !important;
+}
+
+.p-select-option.p-select-option-selected {
+  background: var(--accent-soft) !important;
+  color: var(--accent-strong) !important;
+}
+
+.p-button {
+  font-weight: 600;
+  border-radius: var(--r-sm);
+  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+}
+
+.p-dialog {
+  border-radius: var(--r-lg) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--sh-3) !important;
+  background: var(--surface) !important;
+}
+
+.p-dialog-header {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px !important;
+}
+
+.p-dialog-title {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+
+.p-dialog-content {
+  padding: 18px 20px !important;
+}
+
+.p-dialog-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 12px 20px !important;
+}
+
+.p-drawer {
+  background: var(--surface) !important;
+  border-left: 1px solid var(--border) !important;
+  box-shadow: var(--sh-3) !important;
+}
+
+.p-drawer-header {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px !important;
+}
+
+.p-drawer-content {
+  padding: 18px 20px !important;
+}
+
+.p-drawer-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 12px 20px !important;
+}
+
+.p-datatable .p-datatable-thead > tr > th {
+  background: var(--surface-2) !important;
+  color: var(--ink-soft) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 11px 14px !important;
+}
+
+.p-datatable .p-datatable-tbody > tr {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  transition: background var(--t-fast);
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  border-bottom: 1px solid var(--border) !important;
+  padding: 12px 14px !important;
+  font-size: 13.5px;
+}
+
+.p-datatable.p-datatable-hoverable .p-datatable-tbody > tr:hover {
+  background: var(--row-hover) !important;
 }
 
 @media (max-width: 768px) {
@@ -124,5 +280,6 @@ svg {
   *, *::before, *::after {
     transition: none !important;
     animation: none !important;
+    scroll-behavior: auto !important;
   }
 }

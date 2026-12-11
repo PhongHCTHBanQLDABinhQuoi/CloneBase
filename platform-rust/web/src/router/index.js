@@ -1,9 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
-import LoginView from '@/views/LoginView.vue';
-import TimeoffView from '@/views/TimeoffView.vue';
-import AttendanceView from '@/views/AttendanceView.vue';
-import ModuleShellView from '@/views/ModuleShellView.vue';
+
+const LoginView = () => import('@/views/LoginView.vue');
+const TimeoffView = () => import('@/views/TimeoffView.vue');
+const AttendanceView = () => import('@/views/AttendanceView.vue');
+const ModuleShellView = () => import('@/views/ModuleShellView.vue');
 
 const shellModules = [
   ['news', 'Bảng tin', 'Thông báo & trao đổi nội bộ', 'newspaper'],

@@ -6,7 +6,7 @@
       badge="attendance"
     >
       <template #actions>
-        <BaseButton variant="secondary" size="sm" @click="loadAll">
+        <BaseButton variant="secondary" size="sm" :loading="loading" @click="loadAll">
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
@@ -17,8 +17,6 @@
       </template>
     </PageHeader>
 
-    <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục chấm công" />
-
     <div class="stat-grid">
       <StatTile label="Trạng thái hôm nay" :value="todayStatusText" icon="clock" tone="accent" :hint="todayData?.shift_name || 'Ca hành chính'" />
       <StatTile label="Giờ vào / Giờ ra" :value="inOutText" icon="check" tone="ok" hint="Dữ liệu trong ngày" />
@@ -26,14 +24,22 @@
       <StatTile label="Công tháng hiện tại" :value="monthWorkText" icon="chart" tone="info" hint="Tổng hợp theo kỳ" />
     </div>
 
+    <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục chấm công" />
+
+    <div v-if="loadError" class="error-banner" role="alert" style="margin-bottom: 16px">
+      <span><strong>Không tải được dữ liệu chấm công:</strong> {{ loadError }}</span>
+      <BaseButton variant="secondary" size="sm" @click="loadAll">Thử lại</BaseButton>
+    </div>
+
     <!-- Tab 1: Hôm nay & Chấm công -->
     <template v-if="activeTab === 'today'">
-      <div class="att-grid">
+      <SkeletonBlock v-if="loading" :count="2" :height="120" />
+      <div v-else class="att-grid">
         <BaseCard>
           <div class="card-top">
             <div>
               <h3 class="sec-h">Bảng chấm công hôm nay</h3>
-              <p class="faint">Ghi nhận trực tiếp qua máy chủ Rust (<code>POST /api/attendance/punch</code>)</p>
+              <p class="faint" style="margin: 3px 0 0">Ghi nhận trực tiếp qua máy chủ Rust (<code>POST /api/attendance/punch</code>)</p>
             </div>
             <StatusChip :tone="todayData?.checked_in ? 'done' : 'review'">
               {{ todayData?.checked_in ? 'Đã chấm công' : 'Chưa chấm công' }}
@@ -42,7 +48,7 @@
           <div class="punch-row">
             <div>
               <div class="faint">Ca áp dụng</div>
-              <strong>{{ todayData?.shift_name || 'Ca hành chính chuẩn (07:30 – 17:00)' }}</strong>
+              <strong style="display: block; margin-top: 2px">{{ todayData?.shift_name || 'Ca hành chính chuẩn (07:30 – 17:00)' }}</strong>
             </div>
             <BaseButton :loading="punching" @click="doPunch">
               <AppIcon name="clock" :size="16" />
@@ -53,10 +59,18 @@
 
         <BaseCard>
           <div class="card-top">
-            <h3 class="sec-h">Giải trình / Bổ sung công nhanh</h3>
-            <BaseButton variant="secondary" size="sm" @click="corrModalOpen = true">+ Gửi đề xuất</BaseButton>
+            <div>
+              <h3 class="sec-h">Giải trình / Bổ sung công nhanh</h3>
+              <p class="faint" style="margin: 3px 0 0">Bổ sung khi quên chấm hoặc đi công tác hiện trường</p>
+            </div>
+            <BaseButton variant="secondary" size="sm" @click="corrModalOpen = true">
+              <AppIcon name="plus" :size="14" />
+              <span>Gửi đề xuất</span>
+            </BaseButton>
           </div>
-          <p class="muted" style="margin: 0">Khi quên chấm công hoặc có chênh lệch giờ vào/ra, gửi đề xuất bổ sung công để cấp quản lý xác nhận trước kỳ khóa bảng công.</p>
+          <p class="muted" style="margin: 0; font-size: 13.5px">
+            Đề xuất bổ sung công sau khi gửi sẽ chuyển tới người phụ trách xác nhận trước kỳ khóa bảng công hàng tháng.
+          </p>
         </BaseCard>
       </div>
     </template>
@@ -64,12 +78,12 @@
     <!-- Tab 2: Lịch sử chấm công cá nhân -->
     <template v-else-if="activeTab === 'punches'">
       <FilterBar v-model="search" placeholder="Tìm theo ngày, nguồn chấm công, ghi chú..." />
-      <div v-if="loadError" class="error-banner" role="alert">
-        <span><strong>Lỗi tải lịch sử chấm công:</strong> {{ loadError }}</span>
-        <BaseButton variant="secondary" size="sm" @click="loadAll">Thử lại</BaseButton>
-      </div>
-      <SkeletonBlock v-else-if="loading" :count="3" :height="56" />
-      <EmptyState v-else-if="!filteredPunches.length" icon="clock" title="Chưa có lượt chấm công nào" description="Dữ liệu chấm công cá nhân trong kỳ sẽ xuất hiện tại đây." />
+      <SkeletonBlock v-if="loading" :count="3" :height="56" />
+      <EmptyState v-else-if="!filteredPunches.length" icon="clock" title="Chưa có lượt chấm công nào" description="Dữ liệu chấm công cá nhân trong kỳ sẽ xuất hiện tại đây.">
+        <template v-if="search" #action>
+          <BaseButton variant="secondary" size="sm" @click="search = ''">Xóa tìm kiếm</BaseButton>
+        </template>
+      </EmptyState>
       <DataTable v-else :columns="punchCols" :rows="filteredPunches" :clickable="false">
         <template #cell-ts="{ value }"><span class="mono">{{ formatDateTime(value) }}</span></template>
         <template #cell-kind="{ value }">
@@ -81,10 +95,17 @@
     <!-- Tab 3: Đề xuất bổ sung công -->
     <template v-else-if="activeTab === 'corrections'">
       <FilterBar v-model="search" placeholder="Tìm đề xuất giải trình...">
-        <BaseButton size="sm" @click="corrModalOpen = true">+ Tạo đề xuất bổ sung</BaseButton>
+        <BaseButton size="sm" @click="corrModalOpen = true">
+          <AppIcon name="plus" :size="15" />
+          <span>Tạo đề xuất bổ sung</span>
+        </BaseButton>
       </FilterBar>
       <SkeletonBlock v-if="loading" :count="3" :height="56" />
-      <EmptyState v-else-if="!filteredCorrections.length" icon="inbox" title="Chưa có đề xuất bổ sung công" description="Tạo mới đề xuất khi cần điều chỉnh giờ vào/ra trong tháng." />
+      <EmptyState v-else-if="!filteredCorrections.length" icon="inbox" title="Chưa có đề xuất bổ sung công" description="Tạo mới đề xuất khi cần điều chỉnh giờ vào/ra trong tháng.">
+        <template #action>
+          <BaseButton size="sm" @click="corrModalOpen = true">Tạo đề xuất bổ sung</BaseButton>
+        </template>
+      </EmptyState>
       <DataTable
         v-else
         :columns="corrCols"
@@ -93,6 +114,9 @@
         @row-click="openCorrDetail"
       >
         <template #cell-date="{ value }"><span class="mono">{{ formatDate(value) }}</span></template>
+        <template #cell-full_name="{ row }">
+          <strong>{{ row.full_name || row.user_name || '—' }}</strong>
+        </template>
         <template #cell-status="{ value }">
           <StatusChip :tone="corrTone(value)">{{ corrLabel(value) }}</StatusChip>
         </template>
@@ -101,36 +125,64 @@
 
     <!-- Tab 4: Tổng hợp tháng -->
     <template v-else>
-      <BaseCard>
+      <SkeletonBlock v-if="loading" :count="1" :height="160" />
+      <BaseCard v-else>
         <div class="card-top">
           <div>
             <h3 class="sec-h">Bảng tổng hợp công tháng</h3>
-            <p class="faint">Số liệu tổng hợp phục vụ xác nhận công hai chiều và chốt bảng công cuối kỳ.</p>
+            <p class="faint" style="margin: 3px 0 0">Số liệu tổng hợp phục vụ xác nhận công hai chiều và chốt bảng công cuối kỳ.</p>
           </div>
-          <BaseButton v-if="!auth.previewMode" variant="secondary" size="sm" @click="confirmTimesheet">Xác nhận bảng công cá nhân</BaseButton>
+          <BaseButton v-if="!auth.previewMode" variant="secondary" size="sm" @click="confirmTimesheet">
+            <AppIcon name="check" :size="15" />
+            <span>Xác nhận bảng công cá nhân</span>
+          </BaseButton>
         </div>
         <div class="summary-grid">
-          <div class="sum-box"><span class="faint">Số ngày làm việc</span><b>{{ monthSummary?.work_days ?? '—' }}</b></div>
-          <div class="sum-box"><span class="faint">Đi muộn / Về sớm</span><b>{{ monthSummary?.late_count ?? 0 }}</b></div>
-          <div class="sum-box"><span class="faint">Giờ làm thêm đã duyệt</span><b>{{ monthSummary?.overtime_hours ?? 0 }}h</b></div>
+          <div class="sum-box">
+            <span class="faint">Số ngày làm việc</span>
+            <b class="tabular">{{ monthSummary?.work_days ?? '—' }}</b>
+          </div>
+          <div class="sum-box">
+            <span class="faint">Đi muộn / Về sớm</span>
+            <b class="tabular">{{ monthSummary?.late_count ?? 0 }}</b>
+          </div>
+          <div class="sum-box">
+            <span class="faint">Giờ làm thêm đã duyệt</span>
+            <b class="tabular">{{ monthSummary?.overtime_hours ?? 0 }}h</b>
+          </div>
         </div>
       </BaseCard>
     </template>
 
     <!-- Ngăn chi tiết đề xuất bổ sung công -->
     <DetailDrawer :open="!!selectedCorr" title="Chi tiết đề xuất bổ sung công" @close="selectedCorr = null">
+      <template #header>
+        <div>
+          <h3 style="font-size: 17px; font-weight: 700">Đề xuất bổ sung công</h3>
+          <div v-if="selectedCorr" style="display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap">
+            <span class="faint">{{ selectedCorr.full_name || selectedCorr.user_name || '—' }}</span>
+            <StatusChip :tone="corrTone(selectedCorr.status)">{{ corrLabel(selectedCorr.status) }}</StatusChip>
+          </div>
+        </div>
+      </template>
+
       <div v-if="selectedCorr" class="kv-list">
-        <div class="kv"><span class="kv-k">Ngày</span><span class="kv-v">{{ formatDate(selectedCorr.date) }}</span></div>
+        <div class="kv"><span class="kv-k">Ngày</span><span class="kv-v mono">{{ formatDate(selectedCorr.date) }}</span></div>
         <div class="kv"><span class="kv-k">Người gửi</span><span class="kv-v">{{ selectedCorr.full_name || selectedCorr.user_name || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Giờ đề xuất</span><span class="kv-v">{{ selectedCorr.check_in || '—' }} – {{ selectedCorr.check_out || '—' }}</span></div>
+        <div class="kv"><span class="kv-k">Giờ đề xuất</span><span class="kv-v tabular">{{ selectedCorr.check_in || '—' }} – {{ selectedCorr.check_out || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Lý do</span><span class="kv-v">{{ selectedCorr.reason || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Trạng thái</span><span class="kv-v"><StatusChip :tone="corrTone(selectedCorr.status)">{{ corrLabel(selectedCorr.status) }}</StatusChip></span></div>
       </div>
+
       <template #footer>
         <template v-if="selectedCorr?.perm">
-          <BaseButton v-if="selectedCorr.perm.decide" variant="ok" size="sm" @click="decideCorr('approve')">Duyệt</BaseButton>
+          <BaseButton v-if="selectedCorr.perm.decide" variant="ok" size="sm" @click="decideCorr('approve')">
+            <AppIcon name="check" :size="15" />
+            <span>Duyệt</span>
+          </BaseButton>
           <BaseButton v-if="selectedCorr.perm.decide" variant="secondary" size="sm" @click="decideCorr('reject')">Không duyệt</BaseButton>
           <BaseButton v-if="selectedCorr.perm.cancel" variant="danger" size="sm" @click="decideCorr('cancel')">Hủy đề xuất</BaseButton>
+          <span v-if="!selectedCorr.perm.decide && !selectedCorr.perm.cancel" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
@@ -140,21 +192,21 @@
       <form id="att-corr-form" @submit.prevent="submitCorrection">
         <div class="field-group">
           <label for="c-date">Ngày giải trình *</label>
-          <input id="c-date" v-model="corrForm.date" type="date" class="field-input" required />
+          <InputText id="c-date" v-model="corrForm.date" type="date" fluid required />
         </div>
         <div class="field-row">
           <div class="field-group">
             <label for="c-in">Giờ vào thực tế</label>
-            <input id="c-in" v-model="corrForm.check_in" type="time" class="field-input" />
+            <InputText id="c-in" v-model="corrForm.check_in" type="time" fluid />
           </div>
           <div class="field-group">
             <label for="c-out">Giờ ra thực tế</label>
-            <input id="c-out" v-model="corrForm.check_out" type="time" class="field-input" />
+            <InputText id="c-out" v-model="corrForm.check_out" type="time" fluid />
           </div>
         </div>
-        <div class="field-group">
+        <div class="field-group" style="margin-bottom: 0">
           <label for="c-reason">Lý do *</label>
-          <textarea id="c-reason" v-model.trim="corrForm.reason" class="field-textarea" required placeholder="Mô tả lý do quên chấm công / đi công tác..." />
+          <Textarea id="c-reason" v-model.trim="corrForm.reason" rows="3" auto-resize fluid required placeholder="Mô tả lý do quên chấm công / đi công tác..." />
         </div>
       </form>
       <template #footer>
@@ -167,6 +219,8 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import InputText from 'primevue/inputtext';
+import Textarea from 'primevue/textarea';
 import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
@@ -342,7 +396,13 @@ function openCorrDetail(row) {
 }
 
 async function decideCorr(action) {
-  if (!selectedCorr.value || auth.previewMode) return;
+  if (!selectedCorr.value || auth.previewMode) {
+    if (auth.previewMode) {
+      toast.push('Chế độ xem mẫu: thao tác mô phỏng hoàn tất.', 'ok');
+      selectedCorr.value = null;
+    }
+    return;
+  }
   try {
     await api.post(`/api/attendance/corrections/${selectedCorr.value.id}/${action}`, { note: 'Xử lý từ /ui' });
     toast.push('Đã cập nhật đề xuất', 'ok');
@@ -370,7 +430,7 @@ onMounted(loadAll);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 .att-grid,
 .summary-grid {
@@ -383,16 +443,18 @@ onMounted(loadAll);
   margin-top: 14px;
 }
 .sum-box {
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 .sum-box b {
-  font-size: 20px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 .card-top {
   display: flex;
@@ -411,7 +473,7 @@ onMounted(loadAll);
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px;
+  padding: 14px 16px;
   border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -423,19 +485,23 @@ onMounted(loadAll);
 }
 .kv {
   display: flex;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--surface-3);
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
 }
 .kv-k {
-  width: 120px;
+  width: 118px;
   flex-shrink: 0;
   color: var(--ink-faint);
+  font-weight: 500;
 }
 .kv-v {
   flex: 1;
+  color: var(--ink);
 }
-@media (max-width: 960px) {
+
+@media (max-width: 1023px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .att-grid, .summary-grid { grid-template-columns: 1fr; }
 }

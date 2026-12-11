@@ -30,7 +30,7 @@ defineProps({
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 .page-title-row {
   display: flex;
@@ -39,13 +39,14 @@ defineProps({
   flex-wrap: wrap;
 }
 .page-title-row h1 {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 .page-sub {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin: 5px 0 0;
+  font-size: 13.5px;
   color: var(--ink-soft);
 }
 .page-actions {

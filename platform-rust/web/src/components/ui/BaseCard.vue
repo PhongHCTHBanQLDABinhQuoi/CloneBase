@@ -1,5 +1,5 @@
 <template>
-  <section class="ui-card" :style="noPad ? 'padding: 0' : ''">
+  <section class="ui-card" :class="{ 'no-pad': noPad }">
     <slot />
   </section>
 </template>
@@ -14,8 +14,12 @@ defineProps({
 .ui-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r);
+  border-radius: var(--r-lg);
   box-shadow: var(--sh-1);
-  padding: 18px 20px;
+  padding: 20px 22px;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.ui-card.no-pad {
+  padding: 0;
 }
 </style>

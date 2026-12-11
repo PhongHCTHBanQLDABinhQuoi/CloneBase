@@ -3,7 +3,7 @@
     <div class="stat-top">
       <span class="stat-label">{{ label }}</span>
       <span v-if="icon" :class="['stat-ic', tone]">
-        <AppIcon :name="icon" :size="16" />
+        <AppIcon :name="icon" :size="15" />
       </span>
     </div>
     <div class="stat-val tabular">{{ value }}</div>
@@ -27,12 +27,18 @@ defineProps({
 .stat-tile {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r);
+  border-radius: var(--r-lg);
   box-shadow: var(--sh-1);
-  padding: 14px 16px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+}
+.stat-tile:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--sh-2);
+  transform: translateY(-1px);
 }
 .stat-top {
   display: flex;
@@ -46,22 +52,24 @@ defineProps({
   color: var(--ink-soft);
 }
 .stat-ic {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
   display: grid;
   place-items: center;
+  border: 1px solid transparent;
 }
-.stat-ic.accent { background: var(--accent-soft); color: var(--accent); }
-.stat-ic.ok { background: var(--ok-soft); color: var(--ok); }
-.stat-ic.warn { background: var(--warn-soft); color: var(--warn); }
-.stat-ic.danger { background: var(--danger-soft); color: var(--danger); }
-.stat-ic.info { background: var(--info-soft); color: var(--info); }
+.stat-ic.accent { background: var(--accent-soft); color: var(--accent-strong); border-color: rgba(3, 105, 161, 0.16); }
+.stat-ic.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border); }
+.stat-ic.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+.stat-ic.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+.stat-ic.info { background: var(--info-soft); color: var(--info); border-color: var(--info-border); }
 .stat-val {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--ink);
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .stat-hint {
   font-size: 12px;

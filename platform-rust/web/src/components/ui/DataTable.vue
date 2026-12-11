@@ -1,44 +1,42 @@
 <template>
-  <div class="dt-card">
-    <div class="table-wrap">
-      <table class="dt">
-        <thead>
-          <tr>
-            <th
-              v-for="col in columns"
-              :key="col.key"
-              :class="{ right: col.align === 'right' }"
-              :style="col.width ? { width: col.width } : undefined"
-            >
-              {{ col.label }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="(row, idx) in rows"
-            :key="row[rowKey] ?? idx"
-            :class="{ clickable, selected: selectedKey !== null && row[rowKey] === selectedKey }"
-            @click="clickable && $emit('row-click', row)"
-          >
-            <td
-              v-for="col in columns"
-              :key="col.key"
-              :class="{ right: col.align === 'right', tabular: col.align === 'right' }"
-            >
-              <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">
-                {{ row[col.key] ?? '—' }}
-              </slot>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+  <div class="dt-shell">
+    <DataTable
+      :value="rows"
+      :data-key="rowKey"
+      :row-hover="clickable"
+      :row-class="rowClass"
+      :paginator="rows.length > 10"
+      :rows="10"
+      :rows-per-page-options="[10, 20, 50]"
+      scrollable
+      responsive-layout="scroll"
+      @row-click="onRowClick"
+    >
+      <Column
+        v-for="col in columns"
+        :key="col.key"
+        :field="col.key"
+        :header="col.label"
+        :sortable="col.sortable !== false"
+        :style="col.width ? { width: col.width, minWidth: col.width } : undefined"
+        :header-class="col.align === 'right' ? 'dt-right' : undefined"
+        :body-class="col.align === 'right' ? 'dt-right tabular' : undefined"
+      >
+        <template #body="{ data }">
+          <slot :name="`cell-${col.key}`" :row="data" :value="data[col.key]">
+            {{ data[col.key] ?? '—' }}
+          </slot>
+        </template>
+      </Column>
+    </DataTable>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import DataTable from 'primevue/datatable';
+import Column from 'primevue/column';
+
+const props = defineProps({
   columns: { type: Array, required: true },
   rows: { type: Array, required: true },
   rowKey: { type: String, default: 'id' },
@@ -46,56 +44,51 @@ defineProps({
   selectedKey: { type: [String, Number], default: null }
 });
 
-defineEmits(['row-click']);
+const emit = defineEmits(['row-click']);
+
+function rowClass(data) {
+  const classes = [];
+  if (props.clickable) classes.push('dt-clickable');
+  if (props.selectedKey !== null && data?.[props.rowKey] === props.selectedKey) {
+    classes.push('dt-selected');
+  }
+  return classes.join(' ');
+}
+
+function onRowClick(event) {
+  if (props.clickable && event?.data) {
+    emit('row-click', event.data);
+  }
+}
 </script>
 
 <style scoped>
-.dt-card {
+.dt-shell {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r);
+  border-radius: var(--r-lg);
   box-shadow: var(--sh-1);
   overflow: hidden;
 }
-.dt {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 580px;
+.dt-shell :deep(.p-datatable-table) {
+  min-width: 600px;
 }
-.dt th {
-  padding: 11px 14px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--ink-soft);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
-}
-.dt td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13.5px;
-  vertical-align: middle;
-}
-.dt tbody tr:nth-child(even) {
-  background: rgba(246, 248, 251, 0.55);
-}
-.dt tbody tr:last-child td {
-  border-bottom: 0;
-}
-.dt tbody tr.clickable {
+.dt-shell :deep(tr.dt-clickable) {
   cursor: pointer;
-  transition: background 0.12s;
 }
-.dt tbody tr.clickable:hover {
-  background: var(--accent-soft);
+.dt-shell :deep(tr.dt-selected > td) {
+  background: var(--row-selected) !important;
 }
-.dt tbody tr.selected {
-  background: var(--accent-soft);
-}
-.dt .right {
+.dt-shell :deep(.dt-right) {
   text-align: right;
+  justify-content: flex-end;
+}
+.dt-shell :deep(.dt-right .p-datatable-column-header-content) {
+  justify-content: flex-end;
+}
+.dt-shell :deep(.p-paginator) {
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  padding: 8px 14px;
 }
 </style>

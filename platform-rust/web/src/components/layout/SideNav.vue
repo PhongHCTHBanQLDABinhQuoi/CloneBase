@@ -5,14 +5,20 @@
       <RouterLink
         v-for="item in group.items"
         :key="item.to"
-        :to="item.to"
+        :to="linkTarget(item.to)"
         custom
         v-slot="{ href, navigate, isActive }"
       >
-        <a :href="href" :class="['nav-link', { active: isActive }]" @click="navigate">
-          <AppIcon :name="item.icon" :size="18" />
+        <a
+          :href="href"
+          :class="['nav-link', { active: isActive }]"
+          @click="(e) => { navigate(e); $emit('navigate'); }"
+        >
+          <span class="nav-ic">
+            <AppIcon :name="item.icon" :size="17" />
+          </span>
           <span class="nav-label">{{ item.label }}</span>
-          <span v-if="item.badge" class="nav-badge">{{ item.badge }}</span>
+          <span v-if="item.badge" class="nav-badge tabular">{{ item.badge }}</span>
         </a>
       </RouterLink>
     </div>
@@ -22,6 +28,7 @@
 <script setup>
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
 import AppIcon from '@/components/ui/AppIcon.vue';
 
 const props = defineProps({
@@ -30,6 +37,14 @@ const props = defineProps({
     default: () => ({})
   }
 });
+
+defineEmits(['navigate']);
+
+const auth = useAuthStore();
+
+function linkTarget(path) {
+  return auth.previewMode ? { path, query: { preview: 'sample' } } : path;
+}
 
 const groups = computed(() => [
   {
@@ -68,7 +83,7 @@ const groups = computed(() => [
 
 <style scoped>
 .sidenav {
-  padding: 8px 10px;
+  padding: 6px 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -83,69 +98,80 @@ const groups = computed(() => [
 .nav-group-label {
   font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: #5b6880;
-  padding: 14px 12px 4px;
-  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  padding: 14px 10px 5px;
+  font-weight: 700;
 }
 .nav-link {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 12px;
-  border-radius: 9px;
+  gap: 10px;
+  padding: 8px 10px;
+  min-height: 36px;
+  border-radius: var(--r-sm);
   color: var(--brand-muted);
   font-size: 13.5px;
   font-weight: 500;
-  transition: background 0.14s, color 0.14s;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.nav-ic {
+  display: grid;
+  place-items: center;
+  color: #94a3b8;
+  transition: color var(--t-fast);
 }
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   color: #ffffff;
+}
+.nav-link:hover .nav-ic {
+  color: #e2e8f0;
 }
 .nav-link.active {
-  background: rgba(3, 105, 161, 0.95);
+  background: rgba(3, 105, 161, 0.24);
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(3, 105, 161, 0.4);
+  font-weight: 600;
+}
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #38bdf8;
+}
+.nav-link.active .nav-ic {
+  color: #38bdf8;
+}
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .nav-badge {
-  margin-left: auto;
-  min-width: 19px;
+  min-width: 20px;
   height: 19px;
-  padding: 0 5px;
+  padding: 0 6px;
   border-radius: var(--r-pill);
-  background: var(--danger);
-  color: #ffffff;
+  background: rgba(56, 189, 248, 0.18);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.28);
   font-size: 11px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.nav-link.active .nav-badge {
-  background: #ffffff;
-  color: var(--accent-strong);
-}
-
-@media (max-width: 860px) {
-  .sidenav {
-    flex-direction: row;
-    padding: 8px;
-    gap: 6px;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  .nav-group {
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-  }
-  .nav-group-label {
-    display: none;
-  }
+@media (max-width: 1023px) {
   .nav-link {
-    white-space: nowrap;
     min-height: 44px;
+    font-size: 14px;
   }
 }
 </style>
