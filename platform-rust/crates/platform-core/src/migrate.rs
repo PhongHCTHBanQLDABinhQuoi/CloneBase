@@ -14,6 +14,7 @@ use crate::PgPool;
 /// 0008_tables, 0009_delegation, 0010_meetings, 0011_booking, 0012_goals; 49 bảng ast_/tbl_/dl_/mt_/bk_/gl_).
 /// + 0014_docs.sql (Lane port-docs, chạy song song: Văn bản – Văn thư NĐ30, 26 bảng doc_*,
 /// giai đoạn chuyển tiếp đọc/ghi đúng bảng Node hiện có).
+/// + 0025_onboarding.sql (Lane B onboarding, chạy song song WAVE 2: Hội nhập – nghỉ việc, 6 bảng ob_*).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }
