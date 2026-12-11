@@ -93,19 +93,22 @@
 > **⚠️ QUY TẮC THỨ TỰ MIGRATION (sqlx áp TĂNG DẦN và TỪ CHỐI số nhỏ hơn số đã áp vào DB):** Nền chỉ gộp
 > migration vào `app.db` thật theo **ĐÚNG THỨ TỰ SỐ, LIỀN MẠCH**. Đã áp tới **0013**. ⇒ gộp kế tiếp phải là
 > **0014 (docs)** → 0015 (drive) → 0016 (chat) → … Nếu nhánh số cao xong trước nhánh số thấp, Nền **GIỮ** nhánh
-> đó và **CHỜ** nhánh số thấp xong rồi gộp một lượt theo thứ tự. (Hiện: `module/chat` 0016 ĐÃ push nhưng **CHỜ**
-> `module/drive` 0015.) Terminal cứ làm xong phần mình + push; việc xếp thứ tự ÁP là của Nền.
+> đó và **CHỜ** nhánh số thấp xong rồi gộp một lượt theo thứ tự. Terminal cứ làm xong phần mình + push; việc xếp thứ tự ÁP là của Nền.
 >
-> **Trạng thái nhánh (11/12 tối):** `module/hrm` ✅ **ĐÃ GỘP** (dea570d) · `module/docs` ✅ **ĐÃ GỘP** (77945f9) ·
-> `module/chat` 0016 ✅ push (**CHỜ** drive 0015) · `module/attendance` 0018 (4 commit) · `module/timeoff` 0017 (1 commit)
-> → đang chạy · `module/drive` 0015, `module/esign` 0019 → chưa push.
+> **✅ CẬP NHẬT 11/12 (chiều) — ĐÃ GỘP ĐỢT 2 (commit `93a3a6a`):** Nền gộp **11 module** vào `main` một lượt:
+> `drive 0015` · `chat 0016` · `timeoff 0017` · `attendance 0018` · `automation 0020` · `workflow 0021` ·
+> `kpi 0022` · `dashboard 0023` · `portal 0024` · `onboarding 0025` · `training 0026`. (drive lấy từ code CHƯA
+> commit trong worktree `clonebase-drive`.) Build EXIT 0; boot-test trên bản sao app.db: 11 migration áp sạch,
+> **17/17 phân hệ mount**, auth chặn 401; gateway thật đã BẬT 17 phân hệ trên app.db. (Trước đó: `hrm` dea570d, `docs` 77945f9.)
+> **⚠️ esign (0019) CHƯA viết dòng nào** (worktree `clonebase-esign` trống) ⇒ **0019 chừa trống vĩnh viễn**; khi xong đánh số **0027** (KHÔNG dùng lại 0019).
+> **Theo dõi (sửa sau, KHÔNG chặn):** `GET /api/workflow/jobs` khi CHƯA đăng nhập trả **500** thay vì 401 — lane workflow sửa mã trạng thái (fail-closed 401).
 >
-> **Số migration CỐ ĐỊNH module kế (đừng tự chọn — đã khớp module CÓ THẬT trong Node):** 0020 automation ·
-> 0021 workflow · 0022 kpi · 0023 dashboard · 0024 portal · 0025 onboarding · 0026 training · 0027 recruit ·
-> 0028 admin. ⛔ Module PII (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
+> **Số migration module kế (0015–0026 ĐÃ GỘP, chừa 0019):** esign **0027** (đánh số mới, KHÔNG dùng lại 0019) ·
+> recruit 0028 · admin 0029. ⛔ Module PII (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
 
-## 🌊 WAVE 2 (HCTH giao 11/12 tối) — 7 TERMINAL LẤY VIỆC TIẾP
-> hrm + docs đã GỘP ⇒ 2 terminal đó RẢNH; terminal nào xong module hiện tại thì **tự lấy** 1 dòng dưới đây
+## 🌊 WAVE 2 (HCTH giao 11/12 tối) — ✅ ĐÃ GỘP HẾT 7 MODULE (commit `93a3a6a`)
+> **✅ 7 module wave-2 (automation/workflow/kpi/dashboard/portal/onboarding/training) ĐÃ GỘP vào `main` + BẬT.** Bảng dưới giữ để tham chiếu worktree/nhánh.
+> terminal nào xong module hiện tại thì **tự lấy** 1 dòng dưới đây
 > (worktree + nhánh + số migration ĐÃ TẠO SẴN). Mỗi terminal CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump
 > `migrate.rs`; KHÔNG đụng `main.rs`/`.env`/`workspace.html` (Nền sở hữu). Xong → build xanh → push nhánh →
 > NHẮN NỀN ("Clone Base") gộp. Khuôn mẫu 5 bước + bẫy: `BAT-DAU-CHO-AI.md` §5. Kiểm quyền 2 lớp sao y Node.
