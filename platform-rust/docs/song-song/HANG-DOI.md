@@ -122,6 +122,24 @@
 >
 > Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
 > **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
+>
+> **✅ dashboard (port-dashboard) — lõi XONG, đã push nhánh `module/dashboard` (commit `eb68b79`):**
+> `0023_dashboard.sql` (2 bảng `dash_boards`/`dash_board_shares` — bảng tùy chỉnh; module này CHỦ YẾU
+> chỉ ĐỌC bảng module khác, test-apply 2 lần trên SQLite :memory: — idempotent) +
+> `crates/platform-web/src/dashboard.rs` (`DashboardService`; `GET /api/dashboard` tổng hợp công việc
+> theo phòng + xu hướng 12 tuần, đề xuất chờ duyệt/quá hạn SLA, văn bản đến quá hạn, lịch họp tuần này;
+> `GET /api/dashboard/widgets`; CRUD `/api/dashboard/boards` + `GET .../data` tính theo quyền người XEM;
+> kiểm quyền per-request `dashboard.view`/`view_all` + data-scope `managed_dept_ids` + `seed_perms`;
+> bảng/module chưa port (`wf_jobs`, `to_requests`) kiểm `sqlite_master` trước khi truy vấn → degrade
+> null/rỗng, không 500). Build-check: tạm wire `main.rs` cục bộ để `cargo check` xanh (full route mount,
+> không injection warning) rồi **revert main.rs** — CHỈ 3 tệp `0023_dashboard.sql`/`dashboard.rs`/bump
+> `migrate.rs` được commit.
+> **[~] TREO sang đợt sau:** widget "Việc cần tôi xử lý" (my_work, cần tổng hợp mọi module — chưa có
+> bên Rust), tổng hợp quy trình (`wf_jobs`) + nghỉ phép (`to_requests`) khi 2 module đó được port, lọc
+> `can_view` chi tiết từng bản ghi ở danh sách quá hạn (hiện lọc bằng data-scope + `secrecy='normal'`
+> cho văn bản — đủ an toàn cho số liệu tổng hợp), xuất CSV/xlsx.
+> → **NHẮN NỀN**: gộp nhánh `module/dashboard` theo ĐÚNG THỨ TỰ SỐ (0023 chỉ gộp sau khi 0015–0022 đã
+> vào `main`), thêm `dashboard` vào `PORTED_MODULES`, wire `main.rs` thật theo đúng mẫu `docs`/`hrm`.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
