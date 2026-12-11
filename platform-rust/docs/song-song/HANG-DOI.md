@@ -395,6 +395,14 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 - [x] **D20 — Command palette + cheat-sheet phím tắt**: overlay lệnh nhanh + bảng phím tắt (khớp `/`·`Ctrl+K` đã có ở landing/app). (`d20-command-palette`)
 > Hết D21 → áp QUY TẮC SINH VIỆC. **KHÔNG dừng tới hết usage limit.** Mỗi mục xong: DONE protocol (commit → rebase+push nhánh `thiet-ke/lark` → cập nhật `[x]` ở đây) → mục kế.
 
+### 🆕 FRONTEND VUE 3 (`/ui` · nhánh `frontend/vue-ui` · theo `GIAO-ANTIGRAVITY-FRONTEND.md`)
+- [x] **Phase 1 — Thiết kế hệ thống + 16 component dùng chung + 2 module hoàn chỉnh (`timeoff`, `attendance`)**:
+  - Đóng gói tại `platform-rust/web/` (Vue 3 + Vite + Pinia + Vue Router, `base: '/ui/'`, CSS tokens kế thừa từ `workspace.html`, 0 emoji, SVG thuần).
+  - Gắn endpoint thật `/api/timeoff/*` và `/api/attendance/*` (`credentials: 'include'`, `X-Requested-With: qtdh`, ẩn/hiện theo cờ `perm.*`) + chế độ `?preview=sample` phi-PII cho HCTH duyệt trước khi ghép backend.
+  - Tài liệu kiến trúc & chạy dev/build ghi trong `platform-rust/web/README.md` (khớp tuyến `/ui` và `build.ps1` đã chuẩn bị ở `a3e9017`).
+  - Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge vào `main` — chờ HCTH duyệt & merge).
+- [ ] **Phase 2–4**: Các module tiếp theo (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v. — hiện có `ModuleShellView` placeholder).
+
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
 - [ ] Viết `tests/contract/<module>` còn thiếu + `kiem-tuyen-gateway.mjs` sạch trước khi thêm vào `PORTED_MODULES`.
