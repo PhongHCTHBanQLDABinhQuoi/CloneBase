@@ -10,8 +10,8 @@ use crate::PgPool;
 ///
 /// Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
 /// (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
-/// Lần nhúng gần nhất: 0006_tasks_full.sql (Công việc đầy đủ: Node 002/003/004 — recurring,
-/// milestones, fields, deps, labels, views, docs, templates; gộp vào bản Rust native).
+/// Lần nhúng gần nhất: 0012_goals.sql (Lane B: schema native 6 module porter — 0007_assets,
+/// 0008_tables, 0009_delegation, 0010_meetings, 0011_booking, 0012_goals; 49 bảng ast_/tbl_/dl_/mt_/bk_/gl_).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }
