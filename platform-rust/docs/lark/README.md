@@ -4,7 +4,7 @@
 
 ## Danh mục tài liệu & Mockup
 
-> **Cổng duyệt trực quan tất cả 59 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
+> **Cổng duyệt trực quan tất cả 60 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
 
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
@@ -51,8 +51,11 @@
 | **D19 · Bàn giao dựng Build Handoff** | [D19-build-handoff.md](D19-build-handoff.md) | [demo.html](../../crates/platform-web/src/demo.html) | Ánh xạ App-Shell + `news` + `tasks` + `requests` sang route API & `X-Requested-With: qtdh` |
 | **D20 · Command Palette & Phím tắt** | [d20-command-palette.md](d20-command-palette.md) | [d20-command-palette.html](../../mockups/d20-command-palette.html) | Lớp phủ `Ctrl+K` / `/` và Cheat-sheet phím tắt thống nhất |
 | **D21 · Xuất Token CSS** | [tokens.css](tokens.css) | [DESIGN.md](../../DESIGN.md) | Xuất nguyên bản toàn bộ `:root` & `[data-theme="dark"]` để nhúng thẳng vào app thật |
+| **D22 · Bàn giao Batch 2 (6 module)** | [D22-build-handoff-batch2.md](D22-build-handoff-batch2.md) | — | Ánh xạ route Rust thật cho `assets`, `tables`, `delegation`, `meetings`, `booking`, `goals` |
+| **D23 · Đối chiếu UI Thật (/app)** | [D23-ui-parity.md](D23-ui-parity.md) | [d23-workspace-parity.html](../../mockups/d23-workspace-parity.html) | Kiểm tra sai lệch token, gradient/màu tím, thiếu responsive ≤860px & lỗi API của `workspace.html` |
+| **D24 · Bàn giao Batch 3** | [D24-build-handoff-batch3.md](D24-build-handoff-batch3.md) | `automation.html` / `workflow.html` | Ánh xạ route dự kiến + thành phần + token cho `automation` & `workflow` (non-PII) |
 | **Thông báo SSE & Tìm kiếm** | [notifications-search.md](notifications-search.md) | [notifications-search.html](../../mockups/notifications-search.html) | Thông báo `action: true` xử lý nhanh, trạng thái SSE `/api/events`, tìm kiếm toàn cục non-PII |
-| **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 51 trang mockup |
+| **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 60 trang mockup |
 
 > **Mockup tách riêng 1-1 theo ID module (đều hỗ trợ Dark Mode):** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` đã có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `requests.html`, `goals.html`, `portal.html`, `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`, và 5 vỏ non-PII tách riêng `hrm.html`, `payroll.html`, `citizen.html`, `gpmb.html`, `ipm.html` (chỉ bố cục + nhãn + ô che, không dữ liệu thật). Đặc tả tương ứng: [requests.md](requests.md), [goals.md](goals.md), [portal.md](portal.md).
 

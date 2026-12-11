@@ -87,18 +87,18 @@ tables_http/tables_svc/booking/delegation + 2 bộ contract test) + deps (`qrcod
 > Treo mục nào vướng → `[~ treo: lý do]`, sang mục kế. Chạy tới hết usage limit.
 
 ### → LANE C (Thiết kế/Antigravity) — D22: BÀN GIAO DỰNG cho 6 module mới
-Như D19 nhưng cho **assets · tables · delegation · meetings · booking · goals**: ánh xạ mockup
-(`mockups/<m>.html`) → route thật (đọc tên route trong `crates/platform-web/src/<m>*.rs`) + component +
-token + đủ states, ghi `docs/lark/D22-build-handoff-batch2.md`. Vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`,
-non-PII, tự merge. Xong → quy tắc sinh việc. (Antigravity đang tự cập nhật 2.39.0 — lấy việc khi mở lại.)
+- [x] **D22 (XONG)** — Như D19 nhưng cho **assets · tables · delegation · meetings · booking · goals**: ánh xạ mockup
+  (`mockups/<m>.html`) → route thật (`crates/platform-web/src/<m>*.rs`) + component +
+  token + đủ states, ghi `docs/lark/D22-build-handoff-batch2.md`. Vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`,
+  non-PII, tự merge.
 
 ### → LANE C (Antigravity) — GIAO THÊM 11/12: D23–D24 (sau D22, vẫn non-PII, docs/lark + mockups, tự merge)
-- [ ] **D23 — Đối chiếu UI THẬT ↔ mockup/design-system.** Nền đã dựng app sản phẩm thật tại `/app`
-  (`crates/platform-web/src/workspace.html`: app-shell + news + tasks + requests, sắp thêm HRM). Mở `/app`
-  (admin/admin trên gateway `:8080` khi Nền bật), **đối chiếu** với `00-design-system.md` + các `mockups/*.html`:
-  ghi `docs/lark/D23-ui-parity.md` liệt kê lệch token/khoảng cách/trạng thái thiếu (empty/error/loading/mobile),
-  kèm mockup đề xuất chỉnh. CHỈ docs + mockup, KHÔNG sửa `workspace.html` (Nền sở hữu).
-- [ ] **D24 — Bàn giao dựng cho batch kế (non-PII).** Như D19/D22 nhưng cho **automation · workflow** (2 module
+- [x] **D23 — Đối chiếu UI THẬT ↔ mockup/design-system.** Nền đã dựng app sản phẩm thật tại `/app`
+  (`crates/platform-web/src/workspace.html`: app-shell + news + tasks + requests, sắp thêm HRM). Đã đối chiếu
+  với `DESIGN.md` / `tokens.css` + `00-design-system.md` + `mockups/*.html`:
+  xuất `docs/lark/D23-ui-parity.md` liệt kê lệch token/gradient/màu tím/mobile ≤860px/bắt lỗi `!r.ok`,
+  kèm mockup đề xuất `mockups/d23-workspace-parity.html`. KHÔNG sửa `workspace.html`.
+- [x] **D24 — Bàn giao dựng cho batch kế (non-PII).** Như D19/D22 nhưng cho **automation · workflow** (2 module
   Lane B sắp port): ánh xạ `mockups/automation.html`/`workflow.html` → route dự kiến + component + token + đủ
   states → `docs/lark/D24-build-handoff-batch3.md`. ⛔ KHÔNG làm cho hrm/payroll/citizen/gpmb/ipm (PII).
 > Hết D24 → áp QUY TẮC SINH VIỆC. KHÔNG dừng tới hết usage limit.

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D23 · Đề xuất Chuẩn hóa UI Workspace (/app) — Mockup bql-platform</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
+      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06);
+      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px;
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
+      --brand-ink:#f8fafc; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,0.16); --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
+    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
+    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1200px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
+    .delegation-banner{padding:var(--s3) var(--s4);background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:var(--r-sm);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+    .error-banner{padding:var(--s3) var(--s4);background:var(--danger-soft);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);color:var(--danger);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
+    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
+    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+    .hidden{display:none!important}
+    @media(max-width:860px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}}
+    @media(max-width:768px){.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Thanh bên chuẩn hóa ≤860px">
+      <div style="font-weight:700;padding:0 8px 12px">BQL Platform (Parity)</div>
+      <nav style="display:flex;flex-direction:column;gap:2px">
+        <a class="nav-item active" href="d23-workspace-parity.html">Đề xuất chuẩn hóa D23</a>
+        <a class="nav-item" href="news.html">Bảng tin D1</a>
+        <a class="nav-item" href="tasks.html">Công việc D1</a>
+        <a class="nav-item" href="requests.html">Đề xuất D1</a>
+        <a class="nav-item" href="index.html">Mục lục Mockup</a>
+      </nav>
+    </aside>
+    <div>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h1 style="margin:0;font-size:19px">D23 · Bản vá Chuẩn hóa UI `workspace.html`</h1>
+          <span class="badge">Khớp tokens.css + DESIGN.md</span>
+        </div>
+        <button type="button" class="btn secondary sm" data-theme-toggle="1">Sáng / Tối</button>
+      </header>
+      <main class="content-wrap">
+        <div class="d1-bar" role="tablist" aria-label="Xem từng điểm vá D23">
+          <button type="button" class="d1-btn active" data-st="tokens">1. Chuẩn hóa Token &amp; Banner</button>
+          <button type="button" class="d1-btn" data-st="errors">2. Bắt lỗi API an toàn (`!r.ok`)</button>
+          <button type="button" class="d1-btn" data-st="mobile">3. Khắc phục Mobile ≤860px</button>
+        </div>
+
+        <section id="st-tokens" style="display:flex;flex-direction:column;gap:14px">
+          <div class="delegation-banner">
+            <div><strong>Đề xuất bổ sung · Delegation Banner:</strong> Hiển thị tự động khi `GET /api/delegation/current` có hiệu lực thay mặt duyệt.</div>
+            <span class="badge">Lấy từ `delegation.html`</span>
+          </div>
+          <div class="card">
+            <h2 style="margin-top:0;font-size:16.5px">Các điểm lệch cần gộp về `tokens.css`</h2>
+            <ul style="margin:8px 0 0;padding-left:18px;color:var(--ink-soft)">
+              <li>Đưa `--bg` (`#eef2f7` → `#f1f5f9`), `--brand` (`#0b1220` → `#0f172a`), `--danger` (`#be123c` → `#b91c1c`) và bo góc `--r-sm: 6px; --r: 10px` khớp `DESIGN.md`.</li>
+              <li>Gỡ bỏ `--purple`, `.chip.purple` và gradient màu khỏi `.logo`, `.bar > i`, `.login-art`.</li>
+              <li>Bật `[data-theme="dark"]` bằng cách nhúng trực tiếp `docs/lark/tokens.css`.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="st-errors" class="card hidden">
+          <div class="error-banner" role="alert">
+            <div><strong>Lỗi tải dữ liệu (HTTP 403 / 502):</strong> Phân hệ hoặc hồ sơ chưa sẵn sàng. Hiển thị nội tuyến thay vì vỡ Promise JS.</div>
+            <button type="button" class="btn secondary sm">Thử tải lại</button>
+          </div>
+        </section>
+
+        <section id="st-mobile" class="hidden">
+          <div class="d1-mobile">
+            <span class="badge">375px · Sidebar gập thành thanh ngang</span>
+            <strong>Vùng chạm mọi nút &amp; tab tối thiểu 44px</strong>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn secondary" style="flex:1">Bảng tin</button>
+              <button type="button" class="btn" style="flex:1">Giao việc</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var map={tokens:'st-tokens',errors:'st-errors',mobile:'st-mobile'};
+      function setSt(s){
+        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
+        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
+      }
+      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
+      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+        b.addEventListener('click',function(){
+          var r=document.documentElement;
+          r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
