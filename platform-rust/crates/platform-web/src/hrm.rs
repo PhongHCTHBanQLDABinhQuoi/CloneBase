@@ -18,6 +18,7 @@
 //! `?format=xlsx` (các tuyến xuất tự chuyển Node), nhắc giấy tờ/tạm nghỉ, cân đối phép (`leave`), bàn giao nhân sự.
 
 mod catalogs;
+mod dependents;
 mod customfields;
 mod positions;
 
@@ -467,7 +468,7 @@ impl HrmService {
         if Self::can_view_all(u) { None } else { Some(u.managed_dept_ids.clone()) }
     }
 
-    async fn user_row(&self, uid: i64) -> R<Option<Value>> {
+    pub(crate) async fn user_row(&self, uid: i64) -> R<Option<Value>> {
         self.row(
             "SELECT u.id, u.username, u.full_name, u.email, u.phone, u.employee_code, u.gender, u.birth_date, u.joined_at, \
              u.department_id, u.position_id, u.title, u.is_manager, u.job_group, u.support_kind, u.status, u.avatar_color, u.manager_id, \
@@ -488,7 +489,7 @@ impl HrmService {
     }
 
     // — cấu hình (bảng settings: value là JSON)
-    async fn setting(&self, key: &str) -> Option<Value> {
+    pub(crate) async fn setting(&self, key: &str) -> Option<Value> {
         let s: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(key).fetch_optional(&self.db).await.ok().flatten();
         s.map(|x| serde_json::from_str::<Value>(&x).unwrap_or(Value::String(x)))
     }
@@ -1272,6 +1273,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/reminders/run", post(reminders_run))
         .route("/api/hrm/settings", get(settings_get).put(settings_put))
         .merge(catalogs::routes())
+        .merge(dependents::routes())
         .merge(customfields::routes())
         .merge(positions::routes())
 }
