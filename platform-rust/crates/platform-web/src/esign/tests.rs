@@ -1,0 +1,161 @@
+//! Kiểm thử esign trên SQLite trong bộ nhớ: migration thật + bảng lõi Node (settings/notifications/audit_logs/files) tạo tay.
+use super::*;
+use axum::body::to_bytes;
+use axum::extract::Path;
+use axum::http::{HeaderMap, StatusCode};
+use sqlx::sqlite::SqlitePoolOptions;
+
+async fn setup() -> (SqlitePool, PathBuf) {
+    let db = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+    for ddl in [
+        "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT, updated_by INTEGER)",
+        "CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type TEXT, title TEXT NOT NULL, body TEXT, link TEXT, entity TEXT, entity_id INTEGER, actor_id INTEGER, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+        "CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT NOT NULL, entity TEXT, entity_id INTEGER, summary TEXT, data TEXT, ip TEXT, created_at TEXT NOT NULL)",
+        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, stored_path TEXT, mime TEXT, size INTEGER, sha256 TEXT, uploaded_by INTEGER, entity TEXT, entity_id INTEGER, created_at TEXT, deleted_at TEXT)",
+    ] {
+        sqlx::query(ddl).execute(&db).await.unwrap();
+    }
+    platform_core::migrate::run(&db).await.unwrap();
+    for r in ["director", "manager", "hr", "clerk", "staff"] {
+        sqlx::query("INSERT OR IGNORE INTO roles (code, name) VALUES (?, ?)").bind(r).bind(r).execute(&db).await.unwrap();
+    }
+    seed_perms(&db).await.unwrap();
+    for (id, un) in [(1, "truongphong"), (2, "nv1"), (3, "nv2")] {
+        sqlx::query("INSERT INTO users (id, username, full_name, status, password_hash) VALUES (?, ?, ?, 'active', ?)")
+            .bind(id).bind(un).bind(un).bind(platform_core::auth::hash_password("Matkhau@123").unwrap()).execute(&db).await.unwrap();
+    }
+    let dir = std::env::temp_dir().join(format!("esign-test-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir_all(&dir).unwrap();
+    (db, dir)
+}
+fn user(id: i64, perms: &[&str]) -> User {
+    User { id, username: format!("u{id}"), perms: perms.iter().map(|s| s.to_string()).collect(), is_admin: false, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }
+}
+fn hdr() -> HeaderMap {
+    let mut h = HeaderMap::new();
+    h.insert("x-requested-with", "qtdh".parse().unwrap());
+    h
+}
+fn ext(svc: &EsignService) -> Svc {
+    Extension(svc.clone())
+}
+async fn body(r: Result<Response, Response>) -> (StatusCode, Value) {
+    let resp = match r { Ok(x) | Err(x) => x };
+    let st = resp.status();
+    let b = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    (st, serde_json::from_slice(&b).unwrap_or(Value::Null))
+}
+/// Một PDF hợp lệ tối giản (1 trang, không mã hóa).
+fn sample_pdf() -> Vec<u8> {
+    b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n2 0 obj<</Type/Page>>endobj\n%%EOF".to_vec()
+}
+async fn upload_pdf(db: &SqlitePool, dir: &PathBuf, uid: i64) -> i64 {
+    let bytes = sample_pdf();
+    std::fs::create_dir_all(dir.join("2026/01")).unwrap();
+    std::fs::write(dir.join("2026/01/t.pdf"), &bytes).unwrap();
+    sqlx::query("INSERT INTO files (original_name, stored_path, mime, size, sha256, uploaded_by, created_at) VALUES ('to-trinh.pdf', '2026/01/t.pdf', 'application/pdf', ?, ?, ?, ?)")
+        .bind(bytes.len() as i64).bind(sha256_hex(&bytes)).bind(uid).bind(now_str()).execute(db).await.unwrap();
+    sqlx::query_scalar("SELECT last_insert_rowid()").fetch_one(db).await.unwrap()
+}
+
+#[tokio::test]
+async fn vong_doi_ho_so_ky_tuan_tu() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let creator = user(2, &[PERM_USE]);
+    let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let (st, v) = body(create(ext(&svc), AuthUser(creator.clone()), hdr(), Json(json!({"title": "Tờ trình A", "file_id": fid, "signers": [2, 1]}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let id = v["id"].as_i64().unwrap();
+    // người thứ 2 (id 1) chưa đến lượt
+    let (st, v) = body(do_sign(ext(&svc), AuthUser(user(1, &[PERM_USE])), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "{v}");
+    // người ngoài không liên quan không xem được (per-object, lớp 2)
+    let (st, _) = body(detail(ext(&svc), AuthUser(user(3, &[PERM_USE])), Path(id)).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    // sai mật khẩu
+    let (st, _) = body(do_sign(ext(&svc), AuthUser(creator.clone()), hdr(), Path(id), Json(json!({"password": "sai"}))).await).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    // người đầu ký đúng lượt
+    let (st, v) = body(do_sign(ext(&svc), AuthUser(creator.clone()), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["status"], json!("pending"));
+    assert_eq!(v["stamped"], json!(false));
+    // người thứ hai ký xong -> hoàn thành
+    let (st, v) = body(do_sign(ext(&svc), AuthUser(user(1, &[PERM_USE])), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["status"], json!("completed"));
+    let (_, d) = body(detail(ext(&svc), AuthUser(creator), Path(id)).await).await;
+    assert_eq!(d["doc"]["status"], json!("completed"));
+    assert_eq!(d["versions"].as_array().unwrap().len(), 4); // gốc + 2 lượt ký + bản cuối
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM esign_history WHERE doc_id = ?").bind(id).fetch_one(&db).await.unwrap();
+    assert!(n >= 4);
+}
+
+#[tokio::test]
+async fn tu_choi_huy_va_khoa_xoa() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let creator = user(2, &[PERM_USE]);
+    let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let (_, v) = body(create(ext(&svc), AuthUser(creator.clone()), hdr(), Json(json!({"title": "Tờ trình B", "file_id": fid, "signers": [1]}))).await).await;
+    let id = v["id"].as_i64().unwrap();
+    // thiếu lý do
+    let (st, _) = body(do_reject(ext(&svc), AuthUser(user(1, &[PERM_USE])), hdr(), Path(id), Json(json!({}))).await).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, _) = body(do_reject(ext(&svc), AuthUser(user(1, &[PERM_USE])), hdr(), Path(id), Json(json!({"reason": "sai nội dung"}))).await).await;
+    assert_eq!(st, StatusCode::OK);
+    // đã từ chối: không ký được nữa
+    let (st, _) = body(do_sign(ext(&svc), AuthUser(user(1, &[PERM_USE])), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    // entity: can_attach luôn false -> không ai (kể cả admin) đính/xóa tệp của hồ sơ ký
+    let ent = EsignDocEntity(svc.clone());
+    let admin = User { id: 9, username: "admin".into(), perms: vec!["*".into()], is_admin: true, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] };
+    assert!(!ent.can_attach(&admin, id).await);
+    assert!(ent.can_view(&admin, id).await); // view_all của admin vẫn qua lớp 1, nhưng không có route xóa nào tồn tại
+    // hồ sơ khác: thu hồi
+    let fid2 = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let (_, v2) = body(create(ext(&svc), AuthUser(creator.clone()), hdr(), Json(json!({"title": "Tờ trình C", "file_id": fid2, "signers": [1]}))).await).await;
+    let id2 = v2["id"].as_i64().unwrap();
+    let (st, _) = body(do_void(ext(&svc), AuthUser(user(3, &[PERM_USE])), hdr(), Path(id2), Json(json!({"reason": "nhầm"}))).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "chỉ người trình ký được thu hồi");
+    let (st, v) = body(do_void(ext(&svc), AuthUser(creator), hdr(), Path(id2), Json(json!({"reason": "nhầm người ký"}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+}
+
+#[tokio::test]
+async fn danh_sach_theo_hop_vai_tro_va_quyen() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let creator = user(2, &[PERM_USE]);
+    let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let (_, v) = body(create(ext(&svc), AuthUser(creator.clone()), hdr(), Json(json!({"title": "Tờ trình D", "file_id": fid, "signers": [1]}))).await).await;
+    let id = v["id"].as_i64().unwrap();
+    let mut q = HashMap::new();
+    q.insert("box".to_string(), "my_turn".to_string());
+    let (_, out) = body(list(ext(&svc), AuthUser(user(1, &[PERM_USE])), Query(q)).await).await;
+    assert_eq!(out["total"], json!(1));
+    assert_eq!(out["items"][0]["id"], json!(id));
+    // nv2 (id 3) không liên quan, không có view_all -> không thấy
+    let (_, out3) = body(list(ext(&svc), AuthUser(user(3, &[PERM_USE])), Query(HashMap::new())).await).await;
+    assert_eq!(out3["total"], json!(0));
+    // thiếu quyền esign.use ở mọi route (lớp 1)
+    let (st, _) = body(list(ext(&svc), AuthUser(user(3, &[])), Query(HashMap::new())).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    let (st, _) = body(meta(ext(&svc), AuthUser(user(3, &[]))).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    // người có view_all thấy hết, không cần có tên trong hồ sơ
+    let (_, out9) = body(list(ext(&svc), AuthUser(user(9, &[PERM_USE, PERM_VIEW_ALL])), Query(HashMap::new())).await).await;
+    assert_eq!(out9["total"], json!(1));
+}
+
+#[test]
+fn pdf_va_sha256() {
+    let ok = inspect_pdf(&sample_pdf()).unwrap();
+    assert_eq!(ok.page_count, 1);
+    assert!(inspect_pdf(b"khong phai pdf").is_err());
+    let mut enc = sample_pdf();
+    enc.extend_from_slice(b"\n/Encrypt 1 0 R");
+    assert!(inspect_pdf(&enc).is_err());
+    assert_eq!(sha256_hex(b"abc").len(), 64);
+}

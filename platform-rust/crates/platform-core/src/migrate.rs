@@ -16,8 +16,8 @@ use crate::PgPool;
 /// giai đoạn chuyển tiếp đọc/ghi đúng bảng Node hiện có).
 /// + GỘP ĐỢT 2 (Nền 11/12): 0015_drive, 0016_chat, 0017_timeoff, 0018_attendance, 0020_automation,
 /// 0021_workflow, 0022_kpi, 0023_dashboard, 0024_portal, 0025_onboarding, 0026_training.
-/// (0019 CHỪA TRỐNG cho esign — chưa viết; khi xong đánh số mới > 0026. sqlx cho phép khuyết số
-/// miễn KHÔNG bao giờ thêm số thấp hơn mức đã áp về sau.)
+/// + 0027_esign.sql (Lane B esign: Ký điện tử nội bộ, 7 bảng esign_*; 0019 CHỪA TRỐNG VĨNH VIỄN,
+/// không dùng lại — sqlx từ chối migration có số thấp hơn mức đã áp).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }
