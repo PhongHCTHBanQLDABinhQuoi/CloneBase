@@ -16,13 +16,46 @@ sạch, nhiều khoảng trắng, phân cấp thị giác rõ, **bóng đổ tin
 - **KHÔNG** gradient tím-hồng kiểu AI, **KHÔNG** emoji làm icon, **KHÔNG** glassmorphism blur nặng
   (chỉ dùng mờ nhẹ cho overlay nếu thật cần — ưu tiên sự nghiêm túc của hệ thống cơ quan).
 
-## 2. THƯ VIỆN COMPONENT (đã chốt)
-Dùng **PrimeVue 4 + preset theme "Aura"** làm nền component (nâng/thay bộ tự xây hiện tại):
-- Được ngay: **DataTable** mạnh (sắp xếp/lọc/phân trang/đổi cỡ cột — rất hợp mọi module), Dialog/Drawer,
-  Menu, Toast, Select/MultiSelect, DatePicker, Tabs, Breadcrumb, Form controls, Skeleton…
-- **BẮT BUỘC tùy biến design token của Aura** theo bản sắc trên (primary = teal `#0369a1`,
-  surface = slate/navy, bo góc + bóng theo hướng 1) để **KHÔNG bị "generic"** nhìn như demo PrimeVue.
-- Thay thế hợp lệ nếu thấy phù hợp hơn: **Naive UI** (nhẹ, đẹp, theme tốt). **KHÔNG trộn nhiều library.**
+## 2. THƯ VIỆN COMPONENT (đã CHỐT LẠI — Naive UI)
+> ⚠️ **ĐỔI QUYẾT ĐỊNH:** KHÔNG dùng PrimeVue nữa. **PrimeVue đã chuyển sang bản thương mại từ v5 và
+> cơ chế license đã len vào lõi `@primeuix/*`** → thiếu license key là hiện watermark đỏ
+> "Invalid PrimeUI License" ở mọi trang (đã gặp ở bản phase-2 đầu). Hệ thống cơ quan **không ship** code
+> dính watermark vi phạm license, và không phụ thuộc thư viện vừa "đổi luật" free→trả phí.
+
+Dùng **Naive UI** (`naive-ui`) — thư viện component Vue 3, **giấy phép MIT miễn phí vĩnh viễn**, hiện đại,
+TypeScript, tree-shakeable, theming mạnh:
+- Được ngay: **`NDataTable`** (sắp xếp/lọc/phân trang/cố định cột — tương đương, rất hợp mọi module),
+  `NModal`/`NDialog`, `NDrawer`, `NInput` (+ `type="textarea"`), `NSelect`, `NDatePicker`, `NTabs`,
+  `NBreadcrumb`, `NSkeleton`, `NMessage`/`NNotification`, `NIcon`.
+- **BẮT BUỘC tùy biến theme** qua `NConfigProvider :theme-overrides` theo bản sắc (primary = teal
+  `#0369a1`, nền slate/navy, bo góc + bóng theo hướng 1, `fontFamily` = Be Vietnam Pro) để **KHÔNG bị
+  "generic"**. Light/Dark: `theme = null` (sáng) ↔ `import { darkTheme } from 'naive-ui'` (tối).
+- Icon: **Lucide** (`lucide-vue-next`) hoặc `@vicons/*` bọc trong `NIcon` — vẫn SVG, không emoji.
+- **KHÔNG trộn nhiều library.** **GỠ bỏ** `primevue`, `@primeuix/themes`, `@primeuix/styled`,
+  `primeicons` khỏi `package.json` + mọi import.
+
+## 2b. CHUYỂN ĐỔI PrimeVue → Naive UI (giữ nguyên cấu trúc đã làm)
+Bản phase-2 (nhánh `frontend/vue-ui`, đang ở working tree worktree của Antigravity) đã dựng tốt **design
+system + app shell + ~8 component bọc + 2 màn mẫu**. **GIỮ NGUYÊN kiến trúc đó**, chỉ **thay lõi**:
+
+| File | PrimeVue (bỏ) | Naive UI (thay bằng) |
+|------|---------------|----------------------|
+| `main.js` | `app.use(PrimeVue,{theme:...})`, `ToastService`, import `@primeuix/themes` | Bỏ hết; theme qua `NConfigProvider` ở gốc `App.vue` |
+| `theme/bqlAura.js` | `definePreset(Aura,...)` | → `theme/naiveTheme.js`: export object `themeOverrides` (`common:{primaryColor, primaryColorHover, borderRadius, fontFamily, ...}`) |
+| `App.vue` (gốc) | — | Bọc `<n-config-provider :theme :theme-overrides><n-message-provider><n-dialog-provider>…</>` |
+| `components/ui/BaseButton.vue` | `primevue/button` | `NButton` |
+| `components/ui/DataTable.vue` | `primevue/datatable` + `column` | `NDataTable` (cột khai báo qua prop `columns`) |
+| `components/ui/BaseModal.vue` | `primevue/dialog` | `NModal` (`preset="card"`) |
+| `components/ui/DetailDrawer.vue`, `layout/AppShell.vue` | `primevue/drawer` | `NDrawer` + `NDrawerContent` |
+| `components/ui/FilterBar.vue`, các View | `primevue/inputtext` | `NInput` |
+| `views/TimeoffView.vue` | `primevue/select`, `textarea` | `NSelect`, `NInput type="textarea"` |
+| `components/ui/SkeletonBlock.vue` | `primevue/skeleton` | `NSkeleton` |
+| `components/ui/ToastHost.vue` | `primevue/toast` + `usetoast` | `useMessage()`/`useNotification()` (có `NMessageProvider` ở gốc) |
+| `stores/theme.js` | class `.app-dark` | đổi biến `theme` sáng/tối cho `NConfigProvider`; vẫn lưu lựa chọn |
+
+Giữ nguyên `styles/tokens.css` + `styles/base.css`; ánh xạ `themeOverrides` của Naive về **cùng bộ token**
+đó để màu/bo góc/bóng khớp hướng 1. **Sửa** câu mô tả trong `ModuleShellView.vue` còn nhắc "PrimeVue Aura"
+thành "Naive UI".
 
 ## 3. YÊU CẦU CHẤT LƯỢNG (bắt buộc)
 - Icon **SVG nét** (Lucide/Heroicons) — không emoji.
@@ -44,16 +77,21 @@ Dùng **PrimeVue 4 + preset theme "Aura"** làm nền component (nâng/thay bộ
   output `web/dist/`.
 - Full **29 module** được làm (DB chưa có PII). Dữ liệu demo chỉ dùng **mẫu giả lập rõ ràng**, không trộn
   vào dữ liệu vận hành; UI ẩn/hiện nút theo cờ `perm` backend trả về, không tự quyết quyền.
-- Bundle: PrimeVue tree-shakeable — chỉ import component dùng tới, giữ dung lượng gọn.
+- Bundle: Naive UI tree-shakeable — chỉ import component dùng tới, giữ dung lượng gọn.
+- **CHỈ dùng gói MIT.** Tuyệt đối không gói đòi license/hiện watermark. Sau build, grep `dist` + chạy thử
+  phải **sạch** cảnh báo kiểu `license`/`Invalid ... License` trong console.
 
 ## 5. THỨ TỰ & BÀN GIAO
-1. Thiết lập **PrimeVue Aura + token thương hiệu + Light/Dark + app shell + màn login đẹp**.
+1. **Thay lõi PrimeVue → Naive UI** theo bảng §2b (gỡ `primevue`/`@primeuix`, thêm `naive-ui`), dựng
+   lại theme token thương hiệu + Light/Dark + app shell + màn login đẹp.
 2. **Re-skin Nghỉ phép + Chấm công** làm MẪU "chất" → **HCTH duyệt trước**.
 3. Duyệt xong mới **nhân ra toàn bộ** module.
-4. `.\build.ps1 build` ra `web/dist`; **chụp màn hình báo cáo**; ghi tiến độ `docs/song-song/HANG-DOI.md`.
+4. `.\build.ps1 build` ra `web/dist`; **xác nhận hết watermark + console sạch**; **chụp màn hình báo cáo**;
+   ghi tiến độ `docs/song-song/HANG-DOI.md`.
 
 ## 6. CHECKLIST TRƯỚC BÀN GIAO (từ k-ui-ux)
-- [ ] Không emoji làm icon (dùng SVG Heroicons/Lucide).
+- [ ] **Hết watermark "Invalid ... License"** + console KHÔNG còn cảnh báo license (chỉ gói MIT).
+- [ ] Không emoji làm icon (dùng SVG Lucide/@vicons).
 - [ ] `cursor:pointer` trên mọi phần tử bấm được.
 - [ ] Hover + transition mượt (150–300ms).
 - [ ] Light mode: tương phản chữ ≥ 4.5:1 (Dark mode cũng vậy).
