@@ -318,11 +318,23 @@ const NAV=[
  {id:'news',icon:'newspaper',label:'Bảng tin'},
  {id:'tasks',icon:'tasks',label:'Công việc'},
  {id:'requests',icon:'send',label:'Đề xuất'},
- {id:'hrm',icon:'users',label:'Hồ sơ nhân sự'},
- {id:'docs',icon:'file',label:'Văn thư'},
+ {id:'dashboard',icon:'board',label:'Bảng điều hành'},
+ {id:'hrm',icon:'users',label:'Hồ sơ nhân sự',sec:'Nhân sự'},
+ {id:'timeoff',icon:'calendar',label:'Nghỉ phép'},
+ {id:'attendance',icon:'clock',label:'Chấm công'},
+ {id:'onboarding',icon:'flag',label:'Hội nhập'},
+ {id:'training',icon:'check',label:'Đào tạo'},
+ {id:'kpi',icon:'target',label:'Đánh giá KPI'},
+ {id:'docs',icon:'file',label:'Văn thư',sec:'Văn phòng'},
+ {id:'drive',icon:'folder',label:'Tệp dùng chung'},
+ {id:'chat',icon:'comment',label:'Tin nhắn'},
+ {id:'workflow',icon:'refresh',label:'Quy trình'},
+ {id:'automation',icon:'play',label:'Tự động hóa'},
+ {id:'portal',icon:'inbox',label:'Cổng thông tin'},
 ];
-const SOON=[{icon:'send',label:'Tin nhắn'},{icon:'file',label:'Tệp dùng chung'},{icon:'calendar',label:'Nghỉ phép'},{icon:'calendar',label:'Chấm công'},{icon:'edit',label:'Ký số'},{icon:'calendar',label:'Cuộc họp'},{icon:'box',label:'Tài sản'},{icon:'chart',label:'KPI'}];
-const TITLE={news:['Bảng tin','Thông báo & trao đổi nội bộ'],tasks:['Công việc','Giao việc & theo dõi tiến độ'],requests:['Đề xuất · Phê duyệt','Trình & duyệt đề xuất nhiều bước'],hrm:['Hồ sơ nhân sự','Hồ sơ, hợp đồng, lương, quá trình công tác'],docs:['Văn thư · Văn bản','Văn bản đến/đi theo Nghị định 30/2020']};
+const SOON=[{icon:'edit',label:'Ký số'},{icon:'calendar',label:'Cuộc họp'},{icon:'box',label:'Tài sản'}];
+const TITLE={news:['Bảng tin','Thông báo & trao đổi nội bộ'],tasks:['Công việc','Giao việc & theo dõi tiến độ'],requests:['Đề xuất · Phê duyệt','Trình & duyệt đề xuất nhiều bước'],hrm:['Hồ sơ nhân sự','Hồ sơ, hợp đồng, lương, quá trình công tác'],docs:['Văn thư · Văn bản','Văn bản đến/đi theo Nghị định 30/2020'],
+ dashboard:['Bảng điều hành','Số liệu & chỉ số tổng hợp'],timeoff:['Nghỉ phép','Đơn nghỉ, số ngày phép & lịch nghỉ'],attendance:['Chấm công · Phân ca','Ca làm, chấm công & xác nhận công'],onboarding:['Hội nhập','Quy trình hội nhập & thử việc'],training:['Đào tạo','Khóa học, kế hoạch & kết quả đào tạo'],kpi:['Đánh giá KPI','Kỳ đánh giá, chấm điểm & vi phạm'],drive:['Tệp dùng chung','Thư mục, tệp & chia sẻ nội bộ'],chat:['Tin nhắn','Trao đổi trực tiếp & nhóm'],workflow:['Quy trình','Luồng việc nhiều bước'],automation:['Tự động hóa','Luật tự động & lần chạy'],portal:['Cổng thông tin','Lịch & thông tin cá nhân']};
 
 /* ========== Auth ========== */
 async function doLogin(){
@@ -342,7 +354,7 @@ function showApp(){
   buildNav();go('news');refreshCounts();
 }
 function buildNav(){
-  let h=NAV.map(n=>{let b='';if(n.id==='tasks'&&C.counts.task.mine)b=`<span class="badge">${C.counts.task.mine}</span>`;if(n.id==='requests'&&C.counts.req.todo)b=`<span class="badge">${C.counts.req.todo}</span>`;return `<a class="${n.id===VIEW?'active':''}" onclick="go('${n.id}')">${I(n.icon)}<span>${n.label}</span>${b}</a>`;}).join('');
+  let h=NAV.map(n=>{let b='';if(n.id==='tasks'&&C.counts.task.mine)b=`<span class="badge">${C.counts.task.mine}</span>`;if(n.id==='requests'&&C.counts.req.todo)b=`<span class="badge">${C.counts.req.todo}</span>`;const sec=n.sec?`<div class="seclabel">${n.sec}</div>`:'';return `${sec}<a class="${n.id===VIEW?'active':''}" onclick="go('${n.id}')">${I(n.icon)}<span>${n.label}</span>${b}</a>`;}).join('');
   h+=`<div class="seclabel">Sắp có</div>`+SOON.map(s=>`<a class="dim">${I(s.icon)}<span>${s.label}</span></a>`).join('');
   nav.innerHTML=h;
   document.getElementById('notifDot').style.display=C.counts.req.todo?'block':'none';
@@ -355,9 +367,11 @@ async function refreshCounts(){
 function go(v){VIEW=v;C.q='';document.getElementById('q').value='';buildNav();
   pageTitle.textContent=TITLE[v][0];pageSub.textContent=TITLE[v][1];
   if(v==='news')viewNews();if(v==='tasks')viewTasks();if(v==='requests')viewReqs();if(v==='hrm')viewHRM();if(v==='docs')viewDocs();
+  if(GVIEW[v])viewGeneric(v);
 }
 function onSearch(v){C.q=(v||'').toLowerCase().trim();
-  if(VIEW==='news')renderFeed();if(VIEW==='tasks')renderTasks();if(VIEW==='requests')renderReqs();if(VIEW==='hrm')renderPeople();if(VIEW==='docs')renderDocs();}
+  if(VIEW==='news')renderFeed();if(VIEW==='tasks')renderTasks();if(VIEW==='requests')renderReqs();if(VIEW==='hrm')renderPeople();if(VIEW==='docs')renderDocs();
+  if(GVIEW[VIEW])renderGeneric();}
 const match=t=>!C.q||(t||'').toLowerCase().includes(C.q);
 
 /* ========== Modal / Drawer ========== */
@@ -731,6 +745,45 @@ async function openDocOut(id){let r;try{r=await api('GET','/api/docs/outgoing/'+
   openDrawer(`<div class="dh"><div style="flex:1"><h3>${esc(d.summary||'Văn bản đi')}</h3><div class="faint" style="margin-top:3px">${esc(d.symbol||'Chưa cấp số')} · <span class="chip ${doutTone(d.status)}">${DOCOUT[d.status]||d.status||''}</span></div></div><button class="iconbtn" onclick="closeDrawer()">${I('x')}</button></div>
     <div class="db"><div class="sechd">Thông tin văn bản</div>${body}${docHist(d.history)}</div>
     <div class="df"><span class="faint" style="padding:4px">Xem chi tiết — nút xử lý (trình/ký/cấp số) sẽ bổ sung sau</span></div>`);}
+
+/* ========== Phân hệ mới — xem nhanh (list/summary chung, chi tiết bổ sung sau) ========== */
+const GVIEW={
+ dashboard:{api:'/api/dashboard',empty:'Chưa có bảng điều hành'},
+ timeoff:{api:'/api/timeoff/requests',empty:'Chưa có đơn nghỉ phép'},
+ attendance:{api:'/api/attendance/today',empty:'Chưa có dữ liệu chấm công hôm nay'},
+ onboarding:{api:'/api/onboarding/processes',empty:'Chưa có quy trình hội nhập'},
+ training:{api:'/api/training/courses',empty:'Chưa có khóa đào tạo'},
+ kpi:{api:'/api/kpi/periods',empty:'Chưa có kỳ đánh giá'},
+ drive:{api:'/api/drive/list',empty:'Thư mục trống'},
+ chat:{api:'/api/chat/conversations',empty:'Chưa có cuộc trò chuyện'},
+ workflow:{api:'/api/workflow/jobs',empty:'Chưa có việc trong quy trình'},
+ automation:{api:'/api/automation/rules',empty:'Chưa có luật tự động'},
+ portal:{api:'/api/portal',empty:'Chưa có dữ liệu cổng thông tin'},
+};
+let GROWS=[];
+function gSoon(code){const el=document.getElementById('view');if(!el)return;const t=TITLE[VIEW]?TITLE[VIEW][0]:VIEW;
+ el.innerHTML=`<div class="card empty">${I('box')}<div style="font-weight:600;color:var(--ink-soft);margin-bottom:5px">Phân hệ ${esc(t)} đang bật dần</div><div class="faint" style="max-width:480px;margin:0 auto">Backend đã gắn vào cổng. Nếu chưa thấy dữ liệu thì tuyến còn qua proxy Node hoặc chưa có dữ liệu.${code?` <span class="mono">(API ${code})</span>`:''}</div></div>`;}
+async function viewGeneric(v){const g=GVIEW[v];const view=document.getElementById('view');if(view)view.innerHTML=`<div id="gbody"><div class="faint" style="padding:10px">Đang tải…</div></div>`;
+ let r;try{r=await api('GET',g.api);}catch(e){return gSoon();}
+ if(!r.ok)return gSoon(r.status);
+ let j;try{j=await r.json();}catch(e){return gSoon();}
+ GROWS=gNorm(j);renderGeneric();}
+function gNorm(j){if(Array.isArray(j))return j;if(j&&typeof j==='object'){for(const k of ['items','data','rows','list','requests','jobs','rules','courses','periods','processes','conversations','files','entries','records','boards','templates'])if(Array.isArray(j[k]))return j[k];return [{__obj:j}];}return [];}
+function gField(o,keys){for(const k of keys)if(o[k]!=null&&o[k]!=='')return o[k];return '';}
+function renderGeneric(){const el=document.getElementById('gbody')||document.getElementById('view');if(!el)return;
+ if(GROWS.length===1&&GROWS[0]&&GROWS[0].__obj)return el.innerHTML=gObjCard(GROWS[0].__obj);
+ let rows=GROWS;if(C.q)rows=rows.filter(o=>JSON.stringify(o).toLowerCase().includes(C.q));
+ const g=GVIEW[VIEW];
+ if(!rows.length)return el.innerHTML=`<div class="card empty">${I('inbox')}<div class="faint">${C.q?'Không tìm thấy':(g?g.empty:'Chưa có dữ liệu')}</div></div>`;
+ el.innerHTML=`<div class="faint" style="margin-bottom:10px">${rows.length} mục</div>`+rows.map(o=>{
+  const idv=gField(o,['id','uuid','code']);const title=gField(o,['name','title','summary','label','full_name','subject','topic','period_name','key','code'])||(idv?('#'+idv):'—');
+  const st=gField(o,['status','state','stage','result','phase']);
+  const sub=[gField(o,['symbol','dept','department','owner_name','assignee_name','type']),gField(o,['start_date','date','created_at','period','due_date','updated_at'])].filter(Boolean).map(x=>esc(String(x).slice(0,19).replace('T',' '))).join(' · ');
+  return `<div class="row"><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14.5px">${esc(String(title))}</b>${st?`<span class="chip">${esc(String(st))}</span>`:''}</div>${sub?`<div class="sub" style="margin-top:4px">${sub}</div>`:''}</div></div>`;
+ }).join('');}
+function gObjCard(o){const rows=Object.entries(o).filter(([k,v])=>v!=null&&typeof v!=='object').map(([k,v])=>kvRow(k,String(v))).join('');
+ const arrs=Object.entries(o).filter(([k,v])=>Array.isArray(v)).map(([k,v])=>kvRow(k,v.length+' mục')).join('');
+ return `<div class="card"><div class="sechd">Tổng quan</div>${rows||'<div class="faint" style="padding:4px">Chưa có số liệu</div>'}${arrs}</div>`;}
 
 /* ========== boot ========== */
 document.getElementById('artLogo').innerHTML=I('building');
