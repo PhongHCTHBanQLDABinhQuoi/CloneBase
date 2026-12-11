@@ -17,6 +17,7 @@
 //! dependents, changes, decisions/leaves, templates, catalogs (contract-types…), movement, edit-policy, import Excel,
 //! `?format=xlsx` (các tuyến xuất tự chuyển Node), nhắc giấy tờ/tạm nghỉ, cân đối phép (`leave`), bàn giao nhân sự.
 
+mod catalogs;
 mod customfields;
 mod positions;
 
@@ -1270,6 +1271,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/export", get(export))
         .route("/api/hrm/reminders/run", post(reminders_run))
         .route("/api/hrm/settings", get(settings_get).put(settings_put))
+        .merge(catalogs::routes())
         .merge(customfields::routes())
         .merge(positions::routes())
 }
