@@ -251,14 +251,21 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
 - [ ] **drive** (Tệp) · **esign** (Ký số) · **chat** (Tin nhắn)
 - [ ] **kpi** · **dashboard** · **portal** · **onboarding** · **training** · **recruit** · **docs** (Văn thư NĐ30)
 - [~] **hrm** (Hồ sơ nhân sự) — 🔴 **ƯU TIÊN SỐ 1**. Lane B ĐÃ XONG H1+H2 trên nhánh `module/hrm`
-  (push `df4975d`): migration `0013_hrm.sql` (20 bảng `hrm_*`) + `crates/platform-web/src/hrm.rs`
+  (push `f554860`): migration `0013_hrm.sql` (20 bảng `hrm_*`) + `crates/platform-web/src/hrm.rs`
   (kiểm quyền 3 tầng, `GET /people`, `GET|PUT /people/{uid}`, thẻ con contracts/work/salary/rewards/
   trainings, `reports`, `export` CSV, `settings`, `reminders/run`; thực thể `hrm_contract`/`hrm_profile`).
-  Build + 4 unit test XANH; `kiem-tuyen-gateway.mjs hrm --all` 0 nuốt nhầm/405. H3 (positions/
-  custom-fields/documents/dependents/changes/decisions/leaves/templates/catalogs/movement/edit-policy/
-  import Excel) CHƯA port — rơi Node qua proxy. **CẦN NỀN**: mount `mod hrm;` + `hrm::routes_with(...)`
-  + `hrm::seed_perms` + đăng ký `EntityRegistry` (`hrm_contract`, `hrm_profile`) trong `main.rs`, thêm
-  `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 (giống `booking`/`goals`), rồi dựng UI.
+  H3 ĐÃ PORT thêm (submodule riêng dưới `hrm/`): **positions** (vị trí việc làm + định biên theo phòng,
+  `hrm/positions.rs`), **customfields** (trường tùy chỉnh hồ sơ, `hrm/customfields.rs`), **catalogs**
+  (loại hợp đồng + lý do nghỉ việc, `hrm/catalogs.rs`), **dependents** (người phụ thuộc/giảm trừ gia
+  cảnh + xuất CSV mẫu 07/ĐK-NPT-TNCN, `hrm/dependents.rs` — đã có `create_dependent_request` tạo đề xuất
+  kind=dependent, còn thiếu route duyệt/từ chối chung ở `hrm::changes` chưa port). Build + 4 unit test
+  XANH mỗi lần; `kiem-tuyen-gateway.mjs hrm` 28/82 tuyến qua Rust, 0 nuốt nhầm/405 (lưu ý: route động
+  `` r.get(`/${base}`...) `` trong catalogs.js khiến script không đối chiếu được 1 số path cụ thể — không
+  phải lỗi). H3 CÒN LẠI (documents/changes-approve-reject/decisions/leaves/templates/movement/
+  edit-policy/import Excel) CHƯA port — rơi Node qua proxy. **CẦN NỀN**: mount `mod hrm;` +
+  `hrm::routes_with(...)` + `hrm::seed_perms` + đăng ký `EntityRegistry` (`hrm_contract`, `hrm_profile`)
+  trong `main.rs`, thêm `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 còn lại (giống
+  `booking`/`goals`), rồi dựng UI.
 - [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)
