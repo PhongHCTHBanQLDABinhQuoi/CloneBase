@@ -292,7 +292,20 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
 - [x] **assets** (Tài sản) — schema native XONG (`0007_assets.sql`, 13 bảng ast_* + role asset_manager).
 - [x] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base) — schema native XONG (`0008_tables.sql`, 7 bảng tbl_*).
 - [ ] **automation** (Liên kết tự động/bot)
-- [ ] **workflow** (Quy trình)
+- [~] **workflow** (Quy trình) — Lane B ĐÃ XONG H1+H2, push nhánh `module/workflow` (`e204074`):
+  `0021_workflow.sql` (11 bảng wf_*, merge 4 migration nhúng Node thành 1, test-apply 2 lần idempotent)
+  + `crates/platform-web/src/workflow.rs` (mẫu quy trình CRUD + bước cơ bản; phiếu: tạo/xem/chuyển
+  bước kế tiếp/hoàn thành bước cuối/trả về bước trước/thất bại/hủy/giao lại; lịch sử; kiểm quyền 2
+  lớp `workflow.templates.manage`+`workflow.view_all` per-request + `canManage/canView/canHandle`
+  per-object; `EntityAccess` cho `workflow_job`). Build XANH; `kiem-tuyen-gateway.mjs workflow`:
+  9/44 tuyến qua Rust, 0 nuốt nhầm/405 (có route tĩnh `jobs/lookup`,`jobs/bulk`,`templates/seed-base`,
+  `PUT jobs/{id}` proxy thẳng Node tránh nuốt). H3 CHƯA port (rơi Node): quy tắc giao người theo điều
+  kiện/ngẫu nhiên/ít việc nhất, tự chuyển bước (jumps), SLA theo điều kiện, checklist, trường bảo mật
+  tách riêng, bộ đếm số phiếu, email theo sự kiện, chuyển tiếp/liên kết quy trình, mẫu in Word, khóa
+  tệp trình ký, tự lưu trữ, bàn giao, CSV, ủy quyền, trường động đầy đủ (fieldkit — `data`/`fields`
+  hiện chỉ validate nhẹ). **CẦN NỀN**: mount `mod workflow;` + `workflow::routes()` + `workflow::seed_perms`
+  + đăng ký `EntityRegistry("workflow_job", ...)` trong `main.rs`, thêm `workflow` vào `PORTED_MODULES`
+  (lưu ý thứ tự migration: 0021 chỉ áp sau khi 0015–0020 đã gộp theo đúng thứ tự số).
 - [x] **delegation** (Ủy quyền) — schema native XONG (`0009_delegation.sql`, 1 bảng dl_delegations).
   > 🆕 GIAO 11/12 (Lane B): 6 migration trên đã port DDL từ `server/modules/*`, test-apply OK trên bản sao
   > app.db, áp tuần tự không xung đột (49 bảng), build platform-web XANH, gateway bật đủ 6 module boot sạch
