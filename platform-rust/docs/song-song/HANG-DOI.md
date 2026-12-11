@@ -50,6 +50,19 @@
 > - XONG: build `.\build.ps1` XANH (PowerShell, KHÔNG Bash|tail) → commit → rebase+push `module/hrm` →
 >   `[x]/[~]` mục HRM → NHẮN NỀN (phiên "Clone Base") gộp. Nếu `tests/contract/hrm` chưa chạy được thì
 >   tối thiểu prepare()-check toàn bộ SQL + boot sạch + `kiem-tuyen-gateway.mjs` sạch, ghi phần treo.
+>
+> **🚦 CHẠY SONG SONG (HCTH giao 11/12 chiều) — mỗi phiên 1 module, WORKTREE + NHÁNH + SỐ MIGRATION RIÊNG (dùng ĐÚNG số, đừng tự chọn để khỏi đụng):**
+>
+> | Module | Phiên | Worktree | Nhánh | Migration |
+> |---|---|---|---|---|
+> | hrm (Hồ sơ nhân sự) | hrm-backend | `D:\code banqlda\clonebase-hrm` | `module/hrm` | `0013_hrm.sql` |
+> | docs (Văn thư NĐ30) | port-docs | `D:\code banqlda\clonebase-docs` | `module/docs` | `0014_docs.sql` |
+> | drive (Tệp) | port-drive | `D:\code banqlda\clonebase-drive` | `module/drive` | `0015_drive.sql` |
+> | chat (Tin nhắn) | port-chat | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
+>
+> Mỗi phiên CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump comment `migrate.rs`; Nền ("Clone Base") sở hữu
+> `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi phiên đạt gate và nhắn. ⛔ clonebase-d2 / phiên
+> schema KHÔNG lấy 4 module này. Số migration kế tiếp còn trống bắt đầu từ `0017` (automation/workflow/…).
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
