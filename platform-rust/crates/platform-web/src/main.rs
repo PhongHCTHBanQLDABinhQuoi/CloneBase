@@ -23,6 +23,8 @@ mod tasks;
 mod requests;
 // Lane Nền: phân hệ Hồ sơ nhân sự (hrm) — SqlitePool native như news/tasks/requests.
 mod hrm;
+// Lane Nền: phân hệ Văn bản – Văn thư (docs) — NĐ30/2020, SqlitePool native.
+mod docs;
 // Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
 mod meetings;
 mod goals;
@@ -61,6 +63,8 @@ pub struct AppState {
     pub tasks: tasks::TaskService,
     /// A4: service phân hệ Đề xuất (requests) — logic + 4 tầng kiểm quyền.
     pub requests: requests::RequestService,
+    /// Lane Nền: service Văn bản – Văn thư (docs, NĐ30). Handler dùng `st.docs`.
+    pub docs: docs::DocsService,
 }
 
 #[tokio::main]
@@ -175,6 +179,14 @@ async fn main() -> anyhow::Result<()> {
         registry.register("hrm_profile", std::sync::Arc::new(hrm::HrmProfileEntity::new(hrm_svc.clone())));
     }
 
+    // Lane Nền: Văn bản – Văn thư (docs). Service luôn dựng (có field AppState); seed + per-object khi BẬT.
+    let docs_svc = docs::DocsService::new(pg.clone());
+    if cfg.is_ported("docs") {
+        docs::seed_perms(&pg).await?;
+        registry.register("doc_incoming", std::sync::Arc::new(docs::DocIncomingEntity::new(docs_svc.clone())));
+        registry.register("doc_outgoing", std::sync::Arc::new(docs::DocOutgoingEntity::new(docs_svc.clone())));
+    }
+
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
     if events.is_enabled() {
@@ -199,6 +211,7 @@ async fn main() -> anyhow::Result<()> {
         news: news_svc,
         tasks: tasks_svc,
         requests: requests_svc,
+        docs: docs_svc,
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");
@@ -242,6 +255,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("hrm") {
         app = app.merge(hrm::routes_with(hrm_svc));
         tracing::info!("phân hệ 'hrm' BẬT — mount route Rust /api/hrm/*");
+    }
+    if cfg.is_ported("docs") {
+        app = app.merge(docs::routes());
+        tracing::info!("phân hệ 'docs' BẬT — mount route Rust /api/docs/*");
     }
     // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
