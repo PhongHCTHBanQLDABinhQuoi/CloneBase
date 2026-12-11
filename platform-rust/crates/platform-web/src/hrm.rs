@@ -17,6 +17,8 @@
 //! dependents, changes, decisions/leaves, templates, catalogs (contract-types…), movement, edit-policy, import Excel,
 //! `?format=xlsx` (các tuyến xuất tự chuyển Node), nhắc giấy tờ/tạm nghỉ, cân đối phép (`leave`), bàn giao nhân sự.
 
+mod positions;
+
 use crate::auth::AuthUser;
 use crate::goals::row_json;
 use crate::meetings::{add_days, bad, conflict, csv_response, db_err, fmt_d_vn, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out, R};
@@ -363,10 +365,10 @@ fn days_between(a: &str, b: &str) -> i64 {
 fn norm_no(s: &str) -> String {
     s.chars().filter(|c| !c.is_whitespace() && !matches!(c, '.' | '-' | '_' | '/')).collect::<String>().to_uppercase()
 }
-fn vs(v: &Value, k: &str) -> String {
+pub(crate) fn vs(v: &Value, k: &str) -> String {
     v.get(k).and_then(Value::as_str).unwrap_or("").to_string()
 }
-fn vi(v: &Value, k: &str) -> Option<i64> {
+pub(crate) fn vi(v: &Value, k: &str) -> Option<i64> {
     v.get(k).and_then(|x| x.as_i64().or_else(|| x.as_f64().map(|f| f as i64)))
 }
 fn vf(v: &Value, k: &str) -> Option<f64> {
@@ -386,10 +388,10 @@ fn strip_sensitive(v: &mut Value) {
         }
     }
 }
-fn id_param(s: &str) -> Result<i64, Response> {
+pub(crate) fn id_param(s: &str) -> Result<i64, Response> {
     s.parse::<i64>().ok().filter(|n| *n > 0).ok_or_else(|| into_resp(not_found("Không tìm thấy")))
 }
-fn e<T>(x: R<T>) -> Result<T, Response> {
+pub(crate) fn e<T>(x: R<T>) -> Result<T, Response> {
     x.map_err(into_resp)
 }
 
@@ -404,7 +406,7 @@ struct Cycles {
 
 #[derive(Clone)]
 pub struct HrmService {
-    db: SqlitePool,
+    pub(crate) db: SqlitePool,
 }
 
 struct Applied {
@@ -418,21 +420,21 @@ impl HrmService {
     }
 
     // — truy vấn tiện ích
-    async fn rows(&self, sql: &str, binds: &[Value]) -> R<Vec<Value>> {
+    pub(crate) async fn rows(&self, sql: &str, binds: &[Value]) -> R<Vec<Value>> {
         let mut q = sqlx::query(sqlx::AssertSqlSafe(sql.to_string()));
         for b in binds {
             q = bind_one(q, b);
         }
         Ok(q.fetch_all(&self.db).await.map_err(db_err)?.iter().map(row_json).collect())
     }
-    async fn row(&self, sql: &str, binds: &[Value]) -> R<Option<Value>> {
+    pub(crate) async fn row(&self, sql: &str, binds: &[Value]) -> R<Option<Value>> {
         Ok(self.rows(sql, binds).await?.into_iter().next())
     }
-    async fn count(&self, sql: &str, binds: &[Value]) -> R<i64> {
+    pub(crate) async fn count(&self, sql: &str, binds: &[Value]) -> R<i64> {
         let v = self.row(sql, binds).await?;
         Ok(v.and_then(|m| m.as_object().and_then(|o| o.values().next().and_then(Value::as_i64))).unwrap_or(0))
     }
-    async fn exec(&self, sql: &str, binds: &[Value]) -> R<u64> {
+    pub(crate) async fn exec(&self, sql: &str, binds: &[Value]) -> R<u64> {
         let mut q = sqlx::query(sqlx::AssertSqlSafe(sql.to_string()));
         for b in binds {
             q = bind_one(q, b);
@@ -459,7 +461,7 @@ impl HrmService {
         u.id == uid || Self::has_sensitive(u)
     }
     /// Danh sách phòng được xem (None = tất cả).
-    fn scope_dept_ids(u: &User) -> Option<Vec<i64>> {
+    pub(crate) fn scope_dept_ids(u: &User) -> Option<Vec<i64>> {
         if Self::can_view_all(u) { None } else { Some(u.managed_dept_ids.clone()) }
     }
 
@@ -509,7 +511,7 @@ impl HrmService {
     }
 
     // — nhật ký + thông báo (ghi thẳng bảng lõi)
-    async fn audit(&self, uid: Option<i64>, action: &str, entity: &str, entity_id: Option<i64>, summary: &str, data: Option<Value>) {
+    pub(crate) async fn audit(&self, uid: Option<i64>, action: &str, entity: &str, entity_id: Option<i64>, summary: &str, data: Option<Value>) {
         let s: String = summary.chars().take(500).collect();
         let d = data.map(|x| x.to_string().chars().take(20000).collect::<String>());
         let _ = sqlx::query("INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, data, ip, created_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)")
@@ -517,7 +519,7 @@ impl HrmService {
             .execute(&self.db)
             .await;
     }
-    async fn notify(&self, ids: &[i64], typ: &str, title: &str, body: &str, link: &str, entity: Option<&str>, entity_id: Option<i64>, actor: Option<i64>) {
+    pub(crate) async fn notify(&self, ids: &[i64], typ: &str, title: &str, body: &str, link: &str, entity: Option<&str>, entity_id: Option<i64>, actor: Option<i64>) {
         let uniq: BTreeSet<i64> = ids.iter().copied().filter(|x| *x > 0).collect();
         for uid in uniq {
             let _ = sqlx::query("INSERT INTO notifications (user_id, type, title, body, link, entity, entity_id, actor_id, is_read, created_at, action) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0)")
@@ -528,7 +530,7 @@ impl HrmService {
     }
 
     /// Người có ĐÚNG quyền `hrm.manage` qua vai trò (không gồm tài khoản quản trị `*`).
-    async fn hr_ids(&self) -> Vec<i64> {
+    pub(crate) async fn hr_ids(&self) -> Vec<i64> {
         sqlx::query_scalar(
             "SELECT DISTINCT ur.user_id FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id \
              JOIN users u ON u.id = ur.user_id WHERE rp.perm_code = ? AND u.status = 'active' AND u.deleted_at IS NULL",
@@ -1165,8 +1167,8 @@ fn parse_json(s: Option<&str>, def: Value) -> Value {
         _ => def,
     }
 }
-type Q<'q> = sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments>;
-fn bind_one<'q>(q: Q<'q>, v: &Value) -> Q<'q> {
+pub(crate) type Q<'q> = sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments>;
+pub(crate) fn bind_one<'q>(q: Q<'q>, v: &Value) -> Q<'q> {
     match v {
         Value::Null => q.bind(Option::<i64>::None),
         Value::Bool(b) => q.bind(*b as i64),
@@ -1267,13 +1269,14 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/export", get(export))
         .route("/api/hrm/reminders/run", post(reminders_run))
         .route("/api/hrm/settings", get(settings_get).put(settings_put))
+        .merge(positions::routes())
 }
 pub fn routes_with(svc: HrmService) -> Router<crate::AppState> {
     routes().layer(Extension(svc))
 }
 type Svc = Extension<HrmService>;
 
-fn need_manage(u: &User) -> Result<(), Response> {
+pub(crate) fn need_manage(u: &User) -> Result<(), Response> {
     if HrmService::can_manage(u) { Ok(()) } else { Err(into_resp(forbidden("Chỉ cán bộ tổ chức – nhân sự (quyền quản lý hồ sơ) được thực hiện"))) }
 }
 /// Nạp nhân sự + kiểm quyền xem hồ sơ (404/403).
