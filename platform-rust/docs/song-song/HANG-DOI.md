@@ -401,7 +401,11 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
   - Gắn endpoint thật `/api/timeoff/*` và `/api/attendance/*` (`credentials: 'include'`, `X-Requested-With: qtdh`, ẩn/hiện theo cờ `perm.*`) + chế độ `?preview=sample` phi-PII cho HCTH duyệt trước khi ghép backend.
   - Tài liệu kiến trúc & chạy dev/build ghi trong `platform-rust/web/README.md` (khớp tuyến `/ui` và `build.ps1` đã chuẩn bị ở `a3e9017`).
   - Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge vào `main` — chờ HCTH duyệt & merge).
-- [ ] **Phase 2–4**: Các module tiếp theo (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v. — hiện có `ModuleShellView` placeholder).
+- [x] **Phase 2 (Bước 1–2 — theo `GIAO-ANTIGRAVITY-UI-DEP.md`)**: Nâng tầm thẩm mỹ **Naive UI (MIT) + Light/Dark + Be Vietnam Pro + AppShell Mobile Drawer + LoginView mới + Re-skin mẫu `timeoff` & `attendance`**:
+  - Gỡ bỏ `primevue` / `@primeuix/*` (tránh license/watermark), chuyển sang **Naive UI** (`naive-ui`) + `lucide-vue-next` thuần MIT, tùy biến `src/theme/naiveTheme.js` qua `NConfigProvider` (`#0f172a` navy + `#0369a1` teal, hairline borders, subtle elevation, Light + Dark mode lưu `localStorage`, tôn trọng `prefers-reduced-motion`).
+  - Re-skin `AppShell`/`SideNav` (hamburger `NDrawer` trên `< 1024px`), `LoginView` (split architectural stage, 0 emoji), 14 UI primitives bọc Naive UI tree-shakeable (`NButton`, `NDataTable`, `NModal`, `NDrawer`, `NInput`, `NSelect`, `NSkeleton`, `NMessageProvider`), cùng 2 module mẫu `timeoff` & `attendance` (đủ skeleton/empty/error/retry, timeline drawer, filter/sort, responsive 375/768/1024/1440).
+  - Kiểm chứng trình duyệt cả Light & Dark, 0 lỗi JS console, **0 watermark/cảnh báo license**, bundle chia chunk gọn. Push nhánh **`frontend/vue-ui`** — **chờ HCTH duyệt mẫu trước khi nhân ra toàn bộ 29 module**.
+- [ ] **Phase 2 (Bước 3 — nhân bản toàn hệ thống)**: Sau khi HCTH duyệt mẫu, dựng đồng bộ các module còn lại (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v.).
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.

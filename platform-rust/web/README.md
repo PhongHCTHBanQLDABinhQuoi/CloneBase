@@ -2,12 +2,14 @@
 
 Tầng giao diện **Vue 3 + Vite + Pinia + Vue Router** phục vụ song song tại `/ui` theo đúng định hướng trong `platform-rust/docs/GIAO-ANTIGRAVITY-FRONTEND.md`, giữ nguyên Rust/Axum làm backend duy nhất và không đụng tới `/app` (`workspace.html`).
 
-## 1. Phạm vi Phase 1 đã triển khai
+## 1. Phạm vi triển khai (Phase 1 + Phase 2 Bước 1–2)
 
-- **Design System & Tokens (`src/styles/tokens.css`, `src/styles/base.css`)**: Kế thừa hệ token màu sắc, spacing, typography (`Inter`), elevation và responsive breakpoints (`<= 768px` mobile drawer).
+- **Hệ thống giao diện (Naive UI · MIT + Design Tokens)**:
+  - `src/theme/naiveTheme.js`: tùy biến `themeOverrides` của **Naive UI** (giấy phép MIT miễn phí vĩnh viễn) theo bản sắc Ban QLDA (`#0f172a` navy + `#0369a1` teal), phông **Be Vietnam Pro**, hỗ trợ **Light + Dark mode** qua `NConfigProvider` + `src/stores/theme.js` (`localStorage`).
+  - `src/styles/tokens.css`, `src/styles/base.css`: thang cỡ chữ rõ ràng, viền hairline, bóng tinh tế, `focus-visible`, tôn trọng `prefers-reduced-motion`.
 - **Thư viện Component dùng chung (`src/components/`)**:
-  - Layout: `AppShell.vue`, `SideNav.vue` (nhóm điều hướng `Cốt lõi`, `Nhân sự`, `Văn phòng`).
-  - UI Primitives: `AppIcon.vue` (SVG thuần, không emoji), `BaseButton.vue`, `BaseCard.vue`, `BaseModal.vue`, `DataTable.vue`, `DetailDrawer.vue`, `EmptyState.vue`, `FilterBar.vue`, `PageHeader.vue`, `SkeletonBlock.vue`, `StatTile.vue`, `StatusChip.vue`, `SubNav.vue`, `ToastHost.vue`.
+  - Layout: `AppShell.vue`, `SideNav.vue` (nhóm điều hướng `Cốt lõi`, `Nhân sự`, `Văn phòng`; tự thu thành Naive `NDrawer` ở màn nhỏ `< 1024px`, nút chuyển Sáng/Tối ở Topbar).
+  - UI Primitives (bọc Naive UI tree-shakeable + SVG `lucide-vue-next` trong `NIcon`, không emoji): `AppIcon.vue`, `BaseButton.vue` (`NButton`), `BaseCard.vue`, `BaseModal.vue` (`NModal` preset card), `DataTable.vue` (`NDataTable` + sort/phân trang/cuộn ngang), `DetailDrawer.vue` (`NDrawer`), `EmptyState.vue`, `FilterBar.vue` (`NInput`), `PageHeader.vue`, `SkeletonBlock.vue` (`NSkeleton`), `StatTile.vue`, `StatusChip.vue`, `SubNav.vue`, `ToastHost.vue` (`useMessage`).
 - **API & State (`src/api/client.js`, `src/stores/auth.js`, `src/stores/toast.js`)**:
   - Gọi trực tiếp `fetch` tới Rust backend (`/api/*`) với `credentials: 'include'` và header chống CSRF `X-Requested-With: qtdh`.
   - Hiển thị nút hành động theo quyền `perm.*` từ backend (không hardcode logic phân quyền).

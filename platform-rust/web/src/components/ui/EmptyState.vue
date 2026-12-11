@@ -1,8 +1,8 @@
 <template>
   <div class="empty-box">
-    <span class="empty-ic">
-      <AppIcon :name="icon" :size="36" stroke-width="1.6" />
-    </span>
+    <div class="empty-badge">
+      <AppIcon :name="icon" :size="26" stroke-width="1.7" />
+    </div>
     <div class="empty-title">{{ title }}</div>
     <p v-if="description" class="empty-desc">{{ description }}</p>
     <div v-if="$slots.action" class="empty-act">
@@ -25,30 +25,37 @@ defineProps({
 .empty-box {
   background: var(--surface);
   border: 1px dashed var(--border-strong);
-  border-radius: var(--r);
-  padding: 44px 20px;
+  border-radius: var(--r-lg);
+  padding: 48px 24px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
 }
-.empty-ic {
+.empty-badge {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   color: var(--ink-faint);
-  margin-bottom: 4px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
 }
 .empty-title {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 15.5px;
   color: var(--ink);
 }
 .empty-desc {
   margin: 0;
   color: var(--ink-soft);
   font-size: 13.5px;
-  max-width: 420px;
+  max-width: 440px;
 }
 .empty-act {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 </style>

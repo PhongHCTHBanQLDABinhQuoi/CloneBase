@@ -11,15 +11,19 @@ html, body {
 body {
   font-family: var(--font);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1, h2, h3, h4 {
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--ink);
 }
 
 a {
@@ -33,11 +37,20 @@ button, input, select, textarea {
   color: inherit;
 }
 
+button, a[href], select, [role="button"], [role="tab"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+[tabindex]:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -46,48 +59,26 @@ svg {
   display: block;
 }
 
+/* Type scale & utilities */
 .muted { color: var(--ink-soft); }
 .faint { color: var(--ink-faint); font-size: 12.5px; }
 .mono { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
 .tabular { font-variant-numeric: tabular-nums; }
 .table-wrap { overflow-x: auto; width: 100%; }
 
+/* Form fields */
 .field-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
 .field-group label {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ink-soft);
   font-weight: 600;
-}
-
-.field-input,
-.field-select,
-.field-textarea {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--ink);
-  transition: border-color 0.14s, box-shadow 0.14s;
-}
-
-.field-input:focus,
-.field-select:focus,
-.field-textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-
-.field-textarea {
-  min-height: 82px;
-  resize: vertical;
+  letter-spacing: 0.01em;
 }
 
 .field-row {
@@ -97,10 +88,10 @@ svg {
 }
 
 .error-banner {
-  padding: 12px 16px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--danger);
-  border-left-width: 4px;
+  padding: 13px 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--danger-border);
+  border-left: 4px solid var(--danger);
   background: var(--danger-soft);
   color: var(--danger);
   display: flex;
@@ -110,13 +101,28 @@ svg {
   flex-wrap: wrap;
 }
 
+/* Naive UI refinement (Linear/Stripe hairline polish) */
+.n-data-table .n-data-table-th {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.n-data-table .n-data-table-tr.dt-selected > td {
+  background-color: var(--row-selected) !important;
+}
+
+.n-card.n-modal {
+  border: 1px solid var(--border);
+}
+
+.n-drawer {
+  border-left: 1px solid var(--border);
+}
+
 @media (max-width: 768px) {
   .field-row {
     grid-template-columns: 1fr;
-  }
-  .field-input,
-  .field-select {
-    min-height: 44px;
   }
 }
 
@@ -124,5 +130,6 @@ svg {
   *, *::before, *::after {
     transition: none !important;
     animation: none !important;
+    scroll-behavior: auto !important;
   }
 }
