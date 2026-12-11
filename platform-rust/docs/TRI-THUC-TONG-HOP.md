@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-10 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-11 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (74 tai lieu)
+## Chi muc (79 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -25,6 +25,8 @@
 - **00-PHASE1-NEN-TANG** -- `D:\code banqlda\CloneBase\platform-rust\docs\00-PHASE1-NEN-TANG.md` (sua 2026-12-09)
 - **01-BAN-GIAO-TU-NODE-DOT3** -- `D:\code banqlda\CloneBase\platform-rust\docs\01-BAN-GIAO-TU-NODE-DOT3.md` (sua 2026-12-09)
 - **02-CHUYEN-SQLITE** -- `D:\code banqlda\CloneBase\platform-rust\docs\02-CHUYEN-SQLITE.md` (sua 2026-12-09)
+- **GIAO-ANTIGRAVITY-FRONTEND** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-FRONTEND.md` (sua 2026-12-11)
+- **GIAO-ANTIGRAVITY-UI-DEP** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` (sua 2026-12-11)
 - **00-design-system** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` (sua 2026-12-09)
 - **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\assets.md` (sua 2026-12-09)
 - **automation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\automation.md` (sua 2026-12-09)
@@ -43,6 +45,9 @@
 - **d18-notifications** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d18-notifications.md` (sua 2026-12-10)
 - **D19-build-handoff** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\D19-build-handoff.md` (sua 2026-12-10)
 - **d20-command-palette** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d20-command-palette.md` (sua 2026-12-10)
+- **D22-build-handoff-batch2** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\D22-build-handoff-batch2.md` (sua 2026-12-11)
+- **D23-ui-parity** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\D23-ui-parity.md` (sua 2026-12-11)
+- **D24-build-handoff-batch3** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\D24-build-handoff-batch3.md` (sua 2026-12-11)
 - **d2-component-gallery** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d2-component-gallery.md` (sua 2026-12-09)
 - **d3-lark-patterns** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d3-lark-patterns.md` (sua 2026-12-09)
 - **d4-dark-mode** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\d4-dark-mode.md` (sua 2026-12-09)
@@ -64,7 +69,7 @@
 - **onboarding-training-recruit** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\onboarding-training-recruit.md` (sua 2026-12-09)
 - **portal** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\portal.md` (sua 2026-12-10)
 - **portal-workplace** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\portal-workplace.md` (sua 2026-12-09)
-- **README** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` (sua 2026-12-10)
+- **README** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` (sua 2026-12-11)
 - **requests** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\requests.md` (sua 2026-12-10)
 - **requests-approval** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\requests-approval.md` (sua 2026-12-09)
 - **shell-ui-pii-modules** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\shell-ui-pii-modules.md` (sua 2026-12-09)
@@ -77,7 +82,7 @@
 - **ANTIGRAVITY-thiet-ke** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ANTIGRAVITY-thiet-ke.md` (sua 2026-12-09)
 - **BOOKING-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\BOOKING-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 - **CLAUDE2-meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\CLAUDE2-meetings.md` (sua 2026-12-09)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-10)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-11)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 
 ---
@@ -5498,6 +5503,221 @@ liệt kê cả tuyến đã đúng).
 
 ---
 
+## [DOC] GIAO-ANTIGRAVITY-FRONTEND
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-FRONTEND.md` - sua 2026-12-11 16:21
+
+# LỆNH GIAO ANTIGRAVITY — Dựng lớp giao diện (frontend) cho CloneBase
+
+> HCTH giao Antigravity thực hiện. **Backend Rust/Axum GIỮ NGUYÊN** — Antigravity **chỉ** dựng lớp
+> trình bày (presentation layer). Đọc kỹ mục "RÀNG BUỘC BẮT BUỘC" trước khi làm.
+
+---
+
+## 0. MỤC TIÊU
+Mỗi phân hệ (module) là **một trang riêng, có bố cục riêng** như Base.vn / Lark — không nhồi tất cả
+vào một vùng nội dung như bản HTML hiện tại. Phải **đẹp, nhất quán**, có **hệ thiết kế (design system)
+dùng chung** cho cả 29 module.
+
+## 1. KIẾN TRÚC (không được đổi khác)
+- **Backend = Rust/Axum** (thư mục `platform-rust/`): giữ nguyên toàn bộ API, xác thực, phân quyền 2 lớp,
+  SQLite. **KHÔNG** viết lại, **KHÔNG** thêm backend Node/SSR.
+- **Frontend = SPA client-side**: **Vue 3 + Vite + vue-router + Pinia**. Build ra thư mục tĩnh `dist/`.
+  - **Node CHỈ dùng lúc build** (máy dev/CI). **Production KHÔNG chạy Node** — Rust phục vụ `dist/`
+    qua `tower-http ServeDir`, hoặc nhúng bằng `include_dir!`. **Tuyệt đối không Next.js/Nuxt SSR.**
+  - Gắn bước build vào `platform-rust/build.ps1` (chạy `npm ci && npm run build` trước `cargo build`).
+- **Chạy song song, không phá cái cũ**: phục vụ bản mới ở đường dẫn riêng `/ui`, giữ nguyên
+  `/app` (bản HTML hiện tại) cho tới khi HCTH duyệt xong mới chuyển. **KHÔNG xóa/sửa `workspace.html`.**
+- Thư mục nguồn frontend đặt tại **`platform-rust/web/`**, build ra **`platform-rust/web/dist/`**.
+
+### Phần Rust-side ĐÃ CHUẨN BỊ SẴN (đội nội bộ làm, Antigravity chỉ cần khớp)
+- Rust đã phục vụ `web/dist` tại **`/ui`** (tuyến `nest_service("/ui", ServeDir.fallback(index.html))`
+  trong `crates/platform-web/src/main.rs`) — có **SPA fallback** để vue-router history-mode deep-link
+  chạy. Đổi đường dẫn bằng env `UI_DIST_DIR` nếu cần. Khi `web/dist` chưa có thì `/ui` trả 404 (không lỗi).
+- `build.ps1` đã móc: **`.\build.ps1 build`** tự build frontend (nếu có `web/package.json` + npm) rồi
+  build Rust; **`.\build.ps1 ui`** chỉ build frontend. Thiếu npm/web thì bỏ qua, không chặn Rust.
+- **Antigravity BẮT BUỘC khớp 2 điểm** để `/ui` chạy đúng:
+  1. Vite đặt **`base: '/ui/'`** (trong `vite.config`) để asset nạp đúng `/ui/assets/...`.
+  2. vue-router dùng **`createWebHistory('/ui/')`**.
+  3. Output build đúng `web/dist/` (mặc định của Vite — giữ nguyên).
+
+## 2. HỆ THIẾT KẾ (DESIGN SYSTEM) — làm TRƯỚC TIÊN
+Lấy đúng token hiện có trong `platform-rust/crates/platform-web/src/workspace.html` (phần `:root` của
+`<style>`) làm chuẩn, chuyển thành biến CSS / theme Vue:
+- **Màu**: nền `#eef2f7`, surface `#fff`, mực `#0f172a`/`#475569`/`#8a98ab`, viền `#e4e9f0`, thương hiệu
+  nền `#0b1220`, nhấn `#0369a1` (+ soft `#e0f2fe`), trạng thái ok `#047857` / warn `#b45309` /
+  danger `#be123c` / info `#1d4ed8` / purple `#7c3aed` (mỗi màu có bản *-soft).
+- **Bo góc**: 7 / 11 / 16 / pill. **Bóng đổ**: 3 mức (sh-1/2/3). **Font**: `Be Vietnam Pro`.
+- **Không dùng emoji làm icon** — dùng bộ SVG nét (Lucide-style) như hiện tại.
+- Xây **thư viện component dùng lại** cho mọi module: `AppShell` (sidebar + topbar), `SideNav` (có nhóm
+  mục), `PageHeader` (tiêu đề + mô tả + nút chính), `SubNav` (tab con gạch chân), `StatTile` (ô số liệu),
+  `FilterBar`, `DataTable` (cột, header, hover, zebra, cột số căn phải), `Chip`/`Badge` (theo tone trạng
+  thái), `Button` (các biến accent/secondary/ghost/ok/warn/danger/sm), `Card`, `EmptyState`, `Skeleton`,
+  `Drawer`/`DetailPanel` (master–detail 2 cột), `Modal`/`Ask` (form hỏi nhanh), `Toast`.
+- **Khung trang chuẩn mỗi module**: PageHeader → SubNav (tab con) → StatTile (hàng số liệu) → FilterBar →
+  nội dung (DataTable hoặc bố cục 2 cột danh sách–chi tiết).
+
+## 3. ĐỊNH TUYẾN (ROUTING)
+Mỗi module một đường dẫn riêng (`/ui/timeoff`, `/ui/drive`, `/ui/kpi`…): bookmark / F5 / nút lùi–tới đều
+chạy. Sidebar chia nhóm: **Cốt lõi** (Bảng tin, Công việc, Đề xuất, Bảng điều hành) · **Nhân sự** (Hồ sơ,
+Nghỉ phép, Chấm công, Hội nhập, Đào tạo, KPI) · **Văn phòng** (Văn thư, Tệp, Tin nhắn, Quy trình, Tự động
+hóa, Cổng thông tin).
+
+## 4. GỌI API (KHÔNG tự tạo dữ liệu, KHÔNG tự tạo backend)
+- Dùng `fetch` tới API Rust sẵn có, `credentials: 'include'`, gửi kèm header CSRF **y như** cách
+  `workspace.html` hiện tại đang làm (xem hàm `api()` trong file đó để sao đúng cơ chế cookie + CSRF).
+- Base path mỗi module (đọc chi tiết route trong `platform-rust/crates/platform-web/src/<module>.rs`):
+  `news, tasks, requests` · `hrm` · `docs` · `drive` (`/api/drive/*`) · `chat` · `timeoff` ·
+  `attendance` · `automation` · `workflow` · `kpi` · `dashboard` · `portal` · `onboarding` ·
+  `training`. Module nào backend Rust **chưa có route** (ví dụ lương/dân/gpmb/ipm chưa port) thì **dựng
+  giao diện trước**, nối API sau khi backend sẵn sàng.
+- **Ẩn/hiện nút thao tác CHỈ dựa trên cờ quyền do backend trả về** (ví dụ `perm.decide`, `perm.cancel`
+  của Nghỉ phép). **KHÔNG tự suy diễn quyền ở client.** Backend là nơi duy nhất quyết định quyền.
+
+## 5. ⛔ RÀNG BUỘC BẮT BUỘC (vẫn giữ dù DB đang trống)
+HCTH xác nhận hệ thống **MỚI xây, DB hiện CHƯA có bất kỳ dữ liệu PII thật nào**, nên Antigravity **được
+làm ĐẦY ĐỦ tất cả 29 module** (kể cả `hrm` hồ sơ nhân sự, lương/`payroll`, dân/`citizen`, `gpmb`, `ipm`) —
+dựng giao diện hoàn chỉnh và nối API thật. Các lằn ranh kỹ thuật sau **vẫn giữ nguyên** (bảo vệ hệ thống,
+không liên quan tới việc DB trống):
+1. **KHÔNG** đọc-để-gửi-ra-ngoài hay commit: `.env`, thư mục `data/`, token, secret, mật khẩu, khóa API.
+   (`.env` chứa khóa phiên/JWT/token — lộ là nguy hiểm **dù DB trống**.)
+2. **KHÔNG làm yếu / viết lại** cơ chế xác thực & phân quyền 2 lớp ở backend Rust. Frontend **chỉ gọi** API;
+   backend là nơi duy nhất quyết định quyền; UI ẩn/hiện nút theo cờ `perm` backend trả về, không tự quyết.
+3. **Dữ liệu demo**: nếu cần dữ liệu để dựng/kiểm giao diện, chỉ dùng **dữ liệu mẫu rõ ràng là giả lập**
+   (không phải thông tin người dân/nhân sự có thật), **không trộn lẫn** vào dữ liệu vận hành; khi bắt đầu
+   có dữ liệu thật thì **gỡ sạch** dữ liệu mẫu.
+4. **KHÔNG** sao chép mã nguồn / thương hiệu / logo của Base.vn hay Lark. Giao diện tự thiết kế theo
+   design system ở trên.
+5. **Git**: `git pull/rebase` trước khi sửa; làm trên **nhánh riêng** (ví dụ `frontend/vue-ui`); commit +
+   push nhánh; **KHÔNG tự merge vào `main`**; **KHÔNG** commit `.env`, `data/`, hay bất cứ secret nào.
+
+## 6. BÀN GIAO & THỨ TỰ
+1. Dựng **AppShell + design system + thư viện component** trước (nền chung).
+2. Làm **MẪU 1–2 module** để HCTH duyệt "chất": **Nghỉ phép** (`timeoff`) và **Chấm công**
+   (`attendance`) — đủ bố cục: PageHeader + SubNav + StatTile + FilterBar + DataTable + panel chi tiết +
+   nút thao tác theo quyền backend.
+3. HCTH duyệt xong mới **nhân ra đầy đủ** các module còn lại (gồm cả hrm, lương, dân, gpmb, ipm).
+4. Mỗi lần xong một mảng: build thử (`npm run build` → Rust serve `dist`), chụp màn hình bản non-PII
+   báo cáo; ghi chú tiến độ vào `platform-rust/docs/song-song/HANG-DOI.md`.
+
+## 7. TIÊU CHÍ "XONG" MỖI MODULE
+- Trang riêng, routing chạy, dùng đúng component dùng chung (không CSS rời rạc mỗi trang mỗi kiểu).
+- Nối đúng API thật, có trạng thái tải / rỗng / lỗi.
+- Nút thao tác hiện đúng theo cờ quyền backend; không tự quyết quyền ở client.
+- Responsive (co về 1 cột ở màn hẹp); không lỗi console.
+
+
+---
+
+## [DOC] GIAO-ANTIGRAVITY-UI-DEP
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` - sua 2026-12-11 17:11
+
+# LỆNH GIAO ANTIGRAVITY — Phase 2: Nâng tầm thẩm mỹ giao diện `/ui`
+
+> Phase 1 (Vue SPA tại `/ui`) đã chạy nhưng **giao diện còn thô/trơ**. Phase 2: đưa lên mức
+> **đẹp – hiện đại – chuyên nghiệp**, đồng bộ cho cả 29 module. Backend Rust GIỮ NGUYÊN.
+
+---
+
+## 1. HƯỚNG THẨM MỸ (đã chốt)
+Phong cách **"Modern product dashboard"** — tinh thần **Linear / Vercel / Stripe / Notion**:
+sạch, nhiều khoảng trắng, phân cấp thị giác rõ, **bóng đổ tinh tế** (không bóng nặng), **bo góc mềm**
+(8–12px), màu nhấn dùng **tiết chế**, **chuyển động vi mô mượt** (150–250ms). Hỗ trợ **Light + Dark**.
+- **Giữ bản sắc:** nền thương hiệu navy `#0f172a`, nhấn teal `#0369a1` (được thêm 1 accent sống động
+  cho CTA/trạng thái nếu cần), màu ngữ nghĩa ok/warn/danger/info như `DESIGN.md`.
+- **Phông:** **Be Vietnam Pro** (phủ tiếng Việt đầy đủ) — **KHÔNG** đổi sang Fira/Atkinson. Dùng thang
+  cỡ chữ rõ ràng (display / h1–h4 / body / caption), hệ khoảng cách 4→32.
+- **KHÔNG** gradient tím-hồng kiểu AI, **KHÔNG** emoji làm icon, **KHÔNG** glassmorphism blur nặng
+  (chỉ dùng mờ nhẹ cho overlay nếu thật cần — ưu tiên sự nghiêm túc của hệ thống cơ quan).
+
+## 2. THƯ VIỆN COMPONENT (đã CHỐT LẠI — Naive UI)
+> ⚠️ **ĐỔI QUYẾT ĐỊNH:** KHÔNG dùng PrimeVue nữa. **PrimeVue đã chuyển sang bản thương mại từ v5 và
+> cơ chế license đã len vào lõi `@primeuix/*`** → thiếu license key là hiện watermark đỏ
+> "Invalid PrimeUI License" ở mọi trang (đã gặp ở bản phase-2 đầu). Hệ thống cơ quan **không ship** code
+> dính watermark vi phạm license, và không phụ thuộc thư viện vừa "đổi luật" free→trả phí.
+
+Dùng **Naive UI** (`naive-ui`) — thư viện component Vue 3, **giấy phép MIT miễn phí vĩnh viễn**, hiện đại,
+TypeScript, tree-shakeable, theming mạnh:
+- Được ngay: **`NDataTable`** (sắp xếp/lọc/phân trang/cố định cột — tương đương, rất hợp mọi module),
+  `NModal`/`NDialog`, `NDrawer`, `NInput` (+ `type="textarea"`), `NSelect`, `NDatePicker`, `NTabs`,
+  `NBreadcrumb`, `NSkeleton`, `NMessage`/`NNotification`, `NIcon`.
+- **BẮT BUỘC tùy biến theme** qua `NConfigProvider :theme-overrides` theo bản sắc (primary = teal
+  `#0369a1`, nền slate/navy, bo góc + bóng theo hướng 1, `fontFamily` = Be Vietnam Pro) để **KHÔNG bị
+  "generic"**. Light/Dark: `theme = null` (sáng) ↔ `import { darkTheme } from 'naive-ui'` (tối).
+- Icon: **Lucide** (`lucide-vue-next`) hoặc `@vicons/*` bọc trong `NIcon` — vẫn SVG, không emoji.
+- **KHÔNG trộn nhiều library.** **GỠ bỏ** `primevue`, `@primeuix/themes`, `@primeuix/styled`,
+  `primeicons` khỏi `package.json` + mọi import.
+
+## 2b. CHUYỂN ĐỔI PrimeVue → Naive UI (giữ nguyên cấu trúc đã làm)
+Bản phase-2 (nhánh `frontend/vue-ui`, đang ở working tree worktree của Antigravity) đã dựng tốt **design
+system + app shell + ~8 component bọc + 2 màn mẫu**. **GIỮ NGUYÊN kiến trúc đó**, chỉ **thay lõi**:
+
+| File | PrimeVue (bỏ) | Naive UI (thay bằng) |
+|------|---------------|----------------------|
+| `main.js` | `app.use(PrimeVue,{theme:...})`, `ToastService`, import `@primeuix/themes` | Bỏ hết; theme qua `NConfigProvider` ở gốc `App.vue` |
+| `theme/bqlAura.js` | `definePreset(Aura,...)` | → `theme/naiveTheme.js`: export object `themeOverrides` (`common:{primaryColor, primaryColorHover, borderRadius, fontFamily, ...}`) |
+| `App.vue` (gốc) | — | Bọc `<n-config-provider :theme :theme-overrides><n-message-provider><n-dialog-provider>…</>` |
+| `components/ui/BaseButton.vue` | `primevue/button` | `NButton` |
+| `components/ui/DataTable.vue` | `primevue/datatable` + `column` | `NDataTable` (cột khai báo qua prop `columns`) |
+| `components/ui/BaseModal.vue` | `primevue/dialog` | `NModal` (`preset="card"`) |
+| `components/ui/DetailDrawer.vue`, `layout/AppShell.vue` | `primevue/drawer` | `NDrawer` + `NDrawerContent` |
+| `components/ui/FilterBar.vue`, các View | `primevue/inputtext` | `NInput` |
+| `views/TimeoffView.vue` | `primevue/select`, `textarea` | `NSelect`, `NInput type="textarea"` |
+| `components/ui/SkeletonBlock.vue` | `primevue/skeleton` | `NSkeleton` |
+| `components/ui/ToastHost.vue` | `primevue/toast` + `usetoast` | `useMessage()`/`useNotification()` (có `NMessageProvider` ở gốc) |
+| `stores/theme.js` | class `.app-dark` | đổi biến `theme` sáng/tối cho `NConfigProvider`; vẫn lưu lựa chọn |
+
+Giữ nguyên `styles/tokens.css` + `styles/base.css`; ánh xạ `themeOverrides` của Naive về **cùng bộ token**
+đó để màu/bo góc/bóng khớp hướng 1. **Sửa** câu mô tả trong `ModuleShellView.vue` còn nhắc "PrimeVue Aura"
+thành "Naive UI".
+
+## 3. YÊU CẦU CHẤT LƯỢNG (bắt buộc)
+- Icon **SVG nét** (Lucide/Heroicons) — không emoji.
+- Mọi phần tử bấm được: `cursor:pointer` + hover + focus rõ; transition 150–300ms.
+- Trạng thái **rỗng / đang tải (skeleton) / lỗi** được thiết kế đẹp cho MỌI bảng và trang.
+- Tương phản văn bản ≥ **4.5:1**; focus bàn phím nhìn thấy; tôn trọng `prefers-reduced-motion`.
+- Responsive **375 / 768 / 1024 / 1440**; co về 1 cột ở màn hẹp.
+- **Light + Dark mode** (nút chuyển), lưu lựa chọn người dùng.
+- **Màn đăng nhập làm lại cho "chất"**: thẻ login có **thương hiệu** (logo + tên cơ quan "Ban QLDA ĐTXD
+  phường Bình Quới"), nền tinh tế (gradient/pattern rất nhẹ hoặc split-panel), KHÔNG để trơ như hiện tại.
+- Mỗi module nhất quán: **PageHeader + SubNav + StatTile + FilterBar + DataTable/master-detail**, dùng
+  chung component — không mỗi trang một kiểu.
+
+## 4. PHẠM VI & RÀNG BUỘC (giữ nguyên như phase 1)
+- **Chỉ sửa** `platform-rust/web/*`. **KHÔNG** chạm `.env` / `data/` / auth-rbac / `main.rs` / `workspace.html`.
+- Làm trên nhánh **`frontend/vue-ui`** (hoặc nhánh mới `frontend/ui-polish`); commit + push; **KHÔNG tự
+  merge `main`** (đội nội bộ merge sau khi duyệt).
+- **GIỮ NGUYÊN** để Rust phục vụ `/ui`: Vite `base:'/ui/'`, vue-router `createWebHistory('/ui/')`,
+  output `web/dist/`.
+- Full **29 module** được làm (DB chưa có PII). Dữ liệu demo chỉ dùng **mẫu giả lập rõ ràng**, không trộn
+  vào dữ liệu vận hành; UI ẩn/hiện nút theo cờ `perm` backend trả về, không tự quyết quyền.
+- Bundle: Naive UI tree-shakeable — chỉ import component dùng tới, giữ dung lượng gọn.
+- **CHỈ dùng gói MIT.** Tuyệt đối không gói đòi license/hiện watermark. Sau build, grep `dist` + chạy thử
+  phải **sạch** cảnh báo kiểu `license`/`Invalid ... License` trong console.
+
+## 5. THỨ TỰ & BÀN GIAO
+1. **Thay lõi PrimeVue → Naive UI** theo bảng §2b (gỡ `primevue`/`@primeuix`, thêm `naive-ui`), dựng
+   lại theme token thương hiệu + Light/Dark + app shell + màn login đẹp.
+2. **Re-skin Nghỉ phép + Chấm công** làm MẪU "chất" → **HCTH duyệt trước**.
+3. Duyệt xong mới **nhân ra toàn bộ** module.
+4. `.\build.ps1 build` ra `web/dist`; **xác nhận hết watermark + console sạch**; **chụp màn hình báo cáo**;
+   ghi tiến độ `docs/song-song/HANG-DOI.md`.
+
+## 6. CHECKLIST TRƯỚC BÀN GIAO (từ k-ui-ux)
+- [ ] **Hết watermark "Invalid ... License"** + console KHÔNG còn cảnh báo license (chỉ gói MIT).
+- [ ] Không emoji làm icon (dùng SVG Lucide/@vicons).
+- [ ] `cursor:pointer` trên mọi phần tử bấm được.
+- [ ] Hover + transition mượt (150–300ms).
+- [ ] Light mode: tương phản chữ ≥ 4.5:1 (Dark mode cũng vậy).
+- [ ] Focus bàn phím nhìn thấy rõ.
+- [ ] Tôn trọng `prefers-reduced-motion`.
+- [ ] Responsive 375 / 768 / 1024 / 1440.
+- [ ] Trạng thái rỗng / loading / lỗi cho mọi màn hình.
+
+
+---
+
 ## [DOC] 00-design-system
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` - sua 2026-12-09 13:53
@@ -6244,6 +6464,207 @@ Khớp 100% với cấu trúc `api(m, u, b)` trong `demo.html`:
 | `Esc` | Overlay / Modal / Drawer | Đóng Command Palette hoặc hộp thoại phím tắt, trả focus về phần tử trước |
 | `g` rồi `n` / `t` / `r` | Trong App Shell | Chuyển nhanh tới Bảng tin (`news`), Công việc (`tasks`), Đề xuất (`requests`) |
 | `?` | Toàn cục | Mở bảng Cheat-sheet phím tắt (D20) |
+
+
+---
+
+## [DOC] D22-build-handoff-batch2
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\D22-build-handoff-batch2.md` - sua 2026-12-11 11:00
+
+# D22 · Bàn giao dựng Batch 2: 6 Phân hệ Đã Gộp (`assets`, `tables`, `delegation`, `meetings`, `booking`, `goals`)
+
+> Tài liệu ánh xạ từ mockup (`mockups/<m>.html`) sang danh sách route thực tế trong `crates/platform-web/src/*.rs` (của 6 phân hệ non-PII đã hợp nhất trên `main` ở `b38c798` + migration `335378e`), kèm thành phần chuẩn (`DESIGN.md` §5.1) và token (`tokens.css`). Không chứa code backend hay dữ liệu PII.
+
+## Quy ước chung mọi phân hệ
+
+- Nhúng [`tokens.css`](tokens.css) (sáng + `[data-theme="dark"]`).
+- Mọi lời gọi thay đổi dữ liệu gửi kèm header `Content-Type: application/json`, `X-Requested-With: qtdh`, `credentials: 'same-origin'`.
+- Đảm bảo đủ 6 trạng thái D1 cho mỗi view trong `workspace.html`: `main` (danh sách + lọc + chi tiết drawer), `form` (modal/drawer), `empty`, `error` (đặc biệt `409 Conflict` / `403`), `loading` (`.skel`), `mobile` (`<= 768px`, chạm `>= 44px`).
+
+---
+
+## 1. Tài sản công (`assets`)
+
+- **Mockup & Đặc tả:** [`../../mockups/assets.html`](../../mockups/assets.html) · [`assets.md`](assets.md)
+- **Migration & Bảng:** `0007_assets.sql` (`13` bảng `ast_*`, role `asset_manager`).
+- **Tuyến HTTP thật (`assets_http.rs`, `assets_moves.rs`, `assets_audits.rs`, `assets_reports.rs`):**
+  - *Danh mục & Kho:* `GET /api/assets/meta`, `GET|POST /api/assets/categories`, `PUT|DELETE /api/assets/categories/{cid}`, `GET|POST /api/assets/locations`, `PUT|DELETE /api/assets/locations/{lid}`, `GET|POST /api/assets/sources`, `PUT|DELETE /api/assets/sources/{sid}`, `GET /api/assets/settings` (`PUT` đang proxy).
+  - *Sổ tài sản & QR:* `GET|POST /api/assets`, `GET /api/assets/lookup`, `GET /api/assets/mine`, `GET /api/assets/labels`, `GET|PUT|DELETE /api/assets/{id}`, `POST /api/assets/{id}/status`, `GET /api/assets/{id}/qr`, `GET /api/assets/{id}/depreciation` (`/api/assets/import` đang proxy).
+  - *Điều chuyển / Bàn giao:* `GET|POST /api/assets/moves`, `GET|PUT /api/assets/moves/{mid}`, `POST /api/assets/moves/{mid}/{confirm,reject,cancel,complete}`.
+  - *Kiểm kê QR di động:* `GET|POST /api/assets/audits`, `GET|PUT|DELETE /api/assets/audits/{aid}`, `POST /api/assets/audits/{aid}/scan`, `POST /api/assets/audits/{aid}/surplus`, `PUT|DELETE /api/assets/audits/{aid}/items/{iid}`, `POST /api/assets/audits/{aid}/{close,reopen}`.
+  - *Báo cáo & Khấu hao:* `GET /api/assets/reports/{summary,fixed-register,tools,movements}`, `GET /api/assets/depreciation`, `GET /api/assets/depreciation/runs`, `DELETE /api/assets/depreciation/runs/{year}`, `POST /api/assets/depreciation/close`.
+- **Thành phần & Lưu ý UX:** `.table-wrap` cho sổ TSCĐ-CCDC, `.qr-box` in tem QR từ `/qr` & `/labels`, scanner mobile `>= 44px` cho `/audits/{aid}/scan`.
+
+---
+
+## 2. Bảng dữ liệu đa chiều (`tables`)
+
+- **Mockup & Đặc tả:** [`../../mockups/tables.html`](../../mockups/tables.html) · [`tables.md`](tables.md)
+- **Migration & Bảng:** `0008_tables.sql` (`7` bảng `tbl_*`).
+- **Tuyến HTTP thật (`tables_http.rs`):**
+  - *Cấu trúc Bảng & Thành viên:* `GET /api/tables/meta`, `GET /api/tables/settings`, `GET|POST /api/tables`, `GET|PUT|DELETE /api/tables/{id}`, `GET|PUT /api/tables/{id}/members`.
+  - *Cột & Công thức:* `POST /api/tables/{id}/columns`, `POST /api/tables/{id}/columns/reorder`, `PUT|DELETE /api/tables/{id}/columns/{cid}`, `POST /api/tables/{id}/formula/check`, `GET /api/tables/{id}/options`.
+  - *Bản ghi & Thùng rác:* `GET|POST /api/tables/{id}/records`, `POST /api/tables/{id}/records/bulk-delete`, `GET|PUT|DELETE /api/tables/{id}/records/{rid}`, `POST /api/tables/{id}/records/{rid}/restore`, `DELETE /api/tables/{id}/records/{rid}/purge`, `POST /api/tables/{id}/trash/empty`, `POST /api/tables/{id}/import` (`import/parse` và `export` đang proxy).
+  - *Góc nhìn & Biểu mẫu công:* `GET|POST /api/tables/{id}/views`, `PUT|DELETE /api/tables/{id}/views/{vid}`, `GET|POST /api/tables/{id}/forms`, `PUT|DELETE /api/tables/{id}/forms/{fid}`, `POST /api/tables/{id}/forms/{fid}/token`.
+- **Thành phần & Lưu ý UX:** `.view-switcher` (Grid / Kanban / Calendar / Gallery / Form), `table.bitable` bọc `.table-wrap`, `.col-type-tag`, `.cell-edit`, kiểm thử công thức realtime qua `POST .../formula/check`.
+
+---
+
+## 3. Ủy quyền duyệt (`delegation`)
+
+- **Mockup & Đặc tả:** [`../../mockups/delegation.html`](../../mockups/delegation.html) · [`delegation.md`](delegation.md)
+- **Migration & Bảng:** `0009_delegation.sql` (`1` bảng `dl_delegations`).
+- **Tuyến HTTP thật (`delegation.rs`):**
+  - `GET /api/delegation/meta` — danh sách phạm vi phân hệ & quyền có thể ủy quyền.
+  - `GET|POST /api/delegation` — danh sách ủy quyền + khởi tạo ủy quyền có thời hạn & phạm vi.
+  - `GET /api/delegation/current` — các ủy quyền đang hiệu lực (dùng để hiển thị `.delegation-banner` trên `requests`/`tasks`/`workspace.html`).
+  - `GET /api/delegation/{id}` & `POST /api/delegation/{id}/cancel` — xem chi tiết & thu hồi ủy quyền ngay lập tức.
+- **Thành phần & Lưu ý UX:** `.delegation-banner` (`--accent-soft` + viền trái `4px var(--accent)`), cảnh báo `409 Conflict` khi cố ủy quyền bắc cầu.
+
+---
+
+## 4. Cuộc họp & Lịch (`meetings`)
+
+- **Mockup & Đặc tả:** [`../../mockups/meetings.html`](../../mockups/meetings.html) · [`meetings.md`](meetings.md)
+- **Migration & Bảng:** `0010_meetings.sql` (`15` bảng `mt_*`).
+- **Tuyến HTTP thật (`meetings.rs`):**
+  - *Tổng quan & Lịch tuần:* `GET /api/meetings/meta`, `GET /api/meetings/counts`, `GET /api/meetings/week`.
+  - *Phòng họp & Kiểm tra trùng:* `GET|POST /api/meetings/rooms`, `GET /api/meetings/rooms/schedule`, `PUT|DELETE /api/meetings/rooms/{rid}`, `POST /api/meetings/check` (Free/Busy).
+  - *Điều hành cuộc họp:* `GET|POST /api/meetings`, `GET|PUT|DELETE /api/meetings/{id}`, `POST /api/meetings/{id}/{cancel,respond}`, `PUT /api/meetings/{id}/attendance`, `PUT /api/meetings/{id}/minutes`.
+  - *Kết luận & Giao việc:* `POST /api/meetings/{id}/conclusions`, `PUT|DELETE /api/meetings/conclusions/{cid}`, `POST /api/meetings/conclusions/{cid}/assign`.
+- **Thành phần & Lưu ý UX:** `.week-grid`, `.day-col`, `.mtg-block` (`.live` / `.pending`), `.fb-table` + `.slot-free|busy|leave|picked` (ẩn tiêu đề họp mật khi kiểm lịch bận), nút chuyển kết luận -> công việc.
+
+---
+
+## 5. Đặt lịch Phòng, Xe & Thiết bị (`booking`)
+
+- **Mockup & Đặc tả:** [`../../mockups/booking.html`](../../mockups/booking.html) · [`booking.md`](booking.md)
+- **Migration & Bảng:** `0011_booking.sql` (`5` bảng `bk_*`).
+- **Tuyến HTTP thật (`booking.rs`):**
+  - *Tài nguyên & Cấu hình:* `GET /api/booking/meta`, `GET|POST /api/booking/resources`, `PUT|DELETE /api/booking/resources/{rid}`, `GET /api/booking/resources/{rid}/log`, `PUT /api/booking/settings`.
+  - *Lịch & Xung đột:* `GET /api/booking/calendar`, `GET /api/booking/conflicts`, `GET /api/booking/counts`, `GET /api/booking/report`.
+  - *Phiếu đặt & Phê duyệt:* `GET|POST /api/booking/bookings`, `GET|PUT /api/booking/bookings/{id}`, `POST /api/booking/bookings/{id}/{approve,reject,cancel,return}`, `PUT /api/booking/bookings/{id}/log`.
+- **Thành phần & Lưu ý UX:** Bắt buộc kiểm tra `GET /api/booking/conflicts` trước khi gửi form và hiển thị `.error-banner` rõ khi backend trả `409 Conflict` trùng lịch.
+
+---
+
+## 6. Mục tiêu & OKR (`goals`)
+
+- **Mockup & Đặc tả:** [`../../mockups/goals.html`](../../mockups/goals.html) & [`../../mockups/goals-okr.html`](../../mockups/goals-okr.html) · [`goals.md`](goals.md), [`goals-okr.md`](goals-okr.md)
+- **Migration & Bảng:** `0012_goals.sql` (`8` bảng `gl_*`).
+- **Tuyến HTTP thật (`goals.rs`):**
+  - *Chu kỳ OKR:* `GET /api/goals/meta`, `GET|POST /api/goals/periods`, `PUT|DELETE /api/goals/periods/{pid}`, `POST /api/goals/periods/{pid}/status`.
+  - *Mục tiêu & Key Results:* `GET|POST /api/goals`, `GET|PUT|DELETE /api/goals/{id}`, `POST /api/goals/{id}/krs`, `PUT|DELETE /api/goals/krs/{kid}`.
+  - *Check-in tiến độ:* `POST /api/goals/{id}/checkins`, `POST /api/goals/krs/{kid}/checkins`.
+- **Thành phần & Lưu ý UX:** `.align-tree`, `.align-children`, thanh tiến độ `6px` (`--accent`, đạt 100% đổi `--ok`), badge trạng thái Check-in (`on_track` -> `--ok`, `at_risk` -> `--warn`, `off_track` -> `--danger`).
+
+
+---
+
+## [DOC] D23-ui-parity
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\D23-ui-parity.md` - sua 2026-12-11 11:00
+
+# D23 · Đối chiếu UI Sản phẩm thật (`workspace.html`) ↔ Hệ thống Thiết kế & Mockups
+
+> Kết quả rà soát đối chiếu trực tiếp [`../../crates/platform-web/src/workspace.html`](../../crates/platform-web/src/workspace.html) (594 dòng, phục vụ ở `/app`) với [`../../DESIGN.md`](../../DESIGN.md), [`tokens.css`](tokens.css), [`00-design-system.md`](00-design-system.md) và các mockup chuẩn `news.html`, `tasks.html`, `requests.html`. **Lưu ý:** Lane C chỉ xuất tài liệu và mockup đề xuất ([`../../mockups/d23-workspace-parity.html`](../../mockups/d23-workspace-parity.html)), KHÔNG sửa trực tiếp `workspace.html`.
+
+---
+
+## 1. Sai lệch Token & Phong cách (`DESIGN.md` §1–§2.1)
+
+| Hạng mục | Hiện trạng trong `workspace.html` | Chuẩn `DESIGN.md` / `tokens.css` | Mức độ |
+|---|---|---|---|
+| **Biến màu nền & viền** | `--bg:#eef2f7`, `--surface-2:#f6f8fb`, `--border:#e4e9f0`, `--ink-faint:#8a98ab`, `--brand:#0b1220`, `--danger:#be123c` | `--bg:#f1f5f9`, `--surface-2:#f8fafc`, `--border:#e2e8f0`, `--ink-faint:#94a3b8`, `--brand:#0f172a`, `--danger:#b91c1c` | Trung bình |
+| **Bo góc** | `--r-sm:7px; --r:11px; --r-lg:16px` | `--r-sm:6px; --r:10px; --r-lg:14px` | Nhỏ |
+| **Màu tím & gradient cấm** | Có `--purple:#7c3aed`, `.chip.purple`, màu `#c026d3`/`#4f46e5` trong `AV`, gradient trên `.logo`, `.bar>i`, `.login-art` | `DESIGN.md` §1.3: **KHÔNG** gradient, **KHÔNG** màu tím kiểu AI | **Cao** |
+| **Mã hex rời ngoài `:root`** | `#cfd8e3`, `#c3cedb`, `#aeb9ca`, `#7e8ba0`, `#0e2038`, `#6b7a93`, `#0ea5e9`, `#059669`, `#10b981` | Mọi màu dùng biến CSS (`--accent`, `--ok`, `--brand-ink-soft`…) | Trung bình |
+| **Dark Mode `[data-theme="dark"]`** | **Chưa có** khối `[data-theme="dark"]` và nút chuyển Sáng/Tối | Hỗ trợ đầy đủ qua `tokens.css` + WCAG AA ≥ 4.5:1 | **Cao** |
+| **Thang khoảng cách & focus** | Thiếu `--s1..--s8`, `--focus-ring`, `--accent-hover`, `--danger-hover` | Đã chuẩn hóa sẵn trong `tokens.css` | Trung bình |
+
+---
+
+## 2. Lỗi Responsive Mobile, Khả dụng (A11y) & Điều hướng
+
+1. **CRITICAL — Thanh bên 244px KHÔNG gập trên di động (`<= 860px` / `<= 768px`):**
+   - `workspace.html` bỏ sót quy tắc `@media(max-width:860px)` gập `.app` thành `flex-direction: column` và `.sidebar` thành thanh ngang (khác với `demo.html` và `DESIGN.md` §5), làm màn hình `375px` bị thanh bên `244px` chiếm hơn nửa chiều ngang.
+2. **Thiếu `:focus-visible` trên phần tử bấm & thẻ đóng vai trò nút bằng `<div>`:**
+   - Chỉ `input, textarea, select:focus` có vòng focus; `.btn`, `.tabs button`, `.seg button`, `.iconbtn`, `.nav a` thiếu `:focus-visible`.
+   - Các khối `.row` (`openTask`/`openReq`), `.tk`, `.usr` (`logout`), `.compose .fake`, `.catrow` dùng thẻ `<div>` gắn `onclick` không có `tabindex="0"` / `role="button"` / xử lý phím `Enter`, không thao tác được bằng bàn phím.
+3. **Vùng chạm cảm ứng dưới 44px trên di động:**
+   - `.iconbtn` (`38x38px`), `.btn.sm` (`padding: 6px 12px`), `.tabs button` cần nâng lên `min-height: 44px; min-width: 44px` dưới `@media(max-width:768px)`.
+4. **Nhãn `<label>` chưa gắn `for="..."`:**
+   - Ở `loginWrap`, `composePost`, `newTask`, `newReq`, các `<label>` chưa gắn thuộc tính `for` liên kết tới `id` trường nhập tương ứng.
+
+---
+
+## 3. Trạng thái UI thiếu & Độ phủ Nghiệp vụ so với Mockups (`news` / `tasks` / `requests`)
+
+| Phân hệ / Khu vực | Đã có trong `workspace.html` | Còn thiếu so với Mockup & Spec | File tham chiếu đề xuất |
+|---|---|---|---|
+| **Xử lý lỗi API (`!r.ok`)** | `doLogin`, `submitPost`, `tAct` báo toast khi lỗi | `loadFeed()`, `loadTasks()`, `loadReqs()`, `openPost()`, `openTask()`, `openReq()` gọi thẳng `.json()` không kiểm `r.ok` -> thiếu `.error-banner` nội tuyến kèm nút *Thử lại* khi gặp `403` / `500` / `502` | `d16-error-pages.html`, `ui-states-responsive.html` |
+| **Đăng xuất & Phiên** | `logout()` dùng `confirm('Đăng xuất khỏi hệ thống?')` của trình duyệt | Cần hộp thoại modal đồng bộ (D15) + xử lý trạng thái `must_change_password` / phiên hết hạn `401` | `d15-auth-states.html` |
+| **Thông báo & Tìm kiếm** | Chuông ở topbar mới hiện `toast('Trung tâm thông báo đang hoàn thiện')` | Nối panel D18 (chưa đọc, xác nhận đọc News, sự kiện A3) + Command Palette `Ctrl+K`/`/` (D20) | `d18-notifications.html`, `d20-command-palette.html` |
+| **Bảng tin (`news`)** | Đăng bài, lọc tìm kiếm, thích, xác nhận đã đọc, tạo chuyên mục | Thiếu tab lọc (*Tất cả / Chưa đọc / Quan trọng / Thùng rác*) và nút *Sửa / Ghim / Xóa mềm / Khôi phục* (backend `cd90b34`, `14c3513` đã có), cũng như sửa/xóa chuyên mục | `news.html`, `news.md` |
+| **Công việc (`tasks`)** | Tab scope, List + Board 4 cột, Drawer chi tiết, Checklist, Lịch sử | Thiếu nhãn cột Hủy / Lọc theo dự án / Hạn quá hạn trên Board và cảnh báo lỗi tải khi `GET /api/tasks` trả `!= 200` | `tasks.html`, `tasks.md` |
+| **Đề xuất (`requests`)** | Tab scope, Stepper bước duyệt, Ý kiến gần nhất, Biểu mẫu động | Thiếu `.delegation-banner` (khi xử lý thay mặt qua `/api/delegation/current`), nhãn hạn SLA, nhánh song song AND/OR, khóa xóa tệp trình ký | `requests.html`, `requests-approval.html` |
+
+---
+
+## 4. Gợi ý 3 bản vá ưu tiên cho Lane Nền trên `workspace.html`
+
+1. **Nhúng khối `:root` + `[data-theme="dark"]` từ [`tokens.css`](tokens.css)**, bỏ `--purple`/gradient và gộp toàn bộ mã màu rời về biến chuẩn `DESIGN.md`.
+2. **Bổ sung `@media(max-width:860px)`** gập `.app` → cột dọc, `.sidebar` → dải cuộn ngang và đẩy vùng chạm `.btn, .iconbtn, .tabs button` lên `44px` dưới `<= 768px`, đồng thời thêm `:focus-visible`.
+3. **Bọc mọi lệnh `fetch` qua hàm `safeJson(r)`**: nếu `!r.ok`, hiển thị `.error-banner` nội tuyến kèm mã lỗi (`403`/`500`/`502`) + nút *Thử lại* ngay trong `#feed`, `#tasklist`, `#reqlist`, thay thế `confirm()` ở `logout()` bằng modal có sẵn `ask()`.
+
+Xem giao diện đề xuất chỉnh hoàn chỉnh tại: [`../../mockups/d23-workspace-parity.html`](../../mockups/d23-workspace-parity.html).
+
+
+---
+
+## [DOC] D24-build-handoff-batch3
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\D24-build-handoff-batch3.md` - sua 2026-12-11 11:00
+
+# D24 · Bàn giao dựng Batch 3: `automation` & `workflow` (Non-PII)
+
+> Tài liệu ánh xạ giao diện từ [`../../mockups/automation.html`](../../mockups/automation.html) và [`../../mockups/workflow.html`](../../mockups/workflow.html) sang danh sách route API dự kiến (đối chiếu từ `server/modules/automation/routes.js` & `server/modules/workflow/{index,extras}.js` cho Lane B sắp port sang Rust), kèm thành phần chuẩn (`DESIGN.md` §5.1) và biến CSS [`tokens.css`](tokens.css). **Tuyệt đối không áp dụng cho `hrm`, `payroll`, `citizen`, `gpmb`, `ipm` (PII).**
+
+---
+
+## Quy ước chung
+
+- Nhúng [`tokens.css`](tokens.css) (`:root` + `[data-theme="dark"]`).
+- Mọi lời gọi ghi dữ liệu gửi header `Content-Type: application/json`, `X-Requested-With: qtdh`, `credentials: 'same-origin'`.
+- Đủ 6 trạng thái D1 (`main`, `form`, `empty`, `error` — đặc biệt `400` / `403` / `409`, `loading` `.skel`, `mobile <= 768px` với vùng chạm `>= 44px`).
+
+---
+
+## 1. Liên kết Tự động & Bot (`automation`)
+
+- **Mockup & Đặc tả:** [`../../mockups/automation.html`](../../mockups/automation.html) · [`automation.md`](automation.md)
+- **Tuyến HTTP tham chiếu (mount dự kiến `/api/automation/*`):**
+  - *Danh mục & Mẫu:* `GET /api/automation/meta`, `GET /api/automation/templates`, `GET /api/automation/sample`.
+  - *Quy tắc Khi–Nếu–Thì (`auto_rules`):* `GET|POST /api/automation/rules`, `GET|PUT|DELETE /api/automation/rules/{id}`, `POST /api/automation/rules/{id}/toggle`, `POST /api/automation/rules/{id}/duplicate`, `GET /api/automation/rules/{id}/secret` *(chú ý chỉ hiển thị/sao chép cho chủ sở hữu hợp lệ, không log ra nhật ký)*.
+  - *Chạy thử & Nhật ký thực thi (`auto_runs`):* `POST /api/automation/test`, `POST /api/automation/rules/{id}/test`, `GET /api/automation/runs`, `GET /api/automation/runs/{runId}`, `POST /api/automation/runs/{runId}/retry`.
+- **Thành phần UI chuẩn (`DESIGN.md` §5.1) & Token:**
+  - `.flow-canvas`, `.flow-step` (`.cond` dùng `--warn-soft`/`--warn`, `.action` dùng `--accent-soft`/`--accent`), `.flow-connector`, `.var-chip` (chèn biến mẫu an toàn non-PII).
+  - Bảng lịch sử chạy (`.table-wrap`) với nút *Thử lại* gọi `POST .../runs/{runId}/retry` khi bước lỗi.
+
+---
+
+## 2. Quy trình Nghiệp vụ (`workflow`)
+
+- **Mockup & Đặc tả:** [`../../mockups/workflow.html`](../../mockups/workflow.html) · [`workflow.md`](workflow.md)
+- **Tuyến HTTP tham chiếu (mount dự kiến `/api/workflow/*`):**
+  - *Mẫu quy trình & Cấu hình bước (`wf_templates`, `wf_steps`):* `GET /api/workflow/meta`, `GET|POST /api/workflow/templates`, `POST /api/workflow/templates/seed-base`, `GET|PUT|DELETE /api/workflow/templates/{tid}`, `POST /api/workflow/templates/{tid}/status`, `GET /api/workflow/templates/{tid}/stats`, `POST /api/workflow/templates/{tid}/{archive,auto-archive}`, `POST /api/workflow/table-parse`, `GET /api/workflow/table-options`.
+  - *Hồ sơ chạy quy trình (`wf_jobs`, `wf_visits`):* `GET|POST /api/workflow/jobs`, `GET /api/workflow/counts`, `GET /api/workflow/tags`, `GET /api/workflow/stats/handlers`, `GET /api/workflow/jobs/lookup`, `POST /api/workflow/jobs/bulk`, `GET|PUT /api/workflow/jobs/{id}`, `PUT /api/workflow/jobs/{id}/{followers,tags}`, `POST /api/workflow/jobs/{id}/archive`, `POST /api/workflow/jobs/{id}/tasks`.
+  - *Checklist, Liên kết đề xuất, Ký & Khóa tệp:* `POST|PUT /api/workflow/jobs/{id}/checklist[/{cid}]`, `POST|DELETE /api/workflow/jobs/{id}/link-request[/{lid}]`, `POST /api/workflow/jobs/{id}/files/{fid}/lock`, `POST /api/workflow/jobs/{id}/{esign,sign-forward}`.
+  - *Import & Mẫu in NĐ 30 (`wf_templates`):* `POST /api/workflow/import{/preview}`, `GET /api/workflow/templates/{tid}/{visits-export,report}`, `GET|POST /api/workflow/templates/{tid}/print-templates`, `GET /api/workflow/templates/{tid}/print-templates/sample`, `PUT|DELETE /api/workflow/print-templates/{pid}`, `GET /api/workflow/jobs/{id}/print/{pid}`.
+- **Thành phần UI chuẩn (`DESIGN.md` §5.1) & Token:**
+  - `.kanban-board` / `.kanban-col` / `.kanban-card` hiển thị phễu bước, `.timeline` theo dõi `wf_visits` (bao gồm nhãn khi bị kéo ngược `result = 'back'` -> `--warn-soft` kèm ghi chú bắt buộc).
+  - Trạng thái khóa tệp khi gọi `/files/{fid}/lock` hoặc `/esign` hiển thị biểu tượng khóa từ `--accent` và vô hiệu hóa nút xóa.
 
 
 ---
@@ -7387,7 +7808,7 @@ flowchart TD
 
 ## [DOC] README
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` - sua 2026-12-10 12:32
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` - sua 2026-12-11 11:00
 
 # Bộ đặc tả & Mockup UI theo cảm hứng Lark — CloneBase (`platform-rust`)
 
@@ -7395,7 +7816,7 @@ flowchart TD
 
 ## Danh mục tài liệu & Mockup
 
-> **Cổng duyệt trực quan tất cả 59 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
+> **Cổng duyệt trực quan tất cả 60 mockup:** Mở [`../../mockups/index.html`](../../mockups/index.html) trên trình duyệt để lọc và truy cập mọi phân hệ.
 
 | Phân hệ | Đặc tả chức năng (Markdown) | Mockup giao diện tĩnh (HTML) | Trọng tâm nâng cấp Lark |
 |---|---|---|---|
@@ -7442,8 +7863,11 @@ flowchart TD
 | **D19 · Bàn giao dựng Build Handoff** | [D19-build-handoff.md](D19-build-handoff.md) | [demo.html](../../crates/platform-web/src/demo.html) | Ánh xạ App-Shell + `news` + `tasks` + `requests` sang route API & `X-Requested-With: qtdh` |
 | **D20 · Command Palette & Phím tắt** | [d20-command-palette.md](d20-command-palette.md) | [d20-command-palette.html](../../mockups/d20-command-palette.html) | Lớp phủ `Ctrl+K` / `/` và Cheat-sheet phím tắt thống nhất |
 | **D21 · Xuất Token CSS** | [tokens.css](tokens.css) | [DESIGN.md](../../DESIGN.md) | Xuất nguyên bản toàn bộ `:root` & `[data-theme="dark"]` để nhúng thẳng vào app thật |
+| **D22 · Bàn giao Batch 2 (6 module)** | [D22-build-handoff-batch2.md](D22-build-handoff-batch2.md) | — | Ánh xạ route Rust thật cho `assets`, `tables`, `delegation`, `meetings`, `booking`, `goals` |
+| **D23 · Đối chiếu UI Thật (/app)** | [D23-ui-parity.md](D23-ui-parity.md) | [d23-workspace-parity.html](../../mockups/d23-workspace-parity.html) | Kiểm tra sai lệch token, gradient/màu tím, thiếu responsive ≤860px & lỗi API của `workspace.html` |
+| **D24 · Bàn giao Batch 3** | [D24-build-handoff-batch3.md](D24-build-handoff-batch3.md) | `automation.html` / `workflow.html` | Ánh xạ route dự kiến + thành phần + token cho `automation` & `workflow` (non-PII) |
 | **Thông báo SSE & Tìm kiếm** | [notifications-search.md](notifications-search.md) | [notifications-search.html](../../mockups/notifications-search.html) | Thông báo `action: true` xử lý nhanh, trạng thái SSE `/api/events`, tìm kiếm toàn cục non-PII |
-| **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 51 trang mockup |
+| **Cổng duyệt Mockup (QA)** | [AZ-index-qa.md](AZ-index-qa.md) | [index.html](../../mockups/index.html) | Cổng tìm kiếm, lọc nhóm và mở nhanh toàn bộ 60 trang mockup |
 
 > **Mockup tách riêng 1-1 theo ID module (đều hỗ trợ Dark Mode):** Ngoài các bản ghép trên, thư mục `platform-rust/mockups/` đã có sẵn tệp riêng đủ 6 trạng thái D1 cho từng module: `requests.html`, `goals.html`, `portal.html`, `timeoff.html`, `attendance.html`, `drive.html`, `esign.html`, `kpi.html`, `dashboard.html`, `onboarding.html`, `training.html`, `recruit.html`, và 5 vỏ non-PII tách riêng `hrm.html`, `payroll.html`, `citizen.html`, `gpmb.html`, `ipm.html` (chỉ bố cục + nhãn + ô che, không dữ liệu thật). Đặc tả tương ứng: [requests.md](requests.md), [goals.md](goals.md), [portal.md](portal.md).
 
@@ -8318,13 +8742,135 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-10 17:07
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-11 17:24
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 10/12/2026.
+> kế tiếp trong lane đó. Cập nhật 11/12/2026.
+
+## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
+> HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
+> Lane B (vượt trên automation/workflow/timeoff…). Nền đã sẵn authz 2 lớp + per-object, nên đủ điều kiện
+> port HRM (điều kiện "chỉ khi Nền sẵn authz kỹ" ở cuối danh sách Lane B coi như ĐÃ ĐẠT).
+>
+> **Chia việc HRM:**
+> - **Lane B (claude terminal)** — port BACKEND HRM sang Rust: migration schema `hrm_*` → service kiểm quyền
+>   3 tầng → routes `crates/platform-web/src/hrm.rs`. Để migration + `hrm.rs` trong **worktree/nhánh riêng
+>   `module/hrm`**; Nền gộp + thêm `hrm` vào `PORTED_MODULES`. Chi tiết brief gửi qua tin nhắn phiên.
+> - **Lane Nền (phiên này)** — dựng UI HRM thật trong `workspace.html` (Nền sở hữu), wiring `/api/hrm/*`,
+>   sẵn chờ backend Lane B. Sau đó gộp + bật module.
+> - ⛔ **Antigravity TUYỆT ĐỐI KHÔNG đụng HRM** (PII — lệnh thường trực #4). Chỉ dùng lại vỏ non-PII
+>   `mockups/hrm.html` đã có; việc mới của Antigravity ở mục Lane C bên dưới (D22–D24, non-PII).
+>
+> **Ranh giới bảo mật HRM (bắt buộc mọi lane):** KHÔNG commit PII thật / dump DB / mật khẩu lên Git;
+> test chỉ dùng dữ liệu tổng hợp. Giữ **gating trường nhạy cảm** (CCCD/BHXH/lương/tài khoản): chỉ người có
+> ĐÚNG quyền `hrm.manage` xem/sửa — **admin `*` KHÔNG tự có**. Scope theo phòng (`canViewProfile`): người
+> thường chỉ xem hồ sơ của chính mình; trưởng phòng xem phòng mình phụ trách.
+>
+> **📋 BRIEF CHI TIẾT HRM CHO LANE B (nguồn sự thật — tự lấy, không chờ tin nhắn):**
+> - CHUẨN BỊ: `git fetch origin`; dùng WORKTREE RIÊNG để không va checkout Nền + có target/ riêng:
+>   `git worktree add ../clonebase-hrm -b module/hrm origin/main` rồi `cd ../clonebase-hrm`.
+> - NGUỒN NODE `server/modules/hrm/`: đọc `migrations.js` (DDL), `service.js` (FIELDS/USER_FIELDS/SENSITIVE/
+>   STAFF_TYPES/WORK_STATUS + hàm quyền), `routes.js` (bề mặt API), 9 tệp con positions/customfields/
+>   documents/dependents/changes/decisions/templates/catalogs/movement.
+> - **H1 — Migration `platform-core/migrations/0013_hrm.sql`:** port TOÀN BỘ bảng `hrm_*` (dialect SQLite,
+>   ÉP LF, test-apply trên BẢN SAO app.db bằng `node -e "...DatabaseSync('copy.db').exec(sql)"` trước khi
+>   commit; KHÔNG sửa migration đã áp — thêm số mới; BUMP comment `platform-core/src/migrate.rs`). Bảng:
+>   hrm_profiles, hrm_contracts, hrm_contract_types, hrm_work_history, hrm_salary_history, hrm_rewards,
+>   hrm_trainings, hrm_dependents, hrm_documents, hrm_doc_types, hrm_change_requests, hrm_decisions,
+>   hrm_custom_fields, hrm_custom_values, hrm_job_positions, hrm_leave_reasons, hrm_templates (+ bảng khác).
+> - **H2 — Service + routes LÕI `crates/platform-web/src/hrm.rs`** theo KHUÔN MẪU 5 BƯỚC (BAT-DAU-CHO-AI §5):
+>   service kiểm quyền → đăng ký per-object (hrm_contract/hrm_profile/hrm_document/hrm_change_request/
+>   hrm_decision/hrm_template) → seed_perms `hrm.manage`+`hrm.viewall` → routes MERGE (không nest), route
+>   tĩnh TRƯỚC `{id}`, đủ PUT/DELETE. Endpoint lõi: `GET /people`, `GET|PUT /people/:uid`, CRUD thẻ con
+>   (contracts/work/salary/rewards/trainings), `GET /reports`, `GET /export` (CSV), `GET|PUT /settings`,
+>   `POST /reminders/run`.
+> - **H3 (sau):** 9 tệp con + nhập Excel. Vướng → `[~ treo: lý do]`, sang mục kế.
+> - KIỂM QUYỀN 3 TẦNG sao y Node, KHÔNG nới: (a) per-request; (b) per-object scope phòng (`canViewProfile`);
+>   (c) gating trường nhạy cảm (CCCD/BHXH/mã số thuế/số tài khoản/lương) chỉ `hrm.manage` (`hasSensitive`),
+>   **admin/`*` KHÔNG tự có**; danh sách `/people` phải `stripSensitive`.
+> - SỞ HỮU TỆP: CHỈ `0013_hrm.sql` + `hrm.rs` + bump `migrate.rs`. KHÔNG đụng main.rs/.env/workspace.html/
+>   demo.html/tasks.rs/requests.rs/news.rs (Nền). Mount `main.rs` + thêm `hrm` vào `PORTED_MODULES` là của Nền.
+> - XONG: build `.\build.ps1` XANH (PowerShell, KHÔNG Bash|tail) → commit → rebase+push `module/hrm` →
+>   `[x]/[~]` mục HRM → NHẮN NỀN (phiên "Clone Base") gộp. Nếu `tests/contract/hrm` chưa chạy được thì
+>   tối thiểu prepare()-check toàn bộ SQL + boot sạch + `kiem-tuyen-gateway.mjs` sạch, ghi phần treo.
+>
+> **🚦 CHẠY SONG SONG (HCTH giao 11/12 chiều) — mỗi phiên 1 module, WORKTREE + NHÁNH + SỐ MIGRATION RIÊNG (dùng ĐÚNG số, đừng tự chọn để khỏi đụng):**
+>
+> | Module | Phiên | Worktree | Nhánh | Migration |
+> |---|---|---|---|---|
+> | hrm (Hồ sơ nhân sự) ✅ **ĐÃ GỘP** | hrm-backend | `D:\code banqlda\clonebase-hrm` | `module/hrm` | `0013_hrm.sql` (merge `dea570d`) |
+> | docs (Văn thư NĐ30) | port-docs | `D:\code banqlda\clonebase-docs` | `module/docs` | `0014_docs.sql` |
+> | drive (Tệp) | port-drive | `D:\code banqlda\clonebase-drive` | `module/drive` | `0015_drive.sql` |
+> | chat (Tin nhắn) | terminal | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
+> | timeoff (Nghỉ phép) | terminal | `D:\code banqlda\clonebase-timeoff` | `module/timeoff` | `0017_timeoff.sql` |
+> | attendance (Chấm công) | terminal | `D:\code banqlda\clonebase-attendance` | `module/attendance` | `0018_attendance.sql` |
+> | esign (Ký số) | terminal | `D:\code banqlda\clonebase-esign` | `module/esign` | `0019_esign.sql` |
+>
+> **Chạy trên TERMINAL MÁY (tài khoản AI khác), KHÔNG mở phiên từ app Nền** (tránh ăn token phiên Nền).
+> Mỗi terminal CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump comment `migrate.rs`; Nền ("Clone Base") sở hữu
+> `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi terminal đạt gate và nhắn. ⛔ clonebase-d2 / phiên
+> schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
+> (automation/workflow/…).
+>
+> **✅ docs (port-docs) — H1+H2 lõi XONG, đã push nhánh `module/docs` (commit `55dc646`):**
+> `0014_docs.sql` (26 bảng doc_*, test-apply 2 lần trên SQLite :memory: — idempotent, không lỗi) +
+> `crates/platform-web/src/docs.rs` (DocsService; `/api/docs/incoming` + `/api/docs/outgoing`: vào sổ
+> → trình lãnh đạo chỉ đạo → phân công xử lý → hoàn thành; dự thảo → ký nháy → ký → cấp số giao dịch
+> (không trùng số/ký hiệu trong năm, Điều 15 NĐ30) → phát hành; kiểm quyền per-request + per-object
+> `DocIncomingEntity`/`DocOutgoingEntity` + `seed_perms`). Build-check: tạm wire `main.rs` cục bộ để
+> `cargo check` xanh (full route mount, không injection warning) rồi **revert main.rs** — CHỈ 3 tệp
+> `0014_docs.sql`/`docs.rs`/bump `migrate.rs` được commit, main.rs/.env không đụng.
+> **[~] TREO sang đợt sau** (bảng đã có sẵn trong `0014_docs.sql`, không cần migration mới): văn bản
+> nội bộ (`doc_internal*`), kho lưu trữ hồ sơ (`doc_archive_*`), văn bản mật (dấu chìm/tải bản gốc),
+> nhãn/trường tùy chỉnh/tìm kiếm nâng cao, giữ số, gửi email, mẫu in, nhập Excel, CSV, UI thật.
+> → **NHẮN NỀN**: gộp nhánh `module/docs`, thêm `docs` vào `PORTED_MODULES`, wire `main.rs` thật
+> (mod docs; AppState.docs; registry.register "doc_incoming"/"doc_outgoing"; `docs::seed_perms`;
+> `app.merge(docs::routes())`) theo đúng mẫu `requests`/`news` đã có.
+
+## ✅ CẬP NHẬT 11/12 (Nền "Clone Base") — GỘP HRM + QUY TẮC THỨ TỰ MIGRATION
+> **GỘP HRM:** `module/hrm` đã merge vào `main` (commit `dea570d`): `main.rs` mount `/api/hrm/*`, đăng ký
+> per-object `hrm_contract`/`hrm_profile`, `PORTED_MODULES += hrm`. Boot-test trên BẢN SAO `app.db` cổng 8099:
+> migration **0013 áp sạch**, mount OK, `/health`=200. UI HRM đã sẵn trong `workspace.html`. ⇒ `module/hrm`
+> KHÓA, các lane KHÔNG đụng nữa.
+>
+> **⚠️ QUY TẮC THỨ TỰ MIGRATION (sqlx áp TĂNG DẦN và TỪ CHỐI số nhỏ hơn số đã áp vào DB):** Nền chỉ gộp
+> migration vào `app.db` thật theo **ĐÚNG THỨ TỰ SỐ, LIỀN MẠCH**. Đã áp tới **0013**. ⇒ gộp kế tiếp phải là
+> **0014 (docs)** → 0015 (drive) → 0016 (chat) → … Nếu nhánh số cao xong trước nhánh số thấp, Nền **GIỮ** nhánh
+> đó và **CHỜ** nhánh số thấp xong rồi gộp một lượt theo thứ tự. Terminal cứ làm xong phần mình + push; việc xếp thứ tự ÁP là của Nền.
+>
+> **✅ CẬP NHẬT 11/12 (chiều) — ĐÃ GỘP ĐỢT 2 (commit `93a3a6a`):** Nền gộp **11 module** vào `main` một lượt:
+> `drive 0015` · `chat 0016` · `timeoff 0017` · `attendance 0018` · `automation 0020` · `workflow 0021` ·
+> `kpi 0022` · `dashboard 0023` · `portal 0024` · `onboarding 0025` · `training 0026`. (drive lấy từ code CHƯA
+> commit trong worktree `clonebase-drive`.) Build EXIT 0; boot-test trên bản sao app.db: 11 migration áp sạch,
+> **17/17 phân hệ mount**, auth chặn 401; gateway thật đã BẬT 17 phân hệ trên app.db. (Trước đó: `hrm` dea570d, `docs` 77945f9.)
+> **⚠️ esign (0019) CHƯA viết dòng nào** (worktree `clonebase-esign` trống) ⇒ **0019 chừa trống vĩnh viễn**; khi xong đánh số **0027** (KHÔNG dùng lại 0019).
+> **Theo dõi (sửa sau, KHÔNG chặn):** `GET /api/workflow/jobs` khi CHƯA đăng nhập trả **500** thay vì 401 — lane workflow sửa mã trạng thái (fail-closed 401).
+>
+> **Số migration module kế (0015–0026 ĐÃ GỘP, chừa 0019):** esign **0027** (đánh số mới, KHÔNG dùng lại 0019) ·
+> recruit 0028 · admin 0029. ⛔ Module PII (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
+
+## 🌊 WAVE 2 (HCTH giao 11/12 tối) — ✅ ĐÃ GỘP HẾT 7 MODULE (commit `93a3a6a`)
+> **✅ 7 module wave-2 (automation/workflow/kpi/dashboard/portal/onboarding/training) ĐÃ GỘP vào `main` + BẬT.** Bảng dưới giữ để tham chiếu worktree/nhánh.
+> terminal nào xong module hiện tại thì **tự lấy** 1 dòng dưới đây
+> (worktree + nhánh + số migration ĐÃ TẠO SẴN). Mỗi terminal CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump
+> `migrate.rs`; KHÔNG đụng `main.rs`/`.env`/`workspace.html` (Nền sở hữu). Xong → build xanh → push nhánh →
+> NHẮN NỀN ("Clone Base") gộp. Khuôn mẫu 5 bước + bẫy: `BAT-DAU-CHO-AI.md` §5. Kiểm quyền 2 lớp sao y Node.
+>
+> | Module | Worktree | Nhánh | Migration | Nguồn Node |
+> |---|---|---|---|---|
+> | automation (Tự động hóa) | `D:\code banqlda\clonebase-automation` | `module/automation` | `0020_automation.sql` | `server/modules/automation/` |
+> | workflow (Quy trình) | `D:\code banqlda\clonebase-workflow` | `module/workflow` | `0021_workflow.sql` | `server/modules/workflow/` |
+> | kpi (KPI/Đánh giá) | `D:\code banqlda\clonebase-kpi` | `module/kpi` | `0022_kpi.sql` | `server/modules/kpi/` |
+> | dashboard (Bảng điều khiển) | `D:\code banqlda\clonebase-dashboard` | `module/dashboard` | `0023_dashboard.sql` | `server/modules/dashboard/` |
+> | portal (Cổng thông tin) | `D:\code banqlda\clonebase-portal` | `module/portal` | `0024_portal.sql` | `server/modules/portal/` |
+> | onboarding (Hội nhập) | `D:\code banqlda\clonebase-onboarding` | `module/onboarding` | `0025_onboarding.sql` | `server/modules/onboarding/` |
+> | training (Đào tạo) | `D:\code banqlda\clonebase-training` | `module/training` | `0026_training.sql` | `server/modules/training/` |
+>
+> Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
+> **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
@@ -8366,6 +8912,45 @@ Một module chỉ được gọi **HOÀN THIỆN** khi đủ CẢ 3:
 - **QUYẾT ĐỊNH HCTH:** muốn coi NGAY toàn bộ 29 module qua proxy Node thì phải **đối soát migration Node↔Rust**
   trên `app.db` (đụng lõi Node + db thật) — cần HCTH đồng ý; hoặc đi đường **native từng module** (an toàn hơn,
   chậm hơn) như Nền đang làm.
+
+## 🆕 GIAO 11/12 — Nền đã GỘP 6 module của porter lên main + chia việc kế
+Nền đã hợp nhất nhánh `module/meetings` (+46 commit) vào `main` (commit `b38c798`): 14 file module
+(meetings/goals/assets/assets_http/assets_moves/assets_audits/assets_reports/tables_formula/
+tables_http/tables_svc/booking/delegation + 2 bộ contract test) + deps (`qrcode`,`getrandom`) + wiring
+`main.rs` (mount theo cờ `PORTED_MODULES`). Build XANH, gateway boot sạch. GIỮ bản tasks/requests của Nền
+(đầy đủ hơn porter). **Vướng còn lại:** `app.db` CHƯA có bảng của 6 module (`ast_*`,`tbl_*`,`dl_*`,`mt_*`,
+`bk_*`,`goal_*`) ⇒ gọi API báo `no such table`. Vì vậy `PORTED_MODULES` tạm giữ `news,tasks,requests`.
+
+### → LANE B (Module) — việc kế: ĐƯA 6 MODULE CHẠY NATIVE (ưu tiên theo gate đã đạt)
+1. `git fetch && git rebase origin/main` (lấy `b38c798` — code 6 module đã trên main).
+2. Mỗi module theo thứ tự **assets → tables → delegation → meetings → booking → goals**: viết migration
+   schema Rust `platform-core/migrations/000N_<module>.sql` port đúng DDL từ `server/modules/<module>/*.js`
+   (dialect SQLite — Node dùng node:sqlite nên gần như copy nguyên), ép **LF**, test-apply trên BẢN SAO
+   `app.db` bằng `node -e "new DatabaseSync('copy.db').exec(sql)"` TRƯỚC khi commit; **KHÔNG** sửa migration
+   đã áp (checksum sqlx) — luôn thêm số mới; nhớ **bump comment trong `migrate.rs`** để buộc nhúng lại.
+   Số bảng tham chiếu: assets ~13, tables ~7, delegation ~1, meetings ~15, booking ~5, goals ~8.
+3. Chạy `tests/contract/<module>` + `kiem-tuyen-gateway.mjs` trên `app.db` thật → **100% qua cổng**.
+4. Đạt gate → migration `.sql` để trong nhánh mình; `migrate.rs` bump + thêm tên vào `PORTED_MODULES` để
+   **Nền gộp** (Nền sở hữu `.env`/`main.rs`/core — tránh va file lõi). Ghi `[x]` + commit vào backlog.
+> ⛔ **KHÔNG đụng** `workspace.html`/`demo.html`/`tasks.rs`/`requests.rs`/`news.rs` (Nền đang dựng UI thật).
+> Treo mục nào vướng → `[~ treo: lý do]`, sang mục kế. Chạy tới hết usage limit.
+
+### → LANE C (Thiết kế/Antigravity) — D22: BÀN GIAO DỰNG cho 6 module mới
+- [x] **D22 (XONG)** — Như D19 nhưng cho **assets · tables · delegation · meetings · booking · goals**: ánh xạ mockup
+  (`mockups/<m>.html`) → route thật (`crates/platform-web/src/<m>*.rs`) + component +
+  token + đủ states, ghi `docs/lark/D22-build-handoff-batch2.md`. Vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`,
+  non-PII, tự merge.
+
+### → LANE C (Antigravity) — GIAO THÊM 11/12: D23–D24 (sau D22, vẫn non-PII, docs/lark + mockups, tự merge)
+- [x] **D23 — Đối chiếu UI THẬT ↔ mockup/design-system.** Nền đã dựng app sản phẩm thật tại `/app`
+  (`crates/platform-web/src/workspace.html`: app-shell + news + tasks + requests, sắp thêm HRM). Đã đối chiếu
+  với `DESIGN.md` / `tokens.css` + `00-design-system.md` + `mockups/*.html`:
+  xuất `docs/lark/D23-ui-parity.md` liệt kê lệch token/gradient/màu tím/mobile ≤860px/bắt lỗi `!r.ok`,
+  kèm mockup đề xuất `mockups/d23-workspace-parity.html`. KHÔNG sửa `workspace.html`.
+- [x] **D24 — Bàn giao dựng cho batch kế (non-PII).** Như D19/D22 nhưng cho **automation · workflow** (2 module
+  Lane B sắp port): ánh xạ `mockups/automation.html`/`workflow.html` → route dự kiến + component + token + đủ
+  states → `docs/lark/D24-build-handoff-batch3.md`. ⛔ KHÔNG làm cho hrm/payroll/citizen/gpmb/ipm (PII).
+> Hết D24 → áp QUY TẮC SINH VIỆC. KHÔNG dừng tới hết usage limit.
 
 ## GIAO THỨC XONG VIỆC (DONE) — làm đúng thứ tự, KHÔNG chờ người
 Mỗi khi hoàn thành một mục trong lane của bạn:
@@ -8450,18 +9035,34 @@ Gate hợp nhất: build OK + không phá route lõi. Sở hữu file lõi dùng
 > đã port (nhãn/trường tùy chỉnh/phụ thuộc/SLA/thông báo…). Chạy tới hết usage limit.
 
 Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục từ trên xuống:
-- [~] **meetings** (Cuộc họp) — đang làm.
-- [ ] **booking** (Đặt phòng/tài nguyên)
-- [ ] **goals** (Mục tiêu/OKR)
-- [ ] **assets** (Tài sản)
-- [ ] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base)
+- [x] **meetings** (Cuộc họp) — schema native XONG (`0010_meetings.sql`, 15 bảng mt_*).
+- [x] **booking** (Đặt phòng/tài nguyên) — schema native XONG (`0011_booking.sql`, 5 bảng bk_*).
+- [x] **goals** (Mục tiêu/OKR) — schema native XONG (`0012_goals.sql`, 8 bảng gl_* — tiền tố THẬT gl_).
+- [x] **assets** (Tài sản) — schema native XONG (`0007_assets.sql`, 13 bảng ast_* + role asset_manager).
+- [x] **tables** (Bảng dữ liệu nhiều chiều — kiểu Lark Base) — schema native XONG (`0008_tables.sql`, 7 bảng tbl_*).
 - [ ] **automation** (Liên kết tự động/bot)
 - [ ] **workflow** (Quy trình)
-- [ ] **delegation** (Ủy quyền — cần cho nâng cấp requests-Lark; ưu tiên nếu lane Nền yêu cầu)
+- [x] **delegation** (Ủy quyền) — schema native XONG (`0009_delegation.sql`, 1 bảng dl_delegations).
+  > 🆕 GIAO 11/12 (Lane B): 6 migration trên đã port DDL từ `server/modules/*`, test-apply OK trên bản sao
+  > app.db, áp tuần tự không xung đột (49 bảng), build platform-web XANH, gateway bật đủ 6 module boot sạch
+  > → app.db thật đã có 49 bảng (sqlx ghi migration 7-12), **hết "no such table"** (401 auth, route native).
+  > `kiem-tuyen-gateway` sạch (0 nuốt nhầm, 0 405). Push nhánh **`module/schema-native`** (`335378e`).
+  > **CHỜ NỀN GỘP:** merge 6 file `.sql` + bump `migrate.rs` + thêm `assets,tables,delegation,meetings,booking,goals`
+  > vào `PORTED_MODULES` của `.env`/main. `tests/contract/<m>` qua cổng CHƯA chạy (cần Node tham chiếu + phiên
+  > đăng nhập + handler route là của Nền).
 - [ ] **timeoff** (Nghỉ phép) · **attendance** (Chấm công)
 - [ ] **drive** (Tệp) · **esign** (Ký số) · **chat** (Tin nhắn)
 - [ ] **kpi** · **dashboard** · **portal** · **onboarding** · **training** · **recruit** · **docs** (Văn thư NĐ30)
-- [ ] *(CUỐI, PII-nặng, chỉ khi lane Nền đã sẵn authz kỹ)* **hrm** · **payroll** · **citizen** · **gpmb** · **ipm**
+- [~] **hrm** (Hồ sơ nhân sự) — 🔴 **ƯU TIÊN SỐ 1**. Lane B ĐÃ XONG H1+H2 trên nhánh `module/hrm`
+  (push `df4975d`): migration `0013_hrm.sql` (20 bảng `hrm_*`) + `crates/platform-web/src/hrm.rs`
+  (kiểm quyền 3 tầng, `GET /people`, `GET|PUT /people/{uid}`, thẻ con contracts/work/salary/rewards/
+  trainings, `reports`, `export` CSV, `settings`, `reminders/run`; thực thể `hrm_contract`/`hrm_profile`).
+  Build + 4 unit test XANH; `kiem-tuyen-gateway.mjs hrm --all` 0 nuốt nhầm/405. H3 (positions/
+  custom-fields/documents/dependents/changes/decisions/leaves/templates/catalogs/movement/edit-policy/
+  import Excel) CHƯA port — rơi Node qua proxy. **CẦN NỀN**: mount `mod hrm;` + `hrm::routes_with(...)`
+  + `hrm::seed_perms` + đăng ký `EntityRegistry` (`hrm_contract`, `hrm_profile`) trong `main.rs`, thêm
+  `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 (giống `booking`/`goals`), rồi dựng UI.
+- [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)
 Chỉ tạo `platform-rust/docs/lark/*.md` + `platform-rust/mockups/*.html` (file riêng). Gate hợp nhất:
@@ -8539,6 +9140,18 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 - [x] **D18 — Trung tâm thông báo + dòng hoạt động**: notification center, activity feed, badge đếm chưa đọc, đánh dấu đã đọc — khớp news "quan trọng/đã đọc" + cầu sự kiện A3. (`d18-notifications`)
 - [x] **D20 — Command palette + cheat-sheet phím tắt**: overlay lệnh nhanh + bảng phím tắt (khớp `/`·`Ctrl+K` đã có ở landing/app). (`d20-command-palette`)
 > Hết D21 → áp QUY TẮC SINH VIỆC. **KHÔNG dừng tới hết usage limit.** Mỗi mục xong: DONE protocol (commit → rebase+push nhánh `thiet-ke/lark` → cập nhật `[x]` ở đây) → mục kế.
+
+### 🆕 FRONTEND VUE 3 (`/ui` · nhánh `frontend/vue-ui` · theo `GIAO-ANTIGRAVITY-FRONTEND.md`)
+- [x] **Phase 1 — Thiết kế hệ thống + 16 component dùng chung + 2 module hoàn chỉnh (`timeoff`, `attendance`)**:
+  - Đóng gói tại `platform-rust/web/` (Vue 3 + Vite + Pinia + Vue Router, `base: '/ui/'`, CSS tokens kế thừa từ `workspace.html`, 0 emoji, SVG thuần).
+  - Gắn endpoint thật `/api/timeoff/*` và `/api/attendance/*` (`credentials: 'include'`, `X-Requested-With: qtdh`, ẩn/hiện theo cờ `perm.*`) + chế độ `?preview=sample` phi-PII cho HCTH duyệt trước khi ghép backend.
+  - Tài liệu kiến trúc & chạy dev/build ghi trong `platform-rust/web/README.md` (khớp tuyến `/ui` và `build.ps1` đã chuẩn bị ở `a3e9017`).
+  - Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge vào `main` — chờ HCTH duyệt & merge).
+- [x] **Phase 2 (Bước 1–2 — theo `GIAO-ANTIGRAVITY-UI-DEP.md`)**: Nâng tầm thẩm mỹ **Naive UI (MIT) + Light/Dark + Be Vietnam Pro + AppShell Mobile Drawer + LoginView mới + Re-skin mẫu `timeoff` & `attendance`**:
+  - Gỡ bỏ `primevue` / `@primeuix/*` (tránh license/watermark), chuyển sang **Naive UI** (`naive-ui`) + `lucide-vue-next` thuần MIT, tùy biến `src/theme/naiveTheme.js` qua `NConfigProvider` (`#0f172a` navy + `#0369a1` teal, hairline borders, subtle elevation, Light + Dark mode lưu `localStorage`, tôn trọng `prefers-reduced-motion`).
+  - Re-skin `AppShell`/`SideNav` (hamburger `NDrawer` trên `< 1024px`), `LoginView` (split architectural stage, 0 emoji), 14 UI primitives bọc Naive UI tree-shakeable (`NButton`, `NDataTable`, `NModal`, `NDrawer`, `NInput`, `NSelect`, `NSkeleton`, `NMessageProvider`), cùng 2 module mẫu `timeoff` & `attendance` (đủ skeleton/empty/error/retry, timeline drawer, filter/sort, responsive 375/768/1024/1440).
+  - Kiểm chứng trình duyệt cả Light & Dark, 0 lỗi JS console, **0 watermark/cảnh báo license**, bundle chia chunk gọn. Push nhánh **`frontend/vue-ui`** — **chờ HCTH duyệt mẫu trước khi nhân ra toàn bộ 29 module**.
+- [ ] **Phase 2 (Bước 3 — nhân bản toàn hệ thống)**: Sau khi HCTH duyệt mẫu, dựng đồng bộ các module còn lại (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v.).
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
