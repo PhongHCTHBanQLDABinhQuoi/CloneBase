@@ -96,12 +96,32 @@
 > đó và **CHỜ** nhánh số thấp xong rồi gộp một lượt theo thứ tự. (Hiện: `module/chat` 0016 ĐÃ push nhưng **CHỜ**
 > `module/drive` 0015.) Terminal cứ làm xong phần mình + push; việc xếp thứ tự ÁP là của Nền.
 >
-> **Trạng thái nhánh (11/12):** `module/docs` 0014 ✅ push xong (sẵn gộp kế) · `module/chat` 0016 ✅ push (chờ 0015) ·
-> `module/drive` 0015, `module/timeoff` 0017, `module/attendance` 0018, `module/esign` 0019 → đang chạy.
+> **Trạng thái nhánh (11/12 tối):** `module/hrm` ✅ **ĐÃ GỘP** (dea570d) · `module/docs` ✅ **ĐÃ GỘP** (77945f9) ·
+> `module/chat` 0016 ✅ push (**CHỜ** drive 0015) · `module/attendance` 0018 (4 commit) · `module/timeoff` 0017 (1 commit)
+> → đang chạy · `module/drive` 0015, `module/esign` 0019 → chưa push.
 >
-> **Số migration CỐ ĐỊNH module kế (đừng tự chọn):** 0020 automation · 0021 workflow · 0022 kpi · 0023 dashboard ·
-> 0024 portal · 0025 onboarding · 0026 training · 0027 recruit · 0028 survey · 0029 calendar. ⛔ Module PII
-> (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
+> **Số migration CỐ ĐỊNH module kế (đừng tự chọn — đã khớp module CÓ THẬT trong Node):** 0020 automation ·
+> 0021 workflow · 0022 kpi · 0023 dashboard · 0024 portal · 0025 onboarding · 0026 training · 0027 recruit ·
+> 0028 admin. ⛔ Module PII (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
+
+## 🌊 WAVE 2 (HCTH giao 11/12 tối) — 7 TERMINAL LẤY VIỆC TIẾP
+> hrm + docs đã GỘP ⇒ 2 terminal đó RẢNH; terminal nào xong module hiện tại thì **tự lấy** 1 dòng dưới đây
+> (worktree + nhánh + số migration ĐÃ TẠO SẴN). Mỗi terminal CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump
+> `migrate.rs`; KHÔNG đụng `main.rs`/`.env`/`workspace.html` (Nền sở hữu). Xong → build xanh → push nhánh →
+> NHẮN NỀN ("Clone Base") gộp. Khuôn mẫu 5 bước + bẫy: `BAT-DAU-CHO-AI.md` §5. Kiểm quyền 2 lớp sao y Node.
+>
+> | Module | Worktree | Nhánh | Migration | Nguồn Node |
+> |---|---|---|---|---|
+> | automation (Tự động hóa) | `D:\code banqlda\clonebase-automation` | `module/automation` | `0020_automation.sql` | `server/modules/automation/` |
+> | workflow (Quy trình) | `D:\code banqlda\clonebase-workflow` | `module/workflow` | `0021_workflow.sql` | `server/modules/workflow/` |
+> | kpi (KPI/Đánh giá) | `D:\code banqlda\clonebase-kpi` | `module/kpi` | `0022_kpi.sql` | `server/modules/kpi/` |
+> | dashboard (Bảng điều khiển) | `D:\code banqlda\clonebase-dashboard` | `module/dashboard` | `0023_dashboard.sql` | `server/modules/dashboard/` |
+> | portal (Cổng thông tin) | `D:\code banqlda\clonebase-portal` | `module/portal` | `0024_portal.sql` | `server/modules/portal/` |
+> | onboarding (Hội nhập) | `D:\code banqlda\clonebase-onboarding` | `module/onboarding` | `0025_onboarding.sql` | `server/modules/onboarding/` |
+> | training (Đào tạo) | `D:\code banqlda\clonebase-training` | `module/training` | `0026_training.sql` | `server/modules/training/` |
+>
+> Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
+> **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
