@@ -250,9 +250,15 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
 - [ ] **timeoff** (Nghỉ phép) · **attendance** (Chấm công)
 - [ ] **drive** (Tệp) · **esign** (Ký số) · **chat** (Tin nhắn)
 - [ ] **kpi** · **dashboard** · **portal** · **onboarding** · **training** · **recruit** · **docs** (Văn thư NĐ30)
-- [~] **hrm** (Hồ sơ nhân sự) — 🔴 **ƯU TIÊN SỐ 1 (GIAO 11/12 — đang làm: Lane B)**. Port backend sang
-  `crates/platform-web/src/hrm.rs` + migration `hrm_*` (xem block "🔴 ƯU TIÊN SỐ 1" đầu file + brief gửi qua
-  tin nhắn phiên). Nhánh/worktree riêng `module/hrm`; Nền dựng UI + gộp + bật `PORTED_MODULES`.
+- [~] **hrm** (Hồ sơ nhân sự) — 🔴 **ƯU TIÊN SỐ 1**. Lane B ĐÃ XONG H1+H2 trên nhánh `module/hrm`
+  (push `df4975d`): migration `0013_hrm.sql` (20 bảng `hrm_*`) + `crates/platform-web/src/hrm.rs`
+  (kiểm quyền 3 tầng, `GET /people`, `GET|PUT /people/{uid}`, thẻ con contracts/work/salary/rewards/
+  trainings, `reports`, `export` CSV, `settings`, `reminders/run`; thực thể `hrm_contract`/`hrm_profile`).
+  Build + 4 unit test XANH; `kiem-tuyen-gateway.mjs hrm --all` 0 nuốt nhầm/405. H3 (positions/
+  custom-fields/documents/dependents/changes/decisions/leaves/templates/catalogs/movement/edit-policy/
+  import Excel) CHƯA port — rơi Node qua proxy. **CẦN NỀN**: mount `mod hrm;` + `hrm::routes_with(...)`
+  + `hrm::seed_perms` + đăng ký `EntityRegistry` (`hrm_contract`, `hrm_profile`) trong `main.rs`, thêm
+  `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 (giống `booking`/`goals`), rồi dựng UI.
 - [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)

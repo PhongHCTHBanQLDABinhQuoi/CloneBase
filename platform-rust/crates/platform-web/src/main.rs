@@ -21,6 +21,8 @@ mod proxy;
 mod news;
 mod tasks;
 mod requests;
+// Lane Nền: phân hệ Hồ sơ nhân sự (hrm) — SqlitePool native như news/tasks/requests.
+mod hrm;
 // Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
 mod meetings;
 mod goals;
@@ -165,6 +167,14 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("assets") { assets::seed_perms(&pg).await?; }
     if cfg.is_ported("delegation") { delegation::seed_perms(&pg).await?; }
 
+    // Lane Nền: Hồ sơ nhân sự (hrm). Gieo quyền + đăng ký thực thể per-object (hợp đồng, hồ sơ) khi BẬT.
+    let hrm_svc = hrm::HrmService::new(pg.clone());
+    if cfg.is_ported("hrm") {
+        hrm::seed_perms(&pg).await?;
+        registry.register("hrm_contract", std::sync::Arc::new(hrm::HrmContractEntity::new(hrm_svc.clone())));
+        registry.register("hrm_profile", std::sync::Arc::new(hrm::HrmProfileEntity::new(hrm_svc.clone())));
+    }
+
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
     if events.is_enabled() {
@@ -228,6 +238,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("requests") {
         app = app.merge(requests::routes());
         tracing::info!("phân hệ 'requests' BẬT — mount route Rust /api/requests/*");
+    }
+    if cfg.is_ported("hrm") {
+        app = app.merge(hrm::routes_with(hrm_svc));
+        tracing::info!("phân hệ 'hrm' BẬT — mount route Rust /api/hrm/*");
     }
     // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
