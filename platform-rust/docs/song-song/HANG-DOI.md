@@ -45,6 +45,34 @@ Một module chỉ được gọi **HOÀN THIỆN** khi đủ CẢ 3:
   trên `app.db` (đụng lõi Node + db thật) — cần HCTH đồng ý; hoặc đi đường **native từng module** (an toàn hơn,
   chậm hơn) như Nền đang làm.
 
+## 🆕 GIAO 11/12 — Nền đã GỘP 6 module của porter lên main + chia việc kế
+Nền đã hợp nhất nhánh `module/meetings` (+46 commit) vào `main` (commit `b38c798`): 14 file module
+(meetings/goals/assets/assets_http/assets_moves/assets_audits/assets_reports/tables_formula/
+tables_http/tables_svc/booking/delegation + 2 bộ contract test) + deps (`qrcode`,`getrandom`) + wiring
+`main.rs` (mount theo cờ `PORTED_MODULES`). Build XANH, gateway boot sạch. GIỮ bản tasks/requests của Nền
+(đầy đủ hơn porter). **Vướng còn lại:** `app.db` CHƯA có bảng của 6 module (`ast_*`,`tbl_*`,`dl_*`,`mt_*`,
+`bk_*`,`goal_*`) ⇒ gọi API báo `no such table`. Vì vậy `PORTED_MODULES` tạm giữ `news,tasks,requests`.
+
+### → LANE B (Module) — việc kế: ĐƯA 6 MODULE CHẠY NATIVE (ưu tiên theo gate đã đạt)
+1. `git fetch && git rebase origin/main` (lấy `b38c798` — code 6 module đã trên main).
+2. Mỗi module theo thứ tự **assets → tables → delegation → meetings → booking → goals**: viết migration
+   schema Rust `platform-core/migrations/000N_<module>.sql` port đúng DDL từ `server/modules/<module>/*.js`
+   (dialect SQLite — Node dùng node:sqlite nên gần như copy nguyên), ép **LF**, test-apply trên BẢN SAO
+   `app.db` bằng `node -e "new DatabaseSync('copy.db').exec(sql)"` TRƯỚC khi commit; **KHÔNG** sửa migration
+   đã áp (checksum sqlx) — luôn thêm số mới; nhớ **bump comment trong `migrate.rs`** để buộc nhúng lại.
+   Số bảng tham chiếu: assets ~13, tables ~7, delegation ~1, meetings ~15, booking ~5, goals ~8.
+3. Chạy `tests/contract/<module>` + `kiem-tuyen-gateway.mjs` trên `app.db` thật → **100% qua cổng**.
+4. Đạt gate → migration `.sql` để trong nhánh mình; `migrate.rs` bump + thêm tên vào `PORTED_MODULES` để
+   **Nền gộp** (Nền sở hữu `.env`/`main.rs`/core — tránh va file lõi). Ghi `[x]` + commit vào backlog.
+> ⛔ **KHÔNG đụng** `workspace.html`/`demo.html`/`tasks.rs`/`requests.rs`/`news.rs` (Nền đang dựng UI thật).
+> Treo mục nào vướng → `[~ treo: lý do]`, sang mục kế. Chạy tới hết usage limit.
+
+### → LANE C (Thiết kế/Antigravity) — D22: BÀN GIAO DỰNG cho 6 module mới
+Như D19 nhưng cho **assets · tables · delegation · meetings · booking · goals**: ánh xạ mockup
+(`mockups/<m>.html`) → route thật (đọc tên route trong `crates/platform-web/src/<m>*.rs`) + component +
+token + đủ states, ghi `docs/lark/D22-build-handoff-batch2.md`. Vẫn CHỈ `docs/lark/*.md` + `mockups/*.html`,
+non-PII, tự merge. Xong → quy tắc sinh việc. (Antigravity đang tự cập nhật 2.39.0 — lấy việc khi mở lại.)
+
 ## GIAO THỨC XONG VIỆC (DONE) — làm đúng thứ tự, KHÔNG chờ người
 Mỗi khi hoàn thành một mục trong lane của bạn:
 1. **Kiểm thử đạt** mục đó (build OK; nếu là module: `tests/contract/<m>` chạy — xem gate bên dưới).
