@@ -69,6 +69,14 @@
 > schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
 > (automation/workflow/…).
 
+> **✅ timeoff (Lane B, 11/12) — backend Rust xong, CHỜ NỀN MOUNT:** nhánh `module/timeoff` — `0017_timeoff.sql` (9 bảng `to_*`)
+> + `timeoff.rs` (+ `timeoff/{util,fund,plan,req,bal,tests}.rs`). 5 test in-memory đạt (vòng đời đơn, quyền 2 lớp, quỹ phép/nghỉ bù,
+> mọi endpoint đọc/ghi). **Nền cần:** `mod timeoff;` + `timeoff::seed_perms(&db)` + `timeoff::seed_types(&db)` +
+> `.merge(timeoff::routes_with(db.clone()))` + đăng ký `TimeoffEntity::new(db)` loại `timeoff_request`; chưa thêm `timeoff` vào PORTED_MODULES.
+> **Nợ:** mẫu in .docx (`/templates` POST/PUT/DELETE, `/templates/sample`, `/requests/{id}/docx` → 501), xlsx thật (đang trả CSV),
+> `files.attach`, scheduler (cộng dồn 00:15, nhắc duyệt 08:05; có `POST /balances/accrue` gọi tay), sự kiện `timeoff.approved`, hook `handover`.
+> Module Chấm công gọi `Env::upsert_comp_grant/revoke_comp_grant`; KPI gọi `timeoff::leave_summary`.
+
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
 - ✅ **Gateway Rust `:8080` sống** — landing `/` + trang login `/app` render đúng; `/health`=200.
