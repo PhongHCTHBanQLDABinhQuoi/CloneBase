@@ -1,0 +1,39 @@
+# CloneBase / QTDH Platform Web UI (`/ui`)
+
+Tầng giao diện **Vue 3 + Vite + Pinia + Vue Router** phục vụ song song tại `/ui` theo đúng định hướng trong `platform-rust/docs/GIAO-ANTIGRAVITY-FRONTEND.md`, giữ nguyên Rust/Axum làm backend duy nhất và không đụng tới `/app` (`workspace.html`).
+
+## 1. Phạm vi Phase 1 đã triển khai
+
+- **Design System & Tokens (`src/styles/tokens.css`, `src/styles/base.css`)**: Kế thừa hệ token màu sắc, spacing, typography (`Inter`), elevation và responsive breakpoints (`<= 768px` mobile drawer).
+- **Thư viện Component dùng chung (`src/components/`)**:
+  - Layout: `AppShell.vue`, `SideNav.vue` (nhóm điều hướng `Cốt lõi`, `Nhân sự`, `Văn phòng`).
+  - UI Primitives: `AppIcon.vue` (SVG thuần, không emoji), `BaseButton.vue`, `BaseCard.vue`, `BaseModal.vue`, `DataTable.vue`, `DetailDrawer.vue`, `EmptyState.vue`, `FilterBar.vue`, `PageHeader.vue`, `SkeletonBlock.vue`, `StatTile.vue`, `StatusChip.vue`, `SubNav.vue`, `ToastHost.vue`.
+- **API & State (`src/api/client.js`, `src/stores/auth.js`, `src/stores/toast.js`)**:
+  - Gọi trực tiếp `fetch` tới Rust backend (`/api/*`) với `credentials: 'include'` và header chống CSRF `X-Requested-With: qtdh`.
+  - Hiển thị nút hành động theo quyền `perm.*` từ backend (không hardcode logic phân quyền).
+  - Hỗ trợ tham số `?preview=sample` (dữ liệu mẫu phi PII) để reviewer kiểm tra giao diện offline khi chưa bật backend Rust.
+- **2 Module hoàn chỉnh Phase 1**:
+  - **Nghỉ phép (`src/views/TimeoffView.vue`)**: gắn `/api/timeoff/{types,preview,requests,requests/counts,requests/{id},approve,reject,cancel,balances,today}`.
+  - **Chấm công (`src/views/AttendanceView.vue`)**: gắn `/api/attendance/{today,counts,meta,punch,my,punches,corrections,month-summary,confirmation,overtime,timesheet}`.
+  - Các module khác sử dụng `ModuleShellView.vue` chờ Phase 2–4.
+
+## 2. Lệnh phát triển & build
+
+Trên Windows PowerShell (nếu policy chặn `npm.ps1`, dùng `npm.cmd`):
+
+```powershell
+cd platform-rust\web
+npm.cmd install
+npm.cmd run dev       # Dev server tại http://localhost:5173/ui/ (proxy /api -> 127.0.0.1:8080)
+npm.cmd run build     # Build tĩnh vào platform-rust/web/dist/
+npm.cmd run preview -- --port 4174 --host 127.0.0.1
+```
+
+## 3. Tích hợp với Rust backend (`/ui` · đã wire ở commit `a3e9017`)
+
+> **Lưu ý:** Lane Frontend chỉ commit mã nguồn `platform-rust/web/` trên nhánh `frontend/vue-ui` (thư mục `node_modules/` và `dist/` được ignore trong `.gitignore`).
+
+Backend Rust (`platform-rust/crates/platform-web/src/main.rs`) và `platform-rust/build.ps1` đã cấu hình sẵn:
+- **Build**: chạy `.\build.ps1 ui` (hoặc `.\build.ps1 build` để build cả Vue + Rust), sinh file tĩnh tại `platform-rust/web/dist/`.
+- **Serve `/ui`**: `nest_service("/ui", ServeDir(web/dist).fallback(index.html))` chạy song song `/app` (`workspace.html` giữ nguyên). Có thể đổi thư mục qua biến môi trường `UI_DIST_DIR`.
+- **Khớp cấu hình SPA**: `vite.config.js` đặt `base: '/ui/'` (`outDir: 'dist'`) và `src/router/index.js` dùng `createWebHistory('/ui/')`.
