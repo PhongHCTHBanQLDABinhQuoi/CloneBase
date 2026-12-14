@@ -1,12 +1,13 @@
 //! delegation — Ủy quyền khi vắng mặt (`/api/delegation/*`), khớp `server/modules/delegation`.
 //! Bảng `dl_delegations` do Node sở hữu; nhắc hiệu lực (scheduler), thẻ tổng quan và `ctx.delegation`
-//! vẫn chạy ở Node. Xuất `?format=csv|xlsx` chuyển Node.
+//! vẫn chạy ở Node. Tạo/hủy phát `delegation.created` / `delegation.cancelled` qua cầu A3. Xuất `?format=csv|xlsx` chuyển Node.
 
 use crate::auth::AuthUser;
 use crate::meetings::{guard_csrf, ok, Out};
 use crate::tables_svc::{all, insert_id, now_ts, one, run, vi, vs, P};
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::{from_fn, Next};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
@@ -34,6 +35,31 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+/// Lớp per-request khớp cổng chung của Node (`auth.js`): `AuthUser` chỉ xét phiên, nên ở đây chặn thêm
+/// tài khoản hết hạn (401), tài khoản khách (403 — khách không bao giờ được dùng phân hệ này) và chưa đổi
+/// mật khẩu lần đầu (403). Chưa đăng nhập thì để `AuthUser` trả 401. Lỗi CSDL ⇒ chặn.
+async fn gate(Extension(DlDb(db)): Db, req: Request, next: Next) -> axum::response::Response {
+    if let Some(uid) = req.extensions().get::<User>().map(|u| u.id) {
+        let row = sqlx::query_as::<_, (Option<String>, Option<String>, Option<i64>)>("SELECT expires_at, account_type, must_change_password FROM users WHERE id = ?")
+            .bind(uid)
+            .fetch_optional(&db)
+            .await;
+        let Ok(Some((expires, kind, must_change))) = row else { return fail(StatusCode::UNAUTHORIZED, "chưa đăng nhập") };
+        let deny = |msg: &str, code: &str| (StatusCode::FORBIDDEN, Json(json!({ "error": msg, "details": { "code": code } }))).into_response();
+        // So theo ngày như Node: ngày hết hạn vẫn còn dùng được.
+        if expires.as_deref().and_then(|e| e.get(..10)).is_some_and(|d| Some(d) < now_ts().get(..10)) {
+            return fail(StatusCode::UNAUTHORIZED, "Tài khoản đã hết hạn");
+        }
+        if kind.as_deref() == Some("guest") {
+            return deny("Tài khoản khách không được dùng chức năng này", "GUEST_FORBIDDEN");
+        }
+        if must_change.unwrap_or(0) != 0 {
+            return deny("Bạn cần đổi mật khẩu trước khi sử dụng hệ thống", "MUST_CHANGE_PASSWORD");
+        }
+    }
+    next.run(req).await
+}
+
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
     Router::new()
         .route("/api/delegation", get(list).post(create))
@@ -41,6 +67,7 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/delegation/current", get(current))
         .route("/api/delegation/{id}", get(detail))
         .route("/api/delegation/{id}/cancel", post(cancel))
+        .route_layer(from_fn(gate))
         .layer(Extension(DlDb(db)))
 }
 
@@ -274,7 +301,7 @@ async fn audit(db: &SqlitePool, uid: i64, action: &str, id: i64, summary: &str) 
     .await;
 }
 
-async fn create(Extension(DlDb(db)): Db, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn create(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let principal = int_field(&b, "principal_id", "Người ủy quyền")?.filter(|v| *v != 0).unwrap_or(u.id);
     let Some(delegate) = int_field(&b, "delegate_id", "Người nhận ủy quyền")? else { return Err(bad("Người nhận ủy quyền là bắt buộc")) };
@@ -363,10 +390,11 @@ async fn create(Extension(DlDb(db)): Db, AuthUser(u): AuthUser, h: HeaderMap, Js
         notify(&db, principal, "delegation.created", format!("{me} tạo hộ ủy quyền: bạn ủy quyền cho {dname}"), &body, "/delegation?scope=mine", id, u.id).await;
     }
     audit(&db, u.id, "delegation.create", id, &format!("Ủy quyền: {pname} cho {dname} ({}) từ {} đến {}", scope_text(&scopes), fmt_dt(&start), fmt_dt(&end))).await;
+    st.events.emit("delegation.created", json!({ "id": id, "type": "delegation", "actor_id": u.id, "principal_id": principal, "delegate_id": delegate }));
     ok(json!({ "id": id, "state": if started { "active" } else { "upcoming" }, "warnings": warnings }))
 }
 
-async fn cancel(Extension(DlDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+async fn cancel(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     let id: i64 = id.parse().map_err(|_| fail(StatusCode::NOT_FOUND, NOT_FOUND))?;
     let Some(d) = one(&db, "SELECT * FROM dl_delegations WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await else {
@@ -401,6 +429,7 @@ async fn cancel(Extension(DlDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<S
         notify(&db, other, "delegation.cancelled", title.clone(), &msg, "/delegation", id, u.id).await;
     }
     audit(&db, u.id, "delegation.cancel", id, &format!("Hủy ủy quyền: {pname} cho {dname}{}", if state == "active" { " (trước hạn)" } else { "" })).await;
+    st.events.emit("delegation.cancelled", json!({ "id": id, "type": "delegation", "actor_id": u.id, "principal_id": vi(&d, "principal_id"), "delegate_id": vi(&d, "delegate_id") }));
     ok(json!({ "ok": true }))
 }
 

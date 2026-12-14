@@ -128,6 +128,8 @@
 > `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html`. Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC.
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
+> **[~ treo: máy thiếu bộ nhớ] delegation (14/12, nhánh `module/delegation`):** hợp đồng 38/38 trên Node, kiểm tuyến sạch; mã mới (chặn khách/chưa đổi mật khẩu + events) CHƯA biên dịch, CHƯA chạy qua cổng ⇒ **chưa đạt GATE, Nền chưa bật**. Xem `platform-rust/docs/MODULE-DELEGATION.md`.
+>
 > ### → LANE C (Antigravity) — PHASE 2 STEP 5
 > Nối API thật cho 6 view sắp bật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; bỏ dữ
 > liệu mẫu khi có thật. Nhánh `frontend/vue-ui` (đã merge main làm UI chính; tạo nhánh mới từ main). Build
