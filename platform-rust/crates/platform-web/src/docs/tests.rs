@@ -380,3 +380,63 @@ mod noi_bo {
         good(give_back(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "thiếu nội dung" }))).await).await;
     }
 }
+
+mod luu_tru {
+    use super::*;
+    use crate::docs::archive::t::*;
+    use crate::docs::incoming::t as den;
+
+    #[tokio::test]
+    async fn lap_ho_so_muc_luc_dong_nop_luu_muon_tra() {
+        let clerk = || {
+            let mut u = user(VT);
+            u.perms.push(PERM_ARCHIVE.into());
+            AuthUser(u)
+        };
+        let svc = setup().await;
+        let vb = |extra: &str| json!({ "received_date": today_str(), "issuer": "UBND phường", "summary": extra, "pages": 3 });
+        let thuong = good(den::create(st(&svc), ev(), me(VT), hdr(), Json(vb("Thường"))).await).await["id"].as_i64().unwrap();
+        let mut b = vb("Nội dung kín");
+        b["secrecy"] = json!("secret");
+        let mat = good(den::create(st(&svc), ev(), me(VT), hdr(), Json(b)).await).await["id"].as_i64().unwrap();
+        // Chuyên viên phòng A lập hồ sơ cho đơn vị mình, không được lập cho phòng khác
+        assert_eq!(code_of(create(st(&svc), me(CV), hdr(), Json(json!({ "title": "x", "dept_id": 2, "retention_years": 5 }))).await).await, 403);
+        assert_eq!(code_of(create(st(&svc), me(CV), hdr(), Json(json!({ "title": "x" }))).await).await, 400);
+        let r = good(create(st(&svc), me(CV), hdr(), Json(json!({ "title": "Hồ sơ thử", "retention_years": 5 }))).await).await;
+        let id = r["id"].as_i64().unwrap();
+        assert_eq!(r["code"], "HCTH.01");
+        assert_eq!(code_of(detail(st(&svc), me(LA), Path(id)).await).await, 403);
+        assert_eq!(code_of(close(st(&svc), me(CV), hdr(), Path(id)).await).await, 400);
+        // Không đưa được văn bản mình không xem được
+        assert_eq!(code_of(item_add(st(&svc), me(CV), hdr(), Path(id), Json(json!({ "doc_kind": "in", "doc_id": mat }))).await).await, 400);
+        good(item_add(st(&svc), clerk(), hdr(), Path(id), Json(json!({ "doc_kind": "in", "doc_id": thuong }))).await).await;
+        good(item_add(st(&svc), clerk(), hdr(), Path(id), Json(json!({ "doc_kind": "in", "doc_id": mat, "pages": 2 }))).await).await;
+        assert_eq!(code_of(item_add(st(&svc), clerk(), hdr(), Path(id), Json(json!({ "doc_kind": "in", "doc_id": thuong }))).await).await, 400);
+        assert_eq!(code_of(item_add(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "doc_kind": "in", "doc_id": thuong }))).await).await, 403);
+        // Xem được hồ sơ KHÔNG mở được văn bản mật bên trong
+        let d = good(detail(st(&svc), me(CV), Path(id)).await).await;
+        assert_eq!((d["items"][1]["summary"].as_str(), d["items"][1]["link"].is_null()), (Some("(Văn bản mật)"), true));
+        let d = good(detail(st(&svc), me(VT), Path(id)).await).await;
+        assert_eq!(d["items"][1]["sheets"], "4-5");
+        let second = d["items"][1]["id"].as_i64().unwrap();
+        good(item_move(st(&svc), clerk(), hdr(), Path((id, second)), Json(json!({ "dir": "up" }))).await).await;
+        assert_eq!(good(detail(st(&svc), me(VT), Path(id)).await).await["items"][0]["id"], second);
+        assert_eq!(code_of(remove(st(&svc), me(CV), hdr(), Path(id)).await).await, 400);
+        good(close(st(&svc), me(CV), hdr(), Path(id)).await).await;
+        // Đã đóng: người lập không sửa được, chỉ lưu trữ nhận nộp lưu
+        assert_eq!(code_of(update_doc(st(&svc), me(CV), hdr(), Path(id), Json(json!({ "title": "y" }))).await).await, 403);
+        assert_eq!(code_of(submit(st(&svc), me(CV), hdr(), Path(id), Json(json!({ "storage": "A" }))).await).await, 403);
+        assert_eq!(code_of(submit(st(&svc), clerk(), hdr(), Path(id), Json(json!({}))).await).await, 400);
+        good(submit(st(&svc), clerk(), hdr(), Path(id), Json(json!({ "storage": "A", "box": "3" }))).await).await;
+        assert_eq!(code_of(reopen(st(&svc), clerk(), hdr(), Path(id), Json(json!({ "note": "x" }))).await).await, 400);
+        // Mượn – trả
+        let loan = json!({ "borrower_id": LA, "due_date": today_str() });
+        let lid = good(lend(st(&svc), clerk(), hdr(), Path(id), Json(loan.clone())).await).await["id"].as_i64().unwrap();
+        assert_eq!(code_of(lend(st(&svc), clerk(), hdr(), Path(id), Json(loan)).await).await, 400);
+        good(detail(st(&svc), me(LA), Path(id)).await).await;
+        assert_eq!(good(loans(st(&svc), me(LA), q(&[])).await).await.as_array().unwrap().len(), 1);
+        assert_eq!(good(tree(st(&svc), clerk()).await).await["loans"], 1);
+        good(give_back(st(&svc), clerk(), hdr(), Path((id, lid)), Json(json!({}))).await).await;
+        assert_eq!(code_of(give_back(st(&svc), clerk(), hdr(), Path((id, lid)), Json(json!({}))).await).await, 400);
+    }
+}

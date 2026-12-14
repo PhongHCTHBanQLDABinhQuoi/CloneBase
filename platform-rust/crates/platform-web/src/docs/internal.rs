@@ -35,7 +35,7 @@ pub(crate) fn routes() -> Router<AppState> {
 }
 
 // ── Quyền per-object (bí danh bảng `n`) ──────────────────────────────────────────────────────
-fn visible(u: &User) -> Visible {
+pub(super) fn visible(u: &User) -> Visible {
     let mut c = vec![
         "n.created_by = ?".to_string(),
         "n.drafter_id = ?".into(),

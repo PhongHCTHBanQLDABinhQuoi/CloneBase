@@ -3,6 +3,7 @@
 //! * `docs/incoming.rs` — văn bản đến: vào sổ → trình → chỉ đạo, phân công → xử lý → hoàn thành/lưu.
 //! * `docs/outgoing.rs` — văn bản đi: dự thảo → ký nháy → ký → cấp số → phát hành → sửa sau phát hành.
 //! * `docs/internal.rs` — văn bản nội bộ: sổ, cấp số theo sổ, ban hành, đọc/xác nhận.
+//! * `docs/archive.rs`  — kho lưu trữ hồ sơ, mượn – trả.
 //! * `docs/numbers.rs`  — giữ số (duyệt cấp số trước) + bộ sinh số, ký hiệu DÙNG CHUNG.
 //!
 //! KIỂM QUYỀN 2 lớp khớp `service.js`: per-request (`User::can`) + per-object (mệnh đề
@@ -12,6 +13,7 @@
 //! CHƯA port: tệp đính kèm/dấu chìm văn bản mật, tạo công việc liên kết, thông báo trong ứng dụng.
 
 pub(crate) mod db;
+pub mod archive;
 mod incoming;
 pub mod internal;
 pub mod numbers;
@@ -640,4 +642,5 @@ pub fn routes() -> Router<AppState> {
         .merge(outgoing::routes())
         .merge(numbers::routes())
         .merge(internal::routes())
+        .merge(archive::routes())
 }
