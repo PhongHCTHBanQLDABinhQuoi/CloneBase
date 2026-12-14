@@ -1,0 +1,7 @@
+{
+  "title": "Đánh giá (KPI): kỳ tháng, quy trình 4 bước, sổ vi phạm, đồng nghiệp, tổng hợp quý",
+  "modules": ["kpi"],
+  "steps": [
+    { "file": "api-test.mjs" }
+  ]
+}
