@@ -879,5 +879,6 @@ pub(super) async fn archive(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
 
 #[cfg(test)]
 pub(super) mod t {
+    #![allow(unused_imports)]
     pub(in crate::docs) use super::{list, counts, issuers, next_number, options, create, detail, update_doc, remove, viewers, submit, direct, forward, opinion, complete, reopen, archive};
 }

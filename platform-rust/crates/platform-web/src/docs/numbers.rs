@@ -470,5 +470,6 @@ impl EntityAccess for DocNumberResEntity {
 
 #[cfg(test)]
 pub(super) mod t {
+    #![allow(unused_imports)]
     pub(in crate::docs) use super::{list, counts, detail, suggest, create, approve, reject, cancel};
 }

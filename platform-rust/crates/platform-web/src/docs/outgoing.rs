@@ -852,5 +852,6 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
 
 #[cfg(test)]
 pub(super) mod t {
+    #![allow(unused_imports)]
     pub(in crate::docs) use super::{list, counts, options, preview_symbol, create, detail, update_doc, remove, submit, withdraw, review, sign, give_back, number, issue, versions, amend};
 }

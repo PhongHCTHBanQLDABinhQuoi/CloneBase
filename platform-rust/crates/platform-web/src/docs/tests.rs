@@ -321,3 +321,62 @@ mod giu_so {
         assert_eq!(good(list(st(&svc), me(CV), q(&[])).await).await.as_array().unwrap().len(), 2);
     }
 }
+
+mod noi_bo {
+    use super::*;
+    use crate::docs::internal::t::*;
+
+    async fn book(svc: &DocsService, code: &str) -> i64 {
+        let mut c = svc.pg.acquire().await.unwrap();
+        db::num(&mut c, "SELECT id FROM doc_internal_books WHERE code = ?", &p![code]).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn ban_hanh_doc_xac_nhan_sua_sau() {
+        let svc = setup().await;
+        let b = json!({ "book_id": book(&svc, "TBNB").await, "type_code": "TB", "dept_id": 1, "summary": "Lịch trực", "content": "Nội dung tổng hợp", "recipient_dept_ids": [2], "submit": true });
+        let v = good(create(st(&svc), ev(), me(CV), hdr(), Json(b.clone())).await).await;
+        assert_eq!((v["status"].as_str(), v["error"].is_null()), (Some("pending"), true));
+        let id = v["id"].as_i64().unwrap();
+        // Người ngoài chưa được xem khi chưa ban hành; người soạn không tự cấp số được
+        assert_eq!(code_of(detail(st(&svc), me(LA), Path(id)).await).await, 403);
+        assert_eq!(code_of(issue(st(&svc), ev(), me(CV), hdr(), Path(id), Json(json!({}))).await).await, 403);
+        let r = good(issue(st(&svc), ev(), me(VT), hdr(), Path(id), Json(json!({}))).await).await;
+        assert_eq!(r["symbol"], "01/TB-BQLDA-HCTH-NB");
+        assert_eq!(code_of(issue(st(&svc), ev(), me(VT), hdr(), Path(id), Json(json!({}))).await).await, 400);
+        assert_eq!(good(list(st(&svc), me(LA), q(&[("scope", "unread")])).await).await.as_array().unwrap().len(), 1);
+        let d = good(detail(st(&svc), me(LA), Path(id)).await).await;
+        assert_eq!(d["perm"]["confirm"], true);
+        assert!(d.get("rec_total").is_none(), "người nhận phòng khác không được theo dõi tình hình đọc");
+        good(confirm(st(&svc), me(LA), hdr(), Path(id)).await).await;
+        let r = good(reads(st(&svc), me(CV), Path(id)).await).await;
+        assert_eq!((r["total"].as_i64(), r["confirmed"].as_i64()), (Some(1), Some(1)));
+        assert_eq!(good(remind(st(&svc), me(CV), hdr(), Path(id), Json(json!({}))).await).await["count"], 0);
+        // Sửa sau ban hành buộc có lý do; yêu cầu xác nhận lại
+        assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới" }))).await).await, 400);
+        assert_eq!(good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới", "reason": "đính chính", "reconfirm": true }))).await).await["version"], 2);
+        assert_eq!(good(reads(st(&svc), me(VT), Path(id)).await).await["confirmed"], 0);
+        assert_eq!(good(register(st(&svc), me(VT), q(&[])).await).await["rows"][0]["symbol"], "01/TB-BQLDA-HCTH-NB");
+        assert_eq!(code_of(register(st(&svc), me(CV), q(&[])).await).await, 403);
+        assert_eq!(code_of(remove(st(&svc), me(CV), hdr(), Path(id)).await).await, 403);
+    }
+
+    #[tokio::test]
+    async fn so_va_kiem_so() {
+        let svc = setup().await;
+        // Loại đã có sổ riêng không được vào sổ "khác"
+        let b = json!({ "book_id": book(&svc, "KHAC").await, "type_code": "TB", "dept_id": 1, "summary": "x" });
+        assert_eq!(code_of(create(st(&svc), ev(), me(CV), hdr(), Json(b)).await).await, 400);
+        assert_eq!(code_of(book_create(st(&svc), me(CV), hdr(), Json(json!({ "code": "AB", "name": "Sổ" }))).await).await, 403);
+        let id = good(book_create(st(&svc), me(VT), hdr(), Json(json!({ "code": "ab", "name": "Sổ thử" }))).await).await["id"].as_i64().unwrap();
+        assert_eq!(code_of(book_create(st(&svc), me(VT), hdr(), Json(json!({ "code": "AB", "name": "Trùng" }))).await).await, 400);
+        good(book_delete(st(&svc), me(VT), hdr(), Path(id)).await).await;
+        assert!(good(books(st(&svc), me(CV)).await).await.as_array().unwrap().iter().all(|x| x["id"] != id));
+        // Trả lại
+        let b = json!({ "book_id": book(&svc, "TBNB").await, "type_code": "TB", "dept_id": 1, "summary": "x", "submit": true });
+        let id = good(create(st(&svc), ev(), me(CV), hdr(), Json(b)).await).await["id"].as_i64().unwrap();
+        // Chưa có nội dung/tệp → không ban hành
+        assert_eq!(code_of(issue(st(&svc), ev(), me(VT), hdr(), Path(id), Json(json!({}))).await).await, 400);
+        good(give_back(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "thiếu nội dung" }))).await).await;
+    }
+}
