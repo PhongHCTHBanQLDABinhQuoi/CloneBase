@@ -17,7 +17,7 @@ async fn setup() -> SqlitePool {
         "CREATE TABLE holidays (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL UNIQUE, name TEXT NOT NULL, part TEXT NOT NULL DEFAULT 'full', kind TEXT NOT NULL DEFAULT 'holiday')",
         "CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type TEXT, title TEXT NOT NULL, body TEXT, link TEXT, entity TEXT, entity_id INTEGER, actor_id INTEGER, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, action INTEGER DEFAULT 0)",
         "CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT NOT NULL, entity TEXT, entity_id INTEGER, summary TEXT, data TEXT, ip TEXT, created_at TEXT NOT NULL)",
-        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, entity TEXT, entity_id INTEGER, deleted_at TEXT)",
+        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, entity TEXT, entity_id INTEGER, deleted_at TEXT, uploaded_by INTEGER)",
     ] {
         sqlx::query(ddl).execute(&db).await.unwrap();
     }
@@ -263,4 +263,23 @@ fn dinh_dang_va_lich() {
     assert!(!cal.is_working("2026-12-12")); // thứ Bảy
     assert_eq!(cal.add_working_days("2026-12-11", 1), "2026-12-14");
     assert_eq!(cal.working_days_between("2026-12-07", "2026-12-13"), 5);
+}
+
+#[tokio::test]
+async fn gan_tep_va_su_kien_khong_lo_ly_do() {
+    let db = setup().await;
+    let pn = pn_type_id(&db).await;
+    let d = work_day(&db, 6).await;
+    // Tệp 1 của chính người nộp, tệp 2 của người khác.
+    sqlx::query("INSERT INTO files (id, original_name, uploaded_by) VALUES (1, 'a.pdf', 3), (2, 'b.pdf', 4)").execute(&db).await.unwrap();
+    let (st, v) = body(req::create(ext(&db), AuthUser(user(3, 1, &[], &[])), hdr(), axum::Json(json!({"type_id": pn, "from_date": d, "reason": "bí mật", "file_ids": [1, 2]}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let rid = v["id"].as_i64().unwrap();
+    let linked: Vec<i64> = sqlx::query_scalar("SELECT id FROM files WHERE entity = 'timeoff_request' AND entity_id = ?").bind(rid).fetch_all(&db).await.unwrap();
+    assert_eq!(linked, vec![1], "không được gắn tệp của người khác");
+    let x = Env::load(&db).await.get_req(rid).await.unwrap().unwrap();
+    let p = approved_payload(&x, "nv1", 1);
+    assert_eq!(p["id"], json!(rid));
+    assert_eq!(p["type"], json!("timeoff_request"));
+    assert!(!p.to_string().contains("bí mật"));
 }

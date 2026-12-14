@@ -191,6 +191,7 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     )
     .await?;
     save_days(&mut tx, rid, tid, &p).await?;
+    attach_files(&mut tx, u.id, rid, data).await?;
     Env::save_allocations(&mut tx, rid, tid, &p.allocation).await?;
     let alloc = if p.allocation.is_empty() { String::new() } else { format!("; trừ {}", Env::allocation_text(&p.allocation)) };
     hist(
@@ -236,6 +237,15 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     audit(&env.db, u.id, if on_behalf { "timeoff.create_on_behalf" } else { "timeoff.create" }, "timeoff_request", Some(rid), &format!("{}: {desc}", if on_behalf { format!("Tạo hộ đơn cho {tfull}") } else { "Nộp đơn".to_string() })).await;
     Ok(Created { id: rid, x, p })
 }
+/// Gắn tệp đã tải lên vào đơn (như `files.attach` của Node): chỉ tệp do chính người thao tác tải và chưa gắn đâu.
+async fn attach_files(tx: &mut sqlx::SqliteConnection, uploader: i64, rid: i64, data: &Value) -> R<()> {
+    for fid in data.get("file_ids").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_i64) {
+        sqlx::query("UPDATE files SET entity = 'timeoff_request', entity_id = ? WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL")
+            .bind(rid).bind(fid).bind(uploader).execute(&mut *tx).await.map_err(crate::meetings::db_err)?;
+    }
+    Ok(())
+}
+
 async fn save_days(tx: &mut sqlx::SqliteConnection, rid: i64, uid: i64, p: &Plan) -> R<()> {
     exec(&mut *tx, "DELETE FROM to_request_days WHERE request_id = ?", &tb![rid]).await?;
     for d in &p.days {
@@ -263,7 +273,12 @@ async fn target_user(env: &Env, uid: i64) -> Result<Value, axum::response::Respo
     Ok(t)
 }
 
-pub async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Out {
+pub async fn create(svc: Svc, u: AuthUser, h: HeaderMap, b: axum::Json<Value>) -> Out {
+    ok(create_value(svc, u, h, b).await?)
+}
+
+/// Lõi của `create`, trả JSON để tầng route phát sự kiện.
+pub async fn create_value(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Result<Value, axum::response::Response> {
     guard_csrf(&h)?;
     let env = Env::load(&svc.0).await;
     e(check_req(&b).map_err(|x| x))?;
@@ -274,10 +289,14 @@ pub async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, ax
     }
     let relax = i_of(&target, "id") != Some(u.id) && !(b.get("relax_deadline").map_or(false, |v| !truthy(&json!({"v": v}), "v")));
     let c = e(create_request(&env, &u, &target, &b, relax).await)?;
-    ok(json!({"id": c.id, "status": s_of(&c.x, "status"), "days": c.p.total, "hours": c.p.hours, "approver_id": i_of(&c.x, "approver_id"), "approver_name": env.name_of(i_of(&c.x, "approver_id")).await, "warnings": c.p.warnings, "user_id": i_of(&target, "id"), "allocation": c.p.allocation}))
+    Ok(json!({"id": c.id, "status": s_of(&c.x, "status"), "days": c.p.total, "hours": c.p.hours, "approver_id": i_of(&c.x, "approver_id"), "approver_name": env.name_of(i_of(&c.x, "approver_id")).await, "warnings": c.p.warnings, "user_id": i_of(&target, "id"), "allocation": c.p.allocation}))
 }
 
-pub async fn bulk(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Out {
+pub async fn bulk(svc: Svc, u: AuthUser, h: HeaderMap, b: axum::Json<Value>) -> Out {
+    ok(bulk_value(svc, u, h, b).await?)
+}
+
+pub async fn bulk_value(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Result<Value, axum::response::Response> {
     guard_csrf(&h)?;
     let env = Env::load(&svc.0).await;
     need_manage(&env, &u)?;
@@ -313,7 +332,7 @@ pub async fn bulk(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum
     }
     let created = results.iter().filter(|x| truthy(x, "ok")).count();
     audit(&env.db, u.id, "timeoff.bulk_create", "timeoff_request", None, &format!("Tạo hộ đơn hàng loạt: {created}/{} người", results.len())).await;
-    ok(json!({"total": results.len(), "created": created, "failed": results.len() - created, "results": results}))
+    Ok(json!({"total": results.len(), "created": created, "failed": results.len() - created, "results": results}))
 }
 
 // ── Danh sách / đếm / chi tiết ────────────────────────────────────────────────────────────────
@@ -506,6 +525,7 @@ pub async fn update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pa
     .await;
     if let Err(er) = upd { return Err(into_resp(er)); }
     e(save_days(&mut tx, id, uid, &p).await)?;
+    e(attach_files(&mut tx, u.id, id, &b).await)?;
     e(Env::save_allocations(&mut tx, id, uid, &p.allocation).await)?;
     e(hist(&mut *tx, id, u.id, "update", &format!("sửa đơn: {} ngày; người duyệt: {an}{}", fmt_n(p.total), if p.allocation.is_empty() { String::new() } else { format!("; trừ {}", Env::allocation_text(&p.allocation)) }), None).await)?;
     e(tx.commit().await.map_err(crate::meetings::db_err))?;

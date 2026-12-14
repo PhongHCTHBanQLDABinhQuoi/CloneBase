@@ -22,6 +22,8 @@
 > | timeoff backend [a55664] | timeoff full parity + contract test + events | clonebase-timeoff | module/timeoff | timeoff.rs |
 > | timeoff backend #2 [be1b6c] | **esign (Ký số) MỚI** — 5 bước, khóa xóa tệp trình ký | clonebase-esign | module/esign | 0027_esign.sql + esign.rs |
 >
+> **✅ timeoff (14/12, module/timeoff):** contract 171/171 qua cổng (kèm 2 can thiệp thử nghiệm), route check sạch, gắn tệp + sự kiện `timeoff.approved`; .docx/.xlsx chuyển Node. **NHẮN NỀN:** gộp nhánh; xem 4 việc chặn ở `docs/TIMEOFF-PARITY.md`.
+
 > **Số migration:** esign = **0027** (KHÔNG dùng lại 0019 đã chừa trống); HRM H3 bảng mới bắt đầu **0028**;
 > kế đó recruit 0029, admin 0030. PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, chỉ khi HCTH chốt.
 > **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
