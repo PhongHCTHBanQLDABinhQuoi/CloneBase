@@ -103,6 +103,36 @@
 > responsive 375/768/1024/1440, dark mode, a11y cho cả 29 view. Nhánh `frontend/vue-ui`, build `.\build.ps1 ui`
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
+## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
+> HCTH: *"xoá nhánh thừa xong bắt đầu giao việc tiếp."* Đã xoá hết nhánh gộp/thừa — origin chỉ còn `main`.
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave5.ps1` mở 8 cửa sổ PowerShell tự lấy việc dưới.
+>
+> **Bối cảnh:** 6 module **đã viết + mount** trong `main.rs` nhưng CHƯA có tên trong `PORTED_MODULES` nên
+> gateway vẫn **proxy sang Node** (chưa phục vụ Rust): `meetings, goals, assets, tables, booking, delegation`.
+> Việc của WAVE 5 là **đưa chúng qua GATE** để Nền bật. Thêm 2 module sớm còn nhiều route proxy cần parity.
+>
+> | Phiên | Việc WAVE 5 | Worktree | Nhánh |
+> |---|---|---|---|
+> | meetings | contract `tests/contract/meetings` 100% qua cổng + `kiem-tuyen-gateway.mjs` sạch + `events.emit` → đạt GATE | clonebase-meetings | module/meetings |
+> | goals | như trên (OKR) | clonebase-goals | module/goals |
+> | assets | như trên (Tài sản công) | clonebase-assets | module/assets |
+> | tables | như trên (Bảng dữ liệu) | clonebase-tables | module/tables |
+> | booking | như trên (Đặt lịch tài nguyên) | clonebase-booking | module/booking |
+> | delegation | như trên (Uỷ quyền) | clonebase-delegation | module/delegation |
+> | requests | **full parity** vs Node `server/modules/requests` (còn nhiều route proxy) + contract + events | clonebase-requests | module/requests |
+> | tasks | **full parity + đợt sau** (nhãn/trường tùy chỉnh/SLA) + contract + events | clonebase-tasks | module/tasks |
+>
+> **GATE để Nền bật:** `tests/contract/<m>` 100% qua cổng **và** `kiem-tuyen-gateway.mjs` sạch cho `<m>`.
+> Đạt rồi → ghi `✅ GATE <m>` vào mục này + báo Nền; **Nền** mới thêm `<m>` vào `PORTED_MODULES`.
+> CHỈ sửa `<m>.rs` (+ migration SỐ MỚI từ **0029** nếu thật sự thêm bảng). KHÔNG đụng
+> `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html`. Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC.
+> PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
+>
+> ### → LANE C (Antigravity) — PHASE 2 STEP 5
+> Nối API thật cho 6 view sắp bật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; bỏ dữ
+> liệu mẫu khi có thật. Nhánh `frontend/vue-ui` (đã merge main làm UI chính; tạo nhánh mới từ main). Build
+> `.\build.ps1 ui` sạch → push → báo HCTH. (Nền đã gửi brief qua agm.)
+
 ## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
 > HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
 > Lane B (vượt trên automation/workflow/timeoff…). Nền đã sẵn authz 2 lớp + per-object, nên đủ điều kiện
