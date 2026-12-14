@@ -81,7 +81,10 @@
 > | training | full parity + contract + events | clonebase-training | module/training |
 > | **recruit (MỚI)** | port 5 bước từ Node `server/modules/recruit/`: `0028_recruit.sql` + `recruit.rs` | clonebase-recruit (launcher tự tạo) | module/recruit |
 >
-> **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
+> **[x] dashboard (14/12, nhánh `module/dashboard`):** ngang Node 8/8 tuyến + audit + events; contract 38/38 
+(Node và qua cổng), kiểm tuyến sạch. Chờ Nền gộp. **Nền xem lỗi lõi** trong `platform-rust/docs/MODULE-DASHBOARD.md`.
+
+**Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
 > ### → LANE C (Antigravity) — PHASE 2 STEP 4 (hoàn thiện 29 view)
