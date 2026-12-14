@@ -84,6 +84,8 @@
 > **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
+> - [x] **kpi (14/12, nhánh `module/kpi`)** — ngang Node 76/77 tuyến + events; contract `kpi` 56/0, `kpi-goals` 136/0, cổng sạch. Chờ Nền gộp; chi tiết `docs/modules/kpi.md`.
+>
 > ### → LANE C (Antigravity) — PHASE 2 STEP 4 (hoàn thiện 29 view)
 > Nối API thật cho module backend đã live (bỏ dữ liệu mẫu khi có thật), đồng bộ skeleton/empty/error/retry,
 > responsive 375/768/1024/1440, dark mode, a11y cho cả 29 view. Nhánh `frontend/vue-ui`, build `.\build.ps1 ui`

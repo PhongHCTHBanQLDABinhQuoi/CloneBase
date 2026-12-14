@@ -4,23 +4,22 @@
 //! Bộ tiêu chí (Mẫu 1A/1B) + danh mục hành vi vi phạm được xuất NGUYÊN VĂN từ `criteria.js` ra `kpi_data.json`
 //! (nhúng lúc build) — không chép tay để khỏi lệch số liệu quy chế.
 //!
-//! Đã port (đợt 1): tính điểm thuần (trừ điểm, hạ bậc, xếp loại, tổng hợp quý), kỳ đánh giá tháng/quý (mở, sửa,
-//! khóa/mở khóa, bổ sung phiếu, xóa), phiếu đánh giá + quy trình 4 bước (lưu điểm, nộp, nhận xét, tổng hợp, phê duyệt,
-//! phê duyệt hàng loạt, trả lại, thu hồi, loại phiếu), kiến nghị 03 ngày làm việc, sổ theo dõi vi phạm (danh mục,
-//! ghi/sửa/xóa, trừ điểm tự động vào phiếu). Kiểm quyền 2 lớp: per-request (`kpi.*`) + per-object (thực thể
-//! `kpi_evaluation`, `kpi_violation`; admin KHÔNG xem phiếu của người khác nếu không có quyền xem/quản lý).
-//! NỢ (route còn xuống Node qua proxy): tổng hợp quý, đồng nghiệp (Mẫu 2A/2B), đánh giá năm + ma trận 9 ô,
-//! danh mục sản phẩm công việc, xuất CSV/PL2, đồng bộ vi phạm từ họp, nhắc việc 08:00, trang "của tôi".
-//! Hạ tầng Rust chưa có: thông báo chuông, audit.log, files.attach, gợi ý từ tasks/timeoff/meetings/news.
+//! Đã port đủ bề mặt API Node: kỳ/phiếu/vi phạm/kiến nghị (tệp này), tổng hợp quý, đồng nghiệp, trang "của tôi",
+//! nhắc việc, đồng bộ vi phạm (`kpi/quarter.rs`), đánh giá năm + ma trận 9 ô (`kpi/annual.rs`), sản phẩm công việc
+//! (`kpi/products.rs`). Kiểm quyền 2 lớp: per-request (`kpi.*`) + per-object (thực thể `kpi_evaluation`,
+//! `kpi_violation`; admin KHÔNG xem phiếu của người khác nếu không có quyền xem/quản lý).
+//! Còn chuyển tiếp Node: nhập danh mục sản phẩm từ Excel. Tác vụ nhắc 08:00 vẫn do Node chạy trên cùng app.db.
+//! Mọi thay đổi dữ liệu phát sự kiện `kpi.*` qua cầu A3.
 
 use crate::auth::AuthUser;
 use crate::meetings::series::Calendar;
+use crate::AppState;
 use crate::meetings::{add_days, bad, conflict, db_err, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out, R};
 use async_trait::async_trait;
-use axum::extract::{Path, Query};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::response::IntoResponse;
-use axum::routing::{delete, get, post, put};
+use axum::routing::{get, post, put};
 use axum::{Extension, Json, Router};
 use platform_core::entity::EntityAccess;
 use platform_core::User;
@@ -37,6 +36,8 @@ pub const PERM_VIEW_ALL: &str = "kpi.view_all";
 pub const PERM_RECORD: &str = "kpi.violations.record";
 
 const STEPS: [&str; 5] = ["draft", "submitted", "dept_reviewed", "hr_reviewed", "approved"];
+/// Ghi chú thẩm quyền đối với phiếu của Giám đốc (khớp `AUTHORITY_NOTE_DIRECTOR` của Node).
+const AUTHORITY_NOTE_DIRECTOR: &str = "Thẩm quyền đánh giá, xếp loại đối với Giám đốc Ban QLDA: Chủ tịch UBND phường Bình Quới (Quy chế Điều 5 khoản 1). Phiếu do Giám đốc tự đánh giá; Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả theo quyết định của Chủ tịch UBND phường.";
 const ROMAN: [&str; 5] = ["", "I", "II", "III", "IV"];
 
 pub fn status_label(s: &str) -> &'static str {
@@ -553,6 +554,45 @@ pub fn quarter_summary(months: &[MonthIn], override_rank: Option<&str>) -> Value
            "baseRank": cls.base_rank, "rank": cls.rank, "reasons": cls.reasons, "tntt": cls.tntt, "demoted": cls.demoted, "notes": notes})
 }
 
+/// Mức điểm ứng với tỷ lệ: mức đầu tiên (xếp theo `min` giảm dần) mà tỷ lệ đạt.
+fn level_for(levels: &[Level], rate: f64) -> Option<f64> {
+    let mut l: Vec<&Level> = levels.iter().collect();
+    l.sort_by(|a, b| b.min.total_cmp(&a.min));
+    l.iter().find(|x| rate >= x.min).or(l.last()).map(|x| x.value)
+}
+/// Gợi ý một tiêu chí nhóm III từ thống kê Công việc (khớp `suggestFromTaskStats`).
+pub fn suggest_from_stats(c: &Crit, auto: &str, stats: Option<&Value>) -> Value {
+    let Some(s) = stats else { return json!({"value": null, "note": "Chưa có dữ liệu từ module Công việc"}) };
+    let total = vi(s, "total");
+    if total == 0 {
+        return json!({"value": null, "note": "Không có công việc có hạn hoàn thành trong kỳ — người chấm căn cứ kế hoạch công việc tháng đã được phê duyệt (HD Điều 6)"});
+    }
+    let pct = |k: &str| s[k].as_f64().map(|x| format!("{}%", fmt_num(x))).unwrap_or_else(|| "—".into());
+    let lv = |k: &str| s[k].as_f64().and_then(|r| level_for(&c.levels, r));
+    let (done, on_time) = (vi(s, "completed"), vi(s, "onTime"));
+    match auto {
+        "so_luong" => json!({"value": lv("completionRate"), "rate": s["completionRate"], "note": format!("Hoàn thành {done}/{total} công việc ({})", pct("completionRate"))}),
+        "tien_do" => json!({"value": lv("onTimeRate"), "rate": s["onTimeRate"], "note": format!("Bảo đảm tiến độ {on_time}/{total} công việc ({})", pct("onTimeRate"))}),
+        "chat_luong" if s["qualityRate"].is_null() => json!({"value": null, "note": "Chưa có công việc hoàn thành được người giao xác nhận chất lượng"}),
+        "chat_luong" => {
+            let base = if vi(s, "qualityRated") > 0 { vi(s, "qualityRated") } else { done };
+            json!({"value": lv("qualityRate"), "rate": s["qualityRate"], "note": format!("Chất lượng đạt {}/{base} công việc được xác nhận ({}) — do Thủ trưởng trực tiếp xác nhận", vi(s, "qualityOk"), pct("qualityRate"))})
+        }
+        _ => {
+            let late = total - on_time;
+            if vi(s, "early") == 0 {
+                json!({"value": 0, "rate": s["earlyRate"], "note": "Không có nhiệm vụ hoàn thành vượt tiến độ → không tính điểm nội dung này (HD Điều 5 khoản 1.đ)"})
+            } else if vf(s, "earlyRate") > 20.0 && late == 0 && vi(s, "overdueOpen") == 0 {
+                let q = if vi(s, "qualityRated") > 0 && vi(s, "qualityOk") < vi(s, "qualityRated") { " Lưu ý: còn công việc chất lượng “Không đạt” — đối chiếu điều kiện Quy chế Điều 6 khoản 2.c." } else { "" };
+                json!({"value": c.max, "rate": s["earlyRate"], "note": format!("Tỷ lệ hoàn thành vượt tiến độ {} (> 20%), không có việc chậm tiến độ → điểm tối đa.{q}", pct("earlyRate"))})
+            } else {
+                let tail = if late > 0 { format!("; còn {late} việc chưa hoàn thành đúng hạn") } else { String::new() };
+                json!({"value": null, "rate": s["earlyRate"], "note": format!("Tỷ lệ vượt tiến độ {}{tail} → Giám đốc xem xét, quyết định mức điểm (Quy chế Điều 6 khoản 2.c; HD Điều 5 khoản 1.đ)", pct("earlyRate"))})
+            }
+        }
+    }
+}
+
 // ── Ngày tháng (thuần) ──
 pub fn quarter_of_month(m: i64) -> i64 {
     (m - 1) / 3 + 1
@@ -641,6 +681,11 @@ impl From<Option<String>> for Arg {
 macro_rules! a {
     ($($x:expr),* $(,)?) => { vec![$(Arg::from($x)),*] };
 }
+mod annual;
+mod products;
+mod quarter;
+mod util;
+use util::{body, done};
 type Q<'q> = sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments>;
 fn bind_all<'q>(mut q: Q<'q>, args: &'q [Arg]) -> Q<'q> {
     for x in args {
@@ -1058,24 +1103,81 @@ impl KpiService {
                "tntt": cls.get("tntt").cloned().unwrap_or(json!(0)), "selfOfficial": if self_ok { self_col["official"].clone() } else { Value::Null },
                "selfRank": self_col.get("classification").and_then(|c| c.get("rank")), "provisional": true, "column": calc["latest"], "actualDays": Value::Null})
     }
-    /// Gợi ý theo sổ vi phạm (các nguồn tasks/timeoff/meetings/news chưa có ở Rust → báo "chưa sẵn sàng").
+    /// Gợi ý chấm điểm: sổ vi phạm + thống kê Công việc + sáng kiến Bảng tin + Nghỉ phép + điểm danh Họp.
     async fn suggestions(&self, ev: &Value, period: &Value, calc: &Value) -> Value {
         let Some(f) = get_form(vs(ev, "form_code")) else { return Value::Null };
+        let (uid, from, to) = (vi(ev, "user_id"), vs(period, "from_date"), vs(period, "to_date"));
+        let ded = |k: &str| calc["deductions"]["byCriterion"].get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
         let mut items = Map::new();
-        for c in &f.criteria {
-            if c.auto.is_some() {
-                continue;
+        let mut notes: Vec<String> = vec![];
+        for c in f.criteria.iter().filter(|c| c.auto.is_none()) {
+            let d = ded(&c.key);
+            items.insert(c.key.clone(), json!({"value": round2((c.max - d).max(0.0)), "source": "violations",
+                "note": if d > 0.0 { format!("Theo sổ theo dõi vi phạm: đã trừ {} điểm", fmt_num(d)) } else { "Không có vi phạm được ghi nhận trong sổ theo dõi".into() }}));
+        }
+        let stats = self.task_stats(uid, from, to).await;
+        if !is_form_1b(vs(ev, "form_code")) {
+            for c in &f.criteria {
+                let Some(auto) = c.auto.as_deref().filter(|a| *a != "sang_tao") else { continue };
+                let mut sug = suggest_from_stats(c, auto, stats.as_ref());
+                if let Some(v) = sug["value"].as_f64() {
+                    sug["value"] = json!(v.min(round2((c.max - ded(&c.key)).max(0.0))));
+                }
+                sug["source"] = json!("tasks");
+                items.insert(c.key.clone(), sug);
             }
-            let ded = calc["deductions"]["byCriterion"].get(&c.key).and_then(|x| x.as_f64()).unwrap_or(0.0);
-            let cap = round2((c.max - ded).max(0.0));
-            items.insert(c.key.clone(), json!({"value": cap, "source": "violations",
-                "note": if ded > 0.0 { format!("Theo sổ theo dõi vi phạm: đã trừ {} điểm", fmt_num(ded)) } else { "Không có vi phạm được ghi nhận trong sổ theo dõi".into() }}));
+        }
+        let ideas = self.all("SELECT id, title, applied_at, idea_status AS status FROM news_posts WHERE deleted_at IS NULL AND type = 'idea' AND author_id = ? AND idea_status = 'applied' \
+                              AND applied_at IS NOT NULL AND substr(applied_at, 1, 10) BETWEEN ? AND ? ORDER BY applied_at, id", &a![uid, from, to]).await;
+        if let Some(sc) = f.criteria.iter().find(|c| c.auto.as_deref() == Some("sang_tao")) {
+            let item = match &ideas {
+                Err(_) => json!({"value": null, "source": "news", "note": "Chưa có dữ liệu sáng kiến (module Bảng tin – Ý tưởng chưa có) — người chấm căn cứ minh chứng đính kèm"}),
+                Ok(l) if !l.is_empty() => json!({"value": sc.max.min(round2(sc.max - ded(&sc.key))), "source": "news",
+                    "note": format!("Có {} sáng kiến/ý tưởng được ghi nhận áp dụng: {}. Sáng kiến chưa hoàn thiện → Giám đốc quyết định từ 1,0 đến dưới 5,0 điểm (HD Điều 5)", l.len(), l.iter().take(3).map(|i| vs(i, "title")).collect::<Vec<_>>().join("; "))}),
+                Ok(_) => json!({"value": null, "source": "news", "note": "Không có sáng kiến được ghi nhận áp dụng trong kỳ — không có sáng kiến thì không tính điểm (HD Điều 5)"}),
+            };
+            items.insert(sc.key.clone(), item);
         }
         let cal = self.calendar().await;
-        let work_days = Self::working_days_between(&cal, vs(period, "from_date"), vs(period, "to_date")) as f64;
-        json!({"items": items, "stats": null, "tasksAvailable": false, "workDays": work_days, "nonWorkingDays": 0, "actualDays": work_days, "leave": null, "timeoffAvailable": false,
-               "ideas": [], "newsAvailable": false, "meetingsAvailable": false, "pendingMeetings": null,
-               "notes": ["Chưa có dữ liệu Công việc/Nghỉ phép/Họp/Bảng tin từ bản Rust — nhóm III chấm theo kế hoạch công việc tháng; số ngày làm việc thực tế tạm tính bằng số ngày làm việc của tháng."]})
+        let work_days = Self::working_days_between(&cal, from, to) as f64;
+        let leave = crate::timeoff::leave_summary(&self.db, uid, from, to).await.ok();
+        let off = leave.as_ref().and_then(|l| l["nonWorkingDays"].as_f64()).unwrap_or(0.0);
+        if leave.is_none() {
+            notes.push("Chưa có dữ liệu Nghỉ phép — số ngày làm việc thực tế tạm tính bằng số ngày làm việc của tháng.".into());
+        }
+        let refs: HashSet<String> = self.all("SELECT source_ref FROM kpi_violations WHERE deleted_at IS NULL AND user_id = ? AND source = 'meetings'", &a![uid]).await.unwrap_or_default().iter().map(|r| vs(r, "source_ref").to_string()).collect();
+        let pending = self.meeting_violations(uid, from, to).await.iter().filter(|x| !refs.contains(&format!("meeting:{}:{uid}", vi(x, "meeting_id")))).count();
+        if pending > 0 {
+            notes.push(format!("Có {pending} trường hợp đến muộn/vắng họp chưa có lý do chưa được ghi sổ vi phạm — Phòng HCTH/trưởng phòng dùng “Đồng bộ vi phạm”."));
+        }
+        json!({"items": items, "stats": stats, "tasksAvailable": stats.is_some(), "workDays": work_days, "nonWorkingDays": off, "actualDays": round2((work_days - off).max(0.0)),
+               "leave": leave, "timeoffAvailable": leave.is_some(), "ideas": ideas.as_ref().ok().cloned().unwrap_or_default(), "newsAvailable": ideas.is_ok(), "meetingsAvailable": true, "pendingMeetings": pending, "notes": notes})
+    }
+    /// Thống kê Công việc có hạn trong kỳ (khớp `tasks.statsForUser`). None khi module Công việc chưa có bảng.
+    async fn task_stats(&self, uid: i64, from: &str, to: &str) -> Option<Value> {
+        let rows = self.all("SELECT status, due_date, submitted_at, completed_at, quality FROM tasks WHERE deleted_at IS NULL AND assignee_id = ? AND status <> 'cancelled' AND parent_id IS NULL \
+                             AND due_date IS NOT NULL AND substr(due_date, 1, 10) BETWEEN ? AND ?", &a![uid, from, to]).await.ok()?;
+        let now = now_str();
+        let (mut done, mut on_time, mut ok_n, mut rated, mut early, mut overdue) = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
+        for t in &rows {
+            let due = vs(t, "due_date");
+            let at = if vs(t, "submitted_at").is_empty() { vs(t, "completed_at") } else { vs(t, "submitted_at") };
+            if vs(t, "status") == "done" {
+                done += 1;
+                on_time += (!at.is_empty() && at <= due) as i64;
+                early += (!at.is_empty() && at.get(..10) < due.get(..10)) as i64;
+                if !vs(t, "quality").is_empty() {
+                    rated += 1;
+                    ok_n += (vs(t, "quality") == "dat") as i64;
+                }
+            } else if due < now.as_str() {
+                overdue += 1;
+            }
+        }
+        let total = rows.len() as i64;
+        let pct = |a: i64, b: i64| (b > 0).then(|| (a as f64 / b as f64 * 10000.0).round() / 100.0);
+        Some(json!({"total": total, "completed": done, "onTime": on_time, "early": early, "overdueOpen": overdue, "qualityOk": ok_n, "qualityRated": rated,
+            "completionRate": pct(done, total), "onTimeRate": pct(on_time, total), "qualityRate": pct(ok_n, if rated > 0 { rated } else { done }), "earlyRate": pct(early, total)}))
     }
 
     fn clean_scores(f: &Form, input: Option<&Value>) -> R<Map<String, Value>> {
@@ -1602,10 +1704,11 @@ impl KpiService {
             dr.push(json!({"id": r, "full_name": self.name_of(Some(r)).await}));
         }
         let form = raw_json()["forms"][vs(&ev, "form_code")].clone();
-        Ok(json!({"evaluation": e, "period": period, "form": form, "calc": calc, "suggestions": suggestions, "actions": actions, "peer": null, "appeals": appeals, "history": history,
+        let peer = if actions["viewPeer"].as_bool().unwrap_or(false) { self.peer_summary(&ev).await? } else { Value::Null };
+        Ok(json!({"evaluation": e, "period": period, "form": form, "calc": calc, "suggestions": suggestions, "actions": actions, "peer": peer, "appeals": appeals, "history": history,
             "people": {"dept_reviewer": self.name_of(vopt(&ev, "dept_reviewer_id")).await, "hr_reviewer": self.name_of(vopt(&ev, "hr_reviewer_id")).await,
                        "approver": self.name_of(vopt(&ev, "approver_id")).await, "returned_by": self.name_of(vopt(&ev, "returned_by")).await},
-            "deptReviewers": dr, "directorName": self.name_of(self.director_id().await).await}))
+            "deptReviewers": dr, "authorityNote": if vi(&ev, "is_director") != 0 { Some(AUTHORITY_NOTE_DIRECTOR) } else { None }, "directorName": self.name_of(self.director_id().await).await}))
     }
 
     // ── Sổ vi phạm: ghi/sửa/xóa ──
@@ -1725,13 +1828,16 @@ impl KpiService {
         let rows = self.all(&format!("SELECT v.*, u.full_name, d.name AS department_name, r.full_name AS recorder_name FROM kpi_violations v JOIN users u ON u.id = v.user_id \
             LEFT JOIN departments d ON d.id = v.department_id LEFT JOIN users r ON r.id = v.created_by WHERE v.deleted_at IS NULL AND v.date BETWEEN ? AND ? AND {wh} \
             ORDER BY v.date DESC, v.id DESC LIMIT 2000"), &args).await?;
+        let (per, alerts) = self.ledger_calc(&rows).await?;
         let mut out = vec![];
         for v in rows.into_iter().map(Self::decorate_violation) {
             let mut v = v;
+            v["calc"] = per.get(&vi(&v, "id")).cloned().unwrap_or(Value::Null);
+            v["file_count"] = json!(self.val("SELECT COUNT(*) FROM files WHERE entity = 'kpi_violation' AND entity_id = ? AND deleted_at IS NULL", &a![vi(&v, "id")]).await.unwrap_or(0));
             v["can_edit"] = json!(self.can_record_for(u, vi(&v, "user_id")).await);
             out.push(v);
         }
-        Ok(json!({"from": from, "to": to, "rows": out, "alerts": [],
+        Ok(json!({"from": from, "to": to, "rows": out, "alerts": alerts,
             "can": {"record": u.can(PERM_RECORD) || u.is_admin, "decide": Self::can_decide_violation(u), "manage": u.can(PERM_MANAGE), "seeAll": Self::can_see_all(u)}}))
     }
     pub async fn form_of(&self, u: &User, uid: i64, date: &str) -> R<Value> {
@@ -1826,90 +1932,212 @@ async fn meta(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
 async fn periods_list(Extension(s): Svc, AuthUser(_u): AuthUser) -> Out {
     j(s.list_periods().await)
 }
-async fn period_create(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+/// Sau khi một bước trên phiếu thành công: nhật ký, thông báo đúng người, sự kiện A3.
+async fn after_eval(st: &AppState, s: &KpiService, u: &User, id: i64, action: &str, event: &str, reason: &str) {
+    let Ok(Some(ev)) = s.one("SELECT e.*, us.full_name, p.name AS period_name FROM kpi_evaluations e JOIN users us ON us.id = e.user_id JOIN kpi_periods p ON p.id = e.period_id WHERE e.id = ?", &a![id]).await else { return };
+    let (name, period, owner, status) = (vs(&ev, "full_name"), vs(&ev, "period_name"), vi(&ev, "user_id"), vs(&ev, "status"));
+    let me = s.name_of(Some(u.id)).await;
+    let approvers = || async {
+        if vi(&ev, "is_director") != 0 { s.perm_users(PERM_MANAGE).await } else { match s.director_id().await.filter(|d| *d != owner) { Some(d) => vec![d], None => s.perm_users(PERM_APPROVE).await } }
+    };
+    let (ids, title, body): (Vec<i64>, String, String) = match action {
+        "submit" if status == "submitted" => (s.dept_reviewer_ids(&ev).await, format!("{} nộp phiếu tự đánh giá {period}", me), "Đề nghị nhận xét, đề xuất điểm (bước 2)".into()),
+        "submit" => (s.perm_users(PERM_MANAGE).await, format!("{} nộp phiếu tự đánh giá {period}", me), "Đề nghị rà soát, tổng hợp (bước 3)".into()),
+        "forward" if status == "dept_reviewed" => (s.perm_users(PERM_MANAGE).await, format!("Phiếu đánh giá {name} ({period}) chờ Phòng HCTH tổng hợp"), format!("Trưởng phòng {} đã nhận xét", me)),
+        "forward" => (approvers().await, format!("Trình phê duyệt phiếu đánh giá {name} ({period})"), "Phòng HCTH đã rà soát, tổng hợp (bước 3)".into()),
+        "approve" => (vec![owner], format!("Kết quả đánh giá, xếp loại {period}: {}", rank_label(vs(&ev, "final_rank"))), format!("Điểm chính thức: {}", fmt_num(vf(&ev, "official_score")))),
+        "return" => {
+            let to = match status { "draft" => vec![owner], "submitted" => s.dept_reviewer_ids(&ev).await, _ => s.perm_users(PERM_MANAGE).await };
+            (to, format!("Phiếu đánh giá {name} ({period}) bị trả lại"), format!("{}: {reason}", me))
+        }
+        "revoke" => (vec![owner], format!("Thu hồi phê duyệt kết quả đánh giá {period}"), reason.to_string()),
+        "appeal" => {
+            let mut to = approvers().await;
+            to.extend(s.perm_users(PERM_MANAGE).await);
+            (to, format!("{} kiến nghị kết quả đánh giá {period}", me), reason.chars().take(300).collect())
+        }
+        _ => (vec![], String::new(), String::new()),
+    };
+    s.notify(&ids, "kpi", &title, &body, &format!("/kpi/evaluations/{id}"), Some(("kpi_evaluation", id)), u.id).await;
+    s.audit(u.id, &format!("kpi.evaluation.{action}"), "kpi_evaluation", id, &format!("Phiếu {name} — {period}{}{reason}", if reason.is_empty() { "" } else { ": " })).await;
+    st.events.emit(event, json!({"id": id, "type": "kpi_evaluation", "user_id": owner, "status": status, "actor_id": u.id}));
+}
+async fn after_period(st: &AppState, s: &KpiService, u: &User, id: i64, action: &str, summary: &str) {
+    s.audit(u.id, &format!("kpi.period.{action}"), "kpi_period", id, summary).await;
+    let event = match action { "create" => "kpi.period.created", "delete" => "kpi.period.deleted", _ => "kpi.period.updated" };
+    st.events.emit(event, json!({"id": id, "type": "kpi_period", "actor_id": u.id}));
+}
+async fn period_create(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_MANAGE])?;
-    j(s.create_period(&u, &b).await)
+    let r = s.create_period(&u, &b).await;
+    if let Ok(v) = &r {
+        let id = vi(v, "id");
+        if let Ok(Some(p)) = s.get_period(id).await {
+            for e in s.all("SELECT id, user_id FROM kpi_evaluations WHERE period_id = ? AND deleted_at IS NULL", &a![id]).await.unwrap_or_default() {
+                s.notify(&[vi(&e, "user_id")], "kpi.open", &format!("Mở kỳ đánh giá, xếp loại {}", vs(&p, "name")), &format!("Đề nghị tự chấm điểm, lập báo cáo tự đánh giá và nộp phiếu trước ngày {}.", fmt_date(vs(&p, "deadline"))),
+                    &format!("/kpi/evaluations/{}", vi(&e, "id")), Some(("kpi_evaluation", vi(&e, "id"))), u.id).await;
+            }
+            after_period(&st, &s, &u, id, "create", &format!("Mở kỳ đánh giá {} ({} phiếu)", vs(&p, "name"), vi(v, "created"))).await;
+        }
+    }
+    j(r)
 }
 async fn period_get(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
     j(s.period_detail(&u, id).await)
 }
-async fn period_update(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn period_update(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_MANAGE])?;
-    j(s.update_period(id, &b).await)
+    let before = s.get_period(id).await.map_err(into_resp)?;
+    let r = s.update_period(id, &b).await;
+    if r.is_ok() {
+        if jbool(&b, "peer_enabled") == Some(true) && before.as_ref().map(|p| vi(p, "peer_enabled") == 0).unwrap_or(false) {
+            let ids: Vec<i64> = s.all("SELECT user_id FROM kpi_evaluations WHERE period_id = ? AND deleted_at IS NULL", &a![id]).await.unwrap_or_default().iter().map(|x| vi(x, "user_id")).collect();
+            let name = before.as_ref().map(|p| vs(p, "name").to_string()).unwrap_or_default();
+            s.notify(&ids, "kpi.peer", &format!("Lấy ý kiến đồng nghiệp {name}"), "Đề nghị đánh giá, góp ý đồng nghiệp cùng phòng theo Mẫu 2A/2B (Quy chế Điều 10, bước 2).", &format!("/kpi/peer/{id}"), None, u.id).await;
+        }
+        after_period(&st, &s, &u, id, "update", "Cập nhật kỳ đánh giá").await;
+    }
+    j(r)
 }
-async fn period_lock(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn period_lock(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_MANAGE])?;
-    j(s.set_lock(id, true).await)
+    let r = s.set_lock(id, true).await;
+    if r.is_ok() {
+        after_period(&st, &s, &u, id, "lock", "Khóa kỳ").await;
+    }
+    j(r)
 }
-async fn period_unlock(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn period_unlock(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_MANAGE])?;
-    j(s.set_lock(id, false).await)
+    let r = s.set_lock(id, false).await;
+    if r.is_ok() {
+        after_period(&st, &s, &u, id, "unlock", "Mở khóa kỳ").await;
+    }
+    j(r)
 }
-async fn period_sync(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn period_sync(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_MANAGE])?;
-    j(s.sync_users(&u, id).await)
+    let r = s.sync_users(&u, id).await;
+    if r.is_ok() {
+        after_period(&st, &s, &u, id, "sync_users", "Bổ sung phiếu cho kỳ").await;
+    }
+    j(r)
 }
-async fn period_delete(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn period_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_MANAGE])?;
-    j(s.delete_period(id).await)
+    let r = s.delete_period(id).await;
+    if r.is_ok() {
+        after_period(&st, &s, &u, id, "delete", "Xóa kỳ").await;
+    }
+    j(r)
 }
 async fn eval_get(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
     j(s.evaluation_detail(&u, id).await)
 }
-async fn eval_scores(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn eval_scores(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let r: R<Value> = async {
         let (ev, period) = s.load_eval(&u, id).await?;
         let column = txt(&b, "column").unwrap_or_default();
         let after = s.save_column(&u, &ev, &period, &column, &b).await?;
+        s.audit(u.id, "kpi.evaluation.save", "kpi_evaluation", id, &format!("Lưu điểm ({column}) — {}, {}", vs(&ev, "full_name"), vs(&period, "name"))).await;
         Ok(json!({"ok": true, "calc": s.compute_eval(&after, &period).await?}))
     }
     .await;
+    done(&st, "kpi.evaluation.updated", "kpi_evaluation", id, u.id, r)
+}
+async fn eval_submit(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
+    guard_csrf(&h)?;
+    let b = body(b);
+    let r = s.submit(&u, id, &b).await;
+    if r.is_ok() {
+        after_eval(&st, &s, &u, id, "submit", "kpi.evaluation.submitted", "").await;
+    }
     j(r)
 }
-async fn eval_submit(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn eval_forward(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    j(s.submit(&u, id, &b).await)
+    let b = body(b);
+    let r = s.forward(&u, id, &b).await;
+    if r.is_ok() {
+        after_eval(&st, &s, &u, id, "forward", "kpi.evaluation.forwarded", "").await;
+    }
+    j(r)
 }
-async fn eval_forward(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn eval_approve(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    j(s.forward(&u, id, &b).await)
+    let b = body(b);
+    let r = s.approve(&u, id, &b).await;
+    if r.is_ok() {
+        after_eval(&st, &s, &u, id, "approve", "kpi.evaluation.approved", "").await;
+    }
+    j(r)
 }
-async fn eval_approve(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn eval_return(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    j(s.approve(&u, id, &b).await)
+    let b = body(b);
+    let r = s.return_back(&u, id, &b).await;
+    if r.is_ok() {
+        after_eval(&st, &s, &u, id, "return", "kpi.evaluation.returned", &txt(&b, "reason").unwrap_or_default()).await;
+    }
+    j(r)
 }
-async fn eval_return(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn eval_revoke(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    j(s.return_back(&u, id, &b).await)
+    let b = body(b);
+    let r = s.revoke(&u, id, &b).await;
+    if r.is_ok() {
+        after_eval(&st, &s, &u, id, "revoke", "kpi.evaluation.revoked", &txt(&b, "reason").unwrap_or_default()).await;
+    }
+    j(r)
 }
-async fn eval_revoke(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn eval_appeal(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    j(s.revoke(&u, id, &b).await)
+    let b = body(b);
+    let r = s.create_appeal(&u, id, &b).await;
+    if r.is_ok() {
+        after_eval(&st, &s, &u, id, "appeal", "kpi.evaluation.appealed", &txt(&b, "content").unwrap_or_default()).await;
+    }
+    j(r)
 }
-async fn eval_delete(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn eval_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    j(s.remove_eval(&u, id).await)
+    let r = s.remove_eval(&u, id).await;
+    if r.is_ok() {
+        after_eval(&st, &s, &u, id, "delete", "kpi.evaluation.deleted", "").await;
+    }
+    j(r)
 }
-async fn eval_appeal(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn appeal_respond(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(aid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.create_appeal(&u, id, &b).await)
+    let r = s.respond_appeal(&u, aid, &b).await;
+    if r.is_ok() {
+        if let Ok(Some(ap)) = s.one("SELECT * FROM kpi_appeals WHERE id = ?", &a![aid]).await {
+            let lb = match vs(&ap, "result") { "accepted" => "Chấp nhận kiến nghị", "partial" => "Chấp nhận một phần", _ => "Không chấp nhận" };
+            let link = if vs(&ap, "target_type") == "evaluation" { format!("/kpi/evaluations/{}", vi(&ap, "target_id")) } else { "/kpi/quarter".into() };
+            s.notify(&[vi(&ap, "user_id")], "kpi.appeal", &format!("Trả lời kiến nghị: {lb}"), &format!("{} — Nếu vẫn không đồng ý, được kiến nghị lên cấp trên trực tiếp (Quy chế Điều 10 khoản 3).", vs(&ap, "response").chars().take(300).collect::<String>()), &link, None, u.id).await;
+            s.audit(u.id, "kpi.appeal.respond", "kpi_appeal", aid, &format!("Trả lời kiến nghị: {lb}")).await;
+        }
+    }
+    done(&st, "kpi.appeal.answered", "kpi_appeal", aid, u.id, r)
 }
-async fn appeal_respond(Extension(s): Svc, AuthUser(u): AuthUser, Path(aid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
-    guard_csrf(&h)?;
-    j(s.respond_appeal(&u, aid, &b).await)
-}
-async fn bulk_approve(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn bulk_approve(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_APPROVE, PERM_MANAGE])?;
     let ids: Vec<i64> = b.get("ids").and_then(|v| v.as_array()).map(|x| x.iter().filter_map(|y| y.as_i64()).collect()).unwrap_or_default();
-    j(s.bulk_approve(&u, &ids).await)
+    let r = s.bulk_approve(&u, &ids).await;
+    if let Ok(v) = &r {
+        for id in v["approved"].as_array().into_iter().flatten().filter_map(|x| x["id"].as_i64()) {
+            after_eval(&st, &s, &u, id, "approve", "kpi.evaluation.approved", "").await;
+        }
+    }
+    j(r)
 }
 async fn viol_catalog(AuthUser(_u): AuthUser) -> Out {
     ok(json!(data().catalog.iter().map(|c| json!({"code": c.code, "scope": c.scope, "label": c.label, "points": c.points, "p1B": c.p_1b, "min": c.min, "choose": c.choose,
@@ -1922,14 +2150,25 @@ async fn viol_form_of(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Query<
 async fn viol_list(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     j(s.list_violations(&u, &q).await)
 }
-async fn viol_create(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn after_violation(st: &AppState, s: &KpiService, u: &User, id: i64, action: &str, event: &str) {
+    s.audit(u.id, &format!("kpi.violation.{action}"), "kpi_violation", id, "Sổ theo dõi vi phạm").await;
+    st.events.emit(event, json!({"id": id, "type": "kpi_violation", "actor_id": u.id}));
+}
+async fn viol_create(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_RECORD])?;
-    j(s.create_violation(&u, &b).await)
+    let r = s.create_violation(&u, &b).await;
+    if let Ok(v) = &r {
+        let id = vi(v, "id");
+        s.attach_files(u.id, &b, "kpi_violation", id).await;
+        s.notify_violation(u.id, id, "Ghi nhận").await;
+        after_violation(&st, &s, &u, id, "create", "kpi.violation.created").await;
+    }
+    j(r)
 }
 async fn viol_get(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
     let r: R<Value> = async {
-        let v = s.one("SELECT * FROM kpi_violations WHERE id = ? AND deleted_at IS NULL", &a![id]).await?.filter(|v| false || true).ok_or_else(|| not_found("Không tìm thấy vi phạm"))?;
+        let v = s.one("SELECT * FROM kpi_violations WHERE id = ? AND deleted_at IS NULL", &a![id]).await?.ok_or_else(|| not_found("Không tìm thấy vi phạm"))?;
         if !s.can_view_violation(&u, &v).await {
             return Err(not_found("Không tìm thấy vi phạm"));
         }
@@ -1941,15 +2180,29 @@ async fn viol_get(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     .await;
     j(r)
 }
-async fn viol_update(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn viol_update(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_RECORD])?;
-    j(s.update_violation(&u, id, &b).await)
+    let key = |s: &KpiService| { let s = s.clone(); async move { s.one("SELECT excused, times, code FROM kpi_violations WHERE id = ?", &a![id]).await.ok().flatten() } };
+    let before = key(&s).await;
+    let r = s.update_violation(&u, id, &b).await;
+    if r.is_ok() {
+        s.attach_files(u.id, &b, "kpi_violation", id).await;
+        if key(&s).await != before {
+            s.notify_violation(u.id, id, "Điều chỉnh").await;
+        }
+        after_violation(&st, &s, &u, id, "update", "kpi.violation.updated").await;
+    }
+    j(r)
 }
-async fn viol_delete(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn viol_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_RECORD])?;
-    j(s.delete_violation(&u, id).await)
+    let r = s.delete_violation(&u, id).await;
+    if r.is_ok() {
+        after_violation(&st, &s, &u, id, "delete", "kpi.violation.deleted").await;
+    }
+    j(r)
 }
 
 /// Route tĩnh TRƯỚC route `{id}` (axum `{id}` thiếu phương thức → 405, không rơi proxy).
@@ -1971,19 +2224,17 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/kpi/evaluations/{id}/appeals", post(eval_appeal))
         .route("/api/kpi/bulk-approve", post(bulk_approve))
         .route("/api/kpi/appeals/{aid}/respond", post(appeal_respond))
-        .route("/api/kpi/violations/export-pl2", axum::routing::any(crate::proxy::proxy_handler))
-        .route("/api/kpi/violations/sync", axum::routing::any(crate::proxy::proxy_handler))
-        .route("/api/kpi/violations/confirm", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/kpi/violations/catalog", get(viol_catalog))
         .route("/api/kpi/violations/form-of", get(viol_form_of))
         .route("/api/kpi/violations", get(viol_list).post(viol_create))
         .route("/api/kpi/violations/{id}", get(viol_get).put(viol_update).delete(viol_delete))
+        .merge(quarter::routes())
+        .merge(annual::routes())
+        .merge(products::routes())
 }
 pub fn routes_with(svc: KpiService) -> Router<crate::AppState> {
     routes().layer(Extension(svc))
 }
-#[allow(unused_imports)]
-use delete as _delete_unused;
 
 #[cfg(test)]
 mod tests {
