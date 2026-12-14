@@ -524,7 +524,7 @@ impl ChatService {
             .map_err(|(c, msg)| (StatusCode::from_u16(c).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg))?;
         self.exec("INSERT INTO chat_msg_links (message_id, kind, target_id, created_by, created_at) VALUES (?, 'task', ?, ?, ?)", &a![mid, id, u.id, now_str()]).await?;
         self.audit(u.id, "task.create", "task", Some(id), format!("Giao việc từ tin nhắn: {title}")).await;
-        self.bridge.emit("task.assigned", json!({"id": id, "assignee_id": assignee, "actor_id": u.id}));
+        self.bridge.emit("task.created", json!({"id": id, "assignee_id": assignee, "actor_id": u.id}));
         self.push_message(vi(&m, "conversation_id"), "message.update", mid).await;
         Ok(json!({"id": id}))
     }
@@ -897,8 +897,9 @@ async fn hook_revoke(Extension(s): Svc, AuthUser(u): AuthUser, Path((id, wid)): 
     guard_csrf(&h)?;
     j(s.revoke_webhook(&u, id, wid).await)
 }
-/// Công khai (không phiên, không CSRF): token trong đường dẫn là bí mật.
-async fn hook_public(Extension(s): Svc, Path((hid, token)): Path<(i64, String)>, body: Bytes) -> Out {
+/// Công khai (không phiên): token trong đường dẫn là bí mật. Vẫn đòi header `X-Requested-With` như Node.
+async fn hook_public(Extension(s): Svc, Path((hid, token)): Path<(i64, String)>, h: HeaderMap, body: Bytes) -> Out {
+    guard_csrf(&h)?;
     let id = s.hook_receive(hid, &token, &body).await.map_err(into_resp)?;
     ok(json!({"ok": true, "id": id}))
 }

@@ -1365,6 +1365,52 @@ impl ChatService {
 
 mod extra;
 
+// ── Chặn theo trạng thái tài khoản (như Node `requireAuth`; `AuthUser` chung chưa kiểm) ───────
+impl ChatService {
+    /// Lý do chặn: khách không được cấp `chat`, tài khoản hết hạn, chưa đổi mật khẩu, chưa bật 2FA bắt buộc.
+    async fn account_block(&self, uid: i64) -> R<Option<&'static str>> {
+        let Some(a) = self.one("SELECT * FROM users WHERE id = ?", &a![uid]).await? else { return Ok(Some("Tài khoản không tồn tại")) };
+        if vs(&a, "account_type") == "guest" && !vs(&a, "allowed_modules").split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|m| m == "chat") {
+            return Ok(Some("Tài khoản khách không được dùng chức năng này"));
+        }
+        let expires = vs(&a, "expires_at");
+        if expires.len() >= 10 && expires[..10] < now_str()[..10] {
+            return Ok(Some("Tài khoản đã hết hạn"));
+        }
+        if vi(&a, "must_change_password") != 0 {
+            return Ok(Some("Bạn cần đổi mật khẩu trước khi sử dụng hệ thống"));
+        }
+        if vs(&a, "account_type") != "service" && vi(&a, "totp_enabled") == 0 {
+            let required: Vec<String> = self
+                .one("SELECT value FROM settings WHERE key = 'security.require_2fa_roles'", &[])
+                .await
+                .ok()
+                .flatten()
+                .and_then(|r| serde_json::from_str(vs(&r, "value")).ok())
+                .unwrap_or_default();
+            if !required.is_empty() {
+                let roles = self.all("SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ?", &a![uid]).await?;
+                if roles.iter().any(|r| required.iter().any(|x| x == vs(r, "code"))) {
+                    return Ok(Some("Vai trò của bạn bắt buộc bật xác thực hai lớp trước khi sử dụng hệ thống"));
+                }
+            }
+        }
+        Ok(None)
+    }
+}
+async fn account_gate(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    let who = req.extensions().get::<User>().map(|u| u.id);
+    let svc = req.extensions().get::<ChatService>().cloned();
+    if let (Some(uid), Some(s)) = (who, svc) {
+        match s.account_block(uid).await {
+            Ok(None) => {}
+            Ok(Some(msg)) => return into_resp(forbidden(msg)),
+            Err(e) => return into_resp(e),
+        }
+    }
+    next.run(req).await
+}
+
 // ── Entity per-object ────────────────────────────────────────────────────────────────────────
 /// `chat_conversation`: CHỈ thành viên xem; admin hệ thống KHÔNG vượt quyền; không bình luận/đính kèm.
 pub struct ChatConversationEntity(pub ChatService);
@@ -1606,6 +1652,7 @@ pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/chat/messages/{mid}/pin", post(msg_pin))
         .route("/api/chat/messages/{mid}/save", post(msg_save))
         .route("/api/chat/messages/{mid}/forward", post(msg_forward))
+        .route_layer(axum::middleware::from_fn(account_gate))
 }
 
 pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: ChatService) -> Router<S> {
@@ -1771,6 +1818,21 @@ mod tests {
         assert!(s.send_message(&binh, vi(&d, "conversation_id"), &json!({"body": "x"})).await.is_err());
         assert!(s.assistant_settings(&binh, &json!({"enabled": false})).await.is_err());
         assert!(s.assistant_settings(&admin, &json!({"time": "08:00", "until": "07:00"})).await.is_err());
+    }
+    #[tokio::test]
+    async fn blocked_accounts() {
+        let s = mem().await;
+        sqlx::query("UPDATE users SET must_change_password = 0").execute(&s.db).await.unwrap();
+        assert!(s.account_block(2).await.unwrap().is_none());
+        for (set, ok) in [
+            ("account_type = 'guest', allowed_modules = '[\"tasks\"]'", false),
+            ("account_type = 'guest', allowed_modules = '[\"chat\"]'", true),
+            ("account_type = 'staff', expires_at = '2000-01-01'", false),
+            ("expires_at = NULL, must_change_password = 1", false),
+        ] {
+            sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE users SET {set} WHERE id = 2"))).execute(&s.db).await.unwrap();
+            assert_eq!(s.account_block(2).await.unwrap().is_none(), ok, "{set}");
+        }
     }
     #[test]
     fn datetime_and_hook_text() {
