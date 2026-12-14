@@ -22,6 +22,10 @@
 > | timeoff backend [a55664] | timeoff full parity + contract test + events | clonebase-timeoff | module/timeoff | timeoff.rs |
 > | timeoff backend #2 [be1b6c] | **esign (Ký số) MỚI** — 5 bước, khóa xóa tệp trình ký | clonebase-esign | module/esign | 0027_esign.sql + esign.rs |
 >
+> **[x] drive backend (14/12, nhánh `module/drive`):** xuất .docx + lịch dọn thùng rác + sự kiện A3 + `tests/contract/drive`;
+> qua gateway đạt 71/71 và 231/231. **Nền cần xem 2 lỗi lõi** (migration trùng cột trên DB Node mới; shape
+> `/api/auth/*` khác Node) trong `platform-rust/docs/MODULE-DRIVE.md`.
+>
 > **Số migration:** esign = **0027** (KHÔNG dùng lại 0019 đã chừa trống); HRM H3 bảng mới bắt đầu **0028**;
 > kế đó recruit 0029, admin 0030. PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, chỉ khi HCTH chốt.
 > **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
