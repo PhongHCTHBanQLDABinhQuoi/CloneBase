@@ -8,9 +8,9 @@
 //! mọi truy vấn lọc theo `user.id`; mã .ics gắn với đúng một người, chỉ lưu SHA-256, thu hồi được, bị giới hạn tần suất,
 //! tài khoản khóa/hết hạn/dịch vụ/khách chưa được cấp phân hệ `portal` thì nguồn lịch trả 404. Admin KHÔNG xem hộ người khác.
 //!
-//! Chưa port (nợ): móc nối `module.portal(ctx, user)` của các module khác (Rust chưa có sổ đăng ký module; cổng luôn dùng
-//! cách đọc dự phòng), nguồn lịch tin "news_events" khi bảng chưa có, URL tuyệt đối trong .ics (`mail.linkFor`), thẻ
-//! `summary` (thâm niên) trên bảng tổng quan, khối phiếu lương/KPI chi tiết khi module chưa port.
+//! Khác Node (nợ): móc nối `module.portal(ctx, user)` (Rust chưa có sổ đăng ký module; cổng luôn đọc dự phòng),
+//! khối chấm công tổng hợp công/đi muộn và kỳ nâng bậc lương (cần dịch vụ module tương ứng), thẻ `summary` thâm niên
+//! trên bảng tổng quan. Cổng Node không phát sự kiện nào nên bản Rust cũng KHÔNG gọi `events.emit`.
 
 use crate::auth::AuthUser;
 use crate::goals::row_json;
@@ -304,6 +304,47 @@ async fn profile(db: &SqlitePool, user: &User) -> DbR<Value> {
     Ok(u)
 }
 
+// ── Phạm vi xem bài bảng tin (khớp `visibleWhere` của module news) ─────────────────────────────
+async fn has_column(db: &SqlitePool, table: &str, col: &str) -> bool {
+    qn(db, "SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?", &[P::S(table.into()), P::S(col.into())]).await.unwrap_or(0) > 0
+}
+/// Điều kiện SQL (bí danh `p`) cho bài đã phát hành mà người này xem được, kèm tham số.
+async fn news_visible(db: &SqlitePool, user: &User) -> DbR<(String, Vec<P>)> {
+    let mut ps = vec![P::S(now_str())];
+    let chan = has_column(db, "news_posts", "channel_id").await && all_tables(db, &["news_channels", "news_channel_members"]).await;
+    let chan_cond = "(p.channel_id IS NOT NULL AND (p.author_id = ? OR EXISTS (SELECT 1 FROM news_channel_members cm JOIN news_channels ch ON ch.id = cm.channel_id AND ch.deleted_at IS NULL WHERE cm.channel_id = p.channel_id AND cm.user_id = ?)))";
+    let base = "p.status = 'published' AND p.publish_at <= ?";
+    let me = P::I(user.id);
+    if user.is_admin || user.can(crate::news::PERM_MANAGE) {
+        if !chan {
+            return Ok((base.to_string(), ps));
+        }
+        ps.extend([me.clone(), me]);
+        return Ok((format!("{base} AND (p.channel_id IS NULL OR {chan_cond})"), ps));
+    }
+    let mut any = vec!["p.audience = 'all'".to_string(), "p.author_id = ?".to_string()];
+    ps.push(me.clone());
+    let depts = crate::news::NewsService::new(db.clone()).audience_dept_ids(user).await?;
+    if !depts.is_empty() && table_exists(db, "news_post_depts").await {
+        any.push(format!("EXISTS (SELECT 1 FROM news_post_depts pd WHERE pd.post_id = p.id AND pd.department_id IN ({}))", vec!["?"; depts.len()].join(",")));
+        ps.extend(depts.into_iter().map(P::I));
+    }
+    if table_exists(db, "news_post_users").await {
+        any.push("EXISTS (SELECT 1 FROM news_post_users pu WHERE pu.post_id = p.id AND pu.user_id = ?)".into());
+        ps.push(me.clone());
+    }
+    if table_exists(db, "news_post_roles").await {
+        any.push("EXISTS (SELECT 1 FROM news_post_roles pr JOIN roles ro ON ro.code = pr.role_code JOIN user_roles ur ON ur.role_id = ro.id WHERE pr.post_id = p.id AND ur.user_id = ?)".into());
+        ps.push(me.clone());
+    }
+    let mut cond = format!("({})", any.join(" OR "));
+    if chan {
+        cond = format!("((p.channel_id IS NULL AND {cond}) OR {chan_cond})");
+        ps.extend([me.clone(), me]);
+    }
+    Ok((format!("{base} AND {cond}"), ps))
+}
+
 // ── Khối dự phòng (chỉ đọc, chỉ dữ liệu của chính người dùng) ────────────────────────────────
 async fn b_tasks(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
     if !all_tables(db, &["tasks"]).await {
@@ -339,11 +380,13 @@ async fn b_news(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
     if !all_tables(db, &["news_posts", "news_reads"]).await {
         return Ok(None);
     }
-    let n = now_str();
-    let rows = qa(db, "SELECT p.id, p.title, p.publish_at, p.important, r.read_at, r.confirmed_at FROM news_posts p LEFT JOIN news_reads r ON r.post_id = p.id AND r.user_id = ? \
-                       WHERE p.deleted_at IS NULL AND p.status = 'published' AND p.publish_at <= ? AND p.audience = 'all' AND p.author_id <> ? AND p.type IN ('announcement','post') \
-                         AND ((p.important = 1 AND r.confirmed_at IS NULL) OR r.read_at IS NULL) ORDER BY p.important DESC, p.publish_at DESC LIMIT 40",
-        &[P::I(user.id), P::S(n), P::I(user.id)]).await?;
+    let (vis, vp) = news_visible(db, user).await?;
+    let mut ps = vec![P::I(user.id)];
+    ps.extend(vp);
+    ps.push(P::I(user.id));
+    let rows = qa(db, &format!("SELECT p.id, p.title, p.publish_at, p.important, r.read_at, r.confirmed_at FROM news_posts p LEFT JOIN news_reads r ON r.post_id = p.id AND r.user_id = ? \
+                       WHERE p.deleted_at IS NULL AND {vis} AND p.author_id <> ? AND p.type IN ('announcement','post') \
+                         AND ((p.important = 1 AND r.confirmed_at IS NULL) OR r.read_at IS NULL) ORDER BY p.important DESC, p.publish_at DESC LIMIT 40"), &ps).await?;
     let important: Vec<&Value> = rows.iter().filter(|p| i_of(p, "important") == 1 && s_of(p, "confirmed_at").is_empty()).collect();
     let unread = rows.iter().filter(|p| s_of(p, "read_at").is_empty()).count();
     let mut shown: Vec<&Value> = important.clone();
@@ -429,14 +472,12 @@ async fn b_timeoff(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
     let td = today_str();
     let year = &td[..4];
     let mut items = vec![];
-    if all_tables(db, &["to_allocations"]).await {
-        // Số ngày phép năm đã nghỉ / đang giữ chỗ (quỹ còn lại tính theo thâm niên nằm ở module Nghỉ phép nên cổng chỉ dẫn liên kết).
-        let y: i64 = year.parse().unwrap_or(0);
-        let used = qa(db, "SELECT COALESCE(SUM(CASE WHEN r.status = 'approved' THEN a.days ELSE 0 END), 0) AS used, COALESCE(SUM(CASE WHEN r.status = 'pending' THEN a.days ELSE 0 END), 0) AS pending \
-                           FROM to_allocations a JOIN to_requests r ON r.id = a.request_id WHERE a.user_id = ? AND a.fund IN ('annual','carried') AND a.ref_year = ? AND r.deleted_at IS NULL AND r.status IN ('approved','pending')",
-            &[P::I(user.id), P::I(y)]).await?;
-        let (u, p) = used.first().map_or((0.0, 0.0), |x| (f_of(x, "used").unwrap_or(0.0), f_of(x, "pending").unwrap_or(0.0)));
-        items.push(it(&format!("Phép năm {year} đã nghỉ"), format!("{} ngày{}", fmt_n(u, 1), if p > 0.0 { format!(", chờ duyệt {} ngày", fmt_n(p, 1)) } else { String::new() }), Some("/timeoff/balances"), None));
+    if all_tables(db, &["to_allocations", "to_balances"]).await {
+        let b = crate::timeoff::balance_of(db, user.id, year.parse().unwrap_or(0)).await;
+        let n = |k: &str| f_of(&b, k).unwrap_or(0.0);
+        items.push(it(&format!("Phép năm {year} còn lại"), format!("{} ngày", fmt_n(n("remaining"), 1)), Some("/timeoff/balances"), Some(if n("remaining") <= 0.0 { "orange" } else { "green" })));
+        let wait = if n("pending") > 0.0 { format!(", chờ duyệt {} ngày", fmt_n(n("pending"), 1)) } else { String::new() };
+        items.push(it("Được hưởng, đã nghỉ", format!("{} ngày, đã nghỉ {} ngày{wait}", fmt_n(n("total"), 1), fmt_n(n("used"), 1)), None, None));
     }
     let pending = qn(db, "SELECT COUNT(*) FROM to_requests WHERE deleted_at IS NULL AND user_id = ? AND status = 'pending'", &[P::I(user.id)]).await?;
     if pending > 0 {
@@ -565,12 +606,26 @@ async fn b_kpi(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
     } else {
         items.push(it("Kết quả gần nhất", "Chưa có kỳ được phê duyệt", None, None));
     }
+    if table_exists(db, "kpi_quarter_results").await {
+        let qr = q1(db, "SELECT q.final_rank, p.name AS period_name FROM kpi_quarter_results q JOIN kpi_periods p ON p.id = q.period_id \
+                          WHERE q.user_id = ? AND p.deleted_at IS NULL AND p.approved_at IS NOT NULL ORDER BY p.year DESC, p.quarter DESC LIMIT 1", &[P::I(user.id)]).await?;
+        if let Some(x) = qr {
+            let fr = s_of(&x, "final_rank");
+            let (lab, tone) = rank(&fr);
+            items.push(it(&format!("Xếp loại {}", s_of(&x, "period_name")), if lab.is_empty() { fr.clone() } else { lab.to_string() }, None, tone));
+        }
+    }
     let cur = q1(db, "SELECT e.id, e.status, p.name AS period_name, p.deadline FROM kpi_evaluations e JOIN kpi_periods p ON p.id = e.period_id \
                       WHERE e.user_id = ? AND e.deleted_at IS NULL AND p.deleted_at IS NULL AND p.status = 'open' AND e.status <> 'approved' ORDER BY p.year DESC, COALESCE(p.month, 0) DESC LIMIT 1", &[P::I(user.id)]).await?;
     if let Some(c) = cur {
         let draft = s_of(&c, "status") == "draft";
         let dl = s_of(&c, "deadline");
-        items.push(it(&format!("Phiếu {}", s_of(&c, "period_name")), if draft { format!("Chưa nộp{}", if dl.is_empty() { String::new() } else { format!(", hạn {}", fmt_d(&dl)) }) } else { s_of(&c, "status") },
+        items.push(it(&format!("Phiếu {}", s_of(&c, "period_name")), if draft { format!("Chưa nộp{}", if dl.is_empty() { String::new() } else { format!(", hạn {}", fmt_d(&dl)) }) } else { match s_of(&c, "status").as_str() {
+                "submitted" => "Chờ trưởng phòng nhận xét".to_string(),
+                "dept_reviewed" => "Chờ Phòng HCTH rà soát, tổng hợp".to_string(),
+                "hr_reviewed" => "Chờ Giám đốc phê duyệt".to_string(),
+                x => x.to_string(),
+            } },
             Some(&format!("/kpi/evaluations/{}", i_of(&c, "id"))), if draft { Some("orange") } else { None }));
     }
     Ok(Some(Blk { key: "kpi", module: "kpi", title: "Đánh giá xếp loại".into(), icon: "award", link: Some("/kpi"), order: 50, items, list: vec![], note: None, empty: None }.json()))
@@ -662,8 +717,9 @@ async fn build_source(db: &SqlitePool, key: &str, uid: i64, from: &str, to: &str
         }
         "meetings" => {
             let rooms = table_exists(db, "mt_rooms").await;
+            let all_staff = if guest_modules(db, uid).await.is_some() { "" } else { " OR m.all_staff = 1" };
             let sql = format!("SELECT m.id, m.title, m.start_at, m.end_at, m.location{} FROM mt_meetings m {} WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.start_at <= ? AND m.end_at >= ? \
-                               AND (EXISTS (SELECT 1 FROM mt_members x WHERE x.meeting_id = m.id AND x.user_id = ?) OR m.chair_id = ? OR m.secretary_id = ? OR m.created_by = ? OR m.all_staff = 1) ORDER BY m.start_at LIMIT 500",
+                               AND (EXISTS (SELECT 1 FROM mt_members x WHERE x.meeting_id = m.id AND x.user_id = ?) OR m.chair_id = ? OR m.secretary_id = ? OR m.created_by = ?{all_staff}) ORDER BY m.start_at LIMIT 500",
                 if rooms { ", rm.name AS room_name" } else { "" }, if rooms { "LEFT JOIN mt_rooms rm ON rm.id = m.room_id" } else { "" });
             qa(db, &sql, &[P::S(to_end), P::S(from_start), me.clone(), me.clone(), me.clone(), me]).await?.iter().map(|m| {
                 ev(format!("meeting-{}", i_of(m, "id")), "meetings", s_of(m, "title"), &s_of(m, "start_at"), &s_of(m, "end_at"), false, opt_s(m, "room_name").or_else(|| opt_s(m, "location")), format!("/meetings/{}", i_of(m, "id")), None)
@@ -692,12 +748,18 @@ async fn build_source(db: &SqlitePool, key: &str, uid: i64, from: &str, to: &str
                    &s_of(b, "start_at"), &s_of(b, "end_at"), false, opt_s(b, "destination"), format!("/booking/{}", i_of(b, "id")), if pend { Some("Chờ duyệt") } else { None })
             }).collect()
         }
-        "news" => qa(db, "SELECT e.post_id, e.start_at, e.end_at, e.location, p.title FROM news_events e JOIN news_posts p ON p.id = e.post_id WHERE e.deleted_at IS NULL AND e.cancelled_at IS NULL AND p.deleted_at IS NULL \
-                          AND e.start_at BETWEEN ? AND ? AND p.status = 'published' AND p.audience = 'all' ORDER BY e.start_at LIMIT 300", &[P::S(from_start), P::S(to_end)]).await?.iter().map(|e| {
+        "news" => {
+            let Some(user) = platform_core::rbac::load_user(db, uid).await? else { return Ok(vec![]) };
+            let (vis, vp) = news_visible(db, &user).await?;
+            let mut ps = vec![P::S(from_start), P::S(to_end)];
+            ps.extend(vp);
+            qa(db, &format!("SELECT e.post_id, e.start_at, e.end_at, e.location, p.title FROM news_events e JOIN news_posts p ON p.id = e.post_id WHERE e.deleted_at IS NULL AND e.cancelled_at IS NULL AND p.deleted_at IS NULL \
+                          AND e.start_at BETWEEN ? AND ? AND {vis} ORDER BY e.start_at LIMIT 300"), &ps).await?.iter().map(|e| {
             let st = s_of(e, "start_at");
             let en = opt_s(e, "end_at").unwrap_or_else(|| st.clone());
             ev(format!("news-{}", i_of(e, "post_id")), "news", s_of(e, "title"), &st, &en, !has_time(&st), opt_s(e, "location"), format!("/news/{}", i_of(e, "post_id")), None)
-        }).collect(),
+            }).collect()
+        }
         "esign" => qa(db, "SELECT d.id, d.title, d.due_date, s.status FROM esign_signers s JOIN esign_docs d ON d.id = s.doc_id WHERE s.user_id = ? AND s.status IN ('pending','waiting') AND d.status = 'pending' AND d.deleted_at IS NULL \
                            AND d.due_date IS NOT NULL AND d.due_date BETWEEN ? AND ? ORDER BY d.due_date LIMIT 300", &[me, P::S(from.into()), P::S(to_end)]).await?.iter().map(|d| {
             let due = s_of(d, "due_date");
@@ -707,13 +769,41 @@ async fn build_source(db: &SqlitePool, key: &str, uid: i64, from: &str, to: &str
     })
 }
 
+/// Phân hệ tài khoản khách KHÔNG BAO GIỜ được dùng (khớp `GUEST_BLOCKED_MODULES` của `rbac.js`).
+const GUEST_BLOCKED: [&str; 11] = ["admin", "hrm", "payroll", "kpi", "dashboard", "attendance", "onboarding", "delegation", "recruit", "training", "automation"];
+/// Tài khoản hết hạn: so theo NGÀY như Node (ngày hết hạn vẫn còn dùng được).
+fn is_expired(expires_at: &str) -> bool {
+    expires_at.get(..10).map_or(false, |d| d < today_str().as_str())
+}
+/// Lớp per-request của cổng, khớp cổng chung của Node (`auth.js`): tài khoản hết hạn → 401, khách chưa được cấp
+/// phân hệ `portal` → 403, chưa đổi mật khẩu lần đầu → 403.
+async fn gate(db: &SqlitePool, uid: i64) -> Result<(), Response> {
+    let u = q1(db, "SELECT expires_at, must_change_password FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(uid)])
+        .await
+        .map_err(server_err)?
+        .ok_or_else(|| fail(StatusCode::UNAUTHORIZED, "chưa đăng nhập"))?;
+    if is_expired(&s_of(&u, "expires_at")) {
+        return Err(fail(StatusCode::UNAUTHORIZED, "Tài khoản đã hết hạn"));
+    }
+    let deny = |msg: &str, code: &str| (StatusCode::FORBIDDEN, Json(json!({"error": msg, "details": {"code": code}}))).into_response();
+    if guest_modules(db, uid).await.map_or(false, |g| !g.iter().any(|m| m == "portal")) {
+        return Err(deny("Tài khoản khách không được dùng chức năng này", "GUEST_FORBIDDEN"));
+    }
+    if i_of(&u, "must_change_password") != 0 {
+        return Err(deny("Bạn cần đổi mật khẩu trước khi sử dụng hệ thống", "MUST_CHANGE_PASSWORD"));
+    }
+    Ok(())
+}
+
 /// Tài khoản khách: Some(danh sách phân hệ được cấp) — người thường: None.
 async fn guest_modules(db: &SqlitePool, uid: i64) -> Option<Vec<String>> {
     let u = q1(db, "SELECT account_type, allowed_modules FROM users WHERE id = ?", &[P::I(uid)]).await.ok().flatten()?;
     if s_of(&u, "account_type") != "guest" {
         return None;
     }
-    Some(serde_json::from_str::<Vec<String>>(&s_of(&u, "allowed_modules")).unwrap_or_default())
+    let mut list = serde_json::from_str::<Vec<String>>(&s_of(&u, "allowed_modules")).unwrap_or_default();
+    list.retain(|m| !GUEST_BLOCKED.contains(&m.as_str()));
+    Some(list)
 }
 
 async fn cal_items(db: &SqlitePool, uid: i64, from: &str, to: &str, only: Option<&[String]>) -> (Vec<Value>, Vec<Value>) {
@@ -773,7 +863,7 @@ fn dt_ics(s: &str) -> String {
 fn d_ics(s: &str) -> String {
     s.chars().take(10).filter(|c| *c != '-').collect()
 }
-fn ics(list: &[Value], name: &str) -> String {
+fn ics(list: &[Value], name: &str, base: Option<&str>) -> String {
     let mut l: Vec<String> = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ban QLDA DTXD phuong Binh Quoi//He thong Quan tri Dieu hanh//VI", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"].iter().map(|s| s.to_string()).collect();
     l.push(format!("X-WR-CALNAME:{}", ics_esc(name)));
     l.extend(["X-WR-TIMEZONE:Asia/Ho_Chi_Minh", "BEGIN:VTIMEZONE", "TZID:Asia/Ho_Chi_Minh", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0700", "TZOFFSETTO:+0700", "TZNAME:ICT", "END:STANDARD", "END:VTIMEZONE"].iter().map(|s| s.to_string()));
@@ -796,6 +886,9 @@ fn ics(list: &[Value], name: &str) -> String {
         l.push(format!("SUMMARY:{}", ics_esc(&s_of(it, "title"))));
         if let Some(loc) = opt_s(it, "location") {
             l.push(format!("LOCATION:{}", ics_esc(&loc)));
+        }
+        if let (Some(b), Some(link)) = (base, opt_s(it, "link")) {
+            l.push(format!("URL:{}", ics_esc(&format!("{b}/#{link}"))));
         }
         let src = s_of(it, "source");
         l.push(format!("CATEGORIES:{}", ics_esc(SOURCES.iter().find(|s| s.0 == src).map_or(src.as_str(), |s| s.1))));
@@ -843,9 +936,25 @@ fn server_err(e: sqlx::Error) -> Response {
     fail(StatusCode::INTERNAL_SERVER_ERROR, "lỗi truy vấn")
 }
 
+// ── Địa chỉ tuyệt đối ─────────────────────────────────────────────────────────────────────────
+/// Địa chỉ ứng dụng cấu hình ở `settings.mail.app_url` (Node lưu dạng JSON), bỏ dấu `/` cuối.
+async fn app_url(db: &SqlitePool) -> Option<String> {
+    let raw: String = sqlx::query_scalar::<_, Option<String>>("SELECT value FROM settings WHERE key = 'mail.app_url'").fetch_optional(db).await.ok().flatten().flatten()?;
+    let v = serde_json::from_str::<String>(&raw).unwrap_or(raw);
+    let v = v.trim().trim_end_matches('/');
+    (v.starts_with("http://") || v.starts_with("https://")).then(|| v.to_string())
+}
+/// Gốc URL từ chính yêu cầu (dùng khi chưa cấu hình `mail.app_url`).
+fn origin_of(h: &HeaderMap) -> Option<String> {
+    let host = h.get(header::HOST)?.to_str().ok()?;
+    let proto = h.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).filter(|p| *p == "https").unwrap_or("http");
+    Some(format!("{proto}://{host}"))
+}
+
 // ── Handlers ──────────────────────────────────────────────────────────────────────────────────
 /// GET /api/portal — cổng của CHÍNH người đăng nhập (mọi tham số bị bỏ qua).
 async fn home(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser) -> Out {
+    gate(&db, u.id).await?;
     let prof = match profile(&db, &u).await {
         Ok(p) => p,
         Err(e) => {
@@ -862,6 +971,7 @@ async fn home(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser) -> Out {
 }
 
 async fn calendar(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
+    gate(&db, u.id).await?;
     let (from, to) = range_of(&q)?;
     let only: Option<Vec<String>> = q.get("sources").map(|s| s.split(',').filter(|x| !x.is_empty()).map(String::from).collect());
     let (items, sources) = cal_items(&db, u.id, &from, &to, only.as_deref()).await;
@@ -874,10 +984,11 @@ async fn calendar(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, Query(q): 
 }
 
 async fn calendar_ics(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, Query(q): Qs) -> Result<Response, Response> {
+    gate(&db, u.id).await?;
     let (from, to) = range_of(&q)?;
     let (items, _) = cal_items(&db, u.id, &from, &to, None).await;
     let name = full_name(&db, u.id).await;
-    Ok(ics_response(ics(&items, &format!("Lịch công tác, {name}")), Some(format!("attachment; filename=\"lich-cua-toi-{from}-{to}.ics\"")), false))
+    Ok(ics_response(ics(&items, &format!("Lịch công tác, {name}"), app_url(&db).await.as_deref()), Some(format!("attachment; filename=\"lich-cua-toi-{from}-{to}.ics\"")), false))
 }
 async fn full_name(db: &SqlitePool, uid: i64) -> String {
     q1(db, "SELECT full_name FROM users WHERE id = ?", &[P::I(uid)]).await.ok().flatten().map(|u| s_of(&u, "full_name")).unwrap_or_default()
@@ -890,6 +1001,7 @@ async fn ical_status(db: &SqlitePool, uid: i64) -> Value {
     }
 }
 async fn ical_get(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser) -> Out {
+    gate(&db, u.id).await?;
     ok(ical_status(&db, u.id).await)
 }
 async fn audit(db: &SqlitePool, uid: i64, action: &str, summary: &str) {
@@ -898,6 +1010,7 @@ async fn audit(db: &SqlitePool, uid: i64, action: &str, summary: &str) {
 /// POST /api/portal/ical-token — tạo (hoặc tạo lại): thu hồi mã cũ, trả mã mới MỘT LẦN.
 async fn ical_new(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
+    gate(&db, u.id).await?;
     if !limiter_hit(&format!("ical-new:{}", u.id), 10, 3600) {
         return Err(fail(StatusCode::TOO_MANY_REQUESTS, "Tạo lại quá nhiều lần, vui lòng đợi"));
     }
@@ -914,11 +1027,13 @@ async fn ical_new(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, h: HeaderM
     let path = format!("/api/public/portal/ical/{raw}.ics");
     let mut out = ical_status(&db, u.id).await;
     out["path"] = json!(path);
-    out["url"] = json!(path); // URL tuyệt đối do giao diện ghép với origin (Rust chưa có `mail.appUrl`)
+    let base = app_url(&db).await.or_else(|| origin_of(&h)).unwrap_or_default();
+    out["url"] = json!(format!("{base}{path}"));
     ok(out)
 }
 async fn ical_revoke(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
+    gate(&db, u.id).await?;
     let n = qx(&db, "UPDATE portal_ical_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", &[P::S(now_str()), P::I(u.id)]).await.map_err(server_err)?;
     if n > 0 {
         audit(&db, u.id, "portal.ical_revoke", "Thu hồi đường dẫn đăng ký lịch cá nhân").await;
@@ -944,7 +1059,7 @@ async fn ical_feed(Extension(PortalDb(db)): Db, headers: HeaderMap, Path(token):
     }
     let uid = i_of(&row, "user_id");
     let user = q1(&db, "SELECT id, full_name, status, expires_at, account_type, allowed_modules FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(uid)]).await.map_err(server_err)?.ok_or_else(nf)?;
-    let expired = opt_s(&user, "expires_at").map_or(false, |e| e.as_str() < now_str().as_str());
+    let expired = is_expired(&s_of(&user, "expires_at"));
     let atype = s_of(&user, "account_type");
     if s_of(&user, "status") != "active" || expired || atype == "service" {
         return Err(nf());
@@ -955,7 +1070,7 @@ async fn ical_feed(Extension(PortalDb(db)): Db, headers: HeaderMap, Path(token):
     let _ = qx(&db, "UPDATE portal_ical_tokens SET last_used_at = ?, last_ip = ?, use_count = use_count + 1 WHERE id = ?", &[P::S(now_str()), P::S(cut(&ip, 60)), P::I(i_of(&row, "id"))]).await;
     let td = today_str();
     let (items, _) = cal_items(&db, uid, &add_days(&td, -60), &add_days(&td, 365), None).await;
-    Ok(ics_response(ics(&items, &format!("Lịch công tác, {}", s_of(&user, "full_name"))), None, true))
+    Ok(ics_response(ics(&items, &format!("Lịch công tác, {}", s_of(&user, "full_name")), app_url(&db).await.as_deref()), None, true))
 }
 
 /// Gieo quyền: cổng không có quyền riêng (khớp `permissions: []` của Node) — giữ hàm để Nền gọi đồng bộ với các module khác.

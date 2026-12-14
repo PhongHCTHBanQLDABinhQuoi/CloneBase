@@ -1,0 +1,7 @@
+{
+  "title": "Cổng nhân viên",
+  "modules": ["portal"],
+  "steps": [
+    { "file": "api-test.mjs" }
+  ]
+}
