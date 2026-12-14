@@ -401,7 +401,7 @@ async fn prep_done(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pat
     svc.hist(m.id, u.id, "prep", &format!("xác nhận đã chuẩn bị: {}", content.chars().take(200).collect::<String>())).await;
     let creator: Option<i64> = q(sqlx::query_scalar::<_, Option<i64>>("SELECT created_by FROM mt_prep_items WHERE id = ?").bind(pid).fetch_optional(&svc.db).await)?.flatten();
     let to: Vec<i64> = [m.created_by, m.chair_id, m.secretary_id, creator].into_iter().flatten().collect();
-    svc.notify(&m, &to, &format!("{} đã chuẩn bị xong", u.full_name), Some(&content.chars().take(200).collect::<String>()), u.id).await;
+    svc.notify(&m, &to, &format!("{} đã chuẩn bị xong", u.username), Some(&content.chars().take(200).collect::<String>()), u.id).await;
     ok(json!({ "ok": true }))
 }
 
@@ -758,7 +758,7 @@ async fn concl_submit(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     q(sqlx::query("UPDATE mt_meetings SET concl_status = 'submitted', concl_submitted_at = ?, concl_return_note = NULL, concl_drafter_id = COALESCE(concl_drafter_id, ?), updated_at = ? WHERE id = ?").bind(&now).bind(u.id).bind(&now).bind(m.id).execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "conclusion", "trình chủ trì phê duyệt kết luận").await;
     if let Some(chair) = m.chair_id {
-        svc.notify(&m, &[chair], &format!("{} trình phê duyệt kết luận cuộc họp", u.full_name), None, u.id).await;
+        svc.notify(&m, &[chair], &format!("{} trình phê duyệt kết luận cuộc họp", u.username), None, u.id).await;
     }
     ok(json!({ "ok": true }))
 }

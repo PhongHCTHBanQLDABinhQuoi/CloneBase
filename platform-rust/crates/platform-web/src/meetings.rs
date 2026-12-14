@@ -390,7 +390,7 @@ const MEETING_COLS: &str = "m.id, m.title, m.kind, m.start_at, m.end_at, m.room_
 
 fn list_select() -> String {
     format!(
-        "SELECT {MEETING_COLS}, r.name AS room_name, cu.full_name AS chair_name, su.full_name AS secretary_name, \
+        "SELECT {MEETING_COLS}, r.name AS room_name, cu.username AS chair_name, su.full_name AS secretary_name, \
          d.name AS department_name, \
          (SELECT COUNT(*) FROM mt_members x WHERE x.meeting_id = m.id) AS member_count, \
          (SELECT COUNT(*) FROM mt_members x WHERE x.meeting_id = m.id AND x.response = 'accept') AS accept_count, \
@@ -512,7 +512,7 @@ impl MeetingService {
     /// khi `booking` được port sang Rust phải thêm kiểm tra ở đây.
     pub async fn room_conflict(&self, room_id: i64, start: &str, end: &str, exclude: i64) -> Result<Option<RoomConflict>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.full_name AS chair_name FROM mt_meetings m \
+            "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.username AS chair_name FROM mt_meetings m \
              LEFT JOIN users u ON u.id = m.chair_id \
              WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.room_id = ? AND m.id <> ? \
                AND m.start_at < ? AND m.end_at > ? ORDER BY m.start_at LIMIT 1",
@@ -550,7 +550,7 @@ impl MeetingService {
             return Ok(vec![]);
         }
         let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-            "SELECT x.user_id, u.full_name AS user_name, m.id AS meeting_id, m.title, m.start_at, m.end_at FROM mt_members x \
+            "SELECT x.user_id, u.username AS user_name, m.id AS meeting_id, m.title, m.start_at, m.end_at FROM mt_members x \
              JOIN mt_meetings m ON m.id = x.meeting_id JOIN users u ON u.id = x.user_id \
              WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.id <> ",
         );
@@ -561,7 +561,7 @@ impl MeetingService {
         for i in ids {
             sep.push_bind(*i);
         }
-        qb.push(") ORDER BY u.full_name, m.start_at");
+        qb.push(") ORDER BY u.username, m.start_at");
         qb.build_query_as().fetch_all(&self.db).await
     }
 
@@ -654,10 +654,10 @@ impl MeetingService {
     async fn members_of(&self, mid: i64) -> Result<Vec<MemberRow>, sqlx::Error> {
         sqlx::query_as(
             "SELECT x.meeting_id, x.user_id, x.role, x.response, x.response_note, x.responded_at, x.attendance, x.late_minutes, \
-             x.excused, x.attendance_note, x.checked_by, x.checked_at, u.full_name AS user_name, u.department_id, d.name AS department_name \
+             x.excused, x.attendance_note, x.checked_by, x.checked_at, u.username AS user_name, u.department_id, d.name AS department_name \
              FROM mt_members x JOIN users u ON u.id = x.user_id LEFT JOIN departments d ON d.id = u.department_id \
              WHERE x.meeting_id = ? \
-             ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, u.sort_order, u.full_name",
+             ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, u.sort_order, u.username",
         )
         .bind(mid)
         .fetch_all(&self.db)
@@ -1185,7 +1185,7 @@ async fn rooms_schedule(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Qu
         chair_name: Option<String>,
     }
     let rows: Vec<S> = q(sqlx::query_as(
-        "SELECT m.id, m.title, m.kind, m.start_at, m.end_at, m.room_id, m.chair_id, m.created_by, m.in_week_schedule, u.full_name AS chair_name \
+        "SELECT m.id, m.title, m.kind, m.start_at, m.end_at, m.room_id, m.chair_id, m.created_by, m.in_week_schedule, u.username AS chair_name \
          FROM mt_meetings m LEFT JOIN users u ON u.id = m.chair_id \
          WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.room_id IS NOT NULL AND m.start_at < ? AND m.end_at > ? ORDER BY m.start_at",
     )
@@ -1566,7 +1566,7 @@ async fn create(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
     gw.emit(&svc, "meeting.created", id, u.id).await;
     if let Some(m) = q(svc.get(id).await)? {
         let body = format!("{} tại {}", fmt_dt_vn(&m.start_at), svc.place_name(&m).await);
-        svc.notify(&m, &members, &format!("{} mời bạn tham dự", u.full_name), Some(&body), u.id).await;
+        svc.notify(&m, &members, &format!("{} mời bạn tham dự", u.username), Some(&body), u.id).await;
     }
     // TODO(hạ tầng): files.attach(file_ids), notify mời tham dự, audit.log('meeting.create').
     let warnings = q(svc.member_conflicts(&members, &start, &end, id).await)?;
@@ -1583,7 +1583,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     // Node chỉ nối `tasks` khi module Công việc có; Rust đọc thẳng bảng `tasks` (chung SQLite) nên luôn nối được.
     let conclusions: Vec<ConclusionRow> = q(sqlx::query_as(
         "SELECT c.id, c.meeting_id, c.content, c.assignee_id, c.due_date, c.task_id, c.sort_order, c.created_by, c.created_at, c.updated_at, \
-         u.full_name AS assignee_name, t.status AS task_status, t.progress AS task_progress, t.due_date AS task_due, t.completed_at AS task_completed_at \
+         u.username AS assignee_name, t.status AS task_status, t.progress AS task_progress, t.due_date AS task_due, t.completed_at AS task_completed_at \
          FROM mt_conclusions c LEFT JOIN users u ON u.id = c.assignee_id LEFT JOIN tasks t ON t.id = c.task_id AND t.deleted_at IS NULL \
          WHERE c.meeting_id = ? AND c.deleted_at IS NULL ORDER BY c.sort_order, c.id",
     )
@@ -1591,7 +1591,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     .fetch_all(&svc.db)
     .await)?;
     let history: Vec<HistoryRow> = q(sqlx::query_as(
-        "SELECT h.id, h.meeting_id, h.user_id, h.action, h.text, h.created_at, u.full_name AS user_name \
+        "SELECT h.id, h.meeting_id, h.user_id, h.action, h.text, h.created_at, u.username AS user_name \
          FROM mt_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.meeting_id = ? ORDER BY h.id DESC",
     )
     .bind(m.id)
@@ -1725,8 +1725,8 @@ async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         }
         let body = format!("{} tại {place}", fmt_dt_vn(&fresh.start_at));
         let kept: Vec<i64> = ids.iter().copied().filter(|x| !added.contains(x)).collect();
-        svc.notify(&fresh, &kept, &format!("{} thay đổi lịch", u.full_name), Some(&body), u.id).await;
-        svc.notify(&fresh, &added, &format!("{} mời bạn tham dự", u.full_name), Some(&body), u.id).await;
+        svc.notify(&fresh, &kept, &format!("{} thay đổi lịch", u.username), Some(&body), u.id).await;
+        svc.notify(&fresh, &added, &format!("{} mời bạn tham dự", u.username), Some(&body), u.id).await;
         svc.notify(&fresh, &removed, "Bạn không còn trong thành phần cuộc họp", None, u.id).await;
     }
     let warnings = q(svc.member_conflicts(&ids, &start, &end, m.id).await)?;
@@ -1773,7 +1773,7 @@ async fn cancel(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         svc.resolve_issues(m.id, "đã hủy").await;
     }
     let body = format!("{} — Lý do: {reason}", fmt_dt_vn(&m.start_at));
-    svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.full_name), Some(&body), u.id).await;
+    svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.username), Some(&body), u.id).await;
     ok(json!({"ok": true}))
 }
 
@@ -1798,7 +1798,7 @@ async fn remove(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         svc.resolve_issues(m.id, "đã xóa").await;
     }
     if m.status == "scheduled" && m.end_at >= now_str() {
-        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.full_name), Some(&fmt_dt_vn(&m.start_at)), u.id).await;
+        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.username), Some(&fmt_dt_vn(&m.start_at)), u.id).await;
     }
     // TODO(hạ tầng): notify nếu còn sắp diễn ra, audit.log('meeting.delete'), series.resolveIssues.
     ok(json!({"ok": true}))
@@ -1889,7 +1889,7 @@ async fn respond(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     // TODO(hạ tầng): notify chủ trì/thư ký/người tạo khi decline, audit.log('meeting.respond').
     if resp == "decline" {
         let to: Vec<i64> = [m.chair_id, m.secretary_id, m.created_by].into_iter().flatten().collect();
-        svc.notify(&m, &to, &format!("{} báo không tham dự", u.full_name), note_copy.as_deref(), u.id).await;
+        svc.notify(&m, &to, &format!("{} báo không tham dự", u.username), note_copy.as_deref(), u.id).await;
     }
     ok(json!({"ok": true}))
 }
@@ -1991,7 +1991,7 @@ async fn minutes(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     svc.hist(m.id, u.id, "minutes", if only_notice { "cập nhật nội dung thông báo kết luận" } else { "cập nhật biên bản cuộc họp" }).await;
     // TODO(hạ tầng): files.attach(file_ids,'meeting_minutes'), notify nếu body.notify, audit.log('meeting.minutes').
     if b.get("notify").map_or(false, truthy) {
-        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã cập nhật biên bản/kết luận", u.full_name), None, u.id).await;
+        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã cập nhật biên bản/kết luận", u.username), None, u.id).await;
     }
     ok(json!({"ok": true}))
 }
