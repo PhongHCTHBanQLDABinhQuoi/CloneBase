@@ -81,6 +81,9 @@
 > | training | full parity + contract + events | clonebase-training | module/training |
 > | **recruit (MỚI)** | port 5 bước từ Node `server/modules/recruit/`: `0028_recruit.sql` + `recruit.rs` | clonebase-recruit (launcher tự tạo) | module/recruit |
 >
+> - [x] **recruit (14/12, nhánh `module/recruit`)** — 0028 + recruit.rs, 78/78 tuyến, contract qua cổng 249/249.
+>   Chưa merge/bật: Nền mount theo `docs/MODULE-RECRUIT.md` rồi thêm `recruit` vào `PORTED_MODULES`.
+>
 > **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
