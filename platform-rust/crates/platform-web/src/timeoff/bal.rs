@@ -434,8 +434,16 @@ pub async fn carry_over(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     ok(json!({"ok": true, "count": n, "max_days": max_days, "capped": capped}))
 }
 
+const IMPORT_HEADS: [(&str, &[&str]); 6] = [
+    ("username", &["ten dang nhap", "username", "tai khoan", "ten tai khoan"]),
+    ("full_name", &["ho va ten", "ho ten", "ten"]),
+    ("base_override", &["phep nam", "phep nam an dinh", "so ngay phep nam", "an dinh", "so ngay phep"]),
+    ("carried_over", &["phep ton", "phep ton nam truoc", "phep nam truoc", "phep nam truoc chuyen sang", "chuyen sang"]),
+    ("adjustment", &["dieu chinh", "so ngay dieu chinh"]),
+    ("note", &["ghi chu", "can cu", "ly do"]),
+];
+
 /// Nhập quỹ phép từ văn bản dán Excel (tab/;): cột 1 = tên đăng nhập, cột 2 = số ngày (theo `target`), cột 3 = ghi chú.
-/// (Bản Rust nhận dòng tiêu đề tiếng Việt cơ bản; chuẩn hóa tiêu đề theo bỏ dấu đã đơn giản hóa.)
 pub async fn balance_import(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Out {
     guard_csrf(&h)?;
     let env = Env::load(&svc.0).await;
@@ -451,13 +459,16 @@ pub async fn balance_import(Extension(svc): Svc, AuthUser(u): AuthUser, h: Heade
     let split = |l: &str| -> Vec<String> { (if l.contains('\t') { l.split('\t').map(str::to_string).collect::<Vec<_>>() } else { l.split(';').map(str::to_string).collect() }).into_iter().map(|c| c.trim().to_string()).collect() };
     let num = |s: &str| -> Option<Option<f64>> { let v: String = s.split_whitespace().collect(); if v.is_empty() { Some(None) } else { v.replace(',', ".").parse::<f64>().ok().map(Some) } };
     let first = split(lines[0]);
-    let is_header = first.len() > 1 && first[1].replace(',', ".").parse::<f64>().is_err() && first.iter().any(|c| { let c = c.to_lowercase(); c == "username" || c == "tên đăng nhập" || c == "tai khoan" || c == "tài khoản" });
+    // Tiêu đề tiếng Việt có/không dấu (cùng bộ từ khóa với bản Node).
+    let norm = |t: &str| crate::tables_svc::unaccent(t).split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
+    let is_header = first.len() > 1 && first[1].replace(',', ".").parse::<f64>().is_err() && first.iter().any(|c| IMPORT_HEADS[0].1.contains(&norm(c).as_str()));
     let mut cols: HashMap<&str, usize> = HashMap::new();
     if is_header {
         for (i, c) in first.iter().enumerate() {
-            let c = c.to_lowercase();
-            let k = match c.as_str() { "username" | "tên đăng nhập" | "tài khoản" => "username", "họ và tên" | "họ tên" => "full_name", "phép năm" | "phép năm (ấn định)" | "ấn định" => "base_override", "phép tồn" | "phép tồn năm trước" | "phép năm trước" | "chuyển sang" => "carried_over", "điều chỉnh" => "adjustment", "ghi chú" | "căn cứ" | "lý do" => "note", _ => "" };
-            if !k.is_empty() { cols.entry(k).or_insert(i); }
+            let n = norm(c);
+            if let Some((k, _)) = IMPORT_HEADS.iter().find(|(_, words)| words.contains(&n.as_str())) {
+                cols.entry(*k).or_insert(i);
+            }
         }
         if !cols.contains_key("username") { return Err(into_resp(bad("Không tìm thấy cột “Tên đăng nhập” trong dòng tiêu đề"))); }
     }
@@ -486,6 +497,11 @@ pub async fn balance_import(Extension(svc): Svc, AuthUser(u): AuthUser, h: Heade
         } else {
             match num(c.get(1).map(String::as_str).unwrap_or("")) { Some(Some(v)) => { vals.insert(target.as_str(), Some(v)); } Some(None) => {} None => bad_num = true }
             note = c.get(2).filter(|s| !s.is_empty()).map(|s| s.chars().take(1000).collect());
+        }
+        if let Some(t) = cols.get("full_name").and_then(|ix| c.get(*ix)).filter(|t| !t.is_empty()) {
+            if crate::tables_svc::unaccent(t) != crate::tables_svc::unaccent(&s_of(ur, "full_name")) {
+                set(&mut o, "warning", json!(format!("Họ tên trong tệp “{t}” khác họ tên tài khoản")));
+            }
         }
         if bad_num { set(&mut o, "error", json!("Số ngày không hợp lệ")); out_rows.push(o); continue; }
         if vals.is_empty() && note.is_none() { set(&mut o, "error", json!("Không có số ngày để cập nhật")); out_rows.push(o); continue; }

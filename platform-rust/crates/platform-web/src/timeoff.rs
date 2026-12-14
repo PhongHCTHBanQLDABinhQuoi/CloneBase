@@ -10,11 +10,9 @@
 //! đếm, chi tiết, lịch vắng mặt, hôm nay, quỹ phép năm (xem, tất cả, ấn định, nhập từ Excel, kết chuyển, cộng dồn),
 //! nghỉ bù (quỹ, cộng tay, thu hồi; `Env::upsert_comp_grant`/`revoke_comp_grant` cho module Chấm công), nhật ký biến
 //! động (+báo cáo CSV), báo cáo tháng/năm (+CSV), tổng hợp (`leave_summary` cho KPI), lịch tổng quan nhân sự.
-//! CHƯA port (nợ): mẫu in đơn .docx (POST/PUT/DELETE /templates, /templates/sample, /requests/{id}/docx → 501),
-//! xlsx thật (`format=xlsx` trả CSV), đính kèm tệp (`files.attach`, cần hạ tầng tệp lane Nền), tác vụ nền
-//! (cộng dồn 00:15, nhắc duyệt 08:05 — cần scheduler lane Nền; có thể gọi tay `POST /balances/accrue`),
-//! sự kiện `timeoff.approved`, hook bàn giao (`handover`), thẻ tổng quan/summary/search của Node.
-//! Chưa thêm vào PORTED_MODULES khi còn thiếu (lỗi 405/nuốt tuyến).
+//! Chuyển tiếp Node (cần kho tệp/docx/xlsx): mẫu in (`/templates*`, `/requests/{id}/docx`) và mọi `?format=xlsx`.
+//! Tác vụ nền (cộng dồn, nhắc duyệt), hook bàn giao, thẻ tổng quan/tìm kiếm vẫn do Node chạy trên cùng app.db.
+//! Sự kiện `timeoff.approved` phát qua cầu `events` (cần INTERNAL_EVENT_SECRET).
 
 pub mod bal;
 pub mod fund;
@@ -25,8 +23,15 @@ pub mod util;
 mod tests;
 
 use async_trait::async_trait;
-use axum::routing::{get, post, put};
-use axum::{Extension, Router};
+use crate::auth::AuthUser;
+use crate::proxy::proxy_handler;
+use crate::AppState;
+use axum::extract::{Path, Query, Request, State};
+use axum::http::HeaderMap;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{any, get, post, put};
+use axum::{Extension, Json, Router};
+use std::collections::HashMap;
 use platform_core::entity::EntityAccess;
 use platform_core::User;
 use serde_json::Value;
@@ -125,6 +130,67 @@ pub async fn balance_of(db: &SqlitePool, user_id: i64, year: i64) -> Value {
     Env::load(db).await.balance(user_id, year, 0, false).await
 }
 
+// ── Xuất Excel: ?format=xlsx chuyển Node (bộ ghi .xlsx), còn lại xử lý tại Rust ────────────────
+type Q = Query<HashMap<String, String>>;
+macro_rules! xlsx_via_node {
+    ($name:ident, $local:path) => {
+        async fn $name(State(st): State<AppState>, svc: Svc, u: AuthUser, q: Q, req: Request) -> Response {
+            if q.get("format").map(String::as_str) == Some("xlsx") {
+                return proxy_handler(State(st), req).await;
+            }
+            $local(svc, u, q).await.into_response()
+        }
+    };
+}
+xlsx_via_node!(list, req::list);
+xlsx_via_node!(balance_all, bal::balance_all);
+xlsx_via_node!(report, bal::report);
+xlsx_via_node!(ledger_report, bal::ledger_report);
+
+// ── Sự kiện liên module (phát SAU COMMIT, không chứa lý do nghỉ) ──────────────────────────────
+async fn emit_approved(st: &AppState, db: &SqlitePool, id: i64, actor: i64) {
+    let env = Env::load(db).await;
+    let Ok(Some(x)) = env.get_req(id).await else { return };
+    if x["status"] != "approved" {
+        return;
+    }
+    st.events.emit("timeoff.approved", approved_payload(&x, &env.name_of(x["user_id"].as_i64()).await, actor));
+}
+fn approved_payload(x: &Value, user_name: &str, actor: i64) -> Value {
+    let mut p = serde_json::json!({
+        "type": "timeoff_request", "actor_id": actor,
+        "title": format!("{user_name} – {}", x["type_name"].as_str().unwrap_or("")),
+    });
+    for k in ["id", "user_id", "department_id", "type_code", "kind", "unit", "from_date", "to_date", "from_part", "to_part", "from_time", "to_time", "days", "hours", "counts_as_working", "paid", "self_registered"] {
+        p[k] = x[k].clone();
+    }
+    p
+}
+async fn create(State(st): State<AppState>, svc: Svc, u: AuthUser, h: HeaderMap, b: Json<Value>) -> Result<Json<Value>, Response> {
+    let (db, actor) = (svc.0 .0.clone(), u.0.id);
+    let v = req::create_value(svc, u, h, b).await?;
+    if let Some(id) = v["id"].as_i64() {
+        emit_approved(&st, &db, id, actor).await;
+    }
+    Ok(Json(v))
+}
+async fn bulk(State(st): State<AppState>, svc: Svc, u: AuthUser, h: HeaderMap, b: Json<Value>) -> Result<Json<Value>, Response> {
+    let (db, actor) = (svc.0 .0.clone(), u.0.id);
+    let v = req::bulk_value(svc, u, h, b).await?;
+    for id in v["results"].as_array().into_iter().flatten().filter_map(|r| r["id"].as_i64()) {
+        emit_approved(&st, &db, id, actor).await;
+    }
+    Ok(Json(v))
+}
+async fn approve(State(st): State<AppState>, svc: Svc, u: AuthUser, h: HeaderMap, Path(id): Path<i64>, b: Option<Json<Value>>) -> Response {
+    let (db, actor) = (svc.0 .0.clone(), u.0.id);
+    let r = req::approve(svc, u, h, Path(id), b).await;
+    if r.is_ok() {
+        emit_approved(&st, &db, id, actor).await;
+    }
+    r.into_response()
+}
+
 // ── Routes ────────────────────────────────────────────────────────────────────────────────────
 pub fn routes() -> Router<crate::AppState> {
     Router::new()
@@ -132,33 +198,32 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/timeoff/types/{tid}", put(bal::type_update).delete(bal::type_delete))
         .route("/api/timeoff/settings", get(bal::settings_get).put(bal::settings_put))
         .route("/api/timeoff/preview", get(req::preview))
-        .route("/api/timeoff/requests", get(req::list).post(req::create))
-        .route("/api/timeoff/requests/bulk", post(req::bulk))
+        .route("/api/timeoff/requests", get(list).post(create))
+        .route("/api/timeoff/requests/bulk", post(bulk))
         .route("/api/timeoff/requests/counts", get(req::counts))
         .route("/api/timeoff/requests/{id}", get(req::detail).put(req::update))
-        .route("/api/timeoff/requests/{id}/approve", post(req::approve))
+        .route("/api/timeoff/requests/{id}/approve", post(approve))
         .route("/api/timeoff/requests/{id}/reject", post(req::reject))
         .route("/api/timeoff/requests/{id}/cancel", post(req::cancel))
-        .route("/api/timeoff/requests/{id}/docx", get(bal::not_ported))
+        .route("/api/timeoff/requests/{id}/docx", any(proxy_handler))
         .route("/api/timeoff/calendar", get(bal::calendar))
         .route("/api/timeoff/today", get(bal::today))
         .route("/api/timeoff/balances", get(bal::balance_get))
-        .route("/api/timeoff/balances/all", get(bal::balance_all))
+        .route("/api/timeoff/balances/all", get(balance_all))
         .route("/api/timeoff/balances/import", post(bal::balance_import))
         .route("/api/timeoff/balances/carry-over", post(bal::carry_over))
         .route("/api/timeoff/balances/accrue", post(bal::accrue))
         .route("/api/timeoff/balances/{uid}", put(bal::balance_put))
-        .route("/api/timeoff/report", get(bal::report))
+        .route("/api/timeoff/report", get(report))
         .route("/api/timeoff/summary", get(bal::summary))
         .route("/api/timeoff/ledger", get(bal::ledger))
-        .route("/api/timeoff/ledger/report", get(bal::ledger_report))
+        .route("/api/timeoff/ledger/report", get(ledger_report))
         .route("/api/timeoff/comp", get(bal::comp_get).post(bal::comp_add))
         .route("/api/timeoff/comp/{gid}/revoke", post(bal::comp_revoke))
         .route("/api/timeoff/overview", get(bal::overview))
-        .route("/api/timeoff/templates", get(bal::templates_list).post(bal::not_ported))
-        .route("/api/timeoff/templates/variables", get(bal::not_ported))
-        .route("/api/timeoff/templates/sample", get(bal::not_ported))
-        .route("/api/timeoff/templates/{tid}", put(bal::not_ported).delete(bal::not_ported))
+        // Mẫu in .docx cần kho tệp + bộ dựng docx: chuyển tiếp Node (Node tự kiểm quyền, chung phiên và app.db).
+        .route("/api/timeoff/templates", any(proxy_handler))
+        .route("/api/timeoff/templates/{*rest}", any(proxy_handler))
 }
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
     routes().layer(Extension(TimeoffSvc(db)))
