@@ -122,6 +122,8 @@
 > | requests | **full parity** vs Node `server/modules/requests` (còn nhiều route proxy) + contract + events | clonebase-requests | module/requests |
 > | tasks | **full parity + đợt sau** (nhãn/trường tùy chỉnh/SLA) + contract + events | clonebase-tasks | module/tasks |
 >
+> **[~ treo: máy thiếu bộ nhớ] tasks (14/12), nhánh `module/tasks`:** đã viết bản port Rust đủ tuyến Node (`tasks.rs` + `tasks/`), **CHƯA build, CHƯA test, CHƯA đạt GATE**. Còn: build → `tests/contract/tasks` qua cổng → `kiem-tuyen-gateway.mjs tasks`. Nền lưu ý: `/api/tasks` và `/api/tasks/projects` đổi sang trả MẢNG như Node (UI đang đọc `.tasks`/`.projects` cần sửa theo).
+>
 > **GATE để Nền bật:** `tests/contract/<m>` 100% qua cổng **và** `kiem-tuyen-gateway.mjs` sạch cho `<m>`.
 > Đạt rồi → ghi `✅ GATE <m>` vào mục này + báo Nền; **Nền** mới thêm `<m>` vào `PORTED_MODULES`.
 > CHỈ sửa `<m>.rs` (+ migration SỐ MỚI từ **0029** nếu thật sự thêm bảng). KHÔNG đụng
