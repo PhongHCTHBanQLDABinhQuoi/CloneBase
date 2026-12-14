@@ -12,9 +12,9 @@
 //! quy trình) thay thế phần lớn nhu cầu này.
 //! TODO(hrm-form): đầu mục `form` (biểu mẫu thông tin cá nhân → đề xuất cập nhật hồ sơ HRM) trả lỗi "chưa sẵn sàng"
 //! vì HRM Rust (`hrm.rs`) chưa có `createChangeRequest`/`profileRow` tương đương lúc port — nối khi HRM bổ sung.
-//! TODO(export): `?format=csv` của `GET /processes` chưa port — tạm bỏ (ít dùng, không chặn nghiệp vụ chính).
 
 use crate::auth::{csrf_ok, err, AuthUser};
+use crate::meetings::csv_response;
 use crate::tables_svc::{all, count, insert_id, now_ts, one, run, vi, vs, P};
 use crate::tasks::{NewTask, TaskService};
 use crate::AppState;
@@ -23,6 +23,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use platform_core::entity::EntityAccess;
 use platform_core::{PgPool, User};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -74,6 +75,22 @@ fn ok(v: Value) -> Response {
     Json(v).into_response()
 }
 type Out = Result<Response, Response>;
+/// Người dùng nội bộ: tài khoản khách KHÔNG bao giờ được dùng phân hệ này (`GUEST_BLOCKED_MODULES` của Node).
+struct Staff(User);
+impl axum::extract::FromRequestParts<AppState> for Staff {
+    type Rejection = Response;
+    async fn from_request_parts(parts: &mut axum::http::request::Parts, st: &AppState) -> Result<Self, Response> {
+        let AuthUser(u) = AuthUser::from_request_parts(parts, st).await?;
+        if count(&st.pg, "SELECT 1 FROM users WHERE id = ? AND account_type = 'guest'", &[P::I(u.id)]).await > 0 {
+            return Err(fb("Tài khoản khách không được dùng phân hệ Hội nhập – nghỉ việc"));
+        }
+        Ok(Staff(u))
+    }
+}
+/// Phát sự kiện A3 sang Node SAU khi ghi CSDL; payload tối thiểu (id + loại + người thao tác), không kèm dữ liệu cá nhân.
+fn emit(st: &AppState, name: &str, typ: &str, id: i64, actor: i64) {
+    st.events.emit(name, json!({ "id": id, "type": typ, "actor_id": actor }));
+}
 fn guard_csrf(h: &HeaderMap) -> Result<(), Response> {
     if csrf_ok(h) {
         Ok(())
@@ -118,13 +135,24 @@ async fn is_active_user(db: &PgPool, id: Option<i64>) -> bool {
     }
 }
 async fn direct_manager_of(db: &PgPool, uid: i64) -> Option<i64> {
-    let u = one(db, "SELECT manager_id FROM users WHERE id = ?", &[P::I(uid)]).await?;
-    let m = u.get("manager_id").and_then(|x| x.as_i64()).filter(|m| *m != 0 && *m != uid)?;
-    if is_active_user(db, Some(m)).await {
-        Some(m)
-    } else {
-        None
+    let u = one(db, "SELECT manager_id, department_id FROM users WHERE id = ?", &[P::I(uid)]).await?;
+    if let Some(m) = u.get("manager_id").and_then(|x| x.as_i64()).filter(|m| *m != 0 && *m != uid) {
+        if is_active_user(db, Some(m)).await {
+            return Some(m);
+        }
     }
+    let mut dept = vi(&u, "department_id");
+    for _ in 0..16 {
+        if dept == 0 {
+            break;
+        }
+        let d = one(db, "SELECT head_user_id, deputy_user_id, parent_id FROM departments WHERE id = ?", &[P::I(dept)]).await?;
+        if let Some(h) = [vi(&d, "head_user_id"), vi(&d, "deputy_user_id")].into_iter().find(|h| *h != 0 && *h != uid) {
+            return Some(h);
+        }
+        dept = vi(&d, "parent_id");
+    }
+    None
 }
 async fn manages(db: &PgPool, u: &User, other_id: i64) -> bool {
     if u.is_admin {
@@ -191,7 +219,7 @@ fn progress_of(rows: &[Value]) -> Value {
     let pending = rows.iter().filter(|r| vs(r, "status") == "pending").count() as i64;
     let overdue = rows.iter().filter(|r| OPEN_ITEM.contains(&vs(r, "status").as_str()) && !vs(r, "due_date").is_empty() && vs(r, "due_date") < td).count() as i64;
     let base = total - skipped;
-    let pct = if base > 0 { (done * 100) / base } else if total > 0 { 100 } else { 0 };
+    let pct = if base > 0 { (done * 200 + base) / (base * 2) } else if total > 0 { 100 } else { 0 };
     json!({ "total": total, "done": done, "skipped": skipped, "open": open, "pending": pending, "overdue": overdue, "pct": pct })
 }
 async fn progress(db: &PgPool, pid: i64) -> Value {
@@ -488,7 +516,7 @@ fn pct_of(p: &Value) -> i64 {
     let (total, done, skipped) = (vi(p, "item_total"), vi(p, "item_done"), vi(p, "item_skipped"));
     let base = total - skipped;
     if base > 0 {
-        (done * 100) / base
+        (done * 200 + base) / (base * 2)
     } else if total > 0 {
         100
     } else {
@@ -528,7 +556,7 @@ async fn id_param(p: &str, label: &str) -> Result<i64, Response> {
 }
 
 // ── META, CẤU HÌNH ───────────────────────────────────────────────────────────────────────────
-async fn meta(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
+async fn meta(State(st): State<AppState>, Staff(u): Staff) -> Out {
     let roles = all(&st.pg, "SELECT code, name FROM roles ORDER BY id", &[]).await;
     Ok(ok(json!({
         "kinds": map_of(KINDS), "owner_types": map_of(OWNER_TYPES), "item_status": map_of(ITEM_STATUS), "proc_status": map_of(PROC_STATUS), "item_kinds": map_of(ITEM_KINDS),
@@ -549,11 +577,11 @@ async fn default_template_id(db: &PgPool, kind: &str) -> Option<i64> {
     }
     one(db, "SELECT id FROM ob_templates WHERE kind = ? AND active = 1 AND deleted_at IS NULL ORDER BY id LIMIT 1", &[P::S(kind.into())]).await.map(|r| vi(&r, "id"))
 }
-async fn settings_get(State(st): State<AppState>, AuthUser(_u): AuthUser) -> Out {
+async fn settings_get(State(st): State<AppState>, Staff(_u): Staff) -> Out {
     let days: i64 = setting_get(&st.pg, "onboarding.probation_remind_days").await.and_then(|s| s.trim_matches('"').parse().ok()).filter(|d| *d > 0).unwrap_or(7);
     Ok(ok(json!({ "probation_remind_days": days, "default_onboard_template_id": default_template_id(&st.pg, "onboard").await })))
 }
-async fn settings_put(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn settings_put(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     if let Some(tid) = body_int(&b, "default_onboard_template_id") {
@@ -599,7 +627,7 @@ async fn run_probation_reminders(db: &PgPool) -> i64 {
     }
     sent
 }
-async fn probation_run(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
+async fn probation_run(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let sent = run_probation_reminders(&st.pg).await;
@@ -608,7 +636,7 @@ async fn probation_run(State(st): State<AppState>, AuthUser(u): AuthUser, h: Hea
 }
 
 // ── MẪU QUY TRÌNH ────────────────────────────────────────────────────────────────────────────
-async fn templates_list(State(st): State<AppState>, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+async fn templates_list(State(st): State<AppState>, Staff(u): Staff, Query(q): Query<HashMap<String, String>>) -> Out {
     let all_flag = q.get("all").map(String::as_str) == Some("1") && u.can(MANAGE);
     let mut w = vec!["t.deleted_at IS NULL".to_string()];
     let mut ps = vec![];
@@ -625,7 +653,7 @@ async fn templates_list(State(st): State<AppState>, AuthUser(u): AuthUser, Query
          FROM ob_templates t WHERE {} ORDER BY t.kind DESC, t.active DESC, t.id", w.join(" AND ")), &ps).await;
     Ok(ok(json!(rows)))
 }
-async fn templates_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn templates_create(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let Some(kind) = body_str(&b, "kind").filter(|k| !label_of(KINDS, k).is_empty()) else { return Err(bad("Loại quy trình là bắt buộc")) };
@@ -635,6 +663,7 @@ async fn templates_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: 
     let id = insert_id(&st.pg, "INSERT INTO ob_templates (kind, name, description, active, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         &[P::S(kind), P::S(name.clone()), desc.map_or(P::N, P::S), P::I(active as i64), P::I(u.id), P::S(now_ts()), P::S(now_ts())]).await.map_err(|e| e)?;
     audit(&st.pg, u.id, "onboarding.template.create", "ob_template", Some(id), &format!("Tạo mẫu quy trình: {name}")).await;
+    emit(&st, "onboarding.template.created", "ob_template", id, u.id);
     Ok(ok(json!({ "id": id })))
 }
 async fn load_tpl(db: &PgPool, tid: &str) -> Result<Value, Response> {
@@ -647,7 +676,7 @@ fn parse_arr(s: &str) -> Vec<Value> {
     }
     serde_json::from_str::<Value>(s).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default()
 }
-async fn template_get(State(st): State<AppState>, AuthUser(u): AuthUser, Path(tid): Path<String>) -> Out {
+async fn template_get(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>) -> Out {
     let t = load_tpl(&st.pg, &tid).await?;
     if vi(&t, "active") == 0 && !u.can(MANAGE) {
         return Err(nf("Không tìm thấy mẫu quy trình"));
@@ -666,14 +695,6 @@ async fn template_get(State(st): State<AppState>, AuthUser(u): AuthUser, Path(ti
     out.insert("items".into(), json!(items));
     Ok(ok(Value::Object(out)))
 }
-fn self_kinds_item(d: &mut serde_json::Map<String, Value>, prev_kind: &str) {
-    let kind = d.get("item_kind").and_then(|x| x.as_str()).map(String::from).unwrap_or_else(|| prev_kind.to_string());
-    if SELF_KINDS.contains(&kind.as_str()) {
-        d.insert("owner_type".into(), json!("employee"));
-        d.insert("owner_role".into(), Value::Null);
-        d.insert("owner_user_id".into(), Value::Null);
-    }
-}
 fn clean_form_fields(d: &Value) -> Option<Value> {
     let raw = d.get("form_fields")?.as_array()?;
     let allowed: std::collections::HashSet<&str> = DEFAULT_FORM_FIELDS.iter().copied().collect();
@@ -681,7 +702,7 @@ fn clean_form_fields(d: &Value) -> Option<Value> {
     let list: Vec<Value> = raw.iter().filter_map(|v| v.as_str()).filter(|k| allowed.contains(k) && seen.insert(k.to_string())).map(|k| json!(k)).collect();
     Some(if list.is_empty() { Value::Null } else { json!(serde_json::to_string(&list).unwrap_or_default()) })
 }
-async fn template_item_add(State(st): State<AppState>, AuthUser(u): AuthUser, Path(tid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn template_item_add(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let t = load_tpl(&st.pg, &tid).await?;
@@ -725,6 +746,7 @@ async fn template_item_add(State(st): State<AppState>, AuthUser(u): AuthUser, Pa
         &[P::I(vi(&t, "id")), P::I(max + 1), P::S(title.clone()), body_str(&b, "description").map_or(P::N, P::S), P::S(owner_type), owner_role.map_or(P::N, P::S), owner_user_id.map_or(P::N, P::I),
           P::I(due_days), P::I(require_approval as i64), P::S(item_kind), doc_url.map_or(P::N, P::S), val_p(form_fields), P::S(now_ts()), P::S(now_ts())]).await?;
     audit(&st.pg, u.id, "onboarding.template.item", "ob_template", Some(vi(&t, "id")), &format!("Thêm đầu mục mẫu: {title}")).await;
+    emit(&st, "onboarding.template.updated", "ob_template", vi(&t, "id"), u.id);
     Ok(ok(json!({ "id": id })))
 }
 async fn load_tpl_item(db: &PgPool, iid: &str) -> Result<Value, Response> {
@@ -733,7 +755,7 @@ async fn load_tpl_item(db: &PgPool, iid: &str) -> Result<Value, Response> {
     get_template(db, vi(&i, "template_id")).await.ok_or_else(|| nf("Không tìm thấy đầu mục"))?;
     Ok(i)
 }
-async fn template_item_put(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn template_item_put(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let i = load_tpl_item(&st.pg, &iid).await?;
@@ -769,34 +791,43 @@ async fn template_item_put(State(st): State<AppState>, AuthUser(u): AuthUser, Pa
           body_str(&b, "doc_url").map_or(P::N, P::S), val_p(clean_form_fields(&b).unwrap_or(if item_kind == "form" && vs(&i, "form_fields").is_empty() { json!(serde_json::to_string(DEFAULT_FORM_FIELDS).unwrap()) } else { i["form_fields"].clone() })),
           P::S(now_ts()), P::I(vi(&i, "id"))]).await?;
     audit(&st.pg, u.id, "onboarding.template.item", "ob_template", Some(vi(&i, "template_id")), &format!("Sửa đầu mục mẫu: {title}")).await;
+    emit(&st, "onboarding.template.updated", "ob_template", vi(&i, "template_id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-async fn template_item_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap) -> Out {
+async fn template_item_delete(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let i = load_tpl_item(&st.pg, &iid).await?;
     let _ = run(&st.pg, "UPDATE ob_template_items SET deleted_at = ? WHERE id = ?", &[P::S(now_ts()), P::I(vi(&i, "id"))]).await;
     audit(&st.pg, u.id, "onboarding.template.item", "ob_template", Some(vi(&i, "template_id")), &format!("Xóa đầu mục mẫu: {}", vs(&i, "title"))).await;
+    emit(&st, "onboarding.template.updated", "ob_template", vi(&i, "template_id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-async fn template_put(State(st): State<AppState>, AuthUser(u): AuthUser, Path(tid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn template_put(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let t = load_tpl(&st.pg, &tid).await?;
-    let _ = run(&st.pg, "UPDATE ob_templates SET name = COALESCE(?, name), description = COALESCE(?, description), active = COALESCE(?, active), updated_at = ? WHERE id = ?",
-        &[body_str(&b, "name"), body_str(&b, "description"), body_bool(&b, "active").map(|v| v.to_string())].into_iter().map(|o| o.map_or(P::N, P::S)).chain([P::S(now_ts()), P::I(vi(&t, "id"))]).collect::<Vec<_>>().as_slice()).await?;
+    if b.get("name").is_some() && body_str(&b, "name").is_none() {
+        return Err(bad("Tên mẫu là bắt buộc"));
+    }
+    let cut = |k: &str, n: usize| body_str(&b, k).map_or(P::N, |v| P::S(v.chars().take(n).collect()));
+    // description gửi chuỗi rỗng ⇒ xóa; không gửi ⇒ giữ nguyên
+    run(&st.pg, "UPDATE ob_templates SET name = COALESCE(?, name), description = CASE WHEN ? THEN ? ELSE description END, active = COALESCE(?, active), updated_at = ? WHERE id = ?",
+        &[cut("name", 200), P::I(b.get("description").is_some() as i64), cut("description", 3000), body_bool(&b, "active").map_or(P::N, |v| P::I(v as i64)), P::S(now_ts()), P::I(vi(&t, "id"))]).await?;
     audit(&st.pg, u.id, "onboarding.template.update", "ob_template", Some(vi(&t, "id")), &format!("Cập nhật mẫu quy trình: {}", vs(&t, "name"))).await;
+    emit(&st, "onboarding.template.updated", "ob_template", vi(&t, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-async fn template_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(tid): Path<String>, h: HeaderMap) -> Out {
+async fn template_delete(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let t = load_tpl(&st.pg, &tid).await?;
     let _ = run(&st.pg, "UPDATE ob_templates SET deleted_at = ?, updated_at = ? WHERE id = ?", &[P::S(now_ts()), P::S(now_ts()), P::I(vi(&t, "id"))]).await;
     audit(&st.pg, u.id, "onboarding.template.delete", "ob_template", Some(vi(&t, "id")), &format!("Xóa mẫu quy trình: {}", vs(&t, "name"))).await;
+    emit(&st, "onboarding.template.deleted", "ob_template", vi(&t, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-async fn template_copy(State(st): State<AppState>, AuthUser(u): AuthUser, Path(tid): Path<String>, h: HeaderMap) -> Out {
+async fn template_copy(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let t = load_tpl(&st.pg, &tid).await?;
@@ -813,9 +844,10 @@ async fn template_copy(State(st): State<AppState>, AuthUser(u): AuthUser, Path(t
               P::S(now_ts()), P::S(now_ts())]).await;
     }
     audit(&st.pg, u.id, "onboarding.template.copy", "ob_template", Some(nid), &format!("Sao chép mẫu quy trình: {}", vs(&t, "name"))).await;
+    emit(&st, "onboarding.template.created", "ob_template", nid, u.id);
     Ok(ok(json!({ "id": nid })))
 }
-async fn template_reorder(State(st): State<AppState>, AuthUser(u): AuthUser, Path(tid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn template_reorder(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let t = load_tpl(&st.pg, &tid).await?;
@@ -827,7 +859,7 @@ async fn template_reorder(State(st): State<AppState>, AuthUser(u): AuthUser, Pat
     }
     Ok(ok(json!({ "ok": true })))
 }
-async fn template_preview(State(st): State<AppState>, AuthUser(u): AuthUser, Path(tid): Path<String>, Query(q): Query<HashMap<String, String>>, h: HeaderMap) -> Out {
+async fn template_preview(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>, Query(q): Query<HashMap<String, String>>, h: HeaderMap) -> Out {
     let _ = &h;
     need_manage(&u)?;
     let t = load_tpl(&st.pg, &tid).await?;
@@ -879,15 +911,27 @@ fn list_query(u: &User, q: &HashMap<String, String>) -> (String, Vec<P>) {
     }
     (w.join(" AND "), ps)
 }
-async fn processes_list(State(st): State<AppState>, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+async fn processes_list(State(st): State<AppState>, Staff(u): Staff, Query(q): Query<HashMap<String, String>>) -> Out {
     let (w, ps) = list_query(&u, &q);
     let mut all_ps = vec![P::S(today())];
     all_ps.extend(ps);
     let rows = all(&st.pg, &format!("{PROC_LIST_SQL}{w} ORDER BY CASE p.status WHEN 'active' THEN 0 WHEN 'done' THEN 1 ELSE 2 END, p.start_date DESC, p.id DESC LIMIT 500"), &all_ps).await;
     let rows: Vec<Value> = rows.into_iter().map(|p| { let mut o = p.as_object().cloned().unwrap_or_default(); o.insert("pct".into(), json!(pct_of(&p))); Value::Object(o) }).collect();
+    if q.get("format").map(String::as_str) == Some("csv") {
+        return Ok(processes_csv(&rows));
+    }
     Ok(ok(json!(rows)))
 }
-async fn counts(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
+fn processes_csv(rows: &[Value]) -> Response {
+    let header = ["Mã", "Loại", "Nhân sự", "Phòng", "Mẫu quy trình", "Ngày bắt đầu", "Hạn dự kiến", "Số đầu mục", "Hoàn thành", "Bỏ qua", "Quá hạn", "Tiến độ (%)", "Trạng thái", "Ngày hoàn thành", "Hết thử việc"];
+    let n = |p: &Value, k: &str| vi(p, k).to_string();
+    let data = rows.iter().map(|p| vec![
+        n(p, "id"), label_of(KINDS, &vs(p, "kind")).to_string(), vs(p, "employee_name"), vs(p, "department_name"), vs(p, "template_name"), vs(p, "start_date"), vs(p, "end_date"),
+        n(p, "item_total"), n(p, "item_done"), n(p, "item_skipped"), n(p, "item_overdue"), n(p, "pct"), label_of(PROC_STATUS, &vs(p, "status")).to_string(), vs(p, "completed_at"), vs(p, "probation_end"),
+    ]).collect();
+    csv_response("hoi-nhap-nghi-viec.csv", &header, data)
+}
+async fn counts(State(st): State<AppState>, Staff(u): Staff) -> Out {
     let mut out = serde_json::Map::new();
     for (key, scope) in [("all", ""), ("mine", "mine"), ("me", "me"), ("team", "team")] {
         let mut q = HashMap::new();
@@ -978,9 +1022,10 @@ async fn start_process(st: &AppState, u: &User, b: &Value) -> Result<Value, Resp
         &if kind == "onboard" { format!("Bắt đầu quy trình hội nhập: {}", vs(&emp, "full_name")) } else { format!("Bắt đầu quy trình nghỉ việc, chuyển công tác: {}", vs(&emp, "full_name")) },
         &format!("Ngày bắt đầu {}, {} đầu mục", fmt_d(&start_date), items.len()), &format!("/onboarding/{pid}"), Some(u.id)).await;
     audit(&st.pg, u.id, "onboarding.process.create", "ob_process", Some(pid), &format!("Khởi tạo {}: {}", label_of(KINDS, &kind).to_lowercase(), vs(&emp, "full_name"))).await;
+    emit(st, "onboarding.process.created", "ob_process", pid, u.id);
     Ok(json!({ "id": pid, "items": items.len(), "tasks": task_count }))
 }
-async fn processes_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn processes_create(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     Ok(ok(start_process(&st, &u, &b).await?))
@@ -993,7 +1038,7 @@ async fn load_process(db: &PgPool, u: &User, id: &str) -> Result<Value, Response
     }
     Ok(p)
 }
-async fn process_get(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
+async fn process_get(State(st): State<AppState>, Staff(u): Staff, Path(id): Path<String>) -> Out {
     let p = load_process(&st.pg, &u, &id).await?;
     reconcile(&st.pg, vi(&p, "id")).await;
     let p = get_process(&st.pg, vi(&p, "id")).await.unwrap();
@@ -1016,7 +1061,13 @@ async fn process_get(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
         o.insert("form_fields".into(), json!(parse_arr(&vs(&i, "form_fields"))));
         o.insert("active_task".into(), json!(active_task));
         o.insert("overdue".into(), json!(is_open && vs(&i, "due_date") < td));
-        o.insert("docs".into(), json!([]));
+        let docs = if vs(&i, "item_kind") == "read_ack" && vi(&i, "template_item_id") != 0 {
+            all(&st.pg, "SELECT f.id, f.original_name, f.mime, f.size, f.created_at, f.uploaded_by, up.full_name AS uploaded_by_name FROM files f LEFT JOIN users up ON up.id = f.uploaded_by \
+                WHERE f.entity = 'ob_template_item' AND f.entity_id = ? AND f.deleted_at IS NULL ORDER BY f.id", &[P::I(vi(&i, "template_item_id"))]).await
+        } else {
+            vec![]
+        };
+        o.insert("docs".into(), json!(docs));
         o.insert("change_request".into(), Value::Null);
         o.insert("can".into(), json!({
             "done": is_open && !active_task && vs(&p, "status") == "active" && (manage || (is_owner && !self_kind)),
@@ -1039,33 +1090,36 @@ async fn process_get(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     out.insert("has_tasks".into(), json!(true));
     Ok(ok(Value::Object(out)))
 }
-async fn process_put(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn process_put(State(st): State<AppState>, Staff(u): Staff, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let p = load_process(&st.pg, &u, &id).await?;
     if !can_manage_process(&u, &p) {
         return Err(fb("Chỉ người quản lý quy trình được sửa"));
     }
-    let note = body_str(&b, "note");
+    let note_set = b.get("note").is_some();
+    let probation_set = b.get("probation_end").is_some();
+    let note = body_str(&b, "note").map(|s| s.chars().take(3000).collect::<String>());
     let probation = body_str(&b, "probation_end");
     if let Some(pr) = &probation {
-        if *pr < vs(&p, "start_date") {
+        if !is_date(pr) || *pr < vs(&p, "start_date") {
             return Err(bad("Ngày hết thử việc phải sau ngày bắt đầu"));
         }
     }
-    let _ = run(&st.pg, "UPDATE ob_processes SET note = COALESCE(?, note), probation_end = ?, updated_at = ? WHERE id = ?",
-        &[note.clone().map_or(P::N, P::S), probation.clone().map_or(P::N, P::S), P::S(now_ts()), P::I(vi(&p, "id"))]).await?;
+    run(&st.pg, "UPDATE ob_processes SET note = CASE WHEN ? THEN ? ELSE note END, probation_end = CASE WHEN ? THEN ? ELSE probation_end END, updated_at = ? WHERE id = ?",
+        &[P::I(note_set as i64), note.map_or(P::N, P::S), P::I(probation_set as i64), probation.clone().map_or(P::N, P::S), P::S(now_ts()), P::I(vi(&p, "id"))]).await?;
     let mut parts = vec![];
-    if note.is_some() {
+    if note_set {
         parts.push("cập nhật ghi chú quy trình".to_string());
     }
-    if let Some(pr) = &probation {
-        parts.push(format!("đặt ngày hết thử việc {}", if pr.is_empty() { "(bỏ trống)".into() } else { fmt_d(pr) }));
+    if probation_set {
+        parts.push(format!("đặt ngày hết thử việc {}", probation.as_deref().map_or_else(|| "(bỏ trống)".to_string(), fmt_d)));
     }
     hist(&st.pg, vi(&p, "id"), Some(u.id), "update", &if parts.is_empty() { "cập nhật quy trình".into() } else { parts.join(", ") }).await;
     audit(&st.pg, u.id, "onboarding.process.update", "ob_process", Some(vi(&p, "id")), &format!("Cập nhật quy trình #{}", vi(&p, "id"))).await;
+    emit(&st, "onboarding.process.updated", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-async fn process_cancel(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn process_cancel(State(st): State<AppState>, Staff(u): Staff, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let p = load_process(&st.pg, &u, &id).await?;
     if !can_manage_process(&u, &p) {
@@ -1097,9 +1151,10 @@ async fn process_cancel(State(st): State<AppState>, AuthUser(u): AuthUser, Path(
     notify(&st.pg, &watchers(&st.pg, vi(&p, "id")).await, "onboarding.cancel",
         &format!("Đã hủy quy trình {}: {}", label_of(KINDS, &vs(&p, "kind")).to_lowercase(), name_of(&st.pg, Some(vi(&p, "employee_id"))).await), &reason, &format!("/onboarding/{}", vi(&p, "id")), Some(u.id)).await;
     audit(&st.pg, u.id, "onboarding.process.cancel", "ob_process", Some(vi(&p, "id")), &format!("Hủy quy trình #{}", vi(&p, "id"))).await;
+    emit(&st, "onboarding.process.cancelled", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true, "open_tasks": open_tasks, "cancelled_tasks": cancelled })))
 }
-async fn process_item_add(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn process_item_add(State(st): State<AppState>, Staff(u): Staff, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let p = load_process(&st.pg, &u, &id).await?;
     if !can_manage_process(&u, &p) || vs(&p, "status") != "active" {
@@ -1130,14 +1185,15 @@ async fn process_item_add(State(st): State<AppState>, AuthUser(u): AuthUser, Pat
     if due > vs(&p, "end_date") {
         let _ = run(&st.pg, "UPDATE ob_processes SET end_date = ?, updated_at = ? WHERE id = ?", &[P::S(due.clone()), P::S(now_ts()), P::I(vi(&p, "id"))]).await;
     }
-    hist(&st.pg, vi(&p, "id"), Some(u.id), "item.add", &format!("thêm đầu mục “{title}”{}", owner_id.map_or(String::new(), |o| format!(", giao {}", name_of_sync(&st, o))))).await;
+    let assigned = match owner_id {
+        Some(o) => format!(", giao {}", name_of(&st.pg, Some(o)).await),
+        None => String::new(),
+    };
+    hist(&st.pg, vi(&p, "id"), Some(u.id), "item.add", &format!("thêm đầu mục “{title}”{assigned}")).await;
     audit(&st.pg, u.id, "onboarding.item.add", "ob_process", Some(vi(&p, "id")), &format!("Thêm đầu mục: {title}")).await;
+    emit(&st, "onboarding.item.created", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "id": iid })))
 }
-fn name_of_sync(_st: &AppState, _o: i64) -> String {
-    String::new() // tên thật đã có trong câu thông báo khác; giữ log ngắn để tránh await lồng trong format!
-}
-
 // ── ĐẦU MỤC ──────────────────────────────────────────────────────────────────────────────────
 async fn load_item(db: &PgPool, u: &User, iid: &str) -> Result<(Value, Value), Response> {
     let id = id_param(iid, "đầu mục").await?;
@@ -1149,12 +1205,15 @@ async fn load_item(db: &PgPool, u: &User, iid: &str) -> Result<(Value, Value), R
     }
     Ok((i, p))
 }
-async fn item_put(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn item_put(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (i, p) = load_item(&st.pg, &u, &iid).await?;
     let manage = can_manage_process(&u, &p);
     let owner_set = b.get("owner_id").is_some();
     let due_set = body_str(&b, "due_date");
+    if due_set.as_ref().is_some_and(|d| !is_date(d)) {
+        return Err(bad("Hạn không hợp lệ"));
+    }
     if !manage && (owner_set || due_set.is_some()) {
         return Err(fb("Chỉ người quản lý quy trình được giao lại hoặc đổi hạn"));
     }
@@ -1215,9 +1274,10 @@ async fn item_put(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): 
         hist(&st.pg, vi(&p, "id"), Some(u.id), "item.update", &format!("cập nhật đầu mục “{}”: {}", vs(&i, "title"), parts.join(", "))).await;
     }
     audit(&st.pg, u.id, "onboarding.item.update", "ob_process", Some(vi(&p, "id")), &format!("Cập nhật đầu mục: {}", vs(&i, "title"))).await;
+    emit(&st, "onboarding.item.updated", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true, "task_id": task_id })))
 }
-async fn item_done(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn item_done(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (i, p) = load_item(&st.pg, &u, &iid).await?;
     if vs(&p, "status") != "active" {
@@ -1239,9 +1299,10 @@ async fn item_done(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid):
     hist(&st.pg, vi(&p, "id"), Some(u.id), "item.done", &format!("xác nhận hoàn thành đầu mục “{}”{}", vs(&i, "title"), note.map_or(String::new(), |n| format!(": {n}")))).await;
     refresh_process(&st.pg, vi(&p, "id"), Some(u.id)).await;
     audit(&st.pg, u.id, "onboarding.item.done", "ob_process", Some(vi(&p, "id")), &format!("Hoàn thành đầu mục: {}", vs(&i, "title"))).await;
+    emit(&st, "onboarding.item.done", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-async fn item_skip(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn item_skip(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (i, p) = load_item(&st.pg, &u, &iid).await?;
     if !can_manage_process(&u, &p) {
@@ -1259,9 +1320,10 @@ async fn item_skip(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid):
     hist(&st.pg, vi(&p, "id"), Some(u.id), "item.skip", &format!("bỏ qua đầu mục “{}”: {reason}", vs(&i, "title"))).await;
     refresh_process(&st.pg, vi(&p, "id"), Some(u.id)).await;
     audit(&st.pg, u.id, "onboarding.item.skip", "ob_process", Some(vi(&p, "id")), &format!("Bỏ qua đầu mục: {}", vs(&i, "title"))).await;
+    emit(&st, "onboarding.item.skipped", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-async fn item_reopen(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap) -> Out {
+async fn item_reopen(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let (i, p) = load_item(&st.pg, &u, &iid).await?;
     if !can_manage_process(&u, &p) {
@@ -1287,6 +1349,7 @@ async fn item_reopen(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid
     hist(&st.pg, vi(&p, "id"), Some(u.id), "item.reopen", &format!("mở lại đầu mục “{}”", vs(&i, "title"))).await;
     refresh_process(&st.pg, vi(&p, "id"), Some(u.id)).await;
     audit(&st.pg, u.id, "onboarding.item.reopen", "ob_process", Some(vi(&p, "id")), &format!("Mở lại đầu mục: {}", vs(&i, "title"))).await;
+    emit(&st, "onboarding.item.reopened", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
 
@@ -1304,7 +1367,7 @@ async fn load_self_item(db: &PgPool, u: &User, iid: &str) -> Result<(Value, Valu
     }
     Ok((i, p))
 }
-async fn item_start(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap) -> Out {
+async fn item_start(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let (i, p) = load_self_item(&st.pg, &u, &iid).await?;
     if vs(&i, "status") == "pending" {
@@ -1313,7 +1376,7 @@ async fn item_start(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid)
     }
     Ok(ok(json!({ "ok": true })))
 }
-async fn item_ack(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn item_ack(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (i, p) = load_self_item(&st.pg, &u, &iid).await?;
     if vs(&i, "item_kind") != "read_ack" {
@@ -1329,23 +1392,60 @@ async fn item_ack(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): 
     hist(&st.pg, vi(&p, "id"), Some(u.id), "item.ack", &format!("xác nhận đã đọc, nắm nội dung: “{}”", vs(&i, "title"))).await;
     refresh_process(&st.pg, vi(&p, "id"), Some(u.id)).await;
     audit(&st.pg, u.id, "onboarding.item.ack", "ob_process", Some(vi(&p, "id")), &format!("Xác nhận đã đọc: {}", vs(&i, "title"))).await;
+    emit(&st, "onboarding.item.done", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
 /// Biểu mẫu thông tin cá nhân — TODO(hrm-form): HRM Rust chưa có `createChangeRequest`/`profileRow`.
-async fn item_form_get(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>) -> Out {
+async fn item_form_get(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>) -> Out {
     let (i, _p) = load_self_item(&st.pg, &u, &iid).await?;
     if vs(&i, "item_kind") != "form" {
         return Err(bad("Đầu mục không phải biểu mẫu"));
     }
     Err(bad("Module Hồ sơ nhân sự chưa sẵn sàng (TODO(hrm-form): chưa nối createChangeRequest)"))
 }
-async fn item_form_post(State(st): State<AppState>, AuthUser(u): AuthUser, Path(iid): Path<String>, h: HeaderMap) -> Out {
+async fn item_form_post(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let (i, _p) = load_self_item(&st.pg, &u, &iid).await?;
     if vs(&i, "item_kind") != "form" {
         return Err(bad("Đầu mục không phải biểu mẫu"));
     }
     Err(bad("Module Hồ sơ nhân sự chưa sẵn sàng (TODO(hrm-form): chưa nối createChangeRequest)"))
+}
+
+/// Bộ luật per-object cho tệp/bình luận. Nền đăng ký trong `main.rs`: `for (n, e) in onboarding::entities(pg.clone()) { registry.register(n, e); }`.
+pub fn entities(db: PgPool) -> Vec<(&'static str, std::sync::Arc<dyn EntityAccess>)> {
+    vec![
+        ("ob_process", std::sync::Arc::new(ProcessEntity(db.clone()))),
+        ("ob_template_item", std::sync::Arc::new(TemplateItemEntity(db))),
+    ]
+}
+pub struct ProcessEntity(PgPool);
+#[async_trait::async_trait]
+impl EntityAccess for ProcessEntity {
+    async fn can_view(&self, u: &User, id: i64) -> bool {
+        match get_process(&self.0, id).await {
+            Some(p) => can_view(&self.0, u, &p).await,
+            None => false,
+        }
+    }
+    async fn can_attach(&self, u: &User, id: i64) -> bool {
+        get_process(&self.0, id).await.is_some_and(|p| can_manage_process(u, &p) || vi(&p, "employee_id") == u.id)
+    }
+}
+pub struct TemplateItemEntity(PgPool);
+#[async_trait::async_trait]
+impl EntityAccess for TemplateItemEntity {
+    /// Người quản lý mẫu, hoặc người liên quan đến một quy trình tạo từ đầu mục mẫu này.
+    async fn can_view(&self, u: &User, id: i64) -> bool {
+        u.can(MANAGE) || count(&self.0, "SELECT 1 FROM ob_items i JOIN ob_processes p ON p.id = i.process_id WHERE i.template_item_id = ? AND p.deleted_at IS NULL \
+            AND (p.employee_id = ? OR i.owner_id = ? OR p.manager_id = ? OR p.created_by = ?)", &[P::I(id), P::I(u.id), P::I(u.id), P::I(u.id), P::I(u.id)]).await > 0
+    }
+    async fn can_comment(&self, _u: &User, _id: i64) -> bool {
+        false
+    }
+    async fn can_attach(&self, u: &User, id: i64) -> bool {
+        u.can(MANAGE) && count(&self.0, "SELECT 1 FROM ob_template_items WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await > 0
+    }
 }
 
 /// Quyền + gán mặc định theo vai trò (`roleDefaults` của Node: hr → manage).

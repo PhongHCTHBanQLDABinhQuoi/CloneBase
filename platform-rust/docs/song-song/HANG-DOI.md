@@ -84,6 +84,9 @@
 > **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
+> - **[~] onboarding (14/12, nhánh `module/onboarding`):** parity tuyến 30/30 + CSV + events + contract 42/0 (Node và qua cổng), tuyến sạch.
+>   `[~ treo: chờ hrm.rs công khai hàm tạo đề xuất]` biểu mẫu cá nhân — **chưa nên bật PORTED_MODULES**. Việc Nền: `docs/MODULE-ONBOARDING.md`.
+>
 > ### → LANE C (Antigravity) — PHASE 2 STEP 4 (hoàn thiện 29 view)
 > Nối API thật cho module backend đã live (bỏ dữ liệu mẫu khi có thật), đồng bộ skeleton/empty/error/retry,
 > responsive 375/768/1024/1440, dark mode, a11y cho cả 29 view. Nhánh `frontend/vue-ui`, build `.\build.ps1 ui`
