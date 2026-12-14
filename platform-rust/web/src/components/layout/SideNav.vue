@@ -188,7 +188,7 @@ const filteredGroups = computed(() => {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #64748b;
+  color: #94a3b8;
   padding: 12px 10px 4px;
   font-weight: 700;
 }

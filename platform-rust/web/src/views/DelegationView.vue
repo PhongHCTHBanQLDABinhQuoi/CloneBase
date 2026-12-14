@@ -44,7 +44,10 @@
       description="Tạo ủy quyền tạm thời khi đi công tác hoặc nghỉ phép."
     >
       <template #action>
-        <BaseButton size="sm" @click="openCreate">Tạo ủy quyền</BaseButton>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+          <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+          <BaseButton size="sm" @click="openCreate">Tạo ủy quyền</BaseButton>
+        </div>
       </template>
     </EmptyState>
 
@@ -215,6 +218,10 @@ function formatDate(s) {
   if (!s) return '—';
   const p = String(s).slice(0, 10).split('-');
   return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s;
+}
+function resetFilters() {
+  search.value = '';
+  statusFilter.value = 'all';
 }
 
 function loadSample() {

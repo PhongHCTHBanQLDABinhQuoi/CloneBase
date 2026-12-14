@@ -61,11 +61,15 @@
           </header>
 
           <div class="msg-scroll">
-            <SkeletonBlock v-if="msgLoading" :count="3" :height="48" />
+            <div v-if="msgError" class="error-banner" role="alert" style="margin-bottom: 12px">
+              <span><strong>Không tải được tin nhắn:</strong> {{ msgError }}</span>
+              <BaseButton variant="secondary" size="sm" @click="selectConv(activeConv)">Thử lại</BaseButton>
+            </div>
+            <SkeletonBlock v-else-if="msgLoading" :count="3" :height="48" />
             <div v-else-if="messages.length" class="msg-list">
-              <div v-for="m in messages" :key="m.id" :class="['msg-bubble', { mine: m.is_mine }]">
+              <div v-for="m in messages" :key="m.id" :class="['msg-bubble', { mine: m.is_mine || (auth.user?.id && m.sender_id === auth.user.id) }]">
                 <div class="msg-who">
-                  <b>{{ m.sender_name || 'Thành viên' }}</b>
+                  <b>{{ m.sender_name || m.user_name || 'Thành viên' }}</b>
                   <span class="mono">{{ String(m.created_at || '').slice(11, 16) }}</span>
                 </div>
                 <div class="msg-body">{{ m.body || m.content }}</div>
@@ -109,6 +113,7 @@ const loadError = ref('');
 const conversations = ref([]);
 const activeConv = ref(null);
 const msgLoading = ref(false);
+const msgError = ref('');
 const messages = ref([]);
 const draft = ref('');
 const sending = ref(false);
@@ -158,12 +163,14 @@ async function selectConv(c) {
     return;
   }
   msgLoading.value = true;
+  msgError.value = '';
   try {
     const res = await api.get(`/api/chat/conversations/${c.id}/messages`);
     messages.value = Array.isArray(res) ? res : (res?.messages || res?.items || []);
     c.unread_count = 0;
     api.post(`/api/chat/conversations/${c.id}/read`, {}).catch(() => {});
-  } catch {
+  } catch (e) {
+    msgError.value = e?.message || 'Lỗi tải lịch sử tin nhắn';
     messages.value = [];
   } finally {
     msgLoading.value = false;
@@ -253,7 +260,7 @@ onMounted(loadConversations);
 .unread-dot { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill); background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .chat-main-pane { display: flex; flex-direction: column; min-height: 0; }
 .chat-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-.back-btn { display: none; width: 36px; height: 36px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); place-items: center; }
+.back-btn { display: none; width: 40px; height: 40px; cursor: pointer; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); place-items: center; }
 .msg-scroll { flex: 1; overflow-y: auto; padding: 16px; }
 .msg-list { display: flex; flex-direction: column; gap: 10px; }
 .msg-bubble { max-width: 78%; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }

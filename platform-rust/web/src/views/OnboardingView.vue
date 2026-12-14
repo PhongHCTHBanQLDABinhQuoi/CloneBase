@@ -10,7 +10,7 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="openCreate">
+        <BaseButton v-if="canManageOb" @click="openCreate">
           <AppIcon name="plus" :size="16" />
           <span>Khởi tạo hội nhập</span>
         </BaseButton>
@@ -46,7 +46,7 @@
       <template #action>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
           <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
-          <BaseButton size="sm" @click="openCreate">Khởi tạo hội nhập</BaseButton>
+          <BaseButton v-if="canManageOb" size="sm" @click="openCreate">Khởi tạo hội nhập</BaseButton>
         </div>
       </template>
     </EmptyState>
@@ -185,6 +185,12 @@ const processes = ref([]);
 const templates = ref([]);
 const counts = ref({});
 const users = ref([]);
+const metaCanManage = ref(null);
+const canManageOb = computed(() => {
+  if (auth.previewMode) return true;
+  if (typeof metaCanManage.value === 'boolean') return metaCanManage.value;
+  return auth.hasPerm('onboarding.manage');
+});
 
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
@@ -309,6 +315,7 @@ async function loadAll() {
     return;
   }
   api.get('/api/onboarding/counts').then((c) => { if (c) counts.value = c; }).catch(() => {});
+  api.get('/api/onboarding/meta').then((m) => { if (typeof m?.can_manage === 'boolean') metaCanManage.value = m.can_manage; }).catch(() => {});
   api.get('/api/onboarding/templates').then((t) => { templates.value = Array.isArray(t) ? t : (t?.items || []); }).catch(() => {});
   await loadTab();
 }

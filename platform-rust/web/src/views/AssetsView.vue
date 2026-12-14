@@ -44,7 +44,10 @@
       description="Khai báo tài sản mới hoặc chuyển mục để xem danh sách điều chuyển, kiểm kê."
     >
       <template #action>
-        <BaseButton size="sm" @click="createOpen = true">Khai báo tài sản</BaseButton>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+          <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+          <BaseButton size="sm" @click="createOpen = true">Khai báo tài sản</BaseButton>
+        </div>
       </template>
     </EmptyState>
 
@@ -204,6 +207,10 @@ function statusLabel(s) {
 }
 function statusTone(s) {
   return ({ in_use: 'done', active: 'done', completed: 'done', in_stock: 'info', maintenance: 'warn', pending: 'review', disposed: 'cancelled' })[s] || 'done';
+}
+function resetFilters() {
+  search.value = '';
+  statusFilter.value = 'all';
 }
 
 function loadSample() {

@@ -48,11 +48,14 @@
       <EmptyState
         v-else-if="!filteredTables.length"
         icon="table"
-        title="Chưa có bảng dữ liệu nào"
+        :title="search ? 'Không tìm thấy bảng dữ liệu phù hợp' : 'Chưa có bảng dữ liệu nào'"
         description="Tạo bảng dữ liệu mới để tổ chức sổ theo dõi chuyên môn."
       >
         <template #action>
-          <BaseButton size="sm" @click="createOpen = true">Tạo bảng mới</BaseButton>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+            <BaseButton v-if="search" variant="secondary" size="sm" @click="search = ''">Xóa tìm kiếm</BaseButton>
+            <BaseButton size="sm" @click="createOpen = true">Tạo bảng mới</BaseButton>
+          </div>
         </template>
       </EmptyState>
 

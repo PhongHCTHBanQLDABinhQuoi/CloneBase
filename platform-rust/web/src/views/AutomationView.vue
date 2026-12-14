@@ -84,7 +84,8 @@
         </div>
       </template>
 
-      <div v-if="detail" class="kv-list">
+      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
+      <div v-else-if="detail" class="kv-list">
         <div class="kv"><span class="kv-k">Sự kiện</span><span class="kv-v mono">{{ detail.event || detail.trigger_event || '—' }}</span></div>
         <div v-if="detail.description" class="kv"><span class="kv-k">Mô tả</span><span class="kv-v">{{ detail.description }}</span></div>
         <div v-if="detail.actions?.length" class="kv"><span class="kv-k">Số hành động</span><span class="kv-v tabular">{{ detail.actions.length }} bước</span></div>
@@ -165,6 +166,7 @@ const templates = ref([]);
 const metaEvents = ref([]);
 
 const drawerOpen = ref(false);
+const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
 
@@ -291,10 +293,13 @@ async function openDetail(row) {
   detail.value = row;
   drawerOpen.value = true;
   if (auth.previewMode || activeTab.value !== 'rules') return;
+  detailLoading.value = true;
   try {
     detail.value = await api.get(`/api/automation/rules/${row.id}`);
   } catch {
     detail.value = row;
+  } finally {
+    detailLoading.value = false;
   }
 }
 

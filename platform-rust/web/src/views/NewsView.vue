@@ -27,7 +27,11 @@
     <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục bảng tin" />
 
     <template v-if="activeTab === 'cats'">
-      <SkeletonBlock v-if="loading" :count="3" :height="54" />
+      <div v-if="loadError" class="error-banner" role="alert" style="margin-bottom: 16px">
+        <span><strong>Không tải được chuyên mục:</strong> {{ loadError }}</span>
+        <BaseButton variant="secondary" size="sm" @click="loadAll">Thử lại</BaseButton>
+      </div>
+      <SkeletonBlock v-else-if="loading" :count="3" :height="54" />
       <EmptyState v-else-if="!categories.length" icon="list" title="Chưa có chuyên mục nào" description="Chuyên mục giúp phân loại thông báo toàn cơ quan." />
       <DataTable v-else :columns="catCols" :rows="categories" :clickable="false">
         <template #cell-status="{ value }">
@@ -55,7 +59,10 @@
         description="Đăng thông báo mới hoặc đổi bộ lọc tìm kiếm."
       >
         <template #action>
-          <BaseButton size="sm" @click="createOpen = true">Đăng bài mới</BaseButton>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+            <BaseButton v-if="search || catFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+            <BaseButton size="sm" @click="createOpen = true">Đăng bài mới</BaseButton>
+          </div>
         </template>
       </EmptyState>
 
@@ -64,10 +71,10 @@
           <div class="cell-primary">{{ row.title }}</div>
           <div class="faint cell-sub">{{ row.category_name || 'Thông báo chung' }} · {{ row.author_name || 'Nội bộ' }}</div>
         </template>
-        <template #cell-created_at="{ value }"><span class="mono">{{ formatDate(value) }}</span></template>
+        <template #cell-created_at="{ row }"><span class="mono">{{ formatDate(row.publish_at || row.created_at) }}</span></template>
         <template #cell-status="{ row }">
           <div style="display: flex; gap: 6px; flex-wrap: wrap">
-            <StatusChip v-if="row.is_pinned" tone="accent">Ghim</StatusChip>
+            <StatusChip v-if="row.pinned ?? row.is_pinned" tone="accent">Ghim</StatusChip>
             <StatusChip v-if="row.is_read" tone="done">Đã đọc</StatusChip>
             <StatusChip v-else tone="review">Chưa đọc</StatusChip>
           </div>
@@ -80,15 +87,15 @@
         <div>
           <h3 style="font-size: 17px; font-weight: 700; margin: 0">{{ detail?.title || 'Chi tiết bản tin' }}</h3>
           <div v-if="detail" style="display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap">
-            <span class="faint">{{ detail.author_name || 'Nội bộ' }} · {{ formatDate(detail.created_at) }}</span>
-            <StatusChip v-if="detail.is_pinned" tone="accent">Ghim</StatusChip>
+            <span class="faint">{{ detail.author_name || 'Nội bộ' }} · {{ formatDate(detail.publish_at || detail.created_at) }}</span>
+            <StatusChip v-if="detail.pinned ?? detail.is_pinned" tone="accent">Ghim</StatusChip>
           </div>
         </div>
       </template>
 
       <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
       <div v-else-if="detail">
-        <p class="news-body">{{ detail.content || detail.summary || 'Không có nội dung chi tiết.' }}</p>
+        <p class="news-body">{{ detail.body || detail.content || detail.summary || 'Không có nội dung chi tiết.' }}</p>
         <div class="news-stats">
           <StatusChip tone="info">{{ detail.like_count || 0 }} lượt thích</StatusChip>
           <StatusChip :tone="detail.is_read ? 'done' : 'todo'">{{ detail.is_read ? 'Bạn đã xác nhận đọc' : 'Chưa xác nhận đọc' }}</StatusChip>
@@ -104,11 +111,11 @@
             <AppIcon name="check" :size="15" />
             <span>Xác nhận đã đọc</span>
           </BaseButton>
-          <BaseButton v-if="detail.perm?.manage && activeTab !== 'trash'" variant="secondary" size="sm" :loading="acting" @click="pinPost">
+          <BaseButton v-if="(detail.can_edit || detail.perm?.manage) && activeTab !== 'trash'" variant="secondary" size="sm" :loading="acting" @click="pinPost">
             <AppIcon name="pin" :size="15" />
-            <span>{{ detail.is_pinned ? 'Bỏ ghim' : 'Ghim tin' }}</span>
+            <span>{{ (detail.pinned ?? detail.is_pinned) ? 'Bỏ ghim' : 'Ghim tin' }}</span>
           </BaseButton>
-          <BaseButton v-if="detail.perm?.manage && activeTab === 'trash'" variant="ok" size="sm" :loading="acting" @click="restorePost">
+          <BaseButton v-if="(detail.can_edit || detail.perm?.manage) && activeTab === 'trash'" variant="ok" size="sm" :loading="acting" @click="restorePost">
             <span>Khôi phục</span>
           </BaseButton>
         </template>
@@ -204,15 +211,20 @@ const catFilterOptions = computed(() => [
 const filteredPosts = computed(() => {
   const q = search.value.trim().toLowerCase();
   return posts.value.filter((p) => {
-    if (activeTab.value === 'pinned' && !p.is_pinned) return false;
+    if (activeTab.value === 'pinned' && !(p.pinned ?? p.is_pinned)) return false;
     if (catFilter.value !== 'all' && p.category_id !== catFilter.value) return false;
     if (!q) return true;
-    return `${p.title || ''} ${p.author_name || ''} ${p.content || ''}`.toLowerCase().includes(q);
+    return `${p.title || ''} ${p.author_name || ''} ${p.body || p.content || ''}`.toLowerCase().includes(q);
   });
 });
 
-const pinnedCount = computed(() => posts.value.filter((p) => p.is_pinned).length);
+const pinnedCount = computed(() => posts.value.filter((p) => p.pinned ?? p.is_pinned).length);
 const readCount = computed(() => posts.value.filter((p) => p.is_read).length);
+
+function resetFilters() {
+  search.value = '';
+  catFilter.value = 'all';
+}
 
 function formatDate(s) {
   if (!s) return '—';
@@ -336,7 +348,7 @@ async function submitCreate() {
   if (!form.title.trim() || !form.content.trim()) return;
   creating.value = true;
   try {
-    await api.post('/api/news', { ...form });
+    await api.post('/api/news', { title: form.title.trim(), category_id: form.category_id || undefined, body: form.content.trim() });
     toast.push('Đã đăng bài mới', 'ok');
     createOpen.value = false;
     form.title = '';

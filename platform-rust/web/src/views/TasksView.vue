@@ -27,7 +27,11 @@
     <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục công việc" />
 
     <template v-if="activeTab === 'projects'">
-      <SkeletonBlock v-if="loading" :count="3" :height="58" />
+      <div v-if="loadError" class="error-banner" role="alert" style="margin-bottom: 16px">
+        <span><strong>Không tải được danh sách dự án:</strong> {{ loadError }}</span>
+        <BaseButton variant="secondary" size="sm" @click="loadAll">Thử lại</BaseButton>
+      </div>
+      <SkeletonBlock v-else-if="loading" :count="3" :height="58" />
       <EmptyState v-else-if="!projects.length" icon="kanban" title="Chưa có dự án nào" description="Tạo dự án để gom nhóm các đầu việc chuyên môn." />
       <DataTable v-else :columns="projCols" :rows="projects" :clickable="false">
         <template #cell-status="{ value }">
@@ -55,7 +59,10 @@
         description="Tạo đầu việc mới hoặc thay đổi bộ lọc trạng thái."
       >
         <template #action>
-          <BaseButton size="sm" @click="createOpen = true">Giao việc mới</BaseButton>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+            <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+            <BaseButton size="sm" @click="createOpen = true">Giao việc mới</BaseButton>
+          </div>
         </template>
       </EmptyState>
 
@@ -86,7 +93,7 @@
       <div v-else-if="detail">
         <div class="kv-list">
           <div class="kv"><span class="kv-k">Người thực hiện</span><span class="kv-v">{{ detail.assignee_name || '—' }}</span></div>
-          <div class="kv"><span class="kv-k">Người giao</span><span class="kv-v">{{ detail.creator_name || '—' }}</span></div>
+          <div class="kv"><span class="kv-k">Người giao</span><span class="kv-v">{{ detail.assigner_name || detail.creator_name || '—' }}</span></div>
           <div class="kv"><span class="kv-k">Hạn hoàn thành</span><span class="kv-v mono">{{ formatDate(detail.due_date) }}</span></div>
           <div v-if="detail.description" class="kv"><span class="kv-k">Mô tả</span><span class="kv-v">{{ detail.description }}</span></div>
         </div>
@@ -96,7 +103,7 @@
           <div class="chk-list">
             <div v-for="c in detail.checklist" :key="c.id" class="chk-item">
               <NCheckbox :checked="!!c.done" @update:checked="(val) => toggleCheck(c, val)">
-                <span :class="{ 'chk-done': c.done }">{{ c.title }}</span>
+                <span :class="{ 'chk-done': c.done }">{{ c.content || c.title }}</span>
               </NCheckbox>
             </div>
           </div>
@@ -105,12 +112,12 @@
 
       <template #footer>
         <template v-if="detail?.perm">
-          <BaseButton v-if="detail.perm.start" variant="secondary" size="sm" :loading="acting" @click="doTaskAction('start')">Bắt đầu làm</BaseButton>
-          <BaseButton v-if="detail.perm.submit" variant="accent" size="sm" :loading="acting" @click="doTaskAction('submit')">Nộp duyệt</BaseButton>
-          <BaseButton v-if="detail.perm.approve" variant="ok" size="sm" :loading="acting" @click="doTaskAction('approve')">Duyệt xong</BaseButton>
-          <BaseButton v-if="detail.perm.return" variant="warn" size="sm" :loading="acting" @click="doTaskAction('return')">Trả lại</BaseButton>
-          <BaseButton v-if="detail.perm.cancel" variant="danger" size="sm" :loading="acting" @click="doTaskAction('cancel')">Hủy việc</BaseButton>
-          <span v-if="!hasAnyPerm(detail.perm)" class="faint">Chỉ xem theo phạm vi quyền</span>
+          <BaseButton v-if="canStart" variant="secondary" size="sm" :loading="acting" @click="doTaskAction('start')">Bắt đầu làm</BaseButton>
+          <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="doTaskAction('submit')">Nộp duyệt</BaseButton>
+          <BaseButton v-if="canApprove" variant="ok" size="sm" :loading="acting" @click="doTaskAction('approve')">Duyệt xong</BaseButton>
+          <BaseButton v-if="canApprove" variant="warn" size="sm" :loading="acting" @click="doTaskAction('return')">Trả lại</BaseButton>
+          <BaseButton v-if="canCancel" variant="danger" size="sm" :loading="acting" @click="doTaskAction('cancel')">Hủy việc</BaseButton>
+          <span v-if="!canStart && !canSubmit && !canApprove && !canCancel" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
@@ -233,7 +240,12 @@ const STATUS_MAP = {
 function statusLabel(s) { return (STATUS_MAP[s] && STATUS_MAP[s][0]) || s || '—'; }
 function statusTone(s) { return (STATUS_MAP[s] && STATUS_MAP[s][1]) || 'todo'; }
 function formatDate(s) { if (!s) return '—'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
-function hasAnyPerm(p) { return !!(p?.start || p?.submit || p?.approve || p?.return || p?.cancel); }
+function resetFilters() { search.value = ''; statusFilter.value = 'all'; }
+
+const canStart = computed(() => !!(detail.value?.perm?.start || (detail.value?.perm?.work && detail.value?.status === 'todo')));
+const canSubmit = computed(() => !!(detail.value?.perm?.submit || (detail.value?.perm?.work && detail.value?.status === 'doing')));
+const canApprove = computed(() => !!(detail.value?.perm?.approve && (auth.previewMode || detail.value?.status === 'review')));
+const canCancel = computed(() => !!(detail.value?.perm?.cancel || (detail.value?.perm?.manage && !['done', 'cancelled'].includes(detail.value?.status))));
 
 function loadSample() {
   counts.value = { mine: 2, assigned: 1, review: 1 };

@@ -10,7 +10,7 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="createOpen = true">
+        <BaseButton v-if="canManageTraining" @click="createOpen = true">
           <AppIcon name="plus" :size="16" />
           <span>Tạo khóa học</span>
         </BaseButton>
@@ -46,7 +46,7 @@
       <template #action>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
           <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
-          <BaseButton size="sm" @click="createOpen = true">Tạo khóa học</BaseButton>
+          <BaseButton v-if="canManageTraining" size="sm" @click="createOpen = true">Tạo khóa học</BaseButton>
         </div>
       </template>
     </EmptyState>
@@ -175,6 +175,12 @@ const courses = ref([]);
 const myCourses = ref([]);
 const plans = ref([]);
 const counts = ref({});
+const metaCanManage = ref(null);
+const canManageTraining = computed(() => {
+  if (auth.previewMode) return true;
+  if (typeof metaCanManage.value === 'boolean') return metaCanManage.value;
+  return auth.hasPerm('training.manage');
+});
 
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
@@ -282,6 +288,7 @@ async function loadAll() {
     return;
   }
   api.get('/api/training/counts').then((c) => { if (c) counts.value = c; }).catch(() => {});
+  api.get('/api/training/meta').then((m) => { if (typeof m?.can_manage === 'boolean') metaCanManage.value = m.can_manage; }).catch(() => {});
   await loadTab();
 }
 

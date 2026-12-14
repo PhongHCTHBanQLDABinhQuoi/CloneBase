@@ -109,7 +109,7 @@
       </div>
 
       <template #footer>
-        <template v-if="detail && activeTab !== 'templates' && detail.status === 'active'">
+        <template v-if="detail && activeTab !== 'templates' && detail.status === 'active' && canActWorkflow">
           <BaseButton variant="ok" size="sm" :loading="acting" @click="doJobAct('forward')">
             <AppIcon name="check" :size="15" />
             <span>Chuyển bước kế</span>
@@ -215,6 +215,12 @@ const activeColumns = computed(() => (activeTab.value === 'templates' ? tplColum
 const activeCount = computed(() => jobs.value.filter((j) => j.status === 'active').length);
 const doneCount = computed(() => jobs.value.filter((j) => j.status === 'done').length);
 const templateOptions = computed(() => templates.value.map((t) => ({ label: t.name, value: t.id })));
+const canActWorkflow = computed(() => {
+  if (auth.previewMode) return true;
+  if (!detail.value) return false;
+  if (detail.value.perm?.act === false) return false;
+  return !auth.user?.id || detail.value.assignee_id === auth.user.id || detail.value.created_by === auth.user.id || auth.hasPerm('workflow.manage');
+});
 
 const filteredRows = computed(() => {
   const list = activeTab.value === 'templates' ? templates.value : jobs.value;

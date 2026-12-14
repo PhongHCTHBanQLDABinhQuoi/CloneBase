@@ -40,9 +40,16 @@
     <EmptyState
       v-else-if="!filteredRows.length"
       icon="file"
-      title="Chưa có văn bản nào trong mục này"
+      :title="search || statusFilter !== 'all' ? 'Không có văn bản phù hợp' : 'Chưa có văn bản nào trong mục này'"
       description="Nhấn nút phía trên để tiếp nhận văn bản đến hoặc lập dự thảo văn bản đi."
-    />
+    >
+      <template #action>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+          <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+          <BaseButton size="sm" @click="openCreate">{{ activeTab === 'incoming' ? 'Tiếp nhận VB đến' : 'Soạn VB đi' }}</BaseButton>
+        </div>
+      </template>
+    </EmptyState>
 
     <DataTable v-else :columns="columns" :rows="filteredRows" :selected-key="detail?.id ?? null" @row-click="openDetail">
       <template #cell-doc_no="{ row }">
@@ -66,21 +73,23 @@
         </div>
       </template>
 
-      <div v-if="detail" class="kv-list">
-        <div class="kv"><span class="kv-k">Số / Ký hiệu</span><span class="kv-v mono">{{ detail.doc_no || detail.symbol || '—' }}</span></div>
+      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
+      <div v-else-if="detail" class="kv-list">
+        <div class="kv"><span class="kv-k">Số / Ký hiệu</span><span class="kv-v mono">{{ detail.symbol || detail.doc_no || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Trích yếu</span><span class="kv-v">{{ detail.summary || detail.title || '—' }}</span></div>
         <div class="kv"><span class="kv-k">{{ activeTab === 'incoming' ? 'Cơ quan gửi' : 'Nơi nhận' }}</span><span class="kv-v">{{ detail.issuer || detail.recipient || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Ngày văn bản</span><span class="kv-v mono">{{ formatDate(detail.doc_date || detail.created_at) }}</span></div>
+        <div class="kv"><span class="kv-k">Ngày văn bản</span><span class="kv-v mono">{{ formatDate(detail.doc_date || detail.received_date || detail.created_at) }}</span></div>
       </div>
 
       <template #footer>
         <template v-if="detail?.perm">
-          <BaseButton v-if="detail.perm.submit" variant="accent" size="sm" :loading="acting" @click="doDocAct('submit')">Trình lãnh đạo</BaseButton>
-          <BaseButton v-if="detail.perm.direct" variant="ok" size="sm" :loading="acting" @click="doDocAct('direct')">Cho bút phê</BaseButton>
+          <BaseButton v-if="detail.perm.submit" variant="accent" size="sm" :loading="acting" @click="doDocAct('submit')">Trình xử lý</BaseButton>
+          <BaseButton v-if="detail.perm.do_direct || detail.perm.direct" variant="ok" size="sm" :loading="acting" @click="doDocAct('direct')">Cho bút phê</BaseButton>
+          <BaseButton v-if="detail.perm.review" variant="accent" size="sm" :loading="acting" @click="doDocAct('review')">Kiểm duyệt</BaseButton>
           <BaseButton v-if="detail.perm.sign" variant="ok" size="sm" :loading="acting" @click="doDocAct('sign')">Ký duyệt</BaseButton>
           <BaseButton v-if="detail.perm.issue" variant="accent" size="sm" :loading="acting" @click="doDocAct('issue')">Phát hành</BaseButton>
           <BaseButton v-if="detail.perm.complete" variant="ok" size="sm" :loading="acting" @click="doDocAct('complete')">Hoàn tất xử lý</BaseButton>
-          <BaseButton v-if="detail.perm.return" variant="warn" size="sm" :loading="acting" @click="doDocAct('return')">Trả lại</BaseButton>
+          <BaseButton v-if="detail.perm.return_back || detail.perm.return" variant="warn" size="sm" :loading="acting" @click="doDocAct('return')">Trả lại</BaseButton>
           <span v-if="!hasPerm(detail.perm)" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
@@ -147,6 +156,7 @@ const rows = ref([]);
 const countsIn = ref({});
 const countsOut = ref({});
 const drawerOpen = ref(false);
+const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
 const createOpen = ref(false);
@@ -181,10 +191,11 @@ const filteredRows = computed(() => {
   });
 });
 
-function statusLabel(s) { return ({ pending: 'Chờ xử lý', doing: 'Đang xử lý', done: 'Hoàn tất', issued: 'Đã phát hành' })[s] || s || '—'; }
-function statusTone(s) { return ({ pending: 'review', doing: 'doing', done: 'done', issued: 'done' })[s] || 'todo'; }
+function statusLabel(s) { return ({ registered: 'Mới vào sổ', pending_direction: 'Chờ chỉ đạo', processing: 'Đang xử lý', pending: 'Chờ xử lý', doing: 'Đang xử lý', reviewing: 'Đang trình duyệt', signing: 'Chờ ký', signed: 'Đã ký', done: 'Hoàn tất', issued: 'Đã phát hành', archived: 'Lưu trữ' })[s] || s || '—'; }
+function statusTone(s) { return ({ registered: 'info', pending_direction: 'review', pending: 'review', processing: 'doing', doing: 'doing', reviewing: 'review', signing: 'review', signed: 'accent', done: 'done', issued: 'done', archived: 'todo' })[s] || 'todo'; }
 function formatDate(s) { if (!s) return '—'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
-function hasPerm(p) { return !!(p?.submit || p?.direct || p?.complete || p?.sign || p?.issue || p?.return); }
+function hasPerm(p) { return !!(p?.submit || p?.direct || p?.do_direct || p?.complete || p?.review || p?.sign || p?.issue || p?.return || p?.return_back); }
+function resetFilters() { search.value = ''; statusFilter.value = 'all'; }
 
 function loadSample() {
   countsIn.value = { total: 2, pending: 1 };
@@ -226,11 +237,14 @@ async function loadAll() {
 async function openDetail(row) {
   drawerOpen.value = true;
   if (auth.previewMode) { detail.value = row; return; }
+  detailLoading.value = true;
   try {
     const base = activeTab.value === 'incoming' ? '/api/docs/incoming/' : '/api/docs/outgoing/';
     detail.value = await api.get(base + row.id);
   } catch {
     detail.value = row;
+  } finally {
+    detailLoading.value = false;
   }
 }
 
@@ -260,7 +274,15 @@ async function submitCreate() {
   creating.value = true;
   try {
     const ep = activeTab.value === 'incoming' ? '/api/docs/incoming' : '/api/docs/outgoing';
-    await api.post(ep, { doc_no: form.doc_no, doc_date: form.doc_date, summary: form.summary, issuer: form.org, recipient: form.org });
+    await api.post(ep, {
+      symbol: form.doc_no,
+      doc_no: form.doc_no,
+      doc_date: form.doc_date,
+      received_date: form.doc_date,
+      summary: form.summary,
+      issuer: form.org,
+      recipient: form.org
+    });
     toast.push('Đã lưu văn bản', 'ok');
     createOpen.value = false;
     form.doc_no = '';

@@ -58,9 +58,17 @@ function rowProps(row) {
   }
   return {
     class: classes.join(' '),
+    tabindex: props.clickable ? 0 : undefined,
     style: props.clickable ? 'cursor: pointer' : undefined,
     onClick: () => {
       if (props.clickable) emit('row-click', row);
+    },
+    onKeydown: (e) => {
+      if (!props.clickable) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        emit('row-click', row);
+      }
     }
   };
 }

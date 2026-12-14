@@ -44,7 +44,10 @@
       description="Tạo đề xuất mới từ danh mục biểu mẫu chuẩn của cơ quan."
     >
       <template #action>
-        <BaseButton size="sm" @click="openCreate">Tạo đề xuất</BaseButton>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+          <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+          <BaseButton size="sm" @click="openCreate">Tạo đề xuất</BaseButton>
+        </div>
       </template>
     </EmptyState>
 
@@ -75,17 +78,17 @@
         <div class="kv"><span class="kv-k">Loại đề xuất</span><span class="kv-v">{{ detail.type_name || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Người đề xuất</span><span class="kv-v">{{ detail.requester_name || detail.user_name || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Ngày tạo</span><span class="kv-v mono">{{ formatDate(detail.created_at) }}</span></div>
-        <div v-if="detail.note || detail.summary" class="kv"><span class="kv-k">Nội dung</span><span class="kv-v">{{ detail.note || detail.summary }}</span></div>
+        <div v-if="detail.data?.note || detail.note || detail.summary" class="kv"><span class="kv-k">Nội dung</span><span class="kv-v">{{ detail.data?.note || detail.note || detail.summary }}</span></div>
       </div>
 
       <template #footer>
         <template v-if="detail?.perm">
-          <BaseButton v-if="detail.perm.submit" variant="accent" size="sm" :loading="acting" @click="doAction('submit')">Gửi duyệt</BaseButton>
-          <BaseButton v-if="detail.perm.approve" variant="ok" size="sm" :loading="acting" @click="doAction('approve')">Phê duyệt</BaseButton>
-          <BaseButton v-if="detail.perm.return" variant="warn" size="sm" :loading="acting" @click="doAction('return')">Trả lại</BaseButton>
-          <BaseButton v-if="detail.perm.reject" variant="danger" size="sm" :loading="acting" @click="doAction('reject')">Từ chối</BaseButton>
+          <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="doAction('submit')">Gửi duyệt</BaseButton>
+          <BaseButton v-if="canDecide" variant="ok" size="sm" :loading="acting" @click="doAction('approve')">Phê duyệt</BaseButton>
+          <BaseButton v-if="canDecide" variant="warn" size="sm" :loading="acting" @click="doAction('return')">Trả lại</BaseButton>
+          <BaseButton v-if="canDecide" variant="danger" size="sm" :loading="acting" @click="doAction('reject')">Từ chối</BaseButton>
           <BaseButton v-if="detail.perm.cancel" variant="ghost" size="sm" :loading="acting" @click="doAction('cancel')">Hủy phiếu</BaseButton>
-          <span v-if="!hasPerm(detail.perm)" class="faint">Chỉ xem theo phạm vi quyền</span>
+          <span v-if="!canSubmit && !canDecide && !detail.perm.cancel" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
@@ -195,7 +198,10 @@ const STATUS_MAP = {
 function statusLabel(s) { return (STATUS_MAP[s] && STATUS_MAP[s][0]) || s || '—'; }
 function statusTone(s) { return (STATUS_MAP[s] && STATUS_MAP[s][1]) || 'todo'; }
 function formatDate(s) { if (!s) return '—'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
-function hasPerm(p) { return !!(p?.submit || p?.approve || p?.reject || p?.return || p?.cancel); }
+function resetFilters() { search.value = ''; statusFilter.value = 'all'; }
+
+const canSubmit = computed(() => !!(detail.value?.perm?.submit || (detail.value?.perm?.edit && ['draft', 'returned'].includes(detail.value?.status))));
+const canDecide = computed(() => !!(detail.value?.perm?.approve || (detail.value?.perm?.act && detail.value?.status === 'pending')));
 
 function loadSample() {
   counts.value = { mine: 2, todo: 1, following: 1 };

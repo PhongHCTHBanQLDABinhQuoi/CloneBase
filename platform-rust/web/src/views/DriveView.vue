@@ -10,7 +10,7 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="folderModalOpen = true">
+        <BaseButton v-if="canAddFolder" @click="folderModalOpen = true">
           <AppIcon name="plus" :size="16" />
           <span>Tạo thư mục</span>
         </BaseButton>
@@ -46,11 +46,14 @@
     <EmptyState
       v-else-if="!filteredRows.length"
       icon="folder"
-      title="Thư mục hiện chưa có mục nào"
-      description="Bạn có thể tạo thư mục mới để phân loại tài liệu."
+      :title="search ? 'Không tìm thấy mục phù hợp' : 'Thư mục hiện chưa có mục nào'"
+      description="Bạn có thể tạo thư mục mới để phân loại tài liệu hoặc xóa từ khóa tìm kiếm."
     >
       <template #action>
-        <BaseButton size="sm" @click="folderModalOpen = true">Tạo thư mục</BaseButton>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+          <BaseButton v-if="search" variant="secondary" size="sm" @click="search = ''">Xóa tìm kiếm</BaseButton>
+          <BaseButton v-if="canAddFolder" size="sm" @click="folderModalOpen = true">Tạo thư mục</BaseButton>
+        </div>
       </template>
     </EmptyState>
 
@@ -66,7 +69,7 @@
       </template>
       <template #cell-updated_at="{ value }"><span class="mono">{{ formatDate(value) }}</span></template>
       <template #cell-status="{ row }">
-        <StatusChip :tone="row.locked ? 'review' : 'done'">{{ row.locked ? 'Đang khóa sửa' : 'Sẵn sàng' }}</StatusChip>
+        <StatusChip :tone="isLocked(row) ? 'review' : 'done'">{{ isLocked(row) ? 'Đang khóa sửa' : 'Sẵn sàng' }}</StatusChip>
       </template>
     </DataTable>
 
@@ -78,19 +81,20 @@
         </div>
       </template>
 
-      <div v-if="detail" class="kv-list">
-        <div class="kv"><span class="kv-k">Loại</span><span class="kv-v">{{ detail.is_folder ? 'Thư mục' : (detail.mime_type || 'Tệp tài liệu') }}</span></div>
+      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
+      <div v-else-if="detail" class="kv-list">
+        <div class="kv"><span class="kv-k">Loại</span><span class="kv-v">{{ detail.is_folder || detail.type === 'folder' ? 'Thư mục' : (detail.mime_type || detail.mime || 'Tệp tài liệu') }}</span></div>
         <div class="kv"><span class="kv-k">Chủ sở hữu</span><span class="kv-v">{{ detail.owner_name || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Trạng thái khóa</span><span class="kv-v">{{ detail.locked ? 'Đã khóa chỉnh sửa' : 'Bình thường' }}</span></div>
+        <div class="kv"><span class="kv-k">Trạng thái khóa</span><span class="kv-v">{{ isLocked(detail) ? 'Đã khóa chỉnh sửa' : 'Bình thường' }}</span></div>
         <div v-if="detail.size_label" class="kv"><span class="kv-k">Kích thước</span><span class="kv-v tabular">{{ detail.size_label }}</span></div>
       </div>
 
       <template #footer>
-        <template v-if="detail?.perm">
-          <BaseButton v-if="detail.perm.lock && !detail.locked" variant="warn" size="sm" :loading="acting" @click="fileAct('lock')">Khóa tệp</BaseButton>
-          <BaseButton v-if="detail.perm.lock && detail.locked" variant="secondary" size="sm" :loading="acting" @click="fileAct('unlock')">Mở khóa</BaseButton>
-          <BaseButton v-if="detail.perm.trash" variant="danger" size="sm" :loading="acting" @click="trashItem">Đưa vào thùng rác</BaseButton>
-          <span v-if="!detail.perm.lock && !detail.perm.trash" class="faint">Chỉ xem theo phạm vi quyền</span>
+        <template v-if="detail && (detail.can || detail.perm)">
+          <BaseButton v-if="canLock && !isLocked(detail)" variant="warn" size="sm" :loading="acting" @click="fileAct('lock')">Khóa tệp</BaseButton>
+          <BaseButton v-if="canLock && isLocked(detail)" variant="secondary" size="sm" :loading="acting" @click="fileAct('unlock')">Mở khóa</BaseButton>
+          <BaseButton v-if="canTrash" variant="danger" size="sm" :loading="acting" @click="trashItem">Đưa vào thùng rác</BaseButton>
+          <span v-if="!canLock && !canTrash" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
@@ -140,8 +144,10 @@ const rows = ref([]);
 const quotaInfo = ref(null);
 const currentFolderId = ref(null);
 const breadcrumbs = ref([]);
+const canAddFolder = ref(true);
 
 const drawerOpen = ref(false);
+const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
 const folderModalOpen = ref(false);
@@ -170,6 +176,13 @@ const filteredRows = computed(() => {
 const folderCount = computed(() => rows.value.filter((r) => r.is_folder || r.kind === 'folder').length);
 const fileCount = computed(() => rows.value.length - folderCount.value);
 const quotaText = computed(() => quotaInfo.value?.used_label || 'Bình thường');
+
+function isLocked(row) {
+  return !!(row?.locked || row?.lock?.locked || row?.locked_by);
+}
+
+const canLock = computed(() => !!(detail.value?.perm?.lock || (detail.value?.can?.edit && !(detail.value?.is_folder || detail.value?.type === 'folder'))));
+const canTrash = computed(() => !!(detail.value?.perm?.trash || detail.value?.can?.edit || detail.value?.can?.manage));
 
 function formatDate(s) {
   if (!s) return '—';
@@ -203,7 +216,14 @@ async function loadList() {
     else if (activeTab.value === 'shares') ep = '/api/drive/shares';
     else if (currentFolderId.value) ep = `/api/drive/list?folder_id=${encodeURIComponent(currentFolderId.value)}`;
     const res = await api.get(ep);
-    rows.value = Array.isArray(res) ? res : (res?.items || res?.files || res?.spaces || res?.shares || []);
+    if (res && (Array.isArray(res.folders) || Array.isArray(res.files))) {
+      const flds = (res.folders || []).map((f) => ({ ...f, is_folder: true, kind: 'folder' }));
+      const fls = (res.files || []).map((f) => ({ ...f, is_folder: false }));
+      rows.value = [...flds, ...fls];
+      if (typeof res.can_add === 'boolean') canAddFolder.value = res.can_add;
+    } else {
+      rows.value = Array.isArray(res) ? res : (res?.items || res?.spaces || res?.shares || []);
+    }
   } catch (e) {
     loadError.value = e?.message || 'Không tải được kho tệp';
     rows.value = [];
@@ -229,13 +249,23 @@ function goFolder(id, name) {
   loadList();
 }
 
-function onRowClick(row) {
-  if ((row.is_folder || row.kind === 'folder') && activeTab.value === 'list' && !auth.previewMode) {
+async function onRowClick(row) {
+  if ((row.is_folder || row.kind === 'folder' || row.type === 'folder') && activeTab.value === 'list' && !auth.previewMode) {
     goFolder(row.id, row.name);
     return;
   }
   detail.value = row;
   drawerOpen.value = true;
+  if (auth.previewMode || row.is_folder || row.kind === 'folder' || row.type === 'folder') return;
+  detailLoading.value = true;
+  try {
+    const res = await api.get(`/api/drive/files/${row.id}`);
+    if (res) detail.value = { ...row, ...res, locked: !!(res.lock?.locked || res.locked || res.locked_by) };
+  } catch {
+    detail.value = row;
+  } finally {
+    detailLoading.value = false;
+  }
 }
 
 async function fileAct(act) {

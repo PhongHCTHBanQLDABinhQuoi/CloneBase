@@ -27,7 +27,12 @@
     <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục nhân sự" />
 
     <template v-if="activeTab === 'reports'">
-      <BaseCard>
+      <div v-if="loadError" class="error-banner" role="alert" style="margin-bottom: 16px">
+        <span><strong>Không tải được báo cáo nhân sự:</strong> {{ loadError }}</span>
+        <BaseButton variant="secondary" size="sm" @click="loadAll">Thử lại</BaseButton>
+      </div>
+      <SkeletonBlock v-else-if="loading" :count="2" :height="90" />
+      <BaseCard v-else>
         <h3 class="sec-h">Báo cáo tổng hợp nhân sự</h3>
         <div class="kv-list">
           <div class="kv"><span class="kv-k">Tổng số cán bộ</span><span class="kv-v tabular">{{ reportData?.total ?? rows.length }}</span></div>
@@ -47,7 +52,11 @@
 
       <SkeletonBlock v-else-if="loading" :count="4" :height="58" />
 
-      <EmptyState v-else-if="!filteredRows.length" icon="users" title="Không có hồ sơ nhân sự hiển thị" description="Chỉ hiển thị hồ sơ thuộc phạm vi quyền truy cập được backend cấp." />
+      <EmptyState v-else-if="!filteredRows.length" icon="users" title="Không có hồ sơ nhân sự hiển thị" description="Chỉ hiển thị hồ sơ thuộc phạm vi quyền truy cập được backend cấp.">
+        <template v-if="search" #action>
+          <BaseButton variant="secondary" size="sm" @click="search = ''">Xóa tìm kiếm</BaseButton>
+        </template>
+      </EmptyState>
 
       <DataTable v-else :columns="columns" :rows="filteredRows" row-key="uid" :selected-key="detail?.uid ?? null" @row-click="openDetail">
         <template #cell-full_name="{ row }">
@@ -132,7 +141,7 @@ const navTabs = [
   { key: 'reports', label: 'Báo cáo tổng hợp' }
 ];
 
-const canViewSensitive = computed(() => !!(detail.value?.perm?.manage || detail.value?.perm?.salary || detail.value?.perm?.view_sensitive));
+const canViewSensitive = computed(() => !!(detail.value?.perm?.sensitive || detail.value?.perm?.manage || detail.value?.perm?.hr_sensitive));
 
 const subTabs = computed(() => {
   const base = [
@@ -203,7 +212,21 @@ async function openDetail(row) {
   detailLoading.value = true;
   try {
     const uid = row.uid || row.id;
-    detail.value = await api.get(`/api/hrm/people/${uid}`);
+    const res = await api.get(`/api/hrm/people/${uid}`);
+    if (res?.user) {
+      detail.value = {
+        ...res.user,
+        ...(res.profile || {}),
+        perm: res.perm,
+        contracts: res.contracts || [],
+        work: res.work || [],
+        salary: res.salary || [],
+        rewards: res.rewards || [],
+        trainings: res.trainings || []
+      };
+    } else {
+      detail.value = res;
+    }
   } catch {
     detail.value = row;
   } finally {
