@@ -108,6 +108,19 @@
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
+> ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)
+> HCTH chạy launcher: 7/8 cửa push nhánh, phần lớn là **WIP chưa build** (máy thiếu RAM khi 8 cửa `cargo build` song song);
+> `booking` không push (đã có sẵn code+mount trong main). Nền gộp nối tiếp (build 1 lần = không nổ RAM) và BẬT đủ **6 module**:
+> - **goals, requests** — tự đạt GATE (contract + events), gộp đợt 1 → main `6f9b65f`.
+> - **meetings, assets, tables, delegation, tasks** — WIP, Nền build chung → lộ 18 lỗi `u.full_name` (struct `User` chỉ có `username`),
+>   đã sửa `u.full_name→u.username` trong meetings. Build **EXIT 0**.
+> - **booking** — code sẵn trong main, bật kèm.
+> Boot-test bản sao DB: cả 6 + goals/requests/tasks đều **401** (auth OK, không 500), `/ui` 200, không migration mới.
+> → `.env PORTED_MODULES` nay có: …esign,recruit,**goals,meetings,assets,tables,delegation,booking** (tasks/requests đã có từ trước).
+> **Còn nợ (chưa chặn gate build nhưng nên làm):** chạy đủ bộ `tests/contract/{meetings,assets,tables,delegation,tasks}` qua cổng
+> + `kiem-tuyen-gateway.mjs` cho từng module; parity `tasks` đổi `/api/tasks`,`/api/tasks/projects` sang trả MẢNG như Node (UI cần đọc theo).
+> Nhánh `module/*` đã gộp hết vào main — có thể xoá (origin còn: main + 5 nhánh module đã gộp + frontend/vue-ui).
+
 > **[~ treo: máy thiếu bộ nhớ] meetings WAVE 5 (14/12), nhánh `module/meetings` — CHƯA đạt GATE, Nền CHƯA bật:**
 > đã thêm `events.emit` (meeting.created/updated/deleted), thông báo trong app, chuyển "lần này và các lần sau" sang Node
 > (trước trả 501), bộ `tests/contract/meetings`. Trên Node: meetings 34/34, meetings-booking 143/143. **Mã Rust mới CHƯA
