@@ -81,6 +81,11 @@
 > | training | full parity + contract + events | clonebase-training | module/training |
 > | **recruit (MỚI)** | port 5 bước từ Node `server/modules/recruit/`: `0028_recruit.sql` + `recruit.rs` | clonebase-recruit (launcher tự tạo) | module/recruit |
 >
+> **[x] training WAVE 4 (14/12, nhánh `module/training`) — CHỜ NỀN GỘP:** sửa hình dạng phản hồi/ngân hàng câu hỏi/
+> sửa câu hỏi làm hỏng đáp án, gắn tệp bài học, sắp xếp bài, kiểm dữ liệu như Node, tác vụ nền, sự kiện A3, `xlsx` chuyển Node.
+> `tests/contract/training` 102/0 trên Node và qua cổng Rust (`recruit-training` 249/0). Để chạy qua cổng phải bỏ cột trùng trên
+> DB tạm và cho `/api/auth/*` đi Node (2 lỗi lõi trong `MODULE-DRIVE.md` vẫn còn). Chi tiết: `platform-rust/docs/MODULE-TRAINING.md`.
+>
 > **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >

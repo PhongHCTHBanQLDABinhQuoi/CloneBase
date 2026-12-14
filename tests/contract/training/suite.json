@@ -1,0 +1,7 @@
+{
+  "title": "Đào tạo – Bồi dưỡng",
+  "modules": ["training"],
+  "steps": [
+    { "file": "api-test.mjs" }
+  ]
+}

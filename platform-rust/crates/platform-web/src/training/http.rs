@@ -1,15 +1,15 @@
 //! HTTP routes của module training (`/api/training/*`). Port `server/modules/training/routes.js`.
-//! Chưa port: xuất `xlsx` (trả CSV thay thế), handover người chấm, scheduler nhắc hạn/tự nộp bài
-//! (lane Nền gắn `scheduler.daily`/`scheduler.every` gọi `svc.run_reminders()`/`svc.expire_all()`).
+//! Sự kiện A3 phát SAU khi ghi CSDL, payload tối thiểu (id), không nội dung/đáp án/tên người.
 
+use super::validate::{num, opt, req, to_p, validate, Data, Rule, K};
 use super::{
-    const_defaults, exec, fmt_d, insert, keys, lookup, map_of, update, valid_date, vf, vi, vo, vso, Access, EntityKind, Progress, TrainingEntity, TrainingService, COURSE_KINDS,
+    const_defaults, exec, fmt_d, insert, keys, lookup, map_of, update, vf, vi, vo, vso, Access, EntityKind, Progress, TrainingEntity, TrainingService, COURSE_KINDS,
     COURSE_STATUS, ENR_STATUS, ITEM_KINDS, ITEM_STATUS, LESSON_KINDS, PERM_MANAGE, Q_TYPES,
 };
 use crate::auth::AuthUser;
 use crate::meetings::{bad, csv_response, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out};
 use crate::tables_svc::{all, one, placeholders, vs, P};
-use axum::extract::{Extension, Path, Query};
+use axum::extract::{Extension, Path, Query, Request, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
@@ -19,8 +19,87 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 type Svc = Extension<TrainingService>;
+type St = State<crate::AppState>;
+
+fn emit(st: &crate::AppState, name: &str, actor: i64, typ: &str, mut data: Value) {
+    data["type"] = json!(typ);
+    data["actor_id"] = json!(actor);
+    st.events.emit(name, data);
+}
+/// Phát các `training.completed` phát sinh trong lúc tính lại tiến độ.
+fn flush(st: &crate::AppState, svc: &TrainingService) {
+    for p in svc.take_completed() {
+        st.events.emit("training.completed", p);
+    }
+}
+fn wants_xlsx(q: &HashMap<String, String>) -> bool {
+    ["format", "as"].iter().any(|k| q.get(*k).map(String::as_str) == Some("xlsx"))
+}
+/// Tác vụ nền như Node: tự nộp bài hết giờ mỗi 10 phút, nhắc hạn một lần/ngày từ 07:30. Tắt bằng `DISABLE_JOBS=true`.
+fn spawn_jobs(svc: TrainingService) {
+    if std::env::var("DISABLE_JOBS").is_ok_and(|v| v == "true" || v == "1") {
+        return;
+    }
+    let Ok(rt) = tokio::runtime::Handle::try_current() else { return };
+    rt.spawn(async move {
+        let mut reminded = String::new();
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(600)).await;
+            svc.expire_all().await;
+            let now = now_str();
+            if &now[11..16] >= "07:30" && reminded != now[..10] {
+                reminded = now[..10].to_string();
+                let n = svc.run_reminders().await;
+                tracing::info!("training.remind: gửi {n} nhắc hạn");
+            }
+        }
+    });
+}
+
+const PLAN_RULES: &[Rule] = &[req("year", K::Int(2000, 2100), "Năm"), req("title", K::Str(300, true), "Tên kế hoạch"), opt("note", K::Str(5000, true), "Ghi chú")];
+const ITEM_RULES: &[Rule] = &[
+    req("name", K::Str(300, true), "Tên khóa, lớp"), req("kind", K::Enum(ITEM_KINDS), "Hình thức"), opt("target", K::Str(1000, true), "Đối tượng"),
+    opt("participants", K::Int(0, 10000), "Số người dự kiến"), opt("start_date", K::Date, "Từ ngày"), opt("end_date", K::Date, "Đến ngày"),
+    opt("time_text", K::Str(100, true), "Thời gian"), opt("organizer", K::Str(300, true), "Đơn vị tổ chức"), opt("budget", K::Num(0.0, 1e12), "Kinh phí dự kiến"),
+    opt("funding_source", K::Str(300, true), "Nguồn kinh phí"), opt("actual_cost", K::Num(0.0, 1e12), "Kinh phí thực hiện"), opt("status", K::Enum(ITEM_STATUS), "Trạng thái"),
+    opt("note", K::Str(2000, true), "Ghi chú"), opt("sort_order", K::Int(-1_000_000, 1_000_000), "Thứ tự"),
+];
+const COURSE_RULES: &[Rule] = &[
+    req("title", K::Str(300, true), "Tên khóa học"), opt("code", K::Str(40, true), "Mã"), opt("description", K::Str(10000, true), "Mô tả"),
+    opt("category", K::Str(200, true), "Nhóm"), opt("kind", K::Enum(COURSE_KINDS), "Loại"), opt("self_enroll", K::Bool, "Tự ghi danh"),
+    opt("default_due_days", K::Int(1, 730), "Hạn hoàn thành"), opt("hours", K::Num(0.0, 2000.0), "Số giờ"), opt("certificate", K::Bool, "Cấp chứng nhận"),
+    opt("ack_text", K::Str(2000, true), "Lời xác nhận"), opt("status", K::Enum(COURSE_STATUS), "Trạng thái"),
+];
+const LESSON_RULES: &[Rule] = &[
+    req("title", K::Str(300, true), "Tên bài học"), req("kind", K::Enum(LESSON_KINDS), "Loại bài học"), opt("body", K::Str(100000, false), "Nội dung"),
+    opt("url", K::Str(1000, true), "Liên kết"), opt("duration_min", K::Int(0, 1440), "Thời lượng"), opt("required", K::Bool, "Bắt buộc"),
+    opt("sort_order", K::Int(-1_000_000, 1_000_000), "Thứ tự"), opt("file_ids", K::IntList, "Tệp"), opt("remove_file", K::Bool, "Bỏ tệp"),
+];
+const QUIZ_RULES: &[Rule] = &[
+    req("title", K::Str(300, true), "Tên bài kiểm tra"), opt("description", K::Str(3000, true), "Mô tả"), opt("time_limit_min", K::Int(0, 600), "Thời gian làm bài"),
+    opt("max_attempts", K::Int(0, 100), "Số lần làm"), opt("pass_percent", K::Num(0.0, 100.0), "Điểm đạt"), opt("shuffle_questions", K::Bool, "Trộn câu"),
+    opt("shuffle_options", K::Bool, "Trộn đáp án"), opt("draw_count", K::Int(0, 500), "Số câu rút"), opt("required", K::Bool, "Bắt buộc"),
+    opt("show_answers", K::Bool, "Hiện đáp án"), opt("sort_order", K::Int(-1_000_000, 1_000_000), "Thứ tự"),
+];
+const TF: &[(&str, &str)] = &[("true", "Đúng"), ("false", "Sai")];
+const QUESTION_RULES: &[Rule] = &[
+    req("type", K::Enum(Q_TYPES), "Loại câu hỏi"), req("text", K::Str(5000, true), "Nội dung câu hỏi"), opt("options", K::List, "Phương án"),
+    opt("points", K::Num(0.25, 100.0), "Điểm"), opt("explanation", K::Str(3000, true), "Giải thích"), opt("answer_hint", K::Str(3000, true), "Gợi ý chấm"),
+    opt("sort_order", K::Int(-1_000_000, 1_000_000), "Thứ tự"), opt("active", K::Bool, "Đang dùng"), opt("correct_tf", K::Enum(TF), "Đáp án"),
+];
+const CFG_RULES: &[Rule] = &[
+    opt("remind_days", K::Int(0, 60), "Số ngày nhắc trước hạn"), opt("default_due_days", K::Int(1, 730), "Hạn hoàn thành mặc định"),
+    opt("default_pass_percent", K::Num(0.0, 100.0), "Điểm đạt mặc định"), opt("notify_manager_overdue", K::Bool, ""), opt("hrm_sync", K::Bool, ""),
+    opt("cert_prefix", K::Str(10, true), "Tiền tố số chứng nhận"),
+];
+const CERT_RULES: &[Rule] = &[
+    req("title", K::Str(120, true), "Tiêu đề"), opt("subtitle", K::Str(300, true), ""), req("body", K::Str(3000, false), "Nội dung"),
+    opt("signer_title", K::Str(120, true), ""), opt("signer_name", K::Str(120, true), ""), opt("place", K::Str(120, true), ""),
+];
+const ENROLL_MODES: &[(&str, &str)] = &[("department", ""), ("position", ""), ("users", ""), ("all", "")];
 
 pub fn routes_with(svc: TrainingService) -> Router<crate::AppState> {
+    spawn_jobs(svc.clone());
     Router::new()
         .route("/api/training/meta", get(meta))
         .route("/api/training/counts", get(counts))
@@ -38,6 +117,7 @@ pub fn routes_with(svc: TrainingService) -> Router<crate::AppState> {
         .route("/api/training/courses/{id}", get(get_course).put(update_course).delete(delete_course))
         .route("/api/training/courses/{id}/graders", put(set_graders))
         .route("/api/training/courses/{id}/lessons", post(add_lesson))
+        .route("/api/training/courses/{id}/lessons/reorder", post(reorder_lessons))
         .route("/api/training/lessons/{lid}", put(update_lesson).delete(delete_lesson))
         .route("/api/training/courses/{id}/quizzes", post(add_quiz))
         .route("/api/training/quizzes/{qzid}", put(update_quiz).delete(delete_quiz))
@@ -105,26 +185,34 @@ async fn get_settings(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     let (cfg_def, cert_def, legal, vars) = const_defaults();
     ok(json!({ "cfg": svc.cfg().await, "certificate": svc.cert_template().await, "defaults": { "cfg": cfg_def, "certificate": cert_def }, "vars": vars, "legal_basis": legal }))
 }
-async fn put_settings(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn put_settings(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
-    if let Some(c) = b.get("cfg").filter(|c| c.is_object()) {
+    // Kiểm cả hai phần trước khi ghi.
+    let cfg = match b.get("cfg").filter(|c| c.is_object()) {
+        Some(c) => Some(validate(c, CFG_RULES, true)?),
+        None => None,
+    };
+    let cert = match b.get("certificate").filter(|c| c.is_object()) {
+        Some(c) => Some(validate(c, CERT_RULES, false)?),
+        None => None,
+    };
+    if let Some(c) = cfg {
+        if c.s("cert_prefix").is_some_and(|p| !p.chars().all(|x| x.is_ascii_alphanumeric() || x == '-')) {
+            return Err(into_resp(bad("Tiền tố số chứng nhận không đúng định dạng")));
+        }
         let mut cur = svc.cfg().await;
-        if let Value::Object(cur) = &mut cur {
-            if let Value::Object(c) = c {
-                for k in ["remind_days", "default_due_days", "default_pass_percent", "notify_manager_overdue", "hrm_sync", "cert_prefix"] {
-                    if let Some(v) = c.get(k) {
-                        cur.insert(k.into(), v.clone());
-                    }
-                }
-            }
+        for (k, v) in c.0 {
+            cur[k] = if ["notify_manager_overdue", "hrm_sync"].contains(&k) && !v.is_null() { json!(v == json!(1)) } else { v };
         }
         svc.set_setting("training.config", &cur, u.id).await.map_err(into_resp)?;
     }
-    if let Some(c) = b.get("certificate").filter(|c| c.is_object()) {
-        svc.set_setting("training.certificate", c, u.id).await.map_err(into_resp)?;
+    if let Some(c) = cert {
+        let m: serde_json::Map<String, Value> = c.0.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        svc.set_setting("training.certificate", &Value::Object(m), u.id).await.map_err(into_resp)?;
     }
     svc.audit(u.id, "training.settings", "training", None, "Cập nhật cấu hình đào tạo – bồi dưỡng").await;
+    emit(&st, "training.settings.updated", u.id, "training", json!({}));
     ok(json!({ "ok": true }))
 }
 
@@ -153,27 +241,28 @@ async fn list_plans(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<
 fn str_field(b: &Value, k: &str) -> Option<String> {
     b.get(k).and_then(|v| v.as_str()).map(String::from)
 }
-async fn create_plan(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn create_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
-    let year = b.get("year").and_then(|v| v.as_i64()).ok_or_else(|| into_resp(bad("Năm không hợp lệ")))?;
-    let title = str_field(&b, "title").filter(|t| !t.trim().is_empty()).ok_or_else(|| into_resp(bad("Nhập tên kế hoạch")))?;
-    let note = str_field(&b, "note");
+    let d = validate(&b, PLAN_RULES, false)?;
     let t = now_str();
-    let id = insert(&svc.db, "tr_plans", &[("year", P::I(year)), ("title", P::S(title.clone())), ("note", crate::tables_svc::ps_(note.as_deref())), ("status", P::S("draft".into())), ("created_by", P::I(u.id)), ("created_at", P::S(t.clone())), ("updated_at", P::S(t))]).await.map_err(into_resp)?;
-    svc.audit(u.id, "training.plan.create", "tr_plan", Some(id), &format!("Lập kế hoạch đào tạo, bồi dưỡng: {title}")).await;
+    let mut cols = d.cols(&[]);
+    cols.extend([("status", P::S("draft".into())), ("created_by", P::I(u.id)), ("created_at", P::S(t.clone())), ("updated_at", P::S(t))]);
+    let id = insert(&svc.db, "tr_plans", &cols).await.map_err(into_resp)?;
+    svc.audit(u.id, "training.plan.create", "tr_plan", Some(id), &format!("Lập kế hoạch đào tạo, bồi dưỡng: {}", d.s("title").unwrap_or(""))).await;
+    emit(&st, "training.plan.created", u.id, "tr_plan", json!({ "id": id }));
     ok(json!({ "id": id }))
 }
 async fn get_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
     can_see_plans_guard(&svc, &u).await?;
     let p = load_plan(&svc, pid(&id)?).await?;
-    ok(json!({
+    let extra = json!({
         "created_by_name": svc.name_of(vo(&p, "created_by")).await, "submitted_by_name": svc.name_of(vo(&p, "submitted_by")).await, "decided_by_name": svc.name_of(vo(&p, "decided_by")).await,
         "items": plan_items(&svc, vi(&p, "id")).await,
         "can_edit": svc.can_manage(&u) && ["draft", "rejected"].contains(&vs(&p, "status").as_str()), "can_update_items": svc.can_manage(&u),
         "can_decide": vs(&p, "status") == "submitted" && (svc.is_leader(&u).await || u.is_admin),
-        "plan": p,
-    }))
+    });
+    ok(merge(p, extra))
 }
 async fn editable_plan(svc: &TrainingService, u: &User, id: i64) -> Result<Value, axum::response::Response> {
     need_manage(u)?;
@@ -183,92 +272,81 @@ async fn editable_plan(svc: &TrainingService, u: &User, id: i64) -> Result<Value
     }
     Ok(p)
 }
-async fn update_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let p = editable_plan(&svc, &u, pid(&id)?).await?;
-    let mut cols = vec![("updated_at", P::S(now_str()))];
-    if let Some(y) = b.get("year").and_then(|v| v.as_i64()) {
-        cols.push(("year", P::I(y)));
-    }
-    if let Some(t) = str_field(&b, "title") {
-        cols.push(("title", P::S(t)));
-    }
-    if b.get("note").is_some() {
-        cols.push(("note", crate::tables_svc::ps_(str_field(&b, "note").as_deref())));
-    }
+    let mut cols = validate(&b, PLAN_RULES, true)?.cols(&[]);
+    cols.push(("updated_at", P::S(now_str())));
     update(&svc.db, "tr_plans", vi(&p, "id"), &cols).await.map_err(into_resp)?;
     svc.audit(u.id, "training.plan.update", "tr_plan", Some(vi(&p, "id")), &format!("Sửa kế hoạch đào tạo: {}", vs(&p, "title"))).await;
+    emit(&st, "training.plan.updated", u.id, "tr_plan", json!({ "id": vi(&p, "id") }));
     ok(json!({ "ok": true }))
 }
-async fn delete_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
+async fn delete_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let p = editable_plan(&svc, &u, pid(&id)?).await?;
     update(&svc.db, "tr_plans", vi(&p, "id"), &[("deleted_at", P::S(now_str()))]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.plan.delete", "tr_plan", Some(vi(&p, "id")), &format!("Xóa kế hoạch đào tạo: {}", vs(&p, "title"))).await;
+    emit(&st, "training.plan.deleted", u.id, "tr_plan", json!({ "id": vi(&p, "id") }));
     ok(json!({ "ok": true }))
 }
-async fn add_item(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
-    guard_csrf(&h)?;
-    need_manage(&u)?;
-    let p = load_plan(&svc, pid(&id)?).await?;
-    let name = str_field(&b, "name").filter(|t| !t.trim().is_empty()).ok_or_else(|| into_resp(bad("Nhập tên khóa, lớp")))?;
-    let kind = str_field(&b, "kind").filter(|k| keys(ITEM_KINDS).contains(&k.as_str())).ok_or_else(|| into_resp(bad("Hình thức không hợp lệ")))?;
-    let (sd, ed) = (str_field(&b, "start_date"), str_field(&b, "end_date"));
-    if let (Some(s), Some(e)) = (&sd, &ed) {
-        if e < s {
-            return Err(into_resp(bad("“Đến ngày” phải sau “Từ ngày”")));
-        }
+fn check_item(start: Option<&str>, end: Option<&str>) -> Result<(), axum::response::Response> {
+    match (start.filter(|s| !s.is_empty()), end.filter(|s| !s.is_empty())) {
+        (Some(s), Some(e)) if e < s => Err(into_resp(bad("“Đến ngày” phải sau “Từ ngày”"))),
+        _ => Ok(()),
     }
-    let status = str_field(&b, "status").filter(|s| keys(ITEM_STATUS).contains(&s.as_str())).unwrap_or_else(|| "planned".into());
+}
+async fn add_item(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let p = editable_plan(&svc, &u, pid(&id)?).await?;
+    let d = validate(&b, ITEM_RULES, false)?;
+    check_item(d.s("start_date"), d.s("end_date"))?;
     let t = now_str();
-    let id = insert(&svc.db, "tr_plan_items", &[
-        ("plan_id", P::I(vi(&p, "id"))), ("name", P::S(name.clone())), ("kind", P::S(kind)), ("target", crate::tables_svc::ps_(str_field(&b, "target").as_deref())),
-        ("participants", b.get("participants").and_then(|v| v.as_i64()).map_or(P::N, P::I)), ("start_date", crate::tables_svc::ps_(sd.as_deref())), ("end_date", crate::tables_svc::ps_(ed.as_deref())),
-        ("time_text", crate::tables_svc::ps_(str_field(&b, "time_text").as_deref())), ("organizer", crate::tables_svc::ps_(str_field(&b, "organizer").as_deref())),
-        ("budget", b.get("budget").and_then(|v| v.as_f64()).map_or(P::N, P::R)), ("funding_source", crate::tables_svc::ps_(str_field(&b, "funding_source").as_deref())),
-        ("status", P::S(status)), ("note", crate::tables_svc::ps_(str_field(&b, "note").as_deref())), ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
-    ]).await.map_err(into_resp)?;
-    svc.audit(u.id, "training.plan.item", "tr_plan", Some(vi(&p, "id")), &format!("Thêm khóa {name} vào kế hoạch {}", vs(&p, "title"))).await;
+    let mut cols = d.cols(&["status"]);
+    cols.extend([("status", P::S(d.s("status").unwrap_or("planned").into())), ("plan_id", P::I(vi(&p, "id"))), ("created_at", P::S(t.clone())), ("updated_at", P::S(t))]);
+    let id = insert(&svc.db, "tr_plan_items", &cols).await.map_err(into_resp)?;
+    svc.audit(u.id, "training.plan.item", "tr_plan", Some(vi(&p, "id")), &format!("Thêm khóa {} vào kế hoạch {}", d.s("name").unwrap_or(""), vs(&p, "title"))).await;
+    emit(&st, "training.plan.updated", u.id, "tr_plan", json!({ "id": vi(&p, "id"), "item_id": id }));
     ok(json!({ "id": id }))
 }
 async fn load_item(svc: &TrainingService, pid: i64, iid: i64) -> Result<Value, axum::response::Response> {
     one(&svc.db, "SELECT * FROM tr_plan_items WHERE id = ? AND plan_id = ? AND deleted_at IS NULL", &[P::I(iid), P::I(pid)]).await.ok_or_else(|| into_resp(not_found("Không tìm thấy dòng kế hoạch")))
 }
-async fn update_item(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, iid)): Path<(String, String)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_item(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, iid)): Path<(String, String)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let p = load_plan(&svc, pid(&id)?).await?;
     let it = load_item(&svc, vi(&p, "id"), pid(&iid)?).await?;
-    let editable = ["draft", "rejected"].contains(&vs(&p, "status").as_str());
-    let mut cols = vec![("updated_at", P::S(now_str()))];
-    let allow_full: &[&str] = if editable { &["name", "kind", "target", "participants", "start_date", "end_date", "time_text", "organizer", "budget", "funding_source", "actual_cost", "status", "note", "sort_order"] } else { &["status", "actual_cost", "note"] };
-    for k in allow_full {
-        if let Some(v) = b.get(k) {
-            cols.push(match *k {
-                "participants" | "sort_order" => (*k, v.as_i64().map_or(P::N, P::I)),
-                "budget" | "actual_cost" => (*k, v.as_f64().map_or(P::N, P::R)),
-                _ => (*k, v.as_str().map_or(P::N, |s| P::S(s.to_string()))),
-            });
-        }
+    let mut d = validate(&b, ITEM_RULES, true)?;
+    // Kế hoạch đã trình/duyệt: chỉ cập nhật tình hình thực hiện.
+    if !["draft", "rejected"].contains(&vs(&p, "status").as_str()) {
+        d.0.retain(|(k, _)| ["status", "actual_cost", "note"].contains(k));
     }
+    let start = if d.has("start_date") { d.s("start_date").map(String::from) } else { vso(&it, "start_date") };
+    let end = if d.has("end_date") { d.s("end_date").map(String::from) } else { vso(&it, "end_date") };
+    check_item(start.as_deref(), end.as_deref())?;
+    let mut cols = d.cols(&[]);
+    cols.push(("updated_at", P::S(now_str())));
     update(&svc.db, "tr_plan_items", vi(&it, "id"), &cols).await.map_err(into_resp)?;
     svc.audit(u.id, "training.plan.item", "tr_plan", Some(vi(&p, "id")), &format!("Cập nhật khóa {} trong kế hoạch {}", vs(&it, "name"), vs(&p, "title"))).await;
+    emit(&st, "training.plan.updated", u.id, "tr_plan", json!({ "id": vi(&p, "id"), "item_id": vi(&it, "id") }));
     ok(json!({ "ok": true }))
 }
-async fn delete_item(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, iid)): Path<(String, String)>, h: HeaderMap) -> Out {
+async fn delete_item(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, iid)): Path<(String, String)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let p = editable_plan(&svc, &u, pid(&id)?).await?;
     let it = load_item(&svc, vi(&p, "id"), pid(&iid)?).await?;
     update(&svc.db, "tr_plan_items", vi(&it, "id"), &[("deleted_at", P::S(now_str()))]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.plan.item", "tr_plan", Some(vi(&p, "id")), &format!("Bỏ khóa {} khỏi kế hoạch {}", vs(&it, "name"), vs(&p, "title"))).await;
+    emit(&st, "training.plan.updated", u.id, "tr_plan", json!({ "id": vi(&p, "id"), "item_id": vi(&it, "id") }));
     ok(json!({ "ok": true }))
 }
-async fn item_to_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, iid)): Path<(String, String)>, h: HeaderMap) -> Out {
+async fn item_to_course(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, iid)): Path<(String, String)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let p = load_plan(&svc, pid(&id)?).await?;
     let it = load_item(&svc, vi(&p, "id"), pid(&iid)?).await?;
-    if vo(&it, "course_id").is_some_and(|c| c != 0) {
+    if svc.get_course(vi(&it, "course_id")).await.is_some() {
         return Err(into_resp(bad("Dòng kế hoạch đã có khóa học nội bộ")));
     }
     let t = now_str();
@@ -281,9 +359,10 @@ async fn item_to_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, ii
     update(&svc.db, "tr_courses", cid, &[("code", P::S(format!("KH-{cid:04}")))]).await.map_err(into_resp)?;
     update(&svc.db, "tr_plan_items", vi(&it, "id"), &[("course_id", P::I(cid)), ("updated_at", P::S(t))]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.course.create", "tr_course", Some(cid), &format!("Tạo khóa học nội bộ từ kế hoạch: {name}")).await;
+    emit(&st, "training.course.created", u.id, "tr_course", json!({ "id": cid }));
     ok(json!({ "course_id": cid }))
 }
-async fn submit_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
+async fn submit_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let p = editable_plan(&svc, &u, pid(&id)?).await?;
     if plan_items(&svc, vi(&p, "id")).await.is_empty() {
@@ -293,9 +372,10 @@ async fn submit_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
     let to = svc.director_ids().await;
     svc.notify(&to, "training.plan", &format!("Trình duyệt kế hoạch đào tạo, bồi dưỡng năm {}: {}", vi(&p, "year"), vs(&p, "title")), None, &format!("/training/plans/{}", vi(&p, "id")), "tr_plan", vi(&p, "id"), Some(u.id)).await;
     svc.audit(u.id, "training.plan.submit", "tr_plan", Some(vi(&p, "id")), &format!("Trình duyệt kế hoạch đào tạo {}", vs(&p, "title"))).await;
+    emit(&st, "training.plan.submitted", u.id, "tr_plan", json!({ "id": vi(&p, "id") }));
     ok(json!({ "ok": true }))
 }
-async fn decide_plan(svc: &TrainingService, u: &User, id: i64, note: Option<&str>, approve: bool) -> Out {
+async fn decide_plan(st: &crate::AppState, svc: &TrainingService, u: &User, id: i64, note: Option<&str>, approve: bool) -> Out {
     let p = load_plan(svc, id).await?;
     if !(svc.is_leader(u).await || u.is_admin) {
         return Err(into_resp(forbidden("Chỉ lãnh đạo Ban được duyệt kế hoạch đào tạo")));
@@ -312,17 +392,21 @@ async fn decide_plan(svc: &TrainingService, u: &User, id: i64, note: Option<&str
     to.extend(vo(&p, "submitted_by"));
     svc.notify(&to, "training.plan", &format!("{} kế hoạch đào tạo: {}", if approve { "Đã duyệt" } else { "Không duyệt" }, vs(&p, "title")), note, &format!("/training/plans/{id}"), "tr_plan", id, Some(u.id)).await;
     svc.audit(u.id, if approve { "training.plan.approve" } else { "training.plan.reject" }, "tr_plan", Some(id), &format!("{} kế hoạch đào tạo {}", if approve { "Duyệt" } else { "Không duyệt" }, vs(&p, "title"))).await;
+    emit(st, if approve { "training.plan.approved" } else { "training.plan.rejected" }, u.id, "tr_plan", json!({ "id": id }));
     ok(json!({ "ok": true }))
 }
-async fn approve_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+async fn approve_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    decide_plan(&svc, &u, pid(&id)?, body.and_then(|b| str_field(&b, "note")).as_deref(), true).await
+    decide_plan(&st, &svc, &u, pid(&id)?, body.and_then(|b| str_field(&b, "note")).as_deref(), true).await
 }
-async fn reject_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+async fn reject_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    decide_plan(&svc, &u, pid(&id)?, body.and_then(|b| str_field(&b, "note")).as_deref(), false).await
+    decide_plan(&st, &svc, &u, pid(&id)?, body.and_then(|b| str_field(&b, "note")).as_deref(), false).await
 }
-async fn export_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> axum::response::Response {
+async fn export_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>, request: Request) -> axum::response::Response {
+    if wants_xlsx(&q) {
+        return crate::proxy::proxy_handler(State(st), request).await;
+    }
     match async {
         can_see_plans_guard(&svc, &u).await?;
         let p = load_plan(&svc, pid(&id)?).await?;
@@ -383,57 +467,23 @@ async fn list_courses(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Quer
     ps2.extend(ps);
     ok(json!(all(&svc.db, &sql, &ps2).await))
 }
-struct CourseInput {
-    title: String,
-    code: Option<String>,
-    description: Option<String>,
-    category: Option<String>,
-    kind: Option<String>,
-    self_enroll: Option<bool>,
-    default_due_days: Option<i64>,
-    hours: Option<f64>,
-    certificate: Option<bool>,
-    ack_text: Option<String>,
-}
-fn parse_course(b: &Value, require_title: bool) -> Result<CourseInput, axum::response::Response> {
-    let title = str_field(b, "title").filter(|t| !t.trim().is_empty());
-    if require_title && title.is_none() {
-        return Err(into_resp(bad("Nhập tên khóa học")));
-    }
-    if let Some(k) = b.get("kind").and_then(|v| v.as_str()) {
-        if !keys(COURSE_KINDS).contains(&k) {
-            return Err(into_resp(bad("Loại không hợp lệ")));
-        }
-    }
-    Ok(CourseInput {
-        title: title.unwrap_or_default(),
-        code: str_field(b, "code"),
-        description: str_field(b, "description"),
-        category: str_field(b, "category"),
-        kind: str_field(b, "kind"),
-        self_enroll: b.get("self_enroll").and_then(|v| v.as_bool()),
-        default_due_days: b.get("default_due_days").and_then(|v| v.as_i64()),
-        hours: b.get("hours").and_then(|v| v.as_f64()),
-        certificate: b.get("certificate").and_then(|v| v.as_bool()),
-        ack_text: str_field(b, "ack_text"),
-    })
-}
-async fn create_course(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn create_course(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
-    let d = parse_course(&b, true)?;
-    let kind = d.kind.clone().unwrap_or_else(|| "course".into());
+    let d = validate(&b, &COURSE_RULES[..COURSE_RULES.len() - 1], false)?;
+    let kind = d.s("kind").unwrap_or("course").to_string();
     let t = now_str();
-    let cid = insert(&svc.db, "tr_courses", &[
-        ("title", P::S(d.title.clone())), ("code", crate::tables_svc::ps_(d.code.as_deref())), ("description", crate::tables_svc::ps_(d.description.as_deref())), ("category", crate::tables_svc::ps_(d.category.as_deref())),
-        ("kind", P::S(kind.clone())), ("status", P::S("draft".into())), ("self_enroll", P::I(d.self_enroll.unwrap_or(false) as i64)), ("default_due_days", d.default_due_days.map_or(P::N, P::I)),
-        ("hours", d.hours.map_or(P::N, P::R)), ("certificate", P::I(d.certificate.unwrap_or(false) as i64)), ("ack_text", crate::tables_svc::ps_(d.ack_text.as_deref())),
+    let mut cols = d.cols(&["kind", "self_enroll", "certificate"]);
+    cols.extend([
+        ("kind", P::S(kind.clone())), ("status", P::S("draft".into())), ("self_enroll", P::I(d.i("self_enroll").unwrap_or(0))), ("certificate", P::I(d.i("certificate").unwrap_or(0))),
         ("created_by", P::I(u.id)), ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
-    ]).await.map_err(into_resp)?;
-    if d.code.is_none() {
+    ]);
+    let cid = insert(&svc.db, "tr_courses", &cols).await.map_err(into_resp)?;
+    if d.s("code").unwrap_or("").is_empty() {
         update(&svc.db, "tr_courses", cid, &[("code", P::S(format!("{}-{cid:04}", if kind == "policy" { "QC" } else { "KH" })))]).await.map_err(into_resp)?;
     }
-    svc.audit(u.id, "training.course.create", "tr_course", Some(cid), &format!("Tạo {}: {}", if kind == "policy" { "tài liệu cần xác nhận" } else { "khóa học" }, d.title)).await;
+    svc.audit(u.id, "training.course.create", "tr_course", Some(cid), &format!("Tạo {}: {}", if kind == "policy" { "tài liệu cần xác nhận" } else { "khóa học" }, d.s("title").unwrap_or(""))).await;
+    emit(&st, "training.course.created", u.id, "tr_course", json!({ "id": cid }));
     ok(json!({ "id": cid }))
 }
 async fn get_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
@@ -462,71 +512,43 @@ async fn get_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<S
         Some(piid) => one(&svc.db, "SELECT i.id, i.name, i.plan_id, p.title AS plan_title FROM tr_plan_items i JOIN tr_plans p ON p.id = i.plan_id WHERE i.id = ?", &[P::I(piid)]).await,
         None => None,
     };
-    ok(json!({ "course": c, "lessons": ls, "quizzes": qz, "can_manage": svc.can_manage(&u), "graders": graders, "stats": stats, "plan_item": plan_item }))
+    ok(merge(c, json!({ "lessons": ls, "quizzes": qz, "can_manage": svc.can_manage(&u), "graders": graders, "stats": stats, "plan_item": plan_item })))
 }
-async fn update_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_course(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let c = load_course(&svc, pid(&id)?).await?;
-    let d = parse_course(&b, false)?;
-    if let Some(k) = &d.kind {
-        if *k != vs(&c, "kind") && one(&svc.db, "SELECT COUNT(*) AS n FROM tr_enrollments WHERE course_id = ? AND status <> 'cancelled'", &[P::I(vi(&c, "id"))]).await.map_or(0, |r| vi(&r, "n")) > 0 {
-            return Err(into_resp(bad("Khóa đã có học viên, không đổi loại được")));
+    let mut d = validate(&b, COURSE_RULES, true)?;
+    // Cột NOT NULL: bỏ qua giá trị null.
+    d.0.retain(|(k, v)| !(v.is_null() && ["kind", "status", "self_enroll", "certificate"].contains(k)));
+    let cid = vi(&c, "id");
+    if d.s("kind").is_some_and(|k| k != vs(&c, "kind"))
+        && one(&svc.db, "SELECT COUNT(*) AS n FROM tr_enrollments WHERE course_id = ? AND status <> 'cancelled'", &[P::I(cid)]).await.map_or(0, |r| vi(&r, "n")) > 0
+    {
+        return Err(into_resp(bad("Khóa đã có học viên, không đổi loại được")));
+    }
+    let status = d.s("status").map(String::from);
+    let mut cols = d.cols(&[]);
+    cols.push(("updated_at", P::S(now_str())));
+    if status.as_deref() == Some("published") && vs(&c, "status") != "published" {
+        let has_content = !svc.lessons(cid).await.is_empty() || !svc.quizzes(cid).await.is_empty();
+        let kind = d.s("kind").map_or_else(|| vs(&c, "kind"), String::from);
+        if !has_content && kind != "policy" {
+            return Err(into_resp(bad("Khóa học chưa có bài học hoặc bài kiểm tra")));
         }
-    }
-    let status = str_field(&b, "status").filter(|s| keys(COURSE_STATUS).contains(&s.as_str()));
-    let mut cols: Vec<(&str, P)> = vec![("updated_at", P::S(now_str()))];
-    if !d.title.is_empty() {
-        cols.push(("title", P::S(d.title)));
-    }
-    if b.get("code").is_some() {
-        cols.push(("code", crate::tables_svc::ps_(d.code.as_deref())));
-    }
-    if b.get("description").is_some() {
-        cols.push(("description", crate::tables_svc::ps_(d.description.as_deref())));
-    }
-    if b.get("category").is_some() {
-        cols.push(("category", crate::tables_svc::ps_(d.category.as_deref())));
-    }
-    if let Some(k) = &d.kind {
-        cols.push(("kind", P::S(k.clone())));
-    }
-    if let Some(v) = d.self_enroll {
-        cols.push(("self_enroll", P::I(v as i64)));
-    }
-    if b.get("default_due_days").is_some() {
-        cols.push(("default_due_days", d.default_due_days.map_or(P::N, P::I)));
-    }
-    if b.get("hours").is_some() {
-        cols.push(("hours", d.hours.map_or(P::N, P::R)));
-    }
-    if let Some(v) = d.certificate {
-        cols.push(("certificate", P::I(v as i64)));
-    }
-    if b.get("ack_text").is_some() {
-        cols.push(("ack_text", crate::tables_svc::ps_(d.ack_text.as_deref())));
-    }
-    if let Some(st) = &status {
-        if st == "published" && vs(&c, "status") != "published" {
-            let has_content = !svc.lessons(vi(&c, "id")).await.is_empty() || !svc.quizzes(vi(&c, "id")).await.is_empty();
-            let kind = d.kind.clone().unwrap_or_else(|| vs(&c, "kind"));
-            if !has_content && kind != "policy" {
-                return Err(into_resp(bad("Khóa học chưa có bài học hoặc bài kiểm tra")));
+        for q in svc.quizzes(cid).await {
+            if svc.questions(vi(&q, "id"), true).await.is_empty() {
+                return Err(into_resp(bad(format!("Bài kiểm tra “{}” chưa có câu hỏi", vs(&q, "title")))));
             }
-            for q in svc.quizzes(vi(&c, "id")).await {
-                if svc.questions(vi(&q, "id"), true).await.is_empty() {
-                    return Err(into_resp(bad(format!("Bài kiểm tra “{}” chưa có câu hỏi", vs(&q, "title")))));
-                }
-            }
-            cols.push(("published_at", P::S(now_str())));
         }
-        cols.push(("status", P::S(st.clone())));
+        cols.push(("published_at", P::S(now_str())));
     }
-    update(&svc.db, "tr_courses", vi(&c, "id"), &cols).await.map_err(into_resp)?;
-    svc.audit(u.id, "training.course.update", "tr_course", Some(vi(&c, "id")), &format!("Cập nhật khóa học {}{}", vs(&c, "title"), status.and_then(|s| lookup(COURSE_STATUS, &s)).map(|s| format!(": {s}")).unwrap_or_default())).await;
+    update(&svc.db, "tr_courses", cid, &cols).await.map_err(into_resp)?;
+    svc.audit(u.id, "training.course.update", "tr_course", Some(cid), &format!("Cập nhật khóa học {}{}", vs(&c, "title"), status.and_then(|s| lookup(COURSE_STATUS, &s)).map(|s| format!(": {s}")).unwrap_or_default())).await;
+    emit(&st, "training.course.updated", u.id, "tr_course", json!({ "id": cid }));
     ok(json!({ "ok": true }))
 }
-async fn delete_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
+async fn delete_course(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let c = load_course(&svc, pid(&id)?).await?;
@@ -536,13 +558,14 @@ async fn delete_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
     update(&svc.db, "tr_courses", vi(&c, "id"), &[("deleted_at", P::S(now_str()))]).await.map_err(into_resp)?;
     exec(&svc.db, "UPDATE tr_plan_items SET course_id = NULL WHERE course_id = ?", &[P::I(vi(&c, "id"))]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.course.delete", "tr_course", Some(vi(&c, "id")), &format!("Xóa khóa học {}", vs(&c, "title"))).await;
+    emit(&st, "training.course.deleted", u.id, "tr_course", json!({ "id": vi(&c, "id") }));
     ok(json!({ "ok": true }))
 }
-async fn set_graders(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn set_graders(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let c = load_course(&svc, pid(&id)?).await?;
-    let ids: Vec<i64> = b.get("user_ids").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_i64()).collect()).unwrap_or_default();
+    let ids: Vec<i64> = validate(&b, &[req("user_ids", K::IntList, "Người chấm")], false)?.ints("user_ids");
     exec(&svc.db, "DELETE FROM tr_course_graders WHERE course_id = ?", &[P::I(vi(&c, "id"))]).await.map_err(into_resp)?;
     let mut seen = std::collections::HashSet::new();
     for uid in ids {
@@ -554,13 +577,16 @@ async fn set_graders(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
         }
     }
     svc.audit(u.id, "training.course.graders", "tr_course", Some(vi(&c, "id")), &format!("Cập nhật người chấm tự luận khóa {}", vs(&c, "title"))).await;
+    emit(&st, "training.course.updated", u.id, "tr_course", json!({ "id": vi(&c, "id") }));
     ok(json!({ "ok": true }))
 }
 
 // ── Bài học ──────────────────────────────────────────────────────────────────────────────────
-fn check_lesson(kind: &str, url: Option<&str>, body: Option<&str>) -> Result<(), axum::response::Response> {
-    if let Some(u) = url {
-        if !(u.starts_with("http://") || u.starts_with("https://")) {
+fn check_lesson(kind: &str, url: Option<&str>, body: Option<&str>, new_url: Option<&str>) -> Result<(), axum::response::Response> {
+    if let Some(u) = new_url.filter(|u| !u.is_empty()) {
+        let low = u.to_ascii_lowercase();
+        let rest = low.strip_prefix("http://").or_else(|| low.strip_prefix("https://"));
+        if rest.is_none_or(str::is_empty) || u.chars().any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '"')) {
             return Err(into_resp(bad("Liên kết phải bắt đầu bằng http:// hoặc https://")));
         }
     }
@@ -572,68 +598,102 @@ fn check_lesson(kind: &str, url: Option<&str>, body: Option<&str>) -> Result<(),
     }
     Ok(())
 }
-async fn add_lesson(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+/// Chỉ gắn được tệp do chính người thao tác tải lên và chưa gắn vào đâu.
+async fn attachable(svc: &TrainingService, uid: i64, ids: &[i64]) -> Result<Vec<i64>, axum::response::Response> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    let mut ps = vec![P::I(uid)];
+    ps.extend(ids.iter().take(50).map(|x| P::I(*x)));
+    let sql = format!("SELECT id FROM files WHERE uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL AND id IN ({}) ORDER BY id", placeholders(ps.len() - 1));
+    let found: Vec<i64> = all(&svc.db, &sql, &ps).await.iter().map(|r| vi(r, "id")).collect();
+    if found.is_empty() {
+        return Err(into_resp(bad("Tệp không hợp lệ hoặc đã được dùng")));
+    }
+    Ok(found)
+}
+async fn attach_lesson(svc: &TrainingService, uid: i64, lid: i64, ids: &[i64]) -> Result<(), axum::response::Response> {
+    for f in ids {
+        exec(&svc.db, "UPDATE files SET entity = 'tr_lesson', entity_id = ? WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL", &[P::I(lid), P::I(*f), P::I(uid)]).await.map_err(into_resp)?;
+    }
+    if let Some(last) = ids.last() {
+        update(&svc.db, "tr_lessons", lid, &[("file_id", P::I(*last))]).await.map_err(into_resp)?;
+    }
+    Ok(())
+}
+async fn drop_file(svc: &TrainingService, uid: i64, fid: i64) -> Result<(), axum::response::Response> {
+    exec(&svc.db, "UPDATE files SET deleted_at = ?, deleted_by = ? WHERE id = ?", &[P::S(now_str()), P::I(uid), P::I(fid)]).await.map(|_| ()).map_err(into_resp)
+}
+async fn reorder_lessons(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let c = load_course(&svc, pid(&id)?).await?;
-    let title = str_field(&b, "title").filter(|t| !t.trim().is_empty()).ok_or_else(|| into_resp(bad("Nhập tên bài học")))?;
-    let kind = str_field(&b, "kind").filter(|k| keys(LESSON_KINDS).contains(&k.as_str())).ok_or_else(|| into_resp(bad("Loại bài học không hợp lệ")))?;
-    let (body, url) = (str_field(&b, "body"), str_field(&b, "url"));
-    check_lesson(&kind, url.as_deref(), body.as_deref())?;
-    if ["file", "video"].contains(&kind.as_str()) && url.is_none() {
+    let ids: Vec<Option<i64>> = b.get("ids").and_then(Value::as_array).map(|a| a.iter().map(|x| num(x).map(|n| n as i64)).collect()).unwrap_or_default();
+    for (i, lid) in ids.into_iter().enumerate().take(1000) {
+        let Some(lid) = lid else { continue };
+        exec(&svc.db, "UPDATE tr_lessons SET sort_order = ? WHERE id = ? AND course_id = ?", &[P::I(i as i64 + 1), P::I(lid), P::I(vi(&c, "id"))]).await.map_err(into_resp)?;
+    }
+    emit(&st, "training.course.updated", u.id, "tr_course", json!({ "id": vi(&c, "id") }));
+    ok(json!({ "ok": true }))
+}
+async fn add_lesson(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    need_manage(&u)?;
+    let c = load_course(&svc, pid(&id)?).await?;
+    let d = validate(&b, LESSON_RULES, false)?;
+    let kind = d.s("kind").unwrap_or("").to_string();
+    check_lesson(&kind, d.s("url"), d.s("body"), d.s("url"))?;
+    let files = attachable(&svc, u.id, &d.ints("file_ids")).await?;
+    if ["file", "video"].contains(&kind.as_str()) && files.is_empty() && d.s("url").unwrap_or("").is_empty() {
         return Err(into_resp(bad("Chọn tệp hoặc nhập liên kết cho bài học")));
     }
-    let sort = match b.get("sort_order").and_then(|v| v.as_i64()) {
+    let sort = match d.i("sort_order") {
         Some(s) => s,
         None => one(&svc.db, "SELECT COALESCE(MAX(sort_order),0) AS m FROM tr_lessons WHERE course_id = ? AND deleted_at IS NULL", &[P::I(vi(&c, "id"))]).await.map_or(1, |r| vi(&r, "m") + 1),
     };
-    let required = b.get("required").and_then(|v| v.as_bool()).unwrap_or(true);
     let t = now_str();
-    let lid = insert(&svc.db, "tr_lessons", &[
-        ("course_id", P::I(vi(&c, "id"))), ("title", P::S(title.clone())), ("kind", P::S(kind)), ("body", crate::tables_svc::ps_(body.as_deref())), ("url", crate::tables_svc::ps_(url.as_deref())),
-        ("duration_min", b.get("duration_min").and_then(|v| v.as_i64()).map_or(P::N, P::I)), ("required", P::I(required as i64)), ("sort_order", P::I(sort)), ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
-    ]).await.map_err(into_resp)?;
-    svc.audit(u.id, "training.lesson.create", "tr_course", Some(vi(&c, "id")), &format!("Thêm bài học {title} vào khóa {}", vs(&c, "title"))).await;
+    let mut cols = d.cols(&["file_ids", "remove_file", "sort_order", "required"]);
+    cols.extend([("sort_order", P::I(sort)), ("required", P::I(if d.i("required") == Some(0) { 0 } else { 1 })), ("course_id", P::I(vi(&c, "id"))), ("created_at", P::S(t.clone())), ("updated_at", P::S(t))]);
+    let lid = insert(&svc.db, "tr_lessons", &cols).await.map_err(into_resp)?;
+    attach_lesson(&svc, u.id, lid, &files).await?;
+    svc.audit(u.id, "training.lesson.create", "tr_course", Some(vi(&c, "id")), &format!("Thêm bài học {} vào khóa {}", d.s("title").unwrap_or(""), vs(&c, "title"))).await;
+    emit(&st, "training.lesson.created", u.id, "tr_lesson", json!({ "id": lid, "course_id": vi(&c, "id") }));
     ok(json!({ "id": lid }))
 }
 async fn load_lesson(svc: &TrainingService, lid: i64) -> Result<Value, axum::response::Response> {
     one(&svc.db, "SELECT * FROM tr_lessons WHERE id = ? AND deleted_at IS NULL", &[P::I(lid)]).await.ok_or_else(|| into_resp(not_found("Không tìm thấy bài học")))
 }
-async fn update_lesson(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_lesson(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let l = load_lesson(&svc, pid(&lid)?).await?;
-    let kind = str_field(&b, "kind").unwrap_or_else(|| vs(&l, "kind"));
-    let body = if b.get("body").is_some() { str_field(&b, "body") } else { vso(&l, "body") };
-    let url = if b.get("url").is_some() { str_field(&b, "url") } else { vso(&l, "url") };
-    check_lesson(&kind, url.as_deref(), body.as_deref())?;
-    let mut cols: Vec<(&str, P)> = vec![("updated_at", P::S(now_str()))];
-    if let Some(t) = str_field(&b, "title") {
-        cols.push(("title", P::S(t)));
+    let mut d = validate(&b, LESSON_RULES, true)?;
+    d.0.retain(|(k, v)| !(v.is_null() && ["kind", "required", "sort_order"].contains(k)));
+    let kind = d.s("kind").map_or_else(|| vs(&l, "kind"), String::from);
+    let body = if d.has("body") { d.s("body").map(String::from) } else { vso(&l, "body") };
+    let url = d.s("url").map(String::from).filter(|s| !s.is_empty()).or_else(|| vso(&l, "url"));
+    check_lesson(&kind, url.as_deref(), body.as_deref(), d.s("url"))?;
+    let files = attachable(&svc, u.id, &d.ints("file_ids")).await?;
+    let id = vi(&l, "id");
+    let mut cols = d.cols(&["file_ids", "remove_file"]);
+    cols.push(("updated_at", P::S(now_str())));
+    update(&svc.db, "tr_lessons", id, &cols).await.map_err(into_resp)?;
+    let old = vo(&l, "file_id").filter(|f| *f != 0);
+    if let (Some(f), true) = (old, d.i("remove_file") == Some(1)) {
+        drop_file(&svc, u.id, f).await?;
+        update(&svc.db, "tr_lessons", id, &[("file_id", P::N)]).await.map_err(into_resp)?;
     }
-    if b.get("kind").is_some() {
-        cols.push(("kind", P::S(kind)));
+    if !files.is_empty() {
+        attach_lesson(&svc, u.id, id, &files).await?;
+        if let Some(f) = old {
+            drop_file(&svc, u.id, f).await?;
+        }
     }
-    if b.get("body").is_some() {
-        cols.push(("body", crate::tables_svc::ps_(body.as_deref())));
-    }
-    if b.get("url").is_some() {
-        cols.push(("url", crate::tables_svc::ps_(url.as_deref())));
-    }
-    if b.get("duration_min").is_some() {
-        cols.push(("duration_min", b.get("duration_min").and_then(|v| v.as_i64()).map_or(P::N, P::I)));
-    }
-    if let Some(r) = b.get("required").and_then(|v| v.as_bool()) {
-        cols.push(("required", P::I(r as i64)));
-    }
-    if let Some(s) = b.get("sort_order").and_then(|v| v.as_i64()) {
-        cols.push(("sort_order", P::I(s)));
-    }
-    update(&svc.db, "tr_lessons", vi(&l, "id"), &cols).await.map_err(into_resp)?;
     svc.audit(u.id, "training.lesson.update", "tr_course", Some(vi(&l, "course_id")), &format!("Sửa bài học {}", vs(&l, "title"))).await;
+    emit(&st, "training.lesson.updated", u.id, "tr_lesson", json!({ "id": id, "course_id": vi(&l, "course_id") }));
     ok(json!({ "ok": true }))
 }
-async fn delete_lesson(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<String>, h: HeaderMap) -> Out {
+async fn delete_lesson(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let l = load_lesson(&svc, pid(&lid)?).await?;
@@ -642,68 +702,50 @@ async fn delete_lesson(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Pa
         svc.recompute(vi(&e, "id")).await;
     }
     svc.audit(u.id, "training.lesson.delete", "tr_course", Some(vi(&l, "course_id")), &format!("Xóa bài học {}", vs(&l, "title"))).await;
+    flush(&st, &svc);
+    emit(&st, "training.lesson.deleted", u.id, "tr_lesson", json!({ "id": vi(&l, "id"), "course_id": vi(&l, "course_id") }));
     ok(json!({ "ok": true }))
 }
 
 // ── Bài kiểm tra, ngân hàng câu hỏi ──────────────────────────────────────────────────────────
-async fn add_quiz(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn add_quiz(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let c = load_course(&svc, pid(&id)?).await?;
-    let title = str_field(&b, "title").filter(|t| !t.trim().is_empty()).ok_or_else(|| into_resp(bad("Nhập tên bài kiểm tra")))?;
-    let cfg = svc.cfg().await;
-    let pass = b.get("pass_percent").and_then(|v| v.as_f64()).unwrap_or_else(|| vf(&cfg, "default_pass_percent"));
+    let d = validate(&b, QUIZ_RULES, false)?;
+    let pass = match d.get("pass_percent").and_then(Value::as_f64) {
+        Some(p) => p,
+        None => vf(&svc.cfg().await, "default_pass_percent"),
+    };
+    let flag = |k: &str| P::I(if d.i(k) == Some(0) { 0 } else { 1 });
     let t = now_str();
-    let flag = |k: &str, d: bool| b.get(k).and_then(|v| v.as_bool()).unwrap_or(d) as i64;
-    let qid = insert(&svc.db, "tr_quizzes", &[
-        ("course_id", P::I(vi(&c, "id"))), ("title", P::S(title.clone())), ("description", crate::tables_svc::ps_(str_field(&b, "description").as_deref())),
-        ("time_limit_min", b.get("time_limit_min").and_then(|v| v.as_i64()).map_or(P::N, P::I)), ("max_attempts", b.get("max_attempts").and_then(|v| v.as_i64()).map_or(P::N, P::I)),
-        ("pass_percent", P::R(pass)), ("shuffle_questions", P::I(flag("shuffle_questions", true))), ("shuffle_options", P::I(flag("shuffle_options", true))),
-        ("draw_count", b.get("draw_count").and_then(|v| v.as_i64()).map_or(P::N, P::I)), ("required", P::I(flag("required", true))), ("show_answers", P::I(flag("show_answers", true))),
-        ("sort_order", b.get("sort_order").and_then(|v| v.as_i64()).map_or(P::I(0), P::I)), ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
-    ]).await.map_err(into_resp)?;
-    svc.audit(u.id, "training.quiz.create", "tr_course", Some(vi(&c, "id")), &format!("Thêm bài kiểm tra {title} vào khóa {}", vs(&c, "title"))).await;
+    let mut cols = d.cols(&["pass_percent", "shuffle_questions", "shuffle_options", "required", "show_answers", "sort_order"]);
+    cols.extend([
+        ("pass_percent", P::R(pass)), ("shuffle_questions", flag("shuffle_questions")), ("shuffle_options", flag("shuffle_options")), ("required", flag("required")), ("show_answers", flag("show_answers")),
+        ("sort_order", P::I(d.i("sort_order").unwrap_or(0))), ("course_id", P::I(vi(&c, "id"))), ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
+    ]);
+    let qid = insert(&svc.db, "tr_quizzes", &cols).await.map_err(into_resp)?;
+    svc.audit(u.id, "training.quiz.create", "tr_course", Some(vi(&c, "id")), &format!("Thêm bài kiểm tra {} vào khóa {}", d.s("title").unwrap_or(""), vs(&c, "title"))).await;
+    emit(&st, "training.quiz.created", u.id, "tr_quiz", json!({ "id": qid, "course_id": vi(&c, "id") }));
     ok(json!({ "id": qid }))
 }
 async fn load_quiz(svc: &TrainingService, qzid: i64) -> Result<Value, axum::response::Response> {
     svc.get_quiz(qzid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy bài kiểm tra")))
 }
-async fn update_quiz(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_quiz(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let q = load_quiz(&svc, pid(&qzid)?).await?;
-    let mut cols: Vec<(&str, P)> = vec![("updated_at", P::S(now_str()))];
-    if let Some(t) = str_field(&b, "title") {
-        cols.push(("title", P::S(t)));
-    }
-    if b.get("description").is_some() {
-        cols.push(("description", crate::tables_svc::ps_(str_field(&b, "description").as_deref())));
-    }
-    if b.get("time_limit_min").is_some() {
-        cols.push(("time_limit_min", b.get("time_limit_min").and_then(|v| v.as_i64()).map_or(P::N, P::I)));
-    }
-    if b.get("max_attempts").is_some() {
-        cols.push(("max_attempts", b.get("max_attempts").and_then(|v| v.as_i64()).map_or(P::N, P::I)));
-    }
-    if let Some(p) = b.get("pass_percent").and_then(|v| v.as_f64()) {
-        cols.push(("pass_percent", P::R(p)));
-    }
-    for k in ["shuffle_questions", "shuffle_options", "required", "show_answers"] {
-        if let Some(v) = b.get(k).and_then(|v| v.as_bool()) {
-            cols.push((k, P::I(v as i64)));
-        }
-    }
-    if b.get("draw_count").is_some() {
-        cols.push(("draw_count", b.get("draw_count").and_then(|v| v.as_i64()).map_or(P::N, P::I)));
-    }
-    if let Some(s) = b.get("sort_order").and_then(|v| v.as_i64()) {
-        cols.push(("sort_order", P::I(s)));
-    }
+    let mut d = validate(&b, QUIZ_RULES, true)?;
+    d.0.retain(|(k, v)| !(v.is_null() && ["pass_percent", "shuffle_questions", "shuffle_options", "required", "show_answers", "sort_order"].contains(k)));
+    let mut cols = d.cols(&[]);
+    cols.push(("updated_at", P::S(now_str())));
     update(&svc.db, "tr_quizzes", vi(&q, "id"), &cols).await.map_err(into_resp)?;
     svc.audit(u.id, "training.quiz.update", "tr_course", Some(vi(&q, "course_id")), &format!("Sửa bài kiểm tra {}", vs(&q, "title"))).await;
+    emit(&st, "training.quiz.updated", u.id, "tr_quiz", json!({ "id": vi(&q, "id"), "course_id": vi(&q, "course_id") }));
     ok(json!({ "ok": true }))
 }
-async fn delete_quiz(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap) -> Out {
+async fn delete_quiz(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let q = load_quiz(&svc, pid(&qzid)?).await?;
@@ -712,6 +754,8 @@ async fn delete_quiz(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Pat
         svc.recompute(vi(&e, "id")).await;
     }
     svc.audit(u.id, "training.quiz.delete", "tr_course", Some(vi(&q, "course_id")), &format!("Xóa bài kiểm tra {}", vs(&q, "title"))).await;
+    flush(&st, &svc);
+    emit(&st, "training.quiz.deleted", u.id, "tr_quiz", json!({ "id": vi(&q, "id"), "course_id": vi(&q, "course_id") }));
     ok(json!({ "ok": true }))
 }
 async fn list_questions(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>) -> Out {
@@ -722,7 +766,10 @@ async fn list_questions(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): 
     let items: Vec<Value> = svc.questions(vi(&q, "id"), false).await.into_iter().map(|x| {
         let mut m = x;
         if let Value::Object(o) = &mut m {
-            o.insert("options".into(), json!(TrainingService::options_of(&o.clone().into())));
+            let opts = TrainingService::options_of(&Value::Object(o.clone()));
+            let correct = o.get("correct").and_then(Value::as_str).and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(json!([]));
+            o.insert("options".into(), json!(opts));
+            o.insert("correct".into(), correct);
         }
         m
     }).collect();
@@ -741,24 +788,25 @@ mod hex {
         b.iter().map(|x| format!("{x:02x}")).collect()
     }
 }
-fn build_question(d: &Value, cur: Option<&Value>) -> Result<(Value, Value), axum::response::Response> {
-    let ty = str_field(d, "type").or_else(|| cur.map(|c| vs(c, "type"))).ok_or_else(|| into_resp(bad("Chọn loại câu hỏi")))?;
+/// Trả (options, correct) dạng chuỗi JSON để ghi CSDL.
+fn build_question(d: &Data, cur: Option<&Value>) -> Result<(Option<String>, Option<String>), axum::response::Response> {
+    let ty = d.s("type").map(String::from).or_else(|| cur.map(|c| vs(c, "type"))).unwrap_or_default();
+    let cur_raw = |k: &str| cur.and_then(|c| vso(c, k));
     if ty == "truefalse" {
-        let v = str_field(d, "correct_tf").or_else(|| cur.and_then(|c| c.get("correct").and_then(|x| x.as_str()).and_then(|s| serde_json::from_str::<Value>(s).ok()).and_then(|a| a.as_array().and_then(|a| a.first().and_then(|x| x.as_str().map(String::from))))));
-        let v = v.filter(|x| x == "true" || x == "false").ok_or_else(|| into_resp(bad("Chọn đáp án Đúng hoặc Sai")))?;
-        return Ok((Value::Null, json!([v])));
+        let v = d.s("correct_tf").map(String::from)
+            .or_else(|| cur_raw("correct").and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok()).and_then(|a| a.first().cloned()))
+            .filter(|x| x == "true" || x == "false")
+            .ok_or_else(|| into_resp(bad("Chọn đáp án Đúng hoặc Sai")))?;
+        return Ok((None, Some(json!([v]).to_string())));
     }
     if ty == "short" {
-        return Ok((Value::Null, Value::Null));
+        return Ok((None, None));
     }
-    if d.get("options").is_some() || cur.is_none() || cur.is_some_and(|c| vs(c, "type") != ty) {
-        let raw: Vec<Value> = d.get("options").and_then(|v| v.as_array()).cloned().unwrap_or_default().iter().filter_map(|o| {
-            let text = o.get("text").and_then(|t| t.as_str()).unwrap_or("").trim();
-            if text.is_empty() {
-                return None;
-            }
-            Some(q_option(o.get("id").and_then(|i| i.as_str()), text, o.get("correct").and_then(|c| c.as_bool()).unwrap_or(false)))
-        }).collect();
+    if d.has("options") || cur.is_none_or(|c| vs(c, "type") != ty) {
+        let raw: Vec<Value> = d.get("options").and_then(Value::as_array).map(|a| a.iter().filter_map(|o| {
+            let text = o.get("text").and_then(Value::as_str).unwrap_or("").trim();
+            (!text.is_empty()).then(|| q_option(o.get("id").and_then(Value::as_str).filter(|i| !i.is_empty()), text, o.get("correct").is_some_and(|c| c == &json!(true) || c == &json!(1))))
+        }).collect()).unwrap_or_default();
         if raw.len() < 2 {
             return Err(into_resp(bad("Câu hỏi trắc nghiệm cần ít nhất 2 phương án")));
         }
@@ -774,79 +822,64 @@ fn build_question(d: &Value, cur: Option<&Value>) -> Result<(Value, Value), axum
         }
         let opts: Vec<Value> = raw.iter().map(|o| json!({ "id": o["id"], "text": o["text"] })).collect();
         let corr: Vec<Value> = correct.iter().map(|o| o["id"].clone()).collect();
-        return Ok((json!(opts), json!(corr)));
+        return Ok((Some(json!(opts).to_string()), Some(json!(corr).to_string())));
     }
-    Ok((cur.and_then(|c| c.get("options").cloned()).unwrap_or(Value::Null), cur.and_then(|c| c.get("correct").cloned()).unwrap_or(Value::Null)))
+    Ok((cur_raw("options"), cur_raw("correct")))
 }
-async fn add_question(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn add_question(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let q = load_quiz(&svc, pid(&qzid)?).await?;
-    let text = str_field(&b, "text").filter(|t| !t.trim().is_empty()).ok_or_else(|| into_resp(bad("Nhập nội dung câu hỏi")))?;
-    let (opts, corr) = build_question(&b, None)?;
-    let sort = b.get("sort_order").and_then(|v| v.as_i64()).unwrap_or_else(|| 1);
+    let d = validate(&b, QUESTION_RULES, false)?;
+    let (opts, corr) = build_question(&d, None)?;
+    let sort = match d.i("sort_order") {
+        Some(s) => s,
+        None => one(&svc.db, "SELECT COALESCE(MAX(sort_order),0) AS m FROM tr_questions WHERE quiz_id = ?", &[P::I(vi(&q, "id"))]).await.map_or(1, |r| vi(&r, "m") + 1),
+    };
     let t = now_str();
-    let qid = insert(&svc.db, "tr_questions", &[
-        ("quiz_id", P::I(vi(&q, "id"))), ("type", P::S(str_field(&b, "type").unwrap())), ("text", P::S(text)), ("options", opt_str(&opts)), ("correct", opt_str(&corr)),
-        ("points", P::R(b.get("points").and_then(|v| v.as_f64()).unwrap_or(1.0))), ("explanation", crate::tables_svc::ps_(str_field(&b, "explanation").as_deref())),
-        ("answer_hint", crate::tables_svc::ps_(str_field(&b, "answer_hint").as_deref())), ("sort_order", P::I(sort)), ("active", P::I(b.get("active").and_then(|v| v.as_bool()).unwrap_or(true) as i64)),
-        ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
-    ]).await.map_err(into_resp)?;
+    let mut cols = d.cols(&["options", "correct_tf", "points", "sort_order", "active"]);
+    cols.extend([
+        ("options", crate::tables_svc::ps_(opts.as_deref())), ("correct", crate::tables_svc::ps_(corr.as_deref())),
+        ("points", P::R(d.get("points").and_then(Value::as_f64).unwrap_or(1.0))), ("sort_order", P::I(sort)), ("active", P::I(if d.i("active") == Some(0) { 0 } else { 1 })),
+        ("quiz_id", P::I(vi(&q, "id"))), ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
+    ]);
+    let qid = insert(&svc.db, "tr_questions", &cols).await.map_err(into_resp)?;
     svc.audit(u.id, "training.question.create", "tr_course", Some(vi(&q, "course_id")), &format!("Thêm câu hỏi vào bài kiểm tra {}", vs(&q, "title"))).await;
+    emit(&st, "training.question.created", u.id, "tr_question", json!({ "id": qid, "course_id": vi(&q, "course_id") }));
     ok(json!({ "id": qid }))
-}
-fn opt_str(v: &Value) -> P {
-    if v.is_null() { P::N } else { P::S(v.to_string()) }
 }
 async fn load_question(svc: &TrainingService, qid: i64) -> Result<Value, axum::response::Response> {
     one(&svc.db, "SELECT * FROM tr_questions WHERE id = ? AND deleted_at IS NULL", &[P::I(qid)]).await.ok_or_else(|| into_resp(not_found("Không tìm thấy câu hỏi")))
 }
-async fn update_question(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_question(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(qid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let x = load_question(&svc, pid(&qid)?).await?;
-    let (opts, corr) = build_question(&b, Some(&x))?;
-    let mut cols: Vec<(&str, P)> = vec![("updated_at", P::S(now_str()))];
-    if b.get("type").is_some() || b.get("options").is_some() || b.get("correct_tf").is_some() {
-        if let Some(t) = str_field(&b, "type") {
-            cols.push(("type", P::S(t)));
-        }
-        cols.push(("options", opt_str(&opts)));
-        cols.push(("correct", opt_str(&corr)));
-    }
-    if let Some(t) = str_field(&b, "text") {
-        cols.push(("text", P::S(t)));
-    }
-    if let Some(p) = b.get("points").and_then(|v| v.as_f64()) {
-        cols.push(("points", P::R(p)));
-    }
-    if b.get("explanation").is_some() {
-        cols.push(("explanation", crate::tables_svc::ps_(str_field(&b, "explanation").as_deref())));
-    }
-    if b.get("answer_hint").is_some() {
-        cols.push(("answer_hint", crate::tables_svc::ps_(str_field(&b, "answer_hint").as_deref())));
-    }
-    if let Some(s) = b.get("sort_order").and_then(|v| v.as_i64()) {
-        cols.push(("sort_order", P::I(s)));
-    }
-    if let Some(a) = b.get("active").and_then(|v| v.as_bool()) {
-        cols.push(("active", P::I(a as i64)));
-    }
+    let mut d = validate(&b, QUESTION_RULES, true)?;
+    d.0.retain(|(k, v)| !(v.is_null() && ["type", "text", "points", "sort_order", "active"].contains(k)));
+    let (opts, corr) = build_question(&d, Some(&x))?;
+    let mut cols: Vec<(&str, P)> = d.0.iter().filter(|(k, _)| !["options", "correct_tf"].contains(k)).map(|(k, v)| (*k, to_p(v))).collect();
+    cols.extend([("options", crate::tables_svc::ps_(opts.as_deref())), ("correct", crate::tables_svc::ps_(corr.as_deref())), ("updated_at", P::S(now_str()))]);
     update(&svc.db, "tr_questions", vi(&x, "id"), &cols).await.map_err(into_resp)?;
     svc.audit(u.id, "training.question.update", "tr_question", Some(vi(&x, "id")), "Sửa câu hỏi bài kiểm tra").await;
+    emit(&st, "training.question.updated", u.id, "tr_question", json!({ "id": vi(&x, "id") }));
     ok(json!({ "ok": true }))
 }
-async fn delete_question(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qid): Path<String>, h: HeaderMap) -> Out {
+async fn delete_question(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(qid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let x = load_question(&svc, pid(&qid)?).await?;
     update(&svc.db, "tr_questions", vi(&x, "id"), &[("deleted_at", P::S(now_str()))]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.question.delete", "tr_question", Some(vi(&x, "id")), "Xóa câu hỏi bài kiểm tra").await;
+    emit(&st, "training.question.deleted", u.id, "tr_question", json!({ "id": vi(&x, "id") }));
     ok(json!({ "ok": true }))
 }
 
 // ── Ghi danh, tiến độ học viên ───────────────────────────────────────────────────────────────
-async fn list_enrollments(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> axum::response::Response {
+async fn list_enrollments(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>, request: Request) -> axum::response::Response {
+    if wants_xlsx(&q) {
+        return crate::proxy::proxy_handler(State(st), request).await;
+    }
     match async {
         let c = load_course(&svc, pid(&id)?).await?;
         need_staff(&svc, &u, vi(&c, "id")).await?;
@@ -880,23 +913,19 @@ fn into_resp_ok(v: Value) -> axum::response::Response {
     use axum::response::IntoResponse;
     (axum::http::StatusCode::OK, Json(v)).into_response()
 }
-async fn do_enroll(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn do_enroll(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let c = load_course(&svc, pid(&id)?).await?;
     if vs(&c, "status") == "archived" {
         return Err(into_resp(bad("Khóa học đã lưu trữ")));
     }
-    let mode = str_field(&b, "mode").filter(|m| ["department", "position", "users", "all"].contains(&m.as_str())).ok_or_else(|| into_resp(bad("Chọn cách ghi danh")))?;
-    let ids: Vec<i64> = b.get("ids").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_i64()).collect()).unwrap_or_default();
-    let due = str_field(&b, "due_date");
-    if let Some(d) = &due {
-        if !valid_date(d) {
-            return Err(into_resp(bad("Hạn hoàn thành không hợp lệ")));
-        }
-        if *d < today_str() {
-            return Err(into_resp(bad("Hạn hoàn thành phải từ hôm nay trở đi")));
-        }
+    let d = validate(&b, &[req("mode", K::Enum(ENROLL_MODES), "Cách ghi danh"), opt("ids", K::IntList, "Danh sách"), opt("due_date", K::Date, "Hạn hoàn thành")], false)?;
+    let mode = d.s("mode").unwrap_or("").to_string();
+    let ids = d.ints("ids");
+    let due = d.s("due_date").map(String::from);
+    if due.as_ref().is_some_and(|d| *d < today_str()) {
+        return Err(into_resp(bad("Hạn hoàn thành phải từ hôm nay trở đi")));
     }
     let uids = svc.users_for(&mode, &ids).await;
     if uids.is_empty() {
@@ -907,9 +936,11 @@ async fn do_enroll(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<St
         svc.notify(&enrolled_ids, "training.enroll", &format!("Bạn được ghi danh {}: {}", if vs(&c, "kind") == "policy" { "đọc và xác nhận" } else { "khóa học" }, vs(&c, "title")), due.as_deref().map(fmt_d).as_deref(), &format!("/training/learn/{}", vi(&c, "id")), "tr_course", vi(&c, "id"), Some(u.id)).await;
     }
     svc.audit(u.id, "training.enroll", "tr_course", Some(vi(&c, "id")), &format!("Ghi danh khóa {}: thêm {added}, ghi danh lại {reactivated}, đã có {existing}", vs(&c, "title"))).await;
+    flush(&st, &svc);
+    emit(&st, "training.enrollment.created", u.id, "tr_course", json!({ "id": vi(&c, "id"), "added": added + reactivated }));
     ok(json!({ "added": added, "reactivated": reactivated, "existing": existing }))
 }
-async fn self_enroll(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
+async fn self_enroll(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let c = load_course(&svc, pid(&id)?).await?;
     if vs(&c, "status") != "published" || vi(&c, "self_enroll") == 0 {
@@ -917,6 +948,8 @@ async fn self_enroll(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
     }
     let (added, reactivated, existing, _) = svc.enroll(&c, &[u.id], u.id, "self", None).await;
     svc.audit(u.id, "training.self_enroll", "tr_course", Some(vi(&c, "id")), &format!("Tự ghi danh khóa {}", vs(&c, "title"))).await;
+    flush(&st, &svc);
+    emit(&st, "training.enrollment.created", u.id, "tr_course", json!({ "id": vi(&c, "id"), "added": added + reactivated }));
     ok(json!({ "added": added, "reactivated": reactivated, "existing": existing }))
 }
 async fn remind_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
@@ -934,21 +967,17 @@ async fn remind_course(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
 async fn load_enr(svc: &TrainingService, eid: i64) -> Result<Value, axum::response::Response> {
     one(&svc.db, "SELECT * FROM tr_enrollments WHERE id = ?", &[P::I(eid)]).await.ok_or_else(|| into_resp(not_found("Không tìm thấy ghi danh")))
 }
-async fn update_enrollment(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_enrollment(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let e = load_enr(&svc, pid(&eid)?).await?;
-    let due = str_field(&b, "due_date");
-    if let Some(d) = &due {
-        if !valid_date(d) {
-            return Err(into_resp(bad("Hạn hoàn thành không hợp lệ")));
-        }
-    }
-    update(&svc.db, "tr_enrollments", vi(&e, "id"), &[("due_date", crate::tables_svc::ps_(due.as_deref())), ("reminded_due", P::N), ("overdue_notified", P::N), ("updated_at", P::S(now_str()))]).await.map_err(into_resp)?;
+    let d = validate(&b, &[opt("due_date", K::Date, "Hạn hoàn thành")], false)?;
+    update(&svc.db, "tr_enrollments", vi(&e, "id"), &[("due_date", crate::tables_svc::ps_(d.s("due_date"))), ("reminded_due", P::N), ("overdue_notified", P::N), ("updated_at", P::S(now_str()))]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.enrollment.update", "tr_course", Some(vi(&e, "course_id")), &format!("Đổi hạn hoàn thành của học viên #{}", vi(&e, "user_id"))).await;
+    emit(&st, "training.enrollment.updated", u.id, "tr_enrollment", json!({ "id": vi(&e, "id"), "course_id": vi(&e, "course_id") }));
     ok(json!({ "ok": true }))
 }
-async fn cancel_enrollment(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>, h: HeaderMap) -> Out {
+async fn cancel_enrollment(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let e = load_enr(&svc, pid(&eid)?).await?;
@@ -957,6 +986,7 @@ async fn cancel_enrollment(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid)
     }
     update(&svc.db, "tr_enrollments", vi(&e, "id"), &[("status", P::S("cancelled".into())), ("cancelled_at", P::S(now_str())), ("cancelled_by", P::I(u.id)), ("updated_at", P::S(now_str()))]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.enrollment.cancel", "tr_course", Some(vi(&e, "course_id")), &format!("Hủy ghi danh học viên #{}", vi(&e, "user_id"))).await;
+    emit(&st, "training.enrollment.cancelled", u.id, "tr_enrollment", json!({ "id": vi(&e, "id"), "course_id": vi(&e, "course_id") }));
     ok(json!({ "ok": true }))
 }
 async fn hrm_sync(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>, h: HeaderMap) -> Out {
@@ -987,7 +1017,7 @@ async fn my_courses(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     let catalog = all(&svc.db, "SELECT c.id, c.title, c.code, c.kind, c.hours, c.description, c.category, c.default_due_days FROM tr_courses c WHERE c.deleted_at IS NULL AND c.status = 'published' AND c.self_enroll = 1 AND NOT EXISTS (SELECT 1 FROM tr_enrollments e WHERE e.course_id = c.id AND e.user_id = ? AND e.status <> 'cancelled') ORDER BY c.title", &[P::I(u.id)]).await;
     ok(json!({ "items": rows, "catalog": catalog }))
 }
-async fn learn(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
+async fn learn(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
     let c = load_course(&svc, pid(&id)?).await?;
     let acc: Access = svc.learner_access(&u, vi(&c, "id")).await;
     if vs(&c, "status") == "draft" && !acc.staff {
@@ -1037,6 +1067,7 @@ async fn learn(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String
             "attempts_left": if vi(&q, "max_attempts") > 0 { Some((vi(&q, "max_attempts") - used).max(0)) } else { None },
         }));
     }
+    flush(&st, &svc);
     ok(json!({
         "course": { "id": c["id"], "code": c["code"], "title": c["title"], "description": c["description"], "category": c["category"], "kind": c["kind"], "hours": c["hours"], "certificate": c["certificate"], "ack_text": c["ack_text"], "status": c["status"], "self_enroll": c["self_enroll"] },
         "enrollment": e, "enrolled": acc.enrolled, "staff": acc.staff, "can_ack": can_ack, "lessons": lessons, "quizzes": quizzes,
@@ -1049,16 +1080,17 @@ async fn my_enrollment(svc: &TrainingService, u: &User, c: &Value) -> Result<Val
     }
     Ok(e)
 }
-async fn lesson_done(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, lid)): Path<(String, String)>, h: HeaderMap) -> Out {
+async fn lesson_done(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, lid)): Path<(String, String)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let c = load_course(&svc, pid(&id)?).await?;
     let e = my_enrollment(&svc, &u, &c).await?;
     let l = one(&svc.db, "SELECT * FROM tr_lessons WHERE id = ? AND course_id = ? AND deleted_at IS NULL", &[P::I(pid(&lid)?), P::I(vi(&c, "id"))]).await.ok_or_else(|| into_resp(not_found("Không tìm thấy bài học")))?;
     exec(&svc.db, "INSERT OR IGNORE INTO tr_lesson_done (enrollment_id, lesson_id, done_at) VALUES (?, ?, ?)", &[P::I(vi(&e, "id")), P::I(vi(&l, "id")), P::S(now_str())]).await.map_err(into_resp)?;
     let fresh = svc.recompute(vi(&e, "id")).await.unwrap_or(e);
+    flush(&st, &svc);
     ok(json!({ "progress_pct": fresh["progress_pct"], "status": fresh["status"] }))
 }
-async fn ack(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
+async fn ack(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let c = load_course(&svc, pid(&id)?).await?;
     if vs(&c, "kind") != "policy" {
@@ -1075,11 +1107,12 @@ async fn ack(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>,
     update(&svc.db, "tr_enrollments", vi(&e, "id"), &[("ack_at", P::S(now_str())), ("updated_at", P::S(now_str()))]).await.map_err(into_resp)?;
     let fresh = svc.recompute(vi(&e, "id")).await.unwrap_or(e);
     svc.audit(u.id, "training.ack", "tr_course", Some(vi(&c, "id")), &format!("Xác nhận đã đọc: {}", vs(&c, "title"))).await;
+    flush(&st, &svc);
     ok(json!({ "progress_pct": fresh["progress_pct"], "status": fresh["status"] }))
 }
 
 // ── Làm bài kiểm tra ─────────────────────────────────────────────────────────────────────────
-async fn start_attempt(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap) -> Out {
+async fn start_attempt(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): Path<String>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let q = load_quiz(&svc, pid(&qzid)?).await?;
     let c = svc.get_course(vi(&q, "course_id")).await.ok_or_else(|| into_resp(not_found("Không tìm thấy khóa học")))?;
@@ -1107,12 +1140,13 @@ async fn start_attempt(Extension(svc): Svc, AuthUser(u): AuthUser, Path(qzid): P
         ("created_at", P::S(t.clone())), ("updated_at", P::S(t)),
     ]).await.map_err(into_resp)?;
     svc.audit(u.id, "training.attempt.start", "tr_course", Some(vi(&c, "id")), &format!("Bắt đầu làm bài {} (lần {})", vs(&q, "title"), used + 1)).await;
+    flush(&st, &svc);
     ok(json!({ "id": id }))
 }
 async fn load_attempt(svc: &TrainingService, aid: i64) -> Result<Value, axum::response::Response> {
     svc.get_attempt(aid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy bài làm")))
 }
-async fn get_attempt(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>) -> Out {
+async fn get_attempt(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>) -> Out {
     let mut a = load_attempt(&svc, pid(&aid)?).await?;
     let q = svc.get_quiz(vi(&a, "quiz_id")).await.or(one(&svc.db, "SELECT * FROM tr_quizzes WHERE id = ?", &[P::I(vi(&a, "quiz_id"))]).await).unwrap_or(json!({}));
     let staff = svc.can_grade(&u, vi(&q, "course_id")).await;
@@ -1132,7 +1166,7 @@ async fn get_attempt(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path
     });
     if vs(&a, "status") == "in_progress" {
         if vi(&a, "user_id") != u.id {
-            return ok(json!({ "base": base, "questions": [], "answers": {} }));
+            return ok(merge(base, json!({ "questions": [], "answers": {} })));
         }
         let mut qs = vec![];
         for d in drawn.as_array().cloned().unwrap_or_default() {
@@ -1160,6 +1194,7 @@ async fn get_attempt(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path
             })));
         }
     }
+    flush(&st, &svc);
     ok(merge(base, json!({ "questions": qs, "points": a["points"], "max_points": a["max_points"], "percent": a["percent"], "passed": a["passed"], "grade_note": a["grade_note"], "graded_at": a["graded_at"], "revealed": reveal })))
 }
 fn merge(mut a: Value, b: Value) -> Value {
@@ -1168,7 +1203,7 @@ fn merge(mut a: Value, b: Value) -> Value {
     }
     a
 }
-async fn save_answers(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn save_answers(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let mut a = load_attempt(&svc, pid(&aid)?).await?;
     if vi(&a, "user_id") != u.id {
@@ -1192,9 +1227,10 @@ async fn save_answers(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Pat
         }
     }
     update(&svc.db, "tr_attempts", vi(&a, "id"), &[("answers", P::S(answers.to_string())), ("updated_at", P::S(now_str()))]).await.map_err(into_resp)?;
+    flush(&st, &svc);
     ok(json!({ "ok": true, "saved_at": now_str() }))
 }
-async fn submit(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+async fn submit(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     let mut a = load_attempt(&svc, pid(&aid)?).await?;
     if vi(&a, "user_id") != u.id {
@@ -1208,6 +1244,7 @@ async fn submit(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<Stri
     let done = svc.submit_attempt(&a, Some(&answers), false).await.map_err(into_resp)?;
     let q = svc.get_quiz(vi(&a, "quiz_id")).await;
     svc.audit(u.id, "training.attempt.submit", "tr_course", q.as_ref().map(|q| vi(q, "course_id")), &format!("Nộp bài {} (lần {})", q.as_ref().map(|q| vs(q, "title")).unwrap_or_default(), vi(&a, "attempt_no"))).await;
+    flush(&st, &svc);
     ok(json!({ "status": done["status"], "percent": done["percent"], "passed": done["passed"] }))
 }
 
@@ -1232,7 +1269,7 @@ async fn grading_list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Quer
     sql.push_str(&format!(" ORDER BY a.submitted_at {} LIMIT 300", if status == "graded" { "DESC" } else { "ASC" }));
     ok(json!(all(&svc.db, &sql, &ps).await))
 }
-async fn grade(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn grade(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let a = load_attempt(&svc, pid(&aid)?).await?;
     let q = svc.get_quiz(vi(&a, "quiz_id")).await.or(one(&svc.db, "SELECT * FROM tr_quizzes WHERE id = ?", &[P::I(vi(&a, "quiz_id"))]).await).ok_or_else(|| into_resp(not_found("Không tìm thấy bài kiểm tra")))?;
@@ -1254,7 +1291,8 @@ async fn grade(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<Strin
             if vs(&x, "type") != "short" {
                 continue;
             }
-            let Some(v) = scores.get(&key).and_then(|v| v.as_f64()) else { continue };
+            let Some(raw) = scores.get(&key).filter(|v| !v.is_null() && v.as_str() != Some("")) else { continue };
+            let v = num(raw).unwrap_or(f64::NAN);
             if !v.is_finite() || v < 0.0 || v > vf(&x, "points") {
                 return Err(into_resp(bad(format!("Điểm câu tự luận phải từ 0 đến {}", vf(&x, "points")))));
             }
@@ -1263,7 +1301,7 @@ async fn grade(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<Strin
             }
         }
     }
-    let note = str_field(&b, "note");
+    let note: Option<String> = str_field(&b, "note").map(|n| n.chars().take(2000).collect());
     let answers = a.get("answers").and_then(|x| x.as_str()).and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(json!({}));
     let g = svc.grade_attempt(&a, &q, &answers, &manual).await;
     svc.save_grade(vi(&a, "id"), &g, &[("manual_scores", P::S(manual.to_string())), ("grade_note", crate::tables_svc::ps_(note.as_deref()))]).await.map_err(into_resp)?;
@@ -1274,6 +1312,8 @@ async fn grade(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<Strin
         svc.notify(&[vi(&a, "user_id")], "training.graded", &format!("Đã có kết quả bài kiểm tra: {}", vs(&q, "title")), Some(&format!("Điểm {}%, {}", g["percent"], if vo(&g, "passed") == Some(1) { "đạt" } else { "chưa đạt" })), &format!("/training/attempts/{}", vi(&a, "id")), "tr_course", vi(&q, "course_id"), Some(u.id)).await;
     }
     svc.audit(u.id, "training.attempt.grade", "tr_course", Some(vi(&q, "course_id")), &format!("Chấm tự luận bài {} của học viên #{}", vs(&q, "title"), vi(&a, "user_id"))).await;
+    flush(&st, &svc);
+    emit(&st, "training.attempt.graded", u.id, "tr_attempt", json!({ "id": vi(&a, "id"), "course_id": vi(&q, "course_id") }));
     ok(json!({ "status": g["status"], "percent": g["percent"], "passed": g["passed"] }))
 }
 
@@ -1327,7 +1367,10 @@ async fn scope_of(svc: &TrainingService, u: &User, dept_id: Option<i64>) -> Resu
     }
     Ok(Some(mine.clone()))
 }
-async fn reports(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> axum::response::Response {
+async fn reports(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>, request: Request) -> axum::response::Response {
+    if wants_xlsx(&q) {
+        return crate::proxy::proxy_handler(State(st), request).await;
+    }
     match reports_inner(svc, u, q).await {
         Ok(r) => r,
         Err(r) => r,

@@ -8,11 +8,12 @@
 //! trưởng phòng xem; đáp án đúng KHÔNG gửi xuống trước khi nộp bài. Ba thực thể đăng ký (`tr_lesson`, `tr_course`,
 //! `tr_plan`) — admin KHÔNG mặc nhiên vượt quyền xem tệp bài học.
 //!
-//! CHƯA port (nợ): tác vụ nền (nhắc hạn 07:30, tự nộp bài hết giờ mỗi 10 phút — `expire_all`/`run_reminders` đã viết sẵn,
-//! chờ scheduler lane Nền; bài hết giờ vẫn được nộp tự động khi học viên/người chấm mở lại), sự kiện `training.completed`,
-//! xuất `format=xlsx` (trả CSV), thẻ tổng quan/search/portal/handover của Node.
+//! Sự kiện A3: `training.completed` (như Node) + `training.<đối tượng>.<hành động>` khi tạo/sửa/xóa. Tác vụ nền (nhắc hạn
+//! 07:30, tự nộp bài hết giờ) chạy trong `routes_with`. Xuất `format=xlsx` chuyển tiếp Node. Thẻ tổng quan, tìm kiếm,
+//! cổng nhân viên, bàn giao người chấm vẫn do Node (đọc chung CSDL).
 
 mod http;
+mod validate;
 pub use http::{entities, routes_with};
 
 use async_trait::async_trait;
@@ -148,11 +149,17 @@ pub struct Access {
 #[derive(Clone)]
 pub struct TrainingService {
     pub(crate) db: SqlitePool,
+    /// Sự kiện `training.completed` chờ handler phát sang Node (service không giữ cầu nối sự kiện).
+    completed: std::sync::Arc<std::sync::Mutex<Vec<Value>>>,
 }
 
 impl TrainingService {
     pub fn new(db: SqlitePool) -> Self {
-        Self { db }
+        Self { db, completed: Default::default() }
+    }
+
+    pub(crate) fn take_completed(&self) -> Vec<Value> {
+        self.completed.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default()
     }
 
     // ── cấu hình ──────────────────────────────────────────────────────────────────────────────
@@ -580,6 +587,9 @@ impl TrainingService {
         if completed_now {
             if let (Some(f), Some(c)) = (&fresh, self.get_course(vi(&e, "course_id")).await) {
                 self.sync_hrm(f, vo(&e, "user_id")).await;
+                if let Ok(mut q) = self.completed.lock() {
+                    q.push(json!({ "id": vi(&e, "id"), "type": "tr_enrollment", "title": vs(&c, "title"), "actor_id": vi(&e, "user_id"), "course_id": vi(&c, "id"), "user_id": vi(&e, "user_id") }));
+                }
                 let cn = vso(f, "certificate_no").map(|n| format!("Chứng nhận số {n}"));
                 self.notify(&[vi(&e, "user_id")], "training.completed", &format!("Bạn đã hoàn thành: {}", vs(&c, "title")), cn.as_deref(), &format!("/training/learn/{}", vi(&c, "id")), "tr_course", vi(&c, "id"), None).await;
             }
