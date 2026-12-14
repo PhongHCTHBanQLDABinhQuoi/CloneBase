@@ -58,6 +58,37 @@
 > **Ngoài phạm vi attendance, thấy khi test:** `/api/auth/login` của Rust không trả `user` như Node (bộ test hợp đồng
 > dừng ở bước đăng nhập); cổng Rust không khởi động được trên DB mới do Node tạo (migration 6: `duplicate column dep_mode`).
 
+## 🌊 WAVE 4 (HCTH chốt 14/12) — HOÀN THIỆN 7 MODULE WAVE-2 + recruit; Antigravity Step 4
+> HCTH: *"giao việc tiếp cho các terminal và antigravity… 1 lệnh all chạy 7-8 terminal tự làm."*
+> ✅ STEP 3 frontend XONG (Antigravity, nhánh `frontend/vue-ui` `802ecb3`): đủ 29/29 view Naive UI, build sạch,
+> dist không watermark, view PII dùng dữ liệu mẫu + perm gating. Chưa merge main — chờ HCTH chốt.
+>
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave4.ps1` mở 8 cửa sổ PowerShell, mỗi phiên tự lấy đúng
+> dòng dưới. Mục tiêu backend: mỗi module lên **CHUẨN HOÀN THIỆN** = đủ endpoint ngang Node
+> (`server/modules/<m>/`) + `tests/contract/<m>` + `events.emit` ở create/update/delete. Mỗi phiên theo GIAO
+> THỨC XONG VIỆC, nhánh/worktree riêng; CHỈ sửa `<m>.rs` (+ migration SỐ MỚI nếu thêm bảng, bump `migrate.rs`,
+> ép LF, test-apply bản sao app.db); KHÔNG đụng `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html` (Nền gộp).
+> Rebase `origin/main` trước khi làm.
+>
+> | Phiên | Việc WAVE 4 | Worktree | Nhánh |
+> |---|---|---|---|
+> | automation | full parity + contract + events | clonebase-automation | module/automation |
+> | workflow | full parity + **sửa GET /api/workflow/jobs 500→401** (fail-closed) + contract + events | clonebase-workflow | module/workflow |
+> | kpi | full parity + contract + events | clonebase-kpi | module/kpi |
+> | dashboard | full parity + contract + events | clonebase-dashboard | module/dashboard |
+> | portal | full parity + contract + events | clonebase-portal | module/portal |
+> | onboarding | full parity + contract + events | clonebase-onboarding | module/onboarding |
+> | training | full parity + contract + events | clonebase-training | module/training |
+> | **recruit (MỚI)** | port 5 bước từ Node `server/modules/recruit/`: `0028_recruit.sql` + `recruit.rs` | clonebase-recruit (launcher tự tạo) | module/recruit |
+>
+> **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
+> PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
+>
+> ### → LANE C (Antigravity) — PHASE 2 STEP 4 (hoàn thiện 29 view)
+> Nối API thật cho module backend đã live (bỏ dữ liệu mẫu khi có thật), đồng bộ skeleton/empty/error/retry,
+> responsive 375/768/1024/1440, dark mode, a11y cho cả 29 view. Nhánh `frontend/vue-ui`, build `.\build.ps1 ui`
+> sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
+
 ## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
 > HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
 > Lane B (vượt trên automation/workflow/timeoff…). Nền đã sẵn authz 2 lớp + per-object, nên đủ điều kiện
