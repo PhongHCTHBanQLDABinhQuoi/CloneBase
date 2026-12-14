@@ -51,7 +51,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   box-shadow: var(--focus-ring);
 }
 
@@ -99,6 +100,27 @@ svg {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.info-banner {
+  padding: 13px 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--info-border);
+  border-left: 4px solid var(--info);
+  background: var(--info-soft);
+  color: var(--info);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  font-size: 13.5px;
+}
+
+.n-data-table .n-data-table-tr.dt-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background-color: var(--row-hover);
 }
 
 /* Naive UI refinement (Linear/Stripe hairline polish) */

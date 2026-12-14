@@ -8,9 +8,11 @@
 import { computed } from 'vue';
 import { NIcon } from 'naive-ui';
 import {
+  Banknote,
   BarChart3,
   Bell,
   BookOpen,
+  Briefcase,
   Building2,
   Calendar,
   Check,
@@ -23,8 +25,12 @@ import {
   FileText,
   Flag,
   Folder,
+  FolderKanban,
   GitBranch,
+  HardHat,
   Inbox,
+  KeyRound,
+  Landmark,
   LayoutGrid,
   List,
   LogOut,
@@ -33,17 +39,23 @@ import {
   Moon,
   Newspaper,
   Package,
+  PenTool,
   Pin,
   Plus,
   RefreshCw,
+  ScrollText,
   Search,
   Send,
+  Settings,
   ShieldCheck,
   SlidersHorizontal,
   SquareCheckBig,
   Sun,
+  Table2,
   Target,
+  UserCheck,
   Users,
+  Video,
   X,
   Zap
 } from 'lucide-vue-next';
@@ -92,7 +104,19 @@ const ICONS = {
   eye: Eye,
   eyeOff: EyeOff,
   external: ExternalLink,
-  sliders: SlidersHorizontal
+  sliders: SlidersHorizontal,
+  briefcase: Briefcase,
+  banknote: Banknote,
+  pen: PenTool,
+  video: Video,
+  key: KeyRound,
+  table: Table2,
+  landmark: Landmark,
+  hardhat: HardHat,
+  kanban: FolderKanban,
+  settings: Settings,
+  userCheck: UserCheck,
+  scroll: ScrollText
 };
 
 const iconComp = computed(() => ICONS[props.name] || LayoutGrid);

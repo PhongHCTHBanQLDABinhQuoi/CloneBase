@@ -14,10 +14,10 @@ Tầng giao diện **Vue 3 + Vite + Pinia + Vue Router** phục vụ song song t
   - Gọi trực tiếp `fetch` tới Rust backend (`/api/*`) với `credentials: 'include'` và header chống CSRF `X-Requested-With: qtdh`.
   - Hiển thị nút hành động theo quyền `perm.*` từ backend (không hardcode logic phân quyền).
   - Hỗ trợ tham số `?preview=sample` (dữ liệu mẫu phi PII) để reviewer kiểm tra giao diện offline khi chưa bật backend Rust.
-- **2 Module hoàn chỉnh Phase 1**:
-  - **Nghỉ phép (`src/views/TimeoffView.vue`)**: gắn `/api/timeoff/{types,preview,requests,requests/counts,requests/{id},approve,reject,cancel,balances,today}`.
-  - **Chấm công (`src/views/AttendanceView.vue`)**: gắn `/api/attendance/{today,counts,meta,punch,my,punches,corrections,month-summary,confirmation,overtime,timesheet}`.
-  - Các module khác sử dụng `ModuleShellView.vue` chờ Phase 2–4.
+- **Đủ 29 phân hệ trên `/ui` (Phase 1 + Phase 2 Bước 1–3)**:
+  - **2 module mẫu**: `TimeoffView.vue` (`/api/timeoff/*`), `AttendanceView.vue` (`/api/attendance/*`).
+  - **21 module chuyên sâu kết nối backend Rust sống**: `NewsView.vue`, `TasksView.vue`, `RequestsView.vue`, `DocsView.vue`, `ChatView.vue`, `HrmView.vue` (siết gating trường nhạy cảm theo cờ `perm`), `DriveView.vue`, `KpiView.vue`, `DashboardView.vue`, `PortalView.vue`, `EsignView.vue`, `OnboardingView.vue`, `TrainingView.vue`, `WorkflowView.vue`, `AutomationView.vue`, `MeetingsView.vue`, `BookingView.vue`, `GoalsView.vue`, `AssetsView.vue`, `TablesView.vue`, `DelegationView.vue`.
+  - **6 phân hệ vỏ giao diện phi-PII sạch (chờ backend / gating PII)**: `RecruitView.vue`, `PayrollView.vue`, `CitizenView.vue`, `GpmbView.vue`, `IpmView.vue`, `AdminView.vue` (đều đã đăng ký route thật trong `src/router/index.js`).
 
 ## 2. Lệnh phát triển & build
 

@@ -4,24 +4,33 @@ import { useAuthStore } from '@/stores/auth';
 const LoginView = () => import('@/views/LoginView.vue');
 const TimeoffView = () => import('@/views/TimeoffView.vue');
 const AttendanceView = () => import('@/views/AttendanceView.vue');
-const ModuleShellView = () => import('@/views/ModuleShellView.vue');
-
-const shellModules = [
-  ['news', 'Bảng tin', 'Thông báo & trao đổi nội bộ', 'newspaper'],
-  ['tasks', 'Công việc', 'Giao việc & theo dõi tiến độ', 'tasks'],
-  ['requests', 'Đề xuất', 'Trình & duyệt đề xuất nhiều bước', 'send'],
-  ['dashboard', 'Bảng điều hành', 'Số liệu & chỉ số tổng hợp', 'chart'],
-  ['hrm', 'Hồ sơ nhân sự', 'Quản trị hồ sơ cán bộ', 'users'],
-  ['onboarding', 'Hội nhập', 'Quy trình hội nhập & thử việc', 'box'],
-  ['training', 'Đào tạo', 'Khóa học & kết quả đào tạo', 'book'],
-  ['kpi', 'KPI', 'Kỳ đánh giá & xếp loại QĐ 09', 'target'],
-  ['docs', 'Văn thư', 'Công văn đến/đi chuẩn NĐ 30', 'file'],
-  ['drive', 'Tệp', 'Kho tài liệu dùng chung', 'folder'],
-  ['chat', 'Tin nhắn', 'Trao đổi trực tiếp & nhóm', 'comment'],
-  ['workflow', 'Quy trình', 'Luồng việc nhiều bước', 'workflow'],
-  ['automation', 'Tự động hóa', 'Luật tự động & nhật ký chạy', 'zap'],
-  ['portal', 'Cổng thông tin', 'Tổng hợp lối tắt & thông báo', 'grid']
-];
+const NewsView = () => import('@/views/NewsView.vue');
+const TasksView = () => import('@/views/TasksView.vue');
+const RequestsView = () => import('@/views/RequestsView.vue');
+const DocsView = () => import('@/views/DocsView.vue');
+const ChatView = () => import('@/views/ChatView.vue');
+const HrmView = () => import('@/views/HrmView.vue');
+const DriveView = () => import('@/views/DriveView.vue');
+const KpiView = () => import('@/views/KpiView.vue');
+const DashboardView = () => import('@/views/DashboardView.vue');
+const PortalView = () => import('@/views/PortalView.vue');
+const EsignView = () => import('@/views/EsignView.vue');
+const OnboardingView = () => import('@/views/OnboardingView.vue');
+const TrainingView = () => import('@/views/TrainingView.vue');
+const WorkflowView = () => import('@/views/WorkflowView.vue');
+const AutomationView = () => import('@/views/AutomationView.vue');
+const MeetingsView = () => import('@/views/MeetingsView.vue');
+const BookingView = () => import('@/views/BookingView.vue');
+const GoalsView = () => import('@/views/GoalsView.vue');
+const AssetsView = () => import('@/views/AssetsView.vue');
+const TablesView = () => import('@/views/TablesView.vue');
+const DelegationView = () => import('@/views/DelegationView.vue');
+const RecruitView = () => import('@/views/RecruitView.vue');
+const PayrollView = () => import('@/views/PayrollView.vue');
+const CitizenView = () => import('@/views/CitizenView.vue');
+const GpmbView = () => import('@/views/GpmbView.vue');
+const IpmView = () => import('@/views/IpmView.vue');
+const AdminView = () => import('@/views/AdminView.vue');
 
 const routes = [
   { path: '/', redirect: '/timeoff' },
@@ -30,20 +39,176 @@ const routes = [
     path: '/timeoff',
     name: 'timeoff',
     component: TimeoffView,
-    meta: { title: 'Nghỉ phép', subtitle: 'Đơn nghỉ, quỹ phép năm & lịch phòng' }
+    meta: { title: 'Nghỉ phép', subtitle: 'Đơn nghỉ, quỹ phép năm & lịch phòng', icon: 'calendar' }
   },
   {
     path: '/attendance',
     name: 'attendance',
     component: AttendanceView,
-    meta: { title: 'Chấm công', subtitle: 'Ca làm việc, chấm công & đề xuất bổ sung' }
+    meta: { title: 'Chấm công', subtitle: 'Ca làm việc, chấm công & đề xuất bổ sung', icon: 'clock' }
   },
-  ...shellModules.map(([id, title, subtitle, icon]) => ({
-    path: `/${id}`,
-    name: id,
-    component: ModuleShellView,
-    meta: { moduleId: id, title, subtitle, icon }
-  })),
+  {
+    path: '/news',
+    name: 'news',
+    component: NewsView,
+    meta: { title: 'Bảng tin', subtitle: 'Thông báo điều hành, tin tức cơ quan & xác nhận đọc', icon: 'newspaper' }
+  },
+  {
+    path: '/tasks',
+    name: 'tasks',
+    component: TasksView,
+    meta: { title: 'Công việc', subtitle: 'Giao việc, checklist nghiệm thu & tiến độ dự án', icon: 'tasks' }
+  },
+  {
+    path: '/requests',
+    name: 'requests',
+    component: RequestsView,
+    meta: { title: 'Đề xuất', subtitle: 'Lập tờ trình theo mẫu & phê duyệt nhiều cấp', icon: 'send' }
+  },
+  {
+    path: '/docs',
+    name: 'docs',
+    component: DocsView,
+    meta: { title: 'Văn thư', subtitle: 'Công văn đến/đi chuẩn Nghị định 30', icon: 'file' }
+  },
+  {
+    path: '/chat',
+    name: 'chat',
+    component: ChatView,
+    meta: { title: 'Tin nhắn', subtitle: 'Trao đổi trực tiếp & kênh nhóm nội bộ', icon: 'comment' }
+  },
+  {
+    path: '/hrm',
+    name: 'hrm',
+    component: HrmView,
+    meta: { title: 'Hồ sơ nhân sự', subtitle: 'Quản trị hồ sơ cán bộ, hợp đồng & diễn biến', icon: 'users' }
+  },
+  {
+    path: '/drive',
+    name: 'drive',
+    component: DriveView,
+    meta: { title: 'Kho tệp', subtitle: 'Thư mục tài liệu dùng chung & chia sẻ quyền', icon: 'folder' }
+  },
+  {
+    path: '/kpi',
+    name: 'kpi',
+    component: KpiView,
+    meta: { title: 'KPI', subtitle: 'Kỳ đánh giá & ghi nhận vi phạm theo QĐ 09', icon: 'target' }
+  },
+  {
+    path: '/dashboard',
+    name: 'dashboard',
+    component: DashboardView,
+    meta: { title: 'Bảng điều hành', subtitle: 'Chỉ số tổng hợp & bảng theo dõi tùy chỉnh', icon: 'chart' }
+  },
+  {
+    path: '/portal',
+    name: 'portal',
+    component: PortalView,
+    meta: { title: 'Cổng thông tin', subtitle: 'Tổng hợp lối tắt, lịch công tác cá nhân & iCal', icon: 'grid' }
+  },
+  {
+    path: '/esign',
+    name: 'esign',
+    component: EsignView,
+    meta: { title: 'Ký số', subtitle: 'Hồ sơ trình ký điện tử & xác minh chứng thư', icon: 'pen' }
+  },
+  {
+    path: '/onboarding',
+    name: 'onboarding',
+    component: OnboardingView,
+    meta: { title: 'Hội nhập', subtitle: 'Quy trình tiếp nhận nhân sự & theo dõi thử việc', icon: 'userCheck' }
+  },
+  {
+    path: '/training',
+    name: 'training',
+    component: TrainingView,
+    meta: { title: 'Đào tạo', subtitle: 'Khóa học, quy chế & kế hoạch bồi dưỡng năm', icon: 'book' }
+  },
+  {
+    path: '/workflow',
+    name: 'workflow',
+    component: WorkflowView,
+    meta: { title: 'Quy trình', subtitle: 'Điều phối luồng việc nhiều bước & SLA', icon: 'workflow' }
+  },
+  {
+    path: '/automation',
+    name: 'automation',
+    component: AutomationView,
+    meta: { title: 'Tự động hóa', subtitle: 'Luật kích hoạt sự kiện & nhật ký chạy', icon: 'zap' }
+  },
+  {
+    path: '/meetings',
+    name: 'meetings',
+    component: MeetingsView,
+    meta: { title: 'Cuộc họp', subtitle: 'Lịch họp, phòng họp & kết luận giao việc', icon: 'video' }
+  },
+  {
+    path: '/booking',
+    name: 'booking',
+    component: BookingView,
+    meta: { title: 'Đặt phòng & xe', subtitle: 'Đăng ký xe công tác & thiết bị dùng chung', icon: 'pin' }
+  },
+  {
+    path: '/goals',
+    name: 'goals',
+    component: GoalsView,
+    meta: { title: 'Mục tiêu OKR', subtitle: 'Mục tiêu chiến lược, KR & check-in định kỳ', icon: 'flag' }
+  },
+  {
+    path: '/assets',
+    name: 'assets',
+    component: AssetsView,
+    meta: { title: 'Tài sản', subtitle: 'Quản lý tài sản công, điều chuyển & kiểm kê', icon: 'box' }
+  },
+  {
+    path: '/tables',
+    name: 'tables',
+    component: TablesView,
+    meta: { title: 'Bảng dữ liệu', subtitle: 'Sổ theo dõi đa chiều, cột công thức & biểu mẫu', icon: 'table' }
+  },
+  {
+    path: '/delegation',
+    name: 'delegation',
+    component: DelegationView,
+    meta: { title: 'Ủy quyền', subtitle: 'Ủy quyền ký duyệt & xử lý hồ sơ tạm thời', icon: 'key' }
+  },
+  {
+    path: '/recruit',
+    name: 'recruit',
+    component: RecruitView,
+    meta: { title: 'Tuyển dụng', subtitle: 'Nhu cầu tuyển dụng & vòng phỏng vấn (phi-PII)', icon: 'briefcase' }
+  },
+  {
+    path: '/payroll',
+    name: 'payroll',
+    component: PayrollView,
+    meta: { title: 'Tiền lương', subtitle: 'Vỏ bảng tính lương kỳ & khoản mục (phi-PII)', icon: 'banknote' }
+  },
+  {
+    path: '/citizen',
+    name: 'citizen',
+    component: CitizenView,
+    meta: { title: 'Một cửa công dân', subtitle: 'Vỏ tiếp nhận & theo dõi hạn SLA (phi-PII)', icon: 'landmark' }
+  },
+  {
+    path: '/gpmb',
+    name: 'gpmb',
+    component: GpmbView,
+    meta: { title: 'Giải phóng mặt bằng', subtitle: 'Vỏ theo dõi dự án thu hồi đất & bàn giao (phi-PII)', icon: 'hardhat' }
+  },
+  {
+    path: '/ipm',
+    name: 'ipm',
+    component: IpmView,
+    meta: { title: 'Dự án đầu tư', subtitle: 'Vỏ kế hoạch vốn & tiến độ giải ngân (phi-PII)', icon: 'kanban' }
+  },
+  {
+    path: '/admin',
+    name: 'admin',
+    component: AdminView,
+    meta: { title: 'Quản trị', subtitle: 'Tài khoản nền tảng & giám sát hệ thống', icon: 'settings' }
+  },
   { path: '/:pathMatch(.*)*', redirect: '/timeoff' }
 ];
 

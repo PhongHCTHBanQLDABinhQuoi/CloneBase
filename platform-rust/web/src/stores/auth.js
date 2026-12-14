@@ -65,11 +65,19 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null;
   }
 
+  function hasPerm(code) {
+    if (previewMode.value) return true;
+    const perms = user.value?.perms;
+    if (!Array.isArray(perms)) return false;
+    return perms.includes('*') || perms.includes(code);
+  }
+
   return {
     user,
     booting,
     previewMode,
     isAuthenticated,
+    hasPerm,
     checkSession,
     login,
     logout

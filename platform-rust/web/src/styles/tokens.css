@@ -6,8 +6,8 @@
   --surface-3: #f1f5f9;
   --surface-elevated: #ffffff;
   --ink: #0f172a;
-  --ink-soft: #475569;
-  --ink-faint: #64748b;
+  --ink-soft: #334155;
+  --ink-faint: #4b5563;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
 
@@ -26,7 +26,7 @@
   --ok: #047857;
   --ok-soft: #ecfdf5;
   --ok-border: #a7f3d0;
-  --warn: #b45309;
+  --warn: #92400e;
   --warn-soft: #fffbeb;
   --warn-border: #fde68a;
   --danger: #be123c;
