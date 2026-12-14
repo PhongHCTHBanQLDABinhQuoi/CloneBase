@@ -283,3 +283,17 @@ async fn gan_tep_va_su_kien_khong_lo_ly_do() {
     assert_eq!(p["type"], json!("timeoff_request"));
     assert!(!p.to_string().contains("bí mật"));
 }
+
+#[tokio::test]
+async fn nhap_quy_phep_nhan_tieu_de_co_va_khong_dau() {
+    let db = setup().await;
+    let hr = user(5, 3, &[PERM_MANAGE], &[]);
+    for head in ["Tên đăng nhập;Họ và tên;Phép tồn năm trước", "ten dang nhap;ho ten;phep ton"] {
+        let text = format!("{head}\nnv1;Người khác;2,5");
+        let (st, v) = body(bal::balance_import(ext(&db), AuthUser(hr.clone()), hdr(), axum::Json(json!({"year": 2026, "text": text}))).await).await;
+        assert_eq!(st, StatusCode::OK, "{v}");
+        assert_eq!(v["header"], json!(true), "{v}");
+        assert_eq!(v["rows"][0]["after"]["carried_over"], json!(2.5), "{v}");
+        assert!(v["rows"][0]["warning"].as_str().unwrap_or("").contains("khác họ tên"), "{v}");
+    }
+}

@@ -8,7 +8,7 @@
   Tắt Node thì các phần này ngừng.
 
 ## Kiểm thử
-- `cargo test timeoff`: 6 đạt. `kiem-tuyen-gateway.mjs timeoff`: 0 nuốt nhầm, 0 405.
+- `cargo test timeoff`: 7 đạt. `kiem-tuyen-gateway.mjs timeoff`: 0 nuốt nhầm, 0 405.
 - `tests/contract` (bộ `timeoff-attendance`): 171/171 qua cổng Rust (chỉ bật `timeoff`; chấm công proxy Node), với
   hai can thiệp chỉ dùng khi thử trên DB tạm: (1) áp migration Rust bỏ qua cột trùng; (2) `/api/auth/*` đi thẳng Node.
 
@@ -19,5 +19,3 @@
 3. `main.rs` chưa gọi `timeoff::seed_types` (hiện nhờ Node gieo).
 4. Sự kiện cần `INTERNAL_EVENT_SECRET` đặt giống nhau ở hai bên.
 
-## Còn khác Node
-- Nhập quỹ phép từ Excel: nhận dòng tiêu đề đơn giản hơn (chưa bỏ dấu).
