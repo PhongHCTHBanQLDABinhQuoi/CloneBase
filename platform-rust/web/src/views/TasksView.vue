@@ -10,7 +10,7 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="createOpen = true">
+        <BaseButton v-if="canCreateTask" @click="openCreate">
           <AppIcon name="plus" :size="16" />
           <span>Giao việc mới</span>
         </BaseButton>
@@ -20,7 +20,7 @@
     <div class="stat-grid">
       <StatTile label="Việc của tôi" :value="counts.mine ?? rows.length" icon="tasks" tone="accent" hint="Đang phụ trách" />
       <StatTile label="Tôi đã giao" :value="counts.assigned ?? 0" icon="send" tone="info" hint="Theo dõi phối hợp" />
-      <StatTile label="Chờ tôi duyệt" :value="counts.review ?? 0" icon="clock" tone="warn" hint="Cần nghiệm thu" />
+      <StatTile label="Việc nhóm / phòng" :value="counts.team ?? reviewCount" icon="clock" tone="warn" hint="Nhân sự trực thuộc" />
       <StatTile label="Dự án đang mở" :value="projects.length" icon="kanban" tone="ok" hint="Danh mục dự án" />
     </div>
 
@@ -61,7 +61,7 @@
         <template #action>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
             <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
-            <BaseButton size="sm" @click="createOpen = true">Giao việc mới</BaseButton>
+            <BaseButton v-if="canCreateTask" size="sm" @click="openCreate">Giao việc mới</BaseButton>
           </div>
         </template>
       </EmptyState>
@@ -113,20 +113,45 @@
       <template #footer>
         <template v-if="detail?.perm">
           <BaseButton v-if="canStart" variant="secondary" size="sm" :loading="acting" @click="doTaskAction('start')">Bắt đầu làm</BaseButton>
-          <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="doTaskAction('submit')">Nộp duyệt</BaseButton>
-          <BaseButton v-if="canApprove" variant="ok" size="sm" :loading="acting" @click="doTaskAction('approve')">Duyệt xong</BaseButton>
-          <BaseButton v-if="canApprove" variant="warn" size="sm" :loading="acting" @click="doTaskAction('return')">Trả lại</BaseButton>
-          <BaseButton v-if="canCancel" variant="danger" size="sm" :loading="acting" @click="doTaskAction('cancel')">Hủy việc</BaseButton>
+          <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="openActionPrompt('submit')">Nộp duyệt</BaseButton>
+          <BaseButton v-if="canApprove" variant="ok" size="sm" :loading="acting" @click="openActionPrompt('approve')">Duyệt xong</BaseButton>
+          <BaseButton v-if="canApprove" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('return')">Trả lại</BaseButton>
+          <BaseButton v-if="canCancel" variant="danger" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy việc</BaseButton>
           <span v-if="!canStart && !canSubmit && !canApprove && !canCancel" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="actionModal.open" :title="actionModalTitle" width="460px" @close="actionModal.open = false">
+      <div v-if="actionModal.act === 'approve'" class="field-group">
+        <label for="tk-act-quality">Đánh giá chất lượng *</label>
+        <NSelect v-model:value="actionModal.quality" :options="[{ label: 'Đạt yêu cầu', value: 'dat' }, { label: 'Không đạt', value: 'khong_dat' }]" :input-props="{ id: 'tk-act-quality' }" />
+      </div>
+      <div class="field-group" style="margin-bottom: 0">
+        <label for="tk-act-note">{{ actionModalLabel }}</label>
+        <NInput v-model:value="actionModal.text" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Nhập nội dung chi tiết..." :input-props="{ id: 'tk-act-note' }" />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="actionModal.open = false">Đóng</BaseButton>
+        <BaseButton :variant="actionModal.act === 'approve' ? 'ok' : (actionModal.act === 'submit' ? 'accent' : 'danger')" :loading="acting" @click="confirmActionPrompt">Xác nhận</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal :open="createOpen" title="Giao việc mới" @close="createOpen = false">
       <form id="task-create-form" @submit.prevent="submitCreate">
         <div class="field-group">
           <label for="tk-title">Tiêu đề công việc *</label>
           <NInput v-model:value="form.title" placeholder="Nhập tên đầu việc cần thực hiện..." :input-props="{ id: 'tk-title', required: true }" />
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="tk-assignee">Người chủ trì thực hiện *</label>
+            <NSelect v-model:value="form.assignee_id" filterable :options="userOptions" placeholder="Chọn cán bộ thực hiện..." :input-props="{ id: 'tk-assignee' }" />
+          </div>
+          <div class="field-group">
+            <label for="tk-priority">Mức ưu tiên</label>
+            <NSelect v-model:value="form.priority" :options="priorityOptions" :input-props="{ id: 'tk-priority' }" />
+          </div>
         </div>
         <div class="field-row">
           <div class="field-group">
@@ -180,20 +205,47 @@ const loading = ref(false);
 const loadError = ref('');
 
 const rows = ref([]);
-const counts = ref({ mine: 0, assigned: 0, review: 0 });
+const counts = ref({ mine: 0, assigned: 0, team: 0 });
 const projects = ref([]);
+const users = ref([]);
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const actionModal = reactive({ open: false, act: 'submit', quality: 'dat', text: '' });
 const createOpen = ref(false);
 const creating = ref(false);
-const form = reactive({ title: '', project_id: null, due_date: '', description: '' });
+const form = reactive({ title: '', assignee_id: null, priority: 'normal', project_id: null, due_date: '', description: '' });
+
+const canCreateTask = computed(() => !!(auth.previewMode || auth.user?.is_admin || !Array.isArray(auth.user?.perms) || auth.hasPerm('tasks.create')));
+const userOptions = computed(() => users.value.map((u) => ({ label: u.full_name || u.username, value: u.id })));
+const reviewCount = computed(() => rows.value.filter((t) => t.status === 'review').length);
+
+const priorityOptions = [
+  { label: 'Thấp', value: 'low' },
+  { label: 'Bình thường', value: 'normal' },
+  { label: 'Cao', value: 'high' },
+  { label: 'Khẩn cấp', value: 'urgent' }
+];
+
+const actionModalTitle = computed(() => ({
+  submit: 'Nộp báo cáo kết quả công việc',
+  approve: 'Nghiệm thu hoàn thành công việc',
+  return: 'Trả lại yêu cầu làm lại',
+  cancel: 'Hủy công việc'
+})[actionModal.act] || 'Xác nhận');
+
+const actionModalLabel = computed(() => ({
+  submit: 'Báo cáo kết quả thực hiện *',
+  approve: 'Nhận xét chất lượng (tùy chọn)',
+  return: 'Lý do trả lại *',
+  cancel: 'Lý do hủy công việc'
+})[actionModal.act] || 'Ghi chú');
 
 const navTabs = computed(() => [
   { key: 'mine', label: 'Của tôi', count: counts.value.mine || null },
-  { key: 'assigned', label: 'Tôi giao' },
-  { key: 'review', label: 'Chờ tôi duyệt', count: counts.value.review || null },
+  { key: 'assigned', label: 'Tôi giao', count: counts.value.assigned || null },
+  { key: 'review', label: 'Chờ duyệt' },
   { key: 'all', label: 'Tất cả' },
   { key: 'projects', label: 'Dự án' }
 ]);
@@ -248,7 +300,8 @@ const canApprove = computed(() => !!(detail.value?.perm?.approve && (auth.previe
 const canCancel = computed(() => !!(detail.value?.perm?.cancel || (detail.value?.perm?.manage && !['done', 'cancelled'].includes(detail.value?.status))));
 
 function loadSample() {
-  counts.value = { mine: 2, assigned: 1, review: 1 };
+  counts.value = { mine: 2, assigned: 1, team: 1 };
+  users.value = [{ id: 1, full_name: 'Nhân sự mẫu A' }, { id: 2, full_name: 'Nhân sự mẫu B' }];
   projects.value = [{ id: 1, name: 'Số hóa hồ sơ hành chính (mẫu)', owner_name: 'Phòng HC-TH', status: 'doing' }];
   rows.value = [
     { id: 1, code: 'CV-2026-01', title: 'Tổng hợp báo cáo tiến độ tuần 50 (mẫu)', project_name: 'Số hóa hồ sơ', assignee_name: 'Nhân sự mẫu A', creator_name: 'Trưởng phòng mẫu', due_date: '2026-12-15', status: 'doing', description: 'Tổng hợp số liệu báo cáo lãnh đạo.', perm: { submit: true, cancel: false }, checklist: [{ id: 1, title: 'Rà soát số liệu phòng HC-TH', done: true }, { id: 2, title: 'Hoàn thiện phụ lục đính kèm', done: false }] },
@@ -262,8 +315,9 @@ async function loadTasks() {
   loading.value = true;
   if (auth.previewMode) { loadSample(); loading.value = false; return; }
   try {
-    const res = await api.get(`/api/tasks?scope=${activeTab.value}`);
-    rows.value = Array.isArray(res) ? res : [];
+    const qs = activeTab.value === 'review' ? 'status=review' : (activeTab.value === 'all' ? '' : `scope=${activeTab.value}`);
+    const res = await api.get(`/api/tasks${qs ? `?${qs}` : ''}`);
+    rows.value = Array.isArray(res) ? res : (res?.tasks || res?.items || []);
   } catch (e) {
     loadError.value = e?.message || 'Không tải được công việc';
     rows.value = [];
@@ -276,8 +330,20 @@ async function loadAll() {
   if (auth.previewMode) { loadSample(); return; }
   const [cRes, pRes] = await Promise.allSettled([api.get('/api/tasks/counts'), api.get('/api/tasks/projects')]);
   if (cRes.status === 'fulfilled' && cRes.value) counts.value = cRes.value;
-  if (pRes.status === 'fulfilled' && pRes.value) projects.value = Array.isArray(pRes.value) ? pRes.value : [];
+  if (pRes.status === 'fulfilled' && pRes.value) projects.value = Array.isArray(pRes.value) ? pRes.value : (pRes.value.projects || pRes.value.items || []);
   await loadTasks();
+}
+
+async function openCreate() {
+  createOpen.value = true;
+  if (!form.assignee_id && auth.user?.id) form.assignee_id = auth.user.id;
+  if (auth.previewMode || users.value.length) return;
+  try {
+    const res = await api.get('/api/_platform/users');
+    users.value = Array.isArray(res) ? res : (res?.users || res?.items || []);
+  } catch {
+    users.value = auth.user?.id ? [{ id: auth.user.id, full_name: auth.user.full_name || auth.user.username }] : [];
+  }
 }
 
 async function openDetail(row) {
@@ -304,12 +370,33 @@ async function toggleCheck(c, done) {
   }
 }
 
-async function doTaskAction(act) {
+function openActionPrompt(act) {
+  actionModal.act = act;
+  actionModal.quality = 'dat';
+  actionModal.text = '';
+  actionModal.open = true;
+}
+
+async function confirmActionPrompt() {
+  const txt = actionModal.text.trim();
+  if ((actionModal.act === 'submit' || actionModal.act === 'return') && !txt) {
+    toast.push('Vui lòng nhập đầy đủ nội dung.', 'danger');
+    return;
+  }
+  let body = {};
+  if (actionModal.act === 'submit') body = { result: txt };
+  else if (actionModal.act === 'approve') body = { quality: actionModal.quality || 'dat', note: txt || undefined };
+  else body = { note: txt || 'Hủy công việc' };
+  await doTaskAction(actionModal.act, body);
+  actionModal.open = false;
+}
+
+async function doTaskAction(act, body = {}) {
   if (!detail.value) return;
   if (auth.previewMode) { toast.push('Chế độ xem mẫu: đã mô phỏng cập nhật.', 'ok'); drawerOpen.value = false; return; }
   acting.value = true;
   try {
-    await api.post(`/api/tasks/${detail.value.id}/${act}`, {});
+    await api.post(`/api/tasks/${detail.value.id}/${act}`, body);
     toast.push('Đã cập nhật trạng thái công việc', 'ok');
     drawerOpen.value = false;
     await loadAll();
@@ -322,10 +409,20 @@ async function doTaskAction(act) {
 
 async function submitCreate() {
   if (auth.previewMode) { createOpen.value = false; toast.push('Chế độ xem mẫu: đã đóng.'); return; }
-  if (!form.title.trim()) return;
+  if (!form.title.trim() || !form.assignee_id) {
+    toast.push('Vui lòng nhập tiêu đề và chọn người chủ trì thực hiện.', 'danger');
+    return;
+  }
   creating.value = true;
   try {
-    await api.post('/api/tasks', { ...form });
+    await api.post('/api/tasks', {
+      title: form.title.trim(),
+      assignee_id: form.assignee_id,
+      priority: form.priority || 'normal',
+      project_id: form.project_id || undefined,
+      due_date: form.due_date || undefined,
+      description: form.description || undefined
+    });
     toast.push('Đã tạo công việc mới', 'ok');
     createOpen.value = false;
     form.title = '';

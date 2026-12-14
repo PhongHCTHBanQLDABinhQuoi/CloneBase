@@ -21,7 +21,7 @@
       <StatTile label="Phiếu của tôi" :value="counts.mine ?? bookings.length" icon="pin" tone="accent" hint="Lịch sắp tới" />
       <StatTile label="Chờ tôi duyệt" :value="counts.approve ?? 0" icon="clock" tone="warn" hint="Điều phối tài nguyên" />
       <StatTile label="Tổng phiếu đặt" :value="bookings.length" icon="list" tone="info" hint="Theo phạm vi xem" />
-      <StatTile label="Tài nguyên" :value="resources.length" icon="box" tone="ok" hint="Xe & thiết bị sẵn có" />
+      <StatTile label="Tài nguyên" :value="resources.length" icon="box" tone="ok" hint="Xe &amp; thiết bị sẵn có" />
     </div>
 
     <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục đặt lịch" />
@@ -60,11 +60,14 @@
     >
       <template #cell-title="{ row }">
         <div class="cell-primary">{{ row.title || row.name }}</div>
-        <div class="faint cell-sub">{{ row.resource_name || (row.kind === 'vehicle' ? 'Xe công tác' : 'Thiết bị') }}{{ row.requester_name ? ` · ${row.requester_name}` : '' }}</div>
+        <div class="faint cell-sub">{{ row.resource_name || row.kind_label || (row.resource_kind === 'vehicle' ? 'Xe công tác' : 'Tài nguyên') }}{{ row.requester_name ? ` · ${row.requester_name}` : '' }}</div>
+      </template>
+      <template #cell-kind="{ row }">
+        <span>{{ row.label || (row.kind === 'vehicle' ? 'Xe công tác' : row.kind === 'room' ? 'Phòng họp' : 'Thiết bị') }}</span>
       </template>
       <template #cell-start_at="{ value }"><span class="mono">{{ formatDateTime(value) }}</span></template>
-      <template #cell-status="{ value }">
-        <StatusChip :tone="statusTone(value)">{{ statusLabel(value) }}</StatusChip>
+      <template #cell-status="{ row, value }">
+        <StatusChip :tone="statusTone(value, row.active)">{{ statusLabel(value, row.active) }}</StatusChip>
       </template>
     </DataTable>
 
@@ -73,33 +76,68 @@
         <div>
           <h3 style="font-size: 16.5px; font-weight: 700; margin: 0">{{ detail?.title || detail?.name || 'Chi tiết đặt lịch' }}</h3>
           <div v-if="detail" style="display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap">
-            <span class="faint">{{ detail.resource_name || detail.kind || 'Tài nguyên' }}</span>
-            <StatusChip v-if="detail.status" :tone="statusTone(detail.status)">{{ statusLabel(detail.status) }}</StatusChip>
+            <span class="faint">{{ detail.resource?.label || detail.resource_name || detail.kind_label || 'Tài nguyên' }}</span>
+            <StatusChip v-if="detail.status || detail.active != null" :tone="statusTone(detail.status, detail.active)">{{ statusLabel(detail.status, detail.active) }}</StatusChip>
           </div>
         </div>
       </template>
 
       <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
-      <div v-else-if="detail" class="kv-list">
-        <div v-if="detail.requester_name" class="kv"><span class="kv-k">Người đăng ký</span><span class="kv-v">{{ detail.requester_name }}</span></div>
-        <div v-if="detail.start_at" class="kv"><span class="kv-k">Bắt đầu</span><span class="kv-v mono">{{ formatDateTime(detail.start_at) }}</span></div>
-        <div v-if="detail.end_at" class="kv"><span class="kv-k">Kết thúc</span><span class="kv-v mono">{{ formatDateTime(detail.end_at) }}</span></div>
-        <div v-if="detail.destination" class="kv"><span class="kv-k">Điểm đến</span><span class="kv-v">{{ detail.destination }}</span></div>
-        <div v-if="detail.note" class="kv"><span class="kv-k">Ghi chú</span><span class="kv-v">{{ detail.note }}</span></div>
+      <div v-else-if="detail">
+        <div class="kv-list">
+          <div v-if="detail.requester_name" class="kv"><span class="kv-k">Người đăng ký</span><span class="kv-v">{{ detail.requester_name }}</span></div>
+          <div v-if="detail.kind_label" class="kv"><span class="kv-k">Loại tài nguyên</span><span class="kv-v">{{ detail.kind_label }}</span></div>
+          <div v-if="detail.start_at" class="kv"><span class="kv-k">Bắt đầu</span><span class="kv-v mono">{{ formatDateTime(detail.start_at) }}</span></div>
+          <div v-if="detail.end_at" class="kv"><span class="kv-k">Kết thúc</span><span class="kv-v mono">{{ formatDateTime(detail.end_at) }}</span></div>
+          <div v-if="detail.destination" class="kv"><span class="kv-k">Điểm đến</span><span class="kv-v">{{ detail.destination }}</span></div>
+          <div v-if="detail.decision_note" class="kv"><span class="kv-k">Ý kiến duyệt</span><span class="kv-v">{{ detail.decision_note }}</span></div>
+          <div v-if="detail.cancel_reason" class="kv"><span class="kv-k">Lý do hủy</span><span class="kv-v">{{ detail.cancel_reason }}</span></div>
+          <div v-if="detail.note" class="kv"><span class="kv-k">Ghi chú</span><span class="kv-v">{{ detail.note }}</span></div>
+          <div v-if="detail.plate_no" class="kv"><span class="kv-k">Biển số</span><span class="kv-v mono">{{ detail.plate_no }}</span></div>
+          <div v-if="detail.location" class="kv"><span class="kv-k">Vị trí / Nơi để</span><span class="kv-v">{{ detail.location }}</span></div>
+        </div>
+
+        <div v-if="detail.conflicts?.items?.length" style="margin-top: 16px">
+          <div class="sec-kicker">Cảnh báo trùng lịch</div>
+          <div class="bk-list">
+            <div v-for="(cf, idx) in detail.conflicts.items" :key="idx" class="bk-item">
+              <strong>{{ cf.title }}</strong>
+              <div class="faint mono">{{ formatDateTime(cf.start_at) }} – {{ formatDateTime(cf.end_at) }}</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <template #footer>
-        <template v-if="detail?.perm && activeTab !== 'resources'">
-          <BaseButton v-if="detail.perm.decide" variant="ok" size="sm" :loading="acting" @click="bookingAct('approve')">
+        <template v-if="detail && activeTab !== 'resources'">
+          <BaseButton v-if="detailCan.approve" variant="ok" size="sm" :loading="acting" @click="bookingAct('approve')">
             <AppIcon name="check" :size="15" />
             <span>Duyệt phiếu</span>
           </BaseButton>
-          <BaseButton v-if="detail.perm.decide" variant="warn" size="sm" :loading="acting" @click="bookingAct('reject')">Từ chối</BaseButton>
-          <BaseButton v-if="detail.perm.return" variant="accent" size="sm" :loading="acting" @click="bookingAct('return')">Xác nhận trả</BaseButton>
-          <BaseButton v-if="detail.perm.cancel" variant="danger" size="sm" :loading="acting" @click="bookingAct('cancel')">Hủy phiếu</BaseButton>
+          <BaseButton v-if="detailCan.approve" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('reject')">Từ chối</BaseButton>
+          <BaseButton v-if="detailCan.return" variant="accent" size="sm" :loading="acting" @click="openActionPrompt('return')">Xác nhận trả</BaseButton>
+          <BaseButton v-if="detailCan.cancel" variant="danger" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy phiếu</BaseButton>
+          <span v-if="!detailCan.approve && !detailCan.return && !detailCan.cancel" class="faint">Thao tác hiển thị theo quyền từ máy chủ</span>
         </template>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="actionModal.open" :title="actionModalTitle" width="440px" @close="actionModal.open = false">
+      <div class="field-group" style="margin-bottom: 0">
+        <label for="bk-act-reason">{{ actionModalLabel }}</label>
+        <NInput
+          v-model:value="actionModal.text"
+          type="textarea"
+          :autosize="{ minRows: 3, maxRows: 5 }"
+          placeholder="Nhập nội dung xác nhận..."
+          :input-props="{ id: 'bk-act-reason' }"
+        />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="actionModal.open = false">Đóng</BaseButton>
+        <BaseButton :variant="actionModal.act === 'return' ? 'accent' : 'danger'" :loading="acting" @click="confirmActionPrompt">Xác nhận</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal :open="createOpen" title="Đăng ký sử dụng xe / thiết bị" @close="createOpen = false">
       <form id="bk-create-form" @submit.prevent="submitCreate">
@@ -175,27 +213,32 @@ const loadError = ref('');
 const bookings = ref([]);
 const resources = ref([]);
 const counts = ref({});
+const meta = ref({ perms: {} });
 
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const actionModal = reactive({ open: false, act: 'reject', text: '' });
 
 const createOpen = ref(false);
 const creating = ref(false);
 const form = reactive({ resource_id: null, title: '', date: '', start_time: '08:00', end_time: '11:30', destination: '', note: '' });
 
-const navTabs = computed(() => [
-  { key: 'bookings', label: 'Phiếu đặt lịch', count: bookings.value.length || null },
-  { key: 'approve', label: 'Chờ tôi duyệt', count: counts.value.approve || null },
-  { key: 'resources', label: 'Xe & Thiết bị' }
-]);
+const canApproveTab = computed(() => !!(auth.previewMode || meta.value?.perms?.manage || meta.value?.perms?.approver || Number(counts.value.approve || 0) > 0));
+
+const navTabs = computed(() => {
+  const tabs = [{ key: 'bookings', label: 'Phiếu đặt lịch', count: bookings.value.length || null }];
+  if (canApproveTab.value) tabs.push({ key: 'approve', label: 'Chờ tôi duyệt', count: counts.value.approve || null });
+  tabs.push({ key: 'resources', label: 'Xe & Thiết bị' });
+  return tabs;
+});
 
 const statusOptions = [
   { label: 'Mọi trạng thái', value: 'all' },
   { label: 'Chờ duyệt', value: 'pending' },
   { label: 'Đã duyệt', value: 'approved' },
-  { label: 'Đã trả', value: 'returned' },
+  { label: 'Đã hoàn tất / trả', value: 'completed' },
   { label: 'Từ chối', value: 'rejected' },
   { label: 'Đã hủy', value: 'cancelled' }
 ];
@@ -208,12 +251,33 @@ const bookingCols = [
 
 const resCols = [
   { key: 'name', label: 'Tên xe / Thiết bị' },
-  { key: 'kind', label: 'Loại' },
+  { key: 'kind', label: 'Chi tiết' },
   { key: 'status', label: 'Tình trạng' }
 ];
 
 const activeColumns = computed(() => (activeTab.value === 'resources' ? resCols : bookingCols));
-const resourceOptions = computed(() => resources.value.map((r) => ({ label: r.name, value: r.id })));
+const resourceOptions = computed(() => resources.value.map((r) => ({ label: r.label || r.name, value: r.id })));
+const detailCan = computed(() => {
+  if (!detail.value) return {};
+  if (detail.value.can) return detail.value.can;
+  return {
+    approve: !!detail.value.perm?.decide,
+    return: !!detail.value.perm?.return,
+    cancel: !!detail.value.perm?.cancel
+  };
+});
+
+const actionModalTitle = computed(() => ({
+  reject: 'Từ chối phiếu đặt lịch',
+  cancel: 'Hủy phiếu đặt lịch',
+  return: 'Xác nhận trả tài nguyên'
+})[actionModal.act] || 'Xác nhận');
+
+const actionModalLabel = computed(() => ({
+  reject: 'Lý do từ chối *',
+  cancel: 'Lý do hủy phiếu *',
+  return: 'Ghi chú tình trạng khi trả (tùy chọn)'
+})[actionModal.act] || 'Ghi chú');
 
 const filteredRows = computed(() => {
   const list = activeTab.value === 'resources' ? resources.value : bookings.value;
@@ -225,11 +289,13 @@ const filteredRows = computed(() => {
   });
 });
 
-function statusLabel(s) {
-  return ({ pending: 'Chờ duyệt', approved: 'Đã duyệt', returned: 'Đã trả', rejected: 'Từ chối', cancelled: 'Đã hủy', active: 'Sẵn sàng' })[s] || s || 'Sẵn sàng';
+function statusLabel(s, active) {
+  if (s == null && active != null) return active ? 'Sẵn sàng' : 'Tạm ngừng';
+  return ({ pending: 'Chờ duyệt', approved: 'Đã duyệt', completed: 'Đã hoàn tất', returned: 'Đã trả', rejected: 'Từ chối', cancelled: 'Đã hủy', active: 'Sẵn sàng' })[s] || s || 'Sẵn sàng';
 }
-function statusTone(s) {
-  return ({ pending: 'review', approved: 'done', returned: 'done', rejected: 'danger', cancelled: 'cancelled' })[s] || 'done';
+function statusTone(s, active) {
+  if (s == null && active != null) return active ? 'done' : 'cancelled';
+  return ({ pending: 'review', approved: 'done', completed: 'done', returned: 'done', rejected: 'danger', cancelled: 'cancelled' })[s] || 'done';
 }
 function formatDateTime(s) {
   if (!s) return '—';
@@ -243,10 +309,11 @@ function resetFilters() {
 }
 
 function loadSample() {
+  meta.value = { perms: { manage: true, approver: true } };
   counts.value = { mine: 1, approve: 1 };
-  resources.value = [{ id: 1, name: 'Xe công tác 7 chỗ (mẫu)', kind: 'vehicle', status: 'active' }];
+  resources.value = [{ id: 1, name: 'Xe công tác 7 chỗ (mẫu)', label: 'Xe công tác 7 chỗ (mẫu)', kind: 'vehicle', active: 1 }];
   bookings.value = [
-    { id: 1, title: 'Kiểm tra hiện trường công trình khu phố (mẫu)', resource_kind: 'vehicle', resource_name: 'Xe công tác 7 chỗ', requester_name: 'Nhân sự mẫu B', start_at: '2026-12-16 08:00', end_at: '2026-12-16 11:30', destination: 'Phường Bình Quới', status: 'pending', perm: { decide: true, cancel: false } }
+    { id: 1, title: 'Kiểm tra hiện trường công trình khu phố (mẫu)', resource_kind: 'vehicle', resource_name: 'Xe công tác 7 chỗ', requester_name: 'Nhân sự mẫu B', start_at: '2026-12-16 08:00', end_at: '2026-12-16 11:30', destination: 'Phường Bình Quới', status: 'pending', can: { approve: true, cancel: false, return: false } }
   ];
 }
 
@@ -279,6 +346,7 @@ async function loadAll() {
     loadSample();
     return;
   }
+  api.get('/api/booking/meta').then((m) => { if (m) meta.value = m; }).catch(() => {});
   api.get('/api/booking/counts').then((c) => { if (c) counts.value = c; }).catch(() => {});
   api.get('/api/booking/resources').then((r) => { resources.value = Array.isArray(r) ? r : (r?.resources || r?.items || []); }).catch(() => {});
   await loadTab();
@@ -336,7 +404,24 @@ async function submitCreate() {
   }
 }
 
-async function bookingAct(act) {
+function openActionPrompt(act) {
+  actionModal.act = act;
+  actionModal.text = '';
+  actionModal.open = true;
+}
+
+async function confirmActionPrompt() {
+  const txt = actionModal.text.trim();
+  if ((actionModal.act === 'reject' || actionModal.act === 'cancel') && !txt) {
+    toast.push('Vui lòng nhập lý do thực hiện.', 'danger');
+    return;
+  }
+  const payload = actionModal.act === 'cancel' ? { reason: txt } : (txt ? { note: txt } : {});
+  await bookingAct(actionModal.act, payload);
+  actionModal.open = false;
+}
+
+async function bookingAct(act, body = {}) {
   if (!detail.value?.id) return;
   if (auth.previewMode) {
     drawerOpen.value = false;
@@ -345,7 +430,7 @@ async function bookingAct(act) {
   }
   acting.value = true;
   try {
-    await api.post(`/api/booking/bookings/${detail.value.id}/${act}`, {});
+    await api.post(`/api/booking/bookings/${detail.value.id}/${act}`, body);
     toast.push('Đã cập nhật phiếu đặt lịch', 'ok');
     drawerOpen.value = false;
     await loadAll();
@@ -369,6 +454,9 @@ onMounted(loadAll);
 .kv { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .kv-k { width: 120px; flex-shrink: 0; color: var(--ink-faint); font-weight: 500; }
 .kv-v { flex: 1; color: var(--ink); }
+.sec-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); margin-bottom: 8px; }
+.bk-list { display: flex; flex-direction: column; gap: 8px; }
+.bk-item { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
 @media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } .filter-sel { width: 100%; } }
 </style>

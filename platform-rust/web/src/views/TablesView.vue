@@ -10,7 +10,7 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="createOpen = true">
+        <BaseButton v-if="canCreateTable" @click="createOpen = true">
           <AppIcon name="plus" :size="16" />
           <span>Tạo bảng mới</span>
         </BaseButton>
@@ -28,10 +28,18 @@
 
     <template v-if="activeTab === 'records' && selectedTable">
       <FilterBar v-model="recordSearch" :placeholder="`Tìm bản ghi trong ${selectedTable.name}...`">
+        <BaseButton v-if="canEditTable" size="sm" @click="openAddRecord">
+          <AppIcon name="plus" :size="15" />
+          <span>Thêm bản ghi</span>
+        </BaseButton>
         <BaseButton size="sm" variant="secondary" @click="activeTab = 'tables'">Quay lại danh sách bảng</BaseButton>
       </FilterBar>
       <SkeletonBlock v-if="recLoading" :count="4" :height="54" />
-      <EmptyState v-else-if="!filteredRecords.length" icon="table" title="Bảng chưa có bản ghi nào" description="Thêm dữ liệu mới hoặc chọn bảng khác từ danh sách." />
+      <EmptyState v-else-if="!filteredRecords.length" icon="table" title="Bảng chưa có bản ghi nào" description="Thêm dữ liệu mới hoặc chọn bảng khác từ danh sách.">
+        <template #action>
+          <BaseButton v-if="canEditTable" size="sm" @click="openAddRecord">Thêm bản ghi</BaseButton>
+        </template>
+      </EmptyState>
       <DataTable v-else :columns="recordColumns" :rows="filteredRecords" :clickable="false" />
     </template>
 
@@ -54,7 +62,7 @@
         <template #action>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
             <BaseButton v-if="search" variant="secondary" size="sm" @click="search = ''">Xóa tìm kiếm</BaseButton>
-            <BaseButton size="sm" @click="createOpen = true">Tạo bảng mới</BaseButton>
+            <BaseButton v-if="canCreateTable" size="sm" @click="createOpen = true">Tạo bảng mới</BaseButton>
           </div>
         </template>
       </EmptyState>
@@ -120,6 +128,25 @@
         <BaseButton type="submit" form="tbl-create-form" :loading="creating">Tạo bảng</BaseButton>
       </template>
     </BaseModal>
+
+    <BaseModal :open="addRecOpen" :title="`Thêm bản ghi — ${selectedTable?.name || ''}`" @close="addRecOpen = false">
+      <form id="tbl-rec-form" @submit.prevent="submitAddRecord">
+        <div v-for="col in editableColumns" :key="col.id" class="field-group">
+          <label :for="`rec-c${col.id}`">{{ col.name }}</label>
+          <NInput
+            :value="recForm[`c${col.id}`] ?? ''"
+            @update:value="(v) => { recForm[`c${col.id}`] = v; }"
+            :placeholder="`Nhập ${col.name.toLowerCase()}...`"
+            :input-props="{ id: `rec-c${col.id}`, type: col.type === 'number' || col.type === 'currency' ? 'number' : col.type === 'date' ? 'date' : 'text' }"
+          />
+        </div>
+        <div v-if="!editableColumns.length" class="faint">Bảng chưa khai báo cột nhập liệu.</div>
+      </form>
+      <template #footer>
+        <BaseButton variant="ghost" @click="addRecOpen = false">Hủy</BaseButton>
+        <BaseButton type="submit" form="tbl-rec-form" :loading="addingRec" :disabled="!editableColumns.length">Lưu bản ghi</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -155,6 +182,7 @@ const loadError = ref('');
 const tables = ref([]);
 const selectedTable = ref(null);
 const records = ref([]);
+const metaPerms = ref({});
 
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
@@ -162,6 +190,14 @@ const detail = ref(null);
 const createOpen = ref(false);
 const creating = ref(false);
 const form = reactive({ name: '', description: '' });
+
+const addRecOpen = ref(false);
+const addingRec = ref(false);
+const recForm = reactive({});
+
+const canCreateTable = computed(() => !!(auth.previewMode || metaPerms.value?.create));
+const canEditTable = computed(() => !!(auth.previewMode || selectedTable.value?.perm?.edit));
+const editableColumns = computed(() => (selectedTable.value?.columns || []).filter((c) => !['formula', 'file', 'link', 'user'].includes(c.type)));
 
 const navTabs = computed(() => {
   const tabs = [{ key: 'tables', label: 'Danh sách bảng', count: tables.value.length || null }];
@@ -178,8 +214,8 @@ const tableCols = [
 
 const recordColumns = computed(() => {
   const cols = selectedTable.value?.columns || [];
-  if (!cols.length) return [{ key: 'id', label: 'Mã dòng' }, { key: 'summary', label: 'Dữ liệu' }];
-  return cols.slice(0, 5).map((c) => ({ key: `c_${c.id}`, label: c.name }));
+  if (!cols.length) return [{ key: 'seq', label: 'STT', width: '75px' }, { key: 'label', label: 'Bản ghi' }];
+  return cols.slice(0, 6).map((c) => ({ key: `c${c.id}`, label: c.name }));
 });
 
 const totalRecords = computed(() => tables.value.reduce((s, t) => s + Number(t.record_count || 0), 0));
@@ -202,6 +238,7 @@ function roleLabel(r) {
 }
 
 function loadSample() {
+  metaPerms.value = { create: true, forms: true };
   tables.value = [
     {
       id: 1,
@@ -212,13 +249,24 @@ function loadSample() {
       column_count: 3,
       form_count: 1,
       my_role: 'manager',
+      perm: { view: true, edit: true, manage: true },
       columns: [
-        { id: 1, name: 'Tên gói thầu' },
-        { id: 2, name: 'Đơn vị phụ trách' },
-        { id: 3, name: 'Tình trạng' }
+        { id: 1, name: 'Tên gói thầu', type: 'text' },
+        { id: 2, name: 'Đơn vị phụ trách', type: 'text' },
+        { id: 3, name: 'Tình trạng', type: 'text' }
       ]
     }
   ];
+}
+
+function formatCellValue(v, linksForCol) {
+  if (Array.isArray(linksForCol) && linksForCol.length) {
+    return linksForCol.map((x) => x.label || `#${x.id}`).join(', ');
+  }
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (Array.isArray(v)) return v.join(', ');
+  return String(v);
 }
 
 async function loadAll() {
@@ -229,6 +277,7 @@ async function loadAll() {
     loading.value = false;
     return;
   }
+  api.get('/api/tables/meta').then((m) => { if (m?.perms) metaPerms.value = m.perms; }).catch(() => {});
   try {
     const res = await api.get('/api/tables');
     tables.value = Array.isArray(res) ? res : (res?.tables || res?.items || []);
@@ -262,22 +311,29 @@ async function viewTableRecords(tbl) {
   activeTab.value = 'records';
   if (auth.previewMode) {
     records.value = [
-      { id: 1, c_1: 'Gói TV-01: Khảo sát địa hình (mẫu)', c_2: 'Phòng KT-DA', c_3: 'Đang triển khai' },
-      { id: 2, c_1: 'Gói XL-02: Cải tạo hệ thống thoát nước (mẫu)', c_2: 'Tổ Giám sát', c_3: 'Hoàn thành' }
+      { id: 1, c1: 'Gói TV-01: Khảo sát địa hình (mẫu)', c2: 'Phòng KT-DA', c3: 'Đang triển khai' },
+      { id: 2, c1: 'Gói XL-02: Cải tạo hệ thống thoát nước (mẫu)', c2: 'Tổ Giám sát', c3: 'Hoàn thành' }
     ];
     return;
   }
   recLoading.value = true;
   try {
+    if (!tbl.columns || !tbl.perm) {
+      const fullTbl = await api.get(`/api/tables/${tbl.id}`).catch(() => null);
+      if (fullTbl) selectedTable.value = fullTbl;
+    }
     const res = await api.get(`/api/tables/${tbl.id}/records`);
-    const list = Array.isArray(res) ? res : (res?.rows || res?.records || res?.items || []);
+    const list = Array.isArray(res) ? res : (res?.records || res?.rows || res?.items || []);
     records.value = list.map((r) => {
-      const flat = { id: r.id };
-      const vals = r.values || r.cells || {};
-      if (Array.isArray(vals)) {
-        for (const v of vals) flat[`c_${v.col_id || v.column_id}`] = v.value ?? v.display ?? '—';
-      } else if (vals && typeof vals === 'object') {
-        for (const [k, v] of Object.entries(vals)) flat[`c_${k}`] = v;
+      const flat = { id: r.id, seq: r.seq, label: r.label || `Bản ghi ${r.seq || r.id}` };
+      const dataObj = r.data || r.values || r.cells || {};
+      const linksObj = r.links || {};
+      for (const col of (selectedTable.value?.columns || [])) {
+        const k = `c${col.id}`;
+        flat[k] = formatCellValue(dataObj[k], linksObj[k]);
+      }
+      if (!selectedTable.value?.columns?.length && typeof dataObj === 'object') {
+        for (const [k, v] of Object.entries(dataObj)) flat[k] = formatCellValue(v);
       }
       return flat;
     });
@@ -286,6 +342,38 @@ async function viewTableRecords(tbl) {
     records.value = [];
   } finally {
     recLoading.value = false;
+  }
+}
+
+function openAddRecord() {
+  for (const k of Object.keys(recForm)) delete recForm[k];
+  addRecOpen.value = true;
+}
+
+async function submitAddRecord() {
+  if (!selectedTable.value?.id) return;
+  if (auth.previewMode) {
+    addRecOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
+    return;
+  }
+  addingRec.value = true;
+  try {
+    const payload = {};
+    for (const col of editableColumns.value) {
+      const k = `c${col.id}`;
+      const val = recForm[k];
+      if (val !== undefined && val !== '') payload[k] = col.type === 'number' || col.type === 'currency' ? Number(val) : val;
+    }
+    await api.post(`/api/tables/${selectedTable.value.id}/records`, { data: payload });
+    toast.push('Đã thêm bản ghi mới', 'ok');
+    addRecOpen.value = false;
+    await viewTableRecords(selectedTable.value);
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.message || 'Không lưu được bản ghi', 'danger');
+  } finally {
+    addingRec.value = false;
   }
 }
 

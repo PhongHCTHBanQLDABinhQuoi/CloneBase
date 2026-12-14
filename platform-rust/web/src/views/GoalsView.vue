@@ -81,10 +81,14 @@
         </div>
       </template>
 
-      <div v-if="detail">
+      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
+      <div v-else-if="detail">
         <div class="kv-list">
           <div v-if="detail.owner_name" class="kv"><span class="kv-k">Phụ trách</span><span class="kv-v">{{ detail.owner_name }}</span></div>
+          <div v-if="detail.period?.name || detail.period_name" class="kv"><span class="kv-k">Chu kỳ</span><span class="kv-v">{{ detail.period?.name || detail.period_name }}</span></div>
           <div v-if="detail.progress != null" class="kv"><span class="kv-k">Tiến độ</span><span class="kv-v tabular">{{ Math.round(Number(detail.progress || 0)) }}%</span></div>
+          <div v-if="detail.confidence" class="kv"><span class="kv-k">Mức tự tin</span><span class="kv-v">{{ confidenceLabel(detail.confidence) }}</span></div>
+          <div v-if="detail.next_checkin" class="kv"><span class="kv-k">Kỳ check-in kế</span><span class="kv-v mono">{{ detail.next_checkin }}</span></div>
           <div v-if="detail.description" class="kv"><span class="kv-k">Mô tả</span><span class="kv-v">{{ detail.description }}</span></div>
         </div>
 
@@ -96,13 +100,26 @@
                 <strong>{{ kr.title }}</strong>
                 <span class="tabular">{{ Math.round(Number(kr.progress || 0)) }}%</span>
               </div>
+              <div v-if="kr.target_value != null" class="faint mono" style="margin-top: 4px">
+                Hiện tại: {{ kr.current_value ?? 0 }} / {{ kr.target_value }} {{ kr.unit || '' }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="detail.ancestors?.length" style="margin-top: 18px">
+          <div class="sec-kicker">Mục tiêu liên kết cấp trên</div>
+          <div class="kr-list">
+            <div v-for="anc in detail.ancestors" :key="anc.id" class="kr-item">
+              <div><strong>{{ anc.title }}</strong></div>
+              <div class="faint">{{ levelLabel(anc.level) }} · {{ Math.round(Number(anc.progress || 0)) }}%</div>
             </div>
           </div>
         </div>
       </div>
 
       <template #footer>
-        <BaseButton v-if="detail?.can_checkin" variant="ok" size="sm" :loading="acting" @click="checkinOpen = true">
+        <BaseButton v-if="detail?.can_checkin" variant="ok" size="sm" :loading="acting" @click="openCheckin">
           <AppIcon name="check" :size="15" />
           <span>Check-in tiến độ</span>
         </BaseButton>
@@ -137,10 +154,30 @@
       </template>
     </BaseModal>
 
-    <BaseModal :open="checkinOpen" title="Check-in tiến độ mục tiêu" width="440px" @close="checkinOpen = false">
+    <BaseModal :open="checkinOpen" title="Check-in tiến độ mục tiêu" width="480px" @close="checkinOpen = false">
       <div class="field-group">
-        <label for="gl-ci-pct">Tiến độ mới (%)</label>
-        <NInput v-model:value="ciForm.progress" placeholder="0 - 100" :input-props="{ id: 'gl-ci-pct', type: 'number', min: '0', max: '100' }" />
+        <label for="gl-ci-conf">Đánh giá mức độ đạt mục tiêu *</label>
+        <NSelect v-model:value="ciForm.confidence" :options="confidenceOptions" :input-props="{ id: 'gl-ci-conf' }" />
+      </div>
+      <div v-if="detail?.krs?.length" class="field-group">
+        <label>Cập nhật kết quả then chốt (KR)</label>
+        <div class="kr-list">
+          <div v-for="kr in detail.krs" :key="kr.id" class="kr-item">
+            <div style="margin-bottom: 6px"><strong>{{ kr.title }}</strong> <span class="faint">(mục tiêu: {{ kr.target_value ?? 100 }} {{ kr.unit || '' }})</span></div>
+            <NSelect
+              v-if="kr.kind === 'boolean'"
+              v-model:value="ciForm.values[String(kr.id)]"
+              :options="[{ label: 'Chưa hoàn thành', value: 0 }, { label: 'Đã hoàn thành', value: 1 }]"
+            />
+            <NInput
+              v-else
+              :value="ciForm.values[String(kr.id)] != null ? String(ciForm.values[String(kr.id)]) : ''"
+              @update:value="(v) => { ciForm.values[String(kr.id)] = v === '' ? null : Number(v); }"
+              :placeholder="`Giá trị mới (${kr.unit || 'số'})`"
+              :input-props="{ type: 'number', step: 'any' }"
+            />
+          </div>
+        </div>
       </div>
       <div class="field-group" style="margin-bottom: 0">
         <label for="gl-ci-note">Nhận xét tiến độ</label>
@@ -184,8 +221,10 @@ const loadError = ref('');
 
 const goals = ref([]);
 const periods = ref([]);
+const meta = ref({ perms: {} });
 
 const drawerOpen = ref(false);
+const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
 
@@ -194,7 +233,7 @@ const creating = ref(false);
 const form = reactive({ title: '', level: 'personal', period_id: null, description: '' });
 
 const checkinOpen = ref(false);
-const ciForm = reactive({ progress: '50', note: '' });
+const ciForm = reactive({ confidence: 'on_track', values: {}, note: '' });
 
 const navTabs = computed(() => [
   { key: 'goals', label: 'Mục tiêu OKR', count: goals.value.length || null },
@@ -209,10 +248,20 @@ const levelOptions = [
   { label: 'Cá nhân', value: 'personal' }
 ];
 
-const createLevelOptions = [
-  { label: 'Cá nhân', value: 'personal' },
-  { label: 'Cấp Phòng', value: 'dept' },
-  { label: 'Cấp Ban', value: 'org' }
+const createLevelOptions = computed(() => {
+  const opts = [{ label: 'Cá nhân', value: 'personal' }];
+  const p = meta.value?.perms || {};
+  const canDept = auth.previewMode || p.manage || p.create_dept_ids === 'all' || (Array.isArray(p.create_dept_ids) && p.create_dept_ids.length > 0);
+  const canOrg = auth.previewMode || p.manage || p.create_org;
+  if (canDept) opts.push({ label: 'Cấp Phòng', value: 'dept' });
+  if (canOrg) opts.push({ label: 'Cấp Ban', value: 'org' });
+  return opts;
+});
+
+const confidenceOptions = [
+  { label: 'Đúng hướng', value: 'on_track' },
+  { label: 'Có rủi ro', value: 'at_risk' },
+  { label: 'Chệch hướng', value: 'off_track' }
 ];
 
 const goalCols = [
@@ -251,6 +300,9 @@ const filteredRows = computed(() => {
 function levelLabel(l) {
   return ({ org: 'Cấp Ban', dept: 'Cấp Phòng', personal: 'Cá nhân' })[l] || 'Mục tiêu';
 }
+function confidenceLabel(c) {
+  return ({ on_track: 'Đúng hướng', at_risk: 'Có rủi ro', off_track: 'Chệch hướng' })[c] || c || '—';
+}
 function statusLabel(s) {
   return ({ active: 'Đang thực hiện', open: 'Đang mở', done: 'Hoàn thành', closed: 'Đã đóng' })[s] || s || 'Đang mở';
 }
@@ -260,6 +312,7 @@ function resetFilters() {
 }
 
 function loadSample() {
+  meta.value = { current_period_id: 1, perms: { manage: true, create_org: true, create_dept_ids: 'all' } };
   periods.value = [{ id: 1, name: 'Quý IV / 2026 (mẫu)', start_date: '2026-10-01', end_date: '2026-12-31', status: 'open' }];
   goals.value = [
     {
@@ -269,11 +322,12 @@ function loadSample() {
       owner_name: 'Phòng HC-TH',
       kr_count: 2,
       progress: 75,
+      confidence: 'on_track',
       status: 'active',
       mine: true,
       can_checkin: true,
       needs_checkin: true,
-      krs: [{ id: 11, title: '100% văn bản đi ký số đúng hạn', progress: 80 }]
+      krs: [{ id: 11, title: '100% văn bản đi ký số đúng hạn', current_value: 80, target_value: 100, unit: '%', progress: 80 }]
     }
   ];
 }
@@ -306,18 +360,48 @@ async function loadAll() {
     loadSample();
     return;
   }
+  api.get('/api/goals/meta').then((m) => {
+    if (m) {
+      meta.value = m;
+      if (Array.isArray(m.periods)) periods.value = m.periods;
+    }
+  }).catch(() => {});
   api.get('/api/goals/periods').then((p) => { periods.value = Array.isArray(p) ? p : (p?.periods || p?.items || []); }).catch(() => {});
   await loadTab();
 }
 
-function openDetail(row) {
-  detail.value = row;
+async function openDetail(row) {
   drawerOpen.value = true;
+  if (auth.previewMode || activeTab.value === 'periods') {
+    detail.value = row;
+    return;
+  }
+  detailLoading.value = true;
+  try {
+    detail.value = await api.get(`/api/goals/${row.id}`);
+  } catch {
+    detail.value = row;
+  } finally {
+    detailLoading.value = false;
+  }
 }
 
 function openCreate() {
   createOpen.value = true;
-  if (!form.period_id && periods.value.length) form.period_id = periods.value[0].id;
+  if (!form.period_id) {
+    form.period_id = meta.value?.current_period_id || periods.value[0]?.id || null;
+  }
+}
+
+function openCheckin() {
+  ciForm.confidence = detail.value?.confidence || 'on_track';
+  ciForm.note = '';
+  const vals = {};
+  for (const kr of (detail.value?.krs || [])) {
+    vals[String(kr.id)] = kr.current_value ?? null;
+  }
+  ciForm.values = vals;
+  checkinOpen.value = true;
 }
 
 async function submitCreate() {
@@ -351,13 +435,20 @@ async function submitCheckin() {
   if (!detail.value?.id) return;
   if (auth.previewMode) {
     checkinOpen.value = false;
-    detail.value.progress = Number(ciForm.progress || 0);
     toast.push('Chế độ xem mẫu: đã cập nhật tiến độ.', 'ok');
     return;
   }
   acting.value = true;
   try {
-    await api.post(`/api/goals/${detail.value.id}/checkins`, { progress: Number(ciForm.progress || 0), note: ciForm.note });
+    const cleanValues = {};
+    for (const [k, v] of Object.entries(ciForm.values || {})) {
+      if (v !== null && v !== undefined && v !== '') cleanValues[k] = Number(v);
+    }
+    await api.post(`/api/goals/${detail.value.id}/checkins`, {
+      confidence: ciForm.confidence || 'on_track',
+      values: cleanValues,
+      note: ciForm.note || undefined
+    });
     toast.push('Đã lưu check-in tiến độ', 'ok');
     checkinOpen.value = false;
     drawerOpen.value = false;
