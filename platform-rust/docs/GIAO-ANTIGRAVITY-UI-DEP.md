@@ -99,3 +99,31 @@ thành "Naive UI".
 - [ ] Tôn trọng `prefers-reduced-motion`.
 - [ ] Responsive 375 / 768 / 1024 / 1440.
 - [ ] Trạng thái rỗng / loading / lỗi cho mọi màn hình.
+
+---
+
+## 7. STEP 3 — NHÂN BẢN TOÀN HỆ THỐNG (KÍCH HOẠT 14/12 — HCTH đã duyệt mẫu Naive UI)
+> HCTH đã duyệt 2 màn mẫu (Nghỉ phép + Chấm công) trên nền Naive UI → dựng NỐT các view Vue còn lại,
+> **theo đúng khuôn 2 module mẫu**, trong `platform-rust/web/` nhánh `frontend/vue-ui`.
+
+**Cách làm mỗi module** (thay `ModuleShellView` placeholder bằng view thật):
+1. Tạo `web/src/views/<Module>View.vue` theo khuôn `TimeoffView.vue`/`AttendanceView.vue`:
+   PageHeader + SubNav + StatTile (nếu có) + FilterBar + **NDataTable** (sort/lọc/phân trang) +
+   **DetailDrawer** (NDrawer) + form tạo/sửa (NModal/NDrawer) + đủ **skeleton / empty / error + retry** +
+   responsive 375/768/1024/1440.
+2. Gọi API thật `/api/<module>/*` với `credentials:'include'` + header `X-Requested-With: qtdh` (dùng
+   `api/client.js` sẵn có). **Ẩn/hiện nút theo cờ `perm.*` backend trả về** — KHÔNG tự quyết quyền.
+3. Đăng ký route thật trong `web/src/router/index.js`: bỏ module đó khỏi `shellModules`, thêm entry
+   `component: <Module>View` (giữ `meta.title/subtitle/icon`).
+4. Chế độ `?preview=sample` phi-PII cho HCTH xem trước khi backend sẵn; **gỡ sạch dữ liệu mẫu khi nối dữ liệu thật**.
+
+**Thứ tự ưu tiên** (module đã có backend native mount — nối API thật được ngay): `news` · `tasks` ·
+`requests` · `docs` · `chat` · `drive` · `dashboard` · `kpi` · `portal` · `hrm` · `onboarding` ·
+`training` · `automation` · `workflow`. (Các module backend đang được 7 terminal hoàn thiện song song —
+xem `HANG-DOI.md` WAVE 3; view Vue có thể dựng trước với `?preview=sample`, nối API khi backend xong.)
+> ⚠️ **HRM frontend:** DB CHƯA có PII nên dựng được, NHƯNG tuyệt đối chỉ dùng **dữ liệu mẫu giả lập rõ ràng**,
+> ẩn trường nhạy cảm theo cờ `perm`, KHÔNG nhúng/hiển thị dữ liệu người thật.
+
+**Bàn giao:** `.\build.ps1 ui` (hoặc `build`) ra `web/dist` sạch (0 watermark, console sạch license) →
+chụp màn hình vài module → commit + push `frontend/vue-ui` (KHÔNG tự merge main) → ghi `[x]` từng module
+ở HANG-DOI §FRONTEND VUE Step 3 → báo HCTH duyệt & merge theo mẻ.
