@@ -13,9 +13,25 @@
 //!   (c) trường nhạy cảm (CCCD/BHXH/MST/tài khoản/trường tùy chỉnh gắn cờ) — chỉ chính chủ + người có ĐÚNG
 //!       `hrm.manage` (`has_sensitive`: kiểm `perms` trực tiếp) ⇒ admin `*` KHÔNG tự có. `/people` luôn `strip_sensitive`.
 //!
-//! CHƯA PORT (H3 — vẫn chạy ở Node qua proxy, Nền khai tuyến proxy tĩnh): positions, custom-fields, documents,
-//! dependents, changes, decisions/leaves, templates, catalogs (contract-types…), movement, edit-policy, import Excel,
-//! `?format=xlsx` (các tuyến xuất tự chuyển Node), nhắc giấy tờ/tạm nghỉ, cân đối phép (`leave`), bàn giao nhân sự.
+//! H3 (nhánh `module/hrm-h3`, 2026-12-14) — ĐÃ PORT THÊM 5/9 tệp con: `catalogs` (loại hợp đồng, lý do nghỉ
+//! việc), `customfields` (CRUD trường tùy chỉnh), `positions` (danh mục vị trí việc làm NĐ 106/2020/NĐ-CP +
+//! định biên theo phòng + gán hàng loạt + báo cáo/export CSV), `dependents` (người phụ thuộc — HR sửa thẳng,
+//! nhân viên tự khai → đề xuất), `changes` (đề xuất cập nhật thông tin: danh sách/duyệt/từ chối/hàng loạt/hủy +
+//! Quy định tự cập nhật `edit-policy`). KIỂM QUYỀN 3 TẦNG áp dụng y hệt phần lõi.
+//!
+//! **TREO (chưa port, vẫn rơi proxy Node — khối lượng lớn, để đợt sau):**
+//! - `documents` — giấy tờ cá nhân + loại giấy tờ + nhắc hết hạn (đồng bộ gating 2 chiều ẩn/hiện theo loại).
+//! - `decisions` + `leaves` — quyết định nhân sự áp vào hồ sơ (đổi `work_status`/`left_at`…) và tạm nghỉ không
+//!   lương (đồng bộ `work_status` hai chiều khi bắt đầu/trở lại) — state machine phức tạp, cần kiểm kỹ.
+//! - `templates` — mẫu quyết định/văn bản sinh file (.docx) từ biến hồ sơ — cần thư viện sinh doc chưa có ở Rust.
+//! - `movement` — báo cáo biến động nhân sự theo tháng/năm (JSON có thể port nhanh; `?format=xlsx` cần `buildXlsx`).
+//! - Nhập Excel hồ sơ hàng loạt (`admin.js` phần import) — chưa khảo sát.
+//! Tất cả bảng của 9 tệp con đã có sẵn trong `0013_hrm.sql` (H1) — H3 ở trên KHÔNG cần migration mới.
+//!
+//! CŨ (vẫn treo, rơi proxy Node): `?format=xlsx` của các tuyến xuất, bàn giao nhân sự.
+
+mod h3;
+use h3::*;
 
 use crate::auth::AuthUser;
 use crate::goals::row_json;
@@ -43,6 +59,49 @@ const GRADE_GROUPS: &[(&str, &str)] = &[
     ("none", "Lương thỏa thuận – không nâng bậc định kỳ"),
 ];
 const WORK_STATUS: &[(&str, &str)] = &[("working", "Đang làm việc"), ("leave", "Đang tạm nghỉ"), ("resigned", "Đã thôi việc"), ("retired", "Đã nghỉ hưu")];
+// ── H3 ───────────────────────────────────────────────────────────────────────────────────────
+const JP_GROUPS: &[(&str, &str)] = &[("leader", "Lãnh đạo, quản lý"), ("professional", "Chuyên môn, nghiệp vụ"), ("support", "Hỗ trợ, phục vụ")];
+const LR_CATEGORIES: &[(&str, &str)] = &[("voluntary", "Tự nguyện"), ("involuntary", "Không tự nguyện"), ("retire", "Nghỉ hưu"), ("transfer", "Chuyển công tác"), ("other", "Khác")];
+const LR_CAT_KEYS: &[&str] = &["voluntary", "involuntary", "retire", "transfer", "other"];
+const DEP_RELATIONS: &[&str] = &["Con", "Vợ", "Chồng", "Cha đẻ", "Mẹ đẻ", "Cha vợ", "Mẹ vợ", "Cha chồng", "Mẹ chồng", "Cha nuôi", "Mẹ nuôi", "Anh ruột", "Chị ruột", "Em ruột", "Ông nội", "Bà nội", "Ông ngoại", "Bà ngoại", "Cháu ruột", "Người khác"];
+fn dep_rules(req: bool) -> Vec<Rule> {
+    vec![
+        r("full_name", "Họ và tên", Ty::S(200), req), r("relation", "Quan hệ", Ty::S(60), req), r("dob", "Ngày sinh", Ty::Date, false),
+        r("id_number", "Số định danh/CCCD", Ty::S(20), false), r("tax_code", "Mã số thuế", Ty::S(20), false),
+        r("is_tax_dependent", "Đăng ký giảm trừ gia cảnh", Ty::Int(0, 1), false), r("from_date", "Giảm trừ từ ngày", Ty::Date, false),
+        r("to_date", "Giảm trừ đến ngày", Ty::Date, false), r("note", "Ghi chú", Ty::S(1000), false),
+    ]
+}
+fn ct_rules(req: bool) -> Vec<Rule> {
+    vec![
+        r("code", "Mã loại", Ty::S(30), false), r("name", "Tên loại hợp đồng", Ty::S(200), req), r("has_term", "Có thời hạn", Ty::Int(0, 1), false),
+        r("remind_days", "Số ngày nhắc trước khi hết hạn", Ty::Int(0, 365), false), r("note", "Ghi chú", Ty::S(1000), false),
+        r("sort_order", "Thứ tự", Ty::Int(0, 9999), false), r("active", "Đang dùng", Ty::Int(0, 1), false),
+    ]
+}
+fn lr_rules(req: bool) -> Vec<Rule> {
+    vec![
+        r("code", "Mã", Ty::S(30), false), r("name", "Lý do nghỉ việc", Ty::S(300), req), r("category", "Nhóm lý do", Ty::Enum(LR_CAT_KEYS), req),
+        r("sort_order", "Thứ tự", Ty::Int(0, 9999), false), r("active", "Đang dùng", Ty::Int(0, 1), false),
+    ]
+}
+fn cf_rules(req: bool) -> Vec<Rule> {
+    vec![
+        r("label", "Tên trường", Ty::S(200), req), r("group_name", "Nhóm", Ty::S(120), false),
+        r("field_type", "Kiểu dữ liệu", Ty::Enum(&["text", "number", "date", "select", "multiselect", "bool"]), req),
+        r("required", "Bắt buộc", Ty::Int(0, 1), false), r("sensitive", "Nhạy cảm", Ty::Int(0, 1), false), r("help", "Hướng dẫn", Ty::S(500), false),
+        r("sort_order", "Thứ tự", Ty::Int(0, 9999), false), r("active", "Đang dùng", Ty::Int(0, 1), false),
+    ]
+}
+fn pos_rules(req: bool) -> Vec<Rule> {
+    vec![
+        r("code", "Mã vị trí", Ty::S(30), req), r("name", "Tên vị trí việc làm", Ty::S(200), req),
+        r("group_kind", "Nhóm vị trí", Ty::Enum(&["leader", "professional", "support"]), req),
+        r("description", "Bản mô tả công việc", Ty::S(10000), false), r("competency", "Khung năng lực", Ty::S(10000), false),
+        r("rank_title", "Chức danh nghề nghiệp tương ứng", Ty::S(200), false), r("rank_grade", "Hạng", Ty::S(60), false), r("rank_code", "Mã số CDNN", Ty::S(30), false),
+        r("sort_order", "Thứ tự", Ty::Int(0, 9999), false), r("active", "Đang sử dụng", Ty::Int(0, 1), false), r("note", "Ghi chú", Ty::S(2000), false),
+    ]
+}
 fn label_of(list: &[(&str, &str)], k: &str) -> String {
     list.iter().find(|(c, _)| *c == k).map(|(_, n)| n.to_string()).unwrap_or_default()
 }
@@ -1157,8 +1216,253 @@ impl HrmService {
         self.exec(&sql, &binds).await?;
         Ok(())
     }
+
+    // ── H3: danh mục (loại hợp đồng / lý do nghỉ việc) ──────────────────────────────────────
+    async fn cat_used(&self, used_sql: &'static str, id: i64, name: &str) -> i64 {
+        self.count(used_sql, &[json!(id), json!(name)]).await.unwrap_or(0)
+    }
+    async fn cat_list(&self, table: &'static str, all: bool, used_sql: &'static str) -> R<Vec<Value>> {
+        let mut rows = self.rows(&format!("SELECT * FROM {table} WHERE deleted_at IS NULL {}ORDER BY sort_order, id", if all { "" } else { "AND active = 1 " }), &[]).await?;
+        for x in rows.iter_mut() {
+            let n = self.cat_used(used_sql, vi(x, "id").unwrap_or(0), &vs(x, "name")).await;
+            x["used"] = json!(n);
+        }
+        Ok(rows)
+    }
+    async fn cat_code_taken(&self, table: &'static str, code: &str, except: Option<i64>) -> bool {
+        match except {
+            Some(id) => self.count(&format!("SELECT 1 FROM {table} WHERE code = ? AND id <> ? AND deleted_at IS NULL"), &[json!(code), json!(id)]).await,
+            None => self.count(&format!("SELECT 1 FROM {table} WHERE code = ? AND deleted_at IS NULL"), &[json!(code)]).await,
+        }
+        .unwrap_or(0) > 0
+    }
+
+    // ── H3: trường tùy chỉnh (CRUD) ─────────────────────────────────────────────────────────
+    fn clean_options(opts: Option<&Value>, ty: &str) -> R<Option<String>> {
+        if !matches!(ty, "select" | "multiselect") {
+            return Ok(None);
+        }
+        let mut seen = std::collections::HashSet::new();
+        let list: Vec<String> = opts.and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty() && seen.insert(s.clone())).take(200).collect();
+        if list.is_empty() {
+            return Err(bad("Kiểu chọn cần có ít nhất một lựa chọn"));
+        }
+        Ok(Some(serde_json::to_string(&list).unwrap_or_default()))
+    }
+
+    // ── H3: vị trí việc làm (NĐ 106/2020/NĐ-CP) + định biên theo phòng ──────────────────────
+    /// `(top[dept_id] = id phòng gốc, roots = các phòng cấp cao nhất)`.
+    async fn top_dept_map(&self) -> R<(HashMap<i64, i64>, Vec<Value>)> {
+        let tree = self.rows("SELECT id, parent_id, name, sort_order FROM departments WHERE deleted_at IS NULL", &[]).await?;
+        let by_id: HashMap<i64, Value> = tree.iter().filter_map(|d| Some((vi(d, "id")?, d.clone()))).collect();
+        let mut top = HashMap::new();
+        for d in &tree {
+            let mut x = d.clone();
+            let mut guard = 0;
+            while let Some(pid) = vi(&x, "parent_id").filter(|p| by_id.contains_key(p)) {
+                if guard >= 20 {
+                    break;
+                }
+                x = by_id[&pid].clone();
+                guard += 1;
+            }
+            top.insert(vi(d, "id").unwrap_or(0), vi(&x, "id").unwrap_or(0));
+        }
+        let mut roots: Vec<Value> = tree.into_iter().filter(|d| vi(d, "parent_id").is_none_or(|p| !by_id.contains_key(&p))).collect();
+        roots.sort_by_key(|d| (vi(d, "sort_order").unwrap_or(0), vi(d, "id").unwrap_or(0)));
+        Ok((top, roots))
+    }
+    /// Danh mục vị trí việc làm (mặc định chỉ đang dùng) kèm định biên + số hiện có theo phòng gốc.
+    async fn positions(&self, all: bool) -> R<Vec<Value>> {
+        let rows = self.rows(&format!("SELECT * FROM hrm_job_positions WHERE deleted_at IS NULL {} ORDER BY CASE group_kind WHEN 'leader' THEN 0 WHEN 'professional' THEN 1 ELSE 2 END, sort_order, id", if all { "" } else { "AND active = 1" }), &[]).await?;
+        if rows.is_empty() {
+            return Ok(vec![]);
+        }
+        let (top, roots) = self.top_dept_map().await?;
+        let name_of_dept = |id: i64| roots.iter().find(|d| vi(d, "id") == Some(id)).map(|d| vs(d, "name")).unwrap_or_else(|| format!("#{id}"));
+        let quotas = self.rows("SELECT * FROM hrm_job_position_quotas", &[]).await?;
+        let people = self.rows(
+            "SELECT p.job_position_id, u.department_id FROM hrm_profiles p JOIN users u ON u.id = p.user_id \
+             WHERE p.job_position_id IS NOT NULL AND u.deleted_at IS NULL AND u.status = 'active' AND COALESCE(p.work_status, 'working') IN ('working', 'leave')",
+            &[],
+        )
+        .await?;
+        let mut out = vec![];
+        for r0 in rows {
+            let pid = vi(&r0, "id").unwrap_or(0);
+            // dept_id (0 = chưa xác định) → (quota, note)
+            let mut dept_ids: Vec<i64> = vec![];
+            let mut meta: HashMap<i64, (Value, Value)> = HashMap::new();
+            for q in quotas.iter().filter(|x| vi(x, "position_id") == Some(pid)) {
+                let d = vi(q, "department_id").unwrap_or(0);
+                dept_ids.push(d);
+                meta.insert(d, (q["quota"].clone(), q["note"].clone()));
+            }
+            for p in people.iter().filter(|x| vi(x, "job_position_id") == Some(pid)) {
+                let d = vi(p, "department_id").map(|dd| *top.get(&dd).unwrap_or(&dd)).unwrap_or(0);
+                if !dept_ids.contains(&d) {
+                    dept_ids.push(d);
+                }
+            }
+            let mut list: Vec<Value> = vec![];
+            for d in &dept_ids {
+                let current = people.iter().filter(|p| vi(p, "job_position_id") == Some(pid) && vi(p, "department_id").map(|dd| *top.get(&dd).unwrap_or(&dd)).unwrap_or(0) == *d).count() as i64;
+                let (quota, note) = meta.get(d).cloned().unwrap_or((Value::Null, Value::Null));
+                list.push(json!({ "department_id": if *d == 0 { Value::Null } else { json!(d) }, "department_name": if *d == 0 { "Chưa xác định phòng".to_string() } else { name_of_dept(*d) }, "quota": quota, "note": note, "current": current }));
+            }
+            let quota_total: i64 = list.iter().map(|x| x["quota"].as_i64().unwrap_or(0)).sum();
+            let current_total: i64 = list.iter().map(|x| x["current"].as_i64().unwrap_or(0)).sum();
+            let mut o = r0.as_object().cloned().unwrap_or_default();
+            o.insert("group_name".into(), json!(label_of(JP_GROUPS, &vs(&r0, "group_kind"))));
+            o.insert("quotas".into(), json!(list));
+            o.insert("quota_total".into(), json!(quota_total));
+            o.insert("current_total".into(), json!(current_total));
+            o.insert("diff".into(), json!(current_total - quota_total));
+            out.push(Value::Object(o));
+        }
+        Ok(out)
+    }
+    async fn job_position(&self, id: i64) -> R<Option<Value>> {
+        if id <= 0 {
+            return Ok(None);
+        }
+        self.row("SELECT * FROM hrm_job_positions WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await
+    }
+
+    // ── H3: người phụ thuộc ─────────────────────────────────────────────────────────────────
+    /// Thêm/sửa/xóa (đã qua kiểm quyền ở route). Trả về id bản ghi.
+    async fn apply_dependent(&self, uid: i64, action: &str, target_id: Option<i64>, payload: &Value) -> R<i64> {
+        if action == "create" {
+            let data = dependent_values(validate(payload, &dep_rules(true), false).map_err(bad)?);
+            let map: Map<String, Value> = data.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
+            h3::check_dependent(&Value::Object(map))?;
+            let t = now_str();
+            let mut cols: Vec<String> = data.iter().map(|(k, _)| k.to_string()).collect();
+            let mut binds: Vec<Value> = data.iter().map(|(_, v)| v.clone()).collect();
+            for (c, v) in [("user_id", json!(uid)), ("created_at", json!(t.clone())), ("updated_at", json!(t))] {
+                cols.push(c.into());
+                binds.push(v);
+            }
+            let sql = format!("INSERT INTO hrm_dependents ({}) VALUES ({})", cols.join(", "), cols.iter().map(|_| "?").collect::<Vec<_>>().join(", "));
+            let mut q = sqlx::query(sqlx::AssertSqlSafe(sql));
+            for v in &binds {
+                q = bind_one(q, v);
+            }
+            return Ok(q.execute(&self.db).await.map_err(db_err)?.last_insert_rowid());
+        }
+        let Some(rid) = target_id else { return Err(not_found("Không tìm thấy người phụ thuộc")) };
+        let row = self.row("SELECT * FROM hrm_dependents WHERE id = ? AND user_id = ? AND deleted_at IS NULL", &[json!(rid), json!(uid)]).await?.ok_or_else(|| not_found("Không tìm thấy người phụ thuộc (có thể đã bị xóa)"))?;
+        if action == "delete" {
+            self.exec("UPDATE hrm_dependents SET deleted_at = ?, updated_at = ? WHERE id = ?", &[json!(now_str()), json!(now_str()), json!(rid)]).await?;
+            return Ok(rid);
+        }
+        let data = dependent_values(validate(payload, &dep_rules(true), true).map_err(bad)?);
+        let mut merged = row.as_object().cloned().unwrap_or_default();
+        for (k, v) in &data {
+            merged.insert(k.to_string(), v.clone());
+        }
+        h3::check_dependent(&Value::Object(merged))?;
+        let mut sets: Vec<String> = data.iter().map(|(k, _)| format!("{k} = ?")).collect();
+        let mut binds: Vec<Value> = data.iter().map(|(_, v)| v.clone()).collect();
+        sets.push("updated_at = ?".into());
+        binds.extend([json!(now_str()), json!(rid)]);
+        self.exec(&format!("UPDATE hrm_dependents SET {} WHERE id = ?", sets.join(", ")), &binds).await?;
+        Ok(rid)
+    }
+
+    // ── H3: đề xuất cập nhật thông tin (chung cho profile + dependent) ──────────────────────
+    async fn create_dependent_request(&self, actor: &User, uid: i64, action: &str, target_id: Option<i64>, payload: &Value, note: Option<String>) -> R<i64> {
+        let subject = self.user_row(uid).await?.ok_or_else(|| not_found("Không tìm thấy nhân sự"))?;
+        let before = match target_id {
+            Some(id) => self.row("SELECT * FROM hrm_dependents WHERE id = ?", &[json!(id)]).await?,
+            None => None,
+        };
+        let name = payload.get("full_name").and_then(Value::as_str).or_else(|| before.as_ref().and_then(|b| b["full_name"].as_str())).unwrap_or("").to_string();
+        let action_label = match action { "create" => "Thêm mới", "delete" => "Xóa", _ => "Cập nhật" };
+        let summary = format!("{action_label} người phụ thuộc: {name}").trim().to_string();
+        let assigned = self.setting("hrm.change_reviewer_id").await.and_then(|v| v.as_i64());
+        let t = now_str();
+        let res = sqlx::query(
+            "INSERT INTO hrm_change_requests (user_id, kind, action, target_id, payload, before_data, summary, note, status, assigned_to, created_by, created_at, updated_at) \
+             VALUES (?, 'dependent', ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)",
+        )
+        .bind(uid).bind(action).bind(target_id).bind(payload.to_string()).bind(before.map(|b| b.to_string())).bind(summary.chars().take(500).collect::<String>())
+        .bind(note.map(|n| n.chars().take(2000).collect::<String>())).bind(assigned).bind(actor.id).bind(&t).bind(&t)
+        .execute(&self.db).await.map_err(db_err)?;
+        let id = res.last_insert_rowid();
+        self.audit(Some(actor.id), "hrm.change.create", "hrm_change_request", Some(id), &format!("Gửi đề xuất cập nhật thông tin ({}): {summary}", vs(&subject, "full_name")), None).await;
+        let reviewers = match assigned { Some(a) => vec![a], None => self.hr_ids().await };
+        self.notify(&reviewers, "hrm.change_request", &format!("Đề xuất cập nhật thông tin nhân sự: {}", vs(&subject, "full_name")), &summary.chars().take(300).collect::<String>(), &format!("/hrm/changes/{id}"), Some("hrm_change_request"), Some(id), Some(actor.id)).await;
+        Ok(id)
+    }
+    async fn get_change_request(&self, id: i64) -> R<Option<Value>> {
+        self.row("SELECT * FROM hrm_change_requests WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await
+    }
+    fn can_view_change_request(u: &User, cr: &Value) -> bool {
+        vi(cr, "user_id") == Some(u.id) || vi(cr, "created_by") == Some(u.id) || Self::has_sensitive(u)
+    }
+    /// Duyệt/từ chối một đề xuất. `profile`/`dependent` được áp dụng; các loại khác (document — H3 treo) báo lỗi.
+    async fn decide_change_request(&self, actor: &User, cr: &Value, approve: bool, note: Option<String>) -> R<Option<i64>> {
+        if vs(cr, "status") != "pending" {
+            return Err(bad("Đề xuất không còn ở trạng thái chờ duyệt"));
+        }
+        let uid = vi(cr, "user_id").unwrap_or(0);
+        let payload = parse_json(Some(vs(cr, "payload").as_str()), json!({}));
+        let mut result_id = None;
+        let status = if approve { "approved" } else { "rejected" };
+        // Giành đề xuất trước khi áp dụng để hai lượt duyệt song song không ghi trùng
+        if self.exec("UPDATE hrm_change_requests SET status = ? WHERE id = ? AND status = 'pending'", &[json!(status), cr["id"].clone()]).await? == 0 {
+            return Err(bad("Đề xuất không còn ở trạng thái chờ duyệt"));
+        }
+        if approve {
+            let applied: R<Option<i64>> = async { Ok(match vs(cr, "kind").as_str() {
+                "profile" => {
+                    self.apply_profile(Some(actor.id), uid, &payload, true, false).await?;
+                    None
+                }
+                "dependent" => Some(self.apply_dependent(uid, &vs(cr, "action"), vi(cr, "target_id"), &payload).await?),
+                _ => return Err(bad("Loại đề xuất này chưa hỗ trợ duyệt trực tiếp ở phiên bản Rust — tạm xử lý ở hệ thống cũ")),
+            }) }.await;
+            result_id = match applied {
+                Ok(x) => x,
+                Err(err) => {
+                    self.exec("UPDATE hrm_change_requests SET status = 'pending' WHERE id = ?", &[cr["id"].clone()]).await?;
+                    return Err(err);
+                }
+            };
+        }
+        self.exec(
+            "UPDATE hrm_change_requests SET status = ?, reviewer_id = ?, reviewed_at = ?, review_note = ?, result_id = ?, updated_at = ? WHERE id = ?",
+            &[json!(status), json!(actor.id), json!(now_str()), note.clone().map_or(Value::Null, |n| json!(n)), result_id.map_or(Value::Null, |x| json!(x)), json!(now_str()), cr["id"].clone()],
+        )
+        .await?;
+        let subject = self.user_row(uid).await?.unwrap_or_default();
+        self.audit(Some(actor.id), if approve { "hrm.change.approve" } else { "hrm.change.reject" }, "hrm_change_request", vi(cr, "id"), &format!("{} đề xuất cập nhật thông tin ({}): {}", if approve { "Duyệt" } else { "Từ chối" }, vs(&subject, "full_name"), vs(cr, "summary")), None).await;
+        self.notify(
+            &[uid, vi(cr, "created_by").unwrap_or(0)],
+            "hrm.change_decided",
+            if approve { "Đề xuất cập nhật thông tin của bạn đã được duyệt" } else { "Đề xuất cập nhật thông tin của bạn bị từ chối" },
+            &format!("{}{}", vs(cr, "summary"), note.map(|n| format!(". Ý kiến: {n}")).unwrap_or_default()),
+            &format!("/hrm/changes/{}", vi(cr, "id").unwrap_or(0)), Some("hrm_change_request"), vi(cr, "id"), Some(actor.id),
+        )
+        .await;
+        Ok(result_id)
+    }
 }
 
+/// Bỏ khoảng trắng số định danh/MST; cờ giảm trừ rỗng → 0 (cột NOT NULL).
+fn dependent_values(data: Vec<(&'static str, Value)>) -> Vec<(&'static str, Value)> {
+    data.into_iter()
+        .map(|(k, v)| match k {
+            "id_number" | "tax_code" => {
+                let t: String = v.as_str().unwrap_or("").split_whitespace().collect();
+                (k, if t.is_empty() { Value::Null } else { json!(t) })
+            }
+            "is_tax_dependent" if v.is_null() => (k, json!(0)),
+            _ => (k, v),
+        })
+        .collect()
+}
 fn parse_json(s: Option<&str>, def: Value) -> Value {
     match s {
         Some(t) if !t.is_empty() => serde_json::from_str(t).unwrap_or(def),
@@ -1267,6 +1571,31 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/export", get(export))
         .route("/api/hrm/reminders/run", post(reminders_run))
         .route("/api/hrm/settings", get(settings_get).put(settings_put))
+        // ── H3 ──────────────────────────────────────────────────────────────────────────────
+        .route("/api/hrm/contract-types", get(ct_list).post(ct_create))
+        .route("/api/hrm/contract-types/{rid}", put(ct_update).delete(ct_delete))
+        .route("/api/hrm/leave-reasons", get(lr_list).post(lr_create))
+        .route("/api/hrm/leave-reasons/{rid}", put(lr_update).delete(lr_delete))
+        .route("/api/hrm/leave-reason-categories", get(leave_reason_categories))
+        .route("/api/hrm/custom-fields", get(cf_list).post(cf_create))
+        .route("/api/hrm/custom-fields/{rid}", put(cf_update).delete(cf_delete))
+        .route("/api/hrm/positions", get(pos_list).post(pos_create))
+        .route("/api/hrm/positions/report", get(pos_report))
+        .route("/api/hrm/positions/export", get(pos_export))
+        .route("/api/hrm/positions/{rid}", get(pos_detail).put(pos_update).delete(pos_delete))
+        .route("/api/hrm/positions/{rid}/quotas", put(pos_quotas))
+        .route("/api/hrm/positions/{rid}/assign", post(pos_assign))
+        .route("/api/hrm/dependents/meta", get(dep_meta))
+        .route("/api/hrm/dependents/export", get(dep_export))
+        .route("/api/hrm/dependents/{rid}", put(dep_update).delete(dep_delete))
+        .route("/api/hrm/people/{uid}/dependents", get(dep_list).post(dep_create))
+        .route("/api/hrm/changes", get(chg_list))
+        .route("/api/hrm/changes/bulk", post(chg_bulk))
+        .route("/api/hrm/changes/{rid}", get(chg_detail))
+        .route("/api/hrm/changes/{rid}/approve", post(chg_approve))
+        .route("/api/hrm/changes/{rid}/reject", post(chg_reject))
+        .route("/api/hrm/changes/{rid}/cancel", post(chg_cancel))
+        .route("/api/hrm/edit-policy", get(edit_policy_get).put(edit_policy_put))
 }
 pub fn routes_with(svc: HrmService) -> Router<crate::AppState> {
     routes().layer(Extension(svc))
