@@ -304,7 +304,7 @@ fn norm_steps(raw: &Value) -> Result<Vec<Map<String, Value>>, axum::response::Re
     Ok(out)
 }
 
-pub fn routes() -> Router<crate::AppState> {
+pub fn routes_with(svc: WorkflowService) -> Router<crate::AppState> {
     Router::new()
         // Tĩnh trước {id} (H3, chưa port): rơi thẳng Node, tránh bị tuyến {id} nuốt/405.
         .route("/api/workflow/jobs/lookup", axum::routing::any(crate::proxy::proxy_handler))
@@ -320,6 +320,9 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/workflow/jobs/{id}/fail", post(job_fail))
         .route("/api/workflow/jobs/{id}/cancel", post(job_cancel))
         .route("/api/workflow/jobs/{id}/reassign", post(job_reassign))
+        // Cấp WorkflowService làm Extension cho mọi handler (nếu thiếu → extractor fail 500
+        // TRƯỚC AuthUser → lộ 500 thay vì 401). Khớp khuôn routes_with của các module khác.
+        .layer(axum::Extension(svc))
 }
 
 pub async fn seed_perms(db: &SqlitePool) {
