@@ -31,7 +31,10 @@
 > **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
 > Git, gating CCCD/BHXH/lương chỉ `hrm.manage`, admin `*` KHÔNG tự có, `/people` phải `stripSensitive`.
 >
-> ### → LANE C (Antigravity) — KÍCH HOẠT FRONTEND PHASE 2 STEP 3 (nhân bản 29 module)
+> - [x] **chat (14/12)** — ngang Node, gate 231/231 qua cổng Rust, nhánh `module/chat`. **Nền đọc `chat-wave3.md` trước khi bật**
+  (lệch `/api/auth/*`, `AuthUser` chưa chặn khách/đổi mật khẩu, migration đụng cột trên CSDL trống).
+
+### → LANE C (Antigravity) — KÍCH HOẠT FRONTEND PHASE 2 STEP 3 (nhân bản 29 module)
 > HCTH đã DUYỆT mẫu Naive UI (timeoff + attendance) → Antigravity dựng NỐT các view Vue còn lại trong
 > `platform-rust/web/` nhánh `frontend/vue-ui`, theo đúng khuôn 2 module mẫu. Chi tiết brief:
 > `platform-rust/docs/GIAO-ANTIGRAVITY-UI-DEP.md` **§7 (STEP 3)**.

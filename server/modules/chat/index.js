@@ -86,6 +86,16 @@ CREATE TABLE IF NOT EXISTS chat_reactions (
     svc.extra = makeExtra(ctx, svc, { PERM });
     // Trợ lý điều hành: kiểm tra mỗi 5 phút, chỉ gửi trong khung giờ buổi sáng ngày làm việc, mỗi người một lần mỗi ngày
     ctx.scheduler.every('chat.assistant_digest', 5 * 60 * 1000, () => svc.extra.runAssistant());
+    // Cầu thời gian thực cho gateway Rust: Rust ghi CSDL, Node (giữ kết nối SSE) phát sự kiện/chuông. Chỉ nhận qua /_internal/events.
+    ctx.events.on('chat.bridge', (p) => {
+      if (p && p.op === 'setting' && p.key === 'chat.assistant') return ctx.settings.set(p.key, p.value, p.by);
+      if (!p || !Array.isArray(p.users)) return;
+      if (p.op === 'emit') return ctx.notify.emit(p.users, 'chat', p.type, p.data);
+      if (p.op === 'send') {
+        const to = p.skip_online ? p.users.filter((uid) => !ctx.notify.isOnline(uid)) : p.users;
+        if (to.length) ctx.notify.send(to, p.data);
+      }
+    });
     const noComment = () => false;
     ctx.entities.register('chat_conversation', {
       canView: (user, id) => svc.isMember(user, id),
