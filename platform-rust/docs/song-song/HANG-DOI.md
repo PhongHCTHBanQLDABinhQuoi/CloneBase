@@ -104,6 +104,11 @@
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
+> **[~ treo: máy thiếu bộ nhớ] meetings WAVE 5 (14/12), nhánh `module/meetings` — CHƯA đạt GATE, Nền CHƯA bật:**
+> đã thêm `events.emit` (meeting.created/updated/deleted), thông báo trong app, chuyển "lần này và các lần sau" sang Node
+> (trước trả 501), bộ `tests/contract/meetings`. Trên Node: meetings 34/34, meetings-booking 143/143. **Mã Rust mới CHƯA
+> biên dịch** (build bị dừng vì thiếu RAM). CÒN: build + `cargo test meetings` → chạy 2 bộ qua cổng → `kiem-tuyen-gateway.mjs meetings`.
+
 > HCTH: *"xoá nhánh thừa xong bắt đầu giao việc tiếp."* Đã xoá hết nhánh gộp/thừa — origin chỉ còn `main`.
 > **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave5.ps1` mở 8 cửa sổ PowerShell tự lấy việc dưới.
 >
