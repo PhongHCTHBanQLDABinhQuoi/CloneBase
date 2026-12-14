@@ -108,6 +108,7 @@ fn filtered(svc: &DocsService, u: &User, q: &HashMap<String, String>) -> Visible
             ps.push(P::S(format!("%{w}%")));
         }
     }
+    super::ext::list_filters("in", "i", q, &mut wh, &mut ps);
     Visible { sql: wh.join(" AND "), ps }
 }
 
@@ -366,6 +367,7 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
 
 pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Res {
     let d = svc.load_in(&u, id).await?;
+    svc.sync_secure_files(&["doc_incoming"], id, &db::s(&d, "secrecy")).await;
     let full_row = svc.one(&format!("{LIST_SQL} i.id = ?"), &p![id]).await.map_err(ise)?.ok_or_else(|| missing("Không tìm thấy văn bản đến"))?;
     let mut full = decorate(full_row);
     full["assignees"] = json!(svc
@@ -503,6 +505,7 @@ pub(super) async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: Header
         hist_on(&mut tx, "in", id, u.id, "update", &format!("sửa thông tin vào sổ ({})", changed.join(", "))).await.map_err(ise)?;
     }
     tx.commit().await.map_err(ise)?;
+    svc.sync_secure_files(&["doc_incoming"], id, &secrecy).await;
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_incoming.update", "doc_incoming", id, "Sửa văn bản đến").await;
     reply(json!({ "ok": true }))

@@ -116,6 +116,7 @@ fn filtered(svc: &DocsService, u: &User, q: &HashMap<String, String>) -> Visible
             ps.push(P::S(format!("%{w}%")));
         }
     }
+    super::ext::list_filters("out", "o", q, &mut wh, &mut ps);
     Visible { sql: wh.join(" AND "), ps }
 }
 
@@ -333,6 +334,7 @@ pub(super) async fn create(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
 
 pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Res {
     let d = svc.load_out(&u, id).await?;
+    svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
     let row = svc.one(&format!("{LIST_SQL} o.id = ?"), &p![id]).await.map_err(ise)?.ok_or_else(|| missing("Không tìm thấy văn bản đi"))?;
     let mut full = decorate(row);
     let (ru, rd) = recipients(&svc, id).await?;
@@ -515,6 +517,7 @@ pub(super) async fn submit(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     if !editable(&d) {
         return Err(bad("Văn bản đã được trình"));
     }
+    svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
     svc.check_signer(&db::s(&d, "type_code"), &db::s(&d, "sign_mode"), db::i(&d, "signer_id")).await?;
     if svc.count_files("doc_outgoing", id).await == 0 {
         return Err(bad("Cần đính kèm tệp dự thảo trước khi trình"));
@@ -695,6 +698,7 @@ pub(super) async fn issue(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h:
     if svc.count_files("doc_outgoing_signed", id).await == 0 {
         return Err(bad("Bắt buộc tải lên bản văn bản đã ký (bản scan/bản ký số) trước khi phát hành"));
     }
+    svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
     let cfg = numbers::config(&svc).await;
     let reply_in = db::id_of(&d, "reply_to_incoming_id");
     let t = now_str();
@@ -717,6 +721,7 @@ pub(super) async fn issue(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h:
     }
     tx.commit().await.map_err(ise)?;
     refresh_search(&svc, id).await;
+    super::ext::apply_pending(&svc, &u, "out", id).await;
     svc.audit(u.id, "doc_outgoing.issue", "doc_outgoing", id, &format!("Phát hành văn bản đi {symbol}")).await;
     let secret = is_secret(&d);
     let title: String = if secret {

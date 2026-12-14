@@ -361,6 +361,7 @@ fn filtered(u: &User, q: &HashMap<String, String>) -> Visible {
             ps.push(P::S(format!("%{w}%")));
         }
     }
+    super::ext::list_filters(KIND, "n", q, &mut wh, &mut ps);
     Visible { sql: wh.join(" AND "), ps }
 }
 
@@ -841,6 +842,7 @@ async fn do_issue(svc: &DocsService, ev: &Events, u: &User, id: i64, b: &Value) 
     hist_on(&mut tx, KIND, id, u.id, "issue", &format!("cấp số {symbol} ngày {}, ban hành tới {} người nhận", fmt_d(&issued), targets.len())).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
     refresh_search(svc, id).await;
+    super::ext::apply_pending(svc, u, KIND, id).await;
     svc.audit(u.id, "doc_internal.issue", "doc_internal", id, &format!("Cấp số, ban hành {symbol}")).await;
     ev.emit("docs.internal.issued", json!({ "id": id, "type": "doc_internal", "title": format!("{symbol}: {}", db::s(&d, "summary")).chars().take(300).collect::<String>(),
         "actor_id": u.id, "symbol": symbol, "number": number, "year": year, "recipients": targets.len(), "link": format!("/docs/internal/{id}") }));

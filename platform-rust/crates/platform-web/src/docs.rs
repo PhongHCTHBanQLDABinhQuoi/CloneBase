@@ -4,6 +4,7 @@
 //! * `docs/outgoing.rs` — văn bản đi: dự thảo → ký nháy → ký → cấp số → phát hành → sửa sau phát hành.
 //! * `docs/internal.rs` — văn bản nội bộ: sổ, cấp số theo sổ, ban hành, đọc/xác nhận.
 //! * `docs/archive.rs`  — kho lưu trữ hồ sơ, mượn – trả.
+//! * `docs/ext.rs`      — hiệu lực, liên kết thay thế/bãi bỏ, nhãn, trường tùy chỉnh.
 //! * `docs/numbers.rs`  — giữ số (duyệt cấp số trước) + bộ sinh số, ký hiệu DÙNG CHUNG.
 //!
 //! KIỂM QUYỀN 2 lớp khớp `service.js`: per-request (`User::can`) + per-object (mệnh đề
@@ -14,6 +15,7 @@
 
 pub(crate) mod db;
 pub mod archive;
+mod ext;
 mod incoming;
 pub mod internal;
 pub mod numbers;
@@ -525,11 +527,25 @@ impl DocsService {
             tracing::debug!("docs: bỏ qua nhật ký: {e}");
         }
     }
-    /// Số tệp đang gắn với một thực thể (thiếu bảng `files` → 0, tức là chặn).
+    /// Số tệp đang gắn với một thực thể, gồm cả bản `*_mat` (thiếu bảng `files` → 0, tức là chặn).
     pub(crate) async fn count_files(&self, entity: &str, id: i64) -> i64 {
-        self.num("SELECT COUNT(*) FROM files WHERE entity = ? AND entity_id = ? AND deleted_at IS NULL", &p![entity, id])
-            .await
-            .unwrap_or(0)
+        self.num(
+            "SELECT COUNT(*) FROM files WHERE entity IN (?, ?) AND entity_id = ? AND deleted_at IS NULL",
+            &p![entity, format!("{entity}_mat"), id],
+        )
+        .await
+        .unwrap_or(0)
+    }
+    /// Chuyển tệp giữa thực thể thường và `*_mat` theo độ mật hiện tại. Thực thể `*_mat` KHÔNG đăng ký
+    /// vào registry nên API tệp chung không tải được bản gốc (kể cả quản trị).
+    pub(crate) async fn sync_secure_files(&self, entities: &[&str], id: i64, secrecy: &str) {
+        let secret = !matches!(secrecy, "" | "normal");
+        for base in entities {
+            let mat = format!("{base}_mat");
+            let (from, to) = if secret { (base.to_string(), mat) } else { (mat, base.to_string()) };
+            // Bảng `files` thuộc lõi Node; thiếu bảng thì không có gì để chuyển.
+            let _ = self.all("UPDATE files SET entity = ? WHERE entity = ? AND entity_id = ? RETURNING id", &p![to, from, id]).await;
+        }
     }
 }
 
@@ -643,4 +659,5 @@ pub fn routes() -> Router<AppState> {
         .merge(numbers::routes())
         .merge(internal::routes())
         .merge(archive::routes())
+        .merge(ext::routes())
 }

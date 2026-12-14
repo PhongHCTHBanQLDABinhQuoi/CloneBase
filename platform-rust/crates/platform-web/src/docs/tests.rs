@@ -440,3 +440,77 @@ mod luu_tru {
         assert_eq!(code_of(give_back(st(&svc), clerk(), hdr(), Path((id, lid)), Json(json!({}))).await).await, 400);
     }
 }
+
+mod mo_rong {
+    use super::*;
+    use crate::docs::ext::t::*;
+    use crate::docs::incoming::t as den;
+
+    async fn vb(svc: &DocsService, summary: &str, secrecy: &str) -> i64 {
+        let b = json!({ "received_date": today_str(), "issuer": "UBND phường", "summary": summary, "secrecy": secrecy, "symbol": "1/QĐ-UBND" });
+        good(den::create(st(svc), ev(), me(VT), hdr(), Json(b)).await).await["id"].as_i64().unwrap()
+    }
+    fn k(id: i64) -> Path<(String, i64)> {
+        Path(("in".to_string(), id))
+    }
+
+    #[tokio::test]
+    async fn lien_ket_thay_the_va_hieu_luc() {
+        let svc = setup().await;
+        let (cu, moi) = (vb(&svc, "Văn bản cũ", "normal").await, vb(&svc, "Văn bản mới", "normal").await);
+        let b = json!({ "to_kind": "in", "to_id": cu, "rel_type": "replace", "effective_date": "2020-01-01" });
+        assert_eq!(code_of(link_add(st(&svc), me(CV), hdr(), k(moi), Json(b.clone())).await).await, 403);
+        let r = good(link_add(st(&svc), me(VT), hdr(), k(moi), Json(b.clone())).await).await;
+        assert_eq!(r["expiry_applied"], "2020-01-01");
+        assert_eq!(code_of(link_add(st(&svc), me(VT), hdr(), k(moi), Json(b)).await).await, 409);
+        let back = json!({ "to_kind": "in", "to_id": moi, "rel_type": "amend" });
+        assert_eq!(code_of(link_add(st(&svc), me(VT), hdr(), k(cu), Json(back)).await).await, 400);
+        let v = good(links(st(&svc), me(VT), k(cu)).await).await;
+        assert_eq!((v["validity"].as_str(), v["relations"][0]["label"].as_str()), (Some("expired"), Some("Bị thay thế bởi")));
+        let rows = good(den::list(st(&svc), me(VT), q(&[("validity", "expired")])).await).await;
+        assert_eq!(rows.as_array().unwrap().len(), 1);
+        // Gỡ liên kết → khôi phục hiệu lực
+        good(link_remove(st(&svc), me(VT), hdr(), Path(("in".into(), moi, r["id"].as_i64().unwrap()))).await).await;
+        assert_eq!(good(links(st(&svc), me(VT), k(cu)).await).await["validity"], "active");
+        assert_eq!(code_of(validity_set(st(&svc), me(VT), hdr(), k(cu), Json(json!({ "effective_date": "2026-02-01", "expiry_date": "2026-01-01" }))).await).await, 400);
+    }
+
+    #[tokio::test]
+    async fn nhan_truong_tuy_chinh_va_khong_lo_van_ban_mat() {
+        let svc = setup().await;
+        let id = vb(&svc, "Thường", "normal").await;
+        let mat = vb(&svc, "Nội dung kín", "secret").await;
+        // Văn bản mật: người không liên quan không đọc liên kết, không dò được trích yếu
+        assert_eq!(code_of(links(st(&svc), me(GD), k(mat)).await).await, 403);
+        let o = good(link_options(st(&svc), me(VT), q(&[("q", "kín")])).await).await;
+        assert!(o.as_array().unwrap().is_empty(), "{o}");
+        assert_eq!(code_of(tag_create(st(&svc), me(CV), hdr(), Json(json!({ "name": "x" }))).await).await, 403);
+        let tag = good(tag_create(st(&svc), me(VT), hdr(), Json(json!({ "name": "Nhãn thử" }))).await).await["id"].as_i64().unwrap();
+        let v = good(tags_of_set(st(&svc), me(VT), hdr(), k(id), Json(json!({ "tag_ids": [tag, 9999] }))).await).await;
+        assert_eq!(v["tags"].as_array().unwrap().len(), 1);
+        assert_eq!(good(den::list(st(&svc), me(VT), q(&[("tag", &tag.to_string())])).await).await.as_array().unwrap().len(), 1);
+        let f = json!({ "kind": "in", "label": "Số tiền", "field_type": "number", "required": true });
+        assert_eq!(good(field_create(st(&svc), me(VT), hdr(), Json(f)).await).await["code"], "so_tien");
+        assert_eq!(code_of(custom_set(st(&svc), me(VT), hdr(), k(id), Json(json!({ "custom": {} }))).await).await, 400);
+        assert_eq!(code_of(custom_set(st(&svc), me(VT), hdr(), k(id), Json(json!({ "custom": { "so_tien": "abc" } }))).await).await, 400);
+        let v = good(custom_set(st(&svc), me(VT), hdr(), k(id), Json(json!({ "custom": { "so_tien": "12,5", "la": "bỏ" } }))).await).await;
+        assert_eq!(v["custom"], json!({ "so_tien": 12.5 }));
+        assert_eq!(good(fields(st(&svc), me(CV), q(&[("kind", "in")])).await).await.as_array().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn tep_van_ban_mat_tach_sang_thuc_the_rieng() {
+        let svc = setup().await;
+        let mat = vb(&svc, "Kín", "secret").await;
+        attach(&svc, "doc_incoming", mat).await;
+        good(den::detail(st(&svc), me(VT), Path(mat)).await).await;
+        assert_eq!(svc.num("SELECT COUNT(*) FROM files WHERE entity = 'doc_incoming_mat' AND entity_id = ?", &p![mat]).await.unwrap(), 1);
+        assert_eq!(svc.count_files("doc_incoming", mat).await, 1);
+    }
+}
+
+/// Dựng router thật: route trùng/xung đột sẽ panic ngay tại đây thay vì lúc gateway khởi động.
+#[test]
+fn router_khong_xung_dot() {
+    let _ = routes();
+}
