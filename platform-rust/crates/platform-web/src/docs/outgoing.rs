@@ -148,6 +148,11 @@ pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
         )
         .await
         .map_err(ise)?;
+    if super::csv::wanted(&q) {
+        let rows: Vec<Value> = rows.into_iter().map(decorate).collect();
+        return super::csv::send("van-ban-di.csv", &[("Số, ký hiệu", "symbol"), ("Ngày ban hành", "issued_date"), ("Loại", "type_name"), ("Trích yếu", "summary"),
+            ("Phòng soạn thảo", "dept_name"), ("Người soạn", "drafter_name"), ("Người ký", "signer_name"), ("Nơi nhận", "recipients"), ("Trạng thái", "status")], &rows);
+    }
     reply(json!(rows.into_iter().map(decorate).collect::<Vec<_>>()))
 }
 

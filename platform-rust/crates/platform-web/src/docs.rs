@@ -16,6 +16,7 @@
 
 pub(crate) mod db;
 pub mod archive;
+mod csv;
 mod ext;
 mod incoming;
 pub mod internal;

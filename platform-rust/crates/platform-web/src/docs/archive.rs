@@ -261,6 +261,11 @@ pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
     for f in rows {
         out.push(file_row(&svc, &u, f).await?);
     }
+    if super::csv::wanted(&q) {
+        return super::csv::send("danh-muc-ho-so.csv", &[("Số và ký hiệu hồ sơ", "code"), ("Tiêu đề hồ sơ", "title"), ("Năm", "year"), ("Thời hạn bảo quản", "retention_text"),
+            ("Đơn vị lập", "dept_name"), ("Người lập hồ sơ", "owner_name"), ("Số văn bản", "item_count"), ("Số tờ", "sheets"), ("Kho", "storage"), ("Kệ", "shelf"),
+            ("Hộp", "box"), ("Trạng thái", "status"), ("Ghi chú", "note")], &out);
+    }
     reply(json!(out))
 }
 

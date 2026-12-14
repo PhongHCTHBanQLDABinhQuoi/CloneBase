@@ -103,7 +103,7 @@
 > Không cần đổi `main.rs`; khi bật nên đăng ký thêm per-object: `doc_internal`→`docs::internal::DocInternalEntity`,
 > `doc_archive_file`→`docs::archive::DocArchiveEntity` (cần để đính tệp cho văn bản nội bộ/hồ sơ).
 > **[~] TREO:** dấu chìm tệp mật (cần thư viện PDF), gửi thư (hành động gửi ra ngoài), mẫu in, nhập Excel (cần
-> thêm dependency ở Cargo.toml — Nền), CSV, công việc liên kết, thông báo. Chi tiết: `docs/modules/docs.md`.
+> thêm dependency ở Cargo.toml — Nền), xlsx (CSV đã có), công việc liên kết, thông báo. Chi tiết: `docs/modules/docs.md`.
 >
 > **✅ docs (port-docs) — H1+H2 lõi XONG, đã push nhánh `module/docs` (commit `55dc646`):**
 > `0014_docs.sql` (26 bảng doc_*, test-apply 2 lần trên SQLite :memory: — idempotent, không lỗi) +

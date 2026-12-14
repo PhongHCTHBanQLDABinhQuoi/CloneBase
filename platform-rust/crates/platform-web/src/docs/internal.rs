@@ -412,6 +412,11 @@ pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
         )
         .await
         .map_err(ise)?;
+    if super::csv::wanted(&q) {
+        let rows: Vec<Value> = rows.into_iter().map(|d| decorate(&u, d)).collect();
+        return super::csv::send("van-ban-noi-bo.csv", &[("Số, ký hiệu", "symbol"), ("Ngày ban hành", "issued_date"), ("Sổ", "book_name"), ("Loại", "type_name"),
+            ("Trích yếu", "summary"), ("Đơn vị soạn thảo", "dept_name"), ("Người soạn", "drafter_name"), ("Người ký", "signer_name"), ("Trạng thái", "status")], &rows);
+    }
     reply(json!(rows.into_iter().map(|d| decorate(&u, d)).collect::<Vec<_>>()))
 }
 
@@ -487,6 +492,10 @@ pub(super) async fn register(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
             "transfer_date": db::s(&d, "issued_at").chars().take(10).collect::<String>(), "sign": "",
             "note": if version > 1 { format!("Đã sửa đổi (lần {})", version - 1) } else { String::new() },
         }));
+    }
+    if super::csv::wanted(&q) {
+        return super::csv::send("so-van-ban-noi-bo.csv", &[("Sổ", "book_name"), ("Số, ký hiệu", "symbol"), ("Ngày tháng", "issued_date"), ("Tên loại và trích yếu", "type_summary"),
+            ("Người ký", "signer"), ("Nơi nhận", "recipients"), ("Đơn vị nhận bản lưu", "archive"), ("Số lượng bản", "copies"), ("Ngày chuyển", "transfer_date"), ("Ký nhận", "sign"), ("Ghi chú", "note")], &rows);
     }
     reply(json!({ "from": from, "to": to, "rows": rows }))
 }

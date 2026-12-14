@@ -135,6 +135,12 @@ pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
         .all(&format!("{LIST_SQL}{} ORDER BY i.year DESC, i.number DESC LIMIT {limit}", f.sql), &f.ps)
         .await
         .map_err(ise)?;
+    if super::csv::wanted(&q) {
+        let rows: Vec<Value> = rows.into_iter().map(decorate).collect();
+        return super::csv::send("van-ban-den.csv", &[("Số đến", "number"), ("Năm", "year"), ("Ngày đến", "received_date"), ("Số, ký hiệu", "symbol"),
+            ("Ngày văn bản", "doc_date"), ("Cơ quan ban hành", "issuer"), ("Loại", "type_name"), ("Trích yếu", "summary"), ("Lãnh đạo được trình", "leader_name"),
+            ("Chủ trì (phòng)", "main_dept_name"), ("Chủ trì (người)", "main_user_name"), ("Hạn xử lý", "due_date"), ("Trạng thái", "status")], &rows);
+    }
     reply(json!(rows.into_iter().map(decorate).collect::<Vec<_>>()))
 }
 

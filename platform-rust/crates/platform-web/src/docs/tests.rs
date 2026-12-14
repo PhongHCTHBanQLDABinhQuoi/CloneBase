@@ -537,6 +537,13 @@ mod bao_cao {
         good(so::create(st(&svc), me(VT), hdr(), Json(r)).await).await;
         let v = good(outgoing(st(&svc), me(VT), q(&[])).await).await;
         assert_eq!(v["rows"][0]["symbol"], "01/QĐ-BQLDA-HCTH");
+        // CSV: đúng kiểu tệp, không có trích yếu mật
+        for r in [incoming(st(&svc), me(GD), q(&[("format", "csv")])).await, den::list(st(&svc), me(VT), q(&[("format", "csv")])).await] {
+            let resp = r.ok().unwrap();
+            assert!(resp.headers()["content-type"].to_str().unwrap().starts_with("text/csv"));
+            let text = String::from_utf8(axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap().to_vec()).unwrap();
+            assert!(text.contains("UBND phường") && !text.contains("Nội dung kín"), "{text}");
+        }
         // Cấu hình chỉ quản trị
         assert_eq!(code_of(settings_put(st(&svc), me(VT), hdr(), Json(json!({ "orgCode": "ABC" }))).await).await, 403);
         let v = good(settings_put(st(&svc), AuthUser(admin()), hdr(), Json(json!({ "orgCode": "abc", "dueDays": 5 }))).await).await;

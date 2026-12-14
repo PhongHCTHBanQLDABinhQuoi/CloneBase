@@ -26,7 +26,7 @@ Mã: `platform-rust/crates/platform-web/src/docs.rs` + `docs/*.rs`. Bảng: `001
 
 ## Chưa port
 Xem/tải tệp mật có dấu chìm · gửi văn bản qua thư (`routes-send`) · mẫu in (`routes-print`, `templates`) ·
-nhập Excel (`routes-import`) · xuất CSV · tạo công việc liên kết khi chỉ đạo · thông báo trong ứng dụng ·
+nhập Excel (`routes-import`) · xuất xlsx (CSV đã có) · tạo công việc liên kết khi chỉ đạo · thông báo trong ứng dụng ·
 gắn tệp qua `file_ids` · tìm kiếm theo trường tùy chỉnh / tên nhãn.
 
 ## Chưa kiểm

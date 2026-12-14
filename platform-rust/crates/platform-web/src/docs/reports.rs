@@ -128,6 +128,10 @@ pub(super) async fn incoming(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
             "recipients": to_whom.join("; "), "transfer_date": transfer, "sign": "", "note": note, "can_view": can,
         }));
     }
+    if super::csv::wanted(&q) {
+        return super::csv::send("so-van-ban-den.csv", &[("Ngày đến", "received_date"), ("Số đến", "number"), ("Tác giả", "issuer"), ("Số, ký hiệu", "symbol"), ("Ngày văn bản", "doc_date"),
+            ("Tên loại và trích yếu", "type_summary"), ("Đơn vị hoặc người nhận", "recipients"), ("Ngày chuyển", "transfer_date"), ("Ký nhận", "sign"), ("Ghi chú", "note")], &rows);
+    }
     reply(json!({ "from": from, "to": to, "rows": rows }))
 }
 
@@ -194,6 +198,10 @@ pub(super) async fn outgoing(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
         };
         (day(r, "issued_date").chars().take(4).collect::<String>(), rank, series, db::i(r, "number"))
     });
+    if super::csv::wanted(&q) {
+        return super::csv::send("so-van-ban-di.csv", &[("Số, ký hiệu", "symbol"), ("Ngày tháng", "issued_date"), ("Tên loại và trích yếu", "type_summary"), ("Người ký", "signer"),
+            ("Nơi nhận", "recipients"), ("Đơn vị nhận bản lưu", "archive"), ("Số lượng bản", "copies"), ("Ngày chuyển", "transfer_date"), ("Ký nhận", "sign"), ("Ghi chú", "note")], &rows);
+    }
     reply(json!({ "from": from, "to": to, "rows": rows }))
 }
 
@@ -230,6 +238,10 @@ pub(super) async fn tracking(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
             "recipients": work, "due_date": d["due_date"], "progress": progress, "reply_symbol": db::s(&d, "reply_symbol"),
             "note": secrecy_label(&db::s(&d, "secrecy")), "overdue": !done && !due.is_empty() && due < today,
         }));
+    }
+    if super::csv::wanted(&q) {
+        return super::csv::send("so-theo-doi-van-ban-den.csv", &[("Số đến", "number"), ("Văn bản", "doc_info"), ("Đơn vị hoặc người nhận", "recipients"), ("Thời hạn giải quyết", "due_date"),
+            ("Tiến độ", "progress"), ("Văn bản trả lời", "reply_symbol"), ("Ghi chú", "note")], &rows);
     }
     reply(json!({ "from": from, "to": to, "rows": rows }))
 }
