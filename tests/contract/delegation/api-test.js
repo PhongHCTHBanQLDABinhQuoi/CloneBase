@@ -1,5 +1,5 @@
 // Kiểm thử API Ủy quyền: tạo, trùng, vòng tròn, phạm vi xem, hủy, xuất CSV. node api-test.js
-const { login, ok, summary, E } = require('./lib');
+const { client, login, ok, summary, E } = require('./lib');
 const PW = E.env.DEFAULT_PW; const NPW = E.env.TEST_PW;
 const day = (n) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 (async () => {
@@ -10,6 +10,17 @@ const day = (n) => { const d = new Date(Date.now() + n * 864e5); return `${d.get
   const c = await login(P.staff3.username, PW, NPW);
   const A = P.staff.id; const B = P.staff2.id; const C = P.staff3.id;
   let r;
+
+  // Cổng chung: tài khoản chưa đổi mật khẩu và tài khoản khách không dùng được phân hệ (tài khoản tự tạo, dữ liệu giả).
+  const stamp = Date.now() % 1e7;
+  const signIn = async (username) => { const x = client(); const l = await x.post('/api/auth/login', { username, password: PW }); ok(l.status === 200, `đăng nhập ${username}`, l.data); return x; };
+  r = await admin.post('/api/admin/users', { username: `dl.moi${stamp}`, full_name: 'Người thử mới' }); ok(r.status === 200, 'tạo tài khoản mới', r.data);
+  const fresh = await signIn(`dl.moi${stamp}`);
+  r = await fresh.get('/api/delegation/meta'); ok(r.status === 403 && r.data.details && r.data.details.code === 'MUST_CHANGE_PASSWORD', 'chưa đổi mật khẩu bị chặn', r.data);
+  r = await admin.post('/api/admin/users', { username: `dl.khach${stamp}`, full_name: 'Khách thử', account_type: 'guest', expires_at: day(30), allowed_modules: ['delegation'] }); ok(r.status === 200, 'tạo tài khoản khách', r.data);
+  const guest = await login(`dl.khach${stamp}`, PW, NPW);
+  r = await guest.get('/api/delegation'); ok(r.status === 403, 'khách không xem được', r.data);
+  r = await guest.post('/api/delegation', { delegate_id: B, end_at: day(3), scopes: ['requests'] }); ok(r.status === 403, 'khách không tạo được', r.data);
 
   r = await a.get('/api/delegation/meta'); ok(r.status === 200 && r.data.canManage === false && r.data.scopes.requests && r.data.statuses.active, 'meta', r.data);
   r = await admin.get('/api/delegation/meta'); ok(r.data.canManage === true, 'meta quản trị', r.data);
