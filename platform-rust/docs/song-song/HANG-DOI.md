@@ -128,7 +128,12 @@
 > `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html`. Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC.
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
-> ### → LANE C (Antigravity) — PHASE 2 STEP 5
+> > **[~ treo: máy thiếu RAM] assets (14/12, nhánh `module/assets`) — CHƯA ĐẠT GATE.** `kiem-tuyen-gateway.mjs assets`
+> sạch (Rust 53/55 tuyến; 2 tuyến nhập CSV chuyển Node). Đã thêm `events.emit` qua nhật ký thao tác
+> (`AssetService::emit_change`). **Sửa này CHƯA BUILD/CHƯA TEST**; `tests/contract/assets` chưa chạy qua cổng.
+> Nền CHƯA bật `assets`.
+
+### → LANE C (Antigravity) — PHASE 2 STEP 5
 > Nối API thật cho 6 view sắp bật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; bỏ dữ
 > liệu mẫu khi có thật. Nhánh `frontend/vue-ui` (đã merge main làm UI chính; tạo nhánh mới từ main). Build
 > `.\build.ps1 ui` sạch → push → báo HCTH. (Nền đã gửi brief qua agm.)
