@@ -346,6 +346,7 @@ pub(crate) async fn audit(svc: &AssetService, uid: i64, action: &str, entity: &s
         .bind(now_str())
         .execute(&svc.db)
         .await;
+    svc.emit_change(uid, action, entity, id);
 }
 
 pub(crate) async fn need_manage(u: &platform_core::User) -> Result<(), Response> {

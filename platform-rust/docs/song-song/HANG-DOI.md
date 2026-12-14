@@ -96,6 +96,10 @@
 > **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
+> `[~ treo: tables — CHƯA đạt GATE]` Build bị hệ thống dừng vì thiếu RAM (14/12). Nhánh `module/tables` đã thêm
+> events + `tests/contract/tables` (CHƯA build, CHƯA chạy test). Tiếp tục: build `platform-web`, rồi từ gốc kho:
+> `node platform-rust/scripts/gate-tables.mjs <gốc kho> <thư mục node_modules> tables`.
+>
 > - [x] **kpi (14/12, nhánh `module/kpi`)** — ngang Node 76/77 tuyến + events; contract `kpi` 56/0, `kpi-goals` 136/0, cổng sạch. Chờ Nền gộp; chi tiết `docs/modules/kpi.md`.
 >
 > ### → LANE C (Antigravity) — PHASE 2 STEP 4 (hoàn thiện 29 view)
@@ -104,6 +108,11 @@
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
+> **[~ treo: máy thiếu bộ nhớ] meetings WAVE 5 (14/12), nhánh `module/meetings` — CHƯA đạt GATE, Nền CHƯA bật:**
+> đã thêm `events.emit` (meeting.created/updated/deleted), thông báo trong app, chuyển "lần này và các lần sau" sang Node
+> (trước trả 501), bộ `tests/contract/meetings`. Trên Node: meetings 34/34, meetings-booking 143/143. **Mã Rust mới CHƯA
+> biên dịch** (build bị dừng vì thiếu RAM). CÒN: build + `cargo test meetings` → chạy 2 bộ qua cổng → `kiem-tuyen-gateway.mjs meetings`.
+
 > HCTH: *"xoá nhánh thừa xong bắt đầu giao việc tiếp."* Đã xoá hết nhánh gộp/thừa — origin chỉ còn `main`.
 > **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave5.ps1` mở 8 cửa sổ PowerShell tự lấy việc dưới.
 >
@@ -121,6 +130,8 @@
 > | delegation | như trên (Uỷ quyền) | clonebase-delegation | module/delegation |
 > | requests | **full parity** vs Node `server/modules/requests` (còn nhiều route proxy) + contract + events | clonebase-requests | module/requests |
 > | tasks | **full parity + đợt sau** (nhãn/trường tùy chỉnh/SLA) + contract + events | clonebase-tasks | module/tasks |
+>
+> **[~ treo: máy thiếu bộ nhớ] tasks (14/12), nhánh `module/tasks`:** đã viết bản port Rust đủ tuyến Node (`tasks.rs` + `tasks/`), **CHƯA build, CHƯA test, CHƯA đạt GATE**. Còn: build → `tests/contract/tasks` qua cổng → `kiem-tuyen-gateway.mjs tasks`. Nền lưu ý: `/api/tasks` và `/api/tasks/projects` đổi sang trả MẢNG như Node (UI đang đọc `.tasks`/`.projects` cần sửa theo).
 >
 > **GATE để Nền bật:** `tests/contract/<m>` 100% qua cổng **và** `kiem-tuyen-gateway.mjs` sạch cho `<m>`.
 > Đạt rồi → ghi `✅ GATE <m>` vào mục này + báo Nền; **Nền** mới thêm `<m>` vào `PORTED_MODULES`.

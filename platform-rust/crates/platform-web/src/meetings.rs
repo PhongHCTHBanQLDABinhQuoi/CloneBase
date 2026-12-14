@@ -20,8 +20,10 @@ pub mod series;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use async_trait::async_trait;
-use axum::extract::{Extension, Path, Query};
-use axum::http::{header, HeaderMap, StatusCode};
+use axum::extract::{Extension, FromRef, Path, Query, State};
+use axum::body::Body;
+use axum::extract::Request;
+use axum::http::{header, HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
@@ -388,7 +390,7 @@ const MEETING_COLS: &str = "m.id, m.title, m.kind, m.start_at, m.end_at, m.room_
 
 fn list_select() -> String {
     format!(
-        "SELECT {MEETING_COLS}, r.name AS room_name, cu.full_name AS chair_name, su.full_name AS secretary_name, \
+        "SELECT {MEETING_COLS}, r.name AS room_name, cu.username AS chair_name, su.full_name AS secretary_name, \
          d.name AS department_name, \
          (SELECT COUNT(*) FROM mt_members x WHERE x.meeting_id = m.id) AS member_count, \
          (SELECT COUNT(*) FROM mt_members x WHERE x.meeting_id = m.id AND x.response = 'accept') AS accept_count, \
@@ -510,7 +512,7 @@ impl MeetingService {
     /// khi `booking` được port sang Rust phải thêm kiểm tra ở đây.
     pub async fn room_conflict(&self, room_id: i64, start: &str, end: &str, exclude: i64) -> Result<Option<RoomConflict>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.full_name AS chair_name FROM mt_meetings m \
+            "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.username AS chair_name FROM mt_meetings m \
              LEFT JOIN users u ON u.id = m.chair_id \
              WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.room_id = ? AND m.id <> ? \
                AND m.start_at < ? AND m.end_at > ? ORDER BY m.start_at LIMIT 1",
@@ -548,7 +550,7 @@ impl MeetingService {
             return Ok(vec![]);
         }
         let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-            "SELECT x.user_id, u.full_name AS user_name, m.id AS meeting_id, m.title, m.start_at, m.end_at FROM mt_members x \
+            "SELECT x.user_id, u.username AS user_name, m.id AS meeting_id, m.title, m.start_at, m.end_at FROM mt_members x \
              JOIN mt_meetings m ON m.id = x.meeting_id JOIN users u ON u.id = x.user_id \
              WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.id <> ",
         );
@@ -559,7 +561,7 @@ impl MeetingService {
         for i in ids {
             sep.push_bind(*i);
         }
-        qb.push(") ORDER BY u.full_name, m.start_at");
+        qb.push(") ORDER BY u.username, m.start_at");
         qb.build_query_as().fetch_all(&self.db).await
     }
 
@@ -652,10 +654,10 @@ impl MeetingService {
     async fn members_of(&self, mid: i64) -> Result<Vec<MemberRow>, sqlx::Error> {
         sqlx::query_as(
             "SELECT x.meeting_id, x.user_id, x.role, x.response, x.response_note, x.responded_at, x.attendance, x.late_minutes, \
-             x.excused, x.attendance_note, x.checked_by, x.checked_at, u.full_name AS user_name, u.department_id, d.name AS department_name \
+             x.excused, x.attendance_note, x.checked_by, x.checked_at, u.username AS user_name, u.department_id, d.name AS department_name \
              FROM mt_members x JOIN users u ON u.id = x.user_id LEFT JOIN departments d ON d.id = u.department_id \
              WHERE x.meeting_id = ? \
-             ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, u.sort_order, u.full_name",
+             ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, u.sort_order, u.username",
         )
         .bind(mid)
         .fetch_all(&self.db)
@@ -986,7 +988,10 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 /// Gắn bằng `.merge(meetings::routes())` + `.layer(Extension(MeetingService))` (hoặc dùng
 /// [`routes_with`]). Segment tĩnh (`rooms`, `check`, `week`…) ưu tiên hơn `{id}`; mọi phương thức
 /// của `{id}` (GET/PUT/DELETE) đều có — tránh lỗi 405/nuốt tuyến (§3.1).
-pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
+pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S>
+where
+    Gateway: FromRef<S>,
+{
     Router::new()
         .route("/api/meetings/meta", get(meta))
         .route("/api/meetings/rooms", get(rooms_list).post(room_create))
@@ -1008,11 +1013,64 @@ pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
 }
 
 /// Tiện ích: routes đã gắn sẵn service (trả `Router<S>` gắn được vào gateway bất kỳ state nào).
-pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: MeetingService) -> Router<S> {
+pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: MeetingService) -> Router<S>
+where
+    Gateway: FromRef<S>,
+{
     routes::<S>().layer(Extension(svc))
 }
 
 type Svc = Extension<MeetingService>;
+
+/// Phần của gateway mà handler cuộc họp cần: cầu nối sự kiện và chuyển tiếp sang Node.
+#[derive(Clone)]
+pub struct Gateway(crate::AppState);
+
+impl FromRef<crate::AppState> for Gateway {
+    fn from_ref(s: &crate::AppState) -> Self {
+        Gateway(s.clone())
+    }
+}
+
+impl Gateway {
+    /// Phát `meeting.*` sau khi đã commit — payload cùng dạng `ctx.events.emit` của bản Node.
+    async fn emit(&self, svc: &MeetingService, name: &str, id: i64, actor: i64) {
+        if !self.0.events.is_enabled() {
+            return;
+        }
+        // Đọc trực tiếp (không lọc deleted_at) để sự kiện xóa vẫn có đủ trường.
+        let row = sqlx::query_as::<_, (String, String, String, String, String, Option<i64>, Option<i64>)>(
+            "SELECT title, kind, start_at, end_at, status, room_id, series_id FROM mt_meetings WHERE id = ?",
+        )
+        .bind(id)
+        .fetch_optional(&svc.db)
+        .await;
+        match row {
+            Ok(Some((title, kind, start_at, end_at, status, room_id, series_id))) => self.0.events.emit(
+                name,
+                json!({"id": id, "type": "meeting", "title": title, "actor_id": actor, "kind": kind,
+                       "start_at": start_at, "end_at": end_at, "status": status, "room_id": room_id, "series_id": series_id}),
+            ),
+            Ok(None) => {}
+            Err(x) => tracing::warn!("phát sự kiện '{name}': không đọc được cuộc họp {id}: {x}"),
+        }
+    }
+
+    /// Thao tác "lần này và các lần sau" thuộc series.js (chưa port) ⇒ chuyển nguyên yêu cầu sang Node,
+    /// Node tự xác thực phiên và kiểm quyền trên cùng CSDL.
+    async fn forward(self, method: Method, path: String, h: HeaderMap, u: User, body: &Value) -> Out {
+        let mut req = Request::new(Body::from(body.to_string()));
+        *req.method_mut() = method;
+        *req.uri_mut() = path.parse().map_err(|_| err(StatusCode::BAD_REQUEST, "đường dẫn không hợp lệ"))?;
+        *req.headers_mut() = h;
+        req.extensions_mut().insert(u);
+        Ok(crate::proxy::proxy_handler(State(self.0), req).await)
+    }
+}
+
+fn following(b: &Value) -> bool {
+    b.get("scope").and_then(Value::as_str) == Some("following")
+}
 pub(crate) type Out = Result<Response, Response>;
 
 pub(crate) fn guard_csrf(h: &HeaderMap) -> Result<(), Response> {
@@ -1127,7 +1185,7 @@ async fn rooms_schedule(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Qu
         chair_name: Option<String>,
     }
     let rows: Vec<S> = q(sqlx::query_as(
-        "SELECT m.id, m.title, m.kind, m.start_at, m.end_at, m.room_id, m.chair_id, m.created_by, m.in_week_schedule, u.full_name AS chair_name \
+        "SELECT m.id, m.title, m.kind, m.start_at, m.end_at, m.room_id, m.chair_id, m.created_by, m.in_week_schedule, u.username AS chair_name \
          FROM mt_meetings m LEFT JOIN users u ON u.id = m.chair_id \
          WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.room_id IS NOT NULL AND m.start_at < ? AND m.end_at > ? ORDER BY m.start_at",
     )
@@ -1447,7 +1505,7 @@ async fn week(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<ListQ>
 }
 
 // ---- Tạo / chi tiết / sửa / hủy / xóa
-async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn create(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let mut d = validate_meeting(&b, false).map_err(|m| into_resp(bad(m)))?;
     // in_week_schedule/all_staff mặc định 0; chào cờ mặc định toàn thể nếu không gửi all_staff.
@@ -1505,8 +1563,12 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b
         .execute(&mut *tx)
         .await)?;
     q(tx.commit().await)?;
-    // TODO(hạ tầng): files.attach(file_ids), notify mời tham dự, audit.log('meeting.create'),
-    // events.emit('meeting.created') qua cầu nối sự kiện sang Node (§3.3 mục 5).
+    gw.emit(&svc, "meeting.created", id, u.id).await;
+    if let Some(m) = q(svc.get(id).await)? {
+        let body = format!("{} tại {}", fmt_dt_vn(&m.start_at), svc.place_name(&m).await);
+        svc.notify(&m, &members, &format!("{} mời bạn tham dự", u.username), Some(&body), u.id).await;
+    }
+    // TODO(hạ tầng): files.attach(file_ids), notify mời tham dự, audit.log('meeting.create').
     let warnings = q(svc.member_conflicts(&members, &start, &end, id).await)?;
     ok(json!({"id": id, "warnings": warnings}))
 }
@@ -1521,7 +1583,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     // Node chỉ nối `tasks` khi module Công việc có; Rust đọc thẳng bảng `tasks` (chung SQLite) nên luôn nối được.
     let conclusions: Vec<ConclusionRow> = q(sqlx::query_as(
         "SELECT c.id, c.meeting_id, c.content, c.assignee_id, c.due_date, c.task_id, c.sort_order, c.created_by, c.created_at, c.updated_at, \
-         u.full_name AS assignee_name, t.status AS task_status, t.progress AS task_progress, t.due_date AS task_due, t.completed_at AS task_completed_at \
+         u.username AS assignee_name, t.status AS task_status, t.progress AS task_progress, t.due_date AS task_due, t.completed_at AS task_completed_at \
          FROM mt_conclusions c LEFT JOIN users u ON u.id = c.assignee_id LEFT JOIN tasks t ON t.id = c.task_id AND t.deleted_at IS NULL \
          WHERE c.meeting_id = ? AND c.deleted_at IS NULL ORDER BY c.sort_order, c.id",
     )
@@ -1529,7 +1591,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     .fetch_all(&svc.db)
     .await)?;
     let history: Vec<HistoryRow> = q(sqlx::query_as(
-        "SELECT h.id, h.meeting_id, h.user_id, h.action, h.text, h.created_at, u.full_name AS user_name \
+        "SELECT h.id, h.meeting_id, h.user_id, h.action, h.text, h.created_at, u.username AS user_name \
          FROM mt_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.meeting_id = ? ORDER BY h.id DESC",
     )
     .bind(m.id)
@@ -1571,13 +1633,12 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     ok(full)
 }
 
-async fn update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let m = load(&svc, &u, id).await?;
-    if b.get("scope").and_then(Value::as_str) == Some("following") {
-        // TODO(series): sửa "lần này và các lần sau" thuộc series.js — chưa port.
-        return Err(err(StatusCode::NOT_IMPLEMENTED, "chưa hỗ trợ sửa các lần sau của cuộc họp lặp lại"));
+    if following(&b) {
+        return gw.forward(Method::PUT, format!("/api/meetings/{id}"), h, u, &b).await;
     }
+    let m = load(&svc, &u, id).await?;
     if !svc.can_manage(&u, &m) {
         return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký được sửa cuộc họp")));
     }
@@ -1654,14 +1715,29 @@ async fn update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
         .execute(&mut *tx)
         .await)?;
     q(tx.commit().await)?;
+    gw.emit(&svc, "meeting.updated", m.id, u.id).await;
     // TODO(hạ tầng): notify (đổi lịch / mời thêm / bớt), audit.log('meeting.update'), resolveIssues của series.
     let ids = q(svc.member_ids(m.id).await)?;
+    if let Some(fresh) = q(svc.get(m.id).await)? {
+        let place = svc.place_name(&fresh).await;
+        if fresh.series_id.is_some() && (fresh.room_id.is_some() || !fresh.location.as_deref().unwrap_or("").starts_with("Chưa bố trí phòng")) {
+            svc.resolve_issues(fresh.id, "đã sửa riêng lần họp (chọn phòng/địa điểm khác)").await;
+        }
+        let body = format!("{} tại {place}", fmt_dt_vn(&fresh.start_at));
+        let kept: Vec<i64> = ids.iter().copied().filter(|x| !added.contains(x)).collect();
+        svc.notify(&fresh, &kept, &format!("{} thay đổi lịch", u.username), Some(&body), u.id).await;
+        svc.notify(&fresh, &added, &format!("{} mời bạn tham dự", u.username), Some(&body), u.id).await;
+        svc.notify(&fresh, &removed, "Bạn không còn trong thành phần cuộc họp", None, u.id).await;
+    }
     let warnings = q(svc.member_conflicts(&ids, &start, &end, m.id).await)?;
     ok(json!({"ok": true, "warnings": warnings}))
 }
 
-async fn cancel(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+async fn cancel(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
+    if following(&b) {
+        return gw.forward(Method::POST, format!("/api/meetings/{id}/cancel"), h, u, &b).await;
+    }
     let m = load(&svc, &u, id).await?;
     if m.status != "scheduled" {
         return Err(into_resp(bad("Cuộc họp đã hủy")));
@@ -1670,10 +1746,6 @@ async fn cancel(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
         Some(Val::Str(s)) => s,
         _ => return Err(into_resp(bad("Lý do hủy là bắt buộc"))),
     };
-    if b.get("scope").and_then(Value::as_str) == Some("following") {
-        // TODO(series): hủy "lần này và các lần sau" thuộc series.js — chưa port.
-        return Err(err(StatusCode::NOT_IMPLEMENTED, "chưa hỗ trợ hủy các lần sau của cuộc họp lặp lại"));
-    }
     if !svc.can_manage(&u, &m) {
         return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký được hủy cuộc họp")));
     }
@@ -1695,11 +1767,17 @@ async fn cancel(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
         .execute(&mut *tx)
         .await)?;
     q(tx.commit().await)?;
+    gw.emit(&svc, "meeting.updated", m.id, u.id).await;
     // TODO(hạ tầng): notify người liên quan, audit.log('meeting.cancel').
+    if m.series_id.is_some() {
+        svc.resolve_issues(m.id, "đã hủy").await;
+    }
+    let body = format!("{} — Lý do: {reason}", fmt_dt_vn(&m.start_at));
+    svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.username), Some(&body), u.id).await;
     ok(json!({"ok": true}))
 }
 
-async fn remove(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Out {
+async fn remove(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Out {
     guard_csrf(&h)?;
     let m = load(&svc, &u, id).await?;
     if !svc.can_manage(&u, &m) {
@@ -1715,8 +1793,65 @@ async fn remove(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
     // Lần họp lặp lại giữ series_date nên không bị sinh lại.
     q(update_row(&svc.db, "mt_meetings", m.id, &[], &[("deleted_at", Val::Str(now_str()))]).await)?;
     svc.hist(m.id, u.id, "delete", "xóa cuộc họp").await;
+    gw.emit(&svc, "meeting.deleted", m.id, u.id).await;
+    if m.series_id.is_some() {
+        svc.resolve_issues(m.id, "đã xóa").await;
+    }
+    if m.status == "scheduled" && m.end_at >= now_str() {
+        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.username), Some(&fmt_dt_vn(&m.start_at)), u.id).await;
+    }
     // TODO(hạ tầng): notify nếu còn sắp diễn ra, audit.log('meeting.delete'), series.resolveIssues.
     ok(json!({"ok": true}))
+}
+
+// ---- Thông báo trong ứng dụng (tương đương `notify.send` của Node; đẩy SSE tức thời là việc của Node)
+impl MeetingService {
+    /// Gửi cho `ids` (bỏ trùng, bỏ người thực hiện). Lỗi chỉ ghi log, không làm hỏng thao tác đã commit.
+    pub(crate) async fn notify(&self, m: &MeetingRow, ids: &[i64], title: &str, body: Option<&str>, actor: i64) {
+        let title: String = format!("{title}: {}", m.title).chars().take(300).collect();
+        let body: Option<String> = body.filter(|b| !b.is_empty()).map(|b| b.chars().take(1000).collect());
+        for uid in ids.iter().copied().filter(|x| *x > 0 && *x != actor).collect::<BTreeSet<i64>>() {
+            let r = sqlx::query(
+                "INSERT INTO notifications (user_id, type, title, body, link, entity, entity_id, actor_id, is_read, created_at, action) \
+                 VALUES (?, 'meeting', ?, ?, ?, 'meeting', ?, ?, 0, ?, 0)",
+            )
+            .bind(uid)
+            .bind(&title)
+            .bind(&body)
+            .bind(format!("/meetings/{}", m.id))
+            .bind(m.id)
+            .bind(actor)
+            .bind(now_str())
+            .execute(&self.db)
+            .await;
+            if let Err(x) = r {
+                tracing::warn!("thông báo cuộc họp {}: {x}", m.id);
+            }
+        }
+    }
+
+    /// Người tạo, chủ trì, thư ký và mọi thành viên.
+    pub(crate) async fn watchers(&self, m: &MeetingRow) -> Vec<i64> {
+        let mut ids: Vec<i64> = [m.created_by, m.chair_id, m.secretary_id].into_iter().flatten().collect();
+        match self.member_ids(m.id).await {
+            Ok(v) => ids.extend(v),
+            Err(x) => tracing::warn!("thành viên cuộc họp {}: {x}", m.id),
+        }
+        ids
+    }
+
+    /// Đóng cảnh báo của lần họp thuộc chuỗi lặp lại (tương đương `series.resolveIssues`).
+    pub(crate) async fn resolve_issues(&self, mid: i64, note: &str) {
+        let r = sqlx::query("UPDATE mt_series_issues SET resolved_at = ?, resolved_note = ? WHERE meeting_id = ? AND resolved_at IS NULL")
+            .bind(now_str())
+            .bind(note)
+            .bind(mid)
+            .execute(&self.db)
+            .await;
+        if let Err(x) = r {
+            tracing::warn!("đóng cảnh báo chuỗi họp {mid}: {x}");
+        }
+    }
 }
 
 // ---- Phản hồi, điểm danh, biên bản
@@ -1748,9 +1883,14 @@ async fn respond(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
         .bind(u.id)
         .execute(&svc.db)
         .await)?;
+    let note_copy = note.as_ref().map(|n| n.to_string());
     let text = if resp == "accept" { "xác nhận tham dự".to_string() } else { format!("báo không tham dự: {}", note.unwrap_or_default()) };
     svc.hist(m.id, u.id, "respond", &text).await;
     // TODO(hạ tầng): notify chủ trì/thư ký/người tạo khi decline, audit.log('meeting.respond').
+    if resp == "decline" {
+        let to: Vec<i64> = [m.chair_id, m.secretary_id, m.created_by].into_iter().flatten().collect();
+        svc.notify(&m, &to, &format!("{} báo không tham dự", u.username), note_copy.as_deref(), u.id).await;
+    }
     ok(json!({"ok": true}))
 }
 
@@ -1850,6 +1990,9 @@ async fn minutes(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     let only_notice = val_of(&d, "conclusion_notice").is_some() && val_of(&d, "minutes").is_none();
     svc.hist(m.id, u.id, "minutes", if only_notice { "cập nhật nội dung thông báo kết luận" } else { "cập nhật biên bản cuộc họp" }).await;
     // TODO(hạ tầng): files.attach(file_ids,'meeting_minutes'), notify nếu body.notify, audit.log('meeting.minutes').
+    if b.get("notify").map_or(false, truthy) {
+        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã cập nhật biên bản/kết luận", u.username), None, u.id).await;
+    }
     ok(json!({"ok": true}))
 }
 

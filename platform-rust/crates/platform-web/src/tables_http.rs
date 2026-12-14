@@ -238,7 +238,7 @@ async fn tables_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Query(q): 
     }
     ok(Value::Array(out))
 }
-async fn table_create(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn table_create(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     if !u.can(PERM_CREATE) {
         return fb("Bạn không có quyền tạo bảng dữ liệu");
@@ -258,6 +258,7 @@ async fn table_create(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, h: Header
         run(&db, "INSERT OR IGNORE INTO tbl_members (table_id, kind, ref_id, role) VALUES (?, 'user', ?, 'manager')", &[P::I(id), P::I(u.id)]).await?;
     }
     audit(&db, u.id, "tables.create", "tables_table", Some(id), &format!("Tạo bảng dữ liệu: {name}"), None).await;
+    st.events.emit("tables.table.created", json!({ "id": id, "type": "tables.table", "title": name, "actor_id": u.id }));
     ok(json!({ "id": id }))
 }
 async fn table_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
@@ -273,7 +274,7 @@ async fn table_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Pa
     out["public_forms_enabled"] = json!(public_enabled(&db).await);
     ok(out)
 }
-async fn table_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn table_update(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (t, _) = load_table(&db, &u, id, "manager").await?;
     let d = collect(&b, &table_specs(), true).map_err(verr)?;
@@ -296,9 +297,10 @@ async fn table_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id):
     let name = text_of_v(&d, "name").unwrap_or_else(|| vs(&t, "name"));
     let data: Map<String, Value> = d.iter().map(|(k, v)| (k.to_string(), match v { V::Null => Value::Null, V::Int(i) => json!(i), V::Real(r) => json!(r), V::Text(s) => json!(s) })).collect();
     audit(&db, u.id, "tables.update", "tables_table", Some(id), &format!("Sửa thông tin bảng: {name}"), Some(&Value::Object(data))).await;
+    st.events.emit("tables.table.updated", json!({ "id": id, "type": "tables.table", "title": name, "actor_id": u.id }));
     ok(json!({ "ok": true }))
 }
-async fn table_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>, h: HeaderMap) -> Out {
+async fn table_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let (t, _) = load_table(&db, &u, id, "manager").await?;
     let refs = all(
@@ -315,6 +317,7 @@ async fn table_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id):
     run(&db, "UPDATE tbl_tables SET deleted_at = ?, deleted_by = ? WHERE id = ?", &[P::S(now_ts()), P::I(u.id), P::I(id)]).await?;
     run(&db, "UPDATE tbl_forms SET enabled = 0 WHERE table_id = ?", &[P::I(id)]).await?;
     audit(&db, u.id, "tables.delete", "tables_table", Some(id), &format!("Xóa bảng dữ liệu: {}", vs(&t, "name")), None).await;
+    st.events.emit("tables.table.deleted", json!({ "id": id, "type": "tables.table", "title": vs(&t, "name"), "actor_id": u.id }));
     ok(json!({ "ok": true }))
 }
 
@@ -797,7 +800,7 @@ async fn record_create(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
     let dec = decorate(&db, Some(&u), &cols, &[rec]).await;
     ok(json!({ "id": rid, "record": dec.into_iter().next() }))
 }
-async fn records_bulk_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn records_bulk_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (t, _) = load_table(&db, &u, id, "editor").await?;
     let mut ids: Vec<i64> = vec![];
@@ -819,6 +822,7 @@ async fn records_bulk_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Pa
         if ch > 0 {
             n += 1;
             hist(&db, rid, id, Some(u.id), "delete", None, None, &ts).await;
+            st.events.emit("tables.record.deleted", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": "", "actor_id": u.id }));
         }
     }
     audit(&db, u.id, "tables.record.bulk_delete", "tables_table", Some(id), &format!("Chuyển {n} bản ghi của bảng {} vào thùng rác", vs(&t, "name")), None).await;
@@ -846,7 +850,7 @@ async fn record_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, r
     out["can_edit"] = json!(role != "viewer" && rec.get("deleted_at").map_or(true, |d| d.is_null()));
     ok(out)
 }
-async fn record_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn record_update(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (t, _) = load_table(&db, &u, id, "editor").await?;
     let cols = columns_of(&db, id).await;
@@ -858,11 +862,12 @@ async fn record_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id
     if !changes.is_empty() {
         let names: Vec<Value> = changes.iter().map(|c| c["n"].clone()).collect();
         audit(&db, u.id, "tables.record.update", "tables_record", Some(rid), &format!("Sửa bản ghi bảng {}: {}", vs(&t, "name"), label_or_seq(&after)), Some(&json!({ "cols": names }))).await;
+        st.events.emit("tables.record.updated", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": vs(&after, "label"), "actor_id": u.id }));
     }
     let dec = decorate(&db, Some(&u), &cols, &[after]).await;
     ok(json!({ "ok": true, "changed": changes.len(), "record": dec.into_iter().next() }))
 }
-async fn record_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
+async fn record_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let (t, _) = load_table(&db, &u, id, "editor").await?;
     let rec = load_record(&db, id, rid, false).await?;
@@ -870,6 +875,7 @@ async fn record_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id
     run(&db, "UPDATE tbl_records SET deleted_at = ?, deleted_by = ? WHERE id = ?", &[P::S(ts.clone()), P::I(u.id), P::I(rid)]).await?;
     hist(&db, rid, id, Some(u.id), "delete", None, None, &ts).await;
     audit(&db, u.id, "tables.record.delete", "tables_record", Some(rid), &format!("Chuyển vào thùng rác: {} (bảng {})", label_or_seq(&rec), vs(&t, "name")), None).await;
+    st.events.emit("tables.record.deleted", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": vs(&rec, "label"), "actor_id": u.id }));
     ok(json!({ "ok": true }))
 }
 async fn record_restore(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {

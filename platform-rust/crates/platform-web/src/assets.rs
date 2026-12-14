@@ -260,11 +260,19 @@ pub struct Scope {
 #[derive(Clone)]
 pub struct AssetService {
     pub(crate) db: PgPool,
+    /// Cầu sự kiện A3 (Rust → Node). Dựng từ cùng biến môi trường với `Config`.
+    events: crate::events::Events,
 }
 
 impl AssetService {
     pub fn new(db: PgPool) -> Self {
-        Self { db }
+        let upstream = std::env::var("NODE_UPSTREAM").unwrap_or_else(|_| "http://127.0.0.1:8081".to_string());
+        let secret = std::env::var("INTERNAL_EVENT_SECRET").unwrap_or_default();
+        Self { db, events: crate::events::Events::new(reqwest::Client::new(), &upstream, &secret) }
+    }
+    /// Phát sự kiện create/update/delete ứng với một thao tác đã ghi nhật ký. Payload chỉ có id, không nội dung.
+    pub(crate) fn emit_change(&self, uid: i64, action: &str, entity: &str, id: Option<i64>) {
+        self.events.emit(&event_name(action), serde_json::json!({ "id": id, "type": entity, "action": action, "actor_id": uid }));
     }
     /// Phạm vi dữ liệu: quản lý ⇒ tất cả; có `view_all` từ vai trò khác `manager` ⇒ tất cả; còn lại ⇒ phòng mình quản lý.
     pub async fn scope_of(&self, u: &User) -> Scope {
@@ -313,6 +321,18 @@ impl AssetService {
         }
         Err(sqlx::Error::Protocol("Không sinh được mã tài sản — kiểm tra mẫu mã".into()))
     }
+}
+
+/// `asset.create` → `asset.created`; lập biên bản (`asset_move.<loại>`) → `asset_move.created`; còn lại là `updated`.
+pub fn event_name(action: &str) -> String {
+    let (entity, verb) = action.split_once('.').unwrap_or((action, "update"));
+    let kind = match verb {
+        "create" => "created",
+        "delete" => "deleted",
+        "allocate" | "revoke" | "transfer" | "repair" | "dispose" | "report" if entity == "asset_move" => "created",
+        _ => "updated",
+    };
+    format!("{entity}.{kind}")
 }
 
 /// Gieo 2 quyền + gán vai trò mặc định (admin, asset_manager: cả hai; director, manager: xem toàn bộ).
@@ -422,6 +442,14 @@ mod tests {
         b.opening_depreciation = Some(500_000.0);
         let s = schedule(&b, 2026, &none, "full");
         assert_eq!((s.accumulated, s.remaining), (500_000.0, 11_500_000.0));
+    }
+
+    #[test]
+    fn event_names() {
+        assert_eq!(event_name("asset.create"), "asset.created");
+        assert_eq!(event_name("asset_category.delete"), "asset_category.deleted");
+        assert_eq!(event_name("asset_move.allocate"), "asset_move.created");
+        assert_eq!(event_name("asset.status"), "asset.updated");
     }
 
     #[test]
