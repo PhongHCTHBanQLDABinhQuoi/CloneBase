@@ -1,6 +1,6 @@
 //! Kiểm thử esign trên SQLite trong bộ nhớ: migration thật + bảng lõi Node (settings/notifications/audit_logs/files) tạo tay.
 use super::*;
-use axum::body::to_bytes;
+use axum::body::{to_bytes, Bytes};
 use axum::extract::Path;
 use axum::http::{HeaderMap, StatusCode};
 use sqlx::sqlite::SqlitePoolOptions;
@@ -204,4 +204,37 @@ async fn khong_muon_duoc_tep_cua_phan_he_khac() {
     assert_eq!(v.as_array().unwrap().len(), 1);
     let (_, v) = body(by_source(ext(&svc), AuthUser(user(3, &[PERM_USE])), Query(q)).await).await;
     assert_eq!(v.as_array().unwrap().len(), 0);
+}
+
+#[tokio::test]
+async fn xac_minh_tep_va_ho_so_thay_the() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let me = || AuthUser(user(2, &[PERM_USE]));
+    let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let (_, v) = body(create(ext(&svc), me(), core(), hdr(), Json(json!({"title": "A", "file_id": fid, "signers": [2]}))).await).await;
+    let a = v["id"].as_i64().unwrap();
+    let check = |who: i64| verify_file(ext(&svc), AuthUser(user(who, &[PERM_USE])), hdr(), Query(HashMap::new()), Bytes::from(sample_pdf()));
+    let (_, v) = body(check(2).await).await;
+    assert_eq!(v["level"], json!("warning"), "{v}");
+    let (st, _) = body(do_sign(ext(&svc), me(), core(), hdr(), Path(a), Json(json!({"password": "Matkhau@123"}))).await).await;
+    assert_eq!(st, StatusCode::OK);
+    let (_, v) = body(check(2).await).await;
+    assert_eq!(v["valid"], json!(true), "{v}");
+    // người ngoài biết được hợp lệ hay không nhưng không thấy tiêu đề/người ký
+    let (_, v) = body(check(3).await).await;
+    assert_eq!((v["doc"]["title"].clone(), v["doc"]["signers"].clone()), (json!(""), json!([])));
+    // thay thế: người khác bị chặn; chủ hồ sơ thay được đúng một lần, hồ sơ cũ bị vô hiệu
+    let f3 = upload_pdf(&db, &svc.upload_dir, 3).await;
+    let (st, _) = body(create(ext(&svc), AuthUser(user(3, &[PERM_USE])), core(), hdr(), Json(json!({"title": "B", "file_id": f3, "signers": [3], "replaces_id": a}))).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    let f2 = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let req = json!({"title": "B", "file_id": f2, "signers": [2], "replaces_id": a});
+    let (st, v) = body(create(ext(&svc), me(), core(), hdr(), Json(req)).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let (_, d) = body(detail(ext(&svc), me(), Path(a)).await).await;
+    assert_eq!((d["doc"]["status"].clone(), d["doc"]["replaced_by_id"].clone()), (json!("voided"), v["id"].clone()));
+    let f4 = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let (st, _) = body(create(ext(&svc), me(), core(), hdr(), Json(json!({"title": "C", "file_id": f4, "signers": [2], "replaces_id": a}))).await).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
 }

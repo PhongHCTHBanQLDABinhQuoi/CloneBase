@@ -16,7 +16,7 @@
 //! vẫn chạy đúng máy trạng thái (lượt, lock, SLA bỏ qua) và tạo "phiên bản" mới nhưng COPY NGUYÊN byte tệp cũ,
 //! không đóng dấu — response có `stamped: false` và lời cảnh báo. `inspect_pdf` chỉ kiểm `%PDF-`/mã hóa thô sơ,
 //! không đếm trang chính xác (ước lượng bằng đếm `/Type /Page`). CHƯA port: ký hàng loạt, bước "Cấp số, ngày ban
-//! hành" (cần module Văn bản), mẫu hiển thị chữ ký cá nhân, biên bản ký PDF, xác minh QR, nhà cung cấp CA,
+//! hành" (cần module Văn bản), mẫu hiển thị chữ ký cá nhân, biên bản ký PDF, mã QR, nhà cung cấp CA,
 //! SLA nhắc/quá hạn theo lịch (cần scheduler lane Nền), bàn giao người ký (`handover`), phát sự kiện đã có (`esign.completed/rejected/voided`).
 
 use crate::auth::AuthUser;
@@ -24,7 +24,8 @@ use crate::events::Events;
 use crate::goals::row_json;
 use crate::meetings::{guard_csrf, now_str, today_str, Out};
 use async_trait::async_trait;
-use axum::extract::{FromRequestParts, Path, Query};
+use axum::body::Bytes;
+use axum::extract::{DefaultBodyLimit, FromRequestParts, Path, Query};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -620,12 +621,85 @@ async fn by_source(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> 
 }
 
 // ── Xác minh ──────────────────────────────────────────────────────────────────────────────────
+/// Tóm tắt cho màn xác minh. Chặt hơn Node: người không được xem hồ sơ KHÔNG nhận tiêu đề, người ký, id.
+async fn doc_brief(svc: &EsignService, u: &User, d: &Value) -> DbR<Value> {
+    let can = svc.can_view(u, d).await;
+    let status = s_of(d, "status");
+    let mut out = json!({"can_view": can, "code": s_of(d, "code"), "status": status, "status_label": lbl(&STATUS, &status),
+        "title": "", "id": null, "signers": []});
+    if can {
+        let rows = qa(&svc.db, "SELECT s.role, s.status, s.acted_at, COALESCE(s.signer_name, us.full_name) AS name, us.title AS title \
+            FROM esign_signers s JOIN users us ON us.id = s.user_id WHERE s.doc_id = ? ORDER BY s.step, s.id", &[P::I(i_of(d, "id"))]).await?;
+        let signers: Vec<Value> = rows.iter().map(|x| json!({"name": x["name"], "title": x["title"], "role": lbl(&ROLE, &s_of(x, "role")),
+            "status": lbl(&SIGNER_STATUS, &s_of(x, "status")), "acted_at": x["acted_at"]})).collect();
+        out["id"] = d["id"].clone();
+        out["title"] = d["title"].clone();
+        out["signers"] = json!(signers);
+        out["created_at"] = d["created_at"].clone();
+        out["completed_at"] = d["completed_at"].clone();
+        out["page_count"] = d["page_count"].clone();
+        out["final_sha256"] = d["final_sha256"].clone();
+        out["creator_name"] = json!(svc.name_of(i_of(d, "created_by")).await);
+    }
+    Ok(out)
+}
+async fn doc_by_token(svc: &EsignService, token: &str) -> Result<Value, Response> {
+    q1(&svc.db, "SELECT * FROM esign_docs WHERE verify_token = ? AND deleted_at IS NULL", &[P::S(token.into())]).await.map_err(server_err)?
+        .ok_or_else(|| fail(StatusCode::NOT_FOUND, "Mã xác minh không tồn tại trong hệ thống"))
+}
 async fn verify_by_code(Extension(svc): Svc, AuthUser(u): AuthUser, Path(code): Path<String>) -> Out {
     need_use(&u)?;
-    let d = q1(&svc.db, "SELECT * FROM esign_docs WHERE verify_token = ? AND deleted_at IS NULL", &[P::S(code)]).await.map_err(server_err)?
-        .ok_or_else(|| fail(StatusCode::NOT_FOUND, "Mã xác minh không tồn tại trong hệ thống"))?;
-    let can = svc.can_view(&u, &d).await;
-    ok(json!({"can_view": can, "code": s_of(&d, "code"), "title": if can { s_of(&d, "title") } else { String::new() }, "status": s_of(&d, "status"), "status_label": lbl(&STATUS, &s_of(&d, "status"))}))
+    let d = doc_by_token(&svc, &code).await?;
+    ok(doc_brief(&svc, &u, &d).await.map_err(server_err)?)
+}
+/// Đối chiếu mã băm tệp PDF tải lên với các phiên bản đã ghi nhận. Tệp không được lưu lại.
+async fn verify_file(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Query(q): Qs, bytes: Bytes) -> Out {
+    need_use(&u)?;
+    guard_csrf(&h)?;
+    if bytes.is_empty() {
+        return Err(fail(StatusCode::BAD_REQUEST, "Vui lòng chọn tệp PDF cần xác minh"));
+    }
+    if !String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).contains("%PDF-") {
+        return Err(fail(StatusCode::BAD_REQUEST, "Tệp không phải định dạng PDF"));
+    }
+    let hash = sha256_hex(&bytes);
+    let target = match q.get("code").filter(|c| !c.is_empty()) {
+        Some(c) => Some(doc_by_token(&svc, c).await?),
+        None => None,
+    };
+    let mut sql = "SELECT v.doc_id, v.version, v.kind FROM esign_versions v JOIN esign_docs d ON d.id = v.doc_id WHERE v.sha256 = ? AND d.deleted_at IS NULL".to_string();
+    let mut ps = vec![P::S(hash.clone())];
+    if let Some(t) = &target {
+        sql.push_str(" AND v.doc_id = ?");
+        ps.push(P::I(i_of(t, "id")));
+    }
+    // Cùng một nội dung có thể được trình nhiều lần: ưu tiên bản cuối còn hiệu lực.
+    sql.push_str(" ORDER BY (v.kind = 'final' AND d.status = 'completed') DESC, (d.status <> 'voided') DESC, v.id DESC LIMIT 1");
+    let found = q1(&svc.db, &sql, &ps).await.map_err(server_err)?;
+    let res = match found {
+        None => {
+            let brief = match &target { Some(t) => doc_brief(&svc, &u, t).await.map_err(server_err)?, None => Value::Null };
+            json!({"valid": false, "level": "error", "doc": brief,
+                "message": "KHÔNG HỢP LỆ: tệp không trùng phiên bản nào đã ghi nhận — không phải bản ký của hệ thống hoặc đã bị chỉnh sửa."})
+        }
+        Some(v) => {
+            let d = svc.doc(i_of(&v, "doc_id")).await.map_err(server_err)?.ok_or_else(|| fail(StatusCode::NOT_FOUND, "Không tìm thấy hồ sơ ký"))?;
+            let (code, ver) = (s_of(&d, "code"), i_of(&v, "version"));
+            let (valid, level, message) = if s_of(&d, "status") == "voided" {
+                (false, "error", format!("KHÔNG CÒN GIÁ TRỊ: tệp trùng phiên bản {ver} của hồ sơ {code} nhưng hồ sơ đã bị vô hiệu."))
+            } else if s_of(&v, "kind") == "final" {
+                (true, "success", format!("HỢP LỆ: tệp trùng khớp bản cuối đã hoàn thành ký của hồ sơ {code}. Lưu ý: bản này chưa được đóng dấu chữ ký lên nội dung PDF."))
+            } else {
+                (false, "warning", format!("Tệp trùng phiên bản {ver} của hồ sơ {code} — CHƯA phải bản cuối đã hoàn thành ký."))
+            };
+            json!({"valid": valid, "level": level, "message": message, "version": ver, "doc": doc_brief(&svc, &u, &d).await.map_err(server_err)?})
+        }
+    };
+    let mut res = res;
+    res["sha256"] = json!(hash);
+    let doc_id = res["doc"]["id"].as_i64();
+    svc.audit(u.id, "esign.verify", doc_id, &format!("Xác minh tệp PDF: {}", if res["valid"] == json!(true) { "hợp lệ" } else { "không hợp lệ" })).await;
+    ok(res)
 }
 
 // ── Tạo hồ sơ trình ký ───────────────────────────────────────────────────────────────────────
@@ -715,6 +789,19 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Heade
             return Err(fail(StatusCode::BAD_REQUEST, "Hạn ký phải sau thời điểm hiện tại"));
         }
     }
+    let old = match i_of(&b, "replaces_id") {
+        0 => None,
+        rid => {
+            let old = load_doc(&svc, &u, rid).await?;
+            if i_of(&old, "created_by") != u.id && !u.is_admin {
+                return Err(fail(StatusCode::FORBIDDEN, "Chỉ người trình hồ sơ cũ được tạo hồ sơ thay thế"));
+            }
+            if i_of(&old, "replaced_by_id") > 0 {
+                return Err(fail(StatusCode::BAD_REQUEST, "Hồ sơ cũ đã được thay thế bởi hồ sơ khác"));
+            }
+            Some(old)
+        }
+    };
     let sha = sha256_hex(&bytes);
     let t = now_str();
     let code = next_code(&svc).await.map_err(server_err)?;
@@ -741,6 +828,20 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Heade
         let _ = qx(&svc.db, "INSERT OR IGNORE INTO esign_watchers (doc_id, user_id) VALUES (?, ?)", &[P::I(doc_id), P::I(*w)]).await;
     }
     svc.hist(doc_id, Some(u.id), "create", &format!("trình ký {} người ({})", signers.len(), if order == "parallel" { "song song" } else { "tuần tự" }), None).await.map_err(server_err)?;
+    if let Some(old) = &old {
+        let oid = i_of(old, "id");
+        qx(&svc.db, "UPDATE esign_docs SET replaces_id = ? WHERE id = ?", &[P::I(oid), P::I(doc_id)]).await.map_err(server_err)?;
+        qx(&svc.db, "UPDATE esign_docs SET replaced_by_id = ?, updated_at = ? WHERE id = ?", &[P::I(doc_id), P::S(t.clone()), P::I(oid)]).await.map_err(server_err)?;
+        if s_of(old, "status") != "voided" {
+            qx(&svc.db, "UPDATE esign_signers SET status = 'skipped' WHERE doc_id = ? AND status IN ('waiting','pending')", &[P::I(oid)]).await.map_err(server_err)?;
+            qx(&svc.db, "UPDATE esign_docs SET status = 'voided', voided_at = ?, voided_by = ?, void_reason = ? WHERE id = ?",
+                &[P::S(t.clone()), P::I(u.id), P::S(format!("Được thay thế bởi hồ sơ {code}")), P::I(oid)]).await.map_err(server_err)?;
+        }
+        svc.hist(oid, Some(u.id), "replaced", &format!("bị vô hiệu, thay thế bởi hồ sơ {code}"), None).await.map_err(server_err)?;
+        let involved = svc.involved(oid).await.map_err(server_err)?;
+        svc.notify_doc(old, &involved, "esign.voided", &format!("{} đã thay thế hồ sơ ký", svc.name_of(u.id).await), &format!("Hồ sơ mới: {code}"), Some(u.id)).await;
+        core.emit("esign.voided", old, u.id, json!({"replaced_by_id": doc_id}));
+    }
     let first = activate_next(&svc, doc_id).await.map_err(server_err)?;
     let d = svc.doc(doc_id).await.map_err(server_err)?.unwrap_or_default();
     notify_turn(&svc, &d, &first, u.id).await;
@@ -1015,6 +1116,7 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
         .route("/api/esign/report", get(report))
         .route("/api/esign/signatures", get(sig_list).post(sig_create))
         .route("/api/esign/signatures/{sid}", axum::routing::put(sig_update).delete(sig_delete))
+        .route("/api/esign/verify", post(verify_file).layer(DefaultBodyLimit::max(30 * 1024 * 1024)))
         .route("/api/esign/verify/{code}", get(verify_by_code))
         .route("/api/esign/counts", get(counts))
         .route("/api/esign/source-files", get(source_files))

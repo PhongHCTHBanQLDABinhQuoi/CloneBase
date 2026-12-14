@@ -27,7 +27,7 @@
 > **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
 > Git, gating CCCD/BHXH/lương chỉ `hrm.manage`, admin `*` KHÔNG tự có, `/people` phải `stripSensitive`.
 >
-> **✅ esign bổ sung 14/12:** vá lỗ hổng `create` cho mượn tệp của phân hệ khác không kiểm quyền; khóa chống ký đồng thời; thêm `GET /source-files`, `/by-source`; phát `esign.completed/rejected/voided`; 5/5 test (wire `mod esign` tạm rồi hoàn lại). **Nền:** `EsignService::new`/`routes_with` giữ nguyên chữ ký. **CHƯA nên bật `PORTED_MODULES`** — chưa đóng dấu PDF và chưa có `tests/contract/esign`. Chi tiết: `ESIGN.md`.
+> **✅ esign bổ sung 14/12:** vá lỗ hổng `create` cho mượn tệp của phân hệ khác không kiểm quyền; khóa chống ký đồng thời; thêm `GET /source-files`, `/by-source`, `POST /verify`, hồ sơ thay thế; phát `esign.completed/rejected/voided`; 6/6 test (wire `mod esign` tạm rồi hoàn lại). **Nền:** `EsignService::new`/`routes_with` giữ nguyên chữ ký. **CHƯA nên bật `PORTED_MODULES`** — chưa đóng dấu PDF và chưa có `tests/contract/esign`. Chi tiết: `ESIGN.md`.
 >
 > **✅ esign (timeoff backend #2) — lõi XONG, rebase lên `origin/main` mới nhất + push lại `module/esign`
 > (commit `782a29e`, trước đó `20ba76b` cũ chưa qua gộp đợt 2):** `0027_esign.sql` (7 bảng `esign_*`,
