@@ -2,7 +2,35 @@
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 11/12/2026.
+> kế tiếp trong lane đó. Cập nhật 14/12/2026.
+
+## 🌊 WAVE 3 (HCTH chốt 14/12) — GIAO 7 TERMINAL BACKEND IDLE + KÍCH HOẠT FRONTEND STEP 3
+> HCTH 14/12: *"tiếp tục giao việc… giao cho 7 terminal đang có luôn."* Nền ("Clone Base") đã nhắn trực tiếp
+> 7 phiên Lane B đang idle, mỗi phiên 1 việc backend RIÊNG FILE (không va chạm). Mục tiêu: đưa backend từng
+> module lên **CHUẨN HOÀN THIỆN** (đủ endpoint ngang Node + `tests/contract/<m>` + `events.emit` cầu A3).
+> Mỗi phiên theo GIAO THỨC XONG VIỆC, nhánh/worktree riêng; KHÔNG đụng `main.rs`/`.env`/`PORTED_MODULES`/
+> `workspace.html` (Nền gộp + mount + bật). **(Tin nhắn giao có thể bị giữ chờ HCTH duyệt ở từng terminal
+> do khác chế độ quyền — bảng dưới là NGUỒN SỰ THẬT để tự lấy việc.)**
+>
+> | Phiên (terminal) | Việc giao 14/12 | Worktree | Nhánh | File sở hữu |
+> |---|---|---|---|---|
+> | Docs backend [9dabc2] | docs H3 TREO (nội bộ/lưu trữ/mật/nhãn/giữ số/mẫu in/Excel) + contract test + events | clonebase-docs | module/docs | docs.rs |
+> | drive backend [9d6bf4] | drive full parity vs Node + contract test + events | clonebase-drive | module/drive | drive.rs (+migration mới nếu cần) |
+> | HRM backend [de962e] | HRM H3 (9 tệp con) — giữ gating 3 tầng PII | clonebase-hrm (nhánh MỚI) | module/hrm-h3 | hrm.rs (+migration ≥0028) |
+> | chat backend [3d94d6] | chat full parity vs Node + contract test + events | clonebase-chat | module/chat | chat.rs (+migration mới nếu cần) |
+> | attendance backend [4cc1cf] | attendance full parity + contract test + events | clonebase-attendance | module/attendance | attendance.rs |
+> | timeoff backend [a55664] | timeoff full parity + contract test + events | clonebase-timeoff | module/timeoff | timeoff.rs |
+> | timeoff backend #2 [be1b6c] | **esign (Ký số) MỚI** — 5 bước, khóa xóa tệp trình ký | clonebase-esign | module/esign | 0027_esign.sql + esign.rs |
+>
+> **Số migration:** esign = **0027** (KHÔNG dùng lại 0019 đã chừa trống); HRM H3 bảng mới bắt đầu **0028**;
+> kế đó recruit 0029, admin 0030. PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, chỉ khi HCTH chốt.
+> **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
+> Git, gating CCCD/BHXH/lương chỉ `hrm.manage`, admin `*` KHÔNG tự có, `/people` phải `stripSensitive`.
+>
+> ### → LANE C (Antigravity) — KÍCH HOẠT FRONTEND PHASE 2 STEP 3 (nhân bản 29 module)
+> HCTH đã DUYỆT mẫu Naive UI (timeoff + attendance) → Antigravity dựng NỐT các view Vue còn lại trong
+> `platform-rust/web/` nhánh `frontend/vue-ui`, theo đúng khuôn 2 module mẫu. Chi tiết brief:
+> `platform-rust/docs/GIAO-ANTIGRAVITY-UI-DEP.md` **§7 (STEP 3)**.
 
 ## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
 > HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
@@ -405,7 +433,7 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
   - Gỡ bỏ `primevue` / `@primeuix/*` (tránh license/watermark), chuyển sang **Naive UI** (`naive-ui`) + `lucide-vue-next` thuần MIT, tùy biến `src/theme/naiveTheme.js` qua `NConfigProvider` (`#0f172a` navy + `#0369a1` teal, hairline borders, subtle elevation, Light + Dark mode lưu `localStorage`, tôn trọng `prefers-reduced-motion`).
   - Re-skin `AppShell`/`SideNav` (hamburger `NDrawer` trên `< 1024px`), `LoginView` (split architectural stage, 0 emoji), 14 UI primitives bọc Naive UI tree-shakeable (`NButton`, `NDataTable`, `NModal`, `NDrawer`, `NInput`, `NSelect`, `NSkeleton`, `NMessageProvider`), cùng 2 module mẫu `timeoff` & `attendance` (đủ skeleton/empty/error/retry, timeline drawer, filter/sort, responsive 375/768/1024/1440).
   - Kiểm chứng trình duyệt cả Light & Dark, 0 lỗi JS console, **0 watermark/cảnh báo license**, bundle chia chunk gọn. Push nhánh **`frontend/vue-ui`** — **chờ HCTH duyệt mẫu trước khi nhân ra toàn bộ 29 module**.
-- [ ] **Phase 2 (Bước 3 — nhân bản toàn hệ thống)**: Sau khi HCTH duyệt mẫu, dựng đồng bộ các module còn lại (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v.).
+- [~] **Phase 2 (Bước 3 — nhân bản toàn hệ thống)** — 🟢 **KÍCH HOẠT 14/12** (HCTH đã duyệt mẫu Naive UI): dựng đồng bộ các module còn lại (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v.) theo khuôn `TimeoffView`/`AttendanceView`. Brief chi tiết: `docs/GIAO-ANTIGRAVITY-UI-DEP.md` §7.
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
