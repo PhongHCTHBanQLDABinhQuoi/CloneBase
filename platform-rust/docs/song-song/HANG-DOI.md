@@ -5,6 +5,14 @@
 > kế tiếp trong lane đó. Cập nhật 14/12/2026.
 
 ## 🌊 WAVE 3 (HCTH chốt 14/12) — GIAO 7 TERMINAL BACKEND IDLE + KÍCH HOẠT FRONTEND STEP 3
+> ✅ **ĐÃ GỘP HẾT 7 NHÁNH vào `main` (14/12, commit `39cf00c`).** build EXIT 0 (chỉ warning dead-code);
+> boot-test trên BẢN SAO app.db: migration **0027_esign áp sạch**, **18 phân hệ mount** (gồm `esign`),
+> auth chặn 401 cho `/api/esign` + `/api/docs/incoming`. Đã gộp: docs(H3+lưu trữ+nội bộ+CSV) · drive(parity
+> +docx+contract) · hrm-h3(9 tệp con, giữ gating 3 tầng) · chat(parity 231/231+cầu sự kiện) · attendance
+> (parity+CSV) · timeoff(parity) · **esign 0027 (module mới, khóa xóa tệp trình ký)**. esign thêm crate
+> `base64`/`sha2` (MIT). ⚠️ chat có thêm listener cầu sự kiện ở Node `server/modules/chat/index.js`
+> (không đụng auth/rbac). ⚠️ `.env` gitignore ⇒ bật `esign` trong `PORTED_MODULES` là cấu hình deploy từng máy.
+>
 > HCTH 14/12: *"tiếp tục giao việc… giao cho 7 terminal đang có luôn."* Nền ("Clone Base") đã nhắn trực tiếp
 > 7 phiên Lane B đang idle, mỗi phiên 1 việc backend RIÊNG FILE (không va chạm). Mục tiêu: đưa backend từng
 > module lên **CHUẨN HOÀN THIỆN** (đủ endpoint ngang Node + `tests/contract/<m>` + `events.emit` cầu A3).
