@@ -81,6 +81,10 @@
 > | training | full parity + contract + events | clonebase-training | module/training |
 > | **recruit (MỚI)** | port 5 bước từ Node `server/modules/recruit/`: `0028_recruit.sql` + `recruit.rs` | clonebase-recruit (launcher tự tạo) | module/recruit |
 >
+> **[x] automation (14/12, nhánh `module/automation`):** chạy tay đủ hành động (trừ `workflow`, webhook HTTPS) + sự kiện +
+> `tests/contract/automation` 71/0 qua cổng. **Nền đọc `../MODULE-AUTOMATION.md` trước khi bật.**
+> [~ treo: `workflow.rs` chưa mở hàm chuyển bước; `reqwest` chưa bật TLS]
+>
 > **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >

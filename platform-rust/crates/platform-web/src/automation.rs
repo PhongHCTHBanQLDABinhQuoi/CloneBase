@@ -13,12 +13,13 @@
 //!
 //! PHẠM VI: quản lý luật (CRUD, bật/tắt, nhân bản, khóa ký), nhật ký thực thi, mẫu luật, dữ liệu mẫu, chạy thử
 //! (đánh giá điều kiện + xem trước hành động), chạy thật/chạy lại với hành động `notify`.
-//! NỢ: bộ nghe sự kiện + chạy hành động `create_task/workflow/create_record/chat/webhook` vẫn do bộ máy Node đảm nhận
-//! (Rust phát sự kiện sang Node qua `events.rs`) — chạy thật/chạy lại luật có các hành động này trả 400 rõ ràng.
+//! Chạy thật/chạy lại tại Rust: `notify`, `create_task`, `create_record`, `chat`, `webhook` (http).
+//! Bộ nghe sự kiện vẫn ở Node (Rust phát sang qua `events.rs`) — KHÔNG nghe ở Rust để tránh chạy đôi.
+//! NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung) và webhook HTTPS (reqwest chưa bật TLS) → 400.
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::tables_svc::{all, count, ids_p, insert_id, one, parse_json, placeholders, run, unaccent, vi, vs, P, R};
-use axum::extract::{Extension, Path, Query};
+use axum::extract::{Extension, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -225,6 +226,28 @@ fn fmt_date(s: &str) -> String {
         return out;
     }
     s.to_string()
+}
+
+async fn resp_msg(r: Response) -> String {
+    let b = axum::body::to_bytes(r.into_body(), 1 << 16).await.unwrap_or_default();
+    serde_json::from_slice::<Value>(&b).ok().and_then(|v| v.get("error").and_then(|e| e.as_str()).map(String::from)).unwrap_or_else(|| "lỗi khi thực hiện hành động".into())
+}
+fn hmac_sha256_hex(key: &[u8], msg: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut k = [0u8; 64];
+    if key.len() > 64 { k[..32].copy_from_slice(&Sha256::digest(key)); } else { k[..key.len()].copy_from_slice(key); }
+    let inner = Sha256::new().chain_update(k.map(|b| b ^ 0x36)).chain_update(msg).finalize();
+    let out = Sha256::new().chain_update(k.map(|b| b ^ 0x5c)).chain_update(inner).finalize();
+    out.iter().map(|b| format!("{b:02x}")).collect()
+}
+fn parse_due(v: &str) -> Option<String> {
+    let b = v.as_bytes();
+    if b.len() >= 10 && looks_date(v) { return v.get(..10).map(String::from); }
+    let mut it = v.split('/');
+    let (d, m, y) = (it.next()?, it.next()?, it.next()?);
+    let y = y.get(..4)?;
+    let num = |s: &str, max: usize| if !s.is_empty() && s.len() <= max && s.bytes().all(|c| c.is_ascii_digit()) { s.parse::<u32>().ok() } else { None };
+    Some(format!("{:04}-{:02}-{:02}", num(y, 4)?, num(m, 2)?, num(d, 2)?))
 }
 
 // ══════════════════════════════════════════════════════════════════════════════════════════════
@@ -711,32 +734,150 @@ impl AutomationService {
     }
 
     // ── Chạy luật ────────────────────────────────────────────────────────────────────────────
-    /// Hành động Rust chạy được tự thân (còn lại do bộ máy Node đảm nhận).
-    fn native_action(t: &str) -> bool {
-        t == "notify"
+    /// Lý do bản Rust KHÔNG chạy được một hành động (chặn trước khi chạy thật/chạy lại); `None` = chạy được.
+    fn unsupported(a: &Value) -> Option<String> {
+        let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
+        match t {
+            "notify" | "create_task" | "create_record" | "chat" => None,
+            // reqwest của gateway chưa bật TLS
+            "webhook" if a["config"]["url"].as_str().map_or(false, |u| u.to_ascii_lowercase().starts_with("http://")) => None,
+            "webhook" => Some("webhook HTTPS chưa hỗ trợ ở bản Rust".into()),
+            _ => Some(format!("hành động “{}” chưa hỗ trợ ở bản Rust", action_label(t))),
+        }
     }
-    async fn do_action(&self, rule: &Value, user: &User, scope: &Scope, a: &Value) -> Result<(String, Option<Value>), String> {
-        let _ = rule;
+    /// Thực hiện một hành động với quyền của `user` (người lưu luật). KHÔNG phát sự kiện sang Node từ đây: qua cầu nối
+    /// sẽ mất chuỗi luật đang chạy ⇒ mất chống vòng lặp.
+    async fn do_action(&self, user: &User, scope: &Scope, a: &Value, run_id: i64, index: usize) -> Result<(String, Option<Value>), String> {
+        if let Some(m) = Self::unsupported(a) { return Err(m); }
         let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
         let cfg = a.get("config").cloned().unwrap_or(json!({}));
+        let gs = |k: &str| cfg.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let list = |k: &str| cfg.get(k).and_then(|r| r.as_array()).cloned().unwrap_or_default();
         match t {
             "notify" => {
-                let recips: Vec<Value> = cfg.get("recipients").and_then(|r| r.as_array()).cloned().unwrap_or_default();
-                let ids = self.resolve_users(&recips, scope).await;
+                let ids = self.resolve_users(&list("recipients"), scope).await;
                 if ids.is_empty() { return Err("Không xác định được người nhận thông báo".into()); }
-                let title = self.render(cfg.get("title").and_then(|x| x.as_str()).unwrap_or(""), scope, 300).await.trim().to_string();
+                let title = self.render(&gs("title"), scope, 300).await.trim().to_string();
                 if title.is_empty() { return Err("Tiêu đề thông báo trống sau khi thay biến".into()); }
-                let mut link = self.render(cfg.get("link").and_then(|x| x.as_str()).unwrap_or(""), scope, 300).await.trim().to_string();
-                if link.is_empty() { link = scope.link.clone(); }
+                let mut link = self.render(&gs("link"), scope, 300).await.trim().to_string();
                 if !link.starts_with('/') { link = scope.link.clone(); }
-                let body = self.render(cfg.get("body").and_then(|x| x.as_str()).unwrap_or(""), scope, 1000).await;
+                let body = self.render(&gs("body"), scope, 1000).await;
                 let ent = object_for(&scope.event).filter(|o| !o.entity.is_empty() && scope.obj.is_some()).map(|o| o.entity);
-                let n = self.notify_send(&ids, "automation.notify", &title, Some(&body).filter(|b| !b.is_empty()).map(|b| b.as_str()), Some(&link).filter(|l| !l.is_empty()).map(|l| l.as_str()), ent, scope.payload.get("id").and_then(|x| to_int(Some(x))), Some(user.id)).await;
+                let n = self.notify_send(&ids, "automation.notify", &title, Some(body.as_str()).filter(|b| !b.is_empty()), Some(link.as_str()).filter(|l| !l.is_empty()), ent, scope.payload.get("id").and_then(|x| to_int(Some(x))), Some(user.id)).await;
                 Ok((format!("Đã gửi thông báo tới {n} người"), None))
             }
-            other => Err(format!("Hành động “{}” chưa hỗ trợ chạy ở bản Rust (bộ máy Node đảm nhận)", action_label(other))),
+            "create_task" => {
+                if !self.has_table("tasks").await { return Err("Module Công việc chưa sẵn sàng".into()); }
+                if !user.can("tasks.create") { return Err(format!("{} không có quyền giao việc (tasks.create)", self.user_name(user.id).await)); }
+                let title = self.render(&gs("title"), scope, 500).await.trim().to_string();
+                if title.is_empty() { return Err("Tiêu đề công việc trống sau khi thay biến".into()); }
+                let who = self.resolve_users(&[cfg.get("assignee").cloned().unwrap_or(Value::Null)], scope).await;
+                let Some(&assignee) = who.first() else { return Err("Không xác định được người chủ trì công việc (người/phòng/biến đã chọn không có người đang hoạt động)".into()) };
+                let due = self.due_date(&cfg["due"], scope).await;
+                let followers: Vec<i64> = self.resolve_users(&list("followers"), scope).await.into_iter().filter(|x| *x != assignee).collect();
+                let pr = gs("priority");
+                let id = crate::tasks::TaskService::new(self.db.clone()).create(user, crate::tasks::NewTask {
+                    title: title.clone(),
+                    assignee_id: assignee,
+                    description: Some(self.render(&gs("description"), scope, 4000).await).filter(|d| !d.is_empty()),
+                    priority: Some(if PRIORITIES.contains(&pr.as_str()) { pr } else { "normal".into() }),
+                    due_date: due.clone(),
+                    require_approval: Some(cfg.get("require_approval").and_then(|b| b.as_bool()) != Some(false)),
+                    source_type: Some("automation".into()),
+                    source_id: Some(scope.rule_id),
+                    followers,
+                    ..Default::default()
+                }).await.map_err(|(_, m)| m)?;
+                self.notify_send(&[assignee], "task.assigned", &format!("Bạn được giao việc: {title}"), None, Some(&format!("/tasks/{id}")), Some("task"), Some(id), Some(user.id)).await;
+                let hạn = due.map(|d| format!(", hạn {}", fmt_date(&d))).unwrap_or_default();
+                Ok((format!("Đã tạo công việc #{id} giao {}{hạn}", self.user_name(assignee).await), Some(json!({"type": "task", "id": id, "link": format!("/tasks/{id}")}))))
+            }
+            "create_record" => {
+                use crate::tables_svc as T;
+                if !self.has_table("tbl_tables").await { return Err("Module Bảng dữ liệu chưa sẵn sàng".into()); }
+                let tid = to_int(cfg.get("table_id")).unwrap_or(0);
+                let Some(tbl) = T::get_table(&self.db, tid).await.filter(|t| t.get("deleted_at").map_or(true, |d| d.is_null())) else { return Err("Không tìm thấy bảng dữ liệu".into()) };
+                if !matches!(T::role_of(&self.db, user, &tbl).await, Some("manager") | Some("editor")) { return Err("Người lưu luật không có quyền Biên tập bảng dữ liệu đích".into()); }
+                let mut values = Map::new();
+                for v in list("values") {
+                    let val = self.render(v.get("value").and_then(|x| x.as_str()).unwrap_or(""), scope, 20000).await;
+                    if !val.is_empty() { values.insert(format!("c{}", to_int(v.get("col_id")).unwrap_or(0)), json!(val)); }
+                }
+                let cols = T::columns_of(&self.db, tid).await;
+                if let Err(r) = T::assert_capacity(&self.db, tid, 1).await { return Err(resp_msg(r).await); }
+                let data = match T::prepare(&self.db, Some(user), &cols, &Value::Object(values), T::PrepOpts { current: None, partial: false, lenient: true, skip_required: None }, None, None).await { Ok(d) => d, Err(r) => return Err(resp_msg(r).await) };
+                let note = format!("Tạo bởi luật tự động “{}”", scope.rule_name);
+                let id = match T::insert_record(&self.db, Some(user), tid, &cols, &data, "automation", None, Some(&note)).await { Ok(i) => i, Err(r) => return Err(resp_msg(r).await) };
+                Ok((format!("Đã tạo bản ghi #{id} trong bảng dữ liệu"), Some(json!({"type": "tables_record", "id": id, "link": format!("/tables/{tid}?record={id}")}))))
+            }
+            "chat" => {
+                if !self.has_table("chat_members").await { return Err("Module Tin nhắn chưa sẵn sàng".into()); }
+                let body = self.render(&gs("body"), scope, 4000).await.trim().to_string();
+                if body.is_empty() { return Err("Nội dung tin nhắn trống sau khi thay biến".into()); }
+                let cid = to_int(cfg.get("conversation_id")).unwrap_or(0);
+                let msg = match crate::chat::ChatService::new(self.db.clone()).send_message(user, cid, &json!({"body": body})).await { Ok(m) => m, Err(e) => return Err(resp_msg(e.into_response()).await) };
+                Ok(("Đã gửi tin vào kênh".into(), Some(json!({"type": "chat", "id": msg.get("id"), "link": format!("/chat/{cid}")}))))
+            }
+            _ => self.call_webhook(scope, &cfg, run_id, index).await,
         }
-
+    }
+    /// Hạn công việc: số ngày làm việc kể từ hôm nay, hoặc lấy từ một trường (yyyy-mm-dd | d/m/yyyy).
+    async fn due_date(&self, due: &Value, scope: &Scope) -> Option<String> {
+        match due.get("kind").and_then(|k| k.as_str())? {
+            "days" => {
+                let n = to_int(due.get("days")).unwrap_or(0).clamp(0, 365);
+                let cal = crate::meetings::series::Calendar::load(&self.db).await.unwrap_or_default();
+                let (mut d, mut added, mut guard) = (today(), 0, 0);
+                while added < n && guard < 800 {
+                    d = crate::meetings::add_days(&d, 1);
+                    if cal.is_working_day(&d) { added += 1; }
+                    guard += 1;
+                }
+                Some(d)
+            }
+            "var" => parse_due(&val_str(scope.value_of(due.get("field").and_then(|f| f.as_str()).unwrap_or("")).as_ref())),
+            _ => None,
+        }
+    }
+    /// Gọi webhook ký HMAC-SHA256 trên `<timestamp>.<body>`; thử lại (0s, 1s, 3s) khi lỗi mạng, 5xx hoặc 429.
+    async fn call_webhook(&self, scope: &Scope, cfg: &Value, run_id: i64, index: usize) -> Result<(String, Option<Value>), String> {
+        let url = cfg.get("url").and_then(|x| x.as_str()).unwrap_or("");
+        if !webhook_url_ok(url) { return Err("Địa chỉ webhook không hợp lệ (chỉ nhận http/https, không kèm tài khoản)".into()); }
+        let secret = cfg.get("secret").and_then(|x| x.as_str()).unwrap_or("");
+        if secret.is_empty() { return Err("Webhook chưa có khóa ký".into()); }
+        let mut data = Map::new();
+        for f in cfg.get("fields").and_then(|x| x.as_array()).cloned().unwrap_or_default() {
+            let k = vs(&f, "key");
+            if !k.is_empty() { data.insert(k, json!(self.render(f.get("value").and_then(|x| x.as_str()).unwrap_or(""), scope, 2000).await)); }
+        }
+        let delivery = format!("{run_id}-{index}-{}", rand_hex(4));
+        let body = json!({"event": scope.event, "event_label": event_label(&scope.event), "rule": {"id": scope.rule_id, "name": scope.rule_name},
+            "run_id": run_id, "delivery": delivery, "sent_at": now(), "payload": scope.payload, "data": data}).to_string();
+        let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()).to_string();
+        let sig = hmac_sha256_hex(secret.as_bytes(), format!("{ts}.{body}").as_bytes());
+        let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(10)).build().map_err(|e| e.to_string())?;
+        let mut last = String::from("Gọi webhook thất bại");
+        for (i, delay) in [0u64, 1000, 3000].into_iter().enumerate() {
+            if delay > 0 { tokio::time::sleep(std::time::Duration::from_millis(delay)).await; }
+            let res = client.post(url)
+                .header("content-type", "application/json; charset=utf-8").header("user-agent", "QTDH-Automation/1.0")
+                .header("x-qtdh-event", &scope.event).header("x-qtdh-delivery", &delivery).header("x-qtdh-timestamp", &ts)
+                .header("x-qtdh-signature", format!("sha256={sig}")).body(body.clone()).send().await;
+            match res {
+                Ok(r) => {
+                    let st = r.status().as_u16();
+                    if (200..300).contains(&st) {
+                        let again = if i > 0 { format!(" (lần thử {})", i + 1) } else { String::new() };
+                        return Ok((format!("Webhook nhận {st}{again}"), Some(json!({"type": "webhook", "status": st}))));
+                    }
+                    let text = r.text().await.unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ");
+                    last = if text.is_empty() { format!("Webhook trả mã {st}") } else { format!("Webhook trả mã {st}: {}", cut(&text, 200)) };
+                    if st < 500 && st != 429 { break; }
+                }
+                Err(e) => last = format!("Không gọi được webhook: {}", if e.is_timeout() { "quá 10 giây không phản hồi".to_string() } else { e.without_url().to_string() }),
+            }
+        }
+        Err(last)
     }
     async fn insert_run(&self, rule: &Value, event: &str, payload: &Map<String, Value>, depth: i64, chain: &[i64], run_as: i64, trigger: &str, retry_of: Option<i64>, by: Option<i64>) -> R<i64> {
         let p = cut(&Value::Object(payload.clone()).to_string(), MAX_PAYLOAD + 200);
@@ -763,7 +904,7 @@ impl AutomationService {
                     continue;
                 }
             }
-            match self.do_action(rule, user, &scope, a).await {
+            match self.do_action(user, &scope, a, run_id, i).await {
                 Ok((m, r)) => results.push(json!({"index": i, "type": t, "ok": true, "message": trunc(&m, 500), "ref": r})),
                 Err(m) => results.push(json!({"index": i, "type": t, "ok": false, "message": trunc(&m, 500)})),
             }
@@ -840,8 +981,8 @@ impl AutomationService {
         if exec {
             if info.status == "denied" { return forb("Người lưu luật không có quyền xem đối tượng của sự kiện"); }
             let ra = match self.run_as_user(rule).await { Ok(u) => u, Err(m) => return forb(&m) };
-            if let Some(a) = actions.iter().find(|a| !Self::native_action(a.get("type").and_then(|x| x.as_str()).unwrap_or(""))) {
-                return bad(&format!("Chạy thật hành động “{}” chưa hỗ trợ ở bản Rust — hãy dùng chạy thử (không thực hiện)", action_label(a.get("type").and_then(|x| x.as_str()).unwrap_or(""))));
+            if let Some(m) = actions.iter().find_map(Self::unsupported) {
+                return bad(&format!("Chưa chạy thật được: {m} — hãy dùng chạy thử (không thực hiện)"));
             }
             out["run"] = self.execute(rule, event, &payload, 0, &[], &info, &ra, "manual", None, None, &[], Some(by.id)).await?;
         }
@@ -864,9 +1005,8 @@ impl AutomationService {
         let failed: Option<HashSet<i64>> = if prev.is_empty() { None } else { Some(prev.iter().filter(|r| r["ok"].as_bool() != Some(true)).filter_map(|r| oi(r, "index")).collect()) };
         let actions = Self::actions_of(&rule);
         for (i, a) in actions.iter().enumerate() {
-            let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
-            if failed.as_ref().map_or(true, |f| f.contains(&(i as i64))) && !Self::native_action(t) {
-                return bad(&format!("Chạy lại hành động “{}” chưa hỗ trợ ở bản Rust", action_label(t)));
+            if failed.as_ref().map_or(true, |f| f.contains(&(i as i64))) {
+                if let Some(m) = Self::unsupported(a) { return bad(&format!("Chưa chạy lại được: {m}")); }
             }
         }
         run(&self.db, "UPDATE auto_runs SET retried_at = ? WHERE id = ?", &[P::S(now()), P::I(vi(run_row, "id"))]).await?;
@@ -1084,7 +1224,7 @@ pub struct NormRule {
 type Svc = Extension<AutomationService>;
 type Q = Query<HashMap<String, String>>;
 
-async fn meta(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
+async fn meta(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<crate::AppState>) -> Out {
     need(&u)?;
     let mut events = vec![];
     for e in EVENTS {
@@ -1106,9 +1246,9 @@ async fn meta(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
         "events": events, "ops": ops, "actions": acts, "max_depth": MAX_DEPTH,
         "roles": all(&s.db, "SELECT code, name FROM roles ORDER BY id", &[]).await,
         "conversations": conversations, "tables": tables,
-        // Hành động tạo việc / quy trình / bản ghi / tin nhắn / webhook chạy ở bộ máy Node; Rust chạy tay được `notify`
         "has": {"tasks": s.has_table("tasks").await, "workflow": s.has_table("wf_jobs").await, "chat": s.has_table("chat_members").await, "tables": s.has_table("tbl_tables").await, "can_task": u.can("tasks.create")},
-        "listen_mode": "node",
+        // Bộ nghe sự kiện nằm ở Node (onAny); sự kiện phát từ Rust tới được đó qua cầu nối
+        "listen_mode": if st.events.is_enabled() { "onAny" } else { "none" },
     }))
 }
 
@@ -1198,7 +1338,7 @@ async fn list_rules(AuthUser(u): AuthUser, Extension(s): Svc, Query(q): Q) -> Ou
     js(json!(out))
 }
 
-async fn create_rule(AuthUser(u): AuthUser, Extension(s): Svc, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn create_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?; need(&u)?;
     let d = s.norm_rule(&b, &u, None).await?;
     if count(&s.db, "SELECT COUNT(*) FROM auto_rules WHERE deleted_at IS NULL", &[]).await >= 500 { return bad("Tối đa 500 luật"); }
@@ -1207,6 +1347,7 @@ async fn create_rule(AuthUser(u): AuthUser, Extension(s): Svc, h: HeaderMap, Jso
         &[P::S(d.name.clone()), if d.description.is_empty() { P::N } else { P::S(d.description.clone()) }, P::S(d.event.clone()), P::S(d.conditions.to_string()), P::S(json!(d.actions).to_string()),
           P::I(if d.enabled == Some(false) { 0 } else { 1 }), P::I(u.id), d.template_key.clone().map_or(P::N, P::S), P::I(u.id), P::I(u.id), P::S(t.clone()), P::S(t)]).await?;
     s.audit(u.id, "automation.rule.create", id, &format!("Tạo luật tự động: {}", d.name), Some(json!({"event": d.event, "actions": d.actions.iter().map(|a| vs(a, "type")).collect::<Vec<_>>()}))).await;
+    st.events.emit("automation.rule.created", json!({"id": id, "type": "automation_rule", "actor_id": u.id}));
     js(json!({"id": id}))
 }
 
@@ -1223,7 +1364,7 @@ async fn get_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path<i64>)
     js(o)
 }
 
-async fn update_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn update_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?; need(&u)?;
     let x = s.load_rule(id).await?;
     let d = s.norm_rule(&b, &u, Some(&x)).await?;
@@ -1233,10 +1374,11 @@ async fn update_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path<i6
           P::I(enabled), P::I(u.id), P::I(u.id), P::S(now()), P::I(id)]).await?;
     let chg = if oi(&x, "run_as") != Some(u.id) { " (đổi người chạy luật)" } else { "" };
     s.audit(u.id, "automation.rule.update", id, &format!("Sửa luật tự động: {}{chg}", d.name), Some(json!({"event": d.event, "actions": d.actions.iter().map(|a| vs(a, "type")).collect::<Vec<_>>()}))).await;
+    st.events.emit("automation.rule.updated", json!({"id": id, "type": "automation_rule", "actor_id": u.id}));
     js(json!({"ok": true}))
 }
 
-async fn toggle_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path<i64>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+async fn toggle_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     csrf(&h)?; need(&u)?;
     let x = s.load_rule(id).await?;
     let b = body.map(|j| j.0).unwrap_or(json!({}));
@@ -1244,10 +1386,11 @@ async fn toggle_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path<i6
     if enabled { if let Err(m) = s.run_as_user(&x).await { return bad(&format!("{m}. Hãy mở luật, kiểm tra rồi lưu lại để chạy dưới danh nghĩa của bạn.")); } }
     run(&s.db, "UPDATE auto_rules SET enabled = ?, updated_at = ? WHERE id = ?", &[P::I(enabled as i64), P::S(now()), P::I(id)]).await?;
     s.audit(u.id, if enabled { "automation.rule.enable" } else { "automation.rule.disable" }, id, &format!("{} luật tự động: {}", if enabled { "Bật" } else { "Tắt" }, vs(&x, "name")), None).await;
+    st.events.emit("automation.rule.updated", json!({"id": id, "type": "automation_rule", "actor_id": u.id}));
     js(json!({"ok": true, "enabled": enabled}))
 }
 
-async fn duplicate_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn duplicate_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap) -> Out {
     csrf(&h)?; need(&u)?;
     let x = s.load_rule(id).await?;
     // Luật mới chạy dưới danh nghĩa người nhân bản ⇒ kiểm lại từng hành động với quyền của họ; luôn tắt để xem lại
@@ -1258,6 +1401,7 @@ async fn duplicate_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path
         &[P::S(cut(&format!("{} (bản sao)", vs(&x, "name")), 200)), x.get("description").and_then(|d| d.as_str()).map_or(P::N, |d| P::S(d.into())), P::S(vs(&x, "event")), P::S(vs(&x, "conditions")), P::S(json!(actions).to_string()),
           P::I(u.id), x.get("template_key").and_then(|d| d.as_str()).map_or(P::N, |d| P::S(d.into())), P::I(u.id), P::I(u.id), P::S(t.clone()), P::S(t)]).await?;
     s.audit(u.id, "automation.rule.duplicate", nid, &format!("Nhân bản luật tự động: {}", vs(&x, "name")), None).await;
+    st.events.emit("automation.rule.created", json!({"id": nid, "type": "automation_rule", "actor_id": u.id}));
     js(json!({"id": nid}))
 }
 #[allow(non_snake_case)]
@@ -1265,11 +1409,12 @@ fn Self_actions(x: &Value) -> Vec<Value> {
     AutomationService::actions_of(x)
 }
 
-async fn delete_rule(AuthUser(u): AuthUser, Extension(s): Svc, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn delete_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap) -> Out {
     csrf(&h)?; need(&u)?;
     let x = s.load_rule(id).await?;
     run(&s.db, "UPDATE auto_rules SET deleted_at = ?, enabled = 0 WHERE id = ?", &[P::S(now()), P::I(id)]).await?;
     s.audit(u.id, "automation.rule.delete", id, &format!("Xóa luật tự động: {}", vs(&x, "name")), None).await;
+    st.events.emit("automation.rule.deleted", json!({"id": id, "type": "automation_rule", "actor_id": u.id}));
     js(json!({"ok": true}))
 }
 
@@ -1431,6 +1576,20 @@ mod tests {
         assert!(AutomationService::norm_conditions(&json!({"groups": [{"items": [{"field": "a", "op": "contains", "value": " "}]}]})).is_err());
         let ok = AutomationService::norm_conditions(&json!({"groups": [{"items": [{"field": "obj.a", "op": "empty", "source": "object"}]}]})).unwrap();
         assert_eq!(ok["groups"][0]["items"][0]["field"], json!("a"));
+    }
+    #[test]
+    fn hmac_and_due() {
+        // RFC 4231, ca thử 2
+        assert_eq!(hmac_sha256_hex(b"Jefe", b"what do ya want for nothing?"), "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+        assert_eq!(parse_due("2026-05-02 08:00").as_deref(), Some("2026-05-02"));
+        assert_eq!(parse_due("2/5/2026").as_deref(), Some("2026-05-02"));
+        assert_eq!(parse_due("mai"), None);
+    }
+    #[test]
+    fn unsupported_actions() {
+        assert!(AutomationService::unsupported(&json!({"type": "chat"})).is_none());
+        assert!(AutomationService::unsupported(&json!({"type": "workflow"})).is_some());
+        assert!(AutomationService::unsupported(&json!({"type": "webhook", "config": {"url": "https://a.test"}})).is_some());
     }
     #[test]
     fn date_format() {
