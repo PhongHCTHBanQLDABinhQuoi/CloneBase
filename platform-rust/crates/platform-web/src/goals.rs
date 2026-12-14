@@ -3,8 +3,9 @@
 //! Đã port (lõi, có test): khoảng ngày + tên kỳ, tiến độ KR (số/%/có-không/tự động theo việc),
 //! tiến độ mục tiêu (bình quân gia quyền KR + mục tiêu con), lan tiến độ lên mục tiêu cha, hạn check-in,
 //! kiểm quyền 2 lớp (theo cấp + per-object: xem/sửa/check-in/đánh giá), kiểm cây (cha hợp lệ, không vòng).
-//! NỢ (đợt sau): routes HTTP (`/api/goals/*`), ext (khóa kỳ, viewers, review, scoreboard, import/export),
-//! nhắc check-in định kỳ, thông báo/audit, đăng ký thực thể per-object vào main.
+//! Routes HTTP lõi + nhật ký, thông báo, sự kiện A3 (`goal.created|updated|deleted`).
+//! Phần ext (khóa kỳ, viewers, review, scoreboard, import/export, liên kết việc) và nhắc check-in định kỳ
+//! vẫn do Node phục vụ (chung CSDL).
 
 use crate::meetings::{add_days, now_str, today_str};
 use platform_core::{PgPool, User};
@@ -395,28 +396,23 @@ impl GoalService {
     }
 }
 
-/// Gieo quyền `goals.manage` + gán director/hr (theo roleDefaults Node). Idempotent.
+/// Khai báo quyền `goals.manage`. KHÔNG tự gán cho vai trò nào (khớp `roleDefaults` Node đang để trống:
+/// lãnh đạo Ban đã có quyền riêng theo vai trò `director`; ai quản trị phân hệ do quản trị viên gán). Idempotent.
 pub async fn seed_perms(db: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'goals', 'Quản lý toàn bộ mục tiêu/kỳ OKR')")
         .bind(PERM_MANAGE)
         .execute(db)
         .await?;
-    for role in ["director", "hr"] {
-        sqlx::query("INSERT OR IGNORE INTO role_permissions (role_id, perm_code) SELECT r.id, ? FROM roles r WHERE r.code = ?")
-            .bind(PERM_MANAGE)
-            .bind(role)
-            .execute(db)
-            .await?;
-    }
     Ok(())
 }
 
 // ── HTTP: kỳ mục tiêu + meta (đợt 1 của routes) ─────────────────────────────────────────────
 use crate::auth::AuthUser;
 use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, ok, Out};
-use axum::extract::Path;
+use crate::AppState;
+use axum::extract::{FromRef, Path, State};
 use axum::http::HeaderMap;
-use axum::routing::{delete, get, post, put};
+use axum::routing::{get, post, put};
 use axum::{Extension, Json, Router};
 use serde_json::{json, Value};
 
@@ -472,6 +468,46 @@ impl GoalService {
 }
 
 type Svc = Extension<GoalService>;
+
+impl GoalService {
+    /// Nhật ký thao tác (khớp `audit.log` Node). Lỗi ghi nhật ký không làm hỏng request.
+    async fn audit(&self, uid: i64, action: &str, entity: &str, id: i64, summary: String) {
+        if let Err(e) = sqlx::query("INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(uid).bind(action).bind(entity).bind(id).bind(summary).bind(now_str()).execute(&self.db).await
+        {
+            tracing::warn!("goals: ghi nhật ký lỗi: {e}");
+        }
+    }
+    /// Thông báo trong ứng dụng (khớp `notify.send` Node): bỏ người thực hiện, bỏ trùng.
+    async fn notify(&self, ids: &[i64], kind: &str, title: String, body: Option<String>, goal_id: i64, actor: i64) {
+        let uniq: HashSet<i64> = ids.iter().copied().filter(|x| *x > 0 && *x != actor).collect();
+        for to in uniq {
+            if let Err(e) = sqlx::query("INSERT INTO notifications (user_id, type, title, body, link, entity, entity_id, actor_id, is_read, created_at, action) VALUES (?, ?, ?, ?, ?, 'goal', ?, ?, 0, ?, 0)")
+                .bind(to).bind(kind).bind(&title).bind(&body).bind(format!("/goals/{goal_id}")).bind(goal_id).bind(actor).bind(now_str()).execute(&self.db).await
+            {
+                tracing::warn!("goals: ghi thông báo lỗi: {e}");
+            }
+        }
+    }
+    async fn name_of(&self, uid: i64) -> String {
+        sqlx::query_scalar("SELECT full_name FROM users WHERE id = ?").bind(uid).fetch_optional(&self.db).await.ok().flatten().unwrap_or_default()
+    }
+    async fn watchers(&self, goal_id: i64) -> Vec<i64> {
+        sqlx::query_scalar(
+            "SELECT owner_id FROM gl_goals WHERE id = ?1 UNION SELECT created_by FROM gl_goals WHERE id = ?1 AND created_by IS NOT NULL \
+             UNION SELECT owner_id FROM gl_key_results WHERE goal_id = ?1 AND deleted_at IS NULL AND owner_id IS NOT NULL",
+        )
+        .bind(goal_id)
+        .fetch_all(&self.db)
+        .await
+        .unwrap_or_default()
+    }
+}
+
+/// Phát sự kiện sang Node: payload tối thiểu (không kèm tiêu đề — mục tiêu có thể ở phạm vi hạn chế).
+fn emit(st: &AppState, name: &str, goal_id: i64, actor: i64) {
+    st.events.emit(name, json!({ "id": goal_id, "type": "goal", "actor_id": actor }));
+}
 
 async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     let periods = svc.periods().await.map_err(|e| into_resp(db_err(e)))?;
@@ -537,6 +573,7 @@ async fn period_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     )
     .bind(&name).bind(&kind).bind(year).bind(quarter).bind(month).bind(&start).bind(&end).bind(&note).bind(u.id).bind(&now).bind(&now)
     .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    svc.audit(u.id, "goal_period.create", "goal_period", id, format!("Tạo kỳ mục tiêu {name}")).await;
     ok(json!({ "id": id }))
 }
 
@@ -550,20 +587,23 @@ async fn period_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(pid): Pa
     let p = load_period(&svc, pid).await?;
     let (kind, year, quarter, month, name, start, end, note) = period_payload(&b, Some(&p)).map_err(|m| into_resp(bad(m)))?;
     sqlx::query("UPDATE gl_periods SET kind=?, year=?, quarter=?, month=?, name=?, start_date=?, end_date=?, note=?, updated_at=? WHERE id=?")
-        .bind(kind).bind(year).bind(quarter).bind(month).bind(name).bind(start).bind(end).bind(note).bind(now_str()).bind(pid)
+        .bind(kind).bind(year).bind(quarter).bind(month).bind(&name).bind(start).bind(end).bind(note).bind(now_str()).bind(pid)
         .execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    svc.audit(u.id, "goal_period.update", "goal_period", pid, format!("Sửa kỳ mục tiêu {name}")).await;
     ok(json!({ "ok": true }))
 }
 
 async fn period_status(Extension(svc): Svc, AuthUser(u): AuthUser, Path(pid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     require_period_admin(&svc, &u).await?;
-    load_period(&svc, pid).await?;
+    let p = load_period(&svc, pid).await?;
     let st = b.get("status").and_then(|v| v.as_str()).unwrap_or("");
     if st != "open" && st != "closed" {
         return Err(into_resp(bad("Trạng thái không hợp lệ")));
     }
     sqlx::query("UPDATE gl_periods SET status = ?, updated_at = ? WHERE id = ?").bind(st).bind(now_str()).bind(pid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let verb = if st == "closed" { "Đóng" } else { "Mở lại" };
+    svc.audit(u.id, &format!("goal_period.{st}"), "goal_period", pid, format!("{verb} kỳ mục tiêu {}", p.name)).await;
     ok(json!({ "ok": true }))
 }
 
@@ -575,6 +615,7 @@ async fn period_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(pid): Pa
         return Err(into_resp(bad(format!("Kỳ còn {} mục tiêu. Hãy đóng kỳ thay vì xóa.", p.goal_count))));
     }
     sqlx::query("UPDATE gl_periods SET deleted_at = ? WHERE id = ?").bind(now_str()).bind(pid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    svc.audit(u.id, "goal_period.delete", "goal_period", pid, format!("Xóa kỳ mục tiêu {}", p.name)).await;
     ok(json!({ "ok": true }))
 }
 
@@ -690,7 +731,7 @@ fn goal_str(g: &Value, k: &str, d: &str) -> String {
     g[k].as_str().unwrap_or(d).to_string()
 }
 
-async fn goal_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn goal_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let s = |k: &str| b.get(k).and_then(|v| v.as_str()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty());
     let n = |k: &str| b.get(k).and_then(|v| v.as_i64()).filter(|x| *x > 0);
@@ -758,10 +799,20 @@ async fn goal_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
     if let Some(p) = parent {
         svc.recalc_goal(p).await.map_err(|e| into_resp(db_err(e)))?;
     }
+    if owner != u.id {
+        svc.notify(&[owner], "goal.assigned", format!("{} giao mục tiêu cho bạn: {title}", svc.name_of(u.id).await), None, id, u.id).await;
+    }
+    if let Some(p) = parent {
+        if let Some(pg) = svc.get(p).await.map_err(|e| into_resp(db_err(e)))? {
+            svc.notify(&[pg.owner_id], "goal.aligned", format!("Mục tiêu mới căn chỉnh vào \"{}\"", pg.title), Some(title.clone()), id, u.id).await;
+        }
+    }
+    svc.audit(u.id, "goal.create", "goal", id, format!("Tạo mục tiêu {}: {title}", level_name(&level))).await;
+    emit(&st, "goal.created", id, u.id);
     ok(json!({ "id": id }))
 }
 
-async fn goal_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn goal_delete(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     let g = svc.get(id).await.map_err(|e| into_resp(db_err(e)))?.ok_or_else(|| into_resp(not_found("Không tìm thấy mục tiêu")))?;
     if !svc.can_view(&u, &g).await {
@@ -781,6 +832,8 @@ async fn goal_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
     if let Some(p) = g.parent_id {
         svc.recalc_goal(p).await.map_err(|e| into_resp(db_err(e)))?;
     }
+    svc.audit(u.id, "goal.delete", "goal", id, format!("Xóa mục tiêu: {}", g.title)).await;
+    emit(&st, "goal.deleted", id, u.id);
     ok(json!({ "ok": true }))
 }
 
@@ -842,7 +895,7 @@ fn normalize_kr(b: &Value, kind: &str, base: Option<&Kr>) -> Result<(f64, f64, O
     Ok((start, target, unit, cur))
 }
 
-async fn kr_create(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn kr_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let g = svc.load_goal(&u, id).await?;
     if !svc.can_edit(&u, &g).await {
@@ -876,10 +929,15 @@ async fn kr_create(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i6
     .bind(b.get("sort_order").and_then(|v| v.as_i64()).unwrap_or(max + 1)).bind(u.id).bind(&now).bind(&now)
     .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     svc.recalc_kr(kid).await.map_err(|e| into_resp(db_err(e)))?;
+    if owner != u.id {
+        svc.notify(&[owner], "goal.kr", format!("Bạn phụ trách kết quả then chốt: {title}"), Some(format!("Mục tiêu: {}", g.title)), id, u.id).await;
+    }
+    svc.audit(u.id, "goal_kr.create", "goal", id, format!("Thêm KR \"{title}\" cho mục tiêu {}", g.title)).await;
+    emit(&st, "goal.updated", id, u.id);
     ok(json!({ "id": kid }))
 }
 
-async fn kr_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn kr_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (k, g) = svc.load_kr(&u, kid).await?;
     if !svc.can_edit(&u, &g).await {
@@ -921,12 +979,14 @@ async fn kr_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i
     if b.get("auto_tasks").is_some() {
         qb.push(", auto_tasks = ").push_bind(auto as i64);
     }
+    let mut new_owner = None;
     if let Some(o) = b.get("owner_id").and_then(|v| v.as_i64()) {
         if Some(o) != k.owner_id {
             if o <= 0 || !svc.user_active(o).await {
                 return Err(into_resp(bad("Người phụ trách KR không hợp lệ")));
             }
             qb.push(", owner_id = ").push_bind(o);
+            new_owner = Some(o);
         }
     }
     let touches = ["kind", "start_value", "target_value", "unit"].iter().any(|f| b.get(*f).is_some());
@@ -941,18 +1001,26 @@ async fn kr_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i
     qb.push(" WHERE id = ").push_bind(kid);
     qb.build().execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     svc.recalc_kr(kid).await.map_err(|e| into_resp(db_err(e)))?;
+    if let Some(o) = new_owner {
+        let t = b.get("title").and_then(|v| v.as_str()).unwrap_or(&k.title);
+        svc.notify(&[o], "goal.kr", format!("Bạn phụ trách kết quả then chốt: {t}"), Some(format!("Mục tiêu: {}", g.title)), g.id, u.id).await;
+    }
+    svc.audit(u.id, "goal_kr.update", "goal", g.id, format!("Sửa KR \"{}\"", k.title)).await;
+    emit(&st, "goal.updated", g.id, u.id);
     ok(json!({ "ok": true }))
 }
 
-async fn kr_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap) -> Out {
+async fn kr_delete(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    let (_k, g) = svc.load_kr(&u, kid).await?;
+    let (k, g) = svc.load_kr(&u, kid).await?;
     if !svc.can_edit(&u, &g).await {
         return Err(into_resp(forbidden("Bạn không có quyền xóa kết quả then chốt này")));
     }
     svc.assert_unlocked(g.period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
     sqlx::query("UPDATE gl_key_results SET deleted_at = ? WHERE id = ?").bind(now_str()).bind(kid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     svc.recalc_goal(g.id).await.map_err(|e| into_resp(db_err(e)))?;
+    svc.audit(u.id, "goal_kr.delete", "goal", g.id, format!("Xóa KR \"{}\" của mục tiêu {}", k.title, g.title)).await;
+    emit(&st, "goal.updated", g.id, u.id);
     ok(json!({ "ok": true }))
 }
 
@@ -989,6 +1057,7 @@ async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, not
             changes.push((k.clone(), v));
         }
     }
+    let note_short: Option<String> = note.as_deref().map(|n| n.chars().take(150).collect());
     let t = now_str();
     let proxy = g.owner_id != u.id && !svc.is_kr_owner(u, g.id).await;
     let before: f64 = sqlx::query_scalar("SELECT progress FROM gl_goals WHERE id = ?").bind(g.id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
@@ -1008,6 +1077,27 @@ async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, not
     let after: f64 = sqlx::query_scalar("SELECT progress FROM gl_goals WHERE id = ?").bind(g.id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     sqlx::query("UPDATE gl_checkins SET progress_after = ? WHERE id = ?").bind(after).bind(cid).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     sqlx::query("UPDATE gl_goals SET confidence = ?, last_checkin_at = ?, updated_at = ? WHERE id = ?").bind(confidence).bind(&t).bind(&t).bind(g.id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let verb = if proxy { "check-in hộ" } else { "check-in" };
+    let label = match confidence {
+        "on_track" => "Đúng hướng",
+        "at_risk" => "Có rủi ro",
+        _ => "Chệch hướng",
+    };
+    let body = match &note_short {
+        Some(n) => format!("Tiến độ {after}%, mức tự tin: {label}. {n}"),
+        None => format!("Tiến độ {after}%, mức tự tin: {label}"),
+    };
+    let watchers = svc.watchers(g.id).await;
+    svc.notify(&watchers, "goal.checkin", format!("{} {verb} mục tiêu: {}", svc.name_of(u.id).await, g.title), Some(body), g.id, u.id).await;
+    if confidence == "off_track" {
+        if let Some(pid) = g.parent_id {
+            if let Some(p) = svc.get(pid).await.map_err(|e| into_resp(db_err(e)))? {
+                svc.notify(&[p.owner_id], "goal.off_track", format!("Mục tiêu con chệch hướng: {}", g.title), Some(format!("Căn chỉnh vào \"{}\"", p.title)), g.id, u.id).await;
+            }
+        }
+    }
+    let action = if proxy { "goal.checkin_proxy" } else { "goal.checkin" };
+    svc.audit(u.id, action, "goal", g.id, format!("{} mục tiêu {}: {after}%, {label}", if proxy { "Check-in hộ" } else { "Check-in" }, g.title)).await;
     Ok(json!({ "id": cid, "progress": after, "proxy": proxy }))
 }
 
@@ -1018,7 +1108,7 @@ fn parse_confidence(b: &Value) -> Result<String, axum::response::Response> {
     }
 }
 
-async fn goal_checkin(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn goal_checkin(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let g = svc.load_goal(&u, id).await?;
     let conf = parse_confidence(&b)?;
@@ -1028,17 +1118,21 @@ async fn goal_checkin(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path
         _ => return Err(into_resp(bad("Giá trị check-in không hợp lệ"))),
     };
     let note = b.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty());
-    ok(do_checkin(&svc, &u, &g, &conf, note, &values).await?)
+    let out = do_checkin(&svc, &u, &g, &conf, note, &values).await?;
+    emit(&st, "goal.updated", g.id, u.id);
+    ok(out)
 }
 
-async fn kr_checkin(Extension(svc): Svc, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn kr_checkin(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(kid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (k, g) = svc.load_kr(&u, kid).await?;
     let conf = parse_confidence(&b)?;
     let mut m = serde_json::Map::new();
     m.insert(k.id.to_string(), b.get("value").cloned().unwrap_or(Value::Null));
     let note = b.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty());
-    ok(do_checkin(&svc, &u, &g, &conf, note, &m).await?)
+    let out = do_checkin(&svc, &u, &g, &conf, note, &m).await?;
+    emit(&st, "goal.updated", g.id, u.id);
+    ok(out)
 }
 
 // ── Chi tiết + sửa mục tiêu ──────────────────────────────────────────────────────────────────
@@ -1157,13 +1251,13 @@ async fn goal_detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
     let child_count = g["child_count"].as_i64().unwrap_or(0);
     g["perm"] = json!({
         "edit": can_edit && !locked, "checkin": can_checkin, "delete": can_edit && child_count == 0 && !locked, "manage": svc.can_manage(&u),
-        "add_child": !locked && goal.status != "cancelled" && period_open, "create_task": false,
+        "add_child": !locked && goal.status != "cancelled" && period_open, "create_task": u.can("tasks.create"),
         "review": svc.can_review(&u, &goal).await, "proxy_checkin": can_checkin && goal.owner_id != u.id && !svc.is_kr_owner(&u, id).await, "share": can_edit,
     });
     ok(g)
 }
 
-async fn goal_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn goal_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let dbe = |e| into_resp(db_err(e));
     let g = svc.load_goal(&u, id).await?;
@@ -1260,11 +1354,24 @@ async fn goal_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
             svc.recalc_goal(op).await.map_err(dbe)?;
         }
     }
+    if owner != g.owner_id {
+        let t = s("title").unwrap_or_else(|| g.title.clone());
+        svc.notify(&[owner], "goal.assigned", format!("{} giao mục tiêu cho bạn: {t}", svc.name_of(u.id).await), None, id, u.id).await;
+    }
+    let action = match s("status") {
+        Some(v) if v != g.status => format!("goal.{v}"),
+        _ => "goal.update".to_string(),
+    };
+    svc.audit(u.id, &action, "goal", id, format!("Cập nhật mục tiêu: {}", g.title)).await;
+    emit(&st, "goal.updated", id, u.id);
     ok(json!({ "ok": true }))
 }
 
-/// Tuyến đã port của goals (đợt 1: meta + kỳ). Các tuyến còn lại (mục tiêu/KR/check-in/ext) NỢ.
-pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router<S> {
+/// Tuyến lõi của goals; tuyến ext rơi xuống proxy Node.
+pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: GoalService) -> Router<S>
+where
+    AppState: FromRef<S>,
+{
     Router::new()
         .route("/api/goals/meta", get(meta))
         .route("/api/goals/periods", get(periods_list).post(period_create))
@@ -1321,7 +1428,7 @@ mod tests {
     #[tokio::test]
     async fn router_builds_without_conflict() {
         let db = mem().await;
-        let _r: axum::Router<()> = routes_with(GoalService::new(db));
+        let _r: axum::Router<crate::AppState> = routes_with(GoalService::new(db));
     }
 
     async fn mem() -> PgPool {
