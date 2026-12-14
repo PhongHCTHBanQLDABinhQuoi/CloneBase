@@ -32,6 +32,8 @@ mod drive;
 mod chat;
 mod timeoff;
 mod attendance;
+// Lane B (esign): Ký điện tử nội bộ — SqlitePool native, dùng chung bảng `files`/`notifications`.
+mod esign;
 mod automation;
 mod workflow;
 mod kpi;
@@ -218,6 +220,10 @@ async fn main() -> anyhow::Result<()> {
     let timeoff_db = pg.clone();
     let attendance_db = pg.clone();
     let portal_db = pg.clone();
+    let esign_up = std::path::PathBuf::from(
+        std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string()),
+    );
+    let esign_svc = esign::EsignService::new(pg.clone(), esign_up);
 
     if cfg.is_ported("drive") {
         drive::seed_perms(&pg).await?;
@@ -234,6 +240,11 @@ async fn main() -> anyhow::Result<()> {
     }
     if cfg.is_ported("attendance") {
         attendance::seed_perms(&pg).await?;
+    }
+    if cfg.is_ported("esign") {
+        esign::seed_perms(&pg).await?;
+        registry.register("esign_doc", std::sync::Arc::new(esign::EsignDocEntity(esign_svc.clone())));
+        registry.register("esign_signature", std::sync::Arc::new(esign::EsignSigEntity(esign_svc.clone())));
     }
     if cfg.is_ported("automation") {
         automation::seed_perms(&pg).await?;
@@ -342,6 +353,7 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("chat") { app = app.merge(chat::routes_with::<AppState>(chat_svc)); tracing::info!("phân hệ 'chat' BẬT — /api/chat/*"); }
     if cfg.is_ported("timeoff") { app = app.merge(timeoff::routes_with(timeoff_db)); tracing::info!("phân hệ 'timeoff' BẬT — /api/timeoff/*"); }
     if cfg.is_ported("attendance") { app = app.merge(attendance::routes_with(attendance_db)); tracing::info!("phân hệ 'attendance' BẬT — /api/attendance/*"); }
+    if cfg.is_ported("esign") { app = app.merge(esign::routes_with(esign_svc)); tracing::info!("phân hệ 'esign' BẬT — /api/esign/*"); }
     if cfg.is_ported("automation") { app = app.merge(automation::routes_with(automation_svc)); tracing::info!("phân hệ 'automation' BẬT — /api/automation/*"); }
     if cfg.is_ported("workflow") { app = app.merge(workflow::routes()); tracing::info!("phân hệ 'workflow' BẬT — /api/workflow/*"); }
     if cfg.is_ported("kpi") { app = app.merge(kpi::routes_with(kpi_svc)); tracing::info!("phân hệ 'kpi' BẬT — /api/kpi/*"); }
