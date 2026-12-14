@@ -17,5 +17,26 @@ $sc = Join-Path $env:USERPROFILE '.rustup\toolchains\stable-x86_64-pc-windows-gn
 if (Test-Path $sc) { $env:PATH = "$sc;$env:PATH" }
 if (Test-Path $mingw) { $env:PATH = "$mingw;$env:PATH" }
 $cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe'
+
+# --- Frontend (Vue + Vite) if present: build web/dist for Rust to serve at /ui ---
+# Runs when action is 'build' or 'ui'. Safe: skips if no web/ or no npm (does NOT block Rust).
+# '.\build.ps1 ui' = build frontend only.  (ASCII-only strings: PS5.1 reads .ps1 as ANSI.)
+$web = Join-Path $PSScriptRoot 'web'
+$uiOnly = ($args.Count -ge 1 -and $args[0] -eq 'ui')
+$doUi = ($args.Count -ge 1 -and ($args[0] -eq 'build' -or $args[0] -eq 'ui'))
+if ($doUi -and (Test-Path (Join-Path $web 'package.json'))) {
+  if (Get-Command npm -ErrorAction SilentlyContinue) {
+    Push-Location $web
+    try {
+      if (-not (Test-Path (Join-Path $web 'node_modules'))) { & npm ci }
+      & npm run build
+      if ($LASTEXITCODE -ne 0) { Write-Warning "Frontend build failed (exit $LASTEXITCODE) - Rust still builds; /ui may lack dist." }
+    } finally { Pop-Location }
+  } else {
+    Write-Warning "npm not on PATH - skipping frontend build. Install Node LTS then rerun to get /ui."
+  }
+  if ($uiOnly) { exit 0 }
+}
+
 Push-Location $PSScriptRoot
 try { & $cargo @args; exit $LASTEXITCODE } finally { Pop-Location }

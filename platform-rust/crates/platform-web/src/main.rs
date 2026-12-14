@@ -21,6 +21,24 @@ mod proxy;
 mod news;
 mod tasks;
 mod requests;
+// Lane Nền: phân hệ Hồ sơ nhân sự (hrm) — SqlitePool native như news/tasks/requests.
+mod hrm;
+// Lane Nền: phân hệ Văn bản – Văn thư (docs) — NĐ30/2020, SqlitePool native.
+mod docs;
+// ===== Lane Nền GỘP ĐỢT 2: 11 phân hệ port Rust (drive 0015, chat 0016, timeoff 0017,
+// attendance 0018, automation 0020, workflow 0021, kpi 0022, dashboard 0023, portal 0024,
+// onboarding 0025, training 0026). esign (0019) chưa viết → chừa trống số.
+mod drive;
+mod chat;
+mod timeoff;
+mod attendance;
+mod automation;
+mod workflow;
+mod kpi;
+mod dashboard;
+mod portal;
+mod onboarding;
+mod training;
 // Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
 mod meetings;
 mod goals;
@@ -59,6 +77,10 @@ pub struct AppState {
     pub tasks: tasks::TaskService,
     /// A4: service phân hệ Đề xuất (requests) — logic + 4 tầng kiểm quyền.
     pub requests: requests::RequestService,
+    /// Lane Nền: service Văn bản – Văn thư (docs, NĐ30). Handler dùng `st.docs`.
+    pub docs: docs::DocsService,
+    /// Lane Nền GỘP: service Bảng điều hành (dashboard). Handler dùng `st.dashboard`.
+    pub dashboard: dashboard::DashboardService,
 }
 
 #[tokio::main]
@@ -165,6 +187,82 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("assets") { assets::seed_perms(&pg).await?; }
     if cfg.is_ported("delegation") { delegation::seed_perms(&pg).await?; }
 
+    // Lane Nền: Hồ sơ nhân sự (hrm). Gieo quyền + đăng ký thực thể per-object (hợp đồng, hồ sơ) khi BẬT.
+    let hrm_svc = hrm::HrmService::new(pg.clone());
+    if cfg.is_ported("hrm") {
+        hrm::seed_perms(&pg).await?;
+        registry.register("hrm_contract", std::sync::Arc::new(hrm::HrmContractEntity::new(hrm_svc.clone())));
+        registry.register("hrm_profile", std::sync::Arc::new(hrm::HrmProfileEntity::new(hrm_svc.clone())));
+    }
+
+    // Lane Nền: Văn bản – Văn thư (docs). Service luôn dựng (có field AppState); seed + per-object khi BẬT.
+    let docs_svc = docs::DocsService::new(pg.clone());
+    if cfg.is_ported("docs") {
+        docs::seed_perms(&pg).await?;
+        registry.register("doc_incoming", std::sync::Arc::new(docs::DocIncomingEntity::new(docs_svc.clone())));
+        registry.register("doc_outgoing", std::sync::Arc::new(docs::DocOutgoingEntity::new(docs_svc.clone())));
+    }
+
+    // ===== Lane Nền GỘP ĐỢT 2: dựng service + gieo quyền + đăng ký thực thể per-object cho 11 phân hệ.
+    // Service/db dựng TRƯỚC khi `pg` bị move vào state; mount ở khối dưới. Chỉ `dashboard` cần field AppState.
+    let drive_up = std::path::PathBuf::from(
+        std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string()),
+    );
+    let drive_svc = drive::DriveService::new(pg.clone(), drive_up);
+    let chat_svc = chat::ChatService::new(pg.clone());
+    let automation_svc = automation::AutomationService::new(pg.clone());
+    let workflow_svc = workflow::WorkflowService::new(pg.clone());
+    let kpi_svc = kpi::KpiService::new(pg.clone());
+    let dashboard_svc = dashboard::DashboardService::new(pg.clone());
+    let training_svc = training::TrainingService::new(pg.clone());
+    let timeoff_db = pg.clone();
+    let attendance_db = pg.clone();
+    let portal_db = pg.clone();
+
+    if cfg.is_ported("drive") {
+        drive::seed_perms(&pg).await?;
+        registry.register("drive_file", std::sync::Arc::new(drive::DriveEntity::new(drive_svc.clone())));
+    }
+    if cfg.is_ported("chat") {
+        chat::seed_perms(&pg).await?;
+        registry.register("chat_conversation", std::sync::Arc::new(chat::ChatConversationEntity(chat_svc.clone())));
+        registry.register("chat_message", std::sync::Arc::new(chat::ChatMessageEntity(chat_svc.clone())));
+    }
+    if cfg.is_ported("timeoff") {
+        timeoff::seed_perms(&pg).await?;
+        registry.register("timeoff_request", std::sync::Arc::new(timeoff::TimeoffEntity::new(pg.clone())));
+    }
+    if cfg.is_ported("attendance") {
+        attendance::seed_perms(&pg).await?;
+    }
+    if cfg.is_ported("automation") {
+        automation::seed_perms(&pg).await?;
+    }
+    if cfg.is_ported("workflow") {
+        workflow::seed_perms(&pg).await;
+        registry.register("workflow_job", std::sync::Arc::new(workflow::WorkflowJobEntity(workflow_svc.clone())));
+    }
+    if cfg.is_ported("kpi") {
+        kpi::seed_perms(&pg).await?;
+        registry.register("kpi_evaluation", std::sync::Arc::new(kpi::KpiEvaluationEntity(kpi_svc.clone())));
+        registry.register("kpi_violation", std::sync::Arc::new(kpi::KpiViolationEntity(kpi_svc.clone())));
+    }
+    if cfg.is_ported("dashboard") {
+        dashboard::seed_perms(&pg).await?;
+    }
+    if cfg.is_ported("portal") {
+        portal::seed_perms(&pg).await?;
+    }
+    if cfg.is_ported("onboarding") {
+        onboarding::seed_perms(&pg).await?;
+    }
+    if cfg.is_ported("training") {
+        training::seed_perms(&pg).await?;
+        for (n, e) in training::entities(training_svc.clone()) {
+            registry.register(n, e);
+        }
+    }
+
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
     if events.is_enabled() {
@@ -189,6 +287,8 @@ async fn main() -> anyhow::Result<()> {
         news: news_svc,
         tasks: tasks_svc,
         requests: requests_svc,
+        docs: docs_svc,
+        dashboard: dashboard_svc,
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");
@@ -229,6 +329,26 @@ async fn main() -> anyhow::Result<()> {
         app = app.merge(requests::routes());
         tracing::info!("phân hệ 'requests' BẬT — mount route Rust /api/requests/*");
     }
+    if cfg.is_ported("hrm") {
+        app = app.merge(hrm::routes_with(hrm_svc));
+        tracing::info!("phân hệ 'hrm' BẬT — mount route Rust /api/hrm/*");
+    }
+    if cfg.is_ported("docs") {
+        app = app.merge(docs::routes());
+        tracing::info!("phân hệ 'docs' BẬT — mount route Rust /api/docs/*");
+    }
+    // ===== Lane Nền GỘP ĐỢT 2: mount 11 phân hệ (toàn bộ /api/<module>/* do Rust phục vụ).
+    if cfg.is_ported("drive") { app = app.merge(drive::routes_with(drive_svc)); tracing::info!("phân hệ 'drive' BẬT — /api/drive/*"); }
+    if cfg.is_ported("chat") { app = app.merge(chat::routes_with::<AppState>(chat_svc)); tracing::info!("phân hệ 'chat' BẬT — /api/chat/*"); }
+    if cfg.is_ported("timeoff") { app = app.merge(timeoff::routes_with(timeoff_db)); tracing::info!("phân hệ 'timeoff' BẬT — /api/timeoff/*"); }
+    if cfg.is_ported("attendance") { app = app.merge(attendance::routes_with(attendance_db)); tracing::info!("phân hệ 'attendance' BẬT — /api/attendance/*"); }
+    if cfg.is_ported("automation") { app = app.merge(automation::routes_with(automation_svc)); tracing::info!("phân hệ 'automation' BẬT — /api/automation/*"); }
+    if cfg.is_ported("workflow") { app = app.merge(workflow::routes()); tracing::info!("phân hệ 'workflow' BẬT — /api/workflow/*"); }
+    if cfg.is_ported("kpi") { app = app.merge(kpi::routes_with(kpi_svc)); tracing::info!("phân hệ 'kpi' BẬT — /api/kpi/*"); }
+    if cfg.is_ported("dashboard") { app = app.merge(dashboard::routes()); tracing::info!("phân hệ 'dashboard' BẬT — /api/dashboard/*"); }
+    if cfg.is_ported("portal") { app = app.merge(portal::routes_with(portal_db)); tracing::info!("phân hệ 'portal' BẬT — /api/portal/*"); }
+    if cfg.is_ported("onboarding") { app = app.merge(onboarding::routes()); tracing::info!("phân hệ 'onboarding' BẬT — /api/onboarding/*"); }
+    if cfg.is_ported("training") { app = app.merge(training::routes_with(training_svc)); tracing::info!("phân hệ 'training' BẬT — /api/training/*"); }
     // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
     if cfg.is_ported("meetings") {
@@ -268,7 +388,16 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("phân hệ 'booking' BẬT — /api/booking/*");
     }
 
+    // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.
+    // An toàn khi web/dist CHƯA tồn tại (Antigravity chưa build): ServeDir trả 404, KHÔNG panic.
+    // Đổi đường dẫn dist bằng env UI_DIST_DIR nếu cần.
+    let ui_dir = std::env::var("UI_DIST_DIR").unwrap_or_else(|_| "web/dist".to_string());
+    let ui_service = tower_http::services::ServeDir::new(&ui_dir)
+        .fallback(tower_http::services::ServeFile::new(format!("{ui_dir}/index.html")));
+    tracing::info!("giao diện Vue (nếu đã build) phục vụ tại /ui ← {}", ui_dir);
+
     let app = app
+        .nest_service("/ui", ui_service)
         .fallback(proxy::proxy_handler)
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(
