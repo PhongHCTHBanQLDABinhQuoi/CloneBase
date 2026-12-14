@@ -17,24 +17,27 @@
 //! không đóng dấu — response có `stamped: false` và lời cảnh báo. `inspect_pdf` chỉ kiểm `%PDF-`/mã hóa thô sơ,
 //! không đếm trang chính xác (ước lượng bằng đếm `/Type /Page`). CHƯA port: ký hàng loạt, bước "Cấp số, ngày ban
 //! hành" (cần module Văn bản), mẫu hiển thị chữ ký cá nhân, biên bản ký PDF, xác minh QR, nhà cung cấp CA,
-//! SLA nhắc/quá hạn theo lịch (cần scheduler lane Nền), bàn giao người ký (`handover`), sự kiện `esign.completed`.
+//! SLA nhắc/quá hạn theo lịch (cần scheduler lane Nền), bàn giao người ký (`handover`), phát sự kiện đã có (`esign.completed/rejected/voided`).
 
 use crate::auth::AuthUser;
+use crate::events::Events;
 use crate::goals::row_json;
 use crate::meetings::{guard_csrf, now_str, today_str, Out};
 use async_trait::async_trait;
-use axum::extract::{Path, Query};
+use axum::extract::{FromRequestParts, Path, Query};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
-use platform_core::entity::EntityAccess;
+use platform_core::entity::{EntityAccess, EntityRegistry};
 use platform_core::User;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[cfg(test)]
 mod tests;
@@ -47,13 +50,40 @@ const PERM_SETTINGS: &str = "admin.settings.manage";
 pub struct EsignService {
     db: SqlitePool,
     upload_dir: PathBuf,
+    /// Tuần tự hóa mọi thao tác ghi (thay `withLock` của Node): chặn ký song song/bấm đúp tạo hai bản `final`,
+    /// trùng số phiên bản, trùng mã hồ sơ. Một khóa chung là đủ ở quy mô cơ quan.
+    write_lock: Arc<tokio::sync::Mutex<()>>,
 }
 impl EsignService {
     pub fn new(db: SqlitePool, upload_dir: PathBuf) -> Self {
-        Self { db, upload_dir }
+        Self { db, upload_dir, write_lock: Default::default() }
     }
 }
 type Svc = Extension<EsignService>;
+
+/// Phần lõi của AppState mà esign cần: sổ thực thể (kiểm quyền tệp nguồn) và cầu sự kiện A3.
+pub struct Core {
+    pub entities: Arc<EntityRegistry>,
+    pub events: Option<Events>,
+}
+impl FromRequestParts<crate::AppState> for Core {
+    type Rejection = std::convert::Infallible;
+    async fn from_request_parts(_: &mut Parts, st: &crate::AppState) -> Result<Self, Self::Rejection> {
+        Ok(Core { entities: st.entities.clone(), events: Some(st.events.clone()) })
+    }
+}
+impl Core {
+    /// Gọi SAU khi đã ghi CSDL; payload khớp `emit(...)` của Node.
+    fn emit(&self, name: &str, d: &Value, actor: i64, extra: Value) {
+        let Some(ev) = &self.events else { return };
+        let mut p = json!({"id": i_of(d, "id"), "type": "esign_doc", "title": s_of(d, "title"), "actor_id": actor,
+            "code": s_of(d, "code"), "source_type": d.get("source_type"), "source_id": d.get("source_id")});
+        if let (Some(p), Some(x)) = (p.as_object_mut(), extra.as_object()) {
+            p.extend(x.clone());
+        }
+        ev.emit(name, p);
+    }
+}
 type Qs = Query<HashMap<String, String>>;
 
 // ── Truy vấn động, dạng JSON (không macro biên dịch) ─────────────────────────────────────────
@@ -125,6 +155,15 @@ fn lbl(list: &[(&str, &str)], k: &str) -> String {
 }
 fn kv(list: &[(&str, &str)]) -> Value {
     json!(list.iter().map(|(k, v)| (k.to_string(), json!(v))).collect::<serde_json::Map<_, _>>())
+}
+
+/// Loại nguồn được phép trình ký; `doc_outgoing_signed` là tệp đã ký của văn bản đi (quyền theo `doc_outgoing`).
+const FILE_ENTITIES: [&str; 5] = ["request", "workflow_job", "doc_outgoing", "doc_incoming", "doc_outgoing_signed"];
+fn source_of(entity: &str) -> &str {
+    if entity == "doc_outgoing_signed" { "doc_outgoing" } else { entity }
+}
+async fn is_active_user(svc: &EsignService, id: i64) -> DbR<bool> {
+    Ok(qn(&svc.db, "SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(id)]).await? > 0)
 }
 
 // ── PDF (nợ kỹ thuật — xem doc comment đầu file) ─────────────────────────────────────────────
@@ -308,7 +347,7 @@ async fn notify_turn(svc: &EsignService, d: &Value, rows: &[Value], actor: i64) 
     }
 }
 /// Sau mỗi lượt: kích hoạt lượt kế tiếp hoặc hoàn thành (COPY nguyên bytes — xem nợ kỹ thuật đầu file).
-async fn advance(svc: &EsignService, u: &User, doc_id: i64) -> Result<&'static str, Response> {
+async fn advance(svc: &EsignService, core: &Core, u: &User, doc_id: i64) -> Result<&'static str, Response> {
     let rows = svc.signer_rows(doc_id).await.map_err(server_err)?;
     if rows.iter().all(|r| ["signed", "approved"].contains(&s_of(r, "status").as_str())) {
         let d = svc.doc(doc_id).await.map_err(server_err)?.ok_or_else(|| fail(StatusCode::NOT_FOUND, "Không tìm thấy hồ sơ ký"))?;
@@ -322,10 +361,11 @@ async fn advance(svc: &EsignService, u: &User, doc_id: i64) -> Result<&'static s
         qx(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, user_id, created_at) VALUES (?, ?, ?, ?, 'final', ?, ?)",
             &[P::I(doc_id), P::I(ver), P::I(fid), P::S(sha.clone()), P::I(u.id), P::S(t.clone())]).await.map_err(server_err)?;
         qx(&svc.db, "UPDATE esign_docs SET status = 'completed', current_file_id = ?, final_file_id = ?, final_sha256 = ?, completed_at = ?, updated_at = ? WHERE id = ?",
-            &[P::I(fid), P::I(fid), P::S(sha), P::S(t.clone()), P::S(t), P::I(doc_id)]).await.map_err(server_err)?;
+            &[P::I(fid), P::I(fid), P::S(sha.clone()), P::S(t.clone()), P::S(t.clone()), P::I(doc_id)]).await.map_err(server_err)?;
         svc.hist(doc_id, None, "complete", &format!("hoàn thành ký (phiên bản {ver} — CHƯA đóng dấu/trang xác nhận, nợ kỹ thuật)"), None).await.map_err(server_err)?;
         let involved = svc.involved(doc_id).await.map_err(server_err)?;
         svc.notify_doc(&d, &involved, "esign.completed", "Đã hoàn thành ký", &format!("Mã hồ sơ {}", s_of(&d, "code")), Some(u.id)).await;
+        core.emit("esign.completed", &d, u.id, json!({"final_file_id": fid, "final_sha256": sha, "completed_at": t}));
         return Ok("completed");
     }
     let next = activate_next(svc, doc_id).await.map_err(server_err)?;
@@ -523,6 +563,62 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     }))
 }
 
+// ── Tệp PDF nguồn ở module khác / hồ sơ theo nguồn ──────────────────────────────────────────
+async fn source_files(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, Query(q): Qs) -> Out {
+    need_use(&u)?;
+    const SEL: &str = "SELECT f.id, f.original_name, f.size, f.mime, f.created_at, f.entity, f.entity_id, us.full_name AS uploaded_by_name \
+        FROM files f LEFT JOIN users us ON us.id = f.uploaded_by WHERE f.deleted_at IS NULL AND (f.mime = 'application/pdf' OR lower(f.original_name) LIKE '%.pdf')";
+    let rows = if let Some(t) = q.get("source_type").filter(|t| !t.is_empty()) {
+        if !SOURCE_TYPES.iter().any(|(c, _)| c == t) {
+            return Err(fail(StatusCode::BAD_REQUEST, "Loại nguồn không hợp lệ"));
+        }
+        let id = q.get("source_id").and_then(|s| s.parse::<i64>().ok()).filter(|i| *i > 0).ok_or_else(|| fail(StatusCode::BAD_REQUEST, "Thiếu mã mục nguồn"))?;
+        if !core.entities.can_view(&u, t, id).await {
+            return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền xem mục này"));
+        }
+        let alt = if t == "doc_outgoing" { "doc_outgoing_signed" } else { t.as_str() };
+        qa(&svc.db, &format!("{SEL} AND f.entity IN (?, ?) AND f.entity_id = ? ORDER BY f.id DESC"), &[P::S(t.clone()), P::S(alt.into()), P::I(id)]).await.map_err(server_err)?
+    } else {
+        let types: &[&str] = match q.get("group").map(String::as_str) {
+            Some("request") => &["request"],
+            Some("workflow") => &["workflow_job"],
+            Some("docs") => &["doc_outgoing", "doc_incoming", "doc_outgoing_signed"],
+            _ => &FILE_ENTITIES,
+        };
+        let marks = vec!["?"; types.len()].join(",");
+        let ps: Vec<P> = types.iter().map(|t| P::S(t.to_string())).collect();
+        qa(&svc.db, &format!("{SEL} AND f.entity IN ({marks}) ORDER BY f.id DESC LIMIT 400"), &ps).await.map_err(server_err)?
+    };
+    let mut out = vec![];
+    for mut f in rows {
+        let (kind, eid) = (source_of(&s_of(&f, "entity")).to_string(), i_of(&f, "entity_id"));
+        if !core.entities.can_view(&u, &kind, eid).await {
+            continue;
+        }
+        if let Some(o) = f.as_object_mut() {
+            o.insert("source_label".into(), json!(lbl(&SOURCE_TYPES, &kind)));
+            o.insert("source_type".into(), json!(kind));
+            o.insert("source_id".into(), json!(eid));
+        }
+        out.push(f);
+        if out.len() == 60 {
+            break;
+        }
+    }
+    ok(json!(out))
+}
+/// Chỉ trả hồ sơ người dùng được xem (lọc per-object trong `list_where`).
+async fn by_source(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
+    need_use(&u)?;
+    let ok_type = q.get("source_type").is_some_and(|t| SOURCE_TYPES.iter().any(|(c, _)| c == t));
+    if !ok_type || q.get("source_id").and_then(|s| s.parse::<i64>().ok()).is_none_or(|i| i <= 0) {
+        return Err(fail(StatusCode::BAD_REQUEST, "Thiếu nguồn"));
+    }
+    let (wh, ps) = list_where(&svc, &u, &q);
+    let rows = qa(&svc.db, &format!("{LIST_SQL}{wh} ORDER BY d.id DESC LIMIT 50"), &ps).await.map_err(server_err)?;
+    ok(json!(rows.into_iter().map(decorate).collect::<Vec<_>>()))
+}
+
 // ── Xác minh ──────────────────────────────────────────────────────────────────────────────────
 async fn verify_by_code(Extension(svc): Svc, AuthUser(u): AuthUser, Path(code): Path<String>) -> Out {
     need_use(&u)?;
@@ -533,9 +629,10 @@ async fn verify_by_code(Extension(svc): Svc, AuthUser(u): AuthUser, Path(code): 
 }
 
 // ── Tạo hồ sơ trình ký ───────────────────────────────────────────────────────────────────────
-async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
+    let _guard = svc.write_lock.clone().lock_owned().await;
     let title = s_of(&b, "title").trim().to_string();
     if title.is_empty() {
         return Err(fail(StatusCode::BAD_REQUEST, "Vui lòng nhập tiêu đề tài liệu trình ký"));
@@ -545,16 +642,39 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b
     }
     let order = if s_of(&b, "sign_order") == "parallel" { "parallel" } else { "sequential" };
     let file_id = i_of(&b, "file_id");
-    let f = (file_id > 0).then(|| ()).ok_or_else(|| fail(StatusCode::NOT_FOUND, "Không tìm thấy tệp PDF cần trình ký"))?;
-    let _ = f;
-    let f = svc.file_row(file_id).await?;
-    if opt_s(&f, "entity").is_none_or(|e| e.is_empty()) {
-        if i_of(&f, "uploaded_by") != u.id {
-            return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền sử dụng tệp này"));
+    let f = svc.file_row(file_id).await.map_err(|_| fail(StatusCode::NOT_FOUND, "Không tìm thấy tệp PDF cần trình ký"))?;
+
+    // Quyền với tệp & nguồn (module khác) — kiểm per-object qua sổ thực thể, KỂ CẢ admin.
+    let mut src_type = opt_s(&b, "source_type");
+    let mut src_id = src_type.as_ref().map(|_| i_of(&b, "source_id"));
+    if src_type.as_deref().is_some_and(|t| !SOURCE_TYPES.iter().any(|(c, _)| *c == t)) {
+        return Err(fail(StatusCode::BAD_REQUEST, "Nơi ký (nguồn) không hợp lệ"));
+    }
+    if src_id.is_some_and(|i| i <= 0) {
+        return Err(fail(StatusCode::BAD_REQUEST, "Thiếu mã mục nguồn"));
+    }
+    let file_entity = opt_s(&f, "entity");
+    if let Some(ent) = file_entity.as_deref() {
+        if !FILE_ENTITIES.contains(&ent) {
+            return Err(fail(StatusCode::BAD_REQUEST, "Chỉ trình ký tệp PDF tải lên mới hoặc tệp đính kèm của đề xuất, phiếu quy trình, văn bản"));
+        }
+        let (kind, eid) = (source_of(ent), i_of(&f, "entity_id"));
+        if !core.entities.can_view(&u, kind, eid).await {
+            return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền xem tệp này"));
+        }
+        if src_type.as_deref().is_some_and(|t| t != kind || src_id != Some(eid)) {
+            return Err(fail(StatusCode::BAD_REQUEST, "Tệp không thuộc mục nguồn đã chọn"));
+        }
+        src_type = Some(kind.to_string());
+        src_id = Some(eid);
+    } else if i_of(&f, "uploaded_by") != u.id {
+        return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền sử dụng tệp này"));
+    }
+    if let (Some(t), Some(i)) = (&src_type, src_id) {
+        if !core.entities.can_view(&u, t, i).await {
+            return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền xem mục nguồn"));
         }
     }
-    let src_type = opt_s(&f, "entity");
-    let src_id = if src_type.is_some() { Some(i_of(&f, "entity_id")) } else { None };
     let mime = s_of(&f, "mime");
     if mime != "application/pdf" && !s_of(&f, "original_name").to_lowercase().ends_with(".pdf") {
         return Err(fail(StatusCode::BAD_REQUEST, "Chỉ hỗ trợ trình ký tệp PDF"));
@@ -582,6 +702,13 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b
         signers.push((uid, role, if order == "parallel" { 1 } else { i as i64 + 1 }));
     }
     let watchers: Vec<i64> = b.get("watchers").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
+    let mut active_watchers = vec![];
+    for w in watchers {
+        if is_active_user(&svc, w).await.map_err(server_err)? {
+            active_watchers.push(w);
+        }
+    }
+    let watchers = active_watchers;
     let due = opt_s(&b, "due_date").map(|s| if s.len() == 10 { format!("{s} 17:00:00") } else { s });
     if let Some(d) = &due {
         if d.as_str() < now_str().as_str() {
@@ -593,14 +720,14 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b
     let code = next_code(&svc).await.map_err(server_err)?;
     let token = rand_hex(16);
     let mut orig_id = file_id;
-    if src_type.is_some() {
+    if file_entity.is_some() {
         let (nid, _) = svc.save_bytes(u.id, &bytes, &s_of(&f, "original_name"), "application/pdf", None, None).await?;
         orig_id = nid;
     }
     let doc_id = qins(&svc.db, "INSERT INTO esign_docs (code, title, description, sign_order, status, original_file_id, current_file_id, original_sha256, page_count, source_type, source_id, source_file_id, due_date, verify_token, provider, created_by, created_at, updated_at) \
                                 VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'internal', ?, ?, ?)",
         &[P::S(code.clone()), P::S(trunc(&title, 300)), opt_s(&b, "description").map_or(P::S(String::new()), |d| P::S(trunc(&d, 5000))), P::S(order.into()),
-          P::I(orig_id), P::I(orig_id), P::S(sha.clone()), P::I(info.page_count), src_type.clone().map_or(P::S(String::new()), P::S), src_id.map_or(P::I(0), P::I), if src_type.is_some() { P::I(file_id) } else { P::I(0) },
+          P::I(orig_id), P::I(orig_id), P::S(sha.clone()), P::I(info.page_count), src_type.clone().map_or(P::S(String::new()), P::S), src_id.map_or(P::I(0), P::I), if file_entity.is_some() { P::I(file_id) } else { P::I(0) },
           due.clone().map_or(P::S(String::new()), P::S), P::S(token), P::I(u.id), P::S(t.clone()), P::S(t.clone())])
         .await.map_err(server_err)?;
     qx(&svc.db, "UPDATE files SET entity = 'esign_doc', entity_id = ? WHERE id = ?", &[P::I(doc_id), P::I(orig_id)]).await.map_err(server_err)?;
@@ -623,9 +750,10 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b
 }
 
 // ── Thao tác ký ──────────────────────────────────────────────────────────────────────────────
-async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
+    let _guard = svc.write_lock.clone().lock_owned().await;
     let d = load_doc(&svc, &u, id).await?;
     if s_of(&d, "status") != "pending" {
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Hồ sơ ký đang ở trạng thái “{}”, không thể ký", lbl(&STATUS, &s_of(&d, "status")))));
@@ -657,13 +785,14 @@ async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     let role_label = if s_of(&s, "role") == "initial" { "ký nháy" } else { "ký" };
     svc.hist(id, Some(u.id), "sign", &format!("{role_label} (phiên bản {ver}, SHA-256 {}…)", &sha[..16]), None).await.map_err(server_err)?;
     svc.audit(u.id, "esign.sign", Some(id), &format!("Ký điện tử {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
-    let status = advance(&svc, &u, id).await?;
+    let status = advance(&svc, &core, &u, id).await?;
     ok(json!({"ok": true, "version": ver, "sha256": sha, "status": status, "stamped": false,
         "warning": "Đóng dấu chữ ký lên PDF chưa port sang Rust — phiên bản đã ghi nhận nhưng nội dung tệp giữ nguyên bản trước (nợ kỹ thuật)."}))
 }
-async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
+    let _guard = svc.write_lock.clone().lock_owned().await;
     let d = load_doc(&svc, &u, id).await?;
     if s_of(&d, "status") != "pending" {
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Hồ sơ ký đang ở trạng thái “{}”", lbl(&STATUS, &s_of(&d, "status")))));
@@ -686,12 +815,13 @@ async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pa
     qx(&svc.db, "UPDATE esign_docs SET updated_at = ? WHERE id = ?", &[P::S(t), P::I(id)]).await.map_err(server_err)?;
     svc.hist(id, Some(u.id), "approve", "xác nhận đã đọc", None).await.map_err(server_err)?;
     svc.audit(u.id, "esign.approve", Some(id), &format!("Xác nhận tài liệu {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
-    let status = advance(&svc, &u, id).await?;
+    let status = advance(&svc, &core, &u, id).await?;
     ok(json!({"ok": true, "status": status}))
 }
-async fn do_reject(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+async fn do_reject(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
+    let _guard = svc.write_lock.clone().lock_owned().await;
     let d = load_doc(&svc, &u, id).await?;
     if s_of(&d, "status") != "pending" {
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Hồ sơ ký đang ở trạng thái “{}”", lbl(&STATUS, &s_of(&d, "status")))));
@@ -715,11 +845,13 @@ async fn do_reject(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pat
     svc.audit(u.id, "esign.reject", Some(id), &format!("Từ chối ký {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
     let involved = svc.involved(id).await.map_err(server_err)?;
     svc.notify_doc(&d, &involved, "esign.rejected", &format!("{} đã từ chối ký", svc.name_of(u.id).await), &reason, Some(u.id)).await;
+    core.emit("esign.rejected", &d, u.id, json!({}));
     ok(json!({"ok": true}))
 }
-async fn do_void(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
+async fn do_void(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
+    let _guard = svc.write_lock.clone().lock_owned().await;
     let d = load_doc(&svc, &u, id).await?;
     if i_of(&d, "created_by") != u.id && !u.is_admin {
         return Err(fail(StatusCode::FORBIDDEN, "Chỉ người trình ký được thu hồi hồ sơ"));
@@ -738,6 +870,7 @@ async fn do_void(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     svc.audit(u.id, "esign.void", Some(id), &format!("Thu hồi/vô hiệu hồ sơ ký {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
     let involved = svc.involved(id).await.map_err(server_err)?;
     svc.notify_doc(&d, &involved, "esign.voided", &format!("{} đã thu hồi hồ sơ ký", svc.name_of(u.id).await), &reason, Some(u.id)).await;
+    core.emit("esign.voided", &d, u.id, json!({}));
     ok(json!({"ok": true}))
 }
 async fn remind(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Out {
@@ -765,6 +898,13 @@ async fn watchers_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     let mut list: Vec<i64> = b.get("watchers").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
     list.sort_unstable();
     list.dedup();
+    let mut active = vec![];
+    for w in list {
+        if is_active_user(&svc, w).await.map_err(server_err)? {
+            active.push(w);
+        }
+    }
+    let list = active;
     let before = svc.watcher_ids(id).await.map_err(server_err)?;
     qx(&svc.db, "DELETE FROM esign_watchers WHERE doc_id = ?", &[P::I(id)]).await.map_err(server_err)?;
     for w in &list {
@@ -776,9 +916,10 @@ async fn watchers_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     svc.audit(u.id, "esign.watchers", Some(id), &format!("Cập nhật người theo dõi hồ sơ ký {}", s_of(&d, "code"))).await;
     ok(json!({"ok": true}))
 }
-async fn finalize(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Out {
+async fn finalize(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
+    let _guard = svc.write_lock.clone().lock_owned().await;
     let d = load_doc(&svc, &u, id).await?;
     if i_of(&d, "created_by") != u.id && !u.is_admin {
         return Err(fail(StatusCode::FORBIDDEN, "Chỉ người trình ký được thực hiện"));
@@ -790,7 +931,7 @@ async fn finalize(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path
     if !rows.iter().all(|s| ["signed", "approved"].contains(&s_of(s, "status").as_str())) {
         return Err(fail(StatusCode::BAD_REQUEST, "Còn người chưa ký / xác nhận"));
     }
-    let status = advance(&svc, &u, id).await?;
+    let status = advance(&svc, &core, &u, id).await?;
     ok(json!({"ok": true, "status": status}))
 }
 
@@ -876,6 +1017,8 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
         .route("/api/esign/signatures/{sid}", axum::routing::put(sig_update).delete(sig_delete))
         .route("/api/esign/verify/{code}", get(verify_by_code))
         .route("/api/esign/counts", get(counts))
+        .route("/api/esign/source-files", get(source_files))
+        .route("/api/esign/by-source", get(by_source))
         .route("/api/esign", get(list).post(create))
         .route("/api/esign/{id}", get(detail))
         .route("/api/esign/{id}/sign", post(do_sign))
