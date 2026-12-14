@@ -1,0 +1,7 @@
+{
+  "title": "Bảng điều hành",
+  "modules": ["dashboard"],
+  "steps": [
+    { "file": "api-test.js" }
+  ]
+}
