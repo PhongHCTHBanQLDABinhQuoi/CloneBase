@@ -1,0 +1,324 @@
+<template>
+  <div>
+    <PageHeader
+      title="Bảng dữ liệu đa chiều"
+      subtitle="Quản lý sổ theo dõi tùy chỉnh, cột công thức, phân quyền thành viên và biểu mẫu thu thập dữ liệu"
+      badge="tables"
+    >
+      <template #actions>
+        <BaseButton variant="secondary" size="sm" :loading="loading" @click="loadAll">
+          <AppIcon name="refresh" :size="15" />
+          <span>Tải lại</span>
+        </BaseButton>
+        <BaseButton @click="createOpen = true">
+          <AppIcon name="plus" :size="16" />
+          <span>Tạo bảng mới</span>
+        </BaseButton>
+      </template>
+    </PageHeader>
+
+    <div class="stat-grid">
+      <StatTile label="Tổng số bảng" :value="tables.length" icon="table" tone="accent" hint="Đang có quyền truy cập" />
+      <StatTile label="Tổng bản ghi" :value="totalRecords" icon="list" tone="info" hint="Trên tất cả các bảng" />
+      <StatTile label="Biểu mẫu thu thập" :value="totalForms" icon="file" tone="ok" hint="Đang bật nhận dữ liệu" />
+      <StatTile label="Bảng đang chọn" :value="selectedTable ? selectedTable.name : 'Chưa chọn'" icon="eye" tone="warn" hint="Xem dòng dữ liệu" />
+    </div>
+
+    <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục bảng dữ liệu" />
+
+    <template v-if="activeTab === 'records' && selectedTable">
+      <FilterBar v-model="recordSearch" :placeholder="`Tìm bản ghi trong ${selectedTable.name}...`">
+        <BaseButton size="sm" variant="secondary" @click="activeTab = 'tables'">Quay lại danh sách bảng</BaseButton>
+      </FilterBar>
+      <SkeletonBlock v-if="recLoading" :count="4" :height="54" />
+      <EmptyState v-else-if="!filteredRecords.length" icon="table" title="Bảng chưa có bản ghi nào" description="Thêm dữ liệu mới hoặc chọn bảng khác từ danh sách." />
+      <DataTable v-else :columns="recordColumns" :rows="filteredRecords" :clickable="false" />
+    </template>
+
+    <template v-else>
+      <FilterBar v-model="search" placeholder="Tìm tên bảng, mô tả, người phụ trách..." />
+
+      <div v-if="loadError" class="error-banner" role="alert">
+        <span><strong>Không tải được danh sách bảng dữ liệu:</strong> {{ loadError }}</span>
+        <BaseButton variant="secondary" size="sm" @click="loadAll">Thử lại</BaseButton>
+      </div>
+
+      <SkeletonBlock v-else-if="loading" :count="4" :height="58" />
+
+      <EmptyState
+        v-else-if="!filteredTables.length"
+        icon="table"
+        title="Chưa có bảng dữ liệu nào"
+        description="Tạo bảng dữ liệu mới để tổ chức sổ theo dõi chuyên môn."
+      >
+        <template #action>
+          <BaseButton size="sm" @click="createOpen = true">Tạo bảng mới</BaseButton>
+        </template>
+      </EmptyState>
+
+      <DataTable
+        v-else
+        :columns="tableCols"
+        :rows="filteredTables"
+        :selected-key="detail?.id ?? null"
+        @row-click="openDetail"
+      >
+        <template #cell-name="{ row }">
+          <div class="cell-primary">{{ row.name }}</div>
+          <div class="faint cell-sub">{{ row.description || 'Bảng dữ liệu tùy chỉnh' }}</div>
+        </template>
+        <template #cell-my_role="{ value }">
+          <StatusChip :tone="value === 'manager' ? 'accent' : 'done'">{{ roleLabel(value) }}</StatusChip>
+        </template>
+      </DataTable>
+    </template>
+
+    <DetailDrawer :open="drawerOpen" :title="detail?.name || 'Chi tiết bảng dữ liệu'" @close="drawerOpen = false">
+      <template #header>
+        <div>
+          <h3 style="font-size: 16.5px; font-weight: 700; margin: 0">{{ detail?.name || 'Chi tiết bảng dữ liệu' }}</h3>
+          <div v-if="detail" style="display: flex; align-items: center; gap: 8px; margin-top: 6px">
+            <StatusChip :tone="detail.my_role === 'manager' ? 'accent' : 'done'">{{ roleLabel(detail.my_role) }}</StatusChip>
+          </div>
+        </div>
+      </template>
+
+      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
+      <div v-else-if="detail">
+        <div class="kv-list">
+          <div class="kv"><span class="kv-k">Chủ quản</span><span class="kv-v">{{ detail.owner_name || '—' }}</span></div>
+          <div class="kv"><span class="kv-k">Số bản ghi</span><span class="kv-v tabular">{{ detail.record_count ?? 0 }}</span></div>
+          <div class="kv"><span class="kv-k">Số cột</span><span class="kv-v tabular">{{ detail.column_count ?? detail.columns?.length ?? 0 }}</span></div>
+          <div v-if="detail.description" class="kv"><span class="kv-k">Mô tả</span><span class="kv-v">{{ detail.description }}</span></div>
+        </div>
+      </div>
+
+      <template #footer>
+        <BaseButton v-if="detail" size="sm" @click="viewTableRecords(detail)">
+          <AppIcon name="table" :size="15" />
+          <span>Xem dữ liệu bảng</span>
+        </BaseButton>
+      </template>
+    </DetailDrawer>
+
+    <BaseModal :open="createOpen" title="Tạo bảng dữ liệu mới" @close="createOpen = false">
+      <form id="tbl-create-form" @submit.prevent="submitCreate">
+        <div class="field-group">
+          <label for="tb-name">Tên bảng dữ liệu *</label>
+          <NInput v-model:value="form.name" placeholder="VD: Sổ theo dõi hợp đồng tư vấn 2026" :input-props="{ id: 'tb-name', required: true }" />
+        </div>
+        <div class="field-group" style="margin-bottom: 0">
+          <label for="tb-desc">Mô tả cấu trúc</label>
+          <NInput v-model:value="form.description" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Mục đích sử dụng của bảng..." :input-props="{ id: 'tb-desc' }" />
+        </div>
+      </form>
+      <template #footer>
+        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
+        <BaseButton type="submit" form="tbl-create-form" :loading="creating">Tạo bảng</BaseButton>
+      </template>
+    </BaseModal>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import { NInput } from 'naive-ui';
+import { api } from '@/api/client';
+import { useAuthStore } from '@/stores/auth';
+import { useToastStore } from '@/stores/toast';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import DetailDrawer from '@/components/ui/DetailDrawer.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import FilterBar from '@/components/ui/FilterBar.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
+import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
+import StatTile from '@/components/ui/StatTile.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
+import SubNav from '@/components/ui/SubNav.vue';
+
+const auth = useAuthStore();
+const toast = useToastStore();
+
+const activeTab = ref('tables');
+const search = ref('');
+const recordSearch = ref('');
+const loading = ref(false);
+const recLoading = ref(false);
+const loadError = ref('');
+
+const tables = ref([]);
+const selectedTable = ref(null);
+const records = ref([]);
+
+const drawerOpen = ref(false);
+const detailLoading = ref(false);
+const detail = ref(null);
+const createOpen = ref(false);
+const creating = ref(false);
+const form = reactive({ name: '', description: '' });
+
+const navTabs = computed(() => {
+  const tabs = [{ key: 'tables', label: 'Danh sách bảng', count: tables.value.length || null }];
+  if (selectedTable.value) tabs.push({ key: 'records', label: `Dữ liệu: ${selectedTable.value.name}` });
+  return tabs;
+});
+
+const tableCols = [
+  { key: 'name', label: 'Tên bảng dữ liệu' },
+  { key: 'owner_name', label: 'Chủ quản' },
+  { key: 'record_count', label: 'Bản ghi', align: 'right', width: '95px' },
+  { key: 'my_role', label: 'Quyền của tôi' }
+];
+
+const recordColumns = computed(() => {
+  const cols = selectedTable.value?.columns || [];
+  if (!cols.length) return [{ key: 'id', label: 'Mã dòng' }, { key: 'summary', label: 'Dữ liệu' }];
+  return cols.slice(0, 5).map((c) => ({ key: `c_${c.id}`, label: c.name }));
+});
+
+const totalRecords = computed(() => tables.value.reduce((s, t) => s + Number(t.record_count || 0), 0));
+const totalForms = computed(() => tables.value.reduce((s, t) => s + Number(t.form_count || 0), 0));
+
+const filteredTables = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  if (!q) return tables.value;
+  return tables.value.filter((t) => `${t.name || ''} ${t.description || ''} ${t.owner_name || ''}`.toLowerCase().includes(q));
+});
+
+const filteredRecords = computed(() => {
+  const q = recordSearch.value.trim().toLowerCase();
+  if (!q) return records.value;
+  return records.value.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
+});
+
+function roleLabel(r) {
+  return ({ manager: 'Quản lý', editor: 'Biên tập', viewer: 'Xem' })[r] || 'Xem';
+}
+
+function loadSample() {
+  tables.value = [
+    {
+      id: 1,
+      name: 'Sổ theo dõi tiến độ gói thầu 2026 (mẫu)',
+      description: 'Theo dõi giai đoạn, giá trị và đơn vị tư vấn',
+      owner_name: 'Phòng KT-DA',
+      record_count: 2,
+      column_count: 3,
+      form_count: 1,
+      my_role: 'manager',
+      columns: [
+        { id: 1, name: 'Tên gói thầu' },
+        { id: 2, name: 'Đơn vị phụ trách' },
+        { id: 3, name: 'Tình trạng' }
+      ]
+    }
+  ];
+}
+
+async function loadAll() {
+  loadError.value = '';
+  loading.value = true;
+  if (auth.previewMode) {
+    loadSample();
+    loading.value = false;
+    return;
+  }
+  try {
+    const res = await api.get('/api/tables');
+    tables.value = Array.isArray(res) ? res : (res?.tables || res?.items || []);
+  } catch (e) {
+    loadError.value = e?.message || 'Không tải được bảng dữ liệu';
+    tables.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function openDetail(row) {
+  drawerOpen.value = true;
+  if (auth.previewMode) {
+    detail.value = row;
+    return;
+  }
+  detailLoading.value = true;
+  try {
+    detail.value = await api.get(`/api/tables/${row.id}`);
+  } catch {
+    detail.value = row;
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+async function viewTableRecords(tbl) {
+  selectedTable.value = tbl;
+  drawerOpen.value = false;
+  activeTab.value = 'records';
+  if (auth.previewMode) {
+    records.value = [
+      { id: 1, c_1: 'Gói TV-01: Khảo sát địa hình (mẫu)', c_2: 'Phòng KT-DA', c_3: 'Đang triển khai' },
+      { id: 2, c_1: 'Gói XL-02: Cải tạo hệ thống thoát nước (mẫu)', c_2: 'Tổ Giám sát', c_3: 'Hoàn thành' }
+    ];
+    return;
+  }
+  recLoading.value = true;
+  try {
+    const res = await api.get(`/api/tables/${tbl.id}/records`);
+    const list = Array.isArray(res) ? res : (res?.rows || res?.records || res?.items || []);
+    records.value = list.map((r) => {
+      const flat = { id: r.id };
+      const vals = r.values || r.cells || {};
+      if (Array.isArray(vals)) {
+        for (const v of vals) flat[`c_${v.col_id || v.column_id}`] = v.value ?? v.display ?? '—';
+      } else if (vals && typeof vals === 'object') {
+        for (const [k, v] of Object.entries(vals)) flat[`c_${k}`] = v;
+      }
+      return flat;
+    });
+  } catch (e) {
+    toast.push(e?.message || 'Không tải được dữ liệu dòng', 'danger');
+    records.value = [];
+  } finally {
+    recLoading.value = false;
+  }
+}
+
+async function submitCreate() {
+  if (auth.previewMode) {
+    createOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
+    return;
+  }
+  if (!form.name.trim()) return;
+  creating.value = true;
+  try {
+    await api.post('/api/tables', { name: form.name.trim(), description: form.description || undefined });
+    toast.push('Đã tạo bảng dữ liệu mới', 'ok');
+    createOpen.value = false;
+    form.name = '';
+    form.description = '';
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.message || 'Không tạo được bảng', 'danger');
+  } finally {
+    creating.value = false;
+  }
+}
+
+onMounted(loadAll);
+</script>
+
+<style scoped>
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.cell-primary { font-weight: 600; color: var(--ink); }
+.cell-sub { margin-top: 2px; }
+.kv-list { display: flex; flex-direction: column; }
+.kv { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.kv-k { width: 120px; flex-shrink: 0; color: var(--ink-faint); font-weight: 500; }
+.kv-v { flex: 1; color: var(--ink); }
+@media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } }
+</style>
