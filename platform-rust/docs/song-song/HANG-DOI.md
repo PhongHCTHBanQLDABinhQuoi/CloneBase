@@ -27,6 +27,27 @@
 > **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
 > Git, gating CCCD/BHXH/lương chỉ `hrm.manage`, admin `*` KHÔNG tự có, `/people` phải `stripSensitive`.
 >
+> **✅ esign (timeoff backend #2) — lõi XONG, rebase lên `origin/main` mới nhất + push lại `module/esign`
+> (commit `782a29e`, trước đó `20ba76b` cũ chưa qua gộp đợt 2):** `0027_esign.sql` (7 bảng `esign_*`,
+> trạng thái cuối 001_init+002_dot3 Node) + `crates/platform-web/src/esign.rs` (chữ ký của tôi CRUD, tạo
+> hồ sơ trình ký, ký/ký nháy/xác nhận/từ chối/thu hồi/hoàn tất lại, nhắc ký, người theo dõi, danh sách
+> theo hộp vai trò + đếm, chi tiết, xác minh theo mã, báo cáo rút gọn, cấu hình). Kiểm quyền 2 lớp:
+> `esign.use`/`esign.view_all` (per-request) + `EsignDocEntity`/`EsignSigEntity` (per-object: chỉ người
+> trình/người ký/người theo dõi hoặc `view_all`) + `seed_perms`. **Khóa xóa đúng lệnh thường trực #2:**
+> KHÔNG có route xóa hồ sơ/phiên bản (chỉ "thu hồi"), `can_attach` LUÔN `false` kể cả admin. Build-check:
+> tạm wire `main.rs` cục bộ (mod + AppState + registry 2 entity + `routes_with`) để `cargo check` xanh,
+> rồi **revert main.rs** — chỉ `0027_esign.sql`/`esign.rs` thuộc commit, không đụng `main.rs`/`.env`.
+> **[~] NỢ KỸ THUẬT đã ghi rõ trong module (không giả lập):** chưa có thư viện PDF/ảnh trong Rust nên
+> `sign`/`approve`/`finalize` chạy đúng máy trạng thái nhưng COPY NGUYÊN byte tệp cũ, KHÔNG đóng dấu
+> chữ ký thật (`stamped: false` + cảnh báo trong response); `inspect_pdf` chỉ kiểm `%PDF-` thô sơ. Chưa
+> port: ký hàng loạt, cấp số văn bản, mẫu hiển thị chữ ký cá nhân, biên bản ký PDF, xác minh QR, SLA
+> nhắc/quá hạn theo lịch (cần scheduler Nền), bàn giao người ký, sự kiện `esign.completed`.
+> **⚠️ Phát hiện ngoài phạm vi (đã ghi, KHÔNG tự sửa):** `workflow::routes()` thiếu
+> `.layer(Extension(workflow_svc))` → `GET /api/workflow/jobs` luôn 500 — lane `workflow`/Nền xử lý.
+> → **NHẮN NỀN**: gộp nhánh `module/esign`, thêm `esign` vào `PORTED_MODULES`, wire `main.rs` thật
+> (mod esign; AppState.esign; `EsignService::new(pg, upload_dir)`; registry 2 entity; `seed_perms`;
+> `app.merge(esign::routes_with(esign_svc))`) theo đúng mẫu `docs`/`hrm`; kiểm luôn lỗi `workflow` nêu trên.
+>
 > ### → LANE C (Antigravity) — KÍCH HOẠT FRONTEND PHASE 2 STEP 3 (nhân bản 29 module)
 > HCTH đã DUYỆT mẫu Naive UI (timeoff + attendance) → Antigravity dựng NỐT các view Vue còn lại trong
 > `platform-rust/web/` nhánh `frontend/vue-ui`, theo đúng khuôn 2 module mẫu. Chi tiết brief:
