@@ -96,6 +96,10 @@
 > **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
+> `[~ treo: tables — CHƯA đạt GATE]` Build bị hệ thống dừng vì thiếu RAM (14/12). Nhánh `module/tables` đã thêm
+> events + `tests/contract/tables` (CHƯA build, CHƯA chạy test). Tiếp tục: build `platform-web`, rồi từ gốc kho:
+> `node platform-rust/scripts/gate-tables.mjs <gốc kho> <thư mục node_modules> tables`.
+>
 > - [x] **kpi (14/12, nhánh `module/kpi`)** — ngang Node 76/77 tuyến + events; contract `kpi` 56/0, `kpi-goals` 136/0, cổng sạch. Chờ Nền gộp; chi tiết `docs/modules/kpi.md`.
 >
 > ### → LANE C (Antigravity) — PHASE 2 STEP 4 (hoàn thiện 29 view)

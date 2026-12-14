@@ -1,0 +1,7 @@
+{
+  "title": "Bảng dữ liệu (tables) — gate bật cổng Rust",
+  "modules": ["tables"],
+  "steps": [
+    { "file": "../tables-automation/test-tables.js" }
+  ]
+}
