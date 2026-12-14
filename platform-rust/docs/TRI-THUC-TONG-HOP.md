@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-13 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-14 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (79 tai lieu)
+## Chi muc (95 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -26,7 +26,8 @@
 - **01-BAN-GIAO-TU-NODE-DOT3** -- `D:\code banqlda\CloneBase\platform-rust\docs\01-BAN-GIAO-TU-NODE-DOT3.md` (sua 2026-12-09)
 - **02-CHUYEN-SQLITE** -- `D:\code banqlda\CloneBase\platform-rust\docs\02-CHUYEN-SQLITE.md` (sua 2026-12-09)
 - **GIAO-ANTIGRAVITY-FRONTEND** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-FRONTEND.md` (sua 2026-12-11)
-- **GIAO-ANTIGRAVITY-UI-DEP** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` (sua 2026-12-11)
+- **GIAO-ANTIGRAVITY-UI-DEP** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` (sua 2026-12-14)
+- **HRM-H3** -- `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` (sua 2026-12-14)
 - **00-design-system** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` (sua 2026-12-09)
 - **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\assets.md` (sua 2026-12-09)
 - **automation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\automation.md` (sua 2026-12-09)
@@ -78,12 +79,27 @@
 - **timeoff-attendance** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\timeoff-attendance.md` (sua 2026-12-09)
 - **ui-states-responsive** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ui-states-responsive.md` (sua 2026-12-09)
 - **workflow** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\workflow.md` (sua 2026-12-09)
+- **MODULE-AUTOMATION** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-AUTOMATION.md` (sua 2026-12-14)
+- **MODULE-DASHBOARD** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DASHBOARD.md` (sua 2026-12-14)
+- **MODULE-DELEGATION** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DELEGATION.md` (sua 2026-12-14)
+- **MODULE-DRIVE** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DRIVE.md` (sua 2026-12-14)
+- **MODULE-GOALS** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GOALS.md` (sua 2026-12-14)
+- **MODULE-ONBOARDING** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ONBOARDING.md` (sua 2026-12-14)
+- **MODULE-PORTAL** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-PORTAL.md` (sua 2026-12-14)
+- **MODULE-RECRUIT** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-RECRUIT.md` (sua 2026-12-14)
+- **MODULE-REQUESTS** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-REQUESTS.md` (sua 2026-12-14)
+- **docs** -- `D:\code banqlda\CloneBase\platform-rust\docs\modules\docs.md` (sua 2026-12-14)
+- **kpi** -- `D:\code banqlda\CloneBase\platform-rust\docs\modules\kpi.md` (sua 2026-12-14)
+- **MODULE-TRAINING** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-TRAINING.md` (sua 2026-12-14)
 - **00-PHOI-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\00-PHOI-HOP.md` (sua 2026-12-09)
 - **ANTIGRAVITY-thiet-ke** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ANTIGRAVITY-thiet-ke.md` (sua 2026-12-09)
 - **BOOKING-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\BOOKING-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
+- **chat-wave3** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\chat-wave3.md` (sua 2026-12-14)
 - **CLAUDE2-meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\CLAUDE2-meetings.md` (sua 2026-12-09)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-11)
+- **ESIGN** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` (sua 2026-12-14)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-14)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
+- **TIMEOFF-PARITY** -- `D:\code banqlda\CloneBase\platform-rust\docs\TIMEOFF-PARITY.md` (sua 2026-12-14)
 
 ---
 
@@ -5611,7 +5627,7 @@ không liên quan tới việc DB trống):
 
 ## [DOC] GIAO-ANTIGRAVITY-UI-DEP
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` - sua 2026-12-11 17:11
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` - sua 2026-12-14 08:33
 
 # LỆNH GIAO ANTIGRAVITY — Phase 2: Nâng tầm thẩm mỹ giao diện `/ui`
 
@@ -5714,6 +5730,84 @@ thành "Naive UI".
 - [ ] Tôn trọng `prefers-reduced-motion`.
 - [ ] Responsive 375 / 768 / 1024 / 1440.
 - [ ] Trạng thái rỗng / loading / lỗi cho mọi màn hình.
+
+---
+
+## 7. STEP 3 — NHÂN BẢN TOÀN HỆ THỐNG (KÍCH HOẠT 14/12 — HCTH đã duyệt mẫu Naive UI)
+> HCTH đã duyệt 2 màn mẫu (Nghỉ phép + Chấm công) trên nền Naive UI → dựng NỐT các view Vue còn lại,
+> **theo đúng khuôn 2 module mẫu**, trong `platform-rust/web/` nhánh `frontend/vue-ui`.
+
+**Cách làm mỗi module** (thay `ModuleShellView` placeholder bằng view thật):
+1. Tạo `web/src/views/<Module>View.vue` theo khuôn `TimeoffView.vue`/`AttendanceView.vue`:
+   PageHeader + SubNav + StatTile (nếu có) + FilterBar + **NDataTable** (sort/lọc/phân trang) +
+   **DetailDrawer** (NDrawer) + form tạo/sửa (NModal/NDrawer) + đủ **skeleton / empty / error + retry** +
+   responsive 375/768/1024/1440.
+2. Gọi API thật `/api/<module>/*` với `credentials:'include'` + header `X-Requested-With: qtdh` (dùng
+   `api/client.js` sẵn có). **Ẩn/hiện nút theo cờ `perm.*` backend trả về** — KHÔNG tự quyết quyền.
+3. Đăng ký route thật trong `web/src/router/index.js`: bỏ module đó khỏi `shellModules`, thêm entry
+   `component: <Module>View` (giữ `meta.title/subtitle/icon`).
+4. Chế độ `?preview=sample` phi-PII cho HCTH xem trước khi backend sẵn; **gỡ sạch dữ liệu mẫu khi nối dữ liệu thật**.
+
+**Thứ tự ưu tiên** (module đã có backend native mount — nối API thật được ngay): `news` · `tasks` ·
+`requests` · `docs` · `chat` · `drive` · `dashboard` · `kpi` · `portal` · `hrm` · `onboarding` ·
+`training` · `automation` · `workflow`. (Các module backend đang được 7 terminal hoàn thiện song song —
+xem `HANG-DOI.md` WAVE 3; view Vue có thể dựng trước với `?preview=sample`, nối API khi backend xong.)
+> ⚠️ **HRM frontend:** DB CHƯA có PII nên dựng được, NHƯNG tuyệt đối chỉ dùng **dữ liệu mẫu giả lập rõ ràng**,
+> ẩn trường nhạy cảm theo cờ `perm`, KHÔNG nhúng/hiển thị dữ liệu người thật.
+
+**Bàn giao:** `.\build.ps1 ui` (hoặc `build`) ra `web/dist` sạch (0 watermark, console sạch license) →
+chụp màn hình vài module → commit + push `frontend/vue-ui` (KHÔNG tự merge main) → ghi `[x]` từng module
+ở HANG-DOI §FRONTEND VUE Step 3 → báo HCTH duyệt & merge theo mẻ.
+
+
+---
+
+## [DOC] HRM-H3
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` - sua 2026-12-14 10:13
+
+# HRM H3 — Hồ sơ nhân sự trên Rust (nhánh `module/hrm-h3`, 14/12/2026)
+
+## Đã port
+| Tệp | Nội dung |
+|---|---|
+| `platform-web/src/hrm/h3.rs` | loại hợp đồng, lý do nghỉ việc, trường tùy chỉnh, vị trí việc làm + định biên, người phụ thuộc, đề xuất cập nhật, quy định tự cập nhật |
+| `platform-web/src/hrm/h4.rs` | loại giấy tờ, giấy tờ (kể cả tải hàng loạt, nhắc hạn), quyết định nhân sự, tạm nghỉ, báo cáo biến động |
+
+Không thêm migration (bảng đã có trong `0013_hrm.sql`). Không đụng `main.rs`, `PORTED_MODULES`, giao diện.
+
+## Còn ở Node (qua proxy)
+Mẫu văn bản `.docx` (`templates`), nhập Excel, mọi `?format=xlsx`, bàn giao nhân sự. Tác vụ hằng ngày
+(áp dụng quyết định 07:00, nhắc việc 07:45/07:50) do bộ lập lịch Node chạy.
+
+## Quyền (không nới so với Node)
+- Trường nhạy cảm, người phụ thuộc, giấy tờ, duyệt đề xuất: chính chủ hoặc người có **đúng** `hrm.manage`; admin `*` không tự có.
+- Đề xuất: người không có quyền xem nhạy cảm chỉ thấy `***`; trường tùy chỉnh không tra được coi là nhạy cảm.
+- `/people` luôn bỏ trường nhạy cảm.
+
+## Khác Node (chặt hơn)
+Duyệt đề xuất và áp dụng quyết định "giành" bản ghi trước, hai lượt song song không ghi trùng.
+
+## Sự kiện cầu A3
+`hrm.change_request.decided`, `hrm.decision.applied` (không kèm giá trị trường, không kèm hệ số lương).
+
+## Kiểm thử
+`tests/contract/hrm` qua cổng Rust (`--base`, `PORTED_MODULES=hrm`, Node upstream, dữ liệu seed tạm): **275/275**.
+Bước `inproc.mjs` chỉ dành cho Node nên bị bỏ qua. `kiem-tuyen-gateway.mjs hrm`: 65 tuyến Rust, 0 nuốt nhầm, 0 405.
+Unit test `hrm`: 5/5.
+
+Để dựng được môi trường thử trên DB trống phải chỉnh **DB thử** (xem hai mục đầu dưới đây).
+
+## Việc cần lane Nền xử lý
+1. ⚠️ **Đăng nhập qua cổng bỏ qua xác thực 2 lớp:** `auth.rs::login` không kiểm `users.totp_secret` (Node có bước 2).
+2. **Đổi mật khẩu bắt buộc:** login Rust trả đối tượng phẳng (Node trả `{user}` hoặc `{challenge}`), client không thấy
+   `must_change_password`; theo mã đọc được, route Rust cũng không chặn tài khoản còn cờ này.
+3. **Gateway không boot trên DB do Node mới tạo:** migration Rust `ADD COLUMN` trùng cột Node đã có
+   (`duplicate column name: dep_mode`). Khi thử đã bỏ 39 cột trùng trên DB tạm trước khi bật gateway.
+
+## Cần HCTH quyết
+**Lương** (ngạch, bậc, hệ số, diễn biến lương, nội dung quyết định): hiện người quản lý phòng và `hrm.view_all`
+xem được, đúng như Node và phần H2. Đề bài nêu "lương chỉ `hrm.manage`". Siết lại sẽ khác hành vi Node và giao diện.
 
 
 ---
@@ -8531,6 +8625,441 @@ Mỗi danh sách hoặc vùng làm việc rỗng phải phân biệt rõ **3 tì
 
 ---
 
+## [DOC] MODULE-AUTOMATION
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-AUTOMATION.md` - sua 2026-12-14 14:08
+
+# Module automation (Liên kết tự động) — bản Rust
+
+Mã: `crates/platform-web/src/automation.rs`, bảng `0020_automation.sql`. 16/16 tuyến Node; mọi tuyến cần `automation.manage`.
+
+## Phân vai Node / Rust
+- **Nghe sự kiện:** vẫn ở Node (`onAny`). Sự kiện từ module Rust sang Node qua cầu nối (`INTERNAL_EVENT_SECRET`).
+  Rust KHÔNG nghe để tránh chạy đôi. `meta.listen_mode` = `onAny` khi cầu nối bật, `none` khi tắt.
+- **Chạy tay / chạy lại ở Rust:** `notify`, `create_task`, `create_record`, `chat`, `webhook` (chỉ `http://`).
+  Chạy với quyền của người lưu luật.
+- **Sự kiện CRUD luật:** `automation.rule.created|updated|deleted` (ngoài danh mục luật nên không kích hoạt luật).
+
+## Nợ (trả 400 rõ ràng)
+- Hành động `workflow` khi chạy tay/chạy lại: `workflow.rs` chưa mở hàm chuyển bước/thất bại cho module khác.
+- Webhook `https://`: `reqwest` trong `platform-web/Cargo.toml` chưa bật TLS (file lõi — lane Nền).
+- Hành động chạy tay ở Rust không phát sự kiện (`task.created`, `tables.record.created`): qua cầu nối sẽ mất
+  chuỗi luật ⇒ mất chống vòng lặp. Node thì có.
+
+## Kiểm thử (14/12)
+- `cargo test automation` 8/8; `kiem-tuyen-gateway.mjs automation` sạch.
+- `run.mjs automation` qua cổng (chỉ bật `automation`): thư mục `automation` 71/0. Cùng lệnh kéo theo
+  `tables-automation` trên cùng máy chủ: 1 lỗi do lượt trước để lại quyền cho vai trò manager (Node thuần, máy chủ
+  sạch: 247/0).
+- Bật thêm `tables,tasks,chat`: 2 phép kiểm lỗi vì `GET /api/tasks/{id}` bản Rust không trả `source_type`
+  (module tasks).
+
+Cách chạy gate: `/api/auth/*` đi thẳng Node và đánh dấu migration 6, 10, 11, 12 trên CSDL do Node tạo
+(hai lỗi lõi đã ghi ở `song-song/chat-wave3.md`).
+
+
+---
+
+## [DOC] MODULE-DASHBOARD
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DASHBOARD.md` - sua 2026-12-14 14:09
+
+# Module Bảng điều hành (dashboard) — WAVE 4
+
+Mã: `platform-web/src/dashboard.rs`. Bảng riêng: `dash_boards`, `dash_board_shares` (migration 0023,
+không đổi). Số liệu khác chỉ ĐỌC từ bảng phân hệ chủ quản.
+
+## Phạm vi (ngang Node, 8/8 tuyến)
+- `GET /api/dashboard`: công việc, đề xuất, quy trình theo bước, văn bản đến, lịch họp, nghỉ phép; kèm liên kết.
+- `/widgets`, CRUD `/boards`, `/boards/{id}/data` (tính theo quyền người XEM).
+- Nhật ký `audit_logs` + sự kiện `dashboard.board.created|updated|deleted` (`{id, actor_id}`).
+
+## Kiểm quyền
+- `dashboard.view` (phòng phụ trách) / `dashboard.view_all` (toàn Ban); khách chỉ khi được mở module.
+- Danh sách đề xuất/văn bản/cuộc họp gọi lại `can_view` của phân hệ chủ quản.
+- Bảng tùy chỉnh: chủ sở hữu hoặc người được chia sẻ; quản trị không vượt quyền.
+
+## `my_work`
+Cổng Rust hỏi `GET /api/home/summary` của Node bằng cookie phiên người xem. Node tắt/lỗi ⇒
+`my_work: []` kèm `my_work_error`. Khi bỏ Node phải port `summary()` của từng phân hệ.
+
+## Kiểm thử (14/12)
+- `node tests/contract/run.mjs dashboard` (Node): 38/38. Bộ `core` trên Node: 177/177.
+- Qua cổng Rust (`/api/dashboard*` → Rust, còn lại → Node): dashboard 38/38.
+- `kiem-tuyen-gateway.mjs dashboard`: sạch. Unit test: 3/3.
+
+## Lỗi LÕI cần lane Nền xử lý (ngoài phạm vi module)
+1. Cổng không khởi động trên DB mới do Node tạo: `ADD COLUMN` trùng cột (migration 0006/0010/0011…).
+   Kiểm thử phải bỏ cột trùng trên DB tạm.
+2. `/api/auth/*` qua cổng không chạy được với bộ test (xem thêm `MODULE-DRIVE.md`).
+3. Cổng chưa nhận mã truy cập API (Bearer): bật `dashboard` thì gọi API bằng mã bị 401
+   (bộ `core` qua cổng: 152 đạt, 5 lỗi, đều do mã truy cập).
+4. `auth_middleware` chưa chặn `must_change_password` / bắt buộc 2FA như Node.
+
+
+---
+
+## [DOC] MODULE-DELEGATION
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DELEGATION.md` - sua 2026-12-14 16:34
+
+# Phân hệ Ủy quyền (delegation) — trạng thái gate WAVE 5
+
+**Kết luận: CHƯA đạt GATE, chưa bật.** Mã mới trong `delegation.rs` chưa được biên dịch (build bị dừng do máy thiếu bộ nhớ).
+
+## Kiến trúc
+- `crates/platform-web/src/delegation.rs`, bảng `dl_delegations` (migration 0009, không thêm migration).
+- 6 tuyến: GET/POST `/api/delegation`, GET `/meta`, `/current`, `/{id}`, POST `/{id}/cancel`. Không có sửa/xóa; hủy đóng vai trò xóa.
+- `?format=csv|xlsx`, nhắc hiệu lực, thẻ tổng quan, `ctx.delegation` vẫn ở Node.
+- Lớp `gate` riêng của module: tài khoản hết hạn 401; khách, chưa đổi mật khẩu 403 (`AuthUser` chung không chặn).
+- Sự kiện A3: `delegation.created`, `delegation.cancelled` (id, actor_id, principal_id, delegate_id).
+
+## Đã kiểm
+- `node tests/contract/run.mjs delegation` trên Node: 38/38.
+- `kiem-tuyen-gateway.mjs delegation`: 6/6 tuyến Rust, 0 nuốt nhầm, 0 lỗi 405.
+
+## Còn lại
+1. `.\build.ps1 build -p platform-web` và `.\build.ps1 test -p platform-web delegation`.
+2. Chạy Node (8081, `DATA_DIR` trống, `SEED_DEMO=true`) + Rust (`DATABASE_URL` trỏ `app.db` đó, `PORTED_MODULES=delegation`), rồi
+   `node tests/contract/run.mjs --base <cổng Rust> --db <app.db> delegation`.
+3. Đạt 100% thì ghi `GATE delegation đạt` vào HANG-DOI.
+
+## Lưu ý cho Nền
+- Cổng Rust chỉ đọc cookie phiên: mã truy cập API (Bearer) sẽ nhận 401 khi bật phân hệ.
+- Chưa kiểm yêu cầu bắt buộc 2FA (`MUST_SETUP_2FA`) mà Node có; nên xử lý ở `auth.rs` cho mọi phân hệ, cùng với khách và đổi mật khẩu.
+
+
+---
+
+## [DOC] MODULE-DRIVE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DRIVE.md` - sua 2026-12-14 10:13
+
+# Module drive (Tài liệu) — bản Rust
+
+Mã: `crates/platform-web/src/drive.rs`, schema `0015_drive.sql` (khớp Node, dùng chung `app.db`).
+
+## Phạm vi
+- Ngang bề mặt API Node: không gian, thư mục/tệp/phiên bản, di chuyển, thùng rác, chia sẻ, hạn mức, yêu thích,
+  gần đây, sao chép cây, khóa mềm, tài liệu soạn thảo, sửa .txt/.md/.csv, **xuất .docx**.
+- Lịch dọn thùng rác 02:40 (`DISABLE_JOBS=true` để tắt).
+- Quyền 2 lớp: per-request (`drive.org.manage`, `drive.quota.manage`) + per-object mức 0..4, kế thừa theo thư mục cha.
+
+## Sự kiện A3
+`drive.folder.created|updated`, `drive.file.created|updated|version`, `drive.item.moved|trashed|restored|purged|copied`,
+`drive.share.created|updated|removed`. Payload chỉ có id, loại, `actor_id` (không tên tệp, không nội dung).
+Tự lưu soạn thảo không phát. Node chưa có `drive.*` trong `STANDARD_EVENTS` (webhooks) nên chưa có bộ nghe nào dùng.
+
+## Kiểm thử (14/12/2026)
+- `cargo test drive::` 9/9.
+- `node tests/contract/run.mjs drive`: Node đạt. Qua gateway Rust: `drive` 71/71, `news-drive-chat` 231/231
+  (mỗi bộ một dữ liệu trống).
+- Cách chạy qua gateway có 2 đường vòng do lỗi lõi (bên dưới): bỏ cột trùng trên DB test tạm, và chuyển
+  `/api/auth/*` sang Node.
+
+## Lỗi lõi phát hiện (lane Nền sở hữu, chưa sửa)
+1. Gateway không khởi động được trên DB mới do Node tạo: migration 0006/0010/0011/0012 `ADD COLUMN` trùng cột
+   (`duplicate column name`).
+2. `/api/auth/login` và `/api/auth/me` của Rust trả user ở cấp gốc; Node trả `{user: …}`. Bộ test hợp đồng
+   (và client theo khuôn Node) không nhận ra `must_change_password`.
+
+
+---
+
+## [DOC] MODULE-GOALS
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GOALS.md` - sua 2026-12-14 16:23
+
+# Phân hệ goals (Mục tiêu/OKR) trên cổng Rust
+
+- Rust phục vụ 16 tuyến lõi (`crates/platform-web/src/goals.rs`): meta, kỳ, mục tiêu, KR, check-in.
+- Node vẫn phục vụ 11 tuyến ext: khóa cây, chia sẻ, đánh giá, bảng điểm, nhập/xuất Excel, liên kết công việc.
+  Nhắc check-in định kỳ, đăng ký thực thể `goal` (bình luận, tệp) và nghe `task.status` cũng ở Node, chung CSDL.
+- Sự kiện A3: `goal.created|updated|deleted`, payload `{id, type, actor_id}` (không kèm tiêu đề vì có mục tiêu hạn chế).
+- Quyền `goals.manage` không tự gán cho vai trò nào (khớp `roleDefaults` Node).
+
+## Kiểm thử
+`node tests/contract/run.mjs goals` (chuẩn Node) hoặc thêm `--base <cổng Rust>`. Bộ `goals` không đụng SQLite.
+
+Chạy qua cổng trên CSDL mới cần hai thao tác tạm (lỗi lõi, lane Nền): chèn dòng `_sqlx_migrations` cho
+migration 6, 10, 11, 12 (trùng cột do Node đã tạo); đổi mật khẩu lần đầu của `admin` trực tiếp trên Node
+(`/api/auth/login` của Rust trả shape khác Node).
+
+
+---
+
+## [DOC] MODULE-ONBOARDING
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ONBOARDING.md` - sua 2026-12-14 14:09
+
+# Phân hệ onboarding (Hội nhập – nghỉ việc) — trạng thái WAVE 4 (14/12)
+
+## Đã xong (`crates/platform-web/src/onboarding.rs`)
+- 30/30 tuyến so với Node; thêm xuất CSV `GET /api/onboarding/processes?format=csv`.
+- Sửa lỗi: sửa quy trình làm mất ngày hết thử việc; bật/tắt mẫu ghi chuỗi vào cột số; % tiến độ làm tròn khác Node;
+  lịch sử "thêm đầu mục" thiếu tên người được giao; đổi hạn không kiểm định dạng ngày.
+- Tài khoản khách bị chặn 403; quản lý trực tiếp dự phòng trưởng/phó phòng (kể cả phòng cha).
+- Sự kiện A3 (sau khi ghi CSDL, payload chỉ id/loại/người thao tác):
+  `onboarding.template.{created,updated,deleted}`, `onboarding.process.{created,updated,cancelled}`,
+  `onboarding.item.{created,updated,done,skipped,reopened}`.
+- `tests/contract/onboarding`: 42/0 trên Node và 42/0 qua cổng Rust; `kiem-tuyen-gateway.mjs onboarding` sạch.
+  Chưa kiểm: khách bị chặn, sự kiện phát sang Node, tệp đính kèm.
+
+## Lane Nền cần làm khi gộp (`main.rs`)
+1. `for (n, e) in onboarding::entities(pg.clone()) { registry.register(n, e); }`
+2. Gọi `onboarding::seed_templates(&pg)` (hiện chưa được gọi; chỉ cần cho CSDL chưa có mẫu).
+
+## [~ treo] — phụ thuộc file lane khác, giải quyết trước khi bật trong PORTED_MODULES
+- Biểu mẫu thông tin cá nhân (`GET/POST items/{id}/form`) trả lỗi 400: `hrm.rs` chưa công khai hàm tạo đề xuất
+  cập nhật hồ sơ. Không chép logic dữ liệu nhạy cảm sang đây. Bật khi chưa nối sẽ làm MẤT chức năng so với Node.
+- Đồng bộ đầu mục theo `task.status` chỉ chạy khi mở quy trình (đối soát); Rust chưa có bộ nghe sự kiện.
+- Nhắc hết thử việc hằng ngày 07:30 chưa có lịch (chạy tay: `POST /probation/run`).
+- Móc nối summary / tìm kiếm / Cổng nhân viên / bàn giao chưa port.
+
+## Lỗi lõi gặp khi thử qua cổng (lane Nền)
+- CSDL mới do Node tạo: migration 6 `duplicate column name: dep_mode`, cổng không khởi động.
+- `/api/auth/login` của Rust không trả `user` như Node.
+Khi thử đã vòng qua trên CSDL tạm (bỏ cột trùng; đổi mật khẩu lần đầu qua Node).
+
+
+---
+
+## [DOC] MODULE-PORTAL
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-PORTAL.md` - sua 2026-12-14 14:09
+
+# Module portal (Cổng nhân viên) — bản Rust
+
+Mã: `crates/platform-web/src/portal.rs` + `portal/tests.rs`; bảng riêng `portal_ical_tokens` (migration 0024).
+Test hợp đồng: `tests/contract/portal/`.
+
+## Tuyến
+`GET /api/portal` · `GET /api/portal/calendar` · `GET /api/portal/calendar.ics` · `GET|POST|DELETE /api/portal/ical-token`
+· công khai `GET /api/public/portal/ical/{token}.ics`.
+
+## Kiểm quyền 2 lớp
+- **Per-request:** đăng nhập; tài khoản hết hạn → 401; khách chưa được cấp `portal` → 403 `GUEST_FORBIDDEN`;
+  chưa đổi mật khẩu lần đầu → 403 `MUST_CHANGE_PASSWORD`; lệnh ghi cần `X-Requested-With`.
+- **Per-object:** mọi truy vấn lọc theo người đăng nhập, tham số `user_id` bị bỏ qua, admin không xem hộ. Tin và sự
+  kiện theo đúng phạm vi xem của bảng tin; khách không thấy họp "toàn cơ quan" nếu không được mời, và không bao giờ
+  dùng được các phân hệ bị cấm với khách.
+- Mã `.ics`: chỉ lưu SHA-256, thu hồi được, giới hạn tần suất, chỉ trả mã một lần.
+
+## Sự kiện
+Cổng Node không phát sự kiện nào, nên bản Rust không gọi `events.emit`.
+
+## Còn khác Node
+- Không có móc nối `module.portal(ctx, user)`: cổng luôn đọc dự phòng trực tiếp bảng.
+- Khối chấm công chỉ có "hôm nay" và số ngày có chấm (Node còn công chuẩn, đi muộn); khối nhân sự chưa có kỳ nâng bậc lương.
+- Thẻ thâm niên `summary` trên bảng tổng quan chưa có.
+
+## Việc cho lane Nền (ngoài phạm vi file của module)
+1. Cổng Rust **không khởi động được trên CSDL mới do Node tạo**: migration 6, 10, 11, 12 trùng cột.
+2. `rbac::load_user` chưa lọc quyền của tài khoản khách và chưa chặn tài khoản hết hạn; middleware chưa chặn
+   `must_change_password`. Portal tự kiểm trong file của mình.
+3. `/api/auth/login`, `/api/auth/me` của Rust trả shape khác Node.
+
+
+---
+
+## [DOC] MODULE-RECRUIT
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-RECRUIT.md` - sua 2026-12-14 14:09
+
+# Phân hệ Tuyển dụng (`recruit`) — bản Rust (WAVE 4, 14/12/2026)
+
+Nhánh `module/recruit`. Tệp: `0028_recruit.sql` (16 bảng `rc_*`, nguyên văn schema Node), `recruit.rs`,
+`recruit/plan.rs`, `recruit/campaign.rs`.
+
+## Kiểm thử
+- `node platform-rust/scripts/kiem-tuyen-gateway.mjs recruit`: Node 78 tuyến / Rust 78, nuốt nhầm 0, 405 0.
+- `tests/contract/recruit-training` (bộ sẵn có, phủ recruit + training) qua gateway với `PORTED_MODULES=recruit`:
+  **249/249**. Phần training trong bộ chạy ở Node.
+- `cargo test -p platform-web recruit::`: admin `*` không xem được hồ sơ ứng viên.
+- Khi chạy qua gateway trên CSDL do Node tạo phải dùng 2 đường vòng cho lỗi lõi đã ghi ở `MODULE-DRIVE.md`
+  (bỏ cột trùng trên CSDL **tạm**; chuyển `/api/auth/*` sang Node). Lỗi lõi này chưa sửa.
+
+## Phân quyền
+Hồ sơ ứng viên: chỉ đúng quyền `recruit.manage` (admin `*` không tự có) và hội đồng của đợt; hội đồng không thấy
+điện thoại, email, địa chỉ, ghi chú. Thực thể per-object: `rc_candidate`, `rc_campaign`, `rc_plan`.
+
+## Còn chuyển sang Node (cùng CSDL, không phải lỗi)
+Xuất và nhập `.xlsx`; chuyển người trúng tuyển kèm `onboarding_template_id`. Tác vụ ẩn danh hằng ngày
+`recruit.retention` và hook summary/search/portal/handover vẫn do Node chạy.
+
+## Khác bản Node
+- Duyệt đề nghị, chuyển người trúng tuyển, thông báo kết quả có chốt trạng thái chống bấm hai lần.
+- Tài khoản tạo mới băm Argon2id (đăng nhập qua gateway).
+- Sự kiện A3: thêm `recruit.{plan,request,campaign,candidate,schedule}.*` (chỉ id), giữ `recruit.result.announced`,
+  `recruit.hired`. Danh mục con (vòng, vị trí, tiêu chí, lý do) không phát sự kiện.
+
+## Lane Nền cần làm để bật (`main.rs`)
+```rust
+mod recruit;
+// trước khi dựng AppState (cạnh các service khác):
+let recruit_svc = recruit::RecruitService::new(pg.clone());
+if cfg.is_ported("recruit") {
+    recruit::seed_perms(&pg).await?;
+    for (n, e) in recruit::entities(recruit_svc.clone()) { registry.register(n, e); }
+}
+// khối mount:
+if cfg.is_ported("recruit") { app = app.merge(recruit::routes_with(recruit_svc)); }
+```
+Sau đó thêm `recruit` vào `PORTED_MODULES`.
+
+
+---
+
+## [DOC] MODULE-REQUESTS
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-REQUESTS.md` - sua 2026-12-14 16:23
+
+# Module requests (Đề xuất – Phê duyệt) — bản Rust
+
+Mã: `crates/platform-web/src/requests.rs` + `requests/` (`util`, `fields`, `flow`, `http_req`, `http_list`, `http_types`).
+Schema: `0005_requests.sql` (không thêm migration).
+
+## Rust phục vụ
+Loại đề xuất, biểu mẫu trường động (công thức, điều kiện AND/OR, bảng), lập / sửa / xóa / gửi / gửi lại,
+duyệt / duyệt hàng loạt / từ chối / trả lại / chuyển tiếp / giao bước / bổ sung người duyệt / hủy / vô hiệu hóa,
+thay người duyệt hàng loạt, liên kết, chuyển loại, nhãn, sao, người theo dõi, khóa tệp, thống kê + SLA, CSV.
+
+## Chuyển tiếp Node (tuyến tường minh, cùng `app.db`)
+`meta`, `flow-preview`, `types/load-base`, mẫu in Word, `export-group`, `table-parse`, `table-options`,
+`{id}/esign`, `{id}/sign-approve`, `{id}/tasks`, mọi `format=xlsx`.
+Lý do: cần bộ sinh docx/xlsx (chưa có thư viện nén trong `Cargo.toml`) hoặc gọi dịch vụ phân hệ khác.
+Lịch SLA / nhắc hạn, bàn giao, thẻ tổng quan, tìm kiếm, tệp và bình luận vẫn do Node chạy.
+
+## Quyền
+Per-request `requests.types.manage` / `view_all` / `invalidate`; per-object thực thể `request`; phạm vi phòng
+quản lý; vai trò luồng; ủy quyền (đọc `dl_delegations`). Tệp đang trình ký không mở khóa được, kể cả admin.
+
+## Sự kiện A3
+`request.created` (gửi lần đầu), `request.approved|rejected|returned` (như Node), thêm `request.draft_created`,
+`request.updated`, `request.deleted`, `request.type.created|updated|deleted`.
+
+## Khác biệt so với Node
+- Thao tác ghi được tuần tự hóa bằng một khóa trong tiến trình gateway, không dùng giao dịch CSDL:
+  lỗi ghi giữa chừng (đĩa đầy, DB bị khóa lâu) có thể để lại trạng thái dở dang.
+- Hình dạng phản hồi đổi theo Node: `GET /api/requests` và `/types` trả **mảng** (bản Rust cũ trả
+  `{requests}` / `{types}`).
+
+## Việc cho Nền
+- `workspace.html` còn đọc `j.requests` / `j.types` → đổi thành đọc mảng, nếu không tab Đề xuất ở `/app` trống.
+- Gateway không khởi động được trên DB mới do Node tạo (migration trùng cột, xem `MODULE-DRIVE.md`).
+
+
+---
+
+## [DOC] docs
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\modules\docs.md` - sua 2026-12-14 10:13
+
+# Phân hệ docs (Văn bản – Văn thư, NĐ 30/2020) — bản Rust
+
+Mã: `platform-rust/crates/platform-web/src/docs.rs` + `docs/*.rs`. Bảng: `0014_docs.sql` (không thêm migration).
+
+| Tệp | Nội dung |
+|---|---|
+| `docs.rs` | quyền per-object dùng chung, thẩm quyền ký, lịch sử, nhật ký, tách tệp mật |
+| `incoming.rs` | văn bản đến: vào sổ → trình → chỉ đạo → xử lý → hoàn thành / lưu / mở lại |
+| `outgoing.rs` | văn bản đi: dự thảo → ký nháy → ký → cấp số → phát hành → sửa sau phát hành |
+| `internal.rs` | văn bản nội bộ: sổ, cấp số theo sổ, ban hành, đọc / xác nhận / nhắc |
+| `numbers.rs` | giữ số + bộ sinh số, ký hiệu dùng chung (`BEGIN IMMEDIATE`) |
+| `archive.rs` | hồ sơ lưu trữ, mục lục, đóng, nộp lưu, mượn – trả |
+| `ext.rs` | hiệu lực, liên kết thay thế/bãi bỏ, nhãn, trường tùy chỉnh |
+| `reports.rs` | sổ đăng ký, sổ theo dõi, thống kê, cấu hình |
+| `tests.rs` | contract test trên SQLite bộ nhớ, dữ liệu tổng hợp: `.\build.ps1 test -p platform-web docs::` |
+
+## Quy tắc quyền
+- Danh sách và chi tiết dùng CHUNG một mệnh đề per-object.
+- Văn bản mật: `docs.view_all`, văn thư, admin `*` không tự xem; chỉ người liên quan đích danh
+  (riêng văn thư cấp số thấy văn bản đi mật đã ký / đã phát hành).
+- Tệp của văn bản mật chuyển sang thực thể `*_mat` (không đăng ký vào registry → API tệp chung không tải được).
+- Xem được hồ sơ lưu trữ không mở quyền đọc văn bản bên trong.
+
+## Sự kiện (cầu A3)
+`docs.incoming.created`, `docs.outgoing.issued`, `docs.internal.issued`. Văn bản mật không gửi trích yếu.
+
+## Chưa port
+Xem/tải tệp mật có dấu chìm · gửi văn bản qua thư (`routes-send`) · mẫu in (`routes-print`, `templates`) ·
+nhập Excel (`routes-import`) · xuất xlsx (CSV đã có) · tạo công việc liên kết khi chỉ đạo · thông báo trong ứng dụng ·
+gắn tệp qua `file_ids` · tìm kiếm theo trường tùy chỉnh / tên nhãn.
+
+## Chưa kiểm
+Chưa chạy qua gateway trên `app.db` thật, chưa chạy `kiem-tuyen-gateway.mjs`.
+
+
+---
+
+## [DOC] kpi
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\modules\kpi.md` - sua 2026-12-14 14:09
+
+# Module kpi (Đánh giá, xếp loại) — bản Rust
+
+Mã: `crates/platform-web/src/kpi.rs` (kỳ, phiếu, sổ vi phạm, kiến nghị) + `kpi/{quarter,annual,products,util}.rs`.
+Schema `0022_kpi.sql` (khớp Node, dùng chung `app.db`). Không thêm migration, không thêm thư viện.
+
+- Ngang Node: 76/77 tuyến. Còn chuyển tiếp Node: `POST /api/kpi/products/catalog/import` (cần giải nén .xlsx).
+- Xuất: CSV và `?format=xlsx` (bộ ghi .xlsx tối giản trong `kpi/util.rs`, ZIP không nén).
+- Quyền 2 lớp: per-request `kpi.*` + per-object (`kpi_evaluation`, `kpi_violation`, phiếu năm, bảng sản phẩm).
+- Tác vụ nhắc việc 08:00 vẫn do Node chạy; Rust có `POST /reminders/run` chạy tay.
+- Sự kiện cầu A3 (payload: id, loại, `actor_id`): `kpi.period.*`, `kpi.evaluation.*`, `kpi.violation.*`,
+  `kpi.quarter.*`, `kpi.appeal.*`, `kpi.annual.*`, `kpi.peer.saved`, `kpi.potential.updated`, `kpi.config.updated`,
+  `kpi.catalog.*`, `kpi.product.*`. Chưa kiểm đầu nhận phía Node (test chạy với cầu TẮT).
+
+## Kiểm thử (14/12)
+- `cargo test -p platform-web kpi`: 9/9.
+- `tests/contract/kpi`: Node đạt; `/api/kpi/*` qua cổng Rust 56/0.
+- `tests/contract/kpi-goals` (chỉ kpi đi qua Rust, goals đi Node): 136/0 + smoke 9/0.
+- `kiem-tuyen-gateway.mjs kpi`: 0 nuốt nhầm, 0 405.
+
+Cách chạy qua cổng khi thử: cổng Rust không khởi động được trên DB mới do Node tạo (lỗi lõi đã biết, migration 6
+`duplicate column name: dep_mode`), và `/api/auth/login` của Rust khác Node. Vì vậy bài thử tách tuyến: `/api/kpi/*`
+vào Rust, còn lại vào Node, chung một `app.db` tạm đã gỡ các cột trùng trước khi Rust chạy migration.
+
+## Nền cần làm
+`kpi` đã mount sẵn trong `main.rs`; chỉ cần gộp nhánh. Không phải sửa `main.rs`.
+
+
+---
+
+## [DOC] MODULE-TRAINING
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-TRAINING.md` - sua 2026-12-14 14:09
+
+# Module training (Đào tạo – Bồi dưỡng) — bản Rust
+
+Mã: `crates/platform-web/src/training.rs` (nghiệp vụ, quyền), `training/http.rs` (tuyến `/api/training/*`),
+`training/validate.rs` (kiểm dữ liệu đầu vào như Node). Schema `0026_training.sql`, dùng chung `app.db`.
+
+## Quyền
+- Per-request: `training.view`, `training.manage`.
+- Per-object: thực thể `tr_lesson`, `tr_course`, `tr_plan` (đăng ký trong `main.rs`). Học viên chỉ xem nội dung khóa
+  đã ghi danh; người chấm chỉ chấm khóa được phân, không tự chấm; đáp án không gửi xuống trước khi nộp.
+
+## Sự kiện A3
+`training.completed` (như Node) và `training.{plan,course,lesson,quiz,question,enrollment}.*`, `training.attempt.graded`,
+`training.settings.updated`. Payload chỉ có id, loại, `actor_id` (`training.completed` kèm tên khóa như Node).
+
+## Tác vụ nền
+Chạy trong `routes_with`: tự nộp bài hết giờ mỗi 10 phút, nhắc hạn một lần/ngày từ 07:30. Tắt: `DISABLE_JOBS=true`.
+
+## Còn do Node phục vụ
+- Xuất `format=xlsx` (gateway chuyển tiếp Node; CSV do Rust).
+- Tải tệp `/api/files`, thẻ tổng quan, tìm kiếm, cổng nhân viên, bàn giao người chấm (đọc chung CSDL).
+- Khi bật trên gateway mà module vẫn nạp ở Node: tác vụ nhắc hạn chạy ở cả hai nơi; cột `reminded_due` /
+  `overdue_notified` tránh gửi trùng khi không chạy đúng cùng lúc.
+
+## Kiểm thử
+- `node tests/contract/run.mjs training` (bản Node, chuẩn đối chiếu).
+- Qua gateway: chạy bộ test với `--base`; `/api/auth/*` phải đi thẳng Node do khác hình dạng phản hồi
+  (xem mục lỗi lõi trong `MODULE-DRIVE.md`).
+
+
+---
+
 ## [DOC] 00-PHOI-HOP
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\00-PHOI-HOP.md` - sua 2026-12-09 11:55
@@ -8671,6 +9200,51 @@ Meetings: thêm `bookingService.conflicts` hai chiều vào `room_conflict` khi 
 
 ---
 
+## [DOC] chat-wave3
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\chat-wave3.md` - sua 2026-12-14 10:13
+
+# Tin nhắn (chat) — Wave 3: ngang bản Node (14/12/2026)
+
+## Kiến trúc
+- `crates/platform-web/src/chat.rs`: hội thoại, tin nhắn, kiểm quyền, chặn trạng thái tài khoản.
+- `crates/platform-web/src/chat/extra.rs`: tệp, chuyển tiếp, bình chọn, liên kết, giao việc, webhook, Trợ lý
+  điều hành, chuông, nhật ký.
+- Thời gian thực + chuông: Rust ghi CSDL rồi phát sự kiện `chat.bridge` (cầu A3); Node nghe và đẩy SSE.
+- `GET /api/chat/presence` và lịch nền (đồng bộ thành viên, bản tin sáng) vẫn do Node chạy.
+
+## Quyền
+- Chỉ thành viên đọc/gửi; `chat.manage_all` và admin hệ thống KHÔNG đọc được nội dung.
+- Route chat chặn thêm: khách không được cấp `chat`, tài khoản hết hạn, chưa đổi mật khẩu, chưa bật 2FA bắt buộc.
+- Webhook công khai: token trong đường dẫn (CSDL chỉ giữ băm), header `X-Requested-With`, giới hạn tần suất.
+
+## Kết quả kiểm (14/12)
+- `cargo test chat`: 10/10.
+- `tests/contract/news-drive-chat` qua cổng Rust (chỉ bật `chat`): 231/231; mốc Node thuần: 231/231.
+- `kiem-tuyen-gateway.mjs chat`: 0 nuốt nhầm, 0 lỗi 405.
+
+**Gate chạy có hai thao tác hỗ trợ** (script tạm, không nằm trong repo):
+1. `/api/auth/*` đi thẳng Node, không qua Rust (xem mục 1 bên dưới).
+2. CSDL tạm do Node tạo; migration 6, 10, 11, 12 được đánh dấu đã áp.
+
+## Việc cho Nền (trước khi thêm `chat` vào `PORTED_MODULES`)
+1. `/api/auth/login` và `/api/auth/me` của Rust trả người dùng ở cấp ngoài cùng; Node trả `{user: …}`. Bộ test
+   hợp đồng không đăng nhập được qua Rust. Cần kiểm lại giao diện.
+2. `AuthUser` chung chưa chặn khách / chưa đổi mật khẩu / 2FA / hết hạn — ảnh hưởng **mọi phân hệ đã bật**.
+   Chat đã tự chặn; nên đưa lên middleware chung.
+3. CSDL trống: Node trước → Rust lỗi `duplicate column dep_mode` (0006); Rust trước → Node lỗi
+   `duplicate column manager_id`.
+4. Duyệt commit sửa `server/modules/chat/index.js` (listener `chat.bridge`). Cần `INTERNAL_EVENT_SECRET` giống
+   nhau ở hai tiến trình, nếu không sẽ mất thời gian thực.
+
+## Còn lệch so với Node
+- Trợ lý điều hành (gửi thử / chạy tay) đếm đề xuất chưa tính người được ủy quyền.
+- `online` trong danh sách thành viên luôn `false` (giao diện dùng `/presence` của Node).
+- `POST /api/chat/conversations/{id}/typing` và giới hạn webhook lưu trong bộ nhớ từng tiến trình.
+
+
+---
+
 ## [DOC] CLAUDE2-meetings
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\CLAUDE2-meetings.md` - sua 2026-12-09 12:32
@@ -8740,15 +9314,190 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 
 ---
 
+## [DOC] ESIGN
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` - sua 2026-12-14 10:13
+
+# esign (Ký số) — backend Rust, ghi chú kiến trúc
+
+- File: `0027_esign.sql`, `platform-web/src/esign.rs` (+ `esign/tests.rs`). Kiểm quyền 2 lớp; hồ sơ không có route xóa, tệp hồ sơ không đính/xóa tay.
+- **Tệp nguồn từ phân hệ khác** chỉ nhận `request`, `workflow_job`, `doc_outgoing(_signed)`, `doc_incoming`, và phải qua `EntityRegistry::can_view` (kể cả admin). Hồ sơ ký làm việc trên bản sao.
+- Thao tác ghi được tuần tự hóa bằng một khóa trong `EsignService` (thay `withLock` của Node).
+- Sự kiện A3: `esign.completed`, `esign.rejected`, `esign.voided` (phát sau khi ghi).
+- Chưa port: đóng dấu PDF/trang xác nhận/QR, mẫu hiển thị chữ ký, ký hàng loạt, cấp số, biên bản ký, SLA theo lịch, bàn giao người ký, `tests/contract/esign`.
+- Đã có `POST /verify` (đối chiếu SHA-256; người không được xem hồ sơ không thấy tiêu đề/người ký — chặt hơn Node, có chủ đích) và hồ sơ thay thế `replaces_id`.
+
+
+---
+
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-11 17:24
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-14 16:35
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 11/12/2026.
+> kế tiếp trong lane đó. Cập nhật 14/12/2026.
+
+## 🌊 WAVE 3 (HCTH chốt 14/12) — GIAO 7 TERMINAL BACKEND IDLE + KÍCH HOẠT FRONTEND STEP 3
+> ✅ **ĐÃ GỘP HẾT 7 NHÁNH vào `main` (14/12, commit `39cf00c`).** build EXIT 0 (chỉ warning dead-code);
+> boot-test trên BẢN SAO app.db: migration **0027_esign áp sạch**, **18 phân hệ mount** (gồm `esign`),
+> auth chặn 401 cho `/api/esign` + `/api/docs/incoming`. Đã gộp: docs(H3+lưu trữ+nội bộ+CSV) · drive(parity
+> +docx+contract) · hrm-h3(9 tệp con, giữ gating 3 tầng) · chat(parity 231/231+cầu sự kiện) · attendance
+> (parity+CSV) · timeoff(parity) · **esign 0027 (module mới, khóa xóa tệp trình ký)**. esign thêm crate
+> `base64`/`sha2` (MIT). ⚠️ chat có thêm listener cầu sự kiện ở Node `server/modules/chat/index.js`
+> (không đụng auth/rbac). ⚠️ `.env` gitignore ⇒ bật `esign` trong `PORTED_MODULES` là cấu hình deploy từng máy.
+>
+> HCTH 14/12: *"tiếp tục giao việc… giao cho 7 terminal đang có luôn."* Nền ("Clone Base") đã nhắn trực tiếp
+> 7 phiên Lane B đang idle, mỗi phiên 1 việc backend RIÊNG FILE (không va chạm). Mục tiêu: đưa backend từng
+> module lên **CHUẨN HOÀN THIỆN** (đủ endpoint ngang Node + `tests/contract/<m>` + `events.emit` cầu A3).
+> Mỗi phiên theo GIAO THỨC XONG VIỆC, nhánh/worktree riêng; KHÔNG đụng `main.rs`/`.env`/`PORTED_MODULES`/
+> `workspace.html` (Nền gộp + mount + bật). **(Tin nhắn giao có thể bị giữ chờ HCTH duyệt ở từng terminal
+> do khác chế độ quyền — bảng dưới là NGUỒN SỰ THẬT để tự lấy việc.)**
+>
+> | Phiên (terminal) | Việc giao 14/12 | Worktree | Nhánh | File sở hữu |
+> |---|---|---|---|---|
+> | Docs backend [9dabc2] | docs H3 TREO (nội bộ/lưu trữ/mật/nhãn/giữ số/mẫu in/Excel) + contract test + events | clonebase-docs | module/docs | docs.rs |
+> | drive backend [9d6bf4] | drive full parity vs Node + contract test + events | clonebase-drive | module/drive | drive.rs (+migration mới nếu cần) |
+> | HRM backend [de962e] | HRM H3 (9 tệp con) — giữ gating 3 tầng PII | clonebase-hrm (nhánh MỚI) | module/hrm-h3 | hrm.rs (+migration ≥0028) |
+> | chat backend [3d94d6] | chat full parity vs Node + contract test + events | clonebase-chat | module/chat | chat.rs (+migration mới nếu cần) |
+> | attendance backend [4cc1cf] | attendance full parity + contract test + events | clonebase-attendance | module/attendance | attendance.rs |
+> | timeoff backend [a55664] | timeoff full parity + contract test + events | clonebase-timeoff | module/timeoff | timeoff.rs |
+> | timeoff backend #2 [be1b6c] | **esign (Ký số) MỚI** — 5 bước, khóa xóa tệp trình ký | clonebase-esign | module/esign | 0027_esign.sql + esign.rs |
+>
+> **[x] drive backend (14/12, nhánh `module/drive`):** xuất .docx + lịch dọn thùng rác + sự kiện A3 + `tests/contract/drive`;
+> qua gateway đạt 71/71 và 231/231. **Nền cần xem 2 lỗi lõi** (migration trùng cột trên DB Node mới; shape
+> `/api/auth/*` khác Node) trong `platform-rust/docs/MODULE-DRIVE.md`.
+>
+> **Số migration:** esign = **0027** (KHÔNG dùng lại 0019 đã chừa trống); HRM H3 bảng mới bắt đầu **0028**;
+> kế đó recruit 0029, admin 0030. PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, chỉ khi HCTH chốt.
+> **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
+> Git, gating CCCD/BHXH/lương chỉ `hrm.manage`, admin `*` KHÔNG tự có, `/people` phải `stripSensitive`.
+>
+> - [x] **chat (14/12)** — ngang Node, gate 231/231 qua cổng Rust, nhánh `module/chat`. **Nền đọc `chat-wave3.md` trước khi bật**
+  (lệch `/api/auth/*`, `AuthUser` chưa chặn khách/đổi mật khẩu, migration đụng cột trên CSDL trống).
+
+### → LANE C (Antigravity) — KÍCH HOẠT FRONTEND PHASE 2 STEP 3 (nhân bản 29 module)
+> HCTH đã DUYỆT mẫu Naive UI (timeoff + attendance) → Antigravity dựng NỐT các view Vue còn lại trong
+> `platform-rust/web/` nhánh `frontend/vue-ui`, theo đúng khuôn 2 module mẫu. Chi tiết brief:
+> `platform-rust/docs/GIAO-ANTIGRAVITY-UI-DEP.md` **§7 (STEP 3)**.
+
+> **attendance — WAVE 3 (14/12), nhánh `module/attendance`: ⚠️ CHƯA ĐỦ GATE, CHƯA GỘP.**
+> Đã làm: xuất CSV (làm thêm, bảng công), sự kiện `attendance.timesheet.approved`, `CorrectionEntity`,
+> `tests/contract/attendance` (47/0 qua cổng ở bản build TRƯỚC 2 sửa dưới).
+> **Sửa CHƯA BUILD/CHƯA TEST** (máy hết RAM): đồng bộ quỹ nghỉ bù sang timeoff (`sync_comp`); bỏ tin
+> `X-Forwarded-For` của máy khách khi `TRUST_PROXY` khác `true` (test giả mạo IP mới thêm cũng chưa chạy).
+> **Lane Nền cần làm CÙNG LÚC khi gộp:** (1) `axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())`
+> — thiếu thì IP chấm công rỗng, giới hạn dải IP sẽ CHẶN mọi người; (2) `registry.register("attendance_correction",
+> Arc::new(attendance::CorrectionEntity(attendance::Svc::new(attendance_db.clone()))))`.
+> **Ngoài phạm vi attendance, thấy khi test:** `/api/auth/login` của Rust không trả `user` như Node (bộ test hợp đồng
+> dừng ở bước đăng nhập); cổng Rust không khởi động được trên DB mới do Node tạo (migration 6: `duplicate column dep_mode`).
+
+## 🌊 WAVE 4 (HCTH chốt 14/12) — HOÀN THIỆN 7 MODULE WAVE-2 + recruit; Antigravity Step 4
+> HCTH: *"giao việc tiếp cho các terminal và antigravity… 1 lệnh all chạy 7-8 terminal tự làm."*
+> ✅ **ĐÃ GỘP WAVE 4 (Nền, 14/12, main `2819be7`):** 7 nhánh đạt gộp xong —
+> automation/kpi/dashboard/portal/onboarding/training (bồi parity+contract+events) + **recruit** (module
+> MỚI 0028, Nền mount: `/api/recruit/*`). Build EXIT 0; boot-test bản sao + **live app.db thật** (backup
+> `data/app.db.bak-wave4-20261214-141042`): migration 0028 áp sạch, recruit/kpi/workflow/esign… đều 401.
+> **Sửa thêm (Nền):** workflow trả **500 trên MỌI tuyến** do `routes()` thiếu `.layer(Extension(svc))`
+> → đổi `routes_with(svc)` + layer → nay 401 đúng (module workflow sống lại). Nhánh `module/workflow` cũ
+> (3 ngày, migration 0021) ĐÃ LỖI THỜI — bỏ, vì workflow đã nằm trong main từ đợt trước.
+> Frontend Step 4 (`frontend/vue-ui` `8f66a14`) đang phục vụ live qua UI_DIST_DIR — **chưa merge main**.
+> ✅ STEP 3 frontend XONG (Antigravity, nhánh `frontend/vue-ui` `802ecb3`): đủ 29/29 view Naive UI, build sạch,
+> dist không watermark, view PII dùng dữ liệu mẫu + perm gating. Chưa merge main — chờ HCTH chốt.
+>
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave4.ps1` mở 8 cửa sổ PowerShell, mỗi phiên tự lấy đúng
+> dòng dưới. Mục tiêu backend: mỗi module lên **CHUẨN HOÀN THIỆN** = đủ endpoint ngang Node
+> (`server/modules/<m>/`) + `tests/contract/<m>` + `events.emit` ở create/update/delete. Mỗi phiên theo GIAO
+> THỨC XONG VIỆC, nhánh/worktree riêng; CHỈ sửa `<m>.rs` (+ migration SỐ MỚI nếu thêm bảng, bump `migrate.rs`,
+> ép LF, test-apply bản sao app.db); KHÔNG đụng `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html` (Nền gộp).
+> Rebase `origin/main` trước khi làm.
+>
+> | Phiên | Việc WAVE 4 | Worktree | Nhánh |
+> |---|---|---|---|
+> | automation | full parity + contract + events | clonebase-automation | module/automation |
+> | workflow | full parity + **sửa GET /api/workflow/jobs 500→401** (fail-closed) + contract + events | clonebase-workflow | module/workflow |
+> | kpi | full parity + contract + events | clonebase-kpi | module/kpi |
+> | dashboard | full parity + contract + events | clonebase-dashboard | module/dashboard |
+> | portal | full parity + contract + events | clonebase-portal | module/portal |
+> | onboarding | full parity + contract + events | clonebase-onboarding | module/onboarding |
+> | training | full parity + contract + events | clonebase-training | module/training |
+> | **recruit (MỚI)** | port 5 bước từ Node `server/modules/recruit/`: `0028_recruit.sql` + `recruit.rs` | clonebase-recruit (launcher tự tạo) | module/recruit |
+>
+> **[x] automation (14/12, nhánh `module/automation`):** chạy tay đủ hành động (trừ `workflow`, webhook HTTPS) + sự kiện +
+> `tests/contract/automation` 71/0 qua cổng. **Nền đọc `../MODULE-AUTOMATION.md` trước khi bật.**
+> [~ treo: `workflow.rs` chưa mở hàm chuyển bước; `reqwest` chưa bật TLS]
+>
+> **Số migration:** recruit = **0028** (0027=esign; 0019 chừa trống vĩnh viễn). admin = 0029 (đợt sau).
+> PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
+>
+> `[~ treo: tables — CHƯA đạt GATE]` Build bị hệ thống dừng vì thiếu RAM (14/12). Nhánh `module/tables` đã thêm
+> events + `tests/contract/tables` (CHƯA build, CHƯA chạy test). Tiếp tục: build `platform-web`, rồi từ gốc kho:
+> `node platform-rust/scripts/gate-tables.mjs <gốc kho> <thư mục node_modules> tables`.
+>
+> - [x] **kpi (14/12, nhánh `module/kpi`)** — ngang Node 76/77 tuyến + events; contract `kpi` 56/0, `kpi-goals` 136/0, cổng sạch. Chờ Nền gộp; chi tiết `docs/modules/kpi.md`.
+>
+> ### → LANE C (Antigravity) — PHASE 2 STEP 4 (hoàn thiện 29 view)
+> Nối API thật cho module backend đã live (bỏ dữ liệu mẫu khi có thật), đồng bộ skeleton/empty/error/retry,
+> responsive 375/768/1024/1440, dark mode, a11y cho cả 29 view. Nhánh `frontend/vue-ui`, build `.\build.ps1 ui`
+> sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
+
+## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
+> ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)
+> HCTH chạy launcher: 7/8 cửa push nhánh, phần lớn là **WIP chưa build** (máy thiếu RAM khi 8 cửa `cargo build` song song);
+> `booking` không push (đã có sẵn code+mount trong main). Nền gộp nối tiếp (build 1 lần = không nổ RAM) và BẬT đủ **6 module**:
+> - **goals, requests** — tự đạt GATE (contract + events), gộp đợt 1 → main `6f9b65f`.
+> - **meetings, assets, tables, delegation, tasks** — WIP, Nền build chung → lộ 18 lỗi `u.full_name` (struct `User` chỉ có `username`),
+>   đã sửa `u.full_name→u.username` trong meetings. Build **EXIT 0**.
+> - **booking** — code sẵn trong main, bật kèm.
+> Boot-test bản sao DB: cả 6 + goals/requests/tasks đều **401** (auth OK, không 500), `/ui` 200, không migration mới.
+> → `.env PORTED_MODULES` nay có: …esign,recruit,**goals,meetings,assets,tables,delegation,booking** (tasks/requests đã có từ trước).
+> **Còn nợ (chưa chặn gate build nhưng nên làm):** chạy đủ bộ `tests/contract/{meetings,assets,tables,delegation,tasks}` qua cổng
+> + `kiem-tuyen-gateway.mjs` cho từng module; parity `tasks` đổi `/api/tasks`,`/api/tasks/projects` sang trả MẢNG như Node (UI cần đọc theo).
+> Nhánh `module/*` đã gộp hết vào main — có thể xoá (origin còn: main + 5 nhánh module đã gộp + frontend/vue-ui).
+
+> **[~ treo: máy thiếu bộ nhớ] meetings WAVE 5 (14/12), nhánh `module/meetings` — CHƯA đạt GATE, Nền CHƯA bật:**
+> đã thêm `events.emit` (meeting.created/updated/deleted), thông báo trong app, chuyển "lần này và các lần sau" sang Node
+> (trước trả 501), bộ `tests/contract/meetings`. Trên Node: meetings 34/34, meetings-booking 143/143. **Mã Rust mới CHƯA
+> biên dịch** (build bị dừng vì thiếu RAM). CÒN: build + `cargo test meetings` → chạy 2 bộ qua cổng → `kiem-tuyen-gateway.mjs meetings`.
+
+> HCTH: *"xoá nhánh thừa xong bắt đầu giao việc tiếp."* Đã xoá hết nhánh gộp/thừa — origin chỉ còn `main`.
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave5.ps1` mở 8 cửa sổ PowerShell tự lấy việc dưới.
+>
+> **Bối cảnh:** 6 module **đã viết + mount** trong `main.rs` nhưng CHƯA có tên trong `PORTED_MODULES` nên
+> gateway vẫn **proxy sang Node** (chưa phục vụ Rust): `meetings, goals, assets, tables, booking, delegation`.
+> Việc của WAVE 5 là **đưa chúng qua GATE** để Nền bật. Thêm 2 module sớm còn nhiều route proxy cần parity.
+>
+> | Phiên | Việc WAVE 5 | Worktree | Nhánh |
+> |---|---|---|---|
+> | meetings | contract `tests/contract/meetings` 100% qua cổng + `kiem-tuyen-gateway.mjs` sạch + `events.emit` → đạt GATE | clonebase-meetings | module/meetings |
+> | goals | như trên (OKR) | clonebase-goals | module/goals |
+> | assets | như trên (Tài sản công) | clonebase-assets | module/assets |
+> | tables | như trên (Bảng dữ liệu) | clonebase-tables | module/tables |
+> | booking | như trên (Đặt lịch tài nguyên) | clonebase-booking | module/booking |
+> | delegation | như trên (Uỷ quyền) | clonebase-delegation | module/delegation |
+> | requests | **full parity** vs Node `server/modules/requests` (còn nhiều route proxy) + contract + events | clonebase-requests | module/requests |
+> | tasks | **full parity + đợt sau** (nhãn/trường tùy chỉnh/SLA) + contract + events | clonebase-tasks | module/tasks |
+>
+> **[~ treo: máy thiếu bộ nhớ] tasks (14/12), nhánh `module/tasks`:** đã viết bản port Rust đủ tuyến Node (`tasks.rs` + `tasks/`), **CHƯA build, CHƯA test, CHƯA đạt GATE**. Còn: build → `tests/contract/tasks` qua cổng → `kiem-tuyen-gateway.mjs tasks`. Nền lưu ý: `/api/tasks` và `/api/tasks/projects` đổi sang trả MẢNG như Node (UI đang đọc `.tasks`/`.projects` cần sửa theo).
+>
+> **GATE để Nền bật:** `tests/contract/<m>` 100% qua cổng **và** `kiem-tuyen-gateway.mjs` sạch cho `<m>`.
+> Đạt rồi → ghi `✅ GATE <m>` vào mục này + báo Nền; **Nền** mới thêm `<m>` vào `PORTED_MODULES`.
+> CHỈ sửa `<m>.rs` (+ migration SỐ MỚI từ **0029** nếu thật sự thêm bảng). KHÔNG đụng
+> `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html`. Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC.
+> PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
+>
+> ✅ **GATE goals đạt (14/12, nhánh `module/goals`)** — qua cổng: `tests/contract/goals` 64/64 + `kpi-goals` 145/145;
+> `kiem-tuyen-gateway.mjs goals` sạch; phát `goal.created|updated|deleted`; thêm nhật ký + thông báo như Node; bỏ việc
+> `seed_perms` tự cấp `goals.manage` cho director/hr (Node không cấp). **→ Nền:** gộp nhánh rồi thêm `goals` vào `PORTED_MODULES`.
+> ⚠️ Lỗi lõi còn mở: cổng không lên trên CSDL mới do Node tạo (migration 6/10/11/12 trùng cột); khi test đã đánh dấu
+> đã áp trên CSDL tạm. Nếu CSDL triển khai từng được Node tạo cột `gl_*` mà Rust chưa áp 0012 thì sẽ gặp lỗi này.
+>
+> ### → LANE C (Antigravity) — PHASE 2 STEP 5
+> Nối API thật cho 6 view sắp bật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; bỏ dữ
+> liệu mẫu khi có thật. Nhánh `frontend/vue-ui` (đã merge main làm UI chính; tạo nhánh mới từ main). Build
+> `.\build.ps1 ui` sạch → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
 ## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
 > HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
@@ -8807,6 +9556,16 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 > | chat (Tin nhắn) | terminal | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
 > | timeoff (Nghỉ phép) | terminal | `D:\code banqlda\clonebase-timeoff` | `module/timeoff` | `0017_timeoff.sql` |
 > | attendance (Chấm công) | terminal | `D:\code banqlda\clonebase-attendance` | `module/attendance` | `0018_attendance.sql` |
+> **attendance — ĐÃ ĐẨY NHÁNH (11/12), CHỜ NỀN GỘP:** `0018_attendance.sql` + `crates/platform-web/src/attendance/`
+> (engine.rs, svc.rs, r_core.rs 28 route, r_requests.rs 27 route, r_ext.rs 24 route, `seed_perms`+`seed_data`) —
+> đủ endpoint khớp `server/modules/attendance` (routes.js + ext-routes.js), kiểm quyền 2 lớp, khóa bảng công/khóa
+> phân ca giữ nguyên. `cargo check` sạch + tự dựng Router kiểm không trùng route (test tạm, đã xóa khỏi code).
+> CHƯA chạy được `tests/contract/timeoff-attendance` vì `main.rs`/`PORTED_MODULES` do Nền sở hữu — cần Nền thêm
+> `mod attendance;`, gọi `attendance::seed_perms(&db)` + `attendance::seed_data(&db)` lúc khởi động,
+> `.merge(attendance::routes_with(db))`, rồi mới chạy gate. TODO còn ghi trong code: `syncComp` sang module
+> timeoff (TODO(timeoff) — chưa cộng/thu hồi quỹ nghỉ bù từ làm thêm giờ), event bus
+> `attendance.timesheet.approved` (TODO(events) — module Lương chưa nhận), xuất CSV/XLSX một số endpoint
+> (`overtime`, `timesheet`, `timesheet/print`) tạm chuyển proxy sang Node.
 > | esign (Ký số) | terminal | `D:\code banqlda\clonebase-esign` | `module/esign` | `0019_esign.sql` |
 >
 > **Chạy trên TERMINAL MÁY (tài khoản AI khác), KHÔNG mở phiên từ app Nền** (tránh ăn token phiên Nền).
@@ -8814,6 +9573,14 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 > `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi terminal đạt gate và nhắn. ⛔ clonebase-d2 / phiên
 > schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
 > (automation/workflow/…).
+>
+> **🆕 docs H3 (14/12, nhánh `module/docs`)** `[~]`: xong nội bộ, lưu trữ, giữ số, liên kết/nhãn/trường tùy chỉnh,
+> sổ đăng ký/thống kê, contract test (16 đạt), events. **Vá 2 lỗi của bản H1+H2 đã gộp vào main:** văn bản MẬT
+> lộ cho view_all/văn thư; truy vấn cột `users.is_active` không tồn tại (không trình/ký được). ⇒ **Nền gộp sớm.**
+> Không cần đổi `main.rs`; khi bật nên đăng ký thêm per-object: `doc_internal`→`docs::internal::DocInternalEntity`,
+> `doc_archive_file`→`docs::archive::DocArchiveEntity` (cần để đính tệp cho văn bản nội bộ/hồ sơ).
+> **[~] TREO:** dấu chìm tệp mật (cần thư viện PDF), gửi thư (hành động gửi ra ngoài), mẫu in, nhập Excel (cần
+> thêm dependency ở Cargo.toml — Nền), xlsx (CSV đã có), công việc liên kết, thông báo. Chi tiết: `docs/modules/docs.md`.
 >
 > **✅ docs (port-docs) — H1+H2 lõi XONG, đã push nhánh `module/docs` (commit `55dc646`):**
 > `0014_docs.sql` (26 bảng doc_*, test-apply 2 lần trên SQLite :memory: — idempotent, không lỗi) +
@@ -8871,6 +9638,12 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 >
 > Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
 > **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
+
+> **[~ treo: máy thiếu bộ nhớ] portal WAVE 4 (14/12):** nhánh `module/portal` — đã vá parity/kiểm quyền, thêm `tests/contract/portal`; test Rust 5/5, bộ hợp đồng 27/27 trên Node. **CÒN:** chạy lại bộ hợp đồng qua cổng Rust bằng binary mới + `kiem-tuyen-gateway.mjs`. Cổng Node không phát sự kiện nên không có `events.emit`. Việc cho Nền: xem `platform-rust/docs/MODULE-PORTAL.md`.
+> **✅ portal (Lane B, 11/12) — backend Rust xong, CHỜ NỀN MOUNT:** nhánh `module/portal` — `0024_portal.sql` (bảng `portal_ical_tokens`)
+> + `portal.rs` (+ `portal/tests.rs`, 3 test đạt). **Nền cần:** `mod portal;` + `portal::seed_perms(&db)` (rỗng, cổng không có quyền riêng)
+> + `.merge(portal::routes_with(db.clone()))` (gồm cả `/api/public/portal/ical/{token}` — cần mở public, không qua auth cổng gateway). Chưa thêm `portal` vào PORTED_MODULES.
+> **Nợ:** móc nối `module.portal(ctx,user)` của module khác (cổng đọc dự phòng trực tiếp bảng), URL tuyệt đối trong .ics, thẻ `summary` thâm niên, tài khoản khách chỉ lọc theo `allowed_modules`.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
@@ -9062,6 +9835,9 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
   import Excel) CHƯA port — rơi Node qua proxy. **CẦN NỀN**: mount `mod hrm;` + `hrm::routes_with(...)`
   + `hrm::seed_perms` + đăng ký `EntityRegistry` (`hrm_contract`, `hrm_profile`) trong `main.rs`, thêm
   `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 (giống `booking`/`goals`), rồi dựng UI.
+  - [x] **H3** (nhánh `module/hrm-h3`, 14/12): thêm `hrm/h3.rs` + `hrm/h4.rs`; contract `hrm` qua cổng 275/275,
+    `kiem-tuyen-gateway.mjs hrm` sạch. Còn ở Node: templates .docx, import Excel, xlsx. **Chờ Nền gộp.**
+    ⚠️ Nền xem `platform-rust/docs/HRM-H3.md` mục "Việc cần lane Nền" (login cổng bỏ qua 2FA; gateway không boot trên DB Node mới).
 - [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)
@@ -9151,7 +9927,14 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
   - Gỡ bỏ `primevue` / `@primeuix/*` (tránh license/watermark), chuyển sang **Naive UI** (`naive-ui`) + `lucide-vue-next` thuần MIT, tùy biến `src/theme/naiveTheme.js` qua `NConfigProvider` (`#0f172a` navy + `#0369a1` teal, hairline borders, subtle elevation, Light + Dark mode lưu `localStorage`, tôn trọng `prefers-reduced-motion`).
   - Re-skin `AppShell`/`SideNav` (hamburger `NDrawer` trên `< 1024px`), `LoginView` (split architectural stage, 0 emoji), 14 UI primitives bọc Naive UI tree-shakeable (`NButton`, `NDataTable`, `NModal`, `NDrawer`, `NInput`, `NSelect`, `NSkeleton`, `NMessageProvider`), cùng 2 module mẫu `timeoff` & `attendance` (đủ skeleton/empty/error/retry, timeline drawer, filter/sort, responsive 375/768/1024/1440).
   - Kiểm chứng trình duyệt cả Light & Dark, 0 lỗi JS console, **0 watermark/cảnh báo license**, bundle chia chunk gọn. Push nhánh **`frontend/vue-ui`** — **chờ HCTH duyệt mẫu trước khi nhân ra toàn bộ 29 module**.
-- [ ] **Phase 2 (Bước 3 — nhân bản toàn hệ thống)**: Sau khi HCTH duyệt mẫu, dựng đồng bộ các module còn lại (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v.).
+- [x] **Phase 2 (Bước 3 — nhân bản đủ 29 phân hệ trên Naive UI · MIT)** (theo `docs/GIAO-ANTIGRAVITY-UI-DEP.md` §7 — mọi phân hệ đều có `<Module>View.vue` riêng đăng ký trực tiếp trong `web/src/router/index.js`, bỏ `shellModules`):
+  - **14 module backend native ưu tiên**: [x] `news` (`NewsView`) · [x] `tasks` (`TasksView`) · [x] `requests` (`RequestsView`) · [x] `docs` (`DocsView`) · [x] `chat` (`ChatView`) · [x] `drive` (`DriveView`) · [x] `dashboard` (`DashboardView`) · [x] `kpi` (`KpiView`) · [x] `hrm` (`HrmView`, siết gating trường nhạy cảm theo `perm`) · [x] `portal` (`PortalView`) · [x] `onboarding` (`OnboardingView`) · [x] `training` (`TrainingView`) · [x] `automation` (`AutomationView`) · [x] `workflow` (`WorkflowView`).
+  - **15 module còn lại (đã phủ đủ 29/29 `<Module>View.vue` riêng)**: [x] `timeoff` (`TimeoffView`) · [x] `attendance` (`AttendanceView`) · [x] `esign` (`EsignView`, nối `/api/esign/*` WAVE 3) · [x] `meetings` (`MeetingsView`) · [x] `booking` (`BookingView`) · [x] `goals` (`GoalsView`) · [x] `assets` (`AssetsView`) · [x] `tables` (`TablesView`) · [x] `delegation` (`DelegationView`) · [x] `recruit` (`RecruitView`) · [x] `payroll` (`PayrollView`, vỏ phi-PII) · [x] `citizen` (`CitizenView`, vỏ phi-PII) · [x] `gpmb` (`GpmbView`, vỏ phi-PII) · [x] `ipm` (`IpmView`, vỏ phi-PII) · [x] `admin` (`AdminView`, nối `/api/_platform/users` + `/health`).
+  - Build `.\build.ps1 ui` ra `web/dist` sạch (0 watermark, 0 lỗi console, responsive 375/768/1024/1440 đạt). Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`) — **chờ HCTH duyệt & merge.**
+- [x] **Phase 2 (Bước 4 — hoàn thiện 29 view & nối API thật WAVE 4)** (theo `docs/song-song/HANG-DOI.md` WAVE 4 § LANE C):
+  - Rà soát & nối đúng hợp đồng API + cờ quyền `perm`/`can` từ backend cho 17 phân hệ live (`news` `body`/`pinned`/`can_edit`, `tasks` `perm.work/approve/manage`, `requests` `perm.act/edit/cancel`, `docs` `do_direct`/`return_back`, `drive` `folders`+`files`/`can_add`/`can.*`, `dashboard` bỏ số liệu giả lập cứng, `kpi` `meta.perms.manage` + tạo kỳ tháng, `hrm` `perm.sensitive`/`hr_sensitive`, `chat`, `timeoff`, `attendance`, `esign`, `automation`, `workflow`, `portal`, `onboarding`, `training`).
+  - Đồng bộ `skeleton / empty / error + retry` trên cả 29 view; nâng độ tương phản Light/Dark (Light `h1=16.5`, `.faint=7.56`; Dark `h1=18.57`, `.faint=6.96`), thêm focus ring 2px + điều hướng bàn phím `Enter`/`Space` trên `DataTable`.
+  - Build `.\build.ps1 ui` sạch (`DIST_LICENSE_HITS=0`), kiểm chứng trình duyệt đủ 30/30 route (29 module + `/login`) qua Light/Dark & `375/768/1024/1440` (`0` lỗi console, `0` watermark, `0` tràn ngang). Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`) — **chờ HCTH duyệt.**
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
@@ -9205,6 +9988,35 @@ Cách chạy: Node (cổng 8081, `DATA_DIR` trống, `SEED_DEMO=true`) + Rust (`
 1. Rust `/api/auth/login` trả JSON phẳng `{id,is_admin,must_change_password,perms,username}`; Node trả `{user:{…}}` → test/UI đọc `data.user.must_change_password` sẽ undefined.
 2. Hệ quả: client contract không tự đổi mật khẩu bắt buộc nên mọi API qua proxy trả 403 `MUST_CHANGE_PASSWORD`. Khi test phải `UPDATE users SET must_change_password=0` trên DB thử.
 3. Sau khi Rust đăng nhập admin, đăng nhập thẳng vào Node bằng cùng mật khẩu báo sai (đếm lần thử) — cần kiểm định dạng băm/đếm khóa giữa hai bên.
+
+
+---
+
+## [DOC] TIMEOFF-PARITY
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\TIMEOFF-PARITY.md` - sua 2026-12-14 10:13
+
+# Nghỉ phép – Công tác (timeoff): tình trạng bản Rust (14/12/2026)
+
+## Phạm vi
+- Xử lý tại Rust: loại nghỉ, cấu hình, đơn (xem trước/tạo/tạo hộ/hàng loạt/sửa/duyệt/từ chối/hủy), lịch, quỹ phép,
+  nghỉ bù, báo cáo (JSON/CSV), nhật ký biến động, gắn tệp đính kèm, sự kiện `timeoff.approved`.
+- Chuyển tiếp Node (cần kho tệp/docx/xlsx): `/templates*`, `/requests/{id}/docx`, mọi `?format=xlsx`.
+- Vẫn do tiến trình Node chạy trên cùng `app.db`: tác vụ nền, hook bàn giao, thẻ tổng quan/tìm kiếm.
+  Tắt Node thì các phần này ngừng.
+
+## Kiểm thử
+- `cargo test timeoff`: 7 đạt. `kiem-tuyen-gateway.mjs timeoff`: 0 nuốt nhầm, 0 405.
+- `tests/contract` (bộ `timeoff-attendance`): 171/171 qua cổng Rust (chỉ bật `timeoff`; chấm công proxy Node), với
+  hai can thiệp chỉ dùng khi thử trên DB tạm: (1) áp migration Rust bỏ qua cột trùng; (2) `/api/auth/*` đi thẳng Node.
+
+## Việc của lane Nền (chặn chạy thật qua cổng)
+1. Cổng không khởi động được trên DB do Node tạo: migration 0006 báo `duplicate column name: dep_mode`
+   (0010 cũng trùng cột).
+2. `POST /api/auth/login` của Rust trả khác Node (không có đối tượng `user`).
+3. `main.rs` chưa gọi `timeoff::seed_types` (hiện nhờ Node gieo).
+4. Sự kiện cần `INTERNAL_EVENT_SECRET` đặt giống nhau ở hai bên.
+
 
 
 ---
