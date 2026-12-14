@@ -32,6 +32,17 @@
 > `platform-rust/web/` nhánh `frontend/vue-ui`, theo đúng khuôn 2 module mẫu. Chi tiết brief:
 > `platform-rust/docs/GIAO-ANTIGRAVITY-UI-DEP.md` **§7 (STEP 3)**.
 
+> **attendance — WAVE 3 (14/12), nhánh `module/attendance`: ⚠️ CHƯA ĐỦ GATE, CHƯA GỘP.**
+> Đã làm: xuất CSV (làm thêm, bảng công), sự kiện `attendance.timesheet.approved`, `CorrectionEntity`,
+> `tests/contract/attendance` (47/0 qua cổng ở bản build TRƯỚC 2 sửa dưới).
+> **Sửa CHƯA BUILD/CHƯA TEST** (máy hết RAM): đồng bộ quỹ nghỉ bù sang timeoff (`sync_comp`); bỏ tin
+> `X-Forwarded-For` của máy khách khi `TRUST_PROXY` khác `true` (test giả mạo IP mới thêm cũng chưa chạy).
+> **Lane Nền cần làm CÙNG LÚC khi gộp:** (1) `axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())`
+> — thiếu thì IP chấm công rỗng, giới hạn dải IP sẽ CHẶN mọi người; (2) `registry.register("attendance_correction",
+> Arc::new(attendance::CorrectionEntity(attendance::Svc::new(attendance_db.clone()))))`.
+> **Ngoài phạm vi attendance, thấy khi test:** `/api/auth/login` của Rust không trả `user` như Node (bộ test hợp đồng
+> dừng ở bước đăng nhập); cổng Rust không khởi động được trên DB mới do Node tạo (migration 6: `duplicate column dep_mode`).
+
 ## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
 > HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
 > Lane B (vượt trên automation/workflow/timeoff…). Nền đã sẵn authz 2 lớp + per-object, nên đủ điều kiện

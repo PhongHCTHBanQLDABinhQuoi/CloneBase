@@ -181,9 +181,38 @@ fn ctx_ip(h: &HeaderMap) -> String {
     E::norm_ip(raw)
 }
 
-/// TODO(timeoff): đồng bộ quỹ nghỉ bù sang module timeoff (`syncComp`) — chưa port; trả None (không có khoản cộng/thu hồi).
-async fn sync_comp(_s: &Svc, _o: &Value, _uid: i64) -> Option<Value> {
-    None
+/// Đồng bộ quỹ nghỉ bù (module Nghỉ phép, `syncComp` của Node): giờ chọn nghỉ bù → cộng quỹ; đăng ký bị hủy/thu hồi
+/// hoặc không còn giờ nghỉ bù → thu hồi. Cấu hình "chỉ tính giờ thực tế đã xác nhận" thì chỉ cộng sau khi xác nhận.
+async fn sync_comp(s: &Svc, o: &Value, actor: i64) -> Option<Value> {
+    let env = crate::timeoff::Env::load(&s.db).await;
+    let id = vi(o, "id");
+    let active = vs(o, "status") == "approved" && (!s.setting_bool("ot_require_actual").await || vs(o, "actual_status") == "confirmed");
+    let c = if active { s.ot_compute(o, None).await } else { Value::Null };
+    let hours = c["comp_hours"].as_f64().unwrap_or(0.0);
+    let (grant, saved) = if hours <= 0.0 {
+        let why = if vs(o, "status") != "approved" { "Đăng ký làm thêm giờ không còn hiệu lực" } else { "Không còn giờ quy đổi nghỉ bù" };
+        if env.revoke_comp_grant("overtime", id, Some(actor), Some(why.into())).await.is_err() {
+            tracing::warn!("thu hồi nghỉ bù của đăng ký làm thêm #{id} lỗi");
+            return None;
+        }
+        (None, 0.0)
+    } else {
+        let date = vs(o, "date");
+        let confirmed = if c["confirmed"] == json!(true) { " (giờ thực tế đã xác nhận)" } else { "" };
+        let note = format!("Làm thêm {} {}–{}{confirmed}", fmt_d(&date), vs(&c, "start"), vs(&c, "end"));
+        match env.upsert_comp_grant(vi(o, "user_id"), "overtime", id, &date, hours, Some(actor), Some(note)).await {
+            Ok(g) => (g, hours),
+            Err(_) => {
+                tracing::warn!("cộng nghỉ bù cho đăng ký làm thêm #{id} lỗi");
+                return None;
+            }
+        }
+    };
+    let gid = grant.as_ref().and_then(|g| g["grant_id"].as_i64()).map_or(P::N, P::I);
+    if run(&s.db, "UPDATE att_overtime SET comp_hours = ?, comp_grant_id = ? WHERE id = ?", &[P::R(saved), gid, P::I(id)]).await.is_err() {
+        tracing::warn!("ghi giờ nghỉ bù vào đăng ký làm thêm #{id} lỗi");
+    }
+    grant
 }
 
 // ── phạm vi danh sách đề xuất ───────────────────────────────────────────────────────────────────
@@ -732,7 +761,7 @@ async fn ot_cancel(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     ok(json!({ "ok": true }))
 }
 
-/// Phòng HCTH thu hồi đăng ký làm thêm đã duyệt (sai sót): giờ nghỉ bù chưa dùng bị thu hồi (TODO(timeoff)).
+/// Phòng HCTH thu hồi đăng ký làm thêm đã duyệt (sai sót): giờ nghỉ bù chưa dùng bị thu hồi.
 async fn ot_revoke(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     Svc::need_manage(&u)?;
@@ -794,7 +823,7 @@ async fn ot_actual(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     ok(json!({ "ok": true, "hours": nv(hours), "punch_check": chk }))
 }
 
-/// Người duyệt (hoặc Phòng HCTH) xác nhận giờ làm thêm thực tế; quỹ nghỉ bù cập nhật theo giờ đã xác nhận (TODO(timeoff)).
+/// Người duyệt (hoặc Phòng HCTH) xác nhận giờ làm thêm thực tế; quỹ nghỉ bù cập nhật theo giờ đã xác nhận.
 async fn ot_confirm_actual(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     let id = pid(&id)?;
@@ -1249,7 +1278,7 @@ async fn ts_approvals(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Query
 }
 
 /// Duyệt bảng công theo cấp hiện tại; cấp trưởng phòng duyệt theo từng phòng; duyệt xong cấp cuối → “Đã duyệt”.
-async fn ts_approve(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn ts_approve(Extension(s): Extension<Svc>, State(st_app): State<crate::AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let month = vmonth(&b)?;
     let note = vstr(&b, "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
@@ -1295,7 +1324,8 @@ async fn ts_approve(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: Head
         let mut to: Vec<Option<i64>> = s.users_with_perm(PERM_MANAGE).await.into_iter().map(Some).collect();
         to.push(nz(&sh, "locked_by"));
         s.notify(&to, "attendance.timesheet", &format!("Bảng công tháng {label} đã được duyệt"), &format!("Duyệt cuối: {full}. Số liệu sẵn sàng cho tính lương."), &format!("/attendance/timesheet?month={month}"), u.id).await;
-        // TODO(events): phát sự kiện `attendance.timesheet.approved` (Node: ctx.events.emit) cho module Lương khi bus sự kiện Rust sẵn sàng.
+        // Phát sau khi đã ghi CSDL; payload tối thiểu, khớp `ctx.events.emit` của Node (module Lương/automation nghe).
+        st_app.events.emit("attendance.timesheet.approved", json!({ "id": sid, "type": "attendance_timesheet", "title": format!("Bảng công tháng {label}"), "actor_id": u.id, "month": month }));
     } else {
         let next: Vec<Option<i64>> = s.approvers_of(&month).await.into_iter().filter(|x| *x != u.id).map(Some).collect();
         if !next.is_empty() {
