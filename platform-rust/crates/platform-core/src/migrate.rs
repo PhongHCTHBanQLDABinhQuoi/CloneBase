@@ -10,8 +10,14 @@ use crate::PgPool;
 ///
 /// Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
 /// (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
-/// Lần nhúng gần nhất: 0012_goals.sql (Lane B: schema native 6 module porter — 0007_assets,
+/// Lần nhúng gần nhất: 0013_hrm.sql (Lane B hrm: 20 bảng hrm_*); trước đó 0012_goals.sql (Lane B: schema native 6 module porter — 0007_assets,
 /// 0008_tables, 0009_delegation, 0010_meetings, 0011_booking, 0012_goals; 49 bảng ast_/tbl_/dl_/mt_/bk_/gl_).
+/// + 0014_docs.sql (Lane port-docs, chạy song song: Văn bản – Văn thư NĐ30, 26 bảng doc_*,
+/// giai đoạn chuyển tiếp đọc/ghi đúng bảng Node hiện có).
+/// + GỘP ĐỢT 2 (Nền 11/12): 0015_drive, 0016_chat, 0017_timeoff, 0018_attendance, 0020_automation,
+/// 0021_workflow, 0022_kpi, 0023_dashboard, 0024_portal, 0025_onboarding, 0026_training.
+/// (0019 CHỪA TRỐNG cho esign — chưa viết; khi xong đánh số mới > 0026. sqlx cho phép khuyết số
+/// miễn KHÔNG bao giờ thêm số thấp hơn mức đã áp về sau.)
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }

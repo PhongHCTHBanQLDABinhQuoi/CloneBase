@@ -2,7 +2,35 @@
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 11/12/2026.
+> kế tiếp trong lane đó. Cập nhật 14/12/2026.
+
+## 🌊 WAVE 3 (HCTH chốt 14/12) — GIAO 7 TERMINAL BACKEND IDLE + KÍCH HOẠT FRONTEND STEP 3
+> HCTH 14/12: *"tiếp tục giao việc… giao cho 7 terminal đang có luôn."* Nền ("Clone Base") đã nhắn trực tiếp
+> 7 phiên Lane B đang idle, mỗi phiên 1 việc backend RIÊNG FILE (không va chạm). Mục tiêu: đưa backend từng
+> module lên **CHUẨN HOÀN THIỆN** (đủ endpoint ngang Node + `tests/contract/<m>` + `events.emit` cầu A3).
+> Mỗi phiên theo GIAO THỨC XONG VIỆC, nhánh/worktree riêng; KHÔNG đụng `main.rs`/`.env`/`PORTED_MODULES`/
+> `workspace.html` (Nền gộp + mount + bật). **(Tin nhắn giao có thể bị giữ chờ HCTH duyệt ở từng terminal
+> do khác chế độ quyền — bảng dưới là NGUỒN SỰ THẬT để tự lấy việc.)**
+>
+> | Phiên (terminal) | Việc giao 14/12 | Worktree | Nhánh | File sở hữu |
+> |---|---|---|---|---|
+> | Docs backend [9dabc2] | docs H3 TREO (nội bộ/lưu trữ/mật/nhãn/giữ số/mẫu in/Excel) + contract test + events | clonebase-docs | module/docs | docs.rs |
+> | drive backend [9d6bf4] | drive full parity vs Node + contract test + events | clonebase-drive | module/drive | drive.rs (+migration mới nếu cần) |
+> | HRM backend [de962e] | HRM H3 (9 tệp con) — giữ gating 3 tầng PII | clonebase-hrm (nhánh MỚI) | module/hrm-h3 | hrm.rs (+migration ≥0028) |
+> | chat backend [3d94d6] | chat full parity vs Node + contract test + events | clonebase-chat | module/chat | chat.rs (+migration mới nếu cần) |
+> | attendance backend [4cc1cf] | attendance full parity + contract test + events | clonebase-attendance | module/attendance | attendance.rs |
+> | timeoff backend [a55664] | timeoff full parity + contract test + events | clonebase-timeoff | module/timeoff | timeoff.rs |
+> | timeoff backend #2 [be1b6c] | **esign (Ký số) MỚI** — 5 bước, khóa xóa tệp trình ký | clonebase-esign | module/esign | 0027_esign.sql + esign.rs |
+>
+> **Số migration:** esign = **0027** (KHÔNG dùng lại 0019 đã chừa trống); HRM H3 bảng mới bắt đầu **0028**;
+> kế đó recruit 0029, admin 0030. PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, chỉ khi HCTH chốt.
+> **⛔ esign:** tệp đang trình ký KHÓA XÓA kể cả admin (lệnh thường trực #2). **⛔ HRM:** không PII thật lên
+> Git, gating CCCD/BHXH/lương chỉ `hrm.manage`, admin `*` KHÔNG tự có, `/people` phải `stripSensitive`.
+>
+> ### → LANE C (Antigravity) — KÍCH HOẠT FRONTEND PHASE 2 STEP 3 (nhân bản 29 module)
+> HCTH đã DUYỆT mẫu Naive UI (timeoff + attendance) → Antigravity dựng NỐT các view Vue còn lại trong
+> `platform-rust/web/` nhánh `frontend/vue-ui`, theo đúng khuôn 2 module mẫu. Chi tiết brief:
+> `platform-rust/docs/GIAO-ANTIGRAVITY-UI-DEP.md` **§7 (STEP 3)**.
 
 ## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
 > HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
@@ -55,7 +83,7 @@
 >
 > | Module | Phiên | Worktree | Nhánh | Migration |
 > |---|---|---|---|---|
-> | hrm (Hồ sơ nhân sự) | hrm-backend | `D:\code banqlda\clonebase-hrm` | `module/hrm` | `0013_hrm.sql` |
+> | hrm (Hồ sơ nhân sự) ✅ **ĐÃ GỘP** | hrm-backend | `D:\code banqlda\clonebase-hrm` | `module/hrm` | `0013_hrm.sql` (merge `dea570d`) |
 > | docs (Văn thư NĐ30) | port-docs | `D:\code banqlda\clonebase-docs` | `module/docs` | `0014_docs.sql` |
 > | drive (Tệp) | port-drive | `D:\code banqlda\clonebase-drive` | `module/drive` | `0015_drive.sql` |
 > | chat (Tin nhắn) | terminal | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
@@ -78,6 +106,63 @@
 > `main.rs`/`.env`/`PORTED_MODULES` → gộp + mount + bật khi terminal đạt gate và nhắn. ⛔ clonebase-d2 / phiên
 > schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
 > (automation/workflow/…).
+>
+> **✅ docs (port-docs) — H1+H2 lõi XONG, đã push nhánh `module/docs` (commit `55dc646`):**
+> `0014_docs.sql` (26 bảng doc_*, test-apply 2 lần trên SQLite :memory: — idempotent, không lỗi) +
+> `crates/platform-web/src/docs.rs` (DocsService; `/api/docs/incoming` + `/api/docs/outgoing`: vào sổ
+> → trình lãnh đạo chỉ đạo → phân công xử lý → hoàn thành; dự thảo → ký nháy → ký → cấp số giao dịch
+> (không trùng số/ký hiệu trong năm, Điều 15 NĐ30) → phát hành; kiểm quyền per-request + per-object
+> `DocIncomingEntity`/`DocOutgoingEntity` + `seed_perms`). Build-check: tạm wire `main.rs` cục bộ để
+> `cargo check` xanh (full route mount, không injection warning) rồi **revert main.rs** — CHỈ 3 tệp
+> `0014_docs.sql`/`docs.rs`/bump `migrate.rs` được commit, main.rs/.env không đụng.
+> **[~] TREO sang đợt sau** (bảng đã có sẵn trong `0014_docs.sql`, không cần migration mới): văn bản
+> nội bộ (`doc_internal*`), kho lưu trữ hồ sơ (`doc_archive_*`), văn bản mật (dấu chìm/tải bản gốc),
+> nhãn/trường tùy chỉnh/tìm kiếm nâng cao, giữ số, gửi email, mẫu in, nhập Excel, CSV, UI thật.
+> → **NHẮN NỀN**: gộp nhánh `module/docs`, thêm `docs` vào `PORTED_MODULES`, wire `main.rs` thật
+> (mod docs; AppState.docs; registry.register "doc_incoming"/"doc_outgoing"; `docs::seed_perms`;
+> `app.merge(docs::routes())`) theo đúng mẫu `requests`/`news` đã có.
+
+## ✅ CẬP NHẬT 11/12 (Nền "Clone Base") — GỘP HRM + QUY TẮC THỨ TỰ MIGRATION
+> **GỘP HRM:** `module/hrm` đã merge vào `main` (commit `dea570d`): `main.rs` mount `/api/hrm/*`, đăng ký
+> per-object `hrm_contract`/`hrm_profile`, `PORTED_MODULES += hrm`. Boot-test trên BẢN SAO `app.db` cổng 8099:
+> migration **0013 áp sạch**, mount OK, `/health`=200. UI HRM đã sẵn trong `workspace.html`. ⇒ `module/hrm`
+> KHÓA, các lane KHÔNG đụng nữa.
+>
+> **⚠️ QUY TẮC THỨ TỰ MIGRATION (sqlx áp TĂNG DẦN và TỪ CHỐI số nhỏ hơn số đã áp vào DB):** Nền chỉ gộp
+> migration vào `app.db` thật theo **ĐÚNG THỨ TỰ SỐ, LIỀN MẠCH**. Đã áp tới **0013**. ⇒ gộp kế tiếp phải là
+> **0014 (docs)** → 0015 (drive) → 0016 (chat) → … Nếu nhánh số cao xong trước nhánh số thấp, Nền **GIỮ** nhánh
+> đó và **CHỜ** nhánh số thấp xong rồi gộp một lượt theo thứ tự. Terminal cứ làm xong phần mình + push; việc xếp thứ tự ÁP là của Nền.
+>
+> **✅ CẬP NHẬT 11/12 (chiều) — ĐÃ GỘP ĐỢT 2 (commit `93a3a6a`):** Nền gộp **11 module** vào `main` một lượt:
+> `drive 0015` · `chat 0016` · `timeoff 0017` · `attendance 0018` · `automation 0020` · `workflow 0021` ·
+> `kpi 0022` · `dashboard 0023` · `portal 0024` · `onboarding 0025` · `training 0026`. (drive lấy từ code CHƯA
+> commit trong worktree `clonebase-drive`.) Build EXIT 0; boot-test trên bản sao app.db: 11 migration áp sạch,
+> **17/17 phân hệ mount**, auth chặn 401; gateway thật đã BẬT 17 phân hệ trên app.db. (Trước đó: `hrm` dea570d, `docs` 77945f9.)
+> **⚠️ esign (0019) CHƯA viết dòng nào** (worktree `clonebase-esign` trống) ⇒ **0019 chừa trống vĩnh viễn**; khi xong đánh số **0027** (KHÔNG dùng lại 0019).
+> **Theo dõi (sửa sau, KHÔNG chặn):** `GET /api/workflow/jobs` khi CHƯA đăng nhập trả **500** thay vì 401 — lane workflow sửa mã trạng thái (fail-closed 401).
+>
+> **Số migration module kế (0015–0026 ĐÃ GỘP, chừa 0019):** esign **0027** (đánh số mới, KHÔNG dùng lại 0019) ·
+> recruit 0028 · admin 0029. ⛔ Module PII (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
+
+## 🌊 WAVE 2 (HCTH giao 11/12 tối) — ✅ ĐÃ GỘP HẾT 7 MODULE (commit `93a3a6a`)
+> **✅ 7 module wave-2 (automation/workflow/kpi/dashboard/portal/onboarding/training) ĐÃ GỘP vào `main` + BẬT.** Bảng dưới giữ để tham chiếu worktree/nhánh.
+> terminal nào xong module hiện tại thì **tự lấy** 1 dòng dưới đây
+> (worktree + nhánh + số migration ĐÃ TẠO SẴN). Mỗi terminal CHỈ tạo `<NNNN>_<m>.sql` + `<m>.rs` + bump
+> `migrate.rs`; KHÔNG đụng `main.rs`/`.env`/`workspace.html` (Nền sở hữu). Xong → build xanh → push nhánh →
+> NHẮN NỀN ("Clone Base") gộp. Khuôn mẫu 5 bước + bẫy: `BAT-DAU-CHO-AI.md` §5. Kiểm quyền 2 lớp sao y Node.
+>
+> | Module | Worktree | Nhánh | Migration | Nguồn Node |
+> |---|---|---|---|---|
+> | automation (Tự động hóa) | `D:\code banqlda\clonebase-automation` | `module/automation` | `0020_automation.sql` | `server/modules/automation/` |
+> | workflow (Quy trình) | `D:\code banqlda\clonebase-workflow` | `module/workflow` | `0021_workflow.sql` | `server/modules/workflow/` |
+> | kpi (KPI/Đánh giá) | `D:\code banqlda\clonebase-kpi` | `module/kpi` | `0022_kpi.sql` | `server/modules/kpi/` |
+> | dashboard (Bảng điều khiển) | `D:\code banqlda\clonebase-dashboard` | `module/dashboard` | `0023_dashboard.sql` | `server/modules/dashboard/` |
+> | portal (Cổng thông tin) | `D:\code banqlda\clonebase-portal` | `module/portal` | `0024_portal.sql` | `server/modules/portal/` |
+> | onboarding (Hội nhập) | `D:\code banqlda\clonebase-onboarding` | `module/onboarding` | `0025_onboarding.sql` | `server/modules/onboarding/` |
+> | training (Đào tạo) | `D:\code banqlda\clonebase-training` | `module/training` | `0026_training.sql` | `server/modules/training/` |
+>
+> Dự phòng khi còn rảnh: recruit (`0027`), admin (`0028`). PII vẫn để cuối.
+> **Thứ tự ÁP:** Nền gộp theo số LIỀN MẠCH; wave-2 (0020+) CHỈ gộp SAU khi 0015–0019 đã vào `main`.
 
 ## 🔗 TÍCH HỢP CỔNG — trạng thái 10/12 + CHIA VIỆC
 Chạy thử tích hợp toàn cảnh trên `app.db` thật (HCTH yêu cầu "ghép module đã làm cho coi"):
@@ -260,9 +345,15 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
 - [ ] **timeoff** (Nghỉ phép) · **attendance** (Chấm công)
 - [ ] **drive** (Tệp) · **esign** (Ký số) · **chat** (Tin nhắn)
 - [ ] **kpi** · **dashboard** · **portal** · **onboarding** · **training** · **recruit** · **docs** (Văn thư NĐ30)
-- [~] **hrm** (Hồ sơ nhân sự) — 🔴 **ƯU TIÊN SỐ 1 (GIAO 11/12 — đang làm: Lane B)**. Port backend sang
-  `crates/platform-web/src/hrm.rs` + migration `hrm_*` (xem block "🔴 ƯU TIÊN SỐ 1" đầu file + brief gửi qua
-  tin nhắn phiên). Nhánh/worktree riêng `module/hrm`; Nền dựng UI + gộp + bật `PORTED_MODULES`.
+- [~] **hrm** (Hồ sơ nhân sự) — 🔴 **ƯU TIÊN SỐ 1**. Lane B ĐÃ XONG H1+H2 trên nhánh `module/hrm`
+  (push `df4975d`): migration `0013_hrm.sql` (20 bảng `hrm_*`) + `crates/platform-web/src/hrm.rs`
+  (kiểm quyền 3 tầng, `GET /people`, `GET|PUT /people/{uid}`, thẻ con contracts/work/salary/rewards/
+  trainings, `reports`, `export` CSV, `settings`, `reminders/run`; thực thể `hrm_contract`/`hrm_profile`).
+  Build + 4 unit test XANH; `kiem-tuyen-gateway.mjs hrm --all` 0 nuốt nhầm/405. H3 (positions/
+  custom-fields/documents/dependents/changes/decisions/leaves/templates/catalogs/movement/edit-policy/
+  import Excel) CHƯA port — rơi Node qua proxy. **CẦN NỀN**: mount `mod hrm;` + `hrm::routes_with(...)`
+  + `hrm::seed_perms` + đăng ký `EntityRegistry` (`hrm_contract`, `hrm_profile`) trong `main.rs`, thêm
+  `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 (giống `booking`/`goals`), rồi dựng UI.
 - [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)
@@ -341,6 +432,18 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 - [x] **D18 — Trung tâm thông báo + dòng hoạt động**: notification center, activity feed, badge đếm chưa đọc, đánh dấu đã đọc — khớp news "quan trọng/đã đọc" + cầu sự kiện A3. (`d18-notifications`)
 - [x] **D20 — Command palette + cheat-sheet phím tắt**: overlay lệnh nhanh + bảng phím tắt (khớp `/`·`Ctrl+K` đã có ở landing/app). (`d20-command-palette`)
 > Hết D21 → áp QUY TẮC SINH VIỆC. **KHÔNG dừng tới hết usage limit.** Mỗi mục xong: DONE protocol (commit → rebase+push nhánh `thiet-ke/lark` → cập nhật `[x]` ở đây) → mục kế.
+
+### 🆕 FRONTEND VUE 3 (`/ui` · nhánh `frontend/vue-ui` · theo `GIAO-ANTIGRAVITY-FRONTEND.md`)
+- [x] **Phase 1 — Thiết kế hệ thống + 16 component dùng chung + 2 module hoàn chỉnh (`timeoff`, `attendance`)**:
+  - Đóng gói tại `platform-rust/web/` (Vue 3 + Vite + Pinia + Vue Router, `base: '/ui/'`, CSS tokens kế thừa từ `workspace.html`, 0 emoji, SVG thuần).
+  - Gắn endpoint thật `/api/timeoff/*` và `/api/attendance/*` (`credentials: 'include'`, `X-Requested-With: qtdh`, ẩn/hiện theo cờ `perm.*`) + chế độ `?preview=sample` phi-PII cho HCTH duyệt trước khi ghép backend.
+  - Tài liệu kiến trúc & chạy dev/build ghi trong `platform-rust/web/README.md` (khớp tuyến `/ui` và `build.ps1` đã chuẩn bị ở `a3e9017`).
+  - Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge vào `main` — chờ HCTH duyệt & merge).
+- [x] **Phase 2 (Bước 1–2 — theo `GIAO-ANTIGRAVITY-UI-DEP.md`)**: Nâng tầm thẩm mỹ **Naive UI (MIT) + Light/Dark + Be Vietnam Pro + AppShell Mobile Drawer + LoginView mới + Re-skin mẫu `timeoff` & `attendance`**:
+  - Gỡ bỏ `primevue` / `@primeuix/*` (tránh license/watermark), chuyển sang **Naive UI** (`naive-ui`) + `lucide-vue-next` thuần MIT, tùy biến `src/theme/naiveTheme.js` qua `NConfigProvider` (`#0f172a` navy + `#0369a1` teal, hairline borders, subtle elevation, Light + Dark mode lưu `localStorage`, tôn trọng `prefers-reduced-motion`).
+  - Re-skin `AppShell`/`SideNav` (hamburger `NDrawer` trên `< 1024px`), `LoginView` (split architectural stage, 0 emoji), 14 UI primitives bọc Naive UI tree-shakeable (`NButton`, `NDataTable`, `NModal`, `NDrawer`, `NInput`, `NSelect`, `NSkeleton`, `NMessageProvider`), cùng 2 module mẫu `timeoff` & `attendance` (đủ skeleton/empty/error/retry, timeline drawer, filter/sort, responsive 375/768/1024/1440).
+  - Kiểm chứng trình duyệt cả Light & Dark, 0 lỗi JS console, **0 watermark/cảnh báo license**, bundle chia chunk gọn. Push nhánh **`frontend/vue-ui`** — **chờ HCTH duyệt mẫu trước khi nhân ra toàn bộ 29 module**.
+- [~] **Phase 2 (Bước 3 — nhân bản toàn hệ thống)** — 🟢 **KÍCH HOẠT 14/12** (HCTH đã duyệt mẫu Naive UI): dựng đồng bộ các module còn lại (`news`, `tasks`, `requests`, `docs`, `chat`, `dashboard`, `hrm`, v.v.) theo khuôn `TimeoffView`/`AttendanceView`. Brief chi tiết: `docs/GIAO-ANTIGRAVITY-UI-DEP.md` §7.
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
