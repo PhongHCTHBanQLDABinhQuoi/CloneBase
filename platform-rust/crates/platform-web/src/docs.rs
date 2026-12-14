@@ -5,6 +5,7 @@
 //! * `docs/internal.rs` — văn bản nội bộ: sổ, cấp số theo sổ, ban hành, đọc/xác nhận.
 //! * `docs/archive.rs`  — kho lưu trữ hồ sơ, mượn – trả.
 //! * `docs/ext.rs`      — hiệu lực, liên kết thay thế/bãi bỏ, nhãn, trường tùy chỉnh.
+//! * `docs/reports.rs`  — sổ đăng ký đến/đi, sổ theo dõi, thống kê, cấu hình.
 //! * `docs/numbers.rs`  — giữ số (duyệt cấp số trước) + bộ sinh số, ký hiệu DÙNG CHUNG.
 //!
 //! KIỂM QUYỀN 2 lớp khớp `service.js`: per-request (`User::can`) + per-object (mệnh đề
@@ -19,6 +20,7 @@ mod ext;
 mod incoming;
 pub mod internal;
 pub mod numbers;
+mod reports;
 mod outgoing;
 #[cfg(test)]
 mod tests;
@@ -660,4 +662,5 @@ pub fn routes() -> Router<AppState> {
         .merge(internal::routes())
         .merge(archive::routes())
         .merge(ext::routes())
+        .merge(reports::routes())
 }

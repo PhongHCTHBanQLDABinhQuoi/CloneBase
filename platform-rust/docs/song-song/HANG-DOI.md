@@ -97,6 +97,14 @@
 > schema KHÔNG lấy các module đã giao ở bảng trên. Số migration kế tiếp còn trống bắt đầu từ `0020`
 > (automation/workflow/…).
 >
+> **🆕 docs H3 (14/12, nhánh `module/docs`)** `[~]`: xong nội bộ, lưu trữ, giữ số, liên kết/nhãn/trường tùy chỉnh,
+> sổ đăng ký/thống kê, contract test (16 đạt), events. **Vá 2 lỗi của bản H1+H2 đã gộp vào main:** văn bản MẬT
+> lộ cho view_all/văn thư; truy vấn cột `users.is_active` không tồn tại (không trình/ký được). ⇒ **Nền gộp sớm.**
+> Không cần đổi `main.rs`; khi bật nên đăng ký thêm per-object: `doc_internal`→`docs::internal::DocInternalEntity`,
+> `doc_archive_file`→`docs::archive::DocArchiveEntity` (cần để đính tệp cho văn bản nội bộ/hồ sơ).
+> **[~] TREO:** dấu chìm tệp mật (cần thư viện PDF), gửi thư (hành động gửi ra ngoài), mẫu in, nhập Excel (cần
+> thêm dependency ở Cargo.toml — Nền), CSV, công việc liên kết, thông báo. Chi tiết: `docs/modules/docs.md`.
+>
 > **✅ docs (port-docs) — H1+H2 lõi XONG, đã push nhánh `module/docs` (commit `55dc646`):**
 > `0014_docs.sql` (26 bảng doc_*, test-apply 2 lần trên SQLite :memory: — idempotent, không lỗi) +
 > `crates/platform-web/src/docs.rs` (DocsService; `/api/docs/incoming` + `/api/docs/outgoing`: vào sổ

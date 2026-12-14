@@ -514,3 +514,33 @@ mod mo_rong {
 fn router_khong_xung_dot() {
     let _ = routes();
 }
+
+mod bao_cao {
+    use super::*;
+    use crate::docs::incoming::t as den;
+    use crate::docs::numbers::t as so;
+    use crate::docs::reports::t::*;
+
+    #[tokio::test]
+    async fn so_dang_ky_che_trich_yeu_mat_va_thong_ke() {
+        let svc = setup().await;
+        let b = json!({ "received_date": today_str(), "issuer": "UBND phường", "summary": "Nội dung kín", "secrecy": "secret", "due_date": "2020-01-01" });
+        good(den::create(st(&svc), ev(), me(VT), hdr(), Json(b)).await).await;
+        assert_eq!(code_of(incoming(st(&svc), me(CV), q(&[])).await).await, 403);
+        let v = good(incoming(st(&svc), me(GD), q(&[])).await).await;
+        assert_eq!(v["rows"][0]["type_summary"], "(Văn bản mật)");
+        let s = good(stats(st(&svc), me(GD), q(&[])).await).await;
+        assert_eq!((s["incoming"]["total"].as_i64(), s["overdue_list"][0]["summary"].as_str()), (Some(1), Some("(Văn bản mật)")));
+        assert!(good(tracking(st(&svc), me(VT), q(&[])).await).await["rows"].as_array().unwrap().is_empty());
+        // Số giữ trước chưa dùng vẫn nằm trong sổ văn bản đi
+        let r = json!({ "kind": "out", "type_code": "QD", "dept_id": 1, "summary": "Giữ số", "immediate": true });
+        good(so::create(st(&svc), me(VT), hdr(), Json(r)).await).await;
+        let v = good(outgoing(st(&svc), me(VT), q(&[])).await).await;
+        assert_eq!(v["rows"][0]["symbol"], "01/QĐ-BQLDA-HCTH");
+        // Cấu hình chỉ quản trị
+        assert_eq!(code_of(settings_put(st(&svc), me(VT), hdr(), Json(json!({ "orgCode": "ABC" }))).await).await, 403);
+        let v = good(settings_put(st(&svc), AuthUser(admin()), hdr(), Json(json!({ "orgCode": "abc", "dueDays": 5 }))).await).await;
+        assert_eq!((v["orgCode"].as_str(), v["dueDays"].as_i64()), (Some("ABC"), Some(5)));
+        assert_eq!(good(settings_get(st(&svc), me(CV)).await).await["orgCode"], "ABC");
+    }
+}
