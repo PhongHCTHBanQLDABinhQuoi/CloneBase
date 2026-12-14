@@ -1,0 +1,7 @@
+{
+  "title": "Mục tiêu (OKR)",
+  "modules": ["goals"],
+  "steps": [
+    { "file": "goals-api.mjs" }
+  ]
+}

@@ -128,6 +128,12 @@
 > `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html`. Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC.
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
+> ✅ **GATE goals đạt (14/12, nhánh `module/goals`)** — qua cổng: `tests/contract/goals` 64/64 + `kpi-goals` 145/145;
+> `kiem-tuyen-gateway.mjs goals` sạch; phát `goal.created|updated|deleted`; thêm nhật ký + thông báo như Node; bỏ việc
+> `seed_perms` tự cấp `goals.manage` cho director/hr (Node không cấp). **→ Nền:** gộp nhánh rồi thêm `goals` vào `PORTED_MODULES`.
+> ⚠️ Lỗi lõi còn mở: cổng không lên trên CSDL mới do Node tạo (migration 6/10/11/12 trùng cột); khi test đã đánh dấu
+> đã áp trên CSDL tạm. Nếu CSDL triển khai từng được Node tạo cột `gl_*` mà Rust chưa áp 0012 thì sẽ gặp lỗi này.
+>
 > ### → LANE C (Antigravity) — PHASE 2 STEP 5
 > Nối API thật cho 6 view sắp bật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; bỏ dữ
 > liệu mẫu khi có thật. Nhánh `frontend/vue-ui` (đã merge main làm UI chính; tạo nhánh mới từ main). Build
