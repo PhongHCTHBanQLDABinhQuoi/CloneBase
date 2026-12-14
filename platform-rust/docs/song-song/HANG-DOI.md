@@ -128,6 +128,13 @@
 > `main.rs`/`.env`/`PORTED_MODULES`/`workspace.html`. Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC.
 > PII nặng (payroll/citizen/gpmb/ipm) vẫn CUỐI, CHỈ khi HCTH chốt.
 >
+> **✅ GATE requests đạt** (14/12, nhánh `module/requests`): `tests/contract/requests` 116/116 qua cổng Rust
+> (Node 116/116), `kiem-tuyen-gateway.mjs requests` sạch (40 tuyến Rust, 15 chuyển Node tường minh), events.emit
+> ở tạo/sửa/xóa. Chạy qua cổng cần 2 đường vòng lỗi lõi (cột trùng trên DB tạm; `/api/auth/*` sang Node).
+> ⚠️ **NỀN — sửa CÙNG LÚC khi gộp:** `requests` đang nằm trong `PORTED_MODULES`; `GET /api/requests` và
+> `/types` nay trả **mảng** như Node, còn `workspace.html` đọc `j.requests` / `j.types` → tab Đề xuất `/app`
+> sẽ trống nếu không sửa. Chi tiết `docs/MODULE-REQUESTS.md`.
+>
 > ### → LANE C (Antigravity) — PHASE 2 STEP 5
 > Nối API thật cho 6 view sắp bật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; bỏ dữ
 > liệu mẫu khi có thật. Nhánh `frontend/vue-ui` (đã merge main làm UI chính; tạo nhánh mới từ main). Build
