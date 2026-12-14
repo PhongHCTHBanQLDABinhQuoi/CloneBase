@@ -4,11 +4,9 @@
 //! `chat.manage_all` chỉ xem danh sách kênh nhóm + quản lý thành viên, KHÔNG đọc nội dung — admin hệ thống
 //! cũng KHÔNG vượt quyền đọc tin. Tệp đính kèm tin: `can_attach`=false (như Node: `canAttach: noComment`).
 //!
-//! Đã port: hội thoại (1-1, nhóm/kênh, thành viên tự đồng bộ org/dept/roles, quản trị kênh, ghim/tắt tiếng),
-//! tin nhắn (@nhắc, trả lời, luồng, sửa/thu hồi trong cửa sổ giờ, cảm xúc, ghim, chuyển tiếp, lưu), đã đọc/chưa đọc,
-//! tìm kiếm không dấu, quản trị kênh, presence/typing (không SSE).
-//! NỢ (hạ tầng Rust chưa có): SSE `qtdh:chat`, thông báo chuông, audit.log, `files.attach`, bình chọn (polls),
-//! webhook đầu vào + bot, Trợ lý điều hành, tạo công việc từ tin (bảng đã có ở 0016, route chưa mount).
+//! Đã port đủ API của Node (xem thêm `chat/extra.rs`: tệp, bình chọn, webhook, Trợ lý, công việc từ tin, chuông, nhật ký).
+//! Thời gian thực + chuông đi qua cầu nội bộ sang Node (`chat.bridge`) vì Node giữ kết nối SSE; `/presence` để Node trả.
+//! Lịch nền (đồng bộ thành viên, bản tin sáng) vẫn do Node chạy trên cùng CSDL.
 
 use crate::auth::AuthUser;
 use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, now_str, ok, Out, R};
@@ -208,11 +206,14 @@ fn ids_json(ids: &[i64]) -> String {
 #[derive(Clone)]
 pub struct ChatService {
     pub db: SqlitePool,
+    bridge: crate::events::Events,
 }
 
 impl ChatService {
     pub fn new(db: SqlitePool) -> Self {
-        Self { db }
+        let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.into());
+        let bridge = crate::events::Events::new(reqwest::Client::new(), &env("NODE_UPSTREAM", "http://127.0.0.1:8081"), &env("INTERNAL_EVENT_SECRET", ""));
+        Self { db, bridge }
     }
     async fn all(&self, sql: &str, args: &[Arg]) -> R<Vec<Value>> {
         let rows = bind_all(sqlx::query(sqlx::AssertSqlSafe(sql.to_string())), args).fetch_all(&self.db).await.map_err(db_err)?;
@@ -437,6 +438,14 @@ impl ChatService {
                 rep_map.insert(vi(&r, "id"), r);
             }
         }
+        let files = self.files_of(&rows).await?;
+        let polls = self.poll_data(&rows, viewer).await?;
+        let mut codes: HashMap<i64, String> = HashMap::new();
+        for l in links.iter().filter(|l| vs(l, "kind") == "request") {
+            if let Ok(Some(r)) = self.one("SELECT code FROM req_requests WHERE id = ?", &a![vi(l, "target_id")]).await {
+                codes.insert(vi(l, "target_id"), vs(&r, "code").to_string());
+            }
+        }
         let mut out = vec![];
         for m in rows {
             let id = vi(&m, "id");
@@ -471,7 +480,10 @@ impl ChatService {
                 .map(|l| {
                     let label = match vs(l, "kind") {
                         "task" => format!("Công việc #{}", vi(l, "target_id")),
-                        "request" => format!("Đề xuất #{}", vi(l, "target_id")),
+                        "request" => match codes.get(&vi(l, "target_id")).filter(|c| !c.is_empty()) {
+                            Some(c) => format!("Đề xuất {c}"),
+                            None => format!("Đề xuất #{}", vi(l, "target_id")),
+                        },
                         k => format!("{k} #{}", vi(l, "target_id")),
                     };
                     json!({"kind": vs(l, "kind"), "target_id": vi(l, "target_id"), "label": label})
@@ -482,11 +494,13 @@ impl ChatService {
                 "username": m.get("username"), "avatar_color": m.get("avatar_color"), "kind": kind, "bot_name": m.get("bot_name"),
                 "thread_root_id": m.get("thread_root_id"), "thread_count": vi(&m, "thread_count"), "thread_last_at": m.get("thread_last_at"),
                 "forwarded": vopt(&m, "forwarded_from_id").is_some(), "forwarded_from_name": m.get("forwarded_from_name"),
-                "meta": meta, "poll": Value::Null, "links": mlinks,
+                "meta": meta, "poll": polls.get(&id), "links": mlinks,
                 "saved": if viewer.is_some() { json!(saved.contains(&id)) } else { Value::Null },
                 "body": if recalled { Value::Null } else { m.get("body").cloned().unwrap_or(Value::Null) },
                 "recalled": recalled, "recalled_at": m.get("recalled_at"), "edited": !is_null(&m, "edited_at"), "edited_at": m.get("edited_at"),
-                "reply_to": reply, "mentions": parse_id_list(vs(&m, "mentions")), "files": [],
+                "reply_to": reply, "mentions": parse_id_list(vs(&m, "mentions")), "files": if recalled { vec![] } else {
+                    files.iter().filter(|f| vi(f, "entity_id") == id).map(|f| json!({"id": vi(f, "id"), "original_name": f.get("original_name"), "mime": f.get("mime"), "size": f.get("size")})).collect::<Vec<_>>()
+                },
                 "reactions": rr.iter().map(|(e, u)| json!({"emoji": e, "count": u.len(), "user_ids": u})).collect::<Vec<_>>(),
                 "pinned": !is_null(&m, "pinned_at"), "pinned_at": m.get("pinned_at"), "pinned_by": m.get("pinned_by"),
                 "created_at": m.get("created_at"),
@@ -584,12 +598,10 @@ impl ChatService {
             return Err(forbidden("Chỉ quản trị kênh được gửi tin nhắn trong kênh này"));
         }
         let body = clean_body(b.get("body").and_then(|v| v.as_str()).unwrap_or("")).map_err(bad)?;
-        if b.get("file_ids").and_then(|v| v.as_array()).map(|x| !x.is_empty()).unwrap_or(false) {
-            // NỢ: files.attach chưa có trong Rust → từ chối rõ ràng thay vì nuốt tệp.
-            return Err(bad("Đính kèm tệp vào tin nhắn chưa hỗ trợ ở bản Rust"));
-        }
-        if body.is_empty() {
-            return Err(bad("Nội dung tin nhắn trống"));
+        let file_ids: Vec<i64> = b.get("file_ids").and_then(|v| v.as_array()).into_iter().flatten().filter_map(|v| v.as_i64()).collect();
+        let n_files = self.attachable(u, &file_ids).await?;
+        if body.is_empty() && n_files == 0 {
+            return Err(bad(if file_ids.is_empty() { "Nội dung tin nhắn trống" } else { "Tệp đính kèm không hợp lệ (tệp phải do bạn vừa tải lên)" }));
         }
         let mut root: Option<i64> = None;
         if let Some(rid) = b.get("thread_root_id").and_then(|v| v.as_i64()) {
@@ -627,7 +639,14 @@ impl ChatService {
                 self.exec("UPDATE chat_members SET last_read_id = ?, last_read_at = ? WHERE conversation_id = ? AND user_id = ?", &a![mid, t, cid, u.id]).await?;
             }
         }
-        // NỢ: SSE message.new + thông báo chuông (@nhắc / 1-1 offline / luồng) — chưa có hạ tầng notify.
+        if n_files > 0 {
+            self.attach(u, &file_ids, mid).await?;
+        }
+        self.push_message(cid, "message.new", mid).await;
+        if let Some(rid) = root {
+            self.push_message(cid, "message.update", rid).await;
+        }
+        self.after_send(u, cid, mid, &mentions, root).await;
         self.msg_or_404(mid, Some(u.id)).await
     }
 
@@ -660,14 +679,28 @@ impl ChatService {
             &[Arg::S(body), Arg::S(search), Self::mentions_col(&mentions), Arg::S(t.clone()), Arg::S(t), Arg::I(mid)],
         )
         .await?;
+        self.push_message(vi(&c, "id"), "message.update", mid).await;
+        let old = parse_id_list(vs(&m, "mentions"));
+        let fresh: Vec<i64> = mentions.iter().copied().filter(|i| !old.contains(i)).collect();
+        if !fresh.is_empty() {
+            let cid = vi(&c, "id");
+            let at = if vs(&c, "kind") == "group" { format!(" trong {}", vs(&c, "name")) } else { String::new() };
+            let title = format!("{} nhắc đến bạn{at}", self.user_name(u.id).await);
+            let text = self.one("SELECT body FROM chat_messages WHERE id = ?", &a![mid]).await?.map(|r| snippet(vs(&r, "body"), 200)).unwrap_or_default();
+            self.notify(&fresh, "chat.mention", title, &text, &format!("/chat/{cid}?msg={mid}"), cid, u.id, false).await;
+        }
         self.msg_or_404(mid, None).await
     }
     /// Thu hồi: xóa nội dung, bỏ cảm xúc + ghim.
     pub async fn recall_message(&self, u: &User, mid: i64) -> R<Value> {
-        self.load_own_message(u, mid).await?;
+        let (m, c) = self.load_own_message(u, mid).await?;
         let t = now_str();
+        if vi(&m, "has_files") != 0 {
+            self.exec("UPDATE files SET deleted_at = ?, deleted_by = ? WHERE entity = 'chat_message' AND entity_id = ? AND deleted_at IS NULL", &a![t.clone(), u.id, mid]).await?;
+        }
         self.exec("UPDATE chat_messages SET body = NULL, search_text = NULL, mentions = NULL, recalled_at = ?, pinned_at = NULL, pinned_by = NULL, updated_at = ? WHERE id = ?", &a![t.clone(), t, mid]).await?;
         self.exec("DELETE FROM chat_reactions WHERE message_id = ?", &a![mid]).await?;
+        self.push_message(vi(&c, "id"), "message.update", mid).await;
         self.msg_or_404(mid, None).await
     }
     async fn load_member_message(&self, u: &User, mid: i64) -> R<(Value, Value, Value)> {
@@ -679,7 +712,7 @@ impl ChatService {
         if !REACTIONS.contains(&emoji) {
             return Err(bad("Biểu tượng cảm xúc không hợp lệ"));
         }
-        let (m, _, _) = self.load_member_message(u, mid).await?;
+        let (m, c, _) = self.load_member_message(u, mid).await?;
         if !["text", "bot", "poll"].contains(&vs(&m, "kind")) || !is_null(&m, "recalled_at") {
             return Err(bad("Không thể thả cảm xúc cho tin nhắn này"));
         }
@@ -687,6 +720,7 @@ impl ChatService {
         if had == 0 {
             self.exec("INSERT INTO chat_reactions (message_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)", &a![mid, u.id, emoji, now_str()]).await?;
         }
+        self.push_message(vi(&c, "id"), "message.update", mid).await;
         self.msg_or_404(mid, Some(u.id)).await
     }
     pub async fn pin_message(&self, u: &User, mid: i64, pinned: bool) -> R<Value> {
@@ -702,6 +736,7 @@ impl ChatService {
         } else {
             self.exec("UPDATE chat_messages SET pinned_at = NULL, pinned_by = NULL WHERE id = ?", &a![mid]).await?;
         }
+        self.push_message(vi(&c, "id"), "message.update", mid).await;
         self.msg_or_404(mid, Some(u.id)).await
     }
     pub async fn pinned_messages(&self, u: &User, cid: i64) -> R<Value> {
@@ -712,7 +747,10 @@ impl ChatService {
 
     // ── Lưu tin / chuyển tiếp / định vị ─────────────────────────────────────────────────────
     pub async fn save_message(&self, u: &User, mid: i64, saved: bool) -> R<Value> {
-        self.load_member_message(u, mid).await?;
+        let (m, _, _) = self.load_member_message(u, mid).await?;
+        if saved && (vs(&m, "kind") == "system" || !is_null(&m, "recalled_at")) {
+            return Err(bad("Không lưu được tin nhắn này"));
+        }
         if saved {
             self.exec("INSERT OR IGNORE INTO chat_saved (user_id, message_id, created_at) VALUES (?, ?, ?)", &a![u.id, mid, now_str()]).await?;
         } else {
@@ -728,38 +766,22 @@ impl ChatService {
                     "{MSG_SELECT} JOIN chat_saved s ON s.message_id = m.id AND s.user_id = ? \
                      JOIN chat_members mb ON mb.conversation_id = m.conversation_id AND mb.user_id = ? \
                      JOIN chat_conversations c ON c.id = m.conversation_id AND c.deleted_at IS NULL \
-                     WHERE m.deleted_at IS NULL AND m.recalled_at IS NULL ORDER BY s.created_at DESC LIMIT 200"
+                     WHERE m.deleted_at IS NULL AND m.recalled_at IS NULL ORDER BY s.created_at DESC LIMIT 300"
                 ),
                 &a![u.id, u.id],
             )
             .await?;
-        Ok(json!(self.serialize(rows, Some(u.id)).await?))
-    }
-    /// Chuyển tiếp: phải là thành viên CẢ nguồn lẫn đích và được phép đăng ở đích.
-    pub async fn forward_message(&self, u: &User, mid: i64, target: i64) -> R<Value> {
-        let (m, _, _) = self.load_member_message(u, mid).await?;
-        if !["text", "bot"].contains(&vs(&m, "kind")) || !is_null(&m, "recalled_at") {
-            return Err(bad("Không thể chuyển tiếp tin nhắn này"));
+        let mut items = self.serialize(rows, Some(u.id)).await?;
+        for it in items.iter_mut() {
+            let cid = vi(it, "conversation_id");
+            let name = match self.get_conv(cid).await? {
+                Some(c) if vs(&c, "kind") == "direct" => self.partners_of(&[cid], u.id).await?.get(&cid).map(|p| vs(p, "full_name").to_string()).unwrap_or_else(|| "Hội thoại cá nhân".into()),
+                Some(c) => vs(&c, "name").to_string(),
+                None => String::new(),
+            };
+            it["conversation_name"] = json!(name);
         }
-        let (c, mb) = self.load_for_member(u, target).await?;
-        if !Self::can_post(&c, Some(&mb)) {
-            return Err(forbidden("Chỉ quản trị kênh được gửi tin nhắn trong kênh này"));
-        }
-        let body = vs(&m, "body").to_string();
-        let from = match vopt(&m, "user_id") {
-            Some(uid) => self.user_name(uid).await,
-            None => vs(&m, "bot_name").to_string(),
-        };
-        let t = now_str();
-        let id = self
-            .insert_id(
-                "INSERT INTO chat_messages (conversation_id, user_id, kind, body, search_text, has_files, created_at, forwarded_from_id, forwarded_from_name) VALUES (?, ?, 'text', ?, ?, 0, ?, ?, ?)",
-                &a![target, u.id, body.clone(), unaccent(&body), t.clone(), mid, from],
-            )
-            .await?;
-        self.exec("UPDATE chat_conversations SET last_message_id = ?, last_message_at = ?, updated_at = ? WHERE id = ?", &a![id, t.clone(), t.clone(), target]).await?;
-        self.exec("UPDATE chat_members SET last_read_id = ?, last_read_at = ? WHERE conversation_id = ? AND user_id = ?", &a![id, t, target, u.id]).await?;
-        self.msg_or_404(id, Some(u.id)).await
+        Ok(json!(items))
     }
     pub async fn locate(&self, u: &User, mid: i64) -> R<Value> {
         let (m, _, _) = self.load_member_message(u, mid).await?;
@@ -1090,7 +1112,7 @@ impl ChatService {
             self.sync_auto(&c).await?;
         }
         self.exec("UPDATE chat_members SET last_read_id = ? WHERE conversation_id = ?", &a![sys, id]).await?;
-        // NỢ: audit.log('chat.channel.create') + SSE conversation.update
+        // Nhật ký + sự kiện conversation.update do handler `conv_create` ghi.
         Ok(id)
     }
     pub async fn update_group(&self, u: &User, cid: i64, b: &Value) -> R<Value> {
@@ -1323,6 +1345,26 @@ impl ChatService {
     }
 }
 
+impl ChatService {
+    /// Sau thao tác quản trị: ghi nhật ký, báo thành viên còn lại / bị loại, phát tin hệ thống mới nhất.
+    async fn after_change(&self, u: &User, cid: i64, before: Vec<i64>, action: &str, label: &str) {
+        let after = self.member_ids(cid).await.unwrap_or_default();
+        let conv = self.get_conv(cid).await.ok().flatten();
+        let name = conv.as_ref().map(|c| vs(c, "name").to_string()).unwrap_or_default();
+        self.audit(u.id, action, "chat_conversation", Some(cid), format!("{label}: {name}")).await;
+        let gone: Vec<i64> = before.iter().copied().filter(|i| conv.is_none() || !after.contains(i)).collect();
+        self.push(&gone, "conversation.removed", json!({"conversation_id": cid}));
+        if let Some(c) = conv {
+            self.push(&after, "conversation.update", json!({"conversation_id": cid}));
+            if let Some(last) = vopt(&c, "last_message_id") {
+                self.push_message(cid, "message.new", last).await;
+            }
+        }
+    }
+}
+
+mod extra;
+
 // ── Entity per-object ────────────────────────────────────────────────────────────────────────
 /// `chat_conversation`: CHỈ thành viên xem; admin hệ thống KHÔNG vượt quyền; không bình luận/đính kèm.
 pub struct ChatConversationEntity(pub ChatService);
@@ -1371,9 +1413,6 @@ fn j(r: R<Value>) -> Out {
 async fn unread(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
     j(s.unread_summary(u.id).await)
 }
-async fn presence(AuthUser(_u): AuthUser) -> Out {
-    ok(json!({"online": []})) // NỢ: presence thời gian thực (SSE)
-}
 async fn search(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     j(s.search_messages(&u, q.get("q").map(String::as_str).unwrap_or(""), None, q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(50)).await)
 }
@@ -1386,6 +1425,10 @@ async fn conv_list(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
 async fn conv_create(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let id = s.create_group(&u, &b).await.map_err(into_resp)?;
+    let members = s.member_ids(id).await.map_err(into_resp)?;
+    let name = s.get_conv(id).await.map_err(into_resp)?.map(|c| vs(&c, "name").to_string()).unwrap_or_default();
+    s.audit(u.id, "chat.channel.create", "chat_conversation", Some(id), format!("Tạo nhóm/kênh tin nhắn: {name} ({} thành viên)", members.len())).await;
+    s.push(&members, "conversation.update", json!({"conversation_id": id}));
     j(s.detail(&u, id).await)
 }
 async fn direct(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -1397,11 +1440,19 @@ async fn conv_detail(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i6
 }
 async fn conv_update(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.update_group(&u, id, &b).await)
+    let before = s.member_ids(id).await.map_err(into_resp)?;
+    let out = s.update_group(&u, id, &b).await.map_err(into_resp)?;
+    s.after_change(&u, id, before, "chat.channel.update", "Cập nhật kênh tin nhắn").await;
+    j(Ok(out))
 }
 async fn conv_delete(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    j(s.delete_group(&u, id).await)
+    let before = s.member_ids(id).await.map_err(into_resp)?;
+    let name = s.get_conv(id).await.map_err(into_resp)?.map(|c| vs(&c, "name").to_string()).unwrap_or_default();
+    let out = s.delete_group(&u, id).await.map_err(into_resp)?;
+    s.audit(u.id, "chat.channel.delete", "chat_conversation", Some(id), format!("Xóa kênh tin nhắn: {name}")).await;
+    s.push(&before, "conversation.removed", json!({"conversation_id": id}));
+    j(Ok(out))
 }
 async fn msg_list(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
     j(s.list_messages(&u, id, &q).await)
@@ -1412,11 +1463,21 @@ async fn msg_send(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>,
 }
 async fn conv_read(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.mark_read(&u, id, b.get("message_id").and_then(|v| v.as_i64())).await)
+    let out = s.mark_read(&u, id, b.get("message_id").and_then(|v| v.as_i64())).await.map_err(into_resp)?;
+    // Nhóm lớn: sự kiện "đã xem" chỉ gửi cho chính người đọc (giảm tải SSE)
+    let members = s.member_ids(id).await.map_err(into_resp)?;
+    let to = if members.len() > 50 { vec![u.id] } else { members };
+    s.push(&to, "read", json!({"conversation_id": id, "user_id": u.id, "last_read_id": out["last_read_id"]}));
+    j(Ok(out))
 }
 async fn conv_typing(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     s.load_for_member(&u, id).await.map_err(into_resp)?;
+    if extra::hit(format!("typing:{}:{id}", u.id), 1, std::time::Duration::from_millis(1500)) {
+        let others: Vec<i64> = s.member_ids(id).await.map_err(into_resp)?.into_iter().filter(|i| *i != u.id).collect();
+        let name = s.user_name(u.id).await;
+        s.push(&others, "typing", json!({"conversation_id": id, "user_id": u.id, "full_name": name}));
+    }
     ok(json!({"ok": true}))
 }
 async fn conv_pin(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -1431,8 +1492,7 @@ async fn conv_pins(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>
     j(s.pinned_messages(&u, id).await)
 }
 async fn conv_files(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
-    s.load_for_member(&u, id).await.map_err(into_resp)?;
-    ok(json!([])) // NỢ: files chưa có trong Rust
+    j(s.conversation_files(&u, id).await)
 }
 async fn conv_search(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
     j(s.search_messages(&u, q.get("q").map(String::as_str).unwrap_or(""), Some(id), q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(100)).await)
@@ -1440,21 +1500,35 @@ async fn conv_search(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i6
 async fn members_add(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     match b.get("user_ids").and_then(|v| v.as_array()) {
-        Some(x) if !x.is_empty() => j(s.add_members(&u, id, &b["user_ids"]).await),
+        Some(x) if !x.is_empty() => {
+            let before = s.member_ids(id).await.map_err(into_resp)?;
+            let out = s.add_members(&u, id, &b["user_ids"]).await.map_err(into_resp)?;
+            s.after_change(&u, id, before, "chat.member.add", "Thêm thành viên").await;
+            j(Ok(out))
+        }
         _ => Err(into_resp(bad("Chưa chọn thành viên"))),
     }
 }
 async fn conv_leave(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    j(s.leave(&u, id).await)
+    let before = s.member_ids(id).await.map_err(into_resp)?;
+    let out = s.leave(&u, id).await.map_err(into_resp)?;
+    s.after_change(&u, id, before, "chat.member.leave", "Rời nhóm").await;
+    j(Ok(out))
 }
 async fn member_role(Extension(s): Svc, AuthUser(u): AuthUser, Path((id, uid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.set_role(&u, id, uid, b.get("role").and_then(|v| v.as_str()).unwrap_or("")).await)
+    let before = s.member_ids(id).await.map_err(into_resp)?;
+    let out = s.set_role(&u, id, uid, b.get("role").and_then(|v| v.as_str()).unwrap_or("")).await.map_err(into_resp)?;
+    s.after_change(&u, id, before, "chat.member.role", "Đổi quản trị kênh").await;
+    j(Ok(out))
 }
 async fn member_remove(Extension(s): Svc, AuthUser(u): AuthUser, Path((id, uid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    j(s.remove_member(&u, id, uid).await)
+    let before = s.member_ids(id).await.map_err(into_resp)?;
+    let out = s.remove_member(&u, id, uid).await.map_err(into_resp)?;
+    s.after_change(&u, id, before, "chat.member.remove", "Xóa thành viên").await;
+    j(Ok(out))
 }
 async fn msg_edit(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1484,21 +1558,29 @@ async fn msg_pin(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>,
 }
 async fn msg_save(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.save_message(&u, mid, jbool(&b, "saved").unwrap_or(true)).await)
+    let want = match jbool(&b, "saved") {
+        Some(v) => v,
+        None => s.val("SELECT COUNT(*) FROM chat_saved WHERE user_id = ? AND message_id = ?", &a![u.id, mid]).await.map_err(into_resp)? == 0,
+    };
+    j(s.save_message(&u, mid, want).await)
 }
 async fn msg_forward(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.forward_message(&u, mid, b.get("conversation_id").and_then(|v| v.as_i64()).unwrap_or(0)).await)
+    let sent = s.forward(&u, mid, &b).await.map_err(into_resp)?;
+    for (cid, id) in &sent {
+        s.push_message(*cid, "message.new", *id).await;
+        s.after_send(&u, *cid, *id, &[], None).await;
+    }
+    ok(json!({"ok": true, "items": sent.iter().map(|(c, m)| json!({"conversation_id": c, "message_id": m})).collect::<Vec<_>>()}))
 }
 async fn saved_list(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
     j(s.saved_messages(&u).await)
 }
 
 pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
+    extra::routes(Router::new())
         // Route tĩnh TRƯỚC route có tham số `{id}` (bẫy 405 → không rơi proxy).
         .route("/api/chat/unread", get(unread))
-        .route("/api/chat/presence", get(presence))
         .route("/api/chat/search", get(search))
         .route("/api/chat/saved", get(saved_list))
         .route("/api/chat/admin/channels", get(admin_channels))
@@ -1627,13 +1709,74 @@ mod tests {
         assert!(s.send_message(&an, g, &json!({"body": "thông báo"})).await.is_ok());
         // chuyển tiếp: phải là thành viên cả nguồn lẫn đích
         let fm = s.send_message(&an, did, &json!({"body": "bí mật"})).await.unwrap();
-        assert!(s.forward_message(&chi, vi(&fm, "id"), g).await.is_err()); // Chi không thấy tin nguồn
-        assert!(s.forward_message(&an, vi(&fm, "id"), g).await.is_ok());
+        assert!(s.forward(&chi, vi(&fm, "id"), &json!({"conversation_ids": [g]})).await.is_err()); // Chi không thấy tin nguồn
+        assert!(s.forward(&an, vi(&fm, "id"), &json!({"conversation_ids": [g]})).await.is_ok());
         // tạo kênh toàn cơ quan cần chat.manage_all
         assert!(s.create_group(&an, &json!({"name": "Cả cơ quan", "auto_scope": "org"})).await.is_err());
         // rời nhóm: nhóm còn lại tự chọn quản trị mới
         s.leave(&an, g).await.unwrap();
         assert!(s.detail(&binh, g).await.unwrap()["members"].as_array().unwrap().iter().any(|m| m["role"] == "admin"));
+    }
+    async fn extra_schema(s: &ChatService) {
+        sqlx::raw_sql(
+            "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, stored_path TEXT, mime TEXT, size INTEGER, sha256 TEXT, uploaded_by INTEGER, entity TEXT, entity_id INTEGER, created_at TEXT, deleted_at TEXT, deleted_by INTEGER);
+             CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, type TEXT, title TEXT, body TEXT, link TEXT, entity TEXT, entity_id INTEGER, actor_id INTEGER, is_read INTEGER, created_at TEXT, action INTEGER);
+             CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT, entity TEXT, entity_id INTEGER, summary TEXT, data TEXT, created_at TEXT);
+             CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT, updated_by INTEGER);",
+        )
+        .execute(&s.db)
+        .await
+        .unwrap();
+    }
+    #[tokio::test]
+    async fn files_polls_forward_and_webhooks() {
+        let s = mem().await;
+        extra_schema(&s).await;
+        let (an, binh, chi, admin) = (user(2, false), user(3, false), user(4, false), user(1, true));
+        let g = s.create_group(&an, &json!({"name": "K", "member_ids": [3]})).await.unwrap();
+        // tệp: chỉ gắn được tệp do chính mình tải lên
+        sqlx::query("INSERT INTO files (id, original_name, uploaded_by) VALUES (7, 'a.pdf', 3)").execute(&s.db).await.unwrap();
+        assert!(s.send_message(&an, g, &json!({"file_ids": [7]})).await.is_err());
+        let m = s.send_message(&binh, g, &json!({"file_ids": [7]})).await.unwrap();
+        assert_eq!(m["files"][0]["original_name"], "a.pdf");
+        assert_eq!(s.conversation_files(&an, g).await.unwrap().as_array().unwrap().len(), 1);
+        assert!(s.conversation_files(&admin, g).await.is_err());
+        s.recall_message(&binh, vi(&m, "id")).await.unwrap();
+        assert!(s.conversation_files(&an, g).await.unwrap().as_array().unwrap().is_empty());
+        // bình chọn
+        let p = s.create_poll(&an, g, &json!({"question": "Chọn?", "options": ["A", "B"]})).await.unwrap();
+        assert!(s.create_poll(&an, g, &json!({"question": "?", "options": ["A", "a"]})).await.is_err());
+        let opts: Vec<i64> = s.get_message(p, Some(3)).await.unwrap().unwrap()["poll"]["options"].as_array().unwrap().iter().map(|o| vi(o, "id")).collect();
+        assert!(s.vote(&chi, p, &json!({"option_ids": [opts[0]]})).await.is_err());
+        assert!(s.vote(&binh, p, &json!({"option_ids": opts})).await.is_err());
+        s.vote(&binh, p, &json!({"option_ids": [opts[1]]})).await.unwrap();
+        assert_eq!(s.get_message(p, Some(3)).await.unwrap().unwrap()["poll"]["my_votes"], json!([opts[1]]));
+        assert!(s.close_poll(&binh, p).await.is_err());
+        s.close_poll(&an, p).await.unwrap();
+        assert!(s.vote(&binh, p, &json!({"option_ids": [opts[0]]})).await.is_err());
+        // nhắc @ tạo chuông
+        s.send_message(&an, g, &json!({"body": "@binh xem"})).await.unwrap();
+        assert_eq!(s.val("SELECT COUNT(*) FROM notifications WHERE user_id = 3 AND type = 'chat.mention'", &[]).await.unwrap(), 1);
+        // webhook: chỉ quản trị kênh tạo; mã sai bị từ chối; thẻ HTML bị bỏ
+        assert!(s.create_webhook(&binh, g, &json!({"name": "bot"})).await.is_err());
+        let w = s.create_webhook(&an, g, &json!({"name": "bot"})).await.unwrap();
+        let (hid, token) = (vi(&w, "id"), vs(&w, "token").to_string());
+        assert!(s.hook_receive(hid, &"0".repeat(48), br#"{"text":"x"}"#).await.is_err());
+        let id = s.hook_receive(hid, &token, br#"{"text":"<b>Xong</b><script>x()</script>"}"#).await.unwrap();
+        assert_eq!(s.get_message(id, None).await.unwrap().unwrap()["body"], "Xong");
+        s.revoke_webhook(&an, g, hid).await.unwrap();
+        assert!(s.hook_receive(hid, &token, br#"{"text":"x"}"#).await.is_err());
+        // Trợ lý: gửi thử tạo hội thoại bot riêng, không ai gửi vào được
+        let d = s.assistant_preview(&binh).await.unwrap();
+        assert!(s.send_message(&binh, vi(&d, "conversation_id"), &json!({"body": "x"})).await.is_err());
+        assert!(s.assistant_settings(&binh, &json!({"enabled": false})).await.is_err());
+        assert!(s.assistant_settings(&admin, &json!({"time": "08:00", "until": "07:00"})).await.is_err());
+    }
+    #[test]
+    fn datetime_and_hook_text() {
+        assert_eq!(extra::norm_datetime("2026-12-20T08:00").as_deref(), Some("2026-12-20 08:00:00"));
+        assert!(extra::norm_datetime("20/12/2026").is_none());
+        assert_eq!(extra::clean_hook_text("a<!-- b -->\u{202e}<i>c</i> 1 < 2"), "ac 1 < 2");
     }
     #[test]
     fn age() {
