@@ -17,15 +17,15 @@
 //! di chuyển, thùng rác/khôi phục/xóa vĩnh viễn, chia sẻ (người/phòng; xem/sửa), hạn mức dung lượng, yêu thích,
 //! gần đây, sao chép (cả cây), khóa mềm, tài liệu soạn thảo (làm sạch HTML, tự lưu, phiên bản, khôi phục),
 //! sửa trực tiếp .txt/.md/.csv, tự dọn thùng rác (`purge_expired`).
-//! NỢ (đợt sau): `GET /docs/{id}/export` (xuất .docx — chuyển Node qua proxy), tải tệp lên `/api/files` (lõi),
-//! lịch `drive.purge_trash` (Nền gọi `purge_expired` hằng ngày), thông báo realtime ngoài bảng `notifications`.
+//! Xuất .docx (`GET /docs/{id}/export`), lịch `drive.purge_trash` 02:40 (chạy từ `routes_with`), sự kiện A3 `drive.*`.
+//! NỢ: tải tệp lên `/api/files` (lõi), thông báo realtime ngoài bảng `notifications`.
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::booking::{hours_between, shift_min};
 use crate::meetings::{now_str, today_str, add_days};
 use crate::tables_svc::{all, count, ids_p, insert_id, one, placeholders, pi, ps_, run, unaccent, vi, vs, P, R};
 use async_trait::async_trait;
-use axum::extract::{Extension, Path, Query};
+use axum::extract::{Extension, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
@@ -519,6 +519,437 @@ pub mod html {
             s = s.replace("\n\n\n", "\n\n");
         }
         s.trim().to_string()
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+// XUẤT WORD (.docx) — port `docx-export.js`; gói ZIP tự dựng (kiểu lưu "store", không cần thư viện).
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+pub mod docx {
+    use super::html::{decode_entities, tokenize, Tok};
+
+    const FONT: &str = "Times New Roman";
+    const BASE_SZ: u32 = 26; // nửa điểm (13pt)
+
+    #[derive(Clone, Default)]
+    struct Fmt {
+        b: bool,
+        i: bool,
+        u: bool,
+        strike: bool,
+        mono: bool,
+        th: bool,
+        sz: Option<u32>,
+        color: Option<&'static str>,
+        vert: Option<&'static str>,
+        href: String,
+    }
+    struct Cell {
+        blocks: Vec<String>,
+        span: usize,
+    }
+    #[derive(Default)]
+    struct Table {
+        rows: Vec<Vec<Cell>>,
+        in_row: bool,
+        in_cell: bool,
+    }
+    struct Para {
+        ppr: String,
+        runs: String,
+        kind: &'static str,
+    }
+    #[derive(Default)]
+    struct Builder {
+        body: Vec<String>,
+        fmt: Vec<Fmt>,
+        lists: Vec<(bool, u32)>, // (đánh số?, số hiện tại)
+        tables: Vec<Table>,
+        para: Option<Para>,
+    }
+
+    fn xml_esc(s: &str) -> String {
+        let mut o = String::with_capacity(s.len());
+        for c in s.chars() {
+            match c {
+                '&' => o.push_str("&amp;"),
+                '<' => o.push_str("&lt;"),
+                '>' => o.push_str("&gt;"),
+                '"' => o.push_str("&quot;"),
+                '\t' | '\n' | '\r' => o.push(c),
+                '\u{fffe}' | '\u{ffff}' => {}
+                c if (c as u32) < 0x20 => {}
+                c => o.push(c),
+            }
+        }
+        o
+    }
+    fn run_xml(text: &str, f: &Fmt) -> String {
+        let font = if f.mono { "Courier New" } else { FONT };
+        let mut r = format!(r#"<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}" w:eastAsia="{font}"/>"#);
+        if f.b { r.push_str("<w:b/><w:bCs/>"); }
+        if f.i { r.push_str("<w:i/><w:iCs/>"); }
+        if f.strike { r.push_str("<w:strike/>"); }
+        if let Some(c) = f.color { r.push_str(&format!(r#"<w:color w:val="{c}"/>"#)); }
+        let sz = f.sz.unwrap_or(BASE_SZ);
+        r.push_str(&format!(r#"<w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/>"#));
+        if f.u { r.push_str(r#"<w:u w:val="single"/>"#); }
+        if let Some(v) = f.vert { r.push_str(&format!(r#"<w:vertAlign w:val="{v}"/>"#)); }
+        format!(r#"<w:r><w:rPr>{r}</w:rPr><w:t xml:space="preserve">{}</w:t></w:r>"#, xml_esc(text))
+    }
+    const BR_RUN: &str = "<w:r><w:br/></w:r>";
+
+    fn kind_of(tag: &str) -> &'static str {
+        match tag {
+            "h1" => "h1",
+            "h2" => "h2",
+            "h3" => "h3",
+            "h4" => "h4",
+            "li" => "li",
+            "blockquote" => "blockquote",
+            "pre" => "pre",
+            _ => "",
+        }
+    }
+
+    impl Builder {
+        fn cur_fmt(&self) -> Fmt {
+            let mut f = Fmt::default();
+            for x in &self.fmt {
+                f.b |= x.b;
+                f.i |= x.i;
+                f.u |= x.u;
+                f.strike |= x.strike;
+                f.mono |= x.mono;
+                f.color = x.color.or(f.color);
+                f.vert = x.vert.or(f.vert);
+            }
+            let kind = self.para.as_ref().map_or("", |p| p.kind);
+            let head = match kind {
+                "h1" => Some((32, false)),
+                "h2" => Some((28, false)),
+                "h3" => Some((26, false)),
+                "h4" => Some((26, true)),
+                _ => None,
+            };
+            if let Some((sz, italic)) = head {
+                f.sz = Some(sz);
+                f.b = true;
+                f.i |= italic;
+            }
+            f.mono |= kind == "pre";
+            f
+        }
+        fn push_block(&mut self, x: String) {
+            if let Some(t) = self.tables.last_mut() {
+                if t.in_cell {
+                    if let Some(c) = t.rows.last_mut().and_then(|r| r.last_mut()) {
+                        c.blocks.push(x);
+                        return;
+                    }
+                }
+            }
+            self.body.push(x);
+        }
+        fn start_para(&mut self, kind: &'static str, prefix: &str) {
+            self.end_para();
+            let mut ppr = String::from(if kind.starts_with('h') {
+                r#"<w:keepNext/><w:spacing w:before="200" w:after="100"/>"#
+            } else {
+                r#"<w:spacing w:before="0" w:after="120" w:line="288" w:lineRule="auto"/>"#
+            });
+            if kind == "li" {
+                let lv = self.lists.len().saturating_sub(1);
+                ppr.push_str(&format!(r#"<w:ind w:left="{}" w:hanging="340"/>"#, 567 + lv * 425));
+            }
+            if kind == "blockquote" {
+                ppr.push_str(r#"<w:ind w:left="567"/><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="9AA5B1"/></w:pBdr>"#);
+            }
+            if let Some(n) = kind.strip_prefix('h').and_then(|n| n.parse::<u32>().ok()) {
+                ppr.push_str(&format!(r#"<w:outlineLvl w:val="{}"/>"#, n - 1));
+            }
+            self.para = Some(Para { ppr, runs: String::new(), kind });
+            if !prefix.is_empty() {
+                let r = run_xml(prefix, &self.cur_fmt());
+                self.add(&r);
+            }
+        }
+        fn end_para(&mut self) {
+            if let Some(p) = self.para.take() {
+                self.push_block(format!("<w:p><w:pPr>{}</w:pPr>{}</w:p>", p.ppr, p.runs));
+            }
+        }
+        fn ensure_para(&mut self) {
+            if self.para.is_none() {
+                self.start_para(if self.lists.is_empty() { "" } else { "li" }, "");
+            }
+        }
+        fn add(&mut self, run: &str) {
+            if let Some(p) = self.para.as_mut() {
+                p.runs.push_str(run);
+            }
+        }
+        fn text(&mut self, raw: &str) {
+            let mut text = decode_entities(raw);
+            let pre = self.para.as_ref().is_some_and(|p| p.kind == "pre");
+            if !pre {
+                let mut o = String::with_capacity(text.len());
+                let mut ws = false;
+                for c in text.chars() {
+                    if matches!(c, '\r' | '\n' | '\t' | ' ') {
+                        if !ws { o.push(' '); }
+                        ws = true;
+                    } else {
+                        o.push(c);
+                        ws = false;
+                    }
+                }
+                text = o;
+            }
+            if self.para.is_none() && text.trim().is_empty() {
+                return;
+            }
+            self.ensure_para();
+            let f = self.cur_fmt();
+            if pre {
+                for (i, line) in text.split('\n').enumerate() {
+                    if i > 0 { self.add(BR_RUN); }
+                    if !line.is_empty() { self.add(&run_xml(line, &f)); }
+                }
+            } else if !text.is_empty() {
+                self.add(&run_xml(&text, &f));
+            }
+        }
+        fn end_table(&mut self) {
+            let Some(t) = self.tables.pop() else { return };
+            let cols = t.rows.iter().map(|r| r.iter().map(|c| c.span).sum::<usize>()).max().unwrap_or(1).max(1);
+            let w = 9355 / cols;
+            let grid: String = (0..cols).map(|_| format!(r#"<w:gridCol w:w="{w}"/>"#)).collect();
+            let borders: String = ["top", "left", "bottom", "right", "insideH", "insideV"]
+                .iter()
+                .map(|k| format!(r#"<w:{k} w:val="single" w:sz="4" w:space="0" w:color="808080"/>"#))
+                .collect();
+            let rows: String = t
+                .rows
+                .iter()
+                .map(|r| {
+                    let cells: String = r
+                        .iter()
+                        .map(|c| {
+                            let span = if c.span > 1 { format!(r#"<w:gridSpan w:val="{}"/>"#, c.span) } else { String::new() };
+                            let inner = if c.blocks.is_empty() { "<w:p/>".to_string() } else { c.blocks.concat() };
+                            format!(r#"<w:tc><w:tcPr><w:tcW w:w="{}" w:type="dxa"/>{span}</w:tcPr>{inner}</w:tc>"#, w * c.span)
+                        })
+                        .collect();
+                    format!("<w:tr>{cells}</w:tr>")
+                })
+                .collect();
+            self.push_block(format!(
+                r#"<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>{borders}</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>{grid}</w:tblGrid>{rows}</w:tbl>"#
+            ));
+            self.push_block(r#"<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>"#.to_string());
+        }
+        fn tag(&mut self, tag: &str, open: Option<&std::collections::HashMap<String, String>>) {
+            let is_open = open.is_some();
+            let inline = match tag {
+                "b" | "strong" => Some(Fmt { b: true, ..Default::default() }),
+                "i" | "em" => Some(Fmt { i: true, ..Default::default() }),
+                "u" => Some(Fmt { u: true, ..Default::default() }),
+                "s" | "strike" => Some(Fmt { strike: true, ..Default::default() }),
+                "sub" => Some(Fmt { vert: Some("subscript"), ..Default::default() }),
+                "sup" => Some(Fmt { vert: Some("superscript"), ..Default::default() }),
+                "code" => Some(Fmt { mono: true, ..Default::default() }),
+                "span" => Some(Fmt::default()),
+                _ => None,
+            };
+            if let Some(f) = inline {
+                if is_open { self.fmt.push(f); } else { self.fmt.pop(); }
+                return;
+            }
+            match tag {
+                "a" => {
+                    if let Some(a) = open {
+                        let href = a.get("href").map(|h| decode_entities(h)).unwrap_or_default();
+                        self.fmt.push(Fmt { u: true, color: Some("1F4E79"), href, ..Default::default() });
+                    } else if let Some(f) = self.fmt.pop() {
+                        let l = f.href.to_ascii_lowercase();
+                        if l.starts_with("http:") || l.starts_with("https:") {
+                            self.ensure_para();
+                            let note = Fmt { sz: Some(22), color: Some("5B6B7B"), ..Default::default() };
+                            self.add(&run_xml(&format!(" ({})", f.href), &note));
+                        }
+                    }
+                }
+                "br" => {
+                    self.ensure_para();
+                    self.add(BR_RUN);
+                }
+                "p" | "div" => {
+                    if is_open { self.start_para(if self.lists.is_empty() { "" } else { "li" }, ""); } else { self.end_para(); }
+                }
+                "h1" | "h2" | "h3" | "h4" | "blockquote" | "pre" => {
+                    if is_open { self.start_para(kind_of(tag), ""); } else { self.end_para(); }
+                }
+                "hr" => {
+                    self.end_para();
+                    self.push_block(r#"<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="9AA5B1"/></w:pBdr></w:pPr></w:p>"#.to_string());
+                }
+                "ul" | "ol" => {
+                    self.end_para();
+                    if is_open { self.lists.push((tag == "ol", 0)); } else { self.lists.pop(); }
+                }
+                "li" => {
+                    if !is_open {
+                        self.end_para();
+                        return;
+                    }
+                    let depth = self.lists.len();
+                    let prefix = match self.lists.last_mut() {
+                        Some(l) => {
+                            l.1 += 1;
+                            if l.0 { format!("{}. ", l.1) } else if depth > 1 { "– ".to_string() } else { "• ".to_string() }
+                        }
+                        None => "• ".to_string(),
+                    };
+                    self.start_para("li", &prefix);
+                }
+                "table" => {
+                    self.end_para();
+                    if is_open { self.tables.push(Table::default()); } else { self.end_table(); }
+                }
+                "tr" => {
+                    if self.tables.is_empty() { return; }
+                    self.end_para();
+                    if let Some(t) = self.tables.last_mut() {
+                        t.in_row = is_open;
+                        if is_open { t.rows.push(vec![]); }
+                    }
+                }
+                "td" | "th" => {
+                    if self.tables.is_empty() { return; }
+                    self.end_para();
+                    if let Some(a) = open {
+                        let span = a.get("colspan").and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(1).clamp(1, 50);
+                        if let Some(t) = self.tables.last_mut() {
+                            if !t.in_row {
+                                t.rows.push(vec![]);
+                                t.in_row = true;
+                            }
+                            if let Some(r) = t.rows.last_mut() { r.push(Cell { blocks: vec![], span }); }
+                            t.in_cell = true;
+                        }
+                        if tag == "th" { self.fmt.push(Fmt { b: true, th: true, ..Default::default() }); }
+                    } else {
+                        if tag == "th" && self.fmt.last().is_some_and(|f| f.th) { self.fmt.pop(); }
+                        if let Some(t) = self.tables.last_mut() { t.in_cell = false; }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Chuyển HTML đã làm sạch thành phần thân `word/document.xml`.
+    pub fn html_to_body(input: &str) -> String {
+        let mut b = Builder::default();
+        for t in tokenize(input) {
+            match t {
+                Tok::Text(s) => b.text(&s),
+                Tok::Open { tag, attrs } => b.tag(&tag, Some(&attrs)),
+                Tok::Close(tag) => b.tag(&tag, None),
+            }
+        }
+        b.end_para();
+        b.body.concat()
+    }
+
+    fn crc32(data: &[u8]) -> u32 {
+        let mut c = 0xFFFF_FFFFu32;
+        for &byte in data {
+            c ^= byte as u32;
+            for _ in 0..8 {
+                c = if c & 1 != 0 { (c >> 1) ^ 0xEDB8_8320 } else { c >> 1 };
+            }
+        }
+        !c
+    }
+    fn zip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        fn u16le(v: &mut Vec<u8>, x: u16) { v.extend_from_slice(&x.to_le_bytes()); }
+        fn u32le(v: &mut Vec<u8>, x: u32) { v.extend_from_slice(&x.to_le_bytes()); }
+        const DATE: u16 = 0x21; // 1980-01-01
+        let mut out = vec![];
+        let mut central = vec![];
+        for (name, data) in entries {
+            let (crc, len, offset) = (crc32(data), data.len() as u32, out.len() as u32);
+            u32le(&mut out, 0x0403_4b50);
+            for x in [20, 0x0800, 0, 0, DATE] { u16le(&mut out, x); }
+            for x in [crc, len, len] { u32le(&mut out, x); }
+            u16le(&mut out, name.len() as u16);
+            u16le(&mut out, 0);
+            out.extend_from_slice(name.as_bytes());
+            out.extend_from_slice(data);
+
+            u32le(&mut central, 0x0201_4b50);
+            for x in [20, 20, 0x0800, 0, 0, DATE] { u16le(&mut central, x); }
+            for x in [crc, len, len] { u32le(&mut central, x); }
+            for x in [name.len() as u16, 0, 0, 0, 0] { u16le(&mut central, x); }
+            u32le(&mut central, 0);
+            u32le(&mut central, offset);
+            central.extend_from_slice(name.as_bytes());
+        }
+        let (start, size, n) = (out.len() as u32, central.len() as u32, entries.len() as u16);
+        out.extend_from_slice(&central);
+        u32le(&mut out, 0x0605_4b50);
+        for x in [0, 0, n, n] { u16le(&mut out, x); }
+        u32le(&mut out, size);
+        u32le(&mut out, start);
+        u16le(&mut out, 0);
+        out
+    }
+
+    /// Tên tệp tải xuống, mã hóa phần trăm như `encodeURIComponent`.
+    pub fn file_name(name: &str) -> String {
+        let mut clean = String::new();
+        let mut bad = false;
+        for c in name.chars() {
+            if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                if !bad { clean.push('-'); }
+                bad = true;
+            } else {
+                clean.push(c);
+                bad = false;
+            }
+        }
+        let mut clean: String = clean.chars().take(150).collect();
+        if clean.is_empty() { clean = "tai-lieu".into(); }
+        clean.push_str(".docx");
+        clean
+            .bytes()
+            .map(|b| if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+            .collect()
+    }
+
+    /// Dựng gói .docx (A4, lề theo Nghị định 30/2020/NĐ-CP, Times New Roman 13).
+    pub fn build(input: &str, title: &str) -> Vec<u8> {
+        let title_xml = if title.is_empty() {
+            String::new()
+        } else {
+            let f = Fmt { b: true, sz: Some(28), ..Default::default() };
+            format!(r#"<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr>{}</w:p>"#, run_xml(title, &f))
+        };
+        let mut body = html_to_body(input);
+        if body.is_empty() { body = "<w:p/>".into(); }
+        let doc = format!(
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<w:body>{title_xml}{body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body>
+</w:document>"#
+        );
+        const TYPES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#;
+        const RELS: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
+        zip_store(&[("[Content_Types].xml", TYPES.as_bytes()), ("_rels/.rels", RELS.as_bytes()), ("word/document.xml", doc.as_bytes())])
     }
 }
 
@@ -1637,11 +2068,43 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/drive/docs/{id}/versions/{vid}", get(doc_version_get))
         .route("/api/drive/docs/{id}/versions/{vid}/restore", post(doc_version_restore))
         .route("/api/drive/docs/{id}/text", get(doc_text))
+        .route("/api/drive/docs/{id}/export", get(doc_export))
+}
+/// Số giây từ `now` ("YYYY-MM-DD HH:MM:SS", giờ địa phương) đến 02:40 kế tiếp.
+fn secs_to_purge(now: &str) -> u64 {
+    let n = |r: std::ops::Range<usize>| now.get(r).and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
+    let cur = n(11..13) * 3600 + n(14..16) * 60 + n(17..19);
+    let target = 2 * 3600 + 40 * 60;
+    (target - cur - 1).rem_euclid(86_400) as u64 + 1
+}
+/// Lịch `drive.purge_trash` (như Node: hằng ngày 02:40). Tắt bằng `DISABLE_JOBS=true`.
+fn spawn_purge_job(svc: DriveService) {
+    if std::env::var("DISABLE_JOBS").is_ok_and(|v| v == "true" || v == "1") { return; }
+    let Ok(rt) = tokio::runtime::Handle::try_current() else { return };
+    rt.spawn(async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(secs_to_purge(&now_str()))).await;
+            match svc.purge_expired().await {
+                Ok(n) => tracing::info!("drive.purge_trash: xóa vĩnh viễn {n} tệp quá hạn thùng rác"),
+                Err(_) => tracing::warn!("drive.purge_trash: thất bại"),
+            }
+        }
+    });
 }
 pub fn routes_with(svc: DriveService) -> Router<crate::AppState> {
+    spawn_purge_job(svc.clone());
     routes().layer(Extension(svc))
 }
 
+/// Phát sự kiện A3 sang Node SAU khi đã ghi CSDL. Payload tối thiểu: id + loại + người thực hiện (không tên tệp/nội dung).
+fn emit(st: &crate::AppState, name: &str, actor: i64, typ: &str, mut data: Value) {
+    data["type"] = json!(typ);
+    data["actor_id"] = json!(actor);
+    st.events.emit(name, data);
+}
+fn items_json(items: &[(String, i64)]) -> Vec<Value> {
+    items.iter().map(|(t, i)| json!({"type": t, "id": i})).collect()
+}
 fn parse_items(b: &Value, max: usize) -> R<Vec<(String, i64)>> {
     let Some(list) = b.get("items").and_then(|x| x.as_array()).filter(|a| !a.is_empty()) else { return bad("Chưa chọn tài liệu") };
     if list.len() > max { return bad(&format!("Chọn tối đa {max} mục mỗi lần")); }
@@ -1791,7 +2254,7 @@ async fn stats(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
 }
 
 // ── Thư mục ──────────────────────────────────────────────────────────────────────────────────
-async fn folder_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn folder_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let Some(name) = body_str(&b, "name", 255, "Tên thư mục", true)?.filter(|n| !n.is_empty()) else { return bad("Tên thư mục là bắt buộc") };
     let desc = body_str(&b, "description", 2000, "Mô tả", true)?;
@@ -1805,6 +2268,7 @@ async fn folder_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         &[P::S(c.space.clone()), pi(c.owner_id), pi(c.department_id), pi(c.folder_id), P::S(name.clone()), ps_(desc.as_deref().filter(|d| !d.is_empty())), P::I(u.id), P::S(t.clone()), P::I(u.id), P::S(t)]).await?;
     let loc = match svc.get_folder(id).await { Some(f) => svc.location(&cx, "folder", &f).await, None => String::new() };
     svc.audit(Some(u.id), "drive.folder.create", "drive_folder", Some(id), &format!("Tạo thư mục \"{name}\" ({loc})"), None).await;
+    emit(&st, "drive.folder.created", u.id, "drive.folder", json!({"id": id}));
     js(json!({"id": id, "name": name}))
 }
 async fn folder_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
@@ -1816,7 +2280,7 @@ async fn folder_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i
     o["location"] = json!(svc.location(&cx, "folder", &it).await);
     js(o)
 }
-async fn folder_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn folder_update(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_item(&svc, &cx, "folder", id, EDIT, false).await?;
@@ -1837,11 +2301,12 @@ async fn folder_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
     run(&svc.db, &format!("UPDATE drive_folders SET {} WHERE id = ?", sets.join(", ")), &ps).await?;
     let sum = match &new_name { Some(n) if *n != vs(&it, "name") => format!("Đổi tên thư mục \"{}\" → \"{n}\"", vs(&it, "name")), _ => format!("Cập nhật thư mục \"{}\"", vs(&it, "name")) };
     svc.audit(Some(u.id), "drive.folder.update", "drive_folder", Some(id), &sum, Some(b)).await;
+    emit(&st, "drive.folder.updated", u.id, "drive.folder", json!({"id": id}));
     js(json!({"ok": true}))
 }
 
 // ── Tệp ──────────────────────────────────────────────────────────────────────────────────────
-async fn files_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn files_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let Some(arr) = b.get("file_ids").and_then(|x| x.as_array()) else { return bad("Tệp tải lên là bắt buộc") };
     let fids: Vec<i64> = arr.iter().filter_map(|x| to_int(Some(x))).collect();
@@ -1880,6 +2345,7 @@ async fn files_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
                 Some(&created.iter().map(|x| x.1.clone()).collect::<Vec<_>>().join(", ")), &format!("/drive?folder={}", vi(f, "id")), None, None, u.id).await;
         }
     }
+    emit(&st, "drive.file.created", u.id, "drive.file", json!({"id": created.first().map(|x| x.0), "ids": created.iter().map(|x| x.0).collect::<Vec<_>>()}));
     js(json!({"items": created.iter().map(|x| json!({"id": x.0, "name": x.1, "size": x.2})).collect::<Vec<_>>()}))
 }
 fn pi_s(v: Option<String>) -> P {
@@ -1912,7 +2378,7 @@ async fn file_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64
     o["folder_link"] = json!(svc.link_of(&cx, "file", &it).await);
     js(o)
 }
-async fn file_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn file_update(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_item(&svc, &cx, "file", id, EDIT, false).await?;
@@ -1932,10 +2398,11 @@ async fn file_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
     run(&svc.db, &format!("UPDATE drive_files SET {} WHERE id = ?", sets.join(", ")), &ps).await?;
     let sum = match &new_name { Some(n) if *n != vs(&it, "name") => format!("Đổi tên tệp \"{}\" → \"{n}\"", vs(&it, "name")), _ => format!("Cập nhật mô tả tệp \"{}\"", vs(&it, "name")) };
     svc.audit(Some(u.id), "drive.file.update", "drive_file", Some(id), &sum, Some(b)).await;
+    emit(&st, "drive.file.updated", u.id, "drive.file", json!({"id": id}));
     js(json!({"ok": true}))
 }
 
-async fn version_create(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn version_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_item(&svc, &cx, "file", id, EDIT, false).await?;
@@ -1961,9 +2428,10 @@ async fn version_create(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Pa
         svc.notify(&[cb], "drive.version", &format!("{} đã cập nhật phiên bản {v} của tệp \"{}\"", user_name(&svc, u.id).await, vs(&it, "name")), note.as_deref(), &link, Some("drive_file"), Some(id), u.id).await;
     }
     svc.audit(Some(u.id), "drive.file.version", "drive_file", Some(id), &format!("Tải phiên bản {v} cho tệp \"{}\"", vs(&it, "name")), Some(json!({"note": note}))).await;
+    emit(&st, "drive.file.version", u.id, "drive.file", json!({"id": id, "version": v}));
     js(json!({"ok": true, "version": v}))
 }
-async fn version_restore(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, vid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
+async fn version_restore(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path((id, vid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_item(&svc, &cx, "file", id, EDIT, false).await?;
@@ -1977,11 +2445,12 @@ async fn version_restore(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, v
     run(&svc.db, "UPDATE drive_files SET current_file_id = ?, version = ?, size = ?, mime = ?, updated_by = ?, updated_at = ? WHERE id = ?",
         &[P::I(vi(&f, "id")), P::I(nv), P::I(vi(&f, "size")), pi_s(os(&f, "mime")), P::I(u.id), P::S(t), P::I(id)]).await?;
     svc.audit(Some(u.id), "drive.file.version_restore", "drive_file", Some(id), &format!("Khôi phục phiên bản {} của tệp \"{}\" (thành phiên bản {nv})", vi(&v, "version"), vs(&it, "name")), None).await;
+    emit(&st, "drive.file.version", u.id, "drive.file", json!({"id": id, "version": nv}));
     js(json!({"ok": true, "version": nv}))
 }
 
 // ── Di chuyển, thùng rác ──────────────────────────────────────────────────────────────────────
-async fn move_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn move_items(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let items = parse_items(&b, 500)?;
@@ -2016,10 +2485,11 @@ async fn move_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Js
     if !moved.is_empty() {
         svc.audit(Some(u.id), "drive.move", "drive", None, &format!("Di chuyển {} tới \"{dest}\"", moved.join(", ")), Some(json!({"dest": dest}))).await;
     }
+    emit(&st, "drive.item.moved", u.id, "drive.item", json!({"items": items_json(&items)}));
     js(json!({"ok": true, "moved": moved.len()}))
 }
 
-async fn trash_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn trash_items(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let items = parse_items(&b, 500)?;
@@ -2033,9 +2503,10 @@ async fn trash_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
         names.push(format!("{} \"{}\"", type_label(&typ), vs(&it, "name")));
     }
     svc.audit(Some(u.id), "drive.trash", "drive", None, &format!("Chuyển vào thùng rác: {}", names.join(", ")), None).await;
+    emit(&st, "drive.item.trashed", u.id, "drive.item", json!({"items": items_json(&items)}));
     js(json!({"ok": true, "count": names.len()}))
 }
-async fn restore_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn restore_items(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let items = parse_items(&b, 500)?;
@@ -2064,9 +2535,10 @@ async fn restore_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         names.push(format!("{} \"{}\"", type_label(&typ), vs(&it, "name")));
     }
     svc.audit(Some(u.id), "drive.restore", "drive", None, &format!("Khôi phục từ thùng rác: {}", names.join(", ")), None).await;
+    emit(&st, "drive.item.restored", u.id, "drive.item", json!({"items": items_json(&items)}));
     js(json!({"ok": true, "count": names.len()}))
 }
-async fn purge_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn purge_items(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let items: Vec<(String, i64)> = if b.get("all") == Some(&Value::Bool(true)) {
@@ -2086,6 +2558,7 @@ async fn purge_items(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
     for (typ, id) in &items { if let Some(it) = svc.get_item(typ, *id).await { names.push(format!("{} \"{}\"", type_label(typ), vs(&it, "name"))); } }
     let n = svc.purge(&items, Some(u.id)).await?;
     svc.audit(Some(u.id), "drive.purge", "drive", None, &format!("Xóa vĩnh viễn: {} ({n} tệp trên máy chủ)", names.join(", ")), None).await;
+    emit(&st, "drive.item.purged", u.id, "drive.item", json!({"items": items_json(&items)}));
     js(json!({"ok": true, "count": items.len(), "files": n}))
 }
 
@@ -2140,7 +2613,7 @@ fn id_list(b: &Value, k: &str) -> R<Vec<i64>> {
         _ => bad(&format!("{k} phải là danh sách")),
     }
 }
-async fn shares_post(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn shares_post(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let Some(typ) = b.get("item_type").and_then(|x| x.as_str()).filter(|t| *t == "folder" || *t == "file") else { return bad("Loại mục không hợp lệ") };
     let Some(item_id) = to_int(b.get("item_id")).filter(|x| *x > 0) else { return bad("Mục chia sẻ là bắt buộc") };
@@ -2180,6 +2653,7 @@ async fn shares_post(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
     for id in &ok_depts { who.push(svc.dept_name(Some(*id)).await); }
     svc.audit(Some(u.id), "drive.share", if typ == "folder" { "drive_folder" } else { "drive_file" }, Some(item_id),
         &format!("Chia sẻ {} \"{}\" (quyền {perm_label}) cho: {}", type_label(typ), vs(&it, "name"), who.join(", ")), Some(json!({"user_ids": ok_users, "dept_ids": ok_depts, "permission": perm}))).await;
+    emit(&st, "drive.share.created", u.id, "drive.share", json!({"id": item_id, "item_type": typ, "permission": perm, "user_ids": ok_users, "dept_ids": ok_depts}));
     js(json!({"ok": true, "count": ok_users.len() + ok_depts.len()}))
 }
 async fn load_share(svc: &DriveService, cx: &Cx<'_>, sid: i64) -> R<(Value, Value)> {
@@ -2187,7 +2661,7 @@ async fn load_share(svc: &DriveService, cx: &Cx<'_>, sid: i64) -> R<(Value, Valu
     let (it, _) = load_item(svc, cx, &vs(&s, "item_type"), vi(&s, "item_id"), MANAGE, true).await?;
     Ok((s, it))
 }
-async fn share_put(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn share_put(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(sid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (s, it) = load_share(&svc, &cx, sid).await?;
@@ -2195,15 +2669,17 @@ async fn share_put(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i
     run(&svc.db, "UPDATE drive_shares SET permission = ?, updated_at = ? WHERE id = ?", &[P::S(perm.into()), P::S(now_str()), P::I(sid)]).await?;
     svc.audit(Some(u.id), "drive.share.update", if vs(&s, "item_type") == "folder" { "drive_folder" } else { "drive_file" }, oi(&it, "id"),
         &format!("Đổi quyền chia sẻ \"{}\" cho {}: {}", vs(&it, "name"), target_name(&svc, &s).await, if perm == "edit" { "Chỉnh sửa" } else { "Xem" }), None).await;
+    emit(&st, "drive.share.updated", u.id, "drive.share", json!({"id": sid, "permission": perm}));
     js(json!({"ok": true}))
 }
-async fn share_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap) -> Out {
+async fn share_delete(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(sid): Path<i64>, h: HeaderMap) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (s, it) = load_share(&svc, &cx, sid).await?;
     run(&svc.db, "DELETE FROM drive_shares WHERE id = ?", &[P::I(sid)]).await?;
     svc.audit(Some(u.id), "drive.unshare", if vs(&s, "item_type") == "folder" { "drive_folder" } else { "drive_file" }, oi(&it, "id"),
         &format!("Ngừng chia sẻ \"{}\" với {}", vs(&it, "name"), target_name(&svc, &s).await), None).await;
+    emit(&st, "drive.share.removed", u.id, "drive.share", json!({"id": sid}));
     js(json!({"ok": true}))
 }
 
@@ -2283,7 +2759,7 @@ async fn favorites_post(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     if !want && had { run(&svc.db, "DELETE FROM drive_favorites WHERE user_id = ? AND item_type = ? AND item_id = ?", &[P::I(u.id), P::S(typ.into()), P::I(id)]).await?; }
     js(json!({"favorite": want}))
 }
-async fn copy_post(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn copy_post(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let items = parse_items(&b, 200)?;
@@ -2293,6 +2769,7 @@ async fn copy_post(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Jso
     let (nfo, nfi, bytes) = svc.copy_items(&cx, &items, &c).await?;
     let dest = match &c.folder { Some(f) => format!("{} / {}", svc.location(&cx, "folder", f).await, vs(f, "name")), None => svc.space_name(&cx, &json!({"space": c.space, "owner_id": c.owner_id, "department_id": c.department_id})).await };
     svc.audit(Some(u.id), "drive.copy", "drive", None, &format!("Sao chép {} tới \"{dest}\" ({nfo} thư mục, {nfi} tệp)", names.join(", ")), Some(json!({"dest": dest}))).await;
+    emit(&st, "drive.item.copied", u.id, "drive.item", json!({"items": items_json(&items), "folders": nfo, "files": nfi}));
     js(json!({"ok": true, "folders": nfo, "files": nfi, "bytes": bytes}))
 }
 async fn lock_post(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
@@ -2316,7 +2793,7 @@ async fn unlock_post(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
 }
 
 // ── Tài liệu soạn thảo ────────────────────────────────────────────────────────────────────────
-async fn doc_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn doc_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let Some(name) = body_str(&b, "name", 255, "Tên tài liệu", true)?.filter(|n| !n.is_empty()) else { return bad("Tên tài liệu là bắt buộc") };
     let desc = body_str(&b, "description", 2000, "Mô tả", true)?;
@@ -2328,6 +2805,7 @@ async fn doc_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Js
     let (id, title) = svc.create_doc(&u, &c, &name, &html_in, desc.as_deref()).await?;
     let whr = match &c.folder { Some(f) => vs(f, "name"), None => svc.space_name(&cx, &json!({"space": c.space, "owner_id": c.owner_id, "department_id": c.department_id})).await };
     svc.audit(Some(u.id), "drive.doc.create", "drive_file", Some(id), &format!("Tạo tài liệu soạn thảo \"{title}\" ({whr})"), None).await;
+    emit(&st, "drive.file.created", u.id, "drive.doc", json!({"id": id}));
     js(json!({"id": id, "name": title}))
 }
 async fn doc_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
@@ -2384,13 +2862,14 @@ async fn doc_content(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
     if clean != html_in { r["sanitized"] = json!(clean); }
     js(r)
 }
-async fn doc_version_create(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn doc_version_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_doc(&svc, &cx, id, EDIT).await?;
     let note = body_str(&b, "note", 500, "Ghi chú", true)?.filter(|n| !n.is_empty());
     let version = svc.snapshot(id, u.id, Some(note.as_deref().unwrap_or("Lưu phiên bản")), true).await?;
     svc.audit(Some(u.id), "drive.doc.version", "drive_file", Some(id), &format!("Lưu phiên bản {} của tài liệu \"{}\"", version.unwrap_or(0), vs(&it, "name")), Some(json!({"note": note}))).await;
+    emit(&st, "drive.file.version", u.id, "drive.doc", json!({"id": id, "version": version}));
     js(json!({"ok": true, "version": version}))
 }
 async fn doc_versions(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
@@ -2404,7 +2883,7 @@ async fn doc_version_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, v
     let Some(v) = one(&svc.db, "SELECT * FROM drive_doc_versions WHERE id = ? AND drive_file_id = ?", &[P::I(vid), P::I(id)]).await else { return nf("Không tìm thấy phiên bản") };
     js(json!({"id": vi(&v, "id"), "version": vi(&v, "version"), "html": html::sanitize(&vs(&v, "html")), "note": v.get("note"), "created_at": v.get("created_at"), "created_by_name": svc.name_of(oi(&v, "created_by")).await}))
 }
-async fn doc_version_restore(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, vid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
+async fn doc_version_restore(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path((id, vid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_doc(&svc, &cx, id, EDIT).await?;
@@ -2419,7 +2898,25 @@ async fn doc_version_restore(Extension(svc): Svc, AuthUser(u): AuthUser, Path((i
     run(&svc.db, "UPDATE drive_files SET size = ?, updated_by = ?, updated_at = ? WHERE id = ?", &[P::I(size), P::I(u.id), P::S(t), P::I(id)]).await?;
     let version = svc.snapshot(id, u.id, Some(&format!("Khôi phục từ phiên bản {}", vi(&v, "version"))), true).await?;
     svc.audit(Some(u.id), "drive.doc.restore", "drive_file", Some(id), &format!("Khôi phục phiên bản {} của tài liệu \"{}\" (thành phiên bản {})", vi(&v, "version"), vs(&it, "name"), version.unwrap_or(0)), None).await;
+    emit(&st, "drive.file.version", u.id, "drive.doc", json!({"id": id, "version": version}));
     js(json!({"ok": true, "version": version}))
+}
+async fn doc_export(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
+    let cx = svc.cx(&u).await;
+    let (it, _) = load_doc(&svc, &cx, id, VIEW).await?;
+    let d = svc.get_doc(id).await.unwrap_or_else(|| json!({"html": ""}));
+    let name = vs(&it, "name");
+    let title = if q.get("title").is_some_and(|t| t == "1") { name.as_str() } else { "" };
+    let buf = docx::build(&html::sanitize(&vs(&d, "html")), title);
+    svc.audit(Some(u.id), "drive.doc.export", "drive_file", Some(id), &format!("Xuất Word tài liệu \"{name}\""), None).await;
+    Ok((
+        [
+            (axum::http::header::CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.wordprocessingml.document".to_string()),
+            (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", docx::file_name(&name))),
+        ],
+        buf,
+    )
+        .into_response())
 }
 async fn doc_text(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
     let cx = svc.cx(&u).await;
@@ -2442,7 +2939,7 @@ async fn text_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64
         "can_edit": a.level >= EDIT, "lock": svc.lock_state(&it, u.id).await, "lock_minutes": svc.lock_minutes().await, "updated_at": it.get("updated_at"),
     }))
 }
-async fn text_put(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn text_put(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_file(&svc, &cx, id, EDIT).await?;
@@ -2461,6 +2958,7 @@ async fn text_put(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64
     svc.check_quota(&Cont::parent_of("file", &it), buf.len() as i64).await?;
     let version = svc.write_text_version(&u, &it, &buf, mime, note.as_deref().unwrap_or("Sửa trực tiếp")).await?;
     svc.audit(Some(u.id), "drive.file.edit_text", "drive_file", Some(id), &format!("Sửa trực tiếp tệp \"{}\" (phiên bản {version})", vs(&it, "name")), Some(json!({"note": note}))).await;
+    emit(&st, "drive.file.version", u.id, "drive.file", json!({"id": id, "version": version}));
     js(json!({"ok": true, "version": version}))
 }
 
@@ -2490,7 +2988,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let db = sqlx::sqlite::SqlitePoolOptions::new()
             .max_connections(4)
-            .connect(&format!("sqlite:file:drvtest_{}_{n}?mode=memory&cache=shared", std::process::id()))
+            .connect_with(sqlx::sqlite::SqliteConnectOptions::new().filename(dir.join("t.db")).create_if_missing(true).journal_mode(sqlx::sqlite::SqliteJournalMode::Wal))
             .await
             .unwrap();
         for ddl in [
@@ -2524,6 +3022,17 @@ mod tests {
     async fn add_folder(svc: &DriveService, u: &User, c: &Cont, name: &str) -> i64 {
         insert_id(&svc.db, "INSERT INTO drive_folders (space, owner_id, department_id, parent_id, name, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             &[P::S(c.space.clone()), pi(c.owner_id), pi(c.department_id), pi(c.folder_id), P::S(name.into()), P::I(u.id), P::S(now_str())]).await.ok().unwrap()
+    }
+
+    #[test]
+    fn docx_package_and_body() {
+        let b = docx::html_to_body("<h1>Mục</h1><ol><li>một</li><li>hai</li></ol><table><tr><th colspan=\"2\">A &amp; B</th></tr></table><p><a href=\"https://a.vn\">link</a></p>");
+        assert!(b.contains(r#"<w:outlineLvl w:val="0"/>"#) && b.contains(">2. <") && b.contains(r#"<w:gridSpan w:val="2"/>"#) && b.contains("A &amp; B") && b.contains(" (https://a.vn)"), "{b}");
+        let z = docx::build("<p>x</p>", "Tiêu đề");
+        assert!(z.starts_with(b"PK\x03\x04") && z.windows(17).any(|w| w == b"word/document.xml"));
+        assert_eq!(docx::file_name("a/b:c"), "a-b-c.docx");
+        assert_eq!(secs_to_purge("2026-12-14 02:39:59"), 1);
+        assert_eq!(secs_to_purge("2026-12-14 02:40:00"), 86_400);
     }
 
     #[test]
@@ -2596,7 +3105,7 @@ mod tests {
         let c = my_container(&svc, &owner).await;
         add_file(&svc, &owner, &c, "Báo cáo.docx", b"1").await;
         add_folder(&svc, &owner, &c, "Báo cáo (2).docx").await;
-        assert_eq!(svc.unique_name(&c, "báo cáo.DOCX", "file", None).await, "báo cáo.DOCX (2)".replace("DOCX (2)", "(3).DOCX"));
+        assert_eq!(svc.unique_name(&c, "báo cáo.DOCX", "file", None).await, "báo cáo (3).DOCX");
         assert_eq!(svc.unique_name(&c, "Mới.txt", "file", None).await, "Mới.txt");
         assert_eq!(DriveService::clean_name("  a/b\\c \n d ").ok().unwrap(), "a-b-c d");
         assert!(DriveService::clean_name(" \u{1} ").is_err());
