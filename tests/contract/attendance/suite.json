@@ -1,0 +1,7 @@
+{
+  "title": "Chấm công – Phân ca (quyền 2 lớp, xuất CSV, duyệt bảng công)",
+  "modules": ["attendance"],
+  "steps": [
+    { "file": "test-api.mjs" }
+  ]
+}

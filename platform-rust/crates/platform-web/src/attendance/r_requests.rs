@@ -8,7 +8,7 @@ use super::engine as E;
 use super::engine::{fnum, nv, round2};
 use super::svc::{bd, cf, fb, fmt_d, fmt_n, label_of, nfd, today, Svc, CORR_KINDS, OT_COMP, PERM_MANAGE, REQ_STATUS};
 use crate::auth::AuthUser;
-use crate::meetings::{guard_csrf, ok, Out};
+use crate::meetings::{csv_response, guard_csrf, ok, Out};
 use crate::tables_svc::{all, count, now_ts, one, parse_json, run, unaccent, vi, vs, P, R};
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::HeaderMap;
@@ -181,9 +181,38 @@ fn ctx_ip(h: &HeaderMap) -> String {
     E::norm_ip(raw)
 }
 
-/// TODO(timeoff): đồng bộ quỹ nghỉ bù sang module timeoff (`syncComp`) — chưa port; trả None (không có khoản cộng/thu hồi).
-async fn sync_comp(_s: &Svc, _o: &Value, _uid: i64) -> Option<Value> {
-    None
+/// Đồng bộ quỹ nghỉ bù (module Nghỉ phép, `syncComp` của Node): giờ chọn nghỉ bù → cộng quỹ; đăng ký bị hủy/thu hồi
+/// hoặc không còn giờ nghỉ bù → thu hồi. Cấu hình "chỉ tính giờ thực tế đã xác nhận" thì chỉ cộng sau khi xác nhận.
+async fn sync_comp(s: &Svc, o: &Value, actor: i64) -> Option<Value> {
+    let env = crate::timeoff::Env::load(&s.db).await;
+    let id = vi(o, "id");
+    let active = vs(o, "status") == "approved" && (!s.setting_bool("ot_require_actual").await || vs(o, "actual_status") == "confirmed");
+    let c = if active { s.ot_compute(o, None).await } else { Value::Null };
+    let hours = c["comp_hours"].as_f64().unwrap_or(0.0);
+    let (grant, saved) = if hours <= 0.0 {
+        let why = if vs(o, "status") != "approved" { "Đăng ký làm thêm giờ không còn hiệu lực" } else { "Không còn giờ quy đổi nghỉ bù" };
+        if env.revoke_comp_grant("overtime", id, Some(actor), Some(why.into())).await.is_err() {
+            tracing::warn!("thu hồi nghỉ bù của đăng ký làm thêm #{id} lỗi");
+            return None;
+        }
+        (None, 0.0)
+    } else {
+        let date = vs(o, "date");
+        let confirmed = if c["confirmed"] == json!(true) { " (giờ thực tế đã xác nhận)" } else { "" };
+        let note = format!("Làm thêm {} {}–{}{confirmed}", fmt_d(&date), vs(&c, "start"), vs(&c, "end"));
+        match env.upsert_comp_grant(vi(o, "user_id"), "overtime", id, &date, hours, Some(actor), Some(note)).await {
+            Ok(g) => (g, hours),
+            Err(_) => {
+                tracing::warn!("cộng nghỉ bù cho đăng ký làm thêm #{id} lỗi");
+                return None;
+            }
+        }
+    };
+    let gid = grant.as_ref().and_then(|g| g["grant_id"].as_i64()).map_or(P::N, P::I);
+    if run(&s.db, "UPDATE att_overtime SET comp_hours = ?, comp_grant_id = ? WHERE id = ?", &[P::R(saved), gid, P::I(id)]).await.is_err() {
+        tracing::warn!("ghi giờ nghỉ bù vào đăng ký làm thêm #{id} lỗi");
+    }
+    grant
 }
 
 // ── phạm vi danh sách đề xuất ───────────────────────────────────────────────────────────────────
@@ -509,8 +538,8 @@ async fn punch_check(s: &Svc, o: &Value, start: &str, end: &str) -> Value {
 }
 
 async fn ot_list(Extension(s): Extension<Svc>, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Query(q): Q, req: Request) -> Out {
-    // Xuất csv/xlsx: Node dựng tệp (sendCsv/buildXlsx) — chuyển proxy.
-    if matches!(qs(&q, "format"), "csv" | "xlsx") {
+    // Xuất xlsx: Node dựng workbook — chuyển proxy. csv đã port bên dưới.
+    if qs(&q, "format") == "xlsx" {
         return Ok(crate::proxy::proxy_handler(State(st), req).await);
     }
     let (w0, p0) = if qs(&q, "actual") == "declared" && qs(&q, "scope") == "approve" {
@@ -552,6 +581,38 @@ async fn ot_list(Extension(s): Extension<Svc>, State(st): State<crate::AppState>
         m["compute"] = s.ot_compute(&o, Some(&cal)).await;
         m["comp_mode_label"] = json!(match label_of(OT_COMP, &vs(&o, "comp_mode")) { "" => vs(&o, "comp_mode"), l => l.to_string() });
         out.push(m);
+    }
+    if qs(&q, "format") == "csv" {
+        const DT: &[(&str, &str)] = &[("normal", "Ngày thường"), ("weekend", "Ngày nghỉ hằng tuần"), ("holiday", "Ngày lễ, Tết")];
+        let header = ["Họ và tên", "Phòng", "Ngày", "Loại ngày", "Khung giờ đăng ký", "Giờ thực tế đã xác nhận", "Số giờ", "Giờ ban đêm", "Hình thức", "Giờ trả tiền quy đổi theo hệ số", "Giờ nghỉ bù", "Nội dung", "Người duyệt", "Trạng thái"];
+        let csv_rows: Vec<Vec<String>> = out
+            .iter()
+            .map(|o| {
+                let dtk = vs(o, "day_type");
+                let dtk = if dtk.is_empty() { cal.day_type(&vs(o, "date")) } else { dtk };
+                let actual = if vs(o, "actual_status") == "confirmed" { format!("{}–{}", vs(o, "actual_start"), vs(o, "actual_end")) } else { String::new() };
+                let mode_label = vs(o, "comp_mode_label");
+                let mode = if vs(o, "comp_mode") == "choice" { format!("{mode_label}: {}", if vs(o, "comp_choice") == "comp" { "nghỉ bù" } else { "trả tiền" }) } else { mode_label };
+                vec![
+                    vs(o, "full_name"),
+                    vs(o, "department_name"),
+                    fmt_d(&vs(o, "date")),
+                    label_of(DT, &dtk).to_string(),
+                    format!("{}–{}", vs(o, "start_time"), vs(o, "end_time")),
+                    actual,
+                    fmt_n(o["compute"]["hours"].as_f64().unwrap_or(0.0)),
+                    fmt_n(o["compute"]["split"]["night_total"].as_f64().unwrap_or(0.0)),
+                    mode,
+                    fmt_n(o["compute"]["weighted"].as_f64().unwrap_or(0.0)),
+                    fmt_n(o["compute"]["comp_hours"].as_f64().unwrap_or(0.0)),
+                    vs(o, "reason"),
+                    vs(o, "approver_name"),
+                    label_of(REQ_STATUS, &vs(o, "status")).to_string(),
+                ]
+            })
+            .collect();
+        s.audit(u.id, "attendance.overtime.export", "attendance_overtime", None, &format!("Xuất danh sách làm thêm giờ ({} dòng)", csv_rows.len())).await;
+        return Ok(csv_response("lam-them-gio.csv", &header, csv_rows));
     }
     ok(Value::Array(out))
 }
@@ -700,7 +761,7 @@ async fn ot_cancel(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     ok(json!({ "ok": true }))
 }
 
-/// Phòng HCTH thu hồi đăng ký làm thêm đã duyệt (sai sót): giờ nghỉ bù chưa dùng bị thu hồi (TODO(timeoff)).
+/// Phòng HCTH thu hồi đăng ký làm thêm đã duyệt (sai sót): giờ nghỉ bù chưa dùng bị thu hồi.
 async fn ot_revoke(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     Svc::need_manage(&u)?;
@@ -762,7 +823,7 @@ async fn ot_actual(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     ok(json!({ "ok": true, "hours": nv(hours), "punch_check": chk }))
 }
 
-/// Người duyệt (hoặc Phòng HCTH) xác nhận giờ làm thêm thực tế; quỹ nghỉ bù cập nhật theo giờ đã xác nhận (TODO(timeoff)).
+/// Người duyệt (hoặc Phòng HCTH) xác nhận giờ làm thêm thực tế; quỹ nghỉ bù cập nhật theo giờ đã xác nhận.
 async fn ot_confirm_actual(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     let id = pid(&id)?;
@@ -1105,8 +1166,8 @@ async fn confirm_stats(s: &Svc, month: &str, ids: &[i64]) -> Value {
 }
 
 async fn ts_get(Extension(s): Extension<Svc>, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Query(q): Q, req: Request) -> Out {
-    // Xuất bảng công csv/xlsx: Node dựng tệp + ghi nhật ký xuất — chuyển proxy.
-    if matches!(qs(&q, "format"), "csv" | "xlsx") {
+    // Xuất xlsx: Node dựng workbook — chuyển proxy. csv đã port bên dưới.
+    if qs(&q, "format") == "xlsx" {
         return Ok(crate::proxy::proxy_handler(State(st), req).await);
     }
     let users = sheet_users(&s, &u, &q).await?;
@@ -1114,6 +1175,36 @@ async fn ts_get(Extension(s): Extension<Svc>, State(st): State<crate::AppState>,
     let rows = s.timesheet(&users, Some(&month)).await;
     let hol: HashMap<String, String> = all(&s.db, "SELECT date, name FROM holidays WHERE date BETWEEN ? AND ?", &[ps(&from), ps(&to)]).await.iter().map(|h| (vs(h, "date"), vs(h, "name"))).collect();
     let days: Vec<Value> = E::month_days(&month).into_iter().map(|d| json!({ "date": d, "dow": E::dow(&d), "holiday": hol.get(&d) })).collect();
+    if qs(&q, "format") == "csv" {
+        const SUM_COLS: &[(&str, &str)] = &[
+            ("units_standard", "Công chuẩn"), ("units_actual", "Công thực tế"), ("units_leave", "Nghỉ phép/chế độ (công)"),
+            ("units_leave_unpaid", "Trong đó nghỉ không hưởng lương (công)"), ("units_business", "Công tác (công)"), ("absent_days", "Vắng không lý do (ngày)"),
+            ("incomplete", "Thiếu giờ vào/ra (ngày)"), ("viol_under30", "Đi muộn/về sớm < 30 phút (lần)"), ("viol_over30", "Đi muộn/về sớm ≥ 30 phút (lần)"),
+            ("late_minutes", "Tổng phút đi muộn"), ("early_minutes", "Tổng phút về sớm"), ("excused_count", "Đã giải trình/được duyệt (lần)"), ("ot_hours", "Giờ làm thêm đã duyệt"),
+        ];
+        let mut header: Vec<String> = vec!["STT".into(), "Họ và tên".into(), "Tên đăng nhập".into(), "Phòng/Tổ".into()];
+        header.extend(days.iter().map(|d| vs(d, "date")[8..10].to_string()));
+        header.extend(SUM_COLS.iter().map(|(_, l)| l.to_string()));
+        header.push("Ghi chú".into());
+        let header_refs: Vec<&str> = header.iter().map(String::as_str).collect();
+        let csv_rows: Vec<Vec<String>> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                let mut row = vec![(i + 1).to_string(), vs(&r["user"], "full_name"), vs(&r["user"], "username"), vs(&r["user"], "department_name")];
+                row.extend(r["days"].as_array().map(|a| a.iter().map(|d| vs(d, "code")).collect::<Vec<_>>()).unwrap_or_default());
+                row.extend(SUM_COLS.iter().map(|(k, _)| fmt_n(r["summary"][k].as_f64().unwrap_or(0.0))));
+                row.push(if r["summary"]["demote_flag"] == json!(true) {
+                    format!("Đi muộn/về sớm từ 30 phút {} lần, căn cứ hạ 01 bậc xếp loại (QĐ 09, HD Điều 4.1.a(i))", r["summary"]["viol_over30"].as_f64().unwrap_or(0.0) as i64)
+                } else {
+                    String::new()
+                });
+                row
+            })
+            .collect();
+        s.audit(u.id, "attendance.timesheet.export", "attendance_timesheet", None, &format!("Xuất bảng công tháng {month} ({} người)", csv_rows.len())).await;
+        return Ok(csv_response(&format!("bang-cong-{month}.csv"), &header_refs, csv_rows));
+    }
     let m = Svc::can_manage(&u);
     let sh = sheet_info(&s, &month).await;
     let open = vs(&sh, "status") == "open";
@@ -1187,7 +1278,7 @@ async fn ts_approvals(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Query
 }
 
 /// Duyệt bảng công theo cấp hiện tại; cấp trưởng phòng duyệt theo từng phòng; duyệt xong cấp cuối → “Đã duyệt”.
-async fn ts_approve(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+async fn ts_approve(Extension(s): Extension<Svc>, State(st_app): State<crate::AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let month = vmonth(&b)?;
     let note = vstr(&b, "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
@@ -1233,7 +1324,8 @@ async fn ts_approve(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: Head
         let mut to: Vec<Option<i64>> = s.users_with_perm(PERM_MANAGE).await.into_iter().map(Some).collect();
         to.push(nz(&sh, "locked_by"));
         s.notify(&to, "attendance.timesheet", &format!("Bảng công tháng {label} đã được duyệt"), &format!("Duyệt cuối: {full}. Số liệu sẵn sàng cho tính lương."), &format!("/attendance/timesheet?month={month}"), u.id).await;
-        // TODO(events): phát sự kiện `attendance.timesheet.approved` (Node: ctx.events.emit) cho module Lương khi bus sự kiện Rust sẵn sàng.
+        // Phát sau khi đã ghi CSDL; payload tối thiểu, khớp `ctx.events.emit` của Node (module Lương/automation nghe).
+        st_app.events.emit("attendance.timesheet.approved", json!({ "id": sid, "type": "attendance_timesheet", "title": format!("Bảng công tháng {label}"), "actor_id": u.id, "month": month }));
     } else {
         let next: Vec<Option<i64>> = s.approvers_of(&month).await.into_iter().filter(|x| *x != u.id).map(Some).collect();
         if !next.is_empty() {

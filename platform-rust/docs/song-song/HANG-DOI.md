@@ -39,6 +39,17 @@
 > `platform-rust/web/` nhánh `frontend/vue-ui`, theo đúng khuôn 2 module mẫu. Chi tiết brief:
 > `platform-rust/docs/GIAO-ANTIGRAVITY-UI-DEP.md` **§7 (STEP 3)**.
 
+> **attendance — WAVE 3 (14/12), nhánh `module/attendance`: ⚠️ CHƯA ĐỦ GATE, CHƯA GỘP.**
+> Đã làm: xuất CSV (làm thêm, bảng công), sự kiện `attendance.timesheet.approved`, `CorrectionEntity`,
+> `tests/contract/attendance` (47/0 qua cổng ở bản build TRƯỚC 2 sửa dưới).
+> **Sửa CHƯA BUILD/CHƯA TEST** (máy hết RAM): đồng bộ quỹ nghỉ bù sang timeoff (`sync_comp`); bỏ tin
+> `X-Forwarded-For` của máy khách khi `TRUST_PROXY` khác `true` (test giả mạo IP mới thêm cũng chưa chạy).
+> **Lane Nền cần làm CÙNG LÚC khi gộp:** (1) `axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())`
+> — thiếu thì IP chấm công rỗng, giới hạn dải IP sẽ CHẶN mọi người; (2) `registry.register("attendance_correction",
+> Arc::new(attendance::CorrectionEntity(attendance::Svc::new(attendance_db.clone()))))`.
+> **Ngoài phạm vi attendance, thấy khi test:** `/api/auth/login` của Rust không trả `user` như Node (bộ test hợp đồng
+> dừng ở bước đăng nhập); cổng Rust không khởi động được trên DB mới do Node tạo (migration 6: `duplicate column dep_mode`).
+
 ## 🔴 ƯU TIÊN SỐ 1 (HCTH chốt 11/12 chiều) — HỒ SƠ NHÂN SỰ (HRM)
 > HCTH: *"cái quan trọng nhất là phải làm từ cái nhân sự."* ⇒ HRM được **nâng lên ưu tiên cao nhất** của
 > Lane B (vượt trên automation/workflow/timeoff…). Nền đã sẵn authz 2 lớp + per-object, nên đủ điều kiện
@@ -96,6 +107,16 @@
 > | chat (Tin nhắn) | terminal | `D:\code banqlda\clonebase-chat` | `module/chat` | `0016_chat.sql` |
 > | timeoff (Nghỉ phép) | terminal | `D:\code banqlda\clonebase-timeoff` | `module/timeoff` | `0017_timeoff.sql` |
 > | attendance (Chấm công) | terminal | `D:\code banqlda\clonebase-attendance` | `module/attendance` | `0018_attendance.sql` |
+> **attendance — ĐÃ ĐẨY NHÁNH (11/12), CHỜ NỀN GỘP:** `0018_attendance.sql` + `crates/platform-web/src/attendance/`
+> (engine.rs, svc.rs, r_core.rs 28 route, r_requests.rs 27 route, r_ext.rs 24 route, `seed_perms`+`seed_data`) —
+> đủ endpoint khớp `server/modules/attendance` (routes.js + ext-routes.js), kiểm quyền 2 lớp, khóa bảng công/khóa
+> phân ca giữ nguyên. `cargo check` sạch + tự dựng Router kiểm không trùng route (test tạm, đã xóa khỏi code).
+> CHƯA chạy được `tests/contract/timeoff-attendance` vì `main.rs`/`PORTED_MODULES` do Nền sở hữu — cần Nền thêm
+> `mod attendance;`, gọi `attendance::seed_perms(&db)` + `attendance::seed_data(&db)` lúc khởi động,
+> `.merge(attendance::routes_with(db))`, rồi mới chạy gate. TODO còn ghi trong code: `syncComp` sang module
+> timeoff (TODO(timeoff) — chưa cộng/thu hồi quỹ nghỉ bù từ làm thêm giờ), event bus
+> `attendance.timesheet.approved` (TODO(events) — module Lương chưa nhận), xuất CSV/XLSX một số endpoint
+> (`overtime`, `timesheet`, `timesheet/print`) tạm chuyển proxy sang Node.
 > | esign (Ký số) | terminal | `D:\code banqlda\clonebase-esign` | `module/esign` | `0019_esign.sql` |
 >
 > **Chạy trên TERMINAL MÁY (tài khoản AI khác), KHÔNG mở phiên từ app Nền** (tránh ăn token phiên Nền).
