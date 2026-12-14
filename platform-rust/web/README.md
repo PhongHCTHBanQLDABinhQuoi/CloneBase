@@ -16,8 +16,8 @@ Tầng giao diện **Vue 3 + Vite + Pinia + Vue Router** phục vụ song song t
   - Hỗ trợ tham số `?preview=sample` (dữ liệu mẫu phi PII) để reviewer kiểm tra giao diện offline khi chưa bật backend Rust.
 - **Đủ 29 phân hệ trên `/ui` (Phase 1 + Phase 2 Bước 1–3)**:
   - **2 module mẫu**: `TimeoffView.vue` (`/api/timeoff/*`), `AttendanceView.vue` (`/api/attendance/*`).
-  - **5 module chuyên sâu**: `TasksView.vue` (`/api/tasks/*`), `RequestsView.vue` (`/api/requests/*`), `DocsView.vue` (`/api/docs/*`), `ChatView.vue` (`/api/chat/*`), `HrmView.vue` (`/api/hrm/*`).
-  - **22 module dùng khung chuẩn `ModuleWorkspaceView.vue` + `src/config/modulesRegistry.js`**: `news`, `dashboard`, `portal`, `onboarding`, `training`, `recruit`, `kpi`, `payroll`, `drive`, `esign`, `meetings`, `booking`, `goals`, `assets`, `tables`, `delegation`, `workflow`, `automation`, `citizen`, `gpmb`, `ipm`, `admin` (các module backend chưa port dùng `plannedApi: true` kèm vỏ phi-PII sạch).
+  - **9 module chuyên sâu riêng**: `NewsView.vue`, `TasksView.vue`, `RequestsView.vue`, `DocsView.vue`, `ChatView.vue`, `HrmView.vue` (siết gating trường nhạy cảm theo cờ `perm`), `DriveView.vue`, `KpiView.vue`, `DashboardView.vue`.
+  - **18 module dùng khung chuẩn `ModuleWorkspaceView.vue` + `src/config/modulesRegistry.js`**: `portal`, `onboarding`, `training`, `recruit`, `payroll`, `esign`, `meetings`, `booking`, `goals`, `assets`, `tables`, `delegation`, `workflow`, `automation`, `citizen`, `gpmb`, `ipm`, `admin` (các phân hệ backend chưa mở cổng gắn cờ `plannedApi: true` kèm vỏ UI phi-PII sạch).
 
 ## 2. Lệnh phát triển & build
 

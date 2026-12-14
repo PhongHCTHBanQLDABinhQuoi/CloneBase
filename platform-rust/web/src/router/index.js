@@ -5,11 +5,15 @@ import { useAuthStore } from '@/stores/auth';
 const LoginView = () => import('@/views/LoginView.vue');
 const TimeoffView = () => import('@/views/TimeoffView.vue');
 const AttendanceView = () => import('@/views/AttendanceView.vue');
+const NewsView = () => import('@/views/NewsView.vue');
 const TasksView = () => import('@/views/TasksView.vue');
 const RequestsView = () => import('@/views/RequestsView.vue');
 const DocsView = () => import('@/views/DocsView.vue');
 const ChatView = () => import('@/views/ChatView.vue');
 const HrmView = () => import('@/views/HrmView.vue');
+const DriveView = () => import('@/views/DriveView.vue');
+const KpiView = () => import('@/views/KpiView.vue');
+const DashboardView = () => import('@/views/DashboardView.vue');
 const ModuleWorkspaceView = () => import('@/views/ModuleWorkspaceView.vue');
 
 const workspaceRoutes = Object.values(WORKSPACE_MODULES).map((m) => ({
@@ -40,6 +44,12 @@ const routes = [
     meta: { title: 'Chấm công', subtitle: 'Ca làm việc, chấm công & đề xuất bổ sung' }
   },
   {
+    path: '/news',
+    name: 'news',
+    component: NewsView,
+    meta: { title: 'Bảng tin', subtitle: 'Thông báo điều hành, tin tức cơ quan & xác nhận đọc' }
+  },
+  {
     path: '/tasks',
     name: 'tasks',
     component: TasksView,
@@ -68,6 +78,24 @@ const routes = [
     name: 'hrm',
     component: HrmView,
     meta: { title: 'Hồ sơ nhân sự', subtitle: 'Quản trị hồ sơ cán bộ, hợp đồng & diễn biến' }
+  },
+  {
+    path: '/drive',
+    name: 'drive',
+    component: DriveView,
+    meta: { title: 'Kho tệp', subtitle: 'Thư mục tài liệu dùng chung & chia sẻ quyền' }
+  },
+  {
+    path: '/kpi',
+    name: 'kpi',
+    component: KpiView,
+    meta: { title: 'KPI', subtitle: 'Kỳ đánh giá & ghi nhận vi phạm theo QĐ 09' }
+  },
+  {
+    path: '/dashboard',
+    name: 'dashboard',
+    component: DashboardView,
+    meta: { title: 'Bảng điều hành', subtitle: 'Chỉ số tổng hợp & bảng theo dõi tùy chỉnh' }
   },
   ...workspaceRoutes,
   { path: '/:pathMatch(.*)*', redirect: '/timeoff' }

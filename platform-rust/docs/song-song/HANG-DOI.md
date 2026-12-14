@@ -433,9 +433,10 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
   - Gỡ bỏ `primevue` / `@primeuix/*` (tránh license/watermark), chuyển sang **Naive UI** (`naive-ui`) + `lucide-vue-next` thuần MIT, tùy biến `src/theme/naiveTheme.js` qua `NConfigProvider` (`#0f172a` navy + `#0369a1` teal, hairline borders, subtle elevation, Light + Dark mode lưu `localStorage`, tôn trọng `prefers-reduced-motion`).
   - Re-skin `AppShell`/`SideNav` (hamburger `NDrawer` trên `< 1024px`), `LoginView` (split architectural stage, 0 emoji), 14 UI primitives bọc Naive UI tree-shakeable (`NButton`, `NDataTable`, `NModal`, `NDrawer`, `NInput`, `NSelect`, `NSkeleton`, `NMessageProvider`), cùng 2 module mẫu `timeoff` & `attendance` (đủ skeleton/empty/error/retry, timeline drawer, filter/sort, responsive 375/768/1024/1440).
   - Kiểm chứng trình duyệt cả Light & Dark, 0 lỗi JS console, **0 watermark/cảnh báo license**, bundle chia chunk gọn. Push nhánh **`frontend/vue-ui`** — **chờ HCTH duyệt mẫu trước khi nhân ra toàn bộ 29 module**.
-- [~] **Phase 2 (Bước 3 — nhân bản đủ 29 phân hệ trên Naive UI · MIT)** — 🟢 **KÍCH HOẠT 14/12** (`73bbf59` · theo `docs/GIAO-ANTIGRAVITY-UI-DEP.md` §7):
-  - Đã dựng: `TimeoffView`, `AttendanceView`, `TasksView`, `RequestsView`, `DocsView`, `ChatView`, `HrmView`, cùng khung `ModuleWorkspaceView` + `modulesRegistry.js` cho các module còn lại.
-  - Đang nâng cấp thêm view riêng cho `NewsView`, `DriveView`, `KpiView`, `DashboardView` + siết gating nhạy cảm `perm.*` ở `HrmView`, xác minh `.\build.ps1 ui` và cập nhật `[x]` từng module.
+- [x] **Phase 2 (Bước 3 — nhân bản đủ 29 phân hệ trên Naive UI · MIT)** (`73bbf59` · theo `docs/GIAO-ANTIGRAVITY-UI-DEP.md` §7):
+  - **14 module backend native ưu tiên**: [x] `news` (`NewsView`) · [x] `tasks` (`TasksView`) · [x] `requests` (`RequestsView`) · [x] `docs` (`DocsView`) · [x] `chat` (`ChatView`) · [x] `drive` (`DriveView`) · [x] `dashboard` (`DashboardView`) · [x] `kpi` (`KpiView`) · [x] `hrm` (`HrmView`, siết gating trường nhạy cảm theo `perm`) · [x] `portal` · [x] `onboarding` · [x] `training` · [x] `automation` · [x] `workflow`.
+  - **15 module còn lại (đã phủ đủ 29 phân hệ)**: [x] `timeoff` · [x] `attendance` (2 mẫu đã duyệt) · [x] `meetings` · [x] `booking` · [x] `goals` · [x] `assets` · [x] `tables` · [x] `delegation` · [x] `esign` (vỏ chờ 0027) · [x] `recruit` · [x] `payroll` · [x] `citizen` · [x] `gpmb` · [x] `ipm` · [x] `admin` (vỏ phi-PII sạch, nối qua `ModuleWorkspaceView` + `modulesRegistry.js`).
+  - Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`) — **chờ HCTH duyệt & merge.**
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.

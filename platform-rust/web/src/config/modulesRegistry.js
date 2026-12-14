@@ -1,92 +1,9 @@
 /**
- * Khai báo chuẩn hóa cho 22 phân hệ dùng chung ModuleWorkspaceView.
+ * Khai báo chuẩn hóa cho 18 phân hệ dùng chung ModuleWorkspaceView.
  * Dữ liệu mẫu chỉ dùng khi mở qua ?preview=sample và hoàn toàn phi-PII.
  * Các nút thao tác trong ngăn chi tiết chỉ hiển thị theo cờ quyền `perm.*` từ backend.
  */
 export const WORKSPACE_MODULES = {
-  news: {
-    id: 'news',
-    title: 'Bảng tin nội bộ',
-    subtitle: 'Thông báo điều hành, tin tức cơ quan và xác nhận đã đọc',
-    icon: 'newspaper',
-    primaryLabel: 'Đăng bài mới',
-    createEndpoint: '/api/news',
-    createFields: [
-      { key: 'title', label: 'Tiêu đề bản tin *', type: 'text', required: true, placeholder: 'Nhập tiêu đề thông báo...' },
-      { key: 'content', label: 'Nội dung *', type: 'textarea', required: true, placeholder: 'Nội dung chi tiết...' },
-      { key: 'is_pinned', label: 'Loại tin', type: 'select', default: 'normal', options: [{ label: 'Thông báo thường', value: 'normal' }, { label: 'Tin quan trọng / Ghim', value: 'pinned' }] }
-    ],
-    tabs: [
-      { key: 'feed', label: 'Tất cả bản tin', endpoint: '/api/news', listKeys: ['posts', 'items'] },
-      { key: 'cats', label: 'Chuyên mục', endpoint: '/api/news/categories', listKeys: ['categories', 'items'] },
-      { key: 'trash', label: 'Thùng rác', endpoint: '/api/news/trash', listKeys: ['posts', 'items'] }
-    ],
-    columns: [
-      { key: 'title', label: 'Tiêu đề bản tin', subKey: 'category_name' },
-      { key: 'author_name', label: 'Người đăng' },
-      { key: 'created_at', label: 'Ngày đăng', format: 'date' },
-      { key: 'status', label: 'Trạng thái', type: 'status' }
-    ],
-    detailEndpoint: '/api/news/{id}',
-    detailFields: [
-      { key: 'title', label: 'Tiêu đề' },
-      { key: 'author_name', label: 'Người đăng' },
-      { key: 'category_name', label: 'Chuyên mục' },
-      { key: 'content', label: 'Nội dung' },
-      { key: 'created_at', label: 'Thời gian', format: 'date' }
-    ],
-    actions: [
-      { label: 'Xác nhận đã đọc', perm: 'read_confirm', endpoint: '/api/news/{id}/read', body: { confirm: true }, tone: 'ok', icon: 'check' },
-      { label: 'Ghim bản tin', perm: 'manage', endpoint: '/api/news/{id}/pin', tone: 'secondary', icon: 'pin' }
-    ],
-    sampleRows: {
-      feed: [
-        { id: 1, title: 'Thông báo lịch họp giao ban tuần (dữ liệu mẫu)', category_name: 'Thông báo chung', author_name: 'Văn phòng Ban', created_at: '2026-12-11', status: 'pinned', content: 'Nội dung minh họa bản tin nội bộ khi xem trước giao diện /ui.', perm: { read_confirm: true, manage: false } },
-        { id: 2, title: 'Hướng dẫn chuẩn hóa văn bản điện tử theo NĐ 30', category_name: 'Hướng dẫn nghiệp vụ', author_name: 'Bộ phận Văn thư', created_at: '2026-12-10', status: 'published', content: 'Quy trình ban hành, ký số và lưu trữ văn bản điện tử.', perm: { read_confirm: true, manage: false } }
-      ],
-      cats: [{ id: 10, title: 'Thông báo chung', author_name: 'Hệ thống', created_at: '2026-01-01', status: 'active' }],
-      trash: []
-    }
-  },
-
-  dashboard: {
-    id: 'dashboard',
-    title: 'Bảng điều hành',
-    subtitle: 'Tổng hợp chỉ số vận hành, bảng theo dõi và widget báo cáo',
-    icon: 'chart',
-    primaryLabel: 'Tạo bảng mới',
-    createEndpoint: '/api/dashboard/boards',
-    createFields: [
-      { key: 'name', label: 'Tên bảng điều hành *', type: 'text', required: true, placeholder: 'VD: Tổng hợp tiến độ quý' },
-      { key: 'description', label: 'Mô tả phạm vi', type: 'textarea', placeholder: 'Các chỉ số cần theo dõi...' }
-    ],
-    tabs: [
-      { key: 'boards', label: 'Bảng tổng hợp', endpoint: '/api/dashboard/boards', listKeys: ['boards', 'items'] },
-      { key: 'widgets', label: 'Chỉ số & Widget', endpoint: '/api/dashboard/widgets', listKeys: ['widgets', 'items'] }
-    ],
-    columns: [
-      { key: 'name', label: 'Bảng / Chỉ số', subKey: 'description' },
-      { key: 'owner_name', label: 'Phụ trách' },
-      { key: 'metric_value', label: 'Giá trị', align: 'right' },
-      { key: 'status', label: 'Trạng thái', type: 'status' }
-    ],
-    detailEndpoint: '/api/dashboard/boards/{id}',
-    detailFields: [
-      { key: 'name', label: 'Tên bảng' },
-      { key: 'owner_name', label: 'Phụ trách' },
-      { key: 'description', label: 'Mô tả' },
-      { key: 'updated_at', label: 'Cập nhật', format: 'date' }
-    ],
-    actions: [],
-    sampleRows: {
-      boards: [
-        { id: 1, name: 'Chỉ số xử lý công việc đúng hạn (mẫu)', description: 'Tổng hợp toàn Ban', owner_name: 'Ban Giám đốc', metric_value: '94%', status: 'active' },
-        { id: 2, name: 'Tình hình giải quyết đề xuất nội bộ (mẫu)', description: 'Độ trễ duyệt trung bình 1.2 ngày', owner_name: 'Phòng HC-TH', metric_value: '18 phiếu', status: 'active' }
-      ],
-      widgets: [{ id: 11, name: 'Tổng đơn chờ duyệt tháng', description: 'Nghỉ phép + Đề xuất', owner_name: 'Hệ thống', metric_value: '5', status: 'active' }]
-    }
-  },
-
   portal: {
     id: 'portal',
     title: 'Cổng thông tin',
@@ -227,43 +144,6 @@ export const WORKSPACE_MODULES = {
     }
   },
 
-  kpi: {
-    id: 'kpi',
-    title: 'Đánh giá KPI (QĐ 09)',
-    subtitle: 'Quản lý kỳ đánh giá hàng tháng, phiếu tự chấm, thẩm định và ghi nhận vi phạm',
-    icon: 'target',
-    primaryLabel: 'Tạo kỳ đánh giá',
-    createEndpoint: '/api/kpi/periods',
-    createFields: [
-      { key: 'name', label: 'Tên kỳ đánh giá *', type: 'text', required: true, placeholder: 'VD: Tháng 12/2026' },
-      { key: 'note', label: 'Ghi chú kỳ', type: 'textarea' }
-    ],
-    tabs: [
-      { key: 'periods', label: 'Kỳ đánh giá', endpoint: '/api/kpi/periods', listKeys: ['periods', 'items'] },
-      { key: 'violations', label: 'Ghi nhận vi phạm', endpoint: '/api/kpi/violations', listKeys: ['violations', 'items'] }
-    ],
-    columns: [
-      { key: 'name', label: 'Kỳ / Nội dung', subKey: 'note' },
-      { key: 'period_month', label: 'Tháng kỳ' },
-      { key: 'score', label: 'Điểm chuẩn', align: 'right' },
-      { key: 'status', label: 'Trạng thái', type: 'status' }
-    ],
-    detailEndpoint: '/api/kpi/periods/{id}',
-    detailFields: [
-      { key: 'name', label: 'Tên kỳ' },
-      { key: 'period_month', label: 'Tháng áp dụng' },
-      { key: 'note', label: 'Ghi chú' }
-    ],
-    actions: [
-      { label: 'Khóa kỳ đánh giá', perm: 'lock', endpoint: '/api/kpi/periods/{id}/lock', tone: 'warn' },
-      { label: 'Mở khóa kỳ', perm: 'unlock', endpoint: '/api/kpi/periods/{id}/unlock', tone: 'secondary' }
-    ],
-    sampleRows: {
-      periods: [{ id: 1, name: 'Đánh giá công vụ tháng 12/2026 (mẫu)', period_month: '2026-12', score: '100 điểm', note: 'Theo khung QĐ 09', status: 'doing', perm: { lock: true } }],
-      violations: []
-    }
-  },
-
   payroll: {
     id: 'payroll',
     title: 'Tiền lương & Phụ cấp',
@@ -289,43 +169,6 @@ export const WORKSPACE_MODULES = {
     sampleRows: {
       runs: [{ id: 1, title: 'Bảng dự toán lương kỳ 12/2026 (vỏ mẫu phi-PII)', scope_label: 'Không chứa số liệu cá nhân thật', period: '2026-12', headcount: '—', status: 'review' }],
       components: [{ id: 10, title: 'Lương ngạch bậc + Phụ cấp chức vụ', scope_label: 'Cấu hình chung hệ thống', period: '2026', headcount: '—', status: 'active' }]
-    }
-  },
-
-  drive: {
-    id: 'drive',
-    title: 'Kho tệp & Tài liệu',
-    subtitle: 'Không gian lưu trữ hồ sơ dùng chung, thư mục đơn vị và phân quyền chia sẻ',
-    icon: 'folder',
-    primaryLabel: 'Tạo thư mục',
-    createEndpoint: '/api/drive/folders',
-    createFields: [
-      { key: 'name', label: 'Tên thư mục *', type: 'text', required: true, placeholder: 'VD: Hồ sơ dự án 2026' }
-    ],
-    tabs: [
-      { key: 'all', label: 'Tệp & Thư mục', endpoint: '/api/drive/list', listKeys: ['items', 'files', 'entries'] },
-      { key: 'spaces', label: 'Không gian chung', endpoint: '/api/drive/spaces', listKeys: ['spaces', 'items'] },
-      { key: 'shares', label: 'Được chia sẻ', endpoint: '/api/drive/shares', listKeys: ['shares', 'items'] }
-    ],
-    columns: [
-      { key: 'name', label: 'Tên tệp / thư mục', subKey: 'mime_type' },
-      { key: 'owner_name', label: 'Người tạo' },
-      { key: 'updated_at', label: 'Cập nhật', format: 'date' },
-      { key: 'status', label: 'Trạng thái', type: 'status' }
-    ],
-    detailFields: [
-      { key: 'name', label: 'Tên tài liệu' },
-      { key: 'owner_name', label: 'Chủ sở hữu' },
-      { key: 'updated_at', label: 'Ngày cập nhật', format: 'date' }
-    ],
-    actions: [{ label: 'Khóa chỉnh sửa', perm: 'lock', endpoint: '/api/drive/files/{id}/lock', tone: 'warn' }],
-    sampleRows: {
-      all: [
-        { id: 1, name: 'Biểu mẫu đề xuất hành chính 2026 (mẫu)', mime_type: 'Thư mục tài liệu', owner_name: 'Phòng HC-TH', updated_at: '2026-12-10', status: 'active' },
-        { id: 2, name: 'Sổ tay quy trình vận hành hệ thống.docx', mime_type: 'Tài liệu Word', owner_name: 'Tổ CNTT', updated_at: '2026-12-09', status: 'active' }
-      ],
-      spaces: [{ id: 10, name: 'Kho tài liệu chung Ban QLDA', mime_type: 'Không gian toàn cơ quan', owner_name: 'Hệ thống', updated_at: '2026-12-01', status: 'active' }],
-      shares: []
     }
   },
 

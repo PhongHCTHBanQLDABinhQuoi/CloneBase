@@ -76,6 +76,8 @@
         <div class="kv"><span class="kv-k">Phòng ban</span><span class="kv-v">{{ detail.department_name || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Chức danh</span><span class="kv-v">{{ detail.title || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Trạng thái</span><span class="kv-v">{{ detail.status || 'active' }}</span></div>
+        <div v-if="canViewSensitive && detail.cccd_masked" class="kv"><span class="kv-k">CCCD (đã che)</span><span class="kv-v mono">{{ detail.cccd_masked }}</span></div>
+        <div v-if="canViewSensitive && detail.bhxh_no" class="kv"><span class="kv-k">Mã BHXH</span><span class="kv-v mono">{{ detail.bhxh_no }}</span></div>
       </div>
       <div v-else class="sub-list">
         <div v-for="(item, idx) in subRows" :key="idx" class="sub-row">
@@ -84,6 +86,11 @@
         </div>
         <EmptyState v-if="!subRows.length" icon="inbox" title="Chưa có dữ liệu mục này" description="Dữ liệu chi tiết chỉ hiển thị theo thẩm quyền hồ sơ." />
       </div>
+      <template #footer>
+        <span class="faint">
+          {{ canViewSensitive ? 'Đang xem theo quyền quản trị nhân sự' : 'Trường nhạy cảm (CCCD/BHXH/Lương) ẩn theo phân quyền 3 tầng từ máy chủ' }}
+        </span>
+      </template>
     </DetailDrawer>
   </div>
 </template>
@@ -125,13 +132,21 @@ const navTabs = [
   { key: 'reports', label: 'Báo cáo tổng hợp' }
 ];
 
-const subTabs = [
-  { key: 'info', label: 'Thông tin chung' },
-  { key: 'contracts', label: 'Hợp đồng' },
-  { key: 'work', label: 'Công tác' },
-  { key: 'salary', label: 'Diễn biến lương' },
-  { key: 'rewards', label: 'Khen thưởng' }
-];
+const canViewSensitive = computed(() => !!(detail.value?.perm?.manage || detail.value?.perm?.salary || detail.value?.perm?.view_sensitive));
+
+const subTabs = computed(() => {
+  const base = [
+    { key: 'info', label: 'Thông tin chung' },
+    { key: 'work', label: 'Công tác' },
+    { key: 'rewards', label: 'Khen thưởng' },
+    { key: 'trainings', label: 'Đào tạo' }
+  ];
+  if (canViewSensitive.value) {
+    base.splice(1, 0, { key: 'contracts', label: 'Hợp đồng' });
+    base.splice(3, 0, { key: 'salary', label: 'Diễn biến lương' });
+  }
+  return base;
+});
 
 const columns = [
   { key: 'full_name', label: 'Cán bộ / Chức danh' },
