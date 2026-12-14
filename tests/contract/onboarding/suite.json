@@ -1,0 +1,7 @@
+{
+  "title": "Hội nhập – nghỉ việc",
+  "modules": ["onboarding"],
+  "steps": [
+    { "file": "api-test.js" }
+  ]
+}
