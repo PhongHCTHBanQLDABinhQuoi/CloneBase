@@ -1,0 +1,323 @@
+//! Contract test phân hệ docs: SQLite trong bộ nhớ, migration thật + vài bảng lõi Node tạo tay.
+//! Toàn bộ dữ liệu là tổng hợp.
+use super::db::{self, p};
+use super::*;
+use crate::auth::AuthUser;
+use axum::extract::{Path, Query, State};
+use sqlx::sqlite::SqlitePoolOptions;
+use std::collections::HashMap;
+
+// Người dùng tổng hợp: 1 giám đốc · 2 văn thư · 3 trưởng phòng A · 4 chuyên viên A · 5 người ngoài (phòng B).
+const GD: i64 = 1;
+const VT: i64 = 2;
+const TP: i64 = 3;
+const CV: i64 = 4;
+const LA: i64 = 5;
+
+async fn setup() -> DocsService {
+    let db = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+    for ddl in [
+        "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT, updated_by INTEGER)",
+        "CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT NOT NULL, entity TEXT, entity_id INTEGER, summary TEXT, data TEXT, ip TEXT, created_at TEXT NOT NULL)",
+        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, entity TEXT, entity_id INTEGER, deleted_at TEXT)",
+    ] {
+        sqlx::query(ddl).execute(&db).await.unwrap();
+    }
+    platform_core::migrate::run(&db).await.unwrap();
+    let svc = DocsService::new(db.clone());
+    for (id, code, head) in [(1, "HCTH", TP), (2, "KT", LA)] {
+        svc.one("INSERT INTO departments (id, code, name, head_user_id) VALUES (?, ?, ?, ?) RETURNING id", &p![id, code, format!("Phòng {code}"), head]).await.unwrap();
+    }
+    for (id, dept) in [(GD, 1), (VT, 1), (TP, 1), (CV, 1), (LA, 2)] {
+        svc.one("INSERT INTO users (id, username, full_name, department_id, status) VALUES (?, ?, ?, ?, 'active') RETURNING id", &p![id, format!("u{id}"), format!("Người dùng {id}"), dept]).await.unwrap();
+    }
+    for (id, code) in [(901, "director"), (902, "clerk")] {
+        svc.one("INSERT OR IGNORE INTO roles (id, code, name) VALUES (?, ?, ?) RETURNING id", &p![id, code, code]).await.unwrap();
+    }
+    seed_perms(&db).await.unwrap();
+    for (uid, code) in [(GD, "director"), (VT, "clerk")] {
+        svc.one("INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE code = ? RETURNING user_id", &p![uid, code]).await.unwrap();
+    }
+    svc
+}
+
+fn user(id: i64) -> User {
+    let perms: &[&str] = match id {
+        GD => &[PERM_DIRECT, PERM_VIEW_ALL],
+        VT => &[PERM_IN_MANAGE, PERM_OUT_ISSUE, PERM_VIEW_ALL, PERM_INT_ISSUE],
+        _ => &[],
+    };
+    User {
+        id,
+        username: format!("u{id}"),
+        perms: perms.iter().map(|s| s.to_string()).collect(),
+        is_admin: false,
+        department_id: Some(if id == LA { 2 } else { 1 }),
+        is_manager: id == TP,
+        managed_dept_ids: match id {
+            TP => vec![1],
+            LA => vec![2],
+            _ => vec![],
+        },
+        direct_report_ids: vec![],
+    }
+}
+/// Quản trị `*` không liên quan văn bản nào.
+fn admin() -> User {
+    User { id: 99, username: "admin".into(), perms: vec![], is_admin: true, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }
+}
+fn hdr() -> HeaderMap {
+    let mut h = HeaderMap::new();
+    h.insert("x-requested-with", "qtdh".parse().unwrap());
+    h
+}
+fn st(svc: &DocsService) -> State<DocsService> {
+    State(svc.clone())
+}
+fn ev() -> Ev {
+    Ev(Events::new(reqwest::Client::new(), "", ""))
+}
+fn me(id: i64) -> AuthUser {
+    AuthUser(user(id))
+}
+fn q(p: &[(&str, &str)]) -> Query<HashMap<String, String>> {
+    Query(p.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect())
+}
+async fn body(r: Res) -> (u16, Value) {
+    let resp = match r {
+        Ok(x) | Err(x) => x,
+    };
+    let code = resp.status().as_u16();
+    let b = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    (code, serde_json::from_slice(&b).unwrap_or(Value::Null))
+}
+/// Lấy thân của một phản hồi phải thành công.
+async fn good(r: Res) -> Value {
+    let (code, v) = body(r).await;
+    assert_eq!(code, 200, "{v}");
+    v
+}
+async fn code_of(r: Res) -> u16 {
+    body(r).await.0
+}
+async fn attach(svc: &DocsService, entity: &str, id: i64) {
+    svc.one("INSERT INTO files (original_name, entity, entity_id) VALUES ('thu.pdf', ?, ?) RETURNING id", &p![entity, id]).await.unwrap();
+}
+
+mod vb_den {
+    use super::*;
+    use crate::docs::incoming::t::*;
+
+    async fn vao_so(svc: &DocsService, extra: Value) -> i64 {
+        let mut b = json!({ "received_date": today_str(), "issuer": "UBND phường", "summary": "Đề nghị phối hợp" });
+        for (k, v) in extra.as_object().unwrap() {
+            b[k] = v.clone();
+        }
+        good(create(st(svc), ev(), me(VT), hdr(), Json(b)).await).await["id"].as_i64().unwrap()
+    }
+
+    #[tokio::test]
+    async fn luong_vao_so_chi_dao_xu_ly_hoan_thanh() {
+        let svc = setup().await;
+        // Không có quyền / thiếu CSRF
+        let b = json!({ "received_date": today_str(), "issuer": "X", "summary": "Y" });
+        assert_eq!(code_of(create(st(&svc), ev(), me(CV), hdr(), Json(b.clone())).await).await, 403);
+        assert_eq!(code_of(create(st(&svc), ev(), me(VT), HeaderMap::new(), Json(b)).await).await, 403);
+        let id = vao_so(&svc, json!({ "leader_id": GD })).await;
+        let d = good(detail(st(&svc), me(GD), Path(id)).await).await;
+        assert_eq!(d["status"], "pending_direction");
+        assert_eq!(d["perm"]["do_direct"], true);
+        // Người ngoài không xem được
+        assert_eq!(code_of(detail(st(&svc), me(LA), Path(id)).await).await, 403);
+        assert_eq!(code_of(direct(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "direction": "x", "mode": "info" }))).await).await, 403);
+        good(direct(st(&svc), me(GD), hdr(), Path(id), Json(json!({ "direction": "Giao HCTH", "mode": "assign", "main_dept_id": 1 }))).await).await;
+        let d = good(detail(st(&svc), me(TP), Path(id)).await).await;
+        assert_eq!(d["status"], "processing");
+        assert_eq!(d["main_user_id"], TP);
+        assert!(d["due_date"].as_str().unwrap() > today_str().as_str());
+        good(opinion(st(&svc), me(TP), hdr(), Path(id), Json(json!({ "kind": "dept", "text": "CV làm", "assignee_id": CV }))).await).await;
+        good(opinion(st(&svc), me(CV), hdr(), Path(id), Json(json!({ "kind": "handler", "text": "Đề xuất trả lời" }))).await).await;
+        good(complete(st(&svc), me(TP), hdr(), Path(id), Json(json!({ "result": "Đã xử lý" }))).await).await;
+        let d = good(detail(st(&svc), me(VT), Path(id)).await).await;
+        assert_eq!(d["status"], "done");
+        assert!(d["history"].as_array().unwrap().len() >= 5);
+        assert_eq!(good(reopen(st(&svc), me(GD), hdr(), Path(id), Json(json!({ "note": "bổ sung" }))).await).await["status"], "processing");
+        // Đã chỉ đạo thì không xóa được
+        assert_eq!(code_of(remove(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "nhầm" }))).await).await, 400);
+    }
+
+    #[tokio::test]
+    async fn van_ban_mat_khong_mo_cho_view_all_hay_admin() {
+        let svc = setup().await;
+        let thuong = vao_so(&svc, json!({})).await;
+        // Văn thư vào sổ văn bản mật; một người có view_all khác (giám đốc) không tự thấy.
+        let mat = vao_so(&svc, json!({ "secrecy": "secret", "summary": "Nội dung kín", "viewer_ids": [CV] })).await;
+        assert_eq!(code_of(detail(st(&svc), me(GD), Path(mat)).await).await, 403);
+        assert_eq!(code_of(detail(st(&svc), AuthUser(admin()), Path(mat)).await).await, 403);
+        good(detail(st(&svc), me(CV), Path(mat)).await).await;
+        let ids = |v: Value| v.as_array().unwrap().iter().map(|x| x["id"].as_i64().unwrap()).collect::<Vec<_>>();
+        assert_eq!(ids(good(list(st(&svc), me(GD), q(&[])).await).await), vec![thuong]);
+        assert_eq!(ids(good(list(st(&svc), AuthUser(admin()), q(&[])).await).await), vec![thuong]);
+        assert_eq!(ids(good(list(st(&svc), me(CV), q(&[])).await).await), vec![mat]);
+        // Gợi ý chọn không lộ trích yếu văn bản mật
+        let o = good(options(st(&svc), me(CV)).await).await;
+        assert!(!o[0]["label"].as_str().unwrap().contains("Nội dung kín"));
+        // Trưởng phòng không thấy văn bản mật chỉ vì nhân viên phòng mình được phân công/xem
+        assert_eq!(code_of(detail(st(&svc), me(TP), Path(mat)).await).await, 403);
+        // Văn bản mật không chuyển cả phòng
+        assert_eq!(code_of(forward(st(&svc), me(VT), hdr(), Path(mat), Json(json!({ "dept_ids": [2] }))).await).await, 400);
+    }
+
+    #[tokio::test]
+    async fn tim_kiem_khong_dau_va_dem() {
+        let svc = setup().await;
+        let id = vao_so(&svc, json!({ "summary": "Đề nghị giải phóng mặt bằng", "leader_id": GD })).await;
+        let v = good(list(st(&svc), me(VT), q(&[("q", "giai phong mat bang")])).await).await;
+        assert_eq!(v[0]["id"], id);
+        assert_eq!(good(counts(st(&svc), me(GD)).await).await["direct"], 1);
+        assert_eq!(good(issuers(st(&svc), me(VT), q(&[("q", "ubnd")])).await).await[0], "UBND phường");
+        assert_eq!(good(next_number(st(&svc), me(VT), q(&[])).await).await["number"], 2);
+    }
+}
+
+mod vb_di {
+    use super::*;
+    use crate::docs::outgoing::t::*;
+
+    fn draft(extra: Value) -> Value {
+        let mut b = json!({ "type_code": "QD", "summary": "Khen thưởng quý", "dept_id": 1, "signer_id": GD, "sign_mode": "gd" });
+        for (k, v) in extra.as_object().unwrap() {
+            b[k] = v.clone();
+        }
+        b
+    }
+    async fn tao(svc: &DocsService, extra: Value) -> i64 {
+        good(create(st(svc), me(CV), hdr(), Json(draft(extra))).await).await["id"].as_i64().unwrap()
+    }
+    async fn ky(svc: &DocsService, id: i64) {
+        attach(svc, "doc_outgoing", id).await;
+        assert_eq!(good(submit(st(svc), me(CV), hdr(), Path(id)).await).await["status"], "reviewing");
+        good(review(st(svc), me(TP), hdr(), Path(id), Json(json!({}))).await).await;
+        good(sign(st(svc), me(GD), hdr(), Path(id), Json(json!({}))).await).await;
+    }
+
+    #[tokio::test]
+    async fn luong_du_thao_ky_cap_so_phat_hanh_sua_sau() {
+        let svc = setup().await;
+        // Người ký không đúng thẩm quyền
+        assert_eq!(code_of(create(st(&svc), me(CV), hdr(), Json(draft(json!({ "signer_id": TP })))).await).await, 400);
+        assert_eq!(code_of(create(st(&svc), me(CV), hdr(), Json(draft(json!({ "sign_mode": "tl", "signer_id": TP })))).await).await, 400);
+        let id = tao(&svc, json!({ "internal_dept_ids": [2] })).await;
+        // Chưa có tệp dự thảo thì không trình được
+        assert_eq!(code_of(submit(st(&svc), me(CV), hdr(), Path(id)).await).await, 400);
+        ky(&svc, id).await;
+        assert_eq!(code_of(sign(st(&svc), me(GD), hdr(), Path(id), Json(json!({}))).await).await, 400);
+        // Phát hành: chỉ văn thư, bắt buộc bản đã ký
+        assert_eq!(code_of(issue(st(&svc), ev(), me(CV), hdr(), Path(id), Json(json!({}))).await).await, 403);
+        assert_eq!(code_of(issue(st(&svc), ev(), me(VT), hdr(), Path(id), Json(json!({}))).await).await, 400);
+        attach(&svc, "doc_outgoing_signed", id).await;
+        let r = good(issue(st(&svc), ev(), me(VT), hdr(), Path(id), Json(json!({}))).await).await;
+        assert_eq!(r["symbol"], "01/QĐ-BQLDA-HCTH");
+        // Nơi nhận đã phát hành thì xem được
+        good(detail(st(&svc), me(LA), Path(id)).await).await;
+        assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới" }))).await).await, 400);
+        assert_eq!(good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới", "reason": "đính chính" }))).await).await["version"], 1);
+        assert_eq!(good(versions(st(&svc), me(VT), Path(id)).await).await[0]["changes"][0]["field"], "summary");
+        // Số thứ hai tăng tiếp
+        let id2 = tao(&svc, json!({})).await;
+        ky(&svc, id2).await;
+        assert_eq!(good(number(st(&svc), me(VT), hdr(), Path(id2), Json(json!({}))).await).await["number"], 2);
+    }
+
+    #[tokio::test]
+    async fn rut_lai_tra_lai_xoa() {
+        let svc = setup().await;
+        let id = tao(&svc, json!({})).await;
+        attach(&svc, "doc_outgoing", id).await;
+        good(submit(st(&svc), me(CV), hdr(), Path(id)).await).await;
+        assert_eq!(code_of(update_doc(st(&svc), me(CV), hdr(), Path(id), Json(json!({ "summary": "x" }))).await).await, 403);
+        good(withdraw(st(&svc), me(CV), hdr(), Path(id)).await).await;
+        good(update_doc(st(&svc), me(CV), hdr(), Path(id), Json(json!({ "summary": "Sửa lại" }))).await).await;
+        good(submit(st(&svc), me(CV), hdr(), Path(id)).await).await;
+        assert_eq!(code_of(give_back(st(&svc), me(TP), hdr(), Path(id), Json(json!({}))).await).await, 400);
+        good(give_back(st(&svc), me(TP), hdr(), Path(id), Json(json!({ "reason": "chưa đạt" }))).await).await;
+        assert_eq!(code_of(remove(st(&svc), me(LA), hdr(), Path(id)).await).await, 403);
+        good(remove(st(&svc), me(CV), hdr(), Path(id)).await).await;
+        assert_eq!(code_of(detail(st(&svc), me(CV), Path(id)).await).await, 404);
+    }
+
+    #[tokio::test]
+    async fn du_thao_mat_va_day_so_rieng() {
+        let svc = setup().await;
+        let id = tao(&svc, json!({ "secrecy": "confidential" })).await;
+        // Văn thư chưa thấy dự thảo mật; admin không liên quan cũng không.
+        assert_eq!(code_of(detail(st(&svc), me(VT), Path(id)).await).await, 403);
+        assert_eq!(code_of(detail(st(&svc), AuthUser(admin()), Path(id)).await).await, 403);
+        ky(&svc, id).await;
+        attach(&svc, "doc_outgoing_signed", id).await;
+        good(issue(st(&svc), ev(), me(VT), hdr(), Path(id), Json(json!({}))).await).await;
+        let d = good(detail(st(&svc), me(VT), Path(id)).await).await;
+        assert_eq!(d["series"], "MAT");
+        // Dãy thường không được trùng ký hiệu với văn bản mật đã cấp
+        let id2 = tao(&svc, json!({})).await;
+        ky(&svc, id2).await;
+        assert_eq!(good(number(st(&svc), me(VT), hdr(), Path(id2), Json(json!({}))).await).await["number"], 2);
+    }
+}
+
+mod giu_so {
+    use super::*;
+    use crate::docs::numbers::t::*;
+
+    fn req(extra: Value) -> Value {
+        let mut b = json!({ "kind": "out", "type_code": "QD", "dept_id": 1, "summary": "Giữ số khen thưởng" });
+        for (k, v) in extra.as_object().unwrap() {
+            b[k] = v.clone();
+        }
+        b
+    }
+
+    #[tokio::test]
+    async fn giu_so_duyet_dung_va_tra_lai() {
+        let svc = setup().await;
+        let v = good(create(st(&svc), me(CV), hdr(), Json(req(json!({})))).await).await;
+        let id = v["id"].as_i64().unwrap();
+        assert_eq!(code_of(approve(st(&svc), me(CV), hdr(), Path(id), Json(json!({}))).await).await, 403);
+        let v = good(approve(st(&svc), me(VT), hdr(), Path(id), Json(json!({}))).await).await;
+        assert_eq!((v["number"].as_i64(), v["symbol"].as_str()), (Some(1), Some("01/QĐ-BQLDA-HCTH")));
+        assert_eq!(code_of(approve(st(&svc), me(VT), hdr(), Path(id), Json(json!({}))).await).await, 400);
+        assert_eq!(code_of(detail(st(&svc), me(LA), Path(id)).await).await, 403);
+        // Số đã giữ chặn dãy chung
+        let s = good(suggest(st(&svc), me(VT), q(&[("kind", "out"), ("type_code", "QD"), ("dept_id", "1"), ("number", "1")])).await).await;
+        assert_eq!((s["number"].as_i64(), s["check"]["ok"].as_bool()), (Some(2), Some(false)));
+        // Dùng số đã giữ cho dự thảo → xóa dự thảo → số trở lại "đã cấp, chưa dùng"
+        use crate::docs::outgoing::t as out;
+        let d = json!({ "type_code": "QD", "summary": "QĐ", "dept_id": 1, "signer_id": GD, "sign_mode": "gd", "reservation_id": id });
+        let doc = good(out::create(st(&svc), me(CV), hdr(), Json(d.clone())).await).await["id"].as_i64().unwrap();
+        assert_eq!(good(detail(st(&svc), me(CV), Path(id)).await).await["status"], "used");
+        assert_eq!(code_of(out::create(st(&svc), me(CV), hdr(), Json(d)).await).await, 400);
+        good(out::remove(st(&svc), me(CV), hdr(), Path(doc)).await).await;
+        assert_eq!(good(detail(st(&svc), me(CV), Path(id)).await).await["status"], "approved");
+        // Số đã cấp: chỉ văn thư hủy
+        assert_eq!(code_of(cancel(st(&svc), me(CV), hdr(), Path(id), Json(json!({}))).await).await, 403);
+        good(cancel(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "đổi ý" }))).await).await;
+    }
+
+    #[tokio::test]
+    async fn so_noi_bo_va_tu_choi() {
+        let svc = setup().await;
+        let mut c = svc.pg.acquire().await.unwrap();
+        let book = db::num(&mut c, "SELECT id FROM doc_internal_books WHERE code = 'TBNB'", &[]).await.unwrap();
+        drop(c);
+        let v = good(create(st(&svc), me(CV), hdr(), Json(req(json!({ "kind": "internal", "type_code": "TB", "book_id": book })))).await).await;
+        let id = v["id"].as_i64().unwrap();
+        let v = good(approve(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "number": 5 }))).await).await;
+        assert_eq!(v["symbol"], "05/TB-BQLDA-HCTH-NB");
+        let v = good(create(st(&svc), me(CV), hdr(), Json(req(json!({})))).await).await;
+        let id2 = v["id"].as_i64().unwrap();
+        assert_eq!(code_of(reject(st(&svc), me(VT), hdr(), Path(id2), Json(json!({}))).await).await, 400);
+        good(reject(st(&svc), me(VT), hdr(), Path(id2), Json(json!({ "reason": "sai mẫu" }))).await).await;
+        assert_eq!(good(counts(st(&svc), me(VT)).await).await["pending"], 0);
+        assert_eq!(good(list(st(&svc), me(CV), q(&[])).await).await.as_array().unwrap().len(), 2);
+    }
+}
