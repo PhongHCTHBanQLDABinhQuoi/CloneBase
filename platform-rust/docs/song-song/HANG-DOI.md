@@ -60,6 +60,14 @@
 
 ## 🌊 WAVE 4 (HCTH chốt 14/12) — HOÀN THIỆN 7 MODULE WAVE-2 + recruit; Antigravity Step 4
 > HCTH: *"giao việc tiếp cho các terminal và antigravity… 1 lệnh all chạy 7-8 terminal tự làm."*
+> ✅ **ĐÃ GỘP WAVE 4 (Nền, 14/12, main `2819be7`):** 7 nhánh đạt gộp xong —
+> automation/kpi/dashboard/portal/onboarding/training (bồi parity+contract+events) + **recruit** (module
+> MỚI 0028, Nền mount: `/api/recruit/*`). Build EXIT 0; boot-test bản sao + **live app.db thật** (backup
+> `data/app.db.bak-wave4-20261214-141042`): migration 0028 áp sạch, recruit/kpi/workflow/esign… đều 401.
+> **Sửa thêm (Nền):** workflow trả **500 trên MỌI tuyến** do `routes()` thiếu `.layer(Extension(svc))`
+> → đổi `routes_with(svc)` + layer → nay 401 đúng (module workflow sống lại). Nhánh `module/workflow` cũ
+> (3 ngày, migration 0021) ĐÃ LỖI THỜI — bỏ, vì workflow đã nằm trong main từ đợt trước.
+> Frontend Step 4 (`frontend/vue-ui` `8f66a14`) đang phục vụ live qua UI_DIST_DIR — **chưa merge main**.
 > ✅ STEP 3 frontend XONG (Antigravity, nhánh `frontend/vue-ui` `802ecb3`): đủ 29/29 view Naive UI, build sạch,
 > dist không watermark, view PII dùng dữ liệu mẫu + perm gating. Chưa merge main — chờ HCTH chốt.
 >
