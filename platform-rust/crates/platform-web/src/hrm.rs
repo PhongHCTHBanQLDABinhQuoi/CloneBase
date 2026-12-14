@@ -13,25 +13,15 @@
 //!   (c) trường nhạy cảm (CCCD/BHXH/MST/tài khoản/trường tùy chỉnh gắn cờ) — chỉ chính chủ + người có ĐÚNG
 //!       `hrm.manage` (`has_sensitive`: kiểm `perms` trực tiếp) ⇒ admin `*` KHÔNG tự có. `/people` luôn `strip_sensitive`.
 //!
-//! H3 (nhánh `module/hrm-h3`, 2026-12-14) — ĐÃ PORT THÊM 5/9 tệp con: `catalogs` (loại hợp đồng, lý do nghỉ
-//! việc), `customfields` (CRUD trường tùy chỉnh), `positions` (danh mục vị trí việc làm NĐ 106/2020/NĐ-CP +
-//! định biên theo phòng + gán hàng loạt + báo cáo/export CSV), `dependents` (người phụ thuộc — HR sửa thẳng,
-//! nhân viên tự khai → đề xuất), `changes` (đề xuất cập nhật thông tin: danh sách/duyệt/từ chối/hàng loạt/hủy +
-//! Quy định tự cập nhật `edit-policy`). KIỂM QUYỀN 3 TẦNG áp dụng y hệt phần lõi.
-//!
-//! **TREO (chưa port, vẫn rơi proxy Node — khối lượng lớn, để đợt sau):**
-//! - `documents` — giấy tờ cá nhân + loại giấy tờ + nhắc hết hạn (đồng bộ gating 2 chiều ẩn/hiện theo loại).
-//! - `decisions` + `leaves` — quyết định nhân sự áp vào hồ sơ (đổi `work_status`/`left_at`…) và tạm nghỉ không
-//!   lương (đồng bộ `work_status` hai chiều khi bắt đầu/trở lại) — state machine phức tạp, cần kiểm kỹ.
-//! - `templates` — mẫu quyết định/văn bản sinh file (.docx) từ biến hồ sơ — cần thư viện sinh doc chưa có ở Rust.
-//! - `movement` — báo cáo biến động nhân sự theo tháng/năm (JSON có thể port nhanh; `?format=xlsx` cần `buildXlsx`).
-//! - Nhập Excel hồ sơ hàng loạt (`admin.js` phần import) — chưa khảo sát.
-//! Tất cả bảng của 9 tệp con đã có sẵn trong `0013_hrm.sql` (H1) — H3 ở trên KHÔNG cần migration mới.
-//!
-//! CŨ (vẫn treo, rơi proxy Node): `?format=xlsx` của các tuyến xuất, bàn giao nhân sự.
+//! H3 (nhánh `module/hrm-h3`, 2026-12-14): `hrm/h3.rs` = danh mục, trường tùy chỉnh, vị trí việc làm, người phụ
+//! thuộc, đề xuất cập nhật, quy định tự cập nhật; `hrm/h4.rs` = giấy tờ, quyết định, tạm nghỉ, biến động nhân sự.
+//! VẪN rơi proxy Node: `templates` (sinh .docx), nhập Excel, mọi `?format=xlsx`, bàn giao nhân sự. Tác vụ hằng ngày
+//! (áp dụng quyết định 07:00, nhắc việc) do bộ lập lịch Node chạy.
 
 mod h3;
+mod h4;
 use h3::*;
+use h4::*;
 
 use crate::auth::AuthUser;
 use crate::goals::row_json;
@@ -1401,7 +1391,7 @@ impl HrmService {
     fn can_view_change_request(u: &User, cr: &Value) -> bool {
         vi(cr, "user_id") == Some(u.id) || vi(cr, "created_by") == Some(u.id) || Self::has_sensitive(u)
     }
-    /// Duyệt/từ chối một đề xuất. `profile`/`dependent` được áp dụng; các loại khác (document — H3 treo) báo lỗi.
+    /// Duyệt/từ chối một đề xuất (hồ sơ, người phụ thuộc, giấy tờ).
     async fn decide_change_request(&self, actor: &User, cr: &Value, approve: bool, note: Option<String>) -> R<Option<i64>> {
         if vs(cr, "status") != "pending" {
             return Err(bad("Đề xuất không còn ở trạng thái chờ duyệt"));
@@ -1421,7 +1411,8 @@ impl HrmService {
                     None
                 }
                 "dependent" => Some(self.apply_dependent(uid, &vs(cr, "action"), vi(cr, "target_id"), &payload).await?),
-                _ => return Err(bad("Loại đề xuất này chưa hỗ trợ duyệt trực tiếp ở phiên bản Rust — tạm xử lý ở hệ thống cũ")),
+                "document" => Some(self.apply_document(actor.id, uid, &vs(cr, "action"), vi(cr, "target_id"), &payload, vi(cr, "id"), &[]).await?),
+                _ => return Err(bad("Loại đề xuất không hợp lệ")),
             }) }.await;
             result_id = match applied {
                 Ok(x) => x,
@@ -1550,9 +1541,8 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 }
 
 // ── Routes ───────────────────────────────────────────────────────────────────────────────────
-/// Gắn bằng `.merge(hrm::routes_with(svc))` (KHÔNG `nest`). Chỉ khai các tuyến ĐÃ port; tuyến H3 (positions,
-/// custom-fields, documents, dependents, changes, decisions, leaves, templates, edit-policy, import…) để rơi
-/// xuống proxy Node. Tuyến tĩnh (`people`, `reports`, `export`, `settings`, `reminders/run`) không đụng `{uid}`.
+/// Gắn bằng `.merge(hrm::routes_with(svc))` (KHÔNG `nest`). Chỉ khai các tuyến ĐÃ port; tuyến còn lại
+/// (templates, import) để rơi xuống proxy Node. Tuyến tĩnh (`people`, `reports`, `export`, `settings`, `reminders/run`) không đụng `{uid}`.
 pub fn routes() -> Router<crate::AppState> {
     Router::new()
         .route("/api/hrm/people", get(people_list))
@@ -1596,6 +1586,26 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/changes/{rid}/reject", post(chg_reject))
         .route("/api/hrm/changes/{rid}/cancel", post(chg_cancel))
         .route("/api/hrm/edit-policy", get(edit_policy_get).put(edit_policy_put))
+        .route("/api/hrm/doc-types", get(type_list).post(type_create))
+        .route("/api/hrm/doc-types/{rid}", put(type_update).delete(type_delete))
+        .route("/api/hrm/people/{uid}/documents", get(doc_of_person).post(doc_create))
+        .route("/api/hrm/documents", get(doc_list))
+        .route("/api/hrm/documents/bulk", post(doc_bulk))
+        .route("/api/hrm/documents/reminders/run", post(doc_reminders_run))
+        .route("/api/hrm/documents/{rid}", get(doc_get).put(doc_update).delete(doc_delete))
+        .route("/api/hrm/decisions", get(dec_list).post(dec_create))
+        .route("/api/hrm/decisions/meta", get(dec_meta_get))
+        .route("/api/hrm/decisions/run", post(dec_run))
+        .route("/api/hrm/decisions/{rid}", get(dec_get).put(dec_update).delete(dec_delete))
+        .route("/api/hrm/decisions/{rid}/apply", post(dec_apply))
+        .route("/api/hrm/decisions/{rid}/cancel", post(dec_cancel))
+        .route("/api/hrm/people/{uid}/decisions", get(dec_of_person))
+        .route("/api/hrm/leaves", get(leave_list))
+        .route("/api/hrm/leaves/{rid}", put(leave_update))
+        .route("/api/hrm/leaves/{rid}/return", post(leave_return))
+        .route("/api/hrm/leaves/{rid}/cancel", post(leave_cancel))
+        .route("/api/hrm/people/{uid}/leaves", get(leave_of_person).post(leave_create))
+        .route("/api/hrm/reports/movement", get(movement))
 }
 pub fn routes_with(svc: HrmService) -> Router<crate::AppState> {
     routes().layer(Extension(svc))
@@ -2117,9 +2127,10 @@ async fn reminders_run(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap)
     guard_csrf(&h)?;
     need_manage(&u)?;
     let (contracts, raises) = e(svc.run_reminders().await)?;
-    // Nhắc giấy tờ + tạm nghỉ thuộc H3 (documents.js/decisions.js) — chưa port ⇒ 0.
-    svc.audit(Some(u.id), "hrm.reminders.run", "settings", None, &format!("Chạy nhắc: {contracts} hợp đồng, {raises} nâng lương, 0 giấy tờ, 0 tạm nghỉ"), None).await;
-    ok(json!({ "contracts": contracts, "raises": raises, "documents": 0, "leaves": 0 }))
+    let documents = e(svc.run_doc_reminders().await)?;
+    let leaves = e(svc.run_leave_reminders().await)?;
+    svc.audit(Some(u.id), "hrm.reminders.run", "settings", None, &format!("Chạy nhắc: {contracts} hợp đồng, {raises} nâng lương, {documents} giấy tờ, {leaves} tạm nghỉ"), None).await;
+    ok(json!({ "contracts": contracts, "raises": raises, "documents": documents, "leaves": leaves }))
 }
 const SETTING_KEYS: &[(&str, i64)] = &[("raise_cycle_high", 36), ("raise_cycle_low", 24), ("raise_cycle_hd111", 36), ("contract_remind_days", 30), ("raise_remind_days", 60), ("leave_return_remind_days", 7)];
 async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {

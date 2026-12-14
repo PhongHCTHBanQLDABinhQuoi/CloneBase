@@ -344,6 +344,9 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
   import Excel) CHƯA port — rơi Node qua proxy. **CẦN NỀN**: mount `mod hrm;` + `hrm::routes_with(...)`
   + `hrm::seed_perms` + đăng ký `EntityRegistry` (`hrm_contract`, `hrm_profile`) trong `main.rs`, thêm
   `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 (giống `booking`/`goals`), rồi dựng UI.
+  - [x] **H3** (nhánh `module/hrm-h3`, 14/12): thêm `hrm/h3.rs` + `hrm/h4.rs`; contract `hrm` qua cổng 275/275,
+    `kiem-tuyen-gateway.mjs hrm` sạch. Còn ở Node: templates .docx, import Excel, xlsx. **Chờ Nền gộp.**
+    ⚠️ Nền xem `platform-rust/docs/HRM-H3.md` mục "Việc cần lane Nền" (login cổng bỏ qua 2FA; gateway không boot trên DB Node mới).
 - [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)
