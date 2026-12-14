@@ -1,0 +1,7 @@
+{
+  "title": "Cuộc họp: quyền, thông báo, chuỗi lặp lại (tuyến Rust + chuyển tiếp Node)",
+  "modules": ["meetings"],
+  "steps": [
+    { "file": "api-test.mjs" }
+  ]
+}

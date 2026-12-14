@@ -229,6 +229,9 @@ async fn agenda_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     let aid = q(insert_row(&svc.db, "mt_agenda_items", &d).await)?;
     let title = str_of(&d, "title").unwrap_or_default();
     svc.hist(m.id, u.id, "agenda", &format!("thêm mục chương trình: {}", title.chars().take(200).collect::<String>())).await;
+    if let Some(Val::Int(p)) = val_of(&d, "presenter_id") {
+        svc.notify(&m, &[*p], "Bạn được phân công trình bày", Some(&title.chars().take(200).collect::<String>()), u.id).await;
+    }
     ok(json!({ "id": aid }))
 }
 
@@ -245,9 +248,15 @@ async fn load_agenda(svc: &MeetingService, u: &User, aid: i64) -> Result<(i64, S
 
 async fn agenda_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(aid): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let _ = load_agenda(&svc, &u, aid).await?;
+    let (_mid, old_title, old_presenter, m) = load_agenda(&svc, &u, aid).await?;
     let d = agenda_fields(&b, true).map_err(|x| into_resp(bad(x)))?;
     q(update_row(&svc.db, "mt_agenda_items", aid, &d, &[("updated_at", Val::Str(now_str()))]).await)?;
+    if let Some(Val::Int(p)) = val_of(&d, "presenter_id") {
+        if Some(*p) != old_presenter {
+            let title = str_of(&d, "title").unwrap_or(old_title);
+            svc.notify(&m, &[*p], "Bạn được phân công trình bày", Some(&title.chars().take(200).collect::<String>()), u.id).await;
+        }
+    }
     ok(json!({ "ok": true }))
 }
 
@@ -331,6 +340,11 @@ async fn prep_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
     add_member_if_missing(&svc, m.id, uid).await?;
     let content = str_of(&d, "content").unwrap_or_default();
     svc.hist(m.id, u.id, "prep", &format!("giao chuẩn bị cho {}: {}", svc.name_of(Some(uid)).await, content.chars().take(200).collect::<String>())).await;
+    let mut note: String = content.chars().take(200).collect();
+    if let Some(due) = str_of(&d, "due_at").filter(|x| x.len() >= 16) {
+        note = format!("{note} (hạn {} {})", &due[11..16], super::fmt_d_vn(&due));
+    }
+    svc.notify(&m, &[uid], "Yêu cầu chuẩn bị trước cuộc họp", Some(&note), u.id).await;
     ok(json!({ "id": pid }))
 }
 
@@ -346,13 +360,15 @@ async fn load_prep(svc: &MeetingService, u: &User, pid: i64) -> Result<(i64, i64
 
 async fn prep_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(pid): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let (old_uid, _d, _c, m) = load_prep(&svc, &u, pid).await?;
+    let (old_uid, _d, old_content, m) = load_prep(&svc, &u, pid).await?;
     req_manage(&svc, &u, &m, MANAGE_MSG)?;
     let d = prep_fields(&b, true).map_err(|x| into_resp(bad(x)))?;
     q(update_row(&svc.db, "mt_prep_items", pid, &d, &[("updated_at", Val::Str(now_str()))]).await)?;
     if let Some(Val::Int(nu)) = val_of(&d, "user_id") {
         if *nu != old_uid {
             add_member_if_missing(&svc, m.id, *nu).await?;
+            let content = str_of(&d, "content").unwrap_or(old_content);
+            svc.notify(&m, &[*nu], "Yêu cầu chuẩn bị trước cuộc họp", Some(&content.chars().take(200).collect::<String>()), u.id).await;
         }
     }
     ok(json!({ "ok": true }))
@@ -383,6 +399,9 @@ async fn prep_done(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pat
     let now = now_str();
     q(sqlx::query("UPDATE mt_prep_items SET status = 'done', done_at = ?, done_note = ?, updated_at = ? WHERE id = ?").bind(&now).bind(note).bind(&now).bind(pid).execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "prep", &format!("xác nhận đã chuẩn bị: {}", content.chars().take(200).collect::<String>())).await;
+    let creator: Option<i64> = q(sqlx::query_scalar::<_, Option<i64>>("SELECT created_by FROM mt_prep_items WHERE id = ?").bind(pid).fetch_optional(&svc.db).await)?.flatten();
+    let to: Vec<i64> = [m.created_by, m.chair_id, m.secretary_id, creator].into_iter().flatten().collect();
+    svc.notify(&m, &to, &format!("{} đã chuẩn bị xong", u.full_name), Some(&content.chars().take(200).collect::<String>()), u.id).await;
     ok(json!({ "ok": true }))
 }
 
@@ -667,6 +686,7 @@ async fn concl_settings(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     guard_csrf(&h)?;
     let m = load_for_item(&svc, &u, id).await?;
     req_manage(&svc, &u, &m, MANAGE_MSG)?;
+    let (_, old_drafter) = concl_state(&svc, m.id).await?;
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new("UPDATE mt_meetings SET updated_at = ");
     qb.push_bind(now_str());
     if b.get("drafter_id").is_some() {
@@ -711,6 +731,11 @@ async fn concl_settings(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     qb.push(" WHERE id = ").push_bind(m.id);
     q(qb.build().execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "conclusion", "cập nhật thiết lập kết luận (người tổng hợp, quyền xem, số văn bản)").await;
+    if let Some(new) = i_of(&b, "drafter_id").filter(|x| *x > 0) {
+        if Some(new) != old_drafter {
+            svc.notify(&m, &[new], "Bạn được giao tổng hợp kết luận cuộc họp", None, u.id).await;
+        }
+    }
     ok(json!({ "ok": true }))
 }
 
@@ -732,6 +757,9 @@ async fn concl_submit(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     let now = now_str();
     q(sqlx::query("UPDATE mt_meetings SET concl_status = 'submitted', concl_submitted_at = ?, concl_return_note = NULL, concl_drafter_id = COALESCE(concl_drafter_id, ?), updated_at = ? WHERE id = ?").bind(&now).bind(u.id).bind(&now).bind(m.id).execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "conclusion", "trình chủ trì phê duyệt kết luận").await;
+    if let Some(chair) = m.chair_id {
+        svc.notify(&m, &[chair], &format!("{} trình phê duyệt kết luận cuộc họp", u.full_name), None, u.id).await;
+    }
     ok(json!({ "ok": true }))
 }
 
@@ -752,7 +780,7 @@ async fn concl_approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     if !is_chair(&u, &m) && !u.is_admin {
         return Err(forbid("Chỉ chủ trì cuộc họp phê duyệt kết luận"));
     }
-    let (st, _) = concl_state(&svc, m.id).await?;
+    let (st, drafter) = concl_state(&svc, m.id).await?;
     if st != "submitted" {
         return Err(into_resp(bad("Kết luận chưa được trình phê duyệt")));
     }
@@ -760,6 +788,8 @@ async fn concl_approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     let now = now_str();
     q(sqlx::query("UPDATE mt_meetings SET concl_status = 'approved', concl_approved_by = ?, concl_approved_at = ?, notice_date = COALESCE(notice_date, ?), updated_at = ? WHERE id = ?").bind(u.id).bind(&now).bind(today_str()).bind(&now).bind(m.id).execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "conclusion", &format!("phê duyệt kết luận{}", note.map(|n| format!(": {n}")).unwrap_or_default())).await;
+    let to: Vec<i64> = [drafter.or(m.secretary_id).or(m.created_by), m.secretary_id, m.created_by].into_iter().flatten().collect();
+    svc.notify(&m, &to, "Chủ trì đã phê duyệt kết luận", Some("Có thể gửi thông báo kết luận cho thành phần dự họp và người liên quan."), u.id).await;
     ok(json!({ "ok": true }))
 }
 
@@ -769,13 +799,16 @@ async fn concl_return(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     if !is_chair(&u, &m) && !u.is_admin {
         return Err(forbid("Chỉ chủ trì cuộc họp trả lại kết luận"));
     }
-    let (st, _) = concl_state(&svc, m.id).await?;
+    let (st, drafter) = concl_state(&svc, m.id).await?;
     if st != "submitted" {
         return Err(into_resp(bad("Kết luận chưa được trình phê duyệt")));
     }
     let note = note_of(&b, true)?.unwrap_or_default();
     q(sqlx::query("UPDATE mt_meetings SET concl_status = 'draft', concl_return_note = ?, updated_at = ? WHERE id = ?").bind(&note).bind(now_str()).bind(m.id).execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "conclusion", &format!("trả lại kết luận để chỉnh sửa: {note}")).await;
+    if let Some(to) = drafter.or(m.secretary_id).or(m.created_by) {
+        svc.notify(&m, &[to], "Chủ trì trả lại kết luận để chỉnh sửa", Some(&note), u.id).await;
+    }
     ok(json!({ "ok": true }))
 }
 
