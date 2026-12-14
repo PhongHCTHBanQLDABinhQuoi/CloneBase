@@ -41,6 +41,8 @@ mod dashboard;
 mod portal;
 mod onboarding;
 mod training;
+// Lane B (recruit): Tuyển dụng — SqlitePool native, migration 0028 (recruit_*).
+mod recruit;
 // Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
 mod meetings;
 mod goals;
@@ -217,6 +219,7 @@ async fn main() -> anyhow::Result<()> {
     let kpi_svc = kpi::KpiService::new(pg.clone());
     let dashboard_svc = dashboard::DashboardService::new(pg.clone());
     let training_svc = training::TrainingService::new(pg.clone());
+    let recruit_svc = recruit::RecruitService::new(pg.clone());
     let timeoff_db = pg.clone();
     let attendance_db = pg.clone();
     let portal_db = pg.clone();
@@ -270,6 +273,12 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("training") {
         training::seed_perms(&pg).await?;
         for (n, e) in training::entities(training_svc.clone()) {
+            registry.register(n, e);
+        }
+    }
+    if cfg.is_ported("recruit") {
+        recruit::seed_perms(&pg).await?;
+        for (n, e) in recruit::entities(recruit_svc.clone()) {
             registry.register(n, e);
         }
     }
@@ -361,6 +370,7 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("portal") { app = app.merge(portal::routes_with(portal_db)); tracing::info!("phân hệ 'portal' BẬT — /api/portal/*"); }
     if cfg.is_ported("onboarding") { app = app.merge(onboarding::routes()); tracing::info!("phân hệ 'onboarding' BẬT — /api/onboarding/*"); }
     if cfg.is_ported("training") { app = app.merge(training::routes_with(training_svc)); tracing::info!("phân hệ 'training' BẬT — /api/training/*"); }
+    if cfg.is_ported("recruit") { app = app.merge(recruit::routes_with(recruit_svc)); tracing::info!("phân hệ 'recruit' BẬT — /api/recruit/*"); }
     // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
     if cfg.is_ported("meetings") {
