@@ -40,7 +40,7 @@
           <BaseButton v-if="canEditTable" size="sm" @click="openAddRecord">Thêm bản ghi</BaseButton>
         </template>
       </EmptyState>
-      <DataTable v-else :columns="recordColumns" :rows="filteredRecords" :clickable="false" />
+      <DataTable v-else :columns="recordColumns" :rows="filteredRecords" :clickable="canEditTable" @row-click="openEditRecord" />
     </template>
 
     <template v-else>
@@ -105,14 +105,26 @@
       </div>
 
       <template #footer>
-        <BaseButton v-if="detail" size="sm" @click="viewTableRecords(detail)">
-          <AppIcon name="table" :size="15" />
-          <span>Xem dữ liệu bảng</span>
-        </BaseButton>
+        <template v-if="detail">
+          <BaseButton size="sm" @click="viewTableRecords(detail)">
+            <AppIcon name="table" :size="15" />
+            <span>Xem dữ liệu bảng</span>
+          </BaseButton>
+          <BaseButton v-if="detail.perm?.manage" variant="secondary" size="sm" @click="openEditTable(detail)">Chỉnh sửa</BaseButton>
+          <BaseButton v-if="detail.perm?.manage" variant="danger" size="sm" @click="confirmDeleteTableOpen = true">Xóa bảng</BaseButton>
+        </template>
       </template>
     </DetailDrawer>
 
-    <BaseModal :open="createOpen" title="Tạo bảng dữ liệu mới" @close="createOpen = false">
+    <BaseModal :open="confirmDeleteTableOpen" title="Xác nhận xóa bảng dữ liệu" width="420px" @close="confirmDeleteTableOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc chắn muốn xóa bảng <strong>{{ detail?.name }}</strong>?</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteTableOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteTable">Xóa bảng</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="createOpen" :title="editingTableId ? 'Chỉnh sửa thông tin bảng' : 'Tạo bảng dữ liệu mới'" @close="closeTableForm">
       <form id="tbl-create-form" @submit.prevent="submitCreate">
         <div class="field-group">
           <label for="tb-name">Tên bảng dữ liệu *</label>
@@ -124,12 +136,12 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="tbl-create-form" :loading="creating">Tạo bảng</BaseButton>
+        <BaseButton variant="ghost" @click="closeTableForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="tbl-create-form" :loading="creating">{{ editingTableId ? 'Lưu thay đổi' : 'Tạo bảng' }}</BaseButton>
       </template>
     </BaseModal>
 
-    <BaseModal :open="addRecOpen" :title="`Thêm bản ghi — ${selectedTable?.name || ''}`" @close="addRecOpen = false">
+    <BaseModal :open="addRecOpen" :title="`${editingRecordId ? 'Chỉnh sửa' : 'Thêm'} bản ghi — ${selectedTable?.name || ''}`" @close="closeRecordForm">
       <form id="tbl-rec-form" @submit.prevent="submitAddRecord">
         <div v-for="col in editableColumns" :key="col.id" class="field-group">
           <label :for="`rec-c${col.id}`">{{ col.name }}</label>
@@ -143,8 +155,9 @@
         <div v-if="!editableColumns.length" class="faint">Bảng chưa khai báo cột nhập liệu.</div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="addRecOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="tbl-rec-form" :loading="addingRec" :disabled="!editableColumns.length">Lưu bản ghi</BaseButton>
+        <BaseButton v-if="editingRecordId && canEditTable" variant="danger" :loading="addingRec" @click="deleteRecord">Xóa bản ghi</BaseButton>
+        <BaseButton variant="ghost" @click="closeRecordForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="tbl-rec-form" :loading="addingRec" :disabled="!editableColumns.length">{{ editingRecordId ? 'Lưu thay đổi' : 'Lưu bản ghi' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -187,11 +200,15 @@ const metaPerms = ref({});
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
+const acting = ref(false);
+const confirmDeleteTableOpen = ref(false);
 const createOpen = ref(false);
+const editingTableId = ref(null);
 const creating = ref(false);
 const form = reactive({ name: '', description: '' });
 
 const addRecOpen = ref(false);
+const editingRecordId = ref(null);
 const addingRec = ref(false);
 const recForm = reactive({});
 
@@ -311,8 +328,8 @@ async function viewTableRecords(tbl) {
   activeTab.value = 'records';
   if (auth.previewMode) {
     records.value = [
-      { id: 1, c1: 'Gói TV-01: Khảo sát địa hình (mẫu)', c2: 'Phòng KT-DA', c3: 'Đang triển khai' },
-      { id: 2, c1: 'Gói XL-02: Cải tạo hệ thống thoát nước (mẫu)', c2: 'Tổ Giám sát', c3: 'Hoàn thành' }
+      { id: 1, c1: 'Gói TV-01: Khảo sát địa hình (mẫu)', c2: 'Phòng KT-DA', c3: 'Đang triển khai', _raw: { c1: 'Gói TV-01: Khảo sát địa hình (mẫu)', c2: 'Phòng KT-DA', c3: 'Đang triển khai' } },
+      { id: 2, c1: 'Gói XL-02: Cải tạo hệ thống thoát nước (mẫu)', c2: 'Tổ Giám sát', c3: 'Hoàn thành', _raw: { c1: 'Gói XL-02: Cải tạo hệ thống thoát nước (mẫu)', c2: 'Tổ Giám sát', c3: 'Hoàn thành' } }
     ];
     return;
   }
@@ -325,8 +342,8 @@ async function viewTableRecords(tbl) {
     const res = await api.get(`/api/tables/${tbl.id}/records`);
     const list = Array.isArray(res) ? res : (res?.records || res?.rows || res?.items || []);
     records.value = list.map((r) => {
-      const flat = { id: r.id, seq: r.seq, label: r.label || `Bản ghi ${r.seq || r.id}` };
       const dataObj = r.data || r.values || r.cells || {};
+      const flat = { id: r.id, seq: r.seq, label: r.label || `Bản ghi ${r.seq || r.id}`, _raw: dataObj };
       const linksObj = r.links || {};
       for (const col of (selectedTable.value?.columns || [])) {
         const k = `c${col.id}`;
@@ -338,22 +355,52 @@ async function viewTableRecords(tbl) {
       return flat;
     });
   } catch (e) {
-    toast.push(e?.message || 'Không tải được dữ liệu dòng', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không tải được dữ liệu dòng'), 'danger');
     records.value = [];
   } finally {
     recLoading.value = false;
   }
 }
 
+function openEditTable(tbl) {
+  editingTableId.value = tbl.id;
+  form.name = tbl.name || '';
+  form.description = tbl.description || '';
+  createOpen.value = true;
+}
+
+function closeTableForm() {
+  createOpen.value = false;
+  editingTableId.value = null;
+}
+
 function openAddRecord() {
+  editingRecordId.value = null;
   for (const k of Object.keys(recForm)) delete recForm[k];
   addRecOpen.value = true;
+}
+
+function openEditRecord(row) {
+  if (!canEditTable.value) return;
+  editingRecordId.value = row.id;
+  for (const k of Object.keys(recForm)) delete recForm[k];
+  const raw = row._raw || {};
+  for (const col of editableColumns.value) {
+    const k = `c${col.id}`;
+    recForm[k] = raw[k] != null ? String(raw[k]) : '';
+  }
+  addRecOpen.value = true;
+}
+
+function closeRecordForm() {
+  addRecOpen.value = false;
+  editingRecordId.value = null;
 }
 
 async function submitAddRecord() {
   if (!selectedTable.value?.id) return;
   if (auth.previewMode) {
-    addRecOpen.value = false;
+    closeRecordForm();
     toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
     return;
   }
@@ -365,13 +412,38 @@ async function submitAddRecord() {
       const val = recForm[k];
       if (val !== undefined && val !== '') payload[k] = col.type === 'number' || col.type === 'currency' ? Number(val) : val;
     }
-    await api.post(`/api/tables/${selectedTable.value.id}/records`, { data: payload });
-    toast.push('Đã thêm bản ghi mới', 'ok');
-    addRecOpen.value = false;
+    if (editingRecordId.value) {
+      await api.put(`/api/tables/${selectedTable.value.id}/records/${editingRecordId.value}`, { data: payload });
+      toast.push('Đã cập nhật bản ghi', 'ok');
+    } else {
+      await api.post(`/api/tables/${selectedTable.value.id}/records`, { data: payload });
+      toast.push('Đã thêm bản ghi mới', 'ok');
+    }
+    closeRecordForm();
     await viewTableRecords(selectedTable.value);
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không lưu được bản ghi', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không lưu được bản ghi'), 'danger');
+  } finally {
+    addingRec.value = false;
+  }
+}
+
+async function deleteRecord() {
+  if (!selectedTable.value?.id || !editingRecordId.value) return;
+  if (auth.previewMode) {
+    closeRecordForm();
+    return;
+  }
+  addingRec.value = true;
+  try {
+    await api.del(`/api/tables/${selectedTable.value.id}/records/${editingRecordId.value}`);
+    toast.push('Đã xóa bản ghi', 'ok');
+    closeRecordForm();
+    await viewTableRecords(selectedTable.value);
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không xóa được bản ghi'), 'danger');
   } finally {
     addingRec.value = false;
   }
@@ -379,23 +451,55 @@ async function submitAddRecord() {
 
 async function submitCreate() {
   if (auth.previewMode) {
-    createOpen.value = false;
+    closeTableForm();
     toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
     return;
   }
   if (!form.name.trim()) return;
   creating.value = true;
   try {
-    await api.post('/api/tables', { name: form.name.trim(), description: form.description || undefined });
-    toast.push('Đã tạo bảng dữ liệu mới', 'ok');
-    createOpen.value = false;
+    const payload = { name: form.name.trim(), description: form.description || undefined };
+    if (editingTableId.value) {
+      await api.put(`/api/tables/${editingTableId.value}`, payload);
+      toast.push('Đã cập nhật bảng dữ liệu', 'ok');
+      drawerOpen.value = false;
+    } else {
+      await api.post('/api/tables', payload);
+      toast.push('Đã tạo bảng dữ liệu mới', 'ok');
+    }
+    closeTableForm();
     form.name = '';
     form.description = '';
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được bảng', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không lưu được bảng'), 'danger');
   } finally {
     creating.value = false;
+  }
+}
+
+async function deleteTable() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteTableOpen.value = false;
+    drawerOpen.value = false;
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/tables/${detail.value.id}`);
+    toast.push('Đã xóa bảng dữ liệu', 'ok');
+    confirmDeleteTableOpen.value = false;
+    drawerOpen.value = false;
+    if (selectedTable.value?.id === detail.value.id) {
+      selectedTable.value = null;
+      activeTab.value = 'tables';
+    }
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không xóa được bảng'), 'danger');
+  } finally {
+    acting.value = false;
   }
 }
 

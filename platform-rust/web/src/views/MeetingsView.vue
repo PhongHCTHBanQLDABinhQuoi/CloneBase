@@ -109,11 +109,23 @@
           <BaseButton v-if="detail.perm?.respond || detail.can_respond" variant="secondary" size="sm" :loading="acting" @click="openActionPrompt('decline')">
             Báo bận
           </BaseButton>
-          <BaseButton v-if="detail.perm?.cancel" variant="danger" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy cuộc họp</BaseButton>
-          <span v-if="!detail.perm?.respond && !detail.can_respond && !detail.perm?.cancel" class="faint">Thao tác hiển thị theo quyền từ máy chủ</span>
+          <BaseButton v-if="detail.perm?.edit && detail.status === 'scheduled'" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">
+            Chỉnh sửa
+          </BaseButton>
+          <BaseButton v-if="detail.perm?.cancel" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy cuộc họp</BaseButton>
+          <BaseButton v-if="detail.perm?.remove" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa</BaseButton>
+          <span v-if="!detail.perm?.respond && !detail.can_respond && !detail.perm?.edit && !detail.perm?.cancel && !detail.perm?.remove" class="faint">Thao tác hiển thị theo quyền từ máy chủ</span>
         </template>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa cuộc họp" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc chắn muốn xóa cuộc họp <strong>{{ detail?.title }}</strong>? Hành động này không thể hoàn tác.</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteMeeting">Xóa cuộc họp</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal :open="actionModal.open" :title="actionModal.act === 'cancel' ? 'Hủy cuộc họp' : 'Báo không tham dự'" width="440px" @close="actionModal.open = false">
       <div class="field-group" style="margin-bottom: 0">
@@ -126,7 +138,7 @@
       </template>
     </BaseModal>
 
-    <BaseModal :open="createOpen" title="Tạo cuộc họp mới" @close="createOpen = false">
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa cuộc họp' : 'Tạo cuộc họp mới'" @close="closeForm">
       <form id="mt-create-form" @submit.prevent="submitCreate">
         <div class="field-row">
           <div class="field-group">
@@ -168,8 +180,8 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="mt-create-form" :loading="creating">Tạo cuộc họp</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="mt-create-form" :loading="creating">{{ editingId ? 'Lưu thay đổi' : 'Tạo cuộc họp' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -214,9 +226,11 @@ const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const confirmDeleteOpen = ref(false);
 const actionModal = reactive({ open: false, act: 'decline', text: '' });
 
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
 const form = reactive({ title: '', kind: 'topic', date: '', start_time: '08:30', end_time: '10:00', room_id: null, location: '', agenda: '' });
 
@@ -308,7 +322,7 @@ function loadSample() {
       end_at: '2026-12-15 10:00',
       status: 'scheduled',
       agenda: 'Kiểm điểm tiến độ các gói thầu xây lắp.',
-      perm: { respond: true, cancel: false }
+      perm: { respond: true, edit: true, cancel: true, remove: false }
     }
   ];
   inviteMeetings.value = [...meetings.value];
@@ -372,36 +386,90 @@ async function openDetail(row) {
 }
 
 function openCreate() {
+  editingId.value = null;
+  form.title = '';
+  form.kind = 'topic';
+  form.date = '';
+  form.start_time = '08:30';
+  form.end_time = '10:00';
+  form.room_id = null;
+  form.location = '';
+  form.agenda = '';
   createOpen.value = true;
+}
+
+function openEdit(row) {
+  editingId.value = row.id;
+  form.title = row.title || '';
+  form.kind = row.kind || 'topic';
+  form.date = row.start_at ? String(row.start_at).slice(0, 10) : '';
+  form.start_time = row.start_at && String(row.start_at).length >= 16 ? String(row.start_at).slice(11, 16) : '08:30';
+  form.end_time = row.end_at && String(row.end_at).length >= 16 ? String(row.end_at).slice(11, 16) : '10:00';
+  form.room_id = row.room_id ?? null;
+  form.location = row.location || '';
+  form.agenda = row.agenda || '';
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
 }
 
 async function submitCreate() {
   if (auth.previewMode) {
-    createOpen.value = false;
+    closeForm();
     toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
     return;
   }
   if (!form.title.trim() || !form.date || !form.kind) return;
   creating.value = true;
   try {
-    await api.post('/api/meetings', {
+    const payload = {
       title: form.title.trim(),
       kind: form.kind,
       start_at: `${form.date} ${form.start_time || '08:30'}:00`,
       end_at: `${form.date} ${form.end_time || '10:00'}:00`,
-      room_id: form.room_id || undefined,
+      room_id: form.room_id || null,
       location: form.location || undefined,
       agenda: form.agenda || undefined
-    });
-    toast.push('Đã tạo cuộc họp mới', 'ok');
-    createOpen.value = false;
-    form.title = '';
-    form.agenda = '';
+    };
+    if (editingId.value) {
+      await api.put(`/api/meetings/${editingId.value}`, payload);
+      toast.push('Đã cập nhật cuộc họp', 'ok');
+      drawerOpen.value = false;
+    } else {
+      await api.post('/api/meetings', payload);
+      toast.push('Đã tạo cuộc họp mới', 'ok');
+    }
+    closeForm();
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được cuộc họp', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không lưu được cuộc họp'), 'danger');
   } finally {
     creating.value = false;
+  }
+}
+
+async function deleteMeeting() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã mô phỏng xóa.', 'ok');
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/meetings/${detail.value.id}`);
+    toast.push('Đã xóa cuộc họp', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không xóa được cuộc họp'), 'danger');
+  } finally {
+    acting.value = false;
   }
 }
 

@@ -119,15 +119,27 @@
       </div>
 
       <template #footer>
-        <BaseButton v-if="detail?.can_checkin" variant="ok" size="sm" :loading="acting" @click="openCheckin">
-          <AppIcon name="check" :size="15" />
-          <span>Check-in tiến độ</span>
-        </BaseButton>
-        <span v-else class="faint">Quyền chỉnh sửa / check-in theo phân quyền OKR</span>
+        <template v-if="detail && activeTab !== 'periods'">
+          <BaseButton v-if="detail.can_checkin" variant="ok" size="sm" :loading="acting" @click="openCheckin">
+            <AppIcon name="check" :size="15" />
+            <span>Check-in tiến độ</span>
+          </BaseButton>
+          <BaseButton v-if="detail.can_edit" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">Chỉnh sửa</BaseButton>
+          <BaseButton v-if="detail.can_edit" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa</BaseButton>
+          <span v-if="!detail.can_checkin && !detail.can_edit" class="faint">Quyền chỉnh sửa / check-in theo phân quyền OKR</span>
+        </template>
       </template>
     </DetailDrawer>
 
-    <BaseModal :open="createOpen" title="Thêm mục tiêu OKR mới" @close="createOpen = false">
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa mục tiêu" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc chắn muốn xóa mục tiêu <strong>{{ detail?.title }}</strong>?</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteGoal">Xóa mục tiêu</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa mục tiêu OKR' : 'Thêm mục tiêu OKR mới'" @close="closeForm">
       <form id="gl-create-form" @submit.prevent="submitCreate">
         <div class="field-group">
           <label for="gl-title">Tên mục tiêu (Objective) *</label>
@@ -138,9 +150,13 @@
             <label for="gl-level">Cấp mục tiêu</label>
             <NSelect v-model:value="form.level" :options="createLevelOptions" :input-props="{ id: 'gl-level' }" />
           </div>
-          <div class="field-group">
+          <div v-if="!editingId" class="field-group">
             <label for="gl-period">Chu kỳ OKR *</label>
             <NSelect v-model:value="form.period_id" :options="periodOptions" :input-props="{ id: 'gl-period' }" />
+          </div>
+          <div v-else class="field-group">
+            <label for="gl-status">Trạng thái</label>
+            <NSelect v-model:value="form.status" :options="[{ label: 'Đang thực hiện', value: 'active' }, { label: 'Đã hoàn thành', value: 'done' }, { label: 'Đã hủy', value: 'cancelled' }]" :input-props="{ id: 'gl-status' }" />
           </div>
         </div>
         <div class="field-group" style="margin-bottom: 0">
@@ -149,8 +165,8 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="gl-create-form" :loading="creating">Tạo mục tiêu</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="gl-create-form" :loading="creating">{{ editingId ? 'Lưu thay đổi' : 'Tạo mục tiêu' }}</BaseButton>
       </template>
     </BaseModal>
 
@@ -227,10 +243,12 @@ const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const confirmDeleteOpen = ref(false);
 
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
-const form = reactive({ title: '', level: 'personal', period_id: null, description: '' });
+const form = reactive({ title: '', level: 'personal', period_id: null, status: 'active', description: '' });
 
 const checkinOpen = ref(false);
 const ciForm = reactive({ confidence: 'on_track', values: {}, note: '' });
@@ -325,6 +343,7 @@ function loadSample() {
       confidence: 'on_track',
       status: 'active',
       mine: true,
+      can_edit: true,
       can_checkin: true,
       needs_checkin: true,
       krs: [{ id: 11, title: '100% văn bản đi ký số đúng hạn', current_value: 80, target_value: 100, unit: '%', progress: 80 }]
@@ -387,10 +406,28 @@ async function openDetail(row) {
 }
 
 function openCreate() {
+  editingId.value = null;
+  form.title = '';
+  form.level = 'personal';
+  form.status = 'active';
+  form.description = '';
+  form.period_id = meta.value?.current_period_id || periods.value[0]?.id || null;
   createOpen.value = true;
-  if (!form.period_id) {
-    form.period_id = meta.value?.current_period_id || periods.value[0]?.id || null;
-  }
+}
+
+function openEdit(row) {
+  editingId.value = row.id;
+  form.title = row.title || '';
+  form.level = row.level || 'personal';
+  form.period_id = row.period_id || meta.value?.current_period_id || periods.value[0]?.id || null;
+  form.status = row.status || 'active';
+  form.description = row.description || '';
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
 }
 
 function openCheckin() {
@@ -406,28 +443,59 @@ function openCheckin() {
 
 async function submitCreate() {
   if (auth.previewMode) {
-    createOpen.value = false;
+    closeForm();
     toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
     return;
   }
-  if (!form.title.trim() || !form.period_id) return;
+  if (!form.title.trim() || (!editingId.value && !form.period_id)) return;
   creating.value = true;
   try {
-    await api.post('/api/goals', {
-      title: form.title.trim(),
-      level: form.level,
-      period_id: form.period_id,
-      description: form.description || undefined
-    });
-    toast.push('Đã thêm mục tiêu mới', 'ok');
-    createOpen.value = false;
-    form.title = '';
-    form.description = '';
+    if (editingId.value) {
+      await api.put(`/api/goals/${editingId.value}`, {
+        title: form.title.trim(),
+        level: form.level,
+        status: form.status,
+        description: form.description || ''
+      });
+      toast.push('Đã cập nhật mục tiêu OKR', 'ok');
+      drawerOpen.value = false;
+    } else {
+      await api.post('/api/goals', {
+        title: form.title.trim(),
+        level: form.level,
+        period_id: form.period_id,
+        description: form.description || undefined
+      });
+      toast.push('Đã thêm mục tiêu mới', 'ok');
+    }
+    closeForm();
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được mục tiêu', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không lưu được mục tiêu'), 'danger');
   } finally {
     creating.value = false;
+  }
+}
+
+async function deleteGoal() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã mô phỏng xóa.', 'ok');
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/goals/${detail.value.id}`);
+    toast.push('Đã xóa mục tiêu', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không xóa được mục tiêu'), 'danger');
+  } finally {
+    acting.value = false;
   }
 }
 

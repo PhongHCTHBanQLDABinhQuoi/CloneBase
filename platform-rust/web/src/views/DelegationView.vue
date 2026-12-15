@@ -83,7 +83,8 @@
         </div>
       </template>
 
-      <div v-if="detail" class="kv-list">
+      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
+      <div v-else-if="detail" class="kv-list">
         <div class="kv"><span class="kv-k">Người ủy quyền</span><span class="kv-v">{{ detail.principal_name || detail.delegator_name || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Người nhận</span><span class="kv-v">{{ detail.delegate_name || detail.delegatee_name || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Từ ngày</span><span class="kv-v mono">{{ formatDate(detail.start_at) }}</span></div>
@@ -94,12 +95,23 @@
       </div>
 
       <template #footer>
-        <BaseButton v-if="detail?.can_cancel || detail?.perm?.cancel" variant="danger" size="sm" :loading="acting" @click="cancelDelegation">
+        <BaseButton v-if="detail?.can_cancel || detail?.perm?.cancel" variant="danger" size="sm" :loading="acting" @click="openCancelModal">
           Thu hồi ủy quyền
         </BaseButton>
         <span v-else class="faint">Quyền thu hồi kiểm soát từ máy chủ</span>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="cancelModalOpen" title="Thu hồi ủy quyền" width="420px" @close="cancelModalOpen = false">
+      <div class="field-group" style="margin-bottom: 0">
+        <label for="dl-cancel-reason">Lý do thu hồi (tùy chọn)</label>
+        <NInput v-model:value="cancelReason" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" placeholder="Nhập lý do thu hồi..." :input-props="{ id: 'dl-cancel-reason' }" />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="cancelModalOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="cancelDelegation">Xác nhận thu hồi</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal :open="createOpen" title="Tạo ủy quyền xử lý" @close="createOpen = false">
       <form id="dl-create-form" @submit.prevent="submitCreate">
@@ -168,8 +180,11 @@ const users = ref([]);
 const metaScopes = ref([]);
 
 const drawerOpen = ref(false);
+const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const cancelModalOpen = ref(false);
+const cancelReason = ref('');
 const createOpen = ref(false);
 const creating = ref(false);
 const form = reactive({ delegate_id: null, scopes: ['requests', 'timeoff'], start_at: '', end_at: '', note: '' });
@@ -300,9 +315,47 @@ async function loadAll() {
   await loadTab();
 }
 
-function openDetail(row) {
-  detail.value = row;
+async function openDetail(row) {
   drawerOpen.value = true;
+  if (auth.previewMode) {
+    detail.value = row;
+    return;
+  }
+  detailLoading.value = true;
+  try {
+    detail.value = await api.get(`/api/delegation/${row.id}`);
+  } catch {
+    detail.value = row;
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+function openCancelModal() {
+  cancelReason.value = '';
+  cancelModalOpen.value = true;
+}
+
+async function cancelDelegation() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    cancelModalOpen.value = false;
+    drawerOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã thu hồi ủy quyền.', 'ok');
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.post(`/api/delegation/${detail.value.id}/cancel`, cancelReason.value.trim() ? { reason: cancelReason.value.trim() } : {});
+    toast.push('Đã thu hồi ủy quyền', 'ok');
+    cancelModalOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không thu hồi được ủy quyền'), 'danger');
+  } finally {
+    acting.value = false;
+  }
 }
 
 async function openCreate() {
@@ -340,29 +393,9 @@ async function submitCreate() {
     form.note = '';
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được ủy quyền', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không tạo được ủy quyền'), 'danger');
   } finally {
     creating.value = false;
-  }
-}
-
-async function cancelDelegation() {
-  if (!detail.value?.id) return;
-  if (auth.previewMode) {
-    drawerOpen.value = false;
-    toast.push('Chế độ xem mẫu: đã thu hồi ủy quyền.', 'ok');
-    return;
-  }
-  acting.value = true;
-  try {
-    await api.post(`/api/delegation/${detail.value.id}/cancel`, {});
-    toast.push('Đã thu hồi ủy quyền', 'ok');
-    drawerOpen.value = false;
-    await loadAll();
-  } catch (e) {
-    toast.push(e?.message || 'Không thu hồi được ủy quyền', 'danger');
-  } finally {
-    acting.value = false;
   }
 }
 

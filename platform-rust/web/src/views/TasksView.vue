@@ -114,13 +114,23 @@
         <template v-if="detail?.perm">
           <BaseButton v-if="canStart" variant="secondary" size="sm" :loading="acting" @click="doTaskAction('start')">Bắt đầu làm</BaseButton>
           <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="openActionPrompt('submit')">Nộp duyệt</BaseButton>
+          <BaseButton v-if="detail.perm.manage" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">Chỉnh sửa</BaseButton>
           <BaseButton v-if="canApprove" variant="ok" size="sm" :loading="acting" @click="openActionPrompt('approve')">Duyệt xong</BaseButton>
           <BaseButton v-if="canApprove" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('return')">Trả lại</BaseButton>
           <BaseButton v-if="canCancel" variant="danger" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy việc</BaseButton>
-          <span v-if="!canStart && !canSubmit && !canApprove && !canCancel" class="faint">Chỉ xem theo phạm vi quyền</span>
+          <BaseButton v-if="detail.perm.manage" variant="ghost" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa</BaseButton>
+          <span v-if="!canStart && !canSubmit && !canApprove && !canCancel && !detail.perm.manage" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa công việc" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc muốn xóa công việc <strong>{{ detail?.title }}</strong>?</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteTask">Xóa công việc</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal :open="actionModal.open" :title="actionModalTitle" width="460px" @close="actionModal.open = false">
       <div v-if="actionModal.act === 'approve'" class="field-group">
@@ -137,14 +147,14 @@
       </template>
     </BaseModal>
 
-    <BaseModal :open="createOpen" title="Giao việc mới" @close="createOpen = false">
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa công việc' : 'Giao việc mới'" @close="closeForm">
       <form id="task-create-form" @submit.prevent="submitCreate">
         <div class="field-group">
           <label for="tk-title">Tiêu đề công việc *</label>
           <NInput v-model:value="form.title" placeholder="Nhập tên đầu việc cần thực hiện..." :input-props="{ id: 'tk-title', required: true }" />
         </div>
         <div class="field-row">
-          <div class="field-group">
+          <div v-if="!editingId" class="field-group">
             <label for="tk-assignee">Người chủ trì thực hiện *</label>
             <NSelect v-model:value="form.assignee_id" filterable :options="userOptions" placeholder="Chọn cán bộ thực hiện..." :input-props="{ id: 'tk-assignee' }" />
           </div>
@@ -169,8 +179,8 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="task-create-form" :loading="creating">Tạo công việc</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="task-create-form" :loading="creating">{{ editingId ? 'Lưu thay đổi' : 'Tạo công việc' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -212,8 +222,10 @@ const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const confirmDeleteOpen = ref(false);
 const actionModal = reactive({ open: false, act: 'submit', quality: 'dat', text: '' });
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
 const form = reactive({ title: '', assignee_id: null, priority: 'normal', project_id: null, due_date: '', description: '' });
 
@@ -335,14 +347,56 @@ async function loadAll() {
 }
 
 async function openCreate() {
+  editingId.value = null;
+  form.title = '';
+  form.priority = 'normal';
+  form.project_id = null;
+  form.due_date = '';
+  form.description = '';
+  form.assignee_id = auth.user?.id || null;
   createOpen.value = true;
-  if (!form.assignee_id && auth.user?.id) form.assignee_id = auth.user.id;
   if (auth.previewMode || users.value.length) return;
   try {
     const res = await api.get('/api/_platform/users');
     users.value = Array.isArray(res) ? res : (res?.users || res?.items || []);
   } catch {
     users.value = auth.user?.id ? [{ id: auth.user.id, full_name: auth.user.full_name || auth.user.username }] : [];
+  }
+}
+
+function openEdit(row) {
+  editingId.value = row.id;
+  form.title = row.title || '';
+  form.priority = row.priority || 'normal';
+  form.project_id = row.project_id ?? null;
+  form.due_date = row.due_date ? String(row.due_date).slice(0, 10) : '';
+  form.description = row.description || '';
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
+}
+
+async function deleteTask() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/tasks/${detail.value.id}`);
+    toast.push('Đã xóa công việc', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.message || 'Không xóa được công việc', 'danger');
+  } finally {
+    acting.value = false;
   }
 }
 
@@ -408,28 +462,39 @@ async function doTaskAction(act, body = {}) {
 }
 
 async function submitCreate() {
-  if (auth.previewMode) { createOpen.value = false; toast.push('Chế độ xem mẫu: đã đóng.'); return; }
-  if (!form.title.trim() || !form.assignee_id) {
+  if (auth.previewMode) { closeForm(); toast.push('Chế độ xem mẫu: đã đóng.'); return; }
+  if (!form.title.trim() || (!editingId.value && !form.assignee_id)) {
     toast.push('Vui lòng nhập tiêu đề và chọn người chủ trì thực hiện.', 'danger');
     return;
   }
   creating.value = true;
   try {
-    await api.post('/api/tasks', {
-      title: form.title.trim(),
-      assignee_id: form.assignee_id,
-      priority: form.priority || 'normal',
-      project_id: form.project_id || undefined,
-      due_date: form.due_date || undefined,
-      description: form.description || undefined
-    });
-    toast.push('Đã tạo công việc mới', 'ok');
-    createOpen.value = false;
+    if (editingId.value) {
+      await api.put(`/api/tasks/${editingId.value}`, {
+        title: form.title.trim(),
+        priority: form.priority || 'normal',
+        due_date: form.due_date || null,
+        description: form.description || null
+      });
+      toast.push('Đã cập nhật công việc', 'ok');
+      drawerOpen.value = false;
+    } else {
+      await api.post('/api/tasks', {
+        title: form.title.trim(),
+        assignee_id: form.assignee_id,
+        priority: form.priority || 'normal',
+        project_id: form.project_id || undefined,
+        due_date: form.due_date || undefined,
+        description: form.description || undefined
+      });
+      toast.push('Đã tạo công việc mới', 'ok');
+    }
+    closeForm();
     form.title = '';
     form.description = '';
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được công việc', 'danger');
+    toast.push(e?.message || 'Không lưu được công việc', 'danger');
   } finally {
     creating.value = false;
   }

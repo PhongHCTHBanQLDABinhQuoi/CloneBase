@@ -111,6 +111,8 @@
       <template #footer>
         <template v-if="detail?.perm">
           <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="doAction('submit')">Gửi duyệt</BaseButton>
+          <BaseButton v-if="detail.perm.edit" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">Chỉnh sửa</BaseButton>
+          <BaseButton v-if="detail.perm.edit && detail.status === 'draft'" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa nháp</BaseButton>
           <BaseButton v-if="canDecide" variant="ok" size="sm" :loading="acting" @click="doAction('approve')">Phê duyệt</BaseButton>
           <BaseButton v-if="canDecide" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('return')">Trả lại</BaseButton>
           <BaseButton v-if="canDecide" variant="danger" size="sm" :loading="acting" @click="openActionPrompt('reject')">Từ chối</BaseButton>
@@ -118,10 +120,18 @@
           <BaseButton variant="secondary" size="sm" :loading="acting" @click="toggleFollow">
             {{ detail.perm.following ? 'Bỏ theo dõi' : 'Theo dõi' }}
           </BaseButton>
-          <span v-if="!canSubmit && !canDecide && !detail.perm.cancel" class="faint">Chỉ xem theo phạm vi quyền</span>
+          <span v-if="!canSubmit && !detail.perm.edit && !canDecide && !detail.perm.cancel" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa đề xuất nháp" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc muốn xóa đề xuất nháp <strong>{{ detail?.title }}</strong>?</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteRequest">Xóa nháp</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal :open="actionModal.open" :title="actionModalTitle" width="440px" @close="actionModal.open = false">
       <div class="field-group" style="margin-bottom: 0">
@@ -134,11 +144,11 @@
       </template>
     </BaseModal>
 
-    <BaseModal :open="createOpen" title="Tạo đề xuất mới" @close="createOpen = false">
-      <form id="req-create-form" @submit.prevent="submitCreate">
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa đề xuất' : 'Tạo đề xuất mới'" @close="closeForm">
+      <form id="req-create-form" @submit.prevent="submitCreate(true)">
         <div class="field-group">
           <label for="rq-type">Loại đề xuất *</label>
-          <NSelect v-model:value="form.type_id" :options="types" label-field="name" value-field="id" placeholder="Chọn loại đề xuất" />
+          <NSelect v-model:value="form.type_id" :disabled="!!editingId" :options="types" label-field="name" value-field="id" placeholder="Chọn loại đề xuất" />
         </div>
         <div class="field-group">
           <label for="rq-title">Tiêu đề đề xuất *</label>
@@ -176,8 +186,9 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="req-create-form" :loading="creating">Gửi đề xuất</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton variant="secondary" :loading="creating" @click="submitCreate(false)">Lưu nháp</BaseButton>
+        <BaseButton type="submit" form="req-create-form" :loading="creating">{{ editingId ? 'Lưu & Gửi duyệt' : 'Gửi đề xuất' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -218,8 +229,10 @@ const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const confirmDeleteOpen = ref(false);
 const actionModal = reactive({ open: false, act: 'reject', text: '' });
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
 const form = reactive({ type_id: 1, title: '', note: '', data: {} });
 
@@ -357,8 +370,26 @@ async function openDetail(row) {
 }
 
 function openCreate() {
+  editingId.value = null;
+  form.title = '';
+  form.note = '';
   form.data = {};
+  if (types.value.length && !types.value.some((t) => t.id === form.type_id)) form.type_id = types.value[0].id;
   createOpen.value = true;
+}
+
+function openEdit(row) {
+  editingId.value = row.id;
+  form.type_id = row.type_id || form.type_id;
+  form.title = row.title || '';
+  form.note = row.data?.note || row.note || '';
+  form.data = row.data && typeof row.data === 'object' ? { ...row.data } : {};
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
 }
 
 function openActionPrompt(act) {
@@ -379,15 +410,38 @@ async function confirmActionPrompt() {
 
 async function toggleFollow() {
   if (!detail.value?.id || auth.previewMode) return;
-  const endpoint = detail.value.perm?.following ? 'unfollow' : 'follow';
+  const currentlyFollowing = !!detail.value.perm?.following;
   acting.value = true;
   try {
-    const res = await api.post(`/api/requests/${detail.value.id}/${endpoint}`, {});
-    detail.value.perm.following = !!res?.following;
-    toast.push(res?.following ? 'Đã bật theo dõi đề xuất' : 'Đã hủy theo dõi', 'ok');
+    const res = currentlyFollowing
+      ? await api.del(`/api/requests/${detail.value.id}/follow`)
+      : await api.post(`/api/requests/${detail.value.id}/follow`, {});
+    detail.value.perm.following = res?.following != null ? !!res.following : !currentlyFollowing;
+    toast.push(detail.value.perm.following ? 'Đã bật theo dõi đề xuất' : 'Đã hủy theo dõi', 'ok');
     loadAll();
   } catch (e) {
     toast.push(e?.message || 'Thao tác thất bại', 'danger');
+  } finally {
+    acting.value = false;
+  }
+}
+
+async function deleteRequest() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/requests/${detail.value.id}`);
+    toast.push('Đã xóa đề xuất nháp', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.message || 'Không xóa được đề xuất', 'danger');
   } finally {
     acting.value = false;
   }
@@ -409,24 +463,34 @@ async function doAction(act, body = {}) {
   }
 }
 
-async function submitCreate() {
-  if (auth.previewMode) { createOpen.value = false; toast.push('Chế độ xem mẫu: đã đóng.'); return; }
+async function submitCreate(andSubmit = true) {
+  if (auth.previewMode) { closeForm(); toast.push('Chế độ xem mẫu: đã đóng.'); return; }
   if (!form.title.trim()) return;
   creating.value = true;
   try {
     const dataPayload = selectedTypeFields.value.length ? { ...form.data } : { note: form.note };
-    const created = await api.post('/api/requests', { type_id: form.type_id, title: form.title.trim(), data: dataPayload });
-    if (created?.id) {
-      await api.post(`/api/requests/${created.id}/submit`, {});
+    if (editingId.value) {
+      await api.put(`/api/requests/${editingId.value}`, {
+        title: form.title.trim(),
+        data: dataPayload,
+        submit: andSubmit
+      });
+      toast.push(andSubmit ? 'Đã cập nhật và gửi đề xuất' : 'Đã lưu nháp đề xuất', 'ok');
+      drawerOpen.value = false;
+    } else {
+      const created = await api.post('/api/requests', { type_id: form.type_id, title: form.title.trim(), data: dataPayload });
+      if (andSubmit && created?.id) {
+        await api.post(`/api/requests/${created.id}/submit`, {});
+      }
+      toast.push(andSubmit ? 'Đã gửi đề xuất' : 'Đã lưu bản nháp đề xuất', 'ok');
     }
-    toast.push('Đã gửi đề xuất', 'ok');
-    createOpen.value = false;
+    closeForm();
     form.title = '';
     form.note = '';
     form.data = {};
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được đề xuất', 'danger');
+    toast.push(e?.message || 'Không lưu được đề xuất', 'danger');
   } finally {
     creating.value = false;
   }

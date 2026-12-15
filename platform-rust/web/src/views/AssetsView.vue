@@ -92,18 +92,29 @@
       </div>
 
       <template #footer>
-        <template v-if="detail?.perm?.confirm && detail?.pending_move?.id">
-          <BaseButton variant="ok" size="sm" :loading="acting" @click="confirmPendingMove('confirm')">
+        <template v-if="detail && activeTab !== 'moves' && activeTab !== 'audits'">
+          <BaseButton v-if="detail.perm?.confirm && detail.pending_move?.id" variant="ok" size="sm" :loading="acting" @click="confirmPendingMove('confirm')">
             <AppIcon name="check" :size="15" />
             <span>Xác nhận nhận</span>
           </BaseButton>
-          <BaseButton variant="danger" size="sm" :loading="acting" @click="confirmPendingMove('reject')">Từ chối nhận</BaseButton>
+          <BaseButton v-if="detail.perm?.confirm && detail.pending_move?.id" variant="danger" size="sm" :loading="acting" @click="confirmPendingMove('reject')">Từ chối nhận</BaseButton>
+          <BaseButton v-if="detail.perm?.manage" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">Chỉnh sửa</BaseButton>
+          <BaseButton v-if="detail.perm?.manage" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa</BaseButton>
+          <span v-if="!detail.perm?.confirm && !detail.perm?.manage" class="faint">Quản lý biến động tài sản theo phân quyền từ máy chủ</span>
         </template>
         <span v-else class="faint">Quản lý biến động tài sản theo phân quyền từ máy chủ</span>
       </template>
     </DetailDrawer>
 
-    <BaseModal :open="createOpen" title="Khai báo tài sản mới" @close="createOpen = false">
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa tài sản" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc muốn xóa tài sản <strong>{{ detail?.name }}</strong>? Chỉ xóa được tài sản chưa phát sinh biến động/khấu hao.</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteAsset">Xóa tài sản</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa thông tin tài sản' : 'Khai báo tài sản mới'" @close="closeForm">
       <form id="ast-create-form" @submit.prevent="submitCreate">
         <div class="field-group">
           <label for="as-name">Tên tài sản / Thiết bị *</label>
@@ -125,8 +136,8 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="ast-create-form" :loading="creating">Lưu tài sản</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="ast-create-form" :loading="creating">{{ editingId ? 'Lưu thay đổi' : 'Lưu tài sản' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -171,7 +182,9 @@ const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const confirmDeleteOpen = ref(false);
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
 const form = reactive({ name: '', code: '', category_id: null, note: '' });
 
@@ -237,10 +250,10 @@ function loadSample() {
   metaPerm.value = { manage: true, report: true };
   categories.value = [{ id: 1, name: 'Thiết bị CNTT' }];
   assets.value = [
-    { id: 1, code: 'TS-0012', name: 'Máy in laser đa năng phòng HC-TH (mẫu)', category_name: 'Thiết bị CNTT', holder_name: 'Phòng HC-TH', location_name: 'Tầng 1', status: 'in_use' }
+    { id: 1, code: 'TS-0012', name: 'Máy in laser đa năng phòng HC-TH (mẫu)', category_id: 1, category_name: 'Thiết bị CNTT', holder_name: 'Phòng HC-TH', location_name: 'Tầng 1', status: 'in_use', perm: { manage: true } }
   ];
   myAssets.value = [
-    { id: 2, code: 'TS-0045', name: 'Máy tính xách tay công vụ (mẫu)', category_name: 'Thiết bị CNTT', holder_name: 'Chế độ xem mẫu', location_name: 'Cá nhân', status: 'in_use' }
+    { id: 2, code: 'TS-0045', name: 'Máy tính xách tay công vụ (mẫu)', category_id: 1, category_name: 'Thiết bị CNTT', holder_name: 'Chế độ xem mẫu', location_name: 'Cá nhân', status: 'in_use', perm: { manage: true } }
   ];
   moves.value = [];
   audits.value = [];
@@ -290,8 +303,26 @@ async function loadAll() {
 }
 
 function openCreate() {
-  if (!form.category_id && categories.value.length) form.category_id = categories.value[0].id;
+  editingId.value = null;
+  form.name = '';
+  form.code = '';
+  form.note = '';
+  form.category_id = categories.value[0]?.id || null;
   createOpen.value = true;
+}
+
+function openEdit(row) {
+  editingId.value = row.id;
+  form.name = row.name || '';
+  form.code = row.code || '';
+  form.category_id = row.category_id ?? (categories.value[0]?.id || null);
+  form.note = row.note || row.description || '';
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
 }
 
 async function confirmPendingMove(action) {
@@ -328,7 +359,7 @@ async function openDetail(row) {
 
 async function submitCreate() {
   if (auth.previewMode) {
-    createOpen.value = false;
+    closeForm();
     toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
     return;
   }
@@ -338,22 +369,48 @@ async function submitCreate() {
   }
   creating.value = true;
   try {
-    await api.post('/api/assets', {
+    const payload = {
       name: form.name.trim(),
       code: form.code || undefined,
-      category_id: form.category_id || undefined,
+      category_id: form.category_id,
       note: form.note || undefined
-    });
-    toast.push('Đã khai báo tài sản mới', 'ok');
-    createOpen.value = false;
-    form.name = '';
-    form.code = '';
-    form.note = '';
+    };
+    if (editingId.value) {
+      await api.put(`/api/assets/${editingId.value}`, payload);
+      toast.push('Đã cập nhật thông tin tài sản', 'ok');
+      drawerOpen.value = false;
+    } else {
+      await api.post('/api/assets', payload);
+      toast.push('Đã khai báo tài sản mới', 'ok');
+    }
+    closeForm();
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không khai báo được tài sản', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không lưu được tài sản'), 'danger');
   } finally {
     creating.value = false;
+  }
+}
+
+async function deleteAsset() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã mô phỏng xóa.', 'ok');
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/assets/${detail.value.id}`);
+    toast.push('Đã xóa tài sản', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không xóa được tài sản'), 'danger');
+  } finally {
+    acting.value = false;
   }
 }
 
