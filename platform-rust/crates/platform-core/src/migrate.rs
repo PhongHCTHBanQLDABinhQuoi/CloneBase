@@ -22,6 +22,7 @@ use crate::PgPool;
 /// + 0029_citizen.sql (Lane B citizen WAVE 7: Tiếp công dân – Đơn thư, 8 bảng ct_*, PII).
 /// + 0030_gpmb.sql (WAVE 7 gpmb: Bồi thường – GPMB, 4 bảng gpmb_*; PII — chỉ lược đồ, không dữ liệu).
 /// + 0031_ipm.sql (Lane B ipm: Dự án đầu tư, 14 bảng ipm_*; 0029/0030 dành cho citizen/gpmb).
+/// + 0032_payroll.sql (Lane B payroll WAVE 7: Lương, 11 bảng pr_*; PII nặng; 0029-0031 do citizen/gpmb/ipm giữ chỗ).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }
