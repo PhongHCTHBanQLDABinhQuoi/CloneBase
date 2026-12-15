@@ -38,6 +38,14 @@
 > **Lane C (Antigravity) WAVE 7: KHÔNG giao việc mới** — tuyệt đối không chạm 4 backend PII. Nếu còn rảnh
 > chỉ được polish frontend non-PII của 25 module đã live (nhánh `frontend/vue-ui`), KHÔNG đụng dữ liệu thật.
 >
+> ✅ **GATE gpmb đạt (15/12, nhánh `module/gpmb`)** — port 5 bước, `0030_gpmb.sql` (test-apply trên bản sao + DB rỗng, bump
+> `migrate.rs`). `tests/contract/ipm-gpmb` **227/227 qua cổng** (gpmb bật, ipm còn Node); `kiem-tuyen-gateway.mjs gpmb` sạch
+> (Rust 18 tuyến, 4 tuyến .xlsx/wf-jobs → Node, 0 nuốt nhầm/405); `cargo test gpmb` 10/10. Admin `*` KHÔNG tự có quyền (có test);
+> stripSensitive CHẶT HƠN Node (người chỉ `gpmb.view` không thấy họ tên/địa chỉ chủ sử dụng) — xem `docs/MODULE-GPMB.md`.
+> **→ Nền:** gộp nhánh, thêm `mod gpmb` + `seed_perms` + `entities` + `routes_with` vào `main.rs` (đoạn mã mẫu ở MODULE-GPMB.md),
+> thêm `gpmb` vào `PORTED_MODULES`, rồi cấp quyền `gpmb.*` tường minh cho đúng người. Điều kiện test: bỏ cột trùng trên DB tạm +
+> `/api/auth/*` → Node (lỗi lõi Nền, như các lane trước).
+>
 > **Nợ lõi để sau (harden-B nêu, không chặn live):** migrate.rs bỏ qua cột trùng trên DB-test; auth login/me
 > trả `{user:{…}}`; workflow checklist cho requests-workflow; esign đóng dấu PDF. Xử ở wave dọn nợ sau PII.
 

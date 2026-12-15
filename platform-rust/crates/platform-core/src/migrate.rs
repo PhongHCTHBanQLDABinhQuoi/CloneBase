@@ -20,6 +20,7 @@ use crate::PgPool;
 /// không dùng lại — sqlx từ chối migration có số thấp hơn mức đã áp).
 /// + 0028_recruit.sql (Lane B recruit: Tuyển dụng, 16 bảng rc_*).
 /// + 0029_citizen.sql (Lane B citizen WAVE 7: Tiếp công dân – Đơn thư, 8 bảng ct_*, PII).
+/// + 0030_gpmb.sql (WAVE 7 gpmb: Bồi thường – GPMB, 4 bảng gpmb_*; PII — chỉ lược đồ, không dữ liệu).
 pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!().run(pool).await
 }
