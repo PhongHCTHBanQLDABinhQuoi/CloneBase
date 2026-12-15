@@ -123,6 +123,14 @@
 > **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`): chưa giao.** Khi HCTH chuẩn mới mở WAVE 7 — port backend tại chỗ (SQLite), kiểm quyền 2 lớp + khóa per-object nghiêm, **KHÔNG** đưa PII lên Git, **KHÔNG** cho Antigravity chạm.
 > **Antigravity Step 6:** rà QA 6 màn module vừa có API thật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; **KHÔNG** đụng `admin` (auth/rbac) và 4 module PII.
 
+> ✅ **GATE tasks-parity đạt (15/12, nhánh `module/tasks-parity`)** — `tests/contract/tasks` 217/217 qua cổng (bước
+> `inproc-test.js` chỉ Node, bị bỏ qua); `kiem-tuyen-gateway.mjs tasks` 89/89 sạch. `/api/tasks`, `/api/tasks/projects`
+> đã trả MẢNG sẵn trong main; đợt này sửa `web/src/views/TasksView.vue` đọc mảng (trước đó danh sách dự án rỗng).
+> **Điều kiện khi chạy (CSDL tạm):** đánh dấu migration 6/10/11/12 đã áp (lỗi trùng cột); `/api/auth/*` đi thẳng Node.
+> **→ Nền còn phải xử lý:** (1) `/api/auth/login` của cổng trả dạng phẳng, Node trả `{user:{…}}` ⇒ client test/UI đọc
+> `.user` bị lệch (chạy bộ test trực tiếp qua cổng dừng ở 403); (2) `workspace.html` còn đọc `j.tasks`/`j.projects`,
+> `demo.html` cũng vậy ⇒ danh sách rỗng; (3) form "Giao việc mới" của `TasksView.vue` không gửi `assignee_id` (API bắt buộc).
+
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
 > ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)
 > HCTH chạy launcher: 7/8 cửa push nhánh, phần lớn là **WIP chưa build** (máy thiếu RAM khi 8 cửa `cargo build` song song);
