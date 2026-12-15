@@ -854,8 +854,15 @@ async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Heade
 async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
+    ok(sign_doc(&svc, &core, &u, id, &b).await?)
+}
+
+/// WAVE 6: lõi thao tác ký — tách khỏi handler để `requests::sign-approve` gọi lại được
+/// (xác thực mật khẩu qua `platform_core::auth::verify_password`, đọc cả scrypt cũ lẫn Argon2id).
+/// Caller tự lo `need_use`/CSRF. Trả JSON kết quả, hoặc Response lỗi (để handler/caller `?`).
+pub(crate) async fn sign_doc(svc: &EsignService, core: &Core, u: &User, id: i64, b: &Value) -> Result<Value, Response> {
     let _guard = svc.write_lock.clone().lock_owned().await;
-    let d = load_doc(&svc, &u, id).await?;
+    let d = load_doc(svc, u, id).await?;
     if s_of(&d, "status") != "pending" {
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Hồ sơ ký đang ở trạng thái “{}”, không thể ký", lbl(&STATUS, &s_of(&d, "status")))));
     }
@@ -869,7 +876,7 @@ async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Head
     if s_of(&s, "status") != "pending" {
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Bạn đã thực hiện ({})", lbl(&SIGNER_STATUS, &s_of(&s, "status")))));
     }
-    check_password(&svc, &u, b.get("password").and_then(Value::as_str)).await?;
+    check_password(svc, u, b.get("password").and_then(Value::as_str)).await?;
     let note = b.get("note").and_then(Value::as_str).map(|n| trunc(n.trim(), 1000));
     let cur = svc.file_row(i_of(&d, "current_file_id")).await?;
     let bytes = svc.read_bytes(&cur).await?;
@@ -886,8 +893,8 @@ async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Head
     let role_label = if s_of(&s, "role") == "initial" { "ký nháy" } else { "ký" };
     svc.hist(id, Some(u.id), "sign", &format!("{role_label} (phiên bản {ver}, SHA-256 {}…)", &sha[..16]), None).await.map_err(server_err)?;
     svc.audit(u.id, "esign.sign", Some(id), &format!("Ký điện tử {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
-    let status = advance(&svc, &core, &u, id).await?;
-    ok(json!({"ok": true, "version": ver, "sha256": sha, "status": status, "stamped": false,
+    let status = advance(svc, core, u, id).await?;
+    Ok(json!({"ok": true, "version": ver, "sha256": sha, "status": status, "stamped": false,
         "warning": "Đóng dấu chữ ký lên PDF chưa port sang Rust — phiên bản đã ghi nhận nhưng nội dung tệp giữ nguyên bản trước (nợ kỹ thuật)."}))
 }
 async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {

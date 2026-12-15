@@ -380,6 +380,51 @@ pub(super) async fn approve(State(st): State<AppState>, AuthUser(u): AuthUser, P
     ok(out)
 }
 
+/// WAVE 6 — Ký điện tử + duyệt trong một thao tác (người duyệt đang đến lượt cũng là người ký
+/// đang đến lượt của hồ sơ ký thuộc đề xuất). Native, thay cho proxy Node: xác thực mật khẩu bằng
+/// `platform_core::auth::verify_password` (đọc CẢ scrypt cũ lẫn Argon2id) nên không còn bị Node
+/// từ chối mật khẩu đúng sau khi cổng Rust nâng cấp hash sang Argon2id.
+pub(super) async fn sign_approve(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Body) -> Out {
+    csrf(&h)?;
+    let b = body(b);
+    let esign_doc_id = b.get("esign_doc_id").and_then(Value::as_i64).ok_or_else(|| bad("Thiếu hồ sơ ký (esign_doc_id)"))?;
+    if b.get("password").and_then(Value::as_str).map_or(true, |p| p.is_empty()) {
+        return Err(bad("Vui lòng nhập mật khẩu đăng nhập để xác thực"));
+    }
+    let note = opt_str(&b, "note", 1000, "Ý kiến")?.unwrap_or_default();
+    let _g = WRITE_LOCK.lock().await;
+    let x = load(&st, &u, id).await?;
+    // Hồ sơ ký phải thuộc đúng đề xuất này.
+    let doc_code: Option<String> = sqlx::query_scalar(
+        "SELECT code FROM esign_docs WHERE id = ? AND source_type = 'request' AND source_id = ? AND deleted_at IS NULL",
+    )
+    .bind(esign_doc_id)
+    .bind(id)
+    .fetch_optional(&st.pg)
+    .await
+    .map_err(|_| bad("Lỗi truy vấn hồ sơ ký"))?;
+    let Some(doc_code) = doc_code else {
+        return Err(bad("Hồ sơ ký không thuộc đề xuất này"));
+    };
+    // 1) Ký điện tử (verify mật khẩu bằng Rust — đọc cả scrypt lẫn Argon2id). Lock esign nằm trong sign_doc.
+    let core = crate::esign::Core { entities: st.entities.clone(), events: Some(st.events.clone()) };
+    let signed = crate::esign::sign_doc(&st.esign, &core, &u, esign_doc_id, &b).await?;
+    // 2) Duyệt đề xuất.
+    let note_full = if note.is_empty() {
+        format!("Đã ký điện tử {doc_code}")
+    } else {
+        format!("{note} (đã ký điện tử {doc_code})")
+    };
+    let mut ob = Vec::new();
+    let mut out = flow::approve(&st.pg, &u, &x, &note_full, &b["data"], &mut ob).await?;
+    audit(&st.pg, &u, "request.sign_approve", "request", Some(id), &format!("Ký điện tử {doc_code} và duyệt đề xuất: {} {}", vs(&x, "code"), vs(&x, "title")), Some(json!({ "esign_doc_id": esign_doc_id }))).await;
+    flush(&st, ob);
+    out["ok"] = json!(true);
+    out["esign"] = signed;
+    out["status"] = flow::get_req(&st.pg, id).await.map_or(Value::Null, |r| r["status"].clone());
+    ok(out)
+}
+
 /// Duyệt nhiều đề xuất — từng phiếu kiểm quyền riêng.
 pub(super) async fn bulk_approve(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;

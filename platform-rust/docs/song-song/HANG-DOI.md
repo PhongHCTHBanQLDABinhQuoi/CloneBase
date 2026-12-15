@@ -108,6 +108,18 @@
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
 ## 🌊 WAVE 6 (HCTH chốt 15/12) — ADMIN (module cuối non-PII) + RÈN WAVE 5
+> ## ✅ WAVE 6 XONG (Nền gộp 15/12, main sắp cập nhật)
+> - **admin** — port thật (admin.rs 1812 dòng + contract). Nền **mount** (mod admin + seed_perms + register "user" per-object + routes_with) và **BẬT** `PORTED_MODULES`. Boot-test `/api/admin/users` 401.
+> - **tasks-parity** — ✅ UI `TasksView.vue` đọc mảng; backend Rust vốn đã trả mảng. Gộp.
+> - **harden-a** — ✅ GATE meetings/assets/booking sạch (không phải sửa mã).
+> - **harden-b** — tables/delegation/goals sạch; requests fail ở ký điện tử (lỗi Argon2 phía Node).
+> - **🔧 LỖI AUTH (A) ĐÃ VÁ:** `/api/requests/{id}/sign-approve` trước **proxy sang Node**; Node `verifyPassword` chỉ đọc `scrypt$` → từ chối mật khẩu đúng sau khi cổng Rust nâng hash sang Argon2id.
+>   Nền **native hóa** sign-approve (tách `esign::sign_doc` dùng lại + `flow::approve`; thêm `AppState.esign`), xác thực mật khẩu bằng `platform_core::auth::verify_password` (đọc CẢ scrypt lẫn Argon2id). Boot-test sign-approve **401 (native, hết 502 proxy)**. Build EXIT 0.
+>   *Nợ đã biết:* esign sign native chưa đóng dấu PDF (nợ sẵn có của esign, không phải regression mới — cùng hành vi với ký esign trực tiếp đang live).
+> **Còn (file lõi, harden-B nêu, chưa chặn live):** migrate.rs bỏ qua cột trùng trên DB-test; auth login/me trả `{user:{…}}`; workflow checklist cho requests-workflow. Để WAVE sau.
+> **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`) vẫn chưa giao — chờ HCTH chuẩn.**
+
+## 🌊 WAVE 6 (HCTH chốt 15/12) — ADMIN (module cuối non-PII) + RÈN WAVE 5 [brief gốc]
 > **Bối cảnh:** 24/29 phân hệ đã native. Còn 5: `admin` (non-PII) + `citizen,gpmb,ipm,payroll` (PII nặng — **để SAU CÙNG, chờ HCTH chuẩn, KHÔNG tự giao**).
 > WAVE 6 làm nốt `admin` + rèn chắc 6 module vừa bật (chạy đủ contract qua cổng + kiem-tuyen, chưa ai chạy đủ bộ).
 > **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave6.ps1` mở **4 cửa** (chỉ 2 cửa build nặng → không nổ RAM như WAVE 5 chạy 8 cửa song song).
