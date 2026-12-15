@@ -1,0 +1,6 @@
+{
+  "title": "Quản trị hệ thống: tài khoản, hàng loạt, nhập, phòng ban, chức danh, vai trò, ngày lễ, giám sát",
+  "modules": ["admin"],
+  "order": 11,
+  "steps": [{ "file": "api-test.mjs" }]
+}

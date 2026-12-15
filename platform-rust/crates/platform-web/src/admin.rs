@@ -5,8 +5,8 @@
 //! Dùng CHUNG bảng Node (không migration mới — module này không thêm bảng; không cần đánh số 0029).
 //!
 //! CÒN Ở NODE (cổng đẩy thẳng sang Node, lý do ghi cạnh từng tuyến trong `routes_with`):
-//! `PUT /settings` (Node giữ bộ nhớ đệm cấu hình — ghi từ Rust làm lệch), nhập/hàng loạt/reset-2fa, biểu trưng,
-//! thư SMTP, sao lưu/phục hồi, mã API, webhook, bàn giao, báo cáo sử dụng, tài khoản dịch vụ, ngày lễ nhiều năm.
+//! `PUT /settings` (Node giữ bộ nhớ đệm cấu hình — ghi từ Rust làm lệch), biểu trưng,
+//! thư SMTP, sao lưu/phục hồi, mã API, webhook, bàn giao, báo cáo sử dụng, tài khoản dịch vụ.
 //! Mọi yêu cầu có `Authorization` (mã API Bearer) hoặc xuất `format=csv|as=xlsx` cũng chuyển Node.
 //!
 //! Kiểm quyền 2 lớp: (1) per-request — `User::can(admin.*)` (admin giữ "*"); (2) per-object — chỉ quản trị hệ thống
@@ -16,7 +16,7 @@
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::proxy;
-use crate::tables_svc::{all, count, now_ts, one, P};
+use crate::tables_svc::{all, count, now_ts, one, unaccent, P};
 use crate::AppState;
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -513,14 +513,14 @@ impl platform_core::entity::EntityAccess for UserEntity {
 // ── Routes ─────────────────────────────────────────────────────────────────────────────────
 pub fn routes_with(st: AppState) -> Router<AppState> {
     Router::new()
-        // Tài khoản — tuyến tĩnh Node-only đặt TRƯỚC `{id}` (tránh `{id}` nuốt `import`/`bulk`).
+        // Tài khoản — tuyến tĩnh đặt TRƯỚC `{id}` (tránh `{id}` nuốt `import`/`bulk`).
         .route("/api/admin/users", get(users_list).post(user_create))
-        .route("/api/admin/users/import", any(proxy::proxy_handler))
-        .route("/api/admin/users/bulk", any(proxy::proxy_handler))
+        .route("/api/admin/users/import", post(users_import))
+        .route("/api/admin/users/bulk", post(users_bulk))
         .route("/api/admin/users/{id}", put(user_update).delete(user_delete).fallback(proxy::proxy_handler))
         .route("/api/admin/users/{id}/reset-password", post(user_reset_password))
         .route("/api/admin/users/{id}/status", post(user_status))
-        .route("/api/admin/users/{id}/reset-2fa", any(proxy::proxy_handler))
+        .route("/api/admin/users/{id}/reset-2fa", post(user_reset_2fa))
         // Phòng ban, chức danh
         .route("/api/admin/departments", post(dept_create).fallback(proxy::proxy_handler))
         .route("/api/admin/departments/{id}", put(dept_update).delete(dept_delete).fallback(proxy::proxy_handler))
@@ -532,10 +532,10 @@ pub fn routes_with(st: AppState) -> Router<AppState> {
         .route("/api/admin/permissions", get(perms_list))
         // Cấu hình: đọc ở Rust; GHI ở Node (Node giữ bộ nhớ đệm cấu hình, ghi từ Rust sẽ làm lệch).
         .route("/api/admin/settings", get(settings_get).put(proxy::proxy_handler))
-        // Ngày lễ: CRUD ở Rust; khai báo nhiều năm (bulk/copy) ở Node.
+        // Ngày lễ: CRUD + khai báo nhiều năm (bulk/copy).
         .route("/api/admin/holidays", get(holidays_list).post(holiday_create))
-        .route("/api/admin/holidays/bulk", any(proxy::proxy_handler))
-        .route("/api/admin/holidays/copy", any(proxy::proxy_handler))
+        .route("/api/admin/holidays/bulk", post(holidays_bulk))
+        .route("/api/admin/holidays/copy", post(holidays_copy))
         .route("/api/admin/holidays/{id}", put(holiday_update).delete(holiday_delete).fallback(proxy::proxy_handler))
         // Giám sát
         .route("/api/admin/login-history", get(login_history))
@@ -1230,6 +1230,383 @@ async fn session_revoke(State(st): State<AppState>, AuthUser(u): AuthUser, Path(
     sqlx::query("DELETE FROM sessions WHERE substr(id, 1, 16) = ?").bind(&prefix).execute(&st.pg).await.map_err(dberr)?;
     audit(&st.pg, u.id, "session.revoke", "session", None, "Thu hồi phiên đăng nhập", None).await;
     ok(json!({ "ok": true }))
+}
+
+// ── Thao tác hàng loạt, nhập từ tệp, đặt lại 2FA ───────────────────────────────────────────
+async fn tx_id(tx: &mut Tx<'_>, sql: &str, ps: &[P]) -> Result<Option<i64>, Response> {
+    use sqlx::Row;
+    let row = bind(sqlx::query(sqlx::AssertSqlSafe(sql.to_string())), ps).fetch_optional(&mut **tx).await.map_err(dberr)?;
+    Ok(row.and_then(|r| r.try_get::<i64, _>(0).ok()))
+}
+
+const BULK: &[&str] = &["disable", "enable", "reset_password", "set_department", "add_role", "remove_role"];
+
+async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    need(&u, USERS_MANAGE)?;
+    let db = &st.pg;
+    let mut ids: Vec<i64> = vec![];
+    for i in b.get("ids").and_then(|v| v.as_array()).into_iter().flatten().filter_map(jnum).filter(|n| n.fract() == 0.0).map(|n| n as i64) {
+        if !ids.contains(&i) && ids.len() < 500 {
+            ids.push(i);
+        }
+    }
+    if ids.is_empty() {
+        return Err(bad("Chưa chọn tài khoản nào"));
+    }
+    let action = b.get("action").and_then(|v| v.as_str()).unwrap_or("");
+    if !BULK.contains(&action) {
+        return Err(bad("Thao tác không hợp lệ"));
+    }
+    let mut dept: Option<(i64, String)> = None;
+    let mut role: Option<(i64, String, String)> = None;
+    if action == "set_department" {
+        let did = b.get("department_id").and_then(jnum).map_or(0, |n| n as i64);
+        let d = one(db, "SELECT id, name FROM departments WHERE id = ? AND deleted_at IS NULL", &[P::I(did)]).await.ok_or_else(|| bad("Phòng ban không hợp lệ"))?;
+        dept = Some((did, d.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string()));
+    }
+    if action == "add_role" || action == "remove_role" {
+        if !u.can(ROLES) {
+            return Err(forb("Bạn không có quyền phân vai trò"));
+        }
+        let code = b.get("role").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let r = one(db, "SELECT id, code, name FROM roles WHERE code = ?", &[P::S(code.clone())]).await.ok_or_else(|| bad("Vai trò không hợp lệ"))?;
+        if code == "admin" && !is_sysadmin(&u) {
+            return Err(forb("Chỉ quản trị hệ thống được gán hoặc gỡ vai trò Quản trị hệ thống"));
+        }
+        role = Some((r.get("id").and_then(|v| v.as_i64()).unwrap_or(0), code, r.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string()));
+    }
+    let tag = "(thao tác hàng loạt)";
+    let (mut done, mut skipped, mut passwords) = (0, Vec::<String>::new(), Vec::<Value>::new());
+    for id in ids {
+        let Some(t) = one(db, "SELECT id, username, full_name, department_id, COALESCE(account_type, 'staff') AS account_type FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await else {
+            skipped.push(format!("#{id}: không tồn tại"));
+            continue;
+        };
+        let s = |k: &str| t.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let (un, full) = (s("username"), s("full_name"));
+        let admin_acc = is_admin_account(db, id).await;
+        let ts = now_ts();
+        let mut tx = begin(db).await?;
+        let step: Result<(&str, String, Option<Value>), String> = match action {
+            "disable" => {
+                if id == u.id {
+                    Err("không thể tự khóa tài khoản của chính mình".into())
+                } else if admin_acc && !is_sysadmin(&u) {
+                    Err("chỉ quản trị hệ thống được khóa tài khoản quản trị".into())
+                } else {
+                    tx_run(&mut tx, "UPDATE users SET status = 'disabled', failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(ts), P::I(id)]).await?;
+                    tx_run(&mut tx, "DELETE FROM sessions WHERE user_id = ?", &[P::I(id)]).await?;
+                    Ok(("user.disable", format!("Vô hiệu hóa tài khoản {un} {tag}"), None))
+                }
+            }
+            "enable" => {
+                tx_run(&mut tx, "UPDATE users SET status = 'active', failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(ts), P::I(id)]).await?;
+                Ok(("user.enable", format!("Mở khóa tài khoản {un} {tag}"), None))
+            }
+            "reset_password" => {
+                if id != u.id && admin_acc && !is_sysadmin(&u) {
+                    Err("chỉ quản trị hệ thống mới đặt lại mật khẩu tài khoản quản trị".into())
+                } else {
+                    let pw = temp_password();
+                    let hp = hash(&pw)?;
+                    tx_run(&mut tx, "UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(hp), P::S(ts), P::I(id)]).await?;
+                    tx_run(&mut tx, "DELETE FROM sessions WHERE user_id = ?", &[P::I(id)]).await?;
+                    passwords.push(json!({ "id": id, "username": un, "full_name": full, "password": pw }));
+                    Ok(("user.reset_password", format!("Đặt lại mật khẩu {un} {tag}"), None))
+                }
+            }
+            "set_department" => {
+                let (did, dname) = dept.clone().unwrap_or_default();
+                tx_run(&mut tx, "UPDATE users SET department_id = ?, updated_at = ? WHERE id = ?", &[P::I(did), P::S(ts), P::I(id)]).await?;
+                Ok(("user.update", format!("Chuyển {un} sang {dname} {tag}"), Some(json!({ "department_id": { "from": t.get("department_id"), "to": did } }))))
+            }
+            "add_role" => {
+                let (rid, code, name) = role.clone().unwrap_or_default();
+                if code == "admin" && s("account_type") != "staff" {
+                    Err("tài khoản khách, dịch vụ không được mang vai trò Quản trị hệ thống".into())
+                } else if tx_run(&mut tx, "INSERT OR IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)", &[P::I(id), P::I(rid)]).await? == 0 {
+                    Err(format!("đã có vai trò {name}"))
+                } else {
+                    Ok(("user.roles", format!("Gán vai trò {name} cho {un} {tag}"), Some(json!({ "add": code }))))
+                }
+            }
+            _ => {
+                let (rid, code, name) = role.clone().unwrap_or_default();
+                if id == u.id && code == "admin" {
+                    Err("không thể tự gỡ vai trò Quản trị hệ thống của chính mình".into())
+                } else if tx_run(&mut tx, "DELETE FROM user_roles WHERE user_id = ? AND role_id = ?", &[P::I(id), P::I(rid)]).await? == 0 {
+                    Err(format!("không có vai trò {name}"))
+                } else {
+                    Ok(("user.roles", format!("Gỡ vai trò {name} của {un} {tag}"), Some(json!({ "remove": code }))))
+                }
+            }
+        };
+        match step {
+            Ok((act, summary, data)) => {
+                commit(tx).await?;
+                audit(db, u.id, act, "user", Some(id), &summary, data.as_ref()).await;
+                done += 1;
+            }
+            Err(m) => skipped.push(format!("{full}: {m}")),
+        }
+    }
+    ok(json!({ "action": action, "done": done, "skipped": skipped, "passwords": passwords }))
+}
+
+async fn users_import(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    need(&u, USERS_MANAGE)?;
+    let db = &st.pg;
+    let rows = b.get("rows").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let update_existing = b.get("update_existing").is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)) && v.as_str() != Some(""));
+    let default_pw = std::env::var("DEFAULT_PASSWORD").ok().filter(|p| !p.is_empty()).ok_or_else(|| err(StatusCode::SERVICE_UNAVAILABLE, "Chưa cấu hình DEFAULT_PASSWORD cho cổng Rust"))?;
+    let hp = hash(&default_pw)?;
+    let (mut created, mut updated, mut managers) = (0, 0, 0);
+    let (mut skipped, mut errors) = (Vec::<String>::new(), Vec::<String>::new());
+    let mut pending: Vec<(i64, String, usize)> = vec![];
+    let mut tx = begin(db).await?;
+    for (i, row) in rows.iter().enumerate() {
+        let line = i + 2;
+        let text = |k: &str| row.get(k).filter(|v| !v.is_null()).map(jstr).filter(|s| !s.is_empty());
+        let mut dept_id = Value::Null;
+        if let Some(d) = text("department") {
+            match tx_id(&mut tx, "SELECT id FROM departments WHERE (code = ? OR name = ?) AND deleted_at IS NULL", &[P::S(d.clone()), P::S(d.clone())]).await? {
+                Some(x) => dept_id = json!(x),
+                None => {
+                    errors.push(format!("Dòng {line}: không tìm thấy phòng/tổ \"{d}\""));
+                    continue;
+                }
+            }
+        }
+        let mut pos_id = Value::Null;
+        if let Some(p) = text("position") {
+            if let Some(x) = tx_id(&mut tx, "SELECT id FROM positions WHERE (code = ? OR name = ?) AND deleted_at IS NULL", &[P::S(p.clone()), P::S(p)]).await? {
+                pos_id = json!(x);
+            }
+        }
+        let mut clean = row.as_object().cloned().unwrap_or_default();
+        clean.remove("manager");
+        clean.remove("manager_id");
+        if text("job_group").is_some_and(|g| !JOB_GROUPS.contains(&g.as_str())) {
+            clean.remove("job_group");
+        }
+        clean.insert("department_id".into(), dept_id);
+        clean.insert("position_id".into(), pos_id);
+        let mut data = match validate(&Value::Object(clean), USER_F, false) {
+            Ok(d) => d,
+            Err(e) => {
+                errors.push(format!("Dòng {line}: {e}"));
+                continue;
+            }
+        };
+        let username = d_str(&data, "username").unwrap_or_default();
+        let existing = tx_id(&mut tx, "SELECT id FROM users WHERE lower(username) = lower(?) AND deleted_at IS NULL", &[P::S(username.clone())]).await?;
+        let uid = if let Some(id) = existing {
+            if !update_existing {
+                skipped.push(format!("{username} (đã tồn tại)"));
+                continue;
+            }
+            // Per-object: người không phải quản trị hệ thống không được sửa tài khoản quản trị qua tệp nhập.
+            if id != u.id && !is_sysadmin(&u) && is_admin_account(db, id).await {
+                errors.push(format!("Dòng {line}: chỉ quản trị hệ thống được sửa tài khoản quản trị"));
+                continue;
+            }
+            let mut upd: Data = vec![("updated_at", P::S(now_ts()))];
+            for k in ["full_name", "title", "department_id", "position_id", "job_group", "support_kind", "email", "phone"] {
+                match d_get(&data, k) {
+                    Some(P::N) | None => {}
+                    Some(P::S(s)) if s.is_empty() => {}
+                    Some(p) => upd.push((k, p.clone())),
+                }
+            }
+            tx_update(&mut tx, "users", id, &upd).await?;
+            updated += 1;
+            id
+        } else {
+            let ts = now_ts();
+            data.push(("password_hash", P::S(hp.clone())));
+            data.push(("status", P::S("active".into())));
+            data.push(("must_change_password", P::I(1)));
+            data.push(("created_at", P::S(ts.clone())));
+            data.push(("updated_at", P::S(ts)));
+            let id = match tx_insert(&mut tx, "users", &data).await {
+                Ok(id) => id,
+                Err(_) => {
+                    errors.push(format!("Dòng {line}: không lưu được (dữ liệu trùng hoặc không hợp lệ)"));
+                    continue;
+                }
+            };
+            tx_run(&mut tx, "INSERT OR IGNORE INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE code = 'staff'", &[P::I(id)]).await?;
+            created += 1;
+            id
+        };
+        if let Some(m) = text("manager") {
+            pending.push((uid, m.trim().to_lowercase(), line));
+        }
+    }
+    // Lượt 2: gán quản lý trực tiếp (người quản lý có thể nằm sau trong tệp).
+    for (uid, mgr, line) in pending {
+        match tx_id(&mut tx, "SELECT id FROM users WHERE lower(username) = ? AND deleted_at IS NULL", &[P::S(mgr.clone())]).await? {
+            None => errors.push(format!("Dòng {line}: không tìm thấy quản lý \"{mgr}\"")),
+            Some(m) if m != uid => {
+                tx_run(&mut tx, "UPDATE users SET manager_id = ? WHERE id = ?", &[P::I(m), P::I(uid)]).await?;
+                managers += 1;
+            }
+            Some(_) => {}
+        }
+    }
+    commit(tx).await?;
+    audit(db, u.id, "user.import", "user", None, &format!("Nhập tài khoản từ tệp: tạo {created}, cập nhật {updated}, gán quản lý {managers}"), None).await;
+    ok(json!({ "created": created, "updated": updated, "managers": managers, "skipped": skipped, "errors": errors }))
+}
+
+async fn user_reset_2fa(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+    csrf(&h)?;
+    need(&u, USERS_MANAGE)?;
+    let db = &st.pg;
+    let t = one(db, "SELECT username, CASE WHEN totp_secret IS NOT NULL THEN 1 ELSE 0 END AS twofa FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await.ok_or_else(nf)?;
+    if id != u.id && is_admin_account(db, id).await && !is_sysadmin(&u) {
+        return Err(forb("Chỉ quản trị hệ thống mới đặt lại xác thực hai lớp của tài khoản quản trị"));
+    }
+    if t.get("twofa").and_then(|v| v.as_i64()) != Some(1) {
+        return Err(bad("Tài khoản này chưa bật xác thực hai lớp"));
+    }
+    let mut tx = begin(db).await?;
+    tx_run(&mut tx, "UPDATE users SET totp_secret = NULL, totp_pending_secret = NULL, totp_pending_at = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = ?", &[P::I(id)]).await?;
+    tx_run(&mut tx, "DELETE FROM user_backup_codes WHERE user_id = ?", &[P::I(id)]).await?;
+    tx_run(&mut tx, "DELETE FROM login_challenges WHERE user_id = ?", &[P::I(id)]).await?;
+    tx_run(
+        &mut tx,
+        "INSERT INTO notifications (user_id, type, title, body, link, entity, entity_id, actor_id, is_read, created_at, action) \
+         VALUES (?, 'security.2fa_reset', 'Xác thực hai lớp của bạn đã được quản trị đặt lại', \
+         'Bạn có thể bật lại tại trang Thông tin cá nhân. Nếu không yêu cầu việc này, hãy liên hệ ngay quản trị hệ thống.', \
+         '/profile?tab=security', 'user', ?, ?, 0, ?, 0)",
+        &[P::I(id), P::I(id), P::I(u.id), P::S(now_ts())],
+    )
+    .await?;
+    commit(tx).await?;
+    let un = t.get("username").and_then(|v| v.as_str()).unwrap_or("");
+    audit(db, u.id, "user.reset_2fa", "user", Some(id), &format!("Đặt lại xác thực hai lớp của {un}"), None).await;
+    ok(json!({ "ok": true }))
+}
+
+// ── Ngày lễ nhiều năm ──────────────────────────────────────────────────────────────────────
+/// `true` = thêm mới, `false` = cập nhật dòng đã có cùng ngày.
+async fn upsert_holiday(tx: &mut Tx<'_>, date: &str, name: &str, part: &str, kind: &str) -> Result<bool, Response> {
+    let ps = [P::S(name.into()), P::S(part.into()), P::S(kind.into()), P::S(date.into())];
+    if tx_run(tx, "UPDATE holidays SET name = ?, part = ?, kind = ? WHERE date = ?", &ps).await? > 0 {
+        return Ok(false);
+    }
+    tx_run(tx, "INSERT INTO holidays (name, part, kind, date) VALUES (?, ?, ?, ?)", &ps).await?;
+    Ok(true)
+}
+/// Dòng "YYYY-MM-DD|dd/mm/yyyy; Tên; buổi; loại" → mục khai báo.
+fn parse_holiday_line(l: &str) -> Value {
+    let mut it = l.split([';', '\t', '|']).map(str::trim);
+    let (date, name, part, kind) = (it.next().unwrap_or(""), it.next().unwrap_or(""), it.next().unwrap_or(""), it.next().unwrap_or(""));
+    let dmy: Vec<&str> = date.split('/').collect();
+    let num = |s: &str, lo: usize, hi: usize| (lo..=hi).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit());
+    let d = if dmy.len() == 3 && num(dmy[0], 1, 2) && num(dmy[1], 1, 2) && num(dmy[2], 4, 4) {
+        format!("{}-{:0>2}-{:0>2}", dmy[2], dmy[1], dmy[0])
+    } else {
+        date.to_string()
+    };
+    let p = unaccent(part).to_lowercase();
+    let k = unaccent(kind).to_lowercase();
+    let part = if p.contains("sang") || p.contains("morning") { "morning" } else if p.contains("chieu") || p.contains("afternoon") { "afternoon" } else { "full" };
+    let kind = if ["makeup", "lam bu", "di lam"].iter().any(|x| k.contains(x)) { "makeup" } else { "holiday" };
+    json!({ "date": d, "name": name, "part": part, "kind": kind })
+}
+async fn holidays_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    need(&u, SETTINGS)?;
+    let mut items = b.get("items").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    if items.is_empty() {
+        if let Some(t) = b.get("text").and_then(|v| v.as_str()) {
+            items = t.lines().map(str::trim).filter(|l| !l.is_empty()).map(parse_holiday_line).collect();
+        }
+    }
+    if items.is_empty() {
+        return Err(bad("Chưa có dòng khai báo nào"));
+    }
+    if items.len() > 400 {
+        return Err(bad("Tối đa 400 dòng mỗi lần"));
+    }
+    let (mut created, mut updated, mut errors) = (0, 0, Vec::<String>::new());
+    let mut tx = begin(&st.pg).await?;
+    for (i, it) in items.iter().enumerate() {
+        let s = |k: &str| it.get(k).filter(|v| !v.is_null()).map(jstr).unwrap_or_default();
+        let date: String = s("date").chars().take(10).collect();
+        let name: String = s("name").trim().chars().take(200).collect();
+        if !valid_date(&date) {
+            errors.push(format!("Dòng {}: ngày không hợp lệ", i + 1));
+            continue;
+        }
+        if name.is_empty() {
+            errors.push(format!("Dòng {}: thiếu tên ngày", i + 1));
+            continue;
+        }
+        let kind = if s("kind") == "makeup" { "makeup" } else { "holiday" };
+        let p = s("part");
+        let part = if kind != "makeup" && (p == "morning" || p == "afternoon") { p.as_str() } else { "full" };
+        if upsert_holiday(&mut tx, &date, &name, part, kind).await? {
+            created += 1;
+        } else {
+            updated += 1;
+        }
+    }
+    commit(tx).await?;
+    audit(&st.pg, u.id, "holiday.bulk", "holiday", None, &format!("Khai báo hàng loạt ngày lễ: thêm {created}, cập nhật {updated}"), None).await;
+    ok(json!({ "created": created, "updated": updated, "errors": errors }))
+}
+async fn holidays_copy(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    need(&u, SETTINGS)?;
+    let ints = |k: &str| -> Vec<i64> { b.get(k).and_then(|v| v.as_array()).into_iter().flatten().filter_map(jnum).filter(|n| n.fract() == 0.0).map(|n| n as i64).collect() };
+    let ids: Vec<i64> = ints("ids").into_iter().take(400).collect();
+    let mut years: Vec<i64> = vec![];
+    for y in ints("years") {
+        if (2000..=2100).contains(&y) && !years.contains(&y) {
+            years.push(y);
+        }
+    }
+    if ids.is_empty() {
+        return Err(bad("Chọn ít nhất một ngày để sao chép"));
+    }
+    if years.is_empty() {
+        return Err(bad("Chọn năm cần sao chép tới"));
+    }
+    let ph = vec!["?"; ids.len()].join(",");
+    let ps: Vec<P> = ids.iter().map(|i| P::I(*i)).collect();
+    let src = all(&st.pg, &format!("SELECT * FROM holidays WHERE id IN ({ph})"), &ps).await;
+    let (mut created, mut updated, mut skipped) = (0, 0, Vec::<String>::new());
+    let mut tx = begin(&st.pg).await?;
+    for hd in &src {
+        let s = |k: &str| hd.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let (od, name) = (s("date"), s("name"));
+        let part = Some(s("part")).filter(|x| !x.is_empty()).unwrap_or_else(|| "full".into());
+        let kind = Some(s("kind")).filter(|x| !x.is_empty()).unwrap_or_else(|| "holiday".into());
+        for y in &years {
+            let date = format!("{y}{}", od.get(4..).unwrap_or(""));
+            if date == od {
+                continue;
+            }
+            if !valid_date(&date) {
+                skipped.push(format!("{name} ({y})"));
+                continue;
+            }
+            if upsert_holiday(&mut tx, &date, &name, &part, &kind).await? {
+                created += 1;
+            } else {
+                updated += 1;
+            }
+        }
+    }
+    commit(tx).await?;
+    let ys = years.iter().map(|y| y.to_string()).collect::<Vec<_>>().join(", ");
+    audit(&st.pg, u.id, "holiday.copy", "holiday", None, &format!("Sao chép {} ngày lễ sang năm {ys}: thêm {created}, cập nhật {updated}", src.len()), None).await;
+    ok(json!({ "created": created, "updated": updated, "skipped": skipped }))
 }
 
 #[cfg(test)]

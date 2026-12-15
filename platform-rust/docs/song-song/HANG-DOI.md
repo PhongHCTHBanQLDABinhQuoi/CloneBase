@@ -119,8 +119,8 @@
 > | harden-A | Chạy `tests/contract/{meetings,assets,booking}` qua cổng (binary main đã build) + `kiem-tuyen-gateway.mjs` cho 3 module đó; lỗi nào thì sửa file module rồi báo Nền | clonebase-hardenA | module/harden-a |
 > | harden-B | Chạy `tests/contract/{tables,delegation,goals,requests}` qua cổng + `kiem-tuyen-gateway.mjs` cho 4 module đó; lỗi nào sửa rồi báo Nền | clonebase-hardenB | module/harden-b |
 >
-> **[~ treo: chờ Nền] admin (15/12, nhánh `module/admin`):** đã port phần lõi (28 tuyến, 39 tuyến còn chuyển Node);
-> `kiem-tuyen` sạch; contract `core` 158/158 khi **tách tuyến** (chưa phải "qua cổng" trọn vẹn). **GATE admin CHƯA đạt**
+> **[~ treo: chờ Nền] admin (15/12, nhánh `module/admin`):** đã port phần lõi (33 tuyến, 34 tuyến còn chuyển Node);
+> `kiem-tuyen` sạch; bộ mới `tests/contract/admin` đạt và `core` 158/158 khi **tách tuyến** (chưa phải "qua cổng" trọn vẹn). **GATE admin CHƯA đạt**
 > do (1) migration 0006 lỗi trên CSDL Node, (2) `/api/auth/login` Rust khác Node. Chi tiết + đoạn gắn `main.rs`:
 > `platform-rust/docs/MODULE-ADMIN.md`.
 

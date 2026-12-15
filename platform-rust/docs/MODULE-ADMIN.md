@@ -4,16 +4,16 @@ Mã: `crates/platform-web/src/admin.rs`. Không thêm bảng nên **không có m
 
 ## Phạm vi
 - **Rust:** tài khoản (liệt kê/tạo/sửa/khóa/đặt lại mật khẩu/xóa mềm), phòng ban, chức danh, vai trò + quyền,
-  đọc cấu hình, ngày lễ (CRUD), phiên đăng nhập, nhật ký, lịch sử đăng nhập (28 tuyến).
-- **Chuyển thẳng Node:** ghi cấu hình (Node đệm cấu hình trong bộ nhớ), nhập/hàng loạt/reset-2fa, biểu trưng,
-  SMTP, sao lưu, mã API, webhook, bàn giao, sử dụng, tài khoản dịch vụ, ngày lễ nhiều năm, yêu cầu Bearer,
-  xuất CSV/XLSX (39 tuyến). Đây là parity một phần, chưa phải port đủ.
+  đọc cấu hình, ngày lễ (CRUD + nhiều năm), nhập/hàng loạt/đặt lại 2FA, phiên, nhật ký, lịch sử đăng nhập (33 tuyến).
+- **Chuyển thẳng Node:** ghi cấu hình (Node đệm cấu hình trong bộ nhớ), biểu trưng,
+  SMTP, sao lưu, mã API, webhook, bàn giao, sử dụng, tài khoản dịch vụ, yêu cầu Bearer,
+  xuất CSV/XLSX (34 tuyến). Đây là parity một phần, chưa phải port đủ.
 - Chặt hơn Node: chỉ quản trị hệ thống được gán/gỡ vai trò `admin` hoặc khóa tài khoản `admin`.
 
 ## Kiểm (15/12)
 - `cargo test admin::tests`: 4/4. `kiem-tuyen-gateway.mjs admin`: sạch.
-- Bộ hợp đồng của admin nằm ở `tests/contract/core` (không có thư mục `admin`). Node chuẩn: 177/177.
-- **Tách tuyến** (`/api/admin/*` qua Rust, còn lại gồm đăng nhập vào Node): 158/158, `inproc-test.js` bị bỏ qua.
+- Bộ mới `tests/contract/admin` và bộ sẵn có `tests/contract/core`. Node chuẩn: admin đạt (2 lỗi đã biết của Node: hr đổi được email tài khoản quản trị; khai báo hàng loạt nhận ngày không có thật), core 177/177.
+- **Tách tuyến** (`/api/admin/*` qua Rust, còn lại gồm đăng nhập vào Node): admin đạt, core 158/158, `inproc-test.js` bị bỏ qua.
   Có shim kiểm thử đổi hash tài khoản vừa tạo sang scrypt để Node đăng nhập được.
 
 ## GATE CHƯA ĐẠT: hai việc của lane Nền
