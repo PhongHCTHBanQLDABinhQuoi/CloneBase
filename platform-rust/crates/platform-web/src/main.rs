@@ -44,6 +44,11 @@ mod onboarding;
 mod training;
 // Lane B (recruit): Tuyển dụng — SqlitePool native, migration 0028 (recruit_*).
 mod recruit;
+// WAVE 7 (PII) — 4 phân hệ cuối: citizen 0029, gpmb 0030, ipm 0031, payroll 0032.
+mod citizen;
+mod gpmb;
+mod ipm;
+mod payroll;
 // Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
 mod meetings;
 mod goals;
@@ -224,6 +229,9 @@ async fn main() -> anyhow::Result<()> {
     let dashboard_svc = dashboard::DashboardService::new(pg.clone());
     let training_svc = training::TrainingService::new(pg.clone());
     let recruit_svc = recruit::RecruitService::new(pg.clone());
+    let citizen_svc = citizen::CitizenService::new(pg.clone());
+    let gpmb_svc = gpmb::GpmbService::new(pg.clone());
+    let ipm_svc = ipm::IpmService::new(pg.clone());
     let timeoff_db = pg.clone();
     let attendance_db = pg.clone();
     let portal_db = pg.clone();
@@ -289,6 +297,29 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("admin") {
         admin::seed_perms(&pg).await?;
         registry.register("user", std::sync::Arc::new(admin::UserEntity(pg.clone())));
+    }
+    if cfg.is_ported("citizen") {
+        citizen::seed_perms(&pg).await?;
+        for (n, e) in citizen::entities(citizen_svc.clone()) {
+            registry.register(n, e);
+        }
+    }
+    if cfg.is_ported("gpmb") {
+        gpmb::seed_perms(&pg).await?;
+        for (n, e) in gpmb::entities(gpmb_svc.clone()) {
+            registry.register(n, e);
+        }
+    }
+    if cfg.is_ported("ipm") {
+        ipm::seed_perms(&pg).await?;
+        for (n, e) in ipm::entities(ipm_svc.clone()) {
+            registry.register(n, e);
+        }
+    }
+    if cfg.is_ported("payroll") {
+        payroll::seed_perms(&pg).await?;
+        registry.register("pr_period", std::sync::Arc::new(payroll::PeriodEntity(pg.clone())));
+        registry.register("pr_row", std::sync::Arc::new(payroll::RowEntity(pg.clone())));
     }
 
     let http = reqwest::Client::new();
@@ -381,6 +412,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("training") { app = app.merge(training::routes_with(training_svc)); tracing::info!("phân hệ 'training' BẬT — /api/training/*"); }
     if cfg.is_ported("recruit") { app = app.merge(recruit::routes_with(recruit_svc)); tracing::info!("phân hệ 'recruit' BẬT — /api/recruit/*"); }
     if cfg.is_ported("admin") { app = app.merge(admin::routes_with(state.clone())); tracing::info!("phân hệ 'admin' BẬT — /api/admin/*"); }
+    if cfg.is_ported("citizen") { app = app.merge(citizen::routes_with(citizen_svc.clone())); tracing::info!("phân hệ 'citizen' BẬT — /api/citizen/*"); }
+    if cfg.is_ported("gpmb") { app = app.merge(gpmb::routes_with(gpmb_svc)); tracing::info!("phân hệ 'gpmb' BẬT — /api/gpmb/*"); }
+    if cfg.is_ported("ipm") { app = app.merge(ipm::routes_with(ipm_svc)); tracing::info!("phân hệ 'ipm' BẬT — /api/ipm/*"); }
+    if cfg.is_ported("payroll") { app = app.merge(payroll::routes_with(pg.clone())); tracing::info!("phân hệ 'payroll' BẬT — /api/payroll/*"); }
     // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
     if cfg.is_ported("meetings") {
