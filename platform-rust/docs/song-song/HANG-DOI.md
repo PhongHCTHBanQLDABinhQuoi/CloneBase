@@ -123,6 +123,23 @@
 > **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`): chưa giao.** Khi HCTH chuẩn mới mở WAVE 7 — port backend tại chỗ (SQLite), kiểm quyền 2 lớp + khóa per-object nghiêm, **KHÔNG** đưa PII lên Git, **KHÔNG** cho Antigravity chạm.
 > **Antigravity Step 6:** rà QA 6 màn module vừa có API thật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; **KHÔNG** đụng `admin` (auth/rbac) và 4 module PII.
 
+> ### harden-A — ✅ GATE meetings đạt · ✅ GATE assets đạt · ✅ GATE booking đạt (15/12, báo Nền)
+> Binary build từ `be75a78`, qua cổng Rust, mỗi bộ một CSDL tạm trống. **Không phải sửa mã module.**
+>
+> | Bộ contract | Kết quả | `kiem-tuyen` (Rust / xuống Node / nuốt / 405) |
+> |---|---|---|
+> | `meetings` | 34/0 | 47 / 19 / 0 / 0 |
+> | `assets` | 143/0 | 53 / 2 / 0 / 0 |
+> | `meetings-booking` (phủ `booking`, không có `tests/contract/booking`) | 134/0 | 20 / 9 / 0 / 0 |
+>
+> `handover.cjs` không chạy (bước `local`, chỉ kiểm mã Node). Tuyến "xuống Node" vẫn do Node phục vụ, chưa port.
+>
+> **Điều kiện đạt — 2 lỗi lõi đã biết, phải vòng qua khi thử (việc của Nền, cần sửa trước khi dùng cổng thật):**
+> 1. CSDL mới do Node tạo: cổng không khởi động, `duplicate column` ở migration 0006, 0010, 0011, 0012. Khi thử đã
+>    đánh dấu 4 migration này là đã áp trong `_sqlx_migrations` của CSDL tạm.
+> 2. `/api/auth/login` của Rust trả đối tượng phẳng (Node trả `user`), bộ test không đổi được mật khẩu lần đầu → 403.
+>    Khi thử cho `/api/auth/*` đi thẳng Node; vậy **đăng nhập Rust chưa được kiểm** trong lần này.
+
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
 > ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)
 > HCTH chạy launcher: 7/8 cửa push nhánh, phần lớn là **WIP chưa build** (máy thiếu RAM khi 8 cửa `cargo build` song song);
