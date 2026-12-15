@@ -681,3 +681,12 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 - [ ] Viết `tests/contract/<module>` còn thiếu + `kiem-tuyen-gateway.mjs` sạch trước khi thêm vào `PORTED_MODULES`.
 - [ ] "Đợt sau" mỗi module: nhãn/trường tùy chỉnh, phụ thuộc, SLA, bộ lọc nâng cao (theo mẫu Lark D3).
 > KHÔNG dừng: hết việc trên → quay lại mục `[~ treo]`, rồi sinh việc theo khuôn mẫu. Chạy tới hết usage limit.
+### ✅ GATE ipm đạt (Lane B ipm, nhánh `module/ipm`, 15/12)
+- `kiem-tuyen-gateway.mjs ipm`: Node 63 tuyến | Rust xử lý 63 | nuốt nhầm 0 | 405 0. `tests/contract/ipm-gpmb`: **227/227** qua cổng Rust (`PORTED_MODULES=ipm`).
+- Migration `0031_ipm.sql` (14 bảng `ipm_*`, test-apply trên bản sao app.db OK, idempotent). Đã bump comment `migrate.rs`.
+- **Nền cần làm (KHÔNG commit trong nhánh này):** `main.rs` — `mod ipm;`, `let ipm_svc = ipm::IpmService::new(pg.clone());`, trong khối seed:
+  `if cfg.is_ported("ipm") { ipm::seed_perms(&pg).await?; for (n,e) in ipm::entities(ipm_svc.clone()) { registry.register(n,e); } }`, và
+  `if cfg.is_ported("ipm") { app = app.merge(ipm::routes_with(ipm_svc)); }`; rồi thêm `ipm` vào `PORTED_MODULES`.
+- **Quyền chặt hơn Node:** ghi / tài chính / xem số tiền cần quyền cấp TRỰC TIẾP (admin `*` không tự có). Admin vẫn ĐỌC được phần không có tiền (contract yêu cầu).
+- `gpmb` chưa có bản Rust: thống kê `out.gpmb` lấy bằng SQL từ bảng `gpmb_*` (khóa bước mặc định s02/s12/s15/s18/s20, không PII/số tiền). Scheduler/summary/search/handover vẫn ở Node.
+- Môi trường gate: ổ D: đầy (hơn 30 thư mục `target`) → build với `CARGO_TARGET_DIR=C:\bql-target\ipm`. DB tạm: Node tạo trước, đánh dấu migration Rust 6/10/11/12 đã áp, `must_change_password=0` (như lane chat).
