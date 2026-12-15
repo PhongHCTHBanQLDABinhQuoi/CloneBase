@@ -718,6 +718,11 @@ async fn user_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     need(&u, USERS_MANAGE)?;
     let old = one(&st.pg, "SELECT * FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await.ok_or_else(nf)?;
     let mut data = validate(&b, USER_F, true).map_err(bad)?;
+    // Per-object: các trường cho phép chiếm/khóa tài khoản quản trị chỉ quản trị hệ thống được đổi.
+    const GUARDED: [&str; 4] = ["username", "email", "expires_at", "account_type"];
+    if id != u.id && !is_sysadmin(&u) && GUARDED.iter().any(|k| d_get(&data, k).is_some()) && is_admin_account(&st.pg, id).await {
+        return Err(forb("Chỉ quản trị hệ thống được đổi thông tin đăng nhập của tài khoản quản trị"));
+    }
     if d_int(&data, "manager_id") == Some(id) {
         return Err(bad("Quản lý trực tiếp không thể là chính người này"));
     }
