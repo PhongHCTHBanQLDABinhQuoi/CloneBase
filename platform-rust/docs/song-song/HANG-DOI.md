@@ -2,7 +2,42 @@
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 14/12/2026.
+> kế tiếp trong lane đó. Cập nhật 15/12/2026.
+
+## 🌊 WAVE 7 (HCTH chốt 15/12) — 4 MODULE PII CUỐI CÙNG → ĐÓNG 29/29
+> **HCTH đã DUYỆT RÕ RÀNG** mở WAVE 7 cho 4 phân hệ PII cuối. Đây là nhóm **nhạy cảm nhất** — ràng buộc
+> ngặt theo LỆNH THƯỜNG TRỰC. Sau wave này clone đạt **29/29 phân hệ native**.
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave7.ps1` mở **4 cửa**, giãn cách 45s (cả 4 đều build
+> nặng — tránh nổ RAM; nếu máy chậm, lane tự chờ lane khác build xong rồi mới build).
+>
+> | Phiên | Việc WAVE 7 | Worktree | Nhánh | Migration | Nguồn Node |
+> |---|---|---|---|---|---|
+> | **citizen** (Tiếp công dân / đơn thư) | Port 5 bước. PII = người khiếu nại (CCCD/địa chỉ/SĐT). Per-object: `ct_petition`, `ct_reception`. 8 bảng `ct_*` (schedules/receptions/petitions/petitioners/deliveries/followups/templates/history) | clonebase-citizen | module/citizen | `0029_citizen.sql` | `server/modules/citizen/` (48 route, 7 tệp) |
+> | **gpmb** (Giải phóng mặt bằng) | Port 5 bước. PII = chủ sử dụng đất (tên/CCCD/thửa đất) + **số tiền bồi thường**. Per-object: `gpmb_case`. 4 bảng (cases/owners/case_steps/payments) | clonebase-gpmb | module/gpmb | `0030_gpmb.sql` | `server/modules/gpmb/` (22 route, 4 tệp) |
+> | **ipm** (Quản lý dự án đầu tư) | Port 5 bước. Nhạy cảm = hợp đồng/nhà thầu/giải ngân/kế hoạch vốn (thương mại). Per-object: `ipm_project`, `ipm_contract`, `ipm_package`. 14 bảng `ipm_*` | clonebase-ipm | module/ipm | `0031_ipm.sql` | `server/modules/ipm/` (63 route, 7 tệp) |
+> | **payroll** (Lương) | Port 5 bước. **PII nặng nhất** = lương/thuế/tạm ứng/phiếu lương từng người. Per-object: `pr_period`, `pr_row` (phiếu lương). 11 bảng `pr_*` | clonebase-payroll | module/payroll | `0032_payroll.sql` | `server/modules/payroll/` (57 route, 10 tệp) |
+>
+> **⛔ RÀNG BUỘC PII BẮT BUỘC (mọi lane — lệnh thường trực #1 #2 #4):**
+> 1. **KHÔNG** commit PII thật / dump DB / mật khẩu lên **Git/Google/NotebookLM**. Test **CHỈ** dùng dữ liệu
+>    tổng hợp (tự sinh). Mã nguồn (migration schema + handler) không chứa PII nên đẩy Git bình thường.
+> 2. Kiểm quyền **2 lớp** (per-request + per-object) **nghiêm, KHÔNG nới**; **admin `*` KHÔNG tự có** quyền
+>    của 4 module này — phải cấp quyền tường minh. Gating trường nhạy cảm (CCCD/địa chỉ/số tiền/lương/thuế):
+>    chỉ người có đúng quyền module mới xem/sửa; danh sách công khai phải lược bỏ (stripSensitive).
+> 3. **KHÔNG** cho **Antigravity** chạm 4 module này (gửi dữ liệu về Google). Vỏ UI non-PII cho
+>    payroll/citizen/gpmb/ipm **đã có sẵn** (`web/` + `mockups/`) — chỉ nối API khi backend live, Nền/HCTH làm.
+> 4. Tệp/hồ sơ đang trình ký (nếu có) **khóa xóa kể cả admin**.
+>
+> **GATE để Nền bật:** `tests/contract/<m>` 100% qua cổng + `kiem-tuyen-gateway.mjs <m>` sạch. Đạt rồi → ghi
+> `✅ GATE <m> đạt` vào mục này + báo Nền; **Nền** mới gộp + thêm `<m>` vào `PORTED_MODULES`. CHỈ sửa
+> `<m>.rs` (+ `<NNNN>_<m>.sql` + bump `migrate.rs`). **KHÔNG** đụng `main.rs`/`.env`/`PORTED_MODULES`.
+> Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC. Vướng 1 mục → `[~ treo: lý do]` sang mục kế, chạy
+> tới hết usage limit.
+>
+> **Lane C (Antigravity) WAVE 7: KHÔNG giao việc mới** — tuyệt đối không chạm 4 backend PII. Nếu còn rảnh
+> chỉ được polish frontend non-PII của 25 module đã live (nhánh `frontend/vue-ui`), KHÔNG đụng dữ liệu thật.
+>
+> **Nợ lõi để sau (harden-B nêu, không chặn live):** migrate.rs bỏ qua cột trùng trên DB-test; auth login/me
+> trả `{user:{…}}`; workflow checklist cho requests-workflow; esign đóng dấu PDF. Xử ở wave dọn nợ sau PII.
 
 ## 🌊 WAVE 3 (HCTH chốt 14/12) — GIAO 7 TERMINAL BACKEND IDLE + KÍCH HOẠT FRONTEND STEP 3
 > ✅ **ĐÃ GỘP HẾT 7 NHÁNH vào `main` (14/12, commit `39cf00c`).** build EXIT 0 (chỉ warning dead-code);
