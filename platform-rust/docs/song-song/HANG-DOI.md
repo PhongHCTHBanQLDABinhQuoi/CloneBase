@@ -123,6 +123,30 @@
 > **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`): chưa giao.** Khi HCTH chuẩn mới mở WAVE 7 — port backend tại chỗ (SQLite), kiểm quyền 2 lớp + khóa per-object nghiêm, **KHÔNG** đưa PII lên Git, **KHÔNG** cho Antigravity chạm.
 > **Antigravity Step 6:** rà QA 6 màn module vừa có API thật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; **KHÔNG** đụng `admin` (auth/rbac) và 4 module PII.
 
+> ### 📋 KẾT QUẢ harden-B (15/12) — gửi lane Nền
+> Binary Rust của main (mã `f9d03b6`, không build lại), Node + CSDL tạm mới cho từng bộ (KHÔNG đụng cổng 8080/dữ liệu thật).
+> `kiem-tuyen-gateway.mjs tables delegation goals requests`: **sạch** (0 nuốt nhầm, 0 405). Không phải sửa mã module nào.
+>
+> **Điều kiện của phép đo** (bộ chạy riêng ngoài repo, do lỗi lõi số 1 và 2 bên dưới): (a) đánh dấu sẵn migration 6,10,11,12
+> là đã áp trên CSDL tạm; (b) một lớp đệm thêm trường `user` (lấy từ Node) vào phản hồi `/api/auth/login`, `/me`.
+>
+> - ✅ **GATE tables đạt (có điều kiện a, b)**: tables 181/181; tables-automation 247/247.
+> - ✅ **GATE delegation đạt (có điều kiện a, b)**: 38/38.
+> - ✅ **GATE goals đạt (có điều kiện a, b)**: goals 64/64; kpi-goals 145/145.
+> - ❌ **GATE requests CHƯA đạt**: requests 113/116, requests-workflow (tắt `workflow`) 146/150; mọi lỗi là ký điện tử do lỗi lõi số 3.
+>   Khi vá TẠM Node đọc được Argon2 (đã hoàn nguyên, không commit): **116/116** và **150/150**.
+>
+> **Việc của Nền (file lõi, harden-B không sửa):**
+> 1. `platform-core/migrations` 0006/0010/0011/0012 `ALTER TABLE ADD COLUMN` đụng cột Node đã tạo → cổng Rust **không khởi động
+>    được** trên CSDL Node mới (`duplicate column name`). Không sửa file đã áp (checksum) — cần cơ chế bỏ qua trong `migrate.rs`.
+> 2. `auth.rs` login/me trả JSON phẳng, Node trả `{user:{…}}` (test cần `user.must_change_password`, `user.department_id`).
+> 3. **Ưu tiên cao, nhiều khả năng ảnh hưởng bản đang chạy:** login/đổi mật khẩu qua cổng ghi hash Argon2id, còn
+>    `server/core/auth.js verifyPassword` chỉ đọc `scrypt$` → Node từ chối mật khẩu đúng (đăng nhập thẳng Node, ký kèm
+>    mật khẩu ở `/api/requests/{id}/sign-approve`…). Cách sửa: cho Node đọc Argon2id (`crypto.argon2Sync`, Node ≥ 24.7),
+>    hoặc Rust tiếp tục ghi scrypt trong giai đoạn chuyển tiếp.
+> 4. Ngoài 4 module: phân hệ **workflow** (đang bật) làm `requests-workflow` dừng ở dòng 397 — phiếu không có `checklist`.
+> 5. `run.mjs --base` chạy nhiều bộ trên một máy chủ làm trùng dữ liệu (lỗi giả) → chạy mỗi thư mục trên CSDL riêng.
+
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
 > ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)
 > HCTH chạy launcher: 7/8 cửa push nhánh, phần lớn là **WIP chưa build** (máy thiếu RAM khi 8 cửa `cargo build` song song);
