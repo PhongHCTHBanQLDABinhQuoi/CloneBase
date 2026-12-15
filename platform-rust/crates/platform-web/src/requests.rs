@@ -161,6 +161,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/requests/table-options", any(proxy_handler))
         .route("/api/requests/{id}/print/{pid}", any(proxy_handler))
         .route("/api/requests/{id}/esign", any(proxy_handler))
-        .route("/api/requests/{id}/sign-approve", any(proxy_handler))
+        .route("/api/requests/{id}/sign-approve", post(q::sign_approve))
         .route("/api/requests/{id}/tasks", any(proxy_handler))
 }

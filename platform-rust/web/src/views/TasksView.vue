@@ -263,7 +263,7 @@ async function loadTasks() {
   if (auth.previewMode) { loadSample(); loading.value = false; return; }
   try {
     const res = await api.get(`/api/tasks?scope=${activeTab.value}`);
-    rows.value = Array.isArray(res) ? res : (res?.tasks || res?.items || []);
+    rows.value = Array.isArray(res) ? res : [];
   } catch (e) {
     loadError.value = e?.message || 'Không tải được công việc';
     rows.value = [];
@@ -276,7 +276,7 @@ async function loadAll() {
   if (auth.previewMode) { loadSample(); return; }
   const [cRes, pRes] = await Promise.allSettled([api.get('/api/tasks/counts'), api.get('/api/tasks/projects')]);
   if (cRes.status === 'fulfilled' && cRes.value) counts.value = cRes.value;
-  if (pRes.status === 'fulfilled' && pRes.value) projects.value = pRes.value.projects || pRes.value.items || [];
+  if (pRes.status === 'fulfilled' && pRes.value) projects.value = Array.isArray(pRes.value) ? pRes.value : [];
   await loadTasks();
 }
 

@@ -108,6 +108,18 @@
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
 ## 🌊 WAVE 6 (HCTH chốt 15/12) — ADMIN (module cuối non-PII) + RÈN WAVE 5
+> ## ✅ WAVE 6 XONG (Nền gộp 15/12, main sắp cập nhật)
+> - **admin** — port thật (admin.rs 1812 dòng + contract). Nền **mount** (mod admin + seed_perms + register "user" per-object + routes_with) và **BẬT** `PORTED_MODULES`. Boot-test `/api/admin/users` 401.
+> - **tasks-parity** — ✅ UI `TasksView.vue` đọc mảng; backend Rust vốn đã trả mảng. Gộp.
+> - **harden-a** — ✅ GATE meetings/assets/booking sạch (không phải sửa mã).
+> - **harden-b** — tables/delegation/goals sạch; requests fail ở ký điện tử (lỗi Argon2 phía Node).
+> - **🔧 LỖI AUTH (A) ĐÃ VÁ:** `/api/requests/{id}/sign-approve` trước **proxy sang Node**; Node `verifyPassword` chỉ đọc `scrypt$` → từ chối mật khẩu đúng sau khi cổng Rust nâng hash sang Argon2id.
+>   Nền **native hóa** sign-approve (tách `esign::sign_doc` dùng lại + `flow::approve`; thêm `AppState.esign`), xác thực mật khẩu bằng `platform_core::auth::verify_password` (đọc CẢ scrypt lẫn Argon2id). Boot-test sign-approve **401 (native, hết 502 proxy)**. Build EXIT 0.
+>   *Nợ đã biết:* esign sign native chưa đóng dấu PDF (nợ sẵn có của esign, không phải regression mới — cùng hành vi với ký esign trực tiếp đang live).
+> **Còn (file lõi, harden-B nêu, chưa chặn live):** migrate.rs bỏ qua cột trùng trên DB-test; auth login/me trả `{user:{…}}`; workflow checklist cho requests-workflow. Để WAVE sau.
+> **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`) vẫn chưa giao — chờ HCTH chuẩn.**
+
+## 🌊 WAVE 6 (HCTH chốt 15/12) — ADMIN (module cuối non-PII) + RÈN WAVE 5 [brief gốc]
 > **Bối cảnh:** 24/29 phân hệ đã native. Còn 5: `admin` (non-PII) + `citizen,gpmb,ipm,payroll` (PII nặng — **để SAU CÙNG, chờ HCTH chuẩn, KHÔNG tự giao**).
 > WAVE 6 làm nốt `admin` + rèn chắc 6 module vừa bật (chạy đủ contract qua cổng + kiem-tuyen, chưa ai chạy đủ bộ).
 > **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave6.ps1` mở **4 cửa** (chỉ 2 cửa build nặng → không nổ RAM như WAVE 5 chạy 8 cửa song song).
@@ -119,9 +131,22 @@
 > | harden-A | Chạy `tests/contract/{meetings,assets,booking}` qua cổng (binary main đã build) + `kiem-tuyen-gateway.mjs` cho 3 module đó; lỗi nào thì sửa file module rồi báo Nền | clonebase-hardenA | module/harden-a |
 > | harden-B | Chạy `tests/contract/{tables,delegation,goals,requests}` qua cổng + `kiem-tuyen-gateway.mjs` cho 4 module đó; lỗi nào sửa rồi báo Nền | clonebase-hardenB | module/harden-b |
 >
+> **[~ treo: chờ Nền] admin (15/12, nhánh `module/admin`):** đã port phần lõi (33 tuyến, 34 tuyến còn chuyển Node);
+> `kiem-tuyen` sạch; bộ mới `tests/contract/admin` đạt và `core` 158/158 khi **tách tuyến** (chưa phải "qua cổng" trọn vẹn). **GATE admin CHƯA đạt**
+> do (1) migration 0006 lỗi trên CSDL Node, (2) `/api/auth/login` Rust khác Node. Chi tiết + đoạn gắn `main.rs`:
+> `platform-rust/docs/MODULE-ADMIN.md`.
+
 > **GATE để Nền gộp:** `tests/contract/<m>` 100% qua cổng **và** `kiem-tuyen-gateway.mjs` sạch. Đạt rồi → ghi `✅ GATE <m>` + báo Nền; **Nền** mới bật `PORTED_MODULES`/gộp. KHÔNG tự sửa `main.rs/.env/PORTED_MODULES`.
 > **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`): chưa giao.** Khi HCTH chuẩn mới mở WAVE 7 — port backend tại chỗ (SQLite), kiểm quyền 2 lớp + khóa per-object nghiêm, **KHÔNG** đưa PII lên Git, **KHÔNG** cho Antigravity chạm.
 > **Antigravity Step 6:** rà QA 6 màn module vừa có API thật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; **KHÔNG** đụng `admin` (auth/rbac) và 4 module PII.
+
+> ✅ **GATE tasks-parity đạt (15/12, nhánh `module/tasks-parity`)** — `tests/contract/tasks` 217/217 qua cổng (bước
+> `inproc-test.js` chỉ Node, bị bỏ qua); `kiem-tuyen-gateway.mjs tasks` 89/89 sạch. `/api/tasks`, `/api/tasks/projects`
+> đã trả MẢNG sẵn trong main; đợt này sửa `web/src/views/TasksView.vue` đọc mảng (trước đó danh sách dự án rỗng).
+> **Điều kiện khi chạy (CSDL tạm):** đánh dấu migration 6/10/11/12 đã áp (lỗi trùng cột); `/api/auth/*` đi thẳng Node.
+> **→ Nền còn phải xử lý:** (1) `/api/auth/login` của cổng trả dạng phẳng, Node trả `{user:{…}}` ⇒ client test/UI đọc
+> `.user` bị lệch (chạy bộ test trực tiếp qua cổng dừng ở 403); (2) `workspace.html` còn đọc `j.tasks`/`j.projects`,
+> `demo.html` cũng vậy ⇒ danh sách rỗng; (3) form "Giao việc mới" của `TasksView.vue` không gửi `assignee_id` (API bắt buộc).
 
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
 > ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)

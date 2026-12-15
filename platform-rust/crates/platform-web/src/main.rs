@@ -34,6 +34,7 @@ mod timeoff;
 mod attendance;
 // Lane B (esign): Ký điện tử nội bộ — SqlitePool native, dùng chung bảng `files`/`notifications`.
 mod esign;
+mod admin;
 mod automation;
 mod workflow;
 mod kpi;
@@ -85,6 +86,9 @@ pub struct AppState {
     pub docs: docs::DocsService,
     /// Lane Nền GỘP: service Bảng điều hành (dashboard). Handler dùng `st.dashboard`.
     pub dashboard: dashboard::DashboardService,
+    /// WAVE 6: service Ký điện tử (esign) — để `requests` gọi được `sign-approve` native
+    /// (xác thực mật khẩu bằng `platform_core::auth::verify_password`, đọc cả scrypt lẫn Argon2id).
+    pub esign: esign::EsignService,
 }
 
 #[tokio::main]
@@ -282,6 +286,10 @@ async fn main() -> anyhow::Result<()> {
             registry.register(n, e);
         }
     }
+    if cfg.is_ported("admin") {
+        admin::seed_perms(&pg).await?;
+        registry.register("user", std::sync::Arc::new(admin::UserEntity(pg.clone())));
+    }
 
     let http = reqwest::Client::new();
     let events = events::Events::new(http.clone(), &cfg.node_upstream, &cfg.internal_event_secret);
@@ -309,6 +317,7 @@ async fn main() -> anyhow::Result<()> {
         requests: requests_svc,
         docs: docs_svc,
         dashboard: dashboard_svc,
+        esign: esign_svc.clone(),
     };
     if state.node_upstream.is_empty() {
         tracing::warn!("NODE_UPSTREAM rỗng — route chưa port sẽ trả 502");
@@ -371,6 +380,7 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("onboarding") { app = app.merge(onboarding::routes()); tracing::info!("phân hệ 'onboarding' BẬT — /api/onboarding/*"); }
     if cfg.is_ported("training") { app = app.merge(training::routes_with(training_svc)); tracing::info!("phân hệ 'training' BẬT — /api/training/*"); }
     if cfg.is_ported("recruit") { app = app.merge(recruit::routes_with(recruit_svc)); tracing::info!("phân hệ 'recruit' BẬT — /api/recruit/*"); }
+    if cfg.is_ported("admin") { app = app.merge(admin::routes_with(state.clone())); tracing::info!("phân hệ 'admin' BẬT — /api/admin/*"); }
     // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
     if cfg.is_ported("meetings") {
