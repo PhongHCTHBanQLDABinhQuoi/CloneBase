@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-14 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-15 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (95 tai lieu)
+## Chi muc (104 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -79,11 +79,14 @@
 - **timeoff-attendance** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\timeoff-attendance.md` (sua 2026-12-09)
 - **ui-states-responsive** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ui-states-responsive.md` (sua 2026-12-09)
 - **workflow** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\workflow.md` (sua 2026-12-09)
+- **MODULE-ADMIN** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ADMIN.md` (sua 2026-12-15)
 - **MODULE-AUTOMATION** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-AUTOMATION.md` (sua 2026-12-14)
+- **MODULE-CITIZEN** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-CITIZEN.md` (sua 2026-12-15)
 - **MODULE-DASHBOARD** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DASHBOARD.md` (sua 2026-12-14)
 - **MODULE-DELEGATION** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DELEGATION.md` (sua 2026-12-14)
 - **MODULE-DRIVE** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DRIVE.md` (sua 2026-12-14)
 - **MODULE-GOALS** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GOALS.md` (sua 2026-12-14)
+- **MODULE-GPMB** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GPMB.md` (sua 2026-12-15)
 - **MODULE-ONBOARDING** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ONBOARDING.md` (sua 2026-12-14)
 - **MODULE-PORTAL** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-PORTAL.md` (sua 2026-12-14)
 - **MODULE-RECRUIT** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-RECRUIT.md` (sua 2026-12-14)
@@ -96,8 +99,14 @@
 - **BOOKING-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\BOOKING-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 - **chat-wave3** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\chat-wave3.md` (sua 2026-12-14)
 - **CLAUDE2-meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\CLAUDE2-meetings.md` (sua 2026-12-09)
+- **doi-chieu-base-A-hr** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-A-hr.md` (sua 2026-12-15)
+- **doi-chieu-base-B-work** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-B-work.md` (sua 2026-12-15)
+- **doi-chieu-base-C-office** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-C-office.md` (sua 2026-12-15)
+- **doi-chieu-base-D-nentang** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-D-nentang.md` (sua 2026-12-15)
+- **doi-chieu-base-E-rieng** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-E-rieng.md` (sua 2026-12-15)
+- **DOI-CHIEU-TINH-NANG-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\DOI-CHIEU-TINH-NANG-BASE.md` (sua 2026-12-15)
 - **ESIGN** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` (sua 2026-12-14)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-14)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-15)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 - **TIMEOFF-PARITY** -- `D:\code banqlda\CloneBase\platform-rust\docs\TIMEOFF-PARITY.md` (sua 2026-12-14)
 
@@ -8625,6 +8634,51 @@ Mỗi danh sách hoặc vùng làm việc rỗng phải phân biệt rõ **3 tì
 
 ---
 
+## [DOC] MODULE-ADMIN
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ADMIN.md` - sua 2026-12-15 12:16
+
+# Phân hệ `admin` (Rust) — trạng thái 15/12 (nhánh `module/admin`)
+
+Mã: `crates/platform-web/src/admin.rs`. Không thêm bảng nên **không có migration 0029**.
+
+## Phạm vi
+- **Rust:** tài khoản (liệt kê/tạo/sửa/khóa/đặt lại mật khẩu/xóa mềm), phòng ban, chức danh, vai trò + quyền,
+  đọc cấu hình, ngày lễ (CRUD + nhiều năm), nhập/hàng loạt/đặt lại 2FA, phiên, nhật ký, lịch sử đăng nhập (33 tuyến).
+- **Chuyển thẳng Node:** ghi cấu hình (Node đệm cấu hình trong bộ nhớ), biểu trưng,
+  SMTP, sao lưu, mã API, webhook, bàn giao, sử dụng, tài khoản dịch vụ, yêu cầu Bearer,
+  xuất CSV/XLSX (34 tuyến). Đây là parity một phần, chưa phải port đủ.
+- Chặt hơn Node: chỉ quản trị hệ thống được gán/gỡ vai trò `admin` hoặc khóa tài khoản `admin`.
+
+## Kiểm (15/12)
+- `cargo test admin::tests`: 4/4. `kiem-tuyen-gateway.mjs admin`: sạch.
+- Bộ mới `tests/contract/admin` và bộ sẵn có `tests/contract/core`. Node chuẩn: admin đạt (2 lỗi đã biết của Node: hr đổi được email tài khoản quản trị; khai báo hàng loạt nhận ngày không có thật), core 177/177.
+- **Tách tuyến** (`/api/admin/*` qua Rust, còn lại gồm đăng nhập vào Node): admin đạt, core 158/158, `inproc-test.js` bị bỏ qua.
+  Có shim kiểm thử đổi hash tài khoản vừa tạo sang scrypt để Node đăng nhập được.
+
+## GATE CHƯA ĐẠT: hai việc của lane Nền
+1. Cổng không khởi động trên CSDL do Node tạo (migration 0006 `duplicate column name: dep_mode`).
+   Khi kiểm đã đánh dấu migration là đã áp, chỉ trên CSDL tạm.
+2. `/api/auth/login` (và cần soát `/me`) của Rust trả khác Node (`{user:…}`) nên chạy toàn bộ qua cổng thì
+   client không đổi được mật khẩu lần đầu, mọi API trả 403.
+
+Lưu ý khi bật: Rust băm Argon2id, Node chỉ đọc scrypt; đăng nhập phải do Rust phục vụ.
+Cổng Rust cần biến môi trường `DEFAULT_PASSWORD` (cùng giá trị với Node), thiếu thì tạo tài khoản trả 503.
+
+## Nền gắn vào `main.rs`
+```rust
+mod admin;
+// sau news::seed_perms
+admin::seed_perms(&pg).await?;
+// cạnh các registry.register
+registry.register("user", std::sync::Arc::new(admin::UserEntity(pg.clone())));
+// khu mount (sau khi có `state`)
+if cfg.is_ported("admin") { app = app.merge(admin::routes_with(state.clone())); }
+```
+
+
+---
+
 ## [DOC] MODULE-AUTOMATION
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-AUTOMATION.md` - sua 2026-12-14 14:08
@@ -8656,6 +8710,60 @@ Mã: `crates/platform-web/src/automation.rs`, bảng `0020_automation.sql`. 16/1
 
 Cách chạy gate: `/api/auth/*` đi thẳng Node và đánh dấu migration 6, 10, 11, 12 trên CSDL do Node tạo
 (hai lỗi lõi đã ghi ở `song-song/chat-wave3.md`).
+
+
+---
+
+## [DOC] MODULE-CITIZEN
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-CITIZEN.md` - sua 2026-12-15 16:01
+
+# Phân hệ Tiếp công dân – Đơn thư (`citizen`) — bản Rust (WAVE 7, 15/12/2026)
+
+Nhánh `module/citizen`. **Module PII nặng** (người khiếu nại/tố cáo: họ tên, CCCD, địa chỉ, SĐT).
+Tệp: `0029_citizen.sql` (8 bảng `ct_*` + vai trò `citizen_officer`, nguyên văn DDL Node, `IF NOT EXISTS`),
+`crates/platform-web/src/citizen/{mod,consts,schedules,receptions,petition,report,rest}.rs`.
+
+## Kiểm thử (15/12/2026)
+- `tests/contract/citizen` qua gateway Rust (`PORTED_MODULES=citizen`): **206/206** (gồm phần quét rò rỉ PII trong
+  nhật ký, thông báo, công việc của DB).
+- `node platform-rust/scripts/kiem-tuyen-gateway.mjs citizen`: Node 48 tuyến / Rust 44 + 4 tuyến Node, nuốt nhầm 0, 405 0 → **sạch**.
+- `cargo test -p platform-web citizen::` 3/3: admin `*` không xem được đơn/lượt tiếp; che CCCD/danh tính; tính hạn ngày làm việc.
+- Cách chạy qua gateway trên DB do Node tạo vẫn cần 2 đường vòng của **lỗi lõi Nền** (xem `MODULE-DRIVE.md`): đánh dấu
+  migration 6/10/11/12 đã áp trên DB **tạm**; `/api/auth/*` chuyển Node.
+
+## Phân quyền (nghiêm, KHÔNG nới)
+- Per-request: kiểm `perms` **trực tiếp** (`has()`), KHÔNG dùng `User::can` ⇒ **admin `*` không có quyền module**
+  (chỉ riêng cấu hình `config` admin được, khớp Node `rbac.can`). 5 quyền: `citizen.view|receive|handle|manage|denunciation`.
+  Mặc định: `citizen_officer` đủ 5; `director` view+handle+denunciation; các vai trò khác không có.
+- Per-object: `citizen_petition`, `citizen_reception`, `citizen_template` đăng ký vào `EntityRegistry`
+  (`can_comment`/`can_attach` luôn `false` — tệp tải qua `/api/citizen/...`).
+- Che dữ liệu nhạy cảm: danh tính người tố cáo / bản ghi `confidential` chỉ với `citizen.denunciation` hoặc người vào sổ;
+  CCCD đầy đủ chỉ với `receive`/`manage`, còn lại `********1234`; tìm kiếm theo họ tên/CCCD không suy ra danh tính bản ghi mật.
+- Nhật ký hệ thống (`audit_logs`), thông báo, công việc chỉ ghi **số vào sổ/loại/hạn** — không họ tên, địa chỉ, CCCD, nội dung đơn.
+  Phiếu quy trình không chép dữ liệu công dân; đơn tố cáo không tạo phiếu quy trình.
+
+## Còn chuyển sang Node (cùng CSDL, không phải lỗi) — `[~]`
+- Tệp đính kèm (`POST /petitions|receptions/{id}/files`, `DELETE /files/{fid}`), mẫu văn bản `.docx`
+  (`/templates*`, `/petitions/{id}/docdata|docx/{kind}`), xuất `.csv/.xlsx` (`/receptions|petitions|reports/export`): chuyển Node
+  qua proxy (Node tự kiểm quyền 2 lớp trên cùng phiên; lớp `gate` Rust đã chặn khách/hết hạn/chưa đổi mật khẩu).
+- `PUT /config` và tra cứu công khai `/api/public/citizen/*` (mặc định TẮT): Node giữ bộ nhớ đệm `settings`
+  (ghi từ Rust làm đệm Node lệch) — Rust chỉ đọc cấu hình (`GET /config`).
+- `POST /petitions/{id}/workflow` (phiếu quy trình 3A/3B): Rust kiểm quyền/điều kiện, việc tạo phiếu do Node.
+- Tác vụ nhắc hạn 07:30 hằng ngày, hook `summary`/`handover`, sự kiện `citizen.petition.created`: vẫn do Node chạy.
+  Rust có sẵn `POST /jobs/deadlines` (chạy tay) và tạo công việc xử lý bằng cách ghi thẳng bảng `tasks`.
+
+## Lane Nền cần làm để bật (`main.rs`)
+```rust
+mod citizen;
+let citizen_svc = citizen::CitizenService::new(pg.clone());          // cạnh các service khác
+if cfg.is_ported("citizen") {
+    citizen::seed_perms(&pg).await?;
+    for (n, e) in citizen::entities(citizen_svc.clone()) { registry.register(n, e); }
+}
+if cfg.is_ported("citizen") { app = app.merge(citizen::routes_with(citizen_svc.clone())); }
+```
+Sau đó thêm `citizen` vào `PORTED_MODULES`. Cấu hình `settings['citizen.config']` đọc trực tiếp từ bảng `settings`.
 
 
 ---
@@ -8784,6 +8892,83 @@ Tự lưu soạn thảo không phát. Node chưa có `drive.*` trong `STANDARD_E
 Chạy qua cổng trên CSDL mới cần hai thao tác tạm (lỗi lõi, lane Nền): chèn dòng `_sqlx_migrations` cho
 migration 6, 10, 11, 12 (trùng cột do Node đã tạo); đổi mật khẩu lần đầu của `admin` trực tiếp trên Node
 (`/api/auth/login` của Rust trả shape khác Node).
+
+
+---
+
+## [DOC] MODULE-GPMB
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GPMB.md` - sua 2026-12-15 16:01
+
+# MODULE GPMB — Bồi thường, Giải phóng mặt bằng (WAVE 7, PII)
+
+> Lane B · nhánh `module/gpmb` · 15/12/2026 · Nguồn Node: `server/modules/gpmb/` (22 tuyến, 4 tệp).
+> **Tài liệu này chỉ chứa kiến trúc/nghiệp vụ — KHÔNG có dữ liệu người dân.** Test dùng dữ liệu tổng hợp tự sinh.
+
+## Phạm vi
+- Mã: `crates/platform-web/src/gpmb.rs` (dịch vụ, quyền 2 lớp, thực thể, seed, tuyến), `gpmb/cases.rs` (handler),
+  `gpmb/config.rs` (danh mục/tham số mặc định).
+- Migration: `0030_gpmb.sql` — 4 bảng `gpmb_cases / gpmb_owners / gpmb_case_steps / gpmb_payments` (`IF NOT EXISTS`,
+  dùng chung `app.db` với Node, idempotent). Đã test-apply trên **bản sao** `app.db` và DB rỗng, chạy 2 lần: OK.
+- Quyền: `gpmb.view`, `gpmb.manage`, `gpmb.finance`. Vai trò: `gpmb_officer` (view+manage), `ipm_finance` (view+finance),
+  `director` (view+finance). **Không** gán cho `admin`.
+- Thực thể per-object: `gpmb_case` (xem tệp hồ sơ = cán bộ trong phạm vi Tổ **hoặc** `gpmb.finance`; không bình luận,
+  không đính kèm qua đường chung; admin KHÔNG vượt quyền).
+
+## Bảo mật (lệnh thường trực #1 #2 #4)
+1. **Admin `*` không tự có quyền module.** Mọi kiểm quyền qua `Access::has()` (đúng mã quyền), tuyệt đối không dùng
+   `User::can` (cho admin đi qua). Test đơn vị `admin_wildcard_has_no_gpmb_perm`; contract: `admin` GET `/meta` → 403.
+   Ngoại lệ DUY NHẤT giữ nguyên Node: `can_settings` (sửa danh mục/tham số, không chạm dữ liệu người dân) cho
+   `gpmb.manage` **hoặc** admin.
+2. **Hai lớp:** per-request (`gpmb.*`) + per-object (`in_scope` theo Tổ `TOBT1..4`/`team_dept_ids`, cán bộ phụ trách/người tạo
+   luôn trong phạm vi; Tổ do mình quản lý). Cấu hình `restrict_team` tắt ⇒ không giới hạn Tổ.
+3. **stripSensitive (CHẶT HƠN bản Node — HCTH chốt "danh sách công khai phải lược bỏ"):**
+   - Người chỉ có `gpmb.view` hoặc ngoài phạm vi Tổ: danh sách KHÔNG trả `owners_text` (họ tên) và `address`; chi tiết trả
+     chủ sử dụng dạng "Chủ sử dụng n" (không tên/CCCD/điện thoại/địa chỉ; chỉ `has_id_number`, `has_phone`), `house_no`,
+     `street`, `address` bị rỗng; cờ `pii_hidden`/`owners_pii_hidden`.
+   - Tìm theo họ tên chủ sử dụng (`q`) chỉ áp cho người có `gpmb.manage`.
+   - Số tiền từng hồ sơ (`comp_*`, `payments`, `plan_total`, `paid_total`, `remaining`): chỉ `finance` hoặc cán bộ phụ trách trong
+     phạm vi; ngược lại `comp_*=null`, `money_hidden=true`. Báo cáo tổng hợp: chỉ `finance` thấy `plan_total`/`paid_amount`.
+   - Hoàn nguyên nếu HCTH muốn đúng Node: bỏ nhánh `!pii` ở `list_cases`/`get_case` (`gpmb/cases.rs`).
+4. Nhật ký chỉ ghi MÃ hồ sơ (+ tên trường đã đổi), sự kiện `gpmb.case.updated` chỉ mang mã, thông báo không kèm tên/CCCD/điện thoại;
+   không tham gia tìm kiếm toàn cục. Tệp gắn qua `/cases/{id}/files` (nhật ký không ghi tên tệp). Xóa tệp: chặn nếu tệp nằm trong
+   `req_locked_files`/`wf_locked_files` (đang trình ký) kể cả quản trị.
+5. Ghi (chi trả, tạo/sửa hồ sơ) tuần tự qua khóa nội bộ để giới hạn chi trả ≤ phương án và trùng mã/tờ-thửa không lọt song song.
+
+## Tuyến (22)
+Rust xử lý 18: `meta`, `cases` (GET/POST), `cases/{id}` (GET/PUT/DELETE), `steps/{key}`, `plan`, `payments` (POST) +
+`payments/{pid}` (DELETE), `workflow`, `files` (POST) + `files/{fid}` (DELETE), `report`, `settings`, `settings/catalogs/{key}`
+(PUT/DELETE), `settings/options`.
+Chuyển Node qua cổng (`any(proxy_handler)`, không có bộ đọc/ghi .xlsx ở Rust; Node tự kiểm quyền như cũ): `import/template`,
+`import/preview`, `import/commit`, `wf-jobs`; và `report?format=xlsx` (kiểm quyền xem ở Rust trước rồi chuyển).
+
+## Kiểm thử
+- `cargo test -p platform-web gpmb`: 10/10 (quyền không cho admin `*`, phạm vi Tổ, gating tiền/PII, tiến độ/quá hạn, CCCD...).
+- `node platform-rust/scripts/kiem-tuyen-gateway.mjs gpmb`: Rust 18, nuốt nhầm 0, 405 0, xuống Node 4 — **sạch**.
+- `tests/contract/ipm-gpmb` (suite chung ipm+gpmb) **qua cổng Rust (gpmb bật, ipm còn Node): 227/227**, log Rust không lỗi.
+- Điều kiện chạy (CSDL tạm, lỗi lõi do lane Nền sở hữu): bỏ 39 cột trùng của migration 6/10/11/12 trên DB tạm do Node tạo;
+  `/api/auth/*` đi thẳng Node. Dữ liệu thử là tài khoản/nhân sự tổng hợp do bộ test tự sinh trong thư mục tạm (đã xóa).
+
+## Nền cần làm để bật (KHÔNG sửa trong nhánh này)
+`main.rs`:
+```rust
+mod gpmb;
+let gpmb_svc = gpmb::GpmbService::new(pg.clone());
+if cfg.is_ported("gpmb") {
+    gpmb::seed_perms(&pg).await?;
+    for (n, e) in gpmb::entities(gpmb_svc.clone()) { registry.register(n, e); }   // gpmb_case
+}
+// ... khi mount:
+if cfg.is_ported("gpmb") { app = app.merge(gpmb::routes_with(gpmb_svc)); }
+```
+rồi thêm `gpmb` vào `PORTED_MODULES`. Sau khi bật, **cấp quyền tường minh** (`gpmb_officer`/`ipm_finance`/`director`) — admin không tự có.
+
+## Giới hạn đã biết
+- Thẻ tổng quan (`summary`), móc bàn giao khi nghỉ việc/điều chuyển (`handover`) vẫn do Node chạy trên cùng CSDL.
+- Node giữ bộ nhớ đệm `settings` trong tiến trình: sửa danh mục/tham số qua Rust, Node (chỉ các hook trên) thấy sau khi khởi động lại.
+- Bước `seed` gán vai trò `gpmb_officer` cho nhân sự Phòng BT&PTQĐ là việc chạy-một-lần của Node, KHÔNG lặp lại ở Rust (tránh gán lại
+  sau khi HCTH chủ động gỡ).
+- Phiếu quy trình: kiểm quyền xem qua `WorkflowService::can_view` của Rust (chưa có nhánh ủy quyền như Node).
 
 
 ---
@@ -9314,6 +9499,864 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 
 ---
 
+## [DOC] doi-chieu-base-A-hr
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-A-hr.md` - sua 2026-12-15 20:03
+
+# Đối chiếu tính năng Base.vn ↔ CloneBase (Node) ↔ CloneBase (Rust) — Nhóm A: Nhân sự & Công/Lương
+
+> Phạm vi: 4 module **hrm, payroll, timeoff, attendance**.
+> Nguồn tính năng Base = kho `help.base.vn` (skill `base-assistant`, `INDEX.md` + `modules/*.md`).
+> Ánh xạ: hrm→base-hrm (+base-pit, +base-timesheet phần nghỉ phép); payroll→base-payroll (+base-pit);
+> timeoff→base-timeoff (+phần "Nghỉ phép" của base-hrm); attendance→base-checkin (+base-timesheet, +base-schedule, +base-hourly).
+>
+> **Cột Node**: Có / Một phần / Thiếu (bản clone Node hiện tại `server/modules/<m>/`).
+> **Cột Rust**: Có (native) / Proxy-Node / Thiếu (`platform-rust/.../<m>.rs` + `<m>/`; route không khai báo ⇒ rơi `proxy_handler` ⇒ nhờ Node).
+>
+> Lưu ý chung: CloneBase là bản **viết lại có chọn lọc cho một cơ quan nhà nước** (Ban QLDA ĐTXD phường Bình Quới),
+> KHÔNG phải clone 1:1 toàn bộ Base.vn. Rất nhiều tính năng Base nâng cao (phần cứng chấm công, tích hợp bên thứ ba,
+> app mobile, chữ ký số, biểu mẫu động…) nằm **ngoài phạm vi (OOS)** nên cả Node lẫn Rust đều Thiếu — đã ghi rõ ở cột Ghi chú.
+> Vì vậy **% hoàn thiện Rust** bên dưới đo theo *mức đã port so với bản Node* (phạm vi thực tế của dự án), không phải so với toàn bộ Base.vn.
+
+---
+
+## hrm
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Hồ sơ nhân sự | Tạo/sửa/xem hồ sơ nhân sự, danh sách, tùy chỉnh chế độ xem | Có | Có (native) | `GET/PUT /people`, `/people/{uid}` (`hrm.rs`); 3 tầng quyền + strip trường nhạy cảm |
+| Hồ sơ nhân sự | Trường "thông tin khác", trường tùy chỉnh trên hồ sơ | Có | Có (native) | `/custom-fields` CRUD (`h3.rs`) |
+| Hồ sơ nhân sự | NV tự đề xuất chỉnh sửa thông tin hồ sơ | Có | Có (native) | `/changes` + `/edit-policy` (đề xuất cập nhật, duyệt/từ chối/hàng loạt) |
+| Hồ sơ nhân sự | Mã chấm công / mã nhân viên, gợi ý mã | Một phần | Một phần | mã lưu trên hồ sơ; gợi ý mã chưa có |
+| Hồ sơ nhân sự | Thay đổi email nhân sự | Một phần | Một phần | sửa qua `/people/{uid}`; luồng riêng của Base không có |
+| Quá trình (thẻ con) | Hợp đồng, quá trình công tác, lương, khen thưởng, đào tạo | Có | Có (native) | CRUD thẻ con `contracts/work/salary/rewards/trainings` |
+| Hợp đồng | Thêm/sửa hợp đồng, phân loại hợp đồng | Có | Có (native) | thẻ `contracts` + `/contract-types` |
+| Hợp đồng | Nhắc hết hạn hợp đồng theo loại | Có | Có (native) | `/reminders/run` + `remind_days` theo loại |
+| Hợp đồng | Mẫu hợp đồng, in hợp đồng (.docx), gửi email hợp đồng, ký số | Có | Proxy-Node / Thiếu | sinh .docx qua `/templates` ⇒ **proxy Node**; email/ký số OOS |
+| Hợp đồng | Thêm quyết định nhận tuyển | Có | Có (native) | thuộc nhóm quyết định (`h4.rs`) |
+| Quyết định & PTSN | Điều chuyển, bổ nhiệm/tăng lương, giảm cấp, kế hoạch phát triển, nghỉ việc, tạm nghỉ | Có | Có (native) | `/decisions` (+`/apply`,`/cancel`,`/run`), `/leaves` (tạm nghỉ/quay lại) |
+| Quyết định & PTSN | Duyệt/sửa/xóa hàng loạt quyết định; SLA duyệt | Một phần | Một phần | có tạo/apply; duyệt hàng loạt + SLA chưa đầy đủ |
+| Quyết định & PTSN | Mẫu in quyết định (.docx), trình ký | Có | Proxy-Node / Thiếu | in .docx ⇒ proxy; trình ký OOS |
+| Nghỉ phép (trong HRM) | Xem/sửa quỹ phép năm, nhập phép từ Excel, báo cáo biến động phép | Có | Một phần | dữ liệu phép năm có (`/leaves`); quỹ/biến động chủ yếu ở module **timeoff** |
+| Bảo hiểm | Chính sách bảo hiểm, gán cho nhân sự | Thiếu | Thiếu | chưa clone (OOS giai đoạn này) |
+| Phúc lợi | Chính sách phúc lợi, gán cho nhân sự | Thiếu | Thiếu | chưa clone (OOS) |
+| Thuế TNCN | Chính sách thuế, gán cho nhân sự; người phụ thuộc giảm trừ | Một phần | Một phần | người phụ thuộc có (`/dependents`); chính sách thuế đầy đủ ở payroll/PIT |
+| Lương thành phần | Lương thành phần dạng công thức, chính sách lương, chu kỳ lương, đồng bộ Payroll↔HRM | Một phần | Một phần | lương cơ bản/thẻ lương có; công thức & đồng bộ nằm ở **payroll** |
+| Giấy tờ | Loại giấy tờ, bản ghi giấy tờ nhân sự, nhắc hết hạn | Có | Có (native) | `/doc-types`, `/documents` (+bulk, +reminders) (`h4.rs`) |
+| Danh mục & cấu hình | Công ty, văn phòng, phân loại nhân sự/hợp đồng, bảng thông báo | Một phần | Một phần | phân loại NV/HĐ có; công ty/văn phòng tối giản |
+| Vị trí việc làm / tổ chức | Vị trí việc làm, định biên/quota, gán vị trí, báo cáo | Có | Có (native) | `/positions` (+`/quotas`,`/assign`,`/report`,`/export`) |
+| Người phụ thuộc | Thêm/sửa, đăng ký giảm trừ gia cảnh, xuất | Có | Có (native) | `/dependents` (+meta, +export CSV) |
+| Lịch làm việc & ca | Thiết lập lịch làm việc, ca làm việc, nghỉ lễ | Có | — | thực hiện ở module **attendance** (xem bảng attendance) |
+| Quy định làm việc / vi phạm | Nhóm quy định, thêm quy định, quản lý vi phạm | Một phần | Một phần | quy định tự-cập-nhật có (`/edit-policy`); vi phạm lao động OOS |
+| Thành tựu & cống hiến | Biểu mẫu giải thưởng, đề cử, trao thưởng | Thiếu | Thiếu | OOS |
+| Tài khoản ảo | Thêm/gắn hồ sơ vào tài khoản ảo | Thiếu | Thiếu | OOS |
+| Phân quyền | Phân quyền thao tác, truy cập văn phòng, trường nhạy cảm | Có | Có (native) | per-request + per-object + trường nhạy cảm (admin KHÔNG vượt quyền) |
+| Nhập/Xuất Excel | Nhập hồ sơ từ Excel, xuất hồ sơ ra Excel/xlsx | Có | Proxy-Node | `/import`, `/import/template`, `?format=xlsx` ⇒ **proxy Node** (CSV native) |
+| Mẫu in | Mẫu in hồ sơ/quyết định/PTSN (.docx), biến in | Có | Proxy-Node | `/templates/*` ⇒ proxy Node sinh .docx |
+| App mobile | App Base chấm công/hồ sơ trên điện thoại | Thiếu | Thiếu | OOS |
+| Bàn giao nhân sự | Bàn giao công việc người cũ → mới | Một phần | Proxy-Node | xử lý ở Node; Rust chưa port |
+| Báo cáo | Báo cáo tổng hợp nhân sự, biến động nhân sự | Có | Có (native) | `/reports`, `/reports/movement` |
+
+**Hoàn thiện Rust ước lượng: ~88%** (so với bản Node) — thiếu chính: sinh **mẫu in .docx** (hợp đồng/quyết định) còn proxy Node; **nhập Excel + xuất .xlsx** còn proxy; **bàn giao nhân sự** chưa port. (So với Base.vn toàn phần còn thiếu bảo hiểm/phúc lợi/thành tựu/tài khoản ảo/app mobile — nhưng đó là OOS của dự án.)
+
+---
+
+## payroll
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Chu kỳ & bảng lương | Tạo bảng lương, chu kỳ lương, khoảng thời gian áp dụng | Có | Có (native) | `/periods` CRUD + `/refresh` + `/constants` (`payroll/r_main.rs`) |
+| Chu kỳ & bảng lương | Thêm/xóa nhân sự hàng loạt trong bảng lương | Có | Có (native) | `/periods/{id}/rows` (+`{row_id}` PUT/DELETE) |
+| Mẫu bảng lương & công thức | Mẫu bảng lương chính/phụ, cột mặc định, công thức trong mẫu, validate | Có | Có (native) | `/templates` (+`/validate`); engine công thức `payroll/formula.rs` |
+| Mẫu bảng lương & công thức | Đọc số tiền bằng chữ (in phiếu) | Có | Có (native) | `payroll/words.rs` (`so_tien_bang_chu`) |
+| Nguồn dữ liệu | Lấy dữ liệu từ HRM / Timesheet / Schedule / Hourly / Overtime, trường tùy chỉnh | Có | Có (native) | `/sources`, `/periods/{id}/sources`, `/periods/{id}/sync` (`payroll/src.rs`) |
+| Nhập dữ liệu | Import thêm dữ liệu vào bảng lương (preview + do), nhập từ bảng lương khác | Có | Có (native) | `/import/preview`, `/import` |
+| Duyệt & hoàn thiện | Hoàn thiện, trình/duyệt/trả/mở lại, SLA người duyệt | Có | Có (native) | `/submit`,`/withdraw`,`/approve`,`/return`,`/reopen` |
+| Phiếu lương | Gửi phiếu lương, xem phiếu của mình/người khác, xác nhận đã nhận | Có | Có (native) | `/send`, `/slips`, `/slips/{pid}/confirm`, `/slips-all`, `/acks`, `/remind` |
+| Thắc mắc phiếu lương | NV gửi thắc mắc, trao đổi, đóng | Có | Có (native) | `/inquiries` (+messages, +close), `/slips/{pid}/inquiry` |
+| Tạm ứng lương | Đề xuất ứng lương, duyệt, trừ vào kỳ | Có | Có (native) | `/advances` (+cancel/decide/deduct) |
+| Thuế TNCN (PIT) | Chính sách thuế, bảng tính thuế, quyết toán, ủy quyền, thu nhập tính thuế của NV | Một phần | Một phần (native + proxy) | `/tax/settlement` (+`/authorize`), `/my/income`, `/my/tax-authorization` native; **xuất tờ khai/XML** chưa có (Base PIT đầy đủ OOS) |
+| In / Xuất | In bảng lương, in phiếu lương hàng loạt/cá nhân (PDF) | Có | Có (native) | `/periods/{id}/print` native (`r_extra.rs`) |
+| In / Xuất | Xuất bảng lương ra **Excel/.xlsx**; mẫu in Word/Excel | Có | Proxy-Node | `/periods/{id}/export?format=xlsx`, `/tax/settlement/export` ⇒ **proxy Node** |
+| Ngân hàng | Kiểm tra & sinh **file chuyển khoản ngân hàng** | Có | Có + Proxy | `/bank-check` native; `/bank-file` ⇒ **proxy Node** (sinh tệp) |
+| Phân quyền | Phân quyền thao tác trên Payroll | Có | Có (native) | kiểm quyền trong handler |
+| Cấu hình | Cài đặt công thức/hằng số chung, reset | Có | Có (native) | `/config` (+`/config/reset`) |
+
+**Hoàn thiện Rust ước lượng: ~92%** (so với Node) — thiếu chính: **xuất .xlsx bảng/tờ khai** và **sinh file ngân hàng (`bank-file`)** còn proxy Node; **quyết toán thuế/XML** (Base PIT) chưa native. Toàn bộ logic chạy lương, duyệt, phiếu, tạm ứng, in PDF đã native.
+
+---
+
+## timeoff
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Nhóm đề xuất | Nhóm đề xuất nghỉ phép/vắng mặt, loại nghỉ, trường tùy chỉnh, nhân bản nhóm | Một phần | Một phần | "loại nghỉ" có (`/types`); nhóm đề xuất kiểu Base + trường tùy chỉnh rút gọn theo quy chế cơ quan |
+| Loại nghỉ | Tạo/sửa/xóa loại nghỉ, nghỉ theo giờ | Có | Có (native) | `/types` CRUD; nghỉ theo giờ hỗ trợ (part/portion/hours) (`timeoff/bal.rs`,`req.rs`) |
+| Tạo đơn | NV tạo đơn nghỉ/nghỉ bù/vắng mặt | Có | Có (native) | `POST /requests`, `/preview` |
+| Tạo đơn | Tạo hộ cho 1 người, tạo hộ hàng loạt | Có | Có (native) | `/requests` (tạo hộ), `/requests/bulk` |
+| Duyệt | Duyệt / từ chối / hủy / duyệt hàng loạt | Có | Có (native) | `/approve`,`/reject`,`/cancel`,`/bulk` |
+| Duyệt | Luồng duyệt: cố định / linh động / quản lý trực tiếp / có điều kiện; ủy quyền | Có | Một phần | duyệt theo thời lượng + quản lý trực tiếp (QĐ 09); luồng điều kiện/ủy quyền kiểu Base rút gọn |
+| Quỹ phép | Quỹ phép năm (BLLĐ Đ.113–114), xem dữ liệu phép đang có | Có | Có (native) | `/balances`, `/balances/all`, `/summary` |
+| Quỹ phép | Phép tồn / kết chuyển năm (trần phép tồn) | Có | Có (native) | `/balances/carry-over` (có `max_days`) |
+| Quỹ phép | Cấp đầu năm / cộng dồn hằng tháng (lên lịch tự động) | Có | Có (native) | `/balances/accrue` (monthly/yearly); tác vụ lịch do Node chạy |
+| Quỹ phép | Phép thâm niên | Một phần | Một phần | `seniority_step_years` có; chạy thâm niên theo phương pháp Base rút gọn |
+| Quỹ phép | Quỹ phép tùy chỉnh theo nhu cầu | Có | Có (native) | nhiều nguồn quỹ, phân bổ theo đơn (`timeoff/fund.rs`) |
+| Nghỉ bù | Chính sách nghỉ bù, cộng/thu hồi quỹ nghỉ bù (từ làm thêm giờ) | Có | Có (native) | `/comp` (+`/comp/{gid}/revoke`); nguồn từ OT module attendance |
+| Thứ tự trừ quỹ | Cấu hình thứ tự trừ quỹ (tồn→năm→bù) | Có | Có (native) | cấu hình `/settings`, phân bổ lưu theo đơn |
+| Nhập dữ liệu | Nhập quỹ phép từ Excel | Có | Có (native) | `/balances/import` (đọc Excel native) |
+| Lịch & đồng bộ | Màn Tổng quan, lịch vắng mặt, hôm nay | Có | Có (native) | `/overview`, `/calendar`, `/today` |
+| Lịch & đồng bộ | Đồng bộ Google Calendar | Có | Thiếu | OOS |
+| Báo cáo | Báo cáo nghỉ phép, nhật ký biến động quỹ (ledger), xuất | Có | Có (native) | `/report`, `/ledger`, `/ledger/report` (CSV native; .xlsx có thể proxy) |
+| Mẫu in | Mẫu in đơn nghỉ phép/vắng mặt (.docx), nghỉ theo giờ | Có | Proxy-Node | `/requests/{id}/docx`, `/templates/*` ⇒ **proxy Node** |
+| Phân quyền | Phân quyền thao tác trên Timeoff | Có | Có (native) | kiểm quyền trong handler |
+
+**Hoàn thiện Rust ước lượng: ~90%** (so với Node) — thiếu chính: **mẫu in .docx đơn nghỉ** (`/requests/{id}/docx`, `/templates`) còn proxy Node; **đồng bộ Google Calendar** OOS; luồng duyệt điều kiện/ủy quyền và thâm niên theo kiểu Base ở mức rút gọn. Toàn bộ quỹ phép (năm/tồn/kết chuyển/cộng dồn/bù/tùy chỉnh), trừ quỹ theo thứ tự, ledger đã native.
+
+---
+
+## attendance
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Chấm công | Chấm công Web | Có | Có (native) | `POST /punch` (`attendance/r_requests.rs` core) |
+| Chấm công | Chấm công Mobile (GPS) + địa điểm/bán kính | Một phần | Có (native) | geofence haversine trong `engine.rs`; `/locations` |
+| Chấm công | Chấm công Wifi / Face Matching / sinh trắc học | Thiếu | Thiếu | OOS (cần app mobile + phần cứng) |
+| Chấm công | Máy chấm công + Base Checkin Client (push log) | Thiếu | Thiếu | OOS (phần cứng) |
+| Chấm công | Chấm công hộ (proxy-punch), bổ sung log, self-claim | Có | Có (native) | `/proxy-punch`, `/proxy-punches`, khai báo/claim |
+| Khai báo / bổ sung | Đề xuất khai báo chấm công (corrections), duyệt/hủy/từ chối, duyệt hàng loạt | Có | Có (native) | `/corrections` (+approve/reject/cancel) |
+| Ca làm việc | Tạo/sửa ca, ca mẫu, loại ca | Có | Có (native) | `/shifts` CRUD |
+| Phân ca | Phân ca thủ công/hàng loạt, sao chép tuần, xuất bản ca | Có | Có (native) | `/schedule` (PUT), `/schedule/copy-week`, `/schedule/publish` |
+| Phân ca | Khóa phân ca (schedule-locks) | Có | Có (native) | `/schedule-locks` |
+| Đổi/chuyển/trả ca | Đề xuất đổi/chuyển/trả ca, duyệt | Có | Có (native) | `/swaps` (+approve/reject/cancel) |
+| Ca mở | Open shifts: tạo, nhận (claim), duyệt claim, hủy | Có | Có (native) | `/open-shifts`, `/open-claims` |
+| Chu kỳ & công thức | Chu kỳ tính công, ngày bắt đầu chu kỳ, công thức tính công | Có | Có (native) | engine tính công/đi muộn/về sớm (`attendance/engine.rs`) |
+| Bảng công (Timesheet) | Thực hiện & chốt bảng công, khóa/mở khóa, duyệt/từ chối, gửi bảng công | Có | Có (native) | `/timesheet` (+lock/unlock/approve/reject/approvals) |
+| Bảng công | Tháng tổng hợp (month-summary) | Có | Có (native) | `/month-summary` |
+| Tăng ca (Overtime) | Đề xuất tăng ca, duyệt/xác nhận, ghi công thực tế, thu hồi, chuyển OT→nghỉ bù | Có | Có (native) | `/overtime` (+approve/reject/cancel/revoke/actual/confirm-actual/preview); nối quỹ bù timeoff |
+| Làm việc theo giờ (Hourly) | Ca theo giờ, lương theo giờ, công thức công cho ca | Một phần | Một phần | ca/giờ xử lý trong engine; "lương theo giờ" tính ở payroll; cấu hình Hourly riêng của Base rút gọn |
+| Địa điểm | Cài đặt địa điểm áp dụng chấm công/phân ca | Có | Có (native) | `/locations` CRUD |
+| Xác nhận công | NV xác nhận công, nhắc xác nhận | Có | Có (native) | `/confirmation(s)` (+remind, +respond) |
+| Vi phạm | Thống kê đi muộn/về sớm (<30'/≥30'), vi phạm | Có | Có (native) | `/violations` (engine `latenessOf`) |
+| Ghi chú không sẵn sàng | NV báo khoảng thời gian không sẵn sàng làm việc | Có | Có (native) | `/unavailability` |
+| Nghỉ lễ | Tạo ngày nghỉ lễ, đồng bộ sang Schedule/Timesheet | Một phần | Một phần | nghỉ lễ dùng chung; tạo/đồng bộ kiểu Base rút gọn |
+| Nhập/Xuất Excel | Nhập chấm công/công từ Excel; xuất bảng công | Có | Có + Proxy | `/import` (+`/imports`) native; xuất .xlsx có thể proxy |
+| Mẫu in | Mẫu in bảng công, in bảng công | Có | Có (native) | `/timesheet/print` native |
+| Meta/Cấu hình/Nhóm | Meta, settings, nhóm (groups), counts, "của tôi" | Có | Có (native) | `/meta`,`/settings`,`/groups`,`/counts`,`/my`,`/today` |
+
+**Hoàn thiện Rust ước lượng: ~95%** (so với Node — gần như toàn bộ route đã native, không còn proxy đáng kể) — thiếu chính so với **Base**: chấm công **Wifi/Face/sinh trắc học**, **máy chấm công + Checkin Client**, **app mobile** (đều OOS phần cứng); module **Hourly** (lương/ca theo giờ) và tạo-đồng-bộ **nghỉ lễ** mới ở mức rút gọn; xuất .xlsx có thể còn nhờ Node.
+
+---
+
+## Tổng kết nhanh (Rust so với Node)
+
+| Module | % hoàn thiện Rust | Khoảng trống lớn nhất của Rust |
+|---|---|---|
+| hrm | ~88% | mẫu in .docx (hợp đồng/quyết định), nhập Excel + xuất .xlsx, bàn giao nhân sự → còn proxy Node |
+| payroll | ~92% | xuất .xlsx (bảng/tờ khai), sinh file ngân hàng, quyết toán thuế/XML → proxy/chưa native |
+| timeoff | ~90% | mẫu in .docx đơn nghỉ → proxy; đồng bộ Google Calendar (OOS); luồng duyệt điều kiện/ủy quyền + thâm niên rút gọn |
+| attendance | ~95% | hầu hết native; thiếu Wifi/Face/máy chấm công/app mobile (OOS phần cứng), Hourly & nghỉ lễ rút gọn, xuất .xlsx |
+
+*Mẫu chung xuyên suốt: điểm còn phải proxy Node nhiều nhất là **sinh tài liệu nhị phân** (.docx mẫu in, .xlsx xuất, file ngân hàng). Logic nghiệp vụ lõi (CRUD, duyệt, tính công, chạy lương, quỹ phép) đã port sang Rust gần đủ.*
+
+
+---
+
+## [DOC] doi-chieu-base-B-work
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-B-work.md` - sua 2026-12-15 20:02
+
+# Đối chiếu tính năng Base.vn ↔ CloneBase (nhóm B-work)
+
+Phạm vi: 6 module **tasks, requests, workflow, automation, goals, kpi**.
+
+- **Nguồn tính năng Base**: `base-assistant/references/INDEX.md` (ánh xạ: tasks→Base Wework; requests→Base Request; workflow→Base Workflow; automation→Base Workflow/Process + API-Webhook; goals→Base Goal; kpi→Base Review).
+- **Node**: `server/modules/<m>/` (route `r.get/post/put/delete`).
+- **Rust**: `platform-rust/crates/platform-web/src/<m>.rs` (+ thư mục con). Route gọi `proxy_handler` / rơi fallback = **Proxy-Node** (chưa native). Mọi route Node không có route Rust tương ứng đều rơi fallback → proxy Node.
+
+Ký hiệu: Node = **Có** / **Một phần** / **Thiếu**; Rust = **Có** (native) / **Proxy** (nhờ Node) / **Thiếu**.
+
+---
+
+## tasks (Base Wework)
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Dự án/Phòng ban | Tạo/sửa/xóa dự án & phòng ban, đóng/mở, nhân bản, dự án mẫu (template), phân loại | Có | Có | `/projects` + `clone` + `save-template` + `templates/{tid}/instantiate` native |
+| Công việc | Tạo/sửa/xóa, giao nhiều người, bắt đầu/nộp/duyệt/trả/mở lại/hủy, di chuyển nhóm, nhân bản | Có | Có | Đủ vòng đời `{id}/start,submit,approve,return,reopen,cancel,move,clone` native |
+| Công việc con & phụ thuộc | Subtask, công việc phụ thuộc (deps), Gantt | Có | Có | `/deps`, `/export/gantt` native |
+| Checklist / Nhãn / Trường TC | Checklist, labels/tags, custom fields, cờ (flags) | Có | Có | `checklist`, `labels`, `fields`, `flags` native |
+| Nhóm/Section/Folder/Milestone | Nhóm công việc, section, folder tài liệu, cột mốc | Có | Có | native |
+| Công việc lặp lại | Recurring task + run/toggle | Có | Có | `/recurring*` native |
+| Gia hạn deadline | Xin gia hạn + duyệt (extensions) | Có | Có | `/extensions` + `/decide` native |
+| Nhập/Xuất Excel | Import (+preview+template), export, hours-report | Có | Có | native |
+| Báo cáo / Dashboard | Report hệ thống, overview, progress, counts, matrix, team | Có | Có | `/report`, `/matrix`, `/projects/{id}/overview` native |
+| Chế độ xem (Views) | Lưu & nhân bản view | Có | Có | `/views` native |
+| Review trước hoàn thành | Đánh giá công việc (review) trước khi done | Một phần | Một phần | Có `approve/return` làm luồng duyệt; chưa có review-rating riêng như Base |
+| Tích hợp Google Calendar / nhắc việc email | Đồng bộ GCal, reminders | Thiếu | Thiếu | Base có; CloneBase chưa làm |
+
+**Hoàn thiện Rust ước lượng: ~95%** — thiếu chính: review-rating tách riêng, đồng bộ Google Calendar, email reminder gốc Base. Không route nào của tasks còn proxy → phần native rất đầy đủ so với Node.
+
+---
+
+## requests (Base Request)
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Đề xuất (CRUD) | Tạo/sửa/xóa/nhân bản đề xuất, đánh dấu (star) | Có | Có | `{id}` CRUD + `star` native |
+| Luồng duyệt | Submit/duyệt/từ chối/trả/hoàn trả, chuyển tiếp, chuyển bước, thêm người duyệt, duyệt hàng loạt, vô hiệu hóa | Có | Có | `submit,approve,reject,return,forward,transfer-step,add-approvers,bulk-approve,invalidate` native |
+| Nhóm đề xuất (types) | Tạo/sửa/xóa nhóm, trường TC, bộ đếm mã, phân loại | Có | Có | `/types` CRUD native |
+| Thay người duyệt | Replace-approver (+preview), ủy quyền | Có | Có | native |
+| SLA | Cài SLA người duyệt, check SLA, báo cáo SLA | Có | Có | `/sla/check`, `/report/sla` native |
+| Người theo dõi | Follow/unfollow, set followers hàng loạt | Có | Có | native |
+| Nhãn | Labels CRUD + gán | Có | Có | native |
+| Liên kết / chuyển tiếp nội dung | Links giữa đề xuất, chuyển tiếp nội dung | Có | Có | `/links` native |
+| Chuyển đổi (convert) | Convert đề xuất → app khác (+preview) | Có | Có | native |
+| Tạo nhóm từ mẫu Base | `types/load-base` (Base Template) | Có | **Proxy** | rơi proxy_handler |
+| Mẫu in / in QR | Print-templates CRUD + sample, in đề xuất, in QR | Có | **Proxy** | `print-templates*`, `{id}/print/{pid}` proxy |
+| Ký số (eSign) | Trình ký / ký số Base Sign | Có | **Proxy** (một phần) | `{id}/esign` proxy; chỉ `sign-approve` native |
+| Tạo công việc từ đề xuất | `{id}/tasks` (liên kết Wework) | Có | **Proxy** | proxy |
+| Base Table custom field | `table-options`, `table-parse` (From Base Table) | Có | **Proxy** | proxy |
+| Xuất Excel nhóm / meta / flow-preview | export-group, meta, flow-preview | Có | **Proxy** | proxy |
+| File lock | Khóa file đính kèm | Có | Có | native |
+
+**Hoàn thiện Rust ước lượng: ~75%** — thiếu chính (đang proxy Node): mẫu in & in QR, ký số eSign, tạo công việc từ đề xuất, Base Table custom field, tạo nhóm từ mẫu Base, export-group/meta/flow-preview.
+
+---
+
+## workflow (Base Workflow)
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Quy trình (templates) | Tạo/sửa/xóa quy trình, giai đoạn, danh sách công việc mặc định | Có | Có | `/templates` CRUD native |
+| Nhiệm vụ (jobs) – vòng đời | Tạo nhiệm vụ, chuyển tiếp giai đoạn, hoàn thành, thất bại, kéo ngược, hủy, giao lại | Có | Có | `jobs` + `forward/complete/fail/back/cancel/reassign` native |
+| Sửa nhiệm vụ | `jobs/{id}` PUT (chỉnh sửa) | Có | **Proxy** | GET native, PUT proxy |
+| Tra cứu / thao tác hàng loạt | `jobs/lookup`, `jobs/bulk` | Có | **Proxy** | proxy |
+| Tạo quy trình từ mẫu Base | `templates/seed-base` | Có | **Proxy** | proxy |
+| Checklist trong nhiệm vụ | checklist CRUD | Có | **Thiếu/Proxy** | rơi fallback → proxy |
+| Công việc & liên kết | `jobs/{id}/tasks` (Wework), `link-request` (Request) | Có | **Proxy** | proxy |
+| Ký số / trình ký | `esign`, `sign-forward`, files/lock | Có | **Proxy** | proxy |
+| Lưu trữ / auto-archive | `jobs/{id}/archive`, `templates/{tid}/archive`, `auto-archive`, `status` | Có | **Proxy** | proxy |
+| Nhãn (tags) & người theo dõi | `tags`, `followers`, `/tags` list | Có | **Proxy** | proxy |
+| Mẫu in / in QR | print-templates CRUD + sample | Có | **Proxy** | proxy |
+| Nhập Excel | import (+preview), table-parse | Có | **Proxy** | proxy |
+| Báo cáo / thống kê | `counts`, `meta`, `stats/handlers`, `templates/{tid}/report`, `/stats`, `visits-export`, table-options | Có | **Proxy** | proxy |
+
+**Hoàn thiện Rust ước lượng: ~35%** — native mới chỉ có bộ khung quy trình + vòng đời nhiệm vụ. Thiếu chính (proxy Node): sửa nhiệm vụ, checklist, công việc/liên kết Request-Wework, ký số, lưu trữ/auto-archive, tags & followers, mẫu in/QR, nhập Excel, toàn bộ báo cáo & thống kê.
+
+---
+
+## automation (Base Workflow/Process + API-Webhook)
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Quy tắc tự động (rules) | Tạo/sửa/xóa/nhân bản/bật-tắt rule | Có | Có | `/rules` CRUD + `duplicate` + `toggle` native |
+| Trigger sự kiện | task.created/status/done, request.created/approved/rejected/returned, workflow.created/stage/done/failed, esign.completed, meeting.created, timeoff.approved | Có | Có | catalog sự kiện liên-app (thay cho webhook A→B của Base) |
+| Hành động | create_task (chuyển tiếp nhiệm vụ), notify/chat (chatbot Message), webhook (bắn dữ liệu ra ngoài) | Có | Có | tương ứng Process auto-forward + Webhook → Message |
+| Chạy thử / test | `/test`, `rules/{id}/test`, `/sample` | Có | Có | native |
+| Lịch sử chạy (runs) | Danh sách runs, chi tiết, retry khi lỗi | Có | Có | `/runs*` + `retry` native |
+| Secret webhook | `rules/{id}/secret` | Có | Có | native |
+| Meta / templates | `/meta`, `/templates` (mẫu kịch bản) | Có | Có | native |
+| Catalog webhook liên-app phong phú (E-hiring→Onboard/Request/Wework, HRM, Reward…) | nhiều kịch bản webhook dựng sẵn của Base | Một phần | Một phần | CloneBase là engine rule chung, chưa dựng đủ bộ kịch bản liên-app như Base |
+
+**Hoàn thiện Rust ước lượng: ~90%** — module đã port native toàn bộ route. Khác biệt chính so với Base: Base cung cấp bộ **kịch bản webhook liên-app dựng sẵn** rất rộng (29 bài API-Webhook) còn CloneBase là engine trigger→action tổng quát; danh mục nguồn/đích liên-app còn hẹp hơn Base.
+
+---
+
+## goals (Base Goal)
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Chu kỳ (periods) | Tạo/sửa/xóa chu kỳ, đổi trạng thái | Có | Có | `/periods` CRUD + `status` native |
+| Khóa/mở khóa cây mục tiêu | `periods/{pid}/lock` | Có | **Proxy** | rơi fallback → proxy |
+| Mục tiêu (goals) | Tạo/sửa/xóa mục tiêu các cấp | Có | Có | `/goals` CRUD native |
+| Kết quả then chốt (KR) | Tạo/sửa/xóa KR | Có | Có | `/krs` CRUD native |
+| Checkin | Checkin mục tiêu & checkin KR (thủ công) | Có | Có | `{id}/checkins`, `krs/{kid}/checkins` native |
+| Checkin tự động (webhook) | Bắn dữ liệu từ Work+ về Goal | Một phần | Một phần | qua module automation/webhook, không có route Goal riêng |
+| Tạo công việc từ KR | `krs/{kid}/tasks` (liên kết Wework) | Có | **Proxy** | proxy |
+| Đánh giá mục tiêu | `{gid}/review` | Có | **Proxy** | proxy |
+| Phân quyền xem (viewers) | `{gid}/viewers` | Có | **Proxy** | proxy |
+| Bảng xếp hạng (scoreboard) | `/scoreboard` | Có | **Proxy** | proxy (khai báo trong main.rs) |
+| Nhập/Xuất Excel | `/export`, `/import` (+template) | Có | **Proxy** | proxy (khai báo trong main.rs) |
+| Metric & công thức | Thiết lập metric, nhóm metric, công thức metric | Một phần | **Proxy** | cấu hình qua `ext/config` → proxy |
+| Liên kết chéo mục tiêu | Liên kết/gỡ liên kết mục tiêu | Thiếu | Thiếu | chưa thấy route riêng |
+
+**Hoàn thiện Rust ước lượng: ~60%** — native: chu kỳ, mục tiêu, KR, checkin thủ công. Thiếu chính (proxy Node): scoreboard, nhập/xuất Excel, tạo việc từ KR, đánh giá mục tiêu, phân quyền xem, khóa cây mục tiêu, cấu hình metric (ext/config).
+
+---
+
+## kpi (Base Review — áp dụng quy chế KPI nội bộ BQLDA)
+
+> Ghi chú: module KPI của CloneBase là hệ đánh giá theo **quy chế nội bộ** (tiêu chí/vi phạm/sản phẩm/quý/năm), KHÔNG phải bản sao 1:1 của Base Review. Một số tính năng "builder" của Base Review (survey, graph/đồ thị, performance model, nhóm index tổng quát) được thay bằng mô hình cố định theo quy chế.
+
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Chu kỳ đánh giá (periods) | Tạo/sửa/xóa chu kỳ, khóa/mở khóa, đồng bộ người dùng | Có | Có | `/periods` CRUD + `lock/unlock/sync-users` native |
+| Hồ sơ đánh giá (evaluations) | Chấm điểm (scores), nộp, duyệt, trả, chuyển tiếp, thu hồi, xóa | Có | Có | `/evaluations/{id}` + `scores/submit/approve/return/forward/revoke` native |
+| Tiêu chí / chỉ số | Cách tạo chỉ số, chủ đề, mẫu đánh giá (criteria) | Có | Có | phục vụ qua meta/scores native (criteria.js ↔ kpi) |
+| Khiếu nại (appeals) | Tạo & phản hồi khiếu nại | Có | Có | `evaluations/{id}/appeals`, `appeals/{aid}/respond` native |
+| Duyệt hàng loạt | bulk-approve | Có | Có | native |
+| Vi phạm (violations) | Danh mục, báo cáo, xác nhận, xuất PL2, đồng bộ, form-of | Có | Có | `/violations*` native toàn bộ |
+| Sản phẩm/đầu việc (products) | Catalog + sheets, items, submit/confirm/reopen, import-tasks | Có | Có (gần đủ) | chỉ `products/catalog/import` còn **Proxy** |
+| KPI quý (quarter) | Chốt/duyệt/mở lại, xuất, khiếu nại kết quả | Có | Có | `/quarter*` native |
+| KPI năm (annual) | Generate, tự đánh giá, review, duyệt/trả/thu hồi, recompute, xuất, bulk | Có | Có | `/annual*` native |
+| Ma trận (matrix) | Matrix + history + potential | Có | Có | native |
+| Peer review | `/peer/{periodId}`, chấm peer | Có | Có | native |
+| So sánh / Home / nhắc nhở | compare, home, reminders/run | Có | Có | native |
+| Base Review builder (survey, graph, model, nhóm index chung) | Surveys, đồ thị, performance model, nhóm index | Thiếu | Thiếu | thay bằng mô hình quy chế cố định |
+
+**Hoàn thiện Rust ước lượng: ~98%** — gần như port native toàn bộ (chỉ `products/catalog/import` proxy). "Thiếu" so với Base Review là các tính năng builder tổng quát (survey/graph/model) vốn không nằm trong phạm vi quy chế KPI của CloneBase.
+
+---
+
+### Tổng hợp % hoàn thiện Rust (native so với Node hiện có)
+
+| Module | % | Khoảng trống lớn nhất |
+|---|---|---|
+| tasks | ~95% | review-rating, Google Calendar, email reminder |
+| requests | ~75% | mẫu in/QR, eSign, tạo việc từ ĐX, Base Table field, load-base |
+| workflow | ~35% | sửa nhiệm vụ, checklist, link Request/Wework, eSign, lưu trữ, tags/followers, mẫu in, nhập Excel, báo cáo |
+| automation | ~90% | bộ kịch bản webhook liên-app dựng sẵn còn hẹp |
+| goals | ~60% | scoreboard, import/export, tạo việc từ KR, đánh giá, viewers, metric |
+| kpi | ~98% | chỉ còn products/catalog/import; thiếu builder Base Review (ngoài phạm vi) |
+
+
+---
+
+## [DOC] doi-chieu-base-C-office
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-C-office.md` - sua 2026-12-15 20:03
+
+# Đối chiếu tính năng — nhóm C: module kiểu "văn phòng" (news, chat, meetings, booking, drive, docs, tables)
+
+> Đối chiếu DANH SÁCH tính năng **Base.vn** (từ `base-assistant/references`: base-inside, base-message,
+> base-meeting, base-booking, base-drive, base-office + base-knowledge, base-table) với bản **Node**
+> (`server/modules/<m>`) và bản **Rust** (`platform-rust/.../src/<m>`). 15/12/2026.
+>
+> **Node**: Có / Một phần / Thiếu. **Rust**: **Native** (route Rust tự phục vụ) / **Proxy-Node** (route
+> rơi fallback `proxy_handler` hoặc khai `any(proxy_handler)` → Node phục vụ) / **Thiếu** (cả hai chưa có).
+> Mọi route Rust CHƯA khai trong module đã bật `is_ported` đều tự động Proxy-Node.
+
+## news → Base Inside + Base Knowledge (Node: index.js + inside.js + extra.js; Rust: news.rs)
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Bài viết | Tạo/sửa/xóa bài: thông báo, tin tức nội bộ, thảo luận, ý tưởng, cập nhật nhanh | Có | **Native** | `/api/news`, `/{id}` CRUD |
+| Bài viết | Ghim bài; đánh dấu quan trọng; đặt lịch hẹn lên bài (publish_at) | Có | **Native** | `/{id}/pin`, publish_at |
+| Chuyên mục | Nhóm nội dung / chuyên mục tin tức (categories) | Có | **Native** | `/categories` CRUD |
+| Tương tác | Thích (like); bình luận; đóng bình luận | Có | **Một phần (like native)** | like native; comment chung bảng `comments` → proxy |
+| Tương tác | Xác nhận đã đọc; danh sách đã đọc; nhắc đọc; lượt xem (viewers) | Có | **Proxy-Node** | `/{id}/confirm,reads,remind,viewers` chưa native |
+| Tương tác | Lưu (save) / đánh dấu sao (star) / theo dõi (follow) bài | Có | **Proxy-Node** | extra.js |
+| Kênh | Tạo kênh, thêm/xóa thành viên, rời kênh, mở/đóng kênh, quyền đăng/quản lý | Có | **Proxy-Node** | inside.js `/channels*` — Rust chưa port |
+| Bình chọn | Tạo poll, vote, đóng/mở lại, tắt thông báo, xuất kết quả | Có | **Proxy-Node** | inside.js + extra.js export |
+| Sự kiện | Sự kiện nội bộ, RSVP, danh sách tham dự, hủy, xuất | Có | **Proxy-Node** | inside.js `/{id}/event*` |
+| Kiểm duyệt | Hàng chờ duyệt, duyệt/kiểm duyệt nội dung theo kênh/phòng ban, lịch sử duyệt | Có | **Proxy-Node** | extra.js `/review*` |
+| Trang công ty | Giá trị cốt lõi, Thư ban lãnh đạo (CEO letter), Nguyên tắc làm việc, Chào đón | Có | **Proxy-Node** | extra.js `/pages/:key` |
+| Hỏi-đáp (Q&A) | Chủ đề hỏi-đáp, trả lời, vote câu trả lời, chấp thuận | Có | **Proxy-Node** | extra.js `/qa/*`, `/answers` |
+| Điểm/Xếp hạng | Point & Gold, bảng xếp hạng (leaderboard) | Có | **Proxy-Node** | extra.js `/points/me`, `/leaderboard` |
+| Kho tri thức | KB: chuyên mục, bài, phiên bản/khôi phục, tags, chuyển bài→KB (base-knowledge) | Có | **Proxy-Node** | extra.js `/kb/*` (tri thức nằm trong news) |
+| Thư viện | Upload/sửa/xóa/tải/reindex tài liệu thư viện | Có | **Proxy-Node** | extra.js `/library/*` |
+| Phân quyền | Quyền thao tác, quyền duyệt/tạo theo kênh & loại nội dung; settings | Có | **Proxy-Node** | extra.js `/roles`, `/settings` |
+| Báo cáo/Xuất | Báo cáo tổng quan + xuất Excel; xuất poll/attendees | Có | **Proxy-Node** | extra.js `/report*`, `/export` |
+| Thùng rác | Thùng rác + khôi phục/xóa vĩnh viễn | Có | **Native (bài)** | `/trash`,`/{id}/restore|purge` native; trash kênh/KB → proxy |
+
+**Hoàn thiện Rust ước lượng: ~25%** — mới native lõi bài viết + chuyên mục + like/đọc-rác; thiếu chính:
+kênh, bình chọn, sự kiện, kiểm duyệt, trang công ty, Q&A + điểm, kho tri thức/thư viện, phân quyền, báo cáo/xuất.
+
+## chat → Base Message (Node: routes.js + service.js + extra.js; Rust: chat.rs + chat/extra.rs)
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Nhóm/kênh | Tạo nhóm & kênh chat, chỉnh sửa, xóa, đóng nhóm | Có | **Native** | `/conversations` CRUD |
+| Nhắn tin trực tiếp | Chat 1-1 (direct) | Có | **Native** | `/direct` |
+| Thành viên | Thêm thành viên, rời nhóm, phân quyền Admin nhóm, xóa thành viên | Có | **Native** | `/members`, `/leave`, role, remove |
+| Tin nhắn | Gửi, sửa (trong hạn), thu hồi/xóa tin đã gửi, thả reaction | Có | **Native** | `/messages/{mid}` edit/recall/react |
+| Tin nhắn | Ghim tin; xem danh sách ghim | Có | **Native** | `/{mid}/pin`, `/pins` |
+| Chủ đề (topic) | Luồng/thread trong nhóm (thread + reply) | Một phần | **Native (thread)** | thread_root/reply = "chủ đề" gần đúng |
+| Chuyển tiếp | Chuyển tiếp tin nhắn sang nhóm/chủ đề khác | Có | **Native** | `/{mid}/forward` |
+| Lưu | Lưu tin nhắn, xem danh sách đã lưu | Có | **Native** | `/{mid}/save`, `/saved` |
+| Bình chọn | Tạo poll trong nhóm, vote, đóng poll | Có | **Native** | extra.rs `/polls`, `/vote`, `/poll-close` |
+| Công việc | Tạo công việc từ tin nhắn; liên kết đề xuất/task | Có | **Native** | extra.rs `/{mid}/task`, `/links` |
+| Thông báo | Tắt/bật thông báo nhóm (mute), ghim hội thoại (pin) | Có | **Native** | `/mute`, `/pin` |
+| Tài liệu | Xem tài liệu đã upload trong nhóm; tìm kiếm | Có | **Native** | `/files`, `/search` |
+| Đọc/chưa đọc | Đánh dấu đã đọc, lọc nhóm chưa đọc, unread summary | Có | **Native** | `/read`, `/unread` |
+| Webhook/Chatbot | Webhook vào nhóm (tạo chatbot từ app khác) | Có | **Native** | extra.rs `/webhooks`, `/hook/{hid}/{token}` |
+| Danh mục nhóm | Tạo danh mục quản lý nhóm/kênh | Thiếu | **Thiếu** | Base có, cả hai chưa làm |
+| Mời qua link/QR | Mời thành viên vào kênh qua link / QR code | Thiếu | **Thiếu** | Base có, cả hai chưa làm |
+| Gọi video | Video call cho nhóm | Thiếu | **Thiếu** | Base có, cả hai chưa làm |
+| Dark Mode | Chế độ tối | — | — | UI client, không thuộc backend |
+
+**Hoàn thiện Rust ước lượng: ~85%** (so phần backend đã làm ở Node, gần như native 100%) — thiếu so Base:
+danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rust đều chưa có).
+
+## meetings → Base Meeting (Node: routes.js + ext.js + series.js; Rust: meetings.rs + meetings/ext.rs)
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Cuộc họp | Tạo/sửa/xóa/hủy cuộc họp; danh sách, tuần, đếm | Có | **Native** | `/meetings` CRUD, `/week`, `/counts` |
+| Phòng họp | Danh mục phòng họp + lịch phòng; liên kết Booking | Có | **Native** | `/rooms*`, `/check` |
+| Mời họp | Mời thành viên; xác nhận tham dự (respond) | Có | **Native** | `/{id}/respond`, members trong create |
+| Mời khách | Mời khách ngoài (guests) + gửi thư mời | Có | **Native** | ext.rs `/{id}/guests`, `/guests/send`→proxy? xem ghi chú |
+| Điểm danh | Điểm danh, đi muộn, vắng có phép (phục vụ xếp loại) | Có | **Native** | `/{id}/attendance` |
+| Chương trình họp | Thêm/sửa/xóa mục chương trình + sắp xếp (agenda) | Có | **Native** | ext.rs `/agenda*` |
+| Chuẩn bị | Phân công chuẩn bị (prep) + đánh dấu hoàn thành | Có | **Native** | ext.rs `/prep*` |
+| Ghi chú | Ghi chú cá nhân & ghi chú chia sẻ (notes) | Có | **Native** | ext.rs `/my-note`, `/notes` |
+| Biên bản | Biên bản/minutes cuộc họp | Có | **Native** | `/{id}/minutes` |
+| Tổng hợp/Kết luận | Kết luận cuộc họp: submit/duyệt/trả/mở lại/gửi | Có | **Native** | ext.rs `/conclusion/*` |
+| Công việc | Tạo công việc từ cuộc họp / kết luận (assign task) | Có | **Native** | `/conclusions/{cid}/assign` |
+| Bình chọn | Poll trong cuộc họp, vote, đóng/mở lại, xuất | Có | **Native** | ext.rs `/polls*` (export → proxy) |
+| Họp lặp lại | Cuộc họp định kỳ / chuỗi (series) | Có | **Proxy-Node** | `/api/meetings/series` khai `any(proxy_handler)` |
+| Mẫu in | In cuộc họp theo mẫu (.docx template) | Có | **Proxy-Node** | `/api/meetings/templates`, `/{id}/docx` → Node |
+| Thống kê | Thống kê cuộc họp (stats) | Có | **Proxy-Node** | `/api/meetings/stats` → Node |
+| Email thông báo | Thiết lập email thông báo trong cuộc họp | Có | **Native** | cấu hình qua settings + notify |
+
+**Hoàn thiện Rust ước lượng: ~80%** — thiếu chính: họp lặp lại (series), mẫu in .docx, thống kê (đều proxy Node do cần lib docx/tổng hợp).
+
+## booking → Base Booking (Node: routes.js + ext.js; Rust: booking.rs)
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Tài nguyên | Tạo/sửa/xóa tài nguyên; nhật ký tài nguyên | Có | **Native** | `/resources*`, `/resources/{rid}/log` |
+| Đăng ký | Đăng ký tài nguyên; sửa; xem lịch; xung đột; đếm | Có | **Native** | `/bookings` CRUD, `/calendar`, `/conflicts` |
+| Duyệt | Duyệt/từ chối/hủy/trả tài nguyên; cập nhật log chuyến | Có | **Native** | `/{id}/approve|reject|cancel|return|log` |
+| Chế độ duyệt | Bật/tắt chế độ duyệt cho từng tài nguyên (rules) | Có | **Proxy-Node** | `/api/booking/rules` khai `any(proxy_handler)` |
+| Đặt định kỳ/lặp | Đặt lặp (ngày/tuần) + đặt nhiều tài nguyên 1 lần (batch) | Có | **Proxy-Node** | `/api/booking/bookings/batch` → Node; ext.js |
+| Nhóm lượt đặt | Xem/duyệt/hủy cả nhóm (group); đổi tài nguyên; nhận xe (pickup) | Có | **Proxy-Node** | ext.js `/group*`, `/change-resource`, `/pickup` rơi fallback |
+| Báo cáo | Báo cáo tổng quan sử dụng tài nguyên | Có | **Native** | `/report` |
+| Email thông báo | Email khi đăng ký/duyệt | Có | **Native** | qua notify |
+| Nhóm tài nguyên | Tạo & phân quyền nhóm tài nguyên | Thiếu | **Thiếu** | Base có; Node mới có tài nguyên đơn |
+| Trường tùy chỉnh | Trường tùy chỉnh theo mục đích sử dụng | Thiếu | **Thiếu** | Base có |
+| SLA người duyệt | Thời hạn SLA cho người duyệt booking | Thiếu | **Thiếu** | Base có |
+| Theo dõi | Phân quyền người theo dõi tài nguyên | Một phần | **Proxy/Thiếu** | participants có; follower riêng chưa rõ |
+| Xuất dữ liệu | Xuất Excel đơn đăng ký | Thiếu | **Thiếu** | Base có |
+| Tạo việc Wework | Tạo công việc từ Booking | Thiếu | **Thiếu** | Base có |
+
+**Hoàn thiện Rust ước lượng: ~55%** — native lõi đăng ký/duyệt/báo cáo; thiếu chính: rules/chế độ duyệt,
+đặt định kỳ + batch, nhóm lượt/đổi tài nguyên/nhận xe (proxy); nhóm tài nguyên, trường tùy chỉnh, SLA, xuất Excel, tạo việc Wework (cả Base-gap).
+
+## drive → Base Drive (Node: index.js + extra.js; Rust: drive.rs)
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Drive/Không gian | Tạo/sửa/xóa Drive (spaces), cây thư mục, danh sách | Có | **Native** | `/spaces`, `/tree`, `/list` |
+| Thư mục | Tạo thư mục mới, sửa | Có | **Native** | `/folders*` |
+| Tệp | Tải tệp lên, đổi tên, chuyển vào thư mục (move) | Có | **Native** | `/files*`, `/move` |
+| Phân quyền | Phân quyền truy cập/upload (shares) | Có | **Native** | `/shares*` |
+| Tìm kiếm | Tìm kiếm tệp/thư mục; targets; thống kê | Có | **Native** | `/search`, `/targets`, `/stats` |
+| Thùng rác | Trash / khôi phục / xóa vĩnh viễn (purge) | Có | **Native** | `/trash`, `/restore`, `/purge` |
+| Phiên bản tệp | Tải phiên bản mới, khôi phục phiên bản | Có | **Native** | `/files/{id}/versions*` |
+| Soạn thảo | Tài liệu soạn thảo (docs): tạo, sửa nội dung, phiên bản, khóa mềm, xuất .docx | Có | **Native** | `/docs*` (export .docx native) |
+| Sửa văn bản thô | Sửa trực tiếp .txt/.md/.csv (text) | Có | **Native** | `/files/{id}/text`, `/docs/{id}/text` |
+| Hạn mức | Quota dung lượng theo người/phòng | Có | **Native** | `/quota`, `/quotas*` |
+| Yêu thích/Sao chép | Đánh dấu yêu thích; sao chép tệp/thư mục | Có | **Native** | `/favorites`, `/copy` |
+
+**Hoàn thiện Rust ước lượng: ~95%** — gần như native toàn bộ (kể cả xuất .docx & khóa mềm). Base Drive vốn nhỏ (6 bài); không còn khoảng trống đáng kể.
+
+## docs → Base Office (+ Base Knowledge) (Node: docs/*; Rust: docs.rs + docs/*)
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Văn bản đến | Tạo/sửa/xóa VB đến, chuyển/chỉ đạo/ý kiến/hoàn thành/lưu | Có | **Native** | incoming.rs đầy đủ vòng đời |
+| Văn bản đi | Tạo/sửa/xóa VB đi, trình/duyệt/ký/cấp số/ban hành | Có | **Native** | outgoing.rs |
+| Văn bản nội bộ/TB | Tạo VB nội bộ & thông báo, sổ, ban hành, xác nhận đọc | Có | **Native** | internal.rs + `/books` |
+| Mã & sổ văn bản | Cài mã văn bản, bộ đếm, sổ văn bản, reset năm mới | Có | **Native** | numbers.rs `/numbers*` |
+| Loại/thư mục | Loại văn bản, cây thư mục + phân quyền tạo | Có | **Native** | qua options/ext |
+| Trường tùy chỉnh | Trường dữ liệu tùy chỉnh theo loại văn bản | Có | **Native** | ext.rs `/custom-fields`, `/custom` |
+| Tags/Nhãn | Nhãn & nhóm nội dung | Có | **Native** | ext.rs `/tags*` |
+| Liên kết/phiên bản | Phiên bản cha & liên kết văn bản | Có | **Native** | ext.rs `/links*` |
+| Kho lưu trữ | Thiết lập kho lưu trữ, hồ sơ lưu trữ, mượn/trả | Có | **Native** | archive.rs `/archive*` |
+| Sổ & báo cáo | Sổ đăng ký đến/đi/theo dõi, thống kê, settings | Có | **Native** | reports.rs `/registers*`, `/stats` |
+| In theo mẫu | In văn bản theo mẫu .docx + mẫu in CRUD + QR | Có | **Proxy-Node** | routes-print.js — không có print.rs |
+| Upload hàng loạt | Nhập/upload văn bản hàng loạt từ Excel | Có | **Proxy-Node** | routes-import.js — không có import.rs |
+| Gửi email ngoài | Gửi văn bản tới email ngoài hệ thống + danh bạ (contacts) | Có | **Proxy-Node** | routes-send.js — không có send.rs |
+| Meta/SLA | `/meta`; SLA người duyệt; duyệt lần lượt | Có | **Một phần** | `/meta` → proxy; SLA/duyệt trong vòng đời native |
+| Kho tri thức (wiki) | base-knowledge: kho tri thức, thư mục, duyệt tài liệu | Có | **Proxy-Node** | tri thức hiện thuộc **module news** (news_kb), không ở docs |
+
+**Hoàn thiện Rust ước lượng: ~75%** — lõi công văn (đến/đi/nội bộ/số/kho/liên kết/báo cáo) đã native; thiếu
+chính: in theo mẫu .docx, upload hàng loạt, gửi email ngoài, `/meta` (proxy). Kho tri thức nằm ở module news.
+
+## tables → Base Table (Node: routes.js + service.js + publicforms.js; Rust: tables_http.rs + tables_svc.rs + tables_formula.rs)
+| Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Bảng | Tạo/sửa/xóa bảng mới; danh sách; meta | Có | **Native** | `/tables` CRUD, `/meta` |
+| Cột | Tạo cột, sửa/đổi vị trí/xóa cột (reorder) | Có | **Native** | `/columns*`, `/reorder` |
+| Công thức | Trường công thức + kiểm tra công thức | Có | **Native** | `/formula/check`, tables_formula.rs |
+| Bản ghi | Nhập/sửa/xóa dữ liệu bản ghi, xóa hàng loạt | Có | **Native** | `/records*`, `/bulk-delete` |
+| Thùng rác | Khôi phục/xóa vĩnh viễn bản ghi, dọn rác | Có | **Native** | `/restore`, `/purge`, `/trash/empty` |
+| Chế độ xem | Views (bộ lọc/hiển thị) CRUD | Có | **Native** | `/views*` |
+| Phân quyền | Thành viên bảng + vai trò (members) | Có | **Native** | `/members` |
+| Biểu mẫu | Form thu thập + token công khai | Có | **Native** | `/forms*`, `/forms/{fid}/token` |
+| From Base Table | Trường tham chiếu dùng ở Request/Workflow | Có | **Native** | options + link trong requests/workflow |
+| Nhập Excel | Nhập dữ liệu từ Excel: parse + commit | Có | **Một phần** | `/import` (commit) native; `/import/parse` → **Proxy-Node** |
+| Xuất Excel | Xuất dữ liệu ra Excel | Có | **Proxy-Node** | `/export` khai `any(proxy_handler)` (cần lib xlsx) |
+| Cấu hình | settings (ghi) | Có | **Một phần** | GET native; PUT → **Proxy-Node** |
+| Form công khai | Trang nộp form công khai + chống spam (publicforms) | Có | **Proxy-Node** | `/api/public/...` do Node giữ (rate-limit/secret) |
+
+**Hoàn thiện Rust ước lượng: ~85%** — gần đủ native (bảng/cột/bản ghi/view/form/công thức); thiếu chính:
+parse Excel + xuất Excel, PUT settings, trang form công khai (đều proxy Node).
+
+
+---
+
+## [DOC] doi-chieu-base-D-nentang
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-D-nentang.md` - sua 2026-12-15 20:02
+
+# Đối chiếu tính năng Base.vn — Node vs Rust (nền tảng D)
+
+> Phạm vi: 9 module `recruit, onboarding, training, esign, assets, admin, delegation, portal, dashboard`.
+> Nguồn chuẩn Base: `help.base.vn` (skill base-assistant, INDEX.md + file module). Với module Base không có app tương ứng (training/dashboard/delegation một phần), lấy **chuẩn = tính năng Node đang có**.
+> Node = `server/modules/<m>/` · Rust = `platform-rust/crates/platform-web/src/<m>.rs` (+ thư mục con).
+> Quy ước: Node = **Có / Một phần / Thiếu** · Rust = **Có (native) / Proxy-Node / Thiếu**. Route Rust trỏ `proxy_handler` = chưa viết lại, đẩy sang Node.
+
+---
+
+## recruit
+
+Ánh xạ Base: **base-e-hiring** (88 bài). Lưu ý: CloneBase recruit KHÔNG sao chép mô hình tuyển dụng doanh nghiệp của E-Hiring (job board/talent pool/jobsite/parse CV) mà là **tuyển dụng công chức–viên chức** (kế hoạch–định biên, đề xuất, hội đồng, vòng thi/chấm điểm, công bố). Rust port gần như 1:1 với Node.
+
+| Nhóm | Tính năng (Base E-Hiring) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Kế hoạch | Định biên / Kế hoạch tuyển dụng, chốt định biên | Có | Có (native) | `plans` + items + submit/approve/reject/export |
+| Đề xuất | Đề xuất tuyển dụng (nhu cầu), duyệt, chuyển sang kế hoạch | Có | Có (native) | `requests` + approve/reject/to-plan |
+| Chiến dịch | Tạo/sửa/xóa chiến dịch (≈ tin tuyển dụng), trạng thái, vị trí | Có | Có (native) | `campaigns`, positions, status |
+| Hội đồng | Hội đồng tuyển dụng (chấm điểm) | Có | Có (native) | Base E-Hiring không có; mô hình công chức |
+| Vòng/Giai đoạn | Vòng thi (rounds), tiêu chí đánh giá từng vòng, tổng hợp, chuyển vòng | Có | Có (native) | ≈ Quy trình + Tiêu chí đánh giá của Base |
+| Ứng viên | Thêm/sửa/xóa, chuyển vòng (move), loại (reject), khôi phục | Có | Có (native) | reject = lý do từ chối (reasons) |
+| Nhập liệu | Import ứng viên từ Excel + mẫu import | Có | Có (native) | `import` + import-template |
+| Chấm điểm | Phiếu chấm (sheet) theo tiêu chí, mở lại điểm, điểm của tôi | Có | Có (native) | ≈ Form đánh giá ứng viên |
+| Lịch PV | Lịch phỏng vấn, mời ứng viên, báo hội đồng | Có | Có (native) | schedules + invite + notify-council |
+| Kết quả | Finalize, công bố (announce), quyết định (decide) | Có | Có (native) | announce = gửi email kết quả |
+| Liên thông | Chuyển ứng viên trúng tuyển → Onboard | Có | Có (native) | transfer + onboarding-templates |
+| Email | Cấu hình/gửi email ứng viên (mail_configured) | Một phần | Có (native) | Không có trình soạn mẫu email tự động như Base |
+| Báo cáo | Báo cáo tuyển dụng | Có | Có (native) | `reports` |
+| Bảo mật dữ liệu | Lưu giữ/ẩn danh hồ sơ (retention/anonymize) | Có | Có (native) | ngoài Base — tuân thủ PII |
+| (Base-only) | Talent pool, Jobsite (TopCV/VNW/ITviec), parse CV, AI chấm CV, Zalo OA, Referral, Blacklist, Mẫu email tự động | Thiếu | Thiếu | Không thuộc nghiệp vụ công chức — bỏ qua có chủ đích |
+
+**Hoàn thiện Rust ước lượng: 99%** — thiếu chính: không có (ngang bằng Node, các tính năng E-Hiring doanh nghiệp cố ý không làm).
+
+---
+
+## onboarding
+
+Ánh xạ Base: **base-onboard** (15 bài). Rust port đầy đủ, không có route proxy.
+
+| Nhóm | Tính năng (Base Onboard) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Quy trình mẫu | Tạo/sửa/xóa/nhân bản quy trình onboard (template) | Có | Có (native) | templates + copy |
+| Đầu mục mẫu | Thêm/sửa/xóa đầu mục, sắp xếp (reorder), xem trước | Có | Có (native) | template-items + reorder + preview |
+| Trường tùy chỉnh | Trường tùy chỉnh trong quy trình (form_fields) | Có | Có (native) | item form_fields |
+| Hồ sơ onboard | Tạo tiến trình cho nhân viên mới, hủy | Có | Có (native) | processes + cancel |
+| Thực thi đầu mục | Done / Skip / Reopen / Start / Ack, thêm đầu mục rời | Có | Có (native) | items/{iid}/* |
+| Thư mời hội nhập | Nhân viên điền form hội nhập (item form GET/POST) | Có | Có (native) | gắn hrm_change_requests |
+| Đồng bộ HRM | Gắn task Wework + đồng bộ hồ sơ sang HRM | Có | Có (native) | apply_task_status, change_request |
+| Thử việc | Nhắc/chạy hết thử việc (probation) | Có | Có (native) | settings + probation/run |
+| Phân quyền | Admin app onboard (manageOnly) | Có | Có (native) | MANAGE perm |
+| Nhập Excel | Thêm hồ sơ onboard bằng Excel | Một phần | Một phần | import rời chưa đầy đủ như Base |
+
+**Hoàn thiện Rust ước lượng: 98%** — thiếu chính: nhập Excel hàng loạt hồ sơ (như Node).
+
+---
+
+## training
+
+Ánh xạ Base: **base-test** (9 bài — chỉ đánh giá/bài test). **Base KHÔNG có app Training (đào tạo/khóa học/chứng nhận) riêng → chuẩn = tính năng Node.** Rust gần đầy đủ; một số xuất bản/PDF còn đẩy proxy.
+
+| Nhóm | Tính năng (chuẩn Node; Base Test cho phần quiz) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Kế hoạch đào tạo | Kế hoạch + đầu mục, submit/duyệt/từ chối, tạo khóa từ đầu mục | Có | Có (native) | plans + items + item→course |
+| Khóa học | Tạo/sửa/xóa khóa, người chấm (graders) | Có | Có (native) | courses + graders |
+| Bài học | Thêm/sửa/xóa bài học, sắp xếp, đính file | Có | Có (native) | lessons + reorder |
+| Bài test (Base Test) | Quiz, ngân hàng câu hỏi, random đề, chấm | Có | Có (native) | quizzes + questions |
+| Ghi danh | Ghi danh, tự ghi danh, nhắc, đồng bộ HRM | Có | Có (native) | enroll/self-enroll/remind/hrm-sync |
+| Học tập | Học bài (learn), đánh dấu hoàn thành, xác nhận (ack) | Có | Có (native) | learn/{id}/* |
+| Làm bài | Start/lưu đáp án/nộp attempt, chấm (grade), hàng đợi chấm | Có | Có (native) | attempts/* + grading |
+| Chứng nhận | Mẫu chứng nhận + cấp (certificate), số chứng nhận | Có | Proxy-Node | render PDF chứng nhận đẩy proxy |
+| Xuất bản | Xuất kế hoạch (export), báo cáo | Một phần | Proxy-Node | 1 số nhánh export/report trỏ proxy_handler |
+| Báo cáo | Thống kê đào tạo | Có | Có (native) | reports (native), vài nhánh xuất proxy |
+
+**Hoàn thiện Rust ước lượng: 90%** — thiếu chính: render PDF chứng nhận và một vài nhánh xuất bản (còn proxy sang Node).
+
+---
+
+## esign
+
+Ánh xạ Base: **base-sign** (24 bài). Rust port **máy trạng thái** nhưng `pdf.js` + `sla.js` CHƯA port; **ký chỉ COPY nguyên byte tệp cũ, chưa đóng dấu chữ ký vào PDF**. Không có route fallback → các endpoint thiếu sẽ 404.
+
+| Nhóm | Tính năng (Base Sign) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Danh sách/phiếu | Danh sách, theo nguồn (by-source), đếm, chi tiết | Có | Có (native) | list/by-source/counts/{id} |
+| Tạo trình ký | Tạo văn bản trình ký từ file nguồn | Có | Có (native) | source-files + create |
+| Luồng ký | Ký (sign), duyệt, từ chối, hủy (void), hoàn tất (finalize) | Có | Có (native) | máy trạng thái lượt/lock OK |
+| Đóng dấu PDF | Chèn chữ ký + QR vào PDF, trang ký | Có | **Thiếu** | Rust copy byte, chưa stamp (pdf.js chưa port) |
+| Chữ ký cá nhân | Tạo/sửa/xóa chữ ký (ảnh/vẽ), mẫu | Có | Có (native) | signatures CRUD |
+| Giao diện ký | Tùy biến appearance cá nhân (/appearance/me) | Có | **Thiếu** | endpoint chưa có |
+| Đánh số VB | Bước cấp số văn bản (/:id/number) | Có | **Thiếu** | numberStep chưa port |
+| Ký hàng loạt | batch-sign | Có | **Thiếu** | chưa port |
+| Người theo dõi | Thêm/sửa watchers, người xác nhận trước ký | Có | Có (native) | watchers PUT |
+| SLA | Thời hạn ký/xác nhận, nhắc, quá hạn | Có | **Thiếu** | sla.js + /sla/run chưa port (cần scheduler) |
+| Nhắc | Nhắc người ký (/:id/remind) | Có | Có (native) | remind |
+| Xác thực | Verify file / verify theo mã QR | Có | Có (native) | verify + verify/{code} |
+| Hồ sơ ký | Bản ghi tiến trình + record.pdf | Có | **Thiếu** | /:id/record, /:id/record.pdf chưa có |
+| Nhà cung cấp CKS | FPT-CA, VNPT SmartCA, Viettel, HSM Mắt Bão | Thiếu | Thiếu | chỉ "chữ ký nội bộ" (Node cũng không tích hợp CA thật) |
+| Báo cáo | Báo cáo ký | Có | Có (native) | report |
+
+**Hoàn thiện Rust ước lượng: 58%** — thiếu chính: đóng dấu chữ ký/QR vào PDF (pdf.js), bản ghi record.pdf, cấp số (number), ký hàng loạt, SLA nhắc/quá hạn, tùy biến appearance cá nhân.
+
+---
+
+## assets
+
+Ánh xạ Base: **base-asset** (39 bài). Rust port rất đầy đủ; chỉ nhập Excel + ghi settings đẩy proxy.
+
+| Nhóm | Tính năng (Base Asset 2) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Danh mục | Loại tài sản, địa điểm, nguồn/nhà cung cấp (CRUD) | Có | Có (native) | categories/locations/sources |
+| Tài sản | Tạo/sửa/xóa/nhân bản, tìm kiếm & lọc, chi tiết | Có | Có (native) | assets CRUD + lookup |
+| Trạng thái | Thiết lập/đổi trạng thái tài sản | Có | Có (native) | {id}/status |
+| QR | Tải QR tài sản, nhãn in hàng loạt | Có | Có (native) | {id}/qr + labels |
+| Khấu hao | Khấu hao, sổ TSCĐ, chốt/mở năm khấu hao | Có | Có (native) | depreciation + runs + close/reopen |
+| Giao dịch | Điều chuyển/giao–nhận (moves): tạo, duyệt/xác nhận, từ chối, hủy, hoàn tất | Có | Có (native) | moves/* đầy đủ |
+| Kiểm kê | Tạo kiểm kê, quét QR, phát sinh thừa, đóng/mở, đầu mục | Có | Có (native) | audits/* đầy đủ |
+| Báo cáo | Tổng hợp, sổ TSCĐ, công cụ–dụng cụ, biến động | Có | Có (native) | reports/* |
+| Nhập Excel | Nhập tài sản từ Excel + mẫu | Có | Proxy-Node | `/assets/import` → proxy |
+| Cấu hình | Ghi cài đặt (settings PUT), mẫu in | Một phần | Proxy-Node | settings GET native, PUT proxy |
+| (Base-only) | Linh kiện/tồn kho (nhập/xuất/thanh lý), bảo dưỡng, hành động tùy chỉnh, đề xuất mua | Thiếu | Thiếu | Node cũng không có — ngoài phạm vi |
+
+**Hoàn thiện Rust ước lượng: 92%** — thiếu chính: nhập Excel tài sản và ghi cài đặt (còn proxy); không có module linh kiện/tồn kho & bảo dưỡng (Node cũng không).
+
+---
+
+## admin
+
+Ánh xạ Base: **base-account** (38 bài — tài khoản/phân quyền/nhóm) + nghiệp vụ nền tảng (API/webhook, backup...). Rust port **một phần lớn**: nhiều route còn `fallback(proxy)` và catch-all `/api/admin/{*rest}` → proxy.
+
+| Nhóm | Tính năng (Base Account + nền tảng) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Tài khoản | Tạo/sửa/xóa, nhập Excel, thao tác hàng loạt (bulk) | Có | Có (native) | users + import + bulk |
+| Mật khẩu | Đặt lại mật khẩu | Có | Có (native) | reset-password |
+| Vô hiệu hóa | Khóa/mở trạng thái tài khoản | Có | Có (native) | {id}/status |
+| 2 lớp | Đặt lại 2FA | Có | Có (native) | reset-2fa |
+| Phân quyền | Vai trò (roles) CRUD, danh sách quyền | Có | Một phần | list/create native; update/delete → Proxy-Node |
+| Phòng ban | Phòng ban CRUD (≈ thiết kế tổ chức) | Có | Một phần | create native; list/update/delete → Proxy-Node |
+| Vị trí/Chức danh | Chức danh/vị trí CRUD | Có | Một phần | create native; update/delete → Proxy-Node |
+| Cài đặt chung | Thông tin tổ chức, logo | Có | Một phần | settings GET native; PUT + logo → Proxy-Node |
+| Nghỉ lễ | Ngày nghỉ lễ CRUD + bulk + copy | Có | Có (native) | holidays/* |
+| Nhật ký | Nhật ký hệ thống (audit), lịch sử đăng nhập | Có | Có (native) | audit + login-history |
+| Phiên | Danh sách/thu hồi phiên đăng nhập | Có | Có (native) | sessions |
+| Email hệ thống | Cấu hình SMTP, gửi thử, gửi lại | Có | Proxy-Node | /mail* qua catch-all → proxy |
+| Sao lưu | Backup list/tạo/tải/xóa/khôi phục | Có | Proxy-Node | /backups* → proxy |
+| API/Webhook | Service account, API token + log, webhook CRUD/test/deliveries | Có | Proxy-Node | platform.js → catch-all proxy |
+| Bàn giao | Bàn giao công việc người cũ→mới (handover) | Có | Proxy-Node | /handover* → proxy |
+| Sử dụng | Thống kê dung lượng/usage + export | Có | Proxy-Node | /usage* → proxy |
+
+**Hoàn thiện Rust ước lượng: 45%** — thiếu chính (đang proxy): email hệ thống, backup, API token & webhook, service account, handover, usage, logo, ghi settings, sửa/xóa role–phòng ban–chức danh.
+
+---
+
+## delegation
+
+Ánh xạ Base: **ủy quyền** — Base KHÔNG có app Ủy quyền riêng (rải trong Account/HRM/Request/Timeoff). **Chuẩn = tính năng Node.** Rust port đầy đủ.
+
+| Nhóm | Tính năng (chuẩn Node) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Danh sách | Danh sách ủy quyền, lọc | Có | Có (native) | `GET /api/delegation` |
+| Hiệu lực | Ủy quyền đang hiệu lực của tôi (current) | Có | Có (native) | /current |
+| Tạo | Tạo ủy quyền (người ủy quyền/được ủy quyền, phạm vi, thời hạn) | Có | Có (native) | POST + validate |
+| Chi tiết | Xem chi tiết | Có | Có (native) | /{id} |
+| Hủy | Hủy ủy quyền | Có | Có (native) | /{id}/cancel |
+| Meta | Meta (danh mục phạm vi) | Có | Có (native) | /meta |
+
+**Hoàn thiện Rust ước lượng: 95%** — thiếu chính: không (ngang Node; có nhánh guard trỏ proxy khi bảng chưa sẵn).
+
+---
+
+## portal
+
+Ánh xạ Base: **base-xspace** (Workplace/cổng ứng dụng, 19 bài) — Base Xspace thiên về workspace/calendar/dashboard. CloneBase portal mỏng hơn (trang chủ nhân viên + lịch cá nhân) → **phần lớn theo Node.** Rust port đầy đủ 1:1.
+
+| Nhóm | Tính năng (Base Xspace / chuẩn Node) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Trang chủ | Cổng cá nhân (thông tin, hợp đồng, lương, nhắc việc) | Có | Có (native) | `GET /api/portal` + fallbacks |
+| Lịch | Lịch cá nhân (calendar JSON) | Có | Có (native) | /calendar |
+| Xuất lịch | Xuất iCal (.ics) | Có | Có (native) | /calendar.ics |
+| Token iCal | Tạo/xem/thu hồi token iCal | Có | Có (native) | /ical-token GET/POST/DELETE |
+| Feed công khai | Feed iCal theo token (public) | Có | Có (native) | /api/public/portal/ical/{token} |
+| (Xspace-only) | Ghim ứng dụng, ghi chú, tài liệu, XCalendar/XMessage/XDashboard | Thiếu | Thiếu | Node không làm — nằm ở các module khác |
+
+**Hoàn thiện Rust ước lượng: 95%** — thiếu chính: không (ngang Node; tính năng Xspace nâng cao không thuộc phạm vi portal).
+
+---
+
+## dashboard
+
+Ánh xạ Base: **Base KHÔNG có app Dashboard riêng** (bảng điều khiển rải rác ở từng app / XDashboard của Xspace). **Chuẩn = tính năng Node/mockup.** Rust port đầy đủ 1:1.
+
+| Nhóm | Tính năng (chuẩn Node) | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Bảng tổng | Dashboard chính (theo quyền) | Có | Có (native) | `GET /api/dashboard` |
+| Widget | Danh mục widget (personal/toàn hệ thống) | Có | Có (native) | /widgets |
+| Bảng tùy chỉnh | Tạo/sửa/xóa/xem board | Có | Có (native) | /boards + /boards/{id} |
+| Dữ liệu | Lấy dữ liệu board (board data) | Có | Có (native) | /boards/{id}/data |
+
+**Hoàn thiện Rust ước lượng: 95%** — thiếu chính: không (ngang Node; chưa có thêm loại widget/nhúng Power BI/Pipedrive như XDashboard).
+
+---
+
+## Tổng hợp mức hoàn thiện Rust (native so với Node)
+
+| Module | % native | Khoảng trống lớn nhất |
+|---|---|---|
+| recruit | 99% | — (ngang Node) |
+| onboarding | 98% | nhập Excel hồ sơ |
+| training | 90% | PDF chứng nhận, vài nhánh export (proxy) |
+| esign | 58% | đóng dấu PDF, record.pdf, cấp số, batch-sign, SLA, appearance |
+| assets | 92% | nhập Excel, ghi settings (proxy) |
+| admin | 45% | mail, backup, API token/webhook, handover, usage, settings-write, sửa/xóa role–phòng ban (proxy) |
+| delegation | 95% | — (ngang Node) |
+| portal | 95% | — (ngang Node) |
+| dashboard | 95% | — (ngang Node) |
+
+*Lưu ý: % là mức Rust đã port native so với tập tính năng Node hiện có, KHÔNG phải so với toàn bộ Base.vn. Các app Base doanh nghiệp (talent pool, jobsite, linh kiện/tồn kho, CA chữ ký số thật...) cố ý không nằm trong phạm vi khối nhà nước.*
+
+
+---
+
+## [DOC] doi-chieu-base-E-rieng
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-E-rieng.md` - sua 2026-12-15 19:59
+
+# Đối chiếu tính năng — nhóm E: module RIÊNG của Ban QLDA (citizen/gpmb/ipm)
+
+> 3 module này **KHÔNG có bản Base** để so. Chuẩn "hoàn thiện" = **đủ endpoint Node + đúng nghiệp vụ**
+> của Ban (Tiếp công dân, Giải phóng mặt bằng, Quản lý dự án đầu tư). Dò từ route Node + đối chiếu Rust
+> (native vs còn proxy sang Node). 15/12/2026.
+
+## citizen — Tiếp công dân & Đơn thư (Node 48 route)
+| Nhóm | Tính năng | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Lịch tiếp CD | schedules CRUD + generate | Có | **Native** | |
+| Tiếp công dân | receptions CRUD, tạo đơn từ lượt tiếp | Có | **Native** | |
+| Đơn thư | petitions CRUD, action, assign, deliveries, followups, check-duplicates | Có | **Native** | lõi đã native |
+| Báo cáo/TK | reports, overview, deadline-preview | Có | **Native** | |
+| Cấu hình | GET /config | Có | **Native** | |
+| Nhắc hạn | jobs/deadlines (chạy tay) | Có | **Native** | scheduler tự động 07:30 còn Node |
+| **Tệp đính kèm** | POST /:kind/:xid/files, DELETE /files | Có | **Proxy-Node** | cần lib tệp |
+| **Mẫu .docx** | templates CRUD/download/vars, docdata, docx/:kind | Có | **Proxy-Node** | cần lib docx |
+| **Xuất Excel/CSV** | petitions/receptions/reports/export | Có | **Proxy-Node** | cần lib xlsx |
+| **Tra cứu công khai** | /lookup, /tra-cuu.js, /projects | Có | **Proxy-Node** | Node giữ cache settings |
+| **Cấu hình (ghi)** | PUT /config | Có | **Proxy-Node** | tránh lệch cache Node |
+| **Phiếu quy trình** | petitions/:id/workflow | Có | **Proxy-Node** | Rust kiểm quyền, Node tạo phiếu |
+
+**Hoàn thiện Rust ước lượng: ~85%** — thiếu chính: tệp đính kèm, mẫu .docx, xuất Excel/CSV, tra cứu công khai, PUT config, phiếu quy trình.
+
+## gpmb — Bồi thường, Giải phóng mặt bằng (Node 22 route)
+| Nhóm | Tính năng | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Hồ sơ | cases CRUD, plan, steps/:key, workflow | Có | **Native** | gating PII chặt hơn Node |
+| Chi trả | payments POST/DELETE | Có | **Native** | khóa tuần tự, ≤ phương án |
+| Tệp | cases/:id/files POST/DELETE | Có | **Native** | chặn xóa tệp đang trình ký |
+| Báo cáo | report | Có | **Native** | gating số tiền theo quyền finance |
+| Cấu hình | settings, catalogs, options | Có | **Native** | |
+| Danh mục | meta | Có | **Native** | |
+| **Nhập Excel** | import/template, import/preview, import/commit | Có | **Proxy-Node** | cần lib đọc xlsx |
+| **Báo cáo xlsx** | report?format=xlsx | Có | **Proxy-Node** | kiểm quyền ở Rust rồi chuyển |
+| **wf-jobs** | /wf-jobs | Có | **Proxy-Node** | tác vụ nền workflow |
+
+**Hoàn thiện Rust ước lượng: ~88%** — thiếu chính: nhập hồ sơ từ Excel, xuất .xlsx báo cáo, wf-jobs.
+
+## ipm — Quản lý dự án đầu tư (Node 63 route)
+| Nhóm | Tính năng | Node | Rust | Ghi chú |
+|---|---|---|---|---|
+| Dự án | projects CRUD, legal (+template), progress, decisions, milestones | Có | **Native** | |
+| Nhà thầu | contractors CRUD + reviews | Có | **Native** | |
+| Gói thầu | packages CRUD + result | Có | **Native** | |
+| Hợp đồng | contracts CRUD + amendments + guarantees | Có | **Native** | gating số tiền |
+| Giải ngân | disbursements CRUD | Có | **Native** | |
+| Kế hoạch vốn | capital/plans CRUD + summary | Có | **Native** | |
+| Báo cáo | reports catalog/disbursement/monitoring, notes, monitor-columns | Có | **Native** | |
+| Nhắc hạn | reminders/run (chạy tay) | Có | **Native** | scheduler tự động còn Node |
+| Cấu hình | settings, catalogs, options | Có | **Native** | |
+| **Xuất .xlsx** | báo cáo dạng xlsx | Có | **Proxy-Node** | cần lib xlsx |
+| **Tổng hợp/bàn giao** | summary, search toàn cục, handover khi nghỉ việc | Có | **Node** | hook nền Node |
+| Thống kê gpmb | out.gpmb (đọc bảng gpmb_*) | Có | **Native (SQL)** | khóa bước mặc định |
+
+**Hoàn thiện Rust ước lượng: ~90%** — thiếu chính: xuất .xlsx, scheduler tự động + summary/handover (hook nền), tìm kiếm tổng hợp.
+
+---
+### Tổng nhóm E
+3 module riêng đều **lõi nghiệp vụ đã native** (~85–90%). Khoảng trống chung = **xuất/nhập file (xlsx/docx), tệp đính kèm, tra cứu công khai, tác vụ nền (scheduler/handover)** — cùng nhóm nợ với các module Base khác (cần lib xlsx/docx + cầu scheduler). Không có "tính năng Base" nào thiếu vì đây là module đặc thù của Ban.
+
+
+---
+
+## [DOC] DOI-CHIEU-TINH-NANG-BASE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\DOI-CHIEU-TINH-NANG-BASE.md` - sua 2026-12-15 20:05
+
+# 📊 ĐỐI CHIẾU TÍNH NĂNG 29 MODULE — Rust vs Node vs Base.vn (15/12/2026)
+
+> Thước đo "hoàn thiện như Base" cho WAVE 8+. Dò từ **help.base.vn** (skill base-assistant, 1270 bài/45 app)
+> + đếm route Node + đếm route Rust. Chi tiết từng module ở `doi-chieu-base-{A,B,C,D,E}-*.md`.
+> **% = mức Rust đã native so với Node** (tập tính năng cơ quan đã chọn làm). Trung bình ≈ **81%**.
+>
+> ⚠️ **"Như Base" KHÔNG = 100% mọi tính năng Base.** Nhiều thứ Base có là **cố ý bỏ** (OOS) cho cơ quan
+> nhà nước: CA chữ ký số thật (FPT/VNPT), máy chấm công/Wifi/Face, jobsite+AI tuyển dụng, Base Review
+> survey builder, bảo hiểm/phúc lợi, Google Calendar, video call. Chuẩn thực tế = **đủ 100% những gì Node
+> đã làm (phạm vi cơ quan) + vài tính năng Base/Lark đáng thêm**. Node là bản đặc tả "Base" của dự án.
+
+## Bảng tổng (xếp từ THẤP → CAO = thứ tự ưu tiên WAVE 8)
+| # | Module | Rust vs Node | Khoảng trống lớn nhất (Rust còn thiếu/proxy) |
+|---|---|---|---|
+| 1 | **news** (Inside) | **~25%** | kênh, bình chọn, sự kiện, kiểm duyệt, trang công ty/CEO letter, Q&A+điểm, KB tri thức, phân quyền, báo cáo |
+| 2 | **workflow** | **~35%** | sửa nhiệm vụ, checklist, link Request/Wework, eSign, lưu trữ, tags/followers, mẫu in, nhập Excel, báo cáo |
+| 3 | **admin** (Account) | **~45%** | email SMTP, backup, API token/webhook, service account, bàn giao, usage, logo (catch-all proxy) |
+| 4 | **booking** | **~55%** | rules (chế độ duyệt/giới hạn/định kỳ), batch đặt lặp, nhóm tài nguyên, đổi tài nguyên |
+| 5 | **esign** (Sign) | **~58%** | **đóng dấu chữ ký/QR vào PDF**, record.pdf, cấp số, batch-sign, SLA nhắc/quá hạn |
+| 6 | **goals** (OKR) | **~60%** | scoreboard, import/export, tạo việc từ KR, đánh giá mục tiêu, viewers, khóa cây, cấu hình metric |
+| 7 | **requests** | **~75%** | mẫu in/QR, eSign đầy đủ, tạo việc từ đề xuất, Base-Table custom field, load-base, export-group |
+| 8 | **docs** (Office) | **~75%** | in mẫu .docx, upload hàng loạt, gửi email ngoài + danh bạ |
+| 9 | **meetings** | **~80%** | họp lặp lại (series), mẫu in .docx, thống kê |
+| 10 | **chat** (Message) | **~85%** | (native tốt) còn: danh mục nhóm, mời qua link/QR, video call |
+| 11 | **tables** (Table) | **~85%** | import parse + export .xlsx, PUT settings, form công khai |
+| 12 | **citizen** ⋆ | **~85%** | tệp đính kèm, mẫu .docx, xuất Excel/CSV, tra cứu công khai, phiếu quy trình |
+| 13 | **hrm** | **~88%** | mẫu in .docx HĐ/QĐ, nhập/xuất Excel, bàn giao nhân sự |
+| 14 | **gpmb** ⋆ | **~88%** | nhập hồ sơ Excel, xuất .xlsx báo cáo, wf-jobs |
+| 15 | **ipm** ⋆ | **~90%** | xuất .xlsx, scheduler tự động/summary/handover, tìm kiếm tổng hợp |
+| 16 | **timeoff** | **~90%** | mẫu in .docx đơn nghỉ, luồng duyệt điều kiện/ủy quyền |
+| 17 | **automation** | **~90%** | (engine đủ) danh mục nguồn/đích hẹp hơn Base |
+| 18 | **training** ⋆ | **~90%** | render PDF chứng nhận, vài nhánh export |
+| 19 | **payroll** | **~92%** | xuất .xlsx, file chuyển khoản ngân hàng, quyết toán thuế XML |
+| 20 | **assets** | **~92%** | nhập Excel, ghi settings; (linh kiện/tồn kho, bảo dưỡng = OOS) |
+| 21 | **delegation** ⋆ | **~95%** | ngang Node (Base không có app riêng) |
+| 22 | **portal** | **~95%** | ngang Node |
+| 23 | **dashboard** ⋆ | **~95%** | ngang Node/mockup |
+| 24 | **attendance** | **~95%** | xuất .xlsx; (máy chấm công/Wifi/Face/mobile = OOS phần cứng) |
+| 25 | **tasks** (Wework) | **~95%** | review-rating, Google Calendar sync, email reminder |
+| 26 | **drive** | **~95%** | gần đủ (Base Drive vốn nhỏ) |
+| 27 | **onboarding** | **~98%** | chỉ nhập Excel mỏng |
+| 28 | **kpi** (Review) | **~98%** | products/catalog import; (survey builder Base = OOS, theo quy chế BQLDA) |
+| 29 | **recruit** | **~99%** | ngang Node (mô hình tuyển công chức, không phải E-Hiring DN) |
+
+⋆ = module riêng của Ban QLDA (không có bản Base; chuẩn = Node + nghiệp vụ).
+
+## 🔑 Khoảng trống XUYÊN SUỐT (sửa 1 lần, lợi nhiều module)
+1. **Sinh tài liệu nhị phân** — gần như MỌI điểm proxy còn lại rơi vào đây:
+   - **.docx mẫu in**: hrm (HĐ/QĐ), timeoff, meetings, docs, citizen, requests → cần crate `docx`.
+   - **.xlsx xuất/nhập**: payroll, hrm, gpmb, ipm, tables, assets, attendance, booking, goals → cần crate đọc+ghi xlsx.
+   - **PDF**: esign (đóng dấu chữ ký/QR — lõi), payroll (phiếu), training (chứng nhận) → cần crate pdf.
+   - **File ngân hàng**: payroll `/bank-file`.
+   ⇒ **Nền thêm 3 crate dùng chung (docx/xlsx/pdf) vào Cargo.toml trước**, rồi các lane dùng.
+2. **Nợ lõi** (Nền): auth `/login` trả `{user:{…}}`; migrate.rs idempotent (ADD COLUMN trùng trên DB Node); lỗi live `holidays.part`; cầu scheduler/handover cho tác vụ nền.
+3. **3 module "rebuild lớn"**: news (25%), workflow (35%), admin (45%) — khối lượng lớn, nên mỗi cái 1 lane riêng.
+
+## 🌊 Đề xuất WAVE 8 (phân đợt theo ưu tiên)
+**Đợt 8.1 — hạ tầng + nợ lõi (Nền tự làm trước, mở đường cho các lane):** 3 crate docx/xlsx/pdf; auth `{user}`;
+migrate idempotent; `holidays.part`.
+**Đợt 8.2 — 3 module thấp nhất (mỗi module 1 lane worker):** news · workflow · admin.
+**Đợt 8.3 — native hoá tài liệu + endpoint còn proxy (lane theo nhóm):** booking/esign/goals/requests/docs/meetings
++ nhóm xuất-nhập file (payroll/hrm/gpmb/ipm/tables/assets/citizen).
+**Đợt 8.4 — rèn + vét** các module ≥90% cho tròn 100% vs Node.
+
+> Mục tiêu: đưa toàn bộ 29 module **đạt 100% so với Node** (phạm vi cơ quan), không phải sao chép mọi
+> tính năng Base. Khi đạt → bắt đầu phát triển thêm (như HCTH đã định hướng).
+
+
+---
+
 ## [DOC] ESIGN
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` - sua 2026-12-14 10:13
@@ -9332,13 +10375,58 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-14 16:35
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-15 16:02
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
-> kế tiếp trong lane đó. Cập nhật 14/12/2026.
+> kế tiếp trong lane đó. Cập nhật 15/12/2026.
+
+## 🌊 WAVE 7 (HCTH chốt 15/12) — 4 MODULE PII CUỐI CÙNG → ĐÓNG 29/29
+> **HCTH đã DUYỆT RÕ RÀNG** mở WAVE 7 cho 4 phân hệ PII cuối. Đây là nhóm **nhạy cảm nhất** — ràng buộc
+> ngặt theo LỆNH THƯỜNG TRỰC. Sau wave này clone đạt **29/29 phân hệ native**.
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave7.ps1` mở **4 cửa**, giãn cách 45s (cả 4 đều build
+> nặng — tránh nổ RAM; nếu máy chậm, lane tự chờ lane khác build xong rồi mới build).
+>
+> | Phiên | Việc WAVE 7 | Worktree | Nhánh | Migration | Nguồn Node |
+> |---|---|---|---|---|---|
+> | **citizen** (Tiếp công dân / đơn thư) | Port 5 bước. PII = người khiếu nại (CCCD/địa chỉ/SĐT). Per-object: `ct_petition`, `ct_reception`. 8 bảng `ct_*` (schedules/receptions/petitions/petitioners/deliveries/followups/templates/history) | clonebase-citizen | module/citizen | `0029_citizen.sql` | `server/modules/citizen/` (48 route, 7 tệp) |
+> | **gpmb** (Giải phóng mặt bằng) | Port 5 bước. PII = chủ sử dụng đất (tên/CCCD/thửa đất) + **số tiền bồi thường**. Per-object: `gpmb_case`. 4 bảng (cases/owners/case_steps/payments) | clonebase-gpmb | module/gpmb | `0030_gpmb.sql` | `server/modules/gpmb/` (22 route, 4 tệp) |
+> | **ipm** (Quản lý dự án đầu tư) | Port 5 bước. Nhạy cảm = hợp đồng/nhà thầu/giải ngân/kế hoạch vốn (thương mại). Per-object: `ipm_project`, `ipm_contract`, `ipm_package`. 14 bảng `ipm_*` | clonebase-ipm | module/ipm | `0031_ipm.sql` | `server/modules/ipm/` (63 route, 7 tệp) |
+> | **payroll** (Lương) | Port 5 bước. **PII nặng nhất** = lương/thuế/tạm ứng/phiếu lương từng người. Per-object: `pr_period`, `pr_row` (phiếu lương). 11 bảng `pr_*` | clonebase-payroll | module/payroll | `0032_payroll.sql` | `server/modules/payroll/` (57 route, 10 tệp) |
+>
+> **⛔ RÀNG BUỘC PII BẮT BUỘC (mọi lane — lệnh thường trực #1 #2 #4):**
+> 1. **KHÔNG** commit PII thật / dump DB / mật khẩu lên **Git/Google/NotebookLM**. Test **CHỈ** dùng dữ liệu
+>    tổng hợp (tự sinh). Mã nguồn (migration schema + handler) không chứa PII nên đẩy Git bình thường.
+> 2. Kiểm quyền **2 lớp** (per-request + per-object) **nghiêm, KHÔNG nới**; **admin `*` KHÔNG tự có** quyền
+>    của 4 module này — phải cấp quyền tường minh. Gating trường nhạy cảm (CCCD/địa chỉ/số tiền/lương/thuế):
+>    chỉ người có đúng quyền module mới xem/sửa; danh sách công khai phải lược bỏ (stripSensitive).
+> 3. **KHÔNG** cho **Antigravity** chạm 4 module này (gửi dữ liệu về Google). Vỏ UI non-PII cho
+>    payroll/citizen/gpmb/ipm **đã có sẵn** (`web/` + `mockups/`) — chỉ nối API khi backend live, Nền/HCTH làm.
+> 4. Tệp/hồ sơ đang trình ký (nếu có) **khóa xóa kể cả admin**.
+>
+> **GATE để Nền bật:** `tests/contract/<m>` 100% qua cổng + `kiem-tuyen-gateway.mjs <m>` sạch. Đạt rồi → ghi
+> `✅ GATE <m> đạt` vào mục này + báo Nền; **Nền** mới gộp + thêm `<m>` vào `PORTED_MODULES`. CHỈ sửa
+> `<m>.rs` (+ `<NNNN>_<m>.sql` + bump `migrate.rs`). **KHÔNG** đụng `main.rs`/`.env`/`PORTED_MODULES`.
+> Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC. Vướng 1 mục → `[~ treo: lý do]` sang mục kế, chạy
+> tới hết usage limit.
+>
+> **✅ GATE citizen đạt (15/12/2026, nhánh `module/citizen`):** `tests/contract/citizen` 206/206 qua cổng Rust + `kiem-tuyen-gateway.mjs citizen` sạch (Node 48 / Rust 44 + 4 Node, nuốt nhầm 0, 405 0). Chi tiết + đoạn gắn `main.rs` cho Nền: `platform-rust/docs/MODULE-CITIZEN.md`. **Nền** gộp + thêm `citizen` vào `PORTED_MODULES`. [~ chuyển Node: tệp đính kèm, mẫu .docx, xuất xlsx/csv, PUT config, tra cứu công khai, tạo phiếu quy trình.]
+>
+> **Lane C (Antigravity) WAVE 7: KHÔNG giao việc mới** — tuyệt đối không chạm 4 backend PII. Nếu còn rảnh
+> chỉ được polish frontend non-PII của 25 module đã live (nhánh `frontend/vue-ui`), KHÔNG đụng dữ liệu thật.
+>
+> ✅ **GATE gpmb đạt (15/12, nhánh `module/gpmb`)** — port 5 bước, `0030_gpmb.sql` (test-apply trên bản sao + DB rỗng, bump
+> `migrate.rs`). `tests/contract/ipm-gpmb` **227/227 qua cổng** (gpmb bật, ipm còn Node); `kiem-tuyen-gateway.mjs gpmb` sạch
+> (Rust 18 tuyến, 4 tuyến .xlsx/wf-jobs → Node, 0 nuốt nhầm/405); `cargo test gpmb` 10/10. Admin `*` KHÔNG tự có quyền (có test);
+> stripSensitive CHẶT HƠN Node (người chỉ `gpmb.view` không thấy họ tên/địa chỉ chủ sử dụng) — xem `docs/MODULE-GPMB.md`.
+> **→ Nền:** gộp nhánh, thêm `mod gpmb` + `seed_perms` + `entities` + `routes_with` vào `main.rs` (đoạn mã mẫu ở MODULE-GPMB.md),
+> thêm `gpmb` vào `PORTED_MODULES`, rồi cấp quyền `gpmb.*` tường minh cho đúng người. Điều kiện test: bỏ cột trùng trên DB tạm +
+> `/api/auth/*` → Node (lỗi lõi Nền, như các lane trước).
+>
+> **Nợ lõi để sau (harden-B nêu, không chặn live):** migrate.rs bỏ qua cột trùng trên DB-test; auth login/me
+> trả `{user:{…}}`; workflow checklist cho requests-workflow; esign đóng dấu PDF. Xử ở wave dọn nợ sau PII.
 
 ## 🌊 WAVE 3 (HCTH chốt 14/12) — GIAO 7 TERMINAL BACKEND IDLE + KÍCH HOẠT FRONTEND STEP 3
 > ✅ **ĐÃ GỘP HẾT 7 NHÁNH vào `main` (14/12, commit `39cf00c`).** build EXIT 0 (chỉ warning dead-code);
@@ -9442,6 +10530,47 @@ Chỉ dừng nếu: hết lane, ranh giới bảo mật, hoặc hành động kh
 > Nối API thật cho module backend đã live (bỏ dữ liệu mẫu khi có thật), đồng bộ skeleton/empty/error/retry,
 > responsive 375/768/1024/1440, dark mode, a11y cho cả 29 view. Nhánh `frontend/vue-ui`, build `.\build.ps1 ui`
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
+
+## 🌊 WAVE 6 (HCTH chốt 15/12) — ADMIN (module cuối non-PII) + RÈN WAVE 5
+> ## ✅ WAVE 6 XONG (Nền gộp 15/12, main sắp cập nhật)
+> - **admin** — port thật (admin.rs 1812 dòng + contract). Nền **mount** (mod admin + seed_perms + register "user" per-object + routes_with) và **BẬT** `PORTED_MODULES`. Boot-test `/api/admin/users` 401.
+> - **tasks-parity** — ✅ UI `TasksView.vue` đọc mảng; backend Rust vốn đã trả mảng. Gộp.
+> - **harden-a** — ✅ GATE meetings/assets/booking sạch (không phải sửa mã).
+> - **harden-b** — tables/delegation/goals sạch; requests fail ở ký điện tử (lỗi Argon2 phía Node).
+> - **🔧 LỖI AUTH (A) ĐÃ VÁ:** `/api/requests/{id}/sign-approve` trước **proxy sang Node**; Node `verifyPassword` chỉ đọc `scrypt$` → từ chối mật khẩu đúng sau khi cổng Rust nâng hash sang Argon2id.
+>   Nền **native hóa** sign-approve (tách `esign::sign_doc` dùng lại + `flow::approve`; thêm `AppState.esign`), xác thực mật khẩu bằng `platform_core::auth::verify_password` (đọc CẢ scrypt lẫn Argon2id). Boot-test sign-approve **401 (native, hết 502 proxy)**. Build EXIT 0.
+>   *Nợ đã biết:* esign sign native chưa đóng dấu PDF (nợ sẵn có của esign, không phải regression mới — cùng hành vi với ký esign trực tiếp đang live).
+> **Còn (file lõi, harden-B nêu, chưa chặn live):** migrate.rs bỏ qua cột trùng trên DB-test; auth login/me trả `{user:{…}}`; workflow checklist cho requests-workflow. Để WAVE sau.
+> **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`) vẫn chưa giao — chờ HCTH chuẩn.**
+
+## 🌊 WAVE 6 (HCTH chốt 15/12) — ADMIN (module cuối non-PII) + RÈN WAVE 5 [brief gốc]
+> **Bối cảnh:** 24/29 phân hệ đã native. Còn 5: `admin` (non-PII) + `citizen,gpmb,ipm,payroll` (PII nặng — **để SAU CÙNG, chờ HCTH chuẩn, KHÔNG tự giao**).
+> WAVE 6 làm nốt `admin` + rèn chắc 6 module vừa bật (chạy đủ contract qua cổng + kiem-tuyen, chưa ai chạy đủ bộ).
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave6.ps1` mở **4 cửa** (chỉ 2 cửa build nặng → không nổ RAM như WAVE 5 chạy 8 cửa song song).
+>
+> | Phiên | Việc WAVE 6 | Worktree | Nhánh |
+> |---|---|---|---|
+> | admin | Port `server/modules/admin` (user/phòng ban/vai trò/quyền + cấu hình nền) sang Rust: migration (đánh số **0029** nếu thêm bảng) → service kiểm quyền 2 lớp → đăng ký thực thể per-object → `seed_perms` → routes **merge**. **admin KHÔNG vượt quyền thực thể đã đăng ký.** GATE: `tests/contract/admin` 100% qua cổng + `kiem-tuyen-gateway.mjs admin` sạch | clonebase-admin | module/admin |
+> | tasks-parity | Sửa `/api/tasks` và `/api/tasks/projects` trả **MẢNG** như Node (hiện trả object) + cập nhật UI `web/` đọc theo + chạy `tests/contract/tasks` qua cổng | clonebase-tasksparity | module/tasks-parity |
+> | harden-A | Chạy `tests/contract/{meetings,assets,booking}` qua cổng (binary main đã build) + `kiem-tuyen-gateway.mjs` cho 3 module đó; lỗi nào thì sửa file module rồi báo Nền | clonebase-hardenA | module/harden-a |
+> | harden-B | Chạy `tests/contract/{tables,delegation,goals,requests}` qua cổng + `kiem-tuyen-gateway.mjs` cho 4 module đó; lỗi nào sửa rồi báo Nền | clonebase-hardenB | module/harden-b |
+>
+> **[~ treo: chờ Nền] admin (15/12, nhánh `module/admin`):** đã port phần lõi (33 tuyến, 34 tuyến còn chuyển Node);
+> `kiem-tuyen` sạch; bộ mới `tests/contract/admin` đạt và `core` 158/158 khi **tách tuyến** (chưa phải "qua cổng" trọn vẹn). **GATE admin CHƯA đạt**
+> do (1) migration 0006 lỗi trên CSDL Node, (2) `/api/auth/login` Rust khác Node. Chi tiết + đoạn gắn `main.rs`:
+> `platform-rust/docs/MODULE-ADMIN.md`.
+
+> **GATE để Nền gộp:** `tests/contract/<m>` 100% qua cổng **và** `kiem-tuyen-gateway.mjs` sạch. Đạt rồi → ghi `✅ GATE <m>` + báo Nền; **Nền** mới bật `PORTED_MODULES`/gộp. KHÔNG tự sửa `main.rs/.env/PORTED_MODULES`.
+> **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`): chưa giao.** Khi HCTH chuẩn mới mở WAVE 7 — port backend tại chỗ (SQLite), kiểm quyền 2 lớp + khóa per-object nghiêm, **KHÔNG** đưa PII lên Git, **KHÔNG** cho Antigravity chạm.
+> **Antigravity Step 6:** rà QA 6 màn module vừa có API thật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; **KHÔNG** đụng `admin` (auth/rbac) và 4 module PII.
+
+> ✅ **GATE tasks-parity đạt (15/12, nhánh `module/tasks-parity`)** — `tests/contract/tasks` 217/217 qua cổng (bước
+> `inproc-test.js` chỉ Node, bị bỏ qua); `kiem-tuyen-gateway.mjs tasks` 89/89 sạch. `/api/tasks`, `/api/tasks/projects`
+> đã trả MẢNG sẵn trong main; đợt này sửa `web/src/views/TasksView.vue` đọc mảng (trước đó danh sách dự án rỗng).
+> **Điều kiện khi chạy (CSDL tạm):** đánh dấu migration 6/10/11/12 đã áp (lỗi trùng cột); `/api/auth/*` đi thẳng Node.
+> **→ Nền còn phải xử lý:** (1) `/api/auth/login` của cổng trả dạng phẳng, Node trả `{user:{…}}` ⇒ client test/UI đọc
+> `.user` bị lệch (chạy bộ test trực tiếp qua cổng dừng ở 403); (2) `workspace.html` còn đọc `j.tasks`/`j.projects`,
+> `demo.html` cũng vậy ⇒ danh sách rỗng; (3) form "Giao việc mới" của `TasksView.vue` không gửi `assignee_id` (API bắt buộc).
 
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
 > ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)
@@ -9941,6 +11070,21 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 - [ ] Viết `tests/contract/<module>` còn thiếu + `kiem-tuyen-gateway.mjs` sạch trước khi thêm vào `PORTED_MODULES`.
 - [ ] "Đợt sau" mỗi module: nhãn/trường tùy chỉnh, phụ thuộc, SLA, bộ lọc nâng cao (theo mẫu Lark D3).
 > KHÔNG dừng: hết việc trên → quay lại mục `[~ treo]`, rồi sinh việc theo khuôn mẫu. Chạy tới hết usage limit.
+### ✅ GATE ipm đạt (Lane B ipm, nhánh `module/ipm`, 15/12)
+- `kiem-tuyen-gateway.mjs ipm`: Node 63 tuyến | Rust xử lý 63 | nuốt nhầm 0 | 405 0. `tests/contract/ipm-gpmb`: **227/227** qua cổng Rust (`PORTED_MODULES=ipm`).
+- Migration `0031_ipm.sql` (14 bảng `ipm_*`, test-apply trên bản sao app.db OK, idempotent). Đã bump comment `migrate.rs`.
+- **Nền cần làm (KHÔNG commit trong nhánh này):** `main.rs` — `mod ipm;`, `let ipm_svc = ipm::IpmService::new(pg.clone());`, trong khối seed:
+  `if cfg.is_ported("ipm") { ipm::seed_perms(&pg).await?; for (n,e) in ipm::entities(ipm_svc.clone()) { registry.register(n,e); } }`, và
+  `if cfg.is_ported("ipm") { app = app.merge(ipm::routes_with(ipm_svc)); }`; rồi thêm `ipm` vào `PORTED_MODULES`.
+- **Quyền chặt hơn Node:** ghi / tài chính / xem số tiền cần quyền cấp TRỰC TIẾP (admin `*` không tự có). Admin vẫn ĐỌC được phần không có tiền (contract yêu cầu).
+- `gpmb` chưa có bản Rust: thống kê `out.gpmb` lấy bằng SQL từ bảng `gpmb_*` (khóa bước mặc định s02/s12/s15/s18/s20, không PII/số tiền). Scheduler/summary/search/handover vẫn ở Node.
+- Môi trường gate: ổ D: đầy (hơn 30 thư mục `target`) → build với `CARGO_TARGET_DIR=C:\bql-target\ipm`. DB tạm: Node tạo trước, đánh dấu migration Rust 6/10/11/12 đã áp, `must_change_password=0` (như lane chat).
+
+## ✅ GATE payroll đạt (Lane B, WAVE 7 — nhánh `module/payroll`)
+> **GATE payroll đạt:** `tests/contract/payroll` qua cổng Rust = **150 đạt / 0 lỗi** (smoke 6 + api 144, dữ liệu seed tổng hợp, DB trống) · `kiem-tuyen-gateway.mjs payroll` = Node 56 tuyến, Rust xử lý 56, nuốt nhầm 0, 405 0, xuống Node 0 · 3 unit test Rust (formula, words) qua. `unit.js`/`sources-unit.js` là test của mã Node (runner tự khởi động) — không áp dụng cho Rust.
+> **Nền cần làm (Lane B KHÔNG sửa `main.rs`):** (1) `mod payroll;` (2) trong khối seed: `if cfg.is_ported("payroll") { payroll::seed_perms(&pg).await?; registry.register("pr_period", Arc::new(payroll::PeriodEntity(pg.clone()))); registry.register("pr_row", Arc::new(payroll::RowEntity(pg.clone()))); }` (3) mount: `if cfg.is_ported("payroll") { app = app.merge(payroll::routes_with(pg.clone())); }` (4) thêm `payroll` vào `PORTED_MODULES`. Migration `0032_payroll.sql` (11 bảng `pr_*`; 0029–0031 giữ chỗ cho citizen/gpmb/ipm).
+> **PII:** quyền kiểm TRỰC TIẾP trên `user.perms` (`payroll.manage|approve|view_all`) — admin `*` KHÔNG tự xem lương; phiếu của tôi chỉ chính chủ + kỳ đã `sent`; thông báo/nhật ký không chứa số tiền; đường dẫn không số → 404. Test chỉ dùng dữ liệu tự sinh.
+> **Ghi chú/nợ:** (a) `tax/settlement/export`, `bank-file` và `?format=xlsx` của export: Rust kiểm quyền rồi **proxy sang Node** (dựng .xlsx) — chưa native. (b) hrmService FIELDS chưa có bên Rust → nhãn nguồn `hrm.*` rơi về tên cột. (c) Ghi nhiều bước không bọc transaction (helper `tables_svc` dùng pool). (d) `usersWithPerm` chỉ đọc `user_roles` (Node còn lấy cả vai trò theo nhóm). (e) **Rủi ro thứ tự migration:** `0032` dựng schema cuối (đã gộp 001+002 của Node); DB do Rust tạo trước thì `ALTER ADD COLUMN` của Node 002 sẽ trùng cột — cùng nhóm với nợ lõi "migrate.rs trùng cột". (f) Khi chạy gate đã dùng cầu cục bộ `/api/auth/*`→Node vì `auth::login` Rust chưa trả `{user:{…}}` (nợ lõi của Nền) và gỡ 39 cột trùng trên DB tạm.
 
 
 ---
