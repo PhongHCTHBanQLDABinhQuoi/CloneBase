@@ -107,6 +107,22 @@
 > responsive 375/768/1024/1440, dark mode, a11y cho cả 29 view. Nhánh `frontend/vue-ui`, build `.\build.ps1 ui`
 > sạch watermark/console → push → báo HCTH. (Nền đã gửi brief qua agm.)
 
+## 🌊 WAVE 6 (HCTH chốt 15/12) — ADMIN (module cuối non-PII) + RÈN WAVE 5
+> **Bối cảnh:** 24/29 phân hệ đã native. Còn 5: `admin` (non-PII) + `citizen,gpmb,ipm,payroll` (PII nặng — **để SAU CÙNG, chờ HCTH chuẩn, KHÔNG tự giao**).
+> WAVE 6 làm nốt `admin` + rèn chắc 6 module vừa bật (chạy đủ contract qua cổng + kiem-tuyen, chưa ai chạy đủ bộ).
+> **Launcher 1 lệnh:** `platform-rust/scripts/chay-wave6.ps1` mở **4 cửa** (chỉ 2 cửa build nặng → không nổ RAM như WAVE 5 chạy 8 cửa song song).
+>
+> | Phiên | Việc WAVE 6 | Worktree | Nhánh |
+> |---|---|---|---|
+> | admin | Port `server/modules/admin` (user/phòng ban/vai trò/quyền + cấu hình nền) sang Rust: migration (đánh số **0029** nếu thêm bảng) → service kiểm quyền 2 lớp → đăng ký thực thể per-object → `seed_perms` → routes **merge**. **admin KHÔNG vượt quyền thực thể đã đăng ký.** GATE: `tests/contract/admin` 100% qua cổng + `kiem-tuyen-gateway.mjs admin` sạch | clonebase-admin | module/admin |
+> | tasks-parity | Sửa `/api/tasks` và `/api/tasks/projects` trả **MẢNG** như Node (hiện trả object) + cập nhật UI `web/` đọc theo + chạy `tests/contract/tasks` qua cổng | clonebase-tasksparity | module/tasks-parity |
+> | harden-A | Chạy `tests/contract/{meetings,assets,booking}` qua cổng (binary main đã build) + `kiem-tuyen-gateway.mjs` cho 3 module đó; lỗi nào thì sửa file module rồi báo Nền | clonebase-hardenA | module/harden-a |
+> | harden-B | Chạy `tests/contract/{tables,delegation,goals,requests}` qua cổng + `kiem-tuyen-gateway.mjs` cho 4 module đó; lỗi nào sửa rồi báo Nền | clonebase-hardenB | module/harden-b |
+>
+> **GATE để Nền gộp:** `tests/contract/<m>` 100% qua cổng **và** `kiem-tuyen-gateway.mjs` sạch. Đạt rồi → ghi `✅ GATE <m>` + báo Nền; **Nền** mới bật `PORTED_MODULES`/gộp. KHÔNG tự sửa `main.rs/.env/PORTED_MODULES`.
+> **⛔ 4 module PII (`citizen,gpmb,ipm,payroll`): chưa giao.** Khi HCTH chuẩn mới mở WAVE 7 — port backend tại chỗ (SQLite), kiểm quyền 2 lớp + khóa per-object nghiêm, **KHÔNG** đưa PII lên Git, **KHÔNG** cho Antigravity chạm.
+> **Antigravity Step 6:** rà QA 6 màn module vừa có API thật (meetings/goals/assets/tables/booking/delegation) + requests/tasks; **KHÔNG** đụng `admin` (auth/rbac) và 4 module PII.
+
 ## 🌊 WAVE 5 (HCTH chốt 14/12) — BẬT 6 MODULE DORMANT + parity requests/tasks; Antigravity Step 5
 > ## ✅ WAVE 5 XONG (Nền gộp 14/12, main `49403ed`)
 > HCTH chạy launcher: 7/8 cửa push nhánh, phần lớn là **WIP chưa build** (máy thiếu RAM khi 8 cửa `cargo build` song song);
