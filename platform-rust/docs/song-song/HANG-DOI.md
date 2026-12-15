@@ -33,6 +33,8 @@
 > Rebase `origin/main` trước. Theo GIAO THỨC XONG VIỆC. Vướng 1 mục → `[~ treo: lý do]` sang mục kế, chạy
 > tới hết usage limit.
 >
+> **✅ GATE citizen đạt (15/12/2026, nhánh `module/citizen`):** `tests/contract/citizen` 206/206 qua cổng Rust + `kiem-tuyen-gateway.mjs citizen` sạch (Node 48 / Rust 44 + 4 Node, nuốt nhầm 0, 405 0). Chi tiết + đoạn gắn `main.rs` cho Nền: `platform-rust/docs/MODULE-CITIZEN.md`. **Nền** gộp + thêm `citizen` vào `PORTED_MODULES`. [~ chuyển Node: tệp đính kèm, mẫu .docx, xuất xlsx/csv, PUT config, tra cứu công khai, tạo phiếu quy trình.]
+>
 > **Lane C (Antigravity) WAVE 7: KHÔNG giao việc mới** — tuyệt đối không chạm 4 backend PII. Nếu còn rảnh
 > chỉ được polish frontend non-PII của 25 module đã live (nhánh `frontend/vue-ui`), KHÔNG đụng dữ liệu thật.
 >
