@@ -74,6 +74,11 @@
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
+### [~ treo: máy hết RAM, chưa build được] Lane docs-83 (nhánh `module/docs-83`, commit WIP)
+- Đã viết native (CHƯA biên dịch, CHƯA test): `/meta`, mẫu in .docx, nhập Excel, danh bạ + gửi văn bản + tải công khai (`docs/{meta,docx,templates,print,import,send}.rs`); request GATE ở `scripts/ra/inputs/docs.jsonl`.
+- Còn: build `target-docs` → `cargo test` → `ra-check.ps1 docs` + `kiem-tuyen-gateway.mjs docs`. CHƯA đạt GATE, KHÔNG gộp.
+- Báo Nền: 3 tuyến `/api/docs/secure/*` (dấu chìm PDF văn bản mật) cần crate PDF, vẫn proxy Node.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).

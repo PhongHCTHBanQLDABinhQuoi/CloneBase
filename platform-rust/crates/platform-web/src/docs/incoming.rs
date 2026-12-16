@@ -678,7 +678,7 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
 }
 
 /// Cộng `n` ngày làm việc (bỏ thứ Bảy, Chủ nhật) từ hôm nay.
-fn add_working_days(n: i64) -> String {
+pub(super) fn add_working_days(n: i64) -> String {
     let t = today_str();
     let parse = || -> Option<time::Date> {
         let m = time::Month::try_from(t[5..7].parse::<u8>().ok()?).ok()?;

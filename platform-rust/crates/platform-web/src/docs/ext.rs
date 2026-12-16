@@ -496,7 +496,7 @@ pub(super) async fn tags_of_set(State(svc): Svc, AuthUser(u): AuthUser, h: Heade
 fn custom_of(d: &Value) -> Value {
     serde_json::from_str::<Value>(&db::s(d, "custom_json")).ok().filter(Value::is_object).unwrap_or_else(|| json!({}))
 }
-async fn field_list(svc: &DocsService, kind: &str, type_code: Option<&str>, all: bool) -> Result<Vec<Value>, Response> {
+pub(super) async fn field_list(svc: &DocsService, kind: &str, type_code: Option<&str>, all: bool) -> Result<Vec<Value>, Response> {
     let active = if all { "" } else { " AND active = 1" };
     let rows = svc
         .all(&format!("SELECT * FROM doc_custom_fields WHERE deleted_at IS NULL AND kind = ?{active} ORDER BY sort_order, id"), &p![kind])
