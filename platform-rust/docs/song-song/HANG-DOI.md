@@ -74,6 +74,12 @@
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
+### [~ treo: máy thiếu bộ nhớ, CHƯA build/gate] tables-83 (nhánh `module/tables-83`)
+- Đã viết (chưa biên dịch): `export` (CSV/xlsx) + `import/parse` native; view lịch/thư viện ảnh; giới hạn người thấy view dùng chung
+  (chỉ ẩn view, KHÔNG thu hẹp dữ liệu); giao diện `public/js/modules/tables.js` (mới kiểm cú pháp, chưa thử trình duyệt).
+- Còn: build `target-tables` (lần 1 rustc hết bộ nhớ, lần 2 bị dừng), chạy `ra-check.ps1 tables` (`inputs/tables.jsonl`, 30 request).
+- Giữ ở Node: `PUT /settings` + biểu mẫu công khai (Node cache `settings`; chuyển cần multipart, phải phối hợp Nền).
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
