@@ -2,7 +2,7 @@
 //!
 //! Tệp này: hạ tầng chung (giao dịch, extractor, định tuyến, quyền per-request, thực thể per-object).
 //! `workflow/engine.rs` nghiệp vụ · `tpl.rs` mẫu quy trình · `jobs.rs` phiếu · `extras.rs` mở rộng ·
-//! `fields.rs` biểu mẫu · `kit.rs` công thức/HTML/bảng/điều kiện.
+//! `fields.rs` biểu mẫu · `kit.rs` công thức/HTML/bảng/điều kiện · `cron.rs` tác vụ nền.
 //!
 //! Kiểm quyền 2 lớp: (1) per-request `workflow.templates.manage` / `workflow.view_all`;
 //! (2) per-object `can_manage`/`can_view`/`can_handle` (engine) — kiểm trên TỪNG phiếu.
@@ -18,6 +18,7 @@ mod db_macros {
     }
 }
 
+mod cron;
 mod engine;
 mod extras;
 mod fields;
@@ -251,8 +252,9 @@ pub(crate) fn need_templates(u: &User) -> R<()> {
     }
 }
 
-/// `svc` giữ để khớp chữ ký gateway; handler lấy `AppState` qua extractor `Wf`.
-pub fn routes_with(_svc: WorkflowService) -> Router<AppState> {
+/// `svc` cấp CSDL cho tác vụ nền; handler lấy `AppState` qua extractor `Wf`.
+pub fn routes_with(svc: WorkflowService) -> Router<AppState> {
+    cron::spawn(svc.db);
     Router::new()
         // Cần .docx (chưa port) — tuyến tĩnh khai trước `{id}`.
         .route("/api/workflow/templates/{id}/print-templates", get(extras::print_list).post(crate::proxy::proxy_handler))

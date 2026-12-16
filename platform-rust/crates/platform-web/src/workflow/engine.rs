@@ -1202,12 +1202,12 @@ pub async fn links_of(db: &mut Db, u: &User, jid: i64) -> R<Vec<Value>> {
 }
 
 /// Tự lưu trữ phiếu đã kết thúc quá `days` ngày của một quy trình.
-pub async fn auto_archive(db: &mut Db, uid: i64, tid: i64, days: i64) -> R<i64> {
+pub async fn auto_archive(db: &mut Db, uid: Option<i64>, tid: i64, days: i64) -> R<i64> {
     let cutoff = format!("{} {}", add_days(&today_str(), -days), &now_str()[11..]);
     let ids = db.ids("SELECT id FROM wf_jobs WHERE template_id = ? AND deleted_at IS NULL AND archived_at IS NULL AND status IN ('done','failed','cancelled') AND COALESCE(completed_at, failed_at, cancelled_at, updated_at) < ?", &p![tid, cutoff]).await?;
     for id in &ids {
         db.exec("UPDATE wf_jobs SET archived_at = ?, archived_by = ? WHERE id = ?", &p![now_str(), uid, id]).await?;
-        hist(db, *id, Some(uid), "archive", &format!("tự động lưu trữ sau {days} ngày kết thúc"), None).await?;
+        hist(db, *id, uid, "archive", &format!("tự động lưu trữ sau {days} ngày kết thúc"), None).await?;
     }
     Ok(ids.len() as i64)
 }

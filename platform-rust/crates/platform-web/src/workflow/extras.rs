@@ -480,7 +480,7 @@ pub(crate) async fn add_request_link(db: &mut Db, u: &User, r: &Value, jid: i64,
     let label = format!("{} {}", st(r, "code"), st(r, "title"));
     engine::hist(db, jid, Some(u.id), "link", &format!("liên kết với đề xuất {}", label.trim()), None).await?;
     let j = db.job_req(jid).await?;
-    db.exec("INSERT INTO req_history (request_id, user_id, action, detail, created_at) VALUES (?, ?, 'link', ?, ?)", &p![rid, u.id, format!("liên kết phiếu quy trình {} {}", st(&j, "code"), st(&j, "title")), now_str()]).await?;
+    db.exec("INSERT INTO req_history (request_id, user_id, action, text, created_at) VALUES (?, ?, 'link', ?, ?)", &p![rid, u.id, format!("liên kết phiếu quy trình {} {}", st(&j, "code"), st(&j, "title")), now_str()]).await?;
     Ok(id)
 }
 pub(crate) async fn request_links(db: &mut Db, w: &Wf, u: &User, jid: i64) -> R<Vec<Value>> {

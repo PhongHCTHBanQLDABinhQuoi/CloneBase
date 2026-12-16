@@ -38,7 +38,7 @@ pub async fn meta(w: Wf, AuthUser(u): AuthUser) -> Out {
     let mut db = w.read(&u).await?;
     let roles = db.rows("SELECT code, name FROM roles ORDER BY id", &[]).await?;
     let tables: Vec<Value> = db
-        .rows("SELECT id, name FROM tb_tables WHERE deleted_at IS NULL ORDER BY name", &[])
+        .rows("SELECT id, name FROM tbl_tables WHERE deleted_at IS NULL ORDER BY name", &[])
         .await
         .unwrap_or_default()
         .iter()
@@ -1074,7 +1074,7 @@ pub async fn auto_archive(w: Wf, AuthUser(u): AuthUser, h: HeaderMap, Path(id): 
     }
     let tid = n(&t, "id").unwrap_or(0);
     let days = n(&t["options"], "auto_archive_days").filter(|d| *d > 0).ok_or_else(|| bad("Quy trình chưa cấu hình số ngày tự lưu trữ"))?;
-    let count = engine::auto_archive(&mut db, u.id, tid, days).await?;
+    let count = engine::auto_archive(&mut db, Some(u.id), tid, days).await?;
     db.audit(&u, "workflow_job.auto_archive", "workflow_template", tid, &format!("Tự lưu trữ {count} phiếu đã kết thúc quá {days} ngày của quy trình “{}”", st(&t, "name"))).await?;
     w.commit(db).await?;
     ok(json!({ "ok": true, "count": count }))
