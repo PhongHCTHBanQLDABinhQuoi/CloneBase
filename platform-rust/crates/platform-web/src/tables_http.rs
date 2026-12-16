@@ -1,5 +1,7 @@
 //! tables — routes `/api/tables/*` (bảng, thành viên, cột, bản ghi, nhập, chế độ xem, biểu mẫu công khai — phần quản lý).
-//! Chuyển Node: `PUT /settings`, `GET /:id/export`, `POST /:id/import/parse` (đọc/xuất Excel), biểu mẫu công khai (`/api/public/...`).
+//! Còn ở Node: `PUT /settings` và biểu mẫu công khai (`/api/public/tables/...`) — đi cặp với nhau vì Node giữ
+//! bộ nhớ đệm `settings`, ghi từ Rust thì trang biểu mẫu (Node phục vụ) không thấy thay đổi.
+//! Mở rộng so với Node: chế độ xem lịch/thư viện ảnh và giới hạn người thấy chế độ xem dùng chung.
 
 use crate::assets_http::{collect, verr, F, T, V};
 use crate::auth::AuthUser;
@@ -38,9 +40,9 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/tables/{id}/records/{rid}/restore", post(record_restore))
         .route("/api/tables/{id}/records/{rid}/purge", delete(record_purge))
         .route("/api/tables/{id}/trash/empty", post(trash_empty))
-        .route("/api/tables/{id}/import", post(import_rows))
-        .route("/api/tables/{id}/import/parse", axum::routing::any(crate::proxy::proxy_handler))
-        .route("/api/tables/{id}/export", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/tables/{id}/import", post(import_rows).layer(axum::extract::DefaultBodyLimit::max(6 * 1024 * 1024)))
+        .route("/api/tables/{id}/import/parse", post(import_parse).layer(axum::extract::DefaultBodyLimit::max(6 * 1024 * 1024)))
+        .route("/api/tables/{id}/export", get(export))
         .route("/api/tables/{id}/views", get(views_list).post(view_create))
         .route("/api/tables/{id}/views/{vid}", put(view_update).delete(view_delete))
         .route("/api/tables/{id}/forms", get(forms_list).post(form_create))
@@ -1010,6 +1012,155 @@ async fn import_rows(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
     audit(&db, u.id, "tables.import", "tables_table", Some(id), &format!("Nhập {created} bản ghi vào bảng {}{extra}", vs(&t, "name")), None).await;
     ok(json!({ "ok": true, "created": created, "skipped": err_count, "errors": err_list }))
 }
+// ── xuất dữ liệu (CSV mặc định, ?format=xlsx) ─────────────────────────────────────────────────
+fn encode_component(s: &str) -> String {
+    s.bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect()
+}
+/// Một ô CSV như `sendCsv` của Node (chống chèn công thức khi mở bằng Excel, trừ số thuần).
+fn csv_cell(s: &str) -> String {
+    let plain_number = {
+        let t = s.strip_prefix('-').unwrap_or(s);
+        let parts: Vec<&str> = t.split(['.', ',']).collect();
+        parts.len() <= 2 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+    };
+    let s = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) && !plain_number { format!("'{s}") } else { s.to_string() };
+    if s.contains(['"', ',', '\n', '\r', ';']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s }
+}
+/// `None` = ô trống; số giữ kiểu số khi ghi .xlsx.
+fn export_workbook(sheet: &str, head: &[(String, f64)], rows: &[Vec<Value>]) -> Result<Vec<u8>, rust_xlsxwriter::XlsxError> {
+    let mut wb = rust_xlsxwriter::Workbook::new();
+    let ws = wb.add_worksheet();
+    let _ = ws.set_name(sheet);
+    let bold = rust_xlsxwriter::Format::new().set_bold();
+    for (c, (h, w)) in head.iter().enumerate() {
+        ws.write_string_with_format(0, c as u16, h, &bold)?;
+        ws.set_column_width(c as u16, *w)?;
+    }
+    for (r, row) in rows.iter().enumerate() {
+        for (c, v) in row.iter().enumerate() {
+            match v {
+                Value::Number(n) => ws.write_number(r as u32 + 1, c as u16, n.as_f64().unwrap_or(0.0))?,
+                Value::Null => continue,
+                v => ws.write_string(r as u32 + 1, c as u16, js_str(v).chars().take(32_000).collect::<String>())?,
+            };
+        }
+    }
+    wb.save_to_buffer()
+}
+async fn export(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
+    let (t, _) = load_table(&db, &u, id, "viewer").await?;
+    let cols = columns_of(&db, id).await;
+    let (qs, filters, sort, any) = read_query(&q)?;
+    let hidden: HashSet<i64> = q.get("hidden").map(|s| s.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default();
+    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, false)?;
+    let mut ps = bq.params.clone();
+    ps.extend(bq.order_params.clone());
+    let rows = all(&db, &format!("SELECT r.* FROM tbl_records r WHERE {} ORDER BY {} LIMIT {MAX_RECORDS}", bq.where_, bq.order), &ps).await;
+    let recs = decorate(&db, Some(&u), &cols, &rows).await;
+    let shown: Vec<&Col> = cols.iter().filter(|c| !hidden.contains(&c.id)).collect();
+    let mut head: Vec<(String, f64)> = vec![("STT".into(), 8.0)];
+    head.extend(shown.iter().map(|c| (c.name.clone(), if c.ty == "longtext" { 50.0 } else { 20.0 })));
+    head.push(("Ngày tạo".into(), 18.0));
+    let mut out: Vec<Vec<Value>> = Vec::with_capacity(recs.len());
+    for rec in &recs {
+        let mut line = vec![rec["seq"].clone()];
+        for c in &shown {
+            let k = key(c.id);
+            let v = rec["data"].get(&k);
+            let joined = |group: &str, f: &dyn Fn(&Value) -> String| rec[group].get(&k).and_then(|x| x.as_array()).map(|a| a.iter().map(f).collect::<Vec<_>>().join("; ")).unwrap_or_default();
+            line.push(match c.ty.as_str() {
+                "link" => json!(joined("links", &|l| if l["hidden"].as_bool() == Some(true) { format!("#{}", vi(l, "id")) } else { vs(l, "label") })),
+                "file" => json!(joined("files", &|f| vs(f, "original_name"))),
+                "number" | "currency" | "formula" => v.filter(|x| x.is_number()).cloned().unwrap_or(Value::Null),
+                "date" => v.cloned().unwrap_or(Value::Null),
+                _ => json!(text_of(&db, c, v, false).await),
+            });
+        }
+        line.push(rec["created_at"].clone());
+        out.push(line);
+    }
+    let name = vs(&t, "name");
+    audit(&db, u.id, "tables.export", "tables_table", Some(id), &format!("Xuất {} bản ghi bảng {name}", recs.len()), None).await;
+    let mut base = String::new();
+    let mut bad_run = false;
+    for c in name.chars() {
+        let is_bad = "\\/:*?\"<>|".contains(c);
+        if !is_bad { base.push(c) } else if !bad_run { base.push(' ') }
+        bad_run = is_bad;
+    }
+    let mut base: String = base.trim().chars().take(80).collect();
+    if base.is_empty() {
+        base = "bang-du-lieu".into();
+    }
+    let xlsx = q.get("format").map(String::as_str) == Some("xlsx") || q.get("as").map(String::as_str) == Some("xlsx");
+    let (ctype, ext, body) = if xlsx {
+        let sheet: String = base.chars().take(31).collect();
+        let Ok(bytes) = export_workbook(&sheet, &head, &out) else { return bd("Không tạo được tệp Excel") };
+        ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", bytes)
+    } else {
+        let mut lines = vec![head.iter().map(|(h, _)| csv_cell(h)).collect::<Vec<_>>().join(",")];
+        lines.extend(out.iter().map(|r| r.iter().map(|v| if v.is_null() { String::new() } else { csv_cell(&js_str(v)) }).collect::<Vec<_>>().join(",")));
+        ("text/csv; charset=utf-8", "csv", format!("\u{feff}{}", lines.join("\r\n")).into_bytes())
+    };
+    let disposition = format!("attachment; filename*=UTF-8''{}", encode_component(&format!("{base}.{ext}")));
+    Ok(axum::response::IntoResponse::into_response(([(axum::http::header::CONTENT_TYPE, ctype.to_string()), (axum::http::header::CONTENT_DISPOSITION, disposition)], body)))
+}
+
+// ── đọc tệp Excel để xem trước khi nhập ───────────────────────────────────────────────────────
+/// Mọi sheet → `{name,total,rows}`; bỏ hàng trống và ô trống cuối hàng như bộ đọc của Node.
+fn parse_workbook(bytes: Vec<u8>) -> Option<Vec<Value>> {
+    use calamine::{Data, Reader, Xlsx};
+    let mut wb: Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).ok()?;
+    let mut sheets = vec![];
+    for name in wb.sheet_names() {
+        let range = wb.worksheet_range(&name).ok()?;
+        let lead = range.start().map_or(0, |(_, c)| c as usize);
+        let mut rows: Vec<Vec<String>> = vec![];
+        for row in range.rows() {
+            let mut cells = vec![String::new(); lead];
+            cells.extend(row.iter().map(|c| {
+                let s = match c {
+                    Data::Empty => String::new(),
+                    Data::String(s) => s.clone(),
+                    Data::Bool(b) => if *b { "1".into() } else { "0".into() },
+                    Data::DateTime(d) => d.as_f64().to_string(),
+                    other => other.to_string(),
+                };
+                s.chars().take(20_000).collect::<String>()
+            }));
+            while cells.last().is_some_and(String::is_empty) {
+                cells.pop();
+            }
+            if !cells.is_empty() {
+                rows.push(cells);
+            }
+        }
+        let total = rows.len();
+        rows.truncate(MAX_RECORDS as usize + 1);
+        sheets.push(json!({ "name": name, "total": total, "rows": rows }));
+    }
+    Some(sheets)
+}
+async fn import_parse(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    load_table(&db, &u, id, "editor").await?;
+    let b64 = b.get("file_b64").and_then(|v| v.as_str()).unwrap_or("");
+    if b64.is_empty() {
+        return bd("Chưa chọn tệp Excel");
+    }
+    const BAD: &str = "Không đọc được tệp Excel (.xlsx). Hãy lưu lại tệp dạng .xlsx rồi thử lại";
+    let Ok(buf) = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, b64.trim()) else { return bd(BAD) };
+    if buf.len() > 3_670_016 {
+        return bd("Tệp Excel quá lớn (tối đa 3,5 MB); hãy chia nhỏ hoặc dán dữ liệu");
+    }
+    match tokio::task::spawn_blocking(move || parse_workbook(buf)).await.ok().flatten() {
+        Some(sheets) => ok(json!({ "sheets": sheets })),
+        None => bd(BAD),
+    }
+}
+
 // ── chế độ xem ────────────────────────────────────────────────────────────────────────────────
 fn view_specs() -> Vec<F> {
     vec![F { name: "name", label: "Tên chế độ xem", t: T::S(100), required: true }, F { name: "shared", label: "shared", t: T::B, required: false }]
@@ -1041,15 +1192,50 @@ fn clean_view_config(cfg: &Value, cols: &[Col]) -> Value {
     let group = c.get("group_col").filter(|g| !is_empty(Some(g))).and_then(|g| js_str(g).strip_prefix('c').map(String::from).or_else(|| Some(js_str(g))).and_then(|s| s.parse::<i64>().ok())).filter(|i| ids.contains(i));
     let hidden: Vec<i64> = c.get("hidden").and_then(|h| h.as_array()).map(|a| a.iter().filter_map(|x| x.as_f64().or_else(|| js_str(x).trim().parse().ok())).map(|n| n as i64).filter(|i| ids.contains(i)).collect()).unwrap_or_default();
     let size = c.get("size").and_then(|s| s.as_f64().or_else(|| js_str(s).trim().parse().ok())).filter(|n| [20.0, 50.0, 100.0, 200.0].contains(n)).map(|n| n as i64).unwrap_or(50);
-    json!({
-        "mode": if c.get("mode").and_then(|m| m.as_str()) == Some("kanban") { "kanban" } else { "grid" },
+    let mode = match c.get("mode").and_then(|m| m.as_str()) {
+        Some(m @ ("kanban" | "calendar" | "gallery")) => m,
+        _ => "grid",
+    };
+    let mut out = json!({
+        "mode": mode,
         "q": js_str(c.get("q").filter(|q| !is_empty(Some(q))).unwrap_or(&json!(""))).chars().take(200).collect::<String>(),
         "match": if c.get("match").and_then(|m| m.as_str()) == Some("any") { "any" } else { "all" },
         "filters": filters, "sort": sort, "group_col": group, "hidden": hidden, "size": size,
-    })
+    });
+    // Khóa mở rộng chỉ xuất hiện khi dùng tới, để chế độ lưới/kanban giữ nguyên dạng của Node.
+    let typed_col = |k: &str, ty: &str| c.get(k).and_then(|v| js_str(v).trim_start_matches('c').parse::<i64>().ok()).filter(|i| cols.iter().any(|x| x.id == *i && x.ty == ty));
+    if mode == "calendar" {
+        out["date_col"] = json!(typed_col("date_col", "date"));
+    }
+    if mode == "gallery" {
+        out["cover_col"] = json!(typed_col("cover_col", "file"));
+    }
+    let mut audience: Vec<Value> = vec![];
+    for a in c.get("audience").and_then(|a| a.as_array()).into_iter().flatten().take(100) {
+        let kind = if a.get("kind").and_then(|k| k.as_str()) == Some("dept") { "dept" } else { "user" };
+        if let Some(r) = body_int(a.get("ref_id")).filter(|r| *r > 0) {
+            audience.push(json!({ "kind": kind, "ref_id": r }));
+        }
+    }
+    if !audience.is_empty() {
+        out["audience"] = Value::Array(audience);
+    }
+    out
+}
+/// Chế độ xem dùng chung có `audience` chỉ hiện với người/phòng được chọn, người tạo và người quản lý bảng.
+/// Đây là phân quyền HIỂN THỊ chế độ xem, không thu hẹp dữ liệu (quyền dữ liệu vẫn theo vai trò bảng).
+fn in_audience(cfg: &Value, uid: i64, depts: &[i64]) -> bool {
+    match cfg.get("audience").and_then(|a| a.as_array()).filter(|a| !a.is_empty()) {
+        None => true,
+        Some(a) => a.iter().any(|x| {
+            let r = vi(x, "ref_id");
+            if vs(x, "kind") == "dept" { depts.contains(&r) } else { r == uid }
+        }),
+    }
 }
 async fn views_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
-    load_table(&db, &u, id, "viewer").await?;
+    let (_t, role) = load_table(&db, &u, id, "viewer").await?;
+    let depts = dept_chain(&db, &u).await;
     let rows = all(&db, "SELECT v.*, u.full_name AS created_by_name FROM tbl_views v LEFT JOIN users u ON u.id = v.created_by WHERE v.table_id = ? AND v.deleted_at IS NULL AND (v.shared = 1 OR v.created_by = ?) ORDER BY v.shared DESC, v.name", &[P::I(id), P::I(u.id)]).await;
     ok(Value::Array(
         rows.into_iter()
@@ -1059,6 +1245,7 @@ async fn views_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): P
                 v["mine"] = json!(vi(&v, "created_by") == u.id);
                 v
             })
+            .filter(|v| role == "manager" || vi(v, "created_by") == u.id || in_audience(&v["config"], u.id, &depts))
             .collect(),
     ))
 }
