@@ -74,6 +74,11 @@
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
+### [~ treo] esign-83 (WIP, CHƯA đạt GATE) — nhánh `module/esign-83`
+- Đã viết: vị trí ký, SLA giờ làm việc + nhắc/quá hạn, biên bản JSON, ký hàng loạt, mẫu hiển thị chữ ký, báo cáo, khóa khi sai mật khẩu; chi tiết/danh sách/meta theo hình dạng Node. `scripts/ra/inputs/esign.jsonl` (42 request).
+- CHƯA kiểm: test/build dừng do máy thiếu bộ nhớ (rustc-LLVM out of memory); ra-check và kiem-tuyen-gateway chưa chạy.
+- Cần Nền: (1) crate PDF (đóng dấu chữ ký + trang xác nhận + QR, `/{id}/number`, `record.pdf`); (2) bàn giao người ký (`handover`) do module admin điều phối.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).

@@ -1,0 +1,42 @@
+{"method": "GET", "path": "/api/esign/meta", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign?box=my_turn&page=2&size=5", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/counts", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/signatures", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/appearance", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/providers", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/report", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/report?from=2026-05-01&to=2026-01-01", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/report?format=csv", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/source-files", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/source-files?source_type=bad", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/by-source?source_type=request", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/999/record", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/verify/khong-co", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/esign/appearance/me", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"show_title\": false, \"date_format\": \"long\", \"color\": \"black\"}"}
+{"method": "GET", "path": "/api/esign/appearance", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/esign/appearance/me", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"show_image\": false, \"show_name\": false}"}
+{"method": "DELETE", "path": "/api/esign/appearance/me", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}}
+{"method": "POST", "path": "/api/esign/signatures", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"data_url\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAKCAIAAAA7N+mxAAAAEElEQVR4nGNgGAWjgIGGAAACYgABqmiLigAAAABJRU5ErkJggg==\", \"name\": \"Mau 1\"}"}
+{"method": "POST", "path": "/api/esign/signatures", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"data_url\": \"abc\"}"}
+{"method": "PUT", "path": "/api/esign/signatures/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"name\": \"Mau doi\", \"is_default\": true}"}
+{"method": "DELETE", "path": "/api/esign/signatures/999", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}}
+{"method": "PUT", "path": "/api/esign/settings", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"sla_hours\": 900}"}
+{"method": "PUT", "path": "/api/esign/settings", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"base_url\": \"ftp://x\"}"}
+{"method": "PUT", "path": "/api/esign/settings", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"work_hours\": \"abc\"}"}
+{"method": "PUT", "path": "/api/esign/settings", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"sla_hours\": 8, \"work_hours\": \"8:00-12:00,13:00-17:00\", \"place_name\": \"Binh Quoi\"}"}
+{"method": "GET", "path": "/api/esign/meta", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/esign/sla/run", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}}
+{"method": "POST", "path": "/api/esign", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/esign", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"title\": \"Thu\"}"}
+{"method": "POST", "path": "/api/esign", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"title\": \"Thu\", \"file_id\": 999, \"signers\": [1]}"}
+{"method": "POST", "path": "/api/esign/batch-sign", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"ids\": []}"}
+{"method": "POST", "path": "/api/esign/batch-sign", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"ids\": [999], \"password\": \"TrialAdmin2aZ\"}"}
+{"method": "POST", "path": "/api/esign/999/sign", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/esign/999/approve", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/esign/999/reject", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/esign/999/void", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/esign/999/finalize", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/esign/999/remind", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "PUT", "path": "/api/esign/999/watchers", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"watchers\": [1]}"}
