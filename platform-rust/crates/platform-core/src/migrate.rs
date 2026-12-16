@@ -37,7 +37,9 @@ fn is_benign(e: &sqlx::Error) -> bool {
 /// nhóm file duy nhất có thể gây "duplicate column". Migrations có nhúng dữ liệu (INSERT) không
 /// bao giờ rơi vào nhánh này vì chúng không chứa ALTER ADD COLUMN.
 async fn apply_tolerant(pool: &PgPool, sql: &str) -> Result<(), MigrateError> {
-    for stmt in sql.split(';') {
+    // Bỏ dòng chú thích TRƯỚC khi tách: chú thích có `;` sẽ bị cắt thành "câu lệnh" rác.
+    let code: String = sql.lines().filter(|l| !l.trim_start().starts_with("--")).collect::<Vec<_>>().join("\n");
+    for stmt in code.split(';') {
         let s = stmt.trim();
         if s.is_empty() {
             continue;

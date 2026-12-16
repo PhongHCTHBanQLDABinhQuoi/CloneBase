@@ -30,8 +30,8 @@
 | Báo cáo/Xuất | Báo cáo tổng quan + xuất Excel; xuất poll/attendees | Có | **Proxy-Node** | extra.js `/report*`, `/export` |
 | Thùng rác | Thùng rác + khôi phục/xóa vĩnh viễn | Có | **Native (bài)** | `/trash`,`/{id}/restore|purge` native; trash kênh/KB → proxy |
 
-**Hoàn thiện Rust ước lượng: ~25%** — mới native lõi bài viết + chuyên mục + like/đọc-rác; thiếu chính:
-kênh, bình chọn, sự kiện, kiểm duyệt, trang công ty, Q&A + điểm, kho tri thức/thư viện, phân quyền, báo cáo/xuất.
+> **Cập nhật 16/12 (WAVE 8.2, nhánh `module/news-full`):** bảng trên là hiện trạng TRƯỚC 8.2. Nay 89/89 tuyến
+> Node đã native; còn thiếu trích chữ Word/PDF/PowerPoint trong Thư viện (xem HANG-DOI).
 
 ## chat → Base Message (Node: routes.js + service.js + extra.js; Rust: chat.rs + chat/extra.rs)
 | Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
