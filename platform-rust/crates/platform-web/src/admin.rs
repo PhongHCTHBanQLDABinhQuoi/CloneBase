@@ -4,15 +4,16 @@
 //! chức danh, vai trò + quyền, đọc cấu hình, ngày lễ (CRUD), phiên đăng nhập, nhật ký hoạt động, lịch sử đăng nhập.
 //! Dùng CHUNG bảng Node (không migration mới — module này không thêm bảng; không cần đánh số 0029).
 //!
-//! CÒN Ở NODE (cổng đẩy thẳng sang Node, lý do ghi cạnh từng tuyến trong `routes_with`):
-//! `PUT /settings` (Node giữ bộ nhớ đệm cấu hình — ghi từ Rust làm lệch), biểu trưng,
-//! thư SMTP, sao lưu/phục hồi, mã API, webhook, bàn giao, báo cáo sử dụng, tài khoản dịch vụ.
-//! Mọi yêu cầu có `Authorization` (mã API Bearer) hoặc xuất `format=csv|as=xlsx` cũng chuyển Node.
+//! Mã API, webhook, thư, sao lưu, sử dụng, tài khoản dịch vụ: xem `admin/platform.rs` (kèm phần còn ở Node).
+//! `PUT /settings` ở Node (Node giữ bộ nhớ đệm cấu hình). Yêu cầu có `Authorization` (mã API Bearer)
+//! hoặc xuất `format=csv|as=xlsx` cũng chuyển Node.
 //!
 //! Kiểm quyền 2 lớp: (1) per-request — `User::can(admin.*)` (admin giữ "*"); (2) per-object — chỉ quản trị hệ thống
 //! (vai trò `admin`) được đụng tài khoản quản trị (đặt lại mật khẩu / xóa / gán-gỡ vai trò admin); không ai tự
 //! gỡ/khóa/xóa chính mình; vai trò hệ thống không xóa được; vai trò `admin` không sửa được tập quyền;
 //! tài khoản khách/dịch vụ không được mang vai trò admin. Admin KHÔNG vượt các ràng buộc này.
+
+mod platform;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::proxy;
@@ -444,7 +445,9 @@ fn hash(pw: &str) -> Result<String, Response> {
 /// (b) Khớp cổng chung của Node: tài khoản hết hạn → 401, khách → 403, chưa đổi mật khẩu lần đầu → 403.
 async fn gate(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let q = req.uri().query().unwrap_or("");
-    if req.headers().contains_key(axum::http::header::AUTHORIZATION) || q.contains("format=") || q.split('&').any(|p| p.starts_with("as=")) {
+    // Xuất báo cáo sử dụng đã sinh .xlsx ở Rust (giao diện có thể gắn thêm `format=xlsx`).
+    let export = req.uri().path() != "/api/admin/usage/export" && (q.contains("format=") || q.split('&').any(|p| p.starts_with("as=")));
+    if req.headers().contains_key(axum::http::header::AUTHORIZATION) || export {
         return proxy::proxy_handler(State(st), req).await;
     }
     if let Some(uid) = req.extensions().get::<User>().map(|u| u.id) {
@@ -543,8 +546,9 @@ pub fn routes_with(st: AppState) -> Router<AppState> {
         .route("/api/admin/audit/{id}", get(audit_one))
         .route("/api/admin/sessions", get(sessions_list))
         .route("/api/admin/sessions/{prefix}", delete(session_revoke).fallback(proxy::proxy_handler))
-        // Còn lại (biểu trưng, thư SMTP, sao lưu, mã API, webhook, bàn giao, sử dụng, tài khoản dịch vụ, tài liệu API,
-        // danh sách module…) → Node. Tuyến tĩnh/`{id}` ở trên thắng ký tự đại diện.
+        // Nền tảng: mã API, webhook, thư, sao lưu, bàn giao, sử dụng… (admin/platform.rs).
+        .merge(platform::routes())
+        // Còn lại (biểu trưng, bàn giao thực hiện, tài liệu API…) → Node. Tuyến tĩnh/`{id}` ở trên thắng ký tự đại diện.
         .route("/api/admin/{*rest}", any(proxy::proxy_handler))
         .route_layer(from_fn_with_state(st, gate))
 }

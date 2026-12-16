@@ -35,13 +35,21 @@
 > **GATE để Nền gộp:** `tests/contract/<m>` qua cổng + `kiem-tuyen-gateway.mjs <m>` sạch (hoặc giảm rõ số route
 > còn proxy). Đạt → ghi `✅ GATE <m>-full đạt` + báo Nền. Chạy liên tục tới hết usage; vướng → `[~ treo: lý do]`.
 
-### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — chờ Nền gộp
+### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
-- Điều kiện của lượt chạy: vá tạm `migrate.rs` và đọc `department_id` từ DB thử trong test (cả hai đã hoàn lại).
-- **Nền cần làm:** (1) áp `nen-migrate-comment-split.patch` (gateway sập lúc khởi động trên DB Node tạo cột trước);
+- **Nền còn làm (8.1 bổ sung):** (1) ✅ runner migrate đã có `strip_comments` (lấy bản admin — thay patch workflow);
   (2) `/api/auth/me` trả `department_id`; (3) crate zip/docx nếu muốn đưa 3 thao tác mẫu in khỏi Node.
 - Chi tiết: `platform-rust/docs/MODULE-WORKFLOW.md`.
+
+### ✅ GATE admin-full đạt (16/12/2026, nhánh `module/admin-full`) — ĐÃ GỘP
+- `tests/contract/admin` 92/92 qua cổng Rust; `kiem-tuyen-gateway.mjs admin`: Node 67 / Rust 56 / xuống Node 11,
+  nuốt nhầm 0, 405 0. Nhánh sửa file lõi `migrate.rs` (`strip_comments` — đã lấy làm chuẩn).
+- **Nền còn làm (8.1 bổ sung):** `auth.rs` ghi `login_history` khi đăng nhập (admin + attendance cần).
+- [~ treo: Node giữ bộ nhớ đệm `settings` vĩnh viễn] PUT settings, PUT mail, POST/DELETE logo vẫn ở Node.
+- [~ treo: cần crate SMTP/TLS, Nền duyệt] mail/test, webhooks test/resend/process.
+- [~ treo: móc nối nằm trong module Node] handover preview/thực hiện/hooks; api-docs (đọc router Node).
+- [~ treo: phải đóng/mở CSDL đang dùng chung] phục hồi sao lưu.
 
 ## 🌊 WAVE 7 (HCTH chốt 15/12) — 4 MODULE PII CUỐI CÙNG → ĐÓNG 29/29
 > **HCTH đã DUYỆT RÕ RÀNG** mở WAVE 7 cho 4 phân hệ PII cuối. Đây là nhóm **nhạy cảm nhất** — ràng buộc

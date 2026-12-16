@@ -78,7 +78,7 @@ async function rawLogin(username, passwords) {
     if (last.status === 200) { ok = pw; break; }
   }
   if (!ok) throw new Error(`[contract] Không đăng nhập được ${username}: ${JSON.stringify(last && last.data)}`);
-  if (last.data.user && last.data.user.must_change_password && ok !== env.TEST_PW) {
+  if ((last.data.user || last.data).must_change_password && ok !== env.TEST_PW) { // Node: {user}, Rust: phẳng
     const c = await call('POST', '/api/auth/change-password', { old_password: ok, new_password: env.TEST_PW });
     if (c.status !== 200) throw new Error(`[contract] Không đổi được mật khẩu ${username}: ${JSON.stringify(c.data)}`);
   }

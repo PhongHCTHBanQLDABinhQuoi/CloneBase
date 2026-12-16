@@ -31,11 +31,33 @@ fn is_benign(e: &sqlx::Error) -> bool {
     m.contains("duplicate column name") || m.contains("already exists")
 }
 
+/// Bỏ chú thích `--` (ngoài chuỗi `'…'`) để dấu `;` trong chú thích không cắt đôi câu lệnh.
+fn strip_comments(sql: &str) -> String {
+    let mut out = String::with_capacity(sql.len());
+    for line in sql.lines() {
+        let mut quoted = false;
+        let mut end = line.len();
+        let b = line.as_bytes();
+        for i in 0..b.len() {
+            if b[i] == b'\'' {
+                quoted = !quoted;
+            } else if !quoted && b[i..].starts_with(b"--") {
+                end = i;
+                break;
+            }
+        }
+        out.push_str(&line[..end]);
+        out.push('\n');
+    }
+    out
+}
+
 /// Áp một migration theo TỪNG câu lệnh (tách theo `;`), bỏ qua lỗi lành tính.
 /// Chỉ gọi trên các migration thuần DDL (CREATE … IF NOT EXISTS / ALTER ADD COLUMN) — là đúng
 /// nhóm file duy nhất có thể gây "duplicate column". Migrations có nhúng dữ liệu (INSERT) không
 /// bao giờ rơi vào nhánh này vì chúng không chứa ALTER ADD COLUMN.
 async fn apply_tolerant(pool: &PgPool, sql: &str) -> Result<(), MigrateError> {
+    let sql = strip_comments(sql);
     for stmt in sql.split(';') {
         let s = stmt.trim();
         if s.is_empty() {
@@ -122,4 +144,13 @@ pub async fn run(pool: &PgPool) -> Result<(), MigrateError> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn comments_with_semicolons_do_not_split_statements() {
+        let s = super::strip_comments("-- a; b\nCREATE TABLE t(x TEXT DEFAULT '--;'); -- c; d\n");
+        assert_eq!(s.trim(), "CREATE TABLE t(x TEXT DEFAULT '--;');");
+    }
 }
