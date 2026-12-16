@@ -4,6 +4,37 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## 🌊 WAVE 8.2 (HCTH chốt 16/12) — HOÀN THIỆN 3 MODULE THẤP NHẤT vs Base/Node
+> HCTH chốt "làm full tới khi 29 module đủ như Base + Lark". Khảo sát tính năng xong
+> (`DOI-CHIEU-TINH-NANG-BASE.md`): trung bình Rust ≈ 81% so với Node. **Đợt 8.1 (Nền) XONG & LIVE**:
+> hạ tầng Excel (`crate::docgen` — `xlsx_bytes`/`read_xlsx`), runner migrate chịu lỗi cột trùng,
+> `0033_holidays.sql` (part/kind), auth giữ phẳng + full_name/title. **Đợt 8.2** = 3 module thấp nhất,
+> mỗi module 1 lane, **bổ sung tính năng cho đạt ~100% so với Node** (không sao chép tính năng Base OOS).
+> **Launcher:** `platform-rust/scripts/chay-wave8.ps1` (3 cửa, giãn cách 45s).
+>
+> | Phiên | Việc 8.2 (lấp khoảng trống) | Worktree | Nhánh | Node | Khảo sát |
+> |---|---|---|---|---|---|
+> | **news** (~25%) | Thêm: kênh, bình chọn, sự kiện, kiểm duyệt, trang công ty/CEO letter, Q&A+điểm/bảng xếp hạng, **KB tri thức** (news_kb), phân quyền, báo cáo/xuất | clonebase-news | module/news-full | `server/modules/news/` | `doi-chieu-base-C-office.md` §news |
+> | **workflow** (~35%) | Thêm: sửa nhiệm vụ (jobs PUT), checklist, link Request/Wework, eSign, lưu trữ/auto-archive, tags & followers, mẫu in, nhập Excel (`docgen::read_xlsx`), báo cáo/thống kê | clonebase-workflow | module/workflow-full | `server/modules/workflow/` | `doi-chieu-base-B-work.md` §workflow |
+> | **admin** (~45%) | Thêm: email SMTP, backup, API token/webhook, service account, bàn giao, usage, logo; roles update/delete, departments/positions (sửa/xóa) | clonebase-admin | module/admin-full | `server/modules/admin/` | `doi-chieu-base-D-nentang.md` §admin |
+>
+> **⛔ BUILD AN TOÀN GATEWAY LIVE (bắt buộc — bài học WAVE 7):** Nền đang chạy gateway live cổng **8080**
+> dùng `target/debug` **chung**. **TUYỆT ĐỐI KHÔNG** `Get-Process -Name platform-web | Stop-Process`
+> (sẽ giết gateway live của Nền). Thay vào đó build + test trên **target & cổng RIÊNG**:
+> `$env:CARGO_TARGET_DIR="D:\code banqlda\clonebase-<m>\target-<m>"; .\build.ps1 build -p platform-web`
+> rồi chạy thử `$env:BIND_ADDR="127.0.0.1:809x"; $env:DATABASE_URL="sqlite:...BẢN SAO..."; $env:NODE_UPSTREAM=""`.
+> KHÔNG ghi test lên `data/app.db` thật.
+>
+> **Phạm vi file:** news/workflow/admin **đã** trong `PORTED_MODULES` (đã BẬT). Thêm route native **trong
+> `routes_with()` của chính module** (+ migration mới nếu cần bảng, bump `migrate.rs`). Dùng `crate::docgen`
+> cho xuất/nhập Excel. **KHÔNG** sửa `main.rs`/`.env`/`PORTED_MODULES`; nếu phải gỡ route proxy ở `main.rs`
+> hoặc cần crate mới (docx/pdf) → ghi vào HANG-DOI + báo **Nền** (phiên Clone Base), Nền làm.
+> **admin — giữ RBAC:** admin `*` KHÔNG vượt quyền thực thể đã đăng ký; kiểm quyền 2 lớp; KHÔNG commit
+> secret/token/mật khẩu (SMTP lưu ở `settings`, không hardcode). Rebase `origin/main` trước (đã có 8.1).
+>
+> **GATE để Nền gộp:** `tests/contract/<m>` qua cổng + `kiem-tuyen-gateway.mjs <m>` sạch (hoặc giảm rõ số route
+> còn proxy). Đạt → ghi `✅ GATE <m>-full đạt` + báo Nền. Chạy liên tục tới hết usage; vướng → `[~ treo: lý do]`.
+
 ## 🌊 WAVE 7 (HCTH chốt 15/12) — 4 MODULE PII CUỐI CÙNG → ĐÓNG 29/29
 > **HCTH đã DUYỆT RÕ RÀNG** mở WAVE 7 cho 4 phân hệ PII cuối. Đây là nhóm **nhạy cảm nhất** — ràng buộc
 > ngặt theo LỆNH THƯỜNG TRỰC. Sau wave này clone đạt **29/29 phân hệ native**.
