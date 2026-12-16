@@ -16,7 +16,9 @@
 //! Hạ tầng chưa có trong Rust nên để TODO: thông báo, audit, sự kiện `meeting.*`, đính kèm tệp.
 
 mod ext;
+mod extra;
 pub mod series;
+mod series_api;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use async_trait::async_trait;
@@ -1010,6 +1012,18 @@ where
         .route("/api/meetings/{id}/minutes", put(minutes))
         .route("/api/meetings/{id}/conclusions", post(conclusion_create))
         .merge(ext::routes())
+        .merge(extra::routes())
+        .merge(series_api::routes())
+}
+
+/// Ba đường dẫn gốc `/series`, `/stats`, `/templates` đã viết native nhưng `main.rs` còn khai proxy Node
+/// cho chúng (khai trùng sẽ panic). Nền thay 3 dòng proxy đó bằng `.merge(meetings::root_routes())`.
+#[allow(dead_code)]
+pub fn root_routes<S: Clone + Send + Sync + 'static>() -> Router<S>
+where
+    Gateway: FromRef<S>,
+{
+    series_api::root_routes::<S>().merge(extra::root_routes::<S>())
 }
 
 /// Tiện ích: routes đã gắn sẵn service (trả `Router<S>` gắn được vào gateway bất kỳ state nào).
@@ -1607,6 +1621,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     let soon = fmt_dt(local_now() + Duration::minutes(30));
     let names: Vec<String> = members.iter().filter(|x| x.role == "member").filter_map(|x| x.user_name.clone()).collect();
     let label = participants_label(m.participants_text.as_deref(), m.all_staff != 0, m.guests.as_deref(), &names);
+    let (series, series_issue) = q(svc.series_detail_of(&u, &m).await)?;
     let (mb, cb) = (svc.name_of(m.minutes_by).await, svc.name_of(m.created_by).await);
     if let Value::Object(o) = &mut full {
         o.insert("members".into(), json!(members));
@@ -1625,9 +1640,8 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
             "assign": manage, "upload": manage || is_member,
         }));
         o.insert("has_tasks".into(), json!(false));
-        // TODO(series/ext): `series`, `series_issue` và phần mở rộng đợt 3 (decorateDetail) chưa port.
-        o.insert("series".into(), Value::Null);
-        o.insert("series_issue".into(), Value::Null);
+        o.insert("series".into(), series);
+        o.insert("series_issue".into(), series_issue);
     }
     q(ext::decorate(&svc, &u, &m, &mut full).await)?;
     ok(full)
@@ -1635,10 +1649,17 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
 
 async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    if following(&b) {
-        return gw.forward(Method::PUT, format!("/api/meetings/{id}"), h, u, &b).await;
-    }
     let m = load(&svc, &u, id).await?;
+    if following(&b) {
+        // "Lần này và các lần sau": cập nhật chuỗi + các lần chưa diễn ra.
+        let mut out = svc.edit_following(&u, &m, &b).await?;
+        let c = out["conflicts"].as_array().cloned().unwrap_or_default();
+        out["conflicts"] = json!(q(svc.shape_conflicts(&u, c).await)?);
+        out["ok"] = json!(true);
+        out["series_id"] = json!(m.series_id);
+        gw.emit(&svc, "meeting.updated", m.id, u.id).await;
+        return ok(out);
+    }
     if !svc.can_manage(&u, &m) {
         return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký được sửa cuộc họp")));
     }
@@ -1735,9 +1756,6 @@ async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
 
 async fn cancel(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    if following(&b) {
-        return gw.forward(Method::POST, format!("/api/meetings/{id}/cancel"), h, u, &b).await;
-    }
     let m = load(&svc, &u, id).await?;
     if m.status != "scheduled" {
         return Err(into_resp(bad("Cuộc họp đã hủy")));
@@ -1746,6 +1764,26 @@ async fn cancel(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         Some(Val::Str(s)) => s,
         _ => return Err(into_resp(bad("Lý do hủy là bắt buộc"))),
     };
+    if following(&b) {
+        // Hủy lần này và mọi lần sau (kết thúc chuỗi từ ngày của lần này).
+        let s = match m.series_id {
+            Some(sid) => q(svc.series(sid).await)?,
+            None => None,
+        };
+        let s = s.ok_or_else(|| into_resp(bad("Cuộc họp này không thuộc chuỗi lặp lại")))?;
+        if !series_api::can_manage_series(&u, &s) {
+            return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký của cuộc họp lặp lại được hủy các lần sau")));
+        }
+        if s.get("status").and_then(Value::as_str) == Some("ended") {
+            return Err(into_resp(bad("Cuộc họp lặp lại đã kết thúc")));
+        }
+        let from = m.series_date.clone().unwrap_or_else(|| m.start_at[..10].to_string()).max(today_str());
+        let mut out = q(svc.end_series(&s, &u, &from, &reason).await)?;
+        out["ok"] = json!(true);
+        out["series_id"] = json!(m.series_id);
+        gw.emit(&svc, "meeting.updated", m.id, u.id).await;
+        return ok(out);
+    }
     if !svc.can_manage(&u, &m) {
         return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký được hủy cuộc họp")));
     }
