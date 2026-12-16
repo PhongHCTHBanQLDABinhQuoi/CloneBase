@@ -415,7 +415,7 @@ use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, 
 use crate::AppState;
 use axum::extract::{FromRef, Path, State};
 use axum::http::HeaderMap;
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::{Extension, Json, Router};
 use serde_json::{json, Value};
 
@@ -1409,7 +1409,7 @@ where
         .route("/api/goals/{id}/viewers", put(ext::viewers_put))
         .route("/api/goals/{id}/review", put(ext::review_put))
         .route("/api/goals/krs/{kid}/tasks", post(ext::task_link))
-        .route("/api/goals/krs/{kid}/tasks/{tid}", axum::routing::delete(ext::task_unlink))
+        .route("/api/goals/krs/{kid}/tasks/{tid}", delete(ext::task_unlink))
         .route("/api/goals/periods", get(periods_list).post(period_create))
         .route("/api/goals/periods/{pid}", put(period_update).delete(period_delete))
         .route("/api/goals/periods/{pid}/status", post(period_status))
