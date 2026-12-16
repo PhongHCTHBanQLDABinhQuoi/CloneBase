@@ -8,3 +8,6 @@ target-workflow/
 target-admin/
 target-news/
 target-*/
+rust/app-cases/
+platform-rust/scripts/ra/seed/
+platform-rust/scripts/ra/.*-inputs.jsonl

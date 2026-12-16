@@ -472,12 +472,42 @@ async fn main() -> anyhow::Result<()> {
             state.clone(),
             auth::auth_middleware,
         ))
+        // Header bảo mật (giống helmet Node) cho MỌI phản hồi — layer ngoài cùng.
+        .layer(axum::middleware::from_fn(security_headers))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(&cfg.bind_addr).await?;
     tracing::info!("bql-platform đang lắng nghe tại http://{}", cfg.bind_addr);
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// Middleware gắn header bảo mật cho MỌI phản hồi (khớp helmet của bản Node): CSP, X-Frame-Options,
+/// Referrer-Policy, Permissions-Policy, X-Content-Type-Options; thêm `Cache-Control: no-store` cho `/api/*`.
+/// Dùng `insert` nên ghi đè nếu upstream (proxy Node) đã đặt — giá trị như nhau.
+async fn security_headers(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let is_api = req.uri().path().starts_with("/api/");
+    let mut res = next.run(req).await;
+    use axum::http::HeaderValue as V;
+    let h = res.headers_mut();
+    h.insert("x-content-type-options", V::from_static("nosniff"));
+    h.insert("x-frame-options", V::from_static("SAMEORIGIN"));
+    h.insert("referrer-policy", V::from_static("same-origin"));
+    h.insert(
+        "permissions-policy",
+        V::from_static("camera=(), microphone=(), geolocation=(self)"),
+    );
+    h.insert(
+        "content-security-policy",
+        V::from_static("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"),
+    );
+    if is_api {
+        h.insert("cache-control", V::from_static("no-store"));
+    }
+    res
 }
 
 /// GET / — trang landing public (marketing) kiểu công ty công nghệ: hero 3D + hiệu ứng cao cấp,

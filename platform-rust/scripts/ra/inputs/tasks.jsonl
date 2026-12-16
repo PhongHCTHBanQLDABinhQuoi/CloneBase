@@ -1,0 +1,4 @@
+{"method":"GET","path":"/api/tasks?scope=mine","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/tasks/counts","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/tasks/projects","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\":\"Du an thu\"}"}
+{"method":"GET","path":"/api/tasks/projects","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
