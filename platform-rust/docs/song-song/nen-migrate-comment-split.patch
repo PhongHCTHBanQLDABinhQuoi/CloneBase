@@ -1,0 +1,27 @@
+diff --git a/platform-rust/crates/platform-core/src/migrate.rs b/platform-rust/crates/platform-core/src/migrate.rs
+index 6adedf9..18dd315 100644
+--- a/platform-rust/crates/platform-core/src/migrate.rs
++++ b/platform-rust/crates/platform-core/src/migrate.rs
+@@ -36,7 +36,21 @@ fn is_benign(e: &sqlx::Error) -> bool {
+ /// nhóm file duy nhất có thể gây "duplicate column". Migrations có nhúng dữ liệu (INSERT) không
+ /// bao giờ rơi vào nhánh này vì chúng không chứa ALTER ADD COLUMN.
+ async fn apply_tolerant(pool: &PgPool, sql: &str) -> Result<(), MigrateError> {
+-    for stmt in sql.split(';') {
++    // Bỏ chú thích `--` (ngoài chuỗi) TRƯỚC khi tách: `;` trong chú thích không phải dấu hết câu.
++    let code: String = sql
++        .lines()
++        .map(|l| {
++            let mut quoted = false;
++            let b = l.as_bytes();
++            let cut = (0..b.len()).find(|&i| {
++                quoted ^= b[i] == b'\'';
++                !quoted && b[i..].starts_with(b"--")
++            });
++            &l[..cut.unwrap_or(l.len())]
++        })
++        .collect::<Vec<_>>()
++        .join("\n");
++    for stmt in code.split(';') {
+         let s = stmt.trim();
+         if s.is_empty() {
+             continue;

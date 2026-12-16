@@ -703,7 +703,7 @@ async fn verify_file(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Q
 }
 
 // ── Tạo hồ sơ trình ký ───────────────────────────────────────────────────────────────────────
-async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Json(b): Json<Value>) -> Out {
+pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
     let _guard = svc.write_lock.clone().lock_owned().await;
