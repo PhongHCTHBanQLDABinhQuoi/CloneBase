@@ -35,6 +35,21 @@
 > **GATE để Nền gộp:** `tests/contract/<m>` qua cổng + `kiem-tuyen-gateway.mjs <m>` sạch (hoặc giảm rõ số route
 > còn proxy). Đạt → ghi `✅ GATE <m>-full đạt` + báo Nền. Chạy liên tục tới hết usage; vướng → `[~ treo: lý do]`.
 
+## 🎨 LANE C (Antigravity) — Frontend WAVE 8 (HCTH giao thêm 16/12)
+> Backend 8.2 vừa thêm nhiều endpoint native (news/workflow/admin) nhưng UI Vue chưa theo kịp. Brief đầy đủ:
+> **`platform-rust/docs/GIAO-ANTIGRAVITY-WAVE8-FE.md`**. Nhánh `frontend/vue-ui`, Naive UI (MIT), theo
+> `DESIGN.md` + AppShell; gọi API thật ở `/ui`; ẩn/hiện theo `perm`. **KHÔNG** chạm `crates/**`/`.env`/`data/`/
+> secret/auth-rbac/migration; KHÔNG tự merge `main` (Nền review + merge). HCTH xác nhận **CHƯA có dữ liệu thật**.
+>
+> | Ưu tiên | Trang (`web/src/views/*View.vue`) | Bám tính năng backend |
+> |---|---|---|
+> | 1 | NewsView | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
+> | 1 | WorkflowView | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
+> | 1 | AdminView | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
+> | 2 | booking, goals, requests, docs, meetings | lấp theo `DOI-CHIEU-TINH-NANG-BASE.md` rồi vét ≥90% |
+>
+> Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
