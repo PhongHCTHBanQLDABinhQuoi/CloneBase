@@ -35,6 +35,18 @@
 > **GATE để Nền gộp:** `tests/contract/<m>` qua cổng + `kiem-tuyen-gateway.mjs <m>` sạch (hoặc giảm rõ số route
 > còn proxy). Đạt → ghi `✅ GATE <m>-full đạt` + báo Nền. Chạy liên tục tới hết usage; vướng → `[~ treo: lý do]`.
 
+> **✅ GATE admin-full đạt (16/12/2026, nhánh `module/admin-full`):** `tests/contract/admin` 92/92 qua cổng Rust
+> (1 lỗi đã biết: cổng Rust `auth.rs` chưa ghi `login_history` khi đăng nhập); `kiem-tuyen-gateway.mjs admin`:
+> Node 67 / Rust 56 / xuống Node 11, nuốt nhầm 0, 405 0. **Báo Nền:**
+> 1. Gộp nhánh (admin đã ở `PORTED_MODULES`). Nhánh có sửa file lõi `platform-core/src/migrate.rs`: `apply_tolerant`
+>    tách theo `;` cả trong chú thích nên gateway SẬP ở migration 6 trên CSDL mới do Node tạo. Không đổi file .sql.
+> 2. Việc của Nền (`auth.rs`): ghi `login_history` khi đăng nhập.
+> 3. `tests/contract/core` 16 đạt / 4 lỗi ở `/api/groups` (người quản lý nhóm), giống hệt khi không bật module nào.
+> - [~ treo: Node giữ bộ nhớ đệm `settings` vĩnh viễn] PUT settings, PUT mail, POST/DELETE logo vẫn ở Node.
+> - [~ treo: cần crate SMTP/TLS, Nền duyệt] mail/test, webhooks test/resend/process.
+> - [~ treo: móc nối nằm trong module Node] handover preview/thực hiện/hooks; api-docs (đọc router Node).
+> - [~ treo: phải đóng/mở CSDL đang dùng chung] phục hồi sao lưu.
+
 ## 🌊 WAVE 7 (HCTH chốt 15/12) — 4 MODULE PII CUỐI CÙNG → ĐÓNG 29/29
 > **HCTH đã DUYỆT RÕ RÀNG** mở WAVE 7 cho 4 phân hệ PII cuối. Đây là nhóm **nhạy cảm nhất** — ràng buộc
 > ngặt theo LỆNH THƯỜNG TRỰC. Sau wave này clone đạt **29/29 phân hệ native**.
