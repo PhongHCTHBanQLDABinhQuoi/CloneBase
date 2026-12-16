@@ -1,22 +1,31 @@
-//! news — module BẢNG TIN (phần lõi). MODULE ĐẦU TIÊN port sang Rust → đặt KHUÔN MẪU cho 28
-//! module còn lại: migration (0004_news.sql) + seed quyền + đăng ký thực thể per-object + service
-//! (bọc 4 tầng kiểm quyền) + routes gắn vào gateway.
+//! news — Bảng tin nội bộ (Base Inside + Base Knowledge). Port đủ từ `server/modules/news` (Node).
 //!
-//! Đã port: chuyên mục, bài viết, đối tượng nhận theo phòng (dùng data-scope phòng ban), đã đọc/
-//! xác nhận, thích. CHƯA port (đợt sau): kênh riêng, bình chọn, sự kiện, hỏi–đáp nâng cao, kho
-//! tri thức, thư viện, duyệt bài, thùng rác — cùng thông báo/scheduler/audit/upload khi có hạ tầng.
+//! Tệp này: quyền per-request/per-object, phạm vi hiển thị, thông báo/nhật ký, thực thể, seed, routes.
+//! Tệp con: `posts` (bài viết), `inside` (kênh, bình chọn, sự kiện, khối bên), `extra` (duyệt, lưu,
+//! hỏi đáp, điểm, báo cáo, trang Đơn vị, thùng rác), `kb` (kho tri thức, thư viện), `html` (làm sạch).
 
-use crate::auth::{csrf_ok, err, forbid_unless};
+mod extra;
+mod html;
+mod inside;
+mod kb;
+mod posts;
+#[cfg(test)]
+mod tests;
+
+use crate::auth::{csrf_ok, err};
+use crate::docs::db::{self, P};
+pub(crate) use crate::docs::db::{i, id_of, p, s};
+pub(crate) use crate::docs::{marks, now_str, unaccent};
 use crate::AppState;
 use async_trait::async_trait;
-use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::extract::{FromRequest, FromRequestParts, Request};
+use axum::http::request::Parts;
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
-use axum::{Json, Router};
+use axum::Router;
 use platform_core::entity::EntityAccess;
 use platform_core::{PgPool, User};
-use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashSet;
 
@@ -26,135 +35,609 @@ pub const PERM_PAGES: &str = "news.pages";
 pub const PERM_REPORT: &str = "news.report";
 pub const PERM_KB: &str = "news.kb";
 
-/// Loại bài hợp lệ khi tạo ở phần lõi.
-const POST_TYPES: &[&str] = &["announcement", "post", "question", "idea"];
-/// Loại bài ai cũng được đăng (không cần quyền news.post).
-const OPEN_TYPES: &[&str] = &["question", "idea"];
-/// Loại bài được đánh dấu "quan trọng – yêu cầu xác nhận đã đọc".
-const IMPORTANT_TYPES: &[&str] = &["announcement", "post"];
+pub(crate) const TYPES: &[(&str, &str)] = &[
+    ("announcement", "Thông báo"),
+    ("post", "Tin"),
+    ("poll", "Bình chọn"),
+    ("event", "Sự kiện"),
+    ("question", "Hỏi – đáp"),
+    ("idea", "Sáng kiến – Góp ý"),
+];
+/// Loại bài ai cũng được đăng.
+const OPEN_TYPES: &[&str] = &["question", "idea", "poll"];
+/// Loại bài được đăng trong kênh riêng.
+const CHANNEL_TYPES: &[&str] = &["post", "announcement", "poll", "event", "question"];
+pub(crate) const IMPORTANT_TYPES: &[&str] = &["announcement", "post"];
 
-// ── Service: gom logic + kiểm quyền của module ──────────────────────────────────────────────
+pub(crate) fn type_name(t: &str) -> &str {
+    TYPES.iter().find(|x| x.0 == t).map_or(t, |x| x.1)
+}
+
+// ── Lỗi + extractor ────────────────────────────────────────────────────────────────────────
+pub(crate) struct E(pub StatusCode, pub String);
+impl IntoResponse for E {
+    fn into_response(self) -> Response {
+        err(self.0, &self.1)
+    }
+}
+impl From<sqlx::Error> for E {
+    fn from(e: sqlx::Error) -> Self {
+        tracing::error!("news: lỗi truy vấn: {e}");
+        E(StatusCode::INTERNAL_SERVER_ERROR, "lỗi truy vấn".into())
+    }
+}
+pub(crate) fn bad(m: impl Into<String>) -> E {
+    E(StatusCode::BAD_REQUEST, m.into())
+}
+pub(crate) fn deny(m: impl Into<String>) -> E {
+    E(StatusCode::FORBIDDEN, m.into())
+}
+pub(crate) fn missing(m: impl Into<String>) -> E {
+    E(StatusCode::NOT_FOUND, m.into())
+}
+pub(crate) type R = Result<axum::Json<Value>, E>;
+pub(crate) fn ok(v: Value) -> R {
+    Ok(axum::Json(v))
+}
+
+/// Người dùng đã đăng nhập + đã qua kiểm CSRF (dùng cho mọi tuyến đổi trạng thái).
+pub(crate) struct Mu(pub User);
+impl<S: Send + Sync> FromRequestParts<S> for Mu {
+    type Rejection = Response;
+    async fn from_request_parts(parts: &mut Parts, st: &S) -> Result<Self, Self::Rejection> {
+        let u = crate::auth::AuthUser::from_request_parts(parts, st).await?;
+        if !csrf_ok(&parts.headers) {
+            return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
+        }
+        Ok(Mu(u.0))
+    }
+}
+/// Body JSON tùy chọn (rỗng ⇒ `{}`).
+pub(crate) struct Body(pub Value);
+impl<S: Send + Sync> FromRequest<S> for Body {
+    type Rejection = Response;
+    async fn from_request(req: Request, st: &S) -> Result<Self, Self::Rejection> {
+        let b = axum::body::Bytes::from_request(req, st).await.map_err(IntoResponse::into_response)?;
+        if b.is_empty() {
+            return Ok(Body(json!({})));
+        }
+        match serde_json::from_slice::<Value>(&b) {
+            Ok(v) if v.is_object() => Ok(Body(v)),
+            _ => Err(err(StatusCode::BAD_REQUEST, "dữ liệu JSON không hợp lệ")),
+        }
+    }
+}
+
+// ── Kiểm dữ liệu vào ───────────────────────────────────────────────────────────────────────
+/// Chuỗi đã cắt khoảng trắng; None nếu không gửi. Quá `max` ký tự ⇒ 400.
+pub(crate) fn opt_str(b: &Value, k: &str, max: usize, label: &str) -> Result<Option<String>, E> {
+    match b.get(k) {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(String::new())),
+        Some(Value::String(x)) => {
+            let t = x.trim().to_string();
+            if t.chars().count() > max {
+                return Err(bad(format!("{label} tối đa {max} ký tự")));
+            }
+            Ok(Some(t))
+        }
+        Some(_) => Err(bad(format!("{label} không hợp lệ"))),
+    }
+}
+pub(crate) fn req_str(b: &Value, k: &str, max: usize, label: &str) -> Result<String, E> {
+    opt_str(b, k, max, label)?.filter(|x| !x.is_empty()).ok_or_else(|| bad(format!("{label} là bắt buộc")))
+}
+pub(crate) fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Bool(x) => *x,
+        Value::Number(n) => n.as_i64() != Some(0),
+        Value::String(x) => !matches!(x.as_str(), "" | "0" | "false"),
+        _ => false,
+    }
+}
+pub(crate) fn opt_bool(b: &Value, k: &str) -> Option<bool> {
+    b.get(k).map(truthy)
+}
+pub(crate) fn opt_int(b: &Value, k: &str) -> Option<i64> {
+    b.get(k).and_then(|x| x.as_i64().or_else(|| x.as_str().and_then(|t| t.trim().parse().ok())))
+}
+/// Mảng id nguyên dương, khử trùng.
+pub(crate) fn ids_of(v: Option<&Value>) -> Vec<i64> {
+    let mut seen = HashSet::new();
+    v.and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|x| x.as_i64().or_else(|| x.as_str().and_then(|t| t.parse().ok())))
+        .filter(|x| *x > 0 && seen.insert(*x))
+        .collect()
+}
+pub(crate) fn parse_ids(json_text: &str) -> Vec<i64> {
+    ids_of(serde_json::from_str::<Value>(json_text).ok().as_ref())
+}
+/// `YYYY-MM-DD[ T]HH:MM[:SS]` → `YYYY-MM-DD HH:MM:SS`; chỉ ngày giữ nguyên. Sai ⇒ 400.
+pub(crate) fn datetime(v: &str, label: &str) -> Result<String, E> {
+    let t = v.trim().replace('T', " ");
+    let digits = |r: std::ops::Range<usize>| t.get(r).is_some_and(|x| x.bytes().all(|c| c.is_ascii_digit()));
+    let date_ok = digits(0..4) && digits(5..7) && digits(8..10) && t.get(4..5) == Some("-") && t.get(7..8) == Some("-");
+    let time_ok = digits(11..13) && digits(14..16) && t.get(10..11) == Some(" ") && t.get(13..14) == Some(":");
+    match t.len() {
+        10 if date_ok => Ok(t),
+        n if n >= 16 && date_ok && time_ok => {
+            let sec = if digits(17..19) { &t[17..19] } else { "00" };
+            Ok(format!("{}:{sec}", &t[..16]))
+        }
+        _ => Err(bad(format!("{label} không đúng định dạng"))),
+    }
+}
+/// Như `datetime` nhưng đọc từ body: None = không gửi, Some(None) = xóa giá trị.
+pub(crate) fn opt_datetime(b: &Value, k: &str, label: &str) -> Result<Option<Option<String>>, E> {
+    Ok(match opt_str(b, k, 40, label)? {
+        None => None,
+        Some(x) if x.is_empty() => Some(None),
+        Some(x) => Some(Some(datetime(&x, label)?)),
+    })
+}
+/// `YYYY-MM-DD HH:MM` → `HH:MM DD/MM/YYYY`.
+pub(crate) fn fmt_dt(v: &str) -> String {
+    format!("{} {}", v.get(11..16).unwrap_or(""), crate::docs::fmt_d(v))
+}
+/// Tên tệp an toàn từ tiêu đề (không dấu, nối gạch).
+pub(crate) fn slug(v: &str) -> String {
+    let x: String = unaccent(v).chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let x: String = x.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-").chars().take(60).collect();
+    if x.is_empty() { "bai-viet".into() } else { x }
+}
+pub(crate) fn id_list(ids: &[i64]) -> Vec<P> {
+    ids.iter().map(|x| P::I(*x)).collect()
+}
+
+// ── Service ────────────────────────────────────────────────────────────────────────────────
 #[derive(Clone)]
 pub struct NewsService {
-    pg: PgPool,
+    pub(crate) pg: PgPool,
 }
-
-/// Bản ghi bài viết (đủ để quyết quyền + hiển thị). Thời điểm lấy dạng TEXT (tránh phụ thuộc
-/// feature `time` của sqlx cho TIMESTAMPTZ).
-#[derive(sqlx::FromRow)]
-pub struct PostRow {
-    pub id: i64,
-    #[sqlx(rename = "type")]
-    pub type_: String,
-    pub category_id: Option<i64>,
-    pub title: String,
-    pub body: Option<String>,
-    pub audience: String,
-    pub pinned: bool,
-    pub important: bool,
-    pub allow_comments: bool,
-    pub status: String,
-    pub author_id: i64,
-    pub view_count: i64,
-    pub is_published: bool,
-    pub publish_at: Option<String>,
-}
-
-const POST_SELECT: &str = "SELECT id, type, category_id, title, body, audience, pinned, important, \
-     allow_comments, status, author_id, view_count, \
-     (status = 'published' AND publish_at IS NOT NULL AND publish_at <= datetime('now','localtime')) AS is_published, \
-     publish_at \
-     FROM news_posts";
 
 impl NewsService {
     pub fn new(pg: PgPool) -> Self {
         Self { pg }
     }
 
-    pub async fn get(&self, id: i64) -> Result<Option<PostRow>, sqlx::Error> {
-        // An toàn: chuỗi chỉ ghép từ hằng số (POST_SELECT), không có dữ liệu người dùng.
-        sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "{POST_SELECT} WHERE id = ? AND deleted_at IS NULL"
-        )))
-        .bind(id)
-        .fetch_optional(&self.pg)
-        .await
+    // ---- truy vấn ----
+    pub(crate) async fn all(&self, sql: &str, ps: &[P]) -> Result<Vec<Value>, sqlx::Error> {
+        let mut c = self.pg.acquire().await?;
+        db::all(&mut c, sql, ps).await
+    }
+    pub(crate) async fn one(&self, sql: &str, ps: &[P]) -> Result<Option<Value>, sqlx::Error> {
+        let mut c = self.pg.acquire().await?;
+        db::one(&mut c, sql, ps).await
+    }
+    pub(crate) async fn num(&self, sql: &str, ps: &[P]) -> Result<i64, sqlx::Error> {
+        let mut c = self.pg.acquire().await?;
+        db::num(&mut c, sql, ps).await
+    }
+    pub(crate) async fn exists(&self, sql: &str, ps: &[P]) -> Result<bool, sqlx::Error> {
+        Ok(self.one(sql, ps).await?.is_some())
+    }
+    /// Chạy lệnh ghi → (rowid, số dòng).
+    pub(crate) async fn run(&self, sql: &str, ps: &[P]) -> Result<(i64, u64), sqlx::Error> {
+        let mut c = self.pg.acquire().await?;
+        db::exec(&mut c, sql, ps).await
+    }
+    pub(crate) async fn insert(&self, table: &str, cols: Vec<(&str, P)>) -> Result<i64, sqlx::Error> {
+        let mut c = self.pg.acquire().await?;
+        db::insert(&mut c, table, cols).await
+    }
+    pub(crate) async fn update(&self, table: &str, id: i64, cols: Vec<(&str, P)>) -> Result<(), sqlx::Error> {
+        let mut c = self.pg.acquire().await?;
+        db::update(&mut c, table, id, cols).await
+    }
+    pub(crate) async fn ids(&self, sql: &str, ps: &[P]) -> Result<Vec<i64>, sqlx::Error> {
+        Ok(self
+            .all(sql, ps)
+            .await?
+            .iter()
+            .filter_map(|r| r.as_object().and_then(|o| o.values().next()).and_then(Value::as_i64))
+            .collect())
+    }
+    pub(crate) async fn name_of(&self, uid: i64) -> String {
+        self.one("SELECT full_name FROM users WHERE id = ?", &p![uid]).await.ok().flatten().map(|r| s(&r, "full_name")).unwrap_or_default()
+    }
+    pub(crate) async fn setting(&self, key: &str) -> Option<Value> {
+        let r = self.one("SELECT value FROM settings WHERE key = ?", &p![key]).await.ok().flatten()?;
+        serde_json::from_str(&s(&r, "value")).ok()
+    }
+    pub(crate) async fn set_setting(&self, key: &str, v: &Value, uid: i64) -> Result<(), sqlx::Error> {
+        self.run(
+            "INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+            &p![key, v.to_string(), now_str(), uid],
+        )
+        .await?;
+        Ok(())
     }
 
+    // ---- quyền per-request ----
     pub fn is_manager(&self, user: &User) -> bool {
         user.can(PERM_MANAGE)
     }
-    pub fn can_publish_official(&self, user: &User) -> bool {
+    pub(crate) fn official(&self, user: &User) -> bool {
         user.can(PERM_POST) || self.is_manager(user)
     }
-    /// Quyền đăng theo loại bài (phần lõi, chưa có kênh riêng).
-    pub fn can_post_type(&self, user: &User, type_: &str) -> bool {
-        OPEN_TYPES.contains(&type_) || self.can_publish_official(user)
+
+    // ---- nhân sự ----
+    pub(crate) async fn role_codes(&self, uid: i64) -> Result<Vec<String>, sqlx::Error> {
+        Ok(self
+            .all("SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ?", &p![uid])
+            .await?
+            .iter()
+            .map(|r| s(r, "code"))
+            .collect())
+    }
+    /// Người đang hoạt động có quyền `perm` (không tính quyền `*`).
+    pub(crate) async fn users_with_perm(&self, perm: &str) -> Result<Vec<i64>, sqlx::Error> {
+        self.ids(
+            "SELECT DISTINCT ur.user_id FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id \
+             JOIN users u ON u.id = ur.user_id WHERE rp.perm_code = ? AND u.status = 'active' AND u.deleted_at IS NULL",
+            &p![perm],
+        )
+        .await
     }
 
-    /// Phòng mà bài gửi tới thì người này xem được: phòng mình + các phòng cấp trên (bài gửi
-    /// phòng cha thì phòng con cũng nhận) ∪ phòng mình quản lý (đã gồm phòng con — từ data-scope).
+    /// Phòng mà bài gửi tới thì người này xem được: phòng mình + cấp trên ∪ phòng mình quản lý.
     pub async fn audience_dept_ids(&self, user: &User) -> Result<Vec<i64>, sqlx::Error> {
         let mut ids: HashSet<i64> = user.managed_dept_ids.iter().copied().collect();
         let mut cur = user.department_id;
+        let mut seen = HashSet::new();
         while let Some(id) = cur {
-            if !ids.insert(id) {
+            if !seen.insert(id) {
                 break;
             }
-            cur = sqlx::query_scalar("SELECT parent_id FROM departments WHERE id = ?")
-                .bind(id)
-                .fetch_optional(&self.pg)
-                .await?
-                .flatten();
+            ids.insert(id);
+            cur = self.one("SELECT parent_id FROM departments WHERE id = ?", &p![id]).await?.and_then(|r| id_of(&r, "parent_id"));
         }
-        Ok(ids.into_iter().collect())
+        let mut v: Vec<i64> = ids.into_iter().collect();
+        v.sort_unstable();
+        Ok(v)
     }
 
-    async fn in_audience(&self, user: &User, p: &PostRow) -> Result<bool, sqlx::Error> {
-        if p.audience != "depts" {
+    // ---- kênh ----
+    pub(crate) async fn channel(&self, id: i64) -> Result<Option<Value>, sqlx::Error> {
+        self.one("SELECT * FROM news_channels WHERE id = ? AND deleted_at IS NULL", &p![id]).await
+    }
+    pub(crate) async fn channel_role(&self, cid: i64, uid: i64) -> Result<Option<String>, sqlx::Error> {
+        Ok(self
+            .one(
+                "SELECT m.role FROM news_channel_members m JOIN news_channels c ON c.id = m.channel_id AND c.deleted_at IS NULL \
+                 WHERE m.channel_id = ? AND m.user_id = ?",
+                &p![cid, uid],
+            )
+            .await?
+            .map(|r| s(&r, "role")))
+    }
+    pub(crate) async fn is_member(&self, cid: i64, uid: i64) -> Result<bool, sqlx::Error> {
+        Ok(self.channel_role(cid, uid).await?.is_some())
+    }
+    pub(crate) async fn can_manage_channel(&self, user: &User, ch: &Value) -> Result<bool, sqlx::Error> {
+        Ok(user.is_admin
+            || self.is_manager(user)
+            || i(ch, "owner_id") == user.id
+            || self.channel_role(i(ch, "id"), user.id).await?.as_deref() == Some("owner"))
+    }
+    /// Quyền đăng theo loại bài (và theo kênh).
+    pub(crate) async fn can_post_type(&self, user: &User, type_: &str, channel: Option<&Value>) -> Result<bool, sqlx::Error> {
+        if let Some(ch) = channel {
+            let Some(role) = self.channel_role(i(ch, "id"), user.id).await? else { return Ok(false) };
+            if !CHANNEL_TYPES.contains(&type_) {
+                return Ok(false);
+            }
+            return Ok(type_ != "announcement" || self.official(user) || i(ch, "owner_id") == user.id || role == "owner");
+        }
+        Ok(OPEN_TYPES.contains(&type_) || self.official(user))
+    }
+
+    // ---- duyệt bài ----
+    /// Cấu hình duyệt của bài: (người duyệt, là kênh?, tên). None = không cần duyệt.
+    pub(crate) async fn review_config(&self, channel_id: Option<i64>, category_id: Option<i64>) -> Result<Option<(Vec<i64>, bool, String)>, sqlx::Error> {
+        if let Some(cid) = channel_id {
+            let Some(ch) = self.channel(cid).await? else { return Ok(None) };
+            if i(&ch, "review_required") == 0 {
+                return Ok(None);
+            }
+            let mut ids = vec![];
+            for u in parse_ids(&s(&ch, "reviewer_ids")) {
+                if self.is_member(cid, u).await? {
+                    ids.push(u);
+                }
+            }
+            if ids.is_empty() {
+                ids = self.ids("SELECT user_id FROM news_channel_members WHERE channel_id = ? AND role = 'owner'", &p![cid]).await?;
+            }
+            return Ok(Some((ids, true, format!("kênh {}", s(&ch, "name")))));
+        }
+        let Some(cat) = self.one("SELECT * FROM news_categories WHERE id = ? AND deleted_at IS NULL", &p![category_id]).await? else {
+            return Ok(None);
+        };
+        if i(&cat, "review_required") == 0 {
+            return Ok(None);
+        }
+        let mut ids = parse_ids(&s(&cat, "reviewer_ids"));
+        if ids.is_empty() {
+            ids = self.users_with_perm(PERM_MANAGE).await?;
+        }
+        Ok(Some((ids, false, format!("chuyên mục {}", s(&cat, "name")))))
+    }
+    pub(crate) async fn is_reviewer(&self, user: &User, post: &Value) -> Result<bool, sqlx::Error> {
+        Ok(match self.review_config(id_of(post, "channel_id"), id_of(post, "category_id")).await? {
+            None => false,
+            Some((ids, channel, _)) => ids.contains(&user.id) || (!channel && user.can(PERM_MANAGE)),
+        })
+    }
+    /// Người này đăng vào nơi này có phải chờ duyệt không.
+    pub(crate) async fn needs_review(&self, user: &User, channel_id: Option<i64>, category_id: Option<i64>) -> Result<bool, sqlx::Error> {
+        Ok(self
+            .review_config(channel_id, category_id)
+            .await?
+            .is_some_and(|(ids, channel, _)| !(ids.contains(&user.id) || (!channel && user.can(PERM_MANAGE)))))
+    }
+
+    // ---- bài viết ----
+    pub(crate) async fn get(&self, id: i64) -> Result<Option<Value>, sqlx::Error> {
+        self.one("SELECT * FROM news_posts WHERE id = ? AND deleted_at IS NULL", &p![id]).await
+    }
+    pub(crate) fn is_published(post: &Value) -> bool {
+        let at = s(post, "publish_at");
+        s(post, "status") == "published" && !at.is_empty() && at <= now_str()
+    }
+    async fn in_audience(&self, user: &User, post: &Value) -> Result<bool, sqlx::Error> {
+        if s(post, "audience") != "depts" {
             return Ok(true);
         }
-        let ids = self.audience_dept_ids(user).await?;
-        if ids.is_empty() {
+        let pid = i(post, "id");
+        let depts = self.audience_dept_ids(user).await?;
+        if !depts.is_empty() {
+            let mut ps = p![pid];
+            ps.extend(id_list(&depts));
+            let sql = format!("SELECT 1 AS x FROM news_post_depts WHERE post_id = ? AND department_id IN ({})", marks(depts.len()));
+            if self.exists(&sql, &ps).await? {
+                return Ok(true);
+            }
+        }
+        if self.exists("SELECT 1 AS x FROM news_post_users WHERE post_id = ? AND user_id = ?", &p![pid, user.id]).await? {
+            return Ok(true);
+        }
+        let roles = self.role_codes(user.id).await?;
+        if roles.is_empty() {
             return Ok(false);
         }
-        // SQLite không bind được mảng → dựng IN (?,?,…) động; `ids` đã kiểm không rỗng ở trên.
-        let ph = ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
-        let sql = format!(
-            "SELECT post_id FROM news_post_depts WHERE post_id = ? AND department_id IN ({ph}) LIMIT 1"
-        );
-        let mut q = sqlx::query_as::<_, (i64,)>(sqlx::AssertSqlSafe(sql)).bind(p.id);
-        for d in &ids {
-            q = q.bind(*d);
-        }
-        let hit: Option<(i64,)> = q.fetch_optional(&self.pg).await?;
-        Ok(hit.is_some())
+        let mut ps = p![pid];
+        ps.extend(roles.iter().map(P::from));
+        self.exists(&format!("SELECT 1 AS x FROM news_post_roles WHERE post_id = ? AND role_code IN ({})", marks(roles.len())), &ps).await
     }
-
-    /// Per-object: ai được XEM bài này.
-    pub async fn can_view(&self, user: &User, p: &PostRow) -> Result<bool, sqlx::Error> {
-        if p.author_id == user.id {
+    /// Per-object: ai được XEM bài.
+    pub(crate) async fn can_view(&self, user: &User, post: &Value) -> Result<bool, sqlx::Error> {
+        if i(post, "author_id") == user.id {
             return Ok(true);
+        }
+        if s(post, "status") == "review" {
+            return self.is_reviewer(user, post).await;
+        }
+        // Kênh riêng: chỉ thành viên (quản trị cũng phải là thành viên).
+        if let Some(cid) = id_of(post, "channel_id") {
+            return Ok(Self::is_published(post) && self.is_member(cid, user.id).await?);
         }
         if user.is_admin || self.is_manager(user) {
             return Ok(true);
         }
-        if !p.is_published {
+        Ok(Self::is_published(post) && self.in_audience(user, post).await?)
+    }
+    /// Per-object: ai được SỬA (và đính kèm tệp).
+    pub(crate) async fn can_edit(&self, user: &User, post: &Value) -> Result<bool, sqlx::Error> {
+        if i(post, "author_id") == user.id {
+            return Ok(true);
+        }
+        if !(user.is_admin || self.is_manager(user)) {
             return Ok(false);
         }
-        self.in_audience(user, p).await
+        Ok(match id_of(post, "channel_id") {
+            Some(cid) => self.is_member(cid, user.id).await?,
+            None => true,
+        })
     }
-    /// Per-object: ai được SỬA (và do đó đính kèm tệp) bài này.
-    pub fn can_edit(&self, user: &User, p: &PostRow) -> bool {
-        p.author_id == user.id || user.is_admin || self.is_manager(user)
+    pub(crate) async fn can_comment(&self, user: &User, post: &Value) -> Result<bool, sqlx::Error> {
+        Ok(i(post, "allow_comments") != 0 && Self::is_published(post) && self.can_view(user, post).await?)
     }
-    /// Per-object: ai được BÌNH LUẬN (xem được + đã phát hành + cho phép bình luận).
-    pub async fn can_comment(&self, user: &User, p: &PostRow) -> Result<bool, sqlx::Error> {
-        Ok(p.allow_comments && p.is_published && self.can_view(user, p).await?)
+    /// Nạp bài + kiểm quyền xem (404/403).
+    pub(crate) async fn viewable(&self, user: &User, id: i64) -> Result<Value, E> {
+        let post = self.get(id).await?.ok_or_else(|| missing("Không tìm thấy bài viết"))?;
+        if !self.can_view(user, &post).await? {
+            return Err(deny("Bạn không có quyền xem bài viết này"));
+        }
+        Ok(post)
+    }
+    pub(crate) async fn editable(&self, user: &User, id: i64) -> Result<Value, E> {
+        let post = self.viewable(user, id).await?;
+        if !self.can_edit(user, &post).await? {
+            return Err(deny("Chỉ tác giả hoặc người quản lý Bảng tin được thực hiện thao tác này"));
+        }
+        Ok(post)
+    }
+
+    /// Điều kiện SQL: bài đã phát hành mà người dùng xem được (bí danh `p`).
+    pub(crate) async fn visible_where(&self, user: &User) -> Result<(String, Vec<P>), sqlx::Error> {
+        let now = now_str();
+        let chan = "(p.channel_id IS NOT NULL AND (p.author_id = ? OR EXISTS (SELECT 1 FROM news_channel_members cm \
+                    JOIN news_channels ch2 ON ch2.id = cm.channel_id AND ch2.deleted_at IS NULL \
+                    WHERE cm.channel_id = p.channel_id AND cm.user_id = ?)))";
+        if user.is_admin || self.is_manager(user) {
+            return Ok((
+                format!("(p.status = 'published' AND p.publish_at <= ? AND (p.channel_id IS NULL OR {chan}))"),
+                p![now, user.id, user.id],
+            ));
+        }
+        let depts = self.audience_dept_ids(user).await?;
+        let roles = self.role_codes(user.id).await?;
+        let mut cond = String::from("p.audience = 'all' OR p.author_id = ?");
+        let mut ps = p![now, user.id];
+        if !depts.is_empty() {
+            cond += &format!(" OR EXISTS (SELECT 1 FROM news_post_depts pd WHERE pd.post_id = p.id AND pd.department_id IN ({}))", marks(depts.len()));
+            ps.extend(id_list(&depts));
+        }
+        cond += " OR EXISTS (SELECT 1 FROM news_post_users pu WHERE pu.post_id = p.id AND pu.user_id = ?)";
+        ps.push(P::I(user.id));
+        if !roles.is_empty() {
+            cond += &format!(" OR EXISTS (SELECT 1 FROM news_post_roles pr WHERE pr.post_id = p.id AND pr.role_code IN ({}))", marks(roles.len()));
+            ps.extend(roles.iter().map(P::from));
+        }
+        ps.extend(p![user.id, user.id]);
+        Ok((format!("(p.status = 'published' AND p.publish_at <= ? AND ((p.channel_id IS NULL AND ({cond})) OR {chan}))"), ps))
+    }
+
+    /// Người nhận của bài (đang hoạt động, trừ tài khoản admin hệ thống).
+    pub(crate) async fn recipients(&self, post: &Value, exclude_author: bool) -> Result<Vec<Value>, sqlx::Error> {
+        let mut base = String::from(
+            "SELECT u.id, u.full_name, u.title, u.department_id, d.name AS department_name, u.avatar_color \
+             FROM users u LEFT JOIN departments d ON d.id = u.department_id \
+             WHERE u.deleted_at IS NULL AND u.status = 'active' AND u.username <> 'admin'",
+        );
+        let mut ps: Vec<P> = vec![];
+        if exclude_author {
+            base += " AND u.id <> ?";
+            ps.push(P::I(i(post, "author_id")));
+        }
+        let order = " ORDER BY d.sort_order, u.sort_order, u.full_name";
+        let pid = i(post, "id");
+        if let Some(cid) = id_of(post, "channel_id") {
+            ps.push(P::I(cid));
+            return self.all(&format!("{base} AND u.id IN (SELECT user_id FROM news_channel_members WHERE channel_id = ?){order}"), &ps).await;
+        }
+        if s(post, "audience") != "depts" {
+            return self.all(&format!("{base}{order}"), &ps).await;
+        }
+        ps.extend(p![pid, pid, pid]);
+        let sql = format!(
+            "{base} AND (u.department_id IN (WITH RECURSIVE t(id) AS (SELECT department_id FROM news_post_depts WHERE post_id = ? \
+                 UNION SELECT d2.id FROM departments d2 JOIN t ON d2.parent_id = t.id) SELECT id FROM t) \
+             OR u.id IN (SELECT user_id FROM news_post_users WHERE post_id = ?) \
+             OR u.id IN (SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id \
+                         JOIN news_post_roles pr ON pr.role_code = r.code WHERE pr.post_id = ?)){order}"
+        );
+        self.all(&sql, &ps).await
+    }
+
+    pub(crate) async fn mark_read(&self, post_id: i64, uid: i64, confirm: bool) -> Result<(), sqlx::Error> {
+        let t = now_str();
+        self.run(
+            "INSERT INTO news_reads (post_id, user_id, read_at, confirmed_at) VALUES (?, ?, ?, ?) \
+             ON CONFLICT(post_id, user_id) DO UPDATE SET read_at = COALESCE(news_reads.read_at, excluded.read_at), \
+             confirmed_at = COALESCE(news_reads.confirmed_at, excluded.confirmed_at)",
+            &p![post_id, uid, t.clone(), confirm.then_some(t)],
+        )
+        .await?;
+        Ok(())
+    }
+
+    // ---- thông báo + nhật ký (lỗi không chặn nghiệp vụ) ----
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn notify(&self, ids: &[i64], typ: &str, title: &str, body: Option<&str>, link: &str, entity: (&str, i64), actor: Option<i64>) -> usize {
+        let mut seen = HashSet::new();
+        let title: String = title.chars().take(300).collect();
+        let body: Option<String> = body.map(|b| b.chars().take(500).collect());
+        let mut n = 0;
+        for id in ids.iter().copied().filter(|x| *x > 0 && Some(*x) != actor) {
+            if !seen.insert(id) {
+                continue;
+            }
+            let r = self
+                .run(
+                    "INSERT INTO notifications (user_id, type, title, body, link, entity, entity_id, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    &p![id, typ, title.clone(), body.clone(), link, entity.0, entity.1, actor, now_str()],
+                )
+                .await;
+            match r {
+                Ok(_) => n += 1,
+                Err(e) => tracing::warn!("news: không gửi được thông báo: {e}"),
+            }
+        }
+        n
+    }
+    pub(crate) async fn audit(&self, uid: Option<i64>, action: &str, entity: &str, id: i64, summary: &str) {
+        let summary: String = summary.chars().take(500).collect();
+        if let Err(e) = self
+            .run(
+                "INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                &p![uid, action, entity, id, summary, now_str()],
+            )
+            .await
+        {
+            tracing::debug!("news: bỏ qua nhật ký: {e}");
+        }
+    }
+
+    /// Gửi thông báo phát hành (đúng một lần).
+    pub(crate) async fn dispatch_publish(&self, id: i64) -> Result<(), sqlx::Error> {
+        let Some(post) = self.get(id).await? else { return Ok(()) };
+        if !Self::is_published(&post) {
+            return Ok(());
+        }
+        // Giành quyền gửi bằng một UPDATE có điều kiện — tránh gửi trùng khi chạy song song.
+        if self.run("UPDATE news_posts SET notified_at = ? WHERE id = ? AND notified_at IS NULL", &p![now_str(), id]).await?.1 == 0 {
+            return Ok(());
+        }
+        let author = i(&post, "author_id");
+        let type_ = s(&post, "type");
+        let important = i(&post, "important") != 0;
+        let title = s(&post, "title");
+        let body: String = s(&post, "body").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
+        let link = format!("/news/{id}");
+        let channel = match id_of(&post, "channel_id") {
+            Some(c) => self.channel(c).await?,
+            None => None,
+        };
+        let official_poll = type_ == "poll"
+            && self
+                .exists(
+                    "SELECT 1 AS x FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id WHERE ur.user_id = ? AND rp.perm_code IN (?, ?, '*')",
+                    &p![author, PERM_POST, PERM_MANAGE],
+                )
+                .await?;
+        if type_ == "announcement" || important || type_ == "event" || official_poll || channel.is_some() {
+            let ids: Vec<i64> = self.recipients(&post, true).await?.iter().map(|u| i(u, "id")).collect();
+            let head = format!(
+                "{}{}{}: {title}",
+                if important { "[Quan trọng] " } else { "" },
+                channel.as_ref().map(|c| format!("Kênh {}, ", s(c, "name"))).unwrap_or_default(),
+                type_name(&type_)
+            );
+            let body = if important { format!("Yêu cầu xác nhận đã đọc. {body}") } else { body.clone() };
+            self.notify(&ids, "news", &head, Some(&body), &link, ("news_post", id), Some(author)).await;
+        }
+        if type_ == "idea" {
+            let mut ids = self.users_with_perm(PERM_MANAGE).await?;
+            ids.extend(self.ids("SELECT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code = 'director'", &[]).await?);
+            let head = format!("Sáng kiến – góp ý mới của {}: {title}", self.name_of(author).await);
+            self.notify(&ids, "news.idea", &head, Some(&body), &link, ("news_post", id), Some(author)).await;
+        }
+        if type_ == "question" {
+            if let Some(t) = self.one("SELECT * FROM news_qa_topics WHERE id = ? AND deleted_at IS NULL", &p![id_of(&post, "qa_topic_id")]).await? {
+                let experts = parse_ids(&s(&t, "expert_ids"));
+                let name = self.name_of(author).await;
+                let head = format!("Câu hỏi mới cần chuyên gia ({}): {title}", s(&t, "name"));
+                self.notify(&experts, "news.qa", &head, Some(&format!("{name} đặt câu hỏi")), &link, ("news_post", id), Some(author)).await;
+                let mut fol = self.followers("topic", i(&t, "id")).await?;
+                fol.retain(|u| !experts.contains(u));
+                let head = format!("Câu hỏi mới trong chủ đề {}: {title}", s(&t, "name"));
+                self.notify(&fol, "news.qa", &head, Some(&format!("{name} đặt câu hỏi")), &link, ("news_post", id), Some(author)).await;
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn followers(&self, kind: &str, id: i64) -> Result<Vec<i64>, sqlx::Error> {
+        self.ids("SELECT user_id FROM news_follows WHERE target_type = ? AND target_id = ?", &p![kind, id]).await
     }
 }
 
-// ── Đăng ký 'news_post' vào sổ thực thể (per-object authz cho file/comment) ─────────────────
+// ── Đăng ký 'news_post' vào sổ thực thể ────────────────────────────────────────────────────
 pub struct NewsPostEntity {
     svc: NewsService,
 }
@@ -162,35 +645,33 @@ impl NewsPostEntity {
     pub fn new(svc: NewsService) -> Self {
         Self { svc }
     }
-    async fn load(&self, id: i64) -> Option<PostRow> {
-        self.svc.get(id).await.ok().flatten()
-    }
 }
 #[async_trait]
 impl EntityAccess for NewsPostEntity {
     async fn can_view(&self, user: &User, id: i64) -> bool {
-        match self.load(id).await {
-            Some(p) => self.svc.can_view(user, &p).await.unwrap_or(false),
-            None => false,
+        match self.svc.get(id).await {
+            Ok(Some(p)) => self.svc.can_view(user, &p).await.unwrap_or(false),
+            _ => false,
         }
     }
     async fn can_comment(&self, user: &User, id: i64) -> bool {
-        match self.load(id).await {
-            Some(p) => self.svc.can_comment(user, &p).await.unwrap_or(false),
-            None => false,
+        match self.svc.get(id).await {
+            Ok(Some(p)) => self.svc.can_comment(user, &p).await.unwrap_or(false),
+            _ => false,
         }
     }
     async fn can_attach(&self, user: &User, id: i64) -> bool {
-        match self.load(id).await {
-            Some(p) => self.svc.can_edit(user, &p),
-            None => false,
+        match self.svc.get(id).await {
+            Ok(Some(p)) => self.svc.can_edit(user, &p).await.unwrap_or(false),
+            _ => false,
         }
     }
 }
 
-// ── Seed quyền của module + gán theo vai trò mặc định ────────────────────────────────────────
-/// Gieo 5 quyền news.* + gán theo vai trò (roleDefaults của module Node). Idempotent.
+// ── Seed quyền + dữ liệu ban đầu + tác vụ định kỳ ──────────────────────────────────────────
+/// Gieo quyền news.* theo vai trò, dữ liệu danh mục ban đầu, và bật tác vụ định kỳ. Idempotent.
 pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
+    let svc = NewsService::new(pg.clone());
     let perms = [
         (PERM_POST, "Đăng thông báo, tin trên Bảng tin"),
         (PERM_MANAGE, "Quản lý Bảng tin: chuyên mục, sửa/ẩn/xóa mọi bài"),
@@ -199,910 +680,112 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
         (PERM_KB, "Quản lý Kho tri thức"),
     ];
     for (code, desc) in perms {
-        sqlx::query(
-            "INSERT INTO permissions (code, module, name, description) VALUES (?, 'news', ?, ?) \
-             ON CONFLICT (code) DO NOTHING",
-        )
-        .bind(code)
-        .bind(desc)
-        .bind(desc)
-        .execute(pg)
-        .await?;
+        svc.run("INSERT INTO permissions (code, module, name, description) VALUES (?, 'news', ?, ?) ON CONFLICT (code) DO NOTHING", &p![code, desc, desc]).await?;
     }
-    // roleDefaults: director/hr = tất cả; manager = post; clerk = post+kb; staff = không.
-    let grants: [(&str, &[&str]); 4] = [
-        ("director", &[PERM_POST, PERM_MANAGE, PERM_PAGES, PERM_REPORT, PERM_KB]),
-        ("hr", &[PERM_POST, PERM_MANAGE, PERM_PAGES, PERM_REPORT, PERM_KB]),
-        ("manager", &[PERM_POST]),
-        ("clerk", &[PERM_POST, PERM_KB]),
-    ];
-    for (role_code, codes) in grants {
+    let all: &[&str] = &[PERM_POST, PERM_MANAGE, PERM_PAGES, PERM_REPORT, PERM_KB];
+    for (role, codes) in [("director", all), ("hr", all), ("manager", &[PERM_POST]), ("clerk", &[PERM_POST, PERM_KB])] {
         for code in codes {
-            sqlx::query(
-                "INSERT INTO role_permissions (role_id, perm_code) \
-                 SELECT r.id, ? FROM roles r WHERE r.code = ? ON CONFLICT DO NOTHING",
-            )
-            .bind(code)
-            .bind(role_code)
-            .execute(pg)
-            .await?;
+            svc.run("INSERT INTO role_permissions (role_id, perm_code) SELECT r.id, ? FROM roles r WHERE r.code = ? ON CONFLICT DO NOTHING", &p![*code, role]).await?;
         }
     }
+    extra::seed_data(&svc).await?;
+
+    // Bài hẹn giờ, nhắc sự kiện, bình chọn hết hạn, dọn thùng rác — mỗi phút.
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
+        let mut purged_on = String::new();
+        loop {
+            tick.tick().await;
+            if let Err(e) = inside::run_scheduled(&svc).await {
+                tracing::warn!("news: tác vụ định kỳ lỗi: {e}");
+            }
+            let today = now_str()[..10].to_string();
+            if today != purged_on {
+                match extra::purge_expired(&svc).await {
+                    Ok(()) => purged_on = today,
+                    Err(e) => tracing::warn!("news: dọn thùng rác lỗi: {e}"),
+                }
+            }
+        }
+    });
     Ok(())
 }
 
-// ── Routes ───────────────────────────────────────────────────────────────────────────────────
+// ── Routes ─────────────────────────────────────────────────────────────────────────────────
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/news", get(list).post(create))
-        .route("/api/news/trash", get(trash_list))
-        .route("/api/news/{id}", get(detail).put(update_post).delete(delete_post))
-        .route("/api/news/{id}/pin", post(pin_post))
-        .route("/api/news/{id}/restore", post(restore_post))
-        .route("/api/news/{id}/purge", delete(purge_post))
-        .route("/api/news/{id}/read", post(mark_read))
-        .route("/api/news/{id}/like", post(like).delete(unlike))
-        .route("/api/news/categories", get(list_categories).post(create_category))
-        .route(
-            "/api/news/categories/{cid}",
-            put(update_category).delete(delete_category),
-        )
-}
-
-/// Nhãn loại bài (phần lõi) để hiển thị trong thùng rác.
-fn type_label(t: &str) -> &'static str {
-    match t {
-        "announcement" => "Thông báo",
-        "question" => "Câu hỏi",
-        "idea" => "Ý tưởng",
-        _ => "Bài viết",
-    }
-}
-
-const TRASH_DAYS: i64 = 30;
-
-fn ise() -> Response {
-    err(StatusCode::INTERNAL_SERVER_ERROR, "lỗi truy vấn")
-}
-
-#[derive(sqlx::FromRow)]
-struct FeedRow {
-    id: i64,
-    #[sqlx(rename = "type")]
-    type_: String,
-    title: String,
-    pinned: bool,
-    important: bool,
-    publish_at: Option<String>,
-    author_name: Option<String>,
-    category_name: Option<String>,
-    category_color: Option<String>,
-    like_count: i64,
-    comment_count: i64,
-    liked: bool,
-    read_at: Option<String>,
-    confirmed_at: Option<String>,
-}
-
-fn feed_json(r: FeedRow) -> Value {
-    json!({
-        "id": r.id, "type": r.type_, "title": r.title, "pinned": r.pinned, "important": r.important,
-        "publish_at": r.publish_at, "author_name": r.author_name,
-        "category_name": r.category_name, "category_color": r.category_color,
-        "like_count": r.like_count, "comment_count": r.comment_count, "liked": r.liked,
-        "read_at": r.read_at, "confirmed_at": r.confirmed_at,
-        "unread": r.read_at.is_none(),
-    })
-}
-
-/// GET /api/news — dòng tin: bài đã phát hành mà người dùng xem được (data-scope theo phòng).
-async fn list(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-) -> Result<Response, Response> {
-    let user = user.0;
-    let is_mgr = user.is_admin || st.news.is_manager(&user);
-    let dept_ids = st.news.audience_dept_ids(&user).await.map_err(|_| ise())?;
-    // Điều khoản "bài gửi phòng mình" dựng IN (?,…) động (SQLite không bind mảng); rỗng ⇒ '0' (sai).
-    let dept_clause = if dept_ids.is_empty() {
-        "0".to_string()
-    } else {
-        let ph = dept_ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
-        format!(
-            "EXISTS (SELECT 1 FROM news_post_depts pd WHERE pd.post_id = p.id AND pd.department_id IN ({ph}))"
-        )
-    };
-    // comment_count: đếm từ bảng `comments` dùng chung (0003_comments.sql). Rust chỉ ĐỌC để đếm;
-    // route /api/comments vẫn do Node phục vụ cho tới khi lõi comments được port.
-    let sql = format!(
-        "SELECT p.id, p.type, p.title, p.pinned, p.important, p.publish_at AS publish_at, \
-            u.full_name AS author_name, c.name AS category_name, c.color AS category_color, \
-            (SELECT count(*) FROM news_likes l WHERE l.post_id = p.id) AS like_count, \
-            (SELECT count(*) FROM comments cm WHERE cm.entity = 'news_post' AND cm.entity_id = p.id \
-                AND cm.deleted_at IS NULL) AS comment_count, \
-            EXISTS (SELECT 1 FROM news_likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked, \
-            r.read_at AS read_at, r.confirmed_at AS confirmed_at \
-         FROM news_posts p \
-         LEFT JOIN users u ON u.id = p.author_id \
-         LEFT JOIN news_categories c ON c.id = p.category_id \
-         LEFT JOIN news_reads r ON r.post_id = p.id AND r.user_id = ? \
-         WHERE p.deleted_at IS NULL AND p.status = 'published' AND p.publish_at <= datetime('now','localtime') \
-           AND (? OR p.audience = 'all' OR p.author_id = ? OR {dept_clause}) \
-         ORDER BY p.pinned DESC, p.publish_at DESC, p.id DESC LIMIT 50"
-    );
-    // Bind đúng thứ tự dấu ? xuất hiện: liked(user.id) → join read(user.id) → is_mgr → author(user.id) → từng phòng.
-    let mut q = sqlx::query_as::<_, FeedRow>(sqlx::AssertSqlSafe(sql))
-        .bind(user.id)
-        .bind(user.id)
-        .bind(is_mgr)
-        .bind(user.id);
-    for d in &dept_ids {
-        q = q.bind(*d);
-    }
-    let rows: Vec<FeedRow> = q.fetch_all(&st.pg).await.map_err(|_| ise())?;
-    Ok(Json(json!({ "posts": rows.into_iter().map(feed_json).collect::<Vec<_>>() })).into_response())
-}
-
-/// GET /api/news/{id} — chi tiết một bài (kiểm per-object canView) + đánh dấu đã đọc.
-async fn detail(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-) -> Result<Response, Response> {
-    let user = user.0;
-    let Some(p) = st.news.get(id).await.map_err(|_| ise())? else {
-        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy bài viết"));
-    };
-    if !st.news.can_view(&user, &p).await.map_err(|_| ise())? {
-        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền xem bài viết này"));
-    }
-    // Đánh dấu đã đọc (không ghi đè confirmed_at đã có).
-    let _ = sqlx::query(
-        "INSERT INTO news_reads (post_id, user_id, read_at) VALUES (?, ?, datetime('now','localtime')) \
-         ON CONFLICT (post_id, user_id) DO UPDATE SET read_at = COALESCE(read_at, datetime('now','localtime'))",
-    )
-    .bind(id)
-    .bind(user.id)
-    .execute(&st.pg)
-    .await;
-
-    let author_name: Option<String> =
-        sqlx::query_scalar("SELECT full_name FROM users WHERE id = ?")
-            .bind(p.author_id)
-            .fetch_optional(&st.pg)
-            .await
-            .ok()
-            .flatten();
-    let like_count: i64 = sqlx::query_scalar("SELECT count(*) FROM news_likes WHERE post_id = ?")
-        .bind(id)
-        .fetch_one(&st.pg)
-        .await
-        .unwrap_or(0);
-    Ok(Json(json!({
-        "id": p.id, "type": p.type_, "title": p.title, "body": p.body,
-        "audience": p.audience, "pinned": p.pinned, "important": p.important,
-        "allow_comments": p.allow_comments, "status": p.status, "publish_at": p.publish_at,
-        "author_id": p.author_id, "author_name": author_name, "category_id": p.category_id,
-        "view_count": p.view_count, "like_count": like_count,
-        "can_edit": st.news.can_edit(&user, &p),
-        "can_comment": st.news.can_comment(&user, &p).await.unwrap_or(false),
-    }))
-    .into_response())
-}
-
-#[derive(Deserialize)]
-struct CreateReq {
-    #[serde(default = "default_type")]
-    r#type: String,
-    title: String,
-    #[serde(default)]
-    body: Option<String>,
-    #[serde(default)]
-    category_id: Option<i64>,
-    #[serde(default = "audience_all")]
-    audience: String,
-    #[serde(default)]
-    dept_ids: Vec<i64>,
-    #[serde(default)]
-    pinned: bool,
-    #[serde(default)]
-    important: bool,
-    #[serde(default = "yes")]
-    allow_comments: bool,
-}
-fn default_type() -> String {
-    "post".into()
-}
-fn audience_all() -> String {
-    "all".into()
-}
-fn yes() -> bool {
-    true
-}
-
-/// POST /api/news — tạo bài. Kiểm CSRF + quyền đăng theo loại; important/pinned chỉ người đăng
-/// chính thức / quản lý mới đặt được; audience='depts' cần danh sách phòng hợp lệ.
-async fn create(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    headers: HeaderMap,
-    Json(b): Json<CreateReq>,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    let type_ = b.r#type.trim();
-    if !POST_TYPES.contains(&type_) {
-        return Err(err(StatusCode::BAD_REQUEST, "loại bài không hợp lệ"));
-    }
-    if !st.news.can_post_type(&user, type_) {
-        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền đăng loại bài này"));
-    }
-    let title = b.title.trim();
-    if title.is_empty() || title.chars().count() > 300 {
-        return Err(err(StatusCode::BAD_REQUEST, "tiêu đề bắt buộc, tối đa 300 ký tự"));
-    }
-    let official = st.news.can_publish_official(&user);
-    let important = b.important && official && IMPORTANT_TYPES.contains(&type_);
-    let pinned = b.pinned && st.news.is_manager(&user);
-
-    // Kiểm chuyên mục + đối tượng nhận.
-    if let Some(cid) = b.category_id {
-        let ok: Option<(i64,)> =
-            sqlx::query_as("SELECT id FROM news_categories WHERE id = ? AND deleted_at IS NULL")
-                .bind(cid)
-                .fetch_optional(&st.pg)
-                .await
-                .map_err(|_| ise())?;
-        if ok.is_none() {
-            return Err(err(StatusCode::BAD_REQUEST, "chuyên mục không tồn tại"));
-        }
-    }
-    let depts: Vec<i64> = b.dept_ids.iter().copied().filter(|d| *d > 0).collect();
-    let audience = if b.audience == "depts" { "depts" } else { "all" };
-    if audience == "depts" {
-        if depts.is_empty() {
-            return Err(err(StatusCode::BAD_REQUEST, "cần chọn ít nhất một phòng nhận"));
-        }
-        let ph = depts.iter().map(|_| "?").collect::<Vec<_>>().join(",");
-        let mut q = sqlx::query_as::<_, (i64,)>(sqlx::AssertSqlSafe(format!(
-            "SELECT id FROM departments WHERE deleted_at IS NULL AND id IN ({ph})"
-        )));
-        for d in &depts {
-            q = q.bind(*d);
-        }
-        let ok: Vec<(i64,)> = q.fetch_all(&st.pg).await.map_err(|_| ise())?;
-        if ok.len() != depts.len() {
-            return Err(err(StatusCode::BAD_REQUEST, "phòng nhận không hợp lệ"));
-        }
-    }
-
-    let mut tx = st.pg.begin().await.map_err(|_| ise())?;
-    let (post_id,): (i64,) = sqlx::query_as(
-        "INSERT INTO news_posts (type, category_id, title, body, audience, pinned, important, \
-            allow_comments, status, publish_at, author_id, created_by, created_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published', datetime('now','localtime'), ?, ?, datetime('now','localtime')) RETURNING id",
-    )
-    .bind(type_)
-    .bind(b.category_id)
-    .bind(title)
-    .bind(b.body.as_deref())
-    .bind(audience)
-    .bind(pinned)
-    .bind(important)
-    .bind(b.allow_comments)
-    .bind(user.id)
-    .bind(user.id)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|_| ise())?;
-    if audience == "depts" {
-        for d in &depts {
-            sqlx::query(
-                "INSERT INTO news_post_depts (post_id, department_id) VALUES (?, ?) \
-                 ON CONFLICT DO NOTHING",
-            )
-            .bind(post_id)
-            .bind(d)
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ise())?;
-        }
-    }
-    tx.commit().await.map_err(|_| ise())?;
-    Ok(Json(json!({ "id": post_id })).into_response())
-}
-
-#[derive(Deserialize)]
-struct ReadReq {
-    #[serde(default)]
-    confirm: bool,
-}
-
-/// POST /api/news/{id}/read — đánh dấu đã đọc (confirm=true: xác nhận bài quan trọng).
-async fn mark_read(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-    body: Option<Json<ReadReq>>,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    let confirm = body.map(|b| b.confirm).unwrap_or(false);
-    let Some(p) = st.news.get(id).await.map_err(|_| ise())? else {
-        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy bài viết"));
-    };
-    if !st.news.can_view(&user, &p).await.map_err(|_| ise())? {
-        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền xem bài viết này"));
-    }
-    sqlx::query(
-        "INSERT INTO news_reads (post_id, user_id, read_at, confirmed_at) \
-         VALUES (?, ?, datetime('now','localtime'), CASE WHEN ? THEN datetime('now','localtime') ELSE NULL END) \
-         ON CONFLICT (post_id, user_id) DO UPDATE SET \
-           read_at = COALESCE(read_at, datetime('now','localtime')), \
-           confirmed_at = COALESCE(confirmed_at, CASE WHEN ? THEN datetime('now','localtime') ELSE NULL END)",
-    )
-    .bind(id)
-    .bind(user.id)
-    .bind(confirm)
-    .bind(confirm)
-    .execute(&st.pg)
-    .await
-    .map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true })).into_response())
-}
-
-async fn require_viewable(
-    st: &AppState,
-    user: &User,
-    id: i64,
-) -> Result<PostRow, Response> {
-    let Some(p) = st.news.get(id).await.map_err(|_| ise())? else {
-        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy bài viết"));
-    };
-    if !st.news.can_view(user, &p).await.map_err(|_| ise())? {
-        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền xem bài viết này"));
-    }
-    Ok(p)
-}
-
-/// POST /api/news/{id}/like — thích bài.
-async fn like(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    require_viewable(&st, &user, id).await?;
-    sqlx::query(
-        "INSERT INTO news_likes (post_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-    )
-    .bind(id)
-    .bind(user.id)
-    .execute(&st.pg)
-    .await
-    .map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true, "liked": true })).into_response())
-}
-
-/// DELETE /api/news/{id}/like — bỏ thích.
-async fn unlike(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    sqlx::query("DELETE FROM news_likes WHERE post_id = ? AND user_id = ?")
-        .bind(id)
-        .bind(user.id)
-        .execute(&st.pg)
-        .await
-        .map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true, "liked": false })).into_response())
-}
-
-#[derive(Deserialize)]
-struct UpdateReq {
-    title: Option<String>,
-    body: Option<String>,
-    category_id: Option<i64>,
-    audience: Option<String>,
-    #[serde(default)]
-    dept_ids: Option<Vec<i64>>,
-    important: Option<bool>,
-    pinned: Option<bool>,
-    allow_comments: Option<bool>,
-    status: Option<String>,
-    publish_at: Option<String>,
-}
-
-const STATUSES: &[&str] = &["draft", "published", "hidden"];
-
-/// Nạp bài để SỬA: tồn tại + chưa xóa + người này được sửa (tác giả / quản trị / quản lý Bảng tin).
-async fn load_editable(st: &AppState, user: &User, id: i64) -> Result<PostRow, Response> {
-    let p = st
-        .news
-        .get(id)
-        .await
-        .map_err(|_| ise())?
-        .ok_or_else(|| err(StatusCode::NOT_FOUND, "không tìm thấy bài"))?;
-    if !st.news.can_edit(user, &p) {
-        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền sửa bài này"));
-    }
-    Ok(p)
-}
-
-/// PUT /api/news/{id} — sửa trường lõi của bài. KHÔNG gồm kênh/bình chọn/sự kiện/duyệt (đợt sau).
-async fn update_post(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-    Json(b): Json<UpdateReq>,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    let p = load_editable(&st, &user, id).await?;
-    let official = st.news.can_publish_official(&user);
-
-    if let Some(cid) = b.category_id {
-        let ok: Option<(i64,)> =
-            sqlx::query_as("SELECT id FROM news_categories WHERE id = ? AND deleted_at IS NULL")
-                .bind(cid)
-                .fetch_optional(&st.pg)
-                .await
-                .map_err(|_| ise())?;
-        if ok.is_none() {
-            return Err(err(StatusCode::BAD_REQUEST, "chuyên mục không tồn tại"));
-        }
-    }
-    if let Some(t) = &b.title {
-        if t.trim().is_empty() || t.trim().chars().count() > 300 {
-            return Err(err(StatusCode::BAD_REQUEST, "tiêu đề bắt buộc, tối đa 300 ký tự"));
-        }
-    }
-    // Đối tượng nhận (nếu đổi): 'depts' cần phòng hợp lệ; 'all' ⇒ xóa phòng nhận.
-    let mut new_audience: Option<&str> = None;
-    let mut new_depts: Option<Vec<i64>> = None;
-    if let Some(a) = &b.audience {
-        let a = if a == "depts" { "depts" } else { "all" };
-        new_audience = Some(a);
-        if a == "depts" {
-            let depts: Vec<i64> = b
-                .dept_ids
-                .clone()
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|d| *d > 0)
-                .collect();
-            if depts.is_empty() {
-                return Err(err(StatusCode::BAD_REQUEST, "cần chọn ít nhất một phòng nhận"));
-            }
-            let ph = depts.iter().map(|_| "?").collect::<Vec<_>>().join(",");
-            let mut q = sqlx::query_as::<_, (i64,)>(sqlx::AssertSqlSafe(format!(
-                "SELECT id FROM departments WHERE deleted_at IS NULL AND id IN ({ph})"
-            )));
-            for d in &depts {
-                q = q.bind(*d);
-            }
-            let okd: Vec<(i64,)> = q.fetch_all(&st.pg).await.map_err(|_| ise())?;
-            if okd.len() != depts.len() {
-                return Err(err(StatusCode::BAD_REQUEST, "phòng nhận không hợp lệ"));
-            }
-            new_depts = Some(depts);
-        } else {
-            new_depts = Some(vec![]);
-        }
-    }
-
-    // Dựng UPDATE động CHỈ với trường được gửi (QueryBuilder tự ra placeholder theo dialect).
-    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
-        "UPDATE news_posts SET updated_at = datetime('now','localtime'), updated_by = ",
-    );
-    qb.push_bind(user.id);
-    if let Some(t) = &b.title {
-        qb.push(", title = ").push_bind(t.trim().to_string());
-    }
-    if let Some(body) = &b.body {
-        let v = body.trim();
-        if v.is_empty() {
-            qb.push(", body = NULL");
-        } else {
-            qb.push(", body = ").push_bind(v.to_string());
-        }
-    }
-    if b.category_id.is_some() {
-        qb.push(", category_id = ").push_bind(b.category_id);
-    }
-    if let Some(a) = new_audience {
-        qb.push(", audience = ").push_bind(a.to_string());
-    }
-    if official {
-        if let Some(pin) = b.pinned {
-            qb.push(", pinned = ").push_bind(pin);
-        }
-        if let Some(imp) = b.important {
-            let v = imp && IMPORTANT_TYPES.contains(&p.type_.as_str());
-            qb.push(", important = ").push_bind(v);
-        }
-    }
-    if p.type_ != "question" {
-        if let Some(ac) = b.allow_comments {
-            qb.push(", allow_comments = ").push_bind(ac);
-        }
-    }
-    let mut final_status = p.status.clone();
-    if let Some(s) = &b.status {
-        if !STATUSES.contains(&s.as_str()) {
-            return Err(err(StatusCode::BAD_REQUEST, "trạng thái không hợp lệ"));
-        }
-        qb.push(", status = ").push_bind(s.clone());
-        final_status = s.clone();
-    }
-    if let Some(pa) = &b.publish_at {
-        qb.push(", publish_at = ").push_bind(pa.clone());
-    }
-    // Đăng mà chưa đặt giờ ⇒ đăng ngay.
-    if final_status == "published" {
-        let has_pub = b
-            .publish_at
-            .as_ref()
-            .map(|s| !s.is_empty())
-            .unwrap_or(p.publish_at.is_some());
-        if !has_pub {
-            qb.push(", publish_at = datetime('now','localtime')");
-        }
-    }
-    qb.push(" WHERE id = ")
-        .push_bind(p.id)
-        .push(" AND deleted_at IS NULL");
-
-    let mut tx = st.pg.begin().await.map_err(|_| ise())?;
-    qb.build().execute(&mut *tx).await.map_err(|_| ise())?;
-    if let Some(depts) = new_depts {
-        sqlx::query("DELETE FROM news_post_depts WHERE post_id = ?")
-            .bind(p.id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ise())?;
-        for d in &depts {
-            sqlx::query(
-                "INSERT INTO news_post_depts (post_id, department_id) VALUES (?, ?) \
-                 ON CONFLICT DO NOTHING",
-            )
-            .bind(p.id)
-            .bind(*d)
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ise())?;
-        }
-    }
-    tx.commit().await.map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true, "status": final_status })).into_response())
-}
-
-/// DELETE /api/news/{id} — xóa mềm (vào thùng rác 30 ngày). news_posts không có cột deleted_by.
-async fn delete_post(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    let p = load_editable(&st, &user, id).await?;
-    sqlx::query(
-        "UPDATE news_posts SET deleted_at = datetime('now','localtime'), \
-         updated_by = ?, updated_at = datetime('now','localtime') WHERE id = ?",
-    )
-    .bind(user.id)
-    .bind(p.id)
-    .execute(&st.pg)
-    .await
-    .map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true, "trash_days": 30 })).into_response())
-}
-
-#[derive(Deserialize)]
-struct PinReq {
-    #[serde(default)]
-    pinned: bool,
-}
-
-/// POST /api/news/{id}/pin — ghim / bỏ ghim (cần quyền đăng tin chính thức).
-async fn pin_post(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-    Json(b): Json<PinReq>,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    let p = load_editable(&st, &user, id).await?;
-    if !st.news.can_publish_official(&user) {
-        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền ghim bài"));
-    }
-    sqlx::query(
-        "UPDATE news_posts SET pinned = ?, updated_by = ?, \
-         updated_at = datetime('now','localtime') WHERE id = ?",
-    )
-    .bind(b.pinned)
-    .bind(user.id)
-    .bind(p.id)
-    .execute(&st.pg)
-    .await
-    .map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true, "pinned": b.pinned })).into_response())
-}
-
-/// GET /api/news/trash — thùng rác: bài đã xóa mềm mà mình là tác giả, hoặc mình là quản lý/admin.
-async fn trash_list(State(st): State<AppState>, user: crate::auth::AuthUser) -> Response {
-    let user = user.0;
-    let mgr = st.news.is_manager(&user);
-    let rows: Vec<(i64, String, String, i64, Option<String>, Option<String>, i64)> =
-        match sqlx::query_as(
-            "SELECT p.id, p.title, p.type, p.author_id, p.deleted_at, a.full_name AS author_name, \
-                max(0, ? - CAST(julianday('now','localtime') - julianday(p.deleted_at) AS INTEGER)) AS days_left \
-             FROM news_posts p LEFT JOIN users a ON a.id = p.author_id \
-             WHERE p.deleted_at IS NOT NULL ORDER BY p.deleted_at DESC",
-        )
-        .bind(TRASH_DAYS)
-        .fetch_all(&st.pg)
-        .await
-        {
-            Ok(r) => r,
-            Err(_) => return ise(),
-        };
-    let items: Vec<Value> = rows
-        .iter()
-        .filter(|(_, _, _, author_id, _, _, _)| *author_id == user.id || mgr)
-        .map(|(id, title, type_, _author_id, deleted_at, author_name, days_left)| {
-            json!({
-                "kind": "post", "id": id, "title": title,
-                "type_name": type_label(type_), "author_name": author_name,
-                "deleted_at": deleted_at, "days_left": days_left,
-            })
-        })
-        .collect();
-    Json(json!({ "items": items, "trash_days": TRASH_DAYS })).into_response()
-}
-
-/// Nạp bài ĐÃ xóa mềm trong thùng rác + kiểm quyền (tác giả hoặc quản lý). Trả author_id.
-async fn load_trashed(st: &AppState, user: &User, id: i64) -> Result<(), Response> {
-    let row: Option<(i64,)> =
-        sqlx::query_as("SELECT author_id FROM news_posts WHERE id = ? AND deleted_at IS NOT NULL")
-            .bind(id)
-            .fetch_optional(&st.pg)
-            .await
-            .map_err(|_| ise())?;
-    let Some((author_id,)) = row else {
-        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy mục trong thùng rác"));
-    };
-    if author_id != user.id && !st.news.is_manager(user) {
-        return Err(err(StatusCode::FORBIDDEN, "bạn không có quyền với mục này"));
-    }
-    Ok(())
-}
-
-/// POST /api/news/{id}/restore — khôi phục bài từ thùng rác.
-async fn restore_post(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    load_trashed(&st, &user, id).await?;
-    sqlx::query(
-        "UPDATE news_posts SET deleted_at = NULL, updated_by = ?, \
-         updated_at = datetime('now','localtime') WHERE id = ?",
-    )
-    .bind(user.id)
-    .bind(id)
-    .execute(&st.pg)
-    .await
-    .map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true })).into_response())
-}
-
-/// DELETE /api/news/{id}/purge — xóa VĨNH VIỄN bài trong thùng rác (kèm phòng nhận/đã đọc/thích/bình luận).
-async fn purge_post(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(id): Path<i64>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    load_trashed(&st, &user, id).await?;
-    let mut tx = st.pg.begin().await.map_err(|_| ise())?;
-    for sql in [
-        "DELETE FROM news_post_depts WHERE post_id = ?",
-        "DELETE FROM news_reads WHERE post_id = ?",
-        "DELETE FROM news_likes WHERE post_id = ?",
-    ] {
-        sqlx::query(sql).bind(id).execute(&mut *tx).await.map_err(|_| ise())?;
-    }
-    sqlx::query("DELETE FROM comments WHERE entity = 'news_post' AND entity_id = ?")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|_| ise())?;
-    sqlx::query("DELETE FROM news_posts WHERE id = ?")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|_| ise())?;
-    tx.commit().await.map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true })).into_response())
-}
-
-#[derive(Deserialize)]
-struct CatUpdateReq {
-    name: Option<String>,
-    description: Option<String>,
-    color: Option<String>,
-    sort_order: Option<i32>,
-}
-
-/// PUT /api/news/categories/{cid} — sửa chuyên mục (cần quyền quản lý Bảng tin).
-async fn update_category(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(cid): Path<i64>,
-    headers: HeaderMap,
-    Json(b): Json<CatUpdateReq>,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    forbid_unless(&user, PERM_MANAGE)?;
-    let exists: Option<(i64,)> =
-        sqlx::query_as("SELECT id FROM news_categories WHERE id = ? AND deleted_at IS NULL")
-            .bind(cid)
-            .fetch_optional(&st.pg)
-            .await
-            .map_err(|_| ise())?;
-    if exists.is_none() {
-        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy chuyên mục"));
-    }
-    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
-        "UPDATE news_categories SET updated_at = datetime('now','localtime')",
-    );
-    if let Some(name) = &b.name {
-        let v = name.trim();
-        if v.is_empty() || v.chars().count() > 150 {
-            return Err(err(StatusCode::BAD_REQUEST, "tên chuyên mục bắt buộc, tối đa 150 ký tự"));
-        }
-        qb.push(", name = ").push_bind(v.to_string());
-    }
-    if let Some(desc) = &b.description {
-        qb.push(", description = ").push_bind(desc.clone());
-    }
-    if let Some(color) = &b.color {
-        qb.push(", color = ").push_bind(color.clone());
-    }
-    if let Some(so) = b.sort_order {
-        qb.push(", sort_order = ").push_bind(so);
-    }
-    qb.push(" WHERE id = ").push_bind(cid);
-    qb.build().execute(&st.pg).await.map_err(|_| ise())?;
-    Ok(Json(json!({ "ok": true })).into_response())
-}
-
-/// DELETE /api/news/categories/{cid} — xóa mềm chuyên mục (cần quyền quản lý Bảng tin).
-async fn delete_category(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    Path(cid): Path<i64>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    forbid_unless(&user, PERM_MANAGE)?;
-    let res = sqlx::query(
-        "UPDATE news_categories SET deleted_at = datetime('now','localtime') \
-         WHERE id = ? AND deleted_at IS NULL",
-    )
-    .bind(cid)
-    .execute(&st.pg)
-    .await
-    .map_err(|_| ise())?;
-    if res.rows_affected() == 0 {
-        return Err(err(StatusCode::NOT_FOUND, "không tìm thấy chuyên mục"));
-    }
-    Ok(Json(json!({ "ok": true })).into_response())
-}
-
-/// GET /api/news/categories — danh sách chuyên mục kèm số bài.
-async fn list_categories(State(st): State<AppState>, _user: crate::auth::AuthUser) -> Response {
-    let rows: Vec<(i64, String, Option<String>, Option<String>, i32, i64)> = match sqlx::query_as(
-        "SELECT c.id, c.name, c.description, c.color, c.sort_order, \
-            (SELECT count(*) FROM news_posts p WHERE p.category_id = c.id AND p.deleted_at IS NULL) AS post_count \
-         FROM news_categories c WHERE c.deleted_at IS NULL ORDER BY c.sort_order, c.name",
-    )
-    .fetch_all(&st.pg)
-    .await
-    {
-        Ok(r) => r,
-        Err(_) => return ise(),
-    };
-    let cats: Vec<Value> = rows
-        .into_iter()
-        .map(|(id, name, description, color, sort_order, post_count)| {
-            json!({ "id": id, "name": name, "description": description, "color": color,
-                    "sort_order": sort_order, "post_count": post_count })
-        })
-        .collect();
-    Json(json!({ "categories": cats })).into_response()
-}
-
-#[derive(Deserialize)]
-struct CategoryReq {
-    name: String,
-    #[serde(default)]
-    description: Option<String>,
-    #[serde(default)]
-    color: Option<String>,
-    #[serde(default)]
-    sort_order: Option<i32>,
-}
-
-/// POST /api/news/categories — tạo chuyên mục (cần quyền news.manage).
-async fn create_category(
-    State(st): State<AppState>,
-    user: crate::auth::AuthUser,
-    headers: HeaderMap,
-    Json(b): Json<CategoryReq>,
-) -> Result<Response, Response> {
-    let user = user.0;
-    if !csrf_ok(&headers) {
-        return Err(err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh"));
-    }
-    forbid_unless(&user, PERM_MANAGE)?;
-    let name = b.name.trim();
-    if name.is_empty() || name.chars().count() > 120 {
-        return Err(err(StatusCode::BAD_REQUEST, "tên chuyên mục bắt buộc, tối đa 120 ký tự"));
-    }
-    let (id,): (i64,) = sqlx::query_as(
-        "INSERT INTO news_categories (name, description, color, sort_order, created_by, created_at) \
-         VALUES (?, ?, ?, COALESCE(?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM news_categories)), ?, datetime('now','localtime')) \
-         RETURNING id",
-    )
-    .bind(name)
-    .bind(b.description.as_deref())
-    .bind(b.color.as_deref())
-    .bind(b.sort_order)
-    .bind(user.id)
-    .fetch_one(&st.pg)
-    .await
-    .map_err(|_| ise())?;
-    Ok(Json(json!({ "id": id })).into_response())
+        // bài viết
+        .route("/api/news", get(posts::list).post(posts::create))
+        .route("/api/news/counts", get(posts::counts))
+        .route("/api/news/read-all", post(posts::read_all))
+        .route("/api/news/categories", get(posts::categories).post(posts::category_create))
+        .route("/api/news/categories/{cid}", put(posts::category_update).delete(posts::category_delete))
+        .route("/api/news/{id}", get(posts::detail).put(posts::update).delete(posts::remove))
+        .route("/api/news/{id}/status", post(posts::set_status))
+        .route("/api/news/{id}/pin", post(posts::pin))
+        .route("/api/news/{id}/like", post(posts::like).delete(posts::unlike))
+        .route("/api/news/{id}/likes", get(posts::likes))
+        .route("/api/news/{id}/read", post(posts::read))
+        .route("/api/news/{id}/confirm", post(posts::confirm))
+        .route("/api/news/{id}/reads", get(posts::reads))
+        .route("/api/news/{id}/viewers", get(posts::viewers))
+        .route("/api/news/{id}/remind", post(posts::remind))
+        .route("/api/news/{id}/accept", post(posts::accept))
+        .route("/api/news/{id}/resolve", post(posts::resolve))
+        .route("/api/news/{id}/idea-status", post(posts::idea_status))
+        // kênh, bình chọn, sự kiện, khối bên phải
+        .route("/api/news/sidebar", get(inside::sidebar))
+        .route("/api/news/prefs", get(inside::prefs).put(inside::prefs_save))
+        .route("/api/news/channels", get(inside::channels).post(inside::channel_create))
+        .route("/api/news/channels/{cid}", get(inside::channel_detail).put(inside::channel_update).delete(inside::channel_delete))
+        .route("/api/news/channels/{cid}/leave", post(inside::channel_leave))
+        .route("/api/news/{id}/poll", get(inside::poll_get))
+        .route("/api/news/{id}/poll/vote", post(inside::poll_vote).delete(inside::poll_unvote))
+        .route("/api/news/{id}/poll/close", post(inside::poll_close))
+        .route("/api/news/{id}/poll/reopen", post(inside::poll_reopen))
+        .route("/api/news/{id}/poll/export", get(inside::poll_export))
+        .route("/api/news/{id}/event/rsvp", post(inside::rsvp))
+        .route("/api/news/{id}/event/cancel", post(inside::event_cancel))
+        .route("/api/news/{id}/attendees", get(inside::attendees))
+        .route("/api/news/{id}/attendees/export", get(inside::attendees_export))
+        // duyệt, lưu, hỏi đáp, điểm, báo cáo, trang Đơn vị, thùng rác
+        .route("/api/news/roles", get(extra::roles))
+        .route("/api/news/settings", get(extra::settings).put(extra::settings_save))
+        .route("/api/news/review/queue", get(extra::review_queue))
+        .route("/api/news/review/count", get(extra::review_count))
+        .route("/api/news/{id}/review", post(extra::review))
+        .route("/api/news/{id}/review-history", get(extra::review_history))
+        .route("/api/news/{id}/save", post(extra::save))
+        .route("/api/news/{id}/star", post(extra::star))
+        .route("/api/news/{id}/follow", post(extra::follow))
+        .route("/api/news/{id}/answers", get(extra::answers))
+        .route("/api/news/{id}/answers/{aid}/vote", post(extra::answer_vote))
+        .route("/api/news/{id}/to-kb", post(extra::to_kb))
+        .route("/api/news/qa/topics", get(extra::topics).post(extra::topic_create))
+        .route("/api/news/qa/topics/{tid}", put(extra::topic_update).delete(extra::topic_delete))
+        .route("/api/news/qa/topics/{tid}/follow", post(extra::topic_follow))
+        .route("/api/news/points/me", get(extra::points_me))
+        .route("/api/news/leaderboard", get(extra::leaderboard))
+        .route("/api/news/report", get(extra::report))
+        .route("/api/news/report/export", get(extra::report_export))
+        .route("/api/news/pages", get(extra::pages))
+        .route("/api/news/pages/{key}", get(extra::page_get).put(extra::page_save))
+        .route("/api/news/trash", get(extra::trash))
+        .route("/api/news/trash/{kind}/{id}", delete(extra::trash_purge))
+        .route("/api/news/trash/{kind}/{id}/restore", post(extra::trash_restore))
+        .route("/api/news/{id}/restore", post(extra::post_restore))
+        .route("/api/news/{id}/purge", delete(extra::post_purge))
+        // kho tri thức + thư viện
+        .route("/api/news/kb", get(kb::list).post(kb::create))
+        .route("/api/news/kb/tags", get(kb::tags))
+        .route("/api/news/kb/categories", get(kb::categories).post(kb::category_create))
+        .route("/api/news/kb/categories/{tid}", put(kb::category_update).delete(kb::category_delete))
+        .route("/api/news/kb/{kid}", get(kb::detail).put(kb::update).delete(kb::remove))
+        .route("/api/news/kb/{kid}/follow", post(kb::follow))
+        .route("/api/news/kb/{kid}/versions/{vid}", get(kb::version))
+        .route("/api/news/kb/{kid}/versions/{vid}/restore", post(kb::version_restore))
+        .route("/api/news/library", get(kb::library).post(kb::library_create))
+        .route("/api/news/library/{lid}", get(kb::library_detail).put(kb::library_update).delete(kb::library_delete))
+        .route("/api/news/library/{lid}/download", get(kb::library_download))
+        .route("/api/news/library/{lid}/reindex", post(kb::library_reindex))
 }

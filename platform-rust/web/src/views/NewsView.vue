@@ -260,7 +260,7 @@ async function loadFeed() {
 
 async function loadAll() {
   if (auth.previewMode) { loadSample(); return; }
-  api.get('/api/news/categories').then((r) => { categories.value = r?.categories || r?.items || []; }).catch(() => {});
+  api.get('/api/news/categories').then((r) => { categories.value = Array.isArray(r) ? r : (r?.categories || r?.items || []); }).catch(() => {});
   await loadFeed();
 }
 
