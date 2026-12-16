@@ -806,9 +806,9 @@ impl MeetingService {
                 format!(". Không còn họp các ngày: {}", removed_dates.iter().map(|d| fmt_dm(d)).collect::<Vec<_>>().join(", "))
             };
             let body = format!("Áp dụng từ {}: {} tại {place}{gone}", fmt_d_vn(from), text(&fresh));
-            self.notify_series(&fresh, &all, &format!("{} thay đổi cuộc họp lặp lại", u.username), Some(&body), actor).await;
+            self.notify_series(&fresh, &all, &format!("{} thay đổi cuộc họp lặp lại", self.name_of(Some(u.id)).await), Some(&body), actor).await;
             let a: Vec<i64> = added.into_iter().collect();
-            self.notify_series(&fresh, &a, &format!("{} mời bạn tham dự cuộc họp lặp lại", u.username), Some(&format!("{} tại {place}", text(&fresh))), actor).await;
+            self.notify_series(&fresh, &a, &format!("{} mời bạn tham dự cuộc họp lặp lại", self.name_of(Some(u.id)).await), Some(&format!("{} tại {place}", text(&fresh))), actor).await;
             let d: Vec<i64> = dropped.into_iter().collect();
             self.notify_series(&fresh, &d, "Bạn không còn trong thành phần cuộc họp lặp lại", Some(&format!("Từ ngày {}", fmt_d_vn(from))), actor).await;
         }
@@ -913,7 +913,7 @@ impl MeetingService {
             let why = reason.map(|r| format!(" — Lý do: {r}")).unwrap_or_default();
             let body = format!("Các lần họp từ {} tạm hoãn ({} lần){why}", fmt_d_vn(&first.1), occ.len());
             let to: Vec<i64> = recips.into_iter().collect();
-            self.notify_series(s, &to, &format!("{} TẠM DỪNG cuộc họp lặp lại", u.username), Some(&body), u.id).await;
+            self.notify_series(s, &to, &format!("{} TẠM DỪNG cuộc họp lặp lại", self.name_of(Some(u.id)).await), Some(&body), u.id).await;
         }
         let dates: Vec<&str> = occ.iter().filter_map(|o| o.1.get(..10)).collect();
         self.audit(u.id, "meeting_series.pause", "meeting_series", Some(sid), &format!("Tạm dừng cuộc họp lặp lại: {}", gs(s, "title").unwrap_or_default()),
@@ -948,7 +948,7 @@ impl MeetingService {
             self.series_place_name(&fresh).await,
             next.map(|n| format!(" — lần kế tiếp: {}", fmt_dt_vn(&n))).unwrap_or_default()
         );
-        self.notify_series(&fresh, &members, &format!("{} TIẾP TỤC cuộc họp lặp lại", u.username), Some(&body), u.id).await;
+        self.notify_series(&fresh, &members, &format!("{} TIẾP TỤC cuộc họp lặp lại", self.name_of(Some(u.id)).await), Some(&body), u.id).await;
         self.audit(u.id, "meeting_series.resume", "meeting_series", Some(sid), &format!("Tiếp tục cuộc họp lặp lại: {}", gs(s, "title").unwrap_or_default()),
             Some(json!({"created": g.created.len()}))).await;
         Ok(g)
@@ -1009,6 +1009,118 @@ impl MeetingService {
         Ok(json!({"cancelled": occ.len(), "cancelled_ids": occ.iter().map(|o| o.0).collect::<Vec<_>>(), "status": status}))
     }
 
+    /// Tác vụ hằng ngày (chạy tay): với mọi chuỗi đang áp dụng — gỡ lần không còn khớp quy tắc, bố trí lại
+    /// phòng khi đã trống, bổ sung lần còn thiếu, đánh dấu kết thúc khi hết lịch.
+    pub(super) async fn generate_all(&self, actor: i64) -> Result<Value, sqlx::Error> {
+        let (cal, horizon) = (self.calendar().await, self.horizon().await);
+        let list: Vec<i64> = sqlx::query_scalar("SELECT id FROM mt_series WHERE deleted_at IS NULL AND status = 'active' ORDER BY id").fetch_all(&self.db).await?;
+        let (mut series, mut created, mut removed, mut healed, mut ended) = (0, 0, 0, 0, 0);
+        let (mut conflicts, mut errors) = (vec![], vec![]);
+        for sid in list {
+            series += 1;
+            match self.generate_one(sid, actor, &cal, horizon).await {
+                Ok((g, r, h, e)) => {
+                    created += g.created.len();
+                    conflicts.extend(g.conflicts);
+                    removed += r;
+                    healed += h;
+                    ended += e as usize;
+                }
+                Err(x) => {
+                    tracing::error!("meetings: lỗi sinh lịch chuỗi {sid}: {x}");
+                    errors.push(json!({"series_id": sid, "error": "lỗi truy vấn"}));
+                }
+            }
+        }
+        Ok(json!({"series": series, "created": created, "removed": removed, "healed": healed, "ended": ended, "conflicts": conflicts, "errors": errors}))
+    }
+
+    async fn generate_one(&self, sid: i64, actor: i64, cal: &Calendar, horizon: i64) -> Result<(Generated, usize, usize, bool), sqlx::Error> {
+        let Some(s) = self.series(sid).await? else { return Ok((Generated::default(), 0, 0, false)) };
+        let members = self.series_members(&s).await?;
+        let place = self.series_place_name(&s).await;
+        let now = now_str();
+        let valid: HashSet<String> = rule_dates(&rule_of(&s), &add_days(&today_str(), horizon + 400), cal).into_iter().collect();
+        let mut tx = self.begin_write().await?;
+        // Gỡ lần chưa diễn ra (chưa sửa riêng, chưa điểm danh) không còn khớp quy tắc, VD ngày lễ mới khai báo.
+        let occ: Vec<(i64, String, String, String)> = sqlx::query_as(
+            "SELECT id, series_date, start_at, title FROM mt_meetings m WHERE m.series_id = ? AND m.deleted_at IS NULL AND m.status = 'scheduled' \
+             AND m.start_at > ? AND m.series_date >= ? AND m.series_detached = 0 \
+             AND NOT EXISTS (SELECT 1 FROM mt_members x WHERE x.meeting_id = m.id AND x.attendance IS NOT NULL) ORDER BY m.start_at",
+        )
+        .bind(sid)
+        .bind(&now)
+        .bind(today_str())
+        .fetch_all(&mut *tx)
+        .await?;
+        let mut gone = vec![];
+        for o in occ.into_iter().filter(|o| !valid.contains(&o.1)) {
+            let holiday = cal.is_holiday(&o.1);
+            let who = member_ids_c(&mut tx, o.0).await?;
+            Self::remove_occurrence(&mut tx, o.0, if holiday { "trùng ngày nghỉ lễ" } else { "không còn khớp quy tắc lặp lại" }, actor).await?;
+            gone.push((o, who, holiday));
+        }
+        // Lần "Chưa bố trí phòng" do trùng → phòng đã trống thì bố trí lại.
+        let mut healed: Vec<(i64, String, String)> = vec![];
+        if pid(&s, "room_id").is_some() {
+            let waiting: Vec<(i64, String, String, String)> = sqlx::query_as(
+                "SELECT m.id, m.start_at, m.end_at, m.title FROM mt_series_issues i JOIN mt_meetings m ON m.id = i.meeting_id \
+                 WHERE i.series_id = ? AND i.resolved_at IS NULL AND m.deleted_at IS NULL AND m.status = 'scheduled' \
+                 AND m.series_detached = 0 AND m.room_id IS NULL AND m.start_at > ? GROUP BY m.id",
+            )
+            .bind(sid)
+            .bind(&now)
+            .fetch_all(&mut *tx)
+            .await?;
+            for m in waiting {
+                let p = self.place_for(&mut tx, &s, &m.1, &m.2, m.0).await?;
+                if p.issue.is_some() {
+                    continue;
+                }
+                update_conn(&mut tx, "mt_meetings", m.0, &[
+                    ("room_id", p.room_id.map(Val::Int).unwrap_or(Val::Null)),
+                    ("location", p.location.map(Val::Str).unwrap_or(Val::Null)),
+                    ("updated_at", Val::Str(now_str())),
+                ])
+                .await?;
+                resolve_c(&mut tx, m.0, "phòng đã trống — tự động bố trí lại").await?;
+                hist_c(&mut tx, m.0, None, "series", &format!("phòng “{place}” đã trống — tự động bố trí lại phòng họp")).await?;
+                healed.push((m.0, m.1, m.3));
+            }
+        }
+        let g = self.generate(&mut tx, &s, Some(actor), None, cal, &members, horizon).await?;
+        let finished = Self::is_finished(&s, cal, horizon);
+        if finished {
+            let t = now_str();
+            sqlx::query("UPDATE mt_series SET status = 'ended', ended_at = ?, end_reason = 'Hết lịch theo quy tắc lặp lại', updated_at = ? WHERE id = ?")
+                .bind(&t)
+                .bind(&t)
+                .bind(sid)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
+        let removed = gone.len();
+        for (o, who, holiday) in gone {
+            let mut head = s.clone();
+            head.insert("title".into(), json!(o.3));
+            let why = if holiday { "Trùng ngày nghỉ lễ" } else { "Lịch lặp lại đã thay đổi" };
+            self.notify_series(&head, &who, &format!("Không họp ngày {}", fmt_d_vn(&o.2)), Some(why), 0).await;
+        }
+        for (mid, start, _) in &healed {
+            if let Some(m) = self.get(*mid).await? {
+                let who = self.member_ids(m.id).await?;
+                self.notify(&m, &who, &format!("Đã bố trí phòng {place}"), Some(&fmt_dt_vn(start)), 0).await;
+            }
+        }
+        if !g.conflicts.is_empty() {
+            let body = g.conflicts.iter().map(|c| format!("{}: {}", fmt_dm(c["date"].as_str().unwrap_or("")), c["detail"].as_str().unwrap_or(""))).collect::<Vec<_>>().join("; ");
+            let to: Vec<i64> = [pid(&s, "created_by"), pid(&s, "secretary_id")].into_iter().flatten().collect();
+            self.notify_series(&s, &to, "Lịch họp lặp lại bị trùng phòng", Some(&body), 0).await;
+        }
+        Ok((g, removed, healed.len(), finished))
+    }
+
     /// `series` + `series_issue` cho trang chi tiết cuộc họp.
     pub(super) async fn series_detail_of(&self, u: &User, m: &MeetingRow) -> Result<(Value, Value), sqlx::Error> {
         let Some(sid) = m.series_id else { return Ok((Value::Null, Value::Null)) };
@@ -1054,6 +1166,12 @@ impl MeetingService {
 }
 
 // ═══════════════════════════════════════ API /api/meetings/series… ═══════════════════════════════
+/// Khối `series` của `/meta`.
+pub(super) async fn meta(svc: &MeetingService) -> Value {
+    let obj = |t: &[(&str, &str)]| Value::Object(t.iter().map(|(k, v)| (k.to_string(), json!(v))).collect());
+    json!({"horizonDays": svc.horizon().await, "roles": obj(SERIES_ROLES), "statuses": obj(STATUS), "freqs": obj(FREQ)})
+}
+
 fn hhmm_ok(s: &str) -> bool {
     let b = s.as_bytes();
     b.len() == 5 && b[2] == b':' && b.iter().enumerate().all(|(i, c)| i == 2 || c.is_ascii_digit()) && &s[..2] < "24" && &s[3..] < "60"
@@ -1071,14 +1189,23 @@ fn date_field(b: &Value, k: &str, label: &str) -> Result<Option<Value>, String> 
     }
 }
 
+/// Lỗi biểu mẫu: (trường, thông điệp). `form` = lỗi chung, không kèm `details`.
+type Invalid = (&'static str, String);
+fn invalid_resp((key, msg): Invalid) -> Response {
+    if key == "form" {
+        return into_resp(bad(msg));
+    }
+    (StatusCode::BAD_REQUEST, Json(json!({"error": msg, "details": {key: msg}}))).into_response()
+}
+
 /// Đọc dữ liệu chuỗi từ biểu mẫu: mẫu cuộc họp + quy tắc; giờ lấy từ start_at/end_at hoặc start_time/end_time.
-fn read_body(b: &Value, partial: bool) -> Result<Obj, String> {
+fn read_body(b: &Value, partial: bool) -> Result<Obj, Invalid> {
     let mut out = Obj::new();
-    let tpl = validate_meeting(b, true)?;
+    let tpl = validate_meeting(b, true).map_err(|m| ("form", m))?;
     if !partial {
         for (k, label) in [("title", "Tiêu đề"), ("kind", "Loại cuộc họp")] {
             if val_of(&tpl, k).is_none() {
-                return Err(format!("{label} là bắt buộc"));
+                return Err((k, format!("{label} là bắt buộc")));
             }
         }
     }
@@ -1092,21 +1219,21 @@ fn read_body(b: &Value, partial: bool) -> Result<Obj, String> {
         }
     }
     match b.get("freq") {
-        None if !partial => return Err("Kiểu lặp lại là bắt buộc".into()),
+        None if !partial => return Err(("freq", "Kiểu lặp lại là bắt buộc".into())),
         None => {}
         Some(Value::String(s)) if ["daily", "weekly", "monthly"].contains(&s.as_str()) => {
             out.insert("freq".into(), json!(s));
         }
-        Some(_) => return Err("Kiểu lặp lại không hợp lệ".into()),
+        Some(_) => return Err(("freq", "Kiểu lặp lại không hợp lệ".into())),
     }
     for (k, min, max, label) in [
         ("interval_n", 1, 12, "Chu kỳ lặp"), ("month_day", 1, 31, "Ngày trong tháng"), ("nth", -1, 5, "Tuần thứ"),
         ("nth_weekday", 1, 7, "Thứ"), ("count_limit", 1, 1000, "Số lần họp"),
     ] {
-        match get_int(b, k, label)? {
+        match get_int(b, k, label).map_err(|m| (k, m))? {
             None => {}
-            Some(Val::Int(n)) if n < min => return Err(format!("{label} tối thiểu {min}")),
-            Some(Val::Int(n)) if n > max => return Err(format!("{label} tối đa {max}")),
+            Some(Val::Int(n)) if n < min => return Err((k, format!("{label} tối thiểu {min}"))),
+            Some(Val::Int(n)) if n > max => return Err((k, format!("{label} tối đa {max}"))),
             Some(Val::Int(n)) => {
                 out.insert(k.into(), json!(n));
             }
@@ -1119,7 +1246,7 @@ fn read_body(b: &Value, partial: bool) -> Result<Obj, String> {
         match v {
             Value::Array(a) => out.insert("weekdays".into(), json!(a.iter().filter_map(to_i64).collect::<Vec<_>>())),
             Value::Null => out.insert("weekdays".into(), Value::Null),
-            _ => return Err("Các thứ trong tuần phải là danh sách".into()),
+            _ => return Err(("weekdays", "Các thứ trong tuần phải là danh sách".into())),
         };
     }
     for (k, allowed, label) in [("monthly_mode", &["day", "nth"][..], "Kiểu lặp hằng tháng"), ("end_mode", &["never", "until", "count"][..], "Điều kiện kết thúc")] {
@@ -1134,34 +1261,34 @@ fn read_body(b: &Value, partial: bool) -> Result<Obj, String> {
             Some(Value::String(s)) if allowed.contains(&s.as_str()) => {
                 out.insert(k.into(), json!(s));
             }
-            Some(_) => return Err(format!("{label} không hợp lệ")),
+            Some(_) => return Err((k, format!("{label} không hợp lệ"))),
         }
     }
-    if let Some(v) = date_field(b, "until_date", "Ngày kết thúc")? {
+    if let Some(v) = date_field(b, "until_date", "Ngày kết thúc").map_err(|m| ("until_date", m))? {
         out.insert("until_date".into(), v);
     }
     if let Some(v) = b.get("skip_holidays") {
         out.insert("skip_holidays".into(), if v.is_null() { Value::Null } else { json!(truthy(v) as i64) });
     }
     if b.get("start_at").is_some() || b.get("end_at").is_some() {
-        let dt = |k: &str, label: &str| match get_dt(b, k, label, true)? {
-            Some(Val::Str(s)) => Ok::<String, String>(s),
-            _ => Err(format!("{label} là bắt buộc")),
+        let dt = |k: &'static str, label: &str| match get_dt(b, k, label, true).map_err(|m| (k, m))? {
+            Some(Val::Str(s)) => Ok::<String, Invalid>(s),
+            _ => Err((k, format!("{label} là bắt buộc"))),
         };
         let (s, e) = (dt("start_at", "Thời gian bắt đầu")?, dt("end_at", "Thời gian kết thúc")?);
-        check_times(&s, &e)?;
+        check_times(&s, &e).map_err(|m| ("form", m))?;
         if s.get(..10) != e.get(..10) {
-            return Err("Cuộc họp lặp lại phải bắt đầu và kết thúc trong cùng một ngày".into());
+            return Err(("form", "Cuộc họp lặp lại phải bắt đầu và kết thúc trong cùng một ngày".into()));
         }
         out.insert("start_date".into(), json!(&s[..10]));
         out.insert("start_time".into(), json!(hm(&s)));
         out.insert("end_time".into(), json!(hm(&e)));
     } else {
-        match date_field(b, "start_date", "Ngày bắt đầu")? {
+        match date_field(b, "start_date", "Ngày bắt đầu").map_err(|m| ("start_date", m))? {
             Some(v) if !v.is_null() => {
                 out.insert("start_date".into(), v);
             }
-            _ if !partial => return Err("Ngày bắt đầu là bắt buộc".into()),
+            _ if !partial => return Err(("start_date", "Ngày bắt đầu là bắt buộc".into())),
             _ => {}
         }
         for (k, label) in [("start_time", "Giờ bắt đầu"), ("end_time", "Giờ kết thúc")] {
@@ -1169,8 +1296,8 @@ fn read_body(b: &Value, partial: bool) -> Result<Obj, String> {
                 Some(s) if hhmm_ok(s) => {
                     out.insert(k.into(), json!(s));
                 }
-                Some(_) => return Err(format!("{label} không đúng định dạng")),
-                None if !partial => return Err(format!("{label} là bắt buộc")),
+                Some(_) => return Err((k, format!("{label} không đúng định dạng"))),
+                None if !partial => return Err((k, format!("{label} là bắt buộc"))),
                 None => {}
             }
         }
@@ -1289,7 +1416,7 @@ async fn series_preview(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     let invalid = |m: String| ok(json!({ "invalid": m }));
     let mut body = match read_body(&b, base.is_some()) {
         Ok(x) => x,
-        Err(m) => return invalid(m),
+        Err((_, m)) => return invalid(m),
     };
     if let Some(base) = &base {
         // Sửa chuỗi: ngày trên biểu mẫu là "áp dụng từ"; chuỗi đã bắt đầu thì giữ ngày bắt đầu gốc.
@@ -1381,7 +1508,7 @@ async fn emit_created(gw: &Gateway, svc: &MeetingService, mids: &[i64], actor: i
 
 async fn series_create(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let mut body = read_body(&b, false).map_err(|m| into_resp(bad(m)))?;
+    let mut body = read_body(&b, false).map_err(invalid_resp)?;
     if gs(&body, "start_date").map_or(true, |d| d < today_str()) {
         return Err(into_resp(bad("Ngày bắt đầu lặp lại không được trước hôm nay")));
     }
@@ -1482,7 +1609,7 @@ async fn series_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pa
     if gs(&s, "status").as_deref() == Some("ended") {
         return Err(into_resp(bad("Cuộc họp lặp lại đã kết thúc")));
     }
-    let mut body = read_body(&b, true).map_err(|m| into_resp(bad(m)))?;
+    let mut body = read_body(&b, true).map_err(invalid_resp)?;
     let td = today_str();
     let mut from: String = b.get("from_date").and_then(Value::as_str).filter(|x| !x.is_empty()).map(str::to_string)
         .or_else(|| gs(&body, "start_date")).unwrap_or_else(|| td.clone()).chars().take(10).collect();
@@ -1640,6 +1767,19 @@ async fn series_fixed(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     ok(json!({"created": created, "skipped": skipped, "errors": errors}))
 }
 
+async fn series_generate(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    if !u.is_admin {
+        return Err(into_resp(forbidden("Chỉ quản trị hệ thống được chạy tác vụ sinh lịch họp")));
+    }
+    let mut out = q(svc.generate_all(u.id).await)?;
+    svc.audit(u.id, "meeting_series.generate", "meeting_series", None, "Chạy tác vụ sinh lịch họp lặp lại",
+        Some(json!({"series": out["series"], "created": out["created"], "removed": out["removed"], "healed": out["healed"], "ended": out["ended"]}))).await;
+    let c = out["conflicts"].as_array().cloned().unwrap_or_default();
+    out["conflicts"] = json!(q(svc.shape_conflicts(&u, c).await)?);
+    ok(out)
+}
+
 /// Các tuyến con `/series/...` (chạy được ngay; không đụng tuyến proxy đang khai ở `main.rs`).
 pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S>
 where
@@ -1648,6 +1788,7 @@ where
     Router::new()
         .route("/api/meetings/series/preview", post(series_preview))
         .route("/api/meetings/series/fixed", post(series_fixed))
+        .route("/api/meetings/series/generate", post(series_generate))
         .route("/api/meetings/series/{sid}", get(series_get).put(series_put))
         .route("/api/meetings/series/{sid}/pause", post(series_pause))
         .route("/api/meetings/series/{sid}/resume", post(series_resume))

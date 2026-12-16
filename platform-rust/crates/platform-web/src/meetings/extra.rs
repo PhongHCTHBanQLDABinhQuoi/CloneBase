@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::goals::row_json;
+use axum::routing::delete;
 use sqlx::Row;
 
 const DOC_TYPES: &[(&str, &str)] = &[("invite", "Giấy mời"), ("minutes", "Biên bản cuộc họp"), ("notice", "Thông báo kết luận")];
@@ -99,6 +100,23 @@ fn xlsx(filename: &str, sheets: &[Sheet]) -> Out {
         buf,
     )
         .into_response())
+}
+
+/// Khóa so sánh theo bảng chữ cái tiếng Việt (như `localeCompare(…, 'vi')`): chữ cái trước, dấu thanh sau.
+fn vi_key(name: &str) -> (Vec<u32>, Vec<u8>) {
+    // Mỗi nhóm: 6 thanh theo thứ tự ngang, huyền, hỏi, ngã, sắc, nặng.
+    const VOWELS: [&str; 12] = ["aàảãáạ", "ăằẳẵắặ", "âầẩẫấậ", "eèẻẽéẹ", "êềểễếệ", "iìỉĩíị", "oòỏõóọ", "ôồổỗốộ", "ơờởỡớợ", "uùủũúụ", "ưừửữứự", "yỳỷỹýỵ"];
+    const ORDER: &str = " 0123456789aăâbcdđeêfghijklmnoôơpqrstuưvwxyz";
+    let (mut letters, mut tones) = (vec![], vec![]);
+    for c in name.to_lowercase().chars() {
+        let (base, tone) = VOWELS
+            .iter()
+            .find_map(|g| g.chars().position(|x| x == c).map(|p| (g.chars().next().unwrap_or(c), p as u8)))
+            .unwrap_or((c, 0));
+        letters.push(ORDER.chars().position(|x| x == base).map_or(1000 + base as u32, |p| p as u32));
+        tones.push(tone);
+    }
+    (letters, tones)
 }
 
 // ── Thống kê ─────────────────────────────────────────────────────────────────────────────────
@@ -225,7 +243,7 @@ async fn compute_stats(svc: &MeetingService, u: &User, p: &StatsQ) -> Result<Val
     }
     let mut people: Vec<Tally> = order.iter().filter_map(|k| per.remove(k)).collect();
     let key = |t: &Tally| if t.n[1] > 0 { ((t.n[2] + t.n[3]) as f64 / t.n[1] as f64 * 1000.0).round() as i64 } else { 1010 };
-    people.sort_by(|a, b| key(a).cmp(&key(b)).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    people.sort_by(|a, b| key(a).cmp(&key(b)).then_with(|| vi_key(&a.name).cmp(&vi_key(&b.name))));
     let mut deps: Vec<Tally> = vec![];
     for r in &people {
         let k = r.dept_id.unwrap_or(0);
@@ -241,7 +259,7 @@ async fn compute_stats(svc: &MeetingService, u: &User, p: &StatsQ) -> Result<Val
             deps[idx].n[f] += r.n[f];
         }
     }
-    deps.sort_by_key(|d| d.dept_name.clone().unwrap_or_default().to_lowercase());
+    deps.sort_by_key(|d| vi_key(d.dept_name.as_deref().unwrap_or_default()));
     let tally = |t: &Tally, mut o: Map<String, Value>| {
         for (k, f) in FIELDS.iter().enumerate() {
             o.insert((*f).into(), json!(t.n[k]));
@@ -679,7 +697,7 @@ where
     Gateway: FromRef<S>,
 {
     Router::new()
-        .route("/api/meetings/templates/{tid}", axum::routing::delete(template_delete))
+        .route("/api/meetings/templates/{tid}", delete(template_delete))
         .route("/api/meetings/polls/{pid}/export", get(poll_export))
         .route("/api/meetings/{id}/print-data", get(print_data))
         .route("/api/meetings/{id}/conclusion/send", post(concl_send))
@@ -690,5 +708,7 @@ pub(super) fn root_routes<S: Clone + Send + Sync + 'static>() -> Router<S>
 where
     Gateway: FromRef<S>,
 {
-    Router::new().route("/api/meetings/stats", get(stats)).route("/api/meetings/templates", get(templates).post(template_create))
+    Router::new()
+        .route("/api/meetings/stats", get(stats))
+        .route("/api/meetings/templates", get(templates).post(template_create))
 }
