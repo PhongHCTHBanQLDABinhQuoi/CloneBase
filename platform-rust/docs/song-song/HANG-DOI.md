@@ -74,6 +74,12 @@
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
+### [~ treo: máy thiếu RAM, chưa build được] chat-83 (16/12, nhánh `module/chat-83`)
+- Rà mã: luồng, @nhắc, tin→việc/đề xuất, tệp, chuyển tiếp, cảm xúc, tìm, ghim đã có trong `chat.rs` + `chat/extra.rs`.
+- `kiem-tuyen-gateway.mjs chat`: Node 47 / Rust 45 / nuốt nhầm 0 / 405 0 / xuống Node 2.
+- Đã viết `scripts/ra/inputs/chat.jsonl` (CHƯA chạy; id tin/hội thoại trong đó là ước đoán). **GATE CHƯA đạt.**
+- Chạy tiếp: build `target-chat` (lần 1 rustc hết bộ nhớ, lần 2 bị dừng do RAM thấp), rồi `ra-check.ps1 chat`.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
