@@ -10,4 +10,4 @@ target-news/
 target-*/
 rust/app-cases/
 platform-rust/scripts/ra/seed/
-platform-rust/scripts/ra/.*-inputs.jsonl
+platform-rust/scripts/ra/*-inputs.jsonl
