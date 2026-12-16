@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-15 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-16 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (104 tai lieu)
+## Chi muc (107 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -27,6 +27,7 @@
 - **02-CHUYEN-SQLITE** -- `D:\code banqlda\CloneBase\platform-rust\docs\02-CHUYEN-SQLITE.md` (sua 2026-12-09)
 - **GIAO-ANTIGRAVITY-FRONTEND** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-FRONTEND.md` (sua 2026-12-11)
 - **GIAO-ANTIGRAVITY-UI-DEP** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` (sua 2026-12-14)
+- **GIAO-ANTIGRAVITY-WAVE8-FE** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-WAVE8-FE.md` (sua 2026-12-16)
 - **HRM-H3** -- `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` (sua 2026-12-14)
 - **00-design-system** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` (sua 2026-12-09)
 - **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\assets.md` (sua 2026-12-09)
@@ -87,6 +88,7 @@
 - **MODULE-DRIVE** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DRIVE.md` (sua 2026-12-14)
 - **MODULE-GOALS** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GOALS.md` (sua 2026-12-14)
 - **MODULE-GPMB** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GPMB.md` (sua 2026-12-15)
+- **MODULE-MEETINGS** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-MEETINGS.md` (sua 2026-12-16)
 - **MODULE-ONBOARDING** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ONBOARDING.md` (sua 2026-12-14)
 - **MODULE-PORTAL** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-PORTAL.md` (sua 2026-12-14)
 - **MODULE-RECRUIT** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-RECRUIT.md` (sua 2026-12-14)
@@ -94,6 +96,7 @@
 - **docs** -- `D:\code banqlda\CloneBase\platform-rust\docs\modules\docs.md` (sua 2026-12-14)
 - **kpi** -- `D:\code banqlda\CloneBase\platform-rust\docs\modules\kpi.md` (sua 2026-12-14)
 - **MODULE-TRAINING** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-TRAINING.md` (sua 2026-12-14)
+- **MODULE-WORKFLOW** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-WORKFLOW.md` (sua 2026-12-16)
 - **00-PHOI-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\00-PHOI-HOP.md` (sua 2026-12-09)
 - **ANTIGRAVITY-thiet-ke** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ANTIGRAVITY-thiet-ke.md` (sua 2026-12-09)
 - **BOOKING-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\BOOKING-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
@@ -101,12 +104,12 @@
 - **CLAUDE2-meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\CLAUDE2-meetings.md` (sua 2026-12-09)
 - **doi-chieu-base-A-hr** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-A-hr.md` (sua 2026-12-15)
 - **doi-chieu-base-B-work** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-B-work.md` (sua 2026-12-15)
-- **doi-chieu-base-C-office** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-C-office.md` (sua 2026-12-15)
+- **doi-chieu-base-C-office** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-C-office.md` (sua 2026-12-16)
 - **doi-chieu-base-D-nentang** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-D-nentang.md` (sua 2026-12-15)
 - **doi-chieu-base-E-rieng** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-E-rieng.md` (sua 2026-12-15)
 - **DOI-CHIEU-TINH-NANG-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\DOI-CHIEU-TINH-NANG-BASE.md` (sua 2026-12-15)
 - **ESIGN** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` (sua 2026-12-14)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-15)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-16)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 - **TIMEOFF-PARITY** -- `D:\code banqlda\CloneBase\platform-rust\docs\TIMEOFF-PARITY.md` (sua 2026-12-14)
 
@@ -5771,6 +5774,49 @@ chụp màn hình vài module → commit + push `frontend/vue-ui` (KHÔNG tự m
 
 ---
 
+## [DOC] GIAO-ANTIGRAVITY-WAVE8-FE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-WAVE8-FE.md` - sua 2026-12-16 11:19
+
+# GIAO ANTIGRAVITY — Frontend WAVE 8 (Lane C)
+
+> HCTH giao thêm việc cho Antigravity (16/12/2026). Backend WAVE 8.2 vừa bổ sung rất nhiều endpoint
+> native (news/workflow/admin); giao diện Vue cần theo kịp. **CloneBase + Lark gộp chung 1 ứng dụng** →
+> UI phải đủ sâu như Base/Lark. **DB CHƯA có dữ liệu thật** nên cứ chạy đầy đủ, nhưng giữ lằn ranh kỹ thuật.
+
+## Phạm vi (chỉ FRONTEND)
+Nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`). Làm **sâu 29 trang `web/src/views/*View.vue`** đã có
+khung, cho khớp 100% với backend native hiện tại. Theo **`platform-rust/DESIGN.md`** + **Naive UI (MIT)** +
+AppShell/SideNav/PageHeader/StatTile; gọi **API thật ở `/ui`**; ẩn/hiện nút theo cờ `perm` backend trả về;
+**không chế màu/nút ngoài design system**.
+
+### Ưu tiên 1 — bám tính năng mới WAVE 8.2
+- **NewsView** (Base Inside): kênh (channels), bình chọn (polls), sự kiện (events), kiểm duyệt/duyệt bài,
+  trang công ty + CEO letter, Q&A + điểm/bảng xếp hạng, **Kho tri thức (KB)** cây wiki + thư viện.
+- **WorkflowView** (Base Workflow): sửa nhiệm vụ, checklist, liên kết Request/Wework, eSign, lưu trữ,
+  tags & followers, báo cáo/thống kê quy trình.
+- **AdminView** (Base Account + nền tảng): bảng cấu hình email SMTP, sao lưu (backups), API token + nhật ký,
+  webhooks (+deliveries), service account, bàn giao (handover), usage, logo; quản lý phòng ban/chức danh.
+
+### Ưu tiên 2 — các module còn mỏng (theo khảo sát `docs/song-song/DOI-CHIEU-TINH-NANG-BASE.md`)
+booking (rules/batch), goals (scoreboard/viewers), requests (mẫu/liên kết), docs, meetings (series/stats),
+rồi vét các module ≥90% cho đủ nút/bảng/biểu mẫu khớp API.
+
+## ⛔ LẰN RANH KỸ THUẬT (bất kể có dữ liệu hay không — vì tính đúng-đắn & bảo mật)
+- **KHÔNG** chạm backend Rust (`crates/**`), `.env`, `data/`, secret/token, logic auth/rbac, migration (.sql).
+- Frontend **chỉ gọi API**; UI ẩn/hiện theo `perm` — KHÔNG tự "nới quyền" ở client.
+- **Chỉ dùng gói MIT** (Naive UI + lucide-vue-next); KHÔNG thư viện đòi license (đã dính PrimeVue trước đây).
+- Build phải **sạch watermark + console** (`npm run build`), Light/Dark chạy OK.
+- KHÔNG dữ liệu giả lẫn vào vận hành; KHÔNG tự merge vào `main` (Claude Nền review rồi merge).
+- Nguồn tính năng để bám: đọc route trong `crates/platform-web/src/<module>*` (chỉ ĐỌC) hoặc gọi thử API.
+
+## Giao nộp
+Mỗi module xong một trang "chất": commit nhánh `frontend/vue-ui`, ghi vào HANG-DOI Lane C, báo Nền review+merge.
+Làm mẫu news/workflow/admin "đẹp + đủ" trước rồi nhân pattern ra các module khác.
+
+
+---
+
 ## [DOC] HRM-H3
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` - sua 2026-12-14 10:13
@@ -8973,6 +9019,45 @@ rồi thêm `gpmb` vào `PORTED_MODULES`. Sau khi bật, **cấp quyền tườn
 
 ---
 
+## [DOC] MODULE-MEETINGS
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-MEETINGS.md` - sua 2026-12-16 14:38
+
+# Meetings (Lịch họp) — WAVE 8.3
+
+## Đã native
+- Lõi: danh mục, phòng họp, trùng lịch, danh sách/lịch tuần, tạo/sửa/hủy/xóa, phản hồi, điểm danh, biên bản, kết luận, giao việc (`meetings.rs`).
+- Chuỗi họp lặp: `/series*` (xem trước, tạo, chi tiết, sửa, tạm dừng/tiếp tục/kết thúc, lịch cố định, sinh lịch tay), "lần này và các lần sau" (`meetings/series_api.rs`).
+- Chương trình, chuẩn bị, ghi chú, biểu quyết, quy trình kết luận, khách mời (`meetings/ext.rs`).
+- Thống kê (+xlsx), danh sách/xóa mẫu, dữ liệu in, xuất biểu quyết, gửi thông báo kết luận (`meetings/extra.rs`).
+
+## Còn ở Node
+- `POST /templates`, `GET /{id}/docx`: cần crate zip.
+- `POST /{id}/guests/send`, `conclusion/send` khi `email_guests`: cần SMTP.
+- Tác vụ định kỳ `meetings.remind`, `meetings.series_generate` vẫn chạy ở bộ lập lịch Node (cùng CSDL).
+
+## VIỆC CỦA NỀN (main.rs) — bắt buộc để 3 đường dẫn gốc chạy native
+Thay 3 dòng proxy `/api/meetings/{series,stats,templates}` bằng:
+```rust
+            .merge(meetings::routes_with::<AppState>(meetings_svc.clone()))
+            .merge(meetings::root_routes(meetings_svc.clone()));
+```
+(dòng đầu thay cho `.merge(meetings::routes_with::<AppState>(meetings_svc))`). Chưa sửa thì gateway vẫn chạy
+bình thường: 3 đường dẫn đó đi Node, các tuyến con đã native.
+
+## Kết quả kiểm (đã áp tạm đoạn main.rs trên, không commit)
+- rust-anything 29/29; `kiem-tuyen-gateway.mjs meetings`: Node 66 / Rust 64 / xuống Node 2, nuốt nhầm 0, 405 0.
+- `cargo test meetings` 20/20.
+- Không áp đoạn main.rs: harness đạt 14/29 (harness tắt proxy nên 3 đường dẫn gốc trả 502 và kéo theo các case sau).
+
+## Lỗi harness (Nền sở hữu `scripts/ra/ra-check.ps1`)
+`Get-Content` không khai `-Encoding UTF8` (đọc inputs và các tệp .toml) ⇒ tiếng Việt trong body bị mã hoá
+hai lần. Tạm tránh: `inputs/meetings.jsonl` viết body thuần ASCII (`\uXXXX`).
+`meetings-inputs.jsonl` sinh ra chứa token và chưa được .gitignore — không commit.
+
+
+---
+
 ## [DOC] MODULE-ONBOARDING
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ONBOARDING.md` - sua 2026-12-14 14:09
@@ -9241,6 +9326,42 @@ Chạy trong `routes_with`: tự nộp bài hết giờ mỗi 10 phút, nhắc h
 - `node tests/contract/run.mjs training` (bản Node, chuẩn đối chiếu).
 - Qua gateway: chạy bộ test với `--base`; `/api/auth/*` phải đi thẳng Node do khác hình dạng phản hồi
   (xem mục lỗi lõi trong `MODULE-DRIVE.md`).
+
+
+---
+
+## [DOC] MODULE-WORKFLOW
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-WORKFLOW.md` - sua 2026-12-16 10:53
+
+# Module workflow (Quy trình) — Rust, WAVE 8.2
+
+Mã: `platform-rust/crates/platform-web/src/workflow.rs` và `workflow/` (`engine`, `jobs`, `tpl`, `extras`, `fields`,
+`kit`, `cron`). Không cần migration mới: dùng bảng `wf_*` có sẵn.
+
+## Đã native
+Mẫu quy trình, vòng đời phiếu, sửa phiếu, checklist, liên kết đề xuất, tạo công việc, trình ký, khóa tệp, lưu trữ,
+nhãn, người theo dõi, thao tác hàng loạt, nhập Excel/CSV, báo cáo/thống kê, 13 quy trình nạp sẵn.
+
+## Tác vụ nền (`cron.rs`)
+- 01:35 tự lưu trữ phiếu đã kết thúc (theo `auto_archive_days` của quy trình).
+- 08:05 ngày làm việc: nhắc phiếu quá hạn bước, mỗi phiếu tối đa một lần/ngày.
+- Chạy trễ 5 phút so với Node để không nhắc đôi khi hai bên dùng chung `app.db`. Tắt: `DISABLE_JOBS=true`.
+
+## Còn ở Node
+- Mẫu in Word: tải mẫu gợi ý, thêm mẫu, in phiếu (cần crate đọc/ghi zip cho `.docx`, thuộc lane Nền).
+- Gửi email theo mẫu quy trình: cấu hình được lưu, Rust không gửi thư (kể cả sự kiện quá hạn).
+
+## Kiểm thử
+- Contract `requests-workflow` qua cổng Rust: 150/150 (16/12/2026), với hai điều kiện ở mục "Nợ của Nền".
+- `WF_TEST_DB=<DB thử> .\build.ps1 test -p platform-web workflow '--' --include-ignored` chạy cả tác vụ nền.
+  Test này sửa dữ liệu, chỉ trỏ vào DB thử.
+
+## Nợ của Nền (phát hiện khi chạy gate)
+1. `platform-core/src/migrate.rs`: `apply_tolerant` tách câu theo `;` kể cả trong chú thích, gateway sập khi khởi
+   động trên DB mà Node đã tạo cột trước (`near "chỉ": syntax error`, `0006_tasks_full.sql`). Bản vá:
+   `song-song/nen-migrate-comment-split.patch`.
+2. `GET /api/auth/me` (`auth.rs`) không trả `department_id` như Node; bộ contract dùng trường này khi tạo quy trình.
 
 
 ---
@@ -9824,7 +9945,7 @@ Ký hiệu: Node = **Có** / **Một phần** / **Thiếu**; Rust = **Có** (nat
 
 ## [DOC] doi-chieu-base-C-office
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-C-office.md` - sua 2026-12-15 20:03
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-C-office.md` - sua 2026-12-16 11:04
 
 # Đối chiếu tính năng — nhóm C: module kiểu "văn phòng" (news, chat, meetings, booking, drive, docs, tables)
 
@@ -9858,8 +9979,8 @@ Ký hiệu: Node = **Có** / **Một phần** / **Thiếu**; Rust = **Có** (nat
 | Báo cáo/Xuất | Báo cáo tổng quan + xuất Excel; xuất poll/attendees | Có | **Proxy-Node** | extra.js `/report*`, `/export` |
 | Thùng rác | Thùng rác + khôi phục/xóa vĩnh viễn | Có | **Native (bài)** | `/trash`,`/{id}/restore|purge` native; trash kênh/KB → proxy |
 
-**Hoàn thiện Rust ước lượng: ~25%** — mới native lõi bài viết + chuyên mục + like/đọc-rác; thiếu chính:
-kênh, bình chọn, sự kiện, kiểm duyệt, trang công ty, Q&A + điểm, kho tri thức/thư viện, phân quyền, báo cáo/xuất.
+> **Cập nhật 16/12 (WAVE 8.2, nhánh `module/news-full`):** bảng trên là hiện trạng TRƯỚC 8.2. Nay 89/89 tuyến
+> Node đã native; còn thiếu trích chữ Word/PDF/PowerPoint trong Thư viện (xem HANG-DOI).
 
 ## chat → Base Message (Node: routes.js + service.js + extra.js; Rust: chat.rs + chat/extra.rs)
 | Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
@@ -10375,13 +10496,117 @@ migrate idempotent; `holidays.part`.
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-15 16:02
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-16 14:38
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
+
+## 🌊 WAVE 8.2 (HCTH chốt 16/12) — HOÀN THIỆN 3 MODULE THẤP NHẤT vs Base/Node
+> HCTH chốt "làm full tới khi 29 module đủ như Base + Lark". Khảo sát tính năng xong
+> (`DOI-CHIEU-TINH-NANG-BASE.md`): trung bình Rust ≈ 81% so với Node. **Đợt 8.1 (Nền) XONG & LIVE**:
+> hạ tầng Excel (`crate::docgen` — `xlsx_bytes`/`read_xlsx`), runner migrate chịu lỗi cột trùng,
+> `0033_holidays.sql` (part/kind), auth giữ phẳng + full_name/title. **Đợt 8.2** = 3 module thấp nhất,
+> mỗi module 1 lane, **bổ sung tính năng cho đạt ~100% so với Node** (không sao chép tính năng Base OOS).
+> **Launcher:** `platform-rust/scripts/chay-wave8.ps1` (3 cửa, giãn cách 45s).
+>
+> | Phiên | Việc 8.2 (lấp khoảng trống) | Worktree | Nhánh | Node | Khảo sát |
+> |---|---|---|---|---|---|
+> | **news** (~25%) | Thêm: kênh, bình chọn, sự kiện, kiểm duyệt, trang công ty/CEO letter, Q&A+điểm/bảng xếp hạng, **KB tri thức** (news_kb), phân quyền, báo cáo/xuất | clonebase-news | module/news-full | `server/modules/news/` | `doi-chieu-base-C-office.md` §news |
+> | **workflow** (~35%) | Thêm: sửa nhiệm vụ (jobs PUT), checklist, link Request/Wework, eSign, lưu trữ/auto-archive, tags & followers, mẫu in, nhập Excel (`docgen::read_xlsx`), báo cáo/thống kê | clonebase-workflow | module/workflow-full | `server/modules/workflow/` | `doi-chieu-base-B-work.md` §workflow |
+> | **admin** (~45%) | Thêm: email SMTP, backup, API token/webhook, service account, bàn giao, usage, logo; roles update/delete, departments/positions (sửa/xóa) | clonebase-admin | module/admin-full | `server/modules/admin/` | `doi-chieu-base-D-nentang.md` §admin |
+>
+> **⛔ BUILD AN TOÀN GATEWAY LIVE (bắt buộc — bài học WAVE 7):** Nền đang chạy gateway live cổng **8080**
+> dùng `target/debug` **chung**. **TUYỆT ĐỐI KHÔNG** `Get-Process -Name platform-web | Stop-Process`
+> (sẽ giết gateway live của Nền). Thay vào đó build + test trên **target & cổng RIÊNG**:
+> `$env:CARGO_TARGET_DIR="D:\code banqlda\clonebase-<m>\target-<m>"; .\build.ps1 build -p platform-web`
+> rồi chạy thử `$env:BIND_ADDR="127.0.0.1:809x"; $env:DATABASE_URL="sqlite:...BẢN SAO..."; $env:NODE_UPSTREAM=""`.
+> KHÔNG ghi test lên `data/app.db` thật.
+>
+> **Phạm vi file:** news/workflow/admin **đã** trong `PORTED_MODULES` (đã BẬT). Thêm route native **trong
+> `routes_with()` của chính module** (+ migration mới nếu cần bảng, bump `migrate.rs`). Dùng `crate::docgen`
+> cho xuất/nhập Excel. **KHÔNG** sửa `main.rs`/`.env`/`PORTED_MODULES`; nếu phải gỡ route proxy ở `main.rs`
+> hoặc cần crate mới (docx/pdf) → ghi vào HANG-DOI + báo **Nền** (phiên Clone Base), Nền làm.
+> **admin — giữ RBAC:** admin `*` KHÔNG vượt quyền thực thể đã đăng ký; kiểm quyền 2 lớp; KHÔNG commit
+> secret/token/mật khẩu (SMTP lưu ở `settings`, không hardcode). Rebase `origin/main` trước (đã có 8.1).
+>
+> **GATE để Nền gộp:** `tests/contract/<m>` qua cổng + `kiem-tuyen-gateway.mjs <m>` sạch (hoặc giảm rõ số route
+> còn proxy). Đạt → ghi `✅ GATE <m>-full đạt` + báo Nền. Chạy liên tục tới hết usage; vướng → `[~ treo: lý do]`.
+
+## 🎨 LANE C (Antigravity) — Frontend WAVE 8 (HCTH giao thêm 16/12)
+> Backend 8.2 vừa thêm nhiều endpoint native (news/workflow/admin) nhưng UI Vue chưa theo kịp. Brief đầy đủ:
+> **`platform-rust/docs/GIAO-ANTIGRAVITY-WAVE8-FE.md`**. Nhánh `frontend/vue-ui`, Naive UI (MIT), theo
+> `DESIGN.md` + AppShell; gọi API thật ở `/ui`; ẩn/hiện theo `perm`. **KHÔNG** chạm `crates/**`/`.env`/`data/`/
+> secret/auth-rbac/migration; KHÔNG tự merge `main` (Nền review + merge). HCTH xác nhận **CHƯA có dữ liệu thật**.
+>
+> | Ưu tiên | Trang (`web/src/views/*View.vue`) | Bám tính năng backend |
+> |---|---|---|
+> | 1 | NewsView | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
+> | 1 | WorkflowView | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
+> | 1 | AdminView | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
+> | 2 | booking, goals, requests, docs, meetings | lấp theo `DOI-CHIEU-TINH-NANG-BASE.md` rồi vét ≥90% |
+>
+> Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
+
+## 🌊 WAVE 8.3 (HCTH chốt 16/12) — 8 LANE + GATE RUST-ANYTHING
+> HCTH chốt: rust-anything (đã cài, `tasks` chứng minh **4/4 cases passed**) ổn định → giao 8 terminal
+> **kèm dùng rust-anything** làm GATE. Launcher: `platform-rust/scripts/chay-wave83.ps1` (8 cửa, giãn 60s).
+> Nền đã vá sẵn: **header bảo mật gateway** (CSP/X-Frame-Options/… + Cache-Control) + **harness**
+> `platform-rust/scripts/ra/` (`ra-check.sh <m>`, `README.md`, `inputs/tasks.jsonl` mẫu).
+>
+> | Lane | Module | ~% Node | Nhánh | Thiếu chính |
+> |---|---|---|---|---|
+> | 1 | booking | ~55 | module/booking-83 | rules, duyệt, lịch lặp, batch, trùng lịch |
+> | 2 | esign | ~58 | module/esign-83 | ký nhiều bên, vị trí ký, nhắc/từ chối, bằng chứng |
+> | 3 | goals | ~60 | module/goals-83 | OKR check-in, scoreboard, viewers, cây mục tiêu |
+> | 4 | requests | ~75 | module/requests-83 | SLA, ủy quyền, điều kiện bước, mẫu in, CSV |
+> | 5 | docs | ~75 | module/docs-83 | sổ công văn đến/đi ND30, trình ký, phát hành |
+> | 6 | meetings | ~80 | module/meetings-83 | series lặp, biên bản, thống kê, phòng họp |
+> | 7 | chat | ~85 | module/chat-83 | thread/@mention, tin→việc, file, reactions |
+> | 8 | tables | ~85 | module/tables-83 | view kanban/lịch/gallery, công thức, link |
+>
+> **GATE (bắt buộc) mỗi lane:** (1) viết `platform-rust/scripts/ra/inputs/<m>.jsonl` (request chính, Cookie
+> `qtdh_sid=__TOKEN__`); (2) build vào `target-<m>` rồi chạy bằng **PowerShell** (KHÔNG bash):
+> `$env:RA_EXE='...target-<m>\debug\platform-web.exe'; powershell -File platform-rust\scripts\ra\ra-check.ps1 <m>`;
+> (3) sửa `<m>.rs` tới **N/N cases passed** (diff body/status
+> = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
+> + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
+
+### ✅ GATE meetings-83 đạt (rust-anything 29/29) — nhánh `module/meetings-83`, CHỜ NỀN sửa `main.rs`
+- **Nền bắt buộc:** thay 3 dòng proxy `/api/meetings/{series,stats,templates}` bằng `.merge(meetings::root_routes(meetings_svc.clone()))`
+  (đoạn mã + kết quả kiểm: `platform-rust/docs/MODULE-MEETINGS.md`). Số 29/29 đo khi đã áp đoạn này; chưa áp: 14/29 trong harness.
+- `ra-check.ps1` thiếu `-Encoding UTF8` (mã hoá tiếng Việt hai lần) — Nền sửa.
+- [~ treo: cần crate zip/SMTP] tải mẫu .docx, xuất Word, gửi thư khách mời.
+
+### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
+- Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
+  `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
+- **Nền còn làm (8.1 bổ sung):** (1) ✅ runner migrate đã có `strip_comments` (lấy bản admin — thay patch workflow);
+  (2) `/api/auth/me` trả `department_id`; (3) crate zip/docx nếu muốn đưa 3 thao tác mẫu in khỏi Node.
+- Chi tiết: `platform-rust/docs/MODULE-WORKFLOW.md`.
+
+### ✅ GATE admin-full đạt (16/12/2026, nhánh `module/admin-full`) — ĐÃ GỘP
+- `tests/contract/admin` 92/92 qua cổng Rust; `kiem-tuyen-gateway.mjs admin`: Node 67 / Rust 56 / xuống Node 11,
+  nuốt nhầm 0, 405 0. Nhánh sửa file lõi `migrate.rs` (`strip_comments` — đã lấy làm chuẩn).
+- **Nền còn làm (8.1 bổ sung):** `auth.rs` ghi `login_history` khi đăng nhập (admin + attendance cần).
+- [~ treo: Node giữ bộ nhớ đệm `settings` vĩnh viễn] PUT settings, PUT mail, POST/DELETE logo vẫn ở Node.
+- [~ treo: cần crate SMTP/TLS, Nền duyệt] mail/test, webhooks test/resend/process.
+- [~ treo: móc nối nằm trong module Node] handover preview/thực hiện/hooks; api-docs (đọc router Node).
+- [~ treo: phải đóng/mở CSDL đang dùng chung] phục hồi sao lưu.
+
+### ✅ GATE news-full (16/12, nhánh `module/news-full`) — ĐÃ GỘP (đạt trừ 1 mục)
+**GATE news-full:**
+`kiem-tuyen-gateway.mjs news`: Node 89 / Rust 89, nuốt nhầm 0, 405 0, còn proxy 0. `tests/contract/news`
+qua cổng Rust **229/231**; cùng bộ trên Node gốc 230/231 (lỗi chung: tìm trong tệp PDF). Migration
+`0034_news_full.sql` áp thử đạt trên bản sao app.db (đang ở mức 33). Unit test news 6/6.
+- `[~ treo: cần crate mới — Nền]` trích chữ Word/PDF/PowerPoint cho Thư viện (`news/kb.rs::index`, hiện chỉ
+  .xlsx). Đây là lỗi duy nhất Rust kém Node (.docx: thêm `zip` vào platform-web là đủ; PDF cần crate trích chữ).
+- **Nền lưu ý khi gộp:** (1) sửa `platform-core/src/migrate.rs::apply_tolerant` — chú thích SQL chứa `;` làm
+  khởi động hỏng trên DB do Node tạo mới (0006); (2) `tests/contract/news-drive-chat/client.js` nhận cả hồ sơ
+  phẳng của Rust; (3) `tests/contract/lib/env.cjs` vẫn đọc `user.must_change_password` (Node bọc `user`, Rust
+  trả phẳng) nên lần chạy này đã tắt cờ đó trong CSDL tạm trước khi test.
 
 ## 🌊 WAVE 7 (HCTH chốt 15/12) — 4 MODULE PII CUỐI CÙNG → ĐÓNG 29/29
 > **HCTH đã DUYỆT RÕ RÀNG** mở WAVE 7 cho 4 phân hệ PII cuối. Đây là nhóm **nhạy cảm nhất** — ràng buộc
