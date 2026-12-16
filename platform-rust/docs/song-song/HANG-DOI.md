@@ -74,6 +74,16 @@
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
+### [~ treo: thiếu RAM] goals-83 (nhánh `module/goals-83`) — CHƯA BUILD XONG, CHƯA QUA GATE, ĐỪNG GỘP
+- Đã viết (chưa biên dịch thành công): `goals/ext.rs` (cấu hình bảng điểm, khóa cây, chia sẻ, đánh giá, bảng điểm,
+  xuất/nhập Excel, liên kết việc, thực thể `goal`) + vá parity trong `goals.rs`; input `scripts/ra/inputs/goals.jsonl` (47 request).
+- Build 2 lần không xong: lần 1 rustc `memory allocation failed`; lần 2 (`-j 1`) bị hệ thống dừng vì sắp hết RAM.
+- Còn làm: build vào `target-goals` → chạy `ra-check.ps1 goals` → sửa tới N/N.
+- **Nền (`main.rs`), làm cùng lúc khi build thử và khi gộp:** trong khối `is_ported("goals")` thay 4 dòng proxy
+  `/api/goals/{scoreboard,export,import,import/template}` bằng
+  `.merge(goals::file_routes::<AppState>(goals_svc))` (dòng `routes_with` đổi thành `goals_svc.clone()`);
+  đăng ký thực thể: `registry.register("goal", std::sync::Arc::new(goals::GoalEntity::new(goals_svc.clone())));`.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
