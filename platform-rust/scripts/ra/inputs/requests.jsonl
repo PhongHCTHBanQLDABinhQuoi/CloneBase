@@ -1,0 +1,33 @@
+{"method": "GET", "path": "/api/requests/meta", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/types", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/types/load-base", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "GET", "path": "/api/requests/types?all=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/types/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/flow-preview", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"type_id\": 1, \"data\": {}}"}
+{"method": "POST", "path": "/api/requests/flow-preview", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"type_id\": 999}"}
+{"method": "GET", "path": "/api/requests", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests?scope=mine", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/counts", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/report", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/report/sla", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/sla/check", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "GET", "path": "/api/requests/labels", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/labels", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Khẩn cấp\", \"color\": \"red\"}"}
+{"method": "GET", "path": "/api/requests/types/1/print-templates", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/types/999/print-templates", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/types/1/print-templates", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Mẫu\", \"file_id\": 99999}"}
+{"method": "PUT", "path": "/api/requests/print-templates/999", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"x\"}"}
+{"method": "DELETE", "path": "/api/requests/print-templates/999", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/table-options", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/table-parse", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"a.csv\", \"data\": \"VMOqbiBow6BuZztT4buRIGzGsOG7o25nCkdp4bqleSBBNDs1CkLDunQ7MS4yMDAKVOG7lW5nIGPhu5luZzsxMjA1Cg==\", \"columns\": [{\"key\": \"ten\", \"label\": \"Tên hàng\", \"type\": \"text\"}, {\"key\": \"sl\", \"label\": \"Số lượng\", \"type\": \"number\"}]}"}
+{"method": "POST", "path": "/api/requests/table-parse", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"a.pdf\", \"data\": \"VMOqbiBow6BuZztT4buRIGzGsOG7o25nCkdp4bqleSBBNDs1CkLDunQ7MS4yMDAKVOG7lW5nIGPhu5luZzsxMjA1Cg==\", \"columns\": [{\"key\": \"ten\", \"label\": \"Tên hàng\", \"type\": \"text\"}, {\"key\": \"sl\", \"label\": \"Số lượng\", \"type\": \"number\"}]}"}
+{"method": "GET", "path": "/api/requests/replace-approver/preview?from_user_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/link-search?type=request&q=", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/requests/999999/print/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/999999/esign", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"file_id\": 1, \"signers\": [1]}"}
+{"method": "POST", "path": "/api/requests/999999/tasks", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"x\", \"assignee_id\": 1}"}
+{"method": "POST", "path": "/api/requests", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"type_id\": 1, \"title\": \"Đề xuất thử gate\", \"data\": {\"ve_viec\": \"Thử\", \"noi_dung\": \"Nội dung\"}}"}
+{"method": "POST", "path": "/api/requests/1/tasks", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"x\", \"assignee_id\": 1}"}
+{"method": "POST", "path": "/api/requests/1/esign", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"file_id\": 1, \"signers\": [1]}"}
+{"method": "GET", "path": "/api/requests/1/print/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

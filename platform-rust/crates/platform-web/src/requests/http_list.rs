@@ -1,4 +1,4 @@
-//! Danh sách, bộ đếm, thống kê, xuất CSV. `format=xlsx` chuyển Node (bộ dựng Excel).
+//! Danh sách, bộ đếm, thống kê, xuất CSV.
 
 use super::fields;
 use super::flow::{self, STATUS};
@@ -6,7 +6,7 @@ use super::util::*;
 use super::PERM_VIEW_ALL;
 use crate::auth::AuthUser;
 use crate::AppState;
-use axum::extract::{Query, Request, State};
+use axum::extract::{Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
 use axum::Json;
@@ -20,12 +20,13 @@ type Out = R<axum::response::Response>;
 const OVERDUE: &str = "r.status = 'pending' AND EXISTS (SELECT 1 FROM req_steps so WHERE so.id = r.current_step_id \
     AND so.status = 'pending' AND so.due_at IS NOT NULL AND so.due_at < ?)";
 
-fn wants_xlsx(q: &Qm) -> bool {
-    q.get("format").is_some_and(|v| v == "xlsx") || q.get("as").is_some_and(|v| v == "xlsx")
+/// Node trả CSV cho cả `format=csv` lẫn `format=xlsx`.
+fn wants_csv(q: &Qm) -> bool {
+    q.get("format").is_some_and(|v| v == "csv" || v == "xlsx")
 }
 
 /// Điều kiện WHERE (bí danh `r`) + tham số, theo `listQuery` của Node.
-async fn list_query(st: &AppState, user: &User, q: &Qm) -> R<(String, Vec<P>)> {
+pub(super) async fn list_query(st: &AppState, user: &User, q: &Qm) -> R<(String, Vec<P>)> {
     let db = &st.pg;
     let uid = user.id;
     let get = |k: &str| q.get(k).map(String::as_str).filter(|s| !s.is_empty());
@@ -149,10 +150,7 @@ fn csv_of(name: &str, cols: &[(&str, &str)], rows: &[Value]) -> axum::response::
     send_csv(name, &head, &body)
 }
 
-pub(super) async fn list(State(st): State<AppState>, AuthUser(user): AuthUser, Query(q): Query<Qm>, req: Request) -> Out {
-    if wants_xlsx(&q) {
-        return Ok(crate::proxy::proxy_handler(State(st), req).await);
-    }
+pub(super) async fn list(State(st): State<AppState>, AuthUser(user): AuthUser, Query(q): Query<Qm>) -> Out {
     let (w, p) = list_query(&st, &user, &q).await?;
     let limit = q.get("limit").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(1000).min(5000);
     let sql = format!(
@@ -195,7 +193,7 @@ pub(super) async fn list(State(st): State<AppState>, AuthUser(user): AuthUser, Q
         x["label_ids"] = json!(split(&x["label_ids"]));
         x["current_approver_ids"] = json!(cur);
     }
-    if q.get("format").is_some_and(|v| v == "csv") {
+    if wants_csv(&q) {
         return Ok(export_list(&st, &q, rows).await);
     }
     Ok(Json(Value::Array(rows)).into_response())
@@ -303,10 +301,7 @@ fn add(o: &mut Value, k: &str, n: i64) {
     o[k] = json!(vi(o, k) + n);
 }
 
-pub(super) async fn report(State(st): State<AppState>, AuthUser(user): AuthUser, Query(q): Query<Qm>, req: Request) -> Out {
-    if wants_xlsx(&q) {
-        return Ok(crate::proxy::proxy_handler(State(st), req).await);
-    }
+pub(super) async fn report(State(st): State<AppState>, AuthUser(user): AuthUser, Query(q): Query<Qm>) -> Out {
     let (w, p, from, to) = report_where(&st, &user, &q).await?;
     let rows = all(
         &st.pg,
@@ -349,7 +344,7 @@ pub(super) async fn report(State(st): State<AppState>, AuthUser(user): AuthUser,
         o["avg_hours"] = if d > 0 { json!(r1(o["hours"].as_f64().unwrap_or(0.0) / d as f64)) } else { Value::Null };
     }
     list.sort_by_key(|o| -vi(o, "total"));
-    if q.get("format").is_some_and(|v| v == "csv") {
+    if wants_csv(&q) {
         return Ok(csv_of(
             &format!("thong-ke-de-xuat-{from}-{to}.csv"),
             &[("Loại đề xuất", "type_name"), ("Tổng số", "total"), ("Chờ duyệt", "pending"), ("Đã duyệt", "approved"), ("Từ chối", "rejected"),
@@ -361,10 +356,7 @@ pub(super) async fn report(State(st): State<AppState>, AuthUser(user): AuthUser,
 }
 
 /// Tỷ lệ duyệt đúng hạn theo SLA từng bước: theo loại, người duyệt, nhóm đề xuất.
-pub(super) async fn report_sla(State(st): State<AppState>, AuthUser(user): AuthUser, Query(q): Query<Qm>, req: Request) -> Out {
-    if wants_xlsx(&q) {
-        return Ok(crate::proxy::proxy_handler(State(st), req).await);
-    }
+pub(super) async fn report_sla(State(st): State<AppState>, AuthUser(user): AuthUser, Query(q): Query<Qm>) -> Out {
     let (w, p, from, to) = report_where(&st, &user, &q).await?;
     let db = &st.pg;
     let now = now_ts();
@@ -501,7 +493,7 @@ pub(super) async fn report_sla(State(st): State<AppState>, AuthUser(user): AuthU
         }
     }
     tot["rate"] = rate(vi(&tot, "on_time"), vi(&tot, "on_time") + vi(&tot, "late"));
-    if q.get("format").is_some_and(|v| v == "csv") {
+    if wants_csv(&q) {
         let resp = match q.get("by").map(String::as_str) {
             Some("approver") => csv_of(
                 &format!("ty-le-duyet-dung-han-theo-nguoi-duyet-{from}-{to}.csv"),

@@ -415,7 +415,7 @@ fn as_num(v: Option<&Value>) -> f64 {
         _ => 0.0,
     }
 }
-fn table_totals(f: &Value, rows: Option<&Value>) -> HashMap<String, f64> {
+pub(crate) fn table_totals(f: &Value, rows: Option<&Value>) -> HashMap<String, f64> {
     let mut out = HashMap::new();
     for c in f["columns"].as_array().into_iter().flatten() {
         if !matches!(vs(c, "type").as_str(), "number" | "money") {

@@ -3,21 +3,22 @@
 //! 4 tầng phân quyền: per-request (`requests.types.manage` / `view_all` / `invalidate`), phạm vi phòng,
 //! vai trò luồng (người đề xuất / duyệt / theo dõi / được ủy quyền), per-object `request`.
 //!
-//! Chuyển tiếp Node (cùng `app.db`): sinh/đọc docx + xlsx (mẫu in, xuất nhóm, đọc bảng), nạp 12 mẫu Base,
-//! tra bảng dữ liệu, trình ký điện tử, tạo công việc, `meta`. Lịch SLA / nhắc hạn, bàn giao, thẻ tổng quan,
-//! tìm kiếm, tệp và bình luận vẫn do Node chạy.
+//! Toàn bộ tuyến đã native. Lịch SLA / nhắc hạn, bàn giao, thẻ tổng quan, tìm kiếm, tệp và bình luận
+//! vẫn do Node chạy.
 
-use crate::proxy::proxy_handler;
 use crate::AppState;
 use async_trait::async_trait;
-use axum::routing::{any, delete, get, post, put};
+use axum::extract::DefaultBodyLimit;
+use axum::routing::{delete, get, post, put};
 use axum::Router;
 use platform_core::entity::EntityAccess;
 use platform_core::{PgPool, User};
 use serde_json::Value;
 
 mod fields;
+mod docx;
 mod flow;
+mod http_ext;
 mod http_list;
 mod http_req;
 mod http_types;
@@ -113,6 +114,7 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 pub fn routes() -> Router<AppState> {
+    use http_ext as x;
     use http_list as l;
     use http_req as q;
     use http_types as t;
@@ -149,18 +151,18 @@ pub fn routes() -> Router<AppState> {
         .route("/api/requests/{id}/convert", post(q::convert))
         .route("/api/requests/{id}/labels", put(q::set_labels))
         .route("/api/requests/{id}/files/{fid}/lock", post(q::lock_file))
-        // Chuyển Node tường minh (không để `{id}` nuốt).
-        .route("/api/requests/meta", any(proxy_handler))
-        .route("/api/requests/flow-preview", any(proxy_handler))
-        .route("/api/requests/types/load-base", any(proxy_handler))
-        .route("/api/requests/types/{tid}/print-templates", any(proxy_handler))
-        .route("/api/requests/types/{tid}/print-templates/sample", any(proxy_handler))
-        .route("/api/requests/print-templates/{pid}", any(proxy_handler))
-        .route("/api/requests/export-group", any(proxy_handler))
-        .route("/api/requests/table-parse", any(proxy_handler))
-        .route("/api/requests/table-options", any(proxy_handler))
-        .route("/api/requests/{id}/print/{pid}", any(proxy_handler))
-        .route("/api/requests/{id}/esign", any(proxy_handler))
+        .route("/api/requests/meta", get(x::meta))
+        .route("/api/requests/flow-preview", post(x::flow_preview))
+        .route("/api/requests/types/load-base", post(x::load_base))
+        .route("/api/requests/types/{tid}/print-templates", get(x::print_templates).post(x::create_print))
+        .route("/api/requests/types/{tid}/print-templates/sample", get(x::print_sample))
+        .route("/api/requests/print-templates/{pid}", put(x::update_print).delete(x::delete_print))
+        .route("/api/requests/export-group", get(x::export_group))
+        // Tệp bảng gửi dạng base64 trong JSON (tối đa 4,5 triệu ký tự).
+        .route("/api/requests/table-parse", post(x::table_parse).layer(DefaultBodyLimit::max(6 * 1024 * 1024)))
+        .route("/api/requests/table-options", get(x::table_options))
+        .route("/api/requests/{id}/print/{pid}", get(x::print))
+        .route("/api/requests/{id}/esign", post(x::esign))
         .route("/api/requests/{id}/sign-approve", post(q::sign_approve))
-        .route("/api/requests/{id}/tasks", any(proxy_handler))
+        .route("/api/requests/{id}/tasks", post(x::create_task))
 }

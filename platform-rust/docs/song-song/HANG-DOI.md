@@ -74,6 +74,12 @@
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
+### [~ treo: hết RAM khi build] requests-83 (16/12, nhánh `module/requests-83`)
+- Đã viết bản native cho 14 tuyến còn proxy (`requests/http_ext.rs`, `requests/docx.rs`, `base_types.json`) + `scripts/ra/inputs/requests.jsonl` (33 request).
+- **CHƯA biên dịch được, CHƯA chạy GATE — KHÔNG gộp.** Lần 1 `rustc` hết bộ nhớ; lần 2 bị dừng vì máy thiếu RAM.
+- Việc kế: build `target-requests` khi máy rảnh → sửa lỗi → `ra-check.ps1 requests` + `kiem-tuyen-gateway.mjs requests`.
+- **Báo Nền:** nhánh có sửa nhỏ ngoài module (mở `pub(crate)`): `tasks.rs` (`inflate`), `tasks/xlsx.rs`, `tables_http.rs` (`options_get`). Không thêm crate, không sửa `main.rs`/`.env`.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).

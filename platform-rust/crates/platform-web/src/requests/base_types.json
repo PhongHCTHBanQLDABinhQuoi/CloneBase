@@ -1,0 +1,632 @@
+[
+ {
+  "name": "Đề xuất trực tiếp",
+  "group": "Quan trọng",
+  "attach_label": "Tài liệu đính kèm",
+  "description": "Đề xuất gửi thẳng tới người duyệt do người đề xuất tự chọn trong toàn bộ nhân sự của Ban.",
+  "fields": [
+   {
+    "key": "ve_viec",
+    "label": "Về việc",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "noi_dung",
+    "label": "Nội dung đề xuất",
+    "type": "textarea",
+    "required": true
+   }
+  ],
+  "steps": [
+   {
+    "name": "Người duyệt do người đề xuất chọn",
+    "approver_type": "flexible",
+    "candidates_all": true,
+    "required": true,
+    "max": 5,
+    "mode": "sequential",
+    "note": "Số người được chọn tối đa (5) chưa ghi nhận trên Base — cần xác nhận."
+   }
+  ]
+ },
+ {
+  "name": "Kiểm duyệt Hợp đồng",
+  "group": "Quan trọng",
+  "attach_label": "Hợp đồng, hồ sơ kèm theo",
+  "attach_required": true,
+  "description": "Kiểm duyệt dự thảo hợp đồng trước khi ký. Trên Base có ký số tệp đính kèm — hệ thống chưa hỗ trợ ký số, ký trên bản in hoặc phần mềm ký số riêng.",
+  "fields": [
+   {
+    "key": "ve_viec",
+    "label": "Về việc",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "tom_tat",
+    "label": "Tóm tắt nội dung hợp đồng",
+    "type": "textarea"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager"
+   },
+   {
+    "name": "Nhân viên kế toán",
+    "approver_type": "flexible",
+    "candidates": [
+     "@u:tridm",
+     "@u:lybtt",
+     "@u:thanhlt"
+    ],
+    "required": true,
+    "max": 1
+   },
+   {
+    "name": "Phòng phối hợp",
+    "approver_type": "flexible",
+    "candidates": [
+     "@u:phuclv",
+     "@u:tamnh",
+     "@u:bichln",
+     "@u:hientt",
+     "@u:hungtnn",
+     "@u:haola",
+     "@u:tuancq",
+     "@u:trangdtk"
+    ],
+    "required": false,
+    "max": 8
+   },
+   {
+    "name": "Giám đốc",
+    "approver_type": "director"
+   }
+  ]
+ },
+ {
+  "name": "Phiếu trình",
+  "group": "Ban QLDA",
+  "counter_enabled": 1,
+  "attach_label": "Tài liệu trình kèm theo",
+  "description": "Trình lãnh đạo Ban xem xét, cho ý kiến, phê duyệt. Lưu ý: KHÔNG dùng để trình hồ sơ pháp lý trong quy trình Bồi thường. Trên Base có ký số tệp đính kèm — hệ thống chưa hỗ trợ ký số, ký trên bản in hoặc phần mềm ký số riêng.",
+  "fields": [
+   {
+    "key": "ve_viec",
+    "label": "Về việc",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "tom_tat",
+    "label": "Tóm tắt nội dung cần trình",
+    "type": "textarea",
+    "required": true
+   },
+   {
+    "key": "y_kien_de_xuat",
+    "label": "Ý kiến đề xuất của người trình",
+    "type": "textarea"
+   },
+   {
+    "key": "phong_ban",
+    "label": "Phòng ban",
+    "type": "select",
+    "options": [
+     "HCTH",
+     "KHTC",
+     "QLCT",
+     "BT"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager",
+    "sla_hours": 8
+   },
+   {
+    "name": "Phòng phối hợp",
+    "approver_type": "flexible",
+    "candidates": [
+     "@u:phuclv",
+     "@u:tamnh",
+     "@u:bichln",
+     "@u:hientt",
+     "@u:hungtnn",
+     "@u:haola",
+     "@u:tuancq",
+     "@u:trangdtk"
+    ],
+    "required": false,
+    "max": 8,
+    "sla_hours": 8
+   },
+   {
+    "name": "Phó Giám đốc phụ trách",
+    "approver_type": "user",
+    "user_id": "@u:hungnq",
+    "sla_hours": 8,
+    "note": "Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (PGĐ Nông Quốc Hùng phụ trách). Cần Phòng HCTH xác nhận.",
+    "dept_condition": {
+     "op": "in",
+     "ids": [
+      "@d:QLCTXD"
+     ]
+    }
+   },
+   {
+    "name": "Giám đốc",
+    "approver_type": "director",
+    "sla_hours": 8
+   }
+  ]
+ },
+ {
+  "name": "Phiếu trình Công văn",
+  "group": "Ban QLDA",
+  "counter_enabled": 1,
+  "attach_label": "Dự thảo công văn, tài liệu kèm theo",
+  "description": "Trình duyệt dự thảo công văn trước khi phát hành. Trên Base có ký số tệp đính kèm — hệ thống chưa hỗ trợ ký số, ký trên bản in hoặc phần mềm ký số riêng.",
+  "fields": [
+   {
+    "key": "ve_viec",
+    "label": "Về việc",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "tom_tat",
+    "label": "Tóm tắt nội dung cần trình",
+    "type": "textarea",
+    "required": true
+   },
+   {
+    "key": "y_kien_de_xuat",
+    "label": "Ý kiến đề xuất của người trình",
+    "type": "textarea"
+   },
+   {
+    "key": "phong_ban",
+    "label": "Phòng ban",
+    "type": "select",
+    "options": [
+     "HCTH",
+     "KHTC",
+     "QLCT",
+     "BT"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager",
+    "sla_hours": 8
+   },
+   {
+    "name": "Nhân viên phòng phối hợp",
+    "approver_type": "flexible",
+    "candidates_all": true,
+    "required": false,
+    "max": 3,
+    "sla_hours": 8,
+    "note": "Bước “Nhân viên phòng phối hợp” (Phiếu trình Công văn): vị trí bước và danh sách người được chọn cần Phòng HCTH xác nhận."
+   },
+   {
+    "name": "Phòng phối hợp",
+    "approver_type": "flexible",
+    "candidates": [
+     "@u:phuclv",
+     "@u:tamnh",
+     "@u:bichln",
+     "@u:hientt",
+     "@u:hungtnn",
+     "@u:haola",
+     "@u:tuancq",
+     "@u:trangdtk"
+    ],
+    "required": false,
+    "max": 8,
+    "sla_hours": 8
+   },
+   {
+    "name": "Phó Giám đốc phụ trách",
+    "approver_type": "user",
+    "user_id": "@u:hungnq",
+    "sla_hours": 8,
+    "note": "Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (PGĐ Nông Quốc Hùng phụ trách). Cần Phòng HCTH xác nhận.",
+    "dept_condition": {
+     "op": "in",
+     "ids": [
+      "@d:QLCTXD"
+     ]
+    }
+   },
+   {
+    "name": "Giám đốc",
+    "approver_type": "director",
+    "sla_hours": 8
+   }
+  ]
+ },
+ {
+  "name": "Phiếu trình điểm KPI hằng tháng",
+  "group": "Ban QLDA",
+  "attach_label": "File điểm tải từ hệ thống chấm điểm",
+  "attach_required": true,
+  "description": "Nhân viên tải file điểm từ hệ thống chấm điểm và đính kèm, trình quản lý trực tiếp duyệt. Trên Base có ký số tệp đính kèm — hệ thống chưa hỗ trợ ký số, ký trên bản in hoặc phần mềm ký số riêng.",
+  "fields": [
+   {
+    "key": "so_diem",
+    "label": "Số điểm",
+    "type": "number",
+    "required": true
+   },
+   {
+    "key": "thoi_gian",
+    "label": "Thời gian",
+    "type": "date",
+    "required": true,
+    "help": "Tháng đánh giá (chọn một ngày bất kỳ trong tháng)"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager"
+   }
+  ]
+ },
+ {
+  "name": "Trình ký văn bản tới UBND phường",
+  "group": "Ban QLDA",
+  "attach_label": "Văn bản",
+  "attach_required": true,
+  "description": "Trình ký văn bản gửi Ủy ban nhân dân phường.",
+  "fields": [
+   {
+    "key": "ten_van_ban",
+    "label": "Tên văn bản",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "tom_tat",
+    "label": "Tóm tắt",
+    "type": "textarea"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager",
+    "note": "Luồng duyệt chưa ghi nhận được khi khảo sát — tạm đặt, cần Phòng HCTH xác nhận."
+   },
+   {
+    "name": "Giám đốc",
+    "approver_type": "director"
+   }
+  ]
+ },
+ {
+  "name": "Mua văn phòng phẩm",
+  "group": "Mua sắm VPP",
+  "attach_label": "File danh sách văn phòng phẩm",
+  "description": "Đề xuất mua văn phòng phẩm của phòng/tổ; Quản lý văn phòng phẩm của Ban tổng hợp, thực hiện.",
+  "fields": [
+   {
+    "key": "phong_to",
+    "label": "Phòng/Tổ",
+    "type": "select",
+    "required": true,
+    "options": [
+     "@depts"
+    ]
+   },
+   {
+    "key": "noi_dung",
+    "label": "Nội dung",
+    "type": "textarea",
+    "required": true
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager"
+   },
+   {
+    "name": "Quản lý văn phòng phẩm của Ban",
+    "approver_type": "user",
+    "user_id": "@u:nguyethhx"
+   }
+  ]
+ },
+ {
+  "name": "Thẩm tra, xác minh đơn kiến nghị, phản ánh",
+  "group": "P.BT&PTQĐ",
+  "attach_label": "File đơn, hồ sơ",
+  "description": "Trình Ban Giám đốc về việc thẩm tra, xác minh đơn kiến nghị, phản ánh của người dân.",
+  "fields": [
+   {
+    "key": "don_cua",
+    "label": "Đơn của Ông/Bà",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "dia_chi",
+    "label": "Địa chỉ",
+    "type": "text"
+   },
+   {
+    "key": "tom_tat",
+    "label": "Tóm tắt",
+    "type": "textarea",
+    "required": true
+   }
+  ],
+  "steps": [
+   {
+    "name": "Ban Giám đốc",
+    "approver_type": "role",
+    "role": "director",
+    "mode": "any"
+   }
+  ]
+ },
+ {
+  "name": "Dự thảo văn bản trả lời đơn",
+  "group": "P.HCTH",
+  "attach_label": "File dự thảo văn bản trả lời",
+  "description": "Trình duyệt dự thảo văn bản trả lời đơn của công dân.",
+  "fields": [
+   {
+    "key": "ho_ten_cong_dan",
+    "label": "Họ tên công dân",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "dia_chi",
+    "label": "Địa chỉ",
+    "type": "text"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý phòng HCTH",
+    "approver_type": "user",
+    "user_id": "@u:phuclv",
+    "sla_hours": 16
+   },
+   {
+    "name": "Ban Giám đốc",
+    "approver_type": "role",
+    "role": "director",
+    "mode": "any",
+    "sla_hours": 16
+   }
+  ]
+ },
+ {
+  "name": "Mua sắm",
+  "group": "P.HCTH",
+  "attach_label": "Báo giá, tài liệu kèm theo",
+  "description": "Đề xuất mua sắm hàng hóa, dịch vụ. Phòng HCTH và Phòng KH-TC cùng duyệt phối hợp (song song) trước khi trình Giám đốc. Trên Base có ký số tệp đính kèm — hệ thống chưa hỗ trợ ký số, ký trên bản in hoặc phần mềm ký số riêng.",
+  "fields": [
+   {
+    "key": "so_tien_du_tru",
+    "label": "Số tiền dự trù",
+    "type": "money",
+    "required": true
+   },
+   {
+    "key": "ve_viec",
+    "label": "Về việc",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "tom_tat",
+    "label": "Tóm tắt",
+    "type": "textarea"
+   },
+   {
+    "key": "y_kien_de_xuat",
+    "label": "Ý kiến đề xuất",
+    "type": "textarea"
+   },
+   {
+    "key": "phong_ban",
+    "label": "Phòng ban",
+    "type": "select",
+    "options": [
+     "HCTH",
+     "KHTC",
+     "QLCT",
+     "BT"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager"
+   },
+   {
+    "name": "Duyệt phối hợp HCTH – KHTC",
+    "approver_type": "users",
+    "user_ids": [
+     "@u:phuclv",
+     "@u:bichln"
+    ],
+    "mode": "parallel"
+   },
+   {
+    "name": "Giám đốc",
+    "approver_type": "director"
+   }
+  ]
+ },
+ {
+  "name": "Tiếp nhận đơn kiến nghị, phản ánh",
+  "group": "P.HCTH",
+  "attach_label": "File đơn",
+  "description": "Trình tiếp nhận, phân loại đơn kiến nghị, phản ánh. Trên Base có ký số tệp đính kèm — hệ thống chưa hỗ trợ ký số, ký trên bản in hoặc phần mềm ký số riêng.",
+  "fields": [
+   {
+    "key": "nguoi_gui_don",
+    "label": "Họ tên người gửi đơn",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "dia_chi",
+    "label": "Địa chỉ",
+    "type": "text"
+   },
+   {
+    "key": "tom_tat",
+    "label": "Tóm tắt nội dung đơn",
+    "type": "textarea",
+    "required": true
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager"
+   },
+   {
+    "name": "Phòng phối hợp",
+    "approver_type": "flexible",
+    "candidates": [
+     "@u:phuclv",
+     "@u:tamnh",
+     "@u:bichln",
+     "@u:hientt",
+     "@u:hungtnn",
+     "@u:haola",
+     "@u:tuancq",
+     "@u:trangdtk"
+    ],
+    "required": false,
+    "max": 8
+   },
+   {
+    "name": "Giám đốc",
+    "approver_type": "director"
+   }
+  ]
+ },
+ {
+  "name": "Yêu cầu sửa chữa IT",
+  "group": "P.HCTH",
+  "attach_label": "Hình ảnh, tài liệu kèm theo",
+  "description": "Yêu cầu sửa chữa, cài đặt, thay thế phần mềm và trang thiết bị CNTT. Chi phí dự kiến vượt ngưỡng 5.000.000 đồng trình Phụ trách kế toán và Giám đốc; không vượt ngưỡng do Phụ trách Phòng HCTH duyệt.",
+  "fields": [
+   {
+    "key": "loai_yeu_cau",
+    "label": "Loại yêu cầu",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Sửa chữa",
+     "Cài đặt",
+     "Thay thế",
+     "Cấp mới"
+    ]
+   },
+   {
+    "key": "muc_do",
+    "label": "Mức độ",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Bình thường",
+     "Gấp",
+     "Khẩn cấp"
+    ]
+   },
+   {
+    "key": "loai_su_co",
+    "label": "Loại sự cố",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Máy tính",
+     "Máy in",
+     "Mạng",
+     "Phần mềm",
+     "Tài khoản",
+     "Khác"
+    ]
+   },
+   {
+    "key": "thiet_bi",
+    "label": "Thiết bị",
+    "type": "text"
+   },
+   {
+    "key": "mo_ta",
+    "label": "Mô tả",
+    "type": "textarea",
+    "required": true
+   },
+   {
+    "key": "vi_tri",
+    "label": "Vị trí",
+    "type": "text"
+   },
+   {
+    "key": "chi_phi_du_kien",
+    "label": "Chi phí dự kiến",
+    "type": "money",
+    "help": "Để trống nếu không phát sinh chi phí"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Quản lý trực tiếp",
+    "approver_type": "direct_manager"
+   },
+   {
+    "name": "Kiểm tra, đánh giá yêu cầu",
+    "approver_type": "user",
+    "user_id": "@u:kietnt"
+   },
+   {
+    "name": "Phê duyệt chi phí (vượt ngưỡng)",
+    "approver_type": "users",
+    "user_ids": [
+     "@u:bichln",
+     "@u:huypna"
+    ],
+    "mode": "sequential",
+    "condition": {
+     "field": "chi_phi_du_kien",
+     "op": ">",
+     "value": 5000000
+    },
+    "note": "Ngưỡng chi phí 5.000.000 đồng — cần Phòng HCTH xác nhận."
+   },
+   {
+    "name": "Phê duyệt (không vượt ngưỡng)",
+    "approver_type": "user",
+    "user_id": "@u:phuclv",
+    "condition": {
+     "field": "chi_phi_du_kien",
+     "op": "<=",
+     "value": 5000000
+    },
+    "note": "Ngưỡng chi phí 5.000.000 đồng — cần Phòng HCTH xác nhận."
+   }
+  ]
+ }
+]
