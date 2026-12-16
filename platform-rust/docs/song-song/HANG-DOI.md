@@ -43,12 +43,13 @@
 >
 > | Ưu tiên | Trang (`web/src/views/*View.vue`) | Bám tính năng backend |
 > |---|---|---|
-> | 1 | NewsView | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
-> | 1 | WorkflowView | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
-> | 1 | AdminView | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
+> | 1 | NewsView ✅ | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
+> | 1 | WorkflowView ✅ | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
+> | 1 | AdminView ✅ | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
 > | 2 | booking, goals, requests, docs, meetings | lấp theo `DOI-CHIEU-TINH-NANG-BASE.md` rồi vét ≥90% |
 >
 > Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
+> - ✅ FE news, ✅ FE workflow, ✅ FE admin (16/12, nhánh `frontend/vue-ui`): đã dựng UI bám API native WAVE 8.2, build `.\build.ps1 ui` + `verify-ui.mjs` 30/30 routes sạch (`WATERMARK_CHECK_COUNT=0`, `CONSOLE_ERRORS: 0`, `RESPONSIVE_OVERFLOWS: 0`, `CONTRAST_ISSUES: 0`). Sẵn sàng Nền review + merge Đợt 1; tiếp theo làm Ưu tiên 2 (`booking`, `goals`, `requests`, `docs`, `meetings`).
 
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
