@@ -1,0 +1,29 @@
+{"method": "GET", "path": "/api/meetings/meta", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/rooms", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/counts", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings?when=upcoming&limit=5", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/series", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/stats", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/templates", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/meetings/series/preview", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"Giao ban chu\\u1ed7i th\\u1eed\", \"kind\": \"topic\", \"freq\": \"weekly\", \"weekdays\": [1], \"start_date\": \"2027-01-04\", \"start_time\": \"14:00\", \"end_time\": \"15:00\", \"location\": \"Ph\\u00f2ng th\\u1eed\", \"end_mode\": \"count\", \"count_limit\": 3, \"member_ids\": [1]}"}
+{"method": "POST", "path": "/api/meetings/series/preview", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"x\", \"kind\": \"topic\", \"freq\": \"weekly\"}"}
+{"method": "POST", "path": "/api/meetings/series", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"Giao ban chu\\u1ed7i th\\u1eed\", \"kind\": \"topic\", \"freq\": \"weekly\", \"weekdays\": [1], \"start_date\": \"2027-01-04\", \"start_time\": \"14:00\", \"end_time\": \"15:00\", \"location\": \"Ph\\u00f2ng th\\u1eed\", \"end_mode\": \"count\", \"count_limit\": 3, \"member_ids\": [1]}"}
+{"method": "POST", "path": "/api/meetings/series", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"Thi\\u1ebfu quy t\\u1eafc\", \"kind\": \"topic\"}"}
+{"method": "GET", "path": "/api/meetings/series/999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/series/4", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/meetings/series/4", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"Giao ban chu\\u1ed7i \\u0111\\u00e3 s\\u1eeda\", \"from_date\": \"2027-01-10\"}"}
+{"method": "GET", "path": "/api/meetings/series/4", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/meetings/series/4/pause", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"reason\": \"ngh\\u1ec9\"}"}
+{"method": "POST", "path": "/api/meetings/series/4/resume", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/meetings/series/4/end", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"from_date\": \"2027-01-18\", \"reason\": \"h\\u1ebft vi\\u1ec7c\"}"}
+{"method": "GET", "path": "/api/meetings/series/4", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/meetings/series/fixed", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"notify\": false}"}
+{"method": "POST", "path": "/api/meetings", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"H\\u1ecdp th\\u1eed th\\u1ed1ng k\\u00ea\", \"kind\": \"topic\", \"start_at\": \"2026-12-28 08:00\", \"end_at\": \"2026-12-28 09:30\", \"location\": \"Ph\\u00f2ng A\", \"member_ids\": [1, 2]}"}
+{"method": "GET", "path": "/api/meetings/stats?from=2026-01-01&to=2027-12-31", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings?q=th%E1%BB%91ng+k%C3%AA", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/1/print-data?doc=minutes", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/1/print-data?doc=notice", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/week?date=2026-12-28", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/meetings/rooms/schedule?from=2026-12-28", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/meetings/series/generate", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}

@@ -8,15 +8,14 @@
 //! Tự đóng gói: service giữ `SqlitePool`; routes dùng `Extension<MeetingService>` + extractor
 //! `AuthUser` (độc lập kiểu state) nên `routes()` gắn được vào bất kỳ `Router<S>` nào.
 //!
-//! Đã port: danh mục/meta, phòng họp, kiểm trùng lịch, danh sách/đếm/lịch tuần (+CSV), tạo/sửa/hủy/xóa,
-//! chi tiết, phản hồi tham dự, điểm danh, biên bản, kết luận (CRUD), lịch sử.
-//! CHƯA port (đợt sau — PHẢI xong trước khi bật cả cụm, xem Phụ lục A §3.1): chuỗi họp lặp lại
-//! (`series.js`), phần mở rộng đợt 3 (`ext.js`: chương trình, chuẩn bị, biểu quyết, khách mời, mẫu
-//! .docx, thống kê, bàn giao), giao việc từ kết luận (cần module tasks trên SQLite), xuất `?format=xlsx`.
-//! Hạ tầng chưa có trong Rust nên để TODO: thông báo, audit, sự kiện `meeting.*`, đính kèm tệp.
+//! Đã port: phần lõi ở tệp này; chuỗi họp lặp `meetings/series_api.rs`; đợt 3 `meetings/ext.rs`;
+//! thống kê, mẫu, in, xuất, gửi kết luận `meetings/extra.rs`. Còn ở Node: tải mẫu .docx lên, xuất Word,
+//! gửi thư khách mời (cần crate zip/SMTP), tác vụ định kỳ (nhắc họp, sinh chuỗi).
 
 mod ext;
+mod extra;
 pub mod series;
+mod series_api;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use async_trait::async_trait;
@@ -236,6 +235,23 @@ pub struct MeetingRow {
     pub series_id: Option<i64>,
     pub series_date: Option<String>,
     pub series_detached: i64,
+    pub deleted_at: Option<String>,
+    pub concl_drafter_id: Option<i64>,
+    pub concl_submitted_at: Option<String>,
+    pub concl_approved_by: Option<i64>,
+    pub concl_approved_at: Option<String>,
+    pub concl_return_note: Option<String>,
+    pub concl_recipients: Option<String>,
+    pub concl_sent_at: Option<String>,
+    pub concl_sent_by: Option<i64>,
+    pub notice_no: Option<String>,
+    pub notice_date: Option<String>,
+    pub signer_mode: Option<String>,
+    pub signer_name: Option<String>,
+    pub invite_no: Option<String>,
+    pub minutes_no: Option<String>,
+    pub concl_status: String,
+    pub concl_visibility: String,
 }
 impl MeetingRow {
     fn perm4(&self) -> Perm4 {
@@ -294,6 +310,7 @@ pub struct RoomRow {
     pub created_by: Option<i64>,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
+    pub deleted_at: Option<String>,
 }
 
 #[derive(sqlx::FromRow, Serialize)]
@@ -386,11 +403,12 @@ pub struct MeetingService {
 const MEETING_COLS: &str = "m.id, m.title, m.kind, m.start_at, m.end_at, m.room_id, m.location, m.chair_id, m.chair_text, \
     m.secretary_id, m.department_id, m.guests, m.agenda, m.participants_text, m.in_week_schedule, m.all_staff, m.status, \
     m.cancel_reason, m.cancelled_by, m.cancelled_at, m.minutes, m.minutes_by, m.minutes_at, m.conclusion_notice, m.reminded_at, \
-    m.created_by, m.created_at, m.updated_at, m.series_id, m.series_date, COALESCE(m.series_detached, 0) AS series_detached";
+    m.created_by, m.created_at, m.updated_at, m.series_id, m.series_date, COALESCE(m.series_detached, 0) AS series_detached, \
+    m.deleted_at, m.concl_drafter_id, m.concl_submitted_at, m.concl_approved_by, m.concl_approved_at, m.concl_return_note, m.concl_recipients, m.concl_sent_at, m.concl_sent_by, m.notice_no, m.notice_date, m.signer_mode, m.signer_name, m.invite_no, m.minutes_no, m.concl_status, m.concl_visibility";
 
 fn list_select() -> String {
     format!(
-        "SELECT {MEETING_COLS}, r.name AS room_name, cu.username AS chair_name, su.full_name AS secretary_name, \
+        "SELECT {MEETING_COLS}, r.name AS room_name, cu.full_name AS chair_name, su.full_name AS secretary_name, \
          d.name AS department_name, \
          (SELECT COUNT(*) FROM mt_members x WHERE x.meeting_id = m.id) AS member_count, \
          (SELECT COUNT(*) FROM mt_members x WHERE x.meeting_id = m.id AND x.response = 'accept') AS accept_count, \
@@ -429,7 +447,7 @@ impl MeetingService {
     }
     pub async fn get_room(&self, id: i64) -> Result<Option<RoomRow>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT id, name, capacity, location, equipment, active, sort_order, created_by, created_at, updated_at \
+            "SELECT id, name, capacity, location, equipment, active, sort_order, created_by, created_at, updated_at, deleted_at \
              FROM mt_rooms WHERE id = ? AND deleted_at IS NULL",
         )
         .bind(id)
@@ -512,7 +530,7 @@ impl MeetingService {
     /// khi `booking` được port sang Rust phải thêm kiểm tra ở đây.
     pub async fn room_conflict(&self, room_id: i64, start: &str, end: &str, exclude: i64) -> Result<Option<RoomConflict>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.username AS chair_name FROM mt_meetings m \
+            "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.full_name AS chair_name FROM mt_meetings m \
              LEFT JOIN users u ON u.id = m.chair_id \
              WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.room_id = ? AND m.id <> ? \
                AND m.start_at < ? AND m.end_at > ? ORDER BY m.start_at LIMIT 1",
@@ -550,7 +568,7 @@ impl MeetingService {
             return Ok(vec![]);
         }
         let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-            "SELECT x.user_id, u.username AS user_name, m.id AS meeting_id, m.title, m.start_at, m.end_at FROM mt_members x \
+            "SELECT x.user_id, u.full_name AS user_name, m.id AS meeting_id, m.title, m.start_at, m.end_at FROM mt_members x \
              JOIN mt_meetings m ON m.id = x.meeting_id JOIN users u ON u.id = x.user_id \
              WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.id <> ",
         );
@@ -561,7 +579,7 @@ impl MeetingService {
         for i in ids {
             sep.push_bind(*i);
         }
-        qb.push(") ORDER BY u.username, m.start_at");
+        qb.push(") ORDER BY u.full_name, m.start_at");
         qb.build_query_as().fetch_all(&self.db).await
     }
 
@@ -654,10 +672,10 @@ impl MeetingService {
     async fn members_of(&self, mid: i64) -> Result<Vec<MemberRow>, sqlx::Error> {
         sqlx::query_as(
             "SELECT x.meeting_id, x.user_id, x.role, x.response, x.response_note, x.responded_at, x.attendance, x.late_minutes, \
-             x.excused, x.attendance_note, x.checked_by, x.checked_at, u.username AS user_name, u.department_id, d.name AS department_name \
+             x.excused, x.attendance_note, x.checked_by, x.checked_at, u.full_name AS user_name, u.department_id, d.name AS department_name \
              FROM mt_members x JOIN users u ON u.id = x.user_id LEFT JOIN departments d ON d.id = u.department_id \
              WHERE x.meeting_id = ? \
-             ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, u.sort_order, u.username",
+             ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, u.sort_order, u.full_name",
         )
         .bind(mid)
         .fetch_all(&self.db)
@@ -1010,6 +1028,18 @@ where
         .route("/api/meetings/{id}/minutes", put(minutes))
         .route("/api/meetings/{id}/conclusions", post(conclusion_create))
         .merge(ext::routes())
+        .merge(extra::routes())
+        .merge(series_api::routes())
+}
+
+/// Ba đường dẫn gốc `/series`, `/stats`, `/templates` đã viết native nhưng `main.rs` còn khai proxy Node
+/// cho chúng (khai trùng sẽ panic). Nền thay 3 dòng proxy đó bằng `.merge(meetings::root_routes(meetings_svc.clone()))`.
+#[allow(dead_code)]
+pub fn root_routes<S: Clone + Send + Sync + 'static>(svc: MeetingService) -> Router<S>
+where
+    Gateway: FromRef<S>,
+{
+    series_api::root_routes::<S>().merge(extra::root_routes::<S>()).layer(Extension(svc))
 }
 
 /// Tiện ích: routes đã gắn sẵn service (trả `Router<S>` gắn được vào gateway bất kỳ state nào).
@@ -1100,7 +1130,7 @@ async fn load(svc: &MeetingService, user: &User, id: i64) -> Result<MeetingRow, 
 
 async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     let rooms: Vec<RoomRow> = q(sqlx::query_as(
-        "SELECT id, name, capacity, location, equipment, active, sort_order, created_by, created_at, updated_at \
+        "SELECT id, name, capacity, location, equipment, active, sort_order, created_by, created_at, updated_at, deleted_at \
          FROM mt_rooms WHERE deleted_at IS NULL ORDER BY active DESC, sort_order, name",
     )
     .fetch_all(&svc.db)
@@ -1134,8 +1164,7 @@ async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
             "stats": u.can(PERM_VIEW_ALL) || u.can(PERM_STATS) || !u.managed_dept_ids.is_empty(),
             "templates": u.can(PERM_TEMPLATES),
         },
-        // TODO(series): chuỗi họp lặp lại chưa port — Node trả object khi module series bật.
-        "series": Value::Null,
+        "series": series_api::meta(&svc).await,
         "workHours": {
             "morning": pair(setting("work.morning_start", "07:30").await, setting("work.morning_end", "11:30").await),
             "afternoon": pair(setting("work.afternoon_start", "13:00").await, setting("work.afternoon_end", "17:00").await),
@@ -1152,7 +1181,7 @@ struct RoomsQ {
 async fn rooms_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query(p): Query<RoomsQ>) -> Out {
     let only_active = if p.active.as_deref() == Some("1") { " AND r.active = 1" } else { "" };
     let sql = format!(
-        "SELECT r.id, r.name, r.capacity, r.location, r.equipment, r.active, r.sort_order, r.created_by, r.created_at, r.updated_at, \
+        "SELECT r.id, r.name, r.capacity, r.location, r.equipment, r.active, r.sort_order, r.created_by, r.created_at, r.updated_at, r.deleted_at, \
          (SELECT COUNT(*) FROM mt_meetings m WHERE m.room_id = r.id AND m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.end_at >= ?) AS upcoming \
          FROM mt_rooms r WHERE r.deleted_at IS NULL{only_active} ORDER BY r.active DESC, r.sort_order, r.name"
     );
@@ -1185,7 +1214,7 @@ async fn rooms_schedule(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Qu
         chair_name: Option<String>,
     }
     let rows: Vec<S> = q(sqlx::query_as(
-        "SELECT m.id, m.title, m.kind, m.start_at, m.end_at, m.room_id, m.chair_id, m.created_by, m.in_week_schedule, u.username AS chair_name \
+        "SELECT m.id, m.title, m.kind, m.start_at, m.end_at, m.room_id, m.chair_id, m.created_by, m.in_week_schedule, u.full_name AS chair_name \
          FROM mt_meetings m LEFT JOIN users u ON u.id = m.chair_id \
          WHERE m.deleted_at IS NULL AND m.status <> 'cancelled' AND m.room_id IS NOT NULL AND m.start_at < ? AND m.end_at > ? ORDER BY m.start_at",
     )
@@ -1275,8 +1304,9 @@ async fn room_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
         .bind(&t)
         .execute(&svc.db)
         .await)?;
-    // TODO(audit): audit.log('meeting_room.create')
-    ok(json!({"id": r.last_insert_rowid()}))
+    let rid = r.last_insert_rowid();
+    svc.audit(u.id, "meeting_room.create", "meeting_room", Some(rid), &format!("Thêm phòng họp {}", str_of(&d, "name").unwrap_or_default()), None).await;
+    ok(json!({"id": rid}))
 }
 async fn room_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(rid): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1284,6 +1314,7 @@ async fn room_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
     let room = q(svc.get_room(rid).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy phòng họp")))?;
     let d = validate_room(&b, true).map_err(|m| into_resp(bad(m)))?;
     q(update_row(&svc.db, "mt_rooms", room.id, &d, &[("updated_at", Val::Str(now_str()))]).await)?;
+    svc.audit(u.id, "meeting_room.update", "meeting_room", Some(room.id), &format!("Sửa phòng họp {}", room.name), Some(b.clone())).await;
     ok(json!({"ok": true}))
 }
 async fn room_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(rid): Path<i64>) -> Out {
@@ -1299,6 +1330,7 @@ async fn room_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
         return Err(into_resp(bad(format!("Phòng còn {future} lịch họp sắp tới — hãy chuyển lịch hoặc ngừng sử dụng phòng thay vì xóa"))));
     }
     q(update_row(&svc.db, "mt_rooms", room.id, &[], &[("deleted_at", Val::Str(now_str()))]).await)?;
+    svc.audit(u.id, "meeting_room.delete", "meeting_room", Some(room.id), &format!("Xóa phòng họp {}", room.name), None).await;
     ok(json!({"ok": true}))
 }
 
@@ -1566,9 +1598,10 @@ async fn create(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
     gw.emit(&svc, "meeting.created", id, u.id).await;
     if let Some(m) = q(svc.get(id).await)? {
         let body = format!("{} tại {}", fmt_dt_vn(&m.start_at), svc.place_name(&m).await);
-        svc.notify(&m, &members, &format!("{} mời bạn tham dự", u.username), Some(&body), u.id).await;
+        svc.notify(&m, &members, &format!("{} mời bạn tham dự", svc.name_of(Some(u.id)).await), Some(&body), u.id).await;
     }
-    // TODO(hạ tầng): files.attach(file_ids), notify mời tham dự, audit.log('meeting.create').
+    svc.attach(u.id, &b, "meeting", id).await;
+    svc.audit(u.id, "meeting.create", "meeting", Some(id), &format!("Tạo cuộc họp: {}", str_of(&d, "title").unwrap_or_default()), Some(json!({"start": start, "room": int_of(&d, "room_id")}))).await;
     let warnings = q(svc.member_conflicts(&members, &start, &end, id).await)?;
     ok(json!({"id": id, "warnings": warnings}))
 }
@@ -1583,7 +1616,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     // Node chỉ nối `tasks` khi module Công việc có; Rust đọc thẳng bảng `tasks` (chung SQLite) nên luôn nối được.
     let conclusions: Vec<ConclusionRow> = q(sqlx::query_as(
         "SELECT c.id, c.meeting_id, c.content, c.assignee_id, c.due_date, c.task_id, c.sort_order, c.created_by, c.created_at, c.updated_at, \
-         u.username AS assignee_name, t.status AS task_status, t.progress AS task_progress, t.due_date AS task_due, t.completed_at AS task_completed_at \
+         u.full_name AS assignee_name, t.status AS task_status, t.progress AS task_progress, t.due_date AS task_due, t.completed_at AS task_completed_at \
          FROM mt_conclusions c LEFT JOIN users u ON u.id = c.assignee_id LEFT JOIN tasks t ON t.id = c.task_id AND t.deleted_at IS NULL \
          WHERE c.meeting_id = ? AND c.deleted_at IS NULL ORDER BY c.sort_order, c.id",
     )
@@ -1591,7 +1624,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     .fetch_all(&svc.db)
     .await)?;
     let history: Vec<HistoryRow> = q(sqlx::query_as(
-        "SELECT h.id, h.meeting_id, h.user_id, h.action, h.text, h.created_at, u.username AS user_name \
+        "SELECT h.id, h.meeting_id, h.user_id, h.action, h.text, h.created_at, u.full_name AS user_name \
          FROM mt_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.meeting_id = ? ORDER BY h.id DESC",
     )
     .bind(m.id)
@@ -1607,6 +1640,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     let soon = fmt_dt(local_now() + Duration::minutes(30));
     let names: Vec<String> = members.iter().filter(|x| x.role == "member").filter_map(|x| x.user_name.clone()).collect();
     let label = participants_label(m.participants_text.as_deref(), m.all_staff != 0, m.guests.as_deref(), &names);
+    let (series, series_issue) = q(svc.series_detail_of(&u, &m).await)?;
     let (mb, cb) = (svc.name_of(m.minutes_by).await, svc.name_of(m.created_by).await);
     if let Value::Object(o) = &mut full {
         o.insert("members".into(), json!(members));
@@ -1624,10 +1658,9 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
             // TODO(tasks): giao việc từ kết luận cần module Công việc ghi được trên SQLite chung.
             "assign": manage, "upload": manage || is_member,
         }));
-        o.insert("has_tasks".into(), json!(false));
-        // TODO(series/ext): `series`, `series_issue` và phần mở rộng đợt 3 (decorateDetail) chưa port.
-        o.insert("series".into(), Value::Null);
-        o.insert("series_issue".into(), Value::Null);
+        o.insert("has_tasks".into(), json!(true));
+        o.insert("series".into(), series);
+        o.insert("series_issue".into(), series_issue);
     }
     q(ext::decorate(&svc, &u, &m, &mut full).await)?;
     ok(full)
@@ -1635,10 +1668,17 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
 
 async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    if following(&b) {
-        return gw.forward(Method::PUT, format!("/api/meetings/{id}"), h, u, &b).await;
-    }
     let m = load(&svc, &u, id).await?;
+    if following(&b) {
+        // "Lần này và các lần sau": cập nhật chuỗi + các lần chưa diễn ra.
+        let mut out = svc.edit_following(&u, &m, &b).await?;
+        let c = out["conflicts"].as_array().cloned().unwrap_or_default();
+        out["conflicts"] = json!(q(svc.shape_conflicts(&u, c).await)?);
+        out["ok"] = json!(true);
+        out["series_id"] = json!(m.series_id);
+        gw.emit(&svc, "meeting.updated", m.id, u.id).await;
+        return ok(out);
+    }
     if !svc.can_manage(&u, &m) {
         return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký được sửa cuộc họp")));
     }
@@ -1716,7 +1756,7 @@ async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         .await)?;
     q(tx.commit().await)?;
     gw.emit(&svc, "meeting.updated", m.id, u.id).await;
-    // TODO(hạ tầng): notify (đổi lịch / mời thêm / bớt), audit.log('meeting.update'), resolveIssues của series.
+    svc.audit(u.id, "meeting.update", "meeting", Some(m.id), &format!("Sửa cuộc họp: {}", str_of(&d, "title").unwrap_or_else(|| m.title.clone())), Some(b.clone())).await;
     let ids = q(svc.member_ids(m.id).await)?;
     if let Some(fresh) = q(svc.get(m.id).await)? {
         let place = svc.place_name(&fresh).await;
@@ -1725,8 +1765,8 @@ async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         }
         let body = format!("{} tại {place}", fmt_dt_vn(&fresh.start_at));
         let kept: Vec<i64> = ids.iter().copied().filter(|x| !added.contains(x)).collect();
-        svc.notify(&fresh, &kept, &format!("{} thay đổi lịch", u.username), Some(&body), u.id).await;
-        svc.notify(&fresh, &added, &format!("{} mời bạn tham dự", u.username), Some(&body), u.id).await;
+        svc.notify(&fresh, &kept, &format!("{} thay đổi lịch", svc.name_of(Some(u.id)).await), Some(&body), u.id).await;
+        svc.notify(&fresh, &added, &format!("{} mời bạn tham dự", svc.name_of(Some(u.id)).await), Some(&body), u.id).await;
         svc.notify(&fresh, &removed, "Bạn không còn trong thành phần cuộc họp", None, u.id).await;
     }
     let warnings = q(svc.member_conflicts(&ids, &start, &end, m.id).await)?;
@@ -1735,9 +1775,6 @@ async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
 
 async fn cancel(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    if following(&b) {
-        return gw.forward(Method::POST, format!("/api/meetings/{id}/cancel"), h, u, &b).await;
-    }
     let m = load(&svc, &u, id).await?;
     if m.status != "scheduled" {
         return Err(into_resp(bad("Cuộc họp đã hủy")));
@@ -1746,6 +1783,26 @@ async fn cancel(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         Some(Val::Str(s)) => s,
         _ => return Err(into_resp(bad("Lý do hủy là bắt buộc"))),
     };
+    if following(&b) {
+        // Hủy lần này và mọi lần sau (kết thúc chuỗi từ ngày của lần này).
+        let s = match m.series_id {
+            Some(sid) => q(svc.series(sid).await)?,
+            None => None,
+        };
+        let s = s.ok_or_else(|| into_resp(bad("Cuộc họp này không thuộc chuỗi lặp lại")))?;
+        if !series_api::can_manage_series(&u, &s) {
+            return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký của cuộc họp lặp lại được hủy các lần sau")));
+        }
+        if s.get("status").and_then(Value::as_str) == Some("ended") {
+            return Err(into_resp(bad("Cuộc họp lặp lại đã kết thúc")));
+        }
+        let from = m.series_date.clone().unwrap_or_else(|| m.start_at[..10].to_string()).max(today_str());
+        let mut out = q(svc.end_series(&s, &u, &from, &reason).await)?;
+        out["ok"] = json!(true);
+        out["series_id"] = json!(m.series_id);
+        gw.emit(&svc, "meeting.updated", m.id, u.id).await;
+        return ok(out);
+    }
     if !svc.can_manage(&u, &m) {
         return Err(into_resp(forbidden("Chỉ người tạo, chủ trì hoặc thư ký được hủy cuộc họp")));
     }
@@ -1768,12 +1825,12 @@ async fn cancel(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         .await)?;
     q(tx.commit().await)?;
     gw.emit(&svc, "meeting.updated", m.id, u.id).await;
-    // TODO(hạ tầng): notify người liên quan, audit.log('meeting.cancel').
+    svc.audit(u.id, "meeting.cancel", "meeting", Some(m.id), &format!("Hủy cuộc họp: {}", m.title), Some(json!({"reason": reason}))).await;
     if m.series_id.is_some() {
         svc.resolve_issues(m.id, "đã hủy").await;
     }
     let body = format!("{} — Lý do: {reason}", fmt_dt_vn(&m.start_at));
-    svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.username), Some(&body), u.id).await;
+    svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", svc.name_of(Some(u.id)).await), Some(&body), u.id).await;
     ok(json!({"ok": true}))
 }
 
@@ -1798,9 +1855,9 @@ async fn remove(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         svc.resolve_issues(m.id, "đã xóa").await;
     }
     if m.status == "scheduled" && m.end_at >= now_str() {
-        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", u.username), Some(&fmt_dt_vn(&m.start_at)), u.id).await;
+        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã HỦY cuộc họp", svc.name_of(Some(u.id)).await), Some(&fmt_dt_vn(&m.start_at)), u.id).await;
     }
-    // TODO(hạ tầng): notify nếu còn sắp diễn ra, audit.log('meeting.delete'), series.resolveIssues.
+    svc.audit(u.id, "meeting.delete", "meeting", Some(m.id), &format!("Xóa cuộc họp: {}", m.title), None).await;
     ok(json!({"ok": true}))
 }
 
@@ -1826,6 +1883,22 @@ impl MeetingService {
             .await;
             if let Err(x) = r {
                 tracing::warn!("thông báo cuộc họp {}: {x}", m.id);
+            }
+        }
+    }
+
+    /// Gắn tệp đã tải lên (của chính người này, chưa gắn đâu) theo `file_ids` — như `files.attach` của Node.
+    pub(crate) async fn attach(&self, uid: i64, body: &Value, entity: &str, id: i64) {
+        for fid in ids_of(body, "file_ids") {
+            let r = sqlx::query("UPDATE files SET entity = ?, entity_id = ? WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL")
+                .bind(entity)
+                .bind(id)
+                .bind(fid)
+                .bind(uid)
+                .execute(&self.db)
+                .await;
+            if let Err(x) = r {
+                tracing::warn!("đính kèm tệp {fid}: {x}");
             }
         }
     }
@@ -1886,10 +1959,10 @@ async fn respond(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     let note_copy = note.as_ref().map(|n| n.to_string());
     let text = if resp == "accept" { "xác nhận tham dự".to_string() } else { format!("báo không tham dự: {}", note.unwrap_or_default()) };
     svc.hist(m.id, u.id, "respond", &text).await;
-    // TODO(hạ tầng): notify chủ trì/thư ký/người tạo khi decline, audit.log('meeting.respond').
+    svc.audit(u.id, "meeting.respond", "meeting", Some(m.id), &format!("{}: {}", if resp == "accept" { "Tham dự" } else { "Không tham dự" }, m.title), Some(b.clone())).await;
     if resp == "decline" {
         let to: Vec<i64> = [m.chair_id, m.secretary_id, m.created_by].into_iter().flatten().collect();
-        svc.notify(&m, &to, &format!("{} báo không tham dự", u.username), note_copy.as_deref(), u.id).await;
+        svc.notify(&m, &to, &format!("{} báo không tham dự", svc.name_of(Some(u.id)).await), note_copy.as_deref(), u.id).await;
     }
     ok(json!({"ok": true}))
 }
@@ -1969,6 +2042,7 @@ async fn attendance(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pa
         .execute(&mut *tx)
         .await)?;
     q(tx.commit().await)?;
+    svc.audit(u.id, "meeting.attendance", "meeting", Some(m.id), &format!("Điểm danh cuộc họp: {}", m.title), Some(json!({"present": present, "late": late_n, "absent": absent}))).await;
     ok(json!({"ok": true, "summary": {"present": present, "late": late_n, "absent": absent}}))
 }
 
@@ -1989,9 +2063,10 @@ async fn minutes(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
     }
     let only_notice = val_of(&d, "conclusion_notice").is_some() && val_of(&d, "minutes").is_none();
     svc.hist(m.id, u.id, "minutes", if only_notice { "cập nhật nội dung thông báo kết luận" } else { "cập nhật biên bản cuộc họp" }).await;
-    // TODO(hạ tầng): files.attach(file_ids,'meeting_minutes'), notify nếu body.notify, audit.log('meeting.minutes').
+    svc.attach(u.id, &b, "meeting_minutes", m.id).await;
+    svc.audit(u.id, "meeting.minutes", "meeting", Some(m.id), &format!("Biên bản cuộc họp: {}", m.title), None).await;
     if b.get("notify").map_or(false, truthy) {
-        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã cập nhật biên bản/kết luận", u.username), None, u.id).await;
+        svc.notify(&m, &svc.watchers(&m).await, &format!("{} đã cập nhật biên bản/kết luận", svc.name_of(Some(u.id)).await), None, u.id).await;
     }
     ok(json!({"ok": true}))
 }
@@ -2061,6 +2136,7 @@ async fn conclusion_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
             }
         }
     }
+    svc.audit(u.id, "meeting.conclusion", "meeting", Some(m.id), &format!("Thêm kết luận: {}", content.chars().take(200).collect::<String>()), Some(json!({"taskId": task_id}))).await;
     ok(json!({"id": cid, "task_id": task_id}))
 }
 
@@ -2272,7 +2348,7 @@ mod tests {
             "CREATE TABLE users (id INTEGER PRIMARY KEY, full_name TEXT, department_id INTEGER, status TEXT DEFAULT 'active', deleted_at TEXT, sort_order INTEGER)",
             "CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT, sort_order INTEGER)",
             "CREATE TABLE mt_rooms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, capacity INTEGER, location TEXT, equipment TEXT, active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER DEFAULT 0, created_by INTEGER, created_at TEXT, updated_at TEXT, deleted_at TEXT)",
-            "CREATE TABLE mt_meetings (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'topic', start_at TEXT NOT NULL, end_at TEXT NOT NULL, room_id INTEGER, location TEXT, chair_id INTEGER, chair_text TEXT, secretary_id INTEGER, department_id INTEGER, guests TEXT, agenda TEXT, participants_text TEXT, in_week_schedule INTEGER NOT NULL DEFAULT 0, all_staff INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'scheduled', cancel_reason TEXT, cancelled_by INTEGER, cancelled_at TEXT, minutes TEXT, minutes_by INTEGER, minutes_at TEXT, conclusion_notice TEXT, reminded_at TEXT, created_by INTEGER, created_at TEXT, updated_at TEXT, deleted_at TEXT, series_id INTEGER, series_date TEXT, series_detached INTEGER NOT NULL DEFAULT 0)",
+            "CREATE TABLE mt_meetings (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'topic', start_at TEXT NOT NULL, end_at TEXT NOT NULL, room_id INTEGER, location TEXT, chair_id INTEGER, chair_text TEXT, secretary_id INTEGER, department_id INTEGER, guests TEXT, agenda TEXT, participants_text TEXT, in_week_schedule INTEGER NOT NULL DEFAULT 0, all_staff INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'scheduled', cancel_reason TEXT, cancelled_by INTEGER, cancelled_at TEXT, minutes TEXT, minutes_by INTEGER, minutes_at TEXT, conclusion_notice TEXT, reminded_at TEXT, created_by INTEGER, created_at TEXT, updated_at TEXT, deleted_at TEXT, series_id INTEGER, series_date TEXT, series_detached INTEGER NOT NULL DEFAULT 0, concl_status TEXT NOT NULL DEFAULT 'draft', concl_visibility TEXT NOT NULL DEFAULT 'viewers', concl_drafter_id INTEGER, concl_submitted_at TEXT, concl_approved_by INTEGER, concl_approved_at TEXT, concl_return_note TEXT, concl_recipients TEXT, concl_sent_at TEXT, concl_sent_by INTEGER, notice_no TEXT, notice_date TEXT, signer_mode TEXT, signer_name TEXT, invite_no TEXT, minutes_no TEXT)",
             "CREATE TABLE mt_members (meeting_id INTEGER NOT NULL, user_id INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'member', response TEXT NOT NULL DEFAULT 'pending', response_note TEXT, responded_at TEXT, attendance TEXT, late_minutes INTEGER, excused INTEGER NOT NULL DEFAULT 0, attendance_note TEXT, checked_by INTEGER, checked_at TEXT, PRIMARY KEY (meeting_id, user_id))",
             "INSERT INTO users (id, full_name, department_id) VALUES (1,'A',1),(2,'B',1),(3,'C',1)",
             "INSERT INTO mt_rooms (id, name, active) VALUES (1,'P1',1)",

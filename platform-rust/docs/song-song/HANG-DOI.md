@@ -74,6 +74,12 @@
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
+### ✅ GATE meetings-83 đạt (rust-anything 29/29) — nhánh `module/meetings-83`, CHỜ NỀN sửa `main.rs`
+- **Nền bắt buộc:** thay 3 dòng proxy `/api/meetings/{series,stats,templates}` bằng `.merge(meetings::root_routes(meetings_svc.clone()))`
+  (đoạn mã + kết quả kiểm: `platform-rust/docs/MODULE-MEETINGS.md`). Số 29/29 đo khi đã áp đoạn này; chưa áp: 14/29 trong harness.
+- `ra-check.ps1` thiếu `-Encoding UTF8` (mã hoá tiếng Việt hai lần) — Nền sửa.
+- [~ treo: cần crate zip/SMTP] tải mẫu .docx, xuất Word, gửi thư khách mời.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).

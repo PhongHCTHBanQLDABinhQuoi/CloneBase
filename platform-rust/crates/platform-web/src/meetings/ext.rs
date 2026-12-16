@@ -401,7 +401,7 @@ async fn prep_done(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pat
     svc.hist(m.id, u.id, "prep", &format!("xác nhận đã chuẩn bị: {}", content.chars().take(200).collect::<String>())).await;
     let creator: Option<i64> = q(sqlx::query_scalar::<_, Option<i64>>("SELECT created_by FROM mt_prep_items WHERE id = ?").bind(pid).fetch_optional(&svc.db).await)?.flatten();
     let to: Vec<i64> = [m.created_by, m.chair_id, m.secretary_id, creator].into_iter().flatten().collect();
-    svc.notify(&m, &to, &format!("{} đã chuẩn bị xong", u.username), Some(&content.chars().take(200).collect::<String>()), u.id).await;
+    svc.notify(&m, &to, &format!("{} đã chuẩn bị xong", svc.name_of(Some(u.id)).await), Some(&content.chars().take(200).collect::<String>()), u.id).await;
     ok(json!({ "ok": true }))
 }
 
@@ -504,7 +504,7 @@ fn poll_options(p: &Value) -> Vec<String> {
     p["options_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default()
 }
 
-async fn poll_view(svc: &MeetingService, p: &Value, u: &User, m: &MeetingRow) -> Result<Value, sqlx::Error> {
+pub(super) async fn poll_view(svc: &MeetingService, p: &Value, u: &User, m: &MeetingRow) -> Result<Value, sqlx::Error> {
     let pid = p["id"].as_i64().unwrap_or(0);
     let opts = poll_options(p);
     let secret = p["secret"].as_i64().unwrap_or(0) != 0;
@@ -576,7 +576,7 @@ async fn poll_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
     ok(json!({ "id": pid }))
 }
 
-async fn load_poll(svc: &MeetingService, u: &User, pid: i64) -> Result<(Value, MeetingRow), Response> {
+pub(super) async fn load_poll(svc: &MeetingService, u: &User, pid: i64) -> Result<(Value, MeetingRow), Response> {
     let row = q(sqlx::query("SELECT * FROM mt_polls WHERE id = ? AND deleted_at IS NULL").bind(pid).fetch_optional(&svc.db).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy biểu quyết")))?;
     let p = row_json(&row);
     let m = svc.get(p["meeting_id"].as_i64().unwrap_or(0)).await.ok().flatten().ok_or_else(|| forbid("Không có quyền"))?;
@@ -758,7 +758,7 @@ async fn concl_submit(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     q(sqlx::query("UPDATE mt_meetings SET concl_status = 'submitted', concl_submitted_at = ?, concl_return_note = NULL, concl_drafter_id = COALESCE(concl_drafter_id, ?), updated_at = ? WHERE id = ?").bind(&now).bind(u.id).bind(&now).bind(m.id).execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "conclusion", "trình chủ trì phê duyệt kết luận").await;
     if let Some(chair) = m.chair_id {
-        svc.notify(&m, &[chair], &format!("{} trình phê duyệt kết luận cuộc họp", u.username), None, u.id).await;
+        svc.notify(&m, &[chair], &format!("{} trình phê duyệt kết luận cuộc họp", svc.name_of(Some(u.id)).await), None, u.id).await;
     }
     ok(json!({ "ok": true }))
 }
