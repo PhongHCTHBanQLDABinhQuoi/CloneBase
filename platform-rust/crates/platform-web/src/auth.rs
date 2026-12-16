@@ -90,6 +90,20 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
 
 // ── Handlers ────────────────────────────────────────────────────────────────
 
+/// Nạp `full_name` + `title` (hiển thị trên AppShell) cho response auth.
+/// Giao diện Vue đọc response **phẳng** (`user.value = me`), nên KHÔNG bọc `{user:{…}}`.
+async fn load_profile(pg: &sqlx::SqlitePool, id: i64) -> (String, Option<String>) {
+    sqlx::query_as::<_, (String, Option<String>)>(
+        "SELECT full_name, title FROM users WHERE id = ?",
+    )
+    .bind(id)
+    .fetch_optional(pg)
+    .await
+    .ok()
+    .flatten()
+    .unwrap_or_else(|| (String::new(), None))
+}
+
 #[derive(Deserialize)]
 pub struct LoginReq {
     pub username: String,
@@ -189,12 +203,15 @@ pub async fn login(
         _ => return err(StatusCode::INTERNAL_SERVER_ERROR, "không nạp được người dùng"),
     };
 
+    let (full_name, title) = load_profile(&st.pg, uid).await;
     let jar = jar.add(session_cookie(&token, st.cookie_secure));
     (
         jar,
         Json(json!({
             "id": user.id,
             "username": user.username,
+            "full_name": full_name,
+            "title": title,
             "is_admin": user.is_admin,
             "perms": user.perms,
             "must_change_password": must_change,
@@ -225,9 +242,12 @@ pub async fn me(State(st): State<AppState>, AuthUser(user): AuthUser) -> Respons
             .await
             .ok()
             .flatten();
+    let (full_name, title) = load_profile(&st.pg, user.id).await;
     Json(json!({
         "id": user.id,
         "username": user.username,
+        "full_name": full_name,
+        "title": title,
         "is_admin": user.is_admin,
         "perms": user.perms,
         "must_change_password": must_change.map(|v| v != 0).unwrap_or(false),

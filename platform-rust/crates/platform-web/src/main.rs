@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 mod auth;
+mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
 mod events;
 mod proxy;
 // A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
@@ -336,7 +337,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let state = AppState {
-        pg,
+        pg: pg.clone(),
         redis,
         cookie_secure: cfg.cookie_secure,
         http,

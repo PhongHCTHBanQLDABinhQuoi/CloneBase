@@ -1,28 +1,125 @@
-//! migrate — chạy migration SQL đã nhúng sẵn vào binary.
+//! migrate — chạy migration SQL đã nhúng sẵn vào binary, CHỊU LỖI cột/bảng trùng.
 //!
 //! `sqlx::migrate!()` nhúng mọi file trong `crates/platform-core/migrations/` lúc biên dịch
 //! (đường mặc định = `$CARGO_MANIFEST_DIR/migrations`). Không cần tệp SQL lúc chạy, không
-//! cần sqlx-cli. Chạy lúc khởi động server; sqlx tự tạo bảng `_sqlx_migrations` để theo dõi.
+//! cần sqlx-cli.
+//!
+//! ⚠️ KHÁC bản gốc (`sqlx::migrate!().run()`): CloneBase dùng chung `data/app.db` với Node theo
+//! kiểu strangler-fig. Node cũng `ALTER TABLE … ADD COLUMN` (có try/catch) trên các bảng dùng
+//! chung — ví dụ `bk_bookings.fuel_start_pct`, `gl_periods.tree_locked`. Nếu Node khởi tạo cột
+//! TRƯỚC khi migration tương ứng của Rust được ghi nhận, `sqlx::migrate!().run()` sẽ gặp
+//! "duplicate column name" và SẬP lúc khởi động. Runner dưới đây tự quản bảng `_sqlx_migrations`
+//! GIỐNG HỆT sqlx (cùng lược đồ + cùng thuật toán checksum lấy từ macro), nhưng khi áp một
+//! migration CHƯA ghi nhận mà gặp lỗi lành tính ("duplicate column name" / "already exists") thì
+//! áp lại theo từng câu lệnh và bỏ qua đúng các lỗi đó. Mọi lỗi khác vẫn nổi lên; checksum lệch
+//! vẫn bị từ chối (`VersionMismatch`) — an toàn y như sqlx.
+//!
+//! Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
+//! (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
+//! Lần nhúng gần nhất: 0033_holidays.sql (WAVE 8.1 — vá cột holidays.part/kind).
+//! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
+//! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 
 use crate::PgPool;
+use sqlx::migrate::MigrateError;
+use std::collections::HashMap;
 
-/// Áp mọi migration chưa chạy. An toàn khi gọi lại (sqlx bỏ qua migration đã áp).
-///
-/// Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
-/// (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
-/// Lần nhúng gần nhất: 0020_automation.sql (module/automation)
-/// 0008_tables, 0009_delegation, 0010_meetings, 0011_booking, 0012_goals; 49 bảng ast_/tbl_/dl_/mt_/bk_/gl_).
-/// + 0014_docs.sql (Lane port-docs, chạy song song: Văn bản – Văn thư NĐ30, 26 bảng doc_*,
-/// giai đoạn chuyển tiếp đọc/ghi đúng bảng Node hiện có).
-/// + GỘP ĐỢT 2 (Nền 11/12): 0015_drive, 0016_chat, 0017_timeoff, 0018_attendance, 0020_automation,
-/// 0021_workflow, 0022_kpi, 0023_dashboard, 0024_portal, 0025_onboarding, 0026_training.
-/// + 0027_esign.sql (Lane B esign: Ký điện tử nội bộ, 7 bảng esign_*; 0019 CHỪA TRỐNG VĨNH VIỄN,
-/// không dùng lại — sqlx từ chối migration có số thấp hơn mức đã áp).
-/// + 0028_recruit.sql (Lane B recruit: Tuyển dụng, 16 bảng rc_*).
-/// + 0029_citizen.sql (Lane B citizen WAVE 7: Tiếp công dân – Đơn thư, 8 bảng ct_*, PII).
-/// + 0030_gpmb.sql (WAVE 7 gpmb: Bồi thường – GPMB, 4 bảng gpmb_*; PII — chỉ lược đồ, không dữ liệu).
-/// + 0031_ipm.sql (Lane B ipm: Dự án đầu tư, 14 bảng ipm_*; 0029/0030 dành cho citizen/gpmb).
-/// + 0032_payroll.sql (Lane B payroll WAVE 7: Lương, 11 bảng pr_*; PII nặng; 0029-0031 do citizen/gpmb/ipm giữ chỗ).
-pub async fn run(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
-    sqlx::migrate!().run(pool).await
+/// Lỗi SQLite "lành tính" khi dùng chung DB với Node: cột/bảng/chỉ mục đã tồn tại.
+/// Chỉ bỏ qua đúng các lỗi này khi áp một migration CHƯA được ghi nhận.
+fn is_benign(e: &sqlx::Error) -> bool {
+    let m = e.to_string().to_lowercase();
+    m.contains("duplicate column name") || m.contains("already exists")
+}
+
+/// Áp một migration theo TỪNG câu lệnh (tách theo `;`), bỏ qua lỗi lành tính.
+/// Chỉ gọi trên các migration thuần DDL (CREATE … IF NOT EXISTS / ALTER ADD COLUMN) — là đúng
+/// nhóm file duy nhất có thể gây "duplicate column". Migrations có nhúng dữ liệu (INSERT) không
+/// bao giờ rơi vào nhánh này vì chúng không chứa ALTER ADD COLUMN.
+async fn apply_tolerant(pool: &PgPool, sql: &str) -> Result<(), MigrateError> {
+    for stmt in sql.split(';') {
+        let s = stmt.trim();
+        if s.is_empty() {
+            continue;
+        }
+        // SQL động ⇒ phải bọc AssertSqlSafe (raw_sql chỉ nhận &'static str). An toàn: nguồn là
+        // migration đã nhúng sẵn vào binary, không phải dữ liệu người dùng.
+        match sqlx::raw_sql(sqlx::AssertSqlSafe(s.to_owned())).execute(pool).await {
+            Ok(_) => {}
+            Err(e) if is_benign(&e) => {
+                tracing::debug!("migrate: bỏ qua lỗi lành tính khi dùng chung DB Node: {e}");
+            }
+            Err(e) => return Err(MigrateError::Execute(e)),
+        }
+    }
+    Ok(())
+}
+
+/// Áp mọi migration chưa chạy. An toàn khi gọi lại (migration đã áp thì bỏ qua).
+pub async fn run(pool: &PgPool) -> Result<(), MigrateError> {
+    let migrator = sqlx::migrate!();
+
+    // Bảng theo dõi — LƯỢC ĐỒ GIỐNG HỆT sqlx-sqlite để tương thích hai chiều.
+    sqlx::raw_sql(
+        "CREATE TABLE IF NOT EXISTS _sqlx_migrations (\
+         version BIGINT PRIMARY KEY, \
+         description TEXT NOT NULL, \
+         installed_on TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, \
+         success BOOLEAN NOT NULL, \
+         checksum BLOB NOT NULL, \
+         execution_time BIGINT NOT NULL)",
+    )
+    .execute(pool)
+    .await
+    .map_err(MigrateError::Execute)?;
+
+    let applied: HashMap<i64, Vec<u8>> =
+        sqlx::query_as::<_, (i64, Vec<u8>)>("SELECT version, checksum FROM _sqlx_migrations")
+            .fetch_all(pool)
+            .await
+            .map_err(MigrateError::Execute)?
+            .into_iter()
+            .collect();
+
+    for mig in migrator.iter() {
+        if mig.migration_type.is_down_migration() {
+            continue;
+        }
+        let version = mig.version;
+        let checksum = mig.checksum.as_ref();
+
+        if let Some(existing) = applied.get(&version) {
+            // Đã áp: checksum phải khớp — bằng đúng cơ chế an toàn của sqlx.
+            if existing.as_slice() != checksum {
+                return Err(MigrateError::VersionMismatch(version));
+            }
+            continue;
+        }
+
+        // Chưa áp → chạy cả tệp như một lô; chỉ khi gặp lỗi lành tính mới áp lại từng câu lệnh.
+        let sql = mig.sql.as_str();
+        let started = std::time::Instant::now();
+        match sqlx::raw_sql(sqlx::AssertSqlSafe(sql.to_owned())).execute(pool).await {
+            Ok(_) => {}
+            Err(e) if is_benign(&e) => apply_tolerant(pool, sql).await?,
+            Err(e) => return Err(MigrateError::Execute(e)),
+        }
+        let elapsed = started.elapsed().as_nanos() as i64;
+
+        sqlx::query(
+            "INSERT INTO _sqlx_migrations \
+             (version, description, success, checksum, execution_time) \
+             VALUES (?, ?, 1, ?, ?)",
+        )
+        .bind(version)
+        .bind(mig.description.as_ref())
+        .bind(checksum)
+        .bind(elapsed)
+        .execute(pool)
+        .await
+        .map_err(MigrateError::Execute)?;
+
+        tracing::info!("migrate: đã áp migration {version} ({})", mig.description);
+    }
+
+    Ok(())
 }
