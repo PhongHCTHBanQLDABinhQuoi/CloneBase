@@ -17,6 +17,7 @@
 //! Lưu ý: thêm file .sql mới vào `migrations/` đôi khi KHÔNG làm cargo biên dịch lại crate này
 //! (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
 //! Lần nhúng gần nhất: 0033_holidays.sql (WAVE 8.1 — vá cột holidays.part/kind).
+//! Sau đó: 0034_news_full.sql (WAVE 8.2 — Bảng tin đủ tính năng).
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

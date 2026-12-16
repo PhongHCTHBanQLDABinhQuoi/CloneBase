@@ -33,10 +33,10 @@ class Client {
       if (r.status !== 200) throw new Error(`Đăng nhập ${u} lỗi: ${JSON.stringify(r.data)}`);
     }
     const me = await this.get('/api/auth/me');
-    this.user = me.data.user;
+    this.user = me.data.user || me.data; // cổng Rust trả hồ sơ phẳng (không bọc "user")
     if (this.user && this.user.must_change_password) {
       await this.post('/api/auth/change-password', { old_password: used, current_password: used, new_password: NEW_PW });
-      this.user = (await this.get('/api/auth/me')).data.user;
+      const d = (await this.get('/api/auth/me')).data; this.user = d.user || d;
     }
     return this;
   }

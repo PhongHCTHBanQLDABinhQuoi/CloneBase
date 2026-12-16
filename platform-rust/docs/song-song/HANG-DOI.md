@@ -51,6 +51,18 @@
 - [~ treo: móc nối nằm trong module Node] handover preview/thực hiện/hooks; api-docs (đọc router Node).
 - [~ treo: phải đóng/mở CSDL đang dùng chung] phục hồi sao lưu.
 
+### ✅ GATE news-full (16/12, nhánh `module/news-full`) — ĐÃ GỘP (đạt trừ 1 mục)
+**GATE news-full:**
+`kiem-tuyen-gateway.mjs news`: Node 89 / Rust 89, nuốt nhầm 0, 405 0, còn proxy 0. `tests/contract/news`
+qua cổng Rust **229/231**; cùng bộ trên Node gốc 230/231 (lỗi chung: tìm trong tệp PDF). Migration
+`0034_news_full.sql` áp thử đạt trên bản sao app.db (đang ở mức 33). Unit test news 6/6.
+- `[~ treo: cần crate mới — Nền]` trích chữ Word/PDF/PowerPoint cho Thư viện (`news/kb.rs::index`, hiện chỉ
+  .xlsx). Đây là lỗi duy nhất Rust kém Node (.docx: thêm `zip` vào platform-web là đủ; PDF cần crate trích chữ).
+- **Nền lưu ý khi gộp:** (1) sửa `platform-core/src/migrate.rs::apply_tolerant` — chú thích SQL chứa `;` làm
+  khởi động hỏng trên DB do Node tạo mới (0006); (2) `tests/contract/news-drive-chat/client.js` nhận cả hồ sơ
+  phẳng của Rust; (3) `tests/contract/lib/env.cjs` vẫn đọc `user.must_change_password` (Node bọc `user`, Rust
+  trả phẳng) nên lần chạy này đã tắt cờ đó trong CSDL tạm trước khi test.
+
 ## 🌊 WAVE 7 (HCTH chốt 15/12) — 4 MODULE PII CUỐI CÙNG → ĐÓNG 29/29
 > **HCTH đã DUYỆT RÕ RÀNG** mở WAVE 7 cho 4 phân hệ PII cuối. Đây là nhóm **nhạy cảm nhất** — ràng buộc
 > ngặt theo LỆNH THƯỜNG TRỰC. Sau wave này clone đạt **29/29 phân hệ native**.
