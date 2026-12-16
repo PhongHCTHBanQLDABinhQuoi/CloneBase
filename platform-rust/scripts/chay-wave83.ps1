@@ -1,4 +1,4 @@
-# chay-wave83.ps1 - Mo 8 terminal backend tu chay WAVE 8.3 (CloneBase).
+# chay-wave83.ps1 - Mo cac terminal backend tu chay WAVE 8.3 (CloneBase). (meetings da xong+gop -> con 7 lane)
 # Hoan thien 8 module khoang cach lon nhat vs Node, GATE = rust-anything (record Node -> replay Rust -> diff).
 # HCTH chot: neu rust-anything on dinh thi giao 8 terminal + kem dung rust-anything. (tasks da chung minh 4/4.)
 # 8 build nang => gian cach 60s de khong no RAM.
@@ -19,7 +19,6 @@ $lanes = @(
   @{ key = "goals";    path = "clonebase-goals";    port = 8103 },
   @{ key = "requests"; path = "clonebase-requests"; port = 8104 },
   @{ key = "docs";     path = "clonebase-docs";     port = 8105 },
-  @{ key = "meetings"; path = "clonebase-meetings"; port = 8106 },
   @{ key = "chat";     path = "clonebase-chat";     port = 8107 },
   @{ key = "tables";   path = "clonebase-tables";   port = 8108 }
 )
@@ -36,7 +35,6 @@ $gaps = @{
   goals    = "goals (~60 phan tram, doi-chieu-base-B-work.md muc goals). CAN THEM (doi chieu Node server/modules/goals): OKR check-in dinh ky, scoreboard, viewers/followers, cay muc tieu (alignment cha-con), tien do tu key-result, chu ky (cycle). Route con proxy: /api/goals/scoreboard, /export, /import, /import/template."
   requests = "requests (~75 phan tram, doi-chieu-base-B-work.md muc requests). CAN THEM (doi chieu Node server/modules/requests): SLA theo gio, uy quyen (delegation) nguoi duyet, dieu kien buoc dong (conditional step), bo dem so phieu, nhan (labels), mau in Word, lien ket lien module, CSV/thong ke."
   docs     = "docs (~75 phan tram, doi-chieu-base-C-office.md muc docs). CAN THEM (doi chieu Node server/modules/docs - van thu ND30): so cong van den/di day du, trinh ky + phat hanh, luu tru, so hoa, lien thong, tim kiem cong van. (Luu y PII-nhe: van ban noi bo; giu RBAC 2 lop.)"
-  meetings = "meetings (~80 phan tram, doi-chieu-base-C-office.md muc meetings). CAN THEM (doi chieu Node server/modules/meetings): series lap (recurring), bien ban (minutes) + ket luan/giao viec, thong ke, phong hop (rooms), moi + phan hoi tham du, tai lieu hop. Route con proxy: /api/meetings/series, /stats, /templates."
   chat     = "chat (~85 phan tram, doi-chieu-base-C-office.md muc chat). CAN THEM (doi chieu Node server/modules/chat): thread/tra loi theo luong, @mention, chuyen tin nhan -> cong viec/de xuat, gui/forward file, reactions, tim kiem tin nhan, ghim."
   tables   = "tables (~85 phan tram, doi-chieu-base-C-office.md muc tables). CAN THEM (doi chieu Node server/modules/tables): view kanban/lich/gallery, cong thuc (formula field), loc + sap xep luu lai, lien ket ban (link field), phan quyen theo view."
 }
@@ -62,7 +60,7 @@ foreach ($l in $lanes) {
   $enc = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($inner))
   Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoExit", "-EncodedCommand", $enc)
   $opened++
-  Start-Sleep -Seconds 60
+  Start-Sleep -Seconds 120   # gian rong de it build Rust chong len nhau (may 15.5GB RAM)
 }
 
 Write-Host ""
