@@ -50,6 +50,29 @@
 >
 > Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
 
+## 🌊 WAVE 8.3 (HCTH chốt 16/12) — 8 LANE + GATE RUST-ANYTHING
+> HCTH chốt: rust-anything (đã cài, `tasks` chứng minh **4/4 cases passed**) ổn định → giao 8 terminal
+> **kèm dùng rust-anything** làm GATE. Launcher: `platform-rust/scripts/chay-wave83.ps1` (8 cửa, giãn 60s).
+> Nền đã vá sẵn: **header bảo mật gateway** (CSP/X-Frame-Options/… + Cache-Control) + **harness**
+> `platform-rust/scripts/ra/` (`ra-check.sh <m>`, `README.md`, `inputs/tasks.jsonl` mẫu).
+>
+> | Lane | Module | ~% Node | Nhánh | Thiếu chính |
+> |---|---|---|---|---|
+> | 1 | booking | ~55 | module/booking-83 | rules, duyệt, lịch lặp, batch, trùng lịch |
+> | 2 | esign | ~58 | module/esign-83 | ký nhiều bên, vị trí ký, nhắc/từ chối, bằng chứng |
+> | 3 | goals | ~60 | module/goals-83 | OKR check-in, scoreboard, viewers, cây mục tiêu |
+> | 4 | requests | ~75 | module/requests-83 | SLA, ủy quyền, điều kiện bước, mẫu in, CSV |
+> | 5 | docs | ~75 | module/docs-83 | sổ công văn đến/đi ND30, trình ký, phát hành |
+> | 6 | meetings | ~80 | module/meetings-83 | series lặp, biên bản, thống kê, phòng họp |
+> | 7 | chat | ~85 | module/chat-83 | thread/@mention, tin→việc, file, reactions |
+> | 8 | tables | ~85 | module/tables-83 | view kanban/lịch/gallery, công thức, link |
+>
+> **GATE (bắt buộc) mỗi lane:** (1) viết `platform-rust/scripts/ra/inputs/<m>.jsonl` (request chính, Cookie
+> `qtdh_sid=__TOKEN__`); (2) build vào `target-<m>` rồi `RA_EXE=<...target-<m>\debug\platform-web.exe>
+> bash platform-rust/scripts/ra/ra-check.sh <m>`; (3) sửa `<m>.rs` tới **N/N cases passed** (diff body/status
+> = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
+> + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
