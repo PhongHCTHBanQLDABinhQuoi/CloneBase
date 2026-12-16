@@ -3,11 +3,11 @@
 `rust-anything` ghi hành vi bản Node rồi phát lại vào gateway Rust, diff status/header/body.
 Dùng làm **GATE** khi hoàn thiện một module (thay/bổ sung cho `tests/contract`).
 
-## Chạy
-```bash
+## Chạy (PowerShell — KHÔNG dùng bash: Git-bash mangle path → rust-anything lỗi os error 183)
+```powershell
 # (tùy) test binary bạn vừa build vào target riêng:
-RA_EXE="D:/code banqlda/clonebase-<m>/target-<m>/debug/platform-web.exe" \
-  bash platform-rust/scripts/ra/ra-check.sh <module>
+$env:RA_EXE="D:\code banqlda\clonebase-<m>\target-<m>\debug\platform-web.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File platform-rust\scripts\ra\ra-check.ps1 <module>
 ```
 - Lần đầu tự seed DB sạch (`seed-db.ps1` → `seed/app.db` + `seed/token.txt`, phiên admin).
 - Cần `inputs/<module>.jsonl`: mỗi dòng 1 request `{"method","path","headers","body"}`;
@@ -21,6 +21,7 @@ RA_EXE="D:/code banqlda/clonebase-<m>/target-<m>/debug/platform-web.exe" \
   KHÔNG phải logic module — bỏ khỏi so sánh để GATE đo đúng hành vi module.
 
 ## File
-- `seed-db.ps1` seed DB + bắt token  ·  `orig-node.ps1` chạy Node (bản sao DB)  ·
-  `build-rust.ps1` chạy gateway Rust (bản sao DB, `RA_EXE` chọn binary)  ·  `ra-check.sh` điều phối.
-- `seed/`, `.*-inputs.jsonl` KHÔNG commit (DB + token).
+- `seed-db.ps1` seed DB + bắt token (Node chạy từ repo chính, cổng ngẫu nhiên)  ·  `orig-node.ps1` chạy Node
+  (bản sao DB)  ·  `build-rust.ps1` chạy gateway Rust (bản sao DB, `$env:RA_EXE` chọn binary)  ·
+  `ra-check.ps1` điều phối (PowerShell).
+- `seed/`, `*-inputs.jsonl` KHÔNG commit (DB + token).

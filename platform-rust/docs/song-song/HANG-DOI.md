@@ -68,8 +68,9 @@
 > | 8 | tables | ~85 | module/tables-83 | view kanban/lịch/gallery, công thức, link |
 >
 > **GATE (bắt buộc) mỗi lane:** (1) viết `platform-rust/scripts/ra/inputs/<m>.jsonl` (request chính, Cookie
-> `qtdh_sid=__TOKEN__`); (2) build vào `target-<m>` rồi `RA_EXE=<...target-<m>\debug\platform-web.exe>
-> bash platform-rust/scripts/ra/ra-check.sh <m>`; (3) sửa `<m>.rs` tới **N/N cases passed** (diff body/status
+> `qtdh_sid=__TOKEN__`); (2) build vào `target-<m>` rồi chạy bằng **PowerShell** (KHÔNG bash):
+> `$env:RA_EXE='...target-<m>\debug\platform-web.exe'; powershell -File platform-rust\scripts\ra\ra-check.ps1 <m>`;
+> (3) sửa `<m>.rs` tới **N/N cases passed** (diff body/status
 > = lỗ hổng parity). **KÈM** `kiem-tuyen-gateway.mjs <m>` sạch. Đạt → ghi `✅ GATE <m>-83 đạt (rust-anything N/N)`
 > + push `module/<m>-83` + báo Nền. Build an toàn (target+cổng riêng, KHÔNG giết `platform-web` live 8080).
 
