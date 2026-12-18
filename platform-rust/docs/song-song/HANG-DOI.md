@@ -49,6 +49,11 @@
 > | 2 | booking, goals, requests, docs, meetings | lấp theo `DOI-CHIEU-TINH-NANG-BASE.md` rồi vét ≥90% |
 >
 > Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
+>
+> **WAVE 8.3 (18/12):** bám các module backend đang hoàn thiện (booking/esign/goals/requests/docs/chat/tables).
+> **MeetingsView** làm trước — backend meetings 8.3 đã GỘP vào `main`: dùng endpoint mới
+> `/api/meetings/series` (xem/tạo/tạm dừng/tiếp/kết thúc), `/series/preview`, `/series/generate`, `/stats`,
+> `/{id}/print-data?doc=minutes|notice`, `/week`, `/rooms/schedule`. So giao diện với bản Node ở `/ui` live.
 
 ## 🌊 WAVE 8.3 (HCTH chốt 16/12) — 8 LANE + GATE RUST-ANYTHING
 > HCTH chốt: rust-anything (đã cài, `tasks` chứng minh **4/4 cases passed**) ổn định → giao 8 terminal
