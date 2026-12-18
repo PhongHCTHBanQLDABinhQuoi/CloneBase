@@ -1,6 +1,6 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-17 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-18 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
 ## Chi muc (107 tai lieu)
@@ -109,7 +109,7 @@
 - **doi-chieu-base-E-rieng** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-E-rieng.md` (sua 2026-12-15)
 - **DOI-CHIEU-TINH-NANG-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\DOI-CHIEU-TINH-NANG-BASE.md` (sua 2026-12-15)
 - **ESIGN** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` (sua 2026-12-14)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-16)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-18)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 - **TIMEOFF-PARITY** -- `D:\code banqlda\CloneBase\platform-rust\docs\TIMEOFF-PARITY.md` (sua 2026-12-14)
 
@@ -10496,7 +10496,7 @@ migrate idempotent; `holidays.part`.
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-16 14:38
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-18 09:44
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
@@ -10549,6 +10549,11 @@ migrate idempotent; `holidays.part`.
 > | 2 | booking, goals, requests, docs, meetings | lấp theo `DOI-CHIEU-TINH-NANG-BASE.md` rồi vét ≥90% |
 >
 > Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
+>
+> **WAVE 8.3 (18/12):** bám các module backend đang hoàn thiện (booking/esign/goals/requests/docs/chat/tables).
+> **MeetingsView** làm trước — backend meetings 8.3 đã GỘP vào `main`: dùng endpoint mới
+> `/api/meetings/series` (xem/tạo/tạm dừng/tiếp/kết thúc), `/series/preview`, `/series/generate`, `/stats`,
+> `/{id}/print-data?doc=minutes|notice`, `/week`, `/rooms/schedule`. So giao diện với bản Node ở `/ui` live.
 
 ## 🌊 WAVE 8.3 (HCTH chốt 16/12) — 8 LANE + GATE RUST-ANYTHING
 > HCTH chốt: rust-anything (đã cài, `tasks` chứng minh **4/4 cases passed**) ổn định → giao 8 terminal
