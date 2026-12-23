@@ -4,6 +4,28 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## ✨ WAVE 8.5 (HCTH chốt 24/12) — HOÀN THIỆN TÍNH NĂNG vs Base (XONG)
+> Khảo sát lại (24/12) sau 8.2-8.4: route parity gần đủ; gap thật = handler còn stub/thiếu-logic.
+> **goals/booking/requests ĐÃ ĐỦ** (gap chỉ OOS/boundary; booking comment "còn proxy" là stale — routes_rest
+> đã merge ở main.rs). Đã làm + merge+push `main` (`6dcafb0`), GATE pass:
+> - **esign E1 `stamp_signature`**: bản PDF đã ký giờ HIỆN ảnh chữ ký + dòng xác nhận (trước chỉ đổi metadata,
+>   `stamped:false`). **E2 `append_certificate` + QR** (crate `qrcodegen`): trang xác nhận cuối + QR trỏ
+>   verifyUrl (kiểm cv2 giải mã đúng). Engine `esign/pdf.rs`. GATE esign 37/37; kiểm cấu trúc PyMuPDF (PDF
+>   không diff byte vì lopdf≠pdf-lib).
+> - **docs D1**: tạo công việc liên kết khi chỉ đạo/xử lý văn bản đến (`TaskService`, task thật + sub-task +
+>   % tiến độ). Mở `docs::numbers` pub(crate) (`number_outgoing`/`reserve_number`/`get_reservation`). GATE docs 64/64.
+> - **meetings M1**: `template_create` native (đọc file_id + trích placeholder qua `requests::docx::placeholders`).
+>   GATE meetings 30/30; 4 ca khớp byte Node.
+>
+> **GIỮ Node (có chủ đích, KHÔNG phải lỗi):** esign `/number` — Rust `docs::number_outgoing` lệch Node (chặn
+> status chỉ `signed` thay vì `signing/signed/reviewing`; không idempotent; per-object chặt hơn) + GATE /number
+> không dựng được (harness replay Node-down → proxy 502). Muốn port native: Nền nới `docs` cấp-số (3 trạng thái
+> + idempotent) rồi mới làm, KHÔNG ship đánh số công văn mù.
+>
+> **Follow-up tùy chọn (an toàn, chưa làm — tránh rủi ro đêm):** `docx::sample` tham-số tiêu đề/đậm (workflow
+> print-sample hiện in tiêu đề "PHIẾU ĐỀ XUẤT" thay vì tiêu đề workflow — chỉ ảnh hưởng doc MẪU gợi ý), `peer_ip`
+> toàn cục (audit IP cho esign/docs; hiện chỉ attendance). `crate qrcodegen` + `lopdf` đã ở Cargo.toml.
+
 ## 🏁 WAVE 8.4 (HCTH chốt 23/12) — "BỎ SẠCH NODE" → Node thành WORKER NỀN (XONG)
 > **Quyết định kiến trúc (HCTH chọn option 1):** KHÔNG port scheduler/mail/SSE sang Rust. **Rust phục vụ 100%
 > route HTTP (hot-path); Node co lại thành worker nền** giữ: SSE `/api/events` + presence (map online RAM),
