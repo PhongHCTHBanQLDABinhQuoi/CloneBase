@@ -18,9 +18,9 @@
 //!  4. Nhật ký chỉ ghi MÃ hồ sơ; sự kiện chỉ mang mã hồ sơ; thông báo không kèm tên/CCCD/điện thoại; không tham gia
 //!     tìm kiếm toàn cục. Tệp hồ sơ gắn qua API riêng (nhật ký không ghi tên tệp). Tệp đang trình ký (khóa) không xóa được.
 //!
-//! Đã port native (hết proxy Node): `import/template|preview|commit` (đọc/ghi .xlsx qua `docgen`) và `wf-jobs`
-//! (liệt kê phiếu quy trình bồi thường — lọc theo quyền xem của module Quy trình qua `WorkflowService::can_view`).
-//! Còn chuyển tiếp Node ở MỨC HANDLER (ngoài phạm vi lane này): `report?format=xlsx` (dựng workbook báo cáo).
+//! Đã port native (hết proxy Node): `import/template|preview|commit` (đọc/ghi .xlsx qua `docgen`), `wf-jobs`
+//! (liệt kê phiếu quy trình bồi thường — lọc theo quyền xem của module Quy trình qua `WorkflowService::can_view`)
+//! và `report?format=xlsx` (dựng workbook báo cáo bằng `rust_xlsxwriter`, sao y cột/tiêu đề/định dạng số của Node).
 
 mod cases;
 mod config;
@@ -558,7 +558,7 @@ pub fn routes_with(svc: GpmbService) -> Router<crate::AppState> {
         .route("/api/gpmb/import/template", get(c::import_template))
         .route("/api/gpmb/import/preview", post(c::import_preview))
         .route("/api/gpmb/import/commit", post(c::import_commit))
-        // Chuyển tiếp Node: chỉ còn xuất báo cáo Excel (report?format=xlsx) — ngoài phạm vi lane này:
+        // Báo cáo tiến độ: JSON + xuất Excel (report?format=xlsx) đều native.
         .route("/api/gpmb/report", get(c::report))
         .route("/api/gpmb/settings", get(c::get_settings))
         .route("/api/gpmb/settings/catalogs/{key}", put(c::put_catalog).delete(c::reset_catalog))

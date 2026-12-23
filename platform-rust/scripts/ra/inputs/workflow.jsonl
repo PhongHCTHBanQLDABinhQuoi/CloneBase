@@ -1,0 +1,11 @@
+{"method": "GET", "path": "/api/workflow/jobs/999999/print/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/workflow/templates/999999/print-templates/sample", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/workflow/jobs/999999/forward", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/back", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/reassign", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/complete", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/cancel", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/fail", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/reopen", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/transfer", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/workflow/jobs/999999/archive", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}

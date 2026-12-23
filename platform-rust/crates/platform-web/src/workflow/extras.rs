@@ -808,3 +808,465 @@ pub async fn print_remove(w: Wf, AuthUser(u): AuthUser, h: HeaderMap, Path(pid):
     w.commit(db).await?;
     ok(json!({ "ok": true }))
 }
+
+// ── In phiếu / mẫu gợi ý Word (.docx) — port native từ extras.js, dùng engine `crate::requests::docx` ──
+use crate::requests::docx;
+const DOCX_MIME: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+fn docx_response(name: &str, bytes: Vec<u8>) -> Response {
+    let enc: String = name.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    (
+        [
+            (header::CONTENT_TYPE, DOCX_MIME.to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{enc}")),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+fn read_upload(stored: &str) -> Option<Vec<u8>> {
+    let dir = std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string());
+    std::fs::read(std::path::Path::new(&dir).join(stored)).ok()
+}
+fn money_like(f: &Value) -> bool {
+    ["money", "currency"].contains(&st(f, "type")) || (st(f, "type") == "formula" && st(f, "format") == "money")
+}
+async fn setting_str(db: &mut Db, key: &str, default: &str) -> R<String> {
+    if let Some(r) = db.row("SELECT value FROM settings WHERE key = ?", &p![key]).await? {
+        if let Some(s_) = engine::parse(&r["value"], Value::Null).as_str() {
+            if !s_.is_empty() {
+                return Ok(s_.to_string());
+            }
+        }
+    }
+    Ok(default.to_string())
+}
+fn slug_docx(name: &str) -> String {
+    let mut out = String::new();
+    let mut dash = false;
+    for c in crate::tables_svc::unaccent(name).to_lowercase().chars() {
+        if c.is_ascii_digit() || c.is_ascii_lowercase() {
+            out.push(c);
+            dash = false;
+        } else if !dash {
+            out.push('-');
+            dash = true;
+        }
+    }
+    out
+}
+// ── ngày giờ + số (khớp extras.js/fields.js của Node) ──
+fn fmt_d(s_: &str) -> String {
+    match (s_.get(8..10), s_.get(5..7), s_.get(0..4)) {
+        (Some(d), Some(m), Some(y)) => format!("{d}/{m}/{y}"),
+        _ => String::new(),
+    }
+}
+fn fmt_dt(s_: &str) -> String {
+    s_.get(11..16).map_or_else(String::new, |t| format!("{t} {}", fmt_d(s_)))
+}
+fn fmt_date_vn(s_: &str) -> String {
+    match (s_.get(8..10), s_.get(5..7), s_.get(0..4)) {
+        (Some(d), Some(m), Some(y)) => {
+            let time = if s_.len() > 10 { s_.get(11..16).map(|t| format!(" {t}")).unwrap_or_default() } else { String::new() };
+            format!("{d}/{m}/{y}{time}")
+        }
+        _ => String::new(),
+    }
+}
+/// Giây kể từ 1970 (lịch dân sự, bỏ qua múi giờ — hiệu hai mốc cùng múi nên triệt tiêu, như `new Date` của Node).
+fn ts_secs(s_: &str) -> Option<i64> {
+    let y: i64 = s_.get(0..4)?.parse().ok()?;
+    let mo: i64 = s_.get(5..7)?.parse().ok()?;
+    let d: i64 = s_.get(8..10)?.parse().ok()?;
+    let hh: i64 = s_.get(11..13).and_then(|x| x.parse().ok()).unwrap_or(0);
+    let mi: i64 = s_.get(14..16).and_then(|x| x.parse().ok()).unwrap_or(0);
+    let se: i64 = s_.get(17..19).and_then(|x| x.parse().ok()).unwrap_or(0);
+    let yy = if mo <= 2 { y - 1 } else { y };
+    let era = (if yy >= 0 { yy } else { yy - 399 }) / 400;
+    let yoe = yy - era * 400;
+    let doy = (153 * (if mo > 2 { mo - 3 } else { mo + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    Some(days * 86400 + hh * 3600 + mi * 60 + se)
+}
+fn hours_between(a: &str, b: &str) -> Option<f64> {
+    let h = (ts_secs(b)? - ts_secs(a)?) as f64 / 3600.0;
+    (h >= 0.0).then(|| (h * 10.0).round() / 10.0)
+}
+fn is_empty_val(v: &Value) -> bool {
+    match v {
+        Value::Null => true,
+        Value::String(s_) => s_.is_empty(),
+        Value::Array(a) => a.is_empty(),
+        _ => false,
+    }
+}
+/// Giá trị hiển thị một trường (port `F.formatValue`); tên người / tên tệp tra DB.
+async fn fmt_value(db: &mut Db, f: &Value, v: &Value) -> R<String> {
+    if is_empty_val(v) {
+        return Ok(String::new());
+    }
+    let num = || v.as_f64().or_else(|| v.as_str().and_then(|x| x.trim().parse().ok())).unwrap_or(0.0);
+    let out = match st(f, "type") {
+        "money" | "currency" => format!("{} đồng", kit::fmt_num(num(), 3)),
+        "number" | "float" | "int" => kit::fmt_num(num(), 3),
+        "formula" => {
+            if st(f, "format") == "money" {
+                format!("{} đồng", kit::fmt_num(num(), 3))
+            } else {
+                let dec = f.get("decimals").and_then(Value::as_u64).map_or(4, |x| x as usize);
+                kit::fmt_num(num(), dec)
+            }
+        }
+        "table_ref" => {
+            if v.is_object() {
+                let lbl = s(v, "label");
+                if lbl.is_empty() { format!("#{}", s(v, "id")) } else { lbl }
+            } else {
+                text_of(v)
+            }
+        }
+        "richtext" => kit::html_to_text(&text_of(v)),
+        "date" | "datetime" => fmt_date_vn(&text_of(v)),
+        "checkbox" => if truthy(Some(v)) { "Có".into() } else { "Không".into() },
+        "user" => match int(v) {
+            Some(i) => db.name_of(Some(i)).await?,
+            None => String::new(),
+        },
+        "users" => {
+            let ids = if v.is_array() { v.as_array().cloned().unwrap_or_default() } else { vec![v.clone()] };
+            let mut names = vec![];
+            for x in &ids {
+                if let Some(i) = int(x) {
+                    names.push(db.name_of(Some(i)).await?);
+                }
+            }
+            names.join(", ")
+        }
+        "select_multi" => {
+            let arr = if v.is_array() { v.as_array().unwrap().iter().map(text_of).collect::<Vec<_>>() } else { vec![text_of(v)] };
+            arr.join("; ")
+        }
+        "file" => {
+            let ids = if v.is_array() { v.as_array().cloned().unwrap_or_default() } else { vec![v.clone()] };
+            let mut names = vec![];
+            for x in &ids {
+                if let Some(i) = int(x) {
+                    if let Some(r) = db.row("SELECT original_name FROM files WHERE id = ? AND deleted_at IS NULL", &p![i]).await? {
+                        let nm = s(&r, "original_name");
+                        if !nm.is_empty() {
+                            names.push(nm);
+                        }
+                    }
+                }
+            }
+            names.join("; ")
+        }
+        "title" => String::new(),
+        _ => text_of(v),
+    };
+    Ok(out)
+}
+/// Giá trị một ô bảng khi in (port `cellText`).
+fn cell_text(c: &Value, v: &Value) -> String {
+    if is_empty_val(v) {
+        return String::new();
+    }
+    let num = || v.as_f64().or_else(|| v.as_str().and_then(|x| x.trim().parse().ok())).unwrap_or(0.0);
+    match st(c, "type") {
+        "money" => kit::fmt_num(num(), 3),
+        "number" => kit::fmt_num(num(), 4),
+        "date" => fmt_d(&text_of(v)),
+        _ => text_of(v),
+    }
+}
+/// Số tiền bằng chữ (port `K.moneyWords` của `requests/fieldkit`, giống bản `requests` Rust).
+fn money_words(n_: f64) -> String {
+    const D: [&str; 10] = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+    const UNITS: [&str; 6] = ["", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ"];
+    let neg = n_ < 0.0;
+    let mut v = n_.abs().round() as u64;
+    if v >= 1_000_000_000_000_000_000 {
+        return format!("{v} đồng");
+    }
+    let mut groups = Vec::new();
+    while v > 0 {
+        groups.push((v % 1000) as usize);
+        v /= 1000;
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    if neg {
+        parts.push("âm");
+    }
+    for (i, &g) in groups.iter().enumerate().rev() {
+        if g == 0 {
+            continue;
+        }
+        let (h, t, u) = (g / 100, g % 100 / 10, g % 10);
+        let full = i + 1 != groups.len();
+        if full || h > 0 {
+            parts.extend([D[h], "trăm"]);
+        }
+        match t {
+            0 => {
+                if u > 0 {
+                    if full || h > 0 {
+                        parts.push("linh");
+                    }
+                    parts.push(D[u]);
+                }
+            }
+            1 => {
+                parts.push("mười");
+                if u == 5 {
+                    parts.push("lăm");
+                } else if u > 0 {
+                    parts.push(D[u]);
+                }
+            }
+            _ => {
+                parts.extend([D[t], "mươi"]);
+                match u {
+                    0 => {}
+                    1 => parts.push("mốt"),
+                    4 => parts.push("tư"),
+                    5 => parts.push("lăm"),
+                    _ => parts.push(D[u]),
+                }
+            }
+        }
+        if !UNITS[i].is_empty() {
+            parts.push(UNITS[i]);
+        }
+    }
+    let s_ = if parts.is_empty() { "không".to_string() } else { parts.join(" ") };
+    let mut c = s_.chars();
+    let first: String = c.next().map(|x| x.to_uppercase().collect()).unwrap_or_default();
+    format!("{first}{} đồng", c.as_str())
+}
+
+/// Dữ liệu điền mẫu in một phiếu (port `buildPrintData`).
+async fn build_print_data(db: &mut Db, u: &User, j: &Value, t: &Value, include_comments: bool, link: &str) -> R<Map<String, Value>> {
+    let (data, _hidden) = engine::visible_data(db, u, j, t).await?;
+    let jid = n(j, "id").unwrap_or(0);
+    let t0 = now_str();
+    let visits = db
+        .rows(
+            "SELECT v.*, u.full_name AS assignee_name, e.full_name AS ended_name FROM wf_visits v \
+             LEFT JOIN users u ON u.id = v.assignee_id LEFT JOIN users e ON e.id = v.ended_by WHERE v.job_id = ? ORDER BY v.id",
+            &p![jid],
+        )
+        .await?;
+    let cur = db.step(n(j, "current_step_id")).await?;
+    let org_name = setting_str(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await?;
+    let org_parent = setting_str(db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await?;
+    let dept = match n(t, "department_id") {
+        Some(d) => db.row("SELECT name FROM departments WHERE id = ?", &p![d]).await?.map_or_else(String::new, |r| s(&r, "name")),
+        None => String::new(),
+    };
+    let status = s(j, "status");
+    let status_label = job_statuses().get(&status).map(text_of).unwrap_or_else(|| status.clone());
+    let fail = {
+        let fr = s(j, "fail_reason");
+        if fr.is_empty() {
+            String::new()
+        } else {
+            let fnote = s(j, "fail_note");
+            if fnote.is_empty() { fr } else { format!("{fr}: {fnote}") }
+        }
+    };
+    let tags: Vec<String> = db.rows("SELECT tag FROM wf_job_tags WHERE job_id = ? ORDER BY tag", &p![jid]).await?.iter().map(|r| s(r, "tag")).collect();
+    let counter = j.get("counter_no").cloned().unwrap_or(Value::Null);
+    let has_counter = truthy(Some(&counter));
+    let so_phieu = if has_counter { counter.clone() } else { json!("") };
+    let ma_tra_cuu = format!("{}{}", s(j, "code"), if has_counter { format!(" (số {})", text_of(&counter)) } else { String::new() });
+
+    let visit_labels = visit_results();
+    let mut cac_buoc = Vec::new();
+    for v in &visits {
+        let assignee = s(v, "assignee_name");
+        let nguoi = match (n(v, "ended_by"), n(v, "assignee_id")) {
+            (Some(eb), aid) if Some(eb) != aid => format!("{assignee} (thực hiện: {})", s(v, "ended_name")),
+            _ => assignee,
+        };
+        let ended = s(v, "ended_at");
+        let thoi_luong = match hours_between(&s(v, "started_at"), if ended.is_empty() { &t0 } else { &ended }) {
+            Some(h) => format!("{} giờ", kit::fmt_num(h, 3)),
+            None => String::new(),
+        };
+        let result = s(v, "result");
+        let ket_qua = if result.is_empty() { String::new() } else { visit_labels.get(&result).map(text_of).unwrap_or(result) };
+        cac_buoc.push(json!({
+            "buoc": v.get("step_name").cloned().unwrap_or_else(|| json!("")),
+            "nguoi_xu_ly": nguoi,
+            "nhan_luc": fmt_dt(&s(v, "started_at")),
+            "ket_thuc": if ended.is_empty() { "Đang xử lý".to_string() } else { fmt_dt(&ended) },
+            "thoi_luong": thoi_luong,
+            "ket_qua": ket_qua,
+            "ghi_chu": s(v, "note"),
+        }));
+    }
+    let mut thao_luan = Vec::new();
+    if include_comments {
+        for c in db
+            .rows(
+                "SELECT c.body, c.created_at, u.full_name FROM comments c JOIN users u ON u.id = c.user_id \
+                 WHERE c.entity = 'workflow_job' AND c.entity_id = ? AND c.deleted_at IS NULL ORDER BY c.id",
+                &p![jid],
+            )
+            .await?
+        {
+            thao_luan.push(json!({ "nguoi_viet": s(&c, "full_name"), "thoi_gian": fmt_dt(&s(&c, "created_at")), "noi_dung": s(&c, "body") }));
+        }
+    }
+
+    let mut out = Map::new();
+    out.insert("ma_phieu".into(), json!(s(j, "code")));
+    out.insert("so_phieu".into(), so_phieu);
+    out.insert("ma_tra_cuu".into(), json!(ma_tra_cuu));
+    out.insert("tieu_de".into(), json!(s(j, "title")));
+    out.insert("quy_trinh".into(), json!(s(t, "name")));
+    out.insert("phong_phu_trach".into(), json!(dept));
+    out.insert("trang_thai".into(), json!(status_label));
+    out.insert("buoc_hien_tai".into(), json!(cur.as_ref().map_or_else(String::new, |c| s(c, "name"))));
+    out.insert("nguoi_xu_ly".into(), json!(db.name_of(n(j, "assignee_id")).await?));
+    out.insert("han_buoc".into(), json!(if status == "active" { fmt_d(&s(j, "step_due_at")) } else { String::new() }));
+    out.insert("nguoi_tao".into(), json!(db.name_of(n(j, "created_by")).await?));
+    out.insert("ngay_tao".into(), json!(fmt_d(&s(j, "created_at"))));
+    out.insert("ngay_hoan_thanh".into(), json!(fmt_dt(&s(j, "completed_at"))));
+    out.insert("ly_do_that_bai".into(), json!(fail));
+    out.insert("mo_ta".into(), json!(s(j, "description")));
+    out.insert("nhan".into(), json!(tags.join(", ")));
+    out.insert("lien_ket".into(), json!(link));
+    out.insert("ngay_in".into(), json!(fmt_dt(&t0)));
+    out.insert("ngay".into(), json!(t0.get(8..10).unwrap_or("")));
+    out.insert("thang".into(), json!(t0.get(5..7).unwrap_or("")));
+    out.insert("nam".into(), json!(t0.get(0..4).unwrap_or("")));
+    out.insert("co_quan".into(), json!(org_name));
+    out.insert("co_quan_cap_tren".into(), json!(org_parent));
+    out.insert("cac_buoc".into(), Value::Array(cac_buoc));
+    out.insert("thao_luan".into(), Value::Array(thao_luan));
+
+    for f in list(t, "fields") {
+        if st(f, "type") == "title" {
+            continue;
+        }
+        let key = st(f, "key");
+        let v = data.get(key).cloned().unwrap_or(Value::Null);
+        if st(f, "type") == "table" {
+            let rows_v = if v.is_array() { v.as_array().cloned().unwrap_or_default() } else { vec![] };
+            let cols = list(f, "columns").to_vec();
+            let rows_out: Vec<Value> = rows_v
+                .iter()
+                .map(|row| Value::Object(cols.iter().map(|c| (st(c, "key").to_string(), json!(cell_text(c, row.get(st(c, "key")).unwrap_or(&Value::Null))))).collect()))
+                .collect();
+            let tot = kit::table_totals(f, &v);
+            for c in &cols {
+                if let Some(tv) = tot.get(st(c, "key")) {
+                    out.insert(format!("{key}_tong_{}", st(c, "key")), json!(cell_text(c, &json!(tv))));
+                }
+            }
+            out.insert(key.to_string(), Value::Array(rows_out));
+            continue;
+        }
+        out.insert(key.to_string(), json!(fmt_value(db, f, &v).await?));
+        if money_like(f) {
+            let words = if is_empty_val(&v) { String::new() } else { money_words(v.as_f64().or_else(|| v.as_str().and_then(|x| x.trim().parse().ok())).unwrap_or(0.0)) };
+            out.insert(format!("{key}_bang_chu"), json!(words));
+        }
+    }
+    Ok(out)
+}
+
+/// GET `/templates/{id}/print-templates/sample` — tệp .docx mẫu gợi ý (các biến + bảng lặp).
+pub async fn print_sample(w: Wf, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
+    let mut db = w.read(&u).await?;
+    let t = load_tpl(&mut db, &id).await?;
+    let steps = db.steps_of(n(&t, "id").unwrap_or(0)).await?;
+    let step_map: HashMap<String, Value> = steps.iter().map(|x| (st(x, "step_key").to_string(), x.clone())).collect();
+    let fields: Vec<Value> = list(&t, "fields").iter().filter(|f| st(f, "type") != "title").cloned().collect();
+
+    let mut rows: Vec<(String, String)> = vec![
+        ("Mã phiếu".into(), "{{ma_phieu}}".into()),
+        ("Số phiếu".into(), "{{so_phieu}}".into()),
+        ("Tiêu đề".into(), "{{tieu_de}}".into()),
+        ("Người tạo".into(), "{{nguoi_tao}}, {{ngay_tao}}".into()),
+        ("Trạng thái".into(), "{{trang_thai}} — {{buoc_hien_tai}}".into()),
+    ];
+    for f in fields.iter().filter(|f| st(f, "type") != "table") {
+        let label = st(f, "label");
+        let sk = st(f, "stage_key");
+        let suffix = if !sk.is_empty() {
+            step_map.get(sk).map(|x| format!(" (bước {})", text_of(&x["step_no"]))).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        rows.push((format!("{label}{suffix}"), format!("{{{{{}}}}}", st(f, "key"))));
+        if money_like(f) {
+            rows.push((format!("{label} (bằng chữ)"), format!("{{{{{}_bang_chu}}}}", st(f, "key"))));
+        }
+    }
+    rows.push(("Mã QR tra cứu".into(), "{{ma_qr}}".into()));
+
+    let mut loops: Vec<docx::Loop> = Vec::new();
+    for f in fields.iter().filter(|f| st(f, "type") == "table") {
+        let key = st(f, "key").to_string();
+        let columns: Vec<(String, String)> = list(f, "columns").iter().map(|c| (st(c, "label").to_string(), st(c, "key").to_string())).collect();
+        let totals: Vec<(String, String)> = list(f, "columns")
+            .iter()
+            .filter(|c| ["number", "money"].contains(&st(c, "type")))
+            .map(|c| (st(c, "key").to_string(), format!("{{{{{key}_tong_{}}}}}", st(c, "key"))))
+            .collect();
+        loops.push(docx::Loop { title: st(f, "label").to_string(), name: key, columns, totals });
+    }
+    loops.push(docx::Loop {
+        title: "Các bước xử lý".into(),
+        name: "cac_buoc".into(),
+        columns: [("Bước", "buoc"), ("Người xử lý", "nguoi_xu_ly"), ("Nhận lúc", "nhan_luc"), ("Kết thúc", "ket_thuc"), ("Kết quả, ghi chú", "ket_qua")]
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect(),
+        totals: vec![],
+    });
+    loops.push(docx::Loop {
+        title: "Thảo luận (in khi mẫu bật “in kèm thảo luận”)".into(),
+        name: "thao_luan".into(),
+        columns: [("Người viết", "nguoi_viet"), ("Thời gian", "thoi_gian"), ("Nội dung", "noi_dung")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(),
+        totals: vec![],
+    });
+
+    let org_name = setting_str(&mut db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await?;
+    let org_parent = setting_str(&mut db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await?;
+    let note = "Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến (tên biến đặt trong cặp ngoặc nhọn kép); dòng bảng có biến bắt đầu bằng dấu # được lặp cho từng dòng dữ liệu.";
+    let buf = docx::sample(&org_parent, &org_name, st(&t, "name"), &rows, &loops, note);
+    let code = s(&t, "code");
+    let base = if code.is_empty() { "qt".to_string() } else { code };
+    Ok(docx_response(&format!("mau-in-{}.docx", crate::tables_svc::unaccent(&base)), buf))
+}
+
+/// GET `/jobs/{id}/print/{pid}` — in phiếu theo mẫu .docx (điền biến + QR + lặp dòng bước/thảo luận).
+pub async fn print_docx(w: Wf, AuthUser(u): AuthUser, h: HeaderMap, Path((id, pid)): Path<(String, String)>, Query(q): Q) -> Out {
+    let mut db = w.log(&u).await?;
+    let j = load_job(&mut db, &u, &id).await?;
+    let tid = n(&j, "template_id").unwrap_or(0);
+    let t = db.tpl_any(tid).await?;
+    let p = db
+        .row("SELECT * FROM wf_print_templates WHERE id = ? AND template_id = ? AND deleted_at IS NULL", &p![id_param(&pid)?, tid])
+        .await?
+        .ok_or_else(|| nf("Không tìm thấy mẫu in của quy trình này"))?;
+    let f = db.row("SELECT stored_path FROM files WHERE id = ? AND deleted_at IS NULL", &p![p["file_id"]]).await?.ok_or_else(|| nf("Tệp mẫu in đã bị xóa"))?;
+    let buf = read_upload(&s(&f, "stored_path")).ok_or_else(|| nf("Tệp mẫu in đã bị xóa"))?;
+    let with_comments = match q.get("comments") {
+        Some(c) => c.as_str() == "1",
+        None => truthy(p.get("include_comments")),
+    };
+    let head = |k: &str| h.get(k).and_then(|v| v.to_str().ok());
+    let link = format!("{}://{}/#/workflow/jobs/{}", head("x-forwarded-proto").unwrap_or("http"), head("host").unwrap_or(""), n(&j, "id").unwrap_or(0));
+    let data = build_print_data(&mut db, &u, &j, &t, with_comments, &link).await?;
+    let lookup = data.get("ma_tra_cuu").and_then(Value::as_str).unwrap_or("").to_string();
+    let out = docx::render_with_qr(&buf, &data, &link, &lookup).map_err(|e| bad(format!("Không điền được mẫu in: {e}")))?;
+    db.audit(&u, "workflow_job.print_docx", "workflow_job", n(&j, "id").unwrap_or(0), &format!("In phiếu {} theo mẫu “{}”{}", s(&j, "code"), s(&p, "name"), if with_comments { " (kèm thảo luận)" } else { "" })).await?;
+    w.commit(db).await?;
+    Ok(docx_response(&format!("{}-{}.docx", s(&j, "code"), slug_docx(&s(&p, "name"))), out))
+}

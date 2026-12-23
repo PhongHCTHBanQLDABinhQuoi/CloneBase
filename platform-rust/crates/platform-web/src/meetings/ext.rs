@@ -903,6 +903,9 @@ pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/meetings/{id}/conclusion/reopen", post(concl_reopen))
         .route("/api/meetings/{id}/guests", post(guests_add))
         .route("/api/meetings/guests/{gid}", delete(guest_delete))
+        // CỐ Ý ĐỂ NODE: `POST /api/meetings/{id}/guests/send` gửi giấy mời qua thư — toàn bộ phụ thuộc SMTP
+        // (yêu cầu `mail.isConfigured()` + đẩy hàng đợi thư). Theo quyết định kiến trúc "Node làm worker nền"
+        // (scheduler + hàng đợi mail + SSE), tuyến này KHÔNG port — để rơi xuống proxy Node.
         .route("/api/meetings/{id}/my-note", put(my_note))
         .route("/api/meetings/{id}/notes", post(note_create))
         .route("/api/meetings/notes/{nid}", put(note_update).delete(note_delete))

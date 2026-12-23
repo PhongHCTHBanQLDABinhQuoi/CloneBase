@@ -812,6 +812,23 @@ pub async fn archive(w: Wf, u: AuthUser, h: HeaderMap, Path(id): Path<String>, b
     action(w, u, h, Path((id, "archive".into())), body).await
 }
 
+// Tuyến tĩnh cho từng thao tác phiếu (dùng chung lõi `action`) — thay cho tuyến `{action}` để "tĩnh thắng tham số".
+macro_rules! act_route {
+    ($name:ident, $act:literal) => {
+        pub async fn $name(w: Wf, u: AuthUser, h: HeaderMap, Path(id): Path<String>, body: Option<Json<Value>>) -> Out {
+            action(w, u, h, Path((id, $act.into())), body).await
+        }
+    };
+}
+act_route!(act_forward, "forward");
+act_route!(act_back, "back");
+act_route!(act_reassign, "reassign");
+act_route!(act_complete, "complete");
+act_route!(act_cancel, "cancel");
+act_route!(act_fail, "fail");
+act_route!(act_reopen, "reopen");
+act_route!(act_transfer, "transfer");
+
 pub async fn followers(w: Wf, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<String>, Json(body): Json<Value>) -> Out {
     let mut db = w.write(&u, &h).await?;
     let j = load_job(&mut db, &u, &id).await?;
