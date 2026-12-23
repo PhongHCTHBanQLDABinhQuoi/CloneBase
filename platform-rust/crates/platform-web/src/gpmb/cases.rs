@@ -1099,3 +1099,613 @@ mod tests {
         assert_eq!(js_int(&json!(null)), Some(0));
     }
 }
+
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+// NHẬP DANH SÁCH HỒ SƠ TỪ EXCEL + LIÊN KẾT PHIẾU QUY TRÌNH — sao y `routes.js` (`import/*`, `wf-jobs`).
+// Bộ đọc .xlsx bằng calamine (lane Nền `docgen`); kiểm quyền 2 lớp như Node, nhật ký chỉ ghi số lượng.
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+
+/// (khóa cột, nhãn hiển thị, các tên gọi thay thế đã chuẩn hóa). Khớp `IMPORT_COLS` của Node.
+const IMPORT_COLS: &[(&str, &str, &[&str])] = &[
+    ("code", "Mã hồ sơ", &["ma ho so", "ma hs"]),
+    ("kind", "Loại đối tượng (hộ, tổ chức)", &["loai doi tuong", "loai ho so", "doi tuong"]),
+    ("owners", "Chủ sử dụng (nhiều người cách nhau dấu ;)", &["chu su dung", "ho ten", "ten chu su dung", "nguoi su dung", "ten to chuc"]),
+    ("id_numbers", "Số CCCD (cùng thứ tự, cách nhau dấu ;)", &["so cccd", "cccd", "cmnd", "can cuoc", "so dinh danh"]),
+    ("phones", "Điện thoại (cách nhau dấu ;)", &["dien thoai", "so dien thoai", "sdt"]),
+    ("house_no", "Số nhà", &["so nha"]),
+    ("street", "Tên đường", &["ten duong", "duong"]),
+    ("quarter", "Khu phố", &["khu pho"]),
+    ("ward", "Phường", &["phuong"]),
+    ("map_sheet", "Số tờ", &["so to", "to ban do", "to"]),
+    ("parcel_no", "Số thửa", &["so thua", "thua dat", "thua"]),
+    ("land_type", "Loại đất", &["loai dat"]),
+    ("parcel_area", "Diện tích thửa (m²)", &["dien tich thua", "dt thua"]),
+    ("recover_area", "Diện tích thu hồi (m²)", &["dien tich thu hoi", "dt thu hoi"]),
+    ("recover_kind", "Thu hồi (toàn phần, một phần)", &["thu hoi", "hinh thuc thu hoi", "toan phan mot phan"]),
+    ("legal_status", "Pháp lý", &["tinh trang phap ly", "phap ly"]),
+    ("assets", "Tài sản trên đất (cách nhau dấu ;)", &["tai san tren dat", "tai san"]),
+    ("team", "Tổ phụ trách", &["to phu trach", "to boi thuong", "to bt"]),
+    ("note", "Ghi chú", &["ghi chu"]),
+];
+
+/// `norm` của Node cho nhập Excel: bỏ dấu, hạ chữ, mọi ký tự ngoài [a-z0-9] → một dấu cách, cắt rìa.
+fn gnorm(s: &str) -> String {
+    let mut out = String::new();
+    let mut gap = false;
+    for c in crate::tables_svc::unaccent(s).chars() {
+        if c.is_ascii_digit() || c.is_ascii_lowercase() {
+            out.push(c);
+            gap = false;
+        } else if !gap {
+            out.push(' ');
+            gap = true;
+        }
+    }
+    out.trim().to_string()
+}
+/// Tách danh sách theo `;`/xuống dòng, cắt rìa, bỏ phần rỗng (như `splitList`).
+fn split_list(v: &str) -> Vec<String> {
+    v.split([';', '\n']).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+}
+enum Num {
+    Empty,
+    Nan,
+    V(f64),
+}
+/// `parseNum` của Node: bỏ khoảng trắng/m², quy đổi dấu phẩy thập phân.
+fn parse_num(s: &str) -> Num {
+    if s.is_empty() {
+        return Num::Empty;
+    }
+    let mut t: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+    for p in ["m2", "m²", "M2", "M²"] {
+        t = t.replace(p, "");
+    }
+    if t.contains(',') && t.contains('.') {
+        t = t.replace('.', "").replace(',', ".");
+    } else if t.contains(',') {
+        t = t.replace(',', ".");
+    }
+    match t.parse::<f64>() {
+        Ok(n) if n.is_finite() => Num::V(n),
+        _ => Num::Nan,
+    }
+}
+/// Số JSON như `JSON.stringify` của JS: số nguyên không kèm `.0` (10 chứ không phải 10.0).
+fn num_json(x: f64) -> Value {
+    if x.fract() == 0.0 && x.abs() < 9.007e15 {
+        json!(x as i64)
+    } else {
+        json!(x)
+    }
+}
+/// Giá trị dương để so sánh (như toán tử `&&` của JS: 0/NaN/null là falsy).
+fn pos(n: &Num) -> Option<f64> {
+    match n {
+        Num::V(x) if *x != 0.0 => Some(*x),
+        _ => None,
+    }
+}
+fn match_catalog(cats: &Cats, key: &str, v: &str) -> Option<String> {
+    if v.is_empty() {
+        return None;
+    }
+    let n = gnorm(v);
+    let list = cats.get(key);
+    let found = list
+        .iter()
+        .find(|x| gnorm(&vs(x, "code")) == n || gnorm(&vs(x, "name")) == n)
+        .or_else(|| list.iter().find(|x| gnorm(&vs(x, "name")).contains(&n) || n.contains(&gnorm(&vs(x, "name")))));
+    found.map(|x| vs(x, "code"))
+}
+fn match_team(teams: &[Value], v: &str) -> Option<i64> {
+    if v.is_empty() {
+        return None;
+    }
+    let n = gnorm(v);
+    if let Some(t) = teams
+        .iter()
+        .find(|x| gnorm(&vs(x, "code")) == n || gnorm(&vs(x, "name")) == n)
+        .or_else(|| teams.iter().find(|x| gnorm(&vs(x, "name")).contains(&n)))
+    {
+        return Some(vi(t, "id"));
+    }
+    let dg: String = n.chars().skip_while(|c| !c.is_ascii_digit()).take_while(|c| c.is_ascii_digit()).collect();
+    if !dg.is_empty() {
+        if let Some(t2) = teams.iter().find(|x| vs(x, "code").ends_with(&dg)) {
+            return Some(vi(t2, "id"));
+        }
+    }
+    None
+}
+/// Dò dòng tiêu đề → map khóa cột → chỉ số cột. Khớp `mapHeader`.
+fn map_header(cells: &[String]) -> HashMap<&'static str, usize> {
+    let mut pairs: Vec<(&'static str, String)> = vec![];
+    for (key, label, aliases) in IMPORT_COLS {
+        pairs.push((key, gnorm(label)));
+        for a in *aliases {
+            pairs.push((key, (*a).to_string()));
+        }
+    }
+    pairs.sort_by(|a, b| b.1.chars().count().cmp(&a.1.chars().count()));
+    let mut used: HashSet<&'static str> = HashSet::new();
+    let mut map = HashMap::new();
+    for (idx, h) in cells.iter().enumerate() {
+        let n = gnorm(h);
+        if n.is_empty() {
+            continue;
+        }
+        for (key, a) in &pairs {
+            if used.contains(key) {
+                continue;
+            }
+            if &n == a || (a.chars().count() >= 5 && n.starts_with(a.as_str())) {
+                map.insert(*key, idx);
+                used.insert(*key);
+                break;
+            }
+        }
+    }
+    map
+}
+/// Đọc sheet ĐẦU của .xlsx → (tên sheet, ma trận chuỗi) giữ đúng vị trí cột (bù cột trống đầu).
+fn read_first_sheet(bytes: &[u8]) -> Option<(String, Vec<Vec<String>>)> {
+    use calamine::{Data, Reader, Xlsx};
+    let mut wb: Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes.to_vec())).ok()?;
+    let name = wb.sheet_names().first().cloned()?;
+    let range = wb.worksheet_range(&name).ok()?;
+    let lead = range.start().map_or(0, |(_, c)| c as usize);
+    let rows: Vec<Vec<String>> = range
+        .rows()
+        .map(|row| {
+            let mut cells = vec![String::new(); lead];
+            cells.extend(row.iter().map(|c| match c {
+                Data::Empty => String::new(),
+                Data::String(s) => s.clone(),
+                Data::Bool(b) => if *b { "1".into() } else { "0".into() },
+                Data::DateTime(d) => d.as_f64().to_string(),
+                other => other.to_string(),
+            }));
+            cells
+        })
+        .collect();
+    Some((name, rows))
+}
+/// Chuỗi đã cắt rìa, hoặc None khi rỗng (như `v(x)` của Node).
+fn trimmed(o: Option<&String>) -> Option<String> {
+    o.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+fn cut(s: &str, n: usize) -> String {
+    s.chars().take(n).collect()
+}
+
+/// Đọc + chuẩn hóa + kiểm từng dòng. Khớp `parseImport`.
+async fn parse_import(svc: &GpmbService, pid: i64, b64: &str) -> R<Value> {
+    if b64.is_empty() {
+        return Err(bad("Chưa chọn tệp Excel"));
+    }
+    use base64::Engine;
+    let raw = b64.splitn(2, ',').last().unwrap_or(b64); // bỏ tiền tố data:...;base64,
+    let buf = base64::engine::general_purpose::STANDARD.decode(raw.trim()).map_err(|_| bad("Tệp không hợp lệ"))?;
+    if buf.len() < 100 {
+        return Err(bad("Tệp rỗng hoặc không hợp lệ"));
+    }
+    let (sheet_name, rows) = read_first_sheet(&buf).ok_or_else(|| bad("Không đọc được tệp Excel (.xlsx). Hãy lưu tệp dưới dạng Excel Workbook (.xlsx)."))?;
+    if rows.is_empty() {
+        return Err(bad("Tệp không có dữ liệu"));
+    }
+    let mut header_idx: i64 = -1;
+    let mut map: HashMap<&'static str, usize> = HashMap::new();
+    for i in 0..rows.len().min(15) {
+        let m = map_header(&rows[i]);
+        if m.len() > map.len() {
+            map = m;
+            header_idx = i as i64;
+        }
+    }
+    if header_idx < 0 || !map.contains_key("map_sheet") || !map.contains_key("parcel_no") || !map.contains_key("owners") {
+        return Err(bad("Không nhận ra dòng tiêu đề. Tệp cần có ít nhất các cột: Chủ sử dụng, Số tờ, Số thửa (tải tệp mẫu để xem)."));
+    }
+    let header_idx = header_idx as usize;
+    let headers = &rows[header_idx];
+    let cats = svc.cats().await;
+    let teams = svc.teams(&svc.options().await).await;
+    let ward_re = regex::Regex::new(r"(?i)^ph(ư|u)ờ?ng\s*").unwrap();
+
+    // trùng tờ/thửa trong dự án + mã đã tồn tại
+    let mut existing: HashMap<String, String> = HashMap::new();
+    let mut existing_codes: HashSet<String> = HashSet::new();
+    for x in all(&svc.db, "SELECT code, map_sheet, parcel_no FROM gpmb_cases WHERE deleted_at IS NULL AND project_id = ?", &[P::I(pid)]).await {
+        let (ms, pn) = (vs(&x, "map_sheet"), vs(&x, "parcel_no"));
+        if !ms.is_empty() && !pn.is_empty() {
+            existing.insert(format!("{}|{}", gnorm(&ms), gnorm(&pn)), vs(&x, "code"));
+        }
+        existing_codes.insert(vs(&x, "code").to_lowercase());
+    }
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut seen_codes: HashSet<String> = HashSet::new();
+    let mut out: Vec<Value> = vec![];
+    let mut i = header_idx + 1;
+    while i < rows.len() && out.len() < 3000 {
+        let cells = &rows[i];
+        let get = |k: &str| -> Option<String> { map.get(k).and_then(|idx| cells.get(*idx)).cloned() };
+        if !cells.iter().any(|v| !v.trim().is_empty()) {
+            i += 1;
+            continue;
+        }
+        let line = i + 1;
+        let mut errors: Vec<String> = vec![];
+        let mut warnings: Vec<String> = vec![];
+        let names = split_list(&get("owners").unwrap_or_default());
+        let ids = split_list(&get("id_numbers").unwrap_or_default());
+        let phones = split_list(&get("phones").unwrap_or_default());
+        if names.is_empty() {
+            errors.push("Thiếu chủ sử dụng".into());
+        }
+        let mut owners: Vec<Value> = vec![];
+        for (k, nm) in names.iter().enumerate() {
+            let id_number = ids.get(k).map(|s| s.chars().filter(|c| !c.is_whitespace()).collect::<String>()).filter(|s| !s.is_empty());
+            let mut phone = phones.get(k).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+            if let Some(idn) = &id_number {
+                let ok = (6..=20).contains(&idn.chars().count()) && idn.chars().all(|c| c.is_ascii_alphanumeric());
+                if !ok {
+                    errors.push(format!("Số CCCD người thứ {} không hợp lệ", k + 1));
+                }
+            }
+            if let Some(ph) = &phone {
+                let ok = (6..=20).contains(&ph.chars().count()) && ph.chars().all(|c| c.is_ascii_digit() || "+ .()-".contains(c));
+                if !ok {
+                    warnings.push(format!("Điện thoại người thứ {} không hợp lệ, bỏ qua", k + 1));
+                    phone = None;
+                }
+            }
+            owners.push(json!({
+                "full_name": cut(nm, 200), "role": if k == 0 { "owner" } else { "co_owner" },
+                "id_number": id_number, "phone": phone,
+            }));
+        }
+        let sheet_no = get("map_sheet").map(|s| s.trim().to_string()).unwrap_or_default();
+        let parcel_no = get("parcel_no").map(|s| s.trim().to_string()).unwrap_or_default();
+        if sheet_no.is_empty() || parcel_no.is_empty() {
+            errors.push("Thiếu số tờ hoặc số thửa".into());
+        }
+        let pa = parse_num(&get("parcel_area").unwrap_or_default());
+        let ra = parse_num(&get("recover_area").unwrap_or_default());
+        if matches!(pa, Num::Nan) {
+            errors.push("Diện tích thửa không phải số".into());
+        }
+        if matches!(ra, Num::Nan) {
+            errors.push("Diện tích thu hồi không phải số".into());
+        }
+        if let (Some(p), Some(r)) = (pos(&pa), pos(&ra)) {
+            if r > p {
+                errors.push("Diện tích thu hồi lớn hơn diện tích thửa".into());
+            }
+        }
+        let rk = gnorm(&get("recover_kind").unwrap_or_default());
+        let recover_kind: Option<&str> = if !rk.is_empty() {
+            if rk.contains("toan") {
+                Some("full")
+            } else if rk.contains("mot") {
+                Some("partial")
+            } else {
+                None
+            }
+        } else if let (Some(p), Some(r)) = (pos(&pa), pos(&ra)) {
+            Some(if (p - r).abs() < 0.001 { "full" } else { "partial" })
+        } else {
+            None
+        };
+        let kind = if gnorm(&get("kind").unwrap_or_default()).contains("to chuc") { "organization" } else { "household" };
+        let land_raw = get("land_type").unwrap_or_default();
+        let land = match_catalog(&cats, "land_types", &land_raw);
+        if !land_raw.is_empty() && land.is_none() {
+            warnings.push(format!("Loại đất “{}” chưa có trong danh mục, giữ nguyên", cut(&land_raw, 40)));
+        }
+        let legal_raw = get("legal_status").unwrap_or_default();
+        let legal = match_catalog(&cats, "legal_statuses", &legal_raw);
+        if !legal_raw.is_empty() && legal.is_none() {
+            warnings.push("Tình trạng pháp lý chưa có trong danh mục, giữ nguyên".into());
+        }
+        let mut assets: Vec<String> = vec![];
+        let mut assets_unknown: Vec<String> = vec![];
+        for a in split_list(&get("assets").unwrap_or_default()) {
+            match match_catalog(&cats, "asset_types", &a) {
+                Some(code) => assets.push(code),
+                None => assets_unknown.push(a),
+            }
+        }
+        let team_raw = get("team").unwrap_or_default();
+        let team = match_team(&teams, &team_raw);
+        if !team_raw.is_empty() && team.is_none() {
+            warnings.push(format!("Không nhận ra Tổ phụ trách “{}”", cut(&team_raw, 30)));
+        }
+        let quarter_raw = get("quarter").unwrap_or_default();
+        let quarter = match_catalog(&cats, "quarters", &quarter_raw).or_else(|| {
+            let t = quarter_raw.trim();
+            if t.is_empty() { None } else { Some(cut(t, 50)) }
+        });
+        let ward_raw = get("ward").unwrap_or_default();
+        let ward = match_catalog(&cats, "wards", &ward_raw).or_else(|| {
+            if ward_raw.is_empty() {
+                None
+            } else {
+                let stripped = ward_re.replace(&ward_raw, "");
+                let t = stripped.trim();
+                if t.is_empty() { None } else { Some(cut(t, 50)) }
+            }
+        });
+        let code = {
+            let c = cut(get("code").unwrap_or_default().trim(), 40);
+            if c.is_empty() { None } else { Some(c) }
+        };
+        if let Some(c) = &code {
+            let lc = c.to_lowercase();
+            if existing_codes.contains(&lc) || seen_codes.contains(&lc) {
+                errors.push(format!("Mã hồ sơ {c} đã tồn tại"));
+            }
+            seen_codes.insert(lc);
+        }
+        let mut duplicate: Option<&str> = None;
+        let mut dup_with: Option<String> = None;
+        if !sheet_no.is_empty() && !parcel_no.is_empty() {
+            let k = format!("{}|{}", gnorm(&sheet_no), gnorm(&parcel_no));
+            if let Some(code0) = existing.get(&k) {
+                duplicate = Some("db");
+                dup_with = Some(code0.clone());
+            } else if let Some(ln) = seen.get(&k) {
+                duplicate = Some("file");
+                dup_with = Some(format!("dòng {ln}"));
+            }
+            seen.entry(k).or_insert(i + 1);
+        }
+        let land_type = land.or_else(|| {
+            let t = land_raw.trim();
+            if t.is_empty() { None } else { Some(cut(t, 50)) }
+        });
+        let legal_status = legal.or_else(|| {
+            let t = legal_raw.trim();
+            if t.is_empty() { None } else { Some(cut(t, 50)) }
+        });
+        let parcel_area = match pa {
+            Num::V(x) => num_json(x),
+            _ => Value::Null,
+        };
+        let recover_area = match ra {
+            Num::V(x) => num_json(x),
+            _ => Value::Null,
+        };
+        out.push(json!({
+            "row": i + 1, "errors": errors, "warnings": warnings,
+            "duplicate": duplicate, "dup_with": dup_with,
+            "data": {
+                "code": code, "kind": kind, "owners": owners,
+                "house_no": trimmed(get("house_no").as_ref()), "street": trimmed(get("street").as_ref()),
+                "quarter": quarter, "ward": ward,
+                "map_sheet": if sheet_no.is_empty() { Value::Null } else { json!(sheet_no) },
+                "parcel_no": if parcel_no.is_empty() { Value::Null } else { json!(parcel_no) },
+                "land_type": land_type, "parcel_area": parcel_area, "recover_area": recover_area,
+                "recover_kind": recover_kind, "legal_status": legal_status,
+                "assets": assets, "assets_note": if assets_unknown.is_empty() { Value::Null } else { json!(assets_unknown.join("; ")) },
+                "team_dept_id": team, "note": trimmed(get("note").as_ref()),
+            },
+        }));
+        let _ = line;
+        i += 1;
+    }
+    let mapped: Vec<Value> = IMPORT_COLS
+        .iter()
+        .filter(|(k, _, _)| map.contains_key(*k))
+        .map(|(k, label, _)| json!({ "key": k, "label": label, "column": headers.get(map[*k]).cloned().unwrap_or_default() }))
+        .collect();
+    let missing: Vec<Value> = IMPORT_COLS.iter().filter(|(k, _, _)| !map.contains_key(*k)).map(|(_, label, _)| json!(label)).collect();
+    Ok(json!({ "header_row": header_idx + 1, "sheet": sheet_name, "mapped": mapped, "missing": missing, "rows": out }))
+}
+
+/// Kiểm quyền nhập + dự án hợp lệ (như `importGuard`). Trả về id dự án.
+async fn import_guard(svc: &GpmbService, a: &Access, b: &Value) -> R<i64> {
+    need(a.manage_any(), "Chỉ cán bộ bồi thường (quyền gpmb.manage) được nhập hồ sơ")?;
+    let pid = js_int(b.get("project_id").unwrap_or(&Value::Null)).unwrap_or(0);
+    if pid == 0 || (svc.has_ipm().await && !svc.project_exists(pid).await) {
+        return Err(bad("Chọn dự án hợp lệ"));
+    }
+    Ok(pid)
+}
+
+const XLSX_MIME: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+fn attachment(mime: &str, name: &str, bytes: Vec<u8>) -> axum::response::Response {
+    use axum::http::header;
+    use axum::response::IntoResponse;
+    let enc: String = name.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    (
+        [
+            (header::CONTENT_TYPE, mime.to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{enc}")),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+pub(super) async fn import_template(Extension(svc): Svc, AuthUser(u): AuthUser) -> axum::response::Response {
+    let a = svc.access(&u).await;
+    if !a.can_view() {
+        return forbidden("Bạn không có quyền xem hồ sơ bồi thường, GPMB");
+    }
+    let headers: Vec<&str> = IMPORT_COLS.iter().map(|(_, l, _)| *l).collect();
+    let sample = [
+        "", "Hộ gia đình", "Nguyễn Văn A; Trần Thị B", "", "", "12/3", "Bình Quới", "Khu phố 17", "Bình Quới", "5", "123", "Đất ở", "120.5", "45.2", "Một phần",
+        "Có giấy chứng nhận quyền sử dụng đất", "Nhà ở; Cây trồng", "Tổ 1", "Dòng mẫu — xóa trước khi nhập",
+    ];
+    let row: Vec<String> = sample.iter().map(|s| (*s).to_string()).collect();
+    match crate::docgen::xlsx_bytes("Danh sách hồ sơ", &headers, &[row]) {
+        Ok(buf) => attachment(XLSX_MIME, "mau-nhap-ho-so-gpmb.xlsx", buf),
+        Err(_) => bad("Không dựng được tệp mẫu"),
+    }
+}
+
+pub(super) async fn import_preview(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let a = svc.access(&u).await;
+    let pid = import_guard(&svc, &a, &b).await?;
+    let mut out = parse_import(&svc, pid, b.get("file_b64").and_then(Value::as_str).unwrap_or("")).await?;
+    let rows = out["rows"].as_array().cloned().unwrap_or_default();
+    let total = rows.len();
+    let error = rows.iter().filter(|x| !x["errors"].as_array().map(|e| e.is_empty()).unwrap_or(true)).count();
+    let duplicate = rows
+        .iter()
+        .filter(|x| x["errors"].as_array().map(|e| e.is_empty()).unwrap_or(false) && !x["duplicate"].is_null())
+        .count();
+    out["counts"] = json!({ "total": total, "error": error, "duplicate": duplicate, "ok": total - error - duplicate });
+    ok(out)
+}
+
+pub(super) async fn import_commit(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let a = svc.access(&u).await;
+    let pid = import_guard(&svc, &a, &b).await?;
+    let include_dup = truthy_body(&b, "include_duplicates");
+    let out = parse_import(&svc, pid, b.get("file_b64").and_then(Value::as_str).unwrap_or("")).await?;
+    let rows = out["rows"].as_array().cloned().unwrap_or_default();
+    let (mut created, mut skipped) = (0i64, 0i64);
+    let t = now_str();
+    let mut new_cases: Vec<Value> = vec![];
+    let _g = WRITE_LOCK.lock().await;
+    // Mã tự sinh tính TRƯỚC khi mở giao dịch (không gọi pool trong transaction → tránh khóa SQLite).
+    // `maxn` theo dõi số lớn nhất của họ mã theo tiền tố dự án, cập nhật theo cả mã tự sinh lẫn mã nhập
+    // có cùng tiền tố — khớp việc `nextCode` của Node truy vấn lại mỗi lần (thấy các dòng vừa chèn).
+    let project = svc.project(pid).await;
+    let prefix = format!("{}-", project.as_ref().map(|p| vs(p, "code")).filter(|c| !c.is_empty()).unwrap_or_else(|| "HS".into()));
+    let mut maxn = all(&svc.db, "SELECT code FROM gpmb_cases WHERE project_id = ? AND code LIKE ?", &[P::I(pid), P::S(format!("{prefix}%"))])
+        .await
+        .iter()
+        .filter_map(|x| leading_int(vs(x, "code").get(prefix.len()..).unwrap_or("")))
+        .max()
+        .unwrap_or(0)
+        .max(0);
+    let mut tx = begin(&svc.db).await?;
+    for x in &rows {
+        let has_err = !x["errors"].as_array().map(|e| e.is_empty()).unwrap_or(true);
+        let dup = !x["duplicate"].is_null();
+        if has_err || (dup && !include_dup) {
+            skipped += 1;
+            continue;
+        }
+        let d = &x["data"];
+        let code = match d["code"].as_str().filter(|s| !s.is_empty()) {
+            Some(c) => {
+                if let Some(suf) = c.strip_prefix(&prefix).and_then(leading_int) {
+                    maxn = maxn.max(suf);
+                }
+                c.to_string()
+            }
+            None => {
+                maxn += 1;
+                format!("{prefix}{maxn:04}")
+            }
+        };
+        let team_id = d["team_dept_id"].as_i64().or(if a.mine.len() == 1 { Some(a.mine[0]) } else { None });
+        let assets = d["assets"].as_array().cloned().unwrap_or_default();
+        let owners: Vec<Owner> = d["owners"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|o| Owner {
+                full_name: vs(o, "full_name"),
+                role: o["role"].as_str().map(String::from),
+                id_number: o["id_number"].as_str().map(String::from),
+                phone: o["phone"].as_str().map(String::from),
+                address: None,
+            })
+            .collect();
+        let sopt = |k: &str| d[k].as_str().map_or(P::N, |s| P::S(s.to_string()));
+        let nopt = |k: &str| d[k].as_f64().map_or(P::N, P::R);
+        let cols: Vec<(&'static str, P)> = vec![
+            ("project_id", P::I(pid)),
+            ("code", P::S(code.clone())),
+            ("kind", P::S(vs(d, "kind"))),
+            ("house_no", sopt("house_no")),
+            ("street", sopt("street")),
+            ("quarter", sopt("quarter")),
+            ("ward", sopt("ward")),
+            ("map_sheet", sopt("map_sheet")),
+            ("parcel_no", sopt("parcel_no")),
+            ("land_type", sopt("land_type")),
+            ("parcel_area", nopt("parcel_area")),
+            ("recover_area", nopt("recover_area")),
+            ("recover_kind", sopt("recover_kind")),
+            ("legal_status", sopt("legal_status")),
+            ("assets", P::S(Value::Array(assets).to_string())),
+            ("assets_note", sopt("assets_note")),
+            ("team_dept_id", team_id.map_or(P::N, P::I)),
+            ("note", sopt("note")),
+            ("status", P::S("open".into())),
+            ("enforce", P::I(0)),
+            ("created_by", P::I(u.id)),
+            ("created_at", P::S(t.clone())),
+            ("updated_at", P::S(t.clone())),
+        ];
+        let id = tx_insert(&mut tx, "gpmb_cases", &cols).await?;
+        save_owners(&mut tx, id, &owners).await?;
+        new_cases.push(json!({ "id": id, "code": code }));
+        created += 1;
+    }
+    commit(tx).await?;
+    svc.audit(u.id, "gpmb.import", "gpmb", None, &format!("Nhập {created} hồ sơ từ Excel (bỏ qua {skipped} dòng)"), Some(json!({ "project_id": pid }))).await;
+    for c in &new_cases {
+        emit_updated(&st, c, "created", u.id);
+    }
+    ok(json!({ "created": created, "skipped": skipped }))
+}
+
+/// Liệt kê phiếu quy trình bồi thường (route dữ liệu thuần). Lọc theo quyền xem của module Quy trình.
+pub(super) async fn wf_jobs(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
+    let a = svc.access(&u).await;
+    view_guard(&a)?;
+    let ws = crate::workflow::WorkflowService::new(svc.db.clone());
+    let mut wh = vec!["j.deleted_at IS NULL".to_string()];
+    let mut ps: Vec<P> = vec![];
+    if q.get("all").map(String::as_str) != Some("1") {
+        wh.push("(t.name LIKE '%bồi thường%' OR t.name LIKE '%Bồi thường%' OR t.code IN ('BTBQ','BTM2'))".into());
+    }
+    if let Some(s) = q.get("q").filter(|s| !s.is_empty()) {
+        wh.push("(j.code LIKE ? OR j.counter_no LIKE ? OR j.title LIKE ?)".into());
+        let like = format!("%{s}%");
+        ps.extend([P::S(like.clone()), P::S(like.clone()), P::S(like)]);
+    }
+    let sql = format!(
+        "SELECT j.id, j.code, j.counter_no, j.title, j.status, j.current_step_id, j.template_id, t.name AS template_name \
+         FROM wf_jobs j JOIN wf_templates t ON t.id = j.template_id WHERE {} ORDER BY j.id DESC",
+        wh.join(" AND ")
+    );
+    let candidates = all(&svc.db, &sql, &ps).await;
+    // Phiếu đã liên kết với hồ sơ (map job_id → mã hồ sơ).
+    let mut linked: HashMap<i64, String> = HashMap::new();
+    for x in all(&svc.db, "SELECT workflow_job_id, code FROM gpmb_cases WHERE deleted_at IS NULL AND workflow_job_id IS NOT NULL", &[]).await {
+        if let Some(jid) = x["workflow_job_id"].as_i64() {
+            linked.insert(jid, vs(&x, "code"));
+        }
+    }
+    let mut outv: Vec<Value> = vec![];
+    for j in &candidates {
+        if outv.len() >= 40 {
+            break;
+        }
+        // Lọc đúng theo `visibleWhere` của Node: dùng kiểm quyền xem phiếu của module Quy trình.
+        if !ws.can_view(&u, j).await {
+            continue;
+        }
+        let step_name = match j["current_step_id"].as_i64() {
+            Some(sid) => one(&svc.db, "SELECT name FROM wf_steps WHERE id = ?", &[P::I(sid)]).await.map(|s| vs(&s, "name")),
+            None => None,
+        };
+        let jid = vi(j, "id");
+        outv.push(json!({
+            "id": jid, "code": j["code"], "counter_no": j["counter_no"], "title": j["title"], "status": j["status"],
+            "template_name": j["template_name"], "step_name": step_name, "linked_case": linked.get(&jid),
+        }));
+    }
+    ok(json!(outv))
+}

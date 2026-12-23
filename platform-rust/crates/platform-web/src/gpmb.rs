@@ -18,9 +18,9 @@
 //!  4. Nhật ký chỉ ghi MÃ hồ sơ; sự kiện chỉ mang mã hồ sơ; thông báo không kèm tên/CCCD/điện thoại; không tham gia
 //!     tìm kiếm toàn cục. Tệp hồ sơ gắn qua API riêng (nhật ký không ghi tên tệp). Tệp đang trình ký (khóa) không xóa được.
 //!
-//! Chuyển tiếp sang Node (không có bộ đọc .xlsx ở Rust): `import/template|preview|commit`, `report?format=xlsx`, và
-//! `wf-jobs` (liệt kê phiếu quy trình theo quyền xem của quy trình). Các tuyến này qua cổng, Node tự kiểm quyền như cũ.
-//! Thẻ tổng quan (`summary`), móc bàn giao (`handover`) vẫn do Node chạy trên cùng CSDL.
+//! Đã port native (hết proxy Node): `import/template|preview|commit` (đọc/ghi .xlsx qua `docgen`) và `wf-jobs`
+//! (liệt kê phiếu quy trình bồi thường — lọc theo quyền xem của module Quy trình qua `WorkflowService::can_view`).
+//! Còn chuyển tiếp Node ở MỨC HANDLER (ngoài phạm vi lane này): `report?format=xlsx` (dựng workbook báo cáo).
 
 mod cases;
 mod config;
@@ -28,7 +28,7 @@ mod config;
 use async_trait::async_trait;
 use axum::extract::Request;
 use axum::middleware::{from_fn, Next};
-use axum::routing::{any, delete, get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::{Extension, Json, Router};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -542,7 +542,6 @@ pub fn entities(svc: GpmbService) -> Vec<(&'static str, Arc<dyn EntityAccess>)> 
 // ── tuyến ─────────────────────────────────────────────────────────────────────────────────────
 /// Gắn `merge` (KHÔNG nest) vào cổng. Tuyến tĩnh khai TRƯỚC `{id}`; `{id}` có đủ GET/PUT/DELETE để axum không trả 405.
 pub fn routes_with(svc: GpmbService) -> Router<crate::AppState> {
-    use crate::proxy::proxy_handler;
     use cases as c;
     Router::new()
         .route("/api/gpmb/meta", get(c::meta))
@@ -555,11 +554,11 @@ pub fn routes_with(svc: GpmbService) -> Router<crate::AppState> {
         .route("/api/gpmb/cases/{id}/workflow", put(c::put_workflow))
         .route("/api/gpmb/cases/{id}/files", post(c::attach_files))
         .route("/api/gpmb/cases/{id}/files/{fid}", delete(c::delete_file))
-        // Chuyển tiếp Node (cần bộ đọc/ghi .xlsx và bộ lọc phiếu theo quy trình):
-        .route("/api/gpmb/wf-jobs", any(proxy_handler))
-        .route("/api/gpmb/import/template", any(proxy_handler))
-        .route("/api/gpmb/import/preview", any(proxy_handler))
-        .route("/api/gpmb/import/commit", any(proxy_handler))
+        .route("/api/gpmb/wf-jobs", get(c::wf_jobs))
+        .route("/api/gpmb/import/template", get(c::import_template))
+        .route("/api/gpmb/import/preview", post(c::import_preview))
+        .route("/api/gpmb/import/commit", post(c::import_commit))
+        // Chuyển tiếp Node: chỉ còn xuất báo cáo Excel (report?format=xlsx) — ngoài phạm vi lane này:
         .route("/api/gpmb/report", get(c::report))
         .route("/api/gpmb/settings", get(c::get_settings))
         .route("/api/gpmb/settings/catalogs/{key}", put(c::put_catalog).delete(c::reset_catalog))
