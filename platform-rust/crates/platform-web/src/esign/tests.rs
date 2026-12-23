@@ -28,6 +28,13 @@ async fn setup() -> (SqlitePool, PathBuf) {
         sqlx::query("INSERT INTO esign_signatures (user_id, kind, name, is_default, created_at) VALUES (?, 'signature', 'ck', 1, '2026-01-01 00:00:00')")
             .bind(id).execute(&db).await.unwrap();
     }
+    // Mẫu hiển thị chữ ký mặc định bật ảnh (show_image=true, ext.rs ap_default). Node (service.js:490) và
+    // Rust (esign.rs sign_inner) đều ĐÒI tệp ảnh của mẫu chữ ký khi show_image=true — mà các mẫu test ở trên
+    // chưa đính ảnh nên luồng ký trả CONFLICT "Tệp … không còn trên hệ thống". Dùng cấu hình chữ-only
+    // (show_image=false, giữ show_name) — một cấu hình Node hỗ trợ (service.js:482 → sig=null) — để kiểm luồng
+    // ĐÓNG CHỮ KÝ THẬT bằng văn bản mà không cần dựng tệp ảnh.
+    sqlx::query("INSERT INTO settings (key, value) VALUES ('esign.appearance', ?)")
+        .bind(r#"{"show_image":false}"#).execute(&db).await.unwrap();
     let dir = std::env::temp_dir().join(format!("esign-test-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
     std::fs::create_dir_all(&dir).unwrap();
     (db, dir)
@@ -62,9 +69,28 @@ async fn body(r: Result<Response, Response>) -> (StatusCode, Value) {
     let b = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
     (st, serde_json::from_slice(&b).unwrap_or(Value::Null))
 }
-/// Một PDF hợp lệ tối giản (1 trang, không mã hóa).
+/// Một PDF hợp lệ tối giản (1 trang, không mã hóa) — có cây trang + bảng xref đúng offset để
+/// `lopdf` parse và `stamp_signature`/`append_certificate` đóng dấu được (bản cũ là PDF giả,
+/// `lopdf` không dựng được trang nên luồng ký thật vỡ). Chữ dạng văn bản để `inspect_pdf` đếm 1 trang.
 fn sample_pdf() -> Vec<u8> {
-    b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n2 0 obj<</Type/Page>>endobj\n%%EOF".to_vec()
+    let objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << >> >>",
+    ];
+    let mut pdf = String::from("%PDF-1.5\n");
+    let mut offsets = Vec::with_capacity(objs.len());
+    for (i, body) in objs.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.push_str(&format!("{} 0 obj\n{body}\nendobj\n", i + 1));
+    }
+    let xref_at = pdf.len();
+    pdf.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1));
+    for off in &offsets {
+        pdf.push_str(&format!("{off:010} 00000 n \n"));
+    }
+    pdf.push_str(&format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref_at}\n%%EOF", objs.len() + 1));
+    pdf.into_bytes()
 }
 async fn upload_pdf(db: &SqlitePool, dir: &PathBuf, uid: i64) -> i64 {
     let bytes = sample_pdf();
@@ -97,7 +123,7 @@ async fn vong_doi_ho_so_ky_tuan_tu() {
     let (st, v) = body(do_sign(ext(&svc), AuthUser(creator.clone()), core(), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
     assert_eq!(st, StatusCode::OK, "{v}");
     assert_eq!(v["status"], json!("pending"));
-    assert_eq!(v["stamped"], json!(false));
+    assert_eq!(v["stamped"], json!(true)); // ký thật (E1) đóng chữ ký lên PDF → stamped=true
     // người thứ hai ký xong -> hoàn thành
     let (st, v) = body(do_sign(ext(&svc), AuthUser(user(1, &[PERM_USE])), core(), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
     assert_eq!(st, StatusCode::OK, "{v}");
@@ -220,10 +246,14 @@ async fn xac_minh_tep_va_ho_so_thay_the() {
     let a = v["id"].as_i64().unwrap();
     let check = |who: i64| verify_file(ext(&svc), AuthUser(user(who, &[PERM_USE])), hdr(), Query(HashMap::new()), Bytes::from(sample_pdf()));
     let (_, v) = body(check(2).await).await;
-    assert_eq!(v["level"], json!("warning"), "{v}");
+    assert_eq!(v["level"], json!("warning"), "{v}"); // bản gốc trùng phiên bản 1, chưa phải bản cuối
     let (st, _) = body(do_sign(ext(&svc), me(), core(), hdr(), Path(a), Json(json!({"password": "Matkhau@123"}))).await).await;
     assert_eq!(st, StatusCode::OK);
-    let (_, v) = body(check(2).await).await;
+    // Ký thật (E1/E2) đóng chữ ký lên PDF + thêm trang xác nhận → BẢN CUỐI khác bản gốc. Xác minh phải
+    // tải đúng tệp cuối (final_file_id) mới hợp lệ (trước đây ký chỉ sao chép nên bản gốc trùng bản cuối).
+    let final_path: String = sqlx::query_scalar("SELECT f.stored_path FROM files f JOIN esign_docs d ON d.final_file_id = f.id WHERE d.id = ?").bind(a).fetch_one(&db).await.unwrap();
+    let final_bytes = std::fs::read(svc.upload_dir.join(&final_path)).unwrap();
+    let (_, v) = body(verify_file(ext(&svc), me(), hdr(), Query(HashMap::new()), Bytes::from(final_bytes)).await).await;
     assert_eq!(v["valid"], json!(true), "{v}");
     // người ngoài biết được hợp lệ hay không nhưng không thấy tiêu đề/người ký
     let (_, v) = body(check(3).await).await;
