@@ -11,7 +11,8 @@ use crate::auth::AuthUser;
 use crate::meetings::{csv_response, guard_csrf, ok, Out};
 use crate::tables_svc::{all, count, now_ts, one, parse_json, run, unaccent, vi, vs, P, R};
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
 use platform_core::User;
@@ -21,38 +22,39 @@ use std::collections::{HashMap, HashSet};
 type Q = Query<HashMap<String, String>>;
 
 pub fn routes() -> Router<crate::AppState> {
-    let a = "/api/attendance";
+    // Khai bằng string literal (không `format!`) để kiem-tuyen-gateway.mjs nhận diện tuyến Rust;
+    // tĩnh (/overtime/preview, /timesheet/*) khai trước {id} để "tĩnh thắng tham số".
     Router::new()
         // đề xuất chấm công
-        .route(&format!("{a}/corrections"), get(corr_list).post(corr_create))
-        .route(&format!("{a}/corrections/{{id}}"), get(corr_detail))
-        .route(&format!("{a}/corrections/{{id}}/approve"), post(corr_approve))
-        .route(&format!("{a}/corrections/{{id}}/reject"), post(corr_reject))
-        .route(&format!("{a}/corrections/{{id}}/cancel"), post(corr_cancel))
+        .route("/api/attendance/corrections", get(corr_list).post(corr_create))
+        .route("/api/attendance/corrections/{id}", get(corr_detail))
+        .route("/api/attendance/corrections/{id}/approve", post(corr_approve))
+        .route("/api/attendance/corrections/{id}/reject", post(corr_reject))
+        .route("/api/attendance/corrections/{id}/cancel", post(corr_cancel))
         // làm thêm giờ (tĩnh /preview trước {id})
-        .route(&format!("{a}/overtime"), get(ot_list).post(ot_create))
-        .route(&format!("{a}/overtime/preview"), get(ot_preview))
-        .route(&format!("{a}/overtime/{{id}}"), get(ot_detail))
-        .route(&format!("{a}/overtime/{{id}}/approve"), post(ot_approve))
-        .route(&format!("{a}/overtime/{{id}}/reject"), post(ot_reject))
-        .route(&format!("{a}/overtime/{{id}}/cancel"), post(ot_cancel))
-        .route(&format!("{a}/overtime/{{id}}/revoke"), post(ot_revoke))
-        .route(&format!("{a}/overtime/{{id}}/actual"), post(ot_actual))
-        .route(&format!("{a}/overtime/{{id}}/confirm-actual"), post(ot_confirm_actual))
+        .route("/api/attendance/overtime", get(ot_list).post(ot_create))
+        .route("/api/attendance/overtime/preview", get(ot_preview))
+        .route("/api/attendance/overtime/{id}", get(ot_detail))
+        .route("/api/attendance/overtime/{id}/approve", post(ot_approve))
+        .route("/api/attendance/overtime/{id}/reject", post(ot_reject))
+        .route("/api/attendance/overtime/{id}/cancel", post(ot_cancel))
+        .route("/api/attendance/overtime/{id}/revoke", post(ot_revoke))
+        .route("/api/attendance/overtime/{id}/actual", post(ot_actual))
+        .route("/api/attendance/overtime/{id}/confirm-actual", post(ot_confirm_actual))
         // nhập máy chấm công, nhật ký
-        .route(&format!("{a}/import"), post(import_csv).layer(DefaultBodyLimit::max(6 * 1024 * 1024)))
-        .route(&format!("{a}/imports"), get(imports_list))
-        .route(&format!("{a}/punches"), get(punches_list))
-        .route(&format!("{a}/punches/{{id}}"), delete(punch_delete))
-        .route(&format!("{a}/my"), get(my))
-        .route(&format!("{a}/violations"), get(violations))
+        .route("/api/attendance/import", post(import_csv).layer(DefaultBodyLimit::max(6 * 1024 * 1024)))
+        .route("/api/attendance/imports", get(imports_list))
+        .route("/api/attendance/punches", get(punches_list))
+        .route("/api/attendance/punches/{id}", delete(punch_delete))
+        .route("/api/attendance/my", get(my))
+        .route("/api/attendance/violations", get(violations))
         // bảng công tháng (tĩnh)
-        .route(&format!("{a}/timesheet"), get(ts_get))
-        .route(&format!("{a}/timesheet/lock"), post(ts_lock))
-        .route(&format!("{a}/timesheet/approvals"), get(ts_approvals))
-        .route(&format!("{a}/timesheet/approve"), post(ts_approve))
-        .route(&format!("{a}/timesheet/reject"), post(ts_reject))
-        .route(&format!("{a}/timesheet/unlock"), post(ts_unlock))
+        .route("/api/attendance/timesheet", get(ts_get))
+        .route("/api/attendance/timesheet/lock", post(ts_lock))
+        .route("/api/attendance/timesheet/approvals", get(ts_approvals))
+        .route("/api/attendance/timesheet/approve", post(ts_approve))
+        .route("/api/attendance/timesheet/reject", post(ts_reject))
+        .route("/api/attendance/timesheet/unlock", post(ts_unlock))
 }
 
 // ── tiện ích cục bộ ─────────────────────────────────────────────────────────────────────────────
@@ -174,6 +176,195 @@ fn vmonth(b: &Value) -> R<String> {
     Ok(m)
 }
 
+// ── Kiểm dữ liệu khớp `validate(body, schema)` của Node (core/http.js) ────────────────────────────
+// Duyệt rule theo thứ tự khai; gom lỗi từng trường vào `details`; nếu có lỗi → 400 với
+// body {"error": <thông điệp lỗi đầu tiên>, "details": {field: msg}} (badRequest(firstMsg, errors) của Node).
+#[derive(Clone, Copy)]
+enum VP {
+    None,
+    Hm,
+    Month,
+}
+#[derive(Clone, Copy)]
+enum VK {
+    Str(usize, VP, bool), // max (0 = không giới hạn), pattern, trim
+    Int,
+    Bool,
+    Date,
+    Enum(&'static [&'static str]),
+    ArrayInt,
+}
+struct VRule {
+    key: &'static str,
+    label: &'static str,
+    req: bool,
+    kind: VK,
+}
+const fn vr(key: &'static str, label: &'static str, req: bool, kind: VK) -> VRule {
+    VRule { key, label, req, kind }
+}
+
+const CORR_KIND_KEYS: &[&str] = &["forgot", "wrong", "business", "other"];
+const COMP_CHOICE_KEYS: &[&str] = &["pay", "comp"];
+
+const R_CORR: &[VRule] = &[
+    vr("date", "Ngày", true, VK::Date),
+    vr("kind", "Loại đề xuất", true, VK::Enum(CORR_KIND_KEYS)),
+    vr("check_in", "Giờ vào", false, VK::Str(0, VP::Hm, true)),
+    vr("check_out", "Giờ ra", false, VK::Str(0, VP::Hm, true)),
+    vr("reason", "Lý do / giải trình", true, VK::Str(2000, VP::None, true)),
+    vr("file_ids", "file_ids", false, VK::ArrayInt),
+];
+const R_NOTE: &[VRule] = &[vr("note", "note", false, VK::Str(2000, VP::None, true))];
+const R_REASON_REJECT: &[VRule] = &[vr("reason", "Lý do không duyệt", true, VK::Str(2000, VP::None, true))];
+const R_REASON_REVOKE: &[VRule] = &[vr("reason", "Lý do thu hồi", true, VK::Str(2000, VP::None, true))];
+const R_PUNCH_DEL: &[VRule] = &[vr("reason", "Lý do xóa", true, VK::Str(500, VP::None, true))];
+const R_OT: &[VRule] = &[
+    vr("user_id", "Người làm thêm", false, VK::Int),
+    vr("date", "Ngày làm thêm", true, VK::Date),
+    vr("start_time", "Từ giờ", true, VK::Str(0, VP::Hm, true)),
+    vr("end_time", "Đến giờ", true, VK::Str(0, VP::Hm, true)),
+    vr("reason", "Lý do, nội dung công việc", true, VK::Str(2000, VP::None, true)),
+    vr("comp_choice", "Hình thức quy đổi", false, VK::Enum(COMP_CHOICE_KEYS)),
+];
+const R_OT_PREVIEW: &[VRule] = &[
+    vr("user_id", "Người làm thêm", false, VK::Int),
+    vr("date", "Ngày làm thêm", true, VK::Date),
+    vr("start_time", "Từ giờ", true, VK::Str(0, VP::Hm, true)),
+    vr("end_time", "Đến giờ", true, VK::Str(0, VP::Hm, true)),
+    vr("comp_choice", "Hình thức quy đổi", false, VK::Enum(COMP_CHOICE_KEYS)),
+];
+const R_OT_ACTUAL: &[VRule] = &[
+    vr("start_time", "Giờ bắt đầu thực tế", true, VK::Str(0, VP::Hm, true)),
+    vr("end_time", "Giờ kết thúc thực tế", true, VK::Str(0, VP::Hm, true)),
+    vr("note", "note", false, VK::Str(1000, VP::None, true)),
+];
+const R_OT_CONFIRM: &[VRule] = &[
+    vr("start_time", "Giờ bắt đầu thực tế", false, VK::Str(0, VP::Hm, true)),
+    vr("end_time", "Giờ kết thúc thực tế", false, VK::Str(0, VP::Hm, true)),
+    vr("note", "note", false, VK::Str(1000, VP::None, true)),
+];
+const R_IMPORT: &[VRule] = &[
+    vr("content", "Nội dung tệp", true, VK::Str(4 * 1024 * 1024, VP::None, false)),
+    vr("file_name", "file_name", false, VK::Str(255, VP::None, true)),
+    vr("dry_run", "dry_run", false, VK::Bool),
+];
+const R_TS_LOCK: &[VRule] = &[
+    vr("month", "Tháng", true, VK::Str(0, VP::Month, true)),
+    vr("note", "note", false, VK::Str(2000, VP::None, true)),
+];
+const R_TS_APPROVE: &[VRule] = &[
+    vr("month", "Tháng", true, VK::Str(0, VP::Month, true)),
+    vr("note", "note", false, VK::Str(2000, VP::None, true)),
+    vr("department_ids", "department_ids", false, VK::ArrayInt),
+];
+const R_TS_REJECT: &[VRule] = &[
+    vr("month", "Tháng", true, VK::Str(0, VP::Month, true)),
+    vr("reason", "Lý do trả lại", true, VK::Str(2000, VP::None, true)),
+];
+const R_TS_UNLOCK: &[VRule] = &[
+    vr("month", "Tháng", true, VK::Str(0, VP::Month, true)),
+    vr("reason", "Lý do mở lại", true, VK::Str(2000, VP::None, true)),
+];
+
+fn num_val(v: &Value) -> Option<f64> {
+    match v {
+        Value::Number(n) => n.as_f64(),
+        Value::Bool(b) => Some(*b as i64 as f64),
+        Value::String(s) => {
+            let t = s.trim();
+            if t.is_empty() {
+                Some(0.0)
+            } else {
+                t.parse().ok()
+            }
+        }
+        _ => None,
+    }
+    .filter(|x: &f64| x.is_finite())
+}
+
+/// 400 kèm `details` (map field→message) như `badRequest(msg, errors)` của Node.
+fn vd_err(first: &str, details: &[(&'static str, String)]) -> Response {
+    let map: Map<String, Value> = details.iter().map(|(k, v)| ((*k).to_string(), json!(v))).collect();
+    (StatusCode::BAD_REQUEST, Json(json!({ "error": first, "details": Value::Object(map) }))).into_response()
+}
+
+fn validate(body: &Value, rules: &[VRule], partial: bool) -> Result<(), Response> {
+    let mut errs: Vec<(&'static str, String)> = vec![];
+    for r in rules {
+        let Some(v0) = body.get(r.key) else {
+            if !partial && r.req {
+                errs.push((r.key, format!("{} là bắt buộc", r.label)));
+            }
+            continue;
+        };
+        let is_str = matches!(r.kind, VK::Str(..));
+        // Node: `v === '' && type !== 'string'` ⇒ null; null (hoặc rỗng-không-string) + required ⇒ lỗi.
+        let empty_non_str = matches!(v0, Value::String(s) if s.is_empty()) && !is_str;
+        if empty_non_str || v0.is_null() {
+            if r.req {
+                errs.push((r.key, format!("{} là bắt buộc", r.label)));
+            }
+            continue;
+        }
+        let v = v0;
+        match r.kind {
+            VK::Str(max, pat, trim) => {
+                let mut s = match v {
+                    Value::String(s) => s.clone(),
+                    other => other.to_string(),
+                };
+                if trim {
+                    s = s.trim().to_string();
+                }
+                if r.req && s.is_empty() {
+                    errs.push((r.key, format!("{} là bắt buộc", r.label)));
+                } else if max > 0 && s.chars().count() > max {
+                    errs.push((r.key, format!("{} tối đa {} ký tự", r.label, max)));
+                } else {
+                    let good = match pat {
+                        VP::None => true,
+                        VP::Hm => E::is_hm(&s),
+                        VP::Month => is_month_q(&s),
+                    };
+                    if !s.is_empty() && !good {
+                        errs.push((r.key, format!("{} không đúng định dạng", r.label)));
+                    }
+                }
+            }
+            VK::Int => match num_val(v) {
+                Some(n) if n.fract() == 0.0 => {}
+                _ => errs.push((r.key, format!("{} phải là số nguyên", r.label))),
+            },
+            VK::Bool => {}
+            VK::Date => {
+                let s: String = match v {
+                    Value::String(s) => s.chars().take(10).collect(),
+                    other => other.to_string().chars().take(10).collect(),
+                };
+                if !E::is_date(&s) {
+                    errs.push((r.key, format!("{} không phải ngày hợp lệ", r.label)));
+                }
+            }
+            VK::Enum(vals) => {
+                if !v.as_str().is_some_and(|s| vals.contains(&s)) {
+                    errs.push((r.key, format!("{} không hợp lệ", r.label)));
+                }
+            }
+            VK::ArrayInt => {
+                if !v.is_array() {
+                    errs.push((r.key, format!("{} phải là danh sách", r.label)));
+                }
+            }
+        }
+    }
+    if let Some((_, first)) = errs.first() {
+        return Err(vd_err(first, &errs));
+    }
+    Ok(())
+}
+
 fn ctx_ip(h: &HeaderMap) -> String {
     let raw = h.get("x-forwarded-for").and_then(|v| v.to_str().ok()).and_then(|v| v.split(',').next()).map(str::trim).filter(|s| !s.is_empty())
         .or_else(|| h.get("x-real-ip").and_then(|v| v.to_str().ok()).map(str::trim))
@@ -289,6 +480,7 @@ async fn corr_detail(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(i
 
 async fn corr_create(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
+    validate(&b, R_CORR, false)?;
     let date = vdate(&b, "date", "Ngày", true)?.unwrap_or_default();
     let kind = vstr(&b, "kind", "Loại đề xuất", true, 0, true)?.unwrap_or_default();
     if label_of(CORR_KINDS, &kind).is_empty() {
@@ -357,7 +549,9 @@ async fn corr_approve(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(
     if !decide(&c, &u) {
         return fb(&not_decider_msg(&c, "Đề xuất"));
     }
-    let note = vstr(&body_of(body), "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
+    let b = body_of(body);
+    validate(&b, R_NOTE, false)?;
+    let note = vstr(&b, "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
     let date = vs(&c, "date");
     s.assert_open(&date, "duyệt đề xuất chấm công").await?;
     let t = now_ts();
@@ -376,7 +570,9 @@ async fn corr_reject(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(i
     if !decide(&c, &u) {
         return fb(&not_decider_msg(&c, "Đề xuất"));
     }
-    let reason = vstr(&body_of(body), "reason", "Lý do không duyệt", true, 2000, true)?.unwrap_or_default();
+    let b = body_of(body);
+    validate(&b, R_REASON_REJECT, false)?;
+    let reason = vstr(&b, "reason", "Lý do không duyệt", true, 2000, true)?.unwrap_or_default();
     let date = vs(&c, "date");
     let t = now_ts();
     s.update("att_corrections", id, vec![("status", ps("rejected")), ("decided_by", P::I(u.id)), ("decided_at", ps(&t)), ("decision_note", ps(&reason)), ("updated_at", ps(&t))]).await?;
@@ -473,8 +669,19 @@ async fn ot_plan(s: &Svc, u: &User, uid_in: Option<i64>, date: &str, start: &str
     Ok(Plan { uid, hours, policy, choice, compute, day_type: cal.day_type(date), w })
 }
 
+/// Node (node:sqlite) emit cột REAL số nguyên không có `.0` (vd `2` thay `2.0`); sqlx đọc REAL → f64 → `2.0`.
+/// Chuẩn hóa các cột REAL echo nguyên từ hàng để khớp JSON của Node.
+fn norm_ot_reals(m: &mut Value) {
+    for k in ["hours", "night_hours", "actual_hours", "comp_hours"] {
+        if let Some(f) = m.get(k).and_then(Value::as_f64) {
+            m[k] = nv(f);
+        }
+    }
+}
+
 async fn ot_out(s: &Svc, o: &Value, user: Option<&User>) -> Value {
     let mut m = o.clone();
+    norm_ot_reals(&mut m);
     m["warnings"] = parse_json(o["warnings"].as_str(), json!([]));
     m["actual_check"] = parse_json(o["actual_check"].as_str(), Value::Null);
     m["compute"] = s.ot_compute(o, None).await;
@@ -574,6 +781,7 @@ async fn ot_list(Extension(s): Extension<Svc>, State(st): State<crate::AppState>
     let mut out = vec![];
     for o in rows {
         let mut m = o.clone();
+        norm_ot_reals(&mut m);
         m["warnings"] = parse_json(o["warnings"].as_str(), json!([]));
         if let Value::Object(mm) = &mut m {
             mm.remove("actual_check");
@@ -619,6 +827,7 @@ async fn ot_list(Extension(s): Extension<Svc>, State(st): State<crate::AppState>
 
 async fn ot_preview(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Query(q): Q) -> Out {
     let b = Value::Object(q.iter().map(|(k, v)| (k.clone(), json!(v))).collect());
+    validate(&b, R_OT_PREVIEW, false)?;
     let date = vdate(&b, "date", "Ngày làm thêm", true)?.unwrap_or_default();
     let start = vhm(&b, "start_time", "Từ giờ", true)?.unwrap_or_default();
     let end = vhm(&b, "end_time", "Đến giờ", true)?.unwrap_or_default();
@@ -661,6 +870,7 @@ async fn ot_detail(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
 
 async fn ot_create(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
+    validate(&b, R_OT, false)?;
     let uid_in = b.get("user_id").and_then(|x| x.as_i64().or_else(|| x.as_str().and_then(|v| v.parse().ok()))).filter(|x| *x != 0);
     let date = vdate(&b, "date", "Ngày làm thêm", true)?.unwrap_or_default();
     let start = vhm(&b, "start_time", "Từ giờ", true)?.unwrap_or_default();
@@ -708,7 +918,9 @@ async fn ot_approve(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id
     if !decide(&o, &u) {
         return fb(&not_decider_msg(&o, "Đăng ký"));
     }
-    let note = vstr(&body_of(body), "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
+    let b = body_of(body);
+    validate(&b, R_NOTE, false)?;
+    let note = vstr(&b, "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
     let date = vs(&o, "date");
     s.assert_open(&date, "duyệt làm thêm giờ").await?;
     let w = s.ot_warnings(vi(&o, "user_id"), &date, fnum(&o, "hours"), id).await;
@@ -738,7 +950,9 @@ async fn ot_reject(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     if !decide(&o, &u) {
         return fb(&not_decider_msg(&o, "Đăng ký"));
     }
-    let reason = vstr(&body_of(body), "reason", "Lý do không duyệt", true, 2000, true)?.unwrap_or_default();
+    let b = body_of(body);
+    validate(&b, R_REASON_REJECT, false)?;
+    let reason = vstr(&b, "reason", "Lý do không duyệt", true, 2000, true)?.unwrap_or_default();
     let date = vs(&o, "date");
     let t = now_ts();
     s.update("att_overtime", id, vec![("status", ps("rejected")), ("decided_by", P::I(u.id)), ("decided_at", ps(&t)), ("decision_note", ps(&reason)), ("updated_at", ps(&t))]).await?;
@@ -770,7 +984,9 @@ async fn ot_revoke(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     if vs(&o, "status") != "approved" {
         return bd("Chỉ thu hồi được đăng ký đã duyệt");
     }
-    let reason = vstr(&body_of(body), "reason", "Lý do thu hồi", true, 2000, true)?.unwrap_or_default();
+    let b = body_of(body);
+    validate(&b, R_REASON_REVOKE, false)?;
+    let reason = vstr(&b, "reason", "Lý do thu hồi", true, 2000, true)?.unwrap_or_default();
     let date = vs(&o, "date");
     s.assert_open(&date, "thu hồi làm thêm giờ").await?;
     s.update("att_overtime", id, vec![("status", ps("cancelled")), ("revoked_reason", ps(&reason)), ("updated_at", ps(&now_ts()))]).await?;
@@ -803,6 +1019,7 @@ async fn ot_actual(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     }
     s.assert_open(&date, "khai giờ làm thêm thực tế").await?;
     let b = body_of(body);
+    validate(&b, R_OT_ACTUAL, false)?;
     let st = vhm(&b, "start_time", "Giờ bắt đầu thực tế", true)?.unwrap_or_default();
     let en = vhm(&b, "end_time", "Giờ kết thúc thực tế", true)?.unwrap_or_default();
     let note = vstr(&b, "note", "Ghi chú", false, 1000, true)?.filter(|x| !x.is_empty());
@@ -843,6 +1060,7 @@ async fn ot_confirm_actual(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, 
     }
     s.assert_open(&date, "xác nhận giờ làm thêm thực tế").await?;
     let b = body_of(body);
+    validate(&b, R_OT_CONFIRM, false)?;
     let d_st = vhm(&b, "start_time", "Giờ bắt đầu thực tế", false)?;
     let d_en = vhm(&b, "end_time", "Giờ kết thúc thực tế", false)?;
     let note = vstr(&b, "note", "Ghi chú", false, 1000, true)?.filter(|x| !x.is_empty());
@@ -880,6 +1098,7 @@ fn csv_delim(text: &str) -> String {
 async fn import_csv(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     Svc::need_manage(&u)?;
+    validate(&b, R_IMPORT, false)?;
     let content = vstr(&b, "content", "Nội dung tệp", true, 4 * 1024 * 1024, false)?.unwrap_or_default();
     let file_name = vstr(&b, "file_name", "Tên tệp", false, 255, true)?.filter(|x| !x.is_empty());
     let dry_run = matches!(b.get("dry_run"), Some(Value::Bool(true))) || matches!(b.get("dry_run"), Some(Value::Number(n)) if n.as_i64() == Some(1))
@@ -1038,7 +1257,9 @@ async fn punch_delete(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(
     Svc::need_manage(&u)?;
     let id = pid(&id)?;
     let Some(p) = one(&s.db, "SELECT * FROM att_punches WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await else { return nfd("Không tìm thấy lần chấm công") };
-    let reason = vstr(&body_of(body), "reason", "Lý do xóa", true, 500, true)?.unwrap_or_default();
+    let b = body_of(body);
+    validate(&b, R_PUNCH_DEL, false)?;
+    let reason = vstr(&b, "reason", "Lý do xóa", true, 500, true)?.unwrap_or_default();
     let ts = vs(&p, "ts");
     s.assert_open(&ts[..10.min(ts.len())], "xóa dữ liệu chấm công").await?;
     let old = vs(&p, "note");
@@ -1227,6 +1448,7 @@ async fn ts_get(Extension(s): Extension<Svc>, State(st): State<crate::AppState>,
 async fn ts_lock(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     Svc::need_manage(&u)?;
+    validate(&b, R_TS_LOCK, false)?;
     let month = vmonth(&b)?;
     let note = vstr(&b, "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
     let sh = s.sheet_of(&month).await;
@@ -1280,6 +1502,7 @@ async fn ts_approvals(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Query
 /// Duyệt bảng công theo cấp hiện tại; cấp trưởng phòng duyệt theo từng phòng; duyệt xong cấp cuối → “Đã duyệt”.
 async fn ts_approve(Extension(s): Extension<Svc>, State(st_app): State<crate::AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
+    validate(&b, R_TS_APPROVE, false)?;
     let month = vmonth(&b)?;
     let note = vstr(&b, "note", "Ghi chú", false, 2000, true)?.filter(|x| !x.is_empty());
     let dept_ids = vint_ids(&b, "department_ids");
@@ -1340,6 +1563,7 @@ async fn ts_approve(Extension(s): Extension<Svc>, State(st_app): State<crate::Ap
 /// Người duyệt ở cấp hiện tại trả lại bảng công (mở lại để điều chỉnh); các cấp đã duyệt bị hủy.
 async fn ts_reject(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
+    validate(&b, R_TS_REJECT, false)?;
     let month = vmonth(&b)?;
     let reason = vstr(&b, "reason", "Lý do trả lại", true, 2000, true)?.unwrap_or_default();
     let Some(sh) = s.sheet_of(&month).await.filter(|x| vs(x, "status") == "locked") else { return bd("Bảng công không ở trạng thái chờ duyệt") };
@@ -1363,6 +1587,7 @@ async fn ts_reject(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: Heade
 async fn ts_unlock(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     Svc::need_manage(&u)?;
+    validate(&b, R_TS_UNLOCK, false)?;
     let month = vmonth(&b)?;
     let reason = vstr(&b, "reason", "Lý do mở lại", true, 2000, true)?.unwrap_or_default();
     let Some(sh) = s.sheet_of(&month).await.filter(|x| vs(x, "status") != "open") else { return bd("Bảng công tháng này chưa chốt") };

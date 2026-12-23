@@ -1,0 +1,61 @@
+{"method":"GET","path":"/api/attendance/meta","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/counts","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/today","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/shifts","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/settings","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/groups","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/corrections","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/corrections?scope=mine","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/corrections?scope=approve","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/corrections?scope=all","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/corrections?status=pending&month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/corrections/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/corrections/900001","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/attendance/corrections","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/corrections","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"date\":\"2026-12-15\",\"kind\":\"khong_ton_tai\",\"reason\":\"x\"}"}
+{"method":"POST","path":"/api/attendance/corrections","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"date\":\"2099-01-01\",\"kind\":\"forgot\",\"check_in\":\"08:00\",\"reason\":\"tuong lai\"}"}
+{"method":"POST","path":"/api/attendance/corrections/999999/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"note\":\"ok\"}"}
+{"method":"POST","path":"/api/attendance/corrections/999999/reject","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\":\"khong\"}"}
+{"method":"POST","path":"/api/attendance/corrections/999999/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/corrections/900002/reject","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/corrections/900001/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"note\":\"Da kiem tra, duyet\"}"}
+{"method":"POST","path":"/api/attendance/corrections/900002/reject","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\":\"Khong du can cu\"}"}
+{"method":"GET","path":"/api/attendance/overtime","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime?scope=approve&actual=declared","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime?actual=none","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime?status=pending&month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime/preview?date=2026-12-20&start_time=18:00&end_time=20:30","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime/preview","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime/preview?date=2026-12-20&start_time=25:99&end_time=20:30","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/overtime/900001","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/attendance/overtime","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/overtime","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"date\":\"2026-12-20\",\"start_time\":\"18:00\",\"end_time\":\"18:00\",\"reason\":\"x\"}"}
+{"method":"POST","path":"/api/attendance/overtime/999999/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/overtime/999999/reject","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\":\"x\"}"}
+{"method":"POST","path":"/api/attendance/overtime/999999/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/overtime/999999/revoke","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\":\"x\"}"}
+{"method":"POST","path":"/api/attendance/overtime/999999/actual","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"start_time\":\"18:00\",\"end_time\":\"20:00\"}"}
+{"method":"POST","path":"/api/attendance/overtime/999999/confirm-actual","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/overtime/900001/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"note\":\"Duyet lam them\"}"}
+{"method":"GET","path":"/api/attendance/imports","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/attendance/import","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/import","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"content\":\"\"}"}
+{"method":"POST","path":"/api/attendance/import","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"content\":\"admin,2026-12-20 08:00:00,in\\nadmin,2026-12-20 17:05:00,out\",\"file_name\":\"test.csv\",\"dry_run\":true}"}
+{"method":"GET","path":"/api/attendance/punches","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/punches?user_id=1&from=2026-12-01&to=2026-12-23","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/punches?source=web","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"DELETE","path":"/api/attendance/punches/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\":\"xoa thu\"}"}
+{"method":"DELETE","path":"/api/attendance/punches/900001","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\":\"Trung lap, xoa\"}"}
+{"method":"GET","path":"/api/attendance/my","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/my?month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/my?user_id=6&month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/my?user_id=2&month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/violations?month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/violations?from=2026-12-01&to=2026-12-23","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/timesheet?month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/attendance/timesheet/approvals?month=2026-12","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/attendance/timesheet/lock","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/timesheet/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/timesheet/reject","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/attendance/timesheet/unlock","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
