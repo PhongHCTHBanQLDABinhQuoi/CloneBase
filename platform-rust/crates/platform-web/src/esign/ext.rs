@@ -695,18 +695,22 @@ fn result_label(s: &Value) -> String {
 }
 pub(super) async fn record(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>) -> Out {
     need_use(&u)?;
-    let d = load_doc(&svc, &u, id).await?;
+    ok(record_info(&svc, &u, &core, &h, id).await?)
+}
+/// Dựng dữ liệu biên bản ký (JSON) — dùng cho cả route JSON (`/record`) lẫn PDF (`/record.pdf`).
+pub(super) async fn record_info(svc: &EsignService, u: &User, core: &Core, h: &HeaderMap, id: i64) -> Result<Value, Response> {
+    let d = load_doc(svc, u, id).await?;
     let p = [P::I(id)];
     let rows = qa(&svc.db, "SELECT s.*, u.full_name, u.title AS user_title FROM esign_signers s JOIN users u ON u.id = s.user_id WHERE s.doc_id = ? ORDER BY s.step, s.id", &p).await.map_err(server_err)?;
     let versions = qa(&svc.db, "SELECT v.*, u.full_name AS user_name, s.role FROM esign_versions v LEFT JOIN users u ON u.id = v.user_id LEFT JOIN esign_signers s ON s.id = v.signer_id WHERE v.doc_id = ? ORDER BY v.version", &p).await.map_err(server_err)?;
     let events = qa(&svc.db, "SELECT h.*, u.full_name AS user_name FROM esign_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.doc_id = ? ORDER BY h.id", &p).await.map_err(server_err)?;
     let creator = q1(&svc.db, "SELECT full_name, title FROM users WHERE id = ?", &[P::I(i_of(&d, "created_by"))]).await.map_err(server_err)?.unwrap_or_default();
-    let sla = Sla::load(&svc).await;
+    let sla = Sla::load(svc).await;
     let n = now_str();
     let source = match opt_s(&d, "source_type") {
         Some(t) => {
             let sid = i_of(&d, "source_id");
-            let title = if core.entities.can_view(&u, &t, sid).await { source_title(&svc, &t, sid).await } else { None };
+            let title = if core.entities.can_view(u, &t, sid).await { source_title(svc, &t, sid).await } else { None };
             format!("{} #{sid}{}", lbl(&SOURCE_TYPES_ALL, &t), title.map(|x| format!(" – {x}")).unwrap_or_default())
         }
         None => "Ký điện tử (tải lên trực tiếp)".into(),
@@ -715,7 +719,7 @@ pub(super) async fn record(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     for k in ["replaces_id", "replaced_by_id"] {
         let x = svc.doc(i_of(&d, k)).await.map_err(server_err)?;
         links.push(match x {
-            Some(x) if svc.can_view(&u, &x).await => Some(format!("{} – {}", s_of(&x, "code"), s_of(&x, "title"))),
+            Some(x) if svc.can_view(u, &x).await => Some(format!("{} – {}", s_of(&x, "code"), s_of(&x, "title"))),
             Some(x) => Some(s_of(&x, "code")),
             None => None,
         });
@@ -741,18 +745,32 @@ pub(super) async fn record(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     }).collect();
     let events: Vec<Value> = events.iter().map(|x| json!({"time": fmt_full(&s_of(x, "created_at")), "user": s_of(x, "user_name"), "text": x["text"], "ip": x["ip"]})).collect();
     let (name, title) = (s_of(&creator, "full_name"), s_of(&creator, "title"));
-    ok(json!({
-        "orgParent": setting_str(&svc, "org.parent", "Ủy ban nhân dân phường Bình Quới").await,
-        "orgName": setting_str(&svc, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
+    Ok(json!({
+        "orgParent": setting_str(svc, "org.parent", "Ủy ban nhân dân phường Bình Quới").await,
+        "orgName": setting_str(svc, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
         "code": d["code"], "title": d["title"], "status": lbl(&STATUS, &s_of(&d, "status")), "status_code": d["status"],
         "creator": if title.is_empty() { name } else { format!("{name} – {title}") },
         "createdAt": fmt_full(&s_of(&d, "created_at")), "completedAt": fmt_full(&s_of(&d, "completed_at")),
         "signOrder": if s_of(&d, "sign_order") == "parallel" { "Song song" } else { "Tuần tự" }, "source": source,
         "replaces": links[0], "replacedBy": links[1], "provider": "Chữ ký điện tử nội bộ",
-        "number_text": d["number_text"], "number_date": d["number_date"], "sla_hours": jnum(sla_hours_of(&svc, &d).await),
-        "verifyUrl": verify_url(&svc, &h, &d).await, "steps": steps, "versions": versions, "events": events,
-        "generatedAt": fmt_full(&n), "generatedBy": svc.name_of(u.id).await, "disclaimer": disclaimer(&svc).await,
+        "number_text": d["number_text"], "number_date": d["number_date"], "sla_hours": jnum(sla_hours_of(svc, &d).await),
+        "verifyUrl": verify_url(svc, h, &d).await, "steps": steps, "versions": versions, "events": events,
+        "generatedAt": fmt_full(&n), "generatedBy": svc.name_of(u.id).await, "disclaimer": disclaimer(svc).await,
     }))
+}
+/// `GET /api/esign/{id}/record.pdf` — biên bản ký PDF (port buildRecord). Kiểm quyền qua `record_info`.
+pub(super) async fn record_pdf(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>) -> Result<Response, Response> {
+    need_use(&u)?;
+    let info = record_info(&svc, &u, &core, &h, id).await?;
+    let font_path = setting_str(&svc, "esign.font_path", "").await;
+    let mut fonts = crate::esign::pdf::Fonts::resolve(&font_path);
+    let bytes = crate::esign::pdf::build_record(&info, &mut fonts).map_err(|e| { tracing::error!("esign: dựng biên bản PDF: {e}"); server_err_io() })?;
+    let code = s_of(&info, "code");
+    svc.audit(u.id, "esign.record", Some(id), &format!("Tải biên bản ký {code} (sha256 {})", &sha256_hex(&bytes)[..16])).await;
+    let name = format!("bien-ban-ky-{code}.pdf");
+    Ok(([(axum::http::header::CONTENT_TYPE, "application/pdf".to_string()),
+        (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{name}")),
+        (axum::http::header::CACHE_CONTROL, "no-store".to_string())], bytes).into_response())
 }
 /// Tên mục nguồn (chỉ gọi SAU khi đã kiểm quyền xem per-object).
 pub(super) async fn source_title(svc: &EsignService, kind: &str, id: i64) -> Option<String> {

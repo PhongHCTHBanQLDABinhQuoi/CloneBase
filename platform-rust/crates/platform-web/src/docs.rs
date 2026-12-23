@@ -29,6 +29,7 @@ pub mod internal;
 pub mod numbers;
 mod reports;
 mod outgoing;
+mod secure; // WAVE 8.4C: xem/tải văn bản mật có dấu chìm (dùng engine PDF esign::pdf)
 #[cfg(test)]
 mod tests;
 
@@ -674,4 +675,5 @@ pub fn routes() -> Router<AppState> {
         .merge(print::routes())
         .merge(import::routes())
         .merge(send::routes())
+        .merge(secure::routes())
 }
