@@ -9,7 +9,9 @@
 //! Bảng `ct_*` do migration `0029_citizen.sql` (đúng DDL Node, SQLite chung).
 
 pub mod consts;
+mod files;
 mod petition;
+mod public;
 mod receptions;
 mod report;
 mod rest;
@@ -21,6 +23,7 @@ use crate::tables_svc::{all, insert_id, one, run, vi, vs, R, P};
 use async_trait::async_trait;
 use axum::extract::Request;
 use axum::http::StatusCode;
+use axum::extract::DefaultBodyLimit;
 use axum::middleware::{from_fn, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -1037,7 +1040,7 @@ async fn gate(Extension(CitizenService { db }): Svc, req: Request, next: Next) -
 
 pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
     let px = rest::proxy_any;
-    Router::new()
+    let gated = Router::new()
         .route("/api/citizen/meta", get(rest::meta))
         .route("/api/citizen/overview", get(rest::overview))
         .route("/api/citizen/projects", get(rest::projects))
@@ -1051,7 +1054,7 @@ pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
         .route("/api/citizen/receptions/export", get(px))
         .route("/api/citizen/receptions/{rid}", get(receptions::detail).put(receptions::update).delete(receptions::remove))
         .route("/api/citizen/receptions/{rid}/petition", post(receptions::to_petition))
-        .route("/api/citizen/receptions/{rid}/files", post(px))
+        .route("/api/citizen/receptions/{rid}/files", post(files::upload_receptions).layer(DefaultBodyLimit::max(files::body_limit())))
         // sổ đơn thư
         .route("/api/citizen/petitions", get(petition::list).post(petition::create))
         .route("/api/citizen/petitions/export", get(px))
@@ -1062,7 +1065,7 @@ pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
         .route("/api/citizen/petitions/{id}/followups", post(petition::add_followup))
         .route("/api/citizen/petitions/{id}/deliveries", post(petition::add_delivery))
         .route("/api/citizen/petitions/{id}/workflow", post(petition::workflow))
-        .route("/api/citizen/petitions/{id}/files", post(px))
+        .route("/api/citizen/petitions/{id}/files", post(files::upload_petitions).layer(DefaultBodyLimit::max(files::body_limit())))
         .route("/api/citizen/petitions/{id}/docdata/{kind}", get(px))
         .route("/api/citizen/petitions/{id}/docx/{kind}", get(px))
         .route("/api/citizen/deliveries/{did}", get(rest::nf).put(petition::upd_delivery).delete(petition::del_delivery))
@@ -1079,7 +1082,9 @@ pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
         .route("/api/citizen/reports", get(report::report))
         .route("/api/citizen/reports/export", get(px))
         .route_layer(from_fn(gate))
-        .layer(Extension(svc))
+        .layer(Extension(svc.clone()));
+    // Route công khai (tra cứu tình trạng đơn) — NGOÀI lớp `gate`, khớp Node mount `/api/public/citizen`.
+    gated.merge(public::public_routes(svc))
 }
 #[cfg(test)]
 mod tests {
