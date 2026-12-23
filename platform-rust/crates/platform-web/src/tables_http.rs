@@ -1,6 +1,8 @@
-//! tables — routes `/api/tables/*` (bảng, thành viên, cột, bản ghi, nhập, chế độ xem, biểu mẫu công khai — phần quản lý).
-//! Còn ở Node: `PUT /settings` và biểu mẫu công khai (`/api/public/tables/...`) — đi cặp với nhau vì Node giữ
-//! bộ nhớ đệm `settings`, ghi từ Rust thì trang biểu mẫu (Node phục vụ) không thấy thay đổi.
+//! tables — routes `/api/tables/*` (bảng, thành viên, cột, bản ghi, nhập, chế độ xem, biểu mẫu công khai).
+//! Biểu mẫu công khai (`GET`/`POST /api/public/tables/forms/{token}`) đã port native (WAVE 8.4 Phase C) —
+//! đọc trực tiếp `settings` từ SQLite dùng chung (public_forms_enabled, form_secret, giới hạn tần suất, org.name),
+//! không phụ thuộc bộ nhớ đệm settings của Node; xử lý multipart thủ công (axum chưa bật feature `multipart`).
+//! Còn ở Node: `PUT /api/tables/settings` (proxy) và trang tĩnh `/form.html` do Node phục vụ.
 //! Mở rộng so với Node: chế độ xem lịch/thư viện ảnh và giới hạn người thấy chế độ xem dùng chung.
 
 use crate::assets_http::{collect, verr, F, T, V};
@@ -48,6 +50,11 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/tables/{id}/forms", get(forms_list).post(form_create))
         .route("/api/tables/{id}/forms/{fid}", put(form_update).delete(form_delete))
         .route("/api/tables/{id}/forms/{fid}/token", post(form_token))
+        // Biểu mẫu công khai (không đăng nhập) — khớp Node `/api/public/tables/forms/:token`.
+        .route(
+            "/api/public/tables/forms/{token}",
+            get(public_form_get).post(public_form_post).layer(axum::extract::DefaultBodyLimit::max(PF_MAX_FILE * PF_MAX_FILES_TOTAL + 2 * 1024 * 1024)),
+        )
         .layer(Extension(TblDb(db)))
 }
 
@@ -1453,4 +1460,596 @@ async fn form_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, 
     run(&db, "UPDATE tbl_forms SET deleted_at = ?, enabled = 0 WHERE id = ?", &[P::S(now_ts()), P::I(fid)]).await?;
     audit(&db, u.id, "tables.form.delete", "tables_table", Some(id), &format!("Xóa biểu mẫu công khai \"{}\"", vs(&f, "name")), None).await;
     ok(json!({ "ok": true }))
+}
+
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+// BIỂU MẪU CÔNG KHAI — /api/public/tables/forms/{token}  (khớp server/modules/tables/publicforms.js)
+//   GET  cấu hình biểu mẫu (chỉ các trường được chọn, KHÔNG trả dữ liệu bảng); POST nộp phản hồi (multipart).
+//   Bảo vệ: toàn hệ thống mặc định TẮT (settings 'tables.public_forms_enabled'); mã bí mật; giới hạn tần suất;
+//   ô bẫy chống bot + chữ ký thời điểm mở (gửi quá nhanh/quá lâu bị từ chối); kiểm tệp (đuôi + nội dung thật).
+// ══════════════════════════════════════════════════════════════════════════════════════════════
+use axum::body::Bytes;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use base64::Engine as _;
+use std::sync::{Mutex, OnceLock};
+
+const PF_MAX_FILE: usize = 5 * 1024 * 1024;
+const PF_MAX_FILES_TOTAL: usize = 5;
+const PF_FORM_NF: &str = "Biểu mẫu không tồn tại hoặc đã ngừng nhận phản hồi";
+const PF_ORG_DEFAULT: &str = "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới";
+const PF_ALLOWED_EXT: &[&str] = &[
+    ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".txt", ".csv", ".zip", ".rar", ".7z", ".dwg", ".dxf",
+];
+const PF_BLOCKED_EXT: &[&str] = &[
+    ".exe", ".bat", ".cmd", ".com", ".scr", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".mjs", ".wsf", ".wsh", ".msi", ".msp", ".msix", ".appx", ".dll", ".cpl", ".hta", ".jar", ".lnk", ".reg",
+    ".sh", ".php", ".phtml", ".asp", ".aspx", ".jsp", ".html", ".htm", ".xhtml", ".svg", ".svgz", ".xml", ".mht", ".mhtml", ".pif", ".scf", ".url", ".iso", ".img", ".vhd", ".apk", ".chm", ".inf",
+    ".sys", ".docm", ".xlsm", ".pptm", ".dotm", ".xlam", ".py", ".pl", ".rb", ".gadget",
+];
+
+fn pf_err(code: StatusCode, msg: &str) -> Response {
+    crate::auth::err(code, msg)
+}
+fn pf_nf() -> Response {
+    pf_err(StatusCode::NOT_FOUND, PF_FORM_NF)
+}
+fn pf_bad(msg: &str) -> Response {
+    pf_err(StatusCode::BAD_REQUEST, msg)
+}
+fn pf_too_many() -> Response {
+    pf_err(StatusCode::TOO_MANY_REQUESTS, "Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau ít phút.")
+}
+fn pf_valid_token(t: &str) -> bool {
+    (20..=64).contains(&t.len()) && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+fn pf_ip(h: &HeaderMap) -> String {
+    let ip = h
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .map(|s| s.trim().to_string())
+        .unwrap_or_else(|| "unknown".into());
+    ip.chars().take(64).collect()
+}
+fn pf_n(v: Option<Value>, d: i64) -> i64 {
+    match v {
+        Some(Value::Number(n)) => n.as_i64().unwrap_or(d),
+        Some(Value::String(s)) => s.trim().parse().unwrap_or(d),
+        _ => d,
+    }
+}
+// Giới hạn tần suất trong bộ nhớ (một tiến trình) — khớp ctx.auth.limiter của Node đủ cho cổng.
+fn pf_hit(key: &str, max: i64, window_secs: i64) -> bool {
+    static L: OnceLock<Mutex<HashMap<String, (i64, i64)>>> = OnceLock::new();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    let mut m = L.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner());
+    if m.len() > 5000 {
+        m.retain(|_, v| v.1 > now);
+    }
+    let e = m.entry(key.to_string()).or_insert((0, now + window_secs));
+    if e.1 <= now {
+        *e = (0, now + window_secs);
+    }
+    e.0 += 1;
+    e.0 <= max
+}
+fn pf_now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+// HMAC-SHA256 → base64url (không đệm), lấy 32 ký tự đầu (khớp Node `.digest('base64url').slice(0, 32)`).
+fn pf_sign(secret: &[u8], token: &str, ts: i64) -> String {
+    use sha2::{Digest, Sha256};
+    let mut k = [0u8; 64];
+    if secret.len() > 64 {
+        k[..32].copy_from_slice(&Sha256::digest(secret));
+    } else {
+        k[..secret.len()].copy_from_slice(secret);
+    }
+    let msg = format!("{token}.{ts}");
+    let inner = Sha256::new().chain_update(k.map(|b| b ^ 0x36)).chain_update(msg.as_bytes()).finalize();
+    let out = Sha256::new().chain_update(k.map(|b| b ^ 0x5c)).chain_update(inner).finalize();
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(out).chars().take(32).collect()
+}
+async fn pf_secret(db: &SqlitePool) -> Vec<u8> {
+    if let Some(Value::String(s)) = setting(db, "form_secret").await {
+        if !s.is_empty() {
+            return s.into_bytes();
+        }
+    }
+    let mut b = [0u8; 32];
+    let _ = getrandom::fill(&mut b);
+    let hex: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    let _ = run(db, "INSERT INTO settings (key, value) VALUES ('tables.form_secret', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", &[P::S(json!(hex).to_string())]).await;
+    hex.into_bytes()
+}
+async fn pf_org_name(db: &SqlitePool) -> String {
+    match one(db, "SELECT value FROM settings WHERE key = 'org.name'", &[]).await.and_then(|r| r.get("value").and_then(|v| v.as_str()).map(String::from)) {
+        Some(s) => match serde_json::from_str::<Value>(&s) {
+            Ok(Value::String(x)) if !x.is_empty() => x,
+            Ok(Value::Null) => PF_ORG_DEFAULT.into(),
+            Ok(_) => if s.is_empty() { PF_ORG_DEFAULT.into() } else { s },
+            Err(_) => if s.is_empty() { PF_ORG_DEFAULT.into() } else { s },
+        },
+        None => PF_ORG_DEFAULT.into(),
+    }
+}
+
+// Trường biểu mẫu đã tải: cột + nhãn/bắt buộc/trợ giúp đã lưu (chỉ các cột thuộc PUBLIC_FORM_TYPES).
+struct PfField {
+    col: Col,
+    label: String,
+    required: bool,
+    help: String,
+}
+// Tải biểu mẫu theo mã công khai; trả 404 nếu tắt/không tồn tại/không có trường hợp lệ. Khớp loadForm() của Node.
+async fn pf_load(db: &SqlitePool, token: &str) -> R<(Value, Value, Vec<Col>, Vec<PfField>)> {
+    if !public_enabled(db).await {
+        return Err(pf_nf());
+    }
+    if !pf_valid_token(token) {
+        return Err(pf_nf());
+    }
+    let f = one(db, "SELECT * FROM tbl_forms WHERE token = ? AND deleted_at IS NULL", &[P::S(token.into())]).await.ok_or_else(pf_nf)?;
+    if vi(&f, "enabled") == 0 {
+        return Err(pf_nf());
+    }
+    let t = get_table(db, vi(&f, "table_id")).await.ok_or_else(pf_nf)?;
+    let cols = columns_of(db, vi(&t, "id")).await;
+    let stored = parse_json(f.get("fields").and_then(|x| x.as_str()), json!([]));
+    let mut fields = vec![];
+    for x in stored.as_array().cloned().unwrap_or_default() {
+        let Some(cid) = body_int(x.get("col_id")) else { continue };
+        let Some(col) = cols.iter().find(|c| c.id == cid) else { continue };
+        if !PUBLIC_FORM_TYPES.contains(&col.ty.as_str()) {
+            continue;
+        }
+        let label = x.get("label").and_then(|l| l.as_str()).filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| col.name.clone());
+        let required = x.get("required").map_or(false, |r| r.as_bool() == Some(true) || r.as_i64().map_or(false, |n| n != 0)) || col.required;
+        let help = x.get("help").and_then(|h| h.as_str()).filter(|s| !s.is_empty()).map(String::from).or_else(|| col.description.clone()).unwrap_or_default();
+        fields.push(PfField { col: col.clone(), label, required, help });
+    }
+    if fields.is_empty() {
+        return Err(pf_nf());
+    }
+    Ok((f, t, cols, fields))
+}
+
+async fn public_form_get(Extension(TblDb(db)): Db, h: HeaderMap, Path(token): Path<String>) -> Out {
+    if !pf_hit(&format!("tables.form.get:{}", pf_ip(&h)), 120, 10 * 60) {
+        return Err(pf_too_many());
+    }
+    let (f, _t, _cols, fields) = pf_load(&db, &token).await?;
+    let ts = pf_now_ms();
+    let org = pf_org_name(&db).await;
+    let out_fields: Vec<Value> = fields
+        .iter()
+        .map(|x| {
+            let c = &x.col;
+            let mut o = Map::new();
+            o.insert("name".into(), json!(format!("f{}", c.id)));
+            o.insert("label".into(), json!(x.label));
+            o.insert("type".into(), json!(c.ty));
+            o.insert("required".into(), json!(x.required));
+            o.insert("help".into(), json!(x.help));
+            match c.ty.as_str() {
+                "select" | "multiselect" => {
+                    o.insert("choices".into(), json!(c.choices().into_iter().map(|(l, _)| l).collect::<Vec<_>>()));
+                }
+                "date" => {
+                    o.insert("with_time".into(), json!(c.opt_b("with_time")));
+                }
+                "number" | "currency" => {
+                    o.insert("decimals".into(), json!(c.opt_i("decimals").unwrap_or(0)));
+                }
+                "file" => {
+                    let mx = c.opt_i("max_files").filter(|n| *n > 0).unwrap_or(3).min(PF_MAX_FILES_TOTAL as i64);
+                    o.insert("max_files".into(), json!(mx));
+                }
+                "text" => {
+                    o.insert("maxlength".into(), json!(1000));
+                }
+                "longtext" => {
+                    o.insert("maxlength".into(), json!(5000));
+                }
+                _ => {}
+            }
+            Value::Object(o)
+        })
+        .collect();
+    let secret = pf_secret(&db).await;
+    let body = json!({
+        "name": vs(&f, "name"),
+        "intro": f.get("intro").and_then(|x| x.as_str()).unwrap_or(""),
+        "org_name": org,
+        "fields": out_fields,
+        "ts": ts,
+        "sig": pf_sign(&secret, &vs(&f, "token"), ts),
+        "max_file_mb": PF_MAX_FILE / 1024 / 1024,
+        "accept": PF_ALLOWED_EXT.join(","),
+    });
+    let mut resp = Json(body).into_response();
+    resp.headers_mut().insert(axum::http::header::CACHE_CONTROL, "no-store".parse().unwrap());
+    Ok(resp)
+}
+
+// ── Multipart/form-data: phân tích thủ công (axum chưa bật feature `multipart`, không được sửa Cargo.toml) ──
+struct PfFile {
+    field: String,
+    filename: String,
+    mime: String,
+    data: Vec<u8>,
+}
+struct PfBody {
+    fields: Vec<(String, String)>,
+    files: Vec<PfFile>,
+}
+fn find_sub(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+    if needle.is_empty() || from >= hay.len() || needle.len() > hay.len() - from {
+        return None;
+    }
+    hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
+}
+fn pf_parse_multipart(ct: &str, body: &[u8]) -> Option<PfBody> {
+    let boundary = ct.split(';').find_map(|p| p.trim().strip_prefix("boundary=").map(|b| b.trim().trim_matches('"').to_string()))?;
+    if boundary.is_empty() {
+        return None;
+    }
+    let delim = format!("--{boundary}");
+    let delim = delim.as_bytes();
+    let mut crlf_delim = vec![b'\r', b'\n'];
+    crlf_delim.extend_from_slice(delim);
+    let mut out = PfBody { fields: vec![], files: vec![] };
+    let mut pos = find_sub(body, delim, 0)? + delim.len();
+    loop {
+        if body.get(pos..pos + 2) == Some(b"--") {
+            break;
+        }
+        if body.get(pos..pos + 2) == Some(b"\r\n") {
+            pos += 2;
+        } else {
+            return None;
+        }
+        let hdr_end = find_sub(body, b"\r\n\r\n", pos)?;
+        let headers = std::str::from_utf8(&body[pos..hdr_end]).ok()?;
+        let start = hdr_end + 4;
+        let next = find_sub(body, &crlf_delim, start)?;
+        let content = &body[start..next];
+        let (mut name, mut filename, mut mime) = (String::new(), None::<String>, "application/octet-stream".to_string());
+        for line in headers.split("\r\n") {
+            let lower = line.to_ascii_lowercase();
+            if lower.starts_with("content-disposition:") {
+                for part in line.split(';').skip(1) {
+                    let part = part.trim();
+                    if let Some(v) = part.strip_prefix("name=") {
+                        name = v.trim().trim_matches('"').to_string();
+                    } else if let Some(v) = part.strip_prefix("filename=") {
+                        filename = Some(v.trim().trim_matches('"').to_string());
+                    }
+                }
+            } else if let Some(idx) = lower.strip_prefix("content-type:") {
+                let _ = idx;
+                mime = line[line.find(':').map(|i| i + 1).unwrap_or(0)..].trim().to_string();
+            }
+        }
+        match filename {
+            Some(fname) if !fname.is_empty() => out.files.push(PfFile { field: name, filename: fname, mime, data: content.to_vec() }),
+            _ => out.fields.push((name, String::from_utf8_lossy(content).into_owned())),
+        }
+        pos = next + crlf_delim.len();
+    }
+    Some(out)
+}
+
+// Kiểm tệp (đuôi + nội dung thật) — khớp checkFile() của Node. Trả tên đã làm sạch.
+fn pf_check_file(fl: &PfFile) -> R<String> {
+    let mut name: String = fl.filename.chars().map(|c| if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || (c as u32) <= 0x1f { '_' } else { c }).collect();
+    name = name.trim().chars().take(200).collect();
+    if name.is_empty() {
+        name = "tep".into();
+    }
+    let lower = name.to_lowercase();
+    let ext = lower.rfind('.').map(|i| lower[i..].to_string()).filter(|e| e.len() > 1).unwrap_or_default();
+    if ext.is_empty() || PF_BLOCKED_EXT.contains(&ext.as_str()) || !PF_ALLOWED_EXT.contains(&ext.as_str()) {
+        return Err(pf_bad(&format!("Không nhận tệp có đuôi {}. Chấp nhận: {}", if ext.is_empty() { "(không có đuôi)".into() } else { ext }, PF_ALLOWED_EXT.join(", "))));
+    }
+    // Tên kép kiểu "a.exe.pdf": chặn nếu phần giữa là đuôi nguy hiểm.
+    let parts: Vec<&str> = lower.split('.').collect();
+    if parts.len() > 2 {
+        for inner in &parts[1..parts.len() - 1] {
+            if PF_BLOCKED_EXT.contains(&format!(".{inner}").as_str()) {
+                return Err(pf_bad("Tên tệp chứa đuôi không được phép"));
+            }
+        }
+    }
+    let head = &fl.data[..fl.data.len().min(64)];
+    let magic_bad: [&[u8]; 4] = [b"MZ", &[0x7f, 0x45, 0x4c, 0x46], b"#!", b"<?php"];
+    if magic_bad.iter().any(|m| head.starts_with(m)) {
+        return Err(pf_bad("Tệp có nội dung chương trình chạy được, không được phép tải lên"));
+    }
+    let head_str: String = head.iter().map(|&b| b as char).collect::<String>().to_lowercase();
+    let head_trim = head_str.trim_start();
+    if ["<html", "<!doctype", "<script", "<svg"].iter().any(|p| head_trim.starts_with(p)) {
+        return Err(pf_bad("Tệp có nội dung trang web, không được phép tải lên"));
+    }
+    if [".jpg", ".jpeg", ".png", ".webp"].contains(&ext.as_str()) && pf_sniff_image(&fl.data).is_none() {
+        return Err(pf_bad(&format!("Tệp {name} không phải ảnh hợp lệ")));
+    }
+    if ext == ".pdf" {
+        let probe: String = fl.data[..fl.data.len().min(1024)].iter().map(|&b| b as char).collect();
+        if !probe.contains("%PDF") {
+            return Err(pf_bad(&format!("Tệp {name} không phải PDF hợp lệ")));
+        }
+    }
+    Ok(name)
+}
+fn pf_sniff_image(b: &[u8]) -> Option<&'static str> {
+    if b.len() < 12 {
+        return None;
+    }
+    if b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff {
+        return Some("jpg");
+    }
+    if b[..8] == [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] {
+        return Some("png");
+    }
+    if &b[0..4] == b"RIFF" && &b[8..12] == b"WEBP" {
+        return Some("webp");
+    }
+    None
+}
+async fn pf_store_file(db: &SqlitePool, fl: &PfFile, name: &str, rid: i64) -> R<i64> {
+    use sha2::{Digest, Sha256};
+    let base = std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string());
+    let now = now_ts();
+    let (y, m) = (now.get(0..4).unwrap_or("0000").to_string(), now.get(5..7).unwrap_or("00").to_string());
+    let dir = std::path::Path::new(&base).join(&y).join(&m);
+    std::fs::create_dir_all(&dir).map_err(|e| {
+        tracing::error!("tables/form: tạo thư mục lưu: {e}");
+        pf_err(StatusCode::INTERNAL_SERVER_ERROR, "không ghi được tệp")
+    })?;
+    let mut rb = [0u8; 8];
+    let _ = getrandom::fill(&mut rb);
+    let hex: String = rb.iter().map(|x| format!("{x:02x}")).collect();
+    let fname = format!("{}-{hex}", pf_now_ms());
+    let abs = dir.join(&fname);
+    std::fs::write(&abs, &fl.data).map_err(|e| {
+        tracing::error!("tables/form: ghi tệp: {e}");
+        pf_err(StatusCode::INTERNAL_SERVER_ERROR, "không ghi được tệp")
+    })?;
+    let rel = format!("{y}/{m}/{fname}");
+    let sha: String = Sha256::digest(&fl.data).iter().map(|x| format!("{x:02x}")).collect();
+    let mime = if fl.mime.contains('/') && fl.mime.chars().all(|c| c.is_ascii_graphic()) { fl.mime.clone() } else { "application/octet-stream".into() };
+    insert_id(
+        db,
+        "INSERT INTO files (original_name, stored_path, mime, size, sha256, uploaded_by, entity, entity_id, created_at) VALUES (?, ?, ?, ?, ?, NULL, 'tables_record', ?, ?)",
+        &[P::S(name.into()), P::S(rel), P::S(mime), P::I(fl.data.len() as i64), P::S(sha), P::I(rid), P::S(now_ts())],
+    )
+    .await
+}
+
+// Id người quản lý bảng còn hoạt động (chủ sở hữu + thành viên vai trò manager, mở rộng xuống phòng con). Khớp S.managerIds.
+async fn pf_manager_ids(db: &SqlitePool, t: &Value) -> Vec<i64> {
+    let mut ids: Vec<i64> = vec![];
+    let owner = vi(t, "owner_id");
+    if owner != 0 {
+        ids.push(owner);
+    }
+    for mrow in all(db, "SELECT kind, ref_id FROM tbl_members WHERE table_id = ? AND role = 'manager'", &[P::I(vi(t, "id"))]).await {
+        let ref_id = vi(&mrow, "ref_id");
+        if vs(&mrow, "kind") == "user" {
+            if ref_id != 0 && !ids.contains(&ref_id) {
+                ids.push(ref_id);
+            }
+        } else {
+            // phòng + mọi phòng con
+            let mut depts = vec![ref_id];
+            let mut i = 0;
+            while i < depts.len() {
+                for r in all(db, "SELECT id FROM departments WHERE parent_id = ? AND deleted_at IS NULL", &[P::I(depts[i])]).await {
+                    let id = vi(&r, "id");
+                    if !depts.contains(&id) {
+                        depts.push(id);
+                    }
+                }
+                i += 1;
+            }
+            if !depts.is_empty() {
+                for r in all(db, &format!("SELECT id FROM users WHERE status = 'active' AND deleted_at IS NULL AND department_id IN ({})", placeholders(depts.len())), &ids_p(&depts)).await {
+                    let id = vi(&r, "id");
+                    if id != 0 && !ids.contains(&id) {
+                        ids.push(id);
+                    }
+                }
+            }
+        }
+    }
+    let mut out = vec![];
+    for id in ids {
+        if count(db, "SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(id)]).await > 0 {
+            out.push(id);
+        }
+    }
+    out
+}
+
+async fn public_form_post(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, h: HeaderMap, Path(token): Path<String>, body: Bytes) -> Out {
+    // CSRF: Node kiểm `app.use('/api', csrfGuard)` toàn cục trước mọi route (kể cả /api/public).
+    guard_csrf(&h)?;
+    let ip = pf_ip(&h);
+    // Kiểm rẻ TRƯỚC: đang bật + mã hợp lệ (khớp precheck của Node — trước khi nhận tệp).
+    if !public_enabled(&db).await || !pf_valid_token(&token) {
+        return Err(pf_nf());
+    }
+    let per_ip = pf_n(setting(&db, "public_rate_ip").await, 5).max(1);
+    if body.len() > PF_MAX_FILE * PF_MAX_FILES_TOTAL + 1024 * 1024 {
+        return Err(pf_err(StatusCode::PAYLOAD_TOO_LARGE, "Dữ liệu gửi lên quá lớn"));
+    }
+    if !pf_hit(&format!("tables.form.post:{ip}"), per_ip, 10 * 60) {
+        return Err(pf_too_many());
+    }
+    let (f, t, cols, fields) = pf_load(&db, &token).await?;
+    let fid = vi(&f, "id");
+    let tid = vi(&t, "id");
+    let thanks = f.get("thanks").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| "Cảm ơn bạn đã gửi thông tin. Ban Quản lý dự án sẽ xem xét và phản hồi theo quy định.".into());
+
+    let ct = h.get(axum::http::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let form = pf_parse_multipart(ct, &body).ok_or_else(|| pf_bad("Dữ liệu gửi lên không hợp lệ"))?;
+    let get1 = |n: &str| form.fields.iter().find(|(k, _)| k == n).map(|(_, v)| v.trim().to_string()).unwrap_or_default();
+
+    // Ô bẫy chống bot: người thật không nhìn thấy ô này.
+    if !get1("website").is_empty() || !get1("fax_number").is_empty() {
+        pf_audit_anon(&db, "tables.form.spam", "tables_form", Some(fid), &format!("Chặn phản hồi nghi tự động (ô bẫy) biểu mẫu \"{}\"", vs(&f, "name"))).await;
+        return Ok(Json(json!({ "ok": true, "thanks": thanks })).into_response());
+    }
+    // Chữ ký thời điểm mở biểu mẫu + nhịp gửi.
+    let ts: Option<i64> = form.fields.iter().find(|(k, _)| k == "_ts").and_then(|(_, v)| v.trim().parse().ok());
+    let sig = get1("_sig");
+    let secret = pf_secret(&db).await;
+    let valid = ts.map_or(false, |ts| {
+        let expect = pf_sign(&secret, &vs(&f, "token"), ts);
+        sig.len() == expect.len() && sig.as_bytes().iter().zip(expect.as_bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0
+    });
+    if !valid {
+        return Err(pf_bad("Phiên biểu mẫu không hợp lệ. Vui lòng tải lại trang rồi gửi lại."));
+    }
+    let age = pf_now_ms() - ts.unwrap_or(0);
+    if age < 2500 {
+        return Err(pf_bad("Bạn gửi quá nhanh. Vui lòng kiểm tra lại thông tin rồi gửi lại."));
+    }
+    if age > 6 * 3600 * 1000 {
+        return Err(pf_bad("Biểu mẫu đã mở quá lâu. Vui lòng tải lại trang rồi gửi lại."));
+    }
+    let per_day = pf_n(setting(&db, "public_rate_form_day").await, 500).max(10);
+    if !pf_hit(&format!("tables.form.total:{fid}"), per_day, 24 * 3600) {
+        return Err(pf_err(StatusCode::TOO_MANY_REQUESTS, "Biểu mẫu đã nhận đủ số phản hồi trong ngày. Vui lòng gửi lại vào ngày mai."));
+    }
+
+    // Dữ liệu: chỉ nhận các trường của biểu mẫu.
+    let field_names: HashSet<String> = fields.iter().map(|x| format!("f{}", x.col.id)).collect();
+    for fl in &form.files {
+        if !field_names.contains(&fl.field) {
+            return Err(pf_bad("Tệp gửi lên không thuộc trường nào của biểu mẫu"));
+        }
+    }
+    let mut input = Map::new();
+    let mut pending_files: Vec<(i64, Vec<(usize, String)>)> = vec![];
+    for x in &fields {
+        let c = &x.col;
+        let name = format!("f{}", c.id);
+        if c.ty == "file" {
+            let idxs: Vec<usize> = form.files.iter().enumerate().filter(|(_, fl)| fl.field == name).map(|(i, _)| i).collect();
+            let max = c.opt_i("max_files").filter(|n| *n > 0).unwrap_or(3).min(PF_MAX_FILES_TOTAL as i64) as usize;
+            if idxs.len() > max {
+                return Err(pf_bad(&format!("\"{}\": tối đa {max} tệp", x.label)));
+            }
+            let mut okf = vec![];
+            for i in idxs {
+                let nm = pf_check_file(&form.files[i])?;
+                okf.push((i, nm));
+            }
+            if x.required && okf.is_empty() {
+                return Err(pf_bad(&format!("Vui lòng đính kèm \"{}\"", x.label)));
+            }
+            if !okf.is_empty() {
+                pending_files.push((c.id, okf));
+            }
+            continue;
+        }
+        let vals: Vec<String> = form.fields.iter().filter(|(k, _)| *k == name).map(|(_, v)| v.clone()).collect();
+        let v: Value = if c.ty == "multiselect" {
+            if vals.len() > 1 {
+                Value::Array(vals.iter().map(|s| json!(s)).collect())
+            } else if vals.len() == 1 {
+                json!(vals[0].trim())
+            } else {
+                Value::Null
+            }
+        } else {
+            vals.first().map(|s| json!(s.trim())).unwrap_or(Value::Null)
+        };
+        if c.ty == "longtext" {
+            if let Some(s) = v.as_str() {
+                if s.chars().count() > 5000 {
+                    return Err(pf_bad(&format!("\"{}\" tối đa 5.000 ký tự", x.label)));
+                }
+            }
+        }
+        let empty = matches!(&v, Value::Null) || matches!(&v, Value::String(s) if s.is_empty()) || matches!(&v, Value::Array(a) if a.is_empty());
+        if x.required && empty {
+            return Err(pf_bad(&format!("Vui lòng nhập \"{}\"", x.label)));
+        }
+        if c.ty == "checkbox" && x.required {
+            let s = v.as_str().unwrap_or("").to_lowercase();
+            if !matches!(s.as_str(), "1" | "true" | "on" | "có") {
+                return Err(pf_bad(&format!("Vui lòng đánh dấu \"{}\"", x.label)));
+            }
+        }
+        let skip = matches!(&v, Value::Null) || matches!(&v, Value::String(s) if s.is_empty());
+        if !skip {
+            input.insert(key(c.id), v);
+        }
+    }
+
+    assert_capacity(&db, tid, 1).await?;
+    let skip_req: HashSet<i64> = fields.iter().filter(|x| x.col.ty == "file").map(|x| x.col.id).collect();
+    let data = prepare(&db, None, &cols, &Value::Object(input), PrepOpts { current: None, partial: false, lenient: false, skip_required: Some(&skip_req) }, None, None).await?;
+    let note = format!("Gửi qua biểu mẫu công khai “{}”", vs(&f, "name"));
+    let rid = insert_record(&db, None, tid, &cols, &data, "form", Some(fid), Some(&note)).await?;
+    if !pending_files.is_empty() {
+        let mut d2 = data.clone();
+        for (cid, list) in &pending_files {
+            let mut fids = vec![];
+            for (i, nm) in list {
+                let id = pf_store_file(&db, &form.files[*i], nm, rid).await?;
+                fids.push(json!(id));
+            }
+            d2.insert(key(*cid), Value::Array(fids));
+        }
+        let (sdata, search, _label) = index_of(&db, &cols, &d2).await;
+        run(
+            &db,
+            "UPDATE tbl_records SET data = ?, sdata = ?, search_text = ? WHERE id = ?",
+            &[P::S(Value::Object(d2).to_string()), P::S(Value::Object(sdata).to_string()), P::S(search), P::I(rid)],
+        )
+        .await?;
+    }
+    run(&db, "UPDATE tbl_forms SET submissions = submissions + 1, last_submit_at = ? WHERE id = ?", &[P::S(now_ts()), P::I(fid)]).await?;
+    pf_audit_anon(&db, "tables.form.submit", "tables_record", Some(rid), &format!("Nhận phản hồi biểu mẫu công khai “{}” (bảng {})", vs(&f, "name"), vs(&t, "name"))).await;
+
+    // Báo người quản lý bảng: gộp — mỗi người chỉ giữ một thông báo chưa đọc cho mỗi biểu mẫu.
+    let pending: HashSet<i64> = all(&db, "SELECT user_id FROM notifications WHERE type = 'tables.form' AND entity = 'tables_form' AND entity_id = ? AND is_read = 0", &[P::I(fid)]).await.iter().map(|r| vi(r, "user_id")).collect();
+    let to: Vec<i64> = pf_manager_ids(&db, &t).await.into_iter().filter(|id| !pending.contains(id)).collect();
+    for uid in &to {
+        let _ = run(
+            &db,
+            "INSERT INTO notifications (user_id, type, title, body, link, entity, entity_id, actor_id, is_read, created_at, action) VALUES (?, 'tables.form', ?, ?, ?, 'tables_form', ?, NULL, 0, ?, 0)",
+            &[
+                P::I(*uid),
+                P::S(format!("Biểu mẫu “{}” có phản hồi mới", vs(&f, "name"))),
+                P::S(format!("Bảng dữ liệu: {}. Mở bảng để xem các phản hồi mới.", vs(&t, "name"))),
+                P::S(format!("/tables/{tid}?record={rid}")),
+                P::I(fid),
+                P::S(now_ts()),
+            ],
+        )
+        .await;
+    }
+    let rec = get_record_row(&db, tid, rid).await.unwrap_or(Value::Null);
+    st.events.emit(
+        "tables.record.created",
+        json!({ "id": rid, "type": "tables.record", "table_id": tid, "table_name": vs(&t, "name"), "title": vs(&rec, "label"), "actor_id": Value::Null, "source": "form", "form_id": fid }),
+    );
+    let now = now_ts();
+    let code = format!("{}{}{}-{rid}", now.get(0..4).unwrap_or(""), now.get(5..7).unwrap_or(""), now.get(8..10).unwrap_or(""));
+    Ok(Json(json!({ "ok": true, "thanks": thanks, "code": code })).into_response())
+}
+
+// Nhật ký cho hành động ẩn danh (user_id NULL) — khớp audit.log({ user: null }) của Node.
+async fn pf_audit_anon(db: &SqlitePool, action: &str, entity: &str, id: Option<i64>, summary: &str) {
+    let _ = run(
+        db,
+        "INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, data, created_at) VALUES (NULL, ?, ?, ?, ?, NULL, ?)",
+        &[P::S(action.into()), P::S(entity.into()), pi(id), P::S(summary.chars().take(500).collect()), P::S(now_ts())],
+    )
+    .await;
 }

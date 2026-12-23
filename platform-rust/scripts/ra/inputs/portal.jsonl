@@ -1,0 +1,4 @@
+{"method": "GET", "path": "/api/portal/ical-token", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/public/portal/ical/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"method": "GET", "path": "/api/public/portal/ical/short.ics"}
+{"method": "GET", "path": "/api/public/portal/ical/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.ics"}

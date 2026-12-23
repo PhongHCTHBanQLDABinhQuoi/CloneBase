@@ -56,3 +56,7 @@
 {"method": "GET", "path": "/api/tables/2/records/99999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhom\", \"type\": \"select\"}"}
 {"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Loi\", \"type\": \"khongbiet\"}"}
+{"method": "GET", "path": "/api/public/tables/forms/thisformtokendoesnotexist123"}
+{"method": "GET", "path": "/api/public/tables/forms/x"}
+{"method": "POST", "path": "/api/public/tables/forms/thisformtokendoesnotexist123", "headers": {"X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=zz"}, "body": "--zz--\r\n"}
+{"method": "POST", "path": "/api/public/tables/forms/x", "headers": {"X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=zz"}, "body": "--zz--\r\n"}
