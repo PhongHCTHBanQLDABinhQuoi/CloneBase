@@ -393,27 +393,43 @@ async fn notify_turn(svc: &EsignService, d: &Value, rows: &[Value], actor: i64) 
         svc.notify_doc(d, &appr, "esign.turn", "Đến lượt bạn xác nhận tài liệu", &body, Some(actor)).await;
     }
 }
-/// Sau mỗi lượt: kích hoạt lượt kế tiếp hoặc hoàn thành (COPY nguyên bytes — xem nợ kỹ thuật đầu file).
-async fn advance(svc: &EsignService, core: &Core, u: &User, doc_id: i64) -> Result<&'static str, Response> {
+/// Hoàn tất hồ sơ: thêm TRANG XÁC NHẬN + QR vào bản đã ký, lưu bản `(đã ký).pdf` cuối + mã băm
+/// (port `service.js complete` + `pdf.js appendCertificate`). Gọi bên trong khóa ghi.
+async fn complete(svc: &EsignService, core: &Core, u: &User, c: &Client, doc_id: i64) -> Result<(), Response> {
+    let d = svc.doc(doc_id).await.map_err(server_err)?.ok_or_else(|| fail(StatusCode::NOT_FOUND, "Không tìm thấy hồ sơ ký"))?;
+    let cur = svc.file_row(i_of(&d, "current_file_id")).await?;
+    let bytes = svc.read_bytes(&cur).await?;
+    let t = now_str();
+    let out = ext::build_certificate(svc, c.host.as_deref(), c.proto.as_deref(), &d, &bytes, &t).await?;
+    let orig = svc.file_row(i_of(&d, "original_file_id")).await?;
+    let base = s_of(&orig, "original_name").trim_end_matches(".pdf").trim_end_matches(".PDF").to_string();
+    let ver = qn(&svc.db, "SELECT COALESCE(MAX(version), 0) FROM esign_versions WHERE doc_id = ?", &[P::I(doc_id)]).await.map_err(server_err)? + 1;
+    let (fid, sha) = svc.save_bytes(u.id, &out, &format!("{base} (đã ký).pdf"), "application/pdf", Some("esign_doc"), Some(doc_id)).await?;
+    qx(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, user_id, created_at) VALUES (?, ?, ?, ?, 'final', ?, ?)",
+        &[P::I(doc_id), P::I(ver), P::I(fid), P::S(sha.clone()), P::I(u.id), P::S(t.clone())]).await.map_err(server_err)?;
+    qx(&svc.db, "UPDATE esign_docs SET status = 'completed', current_file_id = ?, final_file_id = ?, final_sha256 = ?, completed_at = ?, updated_at = ? WHERE id = ?",
+        &[P::I(fid), P::I(fid), P::S(sha.clone()), P::S(t.clone()), P::S(t.clone()), P::I(doc_id)]).await.map_err(server_err)?;
+    svc.hist(doc_id, None, "complete", &format!("hoàn thành ký — tạo bản cuối kèm trang xác nhận (phiên bản {ver}, SHA-256 {sha})"), None).await.map_err(server_err)?;
+    svc.audit(u.id, "esign.complete", Some(doc_id), &format!("Hoàn thành ký điện tử {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
+    let involved = svc.involved(doc_id).await.map_err(server_err)?;
+    svc.notify_doc(&d, &involved, "esign.completed", "Đã hoàn thành ký", &format!("Mã hồ sơ {}. Bản cuối có trang xác nhận và mã QR xác minh.", s_of(&d, "code")), Some(u.id)).await;
+    core.emit("esign.completed", &d, u.id, json!({"final_file_id": fid, "final_sha256": sha, "completed_at": t}));
+    Ok(())
+}
+
+/// Sau mỗi lượt: kích hoạt lượt kế tiếp hoặc hoàn thành.
+async fn advance(svc: &EsignService, core: &Core, u: &User, c: &Client, doc_id: i64) -> Result<&'static str, Response> {
     let rows = svc.signer_rows(doc_id).await.map_err(server_err)?;
     if rows.iter().all(|r| ["signed", "approved"].contains(&s_of(r, "status").as_str())) {
-        let d = svc.doc(doc_id).await.map_err(server_err)?.ok_or_else(|| fail(StatusCode::NOT_FOUND, "Không tìm thấy hồ sơ ký"))?;
-        let cur = svc.file_row(i_of(&d, "current_file_id")).await?;
-        let bytes = svc.read_bytes(&cur).await?;
-        let orig = svc.file_row(i_of(&d, "original_file_id")).await?;
-        let base = s_of(&orig, "original_name").trim_end_matches(".pdf").trim_end_matches(".PDF").to_string();
-        let (fid, sha) = svc.save_bytes(u.id, &bytes, &format!("{base} (đã ký).pdf"), "application/pdf", Some("esign_doc"), Some(doc_id)).await?;
-        let t = now_str();
-        let ver = qn(&svc.db, "SELECT COALESCE(MAX(version), 0) FROM esign_versions WHERE doc_id = ?", &[P::I(doc_id)]).await.map_err(server_err)? + 1;
-        qx(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, user_id, created_at) VALUES (?, ?, ?, ?, 'final', ?, ?)",
-            &[P::I(doc_id), P::I(ver), P::I(fid), P::S(sha.clone()), P::I(u.id), P::S(t.clone())]).await.map_err(server_err)?;
-        qx(&svc.db, "UPDATE esign_docs SET status = 'completed', current_file_id = ?, final_file_id = ?, final_sha256 = ?, completed_at = ?, updated_at = ? WHERE id = ?",
-            &[P::I(fid), P::I(fid), P::S(sha.clone()), P::S(t.clone()), P::S(t.clone()), P::I(doc_id)]).await.map_err(server_err)?;
-        svc.hist(doc_id, None, "complete", &format!("hoàn thành ký (phiên bản {ver} — CHƯA đóng dấu/trang xác nhận, nợ kỹ thuật)"), None).await.map_err(server_err)?;
-        let involved = svc.involved(doc_id).await.map_err(server_err)?;
-        svc.notify_doc(&d, &involved, "esign.completed", "Đã hoàn thành ký", &format!("Mã hồ sơ {}", s_of(&d, "code")), Some(u.id)).await;
-        core.emit("esign.completed", &d, u.id, json!({"final_file_id": fid, "final_sha256": sha, "completed_at": t}));
-        return Ok("completed");
+        // Mọi người đã ký/xác nhận → tạo bản cuối kèm trang xác nhận. Nếu lỗi: lượt ký VẪN được ghi nhận,
+        // hồ sơ giữ "pending" để người trình ký bấm "Hoàn tất lại" (khớp xử lý nuốt lỗi của Node `advance`).
+        match complete(svc, core, u, c, doc_id).await {
+            Ok(()) => return Ok("completed"),
+            Err(_) => {
+                svc.audit(u.id, "esign.complete_failed", Some(doc_id), "Lỗi tạo bản cuối hồ sơ ký — đã ghi nhận lượt ký, dùng “Hoàn tất lại”").await;
+                return Ok("pending");
+            }
+        }
     }
     let next = activate_next(svc, doc_id).await.map_err(server_err)?;
     if !next.is_empty() {
@@ -1035,12 +1051,16 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
 struct Client {
     ip: Option<String>,
     agent: Option<String>,
+    host: Option<String>,   // để dựng verifyUrl khi hoàn tất (nếu chưa cấu hình esign.base_url)
+    proto: Option<String>,
 }
 fn client(h: &HeaderMap) -> Client {
     let get = |k: &str| h.get(k).and_then(|v| v.to_str().ok());
     Client {
         ip: get("x-forwarded-for").and_then(|v| v.split(',').next()).map(|s| trunc(s.trim(), 64)),
         agent: get("user-agent").map(|s| trunc(s, 300)),
+        host: get("host").map(|s| trunc(s, 255)),
+        proto: get("x-forwarded-proto").and_then(|v| v.split(',').next()).map(|s| trunc(s.trim(), 16)),
     }
 }
 async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
@@ -1111,22 +1131,53 @@ async fn sign_inner(svc: &EsignService, core: &Core, u: &User, id: i64, b: &Valu
     let orig = svc.file_row(i_of(&d, "original_file_id")).await?;
     let base = s_of(&orig, "original_name").trim_end_matches(".pdf").trim_end_matches(".PDF").to_string();
     let ver = last.map_or(0, |v| i_of(&v, "version")) + 1;
-    let (fid, sha) = svc.save_bytes(u.id, &bytes, &format!("{base} (v{ver}).pdf"), "application/pdf", Some("esign_doc"), Some(id)).await?;
     let t = now_str();
+
+    // ── GAP-E1: đóng CHỮ KÝ lên PDF (ảnh chữ ký + dòng xác nhận) theo vị trí đã đặt ──
+    let (name, title) = ext::name_title(svc, u.id).await;
+    let text = ext::sign_text(&ap, &role, &name, &title, &t);
+    // Ảnh chữ ký: chỉ khi mẫu hiển thị bật ảnh VÀ đã chọn được mẫu (khớp Node).
+    let image = if ap["show_image"] == json!(true) {
+        match signature {
+            Some(sid) => {
+                let srow = q1(&svc.db, "SELECT file_id FROM esign_signatures WHERE id = ?", &[P::I(sid)]).await.map_err(server_err)?
+                    .ok_or_else(|| fail(StatusCode::BAD_REQUEST, "Mẫu chữ ký không hợp lệ"))?;
+                let fr = svc.file_row(i_of(&srow, "file_id")).await?;
+                Some(svc.read_bytes(&fr).await?)
+            }
+            None => None,
+        }
+    } else { None };
+    if image.is_none() && text.is_empty() {
+        return Err(fail(StatusCode::BAD_REQUEST, "Mẫu hiển thị chữ ký đang tắt cả ảnh và chữ — vào “Chữ ký của tôi” để chỉnh"));
+    }
+    // Vị trí người ký đã đặt (JSON đã chuẩn hóa lúc tạo); rỗng → vị trí tự động ở trang cuối.
+    let page_count = i_of(&d, "page_count").max(1);
+    let mut placements: Vec<Value> = opt_s(&s, "placements")
+        .and_then(|p| serde_json::from_str::<Value>(&p).ok())
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    if placements.is_empty() { placements.push(ext::auto_placement(page_count, &role, 0)); }
+    let font_path = ext::setting_str(svc, "esign.font_path", "").await;
+    let mut fonts = pdf::Fonts::resolve(&font_path);
+    let color = ap["color"].as_str().unwrap_or("blue");
+    let out = pdf::stamp_signature(&bytes, &placements, image.as_deref(), &text, color, &mut fonts)
+        .map_err(|e| { tracing::error!("esign: đóng chữ ký lỗi: {e}"); fail(StatusCode::BAD_REQUEST, &format!("Không đóng được chữ ký vào PDF: {e}")) })?;
+    let font_warning = fonts.warning.clone();
+
+    let (fid, sha) = svc.save_bytes(u.id, &out, &format!("{base} (v{ver}).pdf"), "application/pdf", Some("esign_doc"), Some(id)).await?;
     let vid = qins(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, signer_id, user_id, created_at) VALUES (?, ?, ?, ?, 'signed', ?, ?, ?)",
         &[P::I(id), P::I(ver), P::I(fid), P::S(sha.clone()), P::I(i_of(&s, "id")), P::I(u.id), P::S(t.clone())]).await.map_err(server_err)?;
-    let (name, title) = ext::name_title(svc, u.id).await;
     let minutes = work_minutes(svc, &s, &t).await;
     qx(&svc.db, "UPDATE esign_signers SET status = 'signed', acted_at = ?, ip = ?, user_agent = ?, signature_id = ?, version_id = ?, signer_name = ?, signer_title = ?, note = ?, work_minutes = ? WHERE id = ?",
-        &[P::S(t.clone()), opt_p(c.ip.clone()), opt_p(c.agent.clone()), id_p(signature), P::I(vid), P::S(name), opt_p(Some(title)), opt_p(note.clone()), minutes, P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
-    qx(&svc.db, "UPDATE esign_docs SET current_file_id = ?, updated_at = ? WHERE id = ?", &[P::I(fid), P::S(t), P::I(id)]).await.map_err(server_err)?;
+        &[P::S(t.clone()), opt_p(c.ip.clone()), opt_p(c.agent.clone()), id_p(signature), P::I(vid), P::S(name.clone()), opt_p(Some(title.clone())), opt_p(note.clone()), minutes, P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
+    qx(&svc.db, "UPDATE esign_docs SET current_file_id = ?, updated_at = ? WHERE id = ?", &[P::I(fid), P::S(t.clone()), P::I(id)]).await.map_err(server_err)?;
     let (action, label) = if role == "initial" { ("initial", "ký nháy") } else { ("sign", "ký") };
     let extra = note.map(|n| format!(": {n}")).unwrap_or_default();
     svc.hist(id, Some(u.id), action, &format!("{label} (phiên bản {ver}, SHA-256 {}…){extra}", &sha[..16]), c.ip.as_deref()).await.map_err(server_err)?;
     svc.audit(u.id, &format!("esign.{action}"), Some(id), &format!("{} điện tử {}: {}", if role == "initial" { "Ký nháy" } else { "Ký" }, s_of(&d, "code"), s_of(&d, "title"))).await;
-    let status = advance(svc, core, u, id).await?;
-    Ok(json!({"ok": true, "version": ver, "sha256": sha, "status": status, "stamped": false,
-        "warning": "Đóng dấu chữ ký lên PDF chưa port sang Rust — phiên bản đã ghi nhận nhưng nội dung tệp giữ nguyên bản trước (nợ kỹ thuật)."}))
+    let status = advance(svc, core, u, c, id).await?;
+    Ok(json!({"ok": true, "version": ver, "sha256": sha, "status": status, "stamped": true, "warning": font_warning}))
 }
 async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
@@ -1159,7 +1210,7 @@ async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: H
     let extra = note.map(|n| format!(": {n}")).unwrap_or_default();
     svc.hist(id, Some(u.id), "approve", &format!("xác nhận đã đọc (phiên bản {}){extra}", cur.map_or(1, |v| i_of(&v, "version"))), c.ip.as_deref()).await.map_err(server_err)?;
     svc.audit(u.id, "esign.approve", Some(id), &format!("Xác nhận tài liệu {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
-    let status = advance(&svc, &core, &u, id).await?;
+    let status = advance(&svc, &core, &u, &c, id).await?;
     ok(json!({"ok": true, "status": status}))
 }
 async fn do_reject(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
@@ -1292,7 +1343,7 @@ async fn finalize(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Hea
     if !rows.iter().all(|s| ["signed", "approved"].contains(&s_of(s, "status").as_str())) {
         return Err(fail(StatusCode::BAD_REQUEST, "Còn người chưa ký / xác nhận"));
     }
-    let status = advance(&svc, &core, &u, id).await?;
+    let status = advance(&svc, &core, &u, &client(&h), id).await?;
     let sha = svc.doc(id).await.map_err(server_err)?.map(|d| d["final_sha256"].clone());
     ok(json!({"ok": true, "status": status, "sha256": sha}))
 }

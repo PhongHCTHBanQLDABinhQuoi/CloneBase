@@ -59,7 +59,7 @@ pub(super) async fn setting(svc: &EsignService, key: &str) -> Option<Value> {
     let raw = opt_s(&r, "value")?;
     Some(serde_json::from_str(&raw).unwrap_or(Value::String(raw)))
 }
-async fn setting_str(svc: &EsignService, key: &str, def: &str) -> String {
+pub(super) async fn setting_str(svc: &EsignService, key: &str, def: &str) -> String {
     match setting(svc, key).await {
         Some(Value::String(s)) => s,
         Some(Value::Null) | None => def.into(),
@@ -243,7 +243,7 @@ fn fmt_by(t: &str, fmt: &str) -> String {
         _ => format!("{h}:{mi} {d}/{mo}/{y}"),
     }
 }
-fn sign_text(ap: &Value, role: &str, name: &str, title: &str, t: &str) -> String {
+pub(super) fn sign_text(ap: &Value, role: &str, name: &str, title: &str, t: &str) -> String {
     let on = |k: &str| ap[k] == json!(true);
     let verb = if role == "initial" { "Đã ký nháy" } else { "Đã ký" };
     let parts: Vec<String> = [
@@ -633,11 +633,15 @@ pub(super) async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q):
 
 // ── Biên bản ký (JSON; bản PDF còn chờ thư viện PDF) ─────────────────────────────────────────
 pub(super) async fn verify_url(svc: &EsignService, h: &HeaderMap, d: &Value) -> String {
+    let get = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
+    verify_url_from(svc, get("host").as_deref(), get("x-forwarded-proto").as_deref(), d).await
+}
+/// Như `verify_url` nhưng nhận host/proto rời (dùng khi không có `HeaderMap`, ví dụ `complete` sau khi ký).
+pub(super) async fn verify_url_from(svc: &EsignService, host: Option<&str>, proto: Option<&str>, d: &Value) -> String {
     let mut base = setting_str(svc, "esign.base_url", "").await.trim().trim_end_matches('/').to_string();
     if base.is_empty() {
-        let get = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
-        base = match get("host") {
-            Some(host) => format!("{}://{host}", get("x-forwarded-proto").unwrap_or_else(|| "http".into())),
+        base = match host {
+            Some(h) => format!("{}://{h}", proto.unwrap_or("http")),
             None => "http://localhost:8080".into(),
         };
     }
@@ -712,6 +716,53 @@ pub(super) async fn record_info(svc: &EsignService, u: &User, core: &Core, h: &H
         "generatedAt": fmt_full(&n), "generatedBy": svc.name_of(u.id).await, "disclaimer": disclaimer(svc).await,
     }))
 }
+/// Dựng bản PDF cuối CÓ TRANG XÁC NHẬN + QR (port `complete` của Node): thêm trang xác nhận vào
+/// `pdf_bytes` (bản đã ký). Trả về bytes PDF cuối. Gọi trong khóa ghi, bối cảnh hệ thống (không `HeaderMap`).
+pub(super) async fn build_certificate(svc: &EsignService, host: Option<&str>, proto: Option<&str>, d: &Value, pdf_bytes: &[u8], completed_at: &str) -> Result<Vec<u8>, Response> {
+    let p = [P::I(i_of(d, "id"))];
+    let creator = q1(&svc.db, "SELECT u.full_name, u.title, pos.name AS position_name FROM users u LEFT JOIN positions pos ON pos.id = u.position_id WHERE u.id = ?", &[P::I(i_of(d, "created_by"))]).await.map_err(server_err)?.unwrap_or_default();
+    let rows = qa(&svc.db, "SELECT s.*, u.full_name, u.title AS user_title FROM esign_signers s JOIN users u ON u.id = s.user_id WHERE s.doc_id = ? ORDER BY s.step, COALESCE(s.acted_at, '9999'), s.id", &p).await.map_err(server_err)?;
+    let versions = qa(&svc.db, "SELECT v.*, u.full_name AS user_name, s.role FROM esign_versions v LEFT JOIN users u ON u.id = v.user_id LEFT JOIN esign_signers s ON s.id = v.signer_id WHERE v.doc_id = ? ORDER BY v.version", &p).await.map_err(server_err)?;
+    let source = match opt_s(d, "source_type") {
+        Some(t) => {
+            let sid = i_of(d, "source_id");
+            let title = source_title(svc, &t, sid).await;
+            format!("{} #{sid}{}", lbl(&SOURCE_TYPES_ALL, &t), title.map(|x| format!(" – {x}")).unwrap_or_default())
+        }
+        None => "Ký điện tử (tải lên trực tiếp)".into(),
+    };
+    let signers: Vec<Value> = rows.iter().map(|s| json!({
+        "name": opt_s(s, "signer_name").unwrap_or_else(|| s_of(s, "full_name")),
+        "title": opt_s(s, "signer_title").unwrap_or_else(|| s_of(s, "user_title")),
+        "role": lbl(&ROLE, &s_of(s, "role")), "time": fmt_full(opt_s(s, "acted_at").as_deref().unwrap_or("")),
+        "ip": s["ip"], "result": result_label(s), "note": s["note"],
+    })).collect();
+    let versions_j: Vec<Value> = versions.iter().map(|v| {
+        let (ver, at) = (i_of(v, "version"), fmt_full(&s_of(v, "created_at")));
+        let label = match s_of(v, "kind").as_str() {
+            "original" => format!("Phiên bản {ver} – bản gốc (trình ký lúc {at})"),
+            "final" => format!("Phiên bản {ver} – bản cuối có trang xác nhận ({at})"),
+            _ => format!("Phiên bản {ver} – sau khi {} {} lúc {at}", s_of(v, "user_name"), match s_of(v, "role").as_str() { "initial" => "ký nháy", "number" => "điền số, ngày ban hành", _ => "ký" }),
+        };
+        json!({"label": label, "sha256": v["sha256"]})
+    }).collect();
+    let (cname, ctitle) = (s_of(&creator, "full_name"), opt_s(&creator, "title").filter(|x| !x.is_empty()).unwrap_or_else(|| s_of(&creator, "position_name")));
+    let font_path = setting_str(svc, "esign.font_path", "").await;
+    let mut fonts = crate::esign::pdf::Fonts::resolve(&font_path);
+    let info = json!({
+        "orgParent": setting_str(svc, "org.parent", "Ủy ban nhân dân phường Bình Quới").await,
+        "orgName": setting_str(svc, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
+        "code": d["code"], "title": d["title"],
+        "creator": if ctitle.is_empty() { cname } else { format!("{cname} – {ctitle}") },
+        "createdAt": fmt_full(&s_of(d, "created_at")), "completedAt": fmt_full(completed_at),
+        "signOrder": if s_of(d, "sign_order") == "parallel" { "Song song (ký đồng thời)" } else { "Tuần tự (lần lượt theo thứ tự)" },
+        "pageCount": d["page_count"], "source": source, "signers": signers, "versions": versions_j,
+        "verifyUrl": verify_url_from(svc, host, proto, d).await, "token": d["verify_token"],
+        "generatedAt": fmt_full(completed_at), "disclaimer": disclaimer(svc).await, "fontWarning": !fonts.unicode,
+    });
+    crate::esign::pdf::append_certificate(pdf_bytes, &info, &mut fonts).map_err(|e| { tracing::error!("esign: dựng trang xác nhận: {e}"); server_err_io() })
+}
+
 /// `GET /api/esign/{id}/record.pdf` — biên bản ký PDF (port buildRecord). Kiểm quyền qua `record_info`.
 pub(super) async fn record_pdf(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>) -> Result<Response, Response> {
     need_use(&u)?;
