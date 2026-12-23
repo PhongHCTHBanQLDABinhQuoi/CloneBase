@@ -27,3 +27,4 @@
 {"method": "GET", "path": "/api/meetings/week?date=2026-12-28", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/meetings/rooms/schedule?from=2026-12-28", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/meetings/series/generate", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/meetings/templates", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"doc_type\": \"invite\", \"name\": \"Mau khong tim thay tep\", \"file_id\": 999999}"}

@@ -1,8 +1,8 @@
 //! meetings::extra — thống kê họp (+xlsx), mẫu văn bản (danh sách/xóa), dữ liệu in, xuất kết quả biểu quyết,
 //! gửi thông báo kết luận. Port từ `server/modules/meetings/ext.js`.
 //! Xuất Word (GET /{id}/docx) đã port native bằng engine docx dùng chung (`crate::docx_template`).
-//! VẪN Ở NODE: tải mẫu .docx lên (POST /templates — chờ Nền bỏ dòng proxy ở main.rs để gắn root_routes),
-//! gửi thư khách mời (POST /{id}/guests/send, `email_guests` khi gửi kết luận — cần SMTP).
+//! Tải mẫu .docx lên (POST /templates) đã port native: trích placeholder bằng `crate::requests::docx::placeholders`.
+//! VẪN Ở NODE: gửi thư khách mời (POST /{id}/guests/send, `email_guests` khi gửi kết luận — cần SMTP).
 
 use super::*;
 use crate::goals::row_json;
@@ -406,10 +406,87 @@ async fn templates(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     ok(json!({"rows": list, "doc_types": object(DOC_TYPES), "kinds": object(KINDS), "can_manage": u.can(PERM_TEMPLATES), "placeholders": PLACEHOLDERS}))
 }
 
-/// Tải mẫu lên cần đọc nội dung .docx (zip) → chuyển nguyên yêu cầu sang Node.
-async fn template_create(State(gw): State<Gateway>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+/// Tải mẫu .docx lên: validate → đọc tệp đã upload (zip) trích placeholder → lưu mẫu.
+/// Port native từ Node `POST /api/meetings/templates` (nhận `file_id` của tệp vừa tải, không phải multipart).
+async fn template_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    gw.forward(Method::POST, "/api/meetings/templates".into(), h, u, &b).await
+    need_perm(&u, PERM_TEMPLATES)?;
+    // validate khớp core/http.validate — thứ tự: doc_type → meeting_kind → name → file_id (báo lỗi key đầu tiên)
+    let doc_type = match b.get("doc_type") {
+        Some(Value::String(v)) if DOC_TYPES.iter().any(|x| x.0 == v) => v.clone(),
+        None | Some(Value::Null) => return Err(into_resp(bad("Loại văn bản là bắt buộc"))),
+        Some(Value::String(v)) if v.is_empty() => return Err(into_resp(bad("Loại văn bản là bắt buộc"))),
+        Some(_) => return Err(into_resp(bad("Loại văn bản không hợp lệ"))),
+    };
+    let meeting_kind: Option<String> = match b.get("meeting_kind") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(v)) if v.is_empty() => None,
+        Some(Value::String(v)) if KINDS.iter().any(|x| x.0 == v) => Some(v.clone()),
+        Some(_) => return Err(into_resp(bad("Loại cuộc họp không hợp lệ"))),
+    };
+    let name = match b.get("name") {
+        None | Some(Value::Null) => return Err(into_resp(bad("Tên mẫu là bắt buộc"))),
+        Some(Value::String(v)) => v.trim().to_string(),
+        Some(Value::Number(n)) => n.to_string(),
+        Some(Value::Bool(x)) => x.to_string(),
+        Some(_) => String::new(),
+    };
+    if name.is_empty() {
+        return Err(into_resp(bad("Tên mẫu là bắt buộc")));
+    }
+    if name.chars().count() > 200 {
+        return Err(into_resp(bad("Tên mẫu tối đa 200 ký tự")));
+    }
+    let file_id = match b.get("file_id") {
+        None | Some(Value::Null) => return Err(into_resp(bad("Tệp mẫu .docx là bắt buộc"))),
+        Some(Value::String(v)) if v.is_empty() => return Err(into_resp(bad("Tệp mẫu .docx là bắt buộc"))),
+        Some(v) => to_i64(v).ok_or_else(|| into_resp(bad("Tệp mẫu .docx phải là số nguyên")))?,
+    };
+    // Tệp mẫu: do chính người dùng tải lên, chưa gắn thực thể (entity rỗng)
+    let f = q(rows(&svc.db, "SELECT * FROM files WHERE id = ? AND deleted_at IS NULL".into(), &[file_id.to_string().as_str()]).await)?
+        .into_iter()
+        .next()
+        .filter(|f| i(&f["uploaded_by"]) == u.id && f["entity"].as_str().map_or(true, str::is_empty))
+        .ok_or_else(|| into_resp(not_found("Không tìm thấy tệp mẫu vừa tải lên")))?;
+    if !s(&f["original_name"]).to_lowercase().ends_with(".docx") {
+        return Err(into_resp(bad("Mẫu phải là tệp Word .docx")));
+    }
+    // Đọc tệp .docx (zip) → trích biến mẫu bằng engine dùng chung; mọi lỗi đọc/zip → cùng thông báo Node
+    let bad_docx = || into_resp(bad("Tệp .docx không hợp lệ"));
+    let path = tpl_upload_path(s(&f["stored_path"])).ok_or_else(bad_docx)?;
+    let buf = tokio::fs::read(&path).await.map_err(|_| bad_docx())?;
+    let names = crate::requests::docx::placeholders(&buf).map_err(|_| bad_docx())?;
+    // Lưu mẫu + gắn tệp vào thực thể 'meeting_template' (attach: chỉ tệp chưa gắn của chính người dùng)
+    let now = now_str();
+    let id: i64 = q(sqlx::query_scalar(
+        "INSERT INTO mt_doc_templates (doc_type, meeting_kind, name, file_id, active, created_by, created_at, updated_at) \
+         VALUES (?, ?, ?, ?, 1, ?, ?, ?) RETURNING id",
+    )
+    .bind(&doc_type)
+    .bind(meeting_kind.as_deref())
+    .bind(&name)
+    .bind(file_id)
+    .bind(u.id)
+    .bind(&now)
+    .bind(&now)
+    .fetch_one(&svc.db)
+    .await)?;
+    q(sqlx::query("UPDATE files SET entity = 'meeting_template', entity_id = ? WHERE uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL AND id = ?")
+        .bind(id)
+        .bind(u.id)
+        .bind(file_id)
+        .execute(&svc.db)
+        .await)?;
+    svc.audit(
+        u.id,
+        "meeting.template.create",
+        "meeting_template",
+        Some(id),
+        &format!("Thêm mẫu {}: {}", label(DOC_TYPES, &doc_type).unwrap_or("văn bản").to_lowercase(), name),
+        None,
+    )
+    .await;
+    ok(json!({"id": id, "placeholders": names}))
 }
 
 async fn template_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(tid): Path<i64>) -> Out {
