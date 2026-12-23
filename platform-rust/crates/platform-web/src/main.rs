@@ -426,10 +426,9 @@ async fn main() -> anyhow::Result<()> {
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
     if cfg.is_ported("meetings") {
         app = app
-            .merge(meetings::routes_with::<AppState>(meetings_svc))
-            .route("/api/meetings/series", axum::routing::any(proxy::proxy_handler))
-            .route("/api/meetings/stats", axum::routing::any(proxy::proxy_handler))
-            .route("/api/meetings/templates", axum::routing::any(proxy::proxy_handler));
+            .merge(meetings::routes_with::<AppState>(meetings_svc.clone()))
+            .merge(meetings::root_routes::<AppState>(meetings_svc));
+        // WAVE 8.4: /series /stats /templates giờ native (POST /templates handler tự forward Node vì cần đọc zip).
         tracing::info!("phân hệ 'meetings' BẬT — /api/meetings/*");
     }
     if cfg.is_ported("delegation") {
