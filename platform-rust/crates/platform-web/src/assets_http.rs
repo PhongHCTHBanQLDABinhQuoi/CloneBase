@@ -1566,6 +1566,89 @@ pub(crate) async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) ->
     ok(settings_json(&svc).await)
 }
 
+/// Ô CSV khớp `esc` của `sendCsv` (core/http.js): chống chèn công thức khi mở bằng Excel
+/// (tiền tố `'` nếu bắt đầu bằng `= + - @` tab CR — trừ số thuần `^-?\d+([.,]\d+)?$`),
+/// rồi bọc nháy kép nếu chứa `" , \n \r ;` (nháy trong ô nhân đôi).
+fn csv_cell(v: &str) -> String {
+    let pure_number = {
+        let b = v.strip_prefix('-').unwrap_or(v);
+        let mut parts = b.splitn(2, |c| c == '.' || c == ',');
+        let intp = parts.next().unwrap_or("");
+        !intp.is_empty()
+            && intp.chars().all(|c| c.is_ascii_digit())
+            && match parts.next() {
+                None => true,
+                Some(frac) => !frac.is_empty() && frac.chars().all(|c| c.is_ascii_digit()),
+            }
+    };
+    let s = if v.starts_with(['=', '+', '-', '@', '\t', '\r']) && !pure_number { format!("'{v}") } else { v.to_string() };
+    if s.contains(['"', ',', '\n', '\r', ';']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s
+    }
+}
+
+/// `GET /api/assets/import/template` — tệp mẫu CSV để nhập tài sản hàng loạt (khớp
+/// `server/modules/assets/routes-assets.js`): tiêu đề tiếng Việt + 2 dòng mẫu, BOM + CRLF.
+/// `?format=xlsx` / `?as=xlsx` ⇒ chuyển Node (nhánh Excel chưa port). Cần quyền quản lý.
+pub(crate) async fn import_template(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
+    Extension(svc): Svc,
+    AuthUser(u): AuthUser,
+    Query(q): Query<HashMap<String, String>>,
+    req: axum::extract::Request,
+) -> Response {
+    if q.get("format").map(|f| f == "xlsx").unwrap_or(false) || q.get("as").map(|f| f == "xlsx").unwrap_or(false) {
+        return crate::proxy::proxy_handler(axum::extract::State(st), req).await;
+    }
+    if let Err(r) = need_manage(&u).await {
+        return r;
+    }
+    let cat_code: String = sqlx::query_scalar("SELECT code FROM ast_categories WHERE deleted_at IS NULL AND kind = 'fixed' ORDER BY sort_order LIMIT 1")
+        .fetch_optional(&svc.db)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| "CNTT".to_string());
+    let dept_code: String = sqlx::query_scalar("SELECT code FROM departments WHERE deleted_at IS NULL AND code IS NOT NULL ORDER BY sort_order LIMIT 1")
+        .fetch_optional(&svc.db)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| "HCTH".to_string());
+    let headers: [&str; 24] = [
+        "Mã tài sản", "Tên tài sản", "Loại tài sản", "Quy cách", "Số seri", "Nước sản xuất", "Năm sản xuất", "Ngày mua",
+        "Ngày đưa vào sử dụng", "Nguyên giá", "Nguồn hình thành", "Số lượng", "Đơn vị tính", "Phòng sử dụng", "Người sử dụng",
+        "Địa điểm", "Tình trạng", "Tỷ lệ hao mòn", "Hao mòn lũy kế", "Năm số dư hao mòn", "Số chứng từ", "Nhà cung cấp",
+        "Chu kỳ bảo dưỡng", "Ghi chú",
+    ];
+    let row1: [&str; 24] = [
+        "", "Máy tính để bàn Dell OptiPlex 7010", cat_code.as_str(), "Core i5, RAM 16GB, SSD 512GB", "SN123456", "Trung Quốc",
+        "2024", "15/03/2025", "01/04/2025", "18.500.000", "NSNN", "1", "bộ", dept_code.as_str(), "kietnt", "", "Đang sử dụng",
+        "", "", "", "HĐ 0001234", "", "12", "Để trống Mã tài sản → hệ thống tự sinh",
+    ];
+    let row2: [&str; 24] = [
+        "", "Ghế xoay văn phòng", "CCDC", "", "", "Việt Nam", "", "2024-06-10", "2024-06-10", "6000000",
+        "Quỹ phát triển hoạt động sự nghiệp", "4", "cái", dept_code.as_str(), "", "", "", "", "", "", "", "", "",
+        "Công cụ dụng cụ: nguyên giá là tổng giá trị của cả số lượng",
+    ];
+    let mut lines: Vec<String> = Vec::with_capacity(3);
+    lines.push(headers.iter().map(|c| csv_cell(c)).collect::<Vec<_>>().join(","));
+    for row in [&row1, &row2] {
+        lines.push(row.iter().map(|c| csv_cell(c)).collect::<Vec<_>>().join(","));
+    }
+    let body = format!("\u{feff}{}", lines.join("\r\n"));
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", enc_uri("mau-nhap-tai-san.csv"))),
+        ],
+        body,
+    )
+        .into_response()
+}
+
 /// `GET /api/assets/settings` đọc ở Rust; `PUT` (ghi cấu hình, bộ nhớ đệm Node) vẫn do Node xử lý.
 pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
     Router::new()
@@ -1579,6 +1662,7 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets", get(assets_list).post(asset_create))
         .route("/api/assets/lookup", get(asset_lookup))
         .route("/api/assets/labels", get(assets_labels))
+        .route("/api/assets/import/template", get(import_template))
         .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
         .route("/api/assets/mine", get(assets_mine))
         .route("/api/assets/{id}/depreciation", get(asset_depreciation))
@@ -1608,5 +1692,22 @@ mod tests {
         let p = collect(&json!({"name":"Y"}), &sp, true).unwrap();
         assert_eq!(p.len(), 1);
         assert!(collect(&json!({"name":""}), &sp, true).is_err());
+    }
+
+    #[test]
+    fn csv_cell_khop_node() {
+        // bọc nháy khi có dấu phẩy (giá trị "Quy cách" của dòng mẫu)
+        assert_eq!(csv_cell("Core i5, RAM 16GB, SSD 512GB"), "\"Core i5, RAM 16GB, SSD 512GB\"");
+        // số thuần KHÔNG bị tiền tố '
+        assert_eq!(csv_cell("18.500.000"), "18.500.000");
+        assert_eq!(csv_cell("6000000"), "6000000");
+        // chuỗi bắt đầu bằng '=' (không phải số) ⇒ chèn ' chống công thức
+        assert_eq!(csv_cell("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+        // '-12,5' là số thuần ⇒ không tiền tố, nhưng chứa ',' ⇒ bọc nháy
+        assert_eq!(csv_cell("-12,5"), "\"-12,5\"");
+        // nháy kép trong ô được nhân đôi
+        assert_eq!(csv_cell("a\"b"), "\"a\"\"b\"");
+        // giá trị thường không đổi
+        assert_eq!(csv_cell("Để trống Mã tài sản → hệ thống tự sinh"), "Để trống Mã tài sản → hệ thống tự sinh");
     }
 }

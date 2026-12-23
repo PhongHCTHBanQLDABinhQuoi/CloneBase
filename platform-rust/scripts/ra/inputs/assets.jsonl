@@ -1,0 +1,2 @@
+{"method": "GET", "path": "/api/assets/import/template", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/assets/import/template", "headers": {}}
