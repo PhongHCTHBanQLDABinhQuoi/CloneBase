@@ -213,6 +213,85 @@ pub(crate) async fn release(c: &mut SqliteConnection, res_id: i64) -> Result<(),
     Ok(())
 }
 
+// ── API dịch vụ cho module khác (esign /number) ───────────────────────────────────────────────
+// Ba hàm dưới trả DỮ LIỆU thuần (không bọc Response HTTP) để esign gọi khi port /number. Khớp
+// `ctx.docsService.{getReservation, reserveNumber, numberOutgoing}` của Node. `mark_used` đã có ở trên
+// (ứng với `markReservationUsed`).
+
+/// Đọc trạng thái một yêu cầu giữ số (module khác dùng để chờ văn thư duyệt). `None` nếu không có/đã xóa.
+/// Dữ liệu thuần: id, status, year, symbol, number… (khớp `pubRes` của Node, bỏ trường nội bộ).
+// `allow(dead_code)`: điểm vào cho esign /number (chưa port) — sẽ được gọi khi esign nối native.
+#[allow(dead_code)]
+pub(crate) async fn get_reservation(svc: &DocsService, id: i64) -> Result<Option<Value>, sqlx::Error> {
+    svc.one(
+        "SELECT id, kind, status, number, symbol, year, series, book_id, type_code, dept_id, summary, \
+         used_kind, used_id, source_module, source_type, source_id, decided_at \
+         FROM doc_number_reservations WHERE id = ? AND deleted_at IS NULL",
+        &p![id],
+    )
+    .await
+}
+
+/// Xin giữ số (và cấp ngay nếu `immediate=true` và người gọi có quyền văn thư) — lõi của route `create`.
+/// `b` nhận cùng khuôn body route: `kind, type_code, dept_id, summary, secrecy, book_id?, expected_date?,
+/// note?, source_module?, source_type?, source_id?, immediate?, number?`. Trả bản ghi yêu cầu (gồm
+/// `status, symbol, id, year…`). KHÔNG cấp ngay khi thiếu quyền → trả yêu cầu `pending`.
+pub(crate) async fn reserve_number(svc: &DocsService, u: &User, b: &Value) -> Result<Value, Response> {
+    let r0 = norm_input(svc, b).await?;
+    let t = now_str();
+    let immediate = b.get("immediate").and_then(Value::as_bool).unwrap_or(false) && can_issue_kind(u, &db::s(&r0, "kind"));
+    let mut cols: Vec<(&str, P)> = ["kind", "book_id", "type_code", "dept_id", "secrecy", "summary", "expected_date", "note"]
+        .iter()
+        .map(|k| (*k, P::from(&r0[*k])))
+        .collect();
+    cols.push(("source_module", text(b, "source_module", 40).into()));
+    cols.push(("source_type", text(b, "source_type", 60).into()));
+    cols.push(("source_id", db::id_of(b, "source_id").into()));
+    cols.extend([
+        ("status", "pending".into()),
+        ("requested_by", u.id.into()),
+        ("requested_at", t.clone().into()),
+        ("created_at", t.clone().into()),
+        ("updated_at", t.into()),
+    ]);
+    let mut conn = svc.pg.acquire().await.map_err(ise)?;
+    let id = db::insert(&mut conn, "doc_number_reservations", cols).await.map_err(ise)?;
+    drop(conn);
+    svc.audit(u.id, "doc_number.request", "doc_number", id, "Yêu cầu giữ số").await;
+    if immediate {
+        allocate(svc, u, id, db::id_of(b, "number"), None).await
+    } else {
+        get_res(svc, id).await
+    }
+}
+
+/// Văn thư cấp số văn bản đi (dùng khi điền số vào PDF trong luồng ký điện tử). Trả
+/// `{symbol, number, year, issued_date}`. Giữ y hệt hành vi route `outgoing::number` (bỏ CSRF): kiểm
+/// quyền cấp số đi, kiểm per-object, đã cấp+phát hành → lỗi, ngày ban hành hợp lệ; cấp (hoặc dùng số
+/// đã giữ) qua `outgoing::do_number`. `issued_date` rỗng → hôm nay.
+pub(crate) async fn number_outgoing(svc: &DocsService, u: &User, out_id: i64, issued_date: &str) -> Result<Value, Response> {
+    crate::auth::forbid_unless(u, PERM_OUT_ISSUE)?;
+    let d = svc.load_out(u, out_id).await?;
+    if db::id_of(&d, "number").is_some() && !db::s(&d, "issued_date").is_empty() {
+        return Err(bad(format!("Văn bản đã được cấp số {}", db::s(&d, "symbol"))));
+    }
+    let issued = {
+        let v = json!({ "issued_date": issued_date });
+        match date(&v, "issued_date", "Ngày ban hành")? {
+            Some(x) if x > today_str() => return Err(bad("Ngày ban hành không được sau ngày hôm nay")),
+            Some(x) => x,
+            None => today_str(),
+        }
+    };
+    let cfg = config(svc).await;
+    let mut tx = svc.begin().await?;
+    let (n, symbol, year) = super::outgoing::do_number(&mut tx, &cfg, u, out_id, &issued).await?;
+    tx.commit().await.map_err(ise)?;
+    super::outgoing::refresh_search(svc, out_id).await;
+    svc.audit(u.id, "doc_outgoing.number", "doc_outgoing", out_id, &format!("Cấp số {symbol}")).await;
+    Ok(json!({ "symbol": symbol, "number": n, "year": year, "issued_date": issued }))
+}
+
 // ── Yêu cầu giữ số ───────────────────────────────────────────────────────────────────────────
 fn can_issue_kind(u: &User, kind: &str) -> bool {
     u.can(if kind == "out" { PERM_OUT_ISSUE } else { PERM_INT_ISSUE })
@@ -368,19 +447,7 @@ pub(super) async fn norm_input(svc: &DocsService, b: &Value) -> Result<Value, Re
 
 pub(super) async fn create(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Res {
     require_csrf(&h)?;
-    let r0 = norm_input(&svc, &b).await?;
-    let t = now_str();
-    let immediate = b.get("immediate").and_then(Value::as_bool).unwrap_or(false) && can_issue_kind(&u, &db::s(&r0, "kind"));
-    let mut cols: Vec<(&str, P)> = ["kind", "book_id", "type_code", "dept_id", "secrecy", "summary", "expected_date", "note"]
-        .iter()
-        .map(|k| (*k, P::from(&r0[*k])))
-        .collect();
-    cols.extend([("status", "pending".into()), ("requested_by", u.id.into()), ("requested_at", t.clone().into()), ("created_at", t.clone().into()), ("updated_at", t.into())]);
-    let mut conn = svc.pg.acquire().await.map_err(ise)?;
-    let id = db::insert(&mut conn, "doc_number_reservations", cols).await.map_err(ise)?;
-    drop(conn);
-    svc.audit(u.id, "doc_number.request", "doc_number", id, "Yêu cầu giữ số").await;
-    let r = if immediate { allocate(&svc, &u, id, db::id_of(&b, "number"), None).await? } else { get_res(&svc, id).await? };
+    let r = reserve_number(&svc, &u, &b).await?;
     reply(decorate(r, &u))
 }
 

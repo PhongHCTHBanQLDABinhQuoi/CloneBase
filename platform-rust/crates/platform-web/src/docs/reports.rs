@@ -1,7 +1,7 @@
 //! SỔ ĐĂNG KÝ đến/đi, sổ theo dõi giải quyết (Phụ lục IV NĐ 30), thống kê, cấu hình — khớp `routes-reports.js`.
 //!
 //! Sổ liệt kê đủ số (kể cả văn bản mật) nhưng trích yếu mật bị che với người không được xem.
-//! CHƯA port: xuất CSV; % tiến độ từ công việc liên kết.
+//! % tiến độ từ công việc liên kết: lấy từ task gốc (source_type=doc_incoming).
 
 use super::db::{self, p, P};
 use super::*;
@@ -227,7 +227,19 @@ pub(super) async fn tracking(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
             let late = if !due.is_empty() && finished > due { " (trễ hạn)" } else { "" };
             format!("Đã giải quyết ngày {}{late}", fmt_d(&finished))
         } else {
-            format!("Đang giải quyết{}", if !due.is_empty() && due < today { " – QUÁ HẠN" } else { "" })
+            // % tiến độ lấy từ công việc liên kết gốc (source_type=doc_incoming, không phải sub-task) — khớp Node.
+            let main = svc
+                .one(
+                    "SELECT progress FROM tasks WHERE source_type = 'doc_incoming' AND source_id = ? AND parent_id IS NULL AND deleted_at IS NULL ORDER BY id LIMIT 1",
+                    &p![id],
+                )
+                .await
+                .map_err(ise)?;
+            let head = match main {
+                Some(m) => format!("Đang giải quyết – {}%", db::i(&m, "progress")),
+                None => "Đang giải quyết".to_string(),
+            };
+            format!("{head}{}", if !due.is_empty() && due < today { " – QUÁ HẠN" } else { "" })
         };
         let (work, _) = assignees(&svc, id).await?;
         let dated = Some(db::s(&d, "doc_date")).filter(|x| !x.is_empty()).map(|x| format!(" ngày {}", fmt_d(&x))).unwrap_or_default();

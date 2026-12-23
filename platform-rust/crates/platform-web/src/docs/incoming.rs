@@ -1,6 +1,7 @@
 //! VĂN BẢN ĐẾN — khớp `server/modules/docs/routes-incoming.js`.
 //!
-//! CHƯA port: tạo công việc liên kết khi chỉ đạo (chờ tasks service), tệp đính kèm, thông báo, CSV.
+//! Công việc liên kết khi chỉ đạo/giao cá nhân: tạo thật qua `crate::tasks::TaskService`.
+//! CHƯA port: tệp đính kèm, thông báo, CSV.
 
 use super::db::{self, p, P};
 use super::*;
@@ -34,6 +35,15 @@ pub(crate) fn routes() -> Router<AppState> {
 
 fn is_secret(d: &Value) -> bool {
     !matches!(db::s(d, "secrecy").as_str(), "" | "normal")
+}
+
+/// Độ khẩn văn bản → độ ưu tiên công việc (khớp `C.URGENCY_PRIORITY` của Node).
+fn urgency_priority(u: &str) -> &'static str {
+    match u {
+        "urgent" => "high",
+        "very_urgent" | "flash" => "urgent",
+        _ => "normal",
+    }
 }
 
 fn filtered(svc: &DocsService, u: &User, q: &HashMap<String, String>) -> Visible {
@@ -733,6 +743,54 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         }
         _ => "chỉ để biết, lưu".into(),
     };
+    // Công việc liên kết: khi phân công xử lý, tạo công việc qua `TaskService` (khớp Node `ctx.tasksService.create`).
+    let mut task_id: Option<i64> = None;
+    if assign {
+        let main = main_user.unwrap_or(0);
+        let secret = is_secret(&d);
+        let (num, year) = (db::i(&d, "number"), db::i(&d, "year"));
+        let in_label = format!("Văn bản đến số {num}/{year}");
+        let symbol = Some(db::s(&d, "symbol")).filter(|s| !s.is_empty()).unwrap_or_else(|| "—".into());
+        let dated = Some(db::s(&d, "doc_date")).filter(|x| !x.is_empty()).map(|x| format!(" ngày {}", fmt_d(&x))).unwrap_or_default();
+        let leader_name = svc.name_of(u.id).await;
+        let title: String = if secret {
+            format!("Xử lý {} (văn bản mật)", in_label.to_lowercase())
+        } else {
+            format!("Xử lý VB đến số {num}/{year}: {}", db::s(&d, "summary"))
+        }
+        .chars()
+        .take(480)
+        .collect();
+        let desc = [
+            format!("{in_label} (ngày đến {})", fmt_d(&db::s(&d, "received_date"))),
+            format!("Số, ký hiệu: {symbol}{dated} của {}", db::s(&d, "issuer")),
+            if secret { "Văn bản mật — xem nội dung tại sổ văn bản đến.".to_string() } else { format!("Trích yếu: {}", db::s(&d, "summary")) },
+            format!("Ý kiến chỉ đạo của {leader_name}: {direction}"),
+            format!("Xem văn bản: /#/docs/incoming/{id}"),
+        ]
+        .join("\n");
+        let nt = crate::tasks::NewTask {
+            title,
+            assignee_id: main,
+            description: Some(desc),
+            expected_output: Some("Kết quả xử lý văn bản đến; dự thảo văn bản trả lời (nếu có)".into()),
+            due_date: due.clone(),
+            priority: Some(urgency_priority(&db::s(&d, "urgency")).into()),
+            source_type: Some("doc_incoming".into()),
+            source_id: Some(id),
+            collaborators: collabs.iter().map(|x| x.0).collect(),
+            ..Default::default()
+        };
+        let tid = crate::tasks::TaskService::new(svc.pg.clone())
+            .create(&u, nt)
+            .await
+            .map_err(|(code, msg)| match code {
+                403 => deny(&msg),
+                404 => missing(&msg),
+                _ => bad(msg),
+            })?;
+        task_id = Some(tid);
+    }
     let t = now_str();
     let mut tx = svc.begin().await?;
     let mut set: Vec<(&str, P)> = vec![
@@ -748,6 +806,7 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
             ("main_user_id", main_user.into()),
             ("main_dept_id", main_dept.into()),
             ("due_date", due.into()),
+            ("task_id", task_id.into()),
         ]);
     } else {
         set.extend([("status", P::from("archived")), ("archived_note", P::from("Lãnh đạo chỉ đạo: để biết, lưu"))]);
@@ -765,10 +824,11 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     for dep in info_depts {
         add_assignee(&mut tx, id, None, Some(dep), "info", None, u.id).await.map_err(ise)?;
     }
-    hist_on(&mut tx, "in", id, u.id, "direct", &format!("cho ý kiến chỉ đạo: “{direction}” — {who}")).await.map_err(ise)?;
+    let task_tail = task_id.map(|t| format!(" (tạo công việc #{t})")).unwrap_or_default();
+    hist_on(&mut tx, "in", id, u.id, "direct", &format!("cho ý kiến chỉ đạo: “{direction}” — {who}{task_tail}")).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
     svc.audit(u.id, "doc_incoming.direct", "doc_incoming", id, "Chỉ đạo văn bản đến").await;
-    reply(json!({ "ok": true, "task_id": Value::Null }))
+    reply(json!({ "ok": true, "task_id": task_id }))
 }
 
 /// Cộng `n` ngày làm việc kể từ hôm nay — bỏ Chủ nhật, Thứ bảy (trừ khi `work.saturday`), ngày lễ
@@ -871,6 +931,7 @@ pub(super) async fn opinion(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     let kind = one_of(&b, "kind", &["dept", "handler"], "Loại ý kiến")?.ok_or_else(|| bad("Thiếu loại ý kiến"))?;
     let msg = need(&b, "text", 5000, "ý kiến")?;
     let t = now_str();
+    let mut sub_task_id: Option<i64> = None;
     if kind == "dept" {
         if !svc.is_main_or_head(&u, &d) {
             return Err(deny("Chỉ lãnh đạo phòng chủ trì được ghi ý kiến giao cá nhân"));
@@ -884,6 +945,50 @@ pub(super) async fn opinion(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
         if let Some(a) = assignee {
             if !svc.active_user(a).await {
                 return Err(bad("Người được giao không hợp lệ"));
+            }
+        }
+        // Công việc con: giao cá nhân khi lãnh đạo phòng (người ghi ý kiến) chính là người chủ trì công việc gốc
+        // và giao cho người khác (khớp Node — tạo sub-task con của `doc_incoming.task_id`).
+        if let Some(a) = assignee {
+            if a != u.id {
+                if let Some(parent_id) = db::id_of(&d, "task_id") {
+                    let parent = svc
+                        .one("SELECT id, assignee_id FROM tasks WHERE id = ? AND deleted_at IS NULL", &p![parent_id])
+                        .await
+                        .map_err(ise)?;
+                    if parent.as_ref().and_then(|p| db::id_of(p, "assignee_id")) == Some(u.id) {
+                        let secret = is_secret(&d);
+                        let (num, year) = (db::i(&d, "number"), db::i(&d, "year"));
+                        let title: String = if secret {
+                            format!("Giải quyết {}", format!("Văn bản đến số {num}/{year}").to_lowercase())
+                        } else {
+                            format!("Giải quyết VB đến số {num}/{year}: {}", db::s(&d, "summary"))
+                        }
+                        .chars()
+                        .take(480)
+                        .collect();
+                        let nt = crate::tasks::NewTask {
+                            title,
+                            assignee_id: a,
+                            description: Some(format!("Ý kiến của lãnh đạo phòng: {msg}\nXem văn bản: /#/docs/incoming/{id}")),
+                            parent_id: Some(parent_id),
+                            due_date: due.clone().or_else(|| Some(doc_due.clone()).filter(|x| !x.is_empty())),
+                            priority: Some(urgency_priority(&db::s(&d, "urgency")).into()),
+                            source_type: Some("doc_incoming".into()),
+                            source_id: Some(id),
+                            ..Default::default()
+                        };
+                        let tid = crate::tasks::TaskService::new(svc.pg.clone())
+                            .create(&u, nt)
+                            .await
+                            .map_err(|(code, m)| match code {
+                                403 => deny(&m),
+                                404 => missing(&m),
+                                _ => bad(m),
+                            })?;
+                        sub_task_id = Some(tid);
+                    }
+                }
             }
         }
         let tail = match assignee {
@@ -921,7 +1026,7 @@ pub(super) async fn opinion(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
         tx.commit().await.map_err(ise)?;
     }
     svc.audit(u.id, "doc_incoming.opinion", "doc_incoming", id, "Ý kiến trên văn bản đến").await;
-    reply(json!({ "ok": true, "task_id": Value::Null }))
+    reply(json!({ "ok": true, "task_id": sub_task_id }))
 }
 
 pub(super) async fn complete(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {

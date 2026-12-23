@@ -674,19 +674,10 @@ pub(super) async fn do_number(
 
 pub(super) async fn number(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {
     require_csrf(&h)?;
-    forbid_unless(&u, PERM_OUT_ISSUE)?;
-    let d = svc.load_out(&u, id).await?;
-    if db::id_of(&d, "number").is_some() && !db::s(&d, "issued_date").is_empty() {
-        return Err(bad(format!("Văn bản đã được cấp số {}", db::s(&d, "symbol"))));
-    }
-    let issued = issued_date_of(&b)?;
-    let cfg = numbers::config(&svc).await;
-    let mut tx = svc.begin().await?;
-    let (n, symbol, year) = do_number(&mut tx, &cfg, &u, id, &issued).await?;
-    tx.commit().await.map_err(ise)?;
-    refresh_search(&svc, id).await;
-    svc.audit(u.id, "doc_outgoing.number", "doc_outgoing", id, &format!("Cấp số {symbol}")).await;
-    reply(json!({ "ok": true, "number": n, "symbol": symbol, "year": year }))
+    // Lõi cấp số tách sang `numbers::number_outgoing` (dịch vụ dùng chung cho esign); route giữ nguyên hành vi.
+    let issued = b.get("issued_date").and_then(Value::as_str).unwrap_or("");
+    let out = numbers::number_outgoing(&svc, &u, id, issued).await?;
+    reply(json!({ "ok": true, "number": out["number"], "symbol": out["symbol"], "year": out["year"] }))
 }
 
 pub(super) async fn issue(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {
