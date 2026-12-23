@@ -1,0 +1,4 @@
+{"method": "GET", "path": "/api/hrm/templates", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/hrm/templates?all=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/hrm/templates/variables", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/hrm/templates/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

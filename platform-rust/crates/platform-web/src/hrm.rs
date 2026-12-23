@@ -20,8 +20,10 @@
 
 mod h3;
 mod h4;
+mod tpl;
 use h3::*;
 use h4::*;
+use tpl::*;
 
 use crate::auth::AuthUser;
 use crate::goals::row_json;
@@ -1606,6 +1608,13 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/leaves/{rid}/cancel", post(leave_cancel))
         .route("/api/hrm/people/{uid}/leaves", get(leave_of_person).post(leave_create))
         .route("/api/hrm/reports/movement", get(movement))
+        // ── WAVE 8.4: mẫu công văn (sinh .docx) + nhập Excel ──────────────────────────────────
+        .route("/api/hrm/templates", get(tpl_list).post(tpl_create))
+        .route("/api/hrm/templates/variables", get(tpl_variables))
+        .route("/api/hrm/templates/{rid}", get(tpl_get).put(tpl_update).delete(tpl_delete))
+        .route("/api/hrm/templates/{rid}/generate", post(tpl_generate))
+        .route("/api/hrm/import", post(import_run))
+        .route("/api/hrm/import/template", get(import_template))
 }
 pub fn routes_with(svc: HrmService) -> Router<crate::AppState> {
     routes().layer(Extension(svc))
