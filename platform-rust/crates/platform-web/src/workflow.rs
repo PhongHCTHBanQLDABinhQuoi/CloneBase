@@ -7,7 +7,8 @@
 //! Kiểm quyền 2 lớp: (1) per-request `workflow.templates.manage` / `workflow.view_all`;
 //! (2) per-object `can_manage`/`can_view`/`can_handle` (engine) — kiểm trên TỪNG phiếu.
 //!
-//! VẪN PROXY SANG NODE (cần thư viện đọc ghi .docx): thêm mẫu in, tải mẫu gợi ý, in phiếu.
+//! Mẫu in .docx đã port native (engine `crate::requests::docx`): in phiếu, tải mẫu gợi ý.
+//! VẪN PROXY SANG NODE: thêm mẫu in (`POST .../print-templates` — cần kiểm/đọc tệp .docx tải lên ở Node).
 //! KHÔNG port: email theo mẫu quy trình (gửi ra ngoài).
 
 #[macro_use]
@@ -35,7 +36,7 @@ use axum::http::request::Parts;
 pub(crate) use axum::http::StatusCode;
 pub(crate) use axum::response::{IntoResponse, Response};
 pub(crate) use axum::Json;
-use axum::routing::{any, delete, get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::Router;
 use platform_core::entity::EntityAccess;
 pub(crate) use platform_core::User;
@@ -256,10 +257,10 @@ pub(crate) fn need_templates(u: &User) -> R<()> {
 pub fn routes_with(svc: WorkflowService) -> Router<AppState> {
     cron::spawn(svc.db);
     Router::new()
-        // Cần .docx (chưa port) — tuyến tĩnh khai trước `{id}`.
+        // Mẫu in .docx đã port native — tuyến tĩnh khai TRƯỚC `{id}` để không bị nuốt.
         .route("/api/workflow/templates/{id}/print-templates", get(extras::print_list).post(crate::proxy::proxy_handler))
-        .route("/api/workflow/templates/{id}/print-templates/sample", any(crate::proxy::proxy_handler))
-        .route("/api/workflow/jobs/{id}/print/{pid}", any(crate::proxy::proxy_handler))
+        .route("/api/workflow/templates/{id}/print-templates/sample", get(extras::print_sample))
+        .route("/api/workflow/jobs/{id}/print/{pid}", get(extras::print_docx))
         .route("/api/workflow/print-templates/{pid}", put(extras::print_update).delete(extras::print_remove))
         // Mẫu quy trình
         .route("/api/workflow/meta", get(tpl::meta))
@@ -284,7 +285,15 @@ pub fn routes_with(svc: WorkflowService) -> Router<AppState> {
         .route("/api/workflow/table-parse", post(extras::table_parse).layer(DefaultBodyLimit::max(8 * 1024 * 1024)))
         .route("/api/workflow/table-options", get(extras::table_options))
         .route("/api/workflow/jobs/{id}", get(jobs::detail).put(jobs::update))
-        .route("/api/workflow/jobs/{id}/{action}", post(jobs::action))
+        // "tĩnh thắng tham số": thay tuyến `{action}` bằng các tuyến tĩnh cho từng thao tác (tránh nuốt nhầm với tuyến Node khác).
+        .route("/api/workflow/jobs/{id}/forward", post(jobs::act_forward))
+        .route("/api/workflow/jobs/{id}/back", post(jobs::act_back))
+        .route("/api/workflow/jobs/{id}/reassign", post(jobs::act_reassign))
+        .route("/api/workflow/jobs/{id}/complete", post(jobs::act_complete))
+        .route("/api/workflow/jobs/{id}/cancel", post(jobs::act_cancel))
+        .route("/api/workflow/jobs/{id}/fail", post(jobs::act_fail))
+        .route("/api/workflow/jobs/{id}/reopen", post(jobs::act_reopen))
+        .route("/api/workflow/jobs/{id}/transfer", post(jobs::act_transfer))
         .route("/api/workflow/jobs/{id}/archive", post(jobs::archive))
         .route("/api/workflow/jobs/{id}/followers", put(jobs::followers))
         .route("/api/workflow/jobs/{id}/tags", put(jobs::set_tags))

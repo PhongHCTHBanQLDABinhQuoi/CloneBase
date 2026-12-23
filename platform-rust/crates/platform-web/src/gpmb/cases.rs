@@ -850,15 +850,11 @@ fn decorate_report(x: &Value, money: bool, issue_names: &HashMap<String, String>
     o
 }
 
-pub(super) async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<AppState>, Query(q): Qs, req: axum::extract::Request) -> Out {
-    // Xuất Excel dựng ở Node (có bộ dựng workbook; Node tự kiểm quyền như cũ).
-    if q.get("format").map(String::as_str) == Some("xlsx") || q.get("as").map(String::as_str) == Some("xlsx") {
-        let a = svc.access(&u).await;
-        view_guard(&a)?;
-        return Ok(crate::proxy::proxy_handler(State(st), req).await);
-    }
+pub(super) async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
     let a = svc.access(&u).await;
     view_guard(&a)?;
+    // Xuất Excel đã port native (docgen/rust_xlsxwriter) — bỏ proxy Node.
+    let want_xlsx = q.get("format").map(String::as_str) == Some("xlsx") || q.get("as").map(String::as_str) == Some("xlsx");
     let money = a.report_money();
     let pid = int_q(&q, "project_id");
     let project_ids: Vec<i64> = match pid {
@@ -908,8 +904,50 @@ pub(super) async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, State(st)
         ("area_total", "Tổng diện tích thu hồi (m²)", true), ("area_pct", "Tỷ lệ diện tích đã bàn giao (%)", true), ("blocked", "Hồ sơ vướng mắc", true),
         ("issues_text", "Phân loại vướng mắc", false), ("overdue_payment", "Quá hạn chi trả", true),
     ]);
+    if want_xlsx {
+        svc.audit(u.id, "gpmb.report.export", "gpmb", None, &format!("Xuất báo cáo tiến độ GPMB ({} dự án)", rows.len()), None).await;
+        // Như Node: lọc 1 dự án và có Tổ → 2 sheet (dự án + Tổ); còn lại 1 sheet (đường sendCsv, tên sheet lấy từ tên tệp).
+        let sheets: Vec<(&str, Vec<(&str, &str, bool)>, &[Value])> = if pid.is_some() && !team_rows.is_empty() {
+            let mut tcols: Vec<(&str, &str, bool)> = vec![("team", "Tổ phụ trách", false)];
+            tcols.extend_from_slice(&cols[1..]);
+            vec![("Theo dự án", cols.clone(), rows.as_slice()), ("Theo Tổ phụ trách", tcols, team_rows.as_slice())]
+        } else {
+            vec![("bao-cao-tien-do-gpmb.xlsx", cols.clone(), rows.as_slice())]
+        };
+        let buf = report_xlsx(&sheets).map_err(|_| bad("Không tạo được tệp Excel"))?;
+        return Ok(attachment(XLSX_MIME, "bao-cao-tien-do-gpmb.xlsx", buf));
+    }
     let columns: Vec<Value> = cols.iter().map(|(k, l, num)| if *num { json!({ "key": k, "label": l, "type": "number" }) } else { json!({ "key": k, "label": l }) }).collect();
     ok(json!({ "rows": rows, "teams": team_rows, "total": Value::Object(total), "money": money, "columns": columns, "generated_at": now_str() }))
+}
+
+/// Dựng workbook báo cáo (rust_xlsxwriter): tiêu đề in đậm; cột số ghi dạng số, còn lại ghi chuỗi; ô rỗng bỏ qua (như Node `cellXml`).
+fn report_xlsx(sheets: &[(&str, Vec<(&str, &str, bool)>, &[Value])]) -> Result<Vec<u8>, rust_xlsxwriter::XlsxError> {
+    let mut wb = rust_xlsxwriter::Workbook::new();
+    let bold = rust_xlsxwriter::Format::new().set_bold();
+    for (name, cols, rows) in sheets {
+        let ws = wb.add_worksheet();
+        let _ = ws.set_name(*name);
+        for (c, (_, label, _)) in cols.iter().enumerate() {
+            ws.write_with_format(0, c as u16, *label, &bold)?;
+        }
+        for (r, row) in rows.iter().enumerate() {
+            for (c, (key, _, is_num)) in cols.iter().enumerate() {
+                let (rr, cc) = ((r + 1) as u32, c as u16);
+                let v = row.get(*key).unwrap_or(&Value::Null);
+                if *is_num {
+                    if let Some(num) = v.as_f64() {
+                        ws.write_number(rr, cc, num)?;
+                    }
+                } else if let Some(s) = v.as_str() {
+                    if !s.is_empty() {
+                        ws.write_string(rr, cc, s)?;
+                    }
+                }
+            }
+        }
+    }
+    wb.save_to_buffer()
 }
 
 // ── CẤU HÌNH ──────────────────────────────────────────────────────────────────────────────────
