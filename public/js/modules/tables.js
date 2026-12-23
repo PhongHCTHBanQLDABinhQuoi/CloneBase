@@ -176,6 +176,7 @@ async function renderTable(host, ctx) {
   const st = {
     mode: 'grid', q: '', filters: [], match: 'all', sort: [], page: 1, size: 50, hidden: [], group_col: null, viewId: '',
     selected: new Set(), records: [], total: 0,
+    date_col: null, cover_col: null, month: null, audience: [],
   };
   const cols = () => T.columns;
   const colById = (cid) => T.columns.find((c) => c.id === Number(String(cid).replace(/^c/, '')));
@@ -183,7 +184,7 @@ async function renderTable(host, ctx) {
   const selectCols = () => T.columns.filter((c) => c.type === 'select');
   const applyView = (v) => {
     const c = (v && v.config) || {};
-    Object.assign(st, { mode: c.mode || 'grid', q: c.q || '', filters: c.filters || [], match: c.match || 'all', sort: c.sort || [], hidden: c.hidden || [], group_col: c.group_col || null, size: c.size || 50, page: 1, viewId: v ? String(v.id) : '' });
+    Object.assign(st, { mode: c.mode || 'grid', q: c.q || '', filters: c.filters || [], match: c.match || 'all', sort: c.sort || [], hidden: c.hidden || [], group_col: c.group_col || null, date_col: c.date_col || null, cover_col: c.cover_col || null, audience: c.audience || [], size: c.size || 50, page: 1, viewId: v ? String(v.id) : '' });
   };
   if (ctx.query.view) applyView(views.find((v) => String(v.id) === ctx.query.view));
 
@@ -199,11 +200,19 @@ async function renderTable(host, ctx) {
         ${p.edit ? html`<button class="btn primary" data-act="add">${icon('plus', 'sm')} Thêm bản ghi</button>` : ''}`,
     });
   }
+  const modeCol = (type, key) => { const list = T.columns.filter((c) => c.type === type); return list.find((c) => c.id === st[key]) || list[0]; };
+  function colSelect(type, key, label) {
+    const list = T.columns.filter((c) => c.type === type);
+    const cur = modeCol(type, key);
+    return list.length ? html`<select data-modecol="${key}" aria-label="${label}">${list.map((c) => html`<option value="${c.id}" ${cur && c.id === cur.id ? raw('selected') : ''}>${label}: ${c.name}</option>`)}</select>` : '';
+  }
   function toolbar() {
     const sc = selectCols();
     return html`<div class="filters tb-toolbar">
       <select data-view aria-label="Chế độ xem đã lưu"><option value="">Chế độ xem: mặc định</option>${views.map((v) => html`<option value="${v.id}" ${String(v.id) === st.viewId ? raw('selected') : ''}>${v.name}${v.shared ? ' (dùng chung)' : ''}</option>`)}</select>
-      <div class="btn-group" role="group" aria-label="Kiểu hiển thị"><button class="btn sm ${st.mode === 'grid' ? 'active' : ''}" data-mode="grid">${icon('list', 'sm')} Bảng</button><button class="btn sm ${st.mode === 'kanban' ? 'active' : ''}" data-mode="kanban">${icon('columns', 'sm')} Kanban</button></div>
+      <div class="btn-group" role="group" aria-label="Kiểu hiển thị"><button class="btn sm ${st.mode === 'grid' ? 'active' : ''}" data-mode="grid">${icon('list', 'sm')} Bảng</button><button class="btn sm ${st.mode === 'kanban' ? 'active' : ''}" data-mode="kanban">${icon('columns', 'sm')} Kanban</button><button class="btn sm ${st.mode === 'calendar' ? 'active' : ''}" data-mode="calendar">${icon('calendar', 'sm')} Lịch</button><button class="btn sm ${st.mode === 'gallery' ? 'active' : ''}" data-mode="gallery">${icon('grid', 'sm')} Thư viện</button></div>
+      ${st.mode === 'calendar' ? colSelect('date', 'date_col', 'Ngày theo') : ''}
+      ${st.mode === 'gallery' ? colSelect('file', 'cover_col', 'Ảnh bìa') : ''}
       ${st.mode === 'kanban' ? html`<select data-group aria-label="Nhóm Kanban theo cột">${sc.length ? sc.map((c) => html`<option value="${c.id}" ${c.id === (st.group_col || sc[0].id) ? raw('selected') : ''}>Nhóm theo: ${c.name}</option>`) : html`<option value="">Chưa có cột Chọn một</option>`}</select>` : ''}
       <input type="search" placeholder="Tìm trong bảng" value="${st.q}" data-search aria-label="Tìm trong bảng">
       <button class="btn sm ${st.filters.length ? 'tb-on' : ''}" data-act="filter">${icon('filter', 'sm')} Lọc${st.filters.length ? ` (${st.filters.length})` : ''}</button>
@@ -224,6 +233,8 @@ async function renderTable(host, ctx) {
     renderHead();
     body.innerHTML = '<div class="loading"><span class="spinner"></span> Đang tải…</div>';
     if (st.mode === 'kanban') return loadKanban();
+    if (st.mode === 'calendar') return loadCalendar();
+    if (st.mode === 'gallery') return loadGallery();
     let res;
     try { res = await api.get(`/tables/${id}/records`, params({ page: st.page, size: st.size })); } catch (e) { body.innerHTML = String(html`<div class="card card-body text-danger">${e.message}</div>`); return; }
     st.records = res.records; st.total = res.total;
@@ -332,7 +343,50 @@ async function renderTable(host, ctx) {
     });
   }
 
+  // ------------------------------------------------------------------ Lịch, thư viện ảnh
+  async function loadRecords() {
+    try {
+      const res = await api.get(`/tables/${id}/records`, params({ page: 1, size: 1000 }));
+      st.records = res.records; st.total = res.total; return res;
+    } catch (e) { body.innerHTML = String(html`<div class="card card-body text-danger">${e.message}</div>`); return null; }
+  }
+  const overflow = (res) => (res.total > 1000 ? html`<div class="notice mb">Chỉ hiển thị 1.000 bản ghi đầu trên tổng ${fmtNum(res.total)}; dùng bộ lọc để thu hẹp.</div>` : '');
+  const card = (r, extra = '') => html`<div class="kcard" data-kid="${r.id}">${extra}<div class="kt">${r.label || html`<span class="muted">(chưa đặt tên)</span>`}</div></div>`;
+  async function loadCalendar() {
+    const dcol = modeCol('date', 'date_col');
+    if (!dcol) { body.innerHTML = String(html`<div class="card">${empty('Chế độ Lịch cần một cột kiểu Ngày.', 'calendar')}</div>`); return; }
+    const res = await loadRecords();
+    if (!res) return;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (!st.month) { const now = new Date(); st.month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`; }
+    const [y, m] = st.month.split('-').map(Number);
+    const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    const cells = [...Array(lead).fill(null), ...Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => i + 1)];
+    while (cells.length % 7) cells.push(null);
+    const onDay = (d) => st.records.filter((r) => String(r.data[k(dcol.id)] || '').slice(0, 10) === `${st.month}-${pad(d)}`);
+    body.innerHTML = String(html`${overflow(res)}<div class="row mb"><button class="btn sm" data-month="-1" aria-label="Tháng trước">‹</button><b>Tháng ${m}/${y}</b><button class="btn sm" data-month="1" aria-label="Tháng sau">›</button></div>
+      <div class="tb-cal">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => html`<div class="tb-cal-head">${d}</div>`)}
+      ${cells.map((d) => html`<div class="tb-cal-day">${d ? html`<div class="small muted">${d}</div>${onDay(d).map((r) => card(r))}` : ''}</div>`)}</div>`);
+  }
+  async function loadGallery() {
+    const fcol = modeCol('file', 'cover_col');
+    const res = await loadRecords();
+    if (!res) return;
+    const cover = (r) => {
+      const f = fcol && ((r.files && r.files[k(fcol.id)]) || []).find((x) => /\.(png|jpe?g|gif|webp)$/i.test(x.original_name));
+      return f ? html`<img class="tb-cover" loading="lazy" src="/api/files/${f.id}?inline=1" alt="${f.original_name}">` : html`<div class="tb-cover tb-cover-empty">${icon('file', 'sm')}</div>`;
+    };
+    body.innerHTML = String(res.total ? html`${overflow(res)}<div class="tb-gallery">${st.records.map((r) => card(r, cover(r)))}</div>` : html`<div class="card">${empty('Không có bản ghi', 'database')}</div>`);
+  }
+
   // ------------------------------------------------------------------ Sự kiện trang
+  on(host, 'change', '[data-modecol]', (e, t) => { st[t.dataset.modecol] = Number(t.value) || null; load(); });
+  on(host, 'click', '[data-month]', (e, t) => {
+    const [y, m] = st.month.split('-').map(Number);
+    const d = new Date(y, m - 1 + Number(t.dataset.month), 1);
+    st.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    loadCalendar();
+  });
   on(host, 'click', '[data-openrec]', (e, t) => { e.preventDefault(); openRecord(Number(t.dataset.openrec)); });
   on(host, 'click', '.kcard', (e, t) => openRecord(Number(t.dataset.kid)));
   on(host, 'click', 'td.tb-editable', (e, t) => { if (e.target.closest('a,button,input,select,textarea')) return; startEdit(t); });
@@ -537,16 +591,20 @@ async function renderTable(host, ctx) {
   }
   async function saveView() {
     const cur = views.find((v) => String(v.id) === st.viewId && (v.mine || (v.shared && T.perm.manage)));
-    const config = { mode: st.mode, q: st.q, filters: st.filters, match: st.match, sort: st.sort, hidden: st.hidden, group_col: st.group_col, size: st.size };
+    const config = { mode: st.mode, q: st.q, filters: st.filters, match: st.match, sort: st.sort, hidden: st.hidden, group_col: st.group_col, date_col: st.date_col, cover_col: st.cover_col, size: st.size };
     const r = await formModal({
       title: cur ? `Lưu chế độ xem “${cur.name}”` : 'Lưu chế độ xem mới', submitText: 'Lưu',
       intro: html`<div class="small muted mb">Lưu bộ lọc, sắp xếp, cột hiển thị và kiểu hiển thị hiện tại để mở lại nhanh.</div>`,
       fields: [
         { name: 'name', label: 'Tên chế độ xem', required: true, value: cur ? cur.name : '', maxlength: 100, full: true },
         T.perm.manage ? { name: 'shared', type: 'checkbox', label: 'Phạm vi', checkLabel: 'Dùng chung cho mọi người xem bảng', value: cur ? cur.shared : false } : null,
+        T.perm.manage ? { name: 'aud_users', type: 'users', label: 'Chỉ hiện cho người (khi dùng chung; để trống là mọi người)', value: st.audience.filter((a) => a.kind === 'user').map((a) => a.ref_id), help: 'Chỉ ẩn chế độ xem khỏi danh sách, không giới hạn quyền xem dữ liệu của bảng.' } : null,
+        T.perm.manage && store.depts.length ? { name: 'aud_depts', type: 'checks', label: 'Chỉ hiện cho phòng (gồm phòng con)', options: store.depts.map((d) => ({ value: String(d.id), label: d.name })), value: st.audience.filter((x) => x.kind === 'dept').map((x) => String(x.ref_id)) } : null,
         cur ? { name: 'as_new', type: 'checkbox', label: 'Lưu thành', checkLabel: 'Tạo chế độ xem mới (không ghi đè)', value: false } : null,
       ].filter(Boolean),
       onSubmit: async (v) => {
+        const audience = T.perm.manage && v.shared ? [...(v.aud_users || []).map((u) => ({ kind: 'user', ref_id: u })), ...(v.aud_depts || []).map((d) => ({ kind: 'dept', ref_id: Number(d) }))] : [];
+        config.audience = st.audience = audience;
         if (cur && !v.as_new) { await api.put(`/tables/${id}/views/${cur.id}`, { name: v.name, shared: !!v.shared, config }); return { id: cur.id }; }
         return api.post(`/tables/${id}/views`, { name: v.name, shared: !!v.shared, config });
       },

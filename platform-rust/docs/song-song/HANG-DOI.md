@@ -85,6 +85,12 @@
 - `ra-check.ps1` thiếu `-Encoding UTF8` (mã hoá tiếng Việt hai lần) — Nền sửa.
 - [~ treo: cần crate zip/SMTP] tải mẫu .docx, xuất Word, gửi thư khách mời.
 
+### ✅ GATE tables-83 đạt (rust-anything 58/58) — nhánh `module/tables-83`
+- Build `target-tables` sạch (chỉ warning); `ra-check.ps1 tables` **58/58 every case matches**; `kiem-tuyen-gateway.mjs tables` sạch (0 tuyến hỏng, 37/39 native, 2 xuống Node).
+- `inputs/tables.jsonl` (58 request): meta/settings, CRUD bảng+cột+bản ghi, **formula field**, **link field**, lọc+sắp xếp, **view kanban/grid lưu lại (shared)**, import rows (dry-run + thật), members/phân quyền, thùng rác (xóa/khôi phục/purge), export CSV, các ca lỗi.
+- `tables_http.rs`/`tables_svc.rs`/`tables_formula.rs` đã có từ WIP — GATE qua KHÔNG cần sửa thêm. Có `public/js/modules/tables.js` + `m-tables.css` (giao diện) từ nhánh song song.
+- Giữ ở Node (2 tuyến proxy): `PUT /settings` (Node cache `settings`, cần multipart — phối hợp Nền) + biểu mẫu công khai.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).
