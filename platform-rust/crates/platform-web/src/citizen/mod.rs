@@ -16,6 +16,7 @@ mod receptions;
 mod report;
 mod rest;
 mod schedules;
+mod tpl;
 
 use crate::auth::AuthUser;
 use crate::meetings::{guard_csrf, ok, Out};
@@ -1066,16 +1067,16 @@ pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
         .route("/api/citizen/petitions/{id}/deliveries", post(petition::add_delivery))
         .route("/api/citizen/petitions/{id}/workflow", post(petition::workflow))
         .route("/api/citizen/petitions/{id}/files", post(files::upload_petitions).layer(DefaultBodyLimit::max(files::body_limit())))
-        .route("/api/citizen/petitions/{id}/docdata/{kind}", get(px))
-        .route("/api/citizen/petitions/{id}/docx/{kind}", get(px))
+        .route("/api/citizen/petitions/{id}/docdata/{kind}", get(tpl::docdata))
+        .route("/api/citizen/petitions/{id}/docx/{kind}", get(tpl::docx))
         .route("/api/citizen/deliveries/{did}", get(rest::nf).put(petition::upd_delivery).delete(petition::del_delivery))
         .route("/api/citizen/files/{fid}", get(rest::nf).delete(px))
-        // văn bản mẫu (.docx) — chuyển Node
-        .route("/api/citizen/templates", get(px).post(px))
-        .route("/api/citizen/templates/vars", get(px))
-        .route("/api/citizen/templates/default/{kind}", get(px))
-        .route("/api/citizen/templates/{tid}/download", get(px))
-        .route("/api/citizen/templates/{tid}", get(rest::nf).delete(px))
+        // văn bản mẫu (.docx) — port native (GAP citizen-2)
+        .route("/api/citizen/templates", get(tpl::templates_list).post(tpl::template_create).layer(DefaultBodyLimit::max(files::body_limit())))
+        .route("/api/citizen/templates/vars", get(tpl::templates_vars))
+        .route("/api/citizen/templates/default/{kind}", get(tpl::template_default))
+        .route("/api/citizen/templates/{tid}/download", get(tpl::template_download))
+        .route("/api/citizen/templates/{tid}", get(rest::nf).delete(tpl::template_delete))
         // cấu hình, tác vụ, báo cáo
         .route("/api/citizen/config", get(rest::get_config).put(px))
         .route("/api/citizen/jobs/deadlines", post(rest::job_deadlines))

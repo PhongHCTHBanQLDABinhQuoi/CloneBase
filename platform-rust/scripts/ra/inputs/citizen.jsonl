@@ -14,3 +14,6 @@
 {"method": "GET", "path": "/api/citizen/petitions", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/citizen/config", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/citizen/reports", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/templates", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/templates/vars", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/petitions/999999/docdata/guide", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
