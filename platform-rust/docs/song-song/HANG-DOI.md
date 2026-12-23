@@ -80,11 +80,11 @@
 - `ra-check.ps1` thiếu `-Encoding UTF8` (mã hoá tiếng Việt hai lần) — Nền sửa.
 - [~ treo: cần crate zip/SMTP] tải mẫu .docx, xuất Word, gửi thư khách mời.
 
-### [~ treo: thiếu RAM] goals-83 (nhánh `module/goals-83`) — CHƯA BUILD XONG, CHƯA QUA GATE, ĐỪNG GỘP
-- Đã viết (chưa biên dịch thành công): `goals/ext.rs` (cấu hình bảng điểm, khóa cây, chia sẻ, đánh giá, bảng điểm,
-  xuất/nhập Excel, liên kết việc, thực thể `goal`) + vá parity trong `goals.rs`; input `scripts/ra/inputs/goals.jsonl` (47 request).
-- Build 2 lần không xong: lần 1 rustc `memory allocation failed`; lần 2 (`-j 1`) bị hệ thống dừng vì sắp hết RAM.
-- Còn làm: build vào `target-goals` → chạy `ra-check.ps1 goals` → sửa tới N/N.
+### ✅ GATE goals-83 đạt (rust-anything 47/47) — nhánh `module/goals-83`, CHỜ NỀN sửa `main.rs`
+- Hoàn tất: `goals.rs` + `goals/ext.rs` (cấu hình bảng điểm, khóa cây, chia sẻ, đánh giá, bảng điểm,
+  xuất/nhập Excel, liên kết việc, thực thể `goal`); input `scripts/ra/inputs/goals.jsonl` (47 request).
+- Build vào `target-goals` qua khóa semaphore OK; `ra-check.ps1 goals` = **47/47**; `kiem-tuyen-gateway.mjs goals` sạch (27/27 native, 0 rơi 502/405).
+- Vá parity cuối: `/periods` + `meta.periods` trả đủ cột (`SELECT p.*`); lỗi tạo mục tiêu thiếu tên kèm `details:{title}`.
 - **Nền (`main.rs`), làm cùng lúc khi build thử và khi gộp:** trong khối `is_ported("goals")` thay 4 dòng proxy
   `/api/goals/{scoreboard,export,import,import/template}` bằng
   `.merge(goals::file_routes::<AppState>(goals_svc))` (dòng `routes_with` đổi thành `goals_svc.clone()`);
