@@ -613,6 +613,275 @@ pub fn stamp_text(pdf: &[u8], items: &[StampItem], fonts: &mut Fonts) -> Result<
     save_bytes(&mut doc)
 }
 
+/// Vẽ ảnh đã nhúng (img_id) với gốc trái-dưới (theo khung HIỂN THỊ) tại (x,y) user-space,
+/// kích thước iw×ih, xoay theo /Rotate. cm = [iw·cos, iw·sin, −ih·sin, ih·cos, x, y]
+/// (giống pdf-lib drawImage xoay quanh góc trái-dưới).
+fn draw_image_rot(cv: &mut Canvas, name: &str, img_id: ObjectId, iw: f64, ih: f64, x: f64, y: f64, rot: i64) {
+    let (ca, sa) = match rot { 90 => (0.0, 1.0), 180 => (-1.0, 0.0), 270 => (0.0, -1.0), _ => (1.0, 0.0) };
+    cv.images.push((name.to_string(), img_id));
+    cv.ops.push(Operation::new("q", vec![]));
+    cv.ops.push(Operation::new("cm", vec![r(iw * ca), r(iw * sa), r(-ih * sa), r(ih * ca), r(x), r(y)]));
+    cv.ops.push(Operation::new("Do", vec![Object::Name(name.as_bytes().to_vec())]));
+    cv.ops.push(Operation::new("Q", vec![]));
+}
+
+// ═══════════════════════════════ 1b) ĐÓNG CHỮ KÝ (stampSignature) ═══════════════════════════════
+/// Đóng ảnh chữ ký (PNG/JPG) + dòng xác nhận vào PDF có sẵn theo `placements` (tương đối 0..1
+/// theo trang HIỂN THỊ). Port `pdf.js stampSignature`. `color` = "blue" | "black". Mỗi lượt gọi đè
+/// thêm chữ ký của một người; vị trí/khung tính theo CropBox + /Rotate như `stamp_text`.
+pub fn stamp_signature(pdf: &[u8], placements: &[Value], image: Option<&[u8]>, text: &str, color: &str, fonts: &mut Fonts) -> Result<Vec<u8>, String> {
+    let mut doc = Document::load_mem(pdf).map_err(|e| format!("đọc PDF lỗi: {e}"))?;
+    let pages: Vec<(u32, ObjectId)> = doc.get_pages().into_iter().collect();
+    let ink = if color == "black" { DARK } else { INK };
+    // Nhúng ảnh một lần (XObject dùng chung cho mọi trang có vị trí).
+    let img_meta = match image { Some(b) => Some(img::decode(b)?), None => None };
+    let img_id = match &img_meta { Some(m) => Some(img::add_image(&mut doc, m)?), None => None };
+    let (iw0, ih0) = img_meta.as_ref().map(|m| (m.width as f64, m.height as f64)).unwrap_or((1.0, 1.0));
+
+    let mut by_page: std::collections::BTreeMap<u32, Canvas> = Default::default();
+    let mut img_n = 0usize;
+    for p in placements {
+        let pno = p.get("page").and_then(Value::as_i64).unwrap_or(0);
+        if pno < 1 { continue; }
+        let Some(&(_, page_id)) = pages.iter().find(|(n, _)| *n == pno as u32) else { continue };
+        let g = geom(&doc, page_id);
+        let (wd, hd) = g.disp();
+        let gv = |k: &str| p.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        let (bx, by, bw, bh) = (gv("x") * wd, gv("y") * hd, gv("w") * wd, gv("h") * hd);
+        let fs = if img_id.is_some() { (bh * 0.13).clamp(5.0, 8.5) } else { (bh * 0.22).clamp(5.0, 10.0) };
+        let line_h = fs * 1.2;
+        let lines = if text.is_empty() { Vec::new() } else { wrap(fonts, Weight::Reg, text, fs, bw) };
+        let text_h = lines.len() as f64 * line_h;
+        let cv = by_page.entry(pno as u32).or_default();
+        let mut img_area_h = 0.0;
+        if let Some(id) = img_id {
+            img_area_h = if lines.is_empty() { bh } else { (bh - text_h - 1.0).max(bh * 0.4) };
+            let scale = (bw / iw0).min(img_area_h / ih0);
+            let (iw, ih) = (iw0 * scale, ih0 * scale);
+            let ix = bx + (bw - iw) / 2.0;
+            let iy_top = by + (img_area_h - ih) / 2.0;
+            let (ax, ay) = g.map(ix, iy_top + ih); // góc trái-dưới (v xuống → cạnh dưới = iy_top+ih)
+            img_n += 1;
+            draw_image_rot(cv, &format!("ImSig{img_n}"), id, iw, ih, ax, ay, g.rot);
+        }
+        let top = if img_id.is_some() { by + img_area_h + 1.0 } else { by + ((bh - text_h) / 2.0).max(0.0) };
+        for (i, ln) in lines.iter().enumerate() {
+            let tw = width_of(fonts, Weight::Reg, ln, fs);
+            let tx = bx + ((bw - tw) / 2.0).max(0.0);
+            let baseline = top + i as f64 * line_h + fs * 0.95;
+            let (x, yv) = g.map(tx, baseline);
+            if g.rot == 0 { draw_text(cv, fonts, Weight::Reg, ln, x, yv, fs, ink); }
+            else { draw_text_rot(cv, fonts, Weight::Reg, ln, g.mat(), x, yv, fs, ink, None); }
+        }
+    }
+    for (pno, cv) in by_page {
+        if let Some(&(_, page_id)) = pages.iter().find(|(n, _)| *n == pno) { flush_page(&mut doc, page_id, cv, fonts)?; }
+    }
+    save_bytes(&mut doc)
+}
+
+// ═══════════════════════════════ 2b) TRANG XÁC NHẬN + QR (appendCertificate) ═══════════════════════════════
+/// Gốc cây trang (Pages) của tài liệu đã có.
+fn pages_root(doc: &Document) -> Result<ObjectId, String> {
+    let root = doc.trailer.get(b"Root").and_then(Object::as_reference).map_err(|e| format!("PDF thiếu Root: {e}"))?;
+    let d = doc.get_object(root).and_then(Object::as_dict).map_err(|e| format!("PDF Root lỗi: {e}"))?;
+    d.get(b"Pages").and_then(Object::as_reference).map_err(|e| format!("PDF thiếu cây trang: {e}"))
+}
+/// Thêm một trang trắng A4 vào tài liệu (chưa gắn vào Kids — gắn ở cuối append_certificate).
+fn append_page(doc: &mut Document, parent: ObjectId) -> ObjectId {
+    doc.add_object(dictionary! {
+        "Type" => "Page", "Parent" => parent,
+        "MediaBox" => Object::Array(vec![0.into(), 0.into(), r(PW), r(PH)]),
+        "Resources" => Dictionary::new(),
+    })
+}
+/// Vẽ mã QR (crate `qrcodegen`) thành lưới ô vuông đen (vector rect) vào góc đã cho.
+/// (x, y_bottom) = góc trái-dưới ô QR; `size` = cạnh (pt). Có nền trắng + viền im lặng 1 ô.
+fn draw_qr(cv: &mut Canvas, url: &str, x: f64, y_bottom: f64, size: f64) -> Result<(), String> {
+    use qrcodegen::{QrCode, QrCodeEcc};
+    let qr = QrCode::encode_text(url, QrCodeEcc::Medium).map_err(|e| format!("tạo QR lỗi: {e}"))?;
+    let n = qr.size(); // số ô mỗi cạnh
+    let border: i32 = 1; // viền im lặng (giống margin:1 của Node)
+    let total = (n + 2 * border) as f64;
+    let m = size / total; // cạnh một ô (pt)
+    rect(&mut cv.ops, x, y_bottom, size, size, Some([1.0, 1.0, 1.0]), None); // nền trắng
+    for yy in 0..n {
+        for xx in 0..n {
+            if qr.get_module(xx, yy) {
+                let px = x + (border + xx) as f64 * m;
+                let py = y_bottom + size - (border + yy + 1) as f64 * m; // QR gốc trên-trái → đảo trục y
+                rect(&mut cv.ops, px, py, m, m, Some([0.0, 0.0, 0.0]), None);
+            }
+        }
+    }
+    Ok(())
+}
+/// Vẽ bảng có viền ô, tự xuống trang — cho tài liệu ĐANG APPEND (port drawRow của appendCertificate, pad=4).
+fn draw_table_app(doc: &mut Document, parent: ObjectId, new_pages: &mut Vec<ObjectId>, page: &mut ObjectId, cv: &mut Canvas, fonts: &mut Fonts, y: &mut f64, m: f64, cols: &[(&str, f64)], rows: &[Vec<String>], size: f64) -> Result<(), String> {
+    let cw: f64 = cols.iter().map(|c| c.1).sum();
+    let pad = 4.0;
+    let lh = size * 1.25;
+    let mut draw_row = |doc: &mut Document, page: &mut ObjectId, cv: &mut Canvas, fonts: &mut Fonts, y: &mut f64, cells: &[String], bold: bool, fill: Option<[f64; 3]>| -> Result<(), String> {
+        let w = if bold { Weight::Bold } else { Weight::Reg };
+        let wrapped: Vec<Vec<String>> = cols.iter().enumerate().map(|(i, c)| wrap(fonts, w, cells.get(i).map(|x| x.as_str()).unwrap_or(""), size, c.1 - 2.0 * pad)).collect();
+        let h = wrapped.iter().map(|x| x.len()).max().unwrap_or(1) as f64 * lh + 2.0 * pad;
+        if *y - h < m + 20.0 {
+            let done = std::mem::take(cv);
+            flush_page(doc, *page, done, fonts)?;
+            *page = append_page(doc, parent);
+            new_pages.push(*page);
+            *y = PH - m;
+        }
+        if let Some(f) = fill { rect(&mut cv.ops, m, *y - h, cw, h, Some(f), None); }
+        let mut x = m;
+        for (i, c) in cols.iter().enumerate() {
+            for (j, ln) in wrapped[i].iter().enumerate() {
+                draw_text(cv, fonts, w, ln, x + pad, *y - pad - size - j as f64 * lh + 1.5, size, DARK);
+            }
+            rect(&mut cv.ops, x, *y - h, c.1, h, None, Some((LINE, 0.6)));
+            x += c.1;
+        }
+        *y -= h;
+        Ok(())
+    };
+    let header: Vec<String> = cols.iter().map(|c| c.0.to_string()).collect();
+    draw_row(doc, page, cv, fonts, y, &header, true, Some(FILL_HDR))?;
+    for row in rows { draw_row(doc, page, cv, fonts, y, row, false, None)?; }
+    Ok(())
+}
+
+/// Thêm TRANG XÁC NHẬN cuối (người ký / thời điểm / IP / SHA-256 từng phiên bản + mã QR xác minh)
+/// vào bản PDF đã ký. Port `pdf.js appendCertificate`. `info` giống dữ liệu `complete` của Node.
+pub fn append_certificate(pdf: &[u8], info: &Value, fonts: &mut Fonts) -> Result<Vec<u8>, String> {
+    let mut doc = Document::load_mem(pdf).map_err(|e| format!("đọc PDF lỗi: {e}"))?;
+    let parent = pages_root(&doc)?;
+    let m = 48.0_f64;
+    let cw = PW - 2.0 * m;
+    let mut new_pages: Vec<ObjectId> = Vec::new();
+    let mut page = append_page(&mut doc, parent);
+    new_pages.push(page);
+    let mut cv = Canvas::default();
+    let mut y = PH - m;
+
+    macro_rules! ensure {
+        ($h:expr) => {{
+            if y - $h < m + 20.0 {
+                let done = std::mem::take(&mut cv);
+                flush_page(&mut doc, page, done, fonts)?;
+                page = append_page(&mut doc, parent);
+                new_pages.push(page);
+                y = PH - m;
+            }
+        }};
+    }
+    macro_rules! text {
+        ($s:expr, $size:expr, $w:expr, $color:expr, $center:expr, $x:expr, $maxw:expr, $gap:expr) => {{
+            for ln in wrap(fonts, $w, $s, $size, $maxw) {
+                ensure!($size * $gap);
+                let tw = width_of(fonts, $w, &ln, $size);
+                let xx = if $center { $x + ($maxw - tw) / 2.0 } else { $x };
+                draw_text(&mut cv, fonts, $w, &ln, xx, y - $size, $size, $color);
+                y -= $size * $gap;
+            }
+        }};
+    }
+
+    // Tiêu đề cơ quan
+    text!(&vs(info, "orgParent").to_uppercase(), 9.5, Weight::Reg, GRAY, false, m, cw, 1.3);
+    text!(&vs(info, "orgName").to_uppercase(), 10.0, Weight::Bold, DARK, false, m, cw, 1.3);
+    y -= 10.0;
+    text!("TRANG XÁC NHẬN KÝ ĐIỆN TỬ NỘI BỘ", 15.0, Weight::Bold, DARK, true, m, cw, 1.3);
+    text!(&format!("Mã hồ sơ ký: {}", vs(info, "code")), 10.0, Weight::Reg, GRAY, true, m, cw, 1.3);
+    y -= 8.0;
+
+    // Thông tin chung (trái) + mã QR (phải)
+    let qr_size = 104.0;
+    let top_info = y;
+    let _ = draw_qr(&mut cv, vs(info, "verifyUrl"), PW - m - qr_size, top_info - qr_size, qr_size);
+    for (i, ln) in wrap(fonts, Weight::Reg, "Quét mã để xác minh trong hệ thống", 7.5, qr_size + 10.0).iter().enumerate() {
+        let tw = width_of(fonts, Weight::Reg, ln, 7.5);
+        draw_text(&mut cv, fonts, Weight::Reg, ln, PW - m - qr_size + (qr_size - tw) / 2.0, top_info - qr_size - 10.0 - i as f64 * 9.0, 7.5, GRAY);
+    }
+    let info_w = cw - qr_size - 16.0;
+    let kw = 118.0;
+    macro_rules! kv {
+        ($k:expr, $v:expr) => {{
+            let val = { let s = $v; if s.is_empty() { "—".to_string() } else { s.to_string() } };
+            for (i, ln) in wrap(fonts, Weight::Reg, &val, 10.0, info_w - kw).iter().enumerate() {
+                ensure!(10.0 * 1.35);
+                if i == 0 { draw_text(&mut cv, fonts, Weight::Bold, $k, m, y - 10.0, 10.0, DARK); }
+                draw_text(&mut cv, fonts, Weight::Reg, ln, m + kw, y - 10.0, 10.0, DARK);
+                y -= 10.0 * 1.35;
+            }
+        }};
+    }
+    kv!("Tài liệu:", vs(info, "title"));
+    kv!("Người trình ký:", vs(info, "creator"));
+    kv!("Thời điểm trình:", vs(info, "createdAt"));
+    kv!("Thời điểm hoàn thành:", vs(info, "completedAt"));
+    kv!("Thứ tự ký:", vs(info, "signOrder"));
+    {
+        let pc = info.get("pageCount").and_then(Value::as_i64).unwrap_or(0);
+        kv!("Số trang tài liệu:", &format!("{pc} trang (chưa tính trang xác nhận này)"));
+    }
+    { let src = vs(info, "source"); if !src.is_empty() { kv!("Nơi ký:", src); } }
+    y = y.min(top_info - qr_size - 26.0);
+    y -= 6.0;
+
+    // Bảng người ký
+    text!("DANH SÁCH NGƯỜI KÝ / XÁC NHẬN", 10.5, Weight::Bold, DARK, false, m, cw, 1.3);
+    y -= 2.0;
+    let cols: [(&str, f64); 6] = [("STT", 26.0), ("Họ tên – Chức danh", 158.0), ("Vai trò", 52.0), ("Thời điểm", 78.0), ("Địa chỉ IP", 92.0), ("Kết quả", cw - 26.0 - 158.0 - 52.0 - 78.0 - 92.0)];
+    let signers = info.get("signers").and_then(Value::as_array).cloned().unwrap_or_default();
+    let rows: Vec<Vec<String>> = signers.iter().enumerate().map(|(i, s)| {
+        let name = vs(s, "name");
+        let title = vs(s, "title");
+        let nt = if title.is_empty() { name.to_string() } else { format!("{name} – {title}") };
+        let note = vs(s, "note");
+        let result = format!("{}{}", vs(s, "result"), if note.is_empty() { String::new() } else { format!(". Ý kiến: {note}") });
+        vec![(i + 1).to_string(), nt, vs(s, "role").to_string(), opt_or(s, "time"), opt_or(s, "ip"), result]
+    }).collect();
+    draw_table_app(&mut doc, parent, &mut new_pages, &mut page, &mut cv, fonts, &mut y, m, &cols, &rows, 8.5)?;
+    y -= 12.0;
+
+    // Mã băm các phiên bản
+    text!("MÃ BĂM SHA-256 CÁC PHIÊN BẢN TÀI LIỆU", 10.5, Weight::Bold, DARK, false, m, cw, 1.3);
+    for v in info.get("versions").and_then(Value::as_array).cloned().unwrap_or_default() {
+        text!(&format!("{}:", vs(&v, "label")), 8.5, Weight::Reg, DARK, false, m, cw, 1.3);
+        text!(vs(&v, "sha256"), 8.5, Weight::Reg, GRAY, false, m + 14.0, cw - 14.0, 1.3);
+    }
+    text!("Bản cuối cùng (gồm trang xác nhận này) được tính mã băm sau khi tạo và lưu trong hệ thống để đối chiếu.", 8.5, Weight::Reg, GRAY, false, m, cw, 1.3);
+    y -= 8.0;
+
+    // Xác minh + lưu ý pháp lý
+    text!("XÁC MINH", 10.5, Weight::Bold, DARK, false, m, cw, 1.3);
+    text!(&format!("Đường dẫn xác minh: {}", vs(info, "verifyUrl")), 8.5, Weight::Reg, DARK, false, m, cw, 1.3);
+    text!(&format!("Mã xác minh: {}", vs(info, "token")), 8.5, Weight::Reg, DARK, false, m, cw, 1.3);
+    text!("Cách xác minh: đăng nhập hệ thống → Ký điện tử → Xác minh, tải tệp PDF lên để so mã băm SHA-256 với bản cuối đã lưu.", 8.5, Weight::Reg, DARK, false, m, cw, 1.3);
+    y -= 8.0;
+    text!("LƯU Ý PHÁP LÝ", 10.5, Weight::Bold, RED, false, m, cw, 1.3);
+    text!(vs(info, "disclaimer"), 9.0, Weight::Reg, DARK, false, m, cw, 1.35);
+    if info.get("fontWarning").and_then(Value::as_bool).unwrap_or(false) {
+        y -= 4.0;
+        text!("(Phông tiếng Việt chưa được cấu hình trên máy chủ: nội dung trang này in không dấu.)", 8.0, Weight::Reg, GRAY, false, m, cw, 1.3);
+    }
+    y -= 10.0;
+    text!(&format!("Trang xác nhận được hệ thống tạo tự động lúc {}.", vs(info, "generatedAt")), 8.0, Weight::Reg, GRAY, false, m, cw, 1.3);
+
+    flush_page(&mut doc, page, cv, fonts)?;
+
+    // Gắn các trang mới vào cây trang (Kids + Count của gốc Pages).
+    let pd = doc.get_object_mut(parent).and_then(Object::as_dict_mut).map_err(|e| format!("Pages lỗi: {e}"))?;
+    let add_n = new_pages.len() as i64;
+    let old_count = pd.get(b"Count").and_then(Object::as_i64).unwrap_or(0);
+    match pd.get_mut(b"Kids").and_then(Object::as_array_mut) {
+        Ok(arr) => { for id in &new_pages { arr.push(Object::Reference(*id)); } }
+        Err(_) => return Err("Cây trang PDF không hợp lệ (thiếu Kids)".into()),
+    }
+    pd.set("Count", old_count + add_n);
+    save_bytes(&mut doc)
+}
+
 // ═══════════════════════════════ 3) DẤU CHÌM (watermarkPdf) ═══════════════════════════════
 pub struct WmInfo { pub name: String, pub username: String, pub time: String, pub ip: String, pub label: String }
 
@@ -749,5 +1018,58 @@ mod spike_tests {
         let wm = watermark(&rec, &WmInfo { name: "Nguyễn Thị Thu Thủy".into(), username: "thuy.ntt".into(), time: "21:05:30 23/12/2026".into(), ip: "10.0.0.2".into(), label: "Văn bản mật".into() }, &mut fonts3).expect("watermark");
         std::fs::write(dir.join("wm.pdf"), &wm).unwrap();
         eprintln!("WROTE {} / rec.pdf, numbered.pdf, wm.pdf", dir.display());
+    }
+
+    fn cert_sample() -> Value {
+        json!({
+            "orgParent": "Ủy ban nhân dân phường Bình Quới", "orgName": "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới",
+            "code": "ES-2026-000123", "title": "Tờ trình phê duyệt dự toán gói thầu số 3 – Dự án đường Bình Quới",
+            "creator": "Nguyễn Thị Thu Thủy – Chuyên viên", "createdAt": "09:30 20/12/2026", "completedAt": "16:45 22/12/2026",
+            "signOrder": "Tuần tự (lần lượt theo thứ tự)", "pageCount": 3, "source": "Quy trình #45 – Phê duyệt dự toán",
+            "verifyUrl": "http://localhost:8080/#/esign/verify?code=abc123DEF456ghi789",
+            "token": "abc123DEF456ghi789",
+            "signers": [
+                {"name":"Lê Văn Hùng","title":"Trưởng phòng","role":"Ký nháy","time":"10:02 20/12/2026","ip":"10.0.0.5","result":"Đã ký","note":"Nhất trí"},
+                {"name":"Trần Thị Mỹ Dung","title":"Phó Giám đốc","role":"Ký","time":"15:20 22/12/2026","ip":"10.0.0.9","result":"Đã ký","note":""}
+            ],
+            "versions": [
+                {"label":"Phiên bản 1 – bản gốc (trình ký lúc 09:30 20/12/2026)","sha256":"3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c"},
+                {"label":"Phiên bản 2 – sau khi Trần Thị Mỹ Dung ký lúc 15:20 22/12/2026","sha256":"aa11bb22cc33dd44ee55ff6677889900aabbccddeeff00112233445566778899"}
+            ],
+            "disclaimer": "Đây là chữ ký điện tử NỘI BỘ, xác thực bằng mật khẩu, ảnh chữ ký, dấu thời gian máy chủ và mã băm SHA-256; chỉ có giá trị trong nội bộ cơ quan.",
+            "generatedAt": "16:45 22/12/2026", "fontWarning": false
+        })
+    }
+
+    // Chạy: PDF_SPIKE_OUT=C:/.../out [PDF_SIG_PNG=C:/.../sig.png] cargo test -p platform-web pdf::spike_sign_cert -- --nocapture
+    // Rồi kiểm bằng PyMuPDF: signed.pdf có ảnh chữ ký (get_images) + chữ "Đã ký"; final.pdf có thêm trang
+    // cuối chứa danh sách người ký + QR giải mã ra đúng verifyUrl.
+    #[test]
+    fn spike_sign_cert() {
+        let Some(dir) = outdir() else { return };
+        std::fs::create_dir_all(&dir).ok();
+        // PDF nền (có sẵn chữ tiếng Việt, 1+ trang)
+        let mut fb = Fonts::resolve("");
+        assert!(fb.unicode, "cần times.ttf để kiểm Unicode");
+        let base = build_record(&sample_info(), &mut fb).expect("build_record");
+        let base_pages = inspect(&base).expect("inspect base");
+
+        // Đóng chữ ký (ảnh tùy chọn qua PDF_SIG_PNG) + dòng xác nhận lên trang 1
+        let image = std::env::var("PDF_SIG_PNG").ok().and_then(|p| std::fs::read(p).ok());
+        let placements = vec![json!({"page": 1, "x": 0.08, "y": 0.74, "w": 0.32, "h": 0.1})];
+        let text = "Đã ký: Nguyễn Thị Thu Thủy – Chuyên viên – 16:45 22/12/2026";
+        let mut fs = Fonts::resolve("");
+        let signed = stamp_signature(&base, &placements, image.as_deref(), text, "blue", &mut fs).expect("stamp_signature");
+        std::fs::write(dir.join("signed.pdf"), &signed).unwrap();
+        assert_eq!(inspect(&signed).unwrap(), base_pages, "đóng chữ ký không được đổi số trang");
+
+        // Thêm trang xác nhận + QR
+        let mut fc = Fonts::resolve("");
+        let final_pdf = append_certificate(&signed, &cert_sample(), &mut fc).expect("append_certificate");
+        std::fs::write(dir.join("final.pdf"), &final_pdf).unwrap();
+        assert!(inspect(&final_pdf).unwrap() > base_pages, "trang xác nhận phải tăng số trang");
+        eprintln!("WROTE {} / signed.pdf ({} trang), final.pdf ({} trang){}",
+            dir.display(), base_pages, inspect(&final_pdf).unwrap(),
+            if image.is_some() { " [có ảnh chữ ký]" } else { " [chỉ chữ, đặt PDF_SIG_PNG để có ảnh]" });
     }
 }
