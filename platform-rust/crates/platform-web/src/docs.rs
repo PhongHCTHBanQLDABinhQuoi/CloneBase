@@ -17,6 +17,12 @@
 pub(crate) mod db;
 pub mod archive;
 mod csv;
+mod docx;
+mod import;
+mod meta;
+mod print;
+mod send;
+mod templates;
 mod ext;
 mod incoming;
 pub mod internal;
@@ -664,4 +670,8 @@ pub fn routes() -> Router<AppState> {
         .merge(archive::routes())
         .merge(ext::routes())
         .merge(reports::routes())
+        .merge(meta::routes())
+        .merge(print::routes())
+        .merge(import::routes())
+        .merge(send::routes())
 }

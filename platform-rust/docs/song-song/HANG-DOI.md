@@ -118,6 +118,12 @@
 - `ra-check.ps1 chat` = **85/85** (kiểm độc lập); `kiem-tuyen-gateway.mjs chat` sạch (45/47 native, 2 xuống Node = presence + public hook SSE do Node giữ, đúng thiết kế).
 - Xác nhận bug harness mojibake: inputs phải escape **2 gạch** `\\uXXXX` (giữ ASCII) như meetings; 1 gạch gây mojibake kép khi replay.
 
+### ✅ GATE docs-83 đạt (rust-anything 59/59) — nhánh `module/docs-83`
+- Văn thư ND30 native: sổ công văn đến/đi/nội bộ, trình ký, phát hành, số, kho lưu, tìm/counts/options/registers, CSV sổ (17 cột, filename UTF-8), ngày làm việc holiday-aware (bảng `holidays` + `work.saturday`). `docs/{incoming,ext,archive,meta,send,csv}.rs`; `inputs/docs.jsonl` (59 request). RBAC 2 lớp giữ nguyên.
+- `ra-check.ps1 docs` = **59/59** (kiểm độc lập); `kiem-tuyen-gateway.mjs docs` sạch (122/126 native, 4 xuống Node).
+- Còn treo (ngoài GATE): 3 tuyến `/api/docs/secure/*` (dấu chìm PDF văn bản mật) cần crate PDF — vẫn proxy Node (watermark không tất định).
+- Bài học: 401 hàng loạt / "no such column" là seed hỏng do đua ghi WAL khi máy tải nặng → re-seed (`seed-db.ps1`), KHÔNG phải lỗi code.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).

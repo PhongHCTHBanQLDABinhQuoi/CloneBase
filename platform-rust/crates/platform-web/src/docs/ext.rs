@@ -92,8 +92,22 @@ fn require_setup(u: &User) -> Result<(), Response> {
     }
 }
 
+/// Danh sách chỉ dẫn phạm vi lưu hành hợp lệ của văn bản mật (khớp `marksOf` Node).
+pub(super) fn marks_of(d: &Value) -> Vec<String> {
+    serde_json::from_str::<Value>(&db::s(d, "secret_marks"))
+        .ok()
+        .and_then(|v| v.as_array().cloned())
+        .map(|a| {
+            a.into_iter()
+                .filter_map(|x| x.as_str().map(str::to_string))
+                .filter(|k| k == "recall" || k == "named")
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Trạng thái hiệu lực (None nếu đi/nội bộ chưa ban hành).
-fn validity_of(kind: &str, d: &Value) -> Option<&'static str> {
+pub(super) fn validity_of(kind: &str, d: &Value) -> Option<&'static str> {
     if kind != "in" && db::s(d, "status") != "issued" {
         return None;
     }
@@ -493,10 +507,10 @@ pub(super) async fn tags_of_set(State(svc): Svc, AuthUser(u): AuthUser, h: Heade
 }
 
 // ── Trường tùy chỉnh ─────────────────────────────────────────────────────────────────────────
-fn custom_of(d: &Value) -> Value {
+pub(super) fn custom_of(d: &Value) -> Value {
     serde_json::from_str::<Value>(&db::s(d, "custom_json")).ok().filter(Value::is_object).unwrap_or_else(|| json!({}))
 }
-async fn field_list(svc: &DocsService, kind: &str, type_code: Option<&str>, all: bool) -> Result<Vec<Value>, Response> {
+pub(super) async fn field_list(svc: &DocsService, kind: &str, type_code: Option<&str>, all: bool) -> Result<Vec<Value>, Response> {
     let active = if all { "" } else { " AND active = 1" };
     let rows = svc
         .all(&format!("SELECT * FROM doc_custom_fields WHERE deleted_at IS NULL AND kind = ?{active} ORDER BY sort_order, id"), &p![kind])

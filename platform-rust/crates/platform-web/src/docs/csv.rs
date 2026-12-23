@@ -55,6 +55,37 @@ pub(super) fn send(filename: &str, cols: &[(&str, &str)], rows: &[Value]) -> Res
         .into_response())
 }
 
+/// Mã hóa tên tệp cho `filename*=UTF-8''…` (như `encodeURIComponent` của Node).
+fn enc(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Xuất CSV với giá trị đã tính sẵn (khớp `sendCsv` Node dùng cột `value: fn`): tiêu đề + các dòng
+/// chuỗi, chống chèn công thức, BOM + CRLF, `Content-Disposition: filename*=UTF-8''<tên đã mã hóa>`.
+pub(super) fn send_rows(filename: &str, header: &[&str], rows: Vec<Vec<String>>) -> Res {
+    let mut lines = vec![header.iter().map(|h| cell(h.to_string())).collect::<Vec<_>>().join(",")];
+    for r in rows {
+        lines.push(r.into_iter().map(cell).collect::<Vec<_>>().join(","));
+    }
+    let body = format!("\u{feff}{}", lines.join("\r\n"));
+    Ok((
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", enc(filename))),
+        ],
+        body,
+    )
+        .into_response())
+}
+
 #[cfg(test)]
 mod tests {
     use super::cell;
