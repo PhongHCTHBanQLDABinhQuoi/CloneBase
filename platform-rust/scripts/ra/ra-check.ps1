@@ -21,7 +21,7 @@ $token = (Get-Content (Join-Path $RA 'seed\token.txt') -Raw).Trim()
 $src = Join-Path $RA ("inputs\$Module.jsonl")
 if (-not (Test-Path $src)) { Write-Host "[ra-check] THIEU $src - hay viet request cua module (Cookie qtdh_sid=__TOKEN__)"; exit 2 }
 $inputs = Join-Path $RA "$Module-inputs.jsonl"
-$lines  = (Get-Content $src) -replace '__TOKEN__', $token
+$lines  = ([System.IO.File]::ReadAllLines($src, $enc)) -replace '__TOKEN__', $token   # doc UTF-8 (tranh mojibake ANSI PS5.1)
 [System.IO.File]::WriteAllText($inputs, ($lines -join "`n") + "`n", $enc)
 
 Remove-Item -Recurse -Force (Join-Path $ROOT 'rust\app-cases') -ErrorAction SilentlyContinue
@@ -32,7 +32,7 @@ Write-Host "[ra-check] record (Node)... inputs=$inputs"
 
 # ETag (Express) + Set-Cookie (gia han phien) la ha tang HTTP, khong phai logic module -> bo khoi so sanh.
 Get-ChildItem (Join-Path $ROOT 'rust\app-cases\http\*.toml') | ForEach-Object {
-  $c = Get-Content $_.FullName -Raw
+  $c = [System.IO.File]::ReadAllText($_.FullName, $enc)   # doc UTF-8 (TOML do rust-anything ghi UTF-8)
   $c = $c -replace '(?m)^etag = .*\r?\n', ''
   $c = $c -replace '(?m)^set-cookie = .*\r?\n', ''
   $c = $c -replace '"header set-cookie",?\s*', ''
