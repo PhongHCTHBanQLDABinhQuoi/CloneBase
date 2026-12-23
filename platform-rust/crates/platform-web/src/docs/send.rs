@@ -102,7 +102,9 @@ fn contact_cols(b: &Value, create: bool) -> Result<Vec<(&'static str, P)>, Respo
     }
     let name_missing = set.iter().find(|x| x.0 == "name").map_or(create, |x| matches!(x.1, P::N));
     if name_missing {
-        return Err(bad("Thiếu tên cơ quan, tổ chức nhận"));
+        // Khớp `validate()` của Node: {error, details:{field}} với thông điệp "<nhãn> là bắt buộc".
+        let msg = "Tên cơ quan, tổ chức nhận là bắt buộc";
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": msg, "details": { "name": msg } }))).into_response());
     }
     if let Some(v) = b.get("active").and_then(Value::as_bool) {
         set.push(("active", v.into()));

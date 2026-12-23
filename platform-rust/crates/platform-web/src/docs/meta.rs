@@ -120,7 +120,7 @@ async fn meta(State(svc): State<DocsService>, AuthUser(u): AuthUser) -> Res {
     put("tlSignerIds", json!(tl_signers));
     put("leaderIds", json!(svc.leaders().await));
     put("today", json!(today_str()));
-    put("defaultDue", json!(super::incoming::add_working_days(due_days)));
+    put("defaultDue", json!(super::incoming::add_working_days(&svc, due_days).await));
     put("nextIncoming", next_incoming);
     put("hasTasks", json!(true));
     put("intStatus", labels(&[("draft", "Dự thảo"), ("pending", "Chờ cấp số, ban hành"), ("returned", "Bị trả lại"), ("issued", "Đã ban hành")]));

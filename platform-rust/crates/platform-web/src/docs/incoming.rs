@@ -112,7 +112,9 @@ fn filtered(svc: &DocsService, u: &User, q: &HashMap<String, String>) -> Visible
     Visible { sql: wh.join(" AND "), ps }
 }
 
-const LIST_SQL: &str = "SELECT i.*, mu.full_name AS main_user_name, md.name AS main_dept_name, lu.full_name AS leader_name \
+const LIST_SQL: &str = "SELECT i.*, mu.full_name AS main_user_name, md.name AS main_dept_name, lu.full_name AS leader_name, \
+    (SELECT group_concat(tg.name, '|') FROM doc_tag_links tl JOIN doc_tags tg ON tg.id = tl.tag_id AND tg.deleted_at IS NULL WHERE tl.doc_kind = 'in' AND tl.doc_id = i.id) AS tag_names, \
+    (SELECT COUNT(*) FROM files f WHERE f.entity IN ('doc_incoming','doc_incoming_mat') AND f.entity_id = i.id AND f.deleted_at IS NULL) AS file_count \
     FROM doc_incoming i LEFT JOIN users mu ON mu.id = i.main_user_id LEFT JOIN departments md ON md.id = i.main_dept_id \
     LEFT JOIN users lu ON lu.id = i.leader_id WHERE ";
 
@@ -120,9 +122,25 @@ fn decorate(mut d: Value) -> Value {
     let due = db::s(&d, "due_date");
     let overdue = !due.is_empty() && matches!(db::s(&d, "status").as_str(), "registered" | "pending_direction" | "processing") && due < today_str();
     let name = type_name(&db::s(&d, "type_code"));
+    // Mở rộng đợt 3 (khớp `svc.decorateExt`): hiệu lực, nhãn, trường tùy chỉnh.
+    let validity = super::ext::validity_of("in", &d);
+    let tags: Vec<String> = {
+        let t = db::s(&d, "tag_names");
+        if t.is_empty() {
+            vec![]
+        } else {
+            t.split('|').map(str::to_string).collect()
+        }
+    };
+    let custom = super::ext::custom_of(&d);
     if let Some(o) = d.as_object_mut() {
         o.insert("overdue".into(), json!(overdue));
         o.insert("type_name".into(), json!(name));
+        o.insert("validity".into(), json!(validity));
+        o.insert("tags".into(), json!(tags));
+        o.insert("custom".into(), custom);
+        o.remove("tag_names");
+        o.remove("custom_json");
         o.remove("search_text");
     }
     d
@@ -137,9 +155,49 @@ pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
         .map_err(ise)?;
     if super::csv::wanted(&q) {
         let rows: Vec<Value> = rows.into_iter().map(decorate).collect();
-        return super::csv::send("van-ban-den.csv", &[("Số đến", "number"), ("Năm", "year"), ("Ngày đến", "received_date"), ("Số, ký hiệu", "symbol"),
-            ("Ngày văn bản", "doc_date"), ("Cơ quan ban hành", "issuer"), ("Loại", "type_name"), ("Trích yếu", "summary"), ("Lãnh đạo được trình", "leader_name"),
-            ("Chủ trì (phòng)", "main_dept_name"), ("Chủ trì (người)", "main_user_name"), ("Hạn xử lý", "due_date"), ("Trạng thái", "status")], &rows);
+        let lbl = |list: &[(&str, &str)], code: &str| list.iter().find(|x| x.0 == code).map(|x| x.1.to_string()).unwrap_or_default();
+        const CHANNEL: &[(&str, &str)] = &[("qlvb", "Hệ thống QLVB"), ("email", "Thư điện tử công vụ"), ("post", "Bưu chính"), ("direct", "Trực tiếp")];
+        const IN_STATUS: &[(&str, &str)] = &[("registered", "Đã vào sổ"), ("pending_direction", "Chờ chỉ đạo"), ("processing", "Đang xử lý"), ("done", "Đã xử lý"), ("archived", "Lưu")];
+        const VALIDITY: &[(&str, &str)] = &[("active", "Còn hiệu lực"), ("pending", "Chưa có hiệu lực"), ("expired", "Hết hiệu lực")];
+        const HEADER: &[&str] = &[
+            "Số đến", "Ngày đến", "Số, ký hiệu", "Ngày văn bản", "Cơ quan ban hành", "Loại", "Trích yếu", "Độ khẩn", "Độ mật", "Số trang",
+            "Phương thức nhận", "Lãnh đạo được trình", "Chủ trì xử lý", "Hạn xử lý", "Trạng thái", "Hiệu lực", "Nhãn",
+        ];
+        let mut out = vec![];
+        for d in &rows {
+            let secret = is_secret(d);
+            let tags = d.get("tags").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default();
+            let chu_tri = {
+                let md = db::s(d, "main_dept_name");
+                if md.is_empty() { db::s(d, "main_user_name") } else { md }
+            };
+            let trang_thai = if d.get("overdue") == Some(&Value::Bool(true)) { "Quá hạn".to_string() } else { lbl(IN_STATUS, &db::s(d, "status")) };
+            let hieu_luc = {
+                let v = db::s(d, "validity");
+                if v.is_empty() { String::new() } else { lbl(VALIDITY, &v) }
+            };
+            out.push(vec![
+                format!("{}/{}", db::i(d, "number"), db::i(d, "year")),
+                fmt_d(&db::s(d, "received_date")),
+                db::s(d, "symbol"),
+                fmt_d(&db::s(d, "doc_date")),
+                db::s(d, "issuer"),
+                db::s(d, "type_name"),
+                if secret { "(Văn bản mật)".to_string() } else { db::s(d, "summary") },
+                super::meta::label(super::meta::URGENCY, &db::s(d, "urgency")),
+                super::meta::label(super::meta::SECRECY, &db::s(d, "secrecy")),
+                db::s(d, "pages"),
+                lbl(CHANNEL, &db::s(d, "channel")),
+                db::s(d, "leader_name"),
+                chu_tri,
+                fmt_d(&db::s(d, "due_date")),
+                trang_thai,
+                hieu_luc,
+                tags,
+            ]);
+        }
+        let year = q.get("year").map(String::as_str).filter(|s| !s.is_empty()).unwrap_or("tat-ca");
+        return super::csv::send_rows(&format!("van-ban-den-{year}.csv"), HEADER, out);
     }
     reply(json!(rows.into_iter().map(decorate).collect::<Vec<_>>()))
 }
@@ -405,6 +463,41 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
     }
     full["replies"] = json!(replies);
     full["history"] = json!(svc.history("in", id).await);
+    // Công việc liên kết (source_type = doc_incoming).
+    full["tasks"] = json!(svc
+        .all(
+            "SELECT t.id, t.title, t.status, t.progress, t.due_date, t.assignee_id, t.assigner_id, t.parent_id, t.completed_at, t.submitted_at, t.result, \
+             u.full_name AS assignee_name FROM tasks t LEFT JOIN users u ON u.id = t.assignee_id \
+             WHERE t.source_type = 'doc_incoming' AND t.source_id = ? AND t.deleted_at IS NULL ORDER BY COALESCE(t.parent_id, 0), t.id",
+            &p![id],
+        )
+        .await
+        .map_err(ise)?);
+    // Văn bản trả lời đã gắn.
+    full["reply_outgoing"] = match db::id_of(&d, "reply_outgoing_id") {
+        Some(rid) => svc
+            .one("SELECT id, symbol, summary, issued_date, status FROM doc_outgoing WHERE id = ? AND deleted_at IS NULL", &p![rid])
+            .await
+            .map_err(ise)?
+            .unwrap_or(Value::Null),
+        None => Value::Null,
+    };
+    full["secret_marks"] = json!(super::ext::marks_of(&d));
+    full["relation_count"] = json!(svc
+        .num(
+            "SELECT COUNT(*) FROM doc_relations WHERE deleted_at IS NULL AND ((from_kind = 'in' AND from_id = ?) OR (to_kind = 'in' AND to_id = ?))",
+            &p![id, id],
+        )
+        .await
+        .map_err(ise)?);
+    full["archive_file"] = match super::archive::file_of_doc(&svc, "in", id).await? {
+        Some(mut af) => {
+            let can = super::archive::can_view(&svc, &u, db::i(&af, "id")).await;
+            af["can_view"] = json!(can);
+            af
+        }
+        None => Value::Null,
+    };
     for (col, key) in [
         ("directed_by", "directed_by_name"),
         ("dept_note_by", "dept_note_by_name"),
@@ -428,14 +521,15 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
         "edit": manage && status != "done",
         "remove": manage && status == "registered",
         "submit": manage && early,
-        "do_direct": direct && early,
+        "doDirect": direct && early,
         "archive": manage && early,
         "forward": manage || direct || moh || db::id_of(&d, "leader_id") == Some(u.id),
-        "dept_opinion": status == "processing" && moh,
-        "handler_opinion": status == "processing" && assignee,
+        "deptOpinion": status == "processing" && moh,
+        "handlerOpinion": status == "processing" && assignee,
         "complete": status == "processing" && (moh || svc.is_assignee(id, u.id, &["main", "handler"]).await || manage || direct),
         "reopen": matches!(status.as_str(), "done" | "archived") && (manage || direct),
         "viewers": is_secret(&d) && (manage || direct),
+        "upload": manage || db::id_of(&d, "created_by") == Some(u.id),
     });
     let _ = svc
         .one(
@@ -619,7 +713,7 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         let days = svc.setting("docs.due_days").await.and_then(|v| v.as_i64()).filter(|x| *x > 0).unwrap_or(7);
         let dv = match date(&b, "due_date", "Hạn xử lý")?.or_else(|| Some(db::s(&d, "due_date")).filter(|x| !x.is_empty())) {
             Some(v) => v,
-            None => add_working_days(days),
+            None => add_working_days(&svc, days).await,
         };
         if dv < db::s(&d, "received_date") {
             return Err(bad("Hạn xử lý không được trước ngày đến"));
@@ -677,19 +771,51 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     reply(json!({ "ok": true, "task_id": Value::Null }))
 }
 
-/// Cộng `n` ngày làm việc (bỏ thứ Bảy, Chủ nhật) từ hôm nay.
-pub(super) fn add_working_days(n: i64) -> String {
+/// Cộng `n` ngày làm việc kể từ hôm nay — bỏ Chủ nhật, Thứ bảy (trừ khi `work.saturday`), ngày lễ
+/// trong bảng `holidays`; ngày làm bù (`kind='makeup'`) luôn tính là ngày làm việc. Khớp
+/// `ctx.calendar.addWorkingDays` của Node (và `Calendar` dùng chung của các module đã port).
+pub(super) async fn add_working_days(svc: &DocsService, n: i64) -> String {
+    use std::collections::HashSet;
     let t = today_str();
-    let parse = || -> Option<time::Date> {
-        let m = time::Month::try_from(t[5..7].parse::<u8>().ok()?).ok()?;
-        time::Date::from_calendar_date(t[..4].parse().ok()?, m, t[8..10].parse().ok()?).ok()
+    let parse = |s: &str| -> Option<time::Date> {
+        let m = time::Month::try_from(s.get(5..7)?.parse::<u8>().ok()?).ok()?;
+        time::Date::from_calendar_date(s.get(..4)?.parse().ok()?, m, s.get(8..10)?.parse().ok()?).ok()
     };
-    let Some(mut d) = parse() else { return t };
+    let mut holidays: HashSet<String> = HashSet::new();
+    let mut makeup: HashSet<String> = HashSet::new();
+    if let Ok(rows) = svc.all("SELECT date, part, kind FROM holidays", &[]).await {
+        for r in rows {
+            let date = db::s(&r, "date");
+            if db::s(&r, "kind") == "makeup" {
+                makeup.insert(date);
+            } else if !matches!(db::s(&r, "part").as_str(), "morning" | "afternoon") {
+                holidays.insert(date);
+            }
+        }
+    }
+    let work_sat = svc.setting("work.saturday").await.is_some_and(|v| match v {
+        Value::Bool(b) => b,
+        Value::Number(x) => x.as_f64().unwrap_or(0.0) != 0.0,
+        Value::String(s) => !s.is_empty(),
+        _ => false,
+    });
+    let Some(mut d) = parse(&t) else { return t };
+    let is_working = |d: time::Date| -> bool {
+        let key = format!("{:04}-{:02}-{:02}", d.year(), d.month() as u8, d.day());
+        if makeup.contains(&key) {
+            return true;
+        }
+        match d.weekday() {
+            time::Weekday::Sunday => false,
+            time::Weekday::Saturday if !work_sat => false,
+            _ => !holidays.contains(&key),
+        }
+    };
     let mut left = n.min(365);
     while left > 0 {
         let Some(next) = d.next_day() else { break };
         d = next;
-        if !matches!(d.weekday(), time::Weekday::Saturday | time::Weekday::Sunday) {
+        if is_working(d) {
             left -= 1;
         }
     }

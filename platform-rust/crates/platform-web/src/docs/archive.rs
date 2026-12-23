@@ -64,7 +64,7 @@ fn visible(u: &User) -> Visible {
     }
     Visible { sql: format!("({})", c.join(" OR ")), ps }
 }
-async fn can_view(svc: &DocsService, u: &User, id: i64) -> bool {
+pub(super) async fn can_view(svc: &DocsService, u: &User, id: i64) -> bool {
     let v = visible(u);
     let mut ps = vec![P::I(id)];
     ps.extend(v.ps);
@@ -388,7 +388,7 @@ pub(super) async fn doc_options(State(svc): Svc, AuthUser(u): AuthUser, Query(q)
     reply(json!(out))
 }
 
-async fn file_of_doc(svc: &DocsService, kind: &str, doc_id: i64) -> Result<Option<Value>, Response> {
+pub(super) async fn file_of_doc(svc: &DocsService, kind: &str, doc_id: i64) -> Result<Option<Value>, Response> {
     svc.one(
         "SELECT f.id, f.code, f.title, f.year, f.status FROM doc_archive_items i JOIN doc_archive_files f ON f.id = i.file_id AND f.deleted_at IS NULL \
          WHERE i.doc_kind = ? AND i.doc_id = ? AND i.deleted_at IS NULL",
