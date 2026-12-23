@@ -767,7 +767,7 @@ async fn formula_check(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id)
 }
 
 // ── bản ghi ───────────────────────────────────────────────────────────────────────────────────
-async fn options_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
+pub(crate) async fn options_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
     let Some(t) = get_table(&db, id).await else { return fb("Bạn không có quyền xem bảng dữ liệu này") };
     if role_of(&db, &u, &t).await.is_none() {
         return fb("Bạn không có quyền xem bảng dữ liệu này");

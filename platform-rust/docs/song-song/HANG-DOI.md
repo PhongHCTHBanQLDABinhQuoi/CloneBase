@@ -107,6 +107,12 @@
   `.merge(goals::file_routes::<AppState>(goals_svc))` (dòng `routes_with` đổi thành `goals_svc.clone()`);
   đăng ký thực thể: `registry.register("goal", std::sync::Arc::new(goals::GoalEntity::new(goals_svc.clone())));`.
 
+### ✅ GATE requests-83 đạt (rust-anything 33/33) — nhánh `module/requests-83`
+- `requests/http_ext.rs` + `docx.rs` + `base_types.json` + `http_list.rs`: native 55 tuyến (SLA giờ, ủy quyền duyệt, nhãn, mẫu in Word, bộ đếm phiếu, counts/report/report-sla, liên kết liên module, CSV table-parse). `inputs/requests.jsonl` (33 request).
+- `ra-check.ps1 requests` = **33/33** (kiểm độc lập); `kiem-tuyen-gateway.mjs requests` sạch (55/55 native, 0×405, 0 xuống Node).
+- Nền mở `pub(crate)` cho `tables_http::options_get` + `tasks::inflate` (re-export, `tasks/xlsx.rs`) để http_ext dùng lại — đã áp trên bản main (GIỮ nguyên tables +203, không revert).
+- **Bug harness chung (Nền vá sau):** `ra-check.ps1` đọc inputs theo ANSI + rust-anything re-encode body khi ghi TOML → mojibake kép ở case echo tiếng Việt non-ASCII. Né bằng input ASCII; cần đọc inputs UTF-8.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).

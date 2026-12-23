@@ -13,6 +13,7 @@ mod project;
 mod recurring;
 mod service;
 mod xlsx;
+pub(crate) use xlsx::inflate;
 
 use crate::AppState;
 use async_trait::async_trait;
