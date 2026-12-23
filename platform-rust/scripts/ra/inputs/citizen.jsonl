@@ -1,0 +1,16 @@
+{"method": "GET", "path": "/api/public/citizen/", "headers": {}}
+{"method": "GET", "path": "/api/public/citizen/tra-cuu.js", "headers": {}}
+{"method": "POST", "path": "/api/public/citizen/lookup", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"code\": \"ABCDE-23456\"}"}
+{"method": "POST", "path": "/api/public/citizen/lookup", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/public/citizen/lookup", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"code\": \"khong-dung\"}"}
+{"method": "POST", "path": "/api/citizen/petitions/999999/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/citizen/receptions/999999/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "GET", "path": "/api/citizen/meta", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/overview", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/projects", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/deadline-preview?category=khieu_nai&from=2026-01-05", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/schedules", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/receptions", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/petitions", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/config", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/citizen/reports", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
