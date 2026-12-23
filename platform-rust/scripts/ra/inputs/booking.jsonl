@@ -55,3 +55,35 @@
 {"method": "DELETE", "path": "/api/booking/resources/5", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "PUT", "path": "/api/booking/settings", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"rooms_require_approval\": false}"}
 {"method": "GET", "path": "/api/booking/resources?all=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/booking/bookings","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/booking/bookings","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"resource_kind\":\"equipment\",\"resource_id\":2,\"title\":\"\",\"start_at\":\"2027-05-03 08:00\",\"end_at\":\"2027-05-03 09:00\",\"passengers\":500}"}
+{"method":"POST","path":"/api/booking/bookings/batch","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/booking/resources","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"kind\":\"boat\",\"seats\":0}"}
+{"method":"PUT","path":"/api/booking/settings","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/booking/bookings/1/reject","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/booking/bookings/batch","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"resources\":[{\"kind\":\"equipment\",\"id\":2},{\"kind\":\"equipment\",\"id\":3}],\"title\":\"Nhom thu\",\"start_at\":\"2027-05-10 08:00\",\"end_at\":\"2027-05-10 09:00\",\"repeat\":{\"freq\":\"daily\",\"until\":\"2027-05-12\"}}"}
+{"method":"GET","path":"/api/booking/bookings?scope=all&q=Nhom","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings?scope=all&status=open&kind=equipment&limit=3","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/calendar?kind=equipment&date=2027-05-10","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/calendar?kind=room&date=2027-05-10","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/conflicts?kind=equipment&resource_id=2&start_at=2027-05-10T08:30&end_at=2027-05-10T09:30","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/report?month=2027-05&kind=equipment","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/report?month=2027-05&kind=room","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/meta","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/booking/bookings/999/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/booking/bookings/5","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/5/group","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/6","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/6/group","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/7","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/7/group","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/8","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/8/group","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/9","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/bookings/9/group","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/booking/bookings/6/group/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/booking/bookings/6/group/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\":\"hoan\",\"from_this\":true}"}
+{"method":"POST","path":"/api/booking/bookings/6/group/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"note\":\"ok\"}"}
+{"method":"GET","path":"/api/booking/bookings/6","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/booking/counts","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}

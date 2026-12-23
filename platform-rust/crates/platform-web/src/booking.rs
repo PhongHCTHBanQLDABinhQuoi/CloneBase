@@ -14,13 +14,14 @@
 use crate::auth::AuthUser;
 use crate::meetings::series::Calendar;
 use crate::meetings::{
-    add_days, bad, bind_val, conflict as conflict_err, csv_response, fmt_d_vn, forbidden, get_bool, get_dt,
+    add_days, bad, bind_val, conflict as conflict_err, fmt_d_vn, forbidden, get_bool, get_dt,
     get_int, get_str, guard_csrf, into_resp, monday_of, need_perm, not_found, now_str, ok, q, str_of, int_of, to_i64, today_str,
     update_row, val_of, Out, Val,
 };
 use async_trait::async_trait;
 use axum::extract::{Extension, Path, Query};
 use axum::http::HeaderMap;
+use axum::response::IntoResponse;
 use axum::routing::{get, post, put};
 use axum::Router;
 use platform_core::entity::EntityAccess;
@@ -156,6 +157,10 @@ pub struct Resource {
     pub require_approval: i64,
     pub active: i64,
     pub sort_order: Option<i64>,
+    pub created_by: Option<i64>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub deleted_at: Option<String>,
 }
 impl Resource {
     pub fn label(&self) -> String {
@@ -184,6 +189,10 @@ struct ResRow {
     require_approval: i64,
     active: i64,
     sort_order: Option<i64>,
+    created_by: Option<i64>,
+    created_at: Option<String>,
+    updated_at: Option<String>,
+    deleted_at: Option<String>,
 }
 impl From<ResRow> for Resource {
     fn from(r: ResRow) -> Self {
@@ -191,11 +200,12 @@ impl From<ResRow> for Resource {
             id: r.id, kind: r.kind, name: r.name, code: r.code, plate_no: r.plate_no, seats: r.seats, driver_id: r.driver_id,
             driver_name: r.driver_name, odometer: r.odometer, category: r.category, location: r.location, description: r.description,
             asset_code: r.asset_code, manager_id: r.manager_id, require_approval: r.require_approval, active: r.active, sort_order: r.sort_order,
+            created_by: r.created_by, created_at: r.created_at, updated_at: r.updated_at, deleted_at: r.deleted_at,
         }
     }
 }
 const RES_COLS: &str = "id, kind, name, code, plate_no, seats, driver_id, driver_name, odometer, category, location, description, asset_code, \
-    manager_id, require_approval, active, sort_order";
+    manager_id, require_approval, active, sort_order, created_by, created_at, updated_at, deleted_at";
 
 #[derive(sqlx::FromRow, Serialize, Clone, Debug)]
 pub struct BookingRow {
@@ -613,14 +623,26 @@ type Svc = Extension<BookingService>;
 fn kv(list: &[(&str, &str)]) -> Value {
     Value::Object(list.iter().map(|(c, n)| (c.to_string(), json!(n))).collect::<Map<_, _>>())
 }
-fn res_json(r: &Resource, user: &User, svc: &BookingService, rules: Option<&Rules>) -> Value {
+/// Bản ghi như Node: xe/thiết bị = cả dòng `bk_resources`; phòng = các khóa của `normRoom`. Kèm `label`.
+fn res_json(r: &Resource) -> Value {
+    const ROOM: &[&str] = &["kind", "id", "name", "code", "seats", "location", "description", "active", "manager_id", "require_approval"];
     let mut v = serde_json::to_value(r).unwrap_or(Value::Null);
     if let Value::Object(o) = &mut v {
+        if r.kind == "room" {
+            o.retain(|k, _| ROOM.contains(&k.as_str()));
+        }
         o.insert("label".into(), json!(r.label()));
-        o.insert("can_approve".into(), json!(svc.is_approver_of(user, Some(r))));
-        o.insert("rules".into(), rules.map_or(Value::Null, |x| json!({"max_per_month": x.max_per_month, "max_hours": x.max_hours, "buffer_min": x.buffer_min})));
     }
     v
+}
+impl BookingService {
+    /// Họ tên theo id; không có ⇒ null (như LEFT JOIN / toán tử `? :` của Node).
+    async fn opt_name(&self, uid: Option<i64>) -> Value {
+        match uid.filter(|u| *u != 0) {
+            Some(u) => json!(self.name_of(Some(u)).await),
+            None => Value::Null,
+        }
+    }
 }
 async fn load(svc: &BookingService, id: i64) -> Result<BookingRow, axum::response::Response> {
     q(svc.get(id).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy lượt đặt")))
@@ -634,7 +656,7 @@ async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
         "rooms_require_approval": svc.rooms_need_approval().await,
         "perms": {"manage": u.can(PERM_MANAGE), "approver": q(svc.is_any_approver(&u).await)?},
         "has_meetings": svc.has_table("mt_meetings").await,
-        "features": {"batch": true, "rules": true, "pickup": true, "fuel": true}, // batch/pickup: route chuyển Node
+        "features": {"batch": true, "rules": true, "pickup": true, "fuel": true},
     }))
 }
 
@@ -649,7 +671,16 @@ async fn resources(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<R
     let mut out = vec![];
     for r in q(svc.list_resources(kind, !all).await)? {
         let rules = q(svc.rules_of(&r.kind, r.id).await)?;
-        out.push(res_json(&r, &u, &svc, Some(&rules)));
+        let mut v = res_json(&r);
+        if let Value::Object(o) = &mut v {
+            if r.kind != "room" {
+                o.insert("manager_name".into(), svc.opt_name(r.manager_id).await);
+                o.insert("driver_user_name".into(), svc.opt_name(r.driver_id).await);
+            }
+            o.insert("can_approve".into(), json!(svc.is_approver_of(&u, Some(&r))));
+            o.insert("rules".into(), json!({"max_per_month": rules.max_per_month, "max_hours": rules.max_hours.map(jnum), "buffer_min": rules.buffer_min}));
+        }
+        out.push(v);
     }
     ok(json!(out))
 }
@@ -698,6 +729,7 @@ fn validate_resource(b: &Value, partial: bool) -> Result<Vec<(&'static str, Val)
 async fn resource_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_perm(&u, PERM_MANAGE)?;
+    check(&b, RESOURCE_SCHEMA, false)?;
     let d = validate_resource(&b, false).map_err(|m| into_resp(bad(m)))?;
     let t = now_str();
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new("INSERT INTO bk_resources (");
@@ -734,6 +766,7 @@ async fn resource_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMa
     guard_csrf(&h)?;
     need_perm(&u, PERM_MANAGE)?;
     let cur = resource_cur(&svc, rid).await?;
+    check(&b, RESOURCE_SCHEMA, true)?;
     let mut d = validate_resource(&b, true).map_err(|m| into_resp(bad(m)))?;
     d.retain(|(k, _)| *k != "kind"); // không đổi loại tài nguyên đã có lượt đặt
     q(update_row(&svc.db, "bk_resources", rid, &d, &[("updated_at", Val::Str(now_str()))]).await)?;
@@ -763,11 +796,12 @@ async fn resource_log(Extension(svc): Svc, AuthUser(u): AuthUser, Path(rid): Pat
         "SELECT b.id, b.title, b.destination, b.start_at, b.end_at, b.km_start, b.km_end, b.returned_at, b.return_note, b.status, u.full_name AS requester_name \
          FROM bk_bookings b LEFT JOIN users u ON u.id = b.requester_id WHERE b.deleted_at IS NULL AND b.resource_kind = ? AND b.resource_id = ? AND b.status = 'completed' \
          ORDER BY b.start_at DESC LIMIT 100").bind(&cur.kind).bind(rid).fetch_all(&svc.db).await)?;
-    ok(json!({"resource": res_json(&cur, &u, &svc, None), "rows": rows}))
+    ok(json!({"resource": res_json(&cur), "rows": rows}))
 }
 async fn settings_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_perm(&u, PERM_MANAGE)?;
+    check(&b, &[f("rooms_require_approval", Ty::Bool, "Duyệt đặt phòng họp").req()], false)?;
     let Some(Val::Int(v)) = get_bool(&b, "rooms_require_approval") else { return Err(into_resp(bad("Duyệt đặt phòng họp là bắt buộc"))) };
     // Node lưu giá trị JSON (true/false) trong settings.value.
     q(sqlx::query("INSERT INTO settings (key, value) VALUES ('booking.rooms_require_approval', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
@@ -988,6 +1022,7 @@ fn participants_of(b: &Value) -> Option<Vec<i64>> {
 
 async fn booking_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, axum::Json(b): axum::Json<Value>) -> Out {
     guard_csrf(&h)?;
+    check(&b, BOOKING_SCHEMA, false)?;
     let d = validate_booking(&b, false).map_err(|m| into_resp(bad(m)))?;
     let (kind, rid) = (str_of(&d, "resource_kind").unwrap_or_default(), int_of(&d, "resource_id").unwrap_or(0));
     let (start, end) = (str_of(&d, "start_at").unwrap_or_default(), str_of(&d, "end_at").unwrap_or_default());
@@ -1080,15 +1115,15 @@ async fn booking_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(id): P
         let c = q(svc.conflicts(&b.resource_kind, b.resource_id, &b.start_at, &b.end_at, b.id).await)?;
         if c.any() { Some(svc.conflict_message(&me, &c).await) } else { None }
     } else { None };
-    let (rb, pb, cb) = (svc.name_of(b.returned_by).await, svc.name_of(b.picked_up_by).await, svc.name_of(b.cancelled_by).await);
+    let (rb, pb, cb) = (svc.opt_name(b.returned_by).await, svc.opt_name(b.picked_up_by).await, svc.opt_name(b.cancelled_by).await);
     let soon = crate::meetings::fmt_dt(crate::meetings::local_now() + time::Duration::hours(2));
     let can_pickup = b.status == "approved" && b.picked_up_at.is_none() && (is_owner || is_driver || is_approver || participants.contains(&me.id)) && b.start_at <= soon;
     let can_return = b.status == "approved" && (is_owner || is_driver || is_approver) && (b.start_at <= t || b.picked_up_at.is_some());
     if let Value::Object(o) = &mut out {
         o.insert("resource".into(), match &res {
-            Some(r) => { let mut v = res_json(r, &me, &svc, None); if let Value::Object(m) = &mut v {
-                m.insert("driver_user_name".into(), json!(if r.driver_id.is_some() { svc.name_of(r.driver_id).await } else { String::new() }));
-                m.insert("manager_name".into(), json!(if r.manager_id.is_some() { svc.name_of(r.manager_id).await } else { String::new() })); } v }
+            Some(r) => { let mut v = res_json(r); if let Value::Object(m) = &mut v {
+                m.insert("driver_user_name".into(), svc.opt_name(r.driver_id).await);
+                m.insert("manager_name".into(), svc.opt_name(r.manager_id).await); } v }
             None => Value::Null });
         o.insert("kind_label".into(), json!(kind_label(&b.resource_kind)));
         o.insert("participants".into(), json!(participants));
@@ -1096,7 +1131,7 @@ async fn booking_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(id): P
         o.insert("returned_by_name".into(), json!(rb));
         o.insert("picked_up_by_name".into(), json!(pb));
         o.insert("cancelled_by_name".into(), json!(cb));
-        o.insert("rules".into(), json!({"max_per_month": rules.max_per_month, "max_hours": rules.max_hours, "buffer_min": rules.buffer_min}));
+        o.insert("rules".into(), json!({"max_per_month": rules.max_per_month, "max_hours": rules.max_hours.map(jnum), "buffer_min": rules.buffer_min}));
         o.insert("group_count".into(), json!(group_count));
         o.insert("conflicts".into(), json!(conflicts));
         o.insert("can".into(), json!({
@@ -1123,6 +1158,7 @@ async fn booking_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     if !((b.status == "pending" && (is_owner || is_approver)) || (b.status == "approved" && is_approver)) {
         return Err(into_resp(forbidden("Chỉ sửa được lượt đặt đang chờ duyệt (người đăng ký) hoặc do người quản lý tài nguyên sửa")));
     }
+    check(&body, BOOKING_SCHEMA, true)?;
     let mut d = validate_booking(&body, true).map_err(|m| into_resp(bad(m)))?;
     d.retain(|(k, _)| *k != "requester_id" && *k != "resource_kind"); // đổi tài nguyên chỉ trong cùng loại
     let rid = int_of(&d, "resource_id").unwrap_or(b.resource_id);
@@ -1196,6 +1232,8 @@ async fn decide(svc: &BookingService, u: &User, id: i64, body: &Value, how: Deci
                 return Err(into_resp(bad("Lượt đặt không ở trạng thái chờ duyệt")));
             }
             let req = matches!(how, Decide::Reject);
+            let rule = f("note", Ty::Str, if req { "Lý do từ chối" } else { "" }).max(2000.0);
+            check(body, &[if req { rule.req() } else { rule }], false)?;
             let note = match get_str(body, "note", 2000, "Lý do từ chối", req).map_err(|m| into_resp(bad(m)))? { Some(Val::Str(s)) if !s.is_empty() => Some(s), _ => None };
             if req && note.is_none() {
                 return Err(into_resp(bad("Lý do từ chối là bắt buộc")));
@@ -1236,6 +1274,7 @@ async fn decide(svc: &BookingService, u: &User, id: i64, body: &Value, how: Deci
             if !is_approver && !(is_owner && b.end_at > t) {
                 return Err(into_resp(forbidden("Chỉ người đăng ký (trước khi kết thúc) hoặc người quản lý tài nguyên được hủy")));
             }
+            check(body, &[f("reason", Ty::Str, "Lý do hủy").req().max(2000.0)], false)?;
             let reason = match get_str(body, "reason", 2000, "Lý do hủy", true).map_err(|m| into_resp(bad(m)))? { Some(Val::Str(s)) if !s.is_empty() => s, _ => return Err(into_resp(bad("Lý do hủy là bắt buộc"))) };
             q(sqlx::query("UPDATE bk_bookings SET status = 'cancelled', cancelled_by = ?, cancelled_at = ?, cancel_reason = ?, updated_at = ? WHERE id = ?").bind(u.id).bind(&t).bind(&reason).bind(&t).bind(b.id).execute(&svc.db).await)?;
             svc.hist(b.id, u.id, "cancel", &format!("hủy lượt đặt: {reason}")).await;
@@ -1305,6 +1344,7 @@ async fn do_return(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pat
     if b.start_at > t && b.picked_up_at.is_none() {
         return Err(into_resp(bad("Chưa đến thời gian sử dụng")));
     }
+    check(&body, RETURN_SCHEMA, false)?;
     let mut d = parse_return(&body).map_err(|m| into_resp(bad(m)))?;
     if d.km_start.is_none() { d.km_start = b.km_start; } // đã ghi khi nhận xe
     check_km(&b.resource_kind, d.km_start, d.km_end).map_err(|m| into_resp(bad(m)))?;
@@ -1350,6 +1390,7 @@ async fn edit_log(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path
     if b.status != "completed" {
         return Err(into_resp(bad("Lượt đặt chưa ghi nhận trả")));
     }
+    check(&body, RETURN_SCHEMA, false)?;
     let d = parse_return(&body).map_err(|m| into_resp(bad(m)))?;
     check_km(&b.resource_kind, d.km_start, d.km_end).map_err(|m| into_resp(bad(m)))?;
     let d_km = (d.km_start.unwrap_or(0), d.km_end.unwrap_or(0));
@@ -1386,7 +1427,6 @@ fn csv_cell_node(v: &str) -> String {
 }
 fn export(format: &str, base: &str, headers: &[&str], rows: Vec<Vec<String>>) -> Out {
     use axum::http::header;
-    use axum::response::IntoResponse;
     let (name, ctype, body) = if format == "xlsx" {
         let buf = crate::docgen::xlsx_bytes(&base.chars().take(31).collect::<String>(), headers, &rows).map_err(|e| {
             tracing::error!("booking: xuất xlsx lỗi: {e}");
@@ -1531,6 +1571,107 @@ fn vreq(b: &Value, k: &str, max: usize, label: &str) -> Result<String, String> {
     vtext(b, k, max, label)?.ok_or_else(|| format!("{label} là bắt buộc"))
 }
 
+// ── Kiểm dữ liệu theo lược đồ (khớp `validate` của Node: lỗi kèm `details` theo từng trường) ──
+#[derive(Clone, Copy)]
+enum Ty { Str, Int, Num, Bool, Dt, List, Json, Enum(&'static [&'static str]) }
+#[derive(Clone, Copy)]
+struct F { key: &'static str, ty: Ty, req: bool, min: Option<f64>, max: Option<f64>, label: &'static str }
+const fn f(key: &'static str, ty: Ty, label: &'static str) -> F {
+    F { key, ty, req: false, min: None, max: None, label }
+}
+impl F {
+    const fn req(mut self) -> F { self.req = true; self }
+    const fn max(mut self, x: f64) -> F { self.max = Some(x); self }
+    const fn range(mut self, a: f64, b: f64) -> F { self.min = Some(a); self.max = Some(b); self }
+}
+fn field_error(r: &F, v: &Value) -> Option<String> {
+    let l = if r.label.is_empty() { r.key } else { r.label };
+    let required = || Some(format!("{l} là bắt buộc"));
+    if v.is_null() || (v.as_str() == Some("") && !matches!(r.ty, Ty::Str)) {
+        return if r.req { required() } else { None };
+    }
+    match r.ty {
+        Ty::Str => {
+            let s = v.as_str().map_or_else(|| v.to_string(), |s| s.trim().to_string());
+            if r.req && s.is_empty() {
+                return required();
+            }
+            r.max.filter(|m| s.chars().count() as f64 > *m).map(|m| format!("{l} tối đa {m} ký tự"))
+        }
+        Ty::Int | Ty::Num => {
+            let int = matches!(r.ty, Ty::Int);
+            let n = match v {
+                Value::Number(n) => n.as_f64(),
+                Value::String(s) => s.trim().parse().ok(),
+                Value::Bool(x) => Some(*x as i64 as f64),
+                _ => None,
+            };
+            let Some(n) = n.filter(|x: &f64| x.is_finite() && (!int || x.fract() == 0.0)) else {
+                return Some(format!("{l} phải là {}", if int { "số nguyên" } else { "số" }));
+            };
+            if let Some(m) = r.min.filter(|m| n < *m) {
+                return Some(format!("{l} tối thiểu {m}"));
+            }
+            r.max.filter(|m| n > *m).map(|m| format!("{l} tối đa {m}"))
+        }
+        Ty::Dt => {
+            let s = v.as_str().map_or_else(|| v.to_string(), str::to_string);
+            crate::meetings::norm_datetime(&s).err()
+        }
+        Ty::List => (!v.is_array()).then(|| format!("{l} phải là danh sách")),
+        Ty::Json => v.as_str().filter(|s| serde_json::from_str::<Value>(s).is_err()).map(|_| format!("{l} không hợp lệ")),
+        Ty::Enum(values) => (!v.as_str().is_some_and(|s| values.contains(&s))).then(|| format!("{l} không hợp lệ")),
+        Ty::Bool => None,
+    }
+}
+fn check(body: &Value, schema: &[F], partial: bool) -> Result<(), axum::response::Response> {
+    let mut first = None;
+    let mut details = Map::new();
+    for r in schema {
+        let err = match body.get(r.key) {
+            Some(v) => field_error(r, v),
+            None if r.req && !partial => Some(format!("{} là bắt buộc", if r.label.is_empty() { r.key } else { r.label })),
+            None => None,
+        };
+        if let Some(e) = err {
+            first.get_or_insert_with(|| e.clone());
+            details.insert(r.key.into(), json!(e));
+        }
+    }
+    match first {
+        None => Ok(()),
+        Some(e) => Err((axum::http::StatusCode::BAD_REQUEST, axum::Json(json!({"error": e, "details": details}))).into_response()),
+    }
+}
+const RESOURCE_SCHEMA: &[F] = &[
+    f("kind", Ty::Enum(&["vehicle", "equipment"]), "Loại tài nguyên").req(), f("name", Ty::Str, "Tên tài nguyên").req().max(200.0),
+    f("code", Ty::Str, "Mã").max(40.0), f("plate_no", Ty::Str, "Biển số").max(20.0), f("seats", Ty::Int, "Số chỗ").range(1.0, 100.0),
+    f("driver_id", Ty::Int, "Lái xe"), f("driver_name", Ty::Str, "Lái xe (ngoài danh sách)").max(120.0), f("category", Ty::Str, "Loại thiết bị").max(100.0),
+    f("location", Ty::Str, "Nơi để").max(200.0), f("description", Ty::Str, "Mô tả").max(2000.0), f("asset_code", Ty::Str, "Mã tài sản").max(60.0),
+    f("manager_id", Ty::Int, "Người quản lý"), f("require_approval", Ty::Bool, ""), f("odometer", Ty::Int, "Số km hiện tại").range(0.0, 9_999_999.0),
+    f("active", Ty::Bool, ""), f("sort_order", Ty::Int, ""),
+];
+const BOOKING_SCHEMA: &[F] = &[
+    f("resource_kind", Ty::Enum(&["vehicle", "equipment", "room"]), "Loại tài nguyên").req(), f("resource_id", Ty::Int, "Tài nguyên").req(),
+    f("title", Ty::Str, "Mục đích sử dụng").req().max(300.0), f("start_at", Ty::Dt, "Thời gian bắt đầu").req(), f("end_at", Ty::Dt, "Thời gian kết thúc").req(),
+    f("destination", Ty::Str, "Điểm đến").max(300.0), f("pickup", Ty::Str, "Điểm đón").max(300.0), f("passengers", Ty::Int, "Số người").range(1.0, 100.0),
+    f("participants", Ty::List, "Người tham gia, đi cùng"), f("participants_text", Ty::Str, "Khách, người ngoài cơ quan").max(1000.0),
+    f("note", Ty::Str, "Ghi chú").max(3000.0), f("requester_id", Ty::Int, "Người sử dụng"),
+];
+const BATCH_SCHEMA: &[F] = &[
+    f("resources", Ty::List, "Tài nguyên").req(), f("title", Ty::Str, "Mục đích sử dụng").req().max(300.0),
+    f("start_at", Ty::Dt, "Thời gian bắt đầu").req(), f("end_at", Ty::Dt, "Thời gian kết thúc").req(), f("repeat", Ty::Json, "Lặp lại"),
+    f("destination", Ty::Str, "").max(300.0), f("pickup", Ty::Str, "").max(300.0), f("passengers", Ty::Int, "").range(1.0, 100.0),
+    f("participants", Ty::List, ""), f("participants_text", Ty::Str, "").max(1000.0), f("note", Ty::Str, "").max(3000.0),
+    f("requester_id", Ty::Int, ""), f("skip_conflicts", Ty::Bool, ""),
+];
+const RETURN_SCHEMA: &[F] = &[
+    f("fuel_end_pct", Ty::Int, "Mức nhiên liệu khi trả (%)").range(0.0, 100.0), f("fuel_liters", Ty::Num, "Số lít nhiên liệu đổ thêm").range(0.0, 10000.0),
+    f("fuel_cost", Ty::Int, "Chi phí nhiên liệu (đồng)").range(0.0, 1_000_000_000.0), f("fuel_start_pct", Ty::Int, "Mức nhiên liệu khi nhận (%)").range(0.0, 100.0),
+    f("km_start", Ty::Int, "Số km đầu").range(0.0, 9_999_999.0), f("km_end", Ty::Int, "Số km cuối").range(0.0, 9_999_999.0),
+    f("returned_at", Ty::Dt, "Thời gian trả"), f("note", Ty::Str, "Ghi chú").max(2000.0),
+];
+
 // ── Thông báo, nhật ký (best-effort, không chặn nghiệp vụ) ───────────────────────────────────
 struct Note<'a> {
     typ: &'a str,
@@ -1627,6 +1768,8 @@ async fn rules_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pat
     if !svc.is_approver_of(&u, Some(&res)) {
         return Err(into_resp(forbidden("Chỉ người quản lý tài nguyên được đặt quy định")));
     }
+    check(&b, &[f("max_per_month", Ty::Int, "Số lượt tối đa mỗi tháng").range(1.0, 1000.0), f("max_hours", Ty::Num, "Số giờ tối đa mỗi lượt").range(0.25, 744.0),
+        f("buffer_min", Ty::Int, "Khoảng đệm (phút)").range(0.0, 1440.0)], false)?;
     let mpm = vnum(&b, "max_per_month", "Số lượt tối đa mỗi tháng", 1.0, 1000.0, true).map_err(bad_r)?.map(|x| x as i64);
     let mh = vnum(&b, "max_hours", "Số giờ tối đa mỗi lượt", 0.25, 744.0, false).map_err(bad_r)?;
     let buf = vnum(&b, "buffer_min", "Khoảng đệm (phút)", 0.0, 1440.0, true).map_err(bad_r)?.map(|x| x as i64);
@@ -1745,6 +1888,7 @@ fn item_json(p: &Plan, it: &Item) -> Value {
         "ok": it.reason.is_none(), "reason": it.reason, "auto_approve": it.auto})
 }
 async fn plan_batch(svc: &BookingService, u: &User, b: &Value) -> Result<Plan, axum::response::Response> {
+    check(b, BATCH_SCHEMA, false)?;
     let list = match b.get("resources") {
         Some(Value::Array(a)) => a.clone(),
         None | Some(Value::Null) => return Err(bad_r("Tài nguyên là bắt buộc")),
@@ -1945,6 +2089,7 @@ async fn group_cancel(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     let body = body.map(|x| x.0).unwrap_or_default();
     let b = load(&svc, id).await?;
     let Some(g) = b.group_id.clone() else { return Err(bad_r("Lượt đặt không thuộc nhóm")) };
+    check(&body, &[f("reason", Ty::Str, "Lý do hủy").req().max(2000.0), f("from_this", Ty::Bool, "")], false)?;
     let reason = vreq(&body, "reason", 2000, "Lý do hủy").map_err(bad_r)?;
     let from_this = matches!(get_bool(&body, "from_this"), Some(Val::Int(1)));
     let t = now_str();
@@ -1972,6 +2117,7 @@ async fn group_approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     let body = body.map(|x| x.0).unwrap_or_default();
     let b = load(&svc, id).await?;
     let Some(g) = b.group_id.clone() else { return Err(bad_r("Lượt đặt không thuộc nhóm")) };
+    check(&body, &[f("note", Ty::Str, "").max(2000.0)], false)?;
     let note = vtext(&body, "note", 2000, "note").map_err(bad_r)?;
     let _l = BOOK_LOCK.lock().await;
     let t = now_str();
@@ -2018,6 +2164,7 @@ async fn change_resource(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMa
     if !approver && b.end_at <= now_str() {
         return Err(bad_r("Lượt đặt đã kết thúc"));
     }
+    check(&body, &[f("resource_id", Ty::Int, "Tài nguyên mới").req(), f("reason", Ty::Str, "Lý do đổi").req().max(2000.0)], false)?;
     let rid = vnum(&body, "resource_id", "Tài nguyên mới", f64::MIN, f64::MAX, true).map_err(bad_r)?.ok_or_else(|| bad_r("Tài nguyên mới là bắt buộc"))? as i64;
     let reason = vreq(&body, "reason", 2000, "Lý do đổi").map_err(bad_r)?;
     if rid == b.resource_id {
@@ -2080,6 +2227,8 @@ async fn pickup(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
     if b.start_at > crate::meetings::fmt_dt(crate::meetings::local_now() + time::Duration::hours(2)) {
         return Err(bad_r("Chỉ nhận tài nguyên trong vòng 02 giờ trước giờ sử dụng"));
     }
+    check(&body, &[f("km_start", Ty::Int, "Số km khi nhận").range(0.0, 9_999_999.0), f("fuel_start_pct", Ty::Int, "Mức nhiên liệu khi nhận (%)").range(0.0, 100.0),
+        f("note", Ty::Str, "").max(2000.0), f("at", Ty::Dt, "Thời gian nhận")], false)?;
     let km = vnum(&body, "km_start", "Số km khi nhận", 0.0, 9_999_999.0, true).map_err(bad_r)?.map(|x| x as i64);
     let fuel = vnum(&body, "fuel_start_pct", "Mức nhiên liệu khi nhận (%)", 0.0, 100.0, true).map_err(bad_r)?.map(|x| x as i64);
     let note = vtext(&body, "note", 2000, "note").map_err(bad_r)?;
