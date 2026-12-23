@@ -450,9 +450,8 @@ async fn main() -> anyhow::Result<()> {
     }
     if cfg.is_ported("booking") {
         app = app
-            .merge(booking::routes_with(booking_svc))
-            .route("/api/booking/rules", axum::routing::any(proxy::proxy_handler))
-            .route("/api/booking/bookings/batch", axum::routing::any(proxy::proxy_handler));
+            .merge(booking::routes_with(booking_svc.clone()))
+            .merge(booking::routes_rest(booking_svc));
         tracing::info!("phân hệ 'booking' BẬT — /api/booking/*");
     }
 
