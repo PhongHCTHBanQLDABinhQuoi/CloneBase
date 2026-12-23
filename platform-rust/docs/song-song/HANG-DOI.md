@@ -4,6 +4,27 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## 🏁 WAVE 8.4 (HCTH chốt 23/12) — "BỎ SẠCH NODE" → Node thành WORKER NỀN (XONG)
+> **Quyết định kiến trúc (HCTH chọn option 1):** KHÔNG port scheduler/mail/SSE sang Rust. **Rust phục vụ 100%
+> route HTTP (hot-path); Node co lại thành worker nền** giữ: SSE `/api/events` + presence (map online RAM),
+> hàng đợi mail (`email_queue` + lettre/nodemailer), **scheduler ~30 tác vụ nền** (SLA, cộng dồn phép, nhắc
+> hết hạn HĐ, quyết định HRM, dọn rác, digest...), và **cache settings** (`createSettings` cache RAM vĩnh viễn).
+>
+> **Đã port native + GATE pass (8.4C+D, đã merge+push `main`):** DOCX (hrm/timeoff/meetings/workflow-print,
+> engine `docx_template.rs` + `requests::docx` pub(crate)), PDF (esign record.pdf + docs/secure, engine
+> `esign/pdf.rs` lopdf — tự nhúng font Unicode times.ttf, KHÔNG cần crate mới), xlsx import (kpi/gpmb) +
+> report (gpmb), public forms (tables), citizen public/files, **attendance 28 route** (corrections/overtime/
+> timesheet), esign 4×PUT, assets import/template. Fix Nền: `main.rs` serve kèm `ConnectInfo` (IP audit/peer_ip).
+>
+> **Ranh giới CỐ Ý ĐỂ NODE (đúng ý đồ — curl Node-down = 502):** `/api/events`, `/api/chat/presence`,
+> nhóm ghi-settings (`esign/settings`, config PUT, `tables/settings`, `assets/settings`, admin `logo`),
+> admin `api-docs`/`mail/test`/`webhooks/*`/`backups/:name/restore`/`handover*`, `meetings/:id/guests/send` (SMTP).
+>
+> **Follow-up hoãn (portable sau, có lý do):** esign `POST /:id/number` (cần tách docs number-service +
+> seed reservation để GATE — đánh số công văn chính thức, không ship mù), `assets POST /import` (importer
+> 5000 dòng tx nguyên tử — refactor `create_asset` nhận tx), `docx::sample` tham-số tiêu đề/đậm (cosmetic),
+> `peer_ip` toàn cục cho mọi module (hiện chỉ attendance có; esign/docs audit IP nên thêm).
+
 ## 🌊 WAVE 8.2 (HCTH chốt 16/12) — HOÀN THIỆN 3 MODULE THẤP NHẤT vs Base/Node
 > HCTH chốt "làm full tới khi 29 module đủ như Base + Lark". Khảo sát tính năng xong
 > (`DOI-CHIEU-TINH-NANG-BASE.md`): trung bình Rust ≈ 81% so với Node. **Đợt 8.1 (Nền) XONG & LIVE**:
