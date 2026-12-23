@@ -1,7 +1,8 @@
 //! meetings::extra — thống kê họp (+xlsx), mẫu văn bản (danh sách/xóa), dữ liệu in, xuất kết quả biểu quyết,
 //! gửi thông báo kết luận. Port từ `server/modules/meetings/ext.js`.
-//! VẪN Ở NODE (cần crate zip/SMTP): tải mẫu .docx lên (POST /templates), xuất Word (GET /{id}/docx),
-//! gửi thư khách mời (POST /{id}/guests/send, `email_guests` khi gửi kết luận).
+//! Xuất Word (GET /{id}/docx) đã port native bằng engine docx dùng chung (`crate::docx_template`).
+//! VẪN Ở NODE: tải mẫu .docx lên (POST /templates — chờ Nền bỏ dòng proxy ở main.rs để gắn root_routes),
+//! gửi thư khách mời (POST /{id}/guests/send, `email_guests` khi gửi kết luận — cần SMTP).
 
 use super::*;
 use crate::goals::row_json;
@@ -691,6 +692,136 @@ async fn concl_send(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u):
     ok(json!({"ok": true, "sent": to.len(), "emailed": 0}))
 }
 
+// ── Xuất Word theo mẫu (.docx) ─────────────────────────────────────────────────────────────────
+const DOCX_MIME: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+fn tpl_upload_path(stored: &str) -> Option<std::path::PathBuf> {
+    if stored.is_empty() || stored.contains("..") {
+        return None;
+    }
+    let base = std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string());
+    Some(std::path::PathBuf::from(base).join(stored))
+}
+
+/// HH:MM từ chuỗi thời điểm.
+fn hm(s: &str) -> &str {
+    s.get(11..16).unwrap_or("")
+}
+
+/// Dữ liệu điền mẫu Word từ print_data `pd` (khóa tiếng Việt không dấu) — khớp `docxData` của Node.
+fn docx_data(pd: &Value) -> Value {
+    let mt = &pd["meeting"];
+    let org = &pd["org"];
+    let signer = &pd["signer"];
+    let agenda: Vec<Value> = pd["agenda"].as_array().into_iter().flatten().map(|a| {
+        let thoi_luong = match &a["duration"] {
+            Value::Number(n) if n.as_f64().unwrap_or(0.0) != 0.0 => format!("{} phút", n),
+            _ => String::new(),
+        };
+        json!({"stt": a["stt"], "noi_dung": a["title"], "nguoi_trinh_bay": a["presenter"], "thoi_luong": thoi_luong})
+    }).collect();
+    let ket_luan: Vec<Value> = pd["conclusions"].as_array().into_iter().flatten().map(|c| {
+        json!({"stt": c["stt"], "noi_dung": c["content"], "nguoi_thuc_hien": c["assignee"], "thoi_han": c["due"]})
+    }).collect();
+    let thanh_vien: Vec<Value> = pd["members"].as_array().into_iter().flatten().enumerate().map(|(k, x)| {
+        json!({"stt": k + 1, "ho_ten": x["name"], "chuc_vu": x["title"], "phong": x["department"], "diem_danh": x["attendance"]})
+    }).collect();
+    let khach: Vec<Value> = pd["guests"].as_array().into_iter().flatten().enumerate().map(|(k, g)| {
+        json!({"stt": k + 1, "ho_ten": g["name"], "don_vi": s(&g["org"]), "chuc_vu": s(&g["title"])})
+    }).collect();
+    let absent: Vec<&str> = pd["absent"].as_array().into_iter().flatten().map(|x| x.as_str().unwrap_or("")).collect();
+    let recipients: String = pd["recipients"].as_array().into_iter().flatten().map(|x| format!("- {}", s(x))).collect::<Vec<_>>().join("\n");
+    let chuc_vu_ky = Some(s(&signer["title"])).filter(|x| !x.is_empty()).unwrap_or_else(|| s(&signer["right"]["title"])).to_string();
+    let nguoi_ky = Some(s(&signer["name"])).filter(|x| !x.is_empty()).unwrap_or_else(|| s(&signer["right"]["name"])).to_string();
+    let mut d = serde_json::Map::new();
+    let mut put = |k: &str, v: Value| {
+        d.insert(k.to_string(), v);
+    };
+    put("co_quan_chu_quan", json!(s(&org["parent"]).to_uppercase()));
+    put("ten_co_quan", json!(s(&org["name"]).to_uppercase()));
+    put("dia_chi", org["address"].clone());
+    put("dien_thoai", org["phone"].clone());
+    put("so_ky_hieu", pd["number"].clone());
+    put("dia_danh_ngay", pd["date_line"].clone());
+    put("ten_loai", pd["title"].clone());
+    put("trich_yeu", pd["subtitle"].clone());
+    put("tieu_de", mt["title"].clone());
+    put("loai_cuoc_hop", mt["kind_name"].clone());
+    put("thu", mt["weekday"].clone());
+    put("ngay", mt["date"].clone());
+    put("thoi_gian", mt["time"].clone());
+    put("gio_bat_dau", json!(hm(s(&mt["start_at"]))));
+    put("gio_ket_thuc", json!(hm(s(&mt["end_at"]))));
+    put("dia_diem", mt["place"].clone());
+    put("chu_tri", mt["chair"].clone());
+    put("chuc_vu_chu_tri", mt["chair_title"].clone());
+    put("thu_ky", mt["secretary"].clone());
+    put("thanh_phan", mt["participants"].clone());
+    put("khach_moi", mt["guests_text"].clone());
+    put("noi_dung", mt["agenda_text"].clone());
+    put("bien_ban", mt["minutes"].clone());
+    put("thong_bao", mt["notice_text"].clone());
+    put("so_co_mat", pd["present"].clone());
+    put("vang_mat", json!(absent.join(", ")));
+    put("chuong_trinh", Value::Array(agenda));
+    put("ket_luan", Value::Array(ket_luan));
+    put("thanh_vien", Value::Array(thanh_vien));
+    put("khach", Value::Array(khach));
+    put("tl", json!(Some(s(&signer["tl"])).filter(|x| !x.is_empty()).unwrap_or("")));
+    put("chuc_vu_ky", json!(chuc_vu_ky));
+    put("nguoi_ky", json!(nguoi_ky));
+    put("noi_nhan", json!(recipients));
+    Value::Object(d)
+}
+
+#[derive(serde::Deserialize)]
+struct DocxQ {
+    template_id: Option<i64>,
+}
+async fn meeting_docx(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(p): Query<DocxQ>) -> Out {
+    let m = load(&svc, &u, id).await?;
+    let tid = p.template_id.unwrap_or(0);
+    let tpl = q(rows(&svc.db, "SELECT * FROM mt_doc_templates WHERE id = ? AND deleted_at IS NULL AND active = 1".into(), &[tid.to_string().as_str()]).await)?
+        .into_iter()
+        .next()
+        .ok_or_else(|| into_resp(not_found("Không tìm thấy mẫu văn bản")))?;
+    let doc = s(&tpl["doc_type"]).to_string();
+    if doc == "notice" {
+        let c = q(svc.concl_info(&m).await)?;
+        if !q(svc.can_view_conclusion(&u, &m, &c).await)? {
+            return Err(into_resp(forbidden("Bạn không có quyền xem kết luận cuộc họp này")));
+        }
+    }
+    let fid = i(&tpl["file_id"]);
+    let f = q(rows(&svc.db, "SELECT * FROM files WHERE id = ? AND deleted_at IS NULL".into(), &[fid.to_string().as_str()]).await)?
+        .into_iter()
+        .next()
+        .ok_or_else(|| into_resp(not_found("Tệp mẫu đã bị xóa")))?;
+    let path = tpl_upload_path(s(&f["stored_path"])).ok_or_else(|| into_resp(bad("Không đọc được tệp mẫu")))?;
+    let buf = tokio::fs::read(&path).await.map_err(|_| into_resp(bad("Không đọc được tệp mẫu")))?;
+    let pd = q(svc.print_data(&u, &m, &doc).await)?;
+    let out = crate::docx_template::render_docx(&buf, &docx_data(&pd)).map_err(|e| into_resp(bad(format!("Không điền được mẫu: {e}"))))?;
+    svc.audit(u.id, "meeting.docx", "meeting", Some(m.id), &format!("Xuất {} theo mẫu \"{}\"", label(DOC_TYPES, &doc).unwrap_or("văn bản").to_lowercase(), s(&tpl["name"])), None).await;
+    let fname: String = format!("{} - {}", label(DOC_TYPES, &doc).unwrap_or("Văn bản"), m.title)
+        .chars()
+        .map(|c| if "\\/:*?\"<>|".contains(c) { ' ' } else { c })
+        .collect::<String>()
+        .chars()
+        .take(120)
+        .collect::<String>()
+        + ".docx";
+    let name: String = fname.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    Ok((
+        [
+            (header::CONTENT_TYPE, DOCX_MIME.to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{name}")),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        out,
+    )
+        .into_response())
+}
+
 /// Tuyến chạy được ngay (không trùng tuyến proxy ở `main.rs`).
 pub(super) fn routes<S: Clone + Send + Sync + 'static>() -> Router<S>
 where
@@ -700,6 +831,7 @@ where
         .route("/api/meetings/templates/{tid}", delete(template_delete))
         .route("/api/meetings/polls/{pid}/export", get(poll_export))
         .route("/api/meetings/{id}/print-data", get(print_data))
+        .route("/api/meetings/{id}/docx", get(meeting_docx))
         .route("/api/meetings/{id}/conclusion/send", post(concl_send))
 }
 

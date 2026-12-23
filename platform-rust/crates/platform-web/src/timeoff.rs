@@ -18,6 +18,7 @@ pub mod bal;
 pub mod fund;
 pub mod plan;
 pub mod req;
+pub mod tpl;
 pub mod util;
 #[cfg(test)]
 mod tests;
@@ -29,7 +30,7 @@ use crate::AppState;
 use axum::extract::{Path, Query, Request, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{any, get, post, put};
+use axum::routing::{get, post, put};
 use axum::{Extension, Json, Router};
 use std::collections::HashMap;
 use platform_core::entity::EntityAccess;
@@ -205,7 +206,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/timeoff/requests/{id}/approve", post(approve))
         .route("/api/timeoff/requests/{id}/reject", post(req::reject))
         .route("/api/timeoff/requests/{id}/cancel", post(req::cancel))
-        .route("/api/timeoff/requests/{id}/docx", any(proxy_handler))
+        .route("/api/timeoff/requests/{id}/docx", get(tpl::request_docx))
         .route("/api/timeoff/calendar", get(bal::calendar))
         .route("/api/timeoff/today", get(bal::today))
         .route("/api/timeoff/balances", get(bal::balance_get))
@@ -221,9 +222,11 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/timeoff/comp", get(bal::comp_get).post(bal::comp_add))
         .route("/api/timeoff/comp/{gid}/revoke", post(bal::comp_revoke))
         .route("/api/timeoff/overview", get(bal::overview))
-        // Mẫu in .docx cần kho tệp + bộ dựng docx: chuyển tiếp Node (Node tự kiểm quyền, chung phiên và app.db).
-        .route("/api/timeoff/templates", any(proxy_handler))
-        .route("/api/timeoff/templates/{*rest}", any(proxy_handler))
+        // Mẫu in .docx — port native (engine docx dùng chung + kho tệp UPLOAD_DIR). Route tĩnh TRƯỚC {tid}.
+        .route("/api/timeoff/templates", get(tpl::templates_list).post(tpl::template_create))
+        .route("/api/timeoff/templates/sample", get(tpl::template_sample))
+        .route("/api/timeoff/templates/variables", get(tpl::template_variables))
+        .route("/api/timeoff/templates/{tid}", put(tpl::template_update).delete(tpl::template_delete))
 }
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
     routes().layer(Extension(TimeoffSvc(db)))
