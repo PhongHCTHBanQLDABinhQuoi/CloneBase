@@ -42,9 +42,13 @@ async fn setup() -> DocsService {
 }
 
 fn user(id: i64) -> User {
+    // `tasks.create` có ở MỌI role qua roleDefaults (director/manager/hr/clerk/staff) — lãnh đạo chỉ đạo
+    // và trưởng phòng giao cá nhân tạo công việc liên kết (GAP-D1) cần nó, giống thực tế.
+    const TASK_CREATE: &str = crate::tasks::PERM_CREATE;
     let perms: &[&str] = match id {
-        GD => &[PERM_DIRECT, PERM_VIEW_ALL],
-        VT => &[PERM_IN_MANAGE, PERM_OUT_ISSUE, PERM_VIEW_ALL, PERM_INT_ISSUE],
+        GD => &[PERM_DIRECT, PERM_VIEW_ALL, TASK_CREATE],
+        VT => &[PERM_IN_MANAGE, PERM_OUT_ISSUE, PERM_VIEW_ALL, PERM_INT_ISSUE, TASK_CREATE],
+        TP => &[TASK_CREATE],
         _ => &[],
     };
     User {
@@ -126,7 +130,7 @@ mod vb_den {
         let id = vao_so(&svc, json!({ "leader_id": GD })).await;
         let d = good(detail(st(&svc), me(GD), Path(id)).await).await;
         assert_eq!(d["status"], "pending_direction");
-        assert_eq!(d["perm"]["do_direct"], true);
+        assert_eq!(d["perm"]["doDirect"], true);
         // Người ngoài không xem được
         assert_eq!(code_of(detail(st(&svc), me(LA), Path(id)).await).await, 403);
         assert_eq!(code_of(direct(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "direction": "x", "mode": "info" }))).await).await, 403);

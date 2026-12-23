@@ -445,8 +445,8 @@ mod tests {
 
     #[test]
     fn inflate_fixed_block() {
-        // deflate("hello hello") — khối Huffman cố định có tham chiếu lùi.
-        assert_eq!(inflate(&[0xcb, 0x48, 0xcd, 0xc9, 0xc9, 0x57, 0xc8, 0x00, 0x93, 0x00]).unwrap(), b"hello hello");
+        // deflate("hello hello") — khối Huffman cố định có tham chiếu lùi (dist 6, len 5).
+        assert_eq!(inflate(&[0xcb, 0x48, 0xcd, 0xc9, 0xc9, 0x57, 0xc8, 0x00, 0x91, 0x00]).unwrap(), b"hello hello");
     }
     #[test]
     fn render_merges_split_runs_and_loops_rows() {
