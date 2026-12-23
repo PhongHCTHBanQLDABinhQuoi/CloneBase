@@ -26,7 +26,7 @@ use axum::extract::{DefaultBodyLimit, FromRequestParts, Path, Query};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{any, get, post, put};
 use axum::{Extension, Json, Router};
 use platform_core::entity::{EntityAccess, EntityRegistry};
 use platform_core::User;
@@ -1341,15 +1341,19 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
     ext::spawn_jobs(svc.clone());
     Router::new()
         .route("/api/esign/meta", get(ext::meta))
-        .route("/api/esign/settings", axum::routing::put(ext::settings_put))
+        // GHI SETTINGS: chuyển tiếp sang Node worker, KHÔNG port native. Node (`core/services.js::createSettings`)
+        // cache mọi khóa cấu hình trong RAM vĩnh viễn (chỉ `clearCache()` mới xóa); nếu Rust ghi thẳng bảng `settings`
+        // thì tiến trình Node vẫn phục vụ giá trị cũ. Node `set()` ghi cả DB lẫn cache → luôn qua Node. Node tự kiểm
+        // quyền `admin.settings.manage` (requirePerm) nên không cần kiểm ở đây.
+        .route("/api/esign/settings", put(crate::proxy::proxy_handler))
         .route("/api/esign/report", get(ext::report))
         .route("/api/esign/appearance", get(ext::appearance_get))
-        .route("/api/esign/appearance/me", axum::routing::put(ext::appearance_put).delete(ext::appearance_delete))
+        .route("/api/esign/appearance/me", put(ext::appearance_put).delete(ext::appearance_delete))
         .route("/api/esign/providers", get(ext::providers))
         .route("/api/esign/batch-sign", post(ext::batch_sign))
         .route("/api/esign/sla/run", post(ext::sla_run))
         .route("/api/esign/signatures", get(sig_list).post(sig_create))
-        .route("/api/esign/signatures/{sid}", axum::routing::put(sig_update).delete(sig_delete))
+        .route("/api/esign/signatures/{sid}", put(sig_update).delete(sig_delete))
         .route("/api/esign/verify", post(verify_file).layer(DefaultBodyLimit::max(30 * 1024 * 1024)))
         .route("/api/esign/verify/{code}", get(verify_by_code))
         .route("/api/esign/counts", get(counts))
@@ -1360,11 +1364,18 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
         .route("/api/esign/{id}/record", get(ext::record))
         .route("/api/esign/{id}/record.pdf", get(ext::record_pdf))
         .route("/api/esign/{id}/sign", post(do_sign))
+        // CẤP SỐ, ĐÓNG DẤU: TẠM chuyển tiếp sang Node worker. Phần đóng số vào PDF (`pdf::stamp_text`) đã có,
+        // nhưng `numberStep` (service.js) cấp-số LIÊN MODULE qua `ctx.docsService.{numberOutgoing,getReservation,
+        // reserveNumber,markReservationUsed}`. Rust `docs::numbers` CHƯA mở API tương đương dạng `pub(crate)` cho
+        // esign gọi (hiện chỉ có mark_used/reservation_for_doc; thiếu numberOutgoing/getReservation/reserveNumber cấp
+        // dịch vụ). Chờ Nền mở docs::numbers rồi port native (xem báo cáo WAVE 8.4D). Route tường minh để `{id}` không
+        // nuốt/405.
+        .route("/api/esign/{id}/number", any(crate::proxy::proxy_handler))
         .route("/api/esign/{id}/approve", post(do_approve))
         .route("/api/esign/{id}/reject", post(do_reject))
         .route("/api/esign/{id}/void", post(do_void))
         .route("/api/esign/{id}/finalize", post(finalize))
         .route("/api/esign/{id}/remind", post(remind))
-        .route("/api/esign/{id}/watchers", axum::routing::put(watchers_put))
+        .route("/api/esign/{id}/watchers", put(watchers_put))
         .layer(Extension(svc))
 }
