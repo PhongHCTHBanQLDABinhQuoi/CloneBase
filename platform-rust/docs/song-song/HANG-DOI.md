@@ -16,15 +16,28 @@
 >   % tiến độ). Mở `docs::numbers` pub(crate) (`number_outgoing`/`reserve_number`/`get_reservation`). GATE docs 64/64.
 > - **meetings M1**: `template_create` native (đọc file_id + trích placeholder qua `requests::docx::placeholders`).
 >   GATE meetings 30/30; 4 ca khớp byte Node.
+> - **citizen GAP 1+2** (merge `364ad77`): sinh văn bản tiếp dân .docx (`/petitions/{id}/docx|docdata/{kind}`)
+>   + quản lý mẫu .docx (`/templates/*`) native (file mới `citizen/tpl.rs`, dùng `docx_template::render_docx`).
+>   ⚠️ PII: giữ `can_view_petition` + **CCCD KHÔNG BAO GIỜ xuất** (chặt hơn mask bản xem) + che danh tính theo
+>   `identity_visible`. GATE citizen 19/19 + unit 4/4 (test dữ liệu giả xác nhận không lộ CCCD).
+> - **docx::sample** (fix `2a6dedc`): tham-số `title` — workflow in đúng "PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH"
+>   (khớp Node); requests giữ "PHIẾU ĐỀ XUẤT". (Phần đậm info/loop Rust vốn đã khớp Node — quan sát cũ nhầm.)
 >
-> **GIỮ Node (có chủ đích, KHÔNG phải lỗi):** esign `/number` — Rust `docs::number_outgoing` lệch Node (chặn
+> **KIỂM TOÀN DIỆN (chốt 24/12, push `9b5c8f0`):** `cargo test -p platform-web --bin platform-web` = **192 passed /
+> 0 failed** (1 ignored = cron cần env). GATE: esign 37/37 · docs 64/64 · meetings 30/30 · citizen 19/19 ·
+> requests 33/33 · workflow 11/11. ⚠️ BÀI HỌC: lần gộp E1/E2 đầu chỉ chạy GATE (HTTP GET) nên 5 test lifecycle
+> ký + 2 test docs (test SAI) lọt lên main → đã sửa (esign: PDF thật+appearance chữ-only; docs: byte input +
+> doDirect camelCase). **TỪ NAY: chạy `cargo test` đầy đủ TRƯỚC khi push mỗi mẻ gộp, không chỉ GATE.**
+>
+> **GIỮ Node (có chủ đích, KHÔNG phải lỗi):** (1) esign `/number` — Rust `docs::number_outgoing` lệch Node (chặn
 > status chỉ `signed` thay vì `signing/signed/reviewing`; không idempotent; per-object chặt hơn) + GATE /number
 > không dựng được (harness replay Node-down → proxy 502). Muốn port native: Nền nới `docs` cấp-số (3 trạng thái
-> + idempotent) rồi mới làm, KHÔNG ship đánh số công văn mù.
+> + idempotent) rồi mới làm, KHÔNG ship đánh số công văn mù. (2) **admin `/handover`** (bàn giao công việc đa
+> module) — rủi ro CAO (đổi phụ trách bản ghi thật, khó đảo ngược) + khó GATE → **CHỜ HCTH quyết** port hay giữ.
 >
-> **Follow-up tùy chọn (an toàn, chưa làm — tránh rủi ro đêm):** `docx::sample` tham-số tiêu đề/đậm (workflow
-> print-sample hiện in tiêu đề "PHIẾU ĐỀ XUẤT" thay vì tiêu đề workflow — chỉ ảnh hưởng doc MẪU gợi ý), `peer_ip`
-> toàn cục (audit IP cho esign/docs; hiện chỉ attendance). `crate qrcodegen` + `lopdf` đã ở Cargo.toml.
+> **Follow-up tùy chọn còn lại (an toàn, chưa làm):** `peer_ip` toàn cục (audit IP mọi module; hiện chỉ
+> attendance). Divergence nhỏ: `TaskService::create` kiểm `tasks.create` mà Node không kiểm ở service nội bộ
+> (vô hại vì mọi role đều có quyền; chủ module tasks cân nhắc). `crate qrcodegen` + `lopdf` đã ở Cargo.toml.
 
 ## 🏁 WAVE 8.4 (HCTH chốt 23/12) — "BỎ SẠCH NODE" → Node thành WORKER NỀN (XONG)
 > **Quyết định kiến trúc (HCTH chọn option 1):** KHÔNG port scheduler/mail/SSE sang Rust. **Rust phục vụ 100%
