@@ -1638,6 +1638,7 @@ dependencies = [
  "lopdf",
  "platform-core",
  "qrcode",
+ "qrcodegen",
  "regex",
  "reqwest",
  "rust_xlsxwriter",
@@ -1706,6 +1707,12 @@ name = "qrcode"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ace1a365f55004297f2cf24acfd96d02966246ca423385273b58a7dc873ee14d"
+
+[[package]]
+name = "qrcodegen"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
 
 [[package]]
 name = "quick-xml"
