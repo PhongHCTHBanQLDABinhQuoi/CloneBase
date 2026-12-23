@@ -1239,7 +1239,7 @@ pub async fn print_sample(w: Wf, AuthUser(u): AuthUser, Path(id): Path<String>) 
     let org_name = setting_str(&mut db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await?;
     let org_parent = setting_str(&mut db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await?;
     let note = "Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến (tên biến đặt trong cặp ngoặc nhọn kép); dòng bảng có biến bắt đầu bằng dấu # được lặp cho từng dòng dữ liệu.";
-    let buf = docx::sample(&org_parent, &org_name, st(&t, "name"), &rows, &loops, note);
+    let buf = docx::sample(&org_parent, &org_name, "PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH", st(&t, "name"), &rows, &loops, note);
     let code = s(&t, "code");
     let base = if code.is_empty() { "qt".to_string() } else { code };
     Ok(docx_response(&format!("mau-in-{}.docx", crate::tables_svc::unaccent(&base)), buf))

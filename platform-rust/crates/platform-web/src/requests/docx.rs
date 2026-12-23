@@ -509,7 +509,7 @@ pub(crate) struct Loop {
     pub totals: Vec<(String, String)>,
 }
 
-pub(crate) fn sample(org_parent: &str, org_name: &str, subtitle: &str, rows: &[(String, String)], loops: &[Loop], note: &str) -> Vec<u8> {
+pub(crate) fn sample(org_parent: &str, org_name: &str, title: &str, subtitle: &str, rows: &[(String, String)], loops: &[Loop], note: &str) -> Vec<u8> {
     let cell = |s: &str, b: bool| (s.to_string(), b);
     let mut body = table(
         &[
@@ -519,7 +519,7 @@ pub(crate) fn sample(org_parent: &str, org_name: &str, subtitle: &str, rows: &[(
         &[4300, 5000],
         false,
     );
-    body.push_str(&para("PHIẾU ĐỀ XUẤT", true, true, 30, false));
+    body.push_str(&para(title, true, true, 30, false));
     body.push_str(&para(subtitle, false, true, 26, false));
     body.push_str(&table(&rows.iter().map(|(a, b)| vec![cell(a, false), cell(b, false)]).collect::<Vec<_>>(), &[3300, 6000], true));
     for lp in loops {
@@ -562,7 +562,7 @@ mod tests {
     #[test]
     fn fill_sample_with_loop_and_qr() {
         let lp = Loop { title: "DS".into(), name: "ds".into(), columns: vec![("Tên".into(), "ten".into())], totals: vec![] };
-        let tpl = sample("a", "b", "c", &[("Tiêu đề".into(), "{{tieu_de}}".into()), ("QR".into(), "{{ma_qr}}".into())], &[lp], "ghi chú");
+        let tpl = sample("a", "b", "PHIẾU ĐỀ XUẤT", "c", &[("Tiêu đề".into(), "{{tieu_de}}".into()), ("QR".into(), "{{ma_qr}}".into())], &[lp], "ghi chú");
         let keys = placeholders(&tpl).unwrap();
         assert!(keys.contains(&"tieu_de".to_string()) && keys.contains(&"#ds".to_string()));
         let data = json!({ "tieu_de": "Mua <giấy>", "ds": [{ "ten": "Một" }, { "ten": "Hai" }] });

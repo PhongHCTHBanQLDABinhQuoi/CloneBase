@@ -347,7 +347,7 @@ pub(super) async fn print_sample(State(st): State<AppState>, AuthUser(_u): AuthU
     });
     let (parent, name) = org_names(&st.pg).await;
     let note = "Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến (tên biến đặt trong cặp ngoặc nhọn kép) theo danh sách biến; dòng bảng có biến bắt đầu bằng dấu # được lặp cho từng dòng dữ liệu.";
-    let buf = docx::sample(&parent, &name, &vs(&t, "name"), &rows, &loops, note);
+    let buf = docx::sample(&parent, &name, "PHIẾU ĐỀ XUẤT", &vs(&t, "name"), &rows, &loops, note);
     Ok(attachment(DOCX_MIME, &format!("mau-in-{}.docx", slug(&vs(&t, "name"))), buf))
 }
 
