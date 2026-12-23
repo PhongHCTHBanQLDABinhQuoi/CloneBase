@@ -1415,12 +1415,23 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
         .route("/api/esign/{id}/record", get(ext::record))
         .route("/api/esign/{id}/record.pdf", get(ext::record_pdf))
         .route("/api/esign/{id}/sign", post(do_sign))
-        // CẤP SỐ, ĐÓNG DẤU: TẠM chuyển tiếp sang Node worker. Phần đóng số vào PDF (`pdf::stamp_text`) đã có,
-        // nhưng `numberStep` (service.js) cấp-số LIÊN MODULE qua `ctx.docsService.{numberOutgoing,getReservation,
-        // reserveNumber,markReservationUsed}`. Rust `docs::numbers` CHƯA mở API tương đương dạng `pub(crate)` cho
-        // esign gọi (hiện chỉ có mark_used/reservation_for_doc; thiếu numberOutgoing/getReservation/reserveNumber cấp
-        // dịch vụ). Chờ Nền mở docs::numbers rồi port native (xem báo cáo WAVE 8.4D). Route tường minh để `{id}` không
-        // nuốt/405.
+        // CẤP SỐ, ĐÓNG DẤU công văn CHÍNH THỨC: GIỮ PROXY sang Node worker (quyết định WAVE 8.5 GAP-E3).
+        // Phần đóng số vào PDF (`pdf::stamp_text`) ĐÃ có; `docs::numbers` ĐÃ mở `pub(crate)`
+        // {number_outgoing, reserve_number, get_reservation, mark_used} cho esign gọi. NHƯNG đường cấp số
+        // văn bản đi (source_type='doc_outgoing', ĐƯỜNG CHÍNH của công văn) lệch hành vi Node mà KHÔNG sửa
+        // được trong phạm vi esign (`docs/*` là module khác, cấm sửa):
+        //   (A) `docs::outgoing::do_number` BẮT BUỘC văn bản `status='signed'`, trong khi Node `numberOutgoing`
+        //       chấp nhận `['signing','signed','reviewing']` — ở luồng ký điện tử văn bản đi thường còn
+        //       'signing'/'reviewing' khi văn thư cấp số ⇒ Rust SẼ TỪ CHỐI cấp số hợp lệ (không phải ca biên).
+        //   (B) `docs::numbers::number_outgoing` dùng per-object `load_out` (chặt hơn Node `getOut`) + trả LỖI
+        //       khi đã có số, trong khi Node TRẢ LẠI số cũ (idempotent).
+        // Vì đây là đánh số công văn CHÍNH THỨC (rủi ro cao) và khác biệt nằm ngoài esign, GIỮ Node đúng hơn
+        // là ship cấp số sai. GATE Node↔Rust cho /number cũng KHÔNG dựng được: harness replay chạy
+        // `NODE_UPSTREAM=''` nên route proxy trả 502 (lệch Node), và happy-path cần seed esign_doc ở trạng thái
+        // number-pending + PDF trên đĩa khớp SHA trên 2 DATA_DIR độc lập (record/replay) — không tái lập tin cậy.
+        // CẦN Nền nới `docs` khớp Node (nhận signing/signed/reviewing; idempotent khi đã có số; chốt chính sách
+        // per-object) HOẶC mở một hàm dịch vụ lỏng riêng cho esign, rồi mới port native. Route tường minh để
+        // `{id}` không nuốt/405.
         .route("/api/esign/{id}/number", any(crate::proxy::proxy_handler))
         .route("/api/esign/{id}/approve", post(do_approve))
         .route("/api/esign/{id}/reject", post(do_reject))
