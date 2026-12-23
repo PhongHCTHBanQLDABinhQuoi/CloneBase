@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-22 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-23 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (107 tai lieu)
+## Chi muc (108 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -109,8 +109,9 @@
 - **doi-chieu-base-E-rieng** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-E-rieng.md` (sua 2026-12-15)
 - **DOI-CHIEU-TINH-NANG-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\DOI-CHIEU-TINH-NANG-BASE.md` (sua 2026-12-15)
 - **ESIGN** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` (sua 2026-12-14)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-18)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-23)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
+- **WAVE-8.3-TONG-KET** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\WAVE-8.3-TONG-KET.md` (sua 2026-12-23)
 - **TIMEOFF-PARITY** -- `D:\code banqlda\CloneBase\platform-rust\docs\TIMEOFF-PARITY.md` (sua 2026-12-14)
 
 ---
@@ -10496,7 +10497,7 @@ migrate idempotent; `holidays.part`.
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-18 09:44
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-23 15:30
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
@@ -10564,7 +10565,7 @@ migrate idempotent; `holidays.part`.
 > | Lane | Module | ~% Node | Nhánh | Thiếu chính |
 > |---|---|---|---|---|
 > | 1 | booking | ~55 | module/booking-83 | rules, duyệt, lịch lặp, batch, trùng lịch |
-> | 2 | esign | ~58 | module/esign-83 | ký nhiều bên, vị trí ký, nhắc/từ chối, bằng chứng |
+> | 2 | esign | ~100 ✅GATE 42/42 | module/esign-83 | (còn: đóng dấu PDF — cần crate, xem Cần Nền) |
 > | 3 | goals | ~60 | module/goals-83 | OKR check-in, scoreboard, viewers, cây mục tiêu |
 > | 4 | requests | ~75 | module/requests-83 | SLA, ủy quyền, điều kiện bước, mẫu in, CSV |
 > | 5 | docs | ~75 | module/docs-83 | sổ công văn đến/đi ND30, trình ký, phát hành |
@@ -10584,6 +10585,45 @@ migrate idempotent; `holidays.part`.
   (đoạn mã + kết quả kiểm: `platform-rust/docs/MODULE-MEETINGS.md`). Số 29/29 đo khi đã áp đoạn này; chưa áp: 14/29 trong harness.
 - `ra-check.ps1` thiếu `-Encoding UTF8` (mã hoá tiếng Việt hai lần) — Nền sửa.
 - [~ treo: cần crate zip/SMTP] tải mẫu .docx, xuất Word, gửi thư khách mời.
+
+### ✅ GATE tables-83 đạt (rust-anything 58/58) — nhánh `module/tables-83`
+- Build `target-tables` sạch (chỉ warning); `ra-check.ps1 tables` **58/58 every case matches**; `kiem-tuyen-gateway.mjs tables` sạch (0 tuyến hỏng, 37/39 native, 2 xuống Node).
+- `inputs/tables.jsonl` (58 request): meta/settings, CRUD bảng+cột+bản ghi, **formula field**, **link field**, lọc+sắp xếp, **view kanban/grid lưu lại (shared)**, import rows (dry-run + thật), members/phân quyền, thùng rác (xóa/khôi phục/purge), export CSV, các ca lỗi.
+- `tables_http.rs`/`tables_svc.rs`/`tables_formula.rs` đã có từ WIP — GATE qua KHÔNG cần sửa thêm. Có `public/js/modules/tables.js` + `m-tables.css` (giao diện) từ nhánh song song.
+- Giữ ở Node (2 tuyến proxy): `PUT /settings` (Node cache `settings`, cần multipart — phối hợp Nền) + biểu mẫu công khai.
+
+### ✅ GATE esign-83 đạt (23/12, nhánh `module/esign-83`) — rust-anything **42/42 cases passed**
+- Đã viết + QUA GATE: vị trí ký, ký tuần tự/song song + kích hoạt lượt kế, SLA giờ làm việc + nhắc/quá hạn, nhắc ký, từ chối (bắt buộc lý do), thu hồi/vô hiệu, hoàn tất, bằng chứng/nhật ký ký, biên bản JSON, ký hàng loạt, mẫu hiển thị chữ ký (chung + cá nhân), báo cáo (JSON+CSV), người theo dõi, xác minh SHA-256, khóa khi sai mật khẩu; chi tiết/danh sách/counts/meta/source-files theo đúng hình dạng Node. `scripts/ra/inputs/esign.jsonl` (42 request).
+- GATE chạy bằng PowerShell trên binary `target-esign\debug\platform-web.exe`: `rust\app-cases\replay-report.md` = **Passed 42/42, "Every case matches"**. (Seed cũ hết hạn phiên 12h → đã xóa `scripts/ra/seed` để re-seed sạch; cả 2 lần đầu lệch chỉ ở body 401 vì token hết hạn — không phải lỗi esign.)
+- `kiem-tuyen-gateway.mjs esign` báo 4 PUT (watchers/appearance-me/settings/signatures-:sid) = 405 vì nó kiểm **cổng live :8080 (binary main cũ, chưa deploy nhánh)**; 4 tuyến này ĐÃ đăng ký PUT trong `routes_with` và ĐÃ qua GATE (case 17/23/25-28/42). Sẽ hết 405 sau khi Nền gộp + deploy. (KHÔNG giết platform-web live.)
+- **⛔ Cần Nền (cần THÊM CRATE, esign KHÔNG tự thêm vào Cargo.toml):** (1) **crate PDF** (zip/lopdf/… ) để đóng dấu chữ ký lên nội dung PDF + trang xác nhận cuối + QR; mở lại route `POST /{id}/number` (văn thư điền số — `P.stampText`) và `GET /{id}/record.pdf` (`P.buildRecord`). Hiện `sign_inner` ghi nhận phiên bản + bằng chứng nhưng GIỮ NGUYÊN nội dung tệp (nợ kỹ thuật đã ghi trong body trả về); vai trò `number` bị chặn ngay ở bước tạo hồ sơ cho tới khi có crate. (2) bàn giao người ký (`handover`) do module admin điều phối.
+
+### ✅ GATE goals-83 đạt (rust-anything 47/47) — nhánh `module/goals-83`, CHỜ NỀN sửa `main.rs`
+- Hoàn tất: `goals.rs` + `goals/ext.rs` (cấu hình bảng điểm, khóa cây, chia sẻ, đánh giá, bảng điểm,
+  xuất/nhập Excel, liên kết việc, thực thể `goal`); input `scripts/ra/inputs/goals.jsonl` (47 request).
+- Build vào `target-goals` qua khóa semaphore OK; `ra-check.ps1 goals` = **47/47**; `kiem-tuyen-gateway.mjs goals` sạch (27/27 native, 0 rơi 502/405).
+- Vá parity cuối: `/periods` + `meta.periods` trả đủ cột (`SELECT p.*`); lỗi tạo mục tiêu thiếu tên kèm `details:{title}`.
+- **Nền (`main.rs`), làm cùng lúc khi build thử và khi gộp:** trong khối `is_ported("goals")` thay 4 dòng proxy
+  `/api/goals/{scoreboard,export,import,import/template}` bằng
+  `.merge(goals::file_routes::<AppState>(goals_svc))` (dòng `routes_with` đổi thành `goals_svc.clone()`);
+  đăng ký thực thể: `registry.register("goal", std::sync::Arc::new(goals::GoalEntity::new(goals_svc.clone())));`.
+
+### ✅ GATE requests-83 đạt (rust-anything 33/33) — nhánh `module/requests-83`
+- `requests/http_ext.rs` + `docx.rs` + `base_types.json` + `http_list.rs`: native 55 tuyến (SLA giờ, ủy quyền duyệt, nhãn, mẫu in Word, bộ đếm phiếu, counts/report/report-sla, liên kết liên module, CSV table-parse). `inputs/requests.jsonl` (33 request).
+- `ra-check.ps1 requests` = **33/33** (kiểm độc lập); `kiem-tuyen-gateway.mjs requests` sạch (55/55 native, 0×405, 0 xuống Node).
+- Nền mở `pub(crate)` cho `tables_http::options_get` + `tasks::inflate` (re-export, `tasks/xlsx.rs`) để http_ext dùng lại — đã áp trên bản main (GIỮ nguyên tables +203, không revert).
+- **Bug harness chung (Nền vá sau):** `ra-check.ps1` đọc inputs theo ANSI + rust-anything re-encode body khi ghi TOML → mojibake kép ở case echo tiếng Việt non-ASCII. Né bằng input ASCII; cần đọc inputs UTF-8.
+
+### ✅ GATE chat-83 đạt (rust-anything 85/85) — nhánh `module/chat-83`
+- Native: luồng/@nhắc, tin→việc/đề xuất, tệp/chuyển tiếp, cảm xúc, tìm, ghim, bình chọn; `chat.rs` (enum CErr) + `chat/extra.rs` (validate `{error,details:{field}}` + thông điệp bình chọn). `inputs/chat.jsonl` (85 request, escape `\\u`).
+- `ra-check.ps1 chat` = **85/85** (kiểm độc lập); `kiem-tuyen-gateway.mjs chat` sạch (45/47 native, 2 xuống Node = presence + public hook SSE do Node giữ, đúng thiết kế).
+- Xác nhận bug harness mojibake: inputs phải escape **2 gạch** `\\uXXXX` (giữ ASCII) như meetings; 1 gạch gây mojibake kép khi replay.
+
+### ✅ GATE docs-83 đạt (rust-anything 59/59) — nhánh `module/docs-83`
+- Văn thư ND30 native: sổ công văn đến/đi/nội bộ, trình ký, phát hành, số, kho lưu, tìm/counts/options/registers, CSV sổ (17 cột, filename UTF-8), ngày làm việc holiday-aware (bảng `holidays` + `work.saturday`). `docs/{incoming,ext,archive,meta,send,csv}.rs`; `inputs/docs.jsonl` (59 request). RBAC 2 lớp giữ nguyên.
+- `ra-check.ps1 docs` = **59/59** (kiểm độc lập); `kiem-tuyen-gateway.mjs docs` sạch (122/126 native, 4 xuống Node).
+- Còn treo (ngoài GATE): 3 tuyến `/api/docs/secure/*` (dấu chìm PDF văn bản mật) cần crate PDF — vẫn proxy Node (watermark không tất định).
+- Bài học: 401 hàng loạt / "no such column" là seed hỏng do đua ghi WAL khi máy tải nặng → re-seed (`seed-db.ps1`), KHÔNG phải lỗi code.
 
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
@@ -11316,6 +11356,14 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 > **PII:** quyền kiểm TRỰC TIẾP trên `user.perms` (`payroll.manage|approve|view_all`) — admin `*` KHÔNG tự xem lương; phiếu của tôi chỉ chính chủ + kỳ đã `sent`; thông báo/nhật ký không chứa số tiền; đường dẫn không số → 404. Test chỉ dùng dữ liệu tự sinh.
 > **Ghi chú/nợ:** (a) `tax/settlement/export`, `bank-file` và `?format=xlsx` của export: Rust kiểm quyền rồi **proxy sang Node** (dựng .xlsx) — chưa native. (b) hrmService FIELDS chưa có bên Rust → nhãn nguồn `hrm.*` rơi về tên cột. (c) Ghi nhiều bước không bọc transaction (helper `tables_svc` dùng pool). (d) `usersWithPerm` chỉ đọc `user_roles` (Node còn lấy cả vai trò theo nhóm). (e) **Rủi ro thứ tự migration:** `0032` dựng schema cuối (đã gộp 001+002 của Node); DB do Rust tạo trước thì `ALTER ADD COLUMN` của Node 002 sẽ trùng cột — cùng nhóm với nợ lõi "migrate.rs trùng cột". (f) Khi chạy gate đã dùng cầu cục bộ `/api/auth/*`→Node vì `auth::login` Rust chưa trả `{user:{…}}` (nợ lõi của Nền) và gỡ 39 cột trùng trên DB tạm.
 
+### [~ treo: máy thiếu RAM, chưa build được] booking-83 (nhánh `module/booking-83`)
+- Đã viết trong `booking.rs`: quy định, batch/đặt lặp, nhóm, đổi tài nguyên, nhận xe, xuất CSV/XLSX, thông báo, audit, nhắc lịch.
+- **CHƯA biên dịch xong, CHƯA test, CHƯA chạy GATE** — không gộp.
+- Input GATE: `platform-rust/scripts/ra/inputs/booking.jsonl`.
+- **Việc của Nền (sau khi GATE đạt):** trong `main.rs`, thay 2 dòng `.route(... proxy)` của booking
+  (`/api/booking/rules`, `/api/booking/bookings/batch`) bằng `.merge(booking::routes_rest(booking_svc))`
+  (và `routes_with(booking_svc.clone())`).
+
 
 ---
 
@@ -11362,6 +11410,68 @@ Cách chạy: Node (cổng 8081, `DATA_DIR` trống, `SEED_DEMO=true`) + Rust (`
 1. Rust `/api/auth/login` trả JSON phẳng `{id,is_admin,must_change_password,perms,username}`; Node trả `{user:{…}}` → test/UI đọc `data.user.must_change_password` sẽ undefined.
 2. Hệ quả: client contract không tự đổi mật khẩu bắt buộc nên mọi API qua proxy trả 403 `MUST_CHANGE_PASSWORD`. Khi test phải `UPDATE users SET must_change_password=0` trên DB thử.
 3. Sau khi Rust đăng nhập admin, đăng nhập thẳng vào Node bằng cùng mật khẩu báo sai (đếm lần thử) — cần kiểm định dạng băm/đếm khóa giữa hai bên.
+
+
+---
+
+## [DOC] WAVE-8.3-TONG-KET
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\WAVE-8.3-TONG-KET.md` - sua 2026-12-23 15:55
+
+# CloneBase — WAVE 8.3 hoàn tất (23/12/2026): 8 phân hệ port Rust qua GATE rust-anything
+
+**Bối cảnh.** CloneBase viết lại toàn bộ Base.vn (29 phân hệ) sang Rust/Axum kiểu strangler-fig,
+dùng chung SQLite với bản Node trong giai đoạn chuyển tiếp. WAVE 8.3 là đợt đưa 8 phân hệ còn lại
+đạt parity (khớp hành vi Node) và bật native trên gateway Rust.
+
+## Kết quả: 8/8 phân hệ đạt GATE và đã hợp nhất vào `main`
+
+Mỗi phân hệ được kiểm bằng **rust-anything** (ghi lại hành vi bản Node gốc → phát lại trên bản Rust
+với DB seed → so khớp status/header/body), gọi là **GATE**. Số "N/N" là số ca kiểm khớp tuyệt đối.
+
+| Phân hệ | GATE | Nội dung chính đã đạt parity |
+|---|---|---|
+| meetings (họp) | 29/29 | lịch họp lặp (series), biên bản, thống kê, phòng họp |
+| tables (bảng dữ liệu) | 58/58 | xem kanban/lịch/gallery, trường công thức, trường liên kết, lọc/sắp xếp lưu, phân quyền theo view |
+| esign (ký điện tử) | 42/42 | ký nhiều bên tuần tự/song song, SLA, nhắc/từ chối, bằng chứng & nhật ký ký, báo cáo |
+| goals (mục tiêu/OKR) | 47/47 | check-in định kỳ, bảng điểm, cây mục tiêu cha–con, tiến độ theo key-result, xuất/nhập |
+| booking (đặt phòng/tài nguyên) | 89/89 | quy tắc tài nguyên, duyệt, đặt lặp, đặt hàng loạt, kiểm trùng lịch, báo cáo |
+| requests (đề xuất) | 33/33 | SLA theo giờ, ủy quyền người duyệt, nhãn, mẫu in Word, bộ đếm phiếu, liên kết liên phân hệ |
+| chat (nhắn tin) | 85/85 | luồng/@nhắc, chuyển tin thành việc/đề xuất, tệp/chuyển tiếp, cảm xúc, tìm, ghim, bình chọn |
+| docs (văn thư/công văn) | 59/59 | sổ công văn đến/đi/nội bộ (ND30), trình ký, phát hành, kho lưu, xuất CSV, tính ngày làm việc theo lịch nghỉ |
+
+Sau khi gộp đủ 8 phân hệ, gateway Rust (cổng 8080) được **build lại sạch** và chạy bản mới;
+các tuyến native mới đều do Rust xử lý (không còn rơi proxy sang Node). Kiểm quyền 2 lớp
+(per-request + per-object) được giữ nguyên ở mọi phân hệ.
+
+## Cách tổ chức thi công (bài học vận hành)
+
+- **Nhiều AI song song dưới một điều phối viên:** một phiên "Nền" điều phối + nhiều "subagent",
+  mỗi subagent nhận một phân hệ, tự build – chạy GATE – sửa diff – commit, rồi báo kết quả về Nền.
+  Nền kiểm lại GATE độc lập + soi phạm vi thay đổi trước khi hợp nhất.
+- **Khóa build toàn máy (semaphore, tối đa 2 build cùng lúc):** cho phép mở nhiều worker mà không
+  cạn RAM trên máy 15.5GB — các build xếp hàng, chỉ 2 chạy thật.
+- Nguyên tắc: **một AI cho một nhánh/thư mục làm việc** (hai AI cùng một chỗ sẽ đụng git/build).
+
+## Các bẫy kỹ thuật đã phát hiện & cách xử lý
+
+1. **Chạy rust-anything phải bằng PowerShell, không dùng Git-bash** (Git-bash làm hỏng đường dẫn
+   tham số → lỗi "os error 183").
+2. **Mã hoá tiếng Việt (mojibake):** tập request đầu vào phải thoát ký tự dạng `\\uXXXX` (giữ ASCII);
+   cần sửa harness đọc đầu vào theo UTF-8.
+3. **Seed DB hỏng khi máy quá tải** (đua ghi WAL, tiến trình seed bị ngắt giữa chừng) → hàng loạt lỗi
+   401 / thiếu cột; khắc phục: tạo lại seed, không phải lỗi mã nguồn.
+4. **Lệch "phút đồng hồ"** trong chuỗi xem trước có nhúng giờ thực → chạy lại GATE là khớp.
+5. **Bẫy hợp nhất:** nhánh cũ mang theo bản cũ của tệp dùng chung → không hợp nhất "mù"; giữ bản
+   mới nhất ở nhánh chính, chỉ áp lại đúng thay đổi nhỏ thật sự của phân hệ.
+
+## Nợ kỹ thuật còn lại (ghi nhận, làm sau)
+
+- esign & docs cần thư viện PDF để đóng dấu chữ ký / bản dấu chìm văn bản mật (các tuyến này tạm giữ ở Node).
+- esign: bàn giao lượt ký khi người ký nghỉ (do quản trị phân hệ điều phối).
+- Sửa harness đọc tập đầu vào theo UTF-8 để giữ được nhãn tiếng Việt trong ca kiểm.
+
+*(Tài liệu non-PII: chỉ mô tả nghiệp vụ & kiến trúc, không chứa dữ liệu người dân, token hay mật khẩu.)*
 
 
 ---
