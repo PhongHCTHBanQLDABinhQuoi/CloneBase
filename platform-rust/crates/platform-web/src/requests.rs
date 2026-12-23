@@ -16,7 +16,7 @@ use platform_core::{PgPool, User};
 use serde_json::Value;
 
 mod fields;
-mod docx;
+pub(crate) mod docx;
 mod flow;
 mod http_ext;
 mod http_list;

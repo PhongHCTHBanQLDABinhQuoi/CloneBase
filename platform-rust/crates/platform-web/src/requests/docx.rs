@@ -297,7 +297,7 @@ fn open(buf: &[u8]) -> Result<Files, &'static str> {
 }
 
 /// Danh sách biến trong mẫu (vòng lặp có tiền tố `#`).
-pub(super) fn placeholders(buf: &[u8]) -> Result<Vec<String>, &'static str> {
+pub(crate) fn placeholders(buf: &[u8]) -> Result<Vec<String>, &'static str> {
     let mut keys: Vec<String> = Vec::new();
     for (name, data) in open(buf)? {
         if !is_part(&name) {
@@ -463,7 +463,7 @@ fn insert_qr(files: &mut Files, png: Vec<u8>) {
 }
 
 /// Điền mẫu, chèn QR (không tạo được ảnh → in mã tra cứu).
-pub(super) fn render_with_qr(tpl: &[u8], data: &Map<String, Value>, qr_text: &str, lookup_text: &str) -> Result<Vec<u8>, &'static str> {
+pub(crate) fn render_with_qr(tpl: &[u8], data: &Map<String, Value>, qr_text: &str, lookup_text: &str) -> Result<Vec<u8>, &'static str> {
     let files = open(tpl)?;
     let want = !qr_text.is_empty() && placeholders(tpl)?.iter().any(|k| k == "ma_qr");
     let png = if want { qr_png(qr_text) } else { None };
@@ -500,7 +500,7 @@ fn table(rows: &[Vec<(String, bool)>], widths: &[u32], border: bool) -> String {
     format!("<w:tbl><w:tblPr><w:tblW w:w=\"9300\" w:type=\"dxa\"/>{}</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{body}</w:tbl>", if border { BORDER } else { "" })
 }
 
-pub(super) struct Loop {
+pub(crate) struct Loop {
     pub title: String,
     pub name: String,
     /// (nhãn, mã cột)
@@ -509,7 +509,7 @@ pub(super) struct Loop {
     pub totals: Vec<(String, String)>,
 }
 
-pub(super) fn sample(org_parent: &str, org_name: &str, subtitle: &str, rows: &[(String, String)], loops: &[Loop], note: &str) -> Vec<u8> {
+pub(crate) fn sample(org_parent: &str, org_name: &str, subtitle: &str, rows: &[(String, String)], loops: &[Loop], note: &str) -> Vec<u8> {
     let cell = |s: &str, b: bool| (s.to_string(), b);
     let mut body = table(
         &[
