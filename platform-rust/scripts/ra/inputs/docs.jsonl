@@ -57,3 +57,8 @@
 {"method": "GET", "path": "/api/docs/tags", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/docs/custom-fields", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/docs/registers/tracking", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/docs/incoming/1/direct", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"direction\": \"Khan truong xu ly\", \"mode\": \"assign\", \"main_user_id\": 1, \"due_date\": \"2026-12-31\"}"}
+{"method": "GET", "path": "/api/docs/incoming/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/docs/incoming/1/opinion", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"kind\": \"dept\", \"text\": \"Giao anh xu ly\", \"assignee_id\": 7, \"due_date\": \"2026-11-30\"}"}
+{"method": "GET", "path": "/api/docs/incoming/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/docs/registers/tracking?from=2026-01-01&to=2026-12-31", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
