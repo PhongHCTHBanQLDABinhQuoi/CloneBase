@@ -29,3 +29,4 @@ calamine = { version = "0.40", default-features = false, features = ["dates"] }
 rust_xlsxwriter = "0.106"
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
 regex = "1.11"
+lopdf = "0.36"
