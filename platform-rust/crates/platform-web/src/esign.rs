@@ -11,13 +11,10 @@
 //! `can_attach` của cả hai thực thể LUÔN false (tệp do hệ thống tạo khi ký, không ai — kể cả admin — đính/xóa
 //! tay) — khớp `canAttach: () => false, canDeleteFile: () => false` của Node.
 //!
-//! NỢ KỸ THUẬT (ghi rõ, không giả lập): chưa có thư viện xử lý PDF/ảnh trong Rust (`pdf-lib`/`fontkit`/`qrcode`
-//! bên Node). Phần "đóng dấu chữ ký + chữ + trang xác nhận cuối + mã QR" CHƯA port — `sign`/`approve`/`finalize`
-//! vẫn chạy đúng máy trạng thái (lượt, lock, SLA bỏ qua) và tạo "phiên bản" mới nhưng COPY NGUYÊN byte tệp cũ,
-//! không đóng dấu — response có `stamped: false` và lời cảnh báo. `inspect_pdf` chỉ kiểm `%PDF-`/mã hóa thô sơ,
-//! không đếm trang chính xác (ước lượng bằng đếm `/Type /Page`). CHƯA port: ký hàng loạt, bước "Cấp số, ngày ban
-//! hành" (cần module Văn bản), mẫu hiển thị chữ ký cá nhân, biên bản ký PDF, mã QR, nhà cung cấp CA,
-//! SLA nhắc/quá hạn theo lịch (cần scheduler lane Nền), bàn giao người ký (`handover`), phát sự kiện đã có (`esign.completed/rejected/voided`).
+//! NỢ KỸ THUẬT (ghi rõ, không giả lập): chưa có thư viện PDF trong Rust. Phần "đóng dấu chữ ký + chữ + trang
+//! xác nhận cuối + mã QR", bước "Cấp số, ngày ban hành" (`/{id}/number`) và biên bản PDF (`record.pdf`) CHƯA port —
+//! `sign`/`approve`/`finalize` chạy đúng máy trạng thái và tạo "phiên bản" mới nhưng COPY NGUYÊN byte tệp cũ
+//! (`stamped: false` + cảnh báo). Bàn giao người ký (`handover`) do module admin điều phối, chưa port.
 
 use crate::auth::AuthUser;
 use crate::events::Events;
@@ -39,7 +36,9 @@ use sqlx::SqlitePool;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
+mod ext;
 #[cfg(test)]
 mod tests;
 
@@ -54,10 +53,14 @@ pub struct EsignService {
     /// Tuần tự hóa mọi thao tác ghi (thay `withLock` của Node): chặn ký song song/bấm đúp tạo hai bản `final`,
     /// trùng số phiên bản, trùng mã hồ sơ. Một khóa chung là đủ ở quy mô cơ quan.
     write_lock: Arc<tokio::sync::Mutex<()>>,
+    /// Đếm lần sai mật khẩu xác thực (chống dò): user → thời điểm sai.
+    fails: Arc<std::sync::Mutex<HashMap<i64, Vec<Instant>>>>,
+    /// Lần nhắc ký gần nhất của mỗi hồ sơ.
+    reminds: Arc<std::sync::Mutex<HashMap<i64, Instant>>>,
 }
 impl EsignService {
     pub fn new(db: SqlitePool, upload_dir: PathBuf) -> Self {
-        Self { db, upload_dir, write_lock: Default::default() }
+        Self { db, upload_dir, write_lock: Default::default(), fails: Default::default(), reminds: Default::default() }
     }
 }
 type Svc = Extension<EsignService>;
@@ -92,12 +95,20 @@ type Qs = Query<HashMap<String, String>>;
 enum P {
     I(i64),
     S(String),
+    N,
+}
+fn opt_p(v: Option<String>) -> P {
+    v.filter(|s| !s.is_empty()).map_or(P::N, P::S)
+}
+fn id_p(v: Option<i64>) -> P {
+    v.filter(|i| *i > 0).map_or(P::N, P::I)
 }
 fn bind_all<'q>(mut q: sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments>, ps: &[P]) -> sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments> {
     for p in ps {
         q = match p {
             P::I(i) => q.bind(*i),
             P::S(s) => q.bind(s.clone()),
+            P::N => q.bind(Option::<String>::None),
         };
     }
     q
@@ -148,9 +159,10 @@ fn rand_hex(n: usize) -> String {
 
 // ── Nhãn ──────────────────────────────────────────────────────────────────────────────────────
 const STATUS: [(&str, &str); 4] = [("pending", "Chờ ký"), ("completed", "Hoàn thành"), ("rejected", "Đã từ chối"), ("voided", "Đã vô hiệu")];
-const ROLE: [(&str, &str); 3] = [("sign", "Ký"), ("initial", "Ký nháy"), ("approve", "Xác nhận")];
+const ROLE: [(&str, &str); 4] = [("sign", "Ký"), ("initial", "Ký nháy"), ("approve", "Xác nhận"), ("number", "Cấp số, ngày ban hành")];
 const SIGNER_STATUS: [(&str, &str); 6] = [("waiting", "Chưa đến lượt"), ("pending", "Đến lượt"), ("signed", "Đã ký"), ("approved", "Đã xác nhận"), ("rejected", "Từ chối"), ("skipped", "Không thực hiện")];
 const SOURCE_TYPES: [(&str, &str); 4] = [("request", "Đề xuất"), ("workflow_job", "Quy trình"), ("doc_outgoing", "Văn bản đi"), ("doc_incoming", "Văn bản đến")];
+const SOURCE_TYPES_ALL: [(&str, &str); 5] = [("request", "Đề xuất"), ("workflow_job", "Quy trình"), ("doc_outgoing", "Văn bản đi"), ("doc_incoming", "Văn bản đến"), ("doc_outgoing_signed", "Văn bản đi")];
 fn lbl(list: &[(&str, &str)], k: &str) -> String {
     list.iter().find(|(c, _)| *c == k).map_or(k.to_string(), |(_, v)| v.to_string())
 }
@@ -180,9 +192,17 @@ fn inspect_pdf(bytes: &[u8]) -> Result<PdfInfo, &'static str> {
     if text.contains("/Encrypt") {
         return Err("Tệp PDF đã được mã hóa/đặt mật khẩu — không thể ký. Hãy gỡ mật khẩu rồi tải lại.");
     }
-    let pages = text.matches("/Type/Page").count() + text.matches("/Type /Page").count();
-    let pages = pages.max(text.matches("/Type/Page>>").count());
-    let page_count = pages.max(1) as i64;
+    // Đếm đối tượng /Page (không tính /Pages) và /Count của cây trang; PDF nén đối tượng (ObjStm) không đếm được.
+    let mut objs = 0i64;
+    for key in ["/Type/Page", "/Type /Page"] {
+        objs += text.match_indices(key).filter(|(i, _)| !text[i + key.len()..].starts_with('s')).count() as i64;
+    }
+    let tree = text.match_indices("/Count ").filter_map(|(i, _)| text[i + 7..].split(|c: char| !c.is_ascii_digit()).next()?.parse::<i64>().ok()).max().unwrap_or(0);
+    let pages = if text.contains("/Type/Pages") || text.contains("/Type /Pages") { objs.max(tree) } else { objs };
+    let page_count = match pages {
+        0 if text.contains("/ObjStm") => 0,
+        n => n.clamp(1, 5000),
+    };
     Ok(PdfInfo { page_count })
 }
 
@@ -254,7 +274,7 @@ impl EsignService {
     }
     async fn hist(&self, doc_id: i64, uid: Option<i64>, action: &str, text: &str, ip: Option<&str>) -> DbR<()> {
         qx(&self.db, "INSERT INTO esign_history (doc_id, user_id, action, text, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            &[P::I(doc_id), uid.map_or(P::I(0), P::I), P::S(action.into()), P::S(text.into()), ip.map_or(P::S(String::new()), |s| P::S(s.into())), P::S(now_str())]).await.map(|_| ())
+            &[P::I(doc_id), id_p(uid), P::S(action.into()), P::S(text.into()), opt_p(ip.map(str::to_string)), P::S(now_str())]).await.map(|_| ())
     }
     async fn name_of(&self, uid: i64) -> String {
         if uid <= 0 {
@@ -307,12 +327,32 @@ async fn load_doc(svc: &EsignService, u: &User, id: i64) -> Result<Value, Respon
     }
     Ok(d)
 }
+const MAX_FAILS: usize = 5;
+const LOCK_MINUTES: u64 = 15;
 async fn check_password(svc: &EsignService, u: &User, password: Option<&str>) -> Result<(), Response> {
+    let window = Duration::from_secs(LOCK_MINUTES * 60);
+    let count = {
+        let mut f = svc.fails.lock().unwrap_or_else(|e| e.into_inner());
+        let v = f.entry(u.id).or_default();
+        v.retain(|t| t.elapsed() < window);
+        v.len()
+    };
+    if count >= MAX_FAILS {
+        return Err(fail(StatusCode::TOO_MANY_REQUESTS, &format!("Bạn đã nhập sai mật khẩu xác thực {MAX_FAILS} lần. Vui lòng thử lại sau {LOCK_MINUTES} phút.")));
+    }
     let Some(pw) = password.filter(|p| !p.is_empty()) else { return Err(fail(StatusCode::BAD_REQUEST, "Vui lòng nhập mật khẩu đăng nhập để xác thực")) };
     let row = q1(&svc.db, "SELECT password_hash FROM users WHERE id = ?", &[P::I(u.id)]).await.map_err(server_err)?;
     let ok = row.and_then(|r| opt_s(&r, "password_hash")).map_or(false, |h| platform_core::auth::verify_password(pw, &h));
+    if ok {
+        svc.fails.lock().unwrap_or_else(|e| e.into_inner()).remove(&u.id);
+        return Ok(());
+    }
+    svc.fails.lock().unwrap_or_else(|e| e.into_inner()).entry(u.id).or_default().push(Instant::now());
+    svc.audit(u.id, "esign.auth_failed", None, "Xác thực ký điện tử thất bại (sai mật khẩu)").await;
+    let left = MAX_FAILS - count - 1;
     // KHÔNG dùng 401 (giao diện sẽ hiểu là hết phiên đăng nhập) — khớp Node.
-    if ok { Ok(()) } else { Err(fail(StatusCode::BAD_REQUEST, "Mật khẩu xác thực không đúng")) }
+    let msg = if left > 0 { format!("Mật khẩu xác thực không đúng (còn {left} lần thử)") } else { format!("Mật khẩu xác thực không đúng. Chức năng ký tạm khóa {LOCK_MINUTES} phút.") };
+    Err((StatusCode::BAD_REQUEST, Json(json!({"error": msg, "code": "ESIGN_BAD_PASSWORD"}))).into_response())
 }
 
 // ── Mã hồ sơ, chuyển lượt ─────────────────────────────────────────────────────────────────────
@@ -331,20 +371,25 @@ async fn activate_next(svc: &EsignService, doc_id: i64) -> DbR<Vec<Value>> {
     let step = remaining.iter().map(|r| i_of(r, "step")).min().unwrap_or(1);
     let next: Vec<Value> = remaining.into_iter().filter(|r| i_of(r, "step") == step).cloned().collect();
     let t = now_str();
+    let d = svc.doc(doc_id).await?.unwrap_or_default();
+    let due = ext::Sla::load(svc).await.add_minutes(&t, ext::sla_hours_of(svc, &d).await * 60.0);
     for r in &next {
-        qx(&svc.db, "UPDATE esign_signers SET status = 'pending', activated_at = ? WHERE id = ?", &[P::S(t.clone()), P::I(i_of(r, "id"))]).await?;
+        qx(&svc.db, "UPDATE esign_signers SET status = 'pending', activated_at = ?, sla_due_at = ?, sla_reminded_at = NULL, sla_overdue_at = NULL WHERE id = ?", &[P::S(t.clone()), opt_p(due.clone()), P::I(i_of(r, "id"))]).await?;
     }
     Ok(next)
 }
 async fn notify_turn(svc: &EsignService, d: &Value, rows: &[Value], actor: i64) {
     let sign: Vec<i64> = rows.iter().filter(|r| s_of(r, "role") != "approve").map(|r| i_of(r, "user_id")).collect();
     let appr: Vec<i64> = rows.iter().filter(|r| s_of(r, "role") == "approve").map(|r| i_of(r, "user_id")).collect();
-    let code = s_of(d, "code");
+    let body = match opt_s(d, "due_date") {
+        Some(due) => format!("Hạn ký: {}", ext::fmt_stamp(&due)),
+        None => format!("Mã hồ sơ {}", s_of(d, "code")),
+    };
     if !sign.is_empty() {
-        svc.notify_doc(d, &sign, "esign.turn", "Đến lượt bạn ký điện tử", &format!("Mã hồ sơ {code}"), Some(actor)).await;
+        svc.notify_doc(d, &sign, "esign.turn", "Đến lượt bạn ký điện tử", &body, Some(actor)).await;
     }
     if !appr.is_empty() {
-        svc.notify_doc(d, &appr, "esign.turn", "Đến lượt bạn xác nhận tài liệu", &format!("Mã hồ sơ {code}"), Some(actor)).await;
+        svc.notify_doc(d, &appr, "esign.turn", "Đến lượt bạn xác nhận tài liệu", &body, Some(actor)).await;
     }
 }
 /// Sau mỗi lượt: kích hoạt lượt kế tiếp hoặc hoàn thành (COPY nguyên bytes — xem nợ kỹ thuật đầu file).
@@ -379,22 +424,26 @@ async fn advance(svc: &EsignService, core: &Core, u: &User, doc_id: i64) -> Resu
 }
 
 // ── Handlers ──────────────────────────────────────────────────────────────────────────────────
-async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
-    need_use(&u)?;
-    ok(json!({
-        "statuses": kv(&STATUS), "roles": kv(&ROLE), "signerStatuses": kv(&SIGNER_STATUS), "sourceTypes": kv(&SOURCE_TYPES),
-        "disclaimer": "Đây là chữ ký điện tử NỘI BỘ, được xác thực bằng mật khẩu đăng nhập hệ thống, dấu thời gian của máy chủ và mã băm SHA-256; \
-            chỉ có giá trị ghi nhận ý kiến, phê duyệt trong nội bộ cơ quan. KHÔNG thay thế chữ ký số CA (như MISA eSign) đối với văn bản phát hành ra bên ngoài.",
-        "perms": {"viewAll": u.can(PERM_VIEW_ALL), "settings": u.can(PERM_SETTINGS)},
-        "providers": [{"code": "internal", "name": "Chữ ký điện tử nội bộ", "configured": true, "builtin": true}],
-        "pdfWarning": "Đóng dấu chữ ký lên PDF chưa port sang Rust (cần thư viện PDF) — phiên bản chỉ ghi nhận, nội dung tệp giữ nguyên.",
-    }))
-}
-
 // ── Chữ ký của tôi ───────────────────────────────────────────────────────────────────────────
 async fn sig_list(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     need_use(&u)?;
     ok(json!(qa(&svc.db, "SELECT id, kind, name, file_id, width, height, is_default, created_at FROM esign_signatures WHERE user_id = ? AND deleted_at IS NULL ORDER BY kind DESC, is_default DESC, id DESC", &[P::I(u.id)]).await.map_err(server_err)?))
+}
+/// Kích thước ảnh PNG (IHDR) hoặc JPEG (khung SOF).
+fn image_size(b: &[u8]) -> Option<(i64, i64)> {
+    let be = |i: usize, n: usize| b.get(i..i + n).map(|x| x.iter().fold(0i64, |a, c| a * 256 + *c as i64));
+    if b.starts_with(b"\x89PNG") {
+        return Some((be(16, 4)?, be(20, 4)?));
+    }
+    let mut i = 2;
+    while b.get(i) == Some(&0xFF) {
+        let m = *b.get(i + 1)?;
+        if (0xC0..=0xCF).contains(&m) && ![0xC4, 0xC8, 0xCC].contains(&m) {
+            return Some((be(i + 7, 2)?, be(i + 5, 2)?));
+        }
+        i += 2 + be(i + 2, 2)? as usize;
+    }
+    None
 }
 async fn sig_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
@@ -418,12 +467,19 @@ async fn sig_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Js
     if qn(&svc.db, "SELECT COUNT(*) FROM esign_signatures WHERE user_id = ? AND deleted_at IS NULL", &[P::I(u.id)]).await.map_err(server_err)? >= 20 {
         return Err(fail(StatusCode::BAD_REQUEST, "Tối đa 20 mẫu chữ ký"));
     }
+    let (width, height) = image_size(&bytes).ok_or_else(|| fail(StatusCode::BAD_REQUEST, "Không đọc được ảnh chữ ký"))?;
+    if width < 10 || height < 5 {
+        return Err(fail(StatusCode::BAD_REQUEST, "Ảnh chữ ký quá nhỏ"));
+    }
+    if width > 5000 || height > 5000 {
+        return Err(fail(StatusCode::BAD_REQUEST, "Ảnh chữ ký quá lớn (tối đa 5000 px mỗi chiều)"));
+    }
     let name = { let n = trunc(s_of(&b, "name").trim(), 100); if n.is_empty() { if kind == "initial" { "Ký nháy".into() } else { "Chữ ký".into() } } else { n } };
     let t = now_str();
     let has_default = qn(&svc.db, "SELECT COUNT(*) FROM esign_signatures WHERE user_id = ? AND kind = ? AND is_default = 1 AND deleted_at IS NULL", &[P::I(u.id), P::S(kind.into())]).await.map_err(server_err)?;
     let is_default = b.get("is_default").and_then(Value::as_bool).unwrap_or(false) || has_default == 0;
-    let sid = qins(&svc.db, "INSERT INTO esign_signatures (user_id, kind, name, is_default, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)",
-        &[P::I(u.id), P::S(kind.into()), P::S(name.clone()), P::S(t.clone()), P::S(t)]).await.map_err(server_err)?;
+    let sid = qins(&svc.db, "INSERT INTO esign_signatures (user_id, kind, name, width, height, is_default, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)",
+        &[P::I(u.id), P::S(kind.into()), P::S(name.clone()), P::I(width), P::I(height), P::S(t.clone()), P::S(t)]).await.map_err(server_err)?;
     let ext = if is_png { "png" } else { "jpg" };
     let (fid, sha) = match svc.save_bytes(u.id, &bytes, &format!("chu-ky-{sid}.{ext}"), if is_png { "image/png" } else { "image/jpeg" }, Some("esign_signature"), Some(sid)).await {
         Ok(x) => x,
@@ -496,6 +552,16 @@ fn list_where(svc: &EsignService, u: &User, q: &HashMap<String, String>) -> (Str
         wh.push("d.status = ?".into());
         ps.push(P::S(st.clone()));
     }
+    match q.get("source").map(String::as_str) {
+        Some("esign") => wh.push("(d.source_type IS NULL OR d.source_type = '')".into()),
+        Some(g) => {
+            if let Some(ts) = ext::group_types(g) {
+                wh.push(format!("d.source_type IN ({})", vec!["?"; ts.len()].join(",")));
+                ps.extend(ts.iter().map(|t| P::S(t.to_string())));
+            }
+        }
+        None => {}
+    }
     if let (Some(st), Some(sid)) = (q.get("source_type"), q.get("source_id").and_then(|s| s.parse::<i64>().ok())) {
         wh.push("d.source_type = ? AND d.source_id = ?".into());
         ps.push(P::S(st.clone()));
@@ -512,14 +578,28 @@ const LIST_SQL: &str = "SELECT d.id, d.code, d.title, d.status, d.sign_order, d.
     d.created_by, d.created_at, d.updated_at, d.completed_at, d.final_file_id, d.current_file_id, u.full_name AS creator_name, \
     (SELECT COUNT(*) FROM esign_signers s WHERE s.doc_id = d.id) AS signer_count, \
     (SELECT COUNT(*) FROM esign_signers s WHERE s.doc_id = d.id AND s.status IN ('signed','approved')) AS done_count, \
+    (SELECT group_concat(s.user_id) FROM (SELECT user_id FROM esign_signers WHERE doc_id = d.id ORDER BY step, id) s) AS signer_ids, \
+    (SELECT group_concat(s.user_id) FROM esign_signers s WHERE s.doc_id = d.id AND s.status = 'pending') AS pending_ids, \
+    (SELECT s.status FROM esign_signers s WHERE s.doc_id = d.id AND s.user_id = ?) AS my_status, \
+    (SELECT s.role FROM esign_signers s WHERE s.doc_id = d.id AND s.user_id = ?) AS my_role, \
+    (SELECT MIN(s.sla_due_at) FROM esign_signers s WHERE s.doc_id = d.id AND s.status = 'pending') AS sla_due_at, \
     d.replaces_id, d.replaced_by_id, d.provider FROM esign_docs d LEFT JOIN users u ON u.id = d.created_by WHERE ";
 
+async fn list_rows(svc: &EsignService, u: &User, wh: &str, ps: Vec<P>, limit: i64, offset: i64) -> DbR<Vec<Value>> {
+    let mut all = vec![P::I(u.id), P::I(u.id)];
+    all.extend(ps);
+    all.extend([P::I(limit), P::I(offset)]);
+    Ok(qa(&svc.db, &format!("{LIST_SQL}{wh} ORDER BY d.id DESC LIMIT ? OFFSET ?"), &all).await?.into_iter().map(decorate).collect())
+}
 async fn list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
     need_use(&u)?;
     let (wh, ps) = list_where(&svc, &u, &q);
+    let int = |k: &str| q.get(k).and_then(|s| s.parse::<i64>().ok()).filter(|n| *n != 0);
+    let page = int("page").unwrap_or(1).max(1);
+    let size = int("size").unwrap_or(30).clamp(1, 200);
     let total = qn(&svc.db, &format!("SELECT COUNT(*) FROM esign_docs d WHERE {wh}"), &ps).await.map_err(server_err)?;
-    let items = qa(&svc.db, &format!("{LIST_SQL}{wh} ORDER BY d.id DESC LIMIT 200"), &ps).await.map_err(server_err)?;
-    ok(json!({"items": items, "total": total}))
+    let items = list_rows(&svc, &u, &wh, ps, size, (page - 1).saturating_mul(size)).await.map_err(server_err)?;
+    ok(json!({"items": items, "total": total, "page": page, "size": size}))
 }
 async fn counts(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     need_use(&u)?;
@@ -527,6 +607,9 @@ async fn counts(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     for box_ in ["created", "my_turn", "my_confirm", "waiting", "signed", "rejected", "voided", "following"] {
         let mut q = HashMap::new();
         q.insert("box".to_string(), box_.to_string());
+        if box_ == "created" || box_ == "following" {
+            q.insert("status".to_string(), "pending".to_string());
+        }
         let (wh, ps) = list_where(&svc, &u, &q);
         out.insert(box_.into(), json!(qn(&svc.db, &format!("SELECT COUNT(*) FROM esign_docs d WHERE {wh}"), &ps).await.map_err(server_err)?));
     }
@@ -534,34 +617,95 @@ async fn counts(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
 }
 
 fn decorate(mut d: Value) -> Value {
-    let overdue = s_of(&d, "status") == "pending" && opt_s(&d, "due_date").map_or(false, |dd| dd < now_str());
+    let n = now_str();
+    let pending = s_of(&d, "status") == "pending";
+    let late = |k: &str| pending && opt_s(&d, k).is_some_and(|x| x < n);
+    let (overdue, sla_overdue) = (late("due_date"), late("sla_due_at"));
+    let ids = |k: &str| s_of(&d, k).split(',').filter_map(|x| x.parse::<i64>().ok()).collect::<Vec<_>>();
+    let (signer_ids, pending_ids) = (ids("signer_ids"), ids("pending_ids"));
+    let group = ext::group_of(&s_of(&d, "source_type"));
     if let Some(o) = d.as_object_mut() {
+        o.insert("signer_ids".into(), json!(signer_ids));
+        o.insert("pending_ids".into(), json!(pending_ids));
+        o.insert("source_group".into(), json!(group));
         o.insert("overdue".into(), json!(overdue));
+        o.insert("sla_overdue".into(), json!(sla_overdue));
     }
     d
 }
-async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
+async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>) -> Out {
     need_use(&u)?;
     let d = load_doc(&svc, &u, id).await?;
-    let signers = qa(&svc.db, "SELECT s.*, us.full_name, us.title AS user_title FROM esign_signers s JOIN users us ON us.id = s.user_id WHERE s.doc_id = ? ORDER BY s.step, s.id", &[P::I(id)]).await.map_err(server_err)?;
-    let versions = qa(&svc.db, "SELECT v.id, v.version, v.file_id, v.sha256, v.kind, v.user_id, v.created_at, uv.full_name AS user_name FROM esign_versions v LEFT JOIN users uv ON uv.id = v.user_id WHERE v.doc_id = ? ORDER BY v.version", &[P::I(id)]).await.map_err(server_err)?;
-    let history = qa(&svc.db, "SELECT h.*, uh.full_name AS user_name FROM esign_history h LEFT JOIN users uh ON uh.id = h.user_id WHERE h.doc_id = ? ORDER BY h.id DESC", &[P::I(id)]).await.map_err(server_err)?;
+    let p = [P::I(id)];
+    let mut signers = qa(&svc.db, "SELECT s.*, us.full_name, us.title AS user_title, us.avatar_color, po.name AS position_name FROM esign_signers s JOIN users us ON us.id = s.user_id LEFT JOIN positions po ON po.id = us.position_id WHERE s.doc_id = ? ORDER BY s.step, s.id", &p).await.map_err(server_err)?;
+    for s in &mut signers {
+        let pl = serde_json::from_str::<Value>(&s_of(s, "placements")).unwrap_or_else(|_| json!([]));
+        if let Some(o) = s.as_object_mut() {
+            o.remove("user_agent");
+            o.insert("placements".into(), pl);
+        }
+    }
+    let versions = qa(&svc.db, "SELECT v.id, v.version, v.file_id, v.sha256, v.kind, v.user_id, v.created_at, uv.full_name AS user_name, f.original_name, f.size, s.role FROM esign_versions v LEFT JOIN users uv ON uv.id = v.user_id LEFT JOIN files f ON f.id = v.file_id LEFT JOIN esign_signers s ON s.id = v.signer_id WHERE v.doc_id = ? ORDER BY v.version", &p).await.map_err(server_err)?;
+    let history = qa(&svc.db, "SELECT h.*, uh.full_name AS user_name FROM esign_history h LEFT JOIN users uh ON uh.id = h.user_id WHERE h.doc_id = ? ORDER BY h.id DESC", &p).await.map_err(server_err)?;
+    let src_type = opt_s(&d, "source_type");
+    let source = match &src_type {
+        Some(t) => {
+            let sid = i_of(&d, "source_id");
+            let can = core.entities.can_view(&u, t, sid).await;
+            let title = if can { ext::source_title(&svc, t, sid).await } else { None };
+            json!({"type": t, "id": sid, "label": lbl(&SOURCE_TYPES_ALL, t), "group": ext::group_of(t), "can_view": can, "title": title, "link": if can { source_link(t, sid) } else { None }})
+        }
+        None => Value::Null,
+    };
     let mine = signers.iter().find(|s| i_of(s, "user_id") == u.id).cloned();
     let owner = i_of(&d, "created_by") == u.id || u.is_admin;
     let all_done = !signers.is_empty() && signers.iter().all(|s| ["signed", "approved"].contains(&s_of(s, "status").as_str()));
     let status = s_of(&d, "status");
-    ok(json!({
-        "doc": decorate(d.clone()), "creator_name": svc.name_of(i_of(&d, "created_by")).await,
-        "signers": signers, "versions": versions, "history": history,
-        "watchers": svc.watcher_ids(id).await.map_err(server_err)?, "me": mine,
+    let pending = status == "pending";
+    let my_turn = pending && mine.as_ref().is_some_and(|m| s_of(m, "status") == "pending");
+    let my_role = mine.as_ref().map(|m| s_of(m, "role")).unwrap_or_default();
+    let replaced = i_of(&d, "replaced_by_id") > 0;
+    let mut refs = vec![];
+    for k in ["replaces_id", "replaced_by_id"] {
+        refs.push(match svc.doc(i_of(&d, k)).await.map_err(server_err)? {
+            Some(x) => {
+                let can = svc.can_view(&u, &x).await;
+                // Người không được xem hồ sơ liên kết không nhận tiêu đề.
+                json!({"id": x["id"], "code": x["code"], "title": if can { x["title"].clone() } else { json!("") }, "status": x["status"], "can_view": can})
+            }
+            None => Value::Null,
+        });
+    }
+    let mut out = d.clone();
+    let extra = json!({
+        "creator_name": svc.name_of(i_of(&d, "created_by")).await, "rejected_by_name": svc.name_of(i_of(&d, "rejected_by")).await,
+        "voided_by_name": svc.name_of(i_of(&d, "voided_by")).await,
+        "overdue": pending && opt_s(&d, "due_date").is_some_and(|x| x < now_str()),
+        "signers": signers, "versions": versions, "history": history, "watchers": svc.watcher_ids(id).await.map_err(server_err)?,
+        "source": source, "me": mine, "source_group": ext::group_of(src_type.as_deref().unwrap_or("")),
+        "verify_url": ext::verify_url(&svc, &h, &d).await, "disclaimer": ext::disclaimer(&svc).await,
+        "replaces": refs[0], "replaced_by": refs[1], "provider_name": "Chữ ký điện tử nội bộ", "sla_hours": ext::jnum(ext::sla_hours_of(&svc, &d).await),
         "perm": {
-            "sign": status == "pending" && mine.as_ref().map_or(false, |m| s_of(m, "status") == "pending" && s_of(m, "role") != "approve"),
-            "approve": status == "pending" && mine.as_ref().map_or(false, |m| s_of(m, "status") == "pending" && s_of(m, "role") == "approve"),
-            "reject": status == "pending" && mine.as_ref().map_or(false, |m| s_of(m, "status") == "pending"),
-            "void": status == "pending" && owner, "remind": status == "pending" && owner,
-            "watchers": owner && ["pending", "completed"].contains(&status.as_str()), "finalize": status == "pending" && owner && all_done,
+            "sign": my_turn && !["approve", "number"].contains(&my_role.as_str()),
+            "number": my_turn && my_role == "number",
+            "replace": owner && !replaced && ["pending", "rejected", "completed", "voided"].contains(&status.as_str()),
+            "approve": my_turn && my_role == "approve",
+            "reject": my_turn,
+            "void": pending && owner, "remind": pending && owner,
+            "watchers": owner && ["pending", "completed"].contains(&status.as_str()), "finalize": pending && owner && all_done,
         },
-    }))
+    });
+    if let (Some(o), Value::Object(x)) = (out.as_object_mut(), extra) {
+        o.extend(x);
+    }
+    ok(out)
+}
+fn source_link(kind: &str, id: i64) -> Option<String> {
+    match kind {
+        "request" => Some(format!("/requests/{id}")),
+        "workflow_job" => Some(format!("/workflow/jobs/{id}")),
+        _ => None,
+    }
 }
 
 // ── Tệp PDF nguồn ở module khác / hồ sơ theo nguồn ──────────────────────────────────────────
@@ -598,6 +742,8 @@ async fn source_files(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, Qu
         }
         if let Some(o) = f.as_object_mut() {
             o.insert("source_label".into(), json!(lbl(&SOURCE_TYPES, &kind)));
+            o.insert("source_title".into(), json!(ext::source_title(&svc, &kind, eid).await));
+            o.insert("source_link".into(), json!(source_link(&kind, eid)));
             o.insert("source_type".into(), json!(kind));
             o.insert("source_id".into(), json!(eid));
         }
@@ -615,9 +761,9 @@ async fn by_source(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> 
     if !ok_type || q.get("source_id").and_then(|s| s.parse::<i64>().ok()).is_none_or(|i| i <= 0) {
         return Err(fail(StatusCode::BAD_REQUEST, "Thiếu nguồn"));
     }
+    let q: HashMap<String, String> = q.into_iter().filter(|(k, _)| k == "source_type" || k == "source_id").collect();
     let (wh, ps) = list_where(&svc, &u, &q);
-    let rows = qa(&svc.db, &format!("{LIST_SQL}{wh} ORDER BY d.id DESC LIMIT 50"), &ps).await.map_err(server_err)?;
-    ok(json!(rows.into_iter().map(decorate).collect::<Vec<_>>()))
+    ok(json!(list_rows(&svc, &u, &wh, ps, 50, 0).await.map_err(server_err)?))
 }
 
 // ── Xác minh ──────────────────────────────────────────────────────────────────────────────────
@@ -628,7 +774,7 @@ async fn doc_brief(svc: &EsignService, u: &User, d: &Value) -> DbR<Value> {
     let mut out = json!({"can_view": can, "code": s_of(d, "code"), "status": status, "status_label": lbl(&STATUS, &status),
         "title": "", "id": null, "signers": []});
     if can {
-        let rows = qa(&svc.db, "SELECT s.role, s.status, s.acted_at, COALESCE(s.signer_name, us.full_name) AS name, us.title AS title \
+        let rows = qa(&svc.db, "SELECT s.role, s.status, s.acted_at, COALESCE(s.signer_name, us.full_name) AS name, COALESCE(s.signer_title, us.title) AS title \
             FROM esign_signers s JOIN users us ON us.id = s.user_id WHERE s.doc_id = ? ORDER BY s.step, s.id", &[P::I(i_of(d, "id"))]).await?;
         let signers: Vec<Value> = rows.iter().map(|x| json!({"name": x["name"], "title": x["title"], "role": lbl(&ROLE, &s_of(x, "role")),
             "status": lbl(&SIGNER_STATUS, &s_of(x, "status")), "acted_at": x["acted_at"]})).collect();
@@ -763,17 +909,35 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     if signers_in.len() > 30 {
         return Err(fail(StatusCode::BAD_REQUEST, "Tối đa 30 người ký trong một hồ sơ"));
     }
+    // PDF không đếm được trang (nén đối tượng): chấp nhận vị trí tới 5000 trang, vị trí tự động ở trang cuối đã biết.
+    let max_page = if info.page_count == 0 { 5000 } else { info.page_count };
+    let number_users = ext::number_users(&svc).await;
     let mut signers = vec![];
     let mut seen = std::collections::HashSet::new();
+    let mut auto_n = 0usize;
     for (i, s) in signers_in.iter().enumerate() {
         let uid = if s.is_i64() || s.is_u64() { s.as_i64().unwrap_or(0) } else { i_of(s, "user_id") };
         let ur = q1(&svc.db, "SELECT id, full_name, status FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(uid)]).await.map_err(server_err)?;
         let Some(ur) = ur.filter(|x| s_of(x, "status") == "active") else { return Err(fail(StatusCode::BAD_REQUEST, &format!("Người ký thứ {} không hợp lệ hoặc đã ngừng hoạt động", i + 1))) };
+        let name = s_of(&ur, "full_name");
         if !seen.insert(uid) {
-            return Err(fail(StatusCode::BAD_REQUEST, &format!("{} được chọn trùng trong danh sách người ký", s_of(&ur, "full_name"))));
+            return Err(fail(StatusCode::BAD_REQUEST, &format!("{name} được chọn trùng trong danh sách người ký")));
         }
-        let role = match s.get("role").and_then(Value::as_str) { Some("initial") => "initial", Some("approve") => "approve", _ => "sign" };
-        signers.push((uid, role, if order == "parallel" { 1 } else { i as i64 + 1 }));
+        let role = match s.get("role").and_then(Value::as_str) { Some("initial") => "initial", Some("approve") => "approve", Some("number") => "number", _ => "sign" };
+        if role == "number" {
+            return Err(fail(StatusCode::BAD_REQUEST, &if number_users.contains(&uid) {
+                "Bước “Cấp số, ngày ban hành” chưa dùng được (cần đóng số vào PDF)".to_string()
+            } else {
+                format!("{name} không phải văn thư (không có quyền cấp số) — không giao bước “Cấp số, ngày ban hành”")
+            }));
+        }
+        let mut placements = if role == "approve" { vec![] } else { ext::norm_placements(s.get("placements"), max_page, &name)? };
+        let auto = role != "approve" && placements.is_empty();
+        if auto {
+            placements.push(ext::auto_placement(info.page_count.max(1), role, auto_n));
+            auto_n += 1;
+        }
+        signers.push((uid, role, if order == "parallel" { 1 } else { i as i64 + 1 }, json!(placements).to_string(), auto));
     }
     let watchers: Vec<i64> = b.get("watchers").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
     let mut active_watchers = vec![];
@@ -783,12 +947,23 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
         }
     }
     let watchers = active_watchers;
-    let due = opt_s(&b, "due_date").map(|s| if s.len() == 10 { format!("{s} 17:00:00") } else { s });
+    let due = ext::norm_due(&s_of(&b, "due_date"))?;
     if let Some(d) = &due {
         if d.as_str() < now_str().as_str() {
             return Err(fail(StatusCode::BAD_REQUEST, "Hạn ký phải sau thời điểm hiện tại"));
         }
     }
+    let provider = opt_s(&b, "provider").unwrap_or_else(|| "internal".into());
+    match provider.as_str() {
+        "internal" => {}
+        "ca" => return Err(fail(StatusCode::BAD_REQUEST, "Chữ ký số qua nhà cung cấp (CA): chưa được cấu hình — hiện chỉ dùng được chữ ký điện tử nội bộ")),
+        _ => return Err(fail(StatusCode::BAD_REQUEST, "Hình thức ký không hợp lệ")),
+    }
+    let sla_hours = match b.get("sla_hours").filter(|v| !v.is_null() && v.as_str() != Some("")) {
+        Some(v) => Some(v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())).filter(|h| (1.0..=720.0).contains(h))
+            .ok_or_else(|| fail(StatusCode::BAD_REQUEST, "Thời hạn ký mỗi lượt phải từ 1 đến 720 giờ làm việc"))?),
+        None => None,
+    };
     let old = match i_of(&b, "replaces_id") {
         0 => None,
         rid => {
@@ -813,16 +988,19 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     }
     let doc_id = qins(&svc.db, "INSERT INTO esign_docs (code, title, description, sign_order, status, original_file_id, current_file_id, original_sha256, page_count, source_type, source_id, source_file_id, due_date, verify_token, provider, created_by, created_at, updated_at) \
                                 VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'internal', ?, ?, ?)",
-        &[P::S(code.clone()), P::S(trunc(&title, 300)), opt_s(&b, "description").map_or(P::S(String::new()), |d| P::S(trunc(&d, 5000))), P::S(order.into()),
-          P::I(orig_id), P::I(orig_id), P::S(sha.clone()), P::I(info.page_count), src_type.clone().map_or(P::S(String::new()), P::S), src_id.map_or(P::I(0), P::I), if file_entity.is_some() { P::I(file_id) } else { P::I(0) },
-          due.clone().map_or(P::S(String::new()), P::S), P::S(token), P::I(u.id), P::S(t.clone()), P::S(t.clone())])
+        &[P::S(code.clone()), P::S(trunc(&title, 300)), opt_p(opt_s(&b, "description").map(|d| trunc(&d, 5000))), P::S(order.into()),
+          P::I(orig_id), P::I(orig_id), P::S(sha.clone()), P::I(info.page_count.max(1)), opt_p(src_type.clone()), id_p(src_id), id_p(file_entity.is_some().then_some(file_id)),
+          opt_p(due.clone()), P::S(token), P::I(u.id), P::S(t.clone()), P::S(t.clone())])
         .await.map_err(server_err)?;
+    if let Some(h) = sla_hours {
+        qx(&svc.db, "UPDATE esign_docs SET sla_hours = CAST(? AS REAL) WHERE id = ?", &[P::S(h.to_string()), P::I(doc_id)]).await.map_err(server_err)?;
+    }
     qx(&svc.db, "UPDATE files SET entity = 'esign_doc', entity_id = ? WHERE id = ?", &[P::I(doc_id), P::I(orig_id)]).await.map_err(server_err)?;
     qx(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, user_id, created_at) VALUES (?, 1, ?, ?, 'original', ?, ?)",
         &[P::I(doc_id), P::I(orig_id), P::S(sha), P::I(u.id), P::S(t.clone())]).await.map_err(server_err)?;
-    for (uid, role, step) in &signers {
-        qx(&svc.db, "INSERT INTO esign_signers (doc_id, user_id, step, role, status, placements, auto_placed) VALUES (?, ?, ?, ?, 'waiting', '[]', 1)",
-            &[P::I(doc_id), P::I(*uid), P::I(*step), P::S((*role).into())]).await.map_err(server_err)?;
+    for (uid, role, step, placements, auto) in &signers {
+        qx(&svc.db, "INSERT INTO esign_signers (doc_id, user_id, step, role, status, placements, auto_placed) VALUES (?, ?, ?, ?, 'waiting', ?, ?)",
+            &[P::I(doc_id), P::I(*uid), P::I(*step), P::S((*role).into()), P::S(placements.clone()), P::I(*auto as i64)]).await.map_err(server_err)?;
     }
     for w in &watchers {
         let _ = qx(&svc.db, "INSERT OR IGNORE INTO esign_watchers (doc_id, user_id) VALUES (?, ?)", &[P::I(doc_id), P::I(*w)]).await;
@@ -851,24 +1029,63 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
 }
 
 // ── Thao tác ký ──────────────────────────────────────────────────────────────────────────────
+/// IP (sau proxy) và trình duyệt của người thao tác — ghi vào bằng chứng ký.
+#[derive(Default)]
+struct Client {
+    ip: Option<String>,
+    agent: Option<String>,
+}
+fn client(h: &HeaderMap) -> Client {
+    let get = |k: &str| h.get(k).and_then(|v| v.to_str().ok());
+    Client {
+        ip: get("x-forwarded-for").and_then(|v| v.split(',').next()).map(|s| trunc(s.trim(), 64)),
+        agent: get("user-agent").map(|s| trunc(s, 300)),
+    }
+}
 async fn do_sign(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
     need_use(&u)?;
     guard_csrf(&h)?;
-    ok(sign_doc(&svc, &core, &u, id, &b).await?)
+    ok(sign_inner(&svc, &core, &u, id, &b, false, &client(&h)).await?)
 }
 
-/// WAVE 6: lõi thao tác ký — tách khỏi handler để `requests::sign-approve` gọi lại được
-/// (xác thực mật khẩu qua `platform_core::auth::verify_password`, đọc cả scrypt cũ lẫn Argon2id).
-/// Caller tự lo `need_use`/CSRF. Trả JSON kết quả, hoặc Response lỗi (để handler/caller `?`).
+/// WAVE 6: lõi thao tác ký — `requests`/`workflow` gọi lại được (xác thực mật khẩu qua
+/// `platform_core::auth::verify_password`). Caller tự lo `need_use`/CSRF.
 pub(crate) async fn sign_doc(svc: &EsignService, core: &Core, u: &User, id: i64, b: &Value) -> Result<Value, Response> {
+    sign_inner(svc, core, u, id, b, false, &Client::default()).await
+}
+
+/// Mẫu chữ ký dùng để ký: theo id người dùng chọn, nếu không thì đúng loại → mặc định → mới nhất.
+async fn pick_signature(svc: &EsignService, u: &User, role: &str, sig_id: i64) -> Result<i64, Response> {
+    if sig_id > 0 {
+        let s = q1(&svc.db, "SELECT id FROM esign_signatures WHERE id = ? AND user_id = ? AND deleted_at IS NULL", &[P::I(sig_id), P::I(u.id)]).await.map_err(server_err)?;
+        return s.map(|s| i_of(&s, "id")).ok_or_else(|| fail(StatusCode::BAD_REQUEST, "Mẫu chữ ký không hợp lệ"));
+    }
+    let kind = if role == "initial" { "initial" } else { "signature" };
+    let s = q1(&svc.db, "SELECT id FROM esign_signatures WHERE user_id = ? AND deleted_at IS NULL ORDER BY (kind = ?) DESC, is_default DESC, id DESC LIMIT 1", &[P::I(u.id), P::S(kind.into())]).await.map_err(server_err)?;
+    s.map(|s| i_of(&s, "id")).ok_or_else(|| fail(StatusCode::BAD_REQUEST, "Bạn chưa có mẫu chữ ký. Vào “Chữ ký của tôi” để vẽ hoặc tải ảnh chữ ký."))
+}
+
+/// Phút làm việc từ lúc tới lượt đến lúc xử lý.
+async fn work_minutes(svc: &EsignService, s: &Value, t: &str) -> P {
+    match opt_s(s, "activated_at") {
+        Some(a) => P::I(ext::Sla::load(svc).await.between(&a, t)),
+        None => P::N,
+    }
+}
+
+async fn sign_inner(svc: &EsignService, core: &Core, u: &User, id: i64, b: &Value, verified: bool, c: &Client) -> Result<Value, Response> {
     let _guard = svc.write_lock.clone().lock_owned().await;
     let d = load_doc(svc, u, id).await?;
     if s_of(&d, "status") != "pending" {
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Hồ sơ ký đang ở trạng thái “{}”, không thể ký", lbl(&STATUS, &s_of(&d, "status")))));
     }
     let s = svc.my_signer(id, u.id).await.map_err(server_err)?.ok_or_else(|| fail(StatusCode::FORBIDDEN, "Bạn không có tên trong danh sách người ký của hồ sơ này"))?;
-    if s_of(&s, "role") == "approve" {
+    let role = s_of(&s, "role");
+    if role == "approve" {
         return Err(fail(StatusCode::BAD_REQUEST, "Bạn là người xác nhận — dùng chức năng “Xác nhận”"));
+    }
+    if role == "number" {
+        return Err(fail(StatusCode::BAD_REQUEST, "Bước của bạn là cấp số, ngày ban hành — dùng chức năng “Điền số, ngày ban hành”"));
     }
     if s_of(&s, "status") == "waiting" {
         return Err(fail(StatusCode::FORBIDDEN, "Chưa đến lượt bạn ký (hồ sơ ký theo thứ tự)"));
@@ -876,23 +1093,36 @@ pub(crate) async fn sign_doc(svc: &EsignService, core: &Core, u: &User, id: i64,
     if s_of(&s, "status") != "pending" {
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Bạn đã thực hiện ({})", lbl(&SIGNER_STATUS, &s_of(&s, "status")))));
     }
-    check_password(svc, u, b.get("password").and_then(Value::as_str)).await?;
-    let note = b.get("note").and_then(Value::as_str).map(|n| trunc(n.trim(), 1000));
+    if !verified {
+        check_password(svc, u, b.get("password").and_then(Value::as_str)).await?;
+    }
+    let ap = ext::effective_appearance(svc, u.id).await;
+    let sig_id = i_of(b, "signature_id");
+    let signature = if ap["show_image"] == json!(true) || sig_id > 0 { Some(pick_signature(svc, u, &role, sig_id).await?) } else { None };
+    let note = b.get("note").and_then(Value::as_str).map(|n| trunc(n.trim(), 1000)).filter(|n| !n.is_empty());
     let cur = svc.file_row(i_of(&d, "current_file_id")).await?;
     let bytes = svc.read_bytes(&cur).await?;
+    // Toàn vẹn: tệp hiện tại phải trùng mã băm phiên bản đã lưu.
+    let last = q1(&svc.db, "SELECT version, sha256 FROM esign_versions WHERE doc_id = ? ORDER BY version DESC LIMIT 1", &[P::I(id)]).await.map_err(server_err)?;
+    if last.as_ref().is_some_and(|v| s_of(v, "sha256") != sha256_hex(&bytes)) {
+        return Err(fail(StatusCode::CONFLICT, "Tệp phiên bản hiện tại không khớp mã băm đã lưu (có thể bị thay đổi ngoài hệ thống) — không thể ký. Liên hệ quản trị."));
+    }
     let orig = svc.file_row(i_of(&d, "original_file_id")).await?;
     let base = s_of(&orig, "original_name").trim_end_matches(".pdf").trim_end_matches(".PDF").to_string();
-    let ver = qn(&svc.db, "SELECT COALESCE(MAX(version), 0) FROM esign_versions WHERE doc_id = ?", &[P::I(id)]).await.map_err(server_err)? + 1;
+    let ver = last.map_or(0, |v| i_of(&v, "version")) + 1;
     let (fid, sha) = svc.save_bytes(u.id, &bytes, &format!("{base} (v{ver}).pdf"), "application/pdf", Some("esign_doc"), Some(id)).await?;
     let t = now_str();
-    qx(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, signer_id, user_id, created_at) VALUES (?, ?, ?, ?, 'signed', ?, ?, ?)",
+    let vid = qins(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, signer_id, user_id, created_at) VALUES (?, ?, ?, ?, 'signed', ?, ?, ?)",
         &[P::I(id), P::I(ver), P::I(fid), P::S(sha.clone()), P::I(i_of(&s, "id")), P::I(u.id), P::S(t.clone())]).await.map_err(server_err)?;
-    qx(&svc.db, "UPDATE esign_signers SET status = 'signed', acted_at = ?, signer_name = ?, note = ? WHERE id = ?",
-        &[P::S(t.clone()), P::S(svc.name_of(u.id).await), note.clone().map_or(P::S(String::new()), P::S), P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
+    let (name, title) = ext::name_title(svc, u.id).await;
+    let minutes = work_minutes(svc, &s, &t).await;
+    qx(&svc.db, "UPDATE esign_signers SET status = 'signed', acted_at = ?, ip = ?, user_agent = ?, signature_id = ?, version_id = ?, signer_name = ?, signer_title = ?, note = ?, work_minutes = ? WHERE id = ?",
+        &[P::S(t.clone()), opt_p(c.ip.clone()), opt_p(c.agent.clone()), id_p(signature), P::I(vid), P::S(name), opt_p(Some(title)), opt_p(note.clone()), minutes, P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
     qx(&svc.db, "UPDATE esign_docs SET current_file_id = ?, updated_at = ? WHERE id = ?", &[P::I(fid), P::S(t), P::I(id)]).await.map_err(server_err)?;
-    let role_label = if s_of(&s, "role") == "initial" { "ký nháy" } else { "ký" };
-    svc.hist(id, Some(u.id), "sign", &format!("{role_label} (phiên bản {ver}, SHA-256 {}…)", &sha[..16]), None).await.map_err(server_err)?;
-    svc.audit(u.id, "esign.sign", Some(id), &format!("Ký điện tử {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
+    let (action, label) = if role == "initial" { ("initial", "ký nháy") } else { ("sign", "ký") };
+    let extra = note.map(|n| format!(": {n}")).unwrap_or_default();
+    svc.hist(id, Some(u.id), action, &format!("{label} (phiên bản {ver}, SHA-256 {}…){extra}", &sha[..16]), c.ip.as_deref()).await.map_err(server_err)?;
+    svc.audit(u.id, &format!("esign.{action}"), Some(id), &format!("{} điện tử {}: {}", if role == "initial" { "Ký nháy" } else { "Ký" }, s_of(&d, "code"), s_of(&d, "title"))).await;
     let status = advance(svc, core, u, id).await?;
     Ok(json!({"ok": true, "version": ver, "sha256": sha, "status": status, "stamped": false,
         "warning": "Đóng dấu chữ ký lên PDF chưa port sang Rust — phiên bản đã ghi nhận nhưng nội dung tệp giữ nguyên bản trước (nợ kỹ thuật)."}))
@@ -916,12 +1146,17 @@ async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: H
         return Err(fail(StatusCode::BAD_REQUEST, &format!("Bạn đã thực hiện ({})", lbl(&SIGNER_STATUS, &s_of(&s, "status")))));
     }
     check_password(&svc, &u, b.get("password").and_then(Value::as_str)).await?;
-    let note = b.get("note").and_then(Value::as_str).map(|n| trunc(n.trim(), 1000));
+    let note = b.get("note").and_then(Value::as_str).map(|n| trunc(n.trim(), 1000)).filter(|n| !n.is_empty());
     let t = now_str();
-    qx(&svc.db, "UPDATE esign_signers SET status = 'approved', acted_at = ?, signer_name = ?, note = ? WHERE id = ?",
-        &[P::S(t.clone()), P::S(svc.name_of(u.id).await), note.map_or(P::S(String::new()), P::S), P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
+    let c = client(&h);
+    let cur = q1(&svc.db, "SELECT id, version FROM esign_versions WHERE doc_id = ? ORDER BY version DESC LIMIT 1", &[P::I(id)]).await.map_err(server_err)?;
+    let (name, title) = ext::name_title(&svc, u.id).await;
+    let minutes = work_minutes(&svc, &s, &t).await;
+    qx(&svc.db, "UPDATE esign_signers SET status = 'approved', acted_at = ?, ip = ?, user_agent = ?, version_id = ?, signer_name = ?, signer_title = ?, note = ?, work_minutes = ? WHERE id = ?",
+        &[P::S(t.clone()), opt_p(c.ip.clone()), opt_p(c.agent.clone()), id_p(cur.as_ref().map(|v| i_of(v, "id"))), P::S(name), opt_p(Some(title)), opt_p(note.clone()), minutes, P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
     qx(&svc.db, "UPDATE esign_docs SET updated_at = ? WHERE id = ?", &[P::S(t), P::I(id)]).await.map_err(server_err)?;
-    svc.hist(id, Some(u.id), "approve", "xác nhận đã đọc", None).await.map_err(server_err)?;
+    let extra = note.map(|n| format!(": {n}")).unwrap_or_default();
+    svc.hist(id, Some(u.id), "approve", &format!("xác nhận đã đọc (phiên bản {}){extra}", cur.map_or(1, |v| i_of(&v, "version"))), c.ip.as_deref()).await.map_err(server_err)?;
     svc.audit(u.id, "esign.approve", Some(id), &format!("Xác nhận tài liệu {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
     let status = advance(&svc, &core, &u, id).await?;
     ok(json!({"ok": true, "status": status}))
@@ -946,10 +1181,10 @@ async fn do_reject(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: He
         return Err(fail(StatusCode::BAD_REQUEST, "Lý do tối đa 2000 ký tự"));
     }
     let t = now_str();
-    qx(&svc.db, "UPDATE esign_signers SET status = 'rejected', acted_at = ?, note = ?, signer_name = ? WHERE id = ?", &[P::S(t.clone()), P::S(trunc(&reason, 2000)), P::S(svc.name_of(u.id).await), P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
+    qx(&svc.db, "UPDATE esign_signers SET status = 'rejected', acted_at = ?, note = ?, signer_name = ?, ip = ? WHERE id = ?", &[P::S(t.clone()), P::S(trunc(&reason, 2000)), P::S(svc.name_of(u.id).await), opt_p(client(&h).ip), P::I(i_of(&s, "id"))]).await.map_err(server_err)?;
     qx(&svc.db, "UPDATE esign_signers SET status = 'skipped' WHERE doc_id = ? AND status IN ('waiting','pending')", &[P::I(id)]).await.map_err(server_err)?;
     qx(&svc.db, "UPDATE esign_docs SET status = 'rejected', rejected_at = ?, rejected_by = ?, reject_reason = ?, updated_at = ? WHERE id = ?", &[P::S(t.clone()), P::I(u.id), P::S(trunc(&reason, 2000)), P::S(t), P::I(id)]).await.map_err(server_err)?;
-    svc.hist(id, Some(u.id), "reject", &format!("từ chối: {reason}"), None).await.map_err(server_err)?;
+    svc.hist(id, Some(u.id), "reject", &format!("từ chối {}: {reason}", if s_of(&s, "role") == "approve" { "xác nhận" } else { "ký" }), client(&h).ip.as_deref()).await.map_err(server_err)?;
     svc.audit(u.id, "esign.reject", Some(id), &format!("Từ chối ký {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
     let involved = svc.involved(id).await.map_err(server_err)?;
     svc.notify_doc(&d, &involved, "esign.rejected", &format!("{} đã từ chối ký", svc.name_of(u.id).await), &reason, Some(u.id)).await;
@@ -970,6 +1205,9 @@ async fn do_void(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Head
     let reason = s_of(&b, "reason").trim().to_string();
     if reason.is_empty() {
         return Err(fail(StatusCode::BAD_REQUEST, "Vui lòng nhập lý do thu hồi"));
+    }
+    if reason.chars().count() > 2000 {
+        return Err(fail(StatusCode::BAD_REQUEST, "Lý do tối đa 2000 ký tự"));
     }
     let t = now_str();
     qx(&svc.db, "UPDATE esign_signers SET status = 'skipped' WHERE doc_id = ? AND status IN ('waiting','pending')", &[P::I(id)]).await.map_err(server_err)?;
@@ -992,8 +1230,22 @@ async fn remind(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
         return Err(fail(StatusCode::BAD_REQUEST, "Hồ sơ không ở trạng thái chờ ký"));
     }
     let pending: Vec<i64> = qa(&svc.db, "SELECT user_id FROM esign_signers WHERE doc_id = ? AND status = 'pending'", &[P::I(id)]).await.map_err(server_err)?.iter().map(|r| i_of(r, "user_id")).collect();
-    svc.notify_doc(&d, &pending, "esign.remind", &format!("{} nhắc bạn ký/xác nhận", svc.name_of(u.id).await), &format!("Mã hồ sơ {}", s_of(&d, "code")), Some(u.id)).await;
-    svc.audit(u.id, "esign.remind", Some(id), &format!("Nhắc ký {}", s_of(&d, "code"))).await;
+    {
+        let mut m = svc.reminds.lock().unwrap_or_else(|e| e.into_inner());
+        if m.get(&id).is_some_and(|t| t.elapsed() < Duration::from_secs(5 * 60)) {
+            return Err(fail(StatusCode::BAD_REQUEST, "Vừa gửi nhắc ký, vui lòng thử lại sau ít phút"));
+        }
+        m.insert(id, Instant::now());
+    }
+    let body = opt_s(&d, "due_date").map_or_else(|| format!("Mã hồ sơ {}", s_of(&d, "code")), |x| format!("Hạn ký: {}", ext::fmt_stamp(&x)));
+    svc.notify_doc(&d, &pending, "esign.remind", &format!("{} nhắc bạn ký/xác nhận", svc.name_of(u.id).await), &body, Some(u.id)).await;
+    let mut names = vec![];
+    for p in &pending {
+        names.push(svc.name_of(*p).await);
+    }
+    let names = names.join(", ");
+    svc.hist(id, Some(u.id), "remind", &format!("nhắc ký: {names}"), client(&h).ip.as_deref()).await.map_err(server_err)?;
+    svc.audit(u.id, "esign.remind", Some(id), &format!("Nhắc ký {}: {names}", s_of(&d, "code"))).await;
     ok(json!({"ok": true, "count": pending.len()}))
 }
 async fn watchers_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Out {
@@ -1040,40 +1292,8 @@ async fn finalize(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Hea
         return Err(fail(StatusCode::BAD_REQUEST, "Còn người chưa ký / xác nhận"));
     }
     let status = advance(&svc, &core, &u, id).await?;
-    ok(json!({"ok": true, "status": status}))
-}
-
-// ── Cấu hình (admin.settings.manage) ────────────────────────────────────────────────────────
-async fn settings_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
-    need_use(&u)?;
-    need_settings(&u)?;
-    guard_csrf(&h)?;
-    let t = now_str();
-    for (key, col) in [("base_url", "esign.base_url"), ("place_name", "esign.place_name"), ("font_path", "esign.font_path")] {
-        if let Some(v) = b.get(key).and_then(Value::as_str) {
-            qx(&svc.db, "INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
-                &[P::S(col.into()), P::S(json!(v).to_string()), P::S(t.clone()), P::I(u.id)]).await.map_err(server_err)?;
-        }
-    }
-    svc.audit(u.id, "esign.settings", None, "Cập nhật cấu hình Ký điện tử").await;
-    ok(json!({"ok": true}))
-}
-
-// ── Báo cáo (rút gọn: tổng theo trạng thái) ─────────────────────────────────────────────────
-async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
-    need_use(&u)?;
-    if !u.can(PERM_VIEW_ALL) && !u.can(PERM_SETTINGS) {
-        return Err(fail(StatusCode::FORBIDDEN, "Chỉ lãnh đạo hoặc quản trị được xem báo cáo ký"));
-    }
-    let y = &today_str()[..4];
-    let from = q.get("from").cloned().unwrap_or_else(|| format!("{y}-01-01"));
-    let to = q.get("to").cloned().unwrap_or_else(today_str);
-    if from > to {
-        return Err(fail(StatusCode::BAD_REQUEST, "Khoảng thời gian không hợp lệ"));
-    }
-    let docs = qa(&svc.db, "SELECT status, COUNT(*) AS n FROM esign_docs WHERE deleted_at IS NULL AND created_at BETWEEN ? AND ? GROUP BY status", &[P::S(format!("{from} 00:00:00")), P::S(format!("{to} 23:59:59"))]).await.map_err(server_err)?;
-    let by_status: serde_json::Map<String, Value> = STATUS.iter().map(|(k, _)| (k.to_string(), json!(docs.iter().find(|x| s_of(x, "status") == *k).map_or(0, |x| i_of(x, "n"))))).collect();
-    ok(json!({"from": from, "to": to, "docs": by_status, "docs_total": docs.iter().map(|x| i_of(x, "n")).sum::<i64>()}))
+    let sha = svc.doc(id).await.map_err(server_err)?.map(|d| d["final_sha256"].clone());
+    ok(json!({"ok": true, "status": status, "sha256": sha}))
 }
 
 /// Gieo quyền `esign.use`/`esign.view_all` + vai trò mặc định (khớp `roleDefaults` của Node).
@@ -1117,10 +1337,16 @@ impl EntityAccess for EsignSigEntity {
 }
 
 pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
+    ext::spawn_jobs(svc.clone());
     Router::new()
-        .route("/api/esign/meta", get(meta))
-        .route("/api/esign/settings", axum::routing::put(settings_put))
-        .route("/api/esign/report", get(report))
+        .route("/api/esign/meta", get(ext::meta))
+        .route("/api/esign/settings", axum::routing::put(ext::settings_put))
+        .route("/api/esign/report", get(ext::report))
+        .route("/api/esign/appearance", get(ext::appearance_get))
+        .route("/api/esign/appearance/me", axum::routing::put(ext::appearance_put).delete(ext::appearance_delete))
+        .route("/api/esign/providers", get(ext::providers))
+        .route("/api/esign/batch-sign", post(ext::batch_sign))
+        .route("/api/esign/sla/run", post(ext::sla_run))
         .route("/api/esign/signatures", get(sig_list).post(sig_create))
         .route("/api/esign/signatures/{sid}", axum::routing::put(sig_update).delete(sig_delete))
         .route("/api/esign/verify", post(verify_file).layer(DefaultBodyLimit::max(30 * 1024 * 1024)))
@@ -1130,6 +1356,7 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
         .route("/api/esign/by-source", get(by_source))
         .route("/api/esign", get(list).post(create))
         .route("/api/esign/{id}", get(detail))
+        .route("/api/esign/{id}/record", get(ext::record))
         .route("/api/esign/{id}/sign", post(do_sign))
         .route("/api/esign/{id}/approve", post(do_approve))
         .route("/api/esign/{id}/reject", post(do_reject))

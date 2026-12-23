@@ -64,7 +64,7 @@
 > | Lane | Module | ~% Node | Nhánh | Thiếu chính |
 > |---|---|---|---|---|
 > | 1 | booking | ~55 | module/booking-83 | rules, duyệt, lịch lặp, batch, trùng lịch |
-> | 2 | esign | ~58 | module/esign-83 | ký nhiều bên, vị trí ký, nhắc/từ chối, bằng chứng |
+> | 2 | esign | ~100 ✅GATE 42/42 | module/esign-83 | (còn: đóng dấu PDF — cần crate, xem Cần Nền) |
 > | 3 | goals | ~60 | module/goals-83 | OKR check-in, scoreboard, viewers, cây mục tiêu |
 > | 4 | requests | ~75 | module/requests-83 | SLA, ủy quyền, điều kiện bước, mẫu in, CSV |
 > | 5 | docs | ~75 | module/docs-83 | sổ công văn đến/đi ND30, trình ký, phát hành |
@@ -90,6 +90,12 @@
 - `inputs/tables.jsonl` (58 request): meta/settings, CRUD bảng+cột+bản ghi, **formula field**, **link field**, lọc+sắp xếp, **view kanban/grid lưu lại (shared)**, import rows (dry-run + thật), members/phân quyền, thùng rác (xóa/khôi phục/purge), export CSV, các ca lỗi.
 - `tables_http.rs`/`tables_svc.rs`/`tables_formula.rs` đã có từ WIP — GATE qua KHÔNG cần sửa thêm. Có `public/js/modules/tables.js` + `m-tables.css` (giao diện) từ nhánh song song.
 - Giữ ở Node (2 tuyến proxy): `PUT /settings` (Node cache `settings`, cần multipart — phối hợp Nền) + biểu mẫu công khai.
+
+### ✅ GATE esign-83 đạt (23/12, nhánh `module/esign-83`) — rust-anything **42/42 cases passed**
+- Đã viết + QUA GATE: vị trí ký, ký tuần tự/song song + kích hoạt lượt kế, SLA giờ làm việc + nhắc/quá hạn, nhắc ký, từ chối (bắt buộc lý do), thu hồi/vô hiệu, hoàn tất, bằng chứng/nhật ký ký, biên bản JSON, ký hàng loạt, mẫu hiển thị chữ ký (chung + cá nhân), báo cáo (JSON+CSV), người theo dõi, xác minh SHA-256, khóa khi sai mật khẩu; chi tiết/danh sách/counts/meta/source-files theo đúng hình dạng Node. `scripts/ra/inputs/esign.jsonl` (42 request).
+- GATE chạy bằng PowerShell trên binary `target-esign\debug\platform-web.exe`: `rust\app-cases\replay-report.md` = **Passed 42/42, "Every case matches"**. (Seed cũ hết hạn phiên 12h → đã xóa `scripts/ra/seed` để re-seed sạch; cả 2 lần đầu lệch chỉ ở body 401 vì token hết hạn — không phải lỗi esign.)
+- `kiem-tuyen-gateway.mjs esign` báo 4 PUT (watchers/appearance-me/settings/signatures-:sid) = 405 vì nó kiểm **cổng live :8080 (binary main cũ, chưa deploy nhánh)**; 4 tuyến này ĐÃ đăng ký PUT trong `routes_with` và ĐÃ qua GATE (case 17/23/25-28/42). Sẽ hết 405 sau khi Nền gộp + deploy. (KHÔNG giết platform-web live.)
+- **⛔ Cần Nền (cần THÊM CRATE, esign KHÔNG tự thêm vào Cargo.toml):** (1) **crate PDF** (zip/lopdf/… ) để đóng dấu chữ ký lên nội dung PDF + trang xác nhận cuối + QR; mở lại route `POST /{id}/number` (văn thư điền số — `P.stampText`) và `GET /{id}/record.pdf` (`P.buildRecord`). Hiện `sign_inner` ghi nhận phiên bản + bằng chứng nhưng GIỮ NGUYÊN nội dung tệp (nợ kỹ thuật đã ghi trong body trả về); vai trò `number` bị chặn ngay ở bước tạo hồ sơ cho tới khi có crate. (2) bàn giao người ký (`handover`) do module admin điều phối.
 
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"

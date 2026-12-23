@@ -24,6 +24,10 @@ async fn setup() -> (SqlitePool, PathBuf) {
         sqlx::query("INSERT INTO users (id, username, full_name, status, password_hash) VALUES (?, ?, ?, 'active', ?)")
             .bind(id).bind(un).bind(un).bind(platform_core::auth::hash_password("Matkhau@123").unwrap()).execute(&db).await.unwrap();
     }
+    for id in [1, 2, 3] {
+        sqlx::query("INSERT INTO esign_signatures (user_id, kind, name, is_default, created_at) VALUES (?, 'signature', 'ck', 1, '2026-01-01 00:00:00')")
+            .bind(id).execute(&db).await.unwrap();
+    }
     let dir = std::env::temp_dir().join(format!("esign-test-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
     std::fs::create_dir_all(&dir).unwrap();
     (db, dir)
@@ -84,7 +88,7 @@ async fn vong_doi_ho_so_ky_tuan_tu() {
     let (st, v) = body(do_sign(ext(&svc), AuthUser(user(1, &[PERM_USE])), core(), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
     assert_eq!(st, StatusCode::FORBIDDEN, "{v}");
     // người ngoài không liên quan không xem được (per-object, lớp 2)
-    let (st, _) = body(detail(ext(&svc), AuthUser(user(3, &[PERM_USE])), Path(id)).await).await;
+    let (st, _) = body(detail(ext(&svc), AuthUser(user(3, &[PERM_USE])), core(), hdr(), Path(id)).await).await;
     assert_eq!(st, StatusCode::FORBIDDEN);
     // sai mật khẩu
     let (st, _) = body(do_sign(ext(&svc), AuthUser(creator.clone()), core(), hdr(), Path(id), Json(json!({"password": "sai"}))).await).await;
@@ -98,8 +102,8 @@ async fn vong_doi_ho_so_ky_tuan_tu() {
     let (st, v) = body(do_sign(ext(&svc), AuthUser(user(1, &[PERM_USE])), core(), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
     assert_eq!(st, StatusCode::OK, "{v}");
     assert_eq!(v["status"], json!("completed"));
-    let (_, d) = body(detail(ext(&svc), AuthUser(creator), Path(id)).await).await;
-    assert_eq!(d["doc"]["status"], json!("completed"));
+    let (_, d) = body(detail(ext(&svc), AuthUser(creator), core(), hdr(), Path(id)).await).await;
+    assert_eq!(d["status"], json!("completed"));
     assert_eq!(d["versions"].as_array().unwrap().len(), 4); // gốc + 2 lượt ký + bản cuối
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM esign_history WHERE doc_id = ?").bind(id).fetch_one(&db).await.unwrap();
     assert!(n >= 4);
@@ -155,7 +159,7 @@ async fn danh_sach_theo_hop_vai_tro_va_quyen() {
     // thiếu quyền esign.use ở mọi route (lớp 1)
     let (st, _) = body(list(ext(&svc), AuthUser(user(3, &[])), Query(HashMap::new())).await).await;
     assert_eq!(st, StatusCode::FORBIDDEN);
-    let (st, _) = body(meta(ext(&svc), AuthUser(user(3, &[]))).await).await;
+    let (st, _) = body(ext::meta(ext(&svc), AuthUser(user(3, &[]))).await).await;
     assert_eq!(st, StatusCode::FORBIDDEN);
     // người có view_all thấy hết, không cần có tên trong hồ sơ
     let (_, out9) = body(list(ext(&svc), AuthUser(user(9, &[PERM_USE, PERM_VIEW_ALL])), Query(HashMap::new())).await).await;
@@ -232,9 +236,61 @@ async fn xac_minh_tep_va_ho_so_thay_the() {
     let req = json!({"title": "B", "file_id": f2, "signers": [2], "replaces_id": a});
     let (st, v) = body(create(ext(&svc), me(), core(), hdr(), Json(req)).await).await;
     assert_eq!(st, StatusCode::OK, "{v}");
-    let (_, d) = body(detail(ext(&svc), me(), Path(a)).await).await;
-    assert_eq!((d["doc"]["status"].clone(), d["doc"]["replaced_by_id"].clone()), (json!("voided"), v["id"].clone()));
+    let (_, d) = body(detail(ext(&svc), me(), core(), hdr(), Path(a)).await).await;
+    assert_eq!((d["status"].clone(), d["replaced_by_id"].clone()), (json!("voided"), v["id"].clone()));
     let f4 = upload_pdf(&db, &svc.upload_dir, 2).await;
     let (st, _) = body(create(ext(&svc), me(), core(), hdr(), Json(json!({"title": "C", "file_id": f4, "signers": [2], "replaces_id": a}))).await).await;
     assert_eq!(st, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn vi_tri_ky_sla_hang_loat_va_bien_ban() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let me = || AuthUser(user(2, &[PERM_USE]));
+    let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+    // vị trí ngoài số trang bị từ chối
+    let bad = json!({"title": "P", "file_id": fid, "signers": [{"user_id": 2, "placements": [{"page": 9, "x": 0.1, "y": 0.1, "w": 0.2, "h": 0.1}]}]});
+    let (st, _) = body(create(ext(&svc), me(), core(), hdr(), Json(bad)).await).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, v) = body(create(ext(&svc), me(), core(), hdr(), Json(json!({"title": "P", "file_id": fid, "signers": [2], "sla_hours": 8}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let id = v["id"].as_i64().unwrap();
+    let (_, d) = body(detail(ext(&svc), me(), core(), hdr(), Path(id)).await).await;
+    assert_eq!(d["signers"][0]["placements"][0]["page"], json!(1));
+    assert!(d["signers"][0]["sla_due_at"].is_string());
+    assert_eq!(d["sla_hours"], json!(8));
+    // quá hạn lượt: báo đúng một lần
+    sqlx::query("UPDATE esign_signers SET sla_due_at = '2020-01-01 00:00:00' WHERE doc_id = ?").bind(id).execute(&db).await.unwrap();
+    assert_eq!(super::ext::sla_check(&svc).await.unwrap(), (0, 1));
+    assert_eq!(super::ext::sla_check(&svc).await.unwrap(), (0, 0));
+    super::ext::due_check(&svc).await.unwrap();
+    let (st, v) = body(super::ext::batch_sign(ext(&svc), me(), core(), hdr(), Json(json!({"ids": [id, 999], "password": "Matkhau@123"}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!((v["signed"].clone(), v["total"].clone()), (json!(1), json!(2)), "{v}");
+    let (st, v) = body(super::ext::record(ext(&svc), me(), core(), hdr(), Path(id)).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["steps"][0]["result"], json!("Đã ký"));
+    let (st, _) = body(super::ext::record(ext(&svc), AuthUser(user(3, &[PERM_USE])), core(), hdr(), Path(id)).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    let (st, v) = body(super::ext::report(ext(&svc), AuthUser(user(1, &[PERM_USE, PERM_VIEW_ALL])), Query(HashMap::new())).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["actions"], json!(1));
+}
+
+#[tokio::test]
+async fn khoa_khi_sai_mat_khau_nhieu_lan() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db, dir);
+    let u = user(2, &[PERM_USE]);
+    for _ in 0..5 {
+        assert!(check_password(&svc, &u, Some("sai")).await.is_err());
+    }
+    let (st, _) = body(check_password(&svc, &u, Some("Matkhau@123")).await.map(|_| StatusCode::OK.into_response())).await;
+    assert_eq!(st, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[test]
+fn gio_lam_viec() {
+    assert_eq!(super::ext::parse_work("07:30-11:30,13:00-17:00"), vec![(450, 690), (780, 1020)]);
 }
