@@ -478,7 +478,9 @@ async fn main() -> anyhow::Result<()> {
 
     let listener = tokio::net::TcpListener::bind(&cfg.bind_addr).await?;
     tracing::info!("bql-platform đang lắng nghe tại http://{}", cfg.bind_addr);
-    axum::serve(listener, app).await?;
+    // WAVE 8.4: phục vụ kèm ConnectInfo để middleware peer_ip lấy được IP máy khách
+    // (chống giả mạo X-Forwarded-For khi TRUST_PROXY != true; khớp req.ip của Node).
+    axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await?;
     Ok(())
 }
 
