@@ -39,6 +39,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 mod ext;
+pub(crate) mod pdf; // WAVE 8.4C: engine PDF dùng chung (esign/docs/workflow) — lopdf
 #[cfg(test)]
 mod tests;
 
@@ -1357,6 +1358,7 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
         .route("/api/esign", get(list).post(create))
         .route("/api/esign/{id}", get(detail))
         .route("/api/esign/{id}/record", get(ext::record))
+        .route("/api/esign/{id}/record.pdf", get(ext::record_pdf))
         .route("/api/esign/{id}/sign", post(do_sign))
         .route("/api/esign/{id}/approve", post(do_approve))
         .route("/api/esign/{id}/reject", post(do_reject))
