@@ -18,6 +18,8 @@ mod auth;
 mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
 mod events;
 mod proxy;
+// WAVE 8.4: engine điền mẫu Word (.docx) dùng chung cho hrm/timeoff/meetings/docs doc-gen.
+mod docx_template;
 // A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
 mod news;
 mod tasks;
