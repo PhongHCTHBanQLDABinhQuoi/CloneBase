@@ -66,11 +66,8 @@ async fn setting_str(svc: &EsignService, key: &str, def: &str) -> String {
         Some(v) => v.to_string(),
     }
 }
-async fn set_setting(svc: &EsignService, key: &str, v: &Value, uid: i64) -> Result<(), Response> {
-    qx(&svc.db, "INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
-        &[P::S(key.into()), P::S(v.to_string()), P::S(now_str()), P::I(uid)]).await.map_err(server_err)?;
-    Ok(())
-}
+// GHI SETTINGS đã chuyển sang Node worker (xem route `/api/esign/settings` trong esign.rs): Node cache cấu hình
+// trong RAM nên Rust KHÔNG ghi thẳng bảng `settings`. Do đó `settings_put`/`set_setting` native đã gỡ bỏ.
 fn num(v: &Value) -> Option<f64> {
     v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
 }
@@ -358,49 +355,6 @@ pub(super) async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
         "settings": settings, "slaHours": jnum(sla_hours_default(&svc).await), "providers": provider_list(), "dateFormats": kv(&DATE_FORMATS),
         "appearance": effective_appearance(&svc, u.id).await, "hasDocs": true, "numberUsers": nums, "uploadMaxMb": max_mb,
     }))
-}
-pub(super) async fn settings_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
-    need_use(&u)?;
-    need_settings(&u)?;
-    guard_csrf(&h)?;
-    let bad = |m: &str| fail(StatusCode::BAD_REQUEST, m);
-    let text = |v: &Value| v.as_str().map(|s| s.trim().to_string()).unwrap_or_default();
-    // Kiểm toàn bộ trước khi ghi (không để cấu hình ghi dở khi một trường sai).
-    let mut out: Vec<(&str, Value)> = vec![];
-    if let Some(v) = b.get("font_path") { out.push(("font_path", json!(trunc(&text(v), 300)))); }
-    if let Some(v) = b.get("base_url") {
-        let s = text(v).trim_end_matches('/').to_string();
-        let low = s.to_lowercase();
-        let rest = low.strip_prefix("http://").or_else(|| low.strip_prefix("https://"));
-        if !s.is_empty() && !rest.is_some_and(|r| !r.is_empty() && !r.contains(char::is_whitespace)) {
-            return Err(bad("Địa chỉ hệ thống phải bắt đầu bằng http:// hoặc https://"));
-        }
-        out.push(("base_url", json!(s)));
-    }
-    for (key, lo, hi, msg) in [("sla_hours", 1.0, 720.0, "Thời hạn ký mỗi lượt phải từ 1 đến 720 giờ làm việc"), ("sla_remind_hours", 0.0, 72.0, "Số giờ nhắc trước hạn phải từ 0 đến 72")] {
-        if let Some(v) = b.get(key).filter(|v| !v.is_null() && v.as_str() != Some("")) {
-            let n = num(v).filter(|n| (lo..=hi).contains(n)).ok_or_else(|| bad(msg))?;
-            out.push((key, jnum(n)));
-        }
-    }
-    if let Some(v) = b.get("work_hours") {
-        let w = text(v);
-        let w = if w.is_empty() { DEFAULT_WORK.to_string() } else { w };
-        let parts = w.split(',').count();
-        let rs = parse_work(&w);
-        // parse_work trả mặc định khi không đọc được khoảng nào.
-        let valid = w.split(',').all(|p| p.split_once('-').is_some_and(|(a, c)| a.contains(':') && c.contains(':'))) && rs.len() == parts;
-        if !valid { return Err(bad("Giờ làm việc dạng 07:30-11:30,13:00-17:00")); }
-        let norm = rs.iter().map(|(a, c)| format!("{:02}:{:02}-{:02}:{:02}", a / 60, a % 60, c / 60, c % 60)).collect::<Vec<_>>().join(",");
-        out.push(("work_hours", json!(norm)));
-    }
-    if let Some(v) = b.get("place_name") { out.push(("place_name", json!(trunc(&text(v), 60)))); }
-    if let Some(v) = b.get("appearance") { out.push(("appearance", norm_appearance(Some(v), ap_default()))); }
-    for (k, v) in &out {
-        set_setting(&svc, &format!("esign.{k}"), v, u.id).await?;
-    }
-    svc.audit(u.id, "esign.settings", None, "Cập nhật cấu hình Ký điện tử").await;
-    ok(json!({"ok": true, "font": font_info(&svc).await}))
 }
 
 // ── Vị trí chữ ký ────────────────────────────────────────────────────────────────────────────
