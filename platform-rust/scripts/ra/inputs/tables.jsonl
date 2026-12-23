@@ -1,30 +1,58 @@
 {"method": "GET", "path": "/api/tables/meta", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/tables/settings", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "POST", "path": "/api/tables", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Bang gate\"}"}
 {"method": "GET", "path": "/api/tables", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Danh muc phong\"}"}
+{"method": "POST", "path": "/api/tables", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhan su\", \"description\": \"Bang nhan su thu\"}"}
+{"method": "GET", "path": "/api/tables", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/tables/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "POST", "path": "/api/tables/1/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"So\", \"type\": \"number\"}"}
-{"method": "POST", "path": "/api/tables/1/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Ngay\", \"type\": \"date\"}"}
-{"method": "POST", "path": "/api/tables/1/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Gap doi\", \"type\": \"formula\", \"options\": {\"formula\": \"{So}*2\"}}"}
-{"method": "POST", "path": "/api/tables/1/formula/check", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"formula\": \"{So}+1\"}"}
-{"method": "POST", "path": "/api/tables/1/records", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c1\": \"=cong thuc, \\\"a\\\"\", \"c2\": 2.5, \"c3\": \"2026-03-04\"}}"}
-{"method": "POST", "path": "/api/tables/1/records", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c1\": \"-12\", \"c2\": 10}}"}
-{"method": "GET", "path": "/api/tables/1/records", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "GET", "path": "/api/tables/1/export", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "GET", "path": "/api/tables/1/export?hidden=3&sort=%5B%7B%22col%22%3A%22c2%22%2C%22dir%22%3A%22desc%22%7D%5D", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "GET", "path": "/api/tables/1/export?filters=abc", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "GET", "path": "/api/tables/999/export", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "POST", "path": "/api/tables/1/import/parse", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"file_b64\": \"UEsDBBQAAAAAAAAAIQAXbY/dAwEAAAMBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDw/eG1sIHZlcnNpb249IjEuMCI/PjxUeXBlcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9jb250ZW50LXR5cGVzIj48RGVmYXVsdCBFeHRlbnNpb249InJlbHMiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi92bmQub3BlbnhtbGZvcm1hdHMtcGFja2FnZS5yZWxhdGlvbnNoaXBzK3htbCIvPjxEZWZhdWx0IEV4dGVuc2lvbj0ieG1sIiBDb250ZW50VHlwZT0iYXBwbGljYXRpb24veG1sIi8+PC9UeXBlcz5QSwMEFAAAAAAAAAAhADD0MLX1AAAA9QAAAA8AAAB4bC93b3JrYm9vay54bWw8P3htbCB2ZXJzaW9uPSIxLjAiPz48d29ya2Jvb2sgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9zcHJlYWRzaGVldG1sLzIwMDYvbWFpbiIgeG1sbnM6cj0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcyI+PHNoZWV0cz48c2hlZXQgbmFtZT0iUzEiIHNoZWV0SWQ9IjEiIHI6aWQ9InJJZDEiLz48L3NoZWV0cz48L3dvcmtib29rPlBLAwQUAAAAAAAAACEAbTbpdAYBAAAGAQAAGgAAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzPD94bWwgdmVyc2lvbj0iMS4wIj8+PFJlbGF0aW9uc2hpcHMgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wYWNrYWdlLzIwMDYvcmVsYXRpb25zaGlwcyI+PFJlbGF0aW9uc2hpcCBJZD0icklkMSIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy93b3Jrc2hlZXQiIFRhcmdldD0id29ya3NoZWV0cy9zaGVldDEueG1sIi8+PC9SZWxhdGlvbnNoaXBzPlBLAwQUAAAAAAAAACEAedX7E2kBAABpAQAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbDw/eG1sIHZlcnNpb249IjEuMCI/Pjx3b3Jrc2hlZXQgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9zcHJlYWRzaGVldG1sLzIwMDYvbWFpbiI+PHNoZWV0RGF0YT48cm93IHI9IjEiPjxjIHI9IkExIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5Uw6puPC90PjwvaXM+PC9jPjxjIHI9IkMxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5T4buRPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMyI+PGMgcj0iQjMiIHQ9ImlubGluZVN0ciI+PGlzPjx0Png8L3Q+PC9pcz48L2M+PGMgcj0iQzMiPjx2PjEyLjU8L3Y+PC9jPjxjIHI9IkQzIiB0PSJiIj48dj4xPC92PjwvYz48L3Jvdz48L3NoZWV0RGF0YT48L3dvcmtzaGVldD5QSwECFAAUAAAAAAAAACEAF22P3QMBAAADAQAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUABQAAAAAAAAAIQAw9DC19QAAAPUAAAAPAAAAAAAAAAAAAACAATQBAAB4bC93b3JrYm9vay54bWxQSwECFAAUAAAAAAAAACEAbTbpdAYBAAAGAQAAGgAAAAAAAAAAAAAAgAFWAgAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECFAAUAAAAAAAAACEAedX7E2kBAABpAQAAGAAAAAAAAAAAAAAAgAGUAwAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsFBgAAAAAEAAQADAEAADMFAAAAAA==\"}"}
-{"method": "POST", "path": "/api/tables/1/import/parse", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
-{"method": "POST", "path": "/api/tables/1/import/parse", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"file_b64\": \"aGVsbG8=\"}"}
-{"method": "POST", "path": "/api/tables/1/import", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"rows\": [[\"Dong nhap\", \"7\"]], \"mapping\": [1, 2]}"}
-{"method": "POST", "path": "/api/tables/1/views", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Luoi\", \"shared\": true, \"config\": {\"mode\": \"grid\", \"filters\": [{\"col\": \"c2\", \"op\": \"gt\", \"value\": \"1\"}], \"sort\": [{\"col\": \"c2\", \"dir\": \"desc\"}]}}"}
-{"method": "POST", "path": "/api/tables/1/views", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Kanban\", \"config\": {\"mode\": \"kanban\"}}"}
-{"method": "GET", "path": "/api/tables/1/views", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "PUT", "path": "/api/tables/1/views/1", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Luoi 2\"}"}
-{"method": "DELETE", "path": "/api/tables/1/views/2", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "PUT", "path": "/api/tables/1/records/1", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c2\": 4}}"}
-{"method": "GET", "path": "/api/tables/1/records/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "GET", "path": "/api/tables/1/options", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "GET", "path": "/api/tables/1/members", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "GET", "path": "/api/tables/1/forms", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhom\", \"type\": \"select\", \"options\": {\"choices\": [{\"label\": \"Hanh chinh\"}, {\"label\": \"Ke toan\"}]}}"}
+{"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Luong\", \"type\": \"number\"}"}
+{"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Thuong\", \"type\": \"number\"}"}
+{"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Tong thu nhap\", \"type\": \"formula\", \"options\": {\"formula\": \"{Luong}+{Thuong}\"}}"}
+{"method": "POST", "path": "/api/tables/2/formula/check", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"formula\": \"{Luong}*2-{Thuong}\", \"col_id\": 0}"}
+{"method": "POST", "path": "/api/tables/2/formula/check", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"formula\": \"{KhongTonTai}+1\", \"col_id\": 0}"}
+{"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Phong\", \"type\": \"link\", \"options\": {\"table_id\": 1}}"}
+{"method": "POST", "path": "/api/tables/2/columns/reorder", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"ids\": [4, 3, 5]}"}
+{"method": "GET", "path": "/api/tables/2", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables/1/records", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c1\": \"Phong Hanh chinh\"}}"}
+{"method": "POST", "path": "/api/tables/1/records", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c1\": \"Phong Ke toan\"}}"}
+{"method": "GET", "path": "/api/tables/1/options?q=", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/1/options?q=ke%20toan", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables/2/records", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c2\": \"Nguyen Van A\", \"c3\": \"Hanh chinh\", \"c4\": 1000, \"c5\": 200, \"c7\": [1]}}"}
+{"method": "POST", "path": "/api/tables/2/records", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c2\": \"Tran Thi B\", \"c3\": \"Ke toan\", \"c4\": 1500, \"c5\": 300, \"c7\": [2]}}"}
+{"method": "GET", "path": "/api/tables/2/records", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/records?filters=%5B%7B%22col%22%3A%20%22c4%22%2C%20%22op%22%3A%20%22gte%22%2C%20%22value%22%3A%20%221200%22%7D%5D&sort=%5B%7B%22col%22%3A%20%22c4%22%2C%20%22dir%22%3A%20%22desc%22%7D%5D", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/records?q=Nguyen", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/records?filters=%5B%7B%22col%22%3A%20%22c3%22%2C%20%22op%22%3A%20%22eq%22%2C%20%22value%22%3A%20%22Hanh%20chinh%22%7D%5D&match=all", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/records/3", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/tables/2/records/3", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"data\": {\"c4\": 1100, \"c5\": 250}}"}
+{"method": "GET", "path": "/api/tables/2/records/3", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables/2/views", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Kanban theo nhom\", \"config\": {\"mode\": \"kanban\", \"group_col\": 3}}"}
+{"method": "POST", "path": "/api/tables/2/views", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Loc luong cao\", \"config\": {\"mode\": \"grid\", \"filters\": [{\"col\": \"c4\", \"op\": \"gte\", \"value\": \"1200\"}], \"sort\": [{\"col\": \"c4\", \"dir\": \"desc\"}], \"size\": 50}}"}
+{"method": "GET", "path": "/api/tables/2/views", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/tables/2/views/2", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Loc luong cao v2\", \"shared\": true, \"config\": {\"mode\": \"grid\", \"filters\": [{\"col\": \"c4\", \"op\": \"gt\", \"value\": \"1000\"}]}}"}
+{"method": "GET", "path": "/api/tables/2/views", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/export", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/export?hidden=5", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables/2/import", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"mapping\": [2, 4], \"rows\": [[\"Le Van C\", \"2000\"], [\"Pham Thi D\", \"2500\"]], \"dry_run\": true}"}
+{"method": "POST", "path": "/api/tables/2/import", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"mapping\": [2, 4], \"rows\": [[\"Le Van C\", \"2000\"], [\"Pham Thi D\", \"2500\"]]}"}
+{"method": "GET", "path": "/api/tables/2/records", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/members", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/tables/2/members", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"owner_id\": 1, \"members\": [{\"kind\": \"user\", \"ref_id\": 1, \"role\": \"manager\"}]}"}
+{"method": "GET", "path": "/api/tables/2/members", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/tables/2/records/4", "headers": {"X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/records?trash=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables/2/records/4/restore", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/tables/2/records/bulk-delete", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"ids\": [3]}"}
+{"method": "GET", "path": "/api/tables/2/records?trash=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/tables/2/columns/4", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Luong co ban\"}"}
+{"method": "DELETE", "path": "/api/tables/2/columns/5", "headers": {"X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/tables/2/views/1", "headers": {"X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/2/views", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/tables/999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "GET", "path": "/api/tables/2/records/99999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhom\", \"type\": \"select\"}"}
+{"method": "POST", "path": "/api/tables/2/columns", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Loi\", \"type\": \"khongbiet\"}"}
