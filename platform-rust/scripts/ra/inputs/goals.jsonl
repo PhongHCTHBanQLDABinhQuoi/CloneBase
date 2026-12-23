@@ -1,0 +1,47 @@
+{"method":"GET","path":"/api/goals/meta","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/periods","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals?period_id=all","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/ext/config","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/goals","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Muc tieu phong thu\", \"period_id\": 2, \"level\": \"personal\", \"owner_id\": 2}"}
+{"method":"POST","path":"/api/goals","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Muc tieu cap Ban\", \"period_id\": 2, \"level\": \"org\"}"}
+{"method":"POST","path":"/api/goals","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"\", \"period_id\": 2, \"level\": \"org\"}"}
+{"method":"POST","path":"/api/goals/1/krs","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"KR so luong\", \"kind\": \"number\", \"target_value\": 10}"}
+{"method":"POST","path":"/api/goals/1/krs","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"KR tu dong\", \"auto_tasks\": true, \"kind\": \"percent\"}"}
+{"method":"POST","path":"/api/goals/krs/1/checkins","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"value\": \"4\", \"confidence\": \"at_risk\", \"note\": \"ghi chu\"}"}
+{"method":"POST","path":"/api/goals/1/checkins","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"confidence\": \"on_track\", \"values\": {\"1\": 7}}"}
+{"method":"POST","path":"/api/goals/krs/2/tasks","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"task_id\": 1}"}
+{"method":"POST","path":"/api/goals/krs/2/tasks","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"task_id\": 999999}"}
+{"method":"POST","path":"/api/goals/krs/2/tasks","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/goals/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"DELETE","path":"/api/goals/krs/2/tasks/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/goals/1/viewers","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"user_ids\": [3, 4]}"}
+{"method":"PUT","path":"/api/goals/1/viewers","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"PUT","path":"/api/goals/1/review","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"score\": 80, \"comment\": \"Tot\"}"}
+{"method":"PUT","path":"/api/goals/1/review","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"score\": 150}"}
+{"method":"PUT","path":"/api/goals/2/review","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"score\": 80}"}
+{"method":"GET","path":"/api/goals/scoreboard?period_id=2","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/scoreboard?period_id=2&type=dept","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/scoreboard","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/scoreboard?period_id=999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/goals/ext/config","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"unreviewed_score\": 50}"}
+{"method":"PUT","path":"/api/goals/ext/config","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"unreviewed_score\": 500}"}
+{"method":"GET","path":"/api/goals/ext/config","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/goals/1/review","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"score\": \"\"}"}
+{"method":"POST","path":"/api/goals/periods/2/lock","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"locked\": true}"}
+{"method":"POST","path":"/api/goals","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Khi da khoa\", \"period_id\": 2, \"level\": \"personal\"}"}
+{"method":"POST","path":"/api/goals/periods/2/lock","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/goals/periods/999/lock","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"locked\": false}"}
+{"method":"POST","path":"/api/goals/periods/2/lock","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"locked\": false}"}
+{"method":"GET","path":"/api/goals/export?period_id=999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/export","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/goals/import","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"period_id\": 2}"}
+{"method":"POST","path":"/api/goals/import","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"file_id\": 999, \"period_id\": 2, \"dry_run\": true}"}
+{"method":"GET","path":"/api/goals","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/2","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/goals/999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/goals/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Sua ten\", \"parent_id\": 2}"}
+{"method":"GET","path":"/api/goals/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/goals/krs/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"KR sua\"}"}
+{"method":"DELETE","path":"/api/goals/krs/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"DELETE","path":"/api/goals/2","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}

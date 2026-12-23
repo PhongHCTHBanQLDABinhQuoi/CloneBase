@@ -97,6 +97,16 @@
 - `kiem-tuyen-gateway.mjs esign` báo 4 PUT (watchers/appearance-me/settings/signatures-:sid) = 405 vì nó kiểm **cổng live :8080 (binary main cũ, chưa deploy nhánh)**; 4 tuyến này ĐÃ đăng ký PUT trong `routes_with` và ĐÃ qua GATE (case 17/23/25-28/42). Sẽ hết 405 sau khi Nền gộp + deploy. (KHÔNG giết platform-web live.)
 - **⛔ Cần Nền (cần THÊM CRATE, esign KHÔNG tự thêm vào Cargo.toml):** (1) **crate PDF** (zip/lopdf/… ) để đóng dấu chữ ký lên nội dung PDF + trang xác nhận cuối + QR; mở lại route `POST /{id}/number` (văn thư điền số — `P.stampText`) và `GET /{id}/record.pdf` (`P.buildRecord`). Hiện `sign_inner` ghi nhận phiên bản + bằng chứng nhưng GIỮ NGUYÊN nội dung tệp (nợ kỹ thuật đã ghi trong body trả về); vai trò `number` bị chặn ngay ở bước tạo hồ sơ cho tới khi có crate. (2) bàn giao người ký (`handover`) do module admin điều phối.
 
+### ✅ GATE goals-83 đạt (rust-anything 47/47) — nhánh `module/goals-83`, CHỜ NỀN sửa `main.rs`
+- Hoàn tất: `goals.rs` + `goals/ext.rs` (cấu hình bảng điểm, khóa cây, chia sẻ, đánh giá, bảng điểm,
+  xuất/nhập Excel, liên kết việc, thực thể `goal`); input `scripts/ra/inputs/goals.jsonl` (47 request).
+- Build vào `target-goals` qua khóa semaphore OK; `ra-check.ps1 goals` = **47/47**; `kiem-tuyen-gateway.mjs goals` sạch (27/27 native, 0 rơi 502/405).
+- Vá parity cuối: `/periods` + `meta.periods` trả đủ cột (`SELECT p.*`); lỗi tạo mục tiêu thiếu tên kèm `details:{title}`.
+- **Nền (`main.rs`), làm cùng lúc khi build thử và khi gộp:** trong khối `is_ported("goals")` thay 4 dòng proxy
+  `/api/goals/{scoreboard,export,import,import/template}` bằng
+  `.merge(goals::file_routes::<AppState>(goals_svc))` (dòng `routes_with` đổi thành `goals_svc.clone()`);
+  đăng ký thực thể: `registry.register("goal", std::sync::Arc::new(goals::GoalEntity::new(goals_svc.clone())));`.
+
 ### ✅ GATE workflow-full đạt (16/12, nhánh `module/workflow-full`) — ĐÃ GỘP
 - Contract `requests-workflow` qua cổng Rust **150/150**; 41/44 tuyến native, 0 tuyến 405. Cảnh báo "nuốt nhầm"
   `jobs/:id/${name}` là báo giả (Rust xử lý qua `{action}`).

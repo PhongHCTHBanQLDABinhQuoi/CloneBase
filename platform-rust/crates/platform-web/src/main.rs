@@ -197,7 +197,10 @@ async fn main() -> anyhow::Result<()> {
         booking::seed_perms(&pg).await?;
         registry.register("booking", std::sync::Arc::new(booking::BookingEntity::new(booking_svc.clone())));
     }
-    if cfg.is_ported("goals") { goals::seed_perms(&pg).await?; }
+    if cfg.is_ported("goals") {
+        goals::seed_perms(&pg).await?;
+        registry.register("goal", std::sync::Arc::new(goals::GoalEntity::new(goals_svc.clone())));
+    }
     if cfg.is_ported("assets") { assets::seed_perms(&pg).await?; }
     if cfg.is_ported("delegation") { delegation::seed_perms(&pg).await?; }
 
@@ -441,11 +444,8 @@ async fn main() -> anyhow::Result<()> {
     }
     if cfg.is_ported("goals") {
         app = app
-            .merge(goals::routes_with::<AppState>(goals_svc))
-            .route("/api/goals/scoreboard", axum::routing::any(proxy::proxy_handler))
-            .route("/api/goals/export", axum::routing::any(proxy::proxy_handler))
-            .route("/api/goals/import", axum::routing::any(proxy::proxy_handler))
-            .route("/api/goals/import/template", axum::routing::any(proxy::proxy_handler));
+            .merge(goals::routes_with::<AppState>(goals_svc.clone()))
+            .merge(goals::file_routes::<AppState>(goals_svc));
         tracing::info!("phân hệ 'goals' BẬT — /api/goals/*");
     }
     if cfg.is_ported("booking") {
