@@ -431,9 +431,17 @@ struct PeriodRow {
     end_date: String,
     status: String,
     note: Option<String>,
+    // Node trả `SELECT p.*` ⇒ kèm đủ các cột hạ tầng/khóa cây (giữ nguyên để khớp body).
+    tree_locked: Option<i64>,
+    locked_by: Option<i64>,
+    locked_at: Option<String>,
+    created_by: Option<i64>,
+    created_at: Option<String>,
+    updated_at: Option<String>,
+    deleted_at: Option<String>,
     goal_count: i64,
 }
-const PERIOD_SQL: &str = "SELECT p.id, p.name, p.kind, p.year, p.quarter, p.month, p.start_date, p.end_date, p.status, p.note, \
+const PERIOD_SQL: &str = "SELECT p.*, \
     (SELECT COUNT(*) FROM gl_goals g WHERE g.period_id = p.id AND g.deleted_at IS NULL) AS goal_count \
     FROM gl_periods p WHERE p.deleted_at IS NULL ORDER BY p.start_date DESC, p.kind";
 
@@ -755,7 +763,7 @@ async fn goal_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u
     guard_csrf(&h)?;
     let s = |k: &str| b.get(k).and_then(|v| v.as_str()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty());
     let n = |k: &str| b.get(k).and_then(|v| v.as_i64()).filter(|x| *x > 0);
-    let title = s("title").ok_or_else(|| into_resp(bad("Tên mục tiêu là bắt buộc")))?;
+    let title = s("title").ok_or_else(|| ext::invalid("title", "Tên mục tiêu là bắt buộc"))?;
     if title.chars().count() > 300 {
         return Err(into_resp(bad("Tên mục tiêu tối đa 300 ký tự")));
     }
