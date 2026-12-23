@@ -28,6 +28,7 @@ pub const PERM_MANAGE_ALL: &str = "chat.manage_all";
 pub const REACTIONS: [&str; 7] = ["👍", "❤️", "😂", "😮", "😢", "🙏", "✅"];
 const COLORS: [&str; 10] = ["#1d64d8", "#0891b2", "#059669", "#65a30d", "#d97706", "#dc2626", "#db2777", "#7c3aed", "#4f46e5", "#0d9488"];
 const MAX_BODY: usize = 5000;
+const MAX_FILES: usize = 20;
 const UNREAD_COND: &str = "m.kind IN ('text','bot','poll') AND m.recalled_at IS NULL AND m.deleted_at IS NULL AND m.thread_root_id IS NULL \
      AND (m.user_id IS NULL OR m.user_id <> mb.user_id)";
 const MSG_SELECT: &str = "SELECT m.*, u.full_name AS user_name, u.username, u.avatar_color FROM chat_messages m LEFT JOIN users u ON u.id = m.user_id";
@@ -495,7 +496,6 @@ impl ChatService {
                 "thread_root_id": m.get("thread_root_id"), "thread_count": vi(&m, "thread_count"), "thread_last_at": m.get("thread_last_at"),
                 "forwarded": vopt(&m, "forwarded_from_id").is_some(), "forwarded_from_name": m.get("forwarded_from_name"),
                 "meta": meta, "poll": polls.get(&id), "links": mlinks,
-                "saved": if viewer.is_some() { json!(saved.contains(&id)) } else { Value::Null },
                 "body": if recalled { Value::Null } else { m.get("body").cloned().unwrap_or(Value::Null) },
                 "recalled": recalled, "recalled_at": m.get("recalled_at"), "edited": !is_null(&m, "edited_at"), "edited_at": m.get("edited_at"),
                 "reply_to": reply, "mentions": parse_id_list(vs(&m, "mentions")), "files": if recalled { vec![] } else {
@@ -505,6 +505,11 @@ impl ChatService {
                 "pinned": !is_null(&m, "pinned_at"), "pinned_at": m.get("pinned_at"), "pinned_by": m.get("pinned_by"),
                 "created_at": m.get("created_at"),
             }));
+            if viewer.is_some() {
+                if let Some(last) = out.last_mut() {
+                    last["saved"] = json!(saved.contains(&id));
+                }
+            }
         }
         Ok(out)
     }
@@ -599,6 +604,9 @@ impl ChatService {
         }
         let body = clean_body(b.get("body").and_then(|v| v.as_str()).unwrap_or("")).map_err(bad)?;
         let file_ids: Vec<i64> = b.get("file_ids").and_then(|v| v.as_array()).into_iter().flatten().filter_map(|v| v.as_i64()).collect();
+        if file_ids.len() > MAX_FILES {
+            return Err(bad(format!("Tối đa {MAX_FILES} tệp mỗi tin nhắn")));
+        }
         let n_files = self.attachable(u, &file_ids).await?;
         if body.is_empty() && n_files == 0 {
             return Err(bad(if file_ids.is_empty() { "Nội dung tin nhắn trống" } else { "Tệp đính kèm không hợp lệ (tệp phải do bạn vừa tải lên)" }));
@@ -721,7 +729,7 @@ impl ChatService {
             self.exec("INSERT INTO chat_reactions (message_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)", &a![mid, u.id, emoji, now_str()]).await?;
         }
         self.push_message(vi(&c, "id"), "message.update", mid).await;
-        self.msg_or_404(mid, Some(u.id)).await
+        self.msg_or_404(mid, None).await
     }
     pub async fn pin_message(&self, u: &User, mid: i64, pinned: bool) -> R<Value> {
         let (m, c, mb) = self.load_member_message(u, mid).await?;
@@ -737,7 +745,7 @@ impl ChatService {
             self.exec("UPDATE chat_messages SET pinned_at = NULL, pinned_by = NULL WHERE id = ?", &a![mid]).await?;
         }
         self.push_message(vi(&c, "id"), "message.update", mid).await;
-        self.msg_or_404(mid, Some(u.id)).await
+        self.msg_or_404(mid, None).await
     }
     pub async fn pinned_messages(&self, u: &User, cid: i64) -> R<Value> {
         self.load_for_member(u, cid).await?;
@@ -785,7 +793,7 @@ impl ChatService {
     }
     pub async fn locate(&self, u: &User, mid: i64) -> R<Value> {
         let (m, _, _) = self.load_member_message(u, mid).await?;
-        Ok(json!({"conversation_id": vi(&m, "conversation_id"), "message_id": mid, "thread_root_id": m.get("thread_root_id")}))
+        Ok(json!({"conversation_id": vi(&m, "conversation_id"), "thread_root_id": m.get("thread_root_id")}))
     }
 
     // ── Đã đọc / chưa đọc ───────────────────────────────────────────────────────────────────
@@ -1360,6 +1368,19 @@ impl ChatService {
                 self.push_message(cid, "message.new", last).await;
             }
         }
+    }
+}
+
+/// Lỗi có kèm chi tiết theo trường (giống `validate` của Node: `{error, details:{field: msg}}`).
+/// `Debug` để test `.unwrap()` vẫn biên dịch; `From<ApiErr>` để `?` trên các truy vấn R tự chuyển.
+#[derive(Debug)]
+pub enum CErr {
+    Plain(axum::http::StatusCode, String),
+    Field(String, String),
+}
+impl From<crate::meetings::ApiErr> for CErr {
+    fn from(e: crate::meetings::ApiErr) -> Self {
+        CErr::Plain(e.0, e.1)
     }
 }
 

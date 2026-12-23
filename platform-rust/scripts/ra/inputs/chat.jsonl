@@ -8,16 +8,16 @@
 {"method": "GET", "path": "/api/chat/conversations/9999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/chat/search?q=a", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/chat/conversations", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"\"}"}
-{"method": "POST", "path": "/api/chat/conversations", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhóm thử\", \"description\": \"mô tả\", \"member_ids\": [2, 3], \"color\": \"#112233\"}"}
+{"method": "POST", "path": "/api/chat/conversations", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nh\\u00f3m th\\u1eed\", \"description\": \"m\\u00f4 t\\u1ea3\", \"member_ids\": [2, 3], \"color\": \"#112233\"}"}
 {"method": "GET", "path": "/api/chat/conversations/6", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/chat/direct", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"user_id\": 2}"}
 {"method": "POST", "path": "/api/chat/direct", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"user_id\": 1}"}
 {"method": "POST", "path": "/api/chat/direct", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"user_id\": 9999}"}
 {"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"\"}"}
-{"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"Xin chào tiếng Việt\"}"}
+{"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"Xin ch\\u00e0o ti\\u1ebfng Vi\\u1ec7t\"}"}
 {"method": "GET", "path": "/api/chat/conversations/6/messages", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"trả lời luồng\", \"thread_root_id\": 7}"}
-{"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"trích dẫn\", \"reply_to_id\": 7}"}
+{"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"tr\\u1ea3 l\\u1eddi lu\\u1ed3ng\", \"thread_root_id\": 7}"}
+{"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"tr\\u00edch d\\u1eabn\", \"reply_to_id\": 7}"}
 {"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"x\", \"thread_root_id\": 8}"}
 {"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"x\", \"reply_to_id\": 1}"}
 {"method": "POST", "path": "/api/chat/conversations/6/messages", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"file_ids\": [9999]}"}
@@ -26,31 +26,31 @@
 {"method": "GET", "path": "/api/chat/messages/8/thread", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/chat/messages/7/locate", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/chat/messages/9999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "POST", "path": "/api/chat/messages/7/react", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"emoji\": \"👍\"}"}
+{"method": "POST", "path": "/api/chat/messages/7/react", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"emoji\": \"\\ud83d\\udc4d\"}"}
 {"method": "POST", "path": "/api/chat/messages/7/react", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"emoji\": \"x\"}"}
-{"method": "POST", "path": "/api/chat/messages/6/react", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"emoji\": \"👍\"}"}
+{"method": "POST", "path": "/api/chat/messages/6/react", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"emoji\": \"\\ud83d\\udc4d\"}"}
 {"method": "POST", "path": "/api/chat/messages/7/pin", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"pinned\": true}"}
 {"method": "GET", "path": "/api/chat/conversations/6/pins", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/chat/messages/7/save", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "GET", "path": "/api/chat/saved", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/chat/messages/6/save", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "POST", "path": "/api/chat/messages/7/save", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"saved\": false}"}
-{"method": "PUT", "path": "/api/chat/messages/7", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"đã sửa nội dung\"}"}
+{"method": "PUT", "path": "/api/chat/messages/7", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"\\u0111\\u00e3 s\\u1eeda n\\u1ed9i dung\"}"}
 {"method": "PUT", "path": "/api/chat/messages/7", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"body\": \"\"}"}
 {"method": "POST", "path": "/api/chat/messages/7/forward", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
-{"method": "POST", "path": "/api/chat/messages/7/forward", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"user_ids\": [3], \"note\": \"xem giúp\"}"}
+{"method": "POST", "path": "/api/chat/messages/7/forward", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"user_ids\": [3], \"note\": \"xem gi\\u00fap\"}"}
 {"method": "POST", "path": "/api/chat/messages/7/forward", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"conversation_ids\": [1]}"}
 {"method": "GET", "path": "/api/chat/conversations/6/search?q=da%20sua", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/chat/search?q=tieng", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/chat/conversations/6/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
-{"method": "POST", "path": "/api/chat/conversations/6/polls", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"question\": \"Ăn gì?\", \"options\": [\"Phở\", \"Cơm\"]}"}
+{"method": "POST", "path": "/api/chat/conversations/6/polls", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"question\": \"\\u0102n g\\u00ec?\", \"options\": [\"Ph\\u1edf\", \"C\\u01a1m\"]}"}
 {"method": "POST", "path": "/api/chat/conversations/6/polls", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"question\": \"Q\", \"options\": [\"A\"]}"}
 {"method": "GET", "path": "/api/chat/conversations/6/messages", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/chat/messages/13/vote", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"option_ids\": [1]}"}
 {"method": "POST", "path": "/api/chat/messages/7/vote", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"option_ids\": [1]}"}
 {"method": "POST", "path": "/api/chat/messages/13/poll-close", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "POST", "path": "/api/chat/messages/13/vote", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"option_ids\": [1]}"}
-{"method": "POST", "path": "/api/chat/messages/7/task", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"Việc từ tin\", \"assignee_id\": 2}"}
+{"method": "POST", "path": "/api/chat/messages/7/task", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"Vi\\u1ec7c t\\u1eeb tin\", \"assignee_id\": 2}"}
 {"method": "POST", "path": "/api/chat/messages/7/task", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"\", \"assignee_id\": 2}"}
 {"method": "POST", "path": "/api/chat/messages/7/task", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"a\", \"assignee_id\": 9999}"}
 {"method": "POST", "path": "/api/chat/messages/7/links", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"kind\": \"request\", \"target_id\": 9999}"}
@@ -69,7 +69,7 @@
 {"method": "PUT", "path": "/api/chat/conversations/6/members/4", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"role\": \"admin\"}"}
 {"method": "PUT", "path": "/api/chat/conversations/6/members/4", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"role\": \"boss\"}"}
 {"method": "DELETE", "path": "/api/chat/conversations/6/members/4", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
-{"method": "PUT", "path": "/api/chat/conversations/6", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhóm đổi tên\"}"}
+{"method": "PUT", "path": "/api/chat/conversations/6", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nh\\u00f3m \\u0111\\u1ed5i t\\u00ean\"}"}
 {"method": "GET", "path": "/api/chat/conversations/6/webhooks", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "POST", "path": "/api/chat/conversations/6/webhooks", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"\"}"}
 {"method": "DELETE", "path": "/api/chat/conversations/6/webhooks/999", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
@@ -80,6 +80,6 @@
 {"method": "POST", "path": "/api/chat/conversations/6/leave", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "GET", "path": "/api/chat/conversations/6", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "DELETE", "path": "/api/chat/conversations/6", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
-{"method": "POST", "path": "/api/chat/conversations", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Kênh xóa\"}"}
+{"method": "POST", "path": "/api/chat/conversations", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"K\\u00eanh x\\u00f3a\"}"}
 {"method": "DELETE", "path": "/api/chat/conversations/7", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "GET", "path": "/api/chat/conversations/7", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

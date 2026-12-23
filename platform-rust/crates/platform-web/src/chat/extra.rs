@@ -5,6 +5,7 @@
 use super::*;
 use axum::body::Bytes;
 use axum::http::StatusCode;
+use axum::response::Response;
 use axum::routing::delete;
 use platform_core::auth::{hash_token, new_session_token};
 use std::time::{Duration, Instant};
@@ -12,6 +13,33 @@ use std::time::{Duration, Instant};
 const POLL_MAX_OPTIONS: usize = 20;
 const HOOK_MAX: usize = 4000;
 const ASSISTANT_NAME: &str = "Trợ lý điều hành";
+
+/// Lỗi kiểm dữ liệu theo trường (như `validate` Node): thân `{error, details:{field: msg}}`, status 400.
+fn field_err(field: &str, msg: impl Into<String>) -> CErr {
+    CErr::Field(field.to_string(), msg.into())
+}
+/// Dựng Response từ `CErr`.
+pub(super) fn cerr_resp(e: CErr) -> Response {
+    match e {
+        CErr::Plain(s, m) => into_resp((s, m)),
+        CErr::Field(f, m) => (StatusCode::BAD_REQUEST, Json(json!({ "error": m.clone(), "details": { f: m } }))).into_response(),
+    }
+}
+fn jc(r: Result<Value, CErr>) -> Out {
+    r.map(|v| Json(v).into_response()).map_err(cerr_resp)
+}
+/// Kiểm chuỗi giờ dạng HH:MM (00:00–23:59), khớp regex `^([01]\d|2[0-3]):[0-5]\d$` của Node.
+fn hhmm_ok(v: &str) -> bool {
+    let b = v.as_bytes();
+    v.len() == 5
+        && b[2] == b':'
+        && b[..2].iter().chain(&b[3..]).all(u8::is_ascii_digit)
+        && {
+            let h = (b[0] - b'0') * 10 + (b[1] - b'0');
+            let m = (b[3] - b'0') * 10 + (b[4] - b'0');
+            h <= 23 && m <= 59
+        }
+}
 
 // ── Tiện ích thuần ───────────────────────────────────────────────────────────────────────────
 /// Giới hạn tần suất trong bộ nhớ: tối đa `max` lần trong mỗi cửa sổ `window`.
@@ -396,8 +424,11 @@ impl ChatService {
             }
             opts.push(label);
         }
-        if opts.len() < 2 || opts.len() > POLL_MAX_OPTIONS {
-            return Err(bad(format!("Bình chọn cần từ 2 đến {POLL_MAX_OPTIONS} lựa chọn")));
+        if opts.len() < 2 {
+            return Err(bad("Bình chọn cần ít nhất 2 lựa chọn"));
+        }
+        if opts.len() > POLL_MAX_OPTIONS {
+            return Err(bad(format!("Tối đa {POLL_MAX_OPTIONS} lựa chọn")));
         }
         let t = now_str();
         let deadline = match vs(b, "deadline") {
@@ -470,14 +501,20 @@ impl ChatService {
         self.audit(u.id, "chat.poll.close", "chat_conversation", Some(cid), "Đóng bình chọn").await;
         self.msg_or_404(mid, Some(u.id)).await
     }
-    pub async fn link_request(&self, u: &User, mid: i64, b: &Value) -> R<Value> {
+    pub async fn link_request(&self, u: &User, mid: i64, b: &Value) -> Result<Value, CErr> {
         let (m, _, _) = self.load_member_message(u, mid).await?;
-        let target = b.get("target_id").and_then(|v| v.as_i64()).unwrap_or(0);
-        if vs(b, "kind") != "request" || target <= 0 {
-            return Err(bad("Loại liên kết không hợp lệ"));
+        if vs(b, "kind") != "request" {
+            return Err(field_err("kind", "Loại liên kết không hợp lệ"));
         }
+        let target = match b.get("target_id") {
+            None | Some(Value::Null) => return Err(field_err("target_id", "Mã đề xuất là bắt buộc")),
+            Some(v) => match v.as_i64() {
+                Some(n) => n,
+                None => return Err(field_err("target_id", "Mã đề xuất phải là số nguyên")),
+            },
+        };
         if self.val("SELECT COUNT(*) FROM req_requests WHERE id = ? AND requester_id = ? AND deleted_at IS NULL", &a![target, u.id]).await? == 0 {
-            return Err(forbidden("Chỉ ghi liên kết với đề xuất do chính bạn lập"));
+            return Err(forbidden("Chỉ ghi liên kết với đề xuất do chính bạn lập").into());
         }
         if self.val("SELECT COUNT(*) FROM chat_msg_links WHERE message_id = ? AND kind = 'request' AND target_id = ?", &a![mid, target]).await? == 0 {
             self.exec("INSERT INTO chat_msg_links (message_id, kind, target_id, created_by, created_at) VALUES (?, 'request', ?, ?, ?)", &a![mid, target, u.id, now_str()]).await?;
@@ -487,23 +524,26 @@ impl ChatService {
         Ok(json!({"ok": true}))
     }
     /// Giao việc từ tin nhắn (quyền `tasks.create` do TaskService kiểm).
-    pub async fn create_task(&self, u: &User, mid: i64, b: &Value) -> R<Value> {
+    pub async fn create_task(&self, u: &User, mid: i64, b: &Value) -> Result<Value, CErr> {
         let (m, _, _) = self.load_member_message(u, mid).await?;
         if vs(&m, "kind") == "system" || !is_null(&m, "recalled_at") {
-            return Err(bad("Không tạo công việc từ tin nhắn này"));
+            return Err(bad("Không tạo công việc từ tin nhắn này").into());
         }
         let title = vs(b, "title").trim().to_string();
-        if title.is_empty() || title.chars().count() > 500 {
-            return Err(bad("Tên công việc là bắt buộc (tối đa 500 ký tự)"));
+        if title.is_empty() {
+            return Err(field_err("title", "Tên công việc là bắt buộc"));
+        }
+        if title.chars().count() > 500 {
+            return Err(field_err("title", "Tên công việc tối đa 500 ký tự"));
         }
         let assignee = b.get("assignee_id").and_then(|v| v.as_i64()).unwrap_or(0);
         if self.val("SELECT COUNT(*) FROM users WHERE id = ? AND deleted_at IS NULL AND status = 'active'", &a![assignee]).await? == 0 {
-            return Err(bad("Người chủ trì không hợp lệ"));
+            return Err(bad("Người chủ trì không hợp lệ").into());
         }
         let text = |k: &str| Some(vs(b, k).trim().to_string()).filter(|s| !s.is_empty());
         let priority = text("priority");
         if priority.as_deref().map(|p| !["low", "normal", "high", "urgent"].contains(&p)).unwrap_or(false) {
-            return Err(bad("Mức ưu tiên không hợp lệ"));
+            return Err(bad("Mức ưu tiên không hợp lệ").into());
         }
         let task = crate::tasks::NewTask {
             title: title.clone(),
@@ -543,14 +583,17 @@ impl ChatService {
             .await?
         ))
     }
-    pub async fn create_webhook(&self, u: &User, cid: i64, b: &Value) -> R<Value> {
+    pub async fn create_webhook(&self, u: &User, cid: i64, b: &Value) -> Result<Value, CErr> {
         self.load_for_manage(u, cid).await?;
         let name = vs(b, "name").trim().to_string();
-        if name.is_empty() || name.chars().count() > 60 {
-            return Err(bad("Tên hiển thị của bot là bắt buộc (tối đa 60 ký tự)"));
+        if name.is_empty() {
+            return Err(field_err("name", "Tên hiển thị của bot là bắt buộc"));
+        }
+        if name.chars().count() > 60 {
+            return Err(field_err("name", "Tên hiển thị của bot tối đa 60 ký tự"));
         }
         if self.val("SELECT COUNT(*) FROM chat_webhooks WHERE conversation_id = ? AND revoked_at IS NULL", &a![cid]).await? >= 10 {
-            return Err(bad("Mỗi kênh tối đa 10 webhook đang hoạt động"));
+            return Err(bad("Mỗi kênh tối đa 10 webhook đang hoạt động").into());
         }
         // Token ngẫu nhiên mật mã; CSDL chỉ giữ băm SHA-256 (cùng cách Node, token cũ vẫn dùng được).
         let token = new_session_token().map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Không sinh được mã".to_string()))?;
@@ -783,8 +826,11 @@ impl ChatService {
             "conversation_id": conv.map(|c| vi(&c, "id")), "can_manage": Self::can_manage_all(u),
         }))
     }
-    pub async fn assistant_set(&self, u: &User, b: &Value) -> R<Value> {
-        let on = jbool(b, "enabled").ok_or_else(|| bad("Bật trợ lý là bắt buộc"))?;
+    pub async fn assistant_set(&self, u: &User, b: &Value) -> Result<Value, CErr> {
+        let on = match jbool(b, "enabled") {
+            Some(v) => v,
+            None => return Err(field_err("enabled", "Bật trợ lý là bắt buộc")),
+        };
         self.exec(
             "INSERT INTO chat_assistant_prefs (user_id, enabled, updated_at) VALUES (?, ?, ?) \
              ON CONFLICT(user_id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at",
@@ -801,9 +847,9 @@ impl ChatService {
         let (cid, mid) = self.send_digest(u.id).await?;
         Ok(json!({"ok": true, "conversation_id": cid, "message_id": mid}))
     }
-    pub async fn assistant_settings(&self, u: &User, b: &Value) -> R<Value> {
+    pub async fn assistant_settings(&self, u: &User, b: &Value) -> Result<Value, CErr> {
         if !Self::can_manage_all(u) {
-            return Err(forbidden("Chỉ người quản lý kênh tin nhắn được đổi cấu hình trợ lý"));
+            return Err(forbidden("Chỉ người quản lý kênh tin nhắn được đổi cấu hình trợ lý").into());
         }
         let mut cur = self.assist_cfg().await;
         for k in ["enabled", "skip_empty"] {
@@ -811,11 +857,11 @@ impl ChatService {
                 cur[k] = json!(v);
             }
         }
-        for k in ["time", "until"] {
+        for (k, label) in [("time", "Giờ gửi"), ("until", "Gửi muộn nhất")] {
             let v = vs(b, k);
             if !v.is_empty() {
-                if v.len() != 5 || norm_datetime(&format!("2000-01-01 {v}")).is_none() || &v[..2] > "23" || &v[3..] > "59" {
-                    return Err(bad("Giờ không hợp lệ (HH:MM)"));
+                if !hhmm_ok(v) {
+                    return Err(field_err(k, format!("{label} không đúng định dạng")));
                 }
                 cur[k] = json!(v);
             }
@@ -830,7 +876,7 @@ impl ChatService {
             cur["roles"] = json!(ok);
         }
         if vs(&cur, "until") <= vs(&cur, "time") {
-            return Err(bad("Giờ gửi muộn nhất phải sau giờ bắt đầu gửi"));
+            return Err(bad("Giờ gửi muộn nhất phải sau giờ bắt đầu gửi").into());
         }
         self.exec(
             "INSERT INTO settings (key, value, updated_at, updated_by) VALUES ('chat.assistant', ?, ?, ?) \
@@ -880,18 +926,18 @@ async fn poll_close(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i6
 }
 async fn msg_task(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.create_task(&u, mid, &b).await)
+    jc(s.create_task(&u, mid, &b).await)
 }
 async fn msg_link(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.link_request(&u, mid, &b).await)
+    jc(s.link_request(&u, mid, &b).await)
 }
 async fn hook_list(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
     j(s.list_webhooks(&u, id).await)
 }
 async fn hook_create(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.create_webhook(&u, id, &b).await)
+    jc(s.create_webhook(&u, id, &b).await)
 }
 async fn hook_revoke(Extension(s): Svc, AuthUser(u): AuthUser, Path((id, wid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
@@ -908,7 +954,7 @@ async fn assistant_get(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
 }
 async fn assistant_put(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.assistant_set(&u, &b).await)
+    jc(s.assistant_set(&u, &b).await)
 }
 async fn assistant_preview(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
@@ -916,7 +962,7 @@ async fn assistant_preview(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMa
 }
 async fn assistant_settings(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    j(s.assistant_settings(&u, &b).await)
+    jc(s.assistant_settings(&u, &b).await)
 }
 async fn assistant_run(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
