@@ -1,0 +1,6 @@
+{"method": "GET", "path": "/api/kpi/products/catalog", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/kpi/products/catalog?active=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/kpi/products/catalog?q=van%20ban", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/kpi/products/sheets", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/kpi/products/sheets?year=2026&quarter=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/kpi/products/sheets/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

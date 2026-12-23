@@ -1,5 +1,5 @@
 //! Danh mục sản phẩm công việc chuẩn và bảng quy đổi KPI theo quý (Phụ lục 4 HD 06-HD/BTCTU). Sao y `products.js`.
-//! Nhập danh mục từ Excel (`/products/catalog/import`) còn chuyển tiếp Node (cần giải nén .xlsx).
+//! Nhập danh mục từ Excel (`/products/catalog/import`) đọc .xlsx bằng `docgen::read_xlsx` (đã port native, hết proxy Node).
 
 use super::annual::rank_by;
 use super::util::*;
@@ -205,6 +205,85 @@ impl KpiService {
         self.exec("UPDATE kpi_prod_catalog SET deleted_at = ? WHERE id = ?", &a![now_str(), id]).await?;
         self.audit(u.id, "kpi.product_catalog.delete", "kpi_product", id, &format!("Xóa sản phẩm công việc chuẩn: {}", vs(&c, "name"))).await;
         Ok(json!({"ok": true}))
+    }
+    /// Nhập danh mục chuẩn từ tệp Excel đã tải lên (sao y `products.js`: dry_run ⇒ chỉ xem trước).
+    async fn catalog_import(&self, u: &User, b: &Value) -> R<Value> {
+        let fid = opt_int(b, "file_id").filter(|x| *x > 0).ok_or_else(|| bad("Tệp Excel là bắt buộc"))?;
+        let dry = jbool(b, "dry_run").unwrap_or(false);
+        let f = self
+            .one("SELECT * FROM files WHERE id = ? AND deleted_at IS NULL", &a![fid])
+            .await?
+            .filter(|f| vi(f, "uploaded_by") == u.id)
+            .ok_or_else(|| not_found("Không tìm thấy tệp đã tải lên"))?;
+        let bytes = read_upload(&vs(&f, "stored_path")).ok_or_else(|| bad("Không đọc được tệp Excel (.xlsx)"))?;
+        let rows = crate::docgen::read_xlsx(&bytes).map_err(|_| bad("Không đọc được tệp Excel (.xlsx)"))?;
+        let depts = self.all("SELECT id, name FROM departments WHERE deleted_at IS NULL", &[]).await?;
+        let norm = |s: &str| unaccent(s).split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut items: Vec<Value> = vec![];
+        let mut errors: Vec<String> = vec![];
+        for (i, row) in rows.iter().skip(1).enumerate() {
+            let cell = |k: usize| row.get(k).map(|s| s.trim().to_string()).unwrap_or_default();
+            let (code, name, output, deadline_text, deadline_days, wt, std, diff, dept, pos) =
+                (cell(0), cell(1), cell(2), cell(3), cell(4), cell(5), cell(6), cell(7), cell(8), cell(9));
+            if name.is_empty() {
+                continue;
+            }
+            let line = i + 2;
+            let std_n = if std.is_empty() { Some(10.0) } else { js_num(&std.replace(',', ".")) };
+            let diff_n = if diff.is_empty() { Some(100.0) } else { js_num(&diff.replace(',', ".").replace('%', "")) };
+            let Some(std_n) = std_n.filter(|x| x.is_finite() && *x >= 0.0) else {
+                errors.push(format!("Dòng {line}: điểm chuẩn không hợp lệ"));
+                continue;
+            };
+            let Some(diff_n) = diff_n.filter(|x| x.is_finite() && *x > 0.0) else {
+                errors.push(format!("Dòng {line}: hệ số độ khó không hợp lệ"));
+                continue;
+            };
+            let mut dept_id: Option<i64> = None;
+            if !dept.is_empty() {
+                match depts.iter().find(|x| norm(&vs(x, "name")) == norm(&dept)) {
+                    Some(m) => dept_id = Some(vi(m, "id")),
+                    None => {
+                        errors.push(format!("Dòng {line}: không tìm thấy phòng \"{dept}\""));
+                        continue;
+                    }
+                }
+            }
+            let work_type = if norm(&wt).contains("dot") { "adhoc" } else { "regular" };
+            let difficulty = if diff_n < 10.0 { diff_n * 100.0 } else { diff_n };
+            let name500: String = name.chars().take(500).collect();
+            let dd: Option<i64> = if !deadline_days.is_empty() && deadline_days.chars().all(|c| c.is_ascii_digit()) { deadline_days.parse().ok() } else { None };
+            let blank = |s: String| if s.is_empty() { Value::Null } else { json!(s) };
+            items.push(json!({
+                "code": blank(code), "name": name500, "output": blank(output), "deadline_text": blank(deadline_text),
+                "deadline_days": dd, "work_type": work_type, "std_points": std_n,
+                "difficulty": difficulty, "department_id": dept_id, "position_text": blank(pos),
+            }));
+        }
+        if dry || !errors.is_empty() {
+            let preview: Vec<Value> = items.iter().take(50).cloned().collect();
+            return Ok(json!({"ok": errors.is_empty(), "count": items.len(), "errors": errors, "preview": preview}));
+        }
+        let t = now_str();
+        for it in &items {
+            let mut cols: Vec<(String, Arg)> = vec![];
+            for k in ["code", "name", "output", "deadline_text", "deadline_days", "work_type", "std_points", "difficulty", "department_id", "position_text"] {
+                let v = &it[k];
+                let a = match v {
+                    Value::Null => continue,
+                    Value::String(s) => Arg::S(s.clone()),
+                    Value::Number(n) if n.is_i64() => Arg::I(n.as_i64().unwrap()),
+                    Value::Number(n) => Arg::F(n.as_f64().unwrap()),
+                    _ => continue,
+                };
+                cols.push((k.to_string(), a));
+            }
+            cols.push(("active".into(), Arg::I(1)));
+            cols.extend([("created_by".to_string(), Arg::I(u.id)), ("created_at".to_string(), Arg::S(t.clone())), ("updated_at".to_string(), Arg::S(t.clone()))]);
+            self.insert_cols("kpi_prod_catalog", cols).await?;
+        }
+        self.audit(u.id, "kpi.product_catalog.import", "kpi_product", 0, &format!("Nhập {} sản phẩm công việc chuẩn từ Excel", items.len())).await;
+        Ok(json!({"ok": true, "count": items.len(), "errors": []}))
     }
 
     // ═══ Bảng của cá nhân theo quý ═══
@@ -477,6 +556,19 @@ type Body = Option<Json<Value>>;
 fn want_xlsx(q: &HashMap<String, String>) -> bool {
     q.get("format").map(String::as_str) == Some("xlsx")
 }
+use crate::tables_svc::unaccent;
+/// Đọc nội dung tệp đính kèm trên đĩa (giống `files.absPath` của Node: tương đối với `UPLOAD_DIR`).
+fn read_upload(stored: &str) -> Option<Vec<u8>> {
+    if stored.is_empty() || stored.contains("..") {
+        return None;
+    }
+    let dir = std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string());
+    std::fs::read(std::path::Path::new(&dir).join(stored)).ok()
+}
+/// Phân tích số kiểu `Number()` của JS (chuỗi đã thay dấu phẩy → chấm trước khi gọi).
+fn js_num(s: &str) -> Option<f64> {
+    s.trim().parse::<f64>().ok()
+}
 async fn catalog_list(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
     let rows = s.catalog_rows(&q).await.map_err(into_resp)?;
     if !want_xlsx(&q) {
@@ -502,6 +594,11 @@ async fn catalog_create(State(st): State<AppState>, Extension(s): Svc, AuthUser(
     need(&u, &[PERM_MANAGE])?;
     let r = s.catalog_create(&u, &body(b)).await;
     done(&st, "kpi.catalog.created", "kpi_product", 0, u.id, r)
+}
+async fn catalog_import(Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, b: Body) -> Out {
+    guard_csrf(&h)?;
+    need(&u, &[PERM_MANAGE])?;
+    j(s.catalog_import(&u, &body(b)).await)
 }
 async fn catalog_update(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Body) -> Out {
     guard_csrf(&h)?;
@@ -605,7 +702,7 @@ pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/kpi/products/catalog", get(catalog_list).post(catalog_create))
         .route("/api/kpi/products/catalog/template", get(catalog_template))
-        .route("/api/kpi/products/catalog/import", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/kpi/products/catalog/import", post(catalog_import))
         .route("/api/kpi/products/catalog/{id}", put(catalog_update).delete(catalog_delete))
         .route("/api/kpi/products/sheets", get(sheets_list).post(sheet_create))
         .route("/api/kpi/products/sheets/{id}", get(sheet_get).put(sheet_update).delete(sheet_delete))
