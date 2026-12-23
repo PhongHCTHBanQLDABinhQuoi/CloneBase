@@ -837,3 +837,11 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
 > **Nền cần làm (Lane B KHÔNG sửa `main.rs`):** (1) `mod payroll;` (2) trong khối seed: `if cfg.is_ported("payroll") { payroll::seed_perms(&pg).await?; registry.register("pr_period", Arc::new(payroll::PeriodEntity(pg.clone()))); registry.register("pr_row", Arc::new(payroll::RowEntity(pg.clone()))); }` (3) mount: `if cfg.is_ported("payroll") { app = app.merge(payroll::routes_with(pg.clone())); }` (4) thêm `payroll` vào `PORTED_MODULES`. Migration `0032_payroll.sql` (11 bảng `pr_*`; 0029–0031 giữ chỗ cho citizen/gpmb/ipm).
 > **PII:** quyền kiểm TRỰC TIẾP trên `user.perms` (`payroll.manage|approve|view_all`) — admin `*` KHÔNG tự xem lương; phiếu của tôi chỉ chính chủ + kỳ đã `sent`; thông báo/nhật ký không chứa số tiền; đường dẫn không số → 404. Test chỉ dùng dữ liệu tự sinh.
 > **Ghi chú/nợ:** (a) `tax/settlement/export`, `bank-file` và `?format=xlsx` của export: Rust kiểm quyền rồi **proxy sang Node** (dựng .xlsx) — chưa native. (b) hrmService FIELDS chưa có bên Rust → nhãn nguồn `hrm.*` rơi về tên cột. (c) Ghi nhiều bước không bọc transaction (helper `tables_svc` dùng pool). (d) `usersWithPerm` chỉ đọc `user_roles` (Node còn lấy cả vai trò theo nhóm). (e) **Rủi ro thứ tự migration:** `0032` dựng schema cuối (đã gộp 001+002 của Node); DB do Rust tạo trước thì `ALTER ADD COLUMN` của Node 002 sẽ trùng cột — cùng nhóm với nợ lõi "migrate.rs trùng cột". (f) Khi chạy gate đã dùng cầu cục bộ `/api/auth/*`→Node vì `auth::login` Rust chưa trả `{user:{…}}` (nợ lõi của Nền) và gỡ 39 cột trùng trên DB tạm.
+
+### [~ treo: máy thiếu RAM, chưa build được] booking-83 (nhánh `module/booking-83`)
+- Đã viết trong `booking.rs`: quy định, batch/đặt lặp, nhóm, đổi tài nguyên, nhận xe, xuất CSV/XLSX, thông báo, audit, nhắc lịch.
+- **CHƯA biên dịch xong, CHƯA test, CHƯA chạy GATE** — không gộp.
+- Input GATE: `platform-rust/scripts/ra/inputs/booking.jsonl`.
+- **Việc của Nền (sau khi GATE đạt):** trong `main.rs`, thay 2 dòng `.route(... proxy)` của booking
+  (`/api/booking/rules`, `/api/booking/bookings/batch`) bằng `.merge(booking::routes_rest(booking_svc))`
+  (và `routes_with(booking_svc.clone())`).
