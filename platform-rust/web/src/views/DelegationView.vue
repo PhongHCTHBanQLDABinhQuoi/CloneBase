@@ -62,11 +62,14 @@
         <div class="cell-primary">{{ row.delegate_name || row.delegatee_name || '—' }}</div>
         <div class="faint cell-sub">Từ: {{ row.principal_name || row.delegator_name || '—' }}</div>
       </template>
+      <template #cell-scope_text="{ row }">
+        <span>{{ formatScopes(row) }}</span>
+      </template>
       <template #cell-span="{ row }">
         <span class="mono">{{ formatDate(row.start_at) }} → {{ formatDate(row.end_at) }}</span>
       </template>
-      <template #cell-status="{ value }">
-        <StatusChip :tone="statusTone(value)">{{ statusLabel(value) }}</StatusChip>
+      <template #cell-state="{ row }">
+        <StatusChip :tone="statusTone(row.state || row.status)">{{ statusLabel(row.state || row.status) }}</StatusChip>
       </template>
     </DataTable>
 
@@ -75,27 +78,40 @@
         <div>
           <h3 style="font-size: 16.5px; font-weight: 700; margin: 0">Ủy quyền: {{ detail?.delegate_name || detail?.delegatee_name || '—' }}</h3>
           <div v-if="detail" style="display: flex; align-items: center; gap: 8px; margin-top: 6px">
-            <StatusChip :tone="statusTone(detail.status)">{{ statusLabel(detail.status) }}</StatusChip>
+            <StatusChip :tone="statusTone(detail.state || detail.status)">{{ statusLabel(detail.state || detail.status) }}</StatusChip>
           </div>
         </div>
       </template>
 
-      <div v-if="detail" class="kv-list">
+      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
+      <div v-else-if="detail" class="kv-list">
         <div class="kv"><span class="kv-k">Người ủy quyền</span><span class="kv-v">{{ detail.principal_name || detail.delegator_name || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Người nhận</span><span class="kv-v">{{ detail.delegate_name || detail.delegatee_name || '—' }}</span></div>
         <div class="kv"><span class="kv-k">Từ ngày</span><span class="kv-v mono">{{ formatDate(detail.start_at) }}</span></div>
         <div class="kv"><span class="kv-k">Đến ngày</span><span class="kv-v mono">{{ formatDate(detail.end_at) }}</span></div>
-        <div v-if="detail.scope_text || detail.scopes" class="kv"><span class="kv-k">Phạm vi</span><span class="kv-v">{{ detail.scope_text || (Array.isArray(detail.scopes) ? detail.scopes.join(', ') : detail.scopes) }}</span></div>
+        <div class="kv"><span class="kv-k">Phạm vi</span><span class="kv-v">{{ formatScopes(detail) }}</span></div>
         <div v-if="detail.note" class="kv"><span class="kv-k">Lý do / Ghi chú</span><span class="kv-v">{{ detail.note }}</span></div>
+        <div v-if="detail.cancel_reason" class="kv"><span class="kv-k">Lý do thu hồi</span><span class="kv-v">{{ detail.cancel_reason }}</span></div>
       </div>
 
       <template #footer>
-        <BaseButton v-if="detail?.perm?.cancel || detail?.can_cancel" variant="danger" size="sm" :loading="acting" @click="cancelDelegation">
+        <BaseButton v-if="detail?.can_cancel || detail?.perm?.cancel" variant="danger" size="sm" :loading="acting" @click="openCancelModal">
           Thu hồi ủy quyền
         </BaseButton>
         <span v-else class="faint">Quyền thu hồi kiểm soát từ máy chủ</span>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="cancelModalOpen" title="Thu hồi ủy quyền" width="420px" @close="cancelModalOpen = false">
+      <div class="field-group" style="margin-bottom: 0">
+        <label for="dl-cancel-reason">Lý do thu hồi (tùy chọn)</label>
+        <NInput v-model:value="cancelReason" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" placeholder="Nhập lý do thu hồi..." :input-props="{ id: 'dl-cancel-reason' }" />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="cancelModalOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="cancelDelegation">Xác nhận thu hồi</BaseButton>
+      </template>
+    </BaseModal>
 
     <BaseModal :open="createOpen" title="Tạo ủy quyền xử lý" @close="createOpen = false">
       <form id="dl-create-form" @submit.prevent="submitCreate">
@@ -161,10 +177,14 @@ const loadError = ref('');
 const rows = ref([]);
 const currentRows = ref([]);
 const users = ref([]);
+const metaScopes = ref([]);
 
 const drawerOpen = ref(false);
+const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const cancelModalOpen = ref(false);
+const cancelReason = ref('');
 const createOpen = ref(false);
 const creating = ref(false);
 const form = reactive({ delegate_id: null, scopes: ['requests', 'timeoff'], start_at: '', end_at: '', note: '' });
@@ -177,21 +197,33 @@ const navTabs = computed(() => [
 const statusOptions = [
   { label: 'Mọi trạng thái', value: 'all' },
   { label: 'Đang hiệu lực', value: 'active' },
+  { label: 'Chưa đến hạn', value: 'upcoming' },
   { label: 'Đã hết hạn', value: 'expired' },
-  { label: 'Đã hủy', value: 'cancelled' }
+  { label: 'Đã thu hồi', value: 'cancelled' }
 ];
 
-const scopeOptions = [
-  { label: 'Đề xuất & Tờ trình', value: 'requests' },
-  { label: 'Nghỉ phép & Công tác', value: 'timeoff' },
-  { label: 'Quy trình nghiệp vụ', value: 'workflow' }
+const DEFAULT_SCOPES = [
+  { label: 'Đề xuất – Phê duyệt', value: 'requests' },
+  { label: 'Nghỉ phép – Công tác', value: 'timeoff' },
+  { label: 'Quy trình', value: 'workflow' }
 ];
+
+const scopeOptions = computed(() => {
+  if (!metaScopes.value.length) return DEFAULT_SCOPES;
+  return metaScopes.value;
+});
+
+const SCOPE_LABELS = computed(() => {
+  const map = { requests: 'Đề xuất – Phê duyệt', timeoff: 'Nghỉ phép – Công tác', workflow: 'Quy trình' };
+  for (const s of scopeOptions.value) map[s.value] = s.label;
+  return map;
+});
 
 const columns = [
   { key: 'delegate_name', label: 'Người nhận / Người ủy quyền' },
   { key: 'scope_text', label: 'Phạm vi' },
   { key: 'span', label: 'Thời hạn' },
-  { key: 'status', label: 'Trạng thái' }
+  { key: 'state', label: 'Trạng thái' }
 ];
 
 const userOptions = computed(() => users.value.map((u) => ({ label: u.full_name || u.username, value: u.id })));
@@ -202,17 +234,23 @@ const filteredRows = computed(() => {
   const list = activeTab.value === 'current' ? currentRows.value : rows.value;
   const q = search.value.trim().toLowerCase();
   return list.filter((r) => {
-    if (statusFilter.value !== 'all' && r.status !== statusFilter.value) return false;
+    const st = r.state || r.status;
+    if (statusFilter.value !== 'all' && st !== statusFilter.value) return false;
     if (!q) return true;
     return JSON.stringify(r).toLowerCase().includes(q);
   });
 });
 
+function formatScopes(row) {
+  if (row?.scope_text) return row.scope_text;
+  const arr = Array.isArray(row?.scopes) ? row.scopes : [];
+  return arr.map((s) => SCOPE_LABELS.value[s] || s).join(', ') || '—';
+}
 function statusLabel(s) {
-  return ({ active: 'Đang hiệu lực', expired: 'Hết hạn', cancelled: 'Đã thu hồi' })[s] || s || '—';
+  return ({ active: 'Đang hiệu lực', upcoming: 'Chưa hiệu lực', expired: 'Hết hạn', cancelled: 'Đã thu hồi' })[s] || s || '—';
 }
 function statusTone(s) {
-  return ({ active: 'done', expired: 'todo', cancelled: 'cancelled' })[s] || 'todo';
+  return ({ active: 'done', upcoming: 'info', expired: 'todo', cancelled: 'cancelled' })[s] || 'todo';
 }
 function formatDate(s) {
   if (!s) return '—';
@@ -232,6 +270,12 @@ function loadSample() {
   currentRows.value = [...rows.value];
 }
 
+function normalizeCurrent(r) {
+  if (Array.isArray(r)) return r;
+  if (r?.given || r?.received) return [...(r.given || []), ...(r.received || [])];
+  return r?.delegations || r?.items || [];
+}
+
 async function loadTab() {
   loadError.value = '';
   loading.value = true;
@@ -243,7 +287,7 @@ async function loadTab() {
   try {
     if (activeTab.value === 'current') {
       const res = await api.get('/api/delegation/current');
-      currentRows.value = Array.isArray(res) ? res : (res?.delegations || res?.items || []);
+      currentRows.value = normalizeCurrent(res);
     } else {
       const res = await api.get('/api/delegation');
       rows.value = Array.isArray(res) ? res : (res?.delegations || res?.items || []);
@@ -260,13 +304,58 @@ async function loadAll() {
     loadSample();
     return;
   }
-  api.get('/api/delegation/current').then((r) => { currentRows.value = Array.isArray(r) ? r : (r?.delegations || r?.items || []); }).catch(() => {});
+  api.get('/api/delegation/meta').then((m) => {
+    if (Array.isArray(m?.scopes)) {
+      metaScopes.value = m.scopes.map((s) => (Array.isArray(s) ? { value: s[0], label: s[1] } : { value: s.code || s.value || s.key, label: s.label || s.name || s.value }));
+    } else if (m?.scopes && typeof m.scopes === 'object') {
+      metaScopes.value = Object.entries(m.scopes).map(([value, label]) => ({ value, label }));
+    }
+  }).catch(() => {});
+  api.get('/api/delegation/current').then((r) => { currentRows.value = normalizeCurrent(r); }).catch(() => {});
   await loadTab();
 }
 
-function openDetail(row) {
-  detail.value = row;
+async function openDetail(row) {
   drawerOpen.value = true;
+  if (auth.previewMode) {
+    detail.value = row;
+    return;
+  }
+  detailLoading.value = true;
+  try {
+    detail.value = await api.get(`/api/delegation/${row.id}`);
+  } catch {
+    detail.value = row;
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+function openCancelModal() {
+  cancelReason.value = '';
+  cancelModalOpen.value = true;
+}
+
+async function cancelDelegation() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    cancelModalOpen.value = false;
+    drawerOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã thu hồi ủy quyền.', 'ok');
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.post(`/api/delegation/${detail.value.id}/cancel`, cancelReason.value.trim() ? { reason: cancelReason.value.trim() } : {});
+    toast.push('Đã thu hồi ủy quyền', 'ok');
+    cancelModalOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không thu hồi được ủy quyền'), 'danger');
+  } finally {
+    acting.value = false;
+  }
 }
 
 async function openCreate() {
@@ -304,29 +393,9 @@ async function submitCreate() {
     form.note = '';
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được ủy quyền', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không tạo được ủy quyền'), 'danger');
   } finally {
     creating.value = false;
-  }
-}
-
-async function cancelDelegation() {
-  if (!detail.value?.id) return;
-  if (auth.previewMode) {
-    drawerOpen.value = false;
-    toast.push('Chế độ xem mẫu: đã thu hồi ủy quyền.', 'ok');
-    return;
-  }
-  acting.value = true;
-  try {
-    await api.post(`/api/delegation/${detail.value.id}/cancel`, {});
-    toast.push('Đã thu hồi ủy quyền', 'ok');
-    drawerOpen.value = false;
-    await loadAll();
-  } catch (e) {
-    toast.push(e?.message || 'Không thu hồi được ủy quyền', 'danger');
-  } finally {
-    acting.value = false;
   }
 }
 

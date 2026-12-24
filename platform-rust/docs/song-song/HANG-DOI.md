@@ -99,12 +99,13 @@
 >
 > | Ưu tiên | Trang (`web/src/views/*View.vue`) | Bám tính năng backend |
 > |---|---|---|
-> | 1 | NewsView | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
-> | 1 | WorkflowView | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
-> | 1 | AdminView | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
+> | 1 | NewsView ✅ | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
+> | 1 | WorkflowView ✅ | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
+> | 1 | AdminView ✅ | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
 > | 2 | booking, goals, requests, docs, meetings | lấp theo `DOI-CHIEU-TINH-NANG-BASE.md` rồi vét ≥90% |
 >
 > Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
+> - ✅ FE news, ✅ FE workflow, ✅ FE admin (16/12, nhánh `frontend/vue-ui`): đã dựng UI bám API native WAVE 8.2, build `.\build.ps1 ui` + `verify-ui.mjs` 30/30 routes sạch (`WATERMARK_CHECK_COUNT=0`, `CONSOLE_ERRORS: 0`, `RESPONSIVE_OVERFLOWS: 0`, `CONTRAST_ISSUES: 0`). **Nền ĐÃ GỘP vào `main` 24/12 (WAVE 8.6).** Tiếp theo Ưu tiên 2 (`booking`, `goals`, `requests`, `docs`, `meetings`).
 >
 > **WAVE 8.3 (18/12):** bám các module backend đang hoàn thiện (booking/esign/goals/requests/docs/chat/tables).
 > **MeetingsView** làm trước — backend meetings 8.3 đã GỘP vào `main`: dùng endpoint mới
@@ -889,6 +890,14 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
   - Rà soát & nối đúng hợp đồng API + cờ quyền `perm`/`can` từ backend cho 17 phân hệ live (`news` `body`/`pinned`/`can_edit`, `tasks` `perm.work/approve/manage`, `requests` `perm.act/edit/cancel`, `docs` `do_direct`/`return_back`, `drive` `folders`+`files`/`can_add`/`can.*`, `dashboard` bỏ số liệu giả lập cứng, `kpi` `meta.perms.manage` + tạo kỳ tháng, `hrm` `perm.sensitive`/`hr_sensitive`, `chat`, `timeoff`, `attendance`, `esign`, `automation`, `workflow`, `portal`, `onboarding`, `training`).
   - Đồng bộ `skeleton / empty / error + retry` trên cả 29 view; nâng độ tương phản Light/Dark (Light `h1=16.5`, `.faint=7.56`; Dark `h1=18.57`, `.faint=6.96`), thêm focus ring 2px + điều hướng bàn phím `Enter`/`Space` trên `DataTable`.
   - Build `.\build.ps1 ui` sạch (`DIST_LICENSE_HITS=0`), kiểm chứng trình duyệt đủ 30/30 route (29 module + `/login`) qua Light/Dark & `375/768/1024/1440` (`0` lỗi console, `0` watermark, `0` tràn ngang). Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`) — **chờ HCTH duyệt.**
+- [x] **Phase 2 (Bước 5 — nối API thật 6 module dormant + parity `requests`/`tasks` WAVE 5)** (theo `docs/song-song/HANG-DOI.md` WAVE 5 § LANE C):
+  - **6 module sắp bật native**: `meetings` (`/api/meetings/meta`, `kind` bắt buộc, `respond` gửi `{ response: 'accept'|'decline', note }`, `cancel` kèm `{ reason }`, đếm `counts.invites` & tab `invites`), `goals` (`/api/goals/meta`, gating `create_org`/`create_dept_ids`, gọi chi tiết `/api/goals/{id}`, check-in đúng `{ confidence, values, note }`), `assets` (`/api/assets/meta` + `perm.manage`, bắt buộc `category_id`, xác nhận/từ chối nhận bàn giao `/api/assets/moves/{mid}/confirm|reject`), `tables` (`/api/tables/meta` + `perms.create`, đọc `r.data` với khóa `c{id}`, thêm bản ghi mới gated bởi `perm.edit`), `booking` (`/api/booking/meta`, đọc đúng `detail.can` thay cho `detail.perm`, nhập lý do bắt buộc khi `reject`/`cancel`), `delegation` (`/api/delegation/meta`, gộp `{ given, received }` từ `/api/delegation/current`, chuẩn hóa `state`/`can_cancel`).
+  - **Parity `requests` & `tasks`**: `requests` (sửa tab/đếm `scope=follow` + tab `draft`, form động theo `fields`, hiển thị luồng duyệt `steps` + theo dõi, bắt buộc nhập `{ note }` khi `return`/`reject`), `tasks` (chọn `assignee_id` bắt buộc + `priority` khi tạo, lọc `status=review` ở tab Chờ duyệt, payload đúng `{ result }` khi `submit`, `{ quality, note }` khi `approve`, `{ note }` khi `return`/`cancel`, khớp `counts.team`).
+  - Build `.\build.ps1 ui` sạch (`WATERMARK_CHECK_CLEAN=0`), kiểm chứng trình duyệt đủ 30/30 route qua Light/Dark & `375/768/1024/1440` (`CONSOLE_ERRORS=0`, `LICENSE_WATERMARKS=0`, `RESPONSIVE_OVERFLOWS=0`, `CONTRAST_ISSUES=0`). Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`) — **chờ HCTH duyệt & Nền gộp.**
+- [x] **Phase 2 (Bước 6 — rà QA, bổ sung đủ tạo/sửa/xóa & xử lý 401/lỗi WAVE 6)** (theo `docs/song-song/HANG-DOI.md` WAVE 6 § Antigravity Step 6; **KHÔNG** đụng `admin` và 4 module PII `citizen`/`gpmb`/`payroll`/`ipm`):
+  - Chuẩn hóa xử lý `401` trong `web/src/api/client.js` (thông báo phiên hết hạn rõ ràng tiếng Việt + gọi `onUnauthorized()`).
+  - Bổ sung CRUD tạo/sửa/xóa & rà đúng endpoint `/api/<m>/*`: `meetings` (`PUT`/`DELETE /api/meetings/{id}` gated theo `perm.edit`/`perm.remove`), `booking` (`PUT /api/booking/bookings/{id}` theo `can.edit`, `POST`/`PUT`/`DELETE /api/booking/resources` theo `perms.manage`), `goals` (`PUT`/`DELETE /api/goals/{id}` theo `can_edit`), `assets` (`PUT`/`DELETE /api/assets/{id}` theo `perm.manage`), `tables` (`PUT`/`DELETE /api/tables/{id}` theo `perm.manage`, `PUT`/`DELETE /api/tables/{id}/records/{rid}` theo `perm.edit`), `delegation` (`GET /api/delegation/{id}` + modal nhập lý do thu hồi `/cancel`), `requests` (sửa `DELETE /api/requests/{id}/follow`, thêm `PUT`/`DELETE /api/requests/{id}` nháp/trả lại), `tasks` (`PUT`/`DELETE /api/tasks/{id}` theo `perm.manage`, đọc linh hoạt mảng/object).
+  - Build `.\build.ps1 ui` sạch (`WATERMARK_CHECK_CLEAN=0`), kiểm chứng trình duyệt 30/30 route qua Light/Dark & `375/768/1024/1440` (`CONSOLE_ERRORS=0`, `LICENSE_WATERMARKS=0`, `RESPONSIVE_OVERFLOWS=0`, `CONTRAST_ISSUES=0`). Push nhánh **`frontend/vue-ui`**.
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.

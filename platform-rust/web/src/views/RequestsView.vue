@@ -20,7 +20,7 @@
     <div class="stat-grid">
       <StatTile label="Đề xuất của tôi" :value="counts.mine ?? rows.length" icon="send" tone="accent" hint="Đang theo dõi" />
       <StatTile label="Cần tôi duyệt" :value="counts.todo ?? 0" icon="clock" tone="warn" hint="Đang chờ ý kiến" />
-      <StatTile label="Đang theo dõi" :value="counts.following ?? 0" icon="eye" tone="info" hint="Phối hợp xem" />
+      <StatTile label="Đang theo dõi" :value="counts.follow ?? counts.following ?? 0" icon="eye" tone="info" hint="Phối hợp xem" />
       <StatTile label="Loại đề xuất" :value="types.length" icon="list" tone="ok" hint="Biểu mẫu sẵn có" />
     </div>
 
@@ -74,43 +74,121 @@
       </template>
 
       <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
-      <div v-else-if="detail" class="kv-list">
-        <div class="kv"><span class="kv-k">Loại đề xuất</span><span class="kv-v">{{ detail.type_name || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Người đề xuất</span><span class="kv-v">{{ detail.requester_name || detail.user_name || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Ngày tạo</span><span class="kv-v mono">{{ formatDate(detail.created_at) }}</span></div>
-        <div v-if="detail.data?.note || detail.note || detail.summary" class="kv"><span class="kv-k">Nội dung</span><span class="kv-v">{{ detail.data?.note || detail.note || detail.summary }}</span></div>
+      <div v-else-if="detail">
+        <div class="kv-list">
+          <div class="kv"><span class="kv-k">Loại đề xuất</span><span class="kv-v">{{ detail.type_name || '—' }}</span></div>
+          <div class="kv"><span class="kv-k">Người đề xuất</span><span class="kv-v">{{ detail.requester_name || detail.user_name || '—' }}</span></div>
+          <div class="kv"><span class="kv-k">Ngày tạo</span><span class="kv-v mono">{{ formatDate(detail.submitted_at || detail.created_at) }}</span></div>
+          <template v-if="detailFields.length">
+            <div v-for="df in detailFields" :key="df.key" class="kv">
+              <span class="kv-k">{{ df.label }}</span>
+              <span class="kv-v">{{ df.value }}</span>
+            </div>
+          </template>
+          <div v-else-if="detail.data?.note || detail.note || detail.summary" class="kv">
+            <span class="kv-k">Nội dung</span>
+            <span class="kv-v">{{ detail.data?.note || detail.note || detail.summary }}</span>
+          </div>
+          <div v-if="detail.decided_note" class="kv"><span class="kv-k">Ý kiến xử lý</span><span class="kv-v">{{ detail.decided_note }}</span></div>
+        </div>
+
+        <div v-if="detail.steps?.length" style="margin-top: 18px">
+          <div class="sec-kicker">Luồng phê duyệt</div>
+          <div class="step-list">
+            <div v-for="st in detail.steps" :key="st.id || st.step_no" class="step-item">
+              <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+                <strong>Bước {{ st.step_no }}: {{ st.name }}</strong>
+                <StatusChip :tone="statusTone(st.status)">{{ stepStatusLabel(st.status) }}</StatusChip>
+              </div>
+              <div v-if="st.pending_names || st.approver_names" class="faint" style="margin-top: 4px">
+                {{ st.pending_names ? `Đang chờ: ${st.pending_names}` : st.approver_names }}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <template #footer>
         <template v-if="detail?.perm">
           <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="doAction('submit')">Gửi duyệt</BaseButton>
+          <BaseButton v-if="detail.perm.edit" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">Chỉnh sửa</BaseButton>
+          <BaseButton v-if="detail.perm.edit && detail.status === 'draft'" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa nháp</BaseButton>
           <BaseButton v-if="canDecide" variant="ok" size="sm" :loading="acting" @click="doAction('approve')">Phê duyệt</BaseButton>
-          <BaseButton v-if="canDecide" variant="warn" size="sm" :loading="acting" @click="doAction('return')">Trả lại</BaseButton>
-          <BaseButton v-if="canDecide" variant="danger" size="sm" :loading="acting" @click="doAction('reject')">Từ chối</BaseButton>
-          <BaseButton v-if="detail.perm.cancel" variant="ghost" size="sm" :loading="acting" @click="doAction('cancel')">Hủy phiếu</BaseButton>
-          <span v-if="!canSubmit && !canDecide && !detail.perm.cancel" class="faint">Chỉ xem theo phạm vi quyền</span>
+          <BaseButton v-if="canDecide" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('return')">Trả lại</BaseButton>
+          <BaseButton v-if="canDecide" variant="danger" size="sm" :loading="acting" @click="openActionPrompt('reject')">Từ chối</BaseButton>
+          <BaseButton v-if="detail.perm.cancel" variant="ghost" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy phiếu</BaseButton>
+          <BaseButton variant="secondary" size="sm" :loading="acting" @click="toggleFollow">
+            {{ detail.perm.following ? 'Bỏ theo dõi' : 'Theo dõi' }}
+          </BaseButton>
+          <span v-if="!canSubmit && !detail.perm.edit && !canDecide && !detail.perm.cancel" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
       </template>
     </DetailDrawer>
 
-    <BaseModal :open="createOpen" title="Tạo đề xuất mới" @close="createOpen = false">
-      <form id="req-create-form" @submit.prevent="submitCreate">
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa đề xuất nháp" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc muốn xóa đề xuất nháp <strong>{{ detail?.title }}</strong>?</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteRequest">Xóa nháp</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="actionModal.open" :title="actionModalTitle" width="440px" @close="actionModal.open = false">
+      <div class="field-group" style="margin-bottom: 0">
+        <label for="rq-act-note">{{ actionModalLabel }}</label>
+        <NInput v-model:value="actionModal.text" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Nhập nội dung ý kiến..." :input-props="{ id: 'rq-act-note' }" />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="actionModal.open = false">Đóng</BaseButton>
+        <BaseButton :variant="actionModal.act === 'reject' ? 'danger' : 'warn'" :loading="acting" @click="confirmActionPrompt">Xác nhận</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa đề xuất' : 'Tạo đề xuất mới'" @close="closeForm">
+      <form id="req-create-form" @submit.prevent="submitCreate(true)">
         <div class="field-group">
           <label for="rq-type">Loại đề xuất *</label>
-          <NSelect v-model:value="form.type_id" :options="types" label-field="name" value-field="id" placeholder="Chọn loại đề xuất" />
+          <NSelect v-model:value="form.type_id" :disabled="!!editingId" :options="types" label-field="name" value-field="id" placeholder="Chọn loại đề xuất" />
         </div>
         <div class="field-group">
           <label for="rq-title">Tiêu đề đề xuất *</label>
           <NInput v-model:value="form.title" placeholder="VD: Đề xuất cấp bổ sung văn phòng phẩm quý IV" :input-props="{ id: 'rq-title', required: true }" />
         </div>
-        <div class="field-group" style="margin-bottom: 0">
+        <template v-if="selectedTypeFields.length">
+          <div v-for="f in selectedTypeFields" :key="f.key" class="field-group">
+            <label :for="`rq-f-${f.key}`">{{ f.label || f.key }}<span v-if="f.required"> *</span></label>
+            <NSelect
+              v-if="f.type === 'select'"
+              :value="form.data[f.key] ?? null"
+              @update:value="(v) => { form.data[f.key] = v; }"
+              :options="(f.options || []).map((o) => ({ label: o, value: o }))"
+              :input-props="{ id: `rq-f-${f.key}` }"
+            />
+            <NInput
+              v-else-if="f.type === 'textarea'"
+              :value="form.data[f.key] ?? ''"
+              @update:value="(v) => { form.data[f.key] = v; }"
+              type="textarea"
+              :autosize="{ minRows: 2, maxRows: 4 }"
+              :input-props="{ id: `rq-f-${f.key}`, required: !!f.required }"
+            />
+            <NInput
+              v-else
+              :value="form.data[f.key] ?? ''"
+              @update:value="(v) => { form.data[f.key] = v; }"
+              :input-props="{ id: `rq-f-${f.key}`, type: f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text', required: !!f.required }"
+            />
+          </div>
+        </template>
+        <div v-else class="field-group" style="margin-bottom: 0">
           <label for="rq-note">Nội dung trình duyệt *</label>
           <NInput v-model:value="form.note" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Trình bày rõ lý do và căn cứ..." :input-props="{ id: 'rq-note', required: true }" />
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="req-create-form" :loading="creating">Gửi đề xuất</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton variant="secondary" :loading="creating" @click="submitCreate(false)">Lưu nháp</BaseButton>
+        <BaseButton type="submit" form="req-create-form" :loading="creating">{{ editingId ? 'Lưu & Gửi duyệt' : 'Gửi đề xuất' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -145,22 +223,58 @@ const loading = ref(false);
 const loadError = ref('');
 
 const rows = ref([]);
-const counts = ref({ mine: 0, todo: 0, following: 0 });
+const counts = ref({ mine: 0, todo: 0, draft: 0, follow: 0 });
 const types = ref([]);
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const confirmDeleteOpen = ref(false);
+const actionModal = reactive({ open: false, act: 'reject', text: '' });
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
-const form = reactive({ type_id: 1, title: '', note: '' });
+const form = reactive({ type_id: 1, title: '', note: '', data: {} });
 
 const navTabs = computed(() => [
-  { key: 'mine', label: 'Của tôi' },
+  { key: 'mine', label: 'Của tôi', count: counts.value.mine || null },
   { key: 'todo', label: 'Cần tôi duyệt', count: counts.value.todo || null },
-  { key: 'following', label: 'Theo dõi' },
+  { key: 'follow', label: 'Theo dõi', count: counts.value.follow || null },
+  { key: 'draft', label: 'Bản nháp', count: counts.value.draft || null },
   { key: 'all', label: 'Tất cả' }
 ]);
+
+const selectedType = computed(() => types.value.find((t) => t.id === form.type_id) || null);
+const selectedTypeFields = computed(() => {
+  const f = selectedType.value?.fields;
+  if (Array.isArray(f)) return f;
+  if (typeof f === 'string') {
+    try { const parsed = JSON.parse(f); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+  }
+  return [];
+});
+
+const detailFields = computed(() => {
+  if (!detail.value?.data || typeof detail.value.data !== 'object') return [];
+  const fArr = Array.isArray(detail.value.fields) ? detail.value.fields : [];
+  const labelMap = {};
+  for (const f of fArr) labelMap[f.key] = f.label || f.key;
+  return Object.entries(detail.value.data)
+    .filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => ({ key: k, label: labelMap[k] || k, value: Array.isArray(v) ? v.join(', ') : String(v) }));
+});
+
+const actionModalTitle = computed(() => ({
+  return: 'Trả lại đề xuất bổ sung',
+  reject: 'Từ chối đề xuất',
+  cancel: 'Hủy đề xuất'
+})[actionModal.act] || 'Xác nhận');
+
+const actionModalLabel = computed(() => ({
+  return: 'Nội dung cần bổ sung *',
+  reject: 'Lý do từ chối *',
+  cancel: 'Lý do hủy (tùy chọn)'
+})[actionModal.act] || 'Ghi chú');
 
 const statusOptions = [
   { label: 'Mọi trạng thái', value: 'all' },
@@ -197,6 +311,9 @@ const STATUS_MAP = {
 
 function statusLabel(s) { return (STATUS_MAP[s] && STATUS_MAP[s][0]) || s || '—'; }
 function statusTone(s) { return (STATUS_MAP[s] && STATUS_MAP[s][1]) || 'todo'; }
+function stepStatusLabel(s) {
+  return ({ pending: 'Đang chờ', approved: 'Đã duyệt', rejected: 'Từ chối', returned: 'Trả lại', waiting: 'Chờ lượt', cancelled: 'Đã hủy', skipped: 'Bỏ qua' })[s] || s || '—';
+}
 function formatDate(s) { if (!s) return '—'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
 function resetFilters() { search.value = ''; statusFilter.value = 'all'; }
 
@@ -204,7 +321,7 @@ const canSubmit = computed(() => !!(detail.value?.perm?.submit || (detail.value?
 const canDecide = computed(() => !!(detail.value?.perm?.approve || (detail.value?.perm?.act && detail.value?.status === 'pending')));
 
 function loadSample() {
-  counts.value = { mine: 2, todo: 1, following: 1 };
+  counts.value = { mine: 2, todo: 1, follow: 1, draft: 0 };
   types.value = [{ id: 1, name: 'Đề xuất mua sắm / cấp phát' }, { id: 2, name: 'Đề xuất thanh toán công tác phí' }];
   rows.value = [
     { id: 1, code: 'DX-2026-011', title: 'Đề xuất cấp vật tư văn phòng tháng 12 (mẫu)', type_name: 'Mua sắm / cấp phát', requester_name: 'Nhân sự mẫu A', created_at: '2026-12-11', status: 'pending', note: 'Phục vụ hồ sơ quyết toán cuối năm.', perm: { approve: true, return: true, reject: true } },
@@ -217,7 +334,8 @@ async function loadRequests() {
   loading.value = true;
   if (auth.previewMode) { loadSample(); loading.value = false; return; }
   try {
-    const res = await api.get(`/api/requests?scope=${activeTab.value}`);
+    const scope = activeTab.value === 'all' ? '' : `?scope=${activeTab.value}`;
+    const res = await api.get(`/api/requests${scope}`);
     rows.value = Array.isArray(res) ? res : (res?.requests || res?.items || []);
   } catch (e) {
     loadError.value = e?.message || 'Không tải được đề xuất';
@@ -232,8 +350,8 @@ async function loadAll() {
   const [cRes, tRes] = await Promise.allSettled([api.get('/api/requests/counts'), api.get('/api/requests/types')]);
   if (cRes.status === 'fulfilled' && cRes.value) counts.value = cRes.value;
   if (tRes.status === 'fulfilled' && tRes.value) {
-    types.value = tRes.value.types || tRes.value.items || [];
-    if (types.value.length) form.type_id = types.value[0].id;
+    types.value = Array.isArray(tRes.value) ? tRes.value : (tRes.value.types || tRes.value.items || []);
+    if (types.value.length && !types.value.some((t) => t.id === form.type_id)) form.type_id = types.value[0].id;
   }
   await loadRequests();
 }
@@ -252,15 +370,89 @@ async function openDetail(row) {
 }
 
 function openCreate() {
+  editingId.value = null;
+  form.title = '';
+  form.note = '';
+  form.data = {};
+  if (types.value.length && !types.value.some((t) => t.id === form.type_id)) form.type_id = types.value[0].id;
   createOpen.value = true;
 }
 
-async function doAction(act) {
+function openEdit(row) {
+  editingId.value = row.id;
+  form.type_id = row.type_id || form.type_id;
+  form.title = row.title || '';
+  form.note = row.data?.note || row.note || '';
+  form.data = row.data && typeof row.data === 'object' ? { ...row.data } : {};
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
+}
+
+function openActionPrompt(act) {
+  actionModal.act = act;
+  actionModal.text = '';
+  actionModal.open = true;
+}
+
+async function confirmActionPrompt() {
+  const txt = actionModal.text.trim();
+  if ((actionModal.act === 'return' || actionModal.act === 'reject') && !txt) {
+    toast.push('Vui lòng nhập nội dung lý do.', 'danger');
+    return;
+  }
+  await doAction(actionModal.act, { note: txt });
+  actionModal.open = false;
+}
+
+async function toggleFollow() {
+  if (!detail.value?.id || auth.previewMode) return;
+  const currentlyFollowing = !!detail.value.perm?.following;
+  acting.value = true;
+  try {
+    const res = currentlyFollowing
+      ? await api.del(`/api/requests/${detail.value.id}/follow`)
+      : await api.post(`/api/requests/${detail.value.id}/follow`, {});
+    detail.value.perm.following = res?.following != null ? !!res.following : !currentlyFollowing;
+    toast.push(detail.value.perm.following ? 'Đã bật theo dõi đề xuất' : 'Đã hủy theo dõi', 'ok');
+    loadAll();
+  } catch (e) {
+    toast.push(e?.message || 'Thao tác thất bại', 'danger');
+  } finally {
+    acting.value = false;
+  }
+}
+
+async function deleteRequest() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/requests/${detail.value.id}`);
+    toast.push('Đã xóa đề xuất nháp', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.message || 'Không xóa được đề xuất', 'danger');
+  } finally {
+    acting.value = false;
+  }
+}
+
+async function doAction(act, body = {}) {
   if (!detail.value) return;
   if (auth.previewMode) { toast.push('Chế độ xem mẫu: đã mô phỏng cập nhật.', 'ok'); drawerOpen.value = false; return; }
   acting.value = true;
   try {
-    await api.post(`/api/requests/${detail.value.id}/${act}`, {});
+    await api.post(`/api/requests/${detail.value.id}/${act}`, body);
     toast.push('Đã cập nhật đề xuất', 'ok');
     drawerOpen.value = false;
     await loadAll();
@@ -271,22 +463,34 @@ async function doAction(act) {
   }
 }
 
-async function submitCreate() {
-  if (auth.previewMode) { createOpen.value = false; toast.push('Chế độ xem mẫu: đã đóng.'); return; }
+async function submitCreate(andSubmit = true) {
+  if (auth.previewMode) { closeForm(); toast.push('Chế độ xem mẫu: đã đóng.'); return; }
   if (!form.title.trim()) return;
   creating.value = true;
   try {
-    const created = await api.post('/api/requests', { type_id: form.type_id, title: form.title, data: { note: form.note } });
-    if (created?.id) {
-      await api.post(`/api/requests/${created.id}/submit`, {});
+    const dataPayload = selectedTypeFields.value.length ? { ...form.data } : { note: form.note };
+    if (editingId.value) {
+      await api.put(`/api/requests/${editingId.value}`, {
+        title: form.title.trim(),
+        data: dataPayload,
+        submit: andSubmit
+      });
+      toast.push(andSubmit ? 'Đã cập nhật và gửi đề xuất' : 'Đã lưu nháp đề xuất', 'ok');
+      drawerOpen.value = false;
+    } else {
+      const created = await api.post('/api/requests', { type_id: form.type_id, title: form.title.trim(), data: dataPayload });
+      if (andSubmit && created?.id) {
+        await api.post(`/api/requests/${created.id}/submit`, {});
+      }
+      toast.push(andSubmit ? 'Đã gửi đề xuất' : 'Đã lưu bản nháp đề xuất', 'ok');
     }
-    toast.push('Đã gửi đề xuất', 'ok');
-    createOpen.value = false;
+    closeForm();
     form.title = '';
     form.note = '';
+    form.data = {};
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được đề xuất', 'danger');
+    toast.push(e?.message || 'Không lưu được đề xuất', 'danger');
   } finally {
     creating.value = false;
   }
@@ -305,6 +509,9 @@ onMounted(loadAll);
 .kv { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .kv-k { width: 126px; flex-shrink: 0; color: var(--ink-faint); font-weight: 500; }
 .kv-v { flex: 1; color: var(--ink); }
+.sec-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); margin-bottom: 10px; }
+.step-list { display: flex; flex-direction: column; gap: 8px; }
+.step-item { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
 @media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } .filter-sel { width: 100%; } }
 </style>

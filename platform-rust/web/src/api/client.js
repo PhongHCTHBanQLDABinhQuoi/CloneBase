@@ -39,7 +39,9 @@ export async function request(method, url, body) {
     if (res.status === 401 && onUnauthorized) {
       onUnauthorized();
     }
-    const msg = (data && (data.error || data.message)) || `Lỗi máy chủ (${res.status})`;
+    const msg = res.status === 401
+      ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'
+      : ((data && (data.error || data.message)) || `Lỗi máy chủ (${res.status})`);
     throw new ApiError(res.status, msg, data);
   }
 

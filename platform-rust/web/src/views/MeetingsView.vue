@@ -19,8 +19,8 @@
 
     <div class="stat-grid">
       <StatTile label="Tổng cuộc họp" :value="meetings.length" icon="video" tone="accent" hint="Trong danh sách" />
-      <StatTile label="Tuần này" :value="counts.week ?? weekMeetings.length" icon="calendar" tone="info" hint="Theo lịch tuần" />
-      <StatTile label="Chờ xác nhận" :value="counts.pending ?? pendingCount" icon="clock" tone="warn" hint="Phản hồi tham dự" />
+      <StatTile label="Tuần này" :value="weekMeetings.length" icon="calendar" tone="info" hint="Theo lịch tuần" />
+      <StatTile label="Chờ xác nhận" :value="counts.invites ?? pendingCount" icon="clock" tone="warn" hint="Phản hồi tham dự" />
       <StatTile label="Phòng họp" :value="rooms.length" icon="building" tone="ok" hint="Tài nguyên sẵn sàng" />
     </div>
 
@@ -102,24 +102,53 @@
 
       <template #footer>
         <template v-if="detail && activeTab !== 'rooms'">
-          <BaseButton v-if="detail.perm?.respond || detail.can_respond" variant="ok" size="sm" :loading="acting" @click="respondMeeting('accepted')">
+          <BaseButton v-if="detail.perm?.respond || detail.can_respond" variant="ok" size="sm" :loading="acting" @click="respondMeeting('accept')">
             <AppIcon name="check" :size="15" />
             <span>Xác nhận tham dự</span>
           </BaseButton>
-          <BaseButton v-if="detail.perm?.respond || detail.can_respond" variant="secondary" size="sm" :loading="acting" @click="respondMeeting('declined')">
+          <BaseButton v-if="detail.perm?.respond || detail.can_respond" variant="secondary" size="sm" :loading="acting" @click="openActionPrompt('decline')">
             Báo bận
           </BaseButton>
-          <BaseButton v-if="detail.perm?.cancel" variant="danger" size="sm" :loading="acting" @click="cancelMeeting">Hủy cuộc họp</BaseButton>
-          <span v-if="!detail.perm?.respond && !detail.can_respond && !detail.perm?.cancel" class="faint">Thao tác hiển thị theo quyền từ máy chủ</span>
+          <BaseButton v-if="detail.perm?.edit && detail.status === 'scheduled'" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">
+            Chỉnh sửa
+          </BaseButton>
+          <BaseButton v-if="detail.perm?.cancel" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy cuộc họp</BaseButton>
+          <BaseButton v-if="detail.perm?.remove" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa</BaseButton>
+          <span v-if="!detail.perm?.respond && !detail.can_respond && !detail.perm?.edit && !detail.perm?.cancel && !detail.perm?.remove" class="faint">Thao tác hiển thị theo quyền từ máy chủ</span>
         </template>
       </template>
     </DetailDrawer>
 
-    <BaseModal :open="createOpen" title="Tạo cuộc họp mới" @close="createOpen = false">
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa cuộc họp" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc chắn muốn xóa cuộc họp <strong>{{ detail?.title }}</strong>? Hành động này không thể hoàn tác.</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteMeeting">Xóa cuộc họp</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="actionModal.open" :title="actionModal.act === 'cancel' ? 'Hủy cuộc họp' : 'Báo không tham dự'" width="440px" @close="actionModal.open = false">
+      <div class="field-group" style="margin-bottom: 0">
+        <label for="mt-act-reason">{{ actionModal.act === 'cancel' ? 'Lý do hủy cuộc họp *' : 'Lý do không tham dự *' }}</label>
+        <NInput v-model:value="actionModal.text" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Nhập lý do chi tiết..." :input-props="{ id: 'mt-act-reason' }" />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="actionModal.open = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="confirmActionPrompt">Xác nhận</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa cuộc họp' : 'Tạo cuộc họp mới'" @close="closeForm">
       <form id="mt-create-form" @submit.prevent="submitCreate">
-        <div class="field-group">
-          <label for="mt-title">Chủ đề cuộc họp *</label>
-          <NInput v-model:value="form.title" placeholder="VD: Họp giao ban tiến độ tuần" :input-props="{ id: 'mt-title', required: true }" />
+        <div class="field-row">
+          <div class="field-group">
+            <label for="mt-title">Chủ đề cuộc họp *</label>
+            <NInput v-model:value="form.title" placeholder="VD: Họp giao ban tiến độ tuần" :input-props="{ id: 'mt-title', required: true }" />
+          </div>
+          <div class="field-group">
+            <label for="mt-kind">Loại cuộc họp *</label>
+            <NSelect v-model:value="form.kind" :options="kindOptions" :input-props="{ id: 'mt-kind' }" />
+          </div>
         </div>
         <div class="field-row">
           <div class="field-group">
@@ -151,8 +180,8 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="mt-create-form" :loading="creating">Tạo cuộc họp</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="mt-create-form" :loading="creating">{{ editingId ? 'Lưu thay đổi' : 'Tạo cuộc họp' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -188,23 +217,44 @@ const loadError = ref('');
 
 const meetings = ref([]);
 const weekMeetings = ref([]);
+const inviteMeetings = ref([]);
 const rooms = ref([]);
 const counts = ref({});
+const meta = ref({ kinds: {}, perms: {} });
 
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
 const acting = ref(false);
+const confirmDeleteOpen = ref(false);
+const actionModal = reactive({ open: false, act: 'decline', text: '' });
 
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
-const form = reactive({ title: '', date: '', start_time: '08:30', end_time: '10:00', room_id: null, location: '', agenda: '' });
+const form = reactive({ title: '', kind: 'topic', date: '', start_time: '08:30', end_time: '10:00', room_id: null, location: '', agenda: '' });
 
 const navTabs = computed(() => [
   { key: 'list', label: 'Danh sách cuộc họp', count: meetings.value.length || null },
+  { key: 'invites', label: 'Chờ xác nhận', count: counts.value.invites || null },
   { key: 'week', label: 'Lịch tuần', count: weekMeetings.value.length || null },
   { key: 'rooms', label: 'Phòng họp' }
 ]);
+
+const DEFAULT_KINDS = {
+  weekly_briefing: 'Giao ban tuần',
+  topic: 'Họp chuyên đề',
+  dept: 'Họp phòng',
+  external: 'Làm việc với đơn vị ngoài',
+  citizen: 'Tiếp công dân',
+  flag_ceremony: 'Lễ chào cờ đầu tuần',
+  business_trip: 'Công tác ngoài cơ quan'
+};
+
+const kindOptions = computed(() => {
+  const src = (meta.value?.kinds && Object.keys(meta.value.kinds).length) ? meta.value.kinds : DEFAULT_KINDS;
+  return Object.entries(src).map(([value, label]) => ({ value, label }));
+});
 
 const statusOptions = [
   { label: 'Mọi trạng thái', value: 'all' },
@@ -231,7 +281,9 @@ const pendingCount = computed(() => meetings.value.filter((m) => m.my_status ===
 const roomOptions = computed(() => rooms.value.map((r) => ({ label: `${r.name}${r.capacity ? ` (${r.capacity} chỗ)` : ''}`, value: r.id })));
 
 const filteredRows = computed(() => {
-  const list = activeTab.value === 'week' ? weekMeetings.value : (activeTab.value === 'rooms' ? rooms.value : meetings.value);
+  const list = activeTab.value === 'week'
+    ? weekMeetings.value
+    : (activeTab.value === 'rooms' ? rooms.value : (activeTab.value === 'invites' ? inviteMeetings.value : meetings.value));
   const q = search.value.trim().toLowerCase();
   return list.filter((r) => {
     if (activeTab.value !== 'rooms' && statusFilter.value !== 'all' && r.status !== statusFilter.value) return false;
@@ -258,7 +310,7 @@ function resetFilters() {
 }
 
 function loadSample() {
-  counts.value = { week: 1, pending: 1 };
+  counts.value = { mine: 1, invites: 1, created: 0 };
   rooms.value = [{ id: 1, name: 'Phòng họp lớn tầng 2', capacity: 24, location: 'Trụ sở chính' }];
   meetings.value = [
     {
@@ -270,9 +322,10 @@ function loadSample() {
       end_at: '2026-12-15 10:00',
       status: 'scheduled',
       agenda: 'Kiểm điểm tiến độ các gói thầu xây lắp.',
-      perm: { respond: true, cancel: false }
+      perm: { respond: true, edit: true, cancel: true, remove: false }
     }
   ];
+  inviteMeetings.value = [...meetings.value];
   weekMeetings.value = [...meetings.value];
 }
 
@@ -287,7 +340,10 @@ async function loadTab() {
   try {
     if (activeTab.value === 'week') {
       const res = await api.get('/api/meetings/week');
-      weekMeetings.value = Array.isArray(res) ? res : (res?.meetings || res?.items || []);
+      weekMeetings.value = Array.isArray(res) ? res : (res?.items || res?.meetings || []);
+    } else if (activeTab.value === 'invites') {
+      const res = await api.get('/api/meetings?scope=invites');
+      inviteMeetings.value = Array.isArray(res) ? res : (res?.meetings || res?.items || []);
     } else if (activeTab.value === 'rooms') {
       const res = await api.get('/api/meetings/rooms');
       rooms.value = Array.isArray(res) ? res : (res?.rooms || res?.items || []);
@@ -307,6 +363,7 @@ async function loadAll() {
     loadSample();
     return;
   }
+  api.get('/api/meetings/meta').then((m) => { if (m) meta.value = m; }).catch(() => {});
   api.get('/api/meetings/counts').then((c) => { if (c) counts.value = c; }).catch(() => {});
   api.get('/api/meetings/rooms').then((r) => { rooms.value = Array.isArray(r) ? r : (r?.rooms || r?.items || []); }).catch(() => {});
   await loadTab();
@@ -329,39 +386,114 @@ async function openDetail(row) {
 }
 
 function openCreate() {
+  editingId.value = null;
+  form.title = '';
+  form.kind = 'topic';
+  form.date = '';
+  form.start_time = '08:30';
+  form.end_time = '10:00';
+  form.room_id = null;
+  form.location = '';
+  form.agenda = '';
   createOpen.value = true;
+}
+
+function openEdit(row) {
+  editingId.value = row.id;
+  form.title = row.title || '';
+  form.kind = row.kind || 'topic';
+  form.date = row.start_at ? String(row.start_at).slice(0, 10) : '';
+  form.start_time = row.start_at && String(row.start_at).length >= 16 ? String(row.start_at).slice(11, 16) : '08:30';
+  form.end_time = row.end_at && String(row.end_at).length >= 16 ? String(row.end_at).slice(11, 16) : '10:00';
+  form.room_id = row.room_id ?? null;
+  form.location = row.location || '';
+  form.agenda = row.agenda || '';
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
 }
 
 async function submitCreate() {
   if (auth.previewMode) {
-    createOpen.value = false;
+    closeForm();
     toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
     return;
   }
-  if (!form.title.trim() || !form.date) return;
+  if (!form.title.trim() || !form.date || !form.kind) return;
   creating.value = true;
   try {
-    await api.post('/api/meetings', {
+    const payload = {
       title: form.title.trim(),
+      kind: form.kind,
       start_at: `${form.date} ${form.start_time || '08:30'}:00`,
       end_at: `${form.date} ${form.end_time || '10:00'}:00`,
-      room_id: form.room_id || undefined,
+      room_id: form.room_id || null,
       location: form.location || undefined,
       agenda: form.agenda || undefined
-    });
-    toast.push('Đã tạo cuộc họp mới', 'ok');
-    createOpen.value = false;
-    form.title = '';
-    form.agenda = '';
+    };
+    if (editingId.value) {
+      await api.put(`/api/meetings/${editingId.value}`, payload);
+      toast.push('Đã cập nhật cuộc họp', 'ok');
+      drawerOpen.value = false;
+    } else {
+      await api.post('/api/meetings', payload);
+      toast.push('Đã tạo cuộc họp mới', 'ok');
+    }
+    closeForm();
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không tạo được cuộc họp', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không lưu được cuộc họp'), 'danger');
   } finally {
     creating.value = false;
   }
 }
 
-async function respondMeeting(status) {
+async function deleteMeeting() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã mô phỏng xóa.', 'ok');
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/meetings/${detail.value.id}`);
+    toast.push('Đã xóa cuộc họp', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không xóa được cuộc họp'), 'danger');
+  } finally {
+    acting.value = false;
+  }
+}
+
+function openActionPrompt(act) {
+  actionModal.act = act;
+  actionModal.text = '';
+  actionModal.open = true;
+}
+
+async function confirmActionPrompt() {
+  const txt = actionModal.text.trim();
+  if (!txt) {
+    toast.push('Vui lòng nhập lý do thực hiện.', 'danger');
+    return;
+  }
+  if (actionModal.act === 'cancel') {
+    await cancelMeeting(txt);
+  } else {
+    await respondMeeting('decline', txt);
+  }
+  actionModal.open = false;
+}
+
+async function respondMeeting(response, note) {
   if (!detail.value?.id) return;
   if (auth.previewMode) {
     drawerOpen.value = false;
@@ -370,7 +502,7 @@ async function respondMeeting(status) {
   }
   acting.value = true;
   try {
-    await api.post(`/api/meetings/${detail.value.id}/respond`, { status });
+    await api.post(`/api/meetings/${detail.value.id}/respond`, { response, note: note || undefined });
     toast.push('Đã ghi nhận phản hồi tham dự', 'ok');
     drawerOpen.value = false;
     await loadAll();
@@ -381,11 +513,11 @@ async function respondMeeting(status) {
   }
 }
 
-async function cancelMeeting() {
+async function cancelMeeting(reason) {
   if (!detail.value?.id || auth.previewMode) return;
   acting.value = true;
   try {
-    await api.post(`/api/meetings/${detail.value.id}/cancel`, {});
+    await api.post(`/api/meetings/${detail.value.id}/cancel`, { reason });
     toast.push('Đã hủy cuộc họp', 'ok');
     drawerOpen.value = false;
     await loadAll();

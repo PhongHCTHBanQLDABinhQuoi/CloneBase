@@ -10,7 +10,7 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="createOpen = true">
+        <BaseButton v-if="canManage" @click="openCreate">
           <AppIcon name="plus" :size="16" />
           <span>Khai báo tài sản</span>
         </BaseButton>
@@ -46,7 +46,7 @@
       <template #action>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
           <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
-          <BaseButton size="sm" @click="createOpen = true">Khai báo tài sản</BaseButton>
+          <BaseButton v-if="canManage" size="sm" @click="openCreate">Khai báo tài sản</BaseButton>
         </div>
       </template>
     </EmptyState>
@@ -80,18 +80,41 @@
 
       <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
       <div v-else-if="detail" class="kv-list">
+        <div v-if="detail.kind_label" class="kv"><span class="kv-k">Phân loại</span><span class="kv-v">{{ detail.kind_label }}</span></div>
         <div v-if="detail.category_name" class="kv"><span class="kv-k">Nhóm tài sản</span><span class="kv-v">{{ detail.category_name }}</span></div>
-        <div v-if="detail.holder_name" class="kv"><span class="kv-k">Người / Phòng giữ</span><span class="kv-v">{{ detail.holder_name }}</span></div>
+        <div v-if="detail.holder_name" class="kv"><span class="kv-k">Người giữ</span><span class="kv-v">{{ detail.holder_name }}</span></div>
+        <div v-if="detail.department_name" class="kv"><span class="kv-k">Đơn vị</span><span class="kv-v">{{ detail.department_name }}</span></div>
         <div v-if="detail.location_name" class="kv"><span class="kv-k">Vị trí đặt</span><span class="kv-v">{{ detail.location_name }}</span></div>
+        <div v-if="detail.original_cost != null" class="kv"><span class="kv-k">Nguyên giá</span><span class="kv-v tabular">{{ formatMoney(detail.original_cost) }}</span></div>
+        <div v-if="detail.remaining != null" class="kv"><span class="kv-k">Giá trị còn lại</span><span class="kv-v tabular">{{ formatMoney(detail.remaining) }}</span></div>
+        <div v-if="detail.pending_move?.code" class="kv"><span class="kv-k">Phiếu chờ nhận</span><span class="kv-v mono">{{ detail.pending_move.code }}</span></div>
         <div v-if="detail.note || detail.description" class="kv"><span class="kv-k">Ghi chú</span><span class="kv-v">{{ detail.note || detail.description }}</span></div>
       </div>
 
       <template #footer>
-        <span class="faint">Quản lý biến động tài sản theo phân quyền từ máy chủ</span>
+        <template v-if="detail && activeTab !== 'moves' && activeTab !== 'audits'">
+          <BaseButton v-if="detail.perm?.confirm && detail.pending_move?.id" variant="ok" size="sm" :loading="acting" @click="confirmPendingMove('confirm')">
+            <AppIcon name="check" :size="15" />
+            <span>Xác nhận nhận</span>
+          </BaseButton>
+          <BaseButton v-if="detail.perm?.confirm && detail.pending_move?.id" variant="danger" size="sm" :loading="acting" @click="confirmPendingMove('reject')">Từ chối nhận</BaseButton>
+          <BaseButton v-if="detail.perm?.manage" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">Chỉnh sửa</BaseButton>
+          <BaseButton v-if="detail.perm?.manage" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa</BaseButton>
+          <span v-if="!detail.perm?.confirm && !detail.perm?.manage" class="faint">Quản lý biến động tài sản theo phân quyền từ máy chủ</span>
+        </template>
+        <span v-else class="faint">Quản lý biến động tài sản theo phân quyền từ máy chủ</span>
       </template>
     </DetailDrawer>
 
-    <BaseModal :open="createOpen" title="Khai báo tài sản mới" @close="createOpen = false">
+    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa tài sản" width="420px" @close="confirmDeleteOpen = false">
+      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc muốn xóa tài sản <strong>{{ detail?.name }}</strong>? Chỉ xóa được tài sản chưa phát sinh biến động/khấu hao.</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
+        <BaseButton variant="danger" :loading="acting" @click="deleteAsset">Xóa tài sản</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa thông tin tài sản' : 'Khai báo tài sản mới'" @close="closeForm">
       <form id="ast-create-form" @submit.prevent="submitCreate">
         <div class="field-group">
           <label for="as-name">Tên tài sản / Thiết bị *</label>
@@ -99,12 +122,12 @@
         </div>
         <div class="field-row">
           <div class="field-group">
-            <label for="as-code">Mã kiểm kê</label>
-            <NInput v-model:value="form.code" placeholder="VD: TS-2026-001" :input-props="{ id: 'as-code' }" />
+            <label for="as-cat">Nhóm tài sản *</label>
+            <NSelect v-model:value="form.category_id" :options="catOptions" placeholder="Chọn nhóm..." :input-props="{ id: 'as-cat' }" />
           </div>
           <div class="field-group">
-            <label for="as-cat">Nhóm tài sản</label>
-            <NSelect v-model:value="form.category_id" clearable :options="catOptions" placeholder="Chọn nhóm..." :input-props="{ id: 'as-cat' }" />
+            <label for="as-code">Mã kiểm kê</label>
+            <NInput v-model:value="form.code" placeholder="Để trống nếu cấp tự động" :input-props="{ id: 'as-code' }" />
           </div>
         </div>
         <div class="field-group" style="margin-bottom: 0">
@@ -113,8 +136,8 @@
         </div>
       </form>
       <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="ast-create-form" :loading="creating">Lưu tài sản</BaseButton>
+        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
+        <BaseButton type="submit" form="ast-create-form" :loading="creating">{{ editingId ? 'Lưu thay đổi' : 'Lưu tài sản' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -153,13 +176,19 @@ const myAssets = ref([]);
 const moves = ref([]);
 const audits = ref([]);
 const categories = ref([]);
+const metaPerm = ref({});
 
 const drawerOpen = ref(false);
 const detailLoading = ref(false);
 const detail = ref(null);
+const acting = ref(false);
+const confirmDeleteOpen = ref(false);
 const createOpen = ref(false);
+const editingId = ref(null);
 const creating = ref(false);
 const form = reactive({ name: '', code: '', category_id: null, note: '' });
+
+const canManage = computed(() => !!(auth.previewMode || metaPerm.value?.manage));
 
 const navTabs = computed(() => [
   { key: 'all', label: 'Tất cả tài sản', count: assets.value.length || null },
@@ -203,10 +232,14 @@ const filteredRows = computed(() => {
 });
 
 function statusLabel(s) {
-  return ({ in_use: 'Đang dùng', active: 'Đang dùng', in_stock: 'Lưu kho', maintenance: 'Bảo trì', disposed: 'Thanh lý', completed: 'Hoàn tất', pending: 'Chờ xác nhận' })[s] || s || 'Đang dùng';
+  return ({ in_use: 'Đang dùng', unused: 'Chưa sử dụng', active: 'Đang dùng', in_stock: 'Lưu kho', broken: 'Hỏng', repairing: 'Đang sửa chữa', maintenance: 'Bảo trì', pending_disposal: 'Chờ thanh lý', disposed: 'Đã thanh lý', lost: 'Mất', completed: 'Hoàn tất', done: 'Hoàn tất', pending: 'Chờ xác nhận', in_progress: 'Đang thực hiện', cancelled: 'Đã hủy' })[s] || s || 'Đang dùng';
 }
 function statusTone(s) {
-  return ({ in_use: 'done', active: 'done', completed: 'done', in_stock: 'info', maintenance: 'warn', pending: 'review', disposed: 'cancelled' })[s] || 'done';
+  return ({ in_use: 'done', active: 'done', completed: 'done', done: 'done', in_stock: 'info', unused: 'info', maintenance: 'warn', repairing: 'warn', broken: 'danger', pending: 'review', in_progress: 'review', pending_disposal: 'warn', disposed: 'cancelled', lost: 'danger', cancelled: 'cancelled' })[s] || 'done';
+}
+function formatMoney(v) {
+  if (v == null || v === '') return '—';
+  return `${Number(v).toLocaleString('vi-VN')} đ`;
 }
 function resetFilters() {
   search.value = '';
@@ -214,12 +247,13 @@ function resetFilters() {
 }
 
 function loadSample() {
+  metaPerm.value = { manage: true, report: true };
   categories.value = [{ id: 1, name: 'Thiết bị CNTT' }];
   assets.value = [
-    { id: 1, code: 'TS-0012', name: 'Máy in laser đa năng phòng HC-TH (mẫu)', category_name: 'Thiết bị CNTT', holder_name: 'Phòng HC-TH', location_name: 'Tầng 1', status: 'in_use' }
+    { id: 1, code: 'TS-0012', name: 'Máy in laser đa năng phòng HC-TH (mẫu)', category_id: 1, category_name: 'Thiết bị CNTT', holder_name: 'Phòng HC-TH', location_name: 'Tầng 1', status: 'in_use', perm: { manage: true } }
   ];
   myAssets.value = [
-    { id: 2, code: 'TS-0045', name: 'Máy tính xách tay công vụ (mẫu)', category_name: 'Thiết bị CNTT', holder_name: 'Chế độ xem mẫu', location_name: 'Cá nhân', status: 'in_use' }
+    { id: 2, code: 'TS-0045', name: 'Máy tính xách tay công vụ (mẫu)', category_id: 1, category_name: 'Thiết bị CNTT', holder_name: 'Chế độ xem mẫu', location_name: 'Cá nhân', status: 'in_use', perm: { manage: true } }
   ];
   moves.value = [];
   audits.value = [];
@@ -236,16 +270,16 @@ async function loadTab() {
   try {
     if (activeTab.value === 'mine') {
       const res = await api.get('/api/assets/mine');
-      myAssets.value = Array.isArray(res) ? res : (res?.assets || res?.items || []);
+      myAssets.value = Array.isArray(res) ? res : (res?.items || res?.assets || []);
     } else if (activeTab.value === 'moves') {
       const res = await api.get('/api/assets/moves');
-      moves.value = Array.isArray(res) ? res : (res?.moves || res?.items || []);
+      moves.value = Array.isArray(res) ? res : (res?.items || res?.moves || []);
     } else if (activeTab.value === 'audits') {
       const res = await api.get('/api/assets/audits');
-      audits.value = Array.isArray(res) ? res : (res?.audits || res?.items || []);
+      audits.value = Array.isArray(res) ? res : (res?.items || res?.audits || []);
     } else {
       const res = await api.get('/api/assets');
-      assets.value = Array.isArray(res) ? res : (res?.assets || res?.items || []);
+      assets.value = Array.isArray(res) ? res : (res?.items || res?.assets || []);
     }
   } catch (e) {
     loadError.value = e?.message || 'Không tải được dữ liệu tài sản';
@@ -259,8 +293,52 @@ async function loadAll() {
     loadSample();
     return;
   }
-  api.get('/api/assets/categories').then((c) => { categories.value = Array.isArray(c) ? c : (c?.categories || c?.items || []); }).catch(() => {});
+  api.get('/api/assets/meta').then((m) => { if (m?.perm) metaPerm.value = m.perm; }).catch(() => {});
+  api.get('/api/assets/categories').then((c) => {
+    categories.value = Array.isArray(c) ? c : (c?.categories || c?.items || []);
+    if (!form.category_id && categories.value.length) form.category_id = categories.value[0].id;
+  }).catch(() => {});
+  api.get('/api/assets/mine').then((r) => { myAssets.value = Array.isArray(r) ? r : (r?.items || r?.assets || []); }).catch(() => {});
   await loadTab();
+}
+
+function openCreate() {
+  editingId.value = null;
+  form.name = '';
+  form.code = '';
+  form.note = '';
+  form.category_id = categories.value[0]?.id || null;
+  createOpen.value = true;
+}
+
+function openEdit(row) {
+  editingId.value = row.id;
+  form.name = row.name || '';
+  form.code = row.code || '';
+  form.category_id = row.category_id ?? (categories.value[0]?.id || null);
+  form.note = row.note || row.description || '';
+  createOpen.value = true;
+}
+
+function closeForm() {
+  createOpen.value = false;
+  editingId.value = null;
+}
+
+async function confirmPendingMove(action) {
+  const mid = detail.value?.pending_move?.id;
+  if (!mid || auth.previewMode) return;
+  acting.value = true;
+  try {
+    await api.post(`/api/assets/moves/${mid}/${action}`, {});
+    toast.push(action === 'confirm' ? 'Đã xác nhận nhận tài sản' : 'Đã từ chối bàn giao', 'ok');
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.message || 'Thao tác thất bại', 'danger');
+  } finally {
+    acting.value = false;
+  }
 }
 
 async function openDetail(row) {
@@ -281,29 +359,58 @@ async function openDetail(row) {
 
 async function submitCreate() {
   if (auth.previewMode) {
-    createOpen.value = false;
+    closeForm();
     toast.push('Chế độ xem mẫu: đã đóng.', 'ok');
     return;
   }
-  if (!form.name.trim()) return;
+  if (!form.name.trim() || !form.category_id) {
+    toast.push('Vui lòng nhập tên tài sản và chọn nhóm tài sản.', 'danger');
+    return;
+  }
   creating.value = true;
   try {
-    await api.post('/api/assets', {
+    const payload = {
       name: form.name.trim(),
       code: form.code || undefined,
-      category_id: form.category_id || undefined,
+      category_id: form.category_id,
       note: form.note || undefined
-    });
-    toast.push('Đã khai báo tài sản mới', 'ok');
-    createOpen.value = false;
-    form.name = '';
-    form.code = '';
-    form.note = '';
+    };
+    if (editingId.value) {
+      await api.put(`/api/assets/${editingId.value}`, payload);
+      toast.push('Đã cập nhật thông tin tài sản', 'ok');
+      drawerOpen.value = false;
+    } else {
+      await api.post('/api/assets', payload);
+      toast.push('Đã khai báo tài sản mới', 'ok');
+    }
+    closeForm();
     await loadAll();
   } catch (e) {
-    toast.push(e?.message || 'Không khai báo được tài sản', 'danger');
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không lưu được tài sản'), 'danger');
   } finally {
     creating.value = false;
+  }
+}
+
+async function deleteAsset() {
+  if (!detail.value?.id) return;
+  if (auth.previewMode) {
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    toast.push('Chế độ xem mẫu: đã mô phỏng xóa.', 'ok');
+    return;
+  }
+  acting.value = true;
+  try {
+    await api.del(`/api/assets/${detail.value.id}`);
+    toast.push('Đã xóa tài sản', 'ok');
+    confirmDeleteOpen.value = false;
+    drawerOpen.value = false;
+    await loadAll();
+  } catch (e) {
+    toast.push(e?.status === 401 ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.' : (e?.message || 'Không xóa được tài sản'), 'danger');
+  } finally {
+    acting.value = false;
   }
 }
 
