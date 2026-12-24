@@ -10,6 +10,10 @@ const AttendanceView = () => import('@/views/AttendanceView.vue');
 const NewsView = () => import('@/views/NewsView.vue');
 const TasksView = () => import('@/views/TasksView.vue');
 const RequestsView = () => import('@/views/RequestsView.vue');
+const RequestDetailView = () => import('@/views/requests/RequestDetailView.vue');
+const RequestTypesView = () => import('@/views/requests/RequestTypesView.vue');
+const RequestTypeEditorView = () => import('@/views/requests/RequestTypeEditorView.vue');
+const RequestReportView = () => import('@/views/requests/RequestReportView.vue');
 const DocsView = () => import('@/views/DocsView.vue');
 const ChatView = () => import('@/views/ChatView.vue');
 const HrmView = () => import('@/views/HrmView.vue');
@@ -85,6 +89,30 @@ const routes = [
     name: 'requests',
     component: RequestsView,
     meta: { title: 'Đề xuất', subtitle: 'Lập tờ trình theo mẫu & phê duyệt nhiều cấp', icon: 'send' }
+  },
+  {
+    path: '/requests/types',
+    name: 'requests-types',
+    component: RequestTypesView,
+    meta: { title: 'Loại đề xuất', subtitle: 'Quản lý danh mục, biểu mẫu, luồng duyệt & nhãn', icon: 'send' }
+  },
+  {
+    path: '/requests/types/:id',
+    name: 'requests-type-editor',
+    component: RequestTypeEditorView,
+    meta: { title: 'Thiết kế loại đề xuất', subtitle: 'Cấu hình biểu mẫu và luồng phê duyệt', icon: 'send' }
+  },
+  {
+    path: '/requests/report',
+    name: 'requests-report',
+    component: RequestReportView,
+    meta: { title: 'Thống kê đề xuất', subtitle: 'Tổng hợp số lượng và tuân thủ SLA', icon: 'chart' }
+  },
+  {
+    path: '/requests/:id(\\d+)',
+    name: 'requests-detail',
+    component: RequestDetailView,
+    meta: { title: 'Chi tiết đề xuất', subtitle: 'Xem nội dung, luồng duyệt và xử lý phiếu', icon: 'send' }
   },
   {
     path: '/docs',

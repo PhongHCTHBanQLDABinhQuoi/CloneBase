@@ -1,517 +1,507 @@
 <template>
-  <div>
-    <PageHeader
-      title="Đề xuất &amp; Tờ trình"
-      subtitle="Lập đề xuất theo biểu mẫu chuẩn, trình duyệt nhiều cấp và theo dõi tiến độ xử lý"
-      badge="requests"
-    >
+  <AppShell>
+    <PageHeader title="Đề xuất – Tờ trình" subtitle="Lập tờ trình theo biểu mẫu và phê duyệt nhiều cấp">
       <template #actions>
-        <BaseButton variant="secondary" size="sm" :loading="loading" @click="loadAll">
-          <AppIcon name="refresh" :size="15" />
-          <span>Tải lại</span>
-        </BaseButton>
-        <BaseButton @click="openCreate">
-          <AppIcon name="plus" :size="16" />
+        <RouterLink to="/requests/report">
+          <BaseButton variant="secondary">
+            <AppIcon name="chart" :size="14" />
+            <span>Thống kê</span>
+          </BaseButton>
+        </RouterLink>
+        <RouterLink to="/requests/types">
+          <BaseButton variant="secondary">Loại đề xuất</BaseButton>
+        </RouterLink>
+        <BaseButton variant="primary" @click="pickerOpen = true">
+          <AppIcon name="plus" :size="15" />
           <span>Tạo đề xuất</span>
         </BaseButton>
       </template>
     </PageHeader>
 
-    <div class="stat-grid">
-      <StatTile label="Đề xuất của tôi" :value="counts.mine ?? rows.length" icon="send" tone="accent" hint="Đang theo dõi" />
-      <StatTile label="Cần tôi duyệt" :value="counts.todo ?? 0" icon="clock" tone="warn" hint="Đang chờ ý kiến" />
-      <StatTile label="Đang theo dõi" :value="counts.follow ?? counts.following ?? 0" icon="eye" tone="info" hint="Phối hợp xem" />
-      <StatTile label="Loại đề xuất" :value="types.length" icon="list" tone="ok" hint="Biểu mẫu sẵn có" />
+    <!-- 9 scoped tabs -->
+    <div class="rq-tabs" role="tablist">
+      <button
+        v-for="t in visibleTabs"
+        :key="t.key"
+        type="button"
+        role="tab"
+        :aria-selected="activeScope === t.key"
+        :class="['rq-tab', { active: activeScope === t.key }]"
+        @click="switchScope(t.key)"
+      >
+        <span>{{ t.label }}</span>
+        <span v-if="counts[t.key]" class="rq-cnt tabular">{{ counts[t.key] }}</span>
+      </button>
     </div>
 
-    <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục đề xuất" />
-
-    <FilterBar v-model="search" placeholder="Tìm theo mã phiếu, tiêu đề, người gửi...">
-      <NSelect v-model:value="statusFilter" :options="statusOptions" aria-label="Lọc trạng thái" class="filter-sel" />
+    <!-- Filters -->
+    <FilterBar v-model="q" placeholder="Tìm mã, bộ đếm, tiêu đề, nội dung..." @update:model-value="debouncedLoad">
+      <NSelect
+        v-model:value="filters.category"
+        :options="categoryOptions"
+        clearable
+        placeholder="Danh mục"
+        style="width: 160px"
+        @update:value="onCategoryChange"
+      />
+      <NSelect
+        v-model:value="filters.type_id"
+        :options="typeOptions"
+        clearable
+        filterable
+        placeholder="Loại đề xuất"
+        style="width: 190px"
+        @update:value="applyFilters"
+      />
+      <NSelect
+        v-model:value="filters.status"
+        :options="statusOptions"
+        clearable
+        placeholder="Trạng thái"
+        style="width: 160px"
+        @update:value="applyFilters"
+      />
+      <NSelect
+        v-if="labelOptions.length"
+        v-model:value="filters.label_id"
+        :options="labelOptions"
+        clearable
+        placeholder="Nhãn"
+        style="width: 140px"
+        @update:value="applyFilters"
+      />
+      <NDatePicker
+        v-model:formatted-value="filters.from"
+        type="date"
+        value-format="yyyy-MM-dd"
+        format="dd/MM/yyyy"
+        clearable
+        placeholder="Từ ngày"
+        style="width: 135px"
+        @update:formatted-value="applyFilters"
+      />
+      <NDatePicker
+        v-model:formatted-value="filters.to"
+        type="date"
+        value-format="yyyy-MM-dd"
+        format="dd/MM/yyyy"
+        clearable
+        placeholder="Đến ngày"
+        style="width: 135px"
+        @update:formatted-value="applyFilters"
+      />
+      <NCheckbox v-model:checked="filters.urgent" @update:checked="applyFilters">Khẩn</NCheckbox>
+      <BaseButton variant="ghost" size="sm" title="Xuất Excel" @click="doExportList">
+        <AppIcon name="fileSpreadsheet" :size="14" />
+        <span>Excel</span>
+      </BaseButton>
+      <BaseButton variant="ghost" size="sm" title="Xuất Excel theo nhóm trạng thái" @click="doExportGroup">
+        <span>Excel nhóm</span>
+      </BaseButton>
     </FilterBar>
 
-    <div v-if="loadError" class="error-banner" role="alert">
-      <span><strong>Không tải được danh sách đề xuất:</strong> {{ loadError }}</span>
-      <BaseButton variant="secondary" size="sm" @click="loadRequests">Thử lại</BaseButton>
+    <!-- Bulk approve bar -->
+    <div v-if="canBulk && selectedIds.length > 0" class="rq-bulk-bar">
+      <span>Đã chọn <b>{{ selectedIds.length }}</b> đề xuất</span>
+      <BaseButton variant="primary" size="sm" @click="bulkModal = true">Duyệt hàng loạt</BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="selectedIds = []">Bỏ chọn</BaseButton>
     </div>
 
-    <SkeletonBlock v-else-if="loading" :count="4" :height="60" />
-
-    <EmptyState
-      v-else-if="!filteredRows.length"
+    <StateView
+      :state="viewState"
       icon="send"
-      :title="search || statusFilter !== 'all' ? 'Không có đề xuất khớp bộ lọc' : 'Chưa có đề xuất nào'"
-      description="Tạo đề xuất mới từ danh mục biểu mẫu chuẩn của cơ quan."
+      :title="emptyTitle"
+      :message="errorMsg"
+      @retry="loadList"
     >
       <template #action>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
-          <BaseButton v-if="search || statusFilter !== 'all'" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
-          <BaseButton size="sm" @click="openCreate">Tạo đề xuất</BaseButton>
-        </div>
-      </template>
-    </EmptyState>
-
-    <DataTable v-else :columns="columns" :rows="filteredRows" :selected-key="detail?.id ?? null" @row-click="openDetail">
-      <template #cell-title="{ row }">
-        <div class="cell-primary">{{ row.title }}</div>
-        <div class="faint cell-sub">{{ row.code || `#${row.id}` }} · {{ row.type_name || 'Đề xuất' }}</div>
-      </template>
-      <template #cell-created_at="{ value }"><span class="mono">{{ formatDate(value) }}</span></template>
-      <template #cell-status="{ value }">
-        <StatusChip :tone="statusTone(value)">{{ statusLabel(value) }}</StatusChip>
-      </template>
-    </DataTable>
-
-    <DetailDrawer :open="drawerOpen" :title="detail?.title || 'Chi tiết đề xuất'" @close="drawerOpen = false">
-      <template #header>
-        <div>
-          <h3 style="font-size: 17px; font-weight: 700; margin: 0">{{ detail?.title || 'Chi tiết đề xuất' }}</h3>
-          <div v-if="detail" style="display: flex; align-items: center; gap: 8px; margin-top: 6px">
-            <span class="mono">{{ detail.code || `#${detail.id}` }}</span>
-            <StatusChip :tone="statusTone(detail.status)">{{ statusLabel(detail.status) }}</StatusChip>
-          </div>
-        </div>
+        <BaseButton variant="primary" @click="pickerOpen = true">
+          <AppIcon name="plus" :size="14" />
+          <span>Tạo đề xuất mới</span>
+        </BaseButton>
       </template>
 
-      <SkeletonBlock v-if="detailLoading" :count="3" :height="48" />
-      <div v-else-if="detail">
-        <div class="kv-list">
-          <div class="kv"><span class="kv-k">Loại đề xuất</span><span class="kv-v">{{ detail.type_name || '—' }}</span></div>
-          <div class="kv"><span class="kv-k">Người đề xuất</span><span class="kv-v">{{ detail.requester_name || detail.user_name || '—' }}</span></div>
-          <div class="kv"><span class="kv-k">Ngày tạo</span><span class="kv-v mono">{{ formatDate(detail.submitted_at || detail.created_at) }}</span></div>
-          <template v-if="detailFields.length">
-            <div v-for="df in detailFields" :key="df.key" class="kv">
-              <span class="kv-k">{{ df.label }}</span>
-              <span class="kv-v">{{ df.value }}</span>
+      <DataTable
+        :columns="columns"
+        :rows="rows"
+        :checkable="canBulk"
+        v-model:checked-keys="selectedIds"
+        :row-selectable="(r) => Boolean(r.can_act)"
+        :scroll-x="960"
+        @row-click="(r) => router.push(`/requests/${r.id}`)"
+      >
+        <template #cell-starred="{ row }">
+          <button
+            type="button"
+            class="star-btn"
+            :aria-label="row.starred ? 'Bỏ đánh dấu sao' : 'Đánh dấu sao'"
+            @click.stop="toggleStar(row)"
+          >
+            <AppIcon name="star" :size="15" :style="row.starred ? 'color: #d97706; fill: #fbbf24' : ''" />
+          </button>
+        </template>
+        <template #cell-title="{ row }">
+          <div class="rq-title-cell">
+            <div class="rq-t-row">
+              <StatusChip v-if="row.urgent" tone="danger">Khẩn</StatusChip>
+              <b class="rq-t-txt">{{ row.title }}</b>
             </div>
-          </template>
-          <div v-else-if="detail.data?.note || detail.note || detail.summary" class="kv">
-            <span class="kv-k">Nội dung</span>
-            <span class="kv-v">{{ detail.data?.note || detail.note || detail.summary }}</span>
-          </div>
-          <div v-if="detail.decided_note" class="kv"><span class="kv-k">Ý kiến xử lý</span><span class="kv-v">{{ detail.decided_note }}</span></div>
-        </div>
-
-        <div v-if="detail.steps?.length" style="margin-top: 18px">
-          <div class="sec-kicker">Luồng phê duyệt</div>
-          <div class="step-list">
-            <div v-for="st in detail.steps" :key="st.id || st.step_no" class="step-item">
-              <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
-                <strong>Bước {{ st.step_no }}: {{ st.name }}</strong>
-                <StatusChip :tone="statusTone(st.status)">{{ stepStatusLabel(st.status) }}</StatusChip>
-              </div>
-              <div v-if="st.pending_names || st.approver_names" class="faint" style="margin-top: 4px">
-                {{ st.pending_names ? `Đang chờ: ${st.pending_names}` : st.approver_names }}
-              </div>
+            <div class="rq-meta-row faint">
+              <span v-if="row.code" class="mono">{{ row.code }}</span>
+              <span v-if="row.counter_label" class="mono">{{ row.counter_label }}</span>
+              <span>{{ row.type_name }}</span>
+              <span v-if="row.comment_count">{{ row.comment_count }} bình luận</span>
+            </div>
+            <div v-if="row.on_behalf_ids?.length" class="rq-behalf">
+              Duyệt thay {{ row.on_behalf_ids.map((id) => dir.userName(id)).join(', ') }} (ủy quyền)
             </div>
           </div>
-        </div>
-      </div>
-
-      <template #footer>
-        <template v-if="detail?.perm">
-          <BaseButton v-if="canSubmit" variant="accent" size="sm" :loading="acting" @click="doAction('submit')">Gửi duyệt</BaseButton>
-          <BaseButton v-if="detail.perm.edit" variant="secondary" size="sm" :loading="acting" @click="openEdit(detail)">Chỉnh sửa</BaseButton>
-          <BaseButton v-if="detail.perm.edit && detail.status === 'draft'" variant="danger" size="sm" :loading="acting" @click="confirmDeleteOpen = true">Xóa nháp</BaseButton>
-          <BaseButton v-if="canDecide" variant="ok" size="sm" :loading="acting" @click="doAction('approve')">Phê duyệt</BaseButton>
-          <BaseButton v-if="canDecide" variant="warn" size="sm" :loading="acting" @click="openActionPrompt('return')">Trả lại</BaseButton>
-          <BaseButton v-if="canDecide" variant="danger" size="sm" :loading="acting" @click="openActionPrompt('reject')">Từ chối</BaseButton>
-          <BaseButton v-if="detail.perm.cancel" variant="ghost" size="sm" :loading="acting" @click="openActionPrompt('cancel')">Hủy phiếu</BaseButton>
-          <BaseButton variant="secondary" size="sm" :loading="acting" @click="toggleFollow">
-            {{ detail.perm.following ? 'Bỏ theo dõi' : 'Theo dõi' }}
-          </BaseButton>
-          <span v-if="!canSubmit && !detail.perm.edit && !canDecide && !detail.perm.cancel" class="faint">Chỉ xem theo phạm vi quyền</span>
         </template>
-      </template>
-    </DetailDrawer>
-
-    <BaseModal :open="confirmDeleteOpen" title="Xác nhận xóa đề xuất nháp" width="420px" @close="confirmDeleteOpen = false">
-      <p style="margin: 0; color: var(--ink-soft)">Bạn có chắc muốn xóa đề xuất nháp <strong>{{ detail?.title }}</strong>?</p>
-      <template #footer>
-        <BaseButton variant="ghost" @click="confirmDeleteOpen = false">Đóng</BaseButton>
-        <BaseButton variant="danger" :loading="acting" @click="deleteRequest">Xóa nháp</BaseButton>
-      </template>
-    </BaseModal>
-
-    <BaseModal :open="actionModal.open" :title="actionModalTitle" width="440px" @close="actionModal.open = false">
-      <div class="field-group" style="margin-bottom: 0">
-        <label for="rq-act-note">{{ actionModalLabel }}</label>
-        <NInput v-model:value="actionModal.text" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Nhập nội dung ý kiến..." :input-props="{ id: 'rq-act-note' }" />
-      </div>
-      <template #footer>
-        <BaseButton variant="ghost" @click="actionModal.open = false">Đóng</BaseButton>
-        <BaseButton :variant="actionModal.act === 'reject' ? 'danger' : 'warn'" :loading="acting" @click="confirmActionPrompt">Xác nhận</BaseButton>
-      </template>
-    </BaseModal>
-
-    <BaseModal :open="createOpen" :title="editingId ? 'Chỉnh sửa đề xuất' : 'Tạo đề xuất mới'" @close="closeForm">
-      <form id="req-create-form" @submit.prevent="submitCreate(true)">
-        <div class="field-group">
-          <label for="rq-type">Loại đề xuất *</label>
-          <NSelect v-model:value="form.type_id" :disabled="!!editingId" :options="types" label-field="name" value-field="id" placeholder="Chọn loại đề xuất" />
-        </div>
-        <div class="field-group">
-          <label for="rq-title">Tiêu đề đề xuất *</label>
-          <NInput v-model:value="form.title" placeholder="VD: Đề xuất cấp bổ sung văn phòng phẩm quý IV" :input-props="{ id: 'rq-title', required: true }" />
-        </div>
-        <template v-if="selectedTypeFields.length">
-          <div v-for="f in selectedTypeFields" :key="f.key" class="field-group">
-            <label :for="`rq-f-${f.key}`">{{ f.label || f.key }}<span v-if="f.required"> *</span></label>
-            <NSelect
-              v-if="f.type === 'select'"
-              :value="form.data[f.key] ?? null"
-              @update:value="(v) => { form.data[f.key] = v; }"
-              :options="(f.options || []).map((o) => ({ label: o, value: o }))"
-              :input-props="{ id: `rq-f-${f.key}` }"
-            />
-            <NInput
-              v-else-if="f.type === 'textarea'"
-              :value="form.data[f.key] ?? ''"
-              @update:value="(v) => { form.data[f.key] = v; }"
-              type="textarea"
-              :autosize="{ minRows: 2, maxRows: 4 }"
-              :input-props="{ id: `rq-f-${f.key}`, required: !!f.required }"
-            />
-            <NInput
-              v-else
-              :value="form.data[f.key] ?? ''"
-              @update:value="(v) => { form.data[f.key] = v; }"
-              :input-props="{ id: `rq-f-${f.key}`, type: f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text', required: !!f.required }"
-            />
+        <template #cell-requester="{ row }">
+          <div>{{ row.requester_name || dir.userName(row.requester_id) }}</div>
+          <div class="faint">{{ row.department_name || '' }}</div>
+        </template>
+        <template #cell-step="{ row }">
+          <div v-if="row.step_total">
+            <span class="tabular bold">{{ row.step_no || 0 }}/{{ row.step_total }}</span>
+            <span v-if="row.step_name" class="faint"> · {{ row.step_name }}</span>
+          </div>
+          <div v-if="row.current_approver_ids?.length" class="faint">
+            {{ row.current_approver_ids.map((id) => dir.userName(id)).join(', ') }}
+          </div>
+          <div v-if="row.step_due_at" :class="['faint', { 'rq-overdue': row.overdue }]">
+            Hạn {{ fmtDate(row.step_due_at) }}
           </div>
         </template>
-        <div v-else class="field-group" style="margin-bottom: 0">
-          <label for="rq-note">Nội dung trình duyệt *</label>
-          <NInput v-model:value="form.note" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Trình bày rõ lý do và căn cứ..." :input-props="{ id: 'rq-note', required: true }" />
+        <template #cell-submitted_at="{ row }">
+          <div>{{ fmtDate(row.submitted_at || row.created_at) }}</div>
+          <div v-if="row.step_activated_at && row.status === 'pending'" class="faint">Chờ {{ relTime(row.step_activated_at) }}</div>
+        </template>
+        <template #cell-status="{ row }">
+          <div class="rq-st-cell">
+            <StatusChip :tone="statusMeta(REQUEST_STATUS, row.status).tone">
+              {{ statusMeta(REQUEST_STATUS, row.status).label }}
+            </StatusChip>
+            <StatusChip v-if="row.overdue" tone="danger">Quá hạn</StatusChip>
+          </div>
+        </template>
+      </DataTable>
+    </StateView>
+
+    <!-- Picker + Form modals -->
+    <RequestTypePickerModal :open="pickerOpen" @close="pickerOpen = false" @select="onPickType" />
+    <RequestFormModal
+      :open="formOpen"
+      :request-type="selectedType"
+      @close="formOpen = false"
+      @saved="(id) => { formOpen = false; router.push(`/requests/${id}`); }"
+    />
+
+    <!-- Bulk approve modal -->
+    <BaseModal :open="bulkModal" title="Duyệt hàng loạt" width="520px" @close="closeBulk">
+      <div v-if="!bulkResult">
+        <p class="faint" style="margin-top: 0">Phê duyệt <b>{{ selectedIds.length }}</b> đề xuất đã chọn với cùng một ý kiến:</p>
+        <NInput v-model:value="bulkNote" type="textarea" :rows="3" placeholder="Ý kiến chung (không bắt buộc)..." />
+      </div>
+      <div v-else class="rq-bulk-res">
+        <div class="bold" style="margin-bottom: 8px">
+          Đạt: {{ bulkResult.approved || 0 }} · Không thực hiện: {{ bulkResult.failed || 0 }}
         </div>
-      </form>
+        <div v-for="r in bulkResult.results || []" :key="r.id" class="rq-bres-row">
+          <StatusChip :tone="r.ok ? 'done' : 'danger'">{{ r.ok ? 'Đạt' : 'Lỗi' }}</StatusChip>
+          <span style="flex: 1">{{ r.code }} · {{ r.title }}<span v-if="r.error" class="rq-overdue"> — {{ r.error }}</span></span>
+        </div>
+      </div>
       <template #footer>
-        <BaseButton variant="ghost" @click="closeForm">Hủy</BaseButton>
-        <BaseButton variant="secondary" :loading="creating" @click="submitCreate(false)">Lưu nháp</BaseButton>
-        <BaseButton type="submit" form="req-create-form" :loading="creating">{{ editingId ? 'Lưu & Gửi duyệt' : 'Gửi đề xuất' }}</BaseButton>
+        <BaseButton variant="ghost" @click="closeBulk">Đóng</BaseButton>
+        <BaseButton v-if="!bulkResult" variant="primary" :loading="bulkSaving" @click="submitBulk">Xác nhận duyệt</BaseButton>
       </template>
     </BaseModal>
-  </div>
+  </AppShell>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { NInput, NSelect } from 'naive-ui';
-import { api } from '@/api/client';
+import { RouterLink, useRouter } from 'vue-router';
+import { NCheckbox, NDatePicker, NInput, NSelect } from 'naive-ui';
+import { requestsApi } from '@/api/requests';
 import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
-import AppIcon from '@/components/ui/AppIcon.vue';
+import { useUrlQuery } from '@/composables/useUrlQuery';
+import { useAbort } from '@/composables/useAbort';
+import { fmtDate, relTime } from '@/utils/format';
+import { statusMeta } from '@/utils/status';
+import { REQUEST_STATUS } from './requests/requestsShared';
+import AppShell from '@/components/layout/AppShell.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
-import DataTable from '@/components/ui/DataTable.vue';
-import DetailDrawer from '@/components/ui/DetailDrawer.vue';
-import EmptyState from '@/components/ui/EmptyState.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
-import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
-import StatTile from '@/components/ui/StatTile.vue';
+import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
-import SubNav from '@/components/ui/SubNav.vue';
+import StateView from '@/components/shared/StateView.vue';
+import RequestTypePickerModal from './requests/RequestTypePickerModal.vue';
+import RequestFormModal from './requests/RequestFormModal.vue';
 
+const router = useRouter();
 const auth = useAuthStore();
+const dir = useDirectoryStore();
 const toast = useToastStore();
+const { setQuery, getParam } = useUrlQuery();
+const { createController } = useAbort();
 
-const activeTab = ref('mine');
-const search = ref('');
-const statusFilter = ref('all');
-const loading = ref(false);
-const loadError = ref('');
-
+const meta = ref(null);
+const counts = ref({});
+const allTypes = ref([]);
+const allLabels = ref([]);
 const rows = ref([]);
-const counts = ref({ mine: 0, todo: 0, draft: 0, follow: 0 });
-const types = ref([]);
-const drawerOpen = ref(false);
-const detailLoading = ref(false);
-const detail = ref(null);
-const acting = ref(false);
-const confirmDeleteOpen = ref(false);
-const actionModal = reactive({ open: false, act: 'reject', text: '' });
-const createOpen = ref(false);
-const editingId = ref(null);
-const creating = ref(false);
-const form = reactive({ type_id: 1, title: '', note: '', data: {} });
+const loading = ref(true);
+const errorMsg = ref('');
+const errStatus = ref(0);
 
-const navTabs = computed(() => [
-  { key: 'mine', label: 'Của tôi', count: counts.value.mine || null },
-  { key: 'todo', label: 'Cần tôi duyệt', count: counts.value.todo || null },
-  { key: 'follow', label: 'Theo dõi', count: counts.value.follow || null },
-  { key: 'draft', label: 'Bản nháp', count: counts.value.draft || null },
-  { key: 'all', label: 'Tất cả' }
-]);
-
-const selectedType = computed(() => types.value.find((t) => t.id === form.type_id) || null);
-const selectedTypeFields = computed(() => {
-  const f = selectedType.value?.fields;
-  if (Array.isArray(f)) return f;
-  if (typeof f === 'string') {
-    try { const parsed = JSON.parse(f); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
-  }
-  return [];
+const activeScope = ref(getParam('scope', ''));
+const q = ref(getParam('q', ''));
+const filters = reactive({
+  category: getParam('category', '') || null,
+  type_id: getParam('type_id', '') ? Number(getParam('type_id')) : null,
+  status: getParam('status', '') || null,
+  label_id: getParam('label_id', '') ? Number(getParam('label_id')) : null,
+  from: getParam('from', '') || null,
+  to: getParam('to', '') || null,
+  urgent: getParam('urgent', '') === '1'
 });
 
-const detailFields = computed(() => {
-  if (!detail.value?.data || typeof detail.value.data !== 'object') return [];
-  const fArr = Array.isArray(detail.value.fields) ? detail.value.fields : [];
-  const labelMap = {};
-  for (const f of fArr) labelMap[f.key] = f.label || f.key;
-  return Object.entries(detail.value.data)
-    .filter(([, v]) => v !== null && v !== undefined && v !== '')
-    .map(([k, v]) => ({ key: k, label: labelMap[k] || k, value: Array.isArray(v) ? v.join(', ') : String(v) }));
+const pickerOpen = ref(false);
+const formOpen = ref(false);
+const selectedType = ref(null);
+
+const selectedIds = ref([]);
+const bulkModal = ref(false);
+const bulkNote = ref('');
+const bulkSaving = ref(false);
+const bulkResult = ref(null);
+let searchTimer = null;
+
+const managesAnyDept = computed(() => dir.managedDeptIds(auth.user?.id).length > 0);
+const canBulk = computed(() => activeScope.value === 'todo' || activeScope.value === 'overdue');
+
+const visibleTabs = computed(() => {
+  const list = [
+    { key: 'todo', label: 'Cần tôi duyệt' },
+    { key: 'overdue', label: 'Quá hạn' },
+    { key: 'mine', label: 'Tôi tạo' },
+    { key: 'follow', label: 'Tôi theo dõi' },
+    { key: 'done', label: 'Tôi đã xử lý' },
+    { key: 'starred', label: 'Đã đánh dấu' },
+    { key: 'draft', label: 'Nháp' }
+  ];
+  if (managesAnyDept.value) list.push({ key: 'dept', label: 'Phòng tôi' });
+  if (meta.value?.canViewAll) list.push({ key: 'all', label: 'Tất cả' });
+  return list;
 });
 
-const actionModalTitle = computed(() => ({
-  return: 'Trả lại đề xuất bổ sung',
-  reject: 'Từ chối đề xuất',
-  cancel: 'Hủy đề xuất'
-})[actionModal.act] || 'Xác nhận');
-
-const actionModalLabel = computed(() => ({
-  return: 'Nội dung cần bổ sung *',
-  reject: 'Lý do từ chối *',
-  cancel: 'Lý do hủy (tùy chọn)'
-})[actionModal.act] || 'Ghi chú');
-
+const categoryOptions = computed(() => {
+  const cats = new Set(allTypes.value.map((t) => (t.group_name || '').trim() || 'Khác'));
+  return Array.from(cats).map((c) => ({ value: c, label: c }));
+});
+const typeOptions = computed(() =>
+  allTypes.value
+    .filter((t) => !filters.category || ((t.group_name || '').trim() || 'Khác') === filters.category)
+    .map((t) => ({ value: t.id, label: t.name }))
+);
+const labelOptions = computed(() => allLabels.value.map((l) => ({ value: l.id, label: l.name })));
 const statusOptions = [
-  { label: 'Mọi trạng thái', value: 'all' },
-  { label: 'Nháp', value: 'draft' },
-  { label: 'Chờ duyệt', value: 'pending' },
-  { label: 'Đã duyệt', value: 'approved' },
-  { label: 'Từ chối', value: 'rejected' }
+  { value: 'open', label: 'Đang xử lý' },
+  ...Object.entries(REQUEST_STATUS).map(([value, m]) => ({ value, label: m.label }))
 ];
 
 const columns = [
-  { key: 'title', label: 'Đề xuất / Loại phiếu' },
-  { key: 'requester_name', label: 'Người lập' },
-  { key: 'created_at', label: 'Ngày lập' },
-  { key: 'status', label: 'Trạng thái' }
+  { key: 'starred', label: '', width: 38, sortable: false },
+  { key: 'title', label: 'Đề xuất', minWidth: 260 },
+  { key: 'requester', label: 'Người đề xuất', width: 170 },
+  { key: 'step', label: 'Bước hiện tại', width: 190, sortable: false },
+  { key: 'submitted_at', label: 'Ngày gửi', width: 120 },
+  { key: 'status', label: 'Trạng thái', width: 140 }
 ];
 
-const filteredRows = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  return rows.value.filter((r) => {
-    if (statusFilter.value !== 'all' && r.status !== statusFilter.value) return false;
-    if (!q) return true;
-    return `${r.code || ''} ${r.title || ''} ${r.requester_name || ''}`.toLowerCase().includes(q);
-  });
+const viewState = computed(() => {
+  if (loading.value) return 'loading';
+  if (errStatus.value === 403) return 'forbidden';
+  if (errorMsg.value) return 'error';
+  if (!rows.value.length) return 'empty';
+  return 'ready';
 });
 
-const STATUS_MAP = {
-  draft: ['Nháp', 'todo'],
-  pending: ['Chờ duyệt', 'review'],
-  approved: ['Đã duyệt', 'done'],
-  rejected: ['Từ chối', 'danger'],
-  returned: ['Trả lại', 'review'],
-  cancelled: ['Đã hủy', 'cancelled']
-};
+const emptyTitle = computed(() => ({
+  todo: 'Không có đề xuất nào chờ bạn duyệt',
+  overdue: 'Không có đề xuất quá hạn',
+  draft: 'Chưa có đề xuất nháp nào',
+  starred: 'Chưa có đề xuất nào được đánh dấu sao'
+}[activeScope.value] || 'Chưa có đề xuất nào phù hợp'));
 
-function statusLabel(s) { return (STATUS_MAP[s] && STATUS_MAP[s][0]) || s || '—'; }
-function statusTone(s) { return (STATUS_MAP[s] && STATUS_MAP[s][1]) || 'todo'; }
-function stepStatusLabel(s) {
-  return ({ pending: 'Đang chờ', approved: 'Đã duyệt', rejected: 'Từ chối', returned: 'Trả lại', waiting: 'Chờ lượt', cancelled: 'Đã hủy', skipped: 'Bỏ qua' })[s] || s || '—';
-}
-function formatDate(s) { if (!s) return '—'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
-function resetFilters() { search.value = ''; statusFilter.value = 'all'; }
-
-const canSubmit = computed(() => !!(detail.value?.perm?.submit || (detail.value?.perm?.edit && ['draft', 'returned'].includes(detail.value?.status))));
-const canDecide = computed(() => !!(detail.value?.perm?.approve || (detail.value?.perm?.act && detail.value?.status === 'pending')));
-
-function loadSample() {
-  counts.value = { mine: 2, todo: 1, follow: 1, draft: 0 };
-  types.value = [{ id: 1, name: 'Đề xuất mua sắm / cấp phát' }, { id: 2, name: 'Đề xuất thanh toán công tác phí' }];
-  rows.value = [
-    { id: 1, code: 'DX-2026-011', title: 'Đề xuất cấp vật tư văn phòng tháng 12 (mẫu)', type_name: 'Mua sắm / cấp phát', requester_name: 'Nhân sự mẫu A', created_at: '2026-12-11', status: 'pending', note: 'Phục vụ hồ sơ quyết toán cuối năm.', perm: { approve: true, return: true, reject: true } },
-    { id: 2, code: 'DX-2026-009', title: 'Thanh toán công tác phí kiểm tra hiện trường (mẫu)', type_name: 'Công tác phí', requester_name: 'Chế độ xem mẫu', created_at: '2026-12-09', status: 'approved', note: 'Đã kiểm tra chứng từ đính kèm.', perm: {} }
-  ];
+function currentQueryObj() {
+  return {
+    scope: activeScope.value || 'mine',
+    q: q.value.trim(),
+    category: filters.category || '',
+    type_id: filters.type_id || '',
+    status: filters.status || '',
+    label_id: filters.label_id || '',
+    from: filters.from || '',
+    to: filters.to || '',
+    urgent: filters.urgent ? '1' : ''
+  };
 }
 
-async function loadRequests() {
-  loadError.value = '';
+async function loadCountsAndMeta() {
+  const [m, c, t, l] = await Promise.allSettled([
+    requestsApi.meta(),
+    requestsApi.counts(),
+    requestsApi.types({ all: 1 }),
+    requestsApi.labels('')
+  ]);
+  if (m.status === 'fulfilled') meta.value = m.value;
+  if (c.status === 'fulfilled') counts.value = c.value || {};
+  if (t.status === 'fulfilled') allTypes.value = Array.isArray(t.value) ? t.value : [];
+  if (l.status === 'fulfilled') allLabels.value = Array.isArray(l.value) ? l.value : [];
+}
+
+async function loadList() {
   loading.value = true;
-  if (auth.previewMode) { loadSample(); loading.value = false; return; }
+  errorMsg.value = '';
+  errStatus.value = 0;
+  selectedIds.value = [];
+  const ctrl = createController();
   try {
-    const scope = activeTab.value === 'all' ? '' : `?scope=${activeTab.value}`;
-    const res = await api.get(`/api/requests${scope}`);
-    rows.value = Array.isArray(res) ? res : (res?.requests || res?.items || []);
+    const res = await requestsApi.list(currentQueryObj(), { signal: ctrl.signal });
+    rows.value = Array.isArray(res) ? res : (res?.items || []);
   } catch (e) {
-    loadError.value = e?.message || 'Không tải được đề xuất';
-    rows.value = [];
+    if (e.name === 'AbortError') return;
+    errStatus.value = e.status || 0;
+    errorMsg.value = e.message || 'Không tải được danh sách đề xuất.';
   } finally {
     loading.value = false;
   }
 }
 
-async function loadAll() {
-  if (auth.previewMode) { loadSample(); return; }
-  const [cRes, tRes] = await Promise.allSettled([api.get('/api/requests/counts'), api.get('/api/requests/types')]);
-  if (cRes.status === 'fulfilled' && cRes.value) counts.value = cRes.value;
-  if (tRes.status === 'fulfilled' && tRes.value) {
-    types.value = Array.isArray(tRes.value) ? tRes.value : (tRes.value.types || tRes.value.items || []);
-    if (types.value.length && !types.value.some((t) => t.id === form.type_id)) form.type_id = types.value[0].id;
-  }
-  await loadRequests();
+function switchScope(s) {
+  activeScope.value = s;
+  setQuery(currentQueryObj());
+  loadList();
 }
 
-async function openDetail(row) {
-  drawerOpen.value = true;
-  if (auth.previewMode) { detail.value = row; return; }
-  detailLoading.value = true;
+function onCategoryChange() {
+  if (filters.type_id && !typeOptions.value.some((o) => o.value === filters.type_id)) {
+    filters.type_id = null;
+  }
+  applyFilters();
+}
+
+function applyFilters() {
+  setQuery(currentQueryObj());
+  loadList();
+}
+
+function debouncedLoad() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applyFilters, 300);
+}
+
+async function toggleStar(row) {
   try {
-    detail.value = await api.get(`/api/requests/${row.id}`);
-  } catch {
-    detail.value = row;
-  } finally {
-    detailLoading.value = false;
-  }
-}
-
-function openCreate() {
-  editingId.value = null;
-  form.title = '';
-  form.note = '';
-  form.data = {};
-  if (types.value.length && !types.value.some((t) => t.id === form.type_id)) form.type_id = types.value[0].id;
-  createOpen.value = true;
-}
-
-function openEdit(row) {
-  editingId.value = row.id;
-  form.type_id = row.type_id || form.type_id;
-  form.title = row.title || '';
-  form.note = row.data?.note || row.note || '';
-  form.data = row.data && typeof row.data === 'object' ? { ...row.data } : {};
-  createOpen.value = true;
-}
-
-function closeForm() {
-  createOpen.value = false;
-  editingId.value = null;
-}
-
-function openActionPrompt(act) {
-  actionModal.act = act;
-  actionModal.text = '';
-  actionModal.open = true;
-}
-
-async function confirmActionPrompt() {
-  const txt = actionModal.text.trim();
-  if ((actionModal.act === 'return' || actionModal.act === 'reject') && !txt) {
-    toast.push('Vui lòng nhập nội dung lý do.', 'danger');
-    return;
-  }
-  await doAction(actionModal.act, { note: txt });
-  actionModal.open = false;
-}
-
-async function toggleFollow() {
-  if (!detail.value?.id || auth.previewMode) return;
-  const currentlyFollowing = !!detail.value.perm?.following;
-  acting.value = true;
-  try {
-    const res = currentlyFollowing
-      ? await api.del(`/api/requests/${detail.value.id}/follow`)
-      : await api.post(`/api/requests/${detail.value.id}/follow`, {});
-    detail.value.perm.following = res?.following != null ? !!res.following : !currentlyFollowing;
-    toast.push(detail.value.perm.following ? 'Đã bật theo dõi đề xuất' : 'Đã hủy theo dõi', 'ok');
-    loadAll();
-  } catch (e) {
-    toast.push(e?.message || 'Thao tác thất bại', 'danger');
-  } finally {
-    acting.value = false;
-  }
-}
-
-async function deleteRequest() {
-  if (!detail.value?.id) return;
-  if (auth.previewMode) {
-    confirmDeleteOpen.value = false;
-    drawerOpen.value = false;
-    return;
-  }
-  acting.value = true;
-  try {
-    await api.del(`/api/requests/${detail.value.id}`);
-    toast.push('Đã xóa đề xuất nháp', 'ok');
-    confirmDeleteOpen.value = false;
-    drawerOpen.value = false;
-    await loadAll();
-  } catch (e) {
-    toast.push(e?.message || 'Không xóa được đề xuất', 'danger');
-  } finally {
-    acting.value = false;
-  }
-}
-
-async function doAction(act, body = {}) {
-  if (!detail.value) return;
-  if (auth.previewMode) { toast.push('Chế độ xem mẫu: đã mô phỏng cập nhật.', 'ok'); drawerOpen.value = false; return; }
-  acting.value = true;
-  try {
-    await api.post(`/api/requests/${detail.value.id}/${act}`, body);
-    toast.push('Đã cập nhật đề xuất', 'ok');
-    drawerOpen.value = false;
-    await loadAll();
-  } catch (e) {
-    toast.push(e?.message || 'Không thực hiện được', 'danger');
-  } finally {
-    acting.value = false;
-  }
-}
-
-async function submitCreate(andSubmit = true) {
-  if (auth.previewMode) { closeForm(); toast.push('Chế độ xem mẫu: đã đóng.'); return; }
-  if (!form.title.trim()) return;
-  creating.value = true;
-  try {
-    const dataPayload = selectedTypeFields.value.length ? { ...form.data } : { note: form.note };
-    if (editingId.value) {
-      await api.put(`/api/requests/${editingId.value}`, {
-        title: form.title.trim(),
-        data: dataPayload,
-        submit: andSubmit
-      });
-      toast.push(andSubmit ? 'Đã cập nhật và gửi đề xuất' : 'Đã lưu nháp đề xuất', 'ok');
-      drawerOpen.value = false;
-    } else {
-      const created = await api.post('/api/requests', { type_id: form.type_id, title: form.title.trim(), data: dataPayload });
-      if (andSubmit && created?.id) {
-        await api.post(`/api/requests/${created.id}/submit`, {});
-      }
-      toast.push(andSubmit ? 'Đã gửi đề xuất' : 'Đã lưu bản nháp đề xuất', 'ok');
+    const next = !row.starred;
+    await requestsApi.star(row.id, next);
+    row.starred = next;
+    if (activeScope.value === 'starred' && !next) {
+      rows.value = rows.value.filter((x) => x.id !== row.id);
     }
-    closeForm();
-    form.title = '';
-    form.note = '';
-    form.data = {};
-    await loadAll();
+  } catch (e) { toast.push(e.message || 'Không đánh dấu sao được.', 'error'); }
+}
+
+async function onPickType(t) {
+  pickerOpen.value = false;
+  try {
+    selectedType.value = await requestsApi.typeDetail(t.id);
+    formOpen.value = true;
+  } catch (e) { toast.push(e.message || 'Không tải được cấu hình loại.', 'error'); }
+}
+
+async function submitBulk() {
+  bulkSaving.value = true;
+  try {
+    bulkResult.value = await requestsApi.bulkApprove(selectedIds.value, bulkNote.value.trim());
+    loadCountsAndMeta();
+    loadList();
   } catch (e) {
-    toast.push(e?.message || 'Không lưu được đề xuất', 'danger');
+    toast.push(e.message || 'Không duyệt hàng loạt được.', 'error');
   } finally {
-    creating.value = false;
+    bulkSaving.value = false;
   }
 }
 
-watch(activeTab, loadRequests);
-onMounted(loadAll);
+function closeBulk() {
+  bulkModal.value = false;
+  bulkNote.value = '';
+  bulkResult.value = null;
+}
+
+async function doExportList() {
+  try { await requestsApi.exportList(currentQueryObj()); } catch (e) { toast.push(e.message || 'Lỗi xuất Excel.', 'error'); }
+}
+async function doExportGroup() {
+  try { await requestsApi.exportGroup(currentQueryObj()); } catch (e) { toast.push(e.message || 'Lỗi xuất Excel nhóm.', 'error'); }
+}
+
+onMounted(async () => {
+  await dir.load();
+  await loadCountsAndMeta();
+  if (!activeScope.value) {
+    activeScope.value = (counts.value?.todo || 0) > 0 ? 'todo' : 'mine';
+  }
+  await loadList();
+  if (getParam('new') === '1') {
+    const tid = getParam('type');
+    if (tid) {
+      try {
+        selectedType.value = await requestsApi.typeDetail(tid);
+        formOpen.value = true;
+      } catch { pickerOpen.value = true; }
+    } else {
+      pickerOpen.value = true;
+    }
+  }
+});
+
+watch(() => activeScope.value, () => { selectedIds.value = []; });
 </script>
 
 <style scoped>
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.filter-sel { width: 180px; }
-.cell-primary { font-weight: 600; color: var(--ink); }
-.cell-sub { margin-top: 2px; }
-.kv-list { display: flex; flex-direction: column; }
-.kv { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
-.kv-k { width: 126px; flex-shrink: 0; color: var(--ink-faint); font-weight: 500; }
-.kv-v { flex: 1; color: var(--ink); }
-.sec-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); margin-bottom: 10px; }
-.step-list { display: flex; flex-direction: column; gap: 8px; }
-.step-item { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
-@media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } .filter-sel { width: 100%; } }
+.rq-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.rq-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--ink-soft); font-size: 13px; font-weight: 600;
+}
+.rq-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rq-cnt { font-size: 11px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink); }
+.rq-tab.active .rq-cnt { background: rgba(255, 255, 255, 0.25); color: #fff; }
+.rq-bulk-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: var(--r);
+  background: var(--accent-soft); border: 1px solid rgba(3, 105, 161, 0.25);
+  margin-bottom: 12px; font-size: 13px;
+}
+.star-btn { border: none; background: transparent; color: var(--ink-faint); padding: 2px; display: grid; place-items: center; }
+.rq-title-cell { display: flex; flex-direction: column; gap: 2px; }
+.rq-t-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rq-t-txt { font-size: 13.5px; color: var(--ink); }
+.rq-meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11.5px; }
+.rq-behalf { font-size: 11.5px; color: var(--info); font-weight: 600; }
+.rq-overdue { color: var(--danger); font-weight: 600; }
+.rq-st-cell { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.rq-bulk-res { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow-y: auto; }
+.rq-bres-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 </style>
