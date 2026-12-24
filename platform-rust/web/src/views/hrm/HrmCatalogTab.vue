@@ -246,7 +246,7 @@ async function replaceFile(model) {
   if (ok) { replaceOf.value = null; load(); }
 }
 async function showVars() {
-  try { vars.value = await hrmApi.templateVariables(); } catch (e) { toast.push(e.message, 'error'); }
+  try { vars.value = await hrmApi.templateVariables(); } catch (e) { toast.push(e.message, 'danger'); }
 }
 const savePolicy = () => run(() => hrmApi.saveEditPolicy({ ...policy }), 'Đã lưu quy định.');
 async function saveSettings() {
@@ -256,7 +256,7 @@ async function saveSettings() {
 }
 const remind = () => run(() => hrmApi.runReminders(), (r) => `Đã nhắc: ${r.contracts} hợp đồng, ${r.raises} nâng lương, ${r.documents} giấy tờ, ${r.leaves} tạm nghỉ.`);
 async function download(fn) {
-  try { await fn(); } catch (e) { toast.push(e.message, 'error'); }
+  try { await fn(); } catch (e) { toast.push(e.message, 'danger'); }
 }
 async function pickImport(e) {
   const file = e.target.files?.[0];

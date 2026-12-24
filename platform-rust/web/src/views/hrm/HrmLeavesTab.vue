@@ -96,7 +96,7 @@ async function doCancel() {
   if (ok) { cancelling.value = null; done(); }
 }
 async function exportCsv() {
-  try { await hrmApi.exportLeaves(query()); } catch (e) { toast.push(e.message, 'error'); }
+  try { await hrmApi.exportLeaves(query()); } catch (e) { toast.push(e.message, 'danger'); }
 }
 onMounted(load);
 </script>

@@ -90,7 +90,7 @@ const cols = [
 const apply = () => load();
 function debounced() { clearTimeout(timer); timer = setTimeout(load, 300); }
 async function exportCsv() {
-  try { await hrmApi.exportPeople(query()); } catch (e) { toast.push(e.message, 'error'); }
+  try { await hrmApi.exportPeople(query()); } catch (e) { toast.push(e.message, 'danger'); }
 }
 
 onMounted(async () => {

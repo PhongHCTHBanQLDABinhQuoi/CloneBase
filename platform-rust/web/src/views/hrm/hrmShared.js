@@ -178,10 +178,10 @@ export function useAction() {
     try {
       const res = await fn();
       const msg = typeof okMsg === 'function' ? okMsg(res) : okMsg;
-      if (msg) toast.push(msg, 'success');
+      if (msg) toast.push(msg, 'ok');
       return true;
     } catch (e) {
-      toast.push(e.message, 'error');
+      toast.push(e.message, 'danger');
       return false;
     } finally {
       busy.value = false;

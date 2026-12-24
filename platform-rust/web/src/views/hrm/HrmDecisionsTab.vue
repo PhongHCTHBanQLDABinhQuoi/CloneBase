@@ -171,7 +171,7 @@ const detailRows = computed(() => {
 
 function debounced() { clearTimeout(timer); timer = setTimeout(load, 300); }
 async function openDetail(id) {
-  try { detail.value = await hrmApi.decision(id); } catch (e) { toast.push(e.message, 'error'); }
+  try { detail.value = await hrmApi.decision(id); } catch (e) { toast.push(e.message, 'danger'); }
 }
 function openForm(row) {
   editing.value = row;
@@ -220,7 +220,7 @@ async function runDue() {
   if (ok) { load(); emit('changed'); }
 }
 async function exportCsv() {
-  try { await hrmApi.exportDecisions(query()); } catch (e) { toast.push(e.message, 'error'); }
+  try { await hrmApi.exportDecisions(query()); } catch (e) { toast.push(e.message, 'danger'); }
 }
 
 onMounted(async () => {

@@ -133,7 +133,7 @@ async function open(id) {
       ...known.filter((x) => !x.department_id).map((x) => ({ department_id: null, name: x.department_name, quota: null, current: x.current }))
     ];
   } catch (e) {
-    toast.push(e.message, 'error');
+    toast.push(e.message, 'danger');
   }
 }
 async function saveQuotas() {
@@ -146,10 +146,10 @@ async function assign() {
   if (ok) { await load(); open(detail.value.id); }
 }
 async function showReport() {
-  try { report.value = await hrmApi.positionReport(); } catch (e) { toast.push(e.message, 'error'); }
+  try { report.value = await hrmApi.positionReport(); } catch (e) { toast.push(e.message, 'danger'); }
 }
 async function download(fn) {
-  try { await fn(); } catch (e) { toast.push(e.message, 'error'); }
+  try { await fn(); } catch (e) { toast.push(e.message, 'danger'); }
 }
 onMounted(load);
 </script>

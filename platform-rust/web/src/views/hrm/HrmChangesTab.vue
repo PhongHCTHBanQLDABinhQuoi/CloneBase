@@ -118,7 +118,7 @@ const viewState = loader.view(() => !data.value?.rows?.length);
 function apply() { page.value = 1; checked.value = []; load(); }
 function debounced() { clearTimeout(timer); timer = setTimeout(apply, 300); }
 async function openDetail(id) {
-  try { detail.value = await hrmApi.change(id); } catch (e) { toast.push(e.message, 'error'); }
+  try { detail.value = await hrmApi.change(id); } catch (e) { toast.push(e.message, 'danger'); }
 }
 function ask(action, ids) { pending.value = { action, ids: [...ids] }; }
 
@@ -139,7 +139,7 @@ async function decide(note) {
   }
 }
 async function exportCsv() {
-  try { await hrmApi.exportChanges({ ...query(), size: 500 }); } catch (e) { toast.push(e.message, 'error'); }
+  try { await hrmApi.exportChanges({ ...query(), size: 500 }); } catch (e) { toast.push(e.message, 'danger'); }
 }
 
 onMounted(() => {

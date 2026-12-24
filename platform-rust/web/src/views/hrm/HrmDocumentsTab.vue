@@ -99,7 +99,7 @@ async function commit() {
 }
 const remind = () => run(() => hrmApi.runDocReminders(), (r) => `Đã gửi nhắc ${r.sent} giấy tờ.`);
 async function exportCsv() {
-  try { await hrmApi.exportDocuments(query()); } catch (e) { toast.push(e.message, 'error'); }
+  try { await hrmApi.exportDocuments(query()); } catch (e) { toast.push(e.message, 'danger'); }
 }
 onMounted(async () => {
   load();

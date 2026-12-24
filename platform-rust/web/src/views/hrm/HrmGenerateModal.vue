@@ -43,7 +43,7 @@ watch(() => props.open, async (v) => {
   try {
     templates.value = (await hrmApi.templates(0)).map((t) => ({ value: t.id, label: `${t.name} (${t.kind_label})` }));
   } catch (e) {
-    toast.push(e.message, 'error');
+    toast.push(e.message, 'danger');
   }
 });
 
