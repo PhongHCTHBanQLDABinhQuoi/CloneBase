@@ -1,0 +1,324 @@
+/* Kiểu dùng chung của phân hệ Dự án đầu tư (ipm). Chỉ dùng token trong DESIGN.md, mọi lớp có tiền tố `ipm-`. */
+
+.ipm-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.ipm-filter-sel {
+  width: 200px;
+}
+.ipm-cell-primary {
+  font-weight: 600;
+  color: var(--ink);
+}
+.ipm-cell-sub {
+  margin-top: 2px;
+}
+.ipm-money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ipm-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ipm-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+/* Thanh tiến độ */
+.ipm-bar {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+  min-width: 64px;
+}
+.ipm-bar-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  transition: width var(--t-base);
+}
+.ipm-bar-fill.late {
+  background: var(--danger);
+}
+.ipm-bar-fill.ok {
+  background: var(--ok);
+}
+.ipm-progress-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+.ipm-progress-cell .ipm-bar {
+  flex: 1;
+}
+
+/* Ngăn chi tiết */
+.ipm-drawer-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ipm-sec {
+  margin-top: 22px;
+}
+.ipm-sec:first-child {
+  margin-top: 0;
+}
+.ipm-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.ipm-sec-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+.ipm-sec-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ipm-kv-list {
+  display: flex;
+  flex-direction: column;
+}
+.ipm-kv {
+  display: flex;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.ipm-kv-k {
+  width: 168px;
+  flex-shrink: 0;
+  color: var(--ink-faint);
+  font-weight: 500;
+}
+.ipm-kv-v {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ipm-fig-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.ipm-fig {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.ipm-fig-label {
+  font-size: 12px;
+  color: var(--ink-faint);
+  font-weight: 500;
+}
+.ipm-fig-val {
+  margin-top: 2px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ipm-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ipm-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+button.ipm-item {
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+button.ipm-item:hover {
+  border-color: var(--border-strong);
+  background: var(--row-hover);
+}
+.ipm-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ipm-item-title {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ipm-item-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.ipm-item-meta {
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.ipm-group-label {
+  margin: 12px 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ipm-group-label:first-child {
+  margin-top: 0;
+}
+.ipm-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-strong);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.ipm-link:hover {
+  text-decoration: underline;
+}
+.ipm-empty-line {
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-sm);
+  color: var(--ink-faint);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Thẻ tài chính */
+.ipm-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.ipm-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.ipm-card-title {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.ipm-block {
+  margin-bottom: 16px;
+}
+
+/* Biểu mẫu */
+.ipm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.ipm-form-full,
+.ipm-form-section {
+  grid-column: 1 / -1;
+}
+.ipm-form-section {
+  margin: 4px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+.ipm-form-note {
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.ipm-field-err {
+  color: var(--danger);
+  font-size: 12.5px;
+}
+.ipm-form-error {
+  margin-top: 4px;
+  font-size: 13.5px;
+}
+.ipm-confirm-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.ipm-confirm-sub {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) {
+  .ipm-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ipm-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .ipm-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .ipm-kv {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ipm-kv-k {
+    width: auto;
+  }
+}
+@media (max-width: 560px) {
+  .ipm-stat-grid {
+    grid-template-columns: 1fr;
+  }
+  .ipm-filter-sel {
+    width: 100%;
+  }
+}
