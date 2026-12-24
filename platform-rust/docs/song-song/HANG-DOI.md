@@ -4,6 +4,81 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## 🔧 WAVE 8.6 (Nền, 24/12) — HỆ THỐNG THẬT CHẠY ĐƯỢC: CSDL "Rust-first" + CSP + UI 5 phân hệ vỏ
+> HCTH giao "làm gì tối ưu nhất cứ làm". Thay vì port thêm, Nền **dựng lại hệ thống live rồi kiểm từ đầu
+> đến cuối** — lộ ra 4 lỗi mà GATE không thấy. Đã sửa + push `main` (`37dd0ae`, gồm merge UI `339b8e3`);
+> tiếp đó nối UI thật 5 phân hệ + vá rò PII citizen (`f513540`).
+>
+> **PHÁT HIỆN GỐC — `data/app.db` là CSDL "Rust-first":** Node mới áp đúng migration lõi đầu tiên (+ news),
+> phần còn lại do cổng Rust dựng. Hệ quả: (a) **Node worker KHÔNG khởi động được** (`duplicate column name:
+> manager_id`) ⇒ từ 8.4 thực tế chưa từng có worker nền (SSE/mail/scheduler) trên CSDL thật; (b) thiếu 11 bảng
+> lõi + `notifications.action` (≈30 phân hệ chèn thông báo có cột này) + 8 cột khác ⇒ nhiều tuyến native 500;
+> (c) CSDL trống hoàn toàn còn thiếu thêm `settings/audit_logs/notifications/files` ⇒ cổng Rust không tự
+> khởi động nổi. **GATE không bắt được vì CSDL kiểm thử luôn do Node dựng trước.**
+> - `0035_node_core_parity.sql`: bù **15 bảng lõi + 9 cột + 28 chỉ mục**, DDL sao y lược đồ Node, idempotent,
+>   không dữ liệu. Sinh bằng cách so `sqlite_master` của CSDL thuần-Rust với CSDL Node-first → **0 bảng/cột lệch**.
+> - `server/core/db.js`: `migrate()` chịu lỗi "duplicate column / already exists" (áp từng câu lệnh, cùng cơ
+>   chế với runner Rust) ⇒ Node worker khởi động được trên CSDL dùng chung.
+> - `admin.rs`: chèn `users/departments/positions` kèm mặc định của Node (`hide_birth_date=1`, `sort_order`)
+>   — trên CSDL Rust-first DEFAULT của cột khác Node (ngày sinh sẽ thành công khai).
+>
+> **CSP theo tuyến (sửa hồi quy 8.3):** CSP chặt toàn cục đã chặn mọi script nội tuyến ⇒ trang `/` (giới
+> thiệu) trắng hiệu ứng và **`/app` (workspace.html) không đăng nhập được**; `/ui` mất phông Google. Nay
+> `csp_for(path)`: `/`, `/app`, `/app-demo` cho script nội tuyến + jsDelivr; `/ui` cho Google Fonts; API và
+> mọi thứ khác **giữ CSP chặt**. (Nên tự lưu phông + thư viện về máy chủ để bỏ hẳn CDN — việc tùy chọn.)
+>
+> **`peer_ip` toàn cục** (follow-up 8.5): lớp middleware ở `main.rs` — bỏ `x-forwarded-for`/`x-real-ip` giả
+> mạo khi `TRUST_PROXY != true`, ghi IP kết nối thật cho audit/rate-limit MỌI phân hệ (trước chỉ attendance).
+>
+> **Lệch nhỏ GATE đã sửa:** attendance `work_units` (REAL) in `1` như Node thay vì `1.0`; lời 401 dùng nguyên
+> văn Node ("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"; riêng `/api/auth/me`: "Chưa đăng nhập").
+>
+> **KIỂM (24/12):** `cargo test` platform-web **199 passed / 0 failed** (1 ignored) · platform-core 20/0 ·
+> **GATE 18 phân hệ đều 100%**: attendance 61 · assets 2 · esign 37 · docs 64 · citizen 19 · portal 4 ·
+> tables 62 · meetings 30 · requests 33 · workflow 11 · tasks 4 · chat 85 · hrm 14 · timeoff 3 · kpi 6 ·
+> gpmb 7 · goals 47 · booking 89 (chat thỉnh thoảng 84/85 do trùng giây `last_message_at` — chạy lại đạt).
+> Quét **626 đường dẫn GET có xác thực qua cổng: 0 lỗi 5xx** (bản sao CSDL thật + Node worker; và CSDL trống
+> chỉ-Rust). Duyệt `/ui` đủ 29 trang: 0 lỗi JS.
+>
+> **UI THẬT cho 5 phân hệ còn là "vỏ"** (5 worker song song, mỗi worker 1 trang, gộp `main` `f513540`):
+> `RecruitView` · `PayrollView` · `CitizenView` · `GpmbView` · `IpmView` trước đây gọi endpoint KHÔNG tồn tại
+> (`/api/recruit/jobs`, `/api/payroll/runs`, `/api/citizen/tickets`, `/api/gpmb/projects`…) nên luôn hiện băng
+> "Chờ backend". Nay nối API thật: danh sách + lọc, ngăn chi tiết, biểu mẫu tạo/sửa, thao tác nghiệp vụ theo cờ
+> quyền backend trả, giữ `?preview=sample`. Mỗi trang đã gọi thật từng endpoint (kể cả POST/PUT/DELETE) vào hệ
+> thống thử. Router: bỏ phụ đề "Vỏ … (phi-PII)"; thêm chuyển hướng cho liên kết trong thông báo backend
+> (`/payroll/periods/:id`, `/payroll/slips/:id`, `/recruit/scoring`). Duyệt `/ui` đủ **29 trang: 90 lượt gọi
+> API, 0 lỗi 4xx/5xx, 0 lỗi JS, 0 trang vỏ.** Phần v1 CHƯA phủ (nhập Excel, tệp đính kèm, sửa cấu hình, kế hoạch
+> /nhu cầu tuyển dụng, thắc mắc phiếu lương, phụ lục hợp đồng…) → backlog Frontend.
+>
+> **🔒 VÁ RÒ PII citizen (`e978d78`, có ở CẢ Node lẫn Rust — worker UI phát hiện):** `GET /api/citizen/petitions/
+> {id}` trả nguyên hàng `ct_petitioners` nên kèm 2 cột tra cứu nội bộ `name_norm` (tên không dấu) + `id_norm`
+> (ĐỦ số CCCD) ⇒ người chỉ được xem CCCD dạng che vẫn nhận đủ số; đơn tố cáo giữ bí mật vẫn lộ tên. Nay
+> `mask_person`/`maskPerson` LUÔN bỏ 2 cột. Kèm: khôi phục CCCD khi người sửa chỉ thấy dạng che — khớp theo
+> CHÍNH DẠNG CHE thay vì thứ tự dòng (xóa/đảo dòng không còn gán số người này cho người khác). 2 unit test mới;
+> `cargo test` **201/0**; GATE citizen 19/19; gọi lại API trên hệ thống thử: không còn 2 cột ở cả 2 cổng.
+> Còn mở (chưa sửa, cần chủ module quyết): `GET /petitions?q=` nhận họ tên/CCCD trên query string (có thể vào
+> log truy cập) — UI mới cố ý KHÔNG dùng `q`; nên thêm tìm kiếm qua POST.
+>
+> **HỆ THỐNG LIVE đã dựng lại (24/12 08:28):** sao lưu `data/app.db.bak-wave86-20261224-082742` → cổng Rust
+> `127.0.0.1:8080` (áp migration 35) → Node worker `127.0.0.1:8081` (`HOST=127.0.0.1`, cùng
+> `INTERNAL_EVENT_SECRET`; lần đầu áp 84 migration Node — 22 cái ở chế độ chịu lỗi — + gieo mặc định của các
+> phân hệ: cấu hình, danh mục, mẫu quy trình, kênh chat hệ thống…). KHÔNG tạo người dùng (vẫn chỉ `admin`),
+> KHÔNG có SMTP ⇒ không thư nào ra ngoài. Smoke: `/health` ok · API 401 đúng lời Node · `/`, `/app`, `/ui` 200 ·
+> proxy sang Node chạy · trang đăng nhập `/ui` hiển thị. Chưa đăng nhập thử trên live (không dùng mật khẩu thật).
+>
+> **Ghi nhận, chưa sửa:** ipm `PUT` với `null` cho cột NOT NULL trả 500 (Node cũng 500 — không phải hồi quy; UI
+> không gửi `null`); `config/modulesRegistry.js` còn mục cũ của 5 phân hệ (không còn route nào dùng);
+> `MODULE-GPMB.md` ghi import/xlsx "chuyển Node" trong khi `gpmb.rs` đã native.
+>
+> ⚠️ **BÀI HỌC:** (1) GATE Node-first KHÔNG chứng minh hệ thống chạy trên CSDL thật — sau mỗi đợt có migration
+> phải **khởi động cổng trên CSDL TRỐNG** + trên **bản sao `data/app.db`** rồi quét. (2) Chạy hệ thống thử từ
+> **bản sao exe** (không phải `target\debug\platform-web.exe`) để không khóa `cargo build/test`. (3) Đổi header
+> bảo mật toàn cục phải mở trình duyệt kiểm `/`, `/app`, `/ui` — test HTTP không thấy script bị chặn.
+> (4) Sửa nội dung một migration ĐÃ áp ở đâu đó ⇒ cổng từ chối khởi động ("migration N was previously applied
+> but has been modified") — chỉ được sửa khi chưa CSDL thật nào áp; nếu đã áp thì thêm migration mới.
+> (5) Hàm "che" PII mà clone nguyên hàng CSDL rồi che vài trường là mẫu NGUY HIỂM (cột mới/cột phụ tự lọt) —
+> dựng đầu ra theo danh sách trường cho phép. Nên rà `gpmb_owners`, `hrm` theo cùng tiêu chí.
+
 ## ✨ WAVE 8.5 (HCTH chốt 24/12) — HOÀN THIỆN TÍNH NĂNG vs Base (XONG)
 > Khảo sát lại (24/12) sau 8.2-8.4: route parity gần đủ; gap thật = handler còn stub/thiếu-logic.
 > **goals/booking/requests ĐÃ ĐỦ** (gap chỉ OOS/boundary; booking comment "còn proxy" là stale — routes_rest
