@@ -17,11 +17,6 @@
       </template>
     </PageHeader>
 
-    <div v-if="auth.previewMode" class="info-banner" role="status">
-      <AppIcon name="eye" :size="16" />
-      <span>Đang ở chế độ xem mẫu: toàn bộ dữ liệu trên trang là dữ liệu tổng hợp để minh họa, không phải hồ sơ công dân thật; mọi thao tác chỉ mô phỏng.</span>
-    </div>
-
     <SkeletonBlock v-if="loading && !meta" :count="4" :height="72" />
 
     <EmptyState
@@ -63,13 +58,34 @@
       </div>
       <p v-if="overviewError" class="faint ov-err">Không tải được số liệu tổng quan: {{ overviewError }}</p>
 
+      <div v-if="mine.length || upcoming.length" class="ov-grid">
+        <BaseCard v-if="mine.length">
+          <div class="ov-title">Đơn tôi đang xử lý</div>
+          <button v-for="p in mine.slice(0, 5)" :key="p.id" type="button" class="ov-row" @click="openPetition(p.id)">
+            <span class="mono">{{ p.code }}</span>
+            <StatusChip :tone="statusTone(p.status)">{{ L(meta, 'status', p.status) }}</StatusChip>
+            <span class="faint tabular">{{ p.due ? `Hạn ${fmtDate(p.due)}` : '' }}</span>
+            <StatusChip v-if="dueLabel(p.due_state)" :tone="dueTone(p.due_state)">{{ dueLabel(p.due_state) }}</StatusChip>
+          </button>
+        </BaseCard>
+        <BaseCard v-if="upcoming.length">
+          <div class="ov-title">Lịch tiếp sắp tới</div>
+          <button v-for="x in upcoming.slice(0, 5)" :key="x.id" type="button" class="ov-row" @click="activeTab = 'schedules'">
+            <span class="tabular">{{ fmtDate(x.date) }} {{ x.start_time }}–{{ x.end_time }}</span>
+            <span>{{ x.title }}</span>
+            <span class="faint">{{ x.host_name }}</span>
+          </button>
+        </BaseCard>
+      </div>
+
       <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục tiếp công dân, đơn thư" />
 
-      <PetitionsTab v-if="activeTab === 'petitions'" ref="tabRef" :meta="meta" @changed="loadOverview" />
-      <ReceptionsTab v-else-if="activeTab === 'receptions'" ref="tabRef" :meta="meta" @changed="loadOverview" />
+      <PetitionsTab v-if="activeTab === 'petitions'" ref="tabRef" :meta="meta" :open-id="pendingId" @changed="loadOverview" />
+      <ReceptionsTab v-else-if="activeTab === 'receptions'" ref="tabRef" :meta="meta" @changed="loadOverview" @open-petition="openPetition" />
       <SchedulesTab v-else-if="activeTab === 'schedules'" ref="tabRef" :meta="meta" @changed="loadOverview" />
       <TemplatesTab v-else-if="activeTab === 'templates'" ref="tabRef" :meta="meta" />
       <ReportsTab v-else-if="activeTab === 'reports'" ref="tabRef" :meta="meta" />
+      <SettingsTab v-else-if="activeTab === 'settings'" ref="tabRef" :meta="meta" @saved="loadMeta(true)" />
     </template>
   </div>
 </template>
@@ -80,7 +96,9 @@
 // không đưa dữ liệu công dân vào URL. Quyền thao tác lấy từ cờ API (`meta.perms`, `can`, `can_*`).
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
+import { citizenApi } from '@/api/citizen';
+import BaseCard from '@/components/ui/BaseCard.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
@@ -93,9 +111,8 @@ import ReceptionsTab from './citizen/ReceptionsTab.vue';
 import ReportsTab from './citizen/ReportsTab.vue';
 import SchedulesTab from './citizen/SchedulesTab.vue';
 import TemplatesTab from './citizen/TemplatesTab.vue';
-import { SAMPLE_META, SAMPLE_OVERVIEW } from './citizen/sample';
-
-const auth = useAuthStore();
+import SettingsTab from './citizen/SettingsTab.vue';
+import { L, dueLabel, dueTone, fmtDate, statusTone } from './citizen/shared';
 
 const loading = ref(false);
 const loadError = ref('');
@@ -103,6 +120,9 @@ const forbidden = ref('');
 const overviewError = ref('');
 const meta = ref(null);
 const counts = ref({});
+const mine = ref([]);
+const upcoming = ref([]);
+const pendingId = ref(null);
 const activeTab = ref('petitions');
 const tabRef = ref(null);
 
@@ -121,7 +141,9 @@ const navTabs = computed(() => {
     { key: 'schedules', label: 'Lịch tiếp' },
     { key: 'templates', label: 'Mẫu văn bản' }
   ];
-  if (meta.value?.perms?.report) tabs.push({ key: 'reports', label: 'Báo cáo' });
+  const p = meta.value?.perms || {};
+  if (p.report) tabs.push({ key: 'reports', label: 'Báo cáo' });
+  if (p.config || p.see_all || p.can_handle) tabs.push({ key: 'settings', label: 'Cấu hình' });
   return tabs;
 });
 
@@ -133,20 +155,24 @@ function cnt(key) {
 async function loadOverview() {
   overviewError.value = '';
   try {
-    const res = auth.previewMode ? SAMPLE_OVERVIEW : await api.get('/api/citizen/overview');
+    const res = await citizenApi.overview();
     counts.value = res?.counts && typeof res.counts === 'object' ? res.counts : {};
+    mine.value = res?.mine || [];
+    upcoming.value = res?.schedules || [];
   } catch (e) {
     counts.value = {};
+    mine.value = [];
+    upcoming.value = [];
     overviewError.value = e?.message || 'Lỗi kết nối máy chủ';
   }
 }
 
-async function loadMeta() {
+async function loadMeta(quiet = false) {
   loadError.value = '';
   forbidden.value = '';
-  loading.value = true;
+  loading.value = quiet !== true;
   try {
-    meta.value = auth.previewMode ? SAMPLE_META : await api.get('/api/citizen/meta');
+    meta.value = await api.get('/api/citizen/meta');
     await loadOverview();
   } catch (e) {
     meta.value = null;
@@ -173,7 +199,18 @@ async function startCreate() {
   tabRef.value?.openCreate?.();
 }
 
-onMounted(loadMeta);
+async function openPetition(id) {
+  if (activeTab.value === 'petitions') {
+    tabRef.value?.openDetail?.({ id });
+    return;
+  }
+  pendingId.value = id;
+  activeTab.value = 'petitions';
+  await nextTick();
+  pendingId.value = null;
+}
+
+onMounted(() => loadMeta());
 </script>
 
 <style scoped>
@@ -190,6 +227,31 @@ onMounted(loadMeta);
 .info-banner :deep(svg) {
   flex-shrink: 0;
   margin-top: 2px;
+}
+.ov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.ov-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  margin-bottom: 6px;
+}
+.ov-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
 }
 .ov-err {
   margin: -8px 0 14px;

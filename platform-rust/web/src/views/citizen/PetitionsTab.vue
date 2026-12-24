@@ -3,6 +3,15 @@
     <FilterBar v-model="search" placeholder="Tìm toàn sổ: số vào sổ, họ tên, số CCCD, nội dung...">
       <NSelect v-model:value="viewFilter" :options="viewOptions" aria-label="Lọc theo tình trạng xử lý" class="filter-sel wide" />
       <NSelect v-model:value="catFilter" :options="catOptions" aria-label="Lọc theo loại đơn" class="filter-sel" />
+      <NSelect v-model:value="sourceFilter" :options="sourceOptions" aria-label="Lọc theo nguồn đơn" class="filter-sel" />
+      <NSelect v-if="seeAll" v-model:value="handlerFilter" :options="userOptions" clearable filterable placeholder="Mọi người xử lý" aria-label="Lọc theo người xử lý" class="filter-sel" />
+      <NInput v-model:value="fromFilter" class="filter-sel" :input-props="{ type: 'date', 'aria-label': 'Nhận đơn từ ngày' }" />
+      <NInput v-model:value="toFilter" class="filter-sel" :input-props="{ type: 'date', 'aria-label': 'Nhận đơn đến ngày' }" />
+      <NCheckbox v-model:checked="dupFilter">Đơn trùng, gửi nhiều lần</NCheckbox>
+      <BaseButton v-if="seeAll" variant="secondary" size="sm" :loading="exporting" title="Xuất theo bộ lọc (không gồm từ khóa tìm kiếm)" @click="exportList">
+        <AppIcon name="download" :size="14" />
+        <span>Xuất sổ</span>
+      </BaseButton>
     </FilterBar>
 
     <div v-if="forbidden" class="ct-deny">
@@ -17,7 +26,7 @@
     <SkeletonBlock v-else-if="loading" :count="4" :height="60" />
 
     <EmptyState
-      v-else-if="!filteredRows.length"
+      v-else-if="!rows.length"
       icon="inbox"
       :title="hasFilter ? 'Không tìm thấy đơn phù hợp' : (seeAll ? 'Chưa có đơn nào trong sổ đơn thư' : 'Chưa có đơn nào được giao cho bạn')"
       :description="hasFilter ? 'Thử đổi từ khóa hoặc điều kiện lọc.' : (canCreate ? 'Tiếp nhận đơn mới để bắt đầu theo dõi thời hạn xử lý.' : 'Đơn do bạn vào sổ hoặc được giao xử lý sẽ hiển thị tại đây.')"
@@ -34,7 +43,7 @@
     </EmptyState>
 
     <template v-else>
-      <DataTable :columns="columns" :rows="filteredRows" :selected-key="detail?.id ?? null" @row-click="openDetail">
+      <DataTable :columns="columns" :rows="rows" :selected-key="detail?.id ?? null" @row-click="openDetail">
         <template #cell-code="{ row }">
           <div class="cell-primary mono-strong">{{ row.code }}</div>
           <div class="faint cell-sub tabular">{{ fmtDate(row.received_date) }}</div>
@@ -70,9 +79,11 @@
           <span v-else class="faint">Chưa giao</span>
         </template>
       </DataTable>
-      <p v-if="total > rows.length" class="faint ct-foot-note">
-        Đang hiển thị {{ rows.length }}/{{ total }} đơn mới nhất theo bộ lọc; thu hẹp bằng bộ lọc tình trạng, loại đơn để xem các đơn còn lại.
-      </p>
+      <div v-if="total > PAGE_SIZE" class="tool-row ct-foot-note">
+        <span class="faint">Trang {{ page }}/{{ Math.ceil(total / PAGE_SIZE) }} · {{ total }} đơn</span>
+        <BaseButton variant="secondary" size="sm" :disabled="page <= 1" @click="goPage(-1)">Trang trước</BaseButton>
+        <BaseButton variant="secondary" size="sm" :disabled="page * PAGE_SIZE >= total" @click="goPage(1)">Trang sau</BaseButton>
+      </div>
     </template>
 
     <!-- Ngăn chi tiết đơn -->
@@ -281,19 +292,14 @@
           </div>
         </template>
 
-        <template v-if="(detail.files || []).length || Number(detail.files_hidden) > 0">
-          <div class="sec-kicker">Tệp đính kèm</div>
-          <div v-if="Number(detail.files_hidden) > 0" class="secret-box" style="margin-top: 0">
-            <AppIcon name="shield" :size="16" />
-            <span>Có {{ detail.files_hidden }} tệp — chỉ người được xem danh tính mới mở được.</span>
-          </div>
-          <div v-if="(detail.files || []).length" class="sub-list">
-            <div v-for="x in detail.files" :key="x.id" class="sub-item">
-              <AppIcon name="file" :size="15" />
-              <div class="sub-main">{{ x.original_name }}<span class="faint"> · {{ fmtSize(x.size) }}{{ x.uploaded_by_name ? ` · ${x.uploaded_by_name}` : '' }}</span></div>
-            </div>
-          </div>
-        </template>
+        <FilesBox
+          kind="petitions"
+          :record-id="detail.id"
+          :files="detail.files || []"
+          :hidden="detail.files_hidden"
+          :can-upload="!!(detail.can?.work || detail.can?.receive)"
+          @changed="refreshAfterChange"
+        />
 
         <template v-if="(detail.history || []).length">
           <div class="sec-kicker">Lịch sử xử lý</div>
@@ -316,7 +322,11 @@
         <template v-if="detail && !detailLoading">
           <BaseButton v-if="detail.can?.documents" variant="secondary" size="sm" :loading="docLoading" @click="openDoc">
             <AppIcon name="file" :size="15" />
-            <span>Lập văn bản .docx</span>
+            <span>Lập văn bản</span>
+          </BaseButton>
+          <BaseButton v-if="detail.can?.workflow && meta?.has_workflow" variant="secondary" size="sm" @click="openWorkflow">
+            <AppIcon name="workflow" :size="15" />
+            <span>Tạo phiếu quy trình</span>
           </BaseButton>
           <BaseButton v-if="detail.can?.edit" variant="secondary" size="sm" @click="openEdit">
             <AppIcon name="pen" :size="15" />
@@ -330,6 +340,8 @@
         </template>
       </template>
     </DetailDrawer>
+
+    <DocPrint :open="!!printVars" :vars="printVars" @close="printVars = null" />
 
     <PetitionForm
       :open="formOpen"
@@ -361,9 +373,9 @@
 <script setup>
 // Sổ đơn thư: danh sách, chi tiết, thao tác xử lý, giao việc, tống đạt, theo dõi, lập văn bản .docx.
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { NSelect } from 'naive-ui';
+import { NCheckbox, NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
+import { citizenApi } from '@/api/citizen';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -373,26 +385,35 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import DocPrint from './DocPrint.vue';
+import FilesBox from './FilesBox.vue';
 import FormDialog from './FormDialog.vue';
 import PetitionForm from './PetitionForm.vue';
 import {
-  L, OPEN_STATUS, actionDefs, apiDelete, availableActions, catLabel, catTone, closingNote, dash, downloadFile, dueLabel, dueTone,
-  fmtDate, fmtDateTime, optsOf, shortLabel, statusTone, todayStr
+  L, OPEN_STATUS, actionDefs, apiDelete, availableActions, catLabel, catTone, closingNote, dash, dueLabel, dueTone,
+  fmtDate, fmtDateTime, loadUserOptions, optsOf, shortLabel, statusTone, todayStr
 } from './shared';
-import { SAMPLE_USERS, samplePetition, samplePetitions, sampleTemplates } from './sample';
 
 const props = defineProps({
-  meta: { type: Object, default: null }
+  meta: { type: Object, default: null },
+  openId: { type: Number, default: null }
 });
 const emit = defineEmits(['changed']);
 
-const auth = useAuthStore();
 const toast = useToastStore();
 
 const PAGE_SIZE = 500;
 const search = ref('');
 const viewFilter = ref('all');
 const catFilter = ref('all');
+const sourceFilter = ref('all');
+const handlerFilter = ref(null);
+const fromFilter = ref('');
+const toFilter = ref('');
+const dupFilter = ref(false);
+const page = ref(1);
+const exporting = ref(false);
+const printVars = ref(null);
 const loading = ref(false);
 const loadError = ref('');
 const forbidden = ref('');
@@ -433,18 +454,12 @@ const viewOptions = computed(() => [
 ]);
 const catOptions = computed(() => [{ label: 'Mọi loại đơn', value: 'all' }, ...optsOf(props.meta?.labels?.category)]);
 
-const hasFilter = computed(() => !!search.value.trim() || viewFilter.value !== 'all' || catFilter.value !== 'all');
+const sourceOptions = computed(() => [{ label: 'Mọi nguồn đơn', value: 'all' }, ...optsOf(props.meta?.labels?.source, true)]);
+const hasFilter = computed(() => !!search.value.trim() || viewFilter.value !== 'all' || Object.keys(listParams()).some((k) => !['size', 'page', 'status', 'due', 'sort', 'scope'].includes(k)));
 
-// Tìm kiếm chạy ở MÁY CHỦ qua POST …/search: từ khóa (họ tên, số CCCD) nằm trong thân yêu cầu chứ không trên URL,
-// và tìm được trên toàn sổ (cả họ tên không dấu, số CCCD đủ). Chế độ xem mẫu lọc tại trình duyệt.
-const filteredRows = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  if (!auth.previewMode || !q) return rows.value;
-  return rows.value.filter((r) => `${r.code || ''} ${r.petitioner || ''} ${r.summary || ''} ${r.handler_name || ''}`.toLowerCase().includes(q));
-});
-
+// Tìm kiếm chạy ở MÁY CHỦ qua POST …/search: từ khóa (họ tên, số CCCD) nằm trong thân yêu cầu chứ không trên URL.
 function listParams() {
-  const p = { size: String(PAGE_SIZE) };
+  const p = { size: String(PAGE_SIZE), page: String(page.value) };
   const v = viewFilter.value;
   if (v === 'open') p.status = 'open';
   else if (v === 'closed') p.status = 'closed';
@@ -456,6 +471,11 @@ function listParams() {
     p.status = 'open';
   } else if (v.startsWith('st:')) p.status = v.slice(3);
   if (catFilter.value !== 'all') p.category = catFilter.value;
+  if (sourceFilter.value !== 'all') p.source = sourceFilter.value;
+  if (handlerFilter.value) p.handler_id = String(handlerFilter.value);
+  if (fromFilter.value) p.from = fromFilter.value;
+  if (toFilter.value) p.to = toFilter.value;
+  if (dupFilter.value) p.dup = '1';
   return p;
 }
 
@@ -463,23 +483,6 @@ function fetchList() {
   const p = listParams();
   const q = search.value.trim();
   return q ? api.post('/api/citizen/petitions/search', { ...p, q }) : api.get(`/api/citizen/petitions?${new URLSearchParams(p).toString()}`);
-}
-
-function sampleFiltered() {
-  const res = samplePetitions();
-  const v = viewFilter.value;
-  res.items = res.items.filter((r) => {
-    const open = OPEN_STATUS.includes(r.status);
-    if (catFilter.value !== 'all' && r.category !== catFilter.value) return false;
-    if (v === 'open') return open;
-    if (v === 'closed') return !open;
-    if (v === 'soon' || v === 'overdue') return r.due_state === v;
-    if (v === 'mine') return open && r.handler_id === 0;
-    if (v.startsWith('st:')) return r.status === v.slice(3);
-    return true;
-  });
-  res.total = res.items.length;
-  return res;
 }
 
 let loadSeq = 0;
@@ -491,12 +494,13 @@ async function load() {
   forbidden.value = '';
   loading.value = true;
   try {
-    const res = auth.previewMode ? sampleFiltered() : await fetchList();
+    const res = await fetchList();
     if (seq !== loadSeq) return;
     rows.value = Array.isArray(res?.items) ? res.items : [];
     total.value = Number(res?.total) || rows.value.length;
     canCreate.value = !!res?.can_create;
     seeAll.value = !!res?.see_all;
+    if (seeAll.value) ensureUsers();
   } catch (e) {
     if (seq !== loadSeq) return;
     rows.value = [];
@@ -512,18 +516,40 @@ function resetFilters() {
   search.value = '';
   viewFilter.value = 'all';
   catFilter.value = 'all';
+  sourceFilter.value = 'all';
+  handlerFilter.value = null;
+  fromFilter.value = '';
+  toFilter.value = '';
+  dupFilter.value = false;
 }
 
-watch([viewFilter, catFilter], load);
+function reloadFirst() {
+  page.value = 1;
+  load();
+}
+function goPage(d) {
+  page.value += d;
+  load();
+}
+watch([viewFilter, catFilter, sourceFilter, handlerFilter, fromFilter, toFilter, dupFilter], reloadFirst);
 watch(search, () => {
-  if (auth.previewMode) return;
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(load, 350);
+  searchTimer = setTimeout(reloadFirst, 350);
 });
+
+async function exportList() {
+  exporting.value = true;
+  try {
+    await citizenApi.exportPetitions(listParams());
+  } catch (e) {
+    toast.push(e?.message || 'Không xuất được sổ đơn thư', 'danger');
+  } finally {
+    exporting.value = false;
+  }
+}
 
 // ───────────────────────────── chi tiết ─────────────────────────────
 async function fetchDetail(id) {
-  if (auth.previewMode) return samplePetition(id);
   return api.get(`/api/citizen/petitions/${id}`);
 }
 
@@ -577,22 +603,11 @@ function actionLabel(a) {
   const l = props.meta?.labels?.action?.[a] || EXTRA_ACTION[a] || a || '';
   return l ? l.charAt(0).toUpperCase() + l.slice(1) : '—';
 }
-function fmtSize(n) {
-  const v = Number(n) || 0;
-  if (v >= 1048576) return `${(v / 1048576).toFixed(1)} MB`;
-  if (v >= 1024) return `${Math.round(v / 1024)} KB`;
-  return `${v} B`;
-}
-
 // ───────────────────────────── người dùng (chọn người xử lý) ─────────────────────────────
 async function ensureUsers() {
   if (userOptions.value.length) return;
   try {
-    const res = auth.previewMode ? SAMPLE_USERS : await api.get('/api/directory/users');
-    const list = Array.isArray(res) ? res : (res?.items || res?.users || []);
-    userOptions.value = list
-      .filter((u) => !u.status || u.status === 'active')
-      .map((u) => ({ value: u.id, label: u.department_name ? `${u.full_name} — ${u.department_name}` : (u.full_name || `#${u.id}`) }));
+    userOptions.value = await loadUserOptions();
   } catch {
     toast.push('Không tải được danh bạ người dùng để chọn người xử lý', 'danger');
   }
@@ -627,16 +642,12 @@ function openDialog(cfg) {
 
 async function submitDialog(vals) {
   if (!dlg.run) return;
-  if (auth.previewMode) {
-    toast.push('Chế độ xem mẫu: thao tác chỉ mô phỏng, không gửi lên máy chủ.', 'ok');
-    dlg.open = false;
-    return;
-  }
   dlg.error = '';
   acting.value = true;
   try {
-    await dlg.run(vals);
+    const after = await dlg.run(vals);
     dlg.open = false;
+    if (typeof after === 'function') after();
   } catch (e) {
     dlg.error = e?.status === 403 ? (e?.message || 'Bạn không đủ quyền thực hiện thao tác này') : (e?.message || 'Thao tác thất bại');
   } finally {
@@ -784,55 +795,84 @@ function openDelete() {
   });
 }
 
-// ───────────────────────────── lập văn bản .docx ─────────────────────────────
+// ───────────────────────────── lập văn bản (mẫu Word hoặc mẫu in mặc định) ─────────────────────────────
 async function openDoc() {
   const p = detail.value;
   if (!p) return;
   docLoading.value = true;
   let tpl;
   try {
-    tpl = auth.previewMode ? sampleTemplates() : await api.get('/api/citizen/templates');
+    tpl = await api.get('/api/citizen/templates');
   } catch (e) {
     toast.push(e?.message || 'Không tải được danh sách mẫu văn bản', 'danger');
-    docLoading.value = false;
     return;
+  } finally {
+    docLoading.value = false;
   }
-  docLoading.value = false;
   const kinds = tpl?.kinds || props.meta?.labels?.template_kind || {};
   const has = new Set((tpl?.items || []).map((t) => t.code));
-  const options = Object.entries(kinds).map(([value, label]) => ({
-    value, label: has.has(value) ? shortLabel(label) : `${shortLabel(label)} — chưa có mẫu .docx`, disabled: !has.has(value)
-  }));
-  const guess = { new: 'accept', processing: 'accept', guided: 'guide', forwarded: 'forward', not_accepted: 'reject' }[p.status] || 'accept';
-  const first = has.has(guess) ? guess : (options.find((o) => !o.disabled)?.value ?? null);
+  const guess = { guided: 'guide', forwarded: 'forward', not_accepted: 'reject' }[p.status] || 'accept';
+  const toOrg = p.close_to_org || p.authority_org || '';
+  const reason = p.close_reason || '';
   openDialog({
     title: `Lập văn bản: đơn ${p.code}`,
-    intro: has.size
-      ? 'Tệp Word được điền sẵn từ mẫu đã tải lên (số CCCD không đưa vào văn bản; danh tính được che theo quyền của bạn). Cơ quan nhận, lý do lấy theo kết quả xử lý đã ghi trên đơn.'
-      : 'Chưa có mẫu .docx nào được tải lên. Người quản lý tải mẫu tại mục "Mẫu văn bản" rồi quay lại lập văn bản.',
-    introTone: has.size ? 'info' : 'warn',
+    intro: 'Mẫu in mặc định theo thể thức Nghị định 30/2020/NĐ-CP. Loại văn bản đã có mẫu Word thì tải được tệp .docx điền sẵn. Số CCCD không đưa vào văn bản; danh tính được che theo quyền của bạn.',
     fields: [
-      { name: 'kind', label: 'Loại văn bản', type: 'select', options, required: true },
+      { name: 'kind', label: 'Loại văn bản', type: 'select', options: Object.entries(kinds).map(([value, label]) => ({ value, label: shortLabel(label) })), required: true },
       { name: 'doc_no', label: 'Số, ký hiệu văn bản', type: 'text', max: 100, placeholder: 'VD: 15/TB-BQLDA' },
-      { name: 'doc_date', label: 'Ngày ban hành', type: 'date', value: todayStr() }
+      { name: 'doc_date', label: 'Ngày ban hành', type: 'date', value: todayStr() },
+      { name: 'to_org', label: 'Cơ quan có thẩm quyền', type: 'text', max: 300, show: (v) => ['guide', 'forward'].includes(v.kind) },
+      { name: 'reason', label: 'Lý do không thụ lý', type: 'textarea', rows: 2, show: (v) => v.kind === 'reject' },
+      { name: 'signer_name', label: 'Người ký (để trống: theo cấu hình)', type: 'text', max: 100 },
+      { name: 'use_docx', label: 'Định dạng', type: 'checkbox', checkLabel: 'Tải tệp Word (.docx) theo mẫu đã tải lên', show: (v) => has.has(v.kind) }
     ],
-    initial: { kind: first },
-    submitText: 'Tải tệp .docx',
+    initial: { kind: guess, to_org: toOrg, reason, use_docx: true },
+    submitText: 'Lập văn bản',
     run: async (vals) => {
-      // Query chỉ mang số, ngày văn bản (không có dữ liệu công dân).
-      const qs = new URLSearchParams();
-      if (vals.doc_no) qs.set('doc_no', vals.doc_no);
-      if (vals.doc_date) qs.set('doc_date', vals.doc_date);
-      const q = qs.toString();
-      const name = await downloadFile(`/api/citizen/petitions/${p.id}/docx/${vals.kind}${q ? `?${q}` : ''}`, `${vals.kind}-${p.code}.docx`);
-      toast.push(`Đã tạo văn bản ${name}`, 'ok');
+      // Chỉ gửi trên URL phần người dùng sửa khác với dữ liệu đơn (máy chủ tự lấy giá trị đã lưu).
+      const query = { doc_no: vals.doc_no, doc_date: vals.doc_date, signer_name: vals.signer_name };
+      if (vals.to_org && vals.to_org !== toOrg) query.to_org = vals.to_org;
+      if (vals.reason && vals.reason !== reason) query.reason = vals.reason;
+      if (vals.use_docx && has.has(vals.kind)) {
+        const name = await citizenApi.docx(p.id, vals.kind, query, `${vals.kind}-${p.code}.docx`);
+        toast.push(`Đã tạo văn bản ${name}`, 'ok');
+        await refreshAfterChange();
+        return null;
+      }
+      const res = await citizenApi.docData(p.id, vals.kind, query);
+      return () => { drawerOpen.value = false; printVars.value = res?.vars || null; };
+    }
+  });
+}
+
+function openWorkflow() {
+  const p = detail.value;
+  if (!p) return;
+  openDialog({
+    title: `Tạo phiếu quy trình: đơn ${p.code}`,
+    intro: 'Phiếu quy trình chỉ ghi số vào sổ, ngày nhận, phân loại; không chép họ tên, địa chỉ, nội dung đơn sang phân hệ Quy trình.',
+    fields: [{
+      name: 'template', label: 'Quy trình', type: 'select', required: true,
+      options: [
+        { value: '3A', label: '3A. Tiếp nhận, phân loại và giải quyết đơn kiến nghị, phản ánh' },
+        { value: '3B', label: '3B. Tiếp nhận, giải quyết và trả lời đơn (có tống đạt)' }
+      ]
+    }],
+    initial: { template: '3B' },
+    submitText: 'Tạo phiếu',
+    run: async (vals) => {
+      const res = await citizenApi.workflow(p.id, vals.template);
+      toast.push(`Đã tạo phiếu ${res?.code || ''}`, 'ok');
       await refreshAfterChange();
     }
   });
 }
 
-onMounted(load);
-defineExpose({ openCreate, reload: load });
+onMounted(async () => {
+  load();
+  if (props.openId) openDetail({ id: props.openId });
+});
+defineExpose({ openCreate, openDetail, reload: load });
 </script>
 
 <style scoped src="./citizen.css"></style>

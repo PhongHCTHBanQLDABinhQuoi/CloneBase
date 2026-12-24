@@ -145,6 +145,9 @@ export function projectForm(meta, dirs) {
   if (dirs && dirs.users && dirs.users.length) {
     fields.push({ key: 'officer_id', label: 'Cán bộ phụ trách', type: 'select', options: dirs.users });
   }
+  if (dirs && dirs.taskProjects && dirs.taskProjects.length) {
+    fields.push({ key: 'task_project_id', label: 'Dự án bên Công việc', type: 'select', options: dirs.taskProjects, full: true });
+  }
   fields.push({ key: 'description', label: 'Ghi chú', type: 'textarea', maxlength: 4000, full: true });
   return {
     fields,
@@ -204,6 +207,7 @@ export function milestoneForm(meta) {
       { key: 'kind', label: 'Loại mốc', type: 'select', noNull: true, options: enumOptions(meta, 'milestone_kinds') },
       { key: 'planned_date', label: 'Ngày kế hoạch', type: 'date' },
       { key: 'actual_date', label: 'Ngày thực tế', type: 'date' },
+      { key: 'percent', label: 'Khối lượng hoàn thành (%)', type: 'percent' },
       { key: 'note', label: 'Ghi chú', type: 'textarea', maxlength: 2000, full: true }
     ],
     defaults: { kind: 'other' }
@@ -291,7 +295,9 @@ export function contractForm(meta, lists, canValues, editing) {
       { key: 'acceptance_date', label: 'Ngày nghiệm thu hoàn thành', type: 'date' },
       { key: 'acceptance_no', label: 'Số biên bản nghiệm thu', type: 'text', maxlength: 100 },
       { key: 'warranty_months', label: 'Thời gian bảo hành (tháng)', type: 'int', min: 0, max: 240 },
-      { key: 'warranty_end', label: 'Ngày hết hạn bảo hành', type: 'date', noNull: true, hint: 'Để trống: tự tính từ ngày nghiệm thu và số tháng bảo hành.' }
+      { key: 'warranty_end', label: 'Ngày hết hạn bảo hành', type: 'date', noNull: true, hint: 'Để trống: tự tính từ ngày nghiệm thu và số tháng bảo hành.' },
+      { key: 'acceptance_note', label: 'Ghi chú nghiệm thu', type: 'textarea', maxlength: 2000, full: true },
+      { key: 'warranty_note', label: 'Ghi chú bảo hành', type: 'textarea', maxlength: 2000, full: true }
     );
     if (canValues) fields.push({ key: 'settlement_value', label: 'Giá trị quyết toán', type: 'money' });
   }
@@ -305,9 +311,10 @@ export function contractForm(meta, lists, canValues, editing) {
   };
 }
 
-export function guaranteeForm(meta) {
+export function guaranteeForm(meta, editing) {
   return {
     fields: [
+      ...(editing ? [{ key: 'status', label: 'Trạng thái', type: 'select', required: true, noNull: true, options: enumOptions(meta, 'guarantee_status') }] : []),
       { key: 'kind', label: 'Loại bảo lãnh', type: 'select', required: true, noNull: true, options: enumOptions(meta, 'guarantee_kinds') },
       { key: 'bank', label: 'Ngân hàng, tổ chức bảo lãnh', type: 'text', required: true, maxlength: 200 },
       { key: 'number', label: 'Số thư bảo lãnh', type: 'text', maxlength: 100 },
@@ -336,7 +343,7 @@ export function disbursementForm(meta, lists, today) {
       { key: 'contract_id', label: 'Hợp đồng', type: 'select', full: true, options: contractOptions, hint: 'Bắt buộc với tạm ứng, thanh toán.' },
       { key: 'amount', label: 'Số tiền giải ngân', type: 'money', required: true, min: 1 },
       { key: 'advance_recovered', label: 'Thu hồi tạm ứng trong lần thanh toán', type: 'money', noNull: true, hiddenValue: 0, show: (v) => v.kind === 'payment' },
-      { key: 'plan_year', label: 'Thuộc kế hoạch vốn năm', type: 'int', ...YEAR, hint: 'Để trống: theo năm của ngày giải ngân.' },
+      { key: 'plan_year', label: 'Thuộc kế hoạch vốn năm', type: 'int', noNull: true, ...YEAR, hint: 'Để trống: theo năm của ngày giải ngân.' },
       { key: 'funding_source', label: 'Nguồn vốn', type: 'select', options: catalogOptions(meta, 'funding_sources') },
       { key: 'voucher_no', label: 'Số chứng từ', type: 'text', maxlength: 100, full: true, placeholder: 'Giấy rút vốn, ủy nhiệm chi…' },
       { key: 'content', label: 'Nội dung', type: 'textarea', maxlength: 1000, full: true }
@@ -368,5 +375,58 @@ export function capitalPlanForm(meta, projects, year) {
       }
       return null;
     }
+  };
+}
+
+export function legalForm(meta) {
+  return {
+    fields: [
+      { key: 'phase', label: 'Giai đoạn', type: 'select', required: true, noNull: true, options: enumOptions(meta, 'phases') },
+      { key: 'status', label: 'Trạng thái', type: 'select', required: true, noNull: true, options: enumOptions(meta, 'legal_status') },
+      { key: 'name', label: 'Tên thủ tục, hồ sơ', type: 'text', required: true, maxlength: 500, full: true },
+      { key: 'basis', label: 'Căn cứ', type: 'text', maxlength: 500, full: true },
+      { key: 'doc_no', label: 'Số văn bản', type: 'text', maxlength: 100 },
+      { key: 'doc_date', label: 'Ngày văn bản', type: 'date' },
+      { key: 'issuer', label: 'Cơ quan ban hành', type: 'text', maxlength: 200 },
+      { key: 'due_date', label: 'Hạn hoàn thành', type: 'date' },
+      { key: 'note', label: 'Ghi chú', type: 'textarea', maxlength: 2000, full: true }
+    ],
+    defaults: { phase: 'prepare', status: 'todo' }
+  };
+}
+
+export function amendmentForm(canValues) {
+  const fields = [
+    { key: 'number', label: 'Số phụ lục', type: 'text', required: true, maxlength: 100 },
+    { key: 'sign_date', label: 'Ngày ký', type: 'date' }
+  ];
+  if (canValues) fields.push({ key: 'value_change', label: 'Giá trị tăng (+) / giảm (−)', type: 'money', allowNegative: true, noNull: true });
+  fields.push(
+    { key: 'new_end_date', label: 'Thời hạn thực hiện mới', type: 'date' },
+    { key: 'content', label: 'Nội dung điều chỉnh', type: 'textarea', maxlength: 3000, full: true }
+  );
+  return { fields };
+}
+
+export function reviewForm(meta, contracts, today) {
+  const ratings = (meta && meta.ratings) || {};
+  return {
+    fields: [
+      { key: 'review_date', label: 'Ngày đánh giá', type: 'date', required: true },
+      { key: 'rating', label: 'Kết quả đánh giá', type: 'select', required: true, options: ['good', 'pass', 'fail'].filter((k) => ratings[k]).map((k) => ({ label: ratings[k], value: k })) },
+      { key: 'score', label: 'Điểm (0–100)', type: 'percent', noSuffix: true },
+      { key: 'contract_id', label: 'Hợp đồng', type: 'select', options: (contracts || []).map((c) => ({ label: `HĐ ${c.number}${c.project_code ? ` — ${c.project_code}` : ''}`, value: c.id })) },
+      { key: 'content', label: 'Nội dung đánh giá', type: 'textarea', maxlength: 4000, full: true }
+    ],
+    defaults: { review_date: today }
+  };
+}
+
+export function notesForm() {
+  return {
+    fields: [
+      { key: 'issues', label: 'Khó khăn, vướng mắc', type: 'textarea', maxlength: 4000, full: true },
+      { key: 'proposals', label: 'Đề xuất, kiến nghị', type: 'textarea', maxlength: 4000, full: true }
+    ]
   };
 }

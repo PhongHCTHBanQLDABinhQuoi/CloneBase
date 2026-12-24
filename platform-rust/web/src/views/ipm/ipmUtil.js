@@ -21,6 +21,11 @@ export function fmtMoney(v, unit = true) {
   return unit ? `${groupThousands(n)} đ` : groupThousands(n);
 }
 
+/** Số tiền trên một bản ghi: máy chủ che (`values_hidden`) → nói rõ, không hiện "0" hay "—". */
+export function money(v, rec) {
+  return rec && rec.values_hidden ? 'Không có quyền xem' : fmtMoney(v);
+}
+
 /** Dạng rút gọn cho ô thống kê: "4,08 tỷ đ", "350 triệu đ". */
 export function fmtMoneyShort(v) {
   const n = moneyOrNull(v);
@@ -126,15 +131,6 @@ export function errText(e, fallback = 'Thao tác không thành công') {
   if (e && e.status === 403) return e.message || 'Bạn không đủ quyền thực hiện thao tác này.';
   if (e && e.status === 404) return e.message || 'Không tìm thấy dữ liệu.';
   return (e && e.message) || fallback;
-}
-
-export function buildQuery(params) {
-  const qs = new URLSearchParams();
-  Object.entries(params || {}).forEach(([k, v]) => {
-    if (v !== null && v !== undefined && v !== '' && v !== 'all') qs.set(k, String(v));
-  });
-  const s = qs.toString();
-  return s ? `?${s}` : '';
 }
 
 export function todayStr(meta) {

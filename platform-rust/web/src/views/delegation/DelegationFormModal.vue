@@ -1,0 +1,133 @@
+<template>
+  <BaseModal :open="open" title="Tạo ủy quyền" width="600px" @close="close">
+    <div v-if="canManage" class="field-group">
+      <label>Người ủy quyền</label>
+      <UserSelect v-model="form.principal_id" placeholder="Để trống nếu ủy quyền của chính bạn" />
+      <span class="faint">Chọn người khác để tạo hộ; cả hai bên đều nhận thông báo.</span>
+    </div>
+    <div class="field-group">
+      <label>Người nhận ủy quyền <span class="dl-req">*</span></label>
+      <UserSelect v-model="form.delegate_id" :exclude-ids="[principalId]" placeholder="Chọn người xử lý thay..." />
+    </div>
+    <div class="field-group">
+      <label>Phạm vi ủy quyền <span class="dl-req">*</span></label>
+      <NCheckboxGroup v-model:value="form.scopes">
+        <div class="dl-scopes">
+          <NCheckbox v-for="s in scopeOptions" :key="s.value" :value="s.value" :label="s.label" />
+        </div>
+      </NCheckboxGroup>
+    </div>
+    <NCheckbox v-model:checked="withTime" class="dl-withtime" @update:checked="resetDates">Chọn giờ cụ thể</NCheckbox>
+    <div class="field-row">
+      <div class="field-group">
+        <label>Bắt đầu</label>
+        <NDatePicker
+          :key="`s-${withTime}`" v-model:formatted-value="form.start_at" :type="pickerType" :value-format="valueFormat"
+          :format="showFormat" clearable placeholder="Ngay bây giờ" style="width: 100%"
+        />
+      </div>
+      <div class="field-group">
+        <label>Kết thúc <span class="dl-req">*</span></label>
+        <NDatePicker
+          :key="`e-${withTime}`" v-model:formatted-value="form.end_at" :type="pickerType" :value-format="valueFormat"
+          :format="showFormat" clearable placeholder="Chọn thời điểm kết thúc" style="width: 100%"
+        />
+      </div>
+    </div>
+    <p class="faint dl-rule">
+      Thời điểm bắt đầu đã qua sẽ được tính từ hiện tại. Mỗi lần ủy quyền tối đa 01 năm.
+      <template v-if="!withTime">Tính từ 00:00 ngày bắt đầu đến hết ngày kết thúc.</template>
+    </p>
+    <div class="field-group">
+      <label>Lý do / ghi chú</label>
+      <NInput v-model:value="form.note" type="textarea" :rows="3" :maxlength="2000" show-count placeholder="VD: đi công tác, nghỉ phép..." />
+    </div>
+    <div v-if="error" class="error-banner" role="alert">{{ error }}</div>
+
+    <template #footer>
+      <BaseButton variant="ghost" :disabled="saving" @click="close">Hủy</BaseButton>
+      <BaseButton :loading="saving" @click="submit">Xác nhận ủy quyền</BaseButton>
+    </template>
+  </BaseModal>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { NCheckbox, NCheckboxGroup, NDatePicker, NInput } from 'naive-ui';
+import { delegationApi } from '@/api/delegation';
+import { useAuthStore } from '@/stores/auth';
+import BaseModal from '@/components/ui/BaseModal.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import UserSelect from '@/components/shared/UserSelect.vue';
+
+const props = defineProps({
+  open: { type: Boolean, default: false },
+  canManage: { type: Boolean, default: false },
+  scopeOptions: { type: Array, default: () => [] }
+});
+const emit = defineEmits(['close', 'saved']);
+const auth = useAuthStore();
+
+const form = reactive({ principal_id: null, delegate_id: null, scopes: [], start_at: null, end_at: null, note: '' });
+const withTime = ref(false);
+const saving = ref(false);
+const error = ref('');
+
+const principalId = computed(() => (props.canManage && form.principal_id) || auth.user?.id);
+const pickerType = computed(() => (withTime.value ? 'datetime' : 'date'));
+const valueFormat = computed(() => (withTime.value ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd'));
+const showFormat = computed(() => (withTime.value ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy'));
+
+function resetDates() {
+  form.start_at = null;
+  form.end_at = null;
+}
+
+watch(() => props.open, (isOpen) => {
+  if (!isOpen) return;
+  Object.assign(form, { principal_id: null, delegate_id: null, scopes: [], start_at: null, end_at: null, note: '' });
+  withTime.value = false;
+  error.value = '';
+});
+
+function close() {
+  if (!saving.value) emit('close');
+}
+
+async function submit() {
+  error.value = '';
+  if (!form.delegate_id) error.value = 'Vui lòng chọn người nhận ủy quyền.';
+  else if (form.delegate_id === principalId.value) error.value = 'Không thể ủy quyền cho chính mình.';
+  else if (!form.scopes.length) error.value = 'Cần chọn ít nhất một phạm vi ủy quyền.';
+  else if (!form.end_at) error.value = 'Vui lòng chọn thời điểm kết thúc.';
+  else if (form.start_at && (withTime.value ? form.end_at <= form.start_at : form.end_at < form.start_at)) {
+    error.value = 'Thời điểm kết thúc phải sau thời điểm bắt đầu.';
+  }
+  if (error.value) return;
+
+  saving.value = true;
+  try {
+    const res = await delegationApi.create({
+      principal_id: props.canManage && form.principal_id ? form.principal_id : undefined,
+      delegate_id: form.delegate_id,
+      scopes: form.scopes,
+      start_at: form.start_at || undefined,
+      end_at: form.end_at,
+      note: form.note.trim() || undefined
+    });
+    emit('saved', res);
+  } catch (e) {
+    // Gồm cả 409: trùng hoặc ủy quyền vòng tròn
+    error.value = e.message || 'Không tạo được ủy quyền.';
+  } finally {
+    saving.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.dl-req { color: var(--danger); }
+.dl-scopes { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.dl-withtime { margin-bottom: 10px; }
+.dl-rule { margin: -6px 0 14px; }
+</style>

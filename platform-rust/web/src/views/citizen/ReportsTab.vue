@@ -3,7 +3,15 @@
     <FilterBar :searchable="false">
       <NSelect v-model:value="period" :options="periodOptions" aria-label="Kỳ báo cáo" class="filter-sel" />
       <NSelect v-if="nOptions.length" v-model:value="n" :options="nOptions" aria-label="Chọn kỳ" class="filter-sel" />
-      <NSelect v-model:value="year" :options="yearOptions" aria-label="Năm báo cáo" class="filter-sel narrow" />
+      <template v-if="period === 'custom'">
+        <NInput v-model:value="from" class="filter-sel" :input-props="{ type: 'date', 'aria-label': 'Từ ngày' }" />
+        <NInput v-model:value="to" class="filter-sel" :input-props="{ type: 'date', 'aria-label': 'Đến ngày' }" />
+      </template>
+      <NSelect v-else v-model:value="year" :options="yearOptions" aria-label="Năm báo cáo" class="filter-sel narrow" />
+      <BaseButton v-if="report" variant="secondary" size="sm" :loading="exporting" @click="exportXlsx">
+        <AppIcon name="download" :size="14" />
+        <span>Xuất Excel</span>
+      </BaseButton>
     </FilterBar>
 
     <div v-if="forbidden" class="ct-deny">
@@ -73,9 +81,11 @@
 <script setup>
 // Báo cáo tiếp công dân, xử lý đơn thư theo kỳ (chỉ số liệu tổng hợp; cần quyền báo cáo).
 import { computed, onMounted, ref, watch } from 'vue';
-import { NSelect } from 'naive-ui';
+import { NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
+import { citizenApi } from '@/api/citizen';
+import { useToastStore } from '@/stores/toast';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -84,18 +94,20 @@ import FilterBar from '@/components/ui/FilterBar.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatTile from '@/components/ui/StatTile.vue';
 import { fmtDate, todayStr } from './shared';
-import { sampleReport } from './sample';
 
 defineProps({
   meta: { type: Object, default: null }
 });
 
-const auth = useAuthStore();
+const toast = useToastStore();
 const today = todayStr();
 const curYear = Number(today.slice(0, 4));
 const curMonth = Number(today.slice(5, 7));
 
 const period = ref('month');
+const from = ref(`${curYear}-01-01`);
+const to = ref(today);
+const exporting = ref(false);
 const n = ref(curMonth);
 const year = ref(curYear);
 const loading = ref(false);
@@ -107,7 +119,8 @@ const periodOptions = [
   { label: 'Theo tháng', value: 'month' },
   { label: 'Theo quý', value: 'quarter' },
   { label: '6 tháng', value: 'half' },
-  { label: 'Cả năm', value: 'year' }
+  { label: 'Cả năm', value: 'year' },
+  { label: 'Khoảng ngày', value: 'custom' }
 ];
 const nOptions = computed(() => {
   if (period.value === 'month') return Array.from({ length: 12 }, (_, i) => ({ label: `Tháng ${i + 1}`, value: i + 1 }));
@@ -142,23 +155,40 @@ function num(v) {
   return v === null || v === undefined ? '—' : v;
 }
 
+function params() {
+  if (period.value === 'custom') return { period: 'custom', from: from.value, to: to.value };
+  const p = { period: period.value, year: String(year.value) };
+  if (nOptions.value.length) p.n = String(n.value);
+  return p;
+}
+
+let seq = 0;
 async function load() {
+  const mine = ++seq;
   loadError.value = '';
   forbidden.value = '';
   loading.value = true;
   try {
-    if (auth.previewMode) report.value = sampleReport();
-    else {
-      const qs = new URLSearchParams({ period: period.value, year: String(year.value) });
-      if (nOptions.value.length) qs.set('n', String(n.value));
-      report.value = await api.get(`/api/citizen/reports?${qs.toString()}`);
-    }
+    const res = await api.get(`/api/citizen/reports?${new URLSearchParams(params()).toString()}`);
+    if (mine === seq) report.value = res;
   } catch (e) {
+    if (mine !== seq) return;
     report.value = null;
     if (e?.status === 403) forbidden.value = e?.message || 'Bạn không có quyền xem báo cáo tiếp công dân, xử lý đơn thư.';
     else loadError.value = e?.message || 'Lỗi kết nối máy chủ';
   } finally {
-    loading.value = false;
+    if (mine === seq) loading.value = false;
+  }
+}
+
+async function exportXlsx() {
+  exporting.value = true;
+  try {
+    await citizenApi.exportReport(params());
+  } catch (e) {
+    toast.push(e?.message || 'Không xuất được báo cáo', 'danger');
+  } finally {
+    exporting.value = false;
   }
 }
 
@@ -167,7 +197,7 @@ watch(period, (p) => {
   else if (p === 'quarter') n.value = Math.ceil(curMonth / 3);
   else if (p === 'half') n.value = curMonth <= 6 ? 1 : 2;
 });
-watch([period, n, year], load, { flush: 'post' });
+watch([period, n, year, from, to], load, { flush: 'post' });
 
 onMounted(load);
 defineExpose({ reload: load });
