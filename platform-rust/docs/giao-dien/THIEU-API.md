@@ -4,3 +4,10 @@
 
 | Phân hệ | METHOD đường dẫn | Đã gửi gì (tóm tắt) | Kết quả (mã lỗi, lời báo) | Cần cho chức năng nào |
 |---|---|---|---|---|
+
+## delegation (Ủy quyền)
+
+| METHOD đường dẫn | Hiện trạng | Cần cho chức năng nào |
+|---|---|---|
+| GET /api/delegation?format=csv\|xlsx | Rust chưa tự xuất, chuyển tiếp sang Node | Nút Excel/CSV (tắt Node thì lỗi) |
+| (nền) `delegation.start_notice` và thẻ tổng quan | Vẫn chỉ chạy ở Node | Nhắc người nhận khi ủy quyền đặt trước bắt đầu hiệu lực |
