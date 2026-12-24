@@ -713,7 +713,7 @@ function buildRoutes(r, ctx, svc) {
     // CCCD hiển thị dạng che: giữ số cũ nếu người sửa không được xem đầy đủ
     if (data.petitioners && !svc.cccdVisible(req.user, p)) {
       const old = svc.petitionersOf(p.id);
-      data.petitioners = data.petitioners.map((x, i) => (x.id_number && x.id_number.includes('*') ? { ...x, id_number: (old[i] || {}).id_number || null } : x));
+      data.petitioners = svc.restoreMaskedIds(data.petitioners, old);
     }
     const people = data.petitioners; delete data.petitioners;
     const merged = { ...p, ...data };

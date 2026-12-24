@@ -281,6 +281,12 @@ pub(crate) fn mask_id(t: &str) -> String {
 /// Che một người đứng đơn / đại diện theo quyền người xem.
 pub(crate) fn mask_person(u: &User, rec: &Value, x: &Value) -> Value {
     let mut o = x.clone();
+    // name_norm / id_norm là cột tra cứu nội bộ (tên không dấu + ĐỦ chữ số CCCD): để lọt ra ngoài thì việc che
+    // danh tính người tố cáo và che CCCD thành vô nghĩa → KHÔNG BAO GIỜ trả, bất kể quyền người xem.
+    if let Some(m) = o.as_object_mut() {
+        m.remove("name_norm");
+        m.remove("id_norm");
+    }
     if !identity_visible(u, rec) {
         o["full_name"] = json!(SECRET);
         for k in ["address", "phone", "id_number"] {
@@ -293,6 +299,31 @@ pub(crate) fn mask_person(u: &User, rec: &Value, x: &Value) -> Value {
         o["id_number"] = Value::Null;
     }
     o
+}
+/// Người sửa không được xem CCCD đầy đủ sẽ gửi lại số ở dạng che (`********1234`). Khôi phục số thật từ danh
+/// sách cũ bằng cách KHỚP CHÍNH DẠNG CHE (ưu tiên cùng vị trí, rồi tới dòng cũ khác chưa dùng) — không khớp
+/// theo thứ tự dòng thuần túy, để xóa/đảo dòng không gán số của người này cho người khác. Không khớp ⇒ bỏ trống.
+pub(crate) fn restore_masked_ids(list: &mut [Value], old: &[Value]) {
+    let masked: Vec<Option<String>> = old.iter().map(|o| so(o, "id_number").map(|n| mask_id(&n))).collect();
+    let mut used = vec![false; old.len()];
+    for (i, x) in list.iter_mut().enumerate() {
+        let sent = s(x, "id_number");
+        if !sent.contains('*') {
+            continue;
+        }
+        let hit = if masked.get(i).is_some_and(|m| m.as_deref() == Some(sent.as_str())) && !used[i] {
+            Some(i)
+        } else {
+            (0..old.len()).find(|&j| !used[j] && masked[j].as_deref() == Some(sent.as_str()))
+        };
+        x["id_number"] = match hit {
+            Some(j) => {
+                used[j] = true;
+                old[j]["id_number"].clone()
+            }
+            None => Value::Null,
+        };
+    }
 }
 pub(crate) fn petitioner_label(u: &User, p: &Value, people: &[Value]) -> String {
     if !identity_visible(u, p) {
@@ -1128,6 +1159,40 @@ mod tests {
         assert_eq!(petitioner_label(&other, &json!({ "confidential": 1, "category": "to_cao" }), &[person]), "Người tố cáo (được giữ bí mật)");
     }
 
+    #[test]
+    fn mask_person_never_leaks_search_columns() {
+        let rec = json!({ "confidential": 1, "created_by": 3 });
+        let person = json!({ "full_name": "Người Thử", "id_number": "079000001234", "name_norm": "nguoi thu", "id_norm": "079000001234" });
+        for u in [user(3, &[VIEW, RECEIVE], false), user(2, &[VIEW, HANDLE, SECRET_PERM], false), user(4, &[VIEW], false)] {
+            let m = mask_person(&u, &rec, &person);
+            assert!(m.get("name_norm").is_none() && m.get("id_norm").is_none());
+            assert!(!m.to_string().contains("nguoi thu"));
+        }
+        // người chỉ được xem CCCD dạng che không nhận được đủ số ở bất kỳ trường nào
+        let m = mask_person(&user(2, &[VIEW, HANDLE, SECRET_PERM], false), &rec, &person);
+        assert!(!m.to_string().contains("079000001234"));
+    }
+
+    #[test]
+    fn restore_masked_ids_matches_by_mask_not_by_row_order() {
+        let old = vec![json!({ "full_name": "A", "id_number": "079000001111" }), json!({ "full_name": "B", "id_number": "079000002222" }), json!({ "full_name": "C", "id_number": null })];
+        // giữ nguyên thứ tự
+        let mut same = vec![json!({ "full_name": "A", "id_number": "********1111" }), json!({ "full_name": "B", "id_number": "********2222" })];
+        restore_masked_ids(&mut same, &old);
+        assert_eq!((same[0]["id_number"].as_str(), same[1]["id_number"].as_str()), (Some("079000001111"), Some("079000002222")));
+        // bỏ dòng A: B lên vị trí 0 vẫn nhận ĐÚNG số của B, không nhận số của A
+        let mut dropped = vec![json!({ "full_name": "B", "id_number": "********2222" })];
+        restore_masked_ids(&mut dropped, &old);
+        assert_eq!(dropped[0]["id_number"], "079000002222");
+        // dạng che không khớp dòng cũ nào ⇒ bỏ trống, không đoán
+        let mut unknown = vec![json!({ "full_name": "X", "id_number": "********9999" })];
+        restore_masked_ids(&mut unknown, &old);
+        assert!(unknown[0]["id_number"].is_null());
+        // số nhập mới (không che) giữ nguyên
+        let mut fresh = vec![json!({ "full_name": "A", "id_number": "079000003333" })];
+        restore_masked_ids(&mut fresh, &old);
+        assert_eq!(fresh[0]["id_number"], "079000003333");
+    }
     #[test]
     fn deadline_math_and_norm() {
         let cal = Cal { holidays: ["2026-12-17".to_string()].into_iter().collect(), makeup: HashSet::new(), work_sat: false };

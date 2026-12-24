@@ -536,11 +536,7 @@ pub(super) async fn update(Extension(CitizenService { db }): Svc, AuthUser(u): A
     if let Some(list) = people.as_mut() {
         if !cccd_visible(&u, &p) {
             let old = petitioners_of(&db, vi(&p, "id")).await;
-            for (i, x) in list.iter_mut().enumerate() {
-                if s(x, "id_number").contains('*') {
-                    x["id_number"] = old.get(i).map_or(Value::Null, |o| o["id_number"].clone());
-                }
-            }
+            restore_masked_ids(list, &old);
         }
     }
     if s(&p, "status") == "new" && (data.contains_key("category") || data.contains_key("complaint_round") || data.contains_key("received_date")) && !truthy(&p, "initial_extended") {

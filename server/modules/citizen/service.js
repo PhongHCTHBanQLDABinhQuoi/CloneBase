@@ -140,9 +140,28 @@ function makeService(ctx) {
       });
     });
   }
-  function maskPerson(u, rec, x) {
+  function maskPerson(u, rec, row) {
+    // name_norm / id_norm là cột tra cứu nội bộ (tên không dấu + ĐỦ chữ số CCCD): để lọt ra ngoài thì việc che danh
+    // tính người tố cáo và che CCCD thành vô nghĩa → KHÔNG BAO GIỜ trả, bất kể quyền người xem.
+    const { name_norm: _nameNorm, id_norm: _idNorm, ...x } = row;
     if (!identityVisible(u, rec)) return { ...x, full_name: SECRET, address: null, phone: null, id_number: null, hidden: true };
     return { ...x, id_number: x.id_number ? (cccdVisible(u, rec) ? x.id_number : maskId(x.id_number)) : null };
+  }
+  /**
+   * Người sửa không được xem CCCD đầy đủ sẽ gửi lại số ở dạng che. Khôi phục số thật từ danh sách cũ bằng cách KHỚP
+   * CHÍNH DẠNG CHE (ưu tiên cùng vị trí, rồi tới dòng cũ khác chưa dùng) — không khớp theo thứ tự dòng thuần túy, để
+   * xóa/đảo dòng không gán số của người này cho người khác. Không khớp ⇒ bỏ trống.
+   */
+  function restoreMaskedIds(list, old) {
+    const masked = old.map((o) => (o.id_number ? maskId(o.id_number) : null));
+    const used = old.map(() => false);
+    return list.map((x, i) => {
+      if (!x.id_number || !String(x.id_number).includes('*')) return x;
+      let j = masked[i] === x.id_number && !used[i] ? i : masked.findIndex((m, k) => !used[k] && m === x.id_number);
+      if (j < 0) return { ...x, id_number: null };
+      used[j] = true;
+      return { ...x, id_number: old[j].id_number };
+    });
   }
   /** Tên hiển thị người đứng đơn (đã áp dụng che). */
   function petitionerLabel(u, p, people) {
@@ -281,7 +300,7 @@ function makeService(ctx) {
   return {
     PERM, has, canSeeAll, canReceive, canHandle, canManage, canSecret, canReport, canEditSchedule, permsOf,
     getPetition, getReception, canViewPetition, canWorkPetition, canDecidePetition, canEditPetition, canViewReception,
-    identityVisible, cccdVisible, maskId, maskPerson, petitionerLabel, SECRET,
+    identityVisible, cccdVisible, maskId, maskPerson, restoreMaskedIds, petitionerLabel, SECRET,
     cfg, typeKey, typeCfg, authorityLabel, addDays, daysBetween, unitLabel, initialDue, resolveDue, currentDue, dueState, onTime,
     nextCode, newLookupCode, normLookup, hist, historyOf, petitionersOf, savePetitioners, findDuplicates, norm, digits, json,
     projectSources, projectOptions, resolveProject, typeLabelOf, safeTitle, createTask, cancelTask, managerIds, notifyPetition,
