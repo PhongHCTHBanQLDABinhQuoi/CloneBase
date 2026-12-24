@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-23 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-24 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (108 tai lieu)
+## Chi muc (126 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -26,8 +26,26 @@
 - **01-BAN-GIAO-TU-NODE-DOT3** -- `D:\code banqlda\CloneBase\platform-rust\docs\01-BAN-GIAO-TU-NODE-DOT3.md` (sua 2026-12-09)
 - **02-CHUYEN-SQLITE** -- `D:\code banqlda\CloneBase\platform-rust\docs\02-CHUYEN-SQLITE.md` (sua 2026-12-09)
 - **GIAO-ANTIGRAVITY-FRONTEND** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-FRONTEND.md` (sua 2026-12-11)
+- **GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN.md` (sua 2026-12-24)
 - **GIAO-ANTIGRAVITY-UI-DEP** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` (sua 2026-12-14)
 - **GIAO-ANTIGRAVITY-WAVE8-FE** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-WAVE8-FE.md` (sua 2026-12-16)
+- **attendance** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\attendance.md` (sua 2026-12-24)
+- **automation** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\automation.md` (sua 2026-12-24)
+- **chat** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\chat.md` (sua 2026-12-24)
+- **delegation** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\delegation.md` (sua 2026-12-24)
+- **docs** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\docs.md` (sua 2026-12-24)
+- **esign** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\esign.md` (sua 2026-12-24)
+- **goals** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\goals.md` (sua 2026-12-24)
+- **gpmb** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\gpmb.md` (sua 2026-12-24)
+- **ipm** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\ipm.md` (sua 2026-12-24)
+- **news** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\news.md` (sua 2026-12-24)
+- **payroll** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\payroll.md` (sua 2026-12-24)
+- **recruit** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\recruit.md` (sua 2026-12-24)
+- **requests** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\requests.md` (sua 2026-12-24)
+- **tasks** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\tasks.md` (sua 2026-12-24)
+- **THIEU-API** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\THIEU-API.md` (sua 2026-12-24)
+- **TIEN-DO** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\TIEN-DO.md` (sua 2026-12-24)
+- **timeoff** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\timeoff.md` (sua 2026-12-24)
 - **HRM-H3** -- `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` (sua 2026-12-14)
 - **00-design-system** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` (sua 2026-12-09)
 - **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\assets.md` (sua 2026-12-09)
@@ -87,7 +105,7 @@
 - **MODULE-DELEGATION** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DELEGATION.md` (sua 2026-12-14)
 - **MODULE-DRIVE** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-DRIVE.md` (sua 2026-12-14)
 - **MODULE-GOALS** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GOALS.md` (sua 2026-12-14)
-- **MODULE-GPMB** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GPMB.md` (sua 2026-12-15)
+- **MODULE-GPMB** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GPMB.md` (sua 2026-12-24)
 - **MODULE-MEETINGS** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-MEETINGS.md` (sua 2026-12-16)
 - **MODULE-ONBOARDING** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-ONBOARDING.md` (sua 2026-12-14)
 - **MODULE-PORTAL** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-PORTAL.md` (sua 2026-12-14)
@@ -109,7 +127,7 @@
 - **doi-chieu-base-E-rieng** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\doi-chieu-base-E-rieng.md` (sua 2026-12-15)
 - **DOI-CHIEU-TINH-NANG-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\DOI-CHIEU-TINH-NANG-BASE.md` (sua 2026-12-15)
 - **ESIGN** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` (sua 2026-12-14)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-23)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-24)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 - **WAVE-8.3-TONG-KET** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\WAVE-8.3-TONG-KET.md` (sua 2026-12-23)
 - **TIMEOFF-PARITY** -- `D:\code banqlda\CloneBase\platform-rust\docs\TIMEOFF-PARITY.md` (sua 2026-12-14)
@@ -5638,6 +5656,125 @@ không liên quan tới việc DB trống):
 
 ---
 
+## [DOC] GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN.md` - sua 2026-12-24 16:24
+
+# LỆNH GIAO ANTIGRAVITY — Làm lại toàn bộ giao diện `/ui` cho ĐỦ CHỨC NĂNG
+
+> HCTH giao ngày 24/12/2026. Thay thế phần "phạm vi" của `GIAO-ANTIGRAVITY-WAVE8-FE.md`; các ràng buộc
+> thẩm mỹ/thư viện ở `GIAO-ANTIGRAVITY-UI-DEP.md` và `platform-rust/DESIGN.md` **vẫn giữ nguyên**.
+
+## 0. VÌ SAO PHẢI LÀM LẠI
+Máy chủ (Rust + Node nền) đã có đủ API cho 29 phân hệ và đã kiểm khớp. Nhưng giao diện `/ui` hiện chỉ là
+**khung**: ở các phân hệ dùng hằng ngày, màn hình mới chỉ đưa ra khoảng 15–40% thao tác mà giao diện cũ của
+bản Node (`public/js/modules/<m>.js`) làm được. Người dùng mở ra thấy "thiếu rất nhiều chức năng so với
+Base/Lark". Việc của đợt này: **đưa đủ chức năng lên màn hình**, không phải tô lại màu.
+
+## 1. NGUỒN PHẢI ĐỌC (theo thứ tự)
+1. `platform-rust/docs/giao-dien/00-TONG-HOP.md` — bảng tổng, thứ tự ưu tiên.
+2. `platform-rust/docs/giao-dien/<m>.md` — **bản giao việc của từng phân hệ**: bảng từng chức năng
+   (người dùng làm được gì → API nào → `/ui` đã Có / Một phần / Thiếu), danh sách màn hình cần dựng, thứ tự làm.
+   Mỗi dòng "Thiếu" hoặc "Một phần" có API là một việc phải làm.
+3. `public/js/modules/<m>.js` — giao diện cũ: **chuẩn về chức năng và cách gọi API** (trường nào, tham số nào,
+   cờ quyền nào). Chỉ ĐỌC để hiểu; không chép kiểu dáng, không sửa.
+4. `platform-rust/DESIGN.md`, `platform-rust/docs/lark/<m>*.md`, `platform-rust/mockups/` — hướng thiết kế đã duyệt.
+5. Tuyến API: `platform-rust/crates/platform-web/src/<m>*` (chỉ ĐỌC, tìm `.route(`). Tuyến lõi `/api/files`,
+   `/api/comments`, `/api/notifications`, `/api/search`, `/api/directory/*`, `/api/me/*`, `/api/events` do Node
+   phục vụ qua cùng cổng — gọi bình thường.
+
+## 2. PHẠM VI ĐƯỢC SỬA
+- **Chỉ** `platform-rust/web/**` (mã Vue) và 2 tệp tiến độ: `platform-rust/docs/giao-dien/TIEN-DO.md`,
+  `platform-rust/docs/giao-dien/THIEU-API.md`.
+- Nhánh **`frontend/vue-ui`**, worktree `D:\code banqlda\CloneBase-lark`. **KHÔNG tự merge vào `main`**
+  (phiên Claude Nền kiểm rồi merge).
+
+## 3. ⛔ LẰN RANH (vi phạm là dừng)
+1. **KHÔNG** sửa/đụng: `platform-rust/crates/**`, `server/**`, `public/**`, migration `.sql`, logic đăng nhập –
+   phân quyền ở máy chủ. **KHÔNG** mở, đọc, chép, commit: `.env`, thư mục `data/`, token, secret, mật khẩu.
+2. **CHỈ chạy và thử trên BẢN MẪU** (dữ liệu giả, mục 4). **TUYỆT ĐỐI KHÔNG** gọi `http://…:8080` hay `:8081`
+   — đó là hệ thống thật. Không đăng nhập bằng tài khoản thật của bất kỳ ai.
+3. Quyền do **máy chủ** quyết. Giao diện chỉ ẩn/hiện nút theo cờ máy chủ trả (`perm.*`, `can_*`, `perms` của
+   phiên). Không tự suy diễn quyền, không "mở khoá" bằng mã phía trình duyệt. Máy chủ trả 403/404 thì hiện
+   thông báo lịch sự, không thử đường khác.
+4. Trường máy chủ đã che (ví dụ `null`, `"***"`, `masked: true`) thì hiển thị đúng là "đã che" — **không** tìm
+   API khác để lấy giá trị thật. Không `console.log` dữ liệu trả về; không lưu dữ liệu nghiệp vụ vào
+   `localStorage`/`sessionStorage` (chỉ được lưu tuỳ chọn hiển thị: giao diện sáng/tối, cột, bộ lọc).
+5. Không đưa dữ liệu giả vào mã (không mảng mẫu cứng trong component). Thiếu API thì ghi vào `THIEU-API.md`
+   và để trạng thái "chưa hỗ trợ", **không** bịa số liệu.
+6. Chỉ dùng thư viện đang có: `naive-ui`, `lucide-vue-next`, `vue`, `vue-router`, `pinia` (đều MIT). Cần thêm
+   gói nào (biểu đồ, kéo thả, soạn thảo…) thì phải là giấy phép MIT/Apache, ghi lý do vào `TIEN-DO.md`.
+7. Không sao chép mã, biểu tượng, tên thương hiệu của Base.vn hay Lark. Không emoji làm biểu tượng.
+
+## 4. MÔI TRƯỜNG LÀM VIỆC
+```powershell
+# (1) đưa nhánh về kịp main — nhánh đang chậm hơn main, không có commit riêng nên fast-forward được
+Set-Location "D:\code banqlda\CloneBase-lark"
+git fetch origin
+git merge --ff-only origin/main
+# (2) chạy giao diện ở chế độ phát triển — /api tự trỏ sang BẢN MẪU cổng 8180 (xem vite.config.js)
+Set-Location platform-rust\web
+npm ci
+npm run dev            # mở http://localhost:5173/ui/
+```
+- **Bản mẫu** (máy chủ + dữ liệu giả) chạy sẵn ở `http://127.0.0.1:8180`. Kiểm: `http://127.0.0.1:8180/health`.
+  Nếu không lên, **báo HCTH** chạy lệnh `node platform-rust/scripts/ban-mau.mjs` ở thư mục `D:\code banqlda\CloneBase`
+  (đừng tự chạy, đừng đổi cổng sang 8080).
+- **Tài khoản mẫu** (toàn tên giả "… Mẫu"): xem `D:\code banqlda\CloneBase\data-demo\TAI-KHOAN-MAU.txt`.
+  Mỗi màn phải thử bằng **ít nhất 2 vai**: một nhân viên thường và một người duyệt (trưởng phòng/giám đốc);
+  màn quản trị thử thêm bằng tài khoản quản trị.
+- Kết thúc mỗi phân hệ: `npm run build` phải sạch (không cảnh báo giấy phép, không lỗi), console trình duyệt
+  không lỗi đỏ ngoài 401 trước khi đăng nhập.
+
+## 5. THỨ TỰ LÀM
+**Đợt 0 — Nền dùng chung (làm trước, mọi phân hệ dùng lại)**
+- `src/api/client.js`: thêm tải tệp (multipart `/api/files`), tải xuống tệp/Excel (blob), huỷ yêu cầu khi rời trang.
+- Thành phần chung trong `src/components/`: khối **Bình luận** (`/api/comments`), **Đính kèm tệp** (tải lên, xem,
+  xoá theo quyền), **Chọn người / phòng ban** (`/api/directory/*`), **Dòng thời gian duyệt** (các bước, người, ý kiến),
+  **Hộp xác nhận** có nhập lý do, **Bảng dữ liệu** có sắp xếp – phân trang – chọn nhiều – xuất, **Bộ lọc** lưu được,
+  **Trạng thái trống / lỗi / 403 / đang tải**, **Nhãn trạng thái** thống nhất màu.
+- Khung ứng dụng (mục "Khung ứng dụng" trong `giao-dien/admin.md`): chuông **thông báo** (đọc/đánh dấu, thời gian
+  thực nếu có), **tìm kiếm toàn cục**, **hồ sơ cá nhân** (đổi mật khẩu, bảo mật 2 lớp, phiên đăng nhập), trang chủ
+  tổng hợp (`/api/home/summary`), menu theo quyền, bố cục co giãn cho màn hẹp.
+
+**Đợt 1 — Việc hằng ngày:** `requests` → `tasks` → `docs` → `timeoff`
+**Đợt 2 — Trao đổi, lịch:** `chat` → `news` → `meetings` → `booking` → `drive`
+**Đợt 3 — Điều hành:** `kpi` → `goals` → `dashboard` → `workflow` → `esign`
+**Đợt 4 — Vận hành:** `attendance` → `assets` → `tables` → `automation` → `delegation` → `portal` → `admin`
+**Đợt 5 — Nhân sự:** `onboarding` → `training` → `recruit`
+**Đợt 6 — Phân hệ có dữ liệu cá nhân (chỉ thử trên bản mẫu, tuân thủ nghiêm mục 3.4):**
+`hrm` → `payroll` → `citizen` → `gpmb` → `ipm`
+
+## 6. CÁCH LÀM MỖI PHÂN HỆ
+1. Đọc `giao-dien/<m>.md` từ đầu đến cuối; mở `public/js/modules/<m>.js` ở những chỗ chưa rõ payload.
+2. Chia mã: `src/views/<m>/` (mỗi màn/tab/ngăn kéo một tệp, không tệp nào quá ~400 dòng), `src/api/<m>.js`
+   (mọi lời gọi API của phân hệ), logic dùng lại đặt ở `src/composables/`.
+3. Làm lần lượt **mọi dòng "Thiếu"/"Một phần"** trong bảng mục 2 của tài liệu, theo "Thứ tự làm đề nghị" (mục 5 của
+   tài liệu đó). Mỗi thao tác ghi: có phản hồi (đang lưu, thành công, lỗi cạnh trường), làm mới dữ liệu sau khi lưu.
+4. Mỗi màn có đủ: đang tải (khung xương), trống (có nút hành động chính nếu có quyền), lỗi (nút thử lại),
+   không có quyền (403), không tìm thấy (404).
+5. Đường dẫn sâu chạy được: `/ui/<m>?tab=…`, `/ui/<m>/<id>` mở đúng chi tiết; F5 và nút lùi không mất ngữ cảnh.
+6. Thử trên bản mẫu bằng 2 vai (mục 4). Chụp màn hình sáng + tối cho màn chính.
+7. Cập nhật `giao-dien/TIEN-DO.md`: phân hệ, số dòng đã làm / tổng, dòng nào bỏ lại và vì sao. API thiếu hoặc
+   trả lỗi → thêm vào `giao-dien/THIEU-API.md` (METHOD đường dẫn, payload đã gửi, mã lỗi) để phiên Nền xử lý.
+8. `npm run build` sạch → commit `feat(web/<m>): <tóm tắt>` → `git push origin frontend/vue-ui`.
+
+## 7. TIÊU CHÍ "XONG" MỘT PHÂN HỆ
+- Mọi dòng trong bảng mục 2 của `giao-dien/<m>.md` có API đều **làm được trên màn hình** (trừ dòng đã ghi lý do
+  trong `TIEN-DO.md`).
+- Đủ 5 trạng thái ở mục 6.4; nút hiện/ẩn đúng theo cờ quyền với cả 2 vai đã thử.
+- Dùng thành phần chung, không CSS rời mỗi trang một kiểu; sáng/tối đều đọc được; màn ≤ 768px không vỡ, không
+  cuộn ngang.
+- Bàn phím dùng được (Tab, Enter, Esc đóng hộp thoại), nút chỉ có biểu tượng phải có nhãn.
+- `npm run build` sạch, console không lỗi.
+
+## 8. BÁO CÁO
+Sau mỗi đợt: cập nhật `TIEN-DO.md`, push nhánh, viết 5–10 dòng tóm tắt (đã làm, bỏ lại, API thiếu) để HCTH
+chuyển cho phiên Claude Nền kiểm và merge.
+
+
+---
+
 ## [DOC] GIAO-ANTIGRAVITY-UI-DEP
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` - sua 2026-12-14 08:33
@@ -5814,6 +5951,2326 @@ rồi vét các module ≥90% cho đủ nút/bảng/biểu mẫu khớp API.
 ## Giao nộp
 Mỗi module xong một trang "chất": commit nhánh `frontend/vue-ui`, ghi vào HANG-DOI Lane C, báo Nền review+merge.
 Làm mẫu news/workflow/admin "đẹp + đủ" trước rồi nhân pattern ra các module khác.
+
+
+---
+
+## [DOC] attendance
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\attendance.md` - sua 2026-12-24 16:25
+
+# Giao diện `attendance` — Chấm công – Phân ca : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/attendance.js (1329 dòng) · Tệp mới: platform-rust/web/src/views/AttendanceView.vue (521 dòng, trong đó ~85 dòng CSS) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 62 · `/ui` đã Có: 0 · Một phần: 9 · Thiếu: 53 → mức phủ ≈ 7% (tính Một phần = ½). Thực tế còn thấp hơn vì phần lớn dòng "Một phần" đang **gọi sai hợp đồng API nên không chạy được**.
+- **Nút chấm công không hoạt động**: `/ui` gửi `POST /api/attendance/punch` với thân rỗng, trong khi máy chủ bắt buộc `kind: 'in'|'out'` → luôn báo lỗi. Thẻ "hôm nay" đọc các trường `checked_in, shift_name, first_in, last_out` không tồn tại (API trả `day{…}, can_in, policy, ip…`).
+- **Gửi đề xuất chấm công không hoạt động**: thiếu trường bắt buộc `kind`; nút duyệt/hủy không bao giờ hiện vì đọc `perm.*` trong khi API trả `can.*`; "không duyệt" gửi `note` thay vì `reason`.
+- **Xác nhận bảng công không hoạt động**: gửi `{confirm:true}`, máy chủ cần `{month, status:'agree'|'comment', comment}`. Ô "Tổng hợp tháng" gọi `/month-summary` (chỉ dành cho người xem toàn cơ quan → người thường nhận 403) và đọc trường không có.
+- Tab "Lịch sử chấm công" luôn trống: đọc `punches` từ `/api/attendance/my`, nhưng API này trả lịch tháng theo ngày (`days[]`, `summary`, `today`).
+- Hoàn toàn chưa có: lịch công tháng của tôi, làm thêm giờ, đổi ca, **Phân ca** (lưới, ca mở, khóa, không sẵn sàng), **Bảng công tháng** (lưới, chốt, duyệt nhiều cấp, in, xuất), **Thiết lập** (10 mục), chấm công hộ, chấm công theo vị trí.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: mọi đường dẫn có tiền tố `/api`. Tất cả tuyến dưới đây đều có ở Rust (`platform-web/src/attendance/r_core.rs`, `r_requests.rs`, `r_ext.rs`); riêng `?format=xlsx` được Rust chuyển tiếp sang Node. Cờ quyền lấy từ `GET /attendance/meta` → `perms{manage, schedule, view_all, timesheet, proxy}`.
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung phân hệ | 5 tab chính: Chấm công của tôi / Đề xuất – Phê duyệt (số chờ duyệt) / Phân ca / Bảng công tháng / Thiết lập — ẩn hiện theo quyền | GET `/attendance/meta`, GET `/attendance/counts` | **Một phần** (4 tab khác hẳn, không theo quyền, không đếm) | Phân ca hiện khi `meta.groups.length` hoặc `perms.schedule`; Bảng công khi `perms.timesheet`; Thiết lập khi `perms.manage`. Số chờ = `corrections_approve + overtime_approve + swaps_approve + overtime_actual`. `meta` còn trả `shifts, groups[{id,name,member_ids,…}], limits{ot_month,ot_year,ot_day,ot_block}, corr_kinds, ot_comp, ot_comp_policy, correction_month_limit, policy`. |
+| 2 | Của tôi – thẻ hôm nay | Thẻ hôm nay: thứ/ngày, tên ca + giờ ca, trạng thái nghỉ/công tác, giờ Vào ca / Ra ca, nhãn đi muộn, hai nút **Vào ca** và **Ra ca**, cách chấm công đang áp dụng, IP hiện tại có thuộc mạng cơ quan không | GET `/attendance/my?month=` (trường `today`) hoặc GET `/attendance/today`; POST `/attendance/punch` `{kind:'in'\|'out'}` | **Một phần** (đang hỏng: thiếu `kind`, đọc sai trường, chỉ một nút) | `today = {day{shift{name,start_time,end_time},check_in,check_out,late_minutes,excused,status,date}, can_in, can_out, locked, ip, ip_allowed, ip_restricted, ip_required, needs_gps, policy{mode,mode_label,source_label,locations[]}}`. Nút Vào ca tắt khi `!can_in`, hoặc `ip_required && !ip_allowed`, hoặc `locked`. Phản hồi có `message` để hiện nguyên văn; cảnh báo vàng nếu vào muộn. |
+| 3 | Của tôi – thẻ hôm nay | Chấm công theo vị trí: xin quyền định vị trình duyệt, gửi tọa độ; thông báo dễ hiểu khi bị chặn / tắt GPS / hết giờ chờ; liệt kê địa điểm hợp lệ và bán kính | POST `/attendance/punch` `{kind, lat, lng, accuracy}` | **Thiếu** | Chỉ khi `today.needs_gps`. Cần HTTPS hoặc localhost. Chế độ `ip_or_gps` mà IP hợp lệ thì lỗi định vị không chặn. |
+| 4 | Của tôi – xác nhận bảng công | Thẻ xác nhận bảng công tháng: hạn, tình trạng của tôi, phản hồi của HCTH; nút **Đồng ý** (hỏi lại) và **Có ý kiến** (nhập nội dung) | GET `/attendance/confirmation?month=`; POST `/attendance/confirmation` `{month, status:'agree'\|'comment', comment}` | **Một phần** (đang hỏng: gửi sai thân, không hiện tình trạng) | GET trả `{mine{status,updated_at,comment,response,responded_at}, deadline, can_confirm}`. Chỉ hiện với tháng ≤ tháng hiện tại và khi xem của chính mình. |
+| 5 | Của tôi – số liệu | 4 thẻ tháng: công thực tế / công chuẩn (gồm công tác); số lần muộn–sớm <30′ và ≥30′ (+ đã giải trình); công nghỉ phép (+ vắng, thiếu chấm); giờ làm thêm đã duyệt (+ chờ duyệt, giới hạn tháng) | trường `summary` của GET `/attendance/my` | **Thiếu** (4 thẻ hiện có đọc sai nguồn, luôn trống) | `summary{units_actual,units_standard,units_business,units_leave,viol_under30,viol_over30,excused_count,absent_days,incomplete,ot_hours,ot_hours_pending,demote_flag}`. |
+| 6 | Của tôi – số liệu | Dải cảnh báo đỏ khi đủ điều kiện hạ bậc xếp loại do đi muộn/về sớm nhiều lần | `summary.demote_flag` | **Thiếu** | |
+| 7 | Của tôi – lịch tháng | Lịch tháng dạng lưới tuần (T2→CN): mỗi ô hiện mã ca + giờ ca, giờ vào–ra, nhãn trạng thái, nghỉ phép/công tác, muộn/sớm, "đã điều chỉnh", "đề xuất chờ duyệt", giờ làm thêm, "chưa chấm công vào"; điều hướng tháng; trạng thái bảng công tháng | GET `/attendance/my?month=YYYY-MM` | **Thiếu** | `days[{date,status,shift{code,color,start_time,end_time},check_in,check_out,late_minutes,early_minutes,excused,leaves[],correction_id,pending_correction_id,ot_hours,holiday,finalized}]`, `sheet{status}`, `to`. 14 trạng thái ngày: off, holiday, extra, leave, business, leave_business, future, ongoing, absent, incomplete, present, late, early, late_early. |
+| 8 | Của tôi – chi tiết ngày | Bấm một ngày mở hộp chi tiết: trạng thái, ca (theo lịch/mặc định/nháp), giờ phải vào–ra, giờ vào/ra + nguồn (web, máy, đề xuất, chấm hộ), đơn nghỉ liên kết, công chuẩn/thực tế/nghỉ/công tác/vắng, làm thêm, đề xuất đã/chờ duyệt, mọi lần chấm (kể cả ngoài khung ca); nút tạo đề xuất / đăng ký làm thêm cho ngày đó | dữ liệu ngày trong `/attendance/my` | **Thiếu** | Thêm trường `punches[{ts,source,kind}], extra_punches[], expected_start, expected_end, units_expected, units_actual, units_leave, units_business, units_absent, in_source, out_source, source, schedule_status`. Ẩn nút khi tháng đã chốt (`locked`). |
+| 9 | Của tôi | Người quản lý xem lịch công của người khác (đi từ bảng công tháng) | GET `/attendance/my?month=&user_id=` | **Thiếu** | Khi xem người khác: ẩn nút chấm công/đề xuất, có nút quay lại bảng công. 403 nếu ngoài phạm vi. |
+| 10 | Của tôi – nút | Nút: Tự đề xuất chấm công, Đăng ký làm thêm; nếu thuộc nhóm phân ca thêm Đề xuất đổi ca, Không sẵn sàng | — | **Một phần** (chỉ có đề xuất chấm công) | Thuộc nhóm = `meta.groups[].member_ids` chứa mình. |
+| 11 | Đề xuất chấm công | Biểu mẫu: ngày (≤ hôm nay), loại đề xuất, giờ vào thực tế, giờ ra thực tế, lý do, tệp minh chứng; nhắc số lần tối đa mỗi tháng; báo tên người duyệt sau khi gửi | POST `/attendance/corrections` `{date,kind,check_in,check_out,reason,file_ids[]}`; tệp qua `/api/files` (Node) | **Một phần** (đang hỏng: thiếu `kind` bắt buộc; không đính kèm) | Danh sách loại từ `meta.corr_kinds`; loại "quên chấm"/"sai giờ" phải có ít nhất một giờ. Trả `approver_name`. |
+| 12 | Làm thêm giờ | Biểu mẫu đăng ký: người làm thêm (quản lý đăng ký cho người khác), ngày, từ giờ – đến giờ (qua nửa đêm được), hình thức quy đổi (khi chính sách cho chọn), lý do; **khối xem trước**: số giờ, loại ngày, giờ ban đêm, tổng tháng/năm/ngày so với giới hạn, quy đổi tiền/nghỉ bù, cảnh báo vượt | GET `/attendance/overtime/preview?date&start_time&end_time&user_id&comp_choice`; POST `/attendance/overtime` | **Thiếu** | Preview trả `{hours, day_type(normal\|weekend\|holiday), month, year, day, limits{month,year}, compute{split{night_total}, pay_share, weighted, comp_hours}, warnings[]}`. Ô "người làm thêm" chỉ hiện khi có `attendance.manage` hoặc có cấp dưới/phòng quản lý. |
+| 13 | Đổi ca | Biểu mẫu: đổi với ai (trong cùng nhóm), ngày đổi ca, ngày trả ca (tùy chọn), lý do | POST `/attendance/swaps` `{target_user_id,date,target_date,reason}` | **Thiếu** | |
+| 14 | Đề xuất – Phê duyệt | Một trang cho 3 loại (chấm công / làm thêm / đổi ca) có số chờ duyệt từng loại; phạm vi Của tôi / Chờ tôi duyệt / Phòng–nhóm tôi hoặc Toàn cơ quan; lọc trạng thái, tháng; đếm số dòng | GET `/attendance/corrections`, `/attendance/overtime`, `/attendance/swaps` với `?scope=mine\|approve\|all&status=&month=` | **Một phần** (chỉ danh sách đề xuất chấm công, không phạm vi, không lọc máy chủ) | Phạm vi nhóm (`scope=all`) chỉ khi `perms.timesheet` hoặc `perms.view_all`. Mặc định vào tab "Chờ tôi duyệt" nếu có việc chờ. |
+| 15 | Đề xuất – Phê duyệt | Bảng đề xuất chấm công: người, ngày, loại, giờ vào/ra đề nghị, lý do, người duyệt, trạng thái, gửi lúc | GET `/attendance/corrections` | **Một phần** (4 cột) | |
+| 16 | Đề xuất – Phê duyệt | Bảng làm thêm giờ: người, ngày + loại ngày, khung giờ (+ thực tế nếu khác), số giờ, hình thức (+ giờ nghỉ bù), nội dung + cảnh báo vượt, người duyệt, trạng thái + tình trạng giờ thực tế; dòng tổng giờ đã duyệt; lọc "đã khai chờ xác nhận" / "chưa khai giờ thực tế" | GET `/attendance/overtime?…&actual=declared\|none` | **Thiếu** | Trường `day_type,start_time,end_time,actual_start,actual_end,actual_status,hours,compute{hours,comp_hours},comp_mode,comp_choice,comp_mode_label,warnings[]`. |
+| 17 | Đề xuất – Phê duyệt | Xuất Excel danh sách làm thêm giờ | GET `/attendance/overtime?…&format=xlsx` (Rust → Node); `format=csv` Rust | **Thiếu** | |
+| 18 | Đề xuất – Phê duyệt | Bảng đổi ca: người đề xuất, đổi với, ngày đổi / trả, ca hiện tại của hai người, lý do, người duyệt, trạng thái | GET `/attendance/swaps` | **Thiếu** | `cells[{date,requester,target}]`. |
+| 19 | Chi tiết đề xuất chấm công | Hộp chi tiết: ngày, loại, giờ đề nghị, dữ liệu chấm công thật của ngày đó (ca, các lần chấm), lý do, người duyệt, trạng thái + ý kiến, tệp minh chứng, lịch sử | GET `/attendance/corrections/{id}`; tệp `/api/files?entity=attendance_correction` (Node) | **Một phần** (ngăn kéo dùng dữ liệu dòng, không gọi chi tiết; không tệp, không lịch sử) | Trả thêm `day{shift,punches[]}, kind_label, decision_note, history[], can{decide,cancel}`. |
+| 20 | Chi tiết đề xuất chấm công | Duyệt (ý kiến tùy chọn), Không duyệt (bắt buộc lý do), Hủy đề xuất (hỏi lại) | POST `/attendance/corrections/{id}/approve` `{note}`, `/reject` `{reason}`, `/cancel` | **Một phần** (đang hỏng: đọc `perm` thay `can`; reject gửi sai trường) | Nút theo `can.decide`, `can.cancel`. Phản hồi duyệt có thể kèm `warnings[]`. |
+| 21 | Chi tiết làm thêm | Hộp chi tiết: khung giờ đăng ký, giờ thực tế (ai khai/xác nhận), phân bổ giờ ngày/đêm theo loại ngày, hình thức quy đổi + hệ số, đối chiếu với dữ liệu chấm công (từng nhận xét đạt/không), tổng tháng–năm nếu duyệt, cảnh báo, lịch sử | GET `/attendance/overtime/{id}` | **Thiếu** | `compute{split{day{},night{}},pay_share,weighted,comp_hours}, rates{normal,weekend,holiday,night_bonus,night_day_extra}, punch_check{findings[{ok,text}],punches[],tolerance,punch_start,punch_end}, live{month,year,day,limits,warnings}, comp_grant_id, can{decide,cancel,declare,confirm,revoke}`. |
+| 22 | Chi tiết làm thêm | Duyệt / Không duyệt / Hủy; nếu vượt giới hạn phải xác nhận "vẫn duyệt" | POST `/attendance/overtime/{id}/approve\|reject\|cancel` | **Thiếu** | |
+| 23 | Chi tiết làm thêm | Người làm khai giờ thực tế (bắt đầu, kết thúc, ghi chú) | POST `/attendance/overtime/{id}/actual` | **Thiếu** | Nút theo `can.declare`. |
+| 24 | Chi tiết làm thêm | Người duyệt xác nhận giờ thực tế; cảnh báo nếu lệch dữ liệu chấm công | POST `/attendance/overtime/{id}/confirm-actual` | **Thiếu** | `can.confirm`. Quỹ nghỉ bù cập nhật theo giờ xác nhận. |
+| 25 | Chi tiết làm thêm | Thu hồi đăng ký đã duyệt (bắt buộc lý do) | POST `/attendance/overtime/{id}/revoke` `{reason}` | **Thiếu** | `can.revoke`. |
+| 26 | Chi tiết đổi ca | Hộp chi tiết + Duyệt / Không duyệt / Hủy; người được đề nghị đổi có nút "Tôi không đồng ý đổi" | GET `/attendance/swaps/{id}`; POST `/attendance/swaps/{id}/approve\|reject\|cancel` | **Thiếu** | "Không đồng ý" = gọi `reject` khi `status=pending` và mình là `target_id`. |
+| 27 | Đề xuất – Phê duyệt | Liên kết sâu mở thẳng một phiếu (`?type=overtime&open=<id>`) từ thông báo / quỹ nghỉ bù / chi tiết ngày | — | **Thiếu** | |
+| 28 | Phân ca | Chọn nhóm phân ca, điều hướng tháng; nhãn "bảng công đã chốt – không sửa lịch", "N ô chưa xuất bản" / "đã xuất bản"; thông tin nhóm (số người, người phụ trách) | GET `/attendance/schedule?group_id=&month=` | **Thiếu** | Trả `{group, members[], days[{date,dow,holiday}], shifts[], cells[{user_id,date,shift_id,is_off,status}], drafts, can_edit, locked, unavailable[], schedule_locks[], swaps[], from, to}`. Chưa có nhóm → trạng thái trống + nút tạo nhóm (nếu `perms.schedule`). |
+| 29 | Phân ca – lưới | Lưới nhân sự × ngày: ô hiện mã ca theo màu, "N" = nghỉ, viền nét đứt = chưa xuất bản, gạch chéo = người đó báo không sẵn sàng (kèm lý do khi rê chuột), cột xám = đã khóa; tô ngày lễ/cuối tuần; dòng cuối "số người có ca" (đỏ khi nhóm trực mà ngày trống) | như trên | **Thiếu** | Cột tên cố định khi cuộn ngang. |
+| 30 | Phân ca – gán ca | Gán ca theo 3 cách: chọn "bút" ca mẫu rồi bấm ô; kéo thả ca mẫu vào ô; bấm ô mở trình đơn (các ca / Nghỉ / Xóa ô) | PUT `/attendance/schedule` `{group_id, items[{user_id,date,shift_id,is_off}]}` | **Thiếu** | Trả `{changed, warnings[]}` (vd phân ca vào ngày người đó không sẵn sàng). Chỉ khi `can_edit && !locked` và ngày không bị khóa. |
+| 31 | Phân ca | Sao chép lịch tuần sang 1–8 tuần liên tiếp (hỏi lại vì ghi đè) | POST `/attendance/schedule/copy-week` `{group_id,source_start,target_start,weeks}` | **Thiếu** | |
+| 32 | Phân ca | Xuất bản lịch tháng và thông báo người được phân ca | POST `/attendance/schedule/publish` `{group_id,month}` | **Thiếu** | Trả `{published,notified}`. |
+| 33 | Phân ca – nhóm | Tạo / sửa / xóa nhóm phân ca: tên, người phụ trách, chế độ "chỉ làm theo lịch phân ca", thành viên, ghi chú | POST `/attendance/groups`, PUT/DELETE `/attendance/groups/{id}` | **Thiếu** | Sửa khi `group.can_schedule`; tạo khi `perms.schedule`. |
+| 34 | Phân ca – ca mở | Đăng ca mở (ngày, ca, số người cần, ghi chú) và thông báo thành viên | POST `/attendance/open-shifts` | **Thiếu** | |
+| 35 | Phân ca – ca mở | Bảng ca mở trong tháng: thành viên đăng ký nhận / hủy đăng ký; người phụ trách chấp nhận / không chấp nhận (lý do) / hủy ca mở | GET `/attendance/open-shifts?group_id=&month=`; POST `/attendance/open-shifts/{id}/claim`, `/open-shifts/{id}/cancel`, `/open-claims/{id}/approve\|reject\|cancel` | **Thiếu** | Dòng có `can_claim, can_schedule, my_claim, claims[], approved_count, slots, status(open\|filled)`. |
+| 36 | Phân ca – khóa | Khóa phân ca theo khoảng ngày (nhóm này hoặc toàn cơ quan) + danh sách khoảng đã khóa + mở khóa | POST `/attendance/schedule-locks`, DELETE `/attendance/schedule-locks/{id}` (danh sách nằm trong `/schedule`, cũng có GET `/attendance/schedule-locks`) | **Thiếu** | Khóa toàn cơ quan chỉ `perms.manage`. |
+| 37 | Không sẵn sàng | Hộp "Khai báo không sẵn sàng": danh sách khai báo sắp tới, thêm (từ–đến ngày, khung giờ, lý do), xóa | GET `/attendance/unavailability?from=`; POST `/attendance/unavailability`; DELETE `/attendance/unavailability/{id}` | **Thiếu** | |
+| 38 | Phân ca | Khối "đề xuất đổi ca chờ duyệt" của nhóm, bấm mở phiếu | trường `swaps[]` của `/schedule` | **Thiếu** | |
+| 39 | Bảng công tháng | Lưới người × ngày với ký hiệu công (tô màu theo vi phạm/nghỉ/công tác, xám = đã giải trình) + 9 cột tổng: chuẩn, thực tế, nghỉ, công tác, vắng, thiếu chấm, <30′, ≥30′ (kèm cờ hạ bậc), làm thêm; lọc phòng, nhóm phân ca, tìm tên; chú giải ký hiệu | GET `/attendance/timesheet?month=&department_id=&group_id=&q=` | **Thiếu** (tab "Tổng hợp tháng" chỉ có 3 ô số, đọc sai nguồn) | Trả `{sheet{status(open\|locked\|approved),locked_by_name,…}, days[], rows[{user, days[{code,status,late,early,excused,pending}], summary}], legend[], approval, confirm, can{lock,unlock,approve,reject,confirm_request,remind}}`. |
+| 40 | Bảng công tháng | Bấm một người để mở lịch công chi tiết của người đó | → dòng 9 | **Thiếu** | |
+| 41 | Bảng công tháng | Xuất Excel bảng công | GET `/attendance/timesheet?…&format=xlsx` (Rust → Node); `csv` Rust | **Thiếu** | |
+| 42 | Bảng công tháng | HCTH **chốt** bảng công (ghi chú); báo số đề xuất còn chờ và số người chưa xác nhận | POST `/attendance/timesheet/lock` `{month,note}` | **Thiếu** | `can.lock`. Sau khi chốt: không chấm công/phân ca/đề xuất cho tháng đó. |
+| 43 | Bảng công tháng | Mở lại bảng công đã chốt (bắt buộc lý do) | POST `/attendance/timesheet/unlock` `{month,reason}` | **Thiếu** | `can.unlock`. |
+| 44 | Bảng công tháng – duyệt | Thẻ duyệt nhiều cấp: dãy bước từng cấp (xong / đang chờ), tình trạng trưởng phòng duyệt theo từng phòng, ghi chú lần bị trả lại gần nhất | trường `approval{levels[{key,label,status,approvals[],departments[]}],current,can{approve,reject,departments[]}}` (cũng có GET `/attendance/timesheet/approvals`) | **Thiếu** | |
+| 45 | Bảng công tháng – duyệt | Duyệt bảng công ở cấp của mình (trưởng phòng chọn phòng duyệt; ý kiến tùy chọn) | POST `/attendance/timesheet/approve` `{month,note,department_ids[]}` | **Thiếu** | Trả `approved:true` khi hoàn tất mọi cấp. |
+| 46 | Bảng công tháng – duyệt | Trả lại bảng công (bắt buộc lý do; mở lại và hủy các cấp đã duyệt) | POST `/attendance/timesheet/reject` `{month,reason}` | **Thiếu** | |
+| 47 | Bảng công tháng – xác nhận | Dải tổng hợp xác nhận của nhân viên (đồng ý / có ý kiến / chưa) + hộp "tình trạng xác nhận": lọc theo tình trạng, xem ý kiến, số lần đã nhắc | GET `/attendance/confirmations?month=` | **Thiếu** | Trả `{rows[{user_id,status,comment,response,confirmed_at,remind_count,reminded_at}], stats{total,agree,comment,none}, deadline, can_remind, sheet_status}`. |
+| 48 | Bảng công tháng – xác nhận | Gửi đề nghị / nhắc xác nhận: cho tất cả người chưa xác nhận (kèm hạn, lời nhắn) hoặc cho những người được tích chọn | POST `/attendance/confirmations/remind` `{month,deadline,note,user_ids[]}` | **Thiếu** | `can.confirm_request`. |
+| 49 | Bảng công tháng – xác nhận | HCTH phản hồi ý kiến của một người | POST `/attendance/confirmations/{uid}/respond` `{month,response}` | **Thiếu** | |
+| 50 | Chấm công hộ | Chấm công hộ cho nhiều người: chọn người (trong phạm vi phụ trách), ngày, giờ vào, giờ ra, lý do bắt buộc; báo kết quả từng người | POST `/attendance/proxy-punch` `{user_ids[],date,check_in,check_out,reason}` | **Thiếu** | `perms.proxy`. Trả `{done,total,results[{ok,user_id,full_name,error}]}`. |
+| 51 | In bảng công | Trang in A4 ngang theo thể thức hành chính: quốc hiệu, bảng ký hiệu theo ngày, 5 cột quy ra công, chú giải, ô ký các cấp (ghi "đã duyệt trên hệ thống"); chọn phòng; nút In, Xuất Excel | GET `/attendance/timesheet/print?month=&department_id=` | **Thiếu** | Trả `{org,parent,department,sheet_status,days[],rows[{user{full_name,title},codes[],summary}],legend[],signers[{label,name,at}]}`. |
+| 52 | Thiết lập – ca | Bảng ca làm việc + thêm / sửa / xóa ca: mã, tên, giờ vào–ra (qua đêm, 24 giờ), nghỉ giữa ca, số công, phút muộn/sớm cho phép, màu, thứ tự, mặc định, đang dùng | GET `/attendance/shifts?all=1`; POST `/attendance/shifts`; PUT/DELETE `/attendance/shifts/{id}` | **Thiếu** | Không xóa được ca mặc định. |
+| 53 | Thiết lập – nhóm | Bảng nhóm phân ca (tên, phụ trách, chế độ, thành viên), bấm để sửa | GET `/attendance/groups` | **Thiếu** | Dùng lại hộp ở dòng 33. |
+| 54 | Thiết lập – IP & giới hạn | Xem / sửa: dải IP được chấm công web (hiện IP của mình), giới hạn làm thêm tháng/năm/ngày, khoảng ghép lần chấm vào ca, gộp lần chấm trùng, cách tính ngày có đơn nghỉ buổi | GET `/attendance/settings`; PUT `/attendance/settings` | **Thiếu** | Trường `allowed_ips,my_ip,ot_month_limit,ot_year_limit,ot_day_limit,window_before,window_after,punch_dedupe_seconds,leave_excuses_whole_day`. PUT có thể trả `warning`. |
+| 55 | Thiết lập – địa điểm | Bảng địa điểm chấm công + thêm / sửa / xóa: tên, địa chỉ, vĩ độ, kinh độ, bán kính, đang dùng; nút "lấy vị trí hiện tại của máy này" | GET `/attendance/locations?all=1`; POST; PUT/DELETE `/attendance/locations/{id}` | **Thiếu** | |
+| 56 | Thiết lập – cách chấm công | Cách kiểm tra mặc định toàn cơ quan (IP / vị trí / kết hợp / không) + sai số vị trí tối đa; danh sách áp dụng riêng cho nhóm hoặc từng người (cách kiểm tra, địa điểm hợp lệ) — thêm, sửa, bỏ | GET `/attendance/policies`; POST `/attendance/policies` `{scope,target_id,mode,location_ids[],note}`; DELETE `/attendance/policies/{id}`; PUT `/attendance/settings` `{punch_mode,gps_max_accuracy}` | **Thiếu** | GET trả `{modes{}, default_mode, rows[{id,scope,target_id,target_name,mode,mode_label,location_ids[],note}]}`. |
+| 57 | Thiết lập – làm thêm & duyệt | Xem / sửa: hình thức quy đổi làm thêm, tỷ lệ nghỉ bù, hệ số lương theo loại ngày và ban đêm, khung giờ đêm, chặn hay cảnh báo khi vượt, bắt buộc giờ thực tế, ngưỡng lệch chấm công, số lần tự đề xuất tối đa/tháng, **các cấp duyệt bảng công** | GET/PUT `/attendance/settings` | **Thiếu** | Trường `ot_comp_policy,ot_both_comp_percent,ot_comp_hour_ratio,ot_rate_normal,ot_rate_weekend,ot_rate_holiday,ot_night_bonus,ot_night_day_extra,night_start,night_end,ot_limit_block,ot_require_actual,ot_actual_tolerance,correction_month_limit,approval_levels[],approval_level_labels{},night_factors[]`. |
+| 58 | Thiết lập – ký hiệu | Bảng sửa ký hiệu bảng công + số ưu tiên cho từng trạng thái và từng loại nghỉ; 2 tùy chọn (ghi kèm muộn/sớm; ngày theo lịch ghi mã ca) | PUT `/attendance/settings` `{symbols{codes{},types{},priority{},marks,shift_code}}` | **Thiếu** | Nhãn từ `settings.symbol_labels`, `settings.leave_types`. |
+| 59 | Thiết lập – nhập máy chấm công | Chọn tệp CSV (≤ 4 MB) → **Xem trước** (4 thẻ: dòng, hợp lệ, trùng, lỗi; danh sách lỗi; mẫu dòng hợp lệ) → **Nhập dữ liệu**; tải tệp mẫu | POST `/attendance/import` `{content,file_name,dry_run}` | **Thiếu** | Trả `{total,valid,users,duplicates,error_count,errors[{line,reason}],preview[],date_from,date_to,delimiter,dry_run}`. Tệp mẫu tạo tại trình duyệt — dùng tên mẫu, không dùng tên người thật. |
+| 60 | Thiết lập – nhập máy chấm công | Lịch sử các lần nhập | GET `/attendance/imports` | **Thiếu** | |
+| 61 | Thiết lập – nhật ký chấm công | Nhật ký mọi lần chấm: lọc người, từ–đến ngày, nguồn; xóa lần chấm sai (bắt buộc lý do, ghi nhật ký) | GET `/attendance/punches?user_id&from&to&source`; DELETE `/attendance/punches/{id}` `{reason}` | **Thiếu** | |
+| 62 | Thiết lập – chấm công hộ | Danh sách các lần chấm công hộ trong tháng + nút chấm công hộ | GET `/attendance/proxy-punches?month=` | **Thiếu** | |
+
+Ghi chú API: các tuyến Rust có sẵn mà giao diện cũ không gọi trực tiếp — `GET /attendance/policies/me`, `GET /attendance/violations`, `GET /attendance/month-summary` (chỉ người có quyền xem toàn cơ quan; dùng cho lương/KPI).
+
+## 3. Màn hình và bố cục nên có
+1. **Chấm công của tôi** (`/attendance`): thẻ hôm nay (2 nút Vào ca / Ra ca, có định vị); thẻ xác nhận bảng công; 4 thẻ số liệu tháng; lịch tháng dạng lưới; hộp chi tiết ngày; nhóm nút đề xuất.
+2. **Đề xuất – Phê duyệt** (`/attendance/requests`): bộ chuyển 3 loại + phạm vi + lọc; 3 kiểu bảng; 3 hộp chi tiết (chấm công / làm thêm / đổi ca) với nút theo `can.*`; 3 biểu mẫu tạo (làm thêm có khối xem trước).
+3. **Phân ca** (`/attendance/schedule`): chọn nhóm + tháng; bảng ca mẫu (bút / kéo thả); lưới người × ngày; bảng ca mở; khoảng đã khóa; đổi ca chờ duyệt; các hộp: nhóm, sao chép tuần, đăng ca mở, khóa phân ca, không sẵn sàng.
+4. **Bảng công tháng** (`/attendance/timesheet`): thẻ duyệt nhiều cấp; dải xác nhận của nhân viên; lưới công + cột tổng; nút Chốt / Mở lại / Duyệt / Trả lại / Chấm công hộ / In / Xuất Excel theo `can.*`.
+5. **In bảng công** (`/attendance/timesheet/print`): tờ A4 ngang.
+6. **Thiết lập** (`/attendance/setup`, chỉ `perms.manage`): 10 mục con — ca, nhóm, dải IP & giới hạn, địa điểm, cách chấm công, làm thêm & cấp duyệt, ký hiệu, nhập máy chấm công, nhật ký chấm công, chấm công hộ.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Chấm công bằng Wifi, nhận diện khuôn mặt, sinh trắc học | Base Checkin | Thấp | Cần ứng dụng di động + phần cứng; ngoài phạm vi. |
+| Kết nối trực tiếp máy chấm công (đẩy dữ liệu tự động) | Base Checkin | Vừa | Hiện nhập tệp CSV thủ công; đủ cho cơ quan nhỏ nhưng tốn công hằng tháng. |
+| Ứng dụng di động chấm công riêng | Base Checkin | Thấp | Đã có chấm công theo vị trí trên trình duyệt di động. |
+| Làm việc theo giờ (ca theo giờ, lương theo giờ, công thức riêng) | Base Hourly | Thấp | Chỉ có ở mức rút gọn trong bộ tính công. |
+| Tạo và đồng bộ ngày nghỉ lễ ngay trong phân hệ chấm công | Base Schedule / Timesheet | Thấp | Ngày lễ quản lý ở Quản trị hệ thống, dùng chung. |
+| Nút "giải trình / bổ sung công" ngay trên từng dòng ngày bất thường của bảng công | Lark Attendance | Vừa | Máy chủ đã đủ (đề xuất chấm công); chỉ là cách bố trí giao diện — nên làm khi dựng lịch tháng. |
+| Thẻ chấm công + số dư quỹ phép gộp một màn cá nhân | Lark Attendance & Timeoff | Vừa | Chỉ cần giao diện, ghép `/attendance/my` với `/timeoff/balances`. |
+
+## 5. Thứ tự làm đề nghị
+1. Sửa cho chạy được: chấm công Vào ca / Ra ca đúng thân yêu cầu (kèm định vị khi `needs_gps`), đọc đúng `today.day`.
+2. Lịch công tháng của tôi + hộp chi tiết ngày + 4 thẻ số liệu (một lời gọi `/attendance/my`).
+3. Đề xuất chấm công đúng hợp đồng (`kind`, tệp minh chứng) + chi tiết + duyệt/không duyệt/hủy theo `can.*`.
+4. Xác nhận bảng công tháng của tôi (đồng ý / có ý kiến).
+5. Làm thêm giờ: biểu mẫu có xem trước, danh sách, chi tiết, khai và xác nhận giờ thực tế, thu hồi.
+6. Bảng công tháng cho quản lý: lưới, chốt / mở lại, duyệt nhiều cấp, tình trạng xác nhận + nhắc, xuất Excel, in.
+7. Thiết lập cốt lõi: ca làm việc, dải IP & giới hạn, nhập dữ liệu máy chấm công, nhật ký chấm công, chấm công hộ.
+8. Phân ca: nhóm, lưới gán ca, sao chép tuần, xuất bản; đổi ca.
+9. Phần mở rộng phân ca: ca mở, khóa phân ca, không sẵn sàng.
+10. Thiết lập còn lại: địa điểm, cách chấm công theo nhóm/người, làm thêm & cấp duyệt, ký hiệu bảng công.
+
+
+---
+
+## [DOC] automation
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\automation.md` - sua 2026-12-24 16:24
+
+# Giao diện `automation` — Liên kết tự động : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/automation.js (474 dòng) · Tệp mới: platform-rust/web/src/views/AutomationView.vue (385 dòng) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 46 · `/ui` đã Có: 3 · Một phần: 13 · Thiếu: 30  → mức phủ ≈ 21% (Có = 1, Một phần = 0,5)
+- **Không có trình soạn luật.** Giao diện cũ có trình soạn đầy đủ "Khi <sự kiện> — Và <điều kiện> — Thì <chuỗi hành động>" với 6 loại hành động; `/ui` chỉ có form 4 ô (tên, sự kiện, tiêu đề thông báo, mô tả) và **không sửa, không xóa, không nhân bản** được luật.
+- **Form tạo luật của `/ui` hiện không lưu được**: (a) ô chọn sự kiện đọc `e.key || e.event` trong khi máy chủ trả `name` → giá trị rỗng; (b) mặc định `timeoff.created` không có trong danh mục sự kiện (chỉ có `timeoff.approved`); (c) người nhận gửi `kind: 'field'` trong khi máy chủ chỉ nhận `user/dept/role/var/var_head/var_leader/var_dept`. Máy chủ sẽ trả 400.
+- **Tab "Nhật ký chạy" luôn rỗng**: `GET /api/automation/runs` trả `{ total, page, size, rows, counts }` nhưng `/ui` đọc `runs`/`items`. Nhãn trạng thái cũng sai (`ok`/`done` thay vì `success/partial/failed/skipped/running`), cột thời điểm đọc `created_at` trong khi trường thật là `started_at`.
+- **"Chạy thử" không cho thấy gì**: `/ui` gọi `POST …/test` rồi chỉ báo "đã chạy thử" — bỏ toàn bộ kết quả (điều kiện khớp/không, giá trị thực tế, xem trước hành động). Không có ô sửa dữ liệu mẫu, không có "chạy thật".
+- Không có trang chi tiết luật (nội dung bằng chữ, bộ đếm, cảnh báo người chạy luật mất quyền), không có trang chi tiết lần chạy (kết quả từng hành động, dữ liệu sự kiện, chạy lại), mẫu luật không có nút "Dùng mẫu này".
+- Toàn phân hệ đòi quyền `automation.manage` (mặc định chỉ quản trị); người không có quyền nhận 403 ở mọi tuyến — `/ui` chỉ hiện dải lỗi chung thay vì màn "không có quyền".
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Trang chính | Tiêu đề, đoạn mô tả (luật chạy dưới danh nghĩa người lưu, không vượt quyền người đó), nút **Tạo luật** | — | **Có** | |
+| 2 | Trang chính | 3 tab: **Luật** · **Nhật ký thực thi** (kèm số đỏ = số lần chạy lỗi + lỗi một phần) · **Mẫu luật dựng sẵn** | GET /api/automation/runs?size=1 (lấy `counts`) | **Một phần** (có 3 tab, không có số lỗi) | Số trên tab = `counts.failed + counts.partial`. |
+| 3 | Luật – danh sách | Tìm theo tên luật (không phân biệt dấu, có trễ gõ) | GET /api/automation/rules?q= | **Một phần** (lọc phía trình duyệt) | Máy chủ tìm trong tên, mô tả, nhãn sự kiện. |
+| 4 | Luật – danh sách | Lọc theo sự kiện | GET /api/automation/rules?event= | **Thiếu** | Danh mục sự kiện lấy từ `meta.events[].name/label`. |
+| 5 | Luật – danh sách | Lọc Đang bật / Đang tắt | GET /api/automation/rules?enabled=1\|0 | **Có** (lọc phía trình duyệt) | |
+| 6 | Luật – danh sách | Bảng: Tên + mô tả · **Khi** (nhãn sự kiện) · **Thì** (tên từng hành động) · Trạng thái · Số lần chạy + số lỗi · Lần gần nhất + kết quả · Chạy dưới danh nghĩa | GET /api/automation/rules | **Một phần** (chỉ tên, mã sự kiện, ngày tạo, trạng thái) | Trường: `name`, `description`, `event`, `event_label`, `actions[].type`, `enabled`, `run_count`, `fail_count`, `last_run_at`, `last_status`, `run_as_name`. Tên hành động: `meta.actions[type]`. Máy chủ xếp luật đang bật lên trước. |
+| 7 | Luật – danh sách | Bật / Tắt nhanh một luật | POST /api/automation/rules/{id}/toggle `{ enabled }` | **Có** (trong ngăn chi tiết, không có trên dòng) | Trả `{ ok, enabled }`. Bật thất bại với 400 nếu người chạy luật đã mất quyền/ngừng hoạt động — hiện nguyên thông điệp. |
+| 8 | Luật – danh sách | Menu ⋯ → **Sửa luật** (mở trình soạn) | GET /api/automation/rules/{id} · PUT /api/automation/rules/{id} | **Thiếu** | Lưu lại sẽ đổi "người chạy luật" thành người vừa lưu. |
+| 9 | Luật – danh sách | Menu ⋯ → **Nhân bản** (bản sao luôn ở trạng thái tắt, chuyển sang trang bản sao) | POST /api/automation/rules/{id}/duplicate → `{ id }` | **Thiếu** | Máy chủ kiểm lại từng hành động theo quyền người nhân bản; có thể trả 400/403. |
+| 10 | Luật – danh sách | Menu ⋯ → **Xóa luật** (hỏi xác nhận; nhật ký vẫn giữ) | DELETE /api/automation/rules/{id} | **Thiếu** | |
+| 11 | Luật – chi tiết | Mở trang chi tiết một luật (bấm dòng hoặc tên) | GET /api/automation/rules/{id} | **Một phần** (ngăn kéo chỉ có mã sự kiện, mô tả, số hành động) | Đường dẫn riêng `/automation/rules/:id`. 404 "Không tìm thấy luật". |
+| 12 | Luật – chi tiết | Khối **Nội dung luật** viết bằng chữ: Khi <nhãn sự kiện> · Và <điều kiện ghép VÀ/HOẶC> · Thì 1. … 2. … | GET /api/automation/rules/{id} · GET /api/automation/meta | **Thiếu** | Cần hàm diễn giải: điều kiện từ `conditions.{match, groups[].{match, items[].{source, field, op, value}}}`; hành động từ `actions[].{type, config}`; tên người/phòng/vai trò/bảng/kênh lấy từ danh bạ và `meta`. |
+| 13 | Luật – chi tiết | Khối **Thông tin**: chạy dưới danh nghĩa ai · số lần chạy (thành công / lỗi) · số sự kiện không khớp điều kiện · số lần bỏ qua do không có quyền xem · số lần bỏ qua chống vòng lặp · sự kiện gần nhất · người tạo, người sửa cuối | GET /api/automation/rules/{id} | **Thiếu** | `run_as_name`, `run_count`, `success_count`, `fail_count`, `nomatch_count`, `denied_count`, `loop_skip_count`, `last_event_at`, `created_by_name`, `created_at`, `updated_by_name`, `updated_at`. |
+| 14 | Luật – chi tiết | Dải cảnh báo khi người chạy luật không còn hợp lệ, hướng dẫn mở Sửa và lưu lại | GET /api/automation/rules/{id} | **Thiếu** | `run_as_ok === false` → hiện `run_as_error`. |
+| 15 | Luật – chi tiết | Nhật ký thực thi **của riêng luật này** ngay dưới chi tiết | GET /api/automation/runs?rule_id= | **Thiếu** | Dùng lại thành phần danh sách lần chạy, ẩn cột "Luật". |
+| 16 | Trình soạn | Tạo luật mới: tên (≤200), mô tả (≤1000), ô "Bật luật sau khi lưu" | POST /api/automation/rules → `{ id }` | **Một phần** (form rút gọn và hiện không lưu được — xem mục 1) | Thân: `{ name, description, event, enabled, template_key?, conditions, actions[] }`. Tối đa 500 luật. Lưu xong chuyển sang trang chi tiết luật. |
+| 17 | Trình soạn | Chọn **sự kiện** theo nhóm (Công việc, Đề xuất, Quy trình, Văn bản, Ký số, Nghỉ phép, Lịch họp, Tiếp công dân, Bồi thường GPMB, Bảng dữ liệu); hiện "Đối tượng đọc lại: …" hoặc "sự kiện này chỉ có dữ liệu đi kèm" | GET /api/automation/meta | **Một phần** (có ô chọn nhưng đọc sai trường nên giá trị rỗng) | `meta.events[]` = `{ name, label, group, fields[], object: { label, fields[] } \| null }`. Dùng `name` làm giá trị. Sự kiện nhóm công dân/GPMB không có đối tượng đọc lại (bảo vệ dữ liệu cá nhân). |
+| 18 | Trình soạn | **Điều kiện**: thêm/bỏ nhóm; trong nhóm thêm/bỏ dòng; chọn VÀ/HOẶC ở hai cấp (giữa các nhóm, trong nhóm); mỗi dòng: nguồn (dữ liệu sự kiện / đối tượng đọc lại) · tên trường (có gợi ý) · toán tử · giá trị | (thuộc thân POST/PUT rules) | **Thiếu** | Toán tử từ `meta.ops` (bằng, khác, có chứa, không chứa, lớn/nhỏ hơn, ≥, ≤, để trống, có giá trị); `empty`/`not_empty` ẩn ô giá trị. Không có nhóm nào = chạy với mọi sự kiện. Gợi ý trường: `event.fields` và `event.object.fields`. |
+| 19 | Trình soạn | **Chuỗi hành động**: thêm, bỏ, đổi thứ tự lên/xuống, đổi loại hành động | (thuộc thân POST/PUT rules) | **Thiếu** | Loại lấy từ `meta.actions` (6 loại). Giữ `id` của hành động cũ khi sửa (cần cho việc giữ khóa webhook). |
+| 20 | Trình soạn – hành động | **Tạo công việc**: tiêu đề*, mô tả, người chủ trì*, hạn (không đặt / sau N ngày làm việc / theo trường ngày trong dữ liệu), độ ưu tiên, người theo dõi | (thuộc thân rules) | **Thiếu** | `config: { title, description, assignee, due: { kind: none\|days\|var, days?, field? }, priority: low\|normal\|high\|urgent, followers[] }`. Nếu `meta.has.can_task === false` hiện cảnh báo "không có quyền giao việc nên không lưu được". |
+| 21 | Trình soạn – hành động | **Gửi thông báo**: danh sách người nhận*, tiêu đề*, nội dung, đường dẫn khi bấm (để trống = mở đối tượng của sự kiện) | (thuộc thân rules) | **Một phần** (chỉ nhập tiêu đề; người nhận gán cứng và sai kiểu) | `config: { recipients[], title, body, link }`; `link` là đường dẫn nội bộ bắt đầu bằng `/`. |
+| 22 | Trình soạn – hành động | **Thao tác phiếu quy trình**: chuyển bước kế / trả về bước trước / hoàn thành / đánh dấu thất bại (kèm lý do*), mã phiếu (mặc định `{{id}}`), ghi chú | (thuộc thân rules) | **Thiếu** | `config: { op: advance\|rollback\|complete\|fail, job, note, reason }`. Ẩn/cảnh báo khi `meta.has.workflow === false`. Máy chủ còn nhận `assignee` (người xử lý bước sau) — giao diện cũ chưa có ô này. |
+| 23 | Trình soạn – hành động | **Tạo bản ghi bảng dữ liệu**: chọn bảng (chỉ bảng người dùng có quyền biên tập), nhập giá trị cho từng cột (hằng hoặc biến) | GET /api/tables/{id} (lấy cột) | **Thiếu** | Danh sách bảng: `meta.tables[]`. Bỏ cột kiểu công thức và tệp. `config: { table_id, values: [{ col_id, value }] }`. Cột chính/bắt buộc đánh dấu *. |
+| 24 | Trình soạn – hành động | **Gửi tin vào kênh Tin nhắn**: chọn kênh (chỉ nhóm mà người dùng là thành viên), nội dung* | (thuộc thân rules) | **Thiếu** | `meta.conversations[]`; `config: { conversation_id, body }`. |
+| 25 | Trình soạn – hành động | **Gọi webhook ngoài**: địa chỉ*, khóa ký (để trống = tự sinh / giữ nguyên), danh sách trường bổ sung khóa–giá trị; dòng hướng dẫn cách máy nhận kiểm chữ ký | (thuộc thân rules) | **Thiếu** | `config: { url, secret, fields: [{ key, value }] }`. Khi đọc lại, máy chủ trả `secret: ''` và `secret_set: true/false`. Máy chủ chặn địa chỉ nguy hiểm (trả 400). |
+| 26 | Trình soạn – hành động | Nút **Xem khóa** ký webhook đã lưu (sao chép vào bộ nhớ tạm) | GET /api/automation/rules/{id}/secret?action=<id hành động> → `{ secret }` | **Thiếu** | Mỗi lần xem được ghi nhật ký kiểm toán. Chỉ hiện khi `secret_set` và luật đã lưu. |
+| 27 | Trình soạn | **Bộ chọn người nhận/người chủ trì** 7 kiểu: người cụ thể · phòng (trưởng phòng hoặc toàn bộ) · vai trò · người trong dữ liệu sự kiện · trưởng phòng của người đó · lãnh đạo phụ trách của người đó · trưởng phòng theo mã phòng trong dữ liệu | GET /api/directory/users, /api/directory/departments (Node proxy) · `meta.roles` | **Thiếu** | Dạng: `{ kind: 'user', id }`, `{ kind: 'dept', id, scope: 'head'\|'all' }`, `{ kind: 'role', code }`, `{ kind: 'var'\|'var_head'\|'var_leader'\|'var_dept', field }` (vd `actor_id`, `requester_id`, `obj.created_by`). |
+| 28 | Trình soạn | Bảng tra **biến** dùng trong tiêu đề/nội dung, đổi theo sự kiện đang chọn; hai bộ lọc đổi mã người thành tên và định dạng ngày | GET /api/automation/meta | **Thiếu** | `{{id}}`, `{{title}}`, `{{actor_id}}`, `{{actor_name}}`, các trường sự kiện, `{{obj.<trường>}}`, chung: `{{event_label}}`, `{{rule_name}}`, `{{link}}`, `{{today}}`, `{{now}}`; lọc `\|name`, `\|date`. Nên làm bộ chèn biến bấm-để-chèn. |
+| 29 | Trình soạn | **Chạy thử ngay khi đang soạn** (luật chưa lưu) | POST /api/automation/test `{ rule, payload }` | **Thiếu** | Chỉ đánh giá, không thực hiện hành động. |
+| 30 | Chạy thử | Hộp thoại chạy thử: nạp **dữ liệu sự kiện mẫu** (lấy từ bản ghi mới nhất), cho sửa JSON | GET /api/automation/sample?event= | **Thiếu** | 400 nếu sự kiện không hợp lệ. Báo lỗi khi JSON sai cú pháp. |
+| 31 | Chạy thử | **Đánh giá**: hiện Khớp / Không khớp, chạy dưới danh nghĩa ai, tình trạng đối tượng đọc lại, bảng từng điều kiện (giá trị thực tế, Đúng/Sai), xem trước từng hành động sau khi thay biến | POST /api/automation/rules/{id}/test `{ payload }` | **Một phần** (có gọi API nhưng bỏ kết quả, chỉ báo "đã chạy thử") | Trả `{ matched, conditions[{ group, source, field, op, value, actual, ok }], object: { status: ok\|none\|missing\|denied, label }, preview[{ label, title?, assignee?, recipients?, body?, values?, url?, data?, error? }], run_as, run? }`. |
+| 32 | Chạy thử | **Chạy thật với dữ liệu này** (hỏi xác nhận) rồi dẫn tới lần chạy vừa tạo | POST /api/automation/rules/{id}/test `{ payload, execute: true }` | **Thiếu** | Kết quả có thêm `run: { runId, status, reason }`. Chỉ cho luật đã lưu. |
+| 33 | Nhật ký | Danh sách lần chạy: thời điểm · luật · sự kiện (+ "Chuỗi cấp N") · kết quả (+ "Đã chạy lại") · lý do/lỗi · nguồn kích hoạt + người chạy · thời gian (ms) | GET /api/automation/runs?page=&size=30 | **Một phần** (có tab nhưng luôn rỗng do đọc sai khóa; cột và nhãn sai) | Đọc `rows`. Trường: `id`, `rule_id`, `rule_name`, `event_label`, `depth`, `status`, `retried_at`, `reason`, `trigger` (`event`/`manual`/`retry`), `run_as_name`, `started_at`, `duration_ms`. Trạng thái: `success` Thành công · `partial` Lỗi một phần · `failed` Lỗi · `skipped` Bỏ qua · `running` Đang chạy. |
+| 34 | Nhật ký | Lọc theo trạng thái | GET /api/automation/runs?status= | **Thiếu** | |
+| 35 | Nhật ký | Lọc theo luật | GET /api/automation/runs?rule_id= | **Thiếu** | Máy chủ còn nhận `event`, `from`, `to` (ngày) — giao diện cũ chưa dùng, nên thêm lọc khoảng ngày. |
+| 36 | Nhật ký | Dải huy hiệu đếm theo trạng thái | GET /api/automation/runs → `counts` | **Thiếu** | `counts` không bị ảnh hưởng bởi lọc `status` (để luôn thấy đủ các nhóm). |
+| 37 | Nhật ký | Phân trang + nút Tải lại | GET /api/automation/runs?page=&size= | **Một phần** (có Tải lại, không phân trang) | `total`, `page`, `size` (tối đa 200). |
+| 38 | Nhật ký – chi tiết | Trang chi tiết lần chạy: **kết quả từng hành động** (đạt/lỗi, thông điệp, nút "Mở" tới đối tượng vừa tạo) | GET /api/automation/runs/{runId} | **Thiếu** | `results[]` = `{ type, ok, message, ref: { link } }`. Không có kết quả thì hiện `reason`. Đường dẫn riêng `/automation/runs/:id`. |
+| 39 | Nhật ký – chi tiết | Khối **dữ liệu sự kiện** (JSON đã rút gọn, bỏ trường nhạy cảm) + nút sao chép | GET /api/automation/runs/{runId} | **Thiếu** | `payload`. |
+| 40 | Nhật ký – chi tiết | Khối thông tin: luật, sự kiện (nhãn + mã), kích hoạt bởi ai, chạy dưới danh nghĩa, cấp trong chuỗi + "sau luật …", bắt đầu/kết thúc/thời lượng, lý do, "chạy lại của #…", danh sách các lần chạy lại | GET /api/automation/runs/{runId} | **Thiếu** | `triggered_by_name`, `depth`, `chain_names[]`, `finished_at`, `retry_of`, `retries[{ id, status }]`. |
+| 41 | Nhật ký – chi tiết | **Chạy lại hành động lỗi** | POST /api/automation/runs/{runId}/retry → `{ runId, status, … }` | **Một phần** (nút có trong ngăn kéo nhưng chỉ với `failed`, và không tới được vì danh sách rỗng) | Điều kiện hiện nút: `status` là `failed` hoặc `partial`, `retried_at` rỗng, `rule_exists`. Xong thì chuyển tới lần chạy mới. |
+| 42 | Nhật ký – chi tiết | Nút **Xem luật** từ lần chạy | — | **Thiếu** | Ẩn khi `rule_exists === false` (luật đã xóa). |
+| 43 | Mẫu luật | Lưới thẻ mẫu: tiêu đề, mô tả, tóm tắt Khi / Điều kiện / Thì | GET /api/automation/templates | **Một phần** (bảng tên + mô tả, bấm chỉ mở ngăn kéo trống) | Trả mảng `{ key, title, description, rule: { event, conditions, actions } }`. |
+| 44 | Mẫu luật | **Dùng mẫu này** → mở trình soạn đã điền sẵn để xem lại người nhận, điều kiện rồi lưu | (lưu bằng POST /api/automation/rules, gửi kèm `template_key`) | **Thiếu** | Không có tuyến "tạo từ mẫu" riêng; làm ở phía giao diện. Một số mẫu để trống người/kênh (`id: null`) — buộc người dùng chọn trước khi lưu. |
+| 45 | Chung | Màn "không có quyền" khi thiếu `automation.manage` | mọi tuyến trả 403 | **Một phần** (dải lỗi chung) | Thông điệp: "bạn không có quyền dùng chức năng này". Nên ẩn mục khỏi thanh điều hướng hoặc hiện trang giải thích. |
+| 46 | Chung | Tab và bộ lọc nằm trên địa chỉ (`?tab=runs`, `?status=`, `?rule_id=`); liên kết sâu tới luật và lần chạy | — | **Thiếu** | Thông báo/nhật ký ở phân hệ khác có thể dẫn tới `/automation/runs/:id`. |
+
+**Điều cần biết thêm về máy chủ**
+- Cả 13 tuyến `/api/automation/*` do Rust phục vụ (không tuyến nào chuyển tiếp Node). Yêu cầu ghi cần tiêu đề `X-Requested-With` (thiếu → 403).
+- `GET /api/automation/meta` trả: `events`, `ops`, `actions`, `roles`, `conversations`, `tables`, `has: { tasks, workflow, chat, tables, can_task }`, `max_depth` (= 3), `listen_mode` (`onAny` / `none` — khi `none` luật sẽ không tự chạy theo sự kiện; nên hiện cảnh báo).
+- Luật chạy bằng quyền của **người lưu gần nhất**; khi người đó mất quyền, luật bị bỏ qua và ghi lý do. Chuỗi luật gọi nhau tối đa 3 cấp.
+- `/ui` hiện có dữ liệu mẫu cứng cho chế độ xem thử — bỏ khi dựng lại.
+
+## 3. Màn hình và bố cục nên có
+
+1. **Trang Liên kết tự động** (`/automation`) — đầu trang + nút Tạo luật + 3 tab.
+   - *Tab Luật*: thanh lọc (tìm, sự kiện, bật/tắt) → bảng luật với công tắc bật/tắt ngay trên dòng và menu ⋯ (Sửa, Chạy thử, Nhân bản, Nhật ký, Xóa). Trạng thái rỗng gợi ý sang tab Mẫu.
+   - *Tab Nhật ký thực thi*: lọc trạng thái + luật + khoảng ngày, dải đếm theo trạng thái, bảng lần chạy, phân trang.
+   - *Tab Mẫu luật dựng sẵn*: lưới thẻ 2 cột, mỗi thẻ có tóm tắt Khi/Điều kiện/Thì và nút "Dùng mẫu này".
+2. **Trang chi tiết luật** (`/automation/rules/:id`) — đầu trang (tên, huy hiệu bật/tắt, nút Chạy thử, Bật/Tắt, Khác, Sửa luật) → dải cảnh báo người chạy luật (nếu có) → hai thẻ cạnh nhau "Nội dung luật" (Khi/Và/Thì) và "Thông tin" (bộ đếm) → nhật ký thực thi của luật.
+3. **Trình soạn luật** (hộp thoại cỡ rất lớn hoặc trang riêng) — bố cục dọc theo luồng: Tên + bật/tắt + mô tả → khối **Khi** (chọn sự kiện theo nhóm) → khối **Và** (các nhóm điều kiện) → khối **Thì** (các thẻ hành động xếp dọc, mỗi thẻ có ô chọn loại, nút lên/xuống/bỏ, form riêng theo loại) → bảng tra biến. Chân: Chạy thử (trái), Hủy, Lưu luật. Theo đặc tả kiểu Lark nên vẽ thành các khối nối nhau bằng đường dọc, có nút "+ Thêm hành động" giữa các khối.
+4. **Hộp thoại Chạy thử** — ô JSON dữ liệu mẫu → nút Đánh giá → vùng kết quả (Khớp/Không khớp, bảng điều kiện, thẻ xem trước từng hành động) → nút "Chạy thật với dữ liệu này" (màu cảnh báo, có xác nhận).
+5. **Trang chi tiết lần chạy** (`/automation/runs/:id`) — cột chính: kết quả từng hành động + khối dữ liệu sự kiện; cột phụ: thông tin lần chạy; đầu trang có nút Xem luật và Chạy lại hành động lỗi.
+6. **Màn không có quyền** — giải thích cần quyền quản lý liên kết tự động.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Kích hoạt **theo lịch** (mỗi sáng thứ Hai, cuối tháng) và **nhắc trước hạn N ngày** trên cột ngày của bảng dữ liệu / công việc | Lark Automation | Cao | Máy chủ chỉ có kích hoạt theo sự kiện. Nhắc hạn (gói thầu, hợp đồng, nghiệm thu) là nhu cầu thường xuyên của Ban. |
+| Bộ **kịch bản liên ứng dụng dựng sẵn** phong phú (tuyển dụng → tiếp nhận, nhân sự → đề xuất, v.v.) | Base (nhóm bài tích hợp API/Webhook) | Vừa | Hiện có 6 mẫu; máy chủ là bộ máy luật tổng quát nên chỉ cần bổ sung mẫu. |
+| **Nhận webhook từ ngoài** làm nguồn kích hoạt (có mã xác thực, giới hạn tần suất) | Lark Automation | Thấp | Chưa có ở máy chủ; cơ quan nhỏ ít hệ thống ngoài gọi vào. |
+| Trình dựng luồng **trực quan dạng khối** nối dọc, bước sau dùng được kết quả bước trước làm biến | Lark Automation | Vừa | Phần bố cục khối làm được ngay ở giao diện; phần "biến đầu ra của bước trước" cần máy chủ hỗ trợ. |
+| Hành động gửi **thẻ tương tác** vào kênh tin nhắn (có nút mở phiếu / xác nhận) | Lark Bot | Vừa | Hiện chỉ gửi tin văn bản. |
+| Nhật ký theo **từng bước** có thời lượng riêng, chạy lại riêng từng bước | Lark Automation | Thấp | Hiện đã có kết quả từng hành động và chạy lại các hành động lỗi của cả lần chạy — đủ dùng. |
+| Thêm sự kiện nguồn: đơn nghỉ **mới tạo**, công việc **sắp/quá hạn**, đề xuất **quá hạn duyệt**, tài sản, đặt phòng… | Base / Lark | Vừa | Danh mục hiện có 19 sự kiện; chưa có sự kiện "quá hạn". |
+
+## 5. Thứ tự làm đề nghị
+
+1. Sửa các lỗi khiến `/ui` không dùng được: đọc `rows` cho nhật ký, dùng `events[].name`, bỏ mặc định `timeoff.created`, bỏ `kind: 'field'`; thêm màn không có quyền.
+2. Hoàn thiện tab Luật: bảng đủ cột (Khi/Thì/số lần chạy/lần gần nhất/người chạy), công tắc bật/tắt trên dòng, lọc theo sự kiện, menu ⋯ với Nhân bản và Xóa.
+3. Dựng trình soạn luật bản đầu: sự kiện + hành động **Gửi thông báo** và **Tạo công việc** kèm bộ chọn người nhận 7 kiểu và bảng tra biến; hỗ trợ cả tạo lẫn sửa.
+4. Thêm khối điều kiện (nhóm, VÀ/HOẶC, gợi ý trường).
+5. Dựng hộp thoại Chạy thử hiển thị đủ kết quả đánh giá; thêm "Chạy thật".
+6. Dựng tab Nhật ký đầy đủ (lọc, đếm, phân trang) và trang chi tiết lần chạy có Chạy lại hành động lỗi.
+7. Dựng trang chi tiết luật (nội dung bằng chữ, bộ đếm, cảnh báo người chạy luật, nhật ký riêng).
+8. Tab Mẫu: thẻ có tóm tắt + "Dùng mẫu này" mở trình soạn điền sẵn.
+9. Bổ sung 4 loại hành động còn lại: phiếu quy trình, bản ghi bảng dữ liệu, tin nhắn kênh, webhook (kèm Xem khóa).
+10. Đưa tab/bộ lọc lên địa chỉ; trình bày trình soạn theo khối nối dọc kiểu Lark.
+
+
+---
+
+## [DOC] chat
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\chat.md` - sua 2026-12-24 16:25
+
+# Giao diện `chat` — Tin nhắn nội bộ : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/chat.js (1428 dòng) · Tệp mới: platform-rust/web/src/views/ChatView.vue (276 dòng, không có thư mục con) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 61 · `/ui` đã Có: 1 · Một phần: 7 · Thiếu: 53 → mức phủ ≈ 7% (Có = 1, Một phần = 0,5)
+- `/ui` hiện chỉ là: danh sách hội thoại + xem tin + gửi một dòng chữ. **Không có thời gian thực** (không nối `/api/events`) — muốn thấy tin mới phải bấm "Tải lại".
+- **Không tạo được gì**: không nhắn tin mới 1-1, không tạo nhóm/kênh, không thêm thành viên, không đính kèm tệp/ảnh.
+- **Đọc sai trường máy chủ** (lỗi thấy ngay): `last_message` là đối tượng nên dòng xem trước hiện chuỗi JSON thô; số chưa đọc đọc `unread_count` (máy chủ trả `unread`) nên không bao giờ hiện; tin "của tôi" so `sender_id` (máy chủ trả `user_id`) nên mọi tin đều nằm bên trái.
+- Thiếu toàn bộ thao tác trên tin nhắn: trả lời trích dẫn, luồng trả lời, thả cảm xúc, sửa, thu hồi, ghim, lưu, chuyển tiếp, tạo công việc/đề xuất từ tin, bình chọn.
+- Thiếu thông tin hội thoại và quản trị nhóm, tìm kiếm, tệp đã chia sẻ, tin đã lưu, Trợ lý điều hành, webhook, trang quản lý kênh, nút chat nổi + huy hiệu chưa đọc toàn cục.
+- Tin đã thu hồi (`body = null`), tin hệ thống, tin bình chọn, tin của bot hiện ra thành bong bóng trống hoặc sai.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Tuyến Rust thật: `platform-rust/crates/platform-web/src/chat.rs` + `chat/extra.rs`. Thời gian thực: máy chủ đẩy qua SSE `GET /api/events` (Node giữ kết nối, đi qua cổng), sự kiện tên `module` có `{module:'chat', type, data}`; các `type`: `message.new`, `message.update`, `typing`, `read`, `conversation.update`, `conversation.removed`.
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Cột hội thoại | Danh sách hội thoại: ảnh đại diện (màu nhóm; chấm xanh trực tuyến với 1-1), tên, xem trước tin cuối ("Bạn: …", tên người gửi trong nhóm, "đã được thu hồi", "[Tệp đính kèm]"), thời gian ngắn, biểu tượng đã ghim / đã tắt thông báo, huy hiệu số chưa đọc, huy hiệu "@" | GET /api/chat/conversations | **Một phần** — chỉ tên + chữ cái đầu; xem trước và số chưa đọc đọc sai trường | Trường: `id, kind(direct\|group\|bot), name, color, description, partner{id,full_name,avatar_color,username,online}, unread, mention, pinned, muted, member_count, my_role, admin_only_post, auto_scope, last_message_at, last_message{user_id,user_name,kind,body,recalled,has_files}`. |
+| 2 | Cột hội thoại | Tìm hội thoại (không dấu) và gợi ý đồng nghiệp chưa từng nhắn để bắt đầu trò chuyện | lọc trên trình duyệt + danh bạ /api/directory/* Node (proxy) · POST /api/chat/direct | **Một phần** — tìm theo tên, không gợi ý người | |
+| 3 | Cột hội thoại | Lọc nhanh: Tất cả / Chưa đọc / Nhóm / Cá nhân | — (lọc trên dữ liệu mục 1) | **Thiếu** | |
+| 4 | Cột hội thoại | "Nhắn tin mới": chọn một người → mở (hoặc tạo) hội thoại 1-1 | POST /api/chat/direct `{user_id}` → `{id}` | **Thiếu** | |
+| 5 | Cột hội thoại | "Tạo nhóm / kênh": tên, mô tả, màu, "chỉ quản trị kênh được đăng", thành viên; tùy chọn thành viên tự động theo phòng ban (gồm tổ trực thuộc) / toàn cơ quan / vai trò | POST /api/chat/conversations `{name,description,color,admin_only_post,member_ids[],auto_scope,department_id,include_subdepts,auto_roles[]}` | **Thiếu** | Đồng bộ "toàn cơ quan"/"vai trò" chỉ cho người có quyền `chat.manage_all`; "theo phòng" cho trưởng phòng của phòng đó. |
+| 6 | Điều hướng | Địa chỉ riêng cho từng hội thoại (`/chat/{id}`), tham số `?msg=` nhảy tới một tin, liên kết `/chat/msg/{mid}` tự tìm hội thoại chứa tin | GET /api/chat/messages/{mid}/locate → `{conversation_id, thread_root_id}` | **Thiếu** | Thông báo chuông và liên kết "nguồn" của công việc trỏ tới các địa chỉ này. |
+| 7 | Cột hội thoại | Tìm trong mọi tin nhắn (≥ 2 ký tự, có dấu hoặc không dấu), bấm kết quả nhảy tới tin | GET /api/chat/search?q= | **Thiếu** | Kết quả: `id, conversation_id, conversation_name, user_name, body, created_at, thread_root_id`. |
+| 8 | Cột hội thoại | "Tin đã lưu": danh sách tin mình đã lưu, bấm để mở đúng chỗ, bỏ lưu | GET /api/chat/saved · POST /api/chat/messages/{mid}/save `{saved:false}` | **Thiếu** | |
+| 9 | Toàn cục | Huy hiệu tổng số chưa đọc trên mục "Tin nhắn" của thanh bên | GET /api/chat/unread → `{unread, conversations}` | **Thiếu** | Cập nhật khi có sự kiện `message.new`/`read`. |
+| 10 | Toàn cục | Nút chat nổi góc dưới phải ở mọi trang + bảng danh sách nhanh + cửa sổ chat nhỏ (ẩn khi đang ở trang Tin nhắn) | như mục 1 và khung hội thoại | **Thiếu** | Có thể làm sau; ưu tiên thấp hơn trang chính. |
+| 11 | Toàn cục | Thông báo nổi khi có tin 1-1 mới mà không mở hội thoại đó (bỏ qua nếu đã tắt thông báo) | SSE `message.new` | **Thiếu** | |
+| 12 | Khung hội thoại | Đầu khung: ảnh đại diện, tên, dòng phụ (1-1: trực tuyến + chức danh; nhóm: số thành viên, số đang trực tuyến, kiểu tự động, "chỉ quản trị đăng"); hàng nút Tìm, Ghim, Tệp, Thông tin, "…" | GET /api/chat/conversations/{id} | **Một phần** — tên + số thành viên, không có nút nào | Chi tiết trả thêm `members[], perms{post,manage,add_members,leave,pin,delete}, pinned_count, edit_window_hours, is_member, last_read_id`. |
+| 13 | Khung hội thoại | Tải 40 tin gần nhất; cuộn lên tự tải tin cũ hơn; khi đang xem giữa lịch sử thì cuộn xuống tải tin mới hơn | GET /api/chat/conversations/{id}/messages?limit=&before=&after=&around= → `{items, has_more_before, has_more_after}` | **Một phần** — tải một lần, không phân trang | Giữ vị trí cuộn khi chèn tin cũ. |
+| 14 | Khung hội thoại | Trình bày tin: gộp các tin liên tiếp cùng người (< 5 phút), vạch ngăn ngày (Hôm nay / Hôm qua / thứ, ngày), tin hệ thống canh giữa, tên mình tô màu | `items[].{kind(text\|system\|poll\|bot), user_id, user_name, avatar_color, created_at}` | **Một phần** — bong bóng đơn giản; xác định "tin của tôi" sai trường | |
+| 15 | Khung hội thoại | Nội dung tin: tự nhận liên kết, giữ xuống dòng; ảnh hiện ngay trong tin (bấm mở to); tệp khác hiện dạng liên kết tải | `items[].files[]` · GET /api/files/{id}?inline=1 — Node (proxy) | **Thiếu** | Luôn thoát ký tự nội dung, không chèn HTML người dùng. |
+| 16 | Khung hội thoại | Tin trả lời trích dẫn: hiện khối tin gốc, bấm để nhảy tới tin gốc | `items[].reply_to{id,user_name,body,recalled,has_files}` | **Thiếu** | |
+| 17 | Khung hội thoại | Nhãn trên tin: "Chuyển tiếp từ …", "đã sửa", "đã ghim", "đã lưu" | `forwarded, forwarded_from_name, edited, pinned, saved` | **Thiếu** | |
+| 18 | Khung hội thoại | Tin đã thu hồi hiện dòng chữ nghiêng "Tin nhắn đã được thu hồi" | `recalled` (khi đó `body=null`, `files=[]`) | **Thiếu** — hiện bong bóng trống | |
+| 19 | Thời gian thực | Tin mới / tin sửa / thu hồi / cảm xúc hiện ngay không cần tải lại; danh sách hội thoại tự sắp lại | SSE GET /api/events — Node (proxy) | **Thiếu** | Bắt buộc với một ứng dụng nhắn tin. |
+| 20 | Thời gian thực | Dòng "… đang soạn tin" | POST /api/chat/conversations/{id}/typing (tối đa 3 giây/lần) + SSE `typing` | **Thiếu** | |
+| 21 | Thời gian thực | Dưới tin cuối của mình: "Đã gửi" / "Đã xem" (1-1) hoặc "N người đã xem" kèm ảnh đại diện (nhóm) | `members[].last_read_id` + SSE `read` | **Thiếu** | |
+| 22 | Khung hội thoại | Tự đánh dấu đã đọc khi đang ở cuối khung và cửa sổ đang hiển thị | POST /api/chat/conversations/{id}/read `{message_id}` | **Một phần** — gọi một lần khi mở, không kèm `message_id` | Phản hồi `notifications_cleared` → làm mới chấm đỏ chuông. |
+| 23 | Khung hội thoại | Nút "Tin nhắn mới" khi đang cuộn lên xem tin cũ mà có tin tới | — | **Thiếu** | |
+| 24 | Khung hội thoại | Trạng thái trực tuyến của thành viên (làm mới mỗi phút) | GET /api/chat/presence?ids= — Node (proxy) | **Thiếu** | Bản Rust của chi tiết hội thoại luôn trả `online:false`; phải hỏi tuyến presence của Node. |
+| 25 | Khung hội thoại | Màn hình khóa khi mình không phải thành viên (người có quyền quản trị kênh chỉ xem được thành viên, không xem nội dung) hoặc bị gỡ khỏi nhóm giữa chừng | `is_member=false` · 403/404 · SSE `conversation.removed` | **Thiếu** | Quản trị hệ thống cũng không đọc được nội dung hội thoại mình không tham gia. |
+| 26 | Soạn tin | Gửi tin văn bản: Enter gửi, Shift+Enter xuống dòng, ô tự cao theo nội dung | POST /api/chat/conversations/{id}/messages `{body}` | **Một phần** — ô một dòng; gửi xong tải lại cả hội thoại | Trả về tin vừa tạo → chỉ cần nối vào cuối. |
+| 27 | Soạn tin | Đính kèm tệp, ảnh: chọn tệp, dán ảnh từ bộ nhớ tạm, kéo thả vào khung; hiện danh sách chờ gửi, bỏ từng tệp | tải lên /api/files — Node (proxy) → `file_ids[]` | **Thiếu** | |
+| 28 | Soạn tin | Gõ `@` hiện gợi ý thành viên (mũi tên chọn, Enter/Tab chèn `@tên_đăng_nhập`) | từ `members[]` | **Thiếu** | Người được nhắc nhận thông báo; hội thoại có huy hiệu "@". |
+| 29 | Soạn tin | Trả lời trích dẫn một tin (thanh "Trả lời …" phía trên ô soạn, Esc để bỏ) | body `reply_to_id` | **Thiếu** | |
+| 30 | Soạn tin | Kênh thông báo: người không phải quản trị kênh thấy dòng "chỉ quản trị kênh được gửi" thay cho ô soạn (vẫn thả cảm xúc được) | `perms.post=false` | **Thiếu** | |
+| 31 | Thao tác tin | Thả cảm xúc (7 biểu tượng), bấm lại để gỡ, rê chuột xem ai đã thả | POST /api/chat/messages/{mid}/react `{emoji}` → tin đã cập nhật | **Thiếu** | `reactions[].{emoji,count,user_ids}`. |
+| 32 | Thao tác tin | Sửa tin của mình trong thời hạn cho phép (mũi tên lên khi ô trống = sửa tin gần nhất) | PUT /api/chat/messages/{mid} `{body}` | **Thiếu** | Hạn theo `edit_window_hours` của hội thoại (0 = không giới hạn). |
+| 33 | Thao tác tin | Thu hồi tin của mình (hỏi xác nhận) | POST /api/chat/messages/{mid}/recall | **Thiếu** | |
+| 34 | Thao tác tin | Ghim / bỏ ghim tin; thanh ghim dưới đầu khung (tin ghim mới nhất + "+N tin ghim"); hộp danh sách tin đã ghim | POST /api/chat/messages/{mid}/pin `{pinned}` · GET /api/chat/conversations/{id}/pins | **Thiếu** | Nút theo `perms.pin`. |
+| 35 | Thao tác tin | Lưu tin / bỏ lưu | POST /api/chat/messages/{mid}/save `{saved}` | **Thiếu** | |
+| 36 | Thao tác tin | Chuyển tiếp tin tới một hay nhiều hội thoại và/hoặc cá nhân, kèm lời nhắn | POST /api/chat/messages/{mid}/forward `{conversation_ids[],user_ids[],note}` | **Thiếu** | Loại hội thoại bot và kênh mình không được đăng khỏi danh sách chọn. |
+| 37 | Thao tác tin | Sao chép nội dung · sao chép liên kết tới tin | — | **Thiếu** | |
+| 38 | Luồng trả lời | Mở luồng của một tin: tin gốc + các trả lời + ô gửi trong luồng; tin gốc có nhãn "N trả lời trong luồng, gần nhất …" | GET /api/chat/messages/{mid}/thread → `{root, items}` · POST …/messages `{body, thread_root_id}` | **Thiếu** | Trả lời trong luồng không tính vào số chưa đọc của hội thoại. |
+| 39 | Liên kết việc | Tạo công việc từ tin (điền sẵn tên, mô tả kèm nguồn; chọn người chủ trì, hạn, ưu tiên, người phối hợp) | POST /api/chat/messages/{mid}/task | **Thiếu** | Chỉ hiện khi có quyền `tasks.create`. |
+| 40 | Liên kết việc | Lập đề xuất nháp từ tin (chọn loại, tiêu đề) rồi mở trang đề xuất | GET /api/requests/types?usable=1 · GET /api/requests/types/{id} · POST /api/requests · POST /api/chat/messages/{mid}/links `{kind:'request',target_id}` | **Thiếu** | |
+| 41 | Liên kết việc | Dưới tin hiện nhãn liên kết tới công việc / đề xuất đã tạo từ tin đó | `items[].links[].{kind,target_id,label}` | **Thiếu** | |
+| 42 | Bình chọn | Tạo bình chọn trong nhóm: câu hỏi, các lựa chọn, chọn nhiều, ẩn danh, hạn | POST /api/chat/conversations/{id}/polls `{question,options[],multi,anonymous,deadline}` | **Thiếu** | Chỉ hội thoại nhóm. |
+| 43 | Bình chọn | Thẻ bình chọn trong dòng tin: chọn, gửi phiếu, thanh tỉ lệ, số phiếu, ai đã chọn (khi không ẩn danh) | POST /api/chat/messages/{mid}/vote `{option_ids[]}` | **Thiếu** | `poll{options[].{id,label,count,voter_ids}, my_votes[], voter_count, multi, anonymous, deadline, closed, created_by}`. |
+| 44 | Bình chọn | Người tạo đóng bình chọn | POST /api/chat/messages/{mid}/poll-close | **Thiếu** | |
+| 45 | Hội thoại | Tìm trong hội thoại, bấm kết quả nhảy tới tin | GET /api/chat/conversations/{id}/search?q= | **Thiếu** | |
+| 46 | Hội thoại | "Tệp, ảnh đã chia sẻ": lưới ảnh + danh sách tệp (người gửi, thời điểm) | GET /api/chat/conversations/{id}/files | **Thiếu** | |
+| 47 | Hội thoại | Ghim hội thoại lên đầu danh sách · Tắt / bật thông báo hội thoại | POST /api/chat/conversations/{id}/pin `{pinned}` · POST …/mute `{muted}` | **Thiếu** | |
+| 48 | Thông tin | Hội thoại 1-1: thẻ thông tin người kia (chức danh, phòng, tên đăng nhập, trạng thái) | GET /api/chat/conversations/{id} (`partner`) | **Thiếu** | Không tự ý hiện thêm số điện thoại/email nếu danh bạ không cho. |
+| 49 | Thông tin | Nhóm: tên, mô tả, nhãn (tự động theo …/thủ công, chỉ quản trị đăng), người tạo, danh sách thành viên có lọc, nhãn "Quản trị kênh"/"Tự động" | GET /api/chat/conversations/{id} (`members[].{user_id,full_name,username,title,department_name,role,source,online}`) | **Thiếu** | |
+| 50 | Thông tin | Thêm thành viên | POST /api/chat/conversations/{id}/members `{user_ids[]}` | **Thiếu** | `perms.add_members`. |
+| 51 | Thông tin | Chỉ định / bỏ quyền quản trị kênh · Mời ra khỏi nhóm | PUT /api/chat/conversations/{id}/members/{uid} `{role:'admin'\|'member'}` · DELETE …/members/{uid} | **Thiếu** | `perms.manage`; thành viên "tự động" không gỡ tay được. |
+| 52 | Thông tin | Sửa thông tin nhóm/kênh (cùng biểu mẫu mục 5, không có ô thành viên) | PUT /api/chat/conversations/{id} | **Thiếu** | `perms.manage`. |
+| 53 | Thông tin | Rời nhóm (hỏi xác nhận) | POST /api/chat/conversations/{id}/leave | **Thiếu** | `perms.leave` (thành viên tự động không rời được). |
+| 54 | Thông tin | Xóa kênh (hỏi xác nhận) | DELETE /api/chat/conversations/{id} | **Thiếu** | `perms.delete`. |
+| 55 | Thông tin | Nhắn riêng với một thành viên ngay từ danh sách thành viên | POST /api/chat/direct | **Thiếu** | |
+| 56 | Webhook | Webhook đầu vào của kênh: danh sách (tên bot, mã gợi nhớ, người tạo, lần dùng cuối, số tin, trạng thái), tạo mới (đường dẫn bí mật chỉ hiện một lần + ví dụ gọi), thu hồi | GET · POST /api/chat/conversations/{id}/webhooks · DELETE …/webhooks/{wid} | **Thiếu** | Chỉ quản trị kênh. Đường dẫn nhận tin: `POST /api/public/chat/hook/{hid}/{token}`. Không ghi đường dẫn bí mật vào nhật ký/giao diện sau lần đầu. |
+| 57 | Trợ lý điều hành | Hội thoại bot "Trợ lý điều hành": tin dạng bản tin buổi sáng có các mục (việc đến hạn, quá hạn, đề xuất chờ duyệt, lịch họp) kèm liên kết | `items[].meta{type:'digest',sections[]}`, `kind='bot'` | **Thiếu** | Ô soạn bị khóa, thay bằng liên kết mở cài đặt trợ lý. |
+| 58 | Trợ lý điều hành | Bật/tắt nhận bản tin buổi sáng; "Gửi thử bản tin hôm nay cho tôi" | GET · PUT /api/chat/assistant `{enabled}` · POST /api/chat/assistant/preview | **Thiếu** | Trường: `enabled, custom, default_enabled, system_enabled, time, until, skip_empty, can_manage`. |
+| 59 | Trợ lý điều hành | Quản trị: giờ gửi, giờ muộn nhất, bật cho toàn hệ thống, "Gửi ngay cho mọi người đã bật" | PUT /api/chat/assistant/settings `{time,until,enabled}` · POST /api/chat/assistant/run | **Thiếu** | Hiện khi `can_manage`. Gửi hàng loạt phải hỏi xác nhận. |
+| 60 | Quản trị | Trang "Quản lý kênh tin nhắn": bảng mọi kênh nhóm (thành viên, kiểu đồng bộ, quyền đăng, quản trị kênh, hoạt động gần nhất), mở thông tin/thành viên, tạo kênh | GET /api/chat/admin/channels → `{items, direct_count}` | **Thiếu** | Quyền `chat.manage_all`; không cho xem nội dung. |
+| 61 | Di động | Màn hẹp: một cột, mở hội thoại thì ẩn danh sách, có nút quay lại | — | **Có** | |
+
+## 3. Màn hình và bố cục nên có
+1. **Trang Tin nhắn** (`/chat`, `/chat/{id}`): thẻ 2 cột cao hết màn hình. Cột trái ~330px: đầu cột có nút Tìm mọi tin, Tin đã lưu, Trợ lý điều hành, Quản lý kênh (theo quyền), "Nhắn tin", "+ Nhóm"; ô tìm; 4 nút lọc; danh sách hội thoại. Cột phải: khung hội thoại hoặc màn chờ "Chọn một hội thoại" kèm 2 nút tạo.
+2. **Khung hội thoại**: đầu khung (thông tin + nút) → thanh tin ghim → vùng tin cuộn (nút tải cũ hơn, vạch ngày, tin, dòng "đã xem") → dòng "đang soạn" / nút "Tin nhắn mới" → ô soạn (thanh trả lời, tệp chờ gửi, nút đính kèm, nút bình chọn, ô nhập, nút gửi).
+3. **Trình đơn của từng tin** (nút "…" hoặc rê chuột): hàng 7 cảm xúc; Trả lời trích dẫn, Trả lời trong luồng, Chuyển tiếp, Lưu, Tạo công việc, Lập đề xuất, Sao chép liên kết, Ghim, Sao chép nội dung, Sửa, Thu hồi.
+4. **Ngăn / hộp Luồng trả lời** (nên làm ngăn bên phải song song khung chính theo thiết kế kiểu Lark).
+5. **Hộp Thông tin hội thoại**: bản 1-1 và bản nhóm (thành viên, thêm, vai trò, rời, xóa, webhook).
+6. **Hộp thoại**: Nhắn tin mới, Tạo/Sửa nhóm – kênh, Chuyển tiếp, Tạo bình chọn, Tạo công việc từ tin, Lập đề xuất từ tin, Tìm trong hội thoại, Tìm mọi tin, Tin đã ghim, Tệp đã chia sẻ, Tin đã lưu, Webhook, Trợ lý điều hành.
+7. **Trang Quản lý kênh** (`/chat/admin`).
+8. **Thành phần toàn cục**: huy hiệu chưa đọc ở thanh bên, nút chat nổi + cửa sổ nhỏ, thông báo nổi tin 1-1.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Danh mục để gom nhóm/kênh | Base Message | Thấp | Cơ quan nhỏ, số kênh ít; lọc Nhóm/Cá nhân đã đủ. |
+| Mời vào kênh bằng liên kết / mã QR | Base Message | Thấp | Nội bộ đã có thêm thành viên trực tiếp và kênh tự động theo phòng. |
+| Gọi thoại / gọi video trong nhóm | Base Message, Lark | Thấp | Ngoài phạm vi hiện tại. |
+| "Chủ đề" trong nhóm đúng nghĩa (kênh con) | Base Message | Thấp | Hệ thống có luồng trả lời, gần tương đương. |
+| Dải thẻ ngữ cảnh ghim trên đầu nhóm (công việc, đề xuất, tài liệu liên quan) | Lark (`docs/lark/chat.md` — bảng `rs_chat_tabs` mới là đề xuất) | Vừa | Chưa có tuyến `/tabs`. |
+| Thẻ tương tác có nút bấm (duyệt nhanh đề xuất, xác nhận dự họp ngay trong tin) | Lark (đề xuất `card-action`) | Vừa | Chưa có tuyến; hiện chỉ có thẻ bản tin buổi sáng dạng liên kết. |
+| Nhắc khẩn một tin (nổi bật + báo ưu tiên, có giới hạn tần suất) | Lark | Thấp | |
+| Nhãn phân nhóm hội thoại cá nhân (ưu tiên / dự án / bot), lọc "@ nhắc tôi" | Lark | Thấp | Đã có `mention` trên từng hội thoại, có thể lọc phía trình duyệt. |
+| Đồng bộ bản nháp đang gõ giữa các thiết bị | Lark | Thấp | |
+| Cảm xúc chuẩn hóa bằng mã (đồng ý, đã rõ, xong…) thay cho biểu tượng tự do | Lark | Thấp | Máy chủ hiện nhận biểu tượng trực tiếp. |
+
+## 5. Thứ tự làm đề nghị
+1. Sửa cách đọc dữ liệu (`unread`, `last_message{}`, `user_id`, `recalled`, `kind`) và thêm route `/chat/{id}`.
+2. Nối thời gian thực qua `/api/events` (tin mới, sửa, đã xem, cập nhật hội thoại) + đánh dấu đã đọc đúng `message_id` + huy hiệu chưa đọc ở thanh bên.
+3. Nhắn tin mới 1-1 và tạo nhóm/kênh; lọc Chưa đọc/Nhóm/Cá nhân.
+4. Ô soạn đầy đủ: nhiều dòng, đính kèm tệp/ảnh (dán, kéo thả), `@` nhắc tên; hiển thị ảnh/tệp trong tin; phân trang tin cũ.
+5. Trình đơn tin: trả lời trích dẫn, cảm xúc, sửa, thu hồi, ghim (kèm thanh ghim), lưu, chuyển tiếp.
+6. Thông tin hội thoại + quản lý thành viên + ghim/tắt thông báo hội thoại + rời/xóa.
+7. Luồng trả lời; tìm trong hội thoại và tìm mọi tin; tệp đã chia sẻ; tin đã lưu.
+8. Bình chọn trong nhóm; tạo công việc / đề xuất từ tin.
+9. Trợ lý điều hành, webhook, trang quản lý kênh.
+10. Nút chat nổi + cửa sổ nhỏ, trạng thái trực tuyến, "đang soạn tin".
+
+
+---
+
+## [DOC] delegation
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\delegation.md` - sua 2026-12-24 16:21
+
+# Giao diện `delegation` — Ủy quyền : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/delegation.js (140 dòng) · Tệp mới: platform-rust/web/src/views/DelegationView.vue (417 dòng) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 30 · `/ui` đã Có: 7 · Một phần: 12 · Thiếu: 11  → mức phủ ≈ 43% (Có = 1, Một phần = 0,5)
+- **Không có 3 tab phạm vi** "Tôi ủy quyền / Tôi được ủy quyền / Toàn cơ quan". `/ui` gọi `GET /api/delegation` không kèm `scope`, nên người có quyền `delegation.manage` **không xem được toàn cơ quan**, và người thường không tách được việc mình giao với việc mình nhận.
+- **Người thường không chọn được người nhận ủy quyền**: form tạo lấy danh sách cán bộ từ `GET /api/_platform/users` (đòi quyền `admin.users.view`) → gặp 403 thì danh sách rỗng. Phải đổi sang `GET /api/directory/users`.
+- **Mất giờ phút**: form chỉ nhập ngày (không giờ), bảng và chi tiết cắt còn `dd/mm/yyyy`. Ủy quyền thật có hiệu lực theo giờ (vd đến 17:30), giao diện cũ hiển thị và nhập đủ giờ.
+- **Mất khối "đang hiệu lực" ở đầu trang**: thẻ "Bạn đang xử lý thay ông/bà A đến …" kèm nút nhảy thẳng tới Đề xuất chờ duyệt / Đơn nghỉ chờ duyệt / Phiếu quy trình chờ xử lý — đây là thứ người nhận ủy quyền cần nhất.
+- Thiếu tạo hộ (chọn người ủy quyền khi có quyền quản lý), thiếu xuất CSV, thiếu hiển thị cảnh báo (`warnings`) và trạng thái `upcoming` sau khi tạo, thiếu "Tạo hộ bởi…", thiếu người hủy + thời điểm hủy.
+- Tìm kiếm và lọc trạng thái đang làm **phía trình duyệt** trên dữ liệu đã tải (so khớp cả chuỗi JSON), không dùng tham số `q`, `status` của máy chủ; thiếu lựa chọn "Đang và sắp hiệu lực" (`status=open`).
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Đầu trang | Tiêu đề "Ủy quyền", dòng mô tả, nút **Tạo ủy quyền** | — | **Có** | `/ui` có thêm nút "Tải lại". |
+| 2 | Khối đang hiệu lực (đầu trang) | Thẻ "Bạn đang **xử lý thay** <người ủy quyền> đến <giờ ngày>" + huy hiệu phạm vi + ghi chú | GET /api/delegation/current | **Một phần** (chỉ gộp chung vào tab "Đang hiệu lực", không có thẻ nổi bật, không phân biệt nhận/giao) | Trả `{ given: [...], received: [...] }`. Lọc `state === 'active'` trong `received`. Viền trái màu nhấn. |
+| 3 | Khối đang hiệu lực | Nút tắt tới nơi xử lý thay theo từng phạm vi: `requests` → "Đề xuất chờ duyệt" (`/requests?scope=todo`), `timeoff` → "Đơn nghỉ chờ duyệt" (`/timeoff?scope=approve`), `workflow` → "Phiếu quy trình chờ xử lý" (`/workflow?scope=mine`) | — (điều hướng) | **Thiếu** | Chỉ hiện nút cho phạm vi có trong `d.scopes`. |
+| 4 | Khối đang hiệu lực | Thẻ "Bạn đang **ủy quyền cho** <người nhận> đến …" + nút **Hủy trước hạn** ngay trên thẻ | GET /api/delegation/current · POST /api/delegation/{id}/cancel | **Một phần** (có trong tab, hủy phải mở ngăn chi tiết) | Lọc `state === 'active'` trong `given`; nút chỉ hiện khi `can_cancel`. |
+| 5 | Khối đang hiệu lực | Dòng "Sắp có hiệu lực: A ủy quyền cho B, từ … đến …" | GET /api/delegation/current | **Một phần** (bản ghi `upcoming` bị xếp chung dưới nhãn tab "Đang hiệu lực") | `/current` trả cả bản ghi chưa đến giờ (`state: 'upcoming'`). Đừng đếm chúng là "đang hiệu lực". |
+| 6 | Tab phạm vi | Tab **Tôi ủy quyền** (mặc định) | GET /api/delegation?scope=mine | **Thiếu** | `/ui` chỉ có "Tất cả" và "Đang hiệu lực". |
+| 7 | Tab phạm vi | Tab **Tôi được ủy quyền** | GET /api/delegation?scope=received | **Thiếu** | Trạng thái rỗng riêng: "Chưa có ai ủy quyền cho bạn". |
+| 8 | Tab phạm vi | Tab **Toàn cơ quan** — chỉ hiện khi có quyền quản lý | GET /api/delegation?scope=all | **Thiếu** | Ẩn/hiện theo `meta.canManage` (GET /api/delegation/meta). Không có quyền mà gọi → 403 "Bạn không có quyền xem toàn bộ ủy quyền". |
+| 9 | Bộ lọc | Tìm theo tên người ủy quyền, người nhận, ghi chú | GET /api/delegation?q= | **Một phần** (lọc phía trình duyệt trên JSON, không gửi `q`) | Máy chủ tìm trong `principal_name`, `delegate_name`, `note`. Tối đa 2000 dòng một lần. |
+| 10 | Bộ lọc | Lọc trạng thái: Mọi trạng thái / **Đang và sắp hiệu lực** (`open`) / Chưa đến hiệu lực (`upcoming`) / Đang hiệu lực (`active`) / Đã hết hạn (`expired`) / Đã hủy (`cancelled`) | GET /api/delegation?status= | **Một phần** (lọc phía trình duyệt, thiếu `open`) | Nhãn trạng thái lấy từ `meta.statuses`. |
+| 11 | Bộ lọc | Hiện số bản ghi "N ủy quyền" | — | **Có** | `/ui` thể hiện bằng 4 ô thống kê. Lưu ý "Tôi ủy quyền / Tôi được nhận" đang đếm trên danh sách đã tải, không phải số thật theo phạm vi. |
+| 12 | Bảng danh sách | Cột **Người ủy quyền** và cột **Người nhận ủy quyền**: ảnh đại diện + họ tên + tên phòng | GET /api/delegation | **Một phần** (gộp một cột, không ảnh, không phòng) | Trường: `principal_id`, `principal_name`, `principal_department_name`, `delegate_id`, `delegate_name`, `delegate_department_name`. |
+| 13 | Bảng danh sách | Cột **Thời gian** có giờ phút: "08:00 14/12/2026 — đến 17:30 18/12/2026" | GET /api/delegation | **Một phần** (cắt còn ngày) | `start_at`, `end_at` dạng `YYYY-MM-DD HH:MM:SS`. |
+| 14 | Bảng danh sách | Cột **Phạm vi**: huy hiệu màu theo phạm vi (đề xuất tím, nghỉ phép cam, quy trình xanh) + dòng ghi chú bên dưới | GET /api/delegation · GET /api/delegation/meta | **Một phần** (chữ thường nối dấu phẩy, ghi chú chỉ thấy khi mở chi tiết) | `scopes` là mảng mã (`requests`/`timeoff`/`workflow`); tên hiển thị lấy từ `meta.scopes` (đối tượng mã → tên). |
+| 15 | Bảng danh sách | Dòng "Tạo hộ bởi <tên>" khi người tạo khác người ủy quyền | GET /api/delegation | **Thiếu** | So `created_by !== principal_id`, hiện `created_by_name`. |
+| 16 | Bảng danh sách | Cột **Trạng thái** + với bản ghi đã hủy: người hủy, thời điểm hủy, lý do hủy | GET /api/delegation | **Một phần** (có nhãn trạng thái; lý do chỉ ở ngăn chi tiết; thiếu người hủy và thời điểm) | `state` (máy chủ tính: `upcoming`/`active`/`expired`/`cancelled`), `cancelled_by_name`, `cancelled_at`, `cancel_reason`. Dùng `state`, không dùng `status` (cột `status` chỉ có `active`/`cancelled`). |
+| 17 | Hủy | Hủy ủy quyền, nhập lý do (không bắt buộc), xác nhận | POST /api/delegation/{id}/cancel `{ reason }` | **Có** | Nút chỉ hiện khi `can_cancel` (máy chủ đã tính: còn `upcoming`/`active` và người gọi là người ủy quyền, người nhận, người tạo hoặc có `delegation.manage`). Lỗi 400 "Ủy quyền đã kết thúc hoặc đã hủy". Giao diện cũ có nút Hủy ngay trên dòng; `/ui` phải mở ngăn chi tiết. Trường `perm.cancel` mà `/ui` đang kiểm **không tồn tại** — chỉ dùng `can_cancel`. |
+| 18 | Tạo ủy quyền | Chọn **Người nhận ủy quyền** (ô chọn cán bộ, có tìm, loại tài khoản đã ngừng) | POST /api/delegation · danh sách người: GET /api/directory/users (Node proxy) | **Một phần** (đang lấy người từ `/api/_platform/users` — cần quyền quản trị, người thường nhận 403 và danh sách rỗng) | Bắt buộc. Máy chủ từ chối người đã ngừng hoạt động (400) và tự ủy quyền cho mình (400). |
+| 19 | Tạo ủy quyền | **Tạo hộ**: ô "Người ủy quyền" chỉ hiện với người có quyền quản lý, mặc định là chính mình | POST /api/delegation `{ principal_id }` | **Thiếu** | Hiện theo `meta.canManage`. Không có quyền mà gửi `principal_id` khác mình → 403. |
+| 20 | Tạo ủy quyền | Ô **Từ** và **Đến** kiểu ngày-giờ; mặc định Từ = bây giờ, Đến = 17:30 ngày mai | POST /api/delegation `{ start_at, end_at }` | **Một phần** (chỉ ngày, không giờ, không mặc định) | Nhận `YYYY-MM-DDTHH:MM` hoặc `YYYY-MM-DD` (khi chỉ có ngày: bắt đầu 00:00:00, kết thúc 23:59:59). Bắt đầu trong quá khứ bị kéo về hiện tại. Tối đa 01 năm. |
+| 21 | Tạo ủy quyền | Chọn **Phạm vi** (nhiều lựa chọn; mặc định chọn hết) | POST /api/delegation `{ scopes: [] }` | **Có** | Danh mục từ `meta.scopes`. `/ui` mặc định chỉ chọn 2/3 (thiếu `workflow`). Phải có ít nhất một. |
+| 22 | Tạo ủy quyền | Ô **Ghi chú** (vd lý do vắng, cách liên hệ) | POST /api/delegation `{ note }` | **Có** | Tối đa 2000 ký tự. |
+| 23 | Tạo ủy quyền | Đoạn giải thích trong hộp thoại: người nhận xử lý thay theo phạm vi, người ủy quyền vẫn xử lý được, lịch sử ghi "thay mặt", ủy quyền không chuyển tiếp | — | **Thiếu** | Viết lại bằng lời ngắn gọn, đặt đầu hộp thoại. |
+| 24 | Tạo ủy quyền | Kiểm tra trước khi gửi (không chọn chính mình, Đến phải sau Từ) và hiển thị lỗi máy chủ | POST /api/delegation | **Một phần** (chỉ kiểm thiếu trường; lỗi máy chủ hiện qua thông báo nổi) | Lỗi cần hiển thị rõ: **409** ủy quyền vòng tròn (B đang ủy quyền cho A cùng phạm vi, cùng thời gian); **409** đã có ủy quyền trùng cho cùng người nhận (gợi ý hủy cái cũ); 400 các lỗi dữ liệu. Nên hiện ngay trong hộp thoại, không chỉ thông báo nổi. |
+| 25 | Tạo ủy quyền | Sau khi tạo: thông báo khác nhau theo kết quả (đã có hiệu lực ngay / sẽ có hiệu lực từ thời điểm bắt đầu) và hiện từng **cảnh báo** máy chủ trả về | POST /api/delegation → `{ id, state, warnings[] }` | **Thiếu** | `warnings` vd: người nhận cũng đang ủy quyền cho người khác trong thời gian này (ủy quyền không bắc cầu). Hiện dạng cảnh báo vàng, giữ lâu hơn thông báo thường. |
+| 26 | Xuất | Nút **CSV** xuất danh sách theo bộ lọc đang chọn | GET /api/delegation?format=csv&scope=&status=&q= (Node proxy) | **Thiếu** | Rust chuyển tiếp sang Node khi có `format`. Tải bằng yêu cầu có phiên đăng nhập (cùng nguồn). |
+| 27 | Điều hướng | Bộ lọc và tab nằm trên địa chỉ (`?scope=&status=&q=`); mở `?new=1` thì bật sẵn hộp thoại tạo (các phân hệ khác và thông báo dẫn về `/delegation?scope=received`, `/delegation?scope=mine`) | — | **Thiếu** | Thông báo của máy chủ dùng liên kết `/delegation?scope=received` và `/delegation?scope=mine` — bộ định tuyến `/ui` phải đọc `scope` từ query. |
+| 28 | Chân trang | Dòng nhắc quy tắc: không tự ủy quyền, không vòng tròn, người nhận không duyệt thay phiếu do chính mình lập | — | **Thiếu** | Chữ nhỏ, mờ, dưới bảng. |
+| 29 | Trạng thái rỗng | Thông điệp rỗng khác nhau theo tab + nút tạo | — | **Có** | `/ui` còn có nút "Xóa bộ lọc". |
+| 30 | Chi tiết (chỉ có ở `/ui`) | Ngăn kéo chi tiết một ủy quyền | GET /api/delegation/{id} | **Có** | Giao diện cũ không có màn chi tiết riêng. 403 nếu không liên quan và không có quyền quản lý; 404 nếu không tồn tại. Nên bổ sung: giờ phút, phòng ban, người tạo hộ, người hủy + thời điểm hủy. |
+
+**Điều cần biết thêm về máy chủ**
+- Toàn bộ 5 tuyến do Rust phục vụ: `GET/POST /api/delegation`, `GET /api/delegation/meta`, `GET /api/delegation/current`, `GET /api/delegation/{id}`, `POST /api/delegation/{id}/cancel`. **Không có** tuyến sửa (PUT) hay xóa (DELETE): muốn đổi thì hủy rồi tạo lại.
+- Tài liệu `docs/lark/delegation.md` ghi các đường dẫn `PUT/DELETE /api/delegation/:id`, `/revoke`, `/active` — **các tuyến đó không tồn tại trong mã**; dùng `/cancel` và `/current`.
+- Yêu cầu ghi (POST) phải kèm tiêu đề `X-Requested-With: qtdh` (chống CSRF) — `web/src/api/client.js` đã gắn sẵn.
+- Cổng chung: tài khoản khách → 403 mã `GUEST_FORBIDDEN`; chưa đổi mật khẩu lần đầu → 403 mã `MUST_CHANGE_PASSWORD`; tài khoản hết hạn → 401. Hiển thị thông điệp máy chủ trả về thay vì "không tải được dữ liệu" chung chung.
+- `GET /api/delegation` còn nhận `user_id` (lọc theo một người) và `scope_code` (lọc theo một phạm vi) — chưa giao diện nào dùng; hữu ích cho tab "Toàn cơ quan".
+- Thứ tự máy chủ trả về: ủy quyền còn hiệu lực/sắp hiệu lực lên trước, rồi theo `start_at` giảm dần.
+- Quyền `delegation.manage` mặc định gán cho vai trò `director` và `hr`.
+- `/ui` hiện có chế độ xem mẫu (`auth.previewMode`) dùng dữ liệu cứng trong tệp — khi dựng lại nên bỏ dữ liệu giả, chỉ dùng dữ liệu máy chủ.
+
+## 3. Màn hình và bố cục nên có
+
+1. **Trang Ủy quyền (một trang duy nhất)**
+   - *Đầu trang*: tiêu đề, mô tả một dòng, nút **CSV**, nút chính **Tạo ủy quyền**.
+   - *Khối "Hiện tại"* (ẩn khi không có gì): xếp dọc ba loại thẻ —
+     (a) "Bạn đang xử lý thay …" (viền màu nhấn) + huy hiệu phạm vi + ghi chú + các nút tắt sang Đề xuất / Nghỉ phép / Quy trình;
+     (b) "Bạn đang ủy quyền cho …" (viền xanh lá) + nút **Hủy trước hạn**;
+     (c) "Sắp có hiệu lực: …" (viền vàng, chữ nhỏ).
+   - *Tab phạm vi*: Tôi ủy quyền · Tôi được ủy quyền · Toàn cơ quan (theo `canManage`). Tab đang chọn ghi lên địa chỉ.
+   - *Thanh lọc*: ô tìm (gửi `q` lên máy chủ, có trễ gõ), ô chọn trạng thái (có "Đang và sắp hiệu lực"), số bản ghi ở bên phải. Ở tab Toàn cơ quan có thể thêm lọc theo người và theo phạm vi (`user_id`, `scope_code`).
+   - *Bảng*: Người ủy quyền (ảnh + tên + phòng) · Người nhận (ảnh + tên + phòng) · Thời gian (hai dòng có giờ) · Phạm vi (huy hiệu màu + ghi chú + "Tạo hộ bởi") · Trạng thái (+ thông tin hủy) · nút **Hủy** trên dòng khi `can_cancel`.
+   - *Chân trang*: dòng nhắc quy tắc.
+2. **Hộp thoại Tạo ủy quyền** (cỡ lớn): đoạn giải thích → [Người ủy quyền — chỉ khi `canManage`] → Người nhận → Từ / Đến (ngày-giờ, có mặc định) → Phạm vi (ô đánh dấu, mặc định chọn hết) → Ghi chú. Vùng báo lỗi ngay trong hộp thoại cho lỗi 400/403/409.
+3. **Hộp thoại Hủy ủy quyền**: nhắc lại "A ủy quyền cho B", ô lý do (không bắt buộc), nút xác nhận màu cảnh báo.
+4. **Ngăn kéo Chi tiết** (tùy chọn, giữ từ `/ui` hiện tại): toàn bộ trường của một ủy quyền kể cả người tạo hộ, người hủy, thời điểm hủy; nút Hủy ở chân ngăn.
+5. **Điện thoại (≤ 768px)**: bảng chuyển thành thẻ; khối "Hiện tại" đứng đầu; nút Tạo nổi ở góc.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+Base không có ứng dụng Ủy quyền riêng (chức năng nằm rải ở các ứng dụng tài khoản, đề xuất, nghỉ phép), nên tài liệu đối chiếu lấy chuẩn là bản Node — máy chủ Rust đã ngang Node (≈95%). Các mục dưới đây lấy từ đặc tả kiểu Lark (`docs/lark/delegation.md`) và từ thực tế mã.
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Nhật ký các việc người nhận **đã xử lý thay mặt** trong thời gian ủy quyền, xem ngay tại chi tiết ủy quyền | Lark (đặc tả D1) | Cao | Máy chủ chưa có tuyến trả danh sách này; lịch sử "thay mặt" hiện chỉ nằm trong từng phiếu đề xuất/nghỉ phép/quy trình. Cần cho việc kiểm tra, giải trình sau khi đi công tác về. |
+| Sửa ủy quyền đang chạy (gia hạn thời gian, đổi phạm vi) mà không phải hủy rồi tạo lại | Lark (đặc tả ghi PUT) | Vừa | Hiện chỉ có tạo và hủy. Gia hạn thêm vài ngày là tình huống hay gặp. |
+| Ủy quyền theo **loại việc hẹp hơn** (vd chỉ một nhóm đề xuất, một quy trình cụ thể) thay vì cả phân hệ | Base (ủy quyền duyệt trong ứng dụng đề xuất) | Vừa | Hiện phạm vi chỉ có 3 mức phân hệ. |
+| Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Lark (phê duyệt khi vắng mặt) | Vừa | Có thể làm ở giao diện: sau khi đơn nghỉ được duyệt, gợi ý mở `/delegation?new=1` với thời gian điền sẵn. |
+| Thẻ xác nhận / thu hồi gọn trên điện thoại | Lark (đặc tả D1) | Thấp | Thuần giao diện. |
+| Xuất Excel (ngoài CSV) | Chuẩn Node | Thấp | Rust chuyển tiếp mọi `format` sang Node; bản Node chỉ thấy nhánh `csv` (cần kiểm `xlsx`). |
+
+## 5. Thứ tự làm đề nghị
+
+1. Sửa nguồn danh sách cán bộ trong form tạo sang `GET /api/directory/users` để người thường tạo được ủy quyền.
+2. Dựng 3 tab phạm vi (`scope=mine|received|all`), đọc/ghi `scope`, `status`, `q` trên địa chỉ; ẩn "Toàn cơ quan" theo `meta.canManage`.
+3. Dựng khối "Hiện tại" ở đầu trang với ba loại thẻ và các nút tắt sang Đề xuất / Nghỉ phép / Quy trình.
+4. Đổi ô Từ/Đến sang ngày-giờ có mặc định; hiển thị giờ phút ở bảng và chi tiết.
+5. Hoàn thiện form: tạo hộ (`principal_id`), đoạn giải thích, mặc định chọn đủ 3 phạm vi, báo lỗi 409 trong hộp thoại, hiện `warnings` và thông báo theo `state`.
+6. Hoàn thiện bảng: tách hai cột người (ảnh + phòng), huy hiệu phạm vi màu, ghi chú, "Tạo hộ bởi", thông tin hủy, nút Hủy trên dòng.
+7. Chuyển tìm kiếm và lọc trạng thái sang tham số máy chủ; thêm "Đang và sắp hiệu lực".
+8. Thêm nút xuất CSV theo bộ lọc; hỗ trợ `?new=1`.
+9. Bỏ dữ liệu mẫu cứng và phép kiểm `perm.cancel`; thêm dòng nhắc quy tắc ở chân trang; rà bố cục điện thoại.
+
+
+---
+
+## [DOC] docs
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\docs.md` - sua 2026-12-24 16:24
+
+# Giao diện `docs` — Văn bản – Văn thư : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/docs.js (2235 dòng) · Tệp mới: platform-rust/web/src/views/DocsView.vue (311 dòng, không có thư mục con `docs/`) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 101 · `/ui` đã Có: 1 · Một phần: 16 · Thiếu: 84  → mức phủ ≈ 9% (tính Một phần = ½)
+- `/ui` chỉ có **2 tab** (Văn bản đến, Văn bản đi) trên **một** đường dẫn `/docs`; giao diện cũ có 8 tab và 16 đường dẫn (có trang chi tiết riêng, chia sẻ được liên kết). Thiếu hẳn: **Văn bản nội bộ, Kho lưu trữ, Sổ văn bản, Thống kê, Cấp số (giữ số), Thiết lập, Nhập Excel**.
+- Biểu mẫu "Tiếp nhận VB đến / Soạn VB đi" chỉ có 4 ô (số ký hiệu, ngày, cơ quan, trích yếu); thiếu loại văn bản, độ khẩn, độ mật, hạn xử lý, người ký, phòng soạn, tệp đính kèm… → nhiều khả năng máy chủ từ chối hoặc lưu thiếu dữ liệu bắt buộc (cần kiểm).
+- Các nút xử lý trong ngăn chi tiết gửi **thân rỗng `{}`**: "Cho bút phê" (cần `direction` + phân công), "Hoàn tất xử lý" (cần `result`), "Trả lại" (cần `reason`), "Phát hành" (cần bản đã ký) → bấm sẽ lỗi; không có hộp thoại nhập liệu nào.
+- Ngăn chi tiết chỉ hiện 4 dòng; thiếu toàn bộ: thanh bước quy trình, bút phê – phân công, công việc liên kết, tệp đính kèm, bình luận, lịch sử, hiệu lực – liên kết – nhãn, hồ sơ lưu trữ, văn bản mật (xem có dấu chìm), ký điện tử, gửi thư.
+- Bộ lọc trạng thái dùng giá trị `pending/doing/done` không khớp trạng thái thật (`registered/pending_direction/processing/done/archived`; `draft/reviewing/signing/signed/issued/returned`); 4 ô số liệu đọc `counts.total/pending` trong khi API trả `todo/mine/info…` → số liệu sai. Không có phạm vi "Chờ tôi xử lý", không lọc năm/loại/độ khẩn/quá hạn, không xuất tệp, không chọn cột.
+- **Lưu ý khóa quyền:** máy chủ Rust trả `perm` không thống nhất kiểu chữ — văn bản đến dùng camelCase (`doDirect`, `deptOpinion`, `handlerOpinion`), văn bản đi/nội bộ/hồ sơ dùng snake_case (`return_back`, `edit_full`, `upload_draft`, `upload_signed`, `give_back`). Giao diện cũ viết `returnBack/editFull/uploadDraft/uploadSigned/giveBack` (theo Node). Người dựng **phải dùng đúng khóa Rust** ghi ở cột ghi chú.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: mọi đường dẫn dưới đây có tiền tố `/api`. "Node (proxy)" = tuyến lõi do Node phục vụ qua cổng. Mọi lệnh ghi (POST/PUT/DELETE) cần tiêu đề CSRF như `api/client.js` đang gửi. `meta` = kết quả `GET /docs/meta` (nạp một lần, làm mới sau khi đổi thiết lập).
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung chung | Thanh tab 8 mục: Văn bản đến · Văn bản đi · Văn bản nội bộ · Kho lưu trữ · Sổ văn bản · Thống kê · Cấp số · Thiết lập | GET /docs/meta | **Một phần** (chỉ 2 tab, không gọi meta) | Ẩn "Sổ văn bản", "Thống kê" khi không có `meta.perms.manage \|\| issue \|\| viewAll`; ẩn "Thiết lập" khi không có `meta.perms.setup`. `meta` còn chứa nhãn: `types[{code,name,abbr,tl,scope}]`, `urgency`, `secrecy`, `channels`, `inStatus`, `outStatus`, `intStatus`, `archiveStatus`, `resStatus`, `signModes`, `validity`, `relTypes`, `tags`, `customFields{in,out,internal}`, `books`, `leaderIds`, `directorId`, `deputyIds`, `tlSignerIds`, `orgCode`, `dueDays`, `defaultDue`, `nextIncoming{number,year}`. |
+| 2 | Khung chung | Cấu hình ký hiệu, dãy số (nút bánh răng): mã cơ quan, mã phòng ký TL., hạn xử lý mặc định, dãy số riêng cho VB mật / theo loại | GET /docs/settings · PUT /docs/settings | **Thiếu** | Chỉ hiện khi `meta.perms.settings`. Trường: `orgCode`, `tlDeptCode`, `dueDays` (1–60), `secretSeries` (bool), `separateSeries[]` (mã loại). Lưu xong phải nạp lại `meta`. |
+| 3 | VB đến – danh sách | Bảng văn bản đến: Số đến, Ngày đến, Số ký hiệu – Ngày VB, Cơ quan ban hành, Trích yếu (+loại, số tệp, độ khẩn, nhãn), Chủ trì xử lý, Hạn xử lý, Trạng thái | GET /docs/incoming | **Một phần** (4 cột, không truyền tham số lọc) | Trường dòng: `number`, `year`, `received_date`, `symbol`, `doc_date`, `issuer`, `summary`, `type_name`, `file_count`, `urgency`, `secrecy`, `tags[]`, `main_dept_name`, `main_user_id`, `leader_id`, `leader_name`, `due_date`, `overdue`, `status`. VB mật: hiện ổ khóa + nhãn độ mật trước trích yếu. Hạn quá: chữ đỏ + chip "Quá hạn". Bấm dòng → trang chi tiết. |
+| 4 | VB đến – danh sách | Chọn phạm vi: "Chờ tôi chỉ đạo/xử lý" · "Tôi được giao" · "Chuyển để biết" · "Tất cả được xem", kèm số đếm | GET /docs/incoming/counts · tham số `scope=todo\|mine\|info` | **Thiếu** (có gọi counts nhưng đọc sai khóa) | `counts` trả `todo`, `mine`, `info`. Mặc định: người có `perms.manage/viewAll` → "Tất cả", còn lại → "Chờ tôi". Phạm vi `todo` không lọc năm. |
+| 5 | VB đến – danh sách | Lọc: ô tìm (trích yếu, số ký hiệu, cơ quan, số đến, nhãn), năm sổ, trạng thái (có mục "Đang mở"), độ khẩn, loại văn bản, ô chọn "Quá hạn xử lý" | GET /docs/incoming?q=&year=&status=&urgency=&type_code=&overdue=1 | **Một phần** (tìm phía trình duyệt; lọc trạng thái sai giá trị) | `status=open` = chưa xong. Lọc phải gửi lên máy chủ (danh sách có `limit`). Hiện "N văn bản" bên phải. |
+| 6 | VB đến – danh sách | Tìm kiếm nâng cao (khối gập): cơ quan ban hành, ngày văn bản từ–đến, độ mật, hiệu lực, nhãn, một trường tùy chỉnh + giá trị | GET /docs/incoming?issuer=&doc_from=&doc_to=&secrecy=&validity=&tag=&cf_<mã>= | **Thiếu** | `secrecy=secret` = mọi văn bản mật. Trường tùy chỉnh lấy từ `meta.customFields.in`. Tự mở khối khi đang có điều kiện nâng cao. |
+| 7 | VB đến – danh sách | Chọn cột hiển thị (ghi nhớ theo máy): thêm Loại, Độ khẩn, Độ mật, Ngày hiệu lực, Hiệu lực, Nhãn, các trường tùy chỉnh | — (lưu cục bộ) | **Thiếu** | Khóa lưu cũ: `docs.cols.in`. Bắt buộc còn ≥ 1 cột. |
+| 8 | VB đến – danh sách | Xuất danh sách đang lọc ra tệp | GET /docs/incoming?…&format=csv | **Thiếu** | Rust chỉ có **CSV** (UTF-8 BOM); giao diện cũ gọi `format=xlsx` — Rust không nhận (cần kiểm, nên gọi `csv`). Trích yếu văn bản mật không được xuất. |
+| 9 | VB đến – vào sổ | Vào sổ văn bản đến bằng biểu mẫu đầy đủ; hiện "số đến dự kiến"; gợi ý cơ quan ban hành khi gõ | POST /docs/incoming · GET /docs/incoming/issuers · POST /files (Node proxy, tải tệp) | **Một phần** (4 ô; thiếu trường bắt buộc) | Trường: `received_date`*, `channel`, `symbol`, `doc_date`, `issuer`*, `type_code`*, `pages`, `summary`*, `urgency`*, `secrecy`*, `due_date` (mặc định `meta.defaultDue`), `viewer_ids[]` (chỉ khi mật), `note`, `file_ids[]`, `effective_date`, `expiry_date`, `tag_ids[]`, `custom{mã:giá trị}`, `secret_until`, `secret_marks[]` (khi mật). Nút chỉ hiện khi `meta.perms.manage`. Trả `{id, number, year}` → báo "Đã vào sổ số N/NĂM" rồi mở chi tiết. |
+| 10 | VB đến – vào sổ | Trình lãnh đạo ngay trong lúc vào sổ (chọn lãnh đạo + ghi chú trình) | POST /docs/incoming (kèm `leader_id`, `submit_note`) | **Thiếu** | Danh sách lãnh đạo = `meta.leaderIds`; mặc định `meta.directorId`. Có thể bỏ trống để trình sau. |
+| 11 | VB đến – chi tiết | Trang chi tiết: tiêu đề "Văn bản đến số N/NĂM", thanh 5 bước (Vào sổ → Trình → Chỉ đạo → Xử lý → Hoàn thành), chip trạng thái/độ khẩn/độ mật/quá hạn, lưới thông tin | GET /docs/incoming/{id} | **Một phần** (ngăn kéo 4 dòng) | 403/404 khi không được xem (nhất là VB mật) → hiện trang "Không có quyền xem văn bản này", không lộ trích yếu. Mở chi tiết tự đánh dấu đã đọc cho người được giao. Trạng thái `archived` hiện thanh bước rút gọn "Lưu (để biết)". |
+| 12 | VB đến – chi tiết | Sửa thông tin vào sổ | PUT /docs/incoming/{id} | **Thiếu** | Hiện khi `perm.edit`. Cùng biểu mẫu dòng 9 (không có ô tệp, không có phần trình). |
+| 13 | VB đến – chi tiết | Trình / Trình lại lãnh đạo cho ý kiến | POST /docs/incoming/{id}/submit `{leader_id, note}` | **Một phần** (nút có nhưng gửi `{}`) | Hiện khi `perm.submit`. Cần hộp thoại chọn lãnh đạo (bắt buộc) + ghi chú. |
+| 14 | VB đến – chi tiết | Lãnh đạo cho ý kiến chỉ đạo (bút phê) và phân công: giao xử lý hoặc chỉ để biết; chủ trì là phòng hoặc cá nhân; phòng/cá nhân phối hợp; phòng/cá nhân nhận để biết; hạn xử lý | POST /docs/incoming/{id}/direct | **Một phần** (nút có, không có hộp thoại → lỗi) | Hiện khi `perm.doDirect` (camelCase). Thân: `direction`*, `mode` (`assign`\|`info`), `main_dept_id` hoặc `main_user_id`, `due_date`, `collab_dept_ids[]`, `collab_user_ids[]`, `info_dept_ids[]`, `info_user_ids[]`. Trả `task_id` nếu đã tự tạo công việc → báo "tạo công việc #id". |
+| 15 | VB đến – chi tiết | Lãnh đạo phòng ghi ý kiến và giao cá nhân trong phòng giải quyết (tạo việc con) | POST /docs/incoming/{id}/opinion `{kind:"dept", text, assignee_id, due_date}` | **Thiếu** | Hiện khi `perm.deptOpinion`. Ô chọn người chỉ liệt kê người thuộc `main_dept_id`. |
+| 16 | VB đến – chi tiết | Người giải quyết ghi đề xuất giải quyết | POST /docs/incoming/{id}/opinion `{kind:"handler", text}` | **Thiếu** | Hiện khi `perm.handlerOpinion`. |
+| 17 | VB đến – chi tiết | Hoàn thành xử lý: nhập kết quả, chọn văn bản đi trả lời; cảnh báo nếu công việc liên kết chưa xong | POST /docs/incoming/{id}/complete `{result, reply_outgoing_id}` · GET /docs/outgoing/options | **Một phần** (nút có, gửi `{}`) | Hiện khi `perm.complete`. `result` bắt buộc. |
+| 18 | VB đến – chi tiết | Chuyển văn bản để biết cho cá nhân / cả phòng kèm ghi chú | POST /docs/incoming/{id}/forward `{user_ids, dept_ids, note}` | **Thiếu** | Hiện khi `perm.forward`. VB mật: không cho chọn cả phòng. |
+| 19 | VB đến – chi tiết | Lưu văn bản (chỉ để biết, không trình) kèm ghi chú | POST /docs/incoming/{id}/archive `{note}` | **Thiếu** | Hiện khi `perm.archive`. |
+| 20 | VB đến – chi tiết | Chỉ định người được xem văn bản mật | POST /docs/incoming/{id}/viewers `{user_ids}` | **Thiếu** | Hiện khi `perm.viewers`; kèm thẻ "Người được chỉ định xem" ở cột phải (`viewers[]`). |
+| 21 | VB đến – chi tiết | Mở lại văn bản đã xong/đã lưu (bắt buộc lý do) | POST /docs/incoming/{id}/reopen `{note}` | **Thiếu** | Hiện khi `perm.reopen`. |
+| 22 | VB đến – chi tiết | Xóa khỏi sổ (bắt buộc lý do; số đến không cấp lại) | DELETE /docs/incoming/{id} `{reason}` | **Thiếu** | Hiện khi `perm.remove` (chỉ khi còn `registered`). Hộp xác nhận kiểu nguy hiểm. |
+| 23 | VB đến – chi tiết | Soạn văn bản đi trả lời ngay từ văn bản đến (điền sẵn trích yếu "V/v trả lời …") | mở biểu mẫu dòng 38 với `reply_to_incoming_id` | **Thiếu** | Đường tắt cũ: `/docs/outgoing?new=1&reply=<id>`. |
+| 24 | VB đến – chi tiết | Khối "Ý kiến chỉ đạo – phân công": người được trình + thời điểm, bút phê, chủ trì / phối hợp / cá nhân giải quyết / để biết, ý kiến lãnh đạo phòng, đề xuất của người giải quyết | (trong GET chi tiết) | **Thiếu** | Trường: `leader_id`, `submitted_at`, `submit_note`, `direction`, `directed_by_name`, `directed_at`, `assignees[{role: main\|collab\|handler\|info, user_id, dept_name, note}]`, `dept_note*`, `handler_note*`, `archived_note`. |
+| 25 | VB đến – chi tiết | Khối "Tiến độ xử lý (công việc liên kết)": danh sách việc cha/con, người nhận, hạn, % tiến độ, trạng thái; bấm sang phân hệ Công việc | (trong GET chi tiết: `tasks[]`) | **Thiếu** | Hiện dải nhắc xanh khi việc chính đã xong mà văn bản còn `processing`. |
+| 26 | VB đến – chi tiết | Khối kết quả xử lý + văn bản trả lời (liên kết sang văn bản đi) | (trong GET chi tiết: `result`, `completed_*`, `reply_outgoing`, `replies[]`) | **Thiếu** | |
+| 27 | VB đến – chi tiết | Tệp văn bản: tải lên, xem, tải về, xóa | GET/POST/DELETE /files (Node proxy), `entity=doc_incoming` | **Thiếu** | Cho tải lên khi `perm.upload`. Văn bản mật dùng khối riêng (dòng 93). |
+| 28 | VB đến – chi tiết | Bình luận trao đổi | /comments (Node proxy), `entity=doc_incoming` | **Thiếu** | |
+| 29 | VB đến – chi tiết | Lịch sử xử lý dạng dòng thời gian | (trong GET chi tiết: `history[]`) | **Thiếu** | |
+| 30 | VB đến – phiếu | Phiếu giải quyết văn bản đến (mẫu NĐ 30): xem trang in, bấm In; tải bản Word | GET /docs/incoming/{id} · GET /docs/incoming/{id}/print.docx | **Thiếu** | Trang in ẩn khung ứng dụng; VB mật in "(văn bản mật)" thay trích yếu. Tên cơ quan lấy từ cấu hình hệ thống, không ghi cứng. |
+| 31 | VB đến – chi tiết | Sao chép liên kết văn bản | — | **Thiếu** | Cần đường dẫn riêng cho từng văn bản (hiện `/ui` chỉ có `/docs`). |
+| 32 | VB đi – danh sách | Bảng văn bản đi: Số ký hiệu, Ngày ban hành, Loại, Trích yếu (+người soạn, trả lời VB đến, độ khẩn, nhãn), Phòng soạn, Người ký (TL./KT.), Trạng thái | GET /docs/outgoing | **Một phần** (4 cột) | Trường: `symbol`, `issued_date`, `type_name`, `summary`, `drafter_name`, `reply_to_label`, `dept_name`, `sign_mode`, `signer_name`, `status`, `urgency`, `secrecy`, `tags[]`, `recipients`. Chưa cấp số → "Chưa cấp số". |
+| 33 | VB đi – danh sách | Phạm vi: "Chờ tôi xử lý" · "Tôi soạn" · "Chờ cấp số, phát hành" (văn thư) · "Gửi đến tôi/phòng tôi" · "Tất cả", kèm số đếm | GET /docs/outgoing/counts · `scope=todo\|mine\|issue\|received` | **Thiếu** | `counts`: `todo`, `mine`, `issue`, `received`. Mục "issue" chỉ hiện khi `meta.perms.issue`. |
+| 34 | VB đi – danh sách | Lọc: ô tìm, năm, trạng thái (có "Chưa phát hành"), loại, phòng soạn thảo | GET /docs/outgoing?q=&year=&status=&type_code=&dept_id= | **Một phần** (tìm phía trình duyệt) | Loại chỉ lấy `types` có `scope="all"`. |
+| 35 | VB đi – danh sách | Tìm nâng cao: dãy số (chung / mật / riêng theo loại), ngày ban hành từ–đến, độ mật, hiệu lực, nhãn, trường tùy chỉnh | GET /docs/outgoing?series=&from=&to=&secrecy=&validity=&tag=&cf_<mã>= | **Thiếu** | `series`: `CHUNG`, `MAT`, hoặc mã loại trong `meta.separateSeries`. |
+| 36 | VB đi – danh sách | Chọn cột hiển thị + xuất danh sách | GET /docs/outgoing?…&format=csv | **Thiếu** | Như dòng 7–8. |
+| 37 | VB đi – danh sách | Nút tắt "Xin số" (sang tab Cấp số) và "Nhập Excel" (văn thư) | — | **Thiếu** | "Nhập Excel" chỉ khi `meta.perms.issue`. |
+| 38 | VB đi – soạn | Soạn dự thảo văn bản đi bằng biểu mẫu đầy đủ; tự gợi ý hình thức ký/người ký theo loại; xem trước ký hiệu sẽ cấp | POST /docs/outgoing · GET /docs/incoming/options · GET /docs/outgoing/preview-symbol | **Một phần** (4 ô, sai tên trường) | Trường: `type_code`*, `dept_id`*, `summary`*, `sign_mode`* (`gd`\|`kt`\|`tl`…theo `meta.signModes`), `signer_id`*, `reviewer_id`, `copies`, `recipients`, `internal_dept_ids[]`, `internal_user_ids[]`, `urgency`*, `secrecy`*, `reply_to_incoming_id`, `note`, `file_ids[]`, `effective_date`, `expiry_date`, `tag_ids[]`, `custom{}`, `secret_until`, `secret_marks[]`, `reservation_id` (khi dùng số đã giữ → khóa loại/phòng/độ mật). Quy tắc gợi ý: loại có `tl=true` → `sign_mode=tl`, người ký = `meta.tlSignerIds[0]`; `kt` → một trong `meta.deputyIds`; còn lại → `meta.directorId`. |
+| 39 | VB đi – soạn | Chọn "Trình ngay sau khi lưu" | POST /docs/outgoing (kèm `submit:true`) | **Thiếu** | Kết quả có `submit_error` → báo "Đã lưu dự thảo nhưng chưa trình được: …". |
+| 40 | VB đi – chi tiết | Trang chi tiết: thanh bước (Dự thảo → Ký nháy → Ký → Cấp số → Phát hành), dải báo "Bị trả lại" kèm lý do, lưới thông tin đầy đủ | GET /docs/outgoing/{id} | **Một phần** (ngăn kéo 4 dòng) | Trường thêm: `preview_symbol`, `type_abbr`, `drafter_id`, `reviewer_id`, `reviewed_at`, `review_note`, `signer_id`, `signed_at`, `sign_note`, `internal_dept_ids`, `internal_user_ids`, `copies`, `reservation_id`, `reply_to{id,number,year,symbol,issuer,can_view}`, `issued_at`, `issued_by_name`, `return_reason`, `returned_by`, `returned_at`, `returned_step`, `signed_count`. `reply_to.can_view=false` → chỉ ghi "Một văn bản đến (không có quyền xem)". |
+| 41 | VB đi – chi tiết | Sửa dự thảo (đầy đủ) hoặc chỉ sửa nơi nhận / số bản / ghi chú sau khi ký | PUT /docs/outgoing/{id} | **Thiếu** | `perm.edit`; biểu mẫu đầy đủ khi `perm.edit_full`, ngược lại chỉ `copies`, `recipients`, `note`. |
+| 42 | VB đi – chi tiết | Trình ký nháy / trình ký | POST /docs/outgoing/{id}/submit | **Có** | Hiện khi `perm.submit`. Nên thêm hộp xác nhận "Trình <tên> ký nháy/ký?". |
+| 43 | VB đi – chi tiết | Ký nháy kèm ý kiến | POST /docs/outgoing/{id}/review `{note}` | **Một phần** (không nhập được ý kiến) | Hiện khi `perm.review`. |
+| 44 | VB đi – chi tiết | Ký duyệt kèm ý kiến và tệp bản đã ký số | POST /docs/outgoing/{id}/sign `{note, file_ids}` | **Một phần** (không ý kiến, không tệp) | Hiện khi `perm.sign`. |
+| 45 | VB đi – chi tiết | Trả lại người soạn (bắt buộc lý do) | POST /docs/outgoing/{id}/return `{reason}` | **Một phần** (gửi `{}` → thiếu lý do) | Hiện khi `perm.return_back`. |
+| 46 | VB đi – chi tiết | Người soạn rút lại dự thảo đang trình | POST /docs/outgoing/{id}/withdraw | **Thiếu** | Hiện khi `perm.withdraw`. |
+| 47 | VB đi – chi tiết | Văn thư cấp số (chọn ngày ban hành; hiện ký hiệu dự kiến) | POST /docs/outgoing/{id}/number `{issued_date}` | **Thiếu** | Hiện khi `perm.number`. Trả `symbol`. Số đã giữ trước thì chỉ ghi ngày. |
+| 48 | VB đi – chi tiết | Phát hành / Cấp số & phát hành: ngày ban hành, số bản, nơi nhận, tải bản đã ký (bắt buộc có) | POST /docs/outgoing/{id}/issue `{issued_date, copies, recipients, file_ids}` | **Một phần** (gửi `{}`) | Hiện khi `perm.issue`. Chặn phía giao diện nếu `signed_count=0` và chưa chọn tệp. |
+| 49 | VB đi – chi tiết | Sửa sau ban hành (bắt buộc lý do; giữ nguyên số) | POST /docs/outgoing/{id}/amend | **Thiếu** | Hiện khi `perm.amend`. Thân: `reason`*, `summary`*, `issued_date`*, `copies`, `urgency`, `recipients`, `internal_dept_ids`, `internal_user_ids`, `note`, `file_ids`. Trả `version`. |
+| 50 | VB đi – chi tiết | Thẻ "Lịch sử sửa đổi sau ban hành": mỗi lần sửa gồm lý do + bảng trước/sau | (trong GET chi tiết: `versions[]`) · GET /docs/outgoing/{id}/versions | **Thiếu** | `versions[{created_at, user_name, reason, changes[{label,before,after}]}]`. Dùng chung cho văn bản nội bộ. |
+| 51 | VB đi – chi tiết | Xóa dự thảo | DELETE /docs/outgoing/{id} | **Thiếu** | Hiện khi `perm.remove`. |
+| 52 | VB đi – chi tiết | Hai nhóm tệp: "Bản đã ký (phát hành)" và "Tệp dự thảo, tài liệu kèm theo" | /files (Node proxy), `entity=doc_outgoing_signed` và `doc_outgoing` | **Thiếu** | Quyền tải lên: `perm.upload_signed`, `perm.upload_draft`. |
+| 53 | VB đi – chi tiết | Khối "Ký điện tử nội bộ": nút "Trình ký điện tử" cho từng tệp PDF dự thảo; liệt kê hồ sơ ký đã tạo + tiến độ k/n | GET /files?entity=doc_outgoing (Node proxy) · GET /esign/by-source?source_type=doc_outgoing&source_id= · POST /esign | **Thiếu** | Chỉ hiện khi người dùng có phân hệ `esign` + quyền `esign.use`; chỉ cho trình khi trạng thái `draft/returned/reviewing/signing`. Dùng lại trình thuật sĩ tạo hồ sơ ký của phân hệ esign. |
+| 54 | VB đi – chi tiết | Gửi văn bản đã phát hành qua thư điện tử (liên kết tải có hạn): chọn nơi nhận trong danh bạ, nhập địa chỉ khác, số ngày hiệu lực, lời nhắn | GET /docs/contacts · GET /docs/outgoing/{id}/sends · POST /docs/outgoing/{id}/send | **Thiếu** | `sends` trả `can_send`, `mail_configured`, `link_days`, `items[]`. Cảnh báo đỏ khi chưa cấu hình máy chủ thư. Không áp dụng cho VB mật. **Đây là hành động gửi ra ngoài** — phải có bước xác nhận rõ ràng. |
+| 55 | VB đi – chi tiết | Thẻ "Gửi qua thư điện tử": danh sách lượt gửi (nơi nhận, thời điểm, hạn, lượt tải, trạng thái), thu hồi liên kết | GET /docs/outgoing/{id}/sends · POST /docs/sends/{sid}/revoke | **Thiếu** | Trạng thái: `queued`, `downloaded`, `expired`, `revoked`, `failed`. |
+| 56 | VB đi – chi tiết | Tải phiếu trình dạng Word | GET /docs/outgoing/{id}/print.docx | **Thiếu** | |
+| 57 | VB đi – chi tiết | Bình luận + lịch sử + sao chép liên kết | /comments (Node proxy, `entity=doc_outgoing`) · `history[]` | **Thiếu** | |
+| 58 | VB nội bộ – danh sách | Màn hai cột: cây bên trái (Tất cả / theo sổ / theo loại / theo năm, kèm số đếm), bảng bên phải: Số ký hiệu, Ngày ban hành, Sổ–loại, Trích yếu, Đơn vị soạn, Đã đọc k/n (thanh tiến độ), Trạng thái | GET /docs/internal · GET /docs/internal/counts | **Thiếu** | `counts`: `books{id:n}`, `types{mã:n}`, `years{năm:n}`, `scopes{received,unread,mine,issue}`. Dòng: `my_pending` → in đậm + chip "Chưa đọc/Chưa xác nhận"; `rec_total`, `rec_read`, `rec_confirmed`, `require_confirm`, `version`. |
+| 59 | VB nội bộ – danh sách | Phạm vi: "Gửi đến tôi" · "Chưa đọc, chưa xác nhận" · "Tôi soạn" · "Chờ cấp số, ban hành" (văn thư) · "Tất cả" | GET /docs/internal?scope=received\|unread\|mine\|issue | **Thiếu** | "issue" chỉ khi `meta.perms.intIssue`. |
+| 60 | VB nội bộ – danh sách | Lọc (tìm, trạng thái, đơn vị soạn), nâng cao (ngày ban hành, hiệu lực, nhãn, trường tùy chỉnh), chọn cột, xuất | GET /docs/internal?book_id=&type_code=&year=&status=&q=&dept_id=&from=&to=&validity=&tag=&cf_*=&format=csv | **Thiếu** | |
+| 61 | VB nội bộ – soạn | Soạn văn bản nội bộ: chọn sổ → loại (lọc theo sổ), đơn vị soạn, trích yếu, nội dung, người ký, độ khẩn, ngày hiệu lực/hết hiệu lực, hạn đọc, yêu cầu xác nhận đã đọc, phòng nhận + cá nhân nhận, tệp; trình ngay hoặc (văn thư) cấp số & ban hành ngay | POST /docs/internal · GET /docs/internal/preview-symbol | **Thiếu** | Trường: `book_id`*, `type_code`*, `dept_id`*, `summary`*, `content`, `signer_id`, `urgency`*, `effective_date`, `expiry_date`, `read_deadline`, `require_confirm`, `recipient_dept_ids[]`, `recipient_user_ids[]`, `note`, `file_ids[]`, `submit`, `issue`, `issued_date`, `tag_ids`, `custom`, `reservation_id`. Chưa chọn nơi nhận thì không cho trình/ban hành. Kết quả có `error` → báo vàng. |
+| 62 | VB nội bộ – sổ | Quản lý sổ văn bản nội bộ: thêm/sửa/xóa sổ (mã, tên, viết tắt, hậu tố, có ghi mã phòng, loại áp dụng, thứ tự, đang dùng) | GET/POST /docs/internal/books · PUT/DELETE /docs/internal/books/{bid} | **Thiếu** | Chỉ `meta.perms.intIssue`. Chỉ xóa được sổ chưa có văn bản. Hiện cột "Đã cấp số" (`issued_total`) và ký hiệu mẫu. |
+| 63 | VB nội bộ – chi tiết | Trang chi tiết: thanh 4 bước, dải báo trả lại, dải báo "văn bản gửi đến bạn – cần xác nhận", thông tin, nội dung, nơi nhận | GET /docs/internal/{id} | **Thiếu** | `my_read{read_at, confirmed_at}`, `recipient_dept_ids`, `recipient_user_ids`, `content`, `book_name`, `version`. |
+| 64 | VB nội bộ – chi tiết | Trình văn thư cấp số, ban hành | POST /docs/internal/{id}/submit | **Thiếu** | `perm.submit`. |
+| 65 | VB nội bộ – chi tiết | Văn thư cấp số, ban hành (chọn ngày) | POST /docs/internal/{id}/issue `{issued_date}` | **Thiếu** | `perm.issue`. Trả `symbol`. |
+| 66 | VB nội bộ – chi tiết | Trả lại người soạn (lý do) | POST /docs/internal/{id}/return `{reason}` | **Thiếu** | `perm.return_back`. |
+| 67 | VB nội bộ – chi tiết | Người nhận bấm "Xác nhận đã đọc" | POST /docs/internal/{id}/confirm | **Thiếu** | `perm.confirm`. |
+| 68 | VB nội bộ – chi tiết | Thẻ + hộp thoại "Tình hình đọc": tỷ lệ đã đọc / đã xác nhận, bảng từng người (đọc lúc, xác nhận lúc, số lần nhắc), lọc 5 nhóm | GET /docs/internal/{id}/reads | **Thiếu** | `perm.track`. Trả `total`, `read`, `confirmed`, `require_confirm`, `read_deadline`, `items[{user_id, department_name, read_at, confirmed_at, remind_count, reminded_at}]`. |
+| 69 | VB nội bộ – chi tiết | Nhắc những người chưa đọc / chưa xác nhận | POST /docs/internal/{id}/remind | **Thiếu** | Trả `count`. Khóa nút sau khi bấm. |
+| 70 | VB nội bộ – chi tiết | Sửa văn bản · Sửa sau ban hành (lý do, thông báo người nhận, yêu cầu xác nhận lại) · Xóa dự thảo | PUT /docs/internal/{id} · POST /docs/internal/{id}/amend · GET /docs/internal/{id}/versions · DELETE /docs/internal/{id} | **Thiếu** | `perm.edit`, `perm.amend`, `perm.remove`. Sửa sau ban hành có thêm `notify`, `reconfirm`. |
+| 71 | VB nội bộ – chi tiết | Tệp, bình luận, lịch sử | /files, /comments (Node proxy, `entity=doc_internal`) | **Thiếu** | Tải lên khi `perm.upload`. |
+| 72 | Kho lưu trữ – danh sách | Màn hai cột: cây (Tất cả / Hồ sơ tôi lập / theo năm → theo trạng thái / mượn–trả), bảng hồ sơ: Mã, Tiêu đề, Năm, Đơn vị–người lập, Thời hạn bảo quản, Số văn bản, Vị trí lưu, Trạng thái (+chip đang mượn/quá hạn) | GET /docs/archive · GET /docs/archive/tree | **Thiếu** | `tree`: `years[{year,total,open,closed,submitted}]`, `loans`, `overdue`, `can_manage`. Dòng: `code`, `title`, `year`, `dept_name`, `owner_name`, `retention_permanent`, `retention_years`, `item_count`, `storage`, `shelf`, `box`, `status`, `loan{overdue}`. |
+| 73 | Kho lưu trữ – danh sách | Lọc (tìm, trạng thái, đơn vị lập, "của tôi") + xuất danh mục hồ sơ | GET /docs/archive?year=&status=&q=&dept_id=&mine=1&format=csv | **Thiếu** | |
+| 74 | Kho lưu trữ – mượn trả | Bảng phiếu mượn theo nhóm: đang cho mượn / quá hạn / đã trả / tôi mượn | GET /docs/archive/loans?status=borrowed\|overdue\|returned\|all&mine=1 | **Thiếu** | Ba nhóm đầu chỉ hiện khi `tree.can_manage`. |
+| 75 | Kho lưu trữ – hồ sơ | Lập / sửa hồ sơ: mã (tự cấp nếu trống), năm, tiêu đề, đơn vị, người lập, thời hạn bảo quản (vĩnh viễn / số năm), ngày bắt đầu–kết thúc, số tờ, kho–kệ–hộp, ghi chú | POST /docs/archive · PUT /docs/archive/{id} | **Thiếu** | Số năm lấy từ `meta.retentionYears`. Ô "Người lập" chỉ cho người có `meta.perms.archive`. Gửi `retention_permanent` (bool) + `retention_years`. |
+| 76 | Kho lưu trữ – hồ sơ | Trang chi tiết hồ sơ: thanh 3 bước (Đang lập → Đã đóng → Đã nộp lưu), dải báo đang cho mượn, thông tin, mục lục văn bản, lịch sử mượn–trả, tệp kèm, lịch sử | GET /docs/archive/{id} | **Thiếu** | `perm`: `edit`, `items`, `close`, `reopen`, `submit`, `remove`, `lend`, `give_back`, `manage`. `items[{stt,symbol,label,kind_name,date,author,author_short,summary,sheets,note,link,pages}]`, `loans[]`, `total_pages`. |
+| 77 | Kho lưu trữ – hồ sơ | Thêm văn bản vào hồ sơ: tìm theo loại sổ (đến/đi/nội bộ), năm, từ khóa; chọn nhiều; nhập số tờ, ghi chú | GET /docs/archive/doc-options?kind=&q=&year= · POST /docs/archive/{id}/items `{doc_kind, doc_id, pages, note}` | **Thiếu** | `perm.items`. Chỉ liệt kê văn bản xem được, chưa thuộc hồ sơ nào, VB đi/nội bộ đã ban hành. |
+| 78 | Kho lưu trữ – hồ sơ | Đưa lên / xuống, sửa số tờ – ghi chú, bỏ văn bản khỏi mục lục | POST /docs/archive/{id}/items/{iid}/move `{dir:"up"\|"down"}` · PUT …/items/{iid} · DELETE …/items/{iid} | **Thiếu** | |
+| 79 | Kho lưu trữ – hồ sơ | Đóng hồ sơ · Mở lại (lý do) · Xóa hồ sơ trống | POST /docs/archive/{id}/close · POST …/reopen `{note}` · DELETE /docs/archive/{id} | **Thiếu** | `perm.close`, `perm.reopen`, `perm.remove`. |
+| 80 | Kho lưu trữ – hồ sơ | Nhận nộp lưu vào lưu trữ cơ quan (nhập kho bắt buộc, kệ, hộp, ghi chú) | POST /docs/archive/{id}/submit `{storage, shelf, box, note}` | **Thiếu** | `perm.submit`. |
+| 81 | Kho lưu trữ – hồ sơ | Cho mượn (người mượn, mục đích, ngày mượn, hạn trả) · Nhận trả (ngày trả, tình trạng) · Nhắc trả | POST /docs/archive/{id}/loans · POST …/loans/{lid}/return · POST …/loans/{lid}/remind | **Thiếu** | `perm.lend`, `perm.give_back`, `perm.manage`. |
+| 82 | Kho lưu trữ – hồ sơ | In mục lục văn bản của hồ sơ (trang in ngang, 7 cột theo mẫu) | GET /docs/archive/{id} | **Thiếu** | Dùng `parent_org`, `org_name`, `owner_name` từ kết quả. |
+| 83 | Kho lưu trữ – liên thông | Trên chi tiết văn bản đến/đi/nội bộ: thẻ "Hồ sơ lưu trữ" + nút "Đưa vào hồ sơ" (chọn hồ sơ đang lập hoặc lập mới) | GET /docs/archive/by-doc?kind=&id= · POST /docs/archive/{id}/items | **Thiếu** | Chi tiết văn bản trả `archive_file{id,code,title,year,status,can_view}`. `by-doc` trả `file`, `open_files[]`. |
+| 84 | Sổ văn bản | Xem 4 loại sổ theo mẫu NĐ 30 (đến, đi, nội bộ, theo dõi giải quyết) theo khoảng ngày; sổ nội bộ lọc thêm theo sổ; bấm dòng mở văn bản | GET /docs/registers/incoming\|outgoing\|internal\|tracking?from=&to=&book_id= | **Thiếu** | Cần `perms.manage/issue/viewAll`, nếu không máy chủ trả 403. Trả `rows[]`; dòng không có `id` là số đã giữ chưa dùng (không bấm được). |
+| 85 | Sổ văn bản | Xuất sổ ra tệp · Tải sổ dạng Word · In sổ | GET /docs/registers/{book}?…&format=csv · GET /docs/registers/{book}/print.docx?from=&to=&book_id= | **Thiếu** | Sổ theo dõi không có bản .docx. Bản in có tiêu đề cơ quan + "Từ ngày … đến ngày …". |
+| 86 | Thống kê | 4 ô số liệu (đến trong kỳ, đi đã phát hành, đã xử lý/trễ hạn, quá hạn) + 6 biểu đồ thanh (đến theo loại, đi theo loại, đến theo phòng chủ trì, đi theo phòng soạn, đến theo trạng thái, cơ quan gửi nhiều nhất); chọn khoảng ngày, nút nhanh Tháng/Quý/Năm; In | GET /docs/stats?from=&to= | **Thiếu** | Trả `incoming{total,done,done_late,overdue,by_type,by_dept,by_status,by_issuer}`, `outgoing{total,pending,by_type,by_dept}`. |
+| 87 | Thống kê | Bảng văn bản đến quá hạn xử lý (số đến, cơ quan, trích yếu, chủ trì, hạn, số ngày quá) | (trong GET /docs/stats: `overdue_list[]`) | **Thiếu** | Bấm dòng mở chi tiết. |
+| 88 | Cấp số | Danh sách yêu cầu giữ số: phạm vi (Chờ duyệt / Tôi yêu cầu / Tất cả), lọc sổ, trạng thái, tìm; cột Sổ–dãy số, Loại–trích yếu, Đơn vị, Người yêu cầu, Số ký hiệu, Trạng thái | GET /docs/numbers?scope=&status=&kind=&q= · GET /docs/numbers/counts | **Thiếu** | `counts`: `pending`, `mine`. Dòng có `can_decide`, `can_use`, `can_cancel`, `series_label`, `used_kind`, `used_id`, `source_module`, `decision_note`. Xuất tệp: Rust chưa có nhánh xuất cho tuyến này (cần kiểm). |
+| 89 | Cấp số | Gửi yêu cầu giữ số (sổ đi / nội bộ, sổ nội bộ, loại, đơn vị, độ mật, ngày dự kiến, trích yếu, ghi chú); hiện số gợi ý trực tiếp; văn thư có thể "cấp ngay" | POST /docs/numbers · GET /docs/numbers/suggest?kind=&type_code=&dept_id=&book_id=&secrecy= | **Thiếu** | Trả `status` (`approved` nếu cấp ngay) + `symbol`. Đường tắt cũ `/docs/numbers?new=1`. |
+| 90 | Cấp số | Văn thư duyệt cấp số: xem số gợi ý, đổi số/năm và kiểm trùng trực tiếp; từ chối (lý do); hủy yêu cầu / hủy số đã cấp (lý do) | GET /docs/numbers/{id} · GET /docs/numbers/suggest?…&number=&year=&except= · POST /docs/numbers/{id}/approve `{number, year, note}` · POST …/reject `{reason}` · POST …/cancel `{reason}` | **Thiếu** | `suggest` trả `check{ok, symbol, reason}`. Nút theo `can_decide`, `can_cancel`. |
+| 91 | Cấp số | "Tạo văn bản" từ số đã được cấp (mở biểu mẫu soạn VB đi / nội bộ, khóa loại – đơn vị – độ mật) | (dùng dòng 38 / 61 với `reservation_id`) | **Thiếu** | Nút theo `can_use`. |
+| 92 | Hiệu lực – liên kết | Thẻ "Hiệu lực, liên kết văn bản" trên mọi trang chi tiết: chip còn/chưa/hết hiệu lực, ngày hiệu lực, danh sách quan hệ thay thế / sửa đổi bổ sung / bãi bỏ; thêm, gỡ liên kết; sửa hiệu lực | GET /docs/links/{kind}/{id} · GET /docs/links/options · POST /docs/links/{kind}/{id} `{to_kind,to_id,rel_type,note,effective_date}` · DELETE /docs/links/{kind}/{id}/{rid} · PUT /docs/links/{kind}/{id}/validity | **Thiếu** | `kind` = `in`\|`out`\|`internal`. Trả `can_manage`, `can_tag`, `validity`, `validity_note`, `effective_date`, `expiry_date`, `relations[{id,label,note,other{label,summary,link,can_view,validity}}]`, `tags`, `fields`, `custom`. Thêm liên kết trả `expiry_applied`. |
+| 93 | Nhãn – trường tùy chỉnh | Gắn nhãn cho văn bản; sửa "Thông tin bổ sung" (trường tùy chỉnh) ngay trên chi tiết | PUT /docs/tags-of/{kind}/{id} `{tag_ids}` · PUT /docs/custom/{kind}/{id} `{custom}` | **Thiếu** | `can_tag`, `can_manage` từ dòng 92. Trường tùy chỉnh có `type_code` thì chỉ hiện với đúng loại văn bản. |
+| 94 | Văn bản mật | Khối tệp "chỉ xem": xem bản có dấu chìm trong hộp thoại (vẽ từng trang, chặn chuột phải), tải bản có dấu chìm, tải bản gốc (quyền riêng, có ghi nhật ký), tải lên / xóa tệp | GET /docs/secure/{kind}/{id}/files · GET /docs/secure/file/{fid} (+`?download=1`) · GET /docs/secure/file/{fid}/original · POST /files (Node proxy, `entity=<nhóm>_mat`) · DELETE /files/{id} (Node proxy) | **Thiếu** | Thay khối tệp thường khi `secrecy != "normal"`. Trả `files[{id,original_name,size,group,viewable}]`, `can_original`, `font_ok`, `secrecy_label`. **Không** dùng trình xem PDF có nút tải. |
+| 95 | Văn bản mật | Hiện "Bảo vệ bí mật đến ngày …" + chỉ dẫn phạm vi lưu hành; trích yếu bị che trong danh sách/xuất tệp/phiếu in với người không có quyền | (trong GET chi tiết: `secret_until`, `secret_marks[]`) | **Thiếu** | Nhãn chỉ dẫn lấy từ `meta.secretMarks`; số năm mặc định `meta.secretTermYears`. |
+| 96 | Thiết lập | Trường tùy chỉnh theo sổ/loại: thêm, sửa, xóa (tên, kiểu chữ/đoạn/số/ngày/danh sách chọn, lựa chọn, hướng dẫn, bắt buộc, đang dùng, thứ tự) | GET /docs/custom-fields?all=1 · POST /docs/custom-fields · PUT/DELETE /docs/custom-fields/{tid} | **Thiếu** | Cần `meta.perms.setup`. Kiểu lấy từ `meta.cfTypes`. Sau khi đổi phải nạp lại `meta`. |
+| 97 | Thiết lập | Nhãn văn bản: thêm, sửa, xóa (tên, màu, thứ tự); hiện số văn bản đang gắn | GET /docs/tags · POST /docs/tags · PUT/DELETE /docs/tags/{tid} | **Thiếu** | Màu: blue, green, orange, red, violet, cyan, gray. |
+| 98 | Thiết lập | Danh bạ cơ quan nhận văn bản: tìm, thêm, sửa, xóa (tên, thư điện tử, nhóm, điện thoại, địa chỉ, ghi chú, đang dùng) | GET /docs/contacts?all=1&q= · POST /docs/contacts · PUT/DELETE /docs/contacts/{cid} | **Thiếu** | Dữ liệu mẫu trong tài liệu/giao diện mẫu phải là giả định, vd "Sở Xây dựng (mẫu)". |
+| 99 | Thiết lập | Mẫu in Word: tải mẫu mặc định, tải mẫu đang dùng, tải lên mẫu riêng, quay về mặc định; xem danh sách biến | GET /docs/print/templates · GET …/{tpl}/default.docx · GET …/{tpl}/current.docx · POST /docs/print/templates/{tpl} `{file_id}` · DELETE /docs/print/templates/{tpl} | **Thiếu** | Tải tệp lên qua POST /files (Node proxy) lấy `file_id`. Kết quả có `unknown[]` → cảnh báo biến chưa có dữ liệu. |
+| 100 | Thiết lập | Nhật ký gửi thư: lọc khoảng ngày, bảng lượt gửi (thời điểm, văn bản, nơi nhận, người gửi, hạn liên kết, lượt tải, trạng thái), xuất tệp | GET /docs/sends?from=&to= (+`format=csv`) | **Thiếu** | Tab này xem được cả khi không có `perms.setup` (máy chủ tự kiểm quyền; lỗi thì hiện thông báo). |
+| 101 | Nhập Excel | Nhập hàng loạt văn bản đến / văn bản đi đã phát hành: tải tệp mẫu → chọn tệp → xem trước (tổng, hợp lệ, lỗi, nghi trùng; lọc 4 nhóm) → ghi vào sổ, tùy chọn bỏ qua dòng nghi trùng | GET /docs/import/template.xlsx?kind=in\|out · POST /files (Node proxy) · POST /docs/import/preview `{kind,file_id}` · POST /docs/import/commit `{kind,file_id,skip_warnings}` | **Thiếu** | Quyền: `kind=in` cần `meta.perms.manage`, `kind=out` cần `meta.perms.issue`. `preview` trả `total, ok, errors, duplicates, rows[{row,data,errors[],warnings[],duplicate}]`; `commit` trả `created, skipped, batch`. Chỉ nhận `.xlsx`. |
+
+## 3. Màn hình và bố cục nên có
+
+Nên tách thành nhiều đường dẫn con dưới `/docs` (để chia sẻ liên kết, mở từ thông báo) thay vì một trang + ngăn kéo:
+
+1. **Khung phân hệ** `/docs/*` — tiêu đề "Văn bản – Văn thư", thanh tab 8 mục (ẩn/hiện theo `meta.perms`), nút cấu hình. Mọi trang con dùng chung.
+2. **Văn bản đến – danh sách** `/docs/incoming` — hàng chip phạm vi có số đếm; hàng lọc nhanh; khối "Tìm kiếm nâng cao" gập; bảng (chọn cột, xuất); nút "Vào sổ văn bản đến", "Nhập Excel".
+3. **Vào sổ văn bản đến** (hộp thoại lớn hoặc trang) — 3 nhóm: Thông tin vào sổ · Hiệu lực, nhãn, thông tin bổ sung · Trình lãnh đạo. Ô độ mật ≠ thường thì mở thêm người được xem, thời hạn bảo vệ, chỉ dẫn lưu hành.
+4. **Văn bản đến – chi tiết** `/docs/incoming/:id` — đầu trang có thanh nút theo `perm` + menu "khác"; thanh bước; hai cột: trái = thông tin, thẻ hiệu lực–liên kết, chỉ đạo–phân công, công việc liên kết, kết quả, bình luận; phải = tệp (hoặc khối tệp mật), hồ sơ lưu trữ, người được xem, lịch sử. Các hộp thoại: Trình, Chỉ đạo–phân công, Ý kiến phòng, Đề xuất, Hoàn thành, Chuyển để biết, Lưu, Mở lại, Xóa.
+5. **Phiếu giải quyết** `/docs/incoming/:id/phieu` — trang in.
+6. **Văn bản đi – danh sách** `/docs/outgoing` — như mục 2, phạm vi khác; nút "Soạn văn bản đi", "Xin số".
+7. **Soạn / sửa văn bản đi** (hộp thoại lớn) — có dòng "Ký hiệu khi cấp số" cập nhật theo loại + phòng.
+8. **Văn bản đi – chi tiết** `/docs/outgoing/:id` — thanh bước 4–5 bước; cột phải: Bản đã ký, Tệp dự thảo, Gửi thư điện tử, Hồ sơ lưu trữ, Ký điện tử nội bộ, Lịch sử. Hộp thoại: Ký nháy, Ký duyệt, Trả lại, Cấp số, Phát hành, Sửa sau ban hành, Gửi thư.
+9. **Văn bản nội bộ – danh sách** `/docs/internal` — cây trái (sổ/loại/năm) + bảng phải; hộp thoại quản lý sổ.
+10. **Văn bản nội bộ – chi tiết** `/docs/internal/:id` — thêm thẻ "Tình hình đọc" và hộp thoại chi tiết đọc.
+11. **Kho lưu trữ – danh sách** `/docs/archive` — cây trái (năm → trạng thái, mượn–trả) + bảng hồ sơ hoặc bảng phiếu mượn.
+12. **Hồ sơ – chi tiết** `/docs/archive/:id` và **In mục lục** `/docs/archive/:id/print`.
+13. **Sổ văn bản** `/docs/registers` — chọn sổ, khoảng ngày; bảng theo mẫu có hàng đánh số cột (1)…(10); chế độ in.
+14. **Thống kê** `/docs/stats`.
+15. **Cấp số** `/docs/numbers` — danh sách yêu cầu + hộp thoại Yêu cầu giữ số, Duyệt cấp số.
+16. **Thiết lập** `/docs/setup?tab=fields|tags|contacts|templates|sends`.
+17. **Nhập Excel** `/docs/import?kind=in|out` — trình tự 3 bước.
+
+Thành phần dùng chung cần dựng một lần: thanh bước quy trình; ô chọn người / nhiều người / phòng; khối tệp đính kèm (bọc `/api/files`); khối bình luận (bọc `/api/comments`); dòng thời gian lịch sử; thẻ hiệu lực–liên kết–nhãn; thẻ hồ sơ lưu trữ; trình xem tệp mật có dấu chìm; bảng chọn cột; khối tìm kiếm nâng cao.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+Nguồn: `docs/song-song/doi-chieu-base-C-office.md` (mục docs → Base Office), `docs/lark/docs.md`, `docs/lark/docs-wiki.md`. Lưu ý: bảng đối chiếu Base ghi "in theo mẫu / nhập hàng loạt / gửi thư ngoài / meta = proxy Node", nhưng mã Rust hiện đã có `print.rs`, `import.rs`, `send.rs`, `meta.rs` — các mục đó **không còn thiếu ở máy chủ**.
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Xuất danh sách/sổ ra Excel (.xlsx) thật | Base Office | Vừa | Rust mới xuất CSV (`docs/csv.rs` ghi "CHƯA port xlsx"); danh sách yêu cầu giữ số chưa có nhánh xuất. |
+| Mã QR trên bản in văn bản | Base Office (in theo mẫu + QR) | Thấp | `print.rs` sinh .docx theo mẫu, không thấy phần QR. |
+| Kho tri thức dạng cây (không gian, trang con, mục lục tự động) | Base Knowledge / Lark Wiki | Vừa | Hiện tri thức nằm ở phân hệ `news`; đặc tả `docs-wiki.md` mới là đề xuất (`/api/wiki/*` chưa có). |
+| Soạn thảo theo khối, nhúng thẻ công việc/đề xuất/bảng, nhắc @ | Lark Docs | Thấp | Chưa có máy chủ; không thuộc nghiệp vụ văn thư NĐ 30. |
+| Bình luận gắn vào từng đoạn + trạng thái đã giải quyết | Lark Docs | Thấp | Hiện chỉ có bình luận chung theo văn bản. |
+| Xác nhận đã đọc cho trang quy chế trong kho tri thức | Lark Wiki | Vừa | Văn bản nội bộ đã có xác nhận đọc; kho tri thức thì chưa. |
+| Thẻ duyệt nhanh trên điện thoại (bút phê, duyệt cấp số ≤ 768px) | Lark (đặc tả D1) | Vừa | Thuần giao diện; máy chủ đã đủ. Lãnh đạo hay dùng điện thoại. |
+| Ký số bằng chứng thư CA thật trên văn bản phát hành | Base Sign | Thấp (ngoài phạm vi đã chốt) | Hệ thống chỉ có ký điện tử nội bộ; ghi rõ trên giao diện. |
+
+## 5. Thứ tự làm đề nghị
+
+1. **Khung phân hệ + nạp `meta` + đường dẫn con** (tab ẩn/hiện theo quyền, trang 403/404 chuẩn). Mọi thứ khác phụ thuộc bước này.
+2. **Văn bản đến trọn vòng**: danh sách (phạm vi + lọc phía máy chủ) → vào sổ đủ trường + tệp → chi tiết đủ khối → Trình / Chỉ đạo–phân công / Ý kiến phòng / Đề xuất / Hoàn thành / Chuyển để biết. Đây là việc văn thư và lãnh đạo làm hằng ngày.
+3. **Văn bản đi trọn vòng**: soạn đủ trường → trình → ký nháy → ký → cấp số → phát hành (kèm bản đã ký), trả lại, rút lại, sửa/xóa dự thảo.
+4. **Thành phần dùng chung**: tệp đính kèm, bình luận, lịch sử, thanh bước — dựng một lần, gắn vào cả ba loại văn bản.
+5. **Văn bản nội bộ**: danh sách có cây, soạn, cấp số–ban hành, xác nhận đã đọc, tình hình đọc + nhắc.
+6. **Cấp số (giữ số)** và **Sổ văn bản + in/xuất** — việc riêng của văn thư, dùng hằng tuần.
+7. **Văn bản mật** (khối tệp chỉ xem + dấu chìm, người được xem) và **thẻ hiệu lực–liên kết–nhãn**.
+8. **Kho lưu trữ**: hồ sơ, mục lục, đóng–nộp lưu, mượn–trả, in mục lục.
+9. **Thiết lập** (trường tùy chỉnh, nhãn, danh bạ, mẫu in, nhật ký gửi), **gửi thư điện tử**, **ký điện tử nội bộ** trong văn bản đi.
+10. **Thống kê**, **Nhập Excel**, phiếu giải quyết, sửa sau ban hành + lịch sử phiên bản, chọn cột hiển thị.
+
+
+---
+
+## [DOC] esign
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\esign.md` - sua 2026-12-24 16:26
+
+# Giao diện `esign` — Ký điện tử nội bộ : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/esign.js (1107 dòng) · Tệp mới: platform-rust/web/src/views/EsignView.vue (711 dòng, không có thư mục con `esign/`) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 52 · `/ui` đã Có: 8 · Một phần: 12 · Thiếu: 32  → mức phủ ≈ 27% (tính Một phần = ½)
+- **Không ký được trên `/ui`.** Nút "Ký số" và "Xác nhận" gửi thân rỗng `{}`, trong khi máy chủ bắt buộc **nhập lại mật khẩu đăng nhập** và (với ký) **chọn mẫu chữ ký** (`password`, `signature_id`). Thiếu hẳn hộp thoại ký.
+- **Không xem được tài liệu PDF** ở bất kỳ đâu (không có trình xem, không tải phiên bản, không tải bản đã ký). Người ký phải ký "mù".
+- **Trình ký không đặt được vị trí chữ ký** trên trang PDF, không chọn vai trò từng người (mọi người đều là "Ký"), không tải PDF trực tiếp, không người theo dõi, không bước cấp số; danh sách người chọn gọi `/api/_platform/users` — tuyến này cần quyền quản trị (`admin.users.view`) nên người dùng thường sẽ không có ai để chọn.
+- **Không tạo được mẫu chữ ký** (vẽ tay / tải ảnh); tab "Chữ ký mẫu" chỉ liệt kê tên, không hiện ảnh, không đặt mặc định / đổi tên / xóa.
+- Thiếu: ký hàng loạt, xác minh bằng cách tải tệp lên, biên bản ký, báo cáo ký, thiết lập, mẫu hiển thị chữ ký, hồ sơ thay thế, điền số – ngày ban hành, bình luận, phân trang, 4 hộp (Tất cả / Đã từ chối / Đã vô hiệu / Tôi theo dõi).
+- Tiêu đề `/ui` ghi "Ký số" — sai bản chất: đây là **chữ ký điện tử nội bộ**, không phải chữ ký số CA. Phải hiện câu lưu ý pháp lý do máy chủ trả (`meta.disclaimer`).
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: đường dẫn có tiền tố `/api`. "Node (proxy)" = tuyến do Node phục vụ qua cổng. `meta` = `GET /esign/meta`. Trường mật khẩu trong các hộp thoại ký là ô người dùng **tự gõ mỗi lần**; giao diện không được lưu, không điền sẵn.
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung chung | Thanh tab phân hệ: Hồ sơ ký · Chữ ký của tôi · Xác minh tài liệu · Báo cáo ký | GET /esign/meta | **Một phần** (gộp "Chữ ký mẫu" vào dãy hộp; xác minh là hộp thoại; không có Báo cáo; không gọi meta) | "Báo cáo ký" chỉ hiện khi `meta.perms.report`. `meta` còn có: `perms{viewAll,settings,number,report}`, `statuses`, `roles`, `signerStatuses`, `sources`, `sourceTypes`, `disclaimer`, `font{ok,path,warning}`, `settings`, `slaHours`, `providers[{code,name,configured}]`, `dateFormats`, `appearance`, `hasDocs`, `numberUsers[]`, `uploadMaxMb`. |
+| 2 | Khung chung | Hộp "Lưu ý pháp lý" (chữ ký nội bộ không thay chữ ký số CA) và cảnh báo máy chủ thiếu phông tiếng Việt | (trong meta: `disclaimer`, `font`) | **Thiếu** | Hiện ở danh sách, chi tiết, hộp thoại ký, chữ ký của tôi, xác minh. `font.ok=false` → dải đỏ với `font.warning`. |
+| 3 | Danh sách | Bảng hồ sơ ký: Tài liệu (tiêu đề, mã, số trang, nhãn nguồn, "Hồ sơ thay thế"), Người trình, Người ký (ảnh đại diện + k/n + tuần tự/song song), Hạn ký, Hạn lượt, Trạng thái, Cập nhật | GET /esign?box=&status=&source=&q=&page=&size=30 | **Một phần** (4 cột: tiêu đề, tiến độ, hạn, trạng thái) | Trả `{items,total,page,size}`. Trường dòng: `title`, `code`, `page_count`, `source_group`, `replaces_id`, `provider`, `created_by`, `signer_ids[]`, `done_count`, `signer_count`, `sign_order`, `due_date`, `overdue`, `sla_due_at`, `sla_overdue`, `status`, `my_status`, `my_role`, `pending_ids[]`, `updated_at`. |
+| 4 | Danh sách | Chọn hộp: Tất cả · Đến lượt tôi ký · Chờ tôi xác nhận · Chưa đến lượt tôi · Tôi đã tạo · Tôi đã ký · Đã từ chối · Đã vô hiệu · Tôi theo dõi, kèm số đếm | GET /esign/counts | **Một phần** (5/9 hộp) | Giá trị `box`: `all` (mặc định), `my_turn`, `my_confirm`, `waiting`, `created`, `signed`, `rejected`, `voided`, `following`. `counts` có `my_turn`, `my_confirm`, `waiting`, `created`, `following`. Nhãn "Tất cả (toàn cơ quan)" khi `meta.perms.viewAll`. |
+| 5 | Danh sách | Lọc: ô tìm (tiêu đề, mã), trạng thái, nơi ký (Ký điện tử / Đề xuất / Quy trình / Văn bản) | GET /esign?q=&status=&source= | **Một phần** (lọc phía trình duyệt trên trang đầu; thiếu "nơi ký") | `source`: `esign`, `request`, `workflow`, `docs`. Phải lọc phía máy chủ vì danh sách có phân trang. |
+| 6 | Danh sách | Phân trang 30 hồ sơ/trang, hiện tổng số | GET /esign?page= | **Thiếu** | Hiện chỉ thấy 30 hồ sơ đầu. |
+| 7 | Danh sách | Dấu hiệu trên dòng: chip "Đến lượt bạn ký / xác nhận", dòng "Đang chờ: <tên>", chip "Quá hạn ký", hạn lượt tô đỏ khi quá | (trong dòng danh sách) | **Thiếu** (chỉ có chip "Quá hạn" trong ngăn chi tiết) | Dùng `my_status==="pending"`, `my_role`, `pending_ids`, `overdue`, `sla_overdue`. |
+| 8 | Danh sách | Ký hàng loạt: ở hộp "Đến lượt tôi ký", tích chọn nhiều hồ sơ → chọn mẫu chữ ký, nhập mật khẩu một lần, ý kiến chung → xem bảng kết quả từng hồ sơ | POST /esign/batch-sign `{ids, password, signature_id, note}` · GET /esign/signatures | **Thiếu** | Chỉ tích được dòng có `status=pending`, `my_status=pending`, `my_role` là `sign` hoặc `initial`. Trả `{signed,total,results[{id,code,title,ok,error,version,status}]}`. |
+| 9 | Danh sách | Thiết lập phân hệ (quản trị): đường dẫn phông, địa chỉ hệ thống cho mã QR, thời hạn mỗi lượt, nhắc trước hạn, giờ làm việc, địa danh, mẫu hiển thị chữ ký chung, cho phép cá nhân tự chỉnh | PUT /esign/settings (Rust chuyển tiếp sang Node) | **Thiếu** | Nút chỉ hiện khi `meta.perms.settings`. Giá trị hiện tại ở `meta.settings`. Thân: `font_path`, `base_url`, `sla_hours`, `sla_remind_hours`, `work_hours`, `place_name`, `appearance{show_image,show_label,show_name,show_title,show_time,date_format,color,allow_personal}`. Lưu xong nạp lại meta. |
+| 10 | Trình ký | Tạo hồ sơ trình ký (tiêu đề bắt buộc, tệp PDF, người ký) | POST /esign | **Một phần** (tạo được hồ sơ tối giản) | Thân đầy đủ: `file_id`*, `title`*, `description`, `sign_order`, `signers[{user_id,role,placements[]}]`*, `watchers[]`, `due_date`, `source_type`, `source_id`, `sla_hours`, `provider`, `replaces_id`. Trả `{id,code}` → báo "Đã trình ký — mã hồ sơ …" và mở chi tiết. |
+| 11 | Trình ký | Tải tệp PDF từ máy lên để trình ký | POST /files (Node proxy) | **Thiếu** | Chỉ nhận PDF; giới hạn dung lượng theo `meta.uploadMaxMb`. Tự điền tiêu đề theo tên tệp nếu còn trống. |
+| 12 | Trình ký | Chọn tệp PDF đã đính kèm ở đề xuất / quy trình / văn bản (lọc theo nguồn; 60 tệp gần nhất mà người dùng được xem) | GET /esign/source-files?group= | **Một phần** (ô chọn thả xuống, không lọc nguồn, **không gửi `source_type`/`source_id`** nên hồ sơ mất liên kết nguồn) | `group`: `request`, `workflow`, `docs`. Dòng: `id`, `original_name`, `size`, `created_at`, `source_type`, `source_id`, `source_label`, `source_title`. |
+| 13 | Trình ký | Xem từng trang PDF và **bấm lên trang để đặt ô chữ ký** cho người đang chọn; đặt nhiều vị trí; bấm × để xóa; mỗi người một màu | GET /files/{id}?inline=1 (Node proxy) | **Thiếu** | Tọa độ **tương đối 0–1** so với trang: `{page,x,y,w,h}`. Kích thước mặc định: ký 0,26×0,085; ký nháy 0,15×0,055; ô số 0,34×0,026; ô ngày 0,47×0,026. Không đặt vị trí → máy chủ tự đặt cuối trang cuối (hỏi xác nhận trước). |
+| 14 | Trình ký | Danh sách người ký: thêm/bớt dòng, chọn người, chọn vai trò từng người (Ký / Ký nháy / Xác nhận / Cấp số), đưa lên – xuống để đổi thứ tự | POST /esign (`signers[]`) · danh bạ người dùng: /directory/* (Node proxy) | **Một phần** (chọn nhiều người, tất cả vai trò "Ký"; nguồn người dùng cần quyền quản trị) | Kiểm phía giao diện: không trùng người; không dòng trống; tối đa 1 người "Cấp số" và phải có ít nhất 1 người "Ký"; "Xác nhận" không có vị trí chữ ký. |
+| 15 | Trình ký | Chọn thứ tự ký: tuần tự hoặc song song | POST /esign (`sign_order`) | **Có** | `sequential` hoặc `parallel`. |
+| 16 | Trình ký | Đặt hạn ký | POST /esign (`due_date`) | **Có** | `/ui` chỉ chọn ngày (máy chủ tự hiểu 17:00); bản cũ chọn cả giờ — gửi `YYYY-MM-DD HH:MM`. |
+| 17 | Trình ký | Ghi chú / nội dung trình | POST /esign (`description`) | **Có** | Tối đa 5000 ký tự. |
+| 18 | Trình ký | Chọn người theo dõi hồ sơ | POST /esign (`watchers[]`) | **Thiếu** | |
+| 19 | Trình ký | Đặt thời hạn riêng cho mỗi lượt ký (giờ làm việc) và chọn hình thức ký | POST /esign (`sla_hours`, `provider`) | **Thiếu** | Để trống `sla_hours` = `meta.slaHours`. Hình thức chưa cấu hình (`configured=false`) hiện mờ, không chọn được. |
+| 20 | Trình ký | Thêm bước "Cấp số, ngày ban hành" cho văn thư trong luồng ký, đặt 2 ô (Số, Ngày) trên trang | POST /esign (`signers[].role="number"`) | **Thiếu** | Vai trò này chỉ hiện khi `meta.numberUsers` không rỗng. Tối đa 2 ô; không đặt thì máy chủ tự đặt đầu trang 1. |
+| 21 | Trình ký | Tạo hồ sơ thay thế cho một hồ sơ cũ (sao người ký sang, hồ sơ cũ bị vô hiệu) | POST /esign (`replaces_id`) | **Thiếu** | Mở từ menu chi tiết khi `perm.replace`. Hiện dải ghi chú "Thay thế cho <mã>". |
+| 22 | Trình ký | Mở trình ký từ phân hệ khác với tệp và nguồn điền sẵn (văn bản đi, đề xuất, quy trình) | POST /esign (`source_type`, `source_id`) · GET /esign/by-source?source_type=&source_id= | **Thiếu** | Cần dựng thành thành phần dùng lại được (nhận `fileId`, `title`, `sourceType`, `sourceId`). `by-source` để phân hệ gọi liệt kê hồ sơ ký đã tạo. |
+| 23 | Chi tiết | Xem thông tin hồ sơ: mã, trạng thái, người trình, thời điểm trình, thứ tự ký, hạn ký, số trang, hình thức ký, thời hạn mỗi lượt, số – ngày ban hành, nơi ký, người theo dõi, nội dung trình | GET /esign/{id} | **Một phần** (4 dòng: người trình, luồng, hạn, mô tả) | 403/404 khi không được xem → hiện trang báo không có quyền. Trường: `code`, `status`, `overdue`, `created_by`, `creator_name`, `created_at`, `sign_order`, `due_date`, `page_count`, `provider_name`, `sla_hours`, `number_text`, `number_date`, `source{label,id,title,link,can_view}`, `watchers[]`, `description`, `me{role,placements}`, `verify_token`, `current_file_id`, `final_file_id`, `final_sha256`. |
+| 24 | Chi tiết | Danh sách người ký / xác nhận: thứ tự, tên, chức danh, vai trò, trạng thái, thời điểm thực hiện, địa chỉ IP, hạn lượt, ý kiến, ghi chú "vị trí đặt tự động" | (trong GET chi tiết: `signers[]`) | **Một phần** (tên, bước, vai trò, trạng thái) | Thêm thanh bước ngang ở đầu trang (xong ✓ / đang đến lượt / bị từ chối). Trường: `full_name`, `signer_title`, `role`, `status`, `acted_at`, `ip`, `sla_due_at`, `note`, `auto_placed`, `placements[]`. |
+| 25 | Chi tiết | Xem tài liệu PDF ngay trong trang; khi hồ sơ còn chờ ký thì tô các ô vị trí chữ ký còn chờ, ô của mình tô đậm "Vị trí của bạn" | GET /files/{file_id}?inline=1 (Node proxy) | **Thiếu** | Dựng một thành phần xem PDF dùng chung với trình ký và văn bản mật. |
+| 26 | Chi tiết | Chọn xem từng phiên bản (bản gốc, sau mỗi lần ký, bản cuối), tải phiên bản; thẻ "Phiên bản và mã băm" hiện SHA-256 từng bản | (trong GET chi tiết: `versions[]`) · GET /files/{id} (Node proxy) | **Thiếu** | `versions[{id,version,kind,file_id,user_name,role,created_at,size,sha256}]`; `kind`: `original`, `final`, còn lại là "sau khi <tên> ký". |
+| 27 | Chi tiết | **Ký / Ký nháy**: chọn mẫu chữ ký (có thể tạo mới ngay tại chỗ), nhập lại mật khẩu đăng nhập, ý kiến | POST /esign/{id}/sign `{password, signature_id, note}` · GET /esign/signatures | **Một phần** (nút có nhưng gửi `{}` → máy chủ từ chối) | Hiện khi `perm.sign`. Tự chọn mẫu mặc định đúng loại (`initial` khi `me.role="initial"`). Sai mật khẩu → xóa ô, báo lỗi, cho nhập lại. Trả `{status,version,warning}`; `status="completed"` → báo đã tạo bản cuối. |
+| 28 | Chi tiết | **Xác nhận** đã đọc và đồng ý (nhập lại mật khẩu, ý kiến) | POST /esign/{id}/approve `{password, note}` | **Một phần** (nút có, gửi `{}`) | Hiện khi `perm.approve`. |
+| 29 | Chi tiết | Văn thư **điền số, ngày ban hành** vào ô đặt sẵn: dùng số đã giữ hoặc cấp số mới theo sổ; chọn in kèm chữ "Số:" và địa danh; nhập lại mật khẩu | POST /esign/{id}/number (Rust chuyển tiếp sang Node) · GET /docs/numbers?scope=all&status=approved · GET /docs/meta | **Thiếu** | Hiện khi `perm.number`. Hồ sơ từ văn bản đi (`source_type="doc_outgoing"`) thì chỉ cần ngày. Thân: `issued_date`*, `number_label`, `date_place`, `password`*, và `reservation_id` hoặc `kind`+`type_code`+`dept_id`+`book_id`. Trả `symbol`. Mã Rust ghi rõ tuyến này cố ý để Node xử lý — nếu Node không chạy sẽ lỗi 502. |
+| 30 | Chi tiết | Từ chối ký (bắt buộc lý do) | POST /esign/{id}/reject `{reason}` | **Có** | `perm.reject`. |
+| 31 | Chi tiết | Thu hồi / vô hiệu hồ sơ (bắt buộc lý do) | POST /esign/{id}/void `{reason}` | **Có** | `perm.void`. Ghi rõ trong hộp thoại: các chữ ký đã có không còn giá trị. |
+| 32 | Chi tiết | Hoàn tất lại (tạo lại bản cuối khi mọi người đã ký) | POST /esign/{id}/finalize | **Có** | `perm.finalize`. Kết quả có `warning` thì hiện cảnh báo vàng. |
+| 33 | Chi tiết | Nhắc người đang đến lượt | POST /esign/{id}/remind | **Có** | `perm.remind`. |
+| 34 | Chi tiết | Sửa danh sách người theo dõi | PUT /esign/{id}/watchers `{watchers}` | **Thiếu** | `perm.watchers`. |
+| 35 | Chi tiết | Tải bản đã ký (bản cuối) / tải phiên bản hiện tại | GET /files/{final_file_id} · GET /files/{current_file_id} (Node proxy) | **Thiếu** | Nút "Tải bản đã ký" chỉ hiện khi có `final_file_id`. |
+| 36 | Chi tiết | Xem / in / tải **biên bản ký**: các bước ký (đến lượt lúc, thực hiện lúc, thời gian xử lý, IP, kết quả), mã băm các phiên bản, nhật ký thao tác | GET /esign/{id}/record · GET /esign/{id}/record.pdf | **Thiếu** | `record` trả `orgParent`, `orgName`, `code`, `status`, `title`, `creator`, `createdAt`, `completedAt`, `signOrder`, `source`, `provider`, `sla_hours`, `verifyUrl`, `steps[]`, `versions[]`, `events[]`, `disclaimer`, `generatedAt`, `generatedBy`. |
+| 37 | Chi tiết | Dải thông báo theo tình huống: "Đến lượt bạn ký/xác nhận/điền số", "Đã từ chối bởi … : lý do", "Đã thu hồi …", "Hoàn thành ký lúc … + SHA-256 bản cuối", "Thay thế cho / Đã được thay thế bởi" | (trong GET chi tiết) | **Thiếu** | Trường: `rejected_by_name`, `rejected_at`, `reject_reason`, `voided_by_name`, `voided_at`, `void_reason`, `completed_at`, `replaces{id,code,title,can_view}`, `replaced_by{…}`. |
+| 38 | Chi tiết | Liên kết về nơi phát sinh (đề xuất / quy trình / văn bản) | (trong GET chi tiết: `source`) | **Thiếu** | Chỉ cho bấm khi `source.can_view` và có `source.link`. |
+| 39 | Chi tiết | Bình luận trao đổi | /comments (Node proxy), `entity=esign_doc` | **Thiếu** | |
+| 40 | Chi tiết | Lịch sử thao tác | (trong GET chi tiết: `history[]`) | **Có** | |
+| 41 | Chi tiết | Tự làm mới khi hồ sơ vừa được người khác ký (sự kiện đẩy) | sự kiện đẩy từ máy chủ (kênh SSE do Node giữ — cần kiểm tên kênh) | **Thiếu** | Bản cũ nghe sự kiện `esign`; không làm mới khi đang mở hộp thoại. Tối thiểu: nút "Tải lại" + làm mới sau mỗi thao tác. |
+| 42 | Chi tiết | Mở trang xác minh của hồ sơ; sao chép liên kết hồ sơ | — | **Thiếu** | Cần đường dẫn riêng `/esign/:id` (hiện `/ui` chỉ có `/esign`). |
+| 43 | Chữ ký của tôi | Xem các mẫu chữ ký theo hai nhóm (Chữ ký / Ký nháy) có ảnh xem trước, nhãn "Mặc định" | GET /esign/signatures · ảnh: GET /files/{file_id}?inline=1 (Node proxy) | **Một phần** (bảng tên – loại – mặc định, không có ảnh) | Dòng: `id`, `name`, `kind` (`signature` hoặc `initial`), `is_default`, `file_id`, `created_at`. Ảnh chữ ký là riêng tư — chỉ chủ nhân xem được. |
+| 44 | Chữ ký của tôi | Tạo mẫu bằng cách **vẽ tay** trên khung (chuột / bút / ngón tay; chọn màu mực, độ đậm; vẽ lại); tự cắt sát nét | POST /esign/signatures `{data_url, kind, name, is_default}` | **Thiếu** | `data_url` là ảnh PNG nền trong suốt. Dùng sự kiện con trỏ để chạy được trên màn cảm ứng. |
+| 45 | Chữ ký của tôi | Tạo mẫu bằng cách **tải ảnh** PNG/JPG (tối đa 5 MB), tùy chọn làm trong nền trắng, xem trước | POST /esign/signatures | **Thiếu** | Xử lý ảnh ở trình duyệt rồi gửi `data_url`. |
+| 46 | Chữ ký của tôi | Đặt làm mặc định · Đổi tên · Xóa mẫu | PUT /esign/signatures/{sid} `{is_default}` hoặc `{name}` · DELETE /esign/signatures/{sid} | **Thiếu** | Xóa mẫu không ảnh hưởng tài liệu đã ký. |
+| 47 | Chữ ký của tôi | Mẫu hiển thị chữ ký cá nhân: bật/tắt ảnh, nhãn "Đã ký", họ tên, chức vụ, thời gian; định dạng thời gian; màu chữ; xem trước trực tiếp; quay về mẫu chung | GET /esign/appearance · PUT /esign/appearance/me · DELETE /esign/appearance/me | **Thiếu** | Trả `effective`, `global{allow_personal}`, `mine`, `formats`, `sample`. `allow_personal=false` → chỉ xem. Phải còn ít nhất ảnh hoặc họ tên. |
+| 48 | Xác minh | Tra cứu theo mã xác minh: hiện thẻ tóm tắt hồ sơ (mã, tài liệu, trạng thái, người trình, thời điểm, người ký, SHA-256 bản cuối) | GET /esign/verify/{code} | **Một phần** (hộp thoại nhập mã, hiện một dòng kết quả) | Người không được xem hồ sơ sẽ **không** nhận tiêu đề / người ký (máy chủ chủ động che) — giao diện phải hiển thị được khi thiếu các trường đó. Nên có trang riêng nhận `?code=`. |
+| 49 | Xác minh | Tải (kéo thả) tệp PDF lên để so mã băm SHA-256 với bản cuối; hiện kết quả màu xanh / vàng / đỏ | POST /esign/verify (multipart, tùy chọn `?code=`) | **Thiếu** | Tệp không được lưu lại. Trả `{valid, level, message, sha256, doc}`; `level`: `success`, `warning`, còn lại là lỗi. Giới hạn 30 MB. |
+| 50 | Báo cáo ký | Báo cáo theo khoảng ngày: 4 ô số liệu (hồ sơ trong kỳ, thời gian ký trung bình mỗi lượt, thời gian hoàn thành trung bình, lượt chờ quá hạn), bảng theo người ký, bảng lượt ký đang quá hạn | GET /esign/report?from=&to= | **Thiếu** | 403 nếu không phải lãnh đạo / quản trị → hiện trạng thái "không có quyền". Trả `docs_total`, `docs{completed,rejected,voided}`, `avg_action_hours`, `avg_doc_hours`, `pending`, `pending_overdue`, `sla_hours`, `work_hours`, `people[]`, `overdue[]`. |
+| 51 | Báo cáo ký | Xuất báo cáo ra tệp | GET /esign/report?from=&to=&format=xlsx (hoặc `csv`) | **Thiếu** | Rust nhận cả hai định dạng. |
+| 52 | Báo cáo ký | Quản trị bấm "Kiểm tra thời hạn ngay" để chạy nhắc hạn / báo quá hạn | POST /esign/sla/run | **Thiếu** | Chỉ khi `meta.perms.settings`. Trả `{reminded, overdue}`. |
+
+## 3. Màn hình và bố cục nên có
+
+1. **Khung phân hệ** `/esign/*` — tiêu đề "Ký điện tử nội bộ", 4 tab (Hồ sơ ký · Chữ ký của tôi · Xác minh tài liệu · Báo cáo ký), hộp lưu ý pháp lý cố định dưới tab.
+2. **Hồ sơ ký – danh sách** `/esign` — dãy 9 hộp có số đếm; hàng lọc (tìm, trạng thái, nơi ký); bảng 7 cột có phân trang; ở hộp "Đến lượt tôi ký" có cột tích chọn + nút "Ký N hồ sơ đã chọn"; nút "Trình ký", "Thiết lập".
+3. **Trình ký** (hộp thoại toàn màn hoặc trang `/esign/new`) — bố cục hai phần: trái là trình xem PDF có lớp đặt ô chữ ký + thanh "Đặt vị trí chữ ký cho: <người>"; phải là thẻ tệp (tải lên / chọn từ nguồn), tiêu đề, thứ tự ký, danh sách người ký (người + vai trò + số vị trí + lên/xuống/bỏ), người theo dõi, hạn ký, thời hạn mỗi lượt, hình thức ký, ghi chú. Phải dùng lại được từ phân hệ khác.
+4. **Hồ sơ ký – chi tiết** `/esign/:id` — đầu trang: nút Ký / Xác nhận / Điền số / Từ chối / Hoàn tất lại / Tải bản đã ký + menu khác; dải thông báo tình huống; thanh bước người ký; hai cột: trái = trình xem PDF (chọn phiên bản, tải) + bình luận; phải = thông tin, người ký, phiên bản & mã băm, lịch sử.
+5. **Hộp thoại Ký / Ký nháy** — lưới chọn mẫu chữ ký (có ảnh), nút "Tạo chữ ký mới", ô mật khẩu, ý kiến, lưu ý pháp lý.
+6. **Hộp thoại Xác nhận**, **Từ chối**, **Thu hồi**, **Điền số – ngày ban hành**, **Ký hàng loạt** (+ bảng kết quả).
+7. **Chữ ký của tôi** `/esign/signatures` — hai nhóm thẻ ảnh chữ ký; hộp thoại tạo mẫu (hai chế độ Vẽ / Tải ảnh); thẻ "Mẫu hiển thị chữ ký" có xem trước.
+8. **Xác minh tài liệu** `/esign/verify?code=` — thẻ tóm tắt theo mã + vùng kéo thả tệp + thẻ kết quả.
+9. **Biên bản ký** `/esign/:id/record` — trang in.
+10. **Báo cáo ký** `/esign/report` — lọc ngày, 4 ô số liệu, 2 bảng, nút xuất.
+11. **Thiết lập** (hộp thoại, quản trị).
+
+Thành phần dùng chung cần dựng: trình xem PDF nhiều trang có lớp phủ tọa độ tương đối (dùng cho trình ký, chi tiết, văn bản mật của phân hệ `docs`); ô chọn người (lấy từ danh bạ `/api/directory/*`, không dùng `/api/_platform/users`); khung vẽ chữ ký.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+Nguồn: `docs/song-song/doi-chieu-base-D-nentang.md` (mục esign → Base Sign), `docs/song-song/ESIGN.md`, `docs/lark/drive-esign.md`. Lưu ý: bảng đối chiếu Base ghi "đóng dấu PDF, biên bản ký, cấp số, ký hàng loạt, SLA, mẫu hiển thị = Thiếu ở Rust", nhưng mã Rust hiện đã có `esign/pdf.rs`, `esign/ext.rs` với các tuyến tương ứng — **không còn thiếu ở máy chủ** (riêng cấp số và ghi thiết lập vẫn chuyển tiếp sang Node).
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Ký số bằng chứng thư CA thật (nhà cung cấp dịch vụ chứng thực) | Base Sign | Thấp (đã chốt ngoài phạm vi) | Máy chủ chỉ có điểm cắm `providers` với mục `ca` ở trạng thái chưa cấu hình. Giao diện vẫn nên hiện mục này ở dạng mờ. |
+| Gửi trình ký một chạm từ tệp trong kho Tài liệu | Lark Drive + Sign | Vừa | Máy chủ chỉ nhận nguồn từ đề xuất, quy trình, văn bản đi/đến; tệp Drive chưa là nguồn hợp lệ. Tạm thời: tải tệp về rồi tải lên trình ký. |
+| Đặt khung mã QR xác minh và khung "ngày ký" ở vị trí tùy chọn trên trang | Lark Sign | Thấp | Hiện mã QR nằm ở trang xác nhận cuối tài liệu do máy chủ tự sinh. |
+| Lưu vị trí chữ ký ở trạng thái nháp rồi mới gửi trình | Lark Sign | Thấp | Hiện tạo là trình ngay, không có trạng thái nháp. |
+| Lọc hộp chờ ký theo loại lượt (ký nháy / ký / xác nhận) | Lark Sign | Thấp | Máy chủ có `my_role` trên từng dòng → có thể lọc phía giao diện. |
+| Bàn giao lượt ký cho người được ủy quyền | Base Sign | Vừa | Giao diện cũ có hiển thị "Nhận bàn giao từ …" nhưng mã Rust của esign chưa trả trường này (cần kiểm với phân hệ ủy quyền). |
+| Cấp số trong luồng ký xử lý ngay trên Rust | Base Sign | Vừa | Đang chuyển tiếp sang Node; phụ thuộc Node còn chạy. |
+
+## 5. Thứ tự làm đề nghị
+
+1. **Trình xem PDF dùng chung** + trang chi tiết `/esign/:id` có xem tài liệu, chọn phiên bản, tải bản đã ký. Không có bước này thì không ai dám ký.
+2. **Hộp thoại Ký / Ký nháy và Xác nhận** (chọn mẫu chữ ký + nhập lại mật khẩu) — sửa lỗi hiện không ký được.
+3. **Chữ ký của tôi**: tạo mẫu bằng vẽ tay / tải ảnh, đặt mặc định, đổi tên, xóa (điều kiện tiên quyết của bước 2).
+4. **Trình ký đầy đủ**: tải PDF, chọn từ nguồn (giữ `source_type/source_id`), danh sách người ký có vai trò và thứ tự, **đặt vị trí chữ ký trên trang**, người theo dõi; lấy người dùng từ danh bạ thay cho tuyến quản trị.
+5. **Danh sách**: đủ 9 hộp, lọc phía máy chủ, phân trang, chip "đến lượt bạn", hạn lượt; hộp lưu ý pháp lý; sửa tiêu đề thành "Ký điện tử nội bộ".
+6. **Ký hàng loạt** cho lãnh đạo.
+7. **Xác minh tài liệu** (trang riêng: theo mã + tải tệp so mã băm) và **Biên bản ký** (xem, in, tải PDF).
+8. **Điền số – ngày ban hành** cho văn thư; **hồ sơ thay thế**; sửa người theo dõi; bình luận.
+9. **Thành phần trình ký nhúng** vào văn bản đi / đề xuất / quy trình.
+10. **Báo cáo ký**, **Thiết lập**, **mẫu hiển thị chữ ký**.
+
+
+---
+
+## [DOC] goals
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\goals.md` - sua 2026-12-24 16:24
+
+# Giao diện `goals` — Mục tiêu (OKR) : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/goals.js (676 dòng) · Tệp mới: platform-rust/web/src/views/GoalsView.vue (549 dòng, không có thư mục con `goals/`) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 44 · `/ui` đã Có: 2 · Một phần: 12 · Thiếu: 30  → mức phủ ≈ 18% (tính Có = 1, Một phần = 0,5)
+- `/ui` hiển thị mục tiêu thành **bảng phẳng**; giao diện cũ là **cây căn chỉnh** Ban → Phòng → Cá nhân có thụt lề, thu gọn/mở rộng, thanh tiến độ, mức tự tin. Mất cây là mất ý nghĩa chính của phân hệ.
+- **Không chọn được kỳ mục tiêu**: `/ui` luôn gọi `GET /api/goals` không tham số nên chỉ thấy kỳ hiện tại; không xem được quý trước/năm.
+- **Không quản lý được kết quả then chốt (KR)**: không thêm, sửa, xóa KR, không cập nhật nhanh một KR, không liên kết công việc — tạo mục tiêu xong không có cách nào đo tiến độ.
+- Hộp thoại tạo mục tiêu thiếu người phụ trách, phòng, mục tiêu cha, cách tính, trọng số, nhắc check-in, phạm vi xem. Chọn "Cấp Phòng" sẽ bị máy chủ từ chối (thiếu `department_id` bắt buộc).
+- Thiếu hoàn toàn: bảng điểm – xếp hạng, lãnh đạo đánh giá, lịch sử check-in, mục tiêu con, bình luận, tệp, chia sẻ riêng, nhập/xuất Excel, quản lý kỳ (tạo/sửa/đóng/khóa cây/xóa).
+- Tài liệu đối chiếu Base (B-work) ghi nhiều tuyến goals còn "Proxy"; thực tế mã hiện tại đã có tuyến Rust gốc cho tất cả (scoreboard, export, import, lock, review, viewers, liên kết công việc).
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goals/ext.rs) trừ khi ghi "Node (proxy)". Cấp: `org` Cấp Ban · `dept` Cấp phòng · `personal` Cá nhân. Trạng thái mục tiêu: `active/done/cancelled`. Mức tự tin: `on_track/at_risk/off_track` (rỗng = chưa check-in). Cờ quyền: trong danh sách mỗi mục tiêu có `can_edit`, `can_checkin`, `mine`, `needs_checkin`; trong chi tiết có `perm.{edit, checkin, delete, manage, add_child, create_task, review, proxy_checkin, share}`; quyền chung ở `GET /api/goals/meta` → `perms.{manage, manage_periods, is_director, create_org, create_dept_ids}` (`create_dept_ids` là mảng id phòng hoặc chuỗi `'all'`).
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Trang chính | Chọn kỳ mục tiêu (kể cả kỳ đã đóng) + dòng mô tả kỳ (từ ngày – đến ngày, đã đóng) | GET /api/goals/meta · GET /api/goals?period_id= | **Thiếu** | `meta.periods[]`, `meta.current_period_id`. `period_id=all` = mọi kỳ đang mở. Kỳ phải nằm trên URL (`?period=`). |
+| 2 | Trang chính | 4 thẻ: Toàn Ban · Theo phòng · Mục tiêu của tôi (kèm số đếm) · Bảng điểm, xếp hạng | — | **Một phần** (có "Mục tiêu OKR", "Của tôi", "Chu kỳ OKR") | |
+| 3 | Toàn Ban | Cây mục tiêu cha–con thụt lề theo `parent_id`; thu gọn/mở rộng từng nút; "Thu gọn tất cả / Mở rộng tất cả" | GET /api/goals | **Thiếu** (bảng phẳng) | Sắp xếp: cấp → tên phòng → `sort_order` → id. Mục tiêu có cha không nằm trong danh sách (không được xem) thì hiện như gốc. |
+| 4 | Toàn Ban | Mỗi dòng: huy hiệu cấp, tên (liên kết), phòng, số KR, số mục tiêu con, người phụ trách, thanh tiến độ + %, mức tự tin hoặc trạng thái, nhãn "Đến hạn check-in" | GET /api/goals | **Một phần** (tên, cấp, người, số KR, % dạng số, trạng thái) | Trường: `level, title, department_name, kr_count, owner_id/_name, progress, confidence, status, needs_checkin, parent_id`. |
+| 5 | Trang chính | Tìm theo tên mục tiêu, người phụ trách, phòng (không phân biệt dấu); khi tìm thì hiện danh sách phẳng kèm ghi chú "căn chỉnh vào: …" | — (lọc cục bộ) hoặc GET /api/goals?q= | **Có** | |
+| 6 | Trang chính | Dải số liệu: số mục tiêu, tiến độ bình quân, đúng hướng / có rủi ro / chệch hướng, chưa check-in, đến hạn check-in (tính theo thẻ đang xem) | — (tính từ danh sách) | **Một phần** (4 ô: tổng, của tôi, cần check-in, số chu kỳ) | |
+| 7 | Theo phòng | Chọn phòng (mặc định phòng mình quản lý / phòng mình); mỗi phòng một khối: tên phòng, số mục tiêu, tiến độ bình quân, cây mục tiêu của phòng | GET /api/goals (lọc cục bộ) hoặc ?department_id= | **Thiếu** (chỉ có lọc theo cấp) | Danh sách phòng: kho dùng chung (Node: /api/directory/*). |
+| 8 | Mục tiêu của tôi | Lưới thẻ: mỗi mục tiêu tôi phụ trách hoặc có KR của tôi — tiến độ, mức tự tin, ngày check-in kế tiếp, từng KR (giá trị hiện tại/đích, thanh %), nút **Check-in** ngay trên thẻ | GET /api/goals (`mine`, `krs[]`, `can_checkin`, `next_checkin`) | **Một phần** (lọc bảng theo `mine`; không hiện KR, không check-in nhanh) | Đây là màn người dùng thường mở hằng tuần. |
+| 9 | Bảng điểm | Bảng xếp hạng Cá nhân / Phòng: hạng, tên, phòng, số mục tiêu, số đã đánh giá, tiến độ, điểm đánh giá bình quân, điểm (ghi "tạm tính" khi chưa đánh giá) | GET /api/goals/scoreboard?period_id=&type=personal\|dept | **Thiếu** | Trả `rows[{key, name, department_name, rank, goal_count, reviewed_count, progress, review_avg, points, provisional, goals[]}]`, `unreviewed_score`. Lỗi quyền → hiện thông báo trong khung rỗng. |
+| 10 | Bảng điểm | Bấm một dòng để mở danh sách mục tiêu của người/phòng đó (tiến độ, điểm đánh giá, điểm) | (cùng dữ liệu) | **Thiếu** | |
+| 11 | Bảng điểm | Xuất bảng điểm ra Excel | GET /api/goals/scoreboard?…&format=xlsx | **Thiếu** | |
+| 12 | Bảng điểm | Cấu hình hệ số tạm tính khi chưa được đánh giá | GET/PUT /api/goals/ext/config `{unreviewed_score}` | **Thiếu** | Chỉ khi `perms.manage_periods`. |
+| 13 | Trang chính | Xuất cây mục tiêu của kỳ ra Excel | GET /api/goals/export?period_id= | **Thiếu** | Tải tệp. |
+| 14 | Trang chính | Nhập mục tiêu + KR từ Excel: tải tệp mẫu → chọn tệp → kiểm tra thử (danh sách lỗi hoặc bảng xem trước) → nhập | GET /api/goals/import/template · POST /api/files (Node proxy) · POST /api/goals/import `{file_id, period_id, dry_run}` | **Thiếu** | Kiểm tra thử trả `{errors[], goals, krs, items[]}`; nhập thật trả `{created_goals, created_krs}`. Chỉ khi kỳ đang mở và chưa khóa cây. |
+| 15 | Trang chính | Băng thông báo "cây mục tiêu đã khóa"; ẩn nút Tạo / Nhập khi khóa | meta.periods[].`tree_locked`, `locked_at` | **Thiếu** | |
+| 16 | Tạo mục tiêu | Hộp thoại đầy đủ: tên, kỳ (chỉ kỳ mở), cấp (theo quyền), phòng (khi cấp phòng), người phụ trách, căn chỉnh vào mục tiêu cha (danh sách dạng cây), mô tả, cách tính tiến độ, trọng số, nhắc check-in, phạm vi xem | POST /api/goals | **Một phần** (tên, cấp, kỳ, mô tả) | Thân: `title, period_id, level, department_id, owner_id, parent_id, description, progress_mode (auto/kr/children), weight, checkin_freq (weekly/biweekly/monthly/none), visibility (public/dept/private)`. `level=dept` bắt buộc `department_id` → `/ui` hiện tại lỗi 400. Không có kỳ mở → báo cần tạo kỳ trước. Danh sách cha: GET /api/goals?period_id=all. |
+| 17 | Sửa mục tiêu | Sửa mọi trường trên (kể cả đổi người phụ trách, đổi mục tiêu cha) | PUT /api/goals/{id} | **Một phần** (tên, cấp, trạng thái, mô tả) | Hiện khi `perm.edit`. Khi đổi cha phải loại chính nó và con cháu khỏi danh sách chọn. |
+| 18 | Chi tiết | Đầu trang: đường dẫn (Mục tiêu › Kỳ › các mục tiêu tổ tiên), cấp, phòng, phụ trách; khối tiến độ cỡ lớn + thanh + trạng thái + mức tự tin + "đến hạn check-in"; check-in gần nhất, kỳ check-in kế tiếp, cách tính; mô tả | GET /api/goals/{id} | **Một phần** (tên, cấp, trạng thái, tiến độ số, mức tự tin, mô tả) | Trường: `ancestors[], period, last_checkin_at, next_checkin, checkin_freq, progress_mode, tree_locked`. Bản cũ là trang riêng `/goals/:id` — cần URL. 403/404 → trang báo không có quyền / không tìm thấy. |
+| 19 | Chi tiết | Cột thông tin: kỳ (ngày), cấp, phòng, người phụ trách, người tạo, căn chỉnh vào, trọng số, nhắc check-in, phạm vi xem + danh sách người được chia sẻ riêng | GET /api/goals/{id} | **Một phần** (phụ trách, chu kỳ, check-in kế; có liệt kê mục tiêu cấp trên) | `creator_name, weight, visibility, viewers[]`. |
+| 20 | KR | Danh sách kết quả then chốt: tên, kiểu (số lượng / phần trăm / có-không / tự tính theo công việc), trọng số, hạn, lần cập nhật gần nhất, người phụ trách, thanh tiến độ, "hiện tại … trên đích …" | GET /api/goals/{id} (`krs[]`) | **Một phần** (tên, %, hiện tại/đích) | `kind, unit, start_value, target_value, current_value, weight, due_date, owner_id, auto_tasks, task_done, task_total, progress, last_checkin_at, can_update`. |
+| 21 | KR | Thêm kết quả then chốt | POST /api/goals/{id}/krs | **Thiếu** | `perm.edit`. Thân: `title, auto_tasks, kind, owner_id, start_value, target_value, current_value, unit, weight, due_date`. Ẩn các ô số khi `kind=boolean` hoặc `auto_tasks`. |
+| 22 | KR | Sửa kết quả then chốt | PUT /api/goals/krs/{kid} | **Thiếu** | `perm.edit`. |
+| 23 | KR | Xóa kết quả then chốt (tiến độ mục tiêu tính lại) | DELETE /api/goals/krs/{kid} | **Thiếu** | `perm.edit`. |
+| 24 | Check-in | Check-in mục tiêu: nhập giá trị mới cho từng KR được phép, chọn mức tự tin, ghi chú; KR tự tính / KR của người khác chỉ hiển thị; ghi rõ "check-in hộ" khi không phải người phụ trách | POST /api/goals/{id}/checkins `{confidence, note, values:{<krId>: số}}` | **Một phần** (có form; cho nhập cả KR không được phép / tự tính, không báo check-in hộ) | Hiện khi `perm.checkin` và `status=active`. Chỉ gửi KR có `can_update && !auto_tasks`. Trả `{progress, proxy}`. |
+| 25 | Check-in | Cập nhật nhanh MỘT KR (giá trị + mức tự tin + ghi chú) | POST /api/goals/krs/{kid}/checkins `{value, confidence, note}` | **Thiếu** | Nút "Cập nhật" trên dòng KR khi `k.can_update && !k.auto_tasks && perm.checkin`. |
+| 26 | Công việc liên kết | Dưới mỗi KR: danh sách công việc liên kết (tên, người chủ trì, hạn, trạng thái, quá hạn); bấm mở công việc nếu được xem | GET /api/goals/{id} (`krs[].tasks[]`) | **Thiếu** | Mỗi việc có `can_view`; không được xem thì chỉ hiện tên mờ, không liên kết. |
+| 27 | Công việc liên kết | Liên kết công việc có sẵn: hộp thoại tìm theo tên, lọc đang mở / tất cả, nút "Liên kết" từng dòng | GET /api/tasks?q&status&include_sub=1&limit=60&sort=created · POST /api/goals/krs/{kid}/tasks `{task_id}` | **Thiếu** | Cho người có `perm.edit` hoặc là người phụ trách KR. |
+| 28 | Công việc liên kết | Gỡ liên kết công việc | DELETE /api/goals/krs/{kid}/tasks/{tid} | **Thiếu** | |
+| 29 | Công việc liên kết | Giao việc mới cho KR (mở hộp thoại Giao việc của phân hệ Công việc rồi tự liên kết) | POST /api/tasks `{…, source_type:'goal', source_id}` → POST /api/goals/krs/{kid}/tasks | **Thiếu** | Hiện khi `perm.create_task`. |
+| 30 | Mục tiêu con | Danh sách mục tiêu con căn chỉnh vào (cấp, người, phòng, kỳ, trọng số, tiến độ, mức tự tin) + nút "Thêm mục tiêu con" (điền sẵn mục tiêu cha) | GET /api/goals/{id} (`children[]`) · POST /api/goals `{parent_id}` | **Thiếu** | Nút hiện khi `perm.add_child`. |
+| 31 | Đánh giá | Lãnh đạo đánh giá mục tiêu: điểm % + nhận xét; hiển thị điểm mục tiêu = tiến độ × điểm đánh giá; sửa / bỏ đánh giá | PUT /api/goals/{id}/review `{score, comment}` | **Thiếu** | Hiện khi `perm.review`. Dữ liệu `review{score, comment, reviewer_name, updated_at}`. Để trống điểm = bỏ đánh giá. |
+| 32 | Lịch sử | Dòng thời gian check-in: ai, check-in hộ ai, mức tự tin, tiến độ từ … lên …, từng KR đổi giá trị, ghi chú, thời điểm | GET /api/goals/{id} (`checkins[]`) | **Thiếu** | `user_name, on_behalf_of, on_behalf_name, confidence, progress_before, progress_after, values[{kr_title, value_before, value_after}], note, created_at`. |
+| 33 | Trao đổi | Bình luận trong mục tiêu | /api/comments, entity `goal` (Node proxy) | **Thiếu** | |
+| 34 | Tệp | Tệp đính kèm của mục tiêu | /api/files, entity `goal` (Node proxy) | **Thiếu** | Cho tải lên khi `perm.checkin`. |
+| 35 | Thao tác | Đánh dấu đã hoàn thành / Mở lại / Hủy mục tiêu (có hỏi xác nhận khi hủy) | PUT /api/goals/{id} `{status}` | **Một phần** (đổi qua ô Trạng thái trong form sửa, không xác nhận) | `perm.edit`. Mục tiêu đã hủy không tính vào tiến độ cha. |
+| 36 | Thao tác | Chia sẻ riêng cho người khác xem (khi phạm vi là nội bộ phòng / hạn chế) | PUT /api/goals/{id}/viewers `{user_ids[]}` | **Thiếu** | `perm.share`. |
+| 37 | Thao tác | Sao chép liên kết mục tiêu | — | **Thiếu** | |
+| 38 | Thao tác | Xóa mục tiêu (kèm KR) | DELETE /api/goals/{id} | **Có** | Nên dùng `perm.delete` (không xóa được khi còn mục tiêu con hoặc cây đã khóa) thay vì `can_edit`. |
+| 39 | Kỳ mục tiêu | Danh sách kỳ: tên (liên kết về trang chính theo kỳ), loại (năm/quý/tháng), từ – đến, số mục tiêu, trạng thái (đang mở / đã đóng), "đã khóa cây", "kỳ hiện tại" | GET /api/goals/meta hoặc GET /api/goals/periods | **Một phần** (tên, ngày, trạng thái; không có thao tác) | `kind, goal_count, tree_locked, note`. |
+| 40 | Kỳ mục tiêu | Tạo kỳ (loại, năm, quý/tháng, tên tự đặt, khoảng ngày, ghi chú) | POST /api/goals/periods | **Thiếu** | Chỉ khi `perms.manage_periods`. Trường trống thì không gửi (máy chủ tự đặt tên, ngày). |
+| 41 | Kỳ mục tiêu | Sửa kỳ | PUT /api/goals/periods/{pid} | **Thiếu** | |
+| 42 | Kỳ mục tiêu | Đóng kỳ / mở lại kỳ | POST /api/goals/periods/{pid}/status `{status:'closed'\|'open'}` | **Thiếu** | Kỳ đóng: không thêm mục tiêu, không check-in. |
+| 43 | Kỳ mục tiêu | Khóa / mở khóa cây mục tiêu (có xác nhận) | POST /api/goals/periods/{pid}/lock `{locked}` | **Thiếu** | Khóa: không thêm/sửa/xóa mục tiêu và KR; vẫn check-in và đánh giá. |
+| 44 | Kỳ mục tiêu | Xóa kỳ (chỉ kỳ chưa có mục tiêu) | DELETE /api/goals/periods/{pid} | **Thiếu** | |
+
+## 3. Màn hình và bố cục nên có
+1. **Trang Mục tiêu (`/goals`)** — đầu trang: nút Kỳ mục tiêu (khi được quản lý kỳ), Xuất Excel, Nhập Excel, **Tạo mục tiêu**. Hàng thẻ: Toàn Ban · Theo phòng · Mục tiêu của tôi (n) · Bảng điểm, xếp hạng. Thanh lọc: ô chọn kỳ, ô tìm, cụm "Thu gọn tất cả / Mở rộng tất cả". Dòng mô tả kỳ + băng "đã khóa cây". Dải số liệu tổng. Thân trang theo thẻ.
+2. **Cây mục tiêu** (dùng cho Toàn Ban và từng khối phòng): 4 cột Mục tiêu · Người phụ trách · Tiến độ · Mức tự tin; thụt lề theo cấp; nút mũi tên thu gọn.
+3. **Thẻ Mục tiêu của tôi**: lưới 2 cột các thẻ mục tiêu có danh sách KR và nút Check-in.
+4. **Thẻ Bảng điểm**: bộ chuyển Cá nhân/Phòng, chú thích cách tính, nút Xuất Excel, nút cấu hình; bảng xếp hạng có dòng mở rộng.
+5. **Trang chi tiết mục tiêu (`/goals/:id`)** — cột chính: khối tiến độ → Kết quả then chốt (mỗi KR một khối, kèm công việc liên kết) → Mục tiêu con → Lãnh đạo đánh giá → Lịch sử check-in → Bình luận. Cột phụ: bảng thông tin → Tệp đính kèm. Hàng nút: Check-in (hoặc "Check-in hộ"), Đánh giá, Thêm kết quả then chốt, menu "…" (Sửa, Hoàn thành, Mở lại, Hủy, Chia sẻ riêng, Sao chép liên kết, Xóa).
+6. **Hộp thoại**: Tạo/Sửa mục tiêu · Thêm/Sửa KR · Check-in mục tiêu · Cập nhật một KR · Liên kết công việc · Đánh giá · Chia sẻ riêng · Nhập Excel.
+7. **Trang Kỳ mục tiêu (`/goals/periods`)**: bảng kỳ + Tạo kỳ; mỗi dòng nút Sửa và menu (Đóng/Mở lại, Khóa/Mở khóa cây, Xóa).
+8. Trạng thái: khung chờ tải dạng cây; rỗng ("Chưa có mục tiêu trong <kỳ>", "Chưa có kỳ mục tiêu"); lỗi 403 khi xem mục tiêu hạn chế; trên di động ưu tiên thẻ "Mục tiêu của tôi" với nút check-in lớn.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Liên kết chéo giữa các mục tiêu (ngoài quan hệ cha–con) | Base Goal | Thấp | Cây cha–con đã đủ cho cơ quan nhỏ. |
+| Bộ chỉ số (metric), nhóm chỉ số và công thức tính | Base Goal | Thấp | Hiện chỉ có 3 kiểu KR + hệ số tạm tính. |
+| Check-in tự động từ nguồn ngoài qua webhook | Base Goal | Thấp | Đã có KR tự tính theo công việc liên kết; nguồn khác đi qua phân hệ tự động hóa. |
+| Sơ đồ căn chỉnh dạng bản đồ (nút – đường nối, xem ngang/dọc) | Lark OKR (docs/lark/goals-okr.md) | Vừa | Dữ liệu `parent_id` đã đủ để vẽ; chưa có tuyến `alignment-tree` riêng (không bắt buộc). |
+| KR lấy số từ cột tổng hợp của Bảng dữ liệu | Lark OKR | Vừa | Hữu ích cho chỉ tiêu giải ngân, GPMB; máy chủ chưa có. |
+| Mức tự tin riêng cho từng KR | Lark OKR | Thấp | Hiện mức tự tin ghi ở cấp mục tiêu. |
+| Bình luận / ghi nhận ngay dưới từng lần check-in | Lark OKR | Thấp | Hiện bình luận ở cấp mục tiêu. |
+| Đường cong tiến độ qua các lần check-in | Lark OKR | Vừa | Có thể vẽ từ `checkins[].progress_after` — chỉ thiếu giao diện. |
+| Danh sách "quá 7 ngày chưa check-in" của tôi / phòng tôi | Lark OKR | Vừa | Đã có cờ `needs_checkin` trên từng mục tiêu; chỉ cần bộ lọc ở giao diện. |
+| Sao chép khung mục tiêu từ kỳ trước | Lark OKR (docs/lark/goals.md) | Vừa | Máy chủ chưa có; tạm dùng Xuất Excel kỳ trước → Nhập Excel kỳ mới. |
+
+## 5. Thứ tự làm đề nghị
+1. Thêm ô chọn kỳ + đưa kỳ lên URL; sửa hộp thoại tạo mục tiêu cho đủ trường (đặc biệt phòng, người phụ trách, mục tiêu cha) để hết lỗi khi tạo mục tiêu cấp phòng.
+2. Dựng **cây mục tiêu** (Toàn Ban) với thanh tiến độ, mức tự tin, thu gọn/mở rộng và dải số liệu tổng.
+3. Dựng **trang chi tiết** đủ khối: tiến độ, KR (thêm/sửa/xóa), check-in đúng quyền từng KR, cập nhật nhanh một KR, lịch sử check-in.
+4. Thẻ **Mục tiêu của tôi** dạng thẻ có KR và nút Check-in (dùng hằng tuần, ưu tiên di động).
+5. Mục tiêu con + thêm mục tiêu con; thẻ Theo phòng.
+6. Công việc liên kết của KR (liên kết, gỡ, giao việc mới) — phụ thuộc hộp thoại Giao việc của phân hệ Công việc.
+7. Lãnh đạo đánh giá + thẻ Bảng điểm, xếp hạng (xuất Excel, cấu hình).
+8. Trang Kỳ mục tiêu: tạo, sửa, đóng/mở, khóa cây, xóa.
+9. Bình luận, tệp đính kèm, chia sẻ riêng, đổi trạng thái có xác nhận, sao chép liên kết.
+10. Nhập / xuất Excel.
+
+
+---
+
+## [DOC] gpmb
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\gpmb.md` - sua 2026-12-24 16:24
+
+# Giao diện `gpmb` — Bồi thường, giải phóng mặt bằng : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/gpmb.js (654 dòng) · Tệp mới: views/GpmbView.vue (964), views/gpmb/GpmbCaseDrawer.vue (975), GpmbCaseForm.vue (553), GpmbFieldForm.vue (234), gpmbShared.js (64), gpmbSample.js (201) — tổng 2.991 dòng · Ngày lập: 24/12/2026
+
+> ⛔ **ĐỌC TRƯỚC KHI GIAO VIỆC.** `gpmb` là phân hệ có dữ liệu người dân (họ tên, CCCD, điện thoại, địa chỉ, tờ/thửa) và số tiền bồi thường.
+> `CLAUDE.md` của kho, lệnh thường trực số 4, ghi: Antigravity chỉ làm docs/mockup non-PII và **không chạm** "module dân/gpmb/hrm/lương, PII, `.env`, `data/`".
+> Tài liệu này không chứa dữ liệu thật, nhưng việc giao Antigravity viết lại mã giao diện `gpmb` là quyết định của HCTH, không phải của tài liệu này.
+> Nếu vẫn giao: chỉ cho làm trên chế độ xem mẫu (`?preview=sample`, dữ liệu trong `gpmbSample.js` là tự đặt), không cấp tài khoản có quyền `gpmb.*`, không cho đọc `data/` hay ảnh chụp màn hình có dữ liệu thật.
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 65 · `/ui` đã Có: 47 · Một phần: 5 · Thiếu: 13 → mức phủ ≈ 76% (Một phần tính nửa điểm).
+- Khác với nhiều phân hệ khác, `/ui` của `gpmb` **đã nối API thật** và làm đủ vòng đời hồ sơ (danh sách, lọc, thêm/sửa/xóa, tiến trình, phương án, chi trả, tái định cư, bàn giao, cưỡng chế). Phần còn thiếu là các khối phụ trợ dưới đây.
+- **Thiếu hẳn tab "Tệp hồ sơ"**: không xem, không tải lên, không xóa được biên bản kiểm đếm, bản vẽ, quyết định; chỉ hiện con số "N tệp".
+- **Thiếu hẳn màn "Nhập từ Excel"** (chọn dự án + tệp, xem trước, kiểm trùng tờ/thửa, nhập); `/ui` chỉ có nút tải tệp mẫu.
+- **Không liên kết được phiếu quy trình bồi thường**: chỉ hiển thị phiếu đã gắn, không có hộp chọn phiếu, không bỏ liên kết, không có nút "Mở phiếu".
+- **Cấu hình chỉ xem**: không sửa được tham số (giới hạn theo Tổ, các Tổ bồi thường, số ngày cảnh báo), không sửa/khôi phục 11 danh mục (kể cả danh mục 22 bước tiến trình).
+- Báo cáo tiến độ chỉ là các ô số; chưa có thanh phễu tiến độ theo dự án, chưa có bảng ngang so sánh các dự án, chưa in được.
+- Điều hướng: cả phân hệ là một đường dẫn `/gpmb`; tab và bộ lọc không lên URL; chi tiết hồ sơ chỉ mở qua `?case=<id>`. Thông báo "được giao phụ trách hồ sơ" do máy chủ tạo trỏ tới `/gpmb/cases/<id>` — router `/ui` chưa có đường dẫn này (cần kiểm cách cổng chuyển hướng).
+
+### Dữ liệu mẫu trong `/ui` hiện tại
+`gpmbSample.js` chỉ được dùng khi `auth.previewMode` bật (`?preview=sample`): `loadMeta`, `loadCases`, `loadReport`, `loadSettings` (GpmbView.vue) và `load` (GpmbCaseDrawer.vue) trả dữ liệu mẫu; mọi thao tác ghi, xuất Excel, tải tệp mẫu chỉ báo "Chế độ xem mẫu — không gửi lên máy chủ". Ngoài chế độ đó, mọi màn đều gọi API thật — không có chỗ nào dùng dữ liệu mẫu thay API.
+
+### Quy tắc quyền và che dữ liệu (áp cho mọi dòng ở mục 2)
+Máy chủ là nơi duy nhất quyết định che/hiện. Giao diện **chỉ đọc cờ**, không tự suy ra, không tự ghép trường bị che từ nguồn khác.
+
+| Nội dung | Điều kiện máy chủ (lấy từ `gpmb.rs`, `gpmb/cases.rs`) | Giao diện nhận được gì |
+|---|---|---|
+| Vào phân hệ | Có đúng một trong `gpmb.view` / `gpmb.manage` / `gpmb.finance`. **Quản trị `*` không tự có quyền.** | Thiếu quyền: mọi tuyến đọc trả 403 → hiện màn "chưa được cấp quyền", không hiện khung rỗng. |
+| Cổng chung | Tài khoản hết hạn → 401; khách → 403 `details.code = GUEST_FORBIDDEN`; chưa đổi mật khẩu lần đầu → 403 `details.code = MUST_CHANGE_PASSWORD` | Nêu đúng lý do máy chủ trả (`error`). |
+| Cờ mức phân hệ | `GET /api/gpmb/meta` → `perms { view, manage, finance, settings, teams[], restricted }` | `manage`: nút Thêm hồ sơ, tab Nhập Excel. `finance`: tab Tệp (cùng `perms.pii` của hồ sơ). `settings`: quyền sửa cấu hình (màn Cấu hình dùng `can_edit` của `GET /settings`). `restricted`: mặc định lọc "Tổ của tôi". |
+| Cờ mức hồ sơ | `GET /api/gpmb/cases/{id}` → `perms { edit, pii, money, pay }`. `edit` = `gpmb.manage` + hồ sơ trong phạm vi Tổ (Tổ mình/Tổ mình quản lý, mình phụ trách, mình lập, hoặc chưa phân Tổ; tắt `restrict_team` thì mọi hồ sơ). `pii` = `edit`. `money` = `pay` = `gpmb.finance` hoặc `edit`. | Ẩn/hiện nút theo đúng 4 cờ này. Danh sách có `can_edit`, `pii_hidden` cho từng dòng. |
+| Họ tên chủ sử dụng, địa chỉ giải tỏa (danh sách) | Chỉ khi `pii` | Thiếu quyền: `owners_text = ""`, `address = ""`, `pii_hidden = true`. Hiện "Ẩn theo quyền", không hiện "—" như thể chưa nhập. |
+| Chủ sử dụng (chi tiết) | Chỉ khi `pii` | Thiếu quyền: mỗi người chỉ còn `id`, `role`, `role_name`, `full_name = "Chủ sử dụng N"` (nhãn thứ tự do máy chủ đặt), `has_id_number`, `has_phone` (đúng/sai). **Không có khóa** `id_number`, `phone`, `address`. Cờ tổng: `owners_pii_hidden = true`. |
+| Số CCCD/giấy tờ, điện thoại, địa chỉ liên hệ | Chỉ khi `pii` | Như trên. Không đưa các giá trị này vào tiêu đề trang, URL, toast, console. |
+| Số nhà, tên đường | Chỉ khi `pii` | `house_no`, `street` = `null`; `address = ""`. `quarter`, `ward` (+ `quarter_name`, `ward_name`) **vẫn trả** — khu phố/phường là quyết định có chủ ý. |
+| Ô ghi chú tự do | Chỉ khi `pii` | `note`, `assets_note`, `issue_note`, `handover_note`, `enforce_note`, `tdc_note`, `tdc_wish1..3` = `null`; `steps[].note` = `null`. Ngày hoàn thành từng bước vẫn trả. |
+| Tiền từng hồ sơ | Chỉ khi `money` | `comp_land`, `comp_assets`, `comp_support`, `comp_bonus`, `plan_note` = `null`; **không có khóa** `plan_total`, `payments`, `paid_total`, `remaining`; có `money_hidden = true`. Số/ngày quyết định phê duyệt phương án vẫn trả. |
+| Tiền trong báo cáo | Chỉ `gpmb.finance` (cán bộ bồi thường không có `finance` cũng không thấy) | `money = false`; hàng và `total` không có `plan_total`, `paid_amount`; `columns` không có 2 cột đó. |
+| Ô tìm `q` | Mọi người xem: mã hồ sơ, `tờ/thửa`. Họ tên, tên đường, số nhà: chỉ trên hồ sơ mà người gọi có `pii` | Gợi ý ô tìm phải nói đúng phạm vi (xem dòng 5). |
+| Phiếu quy trình | `workflow.can_view` theo quyền module Quy trình | `title = null` khi không được xem phiếu. |
+| Tệp hồ sơ | Xem/tải: `pii` hoặc `gpmb.finance`. Đính/xóa: `edit`. Tệp đang trình ký: không xóa được, kể cả quản trị (403). | Không bình luận, không đính kèm qua đường chung; phải qua `/api/gpmb/cases/{id}/files`. |
+| Tài khoản ngân hàng | — | Phân hệ **không có** trường tài khoản ngân hàng. Lần chi trả chỉ gồm ngày, số tiền, số chứng từ, nội dung, người ghi nhận. Đừng thêm ô này. |
+
+Mọi tuyến ghi (POST/PUT/DELETE) có kiểm CSRF; `api/client.js` của `/ui` đã gửi sẵn tiêu đề `X-Requested-With`. Nhật ký, sự kiện (`gpmb.case.updated`), thông báo của máy chủ chỉ mang mã hồ sơ.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung phân hệ | Kiểm quyền khi vào; thiếu quyền thì hiện màn khóa nêu rõ cần quyền gì | GET /api/gpmb/meta | **Có** | 403 → màn khóa (nêu `gpmb.view`/`manage`/`finance`, quản trị cũng phải được cấp riêng); nếu có `details.code` thì hiện nguyên câu máy chủ trả. Lỗi khác → băng lỗi + "Thử lại". `meta` còn trả `teams`, `catalogs` (11 danh mục), `options`, `projects` (từ phân hệ `ipm`), `kinds`, `statuses`, `recover_kinds`, `milestones`, `has_workflow`, `has_ipm`, `today`. |
+| 2 | Khung phân hệ | Thanh tab: Hồ sơ · Báo cáo tiến độ · Nhập từ Excel (chỉ `perms.manage`) · Cấu hình; mỗi tab một đường dẫn riêng | — | **Một phần** (3 tab trong một trang, không có tab Nhập Excel, tab không lên URL) | Cũ: `#/gpmb`, `#/gpmb/report`, `#/gpmb/import`, `#/gpmb/settings`, `#/gpmb/cases/:id`. Nên có đường dẫn con để chia sẻ liên kết và nút Quay lại của trình duyệt hoạt động. |
+| 3 | Danh sách hồ sơ | 4 ô thống kê: Tổng hồ sơ, Đã kiểm đếm, Đã phê duyệt phương án, Đã bàn giao mặt bằng (kèm % diện tích); bấm ô để lọc danh sách theo mốc tương ứng | GET /api/gpmb/report?project_id= | **Một phần** (hiện đủ số, ô không bấm được) | Lấy từ `total { total, counted, approved, handed, area_pct, listed, paid }`. Bấm ô → đặt `milestone = kiem_dem` / `phe_duyet` / `ban_giao`. Số liệu theo dự án đang lọc. |
+| 4 | Danh sách hồ sơ | Nút nhanh "N hồ sơ vướng mắc", "N hồ sơ quá hạn chi trả" (chỉ hiện khi N > 0) | GET /api/gpmb/report | **Có** | `total.blocked` → lọc `status=blocked`; `total.overdue_payment` → lọc `overdue=1`. |
+| 5 | Danh sách hồ sơ | Tìm theo từ khóa (gõ là tìm, trễ ~400 ms) | GET /api/gpmb/cases?q= | **Có** | Phạm vi tìm do máy chủ giới hạn theo quyền (xem bảng quyền). Gợi ý ô tìm: không có `manage` → "mã hồ sơ, tờ/thửa"; có `manage` + `restricted` → thêm "chủ sử dụng, địa chỉ (hồ sơ trong Tổ)". |
+| 6 | Danh sách hồ sơ | Lọc theo dự án | GET /api/gpmb/cases?project_id= | **Có** | Lựa chọn từ `meta.projects[] { id, label }`. Đổi dự án thì tải lại cả ô thống kê. |
+| 7 | Danh sách hồ sơ | Lọc theo Tổ phụ trách: Tất cả · Tổ của tôi · từng Tổ · Chưa phân Tổ | GET /api/gpmb/cases?team=mine\|none\|<id> | **Có** | "Tổ của tôi" chỉ hiện khi `meta.perms.teams` không rỗng. Mặc định `mine` khi `meta.perms.restricted`. Bỏ tham số (hoặc giá trị không phải số) = tất cả. |
+| 8 | Danh sách hồ sơ | Lọc theo trạng thái | GET /api/gpmb/cases?status= | **Có** | `meta.statuses`: `open` Đang thực hiện, `blocked` Vướng mắc, `done` Hoàn thành, `stopped` Dừng, bảo lưu. |
+| 9 | Danh sách hồ sơ | Lọc theo mốc tiến độ: "đã đạt" hoặc "chưa đạt" từng mốc | GET /api/gpmb/cases?milestone=<mốc>\|!<mốc> | **Có** | 7 mốc trong `meta.milestones`: `notice`, `kiem_dem`, `niem_yet`, `phe_duyet`, `chi_tra`, `thu_hoi`, `ban_giao`. Dấu `!` đứng trước = chưa đạt. Máy chủ còn nhận `step=<mã bước>\|_none` (lọc theo bước hoàn thành gần nhất) — cả hai giao diện chưa dùng. |
+| 10 | Danh sách hồ sơ | Ô chọn "Tôi phụ trách" | GET /api/gpmb/cases?officer=me | **Có** | |
+| 11 | Danh sách hồ sơ | Ô chọn "Quá hạn chi trả" | GET /api/gpmb/cases?overdue=1 | **Có** | Quá hạn = đã có ngày QĐ phê duyệt phương án, chưa chi lần nào, quá `options.payment_days` ngày, hồ sơ không ở trạng thái `stopped`. |
+| 12 | Danh sách hồ sơ | Bảng hồ sơ: mã + mã dự án; chủ sử dụng + loại đối tượng; địa chỉ giải tỏa; tờ/thửa; diện tích + hình thức thu hồi + loại đất; Tổ + cán bộ; bước đã hoàn thành + thanh %; trạng thái + loại vướng mắc + nhãn "Quá hạn chi trả" | GET /api/gpmb/cases | **Có** | Trường mỗi dòng: `id, code, project_id, project_code, kind, kind_name, owners_text, address, map_sheet, parcel_no, land_type_name, recover_kind, recover_area, team_dept_id, team_name, officer_id, officer_name, status, status_name, issue_type_name, last_step {code,no,name,date}, next_step, pct, milestones, overdue_payment, can_edit, pii_hidden`. `pii_hidden = true` → cột chủ sử dụng/địa chỉ ghi "Ẩn theo quyền". Sắp theo dự án rồi mã (máy chủ cố định). |
+| 13 | Danh sách hồ sơ | Phân trang phía máy chủ + tổng số hồ sơ | GET /api/gpmb/cases?page=&size= | **Có** | Trả `{ total, page, size, items }`. `size` mặc định 50, máy chủ kẹp 10–500. Cũ dùng 50/trang, `/ui` đang 10/trang — nên cho 25–50 vì cán bộ rà theo dự án. |
+| 14 | Danh sách hồ sơ | Bộ lọc, trang đang xem nằm trên URL (gửi liên kết cho đồng nghiệp, quay lại giữ nguyên bộ lọc) | — | **Thiếu** | `/ui` giữ trong bộ nhớ; rời trang là mất. Không đưa từ khóa có tên người lên URL: chỉ đồng bộ `project_id, team, status, milestone, officer, overdue, page`; `q` cân nhắc bỏ. |
+| 15 | Danh sách hồ sơ | Bấm một dòng để mở chi tiết hồ sơ | GET /api/gpmb/cases/{id} | **Có** | `/ui` mở ngăn kéo; hỗ trợ `?case=<id>`. URL chỉ chứa id. |
+| 16 | Danh sách hồ sơ | Nút "Thêm hồ sơ" (chỉ `meta.perms.manage`), điền sẵn dự án đang lọc | POST /api/gpmb/cases | **Có** | Chưa có dự án nào (`meta.projects` rỗng) → báo "chưa có dự án trong phân hệ Dự án đầu tư", không mở biểu mẫu. |
+| 17 | Biểu mẫu hồ sơ | Nhập dự án (bắt buộc), mã hồ sơ (để trống thì tự sinh theo mã dự án), loại đối tượng | POST /api/gpmb/cases · PUT /api/gpmb/cases/{id} | **Có** | `project_id`, `code` (≤40), `kind` (`household`/`organization`). Trùng mã trong dự án → 409. Tạo xong trả `{ id, code }`. Đổi dự án khi sửa cần quyền cấu hình. |
+| 18 | Biểu mẫu hồ sơ | Danh sách chủ sử dụng đất, nhiều người: thêm/bỏ dòng; họ tên (bắt buộc), vai trò, số CCCD/giấy tờ, điện thoại, địa chỉ liên hệ | (trong thân POST/PUT) `owners[]` | **Có** | Tối đa 30 người, ít nhất 1. `full_name` ≤200; `role` từ `catalogs.owner_roles` (người đầu `owner`, người sau mặc định `co_owner`); `id_number` 6–20 chữ/số không dấu cách; `phone` 6–20 ký tự số và `+ .()-`; `address` ≤300. Lỗi máy chủ dạng "Người thứ N: …". Tắt tự điền của trình duyệt. Gửi `owners` khi sửa = thay toàn bộ danh sách. Kèm dòng nhắc: thông tin cá nhân, không vào thông báo/nhật ký. |
+| 19 | Biểu mẫu hồ sơ | Địa chỉ giải tỏa: số nhà, tên đường, khu phố, phường | (thân POST/PUT) | **Có** | `house_no` ≤50, `street` ≤200, `quarter`/`ward` chọn từ `catalogs.quarters`/`wards`. |
+| 20 | Biểu mẫu hồ sơ | Thửa đất, thu hồi: số tờ, số thửa, loại đất, tình trạng pháp lý, diện tích thửa, diện tích thu hồi, hình thức thu hồi; báo lỗi ngay khi diện tích thu hồi lớn hơn diện tích thửa | (thân POST/PUT) | **Có** | `map_sheet`, `parcel_no` ≤20; `land_type`, `legal_status` từ danh mục; `recover_kind` `full`/`partial`; máy chủ cũng chặn thu hồi > thửa (400). |
+| 21 | Biểu mẫu hồ sơ | Tài sản trên đất (chọn nhiều) + mô tả tài sản | (thân POST/PUT) `assets[]`, `assets_note` | **Có** | `assets` là mảng mã từ `catalogs.asset_types`, tối đa 30. `assets_note` ≤2000 (ô tự do, bị che với người thiếu `pii`). |
+| 22 | Biểu mẫu hồ sơ | Phân công Tổ phụ trách, cán bộ phụ trách; ghi chú | (thân POST/PUT) `team_dept_id`, `officer_id`, `note` · danh bạ: GET /api/directory/users (Node, proxy) | **Có** | Thêm mới: mặc định Tổ của mình (khi `perms.teams` có đúng 1 Tổ), cán bộ = chính mình. Cán bộ mới được giao sẽ nhận thông báo (không kèm tên dân). Danh bạ lỗi → khóa ô chọn, vẫn giữ giá trị cũ. |
+| 23 | Biểu mẫu hồ sơ | Cảnh báo trùng tờ/thửa trong cùng dự án và cho phép "Vẫn lưu" | POST/PUT … với `allow_duplicate_parcel: true` | **Có** | Máy chủ trả 409, `details { code: "DUP_PARCEL", cases: [mã…] }`. Khi sửa chỉ gửi `map_sheet`/`parcel_no`/`project_id` nếu thật sự đổi, kẻo bị hỏi lại mỗi lần lưu. |
+| 24 | Chi tiết hồ sơ | Đầu trang: mã hồ sơ, trạng thái, nhãn quá hạn chi trả, loại đối tượng, Tổ, cán bộ; đường dẫn về danh sách của dự án | GET /api/gpmb/cases/{id} | **Có** | 404 → "Không tìm thấy hồ sơ"; 403 → băng "Không đủ quyền". Tiêu đề trang chỉ dùng mã hồ sơ, không dùng tên chủ sử dụng. `/ui` chưa có liên kết "về danh sách dự án này" (nhỏ). |
+| 25 | Chi tiết hồ sơ | Đổi trạng thái hồ sơ; khi "Vướng mắc" chọn loại vướng mắc + nội dung, hướng xử lý | PUT /api/gpmb/cases/{id} `{ status, issue_type, issue_note }` | **Có** | Nút theo `perms.edit`. `issue_type` chỉ hiện khi `blocked` (bỏ trống thì máy chủ đặt `KHAC`); `issue_note` hiện khi `blocked` hoặc `stopped`, ≤3000. |
+| 26 | Chi tiết hồ sơ | Sửa hồ sơ (mở lại biểu mẫu với dữ liệu hiện có) | PUT /api/gpmb/cases/{id} | **Có** | `perms.edit`. 403: "ngoài phạm vi Tổ phụ trách hoặc chưa được cấp quyền". |
+| 27 | Chi tiết hồ sơ | Xóa hồ sơ (có xác nhận) | DELETE /api/gpmb/cases/{id} | **Có** | `perms.edit`. Hồ sơ đã có chi trả → 400, gợi ý chuyển "Dừng, bảo lưu". Xóa mềm. |
+| 28 | Chi tiết · Thông tin | Bảng chủ sử dụng đất: họ tên, vai trò; cột CCCD, điện thoại, địa chỉ chỉ khi được xem; dòng chú thích khi bị ẩn | GET /api/gpmb/cases/{id} → `owners[]` | **Có** | Dựa vào `perms.pii` / `owners_pii_hidden`. Khi ẩn: hiện nhãn "Chủ sử dụng N" máy chủ trả + "Đã có/Chưa có số giấy tờ", "Đã có/Chưa có số điện thoại" từ `has_id_number`, `has_phone`. |
+| 29 | Chi tiết · Thông tin | Thẻ dự án, địa chỉ giải tỏa, tờ/thửa, loại đất, diện tích thửa/thu hồi, pháp lý, tài sản, Tổ, cán bộ, vướng mắc, ghi chú, người lập | (cùng lời gọi) | **Có** | Trường tên hiển thị máy chủ dựng sẵn: `kind_name, status_name, land_type_name, legal_status_name, quarter_name, ward_name, tdc_form_name, tdc_status_name, handover_status_name, issue_type_name, team_name, officer_name, created_by_name`, `project { code, name, label }`. Địa chỉ ẩn → ghi "Số nhà, tên đường ẩn theo quyền" + khu phố/phường. Ô ghi chú là `null` thì ẩn dòng, kèm một câu "ẩn theo quyền" cho cả khối. |
+| 30 | Chi tiết · Thông tin | Thẻ tiến độ: x/y bước, thanh %, bước hoàn thành gần nhất (kèm ngày), bước tiếp theo, 7 mốc đạt/chưa đạt | (cùng lời gọi) → `progress` | **Có** (đặt ở tab Tiến trình) | `progress { done_count, step_count, pct, last_step, next_step, milestones }`. Mốc `phe_duyet`, `chi_tra`, `ban_giao` còn tự đạt khi có QĐ phê duyệt / đã chi trả / có ngày bàn giao. |
+| 31 | Chi tiết · Thông tin | Thẻ phiếu quy trình bồi thường: mã phiếu, số bộ đếm, tiêu đề, bước hiện tại, nút "Mở phiếu" | (cùng lời gọi) → `workflow` | **Một phần** (hiển thị, thiếu nút mở phiếu) | `workflow { id, code, counter_no, status, step_name, can_view, title }` hoặc `{ id, missing: true }`. `can_view = false` → ghi "Bạn không có quyền xem phiếu này", không có nút. Nút mở trỏ tới màn chi tiết phiếu của phân hệ Quy trình (cũ: `#/workflow/jobs/<id>`). |
+| 32 | Chi tiết · Thông tin | Liên kết / đổi phiếu quy trình: hộp tìm theo mã, bộ đếm, tiêu đề; ô chọn "Mọi quy trình"; bấm "Chọn" | GET /api/gpmb/wf-jobs?q=&all=1 · PUT /api/gpmb/cases/{id}/workflow `{ job_id }` | **Thiếu** | Chỉ hiện khi `perms.edit` và `meta.has_workflow`. Danh sách tối đa 40 phiếu, đã lọc theo quyền xem phiếu: `id, code, counter_no, title, status, template_name, step_name, linked_case` (mã hồ sơ đang gắn phiếu đó). Mặc định chỉ phiếu thuộc quy trình bồi thường; `all=1` = mọi quy trình. Phiếu đang gắn → khóa nút. 403 nếu không xem được phiếu. |
+| 33 | Chi tiết · Thông tin | Bỏ liên kết phiếu quy trình (có xác nhận) | PUT /api/gpmb/cases/{id}/workflow `{ job_id: null }` | **Thiếu** | `perms.edit`. |
+| 34 | Chi tiết · Tiến trình | Bảng các bước: số, tên, nhãn "Mốc báo cáo", ngày hoàn thành, ghi chú | GET /api/gpmb/cases/{id} → `steps[]` | **Có** | `steps[] { code, no, name, milestone?, done_date, note }`; danh mục mặc định 22 bước (đánh số tới 20, có bước 7.1, 7.1.1, 7.2 và một bước không số). `note = null` khi thiếu `pii`. |
+| 35 | Chi tiết · Tiến trình | Ghi nhận nhanh "Hoàn thành hôm nay" cho một bước | PUT /api/gpmb/cases/{id}/steps/{mã bước} `{ done_date }` | **Có** (qua hộp thoại, ngày mặc định hôm nay) | `perms.edit`. Mã bước phải mã hóa URL. Bước không còn trong danh mục → 404. Lưu ý: PUT ghi đè cả `note`; gửi thiếu `note` là xóa ghi chú cũ. |
+| 36 | Chi tiết · Tiến trình | Cập nhật một bước: ngày hoàn thành (không sau hôm nay), ghi chú; bỏ trống ngày = bỏ hoàn thành | PUT /api/gpmb/cases/{id}/steps/{mã bước} `{ done_date, note }` | **Có** (bỏ hoàn thành là nút riêng có xác nhận) | `note` ≤2000. Ngày sau hôm nay → 400. Dùng `meta.today` làm mốc "hôm nay". |
+| 37 | Chi tiết · Phương án | Xem phương án: bồi thường về đất, tài sản, hỗ trợ, thưởng tiến độ, tổng; số + ngày QĐ phê duyệt; ghi chú | GET /api/gpmb/cases/{id} | **Có** | `money_hidden = true` → chỉ hiện QĐ phê duyệt + câu "giá trị phương án, chi trả chỉ hiển thị với cán bộ phụ trách hoặc người có quyền tài chính". Không hiện số 0 thay cho số bị ẩn. |
+| 38 | Chi tiết · Phương án | Cập nhật phương án (tổng tự cộng khi gõ) | PUT /api/gpmb/cases/{id}/plan | **Có** | `perms.edit` (người chỉ có `finance` xem được tiền nhưng không sửa phương án). Thân: `comp_land, comp_assets, comp_support, comp_bonus` (số nguyên đồng ≥0), `plan_decision_no` ≤100, `plan_decision_date` (không sau hôm nay), `plan_note` ≤2000. |
+| 39 | Chi tiết · Phương án | Bảng chi trả từng lần: ngày, số tiền, chứng từ, nội dung, người ghi nhận | GET /api/gpmb/cases/{id} → `payments[]` | **Có** | `payments[] { id, pay_date, amount, voucher_no, content, created_by_name }`. Chỉ có khi `perms.money`. |
+| 40 | Chi tiết · Phương án | Ghi nhận một lần chi trả (số tiền điền sẵn = số còn lại) | POST /api/gpmb/cases/{id}/payments `{ pay_date, amount, voucher_no, content }` | **Có** | `perms.pay`. `amount` ≥1; `pay_date` không sau hôm nay; tổng chi vượt phương án (khi phương án > 0) → 400 kèm số còn lại. `voucher_no` ≤100, `content` ≤1000. |
+| 41 | Chi tiết · Phương án | Xóa một lần chi trả (có xác nhận) | DELETE /api/gpmb/payments/{pid} | **Có** | `perms.pay`. Xóa mềm, có ghi nhật ký. |
+| 42 | Chi tiết · Phương án | Tình hình chi trả: đã chi, còn lại, thanh %, cảnh báo quá hạn N ngày | GET /api/gpmb/cases/{id} → `paid_total, remaining, overdue_payment` | **Có** | N = `meta.options.payment_days`. |
+| 43 | Chi tiết · TĐC, bàn giao | Tái định cư: xem + cập nhật hình thức, 3 nguyện vọng, trạng thái, số/ngày QĐ bố trí, ngày bàn giao, ghi chú | PUT /api/gpmb/cases/{id} | **Có** | `perms.edit`. `tdc_form`, `tdc_status` từ danh mục; `tdc_wish1..3` ≤300; `tdc_note` ≤2000. Nguyện vọng + ghi chú bị che khi thiếu `pii` → ghi "Ẩn theo quyền". |
+| 44 | Chi tiết · TĐC, bàn giao | Bàn giao mặt bằng: xem + cập nhật trạng thái, ngày, số biên bản, diện tích đã bàn giao (gợi ý diện tích thu hồi), ghi chú | PUT /api/gpmb/cases/{id} | **Có** | Có `handover_date` mà chưa có trạng thái → máy chủ tự đặt "Đã bàn giao toàn bộ" (`TB`); đừng gửi `handover_status` rỗng. |
+| 45 | Chi tiết · TĐC, bàn giao | Cưỡng chế thu hồi đất: bật/tắt; số/ngày QĐ, ngày thực hiện, ghi chú (chỉ hiện khi bật) | PUT /api/gpmb/cases/{id} | **Có** | `enforce` (đúng/sai), `enforce_decision_no`, `enforce_decision_date`, `enforce_date`, `enforce_note`. |
+| 46 | Chi tiết · Tệp hồ sơ | Tab "Tệp hồ sơ (N)": danh sách tệp, người tải, thời điểm; bấm để xem/tải về | GET /api/files?entity=gpmb_case&entity_id={id} (Node, proxy) | **Thiếu** (chỉ hiện số tệp `file_count`) | Tab chỉ hiện khi `perms.pii` hoặc `meta.perms.finance`. Người khác gọi sẽ nhận 403 → hiện khóa, không hiện danh sách rỗng. Tải tệp: `/api/files/{id}` (Node kiểm quyền theo thực thể `gpmb_case`). |
+| 47 | Chi tiết · Tệp hồ sơ | Tải lên một hoặc nhiều tệp | POST /api/files (Node, proxy — tải lên) rồi POST /api/gpmb/cases/{id}/files `{ file_ids }` | **Thiếu** | `perms.edit`. Hai bước: tải lên kho tệp chung để lấy id, sau đó gắn vào hồ sơ (tối đa 50 id/lần; chỉ gắn được tệp do chính mình vừa tải và chưa gắn đâu). Trả `{ attached }`. `api/client.js` của `/ui` chưa có hàm tải tệp — xem cách phân hệ khác trong `/ui` đã làm (cần kiểm). |
+| 48 | Chi tiết · Tệp hồ sơ | Xóa một tệp khỏi hồ sơ (có xác nhận) | DELETE /api/gpmb/cases/{id}/files/{fid} | **Thiếu** | `perms.edit`. Tệp đã khóa để trình ký → 403 "không xóa được". |
+| 49 | Nhập từ Excel | Màn nhập: chọn dự án (bắt buộc), chọn tệp .xlsx; hướng dẫn cột bắt buộc | — | **Thiếu** | Chỉ `meta.perms.manage`; người khác thấy màn khóa. Giới hạn tệp ~3,5 MB phía trình duyệt. Cột bắt buộc: Chủ sử dụng, Số tờ, Số thửa; nhiều người trong một ô cách nhau dấu chấm phẩy. |
+| 50 | Nhập từ Excel | Tải tệp mẫu | GET /api/gpmb/import/template | **Có** (nút đặt ở tab Danh mục, tham số) | Tệp `mau-nhap-ho-so-gpmb.xlsx`, 19 cột, 1 dòng ví dụ. |
+| 51 | Nhập từ Excel | Xem trước: 4 ô đếm (tổng dòng, hợp lệ, trùng tờ/thửa, lỗi); cột đã nhận / cột thiếu; bảng từng dòng kèm lỗi, cảnh báo, nhãn trùng | POST /api/gpmb/import/preview `{ project_id, file_b64 }` | **Thiếu** | Gửi tệp dạng chuỗi base64 (data URL cũng được). Trả `{ sheet, header_row, mapped[{key,label,column}], missing[], counts{total,ok,duplicate,error}, rows[{row, errors[], warnings[], duplicate: "db"\|"file"\|null, dup_with, data{…}}] }`, tối đa 3.000 dòng. `data.owners[]` có cả `id_number`, `phone` đọc từ tệp — **bảng xem trước chỉ hiện họ tên**, không hiện, không ghi log hai trường này. Đổi dự án hoặc đổi tệp → xóa kết quả xem trước. |
+| 52 | Nhập từ Excel | Nhập: ô chọn "Nhập cả dòng trùng tờ/thửa"; xác nhận số hồ sơ sẽ nhập; báo kết quả rồi về danh sách dự án đó | POST /api/gpmb/import/commit `{ project_id, file_b64, include_duplicates }` | **Thiếu** | Trả `{ created, skipped }`. Dòng lỗi luôn bị bỏ. Nút Nhập khóa khi không có dòng hợp lệ. Không giữ `file_b64` sau khi nhập xong. |
+| 53 | Báo cáo tiến độ | Chọn dự án (hoặc tất cả) | GET /api/gpmb/report?project_id= | **Có** | Ai có quyền xem phân hệ đều xem được báo cáo (không chứa thông tin người dân). |
+| 54 | Báo cáo tiến độ | 4 ô tổng: tổng hồ sơ; đã bàn giao; diện tích đã bàn giao/tổng (m², %); đã chi trả/giá trị phương án — hoặc số hồ sơ vướng mắc khi không được xem tiền | (cùng lời gọi) → `total`, `money` | **Có** | `total { total, counted, listed, approved, paid, handed, blocked, area_total, area_handed, area_pct, recovered_decision, overdue_payment, plan_total*, paid_amount* }` (* chỉ khi `money`). |
+| 55 | Báo cáo tiến độ | Thẻ từng dự án: phễu 6 chặng (kiểm đếm → niêm yết → phê duyệt → chi trả → QĐ thu hồi → bàn giao) dạng thanh x/tổng + thanh % diện tích; nhãn vướng mắc kèm phân loại; nhãn quá hạn chi trả | (cùng lời gọi) → `rows[]` | **Một phần** (chỉ là lưới ô số, không có thanh phễu) | Mỗi hàng: `project_id, project, total, counted, listed, approved, paid, recovered_decision, handed, area_total, area_handed, area_pct, handed_pct, blocked, issues_text, overdue_payment, by_issue{mã: số}`. |
+| 56 | Báo cáo tiến độ | Bảng tổng hợp theo dự án (mỗi dự án một dòng, cột do máy chủ định nghĩa) | (cùng lời gọi) → `columns[]`, `rows[]` | **Một phần** (mỗi dự án một thẻ, không có bảng ngang để so sánh) | `columns[] { key, label, type? }` — vẽ đúng theo danh sách này; cột tiền tự vắng khi không có quyền. Cột `area_*` 1 chữ số thập phân. |
+| 57 | Báo cáo tiến độ | Bảng theo Tổ phụ trách (chỉ khi đang lọc một dự án) | (cùng lời gọi) → `teams[]` | **Có** (dạng thẻ) | Hàng: `team_id, team` + cùng các số như dự án; có dòng "Chưa phân Tổ". |
+| 58 | Báo cáo tiến độ | Xuất Excel báo cáo | GET /api/gpmb/report?format=xlsx&project_id= | **Có** | Tệp `bao-cao-tien-do-gpmb.xlsx`; lọc 1 dự án có Tổ → 2 trang tính. Cột tiền theo quyền `finance`. Máy chủ ghi nhật ký lượt xuất. |
+| 59 | Báo cáo tiến độ | In báo cáo: tiêu đề cơ quan, tên báo cáo, ngày lập; ẩn thanh điều hướng và bộ lọc khi in | — (in của trình duyệt) | **Thiếu** | Cũ lấy tên cơ quan chủ quản và tên đơn vị từ cấu hình chung của ứng dụng. Cần kiểu in riêng cho bảng mục 56. |
+| 60 | Báo cáo tiến độ | Câu chú thích khi số tiền bị ẩn | → `money = false` | **Có** | |
+| 61 | Cấu hình | Xem tham số kèm căn cứ: giới hạn theo Tổ, các Tổ bồi thường, số ngày cảnh báo quá hạn chi trả, thời gian niêm yết, thông báo thu hồi đất nông nghiệp / phi nông nghiệp | GET /api/gpmb/settings | **Có** | Trả `{ catalogs[], options, options_basis, milestones, teams[], departments[], can_edit }`. Mặc định: `restrict_team` bật, 30 / 30 / 90 / 180 ngày. Cũ có băng nhắc "giá trị mặc định, cần Phòng HCTH, Tổ Pháp chế xác nhận" — nên giữ. |
+| 62 | Cấu hình | Sửa tham số: bật/tắt giới hạn theo Tổ, chọn các Tổ bồi thường (nhiều phòng/tổ), 4 số ngày | PUT /api/gpmb/settings/options | **Thiếu** | Nút theo `can_edit`. Thân: `restrict_team` (đúng/sai), `team_dept_ids` (mảng id từ `departments[]`; rỗng/null = dùng các Tổ có mã TOBT1–TOBT4), `payment_days`, `listing_days` (0–365), `notice_days_agri`, `notice_days_nonagri` (0–730). Lưu xong phải nạp lại `meta`. |
+| 63 | Cấu hình | Xem 11 danh mục: các bước tiến trình, loại đất, tình trạng pháp lý, tài sản trên đất, vai trò người sử dụng đất, hình thức TĐC, trạng thái TĐC, trạng thái bàn giao, loại vướng mắc, khu phố, phường; nhãn "Mặc định" / "Đã tùy chỉnh"; căn cứ | GET /api/gpmb/settings → `catalogs[]` | **Có** (chọn danh mục bằng ô chọn, mỗi lần xem một danh mục) | `catalogs[] { key, label, basis, stepList, items[], customized }`. Danh mục bước: `items[] { code, no, name, milestone? }`; danh mục khác: `{ code, name, note? }`. |
+| 64 | Cấu hình | Sửa một danh mục: thêm dòng, xóa dòng, đưa lên/xuống, sửa mã, tên, ghi chú; với danh mục bước: số bước + chọn mốc báo cáo | PUT /api/gpmb/settings/catalogs/{key} `{ items }` | **Thiếu** | `can_edit`. 1–200 mục; tên bắt buộc; mã bắt buộc (riêng danh mục bước để trống thì máy chủ tự sinh); mã không trùng; mỗi mốc báo cáo chỉ gắn một bước. Trả `{ ok, items }`. Nhắc người dùng: không đổi mã của bước đã dùng vì ngày hoàn thành lưu theo mã. Lỗi máy chủ dạng "Dòng N: …". |
+| 65 | Cấu hình | Khôi phục một danh mục về mặc định (có xác nhận) | DELETE /api/gpmb/settings/catalogs/{key} | **Thiếu** | Chỉ hiện với danh mục `customized`. Với danh mục bước: ngày hoàn thành của các bước trùng mã vẫn giữ. |
+
+## 3. Màn hình và bố cục nên có
+
+1. **Màn khóa quyền** — khi `GET /meta` trả 403: biểu tượng khóa, câu giải thích cần quyền riêng (kể cả quản trị), nút Thử lại. Không hiện bất kỳ khung dữ liệu nào phía sau.
+2. **Khung phân hệ** — tiêu đề, thanh tab có đường dẫn con: Hồ sơ · Báo cáo tiến độ · Nhập từ Excel (chỉ `perms.manage`) · Cấu hình. Nút chính bên phải thay theo tab (Thêm hồ sơ / Xuất Excel, In / —).
+3. **Hồ sơ (danh sách)** — hàng 4 ô thống kê bấm được; hàng nút nhanh vướng mắc/quá hạn; thanh lọc (ô tìm, dự án, Tổ, trạng thái, mốc tiến độ, 2 ô chọn); bảng hồ sơ; chân bảng có tổng số + phân trang. Trạng thái rỗng phân biệt: chưa có dự án / chưa có hồ sơ / không khớp bộ lọc.
+4. **Biểu mẫu hồ sơ (hộp thoại rộng)** — 5 khối: Dự án, hồ sơ · Chủ sử dụng đất (danh sách lặp) · Địa chỉ giải tỏa · Thửa đất, thu hồi · Phân công. Băng cảnh báo trùng tờ/thửa với 2 nút "Quay lại sửa" / "Vẫn lưu".
+5. **Chi tiết hồ sơ** (trang riêng `/gpmb/cases/:id` hoặc ngăn kéo rộng, nhưng phải có đường dẫn) — đầu trang: mã, trạng thái, nhãn quá hạn, nút Trạng thái · Sửa · Xóa (theo `perms.edit`). Năm tab:
+   - **Thông tin hồ sơ**: chủ sử dụng; địa chỉ, thửa đất; phân công; cột phụ: thẻ tiến độ tóm tắt + thẻ phiếu quy trình (Mở phiếu · Liên kết/Đổi phiếu · Bỏ liên kết).
+   - **Tiến trình (x/y)**: thanh tiến độ, 7 mốc, danh sách bước có nút Ghi nhận / Sửa / Bỏ hoàn thành.
+   - **Phương án, chi trả**: các khoản phương án + QĐ phê duyệt; bảng chi trả; khối tình hình chi trả. Có trạng thái "ẩn theo quyền".
+   - **Tái định cư, bàn giao**: 3 thẻ Tái định cư · Bàn giao mặt bằng · Cưỡng chế, mỗi thẻ một nút Cập nhật.
+   - **Tệp hồ sơ (N)** (chỉ khi `perms.pii` hoặc `meta.perms.finance`): danh sách tệp, nút Tải lên, nút xóa từng tệp.
+6. **Hộp chọn phiếu quy trình** — ô tìm, ô chọn "Mọi quy trình", danh sách phiếu (mã, bộ đếm, tiêu đề, tên quy trình, bước hiện tại, "đã gắn hồ sơ …"), nút Chọn.
+7. **Các hộp thoại nhỏ** — cập nhật bước; phương án; ghi nhận chi trả; trạng thái, vướng mắc; tái định cư; bàn giao; cưỡng chế; các hộp xác nhận xóa.
+8. **Nhập từ Excel** — bước 1: chọn dự án + tệp, nút Tải tệp mẫu, Xem trước; bước 2: 4 ô đếm, dòng "cột đã nhận / cột thiếu", bảng xem trước từng dòng; bước 3: ô chọn nhập cả dòng trùng + nút Nhập hồ sơ.
+9. **Báo cáo tiến độ** — chọn dự án; 4 ô tổng; lưới thẻ dự án có thanh phễu; bảng tổng hợp theo dự án; bảng theo Tổ (khi lọc một dự án); nút Xuất Excel, In; bố cục in có tiêu đề cơ quan.
+10. **Cấu hình** — băng nhắc "giá trị mặc định cần xác nhận"; thẻ Tham số (nút Sửa); lưới 11 thẻ danh mục (nhãn Mặc định/Đã tùy chỉnh, nút Sửa, nút Khôi phục); hộp sửa danh mục dạng bảng có thêm/xóa/lên/xuống.
+
+Nguyên tắc chung khi dựng: mọi nút thao tác ẩn theo cờ máy chủ; trường bị che hiển thị "Ẩn theo quyền" chứ không để trống; không đưa tên, CCCD, điện thoại, địa chỉ, số tiền vào URL, tiêu đề trang, toast, console; giữ chế độ xem mẫu (`?preview=sample`) cho mọi màn mới, dữ liệu mẫu tự đặt.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+**Base không có phân hệ tương ứng** (`doi-chieu-base-E-rieng.md` xác nhận: đây là phân hệ đặc thù của Ban, chuẩn hoàn thiện = đủ tuyến của bản Node + đúng nghiệp vụ). Tài liệu Lark duy nhất liên quan là `docs/lark/shell-ui-pii-modules.md` §2.4 và `mockups/gpmb.html` — chỉ là vỏ bố cục không dữ liệu (thanh 21 bước, 5 tab chi tiết gồm cả "Tệp hồ sơ"), không thêm chức năng nào ngoài bảng mục 2.
+
+Điểm còn thiếu so với nghiệp vụ, thấy được trong mã (cả máy chủ lẫn giao diện đều chưa có):
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Cảnh báo hạn niêm yết dự thảo và hạn thông báo thu hồi đất | Không có ở Base/Lark — suy từ tham số của chính phân hệ | Cao | `listing_days`, `notice_days_agri`, `notice_days_nonagri` được lưu và hiển thị nhưng không tuyến nào dùng để tính cảnh báo; chỉ `payment_days` có cờ `overdue_payment`. |
+| Nhắc hạn tự động (thông báo/thư khi quá hạn chi trả) | Không có ở Base/Lark | Vừa | Máy chủ chỉ tính cờ khi có người mở danh sách; không thấy tác vụ định kỳ cho `gpmb` (cần kiểm phía Node). |
+| Xuất danh sách hồ sơ ra Excel | Không có ở Base/Lark | Vừa | Chỉ xuất được báo cáo tổng hợp. Nếu làm phải lược cột theo quyền như danh sách. |
+| Xem lịch sử thay đổi của một hồ sơ | Không có ở Base/Lark | Vừa | Nhật ký có ghi (chỉ mã hồ sơ + tên trường đổi) nhưng phân hệ không có tuyến đọc lại theo hồ sơ. |
+| Thao tác hàng loạt (phân Tổ/cán bộ, ghi nhận một bước cho nhiều hồ sơ) | Không có ở Base/Lark | Vừa | Mọi tuyến ghi đều theo từng hồ sơ; dự án vài trăm hộ sẽ phải bấm từng cái. |
+| Lọc danh sách theo bước hoàn thành gần nhất | Máy chủ đã có (`step=`), giao diện chưa dùng | Thấp | Chỉ cần thêm ô lọc. |
+| In/soạn văn bản từ hồ sơ (biên bản, giấy xác nhận, thông báo) | Không có ở Base/Lark | Thấp | Phân hệ không có tuyến sinh tệp văn bản theo hồ sơ. |
+| Trao đổi nội bộ trong hồ sơ | Base có bình luận ở hầu hết ứng dụng | Thấp | Cố ý tắt (`can_comment = false`) để tên/CCCD không trôi vào bình luận và thông báo. Không nên bật. |
+
+Lưu ý về tài liệu nguồn: `doi-chieu-base-E-rieng.md` (15/12/2026) còn ghi nhập Excel, xuất báo cáo .xlsx và `wf-jobs` là "Proxy-Node"; mã hiện tại (`gpmb.rs`, `gpmb/cases.rs`) đã phục vụ cả ba bằng Rust.
+
+## 5. Thứ tự làm đề nghị
+
+1. **Tab "Tệp hồ sơ"** trong chi tiết (dòng 46–48): xem/tải, tải lên hai bước, xóa; xử lý 403 tệp khóa trình ký. Đây là thứ cán bộ dùng hằng ngày mà `/ui` chưa có.
+2. **Đường dẫn cho chi tiết và tab** (dòng 2, 14, 24): thêm `/gpmb/cases/:id` (khớp liên kết trong thông báo của máy chủ), tab và bộ lọc lên URL.
+3. **Liên kết phiếu quy trình** (dòng 31–33): nút Mở phiếu, hộp chọn phiếu, bỏ liên kết.
+4. **Màn Nhập từ Excel** (dòng 49, 51, 52): xem trước, kiểm trùng, nhập; chuyển nút Tải tệp mẫu về đây.
+5. **Danh sách**: ô thống kê bấm được để lọc theo mốc (dòng 3), tăng cỡ trang (dòng 13), nút "Hoàn thành hôm nay" một chạm nếu muốn giữ thói quen cũ (dòng 35).
+6. **Báo cáo**: thanh phễu theo dự án, bảng tổng hợp ngang theo `columns`, bố cục in (dòng 55, 56, 59).
+7. **Cấu hình**: sửa tham số, sửa danh mục (bảng thêm/xóa/lên/xuống), khôi phục mặc định (dòng 62, 64, 65).
+8. Rà lại toàn bộ với 3 loại tài khoản: chỉ `gpmb.view`, `gpmb.view + finance`, `gpmb.manage` thuộc một Tổ — xác nhận mọi trường bị che hiện "Ẩn theo quyền" và không nút nào hiện sai cờ.
+
+
+---
+
+## [DOC] ipm
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\ipm.md` - sua 2026-12-24 16:25
+
+# Giao diện `ipm` — Dự án đầu tư (vốn, gói thầu, hợp đồng, giải ngân) : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/ipm.js (1343 dòng) · Tệp mới: views/IpmView.vue (905) + views/ipm/{IpmProjectDrawer.vue 507, IpmRecordDrawer.vue 383, IpmFinancePanel.vue 295, IpmFormModal.vue 182, ipmForms.js 372, ipmUtil.js 145, ipmSample.js 292, ipm.css 324} (tổng 3405 dòng) · Ngày lập: 24/12/2026
+>
+> API: `platform-rust/crates/platform-web/src/ipm.rs` + `ipm/{projects,procure,finance,reports,catalogs,xlsx}.rs` — 43 dòng `.route(` , toàn bộ là tuyến Rust gốc (kể cả xuất `.xlsx`). Chỉ tệp đính kèm (`/api/files`) và bình luận (`/api/comments`) là **Node (proxy)**.
+
+## 1. Tóm tắt
+
+- Số chức năng (dòng bảng mục 2): **111** · `/ui` đã Có: **52** · Một phần: **19** · Thiếu: **40** → mức phủ ≈ **55%** (Có + ½ Một phần).
+- **Không có màn Báo cáo.** Giao diện cũ có 3 báo cáo xem trên màn hình (danh mục dự án, giải ngân theo nguồn, giám sát – đánh giá đầu tư theo kỳ) kèm bộ lọc, đổi đơn vị tính, in có tiêu đề cơ quan/chữ ký, nhập "vướng mắc – kiến nghị" theo kỳ. `/ui` chỉ còn một menu "Xuất Excel" không truyền bộ lọc.
+- **Không có màn Cấu hình.** 10 danh mục (nhóm dự án, nguồn vốn, hình thức lựa chọn nhà thầu, thủ tục pháp lý mẫu…), tham số nhắc hạn, chỉ tiêu giải ngân 12 tháng, chọn cột báo cáo giám sát đều không sửa được từ `/ui`.
+- **Chỉ thêm được, không sửa/xóa được nhiều thứ:** quyết định đầu tư, thủ tục pháp lý (chỉ đổi được trạng thái), mốc tiến độ (không nhập được "ngày thực tế" ⇒ mốc không bao giờ hoàn thành), phụ lục hợp đồng (không thêm được luôn), bảo lãnh, kế hoạch vốn, lần giải ngân, đánh giá nhà thầu (không thêm được luôn).
+- **Không có tệp đính kèm và bình luận** ở bất kỳ đâu (tài liệu dự án, tệp từng thủ tục pháp lý, bản scan hợp đồng, bình luận dự án).
+- **Không có biểu đồ giải ngân theo tháng** (cột tháng + đường lũy kế + đường chỉ tiêu) — phần Phòng KH-TC nhìn hằng ngày; máy chủ đã trả sẵn trong `chart` của `/api/ipm/capital/summary`.
+- **Thiếu nhiều bộ lọc và đường dẫn sâu:** lọc nhóm dự án, nguồn vốn, "Tôi phụ trách", năm giải ngân, lọc gói thầu/hợp đồng theo dự án, "Đang bảo hành"; toàn phân hệ chỉ có một đường dẫn `/ipm`, nên thông báo nhắc hạn (máy chủ gắn liên kết `/ipm/contracts/{id}`, `/ipm/projects/{id}?tab=progress`) không mở đúng bản ghi.
+- Điểm `/ui` làm tốt hơn bản cũ (giữ lại khi dựng lại): ngăn chi tiết gói thầu riêng (`GET /api/ipm/packages/{gid}`), nút "Chuyển giai đoạn" nhanh, lọc loại giải ngân (`kind`), biểu mẫu sửa chỉ gửi trường đã đổi, xác nhận trước khi xóa có nêu rõ điều kiện không xóa được.
+- **Dữ liệu mẫu:** `ipmSample.js` chỉ được dùng khi mở `/ui` với `?preview=sample` (`auth.previewMode`); khi đó mọi lệnh đọc đi qua `sampleGet(url)`, mọi lệnh ghi và xuất tệp bị chặn kèm thông báo. Ngoài chế độ đó `/ui` gọi API thật. `sampleGet` chưa có dữ liệu cho báo cáo và cấu hình.
+
+### Quy tắc quyền và che dữ liệu (đọc trước khi dựng — giao diện KHÔNG tự suy diễn)
+
+| Cờ máy chủ trả | Điều kiện ở máy chủ | Dùng để |
+|---|---|---|
+| `perms.view` | có `ipm.view`/`ipm.manage` (kể cả quản trị `*`) hoặc được cấp trực tiếp `ipm.finance` | vào được phân hệ; không có → `GET /api/ipm/meta` trả 403 |
+| `perms.manage` | được cấp **trực tiếp** `ipm.manage` (quản trị `*` KHÔNG có) | ghi dự án, quyết định, pháp lý, mốc, tiến độ, vướng mắc–kiến nghị |
+| `perms.finance` | được cấp **trực tiếp** `ipm.finance` | vốn, giải ngân, bảo lãnh, báo cáo giải ngân |
+| `perms.values` | `manage` hoặc `finance` | thấy số tiền |
+| `perms.procure`, `perms.settings` | bằng `values` | ghi gói thầu, nhà thầu, hợp đồng, phụ lục, đánh giá; sửa cấu hình |
+
+`perms` có trong `/api/ipm/meta` và lặp lại trong chi tiết dự án, hợp đồng, nhà thầu. Chi tiết gói thầu không có `perms` riêng → dùng của `meta`.
+
+- **Số tiền bị đặt `null` + thêm `values_hidden: true`** khi không có `perms.values`: `total`, `price`, `award_price`, `value`, `value_change`, `settlement_value`, `current_value`, và 7 khoản `cost_gpmb`, `cost_construction`, `cost_equipment`, `cost_management`, `cost_consulting`, `cost_other`, `cost_contingency` (ở dự án là `total` và cả khối `costs` = `null`). `null` nghĩa là **không được xem**, không phải 0 → hiển thị "—" hoặc ẩn cột, tuyệt đối không cộng dồn thành 0.
+- **Trường chỉ có khi `perms.finance` (vắng hẳn khỏi JSON, không phải `null`):** trong danh sách dự án `year_plan`, `year_disbursed`, `rate`, `late`, `target`, `month`; trong chi tiết dự án khối `finance`; ở hợp đồng `advance`, `payment`, `other`, `recovered`, `advance_outstanding`, `disbursed`, `remaining`, `paid_pct`; trong chi tiết hợp đồng hai mảng `guarantees`, `disbursements`. Kiểm bằng "khóa có tồn tại không", đừng coi thiếu là rỗng.
+- **Tuyến trả 403 nếu không có `ipm.finance`:** `/api/ipm/capital/plans`, `/api/ipm/capital/summary`, `/api/ipm/disbursements`, `/api/ipm/guarantees` (đọc và ghi), `/api/ipm/reports/disbursement`.
+- **Bảo lãnh** (`bank` = tên ngân hàng/tổ chức phát hành, `number` = số thư bảo lãnh, `value`) chỉ nằm trong dữ liệu dành cho `finance`. Hệ thống **không lưu số tài khoản ngân hàng của nhà thầu** — biểu mẫu nhà thầu không có trường này, đừng tự thêm.
+- **Nhà thầu KHÔNG bị che:** `tax_code`, `address`, `representative`, `rep_title`, `phone`, `email` trả cho mọi người có `perms.view` (kể cả quản trị). Họ tên và điện thoại người đại diện là thông tin cá nhân → chỉ hiện trong chi tiết nhà thầu, không đưa vào tiêu đề trang, thông báo nổi hay đường dẫn.
+- **Liên kết dự án Công việc** (`task_project`): chỉ `{ id }` khi người xem không có quyền bên phân hệ Công việc (không lộ tên); `null` khi dự án Công việc đã xóa; khóa vắng mặt khi chưa liên kết.
+- **`gpmb` trong chi tiết dự án** chỉ là số đếm tổng hợp (không có thông tin người dân, không có số tiền); khóa vắng mặt khi chưa có bảng GPMB.
+- **Tệp và bình luận (Node phục vụ, kiểm quyền theo thực thể):** `ipm_project`, `ipm_legal` — xem cần được cấp trực tiếp view/manage/finance, tải lên cần `manage`; `ipm_contract`, `ipm_package` — xem cần `values`, tải lên cần `procure`; bình luận chỉ có ở `ipm_project`. **Quản trị `*` bị từ chối ở cả bốn thực thể** → gặp 403 thì hiện "Bạn không có quyền xem tệp của mục này", không coi là lỗi hệ thống.
+- Mọi lệnh ghi có kiểm CSRF; lỗi nghiệp vụ trả 400 kèm câu tiếng Việt đầy đủ (hiện nguyên văn trong biểu mẫu), trùng mã dự án / mã số thuế / số hợp đồng trả 409.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung chung | Thanh 7 thẻ: Dự án · Gói thầu · Hợp đồng · Nhà thầu · Vốn và giải ngân · Báo cáo · Cấu hình | GET /api/ipm/meta | **Một phần** (5 thẻ; thiếu Báo cáo, Cấu hình) | Thẻ "Vốn và giải ngân" bản cũ ẩn hẳn khi không có `perms.finance`; `/ui` vẫn hiện rồi báo thiếu quyền. `meta` còn trả `catalogs`, `options`, các bảng mã (`phases`, `statuses`, `package_status`, `contract_status`, `legal_status`, `decision_kinds`, `guarantee_kinds`, `guarantee_status`, `disb_kinds`, `plan_kinds`, `milestone_kinds`, `ratings`), `cost_fields`, `has_tasks`, `has_gpmb`, `today`. Các bảng mã trả dạng đối tượng đã sắp theo chữ cái → tự giữ thứ tự nghiệp vụ (xem `ORDER` trong `ipmUtil.js`). |
+| 2 | Khung chung | Màn chặn khi chưa được cấp quyền xem phân hệ | GET /api/ipm/meta → 403 | **Có** | Hiện tên 3 quyền cần xin. Lỗi khác 403 → băng lỗi + nút Thử lại. |
+| 3 | Khung chung | Đường dẫn sâu tới từng bản ghi và giữ bộ lọc trên URL (dự án kèm thẻ con, hợp đồng, nhà thầu, năm, loại báo cáo) | — | **Thiếu** | Bản cũ có 10 đường dẫn (`/ipm`, `/ipm/projects/:id?tab=`, `/ipm/packages`, `/ipm/contracts`, `/ipm/contracts/:id`, `/ipm/contractors`, `/ipm/contractors/:id`, `/ipm/capital?tab=&year=`, `/ipm/reports?type=`, `/ipm/settings`). Thông báo nhắc hạn của máy chủ trỏ `/ipm/contracts/{id}` và `/ipm/projects/{id}?tab=progress`. Chỉ đưa số định danh lên URL, không đưa tên. |
+| 4 | Khung chung | Phân trang danh sách | — (cắt trang phía trình duyệt) | **Có** | Bản cũ 30 dòng/trang (giải ngân 50); `/ui` 10 dòng/trang + sắp xếp cột. Máy chủ trả toàn bộ danh sách (giải ngân tối đa 2000 dòng). |
+| 5 | Danh mục dự án | Bảng dự án: mã, tên + địa điểm + nhóm, giai đoạn, trạng thái, tổng mức đầu tư, khối lượng (thanh %), giải ngân năm + nhãn "Chậm", cán bộ phụ trách; bấm dòng mở chi tiết | GET /api/ipm/projects | **Một phần** (thiếu cột Phụ trách) | Cột tổng mức chỉ hiện khi `perms.values`; cột giải ngân chỉ khi `perms.finance` (`year_plan`=0 → "Chưa giao vốn"). Trường: `code`, `name`, `location`, `group_name`, `phase`/`phase_name`, `status`/`status_name`, `total`, `progress_pct`, `rate`, `late`, `officer_name`. |
+| 6 | Danh mục dự án | 4 ô thống kê: số dự án theo bộ lọc · đang chuẩn bị · đang thực hiện · tỷ lệ giải ngân năm (bấm sang Vốn và giải ngân; không có quyền tài chính thì thay bằng "Kết thúc xây dựng") | GET /api/ipm/projects | **Một phần** (ô khác: Dự án/Gói thầu/Hợp đồng/Giải ngân năm; không đếm theo giai đoạn; ô giải ngân không bấm được) | Tính từ danh sách đã lọc: tổng `year_plan`, `year_disbursed`; tô cảnh báo khi có dòng `late`. |
+| 7 | Danh mục dự án | Tìm theo mã, tên, địa điểm (gõ xong chờ ~0,4 giây) | GET /api/ipm/projects?q= | **Có** | |
+| 8 | Danh mục dự án | Lọc theo giai đoạn | …?phase=prepare/execute/close | **Có** | |
+| 9 | Danh mục dự án | Lọc trạng thái; mặc định "Đang triển khai, tạm dừng" | …?status=open hoặc mã trạng thái; bỏ tham số = tất cả | **Một phần** (không có lựa chọn `open`, mặc định hiện tất cả) | `open` = `active` + `paused`. Bản cũ gửi `status=all` cho "Mọi trạng thái" (máy chủ bỏ qua giá trị lạ). |
+| 10 | Danh mục dự án | Lọc theo nhóm dự án | …?group=<mã> | **Thiếu** | Lựa chọn lấy từ `meta.catalogs.groups`. |
+| 11 | Danh mục dự án | Lọc theo nguồn vốn | …?source=<mã> | **Thiếu** | `meta.catalogs.funding_sources`. |
+| 12 | Danh mục dự án | Chọn năm tính giải ngân (10 năm: năm nay +2 đến −7) | …?year= | **Thiếu** (luôn là năm hiện tại) | Chỉ hiện khi `perms.finance`. |
+| 13 | Danh mục dự án | Ô đánh dấu "Tôi phụ trách" | …?mine=1 (còn có `officer=<id>`) | **Thiếu** | |
+| 14 | Danh mục dự án | Thêm dự án (2 nhóm trường: thông tin chung; giai đoạn – phụ trách), xong mở luôn chi tiết | POST /api/ipm/projects | **Có** | Nút chỉ hiện khi `perms.manage`. Bắt buộc `code`, `name`. `funding_sources` là mảng mã. `investor` bỏ trống → máy chủ điền tên Ban. Bản cũ mặc định phòng phụ trách là phòng có mã `QLCTXD`. Trùng mã → 409. Người được giao phụ trách nhận thông báo. |
+| 15 | Chi tiết dự án | Đầu trang: tên, mã, nhãn giai đoạn/trạng thái, cán bộ phụ trách; các thẻ con có số đếm | GET /api/ipm/projects/{id} (`?year=` cho khối `finance`) | **Có** (dạng ngăn kéo, 4 thẻ con) | `counts`: `legal`, `legal_done`, `legal_overdue`, `packages`, `contracts`, `milestones`. Thẻ con cũ: Thông tin chung · Quyết định · Hồ sơ pháp lý · Gói thầu · Hợp đồng · Vốn và giải ngân (`perms.finance`) · Tiến độ · GPMB (khi có khóa `gpmb`). |
+| 16 | Chi tiết dự án | Sửa dự án | PUT /api/ipm/projects/{id} | **Có** | `perms.manage`. Chỉ gửi trường đã đổi. Không gửi `null` cho `phase`, `status`. |
+| 17 | Chi tiết dự án | Xóa dự án (hỏi lại trước khi xóa) | DELETE /api/ipm/projects/{id} | **Có** | 400 khi đã có hợp đồng, kế hoạch vốn, giải ngân hoặc hồ sơ GPMB → gợi ý chuyển "Dừng thực hiện". |
+| 18 | Chi tiết dự án | Liên kết với dự án bên phân hệ Công việc: chọn khi thêm/sửa, hiện liên kết bấm được ở chi tiết | GET /api/tasks/projects (lấy danh sách chọn) · trường `task_project_id` | **Thiếu** | Chỉ hiện ô chọn khi `meta.has_tasks`. Ở chi tiết: `task_project.name` có → liên kết; chỉ có `id` → ghi "Đã liên kết (bạn không có quyền xem dự án này bên Công việc)". |
+| 19 | Chi tiết – Thông tin chung | Lưới thông tin: nhóm, loại/cấp công trình, địa điểm, quy mô, chủ đầu tư, cấp quyết định, QĐ chủ trương, QĐ phê duyệt hiện hành (+ số lần điều chỉnh), nguồn vốn, thời gian, phòng/cán bộ phụ trách, ghi chú | GET /api/ipm/projects/{id} | **Có** | `policy_no`/`policy_date`, `decision_no`/`decision_date`, `adjust_count`, `sources_text`, `*_name`. |
+| 20 | Chi tiết – Thông tin chung | Khối "Tổng mức đầu tư và cơ cấu": số tổng + 7 khoản chi phí kèm thanh tỷ trọng | cùng tuyến (`total`, `costs`) | **Một phần** (có số, thiếu thanh tỷ trọng %) | Ẩn cả khối khi `values_hidden`. Nhãn 7 khoản lấy từ `meta.cost_fields`. |
+| 21 | Chi tiết – Thông tin chung | Khối "Tóm tắt": pháp lý xong/tổng + số quá hạn, số gói thầu, số hợp đồng, khối lượng, giải ngân năm, lũy kế từ khởi công, GPMB đã bàn giao — mỗi dòng bấm nhảy sang thẻ con tương ứng | cùng tuyến (`counts`, `finance`, `gpmb`) | **Một phần** (số nằm rải rác, không có khối tóm tắt bấm được) | `finance`: `year`, `plan`, `disbursed`, `rate`, `late`, `target`, `cumulative`. |
+| 22 | Chi tiết – Thông tin chung | Tài liệu dự án: xem, tải lên, tải về | /api/files với entity `ipm_project` — Node (proxy) | **Thiếu** | Tải lên chỉ khi `perms.manage`. Quản trị `*` nhận 403. |
+| 23 | Chi tiết – Thông tin chung | Bình luận trong dự án | /api/comments với entity `ipm_project` — Node (proxy) | **Thiếu** | Chỉ thực thể dự án có bình luận. |
+| 24 | Chi tiết – Quyết định | Bảng quyết định: loại, số, ngày, cơ quan ban hành, tổng mức đầu tư, nội dung | GET /api/ipm/projects/{id} (`decisions`) | **Có** (danh sách trong thẻ Tổng quan) | Cột tổng mức ẩn khi `values_hidden`. Tổng mức hiện hành = quyết định phê duyệt/điều chỉnh mới nhất. |
+| 25 | Chi tiết – Quyết định | Thêm quyết định (chủ trương / phê duyệt / điều chỉnh) kèm tổng mức và 7 khoản chi phí | POST /api/ipm/projects/{id}/decisions | **Có** | `perms.manage`; ô tiền chỉ khi `perms.values`. Bỏ trống `total` → máy chủ tự cộng các khoản. Chưa có QĐ phê duyệt mà nhập "điều chỉnh" → 400. Bản cũ tự gợi ý loại theo các quyết định đã có. |
+| 26 | Chi tiết – Quyết định | Sửa, xóa quyết định | PUT, DELETE /api/ipm/decisions/{did} | **Thiếu** | |
+| 27 | Chi tiết – Hồ sơ pháp lý | Danh sách thủ tục chia theo giai đoạn (xong/tổng mỗi giai đoạn): tên + căn cứ, trạng thái + "Quá hạn", số/ngày văn bản + cơ quan ban hành, hạn, số tệp | GET /api/ipm/projects/{id}/legal | **Một phần** (thiếu cơ quan ban hành, số tệp, tỷ lệ từng giai đoạn) | Trường: `phase`, `name`, `basis`, `status`, `status_name`, `overdue`, `doc_no`, `doc_date`, `issuer`, `due_date`, `note`, `file_count`. Trạng thái `na` không tính vào mẫu số. |
+| 28 | Chi tiết – Hồ sơ pháp lý | Thêm thủ tục, hồ sơ pháp lý | POST /api/ipm/projects/{id}/legal | **Thiếu** | `perms.manage`. Bắt buộc `phase`, `name`. |
+| 29 | Chi tiết – Hồ sơ pháp lý | Cập nhật thủ tục: trạng thái, số/ngày văn bản, cơ quan ban hành, hạn, ghi chú | PUT /api/ipm/legal/{lid} | **Một phần** (chỉ đổi được trạng thái) | |
+| 30 | Chi tiết – Hồ sơ pháp lý | Xóa thủ tục | DELETE /api/ipm/legal/{lid} | **Thiếu** | |
+| 31 | Chi tiết – Hồ sơ pháp lý | Nạp danh mục thủ tục mẫu, chọn một giai đoạn hoặc tất cả | POST /api/ipm/projects/{id}/legal/template (thân `{phase}` hoặc `{phase:null}`) | **Một phần** (luôn nạp tất cả) | Trả `{added}`; thủ tục trùng tên được bỏ qua. |
+| 32 | Chi tiết – Hồ sơ pháp lý | Mở hộp tệp của từng thủ tục (nút hiện số tệp) | /api/files với entity `ipm_legal` — Node (proxy) | **Thiếu** | Tải lên khi `perms.manage`. |
+| 33 | Chi tiết – Gói thầu | Danh sách gói thầu của dự án + thêm gói thầu gắn sẵn dự án | GET /api/ipm/packages?project_id= · POST /api/ipm/packages | **Có** | Nút thêm khi `perms.procure`. |
+| 34 | Chi tiết – Hợp đồng | Danh sách hợp đồng của dự án + thêm hợp đồng gắn sẵn dự án | GET /api/ipm/contracts?project_id= · POST /api/ipm/contracts | **Có** | |
+| 35 | Chi tiết – Vốn và giải ngân | Chọn năm; 4 ô (kế hoạch, đã giải ngân, tỷ lệ so chỉ tiêu, còn lại); biểu đồ giải ngân theo tháng + bảng số liệu tháng của riêng dự án | GET /api/ipm/capital/summary?year=&project_id= | **Một phần** (chỉ 4 số của năm hiện tại ở thẻ Tổng quan; không chọn năm, không biểu đồ) | Cả thẻ chỉ dành cho `perms.finance`. |
+| 36 | Chi tiết – Vốn và giải ngân | Bảng kế hoạch vốn các năm của dự án; thêm, sửa, xóa | GET /api/ipm/capital/plans?project_id= · POST · PUT, DELETE /api/ipm/capital/plans/{kid} | **Một phần** (xem + thêm; không sửa, xóa tại đây) | |
+| 37 | Chi tiết – Vốn và giải ngân | Bảng các lần giải ngân của dự án; ghi nhận, sửa, xóa | GET /api/ipm/disbursements?project_id= · POST · PUT, DELETE /api/ipm/disbursements/{did} | **Một phần** (xem + ghi nhận) | |
+| 38 | Chi tiết – Tiến độ | Bảng mốc: tên + loại, ngày kế hoạch, ngày thực tế, % khối lượng hạng mục, tình trạng (đúng hạn / hoàn thành trễ N ngày / quá hạn N ngày / chưa đến hạn) | GET /api/ipm/projects/{id}/progress | **Một phần** (không hiện % mốc; không phân biệt "hoàn thành trễ" với "đang quá hạn") | `milestones[]`: `late`, `delay_days`, `actual_date`, `percent`, `kind_name`. Có `actual_date` + `late` = hoàn thành trễ; không `actual_date` + `late` = quá hạn. |
+| 39 | Chi tiết – Tiến độ | Thêm mốc tiến độ | POST /api/ipm/projects/{id}/milestones | **Một phần** (thiếu ô % khối lượng `percent`) | `perms.manage`. |
+| 40 | Chi tiết – Tiến độ | Sửa mốc (nhập ngày thực tế để đánh dấu đạt), xóa mốc | PUT, DELETE /api/ipm/milestones/{mid} | **Thiếu** | Đổi ngày kế hoạch → máy chủ cho nhắc lại. Thiếu chức năng này thì mốc không bao giờ hoàn thành. |
+| 41 | Chi tiết – Tiến độ | Cập nhật % khối lượng hoàn thành toàn dự án (kèm ngày, ghi chú) | POST /api/ipm/projects/{id}/progress | **Có** | Ngày không được sau hôm nay (dùng `meta.today`). |
+| 42 | Chi tiết – Tiến độ | Nhật ký tiến độ (ai cập nhật bao nhiêu %, ngày nào) | GET …/progress (`log`, tối đa 100 dòng) | **Có** | |
+| 43 | Chi tiết – GPMB | Thanh tiến độ GPMB: đã kiểm đếm, đã niêm yết, đã phê duyệt phương án, đã chi trả, đã bàn giao; diện tích đã bàn giao/tổng; số hồ sơ vướng mắc; nút mở phân hệ GPMB lọc theo dự án | GET /api/ipm/projects/{id} (`gpmb`) | **Một phần** (5 con số; thiếu kiểm đếm, niêm yết, diện tích, nút sang GPMB) | `gpmb`: `total`, `counted`, `listed`, `approved`, `paid`, `handed`, `blocked`, `area_total`, `area_handed`. Chỉ là số tổng hợp, không có thông tin người dân. |
+| 44 | Gói thầu | Danh sách toàn bộ gói thầu: dự án, tên + lĩnh vực + QĐ KHLCNT, giá gói thầu, hình thức/phương thức (+ "qua mạng"), thời gian tổ chức, loại HĐ + thời gian thực hiện, nguồn vốn, trạng thái + nhà thầu trúng + QĐ kết quả + giá trúng | GET /api/ipm/packages | **Có** (bảng gọn 4 cột, phần còn lại ở ngăn chi tiết) | Giá chỉ khi `perms.values`. `/ui` có thêm chi tiết: GET /api/ipm/packages/{gid} (kèm `contract_count`). |
+| 45 | Gói thầu | Tìm theo tên gói, số QĐ, mã dự án | …?q= | **Có** | |
+| 46 | Gói thầu | Lọc theo dự án, theo lĩnh vực | …?project_id= · ?field= | **Thiếu** | Lĩnh vực: `meta.catalogs.package_fields`. |
+| 47 | Gói thầu | Lọc theo trạng thái | …?status= | **Có** | |
+| 48 | Gói thầu | Thêm gói thầu vào kế hoạch lựa chọn nhà thầu | POST /api/ipm/packages | **Có** | `perms.procure`. Bắt buộc `project_id`, `name`. |
+| 49 | Gói thầu | Sửa gói thầu | PUT /api/ipm/packages/{gid} | **Có** | Đã có hợp đồng thì không đổi được sang dự án khác (400). |
+| 50 | Gói thầu | Ghi kết quả lựa chọn nhà thầu: nhà thầu trúng, giá trúng, số và ngày QĐ | PUT /api/ipm/packages/{gid}/result | **Có** | Lưu xong gói chuyển "Đã có kết quả". Danh mục nhà thầu trống → nhắc thêm nhà thầu trước. |
+| 51 | Gói thầu | Xóa gói thầu | DELETE /api/ipm/packages/{gid} | **Có** | Đã có hợp đồng → 400. |
+| 52 | Hợp đồng | Danh sách hợp đồng: số + ngày ký, dự án, nhà thầu + gói thầu, giá trị hiện hành, % đã giải ngân, thời gian thực hiện (tính cả gia hạn), trạng thái + "Đang bảo hành" | GET /api/ipm/contracts | **Có** | Giá trị khi `perms.values`; % giải ngân khi `perms.finance`. `amended_end`, `warranty_active`. |
+| 53 | Hợp đồng | Tìm theo số, tên hợp đồng, nhà thầu, mã dự án | …?q= | **Có** | |
+| 54 | Hợp đồng | Lọc theo dự án | …?project_id= (còn `contractor_id`, `package_id`) | **Thiếu** | |
+| 55 | Hợp đồng | Lọc theo trạng thái | …?status= | **Có** | |
+| 56 | Hợp đồng | Ô đánh dấu "Đang bảo hành" | …?warranty=1 | **Thiếu** | |
+| 57 | Hợp đồng | Thêm hợp đồng (danh sách gói thầu tự thu hẹp theo dự án đã chọn), xong mở chi tiết | POST /api/ipm/contracts | **Có** | `perms.procure`. Bắt buộc dự án, nhà thầu, số, ngày ký. Trùng số trong cùng dự án → 409. Gắn gói thầu thì gói tự chuyển "Đã có kết quả". |
+| 58 | Chi tiết hợp đồng | Thông tin hợp đồng kèm liên kết sang dự án, nhà thầu, gói thầu; thời hạn sau điều chỉnh | GET /api/ipm/contracts/{cid} | **Có** | |
+| 59 | Chi tiết hợp đồng | Khối giá trị và thanh toán: giá trị ký, giá trị hiện hành, tạm ứng, đã thu hồi tạm ứng, dư tạm ứng, thanh toán khối lượng, tổng đã giải ngân, còn lại, giá trị quyết toán + thanh % | cùng tuyến | **Có** (thiếu ô "Đã thu hồi tạm ứng" `recovered`) | Ẩn cả khối khi `values_hidden`; các ô tạm ứng/thanh toán chỉ khi có khóa (`perms.finance`). Tô cảnh báo khi dư tạm ứng > 0. |
+| 60 | Chi tiết hợp đồng | Sửa hợp đồng | PUT /api/ipm/contracts/{cid} | **Có** | Đã có giải ngân thì không chuyển dự án (400). |
+| 61 | Chi tiết hợp đồng | Xóa hợp đồng | DELETE /api/ipm/contracts/{cid} | **Có** | Đã có tạm ứng, thanh toán → 400. |
+| 62 | Chi tiết hợp đồng | Xem danh sách phụ lục điều chỉnh | GET /api/ipm/contracts/{cid} (`amendments`) | **Có** | `value_change` là `null` khi không có `values`. |
+| 63 | Chi tiết hợp đồng | Thêm, sửa, xóa phụ lục (số, ngày ký, nội dung, giá trị tăng/giảm, thời hạn mới) | POST /api/ipm/contracts/{cid}/amendments · PUT, DELETE /api/ipm/amendments/{aid} | **Thiếu** | `perms.procure`. Giá trị hiện hành và thời hạn tự tính lại. |
+| 64 | Chi tiết hợp đồng | Xem bảo lãnh: loại, ngân hàng + số thư, giá trị, hiệu lực, tình trạng (còn N ngày / đã hết / đã giải tỏa) | cùng tuyến (`guarantees`) | **Có** | Mảng chỉ có khi `perms.finance`. Ngưỡng tô màu nên lấy từ `meta.options.guarantee_remind_days` (`/ui` đang đặt cứng 30 ngày). |
+| 65 | Chi tiết hợp đồng | Thêm bảo lãnh | POST /api/ipm/contracts/{cid}/guarantees | **Có** | Chỉ `ipm.finance`. Ngày hết hiệu lực phải sau ngày phát hành. |
+| 66 | Chi tiết hợp đồng | Sửa, xóa bảo lãnh | PUT, DELETE /api/ipm/guarantees/{bid} | **Thiếu** | Đổi ngày hết hạn → máy chủ nhắc lại từ đầu. |
+| 67 | Chi tiết hợp đồng | Ghi nhận bảo lãnh đã giải tỏa, hoàn trả (hỏi lại trước) | PUT /api/ipm/guarantees/{bid} thân `{status:"released"}` | **Có** | Sau đó hệ thống ngừng nhắc hạn. |
+| 68 | Chi tiết hợp đồng | Ghi nhận tạm ứng / thanh toán ngay từ hợp đồng (gắn sẵn dự án, hợp đồng) | POST /api/ipm/disbursements | **Có** | Bản cũ tự chọn loại: chưa có lần nào → Tạm ứng, đã có → Thanh toán. |
+| 69 | Chi tiết hợp đồng | Sửa, xóa từng lần tạm ứng/thanh toán trong hợp đồng | PUT, DELETE /api/ipm/disbursements/{did} | **Thiếu** | |
+| 70 | Chi tiết hợp đồng | Biểu mẫu "Nghiệm thu, bảo hành, quyết toán": trạng thái, ngày + số biên bản + ghi chú nghiệm thu, số tháng + ngày hết hạn + ghi chú bảo hành, giá trị quyết toán | PUT /api/ipm/contracts/{cid} | **Một phần** (gộp vào biểu mẫu Sửa; thiếu `acceptance_note`, `warranty_note` cả khi nhập lẫn khi xem) | Bỏ trống `warranty_end` → máy chủ tự tính từ ngày nghiệm thu + số tháng (đừng gửi `null`). |
+| 71 | Chi tiết hợp đồng | Xem các đánh giá nhà thầu gắn với hợp đồng | GET /api/ipm/contracts/{cid} (`reviews`) | **Có** (thiếu điểm `score`) | |
+| 72 | Chi tiết hợp đồng | Thêm đánh giá nhà thầu ngay từ hợp đồng | POST /api/ipm/contractors/{kid}/reviews (kèm `contract_id`) | **Thiếu** | Khi `perms.procure` và hợp đồng có nhà thầu. |
+| 73 | Chi tiết hợp đồng | Tệp hợp đồng (bản scan hợp đồng, phụ lục) | /api/files với entity `ipm_contract` — Node (proxy) | **Thiếu** | Chỉ dựng khối này khi `perms.values`; người chỉ có `ipm.view` và quản trị `*` đều bị 403. |
+| 74 | Nhà thầu | Danh sách: tên + địa chỉ, mã số thuế, người đại diện + chức vụ, điện thoại + thư điện tử, số hợp đồng, đánh giá gần nhất | GET /api/ipm/contractors | **Có** (cột gọn hơn; có thêm số lượt đánh giá `review_count`) | Không trường nào bị che — xem mục "Quy tắc quyền". |
+| 75 | Nhà thầu | Tìm theo tên, mã số thuế, người đại diện | …?q= | **Có** | |
+| 76 | Nhà thầu | Thêm nhà thầu | POST /api/ipm/contractors | **Có** | `perms.procure`. Mã số thuế 9–20 ký tự số/gạch nối; trùng → 409. |
+| 77 | Nhà thầu | Sửa nhà thầu | PUT /api/ipm/contractors/{kid} | **Có** | |
+| 78 | Nhà thầu | Xóa nhà thầu | DELETE /api/ipm/contractors/{kid} | **Có** | Đã có hợp đồng hoặc trúng thầu → 400. |
+| 79 | Chi tiết nhà thầu | Thông tin; hợp đồng đã ký; gói thầu đã trúng (QĐ kết quả, giá trúng); bảng đánh giá (ngày, kết quả, điểm, hợp đồng – dự án, nội dung, người đánh giá) | GET /api/ipm/contractors/{kid} | **Có** (đánh giá thiếu điểm và mã dự án) | `award_price` là `null` khi không có `values`. |
+| 80 | Chi tiết nhà thầu | Thêm đánh giá thực hiện: hợp đồng, ngày, kết quả (Tốt/Đạt/Không đạt), điểm 0–100, nội dung | POST /api/ipm/contractors/{kid}/reviews | **Thiếu** | `perms.procure`. Hợp đồng phải thuộc đúng nhà thầu (400). |
+| 81 | Chi tiết nhà thầu | Xóa một đánh giá | DELETE /api/ipm/reviews/{vid} | **Thiếu** | Không có tuyến sửa đánh giá. |
+| 82 | Vốn và giải ngân | Chặn cả màn khi không có quyền tài chính dự án | — (`perms.finance`) | **Có** | Quản trị hệ thống không mặc nhiên có quyền này. |
+| 83 | Vốn – Tổng hợp | Ô số: tổng kế hoạch vốn năm, đã giải ngân, tỷ lệ + chỉ tiêu đến tháng tham chiếu, số dòng dự án–nguồn chậm giải ngân | GET /api/ipm/capital/summary?year= | **Có** (thay ô "số dòng chậm" bằng ô chỉ tiêu) | `total`: `plan`, `disbursed`, `rate`, `late`, `target`, `month`. Năm sau năm hiện tại không có chỉ tiêu. |
+| 84 | Vốn – Tổng hợp | Biểu đồ giải ngân theo tháng: cột % giải ngân trong tháng, đường tỷ lệ lũy kế (vẽ đến tháng tham chiếu), đường chỉ tiêu lũy kế; kèm bảng số liệu 12 tháng thu gọn | cùng tuyến (`chart`) | **Thiếu** | `chart`: `plan`, `months[]` (`m`, `amount`, `cum`, `rate`, `target`), `ref_month`, `late`, `target`. Chưa có kế hoạch vốn → dòng chữ thay biểu đồ. |
+| 85 | Vốn – Tổng hợp | Bảng theo nguồn vốn: giao đầu năm, điều chỉnh, bổ sung, tổng kế hoạch, đã giải ngân, tỷ lệ + cảnh báo | cùng tuyến (`sources`) | **Một phần** (chỉ tổng kế hoạch/đã giải ngân/tỷ lệ; không tách giao đầu năm, điều chỉnh, bổ sung) | |
+| 86 | Vốn – Tổng hợp | Bảng theo dự án × nguồn vốn, bấm mở dự án | cùng tuyến (`rows`) | **Có** | |
+| 87 | Vốn và giải ngân | Chọn năm kế hoạch | …?year= | **Có** (5 năm; bản cũ 10 năm) | |
+| 88 | Vốn và giải ngân | Lọc theo dự án, theo nguồn vốn (áp cho tổng hợp, kế hoạch vốn, giải ngân) | …?project_id= · ?source= | **Thiếu** | |
+| 89 | Vốn – Kế hoạch vốn | Bảng kế hoạch vốn năm + dòng tổng theo bộ lọc | GET /api/ipm/capital/plans?year= | **Có** (thiếu dòng tổng) | |
+| 90 | Vốn – Kế hoạch vốn | Thêm kế hoạch vốn (dự án, năm, nguồn, loại, số vốn, QĐ giao vốn) | POST /api/ipm/capital/plans | **Có** | Chỉ loại "Điều chỉnh" được nhập số âm. |
+| 91 | Vốn – Kế hoạch vốn | Sửa kế hoạch vốn | PUT /api/ipm/capital/plans/{kid} | **Thiếu** | |
+| 92 | Vốn – Kế hoạch vốn | Xóa kế hoạch vốn | DELETE /api/ipm/capital/plans/{kid} | **Có** | |
+| 93 | Vốn – Giải ngân | Bảng các lần giải ngân thuộc kế hoạch năm + số lần và tổng tiền | GET /api/ipm/disbursements?year= | **Có** (có thêm lọc loại `kind`; thiếu dòng tổng) | Lọc theo `plan_year`, không phải năm của ngày chi. |
+| 94 | Vốn – Giải ngân | Ghi nhận giải ngân (ô "Thu hồi tạm ứng" chỉ hiện với loại Thanh toán; danh sách hợp đồng thu hẹp theo dự án) | POST /api/ipm/disbursements | **Có** | Tạm ứng/thanh toán bắt buộc gắn hợp đồng. Vượt giá trị hợp đồng hoặc thu hồi quá số dư tạm ứng → 400 kèm số còn lại. Bỏ trống `plan_year` → theo năm ngày chi. |
+| 95 | Vốn – Giải ngân | Sửa một lần giải ngân | PUT /api/ipm/disbursements/{did} | **Thiếu** | |
+| 96 | Vốn – Giải ngân | Xóa một lần giải ngân | DELETE /api/ipm/disbursements/{did} | **Có** | Tạm ứng đã bị thu hồi một phần → 400. |
+| 97 | Vốn – Bảo lãnh | Danh sách bảo lãnh sắp hết hạn trong N ngày (7/15/30/60/90/180/365), kèm dòng nhắc "hệ thống tự nhắc 07:40 khi còn … ngày" | GET /api/ipm/guarantees?days= | **Một phần** (gọi `?all=1`, liệt kê mọi bảo lãnh đang hiệu lực, không chọn số ngày) | Trường: `expiry_date`, `days_left`, `kind_name`, `contract_id`, `contract_number`, `contractor_name`, `project_code`, `bank`, `value`. |
+| 98 | Vốn – Bảo lãnh | Nút "Gửi nhắc hạn ngay" | POST /api/ipm/reminders/run | **Thiếu** | Cần `finance` hoặc `manage`. Trả `{guarantees, milestones}` = số thông báo đã gửi. |
+| 99 | Báo cáo | Báo cáo tổng hợp danh mục dự án xem trên màn hình; lọc giai đoạn, nhóm, trạng thái | GET /api/ipm/reports/catalog?phase=&status=&group=&unit= | **Thiếu** | Trả `columns[]` (`key`, `label`, `type`) + `rows[]` → dựng bảng theo `columns`, đừng đặt cứng cột (cột tổng mức chỉ xuất hiện khi `perms.values`). |
+| 100 | Báo cáo | Báo cáo tình hình giải ngân theo nguồn vốn: chọn năm, "đến hết tháng"; bảng theo nguồn có dòng tổng cộng + bảng chi tiết dự án | GET /api/ipm/reports/disbursement?year=&month=&unit= | **Thiếu** | Chỉ `perms.finance` (không có thì ẩn loại báo cáo này). JSON trả số **đồng** ở `sources`, `total`, `detail` → tự chia đơn vị khi hiển thị. Trả `target` của tháng. |
+| 101 | Báo cáo | Báo cáo giám sát, đánh giá đầu tư: chọn năm, kỳ (6 tháng đầu năm / cả năm), trạng thái | GET /api/ipm/reports/monitoring?year=&period=H1 hoặc Y&status=&unit= | **Thiếu** | Cột theo cấu hình và theo quyền: cột tài chính chỉ khi `finance`, cột tổng mức chỉ khi `values`. Trả `from`, `to`, `period_key`, `can_edit_notes`. Không truyền `status` → loại dự án "Dừng thực hiện". |
+| 102 | Báo cáo | Đổi đơn vị tính: triệu đồng (mặc định bản cũ) / đồng | tham số `unit=1000000`; bỏ tham số = đồng | **Thiếu** | |
+| 103 | Báo cáo | Xuất Excel đúng theo bộ lọc đang xem | GET /api/ipm/reports/{catalog,disbursement,monitoring}?…&format=xlsx | **Một phần** (tải được 3 tệp nhưng chỉ truyền `year`; không truyền giai đoạn, nhóm, trạng thái, tháng, kỳ, đơn vị) | Tải bằng liên kết trực tiếp (cookie phiên). Mỗi lần xuất được ghi nhật ký. |
+| 104 | Báo cáo | In báo cáo: tên cơ quan chủ quản + tên Ban, ngày lập, tiêu đề, kỳ, đơn vị tính, hai ô chữ ký (người lập biểu, thủ trưởng đơn vị) | — (in từ trình duyệt) | **Thiếu** | Ẩn thanh điều hướng, bộ lọc, nút khi in. |
+| 105 | Báo cáo | Nhập "khó khăn, vướng mắc" và "đề xuất, kiến nghị" cho từng dự án theo kỳ | PUT /api/ipm/reports/notes thân `{project_id, period_key, issues, proposals}` | **Thiếu** | Nút chỉ hiện khi `can_edit_notes` (= `manage`). `period_key` dạng `2026-H1` hoặc `2026-Y`, lấy từ phản hồi báo cáo. |
+| 106 | Cấu hình | Xem cấu hình: tham số nhắc hạn, chỉ tiêu giải ngân 12 tháng, cột báo cáo giám sát, 10 danh mục kèm căn cứ pháp lý và nhãn "Mặc định / Đã tùy chỉnh" | GET /api/ipm/settings | **Thiếu** | Trả `catalogs[]` (`key`, `label`, `basis`, `phased`, `items`, `customized`), `options`, `options_basis`, `monitor` (`all`, `selected`, `labels`), `can_edit`. Ai có `perms.view` đều xem được; nút sửa theo `can_edit`. |
+| 107 | Cấu hình | Sửa tham số: số ngày nhắc bảo lãnh (1–5 mốc), số ngày nhắc mốc tiến độ (0 = tắt), biên độ cảnh báo chậm giải ngân | PUT /api/ipm/settings/options | **Thiếu** | Gửi mảng số cho `guarantee_remind_days`. |
+| 108 | Cấu hình | Sửa chỉ tiêu giải ngân lũy kế 12 tháng | PUT /api/ipm/settings/options thân `{disburse_targets:[12 số]}` | **Thiếu** | Tháng sau không được thấp hơn tháng trước (400). |
+| 109 | Cấu hình | Chọn cột hiển thị và đổi tên cột của báo cáo giám sát | PUT /api/ipm/settings/monitor-columns thân `{keys, labels}` | **Thiếu** | Giữ thứ tự cột theo `monitor.all`; cột có `finance:true` gắn nhãn "Tài chính". |
+| 110 | Cấu hình | Sửa một danh mục: thêm, xóa, đổi thứ tự dòng (mã, tên, ghi chú; danh mục thủ tục pháp lý có thêm giai đoạn) | PUT /api/ipm/settings/catalogs/{key} thân `{items}` | **Thiếu** | Tối đa 300 dòng; mã không trùng; lưu xong phải tải lại `meta`. |
+| 111 | Cấu hình | Khôi phục danh mục về mặc định (hỏi lại trước) | DELETE /api/ipm/settings/catalogs/{key} | **Thiếu** | |
+
+## 3. Màn hình và bố cục nên có
+
+1. **Khung phân hệ** — thanh thẻ: Dự án · Gói thầu · Hợp đồng · Nhà thầu · Vốn và giải ngân (chỉ khi `perms.finance`) · Báo cáo · Cấu hình. Mỗi thẻ và mỗi bản ghi có đường dẫn riêng; bộ lọc nằm trên chuỗi truy vấn. Khi không có `perms.values`, một dòng nhắc "đang xem không kèm số tiền".
+2. **Danh mục dự án** — hàng ô thống kê (theo bộ lọc) → thanh lọc (tìm, giai đoạn, trạng thái mặc định "đang triển khai + tạm dừng", nhóm, nguồn vốn, năm giải ngân, "Tôi phụ trách") → bảng → nút "Thêm dự án".
+3. **Chi tiết dự án** (trang riêng hoặc ngăn kéo rộng, có đường dẫn) với các thẻ con:
+   - *Thông tin chung*: lưới thông tin · khối tổng mức + cơ cấu chi phí có thanh tỷ trọng · khối tóm tắt bấm được · tài liệu dự án · bình luận.
+   - *Quyết định*: bảng + thêm/sửa/xóa.
+   - *Hồ sơ pháp lý*: nhóm theo giai đoạn, mỗi dòng đổi trạng thái nhanh + nút tệp + sửa/xóa; nút "Nạp thủ tục mẫu" có chọn giai đoạn; nút "Thêm thủ tục".
+   - *Gói thầu*, *Hợp đồng*: danh sách của dự án + nút thêm gắn sẵn dự án.
+   - *Vốn và giải ngân* (`finance`): chọn năm · 4 ô số · biểu đồ tháng · bảng kế hoạch vốn · bảng giải ngân, đều có thêm/sửa/xóa.
+   - *Tiến độ*: bảng mốc (thêm/sửa/xóa) · khối % khối lượng + nút cập nhật · nhật ký.
+   - *GPMB* (khi có khóa `gpmb`): các thanh tiến độ + diện tích + liên kết sang phân hệ GPMB.
+   - Chân trang: Sửa · Chuyển giai đoạn · Cập nhật tiến độ · Xóa (theo `perms.manage`).
+4. **Danh sách gói thầu** — lọc (tìm, dự án, lĩnh vực, trạng thái) → bảng → ngăn chi tiết gói thầu (kế hoạch lựa chọn nhà thầu + kết quả) với Sửa · Ghi kết quả · Xóa.
+5. **Danh sách hợp đồng** — lọc (tìm, dự án, trạng thái, "Đang bảo hành") → bảng.
+6. **Chi tiết hợp đồng** — cột chính: thông tin · giá trị và thanh toán · phụ lục (thêm/sửa/xóa) · bảo lãnh (thêm/sửa/giải tỏa/xóa) · tạm ứng–thanh toán (ghi nhận/sửa/xóa); cột phụ: nghiệm thu–bảo hành–quyết toán (biểu mẫu riêng) · đánh giá nhà thầu · tệp hợp đồng.
+7. **Danh sách nhà thầu** → **Chi tiết nhà thầu**: thông tin · hợp đồng đã ký · gói thầu đã trúng · đánh giá (thêm/xóa).
+8. **Vốn và giải ngân** — 4 thẻ con: Tổng hợp (ô số, biểu đồ tháng, theo nguồn, theo dự án × nguồn) · Kế hoạch vốn · Giải ngân · Bảo lãnh sắp hết hạn (chọn số ngày, "Gửi nhắc hạn ngay"); thanh lọc chung: năm, dự án, nguồn vốn.
+9. **Báo cáo** — chọn 1 trong 3 loại → bộ lọc riêng từng loại + đơn vị tính → vùng báo cáo dựng theo `columns` máy chủ trả → nút Xuất Excel, In; báo cáo giám sát có nút "Vướng mắc, kiến nghị" trên từng dòng.
+10. **Cấu hình** — băng lưu ý "giá trị mặc định cần các phòng xác nhận" · thẻ tham số nhắc hạn · thẻ chỉ tiêu 12 tháng · thẻ cột báo cáo giám sát · lưới thẻ 10 danh mục (hiện tối đa 40 dòng mỗi thẻ) + hộp sửa danh mục dạng bảng.
+11. **Hộp thoại dùng chung** — biểu mẫu 2 cột có nhóm trường, lỗi hiện ngay dưới ô; hộp xác nhận xóa nêu rõ điều kiện không xóa được; hộp tệp đính kèm.
+
+Trạng thái phải có ở mọi màn: đang tải, rỗng (kèm nút thêm nếu có quyền), lỗi mạng (Thử lại), thiếu quyền (403, nêu quyền cần xin), không tìm thấy (404).
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+**Base không có phân hệ tương ứng** (theo `docs/song-song/doi-chieu-base-E-rieng.md`: phân hệ đặc thù của Ban, chuẩn hoàn thiện là đủ tuyến + đúng nghiệp vụ). Không có `docs/lark/ipm*.md`; chỉ có vỏ chung ở `docs/lark/shell-ui-pii-modules.md` §2.5 và `mockups/ipm.html`. Các điểm còn thiếu so với nghiệp vụ, thấy rõ trong mã:
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Lịch nhắc tự động hằng ngày (bảo lãnh, mốc tiến độ) chạy ở máy chủ Rust | Nghiệp vụ (ghi chú đầu `ipm.rs`) | Cao | Hiện lịch 07:40 vẫn do Node chạy; Rust chỉ có chạy tay `POST /api/ipm/reminders/run`. |
+| Tìm kiếm toàn cục, ô tổng hợp trang chủ, bàn giao dự án khi cán bộ nghỉ việc | Nghiệp vụ (hook của Node, tài liệu nhóm E) | Vừa | Chưa có tuyến Rust. |
+| Sửa một đánh giá nhà thầu | Nghiệp vụ | Thấp | Chỉ có thêm và xóa. |
+| Tệp đính kèm cho gói thầu (hồ sơ mời thầu, QĐ phê duyệt kết quả) | Nghiệp vụ | Vừa | Thực thể `ipm_package` đã đăng ký quyền tệp nhưng chưa giao diện nào gắn. |
+| Nhập hàng loạt từ Excel (dự án, hợp đồng, kế hoạch vốn) | Lark (bảng nhập liệu) | Vừa | Không có tuyến nhập. |
+| Xem nhật ký thay đổi ngay trong chi tiết dự án, hợp đồng | Lark (lịch sử bản ghi) | Vừa | Máy chủ có ghi nhật ký cho mọi thao tác nhưng không có tuyến `ipm` để đọc. |
+| Biểu đồ đường thời gian (kiểu Gantt) cho mốc tiến độ và thời hạn hợp đồng | Lark (vỏ §2.5 chỉ nêu thẻ, chưa có thiết kế) | Thấp | Dữ liệu đã đủ ở `…/progress` và hợp đồng; chỉ cần giao diện. |
+| Trình duyệt/ký hồ sơ thanh toán trước khi ghi nhận giải ngân | Nghiệp vụ | Vừa | Giải ngân hiện là ghi nhận thủ công, không gắn phiếu quy trình. |
+| Xuất báo cáo ra Word/PDF theo mẫu biểu cấp trên | Nghiệp vụ | Thấp | Chỉ có Excel và in từ trình duyệt; mẫu biểu chỉ đổi được tên cột. |
+
+Lưu ý: tài liệu nhóm E ghi "xuất .xlsx còn proxy Node", nhưng mã hiện tại đã có `ipm/xlsx.rs` và ba tuyến báo cáo tự trả tệp `.xlsx` — coi mã là đúng.
+
+## 5. Thứ tự làm đề nghị
+
+1. **Khung + đường dẫn:** tách đường dẫn cho từng thẻ và từng bản ghi (dự án kèm thẻ con, hợp đồng, nhà thầu), đưa bộ lọc lên chuỗi truy vấn; ẩn thẻ Vốn khi không có `perms.finance`. Việc này mở khóa liên kết từ thông báo nhắc hạn.
+2. **Danh mục dự án đủ bộ lọc:** trạng thái mặc định "đang triển khai + tạm dừng", nhóm, nguồn vốn, năm, "Tôi phụ trách", cột phụ trách, ô thống kê theo giai đoạn.
+3. **Chi tiết dự án – hoàn thiện ghi:** sửa/xóa quyết định; thêm/sửa đầy đủ/xóa thủ tục pháp lý + nạp mẫu theo giai đoạn; sửa/xóa mốc tiến độ (nhập ngày thực tế, % mốc).
+4. **Chi tiết hợp đồng – hoàn thiện ghi:** phụ lục thêm/sửa/xóa; bảo lãnh sửa/xóa; sửa/xóa lần giải ngân; biểu mẫu nghiệm thu – bảo hành – quyết toán riêng có hai ô ghi chú; thêm đánh giá nhà thầu.
+5. **Vốn và giải ngân:** biểu đồ theo tháng + bảng số liệu; lọc dự án, nguồn vốn; sửa kế hoạch vốn và lần giải ngân; thẻ "Bảo lãnh sắp hết hạn" có chọn số ngày và nút gửi nhắc; thẻ Vốn trong chi tiết dự án có chọn năm + biểu đồ.
+6. **Báo cáo:** màn xem 3 báo cáo dựng theo `columns`, bộ lọc, đơn vị tính, xuất Excel đúng bộ lọc, in có tiêu đề/chữ ký, nhập vướng mắc – kiến nghị.
+7. **Tệp đính kèm và bình luận:** một thành phần dùng chung gọi `/api/files`, `/api/comments` cho `ipm_project`, `ipm_legal`, `ipm_contract`; xử lý 403 đúng quy tắc quyền.
+8. **Cấu hình:** tham số, chỉ tiêu 12 tháng, cột báo cáo giám sát, sửa/khôi phục danh mục.
+9. **Nhà thầu và phần còn lại:** thêm/xóa đánh giá ở chi tiết nhà thầu; lọc gói thầu theo dự án/lĩnh vực, hợp đồng theo dự án/"Đang bảo hành"; liên kết dự án Công việc; thẻ GPMB đầy đủ + liên kết sang phân hệ GPMB.
+10. **Rà quyền lần cuối** bằng 4 loại tài khoản: chỉ `ipm.view`, `ipm.manage`, `ipm.finance`, quản trị `*` — kiểm cột tiền, khối tài chính, nút ghi, tệp hợp đồng đúng theo bảng "Quy tắc quyền". Khi dựng và chụp màn hình dùng `?preview=sample`, không dùng số liệu thật.
+
+
+---
+
+## [DOC] news
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\news.md` - sua 2026-12-24 16:23
+
+# Giao diện `news` — Bảng tin – Tri thức : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/news.js (1199 dòng) · Tệp mới: platform-rust/web/src/views/NewsView.vue (1339 dòng, không có thư mục con) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 100 · `/ui` đã Có: 12 · Một phần: 39 · Thiếu: 49 → mức phủ ≈ 32% (Có = 1, Một phần = 0,5)
+- **Không có bình luận** ở bất kỳ đâu (bài viết, bài tri thức) và **không gửi được câu trả lời** cho câu hỏi — diễn đàn hỏi – đáp chỉ đọc được.
+- **Danh sách chỉ tải trang đầu, lọc trên trình duyệt**: `/ui` gọi `GET /api/news` không tham số (không `tab`, `page`, `q`, `status`…), nên không có 6 thẻ theo loại kèm số chưa đọc, không phân trang, không lọc nháp/chờ duyệt/đã lưu/chưa đọc.
+- **Biểu mẫu đăng bài quá mỏng**: thiếu đối tượng nhận (phòng/cá nhân/vai trò), ghim, "quan trọng – yêu cầu xác nhận đã đọc", tắt bình luận, lưu nháp, hẹn giờ đăng, đính kèm tệp/ảnh, toàn bộ tùy chọn bình chọn và sự kiện.
+- **Nội dung có định dạng bị phá**: trang Đơn vị và bài tri thức lưu HTML, `/ui` hiển thị bằng `stripHtml` và sửa bằng ô văn bản thuần → lưu lại là mất định dạng.
+- Thiếu hẳn: thống kê đã đọc + nhắc người chưa đọc, người đã xem, xét sáng kiến, báo cáo tương tác + xuất Excel, khối bên phải (sự kiện sắp tới, bình chọn chờ bạn, sinh nhật, thành viên mới), thêm tài liệu thư viện, quản lý chuyên mục tri thức.
+- Lỗi thấy ngay: bảng xếp hạng dùng cột `points` nhưng máy chủ trả `score` (cột Điểm trống); bảng chuyên mục có cột `slug`/`status` không tồn tại; tạo kênh không chọn thành viên; khôi phục thùng rác gọi sai tuyến với bài tri thức/tài liệu.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: mọi đường dẫn dưới đây là tuyến Rust thật trong `platform-rust/crates/platform-web/src/news.rs` (+ `news/posts.rs`, `inside.rs`, `extra.rs`, `kb.rs`), trừ chỗ ghi "Node (proxy)".
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung | Thanh phụ 3 khu: Bảng tin / Kho tri thức / Đơn vị, mỗi khu có địa chỉ riêng (`/news`, `/news/kb`, `/news/unit`) | — | **Một phần** — gộp thành 9 thẻ ngang trong một trang, không có địa chỉ riêng cho từng khu/bài | Nên có route con để dán liên kết bài vào tin nhắn, thông báo (thông báo hệ thống trỏ tới `/news/{id}`). |
+| 2 | Danh sách | 6 thẻ theo loại: Bảng tin, Thông báo, Sự kiện, Bình chọn, Hỏi – đáp, Sáng kiến – Góp ý; mỗi thẻ có số chưa đọc | GET /api/news/counts · GET /api/news?tab=feed\|announce\|events\|polls\|qa\|ideas | **Thiếu** — chỉ có ô chọn "loại bài" lọc trên trình duyệt | `counts` trả số theo khóa thẻ + `unconfirmed`. Nút "Đăng" đổi theo thẻ (Đăng bài / Đăng thông báo / Tạo sự kiện / Tạo bình chọn / Đặt câu hỏi / Gửi sáng kiến). |
+| 3 | Danh sách | Thẻ bài viết: hàng nhãn, ảnh bìa, tiêu đề, trích đoạn, tác giả + thời gian tương đối, số thích / bình luận / tệp / người xem; viền trái khi chưa đọc | GET /api/news | **Một phần** — bảng 4 cột (tiêu đề, ngày, thích, trạng thái) | Trường: `type, pinned, important, category_name/color, channel_name, status, review_status, scheduled, publish_at, unread, confirmed_at, saved, topic_name, bounty, cover_file_id, excerpt, like_count, liked, comment_count, file_count, viewer_count, idea_status, resolved, poll{}, event{}`. Ảnh bìa: `/api/files/{cover_file_id}?inline=1`. |
+| 4 | Danh sách | Phân trang 15 bài/trang, hiện tổng số bài | GET /api/news?page=&size= | **Thiếu** — chỉ lấy trang đầu | Trả `{items,total,page,size}`. |
+| 5 | Danh sách | Tìm theo tiêu đề, nội dung (máy chủ) | GET /api/news?q= | **Một phần** — lọc trong số bài đã tải | |
+| 6 | Danh sách | Lọc chuyên mục; lọc loại bài | GET /api/news?category_id=&type= | **Một phần** — lọc trên trình duyệt | Trong kênh, loại bài cho phép: post, announcement, poll, event, question. |
+| 7 | Danh sách | Lọc trạng thái: Đã đăng / Nháp của tôi / Chờ duyệt của tôi / Hẹn giờ đăng / Đã ẩn | GET /api/news?status=draft\|review\|scheduled\|hidden | **Thiếu** | Không có bộ lọc này thì tác giả không tìm lại được bản nháp, bài bị trả lại. |
+| 8 | Danh sách | Ô đánh dấu: Chưa đọc · Quan trọng chưa xác nhận · Bài của tôi · Đã lưu | GET /api/news?unread=1&unconfirmed=1&mine=1&saved=1 | **Thiếu** | `unconfirmed` chỉ hiện ở thẻ Bảng tin/Thông báo. |
+| 9 | Danh sách | Thẻ Hỏi – đáp: lọc chủ đề, đang theo dõi, đã gắn sao, có điểm thưởng, đã/chưa giải đáp | GET /api/news?tab=qa&topic_id=&following=1&starred=1&bounty=1&resolved=0\|1 | **Thiếu** | |
+| 10 | Danh sách | Thẻ Sáng kiến: lọc theo trạng thái xét (Mới / Đang xem xét / Được áp dụng / Không áp dụng) | GET /api/news?tab=ideas&idea_status= | **Thiếu** | |
+| 11 | Danh sách | Dải cảnh báo "Bạn có N thông báo quan trọng chưa xác nhận đã đọc" + nút Xem ngay | GET /api/news/counts (`unconfirmed`) | **Thiếu** | |
+| 12 | Danh sách | Đánh dấu đã đọc hết các bài trong thẻ đang mở | POST /api/news/read-all `{tab}` | **Một phần** — gọi không kèm `tab` | Trả `{count}` để báo "Đã đánh dấu N bài". |
+| 13 | Danh sách | Tóm tắt bình chọn ngay trong thẻ bài (4 lựa chọn đầu + thanh %, số người chọn, hạn, nhãn "Chưa bình chọn") | trong `items[].poll` | **Thiếu** | `poll.show_results, options[].{label,count,pct,mine}, voter_count, voted, open, multi, anonymous, deadline`. |
+| 14 | Danh sách | Tóm tắt sự kiện trong thẻ bài (thời gian, địa điểm, số người tham gia, đăng ký của tôi) | trong `items[].event` | **Thiếu** | `event.{start_at,end_at,location,rsvp_enabled,counts.going,my_rsvp,can_rsvp}`. |
+| 15 | Khối bên phải | "Về đơn vị": liên kết tới các trang Đơn vị, nhãn "Mới cập nhật" (trong 7 ngày) | GET /api/news/pages | **Thiếu** (có thẻ "Trang đơn vị" riêng) | |
+| 16 | Khối bên phải | "Kênh của tôi": Bảng tin chung + từng kênh, số chưa đọc mỗi kênh; nút tạo kênh, nút quản lý kênh | GET /api/news/sidebar (`channels[], can_create_channel`) | **Một phần** — có thẻ "Kênh nội bộ" dạng bảng, không có số chưa đọc | Nút tạo: `can_create_channel`; nút quản lý: quyền `news.manage`. |
+| 17 | Khối bên phải | Sự kiện sắp tới (ô ngày/tháng, giờ, địa điểm, đăng ký của tôi) | GET /api/news/sidebar (`events[]`) | **Thiếu** | |
+| 18 | Khối bên phải | Bình chọn chờ bạn (tiêu đề, hạn) | GET /api/news/sidebar (`polls[]`) | **Thiếu** | |
+| 19 | Khối bên phải | Sinh nhật sắp tới (chỉ ngày/tháng) + ô "Không hiện sinh nhật của tôi" | GET /api/news/sidebar (`birthdays[], birthday_days, prefs`) · PUT /api/news/prefs `{hide_birthday}` | **Thiếu** | Tuyệt đối không hiện năm sinh. |
+| 20 | Khối bên phải | Thành viên mới trong 30 ngày | GET /api/news/sidebar (`new_members[], new_member_count`) | **Thiếu** | |
+| 21 | Soạn bài | Đăng bài: chọn loại, tiêu đề, nội dung | POST /api/news | **Có** | Loại hiện ra theo quyền: câu hỏi/sáng kiến/bình chọn ai cũng đăng được; tin, thông báo, sự kiện cần `news.post` hoặc `news.manage` (máy chủ kiểm lại, 403 thì báo). Trong kênh: thành viên đăng được, thông báo cần quyền đăng hoặc là quản lý kênh. |
+| 22 | Soạn bài | Chọn nơi đăng (Bảng tin chung hoặc kênh mình là thành viên) và chuyên mục; hiện ghi chú "bật duyệt trước khi đăng" | GET /api/news/channels · GET /api/news/categories | **Một phần** — có 2 ô chọn, không lọc `is_member`, không có ghi chú duyệt | `review_required` trên chuyên mục/kênh → bài chuyển trạng thái `review`. |
+| 23 | Soạn bài | Đối tượng nhận: toàn cơ quan, hoặc chọn phòng + cá nhân + vai trò | body `audience, dept_ids[], user_ids[], role_codes[]` · GET /api/news/roles · danh bạ: /api/directory/* Node (proxy) | **Thiếu** | Đăng trong kênh thì ẩn khối này (kênh quyết định người xem). |
+| 24 | Soạn bài | Ghim lên đầu · Quan trọng (yêu cầu xác nhận đã đọc) · Cho phép bình luận | body `pinned, important, allow_comments` | **Thiếu** | Ghim/quan trọng chỉ cho người có `news.post`/`news.manage`; "quan trọng" chỉ áp dụng loại thông báo và tin. |
+| 25 | Soạn bài | Trạng thái Đăng / Lưu nháp / Ẩn bài + hẹn giờ đăng | body `status, publish_at` | **Thiếu** | Phản hồi có `review`, `status`, `scheduled` → báo đúng "Đã gửi duyệt / Đã lưu nháp / Đã hẹn giờ / Đã đăng". |
+| 26 | Soạn bài | Đính kèm tệp, ảnh (ảnh đầu tiên làm ảnh bìa) | tải lên: /api/files Node (proxy) → body `file_ids[]` | **Thiếu** | |
+| 27 | Soạn bài | Bình chọn: danh sách lựa chọn (2–30), chọn nhiều + số tối đa, ẩn danh, cho đổi lựa chọn, cách hiện kết quả (luôn / sau khi chọn / khi kết thúc), hạn | body `poll{options[],multi,max_choices,anonymous,allow_change,results,deadline}` | **Một phần** — chỉ nhập danh sách lựa chọn | Khi đã có phiếu (`poll.voter_count>0`) khóa sửa lựa chọn và cách chọn. |
+| 28 | Soạn bài | Sự kiện: bắt đầu/kết thúc, địa điểm, đơn vị tổ chức, người tổ chức, bật đăng ký tham dự, hạn đăng ký, số người tối đa, nhắc trước (15 phút … 2 ngày) | body `event{start_at,end_at,location,organizer,organizer_user_id,rsvp_enabled,rsvp_deadline,capacity,remind_minutes}` | **Một phần** — chỉ có bắt đầu + địa điểm | |
+| 29 | Soạn bài | Câu hỏi: chọn chủ đề, treo điểm thưởng (theo số dư) | body `qa_topic_id, bounty` · GET /api/news/qa/topics · GET /api/news/points/me (`balance,max_bounty`) | **Một phần** — có chủ đề, thiếu điểm thưởng | |
+| 30 | Soạn bài | Sửa bài (giữ nguyên loại; nạp lại đủ trường) | PUT /api/news/{id} | **Một phần** — chỉ sửa được vài trường; nội dung bị `stripHtml` trước khi nạp | Chỉ hiện khi `perm.edit`. Bài đang chờ duyệt sửa xong vẫn chờ duyệt (`review:true`). |
+| 31 | Chi tiết | Trang chi tiết bài: đường dẫn (Bảng tin › thẻ/kênh), tiêu đề, nhãn, nội dung (tự nhận liên kết, @nhắc tên), khối thông tin bên phải (loại, kênh, chuyên mục, người đăng, đối tượng nhận, trạng thái, thời gian, số bình luận, số người xem) | GET /api/news/{id} | **Một phần** — ngăn kéo: tiêu đề, loại, tác giả, nội dung thô | `dept_names[], user_names[], role_names[], channel{}, view_count, viewer_count, updated_at`. 403/404 (bài trong kênh mình không thuộc): hiện trang "không có quyền xem", đừng rơi về dữ liệu dòng như hiện nay. |
+| 32 | Chi tiết | Ảnh đính kèm hiện dạng lưới (bấm mở to), danh sách tệp tải về, xóa tệp khi có quyền sửa | `files[]` · GET /api/files/{id}?inline=1 · DELETE /api/files/{id} — Node (proxy) | **Thiếu** | |
+| 33 | Chi tiết | Thích / bỏ thích | POST · DELETE /api/news/{id}/like | **Có** | Ẩn khi `perm.like=false` (bài chưa đăng). |
+| 34 | Chi tiết | Xem danh sách người đã thích | GET /api/news/{id}/likes | **Thiếu** | |
+| 35 | Chi tiết | Bài quan trọng: dải nhắc + nút "Xác nhận đã đọc", hiện thời điểm đã xác nhận | POST /api/news/{id}/confirm | **Một phần** — nút hiện với mọi bài, gọi `/read {confirm:true}`, không theo `perm.confirm` | Chỉ hiện khi `perm.confirm && !confirmed_at`. Mở bài tự đánh dấu đã đọc (`POST /api/news/{id}/read` nếu cần). |
+| 36 | Chi tiết | Thống kê đã đọc: 2 thanh tiến độ (đã đọc, đã xác nhận), lọc Tất cả/Đã đọc/Chưa đọc/Đã xác nhận/Chưa xác nhận, bảng người – phòng – thời điểm | GET /api/news/{id}/reads | **Thiếu** | Chỉ khi `perm.stats` và bài đang hiển thị. Chi tiết bài đã kèm `read_stats{total,read,confirmed}` để vẽ khối "Tình hình đọc". |
+| 37 | Chi tiết | Nhắc người chưa đọc / chưa xác nhận | POST /api/news/{id}/remind | **Thiếu** | Trả `{count}`. |
+| 38 | Chi tiết | Danh sách người đã xem (lần đầu, gần nhất, số lần) | GET /api/news/{id}/viewers | **Thiếu** | Chỉ khi `perm.viewers`. |
+| 39 | Chi tiết | Lưu bài để xem lại / bỏ lưu | POST /api/news/{id}/save `{saved}` | **Thiếu** | |
+| 40 | Chi tiết | Bình luận dưới bài (kèm tệp, @nhắc), tắt khi bài không mở bình luận | GET/POST /api/comments?entity=news_post&entity_id= — Node (proxy) | **Thiếu** | Cho gửi khi `perm.comment`. |
+| 41 | Chi tiết | Ghim / bỏ ghim | POST /api/news/{id}/pin `{pinned}` | **Có** | `perm.pin`. |
+| 42 | Chi tiết | Đăng ngay (bài nháp/hẹn giờ) · Ẩn bài đang đăng | POST /api/news/{id}/status `{status}` | **Thiếu** | |
+| 43 | Chi tiết | Sao chép liên kết bài | — | **Thiếu** | Cần route riêng cho từng bài. |
+| 44 | Chi tiết | Xóa bài (vào thùng rác 30 ngày; báo hoàn điểm treo nếu có) | DELETE /api/news/{id} | **Có** | `perm.delete`. |
+| 45 | Chi tiết | Dải trạng thái duyệt: "đang chờ duyệt", "bị trả lại bởi … kèm ý kiến", "đã duyệt bởi …" | trường `status, review_status, review{}, submitted_at, reviewed_by_name, reviewed_at, review_note` | **Thiếu** | Tác giả cần thấy ý kiến trả lại để sửa. |
+| 46 | Chi tiết | Duyệt (ý kiến tùy chọn) / Trả lại (ý kiến bắt buộc) | POST /api/news/{id}/review `{action:approve\|return, note}` | **Có** (duyệt không có ô ý kiến) | `perm.review_post`. |
+| 47 | Bình chọn | Gửi bình chọn / đổi lựa chọn (kiểm số tối đa) | POST /api/news/{id}/poll/vote `{option_ids[]}` | **Có** | `poll.can_vote`; hiện quy tắc (chọn một/nhiều, ẩn danh, được đổi). |
+| 48 | Bình chọn | Rút lại bình chọn | DELETE /api/news/{id}/poll/vote | **Có** (thiếu hỏi xác nhận) | Chỉ khi `voted && allow_change && open`. |
+| 49 | Bình chọn | Đóng bình chọn · Mở lại kèm hạn mới | POST /api/news/{id}/poll/close · POST /api/news/{id}/poll/reopen `{deadline}` | **Một phần** — mở lại không hỏi hạn mới | `poll.can_close`, `poll.can_reopen`; hiện "đã đóng lúc … bởi …". |
+| 50 | Bình chọn | Xem ai chọn từng lựa chọn (khi không ẩn danh) | `poll.options[].voter_ids` | **Thiếu** | |
+| 51 | Bình chọn | Xuất Excel kết quả bình chọn | GET /api/news/{id}/poll/export | **Thiếu** | `perm.export`. |
+| 52 | Sự kiện | Thẻ sự kiện: trạng thái (sắp/đang/đã kết thúc/đã hủy), thời gian, địa điểm, đơn vị + người tổ chức, hạn đăng ký, sức chứa ("Đã đủ"), nhắc trước, lý do hủy | `event{state,organizer,organizer_user_id,rsvp_deadline,capacity,full,remind_minutes,cancelled_at,cancel_reason,going_ids}` | **Một phần** — có bắt đầu, kết thúc, địa điểm, số đăng ký | |
+| 53 | Sự kiện | Đăng ký Tham gia / Có thể / Không tham gia (khóa "Tham gia" khi đủ chỗ) | POST /api/news/{id}/event/rsvp `{status}` | **Có** | `event.can_rsvp`. |
+| 54 | Sự kiện | Danh sách người đăng ký theo 3 nhóm (họ tên, phòng, thời điểm, ghi chú) | GET /api/news/{id}/attendees | **Thiếu** | |
+| 55 | Sự kiện | Hủy sự kiện kèm lý do (gửi tới người đã đăng ký) | POST /api/news/{id}/event/cancel `{reason}` | **Thiếu** | `event.can_cancel`. |
+| 56 | Sự kiện | Xuất Excel người tham dự | GET /api/news/{id}/attendees/export | **Thiếu** | `perm.export`. |
+| 57 | Hỏi – đáp | Danh sách câu trả lời (được chấp nhận và nhiều điểm lên trước), nhãn "Chuyên gia", tệp kèm | GET /api/news/{id}/answers | **Một phần** — có tên, nội dung, điểm | `answers[].{score,my_vote,can_vote,expert,accepted,files[]}`. |
+| 58 | Hỏi – đáp | Viết và gửi câu trả lời | POST /api/comments `{entity:'news_post',entity_id,body}` — Node (proxy) | **Thiếu** | Câu trả lời chính là bình luận của bài loại câu hỏi. |
+| 59 | Hỏi – đáp | Bình chọn câu trả lời: ủng hộ / không ủng hộ / bỏ phiếu | POST /api/news/{id}/answers/{aid}/vote `{value:1\|-1\|0}` | **Một phần** — chỉ có "+1", không theo `can_vote`/`my_vote` | |
+| 60 | Hỏi – đáp | Chấp nhận câu trả lời · bỏ chọn | POST /api/news/{id}/accept `{comment_id \| null}` | **Một phần** — thiếu bỏ chọn, không hiện khối "câu trả lời được chấp nhận" | `perm.accept`; chi tiết bài có `accepted_comment{}`. |
+| 61 | Hỏi – đáp | Đánh dấu đã giải đáp / mở lại câu hỏi | POST /api/news/{id}/resolve `{resolved}` | **Thiếu** | |
+| 62 | Hỏi – đáp | Gắn sao câu hỏi (kèm số sao) · Theo dõi để nhận báo khi có trả lời | POST /api/news/{id}/star · POST /api/news/{id}/follow `{follow}` | **Thiếu** | `perm.star`; trường `starred, star_count, following`. |
+| 63 | Hỏi – đáp | Hiện chủ đề + chuyên gia của chủ đề + điểm thưởng treo / đã trao cho ai | `topic{id,name,expert_ids}, bounty, bounty_awarded_name` | **Thiếu** | |
+| 64 | Hỏi – đáp | "Đánh dấu tri thức": đúc kết câu hỏi thành bài tri thức nháp rồi mở bài đó | POST /api/news/{id}/to-kb | **Một phần** — tạo được nhưng không mở bài, không hiện liên kết khi đã có `kb_article` | `perm.to_kb`. |
+| 65 | Sáng kiến | Tiến trình xét 3 bước + người xét, kết luận, ngày áp dụng, hiệu quả, lịch sử xét | `idea_status, idea_note, idea_effect, applied_at, idea_decided_by_name, idea_history[]` | **Thiếu** | |
+| 66 | Sáng kiến | Xét sáng kiến: đổi trạng thái, ngày áp dụng, ý kiến, hiệu quả | POST /api/news/{id}/idea-status `{status,applied_at,note,effect}` | **Thiếu** | `perm.review` (người quản lý Bảng tin hoặc lãnh đạo). |
+| 67 | Kênh | Trang kênh: tên, mô tả, dải ảnh đại diện thành viên, bảng tin riêng của kênh, nút "Đăng trong kênh" | GET /api/news/channels/{cid} · GET /api/news?channel_id= | **Một phần** — ngăn kéo 3 dòng + lọc `channel_id` trên trình duyệt (bài kênh có thể không nằm trong dữ liệu đã tải — cần kiểm) | Không phải thành viên: máy chủ trả lỗi → hiện trang khóa kèm thông điệp. |
+| 68 | Kênh | Tạo/sửa kênh: tên, mô tả, **thành viên**, người quản lý kênh, bật duyệt bài, người duyệt | POST /api/news/channels · PUT /api/news/channels/{cid} (`member_ids, owner_ids, review_required, reviewer_ids`) | **Một phần** — chỉ tên + mô tả (kênh tạo ra không có thành viên nào ngoài người tạo) | Nút sửa theo `can_manage`. |
+| 69 | Kênh | Bảng quản lý mọi kênh (thành viên, vai trò của tôi, xem/sửa/xóa) | GET /api/news/channels | **Có** | Cột: `member_count, is_member, my_role, can_manage`. Nhãn "Công khai" hiện nay sai — không là thành viên thì ghi "Không là thành viên". |
+| 70 | Kênh | Xóa kênh (có hỏi xác nhận) | DELETE /api/news/channels/{cid} | **Một phần** — xóa ngay không hỏi | |
+| 71 | Kênh | Rời kênh | POST /api/news/channels/{cid}/leave | **Có** | Ẩn với chủ kênh (`owner_id` = mình). |
+| 72 | Duyệt bài | Hàng chờ duyệt: bảng bài – nơi đăng – tác giả – gửi lúc – hẹn đăng; Duyệt/Trả lại ngay trên dòng; nút "Chờ duyệt N" ở đầu trang | GET /api/news/review/queue · GET /api/news/review/count | **Một phần** — có thẻ + bộ đếm, phải mở từng bài mới duyệt được | |
+| 73 | Thùng rác | Danh sách đã xóa (bài viết, bài tri thức, tài liệu thư viện): loại, tác giả, người xóa, còn bao nhiêu ngày | GET /api/news/trash (`items[].{kind,id,title,type_name,days_left}, trash_days`) | **Một phần** — hiện như danh sách bài, không có loại/ngày còn lại | |
+| 74 | Thùng rác | Khôi phục | POST /api/news/trash/{kind}/{id}/restore | **Một phần** — gọi `/api/news/{id}/restore` (chỉ đúng với bài viết) | Dùng `kind` của từng dòng. |
+| 75 | Thùng rác | Xóa vĩnh viễn (hỏi xác nhận) | DELETE /api/news/trash/{kind}/{id} | **Thiếu** | |
+| 76 | Chuyên mục | Quản lý chuyên mục: tên, mô tả, màu, thứ tự, bật duyệt trước khi đăng, người duyệt; cột số bài; xóa | GET/POST /api/news/categories · PUT/DELETE /api/news/categories/{cid} | **Một phần** — chỉ tên; bảng có cột `slug`/`status` không tồn tại | Trường thật: `name, description, color, sort_order, review_required, reviewer_ids[], post_count`. Chỉ `news.manage`. |
+| 77 | Chủ đề hỏi – đáp | Danh sách chủ đề: mô tả, chuyên gia, số câu hỏi; bấm tên để lọc câu hỏi; Theo dõi/bỏ theo dõi | GET /api/news/qa/topics · POST /api/news/qa/topics/{tid}/follow `{follow}` | **Một phần** — thiếu chuyên gia, không lọc theo chủ đề | |
+| 78 | Chủ đề hỏi – đáp | Thêm/sửa/xóa chủ đề (tên, mô tả, chuyên gia trả lời, thứ tự) | POST /api/news/qa/topics · PUT/DELETE /api/news/qa/topics/{tid} | **Một phần** — thiếu chuyên gia, thứ tự, xóa | Quyền `news.manage` hoặc `news.kb`. |
+| 79 | Điểm thưởng | "Điểm thưởng của tôi": số dư + bảng biến động (treo, nhận, thu lại, hoàn) | GET /api/news/points/me (`balance, initial, max_bounty, items[]`) | **Một phần** — chỉ hiện số dư | |
+| 80 | Xếp hạng | Bảng xếp hạng đóng góp theo tháng/năm, chọn kỳ cụ thể; cột hạng, trả lời được chấp nhận, bình chọn nhận, bài tri thức, điểm thưởng, tổng điểm; chú thích công thức | GET /api/news/leaderboard?period=month\|year&month=&year= (`items[].{rank,user_id,full_name,accepted,votes,kb,bounty,score}, weights, key`) | **Một phần** — cột Điểm đọc `points` (máy chủ trả `score`) nên trống; không chọn được tháng/năm | |
+| 81 | Báo cáo | Báo cáo tương tác: lọc từ ngày – đến ngày, chuyên mục, loại; 4 chỉ số; biểu đồ theo ngày/tháng; bài nổi bật; bảng theo chuyên mục; bảng theo bài (phân trang) | GET /api/news/report?from=&to=&category_id=&type=&page= (`totals, byTime, group, featured, byCategory, rows, total`) | **Thiếu** | Quyền `news.report` hoặc `news.manage`; không tính bài trong kênh riêng. |
+| 82 | Báo cáo | Xuất Excel báo cáo | GET /api/news/report/export?… | **Thiếu** | |
+| 83 | Đơn vị | Xem 4 trang: Thư của lãnh đạo, Giá trị cốt lõi, Nguyên tắc làm việc, Giới thiệu đơn vị (nội dung có định dạng) | GET /api/news/pages · GET /api/news/pages/{key} | **Một phần** — hiện văn bản đã bóc thẻ | `body` là HTML đã được máy chủ làm sạch → hiển thị bằng `v-html`. |
+| 84 | Đơn vị | Sửa trang bằng trình soạn có định dạng | PUT /api/news/pages/{key} `{title,body}` | **Một phần** — ô văn bản thuần, lưu là mất định dạng | `can_edit` (quyền `news.pages`). |
+| 85 | Kho tri thức | Danh sách bài tri thức dạng thẻ: chuyên mục, nhãn, phiên bản, trích đoạn, tác giả, lượt xem, người theo dõi, tệp; phân trang | GET /api/news/kb?page= | **Một phần** — bảng 3 cột, không phân trang | |
+| 86 | Kho tri thức | Tìm toàn văn (kèm đoạn khớp), lọc chuyên mục, Bản nháp, Bài của tôi, Đang theo dõi, theo nhãn | GET /api/news/kb?q=&category_id=&status=draft&mine=1&following=1&tag= | **Một phần** — chỉ lọc chuyên mục; ô tìm không nối vào đâu | `items[].match` là đoạn khớp. |
+| 87 | Kho tri thức | Khối "Nhãn phổ biến" (bấm để lọc) | GET /api/news/kb/tags | **Thiếu** | |
+| 88 | Kho tri thức | Viết/sửa bài: trình soạn có định dạng, chuyên mục, nhãn, trạng thái, ghi chú thay đổi (vào lịch sử phiên bản), tệp đính kèm | POST /api/news/kb · PUT /api/news/kb/{kid} (`title,body,category_id,tags[],status,note,file_ids[]`) | **Một phần** — ô văn bản thuần (phá định dạng), thiếu nhãn, ghi chú, tệp | Mỗi lần lưu tạo phiên bản mới (`version`). |
+| 89 | Kho tri thức | Trang bài tri thức: nội dung định dạng, nhãn, "đúc kết từ câu hỏi …", lượt xem, người theo dõi, tác giả | GET /api/news/kb/{kid} | **Một phần** — ngăn kéo, nội dung bóc thẻ | `source_post{}`, `perm.edit/delete`. |
+| 90 | Kho tri thức | Theo dõi / bỏ theo dõi bài | POST /api/news/kb/{kid}/follow `{follow}` | **Có** | |
+| 91 | Kho tri thức | Đăng bản nháp bằng một nút | PUT /api/news/kb/{kid} `{status:'published',note}` | **Một phần** — phải mở biểu mẫu sửa | |
+| 92 | Kho tri thức | Xóa bài (vào thùng rác) | DELETE /api/news/kb/{kid} | **Có** (thiếu hỏi xác nhận) | |
+| 93 | Kho tri thức | Lịch sử phiên bản: xem nội dung một phiên bản, khôi phục thành bản hiện hành | GET /api/news/kb/{kid}/versions/{vid} · POST /api/news/kb/{kid}/versions/{vid}/restore | **Một phần** — chỉ liệt kê 5 phiên bản | |
+| 94 | Kho tri thức | Tệp đính kèm và bình luận dưới bài tri thức | /api/files, /api/comments với `entity=news_kb` — Node (proxy) | **Thiếu** | |
+| 95 | Kho tri thức | Quản lý chuyên mục tri thức (tên, mô tả, thứ tự, số bài) | GET/POST /api/news/kb/categories · PUT/DELETE /api/news/kb/categories/{tid} | **Thiếu** — chỉ đọc để lọc | Nút theo `can_manage` của `GET /api/news/kb`. |
+| 96 | Thư viện | Lưới tài liệu: ảnh bìa hoặc nhãn định dạng, loại, mô tả, ngày ban hành, dung lượng, lượt tải; phân trang | GET /api/news/library?page= | **Một phần** — bảng 3 cột | `items[].{cover_file_id,format,size,download_count,issued_date,match}`. |
+| 97 | Thư viện | Tìm theo tên/mô tả/nội dung tệp; lọc loại tài liệu, định dạng (PDF/Word/Excel/PowerPoint) | GET /api/news/library?q=&doc_type=&format= | **Một phần** — chỉ lọc loại | Danh sách loại lấy từ `types[]` của phản hồi. |
+| 98 | Thư viện | Tải xuống · Xem PDF ngay trên trình duyệt | GET /api/news/library/{lid}/download[?inline=1] | **Một phần** — chỉ tải | |
+| 99 | Thư viện | Thêm/sửa tài liệu: tên, loại, ngày ban hành, mô tả, tệp, ảnh bìa | POST /api/news/library · PUT /api/news/library/{lid} (`file_id, cover_file_id`) · tải lên: /api/files Node (proxy) | **Thiếu** | `can_manage`. |
+| 100 | Thư viện | Xóa tài liệu (vào thùng rác) | DELETE /api/news/library/{lid} | **Có** (thiếu hỏi xác nhận) | |
+
+**Tuyến có sẵn mà cả giao diện cũ lẫn `/ui` chưa dùng** (nên tận dụng khi dựng lại): `GET/PUT /api/news/settings` (cấu hình điểm thưởng + danh mục loại tài liệu thư viện, chỉ người quản lý), `GET /api/news/{id}/review-history` (lịch sử duyệt một bài), `POST /api/news/library/{lid}/reindex` (trích chữ lại), `GET /api/news/prefs`, `GET /api/news/{id}/poll`, `DELETE /api/news/{id}/purge`.
+
+## 3. Màn hình và bố cục nên có
+1. **Trang Bảng tin** (`/news`): đầu trang có thanh phụ Bảng tin / Kho tri thức / Đơn vị; hàng nút (Chờ duyệt N, Báo cáo, Thùng rác, Chuyên mục, Đã đọc hết, nút Đăng theo thẻ); 6 thẻ theo loại kèm số chưa đọc; bố cục 2 cột — trái: dải cảnh báo chưa xác nhận, thanh lọc, danh sách thẻ bài, phân trang; phải: Về đơn vị, Kênh của tôi, Sự kiện sắp tới, Bình chọn chờ bạn, Sinh nhật, Thành viên mới.
+2. **Trang kênh** (`/news?channel=`): cùng bố cục, tiêu đề "Kênh …", dải thành viên, nút Thành viên kênh / Rời kênh / Đăng trong kênh; trạng thái khóa khi không có quyền.
+3. **Hộp thoại soạn bài** (cỡ lớn, các khối ẩn/hiện theo loại): Loại – Nơi đăng – Chuyên mục – (Chủ đề, điểm thưởng) – Tiêu đề – Nội dung – khối Bình chọn – khối Sự kiện – khối Đối tượng và tùy chọn – Trạng thái, hẹn giờ – Tệp đính kèm.
+4. **Trang chi tiết bài** (`/news/{id}`): 2 cột — trái: dải duyệt, thân bài + ảnh + tệp + dòng thích/xem, thẻ Bình chọn hoặc Sự kiện hoặc khối Hỏi – đáp (câu trả lời được chấp nhận + danh sách câu trả lời + ô trả lời) hoặc tiến trình Sáng kiến, bình luận; phải: bảng thông tin, Tình hình đọc, Lịch sử xét. Hàng nút: Duyệt/Trả lại, Lưu, Sao, Theo dõi, Tri thức, Xuất Excel, Thích, Xác nhận đã đọc, Thống kê, Xét sáng kiến, trình đơn "…" (Sửa, Ghim, Đăng ngay/Ẩn, Nhắc, Người đã xem, Sao chép liên kết, Xóa).
+5. **Các hộp thoại phụ**: Thống kê đã đọc, Người đã xem, Người thích, Người đăng ký tham dự, Người chọn lựa chọn, Xét sáng kiến, Mở lại bình chọn, Hủy sự kiện, Chọn câu trả lời.
+6. **Hàng chờ duyệt** (`/news/review`), **Thùng rác** (`/news/trash`), **Báo cáo tương tác** (`/news/report`).
+7. **Hộp thoại quản trị**: Chuyên mục, Kênh (bảng + biểu mẫu thành viên), Chủ đề hỏi – đáp, Điểm thưởng của tôi.
+8. **Kho tri thức** (`/news/kb`): 3 thẻ Bài tri thức / Thư viện tài liệu / Bảng xếp hạng; trang bài tri thức (`/news/kb/{id}`) 2 cột có lịch sử phiên bản, tệp, bình luận; hộp thoại soạn bài có trình soạn định dạng.
+9. **Đơn vị** (`/news/unit?key=`): thẻ theo từng trang, thân trang HTML, nút Sửa trang.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Thả cảm xúc nhiều loại trên bài (ngoài "thích") | Lark (thiết kế `docs/lark/news.md`) | Thấp | Hiện chỉ có thích. |
+| Bình luận nhiều tầng (trả lời lồng nhau) | Lark | Vừa | Bình luận dùng bảng chung, cần kiểm mức hỗ trợ trả lời lồng. |
+| Sắp xếp bảng tin theo "nhiều tương tác" | Lark | Thấp | Máy chủ chỉ xếp ghim → mới nhất. |
+| Mở/đóng kênh, tắt thông báo riêng cho một bình chọn | Base Inside | Thấp | Tài liệu đối chiếu ghi Base có; tuyến hiện tại không có thao tác này (cần kiểm). |
+| Đổi điểm thành quà / hai loại điểm | Base Inside | Thấp | Hệ thống chỉ có một loại điểm thưởng cho hỏi – đáp. |
+| Trang "Chào đón" thành viên mới | Base Inside | Thấp | Hiện có 4 trang cố định; có khối "Thành viên mới" thay thế một phần. |
+| Trích chữ tệp Word/PDF/PowerPoint trong Thư viện để tìm toàn văn | (ghi chú WAVE 8.2 trong tài liệu đối chiếu) | Vừa | Bản Rust còn thiếu phần trích chữ; tìm theo nội dung tệp có thể chưa ra kết quả. |
+| Duyệt tài liệu tri thức theo thư mục | Base Knowledge | Thấp | Kho tri thức hiện là danh sách phẳng theo chuyên mục. |
+
+## 5. Thứ tự làm đề nghị
+1. Tách route con (`/news`, `/news/{id}`, `/news/kb`, `/news/kb/{id}`, `/news/unit`, `/news/review`, `/news/trash`, `/news/report`) và đổi danh sách sang gọi máy chủ có `tab`, `page`, `q`, bộ lọc; 6 thẻ + `counts`.
+2. Trang chi tiết bài đầy đủ: nội dung, ảnh/tệp, thích, **bình luận**, xác nhận đã đọc đúng `perm.confirm`, lưu bài, dải trạng thái duyệt.
+3. Biểu mẫu soạn bài đủ trường: đối tượng nhận, quan trọng, ghim, nháp/hẹn giờ, tệp; rồi khối bình chọn và sự kiện.
+4. Hỏi – đáp: gửi câu trả lời, bình chọn ±, chấp nhận/bỏ, đã giải đáp, sao/theo dõi, điểm thưởng.
+5. Thống kê đã đọc + nhắc + người đã xem (việc người đăng thông báo cần hằng ngày).
+6. Khối bên phải (kênh, sự kiện, bình chọn chờ, sinh nhật, thành viên mới) và trang kênh có quản lý thành viên.
+7. Kho tri thức và trang Đơn vị với hiển thị/soạn HTML đúng; phiên bản; chuyên mục tri thức; thư viện có thêm/sửa tài liệu.
+8. Duyệt trên dòng, thùng rác đúng `kind` + xóa vĩnh viễn, quản lý chuyên mục đủ trường.
+9. Xét sáng kiến, báo cáo tương tác + xuất Excel, bảng xếp hạng đúng trường.
+
+
+---
+
+## [DOC] payroll
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\payroll.md` - sua 2026-12-24 16:26
+
+# Giao diện `payroll` — Lương : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/payroll.js (1390 dòng) · Tệp mới: views/PayrollView.vue + views/payroll/{PeriodsTab, PeriodDetail, MySlipsTab, SlipSheet, AdvancesTab, TaxTab, ConfigTab, StateBlock}.vue + payrollApi.js, payrollUtil.js, payrollSample.js (≈3.150 dòng) · Ngày lập: 24/12/2026
+
+> **Lưu ý phạm vi (đọc trước):** `CLAUDE.md` (lệnh thường trực số 4) và `docs/song-song/ANTIGRAVITY-thiet-ke.md` quy định Antigravity **không được chạm phân hệ lương / dữ liệu cá nhân**. Tài liệu này chỉ mô tả chức năng và hợp đồng API, không chứa dữ liệu thật; nhưng việc giao công cụ nào dựng lại giao diện `payroll` là quyết định của người phụ trách, không mặc nhiên theo các phân hệ khác.
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 81 · `/ui` đã Có: 38 · Một phần: 17 · Thiếu: 26 → mức phủ ≈ 57% (tính Có = 1, Một phần = ½).
+- **Không soạn được mẫu bảng lương**: `/ui` chỉ xem mẫu (ngăn kéo chỉ đọc). Tạo mẫu, sửa cột/công thức/hằng số, kiểm tra công thức, tính thử, nhân bản, xóa đều thiếu — chân ngăn kéo còn ghi "sửa ở giao diện cũ".
+- **Không có màn Thắc mắc cho người quản lý lương** (danh sách, trả lời, đóng/mở lại); người lao động cũng chỉ **đọc** được luồng thắc mắc trên phiếu, không gửi được. Liên kết thông báo `/payroll?tab=inquiries&open=<id>` bị đổi sang tab Kỳ lương nên không mở được gì.
+- **Bảng lương không sửa trực tiếp trên lưới, không nhập từ Excel/CSV**: phải mở ngăn kéo từng người rồi lưu từng ô; chỉ thêm được "toàn bộ nhân sự", không chọn người; không lọc dòng lỗi/thiếu dữ liệu; không sửa tên/ghi chú kỳ.
+- **Không in được gì**: in bảng lương (chọn cột, chữ ký, số tiền bằng chữ), in phiếu hàng loạt, in phiếu cá nhân đều thiếu.
+- **Kỳ tổng hợp** (lương tháng 13, thu nhập tăng thêm quý/năm) không lập được và không xem/sửa được kỳ nguồn.
+- **Tham số và thuế chỉ xem**: không sửa mức theo ngày áp dụng, biểu thuế, khối chữ ký, không khôi phục mặc định; tab Quyết toán thuế không đánh dấu ủy quyền, không lọc nhanh; "Thu nhập năm của tôi" thiếu phần ước tính quyết toán và nút đăng ký ủy quyền.
+- **Dữ liệu mẫu:** `payrollSample.js` CHỈ được dùng khi mở `/ui` với `?preview=sample` (`auth.previewMode`): mọi lệnh đọc qua `usePayroll().get()` trả dữ liệu mẫu, mọi lệnh ghi và tải tệp bị chặn, và cờ quyền bị ép thành đủ cả. Ở chế độ thường toàn bộ màn hình gọi API thật; không có chỗ nào trộn dữ liệu mẫu vào dữ liệu thật. Bản mẫu không có dữ liệu cho `/sources`, `/periods/{id}/print`, `/periods/{id}/slips-all`, `/periods/{id}/slips/{user_id}`, `/inquiries*` (trả 404 mẫu) — khi dựng thêm các màn này cần bổ sung mẫu tương ứng.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+### 2.0. Quy ước quyền và che dữ liệu (áp dụng cho mọi dòng)
+Máy chủ là nơi quyết định; giao diện chỉ hiển thị đúng những gì nhận được, **không tự suy diễn, không tự tính lại, không tự che/mở**.
+
+- **Ba quyền**, kiểm trực tiếp trên tập quyền của người dùng (`svc::has`), **không tính `*` của quản trị**: `payroll.manage` (lập), `payroll.approve` (duyệt), `payroll.view_all` (xem toàn bộ). "Đọc" (`can_read` / `need_read`) = có một trong ba. Giao diện lấy từ `auth.user.perms` để ẩn/hiện tab; tài khoản quản trị không có quyền tường minh phải thấy dải thông báo "không tự động xem được bảng lương" và vẫn dùng được phần cá nhân.
+- **Không quyền → 403** `{ error: "Bạn không có quyền truy cập dữ liệu lương" }` (`need`). **Không phải chính chủ → 404** (không lộ sự tồn tại): phiếu lương của tôi (`my_slip_row`), thắc mắc (`load_inquiry`), đề xuất ứng lương (`load_advance`). Hiển thị 403 là "không đủ quyền", 404 là "không tìm thấy".
+- **Lớp cổng chung** (`gate`): tài khoản hết hạn → 401; tài khoản khách → 403 `details.code = GUEST_FORBIDDEN`; chưa đổi mật khẩu → 403 `details.code = MUST_CHANGE_PASSWORD`.
+- **Mọi POST/PUT/DELETE cần header CSRF** (`write_guard`), kể cả các lệnh "chỉ tính" như `/templates/validate`, `/import/preview`. Lỗi nghiệp vụ trả 400 `{ error, details? }`, trùng/đã làm trả 409.
+- **Cờ nút do máy chủ trả**: chi tiết kỳ có `can.{edit, submit, withdraw, approve, return, send, reopen, remove, sync, bank, acks, remind}`; mỗi đề xuất ứng lương có `can_cancel`, `can_decide`, `can_set_deduct`; tham số có `can_edit`; quyết toán thuế có `can_edit`. Chỉ hiện nút khi cờ là true.
+- **Những gì máy chủ KHÔNG BAO GIỜ trả về trình duyệt dạng JSON**: số tài khoản và tên ngân hàng (chỉ nằm trong tệp chuyển khoản .xlsx; `bank-check` chỉ trả số người, tổng tiền, danh sách người thiếu tài khoản gồm `user_id` + `full_name`); mã số thuế, số giấy tờ tùy thân (`tax_ids` không được tuyến nào dùng); họ tên người phụ thuộc (chỉ có số đếm `npt_count`, `npt_months`). Giao diện không được tạo ô/cột cho các trường này.
+- **Phiếu lương** (`slip_for`) chỉ gồm các cột có `show_on_slip` khác 0 và phần `person` chỉ có `user_id, username, full_name, title, department_name`. **Bảng lương của kỳ** (`period_get`) trả đủ mọi cột cho người có quyền đọc — không có che theo cột; ba quyền thấy số liệu như nhau, khác nhau ở nút thao tác.
+- **Thông báo, nhật ký kỳ (`logs`), nhật ký kiểm toán không chứa số tiền.** Giao diện cũng không đưa số tiền, tên người vào toast, tiêu đề trang, URL, `localStorage`, `console`.
+- **Lệnh đọc có tác dụng phụ**: `GET /slips/{pid}` ghi nhận "đã xem"; `GET /periods/{id}`, `/periods/{id}/slips/{user_id}`, `/print`, `/slips-all`, `/export`, `/tax/settlement`, `/advances?scope=pending hoặc all`, `/inquiries/{iid}` (người quản lý) đều ghi nhật ký kiểm toán. Không tải trước, không tự làm mới định kỳ; chỉ gọi khi người dùng chủ động mở.
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung trang | Thanh tab theo quyền: Kỳ lương, Phiếu lương của tôi, Thu nhập năm của tôi, Ứng lương, Thắc mắc, Quyết toán thuế, Mẫu bảng lương, Tham số | (không gọi API; dùng `perms` của `GET /api/auth/me`) | **Một phần** — có 5 tab; Thu nhập gộp vào Phiếu, Mẫu gộp vào Cấu hình; thiếu tab Thắc mắc | Kỳ lương / Quyết toán thuế / Tham số: cần quyền đọc. Thắc mắc / Mẫu bảng lương: chỉ `payroll.manage`. Ba tab cá nhân: mọi người. |
+| 2 | Khung trang | Mở đúng nơi từ liên kết trong thông báo | (điều hướng) | **Một phần** — xử lý `/payroll/periods/{id}`, `/payroll/slips/{id}`, `?tab=advances&scope=`; bỏ qua `?tab=inquiries&open={iid}` và `?tab=tax&year={year}` | Máy chủ sinh đúng các liên kết: `/payroll/periods/{id}`, `/payroll/slips/{id}`, `/payroll?tab=inquiries&open={iid}`, `/payroll?tab=advances&scope=pending`, `/payroll?tab=advances&scope=all`, `/payroll?tab=advances`, `/payroll?tab=tax&year={year}`. Giao diện cũ còn có `/payroll/periods/{id}/print`, `/print-slips`, `/slip/{userId}`, `/payroll/templates/{id}` — `/ui` chưa có đường tương ứng. |
+| 3 | Khung trang | Trạng thái không đủ quyền / đang tải / lỗi tải lại | — | **Có** | `StateBlock` phân biệt 403 với lỗi khác; giữ nguyên câu giải thích "quản trị không tự xem". Ô thống kê đầu trang chỉ là số đếm, chưa tải được thì hiện "—". |
+| 4 | Kỳ lương — danh sách | Bảng kỳ lương: tên, huy hiệu Tổng hợp, tháng, mẫu, số người, số dòng lỗi / thiếu dữ liệu, trạng thái, mốc thời gian | GET /api/payroll/periods | **Có** | `need_read`. Trường: `id, name, month, year, status (draft/pending/approved/sent), kind (monthly/summary), note, template_name, row_count, error_count, missing_count, created_at, submitted_at, approved_at, sent_at, created_by_name`. Tối đa 500 kỳ. Danh sách không có số tiền. |
+| 5 | Kỳ lương — danh sách | Lọc theo trạng thái, loại kỳ, năm | GET /api/payroll/periods?year=&status=&kind= | **Một phần** — lọc phía trình duyệt theo năm, trạng thái, từ khóa; thiếu lọc loại kỳ | Máy chủ nhận cả ba tham số; lọc phía trình duyệt cũng được vì danh sách nhỏ. |
+| 6 | Kỳ lương — danh sách | Lập kỳ lương hằng tháng: mẫu, tháng, năm, tên (để trống tự đặt), ghi chú, thêm sẵn toàn bộ nhân sự | POST /api/payroll/periods · GET /api/payroll/templates | **Có** | `payroll.manage`. Trả `{ id, added, sync }`; `sync.warnings` / `sync.error` báo thiếu dữ liệu nguồn. 409 khi trùng tên trong cùng tháng. Chưa có mẫu thì hướng người dùng sang tạo mẫu. |
+| 7 | Kỳ lương — danh sách | Lập kỳ tổng hợp: chọn nhiều kỳ nguồn đã duyệt / đã gửi phiếu; thêm sẵn người có tên trong kỳ nguồn | POST /api/payroll/periods (thân có `kind: "summary"`, `source_ids`) | **Thiếu** | Kỳ nguồn lấy từ `GET /periods` lọc `status` là approved hoặc sent. Bắt buộc ít nhất 1, tối đa 60 kỳ nguồn; kỳ chưa duyệt → 400. |
+| 8 | Bảng lương của kỳ | Đầu trang: tên, huy hiệu, tháng, mẫu, số người; thanh 4 bước Nháp → Chờ duyệt → Đã duyệt → Đã gửi phiếu; ai trình / duyệt / gửi lúc nào; ý kiến khi duyệt; ghi chú; dòng báo "đang khóa sửa" | GET /api/payroll/periods/{id} | **Một phần** — có thông tin và mốc; thiếu thanh bước và dòng khóa sửa | `need_read`. `period.{submitted_by_name, approved_by_name, approve_note, sent_by_name, …}`. Mỗi lần gọi ghi nhật ký "xem bảng lương" → chỉ tải khi mở và sau thao tác. |
+| 9 | Bảng lương của kỳ | Lưới bảng lương: hàng tiêu đề hai tầng theo nhóm cột, STT, cột tên dính trái, ô định dạng theo kiểu, tô khác cho cột tự tính / cột hệ thống, ô "Lỗi" / "Thiếu", chú thích khi rê chuột | GET /api/payroll/periods/{id} | **Một phần** — lưới một tầng, có tô lỗi / thiếu; thiếu hàng nhóm cột, STT, phân biệt cột hệ thống | Cột lấy từ `def.columns[] {code, name, kind (money/number/coef/text), grp (info/income/deduction/total/employer), formula, source, role, show_on_slip}`. Giá trị ô: cột có `formula` đọc `row.calc[code]`, còn lại đọc `row.data[code]`. `row.errors[code]`, `row.warnings[code]` là chuỗi mô tả. `source_labels[code]` là tên nguồn. Bảng có thể tới 80 cột — phải cuộn ngang trong khung. |
+| 10 | Bảng lương của kỳ | Dòng cộng theo từng phòng và dòng tổng cộng toàn Ban | GET /api/payroll/periods/{id} (`totals`) | **Có** | `totals.departments[] {department_id, department_name, count, sums}` và `totals.all {count, sums}`. Máy chủ chỉ cộng cột kiểu money và number; **không tự cộng lại ở trình duyệt**, tổng luôn tính trên toàn bảng dù đang lọc. |
+| 11 | Bảng lương của kỳ | Lọc trong bảng: tìm theo tên / tên đăng nhập, lọc theo phòng, chỉ dòng có lỗi, chỉ dòng thiếu dữ liệu | (lọc phía trình duyệt) | **Một phần** — chỉ có ô tìm (và lọc nhóm cột là phần mới) | Ô "chỉ dòng thiếu dữ liệu" chỉ hiện khi `has_sources` là true. |
+| 12 | Bảng lương của kỳ | Sửa trực tiếp từng ô nhập tay: bấm hoặc gõ để sửa, Enter lưu và xuống dòng, Tab sang ô bên, Esc hủy; lưu xong cập nhật dòng và tổng | PUT /api/payroll/periods/{id}/rows/{row_id} (thân `{ code, value }`) | **Một phần** — sửa trong ngăn kéo từng người, lưu lần lượt từng ô | Chỉ khi `can.edit` (lập + kỳ nháp). Cột có công thức → 400. Trả `{ row, totals }` — thay dòng và tổng bằng dữ liệu trả về. Giá trị gửi dạng chuỗi, máy chủ tự đọc số kiểu Việt Nam; rỗng / null là xóa ô. Lỗi có thể nhắc lại nội dung vừa nhập → hiện tại chỗ, không đưa vào toast. |
+| 13 | Bảng lương của kỳ | Thêm người: chọn từng người chưa có trong bảng, hoặc thêm toàn bộ nhân sự đang làm việc | POST /api/payroll/periods/{id}/rows (thân `user_ids` hoặc `all: true`) · danh bạ: GET /api/directory/users (Node, qua cổng) | **Một phần** — chỉ có "thêm toàn bộ" | `can.edit`. Trả `{ added, sync }`. Bộ chọn người loại người đã có trong bảng và tài khoản `admin`. |
+| 14 | Bảng lương của kỳ | Bỏ một người khỏi bảng lương (có hỏi lại) | DELETE /api/payroll/periods/{id}/rows/{row_id} | **Có** | `can.edit`. Khoản ứng lương đã gắn vào kỳ của người đó được trả lại để trừ kỳ khác. |
+| 15 | Bảng lương của kỳ | Nhập từ Excel / CSV: dán vùng dữ liệu hoặc chọn tệp CSV (≤ 3 MB), xem trước (cách tách cột, trạng thái từng tiêu đề, dòng hợp lệ / lỗi, người sẽ được thêm), rồi nhập các dòng hợp lệ | POST /api/payroll/periods/{id}/import/preview · POST /api/payroll/periods/{id}/import (thân `{ text }`) | **Thiếu** | `can.edit`. Xem trước trả `{ delimiter (tab/comma/semicolon), headers[] {index, text, status, code, name}, rows[] {line, username, full_name, in_period, values, errors[], warnings[]}, valid, invalid, new_people }`; `status` thuộc: username, fullname, column, formula, unknown, duplicate, ignored. Bắt buộc có cột "Tên đăng nhập". Tối đa 3.000 dòng. Nhập trả `{ imported, added, skipped }`. Văn bản dán là số liệu lương → giữ trong bộ nhớ trang, không lưu lại. |
+| 16 | Bảng lương của kỳ | Tải tệp mẫu nhập (CSV chỉ gồm cột nhập tay) | GET /api/payroll/periods/{id}/export?kind=input | **Có** | `need_read`. `/ui` chỉ hiện khi `can.edit`; giao diện cũ hiện cho mọi người có quyền đọc. |
+| 17 | Bảng lương của kỳ | Cập nhật dữ liệu nguồn (Hồ sơ nhân sự, Chấm công, Ứng lương, tham số) và hộp "Dữ liệu nguồn": lần cập nhật gần nhất, cảnh báo, số dòng thiếu | POST /api/payroll/periods/{id}/sync | **Có** | Hiện khi `can.sync` và `has_sources`. Trả `{ rows, missing_rows, warnings[] }`; `sync {at, by_name, warnings}` nằm trong chi tiết kỳ. Cảnh báo chỉ có tên người và tên trường thiếu, không có số tiền. |
+| 18 | Bảng lương của kỳ | Kỳ tổng hợp: xem các kỳ nguồn (tên, trạng thái, liên kết) và sửa kỳ nguồn, tùy chọn thêm người từ kỳ nguồn | GET /api/payroll/periods/{id} (`sources`) · PUT /api/payroll/periods/{id}/sources (thân `{ source_ids, add_people }`) | **Thiếu** | Chỉ khi `period.kind` là summary và `can.edit`. Trả `{ added, sync }`. |
+| 19 | Bảng lương của kỳ | Sửa hằng số riêng của kỳ rồi tính lại toàn bảng | PUT /api/payroll/periods/{id}/constants (thân `{ values: { MÃ: "giá trị" } }`) | **Có** | `can.edit`. Trả `{ changed }`. Hằng số liên kết cấu hình (`source` dạng `cfg.*`) sẽ bị ghi đè lại khi cập nhật dữ liệu nguồn — cần nói rõ cho người dùng. |
+| 20 | Bảng lương của kỳ | Khối "Hằng số của kỳ" (tên, mã, giá trị, ghi chú, có liên kết cấu hình hay không) và dòng biểu thuế TNCN của kỳ | GET /api/payroll/periods/{id} (`def.constants`, `def.tax`) | **Một phần** — thiếu ghi chú từng hằng số và dòng biểu thuế | `def.tax {from, basis, brackets}` có thể null khi mẫu không dùng thuế. |
+| 21 | Bảng lương của kỳ | Lịch sử kỳ lương (ai làm gì, lúc nào) | GET /api/payroll/periods/{id} (`logs`, tối đa 200 dòng) | **Có** | `logs[] {action, text, user_name, created_at}`. Nội dung có tên người và lý do trả lại / mở lại, không có số tiền. |
+| 22 | Luồng duyệt | Trình duyệt (cảnh báo nếu còn dòng thiếu dữ liệu) | POST /api/payroll/periods/{id}/submit | **Có** | `can.submit`. 400 nếu bảng chưa có người hoặc còn dòng có ô tính lỗi → hiện nguyên câu lỗi. |
+| 23 | Luồng duyệt | Rút lại để sửa | POST /api/payroll/periods/{id}/withdraw | **Có** | `can.withdraw` (lập + chờ duyệt). |
+| 24 | Luồng duyệt | Duyệt, kèm ý kiến không bắt buộc | POST /api/payroll/periods/{id}/approve (thân `{ note }`) | **Có** | `can.approve` — chỉ `payroll.approve`; người chỉ có quyền lập không duyệt được. |
+| 25 | Luồng duyệt | Trả lại, bắt buộc nêu lý do | POST /api/payroll/periods/{id}/return (thân `{ reason }`) | **Có** | `can.return`. Lý do được ghi vào lịch sử và thông báo cho người lập. |
+| 26 | Luồng duyệt | Gửi phiếu lương cho mọi người trong bảng (có hỏi lại) | POST /api/payroll/periods/{id}/send | **Có** | `can.send` (lập hoặc duyệt, kỳ đã duyệt). Trả `{ recipients }`. Thông báo đã gửi không thu hồi được; gửi lại sẽ xóa trạng thái đã xem / đã xác nhận cũ. |
+| 27 | Luồng duyệt | Mở lại kỳ đã duyệt / đã gửi phiếu, bắt buộc nêu lý do | POST /api/payroll/periods/{id}/reopen (thân `{ reason }`) | **Có** | `can.reopen`. Khi kỳ đang "đã gửi phiếu", cảnh báo: người lao động tạm không xem được phiếu cho tới khi gửi lại. |
+| 28 | Xác nhận phiếu | Khối tóm tắt: đã xem / đã xác nhận trên tổng số người | GET /api/payroll/periods/{id} (`acks {viewed, confirmed}`) | **Có** | `acks` chỉ khác null khi kỳ ở trạng thái đã gửi phiếu. Bản cũ có thêm thanh tiến độ. |
+| 29 | Xác nhận phiếu | Theo dõi chi tiết: 3 ô thống kê (đã xem, đã xác nhận, tỷ lệ %), lọc Chưa xem / Đã xem chưa xác nhận / Đã xác nhận, bảng theo người | GET /api/payroll/periods/{id}/acks | **Một phần** — có bảng và số đếm; thiếu bộ lọc và tỷ lệ | `need_read`. `{ total, viewed, confirmed, rate, last_remind_at, rows[] {full_name, department_name, viewed_at, confirmed_at, confirm_note, inquiry_status} }`. Không có số tiền. |
+| 30 | Xác nhận phiếu | Nhắc những người chưa xác nhận | POST /api/payroll/periods/{id}/remind | **Có** | `can.remind` (lập + đã gửi phiếu). 409 nếu vừa nhắc trong 30 phút; 400 nếu mọi người đã xác nhận. |
+| 31 | Phiếu của người khác | Xem phiếu lương của một người trong kỳ đúng như người đó sẽ thấy; in | GET /api/payroll/periods/{id}/slips/{user_id} | **Một phần** — ngăn kéo hiện số liệu dòng lấy từ bảng lương (gồm cả cột không lên phiếu), không gọi API phiếu, không in | `need_read`; mỗi lần gọi ghi nhật ký "xem phiếu lương của …". Trả đúng hình dạng phiếu (dòng 40). Nên có chế độ "xem như phiếu" tách với "sửa số liệu". |
+| 32 | In, xuất | In bảng lương A4 ngang: chọn cột in, nhóm và cộng theo phòng, dòng tổng, số tiền bằng chữ, ngày tháng, khối 3 chữ ký, cột "Ký nhận" | GET /api/payroll/periods/{id}/print | **Thiếu** | `need_read`. `{ period, org {name, parent}, columns[] {code, name, kind, grp, show_on_slip, formula}, rows[] {full_name, title, department_id, department_name, v {MÃ: giá trị}, has_error}, totals, roles {net, gross}, words {net, gross}, signers {preparer_title, preparer_name, accountant_title, accountant_name, head_title, head_name} }`. Mặc định chọn cột tiền thuộc nhóm thu nhập / khấu trừ / tổng có `show_on_slip`, cộng cột `roles.net`. Tên đơn vị và người ký lấy từ dữ liệu trả về, không viết cứng. |
+| 33 | In, xuất | In phiếu lương hàng loạt: lọc theo tên / phòng, mỗi phiếu một trang A4 | GET /api/payroll/periods/{id}/slips-all (tùy chọn `?user_ids=1,2`) | **Thiếu** | `need_read`. `{ period, slips[] }`, mỗi phần tử là một phiếu (dòng 40). Ghi nhật ký kèm số phiếu. |
+| 34 | In, xuất | Xuất bảng lương ra Excel và CSV | GET /api/payroll/periods/{id}/export?format=xlsx · GET /api/payroll/periods/{id}/export | **Có** | `need_read`. CSV do Rust sinh; .xlsx: Rust kiểm quyền rồi **chuyển Node dựng tệp** (cần tiến trình Node đang chạy). Mở bằng liên kết tải, URL chỉ chứa mã kỳ. |
+| 35 | In, xuất | Tệp chuyển khoản ngân hàng: nhập mẫu nội dung chuyển khoản (`{ho_ten}`, `{thang}`, `{ten_dang_nhap}`), bỏ dấu tiếng Việt, gồm cả người có số tiền 0; bấm Kiểm tra để thấy số người, tổng tiền, ví dụ nội dung, danh sách người thiếu tài khoản; rồi tải tệp | GET /api/payroll/periods/{id}/bank-check?content=&plain=&include_zero= · GET /api/payroll/periods/{id}/bank-file (cùng tham số) | **Một phần** — tải với tham số mặc định, kết quả kiểm tra chỉ hiện bằng toast | Chỉ `payroll.manage` và kỳ đã duyệt / đã gửi (`can.bank`). `bank-check` trả `{ count, skipped, total, sample_content, missing[] {user_id, full_name} }` — **không có số tài khoản**; số tài khoản chỉ nằm trong tệp .xlsx do Node dựng sau khi Rust kiểm quyền. 400 nếu mẫu chưa có cột vai trò "Thực lĩnh". `plain` mặc định bật (gửi `0` để tắt); `include_zero=1` để gồm số tiền 0. |
+| 36 | Kỳ lương | Sửa tên và ghi chú kỳ | PUT /api/payroll/periods/{id} (thân `{ name, note }`) | **Thiếu** | `can.edit`. |
+| 37 | Kỳ lương | Cập nhật cột và hằng số theo mẫu hiện tại rồi tính lại (có hỏi lại) | POST /api/payroll/periods/{id}/refresh | **Có** | `can.edit`. Hằng số đã sửa riêng cho kỳ bị thay bằng giá trị của mẫu. 404 nếu mẫu gốc đã bị xóa. |
+| 38 | Kỳ lương | Xóa kỳ lương nháp (có hỏi lại) | DELETE /api/payroll/periods/{id} | **Có** | `can.remove`. Khoản ứng lương đã gắn vào kỳ được trả lại. |
+| 39 | Phiếu lương của tôi | Danh sách phiếu: tên kỳ, tháng, ngày gửi, tình trạng Mới / Đã xem / Đã xác nhận, tình trạng thắc mắc; báo số phiếu chưa xác nhận | GET /api/payroll/slips | **Có** | Không cần quyền; máy chủ chỉ trả kỳ **đã gửi phiếu** có tên chính người gọi. `{ id (mã kỳ), name, month, year, kind, sent_at, viewed, viewed_at, confirmed_at, inquiry_status }`. Danh sách không có số tiền. |
+| 40 | Phiếu lương của tôi | Xem phiếu: cơ quan chủ quản, đơn vị, tháng; họ tên, chức danh, phòng; các nhóm khoản mục; thực lĩnh bằng số và bằng chữ; chân phiếu nhắc riêng tư | GET /api/payroll/slips/{pid} | **Có** | "Chỉ xem phiếu của mình": người khác hoặc kỳ chưa gửi → 404. Gọi là bị ghi "đã xem". `{ period, person, org {name, parent}, groups[] {grp, label, items[] {code, name, kind, value, error}}, net {name, value, words} (có thể null), ack {viewed_at, confirmed_at, confirm_note}, inquiry }`. Chỉ có cột `show_on_slip`. Hiện `net.words` do máy chủ trả, không tự đọc số. |
+| 41 | Phiếu lương của tôi | Xác nhận đã nhận phiếu, kèm ghi chú | POST /api/payroll/slips/{pid}/confirm (thân `{ note }`) | **Có** | Trả `{ confirmed_at }`. 409 nếu đã xác nhận. |
+| 42 | Phiếu lương của tôi | Gửi thắc mắc / gửi thêm ngay dưới phiếu, xem luồng trao đổi và trạng thái | POST /api/payroll/slips/{pid}/inquiry (thân `{ body }`) | **Một phần** — chỉ đọc luồng, không có ô gửi | Trả luồng mới `{ id, status (open/answered/closed), messages[] {user_name, body, created_at, mine, avatar_color} }`. Mỗi người một thắc mắc cho mỗi kỳ; gửi thêm sẽ mở lại. Chỉ người gửi và người có `payroll.manage` đọc được. |
+| 43 | Phiếu lương của tôi | In phiếu của tôi | (in trình duyệt) | **Thiếu** | Cần kiểu in riêng cho phiếu, ẩn phần điều khiển. |
+| 44 | Thu nhập năm của tôi | Chọn năm; 4 ô tổng: tổng thu nhập, bảo hiểm đã đóng, thuế đã khấu trừ, thực lĩnh | GET /api/payroll/my/income?year= | **Có** | Không cần quyền; máy chủ chỉ tổng hợp dòng của chính người gọi, chỉ từ kỳ **đã gửi phiếu**. `{ year, years[], row, detail[], gt {self, npt}, tax {from, basis}, exempt_max, authorization {authorized, self_registered, at} }`. `row` null khi chưa có phiếu trong năm. |
+| 45 | Thu nhập năm của tôi | Bảng theo từng kỳ (thu nhập, chịu thuế, bảo hiểm, thuế, thực lĩnh), dòng cộng năm, bấm vào mở phiếu | GET /api/payroll/my/income (`detail[]`) | **Có** | Bản mới chưa có dòng cộng cuối bảng (tổng nằm ở ô tóm tắt). Giá trị null nghĩa là kỳ không có cột giữ vai trò đó → hiện "—", không coi là 0. |
+| 46 | Thu nhập năm của tôi | Ước tính quyết toán thuế năm: thu nhập chịu thuế, giảm trừ bản thân 12 tháng, giảm trừ người phụ thuộc theo số tháng, bảo hiểm, thu nhập tính thuế, thuế cả năm, đã khấu trừ, chênh lệch (nộp thêm / nộp thừa / được miễn), ghi chú biểu thuế | GET /api/payroll/my/income (`row.{taxable, npt_months, insurance, assessable, tax_due, withheld, payable, refund, exempt_small}`, `gt`, `tax.basis`) | **Thiếu** | Mọi con số đã do máy chủ tính; riêng hai dòng giảm trừ hiển thị `gt.self × 12` và `gt.npt × row.npt_months`. Kèm câu "ước tính, chưa gồm thu nhập nơi khác". |
+| 47 | Thu nhập năm của tôi | Đăng ký / hủy đăng ký ủy quyền cho đơn vị quyết toán thay | POST /api/payroll/my/tax-authorization (thân `{ year, authorized }`) | **Một phần** — chỉ hiện trạng thái | 400 nếu chưa có thu nhập năm đó tại đơn vị. Đăng ký xong người quản lý lương nhận thông báo. Hiện thêm ai đánh dấu (`self_registered`) và thời điểm (`at`). |
+| 48 | Ứng lương | Danh sách theo phạm vi Của tôi / Chờ duyệt / Tất cả, lọc trạng thái | GET /api/payroll/advances?scope=&status= | **Có** | `scope=mine` ai cũng gọi được; `pending` và `all` cần quyền đọc, không có → 403. Phạm vi ngoài "của tôi" bị ghi nhật ký. Trường: `amount, reason, needed_date, status (pending/approved/rejected/cancelled), user_name, department_name, created_at`. |
+| 49 | Ứng lương | Tạo đề xuất: số tiền (tối thiểu 1.000 đồng), ngày cần nhận, lý do | POST /api/payroll/advances | **Có** | Ai cũng tạo được cho chính mình. Thông báo gửi người duyệt không kèm số tiền. |
+| 50 | Ứng lương | Hủy đề xuất đang chờ duyệt của mình | POST /api/payroll/advances/{aid}/cancel | **Có** | Hiện khi `can_cancel`. Không phải của mình → 403. |
+| 51 | Ứng lương | Duyệt (chọn tháng khấu trừ, ý kiến) hoặc Không duyệt (bắt buộc lý do) | POST /api/payroll/advances/{aid}/decide (thân `{ approve, note, deduct_ym }`) | **Có** | Hiện khi `can_decide` (chỉ `payroll.approve`, đề xuất của người khác, đang chờ). Tự duyệt của mình → 403. `deduct_ym` dạng YYYY-MM; để trống máy chủ lấy theo ngày cần nhận hoặc tháng hiện tại. |
+| 52 | Ứng lương | Đổi tháng khấu trừ của khoản đã duyệt | PUT /api/payroll/advances/{aid}/deduct (thân `{ deduct_ym }`) | **Có** | Hiện khi `can_set_deduct` (chỉ `payroll.manage`, khoản đã duyệt, chưa trừ hoặc kỳ trừ còn nháp). 400 nếu đã trừ vào kỳ đã trình / đã duyệt. Nhắc người dùng bấm cập nhật dữ liệu nguồn ở kỳ nháp liên quan. |
+| 53 | Ứng lương | Thông tin xử lý: người quyết định, thời điểm, ý kiến, tháng khấu trừ, kỳ đã đưa vào | GET /api/payroll/advances (`decided_by_name, decided_at, decision_note, deduct_ym, deducted_period_name`) | **Có** | Nằm trong ngăn kéo chi tiết của bản mới. |
+| 54 | Thắc mắc (quản lý lương) | Danh sách thắc mắc: người gửi, phòng, kỳ, số tin, cập nhật gần nhất, trạng thái; lọc theo trạng thái | GET /api/payroll/inquiries?status= | **Thiếu** | Chỉ `payroll.manage` (quyền duyệt / xem toàn bộ **không** đủ → 403). Sắp sẵn: chờ phản hồi trước. `{ id, period_id, user_id, status, period_name, user_name, department_name, message_count, last_message_at }`. |
+| 55 | Thắc mắc (quản lý lương) | Mở một thắc mắc: luồng trao đổi, ô trả lời | GET /api/payroll/inquiries/{iid} · POST /api/payroll/inquiries/{iid}/messages (thân `{ body }`) | **Thiếu** | Chủ thắc mắc hoặc người có `payroll.manage`; người khác → 404. Người quản lý xem bị ghi nhật ký. Người quản lý trả lời → trạng thái "đã phản hồi"; chủ gửi thêm → "chờ phản hồi". Trả về luồng mới. |
+| 56 | Thắc mắc (quản lý lương) | Đóng thắc mắc / mở lại | POST /api/payroll/inquiries/{iid}/close (thân `{ reopen }`) | **Thiếu** | Cùng điều kiện truy cập dòng 55. |
+| 57 | Thắc mắc (quản lý lương) | Từ thắc mắc mở phiếu lương của người gửi để đối chiếu | (điều hướng tới dòng 31 bằng `period_id`, `user_id`) | **Thiếu** | Người có `payroll.manage` luôn đủ quyền gọi API phiếu của người khác. |
+| 58 | Quyết toán thuế | Chọn năm; dải giải thích (bảng hỗ trợ, mức giảm trừ, nguồn số người phụ thuộc, căn cứ biểu thuế); hộp "Lưu ý số liệu" | GET /api/payroll/tax/settlement?year= | **Một phần** — có dải chung và cảnh báo; thiếu mức giảm trừ, nguồn người phụ thuộc, căn cứ biểu thuế | `need_read`; ghi nhật ký. `gt {self, npt}`, `dependents_source` (hrm hoặc periods), `tax {from, basis, brackets}`, `warnings[]`. Gồm các kỳ đã duyệt và đã gửi của năm. Bản cũ mặc định năm trước nếu đang trong quý I. |
+| 59 | Quyết toán thuế | 4 ô tổng: số người có thu nhập, số người ủy quyền, tổng phải nộp thêm, tổng nộp thừa | GET /api/payroll/tax/settlement (`totals`) | **Có** | Dùng `totals` của máy chủ, không cộng lại. |
+| 60 | Quyết toán thuế | Bảng theo người: số kỳ, thu nhập chịu thuế, số người phụ thuộc, giảm trừ, bảo hiểm, thu nhập tính thuế, thuế phải nộp, đã khấu trừ, nộp thêm / được hoàn (kèm "được miễn"), ủy quyền; tìm theo tên / phòng | GET /api/payroll/tax/settlement (`rows[]`) | **Có** | `rows[] {user_id, full_name, department_name, periods, months, gross, taxable, npt_count, npt_months, family, insurance, assessable, tax_due, withheld, payable, refund, exempt_small, authorized, self_registered, net, detail[]}`. Người phụ thuộc chỉ là số đếm. Bản cũ phân trang 50 dòng; bản mới cuộn trong khung. |
+| 61 | Quyết toán thuế | Lọc nhanh: đã ủy quyền / chưa ủy quyền / phải nộp thêm / nộp thừa | (lọc phía trình duyệt) | **Thiếu** | |
+| 62 | Quyết toán thuế | Đánh dấu / bỏ đánh dấu một người ủy quyền quyết toán | PUT /api/payroll/tax/settlement/authorize (thân `{ year, user_id, authorized }`) | **Thiếu** | Chỉ khi `can_edit` (= `payroll.manage`); không có thì hiện huy hiệu chỉ đọc. Đánh dấu tay sẽ xóa cờ "tự đăng ký". Lỗi thì trả ô chọn về trạng thái cũ. |
+| 63 | Quyết toán thuế | Chi tiết thu nhập năm của một người theo từng kỳ | GET /api/payroll/tax/settlement (`rows[].detail[]`) | **Có** | `detail[] {period_id, name, month, kind, gross, taxable, insurance, npt, tax, net}`; null → "—". |
+| 64 | Quyết toán thuế | Xuất Excel bảng kê hỗ trợ theo mẫu 05-1/BK-QTT-TNCN | GET /api/payroll/tax/settlement/export?year= | **Có** | Chỉ `payroll.manage`; Rust kiểm quyền rồi **chuyển Node dựng tệp**. Ẩn nút khi `can_edit` là false. |
+| 65 | Tham số | Bảng tham số đang áp dụng: giá trị, từ ngày, căn cứ, số mức; dòng "cập nhật lần cuối bởi…" / "đang dùng mặc định" | GET /api/payroll/config | **Có** | `need_read`. `{ items[] {key, name, kind (money/rate/number), unit, versions[] {from, value, basis}}, tax[], signers, customized, updated_at, updated_by_name, current {date, values, basis, tax}, can_edit }`. Tỷ lệ lưu dạng thập phân, hiển thị theo phần trăm. |
+| 66 | Tham số | Mở một tham số: xem các mức theo ngày áp dụng; thêm mức, sửa, xóa mức, lưu | PUT /api/payroll/config (gửi **toàn bộ** `{ items, tax, signers }`) | **Thiếu** | Sửa cần `can_edit`; không có thì mở ở chế độ chỉ đọc. Mỗi tham số 1–30 mức, không trùng ngày, không âm, tỷ lệ ≤ 1. Vì gửi toàn bộ nên phải giữ nguyên các phần không sửa. |
+| 67 | Tham số | Biểu thuế TNCN: xem mọi phiên bản theo ngày áp dụng, đánh dấu phiên bản đang áp dụng | GET /api/payroll/config (`tax[]`, `current.tax`) | **Một phần** — chỉ hiện biểu đang áp dụng | Bậc cuối có `to` là null (phần vượt). Ngưỡng tính theo thu nhập tính thuế **tháng**. |
+| 68 | Tham số | Thêm biểu thuế mới, sửa bậc / ngưỡng / thuế suất, xóa biểu thuế | PUT /api/payroll/config | **Thiếu** | `can_edit`. 1–20 phiên bản; lỗi bậc thuế trả 400 kèm câu mô tả. Thuế suất nhập theo %, gửi dạng thập phân. |
+| 69 | Tham số | Khối chữ ký khi in: chức danh người lập, kế toán, thủ trưởng; họ tên kế toán, thủ trưởng | GET /api/payroll/config (`signers`) · PUT /api/payroll/config | **Một phần** — chỉ xem | Họ tên thủ trưởng để trống thì khi in máy chủ lấy theo cấu hình đơn vị; người lập lấy theo người trình. |
+| 70 | Tham số | Khôi phục toàn bộ tham số và biểu thuế về mặc định (có hỏi lại) | POST /api/payroll/config/reset | **Thiếu** | Chỉ `payroll.manage`. Kỳ đã lập giữ hằng số đã chụp. |
+| 71 | Mẫu bảng lương | Danh sách mẫu: tên, mô tả, số cột, số hằng số, số kỳ đã dùng, cập nhật | GET /api/payroll/templates | **Có** | Chỉ `payroll.manage` (quyền đọc khác → 403, nên ẩn hẳn khối). Mẫu không chứa số liệu của người nào. |
+| 72 | Mẫu bảng lương | Tạo mẫu: trống / sao chép mẫu đang có / mẫu dựng sẵn | POST /api/payroll/templates (thân `{ name, description, copy_from, preset }`) · GET /api/payroll/sources (`presets[]`) | **Thiếu** | Trả `{ id }` → mở trình soạn. `presets[] {key, name, description, columns, constants}`. |
+| 73 | Mẫu bảng lương | Xem chi tiết mẫu: cột, hằng số, danh sách lỗi định nghĩa | GET /api/payroll/templates/{id} | **Có** (chỉ đọc) | `{ name, description, columns[], constants[], errors[] {code, field, message}, config_values }`. `config_values` là giá trị cấu hình hiện hành cho hằng số liên kết. |
+| 74 | Soạn mẫu | Soạn cột: mã, tên, kiểu, nhóm, nguồn dữ liệu (nhập tay / công thức / hệ thống / cộng cột kỳ nguồn), công thức, vai trò, hiện trên phiếu; thêm, xóa, đưa lên / xuống | PUT /api/payroll/templates/{id} · GET /api/payroll/sources | **Thiếu** | `sources` trả `groups[]` (hrm, att, adv, cfg, sum), mỗi mục `{key, label, kind, available, note, pattern}`, và `roles`. Mục `available` là false vẫn chọn được nhưng ghi "chưa sẵn sàng". Mục `pattern` (`sum:`) cần thêm ô nhập mã cột kỳ nguồn. Cột kiểu văn bản không có công thức / nguồn / vai trò. Mỗi vai trò chỉ gán một cột. Tối đa 80 cột. |
+| 75 | Soạn mẫu | Soạn hằng số: mã, tên, liên kết cấu hình hoặc nhập giá trị, ghi chú; thêm, xóa | PUT /api/payroll/templates/{id} | **Thiếu** | Hằng số liên kết `cfg.*`: khóa ô giá trị và hiện mức hiện hành từ `config_values`. Tối đa 40 hằng số. |
+| 76 | Soạn mẫu | Kiểm tra công thức: báo lỗi theo từng cột, phát hiện tham chiếu vòng | POST /api/payroll/templates/validate | **Thiếu** | Trả `{ ok, errors[] {code, field, message}, order[] }`. Tô đỏ đúng ô theo `code` + `field`. |
+| 77 | Soạn mẫu | Tính thử: nhập số giả định cho cột nhập tay / hệ thống, xem kết quả từng cột công thức | POST /api/payroll/templates/validate (thân thêm `sample: { MÃ: "giá trị" }`) | **Thiếu** | Trả thêm `sample {calc, errors, constants}`. Số liệu tính thử không lưu. |
+| 78 | Soạn mẫu | Lưu mẫu; khi còn lỗi hiện hộp danh sách lỗi và không lưu; cảnh báo thay đổi chưa lưu | PUT /api/payroll/templates/{id} (thân `{ name, description, columns[], constants[] }`) | **Thiếu** | 400 kèm `details.errors[]` cùng hình dạng với kiểm tra. Giữ `id` của cột / hằng số cũ khi gửi để máy chủ cập nhật thay vì tạo mới. Sửa mẫu không ảnh hưởng kỳ đã lập. |
+| 79 | Soạn mẫu | Nhân bản mẫu | POST /api/payroll/templates (thân `{ name, description, copy_from }`) | **Thiếu** | Bản sao lấy theo bản đã lưu. |
+| 80 | Soạn mẫu | Xóa mẫu (có hỏi lại) | DELETE /api/payroll/templates/{id} | **Thiếu** | Kỳ đã lập theo mẫu vẫn giữ nguyên. |
+| 81 | Soạn mẫu | Khối hướng dẫn viết công thức: phép tính, so sánh, các hàm (IF, AND, OR, NOT, SUM, MIN, MAX, ABS, ROUND, ROUNDUP, ROUNDDOWN, THUE_TNCN và tên tiếng Việt), vai trò cột, hằng số liên kết | (không gọi API) | **Thiếu** | Nội dung trợ giúp lấy theo giao diện cũ; đối chiếu danh sách hàm với `payroll/formula.rs` trước khi viết (cần kiểm). |
+
+## 3. Màn hình và bố cục nên có
+1. **Trang Lương (khung chung)** — đầu trang, 4 ô số đếm (không số tiền), dải thông báo cho tài khoản quản trị không có quyền, thanh tab theo quyền: Kỳ lương · Phiếu lương của tôi · Thu nhập năm của tôi · Ứng lương · Thắc mắc · Quyết toán thuế · Mẫu bảng lương · Tham số. Tab hiện tại và mã đang mở nằm trên URL để liên kết từ thông báo mở đúng chỗ.
+2. **Phiếu lương của tôi** — bảng phiếu; bấm mở **trang / ngăn phiếu**: dải xác nhận (trạng thái + nút xác nhận), tờ phiếu (dùng chung một thành phần với in), khối thắc mắc có ô gửi, nút In.
+3. **Thu nhập năm của tôi** — chọn năm; 4 ô tổng; bảng theo kỳ có dòng cộng; hai thẻ: Ước tính quyết toán thuế và Ủy quyền quyết toán thay.
+4. **Ứng lương** — chuyển phạm vi, lọc trạng thái, bảng đề xuất, ngăn chi tiết với nút theo cờ `can_*`; hộp tạo đề xuất; hộp duyệt / không duyệt / đổi tháng khấu trừ.
+5. **Kỳ lương — danh sách** — lọc trạng thái, loại kỳ, năm; bảng kỳ; hộp "Lập kỳ lương" có lựa chọn hằng tháng / tổng hợp và danh sách kỳ nguồn.
+6. **Bảng lương của kỳ** — đầu trang + thanh bước + nút luồng theo `can`; thẻ kỳ nguồn (kỳ tổng hợp); thẻ dữ liệu nguồn; thẻ xác nhận phiếu; thanh lọc (tìm, phòng, chỉ lỗi, chỉ thiếu); **lưới sửa trực tiếp** tiêu đề hai tầng, cột tên dính, dòng cộng phòng, dòng tổng dính đáy; hai thẻ dưới: Hằng số của kỳ, Lịch sử. Menu "In, xuất" và menu "Khác".
+   - Hộp phụ: Thêm người · Nhập từ Excel/CSV (dán, xem trước, nhập) · Sửa hằng số · Sửa kỳ nguồn · Sửa tên, ghi chú · Theo dõi xác nhận · Tệp chuyển khoản (tùy chọn + kết quả kiểm tra) · các hộp xác nhận luồng có ô lý do / ý kiến.
+7. **Phiếu lương của một người trong kỳ** — tờ phiếu + nút In, có đường dẫn về bảng lương.
+8. **In bảng lương** — bảng chọn cột và tùy chọn (nhóm theo phòng, khối chữ ký) + tờ in A4 ngang.
+9. **In phiếu lương hàng loạt** — ô lọc, số phiếu, danh sách tờ phiếu mỗi tờ một trang.
+10. **Thắc mắc** — bảng thắc mắc + hộp trao đổi (luồng tin, ô trả lời, nút đóng / mở lại, nút xem phiếu).
+11. **Quyết toán thuế** — dải giải thích, hộp lưu ý, 4 ô tổng, thanh lọc (năm, tìm, lọc nhanh), bảng theo người có ô đánh dấu ủy quyền, ngăn chi tiết theo kỳ, nút xuất Excel.
+12. **Tham số** — bảng tham số + hộp các mức theo ngày; lưới thẻ biểu thuế + hộp sửa bậc; khối chữ ký; nút khôi phục mặc định.
+13. **Mẫu bảng lương — danh sách** và **Trình soạn mẫu** — tên / mô tả, bảng cột, bảng hằng số, hộp lỗi, khối hướng dẫn công thức; nút Tính thử, Kiểm tra công thức, Lưu, menu Nhân bản / Xóa; hộp Tạo mẫu và hộp Tính thử.
+
+Yêu cầu chung cho mọi màn: đủ ba trạng thái tải / rỗng / lỗi; 403 hiện "không đủ quyền" thay vì lỗi chung; giá trị vắng mặt hiện "—" chứ không phải 0; bảng rộng cuộn trong khung, không làm tràn trang.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần (Cao/Vừa/Thấp, theo ngữ cảnh cơ quan nhà nước nhỏ) | Ghi chú |
+|---|---|---|---|
+| Xuất tờ khai quyết toán thuế / tệp XML nộp cơ quan thuế | Base Payroll + PIT | Thấp | Hệ thống chỉ có bảng hỗ trợ và bảng kê Excel; tờ khai chính thức lập trên phần mềm của cơ quan thuế. Tài liệu đối chiếu xếp ngoài phạm vi. |
+| Chính sách thuế riêng gán cho từng nhân sự | Base HRM / PIT | Thấp | Hiện dùng một biểu thuế chung theo ngày áp dụng. |
+| Lương thành phần, chính sách lương, chu kỳ lương đồng bộ hai chiều với hồ sơ nhân sự | Base HRM ↔ Payroll | Vừa | Hiện một chiều: bảng lương kéo hệ số, phụ cấp từ hồ sơ khi cập nhật dữ liệu nguồn. |
+| Nguồn dữ liệu từ lịch ca / làm theo giờ | Base Schedule, Hourly | Thấp | Danh mục nguồn hiện có: hồ sơ nhân sự, chấm công tháng (gồm giờ làm thêm), ứng lương, tham số, kỳ nguồn. |
+| Mẫu in bảng lương / phiếu lương bằng tệp Word, Excel tự thiết kế | Base Payroll | Thấp | Hiện in bằng trang trình duyệt với bố cục cố định. |
+| Phiếu lương xuất thẳng PDF | Base Payroll | Vừa | Hiện in qua trình duyệt rồi lưu PDF; tài liệu tổng hợp ghi cần thư viện PDF. |
+| Hạn xử lý (SLA) cho người duyệt bảng lương | Base Payroll | Thấp | Tài liệu đối chiếu ghi "Có" nhưng không thấy trong mã Rust của phân hệ (cần kiểm). |
+| Xác thực lại trước khi mở phiếu lương của tôi | Lark (shell-ui-pii-modules) | Vừa | Hiện chỉ dựa vào phiên đăng nhập. |
+| Che mặc định trường nhạy cảm, bấm mới hiện | Lark (shell-ui-pii-modules) | Vừa | Máy chủ không có cờ che theo trường: hoặc trả đủ, hoặc từ chối. Nếu làm thì chỉ là che hiển thị ở giao diện, không thay cho kiểm quyền. |
+| Bước "Kiểm tra công thức" là một trạng thái riêng trong luồng | Lark (mockup payroll) | Thấp | Hiện máy chủ chặn trình duyệt khi còn ô tính lỗi; luồng vẫn 4 trạng thái. |
+| Bố cục riêng cho màn hình hẹp ≤ 768px | Lark (mockup payroll) | Vừa | Người lao động thường xem phiếu trên điện thoại. |
+
+Ghi chú: xuất .xlsx (bảng lương, bảng kê thuế) và tệp chuyển khoản **đã có**, chỉ là Rust kiểm quyền rồi nhờ Node dựng tệp — không tính là thiếu chức năng. Mockup `mockups/payroll.html` chỉ là vỏ 4 ô giữ chỗ, không có bố cục chi tiết để bám theo.
+
+## 5. Thứ tự làm đề nghị
+1. **Phiếu lương của tôi cho trọn vẹn**: ô gửi thắc mắc, in phiếu, sửa liên kết sâu — mọi người lao động dùng hằng tháng.
+2. **Thu nhập năm của tôi**: thẻ ước tính quyết toán và nút đăng ký / hủy ủy quyền.
+3. **Màn Thắc mắc cho người quản lý lương** và mở đúng `?tab=inquiries&open=` — nếu thiếu, thắc mắc người lao động gửi không ai trả lời được trên `/ui`.
+4. **Bảng lương: lưới sửa trực tiếp**, lọc dòng lỗi / thiếu, thêm người có chọn, sửa tên và ghi chú, thanh bước.
+5. **Nhập từ Excel/CSV** (dán, xem trước, nhập) — cách nhập số liệu chính mỗi kỳ.
+6. **In**: bảng lương (chọn cột, chữ ký, bằng chữ), phiếu hàng loạt, phiếu của một người.
+7. **Tệp chuyển khoản đầy đủ** (tùy chọn nội dung, kết quả kiểm tra, danh sách người thiếu tài khoản) và hộp theo dõi xác nhận có lọc.
+8. **Kỳ tổng hợp**: lập kỳ tổng hợp, xem và sửa kỳ nguồn.
+9. **Quyết toán thuế**: đánh dấu ủy quyền, lọc nhanh, dải giải thích mức giảm trừ.
+10. **Tham số** (sửa mức, biểu thuế, chữ ký, khôi phục) rồi **trình soạn mẫu bảng lương** (tạo, soạn cột / hằng số, kiểm tra, tính thử, nhân bản, xóa) — việc ít làm nhưng lớn nhất; đến lúc đó mới bỏ được giao diện cũ.
+
+
+---
+
+## [DOC] recruit
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\recruit.md` - sua 2026-12-24 16:26
+
+# Giao diện `recruit` — Tuyển dụng : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/recruit.js (1163 dòng) · Tệp mới: platform-rust/web/src/views/RecruitView.vue + thư mục recruit/ gồm RecruitCampaignDrawer, RecruitCampaignForm, RecruitCampaignPicker, RecruitCandidateDrawer, RecruitCandidateForm, RecruitCandidatesTab, RecruitConfirm, RecruitCouncilForm, RecruitPositionForm, RecruitReportsTab, RecruitScheduleForm, RecruitSchedulesTab, RecruitScoreSheet, RecruitScoringTab (.vue), recruitShared.js, useRecruit.js, recruit.css (18 tệp, 3447 dòng) · Ngày lập: 24/12/2026
+>
+> API: `platform-rust/crates/platform-web/src/recruit.rs` (989 dòng) + `recruit/plan.rs` (676) + `recruit/campaign.rs` (1877). Toàn bộ 56 tuyến `/api/recruit/*` do Rust phục vụ; ba trường hợp Rust tự chuyển tiếp sang Node bên trong cùng đường dẫn: xuất `format=xlsx`, nhập tệp `.xlsx`, chuyển người trúng tuyển có `onboarding_template_id`.
+
+## 1. Tóm tắt
+
+- Số chức năng (dòng bảng mục 2): 87 · `/ui` đã Có: 35 · Một phần: 15 · Thiếu: 37 → mức phủ ≈ 49% (Có tính 1, Một phần tính 0,5)
+- **Mất hẳn 3 phân mục:** Kế hoạch tuyển dụng năm (10 chức năng), Đề nghị tuyển dụng của phòng (5), Cấu hình (5). Trưởng phòng không lập được đề nghị, lãnh đạo không duyệt được kế hoạch, HCTH không sửa được ngưỡng điểm / mẫu thư / lý do loại / ẩn danh hồ sơ hết hạn.
+- **Không cấu hình được vòng xét chọn và tiêu chí chấm:** `/ui` chỉ hiển thị vòng do máy chủ tạo sẵn; không thêm/sửa/xóa vòng, không soạn tiêu chí, không áp bộ vòng mặc định. Đợt nào cần khác mặc định thì bị kẹt.
+- **Không có bảng Kanban kéo thả theo vòng, không nhập ứng viên từ tệp, không có tệp đính kèm** (hồ sơ ứng viên, văn bản của đợt, văn bản kế hoạch).
+- **Sau khi có kết quả thì hết đường đi:** không có bảng kết quả theo vị trí (điểm từng vòng), không in biên bản, không chuyển người trúng tuyển thành nhân sự.
+- **Lịch chỉ lập và xóa:** không sửa lịch, không gửi thông báo cho hội đồng, không gửi thư mời ứng viên. Thư ký/chủ tịch không có bảng tổng hợp phiếu chấm theo người chấm.
+- **Liên kết từ thông báo bị gãy:** máy chủ phát thông báo trỏ tới `/recruit/campaigns/{id}`, `/recruit/plans/{id}`, `/recruit/requests…` nhưng bộ định tuyến `/ui` chỉ có `/recruit` và `/recruit/scoring`.
+
+### Bản đồ quyền (đọc trước khi dựng — giao diện chỉ ẩn/hiện theo cờ máy chủ trả, không tự suy diễn)
+
+| Cờ | Lấy ở đâu | Ý nghĩa trong mã Rust |
+|---|---|---|
+| `perms.view` | `GET /api/recruit/meta` | `can_view`: có `recruit.view`, hoặc `can_admin`, hoặc là lãnh đạo Ban (`is_leader`). Xem kế hoạch, đợt, báo cáo — **không** gồm hồ sơ ứng viên |
+| `perms.admin` | meta | `can_admin` = `u.can("recruit.manage")` (quản trị `*` cũng qua). Lập/sửa kế hoạch, đợt, vị trí, hội đồng, vòng, cấu hình |
+| `perms.manage` | meta | `has_manage`: có **đúng** mã `recruit.manage` (quản trị `*` KHÔNG tự có). Điều kiện để đụng tới dữ liệu ứng viên và chạy ẩn danh |
+| `perms.leader` | meta | `is_leader` hoặc `u.is_admin`. Duyệt kế hoạch |
+| `perms.accounts` | meta | `u.can("admin.users.manage")`. Được tạo tài khoản khi chuyển người trúng tuyển |
+| `perms.request` | meta | Quản lý ít nhất một phòng (`request_dept_ids` khác rỗng) hoặc `admin`. Được lập đề nghị |
+| `council_campaign_ids` | meta | Các đợt mà người dùng là thành viên hội đồng |
+| `access.view` | `GET /api/recruit/campaigns/{id}`, `GET /api/recruit/candidates/{cid}` | `can_view` hoặc là thành viên hội đồng của đợt. Không có → máy chủ trả **404** "Không tìm thấy đợt tuyển dụng" (không phải 403) |
+| `access.config` | như trên | `can_admin`. Sửa đợt, vị trí, hội đồng, vòng, tiêu chí, đổi trạng thái |
+| `access.candidates` | như trên | `has_manage` hoặc thành viên hội đồng. Không có → **403** ở danh sách ứng viên, lịch, kết quả, hồ sơ |
+| `access.manageCandidates` | như trên | `has_manage`. Thêm/sửa/xóa/loại/khôi phục/chuyển vòng, chốt vòng, xác định và thông báo kết quả, gửi thư mời, chuyển thành nhân sự |
+| `access.secretary` | như trên | `has_manage` hoặc vai trò `secretary`. Lập/sửa/xóa lịch, thông báo hội đồng, nhập kết quả vòng, tổng hợp điểm, trả lại phiếu |
+| `access.allSheets` | như trên | `has_manage` hoặc vai trò `chair` / `vice_chair` / `secretary`. Xem phiếu của mọi người chấm và điểm tổng hợp |
+| `access.score` | như trên | Là thành viên hội đồng (bất kỳ vai trò). Người quản lý không ở trong hội đồng thì **không** chấm được |
+| `access.role` / `my_role` | như trên | `chair` / `vice_chair` / `secretary` / `member` / null |
+
+Hệ quả cần xử lý trên giao diện: quản trị hệ thống `*` (không gán vai trò có `recruit.manage`) cấu hình được đợt nhưng **không** thấy ứng viên; lãnh đạo Ban chỉ có `view` nên thấy đợt, kế hoạch, báo cáo mà không thấy ứng viên. Khi `access.candidates = false` phải hiện thông báo "hồ sơ ứng viên là dữ liệu cá nhân…" thay cho danh sách, không gọi các tuyến ứng viên.
+
+### Dữ liệu cá nhân: máy chủ đã che gì
+
+- **`candidate_for()` + danh sách cho phép `MEMBER_CAND_FIELDS`** (`recruit/campaign.rs`): người không có `access.manageCandidates` (tức thành viên hội đồng) chỉ nhận đúng 21 khóa: `id, campaign_id, cpos_id, position_name, full_name, birth_date, gender, education_level, major, school, priority_code, priority_label, priority_points, round_seq, status, reject_reason, rejected_round, result, rank_no, final_score, total_score`. **Không có** trong phản hồi: `phone, email, address, note, reject_note, result_note, consent, consent_at, source, created_at, created_by, rejected_at, rejected_by, hired_user_id, anonymized_at, transferred_*, onboarding_id`. Giao diện phải kiểm "khóa có tồn tại không" (`'phone' in x`) để ẩn cả dòng, không hiển thị "—" như thể dữ liệu trống.
+- **`round_result_for(r, all_sheets, published)`**: người không có `access.allSheets` chỉ nhận `passed`; `score` là null cho tới khi đợt ở `finalized` / `announced` / `closed` (`results_published()`); `sheets, note, decided_by, decided_at` luôn null. Khi `passed` có mà `score` null thì ghi "điểm tổng hợp chưa công bố", không ghi "0" hay "chưa chấm".
+- **Phiếu chấm**: `GET /api/recruit/candidates/{cid}` trả `sheets[]` của mọi người chấm chỉ khi `allSheets`; ngược lại chỉ phiếu của chính người gọi. Trong danh sách, `sheet_counts` là mảng rỗng với ủy viên thường; `my_sheets` luôn là phiếu của mình.
+- **Lịch sử hồ sơ**: người không quản lý chỉ nhận `id, created_at, action, text, user_name`; ủy viên thường không thấy dòng `action = 'result'` trước mốc công bố.
+- **`duplicates`**: chỉ người có `manageCandidates` mới nhận (số đếm trong danh sách, mảng chi tiết trong hồ sơ); người khác nhận `0` / `[]`. `hired_user` là null với người không quản lý.
+- **Lịch**: `candidates[]` của lịch chỉ có `candidate_id, full_name, slot_at, invite_status, invited_at, has_email` (cờ có/không, không có địa chỉ), `status, round_seq`.
+- **Bảng tổng hợp phiếu** `GET …/rounds/{rid}/scores`: **403** nếu không có `allSheets`.
+- **Báo cáo**: chỉ số liệu tổng hợp, không có trường cá nhân nào.
+- **Ẩn danh** (`anonymize()`): họ tên thành "Ứng viên ẩn danh #id"; `birth_date, phone, email, address, school, note, reject_note, result_note` bị xóa; tệp hồ sơ bị xóa; nhận xét phiếu chấm bị xóa; lịch sử thành "(đã ẩn danh)". Cờ `anonymized_at` chỉ người quản lý nhận được.
+- **Không có trường CCCD / số định danh** trong bảng ứng viên (`CAND` chỉ có: `cpos_id, full_name, birth_date, gender, phone, email, address, education_level, major, school, priority_code, note, consent`). Không thêm ô CCCD vào biểu mẫu.
+- Ví dụ minh họa trên giao diện dùng dữ liệu mẫu kiểu "Nguyễn Văn A (mẫu)"; chế độ `?preview=sample` hiện có (`sampleGet()` trong `recruitShared.js`) nên giữ.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Đường dẫn dưới đây đều có tiền tố `/api/recruit`. `{id}` = mã đợt hoặc kế hoạch/đề nghị tùy tuyến, `{cid}` = mã ứng viên, `{rid}` = mã vòng, `{sid}` = mã lịch. Mọi lệnh ghi cần header `X-Requested-With` (`guard_csrf`; `@/api/client` đã gắn sẵn).
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung | Thanh phân mục theo quyền: Tổng quan, Kế hoạch năm, Đề nghị của phòng, Đợt tuyển dụng, Phiếu chấm của tôi, Báo cáo, Cấu hình; có số đếm trên tab | GET `/meta` · GET `/counts` | **Một phần** — có 5 tab (Đợt, Ứng viên, Lịch, Phiếu chấm của tôi, Báo cáo); thiếu Tổng quan, Kế hoạch năm, Đề nghị, Cấu hình; không dùng `counts.requests`, `counts.plans` | Điều kiện hiện tab theo bản cũ: Kế hoạch = `perms.view`; Đề nghị = `perms.request` hoặc `perms.view`; Đợt = `perms.view` hoặc có `council_campaign_ids`; Phiếu chấm = có `council_campaign_ids`; Báo cáo = `perms.view`; Cấu hình = `perms.admin`. `counts` = `{sheets, requests, plans}`; `requests` chỉ khác 0 với lãnh đạo/`admin`, `plans` chỉ với lãnh đạo/quản trị |
+| 2 | Tổng quan | 4 thẻ số bấm được: đợt đang triển khai, phiếu tôi cần chấm, đề nghị chờ duyệt, kế hoạch chờ lãnh đạo duyệt | GET `/meta` · `/counts` · `/campaigns` · `/scoring/mine` | **Một phần** — có 4 ô số (đợt đang triển khai, tổng chỉ tiêu, hồ sơ, phiếu chờ chấm) nhưng không bấm được; thiếu hai ô đề nghị và kế hoạch chờ duyệt | "Đang triển khai" ở bản cũ = trạng thái `open`, `in_progress`, `finalized`. Thẻ đề nghị dẫn tới danh sách đề nghị `scope=pending` |
+| 3 | Tổng quan | Danh sách đợt đang triển khai: tên, số hiệu, hình thức, chỉ tiêu, số hồ sơ, vai trò của tôi trong hội đồng; nút "Lập đợt" | GET `/campaigns` | **Có** — nằm trong tab Đợt tuyển dụng (không lọc sẵn "đang triển khai") | Trường dòng: `code, title, method, quota, candidate_count, passed_count, position_count, my_role, status`. Nút lập đợt chỉ khi `perms.admin` |
+| 4 | Tổng quan | Danh sách "Phiếu chấm cần chấm" (10 dòng đầu), bấm vào mở thẳng phiếu của ứng viên đó | GET `/scoring/mine` | **Có** — tab Phiếu chấm của tôi, bấm dòng mở phiếu | `pending[]`: `candidate_id, full_name, round_id, round_name, campaign_id, campaign_title, start_at, schedule_id`. Chỉ có khi người dùng là người chấm của một lịch và đợt đang `open` / `in_progress` |
+| 5 | Tổng quan | Lời nhắc cho người không có quyền ("mục này dành cho HCTH, lãnh đạo, trưởng phòng, hội đồng…") và dòng căn cứ pháp lý ở chân trang | GET `/meta` (`legal_basis`) | **Một phần** — có màn "không đủ quyền"; không hiện căn cứ pháp lý ở trang chính | `/meta` không bao giờ 403: người không có quyền vẫn nhận `perms` toàn `false` và `council_campaign_ids` rỗng |
+| 6 | Kế hoạch năm | Danh sách kế hoạch, lọc theo năm; cột Năm, Tên, Số vị trí, Tổng số lượng, Trạng thái, Người lập, Người duyệt + ngày | GET `/plans?year=` | **Thiếu** | 403 nếu không có `perms.view`. Trường: `year, title, item_count, total_quantity, status, created_by_name, decided_by_name, decided_at`. Trạng thái `plan_status`: `draft` Đang soạn, `submitted` Chờ duyệt, `approved` Đã duyệt, `rejected` Không duyệt |
+| 7 | Kế hoạch năm | Lập kế hoạch năm (năm, tên, căn cứ/ghi chú), xong chuyển sang trang chi tiết | POST `/plans` | **Thiếu** | Chỉ `perms.admin`. Mặc định bản cũ: năm kế tiếp, tên "Kế hoạch tuyển dụng viên chức, người lao động năm N". Năm 2000–2100, tên ≤ 300 ký tự, ghi chú ≤ 5000 |
+| 8 | Kế hoạch năm | Trang chi tiết: năm, người lập, người trình + giờ, người duyệt + số quyết định + ý kiến, ghi chú, danh sách đợt đã lập từ kế hoạch (bấm mở đợt) | GET `/plans/{id}` | **Thiếu** | Cờ `can_edit` (`admin` và trạng thái `draft`/`rejected`), `can_decide` (trạng thái `submitted` và là lãnh đạo/quản trị). Mảng `items[]`, `campaigns[]` (`id, code, title, status`) |
+| 9 | Kế hoạch năm | Sửa kế hoạch (năm, tên, ghi chú); xóa kế hoạch có xác nhận | PUT `/plans/{id}` · DELETE `/plans/{id}` | **Thiếu** | Chỉ khi `can_edit`. Kế hoạch đã trình/đã duyệt → 400 "không sửa được" |
+| 10 | Kế hoạch năm | Thêm / sửa / bỏ vị trí trong kế hoạch: vị trí việc làm (chọn danh mục hoặc gõ tay có gợi ý), phòng, số lượng, hình thức, thời gian dự kiến, yêu cầu, ghi chú; dòng "Tổng cộng" | POST `/plans/{id}/items` · PUT, DELETE `/plans/{id}/items/{iid}` | **Thiếu** | Nếu `meta.positions` có phần tử thì dùng ô chọn gửi `position_ref`; nếu null/rỗng thì ô chữ `position_name` kèm gợi ý `meta.position_suggestions`. Dòng có `request_id` ghi chú "Từ đề nghị của phòng". Số lượng 1–500 |
+| 11 | Kế hoạch năm | Trình lãnh đạo duyệt (xác nhận: sau khi trình không sửa được) | POST `/plans/{id}/submit` | **Thiếu** | 400 nếu kế hoạch chưa có vị trí nào. Máy chủ tự gửi thông báo cho lãnh đạo |
+| 12 | Kế hoạch năm | Duyệt (số quyết định, ý kiến) hoặc Không duyệt (lý do bắt buộc) | POST `/plans/{id}/approve` · POST `/plans/{id}/reject` | **Thiếu** | Chỉ khi `can_decide`. Thân: `{decision_no, note}`; khi từ chối `note` bắt buộc |
+| 13 | Kế hoạch năm | Xuất Excel kế hoạch | GET `/plans/{id}/export?format=xlsx` (Rust chuyển tiếp Node) ; bỏ `format` → Rust trả CSV | **Thiếu** | Tải bằng liên kết thường (cookie phiên). CSV tên `ke-hoach-tuyen-dung-<năm>.csv` |
+| 14 | Kế hoạch năm | Tệp đính kèm kế hoạch (tờ trình, quyết định phê duyệt): xem, tải lên, xóa | GET `/api/files?entity=rc_plan&entity_id=` · tải lên, xóa qua `/api/files` — Node (proxy) | **Thiếu** | Quyền theo thực thể đăng ký ở Rust (`Entity` trong `recruit.rs`): xem = `can_view`, đính = `can_admin`. `/ui` chưa có thành phần tệp dùng chung nào cho phân hệ này |
+| 15 | Kế hoạch năm | Từ kế hoạch đã duyệt: "Lập đợt tuyển dụng", chọn các vị trí lấy từ kế hoạch (tích sẵn tất cả) | POST `/campaigns` với `plan_id`, `plan_item_ids[]` | **Thiếu** | Chỉ khi kế hoạch `approved` và `perms.admin`. Máy chủ chép vị trí + số lượng thành chỉ tiêu của đợt. Hình thức mặc định lấy theo vị trí đầu tiên |
+| 16 | Đề nghị của phòng | Danh sách đề nghị: nút phạm vi (Của phòng tôi / Chờ duyệt / Tất cả), lọc trạng thái, ô tìm vị trí – lý do, phân trang 30 dòng | GET `/requests?scope=&status=&q=` | **Thiếu** | `scope=pending` → 403 nếu không phải `admin`/lãnh đạo; `scope=all` → 403 nếu không có `view`. **Lưu ý:** bản cũ hiện nút "Chờ duyệt" cho cả người chỉ có `view` (trưởng phòng) rồi bị 403; bản mới chỉ hiện khi `perms.admin` hoặc `perms.leader`. Cột: phòng, vị trí, số lượng, hình thức, lý do, cần trước, người lập + ngày, trạng thái + ý kiến + liên kết kế hoạch |
+| 17 | Đề nghị của phòng | Lập / sửa đề nghị: phòng đề nghị, vị trí việc làm, số lượng, hình thức đề xuất, thời gian cần có người, lý do (bắt buộc), yêu cầu trình độ | POST `/requests` · PUT `/requests/{id}` | **Thiếu** | Nút lập chỉ khi `perms.request`. Ô phòng chỉ liệt kê `meta.request_dept_ids` (null = mọi phòng, dành cho `admin`); danh sách phòng lấy từ `/api/directory/departments` — Node (proxy). Sửa chỉ khi dòng có `can_edit` |
+| 18 | Đề nghị của phòng | Hủy đề nghị đang chờ duyệt (xác nhận) | POST `/requests/{id}/cancel` | **Thiếu** | Chỉ khi `can_edit` (người lập hoặc `admin`, trạng thái `pending`) |
+| 19 | Đề nghị của phòng | Duyệt (tùy chọn "đưa vào kế hoạch đang soạn" + ý kiến) hoặc Không duyệt (lý do bắt buộc) | POST `/requests/{id}/approve` · POST `/requests/{id}/reject` | **Thiếu** | Nút chỉ khi dòng có `can_decide`. Ô chọn kế hoạch chỉ đưa ra khi `perms.admin`, lấy từ GET `/plans` lọc trạng thái `draft`/`rejected`; lãnh đạo không phải `admin` gửi `plan_id` sẽ bị 403 |
+| 20 | Đề nghị của phòng | Đưa đề nghị đã duyệt vào một kế hoạch đang soạn | POST `/requests/{id}/to-plan` `{plan_id}` | **Thiếu** | Hiện khi `status = approved`, chưa có `plan_id`, và `perms.admin`. Không có kế hoạch đang soạn → nhắc "lập kế hoạch năm trước" |
+| 21 | Đợt tuyển dụng | Danh sách đợt: lọc năm, trạng thái, tìm theo tên/số hiệu; cột số hiệu, tên, hình thức, thời gian nhận hồ sơ, chỉ tiêu, số hồ sơ, số trúng tuyển, trạng thái, "bạn là …" | GET `/campaigns?year=&status=&q=` | **Có** | Người không có `view` chỉ nhận các đợt mình ở trong hội đồng (mảng rỗng nếu không có). Tối đa 500 dòng, mới nhất trước |
+| 22 | Đợt tuyển dụng | Lập đợt: tên, số hiệu (để trống thì hệ thống đặt `TD-<năm>-<số>`), năm, hình thức, theo kế hoạch đã duyệt, ngày thông báo, nhận hồ sơ từ–đến, nơi nhận, liên hệ, điều kiện, mô tả | POST `/campaigns` | **Một phần** — thiếu ô "Theo kế hoạch đã duyệt" (`plan_id`) | Chỉ `perms.admin`. Máy chủ tạo sẵn 2 vòng theo hình thức. Danh sách kế hoạch: GET `/plans` lọc `approved`. Gợi ý "tối thiểu N ngày" lấy `meta.cfg.apply_min_days`; liên hệ mặc định ghép `meta.cfg.contact_phone` |
+| 23 | Đợt tuyển dụng | Sửa đợt (các trường trên + căn cứ pháp lý) | PUT `/campaigns/{id}` | **Một phần** — thiếu ô căn cứ pháp lý (`legal_basis`) | Chỉ khi `access.config` và đợt chưa khóa (`announced`/`closed`/`cancelled`). Đợt đã có ứng viên thì không đổi được hình thức (400) — chỉ gửi `method` khi thật sự đổi |
+| 24 | Đợt tuyển dụng | Xóa đợt đang chuẩn bị (xác nhận) | DELETE `/campaigns/{id}` | **Có** | Chỉ trạng thái `draft` và chưa có ứng viên; ngược lại 400 hướng dẫn dùng "Hủy đợt" |
+| 25 | Đợt tuyển dụng | Chuyển trạng thái có xác nhận: mở nhận hồ sơ, kết thúc nhận hồ sơ để xét chọn, mở lại nhận hồ sơ, mở lại để sửa điểm, kết thúc đợt | POST `/campaigns/{id}/status` `{status}` | **Có** (thêm "đưa về Đang chuẩn bị") | Cho phép: `draft→open`, `open→in_progress`, `in_progress→open`, `open→draft`, `finalized→in_progress` (xóa toàn bộ kết quả đã xác định — phải cảnh báo), `announced→closed`. Mở đợt cần có ít nhất 1 vị trí và 1 vòng |
+| 26 | Đợt tuyển dụng | Hủy đợt kèm lý do bắt buộc | POST `/campaigns/{id}/status` `{status:"cancelled", reason}` | **Có** | Hủy được từ `draft`, `open`, `in_progress`, `finalized`. Lý do hiện lại ở `cancel_reason` |
+| 27 | Đợt tuyển dụng | Dải cảnh báo "cần hoàn thiện" (thiếu chủ tịch, thiếu thư ký, chưa có vòng, vòng chưa có tiêu chí, tổng tiêu chí lệch thang điểm, thời hạn nhận hồ sơ ngắn hơn cấu hình) | GET `/campaigns/{id}` (`warnings[]`) | **Có** | Bản cũ chỉ hiện cho người có `access.config` và đợt chưa khóa |
+| 28 | Đợt tuyển dụng | Trang chi tiết đợt chia 6 thẻ có địa chỉ riêng (`?tab=info / setup / candidates / schedule / scores / result`), thẻ Ứng viên có số đếm | GET `/campaigns/{id}` | **Một phần** — một ngăn kéo cuộn dài, không chia thẻ, không có địa chỉ; liên kết thông báo tới `/recruit/campaigns/{id}?tab=…` không mở được | Bốn thẻ sau chỉ hiện khi `access.candidates`. Số đếm = tổng `counts[].n` (máy chủ chỉ trả `counts` khi có quyền ứng viên) |
+| 29 | Thông tin chung | Khối thông tin: hình thức, năm, kế hoạch gốc, ngày thông báo, thời gian và nơi nhận hồ sơ, liên hệ, điều kiện, ghi chú, căn cứ pháp lý, lý do hủy, số quyết định công nhận kết quả | GET `/campaigns/{id}` | **Có** | Có thêm `created_by_name, finalized_by_name, announced_by_name, method_label, status_label, plan_title` |
+| 30 | Thông tin chung | Bảng vị trí – chỉ tiêu (vị trí, phòng, chỉ tiêu, số hồ sơ, yêu cầu); thêm / sửa / xóa vị trí | POST `/campaigns/{id}/positions` · PUT, DELETE `/campaigns/{id}/positions/{pid}` | **Một phần** — biểu mẫu thiếu ô Phòng (`department_id`) | Chỉ khi `access.config` và đợt chưa khóa. Vị trí đã có ứng viên không xóa được (400). Chỉ tiêu 1–500 |
+| 31 | Thông tin chung | Văn bản của đợt (thông báo tuyển dụng, quyết định thành lập hội đồng, biên bản): xem, tải lên, xóa | `/api/files` với `entity=rc_campaign` — Node (proxy) | **Thiếu** | Xem = `access.view`; đính = `can_admin`. Máy chủ cũng cho bình luận trên `rc_campaign` (`can_comment`: `admin` hoặc thành viên hội đồng) qua `/api/comments` — bản cũ chưa dùng, có thể bổ sung |
+| 32 | Thông tin chung | Khối tóm tắt hội đồng (người + vai trò) ở cột bên | GET `/campaigns/{id}` (`council[]`) | **Có** | `council[]`: `user_id, role, note, full_name, title, department_name` |
+| 33 | Thông tin chung | Dòng thời gian lịch sử đợt | GET `/campaigns/{id}` (`history[]`) | **Có** | 100 dòng mới nhất, chỉ sự kiện cấp đợt: `action, text, user_name, created_at` |
+| 34 | Hội đồng và vòng | Cập nhật hội đồng: chọn người cho từng vai trò (một chủ tịch; phó chủ tịch, thư ký, ủy viên chọn nhiều); bảng thành viên có cột ghi chú | PUT `/campaigns/{id}/council` `{members:[{user_id, role, note}]}` | **Một phần** — có biểu mẫu theo dòng người + vai trò; nhưng danh sách người lấy từ `GET /api/_platform/users` (cần quyền `admin.users.view`, người HCTH chỉ có `recruit.manage` sẽ bị 403); không hiện/nhập ghi chú | Nên lấy người dùng từ `/api/directory/users` — Node (proxy), như các phân hệ khác trong `/ui`. Mỗi người một vai trò; tối đa một `chair`. Người bị đưa ra khỏi hội đồng tự mất vai trò người chấm trong các lịch. Máy chủ báo cho người mới được thêm |
+| 35 | Hội đồng và vòng | Danh sách vòng: tên, nội dung (`kind`), cách đánh giá, thang điểm, điểm đạt, nhãn "vòng tính kết quả", mô tả, bảng tiêu chí kèm điểm tối đa và dòng cộng; chú thích quy tắc tính điểm – trúng tuyển | GET `/campaigns/{id}` (`rounds[].criteria[]`) | **Một phần** — hiện tên, cách đánh giá, điểm đạt, "vòng tính kết quả"; không hiện nội dung vòng, mô tả, tiêu chí | `kind` ∈ `meta.round_kinds`; `scoring` ∈ `sheet` / `direct` / `pass_fail`. Chú thích dùng `meta.cfg.pass_score` |
+| 36 | Hội đồng và vòng | Thêm / sửa vòng: tên, nội dung, cách đánh giá, thang điểm, điểm đạt, "vòng tính kết quả", mô tả (ẩn thang/điểm đạt khi chọn đạt–không đạt) | POST `/campaigns/{id}/rounds` · PUT `/campaigns/{id}/rounds/{rid}` | **Thiếu** | Chỉ khi `access.config`, đợt chưa khóa. Đặt một vòng là "tính kết quả" thì máy chủ tự bỏ cờ ở các vòng khác. Vòng đã có kết quả không đổi được cách đánh giá |
+| 37 | Hội đồng và vòng | Xóa vòng (xác nhận) | DELETE `/campaigns/{id}/rounds/{rid}` | **Thiếu** | 400 nếu vòng đã có kết quả hoặc còn ứng viên ở vòng đó / vòng sau. Máy chủ đánh lại số thứ tự vòng |
+| 38 | Hội đồng và vòng | "Bộ vòng mặc định": thay toàn bộ vòng bằng bộ mặc định theo hình thức (xác nhận) | POST `/campaigns/{id}/rounds/defaults` | **Thiếu** | 400 nếu đã có kết quả chấm |
+| 39 | Hội đồng và vòng | Soạn tiêu chí chấm của vòng chấm phiếu: thêm/xóa dòng (tên, điểm tối đa, hướng dẫn chấm), hiện tổng so với thang điểm (đỏ khi lệch) | PUT `/campaigns/{id}/rounds/{rid}/criteria` `{criteria:[{id?, name, max_score, description}]}` | **Thiếu** | Tổng điểm tối đa phải bằng thang điểm của vòng (lệch → 400). Đã có phiếu nộp thì không sửa tiêu chí được. Giữ `id` của tiêu chí cũ để máy chủ cập nhật thay vì tạo mới |
+| 40 | Ứng viên | Bảng Kanban: mỗi vòng một cột + Trúng tuyển, Không trúng tuyển, Bị loại; thẻ ứng viên có năm sinh, giới tính, trình độ – chuyên ngành, nhãn ưu tiên, số tệp, "có thể trùng", "đồng điểm", "đã ẩn danh", kết quả từng vòng, tổng điểm và hạng | GET `/campaigns/{id}/candidates` | **Thiếu** | Phản hồi `{rounds[], positions[], items[]}`. Cột của thẻ: `rejected` nếu `status = rejected`; `passed` nếu `result = passed`; `not_passed` nếu `result` là `not_passed` hoặc `tie`; còn lại theo `round_seq`. Ủy viên thường: `duplicates = 0`, không có `anonymized_at`, điểm vòng null trước công bố — thẻ chỉ ghi "đạt / không đạt" |
+| 41 | Ứng viên | Kéo thẻ sang cột vòng khác để chuyển vòng; sang "Bị loại" để loại (hỏi lý do); kéo thẻ bị loại về cột vòng để khôi phục; chặn kéo vào hai cột kết quả | POST `/candidates/{cid}/move` `{round_seq}` · POST `/candidates/{cid}/reject` · POST `/candidates/{cid}/restore` `{round_seq}` | **Thiếu** | Chỉ khi `access.manageCandidates` và đợt ở `draft` / `open` / `in_progress`. Thả vào cột Trúng tuyển/Không trúng tuyển: báo "kết quả được xác định ở thẻ Kết quả" |
+| 42 | Ứng viên | Chế độ danh sách: họ tên, năm sinh, giới tính, vị trí, trình độ – chuyên ngành, ưu tiên, vòng hiện tại, kết quả các vòng, trạng thái; phân trang 50; bấm dòng mở hồ sơ | GET `/campaigns/{id}/candidates` | **Một phần** — có bảng (ứng viên, vị trí, vòng hiện tại, tổng điểm, trạng thái); thiếu cột năm sinh, giới tính, kết quả của tất cả các vòng; không phân trang | Chỉ hiện năm sinh (4 ký tự đầu `birth_date`), không hiện đủ ngày trong danh sách. Kết quả các vòng ghép từ `items[].results[]` theo `round_id` |
+| 43 | Ứng viên | Lọc theo vị trí dự tuyển; tìm theo họ tên, chuyên ngành, trình độ (không phân biệt dấu) | lọc phía trình duyệt trên dữ liệu đã tải | **Có** (thêm lọc theo vòng/trạng thái; tìm chưa bỏ dấu) | Máy chủ không có tham số lọc cho tuyến này |
+| 44 | Ứng viên | Thêm hồ sơ: họ tên, vị trí dự tuyển, ngày sinh, giới tính, điện thoại, email, địa chỉ, trình độ, chuyên ngành, cơ sở đào tạo, đối tượng ưu tiên, ghi chú, tệp hồ sơ, ô "ứng viên đã đồng ý xử lý dữ liệu cá nhân" | POST `/campaigns/{id}/candidates` (thân có `file_ids[]`) | **Một phần** — đủ trường chữ; thiếu đính tệp hồ sơ | Chỉ khi `access.manageCandidates`, đợt chưa khóa và chưa `finalized`. Tệp: tải lên `/api/files` trước (chưa gắn thực thể) rồi gửi `file_ids`; máy chủ chỉ gắn tệp do chính người gọi tải. Ưu tiên lấy `meta.priorities` (`code, points, label`). Ngày sinh từ 1940 đến hôm nay |
+| 45 | Ứng viên | Khi máy chủ báo có thể trùng hồ sơ trong đợt (409): hiện nội dung và nút "Vẫn thêm" | POST như trên, thêm `force: true` | **Có** | Trùng theo email, 8 số cuối điện thoại, hoặc họ tên + ngày sinh. Phản hồi thành công có `duplicates[]` (gồm trùng ở đợt khác) |
+| 46 | Ứng viên | Nhập hồ sơ từ Excel/CSV: chọn tệp, ô "bỏ qua hồ sơ trùng", nút Kiểm tra (chạy thử) hiện số dòng / hợp lệ / lỗi / có thể trùng, cột không dùng và bảng từng dòng; nút Nhập | POST `/campaigns/{id}/import` `{filename, data (base64), dry_run, skip_duplicates}` | **Thiếu** | `.csv` Rust xử lý; `.xlsx` Rust chuyển tiếp Node. Tối đa 3 MB, 2000 dòng. Chạy thử trả `rows[]`: `line, full_name, position, errors[], duplicates[], skip`. Nhập thật trả `imported, skipped`. Chỉ bật nút Nhập sau khi Kiểm tra và còn dòng không bị bỏ qua |
+| 47 | Ứng viên | Tải tệp mẫu nhập | GET `/campaigns/{id}/import-template` | **Có** (liên kết "Tệp mẫu nhập (CSV)") | Rust luôn trả CSV `mau-nhap-ung-vien.csv`, bỏ qua `?format=xlsx` mà bản cũ gửi. 403 nếu không có `manageCandidates` |
+| 48 | Ứng viên | Dải nhắc cho thành viên hội đồng: "bạn xem hồ sơ với vai trò hội đồng; thông tin liên hệ được ẩn" | — (dựa `access.manageCandidates = false`) | **Một phần** — chỉ có một dòng nhỏ ở chân ngăn hồ sơ | Nên đặt ngay đầu danh sách ứng viên |
+| 49 | Hồ sơ ứng viên | Trang hồ sơ: vị trí, ngày sinh, giới tính, điện thoại, email, địa chỉ, trình độ, chuyên ngành, cơ sở đào tạo, ưu tiên, đồng ý xử lý dữ liệu, ghi chú, lý do loại, tổng điểm – hạng, liên kết sang hồ sơ nhân sự đã chuyển; nhãn trạng thái và "đã ẩn danh" | GET `/candidates/{cid}` | **Có** (ngăn kéo; `hired_user` chỉ hiện chữ, không liên kết) | Xem mục "Dữ liệu cá nhân" ở phần 1: điện thoại, email, địa chỉ, đồng ý, nguồn, ghi chú, giờ bị loại, `hired_user`, `anonymized_at` chỉ có với người quản lý — ẩn cả dòng khi khóa không tồn tại. 403 khi không có `access.candidates` |
+| 50 | Hồ sơ ứng viên | Dải cảnh báo "có thể trùng hồ sơ", mỗi hồ sơ trùng bấm mở được | GET `/candidates/{cid}` (`duplicates[]`) | **Một phần** — có liệt kê, không bấm mở được | `duplicates[]`: `id, campaign_id, campaign_title, full_name, same_campaign, reasons[]`; rỗng với người không quản lý và với hồ sơ đã ẩn danh. Hồ sơ trùng ở đợt khác có thể 403/404 khi mở |
+| 51 | Hồ sơ ứng viên | Sửa hồ sơ | PUT `/candidates/{cid}` | **Có** | Đợt chưa khóa, hồ sơ chưa ẩn danh. Chỉ gửi trường thay đổi (máy chủ ghi nhật ký theo tên trường). Đợt `finalized` không đổi được đối tượng ưu tiên |
+| 52 | Hồ sơ ứng viên | Loại hồ sơ: chọn lý do trong danh mục + ghi chú | POST `/candidates/{cid}/reject` `{reason_id, note}` | **Có** | Lý do lấy `meta.reasons` (chỉ mục đang dùng). Chỉ khi đợt ở `draft`/`open`/`in_progress` |
+| 53 | Hồ sơ ứng viên | Khôi phục hồ sơ bị loại | POST `/candidates/{cid}/restore` | **Có** | Không gửi `round_seq` thì về vòng lúc bị loại (`rejected_round`) |
+| 54 | Hồ sơ ứng viên | Xóa hồ sơ nhập nhầm (xác nhận, nhắc dùng "Loại hồ sơ" cho trường hợp không đạt) | DELETE `/candidates/{cid}` | **Có** | Không xóa được khi đợt đã khóa hoặc `finalized` |
+| 55 | Hồ sơ ứng viên | Chuyển ứng viên về một vòng khác | POST `/candidates/{cid}/move` `{round_seq}` | **Có** | Ứng viên đang bị loại phải khôi phục trước |
+| 56 | Hồ sơ ứng viên | Từng vòng của ứng viên: kết quả (điểm, đạt/không đạt), bảng phiếu chấm — mỗi người chấm một dòng, mỗi tiêu chí một cột điểm, tổng, nhận xét, trạng thái nộp | GET `/candidates/{cid}` (`rounds[].result`, `rounds[].criteria[]`, `sheets[]`) | **Một phần** — hiện tổng điểm, nhận xét, trạng thái từng phiếu; không hiện điểm theo từng tiêu chí | `sheets[].items` là đối tượng `{<mã tiêu chí>: điểm}`. Ủy viên thường chỉ nhận phiếu của mình và không có điểm vòng trước công bố |
+| 57 | Hồ sơ ứng viên | Nhập kết quả vòng không chấm phiếu: điểm trực tiếp (theo thang) hoặc đạt / không đạt, kèm ghi chú | PUT `/candidates/{cid}/rounds/{rid}/result` `{score \| passed, note}` | **Có** | Chỉ `access.secretary`; ứng viên đang xét và đã tới vòng đó. Vòng chấm phiếu → 400 (dùng Tổng hợp điểm). Vòng điểm trực tiếp: máy chủ tự tính đạt theo `pass_score` |
+| 58 | Hồ sơ ứng viên | Tệp hồ sơ dự tuyển: xem, tải xuống, tải lên, xóa | `/api/files` với `entity=rc_candidate` — Node (proxy) | **Thiếu** | Xem = `access.candidates` (thành viên hội đồng xem được tệp); đính/xóa = `has_manage` và đợt chưa `closed`/`cancelled`; không cho tải lên khi hồ sơ đã ẩn danh. Tệp hồ sơ là dữ liệu cá nhân: không xem trước tự động, không lưu đệm |
+| 59 | Hồ sơ ứng viên | Dòng thời gian lịch sử hồ sơ | GET `/candidates/{cid}` (`history[]`) | **Có** | Hồ sơ đã ẩn danh: mọi dòng là "(đã ẩn danh)" |
+| 60 | Lịch | Danh sách lịch của đợt: nội dung, vòng, thời gian, địa điểm, người chấm, ghi chú, đã báo hội đồng lúc nào; bảng ứng viên kèm giờ dự kiến và trạng thái thư mời | GET `/campaigns/{id}/schedules` | **Có** | 403 nếu không có `access.candidates`. Trạng thái thư: `invite_status = sent` → "Đã gửi <giờ>"; `skipped` hoặc `has_email = 0` → "Không có email" |
+| 61 | Lịch | Lập lịch: vòng, nội dung, bắt đầu, kết thúc, địa điểm, người chấm (chỉ chọn trong hội đồng), "tự thêm tất cả ứng viên đang ở vòng" hoặc tích chọn ứng viên, ghi chú cho hội đồng | POST `/campaigns/{id}/schedules` | **Có** | Chỉ `access.secretary`, đợt chưa khóa. Thân: `round_id, title, start_at, end_at, location, note, grader_ids[], all_in_round \| candidate_ids[]`. Người chấm ngoài hội đồng → 400 |
+| 62 | Lịch | Sửa lịch (đổi giờ, địa điểm, người chấm, danh sách ứng viên) | PUT `/schedules/{sid}` | **Thiếu** | Máy chủ còn nhận `slots:[{candidate_id, slot_at}]` để đặt giờ dự kiến từng ứng viên — bản cũ chỉ hiển thị `slot_at`, chưa có ô nhập; nên bổ sung |
+| 63 | Lịch | Xóa lịch (xác nhận) | DELETE `/schedules/{sid}` | **Có** | Chỉ `access.secretary` |
+| 64 | Lịch | "Thông báo hội đồng": gửi thông báo lịch cho người chấm, hoặc tích để gửi toàn bộ hội đồng | POST `/schedules/{sid}/notify-council` `{all_council}` | **Thiếu** | Chỉ `access.secretary`. Lịch chưa có người chấm mà không tích "toàn bộ" → 400. Trả `{sent}`; ghi `council_notified_at` |
+| 65 | Lịch | "Gửi thư mời": gửi email mời các ứng viên của lịch theo mẫu thư (xác nhận số người) | POST `/schedules/{sid}/invite` | **Thiếu** | Chỉ `access.manageCandidates`; vô hiệu nút + chú thích khi `meta.mail_configured = false`. Trả `{sent, skipped}` (bỏ qua = không có email hợp lệ). Thư được xếp hàng đợi, Node gửi nền. Đây là thao tác gửi ra ngoài: luôn có bước xác nhận. Máy chủ nhận thêm `candidate_ids[]` để gửi cho một số người |
+| 66 | Chấm điểm | Thẻ Chấm điểm của đợt: chọn vòng; bảng tổng hợp — mỗi ứng viên một dòng, mỗi người chấm một cột (điểm, "nháp"), điểm vòng, kết quả | GET `/campaigns/{id}/rounds/{rid}/scores` | **Thiếu** | Chỉ gọi khi `access.allSheets` (ngược lại 403). Trả `{round, graders[], rows[]}`; `rows[].sheets[]` có `id, grader_id, total, status, submitted_at`; `rows[].result` |
+| 67 | Chấm điểm | Với ủy viên thường: bảng ứng viên của vòng kèm phiếu của tôi (điểm, Đã nộp / Nháp / Chưa chấm) và nút Chấm điểm / Xem phiếu | GET `/campaigns/{id}/candidates` (`items[].my_sheets[]`) | **Có** (trong ngăn đợt, theo từng vòng) | Ứng viên hiển thị: đang xét và `round_seq` ≥ thứ tự vòng |
+| 68 | Chấm điểm | Phiếu chấm theo tiêu chí: nhập điểm từng tiêu chí (không vượt tối đa), tổng tự tính, nhận xét; Lưu nháp; Nộp phiếu (xác nhận, nộp rồi không tự sửa) | GET, PUT `/candidates/{cid}/rounds/{rid}/sheet` `{items:{<mã tiêu chí>:điểm}, comment, submit}` | **Có** | Cờ `can_score` do máy chủ tính (là hội đồng, đợt `open`/`in_progress`, ứng viên đang xét và đã tới vòng, phiếu chưa nộp); `false` thì phiếu chỉ đọc. Nộp phải đủ mọi tiêu chí |
+| 69 | Chấm điểm | Trả lại phiếu đã nộp để người chấm sửa (xác nhận) | POST `/scores/{scid}/reopen` | **Có** (trong ngăn hồ sơ ứng viên) | Chỉ `access.secretary`, đợt `open`/`in_progress`. Máy chủ báo cho người chấm, liên kết `/recruit/scoring` |
+| 70 | Chấm điểm | "Tổng hợp điểm" vòng chấm phiếu (điểm vòng = trung bình các phiếu đã nộp) | POST `/campaigns/{id}/rounds/{rid}/aggregate` | **Có** | Chỉ `access.secretary`. Trả `{updated}` |
+| 71 | Chấm điểm | "Chốt vòng": người đạt sang vòng kế, người không đạt bị loại, người chưa có kết quả giữ nguyên (xác nhận) | POST `/campaigns/{id}/rounds/{rid}/advance` | **Có** | Chỉ `access.manageCandidates`. Trả `{advanced, rejected, pending}`. Đợt đang `open` tự chuyển `in_progress` |
+| 72 | Phiếu chấm của tôi | Trang riêng: bảng "cần chấm theo lịch được phân công" (nút Chấm điểm) và bảng "phiếu đã chấm" (tổng, trạng thái, cập nhật) | GET `/scoring/mine` | **Có** (gộp một bảng, lọc theo trạng thái) | `sheets[]`: `id, candidate_id, round_id, total, status, submitted_at, updated_at, full_name, round_name, campaign_id, campaign_title`. Có sẵn chuyển hướng `/recruit/scoring` → `?tab=scoring` |
+| 73 | Kết quả | Bảng kết quả theo từng vị trí (chỉ tiêu, phòng): hạng, họ tên, năm sinh, điểm từng vòng, điểm ưu tiên, tổng điểm, kết quả, lý do loại; tô nổi người trúng tuyển | GET `/campaigns/{id}/result` | **Một phần** — ngăn đợt có danh sách "Kết quả xét chọn" phẳng (hạng, tổng điểm, ưu tiên); không chia theo vị trí, không có điểm từng vòng, không gọi tuyến `/result` | Trả `{campaign, final_round, rounds[], positions[].candidates[].round_results[], council[], access, use_priority, priorities[]}`. Hồ sơ đi qua `candidate_for`, điểm vòng qua `round_result_for` (ủy viên thường không có điểm vòng trước công bố; `result_note` và `reject_note` chỉ người quản lý có) |
+| 74 | Kết quả | Dòng thông tin: vòng tính kết quả, điểm đạt, có/không cộng điểm ưu tiên; nhắc "chưa xác định kết quả" | GET `/campaigns/{id}/result` (`final_round`, `use_priority`) | **Thiếu** | Hợp đồng lao động chỉ cộng ưu tiên khi cấu hình `priority_for_hdld` bật |
+| 75 | Kết quả | Xác định / xác định lại người trúng tuyển (xác nhận); báo tóm tắt theo vị trí | POST `/campaigns/{id}/finalize` | **Có** | Chỉ `access.manageCandidates`, đợt ở `open`/`in_progress`/`finalized`. Trả `summary[]`: `position, quota, eligible, passed, ties` |
+| 76 | Kết quả | Quyết định cho ứng viên đồng điểm: trúng tuyển / không trúng tuyển + căn cứ quyết định (bắt buộc) | POST `/candidates/{cid}/decide` `{result, note}` | **Có** (trong "Thao tác khác" của ngăn hồ sơ) | Chỉ khi đợt `finalized` và `result = tie`. Nên đặt nút ngay trên dòng của bảng kết quả |
+| 77 | Kết quả | Thông báo kết quả: số quyết định công nhận, ô gửi email cho ứng viên; nhắc sau khi thông báo không sửa được và thời hạn lưu dữ liệu bắt đầu tính | POST `/campaigns/{id}/announce` `{result_decision_no, send_email}` | **Có** (thiếu câu nhắc thời hạn lưu `meta.cfg.retention_months`) | Còn ứng viên đồng điểm → 400. Ô gửi email vô hiệu khi `meta.mail_configured = false`. Trả `{mailed, passed}`. Thao tác gửi ra ngoài, không hoàn tác: giữ hộp xác nhận |
+| 78 | Kết quả | "Chuyển thành nhân sự" cho người trúng tuyển: liên kết tài khoản đã có hoặc tạo mới (tên đăng nhập gợi ý), phòng, chức vụ, ngày vào làm, loại nhân sự, lập hồ sơ nhân sự, khởi tạo quy trình hội nhập | GET `/candidates/{cid}/transfer` · POST `/candidates/{cid}/transfer` | **Thiếu** | Hiện nút khi `result = passed`, đợt `announced`/`closed`, `access.manageCandidates`; đã chuyển thì hiện nhãn (`hired_user_id` khác null). GET trả `suggested_username, department_id, title, staff_type, templates[], has_hrm, can_create_account, existing[]`. Tạo tài khoản mới cần `can_create_account` (không có → 403; chỉ cho liên kết). Có `onboarding_template_id` thì Rust chuyển tiếp Node |
+| 79 | Kết quả | Hộp kết quả sau khi chuyển: tài khoản, mật khẩu tạm (hiện một lần, nút sao chép, nhắc giao trực tiếp), hồ sơ nhân sự đã lập hay không, quy trình hội nhập, liên kết mở hồ sơ nhân sự | phản hồi của POST `/candidates/{cid}/transfer` | **Thiếu** | Phản hồi: `user_id, username, password, profile, onboarding_id, onboarding_note`. Mật khẩu tạm chỉ giữ trong bộ nhớ của hộp thoại: không ghi vào thông báo nổi, nhật ký trình duyệt, bộ lưu trạng thái hay địa chỉ trang |
+| 80 | Kết quả | Trang in biên bản tổng hợp kết quả (A4 ngang): quốc hiệu, thành phần hội đồng, các vòng, bảng kết quả từng vị trí (ngày sinh, giới tính, điểm từng vòng, ưu tiên, tổng, hạng, kết quả), chỗ ký thư ký và chủ tịch; nút In | GET `/campaigns/{id}/result` | **Thiếu** | Chỉ hiện nút khi `access.candidates`. Tên cơ quan lấy từ thông tin đơn vị chung của ứng dụng (bản cũ dùng `store.meta.orgName`, `parentOrg`). Ngày lập = `campaign.finalized_at`. Biên bản có ngày sinh đầy đủ nên chỉ nên in bởi người có `allSheets` |
+| 81 | Báo cáo | Lọc theo năm; ô tổng (số đợt, hồ sơ/chỉ tiêu, trúng tuyển, thời gian tuyển trung bình); bảng theo đợt: chỉ tiêu, hồ sơ, từng vòng dự/đạt, bị loại, trúng tuyển, tỷ lệ trúng tuyển, tỷ lệ chọi, số ngày | GET `/reports?year=` | **Có** (dùng "đạt chỉ tiêu" `fill_rate` thay cho "tỷ lệ trúng tuyển" `hire_rate` — nên hiện cả hai) | 403 nếu không có `perms.view`. Trả `{totals, rows[]}`; dòng có `rounds[]` (`seq, name, reached, passed`), `hire_rate, fill_rate, competition, days, start, end` |
+| 82 | Báo cáo | Xuất báo cáo ra Excel | GET `/reports?year=&format=xlsx` (Rust chuyển tiếp Node) ; `format=csv` → Rust trả CSV | **Có** (cả CSV và Excel) | Tải bằng liên kết thường |
+| 83 | Cấu hình | Xem và sửa ngưỡng – thời hạn: điểm tối thiểu vòng cuối, tỷ lệ đạt vòng 1 trắc nghiệm, cộng ưu tiên cho hợp đồng lao động, số ngày nhận hồ sơ tối thiểu, số ngày hoàn thiện hồ sơ, số tháng lưu dữ liệu, điện thoại liên hệ, ghi chú căn cứ | GET `/settings` · PUT `/settings` `{cfg}` | **Thiếu** | Chỉ `perms.admin` (403). GET trả `cfg, priorities, templates, defaults, vars, legal_basis`. Sau khi lưu phải tải lại `/meta` |
+| 84 | Cấu hình | Bảng đối tượng ưu tiên (mã, đối tượng, điểm cộng) và sửa | PUT `/settings` `{priorities:[{code, label, points}]}` | **Thiếu** | Bản cũ sửa bằng ô chữ nhiều dòng "Mã \| Điểm cộng \| Đối tượng"; nên đổi thành bảng sửa từng dòng. Mã không trùng, điểm 0–20. Có thể dùng `defaults.priorities` cho nút "khôi phục mặc định" |
+| 85 | Cấu hình | Ba mẫu thư gửi ứng viên (thư mời, trúng tuyển, không trúng tuyển): tiêu đề + nội dung; danh sách biến dùng được; trạng thái máy chủ thư | PUT `/settings` `{templates:{invite, result_pass, result_fail}}` | **Thiếu** | Biến lấy `vars` (ví dụ `{{ho_ten}}`, `{{vi_tri}}`, `{{thoi_gian}}`…). Tiêu đề ≤ 250, nội dung ≤ 5000 ký tự |
+| 86 | Cấu hình | Danh mục lý do loại hồ sơ: thêm, sửa tên, đánh dấu ngừng dùng, xóa | GET `/reasons` · POST `/reasons` · PUT, DELETE `/reasons/{id}` | **Thiếu** | GET không kiểm quyền (trả cả mục ngừng dùng); ghi cần `perms.admin`. Sau khi đổi phải tải lại `/meta` (hộp "Loại hồ sơ" dùng `meta.reasons`) |
+| 87 | Cấu hình | Khối thời hạn lưu dữ liệu ứng viên: số tháng, số hồ sơ đến hạn, số đã ẩn danh; nút "Ẩn danh ngay N hồ sơ đến hạn" (xác nhận: xóa vĩnh viễn) | GET `/retention` · POST `/retention/run` | **Thiếu** | Chỉ gọi khi `perms.manage` (quản trị `*` không có đúng mã `recruit.manage` sẽ bị 403). Trả `{months, due, anonymized}`. Không hoàn tác: hộp xác nhận kiểu nguy hiểm, vô hiệu nút khi `due = 0`. Tác vụ hằng ngày do Node chạy |
+
+## 3. Màn hình và bố cục nên có
+
+Theo thứ tự người dùng đi qua. Mỗi màn có địa chỉ riêng để liên kết trong thông báo của máy chủ mở được (`/recruit/campaigns/{id}?tab=…`, `/recruit/plans/{id}`, `/recruit/requests?scope=pending`, `/recruit/scoring`).
+
+1. **Khung phân hệ** — tiêu đề "Tuyển dụng", thanh phân mục theo `meta.perms` (dòng 1), số đếm trên tab từ `/counts`. Tải `/meta` một lần và dùng lại; tải lại sau khi đổi cấu hình hoặc lý do loại.
+2. **Tổng quan** — 4 ô số bấm được; hai khối "Đợt đang triển khai" và "Phiếu chấm cần chấm"; lời nhắc cho người chưa có quyền; dòng căn cứ pháp lý.
+3. **Kế hoạch năm – danh sách** — lọc năm, bảng, nút "Lập kế hoạch năm".
+4. **Kế hoạch năm – chi tiết** — đầu trang (tên, trạng thái, nút theo `can_edit` / `can_decide`), khối thông tin, bảng vị trí có dòng tổng cộng, khối tệp đính kèm; nút "Lập đợt tuyển dụng" khi đã duyệt.
+5. **Đề nghị của phòng** — nút phạm vi, lọc, bảng, nút theo dòng (`can_decide`, `can_edit`), hộp lập/sửa, hộp duyệt/không duyệt, hộp đưa vào kế hoạch.
+6. **Đợt tuyển dụng – danh sách** — như hiện có; thêm cột số trúng tuyển riêng.
+7. **Đợt tuyển dụng – chi tiết** (trang đầy đủ hoặc ngăn rộng có thẻ) — đầu trang: tên, trạng thái, số hiệu, nút "In biên bản", "Sửa", các nút chuyển trạng thái, "Xóa"; dải cảnh báo; 6 thẻ:
+   - **Thông tin chung** — khối thông tin, bảng vị trí – chỉ tiêu, tệp của đợt; cột bên: hội đồng, lịch sử.
+   - **Hội đồng và các vòng** — bảng hội đồng + "Cập nhật hội đồng"; danh sách vòng kèm tiêu chí, nút thêm/sửa/xóa vòng, "Tiêu chí", "Bộ vòng mặc định"; chú thích quy tắc.
+   - **Ứng viên** — chuyển đổi Bảng theo vòng / Danh sách; lọc vị trí, tìm; "Nhập từ Excel", "Thêm hồ sơ"; dải nhắc cho hội đồng.
+   - **Lịch kiểm tra, phỏng vấn** — mỗi lịch một thẻ, có bảng ứng viên; nút "Lập lịch", "Thông báo hội đồng", "Gửi thư mời", sửa, xóa.
+   - **Chấm điểm** — nút chọn vòng; bảng tổng hợp (khi `allSheets`) hoặc bảng phiếu của tôi; "Tổng hợp điểm", "Chốt vòng".
+   - **Kết quả** — dòng thông tin vòng tính kết quả; "Xác định người trúng tuyển", "Thông báo kết quả", "In biên bản"; mỗi vị trí một bảng; nút "Quyết định" (đồng điểm), "Chuyển thành nhân sự".
+8. **Hồ sơ ứng viên** (ngăn kéo hoặc trang) — đầu: tên, trạng thái, nút sửa/loại/khôi phục/xóa; dải trùng hồ sơ; khối thông tin (ẩn dòng theo khóa có trong phản hồi); các vòng kèm bảng phiếu theo tiêu chí; tệp hồ sơ; lịch sử.
+9. **Hộp thoại dùng chung** — phiếu chấm; nhập kết quả vòng; loại hồ sơ; thêm/sửa hồ sơ (có đính tệp, có nhánh "vẫn thêm" khi 409); nhập từ tệp (kiểm tra rồi nhập); soạn tiêu chí; thêm/sửa vòng; cập nhật hội đồng; lập/sửa lịch; thông báo kết quả; chuyển thành nhân sự + hộp kết quả hiện mật khẩu tạm một lần; xác nhận chung có ô lý do.
+10. **Phiếu chấm của tôi** — như hiện có.
+11. **Báo cáo** — như hiện có; thêm cột tỷ lệ trúng tuyển.
+12. **Cấu hình** — 5 khối: ngưỡng và thời hạn, đối tượng ưu tiên, mẫu thư, lý do loại, thời hạn lưu dữ liệu (khối cuối chỉ khi `perms.manage`).
+13. **In biên bản** — trang riêng, khổ A4 ngang, ẩn khung ứng dụng khi in.
+
+Trạng thái bắt buộc cho mọi màn: đang tải (khung xương), rỗng, lỗi có nút thử lại, không đủ quyền (403 → giải thích ai được xem; 404 ở đợt → "không tìm thấy hoặc bạn không thuộc phạm vi được xem"), chế độ xem mẫu `?preview=sample`.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+Nguồn: `platform-rust/docs/song-song/doi-chieu-base-D-nentang.md` (mục `recruit`, ánh xạ Base E-Hiring), `doi-chieu-base-B-work.md` (dòng kịch bản liên ứng dụng), `platform-rust/docs/lark/onboarding-training-recruit.md` và hai mockup. Hệ thống theo mô hình tuyển dụng viên chức (kế hoạch – hội đồng – vòng chấm), không theo mô hình tuyển dụng doanh nghiệp của Base.
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Chấm ẩn danh theo mã ứng viên (che họ tên với người chấm cho tới khi khóa vòng) | Lark (đặc tả + mockup) | Vừa | Máy chủ hiện chỉ che điểm và phiếu của người khác (`round_result_for`), vẫn trả `full_name` cho hội đồng. Cần đổi ở máy chủ trước, giao diện không tự che được |
+| Khóa vòng bởi chủ tịch/thư ký rồi mới công bố bảng xếp hạng vòng | Lark (đặc tả đề xuất bảng khóa vòng và tuyến khóa) | Vừa | Chưa có tuyến khóa vòng; mốc công bố hiện là trạng thái đợt `finalized`. Tuyến `/pipeline`, `/rounds/{rid}/score`, `/rounds/{rid}/lock` trong đặc tả Lark **không tồn tại** — đừng gọi |
+| Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Lark (mockup) | Thấp | Hiện kết quả do người quản lý xác định, lãnh đạo chỉ quyết định trường hợp đồng điểm |
+| Trình soạn mẫu thư tự động theo sự kiện (tự gửi khi đổi vòng, nhắc lịch…) | Base E-Hiring | Thấp | Hệ thống có 3 mẫu thư gửi thủ công; đủ cho quy mô cơ quan |
+| Kho ứng viên tiềm năng dùng lại giữa các đợt | Base E-Hiring | Thấp | Trái hướng lưu giữ tối thiểu dữ liệu cá nhân (ẩn danh sau thời hạn lưu) |
+| Trang tuyển dụng công khai, nhận hồ sơ trực tuyến, đăng tin lên trang việc làm | Base E-Hiring | Thấp | Cơ quan nhận Phiếu đăng ký dự tuyển trực tiếp; bỏ qua có chủ đích |
+| Đọc tự động hồ sơ, chấm hồ sơ bằng AI | Base E-Hiring | Thấp | Không phù hợp tuyển dụng viên chức; rủi ro dữ liệu cá nhân |
+| Nhắn tin ứng viên qua kênh nhắn tin ngoài, giới thiệu nội bộ, danh sách hạn chế | Base E-Hiring | Thấp | Bỏ qua có chủ đích |
+| Bộ kịch bản liên ứng dụng dựng sẵn (tuyển dụng → hội nhập → đề xuất → giao việc) | Base (nhiều app) | Vừa | Hiện chỉ có một nối: chuyển người trúng tuyển kèm khởi tạo hội nhập |
+
+## 5. Thứ tự làm đề nghị
+
+1. **Khung + định tuyến + bản đồ quyền**: dựng thanh phân mục đủ 7 mục theo `meta.perms`, thêm các địa chỉ `/recruit/campaigns/:id`, `/recruit/plans/:id`, `/recruit/requests`, `/recruit/settings` để liên kết thông báo mở được; đổi nguồn danh sách người dùng của hộp hội đồng sang `/api/directory/users`.
+2. **Chi tiết đợt dạng 6 thẻ** (dòng 28–35): chuyển nội dung ngăn kéo hiện có vào các thẻ, giữ nguyên phần đã chạy.
+3. **Hội đồng và các vòng** (dòng 36–39): thêm/sửa/xóa vòng, bộ vòng mặc định, soạn tiêu chí — thiếu phần này thì không mở được đợt khác mặc định.
+4. **Ứng viên** (dòng 40–48): bảng Kanban kéo thả, danh sách đủ cột, nhập từ tệp (kiểm tra rồi nhập), đính tệp hồ sơ, dải nhắc quyền cho hội đồng.
+5. **Chấm điểm và lịch** (dòng 62, 64–66, 56): bảng tổng hợp phiếu cho chủ tịch/thư ký, điểm theo tiêu chí trong hồ sơ, sửa lịch, thông báo hội đồng, gửi thư mời.
+6. **Kết quả** (dòng 73–74, 78–80): bảng kết quả theo vị trí, in biên bản, chuyển người trúng tuyển thành nhân sự (xử lý mật khẩu tạm đúng quy tắc).
+7. **Đề nghị của phòng** (dòng 16–20) — việc trưởng phòng dùng trực tiếp.
+8. **Kế hoạch năm** (dòng 6–15) kèm "lập đợt từ kế hoạch" (dòng 15, 22).
+9. **Cấu hình** (dòng 83–87).
+10. **Tổng quan** (dòng 2, 5) và phần hoàn thiện nhỏ: tệp/bình luận của đợt, căn cứ pháp lý khi sửa đợt, ô Phòng của vị trí, cột tỷ lệ trúng tuyển trong báo cáo.
+
+
+---
+
+## [DOC] requests
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\requests.md` - sua 2026-12-24 16:28
+
+# Giao diện `requests` — Đề xuất – Tờ trình : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/requests.js (2168 dòng) · Tệp mới: platform-rust/web/src/views/RequestsView.vue (517 dòng) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 92 · `/ui` đã Có: 11 · Một phần: 16 · Thiếu: 65  → mức phủ ≈ 21% (Có = 1, Một phần = 0,5)
+- **Biểu mẫu lập đề xuất chỉ dựng được 5 kiểu trường** (chữ, đoạn văn, số, ngày, danh sách chọn). Các kiểu còn lại — số tiền kèm bằng chữ, **bảng nhiều dòng**, công thức, văn bản định dạng, chọn người, ô đánh dấu, tệp, lấy từ bảng dữ liệu — rơi về ô chữ thường hoặc không dùng được. Không có Khẩn, người theo dõi, **tệp đính kèm**, không chọn được người duyệt cho bước "người đề xuất tự chọn" (loại nào có bước bắt buộc kiểu này thì **không gửi được**), không có **xem trước luồng duyệt**.
+- **Chi tiết đề xuất chỉ là ngăn kéo tóm tắt**: dữ liệu hiển thị dạng chuỗi thô (bảng thành `[object Object]`, người thành mã số), không có ý kiến từng người duyệt, không bình luận, không tệp, không lịch sử, không in.
+- **Người duyệt thiếu công cụ**: bấm Duyệt không nhập được ý kiến và không điền được "trường dành cho người duyệt"; không chuyển tiếp, không bổ sung người duyệt, không giao bước, không **duyệt hàng loạt**, không ký và chấp thuận; không có tab Quá hạn / Tôi đã xử lý / Đã đánh dấu / Phòng tôi.
+- **Hoàn toàn chưa có 3 màn**: Quản lý loại đề xuất (thiết kế biểu mẫu + luồng duyệt + mẫu in Word + nhãn + thay người duyệt), Thống kê (kể cả SLA), và mọi chức năng xuất Excel.
+- Bộ lọc gần như không có: thiếu lọc theo danh mục, loại, khoảng ngày, nhãn, khẩn; tìm kiếm và lọc trạng thái làm phía trình duyệt trên dữ liệu đã tải.
+- Điểm tốt: toàn bộ 47 tuyến `/api/requests/*` mà giao diện cũ dùng **đều đã có trong Rust** (không tuyến nào phải nhờ Node) — chỉ thiếu giao diện.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+### A. Danh sách đề xuất (`/requests`)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Đầu trang | Tiêu đề, mô tả; nút **Thống kê**, **Loại đề xuất**, **Tạo đề xuất** | — | **Một phần** (chỉ có Tạo đề xuất + Tải lại) | Hai nút kia dẫn sang màn chưa có. |
+| 2 | Tab | **Cần tôi duyệt** kèm số đếm | GET /api/requests?scope=todo · GET /api/requests/counts | **Có** | `counts` trả `todo, mine, follow, dept, overdue, starred, draft`. Gồm cả phiếu được ủy quyền duyệt thay. |
+| 3 | Tab | **Quá hạn** kèm số đếm | GET /api/requests?scope=overdue | **Thiếu** | |
+| 4 | Tab | **Tôi tạo** kèm số đếm | GET /api/requests?scope=mine | **Có** | |
+| 5 | Tab | **Tôi theo dõi** kèm số đếm | GET /api/requests?scope=follow | **Có** | |
+| 6 | Tab | **Tôi đã xử lý** | GET /api/requests?scope=done | **Thiếu** | |
+| 7 | Tab | **Đã đánh dấu** (sao) kèm số đếm | GET /api/requests?scope=starred | **Thiếu** | |
+| 8 | Tab | **Đã lưu nháp** kèm số đếm | GET /api/requests?scope=draft | **Có** | |
+| 9 | Tab | **Phòng tôi** — chỉ hiện với người quản lý phòng | GET /api/requests?scope=dept | **Thiếu** | Hiện khi người dùng có phòng quản lý (thông tin phiên: danh sách phòng đang quản lý). |
+| 10 | Tab | **Tất cả** — chỉ hiện với người được xem toàn bộ | GET /api/requests?scope=all | **Một phần** (hiện cho mọi người và gọi không kèm `scope`) | Hiện theo `meta.canViewAll` (GET /api/requests/meta). Không có quyền mà gọi `scope=all` → 403. |
+| 11 | Tab | Tự mở tab "Cần tôi duyệt" khi có phiếu chờ, ngược lại mở "Tôi tạo" | GET /api/requests/counts | **Thiếu** | |
+| 12 | Bộ lọc | Tìm theo mã, số bộ đếm, tiêu đề, nội dung | GET /api/requests?q= | **Một phần** (lọc phía trình duyệt theo mã/tiêu đề/người lập) | |
+| 13 | Bộ lọc | Lọc theo **danh mục** (nhóm loại đề xuất) | GET /api/requests?category= | **Thiếu** | Danh mục = `group_name` của loại; loại không có nhóm xếp vào "Khác". Đổi danh mục thì bỏ lọc loại không thuộc danh mục đó. |
+| 14 | Bộ lọc | Lọc theo **loại đề xuất** (gom theo danh mục) | GET /api/requests?type_id= · GET /api/requests/types | **Thiếu** | |
+| 15 | Bộ lọc | Lọc **trạng thái**: Đang xử lý (`open` = nháp, chờ, trả lại) + 7 trạng thái | GET /api/requests?status= | **Một phần** (phía trình duyệt, chỉ 4 trạng thái) | `draft` Nháp · `pending` Chờ duyệt · `approved` Đã duyệt · `rejected` Từ chối · `returned` Trả lại bổ sung · `cancelled` Đã hủy · `invalidated` Đã vô hiệu. |
+| 16 | Bộ lọc | Lọc khoảng ngày Từ – Đến | GET /api/requests?from=&to= | **Thiếu** | So theo ngày gửi (chưa gửi thì ngày lập). |
+| 17 | Bộ lọc | Lọc theo **nhãn** | GET /api/requests?label_id= · GET /api/requests/labels | **Thiếu** | Chỉ hiện ô lọc khi có nhãn. |
+| 18 | Bộ lọc | Ô "Chỉ đề xuất khẩn" | GET /api/requests?urgent=1 | **Thiếu** | |
+| 19 | Bảng | Mỗi dòng: sao · cờ khẩn + tiêu đề · mã, số bộ đếm, loại, số bình luận · dòng "Duyệt thay <tên> (ủy quyền)" · các nhãn màu · người đề xuất + phòng · **bước hiện tại n/m + ảnh người đang duyệt + hạn xử lý / quá hạn từ** · ngày gửi + "chờ từ …" · trạng thái + huy hiệu Quá hạn | GET /api/requests | **Một phần** (tiêu đề, mã, loại, người lập, ngày lập, trạng thái) | Trường: `urgent`, `code`, `counter_label`, `type_name`, `comment_count`, `on_behalf_ids[]`, `label_ids[]`, `requester_id`, `department_name`, `step_no`, `step_total`, `step_name`, `current_approver_ids[]`, `step_due_at`, `overdue`, `submitted_at`, `step_activated_at`, `status`, `starred`, `can_act`. |
+| 20 | Bảng | Bật/tắt **đánh dấu sao** ngay trên dòng | POST /api/requests/{id}/star `{ starred }` | **Thiếu** | Ở tab Đã đánh dấu, bỏ sao thì gỡ dòng. |
+| 21 | Bảng | **Duyệt hàng loạt**: ô chọn từng dòng + chọn tất cả, nhập một ý kiến chung, xem bảng kết quả từng phiếu (đạt / không thực hiện + lý do, "thay mặt …") | POST /api/requests/bulk-approve `{ ids, note }` | **Thiếu** | Chỉ ở tab Cần tôi duyệt / Quá hạn và chỉ dòng có `can_act`. Trả `{ approved, failed, results[{ id, code, title, ok, final, on_behalf_name, error }] }`. |
+| 22 | Xuất | **Xuất Excel** danh sách đang lọc | GET /api/requests?format=xlsx&…(bộ lọc) | **Thiếu** | Máy chủ trả tệp CSV cho cả `csv` lẫn `xlsx` (giữ như bản cũ). |
+| 23 | Xuất | **Excel theo nhóm** — mỗi trạng thái một trang tính | GET /api/requests/export-group?scope=&category=&from=&to=&label_id= | **Thiếu** | Tệp `.xlsx` thật. |
+| 24 | Trạng thái rỗng | Thông điệp rỗng riêng theo tab | — | **Có** | |
+| 25 | Điều hướng | Tab + bộ lọc nằm trên địa chỉ; `?new=1&type=<id>` mở sẵn form lập (các phân hệ khác và thông báo dẫn vào `/requests/{id}`) | — | **Thiếu** | Cần tuyến con `/requests/:id`, `/requests/types`, `/requests/types/:id`, `/requests/report`. |
+
+### B. Lập / sửa đề xuất
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 26 | Chọn loại | Hộp thoại chọn loại: thẻ gom theo danh mục, ô tìm, mô tả, chuỗi bước duyệt tóm tắt, dấu "có bộ đếm"; **chỉ hiện loại người dùng được phép dùng** | GET /api/requests/types?usable=1 | **Một phần** (ô chọn phẳng, không lọc `usable`) | Loại có phạm vi sử dụng giới hạn theo người/phòng/vai trò. |
+| 27 | Form | **Tiêu đề** (mặc định "<Tên loại> – <tên người lập>", ≤500 ký tự) và ô **Khẩn** | POST /api/requests `{ title, urgent }` | **Một phần** (có tiêu đề, không có Khẩn, không mặc định) | |
+| 28 | Form – trường | Kiểu cơ bản: chữ ngắn, đoạn văn, số, ngày, danh sách chọn | (thuộc `data`) | **Có** | Định nghĩa trường: `type.fields[] = { key, label, type, required, help, options, … }`. Giá trị gửi trong `data[key]`. |
+| 29 | Form – trường | Ngày giờ, ô đánh dấu, chọn một người, chọn nhiều người | (thuộc `data`) | **Thiếu** | Người: gửi mã người dùng (số / mảng số). Danh bạ: GET /api/directory/users (Node proxy). |
+| 30 | Form – trường | **Số tiền**: tự chấm phân cách nghìn khi rời ô, hiện **số tiền bằng chữ** ngay dưới | (thuộc `data`) | **Thiếu** | Gửi số nguyên đồng. Cần hàm đọc số thành chữ tiếng Việt. |
+| 31 | Form – trường | **Bảng nhiều dòng**: thêm/xóa dòng, cột theo kiểu (chữ/số/tiền/ngày/chọn), dòng **Tổng**, **nhập từ Excel/CSV** (thêm cuối hoặc thay toàn bộ) | POST /api/requests/table-parse `{ name, data(base64), columns }` | **Thiếu** | `field.columns[] = { key, label, type, required, total, options }`, `field.max_rows` (mặc định 200). Tệp ≤ 3 MB. Trả `{ rows[], warnings[] }`. Giá trị: mảng đối tượng theo `key` cột. |
+| 32 | Form – trường | **Công thức** tự tính, cập nhật ngay khi gõ (số hoặc số tiền) | (máy chủ tính lại khi lưu) | **Thiếu** | `field.formula`, `field.format` (`number`/`money`). Cú pháp: + − × ÷ ( ), tham chiếu mã trường và `bảng.cột`, hàm ROUND, MIN, MAX, SUM, AVG, ABS, CEIL, FLOOR, COUNT, IF. Không gửi giá trị công thức lên. |
+| 33 | Form – trường | **Văn bản có định dạng** (đậm, nghiêng, gạch chân, danh sách) | (thuộc `data`) | **Thiếu** | Gửi HTML đã làm sạch; dán vào chỉ lấy chữ thuần. |
+| 34 | Form – trường | **Từ bảng dữ liệu**: ô tìm-chọn một bản ghi của bảng nguồn | GET /api/requests/table-options?table_id=&q= | **Thiếu** | Giá trị `{ id, label }`. `field.table_id`, `field.table_name`. |
+| 35 | Form – trường | **Nhiều tệp** (trường kiểu tệp trong biểu mẫu) | POST /api/files (Node proxy) | **Thiếu** | Giá trị là mảng mã tệp; tên tệp tra trong `files_meta` của phiếu. |
+| 36 | Form – trường | Tiêu đề nhóm (chia mục), dòng hướng dẫn nhập, dấu bắt buộc, báo lỗi từng trường | — | **Thiếu** | Kiểu `title` chỉ để chia nhóm. Trường có `approver_step` **không** hiện cho người lập. |
+| 37 | Form | **Chọn người duyệt** cho các bước "người đề xuất tự chọn": 1 hoặc nhiều người, trong danh sách cho trước hoặc toàn bộ nhân sự, bắt buộc/tùy chọn | POST /api/requests `{ approver_choices: { <khóa bước>: [mã người] } }` | **Thiếu** | Bước có `approver_type === 'flexible'`; dùng `key`, `max`, `required`, `candidates_all`, `candidates[]`, `mode`. Không cho chọn chính người lập. Ẩn ô khi xem trước luồng báo bước bị bỏ theo điều kiện. |
+| 38 | Form | Đặt lại **SLA (giờ)** từng bước khi loại cho phép | POST /api/requests `{ sla_overrides: { <khóa bước>: giờ } }` | **Thiếu** | Chỉ khi `type.sla_editable`. 0–2000 giờ làm việc. |
+| 39 | Form | Chọn **người theo dõi** (mặc định theo loại) | POST /api/requests `{ followers[] }` | **Thiếu** | Mặc định `type.default_followers`. |
+| 40 | Form | **Tài liệu đính kèm** (nhãn theo loại; có loại bắt buộc khi gửi) | POST /api/files (Node proxy) → `{ file_ids[] }` | **Thiếu** | `type.attach_label`, `type.attach_required`. |
+| 41 | Form | **Luồng phê duyệt dự kiến** cập nhật theo dữ liệu đang nhập: tên bước, người duyệt, chế độ, SLA, điều kiện, bước bị bỏ (gạch ngang + lý do), bước thiếu người duyệt (đỏ) | POST /api/requests/flow-preview `{ type_id, request_id?, data, approver_choices, sla_overrides }` | **Thiếu** | Trả mảng bước: `name, key, status, skip_reason, missing, note, approvers[], approver_names[], mode, sla_hours, condition_text, cond_skipped`. Có bước `missing` thì chặn gửi. Gọi có trễ (~400 ms). |
+| 42 | Form | **Lưu nháp** hoặc **Gửi duyệt** (hỏi xác nhận); báo mã phiếu + số bộ đếm; báo "được duyệt tự động" khi không có bước nào áp dụng | POST /api/requests `{ …, type_id, submit }` → `{ id, code, counter_label, status }` | **Một phần** (có hai nút; gửi bằng hai lời gọi rời, không xác nhận, không báo mã) | Gửi `submit: true` ngay trong một lời gọi. Xong thì chuyển tới chi tiết phiếu. |
+| 43 | Form | **Sửa** đề xuất nháp / bị trả lại: hiện yêu cầu bổ sung ở đầu form, bổ sung tệp, nút **Gửi lại** (duyệt lại từ bước đầu) | PUT /api/requests/{id} · GET /api/requests/types/{tid} | **Một phần** (sửa được tiêu đề và trường cơ bản) | Chỉ khi `perm.edit`. `decided_note` là nội dung yêu cầu bổ sung. |
+| 44 | Form | **Tạo đề xuất tương tự** (sao dữ liệu, bỏ tệp và trường của người duyệt) | GET /api/requests/types/{tid} → POST /api/requests | **Thiếu** | Loại đã ngừng (`is_active` = 0) thì báo không tạo được. |
+
+### C. Chi tiết đề xuất (`/requests/:id`)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 45 | Chi tiết | Trang riêng: cờ khẩn + tiêu đề, mã, số bộ đếm, loại, trạng thái, huy hiệu Quá hạn, "lập cách đây …" | GET /api/requests/{id} | **Một phần** (ngăn kéo; không có địa chỉ riêng) | 403/404 khi không có quyền xem — hiện màn báo lỗi rõ ràng, không rơi về dữ liệu dòng. |
+| 46 | Chi tiết | **Dải thông báo** theo tình huống: bị trả lại (+ hướng dẫn sửa rồi Gửi lại) · bị từ chối · đã duyệt lúc … · đã hủy · đã vô hiệu (ai, lúc nào, lý do) · **đang chờ bạn duyệt** · **bạn được ủy quyền duyệt thay <tên>** · bước hiện tại **quá hạn** | GET /api/requests/{id} | **Một phần** (chỉ hiện dòng "Ý kiến xử lý") | `status`, `decided_note`, `decided_at`, `invalidated_by_name`, `invalidated_at`, `invalidate_reason`, `perm.approve`, `perm.on_behalf_name`, `overdue`, bước hiện tại (`current_step_id`) có `due_at`, `sla_hours`. |
+| 47 | Chi tiết | **Thanh tiến trình** các bước của vòng hiện tại | GET /api/requests/{id} | **Thiếu** | Lọc `steps[].round === round`. |
+| 48 | Chi tiết | **Nội dung đề xuất** theo biểu mẫu, định dạng đúng kiểu: tiền + bằng chữ, bảng có dòng tổng, người (ảnh + tên), tệp (liên kết tải), văn bản định dạng, ngày; tiêu đề nhóm; ô "Bảo mật — bạn không được xem"; huy hiệu "người duyệt" | GET /api/requests/{id} | **Một phần** (in giá trị dạng chuỗi thô) | `fields[]`, `data{}`, `files_meta{}`. Tải tệp: GET /api/files/{id} (Node proxy). |
+| 49 | Chi tiết | **Luồng phê duyệt**: mỗi bước có số, tên, trạng thái, chế độ (tuần tự/song song/một người bất kỳ), điều kiện, SLA + hạn, "chờ từ…", Quá hạn / Duyệt trễ hạn, lý do bỏ qua; **mỗi người duyệt** có ảnh, tên, kết quả, ý kiến, thời điểm, ghi chú "được … chuyển tiếp / bổ sung / thay …", "… xử lý thay (ủy quyền)"; mục gập **các vòng duyệt trước** | GET /api/requests/{id} | **Một phần** (tên bước, trạng thái, tên người) | `steps[]`: `step_no, name, status, round, mode, condition_text, sla_hours, due_at, activated_at, overdue, overdue_at, skip_reason, approvers[]`. `approvers[]`: `user_id, user_name, status, note, acted_at, kind (auto/forwarded/added), added_by_name, replaced_from_name, acted_by, acted_by_name`. Trạng thái người duyệt: `pending, queued, approved, rejected, returned, forwarded, skipped`. `/ui` đang trộn mọi vòng vào một danh sách. |
+| 50 | Chi tiết | **Khối thông tin**: mã, bộ đếm, loại, người đề xuất, phòng, ngày lập, ngày gửi, kết thúc, mức độ, nhãn, người theo dõi | GET /api/requests/{id} | **Một phần** (loại, người đề xuất, ngày) | `counter_enabled`, `labels[]`, `followers[]`. |
+| 51 | Xử lý | **Duyệt** kèm ý kiến và **điền các trường dành cho người duyệt** ở bước này; thông báo kết quả khác nhau (đã phê duyệt xong / chuyển bước / chuyển người kế trong bước / chờ người cùng bước) | POST /api/requests/{id}/approve `{ note, data }` → `{ final, stepDone, nextApprover }` | **Một phần** (duyệt một chạm, không ý kiến, không trường người duyệt) | Trường cần điền: `fields` có `key` nằm trong `approver_fields[]`. Hiện theo `perm.approve`. |
+| 52 | Xử lý | **Trả lại** để bổ sung (bắt buộc nội dung) | POST /api/requests/{id}/return `{ note }` | **Có** | |
+| 53 | Xử lý | **Từ chối** (bắt buộc lý do) | POST /api/requests/{id}/reject `{ note }` | **Có** | |
+| 54 | Xử lý | **Gửi duyệt / Gửi lại** từ trang chi tiết (hỏi xác nhận) | POST /api/requests/{id}/submit → `{ status, code, counter_label }` | **Có** | Theo `perm.submit`. |
+| 55 | Xử lý | **Hủy đề xuất** (lý do không bắt buộc) | POST /api/requests/{id}/cancel `{ reason }` | **Có** | Theo `perm.cancel`. |
+| 56 | Xử lý | **Xóa đề xuất nháp** | DELETE /api/requests/{id} | **Có** | Theo `perm.remove` (`/ui` đang suy từ `perm.edit` + trạng thái). |
+| 57 | Xử lý | **Đánh dấu sao** | POST /api/requests/{id}/star | **Thiếu** | |
+| 58 | Xử lý | **Chuyển tiếp** cho người khác duyệt thay mình ở bước này | POST /api/requests/{id}/forward `{ user_id, note }` | **Thiếu** | Theo `perm.approve`. Không chọn người lập, không chọn chính mình. |
+| 59 | Xử lý | **Bổ sung người duyệt** cùng bước | POST /api/requests/{id}/add-approvers `{ user_ids[], note }` | **Thiếu** | Theo `perm.approve`. |
+| 60 | Xử lý | **Giao hẳn bước** cho một người khác | POST /api/requests/{id}/transfer-step `{ user_id, note }` | **Thiếu** | Theo `perm.transfer_step`. |
+| 61 | Xử lý | Sửa danh sách **người theo dõi** | PUT /api/requests/{id}/followers `{ user_ids[] }` | **Một phần** (chỉ tự bật/tắt theo dõi cho mình) | Sửa danh sách: theo `perm.followers`. Tự theo dõi: POST / DELETE /api/requests/{id}/follow, trạng thái ở `perm.following`. |
+| 62 | Xử lý | **Gắn nhãn** (nhãn của nhóm loại + nhãn dùng chung) | GET /api/requests/labels?group= · PUT /api/requests/{id}/labels `{ label_ids[] }` | **Thiếu** | Theo `perm.labels`. |
+| 63 | Trao đổi | **Bình luận** trong phiếu (mở sau khi gửi) | /api/comments (Node proxy), thực thể `request` | **Thiếu** | Phiếu nháp: hiện dòng "Trao đổi được mở sau khi gửi". |
+| 64 | Tệp | Khối **tệp đính kèm**: xem, tải về, tải thêm | /api/files?entity=request&entity_id= (Node proxy) | **Thiếu** | Cho tải lên theo `perm.attach`. Tệp đã khóa không xóa được. |
+| 65 | Liên kết | Khối **Liên kết**: danh sách liên kết tới đề xuất / công việc / phiếu quy trình (cả chiều ngược), thêm bằng hộp tìm-chọn + ghi chú, bỏ liên kết | GET /api/requests/link-search?type=&q= · POST /api/requests/{id}/links `{ target_type, target_id, note }` · DELETE /api/requests/{id}/links/{lid} | **Thiếu** | Theo `perm.link`. `links[]`: `target{ type, code, title, link, hidden }, dir, note, created_by, created_by_name, created_at`. Mục không được xem hiện mờ, không có liên kết. |
+| 66 | Ký điện tử | Khối **Ký điện tử**: hồ sơ ký đã tạo (mã, trạng thái, người ký), danh sách tệp với **Khóa / Mở khóa**, nút **Trình ký** cho tệp PDF đã khóa (tiêu đề, người ký, thứ tự, hạn, người theo dõi) | POST /api/requests/{id}/files/{fid}/lock `{ locked }` · POST /api/requests/{id}/esign | **Thiếu** | Hiện khi `perm.esign` hoặc đã có `esign_docs[]`. Khóa theo `perm.lock_files`. `locked_files[]`. |
+| 67 | Ký điện tử | **Ký và chấp thuận**: người duyệt đang đến lượt ký hồ sơ và duyệt bước trong một thao tác (nhập mật khẩu xác thực) | POST /api/requests/{id}/sign-approve `{ esign_doc_id, password, note, data }` | **Thiếu** | Hiện khi hồ sơ ký có `my_turn` và `perm.approve`. Ô mật khẩu do **người dùng tự gõ**. |
+| 68 | Công việc | Khối **Công việc thực hiện đề xuất**: danh sách + **Tạo công việc** (tên, người chủ trì, hạn, phối hợp, nội dung) | POST /api/requests/{id}/tasks | **Thiếu** | Theo `perm.task` (chỉ khi đã duyệt). `tasks[]`: `id, title, assignee_id, assignee_name, due_date, status, hidden`. |
+| 69 | Lịch sử | **Lịch sử xử lý** dạng dòng thời gian | GET /api/requests/{id} → `history[]` | **Thiếu** | |
+| 70 | In | **In phiếu đề xuất** (bản in có quốc hiệu, nội dung, bảng ý kiến phê duyệt, chỗ ký) | — (in từ trình duyệt) | **Thiếu** | Theo `perm.print` và trạng thái khác nháp. Tên người duyệt thay ghi "B (thay mặt A)". |
+| 71 | In | **In theo mẫu Word** của loại (chọn mẫu → tải tệp) | GET /api/requests/{id}/print/{pid} | **Thiếu** | Danh sách mẫu ở `print_templates[]`. |
+| 72 | Khác | **Chuyển sang loại khác**: chọn loại đích → màn ghép trường (có gợi ý) → chuyển tại chỗ (nháp/trả lại) hoặc tạo nháp mới có liên kết | GET /api/requests/{id}/convert-preview?type_id= · POST /api/requests/{id}/convert `{ type_id, title, mapping }` | **Thiếu** | Theo `perm.convert`. Xem trước trả `{ mode, target{ id, name, fields }, source_fields[], mapping{} }`. |
+| 73 | Khác | **Vô hiệu hóa** đề xuất đã duyệt (bắt buộc lý do) | POST /api/requests/{id}/invalidate `{ reason }` | **Thiếu** | Theo `perm.invalidate`. |
+| 74 | Khác | Sao chép liên kết tới phiếu | — | **Thiếu** | |
+
+### D. Quản lý loại đề xuất (`/requests/types`, `/requests/types/:id`)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 75 | Danh sách loại | Bảng loại gom theo danh mục: tên, mô tả, phạm vi sử dụng, bộ đếm, số trường (bắt buộc), yêu cầu tệp, **tóm tắt luồng duyệt từng bước**, số phiếu đã gửi, trạng thái | GET /api/requests/types?all=1 | **Thiếu** | Người không có `meta.canManageTypes` vẫn xem được danh sách (không có nút sửa). Trường: `restricted, scope_text, can_use, counter_enabled, counter_pattern, counter_value, request_count, is_active, steps[]`. |
+| 76 | Sửa loại | **Thông tin chung**: tên, danh mục (gợi ý từ danh mục đã có), mô tả, người theo dõi mặc định, đang sử dụng | POST /api/requests/types · PUT /api/requests/types/{tid} | **Thiếu** | Không có quyền → màn "không có quyền quản lý loại đề xuất". |
+| 77 | Sửa loại | **Bộ đếm số phiếu**: bật/tắt, mẫu số (`{counter}`, `{day}`, `{month}`, `{year}`), số bắt đầu | (thuộc thân loại) | **Thiếu** | Mẫu phải chứa `{counter}`. Mặc định `meta.counterDefault`. |
+| 78 | Sửa loại | Nhãn mục tệp đính kèm + bắt buộc; cho người lập đặt lại SLA; chỉ cho in sau khi duyệt | (thuộc thân loại: `attach_label, attach_required, sla_editable, print_approved_only`) | **Thiếu** | |
+| 79 | Sửa loại | **Phạm vi sử dụng**: giới hạn theo người, phòng/tổ, vai trò | (thuộc thân loại: `allow_users[], allow_depts[], allow_roles[]`) | **Thiếu** | Để trống cả ba = mọi người. |
+| 80 | Sửa loại | **Trình thiết kế biểu mẫu**: thêm/xóa/sắp xếp trường, 16 kiểu, bắt buộc, mã trường tự sinh từ tên, hướng dẫn nhập, lựa chọn, cột bảng (kiểu, cộng tổng, bắt buộc), công thức (báo lỗi cú pháp ngay), bảng dữ liệu nguồn, **"người nhập" = người đề xuất hoặc người duyệt ở bước X** | (thuộc thân loại: `fields[]`) | **Thiếu** | Kiểu trường: `meta.fieldTypes`; kiểu cột: `meta.colTypes`; bảng nguồn: `meta.tables`. Mã trường: chữ thường không dấu, số, gạch dưới, không trùng. |
+| 81 | Sửa loại | **Xem trước biểu mẫu** (nhập thử, không lưu) | — | **Thiếu** | Dùng lại thành phần form lập đề xuất. |
+| 82 | Sửa loại | **Trình thiết kế luồng duyệt**: thêm/xóa/sắp xếp bước; 8 kiểu người duyệt (quản lý trực tiếp, trưởng phòng, lãnh đạo phụ trách, giám đốc, người cụ thể, nhiều người, vai trò, người đề xuất tự chọn); chế độ nhiều người; SLA giờ; điều kiện theo trường; điều kiện theo phòng/tổ người lập; **điều kiện nâng cao VÀ/HOẶC theo nhóm** (trường, công thức, phòng); ghi chú cấu hình | (thuộc thân loại: `steps[]`) | **Thiếu** | Danh mục: `meta.approverTypes`, `meta.stepModes`, `meta.deptOps`, `meta.roles`, `meta.condTypes`, `meta.condOps`. Bước: `{ key, name, approver_type, mode, user_id, user_ids, role, candidates_all, candidates, required, max, sla_hours, condition{ field, op, value }, dept_condition{ op, ids }, cond{ match, groups }, note }`. |
+| 83 | Sửa loại | **Người theo dõi theo điều kiện**: các quy tắc "khi <điều kiện> thì thêm <người>" | (thuộc thân loại: `cond_followers[]`) | **Thiếu** | |
+| 84 | Danh sách loại | Menu ⋯: **Nhân bản**, **Ngừng / Sử dụng lại**, **Xóa** loại | PUT /api/requests/types/{tid} `{ is_active }` · DELETE /api/requests/types/{tid} | **Thiếu** | Nhân bản = mở trang thêm mới với dữ liệu loại gốc. |
+| 85 | Mẫu in | **Mẫu in Word** của loại: danh sách, tải mẫu gợi ý, tải lên mẫu mới (đặt tên), tạm ngừng/dùng lại, xóa, **bảng tra biến** theo nhóm | GET/POST /api/requests/types/{tid}/print-templates · GET …/print-templates/sample · PUT/DELETE /api/requests/print-templates/{pid} | **Thiếu** | Tải tệp lên trước qua /api/files rồi gửi `{ name, file_id }`; phản hồi có `unknown[]` (biến chưa nhận diện) → cảnh báo. |
+| 86 | Công cụ | **Nạp bộ loại đề xuất mẫu** (tùy chọn ngừng loại mẫu cũ) + bảng kết quả (đã thêm / giữ nguyên / ngừng / lưu ý) | POST /api/requests/types/load-base `{ deactivate_old }` | **Thiếu** | Trả `{ created[], skipped[], deactivated[], warnings[] }`. |
+| 87 | Công cụ | **Kiểm tra quá hạn** ngay (đánh dấu và nhắc người duyệt) | POST /api/requests/sla/check → `{ overdue, marked, reminded }` | **Thiếu** | |
+| 88 | Công cụ | **Thay thế người duyệt hàng loạt**: chọn người cũ → xem trước phiếu và loại bị ảnh hưởng → chọn người mới, tùy chọn sửa luôn cấu hình loại → bảng kết quả | GET /api/requests/replace-approver/preview?from_user_id= · POST /api/requests/replace-approver | **Thiếu** | Thân: `{ from_user_id, to_user_id, include_types, note }`. Kết quả `{ requests[], skipped[], types[] }`. |
+| 89 | Công cụ | **Nhãn theo nhóm**: xem nhãn từng nhóm + dùng chung (kèm số lần dùng), thêm (tên, màu), xóa | GET/POST /api/requests/labels · DELETE /api/requests/labels/{lid} | **Thiếu** | 7 màu. Máy chủ có cả PUT /api/requests/labels/{lid} (sửa nhãn) — giao diện cũ chưa dùng. |
+
+### E. Thống kê (`/requests/report`)
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 90 | Thống kê | Lọc kỳ (từ–đến, mặc định từ đầu năm) + phòng; 4 ô số (tổng đã gửi, đang chờ, đã duyệt %, từ chối/trả lại); bảng **theo loại** (tổng, chờ, duyệt, từ chối, trả lại, hủy, tỷ lệ duyệt, thời gian xử lý TB — bấm dòng mở danh sách đã lọc); thanh **theo trạng thái** | GET /api/requests/report?from=&to=&department_id= | **Thiếu** | Trả `{ totals{}, by_type[] }`. Phạm vi số liệu theo quyền (toàn cơ quan / phòng quản lý / liên quan). |
+| 91 | Thống kê | **Tỷ lệ đúng hạn theo SLA**: theo nhóm đề xuất, theo loại, **theo người duyệt** (lượt xử lý, đúng/trễ hạn, SLA TB, phản hồi TB, trễ TB, số lượt ủy quyền xử lý thay, đang chờ, đang quá hạn) | GET /api/requests/report/sla?from=&to=&department_id= | **Thiếu** | Trả `{ totals{ on_time, late, rate, pending_overdue }, by_group[], by_type[], by_approver[] }`. |
+| 92 | Thống kê | **Xuất Excel**: thống kê chung; SLA theo nhóm / theo loại / theo người duyệt; nút **In** | GET /api/requests/report?format=xlsx · GET /api/requests/report/sla?format=xlsx&by=group\|approver | **Thiếu** | |
+
+**Điều cần biết thêm về máy chủ**
+- Quyền riêng của phân hệ: `requests.types.manage` (quản lý loại, nhãn, thay người duyệt), `requests.view_all` (tab Tất cả), `requests.invalidate` (vô hiệu hóa). Giao diện đọc qua `GET /api/requests/meta`: `canManageTypes`, `canViewAll`, `canInvalidate`, `canCreateTask`, `hasEsign`, `delegatedFrom` (danh sách người đang ủy quyền cho mình), cùng mọi danh mục nhãn.
+- **Mọi nút trong chi tiết phải ẩn/hiện theo `perm.*`** do máy chủ trả trong `GET /api/requests/{id}`: `edit, submit, remove, cancel, approve, following, on_behalf_name, followers, attach, invalidate, task, transfer_step, link, convert, labels, lock_files, esign, print`. Không tự suy quyền từ trạng thái.
+- Tài liệu `docs/song-song/doi-chieu-base-B-work.md` ghi một số tuyến (mẫu in, ký điện tử, tạo công việc, từ bảng dữ liệu, nạp mẫu, xuất theo nhóm, meta, xem trước luồng) còn "Proxy" — **mã hiện tại đã có đủ tuyến Rust** cho tất cả.
+- Các thành phần sau được phân hệ Quy trình dùng lại, nên dựng thành thành phần chung: bộ dựng form theo định nghĩa trường (mục 28–36), lưới hiển thị dữ liệu (mục 48), trình thiết kế biểu mẫu (mục 80), trình soạn điều kiện VÀ/HOẶC (mục 82), khối ký điện tử (mục 66), hộp quản lý mẫu in (mục 85), hộp tìm-chọn liên kết (mục 65).
+- `/ui` hiện có dữ liệu mẫu cứng cho chế độ xem thử — bỏ khi dựng lại.
+
+## 3. Màn hình và bố cục nên có
+
+1. **Hộp thư đề xuất** (`/requests`) — đầu trang (Thống kê · Loại đề xuất · Tạo đề xuất) → hàng tab có số đếm (Cần tôi duyệt · Quá hạn · Tôi tạo · Tôi theo dõi · Tôi đã xử lý · Đã đánh dấu · Nháp · Phòng tôi · Tất cả) → thanh lọc (tìm, danh mục, loại, trạng thái, từ–đến, nhãn, khẩn, số kết quả, hai nút xuất) → thanh duyệt hàng loạt (khi ở tab cần duyệt) → bảng. Kiểu Lark: bố cục hai cột (danh sách trái, chi tiết phải) trên màn rộng.
+2. **Hộp chọn loại đề xuất** — thẻ theo danh mục, có tìm.
+3. **Form lập / sửa đề xuất** (hộp thoại lớn hoặc trang) — mô tả loại → dải "yêu cầu bổ sung" (nếu bị trả lại) → Tiêu đề + Khẩn → các trường động theo nhóm → Người duyệt do bạn chọn → SLA từng bước (nếu cho phép) → Người theo dõi + Tệp → **Luồng phê duyệt dự kiến** (cột phải hoặc cuối form, luôn nhìn thấy) → Hủy · Lưu nháp · Gửi duyệt.
+4. **Chi tiết đề xuất** (`/requests/:id`) — đầu trang với cụm nút chính (Sao · Duyệt · Trả lại · Từ chối · Sửa · Gửi · In · In mẫu Word · ⋯) → dải cảnh báo → thanh tiến trình → hai cột: trái (Nội dung đề xuất, Luồng phê duyệt, Trao đổi), phải (Thông tin, Tệp đính kèm, Liên kết, Ký điện tử, Công việc, Lịch sử).
+5. **Các hộp thoại xử lý** — Duyệt (ý kiến + trường người duyệt [+ mật khẩu khi ký]), Trả lại, Từ chối, Chuyển tiếp, Bổ sung người duyệt, Giao bước, Người theo dõi, Gắn nhãn, Thêm liên kết, Trình ký, Tạo công việc, Chuyển loại (2 bước), Vô hiệu hóa, Hủy, Kết quả duyệt hàng loạt.
+6. **Danh sách loại đề xuất** (`/requests/types`) — bảng gom theo danh mục + cụm công cụ (Nạp mẫu · Kiểm tra quá hạn · Thay thế người duyệt · Nhãn theo nhóm · Thêm loại).
+7. **Thiết kế loại đề xuất** (`/requests/types/:id`) — 4 thẻ xếp dọc: Thông tin chung · Biểu mẫu nhập liệu · Luồng phê duyệt · Người theo dõi theo điều kiện; nút Xem trước · Mẫu in Word · Lưu.
+8. **Thống kê** (`/requests/report`) — lọc kỳ/phòng → 4 ô số → bảng theo loại → thanh theo trạng thái → khối SLA (3 bảng) → nút xuất, in.
+9. **Điện thoại (≤ 768px)** — danh sách dạng thẻ; chi tiết một cột; thanh dính đáy **Trả lại / Phê duyệt** vùng chạm ≥ 44px.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+Tài liệu đối chiếu Base (nhóm B) cho thấy các nhóm chức năng của ứng dụng đề xuất bên Base đều đã có ở máy chủ. Khoảng trống còn lại chủ yếu đến từ đặc tả kiểu Lark (`docs/lark/requests-approval.md`):
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| **Duyệt nhanh ngay trong thông báo / thẻ tin nhắn** (Duyệt · Từ chối · Xem), tóm tắt 3–5 trường chính | Lark Approval | Cao | Lãnh đạo hay duyệt trên điện thoại. Máy chủ chưa có tuyến duyệt nhanh riêng; có thể tạm dùng tuyến duyệt hiện có từ bảng thông báo. |
+| **Nhắc duyệt thủ công** từ người lập / người theo dõi (có giới hạn tần suất) | Lark Approval | Cao | Hiện chỉ có nhắc tự động khi quá hạn và nút "Kiểm tra quá hạn" của quản trị. |
+| Nhắc **sắp đến hạn** (trước khi quá SLA) và **leo thang** lên cấp trên khi quá hạn lâu | Lark Approval | Vừa | Hiện mới đánh dấu và nhắc khi đã quá hạn. |
+| SLA tính theo **lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Hiện tính theo giờ làm việc; cần kiểm lại mức hỗ trợ ngày lễ (cần kiểm). |
+| **Xin ý kiến** ngoài luồng (người được hỏi chỉ góp ý, không quyết định); chèn người duyệt **trước / sau** mình | Lark Approval | Vừa | Hiện có chuyển tiếp, bổ sung người cùng bước, giao hẳn bước — chưa có "xin ý kiến" và chèn trước/sau. |
+| Người nhận bản sao (đồng kính gửi) **theo mốc**: khi gửi / khi tới bước X / khi duyệt xong; ghi nhận đã xem | Lark Approval | Thấp | Hiện có người theo dõi mặc định, do người lập chọn, và theo điều kiện — đều nhận từ lúc gửi. |
+| Trình dựng luồng dạng **cây rẽ nhánh** Nếu / Ngược lại, khối song song lồng nhau | Lark Approval | Thấp | Hiện là chuỗi bước tuyến tính có điều kiện bỏ qua — đủ cho cơ quan nhỏ. |
+| **Bước ký điện tử nằm trong luồng** (tự đẩy tệp sang ký, tự khóa tệp, hiện tiến độ ký trong dòng thời gian) | Lark Approval | Vừa | Hiện ký điện tử là khối riêng thao tác tay + "Ký và chấp thuận". |
+| Hộp thư hợp nhất 4 góc nhìn kèm cờ "duyệt thay ai", trạng thái SLA trong một lời gọi | Lark Approval | Thấp | Giao diện tự ghép được từ các `scope` hiện có. |
+
+## 5. Thứ tự làm đề nghị
+
+1. **Chi tiết đề xuất cho người duyệt**: trang `/requests/:id` với dải cảnh báo, nội dung định dạng đúng kiểu, luồng phê duyệt đầy đủ (ý kiến từng người), hộp Duyệt có ý kiến + trường người duyệt, Trả lại, Từ chối — ẩn/hiện theo `perm.*`.
+2. **Hộp thư đầy đủ**: đủ 9 tab có số đếm, bảng đủ cột (bước hiện tại, người đang duyệt, hạn, quá hạn, khẩn, duyệt thay), bộ lọc gửi lên máy chủ, tab/bộ lọc trên địa chỉ.
+3. **Form lập đề xuất đúng nghĩa**: bộ dựng form đủ 16 kiểu trường (trước hết: tiền + bằng chữ, bảng có tổng, chọn người, ô đánh dấu, tệp), Khẩn, người theo dõi, tệp đính kèm, chọn người duyệt cho bước tự chọn, **luồng duyệt dự kiến**, gửi trong một lời gọi.
+4. **Trao đổi, tệp, lịch sử** trong chi tiết; đánh dấu sao; in phiếu và in mẫu Word.
+5. **Duyệt hàng loạt**; chuyển tiếp, bổ sung người duyệt, giao bước; sửa người theo dõi; gắn nhãn.
+6. **Danh sách loại + thiết kế loại**: thông tin chung, trình thiết kế biểu mẫu, trình thiết kế luồng duyệt (điều kiện nâng cao làm sau), xem trước biểu mẫu.
+7. **Xuất Excel** (danh sách, theo nhóm) và trang **Thống kê** + SLA.
+8. Liên kết, tạo công việc từ đề xuất, chuyển loại, vô hiệu hóa, tạo đề xuất tương tự.
+9. Ký điện tử (khóa tệp, trình ký, ký và chấp thuận); mẫu in Word; nhãn theo nhóm; thay thế người duyệt; nạp mẫu loại; kiểm tra quá hạn.
+10. Bố cục điện thoại với thanh duyệt nhanh; bố cục hai cột kiểu Lark trên màn rộng.
+
+
+---
+
+## [DOC] tasks
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\tasks.md` - sua 2026-12-24 16:22
+
+# Giao diện `tasks` — Công việc – Dự án : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/tasks.js (2042 dòng) · Tệp mới: platform-rust/web/src/views/TasksView.vue (522 dòng, không có thư mục con `tasks/`) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 98 · `/ui` đã Có: 4 · Một phần: 12 · Thiếu: 82  → mức phủ ≈ 10% (tính Có = 1, Một phần = 0,5)
+- `/ui` hiện chỉ là MỘT trang: bảng công việc 4 cột + ngăn kéo chi tiết rút gọn + hộp thoại giao việc 6 trường. Giao diện cũ có 8 trang (`/tasks`, `/tasks/:id`, `/tasks/projects`, `/tasks/projects/:id` với 7 thẻ, `/tasks/recurring`, `/tasks/report` 3 thẻ, `/tasks/import`, `/tasks/team`).
+- Thiếu hoàn toàn 3 chế độ xem **Kanban (kéo thả), Gantt (có đường phụ thuộc + mốc), Lịch tháng**; chỉ có danh sách phẳng, không nhóm, không chọn cột, không thao tác hàng loạt, không xuất Excel.
+- Thiếu toàn bộ **trang dự án** (Tổng quan, Thảo luận, Tài liệu, Hoạt động, Báo cáo tiến độ SPI, Cấu hình, mốc, nhóm việc, trường tùy chỉnh, mẫu dự án). Thẻ "Dự án" của `/ui` chỉ là bảng 3 cột không bấm vào được, và so `status === 'done'` trong khi máy chủ trả `active`/`closed`.
+- Chi tiết công việc thiếu: bình luận, tệp đính kèm, lịch sử, việc con, phụ thuộc, gia hạn, cập nhật tiến độ %, nhãn/cờ, thông tin bổ sung, người phối hợp/theo dõi, thêm/xóa bước.
+- Thiếu các trang: việc lặp lại, nhập từ Excel, nhân viên của tôi, thống kê kết quả (căn cứ chấm KPI), báo cáo thời lượng định mức, ma trận ưu tiên.
+- Sai lệch cần sửa khi dựng lại: (a) `counts.team` không tồn tại trong `GET /api/tasks/counts` (máy chủ chỉ trả `mine/assigned/collab/follow/dept`) nên ô "Việc nhóm / phòng" của `/ui` đang lấy số việc chờ duyệt trong trang thay thế — sai nghĩa; (b) thẻ "Dự án" so `status === 'done'` trong khi dự án chỉ có `active`/`closed`; (c) form sửa không cho đổi người chủ trì, ngày bắt đầu, dự án; (d) tìm kiếm và lọc trạng thái chạy tại trình duyệt trên tối đa 500 dòng máy chủ trả về (mặc định `limit=500`), không gửi `q`/`status` lên máy chủ; (e) nút Hủy việc không bắt buộc lý do mà tự điền chữ "Hủy công việc" (máy chủ nhận cả `note` lẫn `reason`, nhưng nghiệp vụ cần lý do thật).
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: mọi đường dẫn dưới đây đều có tuyến Rust gốc (tasks/core.rs, ext.rs, project.rs, recurring.rs) trừ khi ghi "Node (proxy)". Trạng thái việc: `todo` Chưa thực hiện · `doing` Đang thực hiện · `review` Chờ duyệt kết quả · `done` Hoàn thành · `cancelled` Đã hủy. Ưu tiên: `low/normal/high/urgent`. Cờ quyền chi tiết việc `perm.*`: `manage`, `work`, `collaborate`, `approve`, `deps`, `edit_done_at`, `fields` (đều đã tính cả khóa `locked`).
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Danh sách `/tasks` | Thẻ phạm vi: Tôi chủ trì / Tôi giao / Tôi phối hợp / Tôi theo dõi / Nhân viên của tôi / Phòng tôi quản lý / Toàn cơ quan, kèm số đếm | GET /api/tasks/counts · GET /api/tasks?scope= | **Một phần** (chỉ Của tôi, Tôi giao, Chờ duyệt, Tất cả) | `scope` = `mine/assigned/collab/follow/team/dept`; bỏ `scope` = mọi việc người gọi được phép xem (máy chủ tự giới hạn). Thẻ `team` chỉ hiện khi người dùng có cấp dưới trực tiếp; `dept` khi quản lý phòng; `all` khi có quyền `tasks.view_all`. counts trả `mine, assigned, collab, follow, dept`. |
+| 2 | Danh sách | Tìm theo tên, mã (vd CV-000123), nhãn | GET /api/tasks?q= | **Một phần** (lọc tại trình duyệt trên dữ liệu đã tải) | Phải gửi `q` lên máy chủ; tiền tố mã lấy từ GET /api/tasks/config (`code_prefix`). |
+| 3 | Danh sách | Lọc trạng thái (mặc định "Đang mở") | GET /api/tasks?status=open\|''\|todo\|doing\|review\|done\|cancelled | **Một phần** (lọc tại trình duyệt, không có "Đang mở") | Mặc định `status=open`; ở chế độ Lịch mặc định rỗng. |
+| 4 | Danh sách | Lọc mức ưu tiên | GET /api/tasks?priority= | **Thiếu** | |
+| 5 | Danh sách | Lọc cờ: Khẩn cấp / Quan trọng / cả hai | GET /api/tasks?flag=urgent\|important\|both | **Thiếu** | |
+| 6 | Danh sách | Lọc theo nhãn | GET /api/tasks/labels · GET /api/tasks?label_id= | **Thiếu** | |
+| 7 | Danh sách | Lọc theo phòng (khi phạm vi phòng / toàn cơ quan) | GET /api/tasks?department_id= | **Thiếu** | Danh sách phòng lấy từ kho dùng chung (Node: /api/directory/*). |
+| 8 | Danh sách | Ô "Chỉ việc quá hạn" | GET /api/tasks?overdue=1 | **Thiếu** | Mỗi dòng có cờ `overdue` do máy chủ tính. |
+| 9 | Danh sách | Lọc theo khoảng hạn / khoảng hoàn thành (đi từ Bảng điều hành, lịch) + nhãn "Đang lọc…" và nút bỏ lọc | GET /api/tasks?due_from&due_to&done_from&done_to | **Thiếu** | Bảng điều hành liên kết tới đây bằng các tham số này → bắt buộc hỗ trợ query trên URL. |
+| 10 | Danh sách | Lọc theo người chủ trì (đi từ trang thống kê) | GET /api/tasks?assignee_id= | **Thiếu** | |
+| 11 | Danh sách – bảng | Bảng nhiều cột: Mã, Công việc (kèm dự án, x/y việc con, x/y bước, số bình luận, nhãn, cờ), Dự án, Nhóm việc, Chủ trì/Phối hợp, Người giao, Bắt đầu, Hạn (tô đỏ khi quá hạn, cam khi ≤1 ngày), Ưu tiên, Cờ, Nhãn, Định mức giờ, Tiến độ (thanh %), Trạng thái (+ nhãn Quá hạn) | GET /api/tasks | **Một phần** (4 cột: tiêu đề+mã+người, dự án, hạn, trạng thái) | Trường: `code, title, project_name, section_name, assignee_id/_name, collaborator_ids, assigner_id, start_date, due_date, priority, is_urgent, is_important, label_ids, estimated_hours, progress, status, overdue, sub_count/sub_done, check_count/check_done, comment_count`. |
+| 12 | Danh sách – bảng | Chọn cột hiển thị (ghi nhớ trên máy, lưu cùng chế độ xem) | — (cục bộ) | **Thiếu** | Mặc định: Công việc, Chủ trì, Người giao, Hạn, Ưu tiên, Tiến độ, Trạng thái. |
+| 13 | Danh sách – bảng | Nhóm theo: trạng thái / người chủ trì / dự án / nhóm việc / ưu tiên / tháng của hạn / nhãn (dòng tiêu đề nhóm kèm số lượng) | — (cục bộ) | **Thiếu** | |
+| 14 | Danh sách | Bấm dòng mở chi tiết công việc | GET /api/tasks/{id} | **Có** (mở ngăn kéo) | Bản cũ là trang riêng có URL `/tasks/:id` — cần URL chia sẻ được (thông báo, liên kết từ phân hệ khác trỏ tới). |
+| 15 | Chế độ xem | Chuyển Danh sách / Kanban / Gantt / Lịch tháng (ghi nhớ lựa chọn) | — | **Thiếu** | |
+| 16 | Kanban | Cột theo trạng thái (không có cột Đã hủy); thẻ: tên, mã, ảnh người chủ trì, hạn, ưu tiên, cờ khẩn, số bình luận, thanh tiến độ | GET /api/tasks | **Thiếu** | Trong trang dự án, cột là NHÓM VIỆC (sections) + cột "Chưa phân nhóm". |
+| 17 | Kanban | Kéo thả đổi cột (đổi trạng thái hoặc nhóm việc) | POST /api/tasks/{id}/move `{status}` hoặc `{section_id}` | **Thiếu** | Chặn kéo sang `review`/`done` (báo: phải dùng Báo cáo kết quả / Duyệt). Phản hồi có `warnings[]`, `shifted[]` → hiện cảnh báo. |
+| 18 | Gantt | Biểu đồ thanh theo ngày bắt đầu → hạn, phần tô đậm là % tiến độ, màu theo trạng thái/quá hạn, viền đứt khi không có hạn, vạch "Hôm nay", tô cuối tuần, chú giải | GET /api/tasks | **Thiếu** | Cột trái dính (tên việc, mã, người); trục thời gian 2 tầng. Bấm thanh mở việc. |
+| 19 | Gantt | Phóng to: Tuần / Tháng / Quý; nhóm theo Dự án / Người chủ trì; nút "Hôm nay" cuộn tới ngày hiện tại | — | **Thiếu** | |
+| 20 | Gantt | Vẽ đường nối phụ thuộc (FS/SS/FF/SF), tô đỏ khi ngày việc sau vi phạm ràng buộc | GET /api/tasks/deps?project_id= hoặc ?ids= | **Thiếu** | Trường: `predecessor_id, successor_id, type, lag_days, predecessor_code, successor_code`. |
+| 21 | Gantt | Hiện mốc dự án dạng hình thoi (màu theo đạt/chưa đạt/quá ngày); bấm để sửa (người quản lý) hoặc xem | GET /api/tasks/milestones | **Thiếu** | Mỗi mốc có `can_manage`, `overdue`, `project_id`, `project_name`. |
+| 22 | Gantt | Xuất Gantt ra Excel | GET /api/tasks/export/gantt?(bộ lọc) | **Thiếu** | Tải tệp nhị phân; tên tệp trong `Content-Disposition`. |
+| 23 | Lịch tháng | Lưới tháng theo hạn hoàn thành (tối đa 4 việc/ô, "Xem thêm n việc" dẫn về danh sách lọc ngày đó); chuyển tháng trước/sau/tháng này | GET /api/tasks?due_from&due_to | **Thiếu** | Việc không có hạn không hiện. |
+| 24 | Chế độ xem đã lưu | Lưu bộ lọc + cột + kiểu xem thành "chế độ xem của tôi"; áp dụng; cập nhật theo bộ lọc hiện tại; bỏ chế độ xem | GET/POST /api/tasks/views · PUT /api/tasks/views/{vid} | **Thiếu** | `scope` = `list` hoặc `project` (+`project_id`); `config.query` chứa các khóa lọc. |
+| 25 | Chế độ xem đã lưu | Quản lý: đổi tên, nhân bản, xóa | PUT/DELETE /api/tasks/views/{vid} · POST /api/tasks/views/{vid}/duplicate | **Thiếu** | |
+| 26 | Xuất | Xuất danh sách đang lọc ra Excel hoặc CSV | GET /api/tasks?(bộ lọc)&format=xlsx\|csv | **Thiếu** | Cùng tuyến danh sách, thêm `format`. |
+| 27 | Hàng loạt | Chọn nhiều dòng (ô đầu dòng, chọn tất cả) → thanh thao tác | — | **Thiếu** | |
+| 28 | Hàng loạt | Đổi trạng thái (bắt đầu / về chưa thực hiện / hoàn thành kèm đánh giá chất lượng / hủy kèm lý do / mở lại) | POST /api/tasks/bulk `{ids, action:'status', status, quality, note}` | **Thiếu** | Máy chủ kiểm quyền từng việc; trả `{ok, failed:[{code,title,error}]}` → hiện bảng kết quả khi có lỗi. |
+| 29 | Hàng loạt | Đổi hạn: đặt hạn mới hoặc dời ± số ngày | POST /api/tasks/bulk `{action:'due', due_mode:'set'\|'shift', due_date, shift_days}` | **Thiếu** | |
+| 30 | Hàng loạt | Đổi người chủ trì; thêm người theo dõi | POST /api/tasks/bulk `{action:'assignee', assignee_id}` / `{action:'followers', user_ids}` | **Thiếu** | |
+| 31 | Hàng loạt | Chuyển dự án / nhóm việc | POST /api/tasks/bulk `{action:'move', project_id, section_id}` | **Thiếu** | Danh sách nhóm việc lấy từ GET /api/tasks/projects/{id} (`sections`). |
+| 32 | Hàng loạt | Nhãn (thêm / bỏ / thay toàn bộ); cờ khẩn cấp, quan trọng | POST /api/tasks/bulk `{action:'labels', label_mode, labels}` / `{action:'flags', is_urgent, is_important}` | **Thiếu** | |
+| 33 | Hàng loạt | Xóa nhiều việc (kèm việc con) | POST /api/tasks/bulk `{action:'delete'}` | **Thiếu** | Chỉ xóa được việc mình giao / quản lý dự án. |
+| 34 | Giao việc | Hộp thoại Giao việc: tên, người chủ trì (1 người), ưu tiên, ngày bắt đầu, hạn (ngày giờ; trống giờ = 17:00), mô tả, dự án | POST /api/tasks | **Một phần** (có tên, chủ trì, ưu tiên, dự án, hạn chỉ-ngày, mô tả) | Nút chỉ hiện khi có quyền `tasks.create`. Có thể mở sẵn qua `?new=1`. |
+| 35 | Giao việc | Người phối hợp, người theo dõi (chọn nhiều) | POST /api/tasks `{collaborators[], followers[]}` | **Thiếu** | |
+| 36 | Giao việc | Sản phẩm đầu ra, thời lượng định mức (giờ), cờ khẩn cấp/quan trọng, nhãn | POST /api/tasks `{expected_output, estimated_hours, is_urgent, is_important, labels[]}` | **Thiếu** | |
+| 37 | Giao việc | "Người giao duyệt kết quả trước khi hoàn thành", các bước thực hiện (mỗi dòng một bước), tệp đính kèm ngay khi tạo | POST /api/tasks `{require_approval, checklist[], file_ids[]}` · tải tệp: POST /api/files (Node proxy) | **Thiếu** | Mặc định `require_approval = 1`. |
+| 38 | Giao việc | Trường tùy chỉnh của dự án hiện ra khi chọn dự án (13 kiểu, có điều kiện hiển thị, bắt buộc) | GET /api/tasks/projects/{id}/fields · POST /api/tasks `{fields:{<fieldId>: giá trị}}` | **Thiếu** | Kiểu: text, textarea, int, decimal, money, date, datetime, select, multiselect, checkbox, user, file, heading. Điều kiện: `cond_field_id` + `cond_values`. |
+| 39 | Sửa việc | Sửa mọi trường của việc (kể cả chuyển dự án, đổi người chủ trì, người phối hợp/theo dõi) | PUT /api/tasks/{id} | **Một phần** (chỉ tên, ưu tiên, hạn, mô tả) | Hiện khi `perm.manage`. Phản hồi có `warnings`, `shifted`. |
+| 40 | Chi tiết | Đầu trang: đường dẫn (Công việc › Dự án › Việc cha), mã, người giao, thời điểm; huy hiệu trạng thái, ưu tiên, cờ, chất lượng Đạt/Không đạt, Đúng hạn/Trễ hạn, nhãn | GET /api/tasks/{id} | **Một phần** (tên, mã, trạng thái) | Trường: `parent{id,title}, project_id/_name, quality, on_time, label_ids, is_urgent, is_important`. |
+| 41 | Chi tiết | Thanh tiến độ %, sản phẩm đầu ra, mô tả, báo cáo kết quả đã nộp + nhận xét người duyệt | GET /api/tasks/{id} | **Một phần** (chỉ mô tả) | `progress, expected_output, description, result, submitted_at, quality_note`. |
+| 42 | Chi tiết | Cột thông tin: người giao, chủ trì, phối hợp, theo dõi, phòng chủ trì, ngày bắt đầu, hạn (+ hạn ban đầu nếu đã gia hạn), định mức, hoàn thành thực tế, duyệt hoàn thành, nguồn tạo việc (liên kết về văn bản/cuộc họp/quy trình/đề xuất/mục tiêu…) | GET /api/tasks/{id} | **Một phần** (người thực hiện, người giao, hạn) | `collaborators[], followers[], department_name, original_due_date, estimated_hours, actual_done_at, completed_at, source_type, source_id`. |
+| 43 | Chi tiết | Băng cảnh báo: việc đã khóa kết quả; cảnh báo ngày (phụ thuộc sai thứ tự) | GET /api/tasks/{id} (`locked`, `date_warnings[]`) | **Thiếu** | |
+| 44 | Chi tiết – thao tác | Bắt đầu thực hiện | POST /api/tasks/{id}/start | **Có** | Hiện khi `status=todo` và `perm.collaborate`. |
+| 45 | Chi tiết – thao tác | Cập nhật tiến độ % kèm nội dung đã làm | POST /api/tasks/{id}/progress `{progress, note}` | **Thiếu** | Hiện khi việc đang mở và `perm.collaborate`. |
+| 46 | Chi tiết – thao tác | Báo cáo kết quả (nội dung bắt buộc + tệp sản phẩm); hỏi lại khi còn việc con chưa xong rồi gửi `force` | POST /api/tasks/{id}/submit `{result, file_ids[], force}` | **Một phần** (không đính tệp, không xử lý `force`) | Hiện khi việc mở và (là người chủ trì hoặc `perm.manage`). Kết quả `status` = `review` hoặc `done` (nếu không cần duyệt). |
+| 47 | Chi tiết – thao tác | Duyệt hoàn thành kèm đánh giá chất lượng Đạt/Không đạt + nhận xét | POST /api/tasks/{id}/approve `{quality, note}` | **Có** | Hiện khi `status=review` và `perm.approve`. Chất lượng là căn cứ chấm KPI. |
+| 48 | Chi tiết – thao tác | Trả lại kết quả kèm lý do (cả khi đang chờ duyệt lẫn đã hoàn thành) | POST /api/tasks/{id}/return `{note}` | **Một phần** (chỉ khi chờ duyệt) | Với việc `done`: mục "Trả lại (yêu cầu làm lại)" khi `perm.manage`. |
+| 49 | Chi tiết – thao tác | Hủy công việc kèm lý do bắt buộc | POST /api/tasks/{id}/cancel `{reason}` | **Một phần** (không bắt buộc nhập lý do, tự điền chữ mặc định) | Hiện khi `perm.manage` và việc đang mở. Máy chủ bắt buộc `reason` (chấp nhận cả khóa cũ `note`). |
+| 50 | Chi tiết – thao tác | Mở lại việc đã hoàn thành / đã hủy | POST /api/tasks/{id}/reopen | **Thiếu** | `perm.manage` và `status ∈ {done, cancelled}`. |
+| 51 | Chi tiết – thao tác | Xóa công việc (kèm việc con) | DELETE /api/tasks/{id} | **Có** | `perm.manage`. |
+| 52 | Chi tiết – thao tác | Nhân bản công việc (tên mới, người chủ trì, ngày bắt đầu mới; tùy chọn chép bước, người phối hợp/theo dõi, việc con) | POST /api/tasks/{id}/clone | **Thiếu** | Cần quyền `tasks.create`. Trả `{id, subtasks}` → chuyển tới việc mới. |
+| 53 | Chi tiết – thao tác | Sao chép liên kết công việc | — | **Thiếu** | |
+| 54 | Gia hạn | Người chủ trì gửi đề nghị gia hạn (hạn mới + lý do) | POST /api/tasks/{id}/extensions `{new_due, reason}` | **Thiếu** | Chỉ khi là người chủ trì, việc mở, chưa có đề nghị `pending`. |
+| 55 | Gia hạn | Người giao đồng ý / không đồng ý gia hạn kèm ý kiến (băng vàng đầu trang) | POST /api/tasks/extensions/{eid}/decide `{approve, note}` | **Thiếu** | Hiện khi có `extensions[].status='pending'` và `perm.manage`. |
+| 56 | Gia hạn | Danh sách lịch sử gia hạn (trạng thái, hạn cũ → mới, người đề nghị, ý kiến) | GET /api/tasks/{id} (`extensions[]`) | **Thiếu** | |
+| 57 | Các bước | Đánh dấu xong / bỏ đánh dấu một bước | PUT /api/tasks/checklist/{cid} `{done}` | **Có** | Khóa ô khi không có `perm.collaborate`. |
+| 58 | Các bước | Thêm bước (ô nhập + Enter), xóa bước | POST /api/tasks/{id}/checklist `{content}` · DELETE /api/tasks/checklist/{cid} | **Thiếu** | Thêm: `perm.collaborate` và việc mở; xóa: `perm.work`. |
+| 59 | Việc con | Danh sách việc con (người, hạn, trạng thái) + nút Thêm việc con | GET /api/tasks/{id} (`subtasks[]`) · POST /api/tasks `{parent_id, project_id}` | **Thiếu** | Thêm khi `perm.work` và việc mở. Việc con không chọn dự án riêng. |
+| 60 | Phụ thuộc | Xem việc trước / việc sau (chỉ với việc thuộc dự án) | GET /api/tasks/{id} (`predecessors[]`, `successors[]`, `project_settings`) | **Thiếu** | |
+| 61 | Phụ thuộc | Thêm việc trước (chọn việc trong dự án, kiểu FS/SS/FF/SF, số ngày trễ), sửa, bỏ | POST /api/tasks/{id}/deps · PUT/DELETE /api/tasks/deps/{did} | **Thiếu** | Hiện khi `perm.deps`. Danh sách việc để chọn: GET /api/tasks?project_id=&status=&limit=2000. |
+| 62 | Nhãn, cờ | Gắn/gỡ nhãn, cờ khẩn cấp/quan trọng cho một việc | PUT /api/tasks/{id}/labels `{labels[]}` · PUT /api/tasks/{id}/flags | **Thiếu** | `perm.work`. |
+| 63 | Thông tin bổ sung | Xem và cập nhật giá trị trường tùy chỉnh của dự án trên việc | PUT /api/tasks/{id}/fields `{fields}` | **Thiếu** | `perm.fields`; dữ liệu `fields[]`, `field_values{}`, `field_files[]`. |
+| 64 | Ngày hoàn thành | Điều chỉnh ngày hoàn thành thực tế kèm lý do; xem nhật ký các lần điều chỉnh | POST /api/tasks/{id}/completed-at `{completed_at, reason}` | **Thiếu** | `perm.edit_done_at`; nhật ký trong `completion_edits[]`. |
+| 65 | Nhóm việc | Đổi nhóm việc ngay trong chi tiết | POST /api/tasks/{id}/move `{section_id}` | **Thiếu** | `sections[]` có trong chi tiết; khóa khi không có `perm.work`. |
+| 66 | Bình luận | Trao đổi trong công việc (nhắc tên @) | /api/comments?entity=task (Node proxy) | **Thiếu** | Dùng thành phần bình luận dùng chung; quyền theo thực thể `task`. |
+| 67 | Tệp | Tệp đính kèm của công việc (tải lên, tải về) | /api/files (Node proxy), entity `task` | **Thiếu** | Cho tải lên khi `perm.collaborate` hoặc `perm.manage`. |
+| 68 | Lịch sử | Dòng thời gian lịch sử thay đổi | GET /api/tasks/{id} (`history[]`) | **Thiếu** | |
+| 69 | Nhãn (quản lý) | Danh sách nhãn dùng chung (màu, mô tả, số việc); thêm / sửa / xóa | GET/POST /api/tasks/labels · PUT/DELETE /api/tasks/labels/{lid} | **Thiếu** | Mỗi nhãn có `can_manage`; thêm cần `tasks.create`. Màu: blue, green, orange, red, violet, cyan, gray. |
+| 70 | Cấu hình phân hệ | Tiền tố mã việc, bắt buộc hạn, bắt buộc mô tả, số giờ làm/ngày, ngưỡng SPI | GET/PUT /api/tasks/config | **Thiếu** | Chỉ người có quyền `tasks.config`. |
+| 71 | Dự án – danh sách | Lưới thẻ dự án: Đang thực hiện / Đã đóng (màu, phòng, tiến độ xong/tổng, số thành viên, số quá hạn, người quản lý) | GET /api/tasks/projects?status=active\|closed | **Một phần** (bảng 3 cột, không bấm được, nhãn trạng thái so sai giá trị) | Trường: `task_count, done_count, member_count, overdue_count, owner_name, department_name, color, can_manage`. |
+| 72 | Dự án – danh sách | Tạo dự án (tên, mã, phòng chủ trì, quản lý, phạm vi xem, ngày, đồng quản lý, thành viên, mô tả, các nhóm việc ban đầu) | POST /api/tasks/projects | **Thiếu** | Quyền `tasks.project.create`. `visibility`: members / department / public. |
+| 73 | Mẫu dự án | Thẻ Mẫu dự án: danh sách, xem chi tiết mẫu, tạo dự án từ mẫu, sửa tên/mô tả, xóa | GET /api/tasks/templates · GET/PUT/DELETE /api/tasks/templates/{tid} · POST /api/tasks/templates/{tid}/instantiate | **Thiếu** | `can_manage` trên từng mẫu. |
+| 74 | Trang dự án | Đầu trang (tên, mã, phòng, thành viên) + 7 thẻ: Công việc, Tổng quan, Thảo luận, Tài liệu, Hoạt động, Báo cáo tiến độ, Cấu hình | GET /api/tasks/projects/{id} | **Thiếu** | Thẻ Cấu hình chỉ hiện khi `can_manage`. 403/404 → trang "không có quyền / không tìm thấy". |
+| 75 | Trang dự án – Công việc | Danh sách việc của dự án với Kanban theo nhóm việc (mặc định) / Danh sách / Gantt / Lịch; lọc: tìm, trạng thái, người chủ trì, nhãn, cờ, trường tùy chỉnh dạng lựa chọn; cột trường tùy chỉnh | GET /api/tasks?project_id=&with_fields=1&cf_<id>= | **Thiếu** | Chỉ hiện việc cấp cao nhất (không `parent_id`). Giá trị trường tùy chỉnh trong `cf`. |
+| 76 | Trang dự án – mốc | Khối Mốc dự án (mốc kế tiếp, số mốc quá ngày); thêm / sửa / xóa mốc | POST /api/tasks/projects/{id}/milestones · PUT/DELETE /api/tasks/milestones/{mid} | **Thiếu** | Trạng thái mốc: pending / done / cancelled. Chỉ `can_manage`. |
+| 77 | Trang dự án – nhóm việc | Thêm, đổi tên, xóa nhóm việc / giai đoạn | POST /api/tasks/projects/{id}/sections · PUT/DELETE /api/tasks/sections/{sid} | **Thiếu** | `can_manage`. |
+| 78 | Trang dự án – quản trị | Sửa thông tin + thành viên; đóng / mở lại; xóa dự án | PUT/DELETE /api/tasks/projects/{id} · POST /api/tasks/projects/{id}/status | **Thiếu** | `can_manage`. |
+| 79 | Trang dự án – quản trị | Nhân bản dự án (ngày tính lại theo ngày bắt đầu mới); lưu thành mẫu | POST /api/tasks/projects/{id}/clone · POST /api/tasks/projects/{id}/save-template | **Thiếu** | Cần `tasks.project.create`. |
+| 80 | Trang dự án – Tổng quan | 4 ô số (tiến độ chung, số việc, quá hạn, đến hạn 7 ngày), thanh theo trạng thái, mốc sắp tới, bảng theo thành viên (bấm → lọc việc của người đó), việc quá hạn, việc sắp đến hạn | GET /api/tasks/projects/{id}/overview | **Thiếu** | Trường: `progress, total, subtasks, overdue, due_week, by_status, review, done_late, deps, docs, comments, milestones, milestones_upcoming, members[], overdue_tasks[], due_soon[]`. |
+| 81 | Trang dự án – Thảo luận | Luồng trao đổi chung của dự án | /api/comments entity `task_project` (Node proxy) | **Thiếu** | |
+| 82 | Trang dự án – Tài liệu | Cây thư mục + bảng tệp; tải lên, xem nhanh (ảnh/PDF), chuyển thư mục, xóa tệp; tạo/đổi tên/xóa thư mục; mục "Tệp đính kèm của công việc" | GET/POST /api/tasks/projects/{id}/docs · PUT /api/tasks/projects/{id}/docs/{file} · POST /api/tasks/projects/{id}/folders · PUT/DELETE /api/tasks/folders/{fid} · /api/files (Node proxy) | **Thiếu** | Cờ: `can_upload`, `can_manage`, mỗi tệp `can_delete`. |
+| 83 | Trang dự án – Hoạt động | Dòng thời gian hoạt động, lọc theo loại (việc/dự án/thảo luận) và người; "Xem thêm" | GET /api/tasks/projects/{id}/activity?kind&user_id&before&limit | **Thiếu** | Trả `{items, more, next_before}`. |
+| 84 | Trang dự án – Báo cáo tiến độ | Chọn ngày tính; 4 ô (% thực tế, % kế hoạch, SPI + đánh giá, độ lệch ngày); so sánh thực tế/kế hoạch, ngày dự kiến xong; bảng theo thành viên; bảng chi tiết việc; xuất Excel; in | GET /api/tasks/projects/{id}/progress?as_of=&format=xlsx | **Thiếu** | `summary{actual_pct, planned_pct, spi, deviation_days, planned_start, planned_end, forecast_end…}`, `spi_warn`, `weight_mode`. |
+| 85 | Trang dự án – Cấu hình | Kiểm soát dự án: chế độ phụ thuộc (cảnh báo/chặn), tự dời ngày, khóa kết quả, bắt buộc hạn/mô tả, cách tính tỷ trọng | PUT /api/tasks/projects/{id}/settings | **Thiếu** | Trường: `dep_mode, dep_auto_shift, lock_result, require_due, require_description, weight_mode`. |
+| 86 | Trang dự án – Cấu hình | Trường tùy chỉnh: thêm / sửa / xóa / sắp thứ tự; bắt buộc, hiện thành cột, điều kiện hiển thị | GET/POST /api/tasks/projects/{id}/fields · PUT/DELETE /api/tasks/fields/{fid} · POST /api/tasks/projects/{id}/fields/order | **Thiếu** | |
+| 87 | Trang dự án – xuất | Xuất danh sách việc của dự án, xuất Gantt của dự án ra Excel | GET /api/tasks?project_id=&status=&format=xlsx · GET /api/tasks/export/gantt?project_id= | **Thiếu** | |
+| 88 | Việc lặp lại | Danh sách việc lặp lại (chu kỳ, kỳ hiện tại, lần tạo kế tiếp, số lần đã tạo, đang chạy/tạm dừng); "chỉ của tôi" / "tất cả được phép" | GET /api/tasks/recurring | **Thiếu** | `rule_text`, `next_run`, `run_count`, `active`, `can_manage`, `last_task_id`. |
+| 89 | Việc lặp lại | Tạo (chọn nhiều người chủ trì → mỗi người một lịch) / sửa: chu kỳ tuần/tháng/quý/năm, ngày trong kỳ, quy tắc hạn, tạo trước n ngày, khoảng áp dụng, nội dung, các bước | POST /api/tasks/recurring · PUT /api/tasks/recurring/{rid} | **Thiếu** | Cần `tasks.create`. |
+| 90 | Việc lặp lại | Tạo ngay việc kỳ hiện tại; tạm dừng / tiếp tục; xóa (giữ việc đã tạo) | POST /api/tasks/recurring/{rid}/run · POST /api/tasks/recurring/{rid}/toggle · DELETE /api/tasks/recurring/{rid} | **Thiếu** | Việc tự sinh theo lịch do tiến trình nền Node chạy. |
+| 91 | Nhập Excel | Chọn dự án đích, tải tệp mẫu .xlsx | GET /api/tasks/import/template?project_id= | **Thiếu** | Trang chỉ cho người có `tasks.create`. |
+| 92 | Nhập Excel | Chọn tệp .xlsx (≤3 MB) hoặc dán bảng → Kiểm tra dữ liệu: bảng từng dòng với lỗi/cảnh báo, cột nhận diện | POST /api/tasks/import/preview `{xlsx_base64 \| text, project_id}` | **Thiếu** | Trả `{total, valid, invalid, columns[], rows[{line,title,parent,assignee_id,due_date,priority,errors[],warnings[]}]}`. |
+| 93 | Nhập Excel | Nhập các dòng hợp lệ (bỏ qua dòng lỗi) | POST /api/tasks/import `{…, skip_errors:true}` | **Thiếu** | Trả `{created, skipped}`. |
+| 94 | Nhân viên của tôi | Bảng tổng hợp theo cấp dưới trực tiếp (đang mở, chưa/đang thực hiện, chờ duyệt, quá hạn, đến hạn 7 ngày, xong tháng này, giờ định mức còn lại); bấm dòng lọc việc | GET /api/tasks/team | **Thiếu** | Trả `members[]`. |
+| 95 | Nhân viên của tôi | Danh sách / Gantt việc của cấp dưới, lọc theo người và trạng thái | GET /api/tasks?scope=team&assignee_id=&include_sub=1 | **Thiếu** | |
+| 96 | Thống kê | Kết quả thực hiện theo kỳ và phòng: 4 ô tổng + bảng theo người (tổng, hoàn thành, đúng hạn, vượt tiến độ, quá hạn, chất lượng đạt, các tỷ lệ); xuất Excel/CSV; in; bấm dòng → danh sách việc của người đó | GET /api/tasks/report?from&to&department_id&format= | **Thiếu** | Là căn cứ chấm điểm Số lượng / Tiến độ / Chất lượng của KPI. |
+| 97 | Thống kê | Báo cáo thời lượng định mức và mức tải theo người; xuất Excel | GET /api/tasks/hours-report?from&to&department_id&format=xlsx | **Thiếu** | `working_days, hours_per_day, capacity, rows[{hours_total, hours_done, hours_open, hours_overdue, load_pct}]`. |
+| 98 | Thống kê | Ma trận ưu tiên 4 ô (khẩn cấp × quan trọng) theo phạm vi và nhãn | GET /api/tasks/matrix?scope=&label_id= | **Thiếu** | `scope`: mine/assigned/involved/team/dept/all. Trả `quadrants{do,plan,delegate,later}`, `counts`, `total`. |
+
+## 3. Màn hình và bố cục nên có
+1. **Trang Công việc (`/tasks`)** — đầu trang có nút: Dự án, Việc lặp lại, Nhân viên của tôi (khi có cấp dưới), Thống kê, **Giao việc**, menu "…" (Nhập từ Excel, Ma trận ưu tiên, Báo cáo thời lượng, Xuất Gantt, Quản lý nhãn, Cấu hình phân hệ). Dưới là hàng thẻ phạm vi kèm số đếm → thanh lọc (tìm, trạng thái, ưu tiên, cờ, nhãn, phòng, chỉ quá hạn) → cụm phải (số việc, nút Chế độ xem đã lưu, bộ chuyển Danh sách/Kanban/Gantt/Lịch, nút xuất). Toàn bộ bộ lọc phải nằm trên URL (để lưu chế độ xem và để phân hệ khác liên kết tới).
+2. **Danh sách**: thanh "Nhóm theo" + "Cột hiển thị"; bảng có ô chọn đầu dòng; thanh thao tác hàng loạt nổi khi có chọn.
+3. **Kanban**: cột theo trạng thái (trang chung) hoặc nhóm việc (trang dự án); kéo thả.
+4. **Gantt**: thanh công cụ (Tuần/Tháng/Quý, nhóm theo, Hôm nay, Xuất Excel) + biểu đồ có cột trái dính, đường phụ thuộc, mốc, chú giải.
+5. **Lịch tháng**: thanh chuyển tháng + lưới 7 cột.
+6. **Hộp thoại Giao việc / Sửa việc** (dùng chung cho mọi phân hệ khác gọi "tạo việc"): 2 cột, khối "Thông tin bổ sung của dự án" hiện động.
+7. **Trang chi tiết công việc (`/tasks/:id`)** — nên là trang riêng (hoặc ngăn kéo rộng có URL). Cột chính: thẻ nội dung (huy hiệu, tiến độ, sản phẩm, mô tả, kết quả) → Thông tin bổ sung → Các bước → Việc con → Phụ thuộc → Bình luận. Cột phụ: bảng thông tin → Tệp đính kèm → Gia hạn → Lịch sử. Hàng nút: Bắt đầu / Cập nhật tiến độ / Báo cáo kết quả / Duyệt hoàn thành / Trả lại / menu "…" (Sửa, Nhân bản, Đề nghị gia hạn, Nhãn-cờ, Hủy, Mở lại, Trả lại làm lại, Điều chỉnh ngày hoàn thành, Sao chép liên kết, Xóa).
+8. **Trang Dự án (`/tasks/projects`)** — 3 thẻ: Đang thực hiện, Đã đóng, Mẫu dự án; nút Tạo dự án / Tạo từ mẫu.
+9. **Trang một dự án (`/tasks/projects/:id`)** — 7 thẻ như dòng 74–86; menu "…" chứa nhập/xuất Excel, nhân bản, lưu mẫu, mốc, nhóm việc, sửa, đóng/mở, xóa.
+10. **Việc lặp lại (`/tasks/recurring`)**, **Nhập từ Excel (`/tasks/import`)**, **Nhân viên của tôi (`/tasks/team`)**, **Thống kê (`/tasks/report`, 3 thẻ)**.
+11. Trạng thái chung: khung chờ tải, trạng thái rỗng có hướng dẫn, băng lỗi có nút thử lại; lỗi 403 hiện "Bạn không có quyền…", 404 hiện "Không tìm thấy công việc/dự án"; mọi phản hồi có `warnings[]`/`shifted[]` phải hiện thông báo vàng.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Chấm điểm/đánh giá công việc tách riêng trước khi hoàn thành (thang điểm) | Base Wework | Thấp | Hiện có duyệt Đạt/Không đạt + nhận xét, đủ cho quy chế KPI nội bộ. |
+| Đồng bộ lịch Google | Base Wework | Thấp | Cơ quan nhà nước nhỏ, không bắt buộc. |
+| Thư nhắc việc theo mẫu gốc của Base | Base Wework | Vừa | Nhắc hạn/quá hạn đã có qua thông báo trong hệ thống (tiến trình nền Node). |
+| Bấm huy hiệu trạng thái ngay trên dòng danh sách để đổi nhanh | Lark Tasks (docs/lark/tasks.md) | Vừa | Máy chủ đã có `/start`, `/move`; chỉ thiếu giao diện. |
+| Ngăn kéo chi tiết trượt từ phải, giữ nguyên danh sách phía sau | Lark Tasks | Vừa | `/ui` đã có ngăn kéo nhưng nội dung quá mỏng; nên giữ kiểu này cho xem nhanh, kèm nút "mở trang đầy đủ". |
+| Nhập nhanh một dòng (gõ tên việc + Enter) ngay trên danh sách | Lark Tasks | Thấp | Máy chủ đủ (POST /api/tasks với mặc định). |
+
+## 5. Thứ tự làm đề nghị
+1. Sửa các sai lệch đang có: thẻ phạm vi đúng 7 loại + số đếm đúng, trạng thái dự án `active/closed`, bắt buộc lý do khi hủy, đưa bộ lọc lên máy chủ và URL.
+2. Dựng lại **chi tiết công việc đầy đủ** (dòng 40–68): tiến độ %, báo cáo kết quả kèm tệp, duyệt/trả, gia hạn, các bước, việc con, bình luận, tệp, lịch sử — đây là thao tác hằng ngày của mọi người.
+3. **Hộp thoại Giao việc đầy đủ** (dòng 34–39): phối hợp, theo dõi, ngày bắt đầu, hạn có giờ, duyệt kết quả, các bước, tệp, nhãn/cờ.
+4. Danh sách đủ cột + lọc + nhóm theo + chọn cột + xuất Excel (dòng 1–14, 26).
+5. **Kanban kéo thả** và **Lịch tháng** (dòng 15–17, 23).
+6. Trang Dự án + trang một dự án: thẻ Công việc, Tổng quan, mốc, nhóm việc, thành viên (dòng 71–80).
+7. **Gantt** có phụ thuộc và mốc (dòng 18–22), kèm quản lý phụ thuộc trong chi tiết (60–61).
+8. Thao tác hàng loạt + chế độ xem đã lưu (dòng 24–25, 27–33).
+9. Việc lặp lại, Nhân viên của tôi, Thống kê 3 thẻ (dòng 88–90, 94–98).
+10. Phần còn lại của trang dự án (Thảo luận, Tài liệu, Hoạt động, Báo cáo tiến độ, Cấu hình + trường tùy chỉnh, mẫu dự án, nhân bản) và Nhập từ Excel, quản lý nhãn, cấu hình phân hệ.
+
+
+---
+
+## [DOC] THIEU-API
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\THIEU-API.md` - sua 2026-12-24 16:24
+
+# API thiếu hoặc trả lỗi — phát hiện khi dựng giao diện
+
+> Antigravity ghi vào đây thay vì bịa dữ liệu; phiên Claude Nền xử lý phía máy chủ.
+
+| Phân hệ | METHOD đường dẫn | Đã gửi gì (tóm tắt) | Kết quả (mã lỗi, lời báo) | Cần cho chức năng nào |
+|---|---|---|---|---|
+
+
+---
+
+## [DOC] TIEN-DO
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\TIEN-DO.md` - sua 2026-12-24 16:24
+
+# Tiến độ làm lại giao diện `/ui`
+
+> Antigravity cập nhật sau mỗi phân hệ (xem `../GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN.md` mục 6.7).
+> Cột "Đã làm / Tổng" đếm theo số dòng bảng mục 2 của `<m>.md`.
+
+| Đợt | Phân hệ | Đã làm / Tổng | Commit | Bỏ lại (lý do) | Ngày |
+|---|---|---|---|---|---|
+| 0 | Nền dùng chung + khung ứng dụng | | | | |
+
+
+---
+
+## [DOC] timeoff
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\timeoff.md` - sua 2026-12-24 16:22
+
+# Giao diện `timeoff` — Nghỉ phép – Công tác : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/timeoff.js (1003 dòng) · Tệp mới: platform-rust/web/src/views/TimeoffView.vue (839 dòng, trong đó ~160 dòng CSS) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 74 · `/ui` đã Có: 6 · Một phần: 14 · Thiếu: 54 → mức phủ ≈ 18% (tính Một phần = ½)
+- `/ui` chỉ có MỘT màn (danh sách đơn 3 tab + tab "Quỹ phép & Lịch" rất mỏng). Giao diện cũ có **10 màn**: danh sách, chi tiết, in đơn, lịch vắng mặt, lịch tổng quan, quỹ phép, sổ biến động, báo cáo, loại nghỉ, mẫu in — 8 màn sau **chưa có gì** ở `/ui`.
+- Biểu mẫu đăng ký thiếu phần lớn trường: nghỉ theo giờ, buổi bắt đầu/kết thúc riêng, đột xuất, bàn giao công việc, đính kèm giấy tờ; khối "xem trước" chỉ hiện số ngày (thiếu người duyệt, ngày trở lại, trừ quỹ nào, số dư phép, lỗi chặn).
+- Toàn bộ nghiệp vụ của Phòng HCTH (quyền `timeoff.manage`) vắng mặt: tạo hộ/tạo hàng loạt, điều chỉnh quỹ phép, cấp – cộng dồn, kết chuyển phép tồn, nhập từ Excel, nghỉ bù, cấu hình, loại nghỉ, mẫu in.
+- Chi tiết đơn thiếu: sửa đơn, bình luận, tệp đính kèm, in đơn / tải Word, quỹ phép của người nộp, danh sách ngày, các cảnh báo (kỳ đã chốt công, duyệt thay ủy quyền, thiếu giấy tờ).
+- Không có lọc phía máy chủ (loại, phòng, khoảng ngày, người), không có tab "Toàn cơ quan", không xuất Excel.
+- Lỗi hiển thị hiện có: khối "Vắng mặt hôm nay" đọc `user_name` nhưng API `/api/timeoff/today` trả `full_name` → tên luôn hiện "—"; tab "Theo phòng" luôn hiện kể cả khi người dùng không quản lý phòng nào.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: mọi đường dẫn có tiền tố `/api`. "Rust" = tuyến trong `platform-web/src/timeoff.rs` + `timeoff/`. `?format=xlsx` được Rust chuyển tiếp sang Node (bộ ghi .xlsx); `?format=csv` Rust tự trả. Quyền: `timeoff.manage` (HCTH quản lý), `timeoff.view_all` (xem toàn cơ quan), `timeoff.period_override` (mở khóa kỳ chốt công).
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Danh sách – đầu trang | Thanh nút đi tới 7 màn con: Lịch vắng mặt, Lịch tổng quan, Quỹ phép, Sổ biến động, Báo cáo, Loại nghỉ, Mẫu in đơn | — | **Một phần** (chỉ có 4 tab trong một màn; không có 7 màn con) | Nên là sub-nav/route con `/timeoff/calendar`, `/overview`, `/balances`, `/ledger`, `/report`, `/types`, `/templates`. |
+| 2 | Danh sách – thẻ số liệu | 4 thẻ bấm được: phép năm còn lại (kèm tổng, chờ duyệt) → Quỹ phép; đơn của tôi chờ duyệt → lọc; đơn chờ tôi duyệt → tab duyệt; số người vắng hôm nay → Lịch | GET `/timeoff/requests/counts`, GET `/timeoff/balances?year=`, GET `/timeoff/today` | **Một phần** (có 4 thẻ, không bấm được; thẻ "Đơn của tôi" sai nghĩa) | `counts` = `{mine, approve, dept, all}` (mine = đơn của tôi đang chờ). `balances` trả MỘT đối tượng (`remaining,total,pending,used…`), không phải mảng. `today.items[]` dùng `full_name` (không phải `user_name`). |
+| 3 | Danh sách – tab phạm vi | Tab: Đơn của tôi / Cần tôi duyệt / Phòng tôi quản lý / Toàn cơ quan, kèm số đếm | GET `/timeoff/requests?scope=mine\|approve\|dept\|all` | **Một phần** (thiếu "Toàn cơ quan"; tab phòng luôn hiện; chỉ đếm tab duyệt) | Tab `dept` chỉ hiện khi người dùng có phòng quản lý (`me.managedDeptIds`); tab `all` chỉ khi có `timeoff.view_all` hoặc `timeoff.manage`. Tab `approve` mặc định lọc `status=pending`. |
+| 4 | Danh sách – lọc | Tìm theo tên, lý do, địa điểm (máy chủ lọc) | GET `/timeoff/requests?q=` | **Một phần** (lọc phía trình duyệt trên dữ liệu đã tải) | Gửi `q` lên máy chủ; đồng bộ bộ lọc vào query URL để chia sẻ liên kết. |
+| 5 | Danh sách – lọc | Lọc theo trạng thái: chờ duyệt / đã duyệt / không duyệt / đã hủy | `?status=pending\|approved\|rejected\|cancelled` | **Có** (lọc phía trình duyệt) | Nên chuyển sang tham số máy chủ. |
+| 6 | Danh sách – lọc | Lọc theo loại nghỉ | `?type_id=`; danh mục: GET `/timeoff/types?all=1` | **Thiếu** | |
+| 7 | Danh sách – lọc | Lọc theo phòng (chỉ ở tab phòng / toàn cơ quan) | `?department_id=` | **Thiếu** | Danh sách phòng lấy từ danh bạ chung (`/api/directory/*`, Node qua cổng). |
+| 8 | Danh sách – lọc | Lọc khoảng ngày Từ – Đến | `?from=&to=` | **Thiếu** | |
+| 9 | Danh sách – lọc | Lọc theo một người (thẻ tên có nút bỏ lọc; đến từ liên kết ở màn khác) | `?user_id=` | **Thiếu** | |
+| 10 | Danh sách | Xuất Excel danh sách theo đúng bộ lọc | GET `/timeoff/requests?…&format=xlsx` (Rust → Node); `format=csv` Rust | **Thiếu** | Tải bằng liên kết trực tiếp (cookie phiên). |
+| 11 | Danh sách – bảng | Cột: người đăng ký + phòng; loại (nhãn màu) + địa điểm công tác; thời gian (ngày/buổi/giờ); số ngày (hoặc giờ + quy đổi); người duyệt + ghi chú "Bạn duyệt thay (ủy quyền)"; trạng thái + cờ Đột xuất / Nộp muộn / Tự đăng ký; ngày nộp + "Tạo hộ bởi…" | GET `/timeoff/requests` | **Một phần** (thiếu cột người duyệt, ngày nộp, cờ Tự đăng ký, tạo hộ, ủy quyền, nhãn màu loại) | Trường: `user_id,user_name,department_name,type_name,type_color,kind,location,unit,from_date,from_part,to_date,to_part,from_time,to_time,days,hours,approver_name,on_behalf_of,status,is_urgent,is_late,self_registered,created_at,created_by,created_by_name`. Hiện đếm "N đơn". |
+| 12 | Danh sách | Bấm dòng mở chi tiết đơn | GET `/timeoff/requests/{id}` | **Có** (ngăn kéo) | 403/404: báo "không có quyền xem đơn" và đóng ngăn. |
+| 13 | Danh sách | Liên kết sâu `?new=1` tự mở biểu mẫu đăng ký (từ trang chủ/phím tắt) | — | **Thiếu** | |
+| 14 | Biểu mẫu đăng ký | Chọn loại nghỉ và hiện ngay thuộc tính của loại: nhóm (nghỉ / công tác), hưởng lương, trừ quỹ nào, có tính ngày làm việc thực tế, cần giấy tờ, phải nộp trước N ngày, tối đa ngày/đơn, tối đa đơn/tháng, cho nghỉ theo giờ, mô tả, lưu ý | GET `/timeoff/types` | **Một phần** (chỉ có ô chọn loại) | Trường loại: `kind,paid,fund_mode(none\|pool\|comp),counts_as_working,require_attachment,advance_days,late_policy(block\|warn),max_days,max_per_month,allow_hourly,allow_urgent,description,note,color`. Không có loại nào → báo "chưa cấu hình loại nghỉ". |
+| 15 | Biểu mẫu đăng ký | Nghỉ theo ngày/buổi: từ ngày + buổi bắt đầu, đến ngày + buổi kết thúc; tự điền ngày kết thúc, nghỉ trong 1 ngày thì buổi kết thúc theo buổi bắt đầu | body `from_date,from_part,to_date,to_part` (`full\|am\|pm`) | **Một phần** (một ô "buổi" áp cho cả hai đầu) | Cần 2 ô buổi riêng để đăng ký kiểu "chiều thứ Hai đến sáng thứ Tư". |
+| 16 | Biểu mẫu đăng ký | Nghỉ theo giờ trong một ngày (từ giờ – đến giờ) khi loại cho phép | body `unit:'hour',from_time,to_time` | **Thiếu** | Chỉ hiện lựa chọn "Theo giờ" khi `type.allow_hourly`; khi theo giờ ẩn các ô buổi và "đến ngày". |
+| 17 | Biểu mẫu đăng ký | Đánh dấu nghỉ đột xuất (nộp bổ sung sau) | body `is_urgent` | **Thiếu** | Kèm lời giải thích quy định; xem trước trả `urgent_deadline`. |
+| 18 | Biểu mẫu đăng ký | Địa điểm đi họp/công tác — bắt buộc và chỉ hiện với loại nhóm công tác | body `location` | **Một phần** (luôn hiện, không bắt buộc) | Hiện khi `type.kind === 'business'`; loại nghỉ thì gửi `null`. |
+| 19 | Biểu mẫu đăng ký | Nhập lý do / nội dung công việc (bắt buộc) | body `reason` | **Có** | |
+| 20 | Biểu mẫu đăng ký | Chọn người nhận bàn giao công việc + nội dung bàn giao | body `handover_user_id,handover_note` | **Thiếu** | Bộ chọn người (loại trừ chính người nghỉ); danh bạ từ `/api/directory/*`. |
+| 21 | Biểu mẫu đăng ký | Đính kèm giấy tờ (nhiều tệp) | tải lên: `/api/files` (Node qua cổng); body `file_ids[]` | **Thiếu** | Bắt buộc khi `type.require_attachment` (xem trước sẽ cảnh báo). |
+| 22 | Biểu mẫu đăng ký | Khối xem trước cập nhật mỗi lần đổi trường: số ngày làm việc (hoặc số giờ + quy đổi, ghi rõ đã làm tròn), người duyệt + cấp duyệt, ngày trở lại, trừ quỹ nào bao nhiêu, quỹ nghỉ bù còn, căn cứ chọn người duyệt, hạn hoàn thiện đơn đột xuất, số dư phép từng năm, danh sách cảnh báo; nếu không hợp lệ hiện lỗi đỏ | GET `/timeoff/preview?type_id&unit&from_date&from_part&to_date&to_part&from_time&to_time&is_urgent&handover_user_id&has_files&exclude_id&user_id&relax` | **Một phần** (chỉ số ngày + cảnh báo đầu tiên; lỗi bị nuốt) | Trả `{ok, error, unit, days, hours, raw_minutes, self_approve, approver_name, approver_level(head\|leader\|director\|user\|self), approver_basis, return_date, allocation_text, fund_mode, comp{available,available_hours}, urgent_deadline, balances[{year,total,used,pending,available}], warnings[]}`. Chống lệch thứ tự phản hồi (chỉ nhận phản hồi mới nhất). |
+| 23 | Biểu mẫu đăng ký | Gửi đơn; báo "đã gửi tới <người duyệt>" hoặc "đã ghi nhận (tự đăng ký)" + các cảnh báo; chuyển sang chi tiết đơn | POST `/timeoff/requests` | **Có** (thiếu tên người duyệt và cảnh báo trong thông báo) | Trả `{id,status,approver_name,days,warnings[]}`. Lỗi 400/409 (trùng đơn, hết phép, kỳ đã chốt) phải hiện nguyên văn. |
+| 24 | Sửa đơn | Sửa đơn đang chờ duyệt (cùng biểu mẫu, điền sẵn; bổ sung tệp) | PUT `/timeoff/requests/{id}` | **Thiếu** | Nút hiện theo `perm.edit`. Xem trước gửi `exclude_id` = id đơn, và `user_id` nếu đơn của người khác do mình tạo hộ. |
+| 25 | Tạo hộ (HCTH) | Tạo đơn thay cho MỘT người; tùy chọn bỏ kiểm tra thời hạn nộp | POST `/timeoff/requests` với `user_id, relax_deadline` | **Thiếu** | Chỉ khi `timeoff.manage`. Xem trước truyền `user_id` và `relax=0` nếu không nới hạn. |
+| 26 | Tạo hộ (HCTH) | Tạo hàng loạt cho NHIỀU người cùng loại/thời gian; hộp kết quả từng người (đạt / lỗi, số ngày, người duyệt, cảnh báo, liên kết đơn) | POST `/timeoff/requests/bulk` với `user_ids[]` | **Thiếu** | Trả `{created, failed, results[{user_id, ok, id, status, days, approver_name, warnings[], error}]}`. Không đính kèm tệp khi tạo nhiều người. |
+| 27 | Chi tiết đơn | Thanh bước: Nộp đơn → Chờ <người> duyệt / Đã duyệt (hoặc tự đăng ký) / Không duyệt / Đã hủy, kèm thời điểm | GET `/timeoff/requests/{id}` | **Thiếu** | Trường `created_at,status,approver_name,decided_by_name,decided_at,self_registered,cancelled_at`. |
+| 28 | Chi tiết đơn | Khối thông tin đầy đủ: người đăng ký; loại + nhãn hưởng lương / tính ngày làm việc / trừ quỹ; thời gian; số ngày (đã trừ T7, CN, lễ) hoặc số giờ; ngày trở lại; trừ quỹ (ghi "giữ chỗ" khi chờ, "đã hoàn" khi hủy/không duyệt); nộp muộn; đột xuất + hạn; địa điểm; lý do; bàn giao; người duyệt + cấp + căn cứ; ý kiến duyệt; thông tin hủy | như trên | **Một phần** (có thời gian, số ngày, phòng, lý do, địa điểm, bàn giao, người duyệt, ý kiến) | Thêm: `paid,counts_as_working,deduct_annual,return_date,allocation_text,is_late,is_urgent,urgent_deadline,handover_note,approver_level,approver_basis,decided_by_name,decided_at,cancelled_at,cancel_reason`. Đơn theo giờ `/ui` đang ghi nhầm đơn vị "ngày". |
+| 29 | Chi tiết đơn | Cảnh báo đơn thuộc tháng đã chốt bảng công (không sửa/duyệt/hủy được, trừ người có quyền mở khóa) | trường `period{months[],override}` | **Thiếu** | Khi bị khóa, backend đã tắt `perm.decide/edit/cancel`. |
+| 30 | Chi tiết đơn | Dải thông báo "bạn đang duyệt thay <người> theo ủy quyền" | `perm.decide_mode === 'delegate'`, `perm.on_behalf_name` | **Thiếu** | |
+| 31 | Chi tiết đơn | Ghi chú "đơn do <người> tạo hộ" | `created_on_behalf`, `created_by_name` | **Thiếu** | |
+| 32 | Chi tiết đơn | Cảnh báo loại nghỉ cần giấy tờ mà chưa có tệp (kèm hạn bổ sung) | `type.require_attachment`, `file_count`, `urgent_deadline` | **Thiếu** | |
+| 33 | Chi tiết đơn | Thẻ quỹ phép năm của người nộp: tổng, đã nghỉ, chờ duyệt, còn lại, đơn này trừ, hạn dùng phép tồn | trường `balance{year,total,used,pending,remaining,carry_expiry,carry_expired}` | **Thiếu** | Chỉ có khi loại trừ quỹ phép (`fund_mode=pool`). |
+| 34 | Chi tiết đơn | Danh sách từng ngày nghỉ (thứ, ngày, buổi hoặc giờ) | trường `day_list[{date,part,from_time,to_time}]` | **Thiếu** | |
+| 35 | Chi tiết đơn | Thẻ quỹ nghỉ bù của người nộp (còn, đã dùng, chờ duyệt) | trường `comp{available,available_hours,used,pending}` | **Thiếu** | |
+| 36 | Chi tiết đơn | Xem / tải lên / xóa giấy tờ đính kèm | `/api/files?entity=timeoff_request&entity_id=` (Node qua cổng) | **Thiếu** | Cho tải lên khi `perm.attach`. `/ui` chưa có thành phần đính tệp dùng chung — cần dựng một lần cho mọi phân hệ. |
+| 37 | Chi tiết đơn | Bình luận trao đổi trong đơn | `/api/comments` với `entity=timeoff_request` (Node qua cổng) | **Thiếu** | Cũng cần thành phần bình luận dùng chung. |
+| 38 | Chi tiết đơn | Dòng thời gian lịch sử xử lý | trường `history[]` | **Có** | `user_name` đã gồm "(thay mặt …)" khi duyệt thay. |
+| 39 | Duyệt | Duyệt đơn kèm ý kiến tùy chọn; hộp xác nhận tóm tắt đơn + trừ quỹ; hiện cảnh báo trả về | POST `/timeoff/requests/{id}/approve` `{note}` | **Một phần** (duyệt ngay, không ô ý kiến, không tóm tắt, bỏ qua `warning`) | Nút theo `perm.decide`. |
+| 40 | Duyệt | Không duyệt, bắt buộc nhập lý do | POST `/timeoff/requests/{id}/reject` `{reason}` | **Có** | |
+| 41 | Hủy đơn | Hủy đơn; lý do bắt buộc khi người hủy không phải chủ đơn (HCTH xử lý sai sót); báo trước số phép sẽ hoàn và báo kết quả hoàn | POST `/timeoff/requests/{id}/cancel` `{reason}` | **Một phần** (lý do luôn tùy chọn, không nêu phần hoàn quỹ) | Nút theo `perm.cancel`. Trả `refund_text`. Chủ đơn = `user_id` hoặc `created_by`. |
+| 42 | In đơn | Trang xem trước bản in A4 theo thể thức hành chính (quốc hiệu, kính gửi, nội dung, ô ký), nút In | GET `/timeoff/requests/{id}` | **Thiếu** | Tiêu đề theo loại: đơn xin nghỉ phép / đơn xin nghỉ / giấy đăng ký đi công tác. Tên cơ quan lấy từ thông tin hệ thống (`meta.orgName`, `meta.parentOrg`). |
+| 43 | In đơn | Tải đơn dạng Word; nếu có nhiều mẫu thì chọn mẫu, hoặc mẫu gợi ý của hệ thống | GET `/timeoff/requests/{id}/docx?template_id=`; danh sách: GET `/timeoff/templates` | **Thiếu** | Rust native (`timeoff/tpl.rs`). |
+| 44 | Lịch vắng mặt | Khối "Vắng mặt hôm nay": tên, phòng, loại, buổi/giờ, địa điểm công tác; bấm mở đơn nếu được xem | GET `/timeoff/today` | **Một phần** (nằm trong tab Quỹ phép; tên hiện "—" do đọc sai trường) | `items[{id,user_id,full_name,department_name,type_name,part,from_time,to_time,location,can_open}]`. Lý do nghỉ không bao giờ trả ra. |
+| 45 | Lịch vắng mặt | Lịch dạng Tuần / Tháng, nút lùi – hôm nay – tới; mỗi ô ngày liệt kê người vắng (tên, loại, buổi/giờ) | GET `/timeoff/calendar?from=&to=&department_id=&pending=` | **Thiếu** | Trả `{items[], holidays[{date,name}]}`; `items[{date,part,from_time,to_time,request_id,user_id,full_name,type_name,type_code,kind,status,color,location,can_open}]`. |
+| 46 | Lịch vắng mặt | Lọc theo phòng; bật/tắt hiện đơn đang chờ duyệt (màu xám); đếm số buổi vắng | như trên (`pending=0` để ẩn) | **Thiếu** | |
+| 47 | Lịch vắng mặt | Tô nền cuối tuần và ngày lễ (hiện tên ngày lễ), đánh dấu hôm nay; bấm sự kiện mở đơn khi `can_open` | như trên | **Thiếu** | |
+| 48 | Lịch tổng quan | Lưới người × ngày của một tháng: mỗi ô hiện mã loại nghỉ (+s/c/g cho sáng/chiều/theo giờ), viền nét đứt cho đơn chờ duyệt; dòng cuối đếm số người vắng mỗi ngày | GET `/timeoff/overview?from=&to=&department_id=&q=` | **Thiếu** | Trả `{days[{date,dow,working,holiday}], users[{id,department_name}], items[…], can_create, locked_months[]}`. Cột tên cố định khi cuộn ngang. |
+| 49 | Lịch tổng quan | Chuyển tháng trước / này / sau; lọc phòng; tìm theo tên | như trên | **Thiếu** | |
+| 50 | Lịch tổng quan | Bấm ô trống của ngày làm việc để tạo hộ đơn cho người đó (HCTH); cảnh báo tháng đã chốt công | mở biểu mẫu tạo hộ (dòng 25) | **Thiếu** | Chỉ khi `can_create`. |
+| 51 | Quỹ phép | Thẻ quỹ phép cá nhân chi tiết: ngày vào làm + thâm niên, phép cơ bản, cộng thâm niên, số tháng làm việc (tính tỷ lệ), số ngày HCTH ấn định, được hưởng (kèm đã cộng dồn đến tháng này), phép năm trước chuyển sang (hạn dùng, đã dùng, hết hạn), điều chỉnh + ghi chú, tổng, đã nghỉ, chờ duyệt, còn lại, còn đăng ký được sau hạn phép tồn | GET `/timeoff/balances?year=&user_id=` | **Một phần** (chỉ tổng / đã dùng / còn + thanh tiến độ) | Trường: `full_name,joined_at,serviceYears,base,seniority,months,base_override,annual,annual_full,accrual_mode,carried_over,carry_expiry,carried_used,carried_left,carried_expired,carry_expired,adjustment,note,total,used,pending,remaining,available_after_expiry`. Số âm tô đỏ. |
+| 52 | Quỹ phép | Chọn năm; xem quỹ của người khác (từ bảng toàn cơ quan), nút về "quỹ phép của tôi" | như trên | **Thiếu** | 403 khi không được xem người đó. |
+| 53 | Quỹ phép | Danh sách đơn trừ phép trong năm (thời gian, loại, trừ quỹ nào, số ngày, trạng thái) + bảng số ngày đã duyệt theo từng loại | trường `requests[]`, `by_type[]` của `/timeoff/balances` | **Thiếu** | |
+| 54 | Quỹ phép – nghỉ bù | Thẻ quỹ nghỉ bù: còn dùng được (ngày + giờ), đã dùng, chờ duyệt, hết hạn; bảng từng khoản (ngày làm thêm, nguồn: phiếu làm thêm hay HCTH cộng, giờ, còn, hạn dùng / đã thu hồi) | trường `comp{available,available_hours,used,pending,expired,grants[]}` (cũng có GET `/timeoff/comp`) | **Thiếu** | Khoản nguồn `overtime` liên kết sang phiếu làm thêm bên Chấm công. |
+| 55 | Quỹ phép – nghỉ bù | HCTH cộng nghỉ bù thủ công (ngày phát sinh, số giờ, căn cứ) | POST `/timeoff/comp` `{user_id,work_date,hours,note}` | **Thiếu** | `timeoff.manage`. |
+| 56 | Quỹ phép – nghỉ bù | HCTH thu hồi một khoản nghỉ bù (bắt buộc lý do) | POST `/timeoff/comp/{gid}/revoke` `{reason}` | **Thiếu** | Trả `revoked_days`. |
+| 57 | Quỹ phép – toàn cơ quan | Bảng quỹ phép cả cơ quan / phòng mình quản lý: vào làm, cơ bản, thâm niên, được hưởng, năm trước, điều chỉnh, tổng, đã nghỉ, chờ duyệt, còn lại, nghỉ bù; lọc phòng; bấm tên xem chi tiết | GET `/timeoff/balances/all?year=&department_id=` | **Thiếu** | Trả `{rows[], can_edit, carry_expiry, accrual_mode}`. Hiện khi có `timeoff.view_all`/`manage` hoặc quản lý phòng. |
+| 58 | Quỹ phép – toàn cơ quan | Xuất Excel bảng quỹ phép | GET `/timeoff/balances/all?…&format=xlsx` | **Thiếu** | |
+| 59 | Quỹ phép – HCTH | Điều chỉnh quỹ phép từng người: ấn định số ngày phép năm, phép năm trước chuyển sang, điều chỉnh ±, ghi chú căn cứ | PUT `/timeoff/balances/{uid}` `{year,base_override,carried_over,adjustment,note}` | **Thiếu** | Nút theo `can_edit`. Hiện công thức tự tính trong hộp thoại. |
+| 60 | Quỹ phép – HCTH | Chạy cấp phép đầu năm / cộng dồn hằng tháng + ghi nhận phép tồn, nghỉ bù hết hạn | POST `/timeoff/balances/accrue` | **Thiếu** | Hỏi xác nhận trước. Trả `{mode,year,changed,expired}`. |
+| 61 | Quỹ phép – HCTH | Chuyển phép còn lại sang năm sau, có trần mỗi người | POST `/timeoff/balances/carry-over` `{from_year,max_days}` | **Thiếu** | Trả `{count,capped,max_days}`. |
+| 62 | Quỹ phép – HCTH | Nhập quỹ phép hàng loạt bằng cách dán bảng từ Excel: chọn năm, cột đích, ghi đè hay cộng thêm → bảng xem trước (trước/sau, dòng lỗi) → áp dụng | POST `/timeoff/balances/import` `{year,text,target,mode,apply:false\|true}` | **Thiếu** | Trả `{valid,invalid,header,mode,rows[{line,ok,username,full_name,before,after,after_total,warning,error}]}`. |
+| 63 | Quỹ phép – HCTH | Cấu hình nghỉ phép: phép cơ bản, bước thâm niên, hạn đơn đột xuất, hạn dùng phép tồn, chính sách cấp (đầu năm / cộng dồn), trần phép tồn, thứ tự trừ 3 quỹ, hạn dùng nghỉ bù, giờ chuẩn/ngày, bước làm tròn giờ, giờ làm việc và nghỉ trưa | GET `/timeoff/settings`, PUT `/timeoff/settings` | **Thiếu** | Trường: `annual_base,seniority_step_years,urgent_late_days,carry_expiry,accrual_mode,carry_max,deduct_order[],comp_expiry_months,hours_per_day,hour_rounding,work_start,work_end,break_start,break_end`. |
+| 64 | Sổ biến động | Sổ biến động phép của tôi / của một người: thời điểm, quỹ, loại biến động, ± số ngày (giờ), nội dung + liên kết đơn, người thực hiện; lọc năm, quỹ; chọn người khác | GET `/timeoff/ledger?user_id=&year=&fund=` | **Thiếu** | Trả `{full_name, funds{}, rows[{created_at,fund,fund_label,year,kind_label,days,hours,note,request_id,actor_name}]}`. |
+| 65 | Sổ biến động | Báo cáo biến động: bảng tổng hợp theo người + quỹ (cộng, trừ, thuần) và bảng chi tiết phân trang 50 dòng; lọc năm, phòng, quỹ, loại biến động | GET `/timeoff/ledger/report?year=&department_id=&fund=&kind=` | **Thiếu** | Trả `{funds{},kinds{},summary[],rows[],total}`. Chỉ người xem được toàn cơ quan hoặc quản lý phòng. |
+| 66 | Sổ biến động | Xuất Excel (tổng hợp + chi tiết) | GET `/timeoff/ledger/report?…&format=xlsx` | **Thiếu** | |
+| 67 | Báo cáo | Báo cáo đơn đã duyệt theo người: xem theo loại hoặc theo 12 tháng; cột Nghỉ / Công tác / Tổng; 4 thẻ tổng; lọc năm, tháng, phòng; chú giải mã loại | GET `/timeoff/report?year=&month=&department_id=` | **Thiếu** | Trả `{from,to,calendar_working_days,types[{code,name}],rows[{id,department_name,byType{},byMonth{},nonWorking,business,total}]}`. |
+| 68 | Báo cáo | Xuất Excel (người × tháng × loại); In | GET `/timeoff/report?…&format=xlsx` | **Thiếu** | |
+| 69 | Loại nghỉ | Bảng loại nghỉ: mã (nhãn màu), tên + mô tả + lưu ý + giới hạn, người duyệt, nộp trước, hưởng lương, trừ quỹ, theo giờ, tính ngày làm việc, cần giấy tờ, đột xuất; loại ngừng dùng làm mờ | GET `/timeoff/types?all=1` | **Thiếu** | Mọi người xem được; nút sửa chỉ khi `timeoff.manage`. |
+| 70 | Loại nghỉ | Thêm / sửa loại (20 trường, ô "người duyệt chỉ định" chỉ hiện khi quy tắc = chỉ định) | POST `/timeoff/types`, PUT `/timeoff/types/{id}` | **Thiếu** | `approver_rule`: `duration\|dept_head\|leader\|director\|user`; `approver_user_id`. |
+| 71 | Loại nghỉ | Xóa loại (đã có đơn thì chuyển sang ngừng sử dụng) | DELETE `/timeoff/types/{id}` | **Thiếu** | Trả `deactivated:true` khi chỉ ngừng dùng. |
+| 72 | Mẫu in đơn | Danh sách mẫu Word (tên, áp dụng cho loại nào, tệp, số biến, mặc định, đang dùng) + bảng tra cứu biến dùng trong mẫu | GET `/timeoff/templates?all=1`, GET `/timeoff/templates/variables` | **Thiếu** | `variables` trả `{syntax, variables[{key,label,example}]}`. |
+| 73 | Mẫu in đơn | Tải mẫu gợi ý của hệ thống | GET `/timeoff/templates/sample` | **Thiếu** | |
+| 74 | Mẫu in đơn | Thêm / sửa / xóa mẫu: tên, mô tả, áp dụng cho loại, tệp .docx, mặc định, đang dùng; cảnh báo biến chưa hỗ trợ | POST `/timeoff/templates`, PUT/DELETE `/timeoff/templates/{id}`; tệp qua `/api/files` (Node) | **Thiếu** | Body `{name,description,type_codes[],file_id,is_default,active}`; trả `unknown[]`. `timeoff.manage`. |
+
+Ghi chú API: `GET /api/timeoff/summary` có ở Rust nhưng giao diện cũ không gọi (dùng cho KPI).
+
+## 3. Màn hình và bố cục nên có
+1. **Danh sách đơn** (`/timeoff`): 4 thẻ số liệu bấm được; tab phạm vi (Của tôi / Cần tôi duyệt / Phòng tôi / Toàn cơ quan — ẩn theo quyền); thanh lọc (tìm, trạng thái, loại, phòng, từ–đến, thẻ người); bảng 7 cột; nút "Đăng ký nghỉ / công tác", "Tạo hộ đơn" (HCTH), "Xuất Excel".
+2. **Biểu mẫu đăng ký / sửa / tạo hộ** (hộp thoại lớn 2 cột): loại + dải nhãn thuộc tính; hình thức ngày/giờ; ngày – buổi hoặc giờ; đột xuất; địa điểm (công tác); lý do; bàn giao; đính kèm; **khối xem trước** cố định ở cuối. Chế độ tạo hộ thêm bộ chọn nhiều người + ô "bỏ kiểm tra thời hạn".
+3. **Chi tiết đơn** (trang riêng hoặc ngăn kéo rộng): thanh bước; các dải cảnh báo (kỳ đã chốt, duyệt thay, tạo hộ, thiếu giấy tờ); cột trái = thông tin + bình luận; cột phải = quỹ phép người nộp, danh sách ngày, nghỉ bù, tệp đính kèm, lịch sử; thanh nút Duyệt / Không duyệt / Sửa / Hủy / In / Tải Word theo `perm.*`.
+4. **Bản in đơn** (`/timeoff/:id/print`): tờ A4 thể thức hành chính + nút In, Tải Word.
+5. **Lịch vắng mặt** (`/timeoff/calendar`): khối vắng hôm nay; lịch Tuần/Tháng; lọc phòng; bật/tắt đơn chờ.
+6. **Lịch tổng quan** (`/timeoff/overview`): lưới người × ngày, cột tên cố định, dòng tổng; bấm ô trống để tạo hộ.
+7. **Quỹ phép** (`/timeoff/balances`): thẻ quỹ cá nhân; đơn trừ phép; nghỉ bù; theo loại; bảng toàn cơ quan; nhóm nút HCTH (Cấu hình, Chạy cấp – cộng dồn, Nhập từ Excel, Chuyển phép tồn).
+8. **Sổ biến động** (`/timeoff/ledger`): tab "của tôi / một người" và tab "báo cáo biến động".
+9. **Báo cáo** (`/timeoff/report`): bộ lọc + 4 thẻ + bảng người × loại/tháng; xuất, in.
+10. **Loại nghỉ** (`/timeoff/types`) và **Mẫu in đơn** (`/timeoff/templates`): bảng + hộp thoại thêm/sửa.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Nhóm đề xuất nghỉ với trường tùy chỉnh riêng, nhân bản nhóm | Base Timeoff | Thấp | Hệ thống dùng "loại nghỉ" cố định trường theo quy chế cơ quan; đủ dùng. |
+| Luồng duyệt nhiều kiểu (cố định nhiều bước / linh động / có điều kiện) | Base Timeoff | Vừa | Hiện duyệt MỘT cấp, chọn người theo thời lượng hoặc chỉ định; có ủy quyền duyệt thay. |
+| Chạy phép thâm niên theo nhiều phương pháp | Base Timeoff | Thấp | Chỉ có một quy tắc "cứ N năm thêm 1 ngày". |
+| Đồng bộ lịch nghỉ sang Google Calendar | Base Timeoff | Thấp | Ngoài phạm vi (không đưa dữ liệu ra dịch vụ ngoài). |
+| Trung tâm cá nhân gộp chấm công + số dư các quỹ phép + biến động trên một màn | Lark Attendance & Timeoff | Vừa | Dữ liệu đã đủ ở API (`/timeoff/balances`, `/timeoff/ledger`, `/attendance/my`); chỉ cần giao diện. |
+| Lịch vắng mặt phòng nối với lịch họp bận/rảnh | Lark | Thấp | Chưa có liên thông với phân hệ họp. |
+| Duyệt hàng loạt nhiều đơn một lần | Base Timeoff | Vừa | Máy chủ chỉ có tạo hàng loạt (`/requests/bulk`), chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt từng đơn. |
+
+## 5. Thứ tự làm đề nghị
+1. Sửa lỗi hiện có (đọc `full_name` ở khối vắng hôm nay; ẩn tab theo quyền) và chuyển bộ lọc sang tham số máy chủ + thêm tab "Toàn cơ quan".
+2. Hoàn chỉnh biểu mẫu đăng ký: 2 ô buổi, nghỉ theo giờ, đột xuất, địa điểm theo loại, bàn giao, đính kèm, **khối xem trước đầy đủ** (người duyệt, trừ quỹ, lỗi).
+3. Chi tiết đơn đầy đủ: thanh bước, cảnh báo, quỹ phép người nộp, danh sách ngày, duyệt có ý kiến, hủy có báo hoàn quỹ, sửa đơn.
+4. Thành phần dùng chung **tệp đính kèm** và **bình luận** (dùng lại cho mọi phân hệ), gắn vào chi tiết đơn.
+5. Lịch vắng mặt (tuần/tháng) + khối vắng hôm nay.
+6. Màn Quỹ phép cá nhân (đủ các dòng) + nghỉ bù + sổ biến động của tôi.
+7. In đơn / tải Word.
+8. Khối HCTH: tạo hộ + tạo hàng loạt, lịch tổng quan, bảng quỹ phép toàn cơ quan + điều chỉnh, cấp – cộng dồn, kết chuyển, nhập Excel.
+9. Báo cáo + báo cáo biến động + các nút xuất Excel.
+10. Cấu hình: loại nghỉ, cấu hình nghỉ phép, mẫu in đơn.
 
 
 ---
@@ -8945,7 +11402,7 @@ migration 6, 10, 11, 12 (trùng cột do Node đã tạo); đổi mật khẩu l
 
 ## [DOC] MODULE-GPMB
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GPMB.md` - sua 2026-12-15 16:01
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-GPMB.md` - sua 2026-12-24 10:06
 
 # MODULE GPMB — Bồi thường, Giải phóng mặt bằng (WAVE 7, PII)
 
@@ -8969,14 +11426,19 @@ migration 6, 10, 11, 12 (trùng cột do Node đã tạo); đổi mật khẩu l
    `gpmb.manage` **hoặc** admin.
 2. **Hai lớp:** per-request (`gpmb.*`) + per-object (`in_scope` theo Tổ `TOBT1..4`/`team_dept_ids`, cán bộ phụ trách/người tạo
    luôn trong phạm vi; Tổ do mình quản lý). Cấu hình `restrict_team` tắt ⇒ không giới hạn Tổ.
-3. **stripSensitive (CHẶT HƠN bản Node — HCTH chốt "danh sách công khai phải lược bỏ"):**
+3. **stripSensitive (từ WAVE 8.7 Node và Rust CÙNG luật — trước đó Rust chặt hơn, và biến thể đường dẫn lọt xuống Node
+   là đường vòng; nay đầu ra dựng theo DANH SÁCH CỘT CHO PHÉP `CASE_OPEN_COLS`/`CASE_MONEY_COLS`, cột thêm sau mặc định ẩn):**
    - Người chỉ có `gpmb.view` hoặc ngoài phạm vi Tổ: danh sách KHÔNG trả `owners_text` (họ tên) và `address`; chi tiết trả
      chủ sử dụng dạng "Chủ sử dụng n" (không tên/CCCD/điện thoại/địa chỉ; chỉ `has_id_number`, `has_phone`), `house_no`,
      `street`, `address` bị rỗng; cờ `pii_hidden`/`owners_pii_hidden`.
-   - Tìm theo họ tên chủ sử dụng (`q`) chỉ áp cho người có `gpmb.manage`.
+   - Mọi ô chữ tự do (`note`, `assets_note`, `issue_note`, `handover_note`, `enforce_note`, `tdc_note`, `tdc_wish1..3`,
+     `steps[].note`) chỉ trả cho người được xem danh tính; `plan_note` đi cùng nhóm tiền. Khu phố/phường giữ công khai.
+   - Tìm `q` theo họ tên chủ, tên đường, số nhà chỉ khớp hồ sơ TRONG PHẠM VI danh tính của người tìm (`pii_scope_sql`);
+     người khác chỉ tìm được theo mã hồ sơ và tờ/thửa.
    - Số tiền từng hồ sơ (`comp_*`, `payments`, `plan_total`, `paid_total`, `remaining`): chỉ `finance` hoặc cán bộ phụ trách trong
      phạm vi; ngược lại `comp_*=null`, `money_hidden=true`. Báo cáo tổng hợp: chỉ `finance` thấy `plan_total`/`paid_amount`.
-   - Hoàn nguyên nếu HCTH muốn đúng Node: bỏ nhánh `!pii` ở `list_cases`/`get_case` (`gpmb/cases.rs`).
+   - Hai bản phải sửa CÙNG LÚC (`gpmb/cases.rs` ↔ `server/modules/gpmb/{catalogs,service,routes}.js`): Node còn phục vụ
+     nhập/xuất Excel và là đích của mọi đường Rust chưa khai.
 4. Nhật ký chỉ ghi MÃ hồ sơ (+ tên trường đã đổi), sự kiện `gpmb.case.updated` chỉ mang mã, thông báo không kèm tên/CCCD/điện thoại;
    không tham gia tìm kiếm toàn cục. Tệp gắn qua `/cases/{id}/files` (nhật ký không ghi tên tệp). Xóa tệp: chặn nếu tệp nằm trong
    `req_locked_files`/`wf_locked_files` (đang trình ký) kể cả quản trị.
@@ -10497,13 +12959,275 @@ migrate idempotent; `holidays.part`.
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-23 15:30
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-24 16:11
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
+
+## 🔐 WAVE 8.7 (Nền, 24/12) — RÀ + VÁ RÒ DỮ LIỆU CÁ NHÂN / PHÂN QUYỀN TOÀN HỆ THỐNG
+> HCTH giao "làm sao cho tối ưu nhất" + "chia 8 agent chạy song song". Sau khi 8.6 lộ lỗi rò PII ở citizen, Nền
+> rà **toàn bộ 29 phân hệ** theo mẫu lỗi đó thay vì port thêm. 8 agent RÀ (chỉ đọc, thử thật trên hệ thống thử
+> bằng 4–7 tài khoản vai trò khác nhau) → agent VÁ mỗi phân hệ một nhánh, tệp không trùng, sửa **cả Node lẫn
+> Rust** → Nền build/test/tái kiểm tập trung. Đợt 1 đã push `main` (`674b001`, 72 tệp) và live chạy bản này.
+>
+> **ĐỢT 1 — đã vá và tái kiểm**
+> - **Cổng (gốc chung, nặng nhất):** biến thể đường dẫn `/API/…`, dấu `/` cuối, `//`, `./`, `%2e`, `%2f` không
+>   khớp tuyến Rust ⇒ rơi `fallback` xuống Node; Express mặc định không phân biệt hoa thường ⇒ chạy handler Node
+>   cũ, **vượt mọi bản vá phía Rust**. Nay `proxy.rs::is_api_path_variant` trả 404, Node bật
+>   `case sensitive routing` + `Router({caseSensitive, strict})`. Ngoại lệ có chủ ý: `/api/public/<m>/` (trang
+>   tra cứu công khai) giữ dấu `/` cuối. `/_internal` chặn không phân biệt hoa thường.
+> - **Đăng nhập qua Rust** (`auth.rs`): tài khoản bật 2FA từng được mở phiên ngay sau mật khẩu → nay trả
+>   `{twofa_required, challenge}` (ghi `login_challenges`), bước 2 do Node `/api/auth/login/2fa` xử lý. Thêm
+>   `account_state` + `gate_decision`: tài khoản khách chỉ vào phân hệ được cấp + lõi, mật khẩu tạm → 403
+>   `MUST_CHANGE_PASSWORD`, vai trò bắt buộc 2FA → 403 `MUST_SETUP_2FA`, tài khoản hết hạn → vô hiệu hóa + hủy
+>   phiên, tài khoản dịch vụ không đăng nhập bằng mật khẩu; ghi `login_history` + audit `auth.login[_failed]`.
+>   Cổng chỉ áp cho tuyến Rust sở hữu (`MatchedPath`); tuyến rơi xuống Node thì Node tự áp. `rbac::load_user`
+>   lọc quyền của khách. Node `verifyPassword` đọc được băm `$argon2id$` của Rust (có vectơ đối chiếu hai chiều).
+>   `/ui`: màn đăng nhập có bước mã 6 số / mã dự phòng và bước đổi mật khẩu lần đầu.
+> - **Lõi tệp/bình luận (Node):** `canViewFile` theo thực thể (bản quét đơn tố cáo không còn tải được bởi người
+>   không xem được danh tính); `canDeleteFile` của thực thể quyết định **trước** quyền `*` (admin không còn xóa
+>   được tệp đang trình ký, tệp kênh riêng, tệp bảng riêng…); nhật ký không ghi tên tệp; người theo dõi bình luận
+>   lọc theo quyền xem.
+> - **citizen** (6 lỗ): gỡ cờ bí mật cần quyền xem danh tính; tệp / liên kết đơn trùng / lượt tiếp của đơn tố cáo
+>   che theo danh tính; so khớp CCCD chỉ cho người tiếp nhận; tìm kiếm chuyển sang `POST …/search` (hết PII trên URL).
+> - **gpmb** (5): danh sách cột cho phép (`CASE_OPEN_COLS`/`CASE_MONEY_COLS`) thay "sao hàng rồi che"; Node che
+>   như Rust; tìm theo tên chủ sử dụng chỉ trong phạm vi Tổ được xem.
+> - **recruit** (2): thành viên hội đồng nhận 21 trường cho phép; điểm vòng ẩn tới khi công bố kết quả.
+> - **hrm / portal / news / admin** (8): thẻ nhân sự tôn trọng cờ ẩn; quyết định chỉ kèm 5 trường người nhận;
+>   yêu cầu đổi thông tin người phụ thuộc/giấy tờ che với người không có quyền; `admin/users` chỉ trả trường bảo
+>   mật cho `admin.users.manage`.
+> - **ipm** (6): thực thể hợp đồng/gói thầu của Node khớp Rust (admin `*` không tự xem số tiền); nhắc bảo lãnh
+>   chỉ gửi người có `ipm.finance`.
+> - **goals / kpi**: không gắn hay dò được mục tiêu cha không xem được, chủ mục tiêu cha gỡ được mục con; KPI che
+>   nhóm < 5 người, xác nhận vi phạm phải khớp người, `form-of` theo phạm vi.
+> - **payroll, attendance, timeoff, onboarding, training**: rà không thấy lỗ đọc chéo.
+>
+> **Kiểm đợt 1:** `cargo test` 23 + 249 đạt · GATE Node↔Rust 18 phân hệ đạt (chat 84/85 = nhiễu màu kênh đã
+> biết) · `kiem-tuyen-gateway.mjs` sạch · contract Node 29 bộ: 4182 đạt / 11 lỗi **có sẵn ở HEAD** (admin "tên
+> sao lưu lạ", assets `GET /api/assets/moves` 500 trên Node, 8 ca nghỉ bù) · script tái kiểm 42/42 trên cả hai
+> cổng + 47/47 cho lõi xác thực · quét 631 đường dẫn 0×5xx · bấm thử trình duyệt màn đăng nhập `/ui`.
+>
+> **Quyết định Nền tự chọn (HCTH xem lại nếu cần):** khu phố/phường của hồ sơ GPMB vẫn công khai nội bộ; hội
+> đồng tuyển dụng giữ ngày sinh/giới tính, mất ghi chú nội bộ; `/api/citizen/projects` trả rỗng cho người ngoài;
+> ngưỡng nhóm nhỏ KPI = 5; chủ mục tiêu cha gỡ được mọi mục con trực tiếp; tên tệp không còn trong nhật ký.
+>
+> **CHỜ HCTH QUYẾT (Nền không tự làm):**
+> 1. Admin `*` có nên thỏa `view_all` ở docs / requests / drive / tasks / meetings / chat không (hiện có — trái
+>    tinh thần "admin không vượt thực thể"; `tables` đã chặt và là mẫu đúng). Đổi sẽ ảnh hưởng nhiều phép kiểm.
+> 2. `INTERNAL_EVENT_SECRET` trong `platform-rust/.env` là chuỗi dễ đoán → nên thay bằng ≥ 32 byte ngẫu nhiên.
+> 3. Nhật ký cũ (`audit_logs.data`) còn PII hồ sơ nhân sự; có dọn không.
+> 4. Tệp của thực thể `user` (ảnh/giấy tờ hồ sơ) đang mở cho mọi người đăng nhập, kể cả khách.
+> 5. Tên loại nghỉ (ốm, thai sản) hiện toàn cơ quan; người nhận bàn giao thấy trọn đơn nghỉ.
+> 6. Cán bộ xử lý đính tệp vào đơn tố cáo bí mật rồi không xem lại được tệp đó (hệ quả của việc che danh tính).
+> 7. Nút "gỡ mục tiêu con" chưa có trên giao diện (API đã có: `PUT /api/goals/{id}` `detach_children`).
+> 8. 11 lỗi contract có sẵn trên bản Node (không do 8.7): assets `moves`, nghỉ bù, tên sao lưu.
+>
+> **BÀI HỌC:** (1) mọi bản vá quyền phải thử cả biến thể đường dẫn và gọi thẳng Node; (2) Node còn phục vụ tuyến
+> nào thì phải chặt như Rust ở tuyến đó; (3) trả danh sách trường cho phép; (4) rà đủ kênh vòng: tệp, xuất file,
+> thông báo, nhật ký, tìm kiếm, liên kết, lời lỗi, `warnings[]`, lịch sử; (5) chạy live từ bản sao exe
+> (`target\live\`) để build không bị khóa; (6) phân biệt lỗi có sẵn bằng worktree `HEAD` tạm.
+
+### 🔐 WAVE 8.7 — ĐỢT 2 (24/12 chiều): QUYỀN THEO BẢN GHI ở docs / esign / requests / drive / chat / meetings / tasks / tables + lõi
+
+> Rà riêng "quyền theo từng bản ghi" (admin `*`, quyền sót, kênh vòng) trên 8 phân hệ + lõi bình luận/tệp, rồi vá ở
+> **cả Node lẫn Rust**. `tables` là mẫu đúng (so khớp đúng chuỗi `tables.manage_all`, `*` không thỏa).
+>
+> - **esign** — ES-1 (CAO): hồ sơ ký có nguồn là văn bản đến/đi **mật** thì `esign.view_all`/`*` không áp dụng; chỉ
+>   người trình, người ký, người theo dõi xem (chi tiết, biên bản, tệp, bình luận, danh sách, đếm, `by-source`, tìm
+>   kiếm). ES-2: admin không còn sửa người theo dõi / nhắc ký / tạo hồ sơ thay thế cho hồ sơ người khác (thu hồi +
+>   "hoàn tất lại" giữ, có nhật ký). ES-3: xác minh theo mã — người không được xem chỉ thấy mã + trạng thái. Nhật
+>   ký esign không còn tiêu đề hồ sơ.
+> - **docs** — DOC-1 hồ sơ lưu trữ che trích yếu/ký hiệu văn bản không được xem; DOC-2 `reply_to`/`reply_outgoing`
+>   chỉ còn `{id, can_view:false}`; DOC-3 gợi ý cơ quan theo văn bản được xem; DOC-4 admin không ký nháy/trả lại
+>   thay; DOC-5 phiếu giữ số **mật**: `*` không xem/duyệt/hủy/dùng, danh sách che trích yếu; **khóa xóa** văn bản đi/
+>   đến đang là nguồn hồ sơ ký chờ ký + tệp nguồn (kể cả admin); chỉ đạo văn bản mật: mô tả việc + thông báo dùng
+>   dòng trung tính. **Bổ sung khi kiểm xuyên cổng:** bản Rust bỏ qua `file_ids` lúc vào sổ/tạo dự thảo ⇒ bản quét
+>   văn bản mật nằm lại dạng "tệp chưa gắn" (người tải + admin mở được bản gốc qua `/api/files`). Đã port
+>   `attach_files` (incoming/outgoing create, sign, issue, internal create/update) + chuyển `*_mat` ngay.
+> - **requests / workflow** — R-1 thao tác hàng loạt không lộ mã/tiêu đề phiếu không xem được; R-2 liên kết tới
+>   đích bị ẩn trả `code:null`; R-3 (lõi) tác giả bình luận mất quyền xem thì không sửa được nữa.
+> - **drive** — D-1 lời lỗi không chứa tên mục; D-2 quyền thùng rác (xem/khôi phục/xóa hẳn) theo quyền **hiện tại**.
+> - **chat** — C1 (CAO): `chat.manage_all`/`*` không tự thêm mình/người khác vào kênh riêng tư, không đổi
+>   `auto_scope`, không quản lý webhook của kênh mình không ở trong.
+> - **meetings** — cảnh báo trùng lịch/phòng che tiêu đề + id cuộc họp không được xem ("Lịch khác"/"Đã có lịch");
+>   lịch sử + `conclusion_notice` không lộ kết luận khi chưa được xem; `/stats` che tiêu đề.
+> - **tasks** — T-2 mẫu dự án theo quyền dự án nguồn (404); T-3 bulk không lộ tiêu đề; T-4 CSV không lộ trường tùy
+>   biến; T-5 `section_id` phải thuộc dự án của việc; T-6 việc lặp không gắn/không lộ tên dự án không xem được.
+> - **tables** — B-2 nhật ký chỉ còn loại thao tác + id; B-3 nhãn liên kết bị che trong lịch sử/ô tìm/xuất/tìm kiếm
+>   toàn cục khi mất quyền bảng nguồn; B-4 biểu mẫu công khai (Rust) có giới hạn tệp/trường như Node.
+> - **lõi** — admin `*` chỉ xóa bình luận ở thực thể mình xem được; nhật ký bình luận chỉ ghi `#id`.
+>
+> **Kiểm đợt 2:** `cargo test` 23 + 285 đạt · GATE Node↔Rust **18/18** (chat 89/89, esign 39/39, docs 64/64, requests
+> 34/34) · contract Node 29 bộ **4276 đạt / 11 lỗi có sẵn** (như đợt 1; +94 phép kiểm mới) · contract **xuyên cổng
+> Rust** (`--base`, CSDL trống, script `platform-rust/scripts/gate-contract.mjs`): drive 81/0, meetings 55/0,
+> meetings-booking 134/0, tasks 225/0, tables-automation 253/0, news-drive-chat 240/2, requests 116/1,
+> requests-workflow 143/7, core 13/7 — **mọi lỗi còn lại trùng khít với lượt đối chứng trên mã trước đợt 2** ·
+> script tái kiểm đợt 2: 71/71 trên cả cổng Rust và Node; đợt 1 vẫn 42/42 + 47/47 · quét 633 đường dẫn 0×5xx ·
+> `kiem-tuyen-gateway.mjs` sạch.
+>
+> **Quyết định Nền tự chọn đợt 2:** ES-1 chỉ siết quyền XEM (không chặn tạo hồ sơ ký từ văn bản mật); admin giữ
+> "thu hồi" hồ sơ ký thường làm lối thoát có nhật ký, nhưng không thu hồi được hồ sơ nguồn mật; kênh chat "riêng
+> tư" gồm cả kênh theo phòng/vai trò; thùng rác drive cần quyền "sửa" hiện tại; phiếu giữ số mật vẫn hiện dòng
+> (số, người yêu cầu) để đối chiếu sổ; thông báo chỉ đạo văn bản mật trung tính với mọi người nhận.
+>
+> **CHỜ HCTH QUYẾT (bổ sung):**
+> 9. `canDirect`: admin vẫn cho ý kiến chỉ đạo thay lãnh đạo (cùng kiểu DOC-4).
+> 10. Nhật ký `audit.log` của docs (tạo/sửa văn bản mật) còn trích yếu/ký hiệu; lịch sử hồ sơ lưu trữ còn nhãn.
+> 11. `/api/automation/sample` lấy bản ghi thật mới nhất làm dữ liệu mẫu (người có `automation.manage` thấy tiêu
+>     đề văn bản/đơn nghỉ); `publicApi.getRecord` của tables trả nhãn liên kết không kiểm quyền cho module khác.
+> 12. Webhook chat cũ do người ngoài kênh tạo trước đợt vá: rà bảng `chat_webhooks`.
+> 13. Chuỗi họp lặp vẫn trả `conflict_meeting_id/start/end`; biên bản họp (`minutes`) ai xem được.
+> 14. Phiếu giữ số mật cần ít nhất một người có ĐÚNG quyền `docs.outgoing.issue`/`docs.internal.issue` (không
+>     phải `*`) thì mới duyệt được — kiểm lại phân quyền văn thư trên CSDL thật.
+>
+> **LỆCH CHỨC NĂNG Rust↔Node CÒN LẠI (không phải rò dữ liệu, có từ trước 8.7 — việc kế cho lane Module):**
+> - **docs (Rust):** chưa kiểm giá trị trường tùy chỉnh ngoài danh sách, lọc theo nhãn/trường tùy chỉnh, tìm toàn
+>   văn theo nhãn, xuất Excel, `secret_until` mặc định +10/20/30 năm + `secret_marks`, gợi ý số kế tiếp; `amend`
+>   chưa gắn `file_ids`. Vì vậy bộ `docs-esign` xuyên cổng dừng sớm (trên Node đạt 294/0).
+> - **esign (Rust):** bước "Cấp số, ngày ban hành" (đóng số vào PDF) chưa port.
+> - **requests-workflow / news-drive-chat / core xuyên cổng:** xuất Excel báo cáo theo nhóm, vài quyền "quản lý quy
+>   trình", tìm trong nội dung tệp Word/PDF, `/api/groups` cho người quản lý nhóm, xuất `.xlsx` (`as=xlsx`).
+> - **Đăng nhập cổng Rust trả dạng phẳng** (`{id, username, perms…}`), Node trả `{user, nav}` — thư viện kiểm thử
+>   của tasks / tables-automation / docs-esign đã sửa để nhận cả hai; các bộ khác còn đọc `data.user`.
+>
+> **BÀI HỌC ĐỢT 2:** (7) GATE rust-anything chạy trên CSDL trống nên gần như không chạm nhánh quyền — phải chạy thêm
+> **contract `--base` xuyên cổng** trên CSDL trống (mỗi phân hệ một thư mục dữ liệu) và **đối chứng với mã HEAD**
+> để tách lỗi có sẵn; (8) "CHƯA port" ghi trong chú thích đầu tệp có thể là lỗ bảo mật (tệp không gắn = không ai
+> kiểm quyền) — rà lại các chú thích đó; (9) nhật ký hệ thống là kênh vòng: chỉ ghi loại thao tác + id.
+
+## 🔧 WAVE 8.6 (Nền, 24/12) — HỆ THỐNG THẬT CHẠY ĐƯỢC: CSDL "Rust-first" + CSP + UI 5 phân hệ vỏ
+> HCTH giao "làm gì tối ưu nhất cứ làm". Thay vì port thêm, Nền **dựng lại hệ thống live rồi kiểm từ đầu
+> đến cuối** — lộ ra 4 lỗi mà GATE không thấy. Đã sửa + push `main` (`37dd0ae`, gồm merge UI `339b8e3`);
+> tiếp đó nối UI thật 5 phân hệ + vá rò PII citizen (`f513540`).
+>
+> **PHÁT HIỆN GỐC — `data/app.db` là CSDL "Rust-first":** Node mới áp đúng migration lõi đầu tiên (+ news),
+> phần còn lại do cổng Rust dựng. Hệ quả: (a) **Node worker KHÔNG khởi động được** (`duplicate column name:
+> manager_id`) ⇒ từ 8.4 thực tế chưa từng có worker nền (SSE/mail/scheduler) trên CSDL thật; (b) thiếu 11 bảng
+> lõi + `notifications.action` (≈30 phân hệ chèn thông báo có cột này) + 8 cột khác ⇒ nhiều tuyến native 500;
+> (c) CSDL trống hoàn toàn còn thiếu thêm `settings/audit_logs/notifications/files` ⇒ cổng Rust không tự
+> khởi động nổi. **GATE không bắt được vì CSDL kiểm thử luôn do Node dựng trước.**
+> - `0035_node_core_parity.sql`: bù **15 bảng lõi + 9 cột + 28 chỉ mục**, DDL sao y lược đồ Node, idempotent,
+>   không dữ liệu. Sinh bằng cách so `sqlite_master` của CSDL thuần-Rust với CSDL Node-first → **0 bảng/cột lệch**.
+> - `server/core/db.js`: `migrate()` chịu lỗi "duplicate column / already exists" (áp từng câu lệnh, cùng cơ
+>   chế với runner Rust) ⇒ Node worker khởi động được trên CSDL dùng chung.
+> - `admin.rs`: chèn `users/departments/positions` kèm mặc định của Node (`hide_birth_date=1`, `sort_order`)
+>   — trên CSDL Rust-first DEFAULT của cột khác Node (ngày sinh sẽ thành công khai).
+>
+> **CSP theo tuyến (sửa hồi quy 8.3):** CSP chặt toàn cục đã chặn mọi script nội tuyến ⇒ trang `/` (giới
+> thiệu) trắng hiệu ứng và **`/app` (workspace.html) không đăng nhập được**; `/ui` mất phông Google. Nay
+> `csp_for(path)`: `/`, `/app`, `/app-demo` cho script nội tuyến + jsDelivr; `/ui` cho Google Fonts; API và
+> mọi thứ khác **giữ CSP chặt**. (Nên tự lưu phông + thư viện về máy chủ để bỏ hẳn CDN — việc tùy chọn.)
+>
+> **`peer_ip` toàn cục** (follow-up 8.5): lớp middleware ở `main.rs` — bỏ `x-forwarded-for`/`x-real-ip` giả
+> mạo khi `TRUST_PROXY != true`, ghi IP kết nối thật cho audit/rate-limit MỌI phân hệ (trước chỉ attendance).
+>
+> **Lệch nhỏ GATE đã sửa:** attendance `work_units` (REAL) in `1` như Node thay vì `1.0`; lời 401 dùng nguyên
+> văn Node ("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"; riêng `/api/auth/me`: "Chưa đăng nhập").
+>
+> **KIỂM (24/12):** `cargo test` platform-web **199 passed / 0 failed** (1 ignored) · platform-core 20/0 ·
+> **GATE 18 phân hệ đều 100%**: attendance 61 · assets 2 · esign 37 · docs 64 · citizen 19 · portal 4 ·
+> tables 62 · meetings 30 · requests 33 · workflow 11 · tasks 4 · chat 85 · hrm 14 · timeoff 3 · kpi 6 ·
+> gpmb 7 · goals 47 · booking 89 (chat thỉnh thoảng 84/85 do trùng giây `last_message_at` — chạy lại đạt).
+> Quét **626 đường dẫn GET có xác thực qua cổng: 0 lỗi 5xx** (bản sao CSDL thật + Node worker; và CSDL trống
+> chỉ-Rust). Duyệt `/ui` đủ 29 trang: 0 lỗi JS.
+>
+> **UI THẬT cho 5 phân hệ còn là "vỏ"** (5 worker song song, mỗi worker 1 trang, gộp `main` `f513540`):
+> `RecruitView` · `PayrollView` · `CitizenView` · `GpmbView` · `IpmView` trước đây gọi endpoint KHÔNG tồn tại
+> (`/api/recruit/jobs`, `/api/payroll/runs`, `/api/citizen/tickets`, `/api/gpmb/projects`…) nên luôn hiện băng
+> "Chờ backend". Nay nối API thật: danh sách + lọc, ngăn chi tiết, biểu mẫu tạo/sửa, thao tác nghiệp vụ theo cờ
+> quyền backend trả, giữ `?preview=sample`. Mỗi trang đã gọi thật từng endpoint (kể cả POST/PUT/DELETE) vào hệ
+> thống thử. Router: bỏ phụ đề "Vỏ … (phi-PII)"; thêm chuyển hướng cho liên kết trong thông báo backend
+> (`/payroll/periods/:id`, `/payroll/slips/:id`, `/recruit/scoring`). Duyệt `/ui` đủ **29 trang: 90 lượt gọi
+> API, 0 lỗi 4xx/5xx, 0 lỗi JS, 0 trang vỏ.** Phần v1 CHƯA phủ (nhập Excel, tệp đính kèm, sửa cấu hình, kế hoạch
+> /nhu cầu tuyển dụng, thắc mắc phiếu lương, phụ lục hợp đồng…) → backlog Frontend.
+>
+> **🔒 VÁ RÒ PII citizen (`e978d78`, có ở CẢ Node lẫn Rust — worker UI phát hiện):** `GET /api/citizen/petitions/
+> {id}` trả nguyên hàng `ct_petitioners` nên kèm 2 cột tra cứu nội bộ `name_norm` (tên không dấu) + `id_norm`
+> (ĐỦ số CCCD) ⇒ người chỉ được xem CCCD dạng che vẫn nhận đủ số; đơn tố cáo giữ bí mật vẫn lộ tên. Nay
+> `mask_person`/`maskPerson` LUÔN bỏ 2 cột. Kèm: khôi phục CCCD khi người sửa chỉ thấy dạng che — khớp theo
+> CHÍNH DẠNG CHE thay vì thứ tự dòng (xóa/đảo dòng không còn gán số người này cho người khác). 2 unit test mới;
+> `cargo test` **201/0**; GATE citizen 19/19; gọi lại API trên hệ thống thử: không còn 2 cột ở cả 2 cổng.
+> Còn mở (chưa sửa, cần chủ module quyết): `GET /petitions?q=` nhận họ tên/CCCD trên query string (có thể vào
+> log truy cập) — UI mới cố ý KHÔNG dùng `q`; nên thêm tìm kiếm qua POST.
+>
+> **HỆ THỐNG LIVE đã dựng lại (24/12 08:28):** sao lưu `data/app.db.bak-wave86-20261224-082742` → cổng Rust
+> `127.0.0.1:8080` (áp migration 35) → Node worker `127.0.0.1:8081` (`HOST=127.0.0.1`, cùng
+> `INTERNAL_EVENT_SECRET`; lần đầu áp 84 migration Node — 22 cái ở chế độ chịu lỗi — + gieo mặc định của các
+> phân hệ: cấu hình, danh mục, mẫu quy trình, kênh chat hệ thống…). KHÔNG tạo người dùng (vẫn chỉ `admin`),
+> KHÔNG có SMTP ⇒ không thư nào ra ngoài. Smoke: `/health` ok · API 401 đúng lời Node · `/`, `/app`, `/ui` 200 ·
+> proxy sang Node chạy · trang đăng nhập `/ui` hiển thị. Chưa đăng nhập thử trên live (không dùng mật khẩu thật).
+>
+> **Ghi nhận, chưa sửa:** ipm `PUT` với `null` cho cột NOT NULL trả 500 (Node cũng 500 — không phải hồi quy; UI
+> không gửi `null`); `config/modulesRegistry.js` còn mục cũ của 5 phân hệ (không còn route nào dùng);
+> `MODULE-GPMB.md` ghi import/xlsx "chuyển Node" trong khi `gpmb.rs` đã native.
+>
+> ⚠️ **BÀI HỌC:** (1) GATE Node-first KHÔNG chứng minh hệ thống chạy trên CSDL thật — sau mỗi đợt có migration
+> phải **khởi động cổng trên CSDL TRỐNG** + trên **bản sao `data/app.db`** rồi quét. (2) Chạy hệ thống thử từ
+> **bản sao exe** (không phải `target\debug\platform-web.exe`) để không khóa `cargo build/test`. (3) Đổi header
+> bảo mật toàn cục phải mở trình duyệt kiểm `/`, `/app`, `/ui` — test HTTP không thấy script bị chặn.
+> (4) Sửa nội dung một migration ĐÃ áp ở đâu đó ⇒ cổng từ chối khởi động ("migration N was previously applied
+> but has been modified") — chỉ được sửa khi chưa CSDL thật nào áp; nếu đã áp thì thêm migration mới.
+> (5) Hàm "che" PII mà clone nguyên hàng CSDL rồi che vài trường là mẫu NGUY HIỂM (cột mới/cột phụ tự lọt) —
+> dựng đầu ra theo danh sách trường cho phép. Nên rà `gpmb_owners`, `hrm` theo cùng tiêu chí.
+
+## ✨ WAVE 8.5 (HCTH chốt 24/12) — HOÀN THIỆN TÍNH NĂNG vs Base (XONG)
+> Khảo sát lại (24/12) sau 8.2-8.4: route parity gần đủ; gap thật = handler còn stub/thiếu-logic.
+> **goals/booking/requests ĐÃ ĐỦ** (gap chỉ OOS/boundary; booking comment "còn proxy" là stale — routes_rest
+> đã merge ở main.rs). Đã làm + merge+push `main` (`6dcafb0`), GATE pass:
+> - **esign E1 `stamp_signature`**: bản PDF đã ký giờ HIỆN ảnh chữ ký + dòng xác nhận (trước chỉ đổi metadata,
+>   `stamped:false`). **E2 `append_certificate` + QR** (crate `qrcodegen`): trang xác nhận cuối + QR trỏ
+>   verifyUrl (kiểm cv2 giải mã đúng). Engine `esign/pdf.rs`. GATE esign 37/37; kiểm cấu trúc PyMuPDF (PDF
+>   không diff byte vì lopdf≠pdf-lib).
+> - **docs D1**: tạo công việc liên kết khi chỉ đạo/xử lý văn bản đến (`TaskService`, task thật + sub-task +
+>   % tiến độ). Mở `docs::numbers` pub(crate) (`number_outgoing`/`reserve_number`/`get_reservation`). GATE docs 64/64.
+> - **meetings M1**: `template_create` native (đọc file_id + trích placeholder qua `requests::docx::placeholders`).
+>   GATE meetings 30/30; 4 ca khớp byte Node.
+> - **citizen GAP 1+2** (merge `364ad77`): sinh văn bản tiếp dân .docx (`/petitions/{id}/docx|docdata/{kind}`)
+>   + quản lý mẫu .docx (`/templates/*`) native (file mới `citizen/tpl.rs`, dùng `docx_template::render_docx`).
+>   ⚠️ PII: giữ `can_view_petition` + **CCCD KHÔNG BAO GIỜ xuất** (chặt hơn mask bản xem) + che danh tính theo
+>   `identity_visible`. GATE citizen 19/19 + unit 4/4 (test dữ liệu giả xác nhận không lộ CCCD).
+> - **docx::sample** (fix `2a6dedc`): tham-số `title` — workflow in đúng "PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH"
+>   (khớp Node); requests giữ "PHIẾU ĐỀ XUẤT". (Phần đậm info/loop Rust vốn đã khớp Node — quan sát cũ nhầm.)
+>
+> **KIỂM TOÀN DIỆN (chốt 24/12, push `9b5c8f0`):** `cargo test -p platform-web --bin platform-web` = **192 passed /
+> 0 failed** (1 ignored = cron cần env). GATE: esign 37/37 · docs 64/64 · meetings 30/30 · citizen 19/19 ·
+> requests 33/33 · workflow 11/11. ⚠️ BÀI HỌC: lần gộp E1/E2 đầu chỉ chạy GATE (HTTP GET) nên 5 test lifecycle
+> ký + 2 test docs (test SAI) lọt lên main → đã sửa (esign: PDF thật+appearance chữ-only; docs: byte input +
+> doDirect camelCase). **TỪ NAY: chạy `cargo test` đầy đủ TRƯỚC khi push mỗi mẻ gộp, không chỉ GATE.**
+>
+> **GIỮ Node (có chủ đích, KHÔNG phải lỗi):** (1) esign `/number` — Rust `docs::number_outgoing` lệch Node (chặn
+> status chỉ `signed` thay vì `signing/signed/reviewing`; không idempotent; per-object chặt hơn) + GATE /number
+> không dựng được (harness replay Node-down → proxy 502). Muốn port native: Nền nới `docs` cấp-số (3 trạng thái
+> + idempotent) rồi mới làm, KHÔNG ship đánh số công văn mù. (2) **admin `/handover`** (bàn giao công việc đa
+> module) — rủi ro CAO (đổi phụ trách bản ghi thật, khó đảo ngược) + khó GATE → **CHỜ HCTH quyết** port hay giữ.
+>
+> **Follow-up tùy chọn còn lại (an toàn, chưa làm):** `peer_ip` toàn cục (audit IP mọi module; hiện chỉ
+> attendance). Divergence nhỏ: `TaskService::create` kiểm `tasks.create` mà Node không kiểm ở service nội bộ
+> (vô hại vì mọi role đều có quyền; chủ module tasks cân nhắc). `crate qrcodegen` + `lopdf` đã ở Cargo.toml.
+
+## 🏁 WAVE 8.4 (HCTH chốt 23/12) — "BỎ SẠCH NODE" → Node thành WORKER NỀN (XONG)
+> **Quyết định kiến trúc (HCTH chọn option 1):** KHÔNG port scheduler/mail/SSE sang Rust. **Rust phục vụ 100%
+> route HTTP (hot-path); Node co lại thành worker nền** giữ: SSE `/api/events` + presence (map online RAM),
+> hàng đợi mail (`email_queue` + lettre/nodemailer), **scheduler ~30 tác vụ nền** (SLA, cộng dồn phép, nhắc
+> hết hạn HĐ, quyết định HRM, dọn rác, digest...), và **cache settings** (`createSettings` cache RAM vĩnh viễn).
+>
+> **Đã port native + GATE pass (8.4C+D, đã merge+push `main`):** DOCX (hrm/timeoff/meetings/workflow-print,
+> engine `docx_template.rs` + `requests::docx` pub(crate)), PDF (esign record.pdf + docs/secure, engine
+> `esign/pdf.rs` lopdf — tự nhúng font Unicode times.ttf, KHÔNG cần crate mới), xlsx import (kpi/gpmb) +
+> report (gpmb), public forms (tables), citizen public/files, **attendance 28 route** (corrections/overtime/
+> timesheet), esign 4×PUT, assets import/template. Fix Nền: `main.rs` serve kèm `ConnectInfo` (IP audit/peer_ip).
+>
+> **Ranh giới CỐ Ý ĐỂ NODE (đúng ý đồ — curl Node-down = 502):** `/api/events`, `/api/chat/presence`,
+> nhóm ghi-settings (`esign/settings`, config PUT, `tables/settings`, `assets/settings`, admin `logo`),
+> admin `api-docs`/`mail/test`/`webhooks/*`/`backups/:name/restore`/`handover*`, `meetings/:id/guests/send` (SMTP).
+>
+> **Follow-up hoãn (portable sau, có lý do):** esign `POST /:id/number` (cần tách docs number-service +
+> seed reservation để GATE — đánh số công văn chính thức, không ship mù), `assets POST /import` (importer
+> 5000 dòng tx nguyên tử — refactor `create_asset` nhận tx), `docx::sample` tham-số tiêu đề/đậm (cosmetic),
+> `peer_ip` toàn cục cho mọi module (hiện chỉ attendance có; esign/docs audit IP nên thêm).
 
 ## 🌊 WAVE 8.2 (HCTH chốt 16/12) — HOÀN THIỆN 3 MODULE THẤP NHẤT vs Base/Node
 > HCTH chốt "làm full tới khi 29 module đủ như Base + Lark". Khảo sát tính năng xong
@@ -10544,12 +13268,13 @@ migrate idempotent; `holidays.part`.
 >
 > | Ưu tiên | Trang (`web/src/views/*View.vue`) | Bám tính năng backend |
 > |---|---|---|
-> | 1 | NewsView | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
-> | 1 | WorkflowView | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
-> | 1 | AdminView | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
+> | 1 | NewsView ✅ | kênh/poll/sự kiện/kiểm duyệt/CEO letter/Q&A+điểm/**KB wiki+thư viện** |
+> | 1 | WorkflowView ✅ | sửa nhiệm vụ/checklist/link/eSign/lưu trữ/tags+followers/báo cáo |
+> | 1 | AdminView ✅ | SMTP/backup/API token+log/webhook/service account/handover/usage/logo + phòng ban |
 > | 2 | booking, goals, requests, docs, meetings | lấp theo `DOI-CHIEU-TINH-NANG-BASE.md` rồi vét ≥90% |
 >
 > Xong mỗi trang: commit `frontend/vue-ui`, ghi `✅ FE <module>` ở đây, báo Nền review+merge.
+> - ✅ FE news, ✅ FE workflow, ✅ FE admin (16/12, nhánh `frontend/vue-ui`): đã dựng UI bám API native WAVE 8.2, build `.\build.ps1 ui` + `verify-ui.mjs` 30/30 routes sạch (`WATERMARK_CHECK_COUNT=0`, `CONSOLE_ERRORS: 0`, `RESPONSIVE_OVERFLOWS: 0`, `CONTRAST_ISSUES: 0`). **Nền ĐÃ GỘP vào `main` 24/12 (WAVE 8.6).** Tiếp theo Ưu tiên 2 (`booking`, `goals`, `requests`, `docs`, `meetings`).
 >
 > **WAVE 8.3 (18/12):** bám các module backend đang hoàn thiện (booking/esign/goals/requests/docs/chat/tables).
 > **MeetingsView** làm trước — backend meetings 8.3 đã GỘP vào `main`: dùng endpoint mới
@@ -11334,6 +14059,14 @@ thể/trạng thái còn thiếu. Thiết kế là vô hạn — **KHÔNG dừng
   - Rà soát & nối đúng hợp đồng API + cờ quyền `perm`/`can` từ backend cho 17 phân hệ live (`news` `body`/`pinned`/`can_edit`, `tasks` `perm.work/approve/manage`, `requests` `perm.act/edit/cancel`, `docs` `do_direct`/`return_back`, `drive` `folders`+`files`/`can_add`/`can.*`, `dashboard` bỏ số liệu giả lập cứng, `kpi` `meta.perms.manage` + tạo kỳ tháng, `hrm` `perm.sensitive`/`hr_sensitive`, `chat`, `timeoff`, `attendance`, `esign`, `automation`, `workflow`, `portal`, `onboarding`, `training`).
   - Đồng bộ `skeleton / empty / error + retry` trên cả 29 view; nâng độ tương phản Light/Dark (Light `h1=16.5`, `.faint=7.56`; Dark `h1=18.57`, `.faint=6.96`), thêm focus ring 2px + điều hướng bàn phím `Enter`/`Space` trên `DataTable`.
   - Build `.\build.ps1 ui` sạch (`DIST_LICENSE_HITS=0`), kiểm chứng trình duyệt đủ 30/30 route (29 module + `/login`) qua Light/Dark & `375/768/1024/1440` (`0` lỗi console, `0` watermark, `0` tràn ngang). Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`) — **chờ HCTH duyệt.**
+- [x] **Phase 2 (Bước 5 — nối API thật 6 module dormant + parity `requests`/`tasks` WAVE 5)** (theo `docs/song-song/HANG-DOI.md` WAVE 5 § LANE C):
+  - **6 module sắp bật native**: `meetings` (`/api/meetings/meta`, `kind` bắt buộc, `respond` gửi `{ response: 'accept'|'decline', note }`, `cancel` kèm `{ reason }`, đếm `counts.invites` & tab `invites`), `goals` (`/api/goals/meta`, gating `create_org`/`create_dept_ids`, gọi chi tiết `/api/goals/{id}`, check-in đúng `{ confidence, values, note }`), `assets` (`/api/assets/meta` + `perm.manage`, bắt buộc `category_id`, xác nhận/từ chối nhận bàn giao `/api/assets/moves/{mid}/confirm|reject`), `tables` (`/api/tables/meta` + `perms.create`, đọc `r.data` với khóa `c{id}`, thêm bản ghi mới gated bởi `perm.edit`), `booking` (`/api/booking/meta`, đọc đúng `detail.can` thay cho `detail.perm`, nhập lý do bắt buộc khi `reject`/`cancel`), `delegation` (`/api/delegation/meta`, gộp `{ given, received }` từ `/api/delegation/current`, chuẩn hóa `state`/`can_cancel`).
+  - **Parity `requests` & `tasks`**: `requests` (sửa tab/đếm `scope=follow` + tab `draft`, form động theo `fields`, hiển thị luồng duyệt `steps` + theo dõi, bắt buộc nhập `{ note }` khi `return`/`reject`), `tasks` (chọn `assignee_id` bắt buộc + `priority` khi tạo, lọc `status=review` ở tab Chờ duyệt, payload đúng `{ result }` khi `submit`, `{ quality, note }` khi `approve`, `{ note }` khi `return`/`cancel`, khớp `counts.team`).
+  - Build `.\build.ps1 ui` sạch (`WATERMARK_CHECK_CLEAN=0`), kiểm chứng trình duyệt đủ 30/30 route qua Light/Dark & `375/768/1024/1440` (`CONSOLE_ERRORS=0`, `LICENSE_WATERMARKS=0`, `RESPONSIVE_OVERFLOWS=0`, `CONTRAST_ISSUES=0`). Push nhánh **`frontend/vue-ui`** (KHÔNG tự merge `main`) — **chờ HCTH duyệt & Nền gộp.**
+- [x] **Phase 2 (Bước 6 — rà QA, bổ sung đủ tạo/sửa/xóa & xử lý 401/lỗi WAVE 6)** (theo `docs/song-song/HANG-DOI.md` WAVE 6 § Antigravity Step 6; **KHÔNG** đụng `admin` và 4 module PII `citizen`/`gpmb`/`payroll`/`ipm`):
+  - Chuẩn hóa xử lý `401` trong `web/src/api/client.js` (thông báo phiên hết hạn rõ ràng tiếng Việt + gọi `onUnauthorized()`).
+  - Bổ sung CRUD tạo/sửa/xóa & rà đúng endpoint `/api/<m>/*`: `meetings` (`PUT`/`DELETE /api/meetings/{id}` gated theo `perm.edit`/`perm.remove`), `booking` (`PUT /api/booking/bookings/{id}` theo `can.edit`, `POST`/`PUT`/`DELETE /api/booking/resources` theo `perms.manage`), `goals` (`PUT`/`DELETE /api/goals/{id}` theo `can_edit`), `assets` (`PUT`/`DELETE /api/assets/{id}` theo `perm.manage`), `tables` (`PUT`/`DELETE /api/tables/{id}` theo `perm.manage`, `PUT`/`DELETE /api/tables/{id}/records/{rid}` theo `perm.edit`), `delegation` (`GET /api/delegation/{id}` + modal nhập lý do thu hồi `/cancel`), `requests` (sửa `DELETE /api/requests/{id}/follow`, thêm `PUT`/`DELETE /api/requests/{id}` nháp/trả lại), `tasks` (`PUT`/`DELETE /api/tasks/{id}` theo `perm.manage`, đọc linh hoạt mảng/object).
+  - Build `.\build.ps1 ui` sạch (`WATERMARK_CHECK_CLEAN=0`), kiểm chứng trình duyệt 30/30 route qua Light/Dark & `375/768/1024/1440` (`CONSOLE_ERRORS=0`, `LICENSE_WATERMARKS=0`, `RESPONSIVE_OVERFLOWS=0`, `CONTRAST_ISSUES=0`). Push nhánh **`frontend/vue-ui`**.
 
 ### LANE B — mở rộng (sau/song song danh sách module)
 - [ ] Mỗi module đã merge: **phát sự kiện qua cầu A3** (`events.emit`) tại create/update/delete để Node automation nhận.
