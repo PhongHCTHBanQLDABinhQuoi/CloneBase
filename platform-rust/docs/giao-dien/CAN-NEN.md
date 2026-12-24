@@ -1,0 +1,6 @@
+# Việc cần phiên Nền xử lý ở tệp dùng chung
+
+| Phân hệ | Tệp | Cần đổi | Lý do |
+|---|---|---|---|
+| hrm | web/src/router/index.js | Thêm redirect `/hrm/:id(\\d+)` → `/hrm?uid=:id`, `/hrm/changes/:id` → `/hrm?tab=changes&change=:id`, `/hrm/decisions` → `/hrm?tab=decisions` | Link trong thông báo của backend đang rơi về /home |
+| (timeoff và các view tự bọc) | web/src/App.vue hoặc view | `App.vue` đã bọc `AppShell`; view nào bọc thêm lần nữa sẽ lặp khung (cần kiểm trên trình duyệt) | AppShell không tự chống lồng |
