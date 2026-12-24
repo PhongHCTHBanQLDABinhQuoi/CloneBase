@@ -107,7 +107,7 @@ const groups = computed(() => [
     items: [
       { to: '/workflow', label: 'Quy trình', icon: 'workflow' },
       { to: '/automation', label: 'Tự động hóa', icon: 'zap' },
-      { to: '/citizen', label: 'Một cửa công dân', icon: 'landmark' },
+      { to: '/citizen', label: 'Tiếp công dân', icon: 'landmark' },
       { to: '/gpmb', label: 'Giải phóng mặt bằng', icon: 'hardhat' },
       { to: '/ipm', label: 'Dự án đầu tư', icon: 'kanban' },
       { to: '/admin', label: 'Quản trị', icon: 'settings' }

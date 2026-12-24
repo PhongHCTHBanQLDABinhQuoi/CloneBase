@@ -177,31 +177,34 @@ const routes = [
     path: '/recruit',
     name: 'recruit',
     component: RecruitView,
-    meta: { title: 'Tuyển dụng', subtitle: 'Nhu cầu tuyển dụng & vòng phỏng vấn (phi-PII)', icon: 'briefcase' }
+    meta: { title: 'Tuyển dụng', subtitle: 'Đợt tuyển dụng, ứng viên, phỏng vấn và kết quả tuyển', icon: 'briefcase' }
   },
   {
     path: '/payroll',
     name: 'payroll',
     component: PayrollView,
-    meta: { title: 'Tiền lương', subtitle: 'Vỏ bảng tính lương kỳ & khoản mục (phi-PII)', icon: 'banknote' }
+    meta: { title: 'Tiền lương', subtitle: 'Kỳ lương, phiếu lương, ứng lương và quyết toán thuế', icon: 'banknote' }
   },
+  // Liên kết trong thông báo của backend (/payroll/periods/{id}, /payroll/slips/{id}) → trang Tiền lương theo query.
+  { path: '/payroll/periods/:id(\\d+)', redirect: (to) => ({ path: '/payroll', query: { tab: 'periods', period: to.params.id } }) },
+  { path: '/payroll/slips/:id(\\d+)', redirect: (to) => ({ path: '/payroll', query: { slip: to.params.id } }) },
   {
     path: '/citizen',
     name: 'citizen',
     component: CitizenView,
-    meta: { title: 'Một cửa công dân', subtitle: 'Vỏ tiếp nhận & theo dõi hạn SLA (phi-PII)', icon: 'landmark' }
+    meta: { title: 'Tiếp công dân – Đơn thư', subtitle: 'Tiếp nhận, phân loại và theo dõi xử lý đơn thư, phản ánh', icon: 'landmark' }
   },
   {
     path: '/gpmb',
     name: 'gpmb',
     component: GpmbView,
-    meta: { title: 'Giải phóng mặt bằng', subtitle: 'Vỏ theo dõi dự án thu hồi đất & bàn giao (phi-PII)', icon: 'hardhat' }
+    meta: { title: 'Giải phóng mặt bằng', subtitle: 'Hồ sơ bồi thường, phương án, chi trả và bàn giao mặt bằng', icon: 'hardhat' }
   },
   {
     path: '/ipm',
     name: 'ipm',
     component: IpmView,
-    meta: { title: 'Dự án đầu tư', subtitle: 'Vỏ kế hoạch vốn & tiến độ giải ngân (phi-PII)', icon: 'kanban' }
+    meta: { title: 'Dự án đầu tư', subtitle: 'Dự án, gói thầu, hợp đồng, kế hoạch vốn và giải ngân', icon: 'kanban' }
   },
   {
     path: '/admin',
