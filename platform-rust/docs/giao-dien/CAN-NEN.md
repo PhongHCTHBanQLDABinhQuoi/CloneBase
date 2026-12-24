@@ -7,3 +7,7 @@
 
 ## recruit
 - router: thông báo backend trỏ tới `/recruit/campaigns/{id}[?tab=]`, `/recruit/plans/{id}`, `/recruit/requests[?scope=pending]` nhưng router chưa có (rơi về /home). Cần redirect sang `/recruit?tab=...` (hiện chỉ có `/recruit/scoring`).
+
+## attendance
+- router: thông báo backend trỏ tới `/attendance/requests?type=&open=`, `/attendance/schedule?group_id=&month=`, `/attendance/timesheet?month=&tab=confirm` nhưng router chỉ có `/attendance` (rơi về /home). Cần redirect 3 đường dẫn này về `/attendance` giữ nguyên query (trang đã đọc sẵn `type/open/group_id/month/tab`).
+- ToastHost chỉ nhận tone `ok/danger/warn`; `AttachmentsPanel` (và một số view) đẩy `success/error` nên hiện dạng thông tin thường. Cần cho ToastHost nhận thêm 2 tên này.

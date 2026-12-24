@@ -1,0 +1,25 @@
+.att-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.att-bar .grow { flex: 1; }
+.att-bar > .n-select, .att-bar .sel { width: 210px; }
+.att-inp { height: 32px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: var(--r-xs); background: var(--surface); color: var(--ink); }
+.att-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; margin-bottom: 14px; }
+.att-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.att-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.att-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.att-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.att-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.att-kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 13.5px; margin-bottom: 14px; }
+.att-kv dt { color: var(--ink-faint); }
+.att-kv dd { margin: 0; }
+.att-scroll { overflow: auto; max-height: 68vh; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); }
+.att-matrix { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.att-matrix th, .att-matrix td { border: 1px solid var(--border); padding: 4px 6px; text-align: center; }
+.att-matrix thead th { position: sticky; top: 0; background: var(--surface-2); z-index: 2; }
+.att-matrix .name { position: sticky; left: 0; background: var(--surface); text-align: left; z-index: 1; min-width: 150px; }
+.att-matrix thead .name { z-index: 3; background: var(--surface-2); }
+.att-matrix .off { background: var(--surface-3); }
+.att-matrix button { border: 0; background: transparent; width: 100%; min-width: 30px; }
+.att-matrix .draft { font-style: italic; color: var(--warn); }
+.att-matrix .bad { background: var(--danger-soft); color: var(--danger); }
+.att-matrix .warn { background: var(--warn-soft); color: var(--warn); }
+@media (max-width: 900px) { .att-grid2 { grid-template-columns: 1fr; } .att-kv { grid-template-columns: 1fr; } }
