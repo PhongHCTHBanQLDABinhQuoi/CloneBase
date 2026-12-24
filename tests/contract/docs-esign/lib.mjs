@@ -52,7 +52,7 @@ export class Client {
     let r;
     for (const p of tries) { r = await this.post('/api/auth/login', { username, password: p }); if (r.status === 200) { this.pw = p; break; } }
     if (r.status !== 200) throw new Error(`login ${username}: ${r.status} ${JSON.stringify(r.data)}`);
-    this.user = r.data.user;
+    this.user = r.data.user || r.data; // Node: {user}, cổng Rust: phẳng
     if (this.user.must_change_password) {
       const c = await this.post('/api/auth/change-password', { old_password: this.pw, new_password: NEW_PW });
       if (c.status !== 200) throw new Error(`change pw ${username}: ${JSON.stringify(c.data)}`);

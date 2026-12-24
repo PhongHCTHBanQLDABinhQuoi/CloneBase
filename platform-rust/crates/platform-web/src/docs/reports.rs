@@ -180,7 +180,8 @@ pub(super) async fn outgoing(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
         .map_err(ise)?;
     for x in reserved {
         let date = Some(day(&x, "expected_date")).filter(|v| !v.is_empty()).unwrap_or_else(|| day(&x, "decided_at"));
-        let hidden = is_secret(&x) && !u.can(PERM_OUT_ISSUE);
+        // Phiếu giữ số của văn bản mật: cùng quy tắc xem với trang Cấp số (quyền `*` không thỏa).
+        let hidden = is_secret(&x) && !super::numbers::can_see(&u, &x);
         rows.push(json!({
             "id": Value::Null, "res_id": x["id"], "symbol": x["symbol"], "issued_date": date, "number": x["number"], "series": x["series"],
             "type_summary": if hidden { MASK.to_string() } else { format!("{} – {}", type_name(&db::s(&x, "type_code")), db::s(&x, "summary")) },

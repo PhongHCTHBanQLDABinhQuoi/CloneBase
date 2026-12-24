@@ -155,11 +155,23 @@ CREATE INDEX IF NOT EXISTS idx_tbl_forms_table ON tbl_forms(table_id);
     const out = tables.filter((t) => unaccent(`${t.name} ${t.description || ''}`).includes(nq)).slice(0, 5)
       .map((t) => ({ type: 'Bảng dữ liệu', title: t.name, subtitle: t.description || '', link: `/tables/${t.id}` }));
     if (tables.length) {
-      const ids = tables.map((t) => t.id);
       const names = new Map(tables.map((t) => [t.id, t.name]));
       const like = `%${nq.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-      for (const r of ctx.db.all(`SELECT id, table_id, seq, label FROM tbl_records WHERE deleted_at IS NULL AND table_id IN (${ids.map(() => '?').join(',')})
-                                  AND search_text LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 8`, ...ids, like)) {
+      // Bảng có cột liên kết mà người tìm không xem được bảng nguồn: tìm riêng từng bảng, không so khớp trên nhãn bản ghi nguồn.
+      const allIds = tables.map((t) => t.id);
+      const linkCols = ctx.db.all(`SELECT * FROM tbl_columns WHERE deleted_at IS NULL AND type = 'link' AND table_id IN (${allIds.map(() => '?').join(',')})`, ...allIds).map(S.decodeCol);
+      const hiddenLinks = S.hiddenLinkIds(user, linkCols);
+      const restricted = new Set(linkCols.filter((c) => hiddenLinks.has(c.id)).map((c) => c.table_id));
+      const ids = allIds.filter((id) => !restricted.has(id));
+      let hits = ids.length ? ctx.db.all(`SELECT id, table_id, seq, label FROM tbl_records WHERE deleted_at IS NULL AND table_id IN (${ids.map(() => '?').join(',')})
+                                  AND search_text LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 8`, ...ids, like) : [];
+      for (const tid of restricted) {
+        const word = S.searchWordSql(S.columnsOf(tid), hiddenLinks);
+        hits = hits.concat(ctx.db.all(`SELECT r.id, r.table_id, r.seq, r.label FROM tbl_records r WHERE r.deleted_at IS NULL AND r.table_id = ? AND ${word.sql}
+                                       ORDER BY r.id DESC LIMIT 8`, tid, ...Array(word.n).fill(like)));
+      }
+      if (restricted.size) hits = hits.sort((a, b) => b.id - a.id).slice(0, 8);
+      for (const r of hits) {
         out.push({ type: 'Bản ghi bảng dữ liệu', title: r.label || `Bản ghi ${r.seq}`, subtitle: names.get(r.table_id), link: `/tables/${r.table_id}?record=${r.id}` });
       }
     }

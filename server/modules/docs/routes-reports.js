@@ -87,7 +87,8 @@ function buildReportRoutes(r, ctx, svc) {
         const secret = x.secrecy && x.secrecy !== 'normal';
         rows.push({
           id: null, res_id: x.id, symbol: x.symbol, issued_date: x.expected_date || (x.decided_at || '').slice(0, 10), number: x.number, series: x.series,
-          type_summary: secret && !svc.canIssueKind(user, 'out') ? MASK : `${typeLabel(x.type_code)} – ${x.summary}`, signer: '', recipients: '',
+          // Phiếu giữ số của văn bản mật: cùng quy tắc xem với trang Cấp số (quyền `*` không thỏa)
+          type_summary: secret && !svc.canSeeRes(user, x) ? MASK : `${typeLabel(x.type_code)} – ${x.summary}`, signer: '', recipients: '',
           archive: `VT, ${x.dept_code || org}`, copies: '', transfer_date: null, sign: '',
           note: x.status === 'used' ? `Số giữ trước, đã dùng${x.source_module ? ` (${x.source_module})` : ''}` : 'Số giữ trước, chưa có văn bản', can_view: false,
         });

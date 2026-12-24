@@ -6,7 +6,8 @@
 //! Kiểm quyền 2 lớp: (1) per-request — `esign.use` (mọi route), `esign.view_all` (xem toàn bộ hồ sơ),
 //! `admin.settings.manage` (cấu hình); (2) per-object — [`EsignDocEntity`]/[`EsignSigEntity`] đăng ký vào
 //! `EntityRegistry`: chỉ người trình ký, người ký/xác nhận có tên, người theo dõi hoặc người có `esign.view_all`
-//! mới xem được một hồ sơ; ảnh chữ ký chỉ chủ sở hữu xem (KỂ CẢ ADMIN không xem qua API tệp). KHÓA XÓA: module
+//! mới xem được một hồ sơ (hồ sơ có NGUỒN LÀ VĂN BẢN MẬT: `esign.view_all`/`*` không áp dụng — chỉ người liên quan;
+//! quản trị không sửa người theo dõi/nhắc ký/thay thế hồ sơ của người khác, chỉ thu hồi được); ảnh chữ ký chỉ chủ sở hữu xem (KỂ CẢ ADMIN không xem qua API tệp). KHÓA XÓA: module
 //! KHÔNG có route xóa hồ sơ/phiên bản (chỉ "thu hồi" đổi trạng thái `voided`, giữ nguyên lịch sử), và
 //! `can_attach` của cả hai thực thể LUÔN false (tệp do hệ thống tạo khi ký, không ai — kể cả admin — đính/xóa
 //! tay) — khớp `canAttach: () => false, canDeleteFile: () => false` của Node.
@@ -176,6 +177,37 @@ const FILE_ENTITIES: [&str; 5] = ["request", "workflow_job", "doc_outgoing", "do
 fn source_of(entity: &str) -> &str {
     if entity == "doc_outgoing_signed" { "doc_outgoing" } else { entity }
 }
+
+// ── Nguồn là văn bản MẬT ──────────────────────────────────────────────────────────────────────
+// Hồ sơ ký lấy nguồn từ văn bản đến/đi có độ mật khác `normal`: quy tắc "văn bản mật" của văn thư phải giữ
+// nguyên trên bản sao trình ký — `esign.view_all` (kể cả `*` của quản trị) KHÔNG áp dụng; chỉ người trình,
+// người ký/xác nhận được giao và người theo dõi xem được hồ sơ cùng tệp của nó (khớp `SECRET_SRC` của Node).
+/// Bảng văn bản nguồn có cột `secrecy` ứng với loại nguồn; loại nguồn khác (đề xuất, quy trình…) không có độ mật.
+fn secret_src_table(source_type: &str) -> Option<&'static str> {
+    match source_type {
+        "doc_incoming" => Some("doc_incoming"),
+        "doc_outgoing" | "doc_outgoing_signed" => Some("doc_outgoing"),
+        _ => None,
+    }
+}
+/// Giá trị cột `secrecy` có phải "mật" (khác rỗng và khác `normal`) — khớp `isSecret` của module Văn bản.
+fn is_secrecy(v: &str) -> bool {
+    !matches!(v, "" | "normal")
+}
+/// Điều kiện SQL "nguồn của hồ sơ ký `alias` là văn bản mật".
+fn secret_src_sql(alias: &str) -> String {
+    let one = |tbl: &str, types: &str, x: &str| format!("(COALESCE({alias}.source_type, '') IN ({types}) AND EXISTS (SELECT 1 FROM {tbl} {x} WHERE {x}.id = {alias}.source_id AND COALESCE({x}.secrecy, 'normal') NOT IN ('', 'normal')))");
+    format!("({} OR {})", one("doc_incoming", "'doc_incoming'", "si0"), one("doc_outgoing", "'doc_outgoing', 'doc_outgoing_signed'", "so0"))
+}
+/// Điều kiện danh sách (lớp 2): người liên quan; người có `esign.view_all` xem thêm mọi hồ sơ KHÔNG có nguồn mật.
+fn visible_sql(view_all: bool, uid: i64, alias: &str) -> (String, Vec<P>) {
+    let mine = format!("({alias}.created_by = ? OR EXISTS (SELECT 1 FROM esign_signers s0 WHERE s0.doc_id = {alias}.id AND s0.user_id = ?) OR EXISTS (SELECT 1 FROM esign_watchers w0 WHERE w0.doc_id = {alias}.id AND w0.user_id = ?))");
+    let ps = vec![P::I(uid), P::I(uid), P::I(uid)];
+    if view_all {
+        return (format!("(NOT {} OR {mine})", secret_src_sql(alias)), ps);
+    }
+    (mine, ps)
+}
 async fn is_active_user(svc: &EsignService, id: i64) -> DbR<bool> {
     Ok(qn(&svc.db, "SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(id)]).await? > 0)
 }
@@ -256,9 +288,25 @@ impl EsignService {
         v.dedup();
         Ok(v.into_iter().filter(|x| *x > 0).collect())
     }
+    /// Nguồn của hồ sơ ký là văn bản đến/đi có độ mật khác `normal` (khớp `sourceSecret` của Node).
+    /// Lỗi đọc CSDL → coi là mật (đóng lại, không mở ra).
+    async fn source_secret(&self, d: &Value) -> bool {
+        let (Some(tbl), sid) = (secret_src_table(&s_of(d, "source_type")), i_of(d, "source_id")) else { return false };
+        if sid <= 0 {
+            return false;
+        }
+        match q1(&self.db, &format!("SELECT secrecy FROM {tbl} WHERE id = ?"), &[P::I(sid)]).await {
+            Ok(r) => r.is_some_and(|r| is_secrecy(&s_of(&r, "secrecy"))),
+            Err(e) => {
+                tracing::error!("esign: đọc độ mật văn bản nguồn: {e}");
+                true
+            }
+        }
+    }
     /// Lớp 2 (per-object): xem toàn bộ, người trình ký, có tên trong danh sách ký, hoặc người theo dõi.
+    /// Hồ sơ có nguồn là văn bản MẬT: `esign.view_all` (kể cả `*` của quản trị) KHÔNG áp dụng — chỉ người liên quan.
     pub async fn can_view(&self, u: &User, d: &Value) -> bool {
-        if u.can(PERM_VIEW_ALL) {
+        if u.can(PERM_VIEW_ALL) && !self.source_secret(d).await {
             return true;
         }
         if i_of(d, "created_by") == u.id {
@@ -267,11 +315,7 @@ impl EsignService {
         self.my_signer(i_of(d, "id"), u.id).await.ok().flatten().is_some() || self.watcher_ids(i_of(d, "id")).await.unwrap_or_default().contains(&u.id)
     }
     fn visible_where(&self, u: &User, alias: &str) -> (String, Vec<P>) {
-        if u.can(PERM_VIEW_ALL) {
-            return ("1=1".into(), vec![]);
-        }
-        (format!("({alias}.created_by = ? OR EXISTS (SELECT 1 FROM esign_signers s0 WHERE s0.doc_id = {alias}.id AND s0.user_id = ?) OR EXISTS (SELECT 1 FROM esign_watchers w0 WHERE w0.doc_id = {alias}.id AND w0.user_id = ?))"),
-         vec![P::I(u.id), P::I(u.id), P::I(u.id)])
+        visible_sql(u.can(PERM_VIEW_ALL), u.id, alias)
     }
     async fn hist(&self, doc_id: i64, uid: Option<i64>, action: &str, text: &str, ip: Option<&str>) -> DbR<()> {
         qx(&self.db, "INSERT INTO esign_history (doc_id, user_id, action, text, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -410,7 +454,7 @@ async fn complete(svc: &EsignService, core: &Core, u: &User, c: &Client, doc_id:
     qx(&svc.db, "UPDATE esign_docs SET status = 'completed', current_file_id = ?, final_file_id = ?, final_sha256 = ?, completed_at = ?, updated_at = ? WHERE id = ?",
         &[P::I(fid), P::I(fid), P::S(sha.clone()), P::S(t.clone()), P::S(t.clone()), P::I(doc_id)]).await.map_err(server_err)?;
     svc.hist(doc_id, None, "complete", &format!("hoàn thành ký — tạo bản cuối kèm trang xác nhận (phiên bản {ver}, SHA-256 {sha})"), None).await.map_err(server_err)?;
-    svc.audit(u.id, "esign.complete", Some(doc_id), &format!("Hoàn thành ký điện tử {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
+    svc.audit(u.id, "esign.complete", Some(doc_id), &format!("Hoàn thành ký điện tử {}", s_of(&d, "code"))).await;
     let involved = svc.involved(doc_id).await.map_err(server_err)?;
     svc.notify_doc(&d, &involved, "esign.completed", "Đã hoàn thành ký", &format!("Mã hồ sơ {}. Bản cuối có trang xác nhận và mã QR xác minh.", s_of(&d, "code")), Some(u.id)).await;
     core.emit("esign.completed", &d, u.id, json!({"final_file_id": fid, "final_sha256": sha, "completed_at": t}));
@@ -675,7 +719,9 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Heade
         None => Value::Null,
     };
     let mine = signers.iter().find(|s| i_of(s, "user_id") == u.id).cloned();
-    let owner = i_of(&d, "created_by") == u.id || u.is_admin;
+    // Người trình ký tự quản hồ sơ (người theo dõi, nhắc ký, thay thế). Quản trị chỉ còn lối thoát: thu hồi, hoàn tất lại.
+    let creator = i_of(&d, "created_by") == u.id;
+    let owner = creator || u.is_admin;
     let all_done = !signers.is_empty() && signers.iter().all(|s| ["signed", "approved"].contains(&s_of(s, "status").as_str()));
     let status = s_of(&d, "status");
     let pending = status == "pending";
@@ -705,11 +751,11 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Heade
         "perm": {
             "sign": my_turn && !["approve", "number"].contains(&my_role.as_str()),
             "number": my_turn && my_role == "number",
-            "replace": owner && !replaced && ["pending", "rejected", "completed", "voided"].contains(&status.as_str()),
+            "replace": creator && !replaced && ["pending", "rejected", "completed", "voided"].contains(&status.as_str()),
             "approve": my_turn && my_role == "approve",
             "reject": my_turn,
-            "void": pending && owner, "remind": pending && owner,
-            "watchers": owner && ["pending", "completed"].contains(&status.as_str()), "finalize": pending && owner && all_done,
+            "void": pending && owner, "remind": pending && creator,
+            "watchers": creator && ["pending", "completed"].contains(&status.as_str()), "finalize": pending && owner && all_done,
         },
     });
     if let (Some(o), Value::Object(x)) = (out.as_object_mut(), extra) {
@@ -985,7 +1031,8 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
         0 => None,
         rid => {
             let old = load_doc(&svc, &u, rid).await?;
-            if i_of(&old, "created_by") != u.id && !u.is_admin {
+            // Thay thế là việc của người trình — quản trị không thay hồ sơ ký của người khác.
+            if i_of(&old, "created_by") != u.id {
                 return Err(fail(StatusCode::FORBIDDEN, "Chỉ người trình hồ sơ cũ được tạo hồ sơ thay thế"));
             }
             if i_of(&old, "replaced_by_id") > 0 {
@@ -1041,7 +1088,7 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     let d = svc.doc(doc_id).await.map_err(server_err)?.unwrap_or_default();
     notify_turn(&svc, &d, &first, u.id).await;
     svc.notify_doc(&d, &watchers, "esign.follow", "Bạn được thêm theo dõi trình ký", &format!("Mã hồ sơ {code}"), Some(u.id)).await;
-    svc.audit(u.id, "esign.create", Some(doc_id), &format!("Trình ký điện tử {code}: {title}")).await;
+    svc.audit(u.id, "esign.create", Some(doc_id), &format!("Trình ký điện tử {code}")).await;
     ok(json!({"id": doc_id, "code": code}))
 }
 
@@ -1175,7 +1222,7 @@ async fn sign_inner(svc: &EsignService, core: &Core, u: &User, id: i64, b: &Valu
     let (action, label) = if role == "initial" { ("initial", "ký nháy") } else { ("sign", "ký") };
     let extra = note.map(|n| format!(": {n}")).unwrap_or_default();
     svc.hist(id, Some(u.id), action, &format!("{label} (phiên bản {ver}, SHA-256 {}…){extra}", &sha[..16]), c.ip.as_deref()).await.map_err(server_err)?;
-    svc.audit(u.id, &format!("esign.{action}"), Some(id), &format!("{} điện tử {}: {}", if role == "initial" { "Ký nháy" } else { "Ký" }, s_of(&d, "code"), s_of(&d, "title"))).await;
+    svc.audit(u.id, &format!("esign.{action}"), Some(id), &format!("{} điện tử {}", if role == "initial" { "Ký nháy" } else { "Ký" }, s_of(&d, "code"))).await;
     let status = advance(svc, core, u, c, id).await?;
     Ok(json!({"ok": true, "version": ver, "sha256": sha, "status": status, "stamped": true, "warning": font_warning}))
 }
@@ -1209,7 +1256,7 @@ async fn do_approve(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: H
     qx(&svc.db, "UPDATE esign_docs SET updated_at = ? WHERE id = ?", &[P::S(t), P::I(id)]).await.map_err(server_err)?;
     let extra = note.map(|n| format!(": {n}")).unwrap_or_default();
     svc.hist(id, Some(u.id), "approve", &format!("xác nhận đã đọc (phiên bản {}){extra}", cur.map_or(1, |v| i_of(&v, "version"))), c.ip.as_deref()).await.map_err(server_err)?;
-    svc.audit(u.id, "esign.approve", Some(id), &format!("Xác nhận tài liệu {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
+    svc.audit(u.id, "esign.approve", Some(id), &format!("Xác nhận tài liệu {}", s_of(&d, "code"))).await;
     let status = advance(&svc, &core, &u, &c, id).await?;
     ok(json!({"ok": true, "status": status}))
 }
@@ -1237,7 +1284,7 @@ async fn do_reject(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: He
     qx(&svc.db, "UPDATE esign_signers SET status = 'skipped' WHERE doc_id = ? AND status IN ('waiting','pending')", &[P::I(id)]).await.map_err(server_err)?;
     qx(&svc.db, "UPDATE esign_docs SET status = 'rejected', rejected_at = ?, rejected_by = ?, reject_reason = ?, updated_at = ? WHERE id = ?", &[P::S(t.clone()), P::I(u.id), P::S(trunc(&reason, 2000)), P::S(t), P::I(id)]).await.map_err(server_err)?;
     svc.hist(id, Some(u.id), "reject", &format!("từ chối {}: {reason}", if s_of(&s, "role") == "approve" { "xác nhận" } else { "ký" }), client(&h).ip.as_deref()).await.map_err(server_err)?;
-    svc.audit(u.id, "esign.reject", Some(id), &format!("Từ chối ký {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
+    svc.audit(u.id, "esign.reject", Some(id), &format!("Từ chối ký {}", s_of(&d, "code"))).await;
     let involved = svc.involved(id).await.map_err(server_err)?;
     svc.notify_doc(&d, &involved, "esign.rejected", &format!("{} đã từ chối ký", svc.name_of(u.id).await), &reason, Some(u.id)).await;
     core.emit("esign.rejected", &d, u.id, json!({}));
@@ -1248,6 +1295,8 @@ async fn do_void(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Head
     guard_csrf(&h)?;
     let _guard = svc.write_lock.clone().lock_owned().await;
     let d = load_doc(&svc, &u, id).await?;
+    // Quản trị được thu hồi hồ sơ của người khác như LỐI THOÁT (có ghi nhật ký `esign.void` bên dưới); các thao tác
+    // quản lý khác (người theo dõi, nhắc ký, thay thế) chỉ người trình ký được làm.
     if i_of(&d, "created_by") != u.id && !u.is_admin {
         return Err(fail(StatusCode::FORBIDDEN, "Chỉ người trình ký được thu hồi hồ sơ"));
     }
@@ -1265,7 +1314,7 @@ async fn do_void(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Head
     qx(&svc.db, "UPDATE esign_signers SET status = 'skipped' WHERE doc_id = ? AND status IN ('waiting','pending')", &[P::I(id)]).await.map_err(server_err)?;
     qx(&svc.db, "UPDATE esign_docs SET status = 'voided', voided_at = ?, voided_by = ?, void_reason = ?, updated_at = ? WHERE id = ?", &[P::S(t.clone()), P::I(u.id), P::S(trunc(&reason, 2000)), P::S(t), P::I(id)]).await.map_err(server_err)?;
     svc.hist(id, Some(u.id), "void", &format!("thu hồi, vô hiệu hồ sơ ký: {reason}"), None).await.map_err(server_err)?;
-    svc.audit(u.id, "esign.void", Some(id), &format!("Thu hồi/vô hiệu hồ sơ ký {}: {}", s_of(&d, "code"), s_of(&d, "title"))).await;
+    svc.audit(u.id, "esign.void", Some(id), &format!("Thu hồi/vô hiệu hồ sơ ký {}", s_of(&d, "code"))).await;
     let involved = svc.involved(id).await.map_err(server_err)?;
     svc.notify_doc(&d, &involved, "esign.voided", &format!("{} đã thu hồi hồ sơ ký", svc.name_of(u.id).await), &reason, Some(u.id)).await;
     core.emit("esign.voided", &d, u.id, json!({}));
@@ -1275,7 +1324,7 @@ async fn remind(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
     need_use(&u)?;
     guard_csrf(&h)?;
     let d = load_doc(&svc, &u, id).await?;
-    if i_of(&d, "created_by") != u.id && !u.is_admin {
+    if i_of(&d, "created_by") != u.id {
         return Err(fail(StatusCode::FORBIDDEN, "Chỉ người trình ký được nhắc ký"));
     }
     if s_of(&d, "status") != "pending" {
@@ -1304,7 +1353,8 @@ async fn watchers_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     need_use(&u)?;
     guard_csrf(&h)?;
     let d = load_doc(&svc, &u, id).await?;
-    if i_of(&d, "created_by") != u.id && !u.is_admin {
+    // Quản trị không tự thêm mình (hay ai khác) làm người theo dõi hồ sơ của người khác — đó là đường đọc hồ sơ.
+    if i_of(&d, "created_by") != u.id {
         return Err(fail(StatusCode::FORBIDDEN, "Chỉ người trình ký được sửa người theo dõi"));
     }
     let mut list: Vec<i64> = b.get("watchers").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();

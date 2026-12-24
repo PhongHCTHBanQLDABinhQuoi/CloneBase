@@ -124,7 +124,9 @@ function buildPrintRoutes(r, ctx, svc) {
     const d = svc.getOut(toInt(req.params.id));
     if (!d || !svc.canViewOut(req.user, d)) throw notFound('Không tìm thấy văn bản đi');
     const dept = svc.dept(d.dept_id);
-    const inc = d.reply_to_incoming_id ? svc.getIn(d.reply_to_incoming_id) : null;
+    // Chỉ nêu văn bản đến được trả lời khi người in được xem nó (khớp Rust `docs/print.rs`).
+    const inc0 = d.reply_to_incoming_id ? svc.getIn(d.reply_to_incoming_id) : null;
+    const inc = inc0 && svc.canViewIn(req.user, inc0) ? inc0 : null;
     const fileNames = db.all(`SELECT original_name FROM files WHERE entity IN ('doc_outgoing','doc_outgoing_mat') AND entity_id = ? AND deleted_at IS NULL ORDER BY id`, d.id).map((f) => f.original_name);
     const signerTitle = (id) => { const u = db.get('SELECT title FROM users WHERE id = ?', id); return u && u.title ? u.title : ''; };
     const data = {

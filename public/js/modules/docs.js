@@ -657,7 +657,7 @@ async function outgoingDetail(el, ctx) {
         <div class="k">Số bản</div><div>${d.copies || '—'}</div>
         ${secretInfo(m, d)}
         ${d.reservation_id ? html`<div class="k">Số giữ trước</div><div class="small">Văn bản dùng số đã được văn thư duyệt cấp trước (<a href="#/docs/numbers?scope=all&id=${d.reservation_id}">yêu cầu giữ số</a>)</div>` : ''}
-        ${d.reply_to ? html`<div class="k">Trả lời văn bản đến</div><div>${d.reply_to.can_view ? html`<a href="#/docs/incoming/${d.reply_to.id}">Số đến ${d.reply_to.number}/${d.reply_to.year}</a>` : `Số đến ${d.reply_to.number}/${d.reply_to.year}`} – ${d.reply_to.symbol || ''} của ${d.reply_to.issuer}</div>` : ''}
+        ${d.reply_to ? html`<div class="k">Trả lời văn bản đến</div><div>${d.reply_to.can_view ? html`<a href="#/docs/incoming/${d.reply_to.id}">Số đến ${d.reply_to.number}/${d.reply_to.year}</a> – ${d.reply_to.symbol || ''} của ${d.reply_to.issuer}` : html`<span class="muted">Một văn bản đến (không có quyền xem)</span>`}</div>` : ''}
         ${d.issued_at ? html`<div class="k">Phát hành</div><div>${fmtDateTime(d.issued_at)} – ${d.issued_by_name || ''}</div>` : ''}
         ${d.note ? html`<div class="k">Ghi chú</div><div class="pre">${d.note}</div>` : ''}
       </div>

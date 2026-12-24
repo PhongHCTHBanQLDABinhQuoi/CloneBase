@@ -275,7 +275,14 @@ const outR2 = r.data.id;
 r = await staff.post(`/api/docs/outgoing/${outR2}/submit`);
 ok(r.status === 200, 'Trình văn bản');
 let st = (await staff.get(`/api/docs/outgoing/${outR2}`)).data.status;
-if (st === 'reviewing') { r = await head.post(`/api/docs/outgoing/${outR2}/review`, {}); ok(r.status === 200, 'Ký nháy'); }
+if (st === 'reviewing') {
+  // WAVE 8.7 (DOC-4): ký nháy là việc đích danh của người ký nháy — quản trị (*) không ký thay, không trả lại thay
+  r = await admin.post(`/api/docs/outgoing/${outR2}/review`, {});
+  ok(r.status === 403, 'Quản trị (*) KHÔNG ký nháy thay người ký nháy (403)', r.status);
+  r = await admin.get(`/api/docs/outgoing/${outR2}`);
+  ok(r.status === 200 && r.data.status === 'reviewing' && !r.data.perm.review, 'Quản trị vẫn đọc được văn bản thường nhưng không có quyền ký nháy', r.data.perm);
+  r = await head.post(`/api/docs/outgoing/${outR2}/review`, {}); ok(r.status === 200, 'Ký nháy');
+}
 r = await director.post(`/api/docs/outgoing/${outR2}/sign`, {});
 ok(r.status === 200, 'Giám đốc ký');
 up = await clerk.upload(await makePdf('Ban da ky'), 'ban-da-ky.pdf');
@@ -297,6 +304,19 @@ r = await clerk.post(`/api/docs/numbers/${res4}/reject`, {});
 ok(r.status === 400, 'Từ chối thiếu lý do → 400');
 r = await clerk.post(`/api/docs/numbers/${res4}/reject`, { reason: 'Không đủ căn cứ' });
 ok(r.status === 200, 'Văn thư từ chối yêu cầu');
+// WAVE 8.7 (DOC-5): phiếu giữ số của văn bản MẬT — quyền `*` không mở được; danh sách che trích yếu
+const resSec = (await staff.post('/api/docs/numbers', { kind: 'out', type_code: 'CV', dept_id: hcth, summary: 'Trích yếu kín của phiếu giữ số', secrecy: 'confidential' })).data.id;
+r = await admin.get(`/api/docs/numbers/${resSec}`);
+ok(r.status === 403, 'Quản trị (*) KHÔNG xem được phiếu giữ số của văn bản mật (403)', r.status);
+r = await admin.post(`/api/docs/numbers/${resSec}/approve`, {});
+ok(r.status === 403, 'Quản trị (*) KHÔNG duyệt được phiếu giữ số của văn bản mật (403)', r.status);
+r = await admin.get('/api/docs/numbers?kind=out');
+const rowSec = (r.data || []).find((x) => x.id === resSec);
+ok(r.status === 200 && rowSec && rowSec.summary === '(Văn bản mật)' && !rowSec.can_decide && !JSON.stringify(r.data).includes('Trích yếu kín'), 'Danh sách giữ số che trích yếu phiếu mật với quản trị', rowSec);
+r = await clerk.get(`/api/docs/numbers/${resSec}`);
+ok(r.status === 200 && r.data.summary === 'Trích yếu kín của phiếu giữ số' && r.data.can_decide, 'Văn thư có đúng quyền cấp số vẫn xem, duyệt được phiếu mật', r.data);
+r = await staff.post(`/api/docs/numbers/${resSec}/cancel`, {});
+ok(r.status === 200, 'Người yêu cầu hủy phiếu giữ số mật đang chờ');
 // Nội bộ
 const meta = (await clerk.get('/api/docs/meta')).data;
 const bookTB = meta.books.find((b) => b.code === 'TBNB');

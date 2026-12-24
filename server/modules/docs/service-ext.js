@@ -292,6 +292,13 @@ function extendService(ctx, svc) {
 
   // ================================================================== Giữ số – duyệt cấp số
   const canIssueKind = (user, kind) => (kind === 'out' ? rbac.can(user, P.outIssue) : rbac.can(user, P.intIssue));
+  /**
+   * Văn thư được XỬ LÝ một phiếu giữ số (xem đủ, duyệt, từ chối, hủy, dùng số). Phiếu của văn bản MẬT (độ mật khác
+   * `normal`) áp quy tắc văn bản mật: phải có ĐÚNG quyền cấp số của loại sổ đó — quyền `*` của quản trị KHÔNG thỏa.
+   */
+  const resIssuer = (user, r) => !!r && (svc.isSecret(r) ? svc.hasExactPerm(user, r.kind === 'out' ? P.outIssue : P.intIssue) : canIssueKind(user, r.kind));
+  /** Xem được phiếu giữ số: người yêu cầu, hoặc văn thư được xử lý phiếu đó. */
+  const canSeeRes = (user, r) => !!r && !!user && (r.requested_by === user.id || resIssuer(user, r));
   const getRes = (id) => (id ? db.get('SELECT * FROM doc_number_reservations WHERE id = ? AND deleted_at IS NULL', id) : null);
   function resSymbol(r, number) {
     if (r.kind === 'out') return svc.makeSymbol({ type_code: r.type_code, dept_id: r.dept_id, secrecy: r.secrecy }, number);
@@ -384,7 +391,8 @@ function extendService(ctx, svc) {
     }
     return getRes(r.id);
   }
-  const resLabel = (r) => `${r.kind === 'out' ? 'văn bản đi' : 'văn bản nội bộ'} ${(C.TYPE[r.type_code] || {}).name || ''}: ${r.summary}`.slice(0, 200);
+  /** Nhãn phiếu giữ số dùng trong thông báo, nhật ký — phiếu của văn bản mật KHÔNG kèm trích yếu. */
+  const resLabel = (r) => `${r.kind === 'out' ? 'văn bản đi' : 'văn bản nội bộ'} ${(C.TYPE[r.type_code] || {}).name || ''}${svc.isSecret(r) ? ' (văn bản mật)' : `: ${r.summary}`}`.slice(0, 200);
   const issuersOf = (kind) => (kind === 'out' ? svc.issuers() : svc.intIssuers());
   /**
    * Xin số theo sổ (dùng cho module khác: đề xuất, quy trình…).
@@ -438,7 +446,7 @@ function extendService(ctx, svc) {
   function cancelReservation(user, id, reason) {
     const r = getRes(Number(id));
     if (!r) throw notFound('Không tìm thấy yêu cầu giữ số');
-    if (r.requested_by !== user.id && !canIssueKind(user, r.kind)) throw forbidden('Chỉ người yêu cầu hoặc văn thư được hủy');
+    if (!canSeeRes(user, r)) throw forbidden('Chỉ người yêu cầu hoặc văn thư được hủy');
     if (!['pending', 'approved'].includes(r.status)) throw badRequest('Yêu cầu đã dùng số hoặc đã kết thúc');
     db.update('doc_number_reservations', r.id, { status: 'cancelled', decision_note: reason ? String(reason).slice(0, 1000) : r.decision_note, updated_at: now() });
     return getReservation(r.id);
@@ -525,7 +533,7 @@ function extendService(ctx, svc) {
     validityOf, validityWhere, docRef, relationsOf, canManageLinks, addRelation, removeRelation, applyPendingRelations, linkOptions,
     tags, tagsOf, setTags, tagWhere, customFields, normCustom, customOf, extraSearch, advFilters, tagNamesSql, decorateExt,
     getRes, suggestNumber, numberTaken, symbolReserved, normResInput, allocateReservation, reserveNumber, getReservation,
-    markReservationUsed, cancelReservation, pubRes, resLabel, canIssueKind, issuersOf, numberOutgoing, handover,
+    markReservationUsed, cancelReservation, pubRes, resLabel, canIssueKind, resIssuer, canSeeRes, issuersOf, numberOutgoing, handover,
   });
   return svc;
 }

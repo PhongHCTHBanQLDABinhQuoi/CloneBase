@@ -56,6 +56,29 @@ pub const PERM_INT_ISSUE: &str = "docs.internal.issue";
 pub const PERM_ARCHIVE: &str = "docs.archive.manage";
 pub const PERM_SECRET_ORIGINAL: &str = "docs.secret.original";
 
+/// Chuỗi trung tính trả thay cho trích yếu của văn bản mà người xem KHÔNG có quyền xem (Node: `C.NO_VIEW`).
+pub(crate) const NO_VIEW: &str = "(Không có quyền xem)";
+/// Lời lỗi khi xóa văn bản đang là nguồn của một hồ sơ ký điện tử chờ ký (Node: `C.SIGNING_LOCKED`).
+pub(crate) const SIGNING_LOCKED: &str = "Văn bản đang được trình ký — không xóa được";
+
+/// Có ĐÚNG chuỗi quyền — quyền `*` của quản trị KHÔNG thỏa. Dùng cho dữ liệu mật (Node: `svc.hasExactPerm`).
+pub(crate) fn has_exact_perm(u: &User, perm: &str) -> bool {
+    u.perms.iter().any(|p| p == perm)
+}
+/// Dòng thay cho nội dung văn bản đến MẬT ở nơi nằm ngoài Văn thư (mô tả công việc, thông báo): chỉ số đến —
+/// không cơ quan ban hành, ký hiệu, trích yếu hay nguyên văn ý kiến chỉ đạo (Node: `svc.secretNote`).
+pub(crate) fn secret_note(number: i64, year: i64) -> String {
+    format!("Văn bản đến số {number}/{year}: văn bản mật — xem trong Văn thư.")
+}
+/// Loại nguồn mà phân hệ Ký điện tử ghi vào `esign_docs.source_type` cho từng loại văn bản.
+pub(crate) fn sign_source_types(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "in" => &["doc_incoming"],
+        "out" => &["doc_outgoing", "doc_outgoing_signed"],
+        _ => &[],
+    }
+}
+
 pub(crate) const URGENCY: &[&str] = &["normal", "urgent", "very_urgent", "flash"];
 pub(crate) const SECRECY: &[&str] = &["normal", "confidential", "secret", "top_secret"];
 pub(crate) const CHANNEL: &[&str] = &["qlvb", "email", "post", "direct"];
@@ -508,6 +531,24 @@ impl DocsService {
         db::id_of(d, "drafter_id") == Some(u.id) || db::id_of(d, "created_by") == Some(u.id)
     }
 
+    // ── Khóa trình ký ────────────────────────────────────────────────────────────────────
+    /// Văn bản (`kind` = "in" | "out") đang là NGUỒN của một hồ sơ ký điện tử chờ ký (`esign_docs.status =
+    /// 'pending'`) → không xóa được, tránh hồ sơ ký mồ côi. Bảng `esign_docs` thuộc phân hệ Ký điện tử: chưa có
+    /// bảng thì chưa có hồ sơ ký nào. Khớp `svc.signingPending` của Node.
+    pub(crate) async fn signing_pending(&self, kind: &str, id: i64) -> Result<bool, sqlx::Error> {
+        let types = sign_source_types(kind);
+        if types.is_empty() || self.num("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'esign_docs'", &[]).await? == 0 {
+            return Ok(false);
+        }
+        let mut ps: Vec<P> = types.iter().map(|t| P::from(*t)).collect();
+        ps.push(P::I(id));
+        let sql = format!(
+            "SELECT COUNT(*) FROM esign_docs WHERE source_type IN ({}) AND source_id = ? AND status = 'pending' AND deleted_at IS NULL",
+            marks(types.len())
+        );
+        Ok(self.num(&sql, &ps).await? > 0)
+    }
+
     // ── Lịch sử & nhật ký ────────────────────────────────────────────────────────────────
     pub(crate) async fn hist(&self, kind: &str, doc_id: i64, user_id: i64, action: &str, msg: &str) {
         let Ok(mut c) = self.pg.acquire().await else { return };
@@ -545,6 +586,25 @@ impl DocsService {
         )
         .await
         .unwrap_or(0)
+    }
+    /// Gắn các tệp người gọi vừa tải lên (qua `file_ids`) vào văn bản — khớp `files.attach` của Node: chỉ tệp do
+    /// CHÍNH người gọi tải, chưa thuộc thực thể nào, chưa xóa. Trước WAVE 8.7 đợt 2 bản Rust bỏ qua `file_ids`
+    /// nên bản quét của văn bản MẬT nằm lại ở dạng "tệp chưa gắn" (người tải và quản trị mở được bản gốc qua
+    /// `/api/files`). Gọi xong phải `sync_secure_files` để tệp văn bản mật sang thực thể `*_mat`.
+    pub(crate) async fn attach_files(&self, uid: i64, b: &Value, entity: &str, id: i64) -> i64 {
+        let mut n = 0;
+        for fid in ids(b, "file_ids") {
+            let done = self
+                .all(
+                    "UPDATE files SET entity = ?, entity_id = ? WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL RETURNING id",
+                    &p![entity, id, fid, uid],
+                )
+                .await;
+            if matches!(done, Ok(ref rows) if !rows.is_empty()) {
+                n += 1;
+            }
+        }
+        n
     }
     /// Chuyển tệp giữa thực thể thường và `*_mat` theo độ mật hiện tại. Thực thể `*_mat` KHÔNG đăng ký
     /// vào registry nên API tệp chung không tải được bản gốc (kể cả quản trị).

@@ -125,11 +125,12 @@ function buildIncomingRoutes(r, ctx, svc) {
     res.json(out);
   });
 
-  /** Gợi ý cơ quan ban hành từ dữ liệu đã vào sổ. */
+  /** Gợi ý cơ quan ban hành — CHỈ từ văn bản đến người dùng được xem (không lộ cơ quan của văn bản mật/không liên quan). */
   r.get('/incoming/issuers', (req, res) => {
     const q = String(req.query.q || '').trim();
-    const rows = db.all(`SELECT issuer, COUNT(*) AS n, MAX(id) AS last FROM doc_incoming WHERE deleted_at IS NULL
-                         GROUP BY issuer ORDER BY n DESC, last DESC LIMIT 300`);
+    const vis = svc.inVisibleWhere(req.user, 'i');
+    const rows = db.all(`SELECT i.issuer AS issuer, COUNT(*) AS n, MAX(i.id) AS last FROM doc_incoming i WHERE i.deleted_at IS NULL AND ${vis.where}
+                         GROUP BY i.issuer ORDER BY n DESC, last DESC LIMIT 300`, ...vis.params);
     const nq = unaccent(q);
     res.json(rows.filter((x) => !nq || unaccent(x.issuer).includes(nq)).slice(0, 50).map((x) => x.issuer));
   });
@@ -205,7 +206,9 @@ function buildIncomingRoutes(r, ctx, svc) {
     full.assignees = svc.assigneeRows(d.id);
     full.viewers = db.all('SELECT user_id FROM doc_incoming_viewers WHERE doc_id = ?', d.id).map((x) => x.user_id);
     full.tasks = svc.linkedTasks(d.id);
-    full.reply_outgoing = d.reply_outgoing_id ? db.get('SELECT id, symbol, summary, issued_date, status FROM doc_outgoing WHERE id = ? AND deleted_at IS NULL', d.reply_outgoing_id) : null;
+    // Văn bản đi trả lời: người không được xem văn bản đi đó chỉ biết "đã có văn bản trả lời" — không ký hiệu, trích yếu.
+    const ro = d.reply_outgoing_id ? db.get('SELECT id, symbol, summary, issued_date, status FROM doc_outgoing WHERE id = ? AND deleted_at IS NULL', d.reply_outgoing_id) : null;
+    full.reply_outgoing = ro && !svc.canViewOut(me, ro) ? { id: ro.id, can_view: false } : ro || null;
     full.replies = db.all(`SELECT id, symbol, summary, status, issued_date FROM doc_outgoing WHERE reply_to_incoming_id = ? AND deleted_at IS NULL ORDER BY id`, d.id)
       .filter((o) => svc.canViewOut(me, o));
     full.history = svc.history('in', d.id);
@@ -277,6 +280,7 @@ function buildIncomingRoutes(r, ctx, svc) {
     const d = loadIn(req);
     if (!svc.canManageIn(req.user)) throw forbidden();
     if (d.status !== 'registered') throw badRequest('Chỉ xóa được văn bản vừa vào sổ, chưa trình/chuyển');
+    if (svc.signingPending('in', d.id)) throw badRequest(C.SIGNING_LOCKED);
     const { reason } = validate(req.body, { reason: { type: 'string', required: true, max: 1000, label: 'Lý do xóa' } });
     db.update('doc_incoming', d.id, { deleted_at: T() });
     svc.hist('in', d.id, req.user.id, 'delete', `xóa khỏi sổ: ${reason}`);
@@ -363,10 +367,12 @@ function buildIncomingRoutes(r, ctx, svc) {
       if (b.mode === 'assign' && ctx.tasksService) {
         const fresh = svc.getIn(d.id);
         const secret = svc.isSecret(fresh);
-        const lines = [
+        // Văn bản mật: công việc hiển thị theo quy tắc của module Công việc (quản trị đọc được) → mô tả CHỈ ghi số đến,
+        // không cơ quan ban hành, ký hiệu, trích yếu hay nguyên văn ý kiến chỉ đạo.
+        const lines = secret ? [svc.secretNote(fresh), `Xem văn bản: /#/docs/incoming/${fresh.id}`] : [
           `${svc.inLabel(fresh)} (ngày đến ${fmtD(fresh.received_date)})`,
           `Số, ký hiệu: ${fresh.symbol || '—'}${fresh.doc_date ? ` ngày ${fmtD(fresh.doc_date)}` : ''} của ${fresh.issuer}`,
-          secret ? 'Văn bản mật — xem nội dung tại sổ văn bản đến.' : `Trích yếu: ${fresh.summary}`,
+          `Trích yếu: ${fresh.summary}`,
           `Ý kiến chỉ đạo của ${me.full_name}: ${b.direction}`,
           `Xem văn bản: /#/docs/incoming/${fresh.id}`,
         ];
@@ -386,12 +392,14 @@ function buildIncomingRoutes(r, ctx, svc) {
       svc.hist('in', d.id, me.id, 'direct', `cho ý kiến chỉ đạo: “${b.direction}” — ${who}${taskId ? ` (tạo công việc #${taskId})` : ''}`);
     });
     const fresh = svc.getIn(d.id);
+    // Văn bản mật: thông báo KHÔNG kèm nguyên văn ý kiến chỉ đạo (người nhận mở văn bản trong Văn thư nếu có quyền).
+    const body = svc.isSecret(fresh) ? svc.secretNote(fresh) : b.direction;
     if (b.mode === 'assign' && !ctx.tasksService) {
-      notifyIn(fresh, [mainUser], 'Bạn được giao chủ trì xử lý', b.direction, me.id);
-      notifyIn(fresh, collabs.map(([u]) => u), 'Bạn được giao phối hợp xử lý', b.direction, me.id);
+      notifyIn(fresh, [mainUser], 'Bạn được giao chủ trì xử lý', body, me.id);
+      notifyIn(fresh, collabs.map(([u]) => u), 'Bạn được giao phối hợp xử lý', body, me.id);
     }
-    notifyIn(fresh, [...infoUsers, ...usersOfDepts(infoDepts)], 'Chuyển để biết', b.direction, me.id);
-    notifyIn(fresh, [...svc.clerks(), fresh.created_by], 'Đã có ý kiến chỉ đạo', b.direction, me.id);
+    notifyIn(fresh, [...infoUsers, ...usersOfDepts(infoDepts)], 'Chuyển để biết', body, me.id);
+    notifyIn(fresh, [...svc.clerks(), fresh.created_by], 'Đã có ý kiến chỉ đạo', body, me.id);
     audit.log(req, 'doc_incoming.direct', 'doc_incoming', d.id, `Chỉ đạo văn bản đến số ${d.number}/${d.year}`, { mode: b.mode, mainUser, mainDept, taskId });
     res.json({ ok: true, task_id: taskId });
   }));
@@ -436,7 +444,7 @@ function buildIncomingRoutes(r, ctx, svc) {
           if (parent && parent.assignee_id === me.id && b.assignee_id !== me.id) {
             subTaskId = ctx.tasksService.create(me, {
               parent_id: parent.id, title: `${svc.isSecret(d) ? `Giải quyết ${svc.inLabel(d).toLowerCase()}` : `Giải quyết VB đến số ${d.number}/${d.year}: ${d.summary}`}`.slice(0, 480),
-              description: `Ý kiến của lãnh đạo phòng: ${b.text}\nXem văn bản: /#/docs/incoming/${d.id}`,
+              description: `${svc.isSecret(d) ? svc.secretNote(d) : `Ý kiến của lãnh đạo phòng: ${b.text}`}\nXem văn bản: /#/docs/incoming/${d.id}`,
               assignee_id: b.assignee_id, due_date: b.due_date || d.due_date, source_type: 'doc_incoming', source_id: d.id,
               priority: C.URGENCY_PRIORITY[d.urgency] || 'normal',
             });

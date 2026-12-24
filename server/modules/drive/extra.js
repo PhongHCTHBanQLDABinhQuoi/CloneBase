@@ -220,7 +220,7 @@ function makeExtra(ctx, svc, { PERM, L }) {
       const it = svc.getItem(type, id);
       if (!it) throw notFound(`Không tìm thấy ${type === 'folder' ? 'thư mục' : 'tệp'}`);
       const a = svc.access(user, type, it, sm);
-      if (a.level < L.VIEW) throw forbidden(`Bạn không có quyền xem "${it.name}"`);
+      if (a.level < L.VIEW) throw forbidden('Bạn không có quyền với mục đã chọn'); // không kèm tên mục
       if (a.trashed) throw badRequest(`"${it.name}" đang ở thùng rác`);
       if (type === 'folder') {
         if (c.folder_id && svc.descendantFolderIds(it.id).includes(c.folder_id)) throw badRequest(`Không thể sao chép thư mục "${it.name}" vào chính nó hoặc thư mục con của nó`);

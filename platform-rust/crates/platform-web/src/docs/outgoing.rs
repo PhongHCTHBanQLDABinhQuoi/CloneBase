@@ -263,6 +263,15 @@ pub(super) async fn check_reply(svc: &DocsService, u: &User, id: Option<i64>) ->
         _ => Ok(()),
     }
 }
+/// `reply_to` của chi tiết văn bản đi (hàm thuần). Người KHÔNG được xem văn bản đến đó chỉ biết "có trả lời một
+/// văn bản đến": không số đến, ký hiệu, cơ quan ban hành, trích yếu. Khớp `routes-outgoing.js`.
+fn reply_to_json(x: &Value, can_view: bool) -> Value {
+    if !can_view {
+        return json!({ "id": x["id"], "can_view": false });
+    }
+    json!({ "id": x["id"], "number": x["number"], "year": x["year"], "symbol": x["symbol"], "issuer": x["issuer"],
+            "summary": if is_secret(x) { Value::Null } else { x["summary"].clone() }, "can_view": true })
+}
 fn copies(b: &Value) -> Option<i64> {
     b.get("copies").and_then(Value::as_i64).filter(|x| (1..=100_000).contains(x))
 }
@@ -332,6 +341,9 @@ pub(super) async fn create(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     let tail = if reserved_symbol.is_empty() { String::new() } else { format!(" từ số đã giữ {reserved_symbol}") };
     hist_on(&mut tx, "out", id, u.id, "create", &format!("tạo dự thảo{tail}")).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
+    // Gắn tệp dự thảo đã tải lên; văn bản mật thì chuyển ngay sang thực thể `*_mat` (khớp Node).
+    svc.attach_files(u.id, &b, "doc_outgoing", id).await;
+    svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &secrecy).await;
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_outgoing.create", "doc_outgoing", id, "Tạo dự thảo văn bản đi").await;
     reply(json!({ "id": id, "status": "draft" }))
@@ -347,10 +359,7 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
     full["internal_dept_ids"] = json!(rd);
     if let Some(i) = db::id_of(&d, "reply_to_incoming_id") {
         if let Some(x) = svc.get_in(i).await.map_err(ise)? {
-            let can = svc.can_view_in(&u, i).await;
-            let secret = !matches!(db::s(&x, "secrecy").as_str(), "" | "normal");
-            full["reply_to"] = json!({ "id": i, "number": x["number"], "year": x["year"], "symbol": x["symbol"], "issuer": x["issuer"],
-                                       "summary": if can && !secret { x["summary"].clone() } else { Value::Null }, "can_view": can });
+            full["reply_to"] = reply_to_json(&x, svc.can_view_in(&u, i).await);
         }
     }
     full["signed_count"] = json!(svc.count_files("doc_outgoing_signed", id).await);
@@ -372,9 +381,9 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
         "remove": edit_draft && (!has_no || (db::id_of(&d, "reservation_id").is_some() && !dated)),
         "submit": edit_draft,
         "withdraw": drafter && matches!(status.as_str(), "reviewing" | "signing"),
-        "review": status == "reviewing" && (is_reviewer || u.is_admin),
+        "review": status == "reviewing" && is_reviewer,
         "sign": status == "signing" && is_signer,
-        "return_back": (status == "reviewing" && (is_reviewer || u.is_admin)) || (status == "signing" && is_signer) || (status == "signed" && issue),
+        "return_back": (status == "reviewing" && is_reviewer) || (status == "signing" && is_signer) || (status == "signed" && issue),
         "number": status == "signed" && issue && (!has_no || !dated),
         "issue": status == "signed" && issue,
         "upload_draft": edit_draft || is_reviewer || is_signer,
@@ -479,6 +488,9 @@ pub(super) async fn remove(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     if !DocsService::is_drafter(&u, &d) || !editable(&d) || (db::id_of(&d, "number").is_some() && res_id.is_none()) {
         return Err(deny("Chỉ người soạn được xóa dự thảo chưa cấp số"));
     }
+    if svc.signing_pending("out", id).await.map_err(ise)? {
+        return Err(bad(SIGNING_LOCKED));
+    }
     let mut set: Vec<(&str, P)> = vec![("deleted_at", now_str().into())];
     if res_id.is_some() {
         set.extend([("number", P::N), ("symbol", P::N), ("series", P::N)]);
@@ -564,7 +576,8 @@ pub(super) async fn review(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     if db::s(&d, "status") != "reviewing" {
         return Err(bad("Văn bản không ở bước ký nháy"));
     }
-    if db::id_of(&d, "reviewer_id") != Some(u.id) && !u.is_admin {
+    // Ký nháy là thao tác đích danh của người được giao — quản trị (`*`) không ký thay.
+    if db::id_of(&d, "reviewer_id") != Some(u.id) {
         return Err(deny("Bạn không phải người ký nháy văn bản này"));
     }
     let note = text(&b, "note", 2000);
@@ -593,6 +606,10 @@ pub(super) async fn sign(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
     let msg = format!("ký duyệt{by}{}", note.clone().map(|n| format!(": {n}")).unwrap_or_default());
     let set = vec![("status", "signed".into()), ("signed_at", now_str().into()), ("sign_note", note.into())];
     transition(&svc, &u, &d, set, "sign", &msg).await?;
+    // Bản đã ký người ký tải kèm (khớp Node: gắn vào `doc_outgoing_signed`, văn bản mật sang `*_mat`).
+    if svc.attach_files(u.id, &b, "doc_outgoing_signed", id).await > 0 {
+        svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
+    }
     reply(json!({ "ok": true }))
 }
 
@@ -601,7 +618,7 @@ pub(super) async fn give_back(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderM
     let d = svc.load_out(&u, id).await?;
     let status = db::s(&d, "status");
     let step = match status.as_str() {
-        "reviewing" if db::id_of(&d, "reviewer_id") == Some(u.id) || u.is_admin => "ký nháy",
+        "reviewing" if db::id_of(&d, "reviewer_id") == Some(u.id) => "ký nháy",
         "signing" if db::id_of(&d, "signer_id") == Some(u.id) => "ký",
         "signed" if u.can(PERM_OUT_ISSUE) => "cấp số, phát hành",
         _ => return Err(deny("Bạn không thể trả lại văn bản ở bước này")),
@@ -716,6 +733,10 @@ pub(super) async fn issue(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h:
         hist_on(&mut tx, "in", i, u.id, "reply", &format!("phát hành văn bản trả lời số {symbol}")).await.map_err(ise)?;
     }
     tx.commit().await.map_err(ise)?;
+    // Bản phát hành văn thư tải kèm (khớp Node).
+    if svc.attach_files(u.id, &b, "doc_outgoing_signed", id).await > 0 {
+        svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
+    }
     refresh_search(&svc, id).await;
     super::ext::apply_pending(&svc, &u, "out", id).await;
     svc.audit(u.id, "doc_outgoing.issue", "doc_outgoing", id, &format!("Phát hành văn bản đi {symbol}")).await;
@@ -855,4 +876,21 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
 pub(super) mod t {
     #![allow(unused_imports)]
     pub(in crate::docs) use super::{list, counts, options, preview_symbol, create, detail, update_doc, remove, submit, withdraw, review, sign, give_back, number, issue, versions, amend};
+}
+
+#[cfg(test)]
+mod unit {
+    use super::*;
+
+    #[test]
+    fn reply_to_chi_con_id_khi_khong_duoc_xem() {
+        let x: Value = serde_json::from_str(r#"{"id":5,"number":12,"year":2026,"symbol":"9/CV-X","issuer":"Sở X","summary":"Nội dung","secrecy":"normal"}"#).unwrap();
+        assert_eq!(reply_to_json(&x, false), json!({ "id": 5, "can_view": false }));
+        let full = reply_to_json(&x, true);
+        assert_eq!((full["number"].as_i64(), full["issuer"].as_str(), full["summary"].as_str(), full["can_view"].as_bool()), (Some(12), Some("Sở X"), Some("Nội dung"), Some(true)));
+        // Văn bản mật: người được xem vẫn không nhận trích yếu ở đây.
+        let mut s = x.clone();
+        s["secrecy"] = json!("secret");
+        assert!(reply_to_json(&s, true)["summary"].is_null());
+    }
 }

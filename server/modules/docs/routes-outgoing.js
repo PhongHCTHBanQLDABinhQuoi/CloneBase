@@ -96,12 +96,24 @@ function buildOutgoingRoutes(r, ctx, svc) {
     svc.advFilters('out', 'o', q, where, params);
     return { where: where.join(' AND '), params };
   }
-  const LIST_SQL = (where) => `SELECT o.*, dr.full_name AS drafter_name, rv.full_name AS reviewer_name, sg.full_name AS signer_name, ${svc.tagNamesSql('out', 'o')},
+  /**
+   * Câu truy vấn danh sách/chi tiết. `reply_to_label` (số đến của văn bản được trả lời) CHỈ có khi người xem được xem
+   * văn bản đến đó; không thì là chuỗi trung tính — không lộ số đến của văn bản người xem không có quyền.
+   * `params` (tham số của mệnh đề nhìn thấy văn bản đến) phải đứng TRƯỚC tham số của `where`.
+   */
+  const LIST_SQL = (user, where) => {
+    const vi = svc.inVisibleWhere(user, 'i');
+    return {
+      sql: `SELECT o.*, dr.full_name AS drafter_name, rv.full_name AS reviewer_name, sg.full_name AS signer_name, ${svc.tagNamesSql('out', 'o')},
       dp.name AS dept_name, dp.code AS dept_code, ib.full_name AS issued_by_name,
-      (SELECT i.number || '/' || i.year FROM doc_incoming i WHERE i.id = o.reply_to_incoming_id) AS reply_to_label
+      CASE WHEN o.reply_to_incoming_id IS NULL THEN NULL ELSE COALESCE((SELECT i.number || '/' || i.year FROM doc_incoming i
+        WHERE i.id = o.reply_to_incoming_id AND i.deleted_at IS NULL AND ${vi.where}), '${C.NO_VIEW}') END AS reply_to_label
     FROM doc_outgoing o LEFT JOIN users dr ON dr.id = o.drafter_id LEFT JOIN users rv ON rv.id = o.reviewer_id
     LEFT JOIN users sg ON sg.id = o.signer_id LEFT JOIN departments dp ON dp.id = o.dept_id LEFT JOIN users ib ON ib.id = o.issued_by
-    WHERE ${where}`;
+    WHERE ${where}`,
+      params: vi.params,
+    };
+  };
   const decorate = (d) => {
     const t = C.TYPE[d.type_code] || {};
     d.type_name = t.name || ''; d.type_abbr = t.abbr || '';
@@ -113,8 +125,9 @@ function buildOutgoingRoutes(r, ctx, svc) {
   r.get('/outgoing', (req, res) => {
     const { where, params } = listQuery(req.user, req.query);
     const limit = Math.min(5000, toInt(req.query.limit) || 1000);
-    const rows = db.all(`${LIST_SQL(where)} ORDER BY CASE o.status WHEN 'issued' THEN 1 ELSE 0 END, COALESCE(o.issued_date, '9999') DESC,
-                         o.year DESC, o.number DESC, o.id DESC LIMIT ${limit}`, ...params).map(decorate);
+    const L = LIST_SQL(req.user, where);
+    const rows = db.all(`${L.sql} ORDER BY CASE o.status WHEN 'issued' THEN 1 ELSE 0 END, COALESCE(o.issued_date, '9999') DESC,
+                         o.year DESC, o.number DESC, o.id DESC LIMIT ${limit}`, ...L.params, ...params).map(decorate);
     if (['csv', 'xlsx'].includes(req.query.format)) {
       return sendCsv(res, `van-ban-di-${req.query.year || 'tat-ca'}.csv`, [
         { label: 'Số, ký hiệu', key: 'symbol' }, { label: 'Ngày ban hành', value: (d) => fmtD(d.issued_date) },
@@ -200,15 +213,17 @@ function buildOutgoingRoutes(r, ctx, svc) {
   r.get('/outgoing/:id', (req, res) => {
     const d = loadOut(req);
     const me = req.user;
-    const full = decorate(db.get(LIST_SQL('o.id = ?'), d.id));
+    const L = LIST_SQL(me, 'o.id = ?');
+    const full = decorate(db.get(L.sql, ...L.params, d.id));
     const rec = db.all('SELECT user_id, dept_id FROM doc_outgoing_recipients WHERE doc_id = ?', d.id);
     full.internal_user_ids = rec.filter((x) => x.user_id).map((x) => x.user_id);
     full.internal_dept_ids = rec.filter((x) => x.dept_id).map((x) => x.dept_id);
     full.reply_to = d.reply_to_incoming_id ? (() => {
       const i = svc.getIn(d.reply_to_incoming_id);
       if (!i) return null;
-      const can = svc.canViewIn(me, i);
-      return { id: i.id, number: i.number, year: i.year, symbol: i.symbol, issuer: i.issuer, summary: can && !svc.isSecret(i) ? i.summary : null, can_view: can };
+      // Không được xem văn bản đến đó → chỉ biết "có trả lời một văn bản đến", không số/ký hiệu/cơ quan ban hành.
+      if (!svc.canViewIn(me, i)) return { id: i.id, can_view: false };
+      return { id: i.id, number: i.number, year: i.year, symbol: i.symbol, issuer: i.issuer, summary: svc.isSecret(i) ? null : i.summary, can_view: true };
     })() : null;
     full.signed_count = signedCount(d.id);
     full.draft_count = svc.countFiles('doc_outgoing', d.id);
@@ -228,9 +243,9 @@ function buildOutgoingRoutes(r, ctx, svc) {
       remove: drafter && ['draft', 'returned'].includes(d.status) && (!d.number || (!!d.reservation_id && !d.issued_date)),
       submit: drafter && ['draft', 'returned'].includes(d.status),
       withdraw: drafter && ['reviewing', 'signing'].includes(d.status),
-      review: d.status === 'reviewing' && (d.reviewer_id === me.id || rbac.isAdmin(me)),
+      review: d.status === 'reviewing' && d.reviewer_id === me.id,
       sign: d.status === 'signing' && d.signer_id === me.id,
-      returnBack: (d.status === 'reviewing' && (d.reviewer_id === me.id || rbac.isAdmin(me))) || (d.status === 'signing' && d.signer_id === me.id) || (d.status === 'signed' && issue),
+      returnBack: (d.status === 'reviewing' && d.reviewer_id === me.id) || (d.status === 'signing' && d.signer_id === me.id) || (d.status === 'signed' && issue),
       number: d.status === 'signed' && issue && (!d.number || !d.issued_date),
       issue: d.status === 'signed' && issue,
       uploadDraft: (drafter && ['draft', 'returned'].includes(d.status)) || d.reviewer_id === me.id || d.signer_id === me.id,
@@ -287,6 +302,7 @@ function buildOutgoingRoutes(r, ctx, svc) {
     const d = loadOut(req);
     const fromRes = !!d.reservation_id && !d.issued_date;
     if (!svc.isDrafter(req.user, d) || !['draft', 'returned'].includes(d.status) || (d.number && !fromRes)) throw forbidden('Chỉ người soạn được xóa dự thảo chưa cấp số');
+    if (svc.signingPending('out', d.id)) throw badRequest(C.SIGNING_LOCKED);
     db.tx(() => {
       if (fromRes) {
         // Trả số đã giữ về trạng thái "đã cấp, chưa dùng" để dùng cho văn bản khác
@@ -337,7 +353,8 @@ function buildOutgoingRoutes(r, ctx, svc) {
   r.post('/outgoing/:id/review', ah(async (req, res) => {
     const d = loadOut(req);
     if (d.status !== 'reviewing') throw badRequest('Văn bản không ở bước ký nháy');
-    if (d.reviewer_id !== req.user.id && !rbac.isAdmin(req.user)) throw forbidden('Bạn không phải người ký nháy văn bản này');
+    // Ký nháy là thao tác đích danh của người được giao — quản trị (`*`) không ký thay.
+    if (d.reviewer_id !== req.user.id) throw forbidden('Bạn không phải người ký nháy văn bản này');
     const { note } = validate(req.body, { note: { type: 'string', max: 2000 } });
     db.tx(() => {
       db.update('doc_outgoing', d.id, { status: 'signing', reviewed_at: T(), review_note: note || null, updated_at: T() });
@@ -371,7 +388,7 @@ function buildOutgoingRoutes(r, ctx, svc) {
   r.post('/outgoing/:id/return', ah(async (req, res) => {
     const d = loadOut(req);
     const me = req.user;
-    const ok = (d.status === 'reviewing' && (d.reviewer_id === me.id || rbac.isAdmin(me))) || (d.status === 'signing' && d.signer_id === me.id) || (d.status === 'signed' && canIssue(me));
+    const ok = (d.status === 'reviewing' && d.reviewer_id === me.id) || (d.status === 'signing' && d.signer_id === me.id) || (d.status === 'signed' && canIssue(me));
     if (!ok) throw forbidden('Bạn không thể trả lại văn bản ở bước này');
     const { reason } = validate(req.body, { reason: { type: 'string', required: true, max: 3000, label: 'Lý do trả lại' } });
     const stepName = { reviewing: 'ký nháy', signing: 'ký', signed: 'cấp số, phát hành' }[d.status];

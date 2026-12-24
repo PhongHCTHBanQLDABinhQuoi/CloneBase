@@ -36,7 +36,8 @@ function targetInfo(ctx, user, type, id) {
   const can = entities.canView(user, type, id);
   const def = entities.get(type);
   const link = def && def.link ? def.link(id) : null;
-  if (!can) return { id, type, type_label: LINK_TYPES[type], hidden: true, code: row.code || null, title: `${LINK_TYPES[type]} (không có quyền xem)` };
+  // Không xem được mục liên kết → chỉ id + cờ; KHÔNG trả mã, số, tiêu đề, trạng thái thật (code giữ khóa = null cho giao diện).
+  if (!can) return { id, type, type_label: LINK_TYPES[type], hidden: true, can_view: false, code: null, title: `${LINK_TYPES[type]} (không có quyền xem)` };
   return {
     id, type, type_label: LINK_TYPES[type], code: row.code || null, number: row.counter_label || row.counter_no || null, title: row.title, status: row.status, link,
   };
@@ -94,7 +95,7 @@ function linksForTarget(ctx, svc, user, type, id) {
     return {
       link_id: l.id, note: l.note, created_at: l.created_at,
       request: can ? { id: r.id, code: r.code, counter_label: r.counter_label, title: r.title, status: r.status, status_label: STATUS[r.status], type_name: r.type_name }
-        : { id: r.id, code: r.code, hidden: true, title: 'Đề xuất (không có quyền xem)' },
+        : { id: r.id, code: null, hidden: true, title: 'Đề xuất (không có quyền xem)' },
     };
   }).filter(Boolean);
 }

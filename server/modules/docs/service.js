@@ -147,6 +147,8 @@ function makeService(ctx) {
   const inLabel = (d) => `Văn bản đến số ${d.number}/${d.year}`;
   const isSecret = (d) => d && d.secrecy && d.secrecy !== 'normal';
   const inTitle = (d) => (isSecret(d) ? `${inLabel(d)} (văn bản mật)` : `${inLabel(d)}: ${d.summary}`);
+  /** Dòng thay cho nội dung văn bản đến MẬT ở nơi nằm ngoài Văn thư (mô tả công việc, thông báo): chỉ số đến. */
+  const secretNote = (d) => `${inLabel(d)}: văn bản mật — xem trong Văn thư.`;
 
   // ------------------------------------------------------------------ Quyền xem văn bản đi
   function outVisibleWhere(user, a = 'o') {
@@ -351,6 +353,24 @@ function makeService(ctx) {
       unaccent([f.code, f.title, f.year, dp ? dp.name : '', f.storage, f.shelf, f.box, f.note].filter(Boolean).join(' | ')), id);
   }
 
+  // ================================================================== KHÓA TRÌNH KÝ (hồ sơ ký điện tử đang chờ ký)
+  /** Loại nguồn mà module Ký điện tử ghi vào esign_docs.source_type cho từng loại văn bản. */
+  const SIGN_SOURCE = { in: ['doc_incoming'], out: ['doc_outgoing', 'doc_outgoing_signed'] };
+  const hasEsign = () => hasTable('esign_docs');
+  /** Văn bản đang là NGUỒN của một hồ sơ ký điện tử chờ ký → không xóa được (tránh hồ sơ ký mồ côi). */
+  function signingPending(kind, id) {
+    const types = SIGN_SOURCE[kind];
+    if (!types || !id || !hasEsign()) return false;
+    return !!db.get(`SELECT 1 FROM esign_docs WHERE source_type IN (${types.map(() => '?').join(',')}) AND source_id = ?
+                     AND status = 'pending' AND deleted_at IS NULL`, ...types, id);
+  }
+  /** Tệp đang là tệp nguồn của một hồ sơ ký chờ ký → khóa xóa với MỌI người, kể cả quản trị (core/files.js: isFileLocked). */
+  const fileSigningLocked = (f) => !!f && hasEsign()
+    && !!db.get(`SELECT 1 FROM esign_docs WHERE source_file_id = ? AND status = 'pending' AND deleted_at IS NULL`, f.id);
+
+  /** Có ĐÚNG chuỗi quyền (quyền `*` của quản trị KHÔNG thỏa) — dùng cho dữ liệu mật. */
+  const hasExactPerm = (user, perm) => !!(user && user.perms && typeof user.perms.has === 'function' && user.perms.has(perm));
+
   /** Công việc liên kết với văn bản đến (kể cả việc con do trưởng phòng giao). */
   function linkedTasks(docId) {
     if (!hasTasks()) return [];
@@ -365,7 +385,7 @@ function makeService(ctx) {
   self = {
     cfg, hasTasks, getIn, getOut, nameOf, dept, deptCode, deptHead, deptMembers, usersWithExactPerm, clerks, issuers, leaders, tlSigners,
     hist, history, refreshSearchIn, refreshSearchOut, inVisibleWhere, canViewIn, canManageIn, canDirect, assigneeRows, isAssignee,
-    isMainOrHead, addAssignee, setViewers, inWatchers, nextInNumber, inLabel, inTitle, isSecret, outVisibleWhere, canViewOut, isDrafter,
+    isMainOrHead, addAssignee, setViewers, inWatchers, nextInNumber, inLabel, inTitle, secretNote, isSecret, outVisibleWhere, canViewOut, isDrafter,
     outWatchers, outLabel, outTitle, checkSigner, seriesFor, makeSymbol, allocateOutNumber, linkedTasks, defaultDue, uniq,
     // Văn bản nội bộ
     getInt, getBook, books, bookTypes, canIssueInt, intVisibleWhere, canViewInt, isIntDrafter, canTrackInt, intLabel, intTitle,
@@ -374,6 +394,8 @@ function makeService(ctx) {
     saveVersion, versions, nextVersion,
     // Kho lưu trữ
     canArchive, getFile, fileVisibleWhere, canViewFile, canEditFile, fileOfDoc, archivists, refreshSearchFile,
+    // Khóa trình ký, quyền đúng chuỗi
+    signingPending, fileSigningLocked, hasExactPerm,
   };
   return self;
 }

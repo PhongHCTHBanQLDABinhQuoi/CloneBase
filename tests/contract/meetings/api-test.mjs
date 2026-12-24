@@ -66,4 +66,58 @@ const later = r.data[r.data.length - 1].id;
 r = await staff.post(`/meetings/${later}/cancel`, { scope: 'following', reason: 'Kết thúc chuỗi' });
 t.ok(r.status === 200 && r.data.series_id, 'hủy các lần sau', r.data);
 
+// WAVE 8.7: cuộc họp kín và nội dung kết luận không lộ cho người không được xem
+// (cảnh báo trùng lịch khi tạo/sửa, /check, lịch sử, danh sách, lịch tuần).
+const has = (v, s) => JSON.stringify(v ?? null).includes(s);
+const DK = day(45);
+const room = ((await staff.get('/meetings/rooms?active=1')).data || [])[0];
+const kin = { title: 'Họp kín thử che', kind: 'topic', start_at: `${DK} 05:00`, end_at: `${DK} 05:45`, member_ids: [U.staff2.id] };
+r = room ? await staff.post('/meetings', { ...kin, room_id: room.id }) : { status: 0 };
+const kinRoom = r.status === 200; // phòng trống thì kiểm thêm phần trùng phòng
+if (!kinRoom) r = await staff.post('/meetings', { ...kin, location: 'Phòng thử' });
+t.status(r, 200, 'tạo họp kín');
+const kid = r.data.id;
+const probe = { start_at: `${DK} 05:15`, end_at: `${DK} 05:30`, member_ids: [U.staff2.id] };
+r = await other.post('/meetings/check', { ...probe, room_id: kinRoom ? room.id : undefined });
+t.ok(r.status === 200 && r.data.member_conflicts.length >= 1 && !has(r.data, 'Họp kín thử che'), '/check không lộ tiêu đề họp kín', r.data);
+t.ok(r.status === 200 && r.data.member_conflicts.every((x) => x.meeting_id !== kid) && r.data.member_conflicts.some((x) => x.title === 'Lịch khác' && x.meeting_id === null && x.start_at),
+  '/check: trùng lịch thành viên chỉ còn giờ bận', r.data.member_conflicts);
+if (kinRoom) {
+  const rc = r.data.room_conflict;
+  t.ok(rc && rc.title === 'Đã có lịch' && rc.id === null && rc.chair_name === null && !!rc.start_at && !!rc.end_at, '/check: phòng bận không kèm mã cuộc họp, chủ trì', rc);
+}
+r = await staff.post('/meetings/check', probe);
+t.ok(r.status === 200 && r.data.member_conflicts.some((x) => x.meeting_id === kid && x.title === 'Họp kín thử che'), 'người tổ chức vẫn thấy tên cuộc họp trùng', r.data.member_conflicts);
+r = await other.post('/meetings', { title: 'Họp thăm dò thử', kind: 'topic', location: 'Phòng thử', ...probe });
+t.ok(r.status === 200 && Array.isArray(r.data.warnings) && r.data.warnings.length >= 1, 'tạo họp trùng lịch thành viên có cảnh báo', r.data);
+t.ok(!has(r.data, 'Họp kín thử che') && r.data.warnings.every((x) => x.meeting_id !== kid), 'cảnh báo khi tạo không lộ họp kín', r.data.warnings);
+const pid = r.data.id;
+r = await other.put(`/meetings/${pid}`, { agenda: 'Thăm dò' });
+t.ok(r.status === 200 && r.data.warnings.length >= 1 && !has(r.data, 'Họp kín thử che') && r.data.warnings.every((x) => x.meeting_id !== kid), 'cảnh báo khi sửa không lộ họp kín', r.data);
+r = await other.del(`/meetings/${pid}`); t.status(r, 200, 'xóa họp thăm dò');
+r = await staff.del(`/meetings/${kid}`); t.status(r, 200, 'xóa họp kín');
+
+// Kết luận hạn chế người xem: lịch cơ quan ai cũng xem được, nhưng nội dung kết luận thì không
+r = await staff.post('/meetings', { title: 'Họp thử che kết luận', kind: 'topic', start_at: `${DK} 06:00`, end_at: `${DK} 06:30`, location: 'Phòng thử', in_week_schedule: true, member_ids: [U.staff2.id] });
+t.status(r, 200, 'tạo họp lịch cơ quan');
+const wid = r.data.id;
+r = await staff.post(`/meetings/${wid}/conclusions`, { content: 'Kết luận mật thử' }); t.status(r, 200, 'ghi kết luận mật');
+r = await staff.put(`/meetings/${wid}/minutes`, { conclusion_notice: 'Thông báo mật thử' }); t.status(r, 200, 'soạn thông báo kết luận');
+r = await staff.put(`/meetings/${wid}/conclusion/settings`, { visibility: 'restricted' }); t.status(r, 200, 'hạn chế người xem kết luận');
+r = await other.get(`/meetings/${wid}`);
+t.ok(r.status === 200 && r.data.conclusion_visible === false && !has(r.data, 'mật thử'), 'chi tiết không lộ nội dung kết luận (kể cả lịch sử)', r.data.history);
+t.ok(r.status === 200 && r.data.history.some((h) => h.action === 'conclusion' && h.text === 'cập nhật kết luận cuộc họp'), 'lịch sử kết luận chỉ còn nhãn chung', r.data.history);
+r = await other.get('/meetings?limit=200&q=' + encodeURIComponent('thử che kết luận'));
+let wrow = Array.isArray(r.data) ? r.data.find((x) => x.id === wid) : null;
+t.ok(wrow && wrow.conclusion_notice === null && !has(wrow, 'mật thử'), 'danh sách không lộ thông báo kết luận', wrow);
+r = await other.get(`/meetings/week?date=${DK}`);
+wrow = r.data && r.data.items ? r.data.items.find((x) => x.id === wid) : null;
+t.ok(wrow && wrow.conclusion_notice === null && !has(wrow, 'mật thử'), 'lịch tuần không lộ thông báo kết luận', wrow);
+r = await staff.get('/meetings?scope=mine&limit=200&q=' + encodeURIComponent('thử che kết luận'));
+wrow = Array.isArray(r.data) ? r.data.find((x) => x.id === wid) : null;
+t.ok(wrow && wrow.conclusion_notice === 'Thông báo mật thử', 'người tổ chức vẫn thấy thông báo kết luận ở danh sách', wrow);
+r = await staff.get(`/meetings/${wid}`);
+t.ok(r.status === 200 && r.data.history.some((h) => h.text === 'thêm kết luận: Kết luận mật thử'), 'người tổ chức vẫn thấy lịch sử kết luận', r.data.history);
+r = await staff.del(`/meetings/${wid}`); t.status(r, 200, 'xóa họp thử che kết luận');
+
 process.exit(t.report('meetings'));

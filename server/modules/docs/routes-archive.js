@@ -75,35 +75,28 @@ function buildArchiveRoutes(r, ctx, svc) {
     data.retention_permanent = 0;
   }
 
-  // ------------------------------------------------------------ Thông tin văn bản trong hồ sơ (che văn bản mật nếu không có quyền)
+  // ------------------------------------------------------------ Thông tin văn bản trong hồ sơ
+  // Thấy hồ sơ KHÔNG mở quyền đọc văn bản bên trong: mỗi văn bản kiểm quyền riêng. Người không được xem văn bản chỉ nhận
+  // số/ký hiệu, ngày, tác giả (để mục lục còn đọc được) — KHÔNG có trích yếu; văn bản mật che thêm ký hiệu, tác giả, nhãn.
   function docInfo(user, kind, id) {
-    if (kind === 'in') {
-      const d = db.get('SELECT * FROM doc_incoming WHERE id = ?', id);
-      if (!d) return null;
-      const can = !d.deleted_at && svc.canViewIn(user, d);
-      return {
-        label: `Văn bản đến số ${d.number}/${d.year}`, symbol: d.symbol || '', date: d.doc_date || d.received_date, author: d.issuer,
-        summary: svc.isSecret(d) && !can ? '(Văn bản mật)' : `${(C.TYPE[d.type_code] || {}).name || ''}${d.summary ? `: ${d.summary}` : ''}`,
-        pages: d.pages || null, can_view: can, link: `/docs/incoming/${d.id}`, deleted: !!d.deleted_at,
-      };
-    }
-    if (kind === 'out') {
-      const d = db.get('SELECT * FROM doc_outgoing WHERE id = ?', id);
-      if (!d) return null;
-      const can = !d.deleted_at && svc.canViewOut(user, d);
-      return {
-        label: d.symbol ? `Văn bản đi số ${d.symbol}` : `Văn bản đi #${d.id}`, symbol: d.symbol || '', date: d.issued_date, author: orgName(), author_short: orgShort(),
-        summary: svc.isSecret(d) && !can ? '(Văn bản mật)' : `${(C.TYPE[d.type_code] || {}).name || ''}: ${d.summary}`,
-        pages: null, can_view: can, link: `/docs/outgoing/${d.id}`, deleted: !!d.deleted_at,
-      };
-    }
-    const d = db.get('SELECT * FROM doc_internal WHERE id = ?', id);
+    const table = kind === 'in' ? 'doc_incoming' : kind === 'out' ? 'doc_outgoing' : 'doc_internal';
+    const d = db.get(`SELECT * FROM ${table} WHERE id = ?`, id);
     if (!d) return null;
-    const can = !d.deleted_at && svc.canViewInt(user, d);
-    return {
-      label: d.symbol ? `Văn bản nội bộ số ${d.symbol}` : `Văn bản nội bộ #${d.id}`, symbol: d.symbol || '', date: d.issued_date, author: orgName(), author_short: orgShort(),
-      summary: `${(C.TYPE[d.type_code] || {}).name || ''}: ${d.summary}`, pages: null, can_view: can, link: `/docs/internal/${d.id}`, deleted: !!d.deleted_at,
+    const can = !d.deleted_at && (kind === 'in' ? svc.canViewIn(user, d) : kind === 'out' ? svc.canViewOut(user, d) : svc.canViewInt(user, d));
+    const secret = !!svc.isSecret(d);
+    const hide = secret && !can;
+    const tname = (C.TYPE[d.type_code] || {}).name || '';
+    const plain = kind === 'in' ? `Văn bản đến số ${d.number}/${d.year}` : kind === 'out' ? `Văn bản đi #${d.id}` : `Văn bản nội bộ #${d.id}`;
+    const info = {
+      label: kind === 'in' || hide || !d.symbol ? plain : `${kind === 'out' ? 'Văn bản đi' : 'Văn bản nội bộ'} số ${d.symbol}`,
+      symbol: hide ? '' : d.symbol || '',
+      date: kind === 'in' ? d.doc_date || d.received_date : d.issued_date,
+      author: hide ? '' : kind === 'in' ? d.issuer : orgName(),
+      summary: can ? (kind === 'in' ? `${tname}${d.summary ? `: ${d.summary}` : ''}` : `${tname}: ${d.summary}`) : secret ? '(Văn bản mật)' : C.NO_VIEW,
+      pages: kind === 'in' ? d.pages || null : null, can_view: can, link: `/docs/${kind === 'in' ? 'incoming' : kind === 'out' ? 'outgoing' : 'internal'}/${d.id}`, deleted: !!d.deleted_at,
     };
+    if (kind !== 'in') info.author_short = hide ? '' : orgShort();
+    return info;
   }
   /** Mục lục văn bản trong hồ sơ: STT, số ký hiệu, ngày, tác giả, trích yếu, tờ số, ghi chú. */
   function itemRows(user, fileId) {

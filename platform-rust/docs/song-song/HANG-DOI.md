@@ -4,6 +4,137 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## 🔐 WAVE 8.7 (Nền, 24/12) — RÀ + VÁ RÒ DỮ LIỆU CÁ NHÂN / PHÂN QUYỀN TOÀN HỆ THỐNG
+> HCTH giao "làm sao cho tối ưu nhất" + "chia 8 agent chạy song song". Sau khi 8.6 lộ lỗi rò PII ở citizen, Nền
+> rà **toàn bộ 29 phân hệ** theo mẫu lỗi đó thay vì port thêm. 8 agent RÀ (chỉ đọc, thử thật trên hệ thống thử
+> bằng 4–7 tài khoản vai trò khác nhau) → agent VÁ mỗi phân hệ một nhánh, tệp không trùng, sửa **cả Node lẫn
+> Rust** → Nền build/test/tái kiểm tập trung. Đợt 1 đã push `main` (`674b001`, 72 tệp) và live chạy bản này.
+>
+> **ĐỢT 1 — đã vá và tái kiểm**
+> - **Cổng (gốc chung, nặng nhất):** biến thể đường dẫn `/API/…`, dấu `/` cuối, `//`, `./`, `%2e`, `%2f` không
+>   khớp tuyến Rust ⇒ rơi `fallback` xuống Node; Express mặc định không phân biệt hoa thường ⇒ chạy handler Node
+>   cũ, **vượt mọi bản vá phía Rust**. Nay `proxy.rs::is_api_path_variant` trả 404, Node bật
+>   `case sensitive routing` + `Router({caseSensitive, strict})`. Ngoại lệ có chủ ý: `/api/public/<m>/` (trang
+>   tra cứu công khai) giữ dấu `/` cuối. `/_internal` chặn không phân biệt hoa thường.
+> - **Đăng nhập qua Rust** (`auth.rs`): tài khoản bật 2FA từng được mở phiên ngay sau mật khẩu → nay trả
+>   `{twofa_required, challenge}` (ghi `login_challenges`), bước 2 do Node `/api/auth/login/2fa` xử lý. Thêm
+>   `account_state` + `gate_decision`: tài khoản khách chỉ vào phân hệ được cấp + lõi, mật khẩu tạm → 403
+>   `MUST_CHANGE_PASSWORD`, vai trò bắt buộc 2FA → 403 `MUST_SETUP_2FA`, tài khoản hết hạn → vô hiệu hóa + hủy
+>   phiên, tài khoản dịch vụ không đăng nhập bằng mật khẩu; ghi `login_history` + audit `auth.login[_failed]`.
+>   Cổng chỉ áp cho tuyến Rust sở hữu (`MatchedPath`); tuyến rơi xuống Node thì Node tự áp. `rbac::load_user`
+>   lọc quyền của khách. Node `verifyPassword` đọc được băm `$argon2id$` của Rust (có vectơ đối chiếu hai chiều).
+>   `/ui`: màn đăng nhập có bước mã 6 số / mã dự phòng và bước đổi mật khẩu lần đầu.
+> - **Lõi tệp/bình luận (Node):** `canViewFile` theo thực thể (bản quét đơn tố cáo không còn tải được bởi người
+>   không xem được danh tính); `canDeleteFile` của thực thể quyết định **trước** quyền `*` (admin không còn xóa
+>   được tệp đang trình ký, tệp kênh riêng, tệp bảng riêng…); nhật ký không ghi tên tệp; người theo dõi bình luận
+>   lọc theo quyền xem.
+> - **citizen** (6 lỗ): gỡ cờ bí mật cần quyền xem danh tính; tệp / liên kết đơn trùng / lượt tiếp của đơn tố cáo
+>   che theo danh tính; so khớp CCCD chỉ cho người tiếp nhận; tìm kiếm chuyển sang `POST …/search` (hết PII trên URL).
+> - **gpmb** (5): danh sách cột cho phép (`CASE_OPEN_COLS`/`CASE_MONEY_COLS`) thay "sao hàng rồi che"; Node che
+>   như Rust; tìm theo tên chủ sử dụng chỉ trong phạm vi Tổ được xem.
+> - **recruit** (2): thành viên hội đồng nhận 21 trường cho phép; điểm vòng ẩn tới khi công bố kết quả.
+> - **hrm / portal / news / admin** (8): thẻ nhân sự tôn trọng cờ ẩn; quyết định chỉ kèm 5 trường người nhận;
+>   yêu cầu đổi thông tin người phụ thuộc/giấy tờ che với người không có quyền; `admin/users` chỉ trả trường bảo
+>   mật cho `admin.users.manage`.
+> - **ipm** (6): thực thể hợp đồng/gói thầu của Node khớp Rust (admin `*` không tự xem số tiền); nhắc bảo lãnh
+>   chỉ gửi người có `ipm.finance`.
+> - **goals / kpi**: không gắn hay dò được mục tiêu cha không xem được, chủ mục tiêu cha gỡ được mục con; KPI che
+>   nhóm < 5 người, xác nhận vi phạm phải khớp người, `form-of` theo phạm vi.
+> - **payroll, attendance, timeoff, onboarding, training**: rà không thấy lỗ đọc chéo.
+>
+> **Kiểm đợt 1:** `cargo test` 23 + 249 đạt · GATE Node↔Rust 18 phân hệ đạt (chat 84/85 = nhiễu màu kênh đã
+> biết) · `kiem-tuyen-gateway.mjs` sạch · contract Node 29 bộ: 4182 đạt / 11 lỗi **có sẵn ở HEAD** (admin "tên
+> sao lưu lạ", assets `GET /api/assets/moves` 500 trên Node, 8 ca nghỉ bù) · script tái kiểm 42/42 trên cả hai
+> cổng + 47/47 cho lõi xác thực · quét 631 đường dẫn 0×5xx · bấm thử trình duyệt màn đăng nhập `/ui`.
+>
+> **Quyết định Nền tự chọn (HCTH xem lại nếu cần):** khu phố/phường của hồ sơ GPMB vẫn công khai nội bộ; hội
+> đồng tuyển dụng giữ ngày sinh/giới tính, mất ghi chú nội bộ; `/api/citizen/projects` trả rỗng cho người ngoài;
+> ngưỡng nhóm nhỏ KPI = 5; chủ mục tiêu cha gỡ được mọi mục con trực tiếp; tên tệp không còn trong nhật ký.
+>
+> **CHỜ HCTH QUYẾT (Nền không tự làm):**
+> 1. Admin `*` có nên thỏa `view_all` ở docs / requests / drive / tasks / meetings / chat không (hiện có — trái
+>    tinh thần "admin không vượt thực thể"; `tables` đã chặt và là mẫu đúng). Đổi sẽ ảnh hưởng nhiều phép kiểm.
+> 2. `INTERNAL_EVENT_SECRET` trong `platform-rust/.env` là chuỗi dễ đoán → nên thay bằng ≥ 32 byte ngẫu nhiên.
+> 3. Nhật ký cũ (`audit_logs.data`) còn PII hồ sơ nhân sự; có dọn không.
+> 4. Tệp của thực thể `user` (ảnh/giấy tờ hồ sơ) đang mở cho mọi người đăng nhập, kể cả khách.
+> 5. Tên loại nghỉ (ốm, thai sản) hiện toàn cơ quan; người nhận bàn giao thấy trọn đơn nghỉ.
+> 6. Cán bộ xử lý đính tệp vào đơn tố cáo bí mật rồi không xem lại được tệp đó (hệ quả của việc che danh tính).
+> 7. Nút "gỡ mục tiêu con" chưa có trên giao diện (API đã có: `PUT /api/goals/{id}` `detach_children`).
+> 8. 11 lỗi contract có sẵn trên bản Node (không do 8.7): assets `moves`, nghỉ bù, tên sao lưu.
+>
+> **BÀI HỌC:** (1) mọi bản vá quyền phải thử cả biến thể đường dẫn và gọi thẳng Node; (2) Node còn phục vụ tuyến
+> nào thì phải chặt như Rust ở tuyến đó; (3) trả danh sách trường cho phép; (4) rà đủ kênh vòng: tệp, xuất file,
+> thông báo, nhật ký, tìm kiếm, liên kết, lời lỗi, `warnings[]`, lịch sử; (5) chạy live từ bản sao exe
+> (`target\live\`) để build không bị khóa; (6) phân biệt lỗi có sẵn bằng worktree `HEAD` tạm.
+
+### 🔐 WAVE 8.7 — ĐỢT 2 (24/12 chiều): QUYỀN THEO BẢN GHI ở docs / esign / requests / drive / chat / meetings / tasks / tables + lõi
+
+> Rà riêng "quyền theo từng bản ghi" (admin `*`, quyền sót, kênh vòng) trên 8 phân hệ + lõi bình luận/tệp, rồi vá ở
+> **cả Node lẫn Rust**. `tables` là mẫu đúng (so khớp đúng chuỗi `tables.manage_all`, `*` không thỏa).
+>
+> - **esign** — ES-1 (CAO): hồ sơ ký có nguồn là văn bản đến/đi **mật** thì `esign.view_all`/`*` không áp dụng; chỉ
+>   người trình, người ký, người theo dõi xem (chi tiết, biên bản, tệp, bình luận, danh sách, đếm, `by-source`, tìm
+>   kiếm). ES-2: admin không còn sửa người theo dõi / nhắc ký / tạo hồ sơ thay thế cho hồ sơ người khác (thu hồi +
+>   "hoàn tất lại" giữ, có nhật ký). ES-3: xác minh theo mã — người không được xem chỉ thấy mã + trạng thái. Nhật
+>   ký esign không còn tiêu đề hồ sơ.
+> - **docs** — DOC-1 hồ sơ lưu trữ che trích yếu/ký hiệu văn bản không được xem; DOC-2 `reply_to`/`reply_outgoing`
+>   chỉ còn `{id, can_view:false}`; DOC-3 gợi ý cơ quan theo văn bản được xem; DOC-4 admin không ký nháy/trả lại
+>   thay; DOC-5 phiếu giữ số **mật**: `*` không xem/duyệt/hủy/dùng, danh sách che trích yếu; **khóa xóa** văn bản đi/
+>   đến đang là nguồn hồ sơ ký chờ ký + tệp nguồn (kể cả admin); chỉ đạo văn bản mật: mô tả việc + thông báo dùng
+>   dòng trung tính. **Bổ sung khi kiểm xuyên cổng:** bản Rust bỏ qua `file_ids` lúc vào sổ/tạo dự thảo ⇒ bản quét
+>   văn bản mật nằm lại dạng "tệp chưa gắn" (người tải + admin mở được bản gốc qua `/api/files`). Đã port
+>   `attach_files` (incoming/outgoing create, sign, issue, internal create/update) + chuyển `*_mat` ngay.
+> - **requests / workflow** — R-1 thao tác hàng loạt không lộ mã/tiêu đề phiếu không xem được; R-2 liên kết tới
+>   đích bị ẩn trả `code:null`; R-3 (lõi) tác giả bình luận mất quyền xem thì không sửa được nữa.
+> - **drive** — D-1 lời lỗi không chứa tên mục; D-2 quyền thùng rác (xem/khôi phục/xóa hẳn) theo quyền **hiện tại**.
+> - **chat** — C1 (CAO): `chat.manage_all`/`*` không tự thêm mình/người khác vào kênh riêng tư, không đổi
+>   `auto_scope`, không quản lý webhook của kênh mình không ở trong.
+> - **meetings** — cảnh báo trùng lịch/phòng che tiêu đề + id cuộc họp không được xem ("Lịch khác"/"Đã có lịch");
+>   lịch sử + `conclusion_notice` không lộ kết luận khi chưa được xem; `/stats` che tiêu đề.
+> - **tasks** — T-2 mẫu dự án theo quyền dự án nguồn (404); T-3 bulk không lộ tiêu đề; T-4 CSV không lộ trường tùy
+>   biến; T-5 `section_id` phải thuộc dự án của việc; T-6 việc lặp không gắn/không lộ tên dự án không xem được.
+> - **tables** — B-2 nhật ký chỉ còn loại thao tác + id; B-3 nhãn liên kết bị che trong lịch sử/ô tìm/xuất/tìm kiếm
+>   toàn cục khi mất quyền bảng nguồn; B-4 biểu mẫu công khai (Rust) có giới hạn tệp/trường như Node.
+> - **lõi** — admin `*` chỉ xóa bình luận ở thực thể mình xem được; nhật ký bình luận chỉ ghi `#id`.
+>
+> **Kiểm đợt 2:** `cargo test` 23 + 285 đạt · GATE Node↔Rust **18/18** (chat 89/89, esign 39/39, docs 64/64, requests
+> 34/34) · contract Node 29 bộ **4276 đạt / 11 lỗi có sẵn** (như đợt 1; +94 phép kiểm mới) · contract **xuyên cổng
+> Rust** (`--base`, CSDL trống, script `platform-rust/scripts/gate-contract.mjs`): drive 81/0, meetings 55/0,
+> meetings-booking 134/0, tasks 225/0, tables-automation 253/0, news-drive-chat 240/2, requests 116/1,
+> requests-workflow 143/7, core 13/7 — **mọi lỗi còn lại trùng khít với lượt đối chứng trên mã trước đợt 2** ·
+> script tái kiểm đợt 2: 71/71 trên cả cổng Rust và Node; đợt 1 vẫn 42/42 + 47/47 · quét 633 đường dẫn 0×5xx ·
+> `kiem-tuyen-gateway.mjs` sạch.
+>
+> **Quyết định Nền tự chọn đợt 2:** ES-1 chỉ siết quyền XEM (không chặn tạo hồ sơ ký từ văn bản mật); admin giữ
+> "thu hồi" hồ sơ ký thường làm lối thoát có nhật ký, nhưng không thu hồi được hồ sơ nguồn mật; kênh chat "riêng
+> tư" gồm cả kênh theo phòng/vai trò; thùng rác drive cần quyền "sửa" hiện tại; phiếu giữ số mật vẫn hiện dòng
+> (số, người yêu cầu) để đối chiếu sổ; thông báo chỉ đạo văn bản mật trung tính với mọi người nhận.
+>
+> **CHỜ HCTH QUYẾT (bổ sung):**
+> 9. `canDirect`: admin vẫn cho ý kiến chỉ đạo thay lãnh đạo (cùng kiểu DOC-4).
+> 10. Nhật ký `audit.log` của docs (tạo/sửa văn bản mật) còn trích yếu/ký hiệu; lịch sử hồ sơ lưu trữ còn nhãn.
+> 11. `/api/automation/sample` lấy bản ghi thật mới nhất làm dữ liệu mẫu (người có `automation.manage` thấy tiêu
+>     đề văn bản/đơn nghỉ); `publicApi.getRecord` của tables trả nhãn liên kết không kiểm quyền cho module khác.
+> 12. Webhook chat cũ do người ngoài kênh tạo trước đợt vá: rà bảng `chat_webhooks`.
+> 13. Chuỗi họp lặp vẫn trả `conflict_meeting_id/start/end`; biên bản họp (`minutes`) ai xem được.
+> 14. Phiếu giữ số mật cần ít nhất một người có ĐÚNG quyền `docs.outgoing.issue`/`docs.internal.issue` (không
+>     phải `*`) thì mới duyệt được — kiểm lại phân quyền văn thư trên CSDL thật.
+>
+> **LỆCH CHỨC NĂNG Rust↔Node CÒN LẠI (không phải rò dữ liệu, có từ trước 8.7 — việc kế cho lane Module):**
+> - **docs (Rust):** chưa kiểm giá trị trường tùy chỉnh ngoài danh sách, lọc theo nhãn/trường tùy chỉnh, tìm toàn
+>   văn theo nhãn, xuất Excel, `secret_until` mặc định +10/20/30 năm + `secret_marks`, gợi ý số kế tiếp; `amend`
+>   chưa gắn `file_ids`. Vì vậy bộ `docs-esign` xuyên cổng dừng sớm (trên Node đạt 294/0).
+> - **esign (Rust):** bước "Cấp số, ngày ban hành" (đóng số vào PDF) chưa port.
+> - **requests-workflow / news-drive-chat / core xuyên cổng:** xuất Excel báo cáo theo nhóm, vài quyền "quản lý quy
+>   trình", tìm trong nội dung tệp Word/PDF, `/api/groups` cho người quản lý nhóm, xuất `.xlsx` (`as=xlsx`).
+> - **Đăng nhập cổng Rust trả dạng phẳng** (`{id, username, perms…}`), Node trả `{user, nav}` — thư viện kiểm thử
+>   của tasks / tables-automation / docs-esign đã sửa để nhận cả hai; các bộ khác còn đọc `data.user`.
+>
+> **BÀI HỌC ĐỢT 2:** (7) GATE rust-anything chạy trên CSDL trống nên gần như không chạm nhánh quyền — phải chạy thêm
+> **contract `--base` xuyên cổng** trên CSDL trống (mỗi phân hệ một thư mục dữ liệu) và **đối chứng với mã HEAD**
+> để tách lỗi có sẵn; (8) "CHƯA port" ghi trong chú thích đầu tệp có thể là lỗ bảo mật (tệp không gắn = không ai
+> kiểm quyền) — rà lại các chú thích đó; (9) nhật ký hệ thống là kênh vòng: chỉ ghi loại thao tác + id.
+
 ## 🔧 WAVE 8.6 (Nền, 24/12) — HỆ THỐNG THẬT CHẠY ĐƯỢC: CSDL "Rust-first" + CSP + UI 5 phân hệ vỏ
 > HCTH giao "làm gì tối ưu nhất cứ làm". Thay vì port thêm, Nền **dựng lại hệ thống live rồi kiểm từ đầu
 > đến cuối** — lộ ra 4 lỗi mà GATE không thấy. Đã sửa + push `main` (`37dd0ae`, gồm merge UI `339b8e3`);

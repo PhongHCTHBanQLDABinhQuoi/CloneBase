@@ -24,18 +24,27 @@ function buildNumberRoutes(r, ctx, svc) {
     if (canInt(user)) conds.push(`r.kind = 'internal'`);
     return { sql: `(${conds.join(' OR ')})`, params };
   };
-  const decorate = (x, user) => ({
-    ...x, type_name: (C.TYPE[x.type_code] || {}).name || '', status_label: C.RES_STATUS[x.status],
-    series_label: x.kind === 'out' ? (x.series === 'MAT' ? 'Dãy số văn bản mật' : x.series && x.series !== 'CHUNG' ? `Dãy số riêng ${(C.TYPE[x.series] || {}).name || x.series}` : 'Dãy số chung văn bản đi') : (x.book_name || ''),
-    can_decide: x.status === 'pending' && svc.canIssueKind(user, x.kind),
-    can_cancel: ['pending', 'approved'].includes(x.status) && (x.requested_by === user.id || svc.canIssueKind(user, x.kind)),
-    can_use: x.status === 'approved' && !x.used_id && (x.requested_by === user.id || svc.canIssueKind(user, x.kind)),
-    summary: x.secrecy && x.secrecy !== 'normal' && x.requested_by !== user.id && !svc.canIssueKind(user, x.kind) ? '(Văn bản mật)' : x.summary,
-  });
+  // Phiếu giữ số của văn bản MẬT áp quy tắc văn bản mật (svc.resIssuer / svc.canSeeRes): chỉ người yêu cầu và văn thư có
+  // ĐÚNG quyền cấp số — quyền `*` không thỏa. Ở danh sách, người không thuộc diện đó vẫn thấy dòng (để đối chiếu số đã
+  // giữ) nhưng trích yếu, ghi chú bị che.
+  const decorate = (x, user) => {
+    const issuer = svc.resIssuer(user, x);
+    const see = x.requested_by === user.id || issuer;
+    const hide = svc.isSecret(x) && !see;
+    return {
+      ...x, type_name: (C.TYPE[x.type_code] || {}).name || '', status_label: C.RES_STATUS[x.status],
+      series_label: x.kind === 'out' ? (x.series === 'MAT' ? 'Dãy số văn bản mật' : x.series && x.series !== 'CHUNG' ? `Dãy số riêng ${(C.TYPE[x.series] || {}).name || x.series}` : 'Dãy số chung văn bản đi') : (x.book_name || ''),
+      can_decide: x.status === 'pending' && issuer,
+      can_cancel: ['pending', 'approved'].includes(x.status) && see,
+      can_use: x.status === 'approved' && !x.used_id && see,
+      summary: hide ? '(Văn bản mật)' : x.summary,
+      note: hide ? null : x.note,
+    };
+  };
   const loadRes = (req) => {
     const x = db.get(`${LIST} AND r.id = ?`, toInt(req.params.id));
     if (!x) throw notFound('Không tìm thấy yêu cầu giữ số');
-    if (x.requested_by !== req.user.id && !svc.canIssueKind(req.user, x.kind)) throw forbidden('Bạn không có quyền xem yêu cầu giữ số này');
+    if (!svc.canSeeRes(req.user, x)) throw forbidden('Bạn không có quyền xem yêu cầu giữ số này');
     return x;
   };
 
@@ -48,7 +57,13 @@ function buildNumberRoutes(r, ctx, svc) {
     if (q.status && C.RES_STATUS[q.status]) { where.push('r.status = ?'); params.push(q.status); }
     if (q.kind === 'out' || q.kind === 'internal') { where.push('r.kind = ?'); params.push(q.kind); }
     if (q.year) { where.push('COALESCE(r.year, CAST(substr(r.created_at, 1, 4) AS INTEGER)) = ?'); params.push(toInt(q.year)); }
-    if (q.q) { where.push('(r.summary LIKE ? OR r.symbol LIKE ?)'); params.push(`%${q.q}%`, `%${q.q}%`); }
+    if (q.q) {
+      // Tìm theo trích yếu KHÔNG được dò ra phiếu của văn bản mật mà người tìm không xem được trích yếu.
+      const see = [`COALESCE(r.secrecy, 'normal') IN ('', 'normal')`, 'r.requested_by = ?'];
+      if (svc.hasExactPerm(req.user, P.outIssue)) see.push(`r.kind = 'out'`);
+      if (svc.hasExactPerm(req.user, P.intIssue)) see.push(`r.kind = 'internal'`);
+      where.push(`((r.summary LIKE ? AND (${see.join(' OR ')})) OR r.symbol LIKE ?)`); params.push(`%${q.q}%`, req.user.id, `%${q.q}%`);
+    }
     const rows = db.all(`${LIST} AND ${where.join(' AND ')} ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, r.id DESC LIMIT 1000`, ...params)
       .map((x) => decorate(x, req.user));
     if (['csv', 'xlsx'].includes(q.format)) {
@@ -98,7 +113,7 @@ function buildNumberRoutes(r, ctx, svc) {
   });
   r.post('/numbers/:id/approve', ah(async (req, res) => {
     const x = loadRes(req);
-    if (!svc.canIssueKind(req.user, x.kind)) throw forbidden('Chỉ văn thư được duyệt cấp số');
+    if (!svc.resIssuer(req.user, x)) throw forbidden('Chỉ văn thư được duyệt cấp số');
     if (x.status !== 'pending') throw badRequest('Yêu cầu không ở trạng thái chờ duyệt');
     const b = validate(req.body, { number: { type: 'int', min: 1, max: 999999, label: 'Số' }, year: { type: 'int', min: 2000, max: 2100, label: 'Năm' }, note: { type: 'string', max: 1000 } });
     const fresh = db.tx(() => {
@@ -118,7 +133,7 @@ function buildNumberRoutes(r, ctx, svc) {
   }));
   r.post('/numbers/:id/reject', ah(async (req, res) => {
     const x = loadRes(req);
-    if (!svc.canIssueKind(req.user, x.kind)) throw forbidden('Chỉ văn thư được từ chối');
+    if (!svc.resIssuer(req.user, x)) throw forbidden('Chỉ văn thư được từ chối');
     if (x.status !== 'pending') throw badRequest('Yêu cầu không ở trạng thái chờ duyệt');
     const { reason } = validate(req.body, { reason: { type: 'string', required: true, max: 1000, label: 'Lý do' } });
     db.update('doc_number_reservations', x.id, { status: 'rejected', decided_by: req.user.id, decided_at: now(), decision_note: reason, updated_at: now() });
@@ -129,7 +144,7 @@ function buildNumberRoutes(r, ctx, svc) {
   r.post('/numbers/:id/cancel', ah(async (req, res) => {
     const x = loadRes(req);
     const { reason } = validate(req.body, { reason: { type: 'string', max: 1000 } });
-    if (x.status === 'approved' && !svc.canIssueKind(req.user, x.kind)) throw forbidden('Số đã cấp chỉ văn thư được hủy (để ghi chú số bỏ trống trong sổ)');
+    if (x.status === 'approved' && !svc.resIssuer(req.user, x)) throw forbidden('Số đã cấp chỉ văn thư được hủy (để ghi chú số bỏ trống trong sổ)');
     svc.cancelReservation(req.user, x.id, reason);
     audit.log(req, 'doc.number.cancel', 'doc_number', x.id, `Hủy yêu cầu giữ số${x.symbol ? ` ${x.symbol}` : ''}${reason ? `: ${reason}` : ''}`.slice(0, 500));
     res.json({ ok: true });
@@ -142,7 +157,7 @@ function checkReservationForDoc(svc, user, resId, kind, data) {
   if (!x) throw badRequest('Số đã giữ không tồn tại');
   if (x.kind !== kind) throw badRequest('Số đã giữ không thuộc sổ này');
   if (x.status !== 'approved' || x.used_id) throw badRequest('Số đã giữ chưa được duyệt cấp hoặc đã dùng cho văn bản khác');
-  if (x.requested_by !== user.id && !svc.canIssueKind(user, kind)) throw forbidden('Bạn không được dùng số đã giữ của người khác');
+  if (!svc.canSeeRes(user, x)) throw forbidden('Bạn không được dùng số đã giữ của người khác');
   if (data.type_code !== x.type_code) throw badRequest(`Số đã giữ dành cho loại “${(C.TYPE[x.type_code] || {}).name}” — chọn đúng loại văn bản`);
   if (Number(data.dept_id) !== x.dept_id) throw badRequest('Số đã giữ dành cho đơn vị soạn thảo khác (ký hiệu có mã đơn vị)');
   if (kind === 'out' && svc.seriesFor({ type_code: data.type_code, secrecy: data.secrecy || 'normal' }) !== x.series) throw badRequest('Độ mật của văn bản không khớp dãy số đã giữ');

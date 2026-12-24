@@ -580,15 +580,22 @@ function projectRoutes(r, ctx) {
     res.json({ id: out.pid, tasks: out.tasks });
   }));
 
-  // Mẫu dự án dùng chung toàn cơ quan
+  // Mẫu dự án: chỉ hiện với người tạo mẫu hoặc người xem được dự án nguồn (mẫu mang tên công việc, nhóm việc,
+  // trường tùy chỉnh của dự án nguồn nên không được lộ cho người ngoài dự án riêng). Dự án nguồn đã xóa mềm vẫn
+  // được dùng để xét quyền; không còn dự án nguồn thì chỉ người tạo thấy.
+  const canSeeTemplate = (user, t) => {
+    if (t.created_by === user.id) return true;
+    if (!t.source_project_id) return false;
+    const p = db.get('SELECT * FROM task_projects WHERE id = ?', t.source_project_id);
+    return !!p && svc.canViewProject(user, p);
+  };
   r.get('/templates', (req, res) => {
     const rows = db.all(`SELECT t.id, t.name, t.description, t.task_count, t.duration_days, t.source_project_id, t.created_by, t.created_at, t.updated_at, u.full_name AS created_by_name
                          FROM task_templates t LEFT JOIN users u ON u.id = t.created_by WHERE t.deleted_at IS NULL ORDER BY t.name COLLATE NOCASE`);
-    res.json(rows.map((x) => ({ ...x, can_manage: x.created_by === req.user.id || rbac.isAdmin(req.user) })));
+    res.json(rows.filter((x) => canSeeTemplate(req.user, x)).map((x) => ({ ...x, can_manage: x.created_by === req.user.id || rbac.isAdmin(req.user) })));
   });
   r.get('/templates/:tid', (req, res) => {
-    const t = db.get('SELECT * FROM task_templates WHERE id = ? AND deleted_at IS NULL', toInt(req.params.tid));
-    if (!t) throw notFound('Không tìm thấy mẫu dự án');
+    const t = loadTemplate(req, false);
     const data = parseJson(t.data, {});
     res.json({
       id: t.id, name: t.name, description: t.description, task_count: t.task_count, duration_days: t.duration_days,
@@ -611,7 +618,8 @@ function projectRoutes(r, ctx) {
   }));
   const loadTemplate = (req, manage) => {
     const t = db.get('SELECT * FROM task_templates WHERE id = ? AND deleted_at IS NULL', toInt(req.params.tid));
-    if (!t) throw notFound('Không tìm thấy mẫu dự án');
+    // "Không tồn tại" và "không được xem" dùng chung một lời.
+    if (!t || !canSeeTemplate(req.user, t)) throw notFound('Không tìm thấy mẫu dự án');
     if (manage && t.created_by !== req.user.id && !rbac.isAdmin(req.user)) throw forbidden('Chỉ người tạo mẫu được sửa, xóa');
     return t;
   };

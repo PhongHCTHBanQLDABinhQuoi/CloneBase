@@ -1132,6 +1132,74 @@ pub(crate) async fn text_of(db: &SqlitePool, col: &Col, v: Option<&Value>, for_s
         _ => js_str(v),
     }
 }
+/// Chữ thay cho nhãn bản ghi liên kết khi người xem không có quyền xem bảng nguồn.
+pub(crate) const NO_VIEW: &str = "(không có quyền xem)";
+/// Cột liên kết mà người xem KHÔNG xem được bảng nguồn (cùng phép thử với `decorate`: bảng nguồn đã xóa cũng tính là ẩn).
+/// Nhãn bản ghi nguồn của các cột này không được hiện ở ô, ở lịch sử và không được dùng để so khớp tìm kiếm.
+/// `user = None` (dịch vụ nội bộ) → không ẩn theo quyền.
+pub(crate) async fn hidden_link_ids(db: &SqlitePool, user: Option<&platform_core::User>, cols: &[Col]) -> HashSet<i64> {
+    let mut out = HashSet::new();
+    for c in cols.iter().filter(|c| c.ty == "link") {
+        let ok = match (get_table(db, c.opt_i("table_id").unwrap_or(0)).await, user) {
+            (Some(t), Some(u)) => role_of(db, u, &t).await.is_some(),
+            (Some(_), None) => true,
+            _ => false,
+        };
+        if !ok {
+            out.insert(c.id);
+        }
+    }
+    out
+}
+/// Cột liên kết bị ẩn của bảng `tid` để che lịch sử — xét cả cột đã xóa (lịch sử cũ vẫn còn nhãn của chúng).
+pub(crate) async fn hidden_history_links(db: &SqlitePool, user: Option<&platform_core::User>, tid: i64) -> HashSet<i64> {
+    let cols: Vec<Col> = all(db, "SELECT * FROM tbl_columns WHERE table_id = ? AND type = 'link'", &[P::I(tid)]).await.iter().map(Col::from_json).collect();
+    hidden_link_ids(db, user, &cols).await
+}
+/// Lịch sử bản ghi: thay nhãn bản ghi nguồn (`f`/`t`) của cột liên kết bị ẩn bằng chuỗi trung tính (giá trị rỗng giữ nguyên).
+pub(crate) fn mask_history_changes(changes: &mut Value, hidden: &HashSet<i64>) {
+    let Some(list) = changes.as_array_mut() else { return };
+    for ch in list {
+        if !ch.get("c").and_then(|c| c.as_i64()).is_some_and(|c| hidden.contains(&c)) {
+            continue;
+        }
+        for k in ["f", "t"] {
+            let shown = match ch.get(k) {
+                None | Some(Value::Null) | Some(Value::Bool(false)) => false,
+                Some(Value::String(s)) => !s.is_empty(),
+                Some(Value::Number(n)) => n.as_f64() != Some(0.0),
+                Some(_) => true,
+            };
+            if shown {
+                ch[k] = json!(NO_VIEW);
+            }
+        }
+    }
+}
+/// Điều kiện SQL so khớp MỘT từ khóa (mẫu LIKE) trên bản ghi `r`; trả (sql, số tham số — tất cả là cùng mẫu LIKE).
+/// Không có cột liên kết bị ẩn → so trên `search_text` như thường. Có → từ khóa còn phải khớp ở ít nhất một cột được xem
+/// (`search_text` chứa cả nhãn bản ghi nguồn nên không dùng một mình được). Khớp `searchWordSql` của Node.
+pub(crate) fn search_word_sql(cols: &[Col], hidden: &HashSet<i64>) -> (String, usize) {
+    const BASE: &str = "r.search_text LIKE ? ESCAPE '\\'";
+    if hidden.is_empty() {
+        return (BASE.into(), 1);
+    }
+    let mut ex = vec![];
+    for c in cols.iter().filter(|c| !hidden.contains(&c.id)) {
+        let d = col_expr(c, "data");
+        match c.ty.as_str() {
+            "text" | "longtext" | "select" | "multiselect" | "user" | "link" => ex.push(col_expr(c, "sdata")),
+            "number" | "currency" | "formula" => ex.push(format!("CAST({d} AS TEXT)")),
+            "date" => ex.push(format!("({d} || ' ' || substr({d}, 9, 2) || '/' || substr({d}, 6, 2) || '/' || substr({d}, 1, 4) || ' ' || substr({d}, 12, 5))")),
+            _ => {}
+        }
+    }
+    if ex.is_empty() {
+        return ("0".into(), 0);
+    }
+    let any = ex.iter().map(|x| format!("{x} LIKE ? ESCAPE '\\'")).collect::<Vec<_>>().join(" OR ");
+    (format!("({BASE} AND ({any}))"), 1 + ex.len())
+}
 /// (sdata, search_text, label)
 pub(crate) async fn index_of(db: &SqlitePool, cols: &[Col], data: &Data) -> (Data, String, Option<String>) {
     let mut sdata = Map::new();
@@ -1571,15 +1639,20 @@ pub(crate) struct Built {
     pub order: String,
     pub order_params: Vec<P>,
 }
-pub(crate) fn build_query(tid: i64, cols: &[Col], uid: i64, q: &str, filters: &[Value], any: bool, sort: &[Value], trash: bool) -> R<Built> {
+/// `hidden_links`: cột liên kết người xem không xem được bảng nguồn (`hidden_link_ids`) — ô tìm không so khớp trên nhãn của chúng.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn build_query(tid: i64, cols: &[Col], uid: i64, q: &str, filters: &[Value], any: bool, sort: &[Value], trash: bool, hidden_links: &HashSet<i64>) -> R<Built> {
     let by_id: HashMap<i64, &Col> = cols.iter().map(|c| (c.id, c)).collect();
     let mut wh = vec!["r.table_id = ?".to_string(), if trash { "r.deleted_at IS NOT NULL".into() } else { "r.deleted_at IS NULL".into() }];
     let mut ps = vec![P::I(tid)];
     let qs = cut(unaccent(q.trim()).as_str(), 200);
     if !qs.is_empty() {
+        let (word_sql, n) = search_word_sql(cols, hidden_links);
         for w in qs.split_whitespace().take(8) {
-            wh.push("r.search_text LIKE ? ESCAPE '\\'".into());
-            ps.push(P::S(format!("%{}%", like_esc(w))));
+            wh.push(word_sql.clone());
+            for _ in 0..n {
+                ps.push(P::S(format!("%{}%", like_esc(w))));
+            }
         }
     }
     let mut conds = vec![];
@@ -1731,4 +1804,73 @@ pub(crate) async fn options(db: &SqlitePool, tid: i64, q: &str, limit: i64) -> V
         .iter()
         .map(|r| json!({ "id": vi(r, "id"), "label": r.get("label").and_then(|l| l.as_str()).filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| format!("Bản ghi {}", vi(r, "seq"))) }))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn col(id: i64, ty: &str) -> Col {
+        Col { id, name: format!("c{id}"), ty: ty.into(), required: false, is_primary: id == 1, hidden: false, description: None, width: None, options: Map::new() }
+    }
+
+    #[test]
+    fn tim_kiem_thuong_dung_search_text() {
+        let cols = [col(1, "text"), col(2, "link")];
+        let (sql, n) = search_word_sql(&cols, &HashSet::new());
+        assert_eq!(sql, "r.search_text LIKE ? ESCAPE '\\'");
+        assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn tim_kiem_khi_co_cot_lien_ket_bi_an_khong_so_tren_nhan_nguon() {
+        let cols = [col(1, "text"), col(2, "link"), col(3, "number"), col(4, "date"), col(5, "checkbox"), col(6, "link")];
+        let hidden: HashSet<i64> = [2].into_iter().collect();
+        let (sql, n) = search_word_sql(&cols, &hidden);
+        // Cột liên kết bị ẩn (c2) không có mặt; cột liên kết còn xem được (c6), văn bản, số, ngày thì có.
+        assert!(!sql.contains("$.c2"), "{sql}");
+        assert!(sql.contains("json_extract(r.sdata, '$.c1') LIKE ?"), "{sql}");
+        assert!(sql.contains("json_extract(r.sdata, '$.c6') LIKE ?"), "{sql}");
+        assert!(sql.contains("CAST(json_extract(r.data, '$.c3') AS TEXT) LIKE ?"), "{sql}");
+        assert!(sql.contains("substr(json_extract(r.data, '$.c4'), 9, 2)"), "{sql}");
+        assert!(!sql.contains("$.c5"), "{sql}");
+        assert!(sql.starts_with("(r.search_text LIKE ? ESCAPE '\\' AND ("), "{sql}");
+        // Số dấu ? đúng bằng số tham số trả về.
+        assert_eq!(sql.matches('?').count(), n);
+        assert_eq!(n, 5);
+    }
+
+    #[test]
+    fn tim_kiem_khi_chi_con_cot_bi_an_thi_khong_khop_gi() {
+        let cols = [col(2, "link"), col(5, "file")];
+        let hidden: HashSet<i64> = [2].into_iter().collect();
+        assert_eq!(search_word_sql(&cols, &hidden), ("0".to_string(), 0));
+    }
+
+    #[test]
+    fn lich_su_che_nhan_cot_lien_ket_bi_an() {
+        let mut ch: Value = serde_json::from_str(
+            r#"[{"c":2,"n":"LK nguồn","f":"NGUON-KIN-A","t":"NGUON-KIN-B"},{"c":2,"n":"LK nguồn","f":"","t":"NGUON-KIN-A"},{"c":1,"n":"Tên","f":"a","t":"b"},{"c":7,"n":"LK khác","f":"X","t":"Y"}]"#,
+        )
+        .unwrap();
+        let hidden: HashSet<i64> = [2].into_iter().collect();
+        mask_history_changes(&mut ch, &hidden);
+        assert_eq!(ch[0]["f"], NO_VIEW);
+        assert_eq!(ch[0]["t"], NO_VIEW);
+        assert_eq!(ch[0]["n"], "LK nguồn");
+        // Giá trị rỗng (chưa có liên kết) giữ nguyên rỗng.
+        assert_eq!(ch[1]["f"], "");
+        assert_eq!(ch[1]["t"], NO_VIEW);
+        // Cột khác và cột liên kết còn xem được không bị đụng.
+        assert_eq!(ch[2]["f"], "a");
+        assert_eq!(ch[3]["t"], "Y");
+        assert!(!ch.to_string().contains("NGUON-KIN"));
+    }
+
+    #[test]
+    fn lich_su_khong_phai_mang_thi_bo_qua() {
+        let mut v = Value::Null;
+        mask_history_changes(&mut v, &[2].into_iter().collect());
+        assert!(v.is_null());
+    }
 }

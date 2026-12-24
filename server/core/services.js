@@ -219,20 +219,28 @@ function createComments(db, entities, notify, audit, loadUser = null) {
       }
       if (def && def.onComment) def.onComment(user, id, comment);
     } catch (e) { console.error('[comments]', e.message); }
-    audit.log(req, 'comment', type, id, body.slice(0, 120));
+    // Nhật ký chỉ ghi mã bình luận: nội dung thuộc về đối tượng (có thể là văn bản mật, bảng riêng…) mà người đọc
+    // nhật ký chưa chắc được xem.
+    audit.log(req, 'comment', type, id, `Bình luận #${comment.id}`);
     return comment;
   }
+  /** Người dùng còn xem được đối tượng của bình luận không (thực thể không đăng ký ⇒ theo `entities.canView`). */
+  const canSeeEntity = (user, c) => { try { return !!entities.canView(user, c.entity, c.entity_id); } catch (_) { return false; } };
   function remove(req, cid) {
     const c = db.get('SELECT * FROM comments WHERE id = ? AND deleted_at IS NULL', cid);
     if (!c) throw new HttpError(404, 'Không tìm thấy bình luận');
-    if (c.user_id !== req.user.id && !req.user.perms.has('*')) throw new HttpError(403, 'Chỉ người viết mới được xóa bình luận');
+    // Quản trị (`*`) chỉ dọn được bình luận trên đối tượng mình XEM được — không với tay vào văn bản mật, bảng riêng…
+    const asAdmin = req.user.perms.has('*') && canSeeEntity(req.user, c);
+    if (c.user_id !== req.user.id && !asAdmin) throw new HttpError(403, 'Chỉ người viết mới được xóa bình luận');
     db.run('UPDATE comments SET deleted_at = ? WHERE id = ?', now(), cid);
-    audit.log(req, 'comment.delete', c.entity, c.entity_id, c.body.slice(0, 120));
+    audit.log(req, 'comment.delete', c.entity, c.entity_id, `Xóa bình luận #${c.id}`);
   }
   function update(req, cid, body) {
     const c = db.get('SELECT * FROM comments WHERE id = ? AND deleted_at IS NULL', cid);
     if (!c) throw new HttpError(404, 'Không tìm thấy bình luận');
     if (c.user_id !== req.user.id) throw new HttpError(403, 'Chỉ người viết mới được sửa bình luận');
+    // Đã mất quyền xem đối tượng (bị gỡ khỏi kênh, hồ sơ chuyển mật…) thì không ghi tiếp vào đó được nữa.
+    if (!canSeeEntity(req.user, c)) throw new HttpError(403, 'Bạn không còn quyền với nội dung này');
     db.run('UPDATE comments SET body = ?, updated_at = ? WHERE id = ?', String(body || '').trim(), now(), cid);
   }
   const count = (type, id) => db.value('SELECT COUNT(*) FROM comments WHERE entity = ? AND entity_id = ? AND deleted_at IS NULL', type, id);

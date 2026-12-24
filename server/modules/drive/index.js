@@ -255,21 +255,22 @@ function makeService(ctx) {
     const a = access(user, 'file', f);
     return a.trashed ? a.level >= L.EDIT : a.level >= L.VIEW;
   }
-  const canPurge = (user, it) => rbac.isAdmin(user) || (!!it.created_by && it.created_by === user.id) || (it.space === 'my' && it.owner_id === user.id);
-  function canSeeInTrash(user, it) {
-    if (rbac.isAdmin(user) || it.deleted_by === user.id || it.created_by === user.id) return true;
-    if (it.space === 'my') return it.owner_id === user.id;
-    if (it.space === 'dept') return (user.managedDeptIds || []).includes(it.department_id);
-    if (it.space === 'org') return rbac.can(user, PERM.orgManage);
-    return false;
+  // Thùng rác: mọi thao tác kiểm lại quyền HIỆN TẠI (level = access(...).level: quyền gốc + chia sẻ trên chính mục và thư mục cha).
+  // Chỉ riêng việc "từng tạo / từng xóa" (created_by / deleted_by) KHÔNG đủ khi đã bị gỡ chia sẻ hoặc rời phòng.
+  const canPurge = (user, it, level) => rbac.isAdmin(user) || (it.space === 'my' && it.owner_id === user.id)
+    || (!!it.created_by && it.created_by === user.id && level >= L.EDIT);
+  function canSeeInTrash(user, type, it, sm) {
+    if (baseLevel(user, it) >= L.MANAGE) return true; // quản trị, chủ không gian cá nhân, phụ trách phòng, quản lý tài liệu cơ quan, người tạo còn thuộc phòng
+    if (it.deleted_by !== user.id && it.created_by !== user.id) return false;
+    return access(user, type, it, sm).level >= L.EDIT; // người tạo / người xóa: phải còn quyền sửa
   }
-  const canRestore = (user, type, it, sm) => it.deleted_by === user.id || canPurge(user, it) || access(user, type, it, sm).level >= L.EDIT;
+  const canRestore = (user, type, it, sm) => access(user, type, it, sm).level >= L.EDIT;
 
   function out(user, type, row, level) {
     row.type = type; row.level = level; row.shared = !!row.shared;
     if (type === 'file') row.kind = row.kind || 'file';
     row.can = {
-      view: level >= L.VIEW, add: type === 'folder' && level >= L.ADD, edit: level >= L.EDIT, manage: level >= L.MANAGE, purge: canPurge(user, row),
+      view: level >= L.VIEW, add: type === 'folder' && level >= L.ADD, edit: level >= L.EDIT, manage: level >= L.MANAGE, purge: canPurge(user, row, level),
     };
     return row;
   }
@@ -422,8 +423,8 @@ function makeService(ctx) {
       o.location = location(user, type, it, sm);
       return o;
     };
-    const folders = db.all(`${FOLDER_SQL} WHERE d.deleted_at IS NOT NULL ORDER BY d.deleted_at DESC`).filter((x) => canSeeInTrash(user, x)).map((x) => dec('folder', x));
-    const files = db.all(`${FILE_SQL} WHERE f.deleted_at IS NOT NULL ORDER BY f.deleted_at DESC`).filter((x) => canSeeInTrash(user, x)).map((x) => dec('file', x));
+    const folders = db.all(`${FOLDER_SQL} WHERE d.deleted_at IS NOT NULL ORDER BY d.deleted_at DESC`).filter((x) => canSeeInTrash(user, 'folder', x, sm)).map((x) => dec('folder', x));
+    const files = db.all(`${FILE_SQL} WHERE f.deleted_at IS NOT NULL ORDER BY f.deleted_at DESC`).filter((x) => canSeeInTrash(user, 'file', x, sm)).map((x) => dec('file', x));
     return { folders, files };
   }
 
@@ -600,6 +601,8 @@ function buildRoutes(r, ctx) {
     if (!items.length) throw badRequest('Danh sách tài liệu không hợp lệ');
     return items;
   }
+  /** Lời lỗi chung khi không đủ quyền với mục được gửi theo id — KHÔNG kèm tên tệp / thư mục. */
+  const NO_RIGHT = 'Bạn không có quyền với mục đã chọn';
   function loadItem(user, type, id, sm, { minLevel = L.VIEW, allowTrashed = false } = {}) {
     const it = svc.getItem(type, id);
     if (!it) throw notFound(`Không tìm thấy ${typeLabel(type)}`);
@@ -920,7 +923,7 @@ function buildRoutes(r, ctx) {
       for (const { type, id } of items) {
         const it = svc.getItem(type, id);
         if (!it || !it.deleted_at) throw notFound(`Không tìm thấy ${typeLabel(type)} trong thùng rác`);
-        if (!svc.canRestore(user, type, it, sm)) throw forbidden(`Bạn không có quyền khôi phục "${it.name}"`);
+        if (!svc.canRestore(user, type, it, sm)) throw forbidden(NO_RIGHT); // không kèm tên mục
         const parentCol = type === 'folder' ? 'parent_id' : 'folder_id';
         let parentId = it[parentCol] || null;
         if (parentId) {
@@ -939,17 +942,19 @@ function buildRoutes(r, ctx) {
 
   r.post('/purge', ah(async (req, res) => {
     const user = req.user;
+    const sm = svc.shareMap(user);
     let items;
     if (req.body.all === true) {
-      const tr = svc.trashItems(user);
+      const tr = svc.trashItems(user, sm);
       items = [...tr.folders, ...tr.files].filter((x) => x.can.purge).map((x) => ({ type: x.type, id: x.id }));
     } else {
       items = parseItems(req.body.items);
       for (const { type, id } of items) {
         const it = svc.getItem(type, id);
         if (!it) throw notFound(`Không tìm thấy ${typeLabel(type)}`);
+        // Kiểm quyền TRƯỚC (theo quyền hiện tại), lời lỗi không kèm tên mục; tên chỉ xuất hiện với người được xóa vĩnh viễn.
+        if (!svc.canPurge(user, it, svc.access(user, type, it, sm).level)) throw forbidden(NO_RIGHT);
         if (!it.deleted_at) throw badRequest(`"${it.name}" chưa ở thùng rác — hãy xóa vào thùng rác trước`);
-        if (!svc.canPurge(user, it)) throw forbidden(`Chỉ chủ sở hữu hoặc quản trị hệ thống được xóa vĩnh viễn "${it.name}"`);
       }
     }
     if (!items.length) return res.json({ ok: true, count: 0 });

@@ -753,6 +753,8 @@ function buildRoutes(r, ctx) {
 
   // ------------------------------------------------------------ DUYỆT HÀNG LOẠT
   /** Duyệt nhiều đề xuất đang chờ mình (hoặc chờ người đã ủy quyền cho mình) — từng phiếu kiểm quyền và giao dịch riêng. */
+  // Kết quả cho id không tồn tại HOẶC người gọi không xem được: giống hệt nhau, không lộ mã / tiêu đề (không dò được đề xuất của người khác).
+  const bulkUnseen = (id) => ({ id, ok: false, code: null, title: null, error: 'Không tìm thấy đề xuất' });
   r.post('/bulk-approve', ah(async (req, res) => {
     const { ids, note } = validate(req.body, {
       ids: { type: 'array', of: 'int', required: true, label: 'Danh sách đề xuất' }, note: { type: 'string', max: 4000 },
@@ -763,9 +765,9 @@ function buildRoutes(r, ctx) {
     const results = [];
     for (const id of list) {
       const x = svc.get(id);
+      // Không tồn tại / không xem được → cùng một kết quả trung tính, không kèm mã hay tiêu đề.
+      if (!x || !svc.canView(req.user, x)) { results.push(bulkUnseen(id)); continue; }
       try {
-        if (!x) throw notFound('Không tìm thấy đề xuất');
-        if (!svc.canView(req.user, x)) throw forbidden('Bạn không có quyền xem đề xuất này');
         const out = svc.tx(() => svc.approve(req.user, x, note));
         audit.log(req, 'request.approve', 'request', x.id, `Duyệt đề xuất (duyệt hàng loạt): ${x.code} ${x.title}${out.onBehalf ? ` — thay mặt ${svc.nameOf(out.onBehalf)}` : ''}`,
           { note, final: out.final, bulk: true, on_behalf_of: out.onBehalf || null });
@@ -773,7 +775,7 @@ function buildRoutes(r, ctx) {
           on_behalf_name: out.onBehalf ? svc.nameOf(out.onBehalf) : null, status: svc.get(id).status });
       } catch (e) {
         if (!e.status || e.status >= 500) console.error('[requests] bulk-approve', id, e);
-        results.push({ id, ok: false, code: x ? x.code : null, title: x ? x.title : null, error: e.status && e.status < 500 ? e.message : 'Lỗi hệ thống' });
+        results.push({ id, ok: false, code: x.code, title: x.title, error: e.status && e.status < 500 ? e.message : 'Lỗi hệ thống' });
       }
     }
     const approved = results.filter((x) => x.ok).length;

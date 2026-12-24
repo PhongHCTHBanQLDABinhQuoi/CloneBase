@@ -102,9 +102,14 @@ const ARCHIVE_STATUS = { open: 'Đang lập', closed: 'Đã đóng', submitted: 
 const LOAN_STATUS = { borrowed: 'Đang mượn', returned: 'Đã trả' };
 const RETENTION_YEARS = [2, 5, 10, 15, 20, 30, 50, 70];
 const DOC_KIND = { in: 'Văn bản đến', out: 'Văn bản đi', internal: 'Văn bản nội bộ' };
+/** Chuỗi trung tính trả thay cho trích yếu/số của văn bản mà người xem KHÔNG có quyền xem (Rust: `docs::NO_VIEW`). */
+const NO_VIEW = '(Không có quyền xem)';
+/** Lời lỗi khi xóa văn bản đang là nguồn của một hồ sơ ký điện tử chờ ký (Rust: `docs::SIGNING_LOCKED`). */
+const SIGNING_LOCKED = 'Văn bản đang được trình ký — không xóa được';
 
 module.exports = {
   TYPES, TYPE, IN_TYPE_CODES, OUT_TYPE_CODES, URGENCY, SECRECY, CHANNEL, IN_STATUS, OUT_STATUS, SIGN_MODE, ROLE,
   URGENCY_PRIORITY, PERM, INT_STATUS, ARCHIVE_STATUS, LOAN_STATUS, RETENTION_YEARS, DOC_KIND,
   SECRET_TERM_YEARS, SECRET_MARK, REL_TYPE, REL_INVERSE, VALIDITY, RES_STATUS, CF_TYPES, KIND_TABLE,
+  NO_VIEW, SIGNING_LOCKED,
 };

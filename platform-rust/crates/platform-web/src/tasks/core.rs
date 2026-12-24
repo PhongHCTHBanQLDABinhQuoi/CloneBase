@@ -286,7 +286,15 @@ async fn list(State(s): State<AppState>, AuthUser(u): AuthUser, Query(q): Q) -> 
     let limit = qi(&q, "limit").filter(|x| *x > 0).unwrap_or(500).min(2000);
     let mut rows = cx.list_rows(&format!("{w} ORDER BY {order} LIMIT {limit}"), p).await?;
     if let Some(fmt @ ("csv" | "xlsx")) = qs(&q, "format") {
-        let table = cx.export_rows(qi(&q, "project_id"), &rows).await?;
+        // Cột trường tùy chỉnh chỉ thêm khi người gọi xem được dự án (tên trường của dự án riêng không lộ qua tiêu đề cột).
+        let mut xp = qi(&q, "project_id").filter(|x| *x != 0);
+        if let Some(pid) = xp {
+            let p = cx.project(pid).await?;
+            if !cx.can_view_project(&p).await? {
+                xp = None;
+            }
+        }
+        let table = cx.export_rows(xp, &rows).await?;
         return Ok(xlsx::table("danh-sach-cong-viec", table, fmt == "xlsx"));
     }
     if let (Some(pid), Some("1")) = (qi(&q, "project_id"), qs(&q, "with_fields")) {

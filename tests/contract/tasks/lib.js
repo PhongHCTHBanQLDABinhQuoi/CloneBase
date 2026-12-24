@@ -28,7 +28,7 @@ async function login(username, password = E.env.DEFAULT_PW, newPassword = E.env.
   let r = await c('POST', '/api/auth/login', { username, password });
   if (r.status !== 200 && newPassword) { used = newPassword; r = await c('POST', '/api/auth/login', { username, password: newPassword }); }
   if (r.status !== 200) throw new Error(`Đăng nhập ${username} lỗi: ${JSON.stringify(r.data)}`);
-  if (r.data.user && r.data.user.must_change_password) {
+  if ((r.data.user || r.data).must_change_password) { // Node: {user}, cổng Rust: phẳng
     const r2 = await c('POST', '/api/auth/change-password', { old_password: used, new_password: newPassword });
     if (r2.status !== 200) throw new Error(`Đổi mật khẩu ${username} lỗi: ${JSON.stringify(r2.data)}`);
   }

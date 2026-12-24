@@ -273,6 +273,10 @@ const T0 = today();
   r = await mgr.post(`/api/tasks/projects/${P}/save-template`, { name: 'Mẫu thẩm định hồ sơ', description: 'Quy trình mẫu' }); ok(r.status === 200, 'Lưu mẫu dự án', r.data); const TPL = r.data.id;
   r = await s1.get('/api/tasks/templates'); ok(r.status === 200 && r.data.some((x) => x.id === TPL), 'Danh sách mẫu');
   r = await s1.get(`/api/tasks/templates/${TPL}`); ok(r.status === 200 && r.data.tasks.length > 3 && r.data.fields.length === 13, 'Chi tiết mẫu', r.data && { t: r.data.tasks && r.data.tasks.length, f: r.data.fields && r.data.fields.length });
+  // WAVE 8.7 T-2: mẫu lưu từ dự án riêng chỉ hiện với người tạo hoặc người xem được dự án nguồn
+  r = await kt.get('/api/tasks/templates'); ok(r.status === 200 && !r.data.some((x) => x.id === TPL), 'Người ngoài dự án nguồn không thấy mẫu trong danh sách', r.status);
+  r = await kt.get(`/api/tasks/templates/${TPL}`); ok(r.status === 404, 'Người ngoài dự án nguồn không xem chi tiết mẫu', r.status);
+  r = await kt.post(`/api/tasks/templates/${TPL}/instantiate`, { name: 'X', start_date: addDays(T0, 30) }); ok(r.status === 404 || r.status === 403, 'Người ngoài dự án nguồn không tạo dự án từ mẫu', r.status);
   const NS = addDays(T0, 30);
   r = await mgr.post(`/api/tasks/templates/${TPL}/instantiate`, { name: 'Dự án từ mẫu', start_date: NS, copy_members: 0 }); ok(r.status === 200 && r.data.tasks > 3, 'Tạo dự án từ mẫu', r.data); const P2 = r.data.id;
   r = await mgr.get(`/api/tasks/projects/${P2}`); ok(r.data.fields.length === 13 && r.data.milestones.length === 1 && r.data.milestones[0].date === addDays(NS, 10) && r.data.members.length === 1, 'Dự án mới có trường, mốc dời ngày, chỉ người tạo', { f: r.data.fields && r.data.fields.length, ms: r.data.milestones, m: r.data.members });
@@ -304,6 +308,17 @@ const T0 = today();
   r = await mgr.post(`/api/tasks/${R1}/clone`, { start_date: addDays(T0, 1), include_checklist: 1 }); ok(r.status === 200 && r.data.id, 'Nhân bản công việc');
   r = await mgr.get('/api/tasks/milestones'); ok(r.status === 200 && r.data.length >= 1, 'Danh sách mốc');
   r = await mgr.post('/api/tasks/recurring', { title: 'Báo cáo tháng', assignees: [U(N.s1)], frequency: 'monthly', day_of_month: 1 }); ok(r.status === 200, 'Tạo việc lặp lại', r.data);
+  // WAVE 8.7 T-5/T-6/T-4: không nhận nhóm việc lệch dự án, không gắn việc lặp lại vào dự án không xem được, CSV không lộ tên trường
+  r = await kt.post('/api/tasks', { title: 'Việc dò nhóm việc', assignee_id: U(N.kt), section_id: SEC[0] }); ok(r.status === 400 || r.status === 403, 'Không tạo việc với nhóm việc của dự án khác', r.status);
+  r = await kt.post('/api/tasks/recurring', { title: 'Dò dự án', assignees: [U(N.kt)], frequency: 'monthly', day_of_month: 1, project_id: P }); ok(r.status === 403, 'Không tạo việc lặp lại trong dự án không xem được', r.status);
+  r = await kt.post('/api/tasks/recurring', { title: 'Việc lặp của KT', assignees: [U(N.kt)], frequency: 'monthly', day_of_month: 1 });
+  if (r.status === 200) {
+    const RK = r.data.ids[0];
+    r = await kt.put(`/api/tasks/recurring/${RK}`, { project_id: P }); ok(r.status === 403, 'Không chuyển việc lặp lại vào dự án không xem được', r.status);
+    r = await kt.get('/api/tasks/recurring'); ok(r.status === 200 && !r.data.some((x) => x.id === RK && x.project_name), 'Danh sách việc lặp lại không lộ tên dự án', r.status);
+    await kt.del(`/api/tasks/recurring/${RK}`);
+  }
+  r = await kt('GET', `/api/tasks?format=csv&status=&project_id=${P}`, undefined, { raw: true }); ok(r.status === 200 && !r.buf.toString('utf8').includes('Loại hồ sơ'), 'CSV không lộ tên trường tùy chỉnh của dự án không xem được', r.status);
   r = await mgr.get('/api/tasks/report'); ok(r.status === 200 && r.data.rows.length > 0, 'Thống kê');
   r = await mgr('GET', '/api/tasks?format=csv&status=', undefined, { raw: true }); ok(r.status === 200 && r.buf.toString('utf8').includes('Mã'), 'Xuất CSV danh sách');
   r = await mgr.get('/api/tasks/projects'); ok(r.status === 200 && r.data.length >= 3, 'Danh sách dự án');

@@ -362,6 +362,10 @@ function makeService(ctx) {
       if (!canViewProject(user, p)) throw forbidden('Bạn không thuộc dự án này');
       if (p.status !== 'active') throw badRequest('Dự án đã đóng, không thể thêm công việc');
     }
+    // Nhóm việc phải thuộc đúng dự án của công việc (nhận nhóm việc của dự án khác sẽ lộ tên nhóm việc đó).
+    if (data.section_id && (!data.project_id || !db.get('SELECT 1 FROM task_sections WHERE id = ? AND project_id = ?', data.section_id, data.project_id))) {
+      throw badRequest('Nhóm việc không thuộc dự án của công việc');
+    }
     const t = now();
     const due = normDue(data.due_date);
     const id = db.insert('tasks', {
@@ -732,7 +736,9 @@ function buildRoutes(r, ctx) {
     const limit = Math.min(2000, toInt(req.query.limit) || 500);
     const rows = db.all(`${LIST_SQL(where)} ORDER BY ${order} LIMIT ${limit}`, ...params).map((t) => decorate(t, nowStr));
     if (req.query.format === 'csv' || req.query.format === 'xlsx') {
-      return sendCsv(res, 'danh-sach-cong-viec.csv', exportColumns(toInt(req.query.project_id)), rows);
+      // Cột trường tùy chỉnh chỉ thêm khi người gọi xem được dự án (tên trường của dự án riêng không lộ qua tiêu đề cột).
+      const xp = toInt(req.query.project_id);
+      return sendCsv(res, 'danh-sach-cong-viec.csv', exportColumns(xp && svc.canViewProject(req.user, svc.getProject(xp)) ? xp : null), rows);
     }
     // Giá trị trường tùy chỉnh (cột danh sách của dự án)
     if (req.query.project_id && req.query.with_fields === '1') {

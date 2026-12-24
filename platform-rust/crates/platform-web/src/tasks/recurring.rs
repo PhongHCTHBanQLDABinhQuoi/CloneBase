@@ -148,11 +148,17 @@ async fn generate(cx: &mut Cx, rec: &Value, p: &Period) -> R<Option<i64>> {
         return Ok(None);
     }
     let list = |k: &str| serde_json::from_str::<Value>(st(rec, k)).unwrap_or_else(|_| json!([]));
+    // Nhóm việc của mẫu chỉ dùng khi còn thuộc đúng dự án của mẫu (mẫu cũ có thể ghi nhóm việc lệch dự án).
+    let (rec_project, rec_section) = (id_of(&rec["project_id"]), id_of(&rec["section_id"]));
+    let section = match (rec_project, rec_section) {
+        (Some(pid), Some(sec)) if cx.exists("SELECT 1 FROM task_sections WHERE id = ? AND project_id = ?", json!([sec, pid])).await? => Some(sec),
+        _ => None,
+    };
     let title = if flag(rec, "title_suffix") { format!("{} ({})", st(rec, "title"), p.label) } else { st(rec, "title").to_string() };
     let data = json!({
         "title": title, "description": rec["description"], "expected_output": rec["expected_output"], "assignee_id": rec["assignee_id"],
         "collaborators": list("collaborators"), "followers": list("followers"), "priority": rec["priority"], "start_date": p.start,
-        "due_date": due_of(cx, rec, p).await?, "project_id": rec["project_id"], "section_id": rec["section_id"],
+        "due_date": due_of(cx, rec, p).await?, "project_id": rec["project_id"], "section_id": section,
         "require_approval": i64::from(flag(rec, "require_approval")), "source_type": "recurring", "source_id": rid,
     });
     let checklist = super::service::str_list(&list("checklist"));
@@ -230,6 +236,30 @@ const SCHEMA: &[F] = &[
 ];
 const NOT_NULL: &[&str] = &["priority", "require_approval", "frequency", "due_rule", "create_days_before", "title_suffix", "start_date", "assignee_id", "title"];
 
+/// Id khác 0 (0/null = không chọn, như phép thử truthy bên Node).
+fn id_of(v: &Value) -> Option<i64> {
+    v.as_i64().filter(|x| *x != 0)
+}
+/// Dự án sau khi sửa và việc dự án có đổi không. `sent` = giá trị `project_id` trong yêu cầu (None = không gửi).
+fn project_change(sent: Option<&Value>, old: Option<i64>) -> (Option<i64>, bool) {
+    match sent {
+        Some(v) => (id_of(v), id_of(v) != old),
+        None => (old, false),
+    }
+}
+/// Dự án gắn vào việc lặp lại phải là dự án người thao tác xem được; nhóm việc phải thuộc đúng dự án đó.
+async fn check_place(cx: &mut Cx, project: Option<i64>, section: Option<i64>, check_project: bool) -> R<()> {
+    if let (true, Some(pid)) = (check_project, project) {
+        let p = cx.project(pid).await?;
+        if !cx.can_view_project(&p).await? {
+            return Err(forbidden("Bạn không thuộc dự án này"));
+        }
+    }
+    if section.is_some() && !cx.exists("SELECT 1 FROM task_sections WHERE id = ? AND project_id = ?", json!([section, project.unwrap_or(-1)])).await? {
+        return Err(bad("Nhóm việc không thuộc dự án của công việc"));
+    }
+    Ok(())
+}
 fn can_manage(cx: &Cx, row: &Value) -> bool {
     oi(row, "created_by") == Some(cx.user.id) || cx.user.is_admin
 }
@@ -249,12 +279,29 @@ async fn list(State(s): State<AppState>, AuthUser(u): AuthUser) -> R {
         .await?;
     let today = cx.today();
     let mut out = vec![];
+    // Tên dự án chỉ trả cho người xem được dự án đó (dự án đã xóa mềm vẫn xét theo quyền cũ).
+    let mut seen: std::collections::HashMap<i64, bool> = std::collections::HashMap::new();
     for mut row in rows {
         let manage = can_manage(&cx, &row);
         let assignee = int(&row, "assignee_id");
         let view = manage || assignee == cx.user.id || cx.user.direct_report_ids.contains(&assignee) || cx.user.can(PERM_VIEW_ALL);
         if !view {
             continue;
+        }
+        let shown = match id_of(&row["project_id"]) {
+            Some(pid) => match seen.get(&pid) {
+                Some(v) => *v,
+                None => {
+                    let p = cx.one("SELECT * FROM task_projects WHERE id = ?", json!([pid])).await?;
+                    let v = cx.can_view_project(&p).await?;
+                    seen.insert(pid, v);
+                    v
+                }
+            },
+            None => false,
+        };
+        if !shown {
+            row["project_name"] = Value::Null;
         }
         row["rule_text"] = json!(describe(&row));
         row["current_period"] = json!(first_period(&row, &today).label);
@@ -284,12 +331,8 @@ async fn create(State(s): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, 
     if assignees.len() > 100 {
         return Err(bad("Tối đa 100 người chủ trì"));
     }
-    if let Some(pid) = data.get("project_id").and_then(Value::as_i64).filter(|x| *x > 0) {
-        let p = cx.project(pid).await?;
-        if p.is_null() || !cx.can_view_project(&p).await? {
-            return Err(forbidden("Bạn không thuộc dự án này"));
-        }
-    }
+    let (project, section) = (data.get("project_id").and_then(id_of), data.get("section_id").and_then(id_of));
+    check_place(&mut cx, project, section, true).await?;
     data.retain(|k, v| !(v.is_null() && NOT_NULL.contains(&k.as_str())));
     let data = Value::Object(data);
     let (me, now, today) = (cx.user.id, cx.now.clone(), cx.today());
@@ -356,7 +399,13 @@ async fn update(State(s): State<AppState>, AuthUser(u): AuthUser, Path(rid): Pat
     let row = load(&mut cx, rid).await?;
     let mut data = validate(&raw, SCHEMA, true)?;
     data.retain(|k, v| !(v.is_null() && NOT_NULL.contains(&k.as_str())));
+    // Đổi dự án: phải xem được dự án mới; nhóm việc phải thuộc dự án sau khi sửa (đổi dự án mà không gửi nhóm việc → bỏ nhóm việc cũ).
+    let (project, project_changed) = project_change(data.get("project_id"), id_of(&row["project_id"]));
+    check_place(&mut cx, project, data.get("section_id").and_then(id_of), project_changed).await?;
     let audit = Value::Object(data.clone());
+    if project_changed && !data.contains_key("section_id") {
+        data.insert("section_id".into(), Value::Null);
+    }
     for k in ["collaborators", "followers", "checklist"] {
         if let Some(v) = data.get_mut(k) {
             *v = json_text(v);
@@ -402,4 +451,33 @@ async fn remove(State(s): State<AppState>, AuthUser(u): AuthUser, Path(rid): Pat
     cx.update("task_recurrences", rid, json!({ "deleted_at": now, "active": 0 })).await?;
     cx.audit("task_recurring.delete", "task_recurrence", Some(rid), &format!("Xóa việc lặp lại \"{}\" (giữ các công việc đã tạo)", st(&row, "title")), None).await?;
     cx.done(json!({ "ok": true })).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{id_of, project_change};
+    use serde_json::json;
+
+    #[test]
+    fn id_khac_0_moi_tinh_la_co_chon() {
+        assert_eq!(id_of(&json!(5)), Some(5));
+        assert_eq!(id_of(&json!(0)), None);
+        assert_eq!(id_of(&json!(null)), None);
+        assert_eq!(id_of(&json!("5")), None);
+    }
+
+    #[test]
+    fn doi_du_an_cua_viec_lap_lai() {
+        // Không gửi project_id → giữ dự án cũ, không phải kiểm lại quyền.
+        assert_eq!(project_change(None, Some(3)), (Some(3), false));
+        assert_eq!(project_change(None, None), (None, false));
+        // Gửi lại đúng dự án cũ → không đổi.
+        assert_eq!(project_change(Some(&json!(3)), Some(3)), (Some(3), false));
+        // Gửi dự án khác → đổi, phải kiểm quyền xem dự án mới.
+        assert_eq!(project_change(Some(&json!(9)), Some(3)), (Some(9), true));
+        assert_eq!(project_change(Some(&json!(9)), None), (Some(9), true));
+        // Gửi null/0 → bỏ khỏi dự án.
+        assert_eq!(project_change(Some(&json!(null)), Some(3)), (None, true));
+        assert_eq!(project_change(Some(&json!(0)), None), (None, false));
+    }
 }

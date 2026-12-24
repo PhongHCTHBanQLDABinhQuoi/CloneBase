@@ -1313,15 +1313,43 @@ async fn list_templates(State(s): State<AppState>, AuthUser(u): AuthUser) -> R {
         "SELECT t.id, t.name, t.description, t.task_count, t.duration_days, t.source_project_id, t.created_by, t.created_at, t.updated_at, u.full_name AS created_by_name \
          FROM task_templates t LEFT JOIN users u ON u.id = t.created_by WHERE t.deleted_at IS NULL ORDER BY t.name COLLATE NOCASE",
         json!([])).await?;
-    for t in &mut rows {
-        let can = oi(t, "created_by") == Some(cx.user.id) || cx.user.is_admin;
+    let mut out = Vec::with_capacity(rows.len());
+    for mut t in rows.drain(..) {
+        if !can_see_template(&mut cx, &t).await? {
+            continue;
+        }
+        let can = oi(&t, "created_by") == Some(cx.user.id) || cx.user.is_admin;
         t["can_manage"] = json!(can);
+        out.push(t);
     }
-    Ok(Json(rows).into_response())
+    Ok(Json(out).into_response())
+}
+/// Mẫu chỉ cần xét dự án nguồn khi người xem không phải người tạo và mẫu có ghi dự án nguồn.
+/// `None` = quyết được ngay (true: người tạo; false: không có dự án nguồn); `Some(pid)` = phải xét quyền xem dự án `pid`.
+fn template_source_to_check(created_by: Option<i64>, source_project: Option<i64>, me: i64) -> Result<bool, i64> {
+    if created_by == Some(me) {
+        return Ok(true);
+    }
+    match source_project.filter(|p| *p > 0) {
+        Some(pid) => Err(pid),
+        None => Ok(false),
+    }
+}
+/// Mẫu dự án chỉ hiện với người tạo mẫu hoặc người xem được dự án nguồn (mẫu mang tên công việc, nhóm việc,
+/// trường tùy chỉnh của dự án nguồn). Dự án nguồn đã xóa mềm vẫn được dùng để xét quyền.
+async fn can_see_template(cx: &mut Cx, t: &Value) -> R<bool> {
+    match template_source_to_check(oi(t, "created_by"), oi(t, "source_project_id"), cx.user.id) {
+        Ok(v) => Ok(v),
+        Err(pid) => {
+            let p = cx.one("SELECT * FROM task_projects WHERE id = ?", json!([pid])).await?;
+            cx.can_view_project(&p).await
+        }
+    }
 }
 async fn load_template(cx: &mut Cx, tid: i64, manage: bool) -> R<Value> {
     let t = cx.one("SELECT * FROM task_templates WHERE id = ? AND deleted_at IS NULL", json!([tid])).await?;
-    if t.is_null() {
+    // "Không tồn tại" và "không được xem" dùng chung một lời.
+    if t.is_null() || !can_see_template(cx, &t).await? {
         return Err(not_found("Không tìm thấy mẫu dự án"));
     }
     if manage && oi(&t, "created_by") != Some(cx.user.id) && !cx.user.is_admin {
@@ -1396,4 +1424,22 @@ async fn instantiate_template(State(s): State<AppState>, AuthUser(u): AuthUser, 
     }
     let history = format!("tạo dự án từ mẫu \"{}\"", st(&t, "name"));
     finish_new_project(cx, &snap, &data, &history, "task_project.from_template", json!({ "template": tid })).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::template_source_to_check;
+
+    #[test]
+    fn mau_du_an_chi_nguoi_tao_hoac_nguoi_xem_duoc_du_an_nguon() {
+        // Người tạo luôn thấy, kể cả khi mẫu không còn ghi dự án nguồn.
+        assert_eq!(template_source_to_check(Some(7), Some(3), 7), Ok(true));
+        assert_eq!(template_source_to_check(Some(7), None, 7), Ok(true));
+        // Người khác: phải xét quyền xem dự án nguồn.
+        assert_eq!(template_source_to_check(Some(7), Some(3), 8), Err(3));
+        // Người khác, mẫu không có dự án nguồn → không thấy.
+        assert_eq!(template_source_to_check(Some(7), None, 8), Ok(false));
+        assert_eq!(template_source_to_check(Some(7), Some(0), 8), Ok(false));
+        assert_eq!(template_source_to_check(None, None, 8), Ok(false));
+    }
 }

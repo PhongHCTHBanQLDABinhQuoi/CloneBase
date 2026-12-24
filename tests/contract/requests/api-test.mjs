@@ -350,6 +350,10 @@ r = await staff5.put(`/requests/${d1}`, { title: 'x' });
 ok(r.status === 403, 'người khác không sửa nháp', r.data);
 r = await staff5.del(`/requests/${d1}`);
 ok(r.status === 403, 'người khác không xóa nháp', r.data);
+// Duyệt hàng loạt: id không xem được (nháp của người khác) và id không tồn tại → cùng một kết quả trung tính, không lộ mã / tiêu đề
+r = await staff5.post('/requests/bulk-approve', { ids: [d1, 99999999] });
+ok(r.status === 200 && r.data.failed === 2 && r.data.results.every((x) => x.ok === false && x.code === null && x.title === null && x.error === 'Không tìm thấy đề xuất')
+  && !JSON.stringify(r.data).includes('Đã sửa tiêu đề'), 'duyệt hàng loạt không lộ mã / tiêu đề đề xuất không xem được', r.data);
 r = await staff.del(`/requests/${d1}`);
 ok(r.status === 200, 'xóa nháp', r.data);
 r = await staff.get(`/requests/${d1}`);

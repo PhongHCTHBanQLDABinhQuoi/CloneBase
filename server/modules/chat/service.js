@@ -63,6 +63,22 @@ function makeService(ctx) {
     if (!(mb && mb.role === 'admin') && !canManageAll(user)) throw forbidden('Chỉ quản trị kênh mới thực hiện được thao tác này');
     return { c, mb };
   }
+  /**
+   * Kênh riêng tư = mọi nhóm/kênh KHÔNG phải kênh toàn cơ quan (auto_scope ≠ 'org'): nhóm kín, kênh theo phòng ban, theo vai trò.
+   * Ở kênh riêng tư, chat.manage_all KHÔNG đủ để thêm thành viên, đổi thành viên tự động hay quản lý webhook —
+   * phải đang là thành viên có vai trò quản trị kênh (nếu không, người ngoài kênh tự mở đường vào đọc/bơm nội dung).
+   */
+  const isPrivate = (c) => c.auto_scope !== 'org';
+  const isChannelAdmin = (mb) => !!mb && mb.role === 'admin';
+  /** Như loadForManage, nhưng ở kênh riêng tư chỉ nhận quản trị kênh đang là thành viên (dùng cho webhook). */
+  function loadForChannelAdmin(user, cid) {
+    const c = getConv(cid);
+    if (!c) throw notFound('Không tìm thấy hội thoại');
+    if (c.kind !== 'group') throw badRequest('Hội thoại cá nhân không có chức năng quản trị');
+    const mb = membership(cid, user.id);
+    if (!isChannelAdmin(mb) && !(!isPrivate(c) && canManageAll(user))) throw forbidden('Chỉ quản trị kênh mới thực hiện được thao tác này');
+    return { c, mb };
+  }
   const canPost = (c, mb) => !!mb && c.kind !== 'bot' && (!c.admin_only_post || mb.role === 'admin');
   const MSG_KINDS = "('text','bot','poll')";
 
@@ -559,6 +575,8 @@ function makeService(ctx) {
                             WHERE m.conversation_id = ? ORDER BY CASE m.role WHEN 'admin' THEN 0 ELSE 1 END, u.sort_order, u.full_name`, cid)
       .map((m) => ({ ...m, online: notify.isOnline(m.user_id) }));
     const manage = c.kind === 'group' && ((mb && mb.role === 'admin') || canManageAll(user));
+    // Thêm thành viên: ở kênh riêng tư chat.manage_all không đủ (xem isPrivate)
+    const manageMembers = c.kind === 'group' && (isChannelAdmin(mb) || (!isPrivate(c) && canManageAll(user)));
     const partner = c.kind === 'direct' ? members.find((m) => m.user_id !== user.id) || null : null;
     const dept = c.department_id ? db.get('SELECT name FROM departments WHERE id = ?', c.department_id) : null;
     return {
@@ -575,7 +593,7 @@ function makeService(ctx) {
       edit_window_hours: editWindowHours(),
       perms: {
         post: canPost(c, mb), manage,
-        add_members: c.kind === 'group' && (manage || (!!mb && !c.auto_scope && !c.admin_only_post)),
+        add_members: c.kind === 'group' && (manageMembers || (!!mb && !c.auto_scope && !c.admin_only_post)),
         leave: c.kind === 'group' && !!mb && mb.source === 'manual',
         pin: canPost(c, mb), delete: manage,
       },
@@ -634,6 +652,11 @@ function makeService(ctx) {
           ? 'Chỉ quản trị hệ thống hoặc người quản lý phòng ban mới tạo được kênh tự đồng bộ theo phòng đó'
           : 'Chỉ quản trị hệ thống mới tạo được kênh toàn cơ quan hoặc theo vai trò');
       }
+    }
+    // Kênh riêng tư đang có: đổi phạm vi thành viên tự động sẽ kéo người mới vào đọc toàn bộ lịch sử →
+    // chỉ quản trị kênh đang là thành viên mới được đổi (chat.manage_all không đủ).
+    if (out.auto_scope && changed && current.id && isPrivate(current) && !isChannelAdmin(membership(current.id, user.id))) {
+      throw forbidden('Chỉ quản trị kênh mới đổi được thành viên tự động của kênh này');
     }
     return out;
   }
@@ -726,7 +749,8 @@ function makeService(ctx) {
     if (!c) throw notFound('Không tìm thấy hội thoại');
     if (c.kind !== 'group') throw badRequest('Không thể thêm thành viên vào hội thoại cá nhân — hãy tạo nhóm mới');
     const mb = membership(cid, user.id);
-    const manage = (mb && mb.role === 'admin') || canManageAll(user);
+    // Kênh riêng tư: chat.manage_all KHÔNG đủ — người ngoài kênh không được tự thêm mình/người khác vào để đọc lịch sử
+    const manage = isChannelAdmin(mb) || (!isPrivate(c) && canManageAll(user));
     if (!manage && !(mb && !c.auto_scope && !c.admin_only_post)) throw forbidden('Chỉ quản trị kênh mới thêm được thành viên');
     const add = activeUserIds(ids).filter((id) => !membership(cid, id));
     if (!add.length) throw badRequest('Không có thành viên mới để thêm');
@@ -893,7 +917,7 @@ function makeService(ctx) {
     getConv, membership, memberIds, titleFor, canViewMessage, isMember: (user, cid) => !!getConv(cid) && !!membership(cid, user.id),
     syncAuto, syncAll, syncForUser, postSystem, ensureAdmin,
     listConversations, detail, listMessages, getMessage, sendMessage, editMessage, recallMessage, toggleReaction, pinMessage,
-    serialize, threadMessages, notifyAfterSend, loadForMember, loadForManage, canPost, cleanBody, snippet, MSG_SELECT,
+    serialize, threadMessages, notifyAfterSend, loadForMember, loadForManage, loadForChannelAdmin, canPost, cleanBody, snippet, MSG_SELECT,
     pinnedMessages, conversationFiles, markRead, unreadSummary, getOrCreateDirect, createGroup, updateGroup, addMembers,
     removeMember, leave, setRole, deleteGroup, setMemberFlag, typing, searchMessages, adminChannels,
     HttpError,

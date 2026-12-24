@@ -140,7 +140,7 @@ function buildPublicRoutes(r, ctx, S) {
     // Ô bẫy chống bot: người thật không nhìn thấy ô này
     const thanks = f.thanks || 'Cảm ơn bạn đã gửi thông tin. Ban Quản lý dự án sẽ xem xét và phản hồi theo quy định.';
     if (String(body.website || '').trim() || String(body.fax_number || '').trim()) {
-      audit.log({ user: null, ip }, 'tables.form.spam', 'tables_form', f.id, `Chặn phản hồi nghi tự động (ô bẫy) biểu mẫu "${f.name}"`);
+      audit.log({ user: null, ip }, 'tables.form.spam', 'tables_form', f.id, `Chặn phản hồi nghi tự động (ô bẫy) biểu mẫu công khai #${f.id}`);
       return res.json({ ok: true, thanks });
     }
     const ts = Number(body._ts);
@@ -194,7 +194,7 @@ function buildPublicRoutes(r, ctx, S) {
       db.run('UPDATE tbl_forms SET submissions = submissions + 1, last_submit_at = ? WHERE id = ?', now(), f.id);
       return id;
     });
-    audit.log({ user: null, ip }, 'tables.form.submit', 'tables_record', rid, `Nhận phản hồi biểu mẫu công khai “${f.name}” (bảng ${t.name})`);
+    audit.log({ user: null, ip }, 'tables.form.submit', 'tables_record', rid, `Nhận phản hồi biểu mẫu công khai #${f.id} (bản ghi #${rid} của bảng #${t.id})`);
     // Báo người quản lý bảng: gộp — mỗi người chỉ giữ một thông báo chưa đọc cho mỗi biểu mẫu
     try {
       const pending = new Set(db.all(`SELECT user_id FROM notifications WHERE type = 'tables.form' AND entity = 'tables_form' AND entity_id = ? AND is_read = 0`, f.id).map((x) => x.user_id));

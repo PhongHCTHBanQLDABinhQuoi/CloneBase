@@ -572,8 +572,9 @@ impl ChatService {
 
 // ── Webhook đầu vào của kênh ─────────────────────────────────────────────────────────────────
 impl ChatService {
+    // Kênh riêng tư: chỉ quản trị kênh đang là thành viên (chat.manage_all không đủ) — tránh người ngoài kênh bơm tin qua webhook.
     pub async fn list_webhooks(&self, u: &User, cid: i64) -> R<Value> {
-        self.load_for_manage(u, cid).await?;
+        self.load_for_channel_admin(u, cid).await?;
         Ok(json!(
             self.all(
                 "SELECT w.id, w.name, w.token_hint, w.created_at, w.revoked_at, w.last_used_at, w.use_count, u.full_name AS created_by_name \
@@ -584,7 +585,7 @@ impl ChatService {
         ))
     }
     pub async fn create_webhook(&self, u: &User, cid: i64, b: &Value) -> Result<Value, CErr> {
-        self.load_for_manage(u, cid).await?;
+        self.load_for_channel_admin(u, cid).await?;
         let name = vs(b, "name").trim().to_string();
         if name.is_empty() {
             return Err(field_err("name", "Tên hiển thị của bot là bắt buộc"));
@@ -609,7 +610,7 @@ impl ChatService {
         Ok(json!({"id": id, "name": name, "path": path, "url": path, "token": token}))
     }
     pub async fn revoke_webhook(&self, u: &User, cid: i64, wid: i64) -> R<Value> {
-        self.load_for_manage(u, cid).await?;
+        self.load_for_channel_admin(u, cid).await?;
         self.one("SELECT id FROM chat_webhooks WHERE id = ? AND conversation_id = ?", &a![wid, cid]).await?.ok_or_else(|| not_found("Không tìm thấy webhook"))?;
         self.exec("UPDATE chat_webhooks SET revoked_at = ?, revoked_by = ? WHERE id = ? AND revoked_at IS NULL", &a![now_str(), u.id, wid]).await?;
         self.audit(u.id, "chat.webhook.revoke", "chat_conversation", Some(cid), "Thu hồi webhook").await;

@@ -327,7 +327,25 @@ async fn compute_stats(svc: &MeetingService, u: &User, p: &StatsQ) -> Result<Val
     let mut late: Vec<Value> = tasks.iter().filter(|x| x["overdue"] == true).cloned().collect();
     late.sort_by(|a, b| s(&a["due_date"]).cmp(s(&b["due_date"])));
     late.truncate(50);
+    let mut seen: HashMap<i64, bool> = HashMap::new();
     for x in &mut late {
+        // Tên cuộc họp chỉ hiện với người được xem cuộc họp đó (thống kê theo phòng / quyền meetings.stats
+        // không mặc nhiên xem được họp kín) — khớp Node `stats`.
+        let mid = i(&x["meeting_id"]);
+        let can = match seen.get(&mid) {
+            Some(v) => *v,
+            None => {
+                let v = match q(svc.get(mid).await)? {
+                    Some(m) => q(svc.can_view(u, &m).await)?,
+                    None => false,
+                };
+                seen.insert(mid, v);
+                v
+            }
+        };
+        if !can {
+            x["meeting_title"] = json!("Cuộc họp (không có quyền xem)");
+        }
         // Tiêu đề việc chỉ hiện cho người giao/nhận, người cùng quản lý phòng hoặc quản trị.
         let see = u.is_admin
             || x["assignee_id"].as_i64() == Some(u.id)

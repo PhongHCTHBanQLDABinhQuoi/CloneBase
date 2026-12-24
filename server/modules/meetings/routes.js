@@ -134,9 +134,8 @@ function buildRoutes(r, ctx, svc) {
     const room = v.room_id ? svc.getRoom(v.room_id) : null;
     const rc = svc.roomConflict(v.room_id, v.start_at, v.end_at, toInt(req.body.exclude_id));
     res.json({
-      room_conflict: rc ? { ...rc, title: rc.booking_id || svc.canView(req.user, svc.get(rc.id)) ? rc.title : 'Đã có lịch' } : null,
-      member_conflicts: svc.memberConflicts(members, v.start_at, v.end_at, toInt(req.body.exclude_id))
-        .map((x) => ({ ...x, title: svc.canView(req.user, svc.get(x.meeting_id)) ? x.title : 'Lịch khác' })),
+      room_conflict: svc.shapeRoomConflict(req.user, rc),
+      member_conflicts: svc.shapeMemberConflicts(req.user, svc.memberConflicts(members, v.start_at, v.end_at, toInt(req.body.exclude_id))),
       capacity_warning: room && room.capacity && members.length > room.capacity ? `Số thành phần (${members.length}) vượt sức chứa phòng (${room.capacity})` : null,
       member_count: members.length,
     });
@@ -185,6 +184,8 @@ function buildRoutes(r, ctx, svc) {
     m.kind_name = KINDS[m.kind] || m.kind;
     return m;
   }
+  /** Hàng danh sách/lịch tuần: nội dung kết luận chỉ trả khi người xem có quyền như ở trang chi tiết (ext.js). */
+  const guardRow = (m, user) => (ctx.meetingsExt ? ctx.meetingsExt.guardListRow(m, user) : m);
   const membersOf = (mid) => db.all(`SELECT x.*, u.full_name AS user_name, u.department_id, d.name AS department_name FROM mt_members x
       JOIN users u ON u.id = x.user_id LEFT JOIN departments d ON d.id = u.department_id WHERE x.meeting_id = ?
       ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, u.sort_order, u.full_name`, mid);
@@ -200,7 +201,7 @@ function buildRoutes(r, ctx, svc) {
     const { where: w, params } = listQuery(req.user, req.query);
     const order = req.query.when === 'past' ? 'm.start_at DESC' : 'm.start_at';
     const limit = Math.min(3000, toInt(req.query.limit) || 500);
-    const rows = db.all(`${LIST_SQL(w)} ORDER BY ${order} LIMIT ${limit}`, ...params).map((m) => decorate(m, req.user.id));
+    const rows = db.all(`${LIST_SQL(w)} ORDER BY ${order} LIMIT ${limit}`, ...params).map((m) => guardRow(decorate(m, req.user.id), req.user));
     if (req.query.format === 'csv') {
       rows.forEach((m) => { m.participants_label = svc.participantsLabel(m, membersOf(m.id)); });
       return sendCsv(res, 'danh-sach-cuoc-hop.csv', csvCols, rows);
@@ -227,7 +228,7 @@ function buildRoutes(r, ctx, svc) {
     if (req.query.include_cancelled !== '1') q.status = 'scheduled';
     const { where: w, params } = listQuery(req.user, q);
     const rows = db.all(`${LIST_SQL(w)} ORDER BY m.start_at, m.end_at`, ...params).map((m) => {
-      decorate(m, req.user.id);
+      guardRow(decorate(m, req.user.id), req.user);
       const members = membersOf(m.id);
       m.member_ids = members.map((x) => x.user_id);
       m.participants_label = svc.participantsLabel(m, members);
@@ -301,7 +302,7 @@ function buildRoutes(r, ctx, svc) {
     });
     const m = svc.get(id);
     notifyM(m, members, `${req.user.full_name} mời bạn tham dự`, `${fmtDT(m.start_at)} tại ${where(m)}`, req.user.id);
-    const warnings = svc.memberConflicts(members, data.start_at, data.end_at, id);
+    const warnings = svc.shapeMemberConflicts(req.user, svc.memberConflicts(members, data.start_at, data.end_at, id));
     audit.log(req, 'meeting.create', 'meeting', id, `Tạo cuộc họp: ${data.title}`, { start: data.start_at, room: data.room_id });
     if (ctx.events) ctx.events.emit('meeting.created', { id, type: 'meeting', title: m.title, actor_id: req.user.id, kind: m.kind, start_at: m.start_at, end_at: m.end_at, room_id: m.room_id || null, series_id: null });
     res.json({ id, warnings });
@@ -408,7 +409,7 @@ function buildRoutes(r, ctx, svc) {
     notifyM(fresh, allIds, `${req.user.full_name} thay đổi lịch`, `${fmtDT(fresh.start_at)} tại ${where(fresh)}`, req.user.id);
     notifyM(fresh, diff.added, `${req.user.full_name} mời bạn tham dự`, `${fmtDT(fresh.start_at)} tại ${where(fresh)}`, req.user.id);
     notifyM(fresh, diff.removed, 'Bạn không còn trong thành phần cuộc họp', null, req.user.id);
-    const warnings = svc.memberConflicts(svc.memberIds(m.id), fresh.start_at, fresh.end_at, m.id);
+    const warnings = svc.shapeMemberConflicts(req.user, svc.memberConflicts(svc.memberIds(m.id), fresh.start_at, fresh.end_at, m.id));
     audit.log(req, 'meeting.update', 'meeting', m.id, `Sửa cuộc họp: ${fresh.title}`, upd);
     res.json({ ok: true, warnings });
   }));

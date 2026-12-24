@@ -136,6 +136,16 @@ fn body_str(b: &Value, k: &str, max: usize, label: &str, trim: bool) -> R<Option
 fn type_label(t: &str) -> &'static str {
     if t == "folder" { "thư mục" } else { "tệp" }
 }
+/// Lời lỗi chung khi không đủ quyền với mục được gửi theo id — KHÔNG kèm tên tệp / thư mục (giống hệt bản Node).
+const NO_RIGHT: &str = "Bạn không có quyền với mục đã chọn";
+/// Xóa vĩnh viễn: quản trị, chủ không gian cá nhân, hoặc người tạo CÒN quyền sửa hiện tại trên mục.
+fn purge_allowed(is_admin: bool, my_owner: bool, creator: bool, level: i32) -> bool {
+    is_admin || my_owner || (creator && level >= EDIT)
+}
+/// Người tạo / người xóa chỉ còn thao tác thùng rác (thấy, khôi phục) khi quyền HIỆN TẠI đủ mức sửa.
+fn trash_actor_ok(level: i32) -> bool {
+    level >= EDIT
+}
 fn ext_of(name: &str) -> String {
     match name.rfind('.') {
         Some(i) if i > 0 => name[i..].to_lowercase(),
@@ -1128,25 +1138,25 @@ impl DriveService {
         let a = self.access(&cx, "file", &f).await;
         if a.trashed { a.level >= EDIT } else { a.level >= VIEW }
     }
-    fn can_purge(u: &User, it: &Value) -> bool {
-        u.is_admin || oi(it, "created_by").map_or(false, |c| c == u.id) || (vs(it, "space") == "my" && oi(it, "owner_id") == Some(u.id))
+    // Thùng rác: mọi thao tác kiểm lại quyền HIỆN TẠI (`level` = `access(..).level`: quyền gốc + chia sẻ trên chính mục
+    // và thư mục cha). Chỉ riêng việc "từng tạo / từng xóa" (created_by / deleted_by) KHÔNG đủ khi đã bị gỡ chia sẻ
+    // hoặc rời phòng.
+    fn can_purge(u: &User, it: &Value, level: i32) -> bool {
+        purge_allowed(u.is_admin, vs(it, "space") == "my" && oi(it, "owner_id") == Some(u.id), oi(it, "created_by") == Some(u.id), level)
     }
-    fn can_see_in_trash(u: &User, it: &Value) -> bool {
-        if u.is_admin || oi(it, "deleted_by") == Some(u.id) || oi(it, "created_by") == Some(u.id) { return true; }
-        match vs(it, "space").as_str() {
-            "my" => oi(it, "owner_id") == Some(u.id),
-            "dept" => oi(it, "department_id").map_or(false, |d| u.managed_dept_ids.contains(&d)),
-            "org" => u.can(PERM_ORG),
-            _ => false,
-        }
+    async fn can_see_in_trash(&self, cx: &Cx<'_>, typ: &str, it: &Value) -> bool {
+        // Quản trị, chủ không gian cá nhân, phụ trách phòng, quản lý tài liệu cơ quan, người tạo còn thuộc phòng.
+        if self.base_level(cx, it) >= MANAGE { return true; }
+        if oi(it, "deleted_by") != Some(cx.u.id) && oi(it, "created_by") != Some(cx.u.id) { return false; }
+        trash_actor_ok(self.access(cx, typ, it).await.level) // người tạo / người xóa: phải còn quyền sửa
     }
     async fn can_restore(&self, cx: &Cx<'_>, typ: &str, it: &Value) -> bool {
-        oi(it, "deleted_by") == Some(cx.u.id) || Self::can_purge(cx.u, it) || self.access(cx, typ, it).await.level >= EDIT
+        trash_actor_ok(self.access(cx, typ, it).await.level)
     }
 
     /// Bổ sung `type/level/can/shared` vào một dòng danh sách.
     pub fn out(&self, cx: &Cx<'_>, typ: &str, mut row: Value, level: i32) -> Value {
-        let purge = Self::can_purge(cx.u, &row);
+        let purge = Self::can_purge(cx.u, &row, level);
         if let Some(o) = row.as_object_mut() {
             o.insert("type".into(), json!(typ));
             o.insert("level".into(), json!(level));
@@ -1336,7 +1346,7 @@ impl DriveService {
         let mut res = (vec![], vec![]);
         for (typ, sql) in [("folder", format!("{FOLDER_SQL} WHERE d.deleted_at IS NOT NULL ORDER BY d.deleted_at DESC")), ("file", format!("{FILE_SQL} WHERE f.deleted_at IS NOT NULL ORDER BY f.deleted_at DESC"))] {
             for it in all(&self.db, &sql, &[]).await {
-                if !Self::can_see_in_trash(cx.u, &it) { continue; }
+                if !self.can_see_in_trash(cx, typ, &it).await { continue; }
                 let lv = self.access(cx, typ, &it).await.level;
                 let days = (hours_between(&vs(&it, "deleted_at"), &now) / 24.0).floor() as i64;
                 let loc = self.location(cx, typ, &it).await;
@@ -1813,7 +1823,7 @@ impl DriveService {
         for (typ, id) in items {
             let Some(it) = self.get_item(typ, *id).await else { return nf(&format!("Không tìm thấy {}", type_label(typ))) };
             let a = self.access(cx, typ, &it).await;
-            if a.level < VIEW { return forb(&format!("Bạn không có quyền xem \"{}\"", vs(&it, "name"))); }
+            if a.level < VIEW { return forb(NO_RIGHT); } // không kèm tên mục
             if a.trashed { return bad(&format!("\"{}\" đang ở thùng rác", vs(&it, "name"))); }
             if typ == "folder" {
                 let ids = self.descendant_folder_ids(*id).await;
@@ -2513,7 +2523,7 @@ async fn restore_items(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): St
     let mut plan = vec![];
     for (typ, id) in &items {
         let Some(it) = svc.get_item(typ, *id).await.filter(|i| has(i, "deleted_at")) else { return nf(&format!("Không tìm thấy {} trong thùng rác", type_label(typ))) };
-        if !svc.can_restore(&cx, typ, &it).await { return forb(&format!("Bạn không có quyền khôi phục \"{}\"", vs(&it, "name"))); }
+        if !svc.can_restore(&cx, typ, &it).await { return forb(NO_RIGHT); } // không kèm tên mục
         plan.push((typ.clone(), it));
     }
     let t = now_str();
@@ -2548,8 +2558,9 @@ async fn purge_items(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): Stat
         let items = parse_items(&b, 500)?;
         for (typ, id) in &items {
             let Some(it) = svc.get_item(typ, *id).await else { return nf(&format!("Không tìm thấy {}", type_label(typ))) };
+            // Kiểm quyền TRƯỚC (theo quyền hiện tại), lời lỗi không kèm tên mục; tên chỉ xuất hiện với người được xóa vĩnh viễn.
+            if !DriveService::can_purge(&u, &it, svc.access(&cx, typ, &it).await.level) { return forb(NO_RIGHT); }
             if !has(&it, "deleted_at") { return bad(&format!("\"{}\" chưa ở thùng rác — hãy xóa vào thùng rác trước", vs(&it, "name"))); }
-            if !DriveService::can_purge(&u, &it) { return forb(&format!("Chỉ chủ sở hữu hoặc quản trị hệ thống được xóa vĩnh viễn \"{}\"", vs(&it, "name"))); }
         }
         items
     };
@@ -3022,6 +3033,73 @@ mod tests {
     async fn add_folder(svc: &DriveService, u: &User, c: &Cont, name: &str) -> i64 {
         insert_id(&svc.db, "INSERT INTO drive_folders (space, owner_id, department_id, parent_id, name, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             &[P::S(c.space.clone()), pi(c.owner_id), pi(c.department_id), pi(c.folder_id), P::S(name.into()), P::I(u.id), P::S(now_str())]).await.ok().unwrap()
+    }
+
+    /// D-2 (logic thuần): "từng tạo" không đủ để xóa vĩnh viễn khi quyền hiện tại dưới mức sửa.
+    #[test]
+    fn trash_rights_follow_current_level() {
+        for lv in [NONE, VIEW, ADD] {
+            assert!(!purge_allowed(false, false, true, lv));
+            assert!(!trash_actor_ok(lv));
+        }
+        for lv in [EDIT, MANAGE] {
+            assert!(purge_allowed(false, false, true, lv));
+            assert!(trash_actor_ok(lv));
+            assert!(!purge_allowed(false, false, false, lv)); // không phải người tạo / chủ / quản trị
+        }
+        assert!(purge_allowed(true, false, false, NONE));
+        assert!(purge_allowed(false, true, false, NONE));
+        assert!(!NO_RIGHT.contains('"'));
+    }
+
+    /// D-2: người được chia sẻ từng tạo + xóa tệp; sau khi bị gỡ chia sẻ thì không còn thấy thùng rác,
+    /// không khôi phục / xóa vĩnh viễn được; chủ không gian vẫn làm được.
+    #[tokio::test]
+    async fn trash_rights_revoked_with_share() {
+        let (svc, dir) = mk().await;
+        let owner = user(1, Some(1), false, &[]);
+        let guest = user(2, Some(3), false, &[]);
+        let c = my_container(&svc, &owner).await;
+        let folder = add_folder(&svc, &owner, &c, "Chung").await;
+        let inner = Cont { folder_id: Some(folder), ..c.clone() };
+        let fid = add_file(&svc, &guest, &inner, "khach-tao.txt", b"x").await; // created_by = khách, chủ không gian = 1
+        run(&svc.db, "UPDATE drive_files SET deleted_at = ?, deleted_by = 2 WHERE id = ?", &[P::S(now_str()), P::I(fid)]).await.ok().unwrap();
+        run(&svc.db, "INSERT INTO drive_shares (item_type, item_id, target_type, target_id, permission) VALUES ('folder', ?, 'user', 2, 'edit')", &[P::I(folder)]).await.ok().unwrap();
+        let it = svc.get_file(fid).await.unwrap();
+
+        // Còn chia sẻ quyền sửa: thấy, khôi phục, xóa vĩnh viễn được.
+        let cg = svc.cx(&guest).await;
+        let (_, files) = svc.trash_items(&cg).await;
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0]["can"]["restore"], true);
+        assert_eq!(files[0]["can"]["purge"], true);
+        assert!(svc.can_restore(&cg, "file", &it).await);
+
+        // Hạ xuống chỉ xem: mất cả ba.
+        run(&svc.db, "UPDATE drive_shares SET permission = 'view'", &[]).await.ok().unwrap();
+        let cg = svc.cx(&guest).await;
+        assert!(svc.trash_items(&cg).await.1.is_empty());
+        assert!(!svc.can_restore(&cg, "file", &it).await);
+        assert!(!DriveService::can_purge(&guest, &it, svc.access(&cg, "file", &it).await.level));
+
+        // Gỡ chia sẻ: mất cả ba.
+        run(&svc.db, "DELETE FROM drive_shares", &[]).await.ok().unwrap();
+        let cg = svc.cx(&guest).await;
+        assert!(svc.trash_items(&cg).await.1.is_empty());
+        assert!(!svc.can_restore(&cg, "file", &it).await);
+        assert!(!DriveService::can_purge(&guest, &it, svc.access(&cg, "file", &it).await.level));
+
+        // Chủ không gian vẫn thấy, khôi phục, xóa vĩnh viễn được dù không phải người tạo / người xóa.
+        let co = svc.cx(&owner).await;
+        let (_, files) = svc.trash_items(&co).await;
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0]["can"]["restore"], true);
+        assert_eq!(files[0]["can"]["purge"], true);
+        // Người ngoài sao chép mục không xem được: lời lỗi chung, không kèm tên.
+        let dest = my_container(&svc, &guest).await;
+        let e = svc.copy_items(&cg, &[("folder".into(), folder)], &dest).await.err().unwrap();
+        assert_eq!(e.status(), StatusCode::FORBIDDEN);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

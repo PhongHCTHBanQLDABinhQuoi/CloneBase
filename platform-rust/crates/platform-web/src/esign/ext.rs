@@ -616,12 +616,11 @@ pub(super) async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q):
             "activated_at": x["activated_at"], "sla_due_at": due, "late_hours": jnum((sla.between(&due, &n) as f64 / 60.0 * 10.0).round() / 10.0)})
     }).collect();
     overdue.sort_by_key(|x| s_of(x, "sla_due_at"));
-    // Tiêu đề hồ sơ quá hạn chỉ hiện cho người được xem hồ sơ (người chỉ có quyền cấu hình thì ẩn).
-    if !u.can(PERM_VIEW_ALL) {
-        for o in &mut overdue {
-            let d = svc.doc(i_of(o, "doc_id")).await.map_err(server_err)?;
-            if !match &d { Some(d) => svc.can_view(&u, d).await, None => false } { o["title"] = json!(""); }
-        }
+    // Tiêu đề hồ sơ quá hạn chỉ hiện cho người được xem hồ sơ (người chỉ có quyền cấu hình thì ẩn; hồ sơ có nguồn
+    // là văn bản mật thì `esign.view_all` cũng không thấy — `can_view` quyết định).
+    for o in &mut overdue {
+        let d = svc.doc(i_of(o, "doc_id")).await.map_err(server_err)?;
+        if !match &d { Some(d) => svc.can_view(&u, d).await, None => false } { o["title"] = json!(""); }
     }
     let by_status: serde_json::Map<String, Value> = STATUS.iter().map(|(k, _)| (k.to_string(), json!(docs.iter().find(|x| s_of(x, "status") == *k).map_or(0, |x| i_of(x, "n"))))).collect();
     ok(json!({

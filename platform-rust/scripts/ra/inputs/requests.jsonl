@@ -31,3 +31,4 @@
 {"method": "POST", "path": "/api/requests/1/tasks", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"title\": \"x\", \"assignee_id\": 1}"}
 {"method": "POST", "path": "/api/requests/1/esign", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"file_id\": 1, \"signers\": [1]}"}
 {"method": "GET", "path": "/api/requests/1/print/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/requests/bulk-approve", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"ids\": [999999]}"}

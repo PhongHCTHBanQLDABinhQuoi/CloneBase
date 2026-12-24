@@ -116,7 +116,46 @@ struct DocInfo {
     status: String,
     json: Value,
 }
-/// Thông tin một văn bản; che trích yếu nếu là văn bản mật mà người này không xem được.
+/// Nhãn + các trường mục lục của MỘT văn bản theo quyền của người xem (hàm thuần, không chạm CSDL).
+/// Thấy hồ sơ KHÔNG mở quyền đọc văn bản bên trong: người không được xem văn bản chỉ nhận số/ký hiệu,
+/// ngày, tác giả (để mục lục còn đọc được) — KHÔNG có trích yếu; văn bản mật che thêm ký hiệu, tác giả
+/// và nhãn có chứa ký hiệu. Khớp `docInfo` của `routes-archive.js`.
+fn doc_fields(kind: &str, id: i64, d: &Value, can_view: bool, deleted: bool, org: &str) -> (String, Value) {
+    let secret = !matches!(db::s(d, "secrecy").as_str(), "" | "normal");
+    let hide = secret && !can_view;
+    let symbol = if hide { String::new() } else { db::s(d, "symbol") };
+    let label = match kind {
+        "in" => format!("Văn bản đến số {}/{}", db::i(d, "number"), db::i(d, "year")),
+        "out" if !symbol.is_empty() => format!("Văn bản đi số {symbol}"),
+        "out" => format!("Văn bản đi #{id}"),
+        _ if !symbol.is_empty() => format!("Văn bản nội bộ số {symbol}"),
+        _ => format!("Văn bản nội bộ #{id}"),
+    };
+    let summary = if can_view {
+        format!("{}: {}", type_name(&db::s(d, "type_code")), db::s(d, "summary"))
+    } else if secret {
+        "(Văn bản mật)".to_string()
+    } else {
+        NO_VIEW.to_string()
+    };
+    let date = if kind == "in" {
+        Some(db::s(d, "doc_date")).filter(|x| !x.is_empty()).unwrap_or_else(|| db::s(d, "received_date"))
+    } else {
+        db::s(d, "issued_date")
+    };
+    let author = if hide {
+        String::new()
+    } else if kind == "in" {
+        db::s(d, "issuer")
+    } else {
+        org.to_string()
+    };
+    let plural = if kind == "internal" { "internal" } else if kind == "in" { "incoming" } else { "outgoing" };
+    let json = json!({ "label": label, "symbol": symbol, "date": date, "author": author, "summary": summary, "pages": d["pages"],
+                       "can_view": can_view, "link": format!("/docs/{plural}/{id}"), "deleted": deleted });
+    (label, json)
+}
+/// Thông tin một văn bản trong hồ sơ, đã lọc theo quyền của người xem (xem [`doc_fields`]).
 async fn doc_info(svc: &DocsService, u: &User, kind: &str, id: i64) -> Option<DocInfo> {
     let table = match kind {
         "in" => "doc_incoming",
@@ -132,26 +171,8 @@ async fn doc_info(svc: &DocsService, u: &User, kind: &str, id: i64) -> Option<Do
             "out" => svc.can_view_out(u, id).await,
             _ => internal::can_view(svc, u, id).await,
         };
-    let secret = !matches!(db::s(&d, "secrecy").as_str(), "" | "normal");
-    let symbol = db::s(&d, "symbol");
-    let label = match kind {
-        "in" => format!("Văn bản đến số {}/{}", db::i(&d, "number"), db::i(&d, "year")),
-        "out" if !symbol.is_empty() => format!("Văn bản đi số {symbol}"),
-        "out" => format!("Văn bản đi #{id}"),
-        _ if !symbol.is_empty() => format!("Văn bản nội bộ số {symbol}"),
-        _ => format!("Văn bản nội bộ #{id}"),
-    };
-    let tname = type_name(&db::s(&d, "type_code"));
-    let summary = if secret && !can_view { "(Văn bản mật)".to_string() } else { format!("{tname}: {}", db::s(&d, "summary")) };
-    let date = if kind == "in" {
-        Some(db::s(&d, "doc_date")).filter(|x| !x.is_empty()).unwrap_or_else(|| db::s(&d, "received_date"))
-    } else {
-        db::s(&d, "issued_date")
-    };
-    let author = if kind == "in" { db::s(&d, "issuer") } else { svc.org_code().await };
-    let plural = if kind == "internal" { "internal" } else if kind == "in" { "incoming" } else { "outgoing" };
-    let json = json!({ "label": label, "symbol": symbol, "date": date, "author": author, "summary": summary, "pages": d["pages"],
-                       "can_view": can_view, "link": format!("/docs/{plural}/{id}"), "deleted": deleted });
+    let org = if kind == "in" { String::new() } else { svc.org_code().await };
+    let (label, json) = doc_fields(kind, id, &d, can_view, deleted, &org);
     Some(DocInfo { label, can_view, deleted, status: db::s(&d, "status"), json })
 }
 
@@ -944,4 +965,49 @@ impl EntityAccess for DocArchiveEntity {
 pub(super) mod t {
     #![allow(unused_imports)]
     pub(in crate::docs) use super::{by_doc, close, create, detail, doc_options, give_back, item_add, item_move, item_remove, lend, list, loans, remove, reopen, submit, tree, update_doc};
+}
+
+#[cfg(test)]
+mod unit {
+    use super::*;
+
+    fn doc(secrecy: &str) -> Value {
+        serde_json::from_str(&format!(
+            r#"{{"id":7,"number":3,"year":2026,"symbol":"15/QĐ-UBND","issuer":"UBND phường","doc_date":"2026-03-02","received_date":"2026-03-05",
+                "issued_date":"2026-03-04","type_code":"QD","summary":"Trích yếu riêng","pages":4,"secrecy":"{secrecy}"}}"#
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn nguoi_xem_duoc_nhan_du() {
+        let (label, j) = doc_fields("in", 7, &doc("secret"), true, false, "");
+        assert_eq!(label, "Văn bản đến số 3/2026");
+        assert_eq!((j["summary"].as_str(), j["symbol"].as_str(), j["author"].as_str(), j["can_view"].as_bool()),
+                   (Some("Quyết định: Trích yếu riêng"), Some("15/QĐ-UBND"), Some("UBND phường"), Some(true)));
+    }
+
+    #[test]
+    fn van_ban_thuong_khong_duoc_xem_chi_mat_trich_yeu() {
+        let (label, j) = doc_fields("out", 7, &doc("normal"), false, false, "BQLDA");
+        assert_eq!(label, "Văn bản đi số 15/QĐ-UBND");
+        assert_eq!((j["summary"].as_str(), j["symbol"].as_str(), j["author"].as_str(), j["date"].as_str(), j["can_view"].as_bool()),
+                   (Some(NO_VIEW), Some("15/QĐ-UBND"), Some("BQLDA"), Some("2026-03-04"), Some(false)));
+        assert!(!j.to_string().contains("Trích yếu riêng"));
+    }
+
+    #[test]
+    fn van_ban_mat_khong_duoc_xem_che_ky_hieu_tac_gia_nhan() {
+        for kind in ["in", "out"] {
+            let (label, j) = doc_fields(kind, 7, &doc("confidential"), false, false, "BQLDA");
+            let all = format!("{label} {j}");
+            for leak in ["15/QĐ-UBND", "UBND phường", "BQLDA", "Trích yếu riêng"] {
+                assert!(!all.contains(leak), "{kind}: lộ “{leak}” trong {all}");
+            }
+            assert_eq!((j["summary"].as_str(), j["symbol"].as_str(), j["author"].as_str(), j["can_view"].as_bool()), (Some("(Văn bản mật)"), Some(""), Some(""), Some(false)));
+        }
+        // Nhãn văn bản đến chỉ là số đến của cơ quan mình; văn bản đi mật dùng nhãn theo id.
+        assert_eq!(doc_fields("in", 7, &doc("secret"), false, false, "").0, "Văn bản đến số 3/2026");
+        assert_eq!(doc_fields("out", 7, &doc("secret"), false, false, "BQLDA").0, "Văn bản đi #7");
+    }
 }

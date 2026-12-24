@@ -17,6 +17,8 @@ const TYPES = {
 const ROLES = { manager: 'Quản lý', editor: 'Biên tập', viewer: 'Xem' };
 const RANK = { viewer: 1, editor: 2, manager: 3 };
 const CHOICE_COLORS = ['blue', 'green', 'orange', 'red', 'violet', 'cyan', 'gray'];
+/** Chữ thay cho nhãn bản ghi liên kết khi người xem không có quyền xem bảng nguồn. */
+const NO_VIEW = '(không có quyền xem)';
 const LIMITS = { columns: 100, records: 40000, choices: 100, links: 100, files: 10, text: 1000, longtext: 20000 };
 const FORMULA_SOURCES = new Set(['number', 'currency', 'formula', 'checkbox', 'date']);
 const PUBLIC_FORM_TYPES = new Set(['text', 'longtext', 'number', 'currency', 'date', 'select', 'multiselect', 'checkbox', 'file']);
@@ -385,6 +387,49 @@ function makeService(ctx) {
       default: return String(v);
     }
   }
+  /**
+   * Cột liên kết mà người xem KHÔNG xem được bảng nguồn (cùng phép thử với decorate: bảng nguồn đã xóa cũng tính là ẩn).
+   * Nhãn bản ghi nguồn của các cột này không được hiện ở ô, ở lịch sử và không được dùng để so khớp tìm kiếm.
+   * user = null (dịch vụ nội bộ) → không ẩn theo quyền.
+   */
+  function hiddenLinkIds(user, cols) {
+    const out = new Set();
+    for (const c of cols) {
+      if (c.type !== 'link') continue;
+      const lt = getTable(c.options.table_id);
+      if (!lt || (user && !canView(user, lt))) out.add(c.id);
+    }
+    return out;
+  }
+  /** Lịch sử bản ghi: thay nhãn bản ghi nguồn (f/t) của cột liên kết bị ẩn bằng chuỗi trung tính. Xét cả cột đã xóa. */
+  function maskHistory(user, tableId, rows) {
+    const hidden = hiddenLinkIds(user, db.all(`SELECT * FROM tbl_columns WHERE table_id = ? AND type = 'link'`, tableId).map(decodeCol));
+    if (!hidden.size) return rows;
+    for (const h of rows) {
+      if (!Array.isArray(h.changes)) continue;
+      h.changes = h.changes.map((ch) => (ch && hidden.has(ch.c) ? { ...ch, f: ch.f ? NO_VIEW : ch.f, t: ch.t ? NO_VIEW : ch.t } : ch));
+    }
+    return rows;
+  }
+  /**
+   * Điều kiện SQL so khớp MỘT từ khóa (mẫu LIKE) trên bản ghi `r`. Trả { sql, n }: n tham số, tất cả là cùng mẫu LIKE.
+   * Không có cột liên kết bị ẩn → so trên search_text như thường. Có → từ khóa còn phải khớp ở ít nhất một cột được xem
+   * (search_text chứa cả nhãn bản ghi nguồn nên không dùng một mình được).
+   */
+  function searchWordSql(cols, hidden) {
+    const base = `r.search_text LIKE ? ESCAPE '\\'`;
+    if (!hidden || !hidden.size) return { sql: base, n: 1 };
+    const ex = [];
+    for (const c of cols) {
+      if (hidden.has(c.id)) continue;
+      const d = `json_extract(r.data, '$.${key(c.id)}')`;
+      if (['text', 'longtext', 'select', 'multiselect', 'user', 'link'].includes(c.type)) ex.push(`json_extract(r.sdata, '$.${key(c.id)}')`);
+      else if (['number', 'currency', 'formula'].includes(c.type)) ex.push(`CAST(${d} AS TEXT)`);
+      else if (c.type === 'date') ex.push(`(${d} || ' ' || substr(${d}, 9, 2) || '/' || substr(${d}, 6, 2) || '/' || substr(${d}, 1, 4) || ' ' || substr(${d}, 12, 5))`);
+    }
+    if (!ex.length) return { sql: '0', n: 0 };
+    return { sql: `(${base} AND (${ex.map((x) => `${x} LIKE ? ESCAPE '\\'`).join(' OR ')}))`, n: 1 + ex.length };
+  }
   /** Dựng sdata (văn bản không dấu theo cột), search_text, label. */
   function indexOf(cols, data) {
     const sdata = {}; const parts = [];
@@ -627,7 +672,9 @@ function makeService(ctx) {
     const params = [table.id];
     const qs = unaccent(String(q || '').trim()).slice(0, 200);
     if (qs) {
-      for (const w of qs.split(/\s+/).slice(0, 8)) { where.push(`r.search_text LIKE ? ESCAPE '\\'`); params.push(`%${likeEsc(w)}%`); }
+      // Người xem có cột liên kết bị ẩn: không so khớp trên nhãn bản ghi nguồn (xem searchWordSql).
+      const word = searchWordSql(cols, hiddenLinkIds(user, cols));
+      for (const w of qs.split(/\s+/).slice(0, 8)) { where.push(word.sql); for (let i = 0; i < word.n; i++) params.push(`%${likeEsc(w)}%`); }
     }
     const conds = []; const cparams = [];
     for (const f of (Array.isArray(filters) ? filters : []).slice(0, 30)) {
@@ -747,7 +794,7 @@ function makeService(ctx) {
     PERM, TYPES, ROLES, LIMITS, CHOICE_COLORS, PUBLIC_FORM_TYPES, SYS_COLS, key, parseJson, isEmpty, parseNumber, parseDate,
     getTable, columnsOf, getCol, decodeCol, primaryCol, recordCount, userName, roleOf, canView, canEdit, canManage, visibleWhere, managerIds, deptChain,
     normOptions, compileUserFormula, cleanValue, computeFormulas, textOf, indexOf, prepare, insertRecord, updateRecord, reindexAll, hist, diff,
-    assertCapacity, getRecordRow, buildQuery, decorate, syncFiles, fmtDate, publicApi, stripCtl,
+    assertCapacity, getRecordRow, buildQuery, decorate, syncFiles, fmtDate, publicApi, stripCtl, hiddenLinkIds, maskHistory, searchWordSql, NO_VIEW,
   };
 }
 

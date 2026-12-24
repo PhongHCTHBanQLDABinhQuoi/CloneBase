@@ -401,13 +401,14 @@ function makeExtra(ctx, svc, { PERM }) {
     }));
 
     // ------------------------------------------------------------ Webhook đầu vào của kênh (quản trị kênh)
+    // Kênh riêng tư: chỉ quản trị kênh đang là thành viên (chat.manage_all không đủ) — tránh người ngoài kênh bơm tin qua webhook.
     r.get('/conversations/:id/webhooks', (req, res) => {
-      const { c } = svc.loadForManage(req.user, toInt(req.params.id));
+      const { c } = svc.loadForChannelAdmin(req.user, toInt(req.params.id));
       res.json(db.all(`SELECT w.id, w.name, w.token_hint, w.created_at, w.revoked_at, w.last_used_at, w.use_count, u.full_name AS created_by_name
                        FROM chat_webhooks w LEFT JOIN users u ON u.id = w.created_by WHERE w.conversation_id = ? ORDER BY w.revoked_at IS NOT NULL, w.id DESC`, c.id));
     });
     r.post('/conversations/:id/webhooks', ah(async (req, res) => {
-      const { c } = svc.loadForManage(req.user, toInt(req.params.id));
+      const { c } = svc.loadForChannelAdmin(req.user, toInt(req.params.id));
       const v = validate(req.body, { name: { type: 'string', required: true, max: 60, label: 'Tên hiển thị của bot' } });
       if (db.value('SELECT COUNT(*) FROM chat_webhooks WHERE conversation_id = ? AND revoked_at IS NULL', c.id) >= 10) throw badRequest('Mỗi kênh tối đa 10 webhook đang hoạt động');
       const token = crypto.randomBytes(24).toString('base64url');
@@ -417,7 +418,7 @@ function makeExtra(ctx, svc, { PERM }) {
       res.json({ id, name: v.name, path, url: ctx.mail && ctx.mail.linkFor ? (ctx.mail.linkFor('/') || '').replace(/\/#\/$/, '') + path : path, token });
     }));
     r.delete('/conversations/:id/webhooks/:wid', ah(async (req, res) => {
-      const { c } = svc.loadForManage(req.user, toInt(req.params.id));
+      const { c } = svc.loadForChannelAdmin(req.user, toInt(req.params.id));
       const w = db.get('SELECT * FROM chat_webhooks WHERE id = ? AND conversation_id = ?', toInt(req.params.wid), c.id);
       if (!w) throw notFound('Không tìm thấy webhook');
       if (!w.revoked_at) db.run('UPDATE chat_webhooks SET revoked_at = ?, revoked_by = ? WHERE id = ?', now(), req.user.id, w.id);

@@ -242,6 +242,21 @@ const DB_PATH = process.env.DB_PATH;
   await staff.put(`/api/tables/${T2}/members`, { members: [{ kind: 'user', ref_id: kh.user.id, role: 'viewer' }] });
   r = await kh.get(`/api/tables/${T2}/records`);
   ok(r.status === 200 && r.data.records[0].links[k(cLink)][0].hidden === true && !r.data.records[0].links[k(cLink)][0].label, 'người không xem được bảng liên kết: không lộ nhãn, tra cứu', r.data.records && r.data.records[0] && r.data.records[0].links);
+  // WAVE 8.7 B-3: nhãn bản ghi nguồn không lộ qua ô tìm và lịch sử khi người xem không xem được bảng nguồn
+  r = await kh.get(`/api/tables/${T2}/records?q=${encodeURIComponent('binh an')}`);
+  ok(r.status === 200 && r.data.total === 0, 'ô tìm không so khớp trên nhãn bản ghi nguồn bị ẩn', r.data && r.data.total);
+  r = await kh.get(`/api/tables/${T2}/records?q=${encodeURIComponent('HĐ 01')}`);
+  ok(r.status === 200 && r.data.total === 1, 'ô tìm vẫn khớp trên cột được xem', r.data && r.data.total);
+  r = await staff.get(`/api/tables/${T2}/records?q=${encodeURIComponent('binh an')}`);
+  ok(r.status === 200 && r.data.total === 1, 'người xem được bảng nguồn vẫn tìm theo nhãn liên kết', r.data && r.data.total);
+  await staff.put(`/api/tables/${T2}/records/${L1}`, { data: { [k(cLink)]: [ids[1]] } });
+  await staff.put(`/api/tables/${T2}/records/${L1}`, { data: { [k(cLink)]: [R1] } });
+  r = await staff.get(`/api/tables/${T2}/records/${L1}`);
+  ok(r.status === 200 && JSON.stringify(r.data.history).includes('Bình An'), 'lịch sử: người xem được bảng nguồn thấy nhãn liên kết', r.status);
+  r = await kh.get(`/api/tables/${T2}/records/${L1}`);
+  ok(r.status === 200 && !JSON.stringify(r.data.history).includes('Bình An') && JSON.stringify(r.data.history).includes('(không có quyền xem)'), 'lịch sử: nhãn bản ghi nguồn bị che với người không xem được bảng nguồn', r.status);
+  r = await kh.get('/api/search?q=binh an');
+  ok(r.status === 200 && !JSON.stringify(r.data).includes('HĐ 01/2026'), 'tìm kiếm toàn cục không so khớp trên nhãn bản ghi nguồn bị ẩn', r.status);
   r = await staff.del(`/api/tables/${T1}`);
   ok(r.status === 400 && /liên kết/.test(r.data.error), 'xóa bảng đang được liên kết phải xác nhận', r.data);
 

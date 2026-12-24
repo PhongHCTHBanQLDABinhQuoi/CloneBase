@@ -79,6 +79,10 @@
 {"method": "PUT", "path": "/api/chat/assistant/settings", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"time\": \"bad\"}"}
 {"method": "POST", "path": "/api/chat/conversations/6/leave", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "GET", "path": "/api/chat/conversations/6", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/chat/conversations/6/members", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"user_ids\": [4]}"}
+{"method": "PUT", "path": "/api/chat/conversations/6", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"auto_scope\": \"org\"}"}
+{"method": "GET", "path": "/api/chat/conversations/6/webhooks", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/chat/conversations/6/webhooks", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Bot ngo\\u00e0i k\\u00eanh\"}"}
 {"method": "DELETE", "path": "/api/chat/conversations/6", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "POST", "path": "/api/chat/conversations", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"K\\u00eanh x\\u00f3a\"}"}
 {"method": "DELETE", "path": "/api/chat/conversations/7", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}

@@ -172,6 +172,29 @@ mod vb_den {
         assert_eq!(code_of(forward(st(&svc), me(VT), hdr(), Path(mat), Json(json!({ "dept_ids": [2] }))).await).await, 400);
     }
 
+    /// WAVE 8.7: chỉ đạo văn bản MẬT → công việc tự sinh không mang cơ quan/ký hiệu/trích yếu/nguyên văn chỉ đạo.
+    #[tokio::test]
+    async fn chi_dao_van_ban_mat_khong_lo_qua_cong_viec() {
+        let svc = setup().await;
+        let mat = vao_so(&svc, json!({ "secrecy": "secret", "summary": "Nội dung kín", "symbol": "12/CV-KIN", "leader_id": GD })).await;
+        let r = good(direct(st(&svc), me(GD), hdr(), Path(mat), Json(json!({ "direction": "Chỉ đạo riêng ABC", "mode": "assign", "main_user_id": TP }))).await).await;
+        let t = svc.one("SELECT title, description FROM tasks WHERE id = ?", &p![r["task_id"].as_i64().unwrap()]).await.unwrap().unwrap();
+        let text = format!("{} | {}", db::s(&t, "title"), db::s(&t, "description"));
+        for leak in ["Nội dung kín", "12/CV-KIN", "UBND phường", "Chỉ đạo riêng ABC"] {
+            assert!(!text.contains(leak), "lộ “{leak}”: {text}");
+        }
+        assert!(text.contains("văn bản mật — xem trong Văn thư"), "{text}");
+        // Giao cá nhân: việc con cũng không mang nguyên văn ý kiến lãnh đạo phòng
+        let r = good(opinion(st(&svc), me(TP), hdr(), Path(mat), Json(json!({ "kind": "dept", "text": "Ý kiến phòng XYZ", "assignee_id": CV }))).await).await;
+        let t = svc.one("SELECT description FROM tasks WHERE id = ?", &p![r["task_id"].as_i64().unwrap()]).await.unwrap().unwrap();
+        assert!(!db::s(&t, "description").contains("Ý kiến phòng XYZ"), "{t}");
+        // Văn bản thường vẫn ghi đủ để người xử lý nắm việc
+        let thuong = vao_so(&svc, json!({ "summary": "Việc thường", "leader_id": GD })).await;
+        let r = good(direct(st(&svc), me(GD), hdr(), Path(thuong), Json(json!({ "direction": "Xử lý sớm", "mode": "assign", "main_user_id": TP }))).await).await;
+        let t = svc.one("SELECT description FROM tasks WHERE id = ?", &p![r["task_id"].as_i64().unwrap()]).await.unwrap().unwrap();
+        assert!(db::s(&t, "description").contains("Xử lý sớm") && db::s(&t, "description").contains("Việc thường"));
+    }
+
     #[tokio::test]
     async fn tim_kiem_khong_dau_va_dem() {
         let svc = setup().await;
@@ -250,6 +273,74 @@ mod vb_di {
         assert_eq!(code_of(detail(st(&svc), me(CV), Path(id)).await).await, 404);
     }
 
+    /// WAVE 8.7 (DOC-4): ký nháy / trả lại ở bước ký nháy là việc đích danh của người ký nháy — quản trị không làm thay.
+    #[tokio::test]
+    async fn quan_tri_khong_ky_nhay_thay() {
+        let svc = setup().await;
+        let id = tao(&svc, json!({})).await;
+        attach(&svc, "doc_outgoing", id).await;
+        assert_eq!(good(submit(st(&svc), me(CV), hdr(), Path(id)).await).await["status"], "reviewing");
+        // Quản trị vẫn ĐỌC được văn bản thường (không đổi quyền đọc) nhưng không có nút và không gọi được.
+        let d = good(detail(st(&svc), AuthUser(admin()), Path(id)).await).await;
+        assert_eq!((d["perm"]["review"].as_bool(), d["perm"]["return_back"].as_bool()), (Some(false), Some(false)));
+        assert_eq!(code_of(review(st(&svc), AuthUser(admin()), hdr(), Path(id), Json(json!({}))).await).await, 403);
+        assert_eq!(code_of(give_back(st(&svc), AuthUser(admin()), hdr(), Path(id), Json(json!({ "reason": "x" }))).await).await, 403);
+        let d = good(detail(st(&svc), me(TP), Path(id)).await).await;
+        assert_eq!((d["status"].as_str(), d["perm"]["review"].as_bool()), (Some("reviewing"), Some(true)));
+        good(review(st(&svc), me(TP), hdr(), Path(id), Json(json!({}))).await).await;
+    }
+
+    /// WAVE 8.7 (DOC-2): `reply_to` / `reply_outgoing` không lộ số, ký hiệu, cơ quan, trích yếu của văn bản người xem không được xem.
+    #[tokio::test]
+    async fn van_ban_tra_loi_khong_lo_van_ban_khong_duoc_xem() {
+        use crate::docs::incoming::t as den;
+        let svc = setup().await;
+        let b = json!({ "received_date": today_str(), "issuer": "Cơ quan kín", "summary": "Nội dung kín", "symbol": "9/CV-KIN", "secrecy": "secret", "viewer_ids": [CV] });
+        let mat = good(den::create(st(&svc), ev(), me(VT), hdr(), Json(b)).await).await["id"].as_i64().unwrap();
+        let id = tao(&svc, json!({ "reply_to_incoming_id": mat })).await;
+        // Người soạn được chỉ định xem văn bản mật: thấy số, ký hiệu; trích yếu mật vẫn không lặp lại ở đây.
+        let d = good(detail(st(&svc), me(CV), Path(id)).await).await;
+        assert_eq!((d["reply_to"]["can_view"].as_bool(), d["reply_to"]["symbol"].as_str(), d["reply_to"]["summary"].is_null()), (Some(true), Some("9/CV-KIN"), true));
+        // Trưởng phòng xem được dự thảo của phòng nhưng KHÔNG được xem văn bản mật → chỉ còn id + can_view.
+        let d = good(detail(st(&svc), me(TP), Path(id)).await).await;
+        assert_eq!(d["reply_to"], json!({ "id": mat, "can_view": false }));
+        // Chiều ngược: văn bản đến thường, văn bản đi trả lời là dự thảo MẬT mà văn thư chưa được xem.
+        let b = json!({ "received_date": today_str(), "issuer": "UBND phường", "summary": "Hỏi ý kiến" });
+        let thuong = good(den::create(st(&svc), ev(), me(VT), hdr(), Json(b)).await).await["id"].as_i64().unwrap();
+        let kin = tao(&svc, json!({ "secrecy": "confidential", "summary": "Trả lời kín" })).await;
+        svc.one("UPDATE doc_incoming SET reply_outgoing_id = ? WHERE id = ? RETURNING id", &p![kin, thuong]).await.unwrap();
+        assert_eq!(good(den::detail(st(&svc), me(VT), Path(thuong)).await).await["reply_outgoing"], json!({ "id": kin, "can_view": false }));
+        // Giám đốc là người ký dự thảo đó → thấy đủ.
+        assert_eq!(good(den::detail(st(&svc), me(GD), Path(thuong)).await).await["reply_outgoing"]["summary"], "Trả lời kín");
+    }
+
+    /// WAVE 8.7 (khóa trình ký): dự thảo đang là nguồn của hồ sơ ký điện tử chờ ký thì không xóa được.
+    #[tokio::test]
+    async fn dang_trinh_ky_khong_xoa_duoc() {
+        let svc = setup().await;
+        let id = tao(&svc, json!({})).await;
+        let other = tao(&svc, json!({})).await;
+        // Hồ sơ ký điện tử chờ ký (bảng `esign_docs` của phân hệ Ký điện tử, migration 0027).
+        for (n, (ty, src)) in [("doc_outgoing", id), ("request", other), ("doc_incoming", other)].into_iter().enumerate() {
+            svc.one(
+                "INSERT INTO esign_docs (code, title, original_file_id, current_file_id, verify_token, source_type, source_id) VALUES (?, 'Hồ sơ ký', 1, 1, ?, ?, ?) RETURNING id",
+                &p![format!("KY-{n}"), format!("tok-{n}"), ty, src],
+            )
+            .await
+            .unwrap();
+        }
+        let (code, v) = body(remove(st(&svc), me(CV), hdr(), Path(id)).await).await;
+        assert_eq!((code, v["error"].as_str()), (400, Some(SIGNING_LOCKED)));
+        good(detail(st(&svc), me(CV), Path(id)).await).await;
+        // Người không phải người soạn vẫn nhận 403 như cũ (không lộ trạng thái trình ký).
+        assert_eq!(code_of(remove(st(&svc), me(LA), hdr(), Path(id)).await).await, 403);
+        // Hồ sơ ký của loại nguồn khác / văn bản khác không khóa nhầm.
+        good(remove(st(&svc), me(CV), hdr(), Path(other)).await).await;
+        // Hồ sơ ký kết thúc (hoàn thành / từ chối / vô hiệu) → hết khóa.
+        svc.one("UPDATE esign_docs SET status = 'voided' WHERE source_id = ? AND source_type = 'doc_outgoing' RETURNING id", &p![id]).await.unwrap();
+        good(remove(st(&svc), me(CV), hdr(), Path(id)).await).await;
+    }
+
     #[tokio::test]
     async fn du_thao_mat_va_day_so_rieng() {
         let svc = setup().await;
@@ -305,6 +396,37 @@ mod giu_so {
         // Số đã cấp: chỉ văn thư hủy
         assert_eq!(code_of(cancel(st(&svc), me(CV), hdr(), Path(id), Json(json!({}))).await).await, 403);
         good(cancel(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "đổi ý" }))).await).await;
+    }
+
+    /// WAVE 8.7 (DOC-5): phiếu giữ số của văn bản MẬT — quản trị (`*`) không xem/duyệt; danh sách che trích yếu.
+    #[tokio::test]
+    async fn phieu_giu_so_mat_khong_mo_cho_quan_tri() {
+        let svc = setup().await;
+        let v = good(create(st(&svc), me(CV), hdr(), Json(req(json!({ "secrecy": "confidential", "summary": "Trích yếu kín", "note": "Ghi chú kín" })))).await).await;
+        let id = v["id"].as_i64().unwrap();
+        let thuong = good(create(st(&svc), me(CV), hdr(), Json(req(json!({})))).await).await["id"].as_i64().unwrap();
+        let ad = || AuthUser(admin());
+        assert_eq!(code_of(detail(st(&svc), ad(), Path(id)).await).await, 403);
+        assert_eq!(code_of(approve(st(&svc), ad(), hdr(), Path(id), Json(json!({}))).await).await, 403);
+        assert_eq!(code_of(reject(st(&svc), ad(), hdr(), Path(id), Json(json!({ "reason": "x" }))).await).await, 403);
+        assert_eq!(code_of(cancel(st(&svc), ad(), hdr(), Path(id), Json(json!({}))).await).await, 403);
+        let rows = good(list(st(&svc), ad(), q(&[])).await).await;
+        let row = rows.as_array().unwrap().iter().find(|x| x["id"] == id).unwrap().clone();
+        assert_eq!((row["summary"].as_str(), row["note"].is_null(), row["can_decide"].as_bool()), (Some("(Văn bản mật)"), true, Some(false)));
+        assert!(!rows.to_string().contains("kín"), "{rows}");
+        // Phiếu thường: quyền `*` vẫn như cũ (để HCTH quyết).
+        assert_eq!(good(detail(st(&svc), ad(), Path(thuong)).await).await["summary"], "Giữ số khen thưởng");
+        // Người yêu cầu và văn thư có ĐÚNG quyền cấp số vẫn làm việc bình thường.
+        assert_eq!(good(detail(st(&svc), me(CV), Path(id)).await).await["summary"], "Trích yếu kín");
+        let d = good(detail(st(&svc), me(VT), Path(id)).await).await;
+        assert_eq!((d["summary"].as_str(), d["can_decide"].as_bool()), (Some("Trích yếu kín"), Some(true)));
+        assert_eq!(good(approve(st(&svc), me(VT), hdr(), Path(id), Json(json!({}))).await).await["series"], "MAT");
+        // Sổ đăng ký văn bản đi: dòng "số giữ trước" của phiếu mật cũng che với quản trị.
+        use crate::docs::reports::t as so;
+        let v = good(so::outgoing(st(&svc), ad(), q(&[])).await).await;
+        assert!(!v.to_string().contains("Trích yếu kín"), "{v}");
+        let v = good(so::outgoing(st(&svc), me(VT), q(&[])).await).await;
+        assert!(v.to_string().contains("Trích yếu kín"), "{v}");
     }
 
     #[tokio::test]
@@ -420,6 +542,10 @@ mod luu_tru {
         // Xem được hồ sơ KHÔNG mở được văn bản mật bên trong
         let d = good(detail(st(&svc), me(CV), Path(id)).await).await;
         assert_eq!((d["items"][1]["summary"].as_str(), d["items"][1]["link"].is_null()), (Some("(Văn bản mật)"), true));
+        // WAVE 8.7 (DOC-1): văn bản THƯỜNG mà người xem hồ sơ không được xem cũng không lộ trích yếu; văn bản mật che cả tác giả.
+        assert_eq!((d["items"][0]["summary"].as_str(), d["items"][0]["can_view"].as_bool(), d["items"][0]["author"].as_str()), (Some(NO_VIEW), Some(false), Some("UBND phường")));
+        assert_eq!((d["items"][1]["author"].as_str(), d["items"][1]["symbol"].as_str(), d["items"][1]["can_view"].as_bool()), (Some(""), Some(""), Some(false)));
+        assert!(!d["items"].to_string().contains("Nội dung kín") && !d["items"].to_string().contains("Thường"), "{}", d["items"]);
         let d = good(detail(st(&svc), me(VT), Path(id)).await).await;
         assert_eq!(d["items"][1]["sheets"], "4-5");
         let second = d["items"][1]["id"].as_i64().unwrap();

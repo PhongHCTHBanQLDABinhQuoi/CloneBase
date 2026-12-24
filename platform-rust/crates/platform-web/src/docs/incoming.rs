@@ -37,6 +37,28 @@ fn is_secret(d: &Value) -> bool {
     !matches!(db::s(d, "secrecy").as_str(), "" | "normal")
 }
 
+/// Mô tả của công việc tự sinh khi lãnh đạo chỉ đạo, phân công xử lý văn bản đến (hàm thuần).
+/// Công việc hiển thị theo quy tắc của phân hệ Công việc (quản trị đọc được) nên với văn bản MẬT mô tả CHỈ ghi
+/// số đến — không cơ quan ban hành, ký hiệu, trích yếu hay nguyên văn ý kiến chỉ đạo. Khớp `routes-incoming.js`.
+fn task_description(d: &Value, leader_name: &str, direction: &str) -> String {
+    let id = db::i(d, "id");
+    let (num, year) = (db::i(d, "number"), db::i(d, "year"));
+    let link = format!("Xem văn bản: /#/docs/incoming/{id}");
+    if is_secret(d) {
+        return [secret_note(num, year), link].join("\n");
+    }
+    let symbol = Some(db::s(d, "symbol")).filter(|s| !s.is_empty()).unwrap_or_else(|| "—".into());
+    let dated = Some(db::s(d, "doc_date")).filter(|x| !x.is_empty()).map(|x| format!(" ngày {}", fmt_d(&x))).unwrap_or_default();
+    [
+        format!("Văn bản đến số {num}/{year} (ngày đến {})", fmt_d(&db::s(d, "received_date"))),
+        format!("Số, ký hiệu: {symbol}{dated} của {}", db::s(d, "issuer")),
+        format!("Trích yếu: {}", db::s(d, "summary")),
+        format!("Ý kiến chỉ đạo của {leader_name}: {direction}"),
+        link,
+    ]
+    .join("\n")
+}
+
 /// Độ khẩn văn bản → độ ưu tiên công việc (khớp `C.URGENCY_PRIORITY` của Node).
 fn urgency_priority(u: &str) -> &'static str {
     match u {
@@ -427,6 +449,9 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
         hist_on(&mut tx, "in", id, u.id, "submit", &format!("trình {leader_name} cho ý kiến chỉ đạo")).await.map_err(ise)?;
     }
     tx.commit().await.map_err(ise)?;
+    // Gắn tệp đã tải lên rồi chuyển ngay sang thực thể `*_mat` nếu là văn bản mật (khớp Node).
+    svc.attach_files(u.id, &b, "doc_incoming", id).await;
+    svc.sync_secure_files(&["doc_incoming"], id, if secret { "secret" } else { "normal" }).await;
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_incoming.create", "doc_incoming", id, &format!("Vào sổ văn bản đến số {number}/{year}")).await;
     let label = format!("Văn bản đến số {number}/{year}");
@@ -483,13 +508,19 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
         )
         .await
         .map_err(ise)?);
-    // Văn bản trả lời đã gắn.
+    // Văn bản trả lời đã gắn: người không được xem văn bản đi đó chỉ biết "đã có văn bản trả lời" — không ký hiệu, trích yếu.
     full["reply_outgoing"] = match db::id_of(&d, "reply_outgoing_id") {
-        Some(rid) => svc
-            .one("SELECT id, symbol, summary, issued_date, status FROM doc_outgoing WHERE id = ? AND deleted_at IS NULL", &p![rid])
-            .await
-            .map_err(ise)?
-            .unwrap_or(Value::Null),
+        Some(rid) => {
+            let ro = svc
+                .one("SELECT id, symbol, summary, issued_date, status FROM doc_outgoing WHERE id = ? AND deleted_at IS NULL", &p![rid])
+                .await
+                .map_err(ise)?;
+            match ro {
+                Some(_) if !svc.can_view_out(&u, rid).await => json!({ "id": rid, "can_view": false }),
+                Some(x) => x,
+                None => Value::Null,
+            }
+        }
         None => Value::Null,
     };
     full["secret_marks"] = json!(super::ext::marks_of(&d));
@@ -630,6 +661,9 @@ pub(super) async fn remove(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     if db::s(&d, "status") != "registered" {
         return Err(bad("Chỉ xóa được văn bản vừa vào sổ, chưa trình/chuyển"));
     }
+    if svc.signing_pending("in", id).await.map_err(ise)? {
+        return Err(bad(SIGNING_LOCKED));
+    }
     let reason = need(&b, "reason", 1000, "lý do xóa")?;
     svc.one("UPDATE doc_incoming SET deleted_at = ? WHERE id = ? RETURNING id", &p![now_str(), id]).await.map_err(ise)?;
     svc.hist("in", id, u.id, "delete", &format!("xóa khỏi sổ: {reason}")).await;
@@ -750,8 +784,6 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         let secret = is_secret(&d);
         let (num, year) = (db::i(&d, "number"), db::i(&d, "year"));
         let in_label = format!("Văn bản đến số {num}/{year}");
-        let symbol = Some(db::s(&d, "symbol")).filter(|s| !s.is_empty()).unwrap_or_else(|| "—".into());
-        let dated = Some(db::s(&d, "doc_date")).filter(|x| !x.is_empty()).map(|x| format!(" ngày {}", fmt_d(&x))).unwrap_or_default();
         let leader_name = svc.name_of(u.id).await;
         let title: String = if secret {
             format!("Xử lý {} (văn bản mật)", in_label.to_lowercase())
@@ -761,14 +793,7 @@ pub(super) async fn direct(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         .chars()
         .take(480)
         .collect();
-        let desc = [
-            format!("{in_label} (ngày đến {})", fmt_d(&db::s(&d, "received_date"))),
-            format!("Số, ký hiệu: {symbol}{dated} của {}", db::s(&d, "issuer")),
-            if secret { "Văn bản mật — xem nội dung tại sổ văn bản đến.".to_string() } else { format!("Trích yếu: {}", db::s(&d, "summary")) },
-            format!("Ý kiến chỉ đạo của {leader_name}: {direction}"),
-            format!("Xem văn bản: /#/docs/incoming/{id}"),
-        ]
-        .join("\n");
+        let desc = task_description(&d, &leader_name, &direction);
         let nt = crate::tasks::NewTask {
             title,
             assignee_id: main,
@@ -970,7 +995,10 @@ pub(super) async fn opinion(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
                         let nt = crate::tasks::NewTask {
                             title,
                             assignee_id: a,
-                            description: Some(format!("Ý kiến của lãnh đạo phòng: {msg}\nXem văn bản: /#/docs/incoming/{id}")),
+                            description: Some(format!(
+                                "{}\nXem văn bản: /#/docs/incoming/{id}",
+                                if secret { secret_note(num, year) } else { format!("Ý kiến của lãnh đạo phòng: {msg}") }
+                            )),
                             parent_id: Some(parent_id),
                             due_date: due.clone().or_else(|| Some(doc_due.clone()).filter(|x| !x.is_empty())),
                             priority: Some(urgency_priority(&db::s(&d, "urgency")).into()),
@@ -1121,4 +1149,34 @@ pub(super) async fn archive(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
 pub(super) mod t {
     #![allow(unused_imports)]
     pub(in crate::docs) use super::{list, counts, issuers, next_number, options, create, detail, update_doc, remove, viewers, submit, direct, forward, opinion, complete, reopen, archive};
+}
+
+#[cfg(test)]
+mod unit {
+    use super::*;
+
+    fn doc(secrecy: &str) -> Value {
+        serde_json::from_str(&format!(
+            r#"{{"id":8,"number":21,"year":2026,"symbol":"33/CV-STC","issuer":"Sở Tài chính","doc_date":"2026-04-01","received_date":"2026-04-03",
+                "summary":"Trích yếu riêng","secrecy":"{secrecy}"}}"#
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn mo_ta_cong_viec_van_ban_thuong_ghi_du() {
+        let t = task_description(&doc("normal"), "Giám đốc A", "Khẩn trương xử lý");
+        for part in ["Văn bản đến số 21/2026 (ngày đến 03/04/2026)", "Số, ký hiệu: 33/CV-STC ngày 01/04/2026 của Sở Tài chính", "Trích yếu: Trích yếu riêng",
+                     "Ý kiến chỉ đạo của Giám đốc A: Khẩn trương xử lý", "Xem văn bản: /#/docs/incoming/8"] {
+            assert!(t.contains(part), "thiếu “{part}” trong {t}");
+        }
+    }
+
+    #[test]
+    fn mo_ta_cong_viec_van_ban_mat_chi_ghi_so_den() {
+        for secrecy in ["confidential", "secret", "top_secret"] {
+            let t = task_description(&doc(secrecy), "Giám đốc A", "Khẩn trương xử lý");
+            assert_eq!(t, "Văn bản đến số 21/2026: văn bản mật — xem trong Văn thư.\nXem văn bản: /#/docs/incoming/8");
+        }
+    }
 }

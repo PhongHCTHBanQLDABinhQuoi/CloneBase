@@ -109,6 +109,9 @@ function setupRecurring(ctx) {
     return runDateOf(rec, p);
   }
 
+  /** Nhóm việc của mẫu chỉ dùng khi còn thuộc đúng dự án của mẫu (mẫu cũ có thể ghi nhóm việc lệch dự án). */
+  const sectionOf = (rec) => (rec.project_id && rec.section_id && db.get('SELECT 1 FROM task_sections WHERE id = ? AND project_id = ?', rec.section_id, rec.project_id)
+    ? rec.section_id : null);
   /** Tạo công việc cho kỳ `period` (nếu chưa tạo). Trả id công việc hoặc null. */
   function generate(rec, period) {
     if (db.get('SELECT 1 FROM task_recurrence_runs WHERE recurrence_id = ? AND period_key = ?', rec.id, period.key)) return null;
@@ -121,7 +124,7 @@ function setupRecurring(ctx) {
         title: rec.title_suffix ? `${rec.title} (${period.label})` : rec.title,
         description: rec.description, expected_output: rec.expected_output, assignee_id: rec.assignee_id,
         collaborators: parseList(rec.collaborators), followers: parseList(rec.followers), priority: rec.priority,
-        start_date: period.start, due_date: dueOf(rec, period), project_id: rec.project_id || null, section_id: rec.section_id || null,
+        start_date: period.start, due_date: dueOf(rec, period), project_id: rec.project_id || null, section_id: sectionOf(rec),
         require_approval: rec.require_approval ? 1 : 0, source_type: 'recurring', source_id: rec.id,
       }, { checklist: parseList(rec.checklist) });
       db.run('INSERT INTO task_recurrence_runs (recurrence_id, period_key, task_id, created_at) VALUES (?, ?, ?, ?)', rec.id, period.key, tid, now());
@@ -159,6 +162,15 @@ function recurringRoutes(r, ctx) {
   const { db, rbac, audit } = ctx;
   const T = () => now();
   const rec = ctx.tasksRecurring;
+  const svc = ctx.tasksService;
+  /** Dự án gắn vào việc lặp lại phải là dự án người thao tác xem được; nhóm việc phải thuộc đúng dự án đó. */
+  const checkPlace = (user, projectId, sectionId, checkProject) => {
+    if (checkProject && projectId) {
+      const p = svc.getProject(projectId);
+      if (!p || !svc.canViewProject(user, p)) throw forbidden('Bạn không thuộc dự án này');
+    }
+    if (sectionId && (!projectId || !db.get('SELECT 1 FROM task_sections WHERE id = ? AND project_id = ?', sectionId, projectId))) throw badRequest('Nhóm việc không thuộc dự án của công việc');
+  };
   const schema = {
     title: { type: 'string', required: true, max: 500, label: 'Tên công việc' },
     description: { type: 'string', max: 20000 }, expected_output: { type: 'string', max: 2000 },
@@ -186,7 +198,15 @@ function recurringRoutes(r, ctx) {
     const rows = db.all(`SELECT tr.*, a.full_name AS assignee_name, c.full_name AS creator_name, p.name AS project_name
                          FROM task_recurrences tr LEFT JOIN users a ON a.id = tr.assignee_id LEFT JOIN users c ON c.id = tr.created_by
                          LEFT JOIN task_projects p ON p.id = tr.project_id WHERE tr.deleted_at IS NULL ORDER BY tr.active DESC, c.full_name, tr.title`);
-    res.json(rows.filter((row) => canView(req.user, row)).map((row) => ({ ...enrich(row), can_manage: canManage(req.user, row) })));
+    // Tên dự án chỉ trả cho người xem được dự án đó (dự án đã xóa mềm vẫn xét theo quyền cũ).
+    const seen = new Map();
+    const projectSeen = (pid) => {
+      if (!seen.has(pid)) seen.set(pid, svc.canViewProject(req.user, db.get('SELECT * FROM task_projects WHERE id = ?', pid)));
+      return seen.get(pid);
+    };
+    res.json(rows.filter((row) => canView(req.user, row)).map((row) => ({
+      ...enrich(row), project_name: row.project_id && projectSeen(row.project_id) ? row.project_name : null, can_manage: canManage(req.user, row),
+    })));
   });
 
   // Tạo: có thể chọn nhiều người chủ trì → tạo một mẫu lặp lại cho từng người
@@ -194,6 +214,7 @@ function recurringRoutes(r, ctx) {
     const data = validate(req.body, schema);
     const assignees = [...new Set((req.body.assignees || [req.body.assignee_id]).map(Number).filter(Boolean))];
     if (!assignees.length) throw badRequest('Cần chọn người chủ trì');
+    checkPlace(req.user, data.project_id, data.section_id, true);
     if (data.frequency === 'weekly' && data.weekday === undefined) data.weekday = 1;
     const ids = db.tx(() => assignees.map((aid) => {
       const id = db.insert('task_recurrences', {
@@ -222,7 +243,11 @@ function recurringRoutes(r, ctx) {
   r.put('/recurring/:rid', ah(async (req, res) => {
     const row = load(req);
     const data = validate(req.body, { ...schema, assignee_id: { type: 'int' } }, { partial: true });
+    // Đổi dự án: phải xem được dự án mới; nhóm việc phải thuộc dự án sau khi sửa (đổi dự án mà không gửi nhóm việc → bỏ nhóm việc cũ).
+    const projectChanged = data.project_id !== undefined && (data.project_id || null) !== (row.project_id || null);
+    checkPlace(req.user, data.project_id !== undefined ? data.project_id : row.project_id, data.section_id, projectChanged);
     const upd = { ...data, updated_at: T() };
+    if (projectChanged && data.section_id === undefined) upd.section_id = null;
     for (const k of ['collaborators', 'followers', 'checklist']) if (data[k]) upd[k] = JSON.stringify(data[k]);
     db.update('task_recurrences', row.id, upd);
     const fresh = db.get('SELECT * FROM task_recurrences WHERE id = ?', row.id);

@@ -33,11 +33,17 @@ class Client {
     if (r.status !== 200 && newPassword) { password = newPassword; r = await this.post('/api/auth/login', { username, password: newPassword }); }
     if (r.status !== 200) throw new Error(`Đăng nhập ${username} lỗi: ${JSON.stringify(r.data)}`);
     const me = await this.get('/api/auth/me');
-    if (me.data && me.data.user && me.data.user.must_change_password && newPassword) {
+    if (me.data && (me.data.user || me.data).must_change_password && newPassword) { // Node: {user}, cổng Rust: phẳng
       const c = await this.post('/api/auth/change-password', { old_password: password, new_password: newPassword });
       if (c.status !== 200) throw new Error(`Đổi mật khẩu ${username}: ${JSON.stringify(c.data)}`);
     }
-    this.user = (await this.get('/api/auth/me')).data.user;
+    const d = (await this.get('/api/auth/me')).data;
+    this.user = d.user;
+    if (!this.user) { // cổng Rust trả dạng phẳng, thiếu phòng ban ⇒ bổ sung từ danh bạ
+      const dir = await this.get('/api/directory/users');
+      const list = Array.isArray(dir.data) ? dir.data : (dir.data && (dir.data.users || dir.data.items)) || [];
+      this.user = { ...(list.find((x) => x.id === d.id) || {}), ...d };
+    }
     return this;
   }
 }

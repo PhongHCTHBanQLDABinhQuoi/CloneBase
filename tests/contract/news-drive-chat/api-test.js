@@ -570,6 +570,33 @@ const { readXlsx } = require(E.repoPath('server/lib/xlsx.js'));
   r = await anon.req('POST', hook.path, { text: 'sau thu hồi' });
   check('Webhook đã thu hồi không dùng được (404)', r.status === 404);
 
+  // WAVE 8.7 đợt 2 (C1, C3): ở kênh riêng tư (không phải kênh toàn cơ quan) quyền chat.manage_all KHÔNG đủ để
+  // thêm thành viên, đổi thành viên tự động hay quản lý webhook — phải là quản trị kênh đang là thành viên.
+  console.log('\n--- Kênh riêng tư: quản trị hệ thống không tự mở đường vào');
+  const membersBefore = (await mgr.get(`/api/chat/conversations/${cid}`)).data.member_count;
+  r = await admin.get(`/api/chat/conversations/${cid}/messages`);
+  check('Quản trị hệ thống ngoài kênh không đọc được tin (403)', r.status === 403);
+  r = await admin.post(`/api/chat/conversations/${cid}/members`, { user_ids: [admin.user.id] });
+  check('Quản trị hệ thống không tự thêm mình vào kênh riêng tư (403)', r.status === 403 && r.data.error === 'Chỉ quản trị kênh mới thêm được thành viên', r.data);
+  r = await admin.post(`/api/chat/conversations/${cid}/members`, { user_ids: [mgrKt.user.id] });
+  check('Quản trị hệ thống không thêm người khác vào kênh riêng tư (403)', r.status === 403, r.data);
+  r = await admin.put(`/api/chat/conversations/${cid}`, { auto_scope: 'org' });
+  check('Quản trị hệ thống không biến kênh riêng tư thành kênh toàn cơ quan (403)', r.status === 403 && r.data.error === 'Chỉ quản trị kênh mới đổi được thành viên tự động của kênh này', r.data);
+  r = await admin.put(`/api/chat/conversations/${cid}`, { auto_scope: 'roles', auto_roles: ['manager'] });
+  check('Quản trị hệ thống không đặt thành viên tự động theo vai trò cho kênh riêng tư (403)', r.status === 403, r.data);
+  r = await admin.get(`/api/chat/conversations/${cid}/webhooks`);
+  check('Quản trị hệ thống ngoài kênh không xem webhook của kênh riêng tư (403)', r.status === 403 && r.data.error === 'Chỉ quản trị kênh mới thực hiện được thao tác này', r.data);
+  r = await admin.post(`/api/chat/conversations/${cid}/webhooks`, { name: 'Bot ngoài kênh' });
+  check('Quản trị hệ thống ngoài kênh không tạo webhook ở kênh riêng tư (403)', r.status === 403 && !(r.data && r.data.token), r.data && r.data.error);
+  r = await admin.del(`/api/chat/conversations/${cid}/webhooks/${hook.id}`);
+  check('Quản trị hệ thống ngoài kênh không thu hồi webhook của kênh riêng tư (403)', r.status === 403, r.data);
+  r = await admin.get(`/api/chat/conversations/${cid}`);
+  check('Chi tiết kênh riêng tư với quản trị hệ thống: không có quyền thêm thành viên', r.status === 200 && r.data.is_member === false && r.data.perms.add_members === false, r.data && r.data.perms);
+  r = await mgr.get(`/api/chat/conversations/${cid}`);
+  check('Kênh riêng tư không đổi sau các thao tác bị chặn; quản trị kênh vẫn thêm được thành viên', r.data.member_count === membersBefore && r.data.auto_scope === null && r.data.perms.add_members === true && !r.data.members.some((m) => m.user_id === admin.user.id), r.data && r.data.perms);
+  r = await admin.get(`/api/chat/conversations/${cid}/messages`);
+  check('Sau các thao tác bị chặn quản trị hệ thống vẫn không đọc được tin (403)', r.status === 403);
+
   console.log('\n--- Trợ lý điều hành');
   r = await dir.get('/api/chat/assistant');
   check('Lãnh đạo mặc định bật trợ lý', r.data.enabled === true && r.data.default_enabled === true, r.data);

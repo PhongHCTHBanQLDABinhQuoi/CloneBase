@@ -104,9 +104,6 @@ fn body_int(v: Option<&Value>) -> Option<i64> {
         _ => None,
     }
 }
-fn label_or_seq(rec: &Value) -> String {
-    rec.get("label").and_then(|l| l.as_str()).filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| format!("#{}", vi(rec, "seq")))
-}
 fn rand_token() -> String {
     const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let mut b = [0u8; 24];
@@ -266,7 +263,7 @@ async fn table_create(Extension(TblDb(db)): Db, State(st): State<crate::AppState
     if owner != u.id {
         run(&db, "INSERT OR IGNORE INTO tbl_members (table_id, kind, ref_id, role) VALUES (?, 'user', ?, 'manager')", &[P::I(id), P::I(u.id)]).await?;
     }
-    audit(&db, u.id, "tables.create", "tables_table", Some(id), &format!("Tạo bảng dữ liệu: {name}"), None).await;
+    audit(&db, u.id, "tables.create", "tables_table", Some(id), &format!("Tạo bảng dữ liệu #{id}"), None).await;
     st.events.emit("tables.table.created", json!({ "id": id, "type": "tables.table", "title": name, "actor_id": u.id }));
     ok(json!({ "id": id }))
 }
@@ -304,8 +301,10 @@ async fn table_update(Extension(TblDb(db)): Db, State(st): State<crate::AppState
     ps.push(P::I(id));
     run(&db, &format!("UPDATE tbl_tables SET {} WHERE id = ?", sets.join(", ")), &ps).await?;
     let name = text_of_v(&d, "name").unwrap_or_else(|| vs(&t, "name"));
-    let data: Map<String, Value> = d.iter().map(|(k, v)| (k.to_string(), match v { V::Null => Value::Null, V::Int(i) => json!(i), V::Real(r) => json!(r), V::Text(s) => json!(s) })).collect();
-    audit(&db, u.id, "tables.update", "tables_table", Some(id), &format!("Sửa thông tin bảng: {name}"), Some(&Value::Object(data))).await;
+    // Nhật ký chỉ ghi loại thao tác + id và TÊN TRƯỜNG đã sửa (không ghi tên bảng, mô tả).
+    let mut fields: Vec<String> = d.iter().map(|(k, _)| k.to_string()).collect();
+    fields.sort();
+    audit(&db, u.id, "tables.update", "tables_table", Some(id), &format!("Sửa thông tin bảng #{id}"), Some(&json!({ "fields": fields }))).await;
     st.events.emit("tables.table.updated", json!({ "id": id, "type": "tables.table", "title": name, "actor_id": u.id }));
     ok(json!({ "ok": true }))
 }
@@ -325,7 +324,7 @@ async fn table_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState
     }
     run(&db, "UPDATE tbl_tables SET deleted_at = ?, deleted_by = ? WHERE id = ?", &[P::S(now_ts()), P::I(u.id), P::I(id)]).await?;
     run(&db, "UPDATE tbl_forms SET enabled = 0 WHERE table_id = ?", &[P::I(id)]).await?;
-    audit(&db, u.id, "tables.delete", "tables_table", Some(id), &format!("Xóa bảng dữ liệu: {}", vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.delete", "tables_table", Some(id), &format!("Xóa bảng dữ liệu #{id}"), None).await;
     st.events.emit("tables.table.deleted", json!({ "id": id, "type": "tables.table", "title": vs(&t, "name"), "actor_id": u.id }));
     ok(json!({ "ok": true }))
 }
@@ -378,7 +377,7 @@ async fn members_put(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
     }
     run(&db, "UPDATE tbl_tables SET owner_id = ?, updated_at = ? WHERE id = ?", &[pi(owner), P::S(now_ts()), P::I(id)]).await?;
     let data = json!({ "owner_id": owner, "members": clean.iter().map(|(k, r, role)| json!({ "kind": k, "ref": r, "role": role })).collect::<Vec<_>>() });
-    audit(&db, u.id, "tables.members", "tables_table", Some(id), &format!("Cập nhật phân quyền bảng: {}", vs(&t, "name")), Some(&data)).await;
+    audit(&db, u.id, "tables.members", "tables_table", Some(id), &format!("Cập nhật phân quyền bảng #{id}"), Some(&data)).await;
     let fresh = get_table(&db, id).await;
     let my = match &fresh {
         Some(f) => role_of(&db, &u, f).await,
@@ -421,7 +420,7 @@ fn assert_name(cols: &[Col], name: &str, except: Option<i64>) -> R<()> {
 }
 async fn col_create(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "manager").await?;
+    load_table(&db, &u, id, "manager").await?;
     let d = collect(&b, &col_specs(), false).map_err(verr)?;
     let opts = json_field(&b, "options", "options")?;
     let name = text_of_v(&d, "name").unwrap_or_default();
@@ -449,7 +448,7 @@ async fn col_create(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): P
         compile_user_formula(&all_cols, &disp, Some(cid))?;
         reindex_all(&db, id, None).await;
     }
-    audit(&db, u.id, "tables.column.create", "tables_table", Some(id), &format!("Thêm cột \"{name}\" ({}) vào bảng {}", type_label(&ty), vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.column.create", "tables_table", Some(id), &format!("Thêm cột #{cid} ({}) vào bảng #{id}", type_label(&ty)), None).await;
     ok(json!({ "id": cid }))
 }
 fn convertible(t: &str) -> bool {
@@ -457,7 +456,7 @@ fn convertible(t: &str) -> bool {
 }
 async fn col_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, cid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "manager").await?;
+    load_table(&db, &u, id, "manager").await?;
     let cols = columns_of(&db, id).await;
     let Some(col) = cols.iter().find(|c| c.id == cid).cloned() else { return nf("Không tìm thấy cột") };
     let d = collect(&b, &col_specs(), true).map_err(verr)?;
@@ -558,7 +557,7 @@ async fn col_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, c
     if mutation.is_some() || new_type == "formula" {
         reindex_with(&db, id, mutation.as_ref()).await;
     }
-    audit(&db, u.id, "tables.column.update", "tables_table", Some(id), &format!("Sửa cột \"{}\" của bảng {}", col.name, vs(&t, "name")), Some(&json!({ "name": new_name, "type": new_type }))).await;
+    audit(&db, u.id, "tables.column.update", "tables_table", Some(id), &format!("Sửa cột #{} của bảng #{id}", col.id), Some(&json!({ "type": new_type }))).await;
     ok(json!({ "ok": true }))
 }
 fn split_semicolon(s: &str) -> Vec<String> {
@@ -683,7 +682,7 @@ pub(crate) async fn reindex_with(db: &SqlitePool, tid: i64, m: Option<&Mut>) {
 }
 async fn col_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, cid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "manager").await?;
+    load_table(&db, &u, id, "manager").await?;
     let cols = columns_of(&db, id).await;
     let Some(col) = cols.iter().find(|c| c.id == cid).cloned() else { return nf("Không tìm thấy cột") };
     if col.is_primary {
@@ -713,7 +712,7 @@ async fn col_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, c
         }
     }
     reindex_with(&db, id, Some(&Mut::DeleteKey { id: col.id })).await;
-    audit(&db, u.id, "tables.column.delete", "tables_table", Some(id), &format!("Xóa cột \"{}\" của bảng {}", col.name, vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.column.delete", "tables_table", Some(id), &format!("Xóa cột #{} của bảng #{id}", col.id), None).await;
     ok(json!({ "ok": true, "forms_updated": forms.len() }))
 }
 async fn col_reorder(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -786,7 +785,9 @@ async fn records_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id):
     let cols = columns_of(&db, id).await;
     let (qs, filters, sort, any) = read_query(&q)?;
     let (page, size, offset) = paging(&q, 50, 1000);
-    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, q.get("trash").map(|s| s.as_str()) == Some("1"))?;
+    // Ô tìm không so khớp trên nhãn bản ghi nguồn của cột liên kết mà người xem không xem được bảng nguồn.
+    let hidden_links = if qs.trim().is_empty() { HashSet::new() } else { hidden_link_ids(&db, Some(&u), &cols).await };
+    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, q.get("trash").map(|s| s.as_str()) == Some("1"), &hidden_links)?;
     let total = count(&db, &format!("SELECT COUNT(*) FROM tbl_records r WHERE {}", bq.where_), &bq.params).await;
     let mut ps = bq.params.clone();
     ps.extend(bq.order_params.clone());
@@ -804,7 +805,7 @@ async fn record_create(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
     let data = prepare(&db, Some(&u), &cols, &input, PrepOpts { current: None, partial: false, lenient: false, skip_required: None }, None, None).await?;
     let rid = insert_record(&db, Some(&u), id, &cols, &data, "app", None, None).await?;
     let rec = get_record_row(&db, id, rid).await.unwrap_or(Value::Null);
-    audit(&db, u.id, "tables.record.create", "tables_record", Some(rid), &format!("Thêm bản ghi vào bảng {}: {}", vs(&t, "name"), label_or_seq(&rec)), None).await;
+    audit(&db, u.id, "tables.record.create", "tables_record", Some(rid), &format!("Thêm bản ghi #{rid} vào bảng #{id}"), None).await;
     st.events.emit("tables.record.created", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": vs(&rec, "label"), "actor_id": u.id, "source": "app" }));
     let dec = decorate(&db, Some(&u), &cols, &[rec]).await;
     ok(json!({ "id": rid, "record": dec.into_iter().next() }))
@@ -834,7 +835,7 @@ async fn records_bulk_delete(Extension(TblDb(db)): Db, State(st): State<crate::A
             st.events.emit("tables.record.deleted", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": "", "actor_id": u.id }));
         }
     }
-    audit(&db, u.id, "tables.record.bulk_delete", "tables_table", Some(id), &format!("Chuyển {n} bản ghi của bảng {} vào thùng rác", vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.record.bulk_delete", "tables_table", Some(id), &format!("Chuyển {n} bản ghi của bảng #{id} vào thùng rác"), None).await;
     ok(json!({ "ok": true, "deleted": n }))
 }
 async fn record_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>) -> Out {
@@ -843,10 +844,13 @@ async fn record_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, r
     let Some(rec) = get_record_row(&db, id, rid).await else { return nf("Không tìm thấy bản ghi") };
     let mut out = decorate(&db, Some(&u), &cols, &[rec.clone()]).await.into_iter().next().unwrap_or(Value::Null);
     let hs = all(&db, "SELECT h.*, u.full_name AS user_name FROM tbl_record_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.record_id = ? ORDER BY h.id DESC LIMIT 200", &[P::I(rid)]).await;
+    // Nhãn bản ghi nguồn trong lịch sử của cột liên kết bị che khi người xem không xem được bảng nguồn.
+    let hidden_links = hidden_history_links(&db, Some(&u), id).await;
     out["history"] = Value::Array(
         hs.into_iter()
             .map(|mut h| {
-                let c = parse_json(h.get("changes").and_then(|x| x.as_str()), Value::Null);
+                let mut c = parse_json(h.get("changes").and_then(|x| x.as_str()), Value::Null);
+                mask_history_changes(&mut c, &hidden_links);
                 h["changes"] = c;
                 h
             })
@@ -869,8 +873,9 @@ async fn record_update(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
     let changes = update_record(&db, Some(&u), id, &cols, &rec, &data).await?;
     let after = get_record_row(&db, id, rid).await.unwrap_or(Value::Null);
     if !changes.is_empty() {
-        let names: Vec<Value> = changes.iter().map(|c| c["n"].clone()).collect();
-        audit(&db, u.id, "tables.record.update", "tables_record", Some(rid), &format!("Sửa bản ghi bảng {}: {}", vs(&t, "name"), label_or_seq(&after)), Some(&json!({ "cols": names }))).await;
+        // Nhật ký chỉ ghi id cột đã đổi (không ghi tên cột, nhãn bản ghi).
+        let col_ids: Vec<Value> = changes.iter().map(|c| c["c"].clone()).collect();
+        audit(&db, u.id, "tables.record.update", "tables_record", Some(rid), &format!("Sửa bản ghi #{rid} của bảng #{id}"), Some(&json!({ "cols": col_ids }))).await;
         st.events.emit("tables.record.updated", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": vs(&after, "label"), "actor_id": u.id }));
     }
     let dec = decorate(&db, Some(&u), &cols, &[after]).await;
@@ -883,19 +888,19 @@ async fn record_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
     let ts = now_ts();
     run(&db, "UPDATE tbl_records SET deleted_at = ?, deleted_by = ? WHERE id = ?", &[P::S(ts.clone()), P::I(u.id), P::I(rid)]).await?;
     hist(&db, rid, id, Some(u.id), "delete", None, None, &ts).await;
-    audit(&db, u.id, "tables.record.delete", "tables_record", Some(rid), &format!("Chuyển vào thùng rác: {} (bảng {})", label_or_seq(&rec), vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.record.delete", "tables_record", Some(rid), &format!("Chuyển bản ghi #{rid} của bảng #{id} vào thùng rác"), None).await;
     st.events.emit("tables.record.deleted", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": vs(&rec, "label"), "actor_id": u.id }));
     ok(json!({ "ok": true }))
 }
 async fn record_restore(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "editor").await?;
-    let rec = load_record(&db, id, rid, true).await?;
+    load_table(&db, &u, id, "editor").await?;
+    load_record(&db, id, rid, true).await?;
     assert_capacity(&db, id, 1).await?;
     let ts = now_ts();
     run(&db, "UPDATE tbl_records SET deleted_at = NULL, deleted_by = NULL, updated_at = ? WHERE id = ?", &[P::S(ts.clone()), P::I(rid)]).await?;
     hist(&db, rid, id, Some(u.id), "restore", None, None, &ts).await;
-    audit(&db, u.id, "tables.record.restore", "tables_record", Some(rid), &format!("Khôi phục bản ghi: {} (bảng {})", label_or_seq(&rec), vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.record.restore", "tables_record", Some(rid), &format!("Khôi phục bản ghi #{rid} của bảng #{id}"), None).await;
     ok(json!({ "ok": true }))
 }
 async fn purge(db: &SqlitePool, uid: i64, rid: i64) {
@@ -911,27 +916,27 @@ async fn purge(db: &SqlitePool, uid: i64, rid: i64) {
 }
 async fn record_purge(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "manager").await?;
-    let rec = load_record(&db, id, rid, true).await?;
+    load_table(&db, &u, id, "manager").await?;
+    load_record(&db, id, rid, true).await?;
     purge(&db, u.id, rid).await;
-    audit(&db, u.id, "tables.record.purge", "tables_table", Some(id), &format!("Xóa vĩnh viễn bản ghi #{} của bảng {}", vi(&rec, "seq"), vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.record.purge", "tables_table", Some(id), &format!("Xóa vĩnh viễn bản ghi #{rid} của bảng #{id}"), None).await;
     ok(json!({ "ok": true }))
 }
 async fn trash_empty(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "manager").await?;
+    load_table(&db, &u, id, "manager").await?;
     let rows = all(&db, "SELECT id FROM tbl_records WHERE table_id = ? AND deleted_at IS NOT NULL", &[P::I(id)]).await;
     for r in &rows {
         purge(&db, u.id, vi(r, "id")).await;
     }
-    audit(&db, u.id, "tables.trash.empty", "tables_table", Some(id), &format!("Dọn thùng rác bảng {}: xóa vĩnh viễn {} bản ghi", vs(&t, "name"), rows.len()), None).await;
+    audit(&db, u.id, "tables.trash.empty", "tables_table", Some(id), &format!("Dọn thùng rác bảng #{id}: xóa vĩnh viễn {} bản ghi", rows.len()), None).await;
     ok(json!({ "ok": true, "purged": rows.len() }))
 }
 
 // ── nhập dữ liệu ──────────────────────────────────────────────────────────────────────────────
 async fn import_rows(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let (t, role) = load_table(&db, &u, id, "editor").await?;
+    let (_, role) = load_table(&db, &u, id, "editor").await?;
     let mut cols = columns_of(&db, id).await;
     let Some(rows) = b.get("rows").and_then(|r| r.as_array()) else { return bd("Không có dữ liệu nhập") };
     if rows.len() > 2000 {
@@ -1016,7 +1021,7 @@ async fn import_rows(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
         created += 1;
     }
     let extra = if err_count > 0 { format!(", bỏ qua {err_count} dòng lỗi") } else { String::new() };
-    audit(&db, u.id, "tables.import", "tables_table", Some(id), &format!("Nhập {created} bản ghi vào bảng {}{extra}", vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.import", "tables_table", Some(id), &format!("Nhập {created} bản ghi vào bảng #{id}{extra}"), None).await;
     ok(json!({ "ok": true, "created": created, "skipped": err_count, "errors": err_list }))
 }
 // ── xuất dữ liệu (CSV mặc định, ?format=xlsx) ─────────────────────────────────────────────────
@@ -1061,7 +1066,8 @@ async fn export(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<
     let cols = columns_of(&db, id).await;
     let (qs, filters, sort, any) = read_query(&q)?;
     let hidden: HashSet<i64> = q.get("hidden").map(|s| s.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default();
-    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, false)?;
+    let hidden_links = if qs.trim().is_empty() { HashSet::new() } else { hidden_link_ids(&db, Some(&u), &cols).await };
+    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, false, &hidden_links)?;
     let mut ps = bq.params.clone();
     ps.extend(bq.order_params.clone());
     let rows = all(&db, &format!("SELECT r.* FROM tbl_records r WHERE {} ORDER BY {} LIMIT {MAX_RECORDS}", bq.where_, bq.order), &ps).await;
@@ -1089,7 +1095,7 @@ async fn export(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<
         out.push(line);
     }
     let name = vs(&t, "name");
-    audit(&db, u.id, "tables.export", "tables_table", Some(id), &format!("Xuất {} bản ghi bảng {name}", recs.len()), None).await;
+    audit(&db, u.id, "tables.export", "tables_table", Some(id), &format!("Xuất {} bản ghi bảng #{id}", recs.len()), None).await;
     let mut base = String::new();
     let mut bad_run = false;
     for c in name.chars() {
@@ -1387,7 +1393,7 @@ async fn forms_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): P
 }
 async fn form_create(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let t = load_form_mgr(&db, &u, id).await?;
+    load_form_mgr(&db, &u, id).await?;
     let d = collect(&b, &form_specs(), false).map_err(verr)?;
     let list = form_fields_in(&b, true)?.unwrap_or_default();
     let fields = clean_form_fields(&db, id, &list).await?;
@@ -1403,7 +1409,7 @@ async fn form_create(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
         &[P::I(id), P::S(rand_token()), P::S(name.clone()), ps_(text_of_v(&d, "intro").filter(|s| !s.is_empty()).as_deref()), ps_(text_of_v(&d, "thanks").filter(|s| !s.is_empty()).as_deref()), P::S(Value::Array(fields).to_string()), P::I(enabled), P::I(u.id), P::S(ts.clone()), P::S(ts)],
     )
     .await?;
-    audit(&db, u.id, "tables.form.create", "tables_table", Some(id), &format!("Tạo biểu mẫu công khai \"{name}\" cho bảng {}", vs(&t, "name")), None).await;
+    audit(&db, u.id, "tables.form.create", "tables_table", Some(id), &format!("Tạo biểu mẫu công khai #{fid} cho bảng #{id}"), None).await;
     let f = one(&db, "SELECT * FROM tbl_forms WHERE id = ?", &[P::I(fid)]).await.map(form_out);
     ok(json!({ "id": fid, "form": f }))
 }
@@ -1416,7 +1422,7 @@ async fn load_form(db: &SqlitePool, tid: i64, fid: i64) -> R<Value> {
 async fn form_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, fid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let t = load_form_mgr(&db, &u, id).await?;
-    let f = load_form(&db, id, fid).await?;
+    load_form(&db, id, fid).await?;
     let d = collect(&b, &form_specs(), true).map_err(verr)?;
     let fields = form_fields_in(&b, false)?;
     let mut sets = vec![];
@@ -1439,7 +1445,7 @@ async fn form_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, 
         Some(_) => " (đóng)",
         None => "",
     };
-    audit(&db, u.id, "tables.form.update", "tables_table", Some(id), &format!("Sửa biểu mẫu công khai \"{}\"{en}", text_of_v(&d, "name").unwrap_or_else(|| vs(&f, "name"))), None).await;
+    audit(&db, u.id, "tables.form.update", "tables_table", Some(id), &format!("Sửa biểu mẫu công khai #{fid} của bảng #{id}{en}"), None).await;
     let _ = t;
     let nf_ = one(&db, "SELECT * FROM tbl_forms WHERE id = ?", &[P::I(fid)]).await.map(form_out);
     ok(json!({ "ok": true, "form": nf_ }))
@@ -1447,18 +1453,18 @@ async fn form_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, 
 async fn form_token(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, fid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     load_form_mgr(&db, &u, id).await?;
-    let f = load_form(&db, id, fid).await?;
+    load_form(&db, id, fid).await?;
     run(&db, "UPDATE tbl_forms SET token = ?, updated_at = ? WHERE id = ?", &[P::S(rand_token()), P::S(now_ts()), P::I(fid)]).await?;
-    audit(&db, u.id, "tables.form.token", "tables_table", Some(id), &format!("Đổi đường dẫn biểu mẫu \"{}\" (đường dẫn cũ hết hiệu lực)", vs(&f, "name")), None).await;
+    audit(&db, u.id, "tables.form.token", "tables_table", Some(id), &format!("Đổi đường dẫn biểu mẫu công khai #{fid} của bảng #{id} (đường dẫn cũ hết hiệu lực)"), None).await;
     let nf_ = one(&db, "SELECT * FROM tbl_forms WHERE id = ?", &[P::I(fid)]).await.map(form_out);
     ok(json!({ "ok": true, "form": nf_ }))
 }
 async fn form_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, fid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
     load_table(&db, &u, id, "manager").await?;
-    let f = load_form(&db, id, fid).await?;
+    load_form(&db, id, fid).await?;
     run(&db, "UPDATE tbl_forms SET deleted_at = ?, enabled = 0 WHERE id = ?", &[P::S(now_ts()), P::I(fid)]).await?;
-    audit(&db, u.id, "tables.form.delete", "tables_table", Some(id), &format!("Xóa biểu mẫu công khai \"{}\"", vs(&f, "name")), None).await;
+    audit(&db, u.id, "tables.form.delete", "tables_table", Some(id), &format!("Xóa biểu mẫu công khai #{fid} của bảng #{id}"), None).await;
     ok(json!({ "ok": true }))
 }
 
@@ -1740,6 +1746,29 @@ fn pf_parse_multipart(ct: &str, body: &[u8]) -> Option<PfBody> {
     Some(out)
 }
 
+// Giới hạn kích thước của một lần gửi — khớp cấu hình multer của Node (publicforms.js: fileSize, files, fieldSize,
+// fields, parts) cùng mã trạng thái và lời lỗi: tệp quá cỡ → 413, quá số tệp → 400.
+const PF_MAX_FIELD_BYTES: usize = 30 * 1024;
+const PF_MAX_FIELDS: usize = 150;
+const PF_MAX_PARTS: usize = 160;
+fn pf_check_limits(form: &PfBody) -> Result<(), (StatusCode, String)> {
+    for (i, fl) in form.files.iter().enumerate() {
+        if i >= PF_MAX_FILES_TOTAL {
+            return Err((StatusCode::BAD_REQUEST, format!("Tối đa {PF_MAX_FILES_TOTAL} tệp mỗi lần gửi")));
+        }
+        if fl.data.len() > PF_MAX_FILE {
+            return Err((StatusCode::PAYLOAD_TOO_LARGE, format!("Mỗi tệp tối đa {} MB", PF_MAX_FILE / 1024 / 1024)));
+        }
+    }
+    if form.fields.iter().any(|(_, v)| v.len() > PF_MAX_FIELD_BYTES) {
+        return Err((StatusCode::BAD_REQUEST, "Nội dung một trường quá dài".into()));
+    }
+    if form.fields.len() > PF_MAX_FIELDS || form.fields.len() + form.files.len() > PF_MAX_PARTS {
+        return Err((StatusCode::BAD_REQUEST, "Dữ liệu gửi lên vượt giới hạn cho phép".into()));
+    }
+    Ok(())
+}
+
 // Kiểm tệp (đuôi + nội dung thật) — khớp checkFile() của Node. Trả tên đã làm sạch.
 fn pf_check_file(fl: &PfFile) -> R<String> {
     let mut name: String = fl.filename.chars().map(|c| if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || (c as u32) <= 0x1f { '_' } else { c }).collect();
@@ -1884,6 +1913,13 @@ async fn public_form_post(Extension(TblDb(db)): Db, State(st): State<crate::AppS
     if body.len() > PF_MAX_FILE * PF_MAX_FILES_TOTAL + 1024 * 1024 {
         return Err(pf_err(StatusCode::PAYLOAD_TOO_LARGE, "Dữ liệu gửi lên quá lớn"));
     }
+    // Giới hạn mỗi tệp / tổng số tệp / độ dài trường: Node (multer) từ chối ngay khi nhận thân yêu cầu, trước mọi xử lý
+    // khác (không tính vào tần suất gửi, không cần biểu mẫu tồn tại).
+    let ct = h.get(axum::http::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let form = pf_parse_multipart(ct, &body);
+    if let Some(Err((code, msg))) = form.as_ref().map(pf_check_limits) {
+        return Err(pf_err(code, &msg));
+    }
     if !pf_hit(&format!("tables.form.post:{ip}"), per_ip, 10 * 60) {
         return Err(pf_too_many());
     }
@@ -1892,13 +1928,12 @@ async fn public_form_post(Extension(TblDb(db)): Db, State(st): State<crate::AppS
     let tid = vi(&t, "id");
     let thanks = f.get("thanks").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| "Cảm ơn bạn đã gửi thông tin. Ban Quản lý dự án sẽ xem xét và phản hồi theo quy định.".into());
 
-    let ct = h.get(axum::http::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("");
-    let form = pf_parse_multipart(ct, &body).ok_or_else(|| pf_bad("Dữ liệu gửi lên không hợp lệ"))?;
+    let form = form.ok_or_else(|| pf_bad("Dữ liệu gửi lên không hợp lệ"))?;
     let get1 = |n: &str| form.fields.iter().find(|(k, _)| k == n).map(|(_, v)| v.trim().to_string()).unwrap_or_default();
 
     // Ô bẫy chống bot: người thật không nhìn thấy ô này.
     if !get1("website").is_empty() || !get1("fax_number").is_empty() {
-        pf_audit_anon(&db, "tables.form.spam", "tables_form", Some(fid), &format!("Chặn phản hồi nghi tự động (ô bẫy) biểu mẫu \"{}\"", vs(&f, "name"))).await;
+        pf_audit_anon(&db, "tables.form.spam", "tables_form", Some(fid), &format!("Chặn phản hồi nghi tự động (ô bẫy) biểu mẫu công khai #{fid}")).await;
         return Ok(Json(json!({ "ok": true, "thanks": thanks })).into_response());
     }
     // Chữ ký thời điểm mở biểu mẫu + nhịp gửi.
@@ -2014,7 +2049,7 @@ async fn public_form_post(Extension(TblDb(db)): Db, State(st): State<crate::AppS
         .await?;
     }
     run(&db, "UPDATE tbl_forms SET submissions = submissions + 1, last_submit_at = ? WHERE id = ?", &[P::S(now_ts()), P::I(fid)]).await?;
-    pf_audit_anon(&db, "tables.form.submit", "tables_record", Some(rid), &format!("Nhận phản hồi biểu mẫu công khai “{}” (bảng {})", vs(&f, "name"), vs(&t, "name"))).await;
+    pf_audit_anon(&db, "tables.form.submit", "tables_record", Some(rid), &format!("Nhận phản hồi biểu mẫu công khai #{fid} (bản ghi #{rid} của bảng #{tid})")).await;
 
     // Báo người quản lý bảng: gộp — mỗi người chỉ giữ một thông báo chưa đọc cho mỗi biểu mẫu.
     let pending: HashSet<i64> = all(&db, "SELECT user_id FROM notifications WHERE type = 'tables.form' AND entity = 'tables_form' AND entity_id = ? AND is_read = 0", &[P::I(fid)]).await.iter().map(|r| vi(r, "user_id")).collect();
@@ -2052,4 +2087,47 @@ async fn pf_audit_anon(db: &SqlitePool, action: &str, entity: &str, id: Option<i
         &[P::S(action.into()), P::S(entity.into()), pi(id), P::S(summary.chars().take(500).collect()), P::S(now_ts())],
     )
     .await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(len: usize) -> PfFile {
+        PfFile { field: "f1".into(), filename: "a.pdf".into(), mime: "application/pdf".into(), data: vec![0u8; len] }
+    }
+    fn body(files: Vec<PfFile>, fields: Vec<(String, String)>) -> PfBody {
+        PfBody { fields, files }
+    }
+
+    #[test]
+    fn bieu_mau_cong_khai_gioi_han_moi_tep() {
+        // Đúng 5 MB được nhận; hơn 1 byte → 413 như Node (multer LIMIT_FILE_SIZE).
+        assert!(pf_check_limits(&body(vec![file(PF_MAX_FILE)], vec![])).is_ok());
+        let e = pf_check_limits(&body(vec![file(PF_MAX_FILE + 1)], vec![])).unwrap_err();
+        assert_eq!(e, (StatusCode::PAYLOAD_TOO_LARGE, "Mỗi tệp tối đa 5 MB".to_string()));
+    }
+
+    #[test]
+    fn bieu_mau_cong_khai_gioi_han_tong_so_tep() {
+        // 5 tệp được nhận; tệp thứ 6 → 400 như Node (multer LIMIT_FILE_COUNT).
+        assert!(pf_check_limits(&body((0..5).map(|_| file(10)).collect(), vec![])).is_ok());
+        let e = pf_check_limits(&body((0..7).map(|_| file(10)).collect(), vec![])).unwrap_err();
+        assert_eq!(e, (StatusCode::BAD_REQUEST, "Tối đa 5 tệp mỗi lần gửi".to_string()));
+        // Tệp quá cỡ đứng trước tệp thứ 6 → báo lỗi kích thước trước (theo thứ tự nhận).
+        let mut files: Vec<PfFile> = (0..7).map(|_| file(10)).collect();
+        files[1] = file(PF_MAX_FILE + 1);
+        assert_eq!(pf_check_limits(&body(files, vec![])).unwrap_err().0, StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
+    #[test]
+    fn bieu_mau_cong_khai_gioi_han_truong() {
+        let long = "x".repeat(PF_MAX_FIELD_BYTES + 1);
+        let e = pf_check_limits(&body(vec![], vec![("f2".into(), long)])).unwrap_err();
+        assert_eq!(e, (StatusCode::BAD_REQUEST, "Nội dung một trường quá dài".to_string()));
+        let many: Vec<(String, String)> = (0..=PF_MAX_FIELDS).map(|i| (format!("f{i}"), "x".into())).collect();
+        let e = pf_check_limits(&body(vec![], many)).unwrap_err();
+        assert_eq!(e, (StatusCode::BAD_REQUEST, "Dữ liệu gửi lên vượt giới hạn cho phép".to_string()));
+        assert!(pf_check_limits(&body(vec![], vec![("f2".into(), "x".repeat(PF_MAX_FIELD_BYTES))])).is_ok());
+    }
 }

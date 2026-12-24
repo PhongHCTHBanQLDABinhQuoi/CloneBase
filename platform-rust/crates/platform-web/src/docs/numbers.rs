@@ -4,7 +4,8 @@
 //! ký hiệu duy nhất trong năm).
 //!
 //! Lớp 1: `docs.outgoing.issue` (dãy văn bản đi), `docs.internal.issue` (sổ nội bộ); ai đăng nhập cũng
-//! tạo được yêu cầu. Lớp 2 ([`DocNumberResEntity`]): người yêu cầu hoặc văn thư đúng loại.
+//! tạo được yêu cầu. Lớp 2 ([`DocNumberResEntity`]): người yêu cầu hoặc văn thư đúng loại. Phiếu giữ số của
+//! văn bản MẬT áp quy tắc văn bản mật: văn thư phải có ĐÚNG quyền cấp số — quyền `*` của quản trị không thỏa.
 
 use super::db::{self, p, P};
 use super::*;
@@ -188,7 +189,7 @@ pub(crate) async fn reservation_for_doc(
     if db::s(&r, "kind") != kind || db::s(&r, "status") != "approved" || db::id_of(&r, "used_id").is_some() {
         return Err(bad("Số đã giữ không còn dùng được"));
     }
-    if db::id_of(&r, "requested_by") != Some(u.id) && !can_issue_kind(u, kind) {
+    if !can_see(u, &r) {
         return Err(deny("Số này được giữ cho người khác"));
     }
     let same = db::s(&r, "type_code") == db::s(doc, "type_code")
@@ -296,8 +297,23 @@ pub(crate) async fn number_outgoing(svc: &DocsService, u: &User, out_id: i64, is
 fn can_issue_kind(u: &User, kind: &str) -> bool {
     u.can(if kind == "out" { PERM_OUT_ISSUE } else { PERM_INT_ISSUE })
 }
-fn can_see(u: &User, r: &Value) -> bool {
-    db::id_of(r, "requested_by") == Some(u.id) || can_issue_kind(u, &db::s(r, "kind"))
+fn is_secret(r: &Value) -> bool {
+    !matches!(db::s(r, "secrecy").as_str(), "" | "normal")
+}
+/// Văn thư được XỬ LÝ một phiếu giữ số (xem đủ, duyệt, từ chối, hủy, dùng số). Phiếu của văn bản MẬT (độ mật
+/// khác `normal`) áp quy tắc văn bản mật: phải có ĐÚNG quyền cấp số của loại sổ đó — quyền `*` của quản trị
+/// KHÔNG thỏa. Khớp `svc.resIssuer` của Node.
+fn res_issuer(u: &User, r: &Value) -> bool {
+    let kind = db::s(r, "kind");
+    if is_secret(r) {
+        has_exact_perm(u, if kind == "out" { PERM_OUT_ISSUE } else { PERM_INT_ISSUE })
+    } else {
+        can_issue_kind(u, &kind)
+    }
+}
+/// Xem được phiếu giữ số: người yêu cầu, hoặc văn thư được xử lý phiếu đó (khớp `svc.canSeeRes`).
+pub(super) fn can_see(u: &User, r: &Value) -> bool {
+    db::id_of(r, "requested_by") == Some(u.id) || res_issuer(u, r)
 }
 pub(super) async fn get_res(svc: &DocsService, id: i64) -> Result<Value, Response> {
     svc.one("SELECT * FROM doc_number_reservations WHERE id = ? AND deleted_at IS NULL", &p![id])
@@ -351,17 +367,17 @@ pub(super) async fn allocate(svc: &DocsService, u: &User, id: i64, chosen: Optio
 }
 
 fn decorate(r: Value, u: &User) -> Value {
-    let kind = db::s(&r, "kind");
     let status = db::s(&r, "status");
     let mine_or_issuer = can_see(u, &r);
-    let secret = !matches!(db::s(&r, "secrecy").as_str(), "" | "normal");
     let mut out = r.clone();
     out["type_name"] = json!(type_name(&db::s(&r, "type_code")));
     out["status_label"] = json!(RES_STATUS.iter().find(|x| x.0 == status).map_or(status.as_str(), |x| x.1));
-    if secret && !mine_or_issuer {
+    // Ở danh sách, người không thuộc diện được xem vẫn thấy dòng (đối chiếu số đã giữ) nhưng trích yếu, ghi chú bị che.
+    if is_secret(&r) && !mine_or_issuer {
         out["summary"] = json!("(Văn bản mật)");
+        out["note"] = Value::Null;
     }
-    out["can_decide"] = json!(status == "pending" && can_issue_kind(u, &kind));
+    out["can_decide"] = json!(status == "pending" && res_issuer(u, &r));
     out["can_cancel"] = json!(matches!(status.as_str(), "pending" | "approved") && mine_or_issuer);
     out["can_use"] = json!(status == "approved" && db::id_of(&r, "used_id").is_none() && mine_or_issuer);
     out
@@ -479,7 +495,10 @@ pub(super) async fn suggest(State(svc): Svc, AuthUser(_u): AuthUser, Query(q): Q
 pub(super) async fn approve(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {
     require_csrf(&h)?;
     let r = get_res(&svc, id).await?;
-    if !can_issue_kind(&u, &db::s(&r, "kind")) {
+    if !can_see(&u, &r) {
+        return Err(deny("Bạn không có quyền xem yêu cầu giữ số này"));
+    }
+    if !res_issuer(&u, &r) {
         return Err(deny("Chỉ văn thư được duyệt cấp số"));
     }
     let out = allocate(&svc, &u, id, db::id_of(&b, "number"), text(&b, "note", 1000)).await?;
@@ -489,7 +508,10 @@ pub(super) async fn approve(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
 pub(super) async fn reject(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {
     require_csrf(&h)?;
     let r = get_res(&svc, id).await?;
-    if !can_issue_kind(&u, &db::s(&r, "kind")) {
+    if !can_see(&u, &r) {
+        return Err(deny("Bạn không có quyền xem yêu cầu giữ số này"));
+    }
+    if !res_issuer(&u, &r) {
         return Err(deny("Chỉ văn thư được từ chối"));
     }
     if db::s(&r, "status") != "pending" {
@@ -506,12 +528,11 @@ pub(super) async fn reject(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
 pub(super) async fn cancel(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {
     require_csrf(&h)?;
     let r = get_res(&svc, id).await?;
-    let kind = db::s(&r, "kind");
     let status = db::s(&r, "status");
     if !can_see(&u, &r) {
         return Err(deny("Chỉ người yêu cầu hoặc văn thư được hủy"));
     }
-    if status == "approved" && !can_issue_kind(&u, &kind) {
+    if status == "approved" && !res_issuer(&u, &r) {
         return Err(deny("Số đã cấp chỉ văn thư được hủy (để ghi chú số bỏ trống trong sổ)"));
     }
     if !matches!(status.as_str(), "pending" | "approved") {
@@ -539,4 +560,34 @@ impl EntityAccess for DocNumberResEntity {
 pub(super) mod t {
     #![allow(unused_imports)]
     pub(in crate::docs) use super::{list, counts, detail, suggest, create, approve, reject, cancel};
+}
+
+#[cfg(test)]
+mod unit {
+    use super::*;
+
+    fn user(id: i64, perms: &[&str], is_admin: bool) -> User {
+        User { id, username: format!("u{id}"), perms: perms.iter().map(|s| s.to_string()).collect(), is_admin, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }
+    }
+    fn res(kind: &str, secrecy: &str) -> Value {
+        json!({ "kind": kind, "secrecy": secrecy, "requested_by": 4 })
+    }
+
+    #[test]
+    fn phieu_mat_doi_dung_quyen_cap_so() {
+        let admin = user(99, &["*"], true);
+        let clerk = user(2, &[PERM_OUT_ISSUE], false);
+        let owner = user(4, &[], false);
+        // Phiếu thường: quyền `*` vẫn thỏa như trước.
+        assert!(res_issuer(&admin, &res("out", "normal")) && can_see(&admin, &res("out", "normal")));
+        // Phiếu mật: `*` không thỏa; văn thư đúng loại và người yêu cầu thì được.
+        for secrecy in ["confidential", "secret", "top_secret"] {
+            let r = res("out", secrecy);
+            assert!(!res_issuer(&admin, &r) && !can_see(&admin, &r), "{secrecy}");
+            assert!(res_issuer(&clerk, &r) && can_see(&clerk, &r), "{secrecy}");
+            assert!(!res_issuer(&owner, &r) && can_see(&owner, &r), "{secrecy}");
+        }
+        // Quyền cấp số văn bản đi không mở phiếu mật của sổ nội bộ.
+        assert!(!can_see(&clerk, &res("internal", "secret")));
+    }
 }

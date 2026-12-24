@@ -425,6 +425,12 @@ pub(super) async fn sign_approve(State(st): State<AppState>, AuthUser(u): AuthUs
     ok(out)
 }
 
+/// Kết quả duyệt hàng loạt cho id không tồn tại HOẶC người gọi không xem được: giống hệt nhau,
+/// không lộ mã / tiêu đề (không dò được đề xuất của người khác).
+fn bulk_unseen(id: i64) -> Value {
+    json!({ "id": id, "ok": false, "code": null, "title": null, "error": "Không tìm thấy đề xuất" })
+}
+
 /// Duyệt nhiều đề xuất — từng phiếu kiểm quyền riêng.
 pub(super) async fn bulk_approve(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
@@ -439,14 +445,17 @@ pub(super) async fn bulk_approve(State(st): State<AppState>, AuthUser(u): AuthUs
     let _g = WRITE_LOCK.lock().await;
     let mut results = Vec::new();
     for id in list {
-        let found = flow::get_req(&st.pg, id).await;
-        let mut ob = Vec::new();
-        let res = match load(&st, &u, id).await {
-            Ok(x) => flow::approve(&st.pg, &u, &x, &note, &Value::Null, &mut ob).await.map(|o| (x, o)),
-            Err(e) => Err(e),
+        // Không tồn tại / không xem được → cùng một kết quả trung tính, không kèm mã hay tiêu đề.
+        let x = match flow::get_req(&st.pg, id).await {
+            Some(x) if flow::can_view(&st.pg, &u, &x).await => x,
+            _ => {
+                results.push(bulk_unseen(id));
+                continue;
+            }
         };
-        match res {
-            Ok((x, o)) => {
+        let mut ob = Vec::new();
+        match flow::approve(&st.pg, &u, &x, &note, &Value::Null, &mut ob).await {
+            Ok(o) => {
                 audit(&st.pg, &u, "request.approve", "request", Some(id), &format!("Duyệt đề xuất (duyệt hàng loạt): {} {}", vs(&x, "code"), vs(&x, "title")), None).await;
                 flush(&st, ob);
                 let status = flow::get_req(&st.pg, id).await.map_or(Value::Null, |r| r["status"].clone());
@@ -461,7 +470,6 @@ pub(super) async fn bulk_approve(State(st): State<AppState>, AuthUser(u): AuthUs
                     .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
                     .map(|v| vs(&v, "error"))
                     .unwrap_or_else(|| "Lỗi hệ thống".into());
-                let x = found.unwrap_or(Value::Null);
                 results.push(json!({ "id": id, "ok": false, "code": x["code"], "title": x["title"], "error": msg }));
             }
         }
@@ -615,6 +623,12 @@ const LINK_TYPES: [(&str, &str); 3] = [("request", "Đề xuất"), ("task", "C�
 fn link_label(t: &str) -> &'static str {
     LINK_TYPES.iter().find(|(k, _)| *k == t).map_or("", |(_, v)| *v)
 }
+/// Mục liên kết mà người xem KHÔNG được xem: chỉ id + cờ; không trả mã, số, tiêu đề, trạng thái thật
+/// (`code` giữ khóa = null cho giao diện).
+fn hidden_target(ty: &str, id: i64) -> Value {
+    let label = link_label(ty);
+    json!({ "id": id, "type": ty, "type_label": label, "hidden": true, "can_view": false, "code": null, "title": format!("{label} (không có quyền xem)") })
+}
 async fn target_info(st: &AppState, user: &User, ty: &str, id: i64) -> Option<Value> {
     let sql = match ty {
         "request" => "SELECT id, code, counter_label, title, status FROM req_requests WHERE id = ? AND deleted_at IS NULL",
@@ -632,7 +646,7 @@ async fn target_info(st: &AppState, user: &User, ty: &str, id: i64) -> Option<Va
         _ => st.entities.can_view(user, ty, id).await,
     };
     if !can {
-        return Some(json!({ "id": id, "type": ty, "type_label": label, "hidden": true, "code": row["code"], "title": format!("{label} (không có quyền xem)") }));
+        return Some(hidden_target(ty, id));
     }
     let number = if truthy(&row["counter_label"]) { row["counter_label"].clone() } else { row["counter_no"].clone() };
     let base = match ty {
@@ -935,4 +949,42 @@ pub(super) async fn lock_file(State(st): State<AppState>, AuthUser(u): AuthUser,
     audit(db, &u, &format!("request.{act}"), "request", Some(id), &format!("{verb} tệp của đề xuất {}", vs(&x, "code")), None).await;
     changed(&st, id, u.id);
     ok(json!({ "ok": true, "locked": want }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// R-1: id không xem được / không tồn tại → cùng một kết quả, không có mã hay tiêu đề.
+    #[test]
+    fn bulk_unseen_is_neutral() {
+        let v = bulk_unseen(42);
+        let mut keys: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["code", "error", "id", "ok", "title"]);
+        assert_eq!(v["id"], 42);
+        assert_eq!(v["ok"], false);
+        assert!(v["code"].is_null() && v["title"].is_null());
+        assert_eq!(v["error"], "Không tìm thấy đề xuất");
+        // Chỉ khác nhau ở id.
+        let mut w = bulk_unseen(7);
+        w["id"] = json!(42);
+        assert_eq!(v, w);
+    }
+
+    /// R-2: mục liên kết không xem được → không trả mã / số / tiêu đề thật / trạng thái / đường dẫn.
+    #[test]
+    fn hidden_target_has_no_real_fields() {
+        for (ty, label) in LINK_TYPES {
+            let v = hidden_target(ty, 9);
+            let mut keys: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
+            keys.sort_unstable();
+            assert_eq!(keys, ["can_view", "code", "hidden", "id", "title", "type", "type_label"]);
+            assert_eq!(v["id"], 9);
+            assert_eq!(v["can_view"], false);
+            assert_eq!(v["hidden"], true);
+            assert!(v["code"].is_null());
+            assert_eq!(v["title"], format!("{label} (không có quyền xem)"));
+        }
+    }
 }

@@ -15,6 +15,12 @@ const PERM = { rooms: 'meetings.rooms.manage', viewAll: 'meetings.view_all', fix
 const LATE_THRESHOLD = 15; // phút — Hướng dẫn Điều 4 1.a(iii) QĐ 09/QĐ-BQLDA-HCTH
 /** Tiền tố địa điểm tự ghi cho lần họp lặp lại bị trùng phòng (chưa bố trí được phòng). */
 const NO_ROOM = 'Chưa bố trí phòng';
+/**
+ * Dòng lịch sử mang nội dung kết luận/giao việc từ kết luận: người không được xem kết luận chỉ thấy nhãn chung.
+ * Che lúc XUẤT (không đổi dữ liệu đã ghi) nên các dòng cũ cũng được che.
+ */
+const HIST_CONCL_LABEL = new Map([['conclusion', 'cập nhật kết luận cuộc họp'], ['assign', 'giao việc từ kết luận cuộc họp']]);
+const maskConclHistory = (rows) => (rows || []).map((h) => (HIST_CONCL_LABEL.has(h.action) ? { ...h, text: HIST_CONCL_LABEL.get(h.action) } : h));
 
 const uniq = (a) => [...new Set((a || []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
 
@@ -78,6 +84,23 @@ function makeService(ctx) {
                    AND x.response <> 'decline' AND x.user_id IN (${ids.map(() => '?').join(',')}) ORDER BY u.full_name, m.start_at`,
     excludeId || 0, end, start, ...ids);
   }
+  /**
+   * Kết quả trùng lịch trả cho người gọi — dùng CHUNG cho /check và warnings[] khi tạo/sửa.
+   * Cuộc họp người gọi không được xem: chỉ còn "ai/phòng nào bận từ…đến…" (không tiêu đề, mã cuộc họp, chủ trì).
+   */
+  function shapeMemberConflicts(user, list) {
+    const seen = new Map();
+    const vis = (mid) => { if (!seen.has(mid)) seen.set(mid, canView(user, get(mid))); return seen.get(mid); };
+    return (list || []).map((x) => (vis(x.meeting_id)
+      ? { user_id: x.user_id, user_name: x.user_name, meeting_id: x.meeting_id, title: x.title, start_at: x.start_at, end_at: x.end_at }
+      : { user_id: x.user_id, user_name: x.user_name, meeting_id: null, title: 'Lịch khác', start_at: x.start_at, end_at: x.end_at }));
+  }
+  function shapeRoomConflict(user, rc) {
+    if (!rc) return null;
+    return rc.booking_id || canView(user, get(rc.id))
+      ? { id: rc.id, booking_id: rc.booking_id || null, title: rc.title, start_at: rc.start_at, end_at: rc.end_at, chair_name: rc.chair_name == null ? null : rc.chair_name }
+      : { id: null, booking_id: null, title: 'Đã có lịch', start_at: rc.start_at, end_at: rc.end_at, chair_name: null };
+  }
   function checkTimes(start, end) {
     if (!start || !end || start.length < 16 || end.length < 16) throw badRequest('Cần nhập đầy đủ ngày giờ bắt đầu và kết thúc');
     if (end <= start) throw badRequest('Thời gian kết thúc phải sau thời gian bắt đầu');
@@ -96,8 +119,8 @@ function makeService(ctx) {
 
   return {
     get, getRoom, nameOf, memberIds, isMember, visibleWhere, canView, canManage, watchers, hist, allStaff, deptMembers,
-    roomConflict, memberConflicts, checkTimes, participantsLabel, uniq,
+    roomConflict, memberConflicts, shapeMemberConflicts, shapeRoomConflict, checkTimes, participantsLabel, uniq,
   };
 }
 
-module.exports = { makeService, KINDS, KIND_COLOR, RESPONSE, ATTENDANCE, PERM, LATE_THRESHOLD, NO_ROOM, uniq };
+module.exports = { makeService, KINDS, KIND_COLOR, RESPONSE, ATTENDANCE, PERM, LATE_THRESHOLD, NO_ROOM, uniq, maskConclHistory };

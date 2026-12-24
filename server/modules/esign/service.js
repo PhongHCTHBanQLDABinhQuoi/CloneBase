@@ -161,20 +161,54 @@ function makeService(ctx) {
     return `${ap.show_label ? `${verb}: ` : ''}${parts.join(' – ')}`;
   }
 
+  // ---------------------------------------------------------------- Nguồn là văn bản MẬT
+  /**
+   * Hồ sơ ký lấy nguồn từ văn bản đến/đi có độ mật khác `normal`: quy tắc "văn bản mật" của văn thư phải giữ nguyên
+   * trên bản sao trình ký — `esign.view_all` (kể cả quyền `*` của quản trị) KHÔNG áp dụng; chỉ người trình, người
+   * ký/xác nhận được giao và người theo dõi xem được hồ sơ cùng tệp của nó. Khóa: loại nguồn → bảng có cột `secrecy`.
+   */
+  const SECRET_SRC = { doc_incoming: 'doc_incoming', doc_outgoing: 'doc_outgoing', doc_outgoing_signed: 'doc_outgoing' };
+  const srcTables = new Set();
+  /** Bảng văn bản có thể chưa có (chưa cài module Văn bản) — khi đó không có nguồn mật nào. */
+  function hasSrcTable(t) {
+    if (srcTables.has(t)) return true;
+    const okT = !!db.get(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`, t);
+    if (okT) srcTables.add(t);
+    return okT;
+  }
+  const isSecrecy = (v) => v !== null && v !== undefined && v !== '' && v !== 'normal';
+  function sourceSecret(d) {
+    const t = d && d.source_type ? SECRET_SRC[d.source_type] : null;
+    if (!t || !d.source_id || !hasSrcTable(t)) return false;
+    const r = db.get(`SELECT secrecy FROM ${t} WHERE id = ?`, d.source_id);
+    return !!r && isSecrecy(r.secrecy);
+  }
+  /** Điều kiện SQL "nguồn của hồ sơ ký là văn bản mật" (null: chưa có bảng văn bản nào). */
+  function secretSrcSql(a) {
+    const one = (t, types, x) => `(COALESCE(${a}.source_type, '') IN (${types}) AND EXISTS (SELECT 1 FROM ${t} ${x} WHERE ${x}.id = ${a}.source_id AND COALESCE(${x}.secrecy, 'normal') NOT IN ('', 'normal')))`;
+    const parts = [];
+    if (hasSrcTable('doc_incoming')) parts.push(one('doc_incoming', `'doc_incoming'`, 'si0'));
+    if (hasSrcTable('doc_outgoing')) parts.push(one('doc_outgoing', `'doc_outgoing', 'doc_outgoing_signed'`, 'so0'));
+    return parts.length ? `(${parts.join(' OR ')})` : null;
+  }
+
   function canView(user, d) {
     if (!d || !user) return false;
-    if (rbac.can(user, PERM.viewAll)) return true;
+    if (rbac.can(user, PERM.viewAll) && !sourceSecret(d)) return true;
     if (d.created_by === user.id) return true;
     if (db.get('SELECT 1 FROM esign_signers WHERE doc_id = ? AND user_id = ?', d.id, user.id)) return true;
     return !!db.get('SELECT 1 FROM esign_watchers WHERE doc_id = ? AND user_id = ?', d.id, user.id);
   }
   function visibleWhere(user, a = 'd') {
-    if (rbac.can(user, PERM.viewAll)) return { where: '1=1', params: [] };
-    return {
-      where: `(${a}.created_by = ? OR EXISTS (SELECT 1 FROM esign_signers s0 WHERE s0.doc_id = ${a}.id AND s0.user_id = ?)
-               OR EXISTS (SELECT 1 FROM esign_watchers w0 WHERE w0.doc_id = ${a}.id AND w0.user_id = ?))`,
-      params: [user.id, user.id, user.id],
-    };
+    const mine = `(${a}.created_by = ? OR EXISTS (SELECT 1 FROM esign_signers s0 WHERE s0.doc_id = ${a}.id AND s0.user_id = ?)
+               OR EXISTS (SELECT 1 FROM esign_watchers w0 WHERE w0.doc_id = ${a}.id AND w0.user_id = ?))`;
+    const params = [user.id, user.id, user.id];
+    if (rbac.can(user, PERM.viewAll)) {
+      // Xem toàn bộ — TRỪ hồ sơ có nguồn là văn bản mật (chỉ người liên quan)
+      const sec = secretSrcSql(a);
+      return sec ? { where: `(NOT ${sec} OR ${mine})`, params } : { where: '1=1', params: [] };
+    }
+    return { where: mine, params };
   }
   /** Mọi người liên quan: người tạo, người ký, người theo dõi. */
   function involved(docId) {
@@ -405,7 +439,8 @@ function makeService(ctx) {
     if (data.replaces_id) {
       old = get(toInt(data.replaces_id));
       if (!old || !canView(user, old)) throw notFound('Không tìm thấy hồ sơ ký cần thay thế');
-      if (old.created_by !== user.id && !rbac.isAdmin(user)) throw forbidden('Chỉ người trình hồ sơ cũ được tạo hồ sơ thay thế');
+      // Thay thế là việc của người trình — quản trị không thay hồ sơ ký của người khác
+      if (old.created_by !== user.id) throw forbidden('Chỉ người trình hồ sơ cũ được tạo hồ sơ thay thế');
       if (old.replaced_by_id) throw badRequest('Hồ sơ cũ đã được thay thế bởi hồ sơ khác');
     }
 
@@ -454,7 +489,7 @@ function makeService(ctx) {
       emitChanged(old.id);
       emit('esign.voided', { id: old.id, type: 'esign_doc', title: old.title, actor_id: user.id, code: old.code, replaced_by_id: id, source_type: old.source_type, source_id: old.source_id });
     }
-    audit.log(reqLike, 'esign.create', 'esign_doc', id, `Trình ký điện tử ${d.code}: ${title}`.slice(0, 500), {
+    audit.log(reqLike, 'esign.create', 'esign_doc', id, `Trình ký điện tử ${d.code}`, {
       code: d.code, sha256: sha, pages: info.pageCount, order, source: srcType ? { type: srcType, id: srcId, file_id: f.id } : null, provider, sla_hours: slaHours, replaces: old ? old.code : null,
       signers: signers.map((s) => ({ user_id: s.user_id, role: s.role, step: s.step, placements: s.placements.length, auto: !!s.auto })), watchers,
     });
@@ -525,7 +560,7 @@ function makeService(ctx) {
         });
       } catch (e) { discardFile(saved.id); throw e; }
       audit.log(req, s.role === 'initial' ? 'esign.initial' : 'esign.sign', 'esign_doc', d.id,
-        `${s.role === 'initial' ? 'Ký nháy' : 'Ký'} điện tử ${d.code}: ${d.title}`.slice(0, 500),
+        `${s.role === 'initial' ? 'Ký nháy' : 'Ký'} điện tử ${d.code}`,
         { signer_id: s.id, user_id: user.id, name: user.full_name, ip, version, sha256: saved.sha256, file_id: saved.id, signature_id: sig ? sig.id : null, placements: placements.length, batch: !!opts.verified, provider: pv.code });
       const result = await advance(req, d.id);
       emitChanged(d.id);
@@ -558,7 +593,7 @@ function makeService(ctx) {
         db.update('esign_docs', d.id, { updated_at: t });
         hist(d.id, user.id, 'approve', `xác nhận đã đọc (phiên bản ${cur ? cur.version : 1})${note ? `: ${note}` : ''}`, ip);
       });
-      audit.log(req, 'esign.approve', 'esign_doc', d.id, `Xác nhận tài liệu ${d.code}: ${d.title}`.slice(0, 500),
+      audit.log(req, 'esign.approve', 'esign_doc', d.id, `Xác nhận tài liệu ${d.code}`,
         { signer_id: s.id, user_id: user.id, ip, version: cur ? cur.version : null, sha256: cur ? cur.sha256 : null });
       const result = await advance(req, d.id);
       emitChanged(d.id);
@@ -648,7 +683,7 @@ function makeService(ctx) {
         hist(d.id, null, 'complete', `hoàn thành ký — tạo bản cuối kèm trang xác nhận (phiên bản ${version}, SHA-256 ${saved.sha256})`, null);
       });
     } catch (e) { discardFile(saved.id); throw e; }
-    audit.log(req, 'esign.complete', 'esign_doc', d.id, `Hoàn thành ký điện tử ${d.code}: ${d.title}`.slice(0, 500),
+    audit.log(req, 'esign.complete', 'esign_doc', d.id, `Hoàn thành ký điện tử ${d.code}`,
       { version, sha256: saved.sha256, file_id: saved.id, pages: d.page_count + 1 });
     const done = get(d.id);
     notifyDoc(done, [d.created_by, ...watcherIds(d.id), ...rows.map((r) => r.user_id)], 'esign.completed', 'Đã hoàn thành ký', `Mã hồ sơ ${d.code}. Bản cuối có trang xác nhận và mã QR xác minh.`, user.id);
@@ -679,7 +714,7 @@ function makeService(ctx) {
         db.update('esign_docs', d.id, { status: 'rejected', rejected_at: t, rejected_by: user.id, reject_reason: reason, updated_at: t });
         hist(d.id, user.id, 'reject', `từ chối ${s.role === 'approve' ? 'xác nhận' : 'ký'}: ${reason}`, ip);
       });
-      audit.log(req, 'esign.reject', 'esign_doc', d.id, `Từ chối ký ${d.code}: ${d.title}`.slice(0, 500), { reason, ip, signer_id: s.id });
+      audit.log(req, 'esign.reject', 'esign_doc', d.id, `Từ chối ký ${d.code}`, { reason, ip, signer_id: s.id });
       notifyDoc(d, involved(d.id), 'esign.rejected', `${user.full_name} đã từ chối ký`, reason.slice(0, 300), user.id);
       emitChanged(d.id);
       emit('esign.rejected', { id: d.id, type: 'esign_doc', title: d.title, actor_id: user.id, code: d.code, source_type: d.source_type, source_id: d.source_id });
@@ -692,6 +727,8 @@ function makeService(ctx) {
     return withLock(docId, async () => {
       const d = get(docId);
       if (!d || !canView(user, d)) throw notFound('Không tìm thấy hồ sơ ký');
+      // Quản trị được thu hồi hồ sơ của người khác như LỐI THOÁT (có ghi nhật ký esign.void bên dưới); các thao tác
+      // quản lý khác (người theo dõi, nhắc ký, thay thế) chỉ người trình ký được làm.
       if (d.created_by !== user.id && !rbac.isAdmin(user)) throw forbidden('Chỉ người trình ký được thu hồi hồ sơ');
       if (d.status !== 'pending') throw badRequest('Chỉ thu hồi được hồ sơ đang chờ ký (chưa hoàn thành)');
       const reason = String((body && body.reason) || '').trim();
@@ -703,7 +740,7 @@ function makeService(ctx) {
         db.update('esign_docs', d.id, { status: 'voided', voided_at: t, voided_by: user.id, void_reason: reason, updated_at: t });
         hist(d.id, user.id, 'void', `thu hồi, vô hiệu hồ sơ ký: ${reason}`, ip);
       });
-      audit.log(req, 'esign.void', 'esign_doc', d.id, `Thu hồi/vô hiệu hồ sơ ký ${d.code}: ${d.title}`.slice(0, 500), { reason, ip });
+      audit.log(req, 'esign.void', 'esign_doc', d.id, `Thu hồi/vô hiệu hồ sơ ký ${d.code}`, { reason, ip });
       notifyDoc(d, involved(d.id), 'esign.voided', `${user.full_name} đã thu hồi hồ sơ ký`, reason.slice(0, 300), user.id);
       emitChanged(d.id);
       emit('esign.voided', { id: d.id, type: 'esign_doc', title: d.title, actor_id: user.id, code: d.code, source_type: d.source_type, source_id: d.source_id });
@@ -712,15 +749,18 @@ function makeService(ctx) {
   }
 
   // ---------------------------------------------------------------- Xác minh mã băm
+  /** Tóm tắt cho màn xác minh. Người giữ mã nhưng KHÔNG được xem hồ sơ chỉ nhận mã hồ sơ và trạng thái — không tiêu đề, người trình, người ký. */
   function docBrief(user, d) {
+    const can = canView(user, d);
+    const out = { can_view: can, code: d.code, status: d.status, status_label: STATUS[d.status], title: '', id: null, signers: [] };
+    if (!can) return out;
     const rows = db.all(`SELECT s.role, s.status, s.acted_at, COALESCE(s.signer_name, u.full_name) AS name, COALESCE(s.signer_title, u.title) AS title
                          FROM esign_signers s JOIN users u ON u.id = s.user_id WHERE s.doc_id = ? ORDER BY s.step, s.id`, d.id);
-    const can = canView(user, d);
     return {
-      id: can ? d.id : null, can_view: can, code: d.code, title: d.title, status: d.status, status_label: STATUS[d.status],
-      created_at: d.created_at, completed_at: d.completed_at, creator_name: nameOf(d.created_by), page_count: d.page_count,
-      final_sha256: d.final_sha256,
+      ...out, id: d.id, title: d.title,
       signers: rows.map((r) => ({ name: r.name, title: r.title, role: ROLE[r.role], status: SIGNER_STATUS[r.status], acted_at: r.acted_at })),
+      created_at: d.created_at, completed_at: d.completed_at, page_count: d.page_count, final_sha256: d.final_sha256,
+      creator_name: nameOf(d.created_by),
     };
   }
   function verifyHash(user, hash, code) {
@@ -942,12 +982,14 @@ function makeService(ctx) {
       sourceText = `${SOURCE_TYPES[d.source_type] || d.source_type} #${d.source_id}${t2 ? ` – ${t2}` : ''}`;
     }
     const rep0 = d.replaces_id ? get(d.replaces_id) : null; const repBy = d.replaced_by_id ? get(d.replaced_by_id) : null;
+    // Hồ sơ liên kết mà người xem không được xem: chỉ ghi mã, không ghi tiêu đề
+    const linkText = (x) => (x ? (canView(req.user, x) ? `${x.code} – ${x.title}` : x.code) : null);
     return {
       orgParent: settings.get('org.parent', 'Ủy ban nhân dân phường Bình Quới'), orgName: settings.get('org.name', 'Ban Quản lý dự án đầu tư xây dựng phường Bình Quới'),
       code: d.code, title: d.title, status: STATUS[d.status], status_code: d.status,
       creator: `${creator.full_name || ''}${creator.title ? ` – ${creator.title}` : ''}`, createdAt: fmtFull(d.created_at), completedAt: fmtFull(d.completed_at),
       signOrder: d.sign_order === 'parallel' ? 'Song song' : 'Tuần tự', source: sourceText || 'Ký điện tử (tải lên trực tiếp)',
-      replaces: rep0 ? `${rep0.code} – ${rep0.title}` : null, replacedBy: repBy ? `${repBy.code} – ${repBy.title}` : null,
+      replaces: linkText(rep0), replacedBy: linkText(repBy),
       provider: (providers.get(d.provider || 'internal') || {}).name || d.provider,
       number_text: d.number_text || null, number_date: d.number_date || null, sla_hours: slaHoursOf(d),
       verifyUrl: verifyUrl(req, d),

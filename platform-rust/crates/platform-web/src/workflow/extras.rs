@@ -491,7 +491,8 @@ pub(crate) async fn request_links(db: &mut Db, w: &Wf, u: &User, jid: i64) -> R<
         let req = if w.st.requests.can_view(u, &r).await {
             json!({ "id": r["id"], "code": r["code"], "counter_label": r["counter_label"], "title": r["title"], "status": r["status"], "type_name": r["type_name"] })
         } else {
-            json!({ "id": r["id"], "code": r["code"], "hidden": true, "title": "Đề xuất (không có quyền xem)" })
+            // Không xem được đề xuất ⇒ không trả mã thật (khóa `code` giữ lại = null cho giao diện), khớp bản Node.
+            json!({ "id": r["id"], "code": null, "hidden": true, "title": "Đề xuất (không có quyền xem)" })
         };
         out.push(json!({ "link_id": l["id"], "note": l["note"], "created_at": l["created_at"], "request": req }));
     }

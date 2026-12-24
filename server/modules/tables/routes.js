@@ -107,7 +107,7 @@ function buildRoutes(r, ctx, S) {
       if (owner !== req.user.id) db.run(`INSERT OR IGNORE INTO tbl_members (table_id, kind, ref_id, role) VALUES (?, 'user', ?, 'manager')`, tid, req.user.id);
       return tid;
     });
-    audit.log(req, 'tables.create', 'tables_table', id, `Tạo bảng dữ liệu: ${d.name}`);
+    audit.log(req, 'tables.create', 'tables_table', id, `Tạo bảng dữ liệu #${id}`);
     res.json({ id });
   }));
   r.get('/:id', (req, res) => {
@@ -129,7 +129,7 @@ function buildRoutes(r, ctx, S) {
       if (!d.owner_id || !db.get(`SELECT id FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL`, d.owner_id)) throw badRequest('Người quản lý không hợp lệ');
     }
     db.update('tbl_tables', t.id, { ...d, updated_at: T() });
-    audit.log(req, 'tables.update', 'tables_table', t.id, `Sửa thông tin bảng: ${d.name || t.name}`, d);
+    audit.log(req, 'tables.update', 'tables_table', t.id, `Sửa thông tin bảng #${t.id}`, { fields: Object.keys(d).sort() });
     res.json({ ok: true });
   }));
   r.delete('/:id', ah(async (req, res) => {
@@ -143,7 +143,7 @@ function buildRoutes(r, ctx, S) {
       db.run('UPDATE tbl_tables SET deleted_at = ?, deleted_by = ? WHERE id = ?', T(), req.user.id, t.id);
       db.run('UPDATE tbl_forms SET enabled = 0 WHERE table_id = ?', t.id);
     });
-    audit.log(req, 'tables.delete', 'tables_table', t.id, `Xóa bảng dữ liệu: ${t.name}`);
+    audit.log(req, 'tables.delete', 'tables_table', t.id, `Xóa bảng dữ liệu #${t.id}`);
     res.json({ ok: true });
   }));
 
@@ -181,7 +181,7 @@ function buildRoutes(r, ctx, S) {
       db.run('UPDATE tbl_tables SET owner_id = ?, updated_at = ? WHERE id = ?', owner, T(), t.id);
     });
     // Người thao tác tự hạ quyền của mình: vẫn cho lưu nhưng báo lại vai trò mới
-    audit.log(req, 'tables.members', 'tables_table', t.id, `Cập nhật phân quyền bảng: ${t.name}`, { owner_id: owner, members: [...clean.values()] });
+    audit.log(req, 'tables.members', 'tables_table', t.id, `Cập nhật phân quyền bảng #${t.id}`, { owner_id: owner, members: [...clean.values()] });
     res.json({ ok: true, my_role: S.roleOf(req.user, S.getTable(t.id)) });
   }));
 
@@ -222,7 +222,7 @@ function buildRoutes(r, ctx, S) {
       S.compileUserFormula(all, require('./formula').toDisplay(options.expr, (id) => (all.find((c) => c.id === id) || {}).name), cid);
       S.reindexAll(t.id);
     }
-    audit.log(req, 'tables.column.create', 'tables_table', t.id, `Thêm cột "${d.name}" (${TYPES[d.type]}) vào bảng ${t.name}`);
+    audit.log(req, 'tables.column.create', 'tables_table', t.id, `Thêm cột #${cid} (${TYPES[d.type]}) vào bảng #${t.id}`);
     res.json({ id: cid });
   }));
   const CONVERTIBLE = new Set(['text', 'longtext', 'number', 'currency', 'date', 'select', 'multiselect', 'checkbox', 'user']);
@@ -294,7 +294,7 @@ function buildRoutes(r, ctx, S) {
     }
     const needReindex = mutate || newType === 'formula';
     if (needReindex) S.reindexAll(t.id, mutate);
-    audit.log(req, 'tables.column.update', 'tables_table', t.id, `Sửa cột "${col.name}" của bảng ${t.name}`, { name: d.name, type: newType });
+    audit.log(req, 'tables.column.update', 'tables_table', t.id, `Sửa cột #${col.id} của bảng #${t.id}`, { type: newType });
     res.json({ ok: true });
   }));
   r.delete('/:id/columns/:cid', ah(async (req, res) => {
@@ -319,7 +319,7 @@ function buildRoutes(r, ctx, S) {
       }
     });
     S.reindexAll(t.id, (data) => { delete data[key(col.id)]; });
-    audit.log(req, 'tables.column.delete', 'tables_table', t.id, `Xóa cột "${col.name}" của bảng ${t.name}`);
+    audit.log(req, 'tables.column.delete', 'tables_table', t.id, `Xóa cột #${col.id} của bảng #${t.id}`);
     res.json({ ok: true, forms_updated: formUse.length });
   }));
   r.post('/:id/columns/reorder', ah(async (req, res) => {
@@ -381,7 +381,7 @@ function buildRoutes(r, ctx, S) {
       return S.insertRecord(req.user, t, cols, data, { source: 'app' });
     });
     const rec = S.getRecordRow(t.id, id);
-    audit.log(req, 'tables.record.create', 'tables_record', id, `Thêm bản ghi vào bảng ${t.name}: ${rec.label || `#${rec.seq}`}`);
+    audit.log(req, 'tables.record.create', 'tables_record', id, `Thêm bản ghi #${id} vào bảng #${t.id}`);
     ctx.events.emit('tables.record.created', { id, type: 'tables.record', table_id: t.id, table_name: t.name, title: rec.label || '', actor_id: req.user.id, source: 'app' });
     res.json({ id, record: S.decorate(req.user, cols, [rec])[0] });
   }));
@@ -397,7 +397,7 @@ function buildRoutes(r, ctx, S) {
         if (ch) { n++; S.hist(id, t.id, req.user.id, 'delete'); }
       }
     });
-    audit.log(req, 'tables.record.bulk_delete', 'tables_table', t.id, `Chuyển ${n} bản ghi của bảng ${t.name} vào thùng rác`);
+    audit.log(req, 'tables.record.bulk_delete', 'tables_table', t.id, `Chuyển ${n} bản ghi của bảng #${t.id} vào thùng rác`);
     res.json({ ok: true, deleted: n });
   }));
   r.get('/:id/records/:rid', (req, res) => {
@@ -406,8 +406,9 @@ function buildRoutes(r, ctx, S) {
     const rec = S.getRecordRow(t.id, toInt(req.params.rid));
     if (!rec) throw notFound('Không tìm thấy bản ghi');
     const out = S.decorate(req.user, cols, [rec])[0];
-    out.history = db.all(`SELECT h.*, u.full_name AS user_name FROM tbl_record_history h LEFT JOIN users u ON u.id = h.user_id
-                          WHERE h.record_id = ? ORDER BY h.id DESC LIMIT 200`, rec.id).map((h) => ({ ...h, changes: parseJson(h.changes, null) }));
+    // Nhãn bản ghi nguồn trong lịch sử của cột liên kết bị che khi người xem không xem được bảng nguồn.
+    out.history = S.maskHistory(req.user, t.id, db.all(`SELECT h.*, u.full_name AS user_name FROM tbl_record_history h LEFT JOIN users u ON u.id = h.user_id
+                          WHERE h.record_id = ? ORDER BY h.id DESC LIMIT 200`, rec.id).map((h) => ({ ...h, changes: parseJson(h.changes, null) })));
     out.form_name = rec.form_id ? (db.get('SELECT name FROM tbl_forms WHERE id = ?', rec.form_id) || {}).name : null;
     out.can_edit = role !== 'viewer' && !rec.deleted_at;
     res.json(out);
@@ -421,7 +422,7 @@ function buildRoutes(r, ctx, S) {
       return S.updateRecord(req.user, t, cols, rec, data);
     });
     const after = S.getRecordRow(t.id, rec.id);
-    if (changes.length) audit.log(req, 'tables.record.update', 'tables_record', rec.id, `Sửa bản ghi bảng ${t.name}: ${after.label || `#${after.seq}`}`, { cols: changes.map((c) => c.n) });
+    if (changes.length) audit.log(req, 'tables.record.update', 'tables_record', rec.id, `Sửa bản ghi #${rec.id} của bảng #${t.id}`, { cols: changes.map((c) => c.c) });
     res.json({ ok: true, changed: changes.length, record: S.decorate(req.user, cols, [after])[0] });
   }));
   r.delete('/:id/records/:rid', ah(async (req, res) => {
@@ -431,7 +432,7 @@ function buildRoutes(r, ctx, S) {
       db.run('UPDATE tbl_records SET deleted_at = ?, deleted_by = ? WHERE id = ?', T(), req.user.id, rec.id);
       S.hist(rec.id, t.id, req.user.id, 'delete');
     });
-    audit.log(req, 'tables.record.delete', 'tables_record', rec.id, `Chuyển vào thùng rác: ${rec.label || `#${rec.seq}`} (bảng ${t.name})`);
+    audit.log(req, 'tables.record.delete', 'tables_record', rec.id, `Chuyển bản ghi #${rec.id} của bảng #${t.id} vào thùng rác`);
     res.json({ ok: true });
   }));
   r.post('/:id/records/:rid/restore', ah(async (req, res) => {
@@ -442,7 +443,7 @@ function buildRoutes(r, ctx, S) {
       db.run('UPDATE tbl_records SET deleted_at = NULL, deleted_by = NULL, updated_at = ? WHERE id = ?', T(), rec.id);
       S.hist(rec.id, t.id, req.user.id, 'restore');
     });
-    audit.log(req, 'tables.record.restore', 'tables_record', rec.id, `Khôi phục bản ghi: ${rec.label || `#${rec.seq}`} (bảng ${t.name})`);
+    audit.log(req, 'tables.record.restore', 'tables_record', rec.id, `Khôi phục bản ghi #${rec.id} của bảng #${t.id}`);
     res.json({ ok: true });
   }));
   function purge(user, t, rec) {
@@ -456,14 +457,14 @@ function buildRoutes(r, ctx, S) {
     const { t } = loadTable(req, 'manager');
     const rec = loadRecord(t, toInt(req.params.rid), { trash: true });
     db.tx(() => purge(req.user, t, rec));
-    audit.log(req, 'tables.record.purge', 'tables_table', t.id, `Xóa vĩnh viễn bản ghi #${rec.seq} của bảng ${t.name}`);
+    audit.log(req, 'tables.record.purge', 'tables_table', t.id, `Xóa vĩnh viễn bản ghi #${rec.id} của bảng #${t.id}`);
     res.json({ ok: true });
   }));
   r.post('/:id/trash/empty', ah(async (req, res) => {
     const { t } = loadTable(req, 'manager');
     const rows = db.all('SELECT * FROM tbl_records WHERE table_id = ? AND deleted_at IS NOT NULL', t.id);
     db.tx(() => rows.forEach((rec) => purge(req.user, t, rec)));
-    audit.log(req, 'tables.trash.empty', 'tables_table', t.id, `Dọn thùng rác bảng ${t.name}: xóa vĩnh viễn ${rows.length} bản ghi`);
+    audit.log(req, 'tables.trash.empty', 'tables_table', t.id, `Dọn thùng rác bảng #${t.id}: xóa vĩnh viễn ${rows.length} bản ghi`);
     res.json({ ok: true, purged: rows.length });
   }));
 
@@ -489,7 +490,7 @@ function buildRoutes(r, ctx, S) {
     }));
     out.unshift({ label: 'STT', key: 'seq', type: 'number', width: 8 });
     out.push({ label: 'Ngày tạo', value: (rec) => rec.created_at, type: 'date', width: 18 });
-    audit.log(req, 'tables.export', 'tables_table', t.id, `Xuất ${recs.length} bản ghi bảng ${t.name}`);
+    audit.log(req, 'tables.export', 'tables_table', t.id, `Xuất ${recs.length} bản ghi bảng #${t.id}`);
     const fname = `${t.name.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'bang-du-lieu'}.csv`;
     sendCsv(res, fname, out, recs);
   }));
@@ -569,7 +570,7 @@ function buildRoutes(r, ctx, S) {
       }
       for (const x of ready) { S.insertRecord(req.user, t, cols, x.data, { source: 'import', note: body.file_name ? `Nhập từ ${String(body.file_name).slice(0, 120)}` : 'Nhập dữ liệu' }); created++; }
     });
-    audit.log(req, 'tables.import', 'tables_table', t.id, `Nhập ${created} bản ghi vào bảng ${t.name}${errCount ? `, bỏ qua ${errCount} dòng lỗi` : ''}`);
+    audit.log(req, 'tables.import', 'tables_table', t.id, `Nhập ${created} bản ghi vào bảng #${t.id}${errCount ? `, bỏ qua ${errCount} dòng lỗi` : ''}`);
     res.json({ ok: true, created, skipped: errCount, errors: errors.filter(Boolean) });
   }));
 
@@ -677,7 +678,7 @@ function buildRoutes(r, ctx, S) {
       thanks: d.thanks || null, fields: JSON.stringify(fields), enabled: d.enabled === 0 ? 0 : 1, submissions: 0,
       created_by: req.user.id, created_at: ts, updated_at: ts,
     });
-    audit.log(req, 'tables.form.create', 'tables_table', t.id, `Tạo biểu mẫu công khai "${d.name}" cho bảng ${t.name}`);
+    audit.log(req, 'tables.form.create', 'tables_table', t.id, `Tạo biểu mẫu công khai #${id} cho bảng #${t.id}`);
     res.json({ id, form: formOut(db.get('SELECT * FROM tbl_forms WHERE id = ?', id)) });
   }));
   const loadForm = (req, t) => {
@@ -692,21 +693,21 @@ function buildRoutes(r, ctx, S) {
     const upd = { name: d.name, intro: d.intro, thanks: d.thanks, enabled: d.enabled, updated_at: T() };
     if (d.fields) upd.fields = JSON.stringify(cleanFormFields(t, d.fields));
     db.update('tbl_forms', f.id, upd);
-    audit.log(req, 'tables.form.update', 'tables_table', t.id, `Sửa biểu mẫu công khai "${d.name || f.name}"${d.enabled !== undefined ? (d.enabled ? ' (mở)' : ' (đóng)') : ''}`);
+    audit.log(req, 'tables.form.update', 'tables_table', t.id, `Sửa biểu mẫu công khai #${f.id} của bảng #${t.id}${d.enabled !== undefined ? (d.enabled ? ' (mở)' : ' (đóng)') : ''}`);
     res.json({ ok: true, form: formOut(db.get('SELECT * FROM tbl_forms WHERE id = ?', f.id)) });
   }));
   r.post('/:id/forms/:fid/token', ah(async (req, res) => {
     const { t } = loadFormMgr(req);
     const f = loadForm(req, t);
     db.update('tbl_forms', f.id, { token: crypto.randomBytes(24).toString('base64url'), updated_at: T() });
-    audit.log(req, 'tables.form.token', 'tables_table', t.id, `Đổi đường dẫn biểu mẫu "${f.name}" (đường dẫn cũ hết hiệu lực)`);
+    audit.log(req, 'tables.form.token', 'tables_table', t.id, `Đổi đường dẫn biểu mẫu công khai #${f.id} của bảng #${t.id} (đường dẫn cũ hết hiệu lực)`);
     res.json({ ok: true, form: formOut(db.get('SELECT * FROM tbl_forms WHERE id = ?', f.id)) });
   }));
   r.delete('/:id/forms/:fid', ah(async (req, res) => {
     const { t } = loadTable(req, 'manager');
     const f = loadForm(req, t);
     db.run('UPDATE tbl_forms SET deleted_at = ?, enabled = 0 WHERE id = ?', T(), f.id);
-    audit.log(req, 'tables.form.delete', 'tables_table', t.id, `Xóa biểu mẫu công khai "${f.name}"`);
+    audit.log(req, 'tables.form.delete', 'tables_table', t.id, `Xóa biểu mẫu công khai #${f.id} của bảng #${t.id}`);
     res.json({ ok: true });
   }));
 }

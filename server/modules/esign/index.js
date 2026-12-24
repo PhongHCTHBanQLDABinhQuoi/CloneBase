@@ -132,6 +132,8 @@ CREATE TABLE IF NOT EXISTS esign_user_prefs (user_id INTEGER PRIMARY KEY, appear
       },
     };
 
+    // canView cũng quyết định quyền mở TỆP của hồ sơ (core/files.js) và tìm kiếm/bình luận. Hồ sơ có nguồn là văn bản
+    // MẬT: `esign.view_all` (kể cả `*`) không áp dụng — chỉ người trình, người ký được giao, người theo dõi (svc.canView).
     entities.register('esign_doc', {
       canView: (user, id) => svc.canView(user, svc.get(id)),
       canComment: (user, id) => svc.canView(user, svc.get(id)),
@@ -328,6 +330,8 @@ function buildRoutes(r, ctx) {
     const from = String(req.query.from || `${y}-01-01`).slice(0, 10); const to = String(req.query.to || today()).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw badRequest('Khoảng thời gian không hợp lệ');
     const rep = svc.report({ from, to });
+    // Tiêu đề hồ sơ quá hạn chỉ hiện cho người được xem hồ sơ (VD nguồn là văn bản mật: chỉ người liên quan)
+    for (const o of rep.overdue) { const d = svc.get(o.doc_id); if (!d || !svc.canView(req.user, d)) o.title = ''; }
     if (req.query.format === 'csv' || req.query.format === 'xlsx') {
       return sendCsv(res, `bao-cao-ky-dien-tu-${from}-${to}.csv`, [
         { label: 'Họ và tên', key: 'name' }, { label: 'Phòng', key: 'dept' }, { label: 'Tổng lượt đã xử lý', key: 'total' },
@@ -559,8 +563,11 @@ function buildRoutes(r, ctx) {
       source = { type: d.source_type, id: d.source_id, label: SOURCE_TYPES[d.source_type], group: svc.groupOf(d.source_type), can_view: can, title, link: can && def && def.link ? def.link(d.source_id) : null };
     }
     const mine = signers.find((s) => s.user_id === me.id) || null;
-    const owner = d.created_by === me.id || rbac.isAdmin(me);
-    const ref = (id) => { const x = id ? svc.get(id) : null; return x ? { id: x.id, code: x.code, title: x.title, status: x.status, can_view: svc.canView(me, x) } : null; };
+    // Người trình ký tự quản hồ sơ (người theo dõi, nhắc ký, thay thế). Quản trị chỉ còn lối thoát: thu hồi, hoàn tất lại.
+    const creator = d.created_by === me.id;
+    const owner = creator || rbac.isAdmin(me);
+    // Người không được xem hồ sơ liên kết không nhận tiêu đề
+    const ref = (id) => { const x = id ? svc.get(id) : null; if (!x) return null; const can = svc.canView(me, x); return { id: x.id, code: x.code, title: can ? x.title : '', status: x.status, can_view: can }; };
     const prov = svc.providerList().find((p) => p.code === (d.provider || 'internal'));
     const allDone = signers.length && signers.every((s) => ['signed', 'approved'].includes(s.status));
     const n = now();
@@ -573,12 +580,12 @@ function buildRoutes(r, ctx) {
       perm: {
         sign: d.status === 'pending' && !!mine && mine.status === 'pending' && !['approve', 'number'].includes(mine.role),
         number: d.status === 'pending' && !!mine && mine.status === 'pending' && mine.role === 'number',
-        replace: owner && !d.replaced_by_id && ['pending', 'rejected', 'completed', 'voided'].includes(d.status),
+        replace: creator && !d.replaced_by_id && ['pending', 'rejected', 'completed', 'voided'].includes(d.status),
         approve: d.status === 'pending' && !!mine && mine.status === 'pending' && mine.role === 'approve',
         reject: d.status === 'pending' && !!mine && mine.status === 'pending',
         void: d.status === 'pending' && owner,
-        remind: d.status === 'pending' && owner,
-        watchers: owner && ['pending', 'completed'].includes(d.status),
+        remind: d.status === 'pending' && creator,
+        watchers: creator && ['pending', 'completed'].includes(d.status),
         finalize: d.status === 'pending' && owner && !!allDone,
       },
     });
@@ -621,7 +628,7 @@ function buildRoutes(r, ctx) {
   const lastRemind = new Map();
   r.post('/:id/remind', ah(async (req, res) => {
     const d = loadDoc(req);
-    if (d.created_by !== req.user.id && !rbac.isAdmin(req.user)) throw forbidden('Chỉ người trình ký được nhắc ký');
+    if (d.created_by !== req.user.id) throw forbidden('Chỉ người trình ký được nhắc ký');
     if (d.status !== 'pending') throw badRequest('Hồ sơ không ở trạng thái chờ ký');
     const last = lastRemind.get(d.id) || 0;
     if (Date.now() - last < 5 * 60 * 1000) throw badRequest('Vừa gửi nhắc ký, vui lòng thử lại sau ít phút');
@@ -634,7 +641,8 @@ function buildRoutes(r, ctx) {
   }));
   r.put('/:id/watchers', ah(async (req, res) => {
     const d = loadDoc(req);
-    if (d.created_by !== req.user.id && !rbac.isAdmin(req.user)) throw forbidden('Chỉ người trình ký được sửa người theo dõi');
+    // Quản trị không tự thêm mình (hay ai khác) làm người theo dõi hồ sơ của người khác — đó là đường đọc hồ sơ
+    if (d.created_by !== req.user.id) throw forbidden('Chỉ người trình ký được sửa người theo dõi');
     const list = svc.uniqInts((req.body || {}).watchers).filter((id) => !!db.get(`SELECT 1 FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL`, id));
     const before = new Set(svc.watcherIds(d.id));
     db.tx(() => {

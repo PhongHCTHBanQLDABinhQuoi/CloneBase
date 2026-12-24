@@ -235,6 +235,67 @@ ok(d.signers[0].user_id === ids.staff, 'Hồ sơ SLA cũng được bàn giao');
 d = await docOf(head, batchIds[2]);
 ok(d.signers[0].user_id === ids.staff && d.signers[0].status === 'signed', 'Lượt đã ký giữ nguyên người ký');
 
+// ------------------------------------------------------------------ Quyền quản trị với hồ sơ của người khác, xác minh theo mã
+section('Quản trị không quản hồ sơ ký của người khác; xác minh theo mã không lộ nội dung');
+const dP = (await newDoc(staff, 'Ho so quyen quan tri', [ids.head])).data.id;
+r = await admin.get(`/api/esign/${dP}`);
+ok(r.status === 200 && r.data.perm.watchers === false && r.data.perm.remind === false && r.data.perm.replace === false && r.data.perm.void === true,
+  'Quản trị xem được hồ sơ thường nhưng không có quyền sửa người theo dõi, nhắc ký, thay thế (chỉ thu hồi)', r.data && r.data.perm);
+r = await admin.put(`/api/esign/${dP}/watchers`, { watchers: [admin.user.id] });
+ok(r.status === 403, 'Quản trị không tự thêm mình làm người theo dõi hồ sơ của người khác (403)', r.status);
+ok(!(await docOf(staff, dP)).watchers.includes(admin.user.id), 'Danh sách người theo dõi không đổi');
+r = await admin.post(`/api/esign/${dP}/remind`);
+ok(r.status === 403, 'Quản trị không nhắc ký hồ sơ của người khác (403)', r.status);
+up = await admin.upload(await makePdf('Quan tri thay the'), 'qt-thay.pdf');
+r = await admin.post('/api/esign', { file_id: up.data[0].id, title: 'Quan tri thay the', signers: [ids.head], replaces_id: dP });
+ok(r.status === 403 && (await docOf(staff, dP)).status === 'pending', 'Quản trị không thay thế hồ sơ ký của người khác (403)', r.status);
+r = await staff.put(`/api/esign/${dP}/watchers`, { watchers: [ids.clerk] });
+ok(r.status === 200 && (await docOf(staff, dP)).watchers.includes(ids.clerk), 'Người trình ký sửa người theo dõi');
+d = await docOf(staff, dP);
+r = await other.get(`/api/esign/verify/${d.verify_token}`);
+ok(r.status === 200 && r.data.can_view === false && r.data.code === d.code && r.data.title === '' && r.data.id === null && r.data.signers.length === 0 && r.data.creator_name === undefined,
+  'Xác minh theo mã: người không được xem hồ sơ chỉ nhận mã và trạng thái (không tiêu đề, người trình, người ký)', r.data);
+r = await staff.get(`/api/esign/verify/${d.verify_token}`);
+ok(r.status === 200 && r.data.can_view === true && r.data.title === d.title && r.data.signers.length === 1 && r.data.creator_name, 'Xác minh theo mã: người được xem nhận đủ thông tin');
+r = await admin.post(`/api/esign/${dP}/void`, { reason: 'Quản trị thu hồi hộ' });
+ok(r.status === 200 && (await docOf(staff, dP)).status === 'voided', 'Quản trị vẫn thu hồi được hồ sơ (lối thoát, có ghi nhật ký)', r.status);
+
+// ------------------------------------------------------------------ Nguồn là văn bản mật
+section('Hồ sơ ký có nguồn là văn bản MẬT: quyền xem toàn bộ không áp dụng');
+r = await staff.post('/api/docs/outgoing', { type_code: 'CV', dept_id: hcth, summary: 'Công văn mật trình ký điện tử', sign_mode: 'gd', signer_id: ids.director, secrecy: 'secret' });
+const outM = r.data.id;
+ok(r.status === 200 && outM, 'Tạo dự thảo văn bản đi mật', r.data);
+r = await admin.get(`/api/docs/outgoing/${outM}`);
+ok(r.status === 403, 'Quản trị không xem được văn bản đi mật (403)', r.status);
+up = await staff.upload(await makePdf('Du thao cong van mat'), 'du-thao-mat.pdf');
+r = await staff.post('/api/esign', { file_id: up.data[0].id, title: 'Trình ký công văn mật', signers: [{ user_id: ids.head, role: 'sign' }], source_type: 'doc_outgoing', source_id: outM });
+ok(r.status === 200, 'Người soạn vẫn trình ký được từ văn bản đi mật', r.data);
+const dM = r.data.id;
+d = await docOf(staff, dM);
+ok(d.id === dM && d.source && d.source.id === outM, 'Người trình xem được hồ sơ ký nguồn mật');
+r = await admin.get(`/api/esign/${dM}`);
+ok(r.status === 403, 'Quản trị (quyền *) không xem được hồ sơ ký nguồn mật (403)', r.status);
+r = await admin.get(`/api/esign/${dM}/record`);
+ok(r.status === 403, 'Quản trị không xem được biên bản ký của hồ sơ nguồn mật (403)', r.status);
+r = await admin.get(`/api/files/${d.original_file_id}`);
+ok(r.status === 403, 'Quản trị không tải được tệp PDF của hồ sơ nguồn mật (403)', r.status);
+r = await admin.get('/api/esign?size=200');
+ok(r.status === 200 && !r.data.items.some((x) => x.id === dM), 'Danh sách của quản trị không có hồ sơ nguồn mật');
+r = await admin.get(`/api/esign?q=${encodeURIComponent('công văn mật')}`);
+ok(r.status === 200 && !r.data.items.some((x) => x.id === dM), 'Tìm trong danh sách cũng không thấy');
+r = await admin.get(`/api/esign/by-source?source_type=doc_outgoing&source_id=${outM}`);
+ok(r.status === 200 && r.data.length === 0, 'Tra theo nguồn: quản trị nhận danh sách rỗng', r.data);
+r = await admin.get(`/api/esign/verify/${d.verify_token}`);
+ok(r.status === 200 && r.data.can_view === false && r.data.title === '' && r.data.signers.length === 0, 'Xác minh theo mã: quản trị không nhận tiêu đề, người ký của hồ sơ nguồn mật', r.data);
+r = await head.get(`/api/esign/${dM}`);
+ok(r.status === 200 && r.data.perm.sign === true, 'Người ký được giao xem và ký được');
+r = await staff.get(`/api/esign/by-source?source_type=doc_outgoing&source_id=${outM}`);
+ok(r.status === 200 && r.data.length === 1 && r.data[0].id === dM, 'Tra theo nguồn: người trình thấy hồ sơ của mình');
+r = await staff.get(`/api/files/${d.original_file_id}`);
+ok(r.status === 200, 'Người trình tải được tệp của hồ sơ');
+r = await staff.post(`/api/esign/${dM}/void`, { reason: 'Kết thúc kiểm thử nguồn mật' });
+ok(r.status === 200, 'Người trình thu hồi hồ sơ nguồn mật');
+
 // ------------------------------------------------------------------ Chức năng cũ
 section('Chức năng cũ: từ chối, thu hồi, xác nhận');
 const dR = (await newDoc(staff, 'Ho so tu choi', [ids.head])).data.id;

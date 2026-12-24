@@ -41,6 +41,19 @@ fn auto_scope_label(s: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+/// Kênh riêng tư = mọi nhóm/kênh KHÔNG phải kênh toàn cơ quan (`auto_scope` ≠ 'org'): nhóm kín, kênh theo phòng ban, theo vai trò.
+/// Ở kênh riêng tư, `chat.manage_all` KHÔNG đủ để thêm thành viên, đổi thành viên tự động hay quản lý webhook —
+/// phải đang là thành viên có vai trò quản trị kênh (nếu không, người ngoài kênh tự mở đường vào đọc/bơm nội dung).
+fn is_private(c: &Value) -> bool {
+    vs(c, "auto_scope") != "org"
+}
+fn is_channel_admin(mb: Option<&Value>) -> bool {
+    mb.map(|m| vs(m, "role") == "admin").unwrap_or(false)
+}
+/// Được quản lý thành viên/webhook của kênh `c`: quản trị kênh đang là thành viên; `manage_all` chỉ có tác dụng ở kênh toàn cơ quan.
+fn can_manage_members(c: &Value, mb: Option<&Value>, manage_all: bool) -> bool {
+    is_channel_admin(mb) || (!is_private(c) && manage_all)
+}
 
 // ── Tiện ích thuần (có test) ─────────────────────────────────────────────────────────────────
 pub fn snippet(s: &str, n: usize) -> String {
@@ -280,6 +293,18 @@ impl ChatService {
         let mb = self.membership(cid, u.id).await?;
         let is_admin = mb.as_ref().map(|m| vs(m, "role") == "admin").unwrap_or(false);
         if !is_admin && !Self::can_manage_all(u) {
+            return Err(forbidden("Chỉ quản trị kênh mới thực hiện được thao tác này"));
+        }
+        Ok(c)
+    }
+    /// Như `load_for_manage`, nhưng ở kênh riêng tư chỉ nhận quản trị kênh đang là thành viên (dùng cho webhook).
+    async fn load_for_channel_admin(&self, u: &User, cid: i64) -> R<Value> {
+        let c = self.get_conv(cid).await?.ok_or_else(|| not_found("Không tìm thấy hội thoại"))?;
+        if vs(&c, "kind") != "group" {
+            return Err(bad("Hội thoại cá nhân không có chức năng quản trị"));
+        }
+        let mb = self.membership(cid, u.id).await?;
+        if !can_manage_members(&c, mb.as_ref(), Self::can_manage_all(u)) {
             return Err(forbidden("Chỉ quản trị kênh mới thực hiện được thao tác này"));
         }
         Ok(c)
@@ -929,6 +954,8 @@ impl ChatService {
             .collect();
         let is_admin = mb.as_ref().map(|m| vs(m, "role") == "admin").unwrap_or(false);
         let manage = group && (is_admin || Self::can_manage_all(u));
+        // Thêm thành viên: ở kênh riêng tư chat.manage_all không đủ (xem `is_private`).
+        let manage_members = group && can_manage_members(&c, mb.as_ref(), Self::can_manage_all(u));
         let partner = if vs(&c, "kind") == "direct" { members.iter().find(|m| vi(m, "user_id") != u.id).cloned() } else { None };
         let dept = match vopt(&c, "department_id") {
             Some(d) => self.one("SELECT name FROM departments WHERE id = ?", &a![d]).await?,
@@ -954,7 +981,7 @@ impl ChatService {
             "last_read_id": mb.as_ref().map(|m| vi(m, "last_read_id")).unwrap_or(0),
             "partner": partner, "member_count": members.len(), "members": members, "pinned_count": pinned_count, "edit_window_hours": self.edit_window_hours().await,
             "perms": {"post": can_post, "manage": manage,
-                      "add_members": group && (manage || (mb.is_some() && auto.is_empty() && vi(&c, "admin_only_post") == 0)),
+                      "add_members": group && (manage_members || (mb.is_some() && auto.is_empty() && vi(&c, "admin_only_post") == 0)),
                       "leave": group && mb.as_ref().map(|m| vs(m, "source") == "manual").unwrap_or(false), "pin": can_post, "delete": manage},
         }))
     }
@@ -1040,6 +1067,13 @@ impl ChatService {
                 } else {
                     "Chỉ quản trị hệ thống mới tạo được kênh toàn cơ quan hoặc theo vai trò"
                 }));
+            }
+        }
+        // Kênh riêng tư đang có: đổi phạm vi thành viên tự động sẽ kéo người mới vào đọc toàn bộ lịch sử →
+        // chỉ quản trị kênh đang là thành viên mới được đổi (chat.manage_all không đủ).
+        if let Some(c) = cur.filter(|c| scope.is_some() && changed && is_private(c)) {
+            if !is_channel_admin(self.membership(vi(c, "id"), u.id).await?.as_ref()) {
+                return Err(forbidden("Chỉ quản trị kênh mới đổi được thành viên tự động của kênh này"));
             }
         }
         Ok((scope, dept, inc, roles))
@@ -1136,9 +1170,13 @@ impl ChatService {
                 return Err(bad("Tên nhóm/kênh tối đa 150 ký tự"));
             }
             if name != vs(&c, "name") {
-                self.exec("UPDATE chat_conversations SET name = ? WHERE id = ?", &a![name.clone(), cid]).await?;
                 new_name = Some(name);
             }
+        }
+        // Kiểm quyền/chuẩn hóa thành viên tự động TRƯỚC khi ghi bất cứ gì (như Node: bị từ chối thì không đổi gì).
+        let auto = if ["auto_scope", "department_id", "include_subdepts", "auto_roles"].iter().any(|k| b.get(*k).is_some()) { Some(self.norm_auto(u, b, Some(&c)).await?) } else { None };
+        if let Some(name) = &new_name {
+            self.exec("UPDATE chat_conversations SET name = ? WHERE id = ?", &a![name.clone(), cid]).await?;
         }
         if let Some(v) = b.get("description") {
             let d: String = v.as_str().unwrap_or("").trim().chars().take(1000).collect();
@@ -1150,8 +1188,7 @@ impl ChatService {
         if let Some(v) = jbool(b, "admin_only_post") {
             self.exec("UPDATE chat_conversations SET admin_only_post = ? WHERE id = ?", &a![v as i64, cid]).await?;
         }
-        if ["auto_scope", "department_id", "include_subdepts", "auto_roles"].iter().any(|k| b.get(*k).is_some()) {
-            let (scope, dept, inc, roles) = self.norm_auto(u, b, Some(&c)).await?;
+        if let Some((scope, dept, inc, roles)) = auto {
             self.exec(
                 "UPDATE chat_conversations SET auto_scope = ?, department_id = ?, include_subdepts = ?, auto_roles = ? WHERE id = ?",
                 &[Arg::from(scope.clone()), Arg::from(dept), Arg::I(inc), Arg::from(roles), Arg::I(cid)],
@@ -1177,7 +1214,8 @@ impl ChatService {
             return Err(bad("Không thể thêm thành viên vào hội thoại cá nhân — hãy tạo nhóm mới"));
         }
         let mb = self.membership(cid, u.id).await?;
-        let manage = mb.as_ref().map(|m| vs(m, "role") == "admin").unwrap_or(false) || Self::can_manage_all(u);
+        // Kênh riêng tư: chat.manage_all KHÔNG đủ — người ngoài kênh không được tự thêm mình/người khác vào để đọc lịch sử.
+        let manage = can_manage_members(&c, mb.as_ref(), Self::can_manage_all(u));
         if !manage && !(mb.is_some() && vs(&c, "auto_scope").is_empty() && vi(&c, "admin_only_post") == 0) {
             return Err(forbidden("Chỉ quản trị kênh mới thêm được thành viên"));
         }
@@ -1784,6 +1822,67 @@ mod tests {
         // rời nhóm: nhóm còn lại tự chọn quản trị mới
         s.leave(&an, g).await.unwrap();
         assert!(s.detail(&binh, g).await.unwrap()["members"].as_array().unwrap().iter().any(|m| m["role"] == "admin"));
+    }
+    #[test]
+    fn private_channel_member_management() {
+        let (closed, dept, roles, org) = (json!({"auto_scope": null}), json!({"auto_scope": "dept"}), json!({"auto_scope": "roles"}), json!({"auto_scope": "org"}));
+        let (owner, member) = (json!({"role": "admin"}), json!({"role": "member"}));
+        for c in [&closed, &dept, &roles] {
+            assert!(is_private(c));
+            assert!(!can_manage_members(c, None, true)); // manage_all ngoài kênh: KHÔNG
+            assert!(!can_manage_members(c, Some(&member), true)); // manage_all là thành viên thường: KHÔNG
+            assert!(can_manage_members(c, Some(&owner), false)); // quản trị kênh: được
+        }
+        assert!(!is_private(&org));
+        assert!(can_manage_members(&org, None, true)); // kênh toàn cơ quan giữ hành vi cũ
+        assert!(!can_manage_members(&org, None, false) && !can_manage_members(&org, Some(&member), false));
+        assert!(is_channel_admin(Some(&owner)) && !is_channel_admin(Some(&member)) && !is_channel_admin(None));
+    }
+    #[tokio::test]
+    async fn manage_all_cannot_enter_private_channel() {
+        let s = mem().await;
+        extra_schema(&s).await;
+        let (an, binh, admin) = (user(2, false), user(3, false), user(1, true));
+        let g = s.create_group(&an, &json!({"name": "Nhóm kín", "member_ids": [3]})).await.unwrap();
+        s.send_message(&an, g, &json!({"body": "nội bộ"})).await.unwrap();
+        const F: axum::http::StatusCode = axum::http::StatusCode::FORBIDDEN;
+        // C1: quản trị hệ thống không tự thêm mình/người khác vào kênh riêng tư mình không tham gia
+        for ids in [json!([1]), json!([4])] {
+            let e = s.add_members(&admin, g, &ids).await.unwrap_err();
+            assert_eq!((e.0, e.1.as_str()), (F, "Chỉ quản trị kênh mới thêm được thành viên"));
+        }
+        assert!(!s.is_member(1, g).await && !s.is_member(4, g).await);
+        assert!(s.list_messages(&admin, g, &HashMap::new()).await.is_err());
+        assert_eq!(s.detail(&admin, g).await.unwrap()["perms"]["add_members"], false);
+        // nghi vấn auto_scope: không biến kênh riêng tư thành kênh toàn cơ quan/theo vai trò để kéo người vào
+        sqlx::query("INSERT INTO roles (code, name) VALUES ('staff', 'Nhân viên')").execute(&s.db).await.unwrap();
+        for b in [json!({"auto_scope": "org"}), json!({"name": "Đổi tên kèm", "auto_scope": "roles", "auto_roles": ["staff"]})] {
+            if let Err(e) = s.update_group(&admin, g, &b).await {
+                assert_eq!(e.0, F, "{b}");
+            } else {
+                panic!("manage_all đổi được thành viên tự động của kênh riêng tư: {b}");
+            }
+        }
+        assert_eq!(s.member_ids(g).await.unwrap().len(), 2);
+        assert_eq!(s.get_conv(g).await.unwrap().unwrap()["name"], "Nhóm kín"); // bị từ chối thì không ghi dở tên mới
+        // C3: webhook của kênh riêng tư — liệt kê/tạo/thu hồi đều cần quản trị kênh đang là thành viên
+        let w = s.create_webhook(&an, g, &json!({"name": "bot"})).await.unwrap();
+        assert_eq!(s.list_webhooks(&admin, g).await.unwrap_err().0, F);
+        assert!(s.create_webhook(&admin, g, &json!({"name": "bot lạ"})).await.is_err());
+        assert_eq!(s.revoke_webhook(&admin, g, vi(&w, "id")).await.unwrap_err().0, F);
+        assert_eq!(s.val("SELECT COUNT(*) FROM chat_webhooks WHERE conversation_id = ? AND revoked_at IS NULL", &a![g]).await.unwrap(), 1);
+        // thành viên thường của nhóm mở vẫn mời được người (hành vi cũ); quản trị kênh vẫn thêm được
+        assert!(s.add_members(&binh, g, &json!([4])).await.is_ok());
+        // kênh toàn cơ quan (công khai) giữ hành vi cũ: manage_all ngoài kênh vẫn quản lý được thành viên, webhook
+        let org = s.create_group(&admin, &json!({"name": "Cả cơ quan", "auto_scope": "org"})).await.unwrap();
+        s.leave(&admin, org).await.unwrap();
+        assert!(!s.is_member(1, org).await);
+        assert!(s.list_webhooks(&admin, org).await.is_ok());
+        assert_eq!(s.detail(&admin, org).await.unwrap()["perms"]["add_members"], true);
+        // quản trị hệ thống là quản trị kênh của kênh riêng do chính mình lập: vẫn làm được mọi việc
+        let mine = s.create_group(&admin, &json!({"name": "Của quản trị"})).await.unwrap();
+        assert!(s.add_members(&admin, mine, &json!([2])).await.is_ok());
+        assert!(s.update_group(&admin, mine, &json!({"auto_scope": "org"})).await.is_ok());
     }
     async fn extra_schema(s: &ChatService) {
         sqlx::raw_sql(

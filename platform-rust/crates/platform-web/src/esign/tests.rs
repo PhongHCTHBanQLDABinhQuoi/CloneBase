@@ -324,3 +324,147 @@ async fn khoa_khi_sai_mat_khau_nhieu_lan() {
 fn gio_lam_viec() {
     assert_eq!(super::ext::parse_work("07:30-11:30,13:00-17:00"), vec![(450, 690), (780, 1020)]);
 }
+
+// ── WAVE 8.7 đợt 2: nguồn là văn bản MẬT (ES-1), quản trị không quản hồ sơ của người khác (ES-2) ──
+fn admin9() -> User {
+    let mut a = user(9, &["*"]);
+    a.is_admin = true;
+    a
+}
+
+#[test]
+fn nguon_mat_logic_thuan() {
+    assert_eq!(secret_src_table("doc_incoming"), Some("doc_incoming"));
+    assert_eq!(secret_src_table("doc_outgoing"), Some("doc_outgoing"));
+    assert_eq!(secret_src_table("doc_outgoing_signed"), Some("doc_outgoing"));
+    assert_eq!(secret_src_table("request"), None);
+    assert_eq!(secret_src_table(""), None);
+    assert!(!is_secrecy("") && !is_secrecy("normal"));
+    assert!(is_secrecy("secret") && is_secrecy("top_secret"));
+    // không có view_all: chỉ điều kiện "người liên quan", không đụng bảng văn bản
+    let (w, ps) = visible_sql(false, 7, "d");
+    assert!(w.starts_with("(d.created_by = ?") && !w.contains("secrecy"), "{w}");
+    assert_eq!(ps.len(), 3);
+    // có view_all: xem hết TRỪ hồ sơ nguồn mật (khi đó quay về điều kiện người liên quan)
+    let (w, ps) = visible_sql(true, 7, "d");
+    assert!(w.starts_with("(NOT ((") && w.contains("FROM doc_incoming si0") && w.contains("FROM doc_outgoing so0"), "{w}");
+    assert!(w.contains("'doc_outgoing', 'doc_outgoing_signed'") && w.ends_with("w0.user_id = ?)))"), "{w}");
+    assert_eq!(ps.len(), 3);
+}
+
+#[tokio::test]
+async fn nguon_van_ban_mat_khong_ap_view_all() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let creator = user(2, &[PERM_USE]);
+    let leader = user(8, &[PERM_USE, PERM_VIEW_ALL]);
+    for sec in ["normal", "secret"] {
+        sqlx::query("INSERT INTO doc_outgoing (type_code, summary, secrecy) VALUES ('CV', 'van ban di', ?)").bind(sec).execute(&db).await.unwrap();
+    }
+    sqlx::query("INSERT INTO doc_incoming (year, number, received_date, issuer, summary, secrecy) VALUES (2026, 1, '2026-01-01', 'UBND', 'van ban den', 'top_secret')").execute(&db).await.unwrap();
+    // 4 hồ sơ ký của người id 2 (người ký: id 1), gắn nguồn: đi thường #1, đi mật #2, đến mật #1, bản đã ký của đi mật #2
+    let mut ids = vec![];
+    for (i, (st, sid)) in [("doc_outgoing", 1), ("doc_outgoing", 2), ("doc_incoming", 1), ("doc_outgoing_signed", 2)].into_iter().enumerate() {
+        let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+        let (stt, v) = body(create(ext(&svc), AuthUser(creator.clone()), core(), hdr(), Json(json!({"title": format!("Ho so {i}"), "file_id": fid, "signers": [1]}))).await).await;
+        assert_eq!(stt, StatusCode::OK, "{v}");
+        let id = v["id"].as_i64().unwrap();
+        sqlx::query("UPDATE esign_docs SET source_type = ?, source_id = ? WHERE id = ?").bind(st).bind(sid).bind(id).execute(&db).await.unwrap();
+        ids.push(id);
+    }
+    let (normal, secret) = (ids[0], ids[1]);
+    let ent = EsignDocEntity(svc.clone());
+    for who in [admin9(), leader.clone()] {
+        // chi tiết, biên bản, thực thể (= quyền mở TỆP): nguồn thường xem được, nguồn mật thì không — kể cả `*`
+        let (st, _) = body(detail(ext(&svc), AuthUser(who.clone()), core(), hdr(), Path(normal)).await).await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ent.can_view(&who, normal).await);
+        for id in &ids[1..] {
+            let (st, v) = body(detail(ext(&svc), AuthUser(who.clone()), core(), hdr(), Path(*id)).await).await;
+            assert_eq!(st, StatusCode::FORBIDDEN, "{v}");
+            assert_eq!(v["error"], json!("Bạn không có quyền xem hồ sơ ký này"));
+            let (st, _) = body(super::ext::record(ext(&svc), AuthUser(who.clone()), core(), hdr(), Path(*id)).await).await;
+            assert_eq!(st, StatusCode::FORBIDDEN);
+            assert!(!ent.can_view(&who, *id).await);
+        }
+        // danh sách, đếm, theo nguồn: chỉ còn hồ sơ nguồn thường
+        let (_, out) = body(list(ext(&svc), AuthUser(who.clone()), Query(HashMap::new())).await).await;
+        assert_eq!(out["total"], json!(1), "{out}");
+        assert_eq!(out["items"][0]["id"], json!(normal));
+        let (st, _) = body(counts(ext(&svc), AuthUser(who.clone())).await).await;
+        assert_eq!(st, StatusCode::OK);
+        let q = |sid: &str| HashMap::from([("source_type".to_string(), "doc_outgoing".to_string()), ("source_id".to_string(), sid.to_string())]);
+        let (_, v) = body(by_source(ext(&svc), AuthUser(who.clone()), Query(q("2"))).await).await;
+        assert_eq!(v.as_array().unwrap().len(), 0, "{v}");
+        let (_, v) = body(by_source(ext(&svc), AuthUser(who.clone()), Query(q("1"))).await).await;
+        assert_eq!(v.as_array().unwrap().len(), 1, "{v}");
+        // xác minh theo mã: không lộ tiêu đề, người ký
+        let token: String = sqlx::query_scalar("SELECT verify_token FROM esign_docs WHERE id = ?").bind(secret).fetch_one(&db).await.unwrap();
+        let (st, v) = body(verify_by_code(ext(&svc), AuthUser(who.clone()), Path(token)).await).await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!((v["can_view"].clone(), v["title"].clone(), v["id"].clone(), v["signers"].clone()), (json!(false), json!(""), Value::Null, json!([])), "{v}");
+        assert!(v.get("creator_name").is_none());
+    }
+    // báo cáo: lượt quá hạn của hồ sơ nguồn mật không lộ tiêu đề
+    sqlx::query("UPDATE esign_signers SET sla_due_at = '2020-01-01 00:00:00'").execute(&db).await.unwrap();
+    let (st, v) = body(super::ext::report(ext(&svc), AuthUser(leader.clone()), Query(HashMap::new())).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let over = v["overdue"].as_array().unwrap();
+    assert_eq!(over.len(), 4, "{v}");
+    for o in over {
+        assert_eq!(o["title"] == json!(""), o["doc_id"] != json!(normal), "{o}");
+    }
+    // người liên quan vẫn xem đủ: người trình, người ký được giao, người theo dõi (kể cả khi đó là quản trị)
+    let (_, out) = body(list(ext(&svc), AuthUser(creator.clone()), Query(HashMap::new())).await).await;
+    assert_eq!(out["total"], json!(4));
+    assert!(ent.can_view(&creator, secret).await && ent.can_view(&user(1, &[PERM_USE]), secret).await);
+    assert!(!ent.can_view(&user(3, &[PERM_USE]), secret).await);
+    sqlx::query("INSERT INTO esign_watchers (doc_id, user_id) VALUES (?, 9)").bind(secret).execute(&db).await.unwrap();
+    let (st, _) = body(detail(ext(&svc), AuthUser(admin9()), core(), hdr(), Path(secret)).await).await;
+    assert_eq!(st, StatusCode::OK);
+    let (_, out) = body(list(ext(&svc), AuthUser(admin9()), Query(HashMap::new())).await).await;
+    assert_eq!(out["total"], json!(2));
+    // văn bản nguồn hạ về "thường" → quy tắc xem toàn bộ áp dụng lại
+    sqlx::query("UPDATE doc_outgoing SET secrecy = 'normal' WHERE id = 2").execute(&db).await.unwrap();
+    assert!(ent.can_view(&leader, secret).await && ent.can_view(&leader, ids[3]).await && !ent.can_view(&leader, ids[2]).await);
+}
+
+#[tokio::test]
+async fn quan_tri_khong_quan_ho_so_cua_nguoi_khac() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let creator = user(2, &[PERM_USE]);
+    let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let (_, v) = body(create(ext(&svc), AuthUser(creator.clone()), core(), hdr(), Json(json!({"title": "To trinh E", "file_id": fid, "signers": [1]}))).await).await;
+    let id = v["id"].as_i64().unwrap();
+    // quản trị không liên quan: xem được (view_all) nhưng KHÔNG sửa người theo dõi, nhắc ký, thay thế
+    let (st, d) = body(detail(ext(&svc), AuthUser(admin9()), core(), hdr(), Path(id)).await).await;
+    assert_eq!(st, StatusCode::OK);
+    let p = &d["perm"];
+    assert_eq!((p["watchers"].clone(), p["remind"].clone(), p["replace"].clone(), p["void"].clone()), (json!(false), json!(false), json!(false), json!(true)), "{p}");
+    let (st, v) = body(watchers_put(ext(&svc), AuthUser(admin9()), hdr(), Path(id), Json(json!({"watchers": [9, 3]}))).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "{v}");
+    assert_eq!(v["error"], json!("Chỉ người trình ký được sửa người theo dõi"));
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM esign_watchers WHERE doc_id = ?").bind(id).fetch_one(&db).await.unwrap();
+    assert_eq!(n, 0);
+    let (st, v) = body(remind(ext(&svc), AuthUser(admin9()), hdr(), Path(id)).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "{v}");
+    assert_eq!(v["error"], json!("Chỉ người trình ký được nhắc ký"));
+    let f9 = upload_pdf(&db, &svc.upload_dir, 9).await;
+    let (st, v) = body(create(ext(&svc), AuthUser(admin9()), core(), hdr(), Json(json!({"title": "Thay", "file_id": f9, "signers": [2], "replaces_id": id}))).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "{v}");
+    assert_eq!(v["error"], json!("Chỉ người trình hồ sơ cũ được tạo hồ sơ thay thế"));
+    // người trình ký vẫn làm được
+    let (st, d) = body(detail(ext(&svc), AuthUser(creator.clone()), core(), hdr(), Path(id)).await).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!((d["perm"]["watchers"].clone(), d["perm"]["remind"].clone(), d["perm"]["replace"].clone()), (json!(true), json!(true), json!(true)));
+    let (st, v) = body(watchers_put(ext(&svc), AuthUser(creator.clone()), hdr(), Path(id), Json(json!({"watchers": [3]}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let (st, v) = body(remind(ext(&svc), AuthUser(creator), hdr(), Path(id)).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    // lối thoát của quản trị: thu hồi — có ghi nhật ký
+    let (st, v) = body(do_void(ext(&svc), AuthUser(admin9()), core(), hdr(), Path(id), Json(json!({"reason": "thu hoi ho"}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM audit_logs WHERE action = 'esign.void' AND user_id = 9 AND entity_id = ?").bind(id).fetch_one(&db).await.unwrap();
+    assert_eq!(n, 1);
+}

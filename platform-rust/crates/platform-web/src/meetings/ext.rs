@@ -101,20 +101,21 @@ pub(super) async fn decorate(svc: &MeetingService, u: &User, m: &MeetingRow, ful
         polls.push(poll_view(svc, &p, u, m).await?);
     }
     full["polls"] = json!(polls);
-    let vis = c["concl_visibility"].as_str().unwrap_or("viewers").to_string();
-    let rec_ids: Vec<i64> = recipients.as_array().map(|a| a.iter().filter_map(|x| x.as_i64()).collect()).unwrap_or_default();
-    let see = manage || drafter == Some(u.id) || rec_ids.contains(&u.id)
-        || match vis.as_str() { "restricted" => false, "members" => member || u.can(PERM_VIEW_ALL), _ => true };
+    // Cùng một hàm quyết định với danh sách/lịch tuần (`concl_access`); `m` đã qua kiểm quyền xem ở `load`.
+    let (see, see_notice) = concl_access(u, m, member, true);
     full["conclusion_visible"] = json!(see);
     if !see {
+        // Không được xem kết luận: ẩn cả nội dung kết luận nằm trong lịch sử và ý kiến trả lại của chủ trì.
         full["conclusions"] = json!([]);
         full["conclusion_notice"] = Value::Null;
-    } else if status != "approved" && !manage && drafter != Some(u.id) && !is_chair(u, m) {
+        full["concl_return_note"] = Value::Null;
+        mask_concl_history(&mut full["history"]);
+    } else if !see_notice {
         full["conclusion_notice"] = Value::Null; // bản tổng hợp chưa phê duyệt chỉ người tổ chức xem
     }
     full["conclusion"] = json!({
         "status": status, "status_label": concl_label(&status), "drafter_id": drafter, "drafter_name": dn,
-        "submitted_at": c["concl_submitted_at"], "approved_at": c["concl_approved_at"], "approved_by_name": an, "return_note": c["concl_return_note"],
+        "submitted_at": c["concl_submitted_at"], "approved_at": c["concl_approved_at"], "approved_by_name": an, "return_note": if see { c["concl_return_note"].clone() } else { Value::Null },
         "visibility": c["concl_visibility"].as_str().unwrap_or("viewers"), "recipients": recipients, "sent_at": c["concl_sent_at"], "sent_by_name": sn,
         "notice_no": c["notice_no"], "notice_date": c["notice_date"], "signer_mode": c["signer_mode"].as_str().unwrap_or("tl"), "signer_name": c["signer_name"],
         "invite_no": c["invite_no"], "minutes_no": c["minutes_no"],

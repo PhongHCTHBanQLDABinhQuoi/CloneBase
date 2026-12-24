@@ -584,6 +584,7 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
     set_recipients(&mut tx, id, &ru, &rd).await.map_err(ise)?;
     hist_on(&mut tx, KIND, id, u.id, "create", "tạo dự thảo văn bản nội bộ").await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
+    svc.attach_files(u.id, &b, "doc_internal", id).await; // khớp `files.attach` của Node
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_internal.create", "doc_internal", id, "Tạo văn bản nội bộ").await;
 
@@ -717,6 +718,7 @@ async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
     }
     hist_on(&mut tx, KIND, id, u.id, "update", &format!("sửa {}", if changed.is_empty() { "nơi nhận".into() } else { changed.join(", ") })).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
+    svc.attach_files(u.id, &b, "doc_internal", id).await; // khớp `files.attach` của Node
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_internal.update", "doc_internal", id, "Sửa văn bản nội bộ").await;
     reply(json!({ "ok": true }))

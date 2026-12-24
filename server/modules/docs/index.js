@@ -267,9 +267,12 @@ INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'C
     const { db, entities, scheduler, notify, calendar, rbac } = ctx;
     const svc = extendService(ctx, makeService(ctx));
     ctx.docsService = svc;
+    // Tệp đang là tệp nguồn của hồ sơ ký điện tử chờ ký: KHÔNG ai xóa được, kể cả quản trị (core/files.js kiểm isFileLocked trước mọi quyền).
+    const signLocked = (f) => svc.fileSigningLocked(f);
     entities.register('doc_incoming', {
       canView: (user, id) => svc.canViewIn(user, svc.getIn(id)),
       canAttach: (user, id) => { const d = svc.getIn(id); return !!d && !svc.isSecret(d) && svc.canViewIn(user, d) && (svc.canManageIn(user) || d.created_by === user.id); },
+      isFileLocked: signLocked,
       canDeleteFile: (user, id) => svc.canManageIn(user) && !!svc.getIn(id),
       title: (id) => { const d = svc.getIn(id); return d ? svc.inTitle(d) : 'Văn bản đến'; },
       link: (id) => `/docs/incoming/${id}`,
@@ -282,6 +285,7 @@ INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'C
         if (!d || svc.isSecret(d) || !svc.canViewOut(user, d)) return false;
         return (svc.isDrafter(user, d) && ['draft', 'returned'].includes(d.status)) || d.reviewer_id === user.id || d.signer_id === user.id;
       },
+      isFileLocked: signLocked,
       canDeleteFile: (user, id, f) => { const d = svc.getOut(id); return !!d && svc.isDrafter(user, d) && ['draft', 'returned'].includes(d.status) && !!f; },
       title: (id) => { const d = svc.getOut(id); return d ? svc.outTitle(d) : 'Văn bản đi'; },
       link: (id) => `/docs/outgoing/${id}`,
@@ -295,6 +299,7 @@ INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'C
         if (!d || svc.isSecret(d) || !svc.canViewOut(user, d)) return false;
         return (['signing', 'signed'].includes(d.status) && d.signer_id === user.id) || (['signed', 'issued'].includes(d.status) && rbac.can(user, P.outIssue));
       },
+      isFileLocked: signLocked,
       canDeleteFile: (user, id) => { const d = svc.getOut(id); return !!d && d.status !== 'issued' && rbac.can(user, P.outIssue); },
       title: (id) => { const d = svc.getOut(id); return d ? `Bản đã ký – ${svc.outTitle(d)}` : 'Văn bản đi'; },
       link: (id) => `/docs/outgoing/${id}`,
@@ -326,6 +331,7 @@ INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'C
     entities.register('doc_incoming_mat', {
       canView: () => false, canComment: () => false,
       canAttach: (user, id) => { const d = svc.getIn(id); return !!d && svc.isSecret(d) && svc.canViewIn(user, d) && (svc.canManageIn(user) || d.created_by === user.id); },
+      isFileLocked: signLocked,
       canDeleteFile: (user, id) => svc.canManageIn(user) && !!svc.getIn(id),
       title: (id) => { const d = svc.getIn(id); return d ? svc.inTitle(d) : 'Văn bản đến'; },
       link: (id) => `/docs/incoming/${id}`,
@@ -337,6 +343,7 @@ INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'C
         if (!d || !svc.isSecret(d) || !svc.canViewOut(user, d)) return false;
         return (svc.isDrafter(user, d) && ['draft', 'returned'].includes(d.status)) || d.reviewer_id === user.id || d.signer_id === user.id;
       },
+      isFileLocked: signLocked,
       canDeleteFile: (user, id, f) => { const d = svc.getOut(id); return !!d && svc.isDrafter(user, d) && ['draft', 'returned'].includes(d.status) && !!f; },
       title: (id) => { const d = svc.getOut(id); return d ? svc.outTitle(d) : 'Văn bản đi'; },
       link: (id) => `/docs/outgoing/${id}`,
@@ -348,6 +355,7 @@ INSERT INTO doc_tags (name, color, sort_order, created_at, updated_at) SELECT 'C
         if (!d || !svc.isSecret(d) || !svc.canViewOut(user, d)) return false;
         return (['signing', 'signed'].includes(d.status) && d.signer_id === user.id) || (['signed', 'issued'].includes(d.status) && rbac.can(user, P.outIssue));
       },
+      isFileLocked: signLocked,
       canDeleteFile: (user, id) => { const d = svc.getOut(id); return !!d && d.status !== 'issued' && rbac.can(user, P.outIssue); },
       title: (id) => { const d = svc.getOut(id); return d ? `Bản đã ký – ${svc.outTitle(d)}` : 'Văn bản đi'; },
       link: (id) => `/docs/outgoing/${id}`,

@@ -11,6 +11,8 @@
 {"method": "GET", "path": "/api/esign/source-files", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/esign/source-files?source_type=bad", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/esign/by-source?source_type=request", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/by-source?source_type=doc_outgoing&source_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/esign/by-source?source_type=doc_incoming&source_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/esign/999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/esign/999/record", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/esign/verify/khong-co", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

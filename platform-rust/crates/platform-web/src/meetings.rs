@@ -371,6 +371,70 @@ struct MemberConflict {
     end_at: String,
 }
 
+// ── Che dữ liệu theo quyền xem (logic thuần — có unit test) ──────────────────────────────────
+/// Một dòng trùng lịch thành viên trả cho người gọi — dùng CHUNG cho `/check` và `warnings[]` khi tạo/sửa
+/// (khớp Node `shapeMemberConflicts`). Cuộc họp người gọi không được xem (`visible = false`): chỉ còn
+/// "ai bận từ…đến…", không tiêu đề, không mã cuộc họp.
+fn member_conflict_json(c: &MemberConflict, visible: bool) -> Value {
+    if visible {
+        json!({"user_id": c.user_id, "user_name": c.user_name, "meeting_id": c.meeting_id, "title": c.title, "start_at": c.start_at, "end_at": c.end_at})
+    } else {
+        json!({"user_id": c.user_id, "user_name": c.user_name, "meeting_id": null, "title": "Lịch khác", "start_at": c.start_at, "end_at": c.end_at})
+    }
+}
+/// Phòng trùng lịch trả cho `/check` (khớp Node `shapeRoomConflict`). Cuộc họp người gọi không được xem:
+/// chỉ còn "phòng bận từ…đến…", không tiêu đề, không mã cuộc họp, không tên chủ trì.
+fn room_conflict_json(c: &RoomConflict, visible: bool) -> Value {
+    if visible {
+        json!({"id": c.id, "booking_id": c.booking_id, "title": c.title, "start_at": c.start_at, "end_at": c.end_at, "chair_name": c.chair_name})
+    } else {
+        json!({"id": null, "booking_id": null, "title": "Đã có lịch", "start_at": c.start_at, "end_at": c.end_at, "chair_name": null})
+    }
+}
+/// Quyền xem kết luận của một cuộc họp — khớp Node `canViewConclusion` + `canViewNotice` (`ext.js`).
+/// Trả `(xem được kết luận, xem được nội dung thông báo kết luận)`. `can_view`: người gọi xem được cuộc họp.
+/// Bản tổng hợp chưa phê duyệt chỉ người tổ chức, người tổng hợp, chủ trì xem nội dung thông báo.
+pub(crate) fn concl_access(u: &User, m: &MeetingRow, is_member: bool, can_view: bool) -> (bool, bool) {
+    let manage = can_manage_pure(u, &m.perm4());
+    let drafter = m.concl_drafter_id.filter(|x| *x > 0).or(m.secretary_id).or(m.created_by);
+    let recipients: Vec<i64> = m
+        .concl_recipients
+        .as_deref()
+        .and_then(|s| serde_json::from_str::<Vec<Value>>(s).ok())
+        .map(|a| a.iter().filter_map(to_i64).collect())
+        .unwrap_or_default();
+    let see = manage
+        || drafter == Some(u.id)
+        || recipients.contains(&u.id)
+        || match m.concl_visibility.as_str() {
+            "restricted" => false,
+            "members" => is_member || u.can(PERM_VIEW_ALL),
+            _ => can_view,
+        };
+    let chair = match m.chair_id {
+        Some(c) => c == u.id,
+        None => m.created_by == Some(u.id),
+    };
+    (see, see && (m.concl_status == "approved" || manage || drafter == Some(u.id) || chair))
+}
+/// Nhãn chung thay cho `text` của dòng lịch sử mang nội dung kết luận / giao việc từ kết luận (khớp Node `HIST_CONCL_LABEL`).
+fn concl_history_label(action: &str) -> Option<&'static str> {
+    match action {
+        "conclusion" => Some("cập nhật kết luận cuộc họp"),
+        "assign" => Some("giao việc từ kết luận cuộc họp"),
+        _ => None,
+    }
+}
+/// Người không được xem kết luận: các dòng lịch sử thuộc loại kết luận chỉ còn nhãn chung.
+/// Che lúc XUẤT (không đổi dữ liệu đã ghi) nên các dòng cũ cũng được che.
+pub(crate) fn mask_concl_history(history: &mut Value) {
+    for h in history.as_array_mut().into_iter().flatten() {
+        if let Some(label) = h.get("action").and_then(Value::as_str).and_then(concl_history_label) {
+            h["text"] = json!(label);
+        }
+    }
+}
+
 /// Lỗi nghiệp vụ → (mã HTTP, thông điệp).
 pub type ApiErr = (StatusCode, String);
 pub(crate) fn bad(m: impl Into<String>) -> ApiErr {
@@ -581,6 +645,27 @@ impl MeetingService {
         }
         qb.push(") ORDER BY u.full_name, m.start_at");
         qb.build_query_as().fetch_all(&self.db).await
+    }
+
+    /// Trùng lịch thành viên đã che theo quyền xem của người gọi — dùng CHUNG cho `/check` và `warnings[]` khi tạo/sửa.
+    async fn shape_member_conflicts(&self, user: &User, list: Vec<MemberConflict>) -> Result<Vec<Value>, sqlx::Error> {
+        let mut seen: HashMap<i64, bool> = HashMap::new();
+        let mut out = Vec::with_capacity(list.len());
+        for c in &list {
+            let vis = match seen.get(&c.meeting_id) {
+                Some(v) => *v,
+                None => {
+                    let v = match self.get(c.meeting_id).await? {
+                        Some(o) => self.can_view(user, &o).await?,
+                        None => false,
+                    };
+                    seen.insert(c.meeting_id, v);
+                    v
+                }
+            };
+            out.push(member_conflict_json(c, vis));
+        }
+        Ok(out)
     }
 
     /// Thêm điều kiện "người này được xem" vào câu truy vấn (khớp `visibleWhere`).
@@ -914,8 +999,11 @@ impl MeetingService {
         m.location.clone().unwrap_or_default()
     }
 
-    /// Làm giàu một dòng danh sách (khớp `decorate`).
-    async fn decorate(&self, row: ListRow, uid: i64) -> Result<Value, sqlx::Error> {
+    /// Làm giàu một dòng danh sách (khớp `decorate` + `guardListRow` của Node). Chỉ gọi cho cuộc họp người xem
+    /// ĐÃ được xem (danh sách đã lọc quyền, chi tiết đã qua `load`): nội dung kết luận chỉ trả khi có quyền xem
+    /// kết luận — cùng điều kiện với trang chi tiết; không thì null.
+    async fn decorate(&self, row: ListRow, u: &User) -> Result<Value, sqlx::Error> {
+        let uid = u.id;
         let me: Option<(String, Option<String>, Option<i64>, i64)> =
             sqlx::query_as("SELECT response, attendance, late_minutes, excused FROM mt_members WHERE meeting_id = ? AND user_id = ?")
                 .bind(row.m.id)
@@ -924,8 +1012,15 @@ impl MeetingService {
                 .await?;
         let place = row.room_name.clone().filter(|s| !s.is_empty()).or_else(|| row.m.location.clone()).unwrap_or_default();
         let kn = kind_name(&row.m.kind);
+        let (see_concl, see_notice) = concl_access(u, &row.m, me.is_some(), true);
         let mut v = serde_json::to_value(&row).unwrap_or(Value::Null);
         if let Value::Object(o) = &mut v {
+            if !see_notice {
+                o.insert("conclusion_notice".into(), Value::Null);
+            }
+            if !see_concl {
+                o.insert("concl_return_note".into(), Value::Null);
+            }
             o.insert("my_response".into(), me.as_ref().map_or(Value::Null, |x| json!(x.0)));
             o.insert("my_attendance".into(), me.as_ref().map_or(Value::Null, |x| json!(x.1)));
             o.insert("my_late_minutes".into(), me.as_ref().map_or(Value::Null, |x| json!(x.2)));
@@ -1355,17 +1450,11 @@ async fn check(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b)
         Some(c) => {
             let other = q(svc.get(c.id).await)?;
             let vis = c.booking_id.is_some() || match &other { Some(o) => q(svc.can_view(&u, o).await)?, None => false };
-            Some(json!({"id": c.id, "booking_id": c.booking_id, "title": if vis { c.title } else { "Đã có lịch".into() }, "start_at": c.start_at, "end_at": c.end_at, "chair_name": c.chair_name}))
+            Some(room_conflict_json(&c, vis))
         }
         None => None,
     };
-    let mut mcs = vec![];
-    for c in q(svc.member_conflicts(&members, &start, &end, exclude).await)? {
-        let other = q(svc.get(c.meeting_id).await)?;
-        let vis = match &other { Some(o) => q(svc.can_view(&u, o).await)?, None => false };
-        mcs.push(json!({"user_id": c.user_id, "user_name": c.user_name, "meeting_id": c.meeting_id,
-            "title": if vis { c.title } else { "Lịch khác".into() }, "start_at": c.start_at, "end_at": c.end_at}));
-    }
+    let mcs = q(svc.shape_member_conflicts(&u, q(svc.member_conflicts(&members, &start, &end, exclude).await)?).await)?;
     let cap = room.and_then(|r| r.capacity.filter(|c| *c > 0 && (members.len() as i64) > *c).map(|c| format!("Số thành phần ({}) vượt sức chứa phòng ({c})", members.len())));
     ok(json!({"room_conflict": rc_json, "member_conflicts": mcs, "capacity_warning": cap, "member_count": members.len()}))
 }
@@ -1445,7 +1534,7 @@ async fn list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<ListQ>
     }
     let mut res = vec![];
     for r in rows {
-        res.push(q(svc.decorate(r, u.id).await)?);
+        res.push(q(svc.decorate(r, &u).await)?);
     }
     ok(json!(res))
 }
@@ -1517,7 +1606,7 @@ async fn week(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<ListQ>
     let mut items = vec![];
     for r in rows {
         let mid = r.m.id;
-        let mut v = q(svc.decorate(r, u.id).await)?;
+        let mut v = q(svc.decorate(r, &u).await)?;
         let members = q(svc.members_of(mid).await)?;
         let names: Vec<String> = members.iter().filter(|x| x.role == "member").filter_map(|x| x.user_name.clone()).collect();
         if let Value::Object(o) = &mut v {
@@ -1602,7 +1691,7 @@ async fn create(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
     }
     svc.attach(u.id, &b, "meeting", id).await;
     svc.audit(u.id, "meeting.create", "meeting", Some(id), &format!("Tạo cuộc họp: {}", str_of(&d, "title").unwrap_or_default()), Some(json!({"start": start, "room": int_of(&d, "room_id")}))).await;
-    let warnings = q(svc.member_conflicts(&members, &start, &end, id).await)?;
+    let warnings = q(svc.shape_member_conflicts(&u, q(svc.member_conflicts(&members, &start, &end, id).await)?).await)?;
     ok(json!({"id": id, "warnings": warnings}))
 }
 
@@ -1611,7 +1700,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(list_select());
     qb.push(" WHERE m.id = ").push_bind(m.id);
     let row: ListRow = q(qb.build_query_as().fetch_one(&svc.db).await)?;
-    let mut full = q(svc.decorate(row, u.id).await)?;
+    let mut full = q(svc.decorate(row, &u).await)?;
     let members = q(svc.members_of(m.id).await)?;
     // Node chỉ nối `tasks` khi module Công việc có; Rust đọc thẳng bảng `tasks` (chung SQLite) nên luôn nối được.
     let conclusions: Vec<ConclusionRow> = q(sqlx::query_as(
@@ -1769,7 +1858,7 @@ async fn update(State(gw): State<Gateway>, Extension(svc): Svc, AuthUser(u): Aut
         svc.notify(&fresh, &added, &format!("{} mời bạn tham dự", svc.name_of(Some(u.id)).await), Some(&body), u.id).await;
         svc.notify(&fresh, &removed, "Bạn không còn trong thành phần cuộc họp", None, u.id).await;
     }
-    let warnings = q(svc.member_conflicts(&ids, &start, &end, m.id).await)?;
+    let warnings = q(svc.shape_member_conflicts(&u, q(svc.member_conflicts(&ids, &start, &end, m.id).await)?).await)?;
     ok(json!({"ok": true, "warnings": warnings}))
 }
 
@@ -2382,6 +2471,122 @@ mod tests {
         // đếm "mine" của C = 0
         let mine = ListFilter { scope: "mine".into(), ..Default::default() };
         assert_eq!(svc.count(&user(3, &[], false), &mine).await.unwrap(), 0);
+    }
+
+    // ── WAVE 8.7: che dữ liệu cuộc họp kín / kết luận theo quyền xem ───────────────────────────
+    #[test]
+    fn conflict_rows_hide_private_meeting() {
+        let mc = MemberConflict { user_id: 2, user_name: Some("B".into()), meeting_id: 10, title: "Riêng".into(), start_at: "2026-12-09 08:00:00".into(), end_at: "2026-12-09 09:00:00".into() };
+        let open = member_conflict_json(&mc, true);
+        assert_eq!(open["title"], "Riêng");
+        assert_eq!(open["meeting_id"], 10);
+        let hidden = member_conflict_json(&mc, false);
+        assert_eq!(hidden["title"], "Lịch khác");
+        assert!(hidden["meeting_id"].is_null());
+        assert_eq!(hidden["user_id"], 2); // vẫn biết AI bận, từ…đến…
+        assert_eq!(hidden["start_at"], "2026-12-09 08:00:00");
+        assert!(!hidden.to_string().contains("Riêng"));
+
+        let rc = RoomConflict { id: 10, booking_id: None, title: "Riêng".into(), start_at: "2026-12-09 08:00:00".into(), end_at: "2026-12-09 09:00:00".into(), chair_name: Some("A".into()) };
+        let open = room_conflict_json(&rc, true);
+        assert_eq!(open["id"], 10);
+        assert_eq!(open["chair_name"], "A");
+        let hidden = room_conflict_json(&rc, false);
+        assert_eq!(hidden["title"], "Đã có lịch");
+        assert!(hidden["id"].is_null() && hidden["chair_name"].is_null() && hidden["booking_id"].is_null());
+        assert_eq!(hidden["end_at"], "2026-12-09 09:00:00"); // giữ "phòng bận từ…đến…"
+    }
+
+    #[test]
+    fn conclusion_history_is_masked_on_output() {
+        let mut h: Value = serde_json::from_str(
+            r#"[{"id":5,"action":"assign","text":"giao việc #7 cho B: nội dung mật"},
+                {"id":4,"action":"conclusion","text":"thêm kết luận: nội dung mật"},
+                {"id":3,"action":"conclusion","text":"trả lại kết luận để chỉnh sửa: nội dung mật"},
+                {"id":2,"action":"minutes","text":"cập nhật biên bản cuộc họp"},
+                {"id":1,"action":"create","text":"tạo lịch: 08:00 09/12/2026 – 09:00"}]"#,
+        )
+        .unwrap();
+        mask_concl_history(&mut h);
+        assert!(!h.to_string().contains("nội dung mật"));
+        assert_eq!(h[0]["text"], "giao việc từ kết luận cuộc họp");
+        assert_eq!(h[1]["text"], "cập nhật kết luận cuộc họp");
+        assert_eq!(h[2]["text"], "cập nhật kết luận cuộc họp");
+        assert_eq!(h[3]["text"], "cập nhật biên bản cuộc họp"); // loại khác giữ nguyên
+        assert_eq!(h[4]["id"], 1);
+        assert_eq!(h.as_array().unwrap().len(), 5); // không bỏ dòng
+        let mut none = Value::Null;
+        mask_concl_history(&mut none); // không có lịch sử thì không lỗi
+    }
+
+    #[tokio::test]
+    async fn conclusion_access_rules() {
+        let svc = MeetingService::new(mem_db().await);
+        // Họp 11: lịch cơ quan, người tạo + chủ trì = 1.
+        let mut m = svc.get(11).await.unwrap().unwrap();
+        let (a, b, c) = (user(1, &[], false), user(2, &[], false), user(3, &[], false));
+        // Mặc định "viewers": ai xem được cuộc họp thì xem được kết luận; bản CHƯA phê duyệt thì chỉ người tổ chức thấy thông báo.
+        assert_eq!(concl_access(&a, &m, false, true), (true, true));
+        assert_eq!(concl_access(&c, &m, false, true), (true, false));
+        m.concl_status = "approved".into();
+        assert_eq!(concl_access(&c, &m, false, true), (true, true));
+        // "members": chỉ thành phần dự họp (hoặc view_all).
+        m.concl_visibility = "members".into();
+        assert_eq!(concl_access(&c, &m, false, true), (false, false));
+        assert_eq!(concl_access(&c, &m, true, true), (true, true));
+        assert_eq!(concl_access(&user(3, &[PERM_VIEW_ALL], false), &m, false, true), (true, true));
+        // "restricted": chỉ người tổ chức, người tổng hợp, người liên quan — view_all KHÔNG đủ.
+        m.concl_visibility = "restricted".into();
+        assert_eq!(concl_access(&b, &m, true, true), (false, false));
+        assert_eq!(concl_access(&user(3, &[PERM_VIEW_ALL], false), &m, false, true), (false, false));
+        assert_eq!(concl_access(&a, &m, false, true), (true, true));
+        m.concl_recipients = Some("[3, \"x\"]".into());
+        assert_eq!(concl_access(&c, &m, false, true), (true, true)); // người liên quan
+        m.concl_recipients = None;
+        m.concl_drafter_id = Some(2);
+        m.concl_status = "draft".into();
+        assert_eq!(concl_access(&b, &m, false, true), (true, true)); // người tổng hợp xem được bản nháp
+    }
+
+    #[tokio::test]
+    async fn member_conflicts_are_shaped_by_viewer() {
+        let svc = MeetingService::new(mem_db().await);
+        // B (id 2) là thành viên họp kín 10 (08:00–09:00).
+        let hits = |svc: &MeetingService| {
+            let svc = svc.clone();
+            async move { svc.member_conflicts(&[2], "2026-12-09 08:30:00", "2026-12-09 09:30:00", 0).await.unwrap() }
+        };
+        // C (id 3) không được xem họp 10 → không tiêu đề, không mã cuộc họp.
+        let out = svc.shape_member_conflicts(&user(3, &[], false), hits(&svc).await).await.unwrap();
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0]["title"], "Lịch khác");
+        assert!(out[0]["meeting_id"].is_null());
+        // B là thành viên → thấy đủ.
+        let out = svc.shape_member_conflicts(&user(2, &[], false), hits(&svc).await).await.unwrap();
+        assert_eq!(out[0]["title"], "Riêng");
+        assert_eq!(out[0]["meeting_id"], 10);
+    }
+
+    #[tokio::test]
+    async fn list_rows_hide_conclusion_notice_without_access() {
+        let svc = MeetingService::new(mem_db().await);
+        sqlx::query("UPDATE mt_meetings SET conclusion_notice = 'KL mật', concl_return_note = 'ý kiến mật', concl_status = 'approved', concl_visibility = 'restricted' WHERE id = 11")
+            .execute(&svc.db)
+            .await
+            .unwrap();
+        let f = ListFilter::default();
+        let row_of = |rows: Vec<ListRow>| rows.into_iter().find(|r| r.m.id == 11).unwrap();
+        // C thấy lịch cơ quan 11 trong danh sách nhưng không được xem kết luận.
+        let c = user(3, &[], false);
+        let v = svc.decorate(row_of(svc.list(&c, &f, "m.start_at", 50).await.unwrap()), &c).await.unwrap();
+        assert_eq!(v["title"], "Cơ quan");
+        assert!(v["conclusion_notice"].is_null() && v["concl_return_note"].is_null());
+        assert!(!v.to_string().contains("mật"));
+        // Chủ trì (id 1) thấy đủ.
+        let a = user(1, &[], false);
+        let v = svc.decorate(row_of(svc.list(&a, &f, "m.start_at", 50).await.unwrap()), &a).await.unwrap();
+        assert_eq!(v["conclusion_notice"], "KL mật");
+        assert_eq!(v["concl_return_note"], "ý kiến mật");
     }
 
     #[tokio::test]

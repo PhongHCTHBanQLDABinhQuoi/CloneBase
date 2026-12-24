@@ -492,7 +492,8 @@ function extRoutes(r, ctx, shared) {
         }
         ok.push({ id: t.id, code: ext.codeOf(t.id), warnings });
       } catch (e) {
-        failed.push({ id, code: ext.codeOf(id), title: t ? t.title : '', error: e.message });
+        // Không lộ tên việc mà người thao tác không được xem.
+        failed.push({ id, code: ext.codeOf(id), title: t && svc.canView(me, t) ? t.title : '', error: e.message });
       }
     }
     for (const [name, t] of events) ext.emitLater(name, t.id, me.id, (x) => x.status === 'done');

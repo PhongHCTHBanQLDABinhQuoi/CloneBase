@@ -802,6 +802,11 @@ impl Cx {
                 return Err(bad("Dự án đã đóng, không thể thêm công việc"));
             }
         }
+        // Nhóm việc phải thuộc đúng dự án của công việc (nhận nhóm việc của dự án khác sẽ lộ tên nhóm việc đó).
+        let section = oi(data, "section_id").filter(|x| *x != 0);
+        if section.is_some() && !self.exists("SELECT 1 FROM task_sections WHERE id = ? AND project_id = ?", json!([section, project.unwrap_or(-1)])).await? {
+            return Err(bad("Nhóm việc không thuộc dự án của công việc"));
+        }
         let due = norm_due(&data["due_date"])?;
         let dept = self.dept_of(assignee).await?;
         let now = self.now.clone();

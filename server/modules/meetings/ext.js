@@ -14,7 +14,7 @@ const fs = require('node:fs');
 const { ah, validate, badRequest, forbidden, notFound, toInt, now, today } = require('../../core/http');
 const { buildXlsx } = require('../../lib/xlsx');
 const { renderDocx, listPlaceholders } = require('../../lib/docx-template');
-const { KINDS, ATTENDANCE, PERM, uniq } = require('./service');
+const { KINDS, ATTENDANCE, PERM, uniq, maskConclHistory } = require('./service');
 
 const PERM_X = { templates: 'meetings.templates', stats: 'meetings.stats' };
 const CONCL_STATUS = { draft: 'Đang tổng hợp', submitted: 'Chờ chủ trì phê duyệt', approved: 'Chủ trì đã phê duyệt' };
@@ -102,6 +102,17 @@ function makeExt(ctx, svc) {
     if (vis === 'members') return svc.isMember(m.id, u.id) || rbac.can(u, PERM.viewAll);
     return svc.canView(u, m);
   }
+  /** Nội dung thông báo kết luận: bản tổng hợp chưa phê duyệt chỉ người tổ chức, người tổng hợp, chủ trì xem. */
+  function canViewNotice(u, m) {
+    if (!canViewConclusion(u, m)) return false;
+    return m.concl_status === 'approved' || canManage(u, m) || drafterOf(m) === u.id || isChair(u, m);
+  }
+  /** Hàng danh sách/lịch tuần (đủ cột mt_meetings): nội dung kết luận theo CÙNG điều kiện với trang chi tiết; không được xem thì null. */
+  function guardListRow(row, u) {
+    if (row.conclusion_notice != null && !canViewNotice(u, row)) row.conclusion_notice = null;
+    if (row.concl_return_note != null && !canViewConclusion(u, row)) row.concl_return_note = null;
+    return row;
+  }
   /** Người được bỏ phiếu: thành viên không báo vắng; nếu đã điểm danh thì phải có mặt hoặc đến muộn. */
   function canVote(u, m) {
     const x = db.get('SELECT response, attendance FROM mt_members WHERE meeting_id = ? AND user_id = ?', m.id, u.id);
@@ -149,11 +160,14 @@ function makeExt(ctx, svc) {
     full.polls = db.all('SELECT * FROM mt_polls WHERE meeting_id = ? AND deleted_at IS NULL ORDER BY id', m.id).map((p) => pollView(p, u, m));
     const seeConcl = canViewConclusion(u, m);
     full.conclusion_visible = seeConcl;
-    if (!seeConcl) { full.conclusions = []; full.conclusion_notice = null; }
-    else if (m.concl_status !== 'approved' && !manage && drafterOf(m) !== u.id && !isChair(u, m)) full.conclusion_notice = null; // bản tổng hợp chưa phê duyệt chỉ người tổ chức xem
+    if (!seeConcl) {
+      // Không được xem kết luận: ẩn cả nội dung kết luận nằm trong lịch sử và ý kiến trả lại của chủ trì
+      full.conclusions = []; full.conclusion_notice = null; full.concl_return_note = null;
+      full.history = maskConclHistory(full.history);
+    } else if (!canViewNotice(u, m)) full.conclusion_notice = null; // bản tổng hợp chưa phê duyệt chỉ người tổ chức xem
     full.conclusion = {
       status: m.concl_status || 'draft', status_label: CONCL_STATUS[m.concl_status || 'draft'], drafter_id: drafterOf(m), drafter_name: svc.nameOf(drafterOf(m)),
-      submitted_at: m.concl_submitted_at, approved_at: m.concl_approved_at, approved_by_name: svc.nameOf(m.concl_approved_by), return_note: m.concl_return_note,
+      submitted_at: m.concl_submitted_at, approved_at: m.concl_approved_at, approved_by_name: svc.nameOf(m.concl_approved_by), return_note: seeConcl ? m.concl_return_note : null,
       visibility: m.concl_visibility || 'viewers', recipients: recipientsOf(m), sent_at: m.concl_sent_at, sent_by_name: svc.nameOf(m.concl_sent_by),
       notice_no: m.notice_no, notice_date: m.notice_date, signer_mode: m.signer_mode || 'tl', signer_name: m.signer_name, invite_no: m.invite_no, minutes_no: m.minutes_no,
       can: {
@@ -338,7 +352,9 @@ function makeExt(ctx, svc) {
         total: rows.filter((x) => x.status !== 'cancelled').length, done: rows.filter((x) => x.status === 'done').length, done_on_time: rows.filter((x) => x.on_time).length,
         open: rows.filter((x) => !['done', 'cancelled'].includes(x.status)).length, overdue: rows.filter((x) => x.overdue).length, cancelled: rows.filter((x) => x.status === 'cancelled').length,
         items: rows.filter((x) => x.overdue).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).slice(0, 50)
-          .map((x) => (canSeeTask(x) ? x : { ...x, title: 'Công việc (không có quyền xem)' })),
+          .map((x) => (canSeeTask(x) ? x : { ...x, title: 'Công việc (không có quyền xem)' }))
+          // Tên cuộc họp chỉ hiện với người được xem cuộc họp đó (thống kê theo phòng/quyền meetings.stats không mặc nhiên xem họp kín)
+          .map((x) => (svc.canView(u, svc.get(x.meeting_id)) ? x : { ...x, meeting_title: 'Cuộc họp (không có quyền xem)' })),
       };
     }
     return {
@@ -348,7 +364,7 @@ function makeExt(ctx, svc) {
     };
   }
 
-  return { canViewConclusion, canVote, pollView, decorateDetail, conclusionChanged, printData, docxData, stats, isChair, drafterOf, recipientsOf, orgInfo, J };
+  return { canViewConclusion, canViewNotice, guardListRow, canVote, pollView, decorateDetail, conclusionChanged, printData, docxData, stats, isChair, drafterOf, recipientsOf, orgInfo, J };
 }
 
 // ==================================================================== ROUTES
