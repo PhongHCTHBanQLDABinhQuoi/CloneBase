@@ -2,131 +2,128 @@
   <div>
     <PageHeader
       title="Tuyển dụng nhân sự"
-      subtitle="Đề xuất nhu cầu tuyển dụng, tin đăng vị trí, vòng phỏng vấn và tiếp nhận ứng viên (vỏ phi-PII)"
+      subtitle="Đợt tuyển dụng, hồ sơ ứng viên, lịch kiểm tra – phỏng vấn, chấm điểm và kết quả xét chọn"
       badge="recruit"
     >
       <template #actions>
-        <BaseButton variant="secondary" size="sm" :loading="loading" @click="loadTab">
+        <BaseButton variant="secondary" size="sm" :loading="rc.baseLoading" @click="reload">
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="createOpen = true">
+        <BaseButton v-if="rc.perms.admin" @click="openCreate">
           <AppIcon name="plus" :size="16" />
-          <span>Tạo yêu cầu tuyển dụng</span>
+          <span>Lập đợt tuyển dụng</span>
         </BaseButton>
       </template>
     </PageHeader>
 
-    <div class="stat-grid">
-      <StatTile label="Vị trí đang mở" :value="jobs.length" icon="briefcase" tone="accent" hint="Đợt tuyển dụng" />
-      <StatTile label="Vòng phỏng vấn" :value="interviews.length" icon="clock" tone="info" hint="Lịch đánh giá" />
-      <StatTile label="Tổng chỉ tiêu" :value="totalTarget" icon="users" tone="ok" hint="Theo kế hoạch" />
-      <StatTile label="Trạng thái API" :value="plannedNotice ? 'Chờ backend' : 'Sẵn sàng'" icon="shield" :tone="plannedNotice ? 'warn' : 'ok'" hint="/api/recruit/*" />
+    <div class="rc-stat-grid">
+      <StatTile label="Đợt đang triển khai" :value="stats.active" icon="briefcase" tone="accent" :hint="`${rc.allCampaigns.length} đợt trong phạm vi được xem`" />
+      <StatTile label="Tổng chỉ tiêu" :value="stats.quota" icon="target" tone="info" hint="Các đợt chưa hủy" />
+      <StatTile label="Hồ sơ ứng viên" :value="stats.candidates" icon="users" tone="ok" :hint="`${stats.passed} người trúng tuyển`" />
+      <StatTile label="Phiếu chờ tôi chấm" :value="rc.counts.sheets || 0" icon="pen" tone="warn" hint="Theo lịch được phân công" />
     </div>
 
-    <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục tuyển dụng" />
-
-    <FilterBar v-model="search" placeholder="Tìm vị trí tuyển dụng, phòng đề xuất...">
-      <NSelect v-model:value="statusFilter" :options="statusOptions" aria-label="Lọc trạng thái" class="filter-sel" />
-    </FilterBar>
-
-    <div v-if="plannedNotice" class="info-banner" role="status">
-      <AppIcon name="alert" :size="16" />
-      <div style="flex: 1">
-        <strong>Phân hệ Tuyển dụng đang chờ port backend sang Rust:</strong>
-        <span> Giao diện và biểu mẫu đã dựng hoàn chỉnh; hỗ trợ xem trước qua <code>?preview=sample</code>.</span>
-      </div>
-    </div>
-
-    <div v-else-if="loadError" class="error-banner" role="alert">
-      <span><strong>Không tải được dữ liệu tuyển dụng:</strong> {{ loadError }}</span>
-      <BaseButton variant="secondary" size="sm" @click="loadTab">Thử lại</BaseButton>
-    </div>
-
-    <SkeletonBlock v-if="loading" :count="4" :height="58" />
-
+    <!-- Lỗi nền: không tải được meta / danh sách đợt -->
     <EmptyState
-      v-else-if="!plannedNotice && !loadError && !filteredRows.length"
-      icon="briefcase"
-      title="Chưa có dữ liệu tuyển dụng"
-      description="Nhấn Tạo yêu cầu tuyển dụng để đề xuất nhu cầu nhân sự mới."
+      v-if="rc.baseForbidden || noAccess"
+      icon="shield"
+      title="Bạn không đủ quyền xem phân hệ Tuyển dụng"
+      description="Phân hệ chỉ mở cho người có quyền xem tuyển dụng, lãnh đạo Ban và thành viên hội đồng của đợt. Liên hệ Phòng Hành chính – Tổng hợp nếu cần được cấp quyền."
     >
       <template #action>
-        <BaseButton size="sm" @click="createOpen = true">Tạo yêu cầu tuyển dụng</BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="reload">Thử lại</BaseButton>
       </template>
     </EmptyState>
 
-    <DataTable v-else-if="filteredRows.length" :columns="activeColumns" :rows="filteredRows" :selected-key="detail?.id ?? null" @row-click="openDetail">
-      <template #cell-title="{ row }">
-        <div class="cell-primary">{{ row.title }}</div>
-        <div class="faint cell-sub">{{ row.department_name || 'Nội bộ' }}</div>
-      </template>
-      <template #cell-deadline="{ value }"><span class="mono">{{ formatDate(value) }}</span></template>
-      <template #cell-status="{ value }">
-        <StatusChip :tone="value === 'done' || value === 'closed' ? 'done' : 'doing'">{{ statusLabel(value) }}</StatusChip>
-      </template>
-    </DataTable>
+    <template v-else>
+      <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục tuyển dụng" />
 
-    <DetailDrawer :open="drawerOpen" :title="detail?.title || 'Chi tiết yêu cầu tuyển dụng'" @close="drawerOpen = false">
-      <template #header>
-        <div>
-          <h3 style="font-size: 16.5px; font-weight: 700; margin: 0">{{ detail?.title || 'Chi tiết yêu cầu' }}</h3>
-          <div v-if="detail" style="display: flex; align-items: center; gap: 8px; margin-top: 6px">
-            <StatusChip :tone="detail.status === 'done' ? 'done' : 'doing'">{{ statusLabel(detail.status) }}</StatusChip>
-          </div>
-        </div>
-      </template>
-      <div v-if="detail" class="kv-list">
-        <div class="kv"><span class="kv-k">Phòng đề xuất</span><span class="kv-v">{{ detail.department_name || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Chỉ tiêu</span><span class="kv-v tabular">{{ detail.target_count ?? '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Hạn tiếp nhận</span><span class="kv-v mono">{{ formatDate(detail.deadline) }}</span></div>
-        <div v-if="detail.reason" class="kv"><span class="kv-k">Yêu cầu</span><span class="kv-v">{{ detail.reason }}</span></div>
-      </div>
-      <template #footer>
-        <span class="faint">Giao diện phi-PII, thao tác theo quyền backend khi kích hoạt</span>
-      </template>
-    </DetailDrawer>
+      <!-- Tab: Đợt tuyển dụng -->
+      <template v-if="activeTab === 'campaigns'">
+        <FilterBar v-model="search" placeholder="Tìm theo tên đợt, số hiệu...">
+          <NSelect v-model:value="statusFilter" :options="statusOptions" aria-label="Lọc theo trạng thái đợt" class="rc-filter-sel" />
+          <NSelect v-model:value="yearFilter" :options="yearOptions" aria-label="Lọc theo năm" class="rc-year-sel" />
+        </FilterBar>
 
-    <BaseModal :open="createOpen" title="Tạo yêu cầu tuyển dụng" @close="createOpen = false">
-      <form id="rc-create-form" @submit.prevent="submitCreate">
-        <div class="field-group">
-          <label for="rc-title">Vị trí cần tuyển *</label>
-          <NInput v-model:value="form.title" placeholder="VD: Chuyên viên quản lý dự án đầu tư" :input-props="{ id: 'rc-title', required: true }" />
+        <div v-if="listError" class="error-banner" role="alert">
+          <span><strong>Không tải được danh sách đợt tuyển dụng:</strong> {{ listError }}</span>
+          <BaseButton variant="secondary" size="sm" @click="reload">Thử lại</BaseButton>
         </div>
-        <div class="field-row">
-          <div class="field-group">
-            <label for="rc-dept">Phòng / Bộ phận</label>
-            <NInput v-model:value="form.department_name" placeholder="VD: Phòng KT-DA" :input-props="{ id: 'rc-dept' }" />
-          </div>
-          <div class="field-group">
-            <label for="rc-cnt">Số lượng chỉ tiêu</label>
-            <NInput v-model:value="form.target_count" placeholder="VD: 1" :input-props="{ id: 'rc-cnt', type: 'number', min: '1' }" />
-          </div>
-        </div>
-        <div class="field-group" style="margin-bottom: 0">
-          <label for="rc-reason">Mô tả yêu cầu công việc</label>
-          <NInput v-model:value="form.reason" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Tiêu chuẩn năng lực và mô tả vị trí..." :input-props="{ id: 'rc-reason' }" />
-        </div>
-      </form>
-      <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="rc-create-form" :loading="creating">Gửi yêu cầu</BaseButton>
+
+        <SkeletonBlock v-else-if="rc.baseLoading || listLoading" :count="4" :height="60" />
+
+        <EmptyState
+          v-else-if="!rows.length"
+          icon="briefcase"
+          :title="hasFilter ? 'Không có đợt tuyển dụng phù hợp bộ lọc' : 'Chưa có đợt tuyển dụng nào'"
+          :description="rc.perms.admin ? 'Lập đợt tuyển dụng mới hoặc đổi điều kiện lọc.' : 'Danh sách hiển thị các đợt bạn được xem hoặc tham gia hội đồng.'"
+        >
+          <template #action>
+            <div class="rc-chips" style="justify-content: center">
+              <BaseButton v-if="hasFilter" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+              <BaseButton v-if="rc.perms.admin" size="sm" @click="openCreate">
+                <AppIcon name="plus" :size="15" />
+                <span>Lập đợt tuyển dụng</span>
+              </BaseButton>
+            </div>
+          </template>
+        </EmptyState>
+
+        <DataTable
+          v-else
+          :columns="columns"
+          :rows="rows"
+          :selected-key="rc.ui.campaignDrawer ? rc.selectedId : null"
+          @row-click="(row) => rc.openCampaign(row.id)"
+        >
+          <template #cell-title="{ row }">
+            <div class="rc-cell-primary">{{ row.title }}</div>
+            <div class="faint rc-cell-sub">{{ row.code || '—' }} · {{ rc.labels.methods[row.method] || row.method }} · Năm {{ row.year }}</div>
+          </template>
+          <template #cell-apply_from="{ row }">
+            <span class="tabular">{{ applySpan(row) || '—' }}</span>
+          </template>
+          <template #cell-quota="{ row }">
+            <span class="tabular"><strong>{{ row.quota ?? 0 }}</strong> / {{ row.position_count ?? 0 }} vị trí</span>
+          </template>
+          <template #cell-candidate_count="{ row }">
+            <span class="tabular"><strong>{{ row.candidate_count ?? 0 }}</strong></span>
+            <div v-if="row.passed_count" class="faint rc-cell-sub tabular">{{ row.passed_count }} trúng tuyển</div>
+          </template>
+          <template #cell-status="{ row }">
+            <div class="rc-chips">
+              <StatusChip :tone="CAMPAIGN_TONE[row.status] || 'todo'">{{ rc.labels.status[row.status] || row.status }}</StatusChip>
+              <StatusChip v-if="row.my_role" tone="accent">{{ rc.labels.roles[row.my_role] || 'Hội đồng' }}</StatusChip>
+            </div>
+          </template>
+        </DataTable>
       </template>
-    </BaseModal>
+
+      <RecruitCandidatesTab v-else-if="activeTab === 'candidates'" />
+      <RecruitSchedulesTab v-else-if="activeTab === 'schedules'" />
+      <RecruitScoringTab v-else-if="activeTab === 'scoring'" />
+      <RecruitReportsTab v-else-if="activeTab === 'reports'" />
+    </template>
+
+    <RecruitCampaignDrawer />
+    <RecruitCandidateDrawer />
+    <RecruitCampaignForm />
+    <RecruitPositionForm />
+    <RecruitCouncilForm />
+    <RecruitCandidateForm />
+    <RecruitScheduleForm />
+    <RecruitScoreSheet />
+    <RecruitConfirm />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { NInput, NSelect } from 'naive-ui';
-import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
-import { useToastStore } from '@/stores/toast';
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
+import { NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
-import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -134,117 +131,141 @@ import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
+import RecruitCampaignDrawer from './recruit/RecruitCampaignDrawer.vue';
+import RecruitCampaignForm from './recruit/RecruitCampaignForm.vue';
+import RecruitCandidateDrawer from './recruit/RecruitCandidateDrawer.vue';
+import RecruitCandidateForm from './recruit/RecruitCandidateForm.vue';
+import RecruitCandidatesTab from './recruit/RecruitCandidatesTab.vue';
+import RecruitConfirm from './recruit/RecruitConfirm.vue';
+import RecruitCouncilForm from './recruit/RecruitCouncilForm.vue';
+import RecruitPositionForm from './recruit/RecruitPositionForm.vue';
+import RecruitReportsTab from './recruit/RecruitReportsTab.vue';
+import RecruitSchedulesTab from './recruit/RecruitSchedulesTab.vue';
+import RecruitScheduleForm from './recruit/RecruitScheduleForm.vue';
+import RecruitScoreSheet from './recruit/RecruitScoreSheet.vue';
+import RecruitScoringTab from './recruit/RecruitScoringTab.vue';
+import { CAMPAIGN_TONE, applySpan, errText, optionsOf } from './recruit/recruitShared';
+import { RECRUIT_KEY, createRecruit } from './recruit/useRecruit';
+import './recruit/recruit.css';
 
-const auth = useAuthStore();
-const toast = useToastStore();
+const rc = createRecruit();
+provide(RECRUIT_KEY, rc);
 
-const activeTab = ref('jobs');
+const activeTab = ref('campaigns');
 const search = ref('');
 const statusFilter = ref('all');
-const loading = ref(false);
-const loadError = ref('');
-const plannedNotice = ref(false);
+const yearFilter = ref(0);
 
-const jobs = ref([]);
-const interviews = ref([]);
-const drawerOpen = ref(false);
-const detail = ref(null);
-const createOpen = ref(false);
-const creating = ref(false);
-const form = reactive({ title: '', department_name: '', target_count: '1', reason: '' });
+// Lọc phía máy chủ (GET /api/recruit/campaigns?status=&year=&q=); không lọc thì dùng danh sách đầy đủ đã tải.
+const filtered = ref([]);
+const listLoading = ref(false);
+const rowsError = ref('');
+let searchTimer = null;
+let listSeq = 0;
 
-const navTabs = [
-  { key: 'jobs', label: 'Vị trí đang mở' },
-  { key: 'interviews', label: 'Lịch phỏng vấn' }
-];
-const statusOptions = [
-  { label: 'Mọi trạng thái', value: 'all' },
-  { label: 'Đang tuyển', value: 'doing' },
-  { label: 'Hoàn tất', value: 'done' }
-];
-const jobCols = [
-  { key: 'title', label: 'Vị trí / Phòng đề xuất' },
-  { key: 'target_count', label: 'Chỉ tiêu', align: 'right', width: '100px' },
-  { key: 'deadline', label: 'Hạn nộp' },
-  { key: 'status', label: 'Trạng thái' }
-];
-const intCols = [
-  { key: 'title', label: 'Đợt phỏng vấn' },
-  { key: 'deadline', label: 'Ngày tổ chức' },
-  { key: 'status', label: 'Trạng thái' }
-];
+const listError = computed(() => (rc.baseError && !rc.baseForbidden ? rc.baseError : rowsError.value));
+const hasFilter = computed(() => !!search.value.trim() || statusFilter.value !== 'all' || !!yearFilter.value);
+const rows = computed(() => (hasFilter.value ? filtered.value : rc.allCampaigns));
 
-const activeColumns = computed(() => (activeTab.value === 'interviews' ? intCols : jobCols));
-const totalTarget = computed(() => jobs.value.reduce((s, j) => s + (parseInt(j.target_count, 10) || 0), 0));
-const filteredRows = computed(() => {
-  const list = activeTab.value === 'interviews' ? interviews.value : jobs.value;
-  const q = search.value.trim().toLowerCase();
-  return list.filter((r) => {
-    if (statusFilter.value !== 'all' && r.status !== statusFilter.value) return false;
-    return !q || JSON.stringify(r).toLowerCase().includes(q);
-  });
+const noAccess = computed(() => {
+  if (!rc.meta) return false;
+  return !rc.perms.view && !rc.perms.admin && !(rc.meta.council_campaign_ids || []).length && !rc.allCampaigns.length;
+});
+const isCouncil = computed(() => (rc.meta?.council_campaign_ids || []).length > 0 || (rc.counts.sheets || 0) > 0);
+
+const stats = computed(() => {
+  const list = rc.allCampaigns;
+  const sum = (arr, k) => arr.reduce((s, c) => s + (Number(c[k]) || 0), 0);
+  return {
+    active: list.filter((c) => c.status === 'open' || c.status === 'in_progress').length,
+    quota: sum(list.filter((c) => c.status !== 'cancelled'), 'quota'),
+    candidates: sum(list, 'candidate_count'),
+    passed: sum(list, 'passed_count')
+  };
 });
 
-function statusLabel(s) { return ({ doing: 'Đang tuyển', done: 'Đã đóng', open: 'Đang mở' })[s] || s || 'Đang mở'; }
-function formatDate(s) { if (!s) return '—'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
+const navTabs = computed(() => [
+  { key: 'campaigns', label: 'Đợt tuyển dụng', count: rc.allCampaigns.length || null },
+  { key: 'candidates', label: 'Ứng viên' },
+  { key: 'schedules', label: 'Lịch kiểm tra, phỏng vấn' },
+  ...(isCouncil.value ? [{ key: 'scoring', label: 'Phiếu chấm của tôi', count: rc.counts.sheets || null }] : []),
+  ...(rc.perms.view ? [{ key: 'reports', label: 'Báo cáo' }] : [])
+]);
 
-function loadSample() {
-  jobs.value = [{ id: 1, title: 'Kỹ sư giám sát công trình dân dụng (vỏ mẫu phi-PII)', department_name: 'Phòng KT-DA', target_count: 2, deadline: '2026-12-30', status: 'doing', reason: 'Nhu cầu giám sát công trình năm 2027.' }];
-  interviews.value = [{ id: 10, title: 'Phỏng vấn chuyên môn đợt 1 (mẫu)', department_name: 'Hội đồng tuyển dụng', deadline: '2027-01-05', status: 'doing' }];
-}
+const statusOptions = computed(() => [{ label: 'Mọi trạng thái', value: 'all' }, ...optionsOf(rc.labels.status)]);
+const yearOptions = computed(() => {
+  const years = [...new Set(rc.allCampaigns.map((c) => Number(c.year)).filter(Boolean))].sort((a, b) => b - a);
+  return [{ label: 'Mọi năm', value: 0 }, ...years.map((y) => ({ label: `Năm ${y}`, value: y }))];
+});
 
-async function loadTab() {
-  loadError.value = '';
-  plannedNotice.value = false;
-  loading.value = true;
-  if (auth.previewMode) { loadSample(); loading.value = false; return; }
+const columns = [
+  { key: 'title', label: 'Đợt tuyển dụng' },
+  { key: 'apply_from', label: 'Nhận hồ sơ', width: '210px' },
+  { key: 'quota', label: 'Chỉ tiêu', align: 'right', width: '130px' },
+  { key: 'candidate_count', label: 'Hồ sơ', align: 'right', width: '110px' },
+  { key: 'status', label: 'Trạng thái', width: '230px' }
+];
+
+async function loadRows() {
+  rowsError.value = '';
+  if (!hasFilter.value) {
+    listLoading.value = false;
+    return;
+  }
+  const seq = ++listSeq;
+  listLoading.value = true;
+  const qs = new URLSearchParams();
+  if (statusFilter.value !== 'all') qs.set('status', statusFilter.value);
+  if (yearFilter.value) qs.set('year', String(yearFilter.value));
+  if (search.value.trim()) qs.set('q', search.value.trim());
   try {
-    const ep = activeTab.value === 'interviews' ? '/api/recruit/interviews' : '/api/recruit/jobs';
-    const res = await api.get(ep);
-    const list = Array.isArray(res) ? res : (res?.jobs || res?.interviews || res?.items || []);
-    if (activeTab.value === 'interviews') interviews.value = list;
-    else jobs.value = list;
+    const list = await rc.get(`/api/recruit/campaigns?${qs.toString()}`);
+    if (seq !== listSeq) return;
+    filtered.value = Array.isArray(list) ? list : [];
   } catch (e) {
-    if ([404, 501, 502].includes(e?.status)) plannedNotice.value = true;
-    else loadError.value = e?.message || 'Lỗi tải dữ liệu';
+    if (seq !== listSeq) return;
+    filtered.value = [];
+    rowsError.value = errText(e, 'Lỗi kết nối máy chủ');
   } finally {
-    loading.value = false;
+    if (seq === listSeq) listLoading.value = false;
   }
 }
 
-function openDetail(row) { detail.value = row; drawerOpen.value = true; }
-
-async function submitCreate() {
-  if (auth.previewMode) { createOpen.value = false; toast.push('Chế độ xem mẫu: đã đóng.', 'ok'); return; }
-  if (!form.title.trim()) return;
-  creating.value = true;
-  try {
-    await api.post('/api/recruit/jobs', { ...form, target_count: Number(form.target_count || 1) });
-    toast.push('Đã tạo yêu cầu tuyển dụng', 'ok');
-    createOpen.value = false;
-    form.title = '';
-    await loadTab();
-  } catch (e) {
-    toast.push(e?.message || 'Chưa gửi được yêu cầu', 'danger');
-  } finally {
-    creating.value = false;
-  }
+function resetFilters() {
+  search.value = '';
+  statusFilter.value = 'all';
+  yearFilter.value = 0;
+}
+function openCreate() {
+  rc.ui.campaignForm.campaign = null;
+  rc.ui.campaignForm.open = true;
+}
+async function reload() {
+  await rc.reloadAll();
 }
 
-watch(activeTab, loadTab);
-onMounted(loadTab);
+watch([statusFilter, yearFilter], loadRows);
+watch(search, () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadRows, 300);
+});
+watch(() => rc.version, loadRows);
+watch(activeTab, (tab) => {
+  if (tab === 'candidates' || tab === 'schedules') rc.ensureSelected();
+});
+watch(navTabs, (tabs) => {
+  if (!tabs.some((t) => t.key === activeTab.value)) activeTab.value = 'campaigns';
+});
+
+onMounted(() => rc.loadBase());
+onBeforeUnmount(() => clearTimeout(searchTimer));
 </script>
 
 <style scoped>
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.filter-sel { width: 190px; }
-.cell-primary { font-weight: 600; color: var(--ink); }
-.cell-sub { margin-top: 2px; }
-.info-banner { padding: 13px 16px; border-radius: var(--r); border: 1px solid var(--info-border); border-left: 4px solid var(--info); background: var(--info-soft); color: var(--info); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13.5px; }
-.kv-list { display: flex; flex-direction: column; }
-.kv { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
-.kv-k { width: 120px; flex-shrink: 0; color: var(--ink-faint); font-weight: 500; }
-.kv-v { flex: 1; color: var(--ink); }
-@media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } .filter-sel { width: 100%; } }
+.rc-year-sel {
+  width: 130px;
+}
+@media (max-width: 560px) {
+  .rc-year-sel { width: 100%; }
+}
 </style>
