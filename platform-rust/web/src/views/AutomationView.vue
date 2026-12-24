@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  <div>
     <PageHeader
       title="Tự động hóa"
       subtitle="Khi một sự kiện xảy ra và thỏa điều kiện thì hệ thống tự thực hiện hành động. Luật chạy dưới danh nghĩa người lưu luật, không vượt quyền của người đó."
@@ -67,7 +67,7 @@
     />
 
     <TestModal v-if="test" :meta="meta" :rule="test.rule" :unsaved="test.unsaved" @close="test = null" @ran="reload" @open-run="onTestOpenRun" />
-  </AppShell>
+  </div>
 </template>
 
 <script setup>
@@ -76,7 +76,6 @@ import { automationApi } from '@/api/automation';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
