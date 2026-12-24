@@ -244,13 +244,43 @@ async fn seniority(db: &SqlitePool, uid: i64) -> Value {
     json!({"since": since, "years": years, "months": rest, "total_months": months, "text": text, "basis": basis})
 }
 
-async fn person(db: &SqlitePool, id: Option<i64>) -> Value {
+/// Thẻ người (quản lý trực tiếp / phụ trách phòng / lãnh đạo): dựng theo DANH SÁCH TRƯỜNG, không trả cờ thô.
+/// Điện thoại, thư điện tử tôn trọng lựa chọn ẩn của từng người — cùng quy tắc với danh bạ `/api/directory/users`:
+/// cờ bật thì giá trị là `null` kèm `phone_hidden` / `email_hidden`, trừ khi là chính mình hoặc người xem được xem tất cả.
+fn person_card(row: &Value, viewer_id: i64, see_all: bool) -> Value {
+    let open = see_all || i_of(row, "id") == viewer_id;
+    let g = |k: &str| row.get(k).cloned().unwrap_or(Value::Null);
+    let mut o = serde_json::Map::new();
+    for k in ["id", "full_name", "title", "phone", "email", "avatar_color", "position_name"] {
+        o.insert(k.into(), g(k));
+    }
+    if i_of(row, "hide_phone") != 0 && !open {
+        o.insert("phone".into(), Value::Null);
+        o.insert("phone_hidden".into(), json!(true));
+    }
+    if i_of(row, "hide_email") != 0 && !open {
+        o.insert("email".into(), Value::Null);
+        o.insert("email_hidden".into(), json!(true));
+    }
+    Value::Object(o)
+}
+
+/// Người xem được thấy điện thoại/thư đã ẩn? Khớp danh bạ Node: có `admin.users.view` và KHÔNG phải tài khoản khách.
+async fn sees_hidden_contacts(db: &SqlitePool, user: &User) -> bool {
+    if !user.can("admin.users.view") {
+        return false;
+    }
+    let guest = q1(db, "SELECT COALESCE(account_type, 'staff') AS account_type FROM users WHERE id = ?", &[P::I(user.id)]).await.ok().flatten().map_or(false, |r| s_of(&r, "account_type") == "guest");
+    !guest
+}
+
+async fn person(db: &SqlitePool, id: Option<i64>, viewer_id: i64, see_all: bool) -> Value {
     let Some(id) = id.filter(|i| *i > 0) else { return Value::Null };
-    q1(db, "SELECT u.id, u.full_name, u.title, u.phone, u.email, u.avatar_color, p.name AS position_name FROM users u LEFT JOIN positions p ON p.id = u.position_id WHERE u.id = ? AND u.deleted_at IS NULL", &[P::I(id)])
+    q1(db, "SELECT u.id, u.full_name, u.title, u.phone, u.email, u.avatar_color, u.hide_phone, u.hide_email, p.name AS position_name FROM users u LEFT JOIN positions p ON p.id = u.position_id WHERE u.id = ? AND u.deleted_at IS NULL", &[P::I(id)])
         .await
         .ok()
         .flatten()
-        .unwrap_or(Value::Null)
+        .map_or(Value::Null, |r| person_card(&r, viewer_id, see_all))
 }
 
 async fn profile(db: &SqlitePool, user: &User) -> DbR<Value> {
@@ -284,9 +314,10 @@ async fn profile(db: &SqlitePool, user: &User) -> DbR<Value> {
     };
     let roles: Vec<String> = qa(db, "SELECT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? ORDER BY r.name", &[P::I(user.id)]).await?.iter().map(|r| s_of(r, "name")).collect();
     let hrm = table_exists(db, "hrm_profiles").await || table_exists(db, "hrm_contracts").await;
-    let m = person(db, manager_id).await;
-    let dept_head = if head > 0 && Some(head) != manager_id && head != user.id { person(db, Some(head)).await } else { Value::Null };
-    let leader_p = if leader > 0 && leader != user.id && Some(leader) != manager_id && leader != head { person(db, Some(leader)).await } else { Value::Null };
+    let see_all = sees_hidden_contacts(db, user).await;
+    let m = person(db, manager_id, user.id, see_all).await;
+    let dept_head = if head > 0 && Some(head) != manager_id && head != user.id { person(db, Some(head), user.id, see_all).await } else { Value::Null };
+    let leader_p = if leader > 0 && leader != user.id && Some(leader) != manager_id && leader != head { person(db, Some(leader), user.id, see_all).await } else { Value::Null };
     if let Some(o) = u.as_object_mut() {
         o.remove("dept_head_id");
         o.remove("dept_leader_id");
@@ -1090,3 +1121,48 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
 
 #[allow(dead_code)]
 fn _keep(_: State<crate::AppState>) {}
+
+#[cfg(test)]
+mod person_card_tests {
+    use super::*;
+
+    fn row(hide_phone: i64, hide_email: i64) -> Value {
+        json!({ "id": 2, "full_name": "Trưởng phòng", "title": "Trưởng phòng", "phone": "0900000002", "email": "tp@example.test", "avatar_color": "#123456",
+                "hide_phone": hide_phone, "hide_email": hide_email, "position_name": "Trưởng phòng" })
+    }
+
+    #[test]
+    fn the_nguoi_che_dien_thoai_thu_khi_co_an_bat() {
+        let c = person_card(&row(1, 1), 3, false);
+        assert_eq!(c["phone"], Value::Null);
+        assert_eq!(c["email"], Value::Null);
+        assert_eq!(c["phone_hidden"], json!(true));
+        assert_eq!(c["email_hidden"], json!(true));
+        assert_eq!(c["full_name"], json!("Trưởng phòng"));
+        // Không trả cờ thô.
+        assert!(c.get("hide_phone").is_none() && c.get("hide_email").is_none());
+        assert!(!c.to_string().contains("0900000002") && !c.to_string().contains("tp@example.test"));
+    }
+
+    #[test]
+    fn the_nguoi_giu_nguyen_khi_khong_an_hoac_duoc_xem_tat_ca() {
+        // Cờ tắt: đủ giá trị, không có khóa *_hidden.
+        let c = person_card(&row(0, 0), 3, false);
+        assert_eq!(c["phone"], json!("0900000002"));
+        assert_eq!(c["email"], json!("tp@example.test"));
+        assert!(c.get("phone_hidden").is_none() && c.get("email_hidden").is_none());
+        assert_eq!(c.as_object().map(|o| o.len()), Some(7));
+        // Người có `admin.users.view` (see_all) hoặc chính mình: thấy dù cờ bật.
+        for (viewer, see_all) in [(3, true), (2, false)] {
+            let c = person_card(&row(1, 1), viewer, see_all);
+            assert_eq!(c["phone"], json!("0900000002"));
+            assert_eq!(c["email"], json!("tp@example.test"));
+            assert!(c.get("phone_hidden").is_none());
+        }
+        // Chỉ ẩn một trong hai.
+        let c = person_card(&row(1, 0), 3, false);
+        assert_eq!(c["phone"], Value::Null);
+        assert_eq!(c["email"], json!("tp@example.test"));
+        assert!(c.get("email_hidden").is_none());
+    }
+}

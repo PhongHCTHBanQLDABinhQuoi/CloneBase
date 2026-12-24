@@ -183,30 +183,48 @@ CREATE TABLE IF NOT EXISTS ipm_period_notes (
     ctx.ipmService = svc.publicService;
     const { db, entities, scheduler, notify, rbac } = ctx;
 
+    // ---- Thực thể per-object (tệp đính kèm /api/files, bình luận /api/comments do Node phục vụ).
+    // LUẬT PHẢI KHỚP bản Rust (platform-web/src/ipm.rs, `impl EntityAccess for Entity`) — sửa một bên phải sửa bên kia:
+    //   ipm_project : xem + bình luận = quyền ipm.* cấp TRỰC TIẾP;        đính kèm = ipm.manage cấp trực tiếp
+    //   ipm_legal   : xem = quyền ipm.* cấp trực tiếp; không bình luận;   đính kèm = ipm.manage cấp trực tiếp
+    //   ipm_contract, ipm_package (bản scan hợp đồng, phụ lục, hồ sơ thầu — chứa giá trị thương mại):
+    //                 xem + đính kèm = canValues (ipm.manage hoặc ipm.finance cấp trực tiếp); không bình luận
+    // Mọi luật đều đòi bản ghi còn tồn tại; quản trị hệ thống ('*') KHÔNG vượt; người chỉ có ipm.view KHÔNG xem được
+    // tệp hợp đồng, gói thầu (JSON đã che số tiền thì bản scan cũng phải che).
+    const legalExists = (id) => !!db.get('SELECT 1 FROM ipm_legal_items WHERE id = ? AND deleted_at IS NULL', id);
+    const getPackage = (id) => db.get('SELECT id, name, project_id FROM ipm_packages WHERE id = ? AND deleted_at IS NULL', id);
     entities.register('ipm_project', {
-      canView: (user, id) => svc.canView(user) && !!svc.getProject(id),
-      canComment: (user, id) => svc.canView(user) && !!svc.getProject(id),
-      canAttach: (user, id) => svc.canManage(user) && !!svc.getProject(id),
-      canDeleteFile: (user, id, f) => svc.canManage(user) || (f && f.uploaded_by === user.id),
+      canView: (user, id) => svc.canViewExact(user) && !!svc.getProject(id),
+      canComment: (user, id) => svc.canViewExact(user) && !!svc.getProject(id),
+      canAttach: (user, id) => svc.canManageExact(user) && !!svc.getProject(id),
+      canDeleteFile: (user, id, f) => svc.canManageExact(user) || (f && f.uploaded_by === user.id),
       title: (id) => { const p = svc.getProject(id); return p ? `Dự án ${p.code}: ${p.name}` : `Dự án #${id}`; },
       link: (id) => `/ipm/projects/${id}`,
       watchers: (id) => { const p = svc.getProject(id); return p && p.officer_id ? [p.officer_id] : []; },
     });
     entities.register('ipm_legal', {
-      canView: (user, id) => svc.canView(user) && !!db.get('SELECT 1 FROM ipm_legal_items WHERE id = ? AND deleted_at IS NULL', id),
+      canView: (user, id) => svc.canViewExact(user) && legalExists(id),
       canComment: () => false,
-      canAttach: (user, id) => svc.canManage(user) && !!db.get('SELECT 1 FROM ipm_legal_items WHERE id = ? AND deleted_at IS NULL', id),
-      canDeleteFile: (user) => svc.canManage(user),
+      canAttach: (user, id) => svc.canManageExact(user) && legalExists(id),
+      canDeleteFile: (user) => svc.canManageExact(user),
       title: (id) => { const l = db.get('SELECT name FROM ipm_legal_items WHERE id = ?', id); return l ? `Hồ sơ pháp lý: ${l.name}` : `Hồ sơ pháp lý #${id}`; },
       link: (id) => { const l = db.get('SELECT project_id FROM ipm_legal_items WHERE id = ?', id); return l ? `/ipm/projects/${l.project_id}?tab=legal` : '/ipm'; },
     });
     entities.register('ipm_contract', {
-      canView: (user, id) => svc.canView(user) && !!svc.getContract(id),
+      canView: (user, id) => svc.canValues(user) && !!svc.getContract(id),
       canComment: () => false,
-      canAttach: (user, id) => svc.canProcure(user) && !!svc.getContract(id),
-      canDeleteFile: (user) => svc.canProcure(user),
+      canAttach: (user, id) => svc.canValues(user) && !!svc.getContract(id),
+      canDeleteFile: (user) => svc.canValues(user),
       title: (id) => { const c = svc.getContract(id); return c ? `Hợp đồng số ${c.number}` : `Hợp đồng #${id}`; },
       link: (id) => `/ipm/contracts/${id}`,
+    });
+    entities.register('ipm_package', {
+      canView: (user, id) => svc.canValues(user) && !!getPackage(id),
+      canComment: () => false,
+      canAttach: (user, id) => svc.canValues(user) && !!getPackage(id),
+      canDeleteFile: (user) => svc.canValues(user),
+      title: (id) => { const g = getPackage(id); return g ? `Gói thầu: ${g.name}` : `Gói thầu #${id}`; },
+      link: (id) => { const g = getPackage(id); return g ? `/ipm/projects/${g.project_id}?tab=packages` : '/ipm/packages'; },
     });
 
     // ---- Nhắc bảo lãnh sắp hết hạn (mỗi mốc nhắc một lần) và mốc tiến độ sắp đến hạn
@@ -228,7 +246,10 @@ CREATE TABLE IF NOT EXISTS ipm_period_notes (
           if (stage === undefined) continue;
           if (g.reminded_stage !== null && g.reminded_stage !== undefined && g.reminded_stage <= stage) continue;
           if (!db.run('UPDATE ipm_guarantees SET reminded_stage = ? WHERE id = ? AND (reminded_stage IS NULL OR reminded_stage > ?)', stage, g.id, stage).changes) continue;
-          notify.send([...financeUsers, g.officer_id].filter(Boolean), {
+          // Bảo lãnh là dữ liệu chỉ dành cho người có ipm.finance (API /ipm/guarantees, chi tiết hợp đồng): thông báo nêu loại bảo
+          // lãnh, số hợp đồng, ngày hết hiệu lực nên CHỈ gửi người được cấp đúng ipm.finance. Cán bộ phụ trách dự án chỉ nhận khi
+          // chính họ có ipm.finance (khi đó đã nằm trong financeUsers) — khớp run_reminders của bản Rust.
+          notify.send(financeUsers, {
             type: 'ipm.guarantee',
             title: left < 0
               ? `${C.GUARANTEE_KINDS[g.kind]} hợp đồng số ${g.contract_number} (dự án ${g.project_code}) đã hết hiệu lực ngày ${vnDate(g.expiry_date)}`

@@ -142,8 +142,16 @@ CREATE INDEX IF NOT EXISTS idx_ct_hist ON ct_history(entity, entity_id);
     const { db, entities, scheduler } = ctx;
     const svc = makeService(ctx);
     ctx.citizenService = svc;
+    // canViewFile (hợp đồng của server/core/files.js): mở/tải TỆP của đơn, lượt tiếp cần xem được bản ghi VÀ được xem
+    // danh tính — bản quét đơn tố cáo, biên bản tiếp có họ tên, chữ ký nên người bị che danh tính không được mở.
+    const petitionFileOk = (user, id) => { const p = svc.getPetition(id); return !!p && svc.canViewPetition(user, p) && svc.identityVisible(user, p); };
+    const receptionFileOk = (user, id) => {
+      const x = svc.getReception(id);
+      return !!x && svc.canViewReception(user, x) && svc.identityVisible(user, svc.receptionVisRec(user, x));
+    };
     entities.register('citizen_petition', {
       canView: (user, id) => svc.canViewPetition(user, svc.getPetition(id)),
+      canViewFile: petitionFileOk,
       canComment: () => false,
       canAttach: () => false, // tệp tải qua /api/citizen/... (không ghi tên tệp vào nhật ký hệ thống)
       canDeleteFile: () => false,
@@ -153,6 +161,7 @@ CREATE INDEX IF NOT EXISTS idx_ct_hist ON ct_history(entity, entity_id);
     });
     entities.register('citizen_reception', {
       canView: (user, id) => svc.canViewReception(user, svc.getReception(id)),
+      canViewFile: receptionFileOk,
       canComment: () => false, canAttach: () => false, canDeleteFile: () => false,
       title: (id) => { const x = svc.getReception(id); return x ? `Lượt tiếp ${x.code}` : `Lượt tiếp #${id}`; },
       link: (id) => `/citizen/receptions/${id}`,

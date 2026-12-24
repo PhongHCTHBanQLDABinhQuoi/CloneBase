@@ -435,10 +435,13 @@ async function receptionsPrintPage(el, ctx) {
 }
 
 /** Danh sách tệp + tải lên qua API riêng của module (không ghi tên tệp vào nhật ký hệ thống). */
-function mountFiles(host, { kind, id, files, canUpload, onChange }) {
-  host.innerHTML = String(html`<div class="row between mb"><div class="bold">${icon('paperclip', 'sm')} Tệp đính kèm (${files.length})</div>
+function mountFiles(host, { kind, id, files, hidden = 0, canUpload, onChange }) {
+  // hidden > 0: bản ghi được giữ bí mật và người xem không được xem danh tính — máy chủ chỉ cho biết SỐ tệp.
+  const nHidden = Number(hidden) || 0;
+  host.innerHTML = String(html`<div class="row between mb"><div class="bold">${icon('paperclip', 'sm')} Tệp đính kèm (${files.length + nHidden})</div>
     ${canUpload ? html`<label class="btn sm">${icon('upload', 'sm')} Tải lên<input type="file" multiple hidden data-up></label>` : ''}</div>
-    <div class="files-list">${files.length ? files.map((f) => html`<div class="file-row">${icon('paperclip', 'sm')}<a class="name" href="/api/files/${f.id}">${f.original_name}</a>
+    ${nHidden ? html`<div class="ct-secret small mb">Có ${nHidden} tệp — chỉ người được xem danh tính mới mở được.</div>` : ''}
+    <div class="files-list">${files.length || nHidden ? files.map((f) => html`<div class="file-row">${icon('paperclip', 'sm')}<a class="name" href="/api/files/${f.id}">${f.original_name}</a>
       <span class="muted small nowrap">${fmtDateTime(f.created_at)}${f.uploaded_by_name ? `, ${f.uploaded_by_name}` : ''}</span>
       ${f.can_delete ? html`<button class="btn xs ghost" data-delf="${f.id}" title="Xóa tệp" aria-label="Xóa tệp">${icon('trash', 'sm')}</button>` : ''}</div>`) : html`<div class="muted small">Chưa có tệp (đơn bản quét, biên bản làm việc, văn bản đã phát hành…)</div>`}</div>`);
   const up = $('[data-up]', host);
@@ -491,7 +494,7 @@ async function receptionDetailPage(el, ctx) {
       <div class="card mt"><div class="card-head"><h3>Lịch sử</h3></div><div class="card-body">${historyTimeline(x.history)}</div></div>
     </div></div>`);
   bindShell(el, ctx, m);
-  mountFiles($('[data-files]', el), { kind: 'receptions', id: x.id, files: x.files, canUpload: x.can_edit, onChange: () => reload(ctx) });
+  mountFiles($('[data-files]', el), { kind: 'receptions', id: x.id, files: x.files, hidden: x.files_hidden, canUpload: x.can_edit, onChange: () => reload(ctx) });
   on(el, 'click', '[data-act=edit]', async () => { if (await receptionForm(m, x)) reload(ctx); });
   on(el, 'click', '[data-act=delete]', async () => {
     const reason = await promptDialog({ title: `Xóa lượt tiếp ${x.code}`, label: 'Lý do xóa', required: true, multiline: true, okText: 'Xóa' });
@@ -954,7 +957,7 @@ async function petitionDetailPage(el, ctx) {
       </div></div></div>` : ''}
     </div></div>`);
   bindShell(el, ctx, m);
-  mountFiles($('[data-files]', el), { kind: 'petitions', id: p.id, files: p.files, canUpload: c.work || c.receive, onChange: () => reload(ctx) });
+  mountFiles($('[data-files]', el), { kind: 'petitions', id: p.id, files: p.files, hidden: p.files_hidden, canUpload: c.work || c.receive, onChange: () => reload(ctx) });
   on(el, 'click', '[data-run]', (e, t2) => runAction(m, p, t2.dataset.run, ctx));
   on(el, 'click', '[data-act=edit]', async () => { if (await petitionForm(m, p)) reload(ctx); });
   on(el, 'click', '[data-act=assign]', async () => { if (await assignDialog(m, p)) reload(ctx); });

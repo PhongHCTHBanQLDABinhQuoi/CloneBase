@@ -35,7 +35,7 @@
           <div class="sec-kicker">Chủ sử dụng đất ({{ (detail.owners || []).length }})</div>
           <div v-if="detail.owners_pii_hidden" class="dr-guard" role="note">
             <AppIcon name="shield" :size="15" />
-            <span>Họ tên, số giấy tờ, điện thoại và địa chỉ của chủ sử dụng chỉ hiển thị với cán bộ bồi thường phụ trách hồ sơ (trong phạm vi Tổ).</span>
+            <span>Họ tên, số giấy tờ, điện thoại, địa chỉ của chủ sử dụng và các ô ghi chú của hồ sơ chỉ hiển thị với cán bộ bồi thường phụ trách hồ sơ (trong phạm vi Tổ).</span>
           </div>
           <div v-if="(detail.owners || []).length" class="own-list">
             <div v-for="o in detail.owners" :key="o.id" class="own-item">
@@ -128,6 +128,10 @@
             </div>
           </div>
 
+          <div v-if="notesHidden" class="dr-guard" role="note">
+            <AppIcon name="shield" :size="15" />
+            <span>Ghi chú của từng bước ẩn theo quyền; ngày hoàn thành vẫn hiển thị.</span>
+          </div>
           <ol class="step-list">
             <li v-for="s in detail.steps || []" :key="s.code" :class="['step-row', { done: !!s.done_date }]">
               <span class="step-dot" aria-hidden="true"><AppIcon v-if="s.done_date" name="check" :size="12" /></span>
@@ -229,13 +233,20 @@
 
         <!-- TÁI ĐỊNH CƯ, BÀN GIAO, CƯỠNG CHẾ -->
         <template v-else>
+          <div v-if="notesHidden" class="dr-guard" role="note">
+            <AppIcon name="shield" :size="15" />
+            <span>Nguyện vọng tái định cư và các ô ghi chú (tái định cư, bàn giao, cưỡng chế) ẩn theo quyền.</span>
+          </div>
           <div class="sec-head">
             <div class="sec-kicker">Tái định cư</div>
             <BaseButton v-if="perms.edit" variant="secondary" size="sm" @click="openTdc"><AppIcon name="pen" :size="14" /><span>Cập nhật</span></BaseButton>
           </div>
           <div class="kv-list">
             <div class="kv"><span class="kv-k">Hình thức</span><span class="kv-v">{{ detail.tdc_form_name || '—' }}</span></div>
-            <div class="kv"><span class="kv-k">Nguyện vọng</span><span class="kv-v">{{ wishesText || '—' }}</span></div>
+            <div class="kv">
+              <span class="kv-k">Nguyện vọng</span>
+              <span class="kv-v"><span v-if="notesHidden" class="faint">Ẩn theo quyền</span><template v-else>{{ wishesText || '—' }}</template></span>
+            </div>
             <div class="kv"><span class="kv-k">Trạng thái</span><span class="kv-v">{{ detail.tdc_status_name || '—' }}</span></div>
             <div class="kv"><span class="kv-k">QĐ bố trí</span><span class="kv-v">{{ decisionText(detail.tdc_decision_no, detail.tdc_decision_date) || '—' }}</span></div>
             <div class="kv"><span class="kv-k">Ngày bàn giao tái định cư</span><span class="kv-v tabular">{{ fmtDate(detail.tdc_handover_date) || '—' }}</span></div>
@@ -379,6 +390,10 @@ const assetsText = computed(() => {
   const cat = (props.meta && props.meta.catalogs && props.meta.catalogs.asset_types) || [];
   return (d.assets || []).map((a) => (cat.find((x) => x.code === a) || {}).name || a).join(', ');
 });
+// Máy chủ trả `null` cho mọi ô ghi chú tự do (ghi chú hồ sơ, mô tả tài sản, nội dung vướng mắc, ghi chú từng bước,
+// nguyện vọng + ghi chú tái định cư, ghi chú bàn giao, cưỡng chế) khi người xem không được xem thông tin người dân
+// của hồ sơ — cùng điều kiện với `owners_pii_hidden`. Các dòng đó tự ẩn (v-if); ở đây chỉ để báo "ẩn theo quyền".
+const notesHidden = computed(() => !!(detail.value && detail.value.owners_pii_hidden));
 const wishesText = computed(() => {
   const d = detail.value || {};
   return [d.tdc_wish1, d.tdc_wish2, d.tdc_wish3].filter(Boolean).map((w, i) => `${i + 1}) ${w}`).join('; ');

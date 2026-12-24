@@ -499,7 +499,9 @@ async function infoTab(box, { m, p }) {
         ${row('QĐ phê duyệt hiện hành', cur ? `${cur.number}, ngày ${fmtDate(cur.date)}${p.adjust_count ? ` (đã điều chỉnh ${p.adjust_count} lần)` : ''}` : '')}
         ${row('Nguồn vốn', p.sources_text)}${row('Thời gian thực hiện', vnRange(p.start_year, p.end_year))}
         ${row('Phòng phụ trách', p.department_name)}${row('Cán bộ phụ trách', p.officer_name)}
-        ${row('Dự án bên Công việc', p.task_project ? html`<a href="#/tasks/projects/${p.task_project.id}">${p.task_project.name}</a>` : '')}
+        ${row('Dự án bên Công việc', !p.task_project ? '' : p.task_project.name
+    ? html`<a href="#/tasks/projects/${p.task_project.id}">${p.task_project.name}</a>`
+    : html`<span class="muted">Đã liên kết (bạn không có quyền xem dự án này bên Công việc)</span>`)}
         ${row('Ghi chú', p.description ? html`<span class="pre">${p.description}</span>` : '')}
       </div></div></div>
       ${p.values_hidden ? '' : html`<div class="card"><div class="card-head">${icon('pie-chart')}<h3>Tổng mức đầu tư và cơ cấu</h3></div><div class="card-body">
@@ -880,9 +882,11 @@ async function contractPage(el, ctx) {
     </div></div></div>
     <div class="card"><div class="card-head">${icon('award')}<h3>Đánh giá nhà thầu</h3>${pm.procure && c.contractor_id ? html`<div class="actions"><button class="btn sm" data-act="review">${icon('plus', 'sm')} Đánh giá</button></div>` : ''}</div>
       <div class="card-body">${c.reviews.length ? c.reviews.map((v) => html`<div class="mb">${badge(v.rating_name, RATING_COLOR[v.rating])} <span class="small muted">${fmtDate(v.review_date)}, ${v.reviewer_name || ''}${isNum(v.score) ? `, ${fmtNum(v.score, 1)} điểm` : ''}</span><div class="small pre">${v.content || ''}</div></div>`) : html`<div class="muted small">Chưa có đánh giá</div>`}</div></div>
-    <div class="card"><div class="card-body" data-files></div></div>
+    ${pm.values ? html`<div class="card"><div class="card-body" data-files></div></div>` : ''}
   </div></div>`);
-  mountAttachments($('[data-files]', el), { entity: 'ipm_contract', entityId: c.id, canUpload: pm.procure, title: 'Tệp hợp đồng' });
+  // Tệp hợp đồng (bản scan hợp đồng, phụ lục) chứa giá trị thương mại: máy chủ chỉ cho người có quyền giá trị (perms.values)
+  // xem và tải lên — người chỉ có ipm.view không thấy khối này.
+  if (pm.values) mountAttachments($('[data-files]', el), { entity: 'ipm_contract', entityId: c.id, canUpload: pm.values, title: 'Tệp hợp đồng' });
   on(el, 'click', '[data-act=edit]', async () => { if (await contractForm(m, c)) reload(); });
   on(el, 'click', '[data-act=delete]', async () => {
     if (!(await confirmDel(`hợp đồng số ${c.number}`))) return;

@@ -1,7 +1,7 @@
 //! Tải tệp đính kèm lên đơn/lượt tiếp — `POST /api/citizen/{kind}/{xid}/files` (multipart/form-data).
 //! Khớp `server/modules/citizen/routes.js` (`r.post('/:kind/:xid/files', …)`) + `server/core/files.js` (`register`).
 //! axum CHƯA bật feature `multipart` (không sửa Cargo.toml) → tự phân tích body `multipart/form-data`.
-//! Tệp không qua nhật ký lõi; chỉ ghi lịch sử nội bộ + nhật ký hệ thống (số vào sổ, KHÔNG tên tệp vào audit chi tiết công dân).
+//! Tệp không qua nhật ký lõi; chỉ ghi lịch sử nội bộ + nhật ký hệ thống (số vào sổ + SỐ tệp, KHÔNG ghi tên tệp ở cả hai nơi).
 
 use super::*;
 use axum::body::Bytes;
@@ -181,7 +181,6 @@ async fn do_upload(db: &SqlitePool, u: &User, kind: &str, id: i64, h: &HeaderMap
         return Err(fail(StatusCode::INTERNAL_SERVER_ERROR, "Không ghi được tệp lên máy chủ"));
     }
     let mut out = vec![];
-    let mut names = vec![];
     for part in &parts {
         let ext = ext_of(&part.filename);
         if !ext.is_empty() && BLOCKED_EXT.contains(&ext.trim_start_matches('.')) {
@@ -199,11 +198,11 @@ async fn do_upload(db: &SqlitePool, u: &User, kind: &str, id: i64, h: &HeaderMap
         hasher.update(&part.data);
         let sha = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>();
         out.push(register(db, u.id, part, &rel, &sha, ent, id).await?);
-        names.push(cut(&part.filename, 255));
     }
     if !out.is_empty() {
         let he = if ent == "citizen_petition" { "petition" } else { "reception" };
-        hist(db, he, id, Some(u.id), "file", &format!("đính kèm {} tệp: {}", out.len(), names.join(", "))).await;
+        // Lịch sử chỉ ghi SỐ tệp: tên tệp (thường là "đơn tố cáo – họ tên…") không được lọt cho người xem lịch sử.
+        hist(db, he, id, Some(u.id), "file", &format!("đính kèm {} tệp", out.len())).await;
         audit(db, u.id, "citizen.file.upload", ent, Some(id), &format!("{code}: đính kèm {} tệp", out.len())).await;
     }
     Ok(Value::Array(out))

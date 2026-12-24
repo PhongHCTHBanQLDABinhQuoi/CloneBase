@@ -23,6 +23,8 @@ const GOAL_STATUS = { active: 'Đang thực hiện', done: 'Đã hoàn thành', 
 const PROGRESS_MODE = { auto: 'Theo KR và mục tiêu con', kr: 'Chỉ theo KR', children: 'Chỉ theo mục tiêu con' };
 const PERIOD_KIND = { year: 'Năm', quarter: 'Quý', month: 'Tháng' };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+/** Tiêu đề thay thế của mục tiêu con mà người xem không có quyền xem (mục rút gọn trong chi tiết mục tiêu cha). */
+const HIDDEN_CHILD_TITLE = 'Mục tiêu (không có quyền xem)';
 
 const pad = (n) => String(n).padStart(2, '0');
 const lastDay = (y, m) => new Date(y, m, 0).getDate(); // m: 1-12
@@ -162,11 +164,18 @@ function makeService(ctx) {
     }
     return out;
   }
-  /** Kiểm tra mục tiêu cha hợp lệ: tồn tại, cấp cha không thấp hơn cấp con, không tạo vòng. */
-  function checkParent(level, parentId, selfId) {
+  /**
+   * Kiểm tra mục tiêu cha hợp lệ: tồn tại, người gọi được xem, cấp cha không thấp hơn cấp con, không tạo vòng.
+   *
+   * `user` = người gọi khi `parentId` do người gọi CHỌN (tạo, đổi cha, nhập Excel): mục tiêu cha mà người gọi không
+   * được xem bị từ chối đúng như "không tồn tại" (cùng mã 404, cùng lời) — không cho căn chỉnh vào mục tiêu của
+   * người khác mà mình không thấy, và không thành máy dò tồn tại/đã hủy.
+   * `user` = null chỉ dùng khi kiểm lại mục tiêu cha ĐANG CÓ (giữ nguyên parent_id, đổi cấp).
+   */
+  function checkParent(user, level, parentId, selfId) {
     if (!parentId) return null;
     const p = getGoal(parentId);
-    if (!p) throw notFound('Không tìm thấy mục tiêu cha');
+    if (!p || (user && !canView(user, p))) throw notFound('Không tìm thấy mục tiêu cha');
     if (selfId && (p.id === selfId || descendantIds(selfId).has(p.id))) throw badRequest('Không thể căn chỉnh vào chính mục tiêu này hoặc mục tiêu con của nó');
     if (LEVEL_RANK[p.level] > LEVEL_RANK[level]) throw badRequest(`Mục tiêu ${LEVEL[level].toLowerCase()} không thể căn chỉnh vào mục tiêu ${LEVEL[p.level].toLowerCase()}`);
     if (p.status === 'cancelled') throw badRequest('Mục tiêu cha đã bị hủy');
@@ -292,5 +301,5 @@ function makeService(ctx) {
 }
 
 module.exports = {
-  makeService, periodRange, PERM, VISIBILITY, LEVEL, LEVEL_RANK, KIND, CONFIDENCE, FREQ, FREQ_DAYS, GOAL_STATUS, PROGRESS_MODE, PERIOD_KIND, ROMAN,
+  makeService, periodRange, HIDDEN_CHILD_TITLE, PERM, VISIBILITY, LEVEL, LEVEL_RANK, KIND, CONFIDENCE, FREQ, FREQ_DAYS, GOAL_STATUS, PROGRESS_MODE, PERIOD_KIND, ROMAN,
 };

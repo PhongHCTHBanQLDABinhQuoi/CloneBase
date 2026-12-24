@@ -45,14 +45,30 @@ function seniority(ctx, user) {
   return { since, years, months: rest, total_months: months, text, basis };
 }
 
+/** Thẻ người theo danh sách trường; cờ ẩn bật thì giá trị null kèm phone_hidden / email_hidden (trừ chính mình hoặc người xem tất cả). */
+function personCard(r, viewerId, seeAll) {
+  const open = seeAll || r.id === viewerId;
+  const o = { id: r.id, full_name: r.full_name, title: r.title, phone: r.phone, email: r.email, avatar_color: r.avatar_color, position_name: r.position_name };
+  if (r.hide_phone && !open) { o.phone = null; o.phone_hidden = true; }
+  if (r.hide_email && !open) { o.email = null; o.email_hidden = true; }
+  return o;
+}
+
 function profile(ctx, user) {
   const { db, rbac } = ctx;
   const u = db.get(`SELECT u.id, u.username, u.full_name, u.email, u.phone, u.employee_code, u.gender, u.birth_date, u.joined_at, u.title,
                       u.department_id, u.job_group, u.avatar_color, u.manager_id, d.name AS department_name, d.kind AS department_kind, d.parent_id AS department_parent_id,
                       p.name AS position_name
                     FROM users u LEFT JOIN departments d ON d.id = u.department_id LEFT JOIN positions p ON p.id = u.position_id WHERE u.id = ?`, user.id);
-  const person = (id) => (id ? db.get(`SELECT u.id, u.full_name, u.title, u.phone, u.email, u.avatar_color, p.name AS position_name
-                                       FROM users u LEFT JOIN positions p ON p.id = u.position_id WHERE u.id = ? AND u.deleted_at IS NULL`, id) || null : null);
+  // Thẻ người (quản lý trực tiếp / phụ trách phòng / lãnh đạo): dựng theo DANH SÁCH TRƯỜNG, không trả cờ thô.
+  // Điện thoại, thư điện tử tôn trọng lựa chọn ẩn của từng người — cùng quy tắc với danh bạ /api/directory/users.
+  const seeAll = rbac.can(user, 'admin.users.view') && !user.is_guest;
+  const person = (id) => {
+    if (!id) return null;
+    const r = db.get(`SELECT u.id, u.full_name, u.title, u.phone, u.email, u.avatar_color, u.hide_phone, u.hide_email, p.name AS position_name
+                      FROM users u LEFT JOIN positions p ON p.id = u.position_id WHERE u.id = ? AND u.deleted_at IS NULL`, id);
+    return r ? personCard(r, user.id, seeAll) : null;
+  };
   const managerId = rbac.directManagerOf(user.id);
   const headId = rbac.deptHeadOf(user.id);
   const leaderId = rbac.deptLeaderOf(user.id);

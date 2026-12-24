@@ -613,8 +613,18 @@ async fn users_list(State(st): State<AppState>, AuthUser(u): AuthUser, Query(q):
         wh.join(" AND ")
     );
     let mut rows = all(&st.pg, &sql, &ps).await;
+    // Trạng thái bảo mật tài khoản (2 lớp, buộc đổi mật khẩu, khóa, lần đăng nhập cuối, ghi chú quản trị) chỉ dành cho
+    // người có quyền quản lý tài khoản; người chỉ có quyền xem nhận `null` (giữ khóa để hình dạng JSON không đổi).
+    let full = u.can(USERS_MANAGE);
     for r in rows.iter_mut() {
         let Some(o) = r.as_object_mut() else { continue };
+        if !full {
+            for k in ["twofa", "must_change_password", "locked_until", "last_login_at", "note"] {
+                if let Some(v) = o.get_mut(k) {
+                    *v = Value::Null;
+                }
+            }
+        }
         let roles: Vec<Value> = o.remove("role_codes").and_then(|v| v.as_str().map(String::from)).map(|s| s.split(',').map(|x| json!(x)).collect()).unwrap_or_default();
         o.insert("roles".into(), Value::Array(roles));
         let has_avatar = o.get("avatar_path").is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty()));

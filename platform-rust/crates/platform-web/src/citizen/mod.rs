@@ -271,6 +271,167 @@ pub(crate) fn cccd_visible(u: &User, rec: &Value) -> bool {
     identity_visible(u, rec) && can_receive(u)
 }
 pub(crate) const SECRET: &str = "(Được giữ bí mật)";
+
+// ───────────────────────────── chế độ "giữ bí mật": gỡ cờ, tệp, lịch sử, đơn trùng ─────────────────────────────
+pub(crate) const MSG_UNSECRET: &str = "Chỉ người được xem danh tính người tố cáo mới được bỏ chế độ giữ bí mật";
+pub(crate) const HIST_SECRET_ON: &str = "bật chế độ giữ bí mật";
+pub(crate) const HIST_SECRET_OFF: &str = "bỏ chế độ giữ bí mật";
+/// Kết quả so cờ "giữ bí mật" trước/sau khi lưu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FlagChange {
+    Same,
+    On,
+    Off,
+    /// Người sửa không được xem danh tính mà thao tác làm cờ về 0 → từ chối (403), KHÔNG lặng lẽ bỏ qua.
+    Denied,
+}
+/// Quyết định THUẦN: `cur` cờ đang lưu, `next` cờ sau khi lưu, `vis` người sửa có được xem danh tính bản ghi không.
+pub(crate) fn flag_change(cur: bool, next: bool, vis: bool) -> FlagChange {
+    match (cur, next) {
+        (true, false) if !vis => FlagChange::Denied,
+        (true, false) => FlagChange::Off,
+        (false, true) => FlagChange::On,
+        _ => FlagChange::Same,
+    }
+}
+/// Cờ sau khi lưu: lấy từ dữ liệu đã làm sạch nếu có khoá `confidential`, không thì giữ cờ cũ.
+pub(crate) fn next_flag(data: &Map<String, Value>, cur: bool) -> bool {
+    match data.get("confidential") {
+        Some(v) => truthy(&json!({ "c": v }), "c"),
+        None => cur,
+    }
+}
+/// Cắt khỏi MỘT dòng lịch sử phần chỉ người được xem danh tính mới được thấy:
+///  * `hide_files`: tên tệp trong dòng cũ ("đính kèm 2 tệp: a.pdf, b.pdf" → "đính kèm 2 tệp"; "xóa tệp a.pdf" → "xóa 1 tệp đính kèm");
+///  * `hide_dup`: đoạn ", gửi lần thứ N" ở dòng vào sổ (nối đơn này với đơn bí mật của cùng người).
+pub(crate) fn scrub_history_text(action: &str, text: &str, hide_files: bool, hide_dup: bool) -> String {
+    if hide_files && action == "file" {
+        if let Some(rest) = text.strip_prefix("đính kèm ") {
+            let n: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if !n.is_empty() && rest[n.len()..].starts_with(" tệp: ") {
+                return format!("đính kèm {n} tệp");
+            }
+        } else if text.starts_with("xóa tệp ") {
+            return "xóa 1 tệp đính kèm".to_string();
+        }
+    }
+    if hide_dup && action == "create" {
+        const MARK: &str = ", gửi lần thứ ";
+        let mut from = 0;
+        while let Some(i) = text[from..].find(MARK).map(|i| i + from) {
+            let after = i + MARK.len();
+            let n = text[after..].chars().take_while(|c| c.is_ascii_digit()).count();
+            if n > 0 {
+                return format!("{}{}", &text[..i], &text[after + n..]);
+            }
+            from = after;
+        }
+    }
+    text.to_string()
+}
+/// Lịch sử đã lọc theo quyền người xem (xem `scrub_history_text`).
+pub(crate) fn history_view(mut rows: Vec<Value>, hide_files: bool, hide_dup: bool) -> Vec<Value> {
+    if hide_files || hide_dup {
+        for h in &mut rows {
+            if let Some(t) = so(h, "text") {
+                h["text"] = json!(scrub_history_text(&s(h, "action"), &t, hide_files, hide_dup));
+            }
+        }
+    }
+    rows
+}
+/// Tệp đính kèm theo quyền: người không được xem danh tính nhận danh sách RỖNG + số tệp bị ẩn (tên tệp bản quét
+/// đơn thường chứa họ tên; nội dung tệp chính là đơn có chữ ký). `None` = không ẩn gì (không trả khoá `files_hidden`).
+pub(crate) fn files_view(files: Vec<Value>, vis: bool) -> (Vec<Value>, Option<usize>) {
+    if vis || files.is_empty() { (files, None) } else { (vec![], Some(files.len())) }
+}
+/// Kết quả dò trùng của một đơn BÍ MẬT mà người gọi không được xem danh tính: chỉ giữ khi trùng theo NỘI DUNG
+/// (lý do "Nội dung gần trùng" — không phụ thuộc người đứng đơn), bỏ mọi lý do/điểm về họ tên, CCCD, địa chỉ.
+/// `None` ⇒ loại khỏi kết quả (chỉ trùng theo người — nếu trả sẽ thành máy dò "ai đứng đơn tố cáo").
+pub(crate) fn dup_entry_hidden(reasons: &[String]) -> Option<(i64, Vec<String>)> {
+    reasons.iter().any(|r| r == DUP_CONTENT).then(|| (2, vec![DUP_CONTENT.to_string()]))
+}
+pub(crate) const DUP_CONTENT: &str = "Nội dung gần trùng";
+/// Số lần gửi HIỂN THỊ: `hide` (đơn này hoặc đơn nó trùng là bí mật với người xem) → 1; ngược lại trừ số đơn bí mật
+/// của cùng người vào sổ trước đó mà người xem không được biết (`hidden_prior`), tối thiểu 1.
+pub(crate) fn shown_times(stored: i64, hide: bool, hidden_prior: i64) -> i64 {
+    if hide {
+        1
+    } else if stored > 1 {
+        (stored - hidden_prior).max(1)
+    } else {
+        stored
+    }
+}
+/// Đếm (tương quan theo bí danh `p`, 1 tham số = id người xem) số đơn BÍ MẬT người xem không được xem danh tính,
+/// vào sổ TRƯỚC đơn `p` và có chung người đứng đơn (cùng CCCD hoặc cùng họ tên không dấu).
+pub(crate) const HIDDEN_PRIOR_SQL: &str = "(SELECT COUNT(*) FROM ct_petitions c WHERE c.deleted_at IS NULL AND COALESCE(c.confidential, 0) <> 0 AND COALESCE(c.created_by, 0) <> ? AND c.id < p.id \
+     AND EXISTS (SELECT 1 FROM ct_petitioners a JOIN ct_petitioners b ON b.petition_id = c.id WHERE a.petition_id = p.id \
+     AND ((a.id_norm IS NOT NULL AND b.id_norm = a.id_norm) OR (COALESCE(a.name_norm, '') <> '' AND b.name_norm = a.name_norm))))";
+/// Liên kết "đơn trùng" theo quyền người xem (mục che: `duplicate_of`, `duplicate`, `times_sent`, "gửi lần thứ N").
+pub(crate) struct DupView {
+    /// Không trả liên kết tới đơn trùng (một trong hai đơn của cặp là bí mật với người xem).
+    pub hide_link: bool,
+    /// Số lần gửi hiển thị.
+    pub times: i64,
+    /// Có giá trị nào bị che so với CSDL (⇒ không nhận lại `duplicate_of`/`times_sent` từ biểu mẫu, cắt lịch sử).
+    pub masked: bool,
+}
+pub(crate) async fn dup_view(db: &SqlitePool, u: &User, p: &Value) -> DupView {
+    let stored = io(p, "times_sent").unwrap_or(1);
+    let dup_of = io(p, "duplicate_of").filter(|d| *d != 0);
+    if can_secret(u) || (dup_of.is_none() && stored <= 1) {
+        return DupView { hide_link: false, times: stored, masked: false };
+    }
+    let mut hide = !identity_visible(u, p);
+    if !hide {
+        if let Some(d) = dup_of {
+            hide = get_petition(db, d).await.is_some_and(|x| !identity_visible(u, &x));
+        }
+    }
+    let prior = if !hide && stored > 1 {
+        crate::tables_svc::count(db, &format!("SELECT {HIDDEN_PRIOR_SQL} FROM ct_petitions p WHERE p.id = ?"), &[P::I(u.id), P::I(vi(p, "id"))]).await
+    } else {
+        0
+    };
+    let times = shown_times(stored, hide, prior);
+    DupView { hide_link: hide, times, masked: (hide && dup_of.is_some()) || times != stored }
+}
+/// Lượt tiếp gắn với đơn BÍ MẬT mà người xem không được xem danh tính của đơn đó (lượt tiếp ghi loại khác tố cáo
+/// nhưng đơn vào sổ từ đó là tố cáo / được chuyển thành bí mật sau).
+pub(crate) async fn reception_link_hidden(db: &SqlitePool, u: &User, x: &Value) -> bool {
+    if can_secret(u) {
+        return false;
+    }
+    match io(x, "petition_id") {
+        Some(pid) => get_petition(db, pid).await.is_some_and(|p| !identity_visible(u, &p)),
+        None => false,
+    }
+}
+/// Bản ghi dùng để XÉT QUYỀN xem danh tính của lượt tiếp: bản thân lượt tiếp, hoặc — khi đơn liên kết là bí mật với
+/// người xem — một bản coi như bí mật của người khác (mọi hàm `identity_visible`/`cccd_visible`/`mask_person` đều che).
+pub(crate) async fn reception_vis_rec(db: &SqlitePool, u: &User, x: &Value) -> Value {
+    let mut v = x.clone();
+    if reception_link_hidden(db, u, x).await {
+        v["confidential"] = json!(1);
+        v["created_by"] = Value::Null;
+    }
+    v
+}
+/// Đơn bí mật có gắn lượt tiếp ⇒ lượt tiếp cũng phải bí mật (ghi một dòng lịch sử riêng ở lượt tiếp khi cờ đổi).
+pub(crate) async fn sync_reception_secret(db: &SqlitePool, uid: i64, rid: Option<i64>, pid: i64) -> R<()> {
+    let Some(rid) = rid.filter(|r| *r != 0) else { return Ok(()) };
+    let n = run(
+        db,
+        "UPDATE ct_receptions SET confidential = 1, updated_at = ? WHERE id = ? AND petition_id = ? AND deleted_at IS NULL AND COALESCE(confidential, 0) = 0",
+        &[P::S(now()), P::I(rid), P::I(pid)],
+    )
+    .await?;
+    if n > 0 {
+        hist(db, "reception", rid, Some(uid), "confidential", &format!("{HIST_SECRET_ON} (đơn vào sổ từ lượt tiếp này được giữ bí mật)")).await;
+    }
+    Ok(())
+}
 pub(crate) fn mask_id(t: &str) -> String {
     let n = t.chars().count();
     if n == 0 {
@@ -297,6 +458,19 @@ pub(crate) fn mask_person(u: &User, rec: &Value, x: &Value) -> Value {
         o["id_number"] = if cccd_visible(u, rec) { json!(idn) } else { json!(mask_id(&idn)) };
     } else {
         o["id_number"] = Value::Null;
+    }
+    o
+}
+/// Bộ lọc gửi trong thân yêu cầu (`POST …/search`) → cùng dạng map với query string (mọi giá trị là chuỗi).
+pub(crate) fn body_filters(b: &Value) -> HashMap<String, String> {
+    let mut o = HashMap::new();
+    for (k, v) in b.as_object().into_iter().flatten() {
+        match v {
+            Value::String(t) => o.insert(k.clone(), t.clone()),
+            Value::Number(n) => o.insert(k.clone(), n.as_i64().map_or_else(|| n.to_string(), |i| i.to_string())),
+            Value::Bool(x) => o.insert(k.clone(), if *x { "1" } else { "0" }.to_string()),
+            _ => None,
+        };
     }
     o
 }
@@ -803,7 +977,11 @@ pub(crate) fn norm_lookup(t: &str) -> Option<String> {
 }
 
 /// Phát hiện đơn trùng / gửi nhiều lần (đơn của cùng người có nội dung tương tự; nội dung gần trùng).
-pub(crate) async fn find_duplicates(db: &SqlitePool, people: &[Value], summary: &str, category: Option<&str>, exclude: Option<i64>) -> Vec<Value> {
+///
+/// `viewer`: người GỌI kiểm tra trùng (`None` = hệ thống tự tính khi vào sổ, khớp đầy đủ). Với đơn BÍ MẬT mà người gọi
+/// không được xem danh tính, kết quả chỉ còn phần trùng theo nội dung (xem `dup_entry_hidden`) — nếu không, gửi một họ
+/// tên/CCCD bất kỳ là biết người đó có đứng đơn tố cáo hay không.
+pub(crate) async fn find_duplicates(db: &SqlitePool, people: &[Value], summary: &str, category: Option<&str>, exclude: Option<i64>, viewer: Option<&User>) -> Vec<Value> {
     let people: Vec<&Value> = people.iter().filter(|x| !s(x, "full_name").is_empty()).collect();
     let mut ids: Vec<String> = vec![];
     for x in &people {
@@ -882,6 +1060,11 @@ pub(crate) async fn find_duplicates(db: &SqlitePool, people: &[Value], summary: 
             continue;
         }
         let Some(p) = get_petition(db, pid).await else { continue };
+        if viewer.is_some_and(|v| !identity_visible(v, &p)) {
+            let Some((sc2, rs)) = dup_entry_hidden(&reasons) else { continue };
+            score = sc2;
+            reasons = rs;
+        }
         let sc = sim_of.get(&pid).copied().unwrap_or_else(|| sim(&s(&p, "summary")));
         if sc >= 0.4 && !reasons.iter().any(|r| r == "Nội dung gần trùng") {
             score += 1;
@@ -954,7 +1137,9 @@ pub(crate) async fn resolve_project(db: &SqlitePool, pref: Option<&str>, pname: 
         let (module, id) = (it.next().unwrap_or(""), it.next().and_then(|x| x.parse::<i64>().ok()).unwrap_or(0));
         let srcs = project_sources(db).await;
         let Some(sx) = srcs.iter().find(|x| x.module == module).filter(|_| id > 0) else { return Err(bad("Dự án liên quan không tồn tại")) };
-        let sql = format!("SELECT id, {} AS label{} FROM {} WHERE id = ?", sx.label, sx.code.as_ref().map_or(String::new(), |c| format!(", {c} AS code")), sx.table);
+        // Dự án đã xoá mềm không còn chọn được (và không lộ lại tên qua đường gắn dự án).
+        let alive = if sx.soft { " AND deleted_at IS NULL" } else { "" };
+        let sql = format!("SELECT id, {} AS label{} FROM {} WHERE id = ?{alive}", sx.label, sx.code.as_ref().map_or(String::new(), |c| format!(", {c} AS code")), sx.table);
         let Some(r) = one(db, &sql, &[P::I(id)]).await else { return Err(bad("Dự án liên quan không tồn tại")) };
         let l = s(&r, "label");
         return Ok((Some(format!("{module}:{}", vi(&r, "id"))), Some(match so(&r, "code") { Some(c) => format!("{c} – {l}"), None => l })));
@@ -1010,6 +1195,9 @@ impl EntityAccess for Entity {
             Kind::Template => can_manage(user) || can_see_all(user) || can_handle(user),
         }
     }
+    // TODO khi port /api/files: trait chưa có luật riêng cho TỆP. Node khai `canViewFile` (server/modules/citizen/index.js)
+    // = xem được bản ghi VÀ được xem danh tính; khi `EntityAccess` có phương thức tương ứng thì áp đúng luật đó ở đây
+    // (đơn: `identity_visible`; lượt tiếp: `identity_visible(reception_vis_rec(..))`). Hiện `/api/files/*` do Node phục vụ.
     // Tệp tải qua /api/citizen/... — không bình luận, không đính kèm qua lõi chung.
     async fn can_comment(&self, _user: &User, _id: i64) -> bool {
         false
@@ -1083,6 +1271,7 @@ pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
         .route("/api/citizen/schedules/{sid}", get(rest::nf).put(schedules::update).delete(schedules::remove))
         // sổ tiếp công dân (xuất CSV/xlsx, tệp: chuyển Node — Node tự kiểm quyền trên cùng phiên)
         .route("/api/citizen/receptions", get(receptions::list).post(receptions::create))
+        .route("/api/citizen/receptions/search", post(receptions::search))
         .route("/api/citizen/receptions/export", get(px))
         .route("/api/citizen/receptions/{rid}", get(receptions::detail).put(receptions::update).delete(receptions::remove))
         .route("/api/citizen/receptions/{rid}/petition", post(receptions::to_petition))
@@ -1090,6 +1279,7 @@ pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
         // sổ đơn thư
         .route("/api/citizen/petitions", get(petition::list).post(petition::create))
         .route("/api/citizen/petitions/export", get(px))
+        .route("/api/citizen/petitions/search", post(petition::search))
         .route("/api/citizen/petitions/check-duplicates", post(petition::check_duplicates))
         .route("/api/citizen/petitions/{id}", get(petition::detail).put(petition::update).delete(petition::remove))
         .route("/api/citizen/petitions/{id}/assign", post(petition::assign))
@@ -1193,6 +1383,77 @@ mod tests {
         restore_masked_ids(&mut fresh, &old);
         assert_eq!(fresh[0]["id_number"], "079000003333");
     }
+    #[test]
+    fn unsecret_needs_identity_access() {
+        // gỡ cờ khi KHÔNG được xem danh tính → từ chối; được xem → cho, ghi nhận chiều đổi
+        assert_eq!(flag_change(true, false, false), FlagChange::Denied);
+        assert_eq!(flag_change(true, false, true), FlagChange::Off);
+        assert_eq!(flag_change(false, true, false), FlagChange::On);
+        assert_eq!(flag_change(false, true, true), FlagChange::On);
+        // không đổi cờ thì ai sửa cũng được (kể cả người không thấy danh tính)
+        assert_eq!(flag_change(true, true, false), FlagChange::Same);
+        assert_eq!(flag_change(false, false, false), FlagChange::Same);
+        // cờ sau khi lưu: có khoá thì theo khoá, không có thì giữ cờ cũ (đổi category khỏi tố cáo mà không gửi cờ ⇒ vẫn 1)
+        let with = |v: Value| json!({ "confidential": v }).as_object().cloned().unwrap_or_default();
+        assert!(!next_flag(&with(json!(0)), true));
+        assert!(next_flag(&with(json!(1)), false));
+        assert!(next_flag(&Map::new(), true) && !next_flag(&Map::new(), false));
+        // người chỉ có quyền xử lý, không phải người vào sổ: không được xem danh tính đơn bí mật ⇒ gỡ cờ bị từ chối
+        let handler = user(6, &[VIEW, HANDLE], false);
+        let pet = json!({ "confidential": 1, "created_by": 7, "category": "kien_nghi" });
+        let cur = truthy(&pet, "confidential");
+        assert_eq!(flag_change(cur, next_flag(&with(json!(0)), cur), identity_visible(&handler, &pet)), FlagChange::Denied);
+        let secret = user(2, &[VIEW, HANDLE, SECRET_PERM], false);
+        assert_eq!(flag_change(cur, next_flag(&with(json!(0)), cur), identity_visible(&secret, &pet)), FlagChange::Off);
+    }
+
+    #[test]
+    fn history_scrub_cuts_file_names_and_resend_count() {
+        let f = "đính kèm 2 tệp: don-to-cao-NGUOI-A.pdf, cccd tệp: x.jpg";
+        assert_eq!(scrub_history_text("file", f, true, false), "đính kèm 2 tệp");
+        assert_eq!(scrub_history_text("file", "xóa tệp don-to-cao-NGUOI-A.pdf", true, false), "xóa 1 tệp đính kèm");
+        // dòng mới (chỉ có số tệp) và người được xem danh tính: giữ nguyên
+        assert_eq!(scrub_history_text("file", "đính kèm 2 tệp", true, true), "đính kèm 2 tệp");
+        assert_eq!(scrub_history_text("file", f, false, true), f);
+        // hành động khác có chữ giống vậy không bị cắt
+        assert_eq!(scrub_history_text("note", f, true, true), f);
+        let c = "vào sổ đơn thư (Trực tiếp), gửi lần thứ 12";
+        assert_eq!(scrub_history_text("create", c, false, true), "vào sổ đơn thư (Trực tiếp)");
+        assert_eq!(scrub_history_text("create", c, true, false), c);
+        assert_eq!(scrub_history_text("create", "vào sổ đơn thư (Trực tiếp)", true, true), "vào sổ đơn thư (Trực tiếp)");
+        let rows = history_view(vec![json!({ "id": 1, "action": "file", "text": f }), json!({ "id": 2, "action": "update", "text": null })], true, true);
+        assert_eq!(rows[0]["text"], "đính kèm 2 tệp");
+        assert!(rows[1]["text"].is_null());
+    }
+
+    #[test]
+    fn hidden_files_and_duplicate_results() {
+        let files = vec![json!({ "id": 33, "original_name": "don-to-cao.pdf" })];
+        let (shown, hidden) = files_view(files.clone(), false);
+        assert!(shown.is_empty() && hidden == Some(1));
+        let (shown, hidden) = files_view(files, true);
+        assert!(shown.len() == 1 && hidden.is_none());
+        // không có tệp thì không có khoá files_hidden, dù người xem bị che danh tính
+        assert_eq!(files_view(vec![], false), (vec![], None));
+
+        // đơn bí mật, người gọi không được xem danh tính: chỉ trùng theo người ⇒ loại khỏi kết quả
+        let person_only = vec!["Trùng họ tên người đứng đơn".to_string(), "Nội dung tương tự".to_string()];
+        assert!(dup_entry_hidden(&person_only).is_none());
+        assert!(dup_entry_hidden(&["Trùng số căn cước của người đứng đơn".to_string()]).is_none());
+        // trùng cả người lẫn nội dung ⇒ giữ, nhưng chỉ còn lý do nội dung và điểm của riêng nội dung
+        let both = vec!["Trùng số căn cước của người đứng đơn".to_string(), "Trùng họ tên và địa chỉ người đứng đơn".to_string(), DUP_CONTENT.to_string()];
+        let (score, reasons) = dup_entry_hidden(&both).unwrap_or_default();
+        assert_eq!((score, reasons.clone()), (2, vec![DUP_CONTENT.to_string()]));
+        assert!(!reasons.iter().any(|r| r.starts_with("Trùng")));
+
+        // số lần gửi hiển thị
+        assert_eq!(shown_times(3, true, 0), 1);
+        assert_eq!(shown_times(3, false, 1), 2);
+        assert_eq!(shown_times(2, false, 5), 1);
+        assert_eq!(shown_times(1, false, 3), 1);
+        assert_eq!(shown_times(4, false, 0), 4);
+    }
+
     #[test]
     fn deadline_math_and_norm() {
         let cal = Cal { holidays: ["2026-12-17".to_string()].into_iter().collect(), makeup: HashSet::new(), work_sat: false };

@@ -300,7 +300,10 @@ function routes(r, ctx, H) {
   r.get('/decisions/:rid', (req, res) => {
     const d = svc.getDecision(toInt(req.params.rid));
     if (!d || !canSee(req, d.user_id)) throw notFound('Không tìm thấy quyết định');
-    res.json({ ...present(d), user: svc.userRow(d.user_id), files: ctx.files.listFor('hrm_decision', d.id), can_manage: svc.canManage(req.user) });
+    // Chỉ trả tập trường tối thiểu của nhân sự (không điện thoại, thư, ngày sinh, tên đăng nhập, quản lý trực tiếp).
+    const u = svc.userRow(d.user_id);
+    const user = u ? { id: u.id, full_name: u.full_name, department_id: u.department_id, department_name: u.department_name, title: u.title } : undefined;
+    res.json({ ...present(d), user, files: ctx.files.listFor('hrm_decision', d.id), can_manage: svc.canManage(req.user) });
   });
 
   r.post('/decisions', ah(async (req, res) => {

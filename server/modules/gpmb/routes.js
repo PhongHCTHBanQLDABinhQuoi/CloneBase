@@ -146,11 +146,18 @@ function buildRoutes(r, ctx, svc) {
     else if (toInt(q.team)) { where.push('c.team_dept_id = ?'); params.push(toInt(q.team)); }
     if (C.CASE_STATUS[q.status]) { where.push('c.status = ?'); params.push(q.status); }
     if (q.officer === 'me') { where.push('c.officer_id = ?'); params.push(user.id); }
-    if (q.q) {
-      const s = `%${String(q.q).trim()}%`;
-      where.push(`(c.code LIKE ? OR c.street LIKE ? OR c.house_no LIKE ? OR (c.map_sheet || '/' || c.parcel_no) LIKE ?
-                   OR EXISTS (SELECT 1 FROM gpmb_owners o WHERE o.case_id = c.id AND o.full_name LIKE ?))`);
-      params.push(s, s, s, s, s);
+    const qs = String(q.q || '').trim();
+    if (qs) {
+      // Ô tìm KHÔNG được thành máy dò trường đã che (khớp search_clause bản Rust): ai xem được danh sách cũng tìm theo
+      // mã hồ sơ + tờ/thửa; vế tìm theo tên đường, số nhà, họ tên chủ sử dụng chỉ áp cho hồ sơ mà người gọi được xem
+      // thông tin người dân (gpmb.manage trong phạm vi Tổ).
+      const s = `%${qs}%`;
+      const scope = svc.piiScopeSql(user, 'c');
+      where.push(`(c.code LIKE ? OR (c.map_sheet || '/' || c.parcel_no) LIKE ?${scope
+        ? ` OR (${scope.where} AND (c.street LIKE ? OR c.house_no LIKE ? OR EXISTS (SELECT 1 FROM gpmb_owners o WHERE o.case_id = c.id AND o.full_name LIKE ?)))`
+        : ''})`);
+      params.push(s, s);
+      if (scope) params.push(...scope.params, s, s, s);
     }
     let rows = db.all(`SELECT c.* FROM gpmb_cases c WHERE ${where.join(' AND ')} ORDER BY c.project_id, c.code`, ...params);
     const ids = rows.map((c) => c.id);
@@ -167,14 +174,16 @@ function buildRoutes(r, ctx, svc) {
   }
   function decorateListItem(user, { c, pr, paid }, owners) {
     const p = projectInfo(c.project_id);
+    // stripSensitive (khớp bản Rust): họ tên chủ sử dụng + địa chỉ chỉ trả cho cán bộ trong phạm vi Tổ; người khác nhận chuỗi rỗng.
+    const pii = svc.canPII(user, c);
     return {
       id: c.id, code: c.code, project_id: c.project_id, project_code: p ? p.code : '', kind: c.kind, kind_name: C.CASE_KINDS[c.kind] || '',
-      owners_text: (owners || []).map((o) => o.full_name).join('; '), address: svc.addressOf(c), map_sheet: c.map_sheet, parcel_no: c.parcel_no,
+      owners_text: pii ? (owners || []).map((o) => o.full_name).join('; ') : '', address: pii ? svc.addressOf(c) : '', map_sheet: c.map_sheet, parcel_no: c.parcel_no,
       land_type_name: svc.cat.nameOf('land_types', c.land_type), recover_kind: c.recover_kind, recover_area: c.recover_area,
       team_dept_id: c.team_dept_id, team_name: teamName(c.team_dept_id), officer_id: c.officer_id, officer_name: userName(c.officer_id),
       status: c.status, status_name: C.CASE_STATUS[c.status] || c.status, issue_type_name: c.status === 'blocked' ? svc.cat.nameOf('issue_types', c.issue_type) : '',
       last_step: pr.last_step, next_step: pr.next_step, pct: pr.pct, milestones: pr.milestones, overdue_payment: svc.paymentOverdue(c, paid),
-      can_edit: svc.canEdit(user, c),
+      can_edit: svc.canEdit(user, c), pii_hidden: !pii,
     };
   }
   r.get('/cases', (req, res) => {
@@ -222,30 +231,31 @@ function buildRoutes(r, ctx, svc) {
     const c = caseOr404(idOf(req.params.id, 'hồ sơ'));
     const u = req.user;
     const pii = svc.canPII(u, c); const moneyOk = svc.canMoney(u, c);
-    const owners = db.all('SELECT * FROM gpmb_owners WHERE case_id = ? ORDER BY sort_order, id', c.id).map((o) => ({
-      id: o.id, full_name: o.full_name, role: o.role, role_name: svc.cat.nameOf('owner_roles', o.role),
-      ...(pii ? { id_number: o.id_number, phone: o.phone, address: o.address } : { has_id_number: !!o.id_number, has_phone: !!o.phone }),
-    }));
+    // stripSensitive (khớp bản Rust): thiếu quyền → không tên, không CCCD/điện thoại/địa chỉ; chỉ nhãn thứ tự + cờ có/không.
+    const owners = db.all('SELECT * FROM gpmb_owners WHERE case_id = ? ORDER BY sort_order, id', c.id).map((o, i) => svc.ownerForViewer(o, i, pii));
     const done = {}; const notes = {};
     for (const s of db.all('SELECT * FROM gpmb_case_steps WHERE case_id = ?', c.id)) { if (s.done_date) done[s.step_key] = s.done_date; if (s.note) notes[s.step_key] = s.note; }
     const payments = moneyOk ? db.all('SELECT p.*, u.full_name AS created_by_name FROM gpmb_payments p LEFT JOIN users u ON u.id = p.created_by WHERE p.case_id = ? AND p.deleted_at IS NULL ORDER BY p.pay_date, p.id', c.id) : null;
     const paid = payments ? payments.reduce((t, x) => t + (x.amount || 0), 0) : ((svc.paidMap([c.id]).get(c.id) || {}).amount || 0);
     const pr = svc.progressOf(c, done, svc.steps(), paid);
     const p = projectInfo(c.project_id);
+    // KHÔNG sao nguyên hàng CSDL cho người thiếu quyền: svc.caseForViewer dựng theo danh sách cột cho phép (số nhà, tên đường,
+    // mọi ô ghi chú tự do → null; comp_*, plan_note theo moneyOk). Đủ quyền → nguyên hàng như trước.
     const out = {
-      ...c, assets: (() => { try { return JSON.parse(c.assets || '[]'); } catch { return []; } })(),
-      project: p, address: svc.addressOf(c), kind_name: C.CASE_KINDS[c.kind] || '', status_name: C.CASE_STATUS[c.status] || c.status,
+      ...svc.caseForViewer(c, pii, moneyOk), assets: (() => { try { return JSON.parse(c.assets || '[]'); } catch { return []; } })(),
+      project: p, address: pii ? svc.addressOf(c) : '', kind_name: C.CASE_KINDS[c.kind] || '', status_name: C.CASE_STATUS[c.status] || c.status,
       land_type_name: svc.cat.nameOf('land_types', c.land_type), legal_status_name: svc.cat.nameOf('legal_statuses', c.legal_status),
       quarter_name: svc.cat.nameOf('quarters', c.quarter), ward_name: svc.cat.nameOf('wards', c.ward),
       tdc_form_name: svc.cat.nameOf('tdc_forms', c.tdc_form), tdc_status_name: svc.cat.nameOf('tdc_statuses', c.tdc_status),
       handover_status_name: svc.cat.nameOf('handover_statuses', c.handover_status), issue_type_name: svc.cat.nameOf('issue_types', c.issue_type),
       team_name: teamName(c.team_dept_id), officer_name: userName(c.officer_id), created_by_name: userName(c.created_by),
-      owners, steps: svc.steps().map((s) => ({ ...s, done_date: done[s.code] || null, note: notes[s.code] || null })), progress: pr,
+      // Ghi chú từng bước là ô tự do → chỉ trả khi pii; ngày hoàn thành thì ai xem được hồ sơ cũng thấy.
+      owners, steps: svc.steps().map((s) => ({ ...s, done_date: done[s.code] || null, note: (pii && notes[s.code]) || null })), progress: pr,
       overdue_payment: svc.paymentOverdue(c, paid),
       perms: { edit: svc.canEdit(u, c), pii, money: moneyOk, pay: svc.canPay(u, c) },
     };
     if (moneyOk) { out.plan_total = svc.planTotal(c); out.payments = payments; out.paid_total = paid; out.remaining = out.plan_total - paid; }
-    else { ['comp_land', 'comp_assets', 'comp_support', 'comp_bonus'].forEach((k) => { out[k] = null; }); out.money_hidden = true; }
+    else out.money_hidden = true; // comp_*, plan_note đã thành null trong svc.caseForViewer
     if (!pii) out.owners_pii_hidden = true;
     // Liên kết phiếu quy trình bồi thường (đọc qua ctx.workflowService)
     if (c.workflow_job_id) {

@@ -104,7 +104,11 @@ module.exports = {
                              (SELECT group_concat(r.code) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id) AS role_codes
                            FROM users u LEFT JOIN departments d ON d.id = u.department_id LEFT JOIN positions p ON p.id = u.position_id
                            WHERE ${where.join(' AND ')} ORDER BY d.sort_order, COALESCE(p.level, 9), u.sort_order, u.full_name`, ...params);
+      // Trạng thái bảo mật tài khoản (2 lớp, buộc đổi mật khẩu, khóa, lần đăng nhập cuối, ghi chú quản trị) chỉ dành cho
+      // người có quyền quản lý tài khoản; người chỉ có quyền xem nhận null (giữ khóa để hình dạng JSON không đổi).
+      const full = rbac.can(req.user, P.usersManage);
       rows.forEach((x) => {
+        if (!full) { x.twofa = null; x.must_change_password = null; x.locked_until = null; x.last_login_at = null; x.note = null; }
         x.roles = x.role_codes ? x.role_codes.split(',') : []; delete x.role_codes;
         x.avatar_url = avatarUrl(x); delete x.avatar_path; delete x.avatar_updated_at;
         try { x.allowed_modules = x.allowed_modules ? JSON.parse(x.allowed_modules) : []; } catch { x.allowed_modules = []; }

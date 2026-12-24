@@ -96,7 +96,12 @@ async fn clean_reception(db: &SqlitePool, data: &mut Map<String, Value>, cur: &V
     if result != "refused" {
         data.insert("refuse_reason".into(), Value::Null);
     }
-    if s(&mv, "category") == "to_cao" {
+    // Tố cáo luôn bí mật; lượt tiếp gắn với đơn đang giữ bí mật cũng vậy (không gỡ cờ ở lượt tiếp khi đơn còn bí mật).
+    let linked_secret = match io(cur, "petition_id") {
+        Some(pid) => get_petition(db, pid).await.is_some_and(|p| truthy(&p, "confidential")),
+        None => false,
+    };
+    if s(&mv, "category") == "to_cao" || linked_secret {
         data.insert("confidential".into(), json!(1));
     }
     for (k, msg) in [("receiver_id", "Người tiếp không hợp lệ"), ("host_id", "Lãnh đạo chủ trì không hợp lệ")] {
@@ -157,11 +162,13 @@ pub(super) async fn files_for(db: &SqlitePool, u: &User, entity: &str, id: i64) 
 }
 
 pub(super) async fn reception_out(db: &SqlitePool, u: &User, x: &Value, full: bool) -> Value {
-    let vis = identity_visible(u, x);
-    let reps: Vec<Value> = jv(x, "representatives", json!([])).as_array().cloned().unwrap_or_default().iter().map(|p| mask_person(u, x, p)).collect();
+    // `xv`: bản ghi dùng để xét quyền xem danh tính — tính cả trường hợp đơn vào sổ từ lượt tiếp này là bí mật.
+    let xv = reception_vis_rec(db, u, x).await;
+    let vis = identity_visible(u, &xv);
+    let reps: Vec<Value> = jv(x, "representatives", json!([])).as_array().cloned().unwrap_or_default().iter().map(|p| mask_person(u, &xv, p)).collect();
     let idn = so(x, "id_number");
     let id_out = match idn {
-        Some(n) if cccd_visible(u, x) => json!(n),
+        Some(n) if cccd_visible(u, &xv) => json!(n),
         Some(n) if vis => json!(mask_id(&n)),
         _ => Value::Null,
     };
@@ -179,7 +186,7 @@ pub(super) async fn reception_out(db: &SqlitePool, u: &User, x: &Value, full: bo
         "is_group": truthy(x, "is_group"), "group_size": x["group_size"], "representatives": reps,
         "category": x["category"], "field": x["field"], "project_ref": x["project_ref"], "project_name": x["project_name"],
         "content": if full { json!(content) } else { json!(cut(&content, 240)) },
-        "result": x["result"], "refuse_reason": x["refuse_reason"], "to_org": x["to_org"], "confidential": truthy(x, "confidential"),
+        "result": x["result"], "refuse_reason": x["refuse_reason"], "to_org": x["to_org"], "confidential": truthy(&xv, "confidential"),
         "petition_id": x["petition_id"], "petition_code": petition_code,
         "created_by": x["created_by"], "created_by_name": user_name(db, io(x, "created_by")).await, "created_at": x["created_at"], "updated_at": x["updated_at"],
     });
@@ -188,17 +195,21 @@ pub(super) async fn reception_out(db: &SqlitePool, u: &User, x: &Value, full: bo
         o["can_edit"] = json!(can_receive(u) || io(x, "created_by") == Some(u.id));
         o["can_delete"] = json!(can_manage(u));
         o["can_petition"] = json!(can_receive(u) && pid.is_none());
-        o["history"] = json!(history_of(db, "reception", vi(x, "id")).await);
-        o["files"] = json!(files_of(db, u, "citizen_reception", vi(x, "id")).await);
+        o["history"] = json!(history_view(history_of(db, "reception", vi(x, "id")).await, !vis, false));
+        let (files, files_hidden) = files_view(files_of(db, u, "citizen_reception", vi(x, "id")).await, vis);
+        o["files"] = json!(files);
+        if let Some(n) = files_hidden {
+            o["files_hidden"] = json!(n);
+        }
         if vis && (so(x, "id_norm").is_some() || so(x, "name_norm").is_some()) {
-            o["visits"] = json!(
-                crate::tables_svc::count(
-                    db,
-                    "SELECT COUNT(*) FROM ct_receptions WHERE deleted_at IS NULL AND id <> ? AND ((id_norm IS NOT NULL AND id_norm = ?) OR (name_norm = ? AND COALESCE(address,'') = COALESCE(?, '')))",
-                    &[P::I(vi(x, "id")), p_s(&so(x, "id_norm").unwrap_or_else(|| "-".into())), p_s(&so(x, "name_norm").unwrap_or_else(|| "-".into())), p_o(so(x, "address"))],
-                )
-                .await
-            );
+            // Số lượt đã tiếp của cùng công dân: không đếm lượt tiếp bí mật mà người xem không được biết là của ai.
+            let mut sql = "SELECT COUNT(*) FROM ct_receptions WHERE deleted_at IS NULL AND id <> ? AND ((id_norm IS NOT NULL AND id_norm = ?) OR (name_norm = ? AND COALESCE(address,'') = COALESCE(?, '')))".to_string();
+            let mut ps = vec![P::I(vi(x, "id")), p_s(&so(x, "id_norm").unwrap_or_else(|| "-".into())), p_s(&so(x, "name_norm").unwrap_or_else(|| "-".into())), p_o(so(x, "address"))];
+            if !can_secret(u) {
+                sql.push_str(" AND (confidential = 0 OR created_by = ?)");
+                ps.push(P::I(u.id));
+            }
+            o["visits"] = json!(crate::tables_svc::count(db, &sql, &ps).await);
         }
         o["schedule"] = match io(x, "schedule_id") {
             Some(sid) => match one(db, "SELECT * FROM ct_schedules WHERE id = ?", &[P::I(sid)]).await {
@@ -247,8 +258,19 @@ fn q_where(u: &User, q: &HashMap<String, String>) -> (String, Vec<P>) {
     let t = cut(g("q").trim(), 100);
     if !t.is_empty() {
         // Tìm theo họ tên, CCCD chỉ trên bản ghi người dùng được xem danh tính (không suy ra danh tính người tố cáo).
-        let (secret_ok, mut sp) = if can_secret(u) { ("1=1".to_string(), vec![]) } else { ("(r.confidential = 0 OR r.created_by = ?)".to_string(), vec![P::I(u.id)]) };
-        let ds = digits(&t);
+        // Lượt tiếp gắn với đơn bí mật (dù lượt tiếp chưa đánh dấu) cũng không tìm được theo họ tên/CCCD.
+        let (secret_ok, mut sp) = if can_secret(u) {
+            ("1=1".to_string(), vec![])
+        } else {
+            (
+                "((r.confidential = 0 OR r.created_by = ?) AND NOT EXISTS (SELECT 1 FROM ct_petitions lp WHERE lp.id = r.petition_id AND lp.deleted_at IS NULL \
+                 AND COALESCE(lp.confidential, 0) <> 0 AND COALESCE(lp.created_by, 0) <> ?))"
+                    .to_string(),
+                vec![P::I(u.id), P::I(u.id)],
+            )
+        };
+        // So khớp số CCCD đủ chỉ dành cho người được xem CCCD đầy đủ (quyền tiếp nhận).
+        let ds = if can_receive(u) { digits(&t) } else { String::new() };
         let idc = if ds.len() >= 6 { "OR r.id_norm = ?" } else { "" };
         w.push(format!("(r.code LIKE ? OR r.content LIKE ? OR ({secret_ok} AND (r.name_norm LIKE ? {idc})))"));
         ps.extend([P::S(format!("%{t}%")), P::S(format!("%{t}%"))]);
@@ -268,8 +290,19 @@ pub(super) fn paging(q: &HashMap<String, String>, def: i64, max: i64) -> (i64, i
 }
 
 pub(super) async fn list(Extension(CitizenService { db }): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
-    let (page, size, off) = paging(&q, 30, 1000);
-    let (w, mut ps) = q_where(&u, &q);
+    list_of(&db, &u, &q).await
+}
+
+/// Tìm kiếm với bộ lọc trong THÂN yêu cầu (họ tên/CCCD không nằm trên URL) — xem `petition::search`.
+pub(super) async fn search(Extension(CitizenService { db }): Svc, AuthUser(u): AuthUser, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+    guard_csrf(&h)?;
+    list_of(&db, &u, &body_filters(&body_of(body))).await
+}
+
+async fn list_of(db: &SqlitePool, u: &User, q: &HashMap<String, String>) -> Out {
+    let (db, u) = (db.clone(), u.clone());
+    let (page, size, off) = paging(q, 30, 1000);
+    let (w, mut ps) = q_where(&u, q);
     let total = crate::tables_svc::count(&db, &format!("SELECT COUNT(*) FROM ct_receptions r WHERE {w}"), &ps).await;
     ps.extend([P::I(size), P::I(off)]);
     let rows = all(&db, &format!("SELECT r.* FROM ct_receptions r WHERE {w} ORDER BY r.received_at DESC, r.id DESC LIMIT ? OFFSET ?"), &ps).await;
@@ -328,7 +361,8 @@ pub(super) async fn update(Extension(CitizenService { db }): Svc, AuthUser(u): A
     let Some(x) = get_reception(&db, id).await else { return Err(not_found("Không tìm thấy lượt tiếp")) };
     need(can_receive(&u) || io(&x, "created_by") == Some(u.id), NO_PERM)?;
     let mut b = body_of(body);
-    if !identity_visible(&u, &x) {
+    let vis = identity_visible(&u, &reception_vis_rec(&db, &u, &x).await);
+    if !vis {
         if let Some(o) = b.as_object_mut() {
             for k in ["full_name", "address", "id_number", "phone", "representatives"] {
                 o.remove(k);
@@ -342,10 +376,27 @@ pub(super) async fn update(Extension(CitizenService { db }): Svc, AuthUser(u): A
             data.insert(k.into(), json!(i64::from(v.as_i64().unwrap_or(0) != 0)));
         }
     }
+    // Gỡ chế độ giữ bí mật chỉ dành cho người được xem danh tính — từ chối rõ ràng, không lặng lẽ bỏ qua.
+    let cur_secret = truthy(&x, "confidential");
+    let flag = flag_change(cur_secret, next_flag(&data, cur_secret), vis);
+    if flag == FlagChange::Denied {
+        return Err(forbid(MSG_UNSECRET));
+    }
     set(&mut data, "updated_at", now());
     db_update(&db, "ct_receptions", id, &data).await?;
     hist(&db, "reception", id, Some(u.id), "update", "cập nhật thông tin lượt tiếp").await;
+    let flag_text = match flag {
+        FlagChange::On => Some(HIST_SECRET_ON),
+        FlagChange::Off => Some(HIST_SECRET_OFF),
+        _ => None,
+    };
+    if let Some(t) = flag_text {
+        hist(&db, "reception", id, Some(u.id), "confidential", t).await;
+    }
     audit(&db, u.id, "citizen.reception.update", "citizen_reception", Some(id), &format!("Cập nhật lượt tiếp {}", s(&x, "code"))).await;
+    if let Some(t) = flag_text {
+        audit(&db, u.id, "citizen.reception.confidential", "citizen_reception", Some(id), &format!("Lượt tiếp {}: {t}", s(&x, "code"))).await;
+    }
     ok(json!({ "ok": true, "warnings": warnings }))
 }
 

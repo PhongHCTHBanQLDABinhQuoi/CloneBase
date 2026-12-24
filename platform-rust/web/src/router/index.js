@@ -229,7 +229,13 @@ router.beforeEach(async (to) => {
   if (!to.meta?.public && !auth.isAuthenticated) {
     return { path: '/login', query: to.query };
   }
-  if (to.path === '/login' && auth.isAuthenticated) {
+  // Tài khoản còn mật khẩu tạm: máy chủ chặn mọi chức năng (403 MUST_CHANGE_PASSWORD) cho tới khi đổi xong,
+  // nên giữ người dùng ở màn đăng nhập — nơi có bước đổi mật khẩu.
+  const mustChange = !auth.previewMode && !!auth.user?.must_change_password;
+  if (mustChange && to.path !== '/login') {
+    return { path: '/login' };
+  }
+  if (to.path === '/login' && auth.isAuthenticated && !mustChange) {
     return { path: '/timeoff', query: to.query };
   }
   return true;

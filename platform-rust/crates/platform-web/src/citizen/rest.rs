@@ -85,7 +85,12 @@ pub(super) async fn overview(Extension(CitizenService { db }): Svc, AuthUser(u):
     ok(json!({ "perms": perms_of(&u), "counts": counts, "mine": mine, "schedules": schedules }))
 }
 
-pub(super) async fn projects(Extension(CitizenService { db }): Svc, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+pub(super) async fn projects(Extension(CitizenService { db }): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
+    // Danh mục dự án chỉ phục vụ người làm việc với sổ (xem/tiếp nhận/xử lý). Người ngoài phân hệ nhận danh sách
+    // rỗng (200, để biểu mẫu không báo lỗi) — trước đây ai đăng nhập cũng lấy được mã + tên mọi dự án đầu tư.
+    if !(can_see_all(&u) || can_handle(&u)) {
+        return ok(json!({ "available": false, "items": [] }));
+    }
     let src = project_sources(&db).await;
     let items = if src.is_empty() { vec![] } else { project_options(&db, &cut(q.get("q").map_or("", String::as_str), 100), 50).await };
     ok(json!({ "available": !src.is_empty(), "items": items }))

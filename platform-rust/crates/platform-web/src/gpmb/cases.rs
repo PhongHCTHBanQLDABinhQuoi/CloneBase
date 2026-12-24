@@ -296,6 +296,91 @@ async fn names_map(svc: &GpmbService, sql: &str, ids: &HashSet<i64>) -> HashMap<
     m
 }
 
+// ── LƯỢC BỎ THEO QUYỀN (stripSensitive) — hàm thuần, có test ───────────────────────────────────
+/// Cột của `gpmb_cases` mà người KHÔNG được xem PII của hồ sơ (chỉ `gpmb.view`, chỉ `gpmb.finance`, hoặc cán bộ ngoài
+/// phạm vi Tổ) vẫn được đọc ở trang chi tiết. DANH SÁCH CHO PHÉP: cột không có ở đây (và không thuộc
+/// `CASE_MONEY_COLS`) trả `null` — nên cột thêm sau này mặc định bị che cho tới khi có người chủ động đưa vào.
+/// Cố ý KHÔNG có: `house_no`, `street` (địa chỉ) và mọi ô ghi chú tự do — `note`, `assets_note`, `issue_note`,
+/// `handover_note`, `enforce_note`, `tdc_note`, `tdc_wish1..3` — nơi cán bộ hay gõ tên, CCCD, điện thoại người dân.
+pub(super) const CASE_OPEN_COLS: &[&str] = &[
+    "id", "project_id", "code", "kind",
+    // QUYẾT ĐỊNH CÓ CHỦ Ý: khu phố/phường là đơn vị hành chính (không định danh được hộ dân) → vẫn trả; số nhà, tên đường thì che.
+    "quarter", "ward",
+    "map_sheet", "parcel_no", "land_type", "parcel_area", "recover_kind", "recover_area", "legal_status", "assets",
+    "team_dept_id", "officer_id", "workflow_job_id", "status", "issue_type",
+    "plan_decision_no", "plan_decision_date",
+    "tdc_form", "tdc_status", "tdc_decision_no", "tdc_decision_date", "tdc_handover_date",
+    "handover_status", "handover_date", "handover_record_no", "handover_area",
+    "enforce", "enforce_decision_no", "enforce_decision_date", "enforce_date",
+    "created_by", "created_at", "updated_at", "deleted_at",
+];
+/// Cột tiền của hồ sơ: chỉ trả khi `can_money`. `plan_note` (ghi chú phương án) hay chứa số tiền nên đi cùng nhóm này.
+pub(super) const CASE_MONEY_COLS: &[&str] = &["comp_land", "comp_assets", "comp_support", "comp_bonus", "plan_note"];
+
+/// Hàng `gpmb_cases` theo quyền của người xem. Đủ quyền (`pii` + `money`) → sao NGUYÊN hàng (đầu ra không đổi).
+/// Thiếu `pii` → chỉ giữ giá trị các cột cho phép, cột khác thành `null` (giữ khoá để giao diện không vỡ).
+/// Thiếu `money` → các cột tiền thành `null`.
+pub(super) fn case_for_viewer(c: &Value, pii: bool, money: bool) -> Value {
+    let mut out = if pii {
+        c.clone()
+    } else {
+        let open = |k: &str| CASE_OPEN_COLS.contains(&k) || CASE_MONEY_COLS.contains(&k);
+        Value::Object(c.as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), if open(k.as_str()) { v.clone() } else { Value::Null })).collect()).unwrap_or_default())
+    };
+    if !money {
+        for k in CASE_MONEY_COLS {
+            out[*k] = Value::Null;
+        }
+    }
+    out
+}
+
+/// Một chủ sử dụng theo quyền: thiếu `pii` → không tên, không CCCD/điện thoại/địa chỉ; chỉ nhãn thứ tự + cờ có/không.
+pub(super) fn owner_for_viewer(o: &Value, idx: usize, pii: bool, role_name: &str) -> Value {
+    let mut x = json!({ "id": o["id"], "role": o["role"], "role_name": role_name });
+    if pii {
+        for k in ["full_name", "id_number", "phone", "address"] {
+            x[k] = o[k].clone();
+        }
+    } else {
+        x["full_name"] = json!(format!("Chủ sử dụng {}", idx + 1));
+        x["has_id_number"] = json!(!vs(o, "id_number").is_empty());
+        x["has_phone"] = json!(!vs(o, "phone").is_empty());
+    }
+    x
+}
+
+/// Các bước tiến trình của hồ sơ: ngày hoàn thành ai xem được hồ sơ cũng thấy; GHI CHÚ từng bước (ô tự do) chỉ khi `pii`.
+pub(super) fn steps_for_viewer(steps: &[Value], done: &HashMap<String, String>, notes: &HashMap<String, String>, pii: bool) -> Vec<Value> {
+    steps
+        .iter()
+        .map(|s| {
+            let k = vs(s, "code");
+            let mut o = s.clone();
+            o["done_date"] = done.get(&k).map_or(Value::Null, |d| json!(d));
+            o["note"] = notes.get(&k).filter(|_| pii).map_or(Value::Null, |d| json!(d));
+            o
+        })
+        .collect()
+}
+
+/// Điều kiện tìm theo ô `q` của danh sách + tham số. Ô tìm KHÔNG được thành máy dò trường đã che:
+///  - ai xem được danh sách cũng tìm theo MÃ hồ sơ và TỜ/THỬA (hai trường vốn hiển thị cho mọi người xem);
+///  - vế tìm theo tên đường, số nhà, họ tên chủ sử dụng CHỈ áp cho hồ sơ mà người gọi được xem PII
+///    (`Access::pii_scope_sql` = `gpmb.manage` trong phạm vi Tổ). Người đủ quyền trên mọi hồ sơ → kết quả như trước.
+fn search_clause(a: &Access, q: &str) -> (String, Vec<P>) {
+    let like = || P::S(format!("%{q}%"));
+    let mut sql = String::from("(c.code LIKE ? OR (c.map_sheet || '/' || c.parcel_no) LIKE ?");
+    let mut ps = vec![like(), like()];
+    if let Some((scope, scope_ps)) = a.pii_scope_sql("c") {
+        sql.push_str(&format!(" OR ({scope} AND (c.street LIKE ? OR c.house_no LIKE ? OR EXISTS (SELECT 1 FROM gpmb_owners o WHERE o.case_id = c.id AND o.full_name LIKE ?)))"));
+        ps.extend(scope_ps);
+        ps.extend([like(), like(), like()]);
+    }
+    sql.push(')');
+    (sql, ps)
+}
+
 // ── DANH SÁCH ─────────────────────────────────────────────────────────────────────────────────
 pub(super) async fn list_cases(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
     let a = svc.access(&u).await;
@@ -330,14 +415,9 @@ pub(super) async fn list_cases(Extension(svc): Svc, AuthUser(u): AuthUser, Query
         ps.push(P::I(u.id));
     }
     if let Some(s) = q.get("q").map(|s| s.trim()).filter(|s| !s.is_empty()) {
-        let like = format!("%{s}%");
-        // Tìm theo họ tên chủ sử dụng chỉ dành cho cán bộ bồi thường (gpmb.manage): người chỉ xem không dò được tên.
-        let by_owner = if a.manage_any() { " OR EXISTS (SELECT 1 FROM gpmb_owners o WHERE o.case_id = c.id AND o.full_name LIKE ?)" } else { "" };
-        w.push(format!("(c.code LIKE ? OR c.street LIKE ? OR c.house_no LIKE ? OR (c.map_sheet || '/' || c.parcel_no) LIKE ?{by_owner})"));
-        ps.extend((0..4).map(|_| P::S(like.clone())));
-        if a.manage_any() {
-            ps.push(P::S(like));
-        }
+        let (sql, qps) = search_clause(&a, s);
+        w.push(sql);
+        ps.extend(qps);
     }
     let cases = all(&svc.db, &format!("SELECT c.* FROM gpmb_cases c WHERE {} ORDER BY c.project_id, c.code", w.join(" AND ")), &ps).await;
     let ids: Vec<i64> = cases.iter().map(|c| vi(c, "id")).collect();
@@ -414,23 +494,10 @@ pub(super) async fn get_case(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id
     let opts = svc.options().await;
     let owners: Vec<Value> = all(&svc.db, "SELECT * FROM gpmb_owners WHERE case_id = ? ORDER BY sort_order, id", &[P::I(cid)])
         .await
-        .into_iter()
+        .iter()
         .enumerate()
-        .map(|(i, o)| {
-            let mut x = json!({ "id": o["id"], "role": o["role"], "role_name": cats.name_of("owner_roles", &vs(&o, "role")) });
-            if pii {
-                x["full_name"] = o["full_name"].clone();
-                x["id_number"] = o["id_number"].clone();
-                x["phone"] = o["phone"].clone();
-                x["address"] = o["address"].clone();
-            } else {
-                // stripSensitive: không tên, không CCCD/điện thoại/địa chỉ; chỉ cho biết có hay không.
-                x["full_name"] = json!(format!("Chủ sử dụng {}", i + 1));
-                x["has_id_number"] = json!(!vs(&o, "id_number").is_empty());
-                x["has_phone"] = json!(!vs(&o, "phone").is_empty());
-            }
-            x
-        })
+        // stripSensitive: thiếu quyền → không tên, không CCCD/điện thoại/địa chỉ; chỉ cho biết có hay không.
+        .map(|(i, o)| owner_for_viewer(o, i, pii, &cats.name_of("owner_roles", &vs(o, "role"))))
         .collect();
     let (mut done, mut notes) = (HashMap::new(), HashMap::new());
     for s in all(&svc.db, "SELECT * FROM gpmb_case_steps WHERE case_id = ?", &[P::I(cid)]).await {
@@ -452,14 +519,12 @@ pub(super) async fn get_case(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id
     };
     let steps = cats.get("steps");
     let pr = progress_of(&c, &done, &steps, paid);
-    let mut out = c.clone();
+    // stripSensitive: KHÔNG sao nguyên hàng CSDL cho người thiếu quyền — xem `case_for_viewer` (danh sách cột cho phép:
+    // số nhà, tên đường và mọi ô ghi chú tự do thành `null`; cột tiền + `plan_note` theo `money_ok`).
+    let mut out = case_for_viewer(&c, pii, money_ok);
     out["assets"] = serde_json::from_str::<Value>(&vs(&c, "assets")).ok().filter(Value::is_array).unwrap_or_else(|| json!([]));
     out["project"] = svc.project(vi(&c, "project_id")).await.unwrap_or(Value::Null);
     out["address"] = json!(if pii { address_of(&c, &cats) } else { String::new() });
-    if !pii {
-        out["house_no"] = Value::Null;
-        out["street"] = Value::Null;
-    }
     let name_or = |t: Table, k: &str| -> Value { let n = lookup(t, k); json!(if n.is_empty() { k.to_string() } else { n.to_string() }) };
     out["kind_name"] = json!(lookup(CASE_KINDS, &vs(&c, "kind")));
     out["status_name"] = name_or(CASE_STATUS, &vs(&c, "status"));
@@ -474,13 +539,7 @@ pub(super) async fn get_case(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id
     out["officer_name"] = json!(svc.user_name(c["officer_id"].as_i64()).await);
     out["created_by_name"] = json!(svc.user_name(c["created_by"].as_i64()).await);
     out["owners"] = json!(owners);
-    out["steps"] = json!(steps.iter().map(|s| {
-        let k = vs(s, "code");
-        let mut o = s.clone();
-        o["done_date"] = done.get(&k).map_or(Value::Null, |d| json!(d));
-        o["note"] = notes.get(&k).map_or(Value::Null, |d| json!(d));
-        o
-    }).collect::<Vec<_>>());
+    out["steps"] = json!(steps_for_viewer(&steps, &done, &notes, pii));
     out["progress"] = pr;
     out["overdue_payment"] = json!(payment_overdue(&c, paid, &opts));
     out["perms"] = json!({ "edit": a.can_edit(&c), "pii": pii, "money": money_ok, "pay": a.can_pay(&c) });
@@ -491,9 +550,7 @@ pub(super) async fn get_case(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id
         out["paid_total"] = json!(paid);
         out["remaining"] = json!(plan - paid);
     } else {
-        for k in ["comp_land", "comp_assets", "comp_support", "comp_bonus"] {
-            out[k] = Value::Null;
-        }
+        // Các cột tiền (`comp_*`, `plan_note`) đã thành `null` trong `case_for_viewer`.
         out["money_hidden"] = json!(true);
     }
     if !pii {
@@ -1112,6 +1169,131 @@ mod tests {
         assert!(clean_owners(&json!([{ "id_number": "123456" }])).is_err());
         assert!(clean_owners(&json!("x")).is_err());
         assert!(clean_owners(&json!(vec![json!({ "full_name": "A" }); 31])).is_err());
+    }
+
+    /// Hàng hồ sơ có "chuỗi mồi" ở mọi ô nhạy cảm — không chuỗi nào được lọt ra với người thiếu quyền.
+    fn bait_case() -> Value {
+        // Chuỗi JSON (không dùng `json!`: gần 60 khoá vượt giới hạn đệ quy của macro).
+        serde_json::from_str(
+            r#"{
+            "id": 15, "project_id": 1, "code": "DA-0015", "kind": "household",
+            "house_no": "99X", "street": "Đường Mồi", "quarter": "KP17", "ward": "BQ",
+            "map_sheet": "5", "parcel_no": "10", "land_type": "ODT", "parcel_area": 120.0, "recover_kind": "partial", "recover_area": 45.5,
+            "legal_status": "GCN", "assets": "[\"NHA\"]", "assets_note": "Nhà của Hộ mẫu X",
+            "team_dept_id": 11, "officer_id": 7, "workflow_job_id": null, "status": "blocked", "issue_type": "GIA",
+            "issue_note": "Hộ mẫu X chưa đồng ý, gọi 0900009001", "note": "CCCD MAU999001",
+            "comp_land": 100000000, "comp_assets": 30456000, "comp_support": 0, "comp_bonus": 0,
+            "plan_decision_no": "01/QĐ", "plan_decision_date": "2026-12-01", "plan_note": "Tổng 130.456.000 đồng",
+            "tdc_form": "CH", "tdc_wish1": "Hộ mẫu X xin căn 1", "tdc_wish2": "0900009001", "tdc_wish3": "MAU999001", "tdc_status": "XET",
+            "tdc_decision_no": null, "tdc_decision_date": null, "tdc_handover_date": null, "tdc_note": "liên hệ Hộ mẫu X",
+            "handover_status": "MP", "handover_date": "2026-12-15", "handover_record_no": "BB-01", "handover_area": 40.0, "handover_note": "Hộ mẫu X đã ký",
+            "enforce": 1, "enforce_decision_no": "1/QĐ-CC", "enforce_decision_date": null, "enforce_date": null, "enforce_note": "cưỡng chế Hộ mẫu X",
+            "created_by": 7, "created_at": "2026-11-01 08:00:00", "updated_at": "2026-12-20 09:30:00", "deleted_at": null,
+            "cot_them_sau_nay": "Hộ mẫu X"
+            }"#,
+        )
+        .unwrap()
+    }
+    const BAITS: [&str; 6] = ["Hộ mẫu X", "MAU999001", "0900009001", "130.456.000", "99X", "Đường Mồi"];
+
+    #[test]
+    fn case_full_rights_unchanged() {
+        // Đủ quyền (cán bộ trong phạm vi Tổ): sao NGUYÊN hàng — đầu ra không đổi so với trước khi vá.
+        let c = bait_case();
+        assert_eq!(case_for_viewer(&c, true, true), c);
+    }
+
+    #[test]
+    fn case_view_only_has_no_free_text() {
+        let c = bait_case();
+        let out = case_for_viewer(&c, false, false);
+        let text = out.to_string();
+        for b in BAITS {
+            assert!(!text.contains(b), "lọt chuỗi mồi {b}: {text}");
+        }
+        // Giữ đủ khoá (giao diện không vỡ), ô bị che là null.
+        let (src, got) = (c.as_object().unwrap(), out.as_object().unwrap());
+        assert_eq!(src.keys().collect::<Vec<_>>(), got.keys().collect::<Vec<_>>());
+        for k in ["house_no", "street", "note", "assets_note", "issue_note", "handover_note", "enforce_note", "tdc_note", "tdc_wish1", "tdc_wish2", "tdc_wish3", "plan_note", "comp_land", "comp_assets", "comp_support", "comp_bonus", "cot_them_sau_nay"] {
+            assert!(out[k].is_null(), "{k} phải là null");
+        }
+        // Trường công khai giữ nguyên giá trị (khu phố/phường là quyết định có chủ ý).
+        for k in CASE_OPEN_COLS {
+            assert_eq!(out[*k], c[*k], "{k}");
+        }
+    }
+
+    #[test]
+    fn case_finance_only_sees_money_not_notes() {
+        // Chỉ `gpmb.finance`: thấy tiền + ghi chú phương án, KHÔNG thấy địa chỉ và ghi chú tự do.
+        let c = bait_case();
+        let out = case_for_viewer(&c, false, true);
+        assert_eq!(out["comp_assets"], 30_456_000);
+        assert_eq!(out["plan_note"], "Tổng 130.456.000 đồng");
+        let text = out.to_string();
+        for b in ["Hộ mẫu X", "MAU999001", "0900009001", "99X", "Đường Mồi"] {
+            assert!(!text.contains(b), "lọt chuỗi mồi {b}");
+        }
+        // `pii` mà thiếu `money` (hiện không xảy ra, phòng khi luật đổi): ghi chú phương án vẫn bị che.
+        let out = case_for_viewer(&c, true, false);
+        assert!(out["plan_note"].is_null() && out["comp_land"].is_null());
+        assert_eq!(out["note"], "CCCD MAU999001");
+    }
+
+    #[test]
+    fn open_and_money_cols_exclude_sensitive() {
+        for k in ["house_no", "street", "note", "assets_note", "issue_note", "handover_note", "enforce_note", "tdc_note", "tdc_wish1", "tdc_wish2", "tdc_wish3", "plan_note", "comp_land"] {
+            assert!(!CASE_OPEN_COLS.contains(&k), "{k} không được nằm trong danh sách cho phép");
+        }
+        assert!(CASE_OPEN_COLS.iter().all(|k| !CASE_MONEY_COLS.contains(k)));
+    }
+
+    #[test]
+    fn owners_by_right() {
+        let o = json!({ "id": 3, "case_id": 15, "full_name": "Hộ mẫu X", "role": "owner", "id_number": "MAU999001", "phone": "0900009001", "address": "99X Đường Mồi", "sort_order": 0 });
+        let full = owner_for_viewer(&o, 0, true, "Chủ sử dụng");
+        assert_eq!(full, json!({ "id": 3, "role": "owner", "role_name": "Chủ sử dụng", "full_name": "Hộ mẫu X", "id_number": "MAU999001", "phone": "0900009001", "address": "99X Đường Mồi" }));
+        let hid = owner_for_viewer(&o, 1, false, "Chủ sử dụng");
+        assert_eq!(hid, json!({ "id": 3, "role": "owner", "role_name": "Chủ sử dụng", "full_name": "Chủ sử dụng 2", "has_id_number": true, "has_phone": true }));
+        let none = owner_for_viewer(&json!({ "id": 4, "full_name": "Hộ mẫu X", "role": null, "id_number": null, "phone": "" }), 0, false, "");
+        assert_eq!((none["has_id_number"].clone(), none["has_phone"].clone()), (json!(false), json!(false)));
+    }
+
+    #[test]
+    fn step_notes_by_right() {
+        let steps = vec![json!({ "code": "s01", "no": "1", "name": "A", "note": "mô tả danh mục" }), json!({ "code": "s02", "no": "2", "name": "B" })];
+        let done: HashMap<String, String> = [("s01".to_string(), "2026-11-02".to_string())].into();
+        let notes: HashMap<String, String> = [("s01".to_string(), "đã gặp Hộ mẫu X, 0900009001".to_string())].into();
+        let full = steps_for_viewer(&steps, &done, &notes, true);
+        assert_eq!(full[0]["note"], "đã gặp Hộ mẫu X, 0900009001");
+        assert_eq!(full[0]["done_date"], "2026-11-02");
+        assert!(full[1]["note"].is_null() && full[1]["done_date"].is_null());
+        let hid = steps_for_viewer(&steps, &done, &notes, false);
+        // Ngày hoàn thành vẫn thấy (tiến độ công khai), ghi chú thì không.
+        assert_eq!(hid[0]["done_date"], "2026-11-02");
+        assert!(hid.iter().all(|s| s["note"].is_null()));
+        assert!(!json!(hid).to_string().contains("Hộ mẫu X"));
+    }
+
+    #[test]
+    fn search_never_probes_hidden_fields() {
+        let acc = |perms: &[&str], mine: Vec<i64>, restrict: bool| Access { uid: 7, perms: perms.iter().map(|s| s.to_string()).collect(), is_admin: false, restrict, mine, managed: vec![] };
+        // Chỉ xem / chỉ tài chính: chỉ mã hồ sơ + tờ/thửa — không đụng số nhà, tên đường, họ tên.
+        for a in [acc(&[PERM_VIEW], vec![], true), acc(&[PERM_VIEW, PERM_FINANCE], vec![11], true)] {
+            let (sql, ps) = search_clause(&a, "99X");
+            assert_eq!(sql, "(c.code LIKE ? OR (c.map_sheet || '/' || c.parcel_no) LIKE ?)");
+            assert_eq!(ps.len(), 2);
+            assert!(!sql.contains("street") && !sql.contains("house_no") && !sql.contains("full_name"));
+        }
+        // Cán bộ không bị giới hạn Tổ: tìm đủ 5 vế như trước.
+        let (sql, ps) = search_clause(&acc(&[PERM_VIEW, PERM_MANAGE], vec![], true), "x");
+        assert!(sql.contains("(1 = 1 AND (c.street LIKE ? OR c.house_no LIKE ? OR EXISTS (SELECT 1 FROM gpmb_owners o WHERE o.case_id = c.id AND o.full_name LIKE ?))"), "{sql}");
+        assert_eq!(ps.len(), 5);
+        // Cán bộ bị giới hạn theo Tổ: vế tên/đường/số nhà bị buộc trong phạm vi Tổ (2 tham số người dùng + 1 Tổ).
+        let (sql, ps) = search_clause(&acc(&[PERM_VIEW, PERM_MANAGE], vec![11], true), "x");
+        assert!(sql.contains("c.team_dept_id IN (?)) AND (c.street LIKE ?"), "{sql}");
+        assert_eq!(ps.len(), 2 + 3 + 3);
+        assert_eq!(sql.matches('?').count(), ps.len());
     }
 
     #[test]

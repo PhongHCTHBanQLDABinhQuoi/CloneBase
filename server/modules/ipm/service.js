@@ -25,6 +25,13 @@ function makeService(ctx) {
   /** Gói thầu, hợp đồng, nhà thầu: Phòng QLCTXD (manage) chủ trì, Phòng KH-TC (finance) phối hợp. */
   const canProcure = (u) => !!u && (rbac.can(u, P.manage) || u.perms.has(P.finance));
   const canSettings = (u) => canProcure(u);
+  /**
+   * Tầng per-object (tệp đính kèm, bình luận của thực thể ipm_*): quyền phải được cấp TRỰC TIẾP — quản trị '*' KHÔNG vượt.
+   * Khớp `can_view_exact` / `can_manage` của bản Rust (platform-web/src/ipm.rs). Xem giá trị: dùng canValues (đã là cấp trực tiếp).
+   */
+  const hasPerm = (u, p) => !!u && !!u.perms && u.perms.has(p);
+  const canViewExact = (u) => hasPerm(u, P.view) || hasPerm(u, P.manage) || hasPerm(u, P.finance);
+  const canManageExact = (u) => hasPerm(u, P.manage);
   const permsOf = (u) => ({ view: canView(u), manage: canManage(u), finance: canFinance(u), values: canValues(u), procure: canProcure(u), settings: canSettings(u) });
 
   // ------------------------------------------------------------------ Tiện ích
@@ -229,7 +236,7 @@ function makeService(ctx) {
   };
 
   return {
-    cat, P, canView, canManage, canFinance, canValues, canProcure, canSettings, permsOf,
+    cat, P, canView, canManage, canFinance, canValues, canProcure, canSettings, canViewExact, canManageExact, permsOf,
     nameOfUser, deptName, parseList, sum, yearOf, stripValues,
     getProject, decisionsOf, currentDecisions, decisionsMap, decorateProject,
     getContract, contractFigures, decorateContract,

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::recruit::{begin, commit, conflict, exec, insert, tx_insert, update, validate, Field, T};
-use axum::extract::{Path, Query};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::Json;
 
@@ -159,7 +159,18 @@ pub(super) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
     ok(json!({ "id": id }))
 }
 
-pub(super) async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Qs) -> Out {
+/// Liên kết sang dự án bên Công việc trong chi tiết dự án ipm. Tên/trạng thái chỉ trả khi người xem qua được kiểm quyền
+/// per-object của phân hệ Công việc (thực thể `task_project` — đúng luật của `GET /api/tasks/projects/{id}`); không thì chỉ
+/// `{ id }` (dự án Công việc riêng tư không lộ tên). Dự án Công việc đã xóa → `null`. Khớp `routes-projects.js` của Node.
+fn task_project_out(row: Option<Value>, can_view: bool) -> Value {
+    match row {
+        None => Value::Null,
+        Some(r) if can_view => json!({ "id": r["id"], "name": r["name"], "status": r["status"] }),
+        Some(r) => json!({ "id": r["id"] }),
+    }
+}
+
+pub(super) async fn detail(State(st): State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Qs) -> Out {
     need(IpmService::can_view(&u), "Bạn không có quyền xem dự án")?;
     let p = project_or_404(&svc, id_of(&id, "dự án")?).await?;
     let pid = vi(&p, "id");
@@ -189,8 +200,12 @@ pub(super) async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id):
         "milestones": n("SELECT COUNT(*) FROM ipm_milestones WHERE project_id = ? AND deleted_at IS NULL", None).await,
     });
     let task_project = match p["task_project_id"].as_i64() {
-        Some(tp) => one(&svc.db, "SELECT id, name, status FROM task_projects WHERE id = ? AND deleted_at IS NULL", &[P::I(tp)]).await,
-        None => None,
+        Some(tp) => {
+            let row = one(&svc.db, "SELECT id, name, status FROM task_projects WHERE id = ? AND deleted_at IS NULL", &[P::I(tp)]).await;
+            let can_see = row.is_some() && st.entities.can_view(&u, "task_project", tp).await;
+            task_project_out(row, can_see)
+        }
+        None => Value::Null,
     };
     let finance = if IpmService::can_finance(&u) {
         let year = q_int(&q, "year").unwrap_or_else(|| td[..4].parse().unwrap_or(2026));
@@ -208,7 +223,7 @@ pub(super) async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id):
         m.insert("decisions".into(), Value::Array(ds));
         m.insert("counts".into(), counts);
         if p["task_project_id"].as_i64().is_some() {
-            m.insert("task_project".into(), task_project.unwrap_or(Value::Null));
+            m.insert("task_project".into(), task_project);
         }
         if let Some(f) = finance {
             m.insert("finance".into(), f);
@@ -517,4 +532,26 @@ pub(super) async fn progress_post(Extension(svc): Svc, AuthUser(u): AuthUser, Pa
     }
     svc.audit(u.id, "ipm.progress", "ipm_project", Some(pid), &format!("Cập nhật khối lượng hoàn thành {pct}% (dự án {})", vs(&p, "code"))).await;
     ok(json!({ "ok": true }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Người không xem được dự án Công việc (riêng tư) chỉ nhận `{ id }` — không lộ tên, trạng thái.
+    #[test]
+    fn task_project_hides_name_and_status_without_view_right() {
+        let row = || Some(json!({ "id": 1, "name": "Dự án riêng tư", "status": "active" }));
+        assert_eq!(task_project_out(row(), true), json!({ "id": 1, "name": "Dự án riêng tư", "status": "active" }));
+        let hidden = task_project_out(row(), false);
+        assert_eq!(hidden, json!({ "id": 1 }));
+        assert!(hidden.get("name").is_none() && hidden.get("status").is_none());
+    }
+
+    /// Dự án Công việc đã xóa (không còn bản ghi) → `null`, bất kể quyền.
+    #[test]
+    fn task_project_missing_row_is_null() {
+        assert_eq!(task_project_out(None, true), Value::Null);
+        assert_eq!(task_project_out(None, false), Value::Null);
+    }
 }

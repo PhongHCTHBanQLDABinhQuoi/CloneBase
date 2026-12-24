@@ -83,7 +83,7 @@ function routes(r, ctx, H) {
     const d = validate(req.body, SCHEMA); check(d);
     if (isHr(req)) {
       const id = svc.applyDependent(req.user, uid, 'create', null, d);
-      audit.log(req, 'hrm.dependent.create', 'user', uid, `Thêm người phụ thuộc cho ${u.full_name}: ${d.full_name} (${d.relation})`);
+      audit.log(req, 'hrm.dependent.create', 'user', uid, `Thêm 1 người phụ thuộc cho ${u.full_name}`);
       if (uid !== req.user.id) notify.send([uid], { type: 'hrm.update', title: 'Phòng HCTH cập nhật thông tin người phụ thuộc của bạn', body: `${d.full_name} (${d.relation})`, link: `/hrm/${uid}?tab=family`, actorId: req.user.id });
       return res.json({ id, request_id: null });
     }
@@ -104,7 +104,7 @@ function routes(r, ctx, H) {
     check({ ...row, ...d });
     if (isHr(req)) {
       svc.applyDependent(req.user, row.user_id, 'update', row.id, d);
-      audit.log(req, 'hrm.dependent.update', 'user', row.user_id, `Sửa người phụ thuộc: ${d.full_name || row.full_name}`);
+      audit.log(req, 'hrm.dependent.update', 'user', row.user_id, `Sửa 1 người phụ thuộc của ${(svc.userRow(row.user_id) || {}).full_name || ''}`);
       return res.json({ ok: true, request_id: null });
     }
     if (row.user_id !== req.user.id) throw forbidden('Bạn chỉ được đề nghị sửa người phụ thuộc của chính mình');
@@ -115,7 +115,7 @@ function routes(r, ctx, H) {
     const row = loadDep(req);
     if (isHr(req)) {
       svc.applyDependent(req.user, row.user_id, 'delete', row.id, {});
-      audit.log(req, 'hrm.dependent.delete', 'user', row.user_id, `Xóa người phụ thuộc: ${row.full_name}`);
+      audit.log(req, 'hrm.dependent.delete', 'user', row.user_id, `Xóa 1 người phụ thuộc của ${(svc.userRow(row.user_id) || {}).full_name || ''}`);
       return res.json({ ok: true, request_id: null });
     }
     if (row.user_id !== req.user.id) throw forbidden('Bạn chỉ được đề nghị xóa người phụ thuộc của chính mình');

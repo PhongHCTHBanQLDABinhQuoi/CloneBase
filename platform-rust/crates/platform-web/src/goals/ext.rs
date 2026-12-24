@@ -27,7 +27,7 @@ pub(super) fn invalid(field: &str, msg: &str) -> Fail {
 }
 
 // ── Kiểm dữ liệu vào (theo quy tắc `validate` của Node) ──────────────────────────────────────
-fn number_of(v: &Value) -> Option<f64> {
+pub(super) fn number_of(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64(),
         Value::Bool(b) => Some(*b as i64 as f64),
@@ -774,8 +774,20 @@ pub(super) async fn import(Extension(svc): Svc, State(st): State<AppState>, Auth
             continue;
         }
         let parent_level = if let Some(n) = g.parent_ref.strip_prefix('#') {
-            match svc.get(n.trim().parse().unwrap_or(0)).await.map_err(dbe)? {
-                Some(p) => p.level,
+            // Như `check_parent` của luồng tạo thường: mục tiêu cha mà người nhập không được xem bị báo đúng như
+            // "không tìm thấy" (không cho căn chỉnh vào, không dò được tồn tại); cha đã hủy cũng bị từ chối.
+            let found = match svc.get(n.trim().parse().unwrap_or(0)).await.map_err(dbe)? {
+                Some(p) if svc.can_view(&u, &p).await => Some(p),
+                _ => None,
+            };
+            match found {
+                Some(p) => {
+                    if p.status == "cancelled" {
+                        errors.push(format!("Dòng {}: mục tiêu cha {} đã bị hủy", g.line, g.parent_ref));
+                        continue;
+                    }
+                    p.level
+                }
                 None => {
                     errors.push(format!("Dòng {}: không tìm thấy mục tiêu cha {}", g.line, g.parent_ref));
                     continue;

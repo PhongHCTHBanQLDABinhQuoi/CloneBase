@@ -64,12 +64,117 @@ pub async fn auth_middleware(
     if let Some(cookie) = jar.get(auth::SESSION_COOKIE) {
         let token = cookie.value().to_string();
         if let Ok(Some(uid)) = auth::lookup_session(&st.pg, &token).await {
-            if let Ok(Some(user)) = rbac::load_user(&st.pg, uid).await {
+            let acc = account_state(&st.pg, uid).await;
+            if acc.service || acc.expired {
+                // Khớp `sessionMiddleware` của Node: tài khoản dịch vụ không có phiên giao diện; tài khoản quá hạn
+                // bị vô hiệu hoá và huỷ mọi phiên ngay ở yêu cầu đầu tiên (không chờ tác vụ 00:05).
+                if acc.expired {
+                    let _ = sqlx::query("UPDATE users SET status = 'disabled', updated_at = datetime('now','localtime') WHERE id = ? AND status = 'active'")
+                        .bind(uid)
+                        .execute(&st.pg)
+                        .await;
+                }
+                let _ = sqlx::query("DELETE FROM sessions WHERE user_id = ?").bind(uid).execute(&st.pg).await;
+            } else if let Ok(Some(user)) = rbac::load_user(&st.pg, uid).await {
+                // Cổng chung (`requireAuth` của Node) cho các tuyến DO RUST PHỤC VỤ: `MatchedPath` chỉ có ở tuyến
+                // đã khai, tuyến rơi xuống `fallback` thì Node tự áp đúng luật này.
+                let owned = req.extensions().get::<axum::extract::MatchedPath>().is_some();
+                if owned {
+                    if let Some((msg, code)) = gate_decision(req.uri().path(), &acc) {
+                        return (StatusCode::FORBIDDEN, Json(json!({ "error": msg, "details": { "code": code } }))).into_response();
+                    }
+                }
                 req.extensions_mut().insert(user);
             }
         }
     }
     next.run(req).await
+}
+
+/// Trạng thái tài khoản cần cho cổng chung — đọc riêng để KHÔNG đổi cấu trúc `User` dùng khắp các phân hệ.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Account {
+    pub guest: bool,
+    pub service: bool,
+    pub expired: bool,
+    pub must_change: bool,
+    pub must_setup_2fa: bool,
+    /// Phân hệ khách được dùng (đã bỏ các phân hệ cấm).
+    pub allowed: Vec<String>,
+}
+
+/// Đường dẫn lõi tài khoản khách luôn dùng được (khớp `GUEST_CORE` của Node).
+const GUEST_CORE: &[&str] = &["auth", "me", "events", "directory", "notifications", "files", "comments", "search", "home", "avatars", "groups", "meta"];
+
+async fn account_state(pg: &sqlx::SqlitePool, uid: i64) -> Account {
+    // Cột của Node (account_type, allowed_modules, expires_at, totp_secret) có thể chưa tồn tại trên CSDL chưa từng
+    // chạy Node ⇒ truy vấn lỗi thì coi là tài khoản thường (các cột đó khi ấy cũng chưa có dữ liệu để vi phạm).
+    type Row = (Option<String>, Option<String>, Option<i64>, i64, i64, Option<String>);
+    let row: Option<Row> = sqlx::query_as(
+        "SELECT account_type, allowed_modules, must_change_password, \
+                CASE WHEN expires_at IS NOT NULL AND substr(expires_at, 1, 10) < date('now','localtime') THEN 1 ELSE 0 END, \
+                CASE WHEN totp_secret IS NULL OR totp_secret = '' THEN 0 ELSE 1 END, \
+                (SELECT value FROM settings WHERE key = 'security.require_2fa_roles') \
+         FROM users WHERE id = ?",
+    )
+    .bind(uid)
+    .fetch_optional(pg)
+    .await
+    .ok()
+    .flatten();
+    let Some((kind, allowed_raw, must_change, expired, totp_on, req2fa)) = row else { return Account::default() };
+    let service = kind.as_deref() == Some("service");
+    let guest = kind.as_deref() == Some("guest");
+    // Vai trò bắt buộc 2FA (settings `security.require_2fa_roles`): chưa bật thì chỉ được vào phần thiết lập.
+    let required: Vec<String> = req2fa.and_then(|v| serde_json::from_str::<Vec<String>>(&v).ok()).unwrap_or_default();
+    let mut must_setup_2fa = false;
+    if !required.is_empty() && totp_on == 0 && !service {
+        let roles: Vec<(String,)> = sqlx::query_as(
+            "SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? \
+             UNION \
+             SELECT r.code FROM user_group_members m \
+               JOIN user_groups g ON g.id = m.group_id AND g.deleted_at IS NULL \
+               JOIN user_group_roles gr ON gr.group_id = m.group_id \
+               JOIN roles r ON r.id = gr.role_id \
+              WHERE m.user_id = ? AND r.code <> 'admin'",
+        )
+        .bind(uid)
+        .bind(uid)
+        .fetch_all(pg)
+        .await
+        .unwrap_or_default();
+        must_setup_2fa = roles.iter().any(|(c,)| required.contains(c));
+    }
+    Account {
+        guest,
+        service,
+        expired: expired != 0,
+        must_change: must_change.unwrap_or(0) != 0,
+        must_setup_2fa,
+        allowed: if guest { rbac::guest_allowed_modules(allowed_raw.as_deref()) } else { vec![] },
+    }
+}
+
+/// Phần thuần của cổng chung: trả `(lời lỗi, mã)` nếu phải chặn 403. Cùng thứ tự + cùng lời với `requireAuth` của Node.
+pub(crate) fn gate_decision(path: &str, acc: &Account) -> Option<(&'static str, &'static str)> {
+    if !path.starts_with("/api/") {
+        return None;
+    }
+    let seg = path.split('/').nth(2).unwrap_or("");
+    // Tuyến công khai (biểu mẫu, tra cứu) và thông tin trang đăng nhập: Node cũng không đặt sau `requireAuth`.
+    if seg == "public" || seg == "meta" {
+        return None;
+    }
+    if acc.guest && !(acc.allowed.iter().any(|m| m == seg) || GUEST_CORE.contains(&seg)) {
+        return Some(("Tài khoản khách không được dùng chức năng này", "GUEST_FORBIDDEN"));
+    }
+    if acc.must_change && !path.starts_with("/api/auth/") {
+        return Some(("Bạn cần đổi mật khẩu trước khi sử dụng hệ thống", "MUST_CHANGE_PASSWORD"));
+    }
+    if acc.must_setup_2fa && !path.starts_with("/api/auth/") && !path.starts_with("/api/me/2fa/") && path != "/api/me/security" {
+        return Some(("Vai trò của bạn bắt buộc bật xác thực hai lớp trước khi sử dụng hệ thống", "MUST_SETUP_2FA"));
+    }
+    None
 }
 
 /// Extractor: User đã xác thực (do `auth_middleware` đặt vào extensions). 401 nếu không có.
@@ -151,7 +256,22 @@ pub async fn login(
     let Some(phc) = phc_opt else {
         return err(StatusCode::UNAUTHORIZED, "sai tài khoản hoặc mật khẩu");
     };
+    let acc = account_state(&st.pg, uid).await;
+    if acc.service {
+        record_login(&st.pg, &headers, Some(uid), &username, false, Some("Tài khoản dịch vụ không đăng nhập bằng mật khẩu")).await;
+        return err(StatusCode::FORBIDDEN, "Tài khoản dịch vụ chỉ dùng mã truy cập API, không đăng nhập vào giao diện.");
+    }
+    if is_active && acc.expired {
+        let _ = sqlx::query("UPDATE users SET status = 'disabled', updated_at = datetime('now','localtime') WHERE id = ? AND status = 'active'")
+            .bind(uid)
+            .execute(&st.pg)
+            .await;
+        let _ = sqlx::query("DELETE FROM sessions WHERE user_id = ?").bind(uid).execute(&st.pg).await;
+        record_login(&st.pg, &headers, Some(uid), &username, false, Some("Tài khoản đã hết hạn sử dụng")).await;
+        return err(StatusCode::FORBIDDEN, "Tài khoản đã hết hạn sử dụng. Liên hệ quản trị hệ thống nếu cần gia hạn.");
+    }
     if !is_active {
+        record_login(&st.pg, &headers, Some(uid), &username, false, Some("Tài khoản bị vô hiệu hóa")).await;
         return err(StatusCode::FORBIDDEN, "tài khoản đã bị vô hiệu hoá");
     }
     if locked {
@@ -175,14 +295,63 @@ pub async fn login(
         .bind(uid)
         .execute(&st.pg)
         .await;
+        record_login(&st.pg, &headers, Some(uid), &username, false, Some("Sai mật khẩu")).await;
+        audit_login(&st.pg, &headers, None, "auth.login_failed", &format!("Đăng nhập thất bại: {}", username.chars().take(50).collect::<String>())).await;
         return err(StatusCode::UNAUTHORIZED, "sai tài khoản hoặc mật khẩu");
     }
 
-    // Thành công: reset đếm sai + mở phiên.
-    let _ = sqlx::query("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?")
+    // Tài khoản đã bật xác thực hai lớp: đúng mật khẩu CHƯA đủ để có phiên (trước WAVE 8.7 cổng Rust tạo phiên
+    // ngay ở đây ⇒ bỏ qua bước 2). Khớp `auth.login` của Node: ghi một dòng `login_challenges` (id = SHA-256 của
+    // mã, hạn 5 phút) và trả `{twofa_required, challenge}`; bước 2 `/api/auth/login/2fa` do Node kiểm mã và mở phiên.
+    // Lỗi khi đọc cờ ⇒ coi như ĐANG bật (đóng khi hỏng); chỉ CSDL chưa có cột (chưa từng chạy Node) mới bỏ qua.
+    let has_totp_col: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = 'totp_secret'")
+        .fetch_one(&st.pg)
+        .await
+        .unwrap_or(1);
+    let totp_on = has_totp_col != 0
+        && sqlx::query_scalar::<_, i64>("SELECT CASE WHEN totp_secret IS NULL OR totp_secret = '' THEN 0 ELSE 1 END FROM users WHERE id = ?")
+            .bind(uid)
+            .fetch_optional(&st.pg)
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or(1)
+            != 0;
+    if totp_on {
+        let Ok(challenge) = auth::new_session_token() else {
+            return err(StatusCode::INTERNAL_SERVER_ERROR, "không tạo được bước xác thực");
+        };
+        let ip = headers
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.split(',').next())
+            .map(|s| s.trim().to_string())
+            .unwrap_or_default();
+        let _ = sqlx::query("DELETE FROM login_challenges WHERE expires_at < datetime('now','localtime')").execute(&st.pg).await;
+        let saved = sqlx::query(
+            "INSERT INTO login_challenges (id, user_id, remember, attempts, ip, created_at, expires_at) \
+             VALUES (?, ?, 0, 0, ?, datetime('now','localtime'), datetime('now','localtime', '+5 minutes'))",
+        )
+        .bind(auth::hash_token(&challenge))
         .bind(uid)
+        .bind(ip)
         .execute(&st.pg)
         .await;
+        if saved.is_err() {
+            return err(StatusCode::SERVICE_UNAVAILABLE, "Chưa thực hiện được bước xác thực hai lớp, vui lòng thử lại sau");
+        }
+        return Json(json!({ "twofa_required": true, "challenge": challenge })).into_response();
+    }
+
+    // Thành công: reset đếm sai + mở phiên. `last_login_at` là cột của Node — CSDL chưa có thì chạy câu rút gọn.
+    if sqlx::query("UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = datetime('now','localtime') WHERE id = ?")
+        .bind(uid)
+        .execute(&st.pg)
+        .await
+        .is_err()
+    {
+        let _ = sqlx::query("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?").bind(uid).execute(&st.pg).await;
+    }
 
     // Nâng cấp hash scrypt cũ (Node) sang Argon2id — trong suốt với người dùng.
     if auth::needs_rehash(&phc) {
@@ -204,6 +373,16 @@ pub async fn login(
         _ => return err(StatusCode::INTERNAL_SERVER_ERROR, "không nạp được người dùng"),
     };
 
+    // Dấu vết phiên + lịch sử đăng nhập + nhật ký (trước WAVE 8.7 đăng nhập qua cổng Rust không để lại dòng nào).
+    let _ = sqlx::query("UPDATE sessions SET ip = ?, user_agent = ? WHERE id = ?")
+        .bind(client_ip(&headers))
+        .bind(user_agent(&headers))
+        .bind(auth::hash_token(&token))
+        .execute(&st.pg)
+        .await;
+    record_login(&st.pg, &headers, Some(uid), &username, true, None).await;
+    audit_login(&st.pg, &headers, Some(uid), "auth.login", "Đăng nhập").await;
+
     let (full_name, title) = load_profile(&st.pg, uid).await;
     let jar = jar.add(session_cookie(&token, st.cookie_secure));
     (
@@ -219,6 +398,91 @@ pub async fn login(
         })),
     )
         .into_response()
+}
+
+/// IP máy khách đã được middleware `peer_ip` chuẩn hoá vào `x-forwarded-for`.
+fn client_ip(headers: &HeaderMap) -> String {
+    headers
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default()
+}
+
+fn user_agent(headers: &HeaderMap) -> String {
+    headers.get(axum::http::header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").chars().take(300).collect()
+}
+
+/// Tên trình duyệt rút gọn cho cột `login_history.browser` (bản gọn của `shortUA` bên Node).
+pub(crate) fn short_ua(ua: &str) -> String {
+    if ua.is_empty() {
+        return "Không rõ".into();
+    }
+    let low = ua.to_ascii_lowercase();
+    if ["curl", "wget", "python", "node", "undici", "powershell", "go-http", "okhttp", "java"].iter().any(|p| low.starts_with(p)) {
+        return format!("Công cụ {}", ua.split(['/', ' ']).next().unwrap_or("").chars().take(30).collect::<String>());
+    }
+    let name = if low.contains("zalo") {
+        "Zalo"
+    } else if low.contains("edg/") {
+        "Edge"
+    } else if low.contains("opr/") {
+        "Opera"
+    } else if low.contains("firefox/") {
+        "Firefox"
+    } else if low.contains("chrome/") {
+        "Chrome"
+    } else if low.contains("safari/") {
+        "Safari"
+    } else {
+        "Trình duyệt"
+    };
+    let os = if low.contains("android") {
+        "Android"
+    } else if low.contains("iphone") || low.contains("ipad") {
+        "iOS"
+    } else if low.contains("windows") {
+        "Windows"
+    } else if low.contains("mac os") {
+        "macOS"
+    } else if low.contains("linux") {
+        "Linux"
+    } else {
+        ""
+    };
+    if os.is_empty() { name.to_string() } else { format!("{name} trên {os}") }
+}
+
+/// Một dòng `login_history` (bảng của Node; thiếu bảng thì bỏ qua — không chặn đăng nhập vì nhật ký).
+async fn record_login(pg: &sqlx::SqlitePool, headers: &HeaderMap, uid: Option<i64>, username: &str, success: bool, reason: Option<&str>) {
+    let ua = user_agent(headers);
+    let _ = sqlx::query(
+        "INSERT INTO login_history (user_id, username, success, method, reason, ip, browser, user_agent, created_at) \
+         VALUES (?, ?, ?, 'password', ?, ?, ?, ?, datetime('now','localtime'))",
+    )
+    .bind(uid)
+    .bind(username.chars().take(60).collect::<String>())
+    .bind(success as i64)
+    .bind(reason)
+    .bind(client_ip(headers))
+    .bind(short_ua(&ua))
+    .bind(ua)
+    .execute(pg)
+    .await;
+}
+
+async fn audit_login(pg: &sqlx::SqlitePool, headers: &HeaderMap, uid: Option<i64>, action: &str, summary: &str) {
+    let _ = sqlx::query(
+        "INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, ip, created_at) VALUES (?, ?, 'user', ?, ?, ?, datetime('now','localtime'))",
+    )
+    .bind(uid)
+    .bind(action)
+    .bind(uid)
+    .bind(summary)
+    .bind(client_ip(headers))
+    .execute(pg)
+    .await;
 }
 
 /// POST /api/auth/logout — huỷ phiên + xoá cookie.
@@ -294,7 +558,8 @@ pub async fn change_password(
         return err(StatusCode::UNAUTHORIZED, "chưa đăng nhập");
     };
     if !auth::verify_password(&body.old_password, &phc) {
-        return err(StatusCode::UNAUTHORIZED, "mật khẩu hiện tại không đúng");
+        // 400 như Node (`changePassword`): 401 làm giao diện tưởng hết phiên và tự đăng xuất người đang gõ nhầm.
+        return err(StatusCode::BAD_REQUEST, "Mật khẩu hiện tại không đúng");
     }
 
     let new_hash = match auth::hash_password(&body.new_password) {
@@ -373,4 +638,61 @@ pub async fn list_users(
         })
         .collect();
     Ok(Json(json!({ "users": users })).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn acc() -> Account {
+        Account::default()
+    }
+
+    #[test]
+    fn ordinary_account_passes_everywhere() {
+        for p in ["/api/hrm/people", "/api/auth/me", "/ui/login", "/health"] {
+            assert_eq!(gate_decision(p, &acc()), None, "{p}");
+        }
+    }
+
+    #[test]
+    fn guest_only_reaches_allowed_modules_and_core() {
+        let g = Account { guest: true, allowed: vec!["news".into()], ..acc() };
+        assert_eq!(gate_decision("/api/news", &g), None);
+        assert_eq!(gate_decision("/api/news/12/comments", &g), None);
+        assert_eq!(gate_decision("/api/auth/me", &g), None);
+        assert_eq!(gate_decision("/api/notifications/count", &g), None);
+        assert_eq!(gate_decision("/api/public/citizen/lookup", &g), None);
+        for p in ["/api/hrm/people", "/api/meetings", "/api/goals/2", "/api/tasks", "/api/_platform/can-view/user/2", "/api/recruit/meta"] {
+            assert_eq!(gate_decision(p, &g).map(|x| x.1), Some("GUEST_FORBIDDEN"), "{p}");
+        }
+    }
+
+    #[test]
+    fn must_change_password_only_reaches_auth() {
+        let a = Account { must_change: true, ..acc() };
+        assert_eq!(gate_decision("/api/auth/change-password", &a), None);
+        assert_eq!(gate_decision("/api/auth/me", &a), None);
+        assert_eq!(gate_decision("/api/meta", &a), None);
+        assert_eq!(gate_decision("/api/tasks", &a).map(|x| x.1), Some("MUST_CHANGE_PASSWORD"));
+        assert_eq!(gate_decision("/api/me/security", &a).map(|x| x.1), Some("MUST_CHANGE_PASSWORD"));
+    }
+
+    #[test]
+    fn must_setup_2fa_reaches_setup_screens_only() {
+        let a = Account { must_setup_2fa: true, ..acc() };
+        assert_eq!(gate_decision("/api/me/2fa/setup", &a), None);
+        assert_eq!(gate_decision("/api/me/security", &a), None);
+        assert_eq!(gate_decision("/api/auth/logout", &a), None);
+        assert_eq!(gate_decision("/api/me/profile", &a).map(|x| x.1), Some("MUST_SETUP_2FA"));
+        assert_eq!(gate_decision("/api/docs/incoming", &a).map(|x| x.1), Some("MUST_SETUP_2FA"));
+    }
+
+    #[test]
+    fn short_ua_names_browser_and_os() {
+        assert_eq!(short_ua(""), "Không rõ");
+        assert_eq!(short_ua("curl/8.4.0"), "Công cụ curl");
+        assert_eq!(short_ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Edg/130.0"), "Edge trên Windows");
+        assert_eq!(short_ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"), "Chrome trên Windows");
+    }
 }

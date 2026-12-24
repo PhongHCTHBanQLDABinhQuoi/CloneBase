@@ -86,6 +86,20 @@ fn trend(values: &[Option<f64>]) -> Value {
 fn scoped_all(u: &User) -> bool {
     KpiService::can_see_all(u)
 }
+/// Số người có điểm tối thiểu trong kỳ để người NGOÀI nhóm (không xem toàn bộ, không quản lý phòng/Ban đó) được thấy bình quân nhóm.
+/// Nhóm nhỏ hơn ⇒ biết điểm mình + bình quân là suy ngược được điểm/xếp loại đồng nghiệp. Khớp `MIN_GROUP` ở `server/modules/kpi/ext.js`.
+const MIN_GROUP: usize = 5;
+/// Che một điểm của chuỗi bình quân nhóm với người ngoài nhóm: luôn bỏ số người và phân bố xếp loại (giữ khoá, giá trị null);
+/// nhóm có dưới `MIN_GROUP` người có điểm ⇒ không trả bình quân (`value: null`, `suppressed: true`).
+fn mask_group_point(mut p: Value, n: usize) -> Value {
+    p["n"] = Value::Null;
+    p["ranks"] = Value::Null;
+    if n < MIN_GROUP {
+        p["value"] = Value::Null;
+        p["suppressed"] = json!(true);
+    }
+    p
+}
 
 #[derive(Default)]
 struct YearAcc {
@@ -261,12 +275,20 @@ impl KpiService {
             "dept" => vopt(r, "department_id") == dept_of_series,
             _ => true,
         };
+        // Chuỗi bình quân của nhóm mà người gọi không xem toàn bộ và không quản lý (phòng của đối tượng / toàn Ban) ⇒ che (xem `mask_group_point`).
+        let dept_masked = !all && !dept_of_series.map(|d| u.managed_dept_ids.contains(&d)).unwrap_or(false);
         let mk = |which: &str, name: &str| -> Value {
+            let masked = match which {
+                "dept" => dept_masked,
+                "org" => !all,
+                _ => false,
+            };
             let points: Vec<Value> = periods.iter().map(|p| {
                 let rs: Vec<&Value> = p.3.iter().filter(|r| pick(r, which) && !r["score"].is_null()).collect();
                 let n = |k: &str| rs.iter().filter(|r| vs(r, "rank") == k).count();
-                json!({"key": p.0, "label": p.1, "value": avg(&rs.iter().filter_map(|r| r["score"].as_f64()).collect::<Vec<_>>()), "n": rs.len(),
-                    "ranks": {"HTXS": n("HTXS"), "HTT": n("HTT"), "HT": n("HT"), "KHT": n("KHT")}, "rank": if which == "user" { rs.first().map(|r| r["rank"].clone()) } else { None }})
+                let pt = json!({"key": p.0, "label": p.1, "value": avg(&rs.iter().filter_map(|r| r["score"].as_f64()).collect::<Vec<_>>()), "n": rs.len(),
+                    "ranks": {"HTXS": n("HTXS"), "HTT": n("HTT"), "HT": n("HT"), "KHT": n("KHT")}, "rank": if which == "user" { rs.first().map(|r| r["rank"].clone()) } else { None }});
+                if masked { mask_group_point(pt, rs.len()) } else { pt }
             }).collect();
             json!({"key": which, "label": name, "points": points})
         };
@@ -1026,4 +1048,32 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/kpi/matrix", get(matrix_get))
         .route("/api/kpi/matrix/potential", put(potential_put))
         .route("/api/kpi/matrix/history", get(matrix_history))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn point(value: f64, n: usize) -> Value {
+        json!({"key": "2026-01", "label": "T01/2026", "value": value, "n": n, "ranks": {"HTXS": n, "HTT": 0, "HT": 0, "KHT": 0}, "rank": null})
+    }
+    #[test]
+    fn mask_hides_headcount_and_ranks_but_keeps_keys() {
+        let p = mask_group_point(point(88.5, MIN_GROUP), MIN_GROUP);
+        assert_eq!(p["value"], json!(88.5));
+        assert!(p["n"].is_null() && p["ranks"].is_null());
+        let o = p.as_object().unwrap();
+        assert!(o.contains_key("n") && o.contains_key("ranks") && o.contains_key("rank"));
+        assert!(!o.contains_key("suppressed"));
+    }
+    #[test]
+    fn mask_suppresses_average_of_small_groups() {
+        // Phòng 2 người: 99 (mình) + bình quân 94.5 ⇒ suy ra đồng nghiệp 90 — không được trả bình quân.
+        for n in 0..MIN_GROUP {
+            let p = mask_group_point(point(94.5, n), n);
+            assert!(p["value"].is_null(), "n = {n}");
+            assert_eq!(p["suppressed"], json!(true));
+            assert!(p["n"].is_null() && p["ranks"].is_null());
+        }
+    }
 }

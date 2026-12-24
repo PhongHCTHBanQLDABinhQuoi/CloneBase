@@ -16,6 +16,27 @@ const MILESTONES = {
   phe_duyet: 'Đã phê duyệt phương án', chi_tra: 'Đã chi trả', thu_hoi: 'Đã có quyết định thu hồi đất', ban_giao: 'Đã bàn giao mặt bằng',
 };
 
+/**
+ * Lược bỏ theo quyền ở trang chi tiết hồ sơ (khớp CASE_OPEN_COLS / CASE_MONEY_COLS bản Rust, gpmb/cases.rs).
+ * CASE_OPEN_COLS = DANH SÁCH CHO PHÉP: cột của gpmb_cases mà người KHÔNG được xem thông tin người dân của hồ sơ (chỉ gpmb.view,
+ * chỉ gpmb.finance, cán bộ ngoài phạm vi Tổ) vẫn được đọc. Cột không có ở đây trả null — cột thêm sau này mặc định bị che.
+ * Cố ý KHÔNG có: house_no, street (địa chỉ) và mọi ô ghi chú tự do (note, assets_note, issue_note, handover_note, enforce_note,
+ * tdc_note, tdc_wish1..3) — nơi cán bộ hay gõ tên, CCCD, điện thoại người dân.
+ * QUYẾT ĐỊNH CÓ CHỦ Ý: quarter, ward (khu phố, phường) là đơn vị hành chính, không định danh được hộ dân → vẫn trả.
+ */
+const CASE_OPEN_COLS = [
+  'id', 'project_id', 'code', 'kind', 'quarter', 'ward',
+  'map_sheet', 'parcel_no', 'land_type', 'parcel_area', 'recover_kind', 'recover_area', 'legal_status', 'assets',
+  'team_dept_id', 'officer_id', 'workflow_job_id', 'status', 'issue_type',
+  'plan_decision_no', 'plan_decision_date',
+  'tdc_form', 'tdc_status', 'tdc_decision_no', 'tdc_decision_date', 'tdc_handover_date',
+  'handover_status', 'handover_date', 'handover_record_no', 'handover_area',
+  'enforce', 'enforce_decision_no', 'enforce_decision_date', 'enforce_date',
+  'created_by', 'created_at', 'updated_at', 'deleted_at',
+];
+/** Cột tiền của hồ sơ: chỉ trả khi canMoney. plan_note (ghi chú phương án) hay chứa số tiền nên đi cùng nhóm này. */
+const CASE_MONEY_COLS = ['comp_land', 'comp_assets', 'comp_support', 'comp_bonus', 'plan_note'];
+
 const CATALOGS = {
   steps: {
     label: 'Các bước tiến trình hồ sơ',
@@ -145,4 +166,4 @@ function makeCatalogs(settings) {
   return { get, all, describe, nameOf, options };
 }
 
-module.exports = { PERM, CASE_KINDS, CASE_STATUS, RECOVER_KINDS, MILESTONES, CATALOGS, OPTIONS_DEFAULT, OPTIONS_BASIS, makeCatalogs };
+module.exports = { PERM, CASE_KINDS, CASE_STATUS, RECOVER_KINDS, MILESTONES, CASE_OPEN_COLS, CASE_MONEY_COLS, CATALOGS, OPTIONS_DEFAULT, OPTIONS_BASIS, makeCatalogs };

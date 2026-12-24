@@ -13,8 +13,14 @@
 //!     trong sổ đăng ký: người xem tệp hồ sơ = cán bộ trong phạm vi Tổ HOẶC người có `gpmb.finance`; admin không vượt).
 //!  3. **Lược bỏ trường nhạy cảm (stripSensitive):** CCCD/điện thoại/địa chỉ liên hệ chỉ cán bộ trong phạm vi Tổ
 //!     (`canPII`); số tiền từng hồ sơ chỉ `finance` hoặc cán bộ phụ trách (`canMoney`); số tiền báo cáo tổng hợp chỉ
-//!     `finance`. Người chỉ có `gpmb.view` KHÔNG thấy họ tên chủ sử dụng, địa chỉ ở danh sách và chi tiết (chặt hơn bản Node,
-//!     vốn chỉ giấu CCCD/điện thoại/số tiền — HCTH chốt 15/12 "danh sách công khai phải lược bỏ").
+//!     `finance`. Người chỉ có `gpmb.view` KHÔNG thấy họ tên chủ sử dụng, địa chỉ ở danh sách và chi tiết (HCTH chốt 15/12
+//!     "danh sách công khai phải lược bỏ"; bản Node `routes.js` đã sửa cho khớp).
+//!     Chi tiết hồ sơ cho người không có `canPII` dựng theo DANH SÁCH CỘT CHO PHÉP (`cases::CASE_OPEN_COLS`): mọi cột khác
+//!     — nhất là các ô ghi chú tự do (`note`, `assets_note`, `issue_note`, `handover_note`, `enforce_note`, `tdc_note`,
+//!     `tdc_wish1..3`, `steps[].note`), nơi cán bộ hay gõ tên/CCCD/điện thoại — trả `null`; `plan_note` (hay chứa số
+//!     tiền) theo `canMoney`. Cột thêm sau này mặc định bị che cho tới khi được đưa vào danh sách.
+//!     Ô tìm `q` của danh sách KHÔNG được thành máy dò trường đã che: vế tìm theo họ tên/tên đường/số nhà chỉ áp cho hồ
+//!     sơ mà người gọi được xem PII (`Access::pii_scope_sql`); người khác chỉ tìm theo mã hồ sơ + tờ/thửa.
 //!  4. Nhật ký chỉ ghi MÃ hồ sơ; sự kiện chỉ mang mã hồ sơ; thông báo không kèm tên/CCCD/điện thoại; không tham gia
 //!     tìm kiếm toàn cục. Tệp hồ sơ gắn qua API riêng (nhật ký không ghi tên tệp). Tệp đang trình ký (khóa) không xóa được.
 //!
@@ -145,6 +151,30 @@ impl Access {
     /// CCCD, điện thoại, họ tên, địa chỉ: chỉ cán bộ bồi thường (gpmb.manage) trong phạm vi Tổ.
     pub fn can_pii(&self, c: &Value) -> bool {
         self.can_edit(c)
+    }
+    /// `can_pii` viết thành biểu thức SQL trên bảng `gpmb_cases` (bí danh `alias`) + tham số — để ghép vào vế tìm theo
+    /// họ tên/tên đường/số nhà của danh sách (ô tìm không được dò ra trường đã che ở hồ sơ ngoài phạm vi Tổ).
+    /// `None` = không được xem PII của hồ sơ nào (thiếu `gpmb.manage`). ⚠ PHẢI khớp `in_scope`; sửa một bên thì sửa
+    /// cả hai (test `pii_scope_sql_matches_in_scope` đối chiếu trên CSDL trong bộ nhớ).
+    pub fn pii_scope_sql(&self, alias: &str) -> Option<(String, Vec<P>)> {
+        if !self.has(PERM_MANAGE) {
+            return None;
+        }
+        if !self.restrict || self.mine.is_empty() {
+            return Some(("1 = 1".into(), vec![]));
+        }
+        let mut teams: Vec<i64> = self.mine.iter().chain(self.managed.iter()).copied().collect();
+        teams.sort_unstable();
+        teams.dedup();
+        let mut ps = vec![P::I(self.uid), P::I(self.uid)];
+        ps.extend(teams.iter().map(|t| P::I(*t)));
+        Some((
+            format!(
+                "({alias}.officer_id = ? OR {alias}.created_by = ? OR {alias}.team_dept_id IS NULL OR {alias}.team_dept_id = 0 OR {alias}.team_dept_id IN ({}))",
+                placeholders(teams.len())
+            ),
+            ps,
+        ))
     }
     /// Giá trị phương án, chi trả của từng hồ sơ: quyền tài chính hoặc cán bộ phụ trách trong phạm vi.
     pub fn can_money(&self, c: &Value) -> bool {
@@ -607,6 +637,56 @@ mod tests {
         assert!(fin.can_money(&c) && fin.can_pay(&c) && !fin.can_pii(&c) && fin.report_money());
         let view = mk(&[PERM_VIEW], false, vec![], true);
         assert!(view.can_view() && !view.can_money(&c) && !view.can_pii(&c) && !view.report_money());
+    }
+
+    #[test]
+    fn pii_scope_sql_shape() {
+        // Không có gpmb.manage (chỉ xem / chỉ tài chính / admin `*`) → không được xem PII của hồ sơ nào.
+        assert!(mk(&[PERM_VIEW], false, vec![11], true).pii_scope_sql("c").is_none());
+        assert!(mk(&[PERM_VIEW, PERM_FINANCE], false, vec![], true).pii_scope_sql("c").is_none());
+        assert!(mk(&["*"], true, vec![], false).pii_scope_sql("c").is_none());
+        // Cán bộ không bị giới hạn Tổ → mọi hồ sơ.
+        let (sql, ps) = mk(&[PERM_MANAGE], false, vec![], true).pii_scope_sql("c").unwrap();
+        assert_eq!((sql.as_str(), ps.len()), ("1 = 1", 0));
+        assert_eq!(mk(&[PERM_MANAGE], false, vec![11], false).pii_scope_sql("c").unwrap().0, "1 = 1");
+        // Cán bộ thuộc Tổ 11, quản lý thêm Tổ 12 → 2 tham số người dùng + 2 Tổ.
+        let mut a = mk(&[PERM_MANAGE], false, vec![11], true);
+        a.managed = vec![12, 11];
+        let (sql, ps) = a.pii_scope_sql("c").unwrap();
+        assert!(sql.contains("c.officer_id = ?") && sql.contains("c.created_by = ?") && sql.contains("c.team_dept_id IN (?,?)"), "{sql}");
+        assert_eq!(ps.len(), 4);
+    }
+
+    /// Biểu thức SQL phạm vi PII phải cho ĐÚNG tập hồ sơ mà `can_pii` chấp nhận (không rộng hơn, không hẹp hơn).
+    #[tokio::test]
+    async fn pii_scope_sql_matches_in_scope() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE gpmb_cases (id INTEGER PRIMARY KEY, team_dept_id INTEGER, officer_id INTEGER, created_by INTEGER)").execute(&db).await.unwrap();
+        // (Tổ, cán bộ phụ trách, người lập): Tổ mình, Tổ khác, Tổ mình quản lý, chưa phân Tổ, Tổ = 0, mình phụ trách, mình lập.
+        for (id, team, officer, by) in [
+            (1, Some(11), Some(3), Some(4)), (2, Some(12), Some(3), Some(4)), (3, Some(13), None, None), (4, None, Some(3), Some(4)),
+            (5, Some(0), None, Some(4)), (6, Some(12), Some(7), Some(4)), (7, Some(12), Some(3), Some(7)), (8, Some(14), None, None),
+        ] {
+            sqlx::query("INSERT INTO gpmb_cases (id, team_dept_id, officer_id, created_by) VALUES (?, ?, ?, ?)").bind(id).bind(team).bind(officer).bind(by).execute(&db).await.unwrap();
+        }
+        let rows = all(&db, "SELECT * FROM gpmb_cases c ORDER BY id", &[]).await;
+        assert_eq!(rows.len(), 8);
+        let mut team_mgr = mk(&[PERM_VIEW, PERM_MANAGE], false, vec![11], true);
+        team_mgr.managed = vec![13];
+        for a in [
+            mk(&[PERM_VIEW, PERM_MANAGE], false, vec![11], true),
+            team_mgr,
+            mk(&[PERM_MANAGE], false, vec![11], false),
+            mk(&[PERM_MANAGE], false, vec![], true),
+            mk(&[PERM_VIEW, PERM_FINANCE], false, vec![11], true),
+        ] {
+            let want: Vec<i64> = rows.iter().filter(|c| a.can_pii(c)).map(|c| vi(c, "id")).collect();
+            let got: Vec<i64> = match a.pii_scope_sql("c") {
+                Some((sql, ps)) => all(&db, &format!("SELECT c.id FROM gpmb_cases c WHERE {sql} ORDER BY c.id"), &ps).await.iter().map(|r| vi(r, "id")).collect(),
+                None => vec![],
+            };
+            assert_eq!(got, want, "perms={:?} mine={:?} restrict={}", a.perms, a.mine, a.restrict);
+        }
     }
 
     #[test]

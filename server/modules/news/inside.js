@@ -295,7 +295,7 @@ function makeInside(ctx, svc, { TYPES, PERM }) {
                          FROM users u LEFT JOIN departments d ON d.id = u.department_id ${join}
                          LEFT JOIN news_user_prefs np ON np.user_id = u.id
                          WHERE u.deleted_at IS NULL AND u.status = 'active' AND u.username <> 'admin'
-                           AND COALESCE(np.hide_birthday, 0) = 0 AND ${expr} IS NOT NULL`);
+                           AND COALESCE(np.hide_birthday, 0) = 0 AND COALESCE(u.hide_birth_date, 0) = 0 AND ${expr} IS NOT NULL`);
     const td = toDate(`${today()} 00:00:00`);
     const out = [];
     for (const r of rows) {

@@ -55,7 +55,7 @@ function publicUser(u) {
 
 function coreRoutes(app, ctx) {
   const { db, auth, rbac, notify, files, comments, audit, entities, settings, mail } = ctx;
-  const r = express.Router();
+  const r = express.Router({ caseSensitive: true, strict: true });
   const tooMany = (msg) => new HttpError(429, msg || 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.');
   const orgShort = () => settings.get('org.short_name', 'Ban QLDA Bình Quới');
 
@@ -436,18 +436,19 @@ function coreRoutes(app, ctx) {
       if (!entities.canAttach(req.user, entity, entityId)) throw forbidden('Bạn không có quyền đính kèm tệp vào mục này');
     }
     for (const f of req.files || []) out.push(await files.register(req.user, f, entity, entityId));
-    if (entity) audit.log(req, 'file.upload', entity, entityId, out.map((f) => f.original_name).join(', '));
+    // Nhật ký KHÔNG ghi tên tệp (tên tệp thường chứa họ tên, số CCCD của người dân/nhân sự) — chỉ ghi mã tệp.
+    if (entity) audit.log(req, 'file.upload', entity, entityId, `Tải lên ${out.length} tệp (${out.map((f) => `#${f.id}`).join(', ')})`);
     res.json(out);
   }));
   r.get('/files', (req, res) => {
     const entity = String(req.query.entity || ''); const id = toInt(req.query.entity_id);
-    if (!entities.canView(req.user, entity, id)) return res.status(403).json({ error: 'Không có quyền' });
+    if (!entities.canView(req.user, entity, id) || !files.canViewFilesOf(req.user, entity, id)) return res.status(403).json({ error: 'Không có quyền' });
     res.json(files.listFor(entity, id));
   });
   r.get('/files/:id', ah(async (req, res) => files.sendFile(req, res, toInt(req.params.id))));
   r.delete('/files/:id', ah(async (req, res) => {
     const f = files.softDelete(req.user, toInt(req.params.id));
-    audit.log(req, 'file.delete', f.entity, f.entity_id, f.original_name);
+    audit.log(req, 'file.delete', f.entity, f.entity_id, `Xóa tệp #${f.id}`);
     res.json({ ok: true });
   }));
 

@@ -57,6 +57,87 @@ function makeService(ctx) {
   const cccdVisible = (u, rec) => identityVisible(u, rec) && canReceive(u);
 
   const SECRET = '(Được giữ bí mật)';
+
+  // ------------------------------------------------------------------ Chế độ "giữ bí mật": gỡ cờ, tệp, lịch sử, đơn trùng
+  const MSG_UNSECRET = 'Chỉ người được xem danh tính người tố cáo mới được bỏ chế độ giữ bí mật';
+  const HIST_SECRET_ON = 'bật chế độ giữ bí mật';
+  const HIST_SECRET_OFF = 'bỏ chế độ giữ bí mật';
+  /**
+   * So cờ "giữ bí mật" trước/sau khi lưu: 'same' | 'on' | 'off' | 'denied'. Người sửa không được xem danh tính mà thao
+   * tác làm cờ về 0 → 'denied' (trả 403, KHÔNG lặng lẽ bỏ qua).
+   */
+  const flagChange = (cur, next, vis) => (cur && !next ? (vis ? 'off' : 'denied') : (!cur && next ? 'on' : 'same'));
+  /** Cờ sau khi lưu: lấy từ dữ liệu đã làm sạch nếu có khoá `confidential`, không thì giữ cờ cũ. */
+  const nextFlag = (data, cur) => (data.confidential !== undefined ? !!data.confidential : !!cur);
+  /**
+   * Cắt khỏi MỘT dòng lịch sử phần chỉ người được xem danh tính mới được thấy: tên tệp trong dòng cũ
+   * ("đính kèm 2 tệp: a.pdf, b.pdf" → "đính kèm 2 tệp"; "xóa tệp a.pdf" → "xóa 1 tệp đính kèm") và đoạn ", gửi lần thứ N".
+   */
+  function scrubHistoryText(action, text, hideFiles, hideDup) {
+    if (hideFiles && action === 'file') {
+      const m = /^đính kèm (\d+) tệp: /.exec(text);
+      if (m) return `đính kèm ${m[1]} tệp`;
+      if (text.startsWith('xóa tệp ')) return 'xóa 1 tệp đính kèm';
+    }
+    if (hideDup && action === 'create') return text.replace(/, gửi lần thứ \d+/, '');
+    return text;
+  }
+  const historyView = (rows, hideFiles, hideDup) => (hideFiles || hideDup
+    ? rows.map((h) => (typeof h.text === 'string' && h.text ? { ...h, text: scrubHistoryText(String(h.action || ''), h.text, hideFiles, hideDup) } : h))
+    : rows);
+  /**
+   * Tệp đính kèm theo quyền: người không được xem danh tính nhận danh sách RỖNG + số tệp bị ẩn (tên tệp bản quét đơn
+   * thường chứa họ tên; nội dung tệp chính là đơn có chữ ký). hidden = null ⇒ không ẩn gì (không trả khoá files_hidden).
+   */
+  const filesView = (files, vis) => (vis || !files.length ? { files, hidden: null } : { files: [], hidden: files.length });
+  const DUP_CONTENT = 'Nội dung gần trùng';
+  /**
+   * Kết quả dò trùng của một đơn BÍ MẬT mà người gọi không được xem danh tính: chỉ giữ khi trùng theo NỘI DUNG, bỏ mọi
+   * lý do/điểm về họ tên, CCCD, địa chỉ. null ⇒ loại khỏi kết quả (chỉ trùng theo người — nếu trả sẽ thành máy dò
+   * "ai đứng đơn tố cáo").
+   */
+  const dupEntryHidden = (reasons) => (reasons.includes(DUP_CONTENT) ? { score: 2, reasons: [DUP_CONTENT] } : null);
+  /** Số lần gửi HIỂN THỊ: che (đơn này hoặc đơn nó trùng là bí mật với người xem) → 1; ngược lại trừ số đơn bí mật cùng người vào sổ trước đó. */
+  const shownTimes = (stored, hide, hiddenPrior) => (hide ? 1 : (stored > 1 ? Math.max(stored - hiddenPrior, 1) : stored));
+  /**
+   * Đếm (tương quan theo bí danh `p`, 1 tham số = id người xem) số đơn BÍ MẬT người xem không được xem danh tính, vào sổ
+   * TRƯỚC đơn `p` và có chung người đứng đơn (cùng CCCD hoặc cùng họ tên không dấu).
+   */
+  const HIDDEN_PRIOR_SQL = "(SELECT COUNT(*) FROM ct_petitions c WHERE c.deleted_at IS NULL AND COALESCE(c.confidential, 0) <> 0 AND COALESCE(c.created_by, 0) <> ? AND c.id < p.id "
+    + 'AND EXISTS (SELECT 1 FROM ct_petitioners a JOIN ct_petitioners b ON b.petition_id = c.id WHERE a.petition_id = p.id '
+    + "AND ((a.id_norm IS NOT NULL AND b.id_norm = a.id_norm) OR (COALESCE(a.name_norm, '') <> '' AND b.name_norm = a.name_norm))))";
+  /**
+   * Liên kết "đơn trùng" theo quyền người xem → { hideLink, times, masked }: hideLink = không trả liên kết tới đơn trùng
+   * (một trong hai đơn của cặp là bí mật với người xem); times = số lần gửi hiển thị; masked = có giá trị bị che so với
+   * CSDL (⇒ không nhận lại duplicate_of/times_sent từ biểu mẫu, cắt "gửi lần thứ N" khỏi lịch sử).
+   */
+  function dupView(u, p) {
+    const stored = p.times_sent === null || p.times_sent === undefined ? 1 : Number(p.times_sent);
+    const dupOf = p.duplicate_of || null;
+    if (canSecret(u) || (!dupOf && stored <= 1)) return { hideLink: false, times: stored, masked: false };
+    let hide = !identityVisible(u, p);
+    if (!hide && dupOf) { const x = getPetition(dupOf); hide = !!x && !identityVisible(u, x); }
+    const prior = !hide && stored > 1 ? Number(db.value(`SELECT ${HIDDEN_PRIOR_SQL} FROM ct_petitions p WHERE p.id = ?`, u.id, p.id)) || 0 : 0;
+    const times = shownTimes(stored, hide, prior);
+    return { hideLink: hide, times, masked: (hide && !!dupOf) || times !== stored };
+  }
+  /** Lượt tiếp gắn với đơn BÍ MẬT mà người xem không được xem danh tính của đơn đó. */
+  function receptionLinkHidden(u, x) {
+    if (canSecret(u) || !x.petition_id) return false;
+    const p = getPetition(x.petition_id);
+    return !!p && !identityVisible(u, p);
+  }
+  /**
+   * Bản ghi dùng để XÉT QUYỀN xem danh tính của lượt tiếp: bản thân lượt tiếp, hoặc — khi đơn liên kết là bí mật với
+   * người xem — một bản coi như bí mật của người khác (identityVisible/cccdVisible/maskPerson đều che).
+   */
+  const receptionVisRec = (u, x) => (receptionLinkHidden(u, x) ? { ...x, confidential: 1, created_by: null } : x);
+  /** Đơn bí mật có gắn lượt tiếp ⇒ lượt tiếp cũng phải bí mật (ghi một dòng lịch sử riêng ở lượt tiếp khi cờ đổi). */
+  function syncReceptionSecret(userId, rid, pid) {
+    if (!rid) return;
+    const r = db.run('UPDATE ct_receptions SET confidential = 1, updated_at = ? WHERE id = ? AND petition_id = ? AND deleted_at IS NULL AND COALESCE(confidential, 0) = 0', now(), rid, pid);
+    if (r && r.changes) hist('reception', rid, userId, 'confidential', `${HIST_SECRET_ON} (đơn vào sổ từ lượt tiếp này được giữ bí mật)`);
+  }
   const maskId = (s) => { const d = String(s || ''); return d ? `${'*'.repeat(Math.max(0, d.length - 4))}${d.slice(-4)}` : ''; };
 
   // ------------------------------------------------------------------ Cấu hình
@@ -152,6 +233,17 @@ function makeService(ctx) {
    * CHÍNH DẠNG CHE (ưu tiên cùng vị trí, rồi tới dòng cũ khác chưa dùng) — không khớp theo thứ tự dòng thuần túy, để
    * xóa/đảo dòng không gán số của người này cho người khác. Không khớp ⇒ bỏ trống.
    */
+  /** Bộ lọc gửi trong thân yêu cầu (POST …/search) → cùng dạng với query string (mọi giá trị là chuỗi). */
+  function bodyFilters(b) {
+    const o = {};
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return o;
+    for (const [k, v] of Object.entries(b)) {
+      if (typeof v === 'string') o[k] = v;
+      else if (typeof v === 'number' && Number.isFinite(v)) o[k] = String(v);
+      else if (typeof v === 'boolean') o[k] = v ? '1' : '0';
+    }
+    return o;
+  }
   function restoreMaskedIds(list, old) {
     const masked = old.map((o) => (o.id_number ? maskId(o.id_number) : null));
     const used = old.map(() => false);
@@ -176,8 +268,12 @@ function makeService(ctx) {
   /**
    * Tìm đơn đã có của cùng người (trùng CCCD, hoặc trùng họ tên và địa chỉ/họ tên) có nội dung tương tự,
    * và đơn có nội dung gần trùng (đơn đông người gửi nhiều lần). Trả về [{ id, code, ..., score, reasons }].
+   *
+   * viewer: người GỌI kiểm tra trùng (null = hệ thống tự tính khi vào sổ, khớp đầy đủ). Với đơn BÍ MẬT mà người gọi không
+   * được xem danh tính, kết quả chỉ còn phần trùng theo nội dung (xem dupEntryHidden) — nếu không, gửi một họ tên/CCCD
+   * bất kỳ là biết người đó có đứng đơn tố cáo hay không.
    */
-  function findDuplicates({ petitioners = [], summary = '', category = null, excludeId = null }) {
+  function findDuplicates({ petitioners = [], summary = '', category = null, excludeId = null, viewer = null }) {
     const people = (petitioners || []).filter((x) => x && x.full_name);
     const ids = [...new Set(people.map((x) => digits(x.id_number)).filter((x) => x.length >= 9))];
     const names = [...new Set(people.map((x) => norm(x.full_name)).filter(Boolean))];
@@ -207,6 +303,11 @@ function makeService(ctx) {
       if (excludeId && pid === Number(excludeId)) continue;
       const p = getPetition(pid);
       if (!p) continue;
+      if (viewer && !identityVisible(viewer, p)) {
+        const h = dupEntryHidden([...c.reasons]);
+        if (!h) continue;
+        c.score = h.score; c.reasons = new Set(h.reasons);
+      }
       const s = simOf.has(pid) ? simOf.get(pid) : sim(p.summary);
       if (s >= 0.4 && !c.reasons.has('Nội dung gần trùng')) { c.score += 1; c.reasons.add('Nội dung tương tự'); }
       const samePerson = [...c.reasons].some((x) => x.startsWith('Trùng'));
@@ -300,7 +401,9 @@ function makeService(ctx) {
   return {
     PERM, has, canSeeAll, canReceive, canHandle, canManage, canSecret, canReport, canEditSchedule, permsOf,
     getPetition, getReception, canViewPetition, canWorkPetition, canDecidePetition, canEditPetition, canViewReception,
-    identityVisible, cccdVisible, maskId, maskPerson, restoreMaskedIds, petitionerLabel, SECRET,
+    identityVisible, cccdVisible, maskId, maskPerson, restoreMaskedIds, bodyFilters, petitionerLabel, SECRET,
+    MSG_UNSECRET, HIST_SECRET_ON, HIST_SECRET_OFF, flagChange, nextFlag, scrubHistoryText, historyView, filesView, dupEntryHidden,
+    shownTimes, HIDDEN_PRIOR_SQL, dupView, receptionLinkHidden, receptionVisRec, syncReceptionSecret,
     cfg, typeKey, typeCfg, authorityLabel, addDays, daysBetween, unitLabel, initialDue, resolveDue, currentDue, dueState, onTime,
     nextCode, newLookupCode, normLookup, hist, historyOf, petitionersOf, savePetitioners, findDuplicates, norm, digits, json,
     projectSources, projectOptions, resolveProject, typeLabelOf, safeTitle, createTask, cancelTask, managerIds, notifyPetition,

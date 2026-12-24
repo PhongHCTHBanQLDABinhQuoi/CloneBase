@@ -20,14 +20,19 @@
    `gpmb.manage` **hoặc** admin.
 2. **Hai lớp:** per-request (`gpmb.*`) + per-object (`in_scope` theo Tổ `TOBT1..4`/`team_dept_ids`, cán bộ phụ trách/người tạo
    luôn trong phạm vi; Tổ do mình quản lý). Cấu hình `restrict_team` tắt ⇒ không giới hạn Tổ.
-3. **stripSensitive (CHẶT HƠN bản Node — HCTH chốt "danh sách công khai phải lược bỏ"):**
+3. **stripSensitive (từ WAVE 8.7 Node và Rust CÙNG luật — trước đó Rust chặt hơn, và biến thể đường dẫn lọt xuống Node
+   là đường vòng; nay đầu ra dựng theo DANH SÁCH CỘT CHO PHÉP `CASE_OPEN_COLS`/`CASE_MONEY_COLS`, cột thêm sau mặc định ẩn):**
    - Người chỉ có `gpmb.view` hoặc ngoài phạm vi Tổ: danh sách KHÔNG trả `owners_text` (họ tên) và `address`; chi tiết trả
      chủ sử dụng dạng "Chủ sử dụng n" (không tên/CCCD/điện thoại/địa chỉ; chỉ `has_id_number`, `has_phone`), `house_no`,
      `street`, `address` bị rỗng; cờ `pii_hidden`/`owners_pii_hidden`.
-   - Tìm theo họ tên chủ sử dụng (`q`) chỉ áp cho người có `gpmb.manage`.
+   - Mọi ô chữ tự do (`note`, `assets_note`, `issue_note`, `handover_note`, `enforce_note`, `tdc_note`, `tdc_wish1..3`,
+     `steps[].note`) chỉ trả cho người được xem danh tính; `plan_note` đi cùng nhóm tiền. Khu phố/phường giữ công khai.
+   - Tìm `q` theo họ tên chủ, tên đường, số nhà chỉ khớp hồ sơ TRONG PHẠM VI danh tính của người tìm (`pii_scope_sql`);
+     người khác chỉ tìm được theo mã hồ sơ và tờ/thửa.
    - Số tiền từng hồ sơ (`comp_*`, `payments`, `plan_total`, `paid_total`, `remaining`): chỉ `finance` hoặc cán bộ phụ trách trong
      phạm vi; ngược lại `comp_*=null`, `money_hidden=true`. Báo cáo tổng hợp: chỉ `finance` thấy `plan_total`/`paid_amount`.
-   - Hoàn nguyên nếu HCTH muốn đúng Node: bỏ nhánh `!pii` ở `list_cases`/`get_case` (`gpmb/cases.rs`).
+   - Hai bản phải sửa CÙNG LÚC (`gpmb/cases.rs` ↔ `server/modules/gpmb/{catalogs,service,routes}.js`): Node còn phục vụ
+     nhập/xuất Excel và là đích của mọi đường Rust chưa khai.
 4. Nhật ký chỉ ghi MÃ hồ sơ (+ tên trường đã đổi), sự kiện `gpmb.case.updated` chỉ mang mã, thông báo không kèm tên/CCCD/điện thoại;
    không tham gia tìm kiếm toàn cục. Tệp gắn qua `/cases/{id}/files` (nhật ký không ghi tên tệp). Xóa tệp: chặn nếu tệp nằm trong
    `req_locked_files`/`wf_locked_files` (đang trình ký) kể cả quản trị.

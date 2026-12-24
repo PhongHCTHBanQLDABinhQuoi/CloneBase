@@ -21,7 +21,25 @@ function hashPassword(password) {
   const hash = crypto.scryptSync(String(password), salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p });
   return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString('base64')}$${hash.toString('base64')}`;
 }
+/**
+ * Băm Argon2id dạng PHC (`$argon2id$v=19$m=..,t=..,p=..$salt$hash`) do cổng Rust tạo khi người dùng đăng nhập/đổi mật
+ * khẩu qua đó. Node vẫn phải kiểm được (xác nhận mật khẩu khi tắt 2FA, tạo mã dự phòng…) — dùng crypto.argon2Sync
+ * có sẵn từ Node 24.7; bản Node cũ hơn không có hàm này thì coi như sai mật khẩu (đóng khi hỏng).
+ */
+function verifyArgon2(password, stored) {
+  const m = /^\$(argon2id|argon2i|argon2d)\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$([A-Za-z0-9+/]+)\$([A-Za-z0-9+/]+)$/.exec(stored);
+  if (!m || typeof crypto.argon2Sync !== 'function') return false;
+  try {
+    const expected = Buffer.from(m[6], 'base64');
+    const actual = crypto.argon2Sync(m[1], {
+      message: Buffer.from(String(password)), nonce: Buffer.from(m[5], 'base64'),
+      parallelism: Number(m[4]), tagLength: expected.length, memory: Number(m[2]), passes: Number(m[3]),
+    });
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  } catch (_) { return false; }
+}
 function verifyPassword(password, stored) {
+  if (stored && stored.startsWith('$argon2')) return verifyArgon2(password, stored);
   if (!stored || !stored.startsWith('scrypt$')) return false;
   const [, N, r, p, saltB64, hashB64] = stored.split('$');
   const expected = Buffer.from(hashB64, 'base64');

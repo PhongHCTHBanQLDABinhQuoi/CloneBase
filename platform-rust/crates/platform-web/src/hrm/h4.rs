@@ -1041,12 +1041,21 @@ async fn decision_of(svc: &HrmService, rid: &str) -> Result<Value, Response> {
     let id = id_param(rid)?;
     e(svc.get_decision(id).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy quyết định")))
 }
+/// Thẻ nhân sự trong chi tiết quyết định: chỉ tập trường tối thiểu — KHÔNG trả nguyên hàng người dùng
+/// (điện thoại, thư, ngày sinh, tên đăng nhập, quản lý trực tiếp…).
+fn decision_user(user: &Value) -> Value {
+    let mut o = Map::new();
+    for k in ["id", "full_name", "department_id", "department_name", "title"] {
+        o.insert(k.into(), user.get(k).cloned().unwrap_or(Value::Null));
+    }
+    Value::Object(o)
+}
 pub(super) async fn dec_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(rid): Path<String>) -> Out {
     let d = decision_of(&svc, &rid).await?;
     let (id, uid) = (vi(&d, "id").unwrap_or(0), vi(&d, "user_id").unwrap_or(0));
     let user = e(svc.user_row(uid).await)?.filter(|x| HrmService::can_view_profile(&u, x)).ok_or_else(|| into_resp(not_found("Không tìm thấy quyết định")))?;
     let mut out = e(svc.present_decision(d).await)?;
-    out["user"] = user;
+    out["user"] = decision_user(&user);
     out["files"] = json!(e(svc.files_of("hrm_decision", id).await)?);
     out["can_manage"] = json!(HrmService::can_manage(&u));
     ok(out)
@@ -1450,6 +1459,17 @@ mod tests {
 
     fn user(id: i64, perms: &[&str], admin: bool) -> User {
         User { id, username: format!("u{id}"), perms: perms.iter().map(|s| s.to_string()).collect(), is_admin: admin, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }
+    }
+
+    #[test]
+    fn chi_tiet_quyet_dinh_chi_tra_truong_toi_thieu_cua_nhan_su() {
+        let row = json!({ "id": 4, "username": "nsc", "full_name": "NS C", "email": "c@example.test", "phone": "0900000004", "birth_date": "1990-01-01",
+                          "manager_id": 2, "department_id": 1, "department_name": "Phòng A", "title": "Chuyên viên", "employee_code": "NV004" });
+        let c = decision_user(&row);
+        assert_eq!(c, json!({ "id": 4, "full_name": "NS C", "department_id": 1, "department_name": "Phòng A", "title": "Chuyên viên" }));
+        for k in ["phone", "email", "birth_date", "manager_id", "username"] {
+            assert!(c.get(k).is_none(), "{k}");
+        }
     }
 
     #[tokio::test]

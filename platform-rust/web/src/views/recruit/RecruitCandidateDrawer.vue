@@ -42,7 +42,8 @@
         <div class="rc-kv"><span class="rc-kv-k">Vị trí dự tuyển</span><span class="rc-kv-v">{{ x.position_name || '—' }}</span></div>
         <div class="rc-kv"><span class="rc-kv-k">Ngày sinh</span><span class="rc-kv-v tabular">{{ fmtDate(x.birth_date) || '—' }}</span></div>
         <div class="rc-kv"><span class="rc-kv-k">Giới tính</span><span class="rc-kv-v">{{ x.gender || '—' }}</span></div>
-        <!-- Thông tin liên hệ: máy chủ chỉ trả cho người quản lý hồ sơ; thành viên hội đồng không nhận các trường này. -->
+        <!-- Liên hệ, đồng ý xử lý dữ liệu, nguồn hồ sơ, ghi chú, thời điểm loại: máy chủ chỉ trả cho người quản lý hồ sơ;
+             thành viên hội đồng không nhận các trường này nên các dòng tương ứng được ẩn. -->
         <div v-if="'phone' in x" class="rc-kv"><span class="rc-kv-k">Điện thoại</span><span class="rc-kv-v tabular">{{ x.phone || '—' }}</span></div>
         <div v-if="'email' in x" class="rc-kv"><span class="rc-kv-k">Email</span><span class="rc-kv-v">{{ x.email || '—' }}</span></div>
         <div v-if="'address' in x" class="rc-kv"><span class="rc-kv-k">Địa chỉ liên hệ</span><span class="rc-kv-v">{{ x.address || '—' }}</span></div>
@@ -50,15 +51,15 @@
         <div class="rc-kv"><span class="rc-kv-k">Chuyên ngành</span><span class="rc-kv-v">{{ x.major || '—' }}</span></div>
         <div v-if="x.school" class="rc-kv"><span class="rc-kv-k">Cơ sở đào tạo</span><span class="rc-kv-v">{{ x.school }}</span></div>
         <div v-if="x.priority_code" class="rc-kv"><span class="rc-kv-k">Đối tượng ưu tiên</span><span class="rc-kv-v"><strong>{{ x.priority_code }}</strong><template v-if="x.priority_label"> · {{ x.priority_label }}</template></span></div>
-        <div class="rc-kv">
+        <div v-if="'consent' in x" class="rc-kv">
           <span class="rc-kv-k">Đồng ý xử lý dữ liệu</span>
           <span class="rc-kv-v">{{ x.consent ? `Đã đồng ý${x.consent_at ? ' · ' + fmtDateTime(x.consent_at) : ''}` : 'Chưa ghi nhận' }}</span>
         </div>
-        <div class="rc-kv"><span class="rc-kv-k">Nguồn hồ sơ</span><span class="rc-kv-v">{{ x.source === 'import' ? 'Nhập từ tệp' : 'Tiếp nhận trực tiếp' }} · <span class="mono">{{ fmtDateTime(x.created_at) }}</span></span></div>
+        <div v-if="'source' in x" class="rc-kv"><span class="rc-kv-k">Nguồn hồ sơ</span><span class="rc-kv-v">{{ x.source === 'import' ? 'Nhập từ tệp' : 'Tiếp nhận trực tiếp' }} · <span class="mono">{{ fmtDateTime(x.created_at) }}</span></span></div>
         <div v-if="'note' in x && x.note" class="rc-kv"><span class="rc-kv-k">Ghi chú</span><span class="rc-kv-v">{{ x.note }}</span></div>
         <template v-if="x.status === 'rejected'">
           <div class="rc-kv"><span class="rc-kv-k">Lý do loại</span><span class="rc-kv-v">{{ x.reject_reason || '—' }}<template v-if="x.reject_note"> · {{ x.reject_note }}</template></span></div>
-          <div class="rc-kv"><span class="rc-kv-k">Bị loại lúc</span><span class="rc-kv-v">Vòng {{ x.rejected_round ?? x.round_seq }} · <span class="mono">{{ fmtDateTime(x.rejected_at) }}</span></span></div>
+          <div class="rc-kv"><span class="rc-kv-k">Bị loại lúc</span><span class="rc-kv-v">Vòng {{ x.rejected_round ?? x.round_seq }}<template v-if="x.rejected_at"> · <span class="mono">{{ fmtDateTime(x.rejected_at) }}</span></template></span></div>
         </template>
         <template v-if="x.result">
           <div class="rc-kv">
@@ -92,6 +93,8 @@
             </div>
           </div>
           <div v-if="r.result?.note" class="rc-hist-note" style="margin-bottom: 8px">Ghi chú: {{ r.result.note }}</div>
+          <!-- Thành viên hội đồng chấm độc lập: máy chủ chỉ trả điểm tổng hợp của vòng sau khi đợt đã xác định kết quả. -->
+          <div v-if="scoreWithheld(r)" class="rc-hist-note" style="margin-bottom: 8px">Điểm tổng hợp của vòng chưa công bố cho thành viên hội đồng.</div>
 
           <div v-if="sheetsOf(r).length" class="rc-list" style="margin-bottom: 8px">
             <div v-for="s in sheetsOf(r)" :key="s.id" class="rc-item">
@@ -280,6 +283,11 @@ function mySheet(r) {
 }
 function reached(r) {
   return x.value.status === 'active' && x.value.round_seq >= r.seq;
+}
+/** Vòng đã có kết quả đạt/không đạt nhưng máy chủ chưa trả điểm cho người không xem được toàn bộ phiếu chấm. */
+function scoreWithheld(r) {
+  const res = r.result;
+  return !acc.value.allSheets && r.scoring !== 'pass_fail' && !!res && res.passed !== null && res.passed !== undefined && (res.score === null || res.score === undefined);
 }
 function canEnterResult(r) {
   return r.scoring !== 'sheet' && !!acc.value.secretary && stageOpen(campStatus.value) && reached(r);

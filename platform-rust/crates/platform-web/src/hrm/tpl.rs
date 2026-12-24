@@ -437,7 +437,12 @@ impl HrmService {
             "ngay_huong": d(s, "effective_date"), "ngach": s["rank_title"].clone(),
             "bac": s["step"].clone(), "he_so": fmt_num_v(&s["coef"], 2), "so_quyet_dinh": s["decision_no"].clone(),
         })).collect::<Vec<_>>()));
-        let deps = self.rows("SELECT * FROM hrm_dependents WHERE user_id = ? AND deleted_at IS NULL ORDER BY dob, id", &[json!(uid)]).await?;
+        // Thông tin gia đình là dữ liệu nhạy cảm: chỉ nạp khi người tạo văn bản có ĐÚNG quyền hrm.manage (như 7 biến nhạy cảm ở trên).
+        let deps = if with_sensitive {
+            self.rows("SELECT * FROM hrm_dependents WHERE user_id = ? AND deleted_at IS NULL ORDER BY dob, id", &[json!(uid)]).await?
+        } else {
+            vec![]
+        };
         data.insert("nguoi_phu_thuoc".into(), json!(deps.iter().map(|x| json!({
             "ho_ten": x["full_name"].clone(), "quan_he": x["relation"].clone(), "ngay_sinh": d(x, "dob"),
             "giam_tru": if vi(x, "is_tax_dependent").unwrap_or(0) != 0 { "Có" } else { "Không" },

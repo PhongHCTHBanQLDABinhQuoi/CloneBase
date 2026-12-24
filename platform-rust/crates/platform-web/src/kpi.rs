@@ -1842,6 +1842,10 @@ impl KpiService {
     }
     pub async fn form_of(&self, u: &User, uid: i64, date: &str) -> R<Value> {
         self.one("SELECT id FROM users WHERE id = ?", &a![uid]).await?.ok_or_else(|| bad("Chưa chọn người vi phạm"))?;
+        // Mẫu phiếu (nhóm vị trí việc làm) chỉ trả cho chính mình hoặc người mà người gọi được ghi vi phạm — không lộ của phòng khác.
+        if uid != u.id && !self.can_record_for(u, uid).await {
+            return Err(forbidden("Bạn không có quyền ghi nhận vi phạm cho người này (trưởng phòng chỉ ghi nhận cho phòng mình; không tự ghi nhận của chính mình)"));
+        }
         let date = if valid_date(date) { date.to_string() } else { today_str() };
         let fc = self.form_code_at(uid, &date).await?;
         let f = raw_json()["forms"][&fc].clone();

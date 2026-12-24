@@ -316,8 +316,11 @@ function buildGoalsExtRoutes(r, ctx) {
     for (const g of goals) {
       if (!g.parentRef) continue;
       if (g.parentRef.startsWith('#')) {
+        // Như checkParent của luồng tạo thường: mục tiêu cha mà người nhập không được xem bị báo đúng như
+        // "không tìm thấy" (không cho căn chỉnh vào, không dò được tồn tại); cha đã hủy cũng bị từ chối.
         const p = svc.getGoal(toInt(g.parentRef.slice(1)));
-        if (!p) { errors.push(`Dòng ${g.line}: không tìm thấy mục tiêu cha ${g.parentRef}`); continue; }
+        if (!p || !svc.canView(req.user, p)) { errors.push(`Dòng ${g.line}: không tìm thấy mục tiêu cha ${g.parentRef}`); continue; }
+        if (p.status === 'cancelled') { errors.push(`Dòng ${g.line}: mục tiêu cha ${g.parentRef} đã bị hủy`); continue; }
         if (S.LEVEL_RANK[p.level] > S.LEVEL_RANK[g.level]) errors.push(`Dòng ${g.line}: mục tiêu ${S.LEVEL[g.level].toLowerCase()} không thể căn chỉnh vào mục tiêu ${S.LEVEL[p.level].toLowerCase()}`);
       } else if (!goalCodes.has(g.parentRef)) errors.push(`Dòng ${g.line}: không tìm thấy mục tiêu cha "${g.parentRef}" trong tệp`);
       else {

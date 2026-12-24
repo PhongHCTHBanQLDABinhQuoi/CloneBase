@@ -1,6 +1,6 @@
 <template>
   <div>
-    <FilterBar v-model="search" placeholder="Tìm trong danh sách: số vào sổ, người đứng đơn, nội dung...">
+    <FilterBar v-model="search" placeholder="Tìm toàn sổ: số vào sổ, họ tên, số CCCD, nội dung...">
       <NSelect v-model:value="viewFilter" :options="viewOptions" aria-label="Lọc theo tình trạng xử lý" class="filter-sel wide" />
       <NSelect v-model:value="catFilter" :options="catOptions" aria-label="Lọc theo loại đơn" class="filter-sel" />
     </FilterBar>
@@ -281,9 +281,13 @@
           </div>
         </template>
 
-        <template v-if="(detail.files || []).length">
+        <template v-if="(detail.files || []).length || Number(detail.files_hidden) > 0">
           <div class="sec-kicker">Tệp đính kèm</div>
-          <div class="sub-list">
+          <div v-if="Number(detail.files_hidden) > 0" class="secret-box" style="margin-top: 0">
+            <AppIcon name="shield" :size="16" />
+            <span>Có {{ detail.files_hidden }} tệp — chỉ người được xem danh tính mới mở được.</span>
+          </div>
+          <div v-if="(detail.files || []).length" class="sub-list">
             <div v-for="x in detail.files" :key="x.id" class="sub-item">
               <AppIcon name="file" :size="15" />
               <div class="sub-main">{{ x.original_name }}<span class="faint"> · {{ fmtSize(x.size) }}{{ x.uploaded_by_name ? ` · ${x.uploaded_by_name}` : '' }}</span></div>
@@ -431,27 +435,34 @@ const catOptions = computed(() => [{ label: 'Mọi loại đơn', value: 'all' }
 
 const hasFilter = computed(() => !!search.value.trim() || viewFilter.value !== 'all' || catFilter.value !== 'all');
 
-// Tìm kiếm văn bản thực hiện PHÍA TRÌNH DUYỆT trên dữ liệu đã tải (không đưa họ tên/CCCD vào query string).
+// Tìm kiếm chạy ở MÁY CHỦ qua POST …/search: từ khóa (họ tên, số CCCD) nằm trong thân yêu cầu chứ không trên URL,
+// và tìm được trên toàn sổ (cả họ tên không dấu, số CCCD đủ). Chế độ xem mẫu lọc tại trình duyệt.
 const filteredRows = computed(() => {
   const q = search.value.trim().toLowerCase();
-  if (!q) return rows.value;
+  if (!auth.previewMode || !q) return rows.value;
   return rows.value.filter((r) => `${r.code || ''} ${r.petitioner || ''} ${r.summary || ''} ${r.handler_name || ''}`.toLowerCase().includes(q));
 });
 
-function listQuery() {
-  const qs = new URLSearchParams({ size: String(PAGE_SIZE) });
+function listParams() {
+  const p = { size: String(PAGE_SIZE) };
   const v = viewFilter.value;
-  if (v === 'open') qs.set('status', 'open');
-  else if (v === 'closed') qs.set('status', 'closed');
+  if (v === 'open') p.status = 'open';
+  else if (v === 'closed') p.status = 'closed';
   else if (v === 'soon' || v === 'overdue') {
-    qs.set('due', v);
-    qs.set('sort', 'due');
+    p.due = v;
+    p.sort = 'due';
   } else if (v === 'mine') {
-    qs.set('scope', 'mine');
-    qs.set('status', 'open');
-  } else if (v.startsWith('st:')) qs.set('status', v.slice(3));
-  if (catFilter.value !== 'all') qs.set('category', catFilter.value);
-  return qs.toString();
+    p.scope = 'mine';
+    p.status = 'open';
+  } else if (v.startsWith('st:')) p.status = v.slice(3);
+  if (catFilter.value !== 'all') p.category = catFilter.value;
+  return p;
+}
+
+function fetchList() {
+  const p = listParams();
+  const q = search.value.trim();
+  return q ? api.post('/api/citizen/petitions/search', { ...p, q }) : api.get(`/api/citizen/petitions?${new URLSearchParams(p).toString()}`);
 }
 
 function sampleFiltered() {
@@ -471,23 +482,29 @@ function sampleFiltered() {
   return res;
 }
 
+let loadSeq = 0;
+let searchTimer = 0;
+
 async function load() {
+  const seq = ++loadSeq;
   loadError.value = '';
   forbidden.value = '';
   loading.value = true;
   try {
-    const res = auth.previewMode ? sampleFiltered() : await api.get(`/api/citizen/petitions?${listQuery()}`);
+    const res = auth.previewMode ? sampleFiltered() : await fetchList();
+    if (seq !== loadSeq) return;
     rows.value = Array.isArray(res?.items) ? res.items : [];
     total.value = Number(res?.total) || rows.value.length;
     canCreate.value = !!res?.can_create;
     seeAll.value = !!res?.see_all;
   } catch (e) {
+    if (seq !== loadSeq) return;
     rows.value = [];
     total.value = 0;
     if (e?.status === 403) forbidden.value = e?.message || 'Tài khoản chưa được cấp quyền phân hệ Tiếp công dân – Đơn thư.';
     else loadError.value = e?.message || 'Lỗi kết nối máy chủ';
   } finally {
-    loading.value = false;
+    if (seq === loadSeq) loading.value = false;
   }
 }
 
@@ -498,6 +515,11 @@ function resetFilters() {
 }
 
 watch([viewFilter, catFilter], load);
+watch(search, () => {
+  if (auth.previewMode) return;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(load, 350);
+});
 
 // ───────────────────────────── chi tiết ─────────────────────────────
 async function fetchDetail(id) {

@@ -49,6 +49,37 @@ function makeService(ctx) {
   const canEdit = (u, c) => has(u, P.manage) && inScope(u, c);
   /** CCCD, điện thoại, địa chỉ thường trú: chỉ cán bộ bồi thường (gpmb.manage) trong phạm vi Tổ. */
   const canPII = (u, c) => canEdit(u, c);
+  /**
+   * canPII viết thành biểu thức SQL trên gpmb_cases (bí danh alias) + tham số — ghép vào vế tìm theo họ tên, tên đường,
+   * số nhà của danh sách, để ô tìm không dò ra trường đã che ở hồ sơ ngoài phạm vi Tổ.
+   * null = không được xem PII của hồ sơ nào (thiếu gpmb.manage). PHẢI khớp inScope (và Access::pii_scope_sql bản Rust).
+   */
+  function piiScopeSql(u, alias = 'c') {
+    if (!has(u, P.manage)) return null;
+    const mine = userTeams(u);
+    if (!cat.options().restrict_team || !mine.length) return { where: '1 = 1', params: [] };
+    const teamSet = [...new Set([...mine, ...(u.managedDeptIds || [])])];
+    return {
+      where: `(${alias}.officer_id = ? OR ${alias}.created_by = ? OR ${alias}.team_dept_id IS NULL OR ${alias}.team_dept_id = 0 OR ${alias}.team_dept_id IN (${teamSet.map(() => '?').join(',')}))`,
+      params: [u.id, u.id, ...teamSet],
+    };
+  }
+  /**
+   * Hàng gpmb_cases theo quyền người xem (khớp case_for_viewer bản Rust). Đủ quyền → sao nguyên hàng.
+   * Thiếu pii → chỉ giữ giá trị các cột trong DANH SÁCH CHO PHÉP, cột khác (số nhà, tên đường, mọi ô ghi chú tự do,
+   * cột thêm sau này) thành null — giữ khoá để giao diện không vỡ. Thiếu money → cột tiền + plan_note thành null.
+   */
+  function caseForViewer(c, pii, money) {
+    const out = {};
+    for (const k of Object.keys(c)) out[k] = (pii || C.CASE_OPEN_COLS.includes(k) || C.CASE_MONEY_COLS.includes(k)) ? c[k] : null;
+    if (!money) for (const k of C.CASE_MONEY_COLS) out[k] = null;
+    return out;
+  }
+  /** Một chủ sử dụng theo quyền (khớp owner_for_viewer bản Rust): thiếu pii → nhãn thứ tự + cờ có/không, không tên. */
+  const ownerForViewer = (o, idx, pii) => ({
+    id: o.id, full_name: pii ? o.full_name : `Chủ sử dụng ${idx + 1}`, role: o.role, role_name: cat.nameOf('owner_roles', o.role),
+    ...(pii ? { id_number: o.id_number, phone: o.phone, address: o.address } : { has_id_number: !!o.id_number, has_phone: !!o.phone }),
+  });
   /** Giá trị phương án, chi trả của từng hồ sơ: người có quyền tài chính hoặc cán bộ phụ trách trong phạm vi. */
   const canMoney = (u, c) => has(u, P.finance) || canEdit(u, c);
   const canPay = (u, c) => has(u, P.finance) || canEdit(u, c);
@@ -164,6 +195,7 @@ function makeService(ctx) {
 
   return {
     cat, P, has, teamIds, teams, userTeams, inScope, canView, canManageAny, canEdit, canPII, canMoney, canPay, reportMoney, canSettings, permsOf,
+    piiScopeSql, caseForViewer, ownerForViewer,
     steps, getCase, stepMap, progressOf, paidMap, planTotal, paymentOverdue, ownersOf, addressOf, stats, publicService,
   };
 }

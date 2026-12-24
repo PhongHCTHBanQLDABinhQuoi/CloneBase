@@ -186,7 +186,14 @@ function createComments(db, entities, notify, audit, loadUser = null) {
     const comment = db.get('SELECT * FROM comments WHERE id = ?', cid);
     // Thông báo cho người liên quan (+ người được nhắc @username)
     try {
-      const watchers = def && def.watchers ? def.watchers(id) : [];
+      // Người theo dõi cũng chỉ được báo khi họ xem được đối tượng (như người được nhắc tên bên dưới): trích đoạn
+      // bình luận đi kèm thông báo, nên "cán bộ phụ trách" không có quyền phân hệ không được nhận.
+      const canSee = (uid) => {
+        if (!loadUser) return true;
+        const u = loadUser(Number(uid));
+        try { return !!u && entities.canView(u, type, id); } catch (_) { return false; }
+      };
+      const watchers = (def && def.watchers ? def.watchers(id) || [] : []).filter(canSee);
       const mentions = [...body.matchAll(/@([a-z0-9_.]+)/gi)].map((m) => m[1].toLowerCase());
       // Chỉ báo cho người được nhắc nếu họ xem được đối tượng (không lộ tiêu đề kênh riêng, hồ sơ mật…)
       const mentionIds = (mentions.length

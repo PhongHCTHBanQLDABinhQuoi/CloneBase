@@ -138,6 +138,10 @@ pub struct Goal {
     pub visibility: String,
     pub created_by: Option<i64>,
 }
+/// Lời lỗi dùng chung cho "mục tiêu cha không tồn tại" VÀ "không được xem mục tiêu cha" (không phân biệt được).
+const PARENT_NOT_FOUND: &str = "Không tìm thấy mục tiêu cha";
+/// Tiêu đề thay thế của mục tiêu con mà người xem không có quyền xem (mục rút gọn trong chi tiết mục tiêu cha).
+const HIDDEN_CHILD_TITLE: &str = "Mục tiêu (không có quyền xem)";
 const GOAL_SELECT: &str = "SELECT id, period_id, parent_id, level, department_id, owner_id, title, progress_mode, \
      progress, status, visibility, created_by FROM gl_goals";
 
@@ -284,10 +288,20 @@ impl GoalService {
     }
 
     /// Kiểm mục tiêu cha hợp lệ. Lỗi: (mã HTTP, thông điệp).
-    pub async fn check_parent(&self, level: &str, parent_id: Option<i64>, self_id: Option<i64>) -> Result<(), (u16, String)> {
+    ///
+    /// `viewer = Some(người gọi)` khi `parent_id` do người gọi CHỌN (tạo, đổi cha, nhập Excel): mục tiêu cha
+    /// mà người gọi không được xem bị từ chối đúng như "không tồn tại" (cùng mã 404, cùng lời) — không cho
+    /// căn chỉnh vào mục tiêu của người khác mà mình không thấy, và không thành máy dò tồn tại/đã hủy.
+    /// `viewer = None` chỉ dùng khi kiểm lại mục tiêu cha ĐANG CÓ (giữ nguyên `parent_id`, đổi cấp).
+    pub async fn check_parent(&self, viewer: Option<&User>, level: &str, parent_id: Option<i64>, self_id: Option<i64>) -> Result<(), (u16, String)> {
         let Some(pid) = parent_id else { return Ok(()) };
         let db_err = |_: sqlx::Error| (500u16, "lỗi truy vấn".to_string());
-        let p = self.get(pid).await.map_err(db_err)?.ok_or((404, "Không tìm thấy mục tiêu cha".to_string()))?;
+        let p = self.get(pid).await.map_err(db_err)?.ok_or((404, PARENT_NOT_FOUND.to_string()))?;
+        if let Some(u) = viewer {
+            if !self.can_view(u, &p).await {
+                return Err((404, PARENT_NOT_FOUND.to_string()));
+            }
+        }
         if let Some(sid) = self_id {
             if p.id == sid || self.descendant_ids(sid).await.map_err(db_err)?.contains(&p.id) {
                 return Err((400, "Không thể căn chỉnh vào chính mục tiêu này hoặc mục tiêu con của nó".into()));
@@ -801,7 +815,7 @@ async fn goal_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u
         return Err(into_resp(forbidden(m)));
     }
     let parent = n("parent_id");
-    svc.check_parent(&level, parent, None).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
+    svc.check_parent(Some(&u), &level, parent, None).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
     let pick = |k: &str, allowed: &[&str], d: &str| -> Result<String, axum::response::Response> {
         match s(k) {
             None => Ok(d.to_string()),
@@ -1259,6 +1273,10 @@ async fn goal_detail(Extension(svc): Svc, State(app): State<AppState>, AuthUser(
             if svc.can_view(&u, &cg).await {
                 children.push(json!({"id": c["id"], "title": c["title"], "level": c["level"], "owner_id": c["owner_id"], "owner_name": c["owner_name"],
                     "department_name": c["department_name"], "progress": c["progress"], "confidence": c["confidence"], "status": c["status"], "weight": c["weight"], "period_name": c["period_name"]}));
+            } else if can_edit {
+                // Con mà người sửa được mục tiêu cha KHÔNG được xem: vẫn cho thấy nó tồn tại (để gỡ căn chỉnh qua
+                // `PUT /api/goals/{cha} {detach_children}`), không lộ tiêu đề/nội dung/tiến độ.
+                children.push(hidden_child(&c));
             }
         }
     }
@@ -1290,6 +1308,7 @@ async fn goal_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u
         return Err(into_resp(forbidden("Bạn không có quyền sửa mục tiêu này")));
     }
     svc.assert_unlocked(g.period_id).await.map_err(|(_, m)| into_resp(bad(m)))?;
+    let detach_ids = detach_list(&b)?;
     let s = |k: &str| b.get(k).and_then(|v| v.as_str()).map(|x| x.trim().to_string());
     let has = |k: &str| b.get(k).is_some();
     let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new("UPDATE gl_goals SET updated_at = ");
@@ -1364,15 +1383,23 @@ async fn goal_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u
     if has("parent_id") {
         let np = b.get("parent_id").and_then(|v| v.as_i64()).filter(|x| *x > 0);
         if np != g.parent_id {
-            svc.check_parent(&level, np, Some(id)).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
+            svc.check_parent(Some(&u), &level, np, Some(id)).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
             qb.push(", parent_id = ").push_bind(np);
             parent_changed = true;
         }
     } else if level != g.level && g.parent_id.is_some() {
-        svc.check_parent(&level, g.parent_id, Some(id)).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
+        // Cha đang có, không đổi: không kiểm lại quyền xem (dữ liệu đã có không bị hỏng), chỉ kiểm cấp/vòng/hủy.
+        svc.check_parent(None, &level, g.parent_id, Some(id)).await.map_err(|(c, m)| into_resp((axum::http::StatusCode::from_u16(c).unwrap(), m)))?;
     }
+    // Gỡ căn chỉnh mục tiêu con: quyền xét trên mục tiêu CHA (người gọi đã qua `can_edit` ở trên), nên chủ mục
+    // tiêu cha gỡ được cả con mà mình không xem/không sửa được (con ẩn kéo tiến độ, chặn xóa mục tiêu cha).
+    let detach = match svc.direct_children(id, &detach_ids).await.map_err(dbe)? {
+        Some(k) => k,
+        None => return Err(into_resp(bad("Mục tiêu con cần gỡ không hợp lệ (không căn chỉnh trực tiếp vào mục tiêu này)"))),
+    };
     qb.push(" WHERE id = ").push_bind(id);
     qb.build().execute(&svc.db).await.map_err(dbe)?;
+    svc.detach_children(id, &detach).await.map_err(dbe)?;
     svc.recalc_goal(id).await.map_err(dbe)?;
     if parent_changed {
         if let Some(op) = old_parent {
@@ -1388,8 +1415,61 @@ async fn goal_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u
         _ => "goal.update".to_string(),
     };
     svc.audit(u.id, &action, "goal", id, format!("Cập nhật mục tiêu: {}", g.title)).await;
+    if !detach.is_empty() {
+        let actor = svc.name_of(u.id).await;
+        for c in &detach {
+            // Không kèm tiêu đề mục tiêu cha (chủ mục tiêu con có thể không được xem mục tiêu cha) lẫn tiêu đề con trong nhật ký.
+            svc.notify(&[c.owner_id], "goal.unaligned", format!("{actor} đã gỡ căn chỉnh một mục tiêu của bạn khỏi mục tiêu cha"), Some(c.title.clone()), c.id, u.id).await;
+            svc.audit(u.id, "goal.detach_child", "goal", id, format!("Gỡ căn chỉnh mục tiêu con #{} khỏi mục tiêu: {}", c.id, g.title)).await;
+            emit(&st, "goal.updated", c.id, u.id);
+        }
+    }
     emit(&st, "goal.updated", id, u.id);
     ok(json!({ "ok": true }))
+}
+
+/// Mục rút gọn của mục tiêu con bị ẩn với người xem — chỉ trả cho người sửa được mục tiêu cha.
+/// Chỉ gồm thứ thuộc về QUAN HỆ căn chỉnh (ai căn chỉnh vào, trọng số kéo tiến độ cha, kỳ), không có nội dung.
+fn hidden_child(c: &Value) -> Value {
+    json!({"id": c["id"], "title": HIDDEN_CHILD_TITLE, "hidden": true, "owner_name": c["owner_name"], "weight": c["weight"], "period_name": c["period_name"]})
+}
+
+/// Danh sách id mục tiêu con cần gỡ căn chỉnh trong `PUT /api/goals/{id}` (khoá `detach_children`).
+/// Khớp `validate({type:'array', of:'int'})` của Node rồi bỏ trùng, bỏ số ≤ 0, tối đa 200.
+fn detach_list(b: &Value) -> Result<Vec<i64>, axum::response::Response> {
+    match b.get("detach_children") {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(a)) => {
+            let mut seen = HashSet::new();
+            Ok(a.iter().filter_map(|v| ext::number_of(v).filter(|x| x.fract() == 0.0).map(|x| x as i64)).filter(|x| *x > 0 && seen.insert(*x)).take(200).collect())
+        }
+        Some(Value::String(s)) if s.is_empty() => Ok(Vec::new()),
+        _ => Err(ext::invalid("detach_children", "Mục tiêu con cần gỡ phải là danh sách")),
+    }
+}
+
+impl GoalService {
+    /// Các mục tiêu con (chưa xóa) đang căn chỉnh TRỰC TIẾP vào `parent_id` trong số `ids`; `None` nếu có id
+    /// không phải con trực tiếp (không tồn tại, đã xóa, hay thuộc mục tiêu khác — không phân biệt).
+    async fn direct_children(&self, parent_id: i64, ids: &[i64]) -> Result<Option<Vec<Goal>>, sqlx::Error> {
+        let mut out = Vec::with_capacity(ids.len());
+        for cid in ids {
+            match self.get(*cid).await? {
+                Some(c) if c.parent_id == Some(parent_id) => out.push(c),
+                _ => return Ok(None),
+            }
+        }
+        Ok(Some(out))
+    }
+    /// Gỡ căn chỉnh: đặt `parent_id` của các mục tiêu con về NULL (chỉ khi còn đang trỏ vào `parent_id`).
+    /// Nơi gọi tự tính lại tiến độ mục tiêu cha.
+    async fn detach_children(&self, parent_id: i64, kids: &[Goal]) -> Result<(), sqlx::Error> {
+        for c in kids {
+            sqlx::query("UPDATE gl_goals SET parent_id = NULL, updated_at = ? WHERE id = ? AND parent_id = ?")
+                .bind(now_str()).bind(c.id).bind(parent_id).execute(&self.db).await?;
+        }
+        Ok(())
+    }
 }
 
 /// Bốn đường dẫn mà `main.rs` đang khai proxy tĩnh: Nền thay 4 dòng proxy bằng `.merge(goals::file_routes(svc))`.
@@ -1481,6 +1561,7 @@ mod tests {
             "CREATE TABLE gl_goals (id INTEGER PRIMARY KEY AUTOINCREMENT, period_id INTEGER, parent_id INTEGER, level TEXT DEFAULT 'personal', department_id INTEGER, owner_id INTEGER, title TEXT, description TEXT, weight REAL DEFAULT 1, progress_mode TEXT DEFAULT 'auto', progress REAL DEFAULT 0, status TEXT DEFAULT 'active', visibility TEXT DEFAULT 'public', created_by INTEGER, updated_at TEXT, deleted_at TEXT)",
             "CREATE TABLE gl_key_results (id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER, kind TEXT DEFAULT 'number', start_value REAL DEFAULT 0, target_value REAL DEFAULT 100, current_value REAL DEFAULT 0, weight REAL DEFAULT 1, auto_tasks INTEGER DEFAULT 0, progress REAL DEFAULT 0, owner_id INTEGER, updated_at TEXT, deleted_at TEXT)",
             "CREATE TABLE gl_kr_tasks (kr_id INTEGER, task_id INTEGER)",
+            "CREATE TABLE gl_goal_viewers (goal_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_by INTEGER, created_at TEXT, PRIMARY KEY (goal_id, user_id))",
         ] {
             sqlx::query(ddl).execute(&p).await.unwrap();
         }
@@ -1500,9 +1581,95 @@ mod tests {
         assert_eq!(g2.progress, 50.0);
         assert_eq!(g1.progress, 50.0); // lan lên cha
         // chặn vòng: 1 không thể căn chỉnh vào 2 (con của 1)
-        assert!(svc.check_parent("org", Some(2), Some(1)).await.is_err());
+        assert!(svc.check_parent(None, "org", Some(2), Some(1)).await.is_err());
         // cấp cha không được thấp hơn cấp con
-        assert!(svc.check_parent("org", Some(2), None).await.is_err());
-        assert!(svc.check_parent("dept", Some(1), None).await.is_ok());
+        assert!(svc.check_parent(None, "org", Some(2), None).await.is_err());
+        assert!(svc.check_parent(None, "dept", Some(1), None).await.is_ok());
+    }
+
+    fn user(id: i64, perms: &[&str]) -> User {
+        User { id, username: format!("u{id}"), perms: perms.iter().map(|s| s.to_string()).collect(), is_admin: false, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }
+    }
+
+    /// G1: không căn chỉnh được vào mục tiêu cha mà mình không được xem; lỗi y hệt "không tồn tại".
+    #[tokio::test]
+    async fn parent_must_be_viewable() {
+        let db = mem().await;
+        // 1: riêng tư của người 1; 2: công khai của người 1; 3: riêng tư của người 1, đã hủy
+        sqlx::query("INSERT INTO gl_goals (id, period_id, owner_id, created_by, level, visibility, status) VALUES \
+             (1,1,1,1,'personal','private','active'), (2,1,1,1,'personal','public','active'), (3,1,1,1,'personal','private','cancelled')")
+            .execute(&db).await.unwrap();
+        let svc = GoalService::new(db.clone());
+        let (owner, other, admin) = (user(1, &[]), user(2, &[]), user(9, &[PERM_MANAGE]));
+        let missing = svc.check_parent(Some(&other), "personal", Some(999), None).await.unwrap_err();
+        assert_eq!(missing, (404, "Không tìm thấy mục tiêu cha".to_string()));
+        // riêng tư của người khác → y hệt không tồn tại (kể cả khi đã hủy: không lộ 400 "đã bị hủy")
+        assert_eq!(svc.check_parent(Some(&other), "personal", Some(1), None).await.unwrap_err(), missing);
+        assert_eq!(svc.check_parent(Some(&other), "personal", Some(3), None).await.unwrap_err(), missing);
+        // cũng không lộ qua nhánh kiểm vòng / kiểm cấp khi sửa
+        sqlx::query("INSERT INTO gl_goals (id, period_id, owner_id, created_by, level, visibility) VALUES (4,1,2,2,'org','private')").execute(&db).await.unwrap();
+        assert_eq!(svc.check_parent(Some(&other), "org", Some(1), Some(4)).await.unwrap_err(), missing);
+        // chủ mục tiêu, người có goals.manage, mục tiêu công khai: như cũ
+        assert!(svc.check_parent(Some(&owner), "personal", Some(1), None).await.is_ok());
+        assert!(svc.check_parent(Some(&admin), "personal", Some(1), None).await.is_ok());
+        assert!(svc.check_parent(Some(&other), "personal", Some(2), None).await.is_ok());
+        assert_eq!(svc.check_parent(Some(&owner), "personal", Some(3), None).await.unwrap_err().0, 400); // đã hủy
+        // được chia sẻ riêng thì căn chỉnh được
+        sqlx::query("INSERT INTO gl_goal_viewers (goal_id, user_id) VALUES (1, 2)").execute(&db).await.unwrap();
+        assert!(svc.check_parent(Some(&other), "personal", Some(1), None).await.is_ok());
+        // viewer = None (cha đang có, giữ nguyên): không kiểm quyền xem
+        sqlx::query("DELETE FROM gl_goal_viewers").execute(&db).await.unwrap();
+        assert!(svc.check_parent(None, "personal", Some(1), Some(4)).await.is_ok());
+    }
+
+    /// Lớp phòng thứ hai: con ẩn đã bị cài kéo tiến độ cha; người sửa được cha gỡ nó ra thì tiến độ trở lại.
+    #[tokio::test]
+    async fn detach_hidden_child_restores_parent() {
+        let db = mem().await;
+        sqlx::query("INSERT INTO gl_goals (id, period_id, owner_id, created_by, level, visibility, weight, parent_id) VALUES \
+             (1,1,1,1,'personal','private',1,NULL), (2,1,2,2,'personal','private',1000,1), (3,1,2,2,'personal','private',1,NULL)")
+            .execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO gl_key_results (id, goal_id, target_value, current_value, progress) VALUES (10, 1, 100, 80, 80)").execute(&db).await.unwrap();
+        let svc = GoalService::new(db.clone());
+        svc.recalc_goal(1).await.unwrap();
+        assert_eq!(svc.get(1).await.unwrap().unwrap().progress, 0.1); // (80×1 + 0×1000) / 1001
+        // id không phải con trực tiếp (mục tiêu khác, không tồn tại, chính nó) → từ chối cả lô, không phân biệt
+        assert!(svc.direct_children(1, &[2, 3]).await.unwrap().is_none());
+        assert!(svc.direct_children(1, &[999]).await.unwrap().is_none());
+        assert!(svc.direct_children(1, &[1]).await.unwrap().is_none());
+        let kids = svc.direct_children(1, &[2]).await.unwrap().unwrap();
+        assert_eq!(kids.len(), 1);
+        svc.detach_children(1, &kids).await.unwrap();
+        svc.recalc_goal(1).await.unwrap();
+        assert_eq!(svc.get(2).await.unwrap().unwrap().parent_id, None);
+        assert_eq!(svc.get(1).await.unwrap().unwrap().progress, 80.0);
+        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM gl_goals WHERE parent_id = 1 AND deleted_at IS NULL").fetch_one(&db).await.unwrap();
+        assert_eq!(left, 0); // hết chặn xóa
+        assert!(svc.direct_children(1, &[2]).await.unwrap().is_none()); // gỡ rồi thì không còn là con
+    }
+
+    #[test]
+    fn hidden_child_has_no_content() {
+        let c: Value = serde_json::from_str(r#"{"id":7,"title":"Bí mật","description":"x","level":"personal","owner_id":2,"owner_name":"B","department_name":"P","progress":42,"confidence":"on_track","status":"active","weight":1000,"period_name":"Quý IV/2026"}"#).unwrap();
+        let h = hidden_child(&c);
+        let keys: Vec<&str> = h.as_object().unwrap().keys().map(String::as_str).collect();
+        let mut sorted = keys.clone();
+        sorted.sort();
+        assert_eq!(sorted, ["hidden", "id", "owner_name", "period_name", "title", "weight"]);
+        assert_eq!(h["id"], 7);
+        assert_eq!(h["hidden"], true);
+        assert_eq!(h["title"], "Mục tiêu (không có quyền xem)");
+        assert_eq!(h["owner_name"], "B");
+        assert!(!h.to_string().contains("Bí mật"));
+    }
+
+    #[test]
+    fn detach_list_rules() {
+        let p = |s: &str| detach_list(&serde_json::from_str::<Value>(s).unwrap());
+        assert_eq!(p(r#"{}"#).unwrap(), Vec::<i64>::new());
+        assert_eq!(p(r#"{"detach_children":null}"#).unwrap(), Vec::<i64>::new());
+        assert_eq!(p(r#"{"detach_children":[3,"4",3,0,-1,2.5,"x",null]}"#).unwrap(), vec![3, 4]);
+        assert!(p(r#"{"detach_children":5}"#).is_err());
+        assert!(p(r#"{"detach_children":{"a":1}}"#).is_err());
     }
 }

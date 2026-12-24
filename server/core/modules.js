@@ -71,13 +71,13 @@ function setupModules(app, ctx) {
       // Route công khai (không cần đăng nhập), ví dụ biểu mẫu công khai: /api/public/<id>/...
       // Module tự chịu trách nhiệm giới hạn tần suất (ctx.auth.limiter) và chỉ trả dữ liệu được phép công khai.
       if (typeof m.publicRoutes === 'function') {
-        const pub = express.Router();
+        const pub = express.Router({ caseSensitive: true, strict: true });
         m.publicRoutes(pub, ctx);
         app.use(`/api/public/${m.id}`, pub);
         ctx.apiRouters.public[m.id] = pub;
       }
       if (typeof m.routes === 'function') {
-        const router = express.Router();
+        const router = express.Router({ caseSensitive: true, strict: true });
         router.use(ctx.auth.requireAuth);
         m.routes(router, ctx);
         app.use(`/api/${m.id}`, router);

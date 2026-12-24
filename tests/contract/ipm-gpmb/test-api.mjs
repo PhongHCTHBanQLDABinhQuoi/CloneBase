@@ -421,7 +421,10 @@ async function main() {
   ok(lst.items.every((y) => y.team_dept_id === dep('TOBT1')) && lst.total >= 2, 'lọc theo Tổ của tôi');
   lst = (await bt1.get(`/api/gpmb/cases?project_id=${pid}`)).data;
   ok(lst.total >= 6, 'danh sách toàn dự án', String(lst.total));
-  ok((await bt1.get(`/api/gpmb/cases?q=${encodeURIComponent('Tổhai')}`)).data.items.length === 1, 'tìm theo tên chủ sử dụng trong module');
+  // Tìm theo họ tên chủ sử dụng chỉ khớp hồ sơ mà người tìm được xem danh tính (trong phạm vi Tổ) — nếu không, ô tìm
+  // kiếm thành máy dò "người này có hồ sơ ở dự án không" với cán bộ Tổ khác / người chỉ có quyền xem.
+  ok((await bt2.get(`/api/gpmb/cases?q=${encodeURIComponent('Tổhai')}`)).data.items.length === 1, 'tìm theo tên chủ sử dụng trong phạm vi Tổ mình');
+  ok((await bt1.get(`/api/gpmb/cases?q=${encodeURIComponent('Tổhai')}`)).data.items.length === 0, 'Tổ khác KHÔNG dò được hồ sơ theo tên chủ sử dụng');
   ok((await bt1.get(`/api/gpmb/cases?project_id=${pid}&milestone=kiem_dem`)).data.items.every((y) => y.milestones.kiem_dem), 'lọc mốc đã kiểm đếm');
   ok((await bt1.get(`/api/gpmb/cases?project_id=${pid}&status=blocked`)).data.items.length === 1, 'lọc vướng mắc');
   ok((await bt1.get(`/api/gpmb/cases?size=10&page=2`)).data.page === 2, 'phân trang');

@@ -205,7 +205,7 @@ pub(super) async fn create_petition(svc: &CitizenService, u: &User, body: &Value
         }
     }
     if io(&dv, "times_sent").is_none() {
-        let dups: Vec<Value> = find_duplicates(db, &people, &s(&dv, "summary"), so(&dv, "category").as_deref(), None).await.into_iter().filter(|x| truthy(x, "same_person")).collect();
+        let dups: Vec<Value> = find_duplicates(db, &people, &s(&dv, "summary"), so(&dv, "category").as_deref(), None, None).await.into_iter().filter(|x| truthy(x, "same_person")).collect();
         data.insert("times_sent".into(), json!(dups.len() as i64 + 1));
         if io(&dv, "duplicate_of").filter(|d| *d != 0).is_none() {
             if let Some(f) = dups.first() {
@@ -249,6 +249,10 @@ pub(super) async fn create_petition(svc: &CitizenService, u: &User, body: &Value
     save_petitioners(db, id, &people).await?;
     if let Some(rid) = io(&dv, "reception_id").filter(|r| *r != 0) {
         run(db, "UPDATE ct_receptions SET petition_id = ?, result = 'petition', updated_at = ? WHERE id = ?", &[P::I(id), P::S(t.clone()), P::I(rid)]).await?;
+        // Đơn bí mật (tố cáo luôn bí mật) vào sổ từ lượt tiếp ⇒ lượt tiếp cũng bí mật, kể cả khi lượt tiếp ghi loại khác.
+        if truthy(&dv, "confidential") {
+            sync_reception_secret(db, u.id, Some(rid), id).await?;
+        }
     }
     let ts = io(&dv, "times_sent").unwrap_or(1);
     hist(
@@ -268,16 +272,21 @@ pub(super) async fn create_petition(svc: &CitizenService, u: &User, body: &Value
         Some(&format!("Hạn xử lý ban đầu: {}", fmt_vn(&initial.clone().unwrap_or_default()))), Some(u.id), "citizen.petition", false,
     )
     .await;
-    Ok(json!({ "id": id, "code": code, "lookup_code": lookup, "initial_due": initial, "times_sent": ts, "duplicate_of": dv.get("duplicate_of").cloned().unwrap_or(Value::Null) }))
+    // Người vào sổ không được xem danh tính của đơn bí mật trùng người ⇒ không báo "gửi lần thứ N"/đơn trùng trong phản hồi.
+    let dvw = dup_view(db, u, &p).await;
+    let dup_of = if dvw.hide_link { Value::Null } else { dv.get("duplicate_of").cloned().unwrap_or(Value::Null) };
+    Ok(json!({ "id": id, "code": code, "lookup_code": lookup, "initial_due": initial, "times_sent": if dvw.masked { dvw.times } else { ts }, "duplicate_of": dup_of }))
 }
 
 pub(super) async fn list_item(db: &SqlitePool, cal: &Cal, c: &Value, u: &User, p: &Value) -> Value {
     let people = petitioners_of(db, vi(p, "id")).await;
+    let dvw = dup_view(db, u, p).await;
+    let times = if dvw.masked { json!(dvw.times) } else { p["times_sent"].clone() };
     json!({
         "id": p["id"], "code": p["code"], "received_date": p["received_date"], "source": p["source"], "category": p["category"], "complaint_round": p["complaint_round"],
         "is_multi": truthy(p, "is_multi"), "petitioner": petitioner_label(u, p, &people), "people_count": people.len(), "summary": cut(&s(p, "summary"), 220),
         "status": p["status"], "due": current_due(p), "due_state": due_state(cal, c, p, &today()), "handler_id": p["handler_id"], "handler_name": user_name(db, io(p, "handler_id")).await,
-        "confidential": truthy(p, "confidential"), "times_sent": p["times_sent"], "eligible": p["eligible"], "closed_at": p["closed_at"], "on_time": on_time(p),
+        "confidential": truthy(p, "confidential"), "times_sent": times, "eligible": p["eligible"], "closed_at": p["closed_at"], "on_time": on_time(p),
         "result_kind": p["result_kind"], "authority": p["authority"],
     })
 }
@@ -334,12 +343,23 @@ pub(super) fn q_where(u: &User, q: &HashMap<String, String>, cal: &Cal, c: &Valu
         ps.push(p_s(g("to")));
     }
     if g("dup") == "1" {
-        w.push("(p.duplicate_of IS NOT NULL OR p.times_sent > 1)".into());
+        if can_secret(u) {
+            w.push("(p.duplicate_of IS NOT NULL OR p.times_sent > 1)".into());
+        } else {
+            // Người không được xem danh tính đơn bí mật: bỏ khỏi bộ lọc "đơn trùng" chính đơn bí mật, đơn trùng VỚI đơn bí
+            // mật, và không tính lần gửi do đơn bí mật của cùng người tạo ra (khớp `dup_view`).
+            w.push(format!(
+                "((p.confidential = 0 OR p.created_by = ?) AND NOT EXISTS (SELECT 1 FROM ct_petitions c WHERE c.id = p.duplicate_of AND c.deleted_at IS NULL \
+                 AND COALESCE(c.confidential, 0) <> 0 AND COALESCE(c.created_by, 0) <> ?) AND (COALESCE(p.duplicate_of, 0) <> 0 OR p.times_sent - {HIDDEN_PRIOR_SQL} > 1))"
+            ));
+            ps.extend([P::I(u.id), P::I(u.id), P::I(u.id)]);
+        }
     }
     let t = cut(g("q").trim(), 100);
     if !t.is_empty() {
         let (secret_ok, mut sp) = if can_secret(u) { ("1=1".to_string(), vec![]) } else { ("(p.confidential = 0 OR p.created_by = ?)".to_string(), vec![P::I(u.id)]) };
-        let ds = digits(&t);
+        // So khớp số CCCD đủ chỉ dành cho người được xem CCCD đầy đủ — người chỉ thấy `********4321` không dò được số.
+        let ds = if can_receive(u) { digits(&t) } else { String::new() };
         let idc = if ds.len() >= 6 { "OR x.id_norm = ?" } else { "" };
         w.push(format!(
             "(p.code LIKE ? OR p.summary LIKE ? OR p.lookup_code = ? OR ({secret_ok} AND EXISTS (SELECT 1 FROM ct_petitioners x WHERE x.petition_id = p.id AND (x.name_norm LIKE ? {idc}))))"
@@ -362,9 +382,21 @@ pub(super) fn num_of(v: &Value, k: &str) -> i64 {
 }
 
 pub(super) async fn list(Extension(CitizenService { db }): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
-    let (page, size, off) = paging(&q, 30, 1000);
+    list_of(&db, &u, &q).await
+}
+
+/// Cùng bộ lọc với `GET /petitions` nhưng nhận trong THÂN yêu cầu: họ tên/số CCCD dùng để tìm không nằm trên URL
+/// (URL dễ lọt vào nhật ký truy cập, lịch sử trình duyệt, proxy).
+pub(super) async fn search(Extension(CitizenService { db }): Svc, AuthUser(u): AuthUser, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+    guard_csrf(&h)?;
+    list_of(&db, &u, &body_filters(&body_of(body))).await
+}
+
+async fn list_of(db: &SqlitePool, u: &User, q: &HashMap<String, String>) -> Out {
+    let (db, u) = (db.clone(), u.clone());
+    let (page, size, off) = paging(q, 30, 1000);
     let (cal, c) = (Cal::load(&db).await, cfg(&db).await);
-    let (w, mut ps) = q_where(&u, &q, &cal, &c);
+    let (w, mut ps) = q_where(&u, q, &cal, &c);
     let total = crate::tables_svc::count(&db, &format!("SELECT COUNT(*) FROM ct_petitions p WHERE {w}"), &ps).await;
     let order = if q.get("sort").map(String::as_str) == Some("due") { format!("COALESCE({DUE_SQL}, '9999'), p.id") } else { "p.received_date DESC, p.id DESC".into() };
     ps.extend([P::I(size), P::I(off)]);
@@ -380,9 +412,13 @@ pub(super) async fn check_duplicates(Extension(CitizenService { db }): Svc, Auth
     guard_csrf(&h)?;
     need(can_receive(&u) || can_handle(&u), NO_PERM)?;
     let b = body_of(body);
-    let people: Vec<Value> = b["petitioners"].as_array().cloned().unwrap_or_default().into_iter().take(50).map(|x| json!({ "full_name": s(&x, "full_name"), "id_number": s(&x, "id_number"), "address": s(&x, "address") })).collect();
+    // Số CCCD gửi lên chỉ được dùng để so khớp khi người gọi được xem CCCD đầy đủ (không thì thành phép thử "số này đúng không").
+    let with_id = can_receive(&u);
+    let people: Vec<Value> = b["petitioners"].as_array().cloned().unwrap_or_default().into_iter().take(50)
+        .map(|x| json!({ "full_name": s(&x, "full_name"), "id_number": if with_id { s(&x, "id_number") } else { String::new() }, "address": s(&x, "address") }))
+        .collect();
     let cat = so(&b, "category").filter(|c| has_key(&CATEGORY, c));
-    let list = find_duplicates(&db, &people, &cut(&s(&b, "summary"), 20000), cat.as_deref(), io(&b, "exclude_id")).await;
+    let list = find_duplicates(&db, &people, &cut(&s(&b, "summary"), 20000), cat.as_deref(), io(&b, "exclude_id"), Some(&u)).await;
     let mut out = vec![];
     for x in list {
         if get_petition(&db, vi(&x, "id")).await.is_some_and(|p| can_view_petition(&u, &p)) {
@@ -409,9 +445,10 @@ async fn petition_out(db: &SqlitePool, u: &User, p: &Value) -> Value {
     let pid = vi(p, "id");
     let (c, cal) = (cfg(db).await, Cal::load(db).await);
     let people: Vec<Value> = petitioners_of(db, pid).await.iter().map(|x| mask_person(u, p, x)).collect();
+    let dvw = dup_view(db, u, p).await;
     let dup = match io(p, "duplicate_of") {
-        Some(d) => get_petition(db, d).await,
-        None => None,
+        Some(d) if !dvw.hide_link => get_petition(db, d).await,
+        _ => None,
     };
     let task = match io(p, "task_id") {
         Some(t) => one(db, "SELECT id, status, due_date, assignee_id FROM tasks WHERE id = ?", &[P::I(t)]).await,
@@ -459,7 +496,20 @@ async fn petition_out(db: &SqlitePool, u: &User, p: &Value) -> Value {
         Some(d) => json!({ "id": vi(d, "id"), "code": d["code"], "status": d["status"], "can_view": can_view_petition(u, d) }),
         None => Value::Null,
     };
-    o["duplicated_by"] = json!(all(db, "SELECT id, code, status FROM ct_petitions WHERE duplicate_of = ? AND deleted_at IS NULL ORDER BY id", &[P::I(pid)]).await);
+    if dvw.hide_link {
+        o["duplicate_of"] = Value::Null;
+    }
+    if dvw.masked {
+        o["times_sent"] = json!(dvw.times);
+    }
+    // Đơn gửi lại: không nối đơn này với đơn bí mật mà người xem không được biết người đứng đơn (và ngược lại).
+    o["duplicated_by"] = if !vis {
+        json!([])
+    } else if can_secret(u) {
+        json!(all(db, "SELECT id, code, status FROM ct_petitions WHERE duplicate_of = ? AND deleted_at IS NULL ORDER BY id", &[P::I(pid)]).await)
+    } else {
+        json!(all(db, "SELECT id, code, status FROM ct_petitions WHERE duplicate_of = ? AND deleted_at IS NULL AND (confidential = 0 OR created_by = ?) ORDER BY id", &[P::I(pid), P::I(u.id)]).await)
+    };
     o["prev"] = link_of(db, u, io(p, "prev_petition_id")).await;
     o["next"] = link_of(db, u, io(p, "next_petition_id")).await;
     o["reception"] = match io(p, "reception_id") {
@@ -472,8 +522,13 @@ async fn petition_out(db: &SqlitePool, u: &User, p: &Value) -> Value {
     o["followups"] = json!(
         all(db, "SELECT f.*, u.full_name AS created_by_name FROM ct_followups f LEFT JOIN users u ON u.id = f.created_by WHERE f.petition_id = ? ORDER BY f.date, f.id", &[P::I(pid)]).await
     );
-    o["history"] = json!(history_of(db, "petition", pid).await);
-    o["files"] = json!(files_for(db, u, "citizen_petition", pid).await);
+    o["history"] = json!(history_view(history_of(db, "petition", pid).await, !vis, dvw.masked));
+    // Tệp của đơn bí mật (bản quét đơn có họ tên, chữ ký): người không được xem danh tính chỉ biết CÓ bao nhiêu tệp.
+    let (files, files_hidden) = files_view(files_for(db, u, "citizen_petition", pid).await, vis);
+    o["files"] = json!(files);
+    if let Some(n) = files_hidden {
+        o["files_hidden"] = json!(n);
+    }
     let open = OPEN_STATUS.contains(&s(p, "status").as_str());
     o["can"] = json!({
         "edit": can_edit_petition(u, p) && open, "decide": can_decide_petition(u, p), "work": can_work_petition(u, p),
@@ -515,9 +570,16 @@ pub(super) async fn update(Extension(CitizenService { db }): Svc, AuthUser(u): A
         return Err(bad("Đơn đã kết thúc xử lý, không sửa được (dùng Mở lại nếu cần)"));
     }
     let mut b = body_of(body);
+    let vis = identity_visible(&u, &p);
+    let dvw = dup_view(&db, &u, &p).await;
     if let Some(o) = b.as_object_mut() {
-        if !identity_visible(&u, &p) {
+        if !vis {
             o.remove("petitioners");
+        }
+        // Liên kết đơn trùng/lần gửi đang bị che với người sửa: không nhận lại giá trị che từ biểu mẫu (kẻo xoá mất liên kết thật).
+        if dvw.masked {
+            o.remove("duplicate_of");
+            o.remove("times_sent");
         }
         for k in ["handler_id", "handler_dept_id", "create_task", "reception_id"] {
             o.remove(k);
@@ -525,6 +587,13 @@ pub(super) async fn update(Extension(CitizenService { db }): Svc, AuthUser(u): A
     }
     let mut data = validate(&b, &petition_rules(), true)?;
     clean_petition(&db, &mut data, Some(&p)).await?;
+    // Gỡ chế độ giữ bí mật (đổi cờ, hoặc đổi phân loại kèm cờ) chỉ dành cho người được xem danh tính — từ chối rõ ràng.
+    let cur_secret = truthy(&p, "confidential");
+    let next_secret = next_flag(&data, cur_secret);
+    let flag = flag_change(cur_secret, next_secret, vis);
+    if flag == FlagChange::Denied {
+        return Err(forbid(MSG_UNSECRET));
+    }
     let dv = Value::Object(data.clone());
     if s(&p, "status") != "new"
         && ((so(&dv, "category").is_some_and(|c| c != s(&p, "category"))) || (io(&dv, "complaint_round").is_some_and(|r| Some(r) != io(&p, "complaint_round"))))
@@ -553,7 +622,22 @@ pub(super) async fn update(Extension(CitizenService { db }): Svc, AuthUser(u): A
         save_petitioners(&db, vi(&p, "id"), &l).await?;
     }
     hist(&db, "petition", vi(&p, "id"), Some(u.id), "update", "cập nhật thông tin đơn").await;
+    let flag_text = match flag {
+        FlagChange::On => Some(HIST_SECRET_ON),
+        FlagChange::Off => Some(HIST_SECRET_OFF),
+        _ => None,
+    };
+    if let Some(t) = flag_text {
+        hist(&db, "petition", vi(&p, "id"), Some(u.id), "confidential", t).await;
+    }
+    // Đơn (đang/vừa) bí mật có gắn lượt tiếp ⇒ lượt tiếp cũng phải bí mật.
+    if next_secret {
+        sync_reception_secret(&db, u.id, io(&p, "reception_id"), vi(&p, "id")).await?;
+    }
     audit(&db, u.id, "citizen.petition.update", "citizen_petition", Some(vi(&p, "id")), &format!("Cập nhật đơn {}", s(&p, "code"))).await;
+    if let Some(t) = flag_text {
+        audit(&db, u.id, "citizen.petition.confidential", "citizen_petition", Some(vi(&p, "id")), &format!("Đơn {}: {t}", s(&p, "code"))).await;
+    }
     ok(json!({ "ok": true }))
 }
 

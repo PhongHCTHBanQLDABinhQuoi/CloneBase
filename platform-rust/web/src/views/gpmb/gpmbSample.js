@@ -128,9 +128,12 @@ function detailBase(item, doneCount) {
 export function sampleDetail(id) {
   const item = SAMPLE_ITEMS.find((x) => x.id === id) || SAMPLE_ITEMS[0];
   if (item.pii_hidden) {
-    // Người chỉ có quyền xem: máy chủ lược bỏ họ tên, giấy tờ, điện thoại, địa chỉ và số tiền.
+    // Người chỉ có quyền xem: máy chủ lược bỏ họ tên, giấy tờ, điện thoại, địa chỉ, số tiền và mọi ô ghi chú tự do.
+    const base = detailBase(item, STEPS.length);
     return {
-      ...detailBase(item, STEPS.length), house_no: null, street: null, address: '',
+      ...base, house_no: null, street: null, address: '',
+      note: null, assets_note: null, issue_note: null, plan_note: null, tdc_wish1: null, tdc_wish2: null, tdc_wish3: null, tdc_note: null,
+      handover_note: null, enforce_note: null, steps: base.steps.map((s) => ({ ...s, note: null })),
       owners: [{ id: 3, role: 'owner', role_name: 'Chủ sử dụng', full_name: 'Chủ sử dụng 1', has_id_number: true, has_phone: false }],
       comp_land: null, comp_assets: null, comp_support: null, comp_bonus: null, money_hidden: true, owners_pii_hidden: true,
       perms: { edit: false, pii: false, money: false, pay: false }

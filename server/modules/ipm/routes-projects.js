@@ -107,7 +107,11 @@ function projectRoutes(r, ctx, svc) {
     };
     if (p.task_project_id) {
       const tp = db.get('SELECT id, name, status FROM task_projects WHERE id = ? AND deleted_at IS NULL', p.task_project_id);
-      out.task_project = tp ? { id: tp.id, name: tp.name, status: tp.status } : null;
+      // Tên, trạng thái dự án bên Công việc chỉ trả khi người xem qua được kiểm quyền per-object của phân hệ Công việc
+      // (thực thể 'task_project' = canViewProject — đúng luật của GET /api/tasks/projects/:id). Không xem được → chỉ { id }.
+      // Khớp `task_project_out` của bản Rust (ipm/projects.rs).
+      const canSee = !!tp && ctx.entities.canView(req.user, 'task_project', tp.id);
+      out.task_project = tp ? (canSee ? { id: tp.id, name: tp.name, status: tp.status } : { id: tp.id }) : null;
     }
     if (svc.canFinance(req.user)) {
       const year = toInt(req.query.year) || Number(today().slice(0, 4));

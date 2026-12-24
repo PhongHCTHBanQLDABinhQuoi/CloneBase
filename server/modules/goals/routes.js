@@ -187,7 +187,7 @@ function buildRoutes(r, ctx) {
     if (!svc.userActive(ownerId)) throw badRequest('Người phụ trách không hợp lệ');
     const scope = normalizeScope(data.level, data.department_id, ownerId);
     if (!svc.canCreate(u, { level: data.level, ...scope })) throw svc.createError(data.level);
-    svc.checkParent(data.level, data.parent_id, null);
+    svc.checkParent(u, data.level, data.parent_id, null);
     const id = db.tx(() => {
       const gid = db.insert('gl_goals', {
         period_id: period.id, parent_id: data.parent_id || null, level: data.level, ...scope,
@@ -249,9 +249,14 @@ function buildRoutes(r, ctx) {
       lite.task_total = st.total; lite.task_done = st.done;
       return lite;
     });
+    // Con mà người sửa được mục tiêu cha KHÔNG được xem: vẫn cho thấy nó tồn tại (để gỡ căn chỉnh qua
+    // PUT /:id {detach_children}), chỉ gồm thứ thuộc về quan hệ căn chỉnh — không lộ tiêu đề/nội dung/tiến độ.
     g.children = db.all(`${GOAL_SQL} WHERE g.parent_id = ? AND g.deleted_at IS NULL ORDER BY CASE g.level WHEN 'org' THEN 0 WHEN 'dept' THEN 1 ELSE 2 END, g.id`, g.id)
-      .filter((c) => svc.canView(u, c))
-      .map((c) => ({ id: c.id, title: c.title, level: c.level, owner_id: c.owner_id, owner_name: c.owner_name, department_name: c.department_name, progress: c.progress, confidence: c.confidence, status: c.status, weight: c.weight, period_name: c.period_name }));
+      .map((c) => {
+        if (svc.canView(u, c)) return { id: c.id, title: c.title, level: c.level, owner_id: c.owner_id, owner_name: c.owner_name, department_name: c.department_name, progress: c.progress, confidence: c.confidence, status: c.status, weight: c.weight, period_name: c.period_name };
+        return g.can_edit ? { id: c.id, title: S.HIDDEN_CHILD_TITLE, hidden: true, owner_name: c.owner_name, weight: c.weight, period_name: c.period_name } : null;
+      })
+      .filter(Boolean);
     const checkins = db.all(`SELECT c.*, u.full_name AS user_name, ob.full_name AS on_behalf_name FROM gl_checkins c LEFT JOIN users u ON u.id = c.user_id LEFT JOIN users ob ON ob.id = c.on_behalf_of
                              WHERE c.goal_id = ? AND c.deleted_at IS NULL ORDER BY c.id DESC LIMIT 100`, g.id);
     const vals = checkins.length ? db.all(`SELECT v.*, k.title AS kr_title, k.unit, k.kind FROM gl_checkin_values v JOIN gl_key_results k ON k.id = v.kr_id
@@ -275,7 +280,10 @@ function buildRoutes(r, ctx) {
     const u = req.user;
     if (!svc.canEdit(u, g)) throw forbidden('Bạn không có quyền sửa mục tiêu này');
     svc.assertUnlocked(g.period_id);
-    const data = validate(req.body, { ...goalSchema, status: { type: 'enum', values: Object.keys(S.GOAL_STATUS), label: 'Trạng thái' } }, { partial: true });
+    const data = validate(req.body, {
+      ...goalSchema, status: { type: 'enum', values: Object.keys(S.GOAL_STATUS), label: 'Trạng thái' },
+      detach_children: { type: 'array', of: 'int', label: 'Mục tiêu con cần gỡ' },
+    }, { partial: true });
     const upd = { updated_at: T() };
     for (const k of ['title', 'description', 'weight', 'progress_mode', 'checkin_freq', 'visibility', 'status', 'sort_order']) {
       if (data[k] !== undefined && data[k] !== g[k]) upd[k] = data[k];
@@ -302,11 +310,16 @@ function buildRoutes(r, ctx) {
     }
     const oldParent = g.parent_id;
     if (data.parent_id !== undefined && (data.parent_id || null) !== g.parent_id) {
-      svc.checkParent(level, data.parent_id, g.id);
+      svc.checkParent(u, level, data.parent_id, g.id);
       upd.parent_id = data.parent_id || null;
-    } else if (upd.level && g.parent_id) svc.checkParent(level, g.parent_id, g.id);
+    } else if (upd.level && g.parent_id) svc.checkParent(null, level, g.parent_id, g.id); // cha đang có, không đổi: không kiểm lại quyền xem
+    // Gỡ căn chỉnh mục tiêu con: quyền xét trên mục tiêu CHA (người gọi đã qua canEdit ở trên), nên chủ mục tiêu cha
+    // gỡ được cả con mà mình không xem/không sửa được (con ẩn kéo tiến độ, chặn xóa mục tiêu cha).
+    const detach = [...new Set(data.detach_children || [])].filter((x) => x > 0).slice(0, 200).map((cid) => svc.getGoal(cid));
+    if (detach.some((c) => !c || c.parent_id !== g.id)) throw badRequest('Mục tiêu con cần gỡ không hợp lệ (không căn chỉnh trực tiếp vào mục tiêu này)');
     db.tx(() => {
       db.update('gl_goals', g.id, upd);
+      for (const c of detach) db.run('UPDATE gl_goals SET parent_id = NULL, updated_at = ? WHERE id = ? AND parent_id = ?', T(), c.id, g.id);
       svc.recalcGoal(g.id);
       if (oldParent && Object.prototype.hasOwnProperty.call(upd, 'parent_id') && upd.parent_id !== oldParent) svc.recalcGoal(oldParent);
     });
@@ -314,6 +327,11 @@ function buildRoutes(r, ctx) {
       notify.send([upd.owner_id], { type: 'goal.assigned', title: `${u.full_name} giao mục tiêu cho bạn: ${upd.title || g.title}`, link: `/goals/${g.id}`, entity: 'goal', entityId: g.id, actorId: u.id });
     }
     audit.log(req, upd.status && upd.status !== g.status ? `goal.${upd.status}` : 'goal.update', 'goal', g.id, `Cập nhật mục tiêu: ${g.title}`, upd);
+    for (const c of detach) {
+      // Không kèm tiêu đề mục tiêu cha (chủ mục tiêu con có thể không được xem mục tiêu cha) lẫn tiêu đề con trong nhật ký.
+      notify.send([c.owner_id], { type: 'goal.unaligned', title: `${u.full_name} đã gỡ căn chỉnh một mục tiêu của bạn khỏi mục tiêu cha`, body: c.title, link: `/goals/${c.id}`, entity: 'goal', entityId: c.id, actorId: u.id });
+      audit.log(req, 'goal.detach_child', 'goal', g.id, `Gỡ căn chỉnh mục tiêu con #${c.id} khỏi mục tiêu: ${g.title}`);
+    }
     res.json({ ok: true });
   }));
 

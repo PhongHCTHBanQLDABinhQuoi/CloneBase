@@ -31,7 +31,7 @@
       <div class="cf-sec">Chủ sử dụng đất (có thể nhiều người)</div>
       <div v-if="piiLocked" class="cf-guard" role="note">
         <AppIcon name="shield" :size="15" />
-        <span>Thông tin chủ sử dụng và địa chỉ được ẩn theo quyền của bạn nên không sửa ở đây; các trường này được giữ nguyên khi lưu.</span>
+        <span>Thông tin chủ sử dụng, địa chỉ và các ô ghi chú được ẩn theo quyền của bạn nên không sửa ở đây; các trường này được giữ nguyên khi lưu.</span>
       </div>
       <template v-else>
         <div v-for="(o, i) in form.owners" :key="o._k" class="cf-owner">
@@ -132,7 +132,7 @@
         <label for="gc-assets">Tài sản trên đất</label>
         <NSelect v-model:value="form.assets" :options="opt('asset_types')" multiple clearable placeholder="Chọn một hoặc nhiều loại" :input-props="{ id: 'gc-assets' }" />
       </div>
-      <div class="field-group">
+      <div v-if="!piiLocked" class="field-group">
         <label for="gc-anote">Mô tả tài sản</label>
         <NInput v-model:value="form.assets_note" type="textarea" maxlength="2000" :autosize="{ minRows: 2, maxRows: 4 }" placeholder="" :input-props="{ id: 'gc-anote' }" />
       </div>
@@ -163,7 +163,7 @@
           />
         </div>
       </div>
-      <div class="field-group" style="margin-bottom: 0">
+      <div v-if="!piiLocked" class="field-group" style="margin-bottom: 0">
         <label for="gc-note">Ghi chú</label>
         <NInput v-model:value="form.note" type="textarea" maxlength="3000" :autosize="{ minRows: 2, maxRows: 4 }" placeholder="" :input-props="{ id: 'gc-note' }" />
       </div>
@@ -356,10 +356,8 @@ function buildBody(allowDup) {
     recover_area: isBlank(form.recover_area) ? null : form.recover_area,
     recover_kind: form.recover_kind || null,
     assets: form.assets || [],
-    assets_note: form.assets_note.trim(),
     team_dept_id: form.team_dept_id || null,
     officer_id: form.officer_id || null,
-    note: form.note.trim(),
     allow_duplicate_parcel: !!allowDup
   };
   const code = form.code.trim();
@@ -375,6 +373,9 @@ function buildBody(allowDup) {
     }
   }
   if (!piiLocked.value) {
+    // Ô ghi chú tự do cũng bị máy chủ che (null) khi thiếu quyền → chỉ gửi khi không bị khóa, kẻo ghi đè thành rỗng.
+    body.assets_note = form.assets_note.trim();
+    body.note = form.note.trim();
     body.house_no = form.house_no.trim();
     body.street = form.street.trim();
     body.owners = cleanOwners().filter((o) => o.full_name);

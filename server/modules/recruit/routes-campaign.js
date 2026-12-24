@@ -323,11 +323,43 @@ function buildCampaignRoutes(r, ctx, svc) {
   }));
 
   // ------------------------------------------------------------------ ỨNG VIÊN
-  const CONTACT = ['phone', 'email', 'address'];
+  /**
+   * Trường hồ sơ trả cho người KHÔNG có `recruit.manage` (thành viên hội đồng): danh sách CHO PHÉP, dựng đối tượng mới
+   * nên cột thêm sau vào `rc_candidates` không tự lọt. Chủ ý: GIỮ `birth_date`, `gender` (nhân thân cơ bản hội đồng cần
+   * khi xét tuyển); BỎ thông tin liên hệ, ghi chú tự do (`note`, `reject_note`, `result_note`), `consent*`, `source` và
+   * mọi khoá nội bộ (`created_by`, `rejected_by/at`, `hired_user_id`, `transferred_*`, `onboarding_id`, `anonymized_at`…).
+   * Phải khớp `MEMBER_CAND_FIELDS` ở `platform-rust/crates/platform-web/src/recruit/campaign.rs`.
+   */
+  const MEMBER_CAND_FIELDS = [
+    'id', 'campaign_id', 'cpos_id', 'position_name', 'full_name', 'birth_date', 'gender', 'education_level', 'major', 'school',
+    'priority_code', 'priority_label', 'priority_points', 'round_seq', 'status', 'reject_reason', 'rejected_round',
+    'result', 'rank_no', 'final_score', 'total_score',
+  ];
+  /** Hồ sơ theo quyền: người quản lý nhận nguyên bản; người khác chỉ nhận các trường trong `MEMBER_CAND_FIELDS`. */
+  function candidateFor(full, manage) {
+    if (manage) return full;
+    const out = {};
+    for (const k of MEMBER_CAND_FIELDS) out[k] = full[k] === undefined ? null : full[k];
+    return out;
+  }
+  /**
+   * Mốc công bố điểm tổng hợp cho hội đồng: đợt đã xác định kết quả (`finalize` ghi `final_score`/`total_score`/`rank_no`
+   * vào hồ sơ và khoá chấm phiếu — `SCORING_OPEN` chỉ gồm `open`, `in_progress`). Mở lại đợt (`finalized` → `in_progress`)
+   * thì chấm phiếu mở lại nên điểm vòng lại được che.
+   */
+  const RESULTS_PUBLISHED = ['finalized', 'announced', 'closed'];
+  const resultsPublished = (c) => RESULTS_PUBLISHED.includes(c.status);
+  /**
+   * Kết quả vòng theo quyền. Người không được xem toàn bộ phiếu (`!allSheets`, uỷ viên thường) phải chấm ĐỘC LẬP:
+   * chỉ nhận `passed` + khoá ghép; `score` chỉ có sau mốc công bố; `sheets`, `note`, `decided_by`, `decided_at` luôn null.
+   */
+  function roundResultFor(r, allSheets, published) {
+    if (!r || allSheets) return r;
+    return { candidate_id: r.candidate_id, round_id: r.round_id, passed: r.passed, score: published ? r.score : null, sheets: null, note: null, decided_by: null, decided_at: null };
+  }
   function candidateView(x, a) {
     const out = { ...x, position_name: posLabel(x.cpos_id), reject_reason: svc.reasonName(x.reject_reason_id), priority_label: (svc.priorities().find((p) => p.code === x.priority_code) || {}).label || null };
-    if (!a.manageCandidates) for (const k of [...CONTACT, 'note']) delete out[k];
-    return out;
+    return candidateFor(out, a.manageCandidates);
   }
   r.get('/campaigns/:id/candidates', (req, res) => {
     const { c, a } = loadCampaign(req); needCand(a);
@@ -338,14 +370,16 @@ function buildCampaignRoutes(r, ctx, svc) {
     const sheetCounts = db.all(`SELECT s.candidate_id, s.round_id, COUNT(*) AS n FROM rc_scores s JOIN rc_candidates x ON x.id = s.candidate_id WHERE x.campaign_id = ? AND s.status = 'submitted' GROUP BY s.candidate_id, s.round_id`, c.id);
     const files = db.all(`SELECT entity_id, COUNT(*) AS n FROM files WHERE entity = 'rc_candidate' AND deleted_at IS NULL AND entity_id IN (SELECT id FROM rc_candidates WHERE campaign_id = ?) GROUP BY entity_id`, c.id);
     const dup = a.manageCandidates ? new Map(rows.filter((x) => !x.anonymized_at).map((x) => [x.id, svc.findDuplicates(x, { excludeId: x.id }).length])) : new Map();
+    const published = resultsPublished(c);
     res.json({
       rounds: rs.map((rd) => ({ id: rd.id, seq: rd.seq, name: rd.name, scoring: rd.scoring, max_score: rd.max_score, pass_score: rd.pass_score, is_final: rd.is_final })),
       positions: svc.positionsOf(c.id),
       items: rows.map((x) => ({
         ...candidateView(x, a),
-        results: results.filter((rr) => rr.candidate_id === x.id),
+        results: results.filter((rr) => rr.candidate_id === x.id).map((rr) => roundResultFor(rr, a.allSheets, published)),
         my_sheets: mine.filter((m) => m.candidate_id === x.id),
-        sheet_counts: sheetCounts.filter((m) => m.candidate_id === x.id),
+        // Số phiếu đã nộp: uỷ viên thường không nhận (cùng với điểm tổng hợp, đủ để suy ra điểm người khác).
+        sheet_counts: a.allSheets ? sheetCounts.filter((m) => m.candidate_id === x.id) : [],
         file_count: (files.find((f) => f.entity_id === x.id) || {}).n || 0,
         duplicates: dup.get(x.id) || 0,
       })),
@@ -427,12 +461,17 @@ function buildCampaignRoutes(r, ctx, svc) {
     const rs = svc.rounds(c.id);
     const sheets = db.all(`SELECT s.*, u.full_name AS grader_name FROM rc_scores s LEFT JOIN users u ON u.id = s.grader_id WHERE s.candidate_id = ? ${a.allSheets ? '' : 'AND s.grader_id = ?'} ORDER BY s.round_id, u.full_name`, x.id, ...(a.allSheets ? [] : [req.user.id]))
       .map((s) => ({ ...s, items: JSON.parse(s.items || '{}') }));
+    const published = resultsPublished(c);
+    // Lịch sử: người không quản lý chỉ nhận các cột hiển thị; uỷ viên thường không thấy dòng "nhập kết quả vòng"
+    // (nội dung có điểm) trước mốc công bố.
+    const histCols = a.manageCandidates ? 'h.*' : 'h.id, h.created_at, h.action, h.text';
+    const histHide = !a.allSheets && !published ? `AND h.action <> 'result'` : '';
     res.json({
       ...candidateView(x, a), campaign: { id: c.id, title: c.title, code: c.code, status: c.status, method: c.method }, access: a,
-      rounds: rs.map((rd) => ({ ...rd, criteria: rd.scoring === 'sheet' ? svc.criteria(rd.id) : [], result: svc.resultOf(x.id, rd.id) })),
+      rounds: rs.map((rd) => ({ ...rd, criteria: rd.scoring === 'sheet' ? svc.criteria(rd.id) : [], result: roundResultFor(svc.resultOf(x.id, rd.id), a.allSheets, published) })),
       sheets, duplicates: a.manageCandidates && !x.anonymized_at ? svc.findDuplicates(x, { excludeId: x.id }) : [],
-      history: db.all(`SELECT h.*, u.full_name AS user_name FROM rc_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.candidate_id = ? ORDER BY h.id DESC LIMIT 100`, x.id),
-      hired_user: x.hired_user_id ? db.get('SELECT id, username, full_name FROM users WHERE id = ?', x.hired_user_id) : null,
+      history: db.all(`SELECT ${histCols}, u.full_name AS user_name FROM rc_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.candidate_id = ? ${histHide} ORDER BY h.id DESC LIMIT 100`, x.id),
+      hired_user: a.manageCandidates && x.hired_user_id ? db.get('SELECT id, username, full_name FROM users WHERE id = ?', x.hired_user_id) : null,
     });
   });
   r.put('/candidates/:cid', ah(async (req, res) => {
@@ -738,11 +777,12 @@ function buildCampaignRoutes(r, ctx, svc) {
   r.get('/campaigns/:id/result', (req, res) => {
     const { c, a } = loadCampaign(req); needCand(a);
     const fr = svc.finalRound(c.id);
+    const published = resultsPublished(c);
     const positions = svc.positionsOf(c.id).map((p) => ({
       ...p,
       candidates: db.all(`SELECT * FROM rc_candidates WHERE campaign_id = ? AND cpos_id = ? AND deleted_at IS NULL
                           ORDER BY CASE WHEN rank_no IS NULL THEN 1 ELSE 0 END, rank_no, CASE result WHEN 'passed' THEN 0 WHEN 'tie' THEN 1 ELSE 2 END, full_name`, c.id, p.id)
-        .map((x) => ({ ...candidateView(x, a), round_results: svc.rounds(c.id).map((rd) => ({ round_id: rd.id, ...(svc.resultOf(x.id, rd.id) || {}) })) })),
+        .map((x) => ({ ...candidateView(x, a), round_results: svc.rounds(c.id).map((rd) => ({ round_id: rd.id, ...(roundResultFor(svc.resultOf(x.id, rd.id), a.allSheets, published) || {}) })) })),
     }));
     res.json({
       campaign: { ...c, method_label: svc.METHODS[c.method], status_label: svc.CAMPAIGN_STATUS[c.status] }, final_round: fr, rounds: svc.rounds(c.id), positions, council: svc.council(c.id), access: a,

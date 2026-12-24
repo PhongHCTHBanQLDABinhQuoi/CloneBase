@@ -478,7 +478,7 @@ pub(super) async fn dep_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
     let desc = format!("{} ({})", vs(&payload, "full_name"), vs(&payload, "relation"));
     if HrmService::has_sensitive(&u) {
         let id = e(svc.apply_dependent(uid, "create", None, &payload).await)?;
-        svc.audit(Some(u.id), "hrm.dependent.create", "user", Some(uid), &format!("Thêm người phụ thuộc cho {}: {desc}", vs(&owner, "full_name")), None).await;
+        svc.audit(Some(u.id), "hrm.dependent.create", "user", Some(uid), &format!("Thêm 1 người phụ thuộc cho {}", vs(&owner, "full_name")), None).await;
         if uid != u.id {
             svc.notify(&[uid], "hrm.update", "Phòng HCTH cập nhật thông tin người phụ thuộc của bạn", &desc, &format!("/hrm/{uid}?tab=family"), None, None, Some(u.id)).await;
         }
@@ -503,8 +503,9 @@ pub(super) async fn dep_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
     let patch = Value::Object(patch);
     if HrmService::has_sensitive(&u) {
         e(svc.apply_dependent(uid, "update", Some(id), &patch).await)?;
-        let name = patch.get("full_name").and_then(Value::as_str).map(String::from).unwrap_or_else(|| vs(&row, "full_name"));
-        svc.audit(Some(u.id), "hrm.dependent.update", "user", Some(uid), &format!("Sửa người phụ thuộc: {name}"), None).await;
+        // Nhật ký hệ thống không ghi tên thân nhân — chỉ tên nhân viên chủ hồ sơ.
+        let owner = svc.name_of(Some(uid)).await;
+        svc.audit(Some(u.id), "hrm.dependent.update", "user", Some(uid), &format!("Sửa 1 người phụ thuộc của {}", owner.as_str().unwrap_or("")), None).await;
         return ok(json!({ "ok": true, "request_id": null }));
     }
     let req = e(svc.create_dependent_request(&u, uid, "update", Some(id), &patch, note_of(&body)).await)?;
@@ -516,7 +517,8 @@ pub(super) async fn dep_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
     let (id, uid) = (vi(&row, "id").unwrap_or(0), vi(&row, "user_id").unwrap_or(0));
     if HrmService::has_sensitive(&u) {
         e(svc.apply_dependent(uid, "delete", Some(id), &json!({})).await)?;
-        svc.audit(Some(u.id), "hrm.dependent.delete", "user", Some(uid), &format!("Xóa người phụ thuộc: {}", vs(&row, "full_name")), None).await;
+        let owner = svc.name_of(Some(uid)).await;
+        svc.audit(Some(u.id), "hrm.dependent.delete", "user", Some(uid), &format!("Xóa 1 người phụ thuộc của {}", owner.as_str().unwrap_or("")), None).await;
         return ok(json!({ "ok": true, "request_id": null }));
     }
     let note = body.and_then(|Json(b)| note_of(&b));
@@ -605,6 +607,31 @@ const CR_KINDS: &[(&str, &str)] = &[("profile", "Thông tin hồ sơ"), ("depend
 const CR_ACTIONS: &[(&str, &str)] = &[("update", "Cập nhật"), ("create", "Thêm mới"), ("delete", "Xóa")];
 const CR_STATUS: &[(&str, &str)] = &[("pending", "Chờ duyệt"), ("approved", "Đã duyệt"), ("rejected", "Từ chối"), ("cancelled", "Đã hủy")];
 
+/// Câu tóm tắt KHÔNG chứa dữ liệu gia đình/giấy tờ (tên thân nhân, loại giấy tờ) — cho người xem không đủ quyền.
+pub(super) fn neutral_summary(kind: &str, action: &str) -> String {
+    let a = match action { "create" => "Thêm mới", "delete" => "Xóa", _ => "Cập nhật" };
+    format!("{a} {}", if kind == "dependent" { "người phụ thuộc" } else { "giấy tờ" })
+}
+/// Tóm tắt ghi nhật ký hệ thống: đề xuất người phụ thuộc không ghi tên thân nhân.
+pub(super) fn audit_summary(kind: &str, action: &str, summary: &str) -> String {
+    if kind == "dependent" { neutral_summary(kind, action) } else { summary.to_string() }
+}
+/// Che một dòng thay đổi của đề xuất người phụ thuộc/giấy tờ?
+/// `open` = chính chủ, người gửi đề xuất hoặc người có ĐÚNG `hrm.manage`; `full` = được xem trường nhạy cảm.
+/// Không `open` → che MỌI giá trị (họ tên, quan hệ, ngày sinh, ghi chú, ngày/nơi cấp…); `open` mà không `full` → chỉ che trường nhạy cảm.
+fn family_mask(sens: bool, full: bool, open: bool) -> bool {
+    !open || (sens && !full)
+}
+/// Rút gọn tóm tắt của một dòng trong DANH SÁCH đề xuất khi người xem không có đúng `hrm.manage`
+/// và đề xuất người phụ thuộc/giấy tờ ấy không phải của mình / do mình gửi.
+fn redact_list_row(c: &mut Value, viewer_id: i64, sensitive_viewer: bool) {
+    let kind = vs(c, "kind");
+    if sensitive_viewer || kind == "profile" || vi(c, "user_id") == Some(viewer_id) || vi(c, "created_by") == Some(viewer_id) {
+        return;
+    }
+    c["summary"] = json!(neutral_summary(&kind, &vs(c, "action")));
+}
+
 fn add_labels(c: &mut Value) {
     let (k, a, s) = (label_of(CR_KINDS, &vs(c, "kind")), label_of(CR_ACTIONS, &vs(c, "action")), label_of(CR_STATUS, &vs(c, "status")));
     c["kind_label"] = json!(k);
@@ -638,8 +665,14 @@ async fn chg_list_local(svc: HrmService, u: User, q: HashMap<String, String>) ->
         b.push(json!(n));
     }
     if let Some(s) = q.get("q").filter(|s| !s.is_empty()) {
-        wh.push("(u.full_name LIKE ? OR c.summary LIKE ?)".into());
-        b.extend([json!(format!("%{s}%")), json!(format!("%{s}%"))]);
+        // Người không có đúng quyền hrm.manage không được dò tên thân nhân qua ô tìm kiếm (tóm tắt của người khác đã bị rút gọn).
+        if HrmService::has_sensitive(&u) {
+            wh.push("(u.full_name LIKE ? OR c.summary LIKE ?)".into());
+            b.extend([json!(format!("%{s}%")), json!(format!("%{s}%"))]);
+        } else {
+            wh.push("(u.full_name LIKE ? OR (c.summary LIKE ? AND (c.kind = 'profile' OR c.user_id = ? OR c.created_by = ?)))".into());
+            b.extend([json!(format!("%{s}%")), json!(format!("%{s}%")), json!(u.id), json!(u.id)]);
+        }
     }
     let wh = wh.join(" AND ");
     let page = q.get("page").and_then(|x| x.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(1);
@@ -657,6 +690,9 @@ async fn chg_list_local(svc: HrmService, u: User, q: HashMap<String, String>) ->
         &binds,
     ).await)?;
     rows.iter_mut().for_each(add_labels);
+    // Tóm tắt đề xuất người phụ thuộc/giấy tờ của NGƯỜI KHÁC chứa tên thân nhân: rút gọn với người không có đúng quyền hrm.manage.
+    let sensitive_viewer = HrmService::has_sensitive(&u);
+    rows.iter_mut().for_each(|c| redact_list_row(c, u.id, sensitive_viewer));
     if q.get("format").map(String::as_str) == Some("csv") {
         let out = rows
             .iter()
@@ -678,7 +714,9 @@ impl HrmService {
         }
     }
     /// Danh sách thay đổi (nhãn, cũ, mới). Người không có quyền xem nhạy cảm: che `***`.
-    async fn change_lines(&self, cr: &Value, payload: &Value, before: &Value, full: bool) -> R<Vec<Value>> {
+    /// Đề xuất người phụ thuộc/giấy tờ: người không `open` (không phải chính chủ, người gửi, hay có đúng `hrm.manage`)
+    /// chỉ thấy nhãn trường — mọi giá trị đều bị che (xem [`family_mask`]).
+    async fn change_lines(&self, cr: &Value, payload: &Value, before: &Value, full: bool, open: bool) -> R<Vec<Value>> {
         let mut lines = vec![];
         if vs(cr, "kind") == "profile" {
             for (k, v) in payload.as_object().cloned().unwrap_or_default() {
@@ -715,7 +753,7 @@ impl HrmService {
                 continue;
             }
             let sens = if dependent { matches!(*k, "id_number" | "tax_code") } else { *k == "doc_no" };
-            let mask = sens && !full;
+            let mask = family_mask(sens, full, open);
             let mut old = before.get(*k).cloned().unwrap_or(Value::Null);
             let mut new = if delete { Value::Null } else { payload.get(*k).cloned().unwrap_or(Value::Null) };
             if *k == "type_id" {
@@ -746,7 +784,12 @@ pub(super) async fn chg_detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(
     let full = HrmService::can_view_sensitive(&u, uid);
     let payload = parse_json(cr["payload"].as_str(), json!({}));
     let before = parse_json(cr["before_data"].as_str(), Value::Null);
-    let lines = e(svc.change_lines(&cr, &payload, &before, full).await)?;
+    // Thông tin gia đình, giấy tờ: chỉ chính chủ, người gửi đề xuất và người có ĐÚNG quyền hrm.manage thấy giá trị.
+    let open = full || vi(&cr, "created_by") == Some(u.id);
+    let lines = e(svc.change_lines(&cr, &payload, &before, full, open).await)?;
+    if !open && vs(&cr, "kind") != "profile" {
+        cr["summary"] = json!(neutral_summary(&vs(&cr, "kind"), &vs(&cr, "action")));
+    }
     let subject = e(svc.user_row(uid).await)?.unwrap_or_default();
     let files = if may_files {
         e(svc.rows("SELECT id, original_name, mime, size, created_at FROM files WHERE entity = 'hrm_change_request' AND entity_id = ? AND deleted_at IS NULL ORDER BY id", &[cr["id"].clone()]).await)?
@@ -845,7 +888,7 @@ pub(super) async fn chg_cancel(State(st): St, Extension(svc): Svc, AuthUser(u): 
     if n == 0 {
         return Err(bad_r("Đề xuất không còn ở trạng thái chờ duyệt"));
     }
-    svc.audit(Some(u.id), "hrm.change.cancel", "hrm_change_request", vi(&cr, "id"), &format!("Hủy đề xuất cập nhật thông tin: {}", vs(&cr, "summary")), None).await;
+    svc.audit(Some(u.id), "hrm.change.cancel", "hrm_change_request", vi(&cr, "id"), &format!("Hủy đề xuất cập nhật thông tin: {}", audit_summary(&vs(&cr, "kind"), &vs(&cr, "action"), &vs(&cr, "summary"))), None).await;
     st.events.emit("hrm.change_request.decided", json!({ "id": cr["id"], "type": "hrm.change_request", "status": "cancelled", "user_id": cr["user_id"], "actor_id": u.id, "source": cr["source"], "source_id": cr["source_id"] }));
     ok(json!({ "ok": true }))
 }
@@ -890,4 +933,85 @@ pub(super) async fn edit_policy_put(Extension(svc): Svc, AuthUser(u): AuthUser, 
     e(svc.set_setting("hrm.self_edit_policy", &saved, u.id).await)?;
     svc.audit(Some(u.id), "hrm.edit_policy", "settings", None, "Cập nhật quy định tự cập nhật thông tin hồ sơ", Some(saved)).await;
     ok(json!({ "ok": true, "policy": e(svc.policy().await)? }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn user(id: i64, perms: &[&str], admin: bool) -> User {
+        User { id, username: format!("u{id}"), perms: perms.iter().map(|s| s.to_string()).collect(), is_admin: admin, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }
+    }
+
+    #[test]
+    fn tom_tat_trung_tinh_khong_co_ten_than_nhan() {
+        assert_eq!(neutral_summary("dependent", "create"), "Thêm mới người phụ thuộc");
+        assert_eq!(neutral_summary("dependent", "delete"), "Xóa người phụ thuộc");
+        assert_eq!(neutral_summary("document", "update"), "Cập nhật giấy tờ");
+        // Nhật ký: người phụ thuộc bỏ tên; hồ sơ và giấy tờ giữ nguyên tóm tắt (không chứa tên thân nhân).
+        assert_eq!(audit_summary("dependent", "create", "Thêm mới người phụ thuộc: Nguyễn Văn B"), "Thêm mới người phụ thuộc");
+        assert_eq!(audit_summary("profile", "update", "Cập nhật: Dân tộc"), "Cập nhật: Dân tộc");
+        assert_eq!(audit_summary("document", "create", "Thêm mới giấy tờ: Bằng đại học"), "Thêm mới giấy tờ: Bằng đại học");
+    }
+
+    #[test]
+    fn che_gia_tri_gia_dinh_theo_nguoi_xem() {
+        // Không open (quản trị `*`): che mọi trường, kể cả trường không nhạy cảm.
+        assert!(family_mask(false, false, false));
+        assert!(family_mask(true, false, false));
+        // Người gửi đề xuất nhưng không phải chính chủ: chỉ che trường nhạy cảm.
+        assert!(!family_mask(false, false, true));
+        assert!(family_mask(true, false, true));
+        // Chính chủ / đúng quyền hrm.manage: không che gì.
+        assert!(!family_mask(false, true, true));
+        assert!(!family_mask(true, true, true));
+    }
+
+    #[test]
+    fn danh_sach_rut_gon_tom_tat_cua_nguoi_khac() {
+        let row = || json!({ "id": 1, "user_id": 2, "created_by": 2, "kind": "dependent", "action": "create", "summary": "Thêm mới người phụ thuộc: Nguyễn Văn B" });
+        let mut c = row();
+        redact_list_row(&mut c, 9, false);
+        assert_eq!(c["summary"], json!("Thêm mới người phụ thuộc"));
+        for (viewer, sensitive) in [(2, false), (9, true)] {
+            let mut c = row();
+            redact_list_row(&mut c, viewer, sensitive);
+            assert_eq!(c["summary"], json!("Thêm mới người phụ thuộc: Nguyễn Văn B"), "chính chủ / đúng quyền hrm.manage giữ nguyên");
+        }
+        let mut p = json!({ "user_id": 2, "created_by": 2, "kind": "profile", "action": "update", "summary": "Cập nhật: Dân tộc" });
+        redact_list_row(&mut p, 9, false);
+        assert_eq!(p["summary"], json!("Cập nhật: Dân tộc"));
+    }
+
+    #[tokio::test]
+    async fn dong_de_xuat_nguoi_phu_thuoc_bi_che_khi_khong_du_quyen() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        let svc = HrmService::new(db);
+        let cr = json!({ "id": 1, "user_id": 2, "created_by": 2, "kind": "dependent", "action": "create" });
+        let payload = json!({ "full_name": "Nguyễn Văn B", "relation": "Con", "dob": "2015-01-02", "id_number": "079000000001", "note": "ghi chú" });
+        // Quản trị `*` (không đúng quyền hrm.manage, không phải chính chủ/người gửi): mọi giá trị là `***`, nhãn giữ nguyên.
+        let admin = user(1, &["*"], true);
+        let full = HrmService::can_view_sensitive(&admin, 2);
+        assert!(!full);
+        let lines = svc.change_lines(&cr, &payload, &Value::Null, full, false).await.unwrap();
+        assert_eq!(lines.len(), 5);
+        for l in &lines {
+            assert_eq!(l["before"], json!("***"), "{l}");
+            assert_eq!(l["after"], json!("***"), "{l}");
+            assert!(!l["label"].as_str().unwrap_or("").is_empty());
+        }
+        assert!(!serde_json::to_string(&lines).unwrap().contains("Nguyễn Văn B"));
+        // Đúng quyền hrm.manage: thấy đủ.
+        let hr = user(3, &[PERM_MANAGE], false);
+        let full = HrmService::can_view_sensitive(&hr, 2);
+        let lines = svc.change_lines(&cr, &payload, &Value::Null, full, full).await.unwrap();
+        let get = |k: &str| lines.iter().find(|l| l["key"] == json!(k)).map(|l| l["after"].clone()).unwrap_or(Value::Null);
+        assert_eq!(get("full_name"), json!("Nguyễn Văn B"));
+        assert_eq!(get("id_number"), json!("079000000001"));
+        // Người gửi không phải chính chủ: thấy giá trị thường, trường nhạy cảm vẫn che.
+        let lines = svc.change_lines(&cr, &payload, &Value::Null, false, true).await.unwrap();
+        let get = |k: &str| lines.iter().find(|l| l["key"] == json!(k)).map(|l| l["after"].clone()).unwrap_or(Value::Null);
+        assert_eq!(get("relation"), json!("Con"));
+        assert_eq!(get("id_number"), json!("***"));
+    }
 }

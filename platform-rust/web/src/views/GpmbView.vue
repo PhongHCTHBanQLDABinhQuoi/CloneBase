@@ -63,7 +63,7 @@
 
       <!-- ═══ HỒ SƠ ═══ -->
       <template v-if="tab === 'cases'">
-        <FilterBar v-model="filters.q" :placeholder="canManage ? 'Tìm mã, chủ sử dụng, địa chỉ, tờ/thửa...' : 'Tìm mã hồ sơ, địa chỉ, tờ/thửa...'">
+        <FilterBar v-model="filters.q" :placeholder="searchPlaceholder">
           <NSelect v-model:value="filters.project_id" :options="projectFilterOptions" filterable aria-label="Lọc theo dự án" class="filter-sel wide" />
           <NSelect v-if="teamFilterOptions.length > 1" v-model:value="filters.team" :options="teamFilterOptions" aria-label="Lọc theo Tổ phụ trách" class="filter-sel" />
           <NSelect v-model:value="filters.status" :options="statusFilterOptions" aria-label="Lọc theo trạng thái" class="filter-sel" />
@@ -319,6 +319,12 @@ const deniedDetail = ref('');
 const metaError = ref('');
 
 const canManage = computed(() => !!(meta.value && meta.value.perms && meta.value.perms.manage));
+// Máy chủ chỉ tìm theo họ tên, tên đường, số nhà ở những hồ sơ mà người dùng được xem thông tin người dân
+// (cán bộ bồi thường trong phạm vi Tổ); người khác chỉ tìm được theo mã hồ sơ và tờ/thửa — gợi ý ô tìm nói đúng như vậy.
+const searchPlaceholder = computed(() => {
+  if (!canManage.value) return 'Tìm mã hồ sơ, tờ/thửa...';
+  return meta.value.perms.restricted ? 'Tìm mã, tờ/thửa; chủ sử dụng, địa chỉ (hồ sơ trong Tổ)...' : 'Tìm mã, chủ sử dụng, địa chỉ, tờ/thửa...';
+});
 const hasProjects = computed(() => !!(meta.value && (meta.value.projects || []).length));
 const deniedText = computed(() => {
   const base = 'Phân hệ chứa thông tin cá nhân của người dân và số tiền bồi thường nên chỉ mở cho tài khoản được cấp quyền xem, cập nhật hoặc tài chính bồi thường — kể cả tài khoản quản trị cũng phải được cấp riêng. Liên hệ Phòng HC-TH để được cấp quyền.';

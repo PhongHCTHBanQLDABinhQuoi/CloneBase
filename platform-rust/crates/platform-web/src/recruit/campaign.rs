@@ -571,7 +571,42 @@ pub(super) async fn set_criteria(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
 }
 
 // ── ỨNG VIÊN ──
-/// Người không quản lý hồ sơ (thành viên hội đồng) KHÔNG thấy thông tin liên hệ.
+/// Trường hồ sơ trả cho người KHÔNG có `recruit.manage` (thành viên hội đồng): danh sách CHO PHÉP, dựng đối tượng mới
+/// nên cột thêm sau vào `rc_candidates` không tự lọt. Chủ ý: GIỮ `birth_date`, `gender` (nhân thân cơ bản hội đồng cần
+/// khi xét tuyển); BỎ thông tin liên hệ, ghi chú tự do (`note`, `reject_note`, `result_note`), `consent*`, `source` và
+/// mọi khoá nội bộ (`created_by`, `rejected_by/at`, `hired_user_id`, `transferred_*`, `onboarding_id`, `anonymized_at`…).
+/// Phải khớp `MEMBER_CAND_FIELDS` ở `server/modules/recruit/routes-campaign.js`.
+const MEMBER_CAND_FIELDS: &[&str] = &[
+    "id", "campaign_id", "cpos_id", "position_name", "full_name", "birth_date", "gender", "education_level", "major", "school",
+    "priority_code", "priority_label", "priority_points", "round_seq", "status", "reject_reason", "rejected_round",
+    "result", "rank_no", "final_score", "total_score",
+];
+/// Hồ sơ theo quyền: người quản lý nhận nguyên bản; người khác chỉ nhận các trường trong `MEMBER_CAND_FIELDS`.
+fn candidate_for(full: Value, manage: bool) -> Value {
+    if manage {
+        return full;
+    }
+    Value::Object(MEMBER_CAND_FIELDS.iter().map(|k| ((*k).to_string(), full.get(*k).cloned().unwrap_or(Value::Null))).collect())
+}
+/// Mốc công bố điểm tổng hợp cho hội đồng: đợt đã xác định kết quả (`finalize` ghi `final_score`/`total_score`/`rank_no`
+/// vào hồ sơ và khoá chấm phiếu — `SCORING_OPEN` chỉ gồm `open`, `in_progress`). Mở lại đợt (`finalized` → `in_progress`)
+/// thì chấm phiếu mở lại nên điểm vòng lại được che.
+const RESULTS_PUBLISHED: [&str; 3] = ["finalized", "announced", "closed"];
+fn results_published(c: &Value) -> bool {
+    RESULTS_PUBLISHED.contains(&vs(c, "status").as_str())
+}
+/// Kết quả vòng theo quyền. Người không được xem toàn bộ phiếu (`!all_sheets`, uỷ viên thường) phải chấm ĐỘC LẬP:
+/// chỉ nhận `passed` + khoá ghép; `score` chỉ có sau mốc công bố; `sheets`, `note`, `decided_by`, `decided_at` luôn null.
+fn round_result_for(r: Value, all_sheets: bool, published: bool) -> Value {
+    if all_sheets {
+        return r;
+    }
+    json!({
+        "candidate_id": r["candidate_id"], "round_id": r["round_id"], "passed": r["passed"],
+        "score": if published { r["score"].clone() } else { Value::Null },
+        "sheets": null, "note": null, "decided_by": null, "decided_at": null,
+    })
+}
 async fn candidate_view(svc: &RecruitService, x: &Value, a: &Access, prios: &[Value]) -> Value {
     let mut out = x.clone();
     out["position_name"] = json!(pos_label(svc, vo(x, "cpos_id")).await);
@@ -581,14 +616,7 @@ async fn candidate_view(svc: &RecruitService, x: &Value, a: &Access, prios: &[Va
     };
     let code = vs(x, "priority_code");
     out["priority_label"] = prios.iter().find(|p| vs(p, "code") == code).map_or(Value::Null, |p| p["label"].clone());
-    if !a.manage_candidates {
-        if let Some(m) = out.as_object_mut() {
-            for k in ["phone", "email", "address", "note"] {
-                m.remove(k);
-            }
-        }
-    }
-    out
+    candidate_for(out, a.manage_candidates)
 }
 pub(super) async fn list_candidates(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
     let (c, a) = load_campaign(&svc, &u, &id).await?;
@@ -600,15 +628,17 @@ pub(super) async fn list_candidates(Extension(svc): Svc, AuthUser(u): AuthUser, 
     let sheet_counts = all(&svc.db, "SELECT s.candidate_id, s.round_id, COUNT(*) AS n FROM rc_scores s JOIN rc_candidates x ON x.id = s.candidate_id WHERE x.campaign_id = ? AND s.status = 'submitted' GROUP BY s.candidate_id, s.round_id", &[cid.clone()]).await;
     let files = all(&svc.db, "SELECT entity_id, COUNT(*) AS n FROM files WHERE entity = 'rc_candidate' AND deleted_at IS NULL AND entity_id IN (SELECT id FROM rc_candidates WHERE campaign_id = ?) GROUP BY entity_id", &[cid]).await;
     let prios = svc.priorities().await;
+    let published = results_published(&c);
     let mut items = Vec::new();
     for x in &rows {
         let id = vi(x, "id");
         let of = |l: &[Value]| l.iter().filter(|r| vi(r, "candidate_id") == id).cloned().collect::<Vec<_>>();
         let dups = if a.manage_candidates && vs(x, "anonymized_at").is_empty() { svc.duplicates_of(x).await.len() } else { 0 };
         let mut v = candidate_view(&svc, x, &a, &prios).await;
-        v["results"] = json!(of(&results));
+        v["results"] = json!(of(&results).into_iter().map(|r| round_result_for(r, a.all_sheets, published)).collect::<Vec<_>>());
         v["my_sheets"] = json!(of(&mine));
-        v["sheet_counts"] = json!(of(&sheet_counts));
+        // Số phiếu đã nộp: uỷ viên thường không nhận (cùng với điểm tổng hợp, đủ để suy ra điểm người khác).
+        v["sheet_counts"] = json!(if a.all_sheets { of(&sheet_counts) } else { vec![] });
         v["file_count"] = json!(files.iter().find(|f| vi(f, "entity_id") == id).map_or(0, |f| vi(f, "n")));
         v["duplicates"] = json!(dups);
         items.push(v);
@@ -968,11 +998,12 @@ pub(super) async fn get_candidate(Extension(svc): Svc, AuthUser(u): AuthUser, Pa
     for sh in &mut sheets {
         sh["items"] = serde_json::from_str(&vs(sh, "items")).unwrap_or(json!({}));
     }
+    let published = results_published(&c);
     let mut rounds = svc.rounds(vi(&c, "id")).await;
     for r in &mut rounds {
         let rid = vi(r, "id");
         r["criteria"] = if vs(r, "scoring") == "sheet" { json!(svc.criteria(rid).await) } else { json!([]) };
-        r["result"] = json!(svc.result_of(id, rid).await);
+        r["result"] = json!(svc.result_of(id, rid).await.map(|res| round_result_for(res, a.all_sheets, published)));
     }
     let prios = svc.priorities().await;
     let mut out = candidate_view(&svc, &x, &a, &prios).await;
@@ -981,8 +1012,12 @@ pub(super) async fn get_candidate(Extension(svc): Svc, AuthUser(u): AuthUser, Pa
     out["rounds"] = json!(rounds);
     out["sheets"] = json!(sheets);
     out["duplicates"] = json!(if a.manage_candidates && vs(&x, "anonymized_at").is_empty() { svc.duplicates_of(&x).await } else { vec![] });
-    out["history"] = json!(all(&svc.db, "SELECT h.*, u.full_name AS user_name FROM rc_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.candidate_id = ? ORDER BY h.id DESC LIMIT 100", &[P::I(id)]).await);
-    out["hired_user"] = match vo(&x, "hired_user_id") {
+    // Lịch sử: người không quản lý chỉ nhận các cột hiển thị; uỷ viên thường không thấy dòng "nhập kết quả vòng"
+    // (nội dung có điểm) trước mốc công bố.
+    let hist_cols = if a.manage_candidates { "h.*" } else { "h.id, h.created_at, h.action, h.text" };
+    let hist_hide = if !a.all_sheets && !published { "AND h.action <> 'result'" } else { "" };
+    out["history"] = json!(all(&svc.db, &format!("SELECT {hist_cols}, u.full_name AS user_name FROM rc_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.candidate_id = ? {hist_hide} ORDER BY h.id DESC LIMIT 100"), &[P::I(id)]).await);
+    out["hired_user"] = match vo(&x, "hired_user_id").filter(|_| a.manage_candidates) {
         Some(h) => json!(one(&svc.db, "SELECT id, username, full_name FROM users WHERE id = ?", &[P::I(h)]).await),
         None => Value::Null,
     };
@@ -1488,6 +1523,7 @@ pub(super) async fn result(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id):
     let cid = vi(&c, "id");
     let rounds = svc.rounds(cid).await;
     let prios = svc.priorities().await;
+    let published = results_published(&c);
     let mut positions = svc.positions_of(cid).await;
     for p in &mut positions {
         let list = all(&svc.db, "SELECT * FROM rc_candidates WHERE campaign_id = ? AND cpos_id = ? AND deleted_at IS NULL ORDER BY CASE WHEN rank_no IS NULL THEN 1 ELSE 0 END, rank_no, CASE result WHEN 'passed' THEN 0 WHEN 'tie' THEN 1 ELSE 2 END, full_name", &[P::I(cid), P::I(vi(p, "id"))]).await;
@@ -1496,7 +1532,7 @@ pub(super) async fn result(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id):
             let mut v = candidate_view(&svc, &x, &a, &prios).await;
             let mut rr = Vec::new();
             for r in &rounds {
-                let mut o = svc.result_of(vi(&x, "id"), vi(r, "id")).await.unwrap_or_else(|| json!({}));
+                let mut o = svc.result_of(vi(&x, "id"), vi(r, "id")).await.map_or_else(|| json!({}), |res| round_result_for(res, a.all_sheets, published));
                 o["round_id"] = r["id"].clone();
                 rr.push(o);
             }
@@ -1737,4 +1773,105 @@ pub(super) async fn transfer(State(st): State<AppState>, Extension(svc): Svc, Au
     let account = created.as_ref().map_or_else(|| format!("liên kết tài khoản #{uid}"), |n| format!("tạo tài khoản {n}"));
     svc.audit(u.id, "recruit.transfer", "rc_candidate", Some(id), &format!("Chuyển người trúng tuyển #{id} thành nhân sự ({account})")).await;
     ok(json!({ "user_id": uid, "username": created, "password": password, "profile": profile, "onboarding_id": null, "onboarding_note": null }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cand_full() -> Value {
+        // Dùng chuỗi JSON (không dùng `json!`): đối tượng nhiều khoá làm macro vượt giới hạn đệ quy.
+        serde_json::from_str(
+            r#"{
+            "id": 15, "campaign_id": 12, "cpos_id": 3, "full_name": "Ứng viên thử", "birth_date": "1998-08-15", "gender": "Nam",
+            "phone": "0900000000", "email": "uv@example.test", "address": "địa chỉ thử", "education_level": "Đại học", "major": "Xây dựng", "school": "Trường thử",
+            "priority_code": "UT3", "note": "ghi chú nội bộ", "consent": 1, "consent_at": "2026-12-01 08:00:00", "source": "import", "round_seq": 1, "status": "rejected",
+            "reject_reason_id": 2, "reject_note": "GHI-CHU-LY-DO-LOAI", "rejected_round": 1, "rejected_at": "2026-12-02 09:00:00", "rejected_by": 1,
+            "final_score": 73.0, "priority_points": 2.5, "total_score": 75.5, "rank_no": 1, "result": "passed", "result_note": "GHI-CHU-KET-QUA",
+            "hired_user_id": 9, "transferred_at": "2026-12-20 08:00:00", "transferred_by": 1, "onboarding_id": 4, "anonymized_at": null,
+            "created_by": 1, "created_at": "2026-12-01 08:00:00", "updated_at": "2026-12-02 09:00:00", "deleted_at": null,
+            "cot_them_sau": "không được tự lọt",
+            "position_name": "Chuyên viên", "reject_reason": "Kết quả vòng không đạt yêu cầu", "priority_label": "Ưu tiên thử"
+            }"#,
+        )
+        .unwrap()
+    }
+
+    /// R1: uỷ viên thường chỉ nhận đúng danh sách cho phép — không ghi chú tự do, không liên hệ, không khoá nội bộ, không cột thêm sau.
+    #[test]
+    fn member_candidate_is_allow_listed() {
+        let v = candidate_for(cand_full(), false);
+        let m = v.as_object().unwrap();
+        let mut keys: Vec<&str> = m.keys().map(String::as_str).collect();
+        let mut want = MEMBER_CAND_FIELDS.to_vec();
+        keys.sort_unstable();
+        want.sort_unstable();
+        assert_eq!(keys, want);
+        for k in [
+            "phone", "email", "address", "note", "reject_note", "result_note", "consent", "consent_at", "source", "reject_reason_id", "created_by", "created_at",
+            "updated_at", "rejected_by", "rejected_at", "hired_user_id", "transferred_at", "transferred_by", "onboarding_id", "anonymized_at", "deleted_at", "cot_them_sau",
+        ] {
+            assert!(!m.contains_key(k), "uỷ viên thường không được nhận `{k}`");
+        }
+        let text = v.to_string();
+        assert!(!text.contains("GHI-CHU-LY-DO-LOAI") && !text.contains("GHI-CHU-KET-QUA"));
+        // Chủ ý giữ nhân thân cơ bản + nhãn giao diện cần.
+        assert_eq!(v["birth_date"], "1998-08-15");
+        assert_eq!(v["gender"], "Nam");
+        assert_eq!(v["position_name"], "Chuyên viên");
+        assert_eq!(v["reject_reason"], "Kết quả vòng không đạt yêu cầu");
+        assert_eq!(v["priority_label"], "Ưu tiên thử");
+        assert_eq!(v["total_score"], 75.5);
+    }
+
+    /// Trường trong danh sách mà hàng không có → null (khoá luôn đủ, giao diện không vỡ).
+    #[test]
+    fn member_candidate_missing_field_is_null() {
+        let v = candidate_for(json!({ "id": 1, "full_name": "A" }), false);
+        assert_eq!(v.as_object().unwrap().len(), MEMBER_CAND_FIELDS.len());
+        assert!(v["rank_no"].is_null());
+    }
+
+    /// Người có `recruit.manage` nhận nguyên bản, không đổi.
+    #[test]
+    fn manager_candidate_unchanged() {
+        assert_eq!(candidate_for(cand_full(), true), cand_full());
+    }
+
+    fn rr() -> Value {
+        json!({ "candidate_id": 15, "round_id": 40, "score": 73.0, "passed": 1, "sheets": 1, "note": "GHI-CHU-KET-QUA-VONG", "decided_by": 1, "decided_at": "2026-12-10 10:00:00" })
+    }
+
+    /// R2: trước mốc công bố uỷ viên thường không có điểm, số phiếu, ghi chú, người/giờ quyết định — chỉ `passed` + khoá ghép.
+    #[test]
+    fn member_round_result_hidden_until_published() {
+        let v = round_result_for(rr(), false, false);
+        assert_eq!(v, json!({ "candidate_id": 15, "round_id": 40, "passed": 1, "score": null, "sheets": null, "note": null, "decided_by": null, "decided_at": null }));
+        assert!(!v.to_string().contains("73"));
+    }
+
+    /// Sau mốc công bố: có `score`; `sheets`, `note`, `decided_by`, `decided_at` vẫn null với uỷ viên.
+    #[test]
+    fn member_round_result_score_after_published() {
+        let v = round_result_for(rr(), false, true);
+        assert_eq!(v, json!({ "candidate_id": 15, "round_id": 40, "passed": 1, "score": 73.0, "sheets": null, "note": null, "decided_by": null, "decided_at": null }));
+    }
+
+    /// Người xem được toàn bộ phiếu (quản lý, chủ tịch, phó chủ tịch, thư ký) nhận nguyên hàng ở mọi trạng thái.
+    #[test]
+    fn all_sheets_round_result_unchanged() {
+        assert_eq!(round_result_for(rr(), true, false), rr());
+        assert_eq!(round_result_for(rr(), true, true), rr());
+    }
+
+    /// Mốc công bố = đợt đã xác định kết quả trở đi; đang chấm / nháp / huỷ thì chưa.
+    #[test]
+    fn published_only_from_finalized() {
+        for st in ["finalized", "announced", "closed"] {
+            assert!(results_published(&json!({ "status": st })), "{st}");
+        }
+        for st in ["draft", "open", "in_progress", "cancelled", ""] {
+            assert!(!results_published(&json!({ "status": st })), "{st}");
+        }
+    }
 }

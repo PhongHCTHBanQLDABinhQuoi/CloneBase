@@ -81,8 +81,9 @@ function extend(ctx, svc) {
         .map((w) => ({ tu_ngay: D(w.from_date), den_ngay: w.to_date ? D(w.to_date) : 'nay', don_vi: w.unit, chuc_vu: w.position, so_quyet_dinh: w.decision_no })),
       dien_bien_luong: db.all('SELECT * FROM hrm_salary_history WHERE user_id = ? AND deleted_at IS NULL ORDER BY effective_date, id', uid)
         .map((s) => ({ ngay_huong: D(s.effective_date), ngach: s.rank_title, bac: s.step ?? '', he_so: fmtNum(s.coef), so_quyet_dinh: s.decision_no })),
-      nguoi_phu_thuoc: db.all('SELECT * FROM hrm_dependents WHERE user_id = ? AND deleted_at IS NULL ORDER BY dob, id', uid)
-        .map((x) => ({ ho_ten: x.full_name, quan_he: x.relation, ngay_sinh: D(x.dob), giam_tru: x.is_tax_dependent ? 'Có' : 'Không' })),
+      // Thông tin gia đình là dữ liệu nhạy cảm: chỉ nạp khi người tạo văn bản có ĐÚNG quyền hrm.manage (như 7 biến nhạy cảm bên dưới).
+      nguoi_phu_thuoc: withSensitive ? db.all('SELECT * FROM hrm_dependents WHERE user_id = ? AND deleted_at IS NULL ORDER BY dob, id', uid)
+        .map((x) => ({ ho_ten: x.full_name, quan_he: x.relation, ngay_sinh: D(x.dob), giam_tru: x.is_tax_dependent ? 'Có' : 'Không' })) : [],
     };
     for (const k of SENSITIVE_VARS) data[k] = '';
     if (withSensitive) {

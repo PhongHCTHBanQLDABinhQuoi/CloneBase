@@ -13,6 +13,11 @@ const KINDS = { profile: 'Thông tin hồ sơ', dependent: 'Người phụ thu�
 const ACTIONS = { update: 'Cập nhật', create: 'Thêm mới', delete: 'Xóa' };
 const STATUS = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', cancelled: 'Đã hủy' };
 
+/** Câu tóm tắt KHÔNG chứa dữ liệu gia đình/giấy tờ (tên thân nhân, loại giấy tờ) — cho người xem không đủ quyền. */
+const neutralSummary = (kind, action) => `${ACTIONS[action] || ACTIONS.update} ${kind === 'dependent' ? 'người phụ thuộc' : 'giấy tờ'}`;
+/** Tóm tắt ghi nhật ký hệ thống: đề xuất người phụ thuộc không ghi tên thân nhân. */
+const auditSummary = (cr) => (cr.kind === 'dependent' ? neutralSummary(cr.kind, cr.action) : (cr.summary || ''));
+
 function extend(ctx, svc) {
   const { db, notify, audit } = ctx;
   const T = () => now();
@@ -82,7 +87,7 @@ function extend(ctx, svc) {
       if (Array.isArray(spec.file_ids) && spec.file_ids.length) svc.attachOwn(actor, spec.file_ids, 'hrm_change_request', nid);
       return nid;
     });
-    audit.log(reqOrActor, 'hrm.change.create', 'hrm_change_request', id, `Gửi đề xuất cập nhật thông tin (${subject.full_name}): ${summary}`);
+    audit.log(reqOrActor, 'hrm.change.create', 'hrm_change_request', id, `Gửi đề xuất cập nhật thông tin (${subject.full_name}): ${auditSummary({ kind, action, summary })}`);
     notify.send(reviewerIds(), {
       type: 'hrm.change_request', title: `Đề xuất cập nhật thông tin nhân sự: ${subject.full_name}`, body: summary.slice(0, 300),
       link: `/hrm/changes/${id}`, entity: 'hrm_change_request', entityId: id, actorId: actor.id,
@@ -109,7 +114,7 @@ function extend(ctx, svc) {
       });
     });
     const subject = svc.userRow(cr.user_id) || {};
-    audit.log(req, approve ? 'hrm.change.approve' : 'hrm.change.reject', 'hrm_change_request', cr.id, `${approve ? 'Duyệt' : 'Từ chối'} đề xuất cập nhật thông tin (${subject.full_name || ''}): ${cr.summary || ''}`);
+    audit.log(req, approve ? 'hrm.change.approve' : 'hrm.change.reject', 'hrm_change_request', cr.id, `${approve ? 'Duyệt' : 'Từ chối'} đề xuất cập nhật thông tin (${subject.full_name || ''}): ${auditSummary(cr)}`);
     notify.send([cr.user_id, cr.created_by], {
       type: 'hrm.change_decided', title: approve ? 'Đề xuất cập nhật thông tin của bạn đã được duyệt' : 'Đề xuất cập nhật thông tin của bạn bị từ chối',
       body: `${cr.summary || ''}${note ? `. Ý kiến: ${note}` : ''}`.slice(0, 500), link: `/hrm/changes/${cr.id}`, entity: 'hrm_change_request', entityId: cr.id, actorId: req.user.id,
@@ -142,6 +147,9 @@ function routes(r, ctx, H) {
       kind_label: svc.CHANGE_KINDS[cr.kind], action_label: ACTIONS[cr.action], status_label: STATUS[cr.status],
     };
     const full = svc.canViewSensitive(user, cr.user_id);
+    // Thông tin gia đình, giấy tờ: chỉ chính chủ, người gửi đề xuất và người có ĐÚNG quyền hrm.manage thấy giá trị;
+    // người khác (VD quản trị '*') chỉ thấy nhãn trường, mọi giá trị bị che, tóm tắt không còn tên thân nhân.
+    const open = full || cr.created_by === user.id;
     // Danh sách thay đổi dạng dòng (nhãn, giá trị cũ, giá trị mới)
     const lines = [];
     if (cr.kind === 'profile') {
@@ -164,13 +172,14 @@ function routes(r, ctx, H) {
       const SENS = cr.kind === 'dependent' ? ['id_number', 'tax_code'] : ['doc_no'];
       const keys = cr.action === 'delete' ? Object.keys(LBL).filter((k) => out.before_data && out.before_data[k] !== undefined) : Object.keys(LBL).filter((k) => out.payload[k] !== undefined);
       for (const k of keys) {
-        const mask = SENS.includes(k) && !full;
+        const mask = !open || (SENS.includes(k) && !full);
         let b = out.before_data ? out.before_data[k] ?? null : null; let a = cr.action === 'delete' ? null : out.payload[k] ?? null;
         if (k === 'type_id') { const nm = (id) => (id ? (db.get('SELECT name FROM hrm_doc_types WHERE id = ?', id) || {}).name : null); b = nm(b); a = nm(a); }
         lines.push({ key: k, label: LBL[k], before: mask ? '***' : b, after: mask ? '***' : a, sensitive: SENS.includes(k) });
       }
     }
     out.lines = lines;
+    if (!open && cr.kind !== 'profile') out.summary = neutralSummary(cr.kind, cr.action);
     if (!full) { out.payload = null; out.before_data = null; }
     out.files = svc.canViewChangeRequest(user, cr) ? ctx.files.listFor('hrm_change_request', cr.id) : [];
     out.can = {
@@ -187,7 +196,11 @@ function routes(r, ctx, H) {
     if (STATUS[q.status]) { where.push('c.status = ?'); params.push(q.status); }
     if (KINDS[q.kind]) { where.push('c.kind = ?'); params.push(q.kind); }
     if (toInt(q.user_id)) { where.push('c.user_id = ?'); params.push(toInt(q.user_id)); }
-    if (q.q) { where.push('(u.full_name LIKE ? OR c.summary LIKE ?)'); params.push(`%${q.q}%`, `%${q.q}%`); }
+    if (q.q) {
+      // Người không có đúng quyền hrm.manage không được dò tên thân nhân qua ô tìm kiếm (tóm tắt của người khác đã bị rút gọn).
+      if (svc.hasSensitive(user)) { where.push('(u.full_name LIKE ? OR c.summary LIKE ?)'); params.push(`%${q.q}%`, `%${q.q}%`); }
+      else { where.push("(u.full_name LIKE ? OR (c.summary LIKE ? AND (c.kind = 'profile' OR c.user_id = ? OR c.created_by = ?)))"); params.push(`%${q.q}%`, `%${q.q}%`, user.id, user.id); }
+    }
     return { where: where.join(' AND '), params };
   }
 
@@ -201,6 +214,10 @@ function routes(r, ctx, H) {
                          LEFT JOIN users rv ON rv.id = c.reviewer_id WHERE ${where}
                          ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.id DESC LIMIT ? OFFSET ?`, ...params, size, (page - 1) * size)
       .map((c) => ({ ...c, kind_label: KINDS[c.kind], action_label: ACTIONS[c.action], status_label: STATUS[c.status] }));
+    // Tóm tắt đề xuất người phụ thuộc/giấy tờ của NGƯỜI KHÁC chứa tên thân nhân: rút gọn với người không có đúng quyền hrm.manage.
+    if (!svc.hasSensitive(req.user)) {
+      for (const c of rows) if (c.kind !== 'profile' && c.user_id !== req.user.id && c.created_by !== req.user.id) c.summary = neutralSummary(c.kind, c.action);
+    }
     if (req.query.format === 'csv' || req.query.format === 'xlsx') {
       return sendCsv(res, 'de-xuat-cap-nhat-thong-tin.csv', [
         { label: 'Số', key: 'id' }, { label: 'Nhân sự', key: 'user_name' }, { label: 'Phòng', key: 'department_name' }, { label: 'Loại', key: 'kind_label' },
@@ -259,7 +276,7 @@ function routes(r, ctx, H) {
     if (cr.created_by !== req.user.id && cr.user_id !== req.user.id) throw forbidden('Chỉ người gửi được hủy đề xuất');
     if (cr.status !== 'pending') throw badRequest('Đề xuất không còn ở trạng thái chờ duyệt');
     db.update('hrm_change_requests', cr.id, { status: 'cancelled', updated_at: now() });
-    audit.log(req, 'hrm.change.cancel', 'hrm_change_request', cr.id, `Hủy đề xuất cập nhật thông tin: ${cr.summary || ''}`);
+    audit.log(req, 'hrm.change.cancel', 'hrm_change_request', cr.id, `Hủy đề xuất cập nhật thông tin: ${auditSummary(cr)}`);
     ctx.events.emit('hrm.change_request.decided', { id: cr.id, type: 'hrm.change_request', status: 'cancelled', user_id: cr.user_id, actor_id: req.user.id, source: cr.source || null, source_id: cr.source_id || null });
     res.json({ ok: true });
   }));

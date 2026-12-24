@@ -1,6 +1,6 @@
 <template>
   <div>
-    <FilterBar v-model="search" placeholder="Tìm trong danh sách: số vào sổ, công dân, nội dung...">
+    <FilterBar v-model="search" placeholder="Tìm toàn sổ: số vào sổ, họ tên, số CCCD, nội dung...">
       <NSelect v-model:value="catFilter" :options="catOptions" aria-label="Lọc theo nội dung" class="filter-sel" />
       <NSelect v-model:value="kindFilter" :options="kindOptions" aria-label="Lọc theo hình thức tiếp" class="filter-sel" />
       <NSelect v-model:value="resultFilter" :options="resultOptions" aria-label="Lọc theo hướng xử lý" class="filter-sel" />
@@ -151,9 +151,13 @@
           <div class="kv"><span class="kv-k">Người vào sổ</span><span class="kv-v">{{ dash(detail.created_by_name) }} · <span class="tabular">{{ fmtDateTime(detail.created_at) }}</span></span></div>
         </div>
 
-        <template v-if="(detail.files || []).length">
+        <template v-if="(detail.files || []).length || Number(detail.files_hidden) > 0">
           <div class="sec-kicker">Tệp đính kèm</div>
-          <div class="sub-list">
+          <div v-if="Number(detail.files_hidden) > 0" class="secret-box" style="margin-top: 0">
+            <AppIcon name="shield" :size="16" />
+            <span>Có {{ detail.files_hidden }} tệp — chỉ người được xem danh tính mới mở được.</span>
+          </div>
+          <div v-if="(detail.files || []).length" class="sub-list">
             <div v-for="x in detail.files" :key="x.id" class="sub-item">
               <AppIcon name="file" :size="15" />
               <div class="sub-main">{{ x.original_name }}</div>
@@ -295,10 +299,11 @@ const resultOptions = computed(() => [{ label: 'Mọi hướng xử lý', value:
 const noAccess = computed(() => !props.meta?.perms?.see_all && !props.meta?.perms?.can_receive);
 const hasFilter = computed(() => !!search.value.trim() || catFilter.value !== 'all' || kindFilter.value !== 'all' || resultFilter.value !== 'all');
 
-// Tìm kiếm văn bản phía trình duyệt trên dữ liệu đã tải (không đưa họ tên/CCCD vào query string).
+// Tìm kiếm chạy ở MÁY CHỦ qua POST …/search: từ khóa (họ tên, số CCCD) nằm trong thân yêu cầu chứ không trên URL,
+// và tìm được trên toàn sổ. Chế độ xem mẫu lọc tại trình duyệt.
 const filteredRows = computed(() => {
   const q = search.value.trim().toLowerCase();
-  if (!q) return rows.value;
+  if (!auth.previewMode || !q) return rows.value;
   return rows.value.filter((r) => `${r.code || ''} ${r.full_name || ''} ${r.content || ''} ${r.receiver_name || ''} ${r.petition_code || ''}`.toLowerCase().includes(q));
 });
 
@@ -311,7 +316,11 @@ function sampleFiltered() {
   return res;
 }
 
+let loadSeq = 0;
+let searchTimer = 0;
+
 async function load() {
+  const seq = ++loadSeq;
   loadError.value = '';
   forbidden.value = '';
   loading.value = true;
@@ -319,22 +328,25 @@ async function load() {
     let res;
     if (auth.previewMode) res = sampleFiltered();
     else {
-      const qs = new URLSearchParams({ size: String(PAGE_SIZE) });
-      if (catFilter.value !== 'all') qs.set('category', catFilter.value);
-      if (kindFilter.value !== 'all') qs.set('kind', kindFilter.value);
-      if (resultFilter.value !== 'all') qs.set('result', resultFilter.value);
-      res = await api.get(`/api/citizen/receptions?${qs.toString()}`);
+      const p = { size: String(PAGE_SIZE) };
+      if (catFilter.value !== 'all') p.category = catFilter.value;
+      if (kindFilter.value !== 'all') p.kind = kindFilter.value;
+      if (resultFilter.value !== 'all') p.result = resultFilter.value;
+      const q = search.value.trim();
+      res = q ? await api.post('/api/citizen/receptions/search', { ...p, q }) : await api.get(`/api/citizen/receptions?${new URLSearchParams(p).toString()}`);
     }
+    if (seq !== loadSeq) return;
     rows.value = Array.isArray(res?.items) ? res.items : [];
     total.value = Number(res?.total) || rows.value.length;
     canCreate.value = !!res?.can_create;
   } catch (e) {
+    if (seq !== loadSeq) return;
     rows.value = [];
     total.value = 0;
     if (e?.status === 403) forbidden.value = e?.message || 'Tài khoản chưa được cấp quyền phân hệ Tiếp công dân – Đơn thư.';
     else loadError.value = e?.message || 'Lỗi kết nối máy chủ';
   } finally {
-    loading.value = false;
+    if (seq === loadSeq) loading.value = false;
   }
 }
 
@@ -345,6 +357,11 @@ function resetFilters() {
   resultFilter.value = 'all';
 }
 watch([catFilter, kindFilter, resultFilter], load);
+watch(search, () => {
+  if (auth.previewMode) return;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(load, 350);
+});
 
 async function fetchDetail(id) {
   if (auth.previewMode) return sampleReception(id);

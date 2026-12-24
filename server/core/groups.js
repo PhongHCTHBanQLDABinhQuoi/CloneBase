@@ -100,7 +100,7 @@ const groupSchema = {
 function groupRoutes(r, ctx) {
   const { db, audit, rbac } = ctx;
   const svc = ctx.groups;
-  const g = express.Router();
+  const g = express.Router({ caseSensitive: true, strict: true });
   g.param('id', (req, res, next, v) => {
     const id = toInt(v);
     const row = id ? svc.get(id) : null;

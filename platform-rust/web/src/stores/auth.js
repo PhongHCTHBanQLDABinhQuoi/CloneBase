@@ -46,11 +46,32 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Bước 1. Tài khoản bật xác thực hai lớp nhận `{ twofa_required, challenge }` — CHƯA có phiên, chưa đặt `user`;
+   * màn đăng nhập phải gọi tiếp `verifyTwoFactor`.
+   */
   async function login(username, password) {
     const me = await api.post('/api/auth/login', { username, password });
     previewMode.value = false;
+    if (me && me.twofa_required) return me;
     user.value = me;
     return me;
+  }
+
+  /** Bước 2: mã 6 số trong ứng dụng xác thực hoặc mã dự phòng. Thành công thì nạp lại người dùng từ phiên mới. */
+  async function verifyTwoFactor(challenge, code) {
+    const out = await api.post('/api/auth/login/2fa', { challenge, code });
+    const me = await api.get('/api/auth/me');
+    previewMode.value = false;
+    user.value = me;
+    return { me, backupRemaining: out?.backup_remaining };
+  }
+
+  /** Đổi mật khẩu (bắt buộc ở lần đăng nhập đầu); xong thì nạp lại người dùng để bỏ cờ `must_change_password`. */
+  async function changePassword(oldPassword, newPassword) {
+    await api.post('/api/auth/change-password', { old_password: oldPassword, new_password: newPassword });
+    user.value = await api.get('/api/auth/me');
+    return user.value;
   }
 
   async function logout() {
@@ -80,6 +101,8 @@ export const useAuthStore = defineStore('auth', () => {
     hasPerm,
     checkSession,
     login,
+    verifyTwoFactor,
+    changePassword,
     logout
   };
 });

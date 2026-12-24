@@ -70,12 +70,25 @@ function createFiles({ db, config, entities }) {
                    WHERE f.entity = ? AND f.entity_id = ? AND f.deleted_at IS NULL ORDER BY f.id`, entity, entityId);
   }
 
+  /**
+   * Quyền xem TỆP của một thực thể đã đăng ký. Mặc định = quyền xem thực thể; thực thể khai `canViewFile(user, id)`
+   * thì hàm đó quyết định (VD: đơn tố cáo — xem được đơn nhưng không được xem danh tính thì không được mở bản quét;
+   * hợp đồng — xem được danh mục nhưng không được xem giá trị thì không được mở bản hợp đồng).
+   */
+  function canViewFilesOf(user, entity, entityId) {
+    const def = entities.get(entity);
+    if (def && typeof def.canViewFile === 'function') {
+      try { return !!def.canViewFile(user, entityId); } catch (_) { return false; }
+    }
+    return entities.canView(user, entity, entityId);
+  }
+
   function canAccess(user, f) {
     if (!f || f.deleted_at) return false;
     // Tệp chưa gắn: người tải lên (và quản trị) xem được
     if (!f.entity) return f.uploaded_by === user.id || user.perms.has('*');
     // Tệp đã gắn: quyền theo thực thể sở hữu — KHÔNG cho quản trị vượt quyền (VD: văn bản mật)
-    if (f.entity !== 'comment' && f.entity !== 'public' && entities.get(f.entity)) return entities.canView(user, f.entity, f.entity_id);
+    if (f.entity !== 'comment' && f.entity !== 'public' && entities.get(f.entity)) return canViewFilesOf(user, f.entity, f.entity_id);
     if (user.perms.has('*')) return true;
     if (f.uploaded_by === user.id) return true;
     if (f.entity === 'comment') {
@@ -116,9 +129,11 @@ function createFiles({ db, config, entities }) {
     const def = f.entity && f.entity !== 'comment' ? entities.get(f.entity) : null;
     // Tệp đã khóa (VD: đang trình ký) thì không ai xóa được, kể cả quản trị hệ thống
     if (def && typeof def.isFileLocked === 'function' && def.isFileLocked(f)) throw new HttpError(403, 'Tệp đã khóa để trình ký, không xóa được');
+    // Thực thể có khai canDeleteFile thì CHÍNH NÓ quyết định — quản trị `*` không vượt (VD: tệp đơn thư, bản ký số,
+    // tin nhắn khai `() => false`: không ai xoá qua đường chung). Chỉ tệp của thực thể không khai mới cho `*`.
     let allowed;
-    if (user.perms.has('*')) allowed = true;
-    else if (def && def.canDeleteFile) allowed = !!def.canDeleteFile(user, f.entity_id, f);
+    if (def && def.canDeleteFile) allowed = !!def.canDeleteFile(user, f.entity_id, f);
+    else if (user.perms.has('*')) allowed = true;
     else allowed = f.uploaded_by === user.id;
     if (!allowed) throw new HttpError(403, 'Bạn không có quyền xóa tệp này');
     db.run('UPDATE files SET deleted_at = ?, deleted_by = ? WHERE id = ?', now(), user.id, id);
@@ -178,7 +193,7 @@ function createFiles({ db, config, entities }) {
     fs.createReadStream(p).pipe(res);
   }
 
-  return { upload, register, attach, listFor, canAccess, sendFile, softDelete, purgeOrphans, absPath, imageUpload, storeImage, removeStored, sendStoredImage };
+  return { upload, register, attach, listFor, canAccess, canViewFilesOf, sendFile, softDelete, purgeOrphans, absPath, imageUpload, storeImage, removeStored, sendStoredImage };
 }
 
 module.exports = { createFiles };

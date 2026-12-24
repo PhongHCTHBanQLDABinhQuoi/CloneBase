@@ -82,11 +82,90 @@
       <div class="form-center">
         <div class="login-card">
           <div class="card-head">
-            <h2>Đăng nhập hệ thống</h2>
-            <p>Sử dụng tài khoản nội bộ được cấp để truy cập không gian làm việc.</p>
+            <h2>{{ stepTitle }}</h2>
+            <p>{{ stepHint }}</p>
           </div>
 
-          <form @submit.prevent="submit" novalidate>
+          <!-- Bước 2: xác thực hai lớp -->
+          <form v-if="step === 'twofa'" @submit.prevent="submitCode" novalidate>
+            <div class="field-group">
+              <label for="login-code">{{ useBackup ? 'Mã dự phòng' : 'Mã xác thực' }}</label>
+              <NInput
+                ref="codeInput"
+                v-model:value="code"
+                size="large"
+                :placeholder="useBackup ? 'xxxxx-xxxxx' : '000000'"
+                :maxlength="useBackup ? 12 : 7"
+                :status="err && !code.trim() ? 'error' : undefined"
+                :input-props="{ id: 'login-code', autocomplete: 'one-time-code', inputmode: useBackup ? 'text' : 'numeric' }"
+              />
+            </div>
+            <div v-if="err" class="login-err" role="alert">
+              <AppIcon name="alert" :size="16" />
+              <span>{{ err }}</span>
+            </div>
+            <BaseButton type="submit" block :loading="submitting" style="margin-top: 8px; height: 42px">
+              {{ submitting ? 'Đang kiểm tra...' : 'Xác nhận' }}
+            </BaseButton>
+            <div class="step-links">
+              <button type="button" class="link-btn" @click="toggleBackup">
+                {{ useBackup ? 'Dùng mã 6 số trong ứng dụng' : 'Không dùng được điện thoại? Nhập mã dự phòng' }}
+              </button>
+              <button type="button" class="link-btn" @click="backToLogin()">Quay lại đăng nhập</button>
+            </div>
+          </form>
+
+          <!-- Đổi mật khẩu bắt buộc ở lần đăng nhập đầu -->
+          <form v-else-if="step === 'change'" @submit.prevent="submitChange" novalidate>
+            <div v-if="askCurrent" class="field-group">
+              <label for="login-cp">Mật khẩu hiện tại (mật khẩu tạm được cấp)</label>
+              <NInput
+                v-model:value="password"
+                size="large"
+                type="password"
+                show-password-on="click"
+                placeholder="Nhập mật khẩu đang dùng"
+                :status="err && !password ? 'error' : undefined"
+                :input-props="{ id: 'login-cp', autocomplete: 'current-password' }"
+              />
+            </div>
+            <div class="field-group">
+              <label for="login-np">Mật khẩu mới</label>
+              <NInput
+                v-model:value="newPassword"
+                size="large"
+                type="password"
+                show-password-on="click"
+                placeholder="Ít nhất 8 ký tự, có cả chữ và số"
+                :status="err && !newPassword ? 'error' : undefined"
+                :input-props="{ id: 'login-np', autocomplete: 'new-password' }"
+              />
+            </div>
+            <div class="field-group">
+              <label for="login-np2">Nhập lại mật khẩu mới</label>
+              <NInput
+                v-model:value="newPassword2"
+                size="large"
+                type="password"
+                show-password-on="click"
+                placeholder="Nhập lại để tránh gõ nhầm"
+                :status="err && newPassword !== newPassword2 ? 'error' : undefined"
+                :input-props="{ id: 'login-np2', autocomplete: 'new-password' }"
+              />
+            </div>
+            <div v-if="err" class="login-err" role="alert">
+              <AppIcon name="alert" :size="16" />
+              <span>{{ err }}</span>
+            </div>
+            <BaseButton type="submit" block :loading="submitting" style="margin-top: 8px; height: 42px">
+              {{ submitting ? 'Đang lưu...' : 'Đổi mật khẩu và vào hệ thống' }}
+            </BaseButton>
+            <div class="step-links">
+              <button type="button" class="link-btn" @click="cancelChange">Đăng xuất</button>
+            </div>
+          </form>
+
+          <form v-else @submit.prevent="submit" novalidate>
             <div class="field-group">
               <label for="login-u">Tên đăng nhập</label>
               <NInput
@@ -147,7 +226,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { NInput } from 'naive-ui';
 import { useAuthStore } from '@/stores/auth';
@@ -165,6 +244,58 @@ const showPassword = ref(false);
 const submitting = ref(false);
 const err = ref('');
 
+// 'login' → (tài khoản bật xác thực hai lớp) 'twofa' → (lần đăng nhập đầu) 'change'
+// Mở lại trang khi phiên còn mật khẩu tạm: vào thẳng bước đổi và hỏi lại mật khẩu hiện tại.
+const resumed = !auth.previewMode && !!auth.user?.must_change_password;
+const step = ref(resumed ? 'change' : 'login');
+const askCurrent = ref(resumed);
+const challenge = ref('');
+const code = ref('');
+const useBackup = ref(false);
+const codeInput = ref(null);
+const newPassword = ref('');
+const newPassword2 = ref('');
+
+const stepTitle = computed(() => ({
+  twofa: 'Xác thực hai lớp',
+  change: 'Đổi mật khẩu lần đầu'
+}[step.value] || 'Đăng nhập hệ thống'));
+const stepHint = computed(() => {
+  if (step.value === 'twofa') {
+    return useBackup.value
+      ? 'Nhập một trong các mã dự phòng đã lưu khi bật xác thực hai lớp. Mỗi mã chỉ dùng được một lần.'
+      : 'Mở ứng dụng xác thực trên điện thoại và nhập mã 6 số đang hiển thị.';
+  }
+  if (step.value === 'change') return 'Tài khoản đang dùng mật khẩu tạm. Đặt mật khẩu riêng trước khi sử dụng hệ thống.';
+  return 'Sử dụng tài khoản nội bộ được cấp để truy cập không gian làm việc.';
+});
+
+function backToLogin(message = '') {
+  step.value = 'login';
+  challenge.value = '';
+  code.value = '';
+  useBackup.value = false;
+  password.value = '';
+  err.value = message;
+}
+
+function toggleBackup() {
+  useBackup.value = !useBackup.value;
+  code.value = '';
+  err.value = '';
+  nextTick(() => codeInput.value?.focus());
+}
+
+/** Vào hệ thống, hoặc dừng ở bước đổi mật khẩu nếu tài khoản còn mật khẩu tạm. */
+function enter(me) {
+  if (me?.must_change_password) {
+    step.value = 'change';
+    err.value = '';
+    return;
+  }
+  router.replace('/timeoff');
+}
+
 async function submit() {
   err.value = '';
   const u = username.value.trim();
@@ -174,13 +305,75 @@ async function submit() {
   }
   submitting.value = true;
   try {
-    await auth.login(u, password.value);
-    router.replace('/timeoff');
+    const res = await auth.login(u, password.value);
+    if (res?.twofa_required) {
+      challenge.value = res.challenge;
+      step.value = 'twofa';
+      nextTick(() => codeInput.value?.focus());
+      return;
+    }
+    enter(res);
   } catch (e) {
     err.value = e?.message || 'Thông tin đăng nhập chưa chính xác hoặc phiên bị từ chối.';
   } finally {
     submitting.value = false;
   }
+}
+
+async function submitCode() {
+  err.value = '';
+  const c = code.value.trim();
+  if (!c) {
+    err.value = 'Vui lòng nhập mã.';
+    return;
+  }
+  submitting.value = true;
+  try {
+    const { me } = await auth.verifyTwoFactor(challenge.value, c);
+    enter(me);
+  } catch (e) {
+    // Bước 2 hết hạn / nhập sai quá số lần / tài khoản bị khoá: quay về bước 1 kèm lời của máy chủ.
+    if (e?.data?.details?.code === 'CHALLENGE_EXPIRED' || e?.status === 423 || e?.status === 403) {
+      backToLogin(e.message);
+    } else {
+      err.value = e?.message || 'Mã xác thực không đúng hoặc đã hết hạn.';
+      code.value = '';
+    }
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function submitChange() {
+  err.value = '';
+  if (!password.value) {
+    askCurrent.value = true;
+    err.value = 'Vui lòng nhập mật khẩu hiện tại.';
+    return;
+  }
+  if (!newPassword.value || newPassword.value !== newPassword2.value) {
+    err.value = newPassword.value ? 'Hai lần nhập mật khẩu mới chưa khớp nhau.' : 'Vui lòng nhập mật khẩu mới.';
+    return;
+  }
+  submitting.value = true;
+  try {
+    await auth.changePassword(password.value, newPassword.value);
+    newPassword.value = '';
+    newPassword2.value = '';
+    router.replace('/timeoff');
+  } catch (e) {
+    err.value = e?.message || 'Chưa đổi được mật khẩu.';
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function cancelChange() {
+  await auth.logout();
+  newPassword.value = '';
+  newPassword2.value = '';
+  askCurrent.value = false;
+  backToLogin();
 }
 </script>
 
@@ -455,6 +648,28 @@ async function submit() {
   color: var(--danger);
   font-size: 13px;
   font-weight: 500;
+}
+
+.step-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 12px;
+}
+.link-btn {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
 }
 
 .card-foot {

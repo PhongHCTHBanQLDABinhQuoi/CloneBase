@@ -108,6 +108,20 @@ function createApp(ctx) {
   const app = express();
   app.disable('x-powered-by');
   if (ctx.config.trustProxy) app.set('trust proxy', true);
+  // So khớp tuyến CHẶT (phân biệt hoa/thường; các router API cũng bật strict — xem core/modules.js, core/routes.js):
+  // cổng Rust so khớp chính xác từng ký tự, nên biến thể như `/api/gpmb/Cases` hay `/api/gpmb/cases/` rơi xuống đây.
+  // Nếu bản Node so khớp lỏng thì biến thể ấy đi vòng qua luật che dữ liệu của cổng ⇒ biến thể phải là 404.
+  app.set('case sensitive routing', true);
+  app.use((req, res, next) => {
+    const p = req.path;
+    // Trang công khai (`/api/public/<phân hệ>/`) có địa chỉ chuẩn kết thúc bằng "/" và không nằm sau lớp kiểm quyền
+    // nào, nên được giữ dấu "/" cuối; mọi biến thể khác vẫn bị chặn.
+    const slashEnd = p.length > 4 && p.endsWith('/') && !p.startsWith('/api/public/');
+    if (/^\/api(\/|$)/i.test(p) && (!p.startsWith('/api') || slashEnd || p.includes('//') || /\/\.{1,2}(\/|$)/.test(p))) {
+      return res.status(404).json({ error: 'API không tồn tại' });
+    }
+    next();
+  });
 
   // Tiêu đề bảo mật
   app.use((req, res, next) => {

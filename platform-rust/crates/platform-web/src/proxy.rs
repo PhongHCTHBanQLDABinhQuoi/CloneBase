@@ -40,8 +40,43 @@ fn skip(name: &HeaderName) -> bool {
     SKIP_HEADERS.iter().any(|h| h.eq_ignore_ascii_case(n))
 }
 
+/// Đường dẫn `/api/…` KHÔNG ở dạng chuẩn (sai hoa/thường ở tiền tố hoặc tên phân hệ, `/` cuối, `//`, đoạn `.`/`..`
+/// kể cả dạng mã hoá phần trăm). axum so khớp chính xác từng ký tự nên biến thể như `/api/gpmb/cases/` không
+/// khớp tuyến Rust và rơi xuống fallback; bản Node (Express) từng so khớp lỏng ⇒ biến thể ấy được Node phục vụ
+/// bằng luật che dữ liệu của Node, ĐI VÒNG qua luật của cổng. Biến thể không bao giờ được chuyển tiếp.
+pub(crate) fn is_api_path_variant(path: &str) -> bool {
+    let Some(head) = path.get(..4) else { return false };
+    if !head.eq_ignore_ascii_case("/api") || !(path.len() == 4 || path.as_bytes()[4] == b'/') {
+        return false;
+    }
+    if head != "/api" {
+        return true;
+    }
+    // Trang công khai (`/api/public/<phân hệ>/`) có địa chỉ chuẩn kết thúc bằng "/" và không nằm sau lớp kiểm quyền
+    // nào ⇒ giữ MỘT dấu "/" cuối cho nhánh này; mọi nơi khác dấu "/" cuối là biến thể.
+    let path = match path.strip_suffix('/') {
+        Some(rest) if path.starts_with("/api/public/") && rest.len() > "/api/public".len() => rest,
+        Some(_) if path.len() > 4 => return true,
+        _ => path,
+    };
+    for (i, seg) in path.split('/').skip(1).enumerate() {
+        let low = seg.to_ascii_lowercase();
+        if seg.is_empty() || seg == "." || seg == ".." || seg.contains('\\') || low == "%2e" || low == "%2e%2e" || low.contains("%2f") || low.contains("%5c") {
+            return true;
+        }
+        // Đoạn thứ hai là tên phân hệ — luôn viết thường.
+        if i == 1 && seg.bytes().any(|c| c.is_ascii_uppercase()) {
+            return true;
+        }
+    }
+    false
+}
+
 /// Fallback: proxy request sang Node.
 pub async fn proxy_handler(State(st): State<AppState>, req: Request) -> Response {
+    if is_api_path_variant(req.uri().path()) {
+        return (StatusCode::NOT_FOUND, axum::Json(serde_json::json!({ "error": "API không tồn tại" }))).into_response();
+    }
     if st.node_upstream.is_empty() {
         return (
             StatusCode::BAD_GATEWAY,
@@ -53,7 +88,8 @@ pub async fn proxy_handler(State(st): State<AppState>, req: Request) -> Response
     // CHẶN tuyến nội bộ: `/_internal/*` (ví dụ cầu nối sự kiện) KHÔNG BAO GIỜ được proxy từ client
     // công khai sang Node — nếu không, client ngoài có thể đi vòng qua gateway để chạm tuyến mà Node
     // tưởng là loopback. Chỉ chính gateway (events.rs) mới gọi thẳng Node, không qua đây.
-    if req.uri().path().starts_with("/_internal/") {
+    // So khớp KHÔNG phân biệt hoa thường: `/_INTERNAL/events` từng lọt xuống Node dưới địa chỉ loopback của cổng.
+    if req.uri().path().to_ascii_lowercase().starts_with("/_internal") {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     }
 
@@ -136,4 +172,23 @@ pub async fn proxy_handler(State(st): State<AppState>, req: Request) -> Response
     builder
         .body(Body::from(resp_body))
         .unwrap_or_else(|_| (StatusCode::BAD_GATEWAY, "lỗi dựng phản hồi").into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_api_path_variant;
+
+    #[test]
+    fn canonical_api_paths_are_forwarded() {
+        for p in ["/api", "/api/gpmb/cases", "/api/gpmb/cases/15", "/api/files/12/download", "/api/public/tables/AbC-123_x", "/api/public/citizen/", "/api/drive/T%C3%A0i-li%E1%BB%87u", "/", "/app", "/apix/Y/", "/vendor/pdfjs/"] {
+            assert!(!is_api_path_variant(p), "{p} phai duoc chuyen tiep");
+        }
+    }
+
+    #[test]
+    fn path_variants_never_reach_node() {
+        for p in ["/api/", "/api/gpmb/cases/", "/api/public/", "/api/public/citizen//", "/api/Public/citizen/", "/api/public/citizen/../x/", "/API/gpmb/cases", "/Api/gpmb", "/api/GPMB/cases", "/api/Gpmb/cases/15", "/api/gpmb//cases", "/api//gpmb/cases", "/api/gpmb/./cases", "/api/gpmb/../citizen/petitions", "/api/gpmb/%2e/cases", "/api/gpmb/%2E%2E/x", "/api/gpmb/a%2Fb", "/api/gpmb/a%5cb"] {
+            assert!(is_api_path_variant(p), "{p} phai bi chan");
+        }
+    }
 }

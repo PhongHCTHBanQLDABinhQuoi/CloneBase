@@ -55,6 +55,16 @@ function deepMerge(base, over) {
 }
 const round2 = S.round2;
 const avg = (arr) => (arr.length ? round2(arr.reduce((a, x) => a + Number(x), 0) / arr.length) : null);
+/** Số người có điểm tối thiểu trong kỳ để người NGOÀI nhóm (không xem toàn bộ, không quản lý phòng/Ban đó) được thấy bình quân nhóm.
+ *  Nhóm nhỏ hơn ⇒ biết điểm mình + bình quân là suy ngược được điểm/xếp loại đồng nghiệp. Khớp `MIN_GROUP` ở `kpi/annual.rs` (Rust). */
+const MIN_GROUP = 5;
+/** Che một điểm của chuỗi bình quân nhóm với người ngoài nhóm: luôn bỏ số người và phân bố xếp loại (giữ khoá, giá trị null);
+ *  nhóm có dưới MIN_GROUP người có điểm ⇒ không trả bình quân (`value: null`, `suppressed: true`). */
+function maskGroupPoint(p, n) {
+  const out = { ...p, n: null, ranks: null };
+  if (n < MIN_GROUP) { out.value = null; out.suppressed = true; }
+  return out;
+}
 const RANK_ORDER = C.RANK_ORDER;
 const rankLabel = (r) => (r && C.RANKS[r] ? C.RANKS[r].label : '');
 const rankShort = (r) => (r && C.RANKS[r] ? C.RANKS[r].short : '');
@@ -189,15 +199,21 @@ function makeExt(ctx) {
       if (which === 'dept') return rows.filter((r) => r.department_id === (scope === 'dept' ? subjectId : userDept));
       return rows;
     };
-    const mk = (which, label) => ({
-      key: which, label,
-      points: periods.map((p) => {
-        const rs = pick(p.rows, which).filter((r) => r.score !== null && r.score !== undefined);
-        const ranks = { HTXS: 0, HTT: 0, HT: 0, KHT: 0 };
-        for (const r of rs) if (ranks[r.rank] !== undefined) ranks[r.rank]++;
-        return { key: p.key, label: p.label, value: rs.length ? avg(rs.map((r) => r.score)) : null, n: rs.length, ranks, rank: which === 'user' && rs[0] ? rs[0].rank : null };
-      }),
-    });
+    // Chuỗi bình quân của nhóm mà người gọi không xem toàn bộ và không quản lý (phòng của đối tượng / toàn Ban) ⇒ che (xem maskGroupPoint).
+    const deptMasked = ds !== 'all' && !ds.includes(scope === 'dept' ? subjectId : userDept);
+    const mk = (which, label) => {
+      const masked = which === 'dept' ? deptMasked : which === 'org' ? ds !== 'all' : false;
+      return {
+        key: which, label,
+        points: periods.map((p) => {
+          const rs = pick(p.rows, which).filter((r) => r.score !== null && r.score !== undefined);
+          const ranks = { HTXS: 0, HTT: 0, HT: 0, KHT: 0 };
+          for (const r of rs) if (ranks[r.rank] !== undefined) ranks[r.rank]++;
+          const pt = { key: p.key, label: p.label, value: rs.length ? avg(rs.map((r) => r.score)) : null, n: rs.length, ranks, rank: which === 'user' && rs[0] ? rs[0].rank : null };
+          return masked ? maskGroupPoint(pt, rs.length) : pt;
+        }),
+      };
+    };
     const series = [];
     if (scope === 'user') {
       series.push(mk('user', subjectLabel));

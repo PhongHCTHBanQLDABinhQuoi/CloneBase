@@ -76,6 +76,9 @@ function buildRoutes(r, ctx, svc) {
 
   // ================================================================== DỰ ÁN, HẠN DỰ KIẾN
   r.get('/projects', (req, res) => {
+    // Danh mục dự án chỉ phục vụ người làm việc với sổ (xem/tiếp nhận/xử lý). Người ngoài phân hệ nhận danh sách
+    // rỗng (200, để biểu mẫu không báo lỗi) — trước đây ai đăng nhập cũng lấy được mã + tên mọi dự án đầu tư.
+    if (!(svc.canSeeAll(req.user) || svc.canHandle(req.user))) return res.json({ available: false, items: [] });
     const src = svc.projectSources();
     res.json({ available: src.length > 0, items: src.length ? svc.projectOptions(String(req.query.q || '').slice(0, 100)) : [] });
   });
@@ -286,7 +289,9 @@ function buildRoutes(r, ctx, svc) {
     if (!m.full_name && !(m.is_group && reps.length) && m.result !== 'refused') throw badRequest('Nhập họ tên công dân hoặc người đại diện');
     if (m.result === 'refused' && !m.refuse_reason) throw badRequest('Chọn lý do từ chối tiếp');
     if (m.result !== 'refused') data.refuse_reason = null;
-    if (m.category === 'to_cao') data.confidential = 1;
+    // Tố cáo luôn bí mật; lượt tiếp gắn với đơn đang giữ bí mật cũng vậy (không gỡ cờ ở lượt tiếp khi đơn còn bí mật).
+    const linked = cur.petition_id ? svc.getPetition(cur.petition_id) : null;
+    if (m.category === 'to_cao' || (linked && linked.confidential)) data.confidential = 1;
     if (data.receiver_id && !svc.isActiveUser(data.receiver_id)) throw badRequest('Người tiếp không hợp lệ');
     if (data.host_id && !svc.isActiveUser(data.host_id)) throw badRequest('Lãnh đạo chủ trì không hợp lệ');
     if (data.co_receivers) data.co_receivers = JSON.stringify([...new Set(data.co_receivers.filter((x) => svc.isActiveUser(x)))]);
@@ -296,18 +301,25 @@ function buildRoutes(r, ctx, svc) {
     if (data.id_number !== undefined) data.id_norm = svc.digits(data.id_number) || null;
     return { data, warnings: groupWarnings(m.is_group, m.group_size, reps) };
   }
+  /** Tệp đính kèm của đơn/lượt tiếp ở dạng trả cho giao diện (việc ẩn theo quyền xem danh tính do svc.filesView quyết định). */
+  const filesOut = (u, entity, id) => ctx.files.listFor(entity, id).map((f) => ({
+    id: f.id, original_name: f.original_name, size: f.size, mime: f.mime, created_at: f.created_at, uploaded_by_name: f.uploaded_by_name,
+    can_delete: svc.canReceive(u) || f.uploaded_by === u.id,
+  }));
   function receptionOut(u, x, { full = false } = {}) {
-    const vis = svc.identityVisible(u, x);
-    const reps = svc.json(x.representatives, []).map((p) => svc.maskPerson(u, x, p));
+    // xv: bản ghi dùng để xét quyền xem danh tính — tính cả trường hợp đơn vào sổ từ lượt tiếp này là bí mật.
+    const xv = svc.receptionVisRec(u, x);
+    const vis = svc.identityVisible(u, xv);
+    const reps = svc.json(x.representatives, []).map((p) => svc.maskPerson(u, xv, p));
     const o = {
       id: x.id, code: x.code, received_at: x.received_at, kind: x.kind, schedule_id: x.schedule_id, receiver_id: x.receiver_id, host_id: x.host_id,
       receiver_name: svc.userName(x.receiver_id), host_name: svc.userName(x.host_id), co_receivers: svc.json(x.co_receivers, []),
       full_name: vis ? x.full_name : svc.SECRET, address: vis ? x.address : null, phone: vis ? x.phone : null,
-      id_number: x.id_number ? (svc.cccdVisible(u, x) ? x.id_number : (vis ? svc.maskId(x.id_number) : null)) : null,
+      id_number: x.id_number ? (svc.cccdVisible(u, xv) ? x.id_number : (vis ? svc.maskId(x.id_number) : null)) : null,
       identity_hidden: !vis, is_group: !!x.is_group, group_size: x.group_size, representatives: reps,
       category: x.category, field: x.field, project_ref: x.project_ref, project_name: x.project_name,
       content: full ? x.content : String(x.content || '').slice(0, 240), result: x.result, result_note: full ? x.result_note : undefined,
-      refuse_reason: x.refuse_reason, to_org: x.to_org, confidential: !!x.confidential, petition_id: x.petition_id,
+      refuse_reason: x.refuse_reason, to_org: x.to_org, confidential: !!xv.confidential, petition_id: x.petition_id,
       petition_code: x.petition_id ? (db.get('SELECT code FROM ct_petitions WHERE id = ?', x.petition_id) || {}).code : null,
       created_by: x.created_by, created_by_name: svc.userName(x.created_by), created_at: x.created_at, updated_at: x.updated_at,
     };
@@ -315,11 +327,15 @@ function buildRoutes(r, ctx, svc) {
       o.can_edit = svc.canReceive(u) || x.created_by === u.id;
       o.can_delete = svc.canManage(u);
       o.can_petition = svc.canReceive(u) && !x.petition_id;
-      o.history = svc.historyOf('reception', x.id);
-      o.files = ctx.files.listFor('citizen_reception', x.id).map((f) => ({ id: f.id, original_name: f.original_name, size: f.size, mime: f.mime, created_at: f.created_at, uploaded_by_name: f.uploaded_by_name, can_delete: svc.canReceive(u) || f.uploaded_by === u.id }));
+      o.history = svc.historyView(svc.historyOf('reception', x.id), !vis, false);
+      const fv = svc.filesView(filesOut(u, 'citizen_reception', x.id), vis);
+      o.files = fv.files;
+      if (fv.hidden !== null) o.files_hidden = fv.hidden;
       if (vis && (x.id_norm || x.name_norm)) {
-        o.visits = db.value(`SELECT COUNT(*) FROM ct_receptions WHERE deleted_at IS NULL AND id <> ? AND ((id_norm IS NOT NULL AND id_norm = ?) OR (name_norm = ? AND COALESCE(address,'') = COALESCE(?, '')))`,
-          x.id, x.id_norm || '-', x.name_norm || '-', x.address);
+        // Số lượt đã tiếp của cùng công dân: không đếm lượt tiếp bí mật mà người xem không được biết là của ai.
+        const secretOk = svc.canSecret(u) ? '' : ' AND (confidential = 0 OR created_by = ?)';
+        o.visits = db.value(`SELECT COUNT(*) FROM ct_receptions WHERE deleted_at IS NULL AND id <> ? AND ((id_norm IS NOT NULL AND id_norm = ?) OR (name_norm = ? AND COALESCE(address,'') = COALESCE(?, '')))${secretOk}`,
+          x.id, x.id_norm || '-', x.name_norm || '-', x.address, ...(svc.canSecret(u) ? [] : [u.id]));
       }
       o.schedule = x.schedule_id ? scheduleOut(db.get('SELECT * FROM ct_schedules WHERE id = ?', x.schedule_id)) : null;
       o.warnings = groupWarnings(x.is_group, x.group_size, svc.json(x.representatives, []));
@@ -340,21 +356,28 @@ function buildRoutes(r, ctx, svc) {
     const s = String(q.q || '').trim().slice(0, 100);
     if (s) {
       // Tìm theo họ tên, CCCD chỉ trên bản ghi người dùng được xem danh tính (không suy ra danh tính người tố cáo)
-      const secretOk = svc.canSecret(u) ? '1=1' : '(r.confidential = 0 OR r.created_by = ?)';
-      const sp = svc.canSecret(u) ? [] : [u.id];
-      const ds = svc.digits(s);
+      // Lượt tiếp gắn với đơn bí mật (dù lượt tiếp chưa đánh dấu) cũng không tìm được theo họ tên/CCCD.
+      const secretOk = svc.canSecret(u) ? '1=1'
+        : '((r.confidential = 0 OR r.created_by = ?) AND NOT EXISTS (SELECT 1 FROM ct_petitions lp WHERE lp.id = r.petition_id AND lp.deleted_at IS NULL '
+          + 'AND COALESCE(lp.confidential, 0) <> 0 AND COALESCE(lp.created_by, 0) <> ?))';
+      const sp = svc.canSecret(u) ? [] : [u.id, u.id];
+      // So khớp số CCCD đủ chỉ dành cho người được xem CCCD đầy đủ (quyền tiếp nhận).
+      const ds = svc.canReceive(u) ? svc.digits(s) : '';
       where.push(`(r.code LIKE ? OR r.content LIKE ? OR (${secretOk} AND (r.name_norm LIKE ? ${ds.length >= 6 ? 'OR r.id_norm = ?' : ''})))`);
       params.push(`%${s}%`, `%${s}%`, ...sp, `%${svc.norm(s)}%`, ...(ds.length >= 6 ? [ds] : []));
     }
     return { where: where.join(' AND '), params };
   }
-  r.get('/receptions', (req, res) => {
-    const pg = paging(req.query, 30, 1000);
-    const w = receptionQuery(req.user, req.query);
+  function receptionList(u, q) {
+    const pg = paging(q, 30, 1000);
+    const w = receptionQuery(u, q);
     const total = db.value(`SELECT COUNT(*) FROM ct_receptions r WHERE ${w.where}`, ...w.params);
     const rows = db.all(`SELECT r.* FROM ct_receptions r WHERE ${w.where} ORDER BY r.received_at DESC, r.id DESC LIMIT ? OFFSET ?`, ...w.params, pg.limit, pg.offset);
-    res.json({ items: rows.map((x) => receptionOut(req.user, x)), total, page: pg.page, size: pg.size, can_create: svc.canReceive(req.user) });
-  });
+    return { items: rows.map((x) => receptionOut(u, x)), total, page: pg.page, size: pg.size, can_create: svc.canReceive(u) };
+  }
+  r.get('/receptions', (req, res) => res.json(receptionList(req.user, req.query)));
+  // Tìm kiếm với bộ lọc trong THÂN yêu cầu (họ tên/CCCD không nằm trên URL) — xem POST /petitions/search.
+  r.post('/receptions/search', (req, res) => res.json(receptionList(req.user, svc.bodyFilters(req.body))));
   r.get('/receptions/export', (req, res) => {
     need(svc.canSeeAll(req.user), 'Bạn không có quyền xuất sổ tiếp công dân');
     const w = receptionQuery(req.user, req.query);
@@ -407,14 +430,21 @@ function buildRoutes(r, ctx, svc) {
     const x = svc.getReception(toInt(req.params.rid));
     if (!x) throw notFound('Không tìm thấy lượt tiếp');
     need(svc.canReceive(req.user) || x.created_by === req.user.id);
-    if (!svc.identityVisible(req.user, x)) ['full_name', 'address', 'id_number', 'phone', 'representatives'].forEach((k) => delete req.body[k]);
+    const vis = svc.identityVisible(req.user, svc.receptionVisRec(req.user, x));
+    if (!vis) ['full_name', 'address', 'id_number', 'phone', 'representatives'].forEach((k) => delete req.body[k]);
     const raw = validate(req.body, receptionSchema, { partial: true });
     const { data, warnings } = cleanReception(raw, x);
     if (data.is_group !== undefined) data.is_group = data.is_group ? 1 : 0;
     if (data.confidential !== undefined) data.confidential = data.confidential ? 1 : 0;
+    // Gỡ chế độ giữ bí mật chỉ dành cho người được xem danh tính — từ chối rõ ràng, không lặng lẽ bỏ qua.
+    const flag = svc.flagChange(!!x.confidential, svc.nextFlag(data, x.confidential), vis);
+    if (flag === 'denied') throw forbidden(svc.MSG_UNSECRET);
+    const flagText = flag === 'on' ? svc.HIST_SECRET_ON : flag === 'off' ? svc.HIST_SECRET_OFF : null;
     db.update('ct_receptions', x.id, { ...data, updated_at: now() });
     svc.hist('reception', x.id, req.user.id, 'update', 'cập nhật thông tin lượt tiếp');
+    if (flagText) svc.hist('reception', x.id, req.user.id, 'confidential', flagText);
     audit.log(req, 'citizen.reception.update', 'citizen_reception', x.id, `Cập nhật lượt tiếp ${x.code}`);
+    if (flagText) audit.log(req, 'citizen.reception.confidential', 'citizen_reception', x.id, `Lượt tiếp ${x.code}: ${flagText}`);
     res.json({ ok: true, warnings });
   }));
   r.delete('/receptions/:rid', ah(async (req, res) => {
@@ -554,7 +584,11 @@ function buildRoutes(r, ctx, svc) {
         created_by: req.user.id, created_at: t, updated_at: t,
       });
       svc.savePetitioners(id, people);
-      if (data.reception_id) db.run(`UPDATE ct_receptions SET petition_id = ?, result = 'petition', updated_at = ? WHERE id = ?`, id, t, data.reception_id);
+      if (data.reception_id) {
+        db.run(`UPDATE ct_receptions SET petition_id = ?, result = 'petition', updated_at = ? WHERE id = ?`, id, t, data.reception_id);
+        // Đơn bí mật (tố cáo luôn bí mật) vào sổ từ lượt tiếp ⇒ lượt tiếp cũng bí mật, kể cả khi lượt tiếp ghi loại khác.
+        if (data.confidential) svc.syncReceptionSecret(req.user.id, data.reception_id, id);
+      }
       svc.hist('petition', id, req.user.id, 'create', `vào sổ đơn thư (${C.SOURCE[data.source] || ''})${data.times_sent > 1 ? `, gửi lần thứ ${data.times_sent}` : ''}`);
       return svc.getPetition(id);
     });
@@ -568,16 +602,22 @@ function buildRoutes(r, ctx, svc) {
     }
     const receivers = ctx.rbac.usersWithPerm(PERM.manage, { exact: true });
     svc.notifyPetition(receivers, p, `Đơn mới ${svc.safeTitle(p)} chờ xử lý ban đầu`, `Hạn xử lý ban đầu: ${svc.fmtVn(p.initial_due)}`, req.user.id, 'citizen.petition');
-    return { id: p.id, code: p.code, lookup_code: p.lookup_code, initial_due: p.initial_due, times_sent: p.times_sent, duplicate_of: p.duplicate_of };
+    // Người vào sổ không được xem danh tính của đơn bí mật trùng người ⇒ không báo "gửi lần thứ N"/đơn trùng trong phản hồi.
+    const dv = svc.dupView(req.user, p);
+    return {
+      id: p.id, code: p.code, lookup_code: p.lookup_code, initial_due: p.initial_due,
+      times_sent: dv.masked ? dv.times : p.times_sent, duplicate_of: dv.hideLink ? null : p.duplicate_of,
+    };
   }
 
   function listItem(u, p) {
     const people = svc.petitionersOf(p.id);
+    const dv = svc.dupView(u, p);
     return {
       id: p.id, code: p.code, received_date: p.received_date, source: p.source, category: p.category, complaint_round: p.complaint_round,
       is_multi: !!p.is_multi, petitioner: svc.petitionerLabel(u, p, people), people_count: people.length, summary: String(p.summary || '').slice(0, 220),
       status: p.status, due: svc.currentDue(p), due_state: svc.dueState(p), handler_id: p.handler_id, handler_name: svc.userName(p.handler_id),
-      confidential: !!p.confidential, times_sent: p.times_sent, eligible: p.eligible, closed_at: p.closed_at, on_time: svc.onTime(p),
+      confidential: !!p.confidential, times_sent: dv.masked ? dv.times : p.times_sent, eligible: p.eligible, closed_at: p.closed_at, on_time: svc.onTime(p),
       result_kind: p.result_kind, authority: p.authority,
     };
   }
@@ -597,31 +637,46 @@ function buildRoutes(r, ctx, svc) {
     if (toInt(q.handler_id)) { where.push('p.handler_id = ?'); params.push(toInt(q.handler_id)); }
     if (/^\d{4}-\d{2}-\d{2}$/.test(q.from || '')) { where.push('p.received_date >= ?'); params.push(q.from); }
     if (/^\d{4}-\d{2}-\d{2}$/.test(q.to || '')) { where.push('p.received_date <= ?'); params.push(q.to); }
-    if (q.dup === '1') where.push('(p.duplicate_of IS NOT NULL OR p.times_sent > 1)');
+    if (q.dup === '1') {
+      if (svc.canSecret(u)) where.push('(p.duplicate_of IS NOT NULL OR p.times_sent > 1)');
+      else {
+        // Người không được xem danh tính đơn bí mật: bỏ khỏi bộ lọc "đơn trùng" chính đơn bí mật, đơn trùng VỚI đơn bí
+        // mật, và không tính lần gửi do đơn bí mật của cùng người tạo ra (khớp svc.dupView).
+        where.push('((p.confidential = 0 OR p.created_by = ?) AND NOT EXISTS (SELECT 1 FROM ct_petitions c WHERE c.id = p.duplicate_of AND c.deleted_at IS NULL '
+          + `AND COALESCE(c.confidential, 0) <> 0 AND COALESCE(c.created_by, 0) <> ?) AND (COALESCE(p.duplicate_of, 0) <> 0 OR p.times_sent - ${svc.HIDDEN_PRIOR_SQL} > 1))`);
+        params.push(u.id, u.id, u.id);
+      }
+    }
     const s = String(q.q || '').trim().slice(0, 100);
     if (s) {
       const secretOk = svc.canSecret(u) ? '1=1' : '(p.confidential = 0 OR p.created_by = ?)';
       const sp = svc.canSecret(u) ? [] : [u.id];
-      const ds = svc.digits(s);
+      // So khớp số CCCD đủ chỉ dành cho người được xem CCCD đầy đủ — người chỉ thấy ********4321 không dò được số.
+      const ds = svc.canReceive(u) ? svc.digits(s) : '';
       where.push(`(p.code LIKE ? OR p.summary LIKE ? OR p.lookup_code = ? OR (${secretOk} AND EXISTS (SELECT 1 FROM ct_petitioners x WHERE x.petition_id = p.id AND (x.name_norm LIKE ? ${ds.length >= 6 ? 'OR x.id_norm = ?' : ''}))))`);
       params.push(`%${s}%`, `%${s}%`, s.toUpperCase(), ...sp, `%${svc.norm(s)}%`, ...(ds.length >= 6 ? [ds] : []));
     }
     return { where: where.join(' AND '), params };
   }
-  r.get('/petitions', (req, res) => {
-    const pg = paging(req.query, 30, 1000);
-    const w = petitionQuery(req.user, req.query);
+  function petitionList(u, q) {
+    const pg = paging(q, 30, 1000);
+    const w = petitionQuery(u, q);
     const total = db.value(`SELECT COUNT(*) FROM ct_petitions p WHERE ${w.where}`, ...w.params);
-    const order = req.query.sort === 'due' ? `COALESCE(${DUE_SQL}, '9999'), p.id` : 'p.received_date DESC, p.id DESC';
+    const order = q.sort === 'due' ? `COALESCE(${DUE_SQL}, '9999'), p.id` : 'p.received_date DESC, p.id DESC';
     const rows = db.all(`SELECT p.* FROM ct_petitions p WHERE ${w.where} ORDER BY ${order} LIMIT ? OFFSET ?`, ...w.params, pg.limit, pg.offset);
-    res.json({ items: rows.map((p) => listItem(req.user, p)), total, page: pg.page, size: pg.size, can_create: svc.canReceive(req.user), see_all: svc.canSeeAll(req.user) });
-  });
+    return { items: rows.map((p) => listItem(u, p)), total, page: pg.page, size: pg.size, can_create: svc.canReceive(u), see_all: svc.canSeeAll(u) };
+  }
+  r.get('/petitions', (req, res) => res.json(petitionList(req.user, req.query)));
+  // Cùng bộ lọc với GET nhưng nhận trong THÂN yêu cầu: họ tên/số CCCD dùng để tìm không nằm trên URL
+  // (URL dễ lọt vào nhật ký truy cập, lịch sử trình duyệt, proxy).
+  r.post('/petitions/search', (req, res) => res.json(petitionList(req.user, svc.bodyFilters(req.body))));
   r.get('/petitions/export', (req, res) => {
     need(svc.canSeeAll(req.user), 'Bạn không có quyền xuất sổ đơn thư');
     const w = petitionQuery(req.user, req.query);
     const rows = db.all(`SELECT p.* FROM ct_petitions p WHERE ${w.where} ORDER BY p.received_date, p.id LIMIT 10000`, ...w.params).map((p, i) => {
       const people = svc.petitionersOf(p.id).map((x) => svc.maskPerson(req.user, p, x));
-      return { ...p, stt: i + 1, people };
+      const dv = svc.dupView(req.user, p);
+      return { ...p, times_sent: dv.masked ? dv.times : p.times_sent, stt: i + 1, people };
     });
     audit.log(req, 'citizen.petition.export', 'citizen_petition', null, `Xuất sổ đơn thư (${rows.length} đơn)`);
     sendCsv(res, `so-don-thu-${today()}.csv`, [
@@ -652,8 +707,14 @@ function buildRoutes(r, ctx, svc) {
   r.post('/petitions/check-duplicates', ah(async (req, res) => {
     need(svc.canReceive(req.user) || svc.canHandle(req.user));
     const b = req.body || {};
-    const people = (Array.isArray(b.petitioners) ? b.petitioners : []).slice(0, 50).map((x) => ({ full_name: String(x.full_name || ''), id_number: String(x.id_number || ''), address: String(x.address || '') }));
-    const list = svc.findDuplicates({ petitioners: people, summary: String(b.summary || '').slice(0, 20000), category: C.CATEGORY[b.category] ? b.category : null, excludeId: toInt(b.exclude_id) });
+    // Số CCCD gửi lên chỉ được dùng để so khớp khi người gọi được xem CCCD đầy đủ (không thì thành phép thử "số này đúng không").
+    const withId = svc.canReceive(req.user);
+    const people = (Array.isArray(b.petitioners) ? b.petitioners : []).slice(0, 50)
+      .map((x) => ({ full_name: String((x || {}).full_name || ''), id_number: withId ? String((x || {}).id_number || '') : '', address: String((x || {}).address || '') }));
+    const list = svc.findDuplicates({
+      petitioners: people, summary: String(b.summary || '').slice(0, 20000), category: C.CATEGORY[b.category] ? b.category : null,
+      excludeId: toInt(b.exclude_id), viewer: req.user,
+    });
     res.json(list.filter((x) => svc.canViewPetition(req.user, svc.getPetition(x.id))));
   }));
   r.post('/petitions', ah(async (req, res) => { res.json(createPetition(req, req.body)); }));
@@ -661,27 +722,35 @@ function buildRoutes(r, ctx, svc) {
   function petitionOut(u, p) {
     const people = svc.petitionersOf(p.id).map((x) => svc.maskPerson(u, p, x));
     const t = svc.typeCfg(p);
-    const dup = p.duplicate_of ? svc.getPetition(p.duplicate_of) : null;
+    const vis = svc.identityVisible(u, p);
+    const dv = svc.dupView(u, p);
+    const dup = p.duplicate_of && !dv.hideLink ? svc.getPetition(p.duplicate_of) : null;
+    // Tệp của đơn bí mật (bản quét đơn có họ tên, chữ ký): người không được xem danh tính chỉ biết CÓ bao nhiêu tệp.
+    const fv = svc.filesView(filesOut(u, 'citizen_petition', p.id), vis);
     const link = (id) => { const x = id ? svc.getPetition(id) : null; return x ? { id: x.id, code: x.code, status: x.status, can_view: svc.canViewPetition(u, x) } : null; };
     const task = p.task_id && ctx.tasksService ? (db.get('SELECT id, status, due_date, assignee_id FROM tasks WHERE id = ?', p.task_id) || null) : null;
     const job = p.workflow_job_id && db.get(`SELECT 1 FROM sqlite_master WHERE type='table' AND name='wf_jobs'`) ? db.get('SELECT id, code, status FROM wf_jobs WHERE id = ?', p.workflow_job_id) : null;
     return {
-      ...p, conditions: svc.json(p.conditions, {}), categories: svc.json(p.categories, []), petitioners: people,
-      petitioner: svc.petitionerLabel(u, p, people), identity_hidden: !svc.identityVisible(u, p), cccd_full: svc.cccdVisible(u, p),
+      ...p, duplicate_of: dv.hideLink ? null : p.duplicate_of, times_sent: dv.masked ? dv.times : p.times_sent,
+      conditions: svc.json(p.conditions, {}), categories: svc.json(p.categories, []), petitioners: people,
+      petitioner: svc.petitionerLabel(u, p, people), identity_hidden: !vis, cccd_full: svc.cccdVisible(u, p),
       lookup_code: svc.canSeeAll(u) || svc.canWorkPetition(u, p) ? p.lookup_code : null,
       due: svc.currentDue(p), due_state: svc.dueState(p), on_time: svc.onTime(p), type_key: svc.typeKey(p), type_cfg: t,
       authority_label: svc.authorityLabel(p.authority), handler_name: svc.userName(p.handler_id), handler_dept_name: svc.deptName(p.handler_dept_id),
       created_by_name: svc.userName(p.created_by),
       duplicate: dup ? { id: dup.id, code: dup.code, status: dup.status, can_view: svc.canViewPetition(u, dup) } : null,
-      duplicated_by: db.all('SELECT id, code, status FROM ct_petitions WHERE duplicate_of = ? AND deleted_at IS NULL ORDER BY id', p.id),
+      // Đơn gửi lại: không nối đơn này với đơn bí mật mà người xem không được biết người đứng đơn (và ngược lại).
+      duplicated_by: !vis ? []
+        : svc.canSecret(u) ? db.all('SELECT id, code, status FROM ct_petitions WHERE duplicate_of = ? AND deleted_at IS NULL ORDER BY id', p.id)
+          : db.all('SELECT id, code, status FROM ct_petitions WHERE duplicate_of = ? AND deleted_at IS NULL AND (confidential = 0 OR created_by = ?) ORDER BY id', p.id, u.id),
       prev: link(p.prev_petition_id), next: link(p.next_petition_id),
       reception: p.reception_id ? (db.get('SELECT id, code, received_at FROM ct_receptions WHERE id = ?', p.reception_id) || null) : null,
       task, workflow_job: job,
       deliveries: db.all('SELECT d.*, u.full_name AS created_by_name FROM ct_deliveries d LEFT JOIN users u ON u.id = d.created_by WHERE d.petition_id = ? AND d.deleted_at IS NULL ORDER BY COALESCE(d.doc_date, d.created_at), d.id', p.id)
-        .map((d) => (svc.identityVisible(u, p) ? d : { ...d, recipient: d.recipient ? svc.SECRET : null })),
+        .map((d) => (vis ? d : { ...d, recipient: d.recipient ? svc.SECRET : null })),
       followups: db.all('SELECT f.*, u.full_name AS created_by_name FROM ct_followups f LEFT JOIN users u ON u.id = f.created_by WHERE f.petition_id = ? ORDER BY f.date, f.id', p.id),
-      history: svc.historyOf('petition', p.id),
-      files: ctx.files.listFor('citizen_petition', p.id).map((f) => ({ id: f.id, original_name: f.original_name, size: f.size, mime: f.mime, created_at: f.created_at, uploaded_by_name: f.uploaded_by_name, can_delete: svc.canReceive(u) || f.uploaded_by === u.id })),
+      history: svc.historyView(svc.historyOf('petition', p.id), !vis, dv.masked),
+      files: fv.files, ...(fv.hidden !== null ? { files_hidden: fv.hidden } : {}),
       can: {
         edit: svc.canEditPetition(u, p) && C.OPEN_STATUS.includes(p.status), decide: svc.canDecidePetition(u, p), work: svc.canWorkPetition(u, p),
         assign: svc.canDecidePetition(u, p) || svc.canManage(u), manage: svc.canManage(u), receive: svc.canReceive(u),
@@ -704,9 +773,17 @@ function buildRoutes(r, ctx, svc) {
     need(svc.canEditPetition(req.user, p), 'Bạn không có quyền sửa đơn này');
     if (!C.OPEN_STATUS.includes(p.status)) throw badRequest('Đơn đã kết thúc xử lý, không sửa được (dùng Mở lại nếu cần)');
     const body = { ...(req.body || {}) };
-    if (!svc.identityVisible(req.user, p)) delete body.petitioners;
+    const vis = svc.identityVisible(req.user, p);
+    if (!vis) delete body.petitioners;
+    // Liên kết đơn trùng/lần gửi đang bị che với người sửa: không nhận lại giá trị che từ biểu mẫu (kẻo xoá mất liên kết thật).
+    if (svc.dupView(req.user, p).masked) { delete body.duplicate_of; delete body.times_sent; }
     for (const k of ['handler_id', 'handler_dept_id', 'create_task', 'reception_id']) delete body[k];
     const data = cleanPetition(validate(body, petitionSchema, { partial: true }), p);
+    // Gỡ chế độ giữ bí mật (đổi cờ, hoặc đổi phân loại kèm cờ) chỉ dành cho người được xem danh tính — từ chối rõ ràng.
+    const nextSecret = svc.nextFlag(data, p.confidential);
+    const flag = svc.flagChange(!!p.confidential, nextSecret, vis);
+    if (flag === 'denied') throw forbidden(svc.MSG_UNSECRET);
+    const flagText = flag === 'on' ? svc.HIST_SECRET_ON : flag === 'off' ? svc.HIST_SECRET_OFF : null;
     if (p.status !== 'new' && ((data.category && data.category !== p.category) || (data.complaint_round && data.complaint_round !== p.complaint_round))) {
       throw badRequest('Không đổi phân loại đơn sau khi đã thụ lý');
     }
@@ -722,8 +799,12 @@ function buildRoutes(r, ctx, svc) {
       db.update('ct_petitions', p.id, { ...data, updated_at: now() });
       if (people) svc.savePetitioners(p.id, people);
       svc.hist('petition', p.id, req.user.id, 'update', 'cập nhật thông tin đơn');
+      if (flagText) svc.hist('petition', p.id, req.user.id, 'confidential', flagText);
+      // Đơn (đang/vừa) bí mật có gắn lượt tiếp ⇒ lượt tiếp cũng phải bí mật.
+      if (nextSecret) svc.syncReceptionSecret(req.user.id, p.reception_id, p.id);
     });
     audit.log(req, 'citizen.petition.update', 'citizen_petition', p.id, `Cập nhật đơn ${p.code}`);
+    if (flagText) audit.log(req, 'citizen.petition.confidential', 'citizen_petition', p.id, `Đơn ${p.code}: ${flagText}`);
     res.json({ ok: true });
   }));
   r.delete('/petitions/:id', ah(async (req, res) => {
@@ -1125,7 +1206,8 @@ function buildRoutes(r, ctx, svc) {
     const out = [];
     for (const f of req.files || []) out.push(await ctx.files.register(req.user, f, req.ctTarget.ent, req.ctTarget.id));
     if (out.length) {
-      svc.hist(req.ctTarget.ent === 'citizen_petition' ? 'petition' : 'reception', req.ctTarget.id, req.user.id, 'file', `đính kèm ${out.length} tệp: ${out.map((f) => f.original_name).join(', ')}`);
+      // Lịch sử chỉ ghi SỐ tệp: tên tệp (thường là "đơn tố cáo – họ tên…") không được lọt cho người xem lịch sử.
+      svc.hist(req.ctTarget.ent === 'citizen_petition' ? 'petition' : 'reception', req.ctTarget.id, req.user.id, 'file', `đính kèm ${out.length} tệp`);
       audit.log(req, 'citizen.file.upload', req.ctTarget.ent, req.ctTarget.id, `${req.ctTarget.code}: đính kèm ${out.length} tệp`);
     }
     res.json(out.map((f) => ({ id: f.id, original_name: f.original_name, size: f.size })));
@@ -1135,9 +1217,11 @@ function buildRoutes(r, ctx, svc) {
     if (!f) throw notFound('Không tìm thấy tệp');
     const rec = f.entity === 'citizen_petition' ? svc.getPetition(f.entity_id) : svc.getReception(f.entity_id);
     const viewable = rec && (f.entity === 'citizen_petition' ? svc.canViewPetition(req.user, rec) : svc.canViewReception(req.user, rec));
-    need(viewable && (svc.canReceive(req.user) || f.uploaded_by === req.user.id), 'Bạn không có quyền xóa tệp này');
+    // Tệp của bản ghi bí mật: người không được xem danh tính (không thấy danh sách tệp) chỉ xoá được tệp do chính mình tải lên.
+    const idVis = rec && svc.identityVisible(req.user, f.entity === 'citizen_petition' ? rec : svc.receptionVisRec(req.user, rec));
+    need(viewable && (f.uploaded_by === req.user.id || (svc.canReceive(req.user) && idVis)), 'Bạn không có quyền xóa tệp này');
     db.run('UPDATE files SET deleted_at = ?, deleted_by = ? WHERE id = ?', now(), req.user.id, f.id);
-    svc.hist(f.entity === 'citizen_petition' ? 'petition' : 'reception', f.entity_id, req.user.id, 'file', `xóa tệp ${f.original_name}`);
+    svc.hist(f.entity === 'citizen_petition' ? 'petition' : 'reception', f.entity_id, req.user.id, 'file', 'xóa 1 tệp đính kèm');
     audit.log(req, 'citizen.file.delete', f.entity, f.entity_id, `${rec.code}: xóa tệp đính kèm`);
     res.json({ ok: true });
   }));

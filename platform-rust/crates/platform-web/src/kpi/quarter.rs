@@ -22,6 +22,29 @@ fn group_peer_max(code: &str) -> f64 {
     let f = form_json(code);
     f["groupMax"]["I"].as_f64().unwrap_or(0.0) + f["groupMax"]["II"].as_f64().unwrap_or(0.0)
 }
+/// Đối tượng mà mã nguồn đề xuất (`source_ref`) chỉ tới, theo đúng cách `sync_list` sinh mã:
+/// `meeting:<id họp>:<id người>` và `attendance:<id người>:<ngày>:<late|early>` mang sẵn người; `task:<id việc>` phải tra người được giao.
+#[derive(Debug, PartialEq)]
+enum SrefSubject {
+    User(i64),
+    Task(i64),
+}
+/// None = nguồn lạ hoặc mã sai dạng.
+fn sref_subject(src: &str, sref: &str) -> Option<SrefSubject> {
+    let p: Vec<&str> = sref.split(':').collect();
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
+    let id = |s: &str| if digits(s) { s.parse::<i64>().ok() } else { None };
+    match (src, p.as_slice()) {
+        ("meetings", ["meeting", m, uid]) if digits(m) => id(uid).map(SrefSubject::User),
+        ("tasks", ["task", t]) => id(t).map(SrefSubject::Task),
+        ("attendance", ["attendance", uid, _, _]) => id(uid).map(SrefSubject::User),
+        _ => None,
+    }
+}
+/// Mã nguồn có thuộc đúng người vi phạm không (`owner`: người mà mã chỉ tới; `target`: `user_id` gửi lên). Thiếu một trong hai ⇒ không khớp.
+fn sref_owner_ok(owner: Option<i64>, target: Option<i64>) -> bool {
+    owner.is_some() && owner == target
+}
 
 impl KpiService {
     // ═══ Tổng hợp quý ═══
@@ -643,6 +666,16 @@ impl KpiService {
         if src == "attendance" && (p[1].parse::<i64>().ok() != opt_int(raw, "user_id") || Some(p[2]) != raw["date"].as_str()) {
             return Err(bad("Mã nguồn không khớp người/ngày vi phạm"));
         }
+        // Lịch họp / công việc: mã nguồn phải thuộc đúng người vi phạm (theo cách `sync_list` sinh mã) — nếu không, bản ghi của người
+        // này chiếm mã của người khác và đề xuất thật của người kia bị ẩn khỏi danh sách đồng bộ.
+        let owner = match sref_subject(&src, sref) {
+            Some(SrefSubject::User(uid)) => Some(uid),
+            Some(SrefSubject::Task(tid)) => self.one("SELECT assignee_id FROM tasks WHERE id = ? AND deleted_at IS NULL", &a![tid]).await.ok().flatten().and_then(|t| vopt(&t, "assignee_id")),
+            None => None,
+        };
+        if src != "attendance" && !sref_owner_ok(owner, opt_int(raw, "user_id")) {
+            return Err(bad("Mã nguồn không khớp người vi phạm"));
+        }
         let t = now_str();
         if let Some(ex) = self.one("SELECT * FROM kpi_violations WHERE source_ref = ? AND deleted_at IS NULL", &a![sref]).await? {
             if opt_int(raw, "existing_id") != Some(vi(&ex, "id")) {
@@ -864,4 +897,36 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/kpi/violations/sync", get(sync_get))
         .route("/api/kpi/violations/confirm", post(confirm_post))
         .route("/api/kpi/violations/export-pl2", get(export_pl2))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sref_subject_follows_sync_list_formats() {
+        assert_eq!(sref_subject("meetings", "meeting:999:2"), Some(SrefSubject::User(2)));
+        assert_eq!(sref_subject("tasks", "task:41"), Some(SrefSubject::Task(41)));
+        assert_eq!(sref_subject("attendance", "attendance:7:2026-03-02:late"), Some(SrefSubject::User(7)));
+        assert_eq!(sref_subject("meetings", "meeting:99999999999999999999:2"), Some(SrefSubject::User(2)));
+        // Sai dạng / nguồn lệch tiền tố / số không hợp lệ
+        for (src, sref) in [("meetings", "meeting:999"), ("meetings", "meeting:999:x"), ("meetings", "meeting::2"), ("meetings", "task:5"), ("tasks", "task:5:2"),
+            ("tasks", "task:-5"), ("tasks", "meeting:1:2"), ("manual", "meeting:1:2"), ("meetings", ""), ("meetings", "meeting:1:99999999999999999999")] {
+            assert_eq!(sref_subject(src, sref), None, "{src} {sref}");
+        }
+    }
+    #[test]
+    fn sref_owner_must_be_the_violator() {
+        // Trưởng phòng gửi mã của id 2 cho user_id 5 ⇒ lệch người.
+        let owner = match sref_subject("meetings", "meeting:999:2") {
+            Some(SrefSubject::User(u)) => Some(u),
+            _ => None,
+        };
+        assert!(!sref_owner_ok(owner, Some(5)));
+        assert!(sref_owner_ok(owner, Some(2)));
+        assert!(!sref_owner_ok(owner, None));
+        // Công việc không tồn tại / chưa giao cho ai ⇒ không có chủ ⇒ không khớp (kể cả khi không gửi user_id).
+        assert!(!sref_owner_ok(None, Some(5)));
+        assert!(!sref_owner_ok(None, None));
+    }
 }

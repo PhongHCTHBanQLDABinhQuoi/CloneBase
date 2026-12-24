@@ -919,6 +919,8 @@ function chartSvg(periods, series, { type = 'bar', max = 100, thresholds = [90, 
 }
 
 // ------------------------------------------------------------------ /kpi/compare
+/** Máy chủ không trả bình quân phòng/toàn Ban (value null, suppressed) cho người ngoài nhóm khi nhóm có dưới 5 người có điểm trong kỳ. */
+const SMALL_GROUP_NOTE = 'Nhóm dưới 5 người: không hiện bình quân';
 async function comparePage(el, ctx) {
   loadCss('/css/m-kpi.css');
   ctx.setTitle('So sánh kết quả giữa các kỳ');
@@ -951,7 +953,8 @@ async function comparePage(el, ctx) {
   ${err ? html`<div class="card card-body text-danger">${err}</div>` : html`
   <div class="card mb"><div class="card-head">${icon('bar-chart', 'sm')}<h3>${d.subject.label}: ${d.kind === 'month' ? 'điểm theo tháng' : 'điểm bình quân theo quý'}</h3>
     <div class="actions small">${d.trend.direction !== 'none' ? badge(d.trend.direction === 'up' ? 'Xu hướng tăng' : d.trend.direction === 'down' ? 'Xu hướng giảm' : 'Ổn định', d.trend.direction === 'up' ? 'green' : d.trend.direction === 'down' ? 'red' : 'blue') : ''}</div></div>
-    <div class="card-body">${chartSvg(d.periods, d.series, { type })}<div class="small muted mt">${d.trend.label}</div></div></div>
+    <div class="card-body">${chartSvg(d.periods, d.series, { type })}<div class="small muted mt">${d.trend.label}</div>
+      ${d.series.some((s) => s.points.some((pt) => pt.suppressed)) ? html`<div class="small muted">${SMALL_GROUP_NOTE}</div>` : ''}</div></div>
   <div class="card mb"><div class="card-head">${icon('list', 'sm')}<h3>Số liệu theo kỳ</h3></div>
     ${d.periods.length ? html`<div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Kỳ</th><th class="num">${d.series[0].label}</th><th class="num">Thay đổi</th>
       ${d.scope === 'user' ? html`<th>Xếp loại</th>` : html`<th class="num">Số người</th>${RANK_ORDER.slice().reverse().map((rk) => html`<th class="num">${RANK[rk][2]}</th>`)}`}
@@ -959,7 +962,7 @@ async function comparePage(el, ctx) {
       <tbody>${d.series[0].points.map((pt, i) => html`<tr><td class="bold">${d.periods[i].long}</td><td class="num bold">${num1(pt.value)}</td>
         <td class="num ${pt.delta > 0 ? 'text-success' : pt.delta < 0 ? 'text-danger' : ''}">${pt.delta === null ? '—' : `${pt.delta > 0 ? '+' : ''}${fmtNum(pt.delta, 2)}`}</td>
         ${d.scope === 'user' ? html`<td>${rankBadge(pt.rank, true)}</td>` : html`<td class="num">${pt.n}</td>${RANK_ORDER.slice().reverse().map((rk) => html`<td class="num">${pt.ranks[rk] || ''}</td>`)}`}
-        ${d.series.slice(1).map((s) => html`<td class="num">${num1(s.points[i].value)}</td>`)}</tr>`)}</tbody></table></div>`
+        ${d.series.slice(1).map((s) => html`<td class="num">${s.points[i].suppressed ? html`<span class="muted" title="${SMALL_GROUP_NOTE}">—</span>` : num1(s.points[i].value)}</td>`)}</tr>`)}</tbody></table></div>`
     : html`<div class="card-body">${empty('Chưa có kết quả đã phê duyệt trong khoảng thời gian này', 'bar-chart')}</div>`}</div>
   ${d.members ? html`<div class="card"><div class="card-head">${icon('users', 'sm')}<h3>Theo từng người (${d.members.length})</h3><div class="actions"><input type="search" data-msearch placeholder="Tìm họ tên…" style="min-width:200px"></div></div>
     ${d.members.length ? html`<div class="table-wrap" style="border:0;max-height:520px"><table class="table"><thead><tr><th>Họ và tên</th>${d.periods.map((pp) => html`<th class="num">${pp.label}</th>`)}<th class="num">Bình quân</th><th>Xu hướng</th></tr></thead>

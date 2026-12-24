@@ -39,7 +39,9 @@ export async function request(method, url, body) {
     if (res.status === 401 && onUnauthorized) {
       onUnauthorized();
     }
-    const msg = res.status === 401
+    // Ở bước đăng nhập, 401 là "sai mật khẩu / sai mã" chứ không phải hết phiên: hiện đúng lời của máy chủ.
+    const signingIn = url.startsWith('/api/auth/login');
+    const msg = res.status === 401 && !signingIn
       ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'
       : ((data && (data.error || data.message)) || `Lỗi máy chủ (${res.status})`);
     throw new ApiError(res.status, msg, data);

@@ -1382,7 +1382,8 @@ impl HrmService {
         .bind(note.map(|n| n.chars().take(2000).collect::<String>())).bind(assigned).bind(actor.id).bind(&t).bind(&t)
         .execute(&self.db).await.map_err(db_err)?;
         let id = res.last_insert_rowid();
-        self.audit(Some(actor.id), "hrm.change.create", "hrm_change_request", Some(id), &format!("Gửi đề xuất cập nhật thông tin ({}): {summary}", vs(&subject, "full_name")), None).await;
+        // Nhật ký hệ thống không ghi tên thân nhân (thông báo tới người duyệt — có đúng quyền hrm.manage — vẫn giữ tóm tắt đầy đủ).
+        self.audit(Some(actor.id), "hrm.change.create", "hrm_change_request", Some(id), &format!("Gửi đề xuất cập nhật thông tin ({}): {}", vs(&subject, "full_name"), h3::audit_summary("dependent", action, &summary)), None).await;
         let reviewers = match assigned { Some(a) => vec![a], None => self.hr_ids().await };
         self.notify(&reviewers, "hrm.change_request", &format!("Đề xuất cập nhật thông tin nhân sự: {}", vs(&subject, "full_name")), &summary.chars().take(300).collect::<String>(), &format!("/hrm/changes/{id}"), Some("hrm_change_request"), Some(id), Some(actor.id)).await;
         Ok(id)
@@ -1430,7 +1431,7 @@ impl HrmService {
         )
         .await?;
         let subject = self.user_row(uid).await?.unwrap_or_default();
-        self.audit(Some(actor.id), if approve { "hrm.change.approve" } else { "hrm.change.reject" }, "hrm_change_request", vi(cr, "id"), &format!("{} đề xuất cập nhật thông tin ({}): {}", if approve { "Duyệt" } else { "Từ chối" }, vs(&subject, "full_name"), vs(cr, "summary")), None).await;
+        self.audit(Some(actor.id), if approve { "hrm.change.approve" } else { "hrm.change.reject" }, "hrm_change_request", vi(cr, "id"), &format!("{} đề xuất cập nhật thông tin ({}): {}", if approve { "Duyệt" } else { "Từ chối" }, vs(&subject, "full_name"), h3::audit_summary(&vs(cr, "kind"), &vs(cr, "action"), &vs(cr, "summary"))), None).await;
         self.notify(
             &[uid, vi(cr, "created_by").unwrap_or(0)],
             "hrm.change_decided",

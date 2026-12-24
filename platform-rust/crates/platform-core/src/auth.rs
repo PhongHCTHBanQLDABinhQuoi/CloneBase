@@ -221,6 +221,17 @@ mod tests {
     }
 
     #[test]
+    fn verify_node_argon2id_vector() {
+        // Băm do Node sinh bằng `crypto.argon2Sync('argon2id', m=19456, t=2, p=1, tag 32 byte)` cho "Test@12345".
+        // Hai chiều cùng thuật toán + cùng cách đọc chuỗi PHC ⇒ Node (`verifyArgon2`, server/core/auth.js) kiểm được
+        // băm do cổng Rust tạo, và ngược lại.
+        const NODE_PHC: &str = "$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$ffhZaAcp76dftyg33eOEpne/EUleNgIM5kuCtm1eAHE";
+        assert!(verify_password("Test@12345", NODE_PHC), "phải kiểm được băm Argon2id của Node");
+        assert!(!verify_password("Test@12346", NODE_PHC));
+        assert!(!needs_rehash(NODE_PHC));
+    }
+
+    #[test]
     fn argon2_does_not_need_rehash() {
         let phc = hash_password("matkhau123").unwrap();
         assert!(!needs_rehash(&phc));

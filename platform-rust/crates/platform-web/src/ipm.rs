@@ -771,9 +771,10 @@ impl IpmService {
                 } else {
                     format!("{kind} hợp đồng số {} (dự án {}) hết hiệu lực ngày {}, còn {left} ngày", vs(&g, "contract_number"), vs(&g, "project_code"), vn_date(&exp))
                 };
-                let mut to = finance.clone();
-                to.push(vi(&g, "officer_id"));
-                self.notify(&to, "ipm.guarantee", &title, Some("Đề nghị đôn đốc nhà thầu gia hạn hoặc thực hiện thủ tục theo hợp đồng."), &format!("/ipm/contracts/{}", vi(&g, "contract_id")), "ipm_contract", vi(&g, "contract_id"), None).await;
+                // Bảo lãnh là dữ liệu chỉ-finance (`/api/ipm/guarantees`, chi tiết hợp đồng): thông báo nêu loại bảo lãnh, số hợp
+                // đồng, ngày hết hiệu lực nên CHỈ gửi người được cấp đúng `ipm.finance`. Cán bộ phụ trách dự án chỉ nhận khi chính
+                // họ có `ipm.finance` (khi đó đã nằm trong `finance`) — khớp `runReminders` của Node.
+                self.notify(&finance, "ipm.guarantee", &title, Some("Đề nghị đôn đốc nhà thầu gia hạn hoặc thực hiện thủ tục theo hợp đồng."), &format!("/ipm/contracts/{}", vi(&g, "contract_id")), "ipm_contract", vi(&g, "contract_id"), None).await;
                 sent_g += 1;
             }
         }
@@ -828,12 +829,32 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 }
 
 // ── thực thể per-object ───────────────────────────────────────────────────────────────────────
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Kind {
     Project,
     Legal,
     Contract,
     Package,
+}
+impl Kind {
+    /// Quyền XEM thực thể (tệp đính kèm, bình luận) — phần luật thuần, chưa xét bản ghi còn tồn tại.
+    /// Hợp đồng/gói thầu (bản scan chứa giá trị thương mại) đòi `can_values`: người chỉ có `ipm.view` KHÔNG xem được.
+    /// PHẢI KHỚP `entities.register('ipm_*')` ở `server/modules/ipm/index.js` (Node phục vụ `/api/files`, `/api/comments`).
+    fn view_perm(self, u: &User) -> bool {
+        match self {
+            Kind::Project | Kind::Legal => IpmService::can_view_exact(u),
+            Kind::Contract | Kind::Package => IpmService::can_values(u),
+        }
+    }
+    fn comment_perm(self, u: &User) -> bool {
+        matches!(self, Kind::Project) && IpmService::can_view_exact(u)
+    }
+    fn attach_perm(self, u: &User) -> bool {
+        match self {
+            Kind::Project | Kind::Legal => IpmService::can_manage(u),
+            Kind::Contract | Kind::Package => IpmService::can_procure(u),
+        }
+    }
 }
 struct Entity {
     svc: IpmService,
@@ -855,21 +876,13 @@ impl EntityAccess for Entity {
     /// Tầng 2 (per-object): quyền được cấp trực tiếp, KHÔNG nhận `*` của admin; hợp đồng/gói thầu (số tiền thương mại)
     /// chỉ cho người được cấp manage/finance.
     async fn can_view(&self, u: &User, id: i64) -> bool {
-        let perm = match self.kind {
-            Kind::Project | Kind::Legal => IpmService::can_view_exact(u),
-            Kind::Contract | Kind::Package => IpmService::can_values(u),
-        };
-        perm && self.exists(id).await
+        self.kind.view_perm(u) && self.exists(id).await
     }
     async fn can_comment(&self, u: &User, id: i64) -> bool {
-        matches!(self.kind, Kind::Project) && IpmService::can_view_exact(u) && self.exists(id).await
+        self.kind.comment_perm(u) && self.exists(id).await
     }
     async fn can_attach(&self, u: &User, id: i64) -> bool {
-        let perm = match self.kind {
-            Kind::Project | Kind::Legal => IpmService::can_manage(u),
-            Kind::Contract | Kind::Package => IpmService::can_procure(u),
-        };
-        perm && self.exists(id).await
+        self.kind.attach_perm(u) && self.exists(id).await
     }
 }
 pub fn entities(svc: IpmService) -> Vec<(&'static str, Arc<dyn EntityAccess>)> {
@@ -952,4 +965,60 @@ pub fn routes_with(svc: IpmService) -> Router<crate::AppState> {
         .route("/api/ipm/settings/options", put(r::options_put))
         .route("/api/ipm/settings/monitor-columns", put(r::monitor_put))
         .layer(Extension(svc))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn user(perms: &[&str]) -> User {
+        User { id: 9, username: "u9".into(), perms: perms.iter().map(|p| p.to_string()).collect(), is_admin: perms.contains(&"*"), department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }
+    }
+    const ALL: [Kind; 4] = [Kind::Project, Kind::Legal, Kind::Contract, Kind::Package];
+
+    /// Người chỉ có `ipm.view`: xem được tệp dự án/hồ sơ pháp lý, KHÔNG xem được tệp hợp đồng/gói thầu (bản scan lộ giá trị).
+    #[test]
+    fn view_only_user_cannot_see_contract_or_package_files() {
+        let u = user(&[PERM_VIEW]);
+        assert!(Kind::Project.view_perm(&u));
+        assert!(Kind::Legal.view_perm(&u));
+        assert!(!Kind::Contract.view_perm(&u));
+        assert!(!Kind::Package.view_perm(&u));
+        for k in ALL {
+            assert!(!k.attach_perm(&u), "{k:?}: ipm.view không được đính kèm");
+        }
+    }
+
+    /// `ipm.manage` hoặc `ipm.finance` cấp trực tiếp mới xem/đính kèm tệp hợp đồng, gói thầu.
+    #[test]
+    fn values_permission_opens_contract_and_package_files() {
+        for p in [PERM_MANAGE, PERM_FINANCE] {
+            let u = user(&[p]);
+            for k in ALL {
+                assert!(k.view_perm(&u), "{k:?} xem với {p}");
+            }
+            assert!(Kind::Contract.attach_perm(&u) && Kind::Package.attach_perm(&u), "đính kèm hợp đồng/gói thầu với {p}");
+        }
+        // Tệp dự án, hồ sơ pháp lý: chỉ `ipm.manage` đính kèm (finance thì không).
+        assert!(Kind::Project.attach_perm(&user(&[PERM_MANAGE])) && Kind::Legal.attach_perm(&user(&[PERM_MANAGE])));
+        assert!(!Kind::Project.attach_perm(&user(&[PERM_FINANCE])) && !Kind::Legal.attach_perm(&user(&[PERM_FINANCE])));
+    }
+
+    /// Quản trị `*` và người không có quyền ipm nào: KHÔNG vượt luật per-object của bất kỳ thực thể ipm nào.
+    #[test]
+    fn admin_star_and_outsider_are_denied_everywhere() {
+        for u in [user(&["*"]), user(&[]), user(&["tasks.view_all"])] {
+            for k in ALL {
+                assert!(!k.view_perm(&u) && !k.comment_perm(&u) && !k.attach_perm(&u), "{k:?} với {:?}", u.perms);
+            }
+        }
+    }
+
+    /// Bình luận chỉ có ở thực thể dự án.
+    #[test]
+    fn only_project_accepts_comments() {
+        let u = user(&[PERM_VIEW, PERM_MANAGE, PERM_FINANCE]);
+        assert!(Kind::Project.comment_perm(&u));
+        assert!(!Kind::Legal.comment_perm(&u) && !Kind::Contract.comment_perm(&u) && !Kind::Package.comment_perm(&u));
+    }
 }

@@ -555,6 +555,8 @@ function buildRoutes(r, ctx) {
   r.get('/violations/form-of', need(PERM.record), (req, res) => {
     const uid = toInt(req.query.user_id);
     if (!uid || !svc.userInfo(uid)) throw badRequest('Chưa chọn người vi phạm');
+    // Mẫu phiếu (nhóm vị trí việc làm) chỉ trả cho chính mình hoặc người mà người gọi được ghi vi phạm — không lộ của phòng khác.
+    if (uid !== req.user.id && !svc.canRecordFor(req.user, uid)) throw forbidden('Bạn không có quyền ghi nhận vi phạm cho người này (trưởng phòng chỉ ghi nhận cho phòng mình; không tự ghi nhận của chính mình)');
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || '')) ? String(req.query.date) : today();
     const fc = svc.formCodeAt(uid, date);
     const f = C.getForm(fc.form, fc.version);
@@ -655,6 +657,14 @@ function buildRoutes(r, ctx) {
         if (!new RegExp(refRe).test(ref)) throw new Error('Mã nguồn không hợp lệ');
         const d = validate(raw, violationSchema);
         if (src === 'attendance' && (Number(ref.split(':')[1]) !== d.user_id || ref.split(':')[2] !== d.date)) throw new Error('Mã nguồn không khớp người/ngày vi phạm');
+        // Lịch họp / công việc: mã nguồn phải thuộc đúng người vi phạm (theo cách /violations/sync sinh mã) — nếu không, bản ghi của người
+        // này chiếm mã của người khác và đề xuất thật của người kia bị ẩn khỏi danh sách đồng bộ.
+        if (src !== 'attendance') {
+          let owner = null;
+          if (src === 'meetings') owner = Number(ref.split(':')[2]);
+          else { try { owner = db.value('SELECT assignee_id FROM tasks WHERE id = ? AND deleted_at IS NULL', Number(ref.split(':')[1])); } catch (e) { owner = null; } }
+          if (!Number.isSafeInteger(owner) || owner !== d.user_id) throw new Error('Mã nguồn không khớp người vi phạm');
+        }
         const ex = db.get('SELECT * FROM kpi_violations WHERE source_ref = ? AND deleted_at IS NULL', ref);
         if (ex) {
           if (!raw.existing_id || Number(raw.existing_id) !== ex.id) throw new Error('Đã có trong sổ vi phạm');
