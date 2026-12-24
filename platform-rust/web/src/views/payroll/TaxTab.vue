@@ -115,6 +115,9 @@
         </div>
       </div>
       <template #footer>
+        <BaseButton v-if="detail && data && data.can_edit" size="sm" variant="secondary" :loading="saving" @click="toggleAuthorize">
+          {{ detail.authorized ? 'Bỏ đánh dấu ủy quyền' : 'Đánh dấu đã ủy quyền' }}
+        </BaseButton>
         <span class="faint">Ô "—" nghĩa là kỳ lương không có cột giữ vai trò tương ứng.</span>
       </template>
     </DetailDrawer>
@@ -134,12 +137,13 @@ import StateBlock from './StateBlock.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
 import { errInfo, fmtMoney, openDownload, yearOptionsFrom } from './payrollUtil';
 
+const props = defineProps({ initialYear: { type: Number, default: null } });
 const pr = usePayroll();
 const perms = pr.perms;
 const store = inject(PAYROLL_STORE);
 
 const curYear = new Date().getFullYear();
-const year = ref(curYear);
+const year = ref(props.initialYear || curYear);
 const search = ref('');
 const data = ref(null);
 const loading = ref(false);
@@ -186,6 +190,19 @@ const detail = ref(null);
 function openDetail(r) {
   detail.value = r;
   drawerOpen.value = true;
+}
+
+const saving = ref(false);
+async function toggleAuthorize() {
+  saving.value = true;
+  try {
+    await pr.put('/tax/settlement/authorize', { year: data.value.year, user_id: detail.value.user_id, authorized: !detail.value.authorized });
+    await load();
+  } catch (e) {
+    pr.toast.push(e?.message || 'Không lưu được', 'danger');
+  } finally {
+    saving.value = false;
+  }
 }
 
 function exportXlsx() {

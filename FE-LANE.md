@@ -60,3 +60,4 @@ Chạy 1 lần trong `platform-rust/web`: `npm ci` (nếu chưa có node_modules
 
 ## TIẾN ĐỘ (tự ghi sau mỗi module)
 - [x] `hrm` (2026-12-24): làm lại đủ danh sách, hồ sơ + thẻ con, gia đình, giấy tờ, đề xuất, quyết định, tạm nghỉ, vị trí việc làm, báo cáo, danh mục/cấu hình/nhập Excel; build xanh, chưa kiểm trên trình duyệt.
+- [x] payroll: đối chiếu với payroll.rs, bổ sung mẫu/tham số, nhập liệu, kỳ tổng hợp, in ấn, thắc mắc, ủy quyền thuế; gỡ dữ liệu mẫu. npm run build xanh (chưa thử với backend thật).
