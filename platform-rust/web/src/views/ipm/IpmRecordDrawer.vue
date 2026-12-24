@@ -38,7 +38,7 @@
               <span class="ipm-kv-v"><button type="button" class="ipm-link" @click="ipm.openProject(rec.project_id)">{{ rec.project_code }}</button> — {{ rec.project_name }}</span>
             </div>
             <div class="ipm-kv"><span class="ipm-kv-k">Lĩnh vực</span><span class="ipm-kv-v">{{ rec.field_name || '—' }}</span></div>
-            <div class="ipm-kv"><span class="ipm-kv-k">Giá gói thầu</span><span class="ipm-kv-v ipm-money"><strong>{{ fmtMoney(rec.price) }}</strong></span></div>
+            <div class="ipm-kv"><span class="ipm-kv-k">Giá gói thầu</span><span class="ipm-kv-v ipm-money"><strong>{{ money(rec.price, rec) }}</strong></span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Nguồn vốn</span><span class="ipm-kv-v">{{ rec.source_name || '—' }}</span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Hình thức lựa chọn</span><span class="ipm-kv-v">{{ rec.method_name || '—' }}</span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Phương thức lựa chọn</span><span class="ipm-kv-v">{{ rec.mode_name || '—' }}</span></div>
@@ -59,11 +59,15 @@
                 <template v-else>—</template>
               </span>
             </div>
-            <div class="ipm-kv"><span class="ipm-kv-k">Giá trúng thầu</span><span class="ipm-kv-v ipm-money"><strong>{{ fmtMoney(rec.award_price) }}</strong></span></div>
+            <div class="ipm-kv"><span class="ipm-kv-k">Giá trúng thầu</span><span class="ipm-kv-v ipm-money"><strong>{{ money(rec.award_price, rec) }}</strong></span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">QĐ phê duyệt kết quả</span><span class="ipm-kv-v">{{ docRef(rec.award_decision_no, rec.award_decision_date) }}</span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Số hợp đồng đã ký</span><span class="ipm-kv-v tabular">{{ rec.contract_count ?? 0 }}</span></div>
           </div>
           <div v-else class="ipm-empty-line">Chưa có kết quả lựa chọn nhà thầu.</div>
+        </div>
+        <!-- Tệp gói thầu: máy chủ chỉ cho người được xem giá trị. -->
+        <div v-if="can.values" class="ipm-sec">
+          <AttachmentsPanel entity="ipm_package" :entity-id="rec.id" :can-upload="!!can.procure" />
         </div>
       </template>
 
@@ -96,7 +100,7 @@
               <span class="ipm-kv-k">Thời gian thực hiện</span>
               <span class="ipm-kv-v tabular">{{ fmtDate(rec.start_date) }} → {{ fmtDate(rec.end_date) }}<span v-if="rec.amended_end" class="faint"> · gia hạn đến {{ fmtDate(rec.amended_end) }}</span></span>
             </div>
-            <div class="ipm-kv"><span class="ipm-kv-k">Giá trị hợp đồng</span><span class="ipm-kv-v ipm-money"><strong>{{ fmtMoney(rec.value) }}</strong></span></div>
+            <div class="ipm-kv"><span class="ipm-kv-k">Giá trị hợp đồng</span><span class="ipm-kv-v ipm-money"><strong>{{ money(rec.value, rec) }}</strong></span></div>
             <div v-if="moneyOrNull(rec.current_value) !== null && rec.current_value !== rec.value" class="ipm-kv">
               <span class="ipm-kv-k">Giá trị sau điều chỉnh</span><span class="ipm-kv-v ipm-money"><strong>{{ fmtMoney(rec.current_value) }}</strong></span>
             </div>
@@ -129,9 +133,15 @@
           </div>
         </div>
 
-        <div v-if="rec.amendments && rec.amendments.length" class="ipm-sec">
-          <div class="ipm-sec-kicker" style="margin-bottom: 10px">Phụ lục hợp đồng</div>
-          <div class="ipm-item-list">
+        <div v-if="(rec.amendments && rec.amendments.length) || can.procure" class="ipm-sec">
+          <div class="ipm-sec-head">
+            <span class="ipm-sec-kicker">Phụ lục hợp đồng</span>
+            <BaseButton v-if="can.procure" variant="secondary" size="sm" @click="ipm.actions.addAmendment(rec)">
+              <AppIcon name="plus" :size="14" />
+              <span>Thêm phụ lục</span>
+            </BaseButton>
+          </div>
+          <div v-if="rec.amendments && rec.amendments.length" class="ipm-item-list">
             <div v-for="a in rec.amendments" :key="a.id" class="ipm-item">
               <div class="ipm-item-top">
                 <span class="ipm-item-title">Phụ lục {{ a.number }}</span>
@@ -139,8 +149,13 @@
               </div>
               <div class="ipm-item-meta">Ký ngày {{ fmtDate(a.sign_date) }}<template v-if="a.new_end_date"> · Thời hạn mới {{ fmtDate(a.new_end_date) }}</template></div>
               <div v-if="a.content" class="ipm-item-meta">{{ a.content }}</div>
+              <div v-if="can.procure" class="ipm-row-actions">
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.editAmendment(a, rec)">Sửa</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteAmendment(a)">Xóa</BaseButton>
+              </div>
             </div>
           </div>
+          <div v-else class="ipm-empty-line">Chưa có phụ lục.</div>
         </div>
 
         <div v-if="rec.guarantees" class="ipm-sec">
@@ -161,8 +176,10 @@
                 </span>
               </div>
               <div class="ipm-item-meta">{{ g.bank }}<template v-if="g.number"> · Số {{ g.number }}</template> · Hiệu lực đến {{ fmtDate(g.expiry_date) }}</div>
-              <div v-if="can.finance && g.status === 'active'" style="margin-top: 8px">
-                <BaseButton variant="secondary" size="sm" @click="ipm.actions.releaseGuarantee(g, rec)">Giải tỏa bảo lãnh</BaseButton>
+              <div v-if="can.finance" class="ipm-row-actions">
+                <BaseButton v-if="g.status === 'active'" variant="secondary" size="sm" @click="ipm.actions.releaseGuarantee(g, rec)">Giải tỏa bảo lãnh</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.editGuarantee(g)">Sửa</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteGuarantee(g)">Xóa</BaseButton>
               </div>
             </div>
           </div>
@@ -188,6 +205,10 @@
                 <template v-if="d.advance_recovered"> · Thu hồi tạm ứng {{ fmtMoney(d.advance_recovered) }}</template>
               </div>
               <div v-if="d.content" class="ipm-item-meta">{{ d.content }}</div>
+              <div v-if="can.finance" class="ipm-row-actions">
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.editDisbursement(d)">Sửa</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteDisbursement(d)">Xóa</BaseButton>
+              </div>
             </div>
           </div>
           <div v-else class="ipm-empty-line">Hợp đồng chưa có lần giải ngân nào.</div>
@@ -202,8 +223,15 @@
                 <span class="ipm-item-side"><StatusChip :tone="tone('rating', v.rating)">{{ v.rating_name }}</StatusChip></span>
               </div>
               <div class="ipm-item-meta">{{ v.reviewer_name || '—' }}<template v-if="v.content"> · {{ v.content }}</template></div>
+              <div v-if="can.procure" class="ipm-row-actions">
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteReview(v)">Xóa</BaseButton>
+              </div>
             </div>
           </div>
+        </div>
+
+        <div v-if="can.values" class="ipm-sec">
+          <AttachmentsPanel entity="ipm_contract" :entity-id="rec.id" :can-upload="!!can.procure" />
         </div>
       </template>
 
@@ -251,15 +279,25 @@
           </div>
         </div>
 
-        <div v-if="rec.reviews && rec.reviews.length" class="ipm-sec">
-          <div class="ipm-sec-kicker" style="margin-bottom: 10px">Đánh giá thực hiện</div>
-          <div class="ipm-item-list">
+        <div v-if="(rec.reviews && rec.reviews.length) || can.procure" class="ipm-sec">
+          <div class="ipm-sec-head">
+            <span class="ipm-sec-kicker">Đánh giá thực hiện</span>
+            <BaseButton v-if="can.procure" variant="secondary" size="sm" @click="ipm.actions.addReview(rec)">
+              <AppIcon name="plus" :size="14" />
+              <span>Đánh giá</span>
+            </BaseButton>
+          </div>
+          <div v-if="!rec.reviews || !rec.reviews.length" class="ipm-empty-line">Chưa có đánh giá.</div>
+          <div v-else class="ipm-item-list">
             <div v-for="v in rec.reviews" :key="v.id" class="ipm-item">
               <div class="ipm-item-top">
                 <span class="ipm-item-title tabular">{{ fmtDate(v.review_date) }}<template v-if="v.contract_number"> · HĐ {{ v.contract_number }}</template></span>
                 <span class="ipm-item-side"><StatusChip :tone="tone('rating', v.rating)">{{ v.rating_name }}</StatusChip></span>
               </div>
-              <div class="ipm-item-meta">{{ v.reviewer_name || '—' }}<template v-if="v.content"> · {{ v.content }}</template></div>
+              <div class="ipm-item-meta">{{ v.reviewer_name || '—' }}<template v-if="v.score !== null && v.score !== undefined"> · {{ v.score }} điểm</template><template v-if="v.content"> · {{ v.content }}</template></div>
+              <div v-if="can.procure" class="ipm-row-actions">
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteReview(v)">Xóa</BaseButton>
+              </div>
             </div>
           </div>
         </div>
@@ -295,7 +333,9 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
-import { clampPct, docRef, errText, fmtDate, fmtMoney, fmtPct, moneyOrNull, tone } from './ipmUtil';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import { ipmApi } from '@/api/ipm';
+import { clampPct, docRef, errText, fmtDate, fmtMoney, fmtPct, money, moneyOrNull, tone } from './ipmUtil';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -306,7 +346,7 @@ defineEmits(['close']);
 
 const ipm = inject('ipmCtx');
 
-const ENDPOINT = { package: 'packages', contract: 'contracts', contractor: 'contractors' };
+const FETCH = { package: ipmApi.package, contract: ipmApi.contract, contractor: ipmApi.contractor };
 const FALLBACK_TITLE = { package: 'Chi tiết gói thầu', contract: 'Chi tiết hợp đồng', contractor: 'Chi tiết nhà thầu' };
 
 const rec = ref(null);
@@ -345,8 +385,8 @@ function guaranteeText(g) {
 
 async function load(soft = false) {
   const id = props.recordId;
-  const ep = ENDPOINT[props.kind];
-  if (!id || !ep) return;
+  const fetcher = FETCH[props.kind];
+  if (!id || !fetcher) return;
   seq += 1;
   const my = seq;
   error.value = '';
@@ -355,7 +395,7 @@ async function load(soft = false) {
     loading.value = true;
   }
   try {
-    const d = await ipm.get(`/api/ipm/${ep}/${id}`);
+    const d = await fetcher(id);
     if (my === seq) rec.value = d;
   } catch (e) {
     if (my === seq) {
