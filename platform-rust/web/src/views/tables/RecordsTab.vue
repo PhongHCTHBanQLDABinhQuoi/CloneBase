@@ -1,0 +1,399 @@
+<template>
+  <div>
+    <div class="bar">
+      <NSelect :value="viewId" :options="viewOptions" clearable placeholder="Chế độ xem" size="small" style="width: 210px" @update:value="selectView" />
+      <NSelect :value="state.mode" :options="MODES" size="small" style="width: 125px" @update:value="setMode" />
+      <NSelect v-if="state.mode === 'kanban'" v-model:value="state.group_col" :options="groupOptions" placeholder="Nhóm theo cột" size="small" style="width: 180px" @update:value="reload" />
+      <NSelect v-if="state.mode === 'calendar'" v-model:value="state.date_col" :options="colsOfType('date')" placeholder="Cột ngày" size="small" style="width: 180px" @update:value="reload" />
+      <NSelect v-if="state.mode === 'gallery'" v-model:value="state.cover_col" :options="colsOfType('file')" clearable placeholder="Cột ảnh bìa" size="small" style="width: 180px" />
+      <NInput :value="state.q" placeholder="Tìm trong bảng..." clearable size="small" style="width: 210px" @update:value="onSearch" />
+      <BaseButton variant="secondary" size="sm" @click="panelOpen = !panelOpen">
+        <AppIcon name="filter" :size="14" /><span>Lọc / Sắp xếp{{ state.filters.length + state.sort.length ? ` (${state.filters.length + state.sort.length})` : '' }}</span>
+      </BaseButton>
+      <NPopover trigger="click" placement="bottom-start">
+        <template #trigger>
+          <BaseButton variant="secondary" size="sm"><AppIcon name="eye" :size="14" /><span>Cột</span></BaseButton>
+        </template>
+        <div class="colpick">
+          <NCheckbox v-for="c in table.columns" :key="c.id" :checked="!state.hidden.includes(c.id)" @update:checked="(v) => toggleCol(c.id, v)">{{ c.name }}</NCheckbox>
+        </div>
+      </NPopover>
+      <BaseButton variant="ghost" size="sm" @click="openViewModal(null)">Lưu chế độ xem</BaseButton>
+      <template v-if="currentView && canEditView">
+        <BaseButton variant="ghost" size="sm" @click="openViewModal(currentView)">Cập nhật</BaseButton>
+        <BaseButton variant="ghost" size="sm" @click="confirm = 'view'">Xóa chế độ xem</BaseButton>
+      </template>
+      <span class="spacer" />
+      <BaseButton v-if="checked.length && table.perm.edit" variant="danger" size="sm" @click="confirm = 'bulk'">Xóa {{ checked.length }} dòng</BaseButton>
+      <NDropdown trigger="click" :options="[{ key: 'xlsx', label: 'Excel (.xlsx)' }, { key: 'csv', label: 'CSV' }]" @select="exportFile">
+        <BaseButton variant="secondary" size="sm" :loading="exporting"><AppIcon name="download" :size="14" /><span>Xuất</span></BaseButton>
+      </NDropdown>
+      <BaseButton v-if="table.perm.edit" variant="secondary" size="sm" @click="importOpen = true"><AppIcon name="upload" :size="14" /><span>Nhập</span></BaseButton>
+      <BaseButton v-if="table.perm.edit" size="sm" @click="openRecord(null)"><AppIcon name="plus" :size="14" /><span>Thêm bản ghi</span></BaseButton>
+    </div>
+
+    <FilterSortPanel v-if="panelOpen" :columns="table.columns" :state="state" @apply="reload" />
+
+    <div v-if="state.mode === 'kanban' && !groupCol" class="note">Kanban cần một cột kiểu “Chọn một”.</div>
+    <div v-else-if="state.mode === 'calendar' && !dateCol" class="note">Lịch cần một cột kiểu “Ngày”.</div>
+    <template v-else>
+      <div v-if="state.mode === 'calendar'" class="cal-head">
+        <BaseButton variant="secondary" size="sm" aria-label="Tháng trước" @click="shiftMonth(-1)"><AppIcon name="chevronLeft" :size="14" /></BaseButton>
+        <b>Tháng {{ month.m }}/{{ month.y }}</b>
+        <BaseButton variant="secondary" size="sm" aria-label="Tháng sau" @click="shiftMonth(1)"><AppIcon name="chevronRight" :size="14" /></BaseButton>
+      </div>
+      <p v-if="!error && state.mode !== 'grid' && state.mode !== 'gallery' && total > rows.length" class="faint">Đang hiện {{ rows.length }} trên {{ total }} bản ghi; hãy lọc bớt để thấy đủ.</p>
+
+      <StateView :state="viewState" icon="table" title="Không có bản ghi" :message="error" @retry="load">
+        <DataTable
+          v-if="state.mode === 'grid'"
+          :columns="gridColumns"
+          :rows="rows"
+          :checkable="table.perm.edit"
+          :checked-keys="checked"
+          :pagination="false"
+          :scroll-x="scrollX"
+          @update:checked-keys="(k) => (checked = k)"
+          @row-click="(r) => openRecord(r.id)"
+        >
+          <template v-for="c in shownCols" :key="c.id" #[`cell-${c.key}`]="{ row }">
+            <CellValue :column="c" :record="row" />
+          </template>
+        </DataTable>
+
+        <div v-else-if="state.mode === 'kanban'" class="kanban">
+          <section v-for="lane in lanes" :key="lane.value ?? ''" class="lane" @dragover.prevent @drop="drop(lane.value)">
+            <header><span>{{ lane.label }}</span><span class="faint">{{ lane.items.length }}</span></header>
+            <article v-for="r in lane.items" :key="r.id" class="card" :draggable="table.perm.edit" tabindex="0" @dragstart="dragged = r" @click="openRecord(r.id)" @keydown.enter="openRecord(r.id)">
+              <b>{{ r.label || `Bản ghi ${r.seq}` }}</b>
+              <div v-for="c in cardCols" :key="c.id" class="card-line"><span class="faint">{{ c.name }}:</span> <CellValue :column="c" :record="r" /></div>
+            </article>
+            <button v-if="table.perm.edit" type="button" class="add" @click="openRecord(null, lane.value === null ? null : { [groupCol.key]: lane.value })">+ Thêm</button>
+          </section>
+        </div>
+
+        <div v-else-if="state.mode === 'calendar'" class="cal">
+          <div v-for="d in WEEK" :key="d" class="cal-wd">{{ d }}</div>
+          <div v-for="(cell, i) in calendarCells" :key="i" class="cal-day" :class="{ off: !cell }">
+            <template v-if="cell">
+              <span class="faint">{{ cell.day }}</span>
+              <button v-for="r in cell.items" :key="r.id" type="button" class="ev" @click="openRecord(r.id)">{{ r.label || `Bản ghi ${r.seq}` }}</button>
+            </template>
+          </div>
+        </div>
+
+        <div v-else class="gallery">
+          <article v-for="r in rows" :key="r.id" class="card" tabindex="0" @click="openRecord(r.id)" @keydown.enter="openRecord(r.id)">
+            <img v-if="cover(r)" :src="`/api/files/${cover(r).id}?inline=1`" :alt="cover(r).original_name" loading="lazy" />
+            <b>{{ r.label || `Bản ghi ${r.seq}` }}</b>
+            <div v-for="c in cardCols" :key="c.id" class="card-line"><span class="faint">{{ c.name }}:</span> <CellValue :column="c" :record="r" /></div>
+          </article>
+        </div>
+      </StateView>
+
+      <div v-if="paged && total" class="pager">
+        <span class="faint">{{ total }} bản ghi</span>
+        <NPagination :page="page" :page-size="state.size" :item-count="total" :page-sizes="[20, 50, 100, 200]" show-size-picker @update:page="goPage" @update:page-size="setSize" />
+      </div>
+    </template>
+
+    <RecordDrawer :open="drawer.open" :table="table" :record-id="drawer.id" :preset="drawer.preset" @close="closeDrawer" @changed="onChanged" />
+    <ImportModal :open="importOpen" :table="table" @close="importOpen = false" @imported="onImported" />
+    <ViewModal :open="viewModal.open" :table-id="table.id" :view="viewModal.view" :config="config()" :can-share="table.perm.manage" @close="viewModal.open = false" @saved="onViewSaved" />
+    <ConfirmModal
+      :open="!!confirm"
+      :title="confirm === 'view' ? 'Xóa chế độ xem' : 'Xóa bản ghi'"
+      :message="confirm === 'view' ? `Xóa chế độ xem “${currentView?.name}”?` : `Chuyển ${checked.length} bản ghi vào thùng rác?`"
+      ok-text="Xóa"
+      danger
+      :loading="acting"
+      @close="confirm = ''"
+      @confirm="doConfirm"
+    />
+  </div>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { NCheckbox, NDropdown, NInput, NPagination, NPopover, NSelect } from 'naive-ui';
+import { tablesApi } from '@/api/tables';
+import { useToastStore } from '@/stores/toast';
+import { useUrlQuery } from '@/composables/useUrlQuery';
+import { pad2 } from '@/utils/format';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import StateView from '@/components/shared/StateView.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import CellValue from './CellValue.vue';
+import FilterSortPanel from './FilterSortPanel.vue';
+import ImportModal from './ImportModal.vue';
+import RecordDrawer from './RecordDrawer.vue';
+import ViewModal from './ViewModal.vue';
+import { NO_VALUE_OPS, SYS_COLS, isEmptyValue, isImage } from './helpers';
+
+const MODES = [{ value: 'grid', label: 'Lưới' }, { value: 'kanban', label: 'Kanban' }, { value: 'calendar', label: 'Lịch' }, { value: 'gallery', label: 'Thư viện' }];
+const WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+const props = defineProps({ table: { type: Object, required: true } });
+const emit = defineEmits(['changed']);
+const toast = useToastStore();
+const { setQuery, getParam } = useUrlQuery();
+
+const defaultState = () => ({
+  mode: 'grid', q: '', match: 'all', filters: [], sort: [], size: 50,
+  hidden: props.table.columns.filter((c) => c.hidden).map((c) => c.id),
+  group_col: null, date_col: null, cover_col: null
+});
+const state = reactive(defaultState());
+const rows = ref([]);
+const total = ref(0);
+const page = ref(1);
+const loading = ref(true);
+const error = ref('');
+const checked = ref([]);
+const panelOpen = ref(false);
+const importOpen = ref(false);
+const exporting = ref(false);
+const acting = ref(false);
+const confirm = ref('');
+const views = ref([]);
+const viewId = ref(null);
+const viewModal = reactive({ open: false, view: null });
+const drawer = reactive({ open: false, id: null, preset: null });
+const now = new Date();
+const month = reactive({ y: now.getFullYear(), m: now.getMonth() + 1 });
+let dragged = null;
+let timer = null;
+let seq = 0;
+
+const colsOfType = (...types) => props.table.columns.filter((c) => types.includes(c.type)).map((c) => ({ value: c.id, label: c.name }));
+const groupOptions = computed(() => colsOfType('select'));
+const groupCol = computed(() => props.table.columns.find((c) => c.id === state.group_col && c.type === 'select'));
+const dateCol = computed(() => props.table.columns.find((c) => c.id === state.date_col && c.type === 'date'));
+const shownCols = computed(() => props.table.columns.filter((c) => !state.hidden.includes(c.id)));
+const cardCols = computed(() => shownCols.value.filter((c) => !c.is_primary && c.id !== state.group_col).slice(0, 4));
+const gridColumns = computed(() => [
+  { key: 'seq', label: 'STT', width: 70, sortable: false },
+  ...shownCols.value.map((c) => ({ key: c.key, label: c.name, width: c.width || (c.type === 'longtext' ? 280 : 180), sortable: false }))
+]);
+const scrollX = computed(() => gridColumns.value.reduce((s, c) => s + c.width, 40));
+const paged = computed(() => state.mode === 'grid' || state.mode === 'gallery');
+const viewState = computed(() => (loading.value ? 'loading' : error.value ? 'error' : !rows.value.length && paged.value ? 'empty' : 'ready'));
+
+const currentView = computed(() => views.value.find((v) => v.id === viewId.value) || null);
+const canEditView = computed(() => !!currentView.value && (currentView.value.mine || (currentView.value.shared && props.table.perm.manage)));
+const viewOptions = computed(() => views.value.map((v) => ({ value: v.id, label: v.shared ? `${v.name} (chung)` : v.name })));
+
+const activeFilters = () => state.filters.filter((f) => NO_VALUE_OPS.includes(f.op) || !isEmptyValue(f.value));
+const queryParams = () => ({
+  q: state.q.trim(),
+  match: state.match === 'any' ? 'any' : '',
+  filters: activeFilters().length ? JSON.stringify(activeFilters()) : '',
+  sort: state.sort.length ? JSON.stringify(state.sort) : ''
+});
+const config = () => JSON.parse(JSON.stringify({ ...state, filters: activeFilters() }));
+
+async function load() {
+  const n = ++seq;
+  loading.value = true;
+  error.value = '';
+  checked.value = [];
+  try {
+    const params = { ...queryParams(), page: paged.value ? page.value : 1, size: paged.value ? state.size : 1000 };
+    if (state.mode === 'calendar' && dateCol.value && (state.match !== 'any' || activeFilters().length === 0)) {
+      const last = new Date(month.y, month.m, 0).getDate();
+      const range = { col: dateCol.value.key, op: 'between', value: `${month.y}-${pad2(month.m)}-01`, value2: `${month.y}-${pad2(month.m)}-${pad2(last)}` };
+      params.filters = JSON.stringify([...activeFilters(), range]);
+      params.match = '';
+    }
+    const res = await tablesApi.records(props.table.id, params);
+    if (n !== seq) return;
+    rows.value = res.records || [];
+    total.value = res.total || 0;
+    // Trang hiện tại đã trống (vừa xóa hết) → lùi về trang cuối còn dữ liệu.
+    if (paged.value && !rows.value.length && total.value && page.value > 1) {
+      page.value = Math.ceil(total.value / state.size);
+      return load();
+    }
+  } catch (e) {
+    if (n !== seq) return;
+    error.value = e.message;
+    rows.value = [];
+    total.value = 0;
+  }
+  loading.value = false;
+}
+function reload() {
+  page.value = 1;
+  load();
+}
+function onSearch(v) {
+  state.q = v || '';
+  clearTimeout(timer);
+  timer = setTimeout(reload, 300);
+}
+function goPage(p) { page.value = p; load(); }
+function setSize(s) { state.size = s; reload(); }
+function toggleCol(id, show) {
+  state.hidden = show ? state.hidden.filter((x) => x !== id) : [...state.hidden, id];
+}
+function setMode(mode) {
+  state.mode = mode;
+  if (mode === 'kanban' && !groupCol.value) state.group_col = groupOptions.value[0]?.value ?? null;
+  if (mode === 'calendar' && !dateCol.value) state.date_col = colsOfType('date')[0]?.value ?? null;
+  if (mode === 'gallery' && !state.cover_col) state.cover_col = colsOfType('file')[0]?.value ?? null;
+  reload();
+}
+function shiftMonth(step) {
+  const d = new Date(month.y, month.m - 1 + step, 1);
+  month.y = d.getFullYear();
+  month.m = d.getMonth() + 1;
+  load();
+}
+
+async function loadViews() {
+  try {
+    views.value = await tablesApi.views(props.table.id);
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+function selectView(id) {
+  viewId.value = id;
+  const cfg = views.value.find((v) => v.id === id)?.config;
+  Object.assign(state, defaultState(), cfg ? JSON.parse(JSON.stringify(cfg)) : {});
+  delete state.audience;
+  // Máy chủ lưu giá trị lọc dạng chuỗi và giữ cả điều kiện của cột đã xóa → chuẩn hóa lại.
+  const all = [...props.table.columns, ...SYS_COLS];
+  const typeOf = (key) => all.find((c) => c.key === key)?.type;
+  state.filters = state.filters.filter((f) => typeOf(f.col)).map((f) => {
+    if (f.op === 'in') return { ...f, value: String(f.value || '').split(',').filter(Boolean) };
+    if (typeOf(f.col) === 'link') return { ...f, value: Number(f.value) || null };
+    return { ...f, value: f.value || null };
+  });
+  state.sort = state.sort.filter((x) => typeOf(x.col));
+  setMode(state.mode);
+}
+function openViewModal(view) {
+  viewModal.view = view;
+  viewModal.open = true;
+}
+async function onViewSaved(id) {
+  viewModal.open = false;
+  await loadViews();
+  viewId.value = id;
+}
+
+const lanes = computed(() => {
+  if (!groupCol.value) return [];
+  const k = groupCol.value.key;
+  const list = (groupCol.value.options?.choices || []).map((c) => ({ value: c.label, label: c.label, items: [] }));
+  const none = { value: null, label: 'Chưa chọn', items: [] };
+  for (const r of rows.value) (list.find((l) => l.value === r.data?.[k]) || none).items.push(r);
+  return [...list, none];
+});
+async function drop(value) {
+  const r = dragged;
+  dragged = null;
+  const k = groupCol.value?.key;
+  if (!r || !props.table.perm.edit || (r.data?.[k] ?? null) === value) return;
+  try {
+    await tablesApi.updateRecord(props.table.id, r.id, { [k]: value });
+    await load();
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+const calendarCells = computed(() => {
+  if (!dateCol.value) return [];
+  const lead = (new Date(month.y, month.m - 1, 1).getDay() + 6) % 7;
+  const days = new Date(month.y, month.m, 0).getDate();
+  const cells = Array(lead).fill(null);
+  for (let day = 1; day <= days; day++) {
+    const iso = `${month.y}-${pad2(month.m)}-${pad2(day)}`;
+    cells.push({ day, items: rows.value.filter((r) => String(r.data?.[dateCol.value.key] || '').startsWith(iso)) });
+  }
+  return cells;
+});
+const cover = (r) => (state.cover_col ? (r.files?.[`c${state.cover_col}`] || []).find(isImage) : null);
+
+function openRecord(id, preset = null) {
+  drawer.id = id;
+  drawer.preset = preset;
+  drawer.open = true;
+}
+function closeDrawer() {
+  drawer.open = false;
+  if (getParam('record')) setQuery({ record: '' });
+}
+function onChanged() {
+  load();
+  emit('changed');
+}
+function onImported() {
+  load();
+  emit('changed');
+}
+
+async function exportFile(format) {
+  exporting.value = true;
+  try {
+    await tablesApi.export(props.table.id, { ...queryParams(), hidden: state.hidden, format });
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    exporting.value = false;
+  }
+}
+async function doConfirm() {
+  acting.value = true;
+  try {
+    if (confirm.value === 'view') {
+      await tablesApi.deleteView(props.table.id, viewId.value);
+      viewId.value = null;
+      await loadViews();
+      toast.push('Đã xóa chế độ xem', 'ok');
+    } else {
+      const res = await tablesApi.bulkDelete(props.table.id, checked.value);
+      toast.push(`Đã chuyển ${res.deleted} bản ghi vào thùng rác`, 'ok');
+      onChanged();
+    }
+    confirm.value = '';
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    acting.value = false;
+  }
+}
+
+onMounted(() => {
+  load();
+  loadViews();
+  const rid = Number(getParam('record'));
+  if (rid > 0) openRecord(rid);
+});
+onBeforeUnmount(() => clearTimeout(timer));
+</script>
+
+<style scoped>
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.spacer { flex: 1; }
+.colpick { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+.note { padding: 24px; text-align: center; color: var(--ink-faint); border: 1px dashed var(--border); border-radius: 10px; }
+.pager { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: 12px; }
+.kanban { display: flex; gap: 12px; overflow-x: auto; align-items: flex-start; padding-bottom: 8px; }
+.lane { width: 260px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+.lane header { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px; }
+.card { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 10px; margin-bottom: 8px; cursor: pointer; overflow: hidden; }
+.card-line { font-size: 12.5px; margin-top: 3px; }
+.card img { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; margin-bottom: 8px; }
+.add { border: none; background: transparent; color: var(--accent); cursor: pointer; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.cal-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(90px, 1fr)); gap: 4px; overflow-x: auto; }
+.cal-wd { font-weight: 700; font-size: 12px; text-align: center; }
+.cal-day { min-height: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 4px; min-width: 0; }
+.cal-day.off { border-color: transparent; }
+.ev { display: block; width: 100%; text-align: left; border: none; border-radius: 4px; background: var(--accent-soft); padding: 2px 5px; margin-top: 3px; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; color: var(--ink); }
+</style>

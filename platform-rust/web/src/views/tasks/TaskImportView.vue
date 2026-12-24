@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Nhập công việc từ Excel" subtitle="Tải tệp mẫu, kiểm tra dữ liệu và nhập hàng loạt">
       <template #actions>
         <RouterLink to="/tasks"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Công việc</span></BaseButton></RouterLink>
@@ -41,7 +41,7 @@
         </template>
       </DataTable>
     </section>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -51,7 +51,6 @@ import { NInput, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
 import { useToastStore } from '@/stores/toast';
 import { fileToBase64 } from '@/utils/format';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';

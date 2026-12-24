@@ -4,3 +4,58 @@
 
 | Phân hệ | METHOD đường dẫn | Đã gửi gì (tóm tắt) | Kết quả (mã lỗi, lời báo) | Cần cho chức năng nào |
 |---|---|---|---|---|
+| hrm | GET /api/hrm/meta (chưa có) | — | Không có tuyến trả cờ quyền cấp phân hệ; FE đang mượn `can_manage` của GET /decisions và `can_review` của GET /changes | Hiện/ẩn thẻ Danh mục, Giấy tờ, nút quản lý vị trí |
+
+## delegation (Ủy quyền)
+
+| METHOD đường dẫn | Hiện trạng | Cần cho chức năng nào |
+|---|---|---|
+| GET /api/delegation?format=csv\|xlsx | Rust chưa tự xuất, chuyển tiếp sang Node | Nút Excel/CSV (tắt Node thì lỗi) |
+| (nền) `delegation.start_notice` và thẻ tổng quan | Vẫn chỉ chạy ở Node | Nhắc người nhận khi ủy quyền đặt trước bắt đầu hiệu lực |
+
+## gpmb
+- `POST /api/gpmb/import/preview` và `/commit`: không đặt `DefaultBodyLimit` → mặc định axum 2 MB (đọc mã, chưa gọi thử); bản Node nhận 5 MB. Giao diện tạm giới hạn tệp .xlsx 1,4 MB.
+
+## citizen
+| METHOD đường dẫn | Tình trạng | Ảnh hưởng ở giao diện |
+|---|---|---|
+| GET /api/citizen/{petitions,receptions,reports}/export · PUT /api/citizen/config · DELETE /api/citizen/files/{fid} · POST /api/citizen/petitions/{id}/workflow | Rust chuyển tiếp sang Node | Xuất sổ/báo cáo, lưu cấu hình, xóa tệp, tạo phiếu quy trình (tắt Node thì lỗi) |
+| GET /api/files/{id} (tệp đơn/lượt tiếp) | Lõi Rust chưa có luật `canViewFile` (TODO trong citizen/mod.rs), đang dựa vào Node | Khi port /api/files phải giữ: tệp bản ghi bí mật chỉ người được xem danh tính mới tải |
+| PUT /api/citizen/receptions/{rid} | Không khôi phục số CCCD che của người đại diện (đơn thư thì có) | Giao diện khóa sửa danh sách người đại diện khi số đang che |
+
+## ipm (Dự án đầu tư) — lane FE2
+
+| Phân hệ | METHOD đường dẫn | Đã gửi gì (tóm tắt) | Kết quả (mã lỗi, lời báo) | Cần cho chức năng nào |
+|---|---|---|---|---|
+| ipm | GET /api/ipm/projects/{id} | — (đọc mã) | `perms` không có cờ xem/bình luận/đính kèm per-object; quản trị chỉ có `*` thấy tab "Trao đổi & tệp" nhưng bị từ chối | Ẩn tab tệp, trao đổi đúng quyền |
+| ipm | PUT /api/ipm/disbursements/{id} | đổi `pay_date`, không gửi `plan_year` (đọc mã) | Giữ `plan_year` cũ thay vì theo năm ngày mới — cần xác nhận có đúng ý | Sửa lần giải ngân |
+| ipm | GET /api/ipm/reports/disbursement | `unit=1000000` (đọc mã) | JSON vẫn trả đồng, `unit` chỉ áp dụng cho xlsx | Xem báo cáo theo triệu đồng |
+
+## assets (lane FE2)
+
+- `GET /api/assets/audits/{aid}`: `perm` chỉ có `work`, `manage`; thiếu cờ `close` (backend cho quản lý HOẶC tổ trưởng chốt). FE đang hiện nút Chốt theo `manage` hoặc (`work` và `leader_id` = tôi). Đề nghị trả `perm.close`.
+- `GET /api/assets/{id}`: chưa có cờ theo từng nghiệp vụ biên bản (cấp phát/điều chuyển/thu hồi/sửa chữa/thanh lý); FE hiện theo `perm.manage` + tình trạng, backend vẫn kiểm lại.
+- Còn chuyển tiếp Node (cần Node chạy): `POST /api/assets/import`, `PUT /api/assets/settings`, mọi `?format=csv|xlsx`, QR `?format=png`.
+- Chưa có tuyến tìm tài sản gọn cho ô chọn: form biên bản nạp tối đa 1000 tài sản từ `GET /api/assets?size=1000`.
+| automation | `POST /api/automation/rules/{id}/test` (execute), `POST /api/automation/runs/{runId}/retry` | hành động `workflow`, webhook `https://` | 400, bản Rust chưa chạy được | Chạy thật, chạy lại |
+| drive | `GET /api/drive/search` | từ khóa | không trả `favorite` | Bỏ yêu thích từ kết quả tìm |
+| drive | `GET /api/drive/folders/{id}` | — | không trả `favorite`, `updated_by_name` | Chi tiết thư mục |
+| drive, chat | `POST /api/files`, `GET /api/files/{id}`, `GET /api/chat/presence` | — | chưa port, phụ thuộc Node qua proxy | Tải tệp, trạng thái trực tuyến |
+| chat | `GET /api/chat/assistant` | — | không trả `roles` | Cấu hình trợ lý |
+| chat | `GET /api/chat/conversations/{id}` | — | không có cờ quyền webhook | Ẩn/hiện webhook |
+| chat | `GET /api/auth/me` | — | không trả phòng đang quản lý, phân hệ được dùng | Kênh theo phòng, nút lập đề xuất |
+| meetings | `POST /api/meetings/{id}/guests/send` | — | chỉ có ở Node | Gửi giấy mời |
+| meetings | `GET /api/meetings/meta`, `GET /api/meetings/{id}` | — | `mail_configured` luôn `false`; `templates` luôn `[]` | Gửi thư, chọn mẫu |
+| meetings | `GET /api/meetings/{id}` | — | `agenda` (chuỗi) bị mảng mục chương trình ghi đè | Nội dung dự kiến |
+| workflow | `GET /api/workflow/jobs`, `GET /api/workflow/jobs/{id}` | — | thiếu cờ thao tác hàng loạt, mở khóa tệp | Ẩn/hiện nút |
+| workflow | `POST /api/workflow/templates/{id}/print-templates` | — | còn proxy sang Node | Thêm mẫu in |
+| onboarding | GET/POST /api/onboarding/items/{iid}/form | - | Rust luôn trả 400 (chờ hrm) | Biểu mẫu cá nhân; chưa nên bật PORTED_MODULES |
+| onboarding | PUT /api/onboarding/template-items/{iid}, PUT /items/{iid} | chuỗi rỗng | Giữ giá trị cũ | Xóa mô tả, liên kết, ghi chú |
+| onboarding | GET /api/onboarding/meta | - | profile_fields rỗng | Nhãn trường hồ sơ |
+| goals | GET /api/goals | - | can_edit không tính cây khóa; can_checkin không tính mục tiêu hủy; thiếu cờ tạo/nhập theo kỳ | Ẩn/hiện nút |
+| training | POST /api/training/attempts/{aid}/grade | - | Không ghi graded_by | Tên người chấm |
+| training | POST /api/training/attempts/{aid}/submit | thiếu answers | Ghi đè đáp án đã lưu thành rỗng | Nộp bài |
+| esign | POST /api/esign | vai trò number | Luôn từ chối | Tạo hồ sơ có bước cấp số |
+| esign | POST /api/esign/verify, verify_url | - | Thông báo cũ "chưa đóng dấu"; verify_url trỏ giao diện cũ /#/ | Xác minh |
+| admin | POST /api/admin/users | users.manage, không roles.manage | 403 (Node chỉ kiểm khi gửi roles) | hr tạo tài khoản |
+| kpi | GET /api/kpi/violations, /annual/{id}, /quarter | - | Thiếu cờ xuất Phụ lục II, actions.recompute, cờ kiến nghị/trả lời theo dòng | Ẩn/hiện nút |

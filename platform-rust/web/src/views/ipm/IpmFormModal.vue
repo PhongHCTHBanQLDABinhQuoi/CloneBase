@@ -64,7 +64,7 @@
               placeholder=""
               style="width: 100%"
             >
-              <template v-if="f.type === 'percent'" #suffix>%</template>
+              <template v-if="f.type === 'percent' && !f.noSuffix" #suffix>%</template>
             </NInputNumber>
             <NSelect
               v-else-if="f.type === 'select' || f.type === 'multi'"

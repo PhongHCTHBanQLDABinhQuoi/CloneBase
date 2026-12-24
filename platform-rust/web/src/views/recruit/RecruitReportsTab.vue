@@ -2,7 +2,6 @@
   <div>
     <FilterBar :searchable="false">
       <NSelect v-model:value="year" :options="yearOptions" aria-label="Lọc báo cáo theo năm" class="rc-filter-sel" />
-      <template v-if="!rc.auth.previewMode">
         <a class="rc-export" :href="exportUrl('csv')" target="_blank" rel="noopener">
           <AppIcon name="table" :size="15" />
           <span>Xuất CSV</span>
@@ -11,7 +10,6 @@
           <AppIcon name="table" :size="15" />
           <span>Xuất Excel</span>
         </a>
-      </template>
     </FilterBar>
 
     <EmptyState

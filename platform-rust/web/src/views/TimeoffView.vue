@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Nghỉ phép – Công tác" subtitle="Đăng ký nghỉ phép, công tác, theo dõi quỹ phép và lịch vắng mặt">
       <template #actions>
         <BaseButton v-if="isManage" variant="secondary" @click="openProxy">Tạo hộ đơn</BaseButton>
@@ -95,7 +95,7 @@
       @changed="reloadAll"
       @edit="onEditFromDrawer"
     />
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -108,7 +108,6 @@ import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { fmtDate } from '@/utils/format';
 import { statusMeta, TIMEOFF_STATUS } from '@/utils/status';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';

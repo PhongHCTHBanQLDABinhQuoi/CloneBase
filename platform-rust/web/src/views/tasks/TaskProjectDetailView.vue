@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <div style="margin-bottom: 10px">
       <RouterLink to="/tasks/projects" class="pd-a"><AppIcon name="arrowLeft" :size="14" /><span>Danh sách dự án</span></RouterLink>
     </div>
@@ -106,7 +106,7 @@
       <template #footer><BaseButton variant="ghost" @click="msModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="addMilestone">Thêm</BaseButton></template>
     </BaseModal>
     <ConfirmModal :open="delOpen" title="Xóa dự án" message="Bạn có chắc muốn xóa dự án này?" ok-text="Xóa" danger @close="delOpen = false" @confirm="deleteProject" />
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -117,7 +117,6 @@ import { tasksApi } from '@/api/tasks';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate } from '@/utils/format';
 import { statusMeta, TASK_STATUS } from '@/utils/status';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

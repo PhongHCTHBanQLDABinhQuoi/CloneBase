@@ -64,7 +64,7 @@ function linkTarget(path) {
 }
 
 const groups = computed(() => {
-  const canAdmin = auth.user?.is_admin || auth.hasPerm('*') || auth.hasPerm('admin.view') || auth.hasPerm('admin.manage');
+  const canAdmin = auth.user?.is_admin || auth.hasPerm('*') || (auth.user?.perms || []).some((p) => typeof p === 'string' && p.startsWith('admin.'));
   return [
     {
       title: 'Cốt lõi',

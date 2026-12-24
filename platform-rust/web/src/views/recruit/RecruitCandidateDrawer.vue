@@ -154,6 +154,7 @@
           <AppIcon name="refresh" :size="15" />
           <span>Khôi phục hồ sơ</span>
         </BaseButton>
+        <BaseButton v-if="canTransfer" variant="ok" size="sm" @click="transferOpen = true">Chuyển thành nhân sự</BaseButton>
         <BaseButton v-if="canEdit" variant="secondary" size="sm" @click="edit">Sửa hồ sơ</BaseButton>
         <BaseButton v-if="canStage && x.status === 'active'" variant="danger" size="sm" @click="openReject">
           <AppIcon name="x" :size="15" />
@@ -167,11 +168,13 @@
             </BaseButton>
           </span>
         </NDropdown>
-        <span v-if="!canEdit && !canStage && !moreOptions.length" class="faint">Đợt đã khóa, hồ sơ chỉ xem</span>
+        <span v-if="!canEdit && !canStage && !canTransfer && !moreOptions.length" class="faint">Đợt đã khóa, hồ sơ chỉ xem</span>
       </template>
       <span v-else-if="x" class="faint">Chỉ xem theo phạm vi quyền của thành viên hội đồng</span>
     </template>
   </DetailDrawer>
+
+  <RecruitTransferModal :open="transferOpen" :candidate-id="x?.id ?? null" @close="transferOpen = false" @done="load(true)" />
 
   <!-- Loại hồ sơ -->
   <BaseModal :open="rejectOpen" :title="`Loại hồ sơ: ${x?.full_name || ''}`" width="480px" @close="rejectOpen = false">
@@ -241,6 +244,7 @@ import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import { LOCKED, SCORING_OPEN, candidateState, errText, fmtDate, fmtDateTime, fmtNum, roundResultState, shortRound, stageOpen } from './recruitShared';
 import { useRecruit } from './useRecruit';
+import RecruitTransferModal from './RecruitTransferModal.vue';
 
 const rc = useRecruit();
 
@@ -262,6 +266,8 @@ const state = computed(() => candidateState(x.value));
 const currentRound = computed(() => (x.value?.rounds || []).find((r) => r.seq === x.value.round_seq) || null);
 const canStage = computed(() => !!acc.value.manageCandidates && stageOpen(campStatus.value));
 const canEdit = computed(() => !!acc.value.manageCandidates && !LOCKED.includes(campStatus.value) && !x.value?.anonymized_at);
+const transferOpen = ref(false);
+const canTransfer = computed(() => !!acc.value.manageCandidates && ['announced', 'closed'].includes(campStatus.value) && x.value?.result === 'passed' && !x.value?.hired_user_id);
 const myId = computed(() => rc.auth.user?.id);
 
 const reasonOptions = computed(() => (rc.meta?.reasons || []).map((r) => ({ value: r.id, label: r.name })));

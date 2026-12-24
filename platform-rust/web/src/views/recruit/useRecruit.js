@@ -4,7 +4,7 @@ import { computed, inject, reactive, ref } from 'vue';
 import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
-import { CAMPAIGN_STATUS, COUNCIL_ROLES, METHODS, RESULTS, SCORING, errText, sampleGet } from './recruitShared';
+import { CAMPAIGN_STATUS, COUNCIL_ROLES, METHODS, RESULTS, SCORING, errText } from './recruitShared';
 
 export const RECRUIT_KEY = Symbol('recruit');
 
@@ -43,6 +43,7 @@ export function createRecruit() {
     councilForm: false,
     candidateForm: { open: false, candidate: null },
     scheduleForm: false,
+    scheduleEdit: null,
     sheet: { open: false, candidateId: null, roundId: null }
   });
   const confirmState = reactive({ open: false, title: '', message: '', label: 'Xác nhận', variant: 'accent', reason: null, reasonText: '', resolve: null });
@@ -56,24 +57,13 @@ export function createRecruit() {
     results: meta.value?.results || RESULTS
   }));
 
-  async function get(url) {
-    if (auth.previewMode) {
-      const v = sampleGet(url);
-      if (v === null) throw Object.assign(new Error('Chế độ xem mẫu không có dữ liệu cho mục này'), { status: 404 });
-      return v;
-    }
-    return api.get(url);
-  }
+  const get = (url) => api.get(url);
 
   /**
-   * Thao tác ghi. Trả `{ ok, data }`, `{ error, message }` hoặc `{ preview: true }` (chế độ xem mẫu, không gọi máy chủ).
+   * Thao tác ghi. Trả `{ ok, data }` hoặc `{ error, message }`.
    * `ok` là chuỗi hoặc hàm (data) => chuỗi cho toast thành công.
    */
   async function mutate({ method = 'post', url, body, ok, fail }) {
-    if (auth.previewMode) {
-      toast.push('Chế độ xem mẫu: thao tác không gửi lên máy chủ.');
-      return { preview: true };
-    }
     try {
       const data = method === 'del' ? await api.del(url) : await api[method](url, body ?? {});
       const msg = typeof ok === 'function' ? ok(data) : ok;

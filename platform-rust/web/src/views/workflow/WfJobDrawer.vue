@@ -1,0 +1,314 @@
+<template>
+  <DetailDrawer :open="!!jobId" :width="760" :title="job?.title || 'Chi tiết phiếu'" @close="$emit('close')">
+    <template #header>
+      <div>
+        <h3 class="wd-h">{{ job?.title || 'Chi tiết phiếu' }}</h3>
+        <div v-if="job" class="wd-chips">
+          <span class="mono">{{ job.code }}</span>
+          <span v-if="job.counter_no" class="mono">Số {{ job.counter_no }}</span>
+          <StatusChip :tone="jobStatus(job.status).tone">{{ jobStatus(job.status).label }}</StatusChip>
+          <StatusChip v-if="job.urgent" tone="danger">Khẩn</StatusChip>
+          <StatusChip v-if="job.overdue" tone="review">Quá hạn</StatusChip>
+          <StatusChip v-if="job.archived_at" tone="todo">Đã lưu trữ</StatusChip>
+        </div>
+      </div>
+    </template>
+
+    <StateView :state="state" :message="error" @retry="load">
+      <template v-if="job">
+        <div v-if="job.perm?.on_behalf_name" class="wd-note">Bạn đang xử lý thay {{ job.perm.on_behalf_name }} (theo ủy quyền).</div>
+        <StepBar v-if="job.steps?.length" :steps="stepBar" />
+
+        <dl class="wd-kv">
+          <dt>Quy trình</dt><dd>{{ job.template?.name }}<span v-if="job.template?.department_name" class="faint"> · {{ job.template.department_name }}</span></dd>
+          <dt>Bước hiện tại</dt><dd>{{ job.current_step ? `${job.current_step.step_no}. ${job.current_step.name}` : '—' }}</dd>
+          <dt>Người xử lý</dt><dd>{{ job.assignee_name || '—' }}</dd>
+          <dt>Người tạo</dt><dd>{{ job.creator_name }} · {{ fmtDateTime(job.created_at) }}</dd>
+          <template v-if="job.step_due_at"><dt>Hạn bước</dt><dd>{{ fmtDateTime(job.step_due_at) }}</dd></template>
+          <template v-if="job.description"><dt>Mô tả</dt><dd class="pre">{{ job.description }}</dd></template>
+          <template v-if="job.fail_reason"><dt>Lý do thất bại</dt><dd>{{ job.fail_reason }}<span v-if="job.fail_note"> — {{ job.fail_note }}</span> ({{ job.failed_by_name }})</dd></template>
+          <template v-if="job.cancel_reason"><dt>Lý do hủy</dt><dd>{{ job.cancel_reason }}</dd></template>
+          <template v-if="job.archived_at"><dt>Lưu trữ</dt><dd>{{ job.archived_by_name || 'Tự động' }} · {{ fmtDateTime(job.archived_at) }}</dd></template>
+        </dl>
+
+        <section v-if="dataFields.length || job.hidden_fields?.length">
+          <h4>Biểu mẫu</h4>
+          <dl class="wd-kv">
+            <template v-for="f in dataFields" :key="f.key">
+              <dt v-if="f.type === 'title'" class="wd-group">{{ f.label }}</dt>
+              <template v-else>
+                <dt>{{ f.label }}</dt>
+                <dd><WfValue :field="f" :value="job.data?.[f.key]" :files-meta="job.files_meta || {}" /></dd>
+              </template>
+            </template>
+          </dl>
+          <div v-if="job.hidden_fields?.length" class="faint">Có {{ job.hidden_fields.length }} trường bảo mật bạn không được xem.</div>
+        </section>
+
+        <section>
+          <div class="wd-head"><h4>Nhãn &amp; người theo dõi</h4>
+            <span>
+              <BaseButton v-if="job.perm?.tags" size="sm" variant="ghost" @click="extra = 'tags'">Sửa nhãn</BaseButton>
+              <BaseButton v-if="job.perm?.followers" size="sm" variant="ghost" @click="extra = 'followers'">Người theo dõi</BaseButton>
+            </span>
+          </div>
+          <div class="wd-chips"><StatusChip v-for="t in job.tags || []" :key="t" tone="info">{{ t }}</StatusChip><span v-if="!job.tags?.length" class="faint">Chưa gắn nhãn</span></div>
+          <div class="faint">{{ (job.followers || []).map((id) => dir.userName(id)).join(', ') || 'Chưa có người theo dõi' }}</div>
+        </section>
+
+        <section v-if="job.checklist?.length || job.perm?.checklist">
+          <h4>Việc cần làm ở bước này</h4>
+          <div v-for="c in job.checklist" :key="c.id">
+            <NCheckbox :checked="!!c.done" :disabled="!job.perm?.checklist || busy" @update:checked="(v) => toggle(c, v)"><span :class="{ 'wd-done': c.done }">{{ c.content }}</span></NCheckbox>
+          </div>
+          <div v-if="job.perm?.checklist" class="wd-row">
+            <NInput v-model:value="newItem" :maxlength="300" placeholder="Thêm việc cần làm..." @keyup.enter="addItem" />
+            <BaseButton size="sm" variant="secondary" :loading="busy" @click="addItem">Thêm</BaseButton>
+          </div>
+        </section>
+
+        <AttachmentsPanel ref="attach" entity="workflow_job" :entity-id="job.id" :can-upload="!!job.perm?.attach" :locked-ids="lockedIds" @loaded="files = $event">
+          <template #file-actions="{ file, locked }">
+            <button v-if="job.perm?.lock_files" type="button" class="wd-lock" :title="locked ? 'Mở khóa tệp' : 'Khóa tệp'" :aria-label="locked ? 'Mở khóa tệp' : 'Khóa tệp'" @click="lock(file, !locked)">
+              <AppIcon :name="locked ? 'unlock' : 'lock'" :size="14" />
+            </button>
+          </template>
+        </AttachmentsPanel>
+
+        <section v-if="job.esign_docs?.length || job.perm?.esign">
+          <div class="wd-head"><h4>Trình ký điện tử</h4><BaseButton v-if="job.perm?.esign" size="sm" variant="ghost" @click="extra = 'esign'">Trình ký tệp</BaseButton></div>
+          <div v-for="d in job.esign_docs" :key="d.id" class="wd-item">
+            <div>
+              <RouterLink to="/esign">{{ d.code }} · {{ d.title }}</RouterLink>
+              <div class="faint">{{ (d.signers || []).map((s) => `${s.name} (${s.status_label})`).join(', ') }}</div>
+            </div>
+            <span class="wd-row-end">
+              <StatusChip tone="info">{{ d.status_label }}</StatusChip>
+              <BaseButton v-if="d.my_turn && meta.hasEsign" size="sm" @click="signDoc = d; extra = 'sign'">Ký</BaseButton>
+            </span>
+          </div>
+        </section>
+
+        <section v-if="job.request_links?.length || job.perm?.link_request">
+          <div class="wd-head"><h4>Đề xuất liên kết</h4><BaseButton v-if="job.perm?.link_request" size="sm" variant="ghost" @click="extra = 'link'">Liên kết</BaseButton></div>
+          <div v-for="l in job.request_links" :key="l.link_id" class="wd-item">
+            <div>
+              <span v-if="l.request.hidden" class="faint">{{ l.request.title }}</span>
+              <RouterLink v-else :to="`/requests/${l.request.id}`">{{ l.request.counter_label || l.request.code }} · {{ l.request.title }}</RouterLink>
+              <div v-if="l.note" class="faint">{{ l.note }}</div>
+            </div>
+            <BaseButton v-if="job.perm?.link_request" size="sm" variant="ghost" :loading="busy" @click="unlink(l.link_id)">Gỡ</BaseButton>
+          </div>
+          <div v-if="!job.request_links?.length" class="faint">Chưa có đề xuất liên kết.</div>
+        </section>
+
+        <section v-if="job.links?.length">
+          <h4>Phiếu chuyển tiếp</h4>
+          <div v-for="l in job.links" :key="l.id" class="wd-item">
+            <div>
+              <span class="faint">{{ l.direction === 'to' ? 'Chuyển tiếp sang' : 'Chuyển tiếp từ' }}: </span>
+              <span v-if="l.job.hidden">{{ l.job.code }} ({{ l.job.template_name }}, không có quyền xem)</span>
+              <button v-else type="button" class="wd-link" @click="$emit('open', l.job.id)">{{ l.job.code }} · {{ l.job.title }}</button>
+              <div class="faint">{{ l.created_by_name }} · {{ fmtDateTime(l.created_at) }}<span v-if="l.note"> · {{ l.note }}</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="job.print_templates?.length">
+          <h4>In phiếu (Word)</h4>
+          <div class="wd-chips">
+            <BaseButton v-for="p in job.print_templates" :key="p.id" size="sm" variant="secondary" @click="print(p)"><AppIcon name="printer" :size="13" /><span>{{ p.name }}</span></BaseButton>
+            <NCheckbox v-model:checked="withComments">Kèm thảo luận</NCheckbox>
+          </div>
+        </section>
+
+        <section v-if="job.visits?.length">
+          <h4>Lượt xử lý</h4>
+          <div v-for="v in job.visits" :key="v.id" class="wd-item">
+            <div>
+              <b>{{ v.step_no }}. {{ v.step_name }}</b> · {{ v.assignee_name }}
+              <div class="faint">{{ fmtDateTime(v.started_at) }} → {{ v.ended_at ? fmtDateTime(v.ended_at) : 'đang xử lý' }} · {{ v.hours }} giờ<span v-if="v.due_at"> · hạn {{ fmtDateTime(v.due_at) }}</span><span v-if="v.ended_by_name"> · thực hiện: {{ v.ended_by_name }}</span></div>
+              <div v-if="v.note" class="faint">{{ v.note }}</div>
+            </div>
+            <StatusChip v-if="v.result" tone="todo">{{ meta.visitResults?.[v.result] || v.result }}</StatusChip>
+          </div>
+        </section>
+
+        <CommentsPanel :entity="'workflow_job'" :entity-id="job.id" />
+
+        <section>
+          <h4>Lịch sử</h4>
+          <ApprovalTimeline :items="job.history || []" />
+        </section>
+      </template>
+    </StateView>
+
+    <template v-if="job" #footer>
+      <BaseButton v-if="job.perm?.handle && job.next_step" variant="ok" size="sm" @click="action = 'forward'">Chuyển bước</BaseButton>
+      <BaseButton v-if="job.perm?.handle && job.can_complete" size="sm" @click="action = 'complete'">Hoàn thành</BaseButton>
+      <BaseButton v-if="job.perm?.handle && job.prev_steps?.length" variant="secondary" size="sm" @click="action = 'back'">Trả về</BaseButton>
+      <BaseButton v-if="job.perm?.handle" variant="secondary" size="sm" @click="action = 'reassign'">Giao lại</BaseButton>
+      <BaseButton v-if="job.perm?.edit || job.perm?.edit_step || job.perm?.edit_prev" variant="secondary" size="sm" @click="$emit('edit', job)">Sửa</BaseButton>
+      <BaseButton v-if="job.perm?.transfer" variant="secondary" size="sm" @click="action = 'transfer'">Chuyển tiếp</BaseButton>
+      <BaseButton v-if="job.perm?.task" variant="secondary" size="sm" @click="extra = 'task'">Giao việc</BaseButton>
+      <BaseButton v-if="job.perm?.archive" variant="secondary" size="sm" :loading="busy" @click="archive(true)">Lưu trữ</BaseButton>
+      <BaseButton v-if="job.perm?.unarchive" variant="secondary" size="sm" :loading="busy" @click="archive(false)">Bỏ lưu trữ</BaseButton>
+      <BaseButton v-if="job.perm?.reopen" size="sm" @click="action = 'reopen'">Mở lại</BaseButton>
+      <BaseButton v-if="job.perm?.fail" variant="warn" size="sm" @click="action = 'fail'">Thất bại</BaseButton>
+      <BaseButton v-if="job.perm?.cancel" variant="danger" size="sm" @click="action = 'cancel'">Hủy phiếu</BaseButton>
+    </template>
+  </DetailDrawer>
+
+  <WfActionModal :action="action" :job="job" @close="action = ''" @done="onActed" />
+  <WfJobExtraModals :kind="extra" :job="job" :files="files" :doc="signDoc" @close="extra = ''" @done="onExtra" />
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { RouterLink } from 'vue-router';
+import { NCheckbox, NInput } from 'naive-ui';
+import { workflowApi } from '@/api/workflow';
+import { useDirectoryStore } from '@/stores/directory';
+import { useToastStore } from '@/stores/toast';
+import { fmtDateTime } from '@/utils/format';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import DetailDrawer from '@/components/ui/DetailDrawer.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
+import StateView from '@/components/shared/StateView.vue';
+import StepBar from '@/components/shared/StepBar.vue';
+import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+import WfValue from './WfValue.vue';
+import WfActionModal from './WfActionModal.vue';
+import WfJobExtraModals from './WfJobExtraModals.vue';
+import { jobStatus } from './wfUtils';
+
+const props = defineProps({
+  jobId: { type: Number, default: null },
+  meta: { type: Object, default: () => ({}) },
+  version: { type: Number, default: 0 }
+});
+const emit = defineEmits(['close', 'changed', 'open', 'edit']);
+const dir = useDirectoryStore();
+const toast = useToastStore();
+
+const job = ref(null);
+const loading = ref(false);
+const error = ref('');
+const errorState = ref('error');
+const busy = ref(false);
+const action = ref('');
+const extra = ref('');
+const signDoc = ref(null);
+const files = ref([]);
+const attach = ref(null);
+const newItem = ref('');
+const withComments = ref(false);
+let seq = 0;
+
+const state = computed(() => (loading.value && !job.value ? 'loading' : error.value ? errorState.value : 'ready'));
+const lockedIds = computed(() => (job.value?.locked_files || []).map((l) => l.file_id));
+const dataFields = computed(() => {
+  const hidden = new Set(job.value?.hidden_fields || []);
+  return (job.value?.fields || []).filter((f) => !hidden.has(f.key));
+});
+const stepBar = computed(() => {
+  const j = job.value;
+  const curNo = j.current_step?.step_no || 0;
+  return j.steps.map((s) => ({
+    key: s.id,
+    label: s.name,
+    state: j.status === 'done' || s.step_no < curNo ? 'done' : s.id === j.current_step_id ? (j.status === 'active' ? 'active' : 'danger') : 'todo'
+  }));
+});
+
+async function load() {
+  if (!props.jobId) return;
+  const mine = ++seq;
+  loading.value = true;
+  error.value = '';
+  try {
+    const res = await workflowApi.job(props.jobId);
+    if (mine === seq) job.value = res;
+  } catch (e) {
+    if (mine !== seq) return;
+    job.value = null;
+    errorState.value = e.status === 403 ? 'forbidden' : e.status === 404 ? 'not-found' : 'error';
+    error.value = e.message;
+  } finally {
+    if (mine === seq) loading.value = false;
+  }
+}
+
+watch(() => props.jobId, () => {
+  job.value = null;
+  files.value = [];
+  newItem.value = '';
+  action.value = '';
+  extra.value = '';
+  load();
+}, { immediate: true });
+watch(() => props.version, load);
+
+async function refresh() {
+  await load();
+  attach.value?.reload();
+  emit('changed');
+}
+function onActed(res) {
+  const a = action.value;
+  action.value = '';
+  if (a === 'transfer' && res?.id) {
+    emit('changed');
+    emit('open', res.id);
+  } else refresh();
+}
+function onExtra() { extra.value = ''; refresh(); }
+
+async function run(fn) {
+  busy.value = true;
+  try {
+    await fn();
+    await refresh();
+  } catch (e) {
+    toast.push(e.message, 'danger', 5000);
+  } finally {
+    busy.value = false;
+  }
+}
+const toggle = (c, done) => run(() => workflowApi.setChecklist(job.value.id, c.id, done));
+function addItem() {
+  const text = newItem.value.trim();
+  if (!text || busy.value) return;
+  run(async () => { await workflowApi.addChecklist(job.value.id, text); newItem.value = ''; });
+}
+const archive = (want) => run(() => workflowApi.act(job.value.id, 'archive', { archived: want }));
+const unlink = (lid) => run(() => workflowApi.unlinkRequest(job.value.id, lid));
+const lock = (file, locked) => run(() => workflowApi.lockFile(job.value.id, file.id, locked));
+async function print(p) {
+  try { await workflowApi.printJob(job.value.id, p.id, withComments.value || !!p.include_comments); } catch (e) { toast.push(e.message, 'danger'); }
+}
+</script>
+
+<style scoped>
+.wd-h { font-size: 16.5px; font-weight: 700; margin: 0; }
+.wd-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.wd-note { padding: 8px 12px; border-radius: var(--r-sm); background: var(--surface-2); margin-bottom: 10px; }
+.wd-kv { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 6px 14px; font-size: 13.5px; margin: 14px 0; }
+.wd-kv dt { color: var(--ink-faint); }
+.wd-kv dd { margin: 0; word-break: break-word; min-width: 0; }
+.wd-group { grid-column: 1 / -1; font-weight: 700; }
+.pre { white-space: pre-wrap; }
+section { margin: 18px 0; }
+h4 { margin: 0 0 8px; font-size: 13px; }
+.wd-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wd-item { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.wd-row, .wd-row-end { display: flex; gap: 8px; align-items: center; }
+.wd-row { margin-top: 8px; }
+.wd-done { text-decoration: line-through; color: var(--ink-faint); }
+.wd-link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; }
+.wd-lock { border: 0; background: none; cursor: pointer; color: var(--ink-faint); }
+@media (max-width: 560px) { .wd-kv { grid-template-columns: 1fr; } }
+</style>

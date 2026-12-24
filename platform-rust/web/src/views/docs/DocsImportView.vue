@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Nhập văn bản từ Excel" subtitle="Nhập hàng loạt văn bản đến hoặc văn bản đi đã phát hành">
       <template #actions>
         <RouterLink to="/docs"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Văn thư</span></BaseButton></RouterLink>
@@ -23,7 +23,7 @@
       </div>
       <DataTable :columns="cols" :rows="preview.rows || []" :clickable="false" />
     </section>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -33,7 +33,6 @@ import { NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';

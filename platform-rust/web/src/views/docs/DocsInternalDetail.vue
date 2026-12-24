@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <div style="margin-bottom: 10px">
       <RouterLink to="/docs?tab=internal" class="din-a"><AppIcon name="arrowLeft" :size="14" /><span>Văn bản nội bộ</span></RouterLink>
     </div>
@@ -45,7 +45,7 @@
       </div>
       <DataTable :columns="readCols" :rows="reads?.items || []" :clickable="false" :pagination="false" />
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -55,7 +55,6 @@ import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import { todayIso } from '@/utils/format';
 import { DOC_INT_STATUS, statusMeta } from '@/utils/status';
-import AppShell from '@/components/layout/AppShell.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

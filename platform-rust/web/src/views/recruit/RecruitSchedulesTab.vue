@@ -1,7 +1,7 @@
 <template>
   <div>
     <RecruitCampaignPicker>
-      <BaseButton v-if="canCreate" size="sm" @click="rc.ui.scheduleForm = true">
+      <BaseButton v-if="canCreate" size="sm" @click="newSchedule">
         <AppIcon name="plus" :size="15" />
         <span>Lập lịch</span>
       </BaseButton>
@@ -41,7 +41,7 @@
         >
           <template #action>
             <BaseButton v-if="rc.schedules.length" variant="secondary" size="sm" @click="search = ''">Xóa từ khóa</BaseButton>
-            <BaseButton v-else-if="canCreate" size="sm" @click="rc.ui.scheduleForm = true">
+            <BaseButton v-else-if="canCreate" size="sm" @click="newSchedule">
               <AppIcon name="plus" :size="15" />
               <span>Lập lịch</span>
             </BaseButton>
@@ -120,6 +120,12 @@
       </div>
 
       <template #footer>
+        <template v-if="canCreate">
+          <BaseButton variant="secondary" size="sm" @click="editSchedule">Sửa lịch</BaseButton>
+          <BaseButton variant="secondary" size="sm" :loading="sending === 'council'" @click="notifyCouncil(false)">Báo người chấm</BaseButton>
+          <BaseButton variant="ghost" size="sm" :loading="sending === 'council'" @click="notifyCouncil(true)">Báo cả hội đồng</BaseButton>
+        </template>
+        <BaseButton v-if="canInvite" variant="secondary" size="sm" :loading="sending === 'invite'" @click="invite">Gửi thư mời ứng viên</BaseButton>
         <BaseButton v-if="canDelete" variant="danger" size="sm" :loading="deleting" @click="removeSchedule">
           <AppIcon name="x" :size="15" />
           <span>Xóa lịch</span>
@@ -177,6 +183,33 @@ function isPast(s) {
 function openDetail(row) {
   detailId.value = row.id;
   drawerOpen.value = true;
+}
+
+const sending = ref('');
+const canInvite = computed(() => !!rc.ctx?.access?.manageCandidates && !LOCKED.includes(rc.ctx?.status) && !!rc.meta?.mail_configured && !!detail.value?.candidates?.length);
+
+function newSchedule() {
+  rc.ui.scheduleEdit = null;
+  rc.ui.scheduleForm = true;
+}
+function editSchedule() {
+  rc.ui.scheduleEdit = detail.value;
+  rc.ui.scheduleForm = true;
+}
+async function send(key, req) {
+  sending.value = key;
+  const r = await rc.mutate(req);
+  sending.value = '';
+  rc.toastError(r);
+  if (r.ok) await rc.refresh();
+}
+async function notifyCouncil(all) {
+  await send('council', { url: `/api/recruit/schedules/${detail.value.id}/notify-council`, body: { all_council: all }, ok: (d) => `Đã thông báo ${d?.sent ?? 0} thành viên` });
+}
+async function invite() {
+  const s = detail.value;
+  if (!(await rc.confirm({ title: 'Gửi thư mời?', message: `Gửi thư mời tới ${s.candidates.length} ứng viên của lịch “${s.title}”.`, label: 'Gửi thư' }))) return;
+  await send('invite', { url: `/api/recruit/schedules/${s.id}/invite`, ok: (d) => `Đã gửi ${d?.sent ?? 0} thư, ${d?.skipped ?? 0} hồ sơ chưa gửi được` });
 }
 
 async function removeSchedule() {

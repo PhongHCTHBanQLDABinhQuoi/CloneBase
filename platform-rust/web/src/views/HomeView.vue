@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader :title="greetingTitle" :subtitle="todaySubtitle" />
 
     <div v-if="quickActions.length" class="quick-row">
@@ -121,7 +121,7 @@
         </div>
       </div>
     </StateView>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -131,7 +131,6 @@ import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useAbort } from '@/composables/useAbort';
 import { fmtDate } from '@/utils/format';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';

@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Thống kê đề xuất" subtitle="Tổng hợp số lượng, tỷ lệ duyệt và tuân thủ SLA">
       <template #actions>
         <RouterLink to="/requests"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Đề xuất</span></BaseButton></RouterLink>
@@ -44,7 +44,7 @@
         </DataTable>
       </section>
     </StateView>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -55,7 +55,6 @@ import { requestsApi } from '@/api/requests';
 import { useToastStore } from '@/stores/toast';
 import { todayIso, yearStartIso } from '@/utils/format';
 import { fmtHours } from './requestsShared';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';

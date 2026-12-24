@@ -1,210 +1,338 @@
 <template>
   <div>
-    <PageHeader
-      title="Tin nhắn nội bộ"
-      subtitle="Trao đổi trực tiếp, kênh nhóm chuyên môn và chia sẻ hồ sơ nhanh"
-      badge="chat"
-    >
+    <PageHeader title="Tin nhắn nội bộ" :subtitle="unreadText">
       <template #actions>
-        <BaseButton variant="secondary" size="sm" :loading="loading" @click="loadConversations">
-          <AppIcon name="refresh" :size="15" />
-          <span>Tải lại</span>
-        </BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="searchOpen = true"><AppIcon name="search" :size="14" /><span>Tìm mọi tin nhắn</span></BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="directOpen = true"><AppIcon name="comment" :size="14" /><span>Nhắn tin mới</span></BaseButton>
+        <BaseButton size="sm" @click="groupOpen = true"><AppIcon name="plus" :size="14" /><span>Tạo nhóm / kênh</span></BaseButton>
       </template>
     </PageHeader>
 
-    <div v-if="loadError" class="error-banner" role="alert" style="margin-bottom: 16px">
-      <span><strong>Không tải được cuộc trò chuyện:</strong> {{ loadError }}</span>
-      <BaseButton variant="secondary" size="sm" @click="loadConversations">Thử lại</BaseButton>
-    </div>
+    <SubNav :model-value="tab" :tabs="tabs" @update:model-value="(k) => go({ tab: k === 'chat' ? '' : k })" />
 
-    <div class="chat-shell">
-      <aside :class="['chat-list-pane', { 'mob-hide': !!activeConv }]">
-        <div class="chat-search">
-          <NInput v-model:value="search" clearable placeholder="Tìm cuộc trò chuyện...">
-            <template #prefix><AppIcon name="search" :size="14" /></template>
-          </NInput>
-        </div>
-
-        <SkeletonBlock v-if="loading" :count="4" :height="54" style="padding: 12px" />
-        <div v-else-if="filteredConvs.length" class="conv-list">
-          <button
-            v-for="c in filteredConvs"
-            :key="c.id"
-            type="button"
-            :class="['conv-item', { active: activeConv?.id === c.id }]"
-            @click="selectConv(c)"
-          >
-            <span class="conv-av">{{ convInitials(c.title || c.name) }}</span>
-            <div class="conv-meta">
-              <div class="conv-top">
-                <b>{{ c.title || c.name || 'Kênh nội bộ' }}</b>
-                <span v-if="c.unread_count" class="unread-dot tabular">{{ c.unread_count }}</span>
-              </div>
-              <div class="conv-last">{{ c.last_message || 'Nhấn để mở trao đổi' }}</div>
-            </div>
-          </button>
-        </div>
-        <EmptyState v-else icon="comment" title="Chưa có cuộc trò chuyện" description="Các kênh trao đổi nội bộ sẽ hiển thị tại đây." style="margin: 12px" />
+    <div v-if="tab === 'chat'" :class="['shell', { 'with-panel': activeId && (panel || threadId), open: !!activeId }]">
+      <aside class="col-list">
+        <ChatSidebar
+          :conversations="conversations"
+          :active-id="activeId"
+          :me-id="meId"
+          :online="online"
+          :loading="loading"
+          :error="error"
+          @open="openConversation"
+          @reload="loadList"
+          @start-direct="startDirect"
+        />
       </aside>
 
-      <section :class="['chat-main-pane', { 'mob-hide': !activeConv }]">
-        <template v-if="activeConv">
-          <header class="chat-head">
-            <button type="button" class="back-btn" aria-label="Quay lại danh sách" @click="activeConv = null">
-              <AppIcon name="list" :size="16" />
-            </button>
-            <div>
-              <strong>{{ activeConv.title || activeConv.name }}</strong>
-              <div class="faint">{{ activeConv.member_count ? `${activeConv.member_count} thành viên` : 'Trao đổi nội bộ' }}</div>
-            </div>
-          </header>
+      <section class="col-main">
+        <ConversationPane
+          v-if="activeId"
+          :key="`${activeId}:${targetMessage || ''}`"
+          ref="pane"
+          :conversation-id="activeId"
+          :conversations="conversations"
+          :online="online"
+          :me-id="meId"
+          :target-message="targetMessage"
+          :open-thread="getParam('thread') === '1'"
+          @back="go({})"
+          @panel="togglePanel"
+          @thread="showThread"
+          @navigate="navigate"
+          @detail="(c) => (detail = c)"
+          @changed="refreshList"
+          @gone="onGone"
+        />
+        <StateView v-else state="empty" icon="comment" title="Chọn một cuộc trò chuyện" message="Chọn hội thoại ở cột bên trái hoặc bắt đầu cuộc trò chuyện mới." style="margin: auto 20px" />
+      </section>
 
-          <div class="msg-scroll">
-            <div v-if="msgError" class="error-banner" role="alert" style="margin-bottom: 12px">
-              <span><strong>Không tải được tin nhắn:</strong> {{ msgError }}</span>
-              <BaseButton variant="secondary" size="sm" @click="selectConv(activeConv)">Thử lại</BaseButton>
-            </div>
-            <SkeletonBlock v-else-if="msgLoading" :count="3" :height="48" />
-            <div v-else-if="messages.length" class="msg-list">
-              <div v-for="m in messages" :key="m.id" :class="['msg-bubble', { mine: m.is_mine || (auth.user?.id && m.sender_id === auth.user.id) }]">
-                <div class="msg-who">
-                  <b>{{ m.sender_name || m.user_name || 'Thành viên' }}</b>
-                  <span class="mono">{{ String(m.created_at || '').slice(11, 16) }}</span>
-                </div>
-                <div class="msg-body">{{ m.body || m.content }}</div>
-              </div>
-            </div>
-            <EmptyState v-else icon="comment" title="Chưa có tin nhắn" description="Gửi tin nhắn đầu tiên để bắt đầu trao đổi." />
-          </div>
-
-          <form class="chat-compose" @submit.prevent="sendMsg">
-            <NInput v-model:value="draft" placeholder="Nhập nội dung tin nhắn..." :input-props="{ 'aria-label': 'Nội dung tin nhắn' }" />
-            <BaseButton type="submit" :loading="sending" :disabled="!draft.trim()">
-              <AppIcon name="send" :size="15" />
-              <span>Gửi</span>
-            </BaseButton>
-          </form>
-        </template>
-        <EmptyState v-else icon="comment" title="Chọn một cuộc trò chuyện" description="Chọn kênh bên trái để xem lịch sử tin nhắn." style="margin: auto 24px" />
+      <section v-if="activeId && (panel || threadId)" class="col-panel">
+        <ThreadPanel
+          v-if="threadId && detail?.id === activeId"
+          :key="threadId"
+          :root-id="threadId"
+          :me-id="meId"
+          :can-post="!!detail.perms?.post"
+          :members="detail.members"
+          :edit-window-hours="detail.edit_window_hours"
+          @close="threadId = null"
+          @navigate="navigate"
+          @jump="jump"
+        />
+        <SidePanel
+          v-else-if="panel"
+          :key="`${activeId}:${panel}`"
+          :mode="panel"
+          :conversation-id="activeId"
+          :online="online"
+          :me-id="meId"
+          :can-unpin="!!detail?.perms?.pin"
+          @close="panel = ''"
+          @changed="onPanelChanged"
+          @gone="onGone"
+          @open="openConversation"
+          @jump="jump"
+          @unpinned="onUnpinned"
+        />
       </section>
     </div>
+
+    <SavedTab v-else-if="tab === 'saved'" @pick="openHit" />
+    <AssistantTab v-else-if="tab === 'assistant'" @open="(id) => { refreshList(); openConversation(id); }" />
+    <AdminTab v-else-if="tab === 'admin'" :me-id="meId" @open="openConversation" />
+
+    <BaseModal :open="directOpen" title="Nhắn tin mới" width="440px" @close="directOpen = false">
+      <div class="field-group">
+        <label>Người nhận</label>
+        <UserSelect v-model="directUser" :exclude-ids="[meId]" />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="directOpen = false">Hủy</BaseButton>
+        <BaseButton :disabled="!directUser" @click="startDirect(directUser)">Bắt đầu trò chuyện</BaseButton>
+      </template>
+    </BaseModal>
+
+    <GroupFormModal :open="groupOpen" @close="groupOpen = false" @saved="onCreated" />
+
+    <BaseModal :open="searchOpen" title="Tìm trong mọi tin nhắn" width="640px" @close="searchOpen = false">
+      <NInput v-model:value="searchText" clearable placeholder="Nhập ít nhất 2 ký tự (có dấu hoặc không)" @update:value="searchSoon" />
+      <div v-if="searchText.trim().length >= 2" class="search-result">
+        <StateView :state="searchState" :message="searchError" icon="search" title="Không tìm thấy tin nhắn phù hợp" @retry="runSearch">
+          <HitList :items="searchItems" with-conversation @pick="openHit" />
+        </StateView>
+      </div>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NInput } from 'naive-ui';
-import { api } from '@/api/client';
+import { chatApi } from '@/api/chat';
 import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import EmptyState from '@/components/ui/EmptyState.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
+import SubNav from '@/components/ui/SubNav.vue';
+import StateView from '@/components/shared/StateView.vue';
+import UserSelect from '@/components/shared/UserSelect.vue';
+import ChatSidebar from './chat/ChatSidebar.vue';
+import ConversationPane from './chat/ConversationPane.vue';
+import SidePanel from './chat/SidePanel.vue';
+import ThreadPanel from './chat/ThreadPanel.vue';
+import SavedTab from './chat/SavedTab.vue';
+import AssistantTab from './chat/AssistantTab.vue';
+import AdminTab from './chat/AdminTab.vue';
+import GroupFormModal from './chat/GroupFormModal.vue';
+import HitList from './chat/HitList.vue';
+import { useChatEvents } from './chat/chatUtils';
 
 const auth = useAuthStore();
+const dir = useDirectoryStore();
 const toast = useToastStore();
+const { route, router, getParam } = useUrlQuery();
 
-const search = ref('');
-const loading = ref(false);
-const loadError = ref('');
-const conversations = ref([]);
-const activeConv = ref(null);
-const msgLoading = ref(false);
-const msgError = ref('');
-const messages = ref([]);
-const draft = ref('');
-const sending = ref(false);
-
-const filteredConvs = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  if (!q) return conversations.value;
-  return conversations.value.filter((c) => `${c.title || c.name || ''} ${c.last_message || ''}`.toLowerCase().includes(q));
+const meId = computed(() => Number(auth.user?.id) || 0);
+// Hỗ trợ cả /chat?c=12&msg=5 và (khi router có thêm) /chat/12?msg=5
+const activeId = computed(() => Number(route.params.id || getParam('c')) || null);
+const targetMessage = computed(() => Number(getParam('msg')) || null);
+const tab = computed(() => {
+  const t = getParam('tab', 'chat');
+  if (t === 'admin' && !auth.hasPerm('chat.manage_all')) return 'chat';
+  return ['chat', 'saved', 'assistant', 'admin'].includes(t) ? t : 'chat';
 });
 
-function convInitials(name) {
-  return String(name || 'N').trim().split(/\s+/).map((w) => w[0] || '').slice(0, 2).join('').toUpperCase() || 'C';
+const conversations = ref([]);
+const loading = ref(true);
+const error = ref('');
+const online = ref(new Set());
+const detail = ref(null);
+const panel = ref('');
+const threadId = ref(null);
+const pane = ref(null);
+const directOpen = ref(false);
+const directUser = ref(null);
+const groupOpen = ref(false);
+const searchOpen = ref(false);
+const searchText = ref('');
+const searchItems = ref([]);
+const searchLoading = ref(false);
+const searchError = ref('');
+let listTimer = null;
+let searchTimer = null;
+let presenceTimer = null;
+let goneId = null;
+
+const unreadCount = computed(() => conversations.value.reduce((n, c) => n + (c.muted ? 0 : c.unread || 0), 0));
+const unreadText = computed(() => {
+  const convs = conversations.value.filter((c) => !c.muted && c.unread).length;
+  return unreadCount.value ? `${unreadCount.value} tin chưa đọc trong ${convs} hội thoại` : 'Trao đổi trực tiếp và kênh nhóm nội bộ';
+});
+const tabs = computed(() => [
+  { key: 'chat', label: 'Trò chuyện', count: unreadCount.value },
+  { key: 'saved', label: 'Tin đã lưu' },
+  { key: 'assistant', label: 'Trợ lý điều hành' },
+  ...(auth.hasPerm('chat.manage_all') ? [{ key: 'admin', label: 'Quản lý kênh' }] : [])
+]);
+const searchState = computed(() => (searchLoading.value ? 'loading' : searchError.value ? 'error' : searchItems.value.length ? 'ready' : 'empty'));
+
+function go(query) {
+  return router.push({ path: '/chat', query });
+}
+function openConversation(id) {
+  if (id === activeId.value && tab.value === 'chat') return;
+  go({ c: String(id) });
+}
+function openHit(r) {
+  searchOpen.value = false;
+  go({ c: String(r.conversation_id), msg: String(r.id) });
+}
+function jump(r) {
+  pane.value?.jumpTo(r.id);
+  // Màn hẹp: khung phụ che khung tin, đóng lại để thấy tin
+  if (window.innerWidth < 1100) { panel.value = ''; threadId.value = null; }
+}
+function navigate(to) {
+  if (!to) return;
+  const target = router.resolve(to);
+  // Tuyến chưa có trong router (rơi về catch-all) → mở trang gốc của phân hệ
+  const missing = target.matched.some((m) => m.path.includes('pathMatch'));
+  router.push(missing ? `/${String(to).split(/[/?]/)[1]}` : to);
+}
+function togglePanel(mode) {
+  threadId.value = null;
+  panel.value = panel.value === mode ? '' : mode;
+}
+function showThread(id) {
+  panel.value = '';
+  threadId.value = id;
 }
 
-function loadSample() {
-  conversations.value = [
-    { id: 1, title: 'Kênh điều phối hành chính (mẫu)', member_count: 8, unread_count: 1, last_message: 'Vui lòng rà soát danh mục hồ sơ trước 16h.' },
-    { id: 2, title: 'Nhóm kỹ thuật dự án (mẫu)', member_count: 6, unread_count: 0, last_message: 'Đã cập nhật bản vẽ hiện trạng.' }
-  ];
-  if (!activeConv.value) selectConv(conversations.value[0]);
-}
-
-async function loadConversations() {
-  loadError.value = '';
-  loading.value = true;
-  if (auth.previewMode) { loadSample(); loading.value = false; return; }
+async function loadList() {
+  error.value = '';
   try {
-    const res = await api.get('/api/chat/conversations');
-    conversations.value = Array.isArray(res) ? res : (res?.conversations || res?.items || []);
-    if (conversations.value.length && !activeConv.value) {
-      await selectConv(conversations.value[0]);
-    }
+    conversations.value = await chatApi.list();
+    refreshPresence();
   } catch (e) {
-    loadError.value = e?.message || 'Lỗi tải cuộc trò chuyện';
+    error.value = e.message;
   } finally {
     loading.value = false;
   }
 }
-
-async function selectConv(c) {
-  activeConv.value = c;
-  if (auth.previewMode) {
-    messages.value = [
-      { id: 101, sender_name: 'Phòng HC-TH', created_at: '2026-12-11T09:10', body: 'Nội dung trao đổi minh họa phi-PII cho chế độ xem mẫu.', is_mine: false },
-      { id: 102, sender_name: 'Chế độ xem mẫu', created_at: '2026-12-11T09:14', body: 'Đã tiếp nhận và kiểm tra.', is_mine: true }
-    ];
-    return;
-  }
-  msgLoading.value = true;
-  msgError.value = '';
+function refreshList() {
+  clearTimeout(listTimer);
+  listTimer = setTimeout(loadList, 300);
+}
+async function refreshPresence() {
+  if (document.visibilityState !== 'visible') return;
+  const ids = new Set(conversations.value.filter((c) => c.partner).map((c) => c.partner.id));
+  for (const m of detail.value?.members || []) ids.add(m.user_id);
+  ids.delete(meId.value);
+  if (!ids.size) return;
   try {
-    const res = await api.get(`/api/chat/conversations/${c.id}/messages`);
-    messages.value = Array.isArray(res) ? res : (res?.messages || res?.items || []);
-    c.unread_count = 0;
-    api.post(`/api/chat/conversations/${c.id}/read`, {}).catch(() => {});
-  } catch (e) {
-    msgError.value = e?.message || 'Lỗi tải lịch sử tin nhắn';
-    messages.value = [];
-  } finally {
-    msgLoading.value = false;
+    const r = await chatApi.presence([...ids].slice(0, 300).join(','));
+    online.value = new Set(r.online || []);
+  } catch { /* không có máy chủ presence: hiển thị ngoại tuyến */ }
+}
+async function startDirect(userId) {
+  try {
+    const r = await chatApi.direct(userId);
+    directOpen.value = false;
+    directUser.value = null;
+    await loadList();
+    openConversation(r.id);
+  } catch (e) { toast.push(e.message, 'danger'); }
+}
+function onCreated(c) {
+  refreshList();
+  openConversation(c.id);
+}
+function onGone() {
+  // Khung tin, khung phụ và sự kiện thời gian thực có thể cùng báo một lần rời/xóa
+  if (activeId.value && goneId === activeId.value) return;
+  goneId = activeId.value;
+  panel.value = '';
+  threadId.value = null;
+  detail.value = null;
+  refreshList();
+  if (tab.value === 'chat' && activeId.value) {
+    toast.push('Hội thoại đã được đóng với bạn', 'info');
+    go({});
   }
 }
-
-async function sendMsg() {
-  const txt = draft.value.trim();
-  if (!txt || !activeConv.value) return;
-  if (auth.previewMode) {
-    messages.value.push({ id: Date.now(), sender_name: 'Chế độ xem mẫu', created_at: '2026-12-11T10:00', body: txt, is_mine: true });
-    draft.value = '';
-    return;
-  }
-  sending.value = true;
-  try {
-    await api.post(`/api/chat/conversations/${activeConv.value.id}/messages`, { body: txt, content: txt });
-    draft.value = '';
-    await selectConv(activeConv.value);
-  } catch (e) {
-    toast.push(e?.message || 'Không gửi được tin nhắn', 'danger');
-  } finally {
-    sending.value = false;
-  }
+function onPanelChanged() {
+  pane.value?.refreshDetail();
+  refreshList();
+}
+function onUnpinned(id) {
+  pane.value?.refreshMessage(id);
+  pane.value?.refreshDetail();
 }
 
-onMounted(loadConversations);
+async function runSearch() {
+  const q = searchText.value.trim();
+  if (q.length < 2) return;
+  searchLoading.value = true;
+  searchError.value = '';
+  try {
+    const r = await chatApi.search(q);
+    if (q === searchText.value.trim()) searchItems.value = r;
+  } catch (e) { searchError.value = e.message; } finally { searchLoading.value = false; }
+}
+function searchSoon() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 300);
+}
+
+useChatEvents((type, d) => {
+  if (type === 'typing') return;
+  if (type === 'read' && d.user_id !== meId.value) return;
+  if (type === 'message.update' && !d.message?.recalled) return;
+  refreshList();
+});
+
+watch(activeId, (id) => {
+  if (id) goneId = null;
+  panel.value = '';
+  threadId.value = null;
+  detail.value = null;
+});
+watch(detail, (c, old) => { if (c && c.id !== old?.id) refreshPresence(); });
+
+// Liên kết chỉ có mã tin (/chat?msg=123): định vị hội thoại chứa tin rồi mở
+async function locateTarget() {
+  if (tab.value !== 'chat' || activeId.value || !targetMessage.value) return;
+  try {
+    const loc = await chatApi.locate(targetMessage.value);
+    router.replace({ path: '/chat', query: { c: String(loc.conversation_id), msg: String(targetMessage.value) } });
+  } catch (e) { toast.push(e.message, 'danger'); }
+}
+
+onMounted(() => {
+  dir.load();
+  loadList();
+  locateTarget();
+  presenceTimer = setInterval(refreshPresence, 60000);
+});
+onBeforeUnmount(() => {
+  clearTimeout(listTimer);
+  clearTimeout(searchTimer);
+  clearInterval(presenceTimer);
+});
 </script>
 
 <style scoped>
-.chat-shell {
+.shell {
+  position: relative;
   display: grid;
   grid-template-columns: 310px minmax(0, 1fr);
-  height: calc(100vh - 210px);
+  grid-template-rows: minmax(0, 1fr);
+  height: calc(100vh - 250px);
   min-height: 460px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -212,65 +340,19 @@ onMounted(loadConversations);
   box-shadow: var(--sh-1);
   overflow: hidden;
 }
-.chat-list-pane {
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+.shell.with-panel { grid-template-columns: 280px minmax(0, 1fr) 320px; }
+.col-list { border-right: 1px solid var(--border); min-height: 0; }
+.col-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.col-panel { border-left: 1px solid var(--border); min-height: 0; min-width: 0; }
+.search-result { margin-top: 10px; max-height: 55vh; overflow-y: auto; }
+@media (max-width: 1099px) {
+  .shell.with-panel { grid-template-columns: 280px minmax(0, 1fr); }
+  .col-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 100%); background: var(--surface); box-shadow: var(--sh-3); z-index: 6; }
 }
-.chat-search {
-  padding: 12px;
-  border-bottom: 1px solid var(--border);
-}
-.conv-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 6px;
-}
-.conv-item {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  transition: background var(--t-fast);
-}
-.conv-item:hover { background: var(--surface-3); }
-.conv-item.active { background: var(--row-selected); }
-.conv-av {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 700;
-  font-size: 12px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.conv-meta { flex: 1; min-width: 0; }
-.conv-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13.5px; color: var(--ink); }
-.conv-top b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.conv-last { font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.unread-dot { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill); background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
-.chat-main-pane { display: flex; flex-direction: column; min-height: 0; }
-.chat-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-.back-btn { display: none; width: 40px; height: 40px; cursor: pointer; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); place-items: center; }
-.msg-scroll { flex: 1; overflow-y: auto; padding: 16px; }
-.msg-list { display: flex; flex-direction: column; gap: 10px; }
-.msg-bubble { max-width: 78%; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
-.msg-bubble.mine { align-self: flex-end; background: var(--accent-soft); border-color: rgba(3, 105, 161, 0.25); }
-.msg-who { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; }
-.msg-body { font-size: 13.5px; color: var(--ink); }
-.chat-compose { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface-2); }
 @media (max-width: 768px) {
-  .chat-shell { grid-template-columns: 1fr; height: auto; min-height: 520px; }
-  .mob-hide { display: none; }
-  .back-btn { display: grid; }
+  .shell, .shell.with-panel { grid-template-columns: minmax(0, 1fr); height: calc(100vh - 220px); }
+  .shell:not(.open) .col-main { display: none; }
+  .shell.open .col-list { display: none; }
+  .col-panel { width: 100%; }
 }
 </style>

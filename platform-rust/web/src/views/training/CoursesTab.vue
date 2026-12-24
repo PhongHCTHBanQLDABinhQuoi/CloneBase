@@ -1,0 +1,65 @@
+<template>
+  <FilterBar v-model="search" placeholder="Tìm mã, tên khóa, nhóm..." @update:model-value="debounced">
+    <NSelect v-model:value="status" :options="toOptions(meta.course_status)" clearable placeholder="Trạng thái" class="tr-sel" @update:value="() => load()" />
+    <NSelect v-model:value="kind" :options="toOptions(meta.course_kinds)" clearable placeholder="Loại" class="tr-sel" @update:value="() => load()" />
+    <BaseButton v-if="meta.perms.manage" size="sm" @click="formOpen = true"><AppIcon name="plus" :size="15" /><span>Tạo khóa học</span></BaseButton>
+  </FilterBar>
+
+  <StateView :state="state" :message="message" icon="book" :title="state === 'empty' ? 'Chưa có khóa học phù hợp' : ''" @retry="load">
+    <DataTable :columns="cols" :rows="data || []" @row-click="open">
+      <template #cell-title="{ row }">
+        <div class="tr-strong">{{ row.title }}</div>
+        <div class="faint">{{ [row.code, row.category, meta.course_kinds[row.kind]].filter(Boolean).join(' · ') }}</div>
+      </template>
+      <template #cell-content="{ row }"><span class="tabular">{{ row.lesson_count }} bài · {{ row.quiz_count }} KT</span></template>
+      <template #cell-enrolled="{ row }">
+        <span class="tabular">{{ row.completed }}/{{ row.enrolled }}</span>
+        <div v-if="row.overdue" class="tr-danger">{{ row.overdue }} quá hạn</div>
+      </template>
+      <template #cell-status="{ value }"><StatusChip :tone="COURSE_TONE[value]">{{ meta.course_status[value] || value }}</StatusChip></template>
+    </DataTable>
+    <div v-if="(data || []).length >= 500" class="faint">Máy chủ chỉ trả tối đa 500 khóa; hãy lọc thêm để thấy đủ.</div>
+  </StateView>
+
+  <CourseFormModal :open="formOpen" :meta="meta" @close="formOpen = false" @saved="onCreated" />
+</template>
+
+<script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { NSelect } from 'naive-ui';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import FilterBar from '@/components/ui/FilterBar.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
+import StateView from '@/components/shared/StateView.vue';
+import CourseFormModal from './CourseFormModal.vue';
+import { trainingApi } from '@/api/training';
+import { COURSE_TONE, toOptions, useLoader, useNav } from './trainingShared';
+
+const props = defineProps({ meta: { type: Object, required: true } });
+const nav = useNav();
+const search = ref('');
+const status = ref(null);
+const kind = ref(null);
+const formOpen = ref(false);
+let timer = null;
+
+const { data, state, message, load } = useLoader(
+  () => trainingApi.courses({ q: search.value.trim(), status: status.value, kind: kind.value }),
+  { isEmpty: (d) => !d?.length }
+);
+const cols = [
+  { key: 'title', label: 'Khóa học', minWidth: 260 },
+  { key: 'content', label: 'Nội dung', width: 120, sortable: false },
+  { key: 'enrolled', label: 'Hoàn thành', width: 120, align: 'right' },
+  { key: 'status', label: 'Trạng thái', width: 130 }
+];
+const debounced = () => { clearTimeout(timer); timer = setTimeout(() => load(), 300); };
+// Trang quản trị khóa dành cho người quản lý; người khác vào trang học (máy chủ trả cờ staff cho người chấm).
+const open = (row) => (props.meta.perms.manage ? nav.openCourse(row.id) : nav.openLearn(row.id));
+const onCreated = (id) => { formOpen.value = false; nav.openCourse(id); };
+
+onMounted(() => load());
+onBeforeUnmount(() => clearTimeout(timer));
+</script>

@@ -12,9 +12,9 @@ watch(
     if (len > prev) {
       const latest = toastStore.items[toastStore.items.length - 1];
       if (!latest) return;
-      if (latest.tone === 'ok') message.success(latest.message);
-      else if (latest.tone === 'danger') message.error(latest.message);
-      else if (latest.tone === 'warn') message.warning(latest.message);
+      if (latest.tone === 'ok' || latest.tone === 'success') message.success(latest.message);
+      else if (latest.tone === 'danger' || latest.tone === 'error') message.error(latest.message);
+      else if (latest.tone === 'warn' || latest.tone === 'warning') message.warning(latest.message);
       else message.info(latest.message);
     }
   }

@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Công việc – Dự án" subtitle="Giao việc, theo dõi tiến độ Kanban / Gantt / Lịch và đánh giá kết quả">
       <template #actions>
         <RouterLink to="/tasks/projects"><BaseButton variant="secondary">Dự án</BaseButton></RouterLink>
@@ -123,7 +123,7 @@
         <BaseButton v-if="l.can_manage" variant="ghost" size="sm" @click="delLabel(l.id)">Xóa</BaseButton>
       </div>
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -139,7 +139,6 @@ import { useAbort } from '@/composables/useAbort';
 import { fmtDate } from '@/utils/format';
 import { labelColorStyle, statusMeta } from '@/utils/status';
 import { isDueSoon, TASK_FLAG_OPTIONS, TASK_PRIORITY, TASK_STATUS } from './tasks/tasksShared';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

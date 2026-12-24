@@ -190,7 +190,7 @@
 // Biểu mẫu thêm / sửa hồ sơ bồi thường (gồm danh sách chủ sử dụng). POST /api/gpmb/cases · PUT /api/gpmb/cases/{id}.
 import { computed, reactive, ref, watch } from 'vue';
 import { NInput, NInputNumber, NSelect } from 'naive-ui';
-import { api } from '@/api/client';
+import { gpmbApi } from '@/api/gpmb';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -300,7 +300,10 @@ function reset() {
   });
 }
 
-watch(() => props.open, (v) => { if (v) reset(); }, { immediate: true });
+watch(() => props.open, (v) => {
+  if (v) reset();
+  else form.owners = []; // đóng biểu mẫu: bỏ thông tin người dân khỏi bộ nhớ
+}, { immediate: true });
 
 const ID_RE = /^[A-Za-z0-9]{6,20}$/;
 const PHONE_RE = /^[0-9+ .()-]{6,20}$/;
@@ -390,21 +393,16 @@ async function onSubmit(allowDup) {
     dupMessage.value = '';
     return;
   }
-  if (auth.previewMode) {
-    toast.push('Đang ở chế độ xem mẫu — không gửi lên máy chủ.');
-    emit('close');
-    return;
-  }
   saving.value = true;
   try {
     const body = buildBody(allowDup);
     let res;
     if (props.record) {
-      await api.put(`/api/gpmb/cases/${props.record.id}`, body);
+      await gpmbApi.update(props.record.id, body);
       res = { id: props.record.id, code: props.record.code, created: false };
       toast.push('Đã lưu hồ sơ', 'ok');
     } else {
-      const r = await api.post('/api/gpmb/cases', body);
+      const r = await gpmbApi.create(body);
       res = { id: r && r.id, code: r && r.code, created: true };
       toast.push(`Đã thêm hồ sơ ${(r && r.code) || ''}`.trim(), 'ok');
     }
