@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Hồ sơ cá nhân" subtitle="Thông tin tài khoản, đổi mật khẩu, xác thực 2 lớp và phiên đăng nhập" />
 
     <div class="prof-tabs" role="tablist">
@@ -220,7 +220,7 @@
       @close="confirmRevokeOthers = false"
       @confirm="revokeOthers"
     />
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -231,7 +231,6 @@ import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { fmtDateTime, relTime, userInitials } from '@/utils/format';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';

@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Nhân viên của tôi" subtitle="Tổng hợp khối lượng công việc của cấp dưới trực tiếp">
       <template #actions>
         <RouterLink to="/tasks"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Công việc</span></BaseButton></RouterLink>
@@ -8,14 +8,13 @@
     <StateView :state="viewState" icon="users" title="Bạn chưa có cấp dưới trực tiếp nào" :message="errorMsg" @retry="load">
       <DataTable :columns="cols" :rows="members" @row-click="(m) => router.push({ path: '/tasks', query: { scope: 'team', assignee_id: m.id } })" />
     </StateView>
-  </AppShell>
+  
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { tasksApi } from '@/api/tasks';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';

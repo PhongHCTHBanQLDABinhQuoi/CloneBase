@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Thống kê công việc" subtitle="Kết quả thực hiện, thời lượng định mức và ma trận ưu tiên">
       <template #actions>
         <RouterLink to="/tasks"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Công việc</span></BaseButton></RouterLink>
@@ -39,7 +39,7 @@
         </div>
       </div>
     </StateView>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -49,7 +49,6 @@ import { NDatePicker } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
 import { useToastStore } from '@/stores/toast';
 import { todayIso, yearStartIso } from '@/utils/format';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';

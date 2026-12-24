@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <div style="margin-bottom: 10px">
       <RouterLink to="/docs?tab=incoming" class="did-a"><AppIcon name="arrowLeft" :size="14" /><span>Văn bản đến</span></RouterLink>
     </div>
@@ -117,7 +117,7 @@
     <ConfirmModal :open="archiveModal" title="Lưu văn bản (chỉ để biết)" reason-mode="optional" reason-label="Ghi chú" ok-text="Lưu" @close="archiveModal = false" @confirm="doArchive" />
     <ConfirmModal :open="reopenModal" title="Mở lại văn bản" reason-mode="required" reason-label="Lý do mở lại" ok-text="Mở lại" @close="reopenModal = false" @confirm="doReopen" />
     <ConfirmModal :open="delModal" title="Xóa văn bản khỏi sổ" message="Số đến sẽ không được cấp lại." reason-mode="required" reason-label="Lý do xóa" ok-text="Xóa" danger @close="delModal = false" @confirm="doDelete" />
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -128,7 +128,6 @@ import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import { copyToClipboard, fmtDate } from '@/utils/format';
 import { DOC_IN_STATUS, statusMeta } from '@/utils/status';
-import AppShell from '@/components/layout/AppShell.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

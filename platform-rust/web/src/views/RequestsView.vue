@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Đề xuất – Tờ trình" subtitle="Lập tờ trình theo biểu mẫu và phê duyệt nhiều cấp">
       <template #actions>
         <RouterLink to="/requests/report">
@@ -217,7 +217,7 @@
         <BaseButton v-if="!bulkResult" variant="primary" :loading="bulkSaving" @click="submitBulk">Xác nhận duyệt</BaseButton>
       </template>
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -233,7 +233,6 @@ import { useAbort } from '@/composables/useAbort';
 import { fmtDate, relTime } from '@/utils/format';
 import { statusMeta } from '@/utils/status';
 import { REQUEST_STATUS } from './requests/requestsShared';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

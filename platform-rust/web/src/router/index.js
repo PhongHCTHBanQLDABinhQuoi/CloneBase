@@ -346,6 +346,67 @@ const routes = [
     component: AdminView,
     meta: { title: 'Quản trị', subtitle: 'Tài khoản nền tảng & giám sát hệ thống', icon: 'settings' }
   },
+  // ===== Liên kết sâu từ thông báo backend: đưa về trang module (giữ query) =====
+  // HRM
+  { path: '/hrm/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { uid: to.params.id } }) },
+  { path: '/hrm/changes/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { tab: 'changes', change: to.params.id } }) },
+  { path: '/hrm/decisions', redirect: { path: '/hrm', query: { tab: 'decisions' } } },
+  // Chấm công (giữ nguyên query type/open/group_id/month/tab)
+  { path: '/attendance/requests', redirect: (to) => ({ path: '/attendance', query: to.query }) },
+  { path: '/attendance/schedule', redirect: (to) => ({ path: '/attendance', query: to.query }) },
+  { path: '/attendance/timesheet', redirect: (to) => ({ path: '/attendance', query: to.query }) },
+  // Tuyển dụng
+  { path: '/recruit/campaigns/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'campaigns', id: to.params.id } }) },
+  { path: '/recruit/plans/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { tab: 'plans', id: to.params.id } }) },
+  { path: '/recruit/requests', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'requests' } }) },
+  // Tiếp công dân – đơn thư
+  { path: '/citizen/petitions/:id(\\d+)', redirect: (to) => ({ path: '/citizen', query: { petition: to.params.id } }) },
+  { path: '/citizen/schedule', redirect: { path: '/citizen', query: { tab: 'schedule' } } },
+  // GPMB (GpmbView đọc route.params.id)
+  { path: '/gpmb/cases/:id(\\d+)', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Hồ sơ bồi thường, phương án, chi trả và bàn giao mặt bằng', icon: 'hardhat' } },
+  // Dự án đầu tư
+  { path: '/ipm/projects/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { ...to.query, project: to.params.id } }) },
+  { path: '/ipm/contracts/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { contract: to.params.id } }) },
+  // Bảng dữ liệu
+  { path: '/tables/:id(\\d+)', redirect: (to) => ({ path: '/tables', query: { ...to.query, table: to.params.id } }) },
+  // Tài sản (AssetsView tự đọc phần đường dẫn con)
+  { path: '/assets/:pathMatch(.*)*', component: AssetsView, meta: { title: 'Tài sản', subtitle: 'Quản lý tài sản công, điều chuyển & kiểm kê', icon: 'box' } },
+  // Tự động hóa
+  { path: '/automation/runs/:id(\\d+)', redirect: (to) => ({ path: '/automation', query: { run: to.params.id } }) },
+  { path: '/automation/rules/:id(\\d+)', redirect: (to) => ({ path: '/automation', query: { rule: to.params.id } }) },
+  // Đặt phòng & xe
+  { path: '/booking/:id(\\d+)', redirect: (to) => ({ path: '/booking', query: { id: to.params.id } }) },
+  // Tin nhắn (ChatView đọc params.id)
+  { path: '/chat/:id(\\d+)', component: ChatView, meta: { title: 'Tin nhắn', subtitle: 'Trao đổi trực tiếp & kênh nhóm nội bộ', icon: 'comment' } },
+  { path: '/chat/msg/:mid(\\d+)', redirect: (to) => ({ path: '/chat', query: { msg: to.params.mid } }) },
+  { path: '/chat/admin', redirect: { path: '/chat', query: { tab: 'admin' } } },
+  // Cuộc họp
+  { path: '/meetings/:id(\\d+)', redirect: (to) => ({ path: '/meetings', query: { id: to.params.id } }) },
+  { path: '/meetings/series/:sid(\\d+)', redirect: (to) => ({ path: '/meetings', query: { series: to.params.sid } }) },
+  // Quy trình
+  { path: '/workflow/jobs/:id(\\d+)', redirect: (to) => ({ path: '/workflow', query: { job: to.params.id } }) },
+  // Mục tiêu OKR
+  { path: '/goals/:id(\\d+)', redirect: (to) => ({ path: '/goals', query: { id: to.params.id } }) },
+  // Ký số
+  { path: '/esign/:id(\\d+)', redirect: (to) => ({ path: '/esign', query: { id: to.params.id } }) },
+  // Hội nhập
+  { path: '/onboarding/templates/:id(\\d+)', redirect: (to) => ({ path: '/onboarding', query: { tab: 'templates', id: to.params.id } }) },
+  { path: '/onboarding/templates', redirect: { path: '/onboarding', query: { tab: 'templates' } } },
+  { path: '/onboarding/:id(\\d+)', redirect: (to) => ({ path: '/onboarding', query: { id: to.params.id } }) },
+  // Đào tạo
+  { path: '/training/plans/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'plans', id: to.params.id } }) },
+  { path: '/training/learn/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { learn: to.params.id } }) },
+  { path: '/training/attempts/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { attempt: to.params.id } }) },
+  { path: '/training/grading/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'grading', attempt: to.params.id } }) },
+  // KPI
+  { path: '/kpi/evaluations/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'eval', id: to.params.id } }) },
+  { path: '/kpi/periods/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'periods', id: to.params.id } }) },
+  { path: '/kpi/peer/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'peer', id: to.params.id } }) },
+  { path: '/kpi/violations', redirect: { path: '/kpi', query: { tab: 'violations' } } },
+  { path: '/kpi/quarter', redirect: { path: '/kpi', query: { tab: 'quarter' } } },
+  { path: '/kpi/annual/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'annual', id: to.params.id } }) },
+  { path: '/kpi/annual', redirect: { path: '/kpi', query: { tab: 'annual' } } },
+  { path: '/kpi/products/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'products', id: to.params.id } }) },
   { path: '/:pathMatch(.*)*', redirect: '/home' }
 ];
 

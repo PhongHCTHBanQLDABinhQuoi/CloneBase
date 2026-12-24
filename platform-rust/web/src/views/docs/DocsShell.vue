@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Văn bản – Văn thư" subtitle="Quản lý văn bản đến, đi, nội bộ, kho lưu trữ và sổ văn bản chuẩn NĐ 30">
       <template #actions>
         <BaseButton v-if="meta?.perms?.manage || meta?.perms?.issue" variant="secondary" @click="router.push('/docs/import')">
@@ -39,7 +39,7 @@
         <BaseButton variant="primary" :loading="savingSettings" @click="saveSettings">Lưu cấu hình</BaseButton>
       </template>
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -48,7 +48,6 @@ import { useRouter } from 'vue-router';
 import { NCheckbox, NInput, NInputNumber } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

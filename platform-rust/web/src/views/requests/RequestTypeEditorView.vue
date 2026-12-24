@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader :title="isNew ? 'Thêm loại đề xuất' : `Thiết kế loại: ${form.name || ''}`" subtitle="Cấu hình thông tin, bộ đếm, biểu mẫu nhập liệu và luồng phê duyệt">
       <template #actions>
         <RouterLink to="/requests/types"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Danh sách loại</span></BaseButton></RouterLink>
@@ -131,7 +131,7 @@
         </div>
       </div>
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -144,7 +144,6 @@ import { useToastStore } from '@/stores/toast';
 import { slugKey } from '@/utils/format';
 import { validateFormula } from '@/utils/formula';
 import { APPROVER_TYPE_OPTIONS, FIELD_TYPE_OPTIONS, MODE_LABELS } from './requestsShared';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

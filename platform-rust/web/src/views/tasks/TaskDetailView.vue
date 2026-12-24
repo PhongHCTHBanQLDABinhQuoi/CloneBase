@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <div class="td-crumb">
       <RouterLink to="/tasks" class="td-a"><AppIcon name="arrowLeft" :size="14" /><span>Công việc</span></RouterLink>
       <template v-if="task?.project_id">
@@ -213,7 +213,7 @@
 
     <TaskFormModal :open="editOpen" :edit-task="task" :projects="projects" :labels="labels" @close="editOpen = false" @saved="() => { editOpen = false; load(); }" />
     <TaskFormModal :open="subFormOpen" :parent-id="task?.id" :default-project-id="task?.project_id" :projects="projects" :labels="labels" @close="subFormOpen = false" @saved="() => { subFormOpen = false; load(); }" />
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -228,7 +228,6 @@ import { useToastStore } from '@/stores/toast';
 import { copyToClipboard, fmtDate, fmtDateTime } from '@/utils/format';
 import { statusMeta } from '@/utils/status';
 import { DEP_TYPE_OPTIONS, showWarnings, TASK_PRIORITY, TASK_STATUS } from './tasksShared';
-import AppShell from '@/components/layout/AppShell.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

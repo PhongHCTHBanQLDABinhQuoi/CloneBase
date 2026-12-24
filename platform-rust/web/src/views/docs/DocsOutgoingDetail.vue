@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <div style="margin-bottom: 10px">
       <RouterLink to="/docs?tab=outgoing" class="dod-a"><AppIcon name="arrowLeft" :size="14" /><span>Văn bản đi</span></RouterLink>
     </div>
@@ -81,7 +81,7 @@
       <div class="field-group" style="margin-bottom: 0"><label>Nơi nhận</label><NInput v-model:value="issueForm.recipients" type="textarea" :rows="2" /></div>
       <template #footer><BaseButton variant="ghost" @click="issueModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="doIssue">Phát hành</BaseButton></template>
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -92,7 +92,6 @@ import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate, todayIso } from '@/utils/format';
 import { DOC_OUT_STATUS, statusMeta } from '@/utils/status';
-import AppShell from '@/components/layout/AppShell.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

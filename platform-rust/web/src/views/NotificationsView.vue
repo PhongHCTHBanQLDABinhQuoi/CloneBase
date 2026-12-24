@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader
       title="Thông báo"
       :subtitle="subtitle"
@@ -80,7 +80,7 @@
         </div>
       </div>
     </StateView>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -92,7 +92,6 @@ import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { useAbort } from '@/composables/useAbort';
 import { relTime, userInitials } from '@/utils/format';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';

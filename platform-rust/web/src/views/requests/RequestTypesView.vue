@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Loại đề xuất" subtitle="Quản lý danh mục, biểu mẫu, luồng duyệt, nhãn và công cụ thay người duyệt">
       <template #actions>
         <RouterLink to="/requests"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Đề xuất</span></BaseButton></RouterLink>
@@ -100,7 +100,7 @@
       @close="delTarget = null"
       @confirm="doDelete"
     />
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -111,7 +111,6 @@ import { requestsApi } from '@/api/requests';
 import { useToastStore } from '@/stores/toast';
 import { LABEL_COLORS, labelColorStyle } from '@/utils/status';
 import { groupTypesByCategory, summarizeFlowSteps } from './requestsShared';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

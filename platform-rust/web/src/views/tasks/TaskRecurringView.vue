@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Công việc lặp lại" subtitle="Lịch tự sinh công việc theo tuần, tháng, quý, năm">
       <template #actions>
         <RouterLink to="/tasks"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Công việc</span></BaseButton></RouterLink>
@@ -34,7 +34,7 @@
         <BaseButton variant="primary" :disabled="!form.title.trim() || !form.assignee_ids.length" @click="save">Lưu lịch</BaseButton>
       </template>
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -45,7 +45,6 @@ import { tasksApi } from '@/api/tasks';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate } from '@/utils/format';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

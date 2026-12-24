@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <PageHeader title="Dự án" subtitle="Quản lý dự án công việc và mẫu dự án">
       <template #actions>
         <RouterLink to="/tasks"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Công việc</span></BaseButton></RouterLink>
@@ -62,7 +62,7 @@
         <BaseButton variant="primary" :disabled="!form.name.trim()" @click="createProject">Tạo dự án</BaseButton>
       </template>
     </BaseModal>
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -72,7 +72,6 @@ import { NInput, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
-import AppShell from '@/components/layout/AppShell.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

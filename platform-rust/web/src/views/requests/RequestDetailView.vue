@@ -1,5 +1,5 @@
 <template>
-  <AppShell>
+  
     <div class="rd-back-row no-print">
       <RouterLink to="/requests" class="rd-back">
         <AppIcon name="arrowLeft" :size="15" />
@@ -193,7 +193,7 @@
       @close="formOpen = false"
       @saved="(nid) => { formOpen = false; if (nid && nid !== req?.id) router.push(`/requests/${nid}`); else load(); }"
     />
-  </AppShell>
+  
 </template>
 
 <script setup>
@@ -206,7 +206,6 @@ import { useToastStore } from '@/stores/toast';
 import { copyToClipboard, fmtDateTime, relTime } from '@/utils/format';
 import { statusMeta } from '@/utils/status';
 import { APPROVER_STATUS, fmtHours, MODE_LABELS, REQUEST_STATUS, STEP_STATUS_MAP } from './requestsShared';
-import AppShell from '@/components/layout/AppShell.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
