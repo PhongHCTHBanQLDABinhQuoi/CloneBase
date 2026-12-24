@@ -73,23 +73,7 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 
 /// Gộp route (merge, không nest). Tĩnh trước `{id}` trong từng nhóm; mỗi file tự khai đủ phương thức.
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
-    Router::new().merge(r_core::routes()).merge(r_requests::routes()).merge(r_ext::routes()).layer(Extension(Svc::new(db))).layer(axum::middleware::from_fn(peer_ip))
-}
-
-/// Địa chỉ máy chấm công như `req.ip` của Node: chỉ tin `X-Forwarded-For`/`X-Real-IP` khi `TRUST_PROXY=true`; ngược lại
-/// bỏ header do máy khách tự gửi (chống giả mạo để vượt giới hạn dải IP) và lấy địa chỉ kết nối.
-/// Cần `main.rs` phục vụ bằng `into_make_service_with_connect_info::<SocketAddr>()`; thiếu thì IP rỗng (bị chặn nếu có giới hạn IP).
-async fn peer_ip(mut req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
-    if std::env::var("TRUST_PROXY").as_deref() != Ok("true") {
-        let peer = req.extensions().get::<axum::extract::ConnectInfo<std::net::SocketAddr>>().map(|c| c.0.ip().to_string());
-        let headers = req.headers_mut();
-        headers.remove("x-forwarded-for");
-        headers.remove("x-real-ip");
-        if let Some(v) = peer.and_then(|ip| ip.parse().ok()) {
-            headers.insert("x-forwarded-for", v);
-        }
-    }
-    next.run(req).await
+    Router::new().merge(r_core::routes()).merge(r_requests::routes()).merge(r_ext::routes()).layer(Extension(Svc::new(db))).layer(axum::middleware::from_fn(crate::peer_ip))
 }
 
 /// Dữ liệu khởi tạo giống `seed(ctx)` của Node: ca mẫu, thiết lập mặc định, nhóm "Tổ Bảo vệ" (nếu có nhân sự `support_kind = 'guard'`).

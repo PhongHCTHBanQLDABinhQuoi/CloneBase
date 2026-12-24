@@ -310,17 +310,26 @@ impl Svc {
     }
 
     // ── ca ──────────────────────────────────────────────────────────────────────────────────
+    /// `work_units` là cột REAL: Node (JS) in số công nguyên là `1`, sqlx đọc ra `1.0` → đưa về cách in của JS.
+    fn norm_shift(mut s: Value) -> Value {
+        if let Some(f) = s.get("work_units").and_then(Value::as_f64) {
+            s["work_units"] = nv(f);
+        }
+        s
+    }
     pub async fn get_shift(&self, id: i64) -> Option<Value> {
-        one(&self.db, "SELECT * FROM att_shifts WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await
+        one(&self.db, "SELECT * FROM att_shifts WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await.map(Self::norm_shift)
     }
     pub async fn all_shifts(&self, active_only: bool) -> Vec<Value> {
-        all(&self.db, &format!("SELECT * FROM att_shifts WHERE deleted_at IS NULL {} ORDER BY sort_order, id", if active_only { "AND active = 1" } else { "" }), &[]).await
+        let rows = all(&self.db, &format!("SELECT * FROM att_shifts WHERE deleted_at IS NULL {} ORDER BY sort_order, id", if active_only { "AND active = 1" } else { "" }), &[]).await;
+        rows.into_iter().map(Self::norm_shift).collect()
     }
     pub async fn default_shift(&self) -> Option<Value> {
-        match one(&self.db, "SELECT * FROM att_shifts WHERE deleted_at IS NULL AND active = 1 AND is_default = 1 ORDER BY id LIMIT 1", &[]).await {
+        let s = match one(&self.db, "SELECT * FROM att_shifts WHERE deleted_at IS NULL AND active = 1 AND is_default = 1 ORDER BY id LIMIT 1", &[]).await {
             Some(s) => Some(s),
             None => one(&self.db, "SELECT * FROM att_shifts WHERE deleted_at IS NULL AND code = 'HC'", &[]).await,
-        }
+        };
+        s.map(Self::norm_shift)
     }
     pub fn decorate_shift(s: &Value) -> Value {
         let g = E::shift_geometry(s, "2026-01-05");

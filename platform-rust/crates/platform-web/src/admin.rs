@@ -360,10 +360,27 @@ type Tx<'a> = sqlx::Transaction<'a, sqlx::Sqlite>;
 async fn tx_run(tx: &mut Tx<'_>, sql: &str, ps: &[P]) -> Result<u64, Response> {
     bind(sqlx::query(sqlx::AssertSqlSafe(sql.to_string())), ps).execute(&mut **tx).await.map(|r| r.rows_affected()).map_err(dberr)
 }
+/// Giá trị mặc định theo lược đồ Node cho các cột mà CSDL do cổng Rust dựng trước (`0001_node_core`)
+/// khai DEFAULT khác: `hide_birth_date` 0 thay vì 1 (ngày sinh mặc định KHÔNG công khai),
+/// `sort_order` NULL thay vì 100/0. SQLite không đổi được DEFAULT của cột đã có ⇒ đặt tường minh lúc
+/// chèn để hai kiểu CSDL (Node dựng trước / Rust dựng trước) cho cùng kết quả.
+fn node_defaults(table: &str) -> &'static [(&'static str, i64)] {
+    match table {
+        "users" => &[("hide_birth_date", 1), ("sort_order", 100)],
+        "departments" | "positions" => &[("sort_order", 0)],
+        _ => &[],
+    }
+}
 async fn tx_insert(tx: &mut Tx<'_>, table: &str, d: &Data) -> Result<i64, Response> {
-    let cols: Vec<&str> = d.iter().map(|(k, _)| *k).collect();
+    let mut cols: Vec<&str> = d.iter().map(|(k, _)| *k).collect();
+    let mut ps: Vec<P> = d.iter().map(|(_, p)| p.clone()).collect();
+    for (col, val) in node_defaults(table) {
+        if !cols.contains(col) {
+            cols.push(col);
+            ps.push(P::I(*val));
+        }
+    }
     let ph = vec!["?"; cols.len()].join(",");
-    let ps: Vec<P> = d.iter().map(|(_, p)| p.clone()).collect();
     let sql = format!("INSERT INTO {table} ({}) VALUES ({ph})", cols.join(","));
     let r = bind(sqlx::query(sqlx::AssertSqlSafe(sql)), &ps).execute(&mut **tx).await.map_err(dberr)?;
     Ok(r.last_insert_rowid())

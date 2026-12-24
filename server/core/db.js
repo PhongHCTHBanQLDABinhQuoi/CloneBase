@@ -54,7 +54,20 @@ class Database {
     const r = this.stmt(sql).run(...normParams(params));
     return { id: Number(r.lastInsertRowid), changes: Number(r.changes) };
   }
-  exec(sql) { this.conn.exec(sql); }
+  exec(sql) {
+    if (this.tolerantDdl) return this.execTolerant(sql);
+    this.conn.exec(sql);
+  }
+  /**
+   * Chạy từng câu lệnh, bỏ qua đúng lỗi "đã có sẵn" (cột/bảng/chỉ mục trùng). Chỉ dùng khi áp lại một
+   * migration trên CSDL dùng chung mà cổng Rust đã dựng lược đồ trước (xem migrate()).
+   */
+  execTolerant(sql) {
+    for (const s of splitSql(sql)) {
+      try { this.conn.exec(s); }
+      catch (e) { if (!isBenignDdlError(e)) throw e; }
+    }
+  }
   /** Lấy giá trị cột đầu tiên của dòng đầu tiên. */
   value(sql, ...params) {
     const r = this.get(sql, ...params);
@@ -99,14 +112,85 @@ class Database {
     for (const m of migrations) {
       const done = this.get('SELECT 1 FROM schema_migrations WHERE module = ? AND id = ?', moduleId, m.id);
       if (done) continue;
-      this.tx(() => {
-        if (m.sql) this.exec(m.sql);
-        if (typeof m.up === 'function') m.up(this);
+      const apply = (tolerant) => this.tx(() => {
+        const prev = this.tolerantDdl;
+        this.tolerantDdl = tolerant;
+        try {
+          if (m.sql) this.exec(m.sql);
+          if (typeof m.up === 'function') m.up(this);
+        } finally { this.tolerantDdl = prev; }
         this.run('INSERT INTO schema_migrations (module, id) VALUES (?, ?)', moduleId, m.id);
       });
-      console.log(`[db] Migration ${moduleId}/${m.id} đã áp dụng`);
+      try {
+        apply(false);
+        console.log(`[db] Migration ${moduleId}/${m.id} đã áp dụng`);
+      } catch (e) {
+        // CSDL dùng chung với cổng Rust (strangler-fig): Rust có thể đã dựng cột/bảng này trước khi Node
+        // ghi nhận migration → "duplicate column name" / "already exists". Giao dịch trên đã hoàn tác trọn
+        // vẹn; áp lại theo TỪNG câu lệnh, chỉ bỏ qua đúng hai lỗi đó (mọi lỗi khác vẫn nổi lên). Đối xứng
+        // với runner chịu lỗi của Rust (platform-core/src/migrate.rs).
+        if (!isBenignDdlError(e)) throw e;
+        apply(true);
+        console.log(`[db] Migration ${moduleId}/${m.id}: lược đồ đã có sẵn (CSDL dùng chung với cổng Rust) — đã áp phần còn thiếu`);
+      }
     }
   }
 }
 
-module.exports = { Database };
+/** Lỗi SQLite "lành tính" khi lược đồ đã được phía kia dựng trước: cột/bảng/chỉ mục đã tồn tại. */
+function isBenignDdlError(e) {
+  return /duplicate column name|already exists/i.test(String((e && e.message) || e));
+}
+
+/**
+ * Tách một khối SQL thành từng câu lệnh theo dấu `;` — bỏ qua `;` nằm trong chuỗi ('…', "…"),
+ * trong chú thích (`-- …`, khối) và trong thân trigger (CREATE TRIGGER … BEGIN … END).
+ */
+function splitSql(sql) {
+  const out = [];
+  let cur = '';
+  let i = 0;
+  const n = sql.length;
+  const flush = () => { const s = cur.trim(); if (s) out.push(s); cur = ''; };
+  while (i < n) {
+    const c = sql[i];
+    const two = sql.substr(i, 2);
+    if (two === '--') {                       // chú thích tới hết dòng
+      const j = sql.indexOf('\n', i);
+      i = j < 0 ? n : j;
+      continue;
+    }
+    if (two === '/*') {                       // chú thích khối
+      const j = sql.indexOf('*/', i + 2);
+      i = j < 0 ? n : j + 2;
+      cur += ' ';
+      continue;
+    }
+    if (c === "'" || c === '"') {             // chuỗi / định danh có nháy ('' là nháy thoát)
+      let j = i + 1;
+      while (j < n) {
+        if (sql[j] === c) { if (sql[j + 1] === c) { j += 2; continue; } break; }
+        j++;
+      }
+      cur += sql.slice(i, j + 1);
+      i = j + 1;
+      continue;
+    }
+    if (c === ';') {
+      // Trong CREATE TRIGGER, `;` chỉ kết thúc câu lệnh khi đứng ngay sau END.
+      if (/^\s*CREATE\s+(TEMP\s+|TEMPORARY\s+)?TRIGGER\b/i.test(cur) && !/\bEND\s*$/i.test(cur)) {
+        cur += c; i++;
+        continue;
+      }
+      flush();
+      i++;
+      continue;
+    }
+    cur += c;
+    i++;
+  }
+  flush();
+  return out;
+}
+
+module.exports = { Database, splitSql, isBenignDdlError };

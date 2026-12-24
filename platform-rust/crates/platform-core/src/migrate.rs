@@ -18,6 +18,9 @@
 //! (macro nhúng lúc build) → chạm file này để buộc tái biên dịch, nhúng lại trọn thư mục.
 //! Lần nhúng gần nhất: 0033_holidays.sql (WAVE 8.1 — vá cột holidays.part/kind).
 //! Sau đó: 0034_news_full.sql (WAVE 8.2 — Bảng tin đủ tính năng).
+//! Sau đó: 0035_node_core_parity.sql (WAVE 8.6 — bù 15 bảng lõi + 9 cột + 28 chỉ mục mà CSDL do Rust
+//! dựng trước còn thiếu so với lược đồ Node: settings/audit_logs/notifications/files, login_history,
+//! email_queue, rate_events, api_tokens, webhooks, handover_logs…).
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

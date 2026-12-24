@@ -84,7 +84,8 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
             .get::<User>()
             .cloned()
             .map(AuthUser)
-            .ok_or_else(|| err(StatusCode::UNAUTHORIZED, "chưa đăng nhập"))
+            // Cùng lời với `requireAuth` của Node (server/core/auth.js) — giao diện hiển thị nguyên văn.
+            .ok_or_else(|| err(StatusCode::UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"))
     }
 }
 
@@ -234,7 +235,11 @@ pub async fn logout(State(st): State<AppState>, jar: CookieJar, headers: HeaderM
 }
 
 /// GET /api/auth/me — thông tin người dùng hiện tại.
-pub async fn me(State(st): State<AppState>, AuthUser(user): AuthUser) -> Response {
+pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>) -> Response {
+    // Node trả lời riêng cho tuyến này (server/core/routes.js): "Chưa đăng nhập".
+    let Some(axum::Extension(user)) = user else {
+        return err(StatusCode::UNAUTHORIZED, "Chưa đăng nhập");
+    };
     let must_change: Option<i64> =
         sqlx::query_scalar("SELECT must_change_password FROM users WHERE id = ?")
             .bind(user.id)

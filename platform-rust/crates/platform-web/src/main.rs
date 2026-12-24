@@ -472,6 +472,9 @@ async fn main() -> anyhow::Result<()> {
             state.clone(),
             auth::auth_middleware,
         ))
+        // WAVE 8.6: IP máy khách đáng tin cho MỌI route (esign/docs/citizen/portal/tables đọc
+        // `x-forwarded-for` để ghi bằng chứng + làm khoá giới hạn tần suất) — chạy TRƯỚC auth và handler.
+        .layer(axum::middleware::from_fn(peer_ip))
         // Header bảo mật (giống helmet Node) cho MỌI phản hồi — layer ngoài cùng.
         .layer(axum::middleware::from_fn(security_headers))
         .with_state(state);
@@ -492,6 +495,7 @@ async fn security_headers(
     next: axum::middleware::Next,
 ) -> axum::response::Response {
     let is_api = req.uri().path().starts_with("/api/");
+    let csp = csp_for(req.uri().path());
     let mut res = next.run(req).await;
     use axum::http::HeaderValue as V;
     let h = res.headers_mut();
@@ -502,14 +506,135 @@ async fn security_headers(
         "permissions-policy",
         V::from_static("camera=(), microphone=(), geolocation=(self)"),
     );
-    h.insert(
-        "content-security-policy",
-        V::from_static("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"),
-    );
+    h.insert("content-security-policy", V::from_static(csp));
     if is_api {
         h.insert("cache-control", V::from_static("no-store"));
     }
     res
+}
+
+/// CSP chặt (giống helmet của Node) — áp cho API và mọi thứ không thuộc hai nhóm dưới.
+const CSP_STRICT: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+/// Giao diện Vue `/ui`: mã chạy vẫn chỉ `'self'`; mở thêm đúng Google Fonts (phông Be Vietnam Pro của DESIGN.md).
+const CSP_UI: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+/// Ba trang HTML nhúng sẵn (`/`, `/app`, `/app-demo`): mã viết ngay trong trang + thư viện hiệu ứng của
+/// trang chủ lấy từ jsDelivr. Nội dung do chính binary phát (include_str!), không chứa dữ liệu người dùng.
+const CSP_EMBEDDED_PAGE: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+
+/// Chọn CSP theo đường dẫn. WAVE 8.3 áp CSP chặt cho MỌI phản hồi nên ba trang nhúng sẵn bị chặn toàn bộ
+/// mã trong trang (nút Đăng nhập của `/app` không chạy, trang chủ mất hiệu ứng) và `/ui` mất phông chữ.
+fn csp_for(path: &str) -> &'static str {
+    match path {
+        "/" | "/app" | "/app-demo" => CSP_EMBEDDED_PAGE,
+        p if p == "/ui" || p.starts_with("/ui/") => CSP_UI,
+        _ => CSP_STRICT,
+    }
+}
+
+#[cfg(test)]
+mod csp_tests {
+    use super::{csp_for, CSP_EMBEDDED_PAGE, CSP_STRICT, CSP_UI};
+
+    #[test]
+    fn api_va_duong_dan_la_giu_csp_chat() {
+        for p in ["/api/tasks", "/api/files/1/download", "/health", "/apple", "/app/x", "/uix", "/vendor/pdfjs/pdf.mjs"] {
+            assert_eq!(csp_for(p), CSP_STRICT, "{p}");
+        }
+        assert!(!CSP_STRICT.contains("https:") && CSP_STRICT.contains("script-src 'self';"));
+    }
+
+    #[test]
+    fn ui_chi_mo_them_phong_chu_khong_mo_ma_chay() {
+        for p in ["/ui", "/ui/", "/ui/login", "/ui/assets/index.js"] {
+            assert_eq!(csp_for(p), CSP_UI, "{p}");
+        }
+        assert!(CSP_UI.contains("script-src 'self';") && !CSP_UI.contains("cdn.jsdelivr.net"));
+    }
+
+    #[test]
+    fn ba_trang_nhung_san_duoc_chay_ma_trong_trang() {
+        for p in ["/", "/app", "/app-demo"] {
+            assert_eq!(csp_for(p), CSP_EMBEDDED_PAGE, "{p}");
+        }
+    }
+}
+
+/// Địa chỉ máy khách như `req.ip` của Node: chỉ tin `X-Forwarded-For`/`X-Real-IP` khi `TRUST_PROXY=true`;
+/// ngược lại BỎ header do máy khách tự gửi (chống giả mạo IP trong bằng chứng ký số, dấu chìm văn bản mật,
+/// khoá giới hạn tần suất tra cứu công khai, giới hạn dải IP chấm công) và ghi địa chỉ kết nối thật vào
+/// `x-forwarded-for` để mọi handler đọc một chỗ. Cần phục vụ bằng
+/// `into_make_service_with_connect_info::<SocketAddr>()`; thiếu thì IP rỗng.
+pub(crate) async fn peer_ip(
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let trust = std::env::var("TRUST_PROXY").as_deref() == Ok("true");
+    let peer = req
+        .extensions()
+        .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+        .map(|c| c.0.ip());
+    set_peer_ip(req.headers_mut(), peer, trust);
+    next.run(req).await
+}
+
+/// Phần thuần của [`peer_ip`] (tách ra để kiểm thử không cần máy chủ).
+fn set_peer_ip(headers: &mut axum::http::HeaderMap, peer: Option<std::net::IpAddr>, trust_proxy: bool) {
+    if trust_proxy {
+        return;
+    }
+    headers.remove("x-forwarded-for");
+    headers.remove("x-real-ip");
+    // Ổ cắm hai ngăn xếp báo IPv4 dưới dạng `::ffff:a.b.c.d` — đưa về IPv4 thuần cho khớp dải IP cấu hình.
+    let ip = peer.map(|ip| match ip {
+        std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map(std::net::IpAddr::V4).unwrap_or(ip),
+        v4 => v4,
+    });
+    if let Some(v) = ip.and_then(|ip| ip.to_string().parse().ok()) {
+        headers.insert("x-forwarded-for", v);
+    }
+}
+
+#[cfg(test)]
+mod peer_ip_tests {
+    use super::set_peer_ip;
+    use axum::http::HeaderMap;
+
+    fn spoofed() -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert("x-forwarded-for", "203.0.113.9, 10.0.0.1".parse().unwrap());
+        h.insert("x-real-ip", "203.0.113.9".parse().unwrap());
+        h
+    }
+
+    #[test]
+    fn bo_ip_gia_mao_va_ghi_dia_chi_ket_noi() {
+        let mut h = spoofed();
+        set_peer_ip(&mut h, Some("192.168.1.20".parse().unwrap()), false);
+        assert_eq!(h.get("x-forwarded-for").unwrap(), "192.168.1.20");
+        assert!(h.get("x-real-ip").is_none());
+        assert_eq!(h.get_all("x-forwarded-for").iter().count(), 1);
+    }
+
+    #[test]
+    fn khong_co_dia_chi_ket_noi_thi_ip_rong() {
+        let mut h = spoofed();
+        set_peer_ip(&mut h, None, false);
+        assert!(h.get("x-forwarded-for").is_none());
+    }
+
+    #[test]
+    fn ipv4_boc_trong_ipv6_ve_ipv4_thuan() {
+        let mut h = HeaderMap::new();
+        set_peer_ip(&mut h, Some("::ffff:10.1.2.3".parse().unwrap()), false);
+        assert_eq!(h.get("x-forwarded-for").unwrap(), "10.1.2.3");
+    }
+
+    #[test]
+    fn tin_proxy_thi_giu_nguyen_header() {
+        let mut h = spoofed();
+        set_peer_ip(&mut h, Some("127.0.0.1".parse().unwrap()), true);
+        assert_eq!(h.get("x-forwarded-for").unwrap(), "203.0.113.9, 10.0.0.1");
+    }
 }
 
 /// GET / — trang landing public (marketing) kiểu công ty công nghệ: hero 3D + hiệu ứng cao cấp,
