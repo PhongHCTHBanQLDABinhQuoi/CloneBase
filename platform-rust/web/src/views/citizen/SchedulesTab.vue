@@ -12,6 +12,11 @@
         <BaseButton v-if="month !== thisMonth" variant="ghost" size="sm" @click="month = thisMonth">Tháng này</BaseButton>
       </div>
       <NSelect v-model:value="kindFilter" :options="kindOptions" aria-label="Lọc theo hình thức tiếp" class="filter-sel" />
+      <NCheckbox v-model:checked="mineOnly">Lịch của tôi</NCheckbox>
+      <BaseButton v-if="canEdit" variant="secondary" size="sm" @click="openGenerate">
+        <AppIcon name="calendar" :size="15" />
+        <span>Tạo lịch lặp</span>
+      </BaseButton>
       <BaseButton v-if="canEdit" size="sm" @click="openForm(null)">
         <AppIcon name="plus" :size="15" />
         <span>Thêm lịch tiếp</span>
@@ -91,9 +96,9 @@
 <script setup>
 // Lịch tiếp công dân theo tháng: xem, thêm, sửa, xóa (theo cờ `can_edit` của API).
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { NSelect } from 'naive-ui';
+import { NCheckbox, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
+import { citizenApi } from '@/api/citizen';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -103,20 +108,19 @@ import FilterBar from '@/components/ui/FilterBar.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import FormDialog from './FormDialog.vue';
-import { L, fmtDate, optsOf, shortLabel, todayStr } from './shared';
-import { SAMPLE_USERS, sampleSchedules } from './sample';
+import { L, fmtDate, loadUserOptions, optsOf, shortLabel, todayStr } from './shared';
 
 const props = defineProps({
   meta: { type: Object, default: null }
 });
 const emit = defineEmits(['changed']);
 
-const auth = useAuthStore();
 const toast = useToastStore();
 
 const thisMonth = todayStr().slice(0, 7);
 const month = ref(thisMonth);
 const kindFilter = ref('all');
+const mineOnly = ref(false);
 const loading = ref(false);
 const loadError = ref('');
 const forbidden = ref('');
@@ -153,15 +157,10 @@ async function load() {
   loading.value = true;
   try {
     const { from, to } = monthRange(month.value);
-    let res;
-    if (auth.previewMode) {
-      res = sampleSchedules(from, to);
-      if (kindFilter.value !== 'all') res.items = res.items.filter((s) => s.kind === kindFilter.value);
-    } else {
-      const qs = new URLSearchParams({ from, to });
-      if (kindFilter.value !== 'all') qs.set('kind', kindFilter.value);
-      res = await api.get(`/api/citizen/schedules?${qs.toString()}`);
-    }
+    const qs = new URLSearchParams({ from, to });
+    if (kindFilter.value !== 'all') qs.set('kind', kindFilter.value);
+    if (mineOnly.value) qs.set('mine', '1');
+    const res = await api.get(`/api/citizen/schedules?${qs.toString()}`);
     rows.value = Array.isArray(res?.items) ? res.items : [];
     canEdit.value = !!res?.can_edit;
   } catch (e) {
@@ -172,16 +171,12 @@ async function load() {
     loading.value = false;
   }
 }
-watch([month, kindFilter], load);
+watch([month, kindFilter, mineOnly], load);
 
 async function ensureUsers() {
   if (userOptions.value.length) return;
   try {
-    const res = auth.previewMode ? SAMPLE_USERS : await api.get('/api/directory/users');
-    const list = Array.isArray(res) ? res : (res?.items || res?.users || []);
-    userOptions.value = list
-      .filter((u) => !u.status || u.status === 'active')
-      .map((u) => ({ value: u.id, label: u.department_name ? `${u.full_name} — ${u.department_name}` : (u.full_name || `#${u.id}`) }));
+    userOptions.value = await loadUserOptions();
   } catch {
     toast.push('Không tải được danh bạ người dùng', 'danger');
   }
@@ -193,11 +188,6 @@ function openDialog(cfg) {
 
 async function submitDialog(vals) {
   if (!dlg.run) return;
-  if (auth.previewMode) {
-    toast.push('Chế độ xem mẫu: thao tác chỉ mô phỏng, không gửi lên máy chủ.', 'ok');
-    dlg.open = false;
-    return;
-  }
   dlg.error = '';
   acting.value = true;
   try {
@@ -248,12 +238,52 @@ function openDelete(row) {
     title: 'Xóa lịch tiếp công dân',
     intro: `Xóa buổi tiếp ngày ${fmtDate(row.date)} (${row.start_time}–${row.end_time})? ${Number(row.reception_count) ? `Buổi này đã có ${row.reception_count} lượt tiếp trong sổ; các lượt tiếp không bị xóa.` : 'Thao tác không hoàn tác được từ giao diện.'}`,
     introTone: 'warn',
-    fields: [],
+    fields: row.series_id ? [{ name: 'series', label: 'Phạm vi', type: 'checkbox', checkLabel: 'Xóa cả các buổi sau trong chuỗi lịch lặp này' }] : [],
     submitText: 'Xóa lịch',
     variant: 'danger',
-    run: async () => {
-      await api.del(`/api/citizen/schedules/${row.id}`);
-      toast.push('Đã xóa lịch tiếp', 'ok');
+    run: async (vals) => {
+      const res = await api.del(`/api/citizen/schedules/${row.id}${vals.series ? '?series=1' : ''}`);
+      toast.push(`Đã xóa ${res?.deleted ?? 1} buổi lịch tiếp`, 'ok');
+    }
+  });
+}
+
+async function openGenerate() {
+  await ensureUsers();
+  const today = todayStr();
+  const weekdays = [1, 2, 3, 4, 5, 6].map((d) => ({ value: d, label: ['', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][d] }));
+  openDialog({
+    title: 'Tạo lịch tiếp lặp lại',
+    fields: [
+      { name: 'kind', label: 'Hình thức tiếp', type: 'select', options: optsOf(props.meta?.labels?.reception_kind), required: true },
+      { name: 'title', label: 'Tên buổi tiếp', type: 'text', max: 300 },
+      {
+        name: 'rule', label: 'Cách lặp', type: 'select', required: true,
+        options: [
+          { value: 'monthly_weekday', label: 'Hằng tháng theo thứ' }, { value: 'monthly_day', label: 'Hằng tháng theo ngày' },
+          { value: 'weekly', label: 'Hằng tuần' }, { value: 'daily', label: 'Mọi ngày làm việc' }
+        ]
+      },
+      { name: 'weekday', label: 'Thứ', type: 'select', options: weekdays, required: true, show: (v) => ['weekly', 'monthly_weekday'].includes(v.rule) },
+      {
+        name: 'nth', label: 'Tuần trong tháng', type: 'select', required: true, show: (v) => v.rule === 'monthly_weekday',
+        options: [{ value: 1, label: 'Tuần thứ nhất' }, { value: 2, label: 'Tuần thứ hai' }, { value: 3, label: 'Tuần thứ ba' }, { value: 4, label: 'Tuần thứ tư' }, { value: -1, label: 'Tuần cuối tháng' }]
+      },
+      { name: 'day', label: 'Ngày trong tháng', type: 'number', min: 1, max: 31, required: true, show: (v) => v.rule === 'monthly_day' },
+      { name: 'from', label: 'Từ ngày', type: 'date', required: true },
+      { name: 'to', label: 'Đến ngày (tối đa 13 tháng)', type: 'date', required: true },
+      { name: 'start_time', label: 'Giờ bắt đầu', type: 'time', required: true },
+      { name: 'end_time', label: 'Giờ kết thúc', type: 'time', required: true },
+      { name: 'location', label: 'Địa điểm', type: 'text', max: 300 },
+      { name: 'holiday', label: 'Trùng ngày nghỉ', type: 'select', options: [{ value: 'next', label: 'Dời sang ngày làm việc kế tiếp' }, { value: 'skip', label: 'Bỏ qua' }], show: (v) => v.rule !== 'daily' },
+      { name: 'host_id', label: 'Người chủ trì', type: 'select', options: userOptions.value },
+      { name: 'member_ids', label: 'Người tham gia tiếp', type: 'select', multiple: true, options: userOptions.value }
+    ],
+    initial: { kind: 'periodic', rule: 'monthly_weekday', weekday: 4, nth: 2, from: today, to: `${today.slice(0, 4)}-12-31`, start_time: '07:30', end_time: '11:30', holiday: 'next', member_ids: [] },
+    submitText: 'Tạo lịch',
+    run: async (vals) => {
+      const res = await citizenApi.generateSchedules({ ...vals, member_ids: vals.member_ids || [] });
+      toast.push(`Đã tạo ${res?.created ?? 0} buổi lịch${res?.skipped ? `, bỏ qua ${res.skipped} buổi đã có` : ''}`, 'ok');
     }
   });
 }

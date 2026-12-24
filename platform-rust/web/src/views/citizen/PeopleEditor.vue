@@ -5,7 +5,7 @@
         <span class="pe-idx tabular">{{ i + 1 }}</span>
         <NCheckbox v-if="withRep" v-model:checked="x.is_representative">Người đại diện</NCheckbox>
         <span class="pe-spacer"></span>
-        <BaseButton v-if="i >= lockedCount" variant="ghost" size="sm" :aria-label="`Bỏ người thứ ${i + 1}`" @click="remove(i)">
+        <BaseButton variant="ghost" size="sm" :aria-label="`Bỏ người thứ ${i + 1}`" @click="remove(i)">
           <AppIcon name="x" :size="14" />
           <span>Bỏ</span>
         </BaseButton>
@@ -51,9 +51,7 @@ const props = defineProps({
   withRep: { type: Boolean, default: false },
   nameRequired: { type: Boolean, default: true },
   addLabel: { type: String, default: 'Thêm người' },
-  idPrefix: { type: String, default: 'ct-person' },
-  // Số dòng đầu không được bỏ (khi số CCCD đang che: máy chủ khôi phục số cũ theo THỨ TỰ dòng).
-  lockedCount: { type: Number, default: 0 }
+  idPrefix: { type: String, default: 'ct-person' }
 });
 const emit = defineEmits(['update:modelValue']);
 

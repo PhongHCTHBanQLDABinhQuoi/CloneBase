@@ -4,6 +4,13 @@
       <NSelect v-model:value="catFilter" :options="catOptions" aria-label="Lọc theo nội dung" class="filter-sel" />
       <NSelect v-model:value="kindFilter" :options="kindOptions" aria-label="Lọc theo hình thức tiếp" class="filter-sel" />
       <NSelect v-model:value="resultFilter" :options="resultOptions" aria-label="Lọc theo hướng xử lý" class="filter-sel" />
+      <NInput v-model:value="fromFilter" class="filter-sel" :input-props="{ type: 'date', 'aria-label': 'Tiếp từ ngày' }" />
+      <NInput v-model:value="toFilter" class="filter-sel" :input-props="{ type: 'date', 'aria-label': 'Tiếp đến ngày' }" />
+      <NCheckbox v-model:checked="groupFilter">Đoàn đông người</NCheckbox>
+      <BaseButton v-if="meta?.perms?.see_all" variant="secondary" size="sm" :loading="exporting" title="Xuất theo bộ lọc (không gồm từ khóa tìm kiếm)" @click="exportList">
+        <AppIcon name="download" :size="14" />
+        <span>Xuất sổ</span>
+      </BaseButton>
       <BaseButton v-if="canCreate" size="sm" @click="openCreate">
         <AppIcon name="plus" :size="15" />
         <span>Vào sổ tiếp dân</span>
@@ -22,14 +29,14 @@
     <SkeletonBlock v-else-if="loading" :count="4" :height="60" />
 
     <EmptyState
-      v-else-if="!filteredRows.length && noAccess && !hasFilter"
+      v-else-if="!rows.length && noAccess && !hasFilter"
       icon="shield"
       title="Bạn không đủ quyền xem sổ tiếp công dân"
       description="Sổ tiếp công dân chỉ mở cho Tổ Tiếp dân và người được cấp quyền xem. Quyền quản trị hệ thống không tự bao gồm quyền xem dữ liệu công dân."
     />
 
     <EmptyState
-      v-else-if="!filteredRows.length"
+      v-else-if="!rows.length"
       icon="users"
       :title="hasFilter ? 'Không tìm thấy lượt tiếp phù hợp' : 'Chưa có lượt tiếp công dân nào'"
       :description="hasFilter ? 'Thử đổi từ khóa hoặc điều kiện lọc.' : 'Các lượt tiếp được vào sổ sẽ hiển thị tại đây.'"
@@ -46,7 +53,7 @@
     </EmptyState>
 
     <template v-else>
-      <DataTable :columns="columns" :rows="filteredRows" :selected-key="detail?.id ?? null" @row-click="openDetail">
+      <DataTable :columns="columns" :rows="rows" :selected-key="detail?.id ?? null" @row-click="openDetail">
         <template #cell-code="{ row }">
           <div class="cell-primary mono-strong">{{ row.code }}</div>
           <div class="faint cell-sub tabular">{{ fmtDateTime(row.received_at) }}</div>
@@ -69,9 +76,11 @@
         </template>
         <template #cell-receiver_name="{ row }">{{ row.receiver_name || '—' }}</template>
       </DataTable>
-      <p v-if="total > rows.length" class="faint ct-foot-note">
-        Đang hiển thị {{ rows.length }}/{{ total }} lượt tiếp mới nhất theo bộ lọc; thu hẹp bằng bộ lọc để xem các lượt còn lại.
-      </p>
+      <div v-if="total > PAGE_SIZE" class="tool-row ct-foot-note">
+        <span class="faint">Trang {{ page }}/{{ Math.ceil(total / PAGE_SIZE) }} · {{ total }} lượt</span>
+        <BaseButton variant="secondary" size="sm" :disabled="page <= 1" @click="goPage(-1)">Trang trước</BaseButton>
+        <BaseButton variant="secondary" size="sm" :disabled="page * PAGE_SIZE >= total" @click="goPage(1)">Trang sau</BaseButton>
+      </div>
     </template>
 
     <DetailDrawer :open="drawerOpen" :width="640" @close="drawerOpen = false">
@@ -147,23 +156,22 @@
             </span>
           </div>
           <div v-if="detail.result_note" class="kv"><span class="kv-k">Hướng dẫn, trả lời</span><span class="kv-v pre">{{ detail.result_note }}</span></div>
-          <div v-if="detail.petition_code" class="kv"><span class="kv-k">Đơn đã vào sổ</span><span class="kv-v mono-strong">{{ detail.petition_code }}</span></div>
+          <div v-if="coNames" class="kv"><span class="kv-k">Người cùng tiếp</span><span class="kv-v">{{ coNames }}</span></div>
+          <div v-if="detail.petition_code" class="kv">
+            <span class="kv-k">Đơn đã vào sổ</span>
+            <span class="kv-v"><button type="button" class="link-btn mono-strong" @click="$emit('open-petition', detail.petition_id)">{{ detail.petition_code }}</button></span>
+          </div>
           <div class="kv"><span class="kv-k">Người vào sổ</span><span class="kv-v">{{ dash(detail.created_by_name) }} · <span class="tabular">{{ fmtDateTime(detail.created_at) }}</span></span></div>
         </div>
 
-        <template v-if="(detail.files || []).length || Number(detail.files_hidden) > 0">
-          <div class="sec-kicker">Tệp đính kèm</div>
-          <div v-if="Number(detail.files_hidden) > 0" class="secret-box" style="margin-top: 0">
-            <AppIcon name="shield" :size="16" />
-            <span>Có {{ detail.files_hidden }} tệp — chỉ người được xem danh tính mới mở được.</span>
-          </div>
-          <div v-if="(detail.files || []).length" class="sub-list">
-            <div v-for="x in detail.files" :key="x.id" class="sub-item">
-              <AppIcon name="file" :size="15" />
-              <div class="sub-main">{{ x.original_name }}</div>
-            </div>
-          </div>
-        </template>
+        <FilesBox
+          kind="receptions"
+          :record-id="detail.id"
+          :files="detail.files || []"
+          :hidden="detail.files_hidden"
+          :can-upload="!!detail.can_edit"
+          @changed="refreshAfterChange"
+        />
 
         <template v-if="(detail.history || []).length">
           <div class="sec-kicker">Lịch sử</div>
@@ -232,9 +240,9 @@
 <script setup>
 // Sổ tiếp công dân: danh sách, chi tiết, vào sổ / sửa, xóa (quản lý), vào sổ đơn thư từ lượt tiếp.
 import { computed, onMounted, ref, watch } from 'vue';
-import { NSelect } from 'naive-ui';
+import { NCheckbox, NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
+import { citizenApi } from '@/api/citizen';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -244,18 +252,17 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import FilesBox from './FilesBox.vue';
 import FormDialog from './FormDialog.vue';
 import PetitionForm from './PetitionForm.vue';
 import ReceptionForm from './ReceptionForm.vue';
-import { L, apiDelete, catTone, dash, fmtDate, fmtDateTime, optsOf, shortLabel } from './shared';
-import { SAMPLE_USERS, sampleReception, sampleReceptions } from './sample';
+import { L, apiDelete, catTone, dash, fmtDate, fmtDateTime, loadUserOptions, optsOf, shortLabel } from './shared';
 
 const props = defineProps({
   meta: { type: Object, default: null }
 });
-const emit = defineEmits(['changed']);
+const emit = defineEmits(['changed', 'open-petition']);
 
-const auth = useAuthStore();
 const toast = useToastStore();
 
 const PAGE_SIZE = 500;
@@ -263,6 +270,11 @@ const search = ref('');
 const catFilter = ref('all');
 const kindFilter = ref('all');
 const resultFilter = ref('all');
+const fromFilter = ref('');
+const toFilter = ref('');
+const groupFilter = ref(false);
+const page = ref(1);
+const exporting = ref(false);
 const loading = ref(false);
 const loadError = ref('');
 const forbidden = ref('');
@@ -297,23 +309,19 @@ const catOptions = computed(() => [{ label: 'Mọi nội dung', value: 'all' }, 
 const kindOptions = computed(() => [{ label: 'Mọi hình thức tiếp', value: 'all' }, ...optsOf(lb.value.reception_kind, true)]);
 const resultOptions = computed(() => [{ label: 'Mọi hướng xử lý', value: 'all' }, ...optsOf(lb.value.reception_result)]);
 const noAccess = computed(() => !props.meta?.perms?.see_all && !props.meta?.perms?.can_receive);
-const hasFilter = computed(() => !!search.value.trim() || catFilter.value !== 'all' || kindFilter.value !== 'all' || resultFilter.value !== 'all');
+const hasFilter = computed(() => !!search.value.trim() || Object.keys(listParams()).some((k) => !['size', 'page'].includes(k)));
+const coNames = computed(() => (detail.value?.co_receivers || []).map((id) => userOptions.value.find((o) => o.value === id)?.label || `#${id}`).join(', '));
 
-// Tìm kiếm chạy ở MÁY CHỦ qua POST …/search: từ khóa (họ tên, số CCCD) nằm trong thân yêu cầu chứ không trên URL,
-// và tìm được trên toàn sổ. Chế độ xem mẫu lọc tại trình duyệt.
-const filteredRows = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  if (!auth.previewMode || !q) return rows.value;
-  return rows.value.filter((r) => `${r.code || ''} ${r.full_name || ''} ${r.content || ''} ${r.receiver_name || ''} ${r.petition_code || ''}`.toLowerCase().includes(q));
-});
-
-function sampleFiltered() {
-  const res = sampleReceptions();
-  res.items = res.items.filter((r) => (catFilter.value === 'all' || r.category === catFilter.value)
-    && (kindFilter.value === 'all' || r.kind === kindFilter.value)
-    && (resultFilter.value === 'all' || r.result === resultFilter.value));
-  res.total = res.items.length;
-  return res;
+// Tìm kiếm chạy ở MÁY CHỦ qua POST …/search: từ khóa (họ tên, số CCCD) nằm trong thân yêu cầu chứ không trên URL.
+function listParams() {
+  const p = { size: String(PAGE_SIZE), page: String(page.value) };
+  if (catFilter.value !== 'all') p.category = catFilter.value;
+  if (kindFilter.value !== 'all') p.kind = kindFilter.value;
+  if (resultFilter.value !== 'all') p.result = resultFilter.value;
+  if (fromFilter.value) p.from = fromFilter.value;
+  if (toFilter.value) p.to = toFilter.value;
+  if (groupFilter.value) p.group = '1';
+  return p;
 }
 
 let loadSeq = 0;
@@ -325,16 +333,9 @@ async function load() {
   forbidden.value = '';
   loading.value = true;
   try {
-    let res;
-    if (auth.previewMode) res = sampleFiltered();
-    else {
-      const p = { size: String(PAGE_SIZE) };
-      if (catFilter.value !== 'all') p.category = catFilter.value;
-      if (kindFilter.value !== 'all') p.kind = kindFilter.value;
-      if (resultFilter.value !== 'all') p.result = resultFilter.value;
-      const q = search.value.trim();
-      res = q ? await api.post('/api/citizen/receptions/search', { ...p, q }) : await api.get(`/api/citizen/receptions?${new URLSearchParams(p).toString()}`);
-    }
+    const p = listParams();
+    const q = search.value.trim();
+    const res = q ? await api.post('/api/citizen/receptions/search', { ...p, q }) : await api.get(`/api/citizen/receptions?${new URLSearchParams(p).toString()}`);
     if (seq !== loadSeq) return;
     rows.value = Array.isArray(res?.items) ? res.items : [];
     total.value = Number(res?.total) || rows.value.length;
@@ -355,16 +356,36 @@ function resetFilters() {
   catFilter.value = 'all';
   kindFilter.value = 'all';
   resultFilter.value = 'all';
+  fromFilter.value = '';
+  toFilter.value = '';
+  groupFilter.value = false;
 }
-watch([catFilter, kindFilter, resultFilter], load);
+function reloadFirst() {
+  page.value = 1;
+  load();
+}
+function goPage(d) {
+  page.value += d;
+  load();
+}
+watch([catFilter, kindFilter, resultFilter, fromFilter, toFilter, groupFilter], reloadFirst);
 watch(search, () => {
-  if (auth.previewMode) return;
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(load, 350);
+  searchTimer = setTimeout(reloadFirst, 350);
 });
 
+async function exportList() {
+  exporting.value = true;
+  try {
+    await citizenApi.exportReceptions(listParams());
+  } catch (e) {
+    toast.push(e?.message || 'Không xuất được sổ tiếp công dân', 'danger');
+  } finally {
+    exporting.value = false;
+  }
+}
+
 async function fetchDetail(id) {
-  if (auth.previewMode) return sampleReception(id);
   return api.get(`/api/citizen/receptions/${id}`);
 }
 
@@ -375,6 +396,7 @@ async function openDetail(row) {
   try {
     detail.value = await fetchDetail(row.id);
     if (!detail.value) throw new Error('Không tìm thấy lượt tiếp');
+    if ((detail.value.co_receivers || []).length) ensureUsers();
   } catch (e) {
     toast.push(e?.status === 403 ? (e?.message || 'Bạn không đủ quyền xem lượt tiếp này') : (e?.message || 'Không tải được chi tiết lượt tiếp'), 'danger');
     drawerOpen.value = false;
@@ -399,11 +421,7 @@ async function refreshAfterChange() {
 async function ensureUsers() {
   if (userOptions.value.length) return;
   try {
-    const res = auth.previewMode ? SAMPLE_USERS : await api.get('/api/directory/users');
-    const list = Array.isArray(res) ? res : (res?.items || res?.users || []);
-    userOptions.value = list
-      .filter((u) => !u.status || u.status === 'active')
-      .map((u) => ({ value: u.id, label: u.department_name ? `${u.full_name} — ${u.department_name}` : (u.full_name || `#${u.id}`) }));
+    userOptions.value = await loadUserOptions();
   } catch {
     toast.push('Không tải được danh bạ người dùng để chọn người tiếp', 'danger');
   }
@@ -447,11 +465,6 @@ function openDelete() {
 async function submitDelete(vals) {
   const x = detail.value;
   if (!x) return;
-  if (auth.previewMode) {
-    toast.push('Chế độ xem mẫu: thao tác chỉ mô phỏng, không gửi lên máy chủ.', 'ok');
-    delOpen.value = false;
-    return;
-  }
   delError.value = '';
   acting.value = true;
   try {

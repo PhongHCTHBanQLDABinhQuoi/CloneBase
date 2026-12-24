@@ -1,7 +1,9 @@
 // Tiện ích dùng chung cho phân hệ Tiếp công dân – Đơn thư (`/api/citizen/*`).
 // QUY TẮC PII: không ghi dữ liệu công dân vào console / localStorage / sessionStorage / query string.
 // Mọi giá trị hiển thị là đúng giá trị API trả về (đã che theo quyền ở backend).
-import { ApiError, request } from '@/api/client';
+import { api, request, downloadFile } from '@/api/client';
+
+export { downloadFile };
 
 export const OPEN_STATUS = ['new', 'processing', 'suspended'];
 
@@ -97,49 +99,25 @@ export function apiDelete(url, body) {
   return request('DELETE', url, body);
 }
 
-async function failFromResponse(res) {
-  let msg = `Lỗi máy chủ (${res.status})`;
-  let data = null;
-  try {
-    data = await res.json();
-    if (data && (data.error || data.message)) msg = data.error || data.message;
-  } catch {
-    // thân không phải JSON — giữ thông báo mặc định
-  }
-  return new ApiError(res.status, msg, data);
-}
-
-/** Tải tệp nhị phân (docx) về máy; lỗi máy chủ (JSON) được ném ra dạng ApiError để hiện toast. */
-export async function downloadFile(url, fallbackName) {
-  const res = await fetch(url, { credentials: 'include', headers: { 'X-Requested-With': 'qtdh' } });
-  if (!res.ok) throw await failFromResponse(res);
-  const blob = await res.blob();
-  let name = fallbackName;
-  const cd = res.headers.get('content-disposition') || '';
-  const m = /filename\*=UTF-8''([^;]+)/i.exec(cd) || /filename="?([^";]+)"?/i.exec(cd);
-  if (m) {
-    try {
-      name = decodeURIComponent(m[1]);
-    } catch {
-      name = m[1];
-    }
-  }
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = name || 'van-ban.docx';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 4000);
-  return name;
-}
-
 /** POST multipart (tải mẫu .docx). */
-export async function uploadForm(url, formData) {
-  const res = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'X-Requested-With': 'qtdh' }, body: formData });
-  if (!res.ok) throw await failFromResponse(res);
-  return res.json();
+export function uploadForm(url, formData) {
+  return request('POST', url, undefined, { form: formData });
+}
+
+export function fmtSize(n) {
+  const v = Number(n) || 0;
+  if (v >= 1048576) return `${(v / 1048576).toFixed(1)} MB`;
+  if (v >= 1024) return `${Math.round(v / 1024)} KB`;
+  return `${v} B`;
+}
+
+/** Danh bạ người dùng đang hoạt động → tùy chọn cho ô chọn. */
+export async function loadUserOptions() {
+  const res = await api.get('/api/directory/users');
+  const list = Array.isArray(res) ? res : (res?.items || res?.users || []);
+  return list
+    .filter((u) => !u.status || u.status === 'active')
+    .map((u) => ({ value: u.id, label: u.department_name ? `${u.full_name} — ${u.department_name}` : (u.full_name || `#${u.id}`) }));
 }
 
 /** Chuẩn hóa 1 người (đứng đơn / đại diện) để gửi lên: chỉ các trường biểu mẫu, không gửi lại cột nội bộ. */
