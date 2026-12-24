@@ -1,0 +1,271 @@
+<template>
+  <div>
+    <FilterBar :searchable="false">
+      <div class="tool-row">
+        <BaseButton variant="secondary" size="sm" aria-label="Tháng trước" @click="shiftMonth(-1)">
+          <span class="flip"><AppIcon name="chevronRight" :size="15" /></span>
+        </BaseButton>
+        <span class="month-label tabular">Tháng {{ month.slice(5, 7) }}/{{ month.slice(0, 4) }}</span>
+        <BaseButton variant="secondary" size="sm" aria-label="Tháng sau" @click="shiftMonth(1)">
+          <AppIcon name="chevronRight" :size="15" />
+        </BaseButton>
+        <BaseButton v-if="month !== thisMonth" variant="ghost" size="sm" @click="month = thisMonth">Tháng này</BaseButton>
+      </div>
+      <NSelect v-model:value="kindFilter" :options="kindOptions" aria-label="Lọc theo hình thức tiếp" class="filter-sel" />
+      <BaseButton v-if="canEdit" size="sm" @click="openForm(null)">
+        <AppIcon name="plus" :size="15" />
+        <span>Thêm lịch tiếp</span>
+      </BaseButton>
+    </FilterBar>
+
+    <div v-if="forbidden" class="ct-deny">
+      <EmptyState icon="shield" title="Bạn không đủ quyền xem lịch tiếp công dân" :description="forbidden" />
+    </div>
+
+    <div v-else-if="loadError" class="error-banner" role="alert">
+      <span><strong>Không tải được lịch tiếp công dân:</strong> {{ loadError }}</span>
+      <BaseButton variant="secondary" size="sm" @click="load">Thử lại</BaseButton>
+    </div>
+
+    <SkeletonBlock v-else-if="loading" :count="3" :height="56" />
+
+    <EmptyState
+      v-else-if="!rows.length"
+      icon="calendar"
+      title="Chưa có lịch tiếp công dân trong tháng này"
+      :description="canEdit ? 'Thêm lịch tiếp thường xuyên, định kỳ của lãnh đạo để công khai và phân công người tiếp.' : 'Lịch tiếp do Tổ Tiếp dân lập sẽ hiển thị tại đây.'"
+    >
+      <template v-if="canEdit" #action>
+        <BaseButton size="sm" @click="openForm(null)">
+          <AppIcon name="plus" :size="15" />
+          <span>Thêm lịch tiếp</span>
+        </BaseButton>
+      </template>
+    </EmptyState>
+
+    <DataTable v-else :columns="columns" :rows="rows" :clickable="false">
+      <template #cell-date="{ row }">
+        <div class="cell-primary tabular">{{ fmtDate(row.date) }}</div>
+        <div class="faint cell-sub tabular">{{ row.start_time }}–{{ row.end_time }}</div>
+      </template>
+      <template #cell-title="{ row }">
+        <div class="cell-primary">{{ row.title || '—' }}</div>
+        <div class="faint cell-sub">{{ shortLabel(L(meta, 'reception_kind', row.kind)) }}{{ row.location ? ` · ${row.location}` : '' }}</div>
+        <div v-if="row.note" class="faint cell-sub">{{ row.note }}</div>
+      </template>
+      <template #cell-host_name="{ row }">
+        <span v-if="row.host_name">{{ row.host_name }}</span>
+        <span v-else class="faint">—</span>
+        <div v-if="(row.member_ids || []).length" class="faint cell-sub">{{ row.member_ids.length }} người tham gia tiếp</div>
+      </template>
+      <template #cell-status="{ row }">
+        <StatusChip :tone="row.status === 'done' ? 'done' : row.status === 'cancelled' ? 'cancelled' : 'doing'">{{ L(meta, 'schedule_status', row.status) }}</StatusChip>
+      </template>
+      <template #cell-reception_count="{ row }"><span class="tabular">{{ row.reception_count ?? 0 }}</span></template>
+      <template #cell-act="{ row }">
+        <div v-if="canEdit" class="sub-act">
+          <BaseButton variant="ghost" size="sm" aria-label="Sửa lịch tiếp" @click.stop="openForm(row)"><AppIcon name="pen" :size="14" /></BaseButton>
+          <BaseButton variant="ghost" size="sm" aria-label="Xóa lịch tiếp" @click.stop="openDelete(row)"><AppIcon name="x" :size="14" /></BaseButton>
+        </div>
+      </template>
+    </DataTable>
+
+    <FormDialog
+      :open="dlg.open"
+      :title="dlg.title"
+      :intro="dlg.intro"
+      :intro-tone="dlg.introTone"
+      :fields="dlg.fields"
+      :initial="dlg.initial"
+      :submit-text="dlg.submitText"
+      :variant="dlg.variant"
+      :busy="acting"
+      :error="dlg.error"
+      form-id="ct-schedule-dialog"
+      @close="dlg.open = false"
+      @submit="submitDialog"
+    />
+  </div>
+</template>
+
+<script setup>
+// Lịch tiếp công dân theo tháng: xem, thêm, sửa, xóa (theo cờ `can_edit` của API).
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { NSelect } from 'naive-ui';
+import { api } from '@/api/client';
+import { useAuthStore } from '@/stores/auth';
+import { useToastStore } from '@/stores/toast';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import FilterBar from '@/components/ui/FilterBar.vue';
+import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
+import FormDialog from './FormDialog.vue';
+import { L, fmtDate, optsOf, shortLabel, todayStr } from './shared';
+import { SAMPLE_USERS, sampleSchedules } from './sample';
+
+const props = defineProps({
+  meta: { type: Object, default: null }
+});
+const emit = defineEmits(['changed']);
+
+const auth = useAuthStore();
+const toast = useToastStore();
+
+const thisMonth = todayStr().slice(0, 7);
+const month = ref(thisMonth);
+const kindFilter = ref('all');
+const loading = ref(false);
+const loadError = ref('');
+const forbidden = ref('');
+const rows = ref([]);
+const canEdit = ref(false);
+const acting = ref(false);
+const userOptions = ref([]);
+const dlg = reactive({ open: false, title: '', intro: '', introTone: 'info', fields: [], initial: {}, submitText: 'Lưu', variant: 'accent', error: '', run: null });
+
+const columns = computed(() => [
+  { key: 'date', label: 'Ngày, giờ', width: '130px' },
+  { key: 'title', label: 'Buổi tiếp' },
+  { key: 'host_name', label: 'Chủ trì', width: '190px' },
+  { key: 'status', label: 'Trạng thái', width: '130px' },
+  { key: 'reception_count', label: 'Lượt tiếp', width: '90px', align: 'right' },
+  ...(canEdit.value ? [{ key: 'act', label: '', width: '84px', align: 'right', sortable: false }] : [])
+]);
+const kindOptions = computed(() => [{ label: 'Mọi hình thức tiếp', value: 'all' }, ...optsOf(props.meta?.labels?.reception_kind, true)]);
+
+function monthRange(m) {
+  const [y, mo] = m.split('-').map(Number);
+  const last = new Date(y, mo, 0).getDate();
+  return { from: `${m}-01`, to: `${m}-${String(last).padStart(2, '0')}` };
+}
+function shiftMonth(d) {
+  const [y, mo] = month.value.split('-').map(Number);
+  const x = new Date(y, mo - 1 + d, 1);
+  month.value = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+}
+
+async function load() {
+  loadError.value = '';
+  forbidden.value = '';
+  loading.value = true;
+  try {
+    const { from, to } = monthRange(month.value);
+    let res;
+    if (auth.previewMode) {
+      res = sampleSchedules(from, to);
+      if (kindFilter.value !== 'all') res.items = res.items.filter((s) => s.kind === kindFilter.value);
+    } else {
+      const qs = new URLSearchParams({ from, to });
+      if (kindFilter.value !== 'all') qs.set('kind', kindFilter.value);
+      res = await api.get(`/api/citizen/schedules?${qs.toString()}`);
+    }
+    rows.value = Array.isArray(res?.items) ? res.items : [];
+    canEdit.value = !!res?.can_edit;
+  } catch (e) {
+    rows.value = [];
+    if (e?.status === 403) forbidden.value = e?.message || 'Tài khoản chưa được cấp quyền phân hệ Tiếp công dân – Đơn thư.';
+    else loadError.value = e?.message || 'Lỗi kết nối máy chủ';
+  } finally {
+    loading.value = false;
+  }
+}
+watch([month, kindFilter], load);
+
+async function ensureUsers() {
+  if (userOptions.value.length) return;
+  try {
+    const res = auth.previewMode ? SAMPLE_USERS : await api.get('/api/directory/users');
+    const list = Array.isArray(res) ? res : (res?.items || res?.users || []);
+    userOptions.value = list
+      .filter((u) => !u.status || u.status === 'active')
+      .map((u) => ({ value: u.id, label: u.department_name ? `${u.full_name} — ${u.department_name}` : (u.full_name || `#${u.id}`) }));
+  } catch {
+    toast.push('Không tải được danh bạ người dùng', 'danger');
+  }
+}
+
+function openDialog(cfg) {
+  Object.assign(dlg, { intro: '', introTone: 'info', fields: [], initial: {}, submitText: 'Lưu', variant: 'accent', error: '', run: null }, cfg, { open: true });
+}
+
+async function submitDialog(vals) {
+  if (!dlg.run) return;
+  if (auth.previewMode) {
+    toast.push('Chế độ xem mẫu: thao tác chỉ mô phỏng, không gửi lên máy chủ.', 'ok');
+    dlg.open = false;
+    return;
+  }
+  dlg.error = '';
+  acting.value = true;
+  try {
+    await dlg.run(vals);
+    dlg.open = false;
+    await load();
+    emit('changed');
+  } catch (e) {
+    dlg.error = e?.status === 403 ? (e?.message || 'Bạn không đủ quyền thực hiện thao tác này') : (e?.message || 'Thao tác thất bại');
+  } finally {
+    acting.value = false;
+  }
+}
+
+async function openForm(row) {
+  await ensureUsers();
+  const lb = props.meta?.labels || {};
+  const inMonth = month.value === thisMonth ? todayStr() : `${month.value}-01`;
+  openDialog({
+    title: row ? 'Sửa lịch tiếp công dân' : 'Thêm lịch tiếp công dân',
+    fields: [
+      { name: 'kind', label: 'Hình thức tiếp', type: 'select', options: optsOf(lb.reception_kind), required: true },
+      { name: 'title', label: 'Tên buổi tiếp', type: 'text', max: 300, hint: 'Để trống: hệ thống đặt theo hình thức tiếp.' },
+      { name: 'date', label: 'Ngày tiếp', type: 'date', required: true },
+      { name: 'start_time', label: 'Giờ bắt đầu', type: 'time', required: true },
+      { name: 'end_time', label: 'Giờ kết thúc', type: 'time', required: true },
+      { name: 'location', label: 'Địa điểm', type: 'text', max: 300 },
+      { name: 'host_id', label: 'Lãnh đạo chủ trì', type: 'select', options: userOptions.value },
+      { name: 'member_ids', label: 'Người tham gia tiếp', type: 'select', multiple: true, options: userOptions.value },
+      ...(row ? [{ name: 'status', label: 'Trạng thái', type: 'select', options: optsOf(lb.schedule_status), required: true }] : []),
+      { name: 'note', label: 'Ghi chú', type: 'textarea', rows: 2 }
+    ],
+    initial: row
+      ? { ...row, member_ids: [...(row.member_ids || [])] }
+      : { kind: 'periodic', date: inMonth, start_time: '07:30', end_time: '11:30', member_ids: [] },
+    submitText: row ? 'Lưu thay đổi' : 'Thêm lịch',
+    run: async (vals) => {
+      const body = { ...vals, member_ids: vals.member_ids || [] };
+      if (row) await api.put(`/api/citizen/schedules/${row.id}`, body);
+      else await api.post('/api/citizen/schedules', body);
+      toast.push(row ? 'Đã lưu lịch tiếp' : 'Đã thêm lịch tiếp', 'ok');
+    }
+  });
+}
+
+function openDelete(row) {
+  openDialog({
+    title: 'Xóa lịch tiếp công dân',
+    intro: `Xóa buổi tiếp ngày ${fmtDate(row.date)} (${row.start_time}–${row.end_time})? ${Number(row.reception_count) ? `Buổi này đã có ${row.reception_count} lượt tiếp trong sổ; các lượt tiếp không bị xóa.` : 'Thao tác không hoàn tác được từ giao diện.'}`,
+    introTone: 'warn',
+    fields: [],
+    submitText: 'Xóa lịch',
+    variant: 'danger',
+    run: async () => {
+      await api.del(`/api/citizen/schedules/${row.id}`);
+      toast.push('Đã xóa lịch tiếp', 'ok');
+    }
+  });
+}
+
+onMounted(load);
+defineExpose({ reload: load });
+</script>
+
+<style scoped src="./citizen.css"></style>
+<style scoped>
+.flip {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+</style>

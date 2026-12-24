@@ -1,166 +1,207 @@
 <template>
   <div>
     <PageHeader
-      title="Một cửa công dân"
-      subtitle="Vỏ giao diện tiếp nhận, theo dõi hạn giải quyết thủ tục hành chính và phản ánh kiến nghị (phi-PII)"
+      title="Tiếp công dân – Đơn thư"
+      subtitle="Sổ tiếp công dân, sổ đơn thư khiếu nại, tố cáo, kiến nghị, phản ánh; theo dõi thời hạn xử lý và lập văn bản"
       badge="citizen"
     >
       <template #actions>
-        <BaseButton variant="secondary" size="sm" :loading="loading" @click="loadTab">
+        <BaseButton variant="secondary" size="sm" :loading="loading" @click="reloadAll">
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
+        </BaseButton>
+        <BaseButton v-if="meta?.perms?.can_receive" @click="startCreate">
+          <AppIcon name="plus" :size="16" />
+          <span>Tiếp nhận đơn</span>
         </BaseButton>
       </template>
     </PageHeader>
 
-    <div class="stat-grid">
-      <StatTile label="Hồ sơ tiếp nhận" :value="tickets.length" icon="landmark" tone="accent" hint="Trong kỳ theo dõi" />
-      <StatTile label="Cảnh báo hạn SLA" :value="slaList.length" icon="clock" tone="warn" hint="Sắp đến hạn trả" />
-      <StatTile label="Chế độ dữ liệu" :value="'Vỏ phi-PII'" icon="shield" tone="info" hint="Không dữ liệu dân cư" />
-      <StatTile label="Trạng thái API" :value="plannedNotice ? 'Chờ backend' : 'Sẵn sàng'" icon="check" :tone="plannedNotice ? 'warn' : 'ok'" hint="/api/citizen/*" />
+    <div v-if="auth.previewMode" class="info-banner" role="status">
+      <AppIcon name="eye" :size="16" />
+      <span>Đang ở chế độ xem mẫu: toàn bộ dữ liệu trên trang là dữ liệu tổng hợp để minh họa, không phải hồ sơ công dân thật; mọi thao tác chỉ mô phỏng.</span>
     </div>
 
-    <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục một cửa" />
+    <SkeletonBlock v-if="loading && !meta" :count="4" :height="72" />
 
-    <FilterBar v-model="search" placeholder="Tìm mã hồ sơ, thủ tục, kênh tiếp nhận...">
-      <NSelect v-model:value="statusFilter" :options="statusOptions" aria-label="Lọc trạng thái" class="filter-sel" />
-    </FilterBar>
-
-    <div v-if="plannedNotice" class="info-banner" role="status">
-      <AppIcon name="alert" :size="16" />
-      <div style="flex: 1">
-        <strong>Phân hệ Một cửa công dân (PII) đang chờ lộ trình backend:</strong>
-        <span> Vỏ giao diện phi-PII đã sẵn sàng trên Naive UI.</span>
-      </div>
-    </div>
+    <EmptyState
+      v-else-if="forbidden"
+      icon="shield"
+      title="Bạn không đủ quyền truy cập phân hệ Tiếp công dân – Đơn thư"
+      :description="forbidden"
+    >
+      <template #action>
+        <BaseButton variant="secondary" size="sm" @click="reloadAll">Thử lại</BaseButton>
+      </template>
+    </EmptyState>
 
     <div v-else-if="loadError" class="error-banner" role="alert">
-      <span><strong>Không tải được dữ liệu một cửa:</strong> {{ loadError }}</span>
-      <BaseButton variant="secondary" size="sm" @click="loadTab">Thử lại</BaseButton>
+      <span><strong>Không tải được dữ liệu phân hệ:</strong> {{ loadError }}</span>
+      <BaseButton variant="secondary" size="sm" @click="reloadAll">Thử lại</BaseButton>
     </div>
 
-    <SkeletonBlock v-if="loading" :count="4" :height="58" />
-    <EmptyState v-else-if="!plannedNotice && !loadError && !filteredRows.length" icon="landmark" title="Chưa có hồ sơ tiếp nhận" description="Hồ sơ tiếp nhận qua bộ phận một cửa sẽ hiển thị tại đây." />
-
-    <DataTable v-else-if="filteredRows.length" :columns="columns" :rows="filteredRows" :selected-key="detail?.id ?? null" @row-click="openDetail">
-      <template #cell-title="{ row }">
-        <div class="cell-primary">{{ row.title }}</div>
-        <div class="faint cell-sub">{{ row.code || `#${row.id}` }} · {{ row.channel || 'Cổng dịch vụ' }}</div>
-      </template>
-      <template #cell-due_date="{ value }"><span class="mono">{{ formatDate(value) }}</span></template>
-      <template #cell-status="{ value }">
-        <StatusChip :tone="value === 'done' ? 'done' : 'review'">{{ statusLabel(value) }}</StatusChip>
-      </template>
-    </DataTable>
-
-    <DetailDrawer :open="drawerOpen" :title="detail?.title || 'Chi tiết hồ sơ'" @close="drawerOpen = false">
-      <div v-if="detail" class="kv-list">
-        <div class="kv"><span class="kv-k">Mã tiếp nhận</span><span class="kv-v mono">{{ detail.code || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Kênh nộp</span><span class="kv-v">{{ detail.channel || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Hạn trả kết quả</span><span class="kv-v mono">{{ formatDate(detail.due_date) }}</span></div>
+    <template v-else-if="meta">
+      <div v-if="noRole" class="info-banner" role="status">
+        <AppIcon name="shield" :size="16" />
+        <span>
+          Tài khoản của bạn chưa được cấp quyền nghiệp vụ tiếp công dân, xử lý đơn thư nên chỉ thấy các bản ghi do chính bạn vào sổ hoặc được giao xử lý.
+          Quyền quản trị hệ thống không tự bao gồm quyền xem dữ liệu công dân; liên hệ người quản lý công tác tiếp công dân nếu cần cấp quyền.
+        </span>
       </div>
-      <template #footer>
-        <span class="faint">Vỏ phi-PII — kết nối API khi module được bật</span>
-      </template>
-    </DetailDrawer>
+
+      <div class="stat-grid">
+        <StatTile label="Chờ xử lý ban đầu" :value="cnt('new')" icon="inbox" tone="warn" :hint="hasCounts ? 'Đơn mới vào sổ, chưa phân loại xử lý' : scopeHint" />
+        <StatTile label="Đang giải quyết" :value="cnt('processing')" icon="workflow" tone="accent" :hint="hasCounts ? `${counts.suspended || 0} đơn tạm đình chỉ` : scopeHint" />
+        <StatTile
+          label="Quá hạn"
+          :value="cnt('overdue')"
+          icon="alert"
+          :tone="Number(counts.overdue) > 0 ? 'danger' : 'ok'"
+          :hint="hasCounts ? `${counts.soon || 0} đơn sắp đến hạn (trong ${meta.remind_days ?? 3} ngày)` : scopeHint"
+        />
+        <StatTile label="Tiếp nhận trong tháng" :value="cnt('received_month')" icon="users" tone="info" :hint="hasCounts ? `${counts.receptions_month || 0} lượt tiếp công dân trong tháng` : scopeHint" />
+      </div>
+      <p v-if="overviewError" class="faint ov-err">Không tải được số liệu tổng quan: {{ overviewError }}</p>
+
+      <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục tiếp công dân, đơn thư" />
+
+      <PetitionsTab v-if="activeTab === 'petitions'" ref="tabRef" :meta="meta" @changed="loadOverview" />
+      <ReceptionsTab v-else-if="activeTab === 'receptions'" ref="tabRef" :meta="meta" @changed="loadOverview" />
+      <SchedulesTab v-else-if="activeTab === 'schedules'" ref="tabRef" :meta="meta" @changed="loadOverview" />
+      <TemplatesTab v-else-if="activeTab === 'templates'" ref="tabRef" :meta="meta" />
+      <ReportsTab v-else-if="activeTab === 'reports'" ref="tabRef" :meta="meta" />
+    </template>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
-import { NSelect } from 'naive-ui';
+// Phân hệ Tiếp công dân – Đơn thư (`/api/citizen/*`).
+// PII: trang chỉ hiển thị đúng giá trị API trả về (đã che theo quyền ở backend); không lưu cục bộ, không ghi console,
+// không đưa dữ liệu công dân vào URL. Quyền thao tác lấy từ cờ API (`meta.perms`, `can`, `can_*`).
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import DataTable from '@/components/ui/DataTable.vue';
-import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import FilterBar from '@/components/ui/FilterBar.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatTile from '@/components/ui/StatTile.vue';
-import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
+import PetitionsTab from './citizen/PetitionsTab.vue';
+import ReceptionsTab from './citizen/ReceptionsTab.vue';
+import ReportsTab from './citizen/ReportsTab.vue';
+import SchedulesTab from './citizen/SchedulesTab.vue';
+import TemplatesTab from './citizen/TemplatesTab.vue';
+import { SAMPLE_META, SAMPLE_OVERVIEW } from './citizen/sample';
 
 const auth = useAuthStore();
-const activeTab = ref('tickets');
-const search = ref('');
-const statusFilter = ref('all');
+
 const loading = ref(false);
 const loadError = ref('');
-const plannedNotice = ref(false);
-const tickets = ref([]);
-const slaList = ref([]);
-const drawerOpen = ref(false);
-const detail = ref(null);
+const forbidden = ref('');
+const overviewError = ref('');
+const meta = ref(null);
+const counts = ref({});
+const activeTab = ref('petitions');
+const tabRef = ref(null);
 
-const navTabs = [
-  { key: 'tickets', label: 'Hồ sơ tiếp nhận' },
-  { key: 'sla', label: 'Cảnh báo hạn giải quyết' }
-];
-const statusOptions = [
-  { label: 'Mọi trạng thái', value: 'all' },
-  { label: 'Đang giải quyết', value: 'review' },
-  { label: 'Đã trả kết quả', value: 'done' }
-];
-const columns = [
-  { key: 'title', label: 'Mã hồ sơ / Thủ tục' },
-  { key: 'due_date', label: 'Hẹn trả' },
-  { key: 'status', label: 'Trạng thái' }
-];
+const hasCounts = computed(() => Object.keys(counts.value || {}).length > 0);
+const noRole = computed(() => {
+  const p = meta.value?.perms || {};
+  return !p.see_all && !p.can_receive && !p.can_handle;
+});
+const scopeHint = 'Số liệu toàn Ban chỉ hiện với người có quyền xem, xử lý';
 
-const filteredRows = computed(() => {
-  const list = activeTab.value === 'sla' ? slaList.value : tickets.value;
-  const q = search.value.trim().toLowerCase();
-  return list.filter((r) => {
-    if (statusFilter.value !== 'all' && r.status !== statusFilter.value) return false;
-    return !q || JSON.stringify(r).toLowerCase().includes(q);
-  });
+const navTabs = computed(() => {
+  const open = hasCounts.value ? (Number(counts.value.new) || 0) + (Number(counts.value.processing) || 0) + (Number(counts.value.suspended) || 0) : null;
+  const tabs = [
+    { key: 'petitions', label: 'Sổ đơn thư', ...(open !== null ? { count: open } : {}) },
+    { key: 'receptions', label: 'Sổ tiếp công dân' },
+    { key: 'schedules', label: 'Lịch tiếp' },
+    { key: 'templates', label: 'Mẫu văn bản' }
+  ];
+  if (meta.value?.perms?.report) tabs.push({ key: 'reports', label: 'Báo cáo' });
+  return tabs;
 });
 
-function statusLabel(s) { return ({ review: 'Đang giải quyết', done: 'Đã trả kết quả' })[s] || s || '—'; }
-function formatDate(s) { if (!s) return '—'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
-
-function loadSample() {
-  tickets.value = [{ id: 1, code: 'MC-2026-000', title: 'Kiểm tra hồ sơ đấu nối hạ tầng (vỏ mẫu phi-PII)', channel: 'Cổng dịch vụ', due_date: '2026-12-18', status: 'review' }];
-  slaList.value = [];
+function cnt(key) {
+  const v = counts.value?.[key];
+  return v === null || v === undefined ? '—' : v;
 }
 
-async function loadTab() {
-  loadError.value = '';
-  plannedNotice.value = false;
-  loading.value = true;
-  if (auth.previewMode) { loadSample(); loading.value = false; return; }
+async function loadOverview() {
+  overviewError.value = '';
   try {
-    const ep = activeTab.value === 'sla' ? '/api/citizen/sla' : '/api/citizen/tickets';
-    const res = await api.get(ep);
-    const list = Array.isArray(res) ? res : (res?.tickets || res?.items || []);
-    if (activeTab.value === 'sla') slaList.value = list;
-    else tickets.value = list;
+    const res = auth.previewMode ? SAMPLE_OVERVIEW : await api.get('/api/citizen/overview');
+    counts.value = res?.counts && typeof res.counts === 'object' ? res.counts : {};
   } catch (e) {
-    if ([404, 501, 502].includes(e?.status)) plannedNotice.value = true;
-    else loadError.value = e?.message || 'Lỗi tải dữ liệu';
+    counts.value = {};
+    overviewError.value = e?.message || 'Lỗi kết nối máy chủ';
+  }
+}
+
+async function loadMeta() {
+  loadError.value = '';
+  forbidden.value = '';
+  loading.value = true;
+  try {
+    meta.value = auth.previewMode ? SAMPLE_META : await api.get('/api/citizen/meta');
+    await loadOverview();
+  } catch (e) {
+    meta.value = null;
+    if (e?.status === 403) {
+      forbidden.value = e?.message || 'Tài khoản chưa được cấp quyền phân hệ này. Quyền quản trị hệ thống không tự bao gồm quyền xem dữ liệu công dân.';
+    } else loadError.value = e?.message || 'Lỗi kết nối máy chủ';
   } finally {
     loading.value = false;
   }
 }
 
-function openDetail(row) { detail.value = row; drawerOpen.value = true; }
-watch(activeTab, loadTab);
-onMounted(loadTab);
+async function reloadAll() {
+  const hadMeta = !!meta.value;
+  await loadMeta();
+  if (hadMeta && meta.value) tabRef.value?.reload?.();
+  if (!navTabs.value.some((t) => t.key === activeTab.value)) activeTab.value = 'petitions';
+}
+
+async function startCreate() {
+  if (activeTab.value !== 'petitions') {
+    activeTab.value = 'petitions';
+    await nextTick();
+  }
+  tabRef.value?.openCreate?.();
+}
+
+onMounted(loadMeta);
 </script>
 
 <style scoped>
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.filter-sel { width: 190px; }
-.cell-primary { font-weight: 600; color: var(--ink); }
-.cell-sub { margin-top: 2px; }
-.info-banner { padding: 13px 16px; border-radius: var(--r); border: 1px solid var(--info-border); border-left: 4px solid var(--info); background: var(--info-soft); color: var(--info); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13.5px; }
-.kv-list { display: flex; flex-direction: column; }
-.kv { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
-.kv-k { width: 120px; flex-shrink: 0; color: var(--ink-faint); font-weight: 500; }
-.kv-v { flex: 1; color: var(--ink); }
-@media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } .filter-sel { width: 100%; } }
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.info-banner {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.info-banner :deep(svg) {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.ov-err {
+  margin: -8px 0 14px;
+}
+@media (max-width: 1100px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
