@@ -1,301 +1,292 @@
 <template>
   <div>
-    <PageHeader
-      title="Bảng điều hành"
-      subtitle="Tổng hợp số liệu vận hành theo thời gian thực, bảng điều hành tùy chỉnh và thư viện widget"
-      badge="dashboard"
-    >
+    <PageHeader title="Bảng điều hành" :subtitle="subtitle">
       <template #actions>
-        <BaseButton variant="secondary" size="sm" :loading="loading" @click="loadAll">
-          <AppIcon name="refresh" :size="15" />
-          <span>Tải lại</span>
+        <BaseButton variant="secondary" size="sm" :loading="loading" @click="reload">
+          <AppIcon name="refresh" :size="14" /><span>Làm mới</span>
         </BaseButton>
-        <BaseButton @click="createOpen = true">
-          <AppIcon name="plus" :size="16" />
-          <span>Tạo bảng mới</span>
+        <BaseButton variant="ghost" size="sm" class="no-print" @click="printPage">
+          <AppIcon name="printer" :size="14" /><span>In</span>
+        </BaseButton>
+        <BaseButton variant="primary" size="sm" @click="openNewBoard">
+          <AppIcon name="plus" :size="14" /><span>Tạo bảng</span>
         </BaseButton>
       </template>
     </PageHeader>
 
-    <div class="stat-grid">
-      <StatTile label="Công việc đang mở" :value="tasksOpenText" icon="tasks" tone="accent" :hint="scopeLabel" />
-      <StatTile label="Đề xuất chờ duyệt" :value="reqPendingText" icon="send" tone="warn" hint="Đang chờ ý kiến" />
-      <StatTile label="Bảng tùy chỉnh" :value="boards.length" icon="chart" tone="info" hint="Dashboard cá nhân & chia sẻ" />
-      <StatTile label="Widget khả dụng" :value="widgets.length" icon="grid" tone="ok" hint="Khối dữ liệu nguồn" />
+    <div class="db-tabs no-print" role="tablist">
+      <button v-if="canMain" type="button" role="tab" :class="['db-tab', { active: activeTab === 'main' }]" @click="switchTab('main')">Bảng điều hành chung</button>
+      <button type="button" role="tab" :class="['db-tab', { active: activeTab === 'boards' }]" @click="switchTab('boards')">
+        Bảng tùy chỉnh ({{ boards.length }})
+      </button>
     </div>
 
-    <SubNav v-model="activeTab" :tabs="navTabs" aria-label="Phân mục bảng điều hành" />
-
-    <div v-if="loadError" class="error-banner" role="alert" style="margin-bottom: 16px">
-      <span><strong>Không tải được bảng điều hành:</strong> {{ loadError }}</span>
-      <BaseButton variant="secondary" size="sm" @click="loadAll">Thử lại</BaseButton>
-    </div>
-
-    <template v-if="activeTab === 'overview'">
-      <SkeletonBlock v-if="loading" :count="2" :height="110" />
-      <EmptyState
-        v-else-if="!overviewCards.length"
-        icon="chart"
-        title="Chưa có số liệu tổng hợp"
-        description="Số liệu sẽ hiển thị theo phạm vi phòng được phân công phụ trách hoặc trong thẻ Bảng tùy chỉnh."
+    <!-- Period & Dept Filters (main or board detail) -->
+    <div v-if="activeTab === 'main' || selectedBoard" class="db-filters no-print">
+      <NSelect v-model:value="preset" :options="presetOpts" style="width: 150px" @update:value="onPresetChange" />
+      <template v-if="preset === 'custom'">
+        <NDatePicker v-model:formatted-value="customFrom" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" @update:formatted-value="reload" />
+        <NDatePicker v-model:formatted-value="customTo" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" @update:formatted-value="reload" />
+      </template>
+      <NSelect
+        v-if="scopeDepts.length > 1"
+        v-model:value="deptId"
+        :options="scopeDepts.map((d) => ({ value: d.id, label: d.name }))"
+        clearable
+        :placeholder="scopeAll ? 'Toàn Ban' : 'Các phòng tôi phụ trách'"
+        style="width: 220px"
+        @update:value="reload"
       />
-      <div v-else class="kpi-cards">
-        <BaseCard v-for="(item, idx) in overviewCards" :key="idx">
-          <div class="kcard-top">
-            <span class="faint">{{ item.group }}</span>
-            <StatusChip :tone="item.tone || 'accent'">{{ item.badge }}</StatusChip>
+      <template v-if="selectedBoard">
+        <BaseButton variant="ghost" size="sm" @click="closeBoard"><AppIcon name="arrowLeft" :size="13" /><span>Tất cả bảng</span></BaseButton>
+        <BaseButton v-if="selectedBoard.can_edit" variant="secondary" size="sm" style="margin-left: auto" @click="editBoard(selectedBoard)">Sửa / chia sẻ</BaseButton>
+        <BaseButton v-if="selectedBoard.can_edit" variant="danger" size="sm" @click="delBoardOpen = true">Xóa</BaseButton>
+      </template>
+    </div>
+
+    <StateView :state="viewState" icon="chart" :title="emptyTitle" :message="errorMsg" @retry="reload">
+      <!-- Main Dashboard -->
+      <div v-if="activeTab === 'main' && mainData" class="db-stack">
+        <DashboardWidgets widget-key="kpi_tiles" :dash="mainData" />
+        <DashboardWidgets widget-key="tasks_by_dept" :dash="mainData" />
+        <div class="db-grid2">
+          <DashboardWidgets widget-key="tasks_trend" :dash="mainData" />
+          <DashboardWidgets widget-key="requests" :dash="mainData" />
+        </div>
+        <div class="db-grid2">
+          <DashboardWidgets widget-key="workflow" :dash="mainData" />
+          <DashboardWidgets widget-key="docs" :dash="mainData" />
+        </div>
+        <div class="db-grid2">
+          <DashboardWidgets widget-key="meetings" :dash="mainData" />
+          <DashboardWidgets widget-key="timeoff" :dash="mainData" />
+        </div>
+      </div>
+
+      <!-- Board Detail -->
+      <div v-else-if="selectedBoard && boardData" class="db-board-grid">
+        <div
+          v-for="(w, idx) in selectedBoard.widgets || []"
+          :key="`${w.key}-${idx}`"
+          :class="w.size === 'full' ? 'db-full' : 'db-half'"
+        >
+          <DashboardWidgets
+            :widget-key="w.key"
+            :title="widgetLabel(w.key)"
+            :dash="boardData.dashboard"
+            :dash-error="boardData.dashboard_error"
+            :my-work="boardData.my_work || []"
+          />
+        </div>
+      </div>
+
+      <!-- Boards List -->
+      <div v-else-if="activeTab === 'boards'" class="db-stack">
+        <section>
+          <h3 class="db-sec-h">Bảng của tôi ({{ myBoards.length }})</h3>
+          <div v-if="!myBoards.length" class="faint">Bạn chưa tạo bảng nào. Bấm “Tạo bảng” để chọn widget theo dõi.</div>
+          <div v-else class="db-cards">
+            <button v-for="b in myBoards" :key="b.id" type="button" class="db-bcard" @click="openBoard(b.id)">
+              <b>{{ b.name }}</b>
+              <p v-if="b.description" class="faint">{{ b.description }}</p>
+              <div class="faint">{{ (b.widgets || []).length }} widget</div>
+            </button>
           </div>
-          <div class="kcard-val tabular">{{ item.value }}</div>
-          <div class="kcard-title">{{ item.title }}</div>
-        </BaseCard>
+        </section>
+
+        <section v-if="sharedBoards.length">
+          <h3 class="db-sec-h">Được chia sẻ với tôi ({{ sharedBoards.length }})</h3>
+          <div class="db-cards">
+            <button v-for="b in sharedBoards" :key="b.id" type="button" class="db-bcard" @click="openBoard(b.id)">
+              <div style="display: flex; justify-content: space-between; gap: 6px; width: 100%">
+                <b>{{ b.name }}</b>
+                <StatusChip tone="accent">Chia sẻ</StatusChip>
+              </div>
+              <div class="faint">{{ b.owner_name }} · {{ (b.widgets || []).length }} widget</div>
+            </button>
+          </div>
+        </section>
       </div>
-    </template>
+    </StateView>
 
-    <template v-else>
-      <FilterBar v-model="search" placeholder="Tìm tên bảng điều hành hoặc widget..." />
-      <SkeletonBlock v-if="loading" :count="3" :height="58" />
-      <EmptyState
-        v-else-if="!filteredRows.length"
-        icon="chart"
-        :title="search ? 'Không tìm thấy mục phù hợp' : 'Chưa có bảng / widget nào'"
-        description="Nhấn Tạo bảng mới để cấu hình không gian theo dõi."
-      >
-        <template #action>
-          <BaseButton v-if="search" variant="secondary" size="sm" @click="search = ''">Xóa tìm kiếm</BaseButton>
-          <BaseButton v-else size="sm" @click="createOpen = true">Tạo bảng mới</BaseButton>
-        </template>
-      </EmptyState>
-      <DataTable
-        v-else
-        :columns="columns"
-        :rows="filteredRows"
-        :clickable="activeTab === 'boards'"
-        :selected-key="detail?.id ?? null"
-        @row-click="openBoardDetail"
-      >
-        <template #cell-name="{ row }">
-          <div class="cell-primary">{{ row.name || row.label }}</div>
-          <div v-if="row.owner_name || row.scope" class="faint cell-sub">{{ row.owner_name || row.scope }}</div>
-        </template>
-        <template #cell-status="{ row }">
-          <StatusChip :tone="row.available === false ? 'todo' : 'done'">
-            {{ row.available === false ? 'Chưa bật quyền' : (row.status || 'Hoạt động') }}
-          </StatusChip>
-        </template>
-      </DataTable>
-    </template>
+    <DashboardBoardEditor
+      :open="editorOpen"
+      :board="editingBoard"
+      :library="widgetLib"
+      @close="editorOpen = false"
+      @saved="onBoardSaved"
+    />
 
-    <DetailDrawer :open="drawerOpen" :title="detail?.name || 'Chi tiết bảng điều hành'" @close="drawerOpen = false">
-      <div v-if="detail" class="kv-list">
-        <div class="kv"><span class="kv-k">Tên bảng</span><span class="kv-v">{{ detail.name }}</span></div>
-        <div class="kv"><span class="kv-k">Chủ sở hữu</span><span class="kv-v">{{ detail.owner_name || '—' }}</span></div>
-        <div class="kv"><span class="kv-k">Kỳ mặc định</span><span class="kv-v">{{ detail.preset || 'month' }}</span></div>
-        <div v-if="detail.description" class="kv"><span class="kv-k">Mô tả</span><span class="kv-v">{{ detail.description }}</span></div>
-      </div>
-      <template #footer>
-        <BaseButton v-if="detail?.can_edit" variant="danger" size="sm" :loading="acting" @click="deleteBoard">Xóa bảng</BaseButton>
-        <span v-else class="faint">Chỉ người tạo bảng được phép sửa hoặc xóa</span>
-      </template>
-    </DetailDrawer>
-
-    <BaseModal :open="createOpen" title="Tạo bảng điều hành mới" width="480px" @close="createOpen = false">
-      <form id="db-create-form" @submit.prevent="submitBoard">
-        <div class="field-group">
-          <label for="db-name">Tên bảng điều hành *</label>
-          <NInput v-model:value="form.name" placeholder="VD: Tổng hợp tiến độ công việc quý IV" :input-props="{ id: 'db-name', required: true }" />
-        </div>
-        <div class="field-group" style="margin-bottom: 0">
-          <label for="db-desc">Mô tả</label>
-          <NInput v-model:value="form.description" type="textarea" :autosize="{ minRows: 3, maxRows: 5 }" placeholder="Phạm vi chỉ số theo dõi..." :input-props="{ id: 'db-desc' }" />
-        </div>
-      </form>
-      <template #footer>
-        <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
-        <BaseButton type="submit" form="db-create-form" :loading="creating">Tạo bảng</BaseButton>
-      </template>
-    </BaseModal>
+    <ConfirmModal
+      :open="delBoardOpen"
+      title="Xóa bảng điều hành"
+      :message="selectedBoard ? `Xóa bảng “${selectedBoard.name}”? Người được chia sẻ cũng sẽ không xem được nữa.` : ''"
+      ok-text="Xóa bảng"
+      danger
+      @close="delBoardOpen = false"
+      @confirm="doDeleteBoard"
+    />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
-import { NInput } from 'naive-ui';
-import { api } from '@/api/client';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NDatePicker, NSelect } from 'naive-ui';
+import { dashboardApi } from '@/api/dashboard';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
-import AppIcon from '@/components/ui/AppIcon.vue';
-import BaseButton from '@/components/ui/BaseButton.vue';
-import BaseCard from '@/components/ui/BaseCard.vue';
-import BaseModal from '@/components/ui/BaseModal.vue';
-import DataTable from '@/components/ui/DataTable.vue';
-import DetailDrawer from '@/components/ui/DetailDrawer.vue';
-import EmptyState from '@/components/ui/EmptyState.vue';
-import FilterBar from '@/components/ui/FilterBar.vue';
+import { fmtDate, fmtDateTime, pad2, todayIso } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
-import StatTile from '@/components/ui/StatTile.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
-import SubNav from '@/components/ui/SubNav.vue';
+import StateView from '@/components/shared/StateView.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import DashboardWidgets from './dashboard/DashboardWidgets.vue';
+import DashboardBoardEditor from './dashboard/DashboardBoardEditor.vue';
 
+const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 const toast = useToastStore();
 
-const activeTab = ref('overview');
-const search = ref('');
-const loading = ref(false);
-const loadError = ref('');
-const summary = ref(null);
+const canMain = computed(() => auth.hasPerm('dashboard.view') || auth.hasPerm('dashboard.view_all') || auth.user?.is_admin);
+const activeTab = ref(canMain.value ? (route.query.tab === 'boards' ? 'boards' : 'main') : 'boards');
+
+const preset = ref('month');
+const customFrom = ref(`${new Date().getFullYear()}-${pad2(new Date().getMonth() + 1)}-01`);
+const customTo = ref(todayIso());
+const deptId = ref(null);
+
+const presetOpts = [
+  { value: 'month', label: 'Tháng này' },
+  { value: 'last_month', label: 'Tháng trước' },
+  { value: 'quarter', label: 'Quý này' },
+  { value: 'year', label: 'Năm nay' },
+  { value: 'd30', label: '30 ngày qua' },
+  { value: 'd90', label: '90 ngày qua' },
+  { value: 'custom', label: 'Tùy chọn' }
+];
+
+const loading = ref(true);
+const errorMsg = ref('');
+const mainData = ref(null);
 const boards = ref([]);
-const widgets = ref([]);
-const drawerOpen = ref(false);
-const detail = ref(null);
-const acting = ref(false);
-const createOpen = ref(false);
-const creating = ref(false);
-const form = reactive({ name: '', description: '' });
+const widgetLib = ref([]);
+const selectedBoard = ref(null);
+const boardData = ref(null);
+const editorOpen = ref(false);
+const editingBoard = ref(null);
+const delBoardOpen = ref(false);
 
-const navTabs = [
-  { key: 'overview', label: 'Tổng quan chỉ số' },
-  { key: 'boards', label: 'Bảng tùy chỉnh' },
-  { key: 'widgets', label: 'Thư viện Widget' }
-];
+const myBoards = computed(() => boards.value.filter((b) => b.can_edit));
+const sharedBoards = computed(() => boards.value.filter((b) => !b.can_edit));
+const scopeDepts = computed(() => (selectedBoard.value ? boardData.value?.scope?.departments : mainData.value?.scope?.departments) || []);
+const scopeAll = computed(() => (selectedBoard.value ? boardData.value?.scope?.all : mainData.value?.scope?.all) || false);
+const widgetLabel = (k) => widgetLib.value.find((x) => x.key === k)?.label || k;
 
-const columns = [
-  { key: 'name', label: 'Tên bảng / Widget' },
-  { key: 'description', label: 'Mô tả' },
-  { key: 'status', label: 'Trạng thái' }
-];
-
-const scopeLabel = computed(() => summary.value?.scope?.label || 'Toàn phạm vi được xem');
-const tasksTotals = computed(() => summary.value?.tasks?.totals || null);
-const reqTotals = computed(() => summary.value?.requests?.totals || null);
-const docsTotals = computed(() => summary.value?.docs?.totals || null);
-
-const tasksOpenText = computed(() => {
-  const v = tasksTotals.value?.open ?? summary.value?.tasks_open;
-  return v != null ? v : '—';
-});
-const reqPendingText = computed(() => {
-  const v = reqTotals.value?.pending ?? summary.value?.requests_pending;
-  return v != null ? v : '—';
+const subtitle = computed(() => {
+  if (selectedBoard.value) return `Bảng tùy chỉnh: ${selectedBoard.value.name}`;
+  if (mainData.value?.range) return `${mainData.value.scope?.label || ''} · ${fmtDate(mainData.value.range.from)} – ${fmtDate(mainData.value.range.to)} · Cập nhật ${fmtDateTime(mainData.value.generated_at)}`;
+  return 'Tổng hợp số liệu vận hành và bảng điều hành tùy chỉnh';
 });
 
-const overviewCards = computed(() => {
-  const s = summary.value;
-  if (!s) return [];
-  const cards = [];
-  if (tasksTotals.value || s.on_time_rate != null) {
-    const done = tasksTotals.value?.done ?? 0;
-    const onTime = tasksTotals.value?.on_time ?? 0;
-    const rate = s.on_time_rate ?? (done > 0 ? `${Math.round((onTime / done) * 100)}%` : `${tasksTotals.value?.open ?? 0} việc`);
-    cards.push({ group: 'Công việc', title: done > 0 ? 'Tỷ lệ hoàn thành đúng hạn' : 'Đầu việc đang mở', value: rate, badge: `${tasksTotals.value?.overdue ?? 0} quá hạn`, tone: (tasksTotals.value?.overdue ?? 0) > 0 ? 'warn' : 'ok' });
-  }
-  if (docsTotals.value || s.docs_handled != null) {
-    cards.push({ group: 'Văn thư NĐ 30', title: 'Văn bản đến đang xử lý', value: docsTotals.value?.open ?? s.docs_handled ?? 0, badge: `${docsTotals.value?.due_soon ?? 0} sắp hạn`, tone: 'info' });
-  }
-  if (s.meetings || s.attendance_rate != null) {
-    cards.push({ group: 'Lịch họp tuần', title: 'Cuộc họp tuần hiện tại', value: s.meetings?.total ?? s.attendance_rate ?? 0, badge: `${s.meetings?.today ?? 0} hôm nay`, tone: 'accent' });
-  }
-  return cards;
-});
+const emptyTitle = computed(() => (activeTab.value === 'boards' ? 'Chưa có bảng điều hành nào' : 'Chưa có số liệu tổng hợp'));
+const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : 'ready'));
 
-const filteredRows = computed(() => {
-  const list = activeTab.value === 'widgets' ? widgets.value : boards.value;
-  const q = search.value.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter((x) => `${x.name || x.label || ''} ${x.description || ''}`.toLowerCase().includes(q));
-});
-
-function loadSample() {
-  summary.value = {
-    scope: { label: 'Chế độ xem mẫu' },
-    tasks: { totals: { open: 14, overdue: 1, done: 16, on_time: 15 } },
-    requests: { totals: { pending: 3 } },
-    docs: { totals: { open: 12, due_soon: 2 } },
-    meetings: { total: 5, today: 1 }
-  };
-  boards.value = [{ id: 1, name: 'Theo dõi điều hành tháng 12 (mẫu)', description: 'Tổng hợp tiến độ toàn Ban', owner_name: 'Lãnh đạo Ban', can_edit: true, status: 'Hoạt động' }];
-  widgets.value = [{ key: 'my_work', name: 'Việc cần làm của tôi', description: 'Nguồn tổng hợp cá nhân', available: true, status: 'Sẵn sàng' }];
+function rangeObj() {
+  const t = new Date();
+  const y = t.getFullYear();
+  const m = t.getMonth();
+  const fmt = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  if (preset.value === 'custom') return { from: customFrom.value, to: customTo.value };
+  if (preset.value === 'last_month') return { from: fmt(new Date(y, m - 1, 1)), to: fmt(new Date(y, m, 0)) };
+  if (preset.value === 'quarter') return { from: fmt(new Date(y, Math.floor(m / 3) * 3, 1)), to: todayIso() };
+  if (preset.value === 'year') return { from: `${y}-01-01`, to: todayIso() };
+  if (preset.value === 'd30') return { from: fmt(new Date(y, m, t.getDate() - 29)), to: todayIso() };
+  if (preset.value === 'd90') return { from: fmt(new Date(y, m, t.getDate() - 89)), to: todayIso() };
+  return { from: `${y}-${pad2(m + 1)}-01`, to: todayIso() };
 }
 
-async function loadAll() {
-  loadError.value = '';
-  loading.value = true;
-  if (auth.previewMode) { loadSample(); loading.value = false; return; }
+async function reload() {
+  loading.value = true; errorMsg.value = '';
+  const rg = rangeObj();
   try {
-    const [dRes, bRes, wRes] = await Promise.allSettled([
-      api.get('/api/dashboard'),
-      api.get('/api/dashboard/boards'),
-      api.get('/api/dashboard/widgets')
-    ]);
-    if (dRes.status === 'fulfilled' && dRes.value) summary.value = dRes.value;
-    if (bRes.status === 'fulfilled' && bRes.value) boards.value = Array.isArray(bRes.value) ? bRes.value : (bRes.value.boards || bRes.value.items || []);
-    if (wRes.status === 'fulfilled' && wRes.value) widgets.value = Array.isArray(wRes.value) ? wRes.value : (wRes.value.widgets || wRes.value.items || []);
-    if (dRes.status === 'rejected' && bRes.status === 'rejected') {
-      loadError.value = bRes.reason?.message || dRes.reason?.message || 'Không tải được dữ liệu bảng điều hành';
+    const [bList, wLib] = await Promise.allSettled([dashboardApi.boards(), dashboardApi.widgets()]);
+    if (bList.status === 'fulfilled') boards.value = Array.isArray(bList.value) ? bList.value : [];
+    if (wLib.status === 'fulfilled') widgetLib.value = Array.isArray(wLib.value) ? wLib.value : [];
+
+    if (selectedBoard.value) {
+      boardData.value = await dashboardApi.boardData(selectedBoard.value.id, { ...rg, department_id: deptId.value || undefined });
+    } else if (activeTab.value === 'main' && canMain.value) {
+      mainData.value = await dashboardApi.main({ ...rg, department_id: deptId.value || undefined });
     }
   } catch (e) {
-    loadError.value = e?.message || 'Lỗi tải bảng điều hành';
+    errorMsg.value = e.message || 'Không tải được bảng điều hành.';
   } finally {
     loading.value = false;
   }
 }
 
-function openBoardDetail(row) {
-  if (activeTab.value !== 'boards') return;
-  detail.value = row;
-  drawerOpen.value = true;
+function switchTab(t) {
+  activeTab.value = t;
+  selectedBoard.value = null;
+  boardData.value = null;
+  router.replace({ path: route.path, query: t === 'main' ? {} : { tab: t } });
+  reload();
 }
+function onPresetChange() { if (preset.value !== 'custom') reload(); }
 
-async function deleteBoard() {
-  if (!detail.value?.id) return;
-  if (auth.previewMode) { drawerOpen.value = false; toast.push('Chế độ xem mẫu: đã đóng.', 'ok'); return; }
-  acting.value = true;
+async function openBoard(id) {
+  loading.value = true; errorMsg.value = '';
   try {
-    await api.delete(`/api/dashboard/boards/${detail.value.id}`);
-    toast.push('Đã xóa bảng điều hành', 'ok');
-    drawerOpen.value = false;
-    await loadAll();
-  } catch (e) {
-    toast.push(e?.message || 'Không xóa được bảng', 'danger');
-  } finally {
-    acting.value = false;
-  }
+    selectedBoard.value = await dashboardApi.boardDetail(id);
+    activeTab.value = 'boards';
+    preset.value = selectedBoard.value?.preset || 'month';
+    router.replace({ path: route.path, query: { tab: 'boards', board: id } });
+    boardData.value = await dashboardApi.boardData(id, { ...rangeObj(), department_id: deptId.value || undefined });
+  } catch (e) { errorMsg.value = e.message; }
+  finally { loading.value = false; }
 }
-
-async function submitBoard() {
-  if (auth.previewMode) { createOpen.value = false; toast.push('Chế độ xem mẫu: đã đóng.'); return; }
-  if (!form.name.trim()) return;
-  creating.value = true;
+function closeBoard() {
+  selectedBoard.value = null; boardData.value = null;
+  router.replace({ path: route.path, query: { tab: 'boards' } });
+}
+function openNewBoard() { editingBoard.value = null; editorOpen.value = true; }
+function editBoard(b) { editingBoard.value = b; editorOpen.value = true; }
+function onBoardSaved(id) { editorOpen.value = false; if (id) openBoard(id); else reload(); }
+async function doDeleteBoard() {
   try {
-    await api.post('/api/dashboard/boards', { name: form.name.trim(), description: form.description || undefined });
-    toast.push('Đã tạo bảng điều hành', 'ok');
-    createOpen.value = false;
-    form.name = '';
-    form.description = '';
-    await loadAll();
-  } catch (e) {
-    toast.push(e?.message || 'Không tạo được bảng', 'danger');
-  } finally {
-    creating.value = false;
-  }
+    await dashboardApi.deleteBoard(selectedBoard.value.id);
+    delBoardOpen.value = false; closeBoard();
+    toast.push('Đã xóa bảng điều hành.', 'success');
+    reload();
+  } catch (e) { toast.push(e.message, 'error'); }
 }
+function printPage() { window.print(); }
 
-onMounted(loadAll);
+onMounted(async () => {
+  await reload();
+  if (route.query.board) await openBoard(route.query.board);
+});
 </script>
 
 <style scoped>
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.kpi-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.kcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.kcard-val { font-size: 28px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); margin: 12px 0 4px; }
-.kcard-title { font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
-.cell-primary { font-weight: 600; color: var(--ink); }
-.cell-sub { margin-top: 2px; }
-.kv-list { display: flex; flex-direction: column; }
-.kv { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
-.kv-k { width: 120px; flex-shrink: 0; color: var(--ink-faint); font-weight: 500; }
-.kv-v { flex: 1; color: var(--ink); }
-@media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi-cards { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } }
+.db-tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.db-tab { padding: 6px 14px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.db-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.db-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.db-stack { display: flex; flex-direction: column; gap: 16px; }
+.db-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.db-board-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.db-full { grid-column: 1 / -1; }
+.db-sec-h { margin: 0 0 10px; font-size: 15px; }
+.db-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.db-bcard { text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--sh-1); }
+.db-bcard:hover { border-color: var(--accent); }
+.db-bcard p { margin: 0; font-size: 12.5px; }
+@media (max-width: 960px) { .db-grid2, .db-board-grid { grid-template-columns: 1fr; } .db-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .db-cards { grid-template-columns: 1fr; } }
+@media print { .no-print { display: none !important; } }
 </style>
