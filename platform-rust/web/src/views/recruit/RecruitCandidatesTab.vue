@@ -1,7 +1,7 @@
 <template>
   <div>
     <RecruitCampaignPicker>
-      <a v-if="canAdd && !rc.auth.previewMode" class="rc-link" style="font-size: 12.5px" :href="`/api/recruit/campaigns/${rc.selectedId}/import-template`" target="_blank" rel="noopener">Tệp mẫu nhập (CSV)</a>
+      <a v-if="canAdd" class="rc-link" style="font-size: 12.5px" :href="`/api/recruit/campaigns/${rc.selectedId}/import-template`" target="_blank" rel="noopener">Tệp mẫu nhập (CSV)</a>
       <BaseButton v-if="canAdd" size="sm" @click="openAdd">
         <AppIcon name="plus" :size="15" />
         <span>Thêm ứng viên</span>

@@ -290,6 +290,7 @@
       </div>
 
       <template #footer>
+        <BaseButton v-if="curRow && !editing" variant="secondary" size="sm" @click="printOne">In phiếu</BaseButton>
         <template v-if="curRow && can.edit">
           <template v-if="editing">
             <BaseButton size="sm" :loading="saving" @click="saveRow">
@@ -309,6 +310,10 @@
         <span v-else class="faint">Chỉ xem — số liệu chỉ sửa được khi kỳ lương ở trạng thái nháp và bạn có quyền lập bảng lương.</span>
       </template>
     </DetailDrawer>
+
+    <ImportModal v-if="importOpen" :period-id="periodId" @close="importOpen = false" @done="afterExtra" />
+    <PeriodModals v-if="extraMode && d" :mode="extraMode" :detail="d" :periods="store.periods || []" @close="extraMode = ''" @saved="afterExtra" />
+    <PrintOverlay v-if="printTable || printSlips.length" :table="printTable" :slips="printSlips" @close="closePrint" />
 
     <!-- Xác nhận thao tác luồng -->
     <BaseModal :open="!!flow" :title="flow ? flow.title : ''" width="480px" @close="flowKind = ''">
@@ -401,6 +406,9 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateBlock from './StateBlock.vue';
+import ImportModal from './ImportModal.vue';
+import PeriodModals from './PeriodModals.vue';
+import PrintOverlay from './PrintOverlay.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
 import {
   GROUPS, INQUIRY_STATUS, KIND_LABEL, PERIOD_STATUS, ROLE_LABEL,
@@ -698,10 +706,15 @@ const toolOptions = computed(() => {
   if (can.value.edit && d.value?.def?.constants?.length) o.push({ label: 'Sửa hằng số của kỳ', key: 'constants' });
   if (can.value.sync && d.value?.has_sources) o.push({ label: 'Lấy dữ liệu nguồn (nhân sự, chấm công, ứng lương)', key: 'sync' });
   if (can.value.edit) o.push({ label: 'Cập nhật cột và hằng số theo mẫu', key: 'refresh' });
+  if (can.value.edit) o.push({ label: 'Nhập số liệu từ Excel / CSV', key: 'import' });
+  if (can.value.edit) o.push({ label: 'Sửa tên, ghi chú kỳ lương', key: 'meta' });
+  if (can.value.edit && p.value.kind === 'summary') o.push({ label: 'Chọn kỳ nguồn', key: 'sources' });
   return o;
 });
 function onTool(key) {
-  if (key === 'constants') openConstants();
+  if (key === 'import') importOpen.value = true;
+  else if (key === 'meta' || key === 'sources') extraMode.value = key;
+  else if (key === 'constants') openConstants();
   else if (key === 'refresh') askFlow('refresh');
   else runFlow(key);
 }
@@ -709,7 +722,9 @@ function onTool(key) {
 const exportOptions = computed(() => {
   const o = [
     { label: 'Bảng lương (Excel .xlsx)', key: 'xlsx' },
-    { label: 'Bảng lương (CSV)', key: 'csv' }
+    { label: 'Bảng lương (CSV)', key: 'csv' },
+    { label: 'In bảng lương', key: 'print' },
+    { label: 'In phiếu lương hàng loạt', key: 'slips' }
   ];
   if (can.value.edit) o.push({ label: 'Tệp mẫu nhập số liệu (CSV)', key: 'input' });
   if (can.value.bank) o.push({ label: 'Tệp chuyển khoản ngân hàng (.xlsx)', key: 'bank' });
@@ -721,23 +736,42 @@ async function onExport(key) {
   if (key === 'xlsx') openDownload(`/periods/${id}/export?format=xlsx`);
   else if (key === 'csv') openDownload(`/periods/${id}/export`);
   else if (key === 'input') openDownload(`/periods/${id}/export?kind=input`);
-  else if (key === 'bank') {
-    // Kiểm trước để báo lỗi tử tế (thiếu cột thực lĩnh, chưa duyệt...) thay vì mở tab lỗi.
-    try {
-      const chk = await pr.get(`/periods/${id}/bank-check`);
-      if (!Number(chk?.count)) {
-        pr.toast.push('Không có người nào đủ điều kiện để lập tệp chuyển khoản.', 'danger');
-        return;
-      }
-      const missing = Array.isArray(chk?.missing) ? chk.missing.length : 0;
-      if (missing) pr.toast.push(`${missing} người chưa có số tài khoản trong hồ sơ — kiểm tra lại tệp sau khi tải.`, 'warn', 5000);
-      openDownload(`/periods/${id}/bank-file`);
-    } catch (e) {
-      pr.toast.push(e?.message || 'Không lập được tệp chuyển khoản', 'danger');
-    }
-  }
+  else if (key === 'bank') extraMode.value = 'bank';
+  else if (key === 'print' || key === 'slips') await openPrint(key);
 }
 
+// ── Nhập, sửa thông tin, in ────────────────────────────────────────────────
+const importOpen = ref(false);
+const extraMode = ref('');
+const printTable = ref(null);
+const printSlips = ref([]);
+function closePrint() {
+  printTable.value = null;
+  printSlips.value = [];
+}
+async function loadPrint(fn) {
+  try {
+    await fn();
+  } catch (e) {
+    pr.toast.push(e?.message || 'Không lập được bản in', 'danger');
+  }
+}
+const openPrint = (key) => loadPrint(async () => {
+  if (key === 'print') printTable.value = await pr.get(`/periods/${props.periodId}/print`);
+  else printSlips.value = (await pr.get(`/periods/${props.periodId}/slips-all`))?.slips || [];
+});
+const printOne = () => loadPrint(async () => {
+  const userId = curRow.value.user_id;
+  const slip = await pr.get(`/periods/${props.periodId}/slips/${userId}`);
+  rowId.value = null;
+  printSlips.value = [slip];
+});
+async function afterExtra() {
+  importOpen.value = false;
+  extraMode.value = '';
+  emit('changed');
+  await load();
+}
 // ── Hằng số của kỳ ─────────────────────────────────────────────────────────
 const constOpen = ref(false);
 const constSaving = ref(false);

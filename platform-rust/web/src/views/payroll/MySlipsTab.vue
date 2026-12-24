@@ -55,6 +55,9 @@
               {{ income.authorization && income.authorization.authorized ? 'Đã đăng ký ủy quyền quyết toán thuế' : 'Chưa đăng ký ủy quyền quyết toán thuế' }}
             </StatusChip>
           </div>
+          <BaseButton size="sm" variant="secondary" style="margin-bottom: 12px" :loading="authorizing" @click="toggleAuthorize">
+            {{ income.authorization && income.authorization.authorized ? 'Hủy đăng ký ủy quyền' : 'Đăng ký ủy quyền quyết toán' }}
+          </BaseButton>
           <div class="table-wrap">
             <table class="mini-table">
               <thead>
@@ -108,11 +111,17 @@
               <div class="inq-body">{{ m.body }}</div>
             </div>
           </div>
+          <div class="inq">
+            <div class="sec-kicker">{{ slip.inquiry ? 'Gửi thêm nội dung' : 'Có thắc mắc về phiếu này?' }}</div>
+            <NInput v-model:value="inquiryText" type="textarea" maxlength="4000" :autosize="{ minRows: 2, maxRows: 5 }" placeholder="Nội dung thắc mắc" />
+            <BaseButton size="sm" variant="secondary" style="margin-top: 8px" :loading="sending" :disabled="!inquiryText.trim()" @click="sendInquiry">Gửi thắc mắc</BaseButton>
+          </div>
         </template>
       </StateBlock>
 
       <template #footer>
         <template v-if="slip">
+          <BaseButton size="sm" variant="secondary" @click="printMine">In phiếu</BaseButton>
           <BaseButton v-if="!(slip.ack && slip.ack.confirmed_at)" size="sm" @click="askConfirm">
             <AppIcon name="check" :size="15" />
             <span>Xác nhận đã nhận phiếu</span>
@@ -121,6 +130,8 @@
         </template>
       </template>
     </DetailDrawer>
+
+    <PrintOverlay v-if="printSlips.length" :slips="printSlips" @close="printSlips = []" />
 
     <BaseModal :open="confirmOpen" title="Xác nhận đã nhận phiếu lương" width="460px" @close="confirmOpen = false">
       <p class="flow-msg">Xác nhận bạn đã nhận và xem phiếu lương này. Mỗi phiếu chỉ xác nhận một lần.</p>
@@ -148,6 +159,7 @@ import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SlipSheet from './SlipSheet.vue';
+import PrintOverlay from './PrintOverlay.vue';
 import StateBlock from './StateBlock.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
 import { INQUIRY_STATUS, errInfo, fmtDateTime, fmtMoney, monthLabel, statusLabel, statusTone, yearOptionsFrom } from './payrollUtil';
@@ -191,6 +203,40 @@ async function openSlip(pid) {
     slipError.value = errInfo(e);
   } finally {
     slipLoading.value = false;
+  }
+}
+
+const printSlips = ref([]);
+function printMine() {
+  printSlips.value = [slip.value];
+  drawerOpen.value = false;
+}
+const inquiryText = ref('');
+const sending = ref(false);
+watch(openPid, () => { inquiryText.value = ''; });
+async function sendInquiry() {
+  sending.value = true;
+  try {
+    slip.value.inquiry = await pr.post(`/slips/${openPid.value}/inquiry`, { body: inquiryText.value.trim() });
+    inquiryText.value = '';
+    pr.toast.push('Đã gửi thắc mắc', 'ok');
+    store.reloadSlips();
+  } catch (e) {
+    pr.toast.push(e?.message || 'Không gửi được thắc mắc', 'danger');
+  } finally {
+    sending.value = false;
+  }
+}
+const authorizing = ref(false);
+async function toggleAuthorize() {
+  authorizing.value = true;
+  try {
+    await pr.post('/my/tax-authorization', { year: income.value.year, authorized: !income.value.authorization?.authorized });
+    await loadIncome();
+  } catch (e) {
+    pr.toast.push(e?.message || 'Không đăng ký được', 'danger');
+  } finally {
+    authorizing.value = false;
   }
 }
 

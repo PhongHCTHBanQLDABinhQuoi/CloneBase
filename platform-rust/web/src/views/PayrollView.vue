@@ -30,8 +30,9 @@
     <PeriodsTab v-if="activeTab === 'periods'" :initial-period-id="initialPeriodId" />
     <MySlipsTab v-else-if="activeTab === 'slips'" :initial-slip-id="initialSlipId" />
     <AdvancesTab v-else-if="activeTab === 'advances'" :initial-scope="initialScope" />
-    <TaxTab v-else-if="activeTab === 'tax'" />
+    <TaxTab v-else-if="activeTab === 'tax'" :initial-year="initialYear" />
     <ConfigTab v-else-if="activeTab === 'config'" />
+    <InquiriesTab v-else-if="activeTab === 'inquiries'" :initial-id="initialInquiryId" />
   </div>
 </template>
 
@@ -45,6 +46,7 @@ import StatTile from '@/components/ui/StatTile.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import AdvancesTab from './payroll/AdvancesTab.vue';
 import ConfigTab from './payroll/ConfigTab.vue';
+import InquiriesTab from './payroll/InquiriesTab.vue';
 import MySlipsTab from './payroll/MySlipsTab.vue';
 import PeriodsTab from './payroll/PeriodsTab.vue';
 import TaxTab from './payroll/TaxTab.vue';
@@ -62,19 +64,22 @@ const navTabs = computed(() => {
   if (perms.value.read) tabs.push({ key: 'periods', label: 'Kỳ lương', count: pendingCount.value });
   tabs.push({ key: 'slips', label: 'Phiếu lương của tôi', count: unconfirmedCount.value });
   tabs.push({ key: 'advances', label: 'Ứng lương' });
+  if (perms.value.manage) tabs.push({ key: 'inquiries', label: 'Thắc mắc' });
   if (perms.value.read) tabs.push({ key: 'tax', label: 'Quyết toán thuế' });
   if (perms.value.read) tabs.push({ key: 'config', label: 'Cấu hình' });
   return tabs;
 });
 
-// Liên kết sâu từ thông báo của hệ thống: /payroll?tab=advances&scope=pending, ?tab=tax, ?period=<id>, ?slip=<id>.
-const TAB_ALIAS = { income: 'slips', templates: 'config', inquiries: 'periods' };
+// Liên kết sâu từ thông báo của hệ thống: /payroll?tab=advances&scope=pending, ?tab=tax, ?tab=inquiries&open=<id>, ?period=<id>, ?slip=<id>.
+const TAB_ALIAS = { income: 'slips', templates: 'config' };
 function intParam(v) {
   const n = Number.parseInt(String(v ?? ''), 10);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 const initialPeriodId = intParam(route.query.period);
 const initialSlipId = intParam(route.query.slip);
+const initialInquiryId = intParam(route.query.open);
+const initialYear = intParam(route.query.year);
 const initialScope = typeof route.query.scope === 'string' ? route.query.scope : '';
 
 function pickInitialTab() {
@@ -82,7 +87,7 @@ function pickInitialTab() {
   want = TAB_ALIAS[want] || want;
   if (!want && initialPeriodId) want = 'periods';
   if (!want && initialSlipId) want = 'slips';
-  const allowed = ['slips', 'advances', ...(perms.value.read ? ['periods', 'tax', 'config'] : [])];
+  const allowed = ['slips', 'advances', ...(perms.value.read ? ['periods', 'tax', 'config'] : []), ...(perms.value.manage ? ['inquiries'] : [])];
   if (allowed.includes(want)) return want;
   return perms.value.read ? 'periods' : 'slips';
 }
