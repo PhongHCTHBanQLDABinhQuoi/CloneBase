@@ -1,0 +1,148 @@
+import { api } from '@/api/client';
+
+export const docsApi = {
+  meta: () => api.get('/api/docs/meta'),
+  settings: () => api.get('/api/docs/settings'),
+  saveSettings: (body) => api.put('/api/docs/settings', body),
+
+  // Incoming
+  inList: (query, opts) => api.get('/api/docs/incoming', { ...opts, query }),
+  inExport: (query) => api.download(api.withQuery('/api/docs/incoming', { ...query, format: 'csv' }), 'van-ban-den.csv'),
+  inCounts: () => api.get('/api/docs/incoming/counts'),
+  inIssuers: (q) => api.get('/api/docs/incoming/issuers', { query: { q } }),
+  inNextNumber: () => api.get('/api/docs/incoming/next-number'),
+  inOptions: (q) => api.get('/api/docs/incoming/options', { query: { q } }),
+  inDetail: (id) => api.get(`/api/docs/incoming/${id}`),
+  inCreate: (body) => api.post('/api/docs/incoming', body),
+  inUpdate: (id, body) => api.put(`/api/docs/incoming/${id}`, body),
+  inDelete: (id, reason) => api.del(`/api/docs/incoming/${id}`, { reason }),
+  inSubmit: (id, body) => api.post(`/api/docs/incoming/${id}/submit`, body),
+  inDirect: (id, body) => api.post(`/api/docs/incoming/${id}/direct`, body),
+  inOpinion: (id, body) => api.post(`/api/docs/incoming/${id}/opinion`, body),
+  inForward: (id, body) => api.post(`/api/docs/incoming/${id}/forward`, body),
+  inComplete: (id, body) => api.post(`/api/docs/incoming/${id}/complete`, body),
+  inArchive: (id, body) => api.post(`/api/docs/incoming/${id}/archive`, body),
+  inViewers: (id, userIds) => api.post(`/api/docs/incoming/${id}/viewers`, { user_ids: userIds }),
+  inReopen: (id, note) => api.post(`/api/docs/incoming/${id}/reopen`, { note }),
+  inPrintDocx: (id) => api.download(`/api/docs/incoming/${id}/print.docx`, `phieu-vb-den-${id}.docx`),
+
+  // Outgoing
+  outList: (query, opts) => api.get('/api/docs/outgoing', { ...opts, query }),
+  outExport: (query) => api.download(api.withQuery('/api/docs/outgoing', { ...query, format: 'csv' }), 'van-ban-di.csv'),
+  outCounts: () => api.get('/api/docs/outgoing/counts'),
+  outOptions: (q) => api.get('/api/docs/outgoing/options', { query: { q } }),
+  outPreviewSymbol: (query) => api.get('/api/docs/outgoing/preview-symbol', { query }),
+  outDetail: (id) => api.get(`/api/docs/outgoing/${id}`),
+  outCreate: (body) => api.post('/api/docs/outgoing', body),
+  outUpdate: (id, body) => api.put(`/api/docs/outgoing/${id}`, body),
+  outDelete: (id) => api.del(`/api/docs/outgoing/${id}`),
+  outSubmit: (id) => api.post(`/api/docs/outgoing/${id}/submit`, {}),
+  outWithdraw: (id) => api.post(`/api/docs/outgoing/${id}/withdraw`, {}),
+  outReview: (id, note) => api.post(`/api/docs/outgoing/${id}/review`, { note }),
+  outSign: (id, body) => api.post(`/api/docs/outgoing/${id}/sign`, body),
+  outReturn: (id, reason) => api.post(`/api/docs/outgoing/${id}/return`, { reason }),
+  outNumber: (id, issuedDate) => api.post(`/api/docs/outgoing/${id}/number`, { issued_date: issuedDate }),
+  outIssue: (id, body) => api.post(`/api/docs/outgoing/${id}/issue`, body),
+  outAmend: (id, body) => api.post(`/api/docs/outgoing/${id}/amend`, body),
+  outVersions: (id) => api.get(`/api/docs/outgoing/${id}/versions`),
+  outPrintDocx: (id) => api.download(`/api/docs/outgoing/${id}/print.docx`, `phieu-vb-di-${id}.docx`),
+  outSends: (id) => api.get(`/api/docs/outgoing/${id}/sends`),
+  outSend: (id, body) => api.post(`/api/docs/outgoing/${id}/send`, body),
+  revokeSend: (sid) => api.post(`/api/docs/sends/${sid}/revoke`, {}),
+
+  // Internal
+  intList: (query, opts) => api.get('/api/docs/internal', { ...opts, query }),
+  intExport: (query) => api.download(api.withQuery('/api/docs/internal', { ...query, format: 'csv' }), 'van-ban-noi-bo.csv'),
+  intCounts: () => api.get('/api/docs/internal/counts'),
+  intBooks: () => api.get('/api/docs/internal/books'),
+  intCreateBook: (body) => api.post('/api/docs/internal/books', body),
+  intUpdateBook: (bid, body) => api.put(`/api/docs/internal/books/${bid}`, body),
+  intDeleteBook: (bid) => api.del(`/api/docs/internal/books/${bid}`),
+  intPreviewSymbol: (query) => api.get('/api/docs/internal/preview-symbol', { query }),
+  intDetail: (id) => api.get(`/api/docs/internal/${id}`),
+  intCreate: (body) => api.post('/api/docs/internal', body),
+  intUpdate: (id, body) => api.put(`/api/docs/internal/${id}`, body),
+  intDelete: (id) => api.del(`/api/docs/internal/${id}`),
+  intSubmit: (id) => api.post(`/api/docs/internal/${id}/submit`, {}),
+  intIssue: (id, issuedDate) => api.post(`/api/docs/internal/${id}/issue`, { issued_date: issuedDate }),
+  intReturn: (id, reason) => api.post(`/api/docs/internal/${id}/return`, { reason }),
+  intConfirm: (id) => api.post(`/api/docs/internal/${id}/confirm`, {}),
+  intReads: (id) => api.get(`/api/docs/internal/${id}/reads`),
+  intRemind: (id) => api.post(`/api/docs/internal/${id}/remind`, {}),
+  intAmend: (id, body) => api.post(`/api/docs/internal/${id}/amend`, body),
+
+  // Archive
+  arcTree: () => api.get('/api/docs/archive/tree'),
+  arcList: (query) => api.get('/api/docs/archive', { query }),
+  arcExport: (query) => api.download(api.withQuery('/api/docs/archive', { ...query, format: 'csv' }), 'ho-so-luu-tru.csv'),
+  arcLoans: (query) => api.get('/api/docs/archive/loans', { query }),
+  arcDocOptions: (query) => api.get('/api/docs/archive/doc-options', { query }),
+  arcByDoc: (kind, id) => api.get('/api/docs/archive/by-doc', { query: { kind, id } }),
+  arcDetail: (id) => api.get(`/api/docs/archive/${id}`),
+  arcCreate: (body) => api.post('/api/docs/archive', body),
+  arcUpdate: (id, body) => api.put(`/api/docs/archive/${id}`, body),
+  arcDelete: (id) => api.del(`/api/docs/archive/${id}`),
+  arcClose: (id) => api.post(`/api/docs/archive/${id}/close`, {}),
+  arcReopen: (id, note) => api.post(`/api/docs/archive/${id}/reopen`, { note }),
+  arcSubmit: (id, body) => api.post(`/api/docs/archive/${id}/submit`, body),
+  arcAddItem: (id, body) => api.post(`/api/docs/archive/${id}/items`, body),
+  arcMoveItem: (id, iid, dir) => api.post(`/api/docs/archive/${id}/items/${iid}/move`, { dir }),
+  arcDeleteItem: (id, iid) => api.del(`/api/docs/archive/${id}/items/${iid}`),
+  arcLend: (id, body) => api.post(`/api/docs/archive/${id}/loans`, body),
+  arcReturnLoan: (id, lid, body) => api.post(`/api/docs/archive/${id}/loans/${lid}/return`, body),
+  arcRemindLoan: (id, lid) => api.post(`/api/docs/archive/${id}/loans/${lid}/remind`, {}),
+
+  // Registers & stats
+  register: (book, query) => api.get(`/api/docs/registers/${book}`, { query }),
+  registerExport: (book, query) => api.download(api.withQuery(`/api/docs/registers/${book}`, { ...query, format: 'csv' }), `so-${book}.csv`),
+  registerDocx: (book, query) => api.download(api.withQuery(`/api/docs/registers/${book}/print.docx`, query), `so-${book}.docx`),
+  stats: (query) => api.get('/api/docs/stats', { query }),
+
+  // Numbers
+  numCounts: () => api.get('/api/docs/numbers/counts'),
+  numList: (query) => api.get('/api/docs/numbers', { query }),
+  numSuggest: (query) => api.get('/api/docs/numbers/suggest', { query }),
+  numCreate: (body) => api.post('/api/docs/numbers', body),
+  numApprove: (id, body) => api.post(`/api/docs/numbers/${id}/approve`, body),
+  numReject: (id, reason) => api.post(`/api/docs/numbers/${id}/reject`, { reason }),
+  numCancel: (id, reason) => api.post(`/api/docs/numbers/${id}/cancel`, { reason }),
+
+  // Links, tags, custom fields, contacts, sends, print templates
+  links: (kind, id) => api.get(`/api/docs/links/${kind}/${id}`),
+  linkOptions: (q) => api.get('/api/docs/links/options', { query: { q } }),
+  addLink: (kind, id, body) => api.post(`/api/docs/links/${kind}/${id}`, body),
+  removeLink: (kind, id, rid) => api.del(`/api/docs/links/${kind}/${id}/${rid}`),
+  setValidity: (kind, id, body) => api.put(`/api/docs/links/${kind}/${id}/validity`, body),
+  setTagsOf: (kind, id, tagIds) => api.put(`/api/docs/tags-of/${kind}/${id}`, { tag_ids: tagIds }),
+  setCustom: (kind, id, custom) => api.put(`/api/docs/custom/${kind}/${id}`, { custom }),
+
+  tags: () => api.get('/api/docs/tags'),
+  createTag: (body) => api.post('/api/docs/tags', body),
+  updateTag: (tid, body) => api.put(`/api/docs/tags/${tid}`, body),
+  deleteTag: (tid) => api.del(`/api/docs/tags/${tid}`),
+
+  customFields: (all = 1) => api.get('/api/docs/custom-fields', { query: { all } }),
+  createCustomField: (body) => api.post('/api/docs/custom-fields', body),
+  deleteCustomField: (tid) => api.del(`/api/docs/custom-fields/${tid}`),
+
+  contacts: (q = '') => api.get('/api/docs/contacts', { query: { all: 1, q } }),
+  createContact: (body) => api.post('/api/docs/contacts', body),
+  deleteContact: (cid) => api.del(`/api/docs/contacts/${cid}`),
+
+  sends: (query) => api.get('/api/docs/sends', { query }),
+  sendsExport: (query) => api.download(api.withQuery('/api/docs/sends', { ...query, format: 'csv' }), 'nhat-ky-gui-thu.csv'),
+
+  printTemplates: () => api.get('/api/docs/print/templates'),
+  uploadPrintTemplate: (tpl, fileId) => api.post(`/api/docs/print/templates/${tpl}`, { file_id: fileId }),
+  resetPrintTemplate: (tpl) => api.del(`/api/docs/print/templates/${tpl}`),
+
+  // Secure
+  secureFiles: (kind, id) => api.get(`/api/docs/secure/${kind}/${id}/files`),
+  secureDownload: (fid, download = 1) => api.download(`/api/docs/secure/file/${fid}?download=${download}`, `tep-mat-${fid}`),
+  secureOriginal: (fid) => api.download(`/api/docs/secure/file/${fid}/original`, `ban-goc-${fid}`),
+
+  // Import
+  importTemplate: (kind) => api.download(api.withQuery('/api/docs/import/template.xlsx', { kind }), `mau-nhap-vb-${kind}.xlsx`),
+  importPreview: (body) => api.post('/api/docs/import/preview', body),
+  importCommit: (body) => api.post('/api/docs/import/commit', body)
+};

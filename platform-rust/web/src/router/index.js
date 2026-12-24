@@ -22,6 +22,11 @@ const RequestTypesView = () => import('@/views/requests/RequestTypesView.vue');
 const RequestTypeEditorView = () => import('@/views/requests/RequestTypeEditorView.vue');
 const RequestReportView = () => import('@/views/requests/RequestReportView.vue');
 const DocsView = () => import('@/views/DocsView.vue');
+const DocsIncomingDetail = () => import('@/views/docs/DocsIncomingDetail.vue');
+const DocsOutgoingDetail = () => import('@/views/docs/DocsOutgoingDetail.vue');
+const DocsInternalDetail = () => import('@/views/docs/DocsInternalDetail.vue');
+const DocsArchiveDetail = () => import('@/views/docs/DocsArchiveDetail.vue');
+const DocsImportView = () => import('@/views/docs/DocsImportView.vue');
 const ChatView = () => import('@/views/ChatView.vue');
 const HrmView = () => import('@/views/HrmView.vue');
 const DriveView = () => import('@/views/DriveView.vue');
@@ -167,7 +172,37 @@ const routes = [
     path: '/docs',
     name: 'docs',
     component: DocsView,
-    meta: { title: 'Văn thư', subtitle: 'Công văn đến/đi chuẩn Nghị định 30', icon: 'file' }
+    meta: { title: 'Văn thư', subtitle: 'Công văn đến/đi/nội bộ, lưu trữ chuẩn Nghị định 30', icon: 'file' }
+  },
+  {
+    path: '/docs/import',
+    name: 'docs-import',
+    component: DocsImportView,
+    meta: { title: 'Nhập văn bản Excel', subtitle: 'Nhập hàng loạt văn bản đến / đi', icon: 'upload' }
+  },
+  {
+    path: '/docs/incoming/:id(\\d+)',
+    name: 'docs-incoming-detail',
+    component: DocsIncomingDetail,
+    meta: { title: 'Chi tiết văn bản đến', subtitle: 'Vào sổ, trình chỉ đạo, bút phê & hoàn thành', icon: 'file' }
+  },
+  {
+    path: '/docs/outgoing/:id(\\d+)',
+    name: 'docs-outgoing-detail',
+    component: DocsOutgoingDetail,
+    meta: { title: 'Chi tiết văn bản đi', subtitle: 'Dự thảo, ký nháy, ký duyệt, cấp số & phát hành', icon: 'send' }
+  },
+  {
+    path: '/docs/internal/:id(\\d+)',
+    name: 'docs-internal-detail',
+    component: DocsInternalDetail,
+    meta: { title: 'Chi tiết văn bản nội bộ', subtitle: 'Ban hành nội bộ và theo dõi đọc', icon: 'file' }
+  },
+  {
+    path: '/docs/archive/:id(\\d+)',
+    name: 'docs-archive-detail',
+    component: DocsArchiveDetail,
+    meta: { title: 'Chi tiết hồ sơ lưu trữ', subtitle: 'Mục lục văn bản, mượn – trả & nộp lưu', icon: 'folder' }
   },
   {
     path: '/chat',
