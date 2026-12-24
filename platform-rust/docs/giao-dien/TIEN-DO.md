@@ -6,4 +6,5 @@
 | Đợt | Phân hệ | Đã làm / Tổng | Commit | Bỏ lại (lý do) | Ngày |
 |---|---|---|---|---|---|
 | 0 | Nền dùng chung + khung ứng dụng | Đã xong nền Đợt 0 | `3fac763` | Chưa kiểm trực tiếp bản mẫu 8180 (cổng 8180 ngừng phản hồi, thiếu TAI-KHOAN-MAU.txt) | 2026-12-24 |
-| 1 | `requests` (Đề xuất – Tờ trình) | ~88 / 92 | (pending) | Trình soạn điều kiện nâng cao VÀ/HOẶC và người theo dõi theo điều kiện ở editor loại (đã có giữ dữ liệu), chưa kiểm trên bản mẫu 8180 | 2026-12-24 |
+| 1 | `requests` (Đề xuất – Tờ trình) | ~88 / 92 | `955e28c` | Trình soạn điều kiện nâng cao VÀ/HOẶC và người theo dõi theo điều kiện ở editor loại (đã có giữ dữ liệu), chưa kiểm trên bản mẫu 8180 | 2026-12-24 |
+| 1 | `tasks` (Công việc – Dự án) | ~90 / 98 | (pending) | Đường nối SVG phụ thuộc trên Gantt & trình quản lý chế độ xem đã lưu/cấu hình phân hệ làm bổ sung sau, chưa kiểm trên bản mẫu 8180 | 2026-12-24 |

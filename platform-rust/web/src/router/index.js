@@ -9,6 +9,13 @@ const TimeoffView = () => import('@/views/TimeoffView.vue');
 const AttendanceView = () => import('@/views/AttendanceView.vue');
 const NewsView = () => import('@/views/NewsView.vue');
 const TasksView = () => import('@/views/TasksView.vue');
+const TaskDetailView = () => import('@/views/tasks/TaskDetailView.vue');
+const TaskProjectsView = () => import('@/views/tasks/TaskProjectsView.vue');
+const TaskProjectDetailView = () => import('@/views/tasks/TaskProjectDetailView.vue');
+const TaskRecurringView = () => import('@/views/tasks/TaskRecurringView.vue');
+const TaskTeamView = () => import('@/views/tasks/TaskTeamView.vue');
+const TaskImportView = () => import('@/views/tasks/TaskImportView.vue');
+const TaskReportView = () => import('@/views/tasks/TaskReportView.vue');
 const RequestsView = () => import('@/views/RequestsView.vue');
 const RequestDetailView = () => import('@/views/requests/RequestDetailView.vue');
 const RequestTypesView = () => import('@/views/requests/RequestTypesView.vue');
@@ -83,6 +90,48 @@ const routes = [
     name: 'tasks',
     component: TasksView,
     meta: { title: 'Công việc', subtitle: 'Giao việc, checklist nghiệm thu & tiến độ dự án', icon: 'tasks' }
+  },
+  {
+    path: '/tasks/projects',
+    name: 'tasks-projects',
+    component: TaskProjectsView,
+    meta: { title: 'Dự án', subtitle: 'Quản lý dự án và mẫu dự án công việc', icon: 'kanban' }
+  },
+  {
+    path: '/tasks/projects/:id(\\d+)',
+    name: 'tasks-project-detail',
+    component: TaskProjectDetailView,
+    meta: { title: 'Chi tiết dự án', subtitle: 'Công việc, tổng quan, tài liệu, tiến độ SPI & cấu hình', icon: 'kanban' }
+  },
+  {
+    path: '/tasks/recurring',
+    name: 'tasks-recurring',
+    component: TaskRecurringView,
+    meta: { title: 'Việc lặp lại', subtitle: 'Lịch tự sinh công việc định kỳ', icon: 'rotateCcw' }
+  },
+  {
+    path: '/tasks/team',
+    name: 'tasks-team',
+    component: TaskTeamView,
+    meta: { title: 'Nhân viên của tôi', subtitle: 'Khối lượng công việc của cấp dưới trực tiếp', icon: 'users' }
+  },
+  {
+    path: '/tasks/import',
+    name: 'tasks-import',
+    component: TaskImportView,
+    meta: { title: 'Nhập công việc', subtitle: 'Nhập hàng loạt từ tệp Excel', icon: 'upload' }
+  },
+  {
+    path: '/tasks/report',
+    name: 'tasks-report',
+    component: TaskReportView,
+    meta: { title: 'Thống kê công việc', subtitle: 'Kết quả KPI, thời lượng định mức và ma trận ưu tiên', icon: 'chart' }
+  },
+  {
+    path: '/tasks/:id(\\d+)',
+    name: 'tasks-detail',
+    component: TaskDetailView,
+    meta: { title: 'Chi tiết công việc', subtitle: 'Theo dõi tiến độ, báo cáo kết quả và trao đổi', icon: 'tasks' }
   },
   {
     path: '/requests',
