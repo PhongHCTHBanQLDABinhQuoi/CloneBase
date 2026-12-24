@@ -63,57 +63,63 @@ function linkTarget(path) {
   return auth.previewMode ? { path, query: { preview: 'sample' } } : path;
 }
 
-const groups = computed(() => [
-  {
-    title: 'Cốt lõi',
-    items: [
-      { to: '/news', label: 'Bảng tin', icon: 'newspaper' },
-      { to: '/tasks', label: 'Công việc', icon: 'tasks', badge: props.badges.tasks || 0 },
-      { to: '/requests', label: 'Đề xuất', icon: 'send', badge: props.badges.requests || 0 },
-      { to: '/dashboard', label: 'Bảng điều hành', icon: 'chart' },
-      { to: '/portal', label: 'Cổng thông tin', icon: 'grid' }
-    ]
-  },
-  {
-    title: 'Nhân sự',
-    items: [
-      { to: '/hrm', label: 'Hồ sơ nhân sự', icon: 'users' },
-      { to: '/timeoff', label: 'Nghỉ phép', icon: 'calendar', badge: props.badges.timeoff || 0 },
-      { to: '/attendance', label: 'Chấm công', icon: 'clock' },
-      { to: '/onboarding', label: 'Hội nhập', icon: 'userCheck' },
-      { to: '/training', label: 'Đào tạo', icon: 'book' },
-      { to: '/recruit', label: 'Tuyển dụng', icon: 'briefcase' },
-      { to: '/kpi', label: 'KPI', icon: 'target' },
-      { to: '/payroll', label: 'Tiền lương', icon: 'banknote' }
-    ]
-  },
-  {
-    title: 'Văn phòng & Điều hành',
-    items: [
-      { to: '/docs', label: 'Văn thư', icon: 'file' },
-      { to: '/drive', label: 'Kho tệp', icon: 'folder' },
-      { to: '/esign', label: 'Ký số', icon: 'pen' },
-      { to: '/chat', label: 'Tin nhắn', icon: 'comment' },
-      { to: '/meetings', label: 'Cuộc họp', icon: 'video' },
-      { to: '/booking', label: 'Đặt phòng & xe', icon: 'pin' },
-      { to: '/goals', label: 'Mục tiêu OKR', icon: 'flag' },
-      { to: '/assets', label: 'Tài sản', icon: 'box' },
-      { to: '/tables', label: 'Bảng dữ liệu', icon: 'table' },
-      { to: '/delegation', label: 'Ủy quyền', icon: 'key' }
-    ]
-  },
-  {
-    title: 'Nghiệp vụ & Tự động',
-    items: [
-      { to: '/workflow', label: 'Quy trình', icon: 'workflow' },
-      { to: '/automation', label: 'Tự động hóa', icon: 'zap' },
-      { to: '/citizen', label: 'Tiếp công dân', icon: 'landmark' },
-      { to: '/gpmb', label: 'Giải phóng mặt bằng', icon: 'hardhat' },
-      { to: '/ipm', label: 'Dự án đầu tư', icon: 'kanban' },
-      { to: '/admin', label: 'Quản trị', icon: 'settings' }
-    ]
-  }
-]);
+const groups = computed(() => {
+  const canAdmin = auth.user?.is_admin || auth.hasPerm('*') || auth.hasPerm('admin.view') || auth.hasPerm('admin.manage');
+  return [
+    {
+      title: 'Cốt lõi',
+      items: [
+        { to: '/home', label: 'Trang chủ', icon: 'home' },
+        { to: '/notifications', label: 'Thông báo', icon: 'bell' },
+        { to: '/news', label: 'Bảng tin', icon: 'newspaper' },
+        { to: '/tasks', label: 'Công việc', icon: 'tasks', badge: props.badges.tasks || 0 },
+        { to: '/requests', label: 'Đề xuất', icon: 'send', badge: props.badges.requests || 0 },
+        { to: '/dashboard', label: 'Bảng điều hành', icon: 'chart' },
+        { to: '/portal', label: 'Cổng thông tin', icon: 'grid' }
+      ]
+    },
+    {
+      title: 'Nhân sự',
+      items: [
+        { to: '/hrm', label: 'Hồ sơ nhân sự', icon: 'users' },
+        { to: '/timeoff', label: 'Nghỉ phép', icon: 'calendar', badge: props.badges.timeoff || 0 },
+        { to: '/attendance', label: 'Chấm công', icon: 'clock' },
+        { to: '/onboarding', label: 'Hội nhập', icon: 'userCheck' },
+        { to: '/training', label: 'Đào tạo', icon: 'book' },
+        { to: '/recruit', label: 'Tuyển dụng', icon: 'briefcase' },
+        { to: '/kpi', label: 'KPI', icon: 'target' },
+        { to: '/payroll', label: 'Tiền lương', icon: 'banknote' }
+      ]
+    },
+    {
+      title: 'Văn phòng & Điều hành',
+      items: [
+        { to: '/docs', label: 'Văn thư', icon: 'file' },
+        { to: '/drive', label: 'Kho tệp', icon: 'folder' },
+        { to: '/esign', label: 'Ký số', icon: 'pen' },
+        { to: '/chat', label: 'Tin nhắn', icon: 'comment' },
+        { to: '/meetings', label: 'Cuộc họp', icon: 'video' },
+        { to: '/booking', label: 'Đặt phòng & xe', icon: 'pin' },
+        { to: '/goals', label: 'Mục tiêu OKR', icon: 'flag' },
+        { to: '/assets', label: 'Tài sản', icon: 'box' },
+        { to: '/tables', label: 'Bảng dữ liệu', icon: 'table' },
+        { to: '/delegation', label: 'Ủy quyền', icon: 'key' }
+      ]
+    },
+    {
+      title: 'Nghiệp vụ & Tự động',
+      items: [
+        { to: '/workflow', label: 'Quy trình', icon: 'workflow' },
+        { to: '/automation', label: 'Tự động hóa', icon: 'zap' },
+        { to: '/citizen', label: 'Tiếp công dân', icon: 'landmark' },
+        { to: '/gpmb', label: 'Giải phóng mặt bằng', icon: 'hardhat' },
+        { to: '/ipm', label: 'Dự án đầu tư', icon: 'kanban' },
+        ...(canAdmin ? [{ to: '/admin', label: 'Quản trị', icon: 'settings' }] : []),
+        { to: '/profile', label: 'Hồ sơ cá nhân', icon: 'user' }
+      ]
+    }
+  ];
+});
 
 function normText(s) {
   return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();

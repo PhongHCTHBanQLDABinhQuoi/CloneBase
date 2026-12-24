@@ -2,6 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 
 const LoginView = () => import('@/views/LoginView.vue');
+const HomeView = () => import('@/views/HomeView.vue');
+const NotificationsView = () => import('@/views/NotificationsView.vue');
+const ProfileView = () => import('@/views/ProfileView.vue');
 const TimeoffView = () => import('@/views/TimeoffView.vue');
 const AttendanceView = () => import('@/views/AttendanceView.vue');
 const NewsView = () => import('@/views/NewsView.vue');
@@ -33,8 +36,26 @@ const IpmView = () => import('@/views/IpmView.vue');
 const AdminView = () => import('@/views/AdminView.vue');
 
 const routes = [
-  { path: '/', redirect: '/timeoff' },
+  { path: '/', redirect: '/home' },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+  {
+    path: '/home',
+    name: 'home',
+    component: HomeView,
+    meta: { title: 'Trang chủ', subtitle: 'Tổng hợp việc cần xử lý và lối tắt nhanh', icon: 'home' }
+  },
+  {
+    path: '/notifications',
+    name: 'notifications',
+    component: NotificationsView,
+    meta: { title: 'Thông báo', subtitle: 'Trung tâm thông báo hợp nhất', icon: 'bell' }
+  },
+  {
+    path: '/profile',
+    name: 'profile',
+    component: ProfileView,
+    meta: { title: 'Hồ sơ cá nhân', subtitle: 'Thông tin tài khoản, bảo mật 2 lớp & phiên đăng nhập', icon: 'user' }
+  },
   {
     path: '/timeoff',
     name: 'timeoff',
@@ -213,7 +234,7 @@ const routes = [
     component: AdminView,
     meta: { title: 'Quản trị', subtitle: 'Tài khoản nền tảng & giám sát hệ thống', icon: 'settings' }
   },
-  { path: '/:pathMatch(.*)*', redirect: '/timeoff' }
+  { path: '/:pathMatch(.*)*', redirect: '/home' }
 ];
 
 const router = createRouter({
@@ -236,7 +257,7 @@ router.beforeEach(async (to) => {
     return { path: '/login' };
   }
   if (to.path === '/login' && auth.isAuthenticated && !mustChange) {
-    return { path: '/timeoff', query: to.query };
+    return { path: '/home', query: to.query };
   }
   return true;
 });

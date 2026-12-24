@@ -1,7 +1,4 @@
-const DEFAULT_HEADERS = {
-  'Content-Type': 'application/json',
-  'X-Requested-With': 'qtdh'
-};
+const CSRF_HEADER = { 'X-Requested-With': 'qtdh' };
 
 let onUnauthorized = null;
 
@@ -12,18 +9,76 @@ export function setUnauthorizedHandler(fn) {
 export class ApiError extends Error {
   constructor(status, message, data = null) {
     super(message);
+    this.name = 'ApiError';
     this.status = status;
     this.data = data;
+    this.details = data?.details ?? null;
   }
 }
 
-export async function request(method, url, body) {
-  const res = await fetch(url, {
-    method,
-    headers: DEFAULT_HEADERS,
-    credentials: 'include',
-    body: body !== undefined ? JSON.stringify(body) : undefined
-  });
+export function buildQuery(params = {}) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v === undefined || v === null || v === '') continue;
+    if (Array.isArray(v)) {
+      if (!v.length) continue;
+      qs.set(k, v.join(','));
+    } else if (typeof v === 'boolean') {
+      qs.set(k, v ? '1' : '0');
+    } else {
+      qs.set(k, String(v));
+    }
+  }
+  return qs.toString();
+}
+
+export function withQuery(url, params) {
+  const s = buildQuery(params);
+  if (!s) return url;
+  return url + (url.includes('?') ? '&' : '?') + s;
+}
+
+function parseFilename(disposition, fallback = 'tai-ve') {
+  if (!disposition) return fallback;
+  const utfMatch = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (utfMatch) {
+    try {
+      return decodeURIComponent(utfMatch[1].trim().replace(/^"|"$/g, ''));
+    } catch {
+      // Fall through to filename=
+    }
+  }
+  const plainMatch = disposition.match(/filename\s*=\s*"?([^";]+)"?/i);
+  if (plainMatch) return plainMatch[1].trim();
+  return fallback;
+}
+
+export async function request(method, url, body, opts = {}) {
+  const { query, signal, form, headers: extraHeaders, skipUnauthorized = false } = opts;
+  const finalUrl = query ? withQuery(url, query) : url;
+  const headers = { ...CSRF_HEADER, ...(extraHeaders || {}) };
+  let fetchBody;
+
+  if (form) {
+    fetchBody = form;
+  } else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    fetchBody = JSON.stringify(body);
+  }
+
+  let res;
+  try {
+    res = await fetch(finalUrl, {
+      method,
+      headers,
+      credentials: 'include',
+      body: fetchBody,
+      signal
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new ApiError(0, 'Không kết nối được máy chủ. Vui lòng kiểm tra lại mạng.');
+  }
 
   let data = null;
   const text = await res.text();
@@ -36,23 +91,98 @@ export async function request(method, url, body) {
   }
 
   if (!res.ok) {
-    if (res.status === 401 && onUnauthorized) {
-      onUnauthorized();
+    if (res.status === 401 && !skipUnauthorized && onUnauthorized) {
+      const signingIn = finalUrl.startsWith('/api/auth/login');
+      if (!signingIn) onUnauthorized();
     }
-    // Ở bước đăng nhập, 401 là "sai mật khẩu / sai mã" chứ không phải hết phiên: hiện đúng lời của máy chủ.
-    const signingIn = url.startsWith('/api/auth/login');
+    const signingIn = finalUrl.startsWith('/api/auth/login');
     const msg = res.status === 401 && !signingIn
       ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'
-      : ((data && (data.error || data.message)) || `Lỗi máy chủ (${res.status})`);
+      : res.status === 403
+        ? ((data && (data.error || data.message)) || 'Bạn không có quyền thực hiện thao tác này.')
+        : ((data && (data.error || data.message)) || `Lỗi máy chủ (${res.status})`);
     throw new ApiError(res.status, msg, data);
   }
 
   return data;
 }
 
+export async function uploadFiles(fileList, extra = {}, opts = {}) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(extra || {})) {
+    if (v !== undefined && v !== null && v !== '') {
+      fd.append(k, String(v));
+    }
+  }
+  const arr = Array.from(fileList || []);
+  for (const f of arr) {
+    fd.append('files', f);
+  }
+  return request('POST', '/api/files', undefined, { ...opts, form: fd });
+}
+
+export async function fetchBlob(url, opts = {}) {
+  const { query, signal } = opts;
+  const finalUrl = query ? withQuery(url, query) : url;
+  let res;
+  try {
+    res = await fetch(finalUrl, {
+      method: 'GET',
+      headers: { ...CSRF_HEADER },
+      credentials: 'include',
+      signal
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new ApiError(0, 'Không kết nối được máy chủ.');
+  }
+  if (!res.ok) {
+    if (res.status === 401 && onUnauthorized) onUnauthorized();
+    let msg = `Lỗi tải tệp (${res.status})`;
+    try {
+      const txt = await res.text();
+      if (txt) {
+        const j = JSON.parse(txt);
+        msg = j.error || j.message || msg;
+      }
+    } catch {
+      // keep default msg
+    }
+    throw new ApiError(res.status, msg);
+  }
+  const blob = await res.blob();
+  const filename = parseFilename(res.headers.get('content-disposition'), '');
+  const contentType = res.headers.get('content-type') || '';
+  return { blob, filename, contentType };
+}
+
+export async function downloadFile(url, fallbackFilename = 'tai-ve', opts = {}) {
+  const { blob, filename } = await fetchBlob(url, opts);
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename || fallbackFilename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 2500);
+  return filename || fallbackFilename;
+}
+
 export const api = {
-  get: (url) => request('GET', url),
-  post: (url, body) => request('POST', url, body),
-  put: (url, body) => request('PUT', url, body),
-  del: (url) => request('DELETE', url)
+  get: (url, opts) => request('GET', url, undefined, opts),
+  post: (url, body, opts) => request('POST', url, body, opts),
+  put: (url, body, opts) => request('PUT', url, body, opts),
+  patch: (url, body, opts) => request('PATCH', url, body, opts),
+  del: (url, bodyOrOpts, maybeOpts) => {
+    if (bodyOrOpts && (bodyOrOpts.signal || bodyOrOpts.query || bodyOrOpts.headers || bodyOrOpts.skipUnauthorized !== undefined)) {
+      return request('DELETE', url, undefined, bodyOrOpts);
+    }
+    return request('DELETE', url, bodyOrOpts, maybeOpts);
+  },
+  upload: uploadFiles,
+  blob: fetchBlob,
+  download: downloadFile,
+  buildQuery,
+  withQuery
 };

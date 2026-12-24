@@ -69,6 +69,8 @@
         </div>
 
         <div class="tb-right">
+          <GlobalSearch />
+
           <a class="legacy-link" href="/app" title="Mở giao diện HTML cũ (/app)">
             <span>Bản /app</span>
             <AppIcon name="external" :size="13" />
@@ -84,22 +86,18 @@
             <AppIcon :name="themeStore.isDark ? 'sun' : 'moon'" :size="18" />
           </button>
 
-          <button type="button" class="icon-btn" aria-label="Thông báo" @click="onNotif">
-            <AppIcon name="bell" :size="18" />
-          </button>
+          <NotificationBell />
 
-          <div class="user-chip">
-            <span class="avatar">{{ initials }}</span>
-            <div class="user-meta">
-              <div class="user-name">{{ displayName }}</div>
-              <div class="user-role">{{ roleLabel }}</div>
-            </div>
-          </div>
-
-          <BaseButton variant="ghost" size="sm" @click="askLogout = true">
-            <AppIcon name="logout" :size="15" />
-            <span class="logout-lbl">Thoát</span>
-          </BaseButton>
+          <NDropdown :options="userMenuOptions" trigger="click" @select="onUserMenu">
+            <button type="button" class="user-chip" aria-label="Menu tài khoản">
+              <span class="avatar">{{ initials }}</span>
+              <div class="user-meta">
+                <div class="user-name">{{ displayName }}</div>
+                <div class="user-role">{{ roleLabel }}</div>
+              </div>
+              <AppIcon name="chevronDown" :size="14" class="user-caret" />
+            </button>
+          </NDropdown>
         </div>
       </header>
 
@@ -126,10 +124,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NDrawer, NDrawerContent } from 'naive-ui';
+import { NDrawer, NDrawerContent, NDropdown } from 'naive-ui';
 import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import { useThemeStore } from '@/stores/theme';
 import { useToastStore } from '@/stores/toast';
 import { api } from '@/api/client';
@@ -137,16 +136,20 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import SideNav from './SideNav.vue';
+import GlobalSearch from './GlobalSearch.vue';
+import NotificationBell from './NotificationBell.vue';
 
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const dir = useDirectoryStore();
 const themeStore = useThemeStore();
 const toast = useToastStore();
 
 const askLogout = ref(false);
 const mobileNavOpen = ref(false);
 const badges = ref({ timeoff: 0, tasks: 0, requests: 0 });
+let eventSource = null;
 
 const currentTitle = computed(() => route.meta?.title || 'Không gian làm việc');
 const currentSub = computed(() => route.meta?.subtitle || 'Ban QLDA ĐTXD phường Bình Quới');
@@ -158,23 +161,61 @@ const initials = computed(() => {
   return parts.map((w) => w[0] || '').slice(-2).join('').toUpperCase() || 'U';
 });
 
-function onNotif() {
-  toast.push('Trung tâm thông báo hợp nhất sẽ nối luồng SSE ở đợt tiếp theo.');
+const userMenuOptions = computed(() => [
+  { label: 'Trang chủ tổng hợp', key: 'home' },
+  { label: 'Hồ sơ cá nhân', key: 'profile' },
+  { label: 'Bảo mật & đổi mật khẩu', key: 'security' },
+  { label: 'Tất cả thông báo', key: 'notifications' },
+  { type: 'divider', key: 'd1' },
+  { label: 'Đăng xuất', key: 'logout' }
+]);
+
+function onUserMenu(key) {
+  if (key === 'home') router.push('/home');
+  else if (key === 'profile') router.push('/profile');
+  else if (key === 'security') router.push('/profile?tab=security');
+  else if (key === 'notifications') router.push('/notifications');
+  else if (key === 'logout') askLogout.value = true;
 }
 
 async function confirmLogout() {
   askLogout.value = false;
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
+  dir.reset();
   await auth.logout();
   router.replace('/login');
 }
 
-onMounted(async () => {
-  if (auth.previewMode || !auth.isAuthenticated) {
-    if (auth.previewMode) {
-      badges.value = { timeoff: 2, tasks: 3, requests: 1 };
-    }
-    return;
+function connectEvents() {
+  if (typeof EventSource === 'undefined' || auth.previewMode || !auth.isAuthenticated) return;
+  if (eventSource) eventSource.close();
+  try {
+    eventSource = new EventSource('/api/events');
+    eventSource.addEventListener('notification', (e) => {
+      try {
+        const n = JSON.parse(e.data);
+        if (n?.title) toast.push(n.title, 'info', 4500);
+        window.dispatchEvent(new CustomEvent('qtdh:notification', { detail: n }));
+      } catch { /* ignore */ }
+    });
+    eventSource.addEventListener('module', (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (d?.module) window.dispatchEvent(new CustomEvent(`qtdh:${d.module}`, { detail: d }));
+      } catch { /* ignore */ }
+    });
+  } catch {
+    // Im lặng khi môi trường chưa hỗ trợ SSE
   }
+}
+
+onMounted(async () => {
+  if (auth.previewMode || !auth.isAuthenticated) return;
+  dir.load();
+  connectEvents();
   try {
     const [toCnt, tCnt, rCnt] = await Promise.allSettled([
       api.get('/api/timeoff/requests/counts'),
@@ -188,6 +229,13 @@ onMounted(async () => {
     };
   } catch {
     // Im lặng khi backend chưa bật đủ module
+  }
+});
+
+onBeforeUnmount(() => {
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
   }
 });
 </script>
@@ -357,11 +405,20 @@ onMounted(async () => {
 .user-chip {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 3px 8px 3px 4px;
+  gap: 8px;
+  padding: 3px 9px 3px 4px;
   border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: var(--surface);
+  text-align: left;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.user-chip:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.user-caret {
+  color: var(--ink-faint);
 }
 .avatar {
   width: 28px;
