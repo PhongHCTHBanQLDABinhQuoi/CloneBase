@@ -187,6 +187,7 @@ const routes = [
   },
   // Liên kết trong thông báo của backend (/payroll/periods/{id}, /payroll/slips/{id}) → trang Tiền lương theo query.
   { path: '/payroll/periods/:id(\\d+)', redirect: (to) => ({ path: '/payroll', query: { tab: 'periods', period: to.params.id } }) },
+  { path: '/recruit/scoring', redirect: { path: '/recruit', query: { tab: 'scoring' } } },
   { path: '/payroll/slips/:id(\\d+)', redirect: (to) => ({ path: '/payroll', query: { slip: to.params.id } }) },
   {
     path: '/citizen',

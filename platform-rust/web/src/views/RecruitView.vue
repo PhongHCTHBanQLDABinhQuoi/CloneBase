@@ -125,6 +125,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import { useRoute } from 'vue-router';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
@@ -151,7 +152,10 @@ import './recruit/recruit.css';
 const rc = createRecruit();
 provide(RECRUIT_KEY, rc);
 
+const route = useRoute();
 const activeTab = ref('campaigns');
+// Liên kết sâu ?tab=… (vd thông báo trả lại phiếu chấm → /recruit/scoring → ?tab=scoring): áp khi tab đã có trên thanh.
+let wantedTab = typeof route.query.tab === 'string' ? route.query.tab : '';
 const search = ref('');
 const statusFilter = ref('all');
 const yearFilter = ref(0);
@@ -254,8 +258,13 @@ watch(activeTab, (tab) => {
   if (tab === 'candidates' || tab === 'schedules') rc.ensureSelected();
 });
 watch(navTabs, (tabs) => {
+  if (wantedTab && tabs.some((t) => t.key === wantedTab)) {
+    activeTab.value = wantedTab;
+    wantedTab = '';
+    return;
+  }
   if (!tabs.some((t) => t.key === activeTab.value)) activeTab.value = 'campaigns';
-});
+}, { immediate: true });
 
 onMounted(() => rc.loadBase());
 onBeforeUnmount(() => clearTimeout(searchTimer));
