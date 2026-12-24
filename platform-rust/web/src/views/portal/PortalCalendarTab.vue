@@ -1,0 +1,214 @@
+<template>
+  <div class="pc-card">
+    <div class="pc-bar">
+      <div style="display: flex; gap: 6px; align-items: center">
+        <BaseButton variant="secondary" size="sm" @click="shift(-1)"><AppIcon name="chevronLeft" :size="14" /></BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="goToday">Hôm nay</BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="shift(1)"><AppIcon name="chevronRight" :size="14" /></BaseButton>
+        <h3 style="margin: 0 0 0 8px; font-size: 15.5px">{{ title }}</h3>
+      </div>
+      <div style="display: flex; gap: 6px; align-items: center; margin-left: auto; flex-wrap: wrap">
+        <BaseButton :variant="view === 'month' ? 'primary' : 'secondary'" size="sm" @click="view = 'month'; load()">Tháng</BaseButton>
+        <BaseButton :variant="view === 'week' ? 'primary' : 'secondary'" size="sm" @click="view = 'week'; load()">Tuần</BaseButton>
+        <BaseButton variant="ghost" size="sm" @click="downloadIcs"><AppIcon name="download" :size="14" /><span>Tải .ics</span></BaseButton>
+      </div>
+    </div>
+
+    <div v-if="availSources.length" class="pc-legend">
+      <NCheckbox
+        v-for="s in availSources"
+        :key="s.key"
+        :checked="!hiddenSources.has(s.key)"
+        @update:checked="(v) => toggleSource(s.key, v)"
+      >
+        <span>{{ s.label }} ({{ s.count || 0 }})</span>
+      </NCheckbox>
+    </div>
+
+    <StateView :state="viewState" icon="calendar" title="Không tải được lịch công tác" :message="errorMsg" @retry="load">
+      <div :class="view === 'week' ? 'pc-week' : 'pc-month'">
+        <template v-if="view === 'month'">
+          <div v-for="w in WEEKDAYS" :key="w" class="pc-dow">{{ w }}</div>
+        </template>
+        <div
+          v-for="d in dayList"
+          :key="d.iso"
+          :class="['pc-day', { other: d.other, off: d.off, today: d.iso === today }]"
+        >
+          <div class="pc-dn tabular">
+            <span>{{ view === 'week' ? `${d.wd}, ` : '' }}{{ d.day }}{{ view === 'week' ? `/${d.month}` : '' }}</span>
+            <span v-if="d.holiday" :class="['pc-hol', { makeup: d.holiday.kind === 'makeup' }]">{{ d.holiday.name }}</span>
+          </div>
+          <button
+            v-for="(it, idx) in (view === 'week' ? d.items : d.items.slice(0, 4))"
+            :key="idx"
+            type="button"
+            class="pc-ev"
+            @click="openEvent(it)"
+          >
+            <b v-if="!it.all_day">{{ hhmm(it.start) }}</b> {{ it.title }}
+          </button>
+          <button v-if="view === 'month' && d.items.length > 4" type="button" class="pc-more" @click="moreDay = d">
+            +{{ d.items.length - 4 }} mục nữa
+          </button>
+        </div>
+      </div>
+    </StateView>
+
+    <BaseModal :open="!!moreDay" :title="moreDay ? `Lịch ngày ${fmtDate(moreDay.iso)}` : ''" width="480px" @close="moreDay = null">
+      <div v-if="moreDay" class="pc-more-list">
+        <button v-for="(it, i) in moreDay.items" :key="i" type="button" class="pc-more-item" @click="openEvent(it)">
+          <div class="bold">{{ it.title }}</div>
+          <div class="faint">{{ sourceLabel(it.source) }}<template v-if="!it.all_day"> · {{ hhmm(it.start) }}–{{ hhmm(it.end) }}</template><template v-if="it.location"> · {{ it.location }}</template></div>
+        </button>
+      </div>
+    </BaseModal>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NCheckbox } from 'naive-ui';
+import { portalApi } from '@/api/portal';
+import { useToastStore } from '@/stores/toast';
+import { fmtDate, pad2, todayIso } from '@/utils/format';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import StateView from '@/components/shared/StateView.vue';
+
+const router = useRouter();
+const toast = useToastStore();
+
+const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const HIDDEN_KEY = 'bql_portal_cal_hidden';
+
+const view = ref('month');
+const today = todayIso();
+const cursor = ref(today);
+const loading = ref(true);
+const errorMsg = ref('');
+const sources = ref([]);
+const items = ref([]);
+const holidays = ref([]);
+const moreDay = ref(null);
+
+let initHidden = [];
+try { initHidden = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'); } catch { initHidden = []; }
+const hiddenSources = ref(new Set(Array.isArray(initHidden) ? initHidden : []));
+
+const availSources = computed(() => sources.value.filter((s) => s.available !== false));
+const sourceLabel = (k) => sources.value.find((s) => s.key === k)?.label || k;
+
+const parseYmd = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
+const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const addD = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const mondayOf = (s) => { const d = parseYmd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+const hhmm = (s) => (String(s || '').length > 10 ? String(s).slice(11, 16) : '');
+
+const range = computed(() => {
+  if (view.value === 'week') {
+    const from = mondayOf(cursor.value);
+    return { from, to: addD(from, 6) };
+  }
+  const first = `${cursor.value.slice(0, 7)}-01`;
+  const lastD = new Date(parseYmd(first).getFullYear(), parseYmd(first).getMonth() + 1, 0);
+  return { from: mondayOf(first), to: addD(mondayOf(ymd(lastD)), 6) };
+});
+
+const title = computed(() =>
+  view.value === 'week'
+    ? `Tuần ${fmtDate(range.value.from)} – ${fmtDate(range.value.to)}`
+    : `Tháng ${Number(cursor.value.slice(5, 7))}/${cursor.value.slice(0, 4)}`
+);
+
+const dayList = computed(() => {
+  const holMap = new Map(holidays.value.map((h) => [h.date, h]));
+  const visible = items.value.filter((it) => !hiddenSources.value.has(it.source));
+  const out = [];
+  for (let d = range.value.from; d <= range.value.to; d = addD(d, 1)) {
+    const dt = parseYmd(d);
+    const dow = dt.getDay();
+    const hol = holMap.get(d);
+    const off = (hol && hol.kind !== 'makeup') || ((dow === 0 || dow === 6) && !(hol && hol.kind === 'makeup'));
+    const dayItems = visible.filter((it) => {
+      const a = String(it.start).slice(0, 10);
+      const b = String(it.end || it.start).slice(0, 10);
+      return d >= a && d <= b;
+    });
+    out.push({
+      iso: d, day: dt.getDate(), month: dt.getMonth() + 1, wd: WEEKDAYS[(dow + 6) % 7],
+      other: view.value === 'month' && d.slice(0, 7) !== cursor.value.slice(0, 7),
+      off, holiday: hol, items: dayItems
+    });
+  }
+  return out;
+});
+
+const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : 'ready'));
+
+function toggleSource(key, checked) {
+  const next = new Set(hiddenSources.value);
+  if (checked) next.delete(key); else next.add(key);
+  hiddenSources.value = next;
+  try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next])); } catch { /* ignore */ }
+}
+
+function shift(delta) {
+  if (view.value === 'week') cursor.value = addD(cursor.value, delta * 7);
+  else {
+    const d = parseYmd(`${cursor.value.slice(0, 7)}-01`);
+    d.setMonth(d.getMonth() + delta);
+    cursor.value = ymd(d);
+  }
+  load();
+}
+function goToday() { cursor.value = today; load(); }
+
+function openEvent(it) {
+  moreDay.value = null;
+  if (!it?.link) return;
+  const clean = String(it.link).replace(/^#/, '');
+  router.push(clean.startsWith('/') ? clean : `/${clean}`);
+}
+
+async function downloadIcs() {
+  try { await portalApi.downloadIcs(range.value.from, range.value.to); }
+  catch (e) { toast.push(e.message || 'Không tải được tệp .ics.', 'error'); }
+}
+
+async function load() {
+  loading.value = true; errorMsg.value = '';
+  try {
+    const r = await portalApi.calendar(range.value.from, range.value.to);
+    sources.value = r?.sources || [];
+    items.value = r?.items || [];
+    holidays.value = r?.holidays || [];
+  } catch (e) { errorMsg.value = e.message || 'Không tải được lịch công tác.'; }
+  finally { loading.value = false; }
+}
+
+onMounted(load);
+</script>
+
+<style scoped>
+.pc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; }
+.pc-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.pc-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); }
+.pc-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+.pc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+.pc-dow { padding: 7px; text-align: center; font-size: 12px; font-weight: 700; background: var(--surface-2); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.pc-day { min-height: 96px; padding: 5px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
+.pc-day.off { background: var(--surface-2); }
+.pc-day.other { opacity: 0.55; }
+.pc-day.today { background: var(--accent-soft); }
+.pc-dn { font-size: 11.5px; font-weight: 700; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pc-hol { font-size: 10px; color: var(--warn); font-weight: 600; }
+.pc-hol.makeup { color: var(--ok); }
+.pc-ev { border: none; background: var(--info-soft); color: var(--info); border-radius: 4px; padding: 2px 5px; font-size: 11px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-more { border: none; background: transparent; color: var(--accent-strong); font-size: 11px; font-weight: 600; text-align: left; padding: 0 3px; }
+.pc-more-list { display: flex; flex-direction: column; gap: 6px; }
+.pc-more-item { border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--r-sm); padding: 8px 10px; text-align: left; }
+@media (max-width: 768px) { .pc-week { grid-template-columns: 1fr; } }
+</style>
