@@ -29,3 +29,10 @@
 | ipm | GET /api/ipm/projects/{id} | — (đọc mã) | `perms` không có cờ xem/bình luận/đính kèm per-object; quản trị chỉ có `*` thấy tab "Trao đổi & tệp" nhưng bị từ chối | Ẩn tab tệp, trao đổi đúng quyền |
 | ipm | PUT /api/ipm/disbursements/{id} | đổi `pay_date`, không gửi `plan_year` (đọc mã) | Giữ `plan_year` cũ thay vì theo năm ngày mới — cần xác nhận có đúng ý | Sửa lần giải ngân |
 | ipm | GET /api/ipm/reports/disbursement | `unit=1000000` (đọc mã) | JSON vẫn trả đồng, `unit` chỉ áp dụng cho xlsx | Xem báo cáo theo triệu đồng |
+
+## assets (lane FE2)
+
+- `GET /api/assets/audits/{aid}`: `perm` chỉ có `work`, `manage`; thiếu cờ `close` (backend cho quản lý HOẶC tổ trưởng chốt). FE đang hiện nút Chốt theo `manage` hoặc (`work` và `leader_id` = tôi). Đề nghị trả `perm.close`.
+- `GET /api/assets/{id}`: chưa có cờ theo từng nghiệp vụ biên bản (cấp phát/điều chuyển/thu hồi/sửa chữa/thanh lý); FE hiện theo `perm.manage` + tình trạng, backend vẫn kiểm lại.
+- Còn chuyển tiếp Node (cần Node chạy): `POST /api/assets/import`, `PUT /api/assets/settings`, mọi `?format=csv|xlsx`, QR `?format=png`.
+- Chưa có tuyến tìm tài sản gọn cho ô chọn: form biên bản nạp tối đa 1000 tài sản từ `GET /api/assets?size=1000`.
