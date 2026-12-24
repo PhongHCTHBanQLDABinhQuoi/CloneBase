@@ -100,6 +100,9 @@
         </DataTable>
       </template>
 
+      <RecruitPlansTab v-else-if="activeTab === 'plans'" />
+      <RecruitRequestsTab v-else-if="activeTab === 'requests'" />
+      <RecruitSettingsTab v-else-if="activeTab === 'settings'" />
       <RecruitCandidatesTab v-else-if="activeTab === 'candidates'" />
       <RecruitSchedulesTab v-else-if="activeTab === 'schedules'" />
       <RecruitScoringTab v-else-if="activeTab === 'scoring'" />
@@ -140,6 +143,9 @@ import RecruitCandidatesTab from './recruit/RecruitCandidatesTab.vue';
 import RecruitConfirm from './recruit/RecruitConfirm.vue';
 import RecruitCouncilForm from './recruit/RecruitCouncilForm.vue';
 import RecruitPositionForm from './recruit/RecruitPositionForm.vue';
+import RecruitPlansTab from './recruit/RecruitPlansTab.vue';
+import RecruitRequestsTab from './recruit/RecruitRequestsTab.vue';
+import RecruitSettingsTab from './recruit/RecruitSettingsTab.vue';
 import RecruitReportsTab from './recruit/RecruitReportsTab.vue';
 import RecruitSchedulesTab from './recruit/RecruitSchedulesTab.vue';
 import RecruitScheduleForm from './recruit/RecruitScheduleForm.vue';
@@ -173,7 +179,7 @@ const rows = computed(() => (hasFilter.value ? filtered.value : rc.allCampaigns)
 
 const noAccess = computed(() => {
   if (!rc.meta) return false;
-  return !rc.perms.view && !rc.perms.admin && !(rc.meta.council_campaign_ids || []).length && !rc.allCampaigns.length;
+  return !rc.perms.view && !rc.perms.admin && !rc.perms.request && !rc.perms.leader && !(rc.meta.council_campaign_ids || []).length && !rc.allCampaigns.length;
 });
 const isCouncil = computed(() => (rc.meta?.council_campaign_ids || []).length > 0 || (rc.counts.sheets || 0) > 0);
 
@@ -190,10 +196,13 @@ const stats = computed(() => {
 
 const navTabs = computed(() => [
   { key: 'campaigns', label: 'Đợt tuyển dụng', count: rc.allCampaigns.length || null },
+  ...(rc.perms.view ? [{ key: 'plans', label: 'Kế hoạch năm', count: rc.counts.plans || null }] : []),
+  ...(rc.perms.view || rc.perms.request || rc.perms.leader ? [{ key: 'requests', label: 'Đề nghị tuyển', count: rc.counts.requests || null }] : []),
   { key: 'candidates', label: 'Ứng viên' },
   { key: 'schedules', label: 'Lịch kiểm tra, phỏng vấn' },
   ...(isCouncil.value ? [{ key: 'scoring', label: 'Phiếu chấm của tôi', count: rc.counts.sheets || null }] : []),
-  ...(rc.perms.view ? [{ key: 'reports', label: 'Báo cáo' }] : [])
+  ...(rc.perms.view ? [{ key: 'reports', label: 'Báo cáo' }] : []),
+  ...(rc.perms.admin ? [{ key: 'settings', label: 'Cấu hình' }] : [])
 ]);
 
 const statusOptions = computed(() => [{ label: 'Mọi trạng thái', value: 'all' }, ...optionsOf(rc.labels.status)]);
