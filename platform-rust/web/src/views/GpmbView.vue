@@ -10,9 +10,13 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton v-if="meta" variant="secondary" size="sm" @click="exportReport">
+        <BaseButton v-if="meta" variant="secondary" size="sm" :loading="exporting" @click="exportReport">
           <AppIcon name="external" :size="15" />
           <span>Xuất Excel báo cáo</span>
+        </BaseButton>
+        <BaseButton v-if="canManage" variant="secondary" size="sm" @click="openImport">
+          <AppIcon name="table" :size="15" />
+          <span>Nhập Excel</span>
         </BaseButton>
         <BaseButton v-if="canManage" @click="openCreate">
           <AppIcon name="plus" :size="16" />
@@ -68,6 +72,7 @@
           <NSelect v-if="teamFilterOptions.length > 1" v-model:value="filters.team" :options="teamFilterOptions" aria-label="Lọc theo Tổ phụ trách" class="filter-sel" />
           <NSelect v-model:value="filters.status" :options="statusFilterOptions" aria-label="Lọc theo trạng thái" class="filter-sel" />
           <NSelect v-model:value="filters.milestone" :options="milestoneFilterOptions" aria-label="Lọc theo mốc tiến độ" class="filter-sel wide" />
+          <NSelect v-model:value="filters.step" :options="stepFilterOptions" filterable aria-label="Lọc theo bước hoàn thành gần nhất" class="filter-sel wide" />
           <NCheckbox v-model:checked="filters.officerMe">Tôi phụ trách</NCheckbox>
           <NCheckbox v-model:checked="filters.overdue">Quá hạn chi trả</NCheckbox>
         </FilterBar>
@@ -97,7 +102,7 @@
         </EmptyState>
 
         <template v-else>
-          <DataTable :columns="columns" :rows="rows" :selected-key="drawerOpen ? selectedId : null" @row-click="openDetail">
+          <DataTable :columns="columns" :rows="rows" :pagination="false" :selected-key="drawerOpen ? selectedId : null" @row-click="openDetail">
             <template #cell-code="{ row }">
               <div class="cell-primary mono">{{ row.code }}</div>
               <div class="faint cell-sub">{{ row.project_code || `Dự án #${row.project_id}` }}</div>
@@ -202,58 +207,8 @@
         </template>
       </template>
 
-      <!-- ═══ DANH MỤC, THAM SỐ (chỉ xem) ═══ -->
-      <template v-else>
-        <div v-if="settingsError" class="error-banner" role="alert">
-          <span><strong>{{ settingsForbidden ? 'Không đủ quyền xem danh mục:' : 'Không tải được danh mục, tham số:' }}</strong> {{ settingsError }}</span>
-          <BaseButton variant="secondary" size="sm" @click="loadSettings">Thử lại</BaseButton>
-        </div>
-        <SkeletonBlock v-else-if="settingsLoading && !settings" :count="3" :height="80" />
-        <template v-else-if="settings">
-          <div class="set-grid">
-            <BaseCard>
-              <h3 class="rep-h">Tham số</h3>
-              <div class="kv-list">
-                <div v-for="o in optionRows" :key="o.key" class="kv">
-                  <span class="kv-k">{{ o.label }}</span>
-                  <span class="kv-v">
-                    <strong class="tabular">{{ o.value }}</strong>
-                    <div v-if="o.basis" class="faint set-basis">{{ o.basis }}</div>
-                  </span>
-                </div>
-              </div>
-            </BaseCard>
-            <BaseCard>
-              <h3 class="rep-h">Tổ phụ trách</h3>
-              <div v-if="(settings.teams || []).length" class="chip-row">
-                <StatusChip v-for="t in settings.teams" :key="t.id" tone="accent">{{ t.name }}</StatusChip>
-              </div>
-              <p v-else class="faint">Chưa cấu hình Tổ phụ trách. Hồ sơ hiện không bị giới hạn theo Tổ.</p>
-              <template v-if="canManage">
-                <h3 class="rep-h set-gap">Nhập hồ sơ từ Excel</h3>
-                <p class="faint">Tải tệp mẫu để chuẩn bị danh sách hồ sơ theo đúng cột của hệ thống.</p>
-                <BaseButton variant="secondary" size="sm" @click="downloadTemplate">
-                  <AppIcon name="table" :size="14" />
-                  <span>Tải tệp mẫu nhập Excel</span>
-                </BaseButton>
-              </template>
-            </BaseCard>
-          </div>
-
-          <BaseCard class="set-cat">
-            <div class="set-cat-head">
-              <h3 class="rep-h" style="margin: 0">Danh mục</h3>
-              <NSelect v-model:value="catKey" :options="catOptions" aria-label="Chọn danh mục" class="filter-sel wide" />
-              <StatusChip v-if="activeCat && activeCat.customized" tone="review">Đã tùy chỉnh</StatusChip>
-              <StatusChip v-else-if="activeCat" tone="todo">Mặc định</StatusChip>
-            </div>
-            <p v-if="activeCat && activeCat.basis" class="faint set-basis">{{ activeCat.basis }}</p>
-            <DataTable v-if="activeCat" :columns="catColumns" :rows="activeCat.items || []" row-key="code" :clickable="false">
-              <template #cell-milestone="{ value }">{{ (settings.milestones && settings.milestones[value]) || '' }}</template>
-            </DataTable>
-          </BaseCard>
-        </template>
-      </template>
+      <!-- ═══ DANH MỤC, THAM SỐ ═══ -->
+      <GpmbSettingsTab v-else ref="settingsRef" @saved="onSettingsSaved" />
     </template>
 
     <GpmbCaseDrawer
@@ -276,18 +231,26 @@
       @close="formOpen = false"
       @saved="onSaved"
     />
+
+    <GpmbImportModal
+      :open="importOpen"
+      :meta="meta"
+      :preset-project-id="filters.project_id === 'all' ? null : filters.project_id"
+      @close="importOpen = false"
+      @imported="refreshData"
+    />
   </div>
 </template>
 
 <script setup>
-// Phân hệ Bồi thường – GPMB (bản v1 nối API thật /api/gpmb/*).
+// Phân hệ Bồi thường – GPMB, nối API thật /api/gpmb/*.
 // ⛔ Phân hệ chứa thông tin cá nhân người dân và số tiền bồi thường: trang chỉ hiển thị đúng những gì máy chủ trả
 // (đã lược theo quyền), không ghi log dữ liệu, không tự suy ra trường bị ẩn.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NCheckbox, NPagination, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
+import { gpmbApi } from '@/api/gpmb';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -302,12 +265,12 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import GpmbCaseDrawer from './gpmb/GpmbCaseDrawer.vue';
 import GpmbCaseForm from './gpmb/GpmbCaseForm.vue';
-import { SAMPLE_META, SAMPLE_REPORT, SAMPLE_SETTINGS, sampleList } from './gpmb/gpmbSample';
-import { STATUS_TONE, fmtArea, fmtDateTime, fmtMoney, fmtNum, mapOptions, stepLabel } from './gpmb/gpmbShared';
+import GpmbImportModal from './gpmb/GpmbImportModal.vue';
+import GpmbSettingsTab from './gpmb/GpmbSettingsTab.vue';
+import { STATUS_TONE, errText, fmtArea, fmtDateTime, fmtMoney, fmtNum, mapOptions, stepLabel } from './gpmb/gpmbShared';
 
-const PAGE_SIZE = 10; // khớp cỡ trang của DataTable dùng chung; phân trang do máy chủ thực hiện
+const PAGE_SIZE = 25; // phân trang do máy chủ thực hiện (size 10–500)
 
-const auth = useAuthStore();
 const toast = useToastStore();
 const route = useRoute();
 
@@ -333,7 +296,7 @@ const deniedText = computed(() => {
 
 // ── Bộ lọc + danh sách ────────────────────────────────────────────────────────────────────────
 const tab = ref('cases');
-const filters = reactive({ q: '', project_id: 'all', team: 'all', status: 'all', milestone: 'all', officerMe: false, overdue: false });
+const filters = reactive({ q: '', project_id: 'all', team: 'all', status: 'all', milestone: 'all', step: 'all', officerMe: false, overdue: false });
 const page = ref(1);
 const list = ref({ items: [], total: 0 });
 const listLoading = ref(false);
@@ -344,7 +307,7 @@ let searchTimer = null;
 
 const rows = computed(() => list.value.items || []);
 const hasFilters = computed(
-  () => !!filters.q.trim() || filters.project_id !== 'all' || filters.status !== 'all' || filters.milestone !== 'all' || filters.officerMe || filters.overdue || (filters.team !== 'all' && filters.team !== defaultTeam.value)
+  () => !!filters.q.trim() || filters.project_id !== 'all' || filters.status !== 'all' || filters.milestone !== 'all' || filters.step !== 'all' || filters.officerMe || filters.overdue || (filters.team !== 'all' && filters.team !== defaultTeam.value)
 );
 const defaultTeam = computed(() => (meta.value && meta.value.perms && meta.value.perms.restricted ? 'mine' : 'all'));
 
@@ -361,6 +324,11 @@ const milestoneFilterOptions = computed(() => {
   }
   return out;
 });
+const stepFilterOptions = computed(() => [
+  { label: 'Mọi bước', value: 'all' },
+  { label: 'Chưa bắt đầu bước nào', value: '_none' },
+  ...((meta.value && meta.value.catalogs && meta.value.catalogs.steps) || []).map((x) => ({ label: `Đến bước: ${stepLabel(x)}`, value: x.code }))
+]);
 const teamFilterOptions = computed(() => {
   const m = meta.value;
   if (!m) return [];
@@ -375,13 +343,13 @@ const teamFilterOptions = computed(() => {
 });
 
 const columns = [
-  { key: 'code', label: 'Mã hồ sơ', width: '150px' },
-  { key: 'owners_text', label: 'Chủ sử dụng' },
-  { key: 'map_sheet', label: 'Thửa đất, địa chỉ giải tỏa' },
-  { key: 'recover_area', label: 'Thu hồi', width: '150px' },
-  { key: 'team_name', label: 'Tổ, cán bộ', width: '150px' },
-  { key: 'pct', label: 'Tiến trình', width: '190px' },
-  { key: 'status', label: 'Trạng thái', width: '150px' }
+  { key: 'code', label: 'Mã hồ sơ', width: '150px', sortable: false },
+  { key: 'owners_text', label: 'Chủ sử dụng', sortable: false },
+  { key: 'map_sheet', label: 'Thửa đất, địa chỉ giải tỏa', sortable: false },
+  { key: 'recover_area', label: 'Thu hồi', width: '150px', sortable: false },
+  { key: 'team_name', label: 'Tổ, cán bộ', width: '150px', sortable: false },
+  { key: 'pct', label: 'Tiến trình', width: '190px', sortable: false },
+  { key: 'status', label: 'Trạng thái', width: '150px', sortable: false }
 ];
 
 const emptyTitle = computed(() => {
@@ -404,29 +372,28 @@ function recoverText(row) {
 }
 
 function caseQuery() {
-  const qs = new URLSearchParams({ page: String(page.value), size: String(PAGE_SIZE) });
-  const q = filters.q.trim();
-  if (q) qs.set('q', q);
-  if (filters.project_id !== 'all') qs.set('project_id', String(filters.project_id));
-  if (filters.team !== 'all') qs.set('team', filters.team);
-  if (filters.status !== 'all') qs.set('status', filters.status);
-  if (filters.milestone !== 'all') qs.set('milestone', filters.milestone);
-  if (filters.officerMe) qs.set('officer', 'me');
-  if (filters.overdue) qs.set('overdue', '1');
-  return qs.toString();
+  const all = (v) => (v === 'all' ? '' : v);
+  return {
+    page: page.value,
+    size: PAGE_SIZE,
+    q: filters.q.trim(),
+    project_id: all(filters.project_id),
+    team: all(filters.team),
+    status: all(filters.status),
+    milestone: all(filters.milestone),
+    step: all(filters.step),
+    officer: filters.officerMe ? 'me' : '',
+    overdue: filters.overdue ? '1' : ''
+  };
 }
 
 async function loadCases() {
   const seq = ++listSeq;
   listError.value = '';
   listForbidden.value = false;
-  if (auth.previewMode) {
-    list.value = sampleList({ q: filters.q, status: filters.status === 'all' ? '' : filters.status, milestone: filters.milestone === 'all' ? '' : filters.milestone, overdue: filters.overdue });
-    return;
-  }
   listLoading.value = true;
   try {
-    const res = await api.get(`/api/gpmb/cases?${caseQuery()}`);
+    const res = await gpmbApi.list(caseQuery());
     if (seq !== listSeq) return;
     list.value = { items: (res && res.items) || [], total: (res && res.total) || 0 };
     // Trang hiện tại vượt quá tổng (vừa xóa/lọc) → lùi về trang cuối còn dữ liệu.
@@ -443,11 +410,11 @@ async function loadCases() {
 }
 
 function resetFilters() {
-  Object.assign(filters, { q: '', project_id: 'all', team: defaultTeam.value, status: 'all', milestone: 'all', officerMe: false, overdue: false });
+  Object.assign(filters, { q: '', project_id: 'all', team: defaultTeam.value, status: 'all', milestone: 'all', step: 'all', officerMe: false, overdue: false });
 }
 function quickFilter(f) {
   tab.value = 'cases';
-  Object.assign(filters, { q: '', status: 'all', milestone: 'all', officerMe: false, overdue: false, ...f });
+  Object.assign(filters, { q: '', status: 'all', milestone: 'all', step: 'all', officerMe: false, overdue: false, ...f });
 }
 
 // ── Báo cáo tiến độ (cũng là nguồn của các ô thống kê) ────────────────────────────────────────
@@ -484,14 +451,9 @@ async function loadReport() {
   const seq = ++reportSeq;
   reportError.value = '';
   reportForbidden.value = false;
-  if (auth.previewMode) {
-    report.value = SAMPLE_REPORT;
-    return;
-  }
   reportLoading.value = true;
   try {
-    const qs = filters.project_id !== 'all' ? `?project_id=${encodeURIComponent(filters.project_id)}` : '';
-    const res = await api.get(`/api/gpmb/report${qs}`);
+    const res = await gpmbApi.report(reportQuery());
     if (seq !== reportSeq) return;
     report.value = { rows: [], teams: [], total: {}, columns: [], ...res };
   } catch (e) {
@@ -504,79 +466,27 @@ async function loadReport() {
   }
 }
 
-function exportReport() {
-  if (auth.previewMode) {
-    toast.push('Chế độ xem mẫu — không xuất tệp.');
-    return;
-  }
-  const qs = new URLSearchParams({ format: 'xlsx' });
-  if (filters.project_id !== 'all') qs.set('project_id', String(filters.project_id));
-  window.open(`/api/gpmb/report?${qs.toString()}`, '_blank', 'noopener');
-}
-function downloadTemplate() {
-  if (auth.previewMode) {
-    toast.push('Chế độ xem mẫu — không tải tệp.');
-    return;
-  }
-  window.open('/api/gpmb/import/template', '_blank', 'noopener');
+function reportQuery() {
+  return filters.project_id !== 'all' ? { project_id: filters.project_id } : {};
 }
 
-// ── Danh mục, tham số (chỉ xem) ───────────────────────────────────────────────────────────────
-const settings = ref(null);
-const settingsLoading = ref(false);
-const settingsError = ref('');
-const settingsForbidden = ref(false);
-const catKey = ref('steps');
-
-const catOptions = computed(() => ((settings.value && settings.value.catalogs) || []).map((c) => ({ label: `${c.label} (${(c.items || []).length})`, value: c.key })));
-const activeCat = computed(() => ((settings.value && settings.value.catalogs) || []).find((c) => c.key === catKey.value) || null);
-const catColumns = computed(() => {
-  if (activeCat.value && activeCat.value.stepList) {
-    return [
-      { key: 'no', label: 'Số', width: '80px', sortable: false },
-      { key: 'name', label: 'Bước', sortable: false },
-      { key: 'milestone', label: 'Mốc báo cáo', width: '240px', sortable: false }
-    ];
-  }
-  return [
-    { key: 'code', label: 'Mã', width: '120px' },
-    { key: 'name', label: 'Tên' }
-  ];
-});
-const optionRows = computed(() => {
-  const s = settings.value;
-  if (!s) return [];
-  const o = s.options || {};
-  const b = s.options_basis || {};
-  const days = (v) => (v === null || v === undefined ? '—' : `${v} ngày`);
-  return [
-    { key: 'restrict_team', label: 'Giới hạn cập nhật theo Tổ phụ trách', value: o.restrict_team ? 'Có' : 'Không', basis: b.restrict_team },
-    { key: 'payment_days', label: 'Thời hạn chi trả sau phê duyệt phương án', value: days(o.payment_days), basis: b.payment_days },
-    { key: 'listing_days', label: 'Thời gian niêm yết dự thảo phương án', value: days(o.listing_days), basis: b.listing_days },
-    { key: 'notice_days_agri', label: 'Thông báo thu hồi đất nông nghiệp', value: days(o.notice_days_agri), basis: b.notice_days_agri },
-    { key: 'notice_days_nonagri', label: 'Thông báo thu hồi đất phi nông nghiệp', value: days(o.notice_days_nonagri), basis: b.notice_days_nonagri }
-  ];
-});
-
-async function loadSettings() {
-  settingsError.value = '';
-  settingsForbidden.value = false;
-  if (auth.previewMode) {
-    settings.value = SAMPLE_SETTINGS;
-    return;
-  }
-  settingsLoading.value = true;
+const exporting = ref(false);
+async function exportReport() {
+  exporting.value = true;
   try {
-    const res = await api.get('/api/gpmb/settings');
-    settings.value = res;
-    if (!((res && res.catalogs) || []).some((c) => c.key === catKey.value) && res && res.catalogs && res.catalogs.length) catKey.value = res.catalogs[0].key;
+    await gpmbApi.exportReport(reportQuery());
   } catch (e) {
-    settings.value = null;
-    settingsForbidden.value = e?.status === 403;
-    settingsError.value = e?.message || 'Lỗi kết nối máy chủ';
+    toast.push(errText(e, 'Không xuất được tệp'), 'danger', 4500);
   } finally {
-    settingsLoading.value = false;
+    exporting.value = false;
   }
+}
+
+// ── Danh mục, tham số ─────────────────────────────────────────────────────────────────────────
+const settingsRef = ref(null);
+async function onSettingsSaved() {
+  await loadMeta(); // danh mục, Tổ, tham số trong meta đổi theo
+  refreshData();
 }
 
 // ── Khởi động, tải lại ────────────────────────────────────────────────────────────────────────
@@ -590,12 +500,8 @@ async function loadMeta() {
   denied.value = false;
   deniedDetail.value = '';
   metaError.value = '';
-  if (auth.previewMode) {
-    meta.value = SAMPLE_META;
-    return true;
-  }
   try {
-    meta.value = await api.get('/api/gpmb/meta');
+    meta.value = await gpmbApi.meta();
     return true;
   } catch (e) {
     meta.value = null;
@@ -626,7 +532,7 @@ async function reloadAll() {
       muteWatch = false;
     }
     const jobs = [loadCases(), loadReport()];
-    if (tab.value === 'settings' || settings.value) jobs.push(loadSettings());
+    if (settingsRef.value) jobs.push(settingsRef.value.reload());
     await Promise.all(jobs);
     if (drawerOpen.value && drawerRef.value) drawerRef.value.reload();
   } finally {
@@ -641,7 +547,7 @@ function refreshData() {
 
 let muteWatch = false;
 watch(
-  () => [filters.project_id, filters.team, filters.status, filters.milestone, filters.officerMe, filters.overdue],
+  () => [filters.project_id, filters.team, filters.status, filters.milestone, filters.step, filters.officerMe, filters.overdue],
   (now, old) => {
     if (muteWatch || !meta.value) return;
     if (page.value !== 1) page.value = 1; // watcher của `page` sẽ tải lại
@@ -663,9 +569,6 @@ watch(
 watch(page, () => {
   if (meta.value) loadCases();
 });
-watch(tab, (t) => {
-  if (t === 'settings' && !settings.value && !settingsLoading.value) loadSettings();
-});
 
 // ── Ngăn chi tiết + biểu mẫu ──────────────────────────────────────────────────────────────────
 const drawerRef = ref(null);
@@ -683,7 +586,7 @@ function openDetail(row) {
 
 // Danh bạ cán bộ để chọn "Cán bộ phụ trách" (không phải dữ liệu người dân). Lỗi thì bỏ qua, ô chọn bị khóa.
 async function ensureUsers() {
-  if (usersLoaded || auth.previewMode) return;
+  if (usersLoaded) return;
   usersLoaded = true;
   try {
     const res = await api.get('/api/directory/users');
@@ -694,6 +597,15 @@ async function ensureUsers() {
     usersLoaded = false;
     users.value = [];
   }
+}
+
+const importOpen = ref(false);
+function openImport() {
+  if (!hasProjects.value) {
+    toast.push('Chưa có dự án nào trong phân hệ Dự án đầu tư — chưa thể nhập hồ sơ.', 'danger', 4000);
+    return;
+  }
+  importOpen.value = true;
 }
 
 function openCreate() {
@@ -726,11 +638,16 @@ function onDeleted() {
   refreshData();
 }
 
+// Mở thẳng một hồ sơ qua ?case=<id> hoặc /gpmb/cases/<id> (liên kết trong thông báo "được giao phụ trách hồ sơ").
+function openFromRoute() {
+  const id = Number(route.params.id || route.query.case);
+  if (meta.value && Number.isInteger(id) && id > 0) openDetail({ id });
+}
+watch(() => [route.params.id, route.query.case], openFromRoute);
+
 onMounted(async () => {
   await reloadAll();
-  // Mở thẳng một hồ sơ qua ?case=<id> (ví dụ từ thông báo "được giao phụ trách hồ sơ").
-  const id = Number(route.query.case);
-  if (meta.value && Number.isInteger(id) && id > 0) openDetail({ id });
+  openFromRoute();
 });
 onBeforeUnmount(() => clearTimeout(searchTimer));
 </script>
@@ -808,11 +725,6 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
   gap: 6px;
   flex-wrap: wrap;
 }
-.chip-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
 .list-foot {
   display: flex;
   align-items: center;
@@ -882,61 +794,12 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
   letter-spacing: 0.06em;
   color: var(--ink-faint);
 }
-.set-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
-}
-.set-gap {
-  margin-top: 20px;
-}
-.set-basis {
-  font-size: 12.5px;
-  margin: 4px 0 0;
-}
-.set-cat-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-}
-.set-cat .set-basis {
-  margin-bottom: 12px;
-}
-.kv-list {
-  display: flex;
-  flex-direction: column;
-}
-.kv {
-  display: flex;
-  gap: 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 13.5px;
-}
-.kv-k {
-  width: 220px;
-  flex-shrink: 0;
-  color: var(--ink-faint);
-  font-weight: 500;
-}
-.kv-v {
-  flex: 1;
-  min-width: 0;
-  color: var(--ink);
-}
-
 @media (max-width: 1023px) {
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .rep-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .set-grid {
-    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 560px) {
@@ -952,13 +815,6 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
   }
   .rep-fig.wide {
     grid-column: auto;
-  }
-  .kv {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .kv-k {
-    width: auto;
   }
 }
 </style>
