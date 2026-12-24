@@ -1,0 +1,234 @@
+<template>
+  <StateView :state="list.state" :message="list.message" @retry="list.load">
+    <div class="adm-col">
+      <div>
+        <div class="adm-bar">
+          <div>
+            <h3 class="adm-h" style="margin: 0">Mã truy cập API ({{ tokens.length }})</h3>
+            <span class="faint">Giới hạn {{ list.data?.rate }} lượt/phút · chỉ cấp cho tài khoản dịch vụ</span>
+          </div>
+          <div class="adm-row">
+            <BaseButton size="sm" variant="secondary" :loading="busy" @click="showDocs">Tài liệu API</BaseButton>
+            <BaseButton size="sm" @click="openToken">Tạo mã</BaseButton>
+          </div>
+        </div>
+        <StateView :state="tokens.length ? 'ready' : 'empty'" icon="key" title="Chưa có mã truy cập">
+          <DataTable :columns="tokenCols" :rows="tokens" @row-click="openDetail">
+            <template #cell-prefix="{ row }"><span class="mono">{{ row.prefix }}…</span></template>
+            <template #cell-expires_at="{ row }">{{ fmtDate(row.expires_at) }}</template>
+            <template #cell-state="{ row }"><StatusChip :tone="STATE[row.state]?.tone">{{ STATE[row.state]?.label || row.state }}</StatusChip></template>
+          </DataTable>
+        </StateView>
+      </div>
+
+      <div>
+        <div class="adm-bar">
+          <h3 class="adm-h" style="margin: 0">Tài khoản dịch vụ ({{ services.length }})</h3>
+          <BaseButton v-if="canUsers" size="sm" @click="openSvc">Thêm tài khoản dịch vụ</BaseButton>
+        </div>
+        <StateView :state="services.length ? 'ready' : 'empty'" icon="shield" title="Chưa có tài khoản dịch vụ">
+          <DataTable :columns="svcCols" :rows="services" :clickable="false">
+            <template #cell-roles="{ row }">{{ (row.roles || []).join(', ') || '—' }}</template>
+            <template #cell-status="{ row }">{{ row.status === 'active' ? 'Hoạt động' : 'Đã khóa' }}</template>
+          </DataTable>
+        </StateView>
+      </div>
+    </div>
+  </StateView>
+
+  <DetailDrawer :open="!!detail" :title="detail?.name || ''" width="640" @close="detail = null">
+    <template v-if="detail">
+      <div v-for="[k, v] in detailFields" :key="k" class="adm-kv"><span>{{ k }}</span><span>{{ v }}</span></div>
+      <h3 class="adm-h" style="margin-top: 14px">Lượt gọi ({{ logs.data?.total ?? 0 }})</h3>
+      <StateView :state="logs.state === 'ready' && !logs.data.items.length ? 'empty' : logs.state" :message="logs.message" @retry="logs.load">
+        <div class="adm-list">
+          <div v-for="l in logs.data?.items" :key="l.id" class="adm-item">
+            <span class="mono">{{ l.method }} {{ l.path }}</span>
+            <span class="adm-row"><span class="faint">{{ fmtDateTime(l.created_at) }} · {{ l.ip }} · {{ l.ms }} ms</span><StatusChip :tone="l.status < 400 ? 'done' : 'danger'">{{ l.status }}</StatusChip></span>
+          </div>
+        </div>
+        <div v-if="logs.data?.total > 50" class="adm-pager"><NPagination v-model:page="logPage" :page-size="50" :item-count="logs.data.total" @update:page="logs.load" /></div>
+      </StateView>
+    </template>
+    <template v-if="detail && !detail.revoked_at" #footer>
+      <BaseButton variant="danger" @click="revoke">Thu hồi mã</BaseButton>
+    </template>
+  </DetailDrawer>
+
+  <BaseModal :open="tokenOpen" title="Tạo mã truy cập API" width="560px" @close="tokenOpen = false">
+    <div class="adm-grid">
+      <div class="field-group"><label>Tên mã *</label><NInput v-model:value="t.name" :maxlength="120" /></div>
+      <div class="field-group"><label>Tài khoản dịch vụ *</label><NSelect v-model:value="t.user_id" :options="serviceOptions" /></div>
+      <div class="field-group"><label>Phạm vi *</label><NSelect v-model:value="t.scope" :options="scopeOptions" /></div>
+      <div class="field-group"><label>Hạn dùng * (tối đa 3 năm)</label><NDatePicker v-model:formatted-value="t.expires_at" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
+    </div>
+    <div class="field-group"><label>Chức năng được gọi *</label><NSelect v-model:value="t.modules" multiple filterable :options="moduleOptions" /></div>
+    <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="t.note" :maxlength="500" /></div>
+    <template #footer>
+      <BaseButton variant="ghost" @click="tokenOpen = false">Hủy</BaseButton>
+      <BaseButton :loading="busy" @click="createToken">Cấp mã</BaseButton>
+    </template>
+  </BaseModal>
+
+  <BaseModal :open="svcOpen" title="Thêm tài khoản dịch vụ" width="460px" @close="svcOpen = false">
+    <div class="field-group"><label>Tên đăng nhập *</label><NInput v-model:value="s.username" :maxlength="50" /></div>
+    <div class="field-group"><label>Tên hiển thị *</label><NInput v-model:value="s.full_name" :maxlength="120" /></div>
+    <div v-if="canRoles" class="field-group"><label>Vai trò (không gồm quản trị)</label><NSelect v-model:value="s.roles" multiple :options="roleOptions" /></div>
+    <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="s.note" :maxlength="500" /></div>
+    <template #footer>
+      <BaseButton variant="ghost" @click="svcOpen = false">Hủy</BaseButton>
+      <BaseButton :loading="busy" @click="createSvc">Tạo</BaseButton>
+    </template>
+  </BaseModal>
+
+  <DetailDrawer :open="!!docs" title="Tài liệu API" width="720" @close="docs = null">
+    <template v-if="docs">
+      <p class="faint">Địa chỉ gốc: <code>{{ docs.base_url }}</code></p>
+      <NCollapse>
+        <NCollapseItem v-for="m in docGroups" :key="m.id" :name="m.id" :title="`${m.name} (${m.endpoints.length})`">
+          <div v-for="(e, i) in m.endpoints" :key="i" class="mono" style="padding: 2px 0; word-break: break-all">{{ String(e.method || '').toUpperCase() }} {{ e.path }}</div>
+        </NCollapseItem>
+      </NCollapse>
+    </template>
+  </DetailDrawer>
+
+  <ConfirmModal v-bind="confirm.state" @close="confirm.close" @confirm="confirm.confirm" />
+  <SecretModal :items="secrets" title="Mã truy cập API" @close="secrets = []" />
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import { NCollapse, NCollapseItem, NDatePicker, NInput, NPagination, NSelect } from 'naive-ui';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import DetailDrawer from '@/components/ui/DetailDrawer.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
+import StateView from '@/components/shared/StateView.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import SecretModal from './SecretModal.vue';
+import { adminApi } from '@/api/admin';
+import { useAuthStore } from '@/stores/auth';
+import { fmtDate, fmtDateTime } from '@/utils/format';
+import { listOf, useAction, useConfirm, useLoader } from './shared';
+
+const STATE = {
+  active: { label: 'Đang dùng', tone: 'done' },
+  revoked: { label: 'Đã thu hồi', tone: 'cancelled' },
+  expired: { label: 'Hết hạn', tone: 'review' },
+  disabled: { label: 'Tài khoản bị khóa', tone: 'review' }
+};
+const auth = useAuthStore();
+const canUsers = computed(() => auth.hasPerm('admin.users.manage'));
+const canRoles = computed(() => auth.hasPerm('admin.roles.manage'));
+
+const list = useLoader(async () => {
+  const [tk, sv] = await Promise.all([adminApi.tokens(), adminApi.serviceAccounts()]);
+  return { tokens: listOf(tk?.items), modules: listOf(tk?.modules), rate: tk?.rate_per_minute, services: listOf(sv) };
+});
+const tokens = computed(() => list.data?.tokens || []);
+const services = computed(() => list.data?.services || []);
+const tokenCols = [
+  { key: 'name', label: 'Tên mã', minWidth: 160 },
+  { key: 'prefix', label: 'Tiền tố', width: 150 },
+  { key: 'username', label: 'Tài khoản', width: 140 },
+  { key: 'expires_at', label: 'Hết hạn', width: 110 },
+  { key: 'state', label: 'Trạng thái', width: 130 }
+];
+const svcCols = [{ key: 'username', label: 'Tài khoản' }, { key: 'full_name', label: 'Tên hiển thị' }, { key: 'roles', label: 'Vai trò' }, { key: 'status', label: 'Trạng thái', width: 110 }, { key: 'tokens', label: 'Mã', width: 70, align: 'right' }];
+const serviceOptions = computed(() => services.value.filter((x) => x.status === 'active').map((x) => ({ value: x.id, label: `${x.full_name} (${x.username})` })));
+const moduleOptions = computed(() => (list.data?.modules || []).map((m) => ({ value: m.id, label: m.name })));
+const scopeOptions = [{ value: 'read', label: 'Chỉ đọc' }, { value: 'write', label: 'Đọc và ghi' }];
+
+const { busy, run, toast } = useAction();
+const confirm = useConfirm();
+const secrets = ref([]);
+
+const detail = ref(null);
+const logPage = ref(1);
+const logs = useLoader(() => adminApi.tokenLogs(detail.value.id, { page: logPage.value, size: 50 }));
+function openDetail(row) {
+  detail.value = row;
+  logPage.value = 1;
+  logs.data = null;
+  logs.load();
+}
+const detailFields = computed(() => {
+  const k = detail.value;
+  return [
+    ['Tiền tố', `${k.prefix}…`],
+    ['Tài khoản', `${k.user_name} (${k.username})`],
+    ['Phạm vi', k.scope === 'write' ? 'Đọc và ghi' : 'Chỉ đọc'],
+    ['Chức năng', (k.modules || []).join(', ')],
+    ['Trạng thái', STATE[k.state]?.label || k.state],
+    ['Hết hạn', fmtDate(k.expires_at)],
+    ['Dùng gần nhất', `${fmtDateTime(k.last_used_at)}${k.last_used_ip ? ` · ${k.last_used_ip}` : ''}`],
+    ['Số lượt', k.use_count ?? 0],
+    ['Tạo bởi', `${k.created_by_name || '—'} · ${fmtDateTime(k.created_at)}`],
+    ['Ghi chú', k.note || '—']
+  ];
+});
+function revoke() {
+  const k = detail.value;
+  confirm.ask({
+    title: 'Thu hồi mã truy cập',
+    message: `Thu hồi "${k.name}"? Hệ thống tích hợp đang dùng mã này sẽ ngừng hoạt động ngay.`,
+    okText: 'Thu hồi',
+    action: async () => {
+      const ok = await run(() => adminApi.revokeToken(k.id), 'Đã thu hồi mã');
+      if (ok) {
+        detail.value = null;
+        list.load();
+      }
+      return ok;
+    }
+  });
+}
+
+const tokenOpen = ref(false);
+const t = reactive({ name: '', user_id: null, scope: 'read', modules: [], expires_at: null, note: '' });
+function openToken() {
+  Object.assign(t, { name: '', user_id: null, scope: 'read', modules: [], expires_at: null, note: '' });
+  tokenOpen.value = true;
+}
+async function createToken() {
+  if (!t.name.trim() || !t.user_id || !t.modules.length || !t.expires_at) return toast.push('Điền đủ các trường bắt buộc', 'warn');
+  await run(async () => {
+    const out = await adminApi.createToken({ ...t, name: t.name.trim() });
+    tokenOpen.value = false;
+    if (out?.token) secrets.value = [{ label: t.name, value: out.token }];
+    list.load();
+  }, 'Đã cấp mã truy cập');
+}
+
+const svcOpen = ref(false);
+const roleOptions = ref([]);
+const s = reactive({ username: '', full_name: '', roles: [], note: '' });
+async function openSvc() {
+  Object.assign(s, { username: '', full_name: '', roles: canRoles.value ? ['staff'] : [], note: '' });
+  svcOpen.value = true;
+  if (!canRoles.value) return;
+  try {
+    roleOptions.value = listOf(await adminApi.roles()).filter((r) => r.code !== 'admin').map((r) => ({ value: r.code, label: r.name }));
+  } catch {
+    roleOptions.value = [{ value: 'staff', label: 'staff' }];
+  }
+}
+async function createSvc() {
+  if (!s.username.trim() || !s.full_name.trim()) return toast.push('Điền tên đăng nhập và tên hiển thị', 'warn');
+  const body = { username: s.username.trim(), full_name: s.full_name.trim(), roles: s.roles, note: s.note };
+  const ok = await run(() => adminApi.createServiceAccount(body), 'Đã tạo tài khoản dịch vụ');
+  if (ok) {
+    svcOpen.value = false;
+    list.load();
+  }
+}
+
+const docs = ref(null);
+const docGroups = computed(() => [...listOf(docs.value?.core), ...listOf(docs.value?.modules), ...listOf(docs.value?.public)]);
+function showDocs() {
+  run(async () => { docs.value = await adminApi.apiDocs(); });
+}
+
+onMounted(list.load);
+</script>

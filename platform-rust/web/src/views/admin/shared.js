@@ -1,0 +1,101 @@
+import { computed, reactive, ref, shallowRef } from 'vue';
+import { useToastStore } from '@/stores/toast';
+
+export const ACCOUNT_TYPES = { staff: 'Viên chức, người lao động', guest: 'Khách', service: 'Tài khoản dịch vụ' };
+export const JOB_GROUPS = { leader: 'Lãnh đạo, quản lý', professional: 'Chuyên môn', support: 'Hỗ trợ, phục vụ' };
+export const DEPT_KINDS = { board: 'Ban lãnh đạo', department: 'Phòng', team: 'Tổ' };
+
+export const toOptions = (map) => Object.entries(map).map(([value, label]) => ({ value, label }));
+
+/** Tải dữ liệu có trạng thái; bỏ kết quả cũ khi gọi chồng. */
+export function useLoader(fetcher) {
+  const data = shallowRef(null);
+  const loading = ref(false);
+  const error = ref(null);
+  let seq = 0;
+
+  async function load() {
+    const mine = ++seq;
+    loading.value = true;
+    error.value = null;
+    try {
+      const out = await fetcher();
+      if (mine === seq) data.value = out;
+    } catch (e) {
+      if (mine === seq) {
+        data.value = null;
+        error.value = e;
+      }
+    } finally {
+      if (mine === seq) loading.value = false;
+    }
+  }
+
+  const state = computed(() => {
+    if (error.value) return error.value.status === 403 ? 'forbidden' : 'error';
+    // Giữ nội dung cũ khi tải lại để hộp thoại trong vùng này không bị gỡ.
+    if (data.value === null) return 'loading';
+    return 'ready';
+  });
+  const message = computed(() => error.value?.message || '');
+
+  return reactive({ data, loading, error, state, message, load });
+}
+
+/** Chạy thao tác ghi: cờ bận, thông báo lỗi/thành công. Trả true khi thành công. */
+export function useAction() {
+  const toast = useToastStore();
+  const busy = ref(false);
+
+  async function run(fn, okMsg = '') {
+    if (busy.value) return false;
+    busy.value = true;
+    try {
+      await fn();
+      if (okMsg) toast.push(okMsg, 'ok');
+      return true;
+    } catch (e) {
+      toast.push(e?.message || 'Thao tác thất bại', 'danger');
+      return false;
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  return { busy, run, toast };
+}
+
+/** Hộp xác nhận dùng với ConfirmModal. */
+export function useConfirm() {
+  const state = reactive({ open: false, title: '', message: '', okText: 'Xác nhận', danger: true, reasonMode: 'none', reasonLabel: '', loading: false });
+  let handler = null;
+
+  function ask(opts) {
+    handler = opts.action;
+    Object.assign(state, {
+      open: true,
+      title: opts.title,
+      message: opts.message || '',
+      okText: opts.okText || 'Xác nhận',
+      danger: opts.danger !== false,
+      reasonMode: opts.reasonMode || 'none',
+      reasonLabel: opts.reasonLabel || 'Ghi chú',
+      loading: false
+    });
+  }
+  function close() {
+    state.open = false;
+    handler = null;
+  }
+  async function confirm(reason) {
+    if (!handler || state.loading) return;
+    state.loading = true;
+    const done = await handler(reason);
+    state.loading = false;
+    if (done !== false) close();
+  }
+
+  return { state, ask, close, confirm };
+}
+
+export const listOf = (v) => (Array.isArray(v) ? v : []);
