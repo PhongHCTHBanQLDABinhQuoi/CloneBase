@@ -6,12 +6,16 @@
  *   Tổ Tiếp dân (thuộc HCTH), 04 Tổ nghiệp vụ Bồi thường + Tổ Pháp chế (thuộc P.BT&PTQĐ), Nhóm Biệt phái.
  * - Nhân sự: nếu có tệp `<dataDir>/import/nhan-su-tu-base.csv` (cột: username, full_name, title, position,
  *   department, manager, job_group, support_kind) → tạo tài khoản theo tệp, gán quản lý trực tiếp.
- *   Nếu không có tệp → tạo bộ nhân sự tối thiểu theo QĐ 08 & TB 20/TB-BQLDA-HCTH (dùng cho chạy thử).
+ *   Nếu không có tệp → tạo bộ nhân sự tối thiểu (dùng cho chạy thử).
+ * - ĐỊNH DANH CÁN BỘ (tên đăng nhập, họ tên, vai trò, trưởng đơn vị) nằm NGOÀI kho vì kho này CÔNG KHAI:
+ *   đọc từ `<dataDir>/phan-cong.json` (xem `data/phan-cong.mau.json`). Không có tệp → dùng bộ TÊN GIẢ
+ *   `NHAN_SU_MAU` bên dưới và không gán vai trò đặc biệt nào theo tên.
  */
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { unaccent } = require('../../core/http');
+const PC = require('../../core/phan-cong');
 
 const COLORS = ['#2563eb', '#0891b2', '#059669', '#65a30d', '#d97706', '#dc2626', '#db2777', '#7c3aed', '#4f46e5', '#0d9488'];
 
@@ -37,17 +41,58 @@ function parseCsv(text) {
   return lines.slice(1).map((l) => { const c = split(l); const o = {}; head.forEach((h, i) => { o[h] = c[i] || ''; }); return o; });
 }
 
-// Vai trò đặc biệt theo phân công thực tế (người không có trong danh sách → chỉ 'staff')
-const ROLE_MAP = {
-  director: ['huypna', 'hungnq', 'hoalq'],
-  manager: ['phuclv', 'bichln', 'tamnh', 'tuancq', 'haola', 'trangdtk', 'hungtnn', 'hientt'],
-  clerk: ['tudtq'],
-  hr: ['nguyethhx', 'thuynt', 'dungpv', 'giaotnh'],
-  admin: ['thanhnhh', 'thanhnh'],
+/**
+ * Bộ nhân sự TÊN GIẢ dùng khi máy chưa có bảng phân công (`data/phan-cong.json`).
+ * Chức danh giữ nguyên vì nó quyết định hành vi (VD kênh Tổ CNTT lọc theo chức danh “CNTT”).
+ * Đơn vị triển khai thật khai tên đăng nhập, họ tên trong `data/phan-cong.json` — xem `data/phan-cong.mau.json`.
+ */
+const NHAN_SU_MAU = [
+  { username: 'nv01', full_name: 'Nguyễn Văn A', title: 'Phụ trách Phòng Hành chính - Tổng hợp', pos: 'PTP', is_manager: true, job_group: 'leader', roles: ['manager'], manager: 'gd01' },
+  { username: 'nv02', full_name: 'Nguyễn Văn B', title: 'Nhân viên Quản trị công sở', pos: 'NV', manager: 'nv01' },
+  { username: 'nv03', full_name: 'Nguyễn Văn C', title: 'Nhân viên Tổ chức cán bộ, thi đua khen thưởng', pos: 'NV', roles: ['hr'], manager: 'nv01' },
+  { username: 'nv04', full_name: 'Nguyễn Văn D', title: 'Nhân viên Tổ chức cán bộ, thi đua khen thưởng', pos: 'NV', roles: ['hr'], manager: 'nv01' },
+  { username: 'nv05', full_name: 'Nguyễn Văn E', title: 'Nhân viên Hành chính - Tổng hợp', pos: 'NV', manager: 'nv01' },
+  { username: 'nv06', full_name: 'Nguyễn Văn G', title: 'Nhân viên Văn thư', pos: 'NV', roles: ['clerk'], manager: 'nv01' },
+  { username: 'nv07', full_name: 'Nguyễn Văn H', title: 'Nhân viên Lưu trữ', pos: 'NV', roles: ['hr'], manager: 'nv01' },
+  { username: 'nv08', full_name: 'Nguyễn Văn I', title: 'Nhân viên Kho lưu trữ', pos: 'NV', manager: 'nv01' },
+  { username: 'nv09', full_name: 'Nguyễn Văn K', title: 'Nhân viên Tiếp dân và giải quyết KN, TC', pos: 'NV', manager: 'nv01' },
+  { username: 'nv10', full_name: 'Nguyễn Văn L', title: 'Chuyên viên Tiếp dân và giải quyết KN, TC', pos: 'CV', roles: ['hr'], manager: 'nv01' },
+  { username: 'nv11', full_name: 'Nguyễn Văn M', title: 'Nhân viên CNTT – Quản trị phần mềm', pos: 'NV', roles: ['admin'], manager: 'nv01' },
+  { username: 'nv12', full_name: 'Nguyễn Văn N', title: 'Nhân viên CNTT – Thiết bị, tài sản công, giao liên', pos: 'NV', manager: 'nv01' },
+  { username: 'nv13', full_name: 'Nguyễn Văn O', title: 'Bảo vệ', pos: 'BV', job_group: 'support', support_kind: 'guard', manager: 'nv01' },
+  { username: 'nv14', full_name: 'Nguyễn Văn P', title: 'Bảo vệ', pos: 'BV', job_group: 'support', support_kind: 'guard', manager: 'nv01' },
+  { username: 'nv15', full_name: 'Nguyễn Văn Q', title: 'Phục vụ – Tạp vụ', pos: 'TV', job_group: 'support', support_kind: 'janitor', manager: 'nv01' },
+];
+/**
+ * Phạm vi đặt trưởng đơn vị khi cài mới bằng BỘ NHÂN SỰ TỐI THIỂU (không có tệp nhân sự CSV).
+ * Chỉ các phòng có nhân sự mẫu; Nhóm Biệt phái và ô “lãnh đạo phụ trách” của Tổ Tiếp dân để trống
+ * — giữ đúng như trước khi tách bảng phân công ra ngoài kho.
+ */
+const PHAM_VI_MAU = { BGD: ['head'], HCTH: ['head', 'leader'], TTD: ['head'], KHTC: ['head', 'leader'] };
+/**
+ * Trưởng đơn vị / lãnh đạo phụ trách của BỘ NHÂN SỰ TÊN GIẢ — chỉ dùng khi máy chưa có bảng phân công.
+ * Đây là tên giả đi kèm `NHAN_SU_MAU`, không phải phân công của cơ quan: nhờ nó mà máy trống vẫn có
+ * cơ cấu đầy đủ để chạy thử và chạy bộ test hợp đồng. Có `data/phan-cong.json` thì tệp đó quyết định tất cả.
+ */
+const PHONG_BAN_MAU = {
+  BGD: { head: 'gd01' }, HCTH: { head: 'nv01', leader: 'gd01' }, TTD: { head: 'nv01' }, KHTC: { head: 'kt01', leader: 'gd01' },
 };
+/** Giám đốc của bộ nhân sự tên giả (bảng phân công thật khai ở `phong_ban.BGD.head`). */
+const GIAM_DOC_MAU = { username: 'gd01', full_name: 'Nguyễn Văn R', title: 'Giám đốc' };
+/** Phụ trách kế toán của bộ nhân sự tên giả. */
+const KE_TOAN_MAU = { username: 'kt01', full_name: 'Nguyễn Văn S', title: 'Phụ trách kế toán' };
 
 function seedOrg(ctx) {
   const { db, auth, config, settings } = ctx;
+  // Phân công nhân sự thật nằm NGOÀI kho (kho công khai) — không có tệp thì bỏ qua êm, không gán ai.
+  const ROLE_MAP = PC.roleMap(config.dataDir);
+  // Chỉ khác null khi đang dùng BỘ NHÂN SỰ TÊN GIẢ (máy chưa có bảng phân công) — xem PHONG_BAN_MAU.
+  let deptMau = null;
+  const cfgDept = (code) => {
+    const c = PC.dept(config.dataDir, code);
+    if (c.head || c.leader || !deptMau || !deptMau[code]) return c;
+    return { head: deptMau[code].head || null, leader: deptMau[code].leader || null };
+  };
   const t = ctx.now();
   if (db.value('SELECT COUNT(*) FROM users') > 0) return;
 
@@ -120,6 +165,20 @@ function seedOrg(ctx) {
     users[username] = id;
     return id;
   }
+  /** id của tài khoản đã tạo theo tên đăng nhập (null khi chưa có) — dùng để rơi về cách gán chung. */
+  const resolved = (name) => (name && users[name] ? users[name] : null);
+  /**
+   * Đặt trưởng đơn vị / lãnh đạo phụ trách của một phòng theo bảng phân công ngoài kho.
+   * `fields` giới hạn ô được ghi (bộ chạy thử chỉ đặt một phần — xem PHAM_VI_MAU).
+   */
+  function setDeptHeads(code, fields = ['head', 'leader']) {
+    if (!dept[code]) return;
+    const c = cfgDept(code);
+    const patch = {};
+    if (fields.includes('head')) patch.head_user_id = resolved(c.head);
+    if (fields.includes('leader')) patch.leader_user_id = resolved(c.leader);
+    db.update('departments', dept[code], patch);
+  }
 
   // ---- Tài khoản quản trị hệ thống
   const adminPw = config.adminPassword || `Qt@${crypto.randomBytes(4).toString('hex')}9`;
@@ -147,58 +206,49 @@ function seedOrg(ctx) {
       if (r.manager) managers.push([id, r.manager.toLowerCase()]);
     }
     console.log(`[seed] Đã tạo ${rows.length} tài khoản nhân sự từ ${csvFile}`);
-    // Phụ trách phòng/tổ & lãnh đạo phụ trách
-    const set = (code, head, leader) => db.update('departments', dept[code], {
-      head_user_id: head && users[head] ? users[head] : null, leader_user_id: leader && users[leader] ? users[leader] : null,
-    });
-    set('BGD', 'huypna', null);
-    set('HCTH', 'phuclv', 'huypna');
-    set('TTD', 'phuclv', 'huypna');
-    set('KHTC', 'bichln', 'huypna');
-    set('QLCTXD', 'tamnh', 'hungnq');
-    set('BTPTQD', null, 'hoalq');
-    set('TOBT1', 'tuancq', 'hoalq');
-    set('TOBT2', 'haola', 'hoalq');
-    set('TOBT3', 'trangdtk', 'hoalq');
-    set('TOBT4', 'hungtnn', 'hoalq');
-    set('TPC', 'hientt', 'hoalq');
-    set('BP', 'phuclv', 'huypna');
+    // Phụ trách phòng/tổ & lãnh đạo phụ trách — theo bảng phân công ngoài kho; không khai báo → để trống
+    for (const code of Object.keys(dept)) setDeptHeads(code);
   } else {
-    // ======== Bộ nhân sự tối thiểu (chạy thử) theo QĐ 08 & TB 20/TB-BQLDA-HCTH
-    addUser({ username: 'huypna', full_name: 'Phan Ngọc Anh Huy', title: 'Giám đốc', dept: 'BGD', pos: 'GD', is_manager: true, job_group: 'leader', roles: ['director'], sort: 1 });
+    // ======== Bộ nhân sự tối thiểu (chạy thử). Định danh thật lấy từ `data/phan-cong.json`;
+    //          không có tệp → bộ TÊN GIẢ `NHAN_SU_MAU` (xem đầu tệp).
+    const cfgStaff = PC.staff(config.dataDir);
+    // Dùng bộ tên giả ⇒ kèm luôn bảng trưởng đơn vị tên giả, để máy trống vẫn có cơ cấu đầy đủ.
+    if (!cfgStaff.length) deptMau = PHONG_BAN_MAU;
+    // Giám đốc đứng ĐẦU danh sách (giữ đúng thứ tự tạo tài khoản như trước: GĐ → 3 PGĐ → còn lại).
+    const gdName = cfgDept('BGD').head || (cfgStaff.length ? null : GIAM_DOC_MAU.username);
+    const isGd = (u) => gdName && String(u.username || '').toLowerCase() === gdName;
+    const rest = cfgStaff.length ? cfgStaff.filter((u) => !isGd(u)) : [...NHAN_SU_MAU, { ...KE_TOAN_MAU, dept: 'KHTC', pos: 'KT', job_group: 'leader', is_manager: true, roles: ['manager'], sort: 40, manager: gdName }];
+    const gdRow = cfgStaff.length ? cfgStaff.find(isGd) : { ...GIAM_DOC_MAU, dept: 'BGD', pos: 'GD', is_manager: true, job_group: 'leader', roles: ['director'], sort: 1 };
+    const add = (u, i) => {
+      const id = addUser({
+        username: u.username, full_name: u.full_name, title: u.title, dept: u.dept || 'HCTH', pos: u.pos || 'NV',
+        is_manager: u.is_manager, job_group: u.job_group, support_kind: u.support_kind, roles: u.roles,
+        sort: u.sort !== undefined ? u.sort : 10 + i, note: u.note,
+      });
+      const mgr = u.manager === undefined ? gdName : u.manager;
+      if (mgr && !isGd(u)) managers.push([id, String(mgr).toLowerCase()]);
+      return id;
+    };
+    if (gdRow) add(gdRow, 0);
     addUser({ username: 'pgd.qlctxd', full_name: 'Phó Giám đốc phụ trách QLCTXD', title: 'Phó Giám đốc', dept: 'BGD', pos: 'PGD', job_group: 'leader', roles: ['director'], sort: 2, note: 'Tài khoản mẫu' });
     addUser({ username: 'pgd.phapche', full_name: 'Phó Giám đốc phụ trách Pháp chế – Chính sách', title: 'Phó Giám đốc', dept: 'BGD', pos: 'PGD', job_group: 'leader', roles: ['director'], sort: 3, note: 'Tài khoản mẫu' });
     addUser({ username: 'pgd.boithuong', full_name: 'Phó Giám đốc phụ trách Bồi thường', title: 'Phó Giám đốc', dept: 'BGD', pos: 'PGD', job_group: 'leader', roles: ['director'], sort: 4, note: 'Tài khoản mẫu' });
-    const hcth = [
-      ['Lư Vĩnh Phúc', 'Phụ trách Phòng Hành chính - Tổng hợp', 'PTP', { is_manager: true, job_group: 'leader', roles: ['manager'] }, 'huypna'],
-      ['Lê Duy Khánh', 'Nhân viên Quản trị công sở', 'NV', {}, 'phuclv'],
-      ['Huỳnh Hà Xuân Nguyệt', 'Nhân viên Tổ chức cán bộ, thi đua khen thưởng', 'NV', { roles: ['hr'] }, 'phuclv'],
-      ['Trương Nguyễn Hoàng Giao', 'Nhân viên Tổ chức cán bộ, thi đua khen thưởng', 'NV', { roles: ['hr'] }, 'phuclv'],
-      ['Đỗ Ngọc Thanh Hương', 'Nhân viên Hành chính - Tổng hợp', 'NV', {}, 'phuclv'],
-      ['Đào Thị Quỳnh Tư', 'Nhân viên Văn thư', 'NV', { roles: ['clerk'] }, 'phuclv'],
-      ['Nguyễn Thu Thủy', 'Nhân viên Lưu trữ', 'NV', {}, 'phuclv'],
-      ['Nguyễn Thị Hoàng Oanh', 'Nhân viên Kho lưu trữ', 'NV', {}, 'phuclv'],
-      ['Nguyễn Trần Anh Kim', 'Nhân viên Tiếp dân và giải quyết KN, TC', 'NV', {}, 'phuclv'],
-      ['Phùng Văn Dũng', 'Chuyên viên Tiếp dân và giải quyết KN, TC', 'CV', {}, 'phuclv'],
-      ['Ngô Hoàng Thành', 'Nhân viên CNTT – Quản trị phần mềm', 'NV', { roles: ['admin'] }, 'phuclv'],
-      ['Nguyễn Tuấn Kiệt', 'Nhân viên CNTT – Thiết bị, tài sản công, giao liên', 'NV', {}, 'phuclv'],
-      ['Đỗ Văn Hùng', 'Bảo vệ', 'BV', { job_group: 'support', support_kind: 'guard' }, 'phuclv'],
-      ['Nguyễn Quốc Khải', 'Bảo vệ', 'BV', { job_group: 'support', support_kind: 'guard' }, 'phuclv'],
-      ['Bùi Thụy Sĩ Thiên Nga', 'Phục vụ – Tạp vụ', 'TV', { job_group: 'support', support_kind: 'janitor' }, 'phuclv'],
-    ];
-    hcth.forEach(([full_name, title, p, extra, mgr], i) => { managers.push([addUser({ full_name, title, dept: 'HCTH', pos: p, sort: 10 + i, ...extra }), mgr]); });
-    managers.push([addUser({ full_name: 'Lê Ngọc Bích', title: 'Phụ trách kế toán', dept: 'KHTC', pos: 'KT', job_group: 'leader', is_manager: true, roles: ['manager'], sort: 40 }), 'huypna']);
-    db.update('departments', dept.BGD, { head_user_id: users.huypna });
-    db.update('departments', dept.HCTH, { head_user_id: users.phuclv, leader_user_id: users.huypna });
-    db.update('departments', dept.TTD, { head_user_id: users.phuclv });
-    db.update('departments', dept.KHTC, { head_user_id: users.bichln, leader_user_id: users.huypna });
-    db.update('departments', dept.QLCTXD, { leader_user_id: users['pgd.qlctxd'] });
-    db.update('departments', dept.BTPTQD, { leader_user_id: users['pgd.boithuong'] });
+    // Nhân sự còn lại — mỗi dòng tự khai phòng/chức danh; mặc định Phòng HCTH, quản lý trực tiếp = Giám đốc.
+    rest.forEach(add);
+    // Bộ chạy thử chỉ đặt trưởng đơn vị cho các phòng có nhân sự mẫu, ĐÚNG phạm vi như trước
+    // (Nhóm Biệt phái và ô “lãnh đạo phụ trách” của Tổ Tiếp dân để trống).
+    for (const [code, fields] of Object.entries(PHAM_VI_MAU)) setDeptHeads(code, fields);
+    // Lãnh đạo phụ trách là TÀI KHOẢN MẪU (PGĐ) — chỉ đặt khi bảng phân công không chỉ ra người có thật.
+    if (!resolved(cfgDept('QLCTXD').leader)) db.update('departments', dept.QLCTXD, { leader_user_id: users['pgd.qlctxd'] });
+    if (!resolved(cfgDept('BTPTQD').leader)) db.update('departments', dept.BTPTQD, { leader_user_id: users['pgd.boithuong'] });
   }
 
   // Gán quản lý trực tiếp
   for (const [uid, mgr] of managers) if (users[mgr] && users[mgr] !== uid) db.run('UPDATE users SET manager_id = ? WHERE id = ?', users[mgr], uid);
-  settings.set('org.director_user_id', users.huypna || null);
+  // Giám đốc = trưởng Ban Giám đốc theo bảng phân công; không có → người đầu tiên mang vai trò 'director'
+  settings.set('org.director_user_id', resolved(cfgDept('BGD').head) || resolved((ROLE_MAP.director || [])[0])
+    || db.value(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
+                 WHERE r.code = 'director' AND u.deleted_at IS NULL ORDER BY u.sort_order, u.id LIMIT 1`) || null);
 
   // Ngày nghỉ lễ cố định (quản trị bổ sung lịch nghỉ Tết, Giỗ Tổ, ngày nghỉ bù theo thông báo hằng năm)
   for (const y of [2026, 2027]) {
