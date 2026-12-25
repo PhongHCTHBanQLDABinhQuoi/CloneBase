@@ -45,6 +45,16 @@
             </div>
           </div>
 
+          <ol class="pd-steps" aria-label="Tiến trình kỳ lương">
+            <li v-for="(st, i) in STEPS" :key="st" :class="{ done: i < stepIndex, current: i === stepIndex }" :aria-current="i === stepIndex ? 'step' : undefined">
+              <span class="st-n tabular">{{ i + 1 }}</span><span>{{ PERIOD_STATUS[st][0] }}</span>
+            </li>
+          </ol>
+          <p v-if="p.status !== 'draft'" class="pd-lock" role="status">
+            <AppIcon name="lock" :size="14" />
+            <span>Bảng lương đang khóa sửa số liệu. Muốn sửa phải {{ p.status === 'pending' ? 'rút lại hoặc trả lại' : 'mở lại' }} kỳ lương.</span>
+          </p>
+
           <div class="pd-meta">
             <div class="meta-item">
               <span class="meta-k">Số người</span>
@@ -92,10 +102,29 @@
           </div>
         </div>
 
+        <!-- Kỳ nguồn của kỳ tổng hợp -->
+        <BaseCard v-if="p.kind === 'summary'" class="pd-sources">
+          <div class="card-head">
+            <h3 class="sec-h">Kỳ nguồn</h3>
+            <BaseButton v-if="can.edit" variant="secondary" size="sm" @click="extraMode = 'sources'">Sửa kỳ nguồn</BaseButton>
+          </div>
+          <div v-if="d.sources && d.sources.length" class="src-list">
+            <button v-for="s in d.sources" :key="s.id" type="button" class="src-item" @click="$emit('open', s.id)">
+              <span class="src-name">{{ s.name }}</span>
+              <span class="faint tabular">{{ monthLabel(s) }}</span>
+              <StatusChip :tone="statusTone(PERIOD_STATUS, s.status)">{{ statusLabel(PERIOD_STATUS, s.status) }}</StatusChip>
+            </button>
+          </div>
+          <p v-else class="faint">Chưa chọn kỳ nguồn (hoặc kỳ nguồn đã bị xóa).</p>
+        </BaseCard>
+
         <!-- Công cụ bảng -->
         <div class="pd-tools">
         <FilterBar v-model="rowSearch" placeholder="Tìm người, phòng trong bảng lương...">
+          <NSelect v-model:value="deptFilter" :options="deptOptions" aria-label="Lọc theo phòng" class="filter-sel" />
           <NSelect v-model:value="groupFilter" :options="groupOptions" aria-label="Lọc nhóm cột" class="filter-sel" />
+          <NCheckbox v-model:checked="onlyErrors">Chỉ dòng có lỗi</NCheckbox>
+          <NCheckbox v-if="d.has_sources" v-model:checked="onlyMissing">Chỉ dòng thiếu dữ liệu</NCheckbox>
           <NDropdown v-if="toolOptions.length" trigger="click" :options="toolOptions" @select="onTool">
             <BaseButton variant="secondary">
               <AppIcon name="sliders" :size="15" />
@@ -119,78 +148,118 @@
           :description="can.edit ? 'Thêm nhân sự vào bảng lương để bắt đầu nhập số liệu.' : 'Kỳ lương này chưa có dòng số liệu.'"
         >
           <template v-if="can.edit" #action>
-            <BaseButton size="sm" :loading="acting" @click="runFlow('addAll')">
-              <AppIcon name="plus" :size="15" />
-              <span>Thêm toàn bộ nhân sự</span>
-            </BaseButton>
+            <div class="chip-row">
+              <BaseButton size="sm" :loading="acting" @click="runFlow('addAll')">
+                <AppIcon name="plus" :size="15" />
+                <span>Thêm toàn bộ nhân sự</span>
+              </BaseButton>
+              <BaseButton size="sm" variant="secondary" @click="openAddPeople">Thêm từng người</BaseButton>
+            </div>
           </template>
         </EmptyState>
 
-        <div v-else class="pr-wrap" tabindex="0" role="region" aria-label="Bảng lương theo người">
-          <table class="pr-table">
-            <thead>
-              <tr>
-                <th class="pr-name" scope="col">Họ và tên</th>
-                <th
-                  v-for="c in visibleCols"
-                  :key="c.code"
-                  scope="col"
-                  :class="{ 'is-text': c.kind === 'text', 'is-calc': !!c.formula }"
-                  :title="colTitle(c)"
-                >
-                  {{ c.name }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <template v-for="sec in sections" :key="sec.key">
-                <tr v-if="sec.name" class="pr-dept">
-                  <th class="pr-name" scope="rowgroup">{{ sec.name }}</th>
-                  <td :colspan="visibleCols.length"></td>
+        <template v-else>
+          <div v-if="gridErrors.length" class="error-banner pd-banner" role="alert">
+            <div>
+              <div v-for="(m, i) in gridErrors" :key="i">{{ m }}</div>
+              <BaseButton variant="ghost" size="sm" @click="gridErrors = []">Đóng thông báo</BaseButton>
+            </div>
+          </div>
+          <div ref="gridRef" class="pr-wrap" tabindex="0" role="region" aria-label="Bảng lương theo người">
+            <table class="pr-table">
+              <thead>
+                <tr class="pr-h1">
+                  <th class="pr-stt" scope="col" rowspan="2">STT</th>
+                  <th class="pr-name" scope="col" rowspan="2">Họ và tên</th>
+                  <th v-for="(g, i) in groupSpans" :key="`${g.grp}-${i}`" class="pr-grp" scope="colgroup" :colspan="g.n">{{ g.label }}</th>
                 </tr>
-                <tr
-                  v-for="r in sec.rows"
-                  :key="r.id"
-                  class="pr-row"
-                  :class="{ 'has-error': hasKeys(r.errors), selected: rowId === r.id }"
-                  tabindex="0"
-                  @click="openRow(r)"
-                  @keydown.enter.prevent="openRow(r)"
-                >
-                  <th class="pr-name" scope="row">
-                    <div class="cell-primary">{{ r.full_name || '—' }}</div>
-                    <div class="faint">{{ r.title || r.username || '' }}</div>
-                  </th>
-                  <td
+                <tr class="pr-h2">
+                  <th
                     v-for="c in visibleCols"
                     :key="c.code"
-                    :class="{ 'is-text': c.kind === 'text', 'cell-err': r.errors && r.errors[c.code], 'cell-warn': r.warnings && r.warnings[c.code] }"
-                    :title="cellTitle(r, c)"
+                    scope="col"
+                    :class="{ 'is-text': c.kind === 'text', 'is-calc': !!c.formula, 'is-sys': !!c.source }"
+                    :title="colTitle(c)"
                   >
-                    <template v-if="r.errors && r.errors[c.code]">Lỗi</template>
-                    <template v-else>{{ fmtVal(cellValue(r, c), c.kind) }}</template>
-                  </td>
+                    {{ c.name }}
+                    <span v-if="c.source" class="col-tag">hệ thống</span>
+                    <span v-else-if="c.formula" class="col-tag">tự tính</span>
+                  </th>
                 </tr>
-                <tr v-if="sec.subtotal" class="pr-sub">
-                  <th class="pr-name" scope="row">Cộng {{ sec.subtotal.department_name }} ({{ sec.subtotal.count }} người)</th>
-                  <td v-for="c in visibleCols" :key="c.code">{{ sumText(sec.subtotal.sums, c) }}</td>
+              </thead>
+              <tbody>
+                <template v-for="sec in sections" :key="sec.key">
+                  <tr v-if="sec.name" class="pr-dept">
+                    <th class="pr-stt"></th>
+                    <th class="pr-name" scope="rowgroup">{{ sec.name }}</th>
+                    <td :colspan="visibleCols.length"></td>
+                  </tr>
+                  <tr
+                    v-for="r in sec.rows"
+                    :key="r.id"
+                    class="pr-row"
+                    :class="{ 'has-error': hasKeys(r.errors), selected: rowId === r.id }"
+                    tabindex="0"
+                    @click="openRow(r)"
+                    @keydown.enter.prevent="openRow(r)"
+                  >
+                    <td class="pr-stt">{{ stt[r.id] }}</td>
+                    <th class="pr-name" scope="row">
+                      <div class="cell-primary">{{ r.full_name || '—' }}</div>
+                      <div class="faint">{{ r.title || r.username || '' }}</div>
+                    </th>
+                    <td
+                      v-for="c in visibleCols"
+                      :key="c.code"
+                      :class="{ 'is-text': c.kind === 'text', 'is-sys': !!c.source, 'is-calc': !!c.formula, 'is-edit': canType(c), 'cell-err': r.errors && r.errors[c.code], 'cell-warn': r.warnings && r.warnings[c.code] }"
+                      :title="cellTitle(r, c)"
+                      :tabindex="canType(c) ? 0 : undefined"
+                      :data-cell="`${r.id}:${c.code}`"
+                      @click="onCellClick($event, r, c)"
+                      @keydown="onCellKey($event, r, c)"
+                    >
+                      <input
+                        v-if="isEditing(r, c)"
+                        v-model="editValue"
+                        class="pr-input"
+                        :class="{ 'is-text': c.kind === 'text' }"
+                        :maxlength="c.kind === 'text' ? 500 : 40"
+                        :inputmode="c.kind === 'text' ? 'text' : 'decimal'"
+                        :aria-label="`${c.name} — ${r.full_name}`"
+                        @click.stop
+                        @keydown="onInputKey($event, r, c)"
+                        @blur="commit(r, c)"
+                      />
+                      <span v-else-if="pendingKey(r, c) in pending" class="faint" title="Đang lưu">{{ pending[pendingKey(r, c)] || '—' }} …</span>
+                      <template v-else-if="r.errors && r.errors[c.code]">Lỗi</template>
+                      <template v-else>{{ fmtVal(cellValue(r, c), c.kind) }}</template>
+                    </td>
+                  </tr>
+                  <tr v-if="sec.subtotal" class="pr-sub">
+                    <th class="pr-stt"></th>
+                    <th class="pr-name" scope="row">Cộng {{ sec.subtotal.department_name }} ({{ sec.subtotal.count }} người)</th>
+                    <td v-for="c in visibleCols" :key="c.code">{{ sumText(sec.subtotal.sums, c) }}</td>
+                  </tr>
+                </template>
+                <tr v-if="!rowsFiltered.length">
+                  <td class="pr-none" :colspan="visibleCols.length + 2">Không có người nào khớp điều kiện lọc.</td>
                 </tr>
-              </template>
-              <tr v-if="!rowsFiltered.length">
-                <td class="pr-none" :colspan="visibleCols.length + 1">Không có người nào khớp từ khóa tìm kiếm.</td>
-              </tr>
-            </tbody>
-            <tfoot v-if="d.totals && d.totals.all">
-              <tr class="pr-total">
-                <th class="pr-name" scope="row">Tổng cộng ({{ d.totals.all.count }} người)</th>
-                <td v-for="c in visibleCols" :key="c.code">{{ sumText(d.totals.all.sums, c) }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+              </tbody>
+              <tfoot v-if="d.totals && d.totals.all">
+                <tr class="pr-total">
+                  <th class="pr-stt"></th>
+                  <th class="pr-name" scope="row">Tổng cộng ({{ d.totals.all.count }} người)</th>
+                  <td v-for="c in visibleCols" :key="c.code">{{ sumText(d.totals.all.sums, c) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </template>
         <p v-if="d.rows.length" class="faint pd-hint">
-          Bấm vào một dòng để xem chi tiết phiếu lương<template v-if="can.edit"> và nhập số liệu</template>.
-          <template v-if="filtering"> Dòng tổng cộng tính trên toàn bộ bảng, không theo từ khóa đang lọc.</template>
+          <template v-if="can.edit">Bấm vào ô nhập tay để sửa (Enter: lưu và xuống dòng, Tab: sang ô bên, Esc: hủy). Bấm vào tên để mở phiếu lương.</template>
+          <template v-else>Bấm vào một dòng để xem chi tiết phiếu lương.</template>
+          <template v-if="savingCount"> Đang lưu {{ savingCount }} ô…</template>
+          <template v-if="filtering || deptFilter !== 'all'"> Dòng tổng cộng tính trên toàn bộ bảng, không theo điều kiện đang lọc.</template>
         </p>
 
         <!-- Hằng số + nhật ký -->
@@ -206,11 +275,13 @@
                   {{ c.name }}
                   <span class="mono">{{ c.code }}</span>
                   <span v-if="c.source" class="faint">Liên kết cấu hình tham số</span>
+                  <span v-if="c.note" class="faint">{{ c.note }}</span>
                 </span>
                 <span class="kv-v tabular">{{ fmtVal(c.value, 'coef') }}</span>
               </div>
             </div>
             <p v-else class="faint">Mẫu bảng lương này không dùng hằng số.</p>
+            <p v-if="d.def.tax" class="faint pd-taxline">Biểu thuế TNCN của kỳ: áp dụng từ {{ fmtDate(d.def.tax.from) }}<template v-if="d.def.tax.basis">, {{ d.def.tax.basis }}</template></p>
           </BaseCard>
 
           <BaseCard>
@@ -311,6 +382,7 @@
       </template>
     </DetailDrawer>
 
+    <AddPeopleModal v-if="addOpen && d" :period-id="periodId" :existing="d.rows.map((r) => r.user_id)" @close="addOpen = false" @done="afterExtra" />
     <ImportModal v-if="importOpen" :period-id="periodId" @close="importOpen = false" @done="afterExtra" />
     <PeriodModals v-if="extraMode && d" :mode="extraMode" :detail="d" :periods="store.periods || []" @close="extraMode = ''" @saved="afterExtra" />
     <PrintOverlay v-if="printTable || printSlips.length" :table="printTable" :slips="printSlips" @close="closePrint" />
@@ -360,15 +432,17 @@
           <div class="chip-row" style="margin-bottom: 12px">
             <StatusChip tone="done">Đã xác nhận {{ acks.confirmed }} / {{ acks.total }}</StatusChip>
             <StatusChip tone="info">Đã xem {{ acks.viewed }}</StatusChip>
+            <StatusChip tone="accent">Tỷ lệ xác nhận {{ fmtVal(acks.rate, 'number') }}%</StatusChip>
             <span v-if="acks.last_remind_at" class="faint">Nhắc gần nhất: {{ fmtDateTime(acks.last_remind_at) }}</span>
           </div>
+          <NSelect v-model:value="ackFilter" :options="ACK_FILTERS" aria-label="Lọc theo tình trạng xác nhận" class="filter-sel" style="margin-bottom: 10px" />
           <div class="table-wrap">
             <table class="mini-table">
               <thead>
                 <tr><th>Họ và tên</th><th>Phòng</th><th>Đã xem</th><th>Đã xác nhận</th><th>Thắc mắc</th></tr>
               </thead>
               <tbody>
-                <tr v-for="a in acks.rows" :key="a.user_id">
+                <tr v-for="a in ackRows" :key="a.user_id">
                   <td><strong>{{ a.full_name }}</strong><div v-if="a.confirm_note" class="faint">{{ a.confirm_note }}</div></td>
                   <td>{{ a.department_name || '—' }}</td>
                   <td class="tabular">{{ fmtDateTime(a.viewed_at) }}</td>
@@ -378,6 +452,7 @@
                     <template v-else>—</template>
                   </td>
                 </tr>
+                <tr v-if="!ackRows.length"><td colspan="5" class="faint">Không có người nào trong nhóm này.</td></tr>
               </tbody>
             </table>
           </div>
@@ -395,8 +470,8 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, reactive, ref, watch } from 'vue';
-import { NDropdown, NInput, NSelect } from 'naive-ui';
+import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { NCheckbox, NDropdown, NInput, NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
@@ -406,19 +481,20 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateBlock from './StateBlock.vue';
+import AddPeopleModal from './AddPeopleModal.vue';
 import ImportModal from './ImportModal.vue';
 import PeriodModals from './PeriodModals.vue';
 import PrintOverlay from './PrintOverlay.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
 import {
   GROUPS, INQUIRY_STATUS, KIND_LABEL, PERIOD_STATUS, ROLE_LABEL,
-  cellValue, editText, errInfo, fmtDateTime, fmtVal, groupLabel, isBlank, monthLabel, openDownload, statusLabel, statusTone
+  cellValue, editText, errInfo, fmtDate, fmtDateTime, fmtVal, groupLabel, isBlank, monthLabel, openDownload, statusLabel, statusTone
 } from './payrollUtil';
 
 const props = defineProps({
   periodId: { type: Number, required: true }
 });
-const emit = defineEmits(['back', 'changed', 'removed']);
+const emit = defineEmits(['back', 'changed', 'removed', 'open']);
 
 const pr = usePayroll();
 const store = inject(PAYROLL_STORE);
@@ -457,23 +533,49 @@ const groupOptions = computed(() => {
   return [{ label: 'Mọi nhóm cột', value: 'all' }, ...GROUPS.filter(([g]) => present.has(g)).map(([value, label]) => ({ label, value }))];
 });
 const visibleCols = computed(() => (d.value?.def?.columns || []).filter((c) => groupFilter.value === 'all' || c.grp === groupFilter.value));
-const filtering = computed(() => !!rowSearch.value.trim());
+const deptFilter = ref('all');
+const onlyErrors = ref(false);
+const onlyMissing = ref(false);
+const deptKey = (id) => id ?? 'none';
+const deptOptions = computed(() => [
+  { label: 'Mọi phòng', value: 'all' },
+  ...(d.value?.totals?.departments || []).map((x) => ({ label: x.department_name || 'Chưa xếp phòng', value: deptKey(x.department_id) }))
+]);
+const filtering = computed(() => !!rowSearch.value.trim() || onlyErrors.value || onlyMissing.value);
 const rowsFiltered = computed(() => {
-  const rows = d.value?.rows || [];
   const q = rowSearch.value.trim().toLowerCase();
-  if (!q) return rows;
-  return rows.filter((r) => `${r.full_name || ''} ${r.username || ''} ${r.title || ''} ${r.department_name || ''}`.toLowerCase().includes(q));
+  return (d.value?.rows || []).filter((r) => {
+    if (deptFilter.value !== 'all' && deptKey(r.department_id) !== deptFilter.value) return false;
+    if (onlyErrors.value && !hasKeys(r.errors)) return false;
+    if (onlyMissing.value && !hasKeys(r.warnings)) return false;
+    return !q || `${r.full_name || ''} ${r.username || ''} ${r.title || ''} ${r.department_name || ''}`.toLowerCase().includes(q);
+  });
 });
 const sections = computed(() => {
   const depts = d.value?.totals?.departments || [];
   if (filtering.value || depts.length <= 1) return [{ key: 'all', name: '', rows: rowsFiltered.value, subtotal: null }];
-  return depts.map((dep, i) => ({
-    key: `d${dep.department_id ?? 'none'}-${i}`,
-    name: dep.department_name,
-    rows: rowsFiltered.value.filter((r) => (r.department_id ?? null) === (dep.department_id ?? null)),
-    subtotal: dep
-  }));
+  return depts
+    .filter((dep) => deptFilter.value === 'all' || deptKey(dep.department_id) === deptFilter.value)
+    .map((dep, i) => ({
+      key: `d${dep.department_id ?? 'none'}-${i}`,
+      name: dep.department_name,
+      rows: rowsFiltered.value.filter((r) => (r.department_id ?? null) === (dep.department_id ?? null)),
+      subtotal: dep
+    }));
 });
+const flatRows = computed(() => sections.value.flatMap((x) => x.rows));
+const stt = computed(() => Object.fromEntries(flatRows.value.map((r, i) => [r.id, i + 1])));
+const groupSpans = computed(() => {
+  const out = [];
+  for (const c of visibleCols.value) {
+    const last = out[out.length - 1];
+    if (last && last.grp === c.grp) last.n += 1;
+    else out.push({ grp: c.grp, n: 1, label: groupLabel(c.grp) });
+  }
+  return out;
+});
+const STEPS = ['draft', 'pending', 'approved', 'sent'];
+const stepIndex = computed(() => STEPS.indexOf(p.value.status));
 const errorRowCount = computed(() => (d.value?.rows || []).filter((r) => hasKeys(r.errors)).length);
 const missingRowCount = computed(() => (d.value?.rows || []).filter((r) => hasKeys(r.warnings)).length);
 const syncWarnings = computed(() => (Array.isArray(d.value?.sync?.warnings) ? d.value.sync.warnings : []));
@@ -580,6 +682,111 @@ async function saveRow() {
   }
 }
 
+// ── Sửa trực tiếp trên lưới (mỗi lần chỉ gửi đúng một ô { code, value }) ──
+const gridRef = ref(null);
+const editCell = ref(null);
+const editValue = ref('');
+const pending = reactive({});
+const savingCount = ref(0);
+const gridErrors = ref([]);
+let saveChain = Promise.resolve();
+
+const canType = (c) => !!can.value.edit && !c.formula;
+const pendingKey = (r, c) => `${r.id}:${c.code}`;
+const isEditing = (r, c) => editCell.value === pendingKey(r, c);
+const currentText = (r, c) => {
+  const k = pendingKey(r, c);
+  return k in pending ? pending[k] : editText(cellValue(r, c));
+};
+
+function startCell(r, c, initial) {
+  if (!canType(c) || pr.blockedInPreview()) return;
+  editValue.value = initial ?? currentText(r, c);
+  editCell.value = pendingKey(r, c);
+  nextTick(() => {
+    const el = gridRef.value?.querySelector('input.pr-input');
+    el?.focus();
+    if (initial === undefined) el?.select();
+  });
+}
+function focusCell(r, c) {
+  nextTick(() => gridRef.value?.querySelector(`td[data-cell="${pendingKey(r, c)}"]`)?.focus());
+}
+function commit(r, c) {
+  if (!isEditing(r, c)) return;
+  const text = String(editValue.value ?? '').trim();
+  editCell.value = null;
+  if (text !== currentText(r, c).trim()) queueSave(r, c, text);
+}
+function queueSave(r, c, text) {
+  const k = pendingKey(r, c);
+  const periodId = props.periodId;
+  pending[k] = text;
+  savingCount.value += 1;
+  // Nối tiếp: máy chủ đọc-tính-ghi cả dòng nên không gửi hai ô cùng lúc.
+  saveChain = saveChain.then(async () => {
+    try {
+      const res = await pr.put(`/periods/${periodId}/rows/${r.id}`, { code: c.code, value: text === '' ? null : text });
+      if (res?.row && d.value) {
+        const i = d.value.rows.findIndex((x) => x.id === r.id);
+        if (i >= 0) d.value.rows[i] = res.row;
+      }
+      if (res?.totals && d.value) d.value.totals = res.totals;
+    } catch (e) {
+      // Lỗi có thể nhắc lại nội dung vừa nhập → hiện tại chỗ, không đưa vào toast.
+      gridErrors.value = [...gridErrors.value, `Chưa lưu được ô "${c.name}" của ${r.full_name}: ${e?.message || 'lỗi kết nối'}`];
+    } finally {
+      if (pending[k] === text) delete pending[k];
+      savingCount.value -= 1;
+      if (!savingCount.value) emit('changed');
+    }
+  });
+}
+function onCellClick(e, r, c) {
+  if (!canType(c)) return;
+  e.stopPropagation();
+  if (!isEditing(r, c)) startCell(r, c);
+}
+function onCellKey(e, r, c) {
+  if (!canType(c) || isEditing(r, c)) return;
+  if (e.key === 'Enter' || e.key === 'F2') {
+    e.preventDefault();
+    e.stopPropagation();
+    startCell(r, c);
+  } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    startCell(r, c, e.key);
+  }
+}
+function onInputKey(e, r, c) {
+  e.stopPropagation();
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    editCell.value = null;
+    focusCell(r, c);
+    return;
+  }
+  if (e.key !== 'Enter' && e.key !== 'Tab') return;
+  if (e.isComposing) return;
+  e.preventDefault();
+  const rows = flatRows.value;
+  const ri = rows.findIndex((x) => x.id === r.id);
+  let target = null;
+  if (e.key === 'Enter') {
+    if (rows[ri + 1]) target = [rows[ri + 1], c];
+  } else {
+    const cols = visibleCols.value.filter((x) => !x.formula);
+    let ci = cols.findIndex((x) => x.code === c.code) + (e.shiftKey ? -1 : 1);
+    let row = ri;
+    if (ci >= cols.length) { ci = 0; row += 1; }
+    if (ci < 0) { ci = cols.length - 1; row -= 1; }
+    if (rows[row]) target = [rows[row], cols[ci]];
+  }
+  commit(r, c);
+  if (target) startCell(target[0], target[1]);
+  else focusCell(r, c);
+}
+
 // ── Thao tác luồng (có xác nhận) ───────────────────────────────────────────
 const flowKind = ref('');
 const flowText = ref('');
@@ -680,6 +887,7 @@ async function runFlow(kind, text = '') {
   if (!f || acting.value) return false;
   acting.value = true;
   try {
+    await saveChain; // đợi các ô đang lưu xong rồi mới trình / duyệt / tải lại
     const res = await f.call(text);
     pr.toast.push(f.done(res), 'ok');
     if (f.after === 'removed') {
@@ -702,6 +910,7 @@ async function runFlow(kind, text = '') {
 // ── Công cụ + xuất tệp ─────────────────────────────────────────────────────
 const toolOptions = computed(() => {
   const o = [];
+  if (can.value.edit) o.push({ label: 'Thêm từng người', key: 'addPeople' });
   if (can.value.edit) o.push({ label: 'Thêm toàn bộ nhân sự đang làm việc', key: 'addAll' });
   if (can.value.edit && d.value?.def?.constants?.length) o.push({ label: 'Sửa hằng số của kỳ', key: 'constants' });
   if (can.value.sync && d.value?.has_sources) o.push({ label: 'Lấy dữ liệu nguồn (nhân sự, chấm công, ứng lương)', key: 'sync' });
@@ -712,7 +921,8 @@ const toolOptions = computed(() => {
   return o;
 });
 function onTool(key) {
-  if (key === 'import') importOpen.value = true;
+  if (key === 'addPeople') openAddPeople();
+  else if (key === 'import') importOpen.value = true;
   else if (key === 'meta' || key === 'sources') extraMode.value = key;
   else if (key === 'constants') openConstants();
   else if (key === 'refresh') askFlow('refresh');
@@ -738,6 +948,12 @@ async function onExport(key) {
   else if (key === 'input') openDownload(`/periods/${id}/export?kind=input`);
   else if (key === 'bank') extraMode.value = 'bank';
   else if (key === 'print' || key === 'slips') await openPrint(key);
+}
+
+const addOpen = ref(false);
+function openAddPeople() {
+  if (pr.blockedInPreview()) return;
+  addOpen.value = true;
 }
 
 // ── Nhập, sửa thông tin, in ────────────────────────────────────────────────
@@ -768,6 +984,7 @@ const printOne = () => loadPrint(async () => {
 });
 async function afterExtra() {
   importOpen.value = false;
+  addOpen.value = false;
   extraMode.value = '';
   emit('changed');
   await load();
@@ -820,6 +1037,19 @@ const acksOpen = ref(false);
 const acksLoading = ref(false);
 const acksError = ref(null);
 const acks = ref(null);
+const ackFilter = ref('all');
+const ACK_FILTERS = [
+  { label: 'Tất cả', value: 'all' },
+  { label: 'Chưa xem', value: 'unseen' },
+  { label: 'Đã xem, chưa xác nhận', value: 'seen' },
+  { label: 'Đã xác nhận', value: 'confirmed' }
+];
+const ackRows = computed(() => (acks.value?.rows || []).filter((a) => {
+  if (ackFilter.value === 'unseen') return !a.viewed_at && !a.confirmed_at;
+  if (ackFilter.value === 'seen') return !!a.viewed_at && !a.confirmed_at;
+  if (ackFilter.value === 'confirmed') return !!a.confirmed_at;
+  return true;
+}));
 
 async function openAcks() {
   acksOpen.value = true;
@@ -916,11 +1146,33 @@ onMounted(load);
   vertical-align: bottom;
   border-bottom: 1px solid var(--border-strong);
 }
+.pr-table thead .pr-h1 > .pr-grp { height: 32px; padding-top: 0; padding-bottom: 0; vertical-align: middle; text-align: center; white-space: nowrap; border-left: 1px solid var(--border); }
+.pr-table thead .pr-h2 > th { top: 32px; }
+.col-tag { display: block; font-size: 10.5px; font-weight: 500; text-transform: none; color: var(--ink-faint); }
+.pr-table .pr-stt { position: sticky; left: 0; z-index: 1; width: 46px; min-width: 46px; max-width: 46px; text-align: center; padding-left: 4px; padding-right: 4px; }
+.pr-table thead .pr-stt { z-index: 3; }
+.pr-table tbody td.is-sys { background: var(--accent-soft); }
+.pr-table tbody td.is-calc:not(.is-sys) { background: var(--surface-2); }
+.pr-table td.is-edit { cursor: text; }
+.pr-table td.is-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pr-input { width: 110px; font: inherit; text-align: right; padding: 3px 6px; border: 1px solid var(--accent); border-radius: var(--r-xs); background: var(--surface); color: var(--ink); }
+.pr-input.is-text { width: 100%; min-width: 150px; text-align: left; }
+.pd-steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 14px 0 0; padding: 0; }
+.pd-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); font-size: 12.5px; color: var(--ink-faint); }
+.pd-steps li.done { color: var(--ink); background: var(--surface-2); }
+.pd-steps li.current { color: var(--accent-strong); background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.pd-lock { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); }
+.pd-sources { margin-top: 14px; }
+.src-list { display: flex; flex-direction: column; }
+.src-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.src-item:hover { background: var(--row-hover); }
+.src-name { flex: 1; min-width: 160px; font-weight: 600; color: var(--accent-strong); }
+.pd-taxline { margin: 10px 0 0; }
 .pr-table thead th.is-calc { color: var(--accent-strong); }
 .pr-table .is-text { text-align: left; white-space: normal; min-width: 160px; max-width: 260px; }
 .pr-table .pr-name {
   position: sticky;
-  left: 0;
+  left: 46px;
   z-index: 1;
   text-align: left;
   font-weight: 400;

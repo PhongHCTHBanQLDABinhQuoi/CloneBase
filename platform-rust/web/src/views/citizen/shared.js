@@ -273,3 +273,46 @@ export function availableActions(p) {
   if (c.manage && !open) list.push('reopen');
   return list;
 }
+
+// ───────────────────────────── lịch, danh bạ, lấy đủ sổ để in ─────────────────────────────
+const WEEKDAY_NAMES = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+export function weekdayName(d) {
+  const [y, m, day] = String(d || '').slice(0, 10).split('-').map(Number);
+  return y ? WEEKDAY_NAMES[new Date(y, m - 1, day).getDay()] : '';
+}
+
+/** id → họ tên (kể cả tài khoản đã khóa, để lịch và sổ cũ vẫn hiện đúng người). */
+export async function loadUserNames() {
+  const res = await api.get('/api/directory/users', { query: { all: '1' } });
+  const list = Array.isArray(res) ? res : (res?.items || res?.users || []);
+  return new Map(list.map((u) => [u.id, u.full_name || `#${u.id}`]));
+}
+
+export async function loadDeptOptions() {
+  const res = await api.get('/api/directory/departments');
+  const list = Array.isArray(res) ? res : (res?.items || []);
+  return list.map((d) => ({ value: d.id, label: d.name }));
+}
+
+/**
+ * Lấy MỌI trang của sổ (máy chủ giới hạn 1.000 dòng/trang) để in. Có từ khóa thì đi qua POST …/search.
+ * `complete = false` nghĩa là sổ chưa đủ — bản in phải nói rõ.
+ */
+export async function fetchAllPages(path, params, maxPages = 20) {
+  const byId = new Map();
+  let total = 0;
+  for (let page = 1; page <= maxPages; page++) {
+    const p = { ...params, size: '1000', page: String(page) };
+    const res = p.q ? await api.post(`${path}/search`, p) : await api.get(`${path}?${new URLSearchParams(p).toString()}`);
+    const items = Array.isArray(res?.items) ? res.items : [];
+    for (const x of items) byId.set(x.id, x);
+    total = Number(res?.total) || byId.size;
+    if (byId.size >= total || !items.length) break;
+  }
+  return { items: [...byId.values()], total, complete: byId.size >= total };
+}
+
+const KIND_TONE = { periodic: 'accent', regular: 'info', adhoc: 'review' };
+export function kindTone(k) {
+  return KIND_TONE[k] || 'todo';
+}

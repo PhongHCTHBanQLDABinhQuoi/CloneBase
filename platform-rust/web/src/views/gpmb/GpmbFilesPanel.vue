@@ -20,7 +20,7 @@
         <li v-for="f in files" :key="f.id">
           <div class="fp-info">
             <a :href="`/api/files/${f.id}`">{{ f.original_name }}</a>
-            <span class="faint">{{ fmtSize(f.size) }}<template v-if="f.uploaded_by_name"> · {{ f.uploaded_by_name }}</template></span>
+            <span class="faint">{{ fmtSize(f.size) }}<template v-if="f.uploaded_by_name"> · {{ f.uploaded_by_name }}</template><template v-if="f.created_at"> · {{ fmtDateTime(f.created_at) }}</template></span>
           </div>
           <BaseButton v-if="canEdit" variant="ghost" size="sm" @click="toDelete = f">
             <AppIcon name="x" :size="14" /><span>Xóa</span>
@@ -52,7 +52,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
-import { errText } from './gpmbShared';
+import { errText, fmtDateTime } from './gpmbShared';
 
 const props = defineProps({
   caseId: { type: Number, required: true },

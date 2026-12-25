@@ -40,11 +40,17 @@
     <SkeletonBlock v-else-if="!meta" :count="5" :height="60" />
 
     <template v-else>
-      <div class="ipm-stat-grid">
-        <StatTile label="Dự án" :value="stats.projects.value" icon="kanban" tone="accent" :hint="stats.projects.hint" />
-        <StatTile label="Gói thầu" :value="stats.packages.value" icon="box" tone="info" :hint="stats.packages.hint" />
-        <StatTile label="Hợp đồng" :value="stats.contracts.value" icon="scroll" tone="ok" :hint="stats.contracts.hint" />
-        <StatTile :label="`Giải ngân năm ${thisYear}`" :value="stats.capital.value" icon="banknote" :tone="stats.capital.tone" :hint="stats.capital.hint" />
+      <div v-if="tab === 'projects' && !needsFilterLoad" class="ipm-stat-grid">
+        <component
+          :is="s.run ? 'button' : 'div'"
+          v-for="s in statTiles"
+          :key="s.label"
+          :type="s.run ? 'button' : undefined"
+          :class="s.run ? 'ipm-tile' : ''"
+          @click="s.run && s.run()"
+        >
+          <StatTile :label="s.label" :value="s.value" :icon="s.icon" :tone="s.tone" :hint="s.hint" />
+        </component>
       </div>
 
       <div v-if="!perms.values" class="ipm-note" role="status">
@@ -55,7 +61,7 @@
         </span>
       </div>
 
-      <SubNav v-model="tab" :tabs="navTabs" aria-label="Phân mục dự án đầu tư" />
+      <SubNav :model-value="tab" :tabs="navTabs" aria-label="Phân mục dự án đầu tư" @update:model-value="setTab" />
 
       <IpmFinancePanel v-if="tab === 'finance'" />
       <IpmReportsPanel v-else-if="tab === 'reports'" />
@@ -66,10 +72,12 @@
           <NSelect
             v-for="f in filterFields"
             :key="f.key"
-            v-model:value="filters[f.key]"
+            :value="filters[f.key]"
+            :filterable="f.options.length > 8"
             :options="f.options"
             :aria-label="f.label"
             class="ipm-filter-sel"
+            @update:value="(v) => setFilter(f.key, v)"
           />
         </FilterBar>
 
@@ -78,7 +86,7 @@
           <BaseButton variant="secondary" size="sm" @click="loadAll()">Thử lại</BaseButton>
         </div>
 
-        <SkeletonBlock v-else-if="loading || (filterLoading && !filtered)" :count="4" :height="58" />
+        <SkeletonBlock v-else-if="loading || needsFilterLoad" :count="4" :height="58" />
 
         <EmptyState
           v-else-if="!rows.length"
@@ -128,6 +136,7 @@
             </div>
             <span v-else class="faint">Chưa giao vốn</span>
           </template>
+          <template #cell-officer_name="{ row }">{{ row.officer_name || '—' }}</template>
           <template #cell-status="{ row }">
             <StatusChip :tone="tone('project', row.status)">{{ row.status_name || '—' }}</StatusChip>
           </template>
@@ -211,8 +220,14 @@
       </template>
     </template>
 
-    <IpmProjectDrawer :open="projectDrawer.open" :project-id="projectDrawer.id" @close="projectDrawer.open = false" />
-    <IpmRecordDrawer :open="recordDrawer.open" :kind="recordDrawer.kind" :record-id="recordDrawer.id" @close="recordDrawer.open = false" />
+    <IpmProjectDrawer
+      :open="projectDrawer.open"
+      :project-id="projectDrawer.id"
+      :tab="projectTab"
+      @update:tab="(v) => patch({ ptab: v === 'overview' ? null : v }, { replace: true })"
+      @close="closeDrawers"
+    />
+    <IpmRecordDrawer :open="recordDrawer.open" :kind="recordDrawer.kind" :record-id="recordDrawer.id" @close="closeDrawers" />
 
     <IpmFormModal
       :open="form.open"
@@ -248,7 +263,6 @@
 <script setup>
 import { computed, markRaw, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue';
 import { NSelect } from 'naive-ui';
-import { useRoute } from 'vue-router';
 import { ipmApi } from '@/api/ipm';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -269,12 +283,12 @@ import IpmReportsPanel from './ipm/IpmReportsPanel.vue';
 import IpmSettingsPanel from './ipm/IpmSettingsPanel.vue';
 import IpmRecordDrawer from './ipm/IpmRecordDrawer.vue';
 import { createActions } from './ipm/ipmActions';
-import { catalogOptions, clampPct, enumOptions, errText, fmtDate, fmtMoney, fmtMoneyShort, fmtPct, todayStr, tone } from './ipm/ipmUtil';
+import { useIpmQuery } from './ipm/useIpmQuery';
+import { catalogOptions, clampPct, enumOptions, errText, fmtDate, fmtMoney, fmtMoneyShort, fmtPct, todayStr, tone, yearChoices } from './ipm/ipmUtil';
 import './ipm/ipm.css';
 
 const toast = useToastStore();
-
-const route = useRoute();
+const { route, patch, param } = useIpmQuery();
 
 const LIST_API = {
   projects: ipmApi.projects,
@@ -283,6 +297,9 @@ const LIST_API = {
   contractors: ipmApi.contractors
 };
 const LIST_KEYS = Object.keys(LIST_API);
+const TABS = [...LIST_KEYS, 'finance', 'reports', 'settings'];
+// Tham số lọc trên đường dẫn — đổi thẻ thì bỏ hết.
+const FILTER_KEYS = ['q', 'status', 'phase', 'group', 'source', 'mine', 'field', 'warranty', 'project_id', 'year', 'kind', 'days', 'type', 'month', 'period', 'unit'];
 
 // ── Trạng thái trang ──
 const meta = ref(null);
@@ -290,25 +307,70 @@ const metaError = ref('');
 const forbidden = ref(false);
 const forbiddenText = ref('');
 const loading = ref(false);
-const tab = ref('projects');
+const tab = param('tab', 'projects', { allow: TABS });
 const lists = reactive({ projects: [], packages: [], contracts: [], contractors: [] });
 const listErrors = reactive({ projects: '', packages: '', contracts: '', contractors: '' });
-const capital = ref(null);
 const version = ref(0);
 
-const search = ref('');
-const FILTER_DEFAULTS = { status: 'all', phase: 'all', group: 'all', source: 'all', scope: 'all', field: 'all', warranty: 'all' };
-const filters = reactive({ ...FILTER_DEFAULTS });
-const filtered = ref(null);
-const filterLoading = ref(false);
+const filtered = ref(null); // { key, rows } theo đúng điều kiện đang lọc
 const filterError = ref('');
 
 const perms = computed(() => (meta.value && meta.value.perms) || {});
 const thisYear = computed(() => Number(todayStr(meta.value).slice(0, 4)));
 
+// Mặc định danh mục dự án: "đang triển khai + tạm dừng".
+const defaultOf = (key) => {
+  if (key === 'status' && tab.value === 'projects') return 'open';
+  if (key === 'year') return String(thisYear.value);
+  return 'all';
+};
+const filters = computed(() => Object.fromEntries(FILTER_KEYS.map((k) => {
+  const raw = route.query[k];
+  return [k, typeof raw === 'string' && raw !== '' ? raw : defaultOf(k)];
+})));
+const setFilter = (key, v) => patch({ [key]: v === defaultOf(key) ? null : v });
+
+function setTab(v) {
+  patch({ ...Object.fromEntries(FILTER_KEYS.map((k) => [k, null])), tab: v === 'projects' ? null : v });
+}
+
+// Ô tìm kiếm: chờ gõ xong mới lọc. Tên người đại diện nhà thầu là thông tin cá nhân → không đưa lên đường dẫn.
+const urlQ = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
+const search = ref(urlQ.value);
+const contractorQ = ref('');
+let searchTimer = null;
+watch(search, (v) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    if (tab.value === 'contractors') contractorQ.value = v.trim();
+    else patch({ q: v.trim() }, { replace: true });
+  }, 400);
+});
+watch([urlQ, tab], ([q], [, oldTab]) => {
+  if (tab.value !== oldTab) contractorQ.value = '';
+  if (tab.value === 'contractors') {
+    if (tab.value !== oldTab) search.value = '';
+  } else if (q !== search.value.trim()) search.value = q;
+});
+
+// Điều kiện gửi máy chủ cho thẻ đang xem.
+const apiQuery = computed(() => {
+  if (!LIST_API[tab.value] || !meta.value) return null;
+  const out = {};
+  const q = tab.value === 'contractors' ? contractorQ.value : urlQ.value;
+  if (q) out.q = q;
+  filterFields.value.forEach((f) => {
+    const v = filters.value[f.key];
+    if (v === 'all') return;
+    if (f.key === 'year' && v === String(thisYear.value)) return;
+    out[f.key] = v;
+  });
+  return Object.keys(out).length ? out : null;
+});
+const queryKey = computed(() => (apiQuery.value ? JSON.stringify([tab.value, apiQuery.value]) : ''));
+
 let loadSeq = 0;
 let filterSeq = 0;
-let filterTimer = null;
 
 async function loadAll(opts = {}) {
   loadSeq += 1;
@@ -333,9 +395,7 @@ async function loadAll(opts = {}) {
     loading.value = false;
     return;
   }
-  const jobs = LIST_KEYS.map((k) => LIST_API[k]());
-  if (perms.value.finance) jobs.push(ipmApi.capitalSummary({ year: thisYear.value }));
-  const res = await Promise.allSettled(jobs);
+  const res = await Promise.allSettled(LIST_KEYS.map((k) => LIST_API[k]()));
   if (my !== loadSeq) return;
   LIST_KEYS.forEach((k, i) => {
     if (res[i].status === 'fulfilled') {
@@ -346,102 +406,76 @@ async function loadAll(opts = {}) {
       listErrors[k] = errText(res[i].reason, 'Lỗi tải dữ liệu');
     }
   });
-  const cap = res[LIST_KEYS.length];
-  capital.value = cap && cap.status === 'fulfilled' ? cap.value : null;
   loading.value = false;
-  if (filterActive.value) runFilter();
+  await runFilter();
 }
 
-// ── Tìm kiếm và lọc phía máy chủ (q, status, phase) ──
-const filterActive = computed(() => !!LIST_API[tab.value] && (search.value.trim() !== '' || Object.values(filters).some((v) => v !== 'all')));
-
+// ── Tìm kiếm và lọc phía máy chủ ──
 async function runFilter() {
   filterSeq += 1;
   const my = filterSeq;
-  if (!filterActive.value) {
+  filterError.value = '';
+  const key = queryKey.value;
+  if (!key) {
     filtered.value = null;
-    filterError.value = '';
-    filterLoading.value = false;
     return;
   }
-  const key = tab.value;
-  filterLoading.value = true;
-  filterError.value = '';
+  const query = { ...apiQuery.value };
   try {
-    const query = { q: search.value.trim() };
-    filterFields.value.forEach((f) => {
-      if (filters[f.key] !== 'all') query[f.key === 'scope' ? 'mine' : f.key] = filters[f.key];
-    });
-    const r = await LIST_API[key](query);
-    if (my === filterSeq) filtered.value = Array.isArray(r) ? r : [];
+    const r = await LIST_API[tab.value](query);
+    if (my === filterSeq) filtered.value = { key, rows: Array.isArray(r) ? r : [] };
   } catch (e) {
     if (my === filterSeq) {
-      filtered.value = [];
+      filtered.value = { key, rows: [] };
       filterError.value = errText(e, 'Lỗi tải dữ liệu');
     }
-  } finally {
-    if (my === filterSeq) filterLoading.value = false;
   }
 }
+watch(queryKey, runFilter);
 
-watch([search, () => ({ ...filters })], () => {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(runFilter, 280);
-});
+const needsFilterLoad = computed(() => !!queryKey.value && filtered.value?.key !== queryKey.value);
+// Người dùng đã đổi khác mặc định (để chọn câu báo "không tìm thấy" hay "chưa có").
+const filterActive = computed(() => search.value.trim() !== '' || filterFields.value.some((f) => filters.value[f.key] !== defaultOf(f.key)));
 
 function resetFilters() {
+  const wasActive = filterActive.value; // đọc trước khi xóa ô tìm
   search.value = '';
-  Object.assign(filters, FILTER_DEFAULTS);
+  contractorQ.value = '';
+  const clear = Object.fromEntries(FILTER_KEYS.map((k) => [k, null]));
+  // Danh mục dự án mặc định ẩn dự án đã kết thúc → "xóa bộ lọc" khi đang trống thì hiện mọi trạng thái.
+  if (tab.value === 'projects' && !wasActive) clear.status = 'all';
+  patch(clear);
 }
 
-watch(tab, () => {
-  clearTimeout(filterTimer);
-  filterSeq += 1;
-  filtered.value = null;
-  filterError.value = '';
-  filterLoading.value = false;
-  resetFilters();
-});
-
 const rows = computed(() => {
-  if (filterActive.value && filtered.value) return filtered.value;
+  if (queryKey.value) return needsFilterLoad.value ? [] : filtered.value.rows;
   return lists[tab.value] || [];
 });
 const currentError = computed(() => filterError.value || listErrors[tab.value] || '');
 
-// ── Thống kê từ số liệu thật ──
-function countBy(list, key, value) {
-  return list.filter((x) => x[key] === value).length;
-}
-
-const stats = computed(() => {
-  const p = lists.projects;
-  const g = lists.packages;
-  const c = lists.contracts;
-  const out = {
-    projects: listErrors.projects
-      ? { value: '—', hint: 'Không tải được danh mục' }
-      : { value: p.length, hint: `${countBy(p, 'status', 'active')} đang triển khai · ${countBy(p, 'status', 'done')} hoàn thành` },
-    packages: listErrors.packages
-      ? { value: '—', hint: 'Không tải được gói thầu' }
-      : { value: g.length, hint: `${countBy(g, 'status', 'awarded')} đã có kết quả · ${countBy(g, 'status', 'selecting')} đang lựa chọn` },
-    contracts: listErrors.contracts
-      ? { value: '—', hint: 'Không tải được hợp đồng' }
-      : { value: c.length, hint: `${countBy(c, 'status', 'active')} đang thực hiện · ${c.filter((x) => x.warranty_active).length} đang bảo hành` },
-    capital: { value: '—', hint: 'Cần quyền tài chính dự án (ipm.finance)', tone: 'info' }
-  };
-  if (perms.value.finance) {
-    const t = capital.value && capital.value.total;
-    if (!t) out.capital = { value: '—', hint: 'Không tải được số liệu giải ngân', tone: 'warn' };
-    else if (!t.plan && !t.disbursed) out.capital = { value: fmtMoneyShort(0), hint: 'Chưa giao kế hoạch vốn năm', tone: 'info' };
-    else {
-      out.capital = {
-        value: fmtMoneyShort(t.disbursed),
-        hint: `${fmtPct(t.rate)} kế hoạch ${fmtMoneyShort(t.plan)}${t.late ? ` · chậm so với chỉ tiêu ${fmtPct(t.target)}` : ''}`,
-        tone: t.late ? 'danger' : 'ok'
-      };
-    }
-  }
+// ── Ô thống kê danh mục dự án: tính trên danh sách đang lọc ──
+// `year_plan`, `year_disbursed`, `late` chỉ có khi người xem có quyền tài chính.
+const statTiles = computed(() => {
+  const p = currentError.value ? null : rows.value;
+  const count = (ph) => (p ? p.filter((x) => x.phase === ph).length : '—');
+  const phaseTile = (ph, label, icon, toneName) => ({ label, value: count(ph), icon, tone: toneName, run: () => setFilter('phase', ph) });
+  const out = [
+    { label: 'Dự án theo bộ lọc', value: p ? p.length : '—', icon: 'kanban', tone: 'accent' },
+    phaseTile('prepare', 'Đang chuẩn bị', 'box', 'info'),
+    phaseTile('execute', 'Đang thực hiện', 'scroll', 'ok')
+  ];
+  if (!perms.value.finance) return [...out, phaseTile('close', 'Kết thúc xây dựng', 'shield', 'info')];
+  const plan = (p || []).reduce((t, x) => t + (x.year_plan || 0), 0);
+  const disb = (p || []).reduce((t, x) => t + (x.year_disbursed || 0), 0);
+  const late = (p || []).some((x) => x.late);
+  out.push({
+    label: `Giải ngân năm ${filters.value.year}`,
+    value: p && plan ? fmtPct(Math.round((disb / plan) * 1000) / 10) : '—',
+    hint: p ? `${fmtMoneyShort(disb)} / ${fmtMoneyShort(plan)}` : '',
+    icon: 'banknote',
+    tone: late ? 'danger' : 'ok',
+    run: () => patch({ ...Object.fromEntries(FILTER_KEYS.map((k) => [k, null])), tab: 'finance', year: filters.value.year === String(thisYear.value) ? null : filters.value.year })
+  });
   return out;
 });
 
@@ -469,23 +503,30 @@ const searchPlaceholder = computed(() => ({
 const filterFields = computed(() => {
   const m = meta.value;
   const pick = (key, label, all, options) => ({ key, label: `Lọc theo ${label}`, options: [{ label: all, value: 'all' }, ...options] });
+  const projectPick = () => pick('project_id', 'dự án', 'Mọi dự án', lists.projects.map((p) => ({ label: `${p.code} — ${p.name}`, value: String(p.id) })));
   if (tab.value === 'projects') {
-    return [
+    const out = [
       pick('phase', 'giai đoạn', 'Mọi giai đoạn', enumOptions(m, 'phases')),
-      pick('status', 'trạng thái', 'Mọi trạng thái', [{ label: 'Chưa kết thúc', value: 'open' }, ...enumOptions(m, 'statuses')]),
+      pick('status', 'trạng thái', 'Mọi trạng thái', [{ label: 'Đang triển khai, tạm dừng', value: 'open' }, ...enumOptions(m, 'statuses')]),
       pick('group', 'nhóm dự án', 'Mọi nhóm', catalogOptions(m, 'groups')),
       pick('source', 'nguồn vốn', 'Mọi nguồn vốn', catalogOptions(m, 'funding_sources')),
-      pick('scope', 'người phụ trách', 'Mọi cán bộ phụ trách', [{ label: 'Tôi phụ trách', value: '1' }])
+      pick('mine', 'người phụ trách', 'Mọi cán bộ phụ trách', [{ label: 'Tôi phụ trách', value: '1' }])
     ];
+    if (perms.value.finance) {
+      out.push({ key: 'year', label: 'Năm tính giải ngân', options: yearChoices(thisYear.value).map((o) => ({ label: `Giải ngân ${o.value}`, value: String(o.value) })) });
+    }
+    return out;
   }
   if (tab.value === 'packages') {
     return [
+      projectPick(),
       pick('status', 'trạng thái', 'Mọi trạng thái', enumOptions(m, 'package_status')),
       pick('field', 'lĩnh vực', 'Mọi lĩnh vực', catalogOptions(m, 'package_fields'))
     ];
   }
   if (tab.value === 'contracts') {
     return [
+      projectPick(),
       pick('status', 'trạng thái', 'Mọi trạng thái', enumOptions(m, 'contract_status')),
       pick('warranty', 'bảo hành', 'Mọi hợp đồng', [{ label: 'Đang bảo hành', value: '1' }])
     ];
@@ -499,7 +540,8 @@ const projectColumns = computed(() => [
   { key: 'phase', label: 'Giai đoạn' },
   { key: 'progress_pct', label: 'Khối lượng', width: '150px' },
   perms.value.values && { key: 'total', label: 'Tổng mức đầu tư (đồng)', align: 'right' },
-  perms.value.finance && { key: 'rate', label: `Giải ngân ${thisYear.value}`, width: '140px' },
+  perms.value.finance && { key: 'rate', label: `Giải ngân ${filters.value.year}`, width: '140px' },
+  { key: 'officer_name', label: 'Phụ trách' },
   { key: 'status', label: 'Trạng thái' }
 ].filter(Boolean));
 
@@ -533,25 +575,29 @@ const emptyInfo = computed(() => ({
   contractors: { icon: 'briefcase', title: 'Chưa có nhà thầu nào', description: 'Thêm nhà thầu vào danh mục trước khi ghi kết quả lựa chọn nhà thầu hoặc hợp đồng.' }
 }[tab.value] || { icon: 'inbox', title: 'Chưa có dữ liệu', description: '' }));
 
-// ── Ngăn chi tiết ──
-const projectDrawer = reactive({ open: false, id: null });
-const recordDrawer = reactive({ open: false, kind: 'package', id: null });
+// ── Ngăn chi tiết: bản ghi đang mở nằm trên đường dẫn (`project`, `package`, `contract`, `contractor`) ──
+const idOf = (key) => {
+  const n = Number(route.query[key]);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+const projectDrawer = computed(() => ({ open: !!meta.value && !!idOf('project'), id: idOf('project') }));
+const recordDrawer = computed(() => {
+  const kind = ['package', 'contract', 'contractor'].find((k) => idOf(k));
+  return { open: !!meta.value && !!kind && !idOf('project'), kind: kind || 'package', id: kind ? idOf(kind) : null };
+});
+const projectTab = computed(() => (typeof route.query.ptab === 'string' ? route.query.ptab : 'overview'));
+const NO_DRAWER = { project: null, ptab: null, package: null, contract: null, contractor: null };
 
 function openProject(id) {
   if (!id) return;
-  recordDrawer.open = false;
-  projectDrawer.id = Number(id);
-  projectDrawer.open = true;
+  patch({ ...NO_DRAWER, project: Number(id) });
 }
 function openRecord(kind, id) {
   if (!id) return;
-  projectDrawer.open = false;
-  recordDrawer.kind = kind;
-  recordDrawer.id = Number(id);
-  recordDrawer.open = true;
+  patch({ ...NO_DRAWER, [kind]: Number(id) });
 }
 function recordSelected(kind) {
-  return recordDrawer.open && recordDrawer.kind === kind ? recordDrawer.id : null;
+  return recordDrawer.value.open && recordDrawer.value.kind === kind ? recordDrawer.value.id : null;
 }
 
 // ── Biểu mẫu và xác nhận ──
@@ -578,7 +624,7 @@ async function submitForm(payload) {
   try {
     const res = await form.run(payload);
     form.open = false;
-    toast.push(form.okText, 'ok');
+    toast.push(typeof form.okText === 'function' ? form.okText(res) : form.okText, 'ok');
     if (form.after) form.after(res);
     await refresh();
   } catch (e) {
@@ -612,8 +658,7 @@ async function runConfirm() {
 }
 
 function closeDrawers() {
-  projectDrawer.open = false;
-  recordDrawer.open = false;
+  patch(NO_DRAWER, { replace: true });
 }
 
 const actions = createActions({ meta, perms, lists, thisYear, toast, openForm, askConfirm, refresh, openProject, openRecord, closeDrawers });
@@ -642,14 +687,8 @@ async function exportReport(type, params = {}) {
   }
 }
 
-provide('ipmCtx', { meta, perms, version, actions, openProject, openRecord, exportReport, reload: refreshMeta });
+provide('ipmCtx', { meta, perms, lists, version, actions, openProject, openRecord, exportReport, reload: refreshMeta });
 
-// Liên kết sâu `/ipm?project=<id>` hoặc `?contract=<id>`.
-onMounted(async () => {
-  await loadAll();
-  if (!meta.value) return;
-  if (route.query.project) openProject(route.query.project);
-  else if (route.query.contract) openRecord('contract', route.query.contract);
-});
-onBeforeUnmount(() => clearTimeout(filterTimer));
+onMounted(() => loadAll());
+onBeforeUnmount(() => clearTimeout(searchTimer));
 </script>

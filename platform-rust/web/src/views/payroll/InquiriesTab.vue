@@ -39,11 +39,19 @@
       </StateBlock>
       <template #footer>
         <template v-if="thread">
+          <BaseButton size="sm" variant="secondary" :loading="slipLoading" @click="openSlip">Xem phiếu lương người gửi</BaseButton>
           <BaseButton size="sm" :loading="busy" :disabled="!reply.trim()" @click="send">Gửi trả lời</BaseButton>
           <BaseButton size="sm" variant="secondary" :loading="busy" @click="toggleClose">{{ thread.status === 'closed' ? 'Mở lại' : 'Đóng thắc mắc' }}</BaseButton>
         </template>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="!!slip" title="Phiếu lương để đối chiếu" width="560px" @close="slip = null">
+      <SlipSheet v-if="slip" :slip="slip" />
+      <template #footer>
+        <BaseButton variant="ghost" @click="slip = null">Đóng</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -51,11 +59,13 @@
 import { computed, inject, onMounted, ref, watch } from 'vue';
 import { NInput, NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import SlipSheet from './SlipSheet.vue';
 import StateBlock from './StateBlock.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
 import { INQUIRY_STATUS, errInfo, fmtDateTime, monthLabel, statusLabel, statusTone } from './payrollUtil';
@@ -116,6 +126,22 @@ async function open(id) {
     threadError.value = errInfo(e);
   } finally {
     threadLoading.value = false;
+  }
+}
+const slip = ref(null);
+const slipLoading = ref(false);
+async function openSlip() {
+  const t = thread.value;
+  if (!t?.period_id || !t?.user_id) return;
+  slipLoading.value = true;
+  try {
+    const res = await pr.get(`/periods/${t.period_id}/slips/${t.user_id}`);
+    drawer.value = false;
+    slip.value = res;
+  } catch (e) {
+    pr.toast.push(e?.message || 'Không mở được phiếu lương', 'danger');
+  } finally {
+    slipLoading.value = false;
   }
 }
 async function act(fn) {

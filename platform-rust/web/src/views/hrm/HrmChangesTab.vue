@@ -1,16 +1,18 @@
 <template>
   <div>
+    <SubNav :model-value="status" :tabs="statusTabs" aria-label="Trạng thái đề xuất" @update:model-value="pickStatus" />
     <FilterBar v-model="q" placeholder="Tìm theo tên, nội dung..." @update:model-value="debounced">
-      <NSelect v-model:value="status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 150px" @update:value="apply" />
       <NSelect v-model:value="kind" :options="kindOpts" clearable placeholder="Loại" style="width: 210px" @update:value="apply" />
       <label class="ht-check"><NCheckbox v-model:checked="mine" @update:checked="apply" /> Của tôi</label>
-      <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="exportFile('csv')"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" title="Excel cần máy chủ Node đang chạy" @click="exportFile('xlsx')"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
       <template v-if="data?.can_review && checked.length">
         <BaseButton size="sm" variant="ok" @click="ask('approve', checked)">Duyệt {{ checked.length }}</BaseButton>
         <BaseButton size="sm" variant="danger" @click="ask('reject', checked)">Từ chối</BaseButton>
       </template>
     </FilterBar>
 
+    <p v-if="data" class="faint">{{ data.total }} đề xuất</p>
     <StateView :state="viewState" icon="inbox" title="Không có đề xuất" :message="error" @retry="load">
       <DataTable
         :columns="cols"
@@ -22,6 +24,22 @@
         @update:checked-keys="(v) => (checked = v)"
         @row-click="(r) => openDetail(r.id)"
       >
+        <template #cell-user_name="{ row }">
+          <div>{{ row.user_name || '—' }}</div>
+          <div class="faint">{{ row.department_name }}</div>
+        </template>
+        <template #cell-kind_label="{ row }">
+          {{ row.kind_label }}
+          <StatusChip v-if="row.source === 'onboarding'" tone="info">Từ hội nhập</StatusChip>
+        </template>
+        <template #cell-summary="{ row }">
+          <div>{{ row.summary }}</div>
+          <div v-if="row.note" class="faint">{{ row.note }}</div>
+        </template>
+        <template #cell-reviewer_name="{ row }">
+          <div>{{ row.reviewer_name || '—' }}</div>
+          <div class="faint">{{ row.review_note }}</div>
+        </template>
         <template #cell-status="{ row }"><StatusChip :tone="STATE_TONE[row.status]">{{ row.status_label }}</StatusChip></template>
         <template #cell-created_at="{ row }">{{ fmtDateTime(row.created_at) }}</template>
       </DataTable>
@@ -40,17 +58,25 @@
           <table class="ht-diff">
             <thead><tr><th>Trường</th><th>Hiện tại</th><th>Đề nghị</th></tr></thead>
             <tbody>
-              <tr v-for="l in detail.lines" :key="l.key"><td>{{ l.label }}</td><td>{{ show(l.before) }}</td><td><b>{{ show(l.after) }}</b></td></tr>
+              <tr v-for="l in detail.lines" :key="l.key">
+                <td>{{ l.label }} <StatusChip v-if="l.sensitive" tone="danger">Nhạy cảm</StatusChip></td>
+                <td>{{ show(l.before) }}</td>
+                <td><b v-if="detail.action === 'delete'" class="hrm-danger">Xóa</b><b v-else>{{ show(l.after) }}</b></td>
+              </tr>
             </tbody>
           </table>
         </div>
         <p v-if="detail.note" class="faint">Ghi chú người gửi: {{ detail.note }}</p>
-        <p v-if="detail.review_note" class="faint">Ý kiến {{ detail.reviewer_name || 'người duyệt' }}: {{ detail.review_note }}</p>
+        <p v-if="detail.reviewed_at || detail.review_note" class="faint">
+          {{ detail.reviewer_name || 'Người duyệt' }}<template v-if="detail.reviewed_at"> · {{ fmtDateTime(detail.reviewed_at) }}</template><template v-if="detail.review_note">: {{ detail.review_note }}</template>
+        </p>
         <ul v-if="detail.files?.length">
           <li v-for="f in detail.files" :key="f.id"><a :href="`/api/files/${f.id}`">{{ f.original_name }}</a></li>
         </ul>
+        <CommentsPanel :key="detail.id" entity="hrm_change_request" :entity-id="detail.id" />
       </template>
       <template #footer>
+        <BaseButton v-if="detail" variant="ghost" @click="openProfile">Mở hồ sơ</BaseButton>
         <BaseButton v-if="detail?.can?.cancel" variant="secondary" @click="ask('cancel', [detail.id])">Hủy đề xuất</BaseButton>
         <BaseButton v-if="detail?.can?.decide" variant="danger" @click="ask('reject', [detail.id])">Từ chối</BaseButton>
         <BaseButton v-if="detail?.can?.decide" variant="ok" @click="ask('approve', [detail.id])">Duyệt</BaseButton>
@@ -71,7 +97,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { NCheckbox, NPagination, NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -79,6 +105,8 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import SubNav from '@/components/ui/SubNav.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import { fmtDateTime } from '@/utils/format';
@@ -86,11 +114,12 @@ import { hrmApi } from '@/api/hrm';
 import { STATE_TONE, show, useAction, useLoader } from './hrmShared';
 
 const props = defineProps({ initialId: { type: Number, default: null } });
-const emit = defineEmits(['changed']);
+const emit = defineEmits(['changed', 'open']);
 const { busy, run, toast } = useAction();
 
 const q = ref('');
-const status = ref(props.initialId ? null : 'pending');
+const status = ref(props.initialId ? 'all' : 'pending');
+const counts = ref({});
 const kind = ref(null);
 const mine = ref(false);
 const page = ref(1);
@@ -100,22 +129,37 @@ const detail = ref(null);
 const pending = ref(null);
 let timer = null;
 
-const statusOpts = [['pending', 'Chờ duyệt'], ['approved', 'Đã duyệt'], ['rejected', 'Từ chối'], ['cancelled', 'Đã hủy']].map(([value, label]) => ({ value, label }));
+const STATUSES = [['pending', 'Chờ duyệt'], ['approved', 'Đã duyệt'], ['rejected', 'Từ chối'], ['cancelled', 'Đã hủy'], ['all', 'Tất cả']];
+const statusTabs = computed(() => STATUSES.map(([key, label]) => ({ key, label, count: counts.value[key] })));
 const kindOpts = [['profile', 'Thông tin hồ sơ'], ['dependent', 'Người phụ thuộc, gia đình'], ['document', 'Giấy tờ']].map(([value, label]) => ({ value, label }));
 const cols = [
   { key: 'user_name', label: 'Nhân sự', width: 170 },
   { key: 'kind_label', label: 'Loại', width: 160 },
   { key: 'summary', label: 'Nội dung', minWidth: 220 },
   { key: 'created_at', label: 'Ngày gửi', width: 140 },
-  { key: 'status', label: 'Trạng thái', width: 120 }
+  { key: 'status', label: 'Trạng thái', width: 120 },
+  { key: 'reviewer_name', label: 'Người duyệt, ý kiến', width: 180 }
 ];
 
-const query = () => ({ q: q.value.trim(), status: status.value, kind: kind.value, mine: mine.value ? '1' : '' });
+const query = () => ({ q: q.value.trim(), status: status.value === 'all' ? '' : status.value, kind: kind.value, mine: mine.value ? '1' : '' });
 const loader = useLoader(() => hrmApi.changes({ ...query(), page: page.value, size }));
 const { data, error, load } = loader;
 const viewState = loader.view(() => !data.value?.rows?.length);
 
-function apply() { page.value = 1; checked.value = []; load(); }
+/** Máy chủ không trả số đếm theo trạng thái ⇒ hỏi `total` từng trạng thái (size=1). */
+async function loadCounts() {
+  const base = query();
+  const res = await Promise.allSettled(STATUSES.map(([s]) => hrmApi.changes({ ...base, status: s === 'all' ? '' : s, size: 1 })));
+  counts.value = Object.fromEntries(res.map((r, i) => [STATUSES[i][0], r.status === 'fulfilled' ? r.value.total : null]));
+}
+function apply() { page.value = 1; checked.value = []; load(); loadCounts(); }
+function pickStatus(s) { status.value = s; page.value = 1; checked.value = []; load(); }
+function openProfile() {
+  const id = detail.value.user_id;
+  detail.value = null;
+  emit('open', id);
+}
+watch(() => props.initialId, (v) => { if (v) openDetail(v); });
 function debounced() { clearTimeout(timer); timer = setTimeout(apply, 300); }
 async function openDetail(id) {
   try { detail.value = await hrmApi.change(id); } catch (e) { toast.push(e.message, 'danger'); }
@@ -135,15 +179,17 @@ async function decide(note) {
     detail.value = null;
     checked.value = [];
     load();
+    loadCounts();
     emit('changed');
   }
 }
-async function exportCsv() {
-  try { await hrmApi.exportChanges({ ...query(), size: 500 }); } catch (e) { toast.push(e.message, 'danger'); }
+async function exportFile(format) {
+  try { await hrmApi.exportChanges({ ...query(), size: 500 }, format); } catch (e) { toast.push(e.message, 'danger'); }
 }
 
 onMounted(() => {
   load();
+  loadCounts();
   if (props.initialId) openDetail(props.initialId);
 });
 </script>

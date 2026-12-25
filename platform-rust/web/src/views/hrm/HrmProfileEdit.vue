@@ -33,14 +33,15 @@ const fields = computed(() => {
   if (!d) return [];
   const policy = d.policy || {};
   const allowed = (k) => isManage.value || (policy[k] && policy[k] !== 'none');
-  const hint = (k) => (isManage.value ? '' : policy[k] === 'direct' ? 'sửa thẳng' : 'phải duyệt');
+  const hint = (k) => (isManage.value ? '' : policy[k] === 'direct' ? 'sửa thẳng' : ''); // trường phải duyệt ghi ở nhãn
+  const mark = (k, label) => (!isManage.value && policy[k] === 'approval' ? `${label} (cần duyệt)` : label);
   const out = [];
   for (const g of PROFILE_GROUPS) {
     // Trường nhạy cảm: HR cần đúng quyền (hr_sensitive); chính chủ đề nghị theo chính sách.
     if (g.sensitive && isManage.value && !d.perm.hr_sensitive) continue;
     for (const fd of g.fields) {
       if (!allowed(fd.key)) continue;
-      out.push({ ...fd, group: g.label, hint: hint(fd.key), options: fd.lookup ? lookups.value[fd.lookup] : fd.options });
+      out.push({ ...fd, label: mark(fd.key, fd.label), group: g.label, hint: hint(fd.key), options: fd.lookup ? lookups.value[fd.lookup] : fd.options });
     }
   }
   for (const c of d.custom || []) {
@@ -48,12 +49,13 @@ const fields = computed(() => {
     if (!allowed(key) || (c.sensitive && isManage.value && !d.perm.hr_sensitive)) continue;
     const opts = (c.options || []).map((o) => ({ value: o, label: o }));
     out.push({
-      key, custom: c.id, label: c.label, hint: hint(key), group: c.group_name || 'Trường tùy chỉnh',
+      key, custom: c.id, label: mark(key, c.label), hint: hint(key), group: c.group_name || 'Trường tùy chỉnh',
+      required: isManage.value && !!Number(c.required),
       type: c.field_type === 'bool' ? 'select' : c.field_type,
       options: c.field_type === 'bool' ? BOOL_OPTS : opts
     });
   }
-  if (!isManage.value) out.push({ key: 'request_note', label: 'Ghi chú cho người duyệt', type: 'textarea', group: 'Gửi duyệt' });
+  if (!isManage.value) out.push({ key: 'request_note', label: 'Ghi chú gửi Phòng HCTH', type: 'textarea', group: 'Gửi duyệt' });
   return out;
 });
 
@@ -93,10 +95,16 @@ async function submit(model) {
   }
   if (Object.keys(custom).length) body.custom = custom;
   if (!Object.keys(body).length) return emit('close');
+  if (isManage.value) {
+    // Máy chủ chỉ kiểm "bắt buộc" trên trường được gửi ⇒ gửi đủ các trường tùy chỉnh đang hiện.
+    const all = Object.fromEntries(fields.value.filter((fd) => fd.custom).map((fd) => [String(fd.custom), values[fd.key] ?? null]));
+    if (Object.keys(all).length) body.custom = all;
+    body.check_required = true;
+  }
   if (note) body.request_note = note;
   const ok = await run(
     () => hrmApi.updatePerson(props.detail.user.id, body),
-    (r) => (r?.pending?.length ? `Đã gửi duyệt: ${r.pending.join(', ')}` : 'Đã cập nhật hồ sơ.')
+    (r) => [r?.changed?.length && `Đã cập nhật: ${r.changed.join(', ')}`, r?.pending?.length && `Đã gửi duyệt: ${r.pending.join(', ')}`].filter(Boolean).join('. ') || 'Đã cập nhật hồ sơ.' 
   );
   if (ok) {
     emit('saved');

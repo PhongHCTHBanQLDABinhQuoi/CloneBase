@@ -1,5 +1,5 @@
 <template>
-  <DetailDrawer :open="!!uid" :width="860" @close="$emit('close')">
+  <DetailDrawer :open="!!uid" :width="900" @close="$emit('close')">
     <template #header>
       <div>
         <h3 style="font-size: 17px; margin: 0">{{ user?.full_name || 'Hồ sơ nhân sự' }}</h3>
@@ -10,46 +10,61 @@
     <StateView :state="state" :message="error" @retry="reload">
       <template v-if="detail">
         <div class="pd-bar">
-          <StatusChip :tone="WORK_TONE[workStatus]">{{ WORK_STATUS[workStatus] || workStatus }}</StatusChip>
-          <StatusChip v-if="detail.active_leave" tone="review">Tạm nghỉ từ {{ fmtDate(detail.active_leave.start_date) }}</StatusChip>
+          <StatusChip v-if="user.status && user.status !== 'active'" tone="cancelled">Tài khoản đã khóa</StatusChip>
           <StatusChip v-if="detail.counts?.changes_pending" tone="info">{{ detail.counts.changes_pending }} đề xuất chờ duyệt</StatusChip>
           <span class="pd-grow" />
           <BaseButton v-if="perm.manage" size="sm" variant="secondary" @click="genOpen = true"><AppIcon name="fileDown" :size="14" /><span>Tạo văn bản</span></BaseButton>
+          <BaseButton size="sm" variant="secondary" @click="printOpen = true"><AppIcon name="printer" :size="14" /><span>In</span></BaseButton>
           <BaseButton v-if="perm.manage || perm.edit_self" size="sm" @click="editOpen = true"><AppIcon name="edit" :size="14" /><span>Cập nhật</span></BaseButton>
         </div>
+
+        <HrmPersonSummary :detail="detail" @position="(id) => setQuery({ tab: 'positions', pos: id, uid: '', ptab: '' })" />
 
         <SubNav :model-value="sub" :tabs="subTabs" aria-label="Thẻ hồ sơ" @update:model-value="(v) => (sub = v)" />
 
         <template v-if="sub === 'info'">
           <section v-for="g in PROFILE_GROUPS" :key="g.key" class="pd-sec">
-            <h4>{{ g.label }}</h4>
-            <p v-if="g.sensitive && !perm.sensitive" class="faint">{{ NO_ACCESS }}</p>
+            <h4>{{ g.label }} <StatusChip v-if="g.sensitive" tone="danger">Nhạy cảm</StatusChip></h4>
+            <p v-if="g.sensitive" class="faint">Chỉ chính chủ và cán bộ được cấp quyền quản lý hồ sơ xem được.</p>
+            <p v-if="g.sensitive && !perm.sensitive" class="faint"><b>{{ NO_ACCESS }}</b></p>
             <dl v-else class="pd-kv">
-              <div v-for="fd in g.fields" :key="fd.key">
-                <dt>{{ fd.label }}</dt>
-                <dd>{{ valueOf(fd) }}</dd>
+              <div v-for="[label, value] in profileRows(detail, g)" :key="label">
+                <dt>{{ label }}</dt>
+                <dd>{{ value }}</dd>
               </div>
             </dl>
           </section>
-          <section v-if="detail.custom?.length" class="pd-sec">
-            <h4>Trường tùy chỉnh</h4>
+          <section v-for="[name, list] in customGroups(detail.custom)" :key="name" class="pd-sec">
+            <h4>{{ name }}</h4>
             <dl class="pd-kv">
-              <div v-for="c in detail.custom" :key="c.id"><dt>{{ c.label }}</dt><dd>{{ show(c.value, c.field_type) }}</dd></div>
+              <div v-for="c in list" :key="c.id">
+                <dt>{{ c.label }} <StatusChip v-if="c.sensitive" tone="danger">Nhạy cảm</StatusChip></dt>
+                <dd>{{ show(c.value, c.field_type) }}</dd>
+              </div>
             </dl>
-          </section>
-          <section v-if="detail.next_raise" class="pd-sec">
-            <h4>Nâng bậc lương</h4>
-            <p>{{ fmtDate(detail.next_raise.date, 'Chưa xác định') }} <span class="faint">· {{ detail.next_raise.basis }}</span></p>
           </section>
         </template>
 
+        <p v-if="sub === 'salary'" class="info-banner">
+          Hiện hưởng: <b>{{ detail.profile?.rank_title || '—' }}</b><template v-if="detail.profile?.salary_step"> bậc {{ detail.profile.salary_step }}</template><template v-if="detail.profile?.salary_coef">, hệ số {{ detail.profile.salary_coef }}</template><template v-if="detail.profile?.step_date"> từ {{ fmtDate(detail.profile.step_date) }}</template>.
+          Nâng bậc dự kiến: <b :class="raiseClass(detail.next_raise?.date)">{{ fmtDate(detail.next_raise?.date) }}</b> ({{ detail.next_raise?.basis }}).
+          <br />Nâng bậc định kỳ: chuyên viên / ngạch trình độ đại học trở lên 3 năm, nhân viên / ngạch thấp hơn 2 năm; người lao động HĐ theo NĐ 111 đủ 36 tháng (QĐ 03/QĐ-BQLDA-HCTH Điều 4).
+          Chu kỳ cấu hình tại Danh mục &amp; cấu hình. Quyết định nâng lương, thâm niên vượt khung tự ghi mốc tại đây khi có hiệu lực.
+        </p>
+
+        <template v-if="sub === 'leave'">
+          <p class="faint">Quỹ phép và đơn nghỉ được quản lý ở phân hệ Nghỉ phép; hồ sơ nhân sự chưa nối số liệu phép.</p>
+          <p><RouterLink :to="{ path: '/timeoff', query: { tab: 'balances' } }">Mở Quỹ phép</RouterLink> · <RouterLink to="/timeoff">Mở Đơn nghỉ phép</RouterLink></p>
+        </template>
+        <HrmPersonChanges v-else-if="sub === 'changes'" :uid="uid" @open="(id) => setQuery({ tab: 'changes', change: id, uid: '', ptab: '' })" />
         <HrmCrud
           v-else-if="SUB_DEFS[sub]"
           :key="sub"
           :title="SUB_DEFS[sub].label"
           :item-label="SUB_DEFS[sub].label.toLowerCase()"
           :rows="detail[sub] || []"
-          :cols="SUB_DEFS[sub].cols.map(([key, label, type]) => ({ key, label, type }))"
+          :cols="SUB_DEFS[sub].cols"
+          :scroll-x="sub === 'contracts' || sub === 'salary' ? 820 : 560"
           :fields="subFields"
           :create-fields="sub === 'contracts' ? [...subFields, FILES] : null"
           :can-add="perm.manage"
@@ -68,13 +83,17 @@
           </template>
         </HrmCrud>
 
-        <HrmPersonFamily v-else-if="sub === 'family'" :uid="uid" @changed="refresh" />
-        <HrmPersonDocs v-else-if="sub === 'documents'" :uid="uid" @changed="refresh" @files="(x) => (filesOf = x)" />
-        <HrmPersonTimeline v-else-if="sub === 'decisions'" :uid="uid" :can-manage="perm.manage" @changed="refresh" />
-        <AttachmentsPanel v-else-if="sub === 'files'" entity="hrm_profile" :entity-id="uid" :can-upload="perm.hr_sensitive || perm.edit_self" title="Tệp hồ sơ cá nhân" />
+        <HrmPersonFamily v-else-if="sub === 'family'" :uid="uid" @changed="refresh" @open-change="(id) => setQuery({ tab: 'changes', change: id, uid: '', ptab: '' })" />
+        <HrmPersonDocs v-else-if="sub === 'documents'" :uid="uid" @changed="refresh" @files="(x) => (filesOf = x)" @open-change="(id) => setQuery({ tab: 'changes', change: id, uid: '', ptab: '' })" />
+        <HrmPersonTimeline v-else-if="sub === 'decisions'" :uid="uid" :can-manage="perm.manage" @changed="refresh" @open-decision="(id) => setQuery({ tab: 'decisions', dec: id, uid: '', ptab: '' })" />
+        <template v-else-if="sub === 'files'">
+          <p class="faint">Bản chụp, văn bản sinh từ mẫu trong hồ sơ. Chỉ chính chủ và cán bộ được cấp quyền quản lý hồ sơ xem được.</p>
+          <AttachmentsPanel entity="hrm_profile" :entity-id="uid" :can-upload="perm.hr_sensitive || perm.edit_self" title="Tệp khác trong hồ sơ" />
+        </template>
       </template>
     </StateView>
 
+    <HrmPersonPrint :open="printOpen" :detail="detail" @close="printOpen = false" />
     <HrmProfileEdit :open="editOpen" :detail="detail" @close="editOpen = false" @saved="refresh" />
     <HrmGenerateModal :open="genOpen" :user-ids="uid ? [uid] : []" @close="genOpen = false" />
     <BaseModal :open="!!filesOf" title="Tệp đính kèm" @close="filesOf = null; refresh()">
@@ -94,14 +113,18 @@ import SubNav from '@/components/ui/SubNav.vue';
 import StateView from '@/components/shared/StateView.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import { fmtDate } from '@/utils/format';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 import { hrmApi } from '@/api/hrm';
 import HrmCrud from './HrmCrud.vue';
 import HrmGenerateModal from './HrmGenerateModal.vue';
+import HrmPersonChanges from './HrmPersonChanges.vue';
 import HrmPersonDocs from './HrmPersonDocs.vue';
 import HrmPersonFamily from './HrmPersonFamily.vue';
+import HrmPersonPrint from './HrmPersonPrint.vue';
+import HrmPersonSummary from './HrmPersonSummary.vue';
 import HrmPersonTimeline from './HrmPersonTimeline.vue';
 import HrmProfileEdit from './HrmProfileEdit.vue';
-import { NO_ACCESS, PROFILE_GROUPS, SUB_DEFS, WORK_STATUS, WORK_TONE, show } from './hrmShared';
+import { NO_ACCESS, PROFILE_GROUPS, SUB_DEFS, customGroups, profileRows, raiseClass, show } from './hrmShared';
 
 const props = defineProps({
   uid: { type: Number, default: null },
@@ -115,31 +138,27 @@ const error = ref('');
 const sub = ref('info');
 const editOpen = ref(false);
 const genOpen = ref(false);
+const printOpen = ref(false);
+const { setQuery } = useUrlQuery();
 const filesOf = ref(null);
 const contractTypes = ref([]);
 const FILES = { key: 'file_ids', label: 'Tệp hợp đồng', type: 'files' };
 
 const user = computed(() => detail.value?.user);
 const perm = computed(() => detail.value?.perm || {});
-const workStatus = computed(() => detail.value?.profile?.work_status || 'working');
 const subTabs = computed(() => [
   { key: 'info', label: 'Thông tin' },
   ...Object.entries(SUB_DEFS).map(([key, d]) => ({ key, label: d.label })),
+  { key: 'leave', label: 'Nghỉ phép' },
   ...(perm.value.family ? [{ key: 'family', label: 'Gia đình', count: detail.value?.counts?.dependents }] : []),
   ...(perm.value.documents ? [{ key: 'documents', label: 'Giấy tờ', count: detail.value?.counts?.documents }] : []),
   { key: 'decisions', label: 'Quyết định & tạm nghỉ', count: detail.value?.counts?.decisions },
+  ...(perm.value.changes ? [{ key: 'changes', label: 'Đề xuất cập nhật', count: detail.value?.counts?.changes_pending }] : []),
   ...(perm.value.files ? [{ key: 'files', label: 'Tệp' }] : [])
 ]);
 const subFields = computed(() => (SUB_DEFS[sub.value]?.fields || []).map((fd) =>
   fd.lookup === 'contractTypes' ? { ...fd, options: contractTypes.value } : fd));
 
-function valueOf(fd) {
-  const d = detail.value;
-  if (fd.key === 'job_position_id') return d.job_position ? `${d.job_position.code} – ${d.job_position.name}` : show(d.profile?.job_position_id);
-  if (fd.key === 'leave_reason_id') return show(d.leave_reason);
-  const v = fd.source === 'user' ? d.user?.[fd.key] : d.profile?.[fd.key];
-  return show(v, fd.type, fd.options);
-}
 const fixBool = (b) => ('apply_to_profile' in b ? { ...b, apply_to_profile: !!b.apply_to_profile } : b);
 
 async function fetchDetail() {
@@ -166,8 +185,9 @@ async function refresh() {
 }
 
 watch(() => props.uid, (v) => {
+  printOpen.value = false;
   if (!v) return;
-  sub.value = props.initialTab;
+  sub.value = props.initialTab || 'info';
   reload();
 }, { immediate: true });
 

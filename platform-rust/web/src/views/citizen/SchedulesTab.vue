@@ -21,6 +21,10 @@
         <AppIcon name="plus" :size="15" />
         <span>Thêm lịch tiếp</span>
       </BaseButton>
+      <BaseButton variant="secondary" size="sm" :disabled="loading" @click="printing = true">
+        <AppIcon name="printer" :size="15" />
+        <span>In lịch tháng</span>
+      </BaseButton>
     </FilterBar>
 
     <div v-if="forbidden" class="ct-deny">
@@ -48,32 +52,42 @@
       </template>
     </EmptyState>
 
-    <DataTable v-else :columns="columns" :rows="rows" :clickable="false">
-      <template #cell-date="{ row }">
-        <div class="cell-primary tabular">{{ fmtDate(row.date) }}</div>
-        <div class="faint cell-sub tabular">{{ row.start_time }}–{{ row.end_time }}</div>
-      </template>
-      <template #cell-title="{ row }">
-        <div class="cell-primary">{{ row.title || '—' }}</div>
-        <div class="faint cell-sub">{{ shortLabel(L(meta, 'reception_kind', row.kind)) }}{{ row.location ? ` · ${row.location}` : '' }}</div>
-        <div v-if="row.note" class="faint cell-sub">{{ row.note }}</div>
-      </template>
-      <template #cell-host_name="{ row }">
-        <span v-if="row.host_name">{{ row.host_name }}</span>
-        <span v-else class="faint">—</span>
-        <div v-if="(row.member_ids || []).length" class="faint cell-sub">{{ row.member_ids.length }} người tham gia tiếp</div>
-      </template>
-      <template #cell-status="{ row }">
-        <StatusChip :tone="row.status === 'done' ? 'done' : row.status === 'cancelled' ? 'cancelled' : 'doing'">{{ L(meta, 'schedule_status', row.status) }}</StatusChip>
-      </template>
-      <template #cell-reception_count="{ row }"><span class="tabular">{{ row.reception_count ?? 0 }}</span></template>
-      <template #cell-act="{ row }">
-        <div v-if="canEdit" class="sub-act">
-          <BaseButton variant="ghost" size="sm" aria-label="Sửa lịch tiếp" @click.stop="openForm(row)"><AppIcon name="pen" :size="14" /></BaseButton>
-          <BaseButton variant="ghost" size="sm" aria-label="Xóa lịch tiếp" @click.stop="openDelete(row)"><AppIcon name="x" :size="14" /></BaseButton>
+    <BaseCard v-else>
+      <div v-for="day in days" :key="day.date" class="sd">
+        <div class="sd-date">
+          <div>{{ weekdayName(day.date) }}</div>
+          <strong class="tabular">{{ fmtDate(day.date) }}</strong>
         </div>
-      </template>
-    </DataTable>
+        <div class="sd-items">
+          <div v-for="s in day.items" :key="s.id" :class="['sd-item', s.kind, { cancelled: s.status === 'cancelled' }]">
+            <span class="sd-time tabular">{{ s.start_time }}–{{ s.end_time }}</span>
+            <div class="sd-main">
+              <div class="chip-row" style="margin-top: 0">
+                <StatusChip :tone="kindTone(s.kind)">{{ shortLabel(L(meta, 'reception_kind', s.kind)) }}</StatusChip>
+                <strong class="sd-title">{{ s.title || '—' }}</strong>
+                <StatusChip v-if="s.status !== 'planned'" :tone="s.status === 'done' ? 'done' : 'cancelled'">{{ L(meta, 'schedule_status', s.status) }}</StatusChip>
+              </div>
+              <div class="faint">{{ subLine(s) }}</div>
+              <div v-if="s.note" class="sd-note">{{ s.note }}</div>
+            </div>
+            <div v-if="canEdit" class="sub-act">
+              <BaseButton v-if="meta?.perms?.can_receive && s.status !== 'cancelled'" variant="secondary" size="sm" title="Vào sổ lượt tiếp theo buổi lịch này" @click="openReception(s)">
+                <AppIcon name="plus" :size="14" />
+                <span>Lượt tiếp</span>
+              </BaseButton>
+              <BaseButton variant="ghost" size="sm" aria-label="Sửa lịch tiếp" @click="openForm(s)"><AppIcon name="pen" :size="14" /></BaseButton>
+              <BaseButton variant="ghost" size="sm" aria-label="Xóa lịch tiếp" @click="openDelete(s)"><AppIcon name="x" :size="14" /></BaseButton>
+            </div>
+          </div>
+        </div>
+      </div>
+    </BaseCard>
+    <p class="faint sd-rule">
+      Giờ tiếp công dân theo Nội quy tiếp công dân của Ban: Thứ Hai đến Thứ Sáu, sáng 07:30 đến 11:30, chiều 13:00 đến 17:00. Giám đốc Ban tiếp công dân định kỳ theo lịch niêm yết công khai tại trụ sở.
+    </p>
+
+    <SchedulePrint v-if="printing" :open="printing" :meta="meta" :month="month" :kind="kindFilter === 'all' ? '' : kindFilter" @close="closePrint" />
+    <ReceptionForm :open="recOpen" :meta="meta" :preset="recPreset" :user-options="userOptions" @close="recOpen = false" @saved="onReceptionSaved" />
 
     <FormDialog
       :open="dlg.open"
@@ -94,7 +108,7 @@
 </template>
 
 <script setup>
-// Lịch tiếp công dân theo tháng: xem, thêm, sửa, xóa (theo cờ `can_edit` của API).
+// Lịch tiếp công dân theo tháng, gom theo ngày: xem, thêm, sửa, xóa (cờ `can_edit`), vào sổ lượt tiếp theo buổi, in lịch.
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { NCheckbox, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
@@ -102,13 +116,16 @@ import { citizenApi } from '@/api/citizen';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import DataTable from '@/components/ui/DataTable.vue';
+import BaseCard from '@/components/ui/BaseCard.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import FormDialog from './FormDialog.vue';
-import { L, fmtDate, loadUserOptions, optsOf, shortLabel, todayStr } from './shared';
+import ReceptionForm from './ReceptionForm.vue';
+import SchedulePrint from './SchedulePrint.vue';
+import { qv, useCitizenQuery } from './query';
+import { L, fmtDate, kindTone, loadUserNames, loadUserOptions, optsOf, shortLabel, todayStr, weekdayName } from './shared';
 
 const props = defineProps({
   meta: { type: Object, default: null }
@@ -117,10 +134,16 @@ const emit = defineEmits(['changed']);
 
 const toast = useToastStore();
 
+const { route, patch, go } = useCitizenQuery();
+const q0 = route.query;
 const thisMonth = todayStr().slice(0, 7);
-const month = ref(thisMonth);
-const kindFilter = ref('all');
-const mineOnly = ref(false);
+const month = ref(/^\d{4}-\d{2}$/.test(qv(q0.month)) ? qv(q0.month) : thisMonth);
+const kindFilter = ref(qv(q0.kind) || 'all');
+const mineOnly = ref(qv(q0.mine) === '1');
+const printing = ref(qv(q0.print) === '1');
+const names = ref(new Map());
+const recOpen = ref(false);
+const recPreset = ref(null);
 const loading = ref(false);
 const loadError = ref('');
 const forbidden = ref('');
@@ -130,14 +153,36 @@ const acting = ref(false);
 const userOptions = ref([]);
 const dlg = reactive({ open: false, title: '', intro: '', introTone: 'info', fields: [], initial: {}, submitText: 'Lưu', variant: 'accent', error: '', run: null });
 
-const columns = computed(() => [
-  { key: 'date', label: 'Ngày, giờ', width: '130px' },
-  { key: 'title', label: 'Buổi tiếp' },
-  { key: 'host_name', label: 'Chủ trì', width: '190px' },
-  { key: 'status', label: 'Trạng thái', width: '130px' },
-  { key: 'reception_count', label: 'Lượt tiếp', width: '90px', align: 'right' },
-  ...(canEdit.value ? [{ key: 'act', label: '', width: '84px', align: 'right', sortable: false }] : [])
-]);
+const days = computed(() => {
+  const by = new Map();
+  for (const s of rows.value) {
+    if (!by.has(s.date)) by.set(s.date, []);
+    by.get(s.date).push(s);
+  }
+  return [...by.entries()].map(([date, items]) => ({ date, items }));
+});
+function subLine(s) {
+  const members = (s.member_ids || []).map((id) => names.value.get(id) || `#${id}`).join(', ');
+  return [
+    s.host_name ? `Chủ trì: ${s.host_name}` : '', members ? `Người tiếp: ${members}` : '', s.location,
+    s.reception_count ? `đã tiếp ${s.reception_count} lượt` : ''
+  ].filter(Boolean).join('; ');
+}
+
+async function openReception(s) {
+  await ensureUsers();
+  recPreset.value = { schedule_id: s.id, kind: s.kind, host_id: s.host_id, received_at: `${s.date} ${s.start_time}` };
+  recOpen.value = true;
+}
+function onReceptionSaved(res) {
+  recOpen.value = false;
+  emit('changed');
+  if (res?.id) go('receptions', { id: String(res.id) });
+}
+function closePrint() {
+  printing.value = false;
+  patch({ print: '' });
+}
 const kindOptions = computed(() => [{ label: 'Mọi hình thức tiếp', value: 'all' }, ...optsOf(props.meta?.labels?.reception_kind, true)]);
 
 function monthRange(m) {
@@ -171,7 +216,14 @@ async function load() {
     loading.value = false;
   }
 }
-watch([month, kindFilter, mineOnly], load);
+watch([month, kindFilter, mineOnly], () => {
+  load();
+  patch({ month: month.value === thisMonth ? '' : month.value, kind: kindFilter.value === 'all' ? '' : kindFilter.value, mine: mineOnly.value ? '1' : '' });
+});
+// Bấm một buổi lịch ở tổng quan hoặc liên kết trong thông báo khi đang đứng ở thẻ này.
+watch(() => [qv(route.query.tab), qv(route.query.month)], ([tab, m]) => {
+  if (tab === 'schedules' && /^\d{4}-\d{2}$/.test(m) && m !== month.value) month.value = m;
+});
 
 async function ensureUsers() {
   if (userOptions.value.length) return;
@@ -288,12 +340,34 @@ async function openGenerate() {
   });
 }
 
-onMounted(load);
+onMounted(async () => {
+  load();
+  try {
+    names.value = await loadUserNames();
+  } catch {
+    toast.push('Không tải được danh bạ người dùng', 'danger');
+  }
+});
 defineExpose({ reload: load });
 </script>
 
 <style scoped src="./citizen.css"></style>
 <style scoped>
+.sd { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; padding: 10px 0; border-top: 1px solid var(--border); }
+.sd:first-child { border-top: 0; padding-top: 0; }
+.sd-date { font-size: 13px; color: var(--ink-soft); }
+.sd-items { display: flex; flex-direction: column; gap: 8px; }
+.sd-item { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-sm); background: var(--surface-2); font-size: 13.5px; }
+.sd-item.regular { border-left-color: var(--info); }
+.sd-item.adhoc { border-left-color: var(--warn); }
+.sd-item.cancelled .sd-title, .sd-item.cancelled .sd-time { text-decoration: line-through; color: var(--ink-faint); }
+.sd-time { font-weight: 600; min-width: 92px; }
+.sd-main { flex: 1; min-width: 200px; overflow-wrap: anywhere; }
+.sd-note { font-size: 12.5px; white-space: pre-wrap; }
+.sd-rule { margin: 12px 2px 0; font-size: 12.5px; }
+@media (max-width: 560px) {
+  .sd { grid-template-columns: 1fr; gap: 6px; }
+}
 .flip {
   display: inline-flex;
   transform: rotate(180deg);

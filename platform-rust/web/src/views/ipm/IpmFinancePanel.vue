@@ -10,15 +10,17 @@
     <template v-else>
       <FilterBar :searchable="false">
         <NSelect v-model:value="year" :options="yearOptions" aria-label="Năm kế hoạch vốn" class="ipm-filter-sel" />
+        <NSelect v-model:value="projectFilter" :options="projectOptions" filterable aria-label="Lọc theo dự án" class="ipm-filter-sel" />
+        <NSelect v-model:value="source" :options="sourceOptions" aria-label="Lọc theo nguồn vốn" class="ipm-filter-sel" />
         <BaseButton variant="secondary" size="sm" @click="ipm.exportReport('disbursement', { year })">
           <AppIcon name="external" :size="15" />
           <span>Xuất báo cáo giải ngân (Excel)</span>
         </BaseButton>
-        <BaseButton variant="secondary" size="sm" @click="ipm.actions.addPlan({ year })">
+        <BaseButton variant="secondary" size="sm" @click="ipm.actions.addPlan(preset({ year, funding_source: source || undefined }))">
           <AppIcon name="plus" :size="15" />
           <span>Thêm kế hoạch vốn</span>
         </BaseButton>
-        <BaseButton size="sm" @click="ipm.actions.addDisbursement({})">
+        <BaseButton size="sm" @click="ipm.actions.addDisbursement(preset({}))">
           <AppIcon name="plus" :size="15" />
           <span>Ghi nhận giải ngân</span>
         </BaseButton>
@@ -49,74 +51,59 @@
           </div>
         </BaseCard>
 
-        <BaseCard v-if="months.length" class="ipm-block">
+        <BaseCard class="ipm-block">
           <div class="ipm-card-head">
             <div>
-              <h3 class="ipm-card-title">Giải ngân lũy kế theo tháng</h3>
-              <p class="faint" style="margin: 2px 0 0">Tỷ lệ lũy kế so với chỉ tiêu từng tháng</p>
+              <h3 class="ipm-card-title">Giải ngân theo tháng</h3>
+              <p class="faint" style="margin: 2px 0 0">Tỷ lệ so với kế hoạch vốn năm</p>
             </div>
           </div>
-          <div class="ipm-month-list">
-            <div v-for="m in months" :key="m.m" class="ipm-month">
-              <span class="tabular">T{{ m.m }}</span>
-              <div class="ipm-bar" aria-hidden="true"><div :class="['ipm-bar-fill', { late: m.m <= (summary.chart.ref_month || 0) && m.rate < m.target }]" :style="{ width: `${clampPct(m.rate)}%` }"></div></div>
-              <span class="tabular">{{ fmtPct(m.rate) }} / {{ fmtPct(m.target) }}</span>
-              <span class="ipm-money faint">{{ fmtMoney(m.amount) }}</span>
-            </div>
-          </div>
+          <IpmMonthChart :chart="summary.chart" />
         </BaseCard>
 
-        <div class="ipm-card-grid">
-          <BaseCard>
-            <div class="ipm-card-head">
-              <div>
-                <h3 class="ipm-card-title">Theo nguồn vốn</h3>
-                <p class="faint" style="margin: 2px 0 0">Kế hoạch và giải ngân gộp theo từng nguồn</p>
-              </div>
-            </div>
-            <div v-if="sources.length" class="ipm-item-list">
-              <div v-for="s in sources" :key="s.funding_source || 'none'" class="ipm-item">
-                <div class="ipm-item-top">
-                  <span class="ipm-item-title">{{ s.source_name }}</span>
-                  <span class="ipm-item-side">
-                    <strong class="tabular">{{ fmtPct(s.rate) }}</strong>
-                    <StatusChip v-if="s.late" tone="danger">Chậm</StatusChip>
-                  </span>
-                </div>
-                <div class="ipm-bar" aria-hidden="true" style="margin: 8px 0 6px">
-                  <div :class="['ipm-bar-fill', { late: s.late }]" :style="{ width: `${clampPct(s.rate)}%` }"></div>
-                </div>
-                <div class="ipm-item-meta ipm-money">{{ fmtMoney(s.disbursed) }} / {{ fmtMoney(s.plan) }}</div>
-              </div>
-            </div>
-            <div v-else class="ipm-empty-line">Năm {{ year }} chưa có kế hoạch vốn hay giải ngân.</div>
-          </BaseCard>
+        <h3 class="ipm-card-title ipm-report-h">Theo nguồn vốn</h3>
+        <div v-if="!sources.length" class="ipm-empty-line ipm-block">Năm {{ year }} chưa có kế hoạch vốn hay giải ngân.</div>
+        <DataTable v-else class="ipm-block" :columns="sourceColumns" :rows="sources" row-key="source_name" :clickable="false" :scroll-x="900">
+          <template v-for="k in SOURCE_MONEY" :key="k" #[`cell-${k}`]="{ row }"><span class="ipm-money">{{ fmtMoney(row[k], false) }}</span></template>
+          <template #cell-rate="{ row }">
+            <span class="ipm-chips">
+              <span class="tabular">{{ fmtPct(row.rate) }}</span>
+              <StatusChip v-if="row.late" tone="danger">Chậm</StatusChip>
+            </span>
+          </template>
+        </DataTable>
 
-          <BaseCard>
-            <div class="ipm-card-head">
-              <div>
-                <h3 class="ipm-card-title">Bảo lãnh đang hiệu lực</h3>
-                <p class="faint" style="margin: 2px 0 0">Sắp theo ngày hết hiệu lực</p>
+        <BaseCard class="ipm-block">
+          <div class="ipm-card-head">
+            <div>
+              <h3 class="ipm-card-title">Bảo lãnh sắp hết hạn</h3>
+              <p class="faint" style="margin: 2px 0 0">
+                Còn hiệu lực, hết hạn trong {{ days }} ngày tới (gồm cả bảo lãnh đã quá hạn chưa giải tỏa).
+                <template v-if="remindDays.length">Hệ thống tự nhắc khi còn {{ remindDays.join(', ') }} ngày.</template>
+              </p>
+            </div>
+            <div class="ipm-sec-actions">
+              <NSelect v-model:value="days" :options="dayOptions" size="small" aria-label="Số ngày tới hết hạn" style="width: 150px" />
+              <BaseButton variant="secondary" size="sm" @click="ipm.actions.runReminders()">Gửi nhắc hạn ngay</BaseButton>
+            </div>
+          </div>
+          <div v-if="guaranteeError" class="ipm-empty-line">{{ guaranteeError }}</div>
+          <div v-else-if="guarantees.length" class="ipm-item-list">
+            <button v-for="g in guarantees" :key="g.id" type="button" class="ipm-item" @click="ipm.openRecord('contract', g.contract_id)">
+              <div class="ipm-item-top">
+                <span class="ipm-item-title">{{ g.kind_name }}</span>
+                <span class="ipm-item-side">
+                  <StatusChip :tone="g.days_left < 0 ? 'danger' : g.days_left <= 7 ? 'danger' : 'review'">
+                    {{ g.days_left < 0 ? `Hết hạn ${Math.abs(g.days_left)} ngày` : `Còn ${g.days_left} ngày` }}
+                  </StatusChip>
+                </span>
               </div>
-            </div>
-            <div v-if="guaranteeError" class="ipm-empty-line">{{ guaranteeError }}</div>
-            <div v-else-if="guarantees.length" class="ipm-item-list">
-              <button v-for="g in guarantees" :key="g.id" type="button" class="ipm-item" @click="ipm.openRecord('contract', g.contract_id)">
-                <div class="ipm-item-top">
-                  <span class="ipm-item-title">{{ g.kind_name }}</span>
-                  <span class="ipm-item-side">
-                    <StatusChip :tone="g.days_left < 0 ? 'danger' : g.days_left <= 30 ? 'review' : 'doing'">
-                      {{ g.days_left < 0 ? `Hết hạn ${Math.abs(g.days_left)} ngày` : `Còn ${g.days_left} ngày` }}
-                    </StatusChip>
-                  </span>
-                </div>
-                <div class="ipm-item-meta">HĐ {{ g.contract_number }} · {{ g.contractor_name || '—' }} · {{ g.project_code }}</div>
-                <div class="ipm-item-meta ipm-money">{{ g.bank }} · {{ fmtMoney(g.value) }} · đến {{ fmtDate(g.expiry_date) }}</div>
-              </button>
-            </div>
-            <div v-else class="ipm-empty-line">Không có bảo lãnh nào đang hiệu lực.</div>
-          </BaseCard>
-        </div>
+              <div class="ipm-item-meta">HĐ {{ g.contract_number }} · {{ g.contractor_name || '—' }} · {{ g.project_code }}</div>
+              <div class="ipm-item-meta ipm-money">{{ g.bank }} · {{ fmtMoney(g.value) }} · đến {{ fmtDate(g.expiry_date) }}</div>
+            </button>
+          </div>
+          <div v-else class="ipm-empty-line">Không có bảo lãnh nào hết hạn trong {{ days }} ngày tới.</div>
+        </BaseCard>
 
         <h3 class="ipm-card-title" style="margin: 4px 0 10px">Theo dự án và nguồn vốn</h3>
         <EmptyState
@@ -156,7 +143,10 @@
           :title="kindFilter !== 'all' ? 'Không có lần giải ngân thuộc loại này' : `Năm ${year} chưa có lần giải ngân nào`"
           description="Ghi nhận tạm ứng, thanh toán khối lượng hoặc chi khác để cập nhật tỷ lệ giải ngân."
         />
-        <DataTable v-else class="ipm-block" :columns="disbColumns" :rows="disbursements" :clickable="false">
+        <p v-if="!disbLoading && disbursements.length" class="ipm-sum-line">
+          {{ disbursements.length }} lần giải ngân theo bộ lọc, tổng <strong class="ipm-money">{{ fmtMoney(sum(disbursements)) }}</strong>
+        </p>
+        <DataTable v-if="!disbLoading && disbursements.length" class="ipm-block" :columns="disbColumns" :rows="disbursements" :clickable="false">
           <template #cell-pay_date="{ row }"><span class="tabular">{{ fmtDate(row.pay_date) }}</span></template>
           <template #cell-kind_name="{ row }">
             <div class="ipm-cell-primary">{{ row.kind_name }}</div>
@@ -178,7 +168,8 @@
 
         <h3 class="ipm-card-title" style="margin: 22px 0 10px">Kế hoạch vốn năm {{ year }}</h3>
         <EmptyState v-if="!plans.length" icon="banknote" :title="`Năm ${year} chưa giao kế hoạch vốn`" description="Dùng nút “Thêm kế hoạch vốn” để nhập số vốn giao đầu năm, điều chỉnh hoặc bổ sung." />
-        <DataTable v-else :columns="planColumns" :rows="plans" :clickable="false">
+        <p v-if="plans.length" class="ipm-sum-line">Tổng kế hoạch vốn theo bộ lọc: <strong class="ipm-money">{{ fmtMoney(sum(plans)) }}</strong></p>
+        <DataTable v-if="plans.length" :columns="planColumns" :rows="plans" :clickable="false">
           <template #cell-project_code="{ row }">
             <div class="ipm-cell-primary">{{ row.project_code }}</div>
             <div class="faint ipm-cell-sub">{{ row.project_name }}</div>
@@ -205,16 +196,47 @@ import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import { ipmApi } from '@/api/ipm';
+import IpmMonthChart from './IpmMonthChart.vue';
+import { useIpmQuery } from './useIpmQuery';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
-import { clampPct, docRef, enumOptions, errText, fmtDate, fmtMoney, fmtPct, todayStr } from './ipmUtil';
+import { catalogOptions, clampPct, docRef, enumOptions, errText, fmtDate, fmtMoney, fmtPct, todayStr, yearChoices } from './ipmUtil';
 
 const ipm = inject('ipmCtx');
 
 const can = computed(() => ipm.perms.value || {});
+const { param } = useIpmQuery();
 const thisYear = Number(todayStr(ipm.meta.value).slice(0, 4));
-const year = ref(thisYear);
-const yearOptions = [1, 0, -1, -2, -3].map((d) => ({ label: `Năm ${thisYear + d}`, value: thisYear + d }));
+const year = param('year', thisYear, { num: true });
+const yearOptions = yearChoices(thisYear);
+const projectFilter = param('project_id', '');
+const source = param('source', '');
+const projectOptions = computed(() => [{ label: 'Mọi dự án', value: '' }, ...ipm.lists.projects.map((p) => ({ label: `${p.code} — ${p.name}`, value: String(p.id) }))]);
+const sourceOptions = computed(() => [{ label: 'Mọi nguồn vốn', value: '' }, ...catalogOptions(ipm.meta.value, 'funding_sources')]);
+
+// Cửa sổ "sắp hết hạn": mặc định theo mốc nhắc lớn nhất của cấu hình.
+const remindDays = computed(() => ipm.meta.value?.options?.guarantee_remind_days || []);
+const defaultDays = () => Math.max(30, ...remindDays.value);
+const days = param('days', defaultDays, { num: true });
+const dayOptions = computed(() => [...new Set([7, 15, 30, 60, 90, 180, 365, defaultDays(), days.value])]
+  .sort((a, b) => a - b)
+  .map((d) => ({ label: `${d} ngày tới`, value: d })));
+
+const SOURCE_MONEY = ['initial', 'adjust', 'supplement', 'plan', 'disbursed'];
+const sourceColumns = [
+  { key: 'source_name', label: 'Nguồn vốn' },
+  { key: 'initial', label: 'Giao đầu năm (đồng)', align: 'right' },
+  { key: 'adjust', label: 'Điều chỉnh', align: 'right' },
+  { key: 'supplement', label: 'Bổ sung', align: 'right' },
+  { key: 'plan', label: 'Tổng kế hoạch', align: 'right' },
+  { key: 'disbursed', label: 'Đã giải ngân', align: 'right' },
+  { key: 'rate', label: 'Tỷ lệ', width: '130px' }
+];
+
+const sum = (list) => list.reduce((t, x) => t + (Number(x.amount) || 0), 0);
+function preset(extra) {
+  return projectFilter.value ? { ...extra, project_id: Number(projectFilter.value) } : extra;
+}
 
 const loading = ref(false);
 const error = ref('');
@@ -224,11 +246,10 @@ const disbursements = ref([]);
 const disbLoading = ref(false);
 const guarantees = ref([]);
 const guaranteeError = ref('');
-const kindFilter = ref('all');
+const kindFilter = param('kind', 'all');
 let seq = 0;
 
 const total = computed(() => summary.value.total || {});
-const months = computed(() => (summary.value.chart && (summary.value.chart.plan || summary.value.chart.disbursed) && summary.value.chart.months) || []);
 const sources = computed(() => summary.value.sources || []);
 const rows = computed(() => (summary.value.rows || []).map((r) => ({ ...r, _key: `${r.project_id}-${r.funding_source || ''}` })));
 
@@ -258,8 +279,11 @@ const planColumns = [
   { key: '_act', label: '', width: '140px', sortable: false }
 ];
 
+function baseQuery() {
+  return { year: year.value, project_id: projectFilter.value, source: source.value };
+}
 function disbQuery() {
-  return { year: year.value, kind: kindFilter.value === 'all' ? '' : kindFilter.value };
+  return { ...baseQuery(), kind: kindFilter.value === 'all' ? '' : kindFilter.value };
 }
 
 async function load() {
@@ -270,8 +294,8 @@ async function load() {
   loading.value = true;
   try {
     const [s, k, d] = await Promise.all([
-      ipmApi.capitalSummary({ year: year.value }),
-      ipmApi.plans({ year: year.value }),
+      ipmApi.capitalSummary(baseQuery()),
+      ipmApi.plans(baseQuery()),
       ipmApi.disbursements(disbQuery())
     ]);
     if (my !== seq) return;
@@ -283,14 +307,20 @@ async function load() {
   } finally {
     if (my === seq) loading.value = false;
   }
-  // Bảo lãnh tải riêng: lỗi ở đây không chặn phần số liệu vốn.
+  loadGuarantees();
+}
+
+// Bảo lãnh tải riêng: lỗi ở đây không chặn phần số liệu vốn.
+async function loadGuarantees() {
+  if (!can.value.finance) return;
+  const want = days.value;
   try {
-    const g = await ipmApi.guarantees({ all: 1 });
-    if (my !== seq) return;
+    const g = await ipmApi.guarantees({ days: want });
+    if (want !== days.value) return;
     guarantees.value = Array.isArray(g) ? g : [];
     guaranteeError.value = '';
   } catch (e) {
-    if (my === seq) guaranteeError.value = errText(e, 'Không tải được danh sách bảo lãnh');
+    guaranteeError.value = errText(e, 'Không tải được danh sách bảo lãnh');
   }
 }
 
@@ -308,7 +338,8 @@ async function loadDisbursements() {
   }
 }
 
-watch(year, load);
+watch([year, projectFilter, source], load);
+watch(days, loadGuarantees);
 watch(kindFilter, loadDisbursements);
 watch(() => ipm.version.value, load);
 watch(() => can.value.finance, (ok) => { if (ok) load(); });

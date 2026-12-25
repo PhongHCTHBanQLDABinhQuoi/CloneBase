@@ -4,8 +4,8 @@
     <p v-if="!items?.length" class="faint">Chưa có dữ liệu.</p>
     <div v-for="it in items" :key="it.label" class="hb-row">
       <span class="hb-label">{{ it.label }}</span>
-      <span class="hb-track"><span class="hb-fill" :style="{ width: `${(it.value / max) * 100}%` }" /></span>
-      <span class="tabular">{{ it.value }}</span>
+      <span class="hb-track"><span class="hb-fill" :style="{ width: `${(it.value / base) * 100}%` }" /></span>
+      <span class="tabular">{{ it.value }} ({{ Math.round((it.value / base) * 100) }}%)</span>
     </div>
   </section>
 </template>
@@ -13,8 +13,12 @@
 <script setup>
 import { computed } from 'vue';
 
-const props = defineProps({ title: { type: String, required: true }, items: { type: Array, default: () => [] } });
-const max = computed(() => Math.max(1, ...(props.items || []).map((x) => x.value)));
+const props = defineProps({
+  title: { type: String, required: true },
+  items: { type: Array, default: () => [] },
+  total: { type: Number, default: 0 } // mẫu số của tỷ lệ; không truyền thì lấy tổng các mục
+});
+const base = computed(() => Math.max(1, props.total || (props.items || []).reduce((a, x) => a + x.value, 0)));
 </script>
 
 <style scoped>

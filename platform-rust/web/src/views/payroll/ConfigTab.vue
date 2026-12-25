@@ -59,16 +59,19 @@
             </table>
           </div>
 
-          <div v-if="curTax" class="tax-box">
-            <div class="sec-kicker">Biểu thuế lũy tiến từng phần (thu nhập tính thuế/tháng) — áp dụng từ {{ fmtDate(curTax.from) }}</div>
+          <div v-for="t in taxVersions" :key="t.from" class="tax-box">
+            <div class="sec-kicker">
+              Biểu thuế lũy tiến từng phần (thu nhập tính thuế/tháng) — áp dụng từ {{ fmtDate(t.from) }}
+              <StatusChip v-if="curTax && t.from === curTax.from" tone="done">Đang áp dụng</StatusChip>
+            </div>
             <div class="bracket-row">
-              <div v-for="(b, i) in curTax.brackets || []" :key="i" class="bracket">
+              <div v-for="(b, i) in t.brackets || []" :key="i" class="bracket">
                 <span class="meta-k">Bậc {{ i + 1 }}</span>
                 <span class="tabular">{{ b.to === null || b.to === undefined ? 'Phần còn lại' : `Đến ${fmtMoney(b.to)}` }}</span>
                 <strong class="tabular">{{ fmtVal(b.rate, 'rate') }}</strong>
               </div>
             </div>
-            <p v-if="curTax.basis" class="faint" style="margin: 8px 0 0">{{ curTax.basis }}</p>
+            <p v-if="t.basis" class="faint" style="margin: 8px 0 0">{{ t.basis }}</p>
           </div>
 
           <div v-if="cfg.signers" class="tax-box">
@@ -178,6 +181,7 @@ const cfgLoading = ref(false);
 const cfgError = ref(null);
 
 const curTax = computed(() => cfg.value?.current?.tax || null);
+const taxVersions = computed(() => [...(cfg.value?.tax || [])].sort((a, b) => String(b.from).localeCompare(String(a.from))));
 function basisOf(key) {
   return cfg.value?.current?.basis?.[key] || {};
 }

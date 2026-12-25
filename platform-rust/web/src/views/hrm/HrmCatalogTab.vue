@@ -3,6 +3,8 @@
     <SubNav :model-value="section" :tabs="sections" aria-label="Danh mục và cấu hình" @update:model-value="open" />
 
     <StateView :state="state" :message="error" @retry="load">
+      <p v-if="section === 'customFields'" class="faint">Trường tùy chỉnh hiện trong hồ sơ (thẻ Thông tin), dùng để lọc danh sách và có cột trong Danh sách trích ngang. Ô “Nhạy cảm” quyết định ai xem được: bật/tắt là đổi phạm vi lộ dữ liệu.</p>
+      <p v-if="section === 'templates'" class="faint">Biến nhạy cảm (CCCD, BHXH, mã số thuế, tài khoản) chỉ được điền khi người tạo có quyền quản lý hồ sơ nhân sự; người khác tạo thì ô đó để trống. Tên tệp tạo ra có dạng mã_Họ_Tên_Tên_mẫu.docx.</p>
       <HrmCrud
         v-if="CATALOGS[section]"
         :key="section"
@@ -14,7 +16,9 @@
         can-add
         can-edit
         can-delete
-        :has-row-actions="section === 'templates'"
+:has-row-actions="section === 'templates'"
+        :remove-message="removeMessage"
+        :scroll-x="section === 'docTypes' || section === 'customFields' || section === 'templates' ? 960 : 640"
         :create="current.api.create"
         :update="(row, b) => current.api.update(row.id, b)"
         :destroy="(row) => current.api.remove(row.id)"
@@ -26,6 +30,7 @@
         </template>
         <template #row-actions="{ row }">
           <template v-if="section === 'templates'">
+            <a v-if="row.file" :href="`/api/files/${row.file.id}`">Tải mẫu</a>
             <BaseButton size="sm" variant="ghost" :disabled="!row.active" @click="genTemplate = row.id">Tạo VB</BaseButton>
             <BaseButton size="sm" variant="ghost" @click="replaceOf = row">Thay tệp</BaseButton>
           </template>
@@ -45,6 +50,7 @@
       </template>
 
       <template v-else-if="section === 'settings' && data">
+        <p class="faint">Căn cứ: Luật Viên chức, NĐ 204/2004/NĐ-CP và văn bản sửa đổi; QĐ 03/QĐ-BQLDA-HCTH (người lao động NĐ 111). Phòng HCTH rà soát khi quy định thay đổi.</p>
         <div class="ct-form">
           <div v-for="[key, label] in SETTING_FIELDS" :key="key" class="field-group">
             <label>{{ label }}</label>
@@ -113,6 +119,7 @@
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
 import { NInput, NInputNumber, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -137,19 +144,22 @@ const TPL_KINDS = { hdlv: 'Hợp đồng làm việc', hdld: 'Hợp đồng lao 
 const CATALOGS = {
   contractTypes: {
     label: 'Loại hợp đồng', api: hrmApi.contractTypes,
-    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'has_term', label: 'Có thời hạn', type: 'bool' }, { key: 'remind_days', label: 'Nhắc trước (ngày)' }, ACTIVE_COL],
+    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'has_term', label: 'Có thời hạn', type: 'bool' }, { key: 'remind_days', label: 'Nhắc trước (ngày)' }, { key: 'used', label: 'Hợp đồng đang dùng' }, ACTIVE_COL],
     fields: [{ key: 'code', label: 'Mã loại', type: 'text' }, { key: 'name', label: 'Tên loại hợp đồng', type: 'text', required: true },
       { key: 'has_term', label: 'Có thời hạn', type: 'bool', default: 1 }, { key: 'remind_days', label: 'Nhắc trước khi hết hạn (ngày)', type: 'number' }, ORDER, ACTIVE, NOTE]
   },
   leaveReasons: {
     label: 'Lý do nghỉ việc', api: hrmApi.leaveReasons,
-    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Lý do' }, { key: 'category', label: 'Nhóm' }, ACTIVE_COL],
+    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Lý do' }, { key: 'category_name', label: 'Nhóm' }, { key: 'used', label: 'Số người' }, ACTIVE_COL],
     fields: [{ key: 'code', label: 'Mã', type: 'text' }, { key: 'name', label: 'Lý do nghỉ việc', type: 'text', required: true },
       { key: 'category', label: 'Nhóm lý do', type: 'select', required: true }, ORDER, ACTIVE]
   },
   docTypes: {
     label: 'Loại giấy tờ', api: hrmApi.docTypes,
-    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'has_expiry', label: 'Có thời hạn', type: 'bool' }, { key: 'doc_count', label: 'Số giấy tờ' }, ACTIVE_COL],
+    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'has_expiry', label: 'Có thời hạn', type: 'bool' }, { key: 'remind_days', label: 'Nhắc trước (ngày)' },
+      { key: 'notify', label: 'Người nhận nhắc', format: (r) => [Number(r.notify_hr) && 'HCTH', Number(r.notify_self) && 'Chính chủ', Number(r.notify_manager) && 'Quản lý trực tiếp'].filter(Boolean).join(', ') || '—' },
+      { key: 'hidden_from_self', label: 'Ẩn với nhân viên', chip: (r) => (Number(r.hidden_from_self) ? { label: 'Ẩn', tone: 'danger' } : { label: 'Không', tone: 'todo' }) },
+      { key: 'doc_count', label: 'Số giấy tờ' }, ACTIVE_COL],
     fields: [{ key: 'code', label: 'Mã loại', type: 'text', required: true }, { key: 'name', label: 'Tên loại giấy tờ', type: 'text', required: true },
       { key: 'has_expiry', label: 'Có thời hạn', type: 'bool' }, { key: 'remind_days', label: 'Nhắc trước (ngày)', type: 'number' },
       { key: 'notify_hr', label: 'Nhắc HR', type: 'bool' }, { key: 'notify_self', label: 'Nhắc chính chủ', type: 'bool' }, { key: 'notify_manager', label: 'Nhắc quản lý', type: 'bool' },
@@ -157,7 +167,7 @@ const CATALOGS = {
   },
   customFields: {
     label: 'Trường tùy chỉnh', api: hrmApi.customFields,
-    cols: [{ key: 'label', label: 'Tên trường' }, { key: 'group_name', label: 'Nhóm' }, { key: 'field_type', label: 'Kiểu' }, { key: 'sensitive', label: 'Nhạy cảm', type: 'bool' }, ACTIVE_COL],
+    cols: [{ key: 'label', label: 'Tên trường' }, { key: 'group_name', label: 'Nhóm' }, { key: 'field_type', label: 'Kiểu' }, { key: 'required', label: 'Bắt buộc', type: 'bool' }, { key: 'sensitive', label: 'Nhạy cảm', type: 'bool' }, { key: 'value_count', label: 'Hồ sơ có dữ liệu' }, ACTIVE_COL],
     fields: [{ key: 'label', label: 'Tên trường', type: 'text', required: true }, { key: 'group_name', label: 'Nhóm', type: 'text' },
       { key: 'field_type', label: 'Kiểu dữ liệu', type: 'select', required: true },
       { key: 'options_text', label: 'Danh sách lựa chọn (mỗi dòng một giá trị)', type: 'textarea', show: (m) => ['select', 'multiselect'].includes(m.field_type) },
@@ -166,7 +176,12 @@ const CATALOGS = {
   templates: {
     label: 'Mẫu văn bản',
     api: { create: hrmApi.createTemplate, update: hrmApi.updateTemplate, remove: hrmApi.deleteTemplate },
-    cols: [{ key: 'name', label: 'Tên mẫu' }, { key: 'kind_label', label: 'Loại' }, { key: 'unknown', label: 'Biến lạ', format: (r) => r.unknown?.join(', ') || '—' }, ACTIVE_COL],
+    cols: [
+      { key: 'name', label: 'Tên mẫu', sub: (r) => r.description }, { key: 'kind_label', label: 'Loại' },
+      { key: 'placeholders', label: 'Số biến', format: (r) => r.placeholders?.length ?? 0 },
+      { key: 'unknown', label: 'Biến chưa hỗ trợ (sẽ để trống)', cls: (r) => (r.unknown?.length ? 'hrm-danger' : ''), format: (r) => r.unknown?.join(', ') || '—' },
+      ACTIVE_COL
+    ],
     fields: [{ key: 'name', label: 'Tên mẫu', type: 'text', required: true }, { key: 'kind', label: 'Loại văn bản', type: 'select', required: true, options: toOptions(TPL_KINDS) },
       { key: 'description', label: 'Mô tả', type: 'textarea' }, ACTIVE]
   }
@@ -181,7 +196,17 @@ const SETTING_FIELDS = [
   ['raise_remind_days', 'Nhắc nâng lương trước (ngày)'], ['leave_return_remind_days', 'Nhắc trở lại làm việc trước (ngày)']
 ];
 
-const section = ref('contractTypes');
+/** Câu xác nhận xóa nêu rõ dữ liệu đang dùng mục đó. */
+function removeMessage(row) {
+  if (section.value === 'customFields' && row.value_count) return `Xóa trường này sẽ mất dữ liệu đã nhập ở ${row.value_count} hồ sơ. Tiếp tục?`;
+  if (section.value === 'docTypes' && row.doc_count) return `Loại giấy tờ đang có ${row.doc_count} giấy tờ. Xóa?`;
+  if (section.value === 'contractTypes' && row.used) return `Loại hợp đồng đang dùng cho ${row.used} hợp đồng. Xóa?`;
+  if (section.value === 'leaveReasons' && row.used) return `Lý do này đang gắn với ${row.used} người. Xóa?`;
+  return '';
+}
+
+const { route } = useUrlQuery();
+const section = ref(CATALOGS[route.query.cat] ? String(route.query.cat) : 'contractTypes');
 const current = computed(() => CATALOGS[section.value]);
 const categories = ref({});
 const fieldTypes = ref({});
@@ -201,7 +226,11 @@ const loader = useLoader(async (key) => {
     return { key, rows: (res.rows || []).map((r) => ({ ...r, options_text: (r.options || []).join('\n') })) };
   }
   if (key === 'templates') return { key, rows: await hrmApi.templates() };
-  if (key === 'leaveReasons') categories.value = await hrmApi.leaveReasonCategories();
+  if (key === 'leaveReasons') {
+    categories.value = await hrmApi.leaveReasonCategories();
+    const list = await hrmApi.leaveReasons.list();
+    return { key, rows: list.map((r) => ({ ...r, category_name: categories.value[r.category] || r.category })) };
+  }
   if (CATALOGS[key]) return { key, rows: await CATALOGS[key].api.list() };
   if (key === 'policy') {
     const res = await hrmApi.editPolicy();

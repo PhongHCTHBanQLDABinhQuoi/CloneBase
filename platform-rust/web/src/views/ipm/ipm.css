@@ -329,18 +329,6 @@ button.ipm-item:hover {
   flex-wrap: wrap;
   margin-top: 8px;
 }
-.ipm-month-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ipm-month {
-  display: grid;
-  grid-template-columns: 36px minmax(60px, 1fr) 110px 150px;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-}
 .ipm-report-h {
   margin: 14px 0 10px;
 }
@@ -375,10 +363,38 @@ button.ipm-item:hover {
   margin-bottom: 6px;
 }
 @media (max-width: 560px) {
-  .ipm-month {
-    grid-template-columns: 36px minmax(60px, 1fr) 100px;
-  }
   .ipm-col-row {
     grid-template-columns: 1fr;
   }
+}
+
+.ipm-meter {
+  margin-bottom: 8px;
+}
+.ipm-meter-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.ipm-total {
+  font-weight: 700;
+}
+.ipm-tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.ipm-tile > * {
+  height: 100%;
+}
+.ipm-sum-line {
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
 }

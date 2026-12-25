@@ -5,20 +5,22 @@
       <div class="hc-tools">
         <slot name="tools" />
         <BaseButton v-if="canAdd" size="sm" variant="secondary" @click="edit(null)">
-          <AppIcon name="plus" :size="14" /><span>Thêm</span>
+          <AppIcon name="plus" :size="14" /><span>{{ addLabel }}</span>
         </BaseButton>
       </div>
     </div>
 
     <p v-if="!rows.length" class="faint">Chưa có dữ liệu.</p>
-    <DataTable v-else :columns="columns" :rows="rows" :clickable="false" :scroll-x="scrollX">
+    <DataTable v-else :columns="columns" :rows="rows" :clickable="clickable" :scroll-x="scrollX" @row-click="(r) => $emit('row-click', r)">
       <template v-for="c in cols" :key="c.key" #[`cell-${c.key}`]="{ row }">
-        {{ c.format ? c.format(row) : show(row[c.key], c.type) }}
+        <StatusChip v-if="c.chip && c.chip(row)" :tone="c.chip(row).tone">{{ c.chip(row).label }}</StatusChip>
+        <span v-else-if="!c.chip" :class="c.cls?.(row)">{{ c.format ? c.format(row) : show(row[c.key], c.type) }}</span>
+        <div v-if="c.sub && c.sub(row)" class="faint">{{ c.sub(row) }}</div>
       </template>
       <template #cell-_actions="{ row }">
         <div class="hc-acts">
           <slot name="row-actions" :row="row" />
-          <BaseButton v-if="canEdit" size="sm" variant="ghost" title="Sửa" @click="edit(row)"><AppIcon name="edit" :size="14" /></BaseButton>
+          <BaseButton v-if="canEdit" size="sm" variant="ghost" :title="editLabel" :aria-label="editLabel" @click="edit(row)"><AppIcon name="edit" :size="14" /></BaseButton>
           <BaseButton v-if="canDelete" size="sm" variant="ghost" title="Xóa" @click="removing = row"><AppIcon name="trash" :size="14" /></BaseButton>
         </div>
       </template>
@@ -36,7 +38,7 @@
     <ConfirmModal
       :open="!!removing"
       :title="'Xóa ' + itemLabel"
-      message="Bạn chắc chắn muốn xóa mục này?"
+      :message="(removing && removeMessage?.(removing)) || 'Bạn chắc chắn muốn xóa mục này?'"
       ok-text="Xóa"
       danger
       :loading="busy"
@@ -51,6 +53,7 @@ import { computed, ref } from 'vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import HrmFormModal from './HrmFormModal.vue';
 import { createBody, diffBody, show, useAction } from './hrmShared';
@@ -59,7 +62,11 @@ const props = defineProps({
   title: { type: String, default: '' },
   itemLabel: { type: String, default: 'mục' },
   rows: { type: Array, default: () => [] },
-  cols: { type: Array, required: true }, // [{ key, label, type?, format?, width? }]
+  cols: { type: Array, required: true }, // [{ key, label, type?, format?, width?, chip?, sub?, cls? }]
+  clickable: { type: Boolean, default: false },
+  removeMessage: { type: Function, default: null },
+  addLabel: { type: String, default: 'Thêm' },
+  editLabel: { type: String, default: 'Sửa' },
   fields: { type: Array, default: () => [] },
   createFields: { type: Array, default: null },
   canAdd: { type: Boolean, default: false },
@@ -72,7 +79,7 @@ const props = defineProps({
   scrollX: { type: Number, default: 560 },
   hasRowActions: { type: Boolean, default: false }
 });
-const emit = defineEmits(['changed']);
+const emit = defineEmits(['changed', 'row-click']);
 const { busy, run } = useAction();
 
 const formOpen = ref(false);

@@ -4,6 +4,7 @@
     :key="openId"
     :period-id="openId"
     @back="openId = null"
+    @open="(id) => (openId = id)"
     @changed="store.reloadPeriods()"
     @removed="onRemoved"
   />
@@ -12,6 +13,7 @@
     <FilterBar v-model="search" placeholder="Tìm theo tên kỳ lương, mẫu bảng lương, ghi chú...">
       <NSelect v-model:value="yearFilter" :options="yearOptions" aria-label="Lọc theo năm" class="filter-sel" />
       <NSelect v-model:value="statusFilter" :options="statusOptions" aria-label="Lọc theo trạng thái" class="filter-sel" />
+      <NSelect v-model:value="kindFilter" :options="kindOptions" aria-label="Lọc theo loại kỳ" class="filter-sel" />
       <BaseButton v-if="perms.manage" @click="openCreate">
         <AppIcon name="plus" :size="16" />
         <span>Lập kỳ lương</span>
@@ -140,6 +142,12 @@ const openId = ref(props.initialPeriodId);
 const search = ref('');
 const yearFilter = ref('all');
 const statusFilter = ref('all');
+const kindFilter = ref('all');
+const kindOptions = [
+  { label: 'Mọi loại kỳ', value: 'all' },
+  { label: 'Hằng tháng', value: 'monthly' },
+  { label: 'Tổng hợp', value: 'summary' }
+];
 
 const statusOptions = [
   { label: 'Mọi trạng thái', value: 'all' },
@@ -155,7 +163,7 @@ const columns = [
   { key: 'created_at', label: 'Người lập', width: '180px' }
 ];
 
-const hasFilter = computed(() => !!search.value.trim() || yearFilter.value !== 'all' || statusFilter.value !== 'all');
+const hasFilter = computed(() => !!search.value.trim() || yearFilter.value !== 'all' || statusFilter.value !== 'all' || kindFilter.value !== 'all');
 
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
@@ -163,6 +171,7 @@ const filtered = computed(() => {
     .filter((p) => {
       if (yearFilter.value !== 'all' && Number(p.year) !== yearFilter.value) return false;
       if (statusFilter.value !== 'all' && p.status !== statusFilter.value) return false;
+      if (kindFilter.value !== 'all' && (p.kind || 'monthly') !== kindFilter.value) return false;
       if (!q) return true;
       return `${p.name || ''} ${p.template_name || ''} ${p.note || ''} ${monthLabel(p)}`.toLowerCase().includes(q);
     })
@@ -173,6 +182,7 @@ function resetFilters() {
   search.value = '';
   yearFilter.value = 'all';
   statusFilter.value = 'all';
+  kindFilter.value = 'all';
 }
 
 function onRemoved() {

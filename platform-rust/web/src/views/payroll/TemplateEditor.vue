@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :open="true" :title="templateId ? 'Sửa mẫu bảng lương' : 'Tạo mẫu bảng lương'" width="1100px" @close="$emit('close')">
+  <BaseModal :open="true" :title="templateId ? 'Sửa mẫu bảng lương' : 'Tạo mẫu bảng lương'" width="1100px" @close="askClose">
     <StateBlock :loading="loading" :error="loadError" label="Không tải được mẫu" @retry="load">
       <div class="field-row">
         <div class="field-group">
@@ -33,7 +33,10 @@
                 <td><NSelect v-model:value="c.kind" size="small" :options="kindOptions" style="width: 90px" /></td>
                 <td><NSelect v-model:value="c.grp" size="small" :options="groupOptions" style="width: 120px" /></td>
                 <td><NInput v-model:value="c.formula" size="small" style="width: 220px" placeholder="Trống = nhập tay" /></td>
-                <td><NSelect v-model:value="c.source" size="small" :options="sourceOptions" filterable tag clearable style="width: 190px" /></td>
+                <td>
+                  <NSelect :value="sourceValue(c)" size="small" :options="sourceOptions" :disabled="c.kind === 'text'" filterable clearable style="width: 190px" @update:value="(v) => (c.source = v)" />
+                  <NInput v-if="isSum(c)" :value="c.source.slice(4)" size="small" placeholder="Mã cột ở kỳ nguồn" aria-label="Mã cột ở kỳ nguồn" style="width: 190px; margin-top: 4px" @update:value="(v) => (c.source = `sum:${v.trim().toUpperCase()}`)" />
+                </td>
                 <td><NSelect v-model:value="c.role" size="small" :options="roleOptions" clearable style="width: 150px" /></td>
                 <td style="text-align: center"><NCheckbox v-model:checked="c.show_on_slip" /></td>
                 <td class="te-ops">
@@ -64,6 +67,44 @@
         </div>
       </template>
 
+      <details v-if="templateId" class="te-help">
+        <summary>Hướng dẫn viết công thức</summary>
+        <p><b>Ba loại cột:</b> nhập tay, công thức (tự tính cho từng người), hệ thống (lấy từ hồ sơ nhân sự, chấm công, ứng lương, tham số hoặc cộng từ các kỳ nguồn — chọn ở cột "Nguồn").</p>
+        <p>Viết theo mã cột và mã hằng số, ví dụ <code>ROUND(HSL * LCS, 0)</code>, <code>(A + B) * 8%</code>.</p>
+        <p>Phép tính <code>+ - * /</code> (gõ được × ÷), ngoặc, phần trăm. So sánh <code>= &lt;&gt; &lt; &gt; &lt;= &gt;=</code> (đúng = 1, sai = 0).</p>
+        <p>Hàm: <code>IF(điều_kiện, đúng, sai)</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code>, <code>SUM</code>, <code>MIN</code>, <code>MAX</code>, <code>ABS</code>, <code>ROUND(x, n)</code> (n = -3 là làm tròn hàng nghìn), <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>THUE_TNCN(thu_nhập_tính_thuế)</code> (theo biểu lũy tiến ở tham số).</p>
+        <p>Tên tiếng Việt: <code>NEU</code>, <code>VA</code>, <code>HOAC</code>, <code>KHONG</code>, <code>TONG</code>, <code>LAMTRON</code>, <code>LAMTRONLEN</code>, <code>LAMTRONXUONG</code>.</p>
+        <p>Ô số để trống được tính là 0; chia cho 0 báo lỗi tại ô đó; không được tham chiếu vòng.</p>
+        <p><b>Vai trò cột</b> (mỗi vai trò một cột) dùng cho quyết toán thuế năm, thu nhập năm và tệp chuyển khoản. <b>Hằng số liên kết cấu hình</b> tự lấy theo tháng của kỳ lương.</p>
+      </details>
+
+      <div v-if="trial" class="te-trial">
+        <div class="te-head"><strong>Tính thử (số giả định, không lưu)</strong><BaseButton size="sm" variant="secondary" :loading="busy" @click="runTrial">Tính</BaseButton></div>
+        <div class="te-inputs">
+          <label v-for="c in inputCols" :key="c._k">
+            <span>{{ c.name || c.code }}</span>
+            <NInput v-model:value="sample[c.code]" size="small" inputmode="decimal" />
+          </label>
+        </div>
+        <p v-if="!inputCols.length" class="faint">Mẫu không có cột nhập số.</p>
+        <table v-if="trialResult" class="te-table">
+          <thead><tr><th>Cột công thức</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr v-for="c in formulaCols" :key="c._k">
+              <td>{{ c.name }} ({{ c.code }})</td>
+              <td v-if="trialResult.errors && trialResult.errors[c.code.toUpperCase()]" class="te-err">{{ trialResult.errors[c.code.toUpperCase()] }}</td>
+              <td v-else class="tabular">{{ fmtVal(trialResult.calc ? trialResult.calc[c.code.toUpperCase()] : null, c.kind) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="saveErrors.length" class="error-banner" role="alert" style="margin-top: 10px">
+        <div>
+          <strong>Chưa lưu được — {{ saveErrors.length }} lỗi:</strong>
+          <div v-for="(e, i) in saveErrors" :key="i">{{ e.message }}</div>
+        </div>
+      </div>
       <div v-if="checked" :class="checked.ok ? 'info-banner' : 'error-banner'" role="status" style="margin-top: 10px">
         <div>
           <div v-if="checked.ok">Định nghĩa hợp lệ. Thứ tự tính: {{ (checked.order || []).join(' → ') || '—' }}</div>
@@ -74,7 +115,9 @@
     </StateBlock>
 
     <template #footer>
-      <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
+      <span v-if="dirty" class="faint">Có thay đổi chưa lưu</span>
+      <BaseButton variant="ghost" @click="askClose">Đóng</BaseButton>
+      <BaseButton v-if="templateId" variant="secondary" @click="trial = !trial">{{ trial ? 'Ẩn tính thử' : 'Tính thử' }}</BaseButton>
       <BaseButton v-if="templateId" variant="danger" :loading="busy" @click="confirmDelete = true">Xóa mẫu</BaseButton>
       <BaseButton v-if="templateId" variant="secondary" :loading="busy" @click="validate">Kiểm tra công thức</BaseButton>
       <BaseButton :loading="busy" :disabled="!name.trim()" @click="save">{{ templateId ? 'Lưu mẫu' : 'Tạo mẫu' }}</BaseButton>
@@ -91,17 +134,26 @@
     @close="confirmDelete = false"
     @confirm="remove"
   />
+  <ConfirmModal
+    :open="confirmLeave"
+    title="Bỏ thay đổi chưa lưu"
+    message="Mẫu có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?"
+    ok-text="Bỏ thay đổi"
+    danger
+    @close="confirmLeave = false"
+    @confirm="$emit('close')"
+  />
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { NCheckbox, NInput, NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateBlock from './StateBlock.vue';
 import { usePayroll } from './payrollApi';
-import { GROUPS, KIND_LABEL, errInfo } from './payrollUtil';
+import { GROUPS, KIND_LABEL, errInfo, fmtVal } from './payrollUtil';
 
 const props = defineProps({
   templateId: { type: Number, default: null },
@@ -132,9 +184,11 @@ const sourceOptions = computed(() =>
     type: 'group',
     key: g.key,
     label: g.label,
-    children: g.items.filter((i) => !i.pattern).map((i) => ({ value: i.key, label: i.label, disabled: !i.available }))
+    children: g.items.map((i) => ({ value: i.key, label: i.available ? i.label : `${i.label} (chưa sẵn sàng)` }))
   }))
 );
+const isSum = (c) => typeof c.source === 'string' && c.source.startsWith('sum:');
+const sourceValue = (c) => (isSum(c) ? 'sum:' : c.source);
 const cfgOptions = computed(() => ((catalog.value.groups || []).find((g) => g.key === 'cfg')?.items || []).map((i) => ({ value: i.key, label: i.label })));
 const originOptions = computed(() => [
   { value: 'blank', label: 'Mẫu trống' },
@@ -156,6 +210,7 @@ async function load() {
       columns.value = (t.columns || []).map((c) => ({ ...c, formula: str(c.formula), source: c.source || null, role: c.role || null, show_on_slip: !!c.show_on_slip, _k: ++seq }));
       constants.value = (t.constants || []).map((c) => ({ ...c, value: str(c.value).replace('.', ','), source: c.source || null, note: str(c.note), _k: ++seq }));
       checked.value = t.errors?.length ? { ok: false, errors: t.errors } : null;
+      baseline.value = JSON.stringify(payload());
     }
   } catch (e) {
     loadError.value = errInfo(e);
@@ -186,10 +241,13 @@ function payload() {
 async function run(fn) {
   busy.value = true;
   saveError.value = '';
+  saveErrors.value = [];
   try {
     await fn();
   } catch (e) {
-    saveError.value = e?.message || 'Thao tác không thành công';
+    const list = e?.details?.errors;
+    if (Array.isArray(list) && list.length) saveErrors.value = list;
+    else saveError.value = e?.message || 'Thao tác không thành công';
   } finally {
     busy.value = false;
   }
@@ -209,6 +267,35 @@ const save = () => run(async () => {
   }
   emit('saved');
 });
+const baseline = ref('');
+const dirty = computed(() => (props.templateId ? !!baseline.value && JSON.stringify(payload()) !== baseline.value : !!(name.value.trim() || description.value.trim())));
+const saveErrors = ref([]);
+const confirmLeave = ref(false);
+function askClose() {
+  if (dirty.value) confirmLeave.value = true;
+  else emit('close');
+}
+function onBeforeUnload(e) {
+  if (!dirty.value) return;
+  e.preventDefault();
+  e.returnValue = '';
+}
+window.addEventListener('beforeunload', onBeforeUnload);
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload));
+
+// ── Tính thử ──
+const trial = ref(false);
+const sample = reactive({});
+const trialResult = ref(null);
+const inputCols = computed(() => columns.value.filter((c) => c.code && !String(c.formula || '').trim() && c.kind !== 'text'));
+const formulaCols = computed(() => columns.value.filter((c) => c.code && String(c.formula || '').trim()));
+const runTrial = () => run(async () => {
+  const values = Object.fromEntries(inputCols.value.map((c) => [c.code.toUpperCase(), String(sample[c.code] ?? '').trim()]));
+  const res = await pr.post('/templates/validate', { ...payload(), sample: values });
+  checked.value = res;
+  trialResult.value = res?.sample || null;
+});
+
 const remove = () => run(async () => {
   await pr.del(`/templates/${props.templateId}`);
   confirmDelete.value = false;
@@ -220,6 +307,10 @@ onMounted(load);
 </script>
 
 <style scoped>
+.te-help { margin-top: 12px; font-size: 13px; }
+.te-help summary { cursor: pointer; font-weight: 700; }
+.te-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; font-size: 12.5px; }
+.te-err { color: var(--danger); }
 .te-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 6px; }
 .te-table { border-collapse: collapse; font-size: 12.5px; }
 .te-table th { text-align: left; padding: 4px; color: var(--ink-soft); }

@@ -67,6 +67,10 @@
         <label for="pf-known">Ngày nhận, biết quyết định hoặc hành vi bị khiếu nại</label>
         <NInput v-model:value="f.decision_known_date" placeholder="" :input-props="{ id: 'pf-known', type: 'date' }" />
         <div class="faint">Dùng để đối chiếu thời hiệu khiếu nại.</div>
+        <div v-if="outOfTime" class="pf-note warn" role="alert" style="margin: 6px 0 0">
+          <AppIcon name="alert" :size="15" />
+          <span>{{ OUT_OF_TIME }}</span>
+        </div>
       </div>
       <div class="field-group">
         <NCheckbox v-model:checked="f.is_multi">Đơn có nhiều nội dung khác nhau (hướng dẫn tách theo Mẫu số 05 Thông tư 05/2021/TT-TTCP)</NCheckbox>
@@ -143,9 +147,13 @@
             <label for="pf-handler">Người xử lý</label>
             <NSelect v-model:value="f.handler_id" :options="userOptions" clearable filterable placeholder="Chưa giao" :input-props="{ id: 'pf-handler' }" />
           </div>
-          <div v-if="meta?.has_tasks && f.handler_id" class="field-group pf-inline">
-            <NCheckbox v-model:checked="f.create_task">Tạo công việc cho người xử lý (không ghi thông tin công dân vào công việc)</NCheckbox>
+          <div class="field-group">
+            <label for="pf-dept">Phòng xử lý</label>
+            <NSelect v-model:value="f.handler_dept_id" :options="deptOptions" clearable filterable placeholder="Chưa chọn" :input-props="{ id: 'pf-dept' }" />
           </div>
+        </div>
+        <div v-if="meta?.has_tasks && f.handler_id" class="field-group">
+          <NCheckbox v-model:checked="f.create_task">Tạo công việc cho người xử lý (không ghi thông tin công dân vào công việc)</NCheckbox>
         </div>
       </template>
 
@@ -176,7 +184,8 @@ const props = defineProps({
   meta: { type: Object, default: null },
   petition: { type: Object, default: null }, // chi tiết đơn khi sửa
   fromReception: { type: Object, default: null }, // chi tiết lượt tiếp khi vào sổ từ lượt tiếp
-  userOptions: { type: Array, default: () => [] }
+  userOptions: { type: Array, default: () => [] },
+  deptOptions: { type: Array, default: () => [] }
 });
 const emit = defineEmits(['close', 'saved']);
 
@@ -236,6 +245,7 @@ function reset() {
     authority_org: p?.authority_org || '',
     note: p?.note || '',
     handler_id: null,
+    handler_dept_id: null,
     create_task: !!m.create_task_default
   });
   if (p) {
@@ -300,6 +310,13 @@ function checkDups() {
 }
 watch([people, () => f.summary, () => f.category], checkDups, { deep: true });
 
+// Điều 9 Luật Khiếu nại: thời hiệu 90 ngày kể từ ngày nhận, biết quyết định hoặc hành vi bị khiếu nại.
+const OUT_OF_TIME = 'Lưu ý: ngày nhận đơn đã quá 90 ngày kể từ ngày biết quyết định, hành vi bị khiếu nại (Điều 9 Luật Khiếu nại) nhưng vẫn đánh dấu còn thời hiệu.';
+const outOfTime = computed(() => {
+  if (f.category !== 'khieu_nai' || !f.decision_known_date || !f.received_date || !(f.conditions || []).includes('in_time')) return false;
+  return (Date.parse(f.received_date) - Date.parse(f.decision_known_date)) / 86400000 > 90;
+});
+
 function validate() {
   if (!f.received_date) return 'Nhập ngày nhận đơn';
   if (f.received_date > today) return 'Ngày nhận đơn không được sau ngày hôm nay';
@@ -351,6 +368,8 @@ async function submit() {
     body.anonymous = !!f.anonymous;
     body.petitioners = peopleBody();
   }
+  if (!p && f.handler_dept_id) body.handler_dept_id = f.handler_dept_id;
+  if (outOfTime.value) toast.push(OUT_OF_TIME, 'default', 8000);
   saving.value = true;
   try {
     if (p) {

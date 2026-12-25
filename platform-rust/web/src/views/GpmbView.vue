@@ -1,6 +1,7 @@
 <template>
   <div>
     <PageHeader
+      class="no-print"
       title="Bồi thường – Giải phóng mặt bằng"
       subtitle="Hồ sơ hộ gia đình, cá nhân, tổ chức bị ảnh hưởng: kiểm đếm, phương án, chi trả, tái định cư, bàn giao mặt bằng"
       badge="gpmb"
@@ -10,15 +11,17 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton v-if="meta" variant="secondary" size="sm" :loading="exporting" @click="exportReport">
-          <AppIcon name="external" :size="15" />
-          <span>Xuất Excel báo cáo</span>
-        </BaseButton>
-        <BaseButton v-if="canManage" variant="secondary" size="sm" @click="openImport">
-          <AppIcon name="table" :size="15" />
-          <span>Nhập Excel</span>
-        </BaseButton>
-        <BaseButton v-if="canManage" @click="openCreate">
+        <template v-if="meta && tab === 'report'">
+          <BaseButton variant="secondary" size="sm" :loading="exporting" @click="exportReport">
+            <AppIcon name="external" :size="15" />
+            <span>Xuất Excel</span>
+          </BaseButton>
+          <BaseButton size="sm" :disabled="reportLoading || !report || !report.rows.length" @click="printReport">
+            <AppIcon name="printer" :size="15" />
+            <span>In báo cáo</span>
+          </BaseButton>
+        </template>
+        <BaseButton v-if="canManage && tab === 'cases'" @click="openCreate">
           <AppIcon name="plus" :size="16" />
           <span>Thêm hồ sơ</span>
         </BaseButton>
@@ -45,28 +48,27 @@
     </div>
 
     <template v-else-if="meta">
-      <div class="stat-grid">
-        <StatTile label="Tổng hồ sơ" :value="tile('total')" icon="folder" tone="accent" :hint="scopeHint" />
-        <StatTile label="Đã kiểm đếm" :value="tile('counted')" icon="list" tone="info" :hint="`Đã niêm yết dự thảo: ${tile('listed')}`" />
-        <StatTile label="Đã phê duyệt phương án" :value="tile('approved')" icon="check" tone="ok" :hint="`Đã chi trả: ${tile('paid')} hồ sơ`" />
-        <StatTile label="Đã bàn giao mặt bằng" :value="tile('handed')" icon="landmark" tone="ok" :hint="areaHint" />
-      </div>
-
-      <div v-if="totals.blocked || totals.overdue_payment" class="alert-row">
-        <BaseButton v-if="totals.blocked" variant="secondary" size="sm" @click="quickFilter({ status: 'blocked' })">
-          <AppIcon name="alert" :size="14" />
-          <span>{{ totals.blocked }} hồ sơ vướng mắc</span>
-        </BaseButton>
-        <BaseButton v-if="totals.overdue_payment" variant="secondary" size="sm" @click="quickFilter({ overdue: true })">
-          <AppIcon name="clock" :size="14" />
-          <span>{{ totals.overdue_payment }} hồ sơ quá hạn chi trả</span>
-        </BaseButton>
-      </div>
-
-      <SubNav v-model="tab" :tabs="navTabs" aria-label="Phân mục bồi thường, GPMB" />
+      <SubNav class="no-print" :model-value="tab" :tabs="navTabs" aria-label="Phân mục bồi thường, GPMB" @update:model-value="goTab" />
 
       <!-- ═══ HỒ SƠ ═══ -->
       <template v-if="tab === 'cases'">
+        <div class="stat-grid">
+          <button v-for="t in statTiles" :key="t.key" type="button" class="stat-btn" :aria-pressed="t.milestone !== 'all' && filters.milestone === t.milestone" :title="t.action" @click="quickFilter({ milestone: t.milestone })">
+            <StatTile :label="t.label" :value="tile(t.key)" :icon="t.icon" :tone="t.tone" :hint="t.hint" />
+          </button>
+        </div>
+
+        <div v-if="totals.blocked || totals.overdue_payment" class="alert-row">
+          <BaseButton v-if="totals.blocked" variant="secondary" size="sm" @click="quickFilter({ status: 'blocked' })">
+            <AppIcon name="alert" :size="14" />
+            <span>{{ totals.blocked }} hồ sơ vướng mắc</span>
+          </BaseButton>
+          <BaseButton v-if="totals.overdue_payment" variant="secondary" size="sm" @click="quickFilter({ overdue: true })">
+            <AppIcon name="clock" :size="14" />
+            <span>{{ totals.overdue_payment }} hồ sơ quá hạn chi trả</span>
+          </BaseButton>
+        </div>
+
         <FilterBar v-model="filters.q" :placeholder="searchPlaceholder">
           <NSelect v-model:value="filters.project_id" :options="projectFilterOptions" filterable aria-label="Lọc theo dự án" class="filter-sel wide" />
           <NSelect v-if="teamFilterOptions.length > 1" v-model:value="filters.team" :options="teamFilterOptions" aria-label="Lọc theo Tổ phụ trách" class="filter-sel" />
@@ -114,7 +116,8 @@
             </template>
             <template #cell-map_sheet="{ row }">
               <div class="tabular nowrap">Tờ {{ row.map_sheet || '?' }} / thửa {{ row.parcel_no || '?' }}</div>
-              <div v-if="row.address" class="faint cell-sub">{{ row.address }}</div>
+              <div v-if="row.pii_hidden" class="faint cell-sub">Địa chỉ ẩn theo quyền</div>
+              <div v-else-if="row.address" class="faint cell-sub">{{ row.address }}</div>
             </template>
             <template #cell-recover_area="{ row }">
               <div class="tabular">{{ fmtArea(row.recover_area) || '—' }}</div>
@@ -155,57 +158,29 @@
 
       <!-- ═══ BÁO CÁO TIẾN ĐỘ ═══ -->
       <template v-else-if="tab === 'report'">
-        <div class="rep-bar">
+        <div class="rep-bar no-print">
           <NSelect v-model:value="filters.project_id" :options="projectFilterOptions" filterable aria-label="Chọn dự án báo cáo" class="filter-sel wide" />
           <span v-if="report && report.generated_at" class="faint tabular">Số liệu lúc {{ fmtDateTime(report.generated_at) }}</span>
         </div>
-
-        <div v-if="reportError" class="error-banner" role="alert">
-          <span><strong>{{ reportForbidden ? 'Không đủ quyền xem báo cáo:' : 'Không tải được báo cáo tiến độ:' }}</strong> {{ reportError }}</span>
-          <BaseButton variant="secondary" size="sm" @click="loadReport">Thử lại</BaseButton>
-        </div>
-        <SkeletonBlock v-else-if="reportLoading && !report" :count="3" :height="96" />
-        <EmptyState
-          v-else-if="!report || !report.rows.length"
-          icon="chart"
-          title="Chưa có số liệu báo cáo"
-          description="Báo cáo tiến độ được tổng hợp từ hồ sơ bồi thường của từng dự án."
+        <GpmbReportTab
+          ref="reportRef"
+          :report="report"
+          :loading="reportLoading"
+          :error="reportError"
+          :forbidden="reportForbidden"
+          :single-project="filters.project_id !== 'all'"
+          :today="meta.today"
+          @retry="loadReport"
         />
-        <template v-else>
-          <p v-if="!report.money" class="faint rep-note">Giá trị phương án và số tiền đã chi trả chỉ hiển thị với người có quyền tài chính bồi thường.</p>
-          <BaseCard v-if="report.rows.length > 1" class="rep-card">
-            <h3 class="rep-h">Toàn bộ ({{ report.rows.length }} dự án)</h3>
-            <div class="rep-grid">
-              <div v-for="c in totalMetricCols" :key="c.key" class="rep-fig">
-                <span class="rep-k">{{ c.label }}</span>
-                <span class="rep-v tabular">{{ metricText(c, report.total) }}</span>
-              </div>
-            </div>
-          </BaseCard>
-          <BaseCard v-for="r in report.rows" :key="`p${r.project_id}`" class="rep-card">
-            <h3 class="rep-h">{{ r.project }}</h3>
-            <div class="rep-grid">
-              <div v-for="c in metricCols" :key="c.key" :class="['rep-fig', { wide: c.type !== 'number' }]">
-                <span class="rep-k">{{ c.label }}</span>
-                <span :class="['rep-v', { tabular: c.type === 'number', text: c.type !== 'number' }]">{{ metricText(c, r) }}</span>
-              </div>
-            </div>
-          </BaseCard>
-
-          <template v-if="filters.project_id !== 'all' && report.teams.length">
-            <div class="sec-kicker rep-sec">Theo Tổ phụ trách</div>
-            <BaseCard v-for="(r, i) in report.teams" :key="`t${r.team_id ?? i}`" class="rep-card">
-              <h3 class="rep-h">{{ r.team }}</h3>
-              <div class="rep-grid">
-                <div v-for="c in metricCols" :key="c.key" :class="['rep-fig', { wide: c.type !== 'number' }]">
-                  <span class="rep-k">{{ c.label }}</span>
-                  <span :class="['rep-v', { tabular: c.type === 'number', text: c.type !== 'number' }]">{{ metricText(c, r) }}</span>
-                </div>
-              </div>
-            </BaseCard>
-          </template>
-        </template>
       </template>
+
+      <!-- ═══ NHẬP TỪ EXCEL ═══ -->
+      <GpmbImportTab
+        v-else-if="tab === 'import'"
+        :meta="meta"
+        :preset-project-id="filters.project_id === 'all' ? null : filters.project_id"
+        @imported="onImported"
+      />
 
       <!-- ═══ DANH MỤC, THAM SỐ ═══ -->
       <GpmbSettingsTab v-else ref="settingsRef" @saved="onSettingsSaved" />
@@ -216,7 +191,7 @@
       :open="drawerOpen"
       :case-id="selectedId"
       :meta="meta"
-      @close="drawerOpen = false"
+      @close="closeDetail"
       @changed="refreshData"
       @edit="openEdit"
       @deleted="onDeleted"
@@ -232,13 +207,6 @@
       @saved="onSaved"
     />
 
-    <GpmbImportModal
-      :open="importOpen"
-      :meta="meta"
-      :preset-project-id="filters.project_id === 'all' ? null : filters.project_id"
-      @close="importOpen = false"
-      @imported="refreshData"
-    />
   </div>
 </template>
 
@@ -247,14 +215,13 @@
 // ⛔ Phân hệ chứa thông tin cá nhân người dân và số tiền bồi thường: trang chỉ hiển thị đúng những gì máy chủ trả
 // (đã lược theo quyền), không ghi log dữ liệu, không tự suy ra trường bị ẩn.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NCheckbox, NPagination, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { gpmbApi } from '@/api/gpmb';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import BaseCard from '@/components/ui/BaseCard.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
@@ -265,14 +232,22 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import GpmbCaseDrawer from './gpmb/GpmbCaseDrawer.vue';
 import GpmbCaseForm from './gpmb/GpmbCaseForm.vue';
-import GpmbImportModal from './gpmb/GpmbImportModal.vue';
+import GpmbImportTab from './gpmb/GpmbImportTab.vue';
+import GpmbReportTab from './gpmb/GpmbReportTab.vue';
 import GpmbSettingsTab from './gpmb/GpmbSettingsTab.vue';
-import { STATUS_TONE, errText, fmtArea, fmtDateTime, fmtMoney, fmtNum, mapOptions, stepLabel } from './gpmb/gpmbShared';
+import { STATUS_TONE, errText, fmtArea, fmtDateTime, fmtNum, mapOptions, stepLabel } from './gpmb/gpmbShared';
 
 const PAGE_SIZE = 25; // phân trang do máy chủ thực hiện (size 10–500)
 
 const toast = useToastStore();
 const route = useRoute();
+const router = useRouter();
+
+// ── Đường dẫn: tab, bộ lọc, trang, hồ sơ đang mở ──────────────────────────────────────────────
+// Từ khóa tìm KHÔNG lên URL (có thể là tên người dân, địa chỉ); chỉ mã danh mục, id và số trang.
+const TAB_PATHS = { cases: '/gpmb', report: '/gpmb/report', import: '/gpmb/import', settings: '/gpmb/settings' };
+const inModule = () => /^\/gpmb(\/|$)/.test(route.path);
+const tab = computed(() => Object.keys(TAB_PATHS).find((k) => k !== 'cases' && route.path === TAB_PATHS[k]) || 'cases');
 
 // ── Thông tin phân hệ (quyền, danh mục, dự án) ────────────────────────────────────────────────
 const meta = ref(null);
@@ -295,7 +270,6 @@ const deniedText = computed(() => {
 });
 
 // ── Bộ lọc + danh sách ────────────────────────────────────────────────────────────────────────
-const tab = ref('cases');
 const filters = reactive({ q: '', project_id: 'all', team: 'all', status: 'all', milestone: 'all', step: 'all', officerMe: false, overdue: false });
 const page = ref(1);
 const list = ref({ items: [], total: 0 });
@@ -398,7 +372,10 @@ async function loadCases() {
     list.value = { items: (res && res.items) || [], total: (res && res.total) || 0 };
     // Trang hiện tại vượt quá tổng (vừa xóa/lọc) → lùi về trang cuối còn dữ liệu.
     const last = Math.max(1, Math.ceil(list.value.total / PAGE_SIZE));
-    if (page.value > last) page.value = last;
+    if (page.value > last) {
+      replaceUrl = true;
+      page.value = last;
+    }
   } catch (e) {
     if (seq !== listSeq) return;
     list.value = { items: [], total: 0 };
@@ -412,9 +389,74 @@ async function loadCases() {
 function resetFilters() {
   Object.assign(filters, { q: '', project_id: 'all', team: defaultTeam.value, status: 'all', milestone: 'all', step: 'all', officerMe: false, overdue: false });
 }
+// Số ở ô thống kê đếm mọi Tổ (theo dự án đang lọc) nên bấm vào cũng bỏ lọc Tổ để danh sách khớp số.
 function quickFilter(f) {
-  tab.value = 'cases';
-  Object.assign(filters, { q: '', status: 'all', milestone: 'all', step: 'all', officerMe: false, overdue: false, ...f });
+  Object.assign(filters, { q: '', team: 'all', status: 'all', milestone: 'all', step: 'all', officerMe: false, overdue: false, ...f });
+}
+
+function stateQuery() {
+  const out = {};
+  if (filters.project_id !== 'all') out.project_id = String(filters.project_id);
+  if (filters.team !== defaultTeam.value) out.team = filters.team;
+  for (const k of ['status', 'milestone', 'step']) if (filters[k] !== 'all') out[k] = filters[k];
+  if (filters.officerMe) out.officer = 'me';
+  if (filters.overdue) out.overdue = '1';
+  if (page.value > 1) out.page = String(page.value);
+  return out;
+}
+function sameQuery(a, b) {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+}
+// Chỉ nhận giá trị hợp lệ từ URL; giá trị lạ quay về mặc định.
+function applyQuery(query) {
+  const m = meta.value;
+  const str = (k) => (typeof query[k] === 'string' ? query[k] : '');
+  const pid = Number(str('project_id'));
+  const team = str('team');
+  const status = str('status');
+  const milestone = str('milestone');
+  const step = str('step');
+  const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj || {}, k);
+  Object.assign(filters, {
+    project_id: Number.isInteger(pid) && pid > 0 ? pid : 'all',
+    team: /^(all|mine|none|\d+)$/.test(team) ? team : defaultTeam.value,
+    status: has(m.statuses, status) ? status : 'all',
+    milestone: has(m.milestones, milestone.replace(/^!/, '')) ? milestone : 'all',
+    step: step === '_none' || ((m.catalogs && m.catalogs.steps) || []).some((x) => x.code === step) ? step : 'all',
+    officerMe: str('officer') === 'me',
+    overdue: str('overdue') === '1'
+  });
+  const p = Number(str('page'));
+  page.value = Number.isInteger(p) && p > 1 ? p : 1;
+}
+let replaceUrl = false;
+function writeUrl() {
+  const replace = replaceUrl;
+  replaceUrl = false;
+  if (!meta.value || !inModule()) return;
+  const query = stateQuery();
+  if (sameQuery(query, route.query)) return;
+  router[replace ? 'replace' : 'push']({ path: route.path, query });
+}
+// Đổi trạng thái mà không để các watcher tự tải lại hay ghi URL.
+async function quietly(fn) {
+  muteWatch = true;
+  fn();
+  await nextTick();
+  muteWatch = false;
+}
+async function syncFromRoute() {
+  if (!meta.value || !inModule() || sameQuery(stateQuery(), route.query)) return;
+  const project = filters.project_id;
+  await quietly(() => applyQuery(route.query));
+  loadCases();
+  if (project !== filters.project_id) loadReport();
+  replaceUrl = true;
+  writeUrl();
+}
+function goTab(key) {
+  router.push({ path: TAB_PATHS[key] || '/gpmb', query: stateQuery() });
 }
 
 // ── Báo cáo tiến độ (cũng là nguồn của các ô thống kê) ────────────────────────────────────────
@@ -431,22 +473,17 @@ const scopeHint = computed(() => {
   return p ? `Dự án ${p.code}` : 'Theo dự án đang chọn';
 });
 const areaHint = computed(() => (report.value ? `${fmtNum(totals.value.area_pct || 0, 1)}% diện tích thu hồi` : 'Theo diện tích thu hồi'));
-const metricCols = computed(() => ((report.value && report.value.columns) || []).filter((c) => c.key !== 'project' && c.key !== 'team'));
-const totalMetricCols = computed(() => metricCols.value.filter((c) => c.type === 'number' && totals.value[c.key] !== undefined));
+const statTiles = computed(() => [
+  { key: 'total', milestone: 'all', label: 'Tổng hồ sơ', icon: 'folder', tone: 'accent', hint: scopeHint.value, action: 'Xem tất cả hồ sơ' },
+  { key: 'counted', milestone: 'kiem_dem', label: 'Đã kiểm đếm', icon: 'list', tone: 'info', hint: `Đã niêm yết dự thảo: ${tile('listed')}`, action: 'Lọc hồ sơ đã kiểm đếm' },
+  { key: 'approved', milestone: 'phe_duyet', label: 'Đã phê duyệt phương án', icon: 'check', tone: 'ok', hint: `Đã chi trả: ${tile('paid')} hồ sơ`, action: 'Lọc hồ sơ đã phê duyệt phương án' },
+  { key: 'handed', milestone: 'ban_giao', label: 'Đã bàn giao mặt bằng', icon: 'landmark', tone: 'ok', hint: areaHint.value, action: 'Lọc hồ sơ đã bàn giao' }
+]);
 
 function tile(key) {
   if (!report.value) return '—';
   return fmtNum(totals.value[key] || 0);
 }
-function metricText(col, row) {
-  const v = row ? row[col.key] : undefined;
-  if (col.type !== 'number') return v || '—';
-  if (col.key === 'plan_total' || col.key === 'paid_amount') return fmtMoney(v);
-  if (col.key === 'area_pct') return `${fmtNum(v || 0, 1)}%`;
-  if (col.key === 'area_total' || col.key === 'area_handed') return `${fmtNum(v || 0, 1)} m²`;
-  return fmtNum(v || 0);
-}
-
 async function loadReport() {
   const seq = ++reportSeq;
   reportError.value = '';
@@ -468,6 +505,11 @@ async function loadReport() {
 
 function reportQuery() {
   return filters.project_id !== 'all' ? { project_id: filters.project_id } : {};
+}
+
+const reportRef = ref(null);
+function printReport() {
+  reportRef.value?.openPrint();
 }
 
 const exporting = ref(false);
@@ -493,6 +535,7 @@ async function onSettingsSaved() {
 const navTabs = computed(() => [
   { key: 'cases', label: 'Hồ sơ', count: report.value ? totals.value.total || 0 : null },
   { key: 'report', label: 'Báo cáo tiến độ' },
+  ...(canManage.value ? [{ key: 'import', label: 'Nhập từ Excel' }] : []),
   { key: 'settings', label: 'Danh mục, tham số' }
 ]);
 
@@ -525,11 +568,13 @@ async function reloadAll() {
     if (!ok) return;
     if (firstLoad) {
       firstLoad = false;
-      // Cán bộ thuộc Tổ bị giới hạn phạm vi: mặc định xem "Tổ của tôi" (không kích hoạt tải lại hai lần).
-      muteWatch = true;
-      filters.team = defaultTeam.value;
-      await nextTick();
-      muteWatch = false;
+      // Bộ lọc lấy từ URL; không có thì cán bộ bị giới hạn phạm vi mặc định xem "Tổ của tôi".
+      await quietly(() => applyQuery(route.query));
+      // Bỏ tham số lạ khỏi URL (giữ ?case= để chuyển hướng liên kết kiểu cũ).
+      if (!route.query.case) {
+        replaceUrl = true;
+        writeUrl();
+      }
     }
     const jobs = [loadCases(), loadReport()];
     if (settingsRef.value) jobs.push(settingsRef.value.reload());
@@ -550,8 +595,11 @@ watch(
   () => [filters.project_id, filters.team, filters.status, filters.milestone, filters.step, filters.officerMe, filters.overdue],
   (now, old) => {
     if (muteWatch || !meta.value) return;
-    if (page.value !== 1) page.value = 1; // watcher của `page` sẽ tải lại
-    else loadCases();
+    if (page.value !== 1) page.value = 1; // watcher của `page` sẽ tải lại và ghi URL
+    else {
+      loadCases();
+      writeUrl();
+    }
     if (now[0] !== old[0]) loadReport();
   }
 );
@@ -567,22 +615,38 @@ watch(
   }
 );
 watch(page, () => {
-  if (meta.value) loadCases();
+  if (muteWatch || !meta.value) return;
+  loadCases();
+  writeUrl();
 });
+watch(() => route.query, syncFromRoute);
 
 // ── Ngăn chi tiết + biểu mẫu ──────────────────────────────────────────────────────────────────
 const drawerRef = ref(null);
-const drawerOpen = ref(false);
-const selectedId = ref(null);
+// Hồ sơ đang mở nằm trên đường dẫn /gpmb/cases/<id> (khớp liên kết trong thông báo "được giao phụ trách hồ sơ").
+const selectedId = computed(() => {
+  const id = Number(route.params.id);
+  return inModule() && Number.isInteger(id) && id > 0 ? id : null;
+});
+const drawerOpen = computed(() => !!(meta.value && selectedId.value));
 const formOpen = ref(false);
 const formRecord = ref(null);
 const users = ref([]);
 let usersLoaded = false;
 
 function openDetail(row) {
-  selectedId.value = row.id;
-  drawerOpen.value = true;
+  router.push({ path: `/gpmb/cases/${row.id}`, query: stateQuery() });
 }
+function closeDetail() {
+  if (!selectedId.value) return;
+  const back = window.history.state && window.history.state.back;
+  if (typeof back === 'string' && /^\/gpmb(\?|$)/.test(back)) router.back();
+  else router.replace({ path: '/gpmb', query: stateQuery() });
+}
+watch(selectedId, () => {
+  formOpen.value = false;
+  formRecord.value = null;
+});
 
 // Danh bạ cán bộ để chọn "Cán bộ phụ trách" (không phải dữ liệu người dân). Lỗi thì bỏ qua, ô chọn bị khóa.
 async function ensureUsers() {
@@ -597,15 +661,6 @@ async function ensureUsers() {
     usersLoaded = false;
     users.value = [];
   }
-}
-
-const importOpen = ref(false);
-function openImport() {
-  if (!hasProjects.value) {
-    toast.push('Chưa có dự án nào trong phân hệ Dự án đầu tư — chưa thể nhập hồ sơ.', 'danger', 4000);
-    return;
-  }
-  importOpen.value = true;
 }
 
 function openCreate() {
@@ -625,29 +680,29 @@ function openEdit(detail) {
 function onSaved(res) {
   formOpen.value = false;
   refreshData();
-  if (res && res.created && res.id) {
-    selectedId.value = res.id;
-    drawerOpen.value = true;
-  } else if (drawerRef.value) {
-    drawerRef.value.reload();
-  }
+  if (res && res.created && res.id) openDetail(res);
+  else if (drawerRef.value) drawerRef.value.reload();
 }
 function onDeleted() {
-  drawerOpen.value = false;
-  selectedId.value = null;
+  router.replace({ path: '/gpmb', query: stateQuery() });
+  refreshData();
+}
+// Nhập xong: về danh sách của đúng dự án vừa nhập (mọi Tổ, vì hồ sơ mới có thể chưa phân Tổ).
+async function onImported(projectId) {
+  await quietly(() => {
+    resetFilters();
+    Object.assign(filters, { project_id: projectId, team: 'all' });
+    page.value = 1;
+  });
+  router.push({ path: '/gpmb', query: stateQuery() });
   refreshData();
 }
 
-// Mở thẳng một hồ sơ qua ?case=<id> hoặc /gpmb/cases/<id> (liên kết trong thông báo "được giao phụ trách hồ sơ").
-function openFromRoute() {
-  const id = Number(route.params.id || route.query.case);
-  if (meta.value && Number.isInteger(id) && id > 0) openDetail({ id });
-}
-watch(() => [route.params.id, route.query.case], openFromRoute);
-
 onMounted(async () => {
   await reloadAll();
-  openFromRoute();
+  // Liên kết kiểu cũ ?case=<id>.
+  const legacy = Number(route.query.case);
+  if (meta.value && Number.isInteger(legacy) && legacy > 0) router.replace({ path: `/gpmb/cases/${legacy}`, query: stateQuery() });
 });
 onBeforeUnmount(() => clearTimeout(searchTimer));
 </script>
@@ -740,65 +795,22 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
-.rep-note {
-  margin: 0 0 12px;
-}
-.rep-card {
-  margin-bottom: 14px;
-}
-.rep-h {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0 0 12px;
-  color: var(--ink);
-}
-.rep-grid {
+.stat-btn {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--r-lg);
 }
-.rep-fig {
-  padding: 10px 12px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.rep-fig.wide {
-  grid-column: span 2;
-}
-.rep-k {
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-.rep-v {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.rep-v.text {
-  font-size: 13px;
-  font-weight: 500;
-}
-.rep-sec {
-  margin: 20px 0 10px;
-}
-.sec-kicker {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-faint);
+.stat-btn[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 @media (max-width: 1023px) {
   .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .rep-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -809,12 +821,6 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
   .filter-sel,
   .filter-sel.wide {
     width: 100%;
-  }
-  .rep-grid {
-    grid-template-columns: 1fr;
-  }
-  .rep-fig.wide {
-    grid-column: auto;
   }
 }
 </style>

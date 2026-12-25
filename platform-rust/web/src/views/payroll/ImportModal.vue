@@ -1,6 +1,10 @@
 <template>
   <BaseModal :open="true" title="Nhập số liệu dán từ Excel / CSV" width="760px" @close="$emit('close')">
     <p class="faint" style="margin: 0 0 8px">Dòng đầu là tiêu đề, bắt buộc có cột "Tên đăng nhập". Tiêu đề cột dữ liệu trùng mã hoặc tên cột của bảng lương.</p>
+    <div class="field-group" style="margin-bottom: 8px">
+      <label for="im-file">Chọn tệp CSV (tối đa 3 MB), hoặc dán dữ liệu vào ô bên dưới</label>
+      <input id="im-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" @change="pickFile" />
+    </div>
     <NInput v-model:value="text" type="textarea" :autosize="{ minRows: 6, maxRows: 12 }" aria-label="Dữ liệu dán" @update:value="result = null" />
     <div v-if="error" class="error-banner" role="alert" style="margin-top: 10px"><span>{{ error }}</span></div>
     <template v-if="result">
@@ -64,6 +68,24 @@ async function call(path, after) {
   } finally {
     busy.value = false;
   }
+}
+async function pickFile(e) {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  error.value = '';
+  if (file.size > 3 * 1024 * 1024) {
+    error.value = 'Tệp vượt quá 3 MB.';
+    return;
+  }
+  const content = await file.text();
+  if (content.includes('\uFFFD')) {
+    error.value = 'Tệp không phải UTF-8. Hãy lưu lại dạng "CSV UTF-8" rồi chọn lại.';
+    return;
+  }
+  text.value = content;
+  result.value = null;
+  await preview();
 }
 const preview = () => call('import/preview', (r) => { result.value = r; });
 const run = () => call('import', (r) => {

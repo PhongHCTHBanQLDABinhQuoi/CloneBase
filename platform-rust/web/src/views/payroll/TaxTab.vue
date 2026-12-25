@@ -2,6 +2,7 @@
   <div>
     <FilterBar v-model="search" placeholder="Tìm theo họ tên, phòng...">
       <NSelect v-model:value="year" :options="yearOptions" aria-label="Chọn năm quyết toán" class="filter-sel" />
+      <NSelect v-model:value="quick" :options="QUICK" aria-label="Lọc nhanh" class="filter-sel wide" />
       <BaseButton v-if="perms.manage" variant="secondary" @click="exportXlsx">
         <AppIcon name="file" :size="15" />
         <span>Xuất bảng kê (.xlsx)</span>
@@ -15,6 +16,9 @@
           <span>
             Bảng hỗ trợ quyết toán thuế TNCN năm {{ data.year }}, cộng từ {{ (data.periods || []).length }} kỳ lương đã duyệt hoặc đã gửi phiếu theo vai trò cột.
             Cần đối chiếu chứng từ trước khi kê khai.
+            <span v-if="data.gt" class="expl">Giảm trừ bản thân {{ fmtMoney(data.gt.self) }} đồng/tháng<template v-if="basisText(data.gt.self_basis)"> ({{ basisText(data.gt.self_basis) }})</template>; mỗi người phụ thuộc {{ fmtMoney(data.gt.npt) }} đồng/tháng<template v-if="basisText(data.gt.npt_basis) && basisText(data.gt.npt_basis) !== basisText(data.gt.self_basis)"> ({{ basisText(data.gt.npt_basis) }})</template>.</span>
+            <span class="expl">Số người phụ thuộc lấy từ {{ data.dependents_source === 'hrm' ? 'hồ sơ nhân sự' : 'cột người phụ thuộc của các kỳ lương hằng tháng' }}.</span>
+            <span class="expl"><template v-if="data.tax">Biểu thuế áp dụng từ {{ fmtDate(data.tax.from) }}<template v-if="data.tax.basis">: {{ data.tax.basis }}</template>.</template><template v-else>Chưa cấu hình biểu thuế cho năm này — cột thuế phải nộp không dùng được.</template></span>
           </span>
         </div>
         <div v-if="(data.warnings || []).length" class="warn-banner" role="status">
@@ -34,7 +38,7 @@
         <EmptyState
           v-if="!filtered.length"
           icon="scroll"
-          :title="search ? 'Không có người phù hợp từ khóa' : `Chưa có số liệu quyết toán năm ${data.year}`"
+          :title="search || quick !== 'all' ? 'Không có người phù hợp điều kiện lọc' : `Chưa có số liệu quyết toán năm ${data.year}`"
           description="Số liệu lấy từ các kỳ lương của năm đã được duyệt hoặc đã gửi phiếu."
         />
         <div v-else class="tx-wrap" tabindex="0" role="region" aria-label="Bảng tổng hợp quyết toán thuế theo người">
@@ -135,7 +139,7 @@ import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateBlock from './StateBlock.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
-import { errInfo, fmtMoney, openDownload, yearOptionsFrom } from './payrollUtil';
+import { errInfo, fmtDate, fmtMoney, openDownload, yearOptionsFrom } from './payrollUtil';
 
 const props = defineProps({ initialYear: { type: Number, default: null } });
 const pr = usePayroll();
@@ -151,9 +155,27 @@ const error = ref(null);
 
 const yearOptions = computed(() => yearOptionsFrom([curYear, curYear - 1, year.value, ...(store.periods || []).map((p) => p.year)], false));
 
+// Máy chủ trả căn cứ dạng { basis, from, note }.
+const basisText = (b) => (typeof b === 'string' ? b : b?.basis || '');
+
+const quick = ref('all');
+const QUICK = [
+  { label: 'Tất cả', value: 'all' },
+  { label: 'Đã ủy quyền quyết toán', value: 'auth' },
+  { label: 'Chưa ủy quyền', value: 'noauth' },
+  { label: 'Phải nộp thêm', value: 'payable' },
+  { label: 'Nộp thừa', value: 'refund' }
+];
+const QUICK_FN = {
+  auth: (r) => !!r.authorized,
+  noauth: (r) => !r.authorized,
+  payable: (r) => Number(r.payable) > 0,
+  refund: (r) => Number(r.refund) > 0
+};
+
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
-  const rows = data.value?.rows || [];
+  const rows = (data.value?.rows || []).filter(QUICK_FN[quick.value] || (() => true));
   return q ? rows.filter((r) => `${r.full_name || ''} ${r.username || ''} ${r.department_name || ''}`.toLowerCase().includes(q)) : rows;
 });
 
@@ -217,6 +239,8 @@ onMounted(load);
 
 <style scoped>
 .filter-sel { width: 150px; }
+.filter-sel.wide { width: 220px; }
+.expl { display: block; margin-top: 3px; }
 .warn-banner {
   padding: 13px 16px;
   border-radius: var(--r);

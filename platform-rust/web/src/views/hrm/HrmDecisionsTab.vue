@@ -1,23 +1,32 @@
 <template>
   <div>
+    <SubNav :model-value="filters.status || 'all'" :tabs="statusTabs" aria-label="Trạng thái quyết định" @update:model-value="pickStatus" />
     <FilterBar v-model="q" placeholder="Tìm tên, số quyết định..." @update:model-value="debounced">
-      <NSelect v-model:value="filters.status" :options="toOptions(data?.status)" clearable placeholder="Trạng thái" style="width: 150px" @update:value="load" />
       <NSelect v-model:value="filters.kind" :options="kindOpts" clearable filterable placeholder="Loại quyết định" style="width: 220px" @update:value="load" />
       <NDatePicker v-model:formatted-value="filters.from" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Hiệu lực từ" style="width: 140px" @update:formatted-value="load" />
       <NDatePicker v-model:formatted-value="filters.to" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="đến" style="width: 140px" @update:formatted-value="load" />
-      <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="exportFile('csv')"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" title="Excel cần máy chủ Node đang chạy" @click="exportFile('xlsx')"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
       <template v-if="data?.can_manage">
         <BaseButton variant="secondary" size="sm" :loading="busy" @click="runDue">Áp dụng quyết định đến hạn</BaseButton>
         <BaseButton size="sm" @click="openForm(null)"><AppIcon name="plus" :size="14" /><span>Lập quyết định</span></BaseButton>
       </template>
     </FilterBar>
-    <p v-if="data?.counts" class="faint">Chờ hiệu lực {{ data.counts.pending }} · Đã áp dụng {{ data.counts.applied }} · Đã hủy {{ data.counts.cancelled }}</p>
 
     <StateView :state="viewState" icon="file" title="Chưa có quyết định" :message="error" @retry="load">
-      <DataTable :columns="cols" :rows="data?.rows || []" :scroll-x="900" @row-click="(r) => openDetail(r.id)">
-        <template #cell-effective_date="{ row }">{{ fmtDate(row.effective_date) }}</template>
+      <DataTable :columns="cols" :rows="data?.rows || []" :scroll-x="1150" @row-click="(r) => openDetail(r.id)">
+        <template #cell-effective_date="{ row }">
+          <div>{{ fmtDate(row.effective_date) }}</div>
+          <div v-if="row.end_date" class="faint">đến {{ fmtDate(row.end_date) }}</div>
+        </template>
+        <template #cell-decision_no="{ row }">
+          <div>{{ row.decision_no || '—' }}</div>
+          <div class="faint">{{ [row.signed_date && fmtDate(row.signed_date), row.signer].filter(Boolean).join(' · ') }}</div>
+        </template>
+        <template #cell-changes="{ row }">{{ changeRows(row).map(([k, v]) => `${k}: ${v}`).join('; ') || '—' }}</template>
         <template #cell-status="{ row }">
           <StatusChip :tone="row.due ? 'danger' : STATE_TONE[row.status]">{{ row.due ? 'Đến hạn áp dụng' : row.status_label }}</StatusChip>
+          <div v-if="row.apply_log || row.cancel_reason" class="faint">{{ row.apply_log || row.cancel_reason }}</div>
         </template>
       </DataTable>
     </StateView>
@@ -52,7 +61,9 @@
       @change="(m) => (formKind = m.kind)"
       @close="formOpen = false"
       @submit="save"
-    />
+    >
+      <p class="faint">Hiệu lực từ hôm nay trở về trước thì áp dụng ngay khi lưu; sau hôm nay thì vào danh sách chờ, đến ngày hiệu lực hệ thống tự cập nhật hồ sơ lúc 07:00 (tác vụ do máy chủ Node chạy; Node tắt thì bấm “Áp dụng quyết định đến hạn”).</p>
+    </HrmFormModal>
     <ConfirmModal
       :open="!!pending"
       :title="{ apply: 'Áp dụng quyết định vào hồ sơ', cancel: 'Hủy quyết định', delete: 'Xóa quyết định' }[pending]"
@@ -68,7 +79,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { NDatePicker, NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -76,6 +87,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import SubNav from '@/components/ui/SubNav.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
@@ -86,12 +98,13 @@ import HrmFormModal from './HrmFormModal.vue';
 import HrmGenerateModal from './HrmGenerateModal.vue';
 import { PROFILE_GROUPS, STATE_TONE, show, toOptions, useAction, useLoader } from './hrmShared';
 
+const props = defineProps({ initialId: { type: Number, default: null } });
 const emit = defineEmits(['changed']);
 const dir = useDirectoryStore();
 const { busy, run, toast } = useAction();
 
 const q = ref('');
-const filters = reactive({ status: null, kind: null, from: null, to: null });
+const filters = reactive({ status: props.initialId ? null : 'pending', kind: null, from: null, to: null });
 const detail = ref(null);
 const pending = ref(null);
 const genOpen = ref(false);
@@ -106,6 +119,11 @@ const query = () => ({ q: q.value.trim(), ...filters });
 const loader = useLoader(() => hrmApi.decisions(query()));
 const { data, error, load } = loader;
 const viewState = loader.view(() => !data.value?.rows?.length);
+const statusTabs = computed(() => [['pending', 'Chờ hiệu lực'], ['applied', 'Đã áp dụng'], ['cancelled', 'Đã hủy'], ['all', 'Tất cả']].map(([key, label]) => ({
+  key, label,
+  count: key === 'all' ? Object.values(data.value?.counts || {}).reduce((a, b) => a + Number(b || 0), 0) : data.value?.counts?.[key]
+})));
+function pickStatus(s) { filters.status = s === 'all' ? null : s; load(); }
 const kindOpts = computed(() => Object.entries(data.value?.kinds || {}).map(([value, k]) => ({ value, label: k.label })));
 const cols = [
   { key: 'user_name', label: 'Nhân sự', width: 170 },
@@ -113,6 +131,7 @@ const cols = [
   { key: 'kind_label', label: 'Loại quyết định', minWidth: 200 },
   { key: 'decision_no', label: 'Số QĐ', width: 120 },
   { key: 'effective_date', label: 'Hiệu lực', width: 110 },
+  { key: 'changes', label: 'Nội dung thay đổi', minWidth: 220 },
   { key: 'status', label: 'Trạng thái', width: 140 }
 ];
 
@@ -152,6 +171,15 @@ const fields = computed(() => {
   ];
 });
 
+const NAME_OF = { department_id: 'department', position_id: 'position', job_position_id: 'job_position', leave_reason_id: 'leave_reason' };
+/** [nhãn, giá trị] của phần thay đổi trong một quyết định; id đã được máy chủ tra sẵn ở `names`. */
+function changeRows(d) {
+  return Object.entries(d.changes || {}).map(([k, v]) => {
+    const f = changeField(k);
+    return [f.label, NAME_OF[k] ? show(d.names?.[NAME_OF[k]]) : show(v, f.type, f.options)];
+  });
+}
+
 const detailRows = computed(() => {
   const d = detail.value;
   if (!d) return [];
@@ -159,11 +187,7 @@ const detailRows = computed(() => {
     ['Phòng', show(d.user?.department_name)], ['Số quyết định', show(d.decision_no)], ['Ngày ký', fmtDate(d.signed_date)],
     ['Ngày hiệu lực', fmtDate(d.effective_date)], ['Đến ngày', fmtDate(d.end_date)], ['Người ký', show(d.signer)], ['Nội dung', show(d.content)]
   ];
-  const nameOf = { department_id: 'department', position_id: 'position', job_position_id: 'job_position', leave_reason_id: 'leave_reason' };
-  for (const [k, v] of Object.entries(d.changes || {})) {
-    const f = changeField(k);
-    rows.push([f.label, nameOf[k] ? show(d.names?.[nameOf[k]]) : show(v, f.type, f.options)]);
-  }
+  rows.push(...changeRows(d));
   if (d.apply_log) rows.push(['Kết quả áp dụng', d.apply_log]);
   if (d.cancel_reason) rows.push(['Lý do hủy', d.cancel_reason]);
   return rows;
@@ -219,13 +243,16 @@ async function runDue() {
   const ok = await run(() => hrmApi.runDecisions(), (r) => `Đã áp dụng ${r.applied} quyết định${r.errors?.length ? `, ${r.errors.length} lỗi` : ''}.`);
   if (ok) { load(); emit('changed'); }
 }
-async function exportCsv() {
-  try { await hrmApi.exportDecisions(query()); } catch (e) { toast.push(e.message, 'danger'); }
+async function exportFile(format) {
+  try { await hrmApi.exportDecisions(query(), format); } catch (e) { toast.push(e.message, 'danger'); }
 }
+
+watch(() => props.initialId, (v) => { if (v) openDetail(v); });
 
 onMounted(async () => {
   dir.load();
   load();
+  if (props.initialId) openDetail(props.initialId);
   const [p, l] = await Promise.allSettled([hrmApi.positions(), hrmApi.leaveReasons.list(0)]);
   lookups.value = {
     job_position_id: p.status === 'fulfilled' ? (p.value?.rows || []).map((x) => ({ value: x.id, label: `${x.code} – ${x.name}` })) : [],

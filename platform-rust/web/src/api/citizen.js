@@ -31,7 +31,7 @@ export const citizenApi = {
   /** Tải tệp qua lõi `/api/files/{id}` — máy chủ kiểm quyền xem tệp (kể cả chế độ giữ bí mật). */
   downloadAttachment: (fid, name) => api.download(`/api/files/${fid}`, name),
 
-  exportPetitions: (params) => api.download(api.withQuery(`${BASE}/petitions/export`, noKeyword(params)), 'so-don-thu.csv'),
-  exportReceptions: (params) => api.download(api.withQuery(`${BASE}/receptions/export`, noKeyword(params)), 'so-tiep-cong-dan.csv'),
+  exportPetitions: (params) => api.download(api.withQuery(`${BASE}/petitions/export`, { ...noKeyword(params), format: 'xlsx' }), 'so-don-thu.xlsx'),
+  exportReceptions: (params) => api.download(api.withQuery(`${BASE}/receptions/export`, { ...noKeyword(params), format: 'xlsx' }), 'so-tiep-cong-dan.xlsx'),
   exportReport: (params) => api.download(api.withQuery(`${BASE}/reports/export`, params), 'bao-cao-tiep-cong-dan.xlsx')
 };

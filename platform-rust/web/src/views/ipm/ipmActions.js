@@ -7,7 +7,7 @@ import {
   amendmentForm, capitalPlanForm, contractForm, contractorForm, decisionForm, disbursementForm, guaranteeForm, legalForm,
   milestoneForm, notesForm, packageForm, packageResultForm, progressForm, projectForm, reviewForm, stageForm
 } from './ipmForms';
-import { enumLabel, errText, fmtDate, fmtMoney, todayStr } from './ipmUtil';
+import { enumLabel, enumOptions, errText, fmtDate, fmtMoney, todayStr } from './ipmUtil';
 
 export function createActions({ meta, perms, lists, thisYear, toast, openForm, askConfirm, refresh, openProject, openRecord, closeDrawers }) {
   // Danh bạ cho ô "Cán bộ / Phòng phụ trách", dự án Công việc. Lỗi → ẩn ô tương ứng.
@@ -128,14 +128,13 @@ export function createActions({ meta, perms, lists, thisYear, toast, openForm, a
       remove('Xóa thủ tục', `Xóa thủ tục “${item.name}”?`, '', () => ipmApi.deleteLegal(item.id));
     },
     loadLegalTemplate(p) {
-      askConfirm({
-        title: 'Nạp thủ tục pháp lý mẫu', message: `Nạp danh mục thủ tục pháp lý mẫu cho dự án ${p.code}?`,
-        detail: 'Thủ tục đã có cùng tên được bỏ qua. Sau khi nạp, muốn gỡ phải xóa từng thủ tục.',
-        label: 'Nạp thủ tục mẫu', variant: 'accent',
-        run: async () => {
-          const r = await ipmApi.legalTemplate(p.id);
-          return `Đã nạp ${(r && r.added) || 0} thủ tục mẫu`;
-        }
+      openForm({
+        title: `Nạp thủ tục pháp lý mẫu — ${p.code}`, width: '480px',
+        fields: [{ key: 'phase', label: 'Giai đoạn cần nạp', type: 'select', required: true, full: true, options: [{ label: 'Tất cả giai đoạn', value: 'all' }, ...enumOptions(meta.value, 'phases')] }],
+        initial: { phase: 'all' },
+        note: 'Thủ tục đã có cùng tên được bỏ qua. Sau khi nạp, muốn gỡ phải xóa từng thủ tục.',
+        submitLabel: 'Nạp thủ tục mẫu', okText: (r) => `Đã nạp ${(r && r.added) || 0} thủ tục mẫu`,
+        run: (body) => ipmApi.legalTemplate(p.id, { phase: body.phase === 'all' ? null : body.phase })
       });
     },
     async setLegalStatus(item, status) {
@@ -220,6 +219,13 @@ export function createActions({ meta, perms, lists, thisYear, toast, openForm, a
       openForm({
         title: `Đánh giá thực hiện — ${k.name}`, fields: f.fields, initial: f.defaults, submitLabel: 'Lưu đánh giá', okText: 'Đã lưu đánh giá',
         run: (body) => ipmApi.createReview(k.id, body)
+      });
+    },
+    addContractReview(c) {
+      const f = reviewForm(meta.value, [c], todayStr(meta.value));
+      openForm({
+        title: `Đánh giá thực hiện — HĐ ${c.number}`, fields: f.fields, initial: { ...f.defaults, contract_id: c.id }, submitLabel: 'Lưu đánh giá', okText: 'Đã lưu đánh giá',
+        run: (body) => ipmApi.createReview(c.contractor_id, body)
       });
     },
     deleteReview(v) {
