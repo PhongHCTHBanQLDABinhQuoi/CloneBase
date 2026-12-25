@@ -1,0 +1,33 @@
+{"method":"GET","path":"/api/ipm/projects","headers":{}}
+{"method":"GET","path":"/api/ipm/meta","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/projects","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/projects?q=thu","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/packages","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/contractors","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/contracts","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/guarantees","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/capital/plans","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/capital/summary","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/disbursements","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/reports/catalog","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/reports/disbursement","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/reports/monitoring","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/settings","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/ipm/projects","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"code\": \"DA-THU-01\", \"name\": \"Du an kiem thu\"}"}
+{"method":"POST","path":"/api/ipm/projects","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/ipm/projects/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/projects/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/ipm/projects/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Du an sua ten\"}"}
+{"method":"GET","path":"/api/ipm/projects/1/legal","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/projects/1/progress","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/ipm/projects/1/decisions","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"kind\": \"policy\", \"number\": \"01/QD\", \"date\": \"2027-01-10\"}"}
+{"method":"POST","path":"/api/ipm/projects/1/milestones","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Moc khoi cong\"}"}
+{"method":"POST","path":"/api/ipm/packages","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"project_id\": 1, \"name\": \"Goi thau thu\"}"}
+{"method":"POST","path":"/api/ipm/contractors","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Nha thau thu\"}"}
+{"method":"POST","path":"/api/ipm/contracts","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"project_id\": 1, \"contractor_id\": 1, \"number\": \"HD-01\", \"sign_date\": \"2027-02-01\"}"}
+{"method":"POST","path":"/api/ipm/capital/plans","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"project_id\": 1, \"year\": 2027, \"funding_source\": \"Ngan sach\", \"kind\": \"initial\", \"amount\": 1000000000}"}
+{"method":"POST","path":"/api/ipm/disbursements","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"project_id\": 1, \"kind\": \"advance\", \"pay_date\": \"2027-03-01\", \"amount\": 500000000}"}
+{"method":"GET","path":"/api/ipm/packages/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/contractors/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/ipm/contracts/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"DELETE","path":"/api/ipm/projects/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}

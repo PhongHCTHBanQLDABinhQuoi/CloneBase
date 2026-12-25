@@ -1,0 +1,33 @@
+{"method":"GET","path":"/api/onboarding/templates","headers":{}}
+{"method":"GET","path":"/api/onboarding/meta","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/counts","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/settings","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/templates","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/templates?kind=onboard","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/onboarding/templates","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"kind\": \"onboard\", \"name\": \"Mau hoi nhap thu\"}"}
+{"method":"POST","path":"/api/onboarding/templates","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/onboarding/templates/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/templates/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/onboarding/templates/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Mau sua ten\"}"}
+{"method":"POST","path":"/api/onboarding/templates/1/items","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Doc noi quy\", \"kind\": \"read_ack\", \"owner_type\": \"employee\"}"}
+{"method":"POST","path":"/api/onboarding/templates/1/items","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Giao viec\", \"kind\": \"task\", \"owner_type\": \"manager\"}"}
+{"method":"POST","path":"/api/onboarding/templates/1/items","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/onboarding/templates/1/preview","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/onboarding/templates/1/reorder","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"ids\": [1]}"}
+{"method":"POST","path":"/api/onboarding/templates/1/copy","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"PUT","path":"/api/onboarding/template-items/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Doi ten dau muc\"}"}
+{"method":"DELETE","path":"/api/onboarding/template-items/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/processes","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/processes?status=active","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/onboarding/processes","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"template_id\": 1, \"employee_id\": 2, \"start_date\": \"2027-01-05\"}"}
+{"method":"POST","path":"/api/onboarding/processes","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"template_id\": 999999, \"employee_id\": 2, \"start_date\": \"2027-01-05\"}"}
+{"method":"GET","path":"/api/onboarding/processes/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/onboarding/processes/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/onboarding/processes/1/items","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"title\": \"Dau muc them\", \"due_date\": \"2027-01-20\"}"}
+{"method":"POST","path":"/api/onboarding/items/1/done","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/onboarding/items/1/skip","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\": \"khong can\"}"}
+{"method":"POST","path":"/api/onboarding/items/1/reopen","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/onboarding/items/999999/start","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/onboarding/items/1/form","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/onboarding/processes/1/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\": \"dung lai\"}"}
+{"method":"DELETE","path":"/api/onboarding/templates/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}

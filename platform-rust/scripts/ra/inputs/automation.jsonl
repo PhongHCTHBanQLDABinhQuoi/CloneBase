@@ -1,0 +1,27 @@
+{"method":"GET","path":"/api/automation/rules","headers":{}}
+{"method":"GET","path":"/api/automation/meta","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/templates","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/sample","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/sample?event=task.created","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/rules","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/rules?q=thu","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/automation/rules","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Luat thu\", \"event\": \"task.created\", \"description\": \"mo ta\", \"actions\": [{\"type\": \"notify\", \"recipients\": [1], \"title\": \"Co task moi\", \"body\": \"Noi dung\"}]}"}
+{"method":"POST","path":"/api/automation/rules","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/automation/rules","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Thieu su kien\"}"}
+{"method":"POST","path":"/api/automation/rules","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Su kien sai\", \"event\": \"khong.ton.tai\", \"actions\": []}"}
+{"method":"GET","path":"/api/automation/rules/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/rules/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/rules/1/secret","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/automation/rules/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Luat thu sua\", \"event\": \"task.created\", \"actions\": [{\"type\": \"notify\", \"recipients\": [1], \"title\": \"Sua\", \"body\": \"x\"}]}"}
+{"method":"POST","path":"/api/automation/rules/1/toggle","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"enabled\": false}"}
+{"method":"POST","path":"/api/automation/rules/1/toggle","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/automation/rules/1/duplicate","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/automation/rules/1/test","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"payload\": {}}"}
+{"method":"POST","path":"/api/automation/rules/999999/test","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"payload\": {}}"}
+{"method":"POST","path":"/api/automation/test","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"rule\": {\"name\": \"Thu\", \"event\": \"task.created\", \"actions\": [{\"type\": \"notify\", \"recipients\": [1], \"title\": \"t\", \"body\": \"b\"}]}, \"payload\": {}}"}
+{"method":"GET","path":"/api/automation/runs","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/runs?status=ok","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/runs/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/automation/runs/999999/retry","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"DELETE","path":"/api/automation/rules/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/automation/rules","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
