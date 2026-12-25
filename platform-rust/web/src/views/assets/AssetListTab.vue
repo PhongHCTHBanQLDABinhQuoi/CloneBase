@@ -50,8 +50,8 @@
       <template #cell-holder_name="{ row }">
         <div>{{ row.holder_name || (row.department_name ? '—' : 'Kho / chưa giao') }}<div class="faint">{{ row.department_name || '' }}</div></div>
       </template>
-      <template #cell-original_cost="{ row }"><span class="tabular">{{ fmtMoney(row.original_cost) }}</span></template>
-      <template #cell-remaining="{ row }"><span class="tabular">{{ row.rate ? fmtMoney(row.remaining) : '—' }}</span></template>
+      <template #cell-original_cost="{ row }"><span class="tabular money">{{ fmtMoney(row.original_cost) }}</span></template>
+      <template #cell-remaining="{ row }"><span class="tabular money">{{ row.rate ? fmtMoney(row.remaining) : '—' }}</span></template>
       <template #cell-status="{ row }">
         <StatusChip :tone="STATUS_TONE[row.status]">{{ row.status_label }}</StatusChip>
         <StatusChip v-if="row.pending_move_id" tone="review">Chờ nhận</StatusChip>
@@ -166,6 +166,7 @@ load();
 .scan { width: 280px; }
 .cols { width: 120px; }
 .grow { flex: 1; }
+.money { white-space: nowrap; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 @media (max-width: 1023px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .stat-grid { grid-template-columns: 1fr; } .sel, .scan { width: 100%; } }

@@ -1,9 +1,11 @@
 <template>
   <SubNav v-model="kind" :tabs="KINDS" aria-label="Danh mục" />
   <div class="bar"><BaseButton size="sm" @click="edit({})"><AppIcon name="plus" :size="14" /><span>Thêm</span></BaseButton></div>
+  <p v-if="kind === 'categories'" class="faint">Thời gian sử dụng, tỷ lệ hao mòn khởi tạo sẵn chỉ để tham khảo — cần rà theo Thông tư 23/2023/TT-BTC. Chỉ nhập số năm thì tỷ lệ tự tính = 100 / số năm.</p>
   <StateView :state="state" :message="error" @retry="load()">
     <AstTable :columns="def.cols" :rows="data || []">
       <template #cell-kind="{ row }">{{ meta.kind?.[row.kind] || row.kind }}</template>
+      <template #cell-is_store="{ row }">{{ row.id === Number(meta.settings?.store_location_id) ? 'Kho mặc định' : row.is_store ? 'Kho' : '' }}</template>
       <template #cell-active="{ row }"><StatusChip :tone="row.active ? 'done' : 'cancelled'">{{ row.active ? 'Đang dùng' : 'Ngừng' }}</StatusChip></template>
       <template #cell-_actions="{ row }">
         <div class="acts">
@@ -47,7 +49,7 @@ const common = [{ name: 'sort_order', label: 'Thứ tự', type: 'number' }, { n
 const def = computed(() => ({
   categories: {
     one: 'loại tài sản',
-    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'kind', label: 'Phân loại' }, { key: 'depreciation_rate', label: '%/năm', align: 'right' }, ...tail],
+    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'kind', label: 'Phân loại' }, { key: 'depreciation_rate', label: '%/năm', align: 'right' }, { key: 'useful_life_years', label: 'Số năm SD', align: 'right' }, { key: 'maintenance_months', label: 'Bảo dưỡng (tháng)', align: 'right' }, { key: 'code_prefix', label: 'Tiền tố mã' }, ...tail],
     fields: [
       { name: 'code', label: 'Mã loại', required: true, max: 20 }, { name: 'name', label: 'Tên loại', required: true, max: 200 },
       { name: 'kind', label: 'Phân loại', type: 'select', options: opts(props.meta.kind), required: true }, { name: 'code_prefix', label: 'Tiền tố mã', max: 20 },
@@ -58,7 +60,7 @@ const def = computed(() => ({
   },
   locations: {
     one: 'địa điểm',
-    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'department_name', label: 'Phòng' }, ...tail],
+    cols: [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên' }, { key: 'department_name', label: 'Phòng' }, { key: 'is_store', label: 'Kho' }, ...tail],
     fields: [
       { name: 'name', label: 'Tên địa điểm', required: true, max: 200 }, { name: 'code', label: 'Mã', max: 30 },
       { name: 'department_id', label: 'Phòng', type: 'dept' }, { name: 'is_store', label: 'Là kho', type: 'bool' },

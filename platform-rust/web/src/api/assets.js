@@ -20,6 +20,8 @@ export const assetsApi = {
   qrSvgUrl: (id) => `${B}/${id}/qr`,
   downloadQrPng: (id) => api.download(`${B}/${id}/qr?format=png&size=600`, `QR-${id}.png`),
 
+  downloadQrSvg: (id, code) => api.download(`${B}/${id}/qr`, `QR-${code || id}.svg`),
+
   importTemplate: (xlsx) => api.download(`${B}/import/template${xlsx ? '?format=xlsx' : ''}`, xlsx ? 'mau-nhap-tai-san.xlsx' : 'mau-nhap-tai-san.csv'),
   importCsv: (body) => api.post(`${B}/import`, body),
 

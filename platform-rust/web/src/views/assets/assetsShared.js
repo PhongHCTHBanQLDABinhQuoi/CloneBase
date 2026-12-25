@@ -35,7 +35,7 @@ export const idParam = (v) => (v === 'none' ? 'none' : Number(v) > 0 ? Number(v)
 export const idOrNone = (v) => v === 'none' || /^\d+$/.test(String(v));
 
 /** Mọi khóa lọc của các thẻ — xóa khi chuyển thẻ để bộ lọc không lẫn sang nhau. */
-export const FILTER_KEYS = ['q', 'status', 'kind', 'category_id', 'department_id', 'holder_id', 'location_id', 'source_id', 'scope', 'sort', 'maintenance_due', 'page', 'size', 'type', 'from', 'to', 'mine', 'year'];
+export const FILTER_KEYS = ['q', 'status', 'kind', 'category_id', 'department_id', 'holder_id', 'location_id', 'source_id', 'scope', 'sort', 'maintenance_due', 'page', 'size', 'type', 'from', 'to', 'mine', 'year', 'part', 'result'];
 
 /** Gọi `load` (chờ 300ms) mỗi khi tham số truy vấn đổi. */
 export function onFilterChange(query, load) {

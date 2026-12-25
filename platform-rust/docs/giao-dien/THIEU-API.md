@@ -34,10 +34,10 @@
 
 ## assets (lane FE2)
 
-- `GET /api/assets/audits/{aid}`: `perm` chỉ có `work`, `manage`; thiếu cờ `close` (backend cho quản lý HOẶC tổ trưởng chốt). FE đang hiện nút Chốt theo `manage` hoặc (`work` và `leader_id` = tôi). Đề nghị trả `perm.close`.
 - `GET /api/assets/{id}`: chưa có cờ theo từng nghiệp vụ biên bản (cấp phát/điều chuyển/thu hồi/sửa chữa/thanh lý); FE hiện theo `perm.manage` + tình trạng, backend vẫn kiểm lại.
 - Còn chuyển tiếp Node (cần Node chạy): `POST /api/assets/import`, `PUT /api/assets/settings`, mọi `?format=csv|xlsx`, QR `?format=png`.
-- Chưa có tuyến tìm tài sản gọn cho ô chọn: form biên bản nạp tối đa 1000 tài sản từ `GET /api/assets?size=1000`.
+- Chưa có tuyến tìm tài sản gọn cho ô chọn: form biên bản đang tìm bằng `GET /api/assets?q=&size=30`, nhập/quét mã bằng `GET /api/assets/lookup` từng mã một (chưa có tra nhiều mã một lần).
+- Trường tùy biến cho tài sản (dòng 81 `assets.md`): máy chủ chưa có bảng `ast_custom_fields`, `meta` không trả `customFields`; giao diện không tự chế.
 | automation | `POST /api/automation/rules/{id}/test` (execute), `POST /api/automation/runs/{runId}/retry` | hành động `workflow`, webhook `https://` | 400, bản Rust chưa chạy được | Chạy thật, chạy lại |
 | drive | `GET /api/drive/search` | từ khóa | không trả `favorite` | Bỏ yêu thích từ kết quả tìm |
 | drive | `GET /api/drive/folders/{id}` | — | không trả `favorite`, `updated_by_name` | Chi tiết thư mục |
