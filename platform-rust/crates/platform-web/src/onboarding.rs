@@ -10,9 +10,9 @@
 //! TODO(tasks-sync): đồng bộ đầu mục theo trạng thái công việc liên kết qua sự kiện `task.status` (Node dùng
 //! `events.on`) CHƯA port — Rust chưa có event bus nội bộ tương đương; `reconcile()` (đối soát trực tiếp khi mở
 //! quy trình) thay thế phần lớn nhu cầu này.
-//! TODO(hrm-form): đầu mục `form` (biểu mẫu thông tin cá nhân → đề xuất cập nhật hồ sơ HRM) trả lỗi "chưa sẵn sàng"
-//! vì HRM Rust (`hrm.rs`) chưa có `createChangeRequest`/`profileRow` tương đương lúc port — nối khi HRM bổ sung.
+//! Đầu mục `form` (khai báo thông tin cá nhân) đi qua `HrmService` để tạo đề xuất cập nhật hồ sơ chờ duyệt.
 
+use crate::hrm::HrmService;
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::meetings::csv_response;
 use crate::tables_svc::{all, count, insert_id, now_ts, one, run, vi, vs, P};
@@ -560,8 +560,8 @@ async fn meta(State(st): State<AppState>, Staff(u): Staff) -> Out {
     let roles = all(&st.pg, "SELECT code, name FROM roles ORDER BY id", &[]).await;
     Ok(ok(json!({
         "kinds": map_of(KINDS), "owner_types": map_of(OWNER_TYPES), "item_status": map_of(ITEM_STATUS), "proc_status": map_of(PROC_STATUS), "item_kinds": map_of(ITEM_KINDS),
-        "roles": roles, "perms": { "manage": u.can(MANAGE) }, "has_tasks": true, "has_hrm": false,
-        "profile_fields": Vec::<Value>::new(), "default_form_fields": DEFAULT_FORM_FIELDS,
+        "roles": roles, "perms": { "manage": u.can(MANAGE) }, "has_tasks": true, "has_hrm": true,
+        "profile_fields": crate::hrm::onboarding_profile_fields(), "default_form_fields": DEFAULT_FORM_FIELDS,
     })))
 }
 async fn setting_get(db: &PgPool, key: &str) -> Option<String> {
@@ -697,7 +697,7 @@ async fn template_get(State(st): State<AppState>, Staff(u): Staff, Path(tid): Pa
 }
 fn clean_form_fields(d: &Value) -> Option<Value> {
     let raw = d.get("form_fields")?.as_array()?;
-    let allowed: std::collections::HashSet<&str> = DEFAULT_FORM_FIELDS.iter().copied().collect();
+    let allowed: std::collections::HashSet<&str> = crate::hrm::profile_field_keys().collect();
     let mut seen = std::collections::HashSet::new();
     let list: Vec<Value> = raw.iter().filter_map(|v| v.as_str()).filter(|k| allowed.contains(k) && seen.insert(k.to_string())).map(|k| json!(k)).collect();
     Some(if list.is_empty() { Value::Null } else { json!(serde_json::to_string(&list).unwrap_or_default()) })
@@ -1068,7 +1068,7 @@ async fn process_get(State(st): State<AppState>, Staff(u): Staff, Path(id): Path
             vec![]
         };
         o.insert("docs".into(), json!(docs));
-        o.insert("change_request".into(), Value::Null);
+        o.insert("change_request".into(), linked_change(&st.pg, &i, "id, status, review_note, created_at").await);
         o.insert("can".into(), json!({
             "done": is_open && !active_task && vs(&p, "status") == "active" && (manage || (is_owner && !self_kind)),
             "skip": is_open && !active_task && vs(&p, "status") == "active" && manage,
@@ -1395,21 +1395,97 @@ async fn item_ack(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<S
     emit(&st, "onboarding.item.done", "ob_process", vi(&p, "id"), u.id);
     Ok(ok(json!({ "ok": true })))
 }
-/// Biểu mẫu thông tin cá nhân — TODO(hrm-form): HRM Rust chưa có `createChangeRequest`/`profileRow`.
+/// Khóa của biểu mẫu trên đầu mục; đầu mục không khai thì dùng bộ mặc định.
+fn form_keys(i: &Value) -> Vec<String> {
+    let keys: Vec<String> = serde_json::from_str(&vs(i, "form_fields")).unwrap_or_default();
+    if keys.is_empty() { DEFAULT_FORM_FIELDS.iter().map(|s| s.to_string()).collect() } else { keys }
+}
+/// Đề xuất hồ sơ đang gắn với đầu mục (không kèm giá trị trường).
+async fn linked_change(db: &PgPool, i: &Value, cols: &'static str) -> Value {
+    let id = vi(i, "change_request_id");
+    if id == 0 {
+        return Value::Null;
+    }
+    one(db, &format!("SELECT {cols} FROM hrm_change_requests WHERE id = ?"), &[P::I(id)]).await.unwrap_or(Value::Null)
+}
+/// Biểu mẫu thông tin cá nhân: chỉ chính chủ (`load_self_item`), giá trị lấy từ hồ sơ của chính họ.
 async fn item_form_get(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>) -> Out {
     let (i, _p) = load_self_item(&st.pg, &u, &iid).await?;
     if vs(&i, "item_kind") != "form" {
         return Err(bad("Đầu mục không phải biểu mẫu"));
     }
-    Err(bad("Module Hồ sơ nhân sự chưa sẵn sàng (TODO(hrm-form): chưa nối createChangeRequest)"))
+    let fields = HrmService::new(st.pg.clone()).own_form_fields(u.id, &form_keys(&i)).await?;
+    Ok(ok(json!({
+        "item": { "id": i["id"], "title": i["title"], "description": i["description"], "status": i["status"], "note": i["note"] },
+        "fields": fields,
+        "change_request": linked_change(&st.pg, &i, "id, status, review_note").await,
+    })))
 }
-async fn item_form_post(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap) -> Out {
+/// Gửi biểu mẫu → đề xuất cập nhật hồ sơ chờ duyệt; không có thay đổi thì hoàn thành đầu mục ngay.
+async fn item_form_post(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<String>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    let (i, _p) = load_self_item(&st.pg, &u, &iid).await?;
+    // Hai lượt gửi song song không được tạo hai đề xuất cho cùng một đầu mục.
+    static SUBMIT: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _lock = SUBMIT.lock().await;
+    let (i, p) = load_self_item(&st.pg, &u, &iid).await?;
     if vs(&i, "item_kind") != "form" {
         return Err(bad("Đầu mục không phải biểu mẫu"));
     }
-    Err(bad("Module Hồ sơ nhân sự chưa sẵn sàng (TODO(hrm-form): chưa nối createChangeRequest)"))
+    if !OPEN_ITEM.contains(&vs(&i, "status").as_str()) {
+        return Err(bad("Đầu mục đã hoàn thành hoặc bỏ qua"));
+    }
+    let svc = HrmService::new(st.pg.clone());
+    let values = body.map(|Json(b)| b["values"].clone()).unwrap_or(Value::Null);
+    let changed = svc.own_form_changes(u.id, &form_keys(&i), &values).await?;
+    if vs(&linked_change(&st.pg, &i, "status").await, "status") == "pending" {
+        return Err(bad("Thông tin đã gửi đang chờ Phòng HCTH duyệt"));
+    }
+    let (iid, pid, title) = (vi(&i, "id"), vi(&p, "id"), vs(&i, "title"));
+    let started = if vs(&i, "started_at").is_empty() { now_ts() } else { vs(&i, "started_at") };
+    if changed.is_empty() {
+        let _ = run(&st.pg, "UPDATE ob_items SET status = 'done', started_at = ?, done_at = ?, done_by = ?, note = ?, updated_at = ? WHERE id = ?",
+            &[P::S(started), P::S(now_ts()), P::I(u.id), P::S("Xác nhận thông tin trong hồ sơ đã đúng".into()), P::S(now_ts()), P::I(iid)]).await?;
+        hist(&st.pg, pid, Some(u.id), "item.done", &format!("xác nhận thông tin cá nhân trong hồ sơ đã đúng (“{title}”)")).await;
+        refresh_process(&st.pg, pid, Some(u.id)).await;
+        return Ok(ok(json!({ "ok": true, "request_id": null, "done": true })));
+    }
+    let (cr_id, n) = svc.submit_own_form(&u, changed, iid, &title).await?;
+    let _ = run(&st.pg, "UPDATE ob_items SET status = 'open', started_at = ?, change_request_id = ?, note = ?, updated_at = ? WHERE id = ?",
+        &[P::S(started), P::I(cr_id), P::S("Đã gửi thông tin, chờ Phòng HCTH duyệt".into()), P::S(now_ts()), P::I(iid)]).await?;
+    hist(&st.pg, pid, Some(u.id), "item.form", &format!("gửi thông tin cá nhân ({n} trường) cho đầu mục “{title}”, chờ duyệt")).await;
+    Ok(ok(json!({ "ok": true, "request_id": cr_id, "done": false })))
+}
+
+/// Kết quả duyệt/từ chối/hủy đề xuất hồ sơ → cập nhật đầu mục biểu mẫu (`onChangeDecided` của Node).
+/// Chạy lại (Node nhận cùng sự kiện qua cầu nối) không đổi gì thêm: đầu mục đã đóng hoặc đã gỡ đề xuất.
+pub(crate) async fn on_change_decided(db: &PgPool, cr: &Value, status: &str, actor: i64, note: Option<&str>) {
+    if vs(cr, "source") != "onboarding" {
+        return;
+    }
+    let Some(item) = one(db, "SELECT * FROM ob_items WHERE id = ? AND change_request_id = ?", &[P::I(vi(cr, "source_id")), P::I(vi(cr, "id"))]).await else { return };
+    if !OPEN_ITEM.contains(&vs(&item, "status").as_str()) {
+        return;
+    }
+    let Some(p) = get_process(db, vi(&item, "process_id")).await else { return };
+    if vs(&p, "status") == "cancelled" {
+        return;
+    }
+    let (iid, pid, title) = (vi(&item, "id"), vi(&p, "id"), vs(&item, "title"));
+    if status == "approved" {
+        let _ = run(db, "UPDATE ob_items SET status = 'done', done_at = ?, done_by = ?, note = ?, updated_at = ? WHERE id = ?",
+            &[P::S(now_ts()), P::I(actor), P::S("Phòng HCTH đã duyệt thông tin khai báo".into()), P::S(now_ts()), P::I(iid)]).await;
+        hist(db, pid, Some(actor), "item.done", &format!("Phòng HCTH duyệt thông tin cá nhân, hoàn thành đầu mục “{title}”")).await;
+    } else {
+        let rejected = status == "rejected";
+        let reason = note.filter(|s| !s.is_empty()).unwrap_or("đề nghị khai báo lại");
+        let text = if rejected { format!("Phòng HCTH trả lại: {reason}") } else { "Đề xuất đã hủy, cần khai báo lại".into() };
+        let _ = run(db, "UPDATE ob_items SET status = 'open', change_request_id = NULL, note = ?, updated_at = ? WHERE id = ?", &[P::S(text), P::S(now_ts()), P::I(iid)]).await;
+        hist(db, pid, Some(actor), "item.returned", &format!("đề xuất thông tin cá nhân của đầu mục “{title}” {}", if rejected { "bị trả lại" } else { "đã hủy" })).await;
+        if rejected {
+            notify(db, &[vi(&p, "employee_id")], "onboarding.item", &format!("Cần khai báo lại: {title}"), note.unwrap_or(""), &format!("/onboarding/{pid}"), Some(actor)).await;
+        }
+    }
+    refresh_process(db, pid, Some(actor)).await;
 }
 
 /// Bộ luật per-object cho tệp/bình luận. Nền đăng ký trong `main.rs`: `for (n, e) in onboarding::entities(pg.clone()) { registry.register(n, e); }`.
