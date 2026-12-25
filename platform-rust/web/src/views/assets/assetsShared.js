@@ -1,0 +1,101 @@
+import { ref, shallowRef } from 'vue';
+import { useToastStore } from '@/stores/toast';
+import { fmtDate, fmtMoney } from '@/utils/format';
+
+export { fmtDate, fmtMoney };
+
+export const STATUS_TONE = {
+  in_use: 'done', unused: 'info', broken: 'danger', repairing: 'review',
+  pending_disposal: 'review', disposed: 'cancelled', lost: 'danger'
+};
+export const MOVE_TONE = { pending: 'review', in_progress: 'doing', done: 'done', rejected: 'danger', cancelled: 'cancelled' };
+export const RESULT_TONE = { pending: 'todo', found: 'done', missing: 'danger', broken: 'review', surplus: 'info' };
+
+export const opts = (map) => Object.entries(map || {}).map(([value, label]) => ({ value, label }));
+export const rowOpts = (rows) => (rows || []).map((r) => ({ value: r.id, label: r.name }));
+export const dash = (v) => (v === null || v === undefined || v === '' ? '—' : v);
+
+/** Tải dữ liệu có trạng thái cho StateView; bỏ qua phản hồi cũ. */
+export function useLoader(fn) {
+  const data = shallowRef(null);
+  const state = ref('loading');
+  const error = ref('');
+  let seq = 0;
+  async function load(silent = false) {
+    const mine = ++seq;
+    if (!silent) state.value = 'loading';
+    error.value = '';
+    try {
+      const res = await fn();
+      if (mine !== seq) return;
+      data.value = res;
+      state.value = 'ready';
+    } catch (e) {
+      if (mine !== seq) return;
+      data.value = null;
+      error.value = e?.message || 'Không tải được dữ liệu';
+      state.value = e?.status === 403 ? 'forbidden' : e?.status === 404 ? 'not-found' : 'error';
+    }
+  }
+  return { data, state, error, load };
+}
+
+/** Chạy một thao tác ghi/tải tệp, báo kết quả bằng toast. */
+export function useAction() {
+  const toast = useToastStore();
+  const busy = ref(false);
+  async function run(fn, okMessage) {
+    if (busy.value) return false;
+    busy.value = true;
+    try {
+      const res = await fn();
+      if (okMessage) toast.push(okMessage, 'ok');
+      return res ?? true;
+    } catch (e) {
+      toast.push(e?.message || 'Thao tác thất bại', 'danger');
+      return false;
+    } finally {
+      busy.value = false;
+    }
+  }
+  return { busy, run, toast };
+}
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export { esc };
+
+/** Mở cửa sổ in (gọi trước await để không bị chặn popup). */
+export function openPrint() {
+  const w = window.open('', '_blank');
+  if (!w) return null;
+  w.document.write('<p>Đang chuẩn bị bản in…</p>');
+  return (title, body) => {
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+      body{font-family:'Times New Roman',serif;font-size:13px;margin:16mm;color:#000}
+      h2{text-align:center;font-size:16px;margin:14px 0 4px;text-transform:uppercase}
+      .c{text-align:center}.r{text-align:right}.head{display:flex;justify-content:space-between;gap:20px;text-align:center}
+      table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #000;padding:4px 6px;vertical-align:top}
+      .sign{display:flex;justify-content:space-around;text-align:center;margin-top:24px;min-height:110px}
+      .labels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+      .label{border:1px solid #000;padding:6px;display:flex;gap:8px;break-inside:avoid;font-size:11px}
+      .label img{width:78px;height:78px}@media print{body{margin:8mm}}
+    </style></head><body>${body}</body></html>`);
+    w.document.close();
+    w.focus();
+    setTimeout(() => w.print(), 400);
+  };
+}
+
+export async function printLabels(fetcher, toast) {
+  const out = openPrint();
+  if (!out) return toast.push('Trình duyệt đã chặn cửa sổ in.', 'warn');
+  try {
+    const list = await fetcher();
+    out('Tem tài sản', `<div class="labels">${list.map((a) => `<div class="label"><img src="${esc(a.qr)}" alt="QR"><div>
+      <b>${esc(a.code)}</b><br>${esc(a.name)}<br>${esc(a.department_name || a.location_name || '')}
+      ${a.holder_name ? `<br>${esc(a.holder_name)}` : ''}${a.in_use_year ? `<br>Năm SD: ${esc(a.in_use_year)}` : ''}</div></div>`).join('')}</div>`);
+  } catch (e) {
+    out('Lỗi', `<p>${esc(e?.message || 'Không tạo được tem')}</p>`);
+  }
+}

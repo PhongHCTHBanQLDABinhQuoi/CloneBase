@@ -6,6 +6,14 @@
         <label for="rc-cp-title">Tên đợt tuyển dụng *</label>
         <NInput v-model:value="form.title" maxlength="300" placeholder="VD: Xét tuyển viên chức đợt 1 năm 2027" :input-props="{ id: 'rc-cp-title', required: true }" />
       </div>
+      <div v-if="planOptions.length" class="field-group">
+        <label>Theo kế hoạch đã duyệt</label>
+        <NSelect v-model:value="form.plan_id" :options="planOptions" clearable placeholder="Không gắn kế hoạch" @update:value="loadItems" />
+      </div>
+      <div v-if="!editing && itemOptions.length" class="field-group">
+        <label>Đưa sẵn vị trí từ kế hoạch</label>
+        <NSelect v-model:value="itemIds" :options="itemOptions" multiple placeholder="Chọn vị trí" />
+      </div>
       <div class="field-row">
         <div class="field-group">
           <label for="rc-cp-method">Hình thức *</label>
@@ -77,9 +85,25 @@ const rc = useRecruit();
 const st = rc.ui.campaignForm;
 
 const FIELDS = ['title', 'code', 'method', 'notice_date', 'apply_from', 'apply_to', 'apply_place', 'contact', 'conditions', 'description'];
-const form = reactive({ title: '', code: '', year: null, method: 'xet_tuyen', notice_date: '', apply_from: '', apply_to: '', apply_place: '', contact: '', conditions: '', description: '' });
+const form = reactive({ title: '', code: '', year: null, plan_id: null, method: 'xet_tuyen', notice_date: '', apply_from: '', apply_to: '', apply_place: '', contact: '', conditions: '', description: '' });
 const error = ref('');
 const saving = ref(false);
+const plans = ref([]);
+const itemIds = ref([]);
+const itemOptions = ref([]);
+const planOptions = computed(() => plans.value.filter((p) => p.status === 'approved').map((p) => ({ value: p.id, label: `${p.title} (${p.year})` })));
+
+async function loadItems(id) {
+  itemIds.value = [];
+  itemOptions.value = [];
+  if (!id || st.campaign) return;
+  try {
+    const d = await rc.get(`/api/recruit/plans/${id}`);
+    itemOptions.value = (d.items || []).map((i) => ({ value: i.id, label: `${i.position_name} × ${i.quantity}` }));
+  } catch {
+    itemOptions.value = [];
+  }
+}
 
 const editing = computed(() => st.campaign);
 const methodOptions = computed(() => optionsOf(rc.labels.methods));
@@ -89,6 +113,10 @@ watch(() => st.open, (open) => {
   if (!open) return;
   error.value = '';
   const c = st.campaign;
+  form.plan_id = c?.plan_id || null;
+  itemIds.value = [];
+  itemOptions.value = [];
+  rc.get('/api/recruit/plans').then((l) => { plans.value = l; }).catch(() => { plans.value = []; });
   for (const k of FIELDS) form[k] = c ? (c[k] ?? '') : '';
   if (c) {
     form.year = Number(c.year) || null;
@@ -114,6 +142,8 @@ async function submit() {
   const body = { year: form.year };
   for (const k of FIELDS) body[k] = typeof form[k] === 'string' ? form[k].trim() : form[k];
   body.title = title;
+  body.plan_id = form.plan_id || 0;
+  if (!st.campaign && form.plan_id) body.plan_item_ids = itemIds.value;
   const c = st.campaign;
   // Khi sửa: không gửi lại hình thức nếu không đổi (đợt đã có ứng viên sẽ bị từ chối đổi hình thức).
   if (c && body.method === c.method) delete body.method;

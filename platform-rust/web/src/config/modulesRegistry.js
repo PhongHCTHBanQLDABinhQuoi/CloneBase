@@ -1,6 +1,8 @@
 /**
  * Khai báo chuẩn hóa cho 18 phân hệ dùng chung ModuleWorkspaceView.
- * Dữ liệu mẫu chỉ dùng khi mở qua ?preview=sample và hoàn toàn phi-PII.
+ * Dữ liệu mẫu (`sampleRows`) CHỈ dùng khi mở qua ?preview=sample, hoàn toàn phi-PII và
+ * luôn kèm chữ "(mẫu)" để không bị nhầm là số liệu thật. Phân hệ nào không có `sampleRows`
+ * thì ở chế độ xem mẫu hiện trạng thái "chưa hỗ trợ" thay vì bản ghi bịa ra.
  * Các nút thao tác trong ngăn chi tiết chỉ hiển thị theo cờ quyền `perm.*` từ backend.
  */
 export const WORKSPACE_MODULES = {
@@ -168,7 +170,7 @@ export const WORKSPACE_MODULES = {
     actions: [],
     sampleRows: {
       runs: [{ id: 1, title: 'Bảng dự toán lương kỳ 12/2026 (vỏ mẫu phi-PII)', scope_label: 'Không chứa số liệu cá nhân thật', period: '2026-12', headcount: '—', status: 'review' }],
-      components: [{ id: 10, title: 'Lương ngạch bậc + Phụ cấp chức vụ', scope_label: 'Cấu hình chung hệ thống', period: '2026', headcount: '—', status: 'active' }]
+      components: [{ id: 10, title: 'Lương ngạch bậc + Phụ cấp chức vụ (mẫu)', scope_label: 'Cấu hình chung hệ thống', period: '2026', headcount: '—', status: 'active' }]
     }
   },
 
@@ -245,7 +247,7 @@ export const WORKSPACE_MODULES = {
     sampleRows: {
       upcoming: [{ id: 1, title: 'Họp rà soát thủ tục đầu tư tháng 12 (mẫu)', location: 'Phòng họp A', start_at: '2026-12-12', host_name: 'Phó Giám đốc', status: 'scheduled', perm: { respond: true } }],
       week: [],
-      rooms: [{ id: 20, title: 'Phòng họp lớn tầng 2', location: 'Sức chứa 24 chỗ', start_at: '2026-12-11', host_name: 'Sẵn sàng', status: 'active' }]
+      rooms: [{ id: 20, title: 'Phòng họp lớn tầng 2 (mẫu)', location: 'Sức chứa 24 chỗ', start_at: '2026-12-11', host_name: 'Sẵn sàng', status: 'active' }]
     }
   },
 
@@ -284,7 +286,7 @@ export const WORKSPACE_MODULES = {
     ],
     sampleRows: {
       bookings: [{ id: 1, title: 'Công tác kiểm tra tuyến hẻm khu phố (mẫu)', resource_name: 'Xe công tác 51A-000.xx', user_name: 'Nhân sự mẫu B', start_at: '2026-12-13', status: 'pending', perm: { decide: true } }],
-      resources: [{ id: 10, title: 'Phòng họp trực tuyến', resource_name: 'Hệ thống hội nghị', user_name: 'Văn phòng Ban', start_at: '2026-12-11', status: 'active' }]
+      resources: [{ id: 10, title: 'Phòng họp trực tuyến (mẫu)', resource_name: 'Hệ thống hội nghị', user_name: 'Văn phòng Ban', start_at: '2026-12-11', status: 'active' }]
     }
   },
 
@@ -319,7 +321,7 @@ export const WORKSPACE_MODULES = {
     actions: [{ label: 'Check-in nhanh', perm: 'checkin', endpoint: '/api/goals/{id}/checkins', tone: 'ok', icon: 'check' }],
     sampleRows: {
       list: [{ id: 1, title: 'Chuẩn hóa quy trình xử lý văn bản điện tử (mẫu)', owner_name: 'Phòng HC-TH', progress: '75%', due_date: '2026-12-31', status: 'doing', perm: { checkin: true } }],
-      periods: [{ id: 10, title: 'Quý IV / 2026', owner_name: 'Toàn Ban', progress: 'Đang mở', due_date: '2026-12-31', status: 'active' }]
+      periods: [{ id: 10, title: 'Quý IV / 2026 (mẫu)', owner_name: 'Toàn Ban', progress: 'Đang mở', due_date: '2026-12-31', status: 'active' }]
     }
   },
 
@@ -357,7 +359,7 @@ export const WORKSPACE_MODULES = {
     sampleRows: {
       all: [{ id: 1, name: 'Máy in laser đa năng phòng HC-TH (mẫu)', code: 'TS-0012', holder_name: 'Phòng HC-TH', location_name: 'Tầng 1', status: 'active' }],
       mine: [{ id: 2, name: 'Máy tính xách tay công vụ (mẫu)', code: 'TS-0045', holder_name: 'Chế độ xem mẫu', location_name: 'Cá nhân', status: 'active' }],
-      cats: [{ id: 10, name: 'Thiết bị công nghệ thông tin', code: 'NHOM-CNTT', holder_name: '—', location_name: 'Toàn Ban', status: 'active' }]
+      cats: [{ id: 10, name: 'Thiết bị công nghệ thông tin (mẫu)', code: 'NHOM-CNTT', holder_name: '—', location_name: 'Toàn Ban', status: 'active' }]
     }
   },
 
@@ -502,7 +504,7 @@ export const WORKSPACE_MODULES = {
     ],
     sampleRows: {
       rules: [{ id: 1, name: 'Nhắc lịch duyệt đơn nghỉ phép quá 24h (mẫu)', trigger_event: 'timeoff.created', last_run_at: '2026-12-11', status: 'active', perm: { manage: true } }],
-      runs: [{ id: 11, name: 'Thực thi rule #1 — Gửi thông báo nội bộ', trigger_event: '200 OK · 14ms', last_run_at: '2026-12-11', status: 'done' }],
+      runs: [{ id: 11, name: 'Thực thi rule #1 — Gửi thông báo nội bộ (mẫu)', trigger_event: '200 OK · 14ms', last_run_at: '2026-12-11', status: 'done' }],
       templates: []
     }
   },
@@ -616,10 +618,8 @@ export const WORKSPACE_MODULES = {
       { key: 'department_name', label: 'Đơn vị' },
       { key: 'role_name', label: 'Vai trò' }
     ],
-    actions: [],
-    sampleRows: {
-      users: [{ id: 1, full_name: 'Tài khoản mẫu quản trị', username: 'admin_sample', department_name: 'Ban Quản lý', role_name: 'Quản trị hệ thống', status: 'active' }],
-      health: [{ id: 10, full_name: 'platform-web (Axum)', username: '127.0.0.1:8080', department_name: 'Rust Runtime', role_name: 'Chạy nền', status: 'done' }]
-    }
+    actions: []
+    // KHÔNG khai báo `sampleRows`: màn Quản trị chỉ hiển thị tài khoản/dịch vụ do API trả về.
+    // Khi chưa có API (hoặc ở chế độ xem mẫu) màn hiện trạng thái "chưa hỗ trợ", không bịa bản ghi.
   }
 };

@@ -53,9 +53,10 @@
               <span class="ipm-kv-k">QĐ phê duyệt dự án</span>
               <span class="ipm-kv-v">{{ docRef(detail.decision_no, detail.decision_date) }}<span v-if="detail.adjust_count" class="faint"> · đã điều chỉnh {{ detail.adjust_count }} lần</span></span>
             </div>
-            <div class="ipm-kv"><span class="ipm-kv-k">Tổng mức đầu tư</span><span class="ipm-kv-v ipm-money"><strong>{{ fmtMoney(detail.total) }}</strong></span></div>
+            <div class="ipm-kv"><span class="ipm-kv-k">Tổng mức đầu tư</span><span class="ipm-kv-v ipm-money"><strong>{{ money(detail.total, detail) }}</strong></span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Phòng phụ trách</span><span class="ipm-kv-v">{{ detail.department_name || '—' }}</span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Cán bộ phụ trách</span><span class="ipm-kv-v">{{ detail.officer_name || '—' }}</span></div>
+            <div v-if="detail.task_project" class="ipm-kv"><span class="ipm-kv-k">Dự án bên Công việc</span><span class="ipm-kv-v">{{ detail.task_project.name || 'Đã liên kết (không có quyền xem)' }}</span></div>
             <div v-if="detail.description" class="ipm-kv"><span class="ipm-kv-k">Ghi chú</span><span class="ipm-kv-v">{{ detail.description }}</span></div>
           </div>
           <p v-if="detail.values_hidden" class="faint" style="margin: 8px 0 0">
@@ -98,10 +99,14 @@
             <div v-for="d in detail.decisions" :key="d.id" class="ipm-item">
               <div class="ipm-item-top">
                 <span class="ipm-item-title">{{ d.kind_name }}</span>
-                <span class="ipm-item-side ipm-money">{{ fmtMoney(d.total) }}</span>
+                <span class="ipm-item-side ipm-money">{{ money(d.total, d) }}</span>
               </div>
               <div class="ipm-item-meta">Số {{ d.number || '—' }}, ngày {{ fmtDate(d.date) }}<template v-if="d.authority"> · {{ d.authority }}</template></div>
               <div v-if="d.content" class="ipm-item-meta">{{ d.content }}</div>
+              <div v-if="can.manage" class="ipm-row-actions">
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.editDecision(d, detail)">Sửa</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteDecision(d)">Xóa</BaseButton>
+              </div>
             </div>
           </div>
           <div v-else class="ipm-empty-line">Chưa nhập quyết định chủ trương, phê duyệt dự án.</div>
@@ -111,6 +116,9 @@
           <div class="ipm-sec-kicker" style="margin-bottom: 10px">Bồi thường, giải phóng mặt bằng (số tổng hợp)</div>
           <div class="ipm-fig-grid">
             <div class="ipm-fig"><div class="ipm-fig-label">Tổng số hồ sơ</div><div class="ipm-fig-val">{{ detail.gpmb.total }}</div></div>
+            <div class="ipm-fig"><div class="ipm-fig-label">Đã kiểm đếm</div><div class="ipm-fig-val">{{ detail.gpmb.counted }}</div></div>
+            <div class="ipm-fig"><div class="ipm-fig-label">Đã niêm yết phương án</div><div class="ipm-fig-val">{{ detail.gpmb.listed }}</div></div>
+            <div class="ipm-fig"><div class="ipm-fig-label">Diện tích bàn giao / thu hồi (m²)</div><div class="ipm-fig-val">{{ detail.gpmb.area_handed }} / {{ detail.gpmb.area_total }}</div></div>
             <div class="ipm-fig"><div class="ipm-fig-label">Đã phê duyệt phương án</div><div class="ipm-fig-val">{{ detail.gpmb.approved }}</div></div>
             <div class="ipm-fig"><div class="ipm-fig-label">Đã chi trả</div><div class="ipm-fig-val">{{ detail.gpmb.paid }}</div></div>
             <div class="ipm-fig"><div class="ipm-fig-label">Đã bàn giao mặt bằng</div><div class="ipm-fig-val">{{ detail.gpmb.handed }}</div></div>
@@ -133,6 +141,7 @@
               <div class="ipm-sec-actions">
                 <StatusChip v-if="detail.counts && detail.counts.legal_overdue" tone="danger">{{ detail.counts.legal_overdue }} quá hạn</StatusChip>
                 <BaseButton v-if="can.manage" variant="secondary" size="sm" @click="ipm.actions.loadLegalTemplate(detail)">Nạp thủ tục mẫu</BaseButton>
+                <BaseButton v-if="can.manage" variant="secondary" size="sm" @click="ipm.actions.addLegal(detail)">Thêm thủ tục</BaseButton>
               </div>
             </div>
             <template v-if="legal.length">
@@ -162,6 +171,15 @@
                       <template v-if="l.due_date">Hạn {{ fmtDate(l.due_date) }} · </template>
                       {{ l.basis || 'Chưa ghi căn cứ' }}
                     </div>
+                    <div v-if="l.issuer || l.note" class="ipm-item-meta">{{ [l.issuer, l.note].filter(Boolean).join(' · ') }}</div>
+                    <div class="ipm-row-actions">
+                      <BaseButton variant="ghost" size="sm" @click="openFiles = openFiles === l.id ? null : l.id">Tệp ({{ l.file_count || 0 }})</BaseButton>
+                      <template v-if="can.manage">
+                        <BaseButton variant="ghost" size="sm" @click="ipm.actions.editLegal(l)">Sửa</BaseButton>
+                        <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteLegal(l)">Xóa</BaseButton>
+                      </template>
+                    </div>
+                    <AttachmentsPanel v-if="openFiles === l.id" entity="ipm_legal" :entity-id="l.id" :can-upload="!!can.manage" @change="loadSub(true)" />
                   </div>
                 </div>
               </template>
@@ -189,6 +207,10 @@
                 </div>
                 <div class="ipm-item-meta tabular">{{ m.kind_name }} · Kế hoạch {{ fmtDate(m.planned_date) }} · Thực tế {{ fmtDate(m.actual_date) }}</div>
                 <div v-if="m.note" class="ipm-item-meta">{{ m.note }}</div>
+                <div v-if="can.manage" class="ipm-row-actions">
+                  <BaseButton variant="ghost" size="sm" @click="ipm.actions.editMilestone(m)">Sửa</BaseButton>
+                  <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteMilestone(m)">Xóa</BaseButton>
+                </div>
               </div>
             </div>
             <div v-else class="ipm-empty-line">Chưa có mốc tiến độ.</div>
@@ -268,6 +290,16 @@
         </template>
       </template>
 
+      <!-- Trao đổi & tệp -->
+      <template v-else-if="sub === 'files'">
+        <div class="ipm-sec">
+          <AttachmentsPanel entity="ipm_project" :entity-id="detail.id" :can-upload="!!can.manage" />
+        </div>
+        <div class="ipm-sec">
+          <CommentsPanel entity="ipm_project" :entity-id="detail.id" />
+        </div>
+      </template>
+
       <!-- Vốn & giải ngân -->
       <template v-else-if="sub === 'finance'">
         <SkeletonBlock v-if="subLoading" :count="3" :height="52" />
@@ -291,6 +323,10 @@
                   <span class="ipm-item-side ipm-money"><strong>{{ fmtMoney(x.amount) }}</strong></span>
                 </div>
                 <div class="ipm-item-meta">{{ x.kind_name }}<template v-if="x.decision_no || x.decision_date"> · QĐ {{ docRef(x.decision_no, x.decision_date) }}</template></div>
+                <div class="ipm-row-actions">
+                  <BaseButton variant="ghost" size="sm" @click="ipm.actions.editPlan(x)">Sửa</BaseButton>
+                  <BaseButton variant="ghost" size="sm" @click="ipm.actions.deletePlan(x)">Xóa</BaseButton>
+                </div>
               </div>
             </div>
             <div v-else class="ipm-empty-line">Chưa giao kế hoạch vốn cho dự án.</div>
@@ -315,6 +351,10 @@
                   <template v-if="d.advance_recovered"> · Thu hồi tạm ứng {{ fmtMoney(d.advance_recovered) }}</template>
                 </div>
                 <div v-if="d.content" class="ipm-item-meta">{{ d.content }}</div>
+                <div class="ipm-row-actions">
+                  <BaseButton variant="ghost" size="sm" @click="ipm.actions.editDisbursement(d)">Sửa</BaseButton>
+                  <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteDisbursement(d)">Xóa</BaseButton>
+                </div>
               </div>
             </div>
             <div v-else class="ipm-empty-line">Chưa có lần giải ngân nào.</div>
@@ -346,7 +386,10 @@ import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
-import { clampPct, docRef, enumOptions, errText, fmtDate, fmtMoney, fmtPct, moneyOrNull, tone } from './ipmUtil';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+import { ipmApi } from '@/api/ipm';
+import { clampPct, docRef, enumOptions, errText, fmtDate, fmtMoney, fmtPct, money, moneyOrNull, tone } from './ipmUtil';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -369,6 +412,7 @@ const contracts = ref([]);
 const plans = ref([]);
 const disbursements = ref([]);
 const legalBusy = ref(null);
+const openFiles = ref(null);
 let seq = 0;
 let subSeq = 0;
 
@@ -383,6 +427,7 @@ const subTabs = computed(() => {
     { key: 'procure', label: 'Gói thầu & hợp đồng', count: (c.packages || 0) + (c.contracts || 0) || null }
   ];
   if (can.value.finance) tabs.push({ key: 'finance', label: 'Vốn & giải ngân' });
+  tabs.push({ key: 'files', label: 'Trao đổi & tệp' });
   return tabs;
 });
 
@@ -419,26 +464,26 @@ function contractValue(c) {
   return cur !== null ? cur : moneyOrNull(c.value);
 }
 
-async function loadSub() {
+async function loadSub(quiet) {
   const id = props.projectId;
-  if (!id || sub.value === 'overview') return;
+  if (!id || sub.value === 'overview' || sub.value === 'files') return;
   subSeq += 1;
   const my = subSeq;
   subError.value = '';
-  subLoading.value = true;
+  subLoading.value = quiet !== true;
   try {
     if (sub.value === 'legal') {
-      const [l, p] = await Promise.all([ipm.get(`/api/ipm/projects/${id}/legal`), ipm.get(`/api/ipm/projects/${id}/progress`)]);
+      const [l, p] = await Promise.all([ipmApi.legal(id), ipmApi.progress(id)]);
       if (my !== subSeq) return;
       legal.value = Array.isArray(l) ? l : [];
       progress.value = p || { milestones: [], log: [] };
     } else if (sub.value === 'procure') {
-      const [g, c] = await Promise.all([ipm.get(`/api/ipm/packages?project_id=${id}`), ipm.get(`/api/ipm/contracts?project_id=${id}`)]);
+      const [g, c] = await Promise.all([ipmApi.packages({ project_id: id }), ipmApi.contracts({ project_id: id })]);
       if (my !== subSeq) return;
       packages.value = Array.isArray(g) ? g : [];
       contracts.value = Array.isArray(c) ? c : [];
     } else if (sub.value === 'finance') {
-      const [k, d] = await Promise.all([ipm.get(`/api/ipm/capital/plans?project_id=${id}`), ipm.get(`/api/ipm/disbursements?project_id=${id}`)]);
+      const [k, d] = await Promise.all([ipmApi.plans({ project_id: id }), ipmApi.disbursements({ project_id: id })]);
       if (my !== subSeq) return;
       plans.value = Array.isArray(k) ? k : [];
       disbursements.value = Array.isArray(d) ? d : [];
@@ -465,7 +510,7 @@ async function load(soft = false) {
     loading.value = true;
   }
   try {
-    const d = await ipm.get(`/api/ipm/projects/${id}`);
+    const d = await ipmApi.project(id);
     if (my !== seq) return;
     detail.value = d;
     if (sub.value === 'finance' && !(d.perms && d.perms.finance)) sub.value = 'overview';
@@ -476,7 +521,7 @@ async function load(soft = false) {
   } finally {
     if (my === seq) loading.value = false;
   }
-  if (my === seq && detail.value) await loadSub();
+  if (my === seq && detail.value) await loadSub(keepSub);
 }
 
 async function changeLegal(item, status) {
@@ -496,7 +541,7 @@ watch(
   },
   { immediate: true }
 );
-watch(sub, loadSub);
+watch(sub, () => loadSub());
 // Sau mỗi thao tác ghi thành công, trang cha tăng `version` → tải lại tại chỗ, giữ nguyên phân mục đang xem.
 watch(
   () => ipm.version.value,

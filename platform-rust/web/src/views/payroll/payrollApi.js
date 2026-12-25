@@ -1,4 +1,4 @@
-// Lớp gọi API của phân hệ Tiền lương: gom chế độ xem mẫu + cờ quyền vào một chỗ.
+// Lớp gọi API của phân hệ Tiền lương: gom đường dẫn + cờ quyền vào một chỗ.
 // Quyền `payroll.*` được backend kiểm TRỰC TIẾP trên tập quyền (KHÔNG tính `*` của quản trị) —
 // giao diện phản chiếu đúng như vậy để ẩn/hiện tab; quyết định cuối cùng luôn ở backend.
 import { computed, reactive } from 'vue';
@@ -6,7 +6,6 @@ import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { errInfo } from './payrollUtil';
-import { sampleGet } from './payrollSample';
 
 const BASE = '/api/payroll';
 
@@ -17,7 +16,6 @@ export function usePayroll() {
   const preview = computed(() => auth.previewMode);
 
   const perms = computed(() => {
-    if (auth.previewMode) return { manage: true, approve: true, viewAll: true, read: true, wildcardOnly: false };
     const list = Array.isArray(auth.user?.perms) ? auth.user.perms : [];
     const manage = list.includes('payroll.manage');
     const approve = list.includes('payroll.approve');
@@ -27,7 +25,6 @@ export function usePayroll() {
   });
 
   async function get(path) {
-    if (auth.previewMode) return sampleGet(path);
     return api.get(`${BASE}${path}`);
   }
   function write(method, path, body) {
@@ -35,7 +32,7 @@ export function usePayroll() {
     return api[method](`${BASE}${path}`, body);
   }
 
-  /** true nếu đang xem mẫu (đã báo cho người dùng) — nơi gọi dừng thao tác ghi. */
+  /** true nếu đang xem thử giao diện (đã báo cho người dùng) — nơi gọi dừng thao tác ghi. */
   function blockedInPreview() {
     if (!auth.previewMode) return false;
     toast.push('Đang ở chế độ xem mẫu — không gửi lên máy chủ.');

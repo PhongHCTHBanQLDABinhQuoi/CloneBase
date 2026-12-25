@@ -322,3 +322,63 @@ button.ipm-item:hover {
     width: 100%;
   }
 }
+
+.ipm-row-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.ipm-month-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ipm-month {
+  display: grid;
+  grid-template-columns: 36px minmax(60px, 1fr) 110px 150px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.ipm-report-h {
+  margin: 14px 0 10px;
+}
+.ipm-cat-sel {
+  width: 320px;
+  max-width: 100%;
+}
+.ipm-cat-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.ipm-cat-row > * {
+  flex: 1;
+  min-width: 140px;
+}
+.ipm-cat-row > button {
+  flex: 0;
+  min-width: 0;
+}
+.ipm-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.ipm-col-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+@media (max-width: 560px) {
+  .ipm-month {
+    grid-template-columns: 36px minmax(60px, 1fr) 100px;
+  }
+  .ipm-col-row {
+    grid-template-columns: 1fr;
+  }
+}

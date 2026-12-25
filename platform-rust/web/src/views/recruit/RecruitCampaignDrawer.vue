@@ -99,7 +99,10 @@
         <div class="rc-sec-head">
           <span class="rc-sec-kicker">Vòng xét chọn và ứng viên<template v-if="rc.cands"> ({{ items.length }} hồ sơ)</template></span>
           <div class="rc-sec-actions">
-            <a v-if="canAddCandidate && !rc.auth.previewMode" class="rc-link" style="font-size: 12.5px" :href="`/api/recruit/campaigns/${c.id}/import-template`" target="_blank" rel="noopener">Tệp mẫu nhập (CSV)</a>
+            <a v-if="canAddCandidate" class="rc-link" style="font-size: 12.5px" :href="`/api/recruit/campaigns/${c.id}/import-template`" target="_blank" rel="noopener">Tệp mẫu nhập (CSV)</a>
+            <BaseButton v-if="canConfig" variant="secondary" size="sm" @click="roundsOpen = true">Vòng, tiêu chí</BaseButton>
+            <BaseButton v-if="a.candidates" variant="secondary" size="sm" @click="openSheets('result', null)">Bảng kết quả</BaseButton>
+            <BaseButton v-if="canAddCandidate" variant="secondary" size="sm" @click="importOpen = true">Nhập từ tệp</BaseButton>
             <BaseButton v-if="canAddCandidate" variant="secondary" size="sm" @click="openCandidateForm">
               <AppIcon name="plus" :size="14" />
               <span>Thêm ứng viên</span>
@@ -125,6 +128,7 @@
               </div>
             </div>
             <div class="rc-sec-actions">
+              <BaseButton v-if="r.scoring === 'sheet' && a.allSheets" variant="ghost" size="sm" @click="openSheets('sheets', r)">Phiếu chấm</BaseButton>
               <BaseButton v-if="r.scoring === 'sheet' && a.secretary && stage && r.active.length" variant="ghost" size="sm" :loading="busy === `agg-${r.id}`" @click="aggregate(r)">
                 Tổng hợp điểm
               </BaseButton>
@@ -243,6 +247,10 @@
     </template>
   </DetailDrawer>
 
+  <RecruitRoundsModal :open="roundsOpen" @close="roundsOpen = false" />
+  <RecruitImportModal :open="importOpen" @close="importOpen = false" />
+  <RecruitSheetsModal :mode="sheets.mode" :round="sheets.round" @close="sheets.mode = ''" />
+
   <!-- Thông báo kết quả -->
   <BaseModal :open="announceOpen" title="Thông báo kết quả tuyển dụng" width="500px" @close="announceOpen = false">
     <form id="rc-announce-form" @submit.prevent="submitAnnounce">
@@ -277,10 +285,20 @@ import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import { CAMPAIGN_TONE, LOCKED, SCORING_OPEN, applySpan, candidateState, fmtDate, fmtDateTime, fmtNum, roundResultState, scheduleSpan, stageOpen } from './recruitShared';
 import { useRecruit } from './useRecruit';
+import RecruitImportModal from './RecruitImportModal.vue';
+import RecruitRoundsModal from './RecruitRoundsModal.vue';
+import RecruitSheetsModal from './RecruitSheetsModal.vue';
 
 const rc = useRecruit();
 
 const busy = ref('');
+const roundsOpen = ref(false);
+const importOpen = ref(false);
+const sheets = reactive({ mode: '', round: null });
+function openSheets(mode, round) {
+  sheets.round = round;
+  sheets.mode = mode;
+}
 const announceOpen = ref(false);
 const announceError = ref('');
 const announceForm = reactive({ result_decision_no: '', send_email: false });

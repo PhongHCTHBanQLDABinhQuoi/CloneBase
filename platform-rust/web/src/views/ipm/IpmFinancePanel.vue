@@ -49,6 +49,23 @@
           </div>
         </BaseCard>
 
+        <BaseCard v-if="months.length" class="ipm-block">
+          <div class="ipm-card-head">
+            <div>
+              <h3 class="ipm-card-title">Giải ngân lũy kế theo tháng</h3>
+              <p class="faint" style="margin: 2px 0 0">Tỷ lệ lũy kế so với chỉ tiêu từng tháng</p>
+            </div>
+          </div>
+          <div class="ipm-month-list">
+            <div v-for="m in months" :key="m.m" class="ipm-month">
+              <span class="tabular">T{{ m.m }}</span>
+              <div class="ipm-bar" aria-hidden="true"><div :class="['ipm-bar-fill', { late: m.m <= (summary.chart.ref_month || 0) && m.rate < m.target }]" :style="{ width: `${clampPct(m.rate)}%` }"></div></div>
+              <span class="tabular">{{ fmtPct(m.rate) }} / {{ fmtPct(m.target) }}</span>
+              <span class="ipm-money faint">{{ fmtMoney(m.amount) }}</span>
+            </div>
+          </div>
+        </BaseCard>
+
         <div class="ipm-card-grid">
           <BaseCard>
             <div class="ipm-card-head">
@@ -154,6 +171,7 @@
             <div v-if="row.advance_recovered" class="faint ipm-cell-sub ipm-money">Thu hồi tạm ứng {{ fmtMoney(row.advance_recovered, false) }}</div>
           </template>
           <template #cell-_act="{ row }">
+            <BaseButton variant="ghost" size="sm" @click="ipm.actions.editDisbursement(row)">Sửa</BaseButton>
             <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteDisbursement(row)">Xóa</BaseButton>
           </template>
         </DataTable>
@@ -168,6 +186,7 @@
           <template #cell-decision_no="{ row }">{{ docRef(row.decision_no, row.decision_date) }}</template>
           <template #cell-amount="{ row }"><span class="ipm-money"><strong>{{ fmtMoney(row.amount, false) }}</strong></span></template>
           <template #cell-_act="{ row }">
+            <BaseButton variant="ghost" size="sm" @click="ipm.actions.editPlan(row)">Sửa</BaseButton>
             <BaseButton variant="ghost" size="sm" @click="ipm.actions.deletePlan(row)">Xóa</BaseButton>
           </template>
         </DataTable>
@@ -185,9 +204,10 @@ import BaseCard from '@/components/ui/BaseCard.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
+import { ipmApi } from '@/api/ipm';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
-import { buildQuery, clampPct, docRef, enumOptions, errText, fmtDate, fmtMoney, fmtPct, todayStr } from './ipmUtil';
+import { clampPct, docRef, enumOptions, errText, fmtDate, fmtMoney, fmtPct, todayStr } from './ipmUtil';
 
 const ipm = inject('ipmCtx');
 
@@ -208,6 +228,7 @@ const kindFilter = ref('all');
 let seq = 0;
 
 const total = computed(() => summary.value.total || {});
+const months = computed(() => (summary.value.chart && (summary.value.chart.plan || summary.value.chart.disbursed) && summary.value.chart.months) || []);
 const sources = computed(() => summary.value.sources || []);
 const rows = computed(() => (summary.value.rows || []).map((r) => ({ ...r, _key: `${r.project_id}-${r.funding_source || ''}` })));
 
@@ -226,7 +247,7 @@ const disbColumns = [
   { key: 'kind_name', label: 'Loại / Dự án, hợp đồng' },
   { key: 'source_name', label: 'Nguồn vốn, chứng từ' },
   { key: 'amount', label: 'Số tiền (đồng)', align: 'right' },
-  { key: '_act', label: '', width: '80px', sortable: false }
+  { key: '_act', label: '', width: '140px', sortable: false }
 ];
 const planColumns = [
   { key: 'project_code', label: 'Dự án' },
@@ -234,11 +255,11 @@ const planColumns = [
   { key: 'kind_name', label: 'Loại kế hoạch' },
   { key: 'decision_no', label: 'Quyết định giao vốn' },
   { key: 'amount', label: 'Số vốn (đồng)', align: 'right' },
-  { key: '_act', label: '', width: '80px', sortable: false }
+  { key: '_act', label: '', width: '140px', sortable: false }
 ];
 
-function disbUrl() {
-  return `/api/ipm/disbursements${buildQuery({ year: year.value, kind: kindFilter.value })}`;
+function disbQuery() {
+  return { year: year.value, kind: kindFilter.value === 'all' ? '' : kindFilter.value };
 }
 
 async function load() {
@@ -249,9 +270,9 @@ async function load() {
   loading.value = true;
   try {
     const [s, k, d] = await Promise.all([
-      ipm.get(`/api/ipm/capital/summary?year=${year.value}`),
-      ipm.get(`/api/ipm/capital/plans?year=${year.value}`),
-      ipm.get(disbUrl())
+      ipmApi.capitalSummary({ year: year.value }),
+      ipmApi.plans({ year: year.value }),
+      ipmApi.disbursements(disbQuery())
     ]);
     if (my !== seq) return;
     summary.value = s || {};
@@ -264,7 +285,7 @@ async function load() {
   }
   // Bảo lãnh tải riêng: lỗi ở đây không chặn phần số liệu vốn.
   try {
-    const g = await ipm.get('/api/ipm/guarantees?all=1');
+    const g = await ipmApi.guarantees({ all: 1 });
     if (my !== seq) return;
     guarantees.value = Array.isArray(g) ? g : [];
     guaranteeError.value = '';
@@ -278,7 +299,7 @@ async function loadDisbursements() {
   const my = seq;
   disbLoading.value = true;
   try {
-    const d = await ipm.get(disbUrl());
+    const d = await ipmApi.disbursements(disbQuery());
     if (my === seq) disbursements.value = Array.isArray(d) ? d : [];
   } catch (e) {
     if (my === seq) error.value = errText(e, 'Lỗi tải danh sách giải ngân');

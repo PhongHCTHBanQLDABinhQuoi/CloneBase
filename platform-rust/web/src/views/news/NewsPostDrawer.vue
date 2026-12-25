@@ -1,0 +1,300 @@
+<template>
+  <DetailDrawer :open="open" :title="post?.title || 'Chi tiết bài viết'" width="760" @close="$emit('close')">
+    <StateView :state="viewState" :message="errorMsg" @retry="load">
+      <div v-if="post" class="npd-stack">
+        <!-- Badges & meta -->
+        <div class="npd-badges">
+          <StatusChip v-if="post.pinned" tone="accent">Ghim</StatusChip>
+          <StatusChip v-if="post.important" tone="danger">Quan trọng</StatusChip>
+          <StatusChip v-if="post.status === 'review'" tone="review">Chờ duyệt</StatusChip>
+          <StatusChip v-else-if="post.status === 'draft'" tone="todo">Nháp</StatusChip>
+          <StatusChip v-if="post.category_name" tone="info">{{ post.category_name }}</StatusChip>
+          <StatusChip v-if="post.channel_name" tone="accent">Kênh: {{ post.channel_name }}</StatusChip>
+        </div>
+        <div class="faint">
+          Đăng bởi <b>{{ post.author_name }}</b> · {{ relTime(post.publish_at || post.created_at) }}
+          <span v-if="post.view_count"> · {{ post.view_count }} lượt xem</span>
+        </div>
+
+        <!-- Review banner -->
+        <div v-if="post.status === 'review' || post.review_status === 'returned'" class="npd-warn">
+          <div style="flex: 1">
+            <b>{{ post.status === 'review' ? 'Bài viết đang chờ kiểm duyệt.' : 'Bài viết bị trả lại.' }}</b>
+            <div v-if="post.review_note" class="faint">Ý kiến: {{ post.review_note }}</div>
+          </div>
+          <template v-if="post.perm?.review_post">
+            <BaseButton variant="primary" size="sm" @click="approveReview">Duyệt đăng</BaseButton>
+            <BaseButton variant="danger" size="sm" @click="returnReviewOpen = true">Trả lại</BaseButton>
+          </template>
+        </div>
+
+        <!-- Important confirm banner -->
+        <div v-if="post.important" class="npd-confirm">
+          <span v-if="post.confirmed_at" style="color: var(--ok)">
+            <AppIcon name="checkCircle" :size="14" /> Đã xác nhận đã đọc lúc {{ fmtDateTime(post.confirmed_at) }}.
+          </span>
+          <template v-else-if="post.perm?.confirm">
+            <span>Thông báo quan trọng — vui lòng xác nhận đã đọc nội dung này.</span>
+            <BaseButton variant="primary" size="sm" @click="doConfirm">Xác nhận đã đọc</BaseButton>
+          </template>
+        </div>
+
+        <!-- Body HTML -->
+        <div class="npd-body" v-html="sanitizeHtml(post.body || '')" />
+
+        <!-- Attachments -->
+        <AttachmentsPanel
+          v-if="(post.files || []).length || post.perm?.edit"
+          entity="news_post"
+          :entity-id="post.id"
+          :can-upload="Boolean(post.perm?.edit)"
+        />
+
+        <!-- Poll interactive card -->
+        <section v-if="post.poll" class="npd-card">
+          <div class="npd-card-head">
+            <h4>Bình chọn ({{ post.poll.voter_count || 0 }} người tham gia)</h4>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <StatusChip :tone="post.poll.open ? 'done' : 'todo'">{{ post.poll.open ? 'Đang mở' : 'Đã đóng' }}</StatusChip>
+              <BaseButton v-if="post.poll.can_close" variant="ghost" size="sm" @click="closePoll">Đóng</BaseButton>
+              <BaseButton v-if="post.perm?.export" variant="ghost" size="sm" @click="exportPoll">Excel</BaseButton>
+            </div>
+          </div>
+          <div v-for="opt in post.poll.options || []" :key="opt.id" class="npd-poll-opt">
+            <label v-if="post.poll.can_vote && post.poll.open" class="npd-poll-lbl">
+              <input
+                :type="post.poll.multi ? 'checkbox' : 'radio'"
+                :checked="selectedPollOpts.includes(opt.id)"
+                @change="togglePollOpt(opt.id)"
+              />
+              <span>{{ opt.label }}</span>
+            </label>
+            <div v-else class="npd-poll-lbl"><b>{{ opt.label }}</b></div>
+            <div v-if="post.poll.show_results" class="npd-bar-wrap">
+              <div class="npd-bar"><div class="npd-bar-fill" :style="{ width: `${opt.pct || 0}%` }" /></div>
+              <span class="faint tabular">{{ opt.count || 0 }} ({{ opt.pct || 0 }}%)</span>
+            </div>
+          </div>
+          <div v-if="post.poll.can_vote && post.poll.open" style="display: flex; gap: 8px; margin-top: 10px">
+            <BaseButton variant="primary" size="sm" :disabled="!selectedPollOpts.length" @click="submitVote">Gửi bình chọn</BaseButton>
+            <BaseButton v-if="post.poll.voted && post.poll.allow_change" variant="ghost" size="sm" @click="unvoteOpen = true">Rút lại phiếu</BaseButton>
+          </div>
+        </section>
+
+        <!-- Event RSVP card -->
+        <section v-if="post.event" class="npd-card">
+          <div class="npd-card-head">
+            <h4>Sự kiện: {{ fmtDateTime(post.event.start_at) }}</h4>
+            <BaseButton v-if="post.perm?.export" variant="ghost" size="sm" @click="exportAttendees">Excel tham dự</BaseButton>
+          </div>
+          <div class="faint" style="margin-bottom: 8px">
+            <span v-if="post.event.location">Địa điểm: <b>{{ post.event.location }}</b> · </span>
+            <span v-if="post.event.organizer">Tổ chức: {{ post.event.organizer }} · </span>
+            <span>Tham gia: <b>{{ post.event.counts?.going || 0 }}</b></span>
+          </div>
+          <div v-if="post.event.can_rsvp" style="display: flex; gap: 6px; flex-wrap: wrap">
+            <BaseButton :variant="post.event.my_rsvp === 'going' ? 'primary' : 'secondary'" size="sm" @click="doRsvp('going')">Tham gia</BaseButton>
+            <BaseButton :variant="post.event.my_rsvp === 'maybe' ? 'primary' : 'secondary'" size="sm" @click="doRsvp('maybe')">Có thể</BaseButton>
+            <BaseButton :variant="post.event.my_rsvp === 'no' ? 'danger' : 'secondary'" size="sm" @click="doRsvp('no')">Không tham gia</BaseButton>
+            <BaseButton v-if="post.event.can_cancel" variant="ghost" size="sm" @click="cancelEvOpen = true">Hủy sự kiện</BaseButton>
+          </div>
+        </section>
+
+        <!-- Idea review -->
+        <section v-if="post.type === 'idea' && post.perm?.review" class="npd-card">
+          <h4>Xét sáng kiến ({{ post.idea_status || 'Mới' }})</h4>
+          <div class="field-row">
+            <NSelect v-model:value="ideaForm.status" :options="ideaOpts" />
+            <NInput v-model:value="ideaForm.note" placeholder="Ý kiến xét duyệt..." />
+          </div>
+          <BaseButton variant="primary" size="sm" style="margin-top: 8px" @click="saveIdeaStatus">Cập nhật trạng thái</BaseButton>
+        </section>
+
+        <!-- Read stats -->
+        <section v-if="post.read_stats" class="npd-card">
+          <div class="npd-card-head">
+            <h4>Tình hình đọc</h4>
+            <BaseButton v-if="post.perm?.stats" variant="ghost" size="sm" @click="doRemind">Nhắc chưa đọc</BaseButton>
+          </div>
+          <div class="faint tabular">
+            Đã đọc: <b>{{ post.read_stats.read || 0 }}/{{ post.read_stats.total || 0 }}</b>
+            <template v-if="post.important"> · Đã xác nhận: <b>{{ post.read_stats.confirmed || 0 }}</b></template>
+          </div>
+        </section>
+
+        <!-- Q&A answers summary + actions -->
+        <section v-if="post.type === 'question'" class="npd-card">
+          <div class="npd-card-head">
+            <h4>Câu trả lời ({{ answers.length }})</h4>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <BaseButton v-if="post.perm?.to_kb" variant="secondary" size="sm" @click="toKb">Đúc kết thành Tri thức</BaseButton>
+              <BaseButton v-if="post.perm?.accept" variant="ghost" size="sm" @click="toggleResolve">{{ post.resolved ? 'Mở lại' : 'Đã giải đáp' }}</BaseButton>
+            </div>
+          </div>
+          <div v-if="!answers.length" class="faint">Chưa có câu trả lời nào. Gửi câu trả lời ở ô Trao đổi bên dưới.</div>
+          <div v-for="ans in answers" :key="ans.id" :class="['npd-ans', { accepted: ans.accepted }]">
+            <div class="npd-ans-head">
+              <b>{{ ans.user_name }}</b>
+              <StatusChip v-if="ans.accepted" tone="done">Được chấp nhận</StatusChip>
+              <StatusChip v-if="ans.expert" tone="accent">Chuyên gia</StatusChip>
+              <span class="faint" style="margin-left: auto">Điểm: <b class="tabular">{{ ans.score ?? 0 }}</b></span>
+            </div>
+            <div style="font-size: 13.5px; margin: 4px 0">{{ ans.body }}</div>
+            <div style="display: flex; gap: 6px">
+              <BaseButton variant="ghost" size="sm" @click="voteAns(ans.id, ans.my_vote === 1 ? 0 : 1)">+1</BaseButton>
+              <BaseButton variant="ghost" size="sm" @click="voteAns(ans.id, ans.my_vote === -1 ? 0 : -1)">-1</BaseButton>
+              <BaseButton v-if="post.perm?.accept" variant="ghost" size="sm" @click="acceptAns(ans.accepted ? null : ans.id)">
+                {{ ans.accepted ? 'Bỏ chấp nhận' : 'Chấp nhận' }}
+              </BaseButton>
+            </div>
+          </div>
+        </section>
+
+        <!-- Action bar -->
+        <div class="npd-acts">
+          <BaseButton v-if="post.perm?.like !== false" :variant="post.liked ? 'primary' : 'secondary'" size="sm" @click="toggleLike">
+            Thích ({{ post.like_count || 0 }})
+          </BaseButton>
+          <BaseButton variant="secondary" size="sm" @click="toggleSave">{{ post.saved ? 'Bỏ lưu' : 'Lưu bài' }}</BaseButton>
+          <BaseButton v-if="post.perm?.pin" variant="ghost" size="sm" @click="togglePin">{{ post.pinned ? 'Bỏ ghim' : 'Ghim' }}</BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="copyLink">Sao chép liên kết</BaseButton>
+          <BaseButton v-if="post.perm?.edit" variant="secondary" size="sm" @click="$emit('edit', post)">Sửa</BaseButton>
+          <BaseButton v-if="post.perm?.delete" variant="danger" size="sm" @click="delOpen = true">Xóa</BaseButton>
+        </div>
+
+        <CommentsPanel
+          entity="news_post"
+          :entity-id="post.id"
+          :title="post.type === 'question' ? 'Trả lời câu hỏi' : 'Bình luận'"
+          :can-comment="post.perm?.comment !== false"
+          @posted="loadAnswers"
+        />
+      </div>
+    </StateView>
+
+    <ConfirmModal :open="returnReviewOpen" title="Trả lại bài viết" reason-mode="required" reason-label="Ý kiến trả lại" ok-text="Trả lại" danger @close="returnReviewOpen = false" @confirm="doReturnReview" />
+    <ConfirmModal :open="delOpen" title="Xóa bài viết" message="Bài viết sẽ được chuyển vào thùng rác 30 ngày." ok-text="Xóa" danger @close="delOpen = false" @confirm="doDelete" />
+    <ConfirmModal :open="unvoteOpen" title="Rút lại bình chọn" message="Bạn muốn rút lại lựa chọn của mình?" ok-text="Rút lại" @close="unvoteOpen = false" @confirm="doUnvote" />
+    <ConfirmModal :open="cancelEvOpen" title="Hủy sự kiện" reason-mode="required" reason-label="Lý do hủy" ok-text="Hủy sự kiện" danger @close="cancelEvOpen = false" @confirm="doCancelEvent" />
+  </DetailDrawer>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { NInput, NSelect } from 'naive-ui';
+import { newsApi } from '@/api/news';
+import { useToastStore } from '@/stores/toast';
+import { copyToClipboard, fmtDateTime, relTime, sanitizeHtml } from '@/utils/format';
+import DetailDrawer from '@/components/ui/DetailDrawer.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
+import StateView from '@/components/shared/StateView.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+
+const props = defineProps({
+  open: { type: Boolean, default: false },
+  postId: { type: [Number, String], default: null }
+});
+const emit = defineEmits(['close', 'changed', 'edit', 'open-kb']);
+const toast = useToastStore();
+
+const post = ref(null);
+const answers = ref([]);
+const loading = ref(false);
+const errorMsg = ref('');
+const selectedPollOpts = ref([]);
+const returnReviewOpen = ref(false);
+const delOpen = ref(false);
+const unvoteOpen = ref(false);
+const cancelEvOpen = ref(false);
+const ideaForm = reactive({ status: 'reviewing', note: '' });
+const ideaOpts = [
+  { value: 'new', label: 'Mới' },
+  { value: 'reviewing', label: 'Đang xem xét' },
+  { value: 'applied', label: 'Được áp dụng' },
+  { value: 'rejected', label: 'Không áp dụng' }
+];
+const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : 'ready'));
+
+async function load() {
+  if (!props.postId) return;
+  loading.value = true; errorMsg.value = '';
+  try {
+    post.value = await newsApi.detail(props.postId);
+    if (post.value?.unread) newsApi.markRead(post.value.id).catch(() => {});
+    if (post.value?.poll) {
+      selectedPollOpts.value = (post.value.poll.options || []).filter((o) => o.mine).map((o) => o.id);
+    }
+    if (post.value?.type === 'idea') ideaForm.status = post.value.idea_status || 'reviewing';
+    if (post.value?.type === 'question') await loadAnswers();
+  } catch (e) { errorMsg.value = e.message || 'Không tải được bài viết.'; }
+  finally { loading.value = false; }
+}
+async function loadAnswers() {
+  if (post.value?.type !== 'question') return;
+  try { const r = await newsApi.answers(post.value.id); answers.value = Array.isArray(r) ? r : (r?.items || []); } catch { answers.value = []; }
+}
+async function toggleLike() {
+  try {
+    if (post.value.liked) await newsApi.unlike(post.value.id);
+    else await newsApi.like(post.value.id);
+    await load(); emit('changed');
+  } catch (e) { toast.push(e.message, 'error'); }
+}
+async function toggleSave() { try { await newsApi.save(post.value.id, !post.value.saved); post.value.saved = !post.value.saved; } catch (e) { toast.push(e.message, 'error'); } }
+async function togglePin() { try { await newsApi.pin(post.value.id, !post.value.pinned); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function doConfirm() { try { await newsApi.confirm(post.value.id); toast.push('Đã xác nhận đã đọc.', 'success'); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function doRemind() { try { const r = await newsApi.remind(post.value.id); toast.push(`Đã nhắc ${r?.count || 0} người chưa đọc.`, 'success'); } catch (e) { toast.push(e.message, 'error'); } }
+async function approveReview() { try { await newsApi.reviewPost(post.value.id, 'approve', ''); toast.push('Đã duyệt bài.', 'success'); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function doReturnReview(note) { try { await newsApi.reviewPost(post.value.id, 'return', note); returnReviewOpen.value = false; toast.push('Đã trả lại bài viết.', 'success'); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function doDelete() { try { await newsApi.remove(post.value.id); delOpen.value = false; toast.push('Đã chuyển bài vào thùng rác.', 'success'); emit('close'); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+
+function togglePollOpt(oid) {
+  if (!post.value?.poll?.multi) { selectedPollOpts.value = [oid]; return; }
+  const set = new Set(selectedPollOpts.value);
+  if (set.has(oid)) set.delete(oid); else set.add(oid);
+  selectedPollOpts.value = Array.from(set);
+}
+async function submitVote() { try { await newsApi.pollVote(post.value.id, selectedPollOpts.value); toast.push('Đã bình chọn.', 'success'); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function doUnvote() { try { await newsApi.pollUnvote(post.value.id); unvoteOpen.value = false; await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function closePoll() { try { await newsApi.pollClose(post.value.id); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function exportPoll() { try { await newsApi.pollExport(post.value.id); } catch (e) { toast.push(e.message, 'error'); } }
+async function doRsvp(status) { try { await newsApi.rsvp(post.value.id, status); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function doCancelEvent(reason) { try { await newsApi.eventCancel(post.value.id, reason); cancelEvOpen.value = false; await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function exportAttendees() { try { await newsApi.attendeesExport(post.value.id); } catch (e) { toast.push(e.message, 'error'); } }
+async function voteAns(aid, val) { try { await newsApi.voteAnswer(post.value.id, aid, val); loadAnswers(); } catch (e) { toast.push(e.message, 'error'); } }
+async function acceptAns(cid) { try { await newsApi.accept(post.value.id, cid); await load(); } catch (e) { toast.push(e.message, 'error'); } }
+async function toggleResolve() { try { await newsApi.resolve(post.value.id, !post.value.resolved); await load(); } catch (e) { toast.push(e.message, 'error'); } }
+async function toKb() { try { const r = await newsApi.toKb(post.value.id); toast.push('Đã đúc kết thành bài tri thức nháp.', 'success'); if (r?.id) emit('open-kb', r.id); } catch (e) { toast.push(e.message, 'error'); } }
+async function saveIdeaStatus() { try { await newsApi.ideaStatus(post.value.id, { ...ideaForm }); toast.push('Đã cập nhật trạng thái sáng kiến.', 'success'); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function copyLink() {
+  const url = `${window.location.origin}/ui/news?post=${post.value.id}`;
+  const ok = await copyToClipboard(url);
+  toast.push(ok ? 'Đã sao chép liên kết bài viết.' : 'Không sao chép được.', ok ? 'success' : 'error');
+}
+
+watch(() => [props.open, props.postId], ([o]) => { if (o) load(); });
+</script>
+
+<style scoped>
+.npd-stack { display: flex; flex-direction: column; gap: 12px; }
+.npd-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.npd-warn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); font-size: 13px; }
+.npd-confirm { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-sm); background: var(--danger-soft); border: 1px solid var(--danger-border); font-size: 13px; }
+.npd-body { font-size: 14px; line-height: 1.65; color: var(--ink); word-break: break-word; }
+.npd-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; }
+.npd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.npd-card-head h4 { margin: 0; font-size: 13.5px; }
+.npd-poll-opt { margin-bottom: 8px; }
+.npd-poll-lbl { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.npd-bar-wrap { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.npd-bar { flex: 1; height: 7px; border-radius: 7px; background: var(--surface-3); overflow: hidden; }
+.npd-bar-fill { height: 100%; background: var(--accent); }
+.npd-ans { padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); margin-top: 8px; }
+.npd-ans.accepted { border-color: var(--ok-border); background: var(--ok-soft); }
+.npd-ans-head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.npd-acts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+</style>

@@ -92,6 +92,10 @@
           </div>
         </div>
         <div class="field-group">
+          <NCheckbox v-model:checked="form.summary">Kỳ tổng hợp (cộng dồn từ các kỳ đã duyệt)</NCheckbox>
+          <NSelect v-if="form.summary" v-model:value="form.source_ids" multiple filterable :options="sourceOptions" placeholder="Chọn kỳ nguồn" />
+        </div>
+        <div class="field-group">
           <label for="pr-name">Tên kỳ lương</label>
           <NInput v-model:value="form.name" maxlength="200" :placeholder="namePlaceholder" :input-props="{ id: 'pr-name' }" />
         </div>
@@ -183,7 +187,10 @@ const creating = ref(false);
 const templates = ref([]);
 const templatesLoading = ref(false);
 const templatesError = ref('');
-const form = reactive({ template_id: null, month: now.getMonth() + 1, year: now.getFullYear(), name: '', note: '', add_all: true });
+const form = reactive({ template_id: null, month: now.getMonth() + 1, year: now.getFullYear(), name: '', note: '', add_all: true, summary: false, source_ids: [] });
+const sourceOptions = computed(() =>
+  (store.periods || []).filter((p) => p.status === 'approved' || p.status === 'sent').map((p) => ({ value: p.id, label: `${p.name} (${monthLabel(p)})` }))
+);
 
 const monthOptions = Array.from({ length: 12 }, (_, i) => ({ label: `Tháng ${i + 1}`, value: i + 1 }));
 const templateOptions = computed(() => templates.value.map((t) => ({ label: `${t.name} (${t.column_count} cột)`, value: t.id })));
@@ -215,11 +222,16 @@ async function submitCreate() {
     pr.toast.push('Vui lòng chọn mẫu bảng lương, tháng và năm.', 'danger');
     return;
   }
+  if (form.summary && !form.source_ids.length) {
+    pr.toast.push('Kỳ tổng hợp cần chọn ít nhất một kỳ nguồn.', 'danger');
+    return;
+  }
   creating.value = true;
   try {
     const body = { template_id: form.template_id, month: form.month, year: form.year, add_all: !!form.add_all };
     const name = (form.name || '').trim();
     const note = (form.note || '').trim();
+    if (form.summary) Object.assign(body, { kind: 'summary', source_ids: form.source_ids });
     if (name) body.name = name;
     if (note) body.note = note;
     const res = await pr.post('/periods', body);
@@ -230,6 +242,8 @@ async function submitCreate() {
     createOpen.value = false;
     form.name = '';
     form.note = '';
+    form.summary = false;
+    form.source_ids = [];
     store.reloadPeriods();
     if (res?.id) openId.value = res.id;
   } catch (e) {

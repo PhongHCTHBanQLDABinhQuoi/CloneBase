@@ -90,6 +90,9 @@
             <div class="kv">
               <span class="kv-k">Phiếu quy trình</span>
               <span class="kv-v">
+                <BaseButton v-if="perms.edit && meta && meta.has_workflow" class="wf-btn" variant="secondary" size="sm" @click="wfOpen = true">
+                  {{ detail.workflow ? 'Đổi, bỏ liên kết' : 'Liên kết phiếu' }}
+                </BaseButton>
                 <template v-if="!detail.workflow">Chưa liên kết phiếu quy trình</template>
                 <template v-else-if="detail.workflow.missing">Phiếu đã liên kết không còn tồn tại</template>
                 <template v-else>
@@ -231,6 +234,17 @@
           </template>
         </template>
 
+        <!-- TỆP HỒ SƠ -->
+        <GpmbFilesPanel
+          v-else-if="subTab === 'files'"
+          :key="detail.id"
+          :case-id="detail.id"
+          :can-view="canViewFiles"
+          :can-edit="!!perms.edit"
+          :count="detail.file_count || 0"
+          @changed="load"
+        />
+
         <!-- TÁI ĐỊNH CƯ, BÀN GIAO, CƯỠNG CHẾ -->
         <template v-else>
           <div v-if="notesHidden" class="dr-guard" role="note">
@@ -301,6 +315,14 @@
       </template>
     </DetailDrawer>
 
+    <GpmbWorkflowModal
+      :open="wfOpen"
+      :current-id="(detail && detail.workflow_job_id) || null"
+      :saving="wfSaving"
+      @close="wfOpen = false"
+      @pick="linkWorkflow"
+    />
+
     <GpmbFieldForm
       :open="ff.open"
       :title="ff.title"
@@ -328,8 +350,7 @@
 // Ngăn chi tiết hồ sơ bồi thường: thông tin + chủ sử dụng, tiến trình theo bước, phương án và chi trả, tái định cư,
 // bàn giao mặt bằng, cưỡng chế. Chỉ hiển thị đúng những gì máy chủ trả (đã lược theo quyền); nút thao tác theo `perms`.
 import { computed, reactive, ref, watch } from 'vue';
-import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
+import { gpmbApi } from '@/api/gpmb';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -340,7 +361,8 @@ import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import GpmbFieldForm from './GpmbFieldForm.vue';
-import { sampleDetail } from './gpmbSample';
+import GpmbFilesPanel from './GpmbFilesPanel.vue';
+import GpmbWorkflowModal from './GpmbWorkflowModal.vue';
 import { STATUS_TONE, codeOptions, errText, fmtArea, fmtDate, fmtDateTime, fmtMoney, mapOptions, stepLabel, todayLocal } from './gpmbShared';
 
 const props = defineProps({
@@ -350,7 +372,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'changed', 'edit', 'deleted']);
 
-const auth = useAuthStore();
 const toast = useToastStore();
 
 const detail = ref(null);
@@ -369,8 +390,29 @@ const subTabs = computed(() => [
   { key: 'info', label: 'Thông tin hồ sơ' },
   { key: 'steps', label: `Tiến trình (${progress.value.done_count || 0}/${progress.value.step_count || 0})` },
   { key: 'plan', label: 'Phương án, chi trả' },
-  { key: 'handover', label: 'Tái định cư, bàn giao' }
+  { key: 'handover', label: 'Tái định cư, bàn giao' },
+  { key: 'files', label: 'Tệp hồ sơ', count: (detail.value && detail.value.file_count) || 0 }
 ]);
+
+// Máy chủ cho xem tệp hồ sơ: cán bộ được xem thông tin người dân của hồ sơ HOẶC người có quyền tài chính.
+const canViewFiles = computed(() => !!(perms.value.pii || (props.meta && props.meta.perms && props.meta.perms.finance)));
+
+const wfOpen = ref(false);
+const wfSaving = ref(false);
+async function linkWorkflow(jobId) {
+  wfSaving.value = true;
+  try {
+    await gpmbApi.linkWorkflow(detail.value.id, jobId);
+    wfOpen.value = false;
+    toast.push(jobId ? 'Đã liên kết phiếu quy trình' : 'Đã bỏ liên kết phiếu', 'ok');
+    await load();
+    emit('changed');
+  } catch (e) {
+    toast.push(errText(e), 'danger', 4500);
+  } finally {
+    wfSaving.value = false;
+  }
+}
 
 const sheetText = computed(() => {
   const d = detail.value || {};
@@ -431,13 +473,9 @@ async function load() {
   const seq = ++loadSeq;
   loadError.value = '';
   loadForbidden.value = false;
-  if (auth.previewMode) {
-    detail.value = sampleDetail(props.caseId);
-    return;
-  }
   loading.value = true;
   try {
-    const res = await api.get(`/api/gpmb/cases/${props.caseId}`);
+    const res = await gpmbApi.detail(props.caseId);
     if (seq !== loadSeq) return;
     detail.value = res;
   } catch (e) {
@@ -450,19 +488,6 @@ async function load() {
   }
 }
 
-watch(
-  () => [props.open, props.caseId],
-  ([o, id], old) => {
-    if (!o || !id) return;
-    if (!old || old[1] !== id || !old[0]) {
-      subTab.value = 'info';
-      detail.value = null;
-    }
-    load();
-  },
-  { immediate: true }
-);
-
 defineExpose({ reload: load });
 
 // ── Biểu mẫu thao tác (dựng theo cấu hình trường) ─────────────────────────────────────────────
@@ -472,27 +497,11 @@ function openForm(cfg) {
   Object.assign(ff, { intro: '', submitLabel: 'Lưu', summary: null, okMsg: 'Đã lưu', ...cfg, open: true });
 }
 
-// Bọc lời gọi API: chế độ xem mẫu không gửi gì lên máy chủ.
-function send(fn) {
-  return async (v) => {
-    if (auth.previewMode) return { preview: true };
-    return fn(v);
-  };
-}
-
-async function onFormDone(res) {
+async function onFormDone() {
   ff.open = false;
-  if (res && res.preview) {
-    toast.push('Chế độ xem mẫu — không gửi lên máy chủ.');
-    return;
-  }
   toast.push(ff.okMsg || 'Đã lưu', 'ok');
   await load();
   emit('changed');
-}
-
-function caseUrl() {
-  return `/api/gpmb/cases/${detail.value.id}`;
 }
 
 function openStep(s) {
@@ -505,7 +514,7 @@ function openStep(s) {
       { name: 'note', label: 'Ghi chú', type: 'textarea', maxlength: 2000 }
     ],
     initial: { done_date: s.done_date || today.value, note: s.note },
-    submit: send((v) => api.put(`${caseUrl()}/steps/${encodeURIComponent(s.code)}`, { done_date: v.done_date, note: v.note || '' }))
+    submit: (v) => gpmbApi.saveStep(detail.value.id, s.code, { done_date: v.done_date, note: v.note || '' })
   });
 }
 
@@ -526,7 +535,7 @@ function openPlan() {
     ],
     initial: d,
     summary: (v) => `Tổng giá trị phương án: ${fmtMoney(sum(v))}`,
-    submit: send((v) => api.put(`${caseUrl()}/plan`, v))
+    submit: (v) => gpmbApi.savePlan(detail.value.id, v)
   });
 }
 
@@ -545,7 +554,7 @@ function openPayment() {
       { name: 'content', label: 'Nội dung', type: 'textarea', maxlength: 1000 }
     ],
     initial: { pay_date: today.value, amount: hasPlan && Number(d.remaining) > 0 ? d.remaining : null },
-    submit: send((v) => api.post(`${caseUrl()}/payments`, { pay_date: v.pay_date, amount: v.amount, voucher_no: v.voucher_no, content: v.content }))
+    submit: (v) => gpmbApi.addPayment(detail.value.id, { pay_date: v.pay_date, amount: v.amount, voucher_no: v.voucher_no, content: v.content })
   });
 }
 
@@ -560,7 +569,7 @@ function openStatus() {
       { name: 'issue_note', label: 'Nội dung vướng mắc, hướng xử lý', type: 'textarea', maxlength: 3000, showIf: (v) => v.status === 'blocked' || v.status === 'stopped' }
     ],
     initial: d,
-    submit: send((v) => api.put(caseUrl(), { status: v.status, issue_type: v.status === 'blocked' ? v.issue_type : null, issue_note: v.issue_note || '' }))
+    submit: (v) => gpmbApi.update(detail.value.id, { status: v.status, issue_type: v.status === 'blocked' ? v.issue_type : null, issue_note: v.issue_note || '' })
   });
 }
 
@@ -579,7 +588,7 @@ function openTdc() {
       { name: 'tdc_note', label: 'Ghi chú', type: 'textarea', maxlength: 2000 }
     ],
     initial: detail.value,
-    submit: send((v) => api.put(caseUrl(), v))
+    submit: (v) => gpmbApi.update(detail.value.id, v)
   });
 }
 
@@ -595,12 +604,12 @@ function openHandover() {
       { name: 'handover_note', label: 'Ghi chú (hiện trạng, đất dôi dư…)', type: 'textarea', maxlength: 2000 }
     ],
     initial: d,
-    submit: send((v) => {
+    submit: (v) => {
       const body = { ...v };
       // Có ngày bàn giao mà chưa chọn trạng thái: để máy chủ tự đặt "Đã bàn giao toàn bộ" (không gửi trạng thái rỗng).
       if (body.handover_date && !body.handover_status) delete body.handover_status;
-      return api.put(caseUrl(), body);
-    })
+      return gpmbApi.update(detail.value.id, body);
+    }
   });
 }
 
@@ -616,7 +625,7 @@ function openEnforce() {
       { name: 'enforce_note', label: 'Ghi chú', type: 'textarea', maxlength: 2000, showIf: on }
     ],
     initial: detail.value,
-    submit: send((v) => api.put(caseUrl(), v))
+    submit: (v) => gpmbApi.update(detail.value.id, v)
   });
 }
 
@@ -633,11 +642,6 @@ function ask(cfg) {
 
 async function runConfirm() {
   if (confirm.busy || !confirm.run) return;
-  if (auth.previewMode) {
-    confirm.open = false;
-    toast.push('Chế độ xem mẫu — không gửi lên máy chủ.');
-    return;
-  }
   confirm.busy = true;
   try {
     await confirm.run();
@@ -656,14 +660,14 @@ async function runConfirm() {
 }
 
 function askUnmarkStep(s) {
-  const url = `${caseUrl()}/steps/${encodeURIComponent(s.code)}`;
+  const id = detail.value.id;
   ask({
     title: 'Bỏ hoàn thành bước',
     message: `Bỏ ghi nhận hoàn thành bước “${stepLabel(s)}” (ngày ${fmtDate(s.done_date)})? Tiến độ và các mốc báo cáo của hồ sơ sẽ được tính lại.`,
     okText: 'Bỏ hoàn thành',
     danger: true,
     okMsg: 'Đã bỏ hoàn thành bước',
-    run: () => api.put(url, { done_date: null, note: s.note || '' })
+    run: () => gpmbApi.saveStep(id, s.code, { done_date: null, note: s.note || '' })
   });
 }
 
@@ -674,7 +678,7 @@ function askDeletePayment(p) {
     okText: 'Xóa lần chi trả',
     danger: true,
     okMsg: 'Đã xóa lần chi trả',
-    run: () => api.del(`/api/gpmb/payments/${p.id}`)
+    run: () => gpmbApi.deletePayment(p.id)
   });
 }
 
@@ -686,10 +690,32 @@ function askDeleteCase() {
     okText: 'Xóa hồ sơ',
     danger: true,
     okMsg: `Đã xóa hồ sơ ${d.code}`,
-    run: () => api.del(caseUrl()),
+    run: () => gpmbApi.remove(d.id),
     after: () => emit('deleted', d.id)
   });
 }
+watch(
+  () => [props.open, props.caseId],
+  ([o, id], old) => {
+    if (!o || !id) {
+      // Đóng ngăn: bỏ dữ liệu người dân khỏi bộ nhớ, đóng mọi hộp thoại con.
+      loadSeq += 1;
+      loading.value = false;
+      detail.value = null;
+      ff.open = false;
+      ff.initial = {};
+      confirm.open = false;
+      wfOpen.value = false;
+      return;
+    }
+    if (!old || old[1] !== id || !old[0]) {
+      subTab.value = 'info';
+      detail.value = null;
+    }
+    load();
+  },
+  { immediate: true }
+);
 </script>
 
 <style scoped>
@@ -708,6 +734,10 @@ function askDeleteCase() {
 .pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.wf-btn {
+  float: right;
+  margin-left: 8px;
 }
 .sec-kicker {
   font-size: 11px;

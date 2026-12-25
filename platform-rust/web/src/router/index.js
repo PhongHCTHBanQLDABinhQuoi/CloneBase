@@ -2,12 +2,31 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 
 const LoginView = () => import('@/views/LoginView.vue');
+const HomeView = () => import('@/views/HomeView.vue');
+const NotificationsView = () => import('@/views/NotificationsView.vue');
+const ProfileView = () => import('@/views/ProfileView.vue');
 const TimeoffView = () => import('@/views/TimeoffView.vue');
 const AttendanceView = () => import('@/views/AttendanceView.vue');
 const NewsView = () => import('@/views/NewsView.vue');
 const TasksView = () => import('@/views/TasksView.vue');
+const TaskDetailView = () => import('@/views/tasks/TaskDetailView.vue');
+const TaskProjectsView = () => import('@/views/tasks/TaskProjectsView.vue');
+const TaskProjectDetailView = () => import('@/views/tasks/TaskProjectDetailView.vue');
+const TaskRecurringView = () => import('@/views/tasks/TaskRecurringView.vue');
+const TaskTeamView = () => import('@/views/tasks/TaskTeamView.vue');
+const TaskImportView = () => import('@/views/tasks/TaskImportView.vue');
+const TaskReportView = () => import('@/views/tasks/TaskReportView.vue');
 const RequestsView = () => import('@/views/RequestsView.vue');
+const RequestDetailView = () => import('@/views/requests/RequestDetailView.vue');
+const RequestTypesView = () => import('@/views/requests/RequestTypesView.vue');
+const RequestTypeEditorView = () => import('@/views/requests/RequestTypeEditorView.vue');
+const RequestReportView = () => import('@/views/requests/RequestReportView.vue');
 const DocsView = () => import('@/views/DocsView.vue');
+const DocsIncomingDetail = () => import('@/views/docs/DocsIncomingDetail.vue');
+const DocsOutgoingDetail = () => import('@/views/docs/DocsOutgoingDetail.vue');
+const DocsInternalDetail = () => import('@/views/docs/DocsInternalDetail.vue');
+const DocsArchiveDetail = () => import('@/views/docs/DocsArchiveDetail.vue');
+const DocsImportView = () => import('@/views/docs/DocsImportView.vue');
 const ChatView = () => import('@/views/ChatView.vue');
 const HrmView = () => import('@/views/HrmView.vue');
 const DriveView = () => import('@/views/DriveView.vue');
@@ -33,8 +52,26 @@ const IpmView = () => import('@/views/IpmView.vue');
 const AdminView = () => import('@/views/AdminView.vue');
 
 const routes = [
-  { path: '/', redirect: '/timeoff' },
+  { path: '/', redirect: '/home' },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+  {
+    path: '/home',
+    name: 'home',
+    component: HomeView,
+    meta: { title: 'Trang chủ', subtitle: 'Tổng hợp việc cần xử lý và lối tắt nhanh', icon: 'home' }
+  },
+  {
+    path: '/notifications',
+    name: 'notifications',
+    component: NotificationsView,
+    meta: { title: 'Thông báo', subtitle: 'Trung tâm thông báo hợp nhất', icon: 'bell' }
+  },
+  {
+    path: '/profile',
+    name: 'profile',
+    component: ProfileView,
+    meta: { title: 'Hồ sơ cá nhân', subtitle: 'Thông tin tài khoản, bảo mật 2 lớp & phiên đăng nhập', icon: 'user' }
+  },
   {
     path: '/timeoff',
     name: 'timeoff',
@@ -60,16 +97,112 @@ const routes = [
     meta: { title: 'Công việc', subtitle: 'Giao việc, checklist nghiệm thu & tiến độ dự án', icon: 'tasks' }
   },
   {
+    path: '/tasks/projects',
+    name: 'tasks-projects',
+    component: TaskProjectsView,
+    meta: { title: 'Dự án', subtitle: 'Quản lý dự án và mẫu dự án công việc', icon: 'kanban' }
+  },
+  {
+    path: '/tasks/projects/:id(\\d+)',
+    name: 'tasks-project-detail',
+    component: TaskProjectDetailView,
+    meta: { title: 'Chi tiết dự án', subtitle: 'Công việc, tổng quan, tài liệu, tiến độ SPI & cấu hình', icon: 'kanban' }
+  },
+  {
+    path: '/tasks/recurring',
+    name: 'tasks-recurring',
+    component: TaskRecurringView,
+    meta: { title: 'Việc lặp lại', subtitle: 'Lịch tự sinh công việc định kỳ', icon: 'rotateCcw' }
+  },
+  {
+    path: '/tasks/team',
+    name: 'tasks-team',
+    component: TaskTeamView,
+    meta: { title: 'Nhân viên của tôi', subtitle: 'Khối lượng công việc của cấp dưới trực tiếp', icon: 'users' }
+  },
+  {
+    path: '/tasks/import',
+    name: 'tasks-import',
+    component: TaskImportView,
+    meta: { title: 'Nhập công việc', subtitle: 'Nhập hàng loạt từ tệp Excel', icon: 'upload' }
+  },
+  {
+    path: '/tasks/report',
+    name: 'tasks-report',
+    component: TaskReportView,
+    meta: { title: 'Thống kê công việc', subtitle: 'Kết quả KPI, thời lượng định mức và ma trận ưu tiên', icon: 'chart' }
+  },
+  {
+    path: '/tasks/:id(\\d+)',
+    name: 'tasks-detail',
+    component: TaskDetailView,
+    meta: { title: 'Chi tiết công việc', subtitle: 'Theo dõi tiến độ, báo cáo kết quả và trao đổi', icon: 'tasks' }
+  },
+  {
     path: '/requests',
     name: 'requests',
     component: RequestsView,
     meta: { title: 'Đề xuất', subtitle: 'Lập tờ trình theo mẫu & phê duyệt nhiều cấp', icon: 'send' }
   },
   {
+    path: '/requests/types',
+    name: 'requests-types',
+    component: RequestTypesView,
+    meta: { title: 'Loại đề xuất', subtitle: 'Quản lý danh mục, biểu mẫu, luồng duyệt & nhãn', icon: 'send' }
+  },
+  {
+    path: '/requests/types/:id',
+    name: 'requests-type-editor',
+    component: RequestTypeEditorView,
+    meta: { title: 'Thiết kế loại đề xuất', subtitle: 'Cấu hình biểu mẫu và luồng phê duyệt', icon: 'send' }
+  },
+  {
+    path: '/requests/report',
+    name: 'requests-report',
+    component: RequestReportView,
+    meta: { title: 'Thống kê đề xuất', subtitle: 'Tổng hợp số lượng và tuân thủ SLA', icon: 'chart' }
+  },
+  {
+    path: '/requests/:id(\\d+)',
+    name: 'requests-detail',
+    component: RequestDetailView,
+    meta: { title: 'Chi tiết đề xuất', subtitle: 'Xem nội dung, luồng duyệt và xử lý phiếu', icon: 'send' }
+  },
+  {
     path: '/docs',
     name: 'docs',
     component: DocsView,
-    meta: { title: 'Văn thư', subtitle: 'Công văn đến/đi chuẩn Nghị định 30', icon: 'file' }
+    meta: { title: 'Văn thư', subtitle: 'Công văn đến/đi/nội bộ, lưu trữ chuẩn Nghị định 30', icon: 'file' }
+  },
+  {
+    path: '/docs/import',
+    name: 'docs-import',
+    component: DocsImportView,
+    meta: { title: 'Nhập văn bản Excel', subtitle: 'Nhập hàng loạt văn bản đến / đi', icon: 'upload' }
+  },
+  {
+    path: '/docs/incoming/:id(\\d+)',
+    name: 'docs-incoming-detail',
+    component: DocsIncomingDetail,
+    meta: { title: 'Chi tiết văn bản đến', subtitle: 'Vào sổ, trình chỉ đạo, bút phê & hoàn thành', icon: 'file' }
+  },
+  {
+    path: '/docs/outgoing/:id(\\d+)',
+    name: 'docs-outgoing-detail',
+    component: DocsOutgoingDetail,
+    meta: { title: 'Chi tiết văn bản đi', subtitle: 'Dự thảo, ký nháy, ký duyệt, cấp số & phát hành', icon: 'send' }
+  },
+  {
+    path: '/docs/internal/:id(\\d+)',
+    name: 'docs-internal-detail',
+    component: DocsInternalDetail,
+    meta: { title: 'Chi tiết văn bản nội bộ', subtitle: 'Ban hành nội bộ và theo dõi đọc', icon: 'file' }
+  },
+  {
+    path: '/docs/archive/:id(\\d+)',
+    name: 'docs-archive-detail',
+    component: DocsArchiveDetail,
+    meta: { title: 'Chi tiết hồ sơ lưu trữ', subtitle: 'Mục lục văn bản, mượn – trả & nộp lưu', icon: 'folder' }
   },
   {
     path: '/chat',
@@ -213,7 +346,68 @@ const routes = [
     component: AdminView,
     meta: { title: 'Quản trị', subtitle: 'Tài khoản nền tảng & giám sát hệ thống', icon: 'settings' }
   },
-  { path: '/:pathMatch(.*)*', redirect: '/timeoff' }
+  // ===== Liên kết sâu từ thông báo backend: đưa về trang module (giữ query) =====
+  // HRM
+  { path: '/hrm/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { uid: to.params.id } }) },
+  { path: '/hrm/changes/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { tab: 'changes', change: to.params.id } }) },
+  { path: '/hrm/decisions', redirect: { path: '/hrm', query: { tab: 'decisions' } } },
+  // Chấm công (giữ nguyên query type/open/group_id/month/tab)
+  { path: '/attendance/requests', redirect: (to) => ({ path: '/attendance', query: to.query }) },
+  { path: '/attendance/schedule', redirect: (to) => ({ path: '/attendance', query: to.query }) },
+  { path: '/attendance/timesheet', redirect: (to) => ({ path: '/attendance', query: to.query }) },
+  // Tuyển dụng
+  { path: '/recruit/campaigns/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'campaigns', id: to.params.id } }) },
+  { path: '/recruit/plans/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { tab: 'plans', id: to.params.id } }) },
+  { path: '/recruit/requests', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'requests' } }) },
+  // Tiếp công dân – đơn thư
+  { path: '/citizen/petitions/:id(\\d+)', redirect: (to) => ({ path: '/citizen', query: { petition: to.params.id } }) },
+  { path: '/citizen/schedule', redirect: { path: '/citizen', query: { tab: 'schedule' } } },
+  // GPMB (GpmbView đọc route.params.id)
+  { path: '/gpmb/cases/:id(\\d+)', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Hồ sơ bồi thường, phương án, chi trả và bàn giao mặt bằng', icon: 'hardhat' } },
+  // Dự án đầu tư
+  { path: '/ipm/projects/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { ...to.query, project: to.params.id } }) },
+  { path: '/ipm/contracts/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { contract: to.params.id } }) },
+  // Bảng dữ liệu
+  { path: '/tables/:id(\\d+)', redirect: (to) => ({ path: '/tables', query: { ...to.query, table: to.params.id } }) },
+  // Tài sản (AssetsView tự đọc phần đường dẫn con)
+  { path: '/assets/:pathMatch(.*)*', component: AssetsView, meta: { title: 'Tài sản', subtitle: 'Quản lý tài sản công, điều chuyển & kiểm kê', icon: 'box' } },
+  // Tự động hóa
+  { path: '/automation/runs/:id(\\d+)', redirect: (to) => ({ path: '/automation', query: { run: to.params.id } }) },
+  { path: '/automation/rules/:id(\\d+)', redirect: (to) => ({ path: '/automation', query: { rule: to.params.id } }) },
+  // Đặt phòng & xe
+  { path: '/booking/:id(\\d+)', redirect: (to) => ({ path: '/booking', query: { id: to.params.id } }) },
+  // Tin nhắn (ChatView đọc params.id)
+  { path: '/chat/:id(\\d+)', component: ChatView, meta: { title: 'Tin nhắn', subtitle: 'Trao đổi trực tiếp & kênh nhóm nội bộ', icon: 'comment' } },
+  { path: '/chat/msg/:mid(\\d+)', redirect: (to) => ({ path: '/chat', query: { msg: to.params.mid } }) },
+  { path: '/chat/admin', redirect: { path: '/chat', query: { tab: 'admin' } } },
+  // Cuộc họp
+  { path: '/meetings/:id(\\d+)', redirect: (to) => ({ path: '/meetings', query: { id: to.params.id } }) },
+  { path: '/meetings/series/:sid(\\d+)', redirect: (to) => ({ path: '/meetings', query: { series: to.params.sid } }) },
+  // Quy trình
+  { path: '/workflow/jobs/:id(\\d+)', redirect: (to) => ({ path: '/workflow', query: { job: to.params.id } }) },
+  // Mục tiêu OKR
+  { path: '/goals/:id(\\d+)', redirect: (to) => ({ path: '/goals', query: { id: to.params.id } }) },
+  // Ký số
+  { path: '/esign/:id(\\d+)', redirect: (to) => ({ path: '/esign', query: { id: to.params.id } }) },
+  // Hội nhập
+  { path: '/onboarding/templates/:id(\\d+)', redirect: (to) => ({ path: '/onboarding', query: { tab: 'templates', id: to.params.id } }) },
+  { path: '/onboarding/templates', redirect: { path: '/onboarding', query: { tab: 'templates' } } },
+  { path: '/onboarding/:id(\\d+)', redirect: (to) => ({ path: '/onboarding', query: { id: to.params.id } }) },
+  // Đào tạo
+  { path: '/training/plans/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'plans', id: to.params.id } }) },
+  { path: '/training/learn/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { learn: to.params.id } }) },
+  { path: '/training/attempts/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { attempt: to.params.id } }) },
+  { path: '/training/grading/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'grading', attempt: to.params.id } }) },
+  // KPI
+  { path: '/kpi/evaluations/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'eval', id: to.params.id } }) },
+  { path: '/kpi/periods/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'periods', id: to.params.id } }) },
+  { path: '/kpi/peer/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'peer', id: to.params.id } }) },
+  { path: '/kpi/violations', redirect: { path: '/kpi', query: { tab: 'violations' } } },
+  { path: '/kpi/quarter', redirect: { path: '/kpi', query: { tab: 'quarter' } } },
+  { path: '/kpi/annual/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'annual', id: to.params.id } }) },
+  { path: '/kpi/annual', redirect: { path: '/kpi', query: { tab: 'annual' } } },
+  { path: '/kpi/products/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'products', id: to.params.id } }) },
+  { path: '/:pathMatch(.*)*', redirect: '/home' }
 ];
 
 const router = createRouter({
@@ -236,7 +430,7 @@ router.beforeEach(async (to) => {
     return { path: '/login' };
   }
   if (to.path === '/login' && auth.isAuthenticated && !mustChange) {
-    return { path: '/timeoff', query: to.query };
+    return { path: '/home', query: to.query };
   }
   return true;
 });

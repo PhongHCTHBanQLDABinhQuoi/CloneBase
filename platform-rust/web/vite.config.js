@@ -18,6 +18,12 @@ export default defineConfig({
         // KHÔNG trỏ 8080 (hệ thống thật) khi phát triển giao diện. Đổi bằng biến VITE_API_TARGET nếu cần.
         target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8180',
         changeOrigin: true
+      },
+      // Xem trước PDF khi ký số nạp `/vendor/pdfjs/...` do máy chủ phát (không nằm trong `public/` của Vite).
+      // Khi `npm run dev` phải qua proxy cùng đích với `/api`, nếu không bản xem trước hỏng.
+      '/vendor': {
+        target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8180',
+        changeOrigin: true
       }
     }
   },

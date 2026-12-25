@@ -7,6 +7,7 @@
           <h3 class="sec-h">Mẫu bảng lương</h3>
           <p class="faint" style="margin: 2px 0 0">Mẫu định nghĩa các cột, công thức và hằng số của bảng lương. Bấm vào một mẫu để xem chi tiết.</p>
         </div>
+        <BaseButton size="sm" @click="editor = { id: null }">Tạo mẫu</BaseButton>
       </div>
       <StateBlock :loading="tplLoading" :error="tplError" label="Không tải được mẫu bảng lương" :skeleton-count="2" @retry="loadTemplates">
         <EmptyState v-if="!templates.length" icon="table" title="Chưa có mẫu bảng lương" description="Cần ít nhất một mẫu để lập kỳ lương." />
@@ -31,7 +32,10 @@
             Giá trị đang áp dụng<template v-if="cfg && cfg.current"> tại ngày {{ fmtDate(cfg.current.date) }}</template>. Kỳ lương dùng mức có ngày áp dụng gần nhất trước ngày đầu tháng của kỳ.
           </p>
         </div>
-        <StatusChip v-if="cfg" :tone="cfg.customized ? 'accent' : 'todo'">{{ cfg.customized ? 'Đã tùy chỉnh' : 'Giá trị mặc định' }}</StatusChip>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <StatusChip v-if="cfg" :tone="cfg.customized ? 'accent' : 'todo'">{{ cfg.customized ? 'Đã tùy chỉnh' : 'Giá trị mặc định' }}</StatusChip>
+          <BaseButton v-if="cfg && cfg.can_edit" size="sm" variant="secondary" @click="paramsOpen = true">Sửa tham số</BaseButton>
+        </div>
       </div>
       <StateBlock :loading="cfgLoading" :error="cfgError" label="Không tải được tham số" :skeleton-count="3" @retry="loadConfig">
         <template v-if="cfg">
@@ -141,9 +145,12 @@
         </template>
       </StateBlock>
       <template #footer>
-        <span class="faint">Bản v1 chỉ xem. Việc sửa mẫu và tham số tạm thời thực hiện ở giao diện cũ (Bản /app).</span>
+        <BaseButton v-if="tpl" size="sm" @click="editTemplate">Sửa mẫu</BaseButton>
       </template>
     </DetailDrawer>
+
+    <TemplateEditor v-if="editor" :template-id="editor.id" :templates="templates" @close="editor = null" @saved="onTemplateSaved" />
+    <ParamsEditor v-if="paramsOpen && cfg" :config="cfg" @close="paramsOpen = false" @saved="onParamsSaved" />
   </div>
 </template>
 
@@ -155,6 +162,9 @@ import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateBlock from './StateBlock.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import TemplateEditor from './TemplateEditor.vue';
+import ParamsEditor from './ParamsEditor.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
 import { KIND_LABEL, ROLE_LABEL, errInfo, fmtDate, fmtDateTime, fmtMoney, fmtVal, groupLabel, isBlank } from './payrollUtil';
 
@@ -235,6 +245,21 @@ async function openTemplate(row) {
   } finally {
     tplDetailLoading.value = false;
   }
+}
+
+const editor = ref(null);
+const paramsOpen = ref(false);
+function editTemplate() {
+  editor.value = { id: tpl.value.id };
+  tplOpen.value = false;
+}
+function onTemplateSaved() {
+  editor.value = null;
+  loadTemplates();
+}
+function onParamsSaved() {
+  paramsOpen.value = false;
+  loadConfig();
 }
 
 function loadAll() {

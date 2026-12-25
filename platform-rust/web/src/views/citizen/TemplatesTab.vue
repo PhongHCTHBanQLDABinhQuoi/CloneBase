@@ -91,7 +91,6 @@
 // Mẫu văn bản .docx của phân hệ: tải mẫu gốc, tải/thay/xóa mẫu đang dùng (theo cờ `can_manage` của API).
 import { computed, onMounted, ref } from 'vue';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -100,14 +99,12 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import FormDialog from './FormDialog.vue';
-import { downloadFile, fmtDateTime, shortLabel, uploadForm } from './shared';
-import { sampleTemplates } from './sample';
+import { downloadFile, fmtDateTime, fmtSize, shortLabel, uploadForm } from './shared';
 
 defineProps({
   meta: { type: Object, default: null }
 });
 
-const auth = useAuthStore();
 const toast = useToastStore();
 
 const loading = ref(false);
@@ -125,8 +122,6 @@ const delOpen = ref(false);
 const delKind = ref(null);
 const delError = ref('');
 
-const PREVIEW_MSG = 'Đang ở chế độ xem mẫu — không gửi lên máy chủ.';
-
 // Mỗi loại văn bản dùng mẫu mới nhất (API trả theo thứ tự mới nhất trước).
 const kindRows = computed(() => Object.entries(kinds.value || {}).map(([code, label]) => ({
   code, label, tpl: items.value.find((t) => t.code === code) || null
@@ -135,19 +130,12 @@ const kindRows = computed(() => Object.entries(kinds.value || {}).map(([code, la
 function braces(k) {
   return `{{${k}}}`;
 }
-function fmtSize(n) {
-  const v = Number(n) || 0;
-  if (v >= 1048576) return `${(v / 1048576).toFixed(1)} MB`;
-  if (v >= 1024) return `${Math.round(v / 1024)} KB`;
-  return `${v} B`;
-}
-
 async function load() {
   loadError.value = '';
   forbidden.value = '';
   loading.value = true;
   try {
-    const res = auth.previewMode ? sampleTemplates() : await api.get('/api/citizen/templates');
+    const res = await api.get('/api/citizen/templates');
     kinds.value = res?.kinds || {};
     items.value = Array.isArray(res?.items) ? res.items : [];
     canManage.value = !!res?.can_manage;
@@ -159,7 +147,7 @@ async function load() {
   } finally {
     loading.value = false;
   }
-  if (!auth.previewMode && !vars.value.length && !forbidden.value && !loadError.value) {
+  if (!vars.value.length && !forbidden.value && !loadError.value) {
     try {
       const v = await api.get('/api/citizen/templates/vars');
       vars.value = Array.isArray(v) ? v : [];
@@ -170,10 +158,6 @@ async function load() {
 }
 
 async function download(key, url, fallback) {
-  if (auth.previewMode) {
-    toast.push(PREVIEW_MSG);
-    return;
-  }
   busyKey.value = key;
   try {
     const name = await downloadFile(url, fallback);
@@ -192,10 +176,6 @@ function downloadTpl(k) {
 }
 
 function pickFile(k) {
-  if (auth.previewMode) {
-    toast.push(PREVIEW_MSG);
-    return;
-  }
   uploadKind.value = k;
   if (fileInput.value) {
     fileInput.value.value = '';
@@ -239,11 +219,6 @@ function askDelete(k) {
 async function submitDelete() {
   const k = delKind.value;
   if (!k?.tpl) return;
-  if (auth.previewMode) {
-    toast.push('Chế độ xem mẫu: thao tác chỉ mô phỏng, không gửi lên máy chủ.', 'ok');
-    delOpen.value = false;
-    return;
-  }
   delError.value = '';
   acting.value = true;
   try {

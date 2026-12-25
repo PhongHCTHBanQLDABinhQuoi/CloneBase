@@ -1,0 +1,84 @@
+<template>
+  <div class="wti">
+    <div class="wti-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th v-for="c in field.columns || []" :key="c.key">{{ c.label }}<span v-if="c.required" class="req"> *</span></th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, i) in rows" :key="i">
+            <td class="faint">{{ i + 1 }}</td>
+            <td v-for="c in field.columns || []" :key="c.key">
+              <NSelect v-if="c.type === 'select'" :value="row[c.key] ?? null" :options="(c.options || []).map((o) => ({ label: o, value: o }))" clearable size="small" @update:value="set(i, c.key, $event)" />
+              <NInputNumber v-else-if="c.type === 'number' || c.type === 'money'" :value="row[c.key] ?? null" :show-button="false" size="small" @update:value="set(i, c.key, $event)" />
+              <NDatePicker v-else-if="c.type === 'date'" :formatted-value="row[c.key] || null" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable size="small" @update:formatted-value="set(i, c.key, $event)" />
+              <NInput v-else :value="row[c.key] ?? ''" size="small" @update:value="set(i, c.key, $event)" />
+            </td>
+            <td><BaseButton variant="ghost" size="sm" aria-label="Xóa dòng" @click="remove(i)"><AppIcon name="trash" :size="13" /></BaseButton></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="wti-foot">
+      <BaseButton variant="secondary" size="sm" @click="add"><AppIcon name="plus" :size="13" /><span>Thêm dòng</span></BaseButton>
+      <label class="wti-file">
+        <AppIcon name="upload" :size="13" />
+        <span>Nạp từ Excel / CSV</span>
+        <input type="file" hidden accept=".xlsx,.csv,.txt" @change="load" />
+      </label>
+    </div>
+    <div v-for="w in warnings" :key="w" class="faint">{{ w }}</div>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+import { NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
+import { workflowApi } from '@/api/workflow';
+import { useToastStore } from '@/stores/toast';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import { fileToB64 } from './wfUtils';
+
+const props = defineProps({
+  field: { type: Object, required: true },
+  modelValue: { type: Array, default: () => [] }
+});
+const emit = defineEmits(['update:modelValue']);
+const toast = useToastStore();
+const warnings = ref([]);
+const rows = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []));
+
+const set = (i, key, v) => emit('update:modelValue', rows.value.map((r, x) => (x === i ? { ...r, [key]: v } : r)));
+const add = () => emit('update:modelValue', [...rows.value, {}]);
+const remove = (i) => emit('update:modelValue', rows.value.filter((_, x) => x !== i));
+
+async function load(e) {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const res = await workflowApi.tableParse({ name: file.name, data: await fileToB64(file), columns: props.field.columns });
+    warnings.value = res.warnings || [];
+    emit('update:modelValue', [...rows.value, ...(res.rows || [])]);
+    toast.push(`Đã nạp ${res.total} dòng`, 'ok');
+  } catch (err) {
+    toast.push(err.message, 'danger');
+  }
+}
+</script>
+
+<style scoped>
+.wti { width: 100%; }
+.wti-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; min-width: 30px; }
+td:not(:first-child):not(:last-child) { min-width: 130px; }
+.req { color: #be123c; }
+.wti-foot { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.wti-file { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; font-size: 12.5px; color: var(--accent); }
+</style>

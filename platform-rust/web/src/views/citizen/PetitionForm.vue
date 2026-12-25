@@ -45,10 +45,7 @@
         <span>Danh tính người đứng đơn được giữ bí mật; bạn không xem, không sửa được thông tin này.</span>
       </div>
       <template v-else>
-        <PeopleEditor v-model="people" with-rep :name-required="!f.anonymous" :locked-count="lockedCount" add-label="Thêm người đứng đơn" id-prefix="pf-person" />
-        <div v-if="lockedCount" class="faint" style="margin: -6px 0 12px">
-          Số CCCD đang được che theo quyền của bạn nên không bỏ được người đứng đơn đã có trong đơn; việc này do người có quyền xem đầy đủ thực hiện.
-        </div>
+        <PeopleEditor v-model="people" with-rep :name-required="!f.anonymous" add-label="Thêm người đứng đơn" id-prefix="pf-person" />
         <div class="field-group">
           <NCheckbox v-model:checked="f.anonymous">Đơn nặc danh, không ghi họ tên người viết</NCheckbox>
         </div>
@@ -86,11 +83,7 @@
           <label for="pf-field">Lĩnh vực</label>
           <NSelect v-model:value="f.field" :options="fieldOpts" clearable placeholder="Chọn lĩnh vực" :input-props="{ id: 'pf-field' }" />
         </div>
-        <div class="field-group">
-          <label for="pf-proj">Dự án liên quan</label>
-          <NInput v-model:value="f.project_name" :maxlength="300" :disabled="linkedProject" placeholder="" :input-props="{ id: 'pf-proj' }" />
-          <div v-if="linkedProject" class="faint">Đơn đang liên kết dự án trong hệ thống; bản này chưa hỗ trợ đổi liên kết.</div>
-        </div>
+        <ProjectField id="pf-proj" v-model:project-ref="f.project_ref" v-model:name="f.project_name" />
       </div>
       <div class="field-group">
         <label for="pf-summary">Tóm tắt nội dung đơn *</label>
@@ -170,12 +163,12 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { NCheckbox, NCheckboxGroup, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
-import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import PeopleEditor from './PeopleEditor.vue';
+import ProjectField from './ProjectField.vue';
 import { L, fmtDate, optsOf, personBody, personRow, todayStr, unitLabel } from './shared';
 
 const props = defineProps({
@@ -187,7 +180,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'saved']);
 
-const auth = useAuthStore();
 const toast = useToastStore();
 const today = todayStr();
 
@@ -201,12 +193,6 @@ const saving = ref(false);
 
 const hidden = computed(() => !!props.petition?.identity_hidden);
 const lockedType = computed(() => !!props.petition && props.petition.status !== 'new');
-const linkedProject = computed(() => !!props.petition?.project_ref);
-// Máy chủ khôi phục số CCCD đang che theo thứ tự dòng → không cho bỏ các dòng đã có khi số đang che.
-const lockedCount = computed(() => {
-  const list = props.petition?.petitioners || [];
-  return !hidden.value && list.some((x) => String(x?.id_number || '').includes('*')) ? list.length : 0;
-});
 const title = computed(() => {
   if (props.petition) return `Sửa đơn ${props.petition.code || ''}`;
   if (props.fromReception) return `Vào sổ đơn từ lượt tiếp ${props.fromReception.code || ''}`;
@@ -240,6 +226,7 @@ function reset() {
     categories: Array.isArray(p?.categories) ? [...p.categories] : [],
     confidential: p ? !!p.confidential : !!r?.confidential,
     field: p?.field || r?.field || null,
+    project_ref: p?.project_ref || r?.project_ref || null,
     project_name: p?.project_name || r?.project_name || '',
     summary: p?.summary || r?.content || '',
     conditions: p
@@ -274,7 +261,7 @@ watch(() => props.open, (o) => { if (o) reset(); });
 let dlTimer = null;
 function loadDeadline() {
   clearTimeout(dlTimer);
-  if (auth.previewMode || !f.category || !f.received_date) return;
+  if (!f.category || !f.received_date) return;
   dlTimer = setTimeout(async () => {
     try {
       const qs = new URLSearchParams({ category: f.category, round: String(f.category === 'khieu_nai' ? f.complaint_round : 1), from: f.received_date });
@@ -293,7 +280,7 @@ function peopleBody() {
 }
 function checkDups() {
   clearTimeout(dupTimer);
-  if (!props.open || auth.previewMode || hidden.value) return;
+  if (!props.open || hidden.value) return;
   dupTimer = setTimeout(async () => {
     const list = peopleBody();
     if (!list.some((x) => x.full_name) && !(f.summary || '').trim()) {
@@ -331,11 +318,6 @@ function validate() {
 async function submit() {
   error.value = validate();
   if (error.value) return;
-  if (auth.previewMode) {
-    toast.push('Đang ở chế độ xem mẫu — không gửi lên máy chủ.');
-    emit('close');
-    return;
-  }
   const p = props.petition;
   const isKn = f.category === 'khieu_nai';
   const transfer = f.source === 'transfer';
@@ -361,7 +343,10 @@ async function submit() {
     duplicate_of: dupOf.value || null,
     note: (f.note || '').trim() || null
   };
-  if (!linkedProject.value) body.project_name = (f.project_name || '').trim() || null;
+  if (!p || (f.project_ref || null) !== (p.project_ref || null) || (f.project_name || '') !== (p.project_name || '')) {
+    body.project_ref = f.project_ref || null;
+    body.project_name = (f.project_name || '').trim() || null;
+  }
   if (!hidden.value) {
     body.anonymous = !!f.anonymous;
     body.petitioners = peopleBody();

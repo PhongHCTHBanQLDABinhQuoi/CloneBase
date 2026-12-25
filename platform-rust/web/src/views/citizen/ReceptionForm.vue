@@ -22,6 +22,10 @@
           <NSelect v-model:value="f.host_id" :options="userOptions" filterable clearable placeholder="Không có" :input-props="{ id: 'rf-host' }" />
         </div>
       </div>
+      <div class="field-group">
+        <label for="rf-co">Người cùng tiếp</label>
+        <NSelect v-model:value="f.co_receivers" :options="userOptions" multiple filterable clearable placeholder="Không có" :input-props="{ id: 'rf-co' }" />
+      </div>
       <div v-if="scheduleOpts.length" class="field-group">
         <label for="rf-sched">Theo lịch tiếp</label>
         <NSelect v-model:value="f.schedule_id" :options="scheduleOpts" clearable placeholder="Không theo lịch" :input-props="{ id: 'rf-sched' }" />
@@ -84,6 +88,7 @@
           <NSelect v-model:value="f.field" :options="fieldOpts" clearable placeholder="Chọn lĩnh vực" :input-props="{ id: 'rf-field' }" />
         </div>
       </div>
+      <ProjectField id="rf-proj" v-model:project-ref="f.project_ref" v-model:name="f.project_name" />
       <div class="field-group">
         <NCheckbox v-if="f.category !== 'to_cao'" v-model:checked="f.confidential">Công dân yêu cầu giữ bí mật danh tính</NCheckbox>
         <div v-else class="faint">Nội dung tố cáo luôn được giữ bí mật danh tính người tố cáo.</div>
@@ -131,6 +136,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import PeopleEditor from './PeopleEditor.vue';
+import ProjectField from './ProjectField.vue';
 import { nowLocalInput, optsOf, personBody, personRow } from './shared';
 
 const props = defineProps({
@@ -169,6 +175,9 @@ function reset() {
     schedule_id: x?.schedule_id ?? null,
     receiver_id: x?.receiver_id ?? (auth.user?.id ?? null),
     host_id: x?.host_id ?? null,
+    co_receivers: [...(x?.co_receivers || [])],
+    project_ref: x?.project_ref || null,
+    project_name: x?.project_name || '',
     full_name: hidden.value ? '' : (x?.full_name || ''),
     id_number: hidden.value ? '' : (x?.id_number || ''),
     address: hidden.value ? '' : (x?.address || ''),
@@ -193,7 +202,7 @@ watch(() => props.open, (o) => { if (o) reset(); });
 // Lịch tiếp trong ngày (tham số chỉ là ngày).
 async function loadSchedules() {
   const day = String(f.received_at || '').slice(0, 10);
-  if (auth.previewMode || day.length !== 10) {
+  if (day.length !== 10) {
     schedules.value = [];
     return;
   }
@@ -233,11 +242,6 @@ function validate() {
 async function submit() {
   error.value = validate();
   if (error.value) return;
-  if (auth.previewMode) {
-    toast.push('Đang ở chế độ xem mẫu — không gửi lên máy chủ.');
-    emit('close');
-    return;
-  }
   const x = props.reception;
   const body = {
     received_at: `${String(f.received_at).replace('T', ' ').slice(0, 16)}:00`,
@@ -245,6 +249,7 @@ async function submit() {
     schedule_id: f.schedule_id || null,
     receiver_id: f.receiver_id,
     host_id: f.kind !== 'regular' ? f.host_id || null : null,
+    co_receivers: f.co_receivers,
     is_group: !!f.is_group,
     group_size: f.is_group ? f.group_size : null,
     category: f.category,
@@ -256,6 +261,11 @@ async function submit() {
     to_org: ['forwarded', 'guided'].includes(f.result) ? (f.to_org || '').trim() || null : null,
     result_note: (f.result_note || '').trim() || null
   };
+  // Chỉ gửi liên kết dự án khi tạo mới hoặc có thay đổi (dự án đã xóa không làm hỏng lần lưu khác).
+  if (!x || (f.project_ref || null) !== (x.project_ref || null) || (f.project_name || '') !== (x.project_name || '')) {
+    body.project_ref = f.project_ref || null;
+    body.project_name = (f.project_name || '').trim() || null;
+  }
   if (!hidden.value) {
     body.full_name = (f.full_name || '').trim();
     body.address = (f.address || '').trim() || null;

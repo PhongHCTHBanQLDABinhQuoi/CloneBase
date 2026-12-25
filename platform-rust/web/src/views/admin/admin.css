@@ -1,0 +1,18 @@
+.adm-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.adm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adm-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.adm-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.adm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+.adm-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.adm-h { font-size: 15.5px; font-weight: 700; margin: 0 0 10px; }
+.adm-kv { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.adm-kv > span:first-child { width: 160px; flex-shrink: 0; color: var(--ink-faint); }
+.adm-kv > span:last-child { flex: 1; min-width: 0; word-break: break-word; }
+.adm-note { padding: 10px 12px; border: 1px solid var(--warn-border); background: var(--warn-soft); border-radius: var(--r-sm); font-size: 13px; margin-bottom: 12px; }
+.adm-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); font-size: 13px; }
+.adm-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.adm-pre { margin: 6px 0 0; padding: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; }
+.adm-sel { width: 190px; max-width: 100%; }
+.adm-pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 1023px) { .adm-split { grid-template-columns: 1fr; } .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .adm-grid, .adm-tiles { grid-template-columns: 1fr; } .adm-sel { width: 100%; } .adm-kv { flex-direction: column; gap: 2px; } }

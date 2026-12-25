@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { api, setUnauthorizedHandler } from '@/api/client';
+import { api, setUnauthorizedHandler, setSamplePreview } from '@/api/client';
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null);
@@ -24,7 +24,15 @@ export const useAuthStore = defineStore('auth', () => {
     booting.value = true;
     try {
       if (isSamplePreviewRequested()) {
+        // Kết thúc phiên thật TRƯỚC khi vào chế độ xem mẫu: nếu không, cookie phiên vẫn
+        // còn và dữ liệu thật sẽ hiện ra dưới dải báo "dữ liệu giả lập".
+        try {
+          await api.post('/api/auth/logout');
+        } catch {
+          // Không có phiên nào để kết thúc — bỏ qua
+        }
         previewMode.value = true;
+        setSamplePreview(true);
         user.value = {
           id: 0,
           username: 'demo_preview',
@@ -35,6 +43,7 @@ export const useAuthStore = defineStore('auth', () => {
         return true;
       }
       previewMode.value = false;
+      setSamplePreview(false);
       const me = await api.get('/api/auth/me');
       user.value = me;
       return true;
@@ -53,6 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(username, password) {
     const me = await api.post('/api/auth/login', { username, password });
     previewMode.value = false;
+    setSamplePreview(false);
     if (me && me.twofa_required) return me;
     user.value = me;
     return me;
@@ -63,6 +73,7 @@ export const useAuthStore = defineStore('auth', () => {
     const out = await api.post('/api/auth/login/2fa', { challenge, code });
     const me = await api.get('/api/auth/me');
     previewMode.value = false;
+    setSamplePreview(false);
     user.value = me;
     return { me, backupRemaining: out?.backup_remaining };
   }
@@ -83,6 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
     previewMode.value = false;
+    setSamplePreview(false);
     user.value = null;
   }
 

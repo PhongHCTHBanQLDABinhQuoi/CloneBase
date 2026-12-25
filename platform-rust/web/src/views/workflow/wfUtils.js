@@ -1,0 +1,68 @@
+import { fmtDate, fmtDateTime, fmtMoney, fmtNumber } from '@/utils/format';
+
+export const JOB_STATUS = {
+  active: { label: 'Đang xử lý', tone: 'doing' },
+  done: { label: 'Hoàn thành', tone: 'done' },
+  failed: { label: 'Thất bại', tone: 'danger' },
+  cancelled: { label: 'Đã hủy', tone: 'cancelled' }
+};
+export const jobStatus = (s) => JOB_STATUS[s] || { label: s || '—', tone: 'todo' };
+
+export const NO_INPUT = ['title', 'formula'];
+
+export function isEmptyValue(v) {
+  return v === null || v === undefined || v === '' || v === false || (Array.isArray(v) && !v.length);
+}
+
+export function emptyOf(f) {
+  if (f.type === 'checkbox') return false;
+  if (['users', 'select_multi', 'file', 'table'].includes(f.type)) return [];
+  return null;
+}
+
+export const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+export const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+export function isMoney(f) {
+  return f.type === 'money' || f.type === 'currency' || (f.type === 'formula' && f.format === 'money');
+}
+
+export function cellText(col, v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (col.type === 'money') return fmtNumber(v);
+  if (col.type === 'number') return fmtNumber(v);
+  if (col.type === 'date') return fmtDate(v);
+  return String(v);
+}
+
+/** Chữ hiển thị cho một trường (không dùng cho richtext / table / file). */
+export function valueText(f, v, dir) {
+  if (f.type === 'checkbox') return v ? 'Có' : 'Không';
+  if (isEmptyValue(v)) return '—';
+  if (isMoney(f)) return fmtMoney(v);
+  if (['number', 'float', 'int', 'formula'].includes(f.type)) return fmtNumber(v);
+  if (f.type === 'date') return fmtDate(v);
+  if (f.type === 'datetime') return fmtDateTime(v);
+  if (f.type === 'user') return dir.userName(v);
+  if (f.type === 'users') return [].concat(v).map((x) => dir.userName(x)).join(', ');
+  if (f.type === 'table_ref') return v?.label || (v?.id ? `#${v.id}` : String(v));
+  if (Array.isArray(v)) return v.join('; ');
+  return String(v);
+}
+
+export function fileToB64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || '').split(',')[1] || '');
+    r.onerror = () => reject(new Error('Không đọc được tệp'));
+    r.readAsDataURL(file);
+  });
+}
+
+export function genStepKey(used) {
+  let k;
+  do {
+    k = `b${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0')}`;
+  } while (used.includes(k));
+  return k;
+}
