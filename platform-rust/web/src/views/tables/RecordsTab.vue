@@ -44,22 +44,21 @@
       </div>
       <p v-if="!error && state.mode !== 'grid' && state.mode !== 'gallery' && total > rows.length" class="faint">Đang hiện {{ rows.length }} trên {{ total }} bản ghi; hãy lọc bớt để thấy đủ.</p>
 
-      <StateView :state="viewState" icon="table" title="Không có bản ghi" :message="error" @retry="load">
-        <DataTable
+      <StateView :state="viewState" icon="table" :title="emptyTitle" :message="error" @retry="load">
+        <InlineGrid
           v-if="state.mode === 'grid'"
-          :columns="gridColumns"
+          :columns="shownCols"
           :rows="rows"
+          :sort="state.sort"
           :checkable="table.perm.edit"
           :checked-keys="checked"
-          :pagination="false"
-          :scroll-x="scrollX"
+          :editable="table.perm.edit"
+          :saving-key="savingKey"
           @update:checked-keys="(k) => (checked = k)"
-          @row-click="(r) => openRecord(r.id)"
-        >
-          <template v-for="c in shownCols" :key="c.id" #[`cell-${c.key}`]="{ row }">
-            <CellValue :column="c" :record="row" />
-          </template>
-        </DataTable>
+          @open="(id) => openRecord(id)"
+          @toggle-sort="toggleSort"
+          @save-cell="saveCell"
+        />
 
         <div v-else-if="state.mode === 'kanban'" class="kanban">
           <section v-for="lane in lanes" :key="lane.value ?? ''" class="lane" @dragover.prevent @drop="drop(lane.value)">
@@ -126,6 +125,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import CellValue from './CellValue.vue';
+import InlineGrid from './InlineGrid.vue';
 import FilterSortPanel from './FilterSortPanel.vue';
 import ImportModal from './ImportModal.vue';
 import RecordDrawer from './RecordDrawer.vue';
@@ -152,6 +152,7 @@ const page = ref(1);
 const loading = ref(true);
 const error = ref('');
 const checked = ref([]);
+const savingKey = ref('');
 const panelOpen = ref(false);
 const importOpen = ref(false);
 const exporting = ref(false);
@@ -180,6 +181,11 @@ const gridColumns = computed(() => [
 const scrollX = computed(() => gridColumns.value.reduce((s, c) => s + c.width, 40));
 const paged = computed(() => state.mode === 'grid' || state.mode === 'gallery');
 const viewState = computed(() => (loading.value ? 'loading' : error.value ? 'error' : !rows.value.length && paged.value ? 'empty' : 'ready'));
+const hasAnyFilter = computed(() => Boolean(state.q.trim() || activeFilters().length));
+const emptyTitle = computed(() => {
+  if (hasAnyFilter.value) return 'Không có bản ghi khớp điều kiện lọc';
+  return props.table.perm.edit ? 'Chưa có bản ghi nào — bấm “Thêm bản ghi” hoặc “Nhập” Excel' : 'Chưa có bản ghi nào';
+});
 
 const currentView = computed(() => views.value.find((v) => v.id === viewId.value) || null);
 const canEditView = computed(() => !!currentView.value && (currentView.value.mine || (currentView.value.shared && props.table.perm.manage)));
@@ -322,6 +328,34 @@ function openRecord(id, preset = null) {
   drawer.id = id;
   drawer.preset = preset;
   drawer.open = true;
+  if (id) setQuery({ record: id });
+}
+
+function toggleSort(colKey) {
+  const cur = (state.sort || []).find((x) => x.col === colKey);
+  if (!cur) state.sort = [{ col: colKey, dir: 'asc' }];
+  else if (cur.dir === 'asc') state.sort = [{ col: colKey, dir: 'desc' }];
+  else state.sort = [];
+  reload();
+}
+
+async function saveCell({ row, col, value }) {
+  const key = `${row.id}:${col.key}`;
+  savingKey.value = key;
+  try {
+    const res = await tablesApi.updateRecord(props.table.id, row.id, { [col.key]: value });
+    if (res?.record) {
+      const idx = rows.value.findIndex((r) => r.id === row.id);
+      if (idx >= 0) rows.value.splice(idx, 1, res.record);
+    } else {
+      await load();
+    }
+    emit('changed');
+  } catch (e) {
+    toast.push(e?.message || 'Không lưu được ô dữ liệu.', 'danger');
+  } finally {
+    if (savingKey.value === key) savingKey.value = '';
+  }
 }
 function closeDrawer() {
   drawer.open = false;

@@ -46,12 +46,12 @@
 |---|---|---|---|---|---|
 | 16 | Lưới | Bảng dữ liệu: cột STT + các cột đang hiện, cuộn ngang, cột chính in đậm mở bản ghi | GET /api/tables/{id}/records?page=&size= | **Có** | Trả `{ total, page, size, records[] }`; mỗi bản ghi: `id, seq, label, data{}, files{}, links{}, source, form_id, created_by, created_at, updated_by, updated_at` (+ `deleted_at` khi ở thùng rác). Khóa ô trong `data` là `c<id cột>`. `size` tối đa 1000. |
 | 17 | Lưới | Hiển thị đúng từng kiểu ô: số/tiền (thập phân + đơn vị), ngày (kèm giờ nếu có), chọn một/nhiều (nhãn có màu), ô đánh dấu, người dùng (tên), tệp (liên kết tải), liên kết (nhãn + cột tra cứu trong chú giải), văn bản dài rút gọn | GET /api/tables/{id}/records | **Có** | Tải tệp: GET /api/files/{id} (Node proxy); ảnh xem trực tiếp thêm `?inline=1`. Bản ghi liên kết mà người xem không được xem bảng nguồn trả `{ id, hidden: true }` → hiện "(không có quyền xem)", không lộ nhãn. |
-| 18 | Lưới | **Sửa trực tiếp trong ô** (bấm ô → ô nhập theo kiểu cột, Enter lưu, Esc hủy, rời ô thì lưu); bật/tắt **ô đánh dấu** bằng một cú bấm; cột Công thức không sửa | PUT /api/tables/{id}/records/{rid} `{ data: { c<id>: giá trị } }` → `{ record }` | **Thiếu** | Thao tác dùng nhiều nhất của phân hệ. Máy chủ nhận **sửa từng phần**: chỉ gửi ô đã đổi, các ô khác giữ nguyên. Trả về bản ghi đã tính lại công thức → thay dòng tại chỗ, không tải lại cả trang. Với kiểu Chọn nhiều, Người dùng, Tệp, Liên kết thì bản cũ mở ngăn bản ghi thay vì sửa tại ô. |
-| 19 | Lưới | **Sắp xếp bằng cách bấm tiêu đề cột** (tăng → giảm → bỏ) kèm mũi tên chỉ hướng | GET /api/tables/{id}/records?sort=[{"col":"c3","dir":"asc"}] | **Thiếu** | `/ui` đặt `sortable: false` cho mọi cột, chỉ sắp xếp được trong ngăn Lọc/Sắp xếp. Máy chủ sắp xếp cột Chọn một theo **thứ tự lựa chọn đã khai**, không theo bảng chữ cái. |
+| 18 | Lưới | **Sửa trực tiếp trong ô** (bấm ô → ô nhập theo kiểu cột, Enter lưu, Esc hủy, rời ô thì lưu); bật/tắt **ô đánh dấu** bằng một cú bấm; cột Công thức không sửa | PUT /api/tables/{id}/records/{rid} `{ data: { c<id>: giá trị } }` → `{ record }` | **Có** (`InlineGrid.vue`, gửi sửa từng phần và cập nhật dòng tại chỗ) | Thao tác dùng nhiều nhất của phân hệ. Máy chủ nhận **sửa từng phần**: chỉ gửi ô đã đổi, các ô khác giữ nguyên. Trả về bản ghi đã tính lại công thức → thay dòng tại chỗ, không tải lại cả trang. Với kiểu Chọn nhiều, Người dùng, Tệp, Liên kết thì bản cũ mở ngăn bản ghi thay vì sửa tại ô. |
+| 19 | Lưới | **Sắp xếp bằng cách bấm tiêu đề cột** (tăng → giảm → bỏ) kèm mũi tên chỉ hướng | GET /api/tables/{id}/records?sort=[{"col":"c3","dir":"asc"}] | **Có** (`InlineGrid.vue`, bấm tiêu đề cột xoay `asc` → `desc` → bỏ) | `/ui` đặt `sortable: false` cho mọi cột, chỉ sắp xếp được trong ngăn Lọc/Sắp xếp. Máy chủ sắp xếp cột Chọn một theo **thứ tự lựa chọn đã khai**, không theo bảng chữ cái. |
 | 20 | Lưới | **Chọn dòng** bằng ô đánh dấu + chọn tất cả dòng trên trang | — | **Có** | Chỉ hiện khi `perm.edit`. |
 | 21 | Lưới | **Xóa hàng loạt** các dòng đã chọn vào thùng rác (hỏi xác nhận, báo số lượng) | POST /api/tables/{id}/records/bulk-delete `{ ids[] }` → `{ deleted }` | **Có** | Tối đa 5.000 mã mỗi lần. Vai trò `editor` trở lên. |
 | 22 | Lưới | **Phân trang** + tổng số bản ghi | GET /api/tables/{id}/records?page=&size= | **Có** | `/ui` thêm bộ chọn số dòng mỗi trang (20/50/100/200) và tự lùi về trang cuối còn dữ liệu sau khi xóa hết trang hiện tại. |
-| 23 | Lưới | Trạng thái rỗng phân biệt "chưa có bản ghi" / "không khớp điều kiện lọc", kèm gợi ý "Thêm bản ghi hoặc Nhập Excel" cho người sửa được | — | **Một phần** (một thông điệp chung "Không có bản ghi") | |
+| 23 | Lưới | Trạng thái rỗng phân biệt "chưa có bản ghi" / "không khớp điều kiện lọc", kèm gợi ý "Thêm bản ghi hoặc Nhập Excel" cho người sửa được | — | **Có** (`emptyTitle` trong `RecordsTab.vue`) | |
 
 ### D. Kanban, Lịch, Thư viện ảnh
 
@@ -98,7 +98,7 @@
 | 52 | Bản ghi | Dòng thông tin: tạo lúc nào, ai tạo, **nguồn dữ liệu** (nhập tay / nhập Excel / biểu mẫu công khai "<tên biểu mẫu>" / liên kết tự động / module khác / dữ liệu thử), sửa lần cuối lúc nào, ai sửa | GET /api/tables/{id}/records/{rid} | **Có** | `source` ∈ `app, import, form, automation, service, test`; `form_name` khi đến từ biểu mẫu. |
 | 53 | Bản ghi | **Lịch sử thay đổi** dạng dòng thời gian: ai, hành động (tạo / sửa / chuyển vào thùng rác / khôi phục), ghi chú, và từng ô đổi "trước → sau" | GET /api/tables/{id}/records/{rid} → `history[]` | **Có** | Tối đa 200 mục. `changes[] = { c (mã cột), n (tên cột), f (trước), t (sau) }`. Ô của cột liên kết thuộc bảng không được xem **bị che sẵn ở máy chủ**. Người gửi biểu mẫu công khai hiện là "Biểu mẫu công khai". |
 | 54 | Bản ghi | **Trao đổi (bình luận)** trong bản ghi | /api/comments (Node proxy), thực thể `tables_record` | **Có** | |
-| 55 | Điều hướng | Mở thẳng một bản ghi bằng địa chỉ `?record=<id>` | — | **Một phần** (đọc được khi mới vào trang, nhưng mở/đóng ngăn kéo không ghi lại lên địa chỉ) | Cần ghi hai chiều để gửi được liên kết tới một bản ghi và để nút Quay lại của trình duyệt hoạt động. |
+| 55 | Điều hướng | Mở thẳng một bản ghi bằng địa chỉ `?record=<id>` | — | **Có** (`openRecord` ghi `?record=` và `closeDrawer` xóa `?record=`) | Cần ghi hai chiều để gửi được liên kết tới một bản ghi và để nút Quay lại của trình duyệt hoạt động. |
 
 ### G. Quản lý cột (tab Cột)
 
@@ -122,7 +122,7 @@
 | 66 | Phân quyền | Danh sách người và phòng được chia sẻ + đổi **vai trò** từng dòng + bỏ khỏi danh sách | PUT /api/tables/{id}/members | **Có** | Vai trò: Quản lý / Biên tập / Xem. Tối đa 300 người hoặc phòng. |
 | 67 | Phân quyền | **Thêm người** hoặc **thêm phòng** kèm vai trò | GET /api/directory/users (Node proxy) · PUT /api/tables/{id}/members | **Có** | Gán cho phòng thì áp dụng **cả phòng con**; người có nhiều vai trò thì lấy vai trò cao nhất. |
 | 68 | Phân quyền | **Lưu phân quyền**; nếu tự bỏ quyền của chính mình thì thoát về danh sách bảng | PUT /api/tables/{id}/members → `{ my_role }` | **Có** | `my_role` rỗng = không còn xem được bảng. |
-| 69 | Phân quyền | Dải giải thích ba vai trò (Quản lý: cột, phân quyền, biểu mẫu, xóa bảng · Biên tập: thêm, sửa, xóa bản ghi, nhập dữ liệu · Xem: chỉ xem và xuất Excel) + quy tắc phòng con, vai trò cao nhất | — | **Thiếu** | Cán bộ hay gán nhầm vai trò; dải nhắc này nên giữ nguyên văn của bản cũ. |
+| 69 | Phân quyền | Dải giải thích ba vai trò (Quản lý: cột, phân quyền, biểu mẫu, xóa bảng · Biên tập: thêm, sửa, xóa bản ghi, nhập dữ liệu · Xem: chỉ xem và xuất Excel) + quy tắc phòng con, vai trò cao nhất | — | **Có** (dải nhắc trong `MembersTab.vue`) | Cán bộ hay gán nhầm vai trò; dải nhắc này nên giữ nguyên văn của bản cũ. |
 
 ### I. Thùng rác (tab Thùng rác)
 
@@ -131,7 +131,7 @@
 | 70 | Thùng rác | Danh sách bản ghi đã xóa: STT, nhãn, thời điểm xóa; tổng số | GET /api/tables/{id}/records?trash=1&page=&size= | **Có** | Chỉ `perm.edit`. `/ui` thêm phân trang 50 dòng (bản cũ lấy thẳng 200). |
 | 71 | Thùng rác | **Khôi phục** bản ghi | POST /api/tables/{id}/records/{rid}/restore | **Có** | Ghi vào lịch sử bản ghi. |
 | 72 | Thùng rác | **Xóa vĩnh viễn** một bản ghi và **Dọn sạch thùng rác** (hỏi xác nhận: không khôi phục được) | DELETE /api/tables/{id}/records/{rid}/purge · POST /api/tables/{id}/trash/empty → `{ purged }` | **Có** | Cả hai chỉ dành cho `perm.manage`. |
-| 73 | Thùng rác | Nhắc "bản ghi trong thùng rác tự xóa vĩnh viễn sau 90 ngày" | — | **Thiếu** | Thông tin pháp lý về vòng đời dữ liệu, nên hiện ngay đầu tab. |
+| 73 | Thùng rác | Nhắc "bản ghi trong thùng rác tự xóa vĩnh viễn sau 90 ngày" | — | **Có** (dải nhắc đầu tab `TrashTab.vue`) | Thông tin pháp lý về vòng đời dữ liệu, nên hiện ngay đầu tab. |
 
 ### J. Nhập dữ liệu từ Excel
 
