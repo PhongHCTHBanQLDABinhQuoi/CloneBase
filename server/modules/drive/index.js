@@ -692,7 +692,10 @@ function buildRoutes(r, ctx) {
     const q = String(req.query.q || '').trim();
     if (!q) return res.json([]);
     const sm = svc.shareMap(req.user);
-    res.json(svc.search(req.user, q, 200, sm).map((it) => ({ ...it, link: svc.linkOf(req.user, it.type, it, sm) })));
+    // `favorite`: giao dien can bo/danh dau yeu thich ngay tren ket qua tim. Chi la co cua CHINH
+    // nguoi goi (bang drive_favorites loc theo user_id) — khong lo yeu thich cua nguoi khac.
+    const fav = extra.favSet(req.user);
+    res.json(svc.search(req.user, q, 200, sm).map((it) => ({ ...it, link: svc.linkOf(req.user, it.type, it, sm), favorite: fav.has(`${it.type}:${it.id}`) })));
   });
 
   r.get('/stats', (req, res) => res.json(svc.stats(req.user)));
@@ -720,7 +723,14 @@ function buildRoutes(r, ctx) {
     const sm = svc.shareMap(req.user);
     const { it, a } = loadItem(req.user, 'folder', toInt(req.params.id), sm, { allowTrashed: true });
     const row = db.get(`${svc.FOLDER_SQL} WHERE d.id = ?`, it.id);
-    res.json({ ...svc.out(req.user, 'folder', row, a.level), trashed: a.trashed, location: svc.location(req.user, 'folder', it, sm) });
+    // `favorite` (co cua chinh nguoi goi) + `updated_by_name` — trang chi tiet thu muc can, va tep
+    // (`/files/:id`, FILE_SQL) von da tra ca hai. Chi lay ten nguoi sua gan nhat cua chinh thu muc nay.
+    res.json({
+      ...svc.out(req.user, 'folder', row, a.level), trashed: a.trashed,
+      favorite: !!db.get(`SELECT 1 FROM drive_favorites WHERE user_id = ? AND item_type = 'folder' AND item_id = ?`, req.user.id, it.id),
+      updated_by_name: svc.nameOf(it.updated_by),
+      location: svc.location(req.user, 'folder', it, sm),
+    });
   });
 
   r.put('/folders/:id', ah(async (req, res) => {

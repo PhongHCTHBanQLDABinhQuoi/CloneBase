@@ -575,7 +575,7 @@ function makeExtra(ctx, svc, { PERM, L }) {
   }
 
   return {
-    QUOTA_DEF, quotaMb, usedBytes, quotaInfo, checkQuota, itemBytes, touchRecent, markFav, favorites, recent,
+    QUOTA_DEF, quotaMb, usedBytes, quotaInfo, checkQuota, itemBytes, touchRecent, favSet, markFav, favorites, recent,
     lockState, acquireLock, releaseLock, snapshot, createDoc, copyItems, buildRoutes, TEXT_EXT, extOf,
   };
 }
