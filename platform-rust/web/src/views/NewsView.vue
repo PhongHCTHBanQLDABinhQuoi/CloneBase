@@ -17,7 +17,7 @@
     </PageHeader>
 
     <div class="nw-areas" role="tablist">
-      <button v-for="a in areas" :key="a.key" type="button" role="tab" :class="['nw-area', { active: area === a.key }]" @click="area = a.key">
+      <button v-for="a in areas" :key="a.key" type="button" role="tab" :class="['nw-area', { active: area === a.key }]" @click="selectArea(a.key)">
         {{ a.label }}
       </button>
     </div>
@@ -39,12 +39,29 @@
 
       <div class="nw-layout">
         <div class="nw-main">
+          <section v-if="activeChannelId && channelHead" class="nw-channel" aria-label="Thông tin kênh">
+            <h2>{{ channelHead.name }}</h2>
+            <p v-if="channelHead.description" class="faint">{{ channelHead.description }}</p>
+            <div class="nw-members">
+              <UserAvatar v-for="m in (channelHead.members || []).slice(0, 8)" :key="m.user_id" :name="m.full_name" :color="m.avatar_color" :size="26" :title="m.full_name" />
+              <span class="faint">{{ channelHead.member_count }} thành viên</span>
+            </div>
+          </section>
+
+          <div v-if="activeChannelId && channelLocked" class="nw-locked" role="alert">
+            <AppIcon name="lock" :size="22" />
+            <b>Bạn không phải thành viên kênh này</b>
+            <span class="faint">Liên hệ người quản lý kênh để được thêm vào.</span>
+          </div>
+
+          <template v-else>
           <FilterBar v-model="q" placeholder="Tìm tiêu đề, nội dung..." @update:model-value="debouncedLoad">
             <NSelect v-model:value="filters.category_id" :options="categories.map((c) => ({ value: c.id, label: c.name }))" clearable placeholder="Chuyên mục" style="width: 155px" @update:value="loadPosts(1)" />
             <NSelect v-model:value="filters.status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 145px" @update:value="loadPosts(1)" />
             <NCheckbox v-model:checked="filters.unread" @update:checked="loadPosts(1)">Chưa đọc</NCheckbox>
             <NCheckbox v-model:checked="filters.mine" @update:checked="loadPosts(1)">Của tôi</NCheckbox>
             <NCheckbox v-model:checked="filters.saved" @update:checked="loadPosts(1)">Đã lưu</NCheckbox>
+            <NCheckbox v-model:checked="filters.unconfirmed" @update:checked="loadPosts(1)">Quan trọng chưa xác nhận</NCheckbox>
           </FilterBar>
 
           <template v-if="feedTab === 'qa' && !activeChannelId">
@@ -73,17 +90,31 @@
                   <StatusChip v-if="p.status === 'draft'" tone="todo">Nháp</StatusChip>
                   <StatusChip v-else-if="p.status === 'review'" tone="review">Chờ duyệt</StatusChip>
                 </div>
-                <h3 class="nw-title">{{ p.title }}</h3>
+                <img v-if="p.cover_file_id" class="nw-cover" :src="`/api/files/${p.cover_file_id}?inline=1`" alt="" loading="lazy" />
+                <h3 class="nw-title"><button type="button" class="nw-open" @click.stop="activePostId = p.id">{{ p.title }}</button></h3>
                 <p v-if="p.excerpt" class="nw-excerpt">{{ p.excerpt }}</p>
 
                 <!-- Inline poll summary -->
                 <div v-if="p.poll" class="nw-inline-box">
-                  <span class="faint">Bình chọn: {{ p.poll.voter_count || 0 }} người · {{ p.poll.voted ? 'Đã chọn' : 'Chưa bình chọn' }}</span>
+                  <div v-for="o in (p.poll.options || []).slice(0, 4)" :key="o.id" class="nw-opt">
+                    <span class="nw-opt-lbl">{{ o.label }}</span>
+                    <template v-if="p.poll.show_results">
+                      <span class="nw-bar"><span class="nw-bar-fill" :style="{ width: `${o.pct || 0}%` }" /></span>
+                      <span class="faint tabular">{{ o.pct || 0 }}%</span>
+                    </template>
+                  </div>
+                  <div class="faint">
+                    <template v-if="(p.poll.options || []).length > 4">+{{ p.poll.options.length - 4 }} lựa chọn · </template>
+                    {{ p.poll.voter_count || 0 }} người · {{ p.poll.voted ? 'Đã chọn' : 'Chưa bình chọn' }}
+                    <template v-if="!p.poll.open"> · Đã đóng</template>
+                    <template v-else-if="p.poll.deadline"> · Hạn {{ fmtDateTime(p.poll.deadline) }}</template>
+                  </div>
                 </div>
                 <!-- Inline event summary -->
                 <div v-if="p.event" class="nw-inline-box">
-                  <span class="faint">Sự kiện: {{ fmtDateTime(p.event.start_at) }} · {{ p.event.location || '—' }} · {{ p.event.counts?.going || 0 }} tham gia</span>
+                  <span class="faint">Sự kiện: {{ fmtDateTime(p.event.start_at) }}<template v-if="p.event.end_at"> – {{ fmtDateTime(p.event.end_at) }}</template> · {{ p.event.location || '—' }} · {{ p.event.counts?.going || 0 }} tham gia<template v-if="p.event.my_rsvp"> · Bạn: <b>{{ RSVP_LABEL[p.event.my_rsvp] }}</b></template><template v-if="p.event.state === 'cancelled'"> · Đã hủy</template></span>
                 </div>
+                <div v-if="p.file_count" class="faint nw-files"><AppIcon name="paperclip" :size="12" /> {{ p.file_count }} tệp đính kèm</div>
 
                 <div class="nw-foot faint">
                   <span><b>{{ p.author_name }}</b> · {{ relTime(p.publish_at || p.created_at) }}</span>
@@ -100,23 +131,24 @@
               </div>
             </div>
           </StateView>
+          </template>
         </div>
 
         <NewsSidebar
           :sidebar="sidebar"
           :pages="unitPages"
           :active-channel-id="activeChannelId"
-          @open-unit="(k) => { unitKey = k; area = 'unit'; }"
-          @select-channel="(cid) => { activeChannelId = cid; loadPosts(1); }"
-          @create-channel="area = 'channels'"
-          @manage-channels="area = 'channels'"
+          @open-unit="(k) => { unitKey = k; selectArea('unit'); }"
+          @select-channel="selectChannel"
+          @create-channel="selectArea('channels')"
+          @manage-channels="selectArea('channels')"
           @open-post="(id) => activePostId = id"
           @prefs-changed="loadMeta"
         />
       </div>
     </template>
 
-    <NewsChannelsTab v-else-if="area === 'channels'" :channels="channels" :can-create="Boolean(sidebar?.can_create_channel)" @changed="loadMeta" @select="(cid) => { activeChannelId = cid; area = 'feed'; loadPosts(1); }" />
+    <NewsChannelsTab v-else-if="area === 'channels'" :channels="channels" :can-create="Boolean(sidebar?.can_create_channel)" @changed="loadMeta" @select="(cid) => { selectArea('feed'); selectChannel(cid); }" />
     <NewsKbTab v-else-if="area === 'kb'" :initial-kb-id="initialKbId" />
     <NewsUnitTab v-else-if="area === 'unit'" :pages="unitPages" :initial-key="unitKey" @updated="loadMeta" />
 
@@ -141,7 +173,7 @@
       @close="activePostId = null"
       @changed="reloadAll"
       @edit="onEditFromDrawer"
-      @open-kb="(kid) => { activePostId = null; initialKbId = kid; area = 'kb'; }"
+      @open-kb="(kid) => { activePostId = null; initialKbId = kid; selectArea('kb'); }"
     />
 
     <NewsAdminModals :mode="adminModal" :categories="categories" @close="adminModal = ''" @changed="reloadAll" />
@@ -150,7 +182,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NCheckbox, NSelect } from 'naive-ui';
 import { newsApi } from '@/api/news';
 import { useAuthStore } from '@/stores/auth';
@@ -161,6 +193,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
 import StateView from '@/components/shared/StateView.vue';
 import NewsSidebar from './news/NewsSidebar.vue';
 import NewsPostModal from './news/NewsPostModal.vue';
@@ -172,6 +205,7 @@ import NewsAdminModals from './news/NewsAdminModals.vue';
 import NewsTopicsPanel from './news/NewsTopicsPanel.vue';
 
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 const toast = useToastStore();
 
@@ -185,6 +219,29 @@ const areas = [
   { key: 'unit', label: 'Đơn vị' }
 ];
 const area = ref('feed');
+const RSVP_LABEL = { going: 'Tham gia', maybe: 'Có thể', not_going: 'Không tham gia' };
+const channelHead = ref(null);
+const channelLocked = ref(false);
+// Khu vực nằm trong `?tab=` để tải lại trang và chép liên kết vẫn đúng chỗ.
+function selectArea(k) {
+  area.value = k;
+  const { tab, article, unconfirmed, post, channel, ...rest } = route.query;
+  router.replace({ path: route.path, query: k === 'feed' ? rest : { ...rest, tab: k } });
+}
+async function selectChannel(cid) {
+  activeChannelId.value = cid;
+  channelHead.value = null; channelLocked.value = false;
+  if (cid) {
+    try {
+      const d = await newsApi.channelDetail(cid);
+      if (activeChannelId.value === cid) channelHead.value = d;
+    } catch (e) {
+      if (e.status === 403 && activeChannelId.value === cid) channelLocked.value = true;
+      else toast.push(e.message, 'error');
+    }
+  }
+  loadPosts(1);
+}
 const feedTabs = [
   { key: 'feed', label: 'Bảng tin' },
   { key: 'announce', label: 'Thông báo' },
@@ -289,7 +346,7 @@ async function loadPosts(p = 1) {
   finally { loading.value = false; }
 }
 
-function selectFeedTab(k) { activeChannelId.value = null; feedTab.value = k; filters.unconfirmed = false; loadPosts(1); }
+function selectFeedTab(k) { activeChannelId.value = null; channelHead.value = null; channelLocked.value = false; feedTab.value = k; filters.unconfirmed = false; loadPosts(1); }
 function debouncedLoad() { clearTimeout(timer); timer = setTimeout(() => loadPosts(1), 300); }
 function openNewPost() { editPost.value = null; postModalOpen.value = true; }
 function onEditFromDrawer(p) { activePostId.value = null; editPost.value = p; postModalOpen.value = true; }
@@ -300,17 +357,21 @@ async function readAll() {
   catch (e) { toast.push(e.message, 'error'); }
 }
 
-// Liên kết từ thông báo: ?post= / ?tab= / ?article=, kể cả khi đang đứng sẵn ở trang này.
-watch(() => [route.query.post, route.query.tab, route.query.article], ([post, tab, article]) => {
+// Liên kết từ thông báo: ?post= / ?tab= / ?article= / ?channel= / ?unconfirmed=1, kể cả khi đang đứng sẵn ở trang này.
+let ready = false;
+watch(() => [route.query.post, route.query.tab, route.query.article, route.query.unconfirmed, route.query.channel], ([post, tab, article, unconfirmed, channel]) => {
   if (route.path !== '/news') return;
   if (post) activePostId.value = post;
-  if (tab === 'kb' || tab === 'unit') area.value = tab;
+  area.value = ['channels', 'kb', 'unit'].includes(tab) ? tab : 'feed';
   if (tab === 'kb' && article) initialKbId.value = article;
+  if (channel && Number(channel) !== Number(activeChannelId.value)) selectChannel(Number(channel));
+  if (unconfirmed === '1' && !filters.unconfirmed) { filters.unconfirmed = true; if (ready) loadPosts(1); }
 }, { immediate: true });
 
 onMounted(async () => {
   await loadMeta();
-  await loadPosts(1);
+  if (!activeChannelId.value) await loadPosts(1);
+  ready = true;
 });
 </script>
 
@@ -332,6 +393,18 @@ onMounted(async () => {
 .nw-card-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
 .nw-title { margin: 0 0 4px; font-size: 15.5px; color: var(--ink); }
 .nw-excerpt { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+.nw-channel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 16px; margin-bottom: 12px; }
+.nw-channel h2 { margin: 0; font-size: 16px; }
+.nw-channel p { margin: 4px 0 0; }
+.nw-members { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 8px; }
+.nw-locked { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 16px; text-align: center; border: 1px dashed var(--border-strong); border-radius: var(--r-lg); }
+.nw-cover { width: 100%; max-height: 190px; object-fit: cover; border-radius: var(--r-sm); margin-bottom: 8px; }
+.nw-open { border: none; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.nw-opt { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
+.nw-opt-lbl { flex: 1 1 40%; min-width: 0; overflow-wrap: anywhere; }
+.nw-bar { flex: 1 1 40%; height: 6px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
+.nw-bar-fill { display: block; height: 100%; background: var(--accent); }
+.nw-files { font-size: 12px; margin-bottom: 8px; }
 .nw-inline-box { padding: 6px 10px; border-radius: var(--r-sm); background: var(--surface-2); margin-bottom: 8px; }
 .nw-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; }
 .nw-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }

@@ -55,6 +55,10 @@
           <NCheckbox v-model:checked="poll.anonymous" :disabled="pollLocked && editPost?.poll?.anonymous">Ẩn danh</NCheckbox>
           <NCheckbox v-model:checked="poll.allow_change">Cho đổi lựa chọn</NCheckbox>
         </div>
+        <div v-if="poll.multi" class="field-group" style="margin-top: 10px">
+          <label>Số lựa chọn tối đa mỗi người (để trống = không giới hạn)</label>
+          <NInputNumber v-model:value="poll.max_choices" :min="2" :disabled="pollLocked" clearable style="width: 220px" />
+        </div>
         <div class="field-row" style="margin-top: 10px">
           <div class="field-group"><label>Hiện kết quả</label><NSelect v-model:value="poll.results" :options="pollResultsOpts" /></div>
           <div class="field-group"><label>Hạn bình chọn</label><NDatePicker v-model:formatted-value="poll.deadline" type="datetime" value-format="yyyy-MM-dd HH:mm" format="dd/MM/yyyy HH:mm" clearable style="width: 100%" /></div>
@@ -71,6 +75,10 @@
         <div class="field-row">
           <div class="field-group"><label>Địa điểm</label><NInput v-model:value="ev.location" /></div>
           <div class="field-group"><label>Đơn vị tổ chức</label><NInput v-model:value="ev.organizer" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field-group"><label>Người tổ chức</label><UserSelect v-model="ev.organizer_user_id" /></div>
+          <div class="field-group"><label>Hạn đăng ký</label><NDatePicker v-model:formatted-value="ev.rsvp_deadline" type="datetime" value-format="yyyy-MM-dd HH:mm" format="dd/MM/yyyy HH:mm" clearable :disabled="!ev.rsvp_enabled" style="width: 100%" /></div>
         </div>
         <div class="field-row">
           <div class="field-group"><label>Số người tối đa</label><NInputNumber v-model:value="ev.capacity" :min="0" clearable style="width: 100%" /></div>
@@ -116,6 +124,10 @@
       <div class="field-group">
         <label>Tệp / ảnh đính kèm (ảnh đầu tiên làm ảnh bìa)</label>
         <div class="np-files">
+          <span v-for="f in keptFiles" :key="`old-${f.id}`" class="np-chip">
+            <AppIcon name="paperclip" :size="12" />{{ f.original_name }}
+            <button type="button" class="np-x" :aria-label="`Gỡ tệp ${f.original_name}`" @click="removedIds.push(f.id)"><AppIcon name="x" :size="11" /></button>
+          </span>
           <span v-for="f in uploadedFiles" :key="f.id" class="np-chip">
             <AppIcon name="paperclip" :size="12" />{{ f.original_name }}
             <button type="button" class="np-x" @click="uploadedFiles = uploadedFiles.filter((x) => x.id !== f.id)"><AppIcon name="x" :size="11" /></button>
@@ -123,6 +135,8 @@
           <label class="np-up"><AppIcon name="upload" :size="13" /><span>Tải tệp</span><input type="file" multiple hidden @change="onPickFiles" /></label>
         </div>
       </div>
+
+      <p v-if="removedIds.length" class="faint">Sẽ gỡ {{ removedIds.length }} tệp khi lưu. <button type="button" class="np-undo" @click="removedIds = []">Hoàn tác</button></p>
 
       <div v-if="err" class="np-err">{{ err }}</div>
     </div>
@@ -213,9 +227,11 @@ const form = reactive({
   pinned: false, important: false, allow_comments: true, status: 'published', publish_at: null
 });
 const pollOptionsText = ref('');
-const poll = reactive({ multi: false, anonymous: false, allow_change: true, results: 'always', deadline: null });
-const ev = reactive({ start_at: null, end_at: null, location: '', organizer: '', capacity: null, remind_minutes: 60, rsvp_enabled: true });
+const poll = reactive({ max_choices: null, multi: false, anonymous: false, allow_change: true, results: 'always', deadline: null });
+const ev = reactive({ start_at: null, end_at: null, location: '', organizer: '', capacity: null, remind_minutes: 60, rsvp_enabled: true, organizer_user_id: null, rsvp_deadline: null });
 const uploadedFiles = ref([]);
+const removedIds = ref([]);
+const keptFiles = computed(() => (props.editPost?.files || []).filter((f) => !removedIds.value.includes(f.id)));
 const err = ref('');
 const saving = ref(false);
 
@@ -236,6 +252,7 @@ const isFuture = (v) => Boolean(v) && toInput(v) > nowInput();
 function init() {
   err.value = '';
   uploadedFiles.value = [];
+  removedIds.value = [];
   const p = props.editPost;
   if (p) {
     // Máy chủ không có trạng thái "scheduled": đó là bài đăng/chờ duyệt có giờ đăng ở tương lai.
@@ -248,8 +265,8 @@ function init() {
       status: scheduled ? 'scheduled' : p.status === 'review' ? 'published' : (p.status || 'published'), publish_at: toInput(p.publish_at)
     });
     pollOptionsText.value = (p.poll?.options || []).map((o) => o.label).join('\n');
-    if (p.poll) Object.assign(poll, { multi: Boolean(p.poll.multi), anonymous: Boolean(p.poll.anonymous), allow_change: Boolean(p.poll.allow_change), results: p.poll.results || 'always', deadline: toInput(p.poll.deadline) });
-    if (p.event) Object.assign(ev, { start_at: toInput(p.event.start_at), end_at: toInput(p.event.end_at), location: p.event.location || '', organizer: p.event.organizer || '', capacity: p.event.capacity || null, remind_minutes: p.event.remind_minutes ?? 60, rsvp_enabled: Boolean(p.event.rsvp_enabled) });
+    if (p.poll) Object.assign(poll, { multi: Boolean(p.poll.multi), max_choices: p.poll.max_choices || null, anonymous: Boolean(p.poll.anonymous), allow_change: Boolean(p.poll.allow_change), results: p.poll.results || 'always', deadline: toInput(p.poll.deadline) });
+    if (p.event) Object.assign(ev, { start_at: toInput(p.event.start_at), end_at: toInput(p.event.end_at), location: p.event.location || '', organizer: p.event.organizer || '', capacity: p.event.capacity || null, remind_minutes: p.event.remind_minutes ?? 60, rsvp_enabled: Boolean(p.event.rsvp_enabled), organizer_user_id: p.event.organizer_user_id || null, rsvp_deadline: toInput(p.event.rsvp_deadline) });
   } else {
     const allowedDefault = typeOpts.value.some((o) => o.value === props.defaultType) ? props.defaultType : typeOpts.value[0]?.value || 'question';
     Object.assign(form, {
@@ -259,8 +276,8 @@ function init() {
       pinned: false, important: false, allow_comments: true, status: 'published', publish_at: null
     });
     pollOptionsText.value = '';
-    Object.assign(poll, { multi: false, anonymous: false, allow_change: true, results: 'always', deadline: null });
-    Object.assign(ev, { start_at: null, end_at: null, location: '', organizer: '', capacity: null, remind_minutes: 60, rsvp_enabled: true });
+    Object.assign(poll, { max_choices: null, multi: false, anonymous: false, allow_change: true, results: 'always', deadline: null });
+    Object.assign(ev, { start_at: null, end_at: null, location: '', organizer: '', capacity: null, remind_minutes: 60, rsvp_enabled: true, organizer_user_id: null, rsvp_deadline: null });
   }
 }
 
@@ -285,7 +302,7 @@ async function submit() {
   if (form.type === 'poll') {
     const opts = pollOptionsText.value.split('\n').map((s) => s.trim()).filter(Boolean);
     if (!pollLocked.value && opts.length < 2) { err.value = 'Bình chọn cần ít nhất 2 lựa chọn.'; return; }
-    payload.poll = { ...poll, options: pollLocked.value ? undefined : opts };
+    payload.poll = { ...poll, max_choices: poll.multi ? poll.max_choices : null, options: pollLocked.value ? undefined : opts };
   }
   if (form.type === 'event') {
     if (!ev.start_at) { err.value = 'Vui lòng chọn thời gian bắt đầu sự kiện.'; return; }
@@ -294,6 +311,10 @@ async function submit() {
   saving.value = true;
   try {
     const r = isEdit.value ? await newsApi.update(props.editPost.id, payload) : await newsApi.create(payload);
+    // Gỡ tệp cũ sau khi bài đã lưu; máy chủ tự kiểm quyền từng tệp.
+    for (const id of removedIds.value) {
+      try { await api.del(`/api/files/${id}`); } catch (e) { toast.push(e.message, 'error'); }
+    }
     if (r?.review) toast.push('Đã gửi duyệt bài viết.', 'info');
     else if (r?.status === 'draft') toast.push('Đã lưu nháp.', 'success');
     else if (form.status === 'scheduled') toast.push('Đã hẹn giờ đăng bài.', 'success');
@@ -314,6 +335,7 @@ watch(() => props.open, (o) => { if (o) init(); });
 .np-checks { display: flex; flex-wrap: wrap; gap: 12px 18px; }
 .np-files { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .np-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: var(--r-xs); background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; }
+.np-undo { border: none; background: none; padding: 0; color: var(--accent-strong); cursor: pointer; }
 .np-x { border: none; background: transparent; padding: 0; color: var(--ink-faint); }
 .np-up { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px dashed var(--border-strong); border-radius: var(--r-sm); font-size: 12.5px; cursor: pointer; }
 .np-err { margin-top: 10px; color: var(--danger); font-size: 13px; }

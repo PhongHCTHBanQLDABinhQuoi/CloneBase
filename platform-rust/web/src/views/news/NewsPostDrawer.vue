@@ -1,20 +1,31 @@
 <template>
   <DetailDrawer :open="open" :title="post?.title || 'Chi tiết bài viết'" width="760" @close="$emit('close')">
-    <StateView :state="viewState" :message="errorMsg" @retry="load">
+    <StateView :state="viewState" :title="stateTitle" :message="errorMsg" @retry="load">
       <div v-if="post" class="npd-stack">
+        <nav class="npd-crumb" aria-label="Đường dẫn">
+          <button type="button" class="npd-crumb-btn" @click="$emit('close')">Bảng tin</button>
+          <span aria-hidden="true">›</span>
+          <span>{{ post.channel_name || TYPE_TAB[post.type] || 'Bảng tin' }}</span>
+        </nav>
+
         <!-- Badges & meta -->
         <div class="npd-badges">
           <StatusChip v-if="post.pinned" tone="accent">Ghim</StatusChip>
           <StatusChip v-if="post.important" tone="danger">Quan trọng</StatusChip>
           <StatusChip v-if="post.status === 'review'" tone="review">Chờ duyệt</StatusChip>
           <StatusChip v-else-if="post.status === 'draft'" tone="todo">Nháp</StatusChip>
+          <StatusChip v-else-if="post.status === 'hidden'" tone="todo">Đã ẩn</StatusChip>
           <StatusChip v-if="post.category_name" tone="info">{{ post.category_name }}</StatusChip>
           <StatusChip v-if="post.channel_name" tone="accent">Kênh: {{ post.channel_name }}</StatusChip>
         </div>
-        <div class="faint">
-          Đăng bởi <b>{{ post.author_name }}</b> · {{ relTime(post.publish_at || post.created_at) }}
-          <span v-if="post.view_count"> · {{ post.view_count }} lượt xem</span>
-        </div>
+        <dl class="npd-dl" aria-label="Thông tin bài viết">
+          <dt>Loại</dt><dd>{{ TYPE_LABEL[post.type] || post.type }}</dd>
+          <dt>Người đăng</dt><dd>{{ post.author_name }}</dd>
+          <dt>Đối tượng nhận</dt><dd>{{ audienceText }}</dd>
+          <dt>Thời gian đăng</dt><dd>{{ fmtDateTime(post.publish_at || post.created_at) }}<template v-if="post.scheduled"> (hẹn giờ)</template></dd>
+          <template v-if="post.updated_at && post.updated_at !== post.created_at"><dt>Cập nhật</dt><dd>{{ fmtDateTime(post.updated_at) }}</dd></template>
+          <dt>Tương tác</dt><dd>{{ post.comment_count || 0 }} bình luận · {{ post.viewer_count || 0 }} người xem</dd>
+        </dl>
 
         <!-- Chủ đề, điểm thưởng của câu hỏi -->
         <div v-if="post.type === 'question' && (post.topic || post.bounty)" class="npd-topic">
@@ -24,9 +35,14 @@
         </div>
 
         <!-- Review banner -->
-        <div v-if="post.status === 'review' || post.review_status === 'returned'" class="npd-warn">
+        <div v-if="post.status === 'review' || post.review_status === 'returned' || post.review_status === 'approved'" :class="post.review_status === 'approved' && post.status !== 'review' ? 'npd-ok' : 'npd-warn'">
           <div style="flex: 1">
-            <b>{{ post.status === 'review' ? 'Bài viết đang chờ kiểm duyệt.' : 'Bài viết bị trả lại.' }}</b>
+            <b>{{ reviewTitle }}</b>
+            <div class="faint">
+              <template v-if="post.submitted_at">Gửi duyệt {{ fmtDateTime(post.submitted_at) }}</template>
+              <template v-if="post.status !== 'review' && post.reviewed_at"> · {{ post.review_status === 'returned' ? 'Trả lại' : 'Duyệt' }} {{ fmtDateTime(post.reviewed_at) }}<template v-if="post.reviewed_by_name"> bởi {{ post.reviewed_by_name }}</template></template>
+              <template v-if="post.status === 'review' && post.review?.name"> · Duyệt theo {{ post.review.source === 'channel' ? 'kênh' : 'chuyên mục' }} {{ post.review.name }}</template>
+            </div>
             <div v-if="post.review_note" class="faint">Ý kiến: {{ post.review_note }}</div>
           </div>
           <template v-if="post.perm?.review_post">
@@ -47,7 +63,13 @@
         </div>
 
         <!-- Body HTML -->
-        <div class="npd-body" v-html="sanitizeHtml(post.body || '')" />
+        <div class="npd-body" v-html="enrich(post.body)" />
+
+        <div v-if="images.length" class="npd-grid" aria-label="Ảnh đính kèm">
+          <a v-for="im in images" :key="im.id" :href="`/api/files/${im.id}?inline=1`" target="_blank" rel="noopener" :title="im.original_name">
+            <img :src="`/api/files/${im.id}?inline=1`" :alt="im.original_name" loading="lazy" />
+          </a>
+        </div>
 
         <!-- Attachments -->
         <AttachmentsPanel
@@ -67,11 +89,21 @@
               <BaseButton v-if="post.perm?.export" variant="ghost" size="sm" @click="exportPoll">Excel</BaseButton>
             </div>
           </div>
+          <p class="faint npd-rules">{{ pollRules }}</p>
+          <p v-if="!post.poll.open && (post.poll.closed_at || post.poll.deadline)" class="faint npd-rules">
+            <template v-if="post.poll.closed_at">Đã đóng lúc {{ fmtDateTime(post.poll.closed_at) }}<template v-if="post.poll.closed_by_name"> bởi {{ post.poll.closed_by_name }}</template>.</template>
+            <template v-else>Hết hạn lúc {{ fmtDateTime(post.poll.deadline) }}.</template>
+          </p>
+          <div v-if="post.poll.can_reopen" class="npd-reopen">
+            <NDatePicker v-model:formatted-value="reopenDeadline" type="datetime" value-format="yyyy-MM-dd HH:mm" format="dd/MM/yyyy HH:mm" clearable placeholder="Hạn mới (để trống = không hạn)" style="width: 240px" />
+            <BaseButton variant="secondary" size="sm" @click="reopenPoll">Mở lại bình chọn</BaseButton>
+          </div>
           <div v-for="opt in post.poll.options || []" :key="opt.id" class="npd-poll-opt">
             <label v-if="post.poll.can_vote && post.poll.open" class="npd-poll-lbl">
               <input
                 :type="post.poll.multi ? 'checkbox' : 'radio'"
                 :checked="selectedPollOpts.includes(opt.id)"
+                :disabled="pollFull && !selectedPollOpts.includes(opt.id)"
                 @change="togglePollOpt(opt.id)"
               />
               <span>{{ opt.label }}</span>
@@ -101,13 +133,19 @@
               <BaseButton v-if="post.perm?.export" variant="ghost" size="sm" @click="exportAttendees">Excel tham dự</BaseButton>
             </div>
           </div>
-          <div class="faint" style="margin-bottom: 8px">
-            <span v-if="post.event.location">Địa điểm: <b>{{ post.event.location }}</b> · </span>
-            <span v-if="post.event.organizer">Tổ chức: {{ post.event.organizer }} · </span>
-            <span>Tham gia: <b>{{ post.event.counts?.going || 0 }}</b></span>
-          </div>
+          <dl class="npd-dl">
+            <dt>Trạng thái</dt><dd><StatusChip :tone="EVENT_STATE[post.event.state]?.tone || 'todo'">{{ EVENT_STATE[post.event.state]?.label || post.event.state }}</StatusChip></dd>
+            <dt>Thời gian</dt><dd>{{ fmtDateTime(post.event.start_at) }}<template v-if="post.event.end_at"> – {{ fmtDateTime(post.event.end_at) }}</template></dd>
+            <template v-if="post.event.location"><dt>Địa điểm</dt><dd>{{ post.event.location }}</dd></template>
+            <template v-if="post.event.organizer"><dt>Đơn vị tổ chức</dt><dd>{{ post.event.organizer }}</dd></template>
+            <template v-if="post.event.organizer_name"><dt>Người tổ chức</dt><dd>{{ post.event.organizer_name }}</dd></template>
+            <template v-if="post.event.rsvp_deadline"><dt>Hạn đăng ký</dt><dd>{{ fmtDateTime(post.event.rsvp_deadline) }}</dd></template>
+            <dt>Tham gia</dt><dd>{{ post.event.counts?.going || 0 }}<template v-if="post.event.capacity"> / {{ post.event.capacity }} chỗ</template> <StatusChip v-if="post.event.full" tone="danger">Đã đủ</StatusChip></dd>
+            <template v-if="post.event.remind_minutes"><dt>Nhắc trước</dt><dd>{{ remindLabel(post.event.remind_minutes) }}</dd></template>
+            <template v-if="post.event.cancelled_at"><dt>Đã hủy</dt><dd>{{ fmtDateTime(post.event.cancelled_at) }}<template v-if="post.event.cancel_reason"> — {{ post.event.cancel_reason }}</template></dd></template>
+          </dl>
           <div v-if="post.event.can_rsvp" style="display: flex; gap: 6px; flex-wrap: wrap">
-            <BaseButton :variant="post.event.my_rsvp === 'going' ? 'primary' : 'secondary'" size="sm" @click="doRsvp('going')">Tham gia</BaseButton>
+            <BaseButton :variant="post.event.my_rsvp === 'going' ? 'primary' : 'secondary'" size="sm" :disabled="post.event.full && post.event.my_rsvp !== 'going'" :title="post.event.full && post.event.my_rsvp !== 'going' ? 'Sự kiện đã đủ chỗ' : undefined" @click="doRsvp('going')">Tham gia</BaseButton>
             <BaseButton :variant="post.event.my_rsvp === 'maybe' ? 'primary' : 'secondary'" size="sm" @click="doRsvp('maybe')">Có thể</BaseButton>
             <BaseButton :variant="post.event.my_rsvp === 'not_going' ? 'danger' : 'secondary'" size="sm" @click="doRsvp('not_going')">Không tham gia</BaseButton>
             <BaseButton v-if="post.event.can_cancel" variant="ghost" size="sm" @click="cancelEvOpen = true">Hủy sự kiện</BaseButton>
@@ -123,7 +161,7 @@
           <dl class="npd-dl">
             <template v-if="post.idea_decided_by_name"><dt>Người xét</dt><dd>{{ post.idea_decided_by_name }}</dd></template>
             <template v-if="post.idea_note"><dt>Kết luận</dt><dd>{{ post.idea_note }}</dd></template>
-            <template v-if="post.applied_at"><dt>Ngày áp dụng</dt><dd>{{ fmtDateTime(post.applied_at) }}</dd></template>
+            <template v-if="post.applied_at"><dt>Ngày áp dụng</dt><dd>{{ fmtDate(post.applied_at) }}</dd></template>
             <template v-if="post.idea_effect"><dt>Hiệu quả</dt><dd>{{ post.idea_effect }}</dd></template>
           </dl>
           <details v-if="post.idea_history?.length" class="npd-voters">
@@ -135,7 +173,10 @@
               <NSelect v-model:value="ideaForm.status" :options="ideaOpts" />
               <NInput v-model:value="ideaForm.note" placeholder="Ý kiến xét duyệt..." />
             </div>
-            <NInput v-if="ideaForm.status === 'applied'" v-model:value="ideaForm.effect" placeholder="Hiệu quả áp dụng..." />
+            <div v-if="ideaForm.status === 'applied'" class="field-row">
+              <NDatePicker v-model:formatted-value="ideaForm.applied_at" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Ngày áp dụng" style="width: 100%" />
+              <NInput v-model:value="ideaForm.effect" placeholder="Hiệu quả áp dụng..." />
+            </div>
             <BaseButton variant="primary" size="sm" style="margin-top: 8px" @click="saveIdeaStatus">Cập nhật trạng thái</BaseButton>
           </template>
         </section>
@@ -150,6 +191,33 @@
             Đã đọc: <b>{{ post.read_stats.read || 0 }}/{{ post.read_stats.total || 0 }}</b>
             <template v-if="post.important"> · Đã xác nhận: <b>{{ post.read_stats.confirmed || 0 }}</b></template>
           </div>
+          <div class="npd-bar-wrap">
+            <span class="faint npd-bar-lbl">Đã đọc</span>
+            <div class="npd-bar" role="progressbar" aria-label="Đã đọc" :aria-valuenow="pctOf(post.read_stats.read)" aria-valuemin="0" aria-valuemax="100"><div class="npd-bar-fill" :style="{ width: `${pctOf(post.read_stats.read)}%` }" /></div>
+            <span class="faint tabular">{{ pctOf(post.read_stats.read) }}%</span>
+          </div>
+          <div v-if="post.important" class="npd-bar-wrap">
+            <span class="faint npd-bar-lbl">Đã xác nhận</span>
+            <div class="npd-bar" role="progressbar" aria-label="Đã xác nhận" :aria-valuenow="pctOf(post.read_stats.confirmed)" aria-valuemin="0" aria-valuemax="100"><div class="npd-bar-fill" :style="{ width: `${pctOf(post.read_stats.confirmed)}%` }" /></div>
+            <span class="faint tabular">{{ pctOf(post.read_stats.confirmed) }}%</span>
+          </div>
+          <details v-if="post.perm?.stats" class="npd-voters" @toggle="(e) => e.target.open && loadReads()">
+            <summary>Chi tiết theo người</summary>
+            <NSelect v-model:value="readFilter" :options="readFilterOpts" style="width: 180px; margin: 6px 0" aria-label="Lọc người đọc" />
+            <div class="npd-table">
+              <table>
+                <thead><tr><th>Người</th><th>Phòng</th><th>Đã đọc</th><th v-if="post.important">Đã xác nhận</th></tr></thead>
+                <tbody>
+                  <tr v-for="x in readRows" :key="x.id">
+                    <td>{{ x.full_name }}</td><td>{{ x.department_name || '—' }}</td>
+                    <td class="tabular">{{ x.read_at ? fmtDateTime(x.read_at) : '—' }}</td>
+                    <td v-if="post.important" class="tabular">{{ x.confirmed_at ? fmtDateTime(x.confirmed_at) : '—' }}</td>
+                  </tr>
+                  <tr v-if="!readRows.length"><td colspan="4" class="faint">Không có ai trong nhóm này.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
         </section>
 
         <!-- Q&A answers summary + actions -->
@@ -169,7 +237,10 @@
               <StatusChip v-if="ans.expert" tone="accent">Chuyên gia</StatusChip>
               <span class="faint" style="margin-left: auto">Điểm: <b class="tabular">{{ ans.score ?? 0 }}</b></span>
             </div>
-            <div style="font-size: 13.5px; margin: 4px 0">{{ ans.body }}</div>
+            <div style="font-size: 13.5px; margin: 4px 0; white-space: pre-wrap">{{ ans.body }}</div>
+            <ul v-if="ans.files?.length" class="npd-ans-files">
+              <li v-for="fl in ans.files" :key="fl.id"><a :href="`/api/files/${fl.id}`"><AppIcon name="paperclip" :size="12" /> {{ fl.original_name }}</a> <span class="faint">{{ fmtSize(fl.size) }}</span></li>
+            </ul>
             <div style="display: flex; gap: 6px">
               <BaseButton variant="ghost" size="sm" @click="voteAns(ans.id, ans.my_vote === 1 ? 0 : 1)">+1</BaseButton>
               <BaseButton variant="ghost" size="sm" @click="voteAns(ans.id, ans.my_vote === -1 ? 0 : -1)">-1</BaseButton>
@@ -220,10 +291,10 @@
 
 <script setup>
 import { onMounted, computed, reactive, ref, watch } from 'vue';
-import { NInput, NSelect } from 'naive-ui';
+import { NDatePicker, NInput, NSelect } from 'naive-ui';
 import { newsApi } from '@/api/news';
 import { useToastStore } from '@/stores/toast';
-import { copyToClipboard, fmtDateTime, relTime, sanitizeHtml } from '@/utils/format';
+import { copyToClipboard, fmtDate, fmtDateTime, fmtSize, sanitizeHtml } from '@/utils/format';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -251,7 +322,19 @@ const returnReviewOpen = ref(false);
 const delOpen = ref(false);
 const unvoteOpen = ref(false);
 const cancelEvOpen = ref(false);
-const ideaForm = reactive({ status: 'reviewing', note: '', effect: '' });
+const ideaForm = reactive({ status: 'reviewing', note: '', effect: '', applied_at: null });
+const errorStatus = ref(0);
+const reads = ref([]);
+const readFilter = ref('all');
+const reopenDeadline = ref(null);
+const readFilterOpts = [
+  { value: 'all', label: 'Tất cả' }, { value: 'read', label: 'Đã đọc' }, { value: 'unread', label: 'Chưa đọc' },
+  { value: 'confirmed', label: 'Đã xác nhận' }, { value: 'unconfirmed', label: 'Chưa xác nhận' }
+];
+const TYPE_LABEL = { post: 'Tin tức', announcement: 'Thông báo', event: 'Sự kiện', poll: 'Bình chọn', question: 'Hỏi – đáp', idea: 'Sáng kiến' };
+const TYPE_TAB = { post: 'Bảng tin', announcement: 'Thông báo', event: 'Sự kiện', poll: 'Bình chọn', question: 'Hỏi – đáp', idea: 'Sáng kiến' };
+const EVENT_STATE = { upcoming: { label: 'Sắp diễn ra', tone: 'info' }, ongoing: { label: 'Đang diễn ra', tone: 'accent' }, ended: { label: 'Đã kết thúc', tone: 'todo' }, cancelled: { label: 'Đã hủy', tone: 'danger' } };
+const remindLabel = (m) => (m >= 1440 && m % 1440 === 0 ? `${m / 1440} ngày` : m >= 60 && m % 60 === 0 ? `${m / 60} giờ` : `${m} phút`);
 const dir = useDirectoryStore();
 const people = ref(null);
 const ideaOpts = [
@@ -260,7 +343,48 @@ const ideaOpts = [
   { value: 'applied', label: 'Được áp dụng' },
   { value: 'rejected', label: 'Không áp dụng' }
 ];
-const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : 'ready'));
+const viewState = computed(() => (loading.value ? 'loading' : errorStatus.value === 403 ? 'forbidden' : errorStatus.value === 404 ? 'not-found' : errorMsg.value ? 'error' : 'ready'));
+const stateTitle = computed(() => ({ forbidden: 'Bạn không được xem bài viết này', 'not-found': 'Không tìm thấy bài viết' }[viewState.value] || ''));
+const images = computed(() => (post.value?.files || []).filter((x) => String(x.mime || '').startsWith('image/')));
+const audienceText = computed(() => {
+  const p = post.value;
+  if (p.channel_id) return `Thành viên kênh ${p.channel_name || ''}`.trim();
+  if (p.audience !== 'depts') return 'Toàn cơ quan';
+  return [...(p.dept_names || []), ...(p.user_names || []), ...(p.role_names || [])].join(', ') || 'Theo danh sách chọn';
+});
+const reviewTitle = computed(() => (post.value.status === 'review' ? 'Bài viết đang chờ kiểm duyệt.' : post.value.review_status === 'returned' ? 'Bài viết bị trả lại.' : 'Bài viết đã được duyệt.'));
+const pctOf = (n) => (post.value?.read_stats?.total ? Math.round(((n || 0) * 100) / post.value.read_stats.total) : 0);
+const readRows = computed(() => reads.value.filter((x) => ({ all: true, read: !!x.read_at, unread: !x.read_at, confirmed: !!x.confirmed_at, unconfirmed: !x.confirmed_at })[readFilter.value]));
+const pollFull = computed(() => { const p = post.value?.poll; return Boolean(p?.multi && p.max_choices && selectedPollOpts.value.length >= p.max_choices); });
+const pollRules = computed(() => {
+  const p = post.value?.poll;
+  if (!p) return '';
+  return [
+    p.multi ? (p.max_choices ? `Chọn tối đa ${p.max_choices}` : 'Chọn nhiều') : 'Chọn một',
+    p.anonymous ? 'Ẩn danh' : 'Công khai người chọn',
+    p.allow_change ? 'Được đổi lựa chọn' : 'Không đổi được sau khi gửi',
+    p.open && p.deadline ? `Hạn ${fmtDateTime(p.deadline)}` : ''
+  ].filter(Boolean).join(' · ');
+});
+// Tô @tên-đăng-nhập và biến địa chỉ web thành liên kết; chỉ đụng phần chữ, không đụng thẻ, không lồng trong thẻ <a>.
+function enrich(html) {
+  let inLink = 0;
+  return sanitizeHtml(html || '').split(/(<[^>]+>)/).map((part) => {
+    if (part.startsWith('<')) {
+      if (/^<a[\s>]/i.test(part)) inLink += 1; else if (/^<\/a>/i.test(part)) inLink -= 1;
+      return part;
+    }
+    const text = inLink ? part : part.replace(/https?:\/\/[^\s<"']+[^\s<"'.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+    return text.replace(/(^|[\s(])@([A-Za-z0-9_.-]*[A-Za-z0-9_])/g, '$1<span class="npd-mention">@$2</span>');
+  }).join('');
+}
+async function loadReads() {
+  try { reads.value = (await newsApi.reads(post.value.id)).items || []; } catch (e) { toast.push(e.message, 'error'); }
+}
+async function reopenPoll() {
+  try { await newsApi.pollReopen(post.value.id, reopenDeadline.value); reopenDeadline.value = null; toast.push('Đã mở lại bình chọn.', 'success'); await load(); emit('changed'); }
+  catch (e) { toast.push(e.message, 'error'); }
+}
 const ideaLabel = (k) => ideaOpts.find((o) => o.value === k)?.label || 'Mới';
 const ideaSteps = computed(() => {
   const st = post.value?.idea_status || 'new';
@@ -313,17 +437,17 @@ async function load() {
   if (!props.postId) return;
   dir.load();
   people.value = null;
-  loading.value = true; errorMsg.value = '';
+  loading.value = true; errorMsg.value = ''; errorStatus.value = 0; reads.value = []; readFilter.value = 'all';
   try {
     post.value = await newsApi.detail(props.postId);
     if (post.value?.poll) {
       selectedPollOpts.value = (post.value.poll.options || []).filter((o) => o.mine).map((o) => o.id);
     }
     if (post.value?.type === 'idea') {
-      Object.assign(ideaForm, { status: post.value.idea_status || 'reviewing', note: post.value.idea_note || '', effect: post.value.idea_effect || '' });
+      Object.assign(ideaForm, { status: post.value.idea_status || 'reviewing', note: post.value.idea_note || '', effect: post.value.idea_effect || '', applied_at: post.value.applied_at ? String(post.value.applied_at).slice(0, 10) : null });
     }
     if (post.value?.type === 'question') await loadAnswers();
-  } catch (e) { errorMsg.value = e.message || 'Không tải được bài viết.'; }
+  } catch (e) { post.value = null; errorStatus.value = e.status || 0; errorMsg.value = e.message || 'Không tải được bài viết.'; }
   finally { loading.value = false; }
 }
 async function loadAnswers() {
@@ -348,7 +472,7 @@ async function doDelete() { try { await newsApi.remove(post.value.id); delOpen.v
 function togglePollOpt(oid) {
   if (!post.value?.poll?.multi) { selectedPollOpts.value = [oid]; return; }
   const set = new Set(selectedPollOpts.value);
-  if (set.has(oid)) set.delete(oid); else set.add(oid);
+  if (set.has(oid)) set.delete(oid); else if (!pollFull.value) set.add(oid);
   selectedPollOpts.value = Array.from(set);
 }
 async function submitVote() { try { await newsApi.pollVote(post.value.id, selectedPollOpts.value); toast.push('Đã bình chọn.', 'success'); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
@@ -388,6 +512,19 @@ onMounted(() => { if (props.open) load(); });
 .npd-dl dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .npd-warn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); font-size: 13px; }
 .npd-confirm { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-sm); background: var(--danger-soft); border: 1px solid var(--danger-border); font-size: 13px; }
+.npd-crumb { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: var(--ink-soft); }
+.npd-crumb-btn { border: none; background: none; padding: 0; color: var(--accent-strong); font: inherit; cursor: pointer; }
+.npd-ok { padding: 10px 12px; border-radius: var(--r-sm); background: var(--ok-soft); border: 1px solid var(--ok-border); font-size: 13px; }
+.npd-body :deep(.npd-mention) { color: var(--accent-strong); font-weight: 600; }
+.npd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.npd-grid img { width: 100%; height: 110px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--border); }
+.npd-rules { margin: 0 0 8px; font-size: 12.5px; }
+.npd-reopen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.npd-bar-lbl { min-width: 88px; font-size: 12px; }
+.npd-table { overflow-x: auto; }
+.npd-table table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.npd-table th, .npd-table td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--border); }
+.npd-ans-files { list-style: none; margin: 0 0 6px; padding: 0; font-size: 12.5px; }
 .npd-body { font-size: 14px; line-height: 1.65; color: var(--ink); word-break: break-word; }
 .npd-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; }
 .npd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }

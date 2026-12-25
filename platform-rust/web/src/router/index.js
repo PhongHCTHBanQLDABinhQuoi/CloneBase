@@ -377,6 +377,7 @@ const routes = [
   { path: '/timeoff/:tab(balances|calendar|templates)', redirect: (to) => ({ path: '/timeoff', query: { ...to.query, tab: to.params.tab } }) },
   // Bảng tin
   { path: '/news/:id(\\d+)', redirect: (to) => ({ path: '/news', query: { ...to.query, post: to.params.id } }) },
+  { path: '/news/unit', redirect: (to) => ({ path: '/news', query: { ...to.query, tab: 'unit' } }) },
   { path: '/news/kb', redirect: (to) => ({ path: '/news', query: { ...to.query, tab: 'kb' } }) },
   { path: '/news/kb/:id(\\d+)', redirect: (to) => ({ path: '/news', query: { tab: 'kb', article: to.params.id } }) },
   // Văn thư: danh sách theo sổ (chi tiết từng văn bản đã có route riêng ở trên)
