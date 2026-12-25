@@ -1,9 +1,11 @@
 'use strict';
 /**
  * Dữ liệu khởi tạo (chạy 1 lần): các kênh nhóm theo cách đơn vị đang dùng trên Base Message.
- * Người tạo = tài khoản admin; quản trị kênh = phuclv, tramlp (nếu có tài khoản).
+ * Người tạo = tài khoản admin; quản trị kênh lấy từ bảng phân công NGOÀI KHO
+ * (`data/phan-cong.json` → chat.quan_tri_kenh) vì kho này CÔNG KHAI. Không có tệp → không đặt quản trị kênh.
  */
 const { now } = require('../../core/http');
+const PC = require('../../core/phan-cong');
 
 const CHANNELS = [
   {
@@ -33,7 +35,7 @@ function seedChannels(ctx, svc) {
   if (db.value(`SELECT COUNT(*) FROM chat_conversations WHERE kind = 'group'`) > 0) return;
   const uid = (username) => db.value(`SELECT id FROM users WHERE lower(username) = ? AND status = 'active' AND deleted_at IS NULL`, username);
   const adminId = uid('admin') || null;
-  const channelAdmins = ['phuclv', 'tramlp'].map(uid).filter(Boolean);
+  const channelAdmins = PC.chat(ctx.config.dataDir, 'quan_tri_kenh').map(uid).filter(Boolean);
   const t = now();
 
   for (const ch of CHANNELS) {
@@ -52,17 +54,19 @@ function seedChannels(ctx, svc) {
     svc.syncAuto(svc.getConv(cid), { emit: false });
     // Tổ CNTT: người có vai trò quản trị hệ thống (trừ tài khoản admin) + người có chức danh CNTT + nhân sự CNTT theo phân công
     if (ch.it) {
+      // Nhân sự CNTT theo phân công (ngoài kho); không có tệp → chỉ lấy theo vai trò quản trị + chức danh
+      const itList = PC.chat(ctx.config.dataDir, 'to_cntt');
       const ids = new Set(db.all(`SELECT DISTINCT u.id FROM users u
                                     LEFT JOIN user_roles ur ON ur.user_id = u.id LEFT JOIN roles r ON r.id = ur.role_id
                                   WHERE u.status = 'active' AND u.deleted_at IS NULL AND lower(u.username) <> 'admin'
                                     AND (r.code = 'admin' OR u.title LIKE '%CNTT%' OR u.title LIKE '%công nghệ thông tin%'
-                                         OR lower(u.username) IN ('thanhnhh', 'thanhnh', 'kietnt'))`).map((r) => r.id));
+                                         OR lower(u.username) IN (${itList.map(() => '?').join(', ') || "''"}))`, ...itList).map((r) => r.id));
       for (const id of ids) {
         db.run(`INSERT OR IGNORE INTO chat_members (conversation_id, user_id, role, source, last_read_id, joined_at)
                 VALUES (?, ?, 'member', 'manual', 0, ?)`, cid, id, t);
       }
     }
-    // Quản trị kênh: phuclv, tramlp (thêm làm thành viên thủ công nếu chưa thuộc kênh)
+    // Quản trị kênh theo bảng phân công (thêm làm thành viên thủ công nếu chưa thuộc kênh)
     for (const id of channelAdmins) {
       db.run(`INSERT OR IGNORE INTO chat_members (conversation_id, user_id, role, source, last_read_id, joined_at)
               VALUES (?, ?, 'admin', 'manual', 0, ?)`, cid, id, t);

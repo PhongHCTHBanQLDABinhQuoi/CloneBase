@@ -13,6 +13,7 @@
  *  - Lịch họp cố định hằng tuần của cơ quan (Chào cờ, Họp cơ quan, Họp cán bộ quản lý) — tạo không trùng theo tên chuỗi.
  */
 const { validate, badRequest, forbidden, notFound, toInt, ah, now, today, unaccent } = require('../../core/http');
+const PC = require('../../core/phan-cong');
 const { KINDS, PERM, NO_ROOM, uniq } = require('./service');
 const { mSchema } = require('./routes');
 
@@ -48,7 +49,7 @@ const MEMBER_KEYS = ['member_ids', 'member_dept_ids', 'member_roles', 'all_staff
 const RULE_KEYS = ['freq', 'interval_n', 'weekdays', 'monthly_mode', 'month_day', 'nth', 'nth_weekday', 'start_date', 'end_mode', 'until_date', 'count_limit', 'skip_holidays'];
 const JSON_KEYS = ['weekdays', 'member_ids', 'member_dept_ids', 'member_roles'];
 
-/** Lịch họp cố định hằng tuần của cơ quan (khảo sát Base Meeting — thư ký Lê Phương Trâm tạo lặp lại). */
+/** Lịch họp cố định hằng tuần của cơ quan (khảo sát Base Meeting — thư ký lịch họp tạo lặp lại). */
 const FIXED_WEEKLY = [
   { title: 'Chào cờ đầu tuần', kind: 'flag_ceremony', start_time: '07:15', end_time: '07:30', all_staff: 1, location: 'Trụ sở Ban QLDA',
     agenda: 'Lễ chào cờ đầu tuần.' },
@@ -629,11 +630,13 @@ function makeSeriesService(ctx, svc) {
 
   /**
    * Lịch họp cố định hằng tuần của cơ quan (thứ Hai): Chào cờ 07:15, Họp cơ quan 07:30, Họp cán bộ quản lý 09:00.
-   * Người tạo/thư ký: tramlp (nếu có) hoặc admin. Chạy nhiều lần không tạo trùng (theo tên chuỗi chưa kết thúc).
+   * Người tạo/thư ký: thư ký lịch họp theo bảng phân công ngoài kho (`data/phan-cong.json` →
+   * meetings.thu_ky_lich_hop), không có thì tài khoản admin. Chạy nhiều lần không tạo trùng.
    */
   function ensureFixedWeekly(req, { notifyMembers = true } = {}) {
     const userBy = (u) => db.get(`SELECT id FROM users WHERE username = ? AND status = 'active' AND deleted_at IS NULL`, u);
-    const sec = userBy('tramlp') || userBy('admin');
+    const thuKy = PC.one(ctx.config.dataDir, 'meetings', 'thu_ky_lich_hop');
+    const sec = (thuKy && userBy(thuKy)) || userBy('admin');
     const secId = sec ? sec.id : (req && req.user ? req.user.id : null);
     const directorId = rbac.directorId();
     const hcth = db.get(`SELECT id FROM departments WHERE code = 'HCTH' AND deleted_at IS NULL`);

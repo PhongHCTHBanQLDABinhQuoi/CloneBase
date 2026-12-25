@@ -6,13 +6,7 @@
   "dept": "BTPTQD",
   "sort": 1,
   "description": "Quy trình bồi thường, hỗ trợ, tái định cư cho từng hồ sơ hộ dân (mỗi phiếu = một hồ sơ). Phiếu mới bắt đầu ở bước “Ban hành TB thu hồi đất”; hồ sơ vướng mắc được trả về bước 0. \nNgười phụ trách bước cần Phòng HCTH xác nhận (trên Base Workflow các bước đều để “admin”).",
-  "managers": [
-   "tuancq",
-   "haola",
-   "trangdtk",
-   "hungtnn",
-   "hientt"
-  ],
+  "managers": "@quan_ly_quy_trinh_bt",
   "create_depts": [
    "BTPTQD"
   ],
@@ -303,7 +297,7 @@
    },
    {
     "name": "7.1.1 Tổ Pháp chế kiểm tra nhận định",
-    "who": "u:hientt:TPC",
+    "who": "u:@to_phap_che:TPC",
     "fields": [
      {
       "key": "y_kien_pc_nhan_dinh",
@@ -385,7 +379,7 @@
    },
    {
     "name": "10 Tổ Pháp chế kiểm tra dự thảo PABT,HT,TĐC",
-    "who": "u:hientt:TPC",
+    "who": "u:@to_phap_che:TPC",
     "fields": [
      {
       "key": "y_kien_pc_du_thao",
@@ -712,13 +706,7 @@
   "dept": "BTPTQD",
   "sort": 2,
   "description": "Quy trình bồi thường, hỗ trợ, tái định cư cho từng hồ sơ hộ dân (mỗi phiếu = một hồ sơ). Phiếu mới bắt đầu ở bước “Ban hành TB thu hồi đất”; hồ sơ vướng mắc được trả về bước 0. Khung bước theo quy trình BQ-TĐ (Base ghi “cùng khung 20 bước, đánh số lại”) — Phòng BT&PTQĐ rà soát danh sách bước.\nNgười phụ trách bước cần Phòng HCTH xác nhận (trên Base Workflow các bước đều để “admin”).",
-  "managers": [
-   "tuancq",
-   "haola",
-   "trangdtk",
-   "hungtnn",
-   "hientt"
-  ],
+  "managers": "@quan_ly_quy_trinh_bt",
   "create_depts": [
    "BTPTQD"
   ],
@@ -1005,7 +993,7 @@
    },
    {
     "name": "Tổ Pháp chế kiểm tra nhận định",
-    "who": "u:hientt:TPC",
+    "who": "u:@to_phap_che:TPC",
     "fields": [
      {
       "key": "y_kien_pc_nhan_dinh",
@@ -1087,7 +1075,7 @@
    },
    {
     "name": "Tổ Pháp chế kiểm tra dự thảo PABT,HT,TĐC",
-    "who": "u:hientt:TPC",
+    "who": "u:@to_phap_che:TPC",
     "fields": [
      {
       "key": "y_kien_pc_du_thao",
@@ -1464,7 +1452,7 @@
   "steps": [
    {
     "name": "Đề xuất mua sắm đã được duyệt",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 1
    }
   ]
@@ -1521,7 +1509,7 @@
   "steps": [
    {
     "name": "Hợp đồng mua bán đã được duyệt",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 1
    }
   ]
@@ -1620,7 +1608,7 @@
    },
    {
     "name": "3. Phát hành VB thông báo thụ lý",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 2,
     "fields": [
      {
@@ -1639,7 +1627,7 @@
    },
    {
     "name": "4. Tống đạt",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 3,
     "fields": [
      {
@@ -1756,7 +1744,7 @@
    },
    {
     "name": "3. Phát hành VB thông báo thụ lý",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 2,
     "fields": [
      {
@@ -1775,7 +1763,7 @@
    },
    {
     "name": "4. Tống đạt",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 3,
     "fields": [
      {
@@ -1812,7 +1800,7 @@
    },
    {
     "name": "6. Phát hành VB trả lời",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 2,
     "fields": [
      {
@@ -1831,7 +1819,7 @@
    },
    {
     "name": "7. Tống đạt",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 3,
     "fields": [
      {
@@ -1903,7 +1891,7 @@
    },
    {
     "name": "Tiếp nhận văn bản",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 1,
     "fields": [
      {
@@ -1916,7 +1904,7 @@
    },
    {
     "name": "Tống đạt trực tiếp",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 3,
     "final": true,
     "fields": [
@@ -1939,7 +1927,7 @@
    },
    {
     "name": "Tống đạt qua bưu điện",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 7,
     "final": true,
     "fields": [
@@ -1962,7 +1950,7 @@
    },
    {
     "name": "Tống đạt trực tiếp, niêm yết",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 5,
     "fields": [
      {
@@ -2062,7 +2050,7 @@
   "steps": [
    {
     "name": "Thực hiện sửa chữa, cài đặt, thay thế",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@it_thiet_bi:HCTH",
     "days": 1,
     "fields": [
      {
@@ -2080,7 +2068,7 @@
    },
    {
     "name": "Kiểm tra kết quả, bàn giao",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 1,
     "fields": [
      {
@@ -2092,7 +2080,7 @@
    },
    {
     "name": "Lưu hồ sơ, báo cáo",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@tong_dat:HCTH",
     "days": 1
    }
   ]
@@ -2164,7 +2152,7 @@
    },
    {
     "name": "2. Giao liên trình UBND",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@giao_lien:HCTH",
     "days": 1,
     "fields": [
      {
@@ -2176,7 +2164,7 @@
    },
    {
     "name": "3. Theo dõi VB tại UBND",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@giao_lien:HCTH",
     "days": 5,
     "fields": [
      {
@@ -2188,7 +2176,7 @@
    },
    {
     "name": "4. Nhận lại VB từ giao liên",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 1,
     "fields": [
      {
@@ -2201,7 +2189,7 @@
    },
    {
     "name": "5. Trình các bộ phận liên quan & lưu",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 1,
     "fields": [
      {
@@ -2270,12 +2258,12 @@
   "steps": [
    {
     "name": "KH-TC lên kế hoạch chi",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 3
    },
    {
     "name": "Thực hiện chi (ủy nhiệm chi)",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 2,
     "fields": [
      {
@@ -2381,12 +2369,12 @@
   "steps": [
    {
     "name": "KH-TC lên kế hoạch chi",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 3
    },
    {
     "name": "Thực hiện chi (ủy nhiệm chi)",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 2,
     "fields": [
      {
@@ -2450,12 +2438,12 @@
   "steps": [
    {
     "name": "Nhận đề xuất từ các tổ",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 1
    },
    {
     "name": "Thẩm định",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 2,
     "fields": [
      {
@@ -2467,7 +2455,7 @@
    },
    {
     "name": "Mua sắm",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@mua_sam_vpp:HCTH",
     "days": 3,
     "fields": [
      {
@@ -2479,7 +2467,7 @@
    },
    {
     "name": "Giao VPP",
-    "who": "u:kietnt:HCTH",
+    "who": "u:@mua_sam_vpp:HCTH",
     "days": 1,
     "fields": [
      {
@@ -2491,7 +2479,7 @@
    },
    {
     "name": "Thanh toán",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 2,
     "fields": [
      {
@@ -2565,12 +2553,12 @@
   "steps": [
    {
     "name": "Trình UBND phường",
-    "who": "u:phuclv:HCTH",
+    "who": "u:@phu_trach_hcth:HCTH",
     "days": 5
    },
    {
     "name": "Nhận lại hồ sơ từ P.HCTH",
-    "who": "u:bichln:KHTC",
+    "who": "u:@phu_trach_ke_toan:KHTC",
     "days": 1,
     "fields": [
      {

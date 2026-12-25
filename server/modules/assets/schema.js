@@ -128,7 +128,8 @@ CREATE INDEX IF NOT EXISTS idx_ast_audit_items ON ast_audit_items(audit_id);
 `,
   },
   {
-    // Vai trò nghiệp vụ dùng quyền assets.manage — quản trị gán cho đầu mối Phòng HCTH (kietnt, khanhld)
+    // Vai trò nghiệp vụ dùng quyền assets.manage — quản trị gán cho đầu mối theo dõi tài sản,
+    // quản trị công sở của Phòng HCTH
     id: '002_role',
     up(db) {
       db.run(`INSERT INTO roles (code, name, description, is_system, created_at) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO NOTHING`,
