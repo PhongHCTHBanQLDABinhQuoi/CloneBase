@@ -1001,7 +1001,7 @@ async function setupPage(el, ctx) {
         try { const r = await api.post('/attendance/import', { content, file_name: fileName }); show(r); toast(`Đã nhập ${r.valid} lần chấm công`, 'success'); content = null; setTimeout(reload, 1500); } catch (err) { toastError(err); btnImport.disabled = false; }
       });
       on(el, 'click', '[data-act=sample]', () => {
-        const csv = '﻿ma_nv,thoi_diem,loai,may\nhungdv,2026-12-01 17:52:00,vao,MCC-CONG\nhungdv,2026-12-02 06:03:00,ra,MCC-CONG\nkhanhld,01/12/2026 07:26:00,,MCC-SANH\nkhanhld,01/12/2026 17:04:00,,MCC-SANH\n';
+        const csv = '﻿ma_nv,thoi_diem,loai,may\nnv01,2026-12-01 17:52:00,vao,MCC-CONG\nnv01,2026-12-02 06:03:00,ra,MCC-CONG\nnv02,01/12/2026 07:26:00,,MCC-SANH\nnv02,01/12/2026 17:04:00,,MCC-SANH\n';
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'mau-du-lieu-may-cham-cong.csv';
         document.body.appendChild(a); a.click(); a.remove();
       });
