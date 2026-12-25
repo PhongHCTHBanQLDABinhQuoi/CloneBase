@@ -1,5 +1,6 @@
 <template>
   <div class="app-shell">
+    <CommandPalette />
     <a href="#main-content" class="skip-link">Bỏ qua tới nội dung chính</a>
     <!-- Sidebar cố định trên desktop >= 1024px -->
     <aside :class="['sidebar', { collapsed }]">
@@ -144,6 +145,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import SideNav from './SideNav.vue';
+import CommandPalette from './CommandPalette.vue';
 import GlobalSearch from './GlobalSearch.vue';
 import NotificationBell from './NotificationBell.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
