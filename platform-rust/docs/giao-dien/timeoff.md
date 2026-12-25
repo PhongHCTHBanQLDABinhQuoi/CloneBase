@@ -6,7 +6,6 @@
 
 - Số chức năng (dòng bảng mục 2): 74 · `/ui` đã Có: 40 · Một phần: 27 · Thiếu: 7 → mức phủ ≈ 72% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
 - Đủ 8 màn con dưới dạng tab (`?tab=` nên chia sẻ được liên kết): danh sách, lịch vắng mặt, lịch tổng quan, quỹ phép, sổ biến động, báo cáo, loại nghỉ, mẫu in. Bản in đơn A4 đã có (`TimeoffPrintPreview.vue`); tải Word chưa chọn được mẫu khi có nhiều mẫu.
-- **Liên kết `/timeoff/{id}`** (thông báo, cổng cá nhân, lịch) chưa có tuyến nên rơi về Trang chủ — `TimeoffView` cũng chưa mở đơn theo tham số địa chỉ.
 - **Nghỉ bù còn rất mỏng**: chi tiết đơn không có thẻ quỹ nghỉ bù; màn Quỹ phép chỉ hiện một dòng "còn lại", không có bảng từng khoản, không cho HCTH cộng thủ công (`POST /timeoff/comp`) hay thu hồi (`/comp/{gid}/revoke`).
 - **Quỹ phép còn thiếu 3 việc của HCTH / người dùng**: nhập quỹ phép hàng loạt bằng cách dán bảng Excel (`/balances/import`), danh sách đơn trừ phép trong năm + bảng theo loại, và cấu hình nghỉ phép mới có 4/15 trường (thiếu thứ tự trừ 3 quỹ, chính sách cấp, hạn phép tồn, giờ làm việc…).
 - **Sổ biến động và Báo cáo mới ở mức tối thiểu**: sổ chỉ xem được của chính mình (không lọc quỹ, không chọn người khác, không liên kết sang đơn), chưa có tab "báo cáo biến động" (`/ledger/report`); báo cáo chỉ có bảng Nghỉ / Công tác / Tổng, thiếu xem theo loại và theo 12 tháng, 4 thẻ tổng, lọc tháng.
@@ -120,7 +119,7 @@ Ghi chú API: `GET /api/timeoff/summary` có ở Rust nhưng giao diện cũ kh�
 | Duyệt hàng loạt nhiều đơn một lần | Base Timeoff | Vừa | Máy chủ chỉ có tạo hàng loạt (`/requests/bulk`), chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt từng đơn. |
 
 ## 5. Thứ tự làm đề nghị
-1. Mở đơn từ liên kết `/timeoff/{id}`; lọc theo một người (dòng 9).
+1. Lọc theo một người (dòng 9).
 2. Nghỉ bù: thẻ ở chi tiết đơn, bảng từng khoản, cộng và thu hồi thủ công (35, 54–56).
 3. Quỹ phép: đủ dòng cá nhân, đơn trừ phép, nhập từ Excel, cấu hình đủ trường (51, 53, 57, 62, 63).
 4. Sổ biến động (lọc quỹ, chọn người) + báo cáo biến động; Báo cáo đủ chiều (64, 65, 67).
