@@ -610,8 +610,9 @@ pub fn routes_with(svc: BookingService) -> Router<crate::AppState> {
     start_reminders(svc.clone());
     routes().layer(Extension(svc))
 }
-/// Hai đường dẫn `main.rs` còn gắn proxy. Khi gỡ 2 dòng proxy đó thì `.merge(booking::routes_rest(svc))`.
-#[allow(dead_code)]
+/// Hai tuyến này ĐÃ được `main.rs` merge thật (`booking::routes_with` + `booking::routes_rest`),
+/// nên `/api/booking/rules` và `/api/booking/bookings/batch` phục vụ NATIVE ở Rust — KHÔNG còn proxy.
+/// (Trước đây main.rs gắn proxy 2 dòng này; nay đã gỡ. Giữ hàm tách riêng cho gọn theo nhóm tuyến.)
 pub fn routes_rest(svc: BookingService) -> Router<crate::AppState> {
     Router::new()
         .route("/api/booking/rules", get(rules_list))

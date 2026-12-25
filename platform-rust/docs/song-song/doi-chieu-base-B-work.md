@@ -62,19 +62,26 @@ Ký hiệu: Node = **Có** / **Một phần** / **Thiếu**; Rust = **Có** (nat
 |---|---|---|---|---|
 | Quy trình (templates) | Tạo/sửa/xóa quy trình, giai đoạn, danh sách công việc mặc định | Có | Có | `/templates` CRUD native |
 | Nhiệm vụ (jobs) – vòng đời | Tạo nhiệm vụ, chuyển tiếp giai đoạn, hoàn thành, thất bại, kéo ngược, hủy, giao lại | Có | Có | `jobs` + `forward/complete/fail/back/cancel/reassign` native |
-| Sửa nhiệm vụ | `jobs/{id}` PUT (chỉnh sửa) | Có | **Proxy** | GET native, PUT proxy |
-| Tra cứu / thao tác hàng loạt | `jobs/lookup`, `jobs/bulk` | Có | **Proxy** | proxy |
-| Tạo quy trình từ mẫu Base | `templates/seed-base` | Có | **Proxy** | proxy |
-| Checklist trong nhiệm vụ | checklist CRUD | Có | **Thiếu/Proxy** | rơi fallback → proxy |
-| Công việc & liên kết | `jobs/{id}/tasks` (Wework), `link-request` (Request) | Có | **Proxy** | proxy |
-| Ký số / trình ký | `esign`, `sign-forward`, files/lock | Có | **Proxy** | proxy |
-| Lưu trữ / auto-archive | `jobs/{id}/archive`, `templates/{tid}/archive`, `auto-archive`, `status` | Có | **Proxy** | proxy |
-| Nhãn (tags) & người theo dõi | `tags`, `followers`, `/tags` list | Có | **Proxy** | proxy |
-| Mẫu in / in QR | print-templates CRUD + sample | Có | **Proxy** | proxy |
-| Nhập Excel | import (+preview), table-parse | Có | **Proxy** | proxy |
-| Báo cáo / thống kê | `counts`, `meta`, `stats/handlers`, `templates/{tid}/report`, `/stats`, `visits-export`, table-options | Có | **Proxy** | proxy |
+| Sửa nhiệm vụ | `jobs/{id}` PUT (chỉnh sửa) | Có | Có | GET + PUT native |
+| Tra cứu / thao tác hàng loạt | `jobs/lookup`, `jobs/bulk` | Có | Có | native |
+| Tạo quy trình từ mẫu Base | `templates/seed-base` | Có | Có | native |
+| Checklist trong nhiệm vụ | checklist CRUD | Có | Có | `jobs/{id}/checklist(/{cid})` native |
+| Công việc & liên kết | `jobs/{id}/tasks` (Wework), `link-request` (Request) | Có | Có | native |
+| Ký số / trình ký | `esign`, `sign-forward`, files/lock | Có | Có | `jobs/{id}/{esign,sign-forward,files/{fid}/lock}` native |
+| Lưu trữ / auto-archive | `jobs/{id}/archive`, `templates/{tid}/archive`, `auto-archive`, `status` | Có | Có | native |
+| Nhãn (tags) & người theo dõi | `tags`, `followers`, `/tags` list | Có | Có | native |
+| Mẫu in / in QR | print-templates CRUD + sample | Có | **Một phần** | GET list/sample + PUT/DELETE native; **`POST .../print-templates` → Proxy** (đọc .docx tải lên) |
+| Nhập Excel | import (+preview), table-parse | Có | Có | native |
+| Báo cáo / thống kê | `counts`, `meta`, `stats/handlers`, `templates/{tid}/report`, `/stats`, `visits-export`, table-options | Có | Có | native |
 
-**Hoàn thiện Rust ước lượng: ~35%** — native mới chỉ có bộ khung quy trình + vòng đời nhiệm vụ. Thiếu chính (proxy Node): sửa nhiệm vụ, checklist, công việc/liên kết Request-Wework, ký số, lưu trữ/auto-archive, tags & followers, mẫu in/QR, nhập Excel, toàn bộ báo cáo & thống kê.
+> **⚠️ CẬP NHẬT 25/12/2026 (WAVE 8.4 — NV-20):** workflow **native 43/44 tuyến** (checker
+> `kiem-tuyen-gateway.mjs`: rơi Node 1). Tuyến proxy DUY NHẤT còn lại là
+> `POST /api/workflow/templates/{id}/print-templates` (cần đọc tệp .docx tải lên ở Node). Các dòng
+> "Proxy" cũ (sửa nhiệm vụ, checklist, ký số, lưu trữ, tags/followers, nhập Excel, báo cáo…) đã
+> **lạc hậu** — nay native. Nguồn chuẩn: `CON-ROI-XUONG-NODE.md`.
+
+**Hoàn thiện Rust ước lượng: ~98%** — toàn bộ vòng đời quy trình/nhiệm vụ + checklist + ký số + liên
+kết + tags/followers + nhập Excel + báo cáo đã native; chỉ còn **thêm mẫu in** (`POST .../print-templates`) giữ Node.
 
 ---
 
