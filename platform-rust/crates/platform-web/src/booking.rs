@@ -9,7 +9,7 @@
 //! quy định theo tài nguyên, đặt lặp lại + nhiều tài nguyên (nhóm), đổi tài nguyên, nhận xe, báo cáo
 //! (JSON/CSV/XLSX, chi tiết), thông báo, nhật ký, nhắc giờ/nhắc trả. Chưa có: bàn giao nhân sự (`handover`,
 //! thuộc admin) và email theo thông báo (hạ tầng Node).
-//! `GET /rules`, `POST /bookings/batch` nằm ở [`routes_rest`]: `main.rs` còn gắn proxy cho 2 đường dẫn này.
+//! `GET /rules`, `POST /bookings/batch` nằm ở [`routes_rest`], `main.rs` merge cùng [`routes_with`].
 
 use crate::auth::AuthUser;
 use crate::meetings::series::Calendar;
@@ -610,8 +610,7 @@ pub fn routes_with(svc: BookingService) -> Router<crate::AppState> {
     start_reminders(svc.clone());
     routes().layer(Extension(svc))
 }
-/// Hai đường dẫn `main.rs` còn gắn proxy. Khi gỡ 2 dòng proxy đó thì `.merge(booking::routes_rest(svc))`.
-#[allow(dead_code)]
+/// Quy định theo tài nguyên và đặt nhiều tài nguyên / lặp lại.
 pub fn routes_rest(svc: BookingService) -> Router<crate::AppState> {
     Router::new()
         .route("/api/booking/rules", get(rules_list))
