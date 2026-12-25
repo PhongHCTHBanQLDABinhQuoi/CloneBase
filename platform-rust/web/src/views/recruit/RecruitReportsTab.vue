@@ -54,6 +54,7 @@
           <span class="tabular"><strong>{{ row.hired }}</strong></span>
           <div v-if="row.rejected" class="faint rc-cell-sub tabular">{{ row.rejected }} bị loại</div>
         </template>
+        <template #cell-hire_rate="{ row }"><span class="tabular">{{ pct(row.hire_rate) }}</span></template>
         <template #cell-fill_rate="{ row }"><span class="tabular">{{ pct(row.fill_rate) }}</span></template>
         <template #cell-competition="{ row }"><span class="tabular">{{ row.competition === null || row.competition === undefined ? '—' : fmtNum(row.competition) }}</span></template>
         <template #cell-days="{ row }"><span class="tabular">{{ row.days === null || row.days === undefined ? '—' : row.days }}</span></template>
@@ -96,6 +97,7 @@ const columns = [
   { key: 'total', label: 'Hồ sơ / Chỉ tiêu', align: 'right', width: '130px' },
   { key: 'rounds', label: 'Qua các vòng', width: '170px', sortable: false },
   { key: 'hired', label: 'Trúng tuyển', align: 'right', width: '110px' },
+  { key: 'hire_rate', label: 'Tỷ lệ trúng', align: 'right', width: '110px' },
   { key: 'fill_rate', label: 'Đạt chỉ tiêu', align: 'right', width: '110px' },
   { key: 'competition', label: 'Tỷ lệ chọi', align: 'right', width: '100px' },
   { key: 'days', label: 'Số ngày', align: 'right', width: '90px' }

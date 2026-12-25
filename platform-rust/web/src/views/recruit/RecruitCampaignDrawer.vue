@@ -217,6 +217,16 @@
       </section>
 
       <!-- Nhật ký -->
+      <section class="rc-sec" aria-label="Văn bản của đợt">
+        <AttachmentsPanel
+          entity="rc_campaign"
+          :entity-id="c.id"
+          :can-upload="!!rc.perms.admin"
+          title="Văn bản của đợt (thông báo, quyết định, biên bản)"
+          empty-text="Chưa có văn bản đính kèm cho đợt tuyển dụng này."
+        />
+      </section>
+
       <section v-if="c.history?.length" class="rc-sec" aria-label="Nhật ký đợt">
         <div class="rc-sec-head"><span class="rc-sec-kicker">Nhật ký đợt</span></div>
         <div class="rc-hist">
@@ -288,6 +298,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import { CAMPAIGN_TONE, LOCKED, SCORING_OPEN, applySpan, candidateState, fmtDate, fmtDateTime, fmtNum, roundResultState, scheduleSpan, stageOpen } from './recruitShared';
 import { useRecruit } from './useRecruit';
 import RecruitImportModal from './RecruitImportModal.vue';

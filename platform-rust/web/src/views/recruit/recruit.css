@@ -190,11 +190,139 @@ button.rc-item:hover { border-color: var(--border-strong); background: var(--row
 }
 .rc-council-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
 }
+
+/* Bảng tiêu chí trong modal vòng & hồ sơ ứng viên */
+.rc-crit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+.rc-crit-table th, .rc-crit-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.rc-crit-table th { font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+.rc-crit-table tfoot td { background: var(--surface-2); border-bottom: 0; }
+
+/* Liên kết hồ sơ trùng & chọn tệp thêm ứng viên */
+.rc-dup-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.rc-file-pick {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rc-file-pick:hover { border-color: var(--accent); color: var(--accent); }
+.rc-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.rc-file-rm { border: 0; background: none; padding: 0 2px; cursor: pointer; color: var(--ink-faint); font-weight: 700; }
+.rc-file-rm:hover { color: var(--danger); }
+
+/* Kanban ứng viên */
+.rc-view-toggle { display: inline-flex; gap: 4px; }
+.rc-kanban {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  align-items: flex-start;
+}
+.rc-kcol {
+  flex: 0 0 264px;
+  min-width: 240px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+}
+.rc-kcol-over {
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft, var(--surface-2));
+}
+.rc-kcol-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 13px;
+}
+.rc-kcol-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-kcol-count {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+}
+.rc-kcol-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+.rc-kcard {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  padding: 9px 10px;
+  cursor: pointer;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.rc-kcard:hover { border-color: var(--accent); }
+.rc-kcard-dragging { opacity: 0.55; }
+.rc-kcard-name { font-weight: 700; font-size: 13px; color: var(--ink); }
+.rc-kcard-meta { font-size: 11.5px; margin-top: 2px; }
+.rc-kcard-results { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.rc-kres-chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+}
+.rc-kcard-score { font-size: 12px; margin-top: 6px; color: var(--ink); }
+.rc-kcol-empty { font-size: 12px; color: var(--ink-faint); text-align: center; padding: 14px 4px; }
 
 @media (max-width: 1023px) {
   .rc-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

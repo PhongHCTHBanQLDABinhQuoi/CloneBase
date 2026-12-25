@@ -25,23 +25,34 @@
         </table>
       </div>
       <div v-else-if="data">
+        <div class="info-banner" role="status" style="margin-bottom: 12px">
+          <AppIcon name="info" :size="16" />
+          <span>
+            Vòng tính kết quả: <b>{{ data.final_round?.name || 'chưa đặt' }}</b>
+            <template v-if="data.final_round?.pass_score !== undefined"> · Điểm đạt: <b>{{ fmtNum(data.final_round.pass_score) }}</b></template>
+            · {{ data.use_priority ? 'Có cộng điểm ưu tiên' : 'Không cộng điểm ưu tiên' }}
+            <template v-if="!['finalized', 'announced', 'closed'].includes(data.campaign?.status)"> · <b>Chưa xác định kết quả trúng tuyển.</b></template>
+          </span>
+        </div>
         <section v-for="p in data.positions" :key="p.id" class="rc-sec">
           <div class="rc-sec-head"><span class="rc-sec-kicker">{{ p.position_name }} · chỉ tiêu {{ p.quota }}</span></div>
           <div style="overflow-x: auto">
             <table class="rc-table">
               <thead>
-                <tr><th>Hạng</th><th>Ứng viên</th><th v-for="r in data.rounds" :key="r.id">{{ r.name }}</th><th>Ưu tiên</th><th>Tổng</th><th>Kết quả</th></tr>
+                <tr><th>Hạng</th><th>Ứng viên</th><th>Năm sinh</th><th v-for="r in data.rounds" :key="r.id">{{ r.name }}</th><th>Ưu tiên</th><th>Tổng</th><th>Kết quả</th><th>Lý do loại</th></tr>
               </thead>
               <tbody>
-                <tr v-for="x in p.candidates" :key="x.id">
+                <tr v-for="x in p.candidates" :key="x.id" :class="{ 'rc-row-passed': x.result === 'passed' }">
                   <td class="tabular">{{ x.rank_no ?? '—' }}</td>
                   <td>{{ x.full_name }}</td>
+                  <td class="tabular">{{ x.birth_date ? String(x.birth_date).slice(0, 4) : '—' }}</td>
                   <td v-for="(rr, i) in x.round_results" :key="i" class="tabular">{{ cell(rr) }}</td>
                   <td class="tabular">{{ fmtNum(x.priority_points) }}</td>
                   <td class="tabular">{{ fmtNum(x.total_score) }}</td>
                   <td><StatusChip :tone="candidateState(x)[1]">{{ candidateState(x)[0] }}</StatusChip></td>
+                  <td class="faint">{{ x.reject_reason || x.reject_note || '—' }}</td>
                 </tr>
-                <tr v-if="!p.candidates.length"><td :colspan="data.rounds.length + 5" class="faint">Chưa có ứng viên.</td></tr>
+                <tr v-if="!p.candidates.length"><td :colspan="data.rounds.length + 7" class="faint">Chưa có ứng viên.</td></tr>
               </tbody>
             </table>
           </div>
@@ -97,4 +108,5 @@ watch(() => props.mode, load);
 <style scoped>
 .rc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .rc-table th, .rc-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.rc-row-passed { background: var(--ok-soft); }
 </style>

@@ -63,6 +63,19 @@
         <label for="rc-cd-note">Ghi chú</label>
         <NInput v-model:value="form.note" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" maxlength="3000" placeholder="" :input-props="{ id: 'rc-cd-note' }" />
       </div>
+      <div v-if="!st.candidate" class="field-group">
+        <label>Tệp hồ sơ dự tuyển (tùy chọn)</label>
+        <div class="rc-chips">
+          <label class="rc-file-pick">
+            <input type="file" multiple hidden @change="onPickFiles" />
+            <span>{{ uploading ? 'Đang tải...' : 'Chọn tệp đính kèm' }}</span>
+          </label>
+          <span v-for="(f, i) in pickedFiles" :key="f.id" class="rc-file-chip">
+            {{ f.original_name || f.name }}
+            <button type="button" class="rc-file-rm" aria-label="Bỏ tệp" @click="pickedFiles.splice(i, 1)">×</button>
+          </span>
+        </div>
+      </div>
       <NCheckbox v-model:checked="form.consent">
         Ứng viên đã đồng ý cho cơ quan xử lý dữ liệu cá nhân phục vụ tuyển dụng (Nghị định 13/2023/NĐ-CP)
       </NCheckbox>
@@ -77,6 +90,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { NCheckbox, NInput, NSelect } from 'naive-ui';
+import { api } from '@/api/client';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import { fmtNum } from './recruitShared';
@@ -90,6 +104,8 @@ const form = reactive({ full_name: '', cpos_id: null, birth_date: '', gender: nu
 const error = ref('');
 const duplicate = ref(false);
 const saving = ref(false);
+const uploading = ref(false);
+const pickedFiles = ref([]);
 
 const genderOptions = [{ label: 'Nam', value: 'Nam' }, { label: 'Nữ', value: 'Nữ' }];
 const today = computed(() => rc.meta?.today || new Date().toISOString().slice(0, 10));
@@ -100,6 +116,7 @@ watch(() => st.open, (open) => {
   if (!open) return;
   error.value = '';
   duplicate.value = false;
+  pickedFiles.value = [];
   const x = st.candidate;
   for (const k of TEXT) form[k] = x ? (x[k] ?? '') : '';
   form.cpos_id = x?.cpos_id ?? (positionOptions.value.length === 1 ? positionOptions.value[0].value : null);
@@ -118,9 +135,28 @@ function values() {
   return v;
 }
 
+async function onPickFiles(e) {
+  const list = e.target.files;
+  if (!list || !list.length) return;
+  uploading.value = true;
+  try {
+    const res = await api.upload(list);
+    const arr = Array.isArray(res) ? res : (res?.files || [res]);
+    for (const f of arr) {
+      if (f?.id) pickedFiles.value.push(f);
+    }
+  } catch (err) {
+    error.value = err?.message || 'Không tải lên được tệp hồ sơ.';
+  } finally {
+    uploading.value = false;
+    e.target.value = '';
+  }
+}
+
 async function submit(force) {
   error.value = '';
   duplicate.value = false;
+  pickedFiles.value = [];
   const v = values();
   if (!v.full_name) { error.value = 'Vui lòng nhập họ và tên.'; return; }
   if (!v.cpos_id) { error.value = 'Vui lòng chọn vị trí dự tuyển.'; return; }
@@ -141,8 +177,11 @@ async function submit(force) {
   } else {
     const cid = rc.selectedId;
     if (!cid) return;
+    const body = { ...v };
+    if (pickedFiles.value.length) body.file_ids = pickedFiles.value.map((f) => f.id);
+    if (force) body.force = true;
     req = {
-      method: 'post', url: `/api/recruit/campaigns/${cid}/candidates`, body: force ? { ...v, force: true } : v, fail: 'Chưa tiếp nhận được hồ sơ',
+      method: 'post', url: `/api/recruit/campaigns/${cid}/candidates`, body, fail: 'Chưa tiếp nhận được hồ sơ',
       ok: (data) => (data?.duplicates?.length ? `Đã tiếp nhận hồ sơ. Lưu ý: có ${data.duplicates.length} hồ sơ có thể trùng.` : 'Đã tiếp nhận hồ sơ ứng viên')
     };
   }
