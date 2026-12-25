@@ -53,8 +53,23 @@
         </p>
 
         <template v-if="sub === 'leave'">
-          <p class="faint">Quỹ phép và đơn nghỉ được quản lý ở phân hệ Nghỉ phép; hồ sơ nhân sự chưa nối số liệu phép.</p>
-          <p><RouterLink :to="{ path: '/timeoff', query: { tab: 'balances' } }">Mở Quỹ phép</RouterLink> · <RouterLink to="/timeoff">Mở Đơn nghỉ phép</RouterLink></p>
+          <!-- Số liệu quỹ phép do phân hệ Nghỉ phép tính (`leave` trong phản hồi hồ sơ), không tính lại ở đây. -->
+          <section v-if="leave" class="lv-box">
+            <h4 class="sec-h">Quỹ phép năm {{ leave.year }}</h4>
+            <dl class="lv-list">
+              <template v-for="l in leaveLines" :key="l.k">
+                <dt>{{ l.k }}</dt>
+                <dd class="tabular" :class="{ strong: l.strong }">{{ l.v }}</dd>
+              </template>
+            </dl>
+            <p class="faint">Đơn vị: ngày. “Chờ duyệt” đã trừ khỏi số khả dụng nhưng chưa trừ khỏi “Còn lại”.</p>
+          </section>
+          <p v-else class="faint">Chưa có số liệu quỹ phép cho người này.</p>
+          <p>
+            <RouterLink :to="{ path: '/timeoff', query: { tab: 'balances', q: personName } }">Mở Quỹ phép của người này</RouterLink>
+            ·
+            <RouterLink :to="{ path: '/timeoff', query: { scope: 'all', q: personName } }">Mở Đơn nghỉ phép của người này</RouterLink>
+          </p>
         </template>
         <HrmPersonChanges v-else-if="sub === 'changes'" :uid="uid" @open="(id) => setQuery({ tab: 'changes', change: id, uid: '', ptab: '' })" />
         <HrmCrud
@@ -132,6 +147,28 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'changed']);
 
+// Quỹ phép: hiện đúng các mục của bản cũ. Số ngày có thể là 0,5 nên giữ nguyên số máy chủ trả,
+// chỉ đổi dấu thập phân sang dấu phẩy cho đúng cách viết tiếng Việt.
+const leave = computed(() => detail.value && detail.value.leave);
+const personName = computed(() => (detail.value && detail.value.user && detail.value.user.full_name) || '');
+const dayNum = (v) => (v === null || v === undefined ? '—' : String(v).replace('.', ','));
+const leaveLines = computed(() => {
+  const l = leave.value;
+  if (!l) return [];
+  const huong = [l.base ? `cơ bản ${dayNum(l.base)}` : '', l.seniority ? `thâm niên ${dayNum(l.seniority)}` : '']
+    .filter(Boolean)
+    .join(' + ');
+  return [
+    { k: 'Phép được hưởng', v: huong ? `${dayNum(l.annual)} (${huong})` : dayNum(l.annual) },
+    { k: 'Năm trước chuyển sang', v: dayNum(l.carried_over) },
+    { k: 'Điều chỉnh', v: dayNum(l.adjustment) },
+    { k: 'Tổng quỹ', v: dayNum(l.total), strong: true },
+    { k: 'Đã nghỉ', v: dayNum(l.used) },
+    { k: 'Chờ duyệt', v: dayNum(l.pending) },
+    { k: 'Còn lại', v: dayNum(l.remaining), strong: true }
+  ];
+});
+
 const detail = ref(null);
 const state = ref('loading');
 const error = ref('');
@@ -206,5 +243,10 @@ onMounted(async () => {
 .pd-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
 .pd-kv dt { font-size: 12px; color: var(--ink-faint); }
 .pd-kv dd { margin: 0; overflow-wrap: anywhere; }
+.lv-box { margin-bottom: 14px; }
+.lv-list { display: grid; grid-template-columns: max-content auto; gap: 6px 18px; margin: 0 0 8px; font-size: 13.5px; }
+.lv-list dt { color: var(--ink-soft); }
+.lv-list dd { margin: 0; text-align: right; }
+.lv-list dd.strong { font-weight: 700; }
 @media (max-width: 640px) { .pd-kv { grid-template-columns: 1fr; } }
 </style>

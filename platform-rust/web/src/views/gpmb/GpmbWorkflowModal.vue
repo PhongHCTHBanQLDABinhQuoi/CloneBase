@@ -21,10 +21,21 @@
       </li>
     </ul>
     <template #footer>
-      <BaseButton v-if="currentId" variant="danger" :loading="saving" @click="$emit('pick', null)">Bỏ liên kết</BaseButton>
+      <BaseButton v-if="currentId" variant="danger" :loading="saving" @click="unlinkOpen = true">Bỏ liên kết</BaseButton>
       <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
     </template>
   </BaseModal>
+
+  <ConfirmModal
+    :open="unlinkOpen"
+    title="Bỏ liên kết phiếu quy trình"
+    message="Hồ sơ này sẽ không còn gắn với phiếu quy trình nào. Phiếu vẫn giữ nguyên, chỉ gỡ liên kết hai chiều."
+    ok-text="Bỏ liên kết"
+    danger
+    :loading="saving"
+    @close="unlinkOpen = false"
+    @confirm="doUnlink"
+  />
 </template>
 
 <script setup>
@@ -34,6 +45,7 @@ import { gpmbApi } from '@/api/gpmb';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StateView from '@/components/shared/StateView.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import { errText } from './gpmbShared';
 
 const props = defineProps({
@@ -41,7 +53,13 @@ const props = defineProps({
   currentId: { type: Number, default: null },
   saving: { type: Boolean, default: false }
 });
-defineEmits(['close', 'pick']);
+const emit = defineEmits(['close', 'pick']);
+
+const unlinkOpen = ref(false);
+function doUnlink() {
+  unlinkOpen.value = false;
+  emit('pick', null);
+}
 
 const q = ref('');
 const all = ref(false);

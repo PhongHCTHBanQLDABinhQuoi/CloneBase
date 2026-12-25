@@ -52,12 +52,15 @@
         <div class="te-head"><strong>Hằng số ({{ constants.length }}/40)</strong><BaseButton size="sm" variant="secondary" @click="addConstant">Thêm hằng số</BaseButton></div>
         <div class="table-wrap">
           <table class="te-table">
-            <thead><tr><th>Mã</th><th>Tên</th><th>Giá trị</th><th>Liên kết cấu hình</th><th>Ghi chú</th><th></th></tr></thead>
+            <thead><tr><th>Mã</th><th>Tên</th><th>Giá trị / mức hiện hành</th><th>Liên kết cấu hình</th><th>Ghi chú</th><th></th></tr></thead>
             <tbody>
               <tr v-for="(c, i) in constants" :key="c._k">
                 <td><NInput v-model:value="c.code" size="small" style="width: 140px" /></td>
                 <td><NInput v-model:value="c.name" size="small" style="width: 200px" /></td>
-                <td><NInput v-model:value="c.value" size="small" style="width: 130px" /></td>
+                <td>
+                  <NInput v-if="!c.source" v-model:value="c.value" size="small" style="width: 130px" :input-props="{ 'aria-label': 'Giá trị hằng số' }" />
+                  <span v-else class="te-cfg tabular">{{ cfgNow(c.source) }}</span>
+                </td>
                 <td><NSelect v-model:value="c.source" size="small" :options="cfgOptions" clearable style="width: 220px" /></td>
                 <td><NInput v-model:value="c.note" size="small" style="width: 220px" /></td>
                 <td class="te-ops"><button type="button" aria-label="Xóa hằng số" @click="constants.splice(i, 1)">×</button></td>
@@ -75,6 +78,7 @@
         <p>Hàm: <code>IF(điều_kiện, đúng, sai)</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code>, <code>SUM</code>, <code>MIN</code>, <code>MAX</code>, <code>ABS</code>, <code>ROUND(x, n)</code> (n = -3 là làm tròn hàng nghìn), <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>THUE_TNCN(thu_nhập_tính_thuế)</code> (theo biểu lũy tiến ở tham số).</p>
         <p>Tên tiếng Việt: <code>NEU</code>, <code>VA</code>, <code>HOAC</code>, <code>KHONG</code>, <code>TONG</code>, <code>LAMTRON</code>, <code>LAMTRONLEN</code>, <code>LAMTRONXUONG</code>.</p>
         <p>Ô số để trống được tính là 0; chia cho 0 báo lỗi tại ô đó; không được tham chiếu vòng.</p>
+        <p><b>Hằng số liên kết cấu hình</b> không nhập được giá trị: cột "Giá trị / mức hiện hành" hiện mức đang áp dụng hôm nay, còn khi tính lương hệ thống lấy mức đúng theo tháng của kỳ.</p>
         <p><b>Vai trò cột</b> (mỗi vai trò một cột) dùng cho quyết toán thuế năm, thu nhập năm và tệp chuyển khoản. <b>Hằng số liên kết cấu hình</b> tự lấy theo tháng của kỳ lương.</p>
       </details>
 
@@ -190,6 +194,15 @@ const sourceOptions = computed(() =>
 const isSum = (c) => typeof c.source === 'string' && c.source.startsWith('sum:');
 const sourceValue = (c) => (isSum(c) ? 'sum:' : c.source);
 const cfgOptions = computed(() => ((catalog.value.groups || []).find((g) => g.key === 'cfg')?.items || []).map((i) => ({ value: i.key, label: i.label })));
+
+// Hằng số đã liên kết cấu hình thì giá trị do cấu hình quyết định theo tháng của kỳ lương, nên ô nhập
+// bị khóa và thay bằng mức hiện hành (`config_values`, máy chủ giải theo ngày hôm nay).
+const configValues = ref({});
+function cfgNow(key) {
+  const v = configValues.value ? configValues.value[key] : undefined;
+  if (v === null || v === undefined) return 'chưa cấu hình';
+  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(v);
+}
 const originOptions = computed(() => [
   { value: 'blank', label: 'Mẫu trống' },
   ...(catalog.value.presets || []).map((p) => ({ value: `preset:${p.key}`, label: `Mẫu dựng sẵn: ${p.name} (${p.columns} cột)` })),
@@ -209,6 +222,7 @@ async function load() {
       description.value = t.description || '';
       columns.value = (t.columns || []).map((c) => ({ ...c, formula: str(c.formula), source: c.source || null, role: c.role || null, show_on_slip: !!c.show_on_slip, _k: ++seq }));
       constants.value = (t.constants || []).map((c) => ({ ...c, value: str(c.value).replace('.', ','), source: c.source || null, note: str(c.note), _k: ++seq }));
+      configValues.value = t.config_values || {};
       checked.value = t.errors?.length ? { ok: false, errors: t.errors } : null;
       baseline.value = JSON.stringify(payload());
     }
@@ -315,6 +329,12 @@ onMounted(load);
 .te-table { border-collapse: collapse; font-size: 12.5px; }
 .te-table th { text-align: left; padding: 4px; color: var(--ink-soft); }
 .te-table td { padding: 3px 4px; vertical-align: middle; }
+.te-cfg {
+  display: inline-block;
+  width: 130px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
 .te-ops { white-space: nowrap; }
 .te-ops button { border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: var(--r-xs); margin-right: 3px; min-width: 24px; }
 </style>

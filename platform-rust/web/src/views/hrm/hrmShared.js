@@ -146,6 +146,80 @@ export const leaveFieldDefs = (kinds) => [
 ];
 
 /** Năm thẻ con của hồ sơ — khớp `subs()` trong hrm.rs. */
+/** Tra nhanh định nghĩa trường hồ sơ theo mã, dùng cho phần "Nội dung thay đổi" của quyết định. */
+export const PROFILE_FIELD_MAP = Object.fromEntries(PROFILE_GROUPS.flatMap((g) => g.fields).map((f) => [f.key, f]));
+
+/**
+ * Một trường của phần "Nội dung thay đổi" trong quyết định nhân sự.
+ * `ctx` gồm: `leaveKinds` (danh mục hình thức tạm nghỉ), `lookups` (tùy chọn tra từ máy chủ:
+ * `job_position_id`, `leave_reason_id`), `positions` (danh sách chức danh của danh bạ).
+ */
+export function decisionChangeField(key, ctx = {}) {
+  const extra = {
+    department_id: { label: 'Phòng', type: 'dept' },
+    title: { label: 'Chức vụ', type: 'text' },
+    position_id: { label: 'Chức danh', type: 'select', options: (ctx.positions || []).map((p) => ({ value: p.id, label: p.name })) },
+    reward_form: { label: 'Hình thức', type: 'text' },
+    reward_level: { label: 'Cấp quyết định', type: 'text' },
+    reward_reason: { label: 'Thành tích / lý do', type: 'textarea' },
+    leave_kind: { label: 'Hình thức tạm nghỉ', type: 'select', options: toOptions(ctx.leaveKinds) }
+  }[key];
+  const base = extra || PROFILE_FIELD_MAP[key] || { label: key, type: 'text' };
+  const options = (ctx.lookups || {})[key] || base.options;
+  return { key: `ch_${key}`, label: base.label, type: base.type, options, group: 'Nội dung thay đổi' };
+}
+
+/**
+ * Bộ trường của biểu mẫu quyết định. `withUser` = false khi đã biết trước nhân sự (mở từ hồ sơ),
+ * `editing` = true thì bỏ ô chọn nhân sự, ô "áp dụng ngay" và ô tệp (sửa tệp ở khối đính kèm).
+ */
+export function decisionFieldDefs({ kinds, kind, editing = false, kindOpts = [], withUser = true, ...ctx }) {
+  const meta = (kinds || {})[kind];
+  return [
+    ...(editing || !withUser ? [] : [{ key: 'user_id', label: 'Nhân sự', type: 'user', required: true }]),
+    { key: 'kind', label: 'Loại quyết định', type: 'select', required: true, options: kindOpts },
+    { key: 'decision_no', label: 'Số quyết định', type: 'text' },
+    { key: 'signed_date', label: 'Ngày ký', type: 'date' },
+    { key: 'effective_date', label: 'Ngày hiệu lực', type: 'date', required: true },
+    { key: 'end_date', label: 'Đến ngày', type: 'date', required: !!(meta && meta.needs_end) },
+    { key: 'signer', label: 'Người ký', type: 'text' },
+    { key: 'content', label: 'Nội dung', type: 'textarea' },
+    ...((meta && meta.fields) || []).map((k) => decisionChangeField(k, ctx)),
+    ...(editing ? [] : [
+      { key: 'apply_now', label: 'Áp dụng ngay nếu đã đến ngày hiệu lực', type: 'bool', default: 1 },
+      { key: 'file_ids', label: 'Bản quyết định', type: 'files' }
+    ])
+  ];
+}
+
+/** Tách biểu mẫu thành thân yêu cầu: các khóa `ch_*` gom vào `changes`, chỉ giữ trường loại đó cho phép. */
+export function decisionBody(model, allowedFields = [], editing = false) {
+  const body = {};
+  const changes = {};
+  for (const [k, v] of Object.entries(model)) {
+    if (k.startsWith('ch_')) {
+      if (allowedFields.includes(k.slice(3)) && v !== null && v !== '') changes[k.slice(3)] = v;
+    } else body[k] = v;
+  }
+  body.changes = changes;
+  if ('apply_now' in body) body.apply_now = !!body.apply_now;
+  if (!editing) {
+    for (const k of Object.keys(body)) if (body[k] === null || body[k] === '') delete body[k];
+  }
+  return body;
+}
+
+/** Giá trị ban đầu của biểu mẫu khi sửa một quyết định đã có. */
+export function decisionInitial(row) {
+  if (!row) return {};
+  const init = {
+    kind: row.kind, decision_no: row.decision_no, signed_date: row.signed_date,
+    effective_date: row.effective_date, end_date: row.end_date, signer: row.signer, content: row.content
+  };
+  for (const [k, v] of Object.entries(row.changes || {})) init[`ch_${k}`] = v;
+  return init;
+}
+
 export const SUB_DEFS = {
   contracts: {
     label: 'Hợp đồng',

@@ -46,10 +46,12 @@
             <thead>
               <tr>
                 <th class="tx-name" scope="col">Họ và tên</th>
+                <th scope="col">Số kỳ</th>
                 <th scope="col">Số tháng</th>
                 <th scope="col">Tổng thu nhập</th>
                 <th scope="col">Bảo hiểm</th>
                 <th scope="col">TN chịu thuế</th>
+                <th scope="col">Người phụ thuộc</th>
                 <th scope="col">Giảm trừ gia cảnh</th>
                 <th scope="col">TN tính thuế</th>
                 <th scope="col">Thuế phải nộp</th>
@@ -65,15 +67,20 @@
                   <div class="cell-primary">{{ r.full_name || '—' }}</div>
                   <div class="faint">{{ r.department_name || 'Chưa xếp phòng' }}</div>
                 </th>
+                <td>{{ r.periods ?? '—' }}</td>
                 <td>{{ r.months ?? '—' }}</td>
                 <td>{{ fmtMoney(r.gross) }}</td>
                 <td>{{ fmtMoney(r.insurance) }}</td>
                 <td>{{ fmtMoney(r.taxable) }}</td>
+                <td>{{ r.npt_count ?? '—' }}</td>
                 <td>{{ fmtMoney(r.family) }}</td>
                 <td>{{ fmtMoney(r.assessable) }}</td>
                 <td>{{ fmtMoney(r.tax_due) }}</td>
                 <td>{{ fmtMoney(r.withheld) }}</td>
-                <td>{{ fmtMoney(r.payable) }}</td>
+                <td>
+                  {{ fmtMoney(r.payable) }}
+                  <div v-if="r.exempt_small" class="faint tx-exempt">được miễn</div>
+                </td>
                 <td>{{ fmtMoney(r.refund) }}</td>
                 <td class="left">
                   <StatusChip v-if="r.authorized" tone="done">{{ r.self_registered ? 'Tự đăng ký' : 'Đã ủy quyền' }}</StatusChip>
@@ -254,6 +261,7 @@ onMounted(load);
   margin-bottom: 16px;
   font-size: 13.5px;
 }
+.tx-exempt { font-size: 11.5px; line-height: 1.3; }
 .sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .sum-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--sh-1); }
 .meta-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); }

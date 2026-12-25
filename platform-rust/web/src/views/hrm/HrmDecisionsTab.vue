@@ -96,7 +96,7 @@ import { fmtDate } from '@/utils/format';
 import { hrmApi } from '@/api/hrm';
 import HrmFormModal from './HrmFormModal.vue';
 import HrmGenerateModal from './HrmGenerateModal.vue';
-import { PROFILE_GROUPS, STATE_TONE, show, toOptions, useAction, useLoader } from './hrmShared';
+import { STATE_TONE, decisionBody, decisionChangeField, decisionFieldDefs, decisionInitial, show, useAction, useLoader } from './hrmShared';
 
 const props = defineProps({ initialId: { type: Number, default: null } });
 const emit = defineEmits(['changed']);
@@ -136,40 +136,16 @@ const cols = [
 ];
 
 /** Nhãn/kiểu của các trường thay đổi: lấy từ định nghĩa hồ sơ, bổ sung trường riêng của quyết định. */
-const PROFILE_FIELDS = Object.fromEntries(PROFILE_GROUPS.flatMap((g) => g.fields).map((f) => [f.key, f]));
-const changeField = (key) => {
-  const extra = {
-    department_id: { label: 'Phòng', type: 'dept' },
-    title: { label: 'Chức vụ', type: 'text' },
-    position_id: { label: 'Chức danh', type: 'select', options: dir.positions.map((p) => ({ value: p.id, label: p.name })) },
-    reward_form: { label: 'Hình thức', type: 'text' },
-    reward_level: { label: 'Cấp quyết định', type: 'text' },
-    reward_reason: { label: 'Thành tích / lý do', type: 'textarea' },
-    leave_kind: { label: 'Hình thức tạm nghỉ', type: 'select', options: toOptions(data.value?.leave_kinds) }
-  }[key];
-  const base = extra || PROFILE_FIELDS[key] || { label: key, type: 'text' };
-  const options = lookups.value[key] || base.options;
-  return { key: `ch_${key}`, label: base.label, type: base.type, options, group: 'Nội dung thay đổi' };
-};
-
-const fields = computed(() => {
-  const meta = data.value?.kinds?.[formKind.value];
-  return [
-    ...(editing.value ? [] : [{ key: 'user_id', label: 'Nhân sự', type: 'user', required: true }]),
-    { key: 'kind', label: 'Loại quyết định', type: 'select', required: true, options: kindOpts.value },
-    { key: 'decision_no', label: 'Số quyết định', type: 'text' },
-    { key: 'signed_date', label: 'Ngày ký', type: 'date' },
-    { key: 'effective_date', label: 'Ngày hiệu lực', type: 'date', required: true },
-    { key: 'end_date', label: 'Đến ngày', type: 'date', required: !!meta?.needs_end },
-    { key: 'signer', label: 'Người ký', type: 'text' },
-    { key: 'content', label: 'Nội dung', type: 'textarea' },
-    ...(meta?.fields || []).map(changeField),
-    ...(editing.value ? [] : [
-      { key: 'apply_now', label: 'Áp dụng ngay nếu đã đến ngày hiệu lực', type: 'bool', default: 1 },
-      { key: 'file_ids', label: 'Bản quyết định', type: 'files' }
-    ])
-  ];
-});
+// Bộ trường của biểu mẫu quyết định nằm ở `hrmShared` vì hồ sơ nhân sự cũng dựng đúng biểu mẫu này.
+const fieldCtx = computed(() => ({
+  leaveKinds: data.value?.leave_kinds,
+  lookups: lookups.value,
+  positions: dir.positions
+}));
+const changeField = (key) => decisionChangeField(key, fieldCtx.value);
+const fields = computed(() => decisionFieldDefs({
+  kinds: data.value?.kinds, kind: formKind.value, editing: !!editing.value, kindOpts: kindOpts.value, ...fieldCtx.value
+}));
 
 const NAME_OF = { department_id: 'department', position_id: 'position', job_position_id: 'job_position', leave_reason_id: 'leave_reason' };
 /** [nhãn, giá trị] của phần thay đổi trong một quyết định; id đã được máy chủ tra sẵn ở `names`. */
@@ -199,10 +175,7 @@ async function openDetail(id) {
 }
 function openForm(row) {
   editing.value = row;
-  const init = row
-    ? { kind: row.kind, decision_no: row.decision_no, signed_date: row.signed_date, effective_date: row.effective_date, end_date: row.end_date, signer: row.signer, content: row.content }
-    : {};
-  for (const [k, v] of Object.entries(row?.changes || {})) init[`ch_${k}`] = v;
+  const init = decisionInitial(row);
   formKind.value = row?.kind || null;
   formInitial.value = init;
   detail.value = null;
@@ -211,18 +184,7 @@ function openForm(row) {
 
 async function save(model) {
   const allowed = data.value?.kinds?.[model.kind]?.fields || [];
-  const body = {};
-  const changes = {};
-  for (const [k, v] of Object.entries(model)) {
-    if (k.startsWith('ch_')) {
-      if (allowed.includes(k.slice(3)) && v !== null && v !== '') changes[k.slice(3)] = v;
-    } else body[k] = v;
-  }
-  body.changes = changes;
-  if ('apply_now' in body) body.apply_now = !!body.apply_now;
-  if (!editing.value) {
-    for (const k of Object.keys(body)) if (body[k] === null || body[k] === '') delete body[k];
-  }
+  const body = decisionBody(model, allowed, !!editing.value);
   const ok = await run(
     () => (editing.value ? hrmApi.updateDecision(editing.value.id, body) : hrmApi.createDecision(body)),
     (r) => (r?.applied ? `Đã lập và áp dụng: ${(r.log || []).join('; ')}` : 'Đã lưu quyết định.')

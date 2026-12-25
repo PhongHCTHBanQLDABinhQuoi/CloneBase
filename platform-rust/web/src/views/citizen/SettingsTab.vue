@@ -13,6 +13,11 @@
       <p v-if="!canEdit" class="faint">Bạn chỉ được xem cấu hình; người quản lý công tác tiếp công dân mới được sửa.</p>
 
       <div class="sec-kicker">Thời hạn theo loại đơn</div>
+      <p class="faint st-hint">
+        Thời hạn mặc định tính theo <strong>ngày làm việc</strong> — đổi được ở ô “Đơn vị” của từng loại đơn.
+        Pháp luật có thể thay đổi: Phòng HC-TH rà soát và cập nhật lại căn cứ pháp lý bên dưới mỗi khi có văn bản mới.
+        Mốc hiện hành: <strong>Luật số 136/2025/QH15</strong>, hiệu lực 01/7/2026.
+      </p>
       <BaseCard v-for="(t, k) in form.types" :key="k" class="st-card">
         <strong>{{ t.label }}</strong>
         <div class="st-grid">
@@ -194,6 +199,12 @@ defineExpose({ reload: load });
 
 <style scoped src="./citizen.css"></style>
 <style scoped>
+.st-hint {
+  margin: -4px 0 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  max-width: 78ch;
+}
 .st-card { margin-bottom: 10px; }
 .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; margin-top: 10px; }
 .st-grid label, .st-block { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft); justify-content: flex-end; }

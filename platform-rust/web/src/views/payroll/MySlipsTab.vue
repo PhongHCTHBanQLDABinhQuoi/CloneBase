@@ -55,6 +55,7 @@
               {{ income.authorization && income.authorization.authorized ? 'Đã đăng ký ủy quyền quyết toán thuế' : 'Chưa đăng ký ủy quyền quyết toán thuế' }}
             </StatusChip>
           </div>
+          <p v-if="authorMark" class="faint" style="margin: -6px 0 10px">{{ authorMark }}</p>
           <BaseButton size="sm" variant="secondary" style="margin-bottom: 12px" :loading="authorizing" @click="toggleAuthorize">
             {{ income.authorization && income.authorization.authorized ? 'Hủy đăng ký ủy quyền' : 'Đăng ký ủy quyền quyết toán' }}
           </BaseButton>
@@ -94,6 +95,17 @@
                   <td class="num">{{ fmtMoney(x.net) }}</td>
                 </tr>
               </tbody>
+              <tfoot v-if="income.row">
+                <tr>
+                  <td>Cộng năm {{ income.year }}</td>
+                  <td class="tabular">{{ income.row.periods ?? (income.detail || []).length }} kỳ</td>
+                  <td class="num">{{ fmtMoney(income.row.gross) }}</td>
+                  <td class="num">{{ fmtMoney(income.row.insurance) }}</td>
+                  <td class="num">{{ fmtMoney(income.row.taxable) }}</td>
+                  <td class="num">{{ fmtMoney(income.row.withheld) }}</td>
+                  <td class="num">{{ fmtMoney(income.row.net) }}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </template>
@@ -305,6 +317,15 @@ const incomeSummary = computed(() => {
   ];
 });
 
+// Ai đánh dấu ủy quyền và lúc nào: `self_registered` phân biệt người lao động tự đăng ký với phòng
+// phụ trách lương đánh dấu thay, `at` là thời điểm ghi nhận. Chỉ hiện khi đã đăng ký.
+const authorMark = computed(() => {
+  const a = income.value?.authorization;
+  if (!a || !a.authorized) return '';
+  const ai = a.self_registered ? 'Bạn tự đăng ký' : 'Phòng phụ trách lương đánh dấu';
+  return a.at ? `${ai} lúc ${fmtDateTime(a.at)}.` : `${ai}.`;
+});
+
 // Mọi số do máy chủ tính; hai dòng giảm trừ dùng đúng công thức của hệ thống (mức × 12, mức × số tháng).
 const hasAny = (k) => (income.value?.detail || []).some((x) => x[k] !== null && x[k] !== undefined);
 const estimateBlocked = computed(() => {
@@ -373,6 +394,7 @@ onMounted(() => Promise.all([loadIncome(), props.initialSlipId ? openSlip(props.
 .mini-table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); padding: 8px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
 .mini-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--ink); white-space: nowrap; }
 .mini-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.mini-table tfoot td { font-weight: 700; border-top: 1px solid var(--border-strong); border-bottom: none; }
 .mini-table tr.clickable { cursor: pointer; }
 .mini-table tr.clickable:hover > td, .mini-table tr.clickable:focus-visible > td { background: var(--row-hover); }
 .mini-table tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

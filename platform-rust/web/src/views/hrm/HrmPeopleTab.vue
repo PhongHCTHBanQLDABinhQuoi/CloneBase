@@ -59,7 +59,9 @@
           <StatusChip :tone="WORK_TONE[row.work_status || 'working']">{{ WORK_STATUS[row.work_status || 'working'] || row.work_status }}</StatusChip>
         </template>
       </DataTable>
-      <div v-if="(total ?? 0) > 20" class="hp-pager">
+      <!-- Giữ ô chọn cỡ trang cả khi tổng nhỏ hơn cỡ trang: lọc hẹp lại mà mất ô chọn thì người dùng
+           không đổi về cỡ trang khác được nữa. -->
+      <div v-if="(total ?? 0) > 20 || size !== DEFAULT_SIZE" class="hp-pager">
         <NPagination v-model:page="page" v-model:page-size="size" :item-count="total || 0" :page-sizes="[20, 50, 100, 200]" show-size-picker @update:page="load()" @update:page-size="apply" />
       </div>
     </StateView>
@@ -90,7 +92,8 @@ const filters = reactive({ q: '', department_id: null, staff_type: null, work_st
 const positionOpts = ref([]);
 const cfOpts = ref([]);
 const page = ref(1);
-const size = ref(50);
+const DEFAULT_SIZE = 50;
+const size = ref(DEFAULT_SIZE);
 const total = ref(null);
 let timer = null;
 

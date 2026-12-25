@@ -65,6 +65,7 @@
           <NInput v-else v-model:value="it.no" maxlength="10" placeholder="Số" class="cat-code" :input-props="{ 'aria-label': 'Số thứ tự bước' }" />
           <NInput v-model:value="it.name" maxlength="300" placeholder="Tên" class="cat-name" :input-props="{ 'aria-label': 'Tên' }" />
           <NSelect v-if="activeCat.stepList" v-model:value="it.milestone" :options="milestoneOptions" clearable placeholder="Mốc báo cáo" class="cat-ms" />
+          <NInput v-else v-model:value="it.note" maxlength="500" placeholder="Ghi chú" class="cat-note" :input-props="{ 'aria-label': 'Ghi chú' }" />
           <BaseButton variant="ghost" size="sm" :disabled="i === 0" aria-label="Chuyển lên" @click="move(i, -1)">↑</BaseButton>
           <BaseButton variant="ghost" size="sm" :disabled="i === items.length - 1" aria-label="Chuyển xuống" @click="move(i, 1)">↓</BaseButton>
           <BaseButton variant="ghost" size="sm" aria-label="Bỏ dòng" @click="items.splice(i, 1)"><AppIcon name="x" :size="14" /></BaseButton>
@@ -143,7 +144,8 @@ const catColumns = computed(() =>
       ]
     : [
         { key: 'code', label: 'Mã', width: '120px', sortable: false },
-        { key: 'name', label: 'Tên', sortable: false }
+        { key: 'name', label: 'Tên', sortable: false },
+        { key: 'note', label: 'Ghi chú', width: '280px', sortable: false }
       ]
 );
 const optionRows = computed(() => {
@@ -201,17 +203,17 @@ function saveOptions() {
 }
 
 function startCatalog() {
-  items.value = (activeCat.value.items || []).map((x) => ({ ...x, milestone: x.milestone || null, _new: false, _k: ++rowKey }));
+  items.value = (activeCat.value.items || []).map((x) => ({ ...x, milestone: x.milestone || null, note: x.note || '', _new: false, _k: ++rowKey }));
 }
 function addItem() {
-  items.value.push({ code: '', name: '', no: '', milestone: null, _new: true, _k: ++rowKey });
+  items.value.push({ code: '', name: '', no: '', milestone: null, note: '', _new: true, _k: ++rowKey });
 }
 function move(i, d) {
   const [x] = items.value.splice(i, 1);
   items.value.splice(i + d, 0, x);
 }
 function saveCatalog() {
-  const clean = items.value.map(({ _new, _k, ...x }) => ({ ...x, milestone: x.milestone || '' }));
+  const clean = items.value.map(({ _new, _k, ...x }) => ({ ...x, milestone: x.milestone || '', note: (x.note || '').trim() }));
   const key = catKey.value;
   return run(() => gpmbApi.saveCatalog(key, clean), 'Đã lưu danh mục', () => { items.value = null; });
 }
@@ -303,6 +305,10 @@ defineExpose({ reload: load });
 }
 .cat-ms {
   width: 220px;
+  flex-shrink: 0;
+}
+.cat-note {
+  width: 260px;
   flex-shrink: 0;
 }
 @media (max-width: 1023px) {

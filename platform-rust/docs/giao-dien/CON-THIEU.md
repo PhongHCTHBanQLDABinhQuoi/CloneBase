@@ -1,10 +1,10 @@
 # CÒN THIẾU — danh sách việc để hoàn thiện giao diện /ui
 
-> Sinh bằng `node platform-rust/scripts/sinh-con-thieu.mjs` từ 29 bảng đối chiếu trong `platform-rust/docs/giao-dien/<phân hệ>.md` (25/12/2026). Đừng sửa tay: sửa bảng rồi sinh lại.
+> Sinh bằng `node platform-rust/scripts/sinh-con-thieu.mjs` từ 29 bảng đối chiếu trong `platform-rust/docs/giao-dien/<phân hệ>.md` (26/12/2026). Đừng sửa tay: sửa bảng rồi sinh lại.
 > Mỗi dòng là một thao tác người dùng còn thiếu hoặc mới làm một phần, kèm tuyến API tương ứng.
 > **Thiếu** = chưa có trên màn hình. **Một phần** = có nhưng khuyết, cột Ghi chú nói khuyết gì.
 
-**Tổng: 559 việc** — 107 thiếu hẳn, 452 mới một phần, trên 27 phân hệ (trong 2297 chức năng).
+**Tổng: 546 việc** — 107 thiếu hẳn, 439 mới một phần, trên 23 phân hệ (trong 2297 chức năng).
 
 ## ⛔ Ranh giới giao việc
 
@@ -34,18 +34,18 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | `esign` | 52 | 43 | 8 | 1 |
 | `booking` | 84 | 76 | 6 | 2 |
 | `tables` | 90 | 82 | 6 | 2 |
-| `payroll` 🔒 | 81 | 74 | 7 | 0 |
 | `drive` | 88 | 83 | 4 | 1 |
 | `dashboard` | 60 | 57 | 3 | 0 |
 | `goals` | 44 | 41 | 3 | 0 |
-| `hrm` 🔒 | 114 | 111 | 3 | 0 |
-| `gpmb` 🔒 | 65 | 63 | 2 | 0 |
 | `assets` | 83 | 82 | 0 | 1 |
 | `chat` | 61 | 60 | 1 | 0 |
-| `citizen` 🔒 | 99 | 98 | 1 | 0 |
 | `automation` | 46 | 46 | 0 | 0 |
+| `citizen` 🔒 | 99 | 99 | 0 | 0 |
+| `gpmb` 🔒 | 65 | 65 | 0 | 0 |
+| `hrm` 🔒 | 114 | 114 | 0 | 0 |
 | `ipm` 🔒 | 111 | 111 | 0 | 0 |
-| **Tổng** | **2297** | **1738** | **452** | **107** |
+| `payroll` 🔒 | 81 | 81 | 0 | 0 |
+| **Tổng** | **2297** | **1751** | **439** | **107** |
 
 ---
 
@@ -672,18 +672,6 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | 7 | Một phần | Nhập – bước 2 | **Nhập thật theo lô** (cắt 1.000–2.000 dòng/lần) kèm **tiến độ "đang nhập x/y dòng"**; báo số bản ghi đã tạo và số dòng bỏ qua | POST /api/tables/{id}/import → `{ created, skipped, errors[] }` | (nhập theo lô 2.000 dòng nhưng không hiện tiến độ; chỉ có vòng xoay chờ) — Với 40.000 dòng việc nhập kéo dài nhiều phút — thiếu tiến độ dễ làm người dùng tưởng treo. `/ui` có xử lý tốt tình huống lỗi giữa chừng: báo "đã nhập N bản ghi trước khi lỗi". |
 | 8 | Một phần | Biểu mẫu | **Đóng / mở lại** biểu mẫu ngay trên danh sách | PUT /api/tables/{id}/forms/{fid} `{ enabled }` | (phải mở hộp thoại sửa rồi lưu) — Thao tác một chạm, hay dùng khi hết hạn nhận hồ sơ. |
 
-## `payroll` — Lương · 7 việc (0 thiếu, 7 một phần) 🔒
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Một phần | Kỳ lương — danh sách | Bảng kỳ lương: tên, huy hiệu Tổng hợp, tháng, mẫu, số người, số dòng lỗi / thiếu dữ liệu, trạng thái, mốc thời gian | GET /api/payroll/periods | (`PeriodsTab.vue` đủ cột khác; cột mốc chỉ hiện người lập và ngày lập, thiếu ngày trình / duyệt / gửi phiếu theo trạng thái) — `need_read`. Trường: `id, name, month, year, status (draft/pending/approved/sent), kind (monthly/summary), note, template_name, row_count, error_count, missing_count, created_at, submitted_at, approved_at, sent_at, created_by_name`. Tối đa 500 kỳ. Danh sách không có số tiền. |
-| 2 | Một phần | Bảng lương của kỳ | Cập nhật dữ liệu nguồn (Hồ sơ nhân sự, Chấm công, Ứng lương, tham số) và hộp "Dữ liệu nguồn": lần cập nhật gần nhất, cảnh báo, số dòng thiếu | POST /api/payroll/periods/{id}/sync | (`PeriodDetail.vue` cập nhật được; lần cập nhật gần nhất chỉ hiện khi có cảnh báo hoặc dòng thiếu, thiếu khi dữ liệu đã đủ) — Hiện khi `can.sync` và `has_sources`. Trả `{ rows, missing_rows, warnings[] }`; `sync {at, by_name, warnings}` nằm trong chi tiết kỳ. Cảnh báo chỉ có tên người và tên trường thiếu, không có số tiền. |
-| 3 | Một phần | Phiếu lương của tôi | Xem phiếu: cơ quan chủ quản, đơn vị, tháng; họ tên, chức danh, phòng; các nhóm khoản mục; thực lĩnh bằng số và bằng chữ; chân phiếu nhắc riêng tư | GET /api/payroll/slips/{pid} | (`SlipSheet.vue` đủ phần số liệu; thiếu chân phiếu: đơn vị tiền, ngày gửi, lời nhắc thông tin lương là riêng tư, cả trên màn hình và bản in) — "Chỉ xem phiếu của mình": người khác hoặc kỳ chưa gửi → 404. Gọi là bị ghi "đã xem". `{ period, person, org {name, parent}, groups[] {grp, label, items[] {code, name, kind, value, error}}, net {name, value, words} (có thể null), ack {viewed_at, confirmed_at, confirm_note}, inquiry }`. Chỉ có cột `show_on_slip`. Hiện `net.words` do máy chủ trả, không tự đọc số. |
-| 4 | Một phần | Thu nhập năm của tôi | Bảng theo từng kỳ (thu nhập, chịu thuế, bảo hiểm, thuế, thực lĩnh), dòng cộng năm, bấm vào mở phiếu | GET /api/payroll/my/income (`detail[]`) | (`MySlipsTab.vue` có bảng, bấm mở phiếu; thiếu dòng cộng năm cuối bảng) — Tổng hiện chỉ nằm ở ô tóm tắt. Giá trị null nghĩa là kỳ không có cột giữ vai trò đó → hiện "—", không coi là 0. |
-| 5 | Một phần | Thu nhập năm của tôi | Đăng ký / hủy đăng ký ủy quyền cho đơn vị quyết toán thay | POST /api/payroll/my/tax-authorization (thân `{ year, authorized }`) | (`MySlipsTab.vue` đăng ký / hủy được, có huy hiệu; thiếu ai đánh dấu (tự đăng ký hay phòng phụ trách) và thời điểm) — 400 nếu chưa có thu nhập năm đó tại đơn vị. Đăng ký xong người quản lý lương nhận thông báo. Hiện thêm ai đánh dấu (`self_registered`) và thời điểm (`at`). |
-| 6 | Một phần | Quyết toán thuế | Bảng theo người: số kỳ, thu nhập chịu thuế, số người phụ thuộc, giảm trừ, bảo hiểm, thu nhập tính thuế, thuế phải nộp, đã khấu trừ, nộp thêm / được hoàn (kèm "được miễn"), ủy quyền; tìm theo tên / phòng | GET /api/payroll/tax/settlement (`rows[]`) | (`TaxTab.vue` có bảng và tìm kiếm; trong bảng thiếu cột số kỳ, số người phụ thuộc và nhãn "được miễn", hiện chỉ có trong ngăn chi tiết) — `rows[] {user_id, full_name, department_name, periods, months, gross, taxable, npt_count, npt_months, family, insurance, assessable, tax_due, withheld, payable, refund, exempt_small, authorized, self_registered, net, detail[]}`. Người phụ thuộc chỉ là số đếm. Bản cũ phân trang 50 dòng; bản mới cuộn trong khung. |
-| 7 | Một phần | Soạn mẫu | Soạn hằng số: mã, tên, liên kết cấu hình hoặc nhập giá trị, ghi chú; thêm, xóa | PUT /api/payroll/templates/{id} | (`TemplateEditor.vue` soạn, thêm, xóa được; với hằng số liên kết cấu hình thiếu khóa ô giá trị và thiếu mức hiện hành từ `config_values`) — Hằng số liên kết `cfg.*`: khóa ô giá trị và hiện mức hiện hành từ `config_values`. Tối đa 40 hằng số. |
-
 ## `drive` — Tài liệu · 5 việc (1 thiếu, 4 một phần)
 
 | # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
@@ -710,21 +698,6 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | 2 | Một phần | Theo phòng | Chọn phòng (mặc định phòng mình quản lý / phòng mình); mỗi phòng một khối: tên phòng, số mục tiêu, tiến độ bình quân, cây mục tiêu của phòng | GET /api/goals (lọc cục bộ) hoặc ?department_id= | (mỗi phòng một khối đủ tên phòng, số mục tiêu, tiến độ bình quân và cây riêng, kèm ô lọc phòng; chưa tự chọn sẵn phòng người dùng quản lý / phòng mình) — Danh sách phòng: kho dùng chung (Node: /api/directory/*). |
 | 3 | Một phần | Tạo mục tiêu | Hộp thoại đầy đủ: tên, kỳ (chỉ kỳ mở), cấp (theo quyền), phòng (khi cấp phòng), người phụ trách, căn chỉnh vào mục tiêu cha (danh sách dạng cây), mô tả, cách tính tiến độ, trọng số, nhắc check-in, phạm vi xem | POST /api/goals | (đủ mọi trường kể cả phòng, người phụ trách, cách tính, trọng số, nhắc check-in, phạm vi xem; riêng ô "căn chỉnh vào mục tiêu cha" là danh sách phẳng có nhãn kỳ + cấp, chưa thụt lề dạng cây) — Thân: `title, period_id, level, department_id, owner_id, parent_id, description, progress_mode (auto/kr/children), weight, checkin_freq (weekly/biweekly/monthly/none), visibility (public/dept/private)`. `level=dept` bắt buộc `department_id` → `/ui` hiện tại lỗi 400. Không có kỳ mở → báo cần tạo kỳ trước. Danh sách cha: GET /api/goals?period_id=all. |
 
-## `hrm` — Hồ sơ nhân sự · 3 việc (0 thiếu, 3 một phần) 🔒
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Một phần | Danh sách | Phân trang 50 dòng/trang ở phía trình duyệt + dòng "N người" | — | (`HrmPeopleTab.vue` đã phân trang máy chủ; còn thiếu: tắt phân trang chồng 20 dòng của `DataTable`, dòng "N người" theo tổng thay vì số dòng của trang, giữ ô chọn cỡ trang khi tổng nhỏ hơn cỡ trang) — `GET /api/hrm/people` nhận `limit`/`offset` tùy chọn, tổng nằm ở tiêu đề `X-Total-Count`. |
-| 2 | Một phần | Hồ sơ → Nghỉ phép | Khối quỹ phép năm: phép được hưởng (cơ bản + thâm niên), năm trước chuyển sang, điều chỉnh, tổng, đã nghỉ, chờ duyệt, còn lại + 2 nút sang phân hệ Nghỉ phép | GET /api/hrm/people/{uid} → `leave` | (đã thêm thẻ *Nghỉ phép* với 2 liên kết sang `/timeoff`; còn thiếu: khối quỹ phép đọc từ `leave` mà máy chủ đã trả (`HrmPersonDrawer.vue` chưa dùng), và liên kết lọc đúng người) — Máy chủ trả `leave` (tổng, đã nghỉ, chờ duyệt, còn lại, khả dụng, chuyển sang, điều chỉnh, năm). |
-| 3 | Một phần | Hồ sơ → Quyết định, tạm nghỉ | Bảng quyết định của người đó + bảng kỳ tạm nghỉ, kèm đủ thao tác (áp dụng, sửa, hủy, tạo văn bản, tệp; trở lại làm việc) | GET /api/hrm/people/{uid}/decisions · GET,POST /api/hrm/people/{uid}/leaves | (đã có liên kết từng quyết định sang thẻ Quyết định; còn thiếu trong hồ sơ: áp dụng / sửa / hủy / tạo văn bản / tệp quyết định; trở lại làm việc / sửa / hủy kỳ tạm nghỉ) — `HrmPersonTimeline.vue` hiện chỉ có thêm kỳ tạm nghỉ và liên kết sang thẻ Quyết định. |
-
-## `gpmb` — Bồi thường, giải phóng mặt bằng · 2 việc (0 thiếu, 2 một phần) 🔒
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Một phần | Chi tiết · Thông tin | Bỏ liên kết phiếu quy trình (có xác nhận) | PUT /api/gpmb/cases/{id}/workflow `{ job_id: null }` | (nút "Bỏ liên kết" trong `GpmbWorkflowModal.vue` gọi API ngay; thiếu hộp xác nhận như bản cũ) — `perms.edit`. |
-| 2 | Một phần | Cấu hình | Sửa một danh mục: thêm dòng, xóa dòng, đưa lên/xuống, sửa mã, tên, ghi chú; với danh mục bước: số bước + chọn mốc báo cáo | PUT /api/gpmb/settings/catalogs/{key} `{ items }` | (`GpmbSettingsTab.vue` thêm, xóa, sắp, lưu được; thiếu ô nhập và cột "Ghi chú" cho mục của danh mục không phải bước) — `can_edit`. 1–200 mục; tên bắt buộc; mã bắt buộc (riêng danh mục bước để trống thì máy chủ tự sinh); mã không trùng; mỗi mốc báo cáo chỉ gắn một bước. Trả `{ ok, items }`. Nhắc người dùng: không đổi mã của bước đã dùng vì ngày hoàn thành lưu theo mã. Lỗi máy chủ dạng "Dòng N: …". |
-
 ## `assets` — Tài sản công · 1 việc (1 thiếu, 0 một phần)
 
 | # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
@@ -736,9 +709,3 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
 |---|---|---|---|---|---|
 | 1 | Một phần | Thời gian thực | Dưới tin cuối của mình: "Đã gửi" / "Đã xem" (1-1) hoặc "N người đã xem" kèm ảnh đại diện (nhóm) | `members[].last_read_id` + SSE `read` | (có "Đã gửi" / "Đã xem" / "N người đã xem" kèm danh sách tên khi rê chuột; chưa hiện ảnh đại diện người đã xem) |
-
-## `citizen` — Tiếp công dân – Đơn thư · 1 việc (0 thiếu, 1 một phần) 🔒
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Một phần | Cấu hình | Thẻ con **Thời hạn theo loại đơn**: bảng từng loại đơn × (xử lý ban đầu + đơn vị ngày, tối đa khi kéo dài, giải quyết + đơn vị, vụ việc phức tạp, gia hạn mỗi lần, số lần gia hạn) + ô nhập **căn cứ pháp lý** từng loại | GET, PUT /api/citizen/config | (`SettingsTab.vue` sửa thời hạn và căn cứ được; thiếu dòng nhắc thời hạn tính theo ngày làm việc, pháp luật có thể thay đổi, Phòng HC-TH rà soát theo Luật số 136/2025/QH15) — Giữ dòng nhắc "pháp luật có thể thay đổi: Phòng HC-TH rà soát, cập nhật căn cứ" và mốc Luật số 136/2025/QH15 (hiệu lực 01/7/2026) — **cần kiểm** `/ui` có còn không. |

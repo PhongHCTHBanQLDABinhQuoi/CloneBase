@@ -101,6 +101,14 @@
             <div v-if="d.sync && d.sync.at" class="faint">Lấy dữ liệu nguồn lần cuối: {{ fmtDateTime(d.sync.at) }}<template v-if="d.sync.by_name"> · {{ d.sync.by_name }}</template></div>
           </div>
         </div>
+        <!-- Dữ liệu đã đủ: vẫn phải cho biết lần lấy nguồn gần nhất, nếu không người dùng không
+             phân biệt được "nguồn sạch" với "chưa bao giờ lấy nguồn". -->
+        <p v-else-if="d.sync && d.sync.at" class="faint pd-synced">
+          Dữ liệu nguồn đã đủ. Lấy lần cuối: {{ fmtDateTime(d.sync.at) }}<template v-if="d.sync.by_name"> · {{ d.sync.by_name }}</template>
+        </p>
+        <p v-else-if="can.sync && d.has_sources" class="faint pd-synced">
+          Chưa lấy dữ liệu nguồn lần nào cho kỳ này.
+        </p>
 
         <!-- Kỳ nguồn của kỳ tổng hợp -->
         <BaseCard v-if="p.kind === 'summary'" class="pd-sources">
@@ -1094,6 +1102,10 @@ onMounted(load);
 .meta-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .meta-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); }
 .meta-v { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.pd-synced {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+}
 .pd-banner { margin-top: 14px; font-size: 13.5px; }
 .warn-banner {
   padding: 13px 16px;

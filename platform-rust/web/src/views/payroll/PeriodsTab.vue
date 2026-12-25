@@ -64,7 +64,8 @@
         </template>
         <template #cell-created_at="{ row }">
           <div>{{ row.created_by_name || '—' }}</div>
-          <div class="faint tabular">{{ fmtDateTime(row.created_at) }}</div>
+          <div class="faint tabular">Lập {{ fmtDateTime(row.created_at) }}</div>
+          <div v-if="milestone(row)" class="faint tabular">{{ milestone(row) }}</div>
         </template>
       </DataTable>
     </StateBlock>
@@ -155,12 +156,21 @@ const statusOptions = [
 ];
 const yearOptions = computed(() => yearOptionsFrom((store.periods || []).map((p) => p.year)));
 
+// Mốc gần nhất theo trạng thái: đã gửi phiếu → ngày gửi, đã duyệt → ngày duyệt, chờ duyệt → ngày trình.
+// Chỉ hiện một mốc để cột không bị dài; mốc đầy đủ nằm trong chi tiết kỳ.
+function milestone(row) {
+  if (row.sent_at) return `Gửi phiếu ${fmtDateTime(row.sent_at)}`;
+  if (row.approved_at) return `Duyệt ${fmtDateTime(row.approved_at)}`;
+  if (row.submitted_at) return `Trình ${fmtDateTime(row.submitted_at)}`;
+  return '';
+}
+
 const columns = [
   { key: 'name', label: 'Kỳ lương' },
   { key: 'ky', label: 'Tháng', width: '150px' },
   { key: 'row_count', label: 'Số người', align: 'right', width: '110px' },
   { key: 'status', label: 'Trạng thái' },
-  { key: 'created_at', label: 'Người lập', width: '180px' }
+  { key: 'created_at', label: 'Người lập, mốc thời gian', width: '210px' }
 ];
 
 const hasFilter = computed(() => !!search.value.trim() || yearFilter.value !== 'all' || statusFilter.value !== 'all' || kindFilter.value !== 'all');
