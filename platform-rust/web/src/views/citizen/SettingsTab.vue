@@ -52,7 +52,10 @@
           <NCheckbox v-model:checked="form.create_task_default" :disabled="!canEdit">Mặc định tạo công việc khi giao xử lý</NCheckbox>
           <NCheckbox v-model:checked="form.public_lookup" :disabled="!canEdit">Mở trang tra cứu tình trạng đơn cho công dân</NCheckbox>
         </div>
-        <p v-if="meta?.lookup_url" class="faint">Trang tra cứu công khai (chỉ hiển thị tình trạng và mốc ngày): <a :href="meta.lookup_url" target="_blank" rel="noopener">{{ meta.lookup_url }}</a></p>
+        <p v-if="meta?.lookup_url" class="faint">Trang tra cứu công khai (chỉ hiển thị tình trạng và mốc ngày):
+          <a v-if="safeLookupUrl" :href="safeLookupUrl" target="_blank" rel="noopener noreferrer">{{ meta.lookup_url }}</a>
+          <span v-else>{{ meta.lookup_url }}</span>
+        </p>
       </BaseCard>
 
       <div class="sec-kicker">Thẩm quyền, lĩnh vực</div>
@@ -78,7 +81,7 @@
 
 <script setup>
 // Cấu hình phân hệ: thời hạn, nhắc hạn, tra cứu công khai, danh mục. Sửa theo cờ `can_edit` của API.
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { NCheckbox, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { citizenApi } from '@/api/citizen';
 import { useToastStore } from '@/stores/toast';
@@ -87,9 +90,23 @@ import BaseCard from '@/components/ui/BaseCard.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 
-defineProps({ meta: { type: Object, default: null } });
+const props = defineProps({ meta: { type: Object, default: null } });
 const emit = defineEmits(['saved']);
 const toast = useToastStore();
+
+// Chỉ dựng liên kết khi địa chỉ dùng lược đồ http/https. Giá trị như `javascript:` (có thể do cấu hình
+// bị đặt sai) KHÔNG được dựng thành thẻ <a> trên trang có dữ liệu công dân. new URL() chuẩn hóa nên
+// chặn được cả mẹo chèn tab/xuống dòng vào "javascript:".
+const safeLookupUrl = computed(() => {
+  const raw = props.meta?.lookup_url;
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const u = new URL(raw, window.location.href);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? raw : '';
+  } catch (_) {
+    return '';
+  }
+});
 
 const NUMS = [
   { key: 'initial_days', label: 'Xử lý ban đầu', min: 1, max: 90 },

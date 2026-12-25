@@ -125,7 +125,12 @@ const isLocked = (id) => lockedSet.value.has(Number(id));
 const canPreview = (mime) => PREVIEW_RE.test(mime || '');
 
 function canDeleteFile(f) {
+  // Tệp đang khóa (trình ký) KHÔNG xóa được, kể cả quản trị — chặn trước mọi cờ.
   if (!props.canUpload || isLocked(f.id)) return false;
+  // Ưu tiên cờ quyền do MÁY CHỦ quyết (per-object). Máy chủ là nơi kiểm quyền thật.
+  if (typeof f.can_delete === 'boolean') return f.can_delete;
+  // Máy chủ CHƯA trả cờ `can_delete` cho GET /api/files (xem docs/giao-dien/THIEU-API.md):
+  // tạm suy ở client để hiện nút, KHÔNG nới rộng. Máy chủ vẫn kiểm lại khi xóa (403 nếu không đủ quyền).
   const uid = Number(auth.user?.id);
   return Number(f.uploaded_by) === uid || auth.user?.is_admin || auth.hasPerm('*');
 }

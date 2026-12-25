@@ -519,9 +519,11 @@ async fn security_headers(
 const CSP_STRICT: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 /// Giao diện Vue `/ui`: KHÔNG mở ra mạng ngoài. Phông Be Vietnam Pro tự lưu trữ trong gói (web/public/fonts).
 const CSP_UI: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
-/// Ba trang HTML nhúng sẵn (`/`, `/app`, `/app-demo`): mã viết ngay trong trang + thư viện hiệu ứng của
-/// trang chủ lấy từ jsDelivr. Nội dung do chính binary phát (include_str!), không chứa dữ liệu người dùng.
-const CSP_EMBEDDED_PAGE: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+/// Ba trang HTML nhúng sẵn (`/`, `/app`, `/app-demo`): mã viết ngay trong trang. Thư viện hiệu ứng của
+/// trang chủ (GSAP/ScrollTrigger/Lenis/three.js) nay TỰ LƯU TRỮ tại `/ui/vendor/landing/` (cùng nguồn),
+/// KHÔNG còn lấy từ CDN ngoài — mạng nội bộ tách biệt vẫn chạy, không lộ dấu vết gọi ra ngoài.
+/// Nội dung do chính binary phát (include_str!), không chứa dữ liệu người dùng.
+const CSP_EMBEDDED_PAGE: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
 /// Chọn CSP theo đường dẫn. WAVE 8.3 áp CSP chặt cho MỌI phản hồi nên ba trang nhúng sẵn bị chặn toàn bộ
 /// mã trong trang (nút Đăng nhập của `/app` không chạy, trang chủ mất hiệu ứng) và `/ui` mất phông chữ.
@@ -561,6 +563,10 @@ mod csp_tests {
             assert_eq!(csp_for(p), CSP_EMBEDDED_PAGE, "{p}");
         }
         assert!(!CSP_EMBEDDED_PAGE.contains("fonts.googleapis.com") && !CSP_EMBEDDED_PAGE.contains("fonts.gstatic.com"));
+        // Thu vien hieu ung trang chu da tu luu tru (/ui/vendor/landing) — KHONG duoc mo lai CDN ngoai.
+        assert!(!CSP_EMBEDDED_PAGE.contains("cdn.jsdelivr.net") && !CSP_EMBEDDED_PAGE.contains("jsdelivr"));
+        // Chi con cung nguon: script-src khong con dia chi https ngoai (van giu 'unsafe-inline' cho ma trong trang).
+        assert!(!CSP_EMBEDDED_PAGE.contains("https://"));
     }
 }
 
