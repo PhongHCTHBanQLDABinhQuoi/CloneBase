@@ -110,6 +110,50 @@ module.exports = function catalogRoutes(r, ctx) {
     audit.log(req, 'asset_location.update', 'asset_location', l.id, `Cập nhật địa điểm ${l.name}`, data);
     res.json({ ok: true });
   }));
+  // ------------------------------------------------------------------ Trường tùy biến (định nghĩa)
+  const CF_TYPES = ['text', 'number', 'date', 'select', 'bool'];
+  const cfList = () => db.all('SELECT id, label, type, options, required, sort_order FROM ast_custom_fields WHERE deleted_at IS NULL ORDER BY sort_order, id')
+    .map((f) => ({ ...f, options: JSON.parse(f.options || '[]'), required: !!f.required }));
+  const cfInput = (body, exceptId = 0) => {
+    const b = body || {};
+    const label = String(b.label ?? '').trim();
+    if (!label || label.length > 100) throw badRequest('Tên trường là bắt buộc, tối đa 100 ký tự');
+    const type = b.type ?? 'text';
+    if (!CF_TYPES.includes(type)) throw badRequest('Kiểu trường không hợp lệ');
+    const options = type === 'select' && Array.isArray(b.options) ? [...new Set(b.options.map((x) => String(x).trim()).filter(Boolean))] : [];
+    if (type === 'select' && (!options.length || options.length > 50 || options.some((x) => x.length > 100))) throw badRequest('Danh sách chọn cần 1–50 mục, mỗi mục tối đa 100 ký tự');
+    if (cfList().some((f) => f.id !== exceptId && f.label.toLowerCase() === label.toLowerCase())) throw badRequest('Đã có trường cùng tên');
+    return { label, type, options: JSON.stringify(options), required: b.required ? 1 : 0, sort_order: Number.isInteger(b.sort_order) ? b.sort_order : 0 };
+  };
+  const cfId = (req) => {
+    const id = toInt(req.params.fid);
+    if (!db.get('SELECT 1 FROM ast_custom_fields WHERE id = ? AND deleted_at IS NULL', id)) throw notFound('Không tìm thấy trường');
+    return id;
+  };
+  r.get('/custom-fields', (req, res) => res.json(cfList()));
+  r.post('/custom-fields', ah(async (req, res) => {
+    needManage(req);
+    const d = cfInput(req.body);
+    const id = db.insert('ast_custom_fields', { ...d, created_by: req.user.id, created_at: now(), updated_at: now() });
+    audit.log(req, 'asset.field.create', 'asset_field', id, `Thêm trường tùy biến tài sản: ${d.label}`);
+    res.json({ id });
+  }));
+  r.put('/custom-fields/:fid', ah(async (req, res) => {
+    needManage(req);
+    const id = cfId(req);
+    const d = cfInput(req.body, id);
+    db.update('ast_custom_fields', id, { ...d, updated_at: now() });
+    audit.log(req, 'asset.field.update', 'asset_field', id, `Sửa trường tùy biến tài sản: ${d.label}`);
+    res.json({ ok: true });
+  }));
+  r.delete('/custom-fields/:fid', ah(async (req, res) => {
+    needManage(req);
+    const id = cfId(req);
+    db.update('ast_custom_fields', id, { deleted_at: now() });
+    audit.log(req, 'asset.field.delete', 'asset_field', id, 'Xóa trường tùy biến tài sản');
+    res.json({ ok: true });
+  }));
+
   r.delete('/locations/:lid', ah(async (req, res) => {
     needManage(req);
     const l = db.get('SELECT * FROM ast_locations WHERE id = ? AND deleted_at IS NULL', toInt(req.params.lid));

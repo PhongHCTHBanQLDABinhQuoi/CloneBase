@@ -57,6 +57,7 @@ mod payroll;
 mod meetings;
 mod goals;
 mod assets;
+mod assets_custom;
 mod assets_http;
 mod assets_moves;
 mod assets_audits;

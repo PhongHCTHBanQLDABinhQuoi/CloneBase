@@ -385,6 +385,48 @@ module.exports = function assetRoutes(r, ctx) {
     res.json(a);
   });
 
+  // ------------------------------------------------------------------ Giá trị trường tùy biến
+  const customOf = (assetId) => db.all(`SELECT f.id, f.label, f.type, f.options, f.required, v.value FROM ast_custom_fields f
+                                        LEFT JOIN ast_custom_values v ON v.field_id = f.id AND v.asset_id = ?
+                                        WHERE f.deleted_at IS NULL ORDER BY f.sort_order, f.id`, assetId)
+    .map((f) => ({ ...f, options: JSON.parse(f.options || '[]'), required: !!f.required }));
+  const customValue = (f, raw) => {
+    const s = raw === null || raw === undefined ? '' : String(raw).trim();
+    if (!s) {
+      if (f.required) throw badRequest(`${f.label} là bắt buộc`);
+      return null;
+    }
+    const invalid = () => badRequest(`${f.label} không hợp lệ`);
+    if (f.type === 'number') { if (!/^-?\d+(\.\d+)?$/.test(s)) throw invalid(); return s; }
+    if (f.type === 'date') { if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s)) throw invalid(); return s; }
+    if (f.type === 'select') { if (!f.options.includes(s)) throw invalid(); return s; }
+    if (f.type === 'bool') { if (!['true', 'false', '1', '0'].includes(s)) throw invalid(); return s === 'true' || s === '1' ? '1' : '0'; }
+    if (s.length > 1000) throw invalid();
+    return s;
+  };
+  r.get('/:id/custom', (req, res) => res.json({ fields: customOf(loadAsset(req).id) }));
+  r.put('/:id/custom', ah(async (req, res) => {
+    needManage(req);
+    const a = loadAsset(req);
+    const values = req.body && req.body.values;
+    if (!values || typeof values !== 'object' || Array.isArray(values)) throw badRequest('Thiếu giá trị cần lưu');
+    const fields = customOf(a.id);
+    const changes = Object.entries(values).map(([k, raw]) => {
+      const f = fields.find((x) => String(x.id) === k);
+      if (!f) throw badRequest('Trường tùy biến không tồn tại');
+      return [f, customValue(f, raw)];
+    });
+    db.tx(() => {
+      for (const [f, v] of changes) {
+        if (v === null) db.run('DELETE FROM ast_custom_values WHERE asset_id = ? AND field_id = ?', a.id, f.id);
+        else db.run(`INSERT INTO ast_custom_values (asset_id, field_id, value, updated_at) VALUES (?, ?, ?, ?)
+                     ON CONFLICT(asset_id, field_id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, a.id, f.id, v, now());
+      }
+    });
+    if (changes.length) audit.log(req, 'asset.update', 'asset', a.id, `Sửa trường tùy biến: ${changes.map(([f]) => f.label).join(', ')}`);
+    res.json({ ok: true });
+  }));
+
   r.get('/:id/qr', ah(async (req, res) => {
     const a = loadAsset(req);
     const content = qrContent(req, a);
