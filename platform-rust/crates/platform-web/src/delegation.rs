@@ -1,12 +1,12 @@
 //! delegation — Ủy quyền khi vắng mặt (`/api/delegation/*`), khớp `server/modules/delegation`.
 //! Bảng `dl_delegations` do Node sở hữu; nhắc hiệu lực (scheduler), thẻ tổng quan và `ctx.delegation`
-//! vẫn chạy ở Node. Tạo/hủy phát `delegation.created` / `delegation.cancelled` qua cầu A3. Xuất `?format=csv|xlsx` chuyển Node.
+//! vẫn chạy ở Node. Tạo/hủy phát `delegation.created` / `delegation.cancelled` qua cầu A3. Xuất `?format=csv|xlsx` tự làm.
 
 use crate::auth::AuthUser;
-use crate::meetings::{guard_csrf, ok, Out};
+use crate::meetings::{csv_response, guard_csrf, ok, Out};
 use crate::tables_svc::{all, insert_id, now_ts, one, run, vi, vs, P};
 use axum::extract::{Path, Query, Request, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::{from_fn, Next};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
@@ -155,10 +155,46 @@ async fn current(Extension(DlDb(db)): Db, AuthUser(u): AuthUser) -> Out {
     ok(json!({ "given": pick("principal_id"), "received": pick("delegate_id") }))
 }
 
-async fn list(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>, req: Request) -> Out {
-    if q.get("format").is_some_and(|f| !f.is_empty()) {
-        return Ok(crate::proxy::proxy_handler(State(st), req).await);
+const EXPORT_HEADER: [&str; 9] = ["Người ủy quyền", "Phòng", "Người nhận ủy quyền", "Từ", "Đến", "Phạm vi", "Trạng thái", "Ghi chú", "Người tạo"];
+
+/// Cột xuất tệp (cùng thứ tự với `sendCsv` của Node), thêm "Lý do hủy" ở cuối.
+fn export_row(d: &Value) -> Vec<String> {
+    let scopes: Vec<String> = d["scopes"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
+    let state = match vs(d, "state").as_str() {
+        "upcoming" => "Chưa đến hiệu lực",
+        "active" => "Đang hiệu lực",
+        "expired" => "Đã hết hạn",
+        "cancelled" => "Đã hủy",
+        _ => "",
+    };
+    vec![
+        vs(d, "principal_name"), vs(d, "principal_department_name"), vs(d, "delegate_name"), fmt_dt(&vs(d, "start_at")), fmt_dt(&vs(d, "end_at")),
+        scope_text(&scopes), state.to_string(), vs(d, "note"), vs(d, "created_by_name"), vs(d, "cancel_reason"),
+    ]
+}
+
+fn export(format: &str, rows: &[Value]) -> Out {
+    let mut header = EXPORT_HEADER.to_vec();
+    header.push("Lý do hủy");
+    let data: Vec<Vec<String>> = rows.iter().map(export_row).collect();
+    if format == "csv" {
+        return Ok(csv_response("danh-sach-uy-quyen.csv", &header, data));
     }
+    let bytes = crate::docgen::xlsx_bytes("danh-sach-uy-quyen", &header, &data).map_err(|e| {
+        tracing::error!("delegation: xuất xlsx: {e}");
+        fail(StatusCode::INTERNAL_SERVER_ERROR, "không tạo được tệp Excel")
+    })?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            (header::CONTENT_DISPOSITION, "attachment; filename=\"danh-sach-uy-quyen.xlsx\""),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
+async fn list(Extension(DlDb(db)): Db, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     let get = |k: &str| q.get(k).map(String::as_str).unwrap_or("");
     let mut w: Vec<&str> = vec!["d.deleted_at IS NULL"];
     let mut ps: Vec<P> = vec![];
@@ -220,7 +256,11 @@ async fn list(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, AuthUs
         "{OUT_SQL} WHERE {} ORDER BY CASE WHEN d.status = 'active' AND d.end_at >= ? THEN 0 ELSE 1 END, d.start_at DESC, d.id DESC LIMIT 2000",
         w.join(" AND ")
     );
-    ok(Value::Array(all(&db, &sql, &ps).await.into_iter().map(|r| out_row(&u, r, &t)).collect()))
+    let rows: Vec<Value> = all(&db, &sql, &ps).await.into_iter().map(|r| out_row(&u, r, &t)).collect();
+    match get("format") {
+        f @ ("csv" | "xlsx") => export(f, &rows),
+        _ => ok(Value::Array(rows)),
+    }
 }
 
 const NOT_FOUND: &str = "Không tìm thấy ủy quyền";
