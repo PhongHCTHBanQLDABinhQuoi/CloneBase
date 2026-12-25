@@ -94,7 +94,7 @@ const VARS: &[(&str, &str, &str)] = &[
     ("nguoi_ban_giao", "Người nhận bàn giao công việc", "Trần Thị B"),
     ("noi_dung_ban_giao", "Nội dung bàn giao", "Hồ sơ dự án X"),
     ("nghi_dot_xuat", "Nghỉ đột xuất (Có / để trống)", "Có"),
-    ("nguoi_duyet", "Người duyệt (người đã duyệt hoặc người được giao duyệt)", "Lư Vĩnh Phúc"),
+    ("nguoi_duyet", "Người duyệt (người đã duyệt hoặc người được giao duyệt)", "Nguyễn Văn A"),
     ("cap_duyet", "Cấp duyệt", "Phụ trách phòng"),
     ("trang_thai", "Trạng thái đơn", "Đã duyệt"),
     ("ket_qua_duyet", "Kết quả duyệt (Đồng ý / Không đồng ý / để trống)", "Đồng ý"),

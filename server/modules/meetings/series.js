@@ -49,7 +49,7 @@ const MEMBER_KEYS = ['member_ids', 'member_dept_ids', 'member_roles', 'all_staff
 const RULE_KEYS = ['freq', 'interval_n', 'weekdays', 'monthly_mode', 'month_day', 'nth', 'nth_weekday', 'start_date', 'end_mode', 'until_date', 'count_limit', 'skip_holidays'];
 const JSON_KEYS = ['weekdays', 'member_ids', 'member_dept_ids', 'member_roles'];
 
-/** Lịch họp cố định hằng tuần của cơ quan (khảo sát Base Meeting — thư ký Lê Phương Trâm tạo lặp lại). */
+/** Lịch họp cố định hằng tuần của cơ quan (khảo sát Base Meeting — thư ký lịch họp tạo lặp lại). */
 const FIXED_WEEKLY = [
   { title: 'Chào cờ đầu tuần', kind: 'flag_ceremony', start_time: '07:15', end_time: '07:30', all_staff: 1, location: 'Trụ sở Ban QLDA',
     agenda: 'Lễ chào cờ đầu tuần.' },

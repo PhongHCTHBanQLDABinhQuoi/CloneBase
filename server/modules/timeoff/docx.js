@@ -32,7 +32,7 @@ const VARIABLES = [
   { key: 'nguoi_ban_giao', label: 'Người nhận bàn giao công việc', example: 'Trần Thị B' },
   { key: 'noi_dung_ban_giao', label: 'Nội dung bàn giao', example: 'Hồ sơ dự án X' },
   { key: 'nghi_dot_xuat', label: 'Nghỉ đột xuất (Có / để trống)', example: 'Có' },
-  { key: 'nguoi_duyet', label: 'Người duyệt (người đã duyệt hoặc người được giao duyệt)', example: 'Lư Vĩnh Phúc' },
+  { key: 'nguoi_duyet', label: 'Người duyệt (người đã duyệt hoặc người được giao duyệt)', example: 'Nguyễn Văn A' },
   { key: 'cap_duyet', label: 'Cấp duyệt', example: 'Phụ trách phòng' },
   { key: 'trang_thai', label: 'Trạng thái đơn', example: 'Đã duyệt' },
   { key: 'ket_qua_duyet', label: 'Kết quả duyệt (Đồng ý / Không đồng ý / để trống)', example: 'Đồng ý' },
