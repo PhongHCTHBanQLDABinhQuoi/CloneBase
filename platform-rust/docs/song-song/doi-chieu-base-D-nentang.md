@@ -125,7 +125,7 @@
 
 ## admin
 
-Ánh xạ Base: **base-account** (38 bài — tài khoản/phân quyền/nhóm) + nghiệp vụ nền tảng (API/webhook, backup...). Rust port **một phần lớn**: nhiều route còn `fallback(proxy)` và catch-all `/api/admin/{*rest}` → proxy.
+Ánh xạ Base: **base-account** (38 bài — tài khoản/phân quyền/nhóm) + nghiệp vụ nền tảng (API/webhook, backup...). Rust port **phần lớn native**; chỉ còn vài tuyến gắn hạ tầng Node (SMTP/webhook-worker/backup/cache cấu hình) giữ proxy — xem cập nhật bên dưới.
 
 | Nhóm | Tính năng (Base Account + nền tảng) | Node | Rust | Ghi chú |
 |---|---|---|---|---|
@@ -133,20 +133,29 @@
 | Mật khẩu | Đặt lại mật khẩu | Có | Có (native) | reset-password |
 | Vô hiệu hóa | Khóa/mở trạng thái tài khoản | Có | Có (native) | {id}/status |
 | 2 lớp | Đặt lại 2FA | Có | Có (native) | reset-2fa |
-| Phân quyền | Vai trò (roles) CRUD, danh sách quyền | Có | Một phần | list/create native; update/delete → Proxy-Node |
-| Phòng ban | Phòng ban CRUD (≈ thiết kế tổ chức) | Có | Một phần | create native; list/update/delete → Proxy-Node |
-| Vị trí/Chức danh | Chức danh/vị trí CRUD | Có | Một phần | create native; update/delete → Proxy-Node |
-| Cài đặt chung | Thông tin tổ chức, logo | Có | Một phần | settings GET native; PUT + logo → Proxy-Node |
+| Phân quyền | Vai trò (roles) CRUD, danh sách quyền | Có | Có (native) | list/create/update/delete + permissions native |
+| Phòng ban | Phòng ban CRUD (≈ thiết kế tổ chức) | Có | Có (native) | create/update/delete native; **GET list → proxy** (cache cấu hình Node) |
+| Vị trí/Chức danh | Chức danh/vị trí CRUD | Có | Có (native) | create/update/delete native; **GET list → proxy** (cache cấu hình Node) |
+| Cài đặt chung | Thông tin tổ chức, logo | Có | Một phần | settings GET native; **PUT + logo → Proxy-Node** (bộ nhớ đệm cấu hình — CỐ Ý giữ) |
 | Nghỉ lễ | Ngày nghỉ lễ CRUD + bulk + copy | Có | Có (native) | holidays/* |
 | Nhật ký | Nhật ký hệ thống (audit), lịch sử đăng nhập | Có | Có (native) | audit + login-history |
 | Phiên | Danh sách/thu hồi phiên đăng nhập | Có | Có (native) | sessions |
-| Email hệ thống | Cấu hình SMTP, gửi thử, gửi lại | Có | Proxy-Node | /mail* qua catch-all → proxy |
-| Sao lưu | Backup list/tạo/tải/xóa/khôi phục | Có | Proxy-Node | /backups* → proxy |
-| API/Webhook | Service account, API token + log, webhook CRUD/test/deliveries | Có | Proxy-Node | platform.js → catch-all proxy |
-| Bàn giao | Bàn giao công việc người cũ→mới (handover) | Có | Proxy-Node | /handover* → proxy |
-| Sử dụng | Thống kê dung lượng/usage + export | Có | Proxy-Node | /usage* → proxy |
+| Email hệ thống | Cấu hình SMTP, gửi thử, gửi lại | Có | Một phần | GET mail native; **PUT mail + mail/test → Proxy-Node** (SMTP ở Node — CỐ Ý giữ) |
+| Sao lưu | Backup list/tạo/tải/xóa/khôi phục | Có | Một phần | list/tạo/tải/xóa native; **restore → Proxy-Node** (đóng/mở CSDL — CỐ Ý giữ) |
+| API/Webhook | Service account, API token + log, webhook CRUD/test/deliveries | Có | Một phần | service-account + token + webhook CRUD/secret/deliveries native; **webhooks process/{id}/test/deliveries/{id}/resend → Proxy-Node** (worker gửi ở Node) |
+| Bàn giao | Bàn giao công việc người cũ→mới (handover) | Có | Một phần | `GET /handover/logs` native; **thực hiện bàn giao → Proxy-Node** (móc nối trong module Node) |
+| Sử dụng | Thống kê dung lượng/usage + export | Có | Có (native) | usage + usage/export native |
 
-**Hoàn thiện Rust ước lượng: 45%** — thiếu chính (đang proxy): email hệ thống, backup, API token & webhook, service account, handover, usage, logo, ghi settings, sửa/xóa role–phòng ban–chức danh.
+> **⚠️ CẬP NHẬT 25/12/2026 (WAVE 8.4 — NV-20):** admin **native 56/67 tuyến** (checker
+> `kiem-tuyen-gateway.mjs`: rơi Node 11). 11 tuyến còn proxy đều **CỐ Ý giữ Node** (gắn hạ tầng):
+> cấu hình/logo (bộ nhớ đệm `settings`), SMTP (`mail` ghi + `mail/test`), worker webhook
+> (`process`/`{id}/test`/`deliveries/{id}/resend`), khôi phục sao lưu (`backups/{name}/restore`),
+> thực hiện bàn giao, `api-docs`. Các dòng "Proxy-Node" cũ cho roles sửa/xóa, phòng-ban/chức-danh
+> sửa/xóa, API-token/webhook CRUD, service-account, usage, backup list/tạo/tải/xóa đã **lạc hậu** —
+> nay native. Nguồn chuẩn: `CON-ROI-XUONG-NODE.md`.
+
+**Hoàn thiện Rust ước lượng: ~85%** — phần lớn native; chỉ 11 tuyến gắn hạ tầng Node cố ý giữ
+(SMTP, worker webhook, bộ nhớ đệm cấu hình/logo, khôi phục CSDL, bàn giao, api-docs).
 
 ---
 
@@ -206,9 +215,9 @@
 | recruit | 99% | — (ngang Node) |
 | onboarding | 98% | nhập Excel hồ sơ |
 | training | 90% | PDF chứng nhận, vài nhánh export (proxy) |
-| esign | 58% | đóng dấu PDF, record.pdf, cấp số, batch-sign, SLA, appearance |
-| assets | 92% | nhập Excel, ghi settings (proxy) |
-| admin | 45% | mail, backup, API token/webhook, handover, usage, settings-write, sửa/xóa role–phòng ban (proxy) |
+| esign | ~95% tuyến (30/31 native) | CẬP NHẬT 25/12: appearance/me, record, record.pdf, batch-sign, SLA đã native; chỉ còn `/{id}/number` proxy (WAVE 8.5 GAP-E3) + chất lượng đóng dấu chữ ký/QR vào PDF |
+| assets | 92% | nhập Excel, ghi settings (proxy — cache cấu hình, CỐ Ý giữ) |
+| admin | ~85% (56/67 native) | CẬP NHẬT 25/12: chỉ 11 tuyến gắn hạ tầng Node cố ý giữ (SMTP, worker webhook, cache cấu hình/logo, restore CSDL, bàn giao, api-docs) |
 | delegation | 95% | — (ngang Node) |
 | portal | 95% | — (ngang Node) |
 | dashboard | 95% | — (ngang Node) |

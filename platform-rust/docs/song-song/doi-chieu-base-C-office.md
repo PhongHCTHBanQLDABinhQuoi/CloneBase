@@ -64,7 +64,7 @@ danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rus
 | Cuộc họp | Tạo/sửa/xóa/hủy cuộc họp; danh sách, tuần, đếm | Có | **Native** | `/meetings` CRUD, `/week`, `/counts` |
 | Phòng họp | Danh mục phòng họp + lịch phòng; liên kết Booking | Có | **Native** | `/rooms*`, `/check` |
 | Mời họp | Mời thành viên; xác nhận tham dự (respond) | Có | **Native** | `/{id}/respond`, members trong create |
-| Mời khách | Mời khách ngoài (guests) + gửi thư mời | Có | **Native** | ext.rs `/{id}/guests`, `/guests/send`→proxy? xem ghi chú |
+| Mời khách | Mời khách ngoài (guests) + gửi thư mời | Có | **Native** (trừ gửi thư) | ext.rs `/{id}/guests` native; **`POST /{id}/guests/send` CỐ Ý giữ Node** (SMTP — WAVE 8.4) |
 | Điểm danh | Điểm danh, đi muộn, vắng có phép (phục vụ xếp loại) | Có | **Native** | `/{id}/attendance` |
 | Chương trình họp | Thêm/sửa/xóa mục chương trình + sắp xếp (agenda) | Có | **Native** | ext.rs `/agenda*` |
 | Chuẩn bị | Phân công chuẩn bị (prep) + đánh dấu hoàn thành | Có | **Native** | ext.rs `/prep*` |
@@ -72,13 +72,17 @@ danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rus
 | Biên bản | Biên bản/minutes cuộc họp | Có | **Native** | `/{id}/minutes` |
 | Tổng hợp/Kết luận | Kết luận cuộc họp: submit/duyệt/trả/mở lại/gửi | Có | **Native** | ext.rs `/conclusion/*` |
 | Công việc | Tạo công việc từ cuộc họp / kết luận (assign task) | Có | **Native** | `/conclusions/{cid}/assign` |
-| Bình chọn | Poll trong cuộc họp, vote, đóng/mở lại, xuất | Có | **Native** | ext.rs `/polls*` (export → proxy) |
-| Họp lặp lại | Cuộc họp định kỳ / chuỗi (series) | Có | **Proxy-Node** | `/api/meetings/series` khai `any(proxy_handler)` |
-| Mẫu in | In cuộc họp theo mẫu (.docx template) | Có | **Proxy-Node** | `/api/meetings/templates`, `/{id}/docx` → Node |
-| Thống kê | Thống kê cuộc họp (stats) | Có | **Proxy-Node** | `/api/meetings/stats` → Node |
+| Bình chọn | Poll trong cuộc họp, vote, đóng/mở lại, xuất | Có | **Native** | ext.rs `/polls*` + `/polls/{pid}/export` native |
+| Họp lặp lại | Cuộc họp định kỳ / chuỗi (series) | Có | **Native** | `/api/meetings/series*` đã port native (WAVE 8.4) |
+| Mẫu in | In cuộc họp theo mẫu (.docx template) | Có | **Native** | `/api/meetings/templates`, `/{id}/docx` native |
+| Thống kê | Thống kê cuộc họp (stats) | Có | **Native** | `/api/meetings/stats` native |
 | Email thông báo | Thiết lập email thông báo trong cuộc họp | Có | **Native** | cấu hình qua settings + notify |
 
-**Hoàn thiện Rust ước lượng: ~80%** — thiếu chính: họp lặp lại (series), mẫu in .docx, thống kê (đều proxy Node do cần lib docx/tổng hợp).
+> **⚠️ CẬP NHẬT 25/12/2026 (WAVE 8.4 — NV-20):** meetings **native 65/66 tuyến**; chỉ cố ý giữ Node
+> `POST /api/meetings/{id}/guests/send` (gửi giấy mời qua SMTP). Các dòng "Proxy-Node" cũ cho
+> series/mẫu in/thống kê đã **lạc hậu** — nay native. Nguồn chuẩn: `CON-ROI-XUONG-NODE.md`.
+
+**Hoàn thiện Rust ước lượng: ~99%** — chỉ còn gửi thư mời (SMTP) ở Node, đúng khuôn WAVE 8.4.
 
 ## booking → Base Booking (Node: routes.js + ext.js; Rust: booking.rs)
 | Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
@@ -86,9 +90,9 @@ danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rus
 | Tài nguyên | Tạo/sửa/xóa tài nguyên; nhật ký tài nguyên | Có | **Native** | `/resources*`, `/resources/{rid}/log` |
 | Đăng ký | Đăng ký tài nguyên; sửa; xem lịch; xung đột; đếm | Có | **Native** | `/bookings` CRUD, `/calendar`, `/conflicts` |
 | Duyệt | Duyệt/từ chối/hủy/trả tài nguyên; cập nhật log chuyến | Có | **Native** | `/{id}/approve|reject|cancel|return|log` |
-| Chế độ duyệt | Bật/tắt chế độ duyệt cho từng tài nguyên (rules) | Có | **Proxy-Node** | `/api/booking/rules` khai `any(proxy_handler)` |
-| Đặt định kỳ/lặp | Đặt lặp (ngày/tuần) + đặt nhiều tài nguyên 1 lần (batch) | Có | **Proxy-Node** | `/api/booking/bookings/batch` → Node; ext.js |
-| Nhóm lượt đặt | Xem/duyệt/hủy cả nhóm (group); đổi tài nguyên; nhận xe (pickup) | Có | **Proxy-Node** | ext.js `/group*`, `/change-resource`, `/pickup` rơi fallback |
+| Chế độ duyệt | Bật/tắt chế độ duyệt cho từng tài nguyên (rules) | Có | **Native** | `/api/booking/rules` (merge `routes_rest` — đã native) |
+| Đặt định kỳ/lặp | Đặt lặp (ngày/tuần) + đặt nhiều tài nguyên 1 lần (batch) | Có | **Native** | `/api/booking/bookings/batch` native (merge `routes_rest`) |
+| Nhóm lượt đặt | Xem/duyệt/hủy cả nhóm (group); đổi tài nguyên; nhận xe (pickup) | Có | **Native** | `/group*`, `/change-resource`, `/pickup` đã port native |
 | Báo cáo | Báo cáo tổng quan sử dụng tài nguyên | Có | **Native** | `/report` |
 | Email thông báo | Email khi đăng ký/duyệt | Có | **Native** | qua notify |
 | Nhóm tài nguyên | Tạo & phân quyền nhóm tài nguyên | Thiếu | **Thiếu** | Base có; Node mới có tài nguyên đơn |
@@ -98,8 +102,13 @@ danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rus
 | Xuất dữ liệu | Xuất Excel đơn đăng ký | Thiếu | **Thiếu** | Base có |
 | Tạo việc Wework | Tạo công việc từ Booking | Thiếu | **Thiếu** | Base có |
 
-**Hoàn thiện Rust ước lượng: ~55%** — native lõi đăng ký/duyệt/báo cáo; thiếu chính: rules/chế độ duyệt,
-đặt định kỳ + batch, nhóm lượt/đổi tài nguyên/nhận xe (proxy); nhóm tài nguyên, trường tùy chỉnh, SLA, xuất Excel, tạo việc Wework (cả Base-gap).
+> **⚠️ CẬP NHẬT 25/12/2026 (WAVE 8.4 — NV-20):** booking **native 29/29 tuyến** (checker
+> `kiem-tuyen-gateway.mjs`: Rust xử lý 29, rơi Node 0). Các dòng "Proxy-Node" cũ (rules, batch,
+> group/change-resource/pickup) đã **lạc hậu** — nay native (main.rs merge `routes_with` +
+> `routes_rest`, đã gỡ 2 dòng proxy). Nguồn chuẩn: `CON-ROI-XUONG-NODE.md`.
+
+**Hoàn thiện Rust ước lượng: ~95% so với Node** — mọi tuyến Node đã native; còn thiếu là các tính năng
+Base-gap mà **Node cũng chưa có** (nhóm tài nguyên, trường tùy chỉnh, SLA người duyệt, xuất Excel, tạo việc Wework).
 
 ## drive → Base Drive (Node: index.js + extra.js; Rust: drive.rs)
 | Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
@@ -152,10 +161,15 @@ chính: in theo mẫu .docx, upload hàng loạt, gửi email ngoài, `/meta` (p
 | Phân quyền | Thành viên bảng + vai trò (members) | Có | **Native** | `/members` |
 | Biểu mẫu | Form thu thập + token công khai | Có | **Native** | `/forms*`, `/forms/{fid}/token` |
 | From Base Table | Trường tham chiếu dùng ở Request/Workflow | Có | **Native** | options + link trong requests/workflow |
-| Nhập Excel | Nhập dữ liệu từ Excel: parse + commit | Có | **Một phần** | `/import` (commit) native; `/import/parse` → **Proxy-Node** |
-| Xuất Excel | Xuất dữ liệu ra Excel | Có | **Proxy-Node** | `/export` khai `any(proxy_handler)` (cần lib xlsx) |
-| Cấu hình | settings (ghi) | Có | **Một phần** | GET native; PUT → **Proxy-Node** |
-| Form công khai | Trang nộp form công khai + chống spam (publicforms) | Có | **Proxy-Node** | `/api/public/...` do Node giữ (rate-limit/secret) |
+| Nhập Excel | Nhập dữ liệu từ Excel: parse + commit | Có | **Native** | `/{id}/import` + `/{id}/import/parse` đã native |
+| Xuất Excel | Xuất dữ liệu ra Excel | Có | **Native** | `/{id}/export` native |
+| Cấu hình | settings (ghi) | Có | **Một phần** | GET native; **PUT → Proxy-Node** (bộ nhớ đệm cấu hình — CỐ Ý giữ Node) |
+| Form công khai | Trang nộp form công khai + chống spam (publicforms) | Có | **Native** | `GET/POST /api/public/tables/forms/{token}` native (WAVE 8.4 Phase C) |
 
-**Hoàn thiện Rust ước lượng: ~85%** — gần đủ native (bảng/cột/bản ghi/view/form/công thức); thiếu chính:
-parse Excel + xuất Excel, PUT settings, trang form công khai (đều proxy Node).
+> **⚠️ CẬP NHẬT 25/12/2026 (WAVE 8.4 — NV-20):** tables **native 37/39 tuyến**; chỉ còn
+> `PUT /api/tables/settings` (ghi cấu hình — giữ Node tránh lệch cache) rơi proxy. Các dòng
+> "Proxy-Node" cũ cho export/import/parse/form-công-khai đã **lạc hậu** — nay native. Nguồn chuẩn:
+> `CON-ROI-XUONG-NODE.md`.
+
+**Hoàn thiện Rust ước lượng: ~98%** — gần đủ native (bảng/cột/bản ghi/view/form/công thức/xuất-nhập Excel/
+form công khai); chỉ còn **PUT settings** giữ Node (bộ nhớ đệm cấu hình).
