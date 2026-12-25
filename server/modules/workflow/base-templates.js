@@ -5,11 +5,16 @@
  *
  * Ghi chú:
  *  - Trên Base, người phụ trách mọi bước đều để "admin" → nạp mặc định theo phân công thực tế (cần Phòng HCTH xác nhận):
- *    bước của Tổ BT → người tạo phiếu; bước Tổ Pháp chế → trưởng Tổ Pháp chế (hientt); bước KH-TC → bichln;
- *    bước HCTH (trình UBND, tống đạt, sửa chữa IT) → phuclv / kietnt; bước lãnh đạo → Giám đốc.
+ *    bước của Tổ BT → người tạo phiếu; bước Tổ Pháp chế → trưởng Tổ Pháp chế; bước KH-TC → phụ trách kế toán;
+ *    bước HCTH (trình UBND, tống đạt, sửa chữa IT) → phụ trách phòng / đầu mối giao liên; bước lãnh đạo → Giám đốc.
  *  - Các danh sách lựa chọn khảo sát chỉ ghi số lượng (VD "loại đất 8 loại", "pháp lý 8 loại") được điền theo nghiệp vụ
  *    bồi thường thông dụng — Phòng BT&PTQĐ rà soát, sửa trong màn hình Thiết kế quy trình.
  *  - who: 'creator' | 'director' | 'direct_manager' | 'u:<tên đăng nhập>:<mã phòng dự phòng>'
+ *    Dạng 'u:@<khóa nghiệp vụ>:<mã phòng dự phòng>' tra người đảm nhiệm trong bảng phân công NGOÀI KHO
+ *    (`data/phan-cong.json` → mục `workflow`; mẫu ở `data/phan-cong.mau.json`) — vì kho này CÔNG KHAI nên
+ *    không ghi tên đăng nhập thật vào mã nguồn. Không có tệp / không khai báo khóa → bước giao cho
+ *    PHÒNG DỰ PHÒNG ghi ngay sau khóa, không bước nào mất người xử lý.
+ *  - managers: mảng tên đăng nhập, hoặc '@<khóa nghiệp vụ>' tra trong cùng bảng phân công.
  */
 const NOTE = 'Người phụ trách bước cần Phòng HCTH xác nhận (trên Base Workflow các bước đều để “admin”).';
 const PHONG_BAN = [
@@ -36,7 +41,7 @@ const DO_DAC = ['Chưa đo đạc', 'Đang đo đạc', 'Đã đo đạc', 'Đã
 const TT_TDC = ['Chưa bố trí', 'Đang xét bố trí', 'Đã bố trí', 'Không đủ điều kiện bố trí'];
 const HINH_THUC_TDC = ['Căn hộ chung cư', 'Nền đất', 'Nhà ở xã hội', 'Tự lo chỗ ở'];
 const TT_BGMB = ['Chưa bàn giao', 'Đã bàn giao một phần', 'Đã bàn giao toàn bộ', 'Cưỡng chế thu hồi'];
-const PHAP_CHE = 'u:hientt:TPC';
+const PHAP_CHE = 'u:@to_phap_che:TPC';
 
 const BT_STAGES = [
   { no: '0', name: 'Hồ sơ vướng mắc', who: 'creator', desc: 'Hồ sơ gặp vướng mắc được trả về bước này chờ chỉ đạo xử lý.',
@@ -102,7 +107,7 @@ function boiThuong({ name, code, color, phuong, khuPhoSelect, numbered, sort, ex
   return {
     name, code, color, dept: 'BTPTQD', sort,
     description: `Quy trình bồi thường, hỗ trợ, tái định cư cho từng hồ sơ hộ dân (mỗi phiếu = một hồ sơ). Phiếu mới bắt đầu ở bước “Ban hành TB thu hồi đất”; hồ sơ vướng mắc được trả về bước 0. ${extraDesc || ''}\n${NOTE}`,
-    managers: ['tuancq', 'haola', 'trangdtk', 'hungtnn', 'hientt'], create_depts: ['BTPTQD'], view_depts: ['BTPTQD'],
+    managers: '@quan_ly_quy_trinh_bt', create_depts: ['BTPTQD'], view_depts: ['BTPTQD'],
     fail_reasons: ['Bảo lưu đợi chỉ thị xử lý'], forwards: [], start: 1,
     fields: [
       T('ĐỊA CHỈ GIẢI TỎA'),
@@ -129,9 +134,9 @@ const HINH_THUC_TD = ['Trực tiếp', 'Qua bưu điện', 'Niêm yết'];
 const DON_STEPS_1_4 = [
   { name: 'Đơn đến', who: 'creator', days: 1, fields: [F('tep_don', 'Đơn kiến nghị, phản ánh (bản scan)', 'file', R)] },
   { name: 'Soạn VB xác nhận tiếp nhận đơn', who: 'creator', days: 2, fields: [F('du_thao_vb_xac_nhan', 'Dự thảo văn bản xác nhận tiếp nhận đơn', 'file', R)] },
-  { name: 'Phát hành VB thông báo thụ lý', who: 'u:phuclv:HCTH', days: 2,
+  { name: 'Phát hành VB thông báo thụ lý', who: 'u:@phu_trach_hcth:HCTH', days: 2,
     fields: [F('so_vb_thu_ly', 'Số văn bản thông báo thụ lý', 'text', R), F('vb_thu_ly', 'Văn bản thông báo thụ lý đã phát hành', 'file', R)] },
-  { name: 'Tống đạt', who: 'u:kietnt:HCTH', days: 3,
+  { name: 'Tống đạt', who: 'u:@tong_dat:HCTH', days: 3,
     fields: [F('hinh_thuc_tong_dat', 'Hình thức tống đạt', 'select', { ...R, options: HINH_THUC_TD }), F('bb_tong_dat', 'Biên bản tống đạt / phiếu báo phát', 'file', R)] },
 ];
 
@@ -151,7 +156,7 @@ const BASE_TEMPLATES = [
     counter: { enabled: true, pattern: '{counter}/{day}-{month}-{year}', reset: 'none' },
     fields: [F('thuoc_phong', 'Thuộc phòng', 'select', { ...R, options: PHONG_BAN }), F('noi_dung_thanh_toan', 'Nội dung thanh toán', 'textarea', R),
       F('tep_de_xuat', 'Đề xuất mua sắm đã duyệt', 'file')],
-    steps: [{ name: 'Đề xuất mua sắm đã được duyệt', who: 'u:phuclv:HCTH', days: 1 }],
+    steps: [{ name: 'Đề xuất mua sắm đã được duyệt', who: 'u:@phu_trach_hcth:HCTH', days: 1 }],
   },
   {
     name: '2. Kiểm duyệt Hợp đồng mua bán', code: 'HDMB', color: '#4f46e5', dept: 'HCTH', sort: 11,
@@ -159,7 +164,7 @@ const BASE_TEMPLATES = [
     managers: [], create_depts: [], view_depts: ['HCTH'], fail_reasons: [], forwards: ['2. Thanh toán hợp đồng mua bán'],
     fields: [F('thuoc_phong', 'Thuộc phòng', 'select', { ...R, options: PHONG_BAN }), F('noi_dung_hd', 'Nội dung hợp đồng', 'textarea', R),
       F('tep_hop_dong', 'Hợp đồng mua bán', 'file')],
-    steps: [{ name: 'Hợp đồng mua bán đã được duyệt', who: 'u:phuclv:HCTH', days: 1 }],
+    steps: [{ name: 'Hợp đồng mua bán đã được duyệt', who: 'u:@phu_trach_hcth:HCTH', days: 1 }],
   },
   {
     name: '3A. Tiếp nhận, phân loại và giải quyết đơn kiến nghị, phản ánh', code: 'DKN', color: '#0891b2', dept: 'HCTH', sort: 12,
@@ -177,9 +182,9 @@ const BASE_TEMPLATES = [
     steps: [
       ...DON_STEPS_1_4.map((s, i) => ({ ...s, name: `${i + 1}. ${s.name}` })),
       { name: '5. Dự thảo VB trả lời đơn', who: 'creator', days: 10, fields: [F('du_thao_tra_loi', 'Dự thảo văn bản trả lời đơn', 'file', R)] },
-      { name: '6. Phát hành VB trả lời', who: 'u:phuclv:HCTH', days: 2,
+      { name: '6. Phát hành VB trả lời', who: 'u:@phu_trach_hcth:HCTH', days: 2,
         fields: [F('so_vb_tra_loi', 'Số văn bản trả lời', 'text', R), F('vb_tra_loi', 'Văn bản trả lời đã phát hành', 'file', R)] },
-      { name: '7. Tống đạt', who: 'u:kietnt:HCTH', days: 3,
+      { name: '7. Tống đạt', who: 'u:@tong_dat:HCTH', days: 3,
         fields: [F('hinh_thuc_tong_dat_tl', 'Hình thức tống đạt văn bản trả lời', 'select', { ...R, options: HINH_THUC_TD }),
           F('bb_tong_dat_tl', 'Biên bản tống đạt / phiếu báo phát văn bản trả lời', 'file', R)] },
     ],
@@ -192,14 +197,14 @@ const BASE_TEMPLATES = [
     steps: [
       { name: 'Lập hồ sơ', who: 'creator', days: 1,
         fields: [F('ho_ten', 'Họ tên người nhận', 'text', R), F('so_dien_thoai', 'Số điện thoại', 'text'), F('dia_chi', 'Địa chỉ người nhận', 'text', R)] },
-      { name: 'Tiếp nhận văn bản', who: 'u:kietnt:HCTH', days: 1, fields: [F('tep_vb_tong_dat', 'Văn bản cần tống đạt', 'file', R)] },
-      { name: 'Tống đạt trực tiếp', who: 'u:kietnt:HCTH', days: 3, final: true,
+      { name: 'Tiếp nhận văn bản', who: 'u:@tong_dat:HCTH', days: 1, fields: [F('tep_vb_tong_dat', 'Văn bản cần tống đạt', 'file', R)] },
+      { name: 'Tống đạt trực tiếp', who: 'u:@tong_dat:HCTH', days: 3, final: true,
         fields: [F('tinh_trang_truc_tiep', 'Tình trạng tống đạt', 'select', { ...R, options: ['Đã tống đạt', 'Chuyển bưu điện'] }),
           F('bb_giao_nhan', 'Biên bản giao nhận', 'file')] },
-      { name: 'Tống đạt qua bưu điện', who: 'u:kietnt:HCTH', days: 7, final: true,
+      { name: 'Tống đạt qua bưu điện', who: 'u:@tong_dat:HCTH', days: 7, final: true,
         fields: [F('tinh_trang_buu_dien', 'Tình trạng tống đạt qua bưu điện', 'select', { ...R, options: ['Đã phát thành công', 'Bị chuyển hoàn'] }),
           F('phieu_bao_phat', 'Phiếu báo phát', 'file')] },
-      { name: 'Tống đạt trực tiếp, niêm yết', who: 'u:kietnt:HCTH', days: 5,
+      { name: 'Tống đạt trực tiếp, niêm yết', who: 'u:@tong_dat:HCTH', days: 5,
         fields: [F('bb_niem_yet_ubnd', 'Biên bản niêm yết tại UBND phường', 'file', R), F('bb_lam_viec_kp', 'Biên bản làm việc Phường – CBTL – khu phố', 'file'),
           F('phieu_chuyen_hoan', 'Phiếu báo chuyển hoàn', 'file')] },
     ],
@@ -216,10 +221,10 @@ const BASE_TEMPLATES = [
       F('chi_phi_du_kien', 'Chi phí dự kiến', 'currency'),
     ],
     steps: [
-      { name: 'Thực hiện sửa chữa, cài đặt, thay thế', who: 'u:kietnt:HCTH', days: 1,
+      { name: 'Thực hiện sửa chữa, cài đặt, thay thế', who: 'u:@it_thiet_bi:HCTH', days: 1,
         fields: [F('ket_qua_xu_ly', 'Kết quả xử lý', 'textarea', R), F('chi_phi_thuc_te', 'Chi phí thực tế', 'currency')] },
-      { name: 'Kiểm tra kết quả, bàn giao', who: 'u:phuclv:HCTH', days: 1, fields: [F('bb_ban_giao_it', 'Biên bản bàn giao', 'file')] },
-      { name: 'Lưu hồ sơ, báo cáo', who: 'u:kietnt:HCTH', days: 1 },
+      { name: 'Kiểm tra kết quả, bàn giao', who: 'u:@phu_trach_hcth:HCTH', days: 1, fields: [F('bb_ban_giao_it', 'Biên bản bàn giao', 'file')] },
+      { name: 'Lưu hồ sơ, báo cáo', who: 'u:@tong_dat:HCTH', days: 1 },
     ],
   },
   {
@@ -232,10 +237,10 @@ const BASE_TEMPLATES = [
     ],
     steps: [
       { name: '1. Lập bìa trình ký', who: 'creator', days: 1, fields: [F('bia_trinh_ky', 'Bìa trình ký', 'file', R)] },
-      { name: '2. Giao liên trình UBND', who: 'u:kietnt:HCTH', days: 1, fields: [F('minh_chung_giao', 'Minh chứng giao văn bản', 'file')] },
-      { name: '3. Theo dõi VB tại UBND', who: 'u:kietnt:HCTH', days: 5, fields: [F('tinh_trang_ubnd', 'Tình trạng xử lý tại UBND', 'textarea')] },
-      { name: '4. Nhận lại VB từ giao liên', who: 'u:phuclv:HCTH', days: 1, fields: [F('vb_da_ky', 'Văn bản đã ký', 'file', R)] },
-      { name: '5. Trình các bộ phận liên quan & lưu', who: 'u:phuclv:HCTH', days: 1, fields: [F('minh_chung_luu', 'Minh chứng chuyển, lưu văn bản', 'file')] },
+      { name: '2. Giao liên trình UBND', who: 'u:@giao_lien:HCTH', days: 1, fields: [F('minh_chung_giao', 'Minh chứng giao văn bản', 'file')] },
+      { name: '3. Theo dõi VB tại UBND', who: 'u:@giao_lien:HCTH', days: 5, fields: [F('tinh_trang_ubnd', 'Tình trạng xử lý tại UBND', 'textarea')] },
+      { name: '4. Nhận lại VB từ giao liên', who: 'u:@phu_trach_hcth:HCTH', days: 1, fields: [F('vb_da_ky', 'Văn bản đã ký', 'file', R)] },
+      { name: '5. Trình các bộ phận liên quan & lưu', who: 'u:@phu_trach_hcth:HCTH', days: 1, fields: [F('minh_chung_luu', 'Minh chứng chuyển, lưu văn bản', 'file')] },
     ],
   },
 
@@ -247,8 +252,8 @@ const BASE_TEMPLATES = [
     fields: [F('thuoc_phong', 'Thuộc phòng', 'select', { ...R, options: PHONG_BAN }), F('noi_dung_thanh_toan', 'Nội dung', 'textarea', R),
       F('so_tien', 'Số tiền', 'currency', R), F('hoa_don_chung_tu', 'Hóa đơn, chứng từ', 'file', R)],
     steps: [
-      { name: 'KH-TC lên kế hoạch chi', who: 'u:bichln:KHTC', days: 3 },
-      { name: 'Thực hiện chi (ủy nhiệm chi)', who: 'u:bichln:KHTC', days: 2, fields: [F('uy_nhiem_chi', 'Ủy nhiệm chi', 'file', R)] },
+      { name: 'KH-TC lên kế hoạch chi', who: 'u:@phu_trach_ke_toan:KHTC', days: 3 },
+      { name: 'Thực hiện chi (ủy nhiệm chi)', who: 'u:@phu_trach_ke_toan:KHTC', days: 2, fields: [F('uy_nhiem_chi', 'Ủy nhiệm chi', 'file', R)] },
     ],
   },
   {
@@ -263,8 +268,8 @@ const BASE_TEMPLATES = [
       F('ho_so_chung_tu', 'Hồ sơ, chứng từ kèm theo', 'file'),
     ],
     steps: [
-      { name: 'KH-TC lên kế hoạch chi', who: 'u:bichln:KHTC', days: 3 },
-      { name: 'Thực hiện chi (ủy nhiệm chi)', who: 'u:bichln:KHTC', days: 2, fields: [F('uy_nhiem_chi', 'Ủy nhiệm chi', 'file', R)] },
+      { name: 'KH-TC lên kế hoạch chi', who: 'u:@phu_trach_ke_toan:KHTC', days: 3 },
+      { name: 'Thực hiện chi (ủy nhiệm chi)', who: 'u:@phu_trach_ke_toan:KHTC', days: 2, fields: [F('uy_nhiem_chi', 'Ủy nhiệm chi', 'file', R)] },
     ],
   },
   {
@@ -274,11 +279,11 @@ const BASE_TEMPLATES = [
     fields: [F('phong_to', 'Phòng / Tổ', 'select', { ...R, options: PHONG_BAN }), F('noi_dung', 'Nội dung', 'textarea', R),
       F('ds_vpp', 'File danh sách văn phòng phẩm', 'file', R)],
     steps: [
-      { name: 'Nhận đề xuất từ các tổ', who: 'u:bichln:KHTC', days: 1 },
-      { name: 'Thẩm định', who: 'u:bichln:KHTC', days: 2, fields: [F('y_kien_tham_dinh', 'Ý kiến thẩm định', 'textarea')] },
-      { name: 'Mua sắm', who: 'u:kietnt:HCTH', days: 3, fields: [F('hoa_don_mua', 'Hóa đơn mua hàng', 'file')] },
-      { name: 'Giao VPP', who: 'u:kietnt:HCTH', days: 1, fields: [F('bb_giao_vpp', 'Biên bản giao văn phòng phẩm', 'file')] },
-      { name: 'Thanh toán', who: 'u:bichln:KHTC', days: 2, fields: [F('chung_tu_tt', 'Chứng từ thanh toán', 'file', R)] },
+      { name: 'Nhận đề xuất từ các tổ', who: 'u:@phu_trach_ke_toan:KHTC', days: 1 },
+      { name: 'Thẩm định', who: 'u:@phu_trach_ke_toan:KHTC', days: 2, fields: [F('y_kien_tham_dinh', 'Ý kiến thẩm định', 'textarea')] },
+      { name: 'Mua sắm', who: 'u:@mua_sam_vpp:HCTH', days: 3, fields: [F('hoa_don_mua', 'Hóa đơn mua hàng', 'file')] },
+      { name: 'Giao VPP', who: 'u:@mua_sam_vpp:HCTH', days: 1, fields: [F('bb_giao_vpp', 'Biên bản giao văn phòng phẩm', 'file')] },
+      { name: 'Thanh toán', who: 'u:@phu_trach_ke_toan:KHTC', days: 2, fields: [F('chung_tu_tt', 'Chứng từ thanh toán', 'file', R)] },
     ],
   },
   {
@@ -291,8 +296,8 @@ const BASE_TEMPLATES = [
       F('du_toan_tong', 'Dự toán tổng', 'currency', R),
     ],
     steps: [
-      { name: 'Trình UBND phường', who: 'u:phuclv:HCTH', days: 5 },
-      { name: 'Nhận lại hồ sơ từ P.HCTH', who: 'u:bichln:KHTC', days: 1, fields: [F('ho_so_nhan_lai', 'Hồ sơ đã được phê duyệt', 'file')] },
+      { name: 'Trình UBND phường', who: 'u:@phu_trach_hcth:HCTH', days: 5 },
+      { name: 'Nhận lại hồ sơ từ P.HCTH', who: 'u:@phu_trach_ke_toan:KHTC', days: 1, fields: [F('ho_so_nhan_lai', 'Hồ sơ đã được phê duyệt', 'file')] },
     ],
   },
 ];
