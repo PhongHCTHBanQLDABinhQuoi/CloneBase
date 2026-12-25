@@ -51,26 +51,45 @@
           v-for="n in items"
           :key="n.id"
           :class="['notif-row', { unread: !n.is_read }]"
-          tabindex="0"
-          role="button"
-          @click="openNotif(n)"
-          @keydown.enter="openNotif(n)"
         >
-          <span class="notif-avatar" :style="{ background: n.actor_color || 'var(--accent)' }">
-            <template v-if="n.actor_name">{{ userInitials(n.actor_name) }}</template>
-            <AppIcon v-else name="bell" :size="15" />
-          </span>
-          <div class="notif-main">
-            <div class="notif-title-row">
-              <span class="notif-title">{{ n.title }}</span>
-              <StatusChip v-if="n.action" tone="review">Cần xử lý</StatusChip>
-              <StatusChip v-if="/(^|\.)mention$/.test(n.type || '')" tone="accent">Nhắc tới bạn</StatusChip>
+          <button
+            type="button"
+            class="notif-hit"
+            @click="openNotif(n)"
+          >
+            <span class="notif-avatar" :style="{ background: n.actor_color || 'var(--accent)' }">
+              <template v-if="n.actor_name">{{ userInitials(n.actor_name) }}</template>
+              <AppIcon v-else name="bell" :size="15" />
+            </span>
+            <div class="notif-main">
+              <div class="notif-title-row">
+                <span class="notif-title">{{ n.title }}</span>
+                <StatusChip v-if="n.action" tone="review">Cần xử lý</StatusChip>
+                <StatusChip v-if="/(^|\.)mention$/.test(n.type || '')" tone="accent">Nhắc tới bạn</StatusChip>
+              </div>
+              <div v-if="n.body" class="notif-body">{{ n.body }}</div>
             </div>
-            <div v-if="n.body" class="notif-body">{{ n.body }}</div>
+          </button>
+          <div class="notif-side">
+            <span class="notif-time">{{ relTime(n.created_at) }}</span>
+            <BaseButton
+              v-if="quickTarget(n)"
+              variant="secondary"
+              size="sm"
+              @click="openQuick(n)"
+            >
+              Xử lý nhanh
+            </BaseButton>
           </div>
-          <span class="notif-time">{{ relTime(n.created_at) }}</span>
         </div>
       </div>
+
+      <NotificationQuickAction
+        :open="quickOpen"
+        :target="activeQuick"
+        @close="quickOpen = false"
+        @done="onQuickDone"
+      />
 
       <div v-if="totalPages > 1" class="notif-pager">
         <span class="faint tabular">Trang {{ page }} / {{ totalPages }}</span>
@@ -97,6 +116,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import NotificationQuickAction from '@/components/shared/NotificationQuickAction.vue';
 
 const router = useRouter();
 const toast = useToastStore();
@@ -112,6 +132,8 @@ const total = ref(0);
 const loading = ref(true);
 const marking = ref(false);
 const errorMsg = ref('');
+const quickOpen = ref(false);
+const activeQuick = ref(null);
 
 const tab = computed(() => {
   const t = getParam('tab', 'all');
@@ -197,6 +219,43 @@ function onModChange(val) {
 
 function goPage(p) {
   setQuery({ page: p <= 1 ? '' : p });
+}
+
+function quickTarget(n) {
+  if (!n?.link) return null;
+  // Hiển thị nút Xử lý nhanh cho thông báo cần xử lý hoặc thư mời họp khớp tuyến thật.
+  if (!n.action && !/^meeting\./.test(n.type || '')) return null;
+  const clean = String(n.link).replace(/^#/, '').split('?')[0];
+  let m = clean.match(/^\/?requests\/(\d+)$/);
+  if (m) return { kind: 'requests', id: Number(m[1]), link: clean, notifId: n.id };
+  m = clean.match(/^\/?timeoff\/(\d+)$/);
+  if (m) return { kind: 'timeoff', id: Number(m[1]), link: clean, notifId: n.id };
+  m = clean.match(/^\/?booking\/(\d+)$/);
+  if (m) return { kind: 'booking', id: Number(m[1]), link: clean, notifId: n.id };
+  m = clean.match(/^\/?meetings\/(\d+)$/);
+  if (m) return { kind: 'meetings', id: Number(m[1]), link: clean, notifId: n.id };
+  m = clean.match(/^\/?workflow\/jobs\/(\d+)$/);
+  if (m) return { kind: 'workflow', id: Number(m[1]), link: clean, notifId: n.id };
+  return null;
+}
+
+function openQuick(n) {
+  const t = quickTarget(n);
+  if (!t) return;
+  activeQuick.value = t;
+  quickOpen.value = true;
+}
+
+async function onQuickDone({ notifId }) {
+  const found = items.value.find((x) => x.id === notifId);
+  if (found && !found.is_read) {
+    found.is_read = 1;
+    unread.value = Math.max(0, unread.value - 1);
+    api.post(`/api/notifications/${notifId}/read`).then(() => {
+      window.dispatchEvent(new CustomEvent('qtdh:notif-read'));
+    }).catch(() => {});
+  }
+  await load();
 }
 
 async function openNotif(n) {
@@ -304,11 +363,11 @@ onBeforeUnmount(() => {
 }
 .notif-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 13px 16px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border);
-  cursor: pointer;
   transition: background var(--t-fast);
 }
 .notif-row:last-child { border-bottom: none; }
@@ -316,6 +375,38 @@ onBeforeUnmount(() => {
 .notif-row.unread {
   background: var(--row-selected);
   border-left: 3px solid var(--accent);
+}
+.notif-hit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 3px 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.notif-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .notif-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .notif-side {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 46px;
+  }
 }
 .notif-avatar {
   width: 34px;
