@@ -2,7 +2,7 @@
   <div class="trp-card">
     <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px">
       <NSelect v-model:value="year" :options="yearOpts" style="width: 110px" @update:value="load" />
-      <DeptSelect v-model="deptId" placeholder="Tất cả phòng" style="width: 210px" @update:value="load" />
+      <DeptSelect v-model="deptId" placeholder="Tất cả phòng" style="width: 210px" @update:model-value="load" />
       <BaseButton variant="secondary" size="sm" @click="exportExcel">Xuất Excel</BaseButton>
       <BaseButton variant="ghost" size="sm" @click="printPage">In</BaseButton>
     </div>
