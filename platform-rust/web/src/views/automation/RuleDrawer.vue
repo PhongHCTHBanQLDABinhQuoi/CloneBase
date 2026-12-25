@@ -12,7 +12,7 @@
 
         <h4>Nội dung luật</h4>
         <dl class="au-kv">
-          <dt>Khi</dt><dd>{{ rule.event_label }}</dd>
+          <dt>Khi</dt><dd>{{ rule.event_label }}<template v-if="rule.schedule"> — {{ scheduleText(rule.schedule, rule.event) }}</template></dd>
           <dt>Và</dt><dd>{{ conditionText(meta, rule.conditions) }}</dd>
           <dt>Thì</dt>
           <dd><div v-for="(a, i) in rule.actions" :key="a.id || i">{{ i + 1 }}. {{ actionText(meta, dir, a) }}</div></dd>
@@ -68,7 +68,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import RunsList from './RunsList.vue';
-import { actionText, conditionText } from './meta';
+import { actionText, conditionText, scheduleText } from './meta';
 
 const props = defineProps({
   ruleId: { type: Number, default: null },

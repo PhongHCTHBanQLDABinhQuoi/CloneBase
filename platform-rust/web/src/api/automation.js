@@ -4,6 +4,7 @@ const base = '/api/automation';
 
 export const automationApi = {
   meta: () => api.get(`${base}/meta`),
+  scheduleMeta: () => api.get(`${base}/schedule-meta`),
   templates: () => api.get(`${base}/templates`),
   sample: (event) => api.get(`${base}/sample`, { query: { event } }),
   testUnsaved: (rule, payload) => api.post(`${base}/test`, { rule, payload }),

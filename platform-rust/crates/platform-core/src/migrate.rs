@@ -22,6 +22,7 @@
 //! dựng trước còn thiếu so với lược đồ Node: settings/audit_logs/notifications/files, login_history,
 //! email_queue, rate_events, api_tokens, webhooks, handover_logs…).
 //! Sau đó: 0036_assets_custom.sql (trường tùy biến của tài sản).
+//! Gói quản trị – tự động hóa: 0081_password_history, 0082_automation_schedule.
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

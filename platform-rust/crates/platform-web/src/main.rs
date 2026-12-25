@@ -416,7 +416,7 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("timeoff") { app = app.merge(timeoff::routes_with(timeoff_db)); tracing::info!("phân hệ 'timeoff' BẬT — /api/timeoff/*"); }
     if cfg.is_ported("attendance") { app = app.merge(attendance::routes_with(attendance_db)); tracing::info!("phân hệ 'attendance' BẬT — /api/attendance/*"); }
     if cfg.is_ported("esign") { app = app.merge(esign::routes_with(esign_svc)); tracing::info!("phân hệ 'esign' BẬT — /api/esign/*"); }
-    if cfg.is_ported("automation") { app = app.merge(automation::routes_with(automation_svc)); tracing::info!("phân hệ 'automation' BẬT — /api/automation/*"); }
+    if cfg.is_ported("automation") { automation_svc.attach_entities(state.entities.clone()); automation_svc.start_scheduler(); app = app.merge(automation::routes_with(automation_svc)); tracing::info!("phân hệ 'automation' BẬT — /api/automation/*"); }
     if cfg.is_ported("workflow") { app = app.merge(workflow::routes_with(workflow_svc)); tracing::info!("phân hệ 'workflow' BẬT — /api/workflow/*"); }
     if cfg.is_ported("kpi") { app = app.merge(kpi::routes_with(kpi_svc)); tracing::info!("phân hệ 'kpi' BẬT — /api/kpi/*"); }
     if cfg.is_ported("dashboard") { app = app.merge(dashboard::routes()); tracing::info!("phân hệ 'dashboard' BẬT — /api/dashboard/*"); }

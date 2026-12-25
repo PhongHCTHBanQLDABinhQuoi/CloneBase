@@ -121,6 +121,9 @@ async function load() {
   errorMsg.value = '';
   try {
     const [m, list, runs] = await Promise.all([automationApi.meta(), automationApi.rules(), automationApi.runs({ size: 1 })]);
+    // Sự kiện theo lịch do máy chủ khai riêng; không tải được thì vẫn dùng được các sự kiện khác.
+    const s = await automationApi.scheduleMeta().catch(() => null);
+    if (s) { m.events = [...m.events, ...s.events]; m.scheduleTables = s.tables; }
     meta.value = m;
     rules.value = Array.isArray(list) ? list : [];
     runCounts.value = runs?.counts || {};

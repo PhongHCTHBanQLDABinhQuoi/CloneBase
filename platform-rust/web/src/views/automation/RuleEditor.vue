@@ -8,7 +8,8 @@
 
     <h4>Khi</h4>
     <NSelect v-model:value="st.event" :options="eventOptions" filterable aria-label="Sự kiện" />
-    <p class="faint">{{ objectLabel ? `Đối tượng đọc lại: ${objectLabel}` : 'Sự kiện này chỉ có dữ liệu đi kèm (không đọc lại đối tượng)' }}</p>
+    <ScheduleFields v-if="timed" :model-value="st.schedule" :event="st.event" :tables="meta.scheduleTables || []" />
+    <p v-else class="faint">{{ objectLabel ? `Đối tượng đọc lại: ${objectLabel}` : 'Sự kiện này chỉ có dữ liệu đi kèm (không đọc lại đối tượng)' }}</p>
 
     <h4>Và</h4>
     <p v-if="!st.conditions.groups.length" class="muted">Không có điều kiện: chạy với mọi sự kiện.</p>
@@ -72,6 +73,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import ActionEditor from './ActionEditor.vue';
 import FieldInput from './FieldInput.vue';
+import ScheduleFields from './ScheduleFields.vue';
 import { blankAction, toOptions } from './meta';
 
 const props = defineProps({
@@ -97,6 +99,7 @@ function buildState() {
     event: src.event || 'request.approved',
     enabled: src.enabled !== false,
     template_key: src.template_key || undefined,
+    schedule: { time: '08:00', weekday: 1, day: 'last', days_before: 1, source: 'task', table_id: null, column_id: null, ...(src.schedule || {}) },
     conditions: {
       match: src.conditions?.match === 'any' ? 'any' : 'all',
       groups: (src.conditions?.groups || []).map((g) => keyed({ match: g.match === 'any' ? 'any' : 'all', items: (g.items || []).map((it) => keyed(it)) }))
@@ -113,6 +116,7 @@ const objectFields = computed(() => eventDef.value?.object?.fields || []);
 const objectLabel = computed(() => eventDef.value?.object?.label || '');
 const allFields = computed(() => [...payloadFields.value, ...objectFields.value.map((f) => `obj.${f}`)]);
 const wrap = (f) => `{{${f}}}`;
+const timed = computed(() => st.event.startsWith('schedule.'));
 
 const eventOptions = computed(() => {
   const groups = [...new Set(props.meta.events.map((e) => e.group))];
@@ -144,6 +148,7 @@ function body() {
     event: st.event,
     enabled: st.enabled,
     template_key: st.template_key,
+    schedule: timed.value ? { ...st.schedule } : undefined,
     conditions: {
       match: st.conditions.match,
       groups: st.conditions.groups.map((g) => ({ match: g.match, items: g.items.map(({ source, field, op, value }) => ({ source, field, op, value })) }))

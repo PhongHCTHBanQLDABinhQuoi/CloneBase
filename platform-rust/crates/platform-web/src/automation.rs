@@ -17,6 +17,8 @@
 //! Bộ nghe sự kiện vẫn ở Node (Rust phát sang qua `events.rs`) — KHÔNG nghe ở Rust để tránh chạy đôi.
 //! NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung) và webhook HTTPS (reqwest chưa bật TLS) → 400.
 
+mod schedule;
+
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::tables_svc::{all, count, ids_p, insert_id, one, parse_json, placeholders, run, unaccent, vi, vs, P, R};
 use axum::extract::{Extension, Path, Query, State};
@@ -64,7 +66,7 @@ const EVENTS: &[Ev] = &[
     ("tables.record.created", "Bản ghi bảng dữ liệu được tạo", "Bảng dữ liệu", &["id", "title", "table_id", "table_name", "source", "form_id", "actor_id"]),
 ];
 fn event_of(name: &str) -> Option<&'static Ev> {
-    EVENTS.iter().find(|e| e.0 == name)
+    EVENTS.iter().chain(schedule::EVENTS).find(|e| e.0 == name)
 }
 fn event_label(name: &str) -> String {
     event_of(name).map_or(name.to_string(), |e| e.1.to_string())
@@ -1176,16 +1178,29 @@ impl AutomationService {
     /// Chuẩn hóa toàn bộ luật từ body. Trả (name, description, event, enabled?, template_key, conditions, actions).
     async fn norm_rule(&self, body: &Value, user: &User, existing: Option<&Value>) -> R<NormRule> {
         let name = bstr(body.get("name"), 200).trim().to_string();
-        if name.is_empty() { return bad("Tên luật là bắt buộc"); }
         let event = val_str(body.get("event"));
-        if event_of(&event).is_none() { return bad("Sự kiện không hợp lệ"); }
+        // Lỗi kèm `details` theo từng trường, cùng dạng `validate` của Node.
+        let mut errors: Vec<(&str, &str)> = vec![];
+        if name.is_empty() { errors.push(("name", "Tên luật là bắt buộc")); }
+        if event.is_empty() { errors.push(("event", "Sự kiện là bắt buộc")); }
+        else if event_of(&event).is_none() { errors.push(("event", "Sự kiện không hợp lệ")); }
+        if let Some((_, first)) = errors.first() {
+            let details: Map<String, Value> = errors.iter().map(|(k, m)| (k.to_string(), json!(m))).collect();
+            return Err((StatusCode::BAD_REQUEST, Json(json!({"error": first, "details": details}))).into_response());
+        }
         let enabled = body.get("enabled").and_then(|b| b.as_bool().or_else(|| b.as_i64().map(|i| i != 0)));
         let ex_actions = existing.map(Self::actions_of).unwrap_or_default();
+        let timed = event.starts_with("schedule.");
+        let schedule = if timed { Some(self.norm_schedule(&event, body.get("schedule").unwrap_or(&Value::Null), user).await?) } else { None };
+        let actions = self.norm_actions(body.get("actions").unwrap_or(&Value::Null), user, &ex_actions).await?;
+        // Luật theo lịch do cổng Rust chạy: chặn ngay hành động cổng này chưa làm được.
+        if let Some(m) = actions.iter().filter(|_| timed).find_map(Self::unsupported) { return bad(&format!("Luật theo lịch: {m}")); }
         Ok(NormRule {
+            schedule,
             name, description: bstr(body.get("description"), 1000), event, enabled,
             template_key: Some(bstr(body.get("template_key"), 60)).filter(|s| !s.is_empty()),
             conditions: Self::norm_conditions(&body.get("conditions").cloned().unwrap_or(json!({})))?,
-            actions: self.norm_actions(body.get("actions").unwrap_or(&Value::Null), user, &ex_actions).await?,
+            actions,
         })
     }
     async fn rule_out(&self, x: &Value) -> Value {
@@ -1201,14 +1216,26 @@ impl AutomationService {
         o["conditions"] = parse_json(x.get("conditions").and_then(|c| c.as_str()), json!({"match": "all", "groups": []}));
         o["actions"] = json!(actions);
         o["event_label"] = json!(event_label(&vs(x, "event")));
+        // Chỉ luật theo lịch mới có khóa `schedule` (giữ nguyên dạng JSON cho luật sự kiện).
+        if let Some(m) = o.as_object_mut() {
+            match m.remove("schedule").and_then(|v| v.as_str().map(String::from)) {
+                Some(v) if vs(x, "event").starts_with("schedule.") => { m.insert("schedule".into(), parse_json(Some(&v), Value::Null)); }
+                _ => {}
+            }
+        }
         o["run_as_name"] = match oi(x, "run_as") { Some(id) => json!(self.user_name(id).await), None => Value::Null };
         o
+    }
+    async fn save_schedule(&self, id: i64, cfg: Option<&Value>) -> R<()> {
+        run(&self.db, "UPDATE auto_rules SET schedule = ? WHERE id = ?", &[cfg.map_or(P::N, |v| P::S(v.to_string())), P::I(id)]).await?;
+        Ok(())
     }
     async fn load_rule(&self, id: i64) -> R<Value> {
         match one(&self.db, "SELECT * FROM auto_rules WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await { Some(x) => Ok(x), None => nf("Không tìm thấy luật") }
     }
 }
 pub struct NormRule {
+    schedule: Option<Value>,
     name: String,
     description: String,
     event: String,
@@ -1250,6 +1277,21 @@ async fn meta(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<crate::
         // Bộ nghe sự kiện nằm ở Node (onAny); sự kiện phát từ Rust tới được đó qua cầu nối
         "listen_mode": if st.events.is_enabled() { "onAny" } else { "none" },
     }))
+}
+
+/// Sự kiện theo lịch + bảng có cột ngày người dùng được xem (tách khỏi `/meta` để giữ khớp bản Node).
+async fn schedule_meta(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
+    need(&u)?;
+    let events: Vec<Value> = schedule::EVENTS.iter().map(|e| json!({"name": e.0, "label": e.1, "group": e.2, "fields": e.3, "object": Value::Null})).collect();
+    let mut tables = vec![];
+    if s.has_table("tbl_tables").await {
+        for t in all(&s.db, "SELECT * FROM tbl_tables WHERE deleted_at IS NULL ORDER BY name", &[]).await {
+            if crate::tables_svc::role_of(&s.db, &u, &t).await.is_none() { continue; }
+            let cols = all(&s.db, "SELECT id, name FROM tbl_columns WHERE table_id = ? AND type = 'date' AND deleted_at IS NULL ORDER BY sort_order, id", &[P::I(vi(&t, "id"))]).await;
+            if !cols.is_empty() { tables.push(json!({"id": vi(&t, "id"), "name": vs(&t, "name"), "columns": cols})); }
+        }
+    }
+    js(json!({"events": events, "tables": tables}))
 }
 
 async fn templates(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
@@ -1346,6 +1388,7 @@ async fn create_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<
     let id = insert_id(&s.db, "INSERT INTO auto_rules (name, description, event, conditions, actions, enabled, run_as, template_key, created_by, updated_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         &[P::S(d.name.clone()), if d.description.is_empty() { P::N } else { P::S(d.description.clone()) }, P::S(d.event.clone()), P::S(d.conditions.to_string()), P::S(json!(d.actions).to_string()),
           P::I(if d.enabled == Some(false) { 0 } else { 1 }), P::I(u.id), d.template_key.clone().map_or(P::N, P::S), P::I(u.id), P::I(u.id), P::S(t.clone()), P::S(t)]).await?;
+    s.save_schedule(id, d.schedule.as_ref()).await?;
     s.audit(u.id, "automation.rule.create", id, &format!("Tạo luật tự động: {}", d.name), Some(json!({"event": d.event, "actions": d.actions.iter().map(|a| vs(a, "type")).collect::<Vec<_>>()}))).await;
     st.events.emit("automation.rule.created", json!({"id": id, "type": "automation_rule", "actor_id": u.id}));
     js(json!({"id": id}))
@@ -1372,6 +1415,7 @@ async fn update_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): State<
     run(&s.db, "UPDATE auto_rules SET name = ?, description = ?, event = ?, conditions = ?, actions = ?, enabled = ?, run_as = ?, updated_by = ?, updated_at = ? WHERE id = ?",
         &[P::S(d.name.clone()), if d.description.is_empty() { P::N } else { P::S(d.description.clone()) }, P::S(d.event.clone()), P::S(d.conditions.to_string()), P::S(json!(d.actions).to_string()),
           P::I(enabled), P::I(u.id), P::I(u.id), P::S(now()), P::I(id)]).await?;
+    s.save_schedule(id, d.schedule.as_ref()).await?;
     let chg = if oi(&x, "run_as") != Some(u.id) { " (đổi người chạy luật)" } else { "" };
     s.audit(u.id, "automation.rule.update", id, &format!("Sửa luật tự động: {}{chg}", d.name), Some(json!({"event": d.event, "actions": d.actions.iter().map(|a| vs(a, "type")).collect::<Vec<_>>()}))).await;
     st.events.emit("automation.rule.updated", json!({"id": id, "type": "automation_rule", "actor_id": u.id}));
@@ -1400,6 +1444,7 @@ async fn duplicate_rule(AuthUser(u): AuthUser, Extension(s): Svc, State(st): Sta
     let nid = insert_id(&s.db, "INSERT INTO auto_rules (name, description, event, conditions, actions, enabled, run_as, template_key, created_by, updated_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
         &[P::S(cut(&format!("{} (bản sao)", vs(&x, "name")), 200)), x.get("description").and_then(|d| d.as_str()).map_or(P::N, |d| P::S(d.into())), P::S(vs(&x, "event")), P::S(vs(&x, "conditions")), P::S(json!(actions).to_string()),
           P::I(u.id), x.get("template_key").and_then(|d| d.as_str()).map_or(P::N, |d| P::S(d.into())), P::I(u.id), P::I(u.id), P::S(t.clone()), P::S(t)]).await?;
+    s.save_schedule(nid, x.get("schedule").and_then(|v| v.as_str()).map(|v| parse_json(Some(v), Value::Null)).as_ref()).await?;
     s.audit(u.id, "automation.rule.duplicate", nid, &format!("Nhân bản luật tự động: {}", vs(&x, "name")), None).await;
     st.events.emit("automation.rule.created", json!({"id": nid, "type": "automation_rule", "actor_id": u.id}));
     js(json!({"id": nid}))
@@ -1496,6 +1541,7 @@ async fn retry_run(AuthUser(u): AuthUser, Extension(s): Svc, Path(rid): Path<i64
 pub fn routes() -> Router<crate::AppState> {
     Router::new()
         .route("/api/automation/meta", get(meta))
+        .route("/api/automation/schedule-meta", get(schedule_meta))
         .route("/api/automation/templates", get(templates))
         .route("/api/automation/sample", get(sample))
         .route("/api/automation/test", post(test_unsaved))

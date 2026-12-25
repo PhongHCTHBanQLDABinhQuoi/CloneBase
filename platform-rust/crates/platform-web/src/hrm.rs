@@ -974,20 +974,6 @@ impl HrmService {
         }
     }
 
-    async fn assert_may_change_login_email(&self, actor: Option<i64>, uid: i64) -> R<()> {
-        const IS_ADMIN: &str = "SELECT 1 AS x FROM user_roles ur JOIN roles r ON r.id = ur.role_id LEFT JOIN role_permissions rp ON rp.role_id = r.id \
-                                WHERE ur.user_id = ? AND (r.code = 'admin' OR rp.perm_code = '*') LIMIT 1";
-        if actor == Some(uid) || self.row(IS_ADMIN, &[json!(uid)]).await?.is_none() {
-            return Ok(());
-        }
-        if let Some(a) = actor {
-            if self.row(IS_ADMIN, &[json!(a)]).await?.is_some() {
-                return Ok(());
-            }
-        }
-        Err(forbidden("Chỉ quản trị hệ thống được đổi email của tài khoản quản trị"))
-    }
-
     // — ghi thay đổi hồ sơ (HR sửa, duyệt đề xuất, nhập Excel)
     async fn apply_profile(&self, actor: Option<i64>, uid: i64, body: &Value, reveal: bool, check_required: bool) -> R<Applied> {
         let keys: Vec<&str> = FIELDS.iter().map(|x| x.key).filter(|k| body.get(*k).is_some()).collect();
@@ -1017,11 +1003,6 @@ impl HrmService {
         }
         let before = self.profile_row(uid).await?;
         let ubefore = self.user_row(uid).await?.unwrap_or(json!({}));
-        // Đổi email tài khoản quản trị rồi "quên mật khẩu" là chiếm được tài khoản ⇒ chỉ chính chủ hoặc
-        // quản trị hệ thống được đổi, kể cả người làm nhân sự.
-        if udata.iter().any(|(k, v)| *k == "email" && !same(v, &ubefore["email"])) {
-            self.assert_may_change_login_email(actor, uid).await?;
-        }
         let changed: Vec<&(&'static str, Value)> = data.iter().filter(|(k, v)| !same(v, &before[*k])).collect();
         let uchanged: Vec<&(&'static str, Value)> = udata.iter().filter(|(k, v)| !same(v, &ubefore[*k])).collect();
         let mut dup = Map::new();
