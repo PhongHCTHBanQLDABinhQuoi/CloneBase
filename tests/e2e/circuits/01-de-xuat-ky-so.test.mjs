@@ -80,12 +80,12 @@ test('MẠCH 1 — Đề xuất + khóa tệp + trình ký điện tử', async 
   });
 
   await t.test('CSDL: trạng thái cuối đúng', () => {
-    const req = E.dbGet('SELECT status FROM requests WHERE id = ?', reqId);
-    assert.ok(req && /approv|done|complete|closed/i.test(req.status), `requests.status = ${req && req.status}`);
+    const req = E.dbGet('SELECT status FROM req_requests WHERE id = ?', reqId);
+    assert.ok(req && /approv|done|complete|closed/i.test(req.status), `req_requests.status = ${req && req.status}`);
     const es = E.dbGet('SELECT status FROM esign_docs WHERE id = ?', esignId);
     assert.ok(es && /complet|signed|done/i.test(es.status), `esign_docs.status = ${es && es.status}`);
-    const signer = E.dbGet('SELECT signed_at FROM esign_signers WHERE doc_id = ? AND user_id = ?', esignId, E.uid('gd.mau'));
-    assert.ok(signer && signer.signed_at, 'esign_signers.signed_at của người ký phải có giá trị');
+    const signer = E.dbGet('SELECT status, acted_at FROM esign_signers WHERE doc_id = ? AND user_id = ?', esignId, E.uid('gd.mau'));
+    assert.ok(signer && signer.status === 'signed' && signer.acted_at, `esign_signers của người ký phải status=signed + acted_at (nhận: ${JSON.stringify(signer)})`);
   });
 
   await t.test('NGHỊCH (sai vai — ký): người KHÔNG phải người ký thì không ký được', async () => {

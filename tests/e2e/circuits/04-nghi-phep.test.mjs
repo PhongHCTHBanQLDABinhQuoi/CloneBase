@@ -54,7 +54,7 @@ test('MẠCH 4 — Nghỉ phép', async (t) => {
 
   await t.test('NGHỊCH (sai vai): người ngoài không duyệt được đơn của người khác', async () => {
     const req = E.must(await applicant.post('/timeoff/requests', {
-      type_id: pn.id, reason: 'Nghi phep (don de thu sai vai).', from_date: E.dWork(10), to_date: E.dWork(10),
+      type_id: pn.id, reason: 'Nghi phep (don de thu sai vai).', from_date: E.dWork(20), to_date: E.dWork(20),
       unit: 'day', from_part: 'full', to_part: 'full',
     }), 'nộp đơn để thử sai vai');
     const r = await outsider.post(`/timeoff/requests/${req.id}/approve`, { note: 'Duyet ho (sai vai).' });
@@ -65,7 +65,7 @@ test('MẠCH 4 — Nghỉ phép', async (t) => {
 
   await t.test('NGHỊCH (sai vai — tự duyệt): người nộp không tự duyệt đơn của mình', async () => {
     const req = E.must(await applicant.post('/timeoff/requests', {
-      type_id: pn.id, reason: 'Nghi phep (don de thu tu duyet).', from_date: E.dWork(11), to_date: E.dWork(11),
+      type_id: pn.id, reason: 'Nghi phep (don de thu tu duyet).', from_date: E.dWork(29), to_date: E.dWork(29),
       unit: 'day', from_part: 'full', to_part: 'full',
     }), 'nộp đơn để thử tự duyệt');
     const r = await applicant.post(`/timeoff/requests/${req.id}/approve`, { note: 'Tu duyet (sai vai).' });
@@ -75,7 +75,7 @@ test('MẠCH 4 — Nghỉ phép', async (t) => {
 
   await t.test('NGHỊCH (sai thứ tự): duyệt đơn đã bị TỪ CHỐI thì bị chặn', async () => {
     const req = E.must(await applicant.post('/timeoff/requests', {
-      type_id: pn.id, reason: 'Nghi phep (don de thu da tu choi).', from_date: E.dWork(12), to_date: E.dWork(12),
+      type_id: pn.id, reason: 'Nghi phep (don de thu da tu choi).', from_date: E.dWork(38), to_date: E.dWork(38),
       unit: 'day', from_part: 'full', to_part: 'full',
     }), 'nộp đơn để thử duyệt-sau-từ-chối');
     // người duyệt hợp lệ từ chối trước

@@ -40,7 +40,7 @@ test('MẠCH 6 — Cuộc họp', async (t) => {
 
     // kết luận có người thực hiện ⇒ SINH VIỆC
     const concl = E.must(await secretary.post(`/meetings/${meetingId}/conclusions`, {
-      content: 'Giao Phong HCTH hoan thien ho so truoc han (ket luan mau).', assignee_id: E.uid('tp.hcth'), due_date: E.d(10),
+      content: 'Giao Phong HCTH hoan thien ho so truoc han (ket luan mau).', assignee_id: E.uid('tp.hcth'), due_date: E.d(10), assign: true,
     }), 'ghi kết luận');
     conclId = concl.id; taskId = concl.task_id;
     assert.ok(taskId, `kết luận có người thực hiện phải SINH VIỆC (task_id), nhận: ${JSON.stringify(concl).slice(0, 160)}`);
