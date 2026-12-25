@@ -64,6 +64,24 @@ export function useAction() {
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export { esc };
 
+/**
+ * Nguồn ảnh an toàn cho tem QR khi in: chỉ chấp nhận ảnh CÙNG NGUỒN hoặc `data:image/`.
+ * Địa chỉ ngoài bị loại để mỗi lần in không gọi ra ngoài kèm dấu vết. Giá trị khác → rỗng (bỏ ảnh).
+ */
+function safeImgSrc(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const s = raw.trim();
+  if (/^data:image\//i.test(s)) return s;
+  try {
+    const u = new URL(s, window.location.href);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    return u.origin === window.location.origin ? s : '';
+  } catch (_) {
+    return '';
+  }
+}
+export { safeImgSrc };
+
 /** Mở cửa sổ in (gọi trước await để không bị chặn popup). */
 export function openPrint() {
   const w = window.open('', '_blank');
@@ -92,9 +110,13 @@ export async function printLabels(fetcher, toast) {
   if (!out) return toast.push('Trình duyệt đã chặn cửa sổ in.', 'warn');
   try {
     const list = await fetcher();
-    out('Tem tài sản', `<div class="labels">${list.map((a) => `<div class="label"><img src="${esc(a.qr)}" alt="QR"><div>
+    out('Tem tài sản', `<div class="labels">${list.map((a) => {
+      const src = safeImgSrc(a.qr);
+      const img = src ? `<img src="${esc(src)}" alt="QR">` : '';
+      return `<div class="label">${img}<div>
       <b>${esc(a.code)}</b><br>${esc(a.name)}<br>${esc(a.department_name || a.location_name || '')}
-      ${a.holder_name ? `<br>${esc(a.holder_name)}` : ''}${a.in_use_year ? `<br>Năm SD: ${esc(a.in_use_year)}` : ''}</div></div>`).join('')}</div>`);
+      ${a.holder_name ? `<br>${esc(a.holder_name)}` : ''}${a.in_use_year ? `<br>Năm SD: ${esc(a.in_use_year)}` : ''}</div></div>`;
+    }).join('')}</div>`);
   } catch (e) {
     out('Lỗi', `<p>${esc(e?.message || 'Không tạo được tem')}</p>`);
   }

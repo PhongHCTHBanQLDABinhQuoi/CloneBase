@@ -6,6 +6,27 @@
 |---|---|---|---|---|
 | hrm | GET /api/hrm/meta (chưa có) | — | Không có tuyến trả cờ quyền cấp phân hệ; FE đang mượn `can_manage` của GET /decisions và `can_review` của GET /changes | Hiện/ẩn thẻ Danh mục, Giấy tờ, nút quản lý vị trí |
 
+## Tệp đính kèm & bình luận dùng chung (`GET /api/files`, `GET /api/comments`)
+
+Hai tuyến chung này do **Node phục vụ** (`server/core/routes.js` → `files.listFor`, `comments.list`);
+bản Rust chưa port, đi qua proxy. Danh sách trả về **KHÔNG có cờ `can_delete`** cho từng tệp / bình luận:
+
+| METHOD đường dẫn | Trả gì (tóm tắt) | Thiếu | Cần cho chức năng nào |
+|---|---|---|---|
+| `GET /api/files?entity=&entity_id=` | `id, original_name, mime, size, created_at, uploaded_by, uploaded_by_name` | **`can_delete`** (và cờ khóa trình ký) theo từng tệp | `AttachmentsPanel.vue` hiện/ẩn nút xóa đúng người |
+| `GET /api/comments?entity=&entity_id=` | `c.* , user_name, avatar_color, files[]` | **`can_delete`** theo từng bình luận | `CommentsPanel.vue` hiện/ẩn nút xóa đúng người |
+
+Luật xóa THẬT nằm ở máy chủ (`server/core/files.js` `softDelete`, `server/core/services.js` `comments.remove`) và
+phụ thuộc per-object: thực thể khai `canDeleteFile` thì **chính nó** quyết (quản trị `*` không vượt — vd `citizen`/`chat`
+khai `() => false`), tệp đang trình ký bị `isFileLocked` khóa **kể cả admin**; bình luận chỉ người viết hoặc `*`
+(mà còn phải xem được thực thể) mới xóa. Giao diện **không thể** suy đúng luật này ở trình duyệt.
+
+Hệ quả hiện tại: `AttachmentsPanel.vue`/`CommentsPanel.vue` tự so người đăng với người đăng nhập → nút xóa
+**hiện cho người không đủ quyền** (bấm vào 403, trông như hỏng) và **bị giấu với người có quyền** (vd tổ trưởng
+duyệt, người quản lý tài sản). Đã sửa giao diện để **ưu tiên cờ `can_delete` nếu máy chủ trả về** (boolean), chỉ
+suy ở client khi chưa có cờ (giữ nguyên, KHÔNG nới rộng). Cần máy chủ bổ sung `can_delete` (và nên có cờ khóa
+trình ký) cho hai tuyến trên để giao diện dựng nút đúng quyền thật.
+
 ## delegation (Ủy quyền)
 
 | METHOD đường dẫn | Hiện trạng | Cần cho chức năng nào |

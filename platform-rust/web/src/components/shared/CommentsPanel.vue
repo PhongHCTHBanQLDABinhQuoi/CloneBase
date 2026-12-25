@@ -27,7 +27,7 @@
               <b>{{ c.user_name || 'Người dùng' }}</b>
               <span class="cp-time">· {{ relTime(c.created_at) }}<template v-if="c.updated_at"> (đã sửa)</template></span>
               <button
-                v-if="Number(c.user_id) === Number(auth.user?.id) || auth.user?.is_admin"
+                v-if="canDeleteComment(c)"
                 type="button"
                 class="cp-del"
                 aria-label="Xóa trao đổi"
@@ -137,6 +137,14 @@ const deleting = ref(false);
 const confirmDel = ref(null);
 
 const canSend = computed(() => draft.value.trim().length > 0 || pendingFiles.value.length > 0);
+
+function canDeleteComment(c) {
+  // Ưu tiên cờ quyền do MÁY CHỦ quyết (per-object). Máy chủ là nơi kiểm quyền thật.
+  if (typeof c.can_delete === 'boolean') return c.can_delete;
+  // Máy chủ CHƯA trả cờ `can_delete` cho GET /api/comments (xem docs/giao-dien/THIEU-API.md):
+  // tạm suy ở client, KHÔNG nới rộng. Máy chủ vẫn kiểm lại khi xóa (403 nếu không đủ quyền).
+  return Number(c.user_id) === Number(auth.user?.id) || auth.user?.is_admin;
+}
 
 async function load() {
   if (props.disabledMessage || !props.entity || !props.entityId) return;
