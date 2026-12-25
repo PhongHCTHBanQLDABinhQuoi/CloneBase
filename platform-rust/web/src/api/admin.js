@@ -41,6 +41,8 @@ export const adminApi = {
 
   settings: () => api.get(`${A}/settings`),
   saveSettings: (b) => api.put(`${A}/settings`, b),
+  passwordPolicy: () => api.get('/api/auth/password-policy'),
+  savePasswordPolicy: (b) => api.put(`${A}/security-policy`, b),
   uploadLogo: (file) => {
     const form = new FormData();
     form.append('file', file);

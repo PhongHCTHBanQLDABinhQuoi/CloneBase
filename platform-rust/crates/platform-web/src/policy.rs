@@ -1,10 +1,17 @@
 //! policy — chính sách mật khẩu cấu hình được (độ dài, ký tự, cấm dùng lại, hạn đổi định kỳ).
 //! Mức sàn "8 ký tự, có chữ và số" luôn áp dụng: cấu hình chỉ làm CHẶT thêm, không nới được.
 
+use axum::extract::State;
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, put};
+use axum::{Json, Router};
 use platform_core::{auth, PgPool};
 use serde_json::{json, Value};
 
-use crate::account::setting;
+use crate::account::{audit, run, setting};
+use crate::auth::{csrf_ok, err, AuthUser};
+use crate::AppState;
 use crate::tables_svc::{count, now_ts, P};
 
 pub const KEY_MIN: &str = "security.password_min_length";
@@ -35,6 +42,21 @@ impl Policy {
             history: int("history").clamp(0, 12),
             max_age_days: int("max_age_days").clamp(0, 730),
         }
+    }
+    /// Câu mô tả cho các ô đặt mật khẩu.
+    pub fn hint(&self) -> String {
+        let mut s = format!("Tối thiểu {} ký tự, có cả chữ và số", self.min_length);
+        if self.require_upper {
+            s.push_str(", có chữ hoa");
+        }
+        if self.require_symbol {
+            s.push_str(", có ký tự đặc biệt");
+        }
+        if self.history > 0 {
+            s.push_str(&format!(", không trùng {} mật khẩu gần nhất", self.history));
+        }
+        s.push('.');
+        s
     }
     pub fn to_json(self) -> Value {
         json!({ "min_length": self.min_length, "require_upper": self.require_upper, "require_symbol": self.require_symbol, "history": self.history, "max_age_days": self.max_age_days })
@@ -116,6 +138,43 @@ pub async fn expired(db: &PgPool, uid: i64) -> bool {
             > 0
 }
 
+// ── Tuyến ──────────────────────────────────────────────────────────────────────────────────
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        // Công khai: màn đăng nhập / đặt lại mật khẩu cần biết yêu cầu để hiện gợi ý.
+        .route("/api/auth/password-policy", get(show))
+        .route("/api/admin/security-policy", put(save))
+}
+
+async fn show(State(st): State<AppState>) -> Response {
+    let p = load(&st.pg).await;
+    let mut v = p.to_json();
+    v["hint"] = json!(p.hint());
+    Json(v).into_response()
+}
+
+async fn save(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Result<Response, Response> {
+    if !csrf_ok(&h) {
+        return Err(err(StatusCode::FORBIDDEN, "Yêu cầu không hợp lệ (CSRF)"));
+    }
+    if !u.can("admin.settings.manage") {
+        return Err(err(StatusCode::FORBIDDEN, "Bạn không có quyền sửa cấu hình"));
+    }
+    let p = Policy::normalize(&b);
+    for (key, value) in [
+        (KEY_MIN, json!(p.min_length)),
+        (KEY_UPPER, json!(p.require_upper)),
+        (KEY_SYMBOL, json!(p.require_symbol)),
+        (KEY_HISTORY, json!(p.history)),
+        (KEY_MAX_AGE, json!(p.max_age_days)),
+    ] {
+        run(&st.pg, "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", &[P::S(key.into()), P::S(value.to_string())]).await?;
+    }
+    let ip = h.get("x-forwarded-for").and_then(|v| v.to_str().ok()).unwrap_or("");
+    audit(&st.pg, Some(u.id), "settings.password_policy", "settings", None, &format!("Đổi chính sách mật khẩu: {} Đổi định kỳ: {} ngày.", p.hint(), p.max_age_days), ip).await;
+    Ok(Json(json!({ "ok": true, "policy": p.to_json() })).into_response())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,6 +186,25 @@ mod tests {
         assert!(p.text_error("abc12").is_some());
         assert!(p.text_error("abcdefgh").is_some());
         assert!(p.text_error("abcdefg1").is_none());
+    }
+
+    #[tokio::test]
+    async fn cam_dung_lai_va_het_han_theo_cau_hinh() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        let old = auth::hash_password("Matkhau-cu-1").unwrap();
+        sqlx::query("INSERT INTO users (id, username, full_name, status, password_hash, password_changed_at) VALUES (1,'a','A','active', ?, '2000-01-01 00:00:00')").bind(old).execute(&db).await.unwrap();
+        // Chưa cấu hình: không cấm dùng lại, không hết hạn.
+        assert!(check(&db, Some(1), "Matkhau-cu-1").await.is_ok() && !expired(&db, 1).await);
+        for (k, v) in [(KEY_HISTORY, "3"), (KEY_MAX_AGE, "90")] {
+            sqlx::query("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)").bind(k).bind(v).execute(&db).await.unwrap();
+        }
+        assert!(expired(&db, 1).await);
+        assert!(check(&db, Some(1), "Matkhau-cu-1").await.is_err());
+        remember(&db, 1).await;
+        sqlx::query("UPDATE users SET password_hash = ? WHERE id = 1").bind(auth::hash_password("Matkhau-moi-2").unwrap()).execute(&db).await.unwrap();
+        assert!(check(&db, Some(1), "Matkhau-cu-1").await.is_err(), "vẫn nằm trong lịch sử");
+        assert!(check(&db, Some(1), "Matkhau-khac-3").await.is_ok());
     }
 
     #[test]

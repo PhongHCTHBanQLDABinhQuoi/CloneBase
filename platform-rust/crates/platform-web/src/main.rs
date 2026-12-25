@@ -389,7 +389,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/app-demo", get(demo_page));
 
     // A4: mount route Rust cho phân hệ ĐÃ bật trong PORTED_MODULES; còn lại rơi fallback → proxy Node.
-    let mut app = app.merge(account::routes()).merge(groups::routes());
+    let mut app = app.merge(account::routes()).merge(groups::routes()).merge(policy::routes());
     if cfg.is_ported("news") {
         app = app.merge(news::routes());
         tracing::info!("phân hệ 'news' BẬT — mount route Rust /api/news/*");

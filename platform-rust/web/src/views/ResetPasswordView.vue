@@ -1,5 +1,5 @@
 <template>
-  <AuthLayout title="Đặt lại mật khẩu" hint="Tối thiểu 8 ký tự, có cả chữ và số. Sau khi đặt, mọi thiết bị đang đăng nhập bị đăng xuất.">
+  <AuthLayout title="Đặt lại mật khẩu" :hint="`${passwordHint} Sau khi đặt, mọi thiết bị đang đăng nhập bị đăng xuất.`">
     <form @submit.prevent="submit" novalidate>
       <div v-if="!fromLink" class="field-group">
         <label for="rs-token">Mã đặt lại (trong email)</label>
@@ -27,6 +27,7 @@
 </template>
 
 <script setup>
+import { usePasswordHint } from '@/composables/usePasswordHint';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NInput } from 'naive-ui';
@@ -75,4 +76,5 @@ async function submit() {
     submitting.value = false;
   }
 }
+const passwordHint = usePasswordHint();
 </script>
