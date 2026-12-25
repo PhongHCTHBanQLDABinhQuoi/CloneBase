@@ -44,7 +44,7 @@
       <FilterBar v-model="q" placeholder="Tìm tên, lý do, địa điểm..." @update:model-value="debouncedLoad">
         <NSelect v-model:value="filters.status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 145px" @update:value="apply" />
         <NSelect v-model:value="filters.type_id" :options="types.map((t) => ({ value: t.id, label: t.name }))" clearable placeholder="Loại nghỉ" style="width: 170px" @update:value="apply" />
-        <DeptSelect v-if="scope === 'dept' || scope === 'all'" v-model="filters.department_id" placeholder="Phòng" style="width: 180px" @update:value="apply" />
+        <DeptSelect v-if="scope === 'dept' || scope === 'all'" v-model="filters.department_id" placeholder="Phòng" style="width: 180px" @update:model-value="apply" />
         <NDatePicker v-model:formatted-value="filters.from" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Từ ngày" style="width: 135px" @update:formatted-value="apply" />
         <NDatePicker v-model:formatted-value="filters.to" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Đến ngày" style="width: 135px" @update:formatted-value="apply" />
         <BaseButton variant="ghost" size="sm" @click="exportExcel"><AppIcon name="fileSpreadsheet" :size="14" /><span>Excel</span></BaseButton>

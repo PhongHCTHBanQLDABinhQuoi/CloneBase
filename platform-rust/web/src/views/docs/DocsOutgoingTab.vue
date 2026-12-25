@@ -4,7 +4,7 @@
       <button v-for="s in scopes" :key="s.key" type="button" :class="['dt-chip', { active: scope === s.key }]" @click="scope = s.key; load()">
         {{ s.label }} <span v-if="counts[s.key]" class="tabular">({{ counts[s.key] }})</span>
       </button>
-      <BaseButton variant="primary" size="sm" style="margin-left: auto" @click="createOpen = true">
+      <BaseButton variant="primary" size="sm" style="margin-left: auto" @click="openCreate()">
         <AppIcon name="plus" :size="14" /><span>Soạn văn bản đi</span>
       </BaseButton>
     </div>
@@ -51,6 +51,7 @@ import { useRouter } from 'vue-router';
 import { NInput, NSelect } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 import { fmtDate } from '@/utils/format';
 import { DOC_OUT_STATUS, statusMeta } from '@/utils/status';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -65,6 +66,7 @@ import DeptSelect from '@/components/shared/DeptSelect.vue';
 
 const props = defineProps({ meta: { type: Object, default: null } });
 const router = useRouter();
+const { getParam, setQuery } = useUrlQuery();
 const toast = useToastStore();
 
 const counts = ref({});
@@ -77,7 +79,7 @@ const status = ref(null);
 const createOpen = ref(false);
 let timer = null;
 
-const form = reactive({ type_code: 'CV', dept_id: null, summary: '', sign_mode: 'gd', signer_id: null, reviewer_id: null, recipients: '', urgency: 'normal', secrecy: 'normal' });
+const form = reactive({ type_code: 'CV', dept_id: null, summary: '', sign_mode: 'gd', signer_id: null, reviewer_id: null, recipients: '', urgency: 'normal', secrecy: 'normal', reply_to_incoming_id: null });
 const scopes = computed(() => {
   const s = [
     { key: 'todo', label: 'Chờ tôi xử lý' },
@@ -122,7 +124,24 @@ async function save(submitNow) {
   } catch (e) { toast.push(e.message, 'error'); }
 }
 async function exportCsv() { try { await docsApi.outExport(queryObj()); } catch (e) { toast.push(e.message, 'error'); } }
-onMounted(load);
+
+/** Mở hộp soạn thảo; `replyTo` = id văn bản đến được trả lời (máy chủ nhận ở khóa `reply_to_incoming_id`). */
+function openCreate(replyTo = null) {
+  form.reply_to_incoming_id = replyTo;
+  createOpen.value = true;
+}
+
+// Liên kết sâu ?new=1[&reply=<id văn bản đến>] (nút "Soạn văn bản đi trả lời" ở chi tiết văn bản đến).
+function openFromQuery() {
+  if (getParam('new') !== '1') return;
+  openCreate(Number(getParam('reply')) || null);
+  setQuery({ new: '', reply: '' });
+}
+
+onMounted(() => {
+  load();
+  openFromQuery();
+});
 </script>
 
 <style scoped>

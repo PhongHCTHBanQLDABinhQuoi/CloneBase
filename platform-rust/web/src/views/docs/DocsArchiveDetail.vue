@@ -140,7 +140,7 @@ async function delItem(iid) { try { await docsApi.arcDeleteItem(arc.value.id, ii
 async function doClose() { try { await docsApi.arcClose(arc.value.id); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doSubmit() { try { await docsApi.arcSubmit(arc.value.id, { ...subForm }); submitModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doLend() { try { await docsApi.arcLend(arc.value.id, { ...lendForm }); lendModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
-async function returnLoan(lid) { try { await docsApi.arcReturnLoan(arc.value.id, lid, { return_date: todayIso() }); load(); } catch (e) { toast.push(e.message, 'error'); } }
+async function returnLoan(lid) { try { await docsApi.arcReturnLoan(arc.value.id, lid, { returned_at: todayIso() }); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doReopen(n) { try { await docsApi.arcReopen(arc.value.id, n); reopenModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doDelete() { try { await docsApi.arcDelete(arc.value.id); router.replace('/docs?tab=archive'); } catch (e) { toast.push(e.message, 'error'); } }
 watch(() => route.params.id, load, { immediate: true });

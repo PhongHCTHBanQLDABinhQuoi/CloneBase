@@ -57,7 +57,7 @@
           <AppIcon :name="locked ? 'unlock' : 'lock'" :size="13" />
         </button>
         <button
-          v-if="req.perm?.esign && !locked && isPdf(file)"
+          v-if="req.perm?.esign && locked && isPdf(file)"
           type="button"
           class="rds-act-btn"
           title="Trình ký điện tử"
@@ -230,7 +230,8 @@ const emit = defineEmits(['reload', 'edit-followers', 'sign-approve']);
 const dir = useDirectoryStore();
 const toast = useToastStore();
 
-const lockedFileIds = computed(() => props.req?.locked_files || []);
+// Máy chủ trả mảng bản ghi { file_id, locked_by, locked_at } (http_req.rs:297), không phải mảng id.
+const lockedFileIds = computed(() => (props.req?.locked_files || []).map((x) => (x && typeof x === 'object' ? x.file_id : x)));
 const isPdf = (f) => /pdf$/i.test(f?.original_name || '') || f?.mime === 'application/pdf';
 
 const linkModal = ref(false);
@@ -319,10 +320,11 @@ function openEsign(file) {
 
 async function submitEsign() {
   try {
+    // Máy chủ đọc danh sách người ký ở khóa `signers` (crates/platform-web/src/esign.rs), không phải `signer_ids`.
     await requestsApi.createEsign(props.req.id, {
       file_id: esignFile.value.id,
       title: esignForm.title,
-      signer_ids: esignForm.signer_ids
+      signers: esignForm.signer_ids
     });
     esignFile.value = null;
     toast.push('Đã tạo hồ sơ trình ký điện tử.', 'success');

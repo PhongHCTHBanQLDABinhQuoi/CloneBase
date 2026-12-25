@@ -80,10 +80,10 @@ const quads = [
 const kpiCols = [
   { key: 'full_name', label: 'Nhân sự', minWidth: 180 },
   { key: 'total', label: 'Tổng', align: 'right', width: 75 },
-  { key: 'done', label: 'Hoàn thành', align: 'right', width: 100 },
-  { key: 'on_time', label: 'Đúng hạn', align: 'right', width: 95 },
-  { key: 'overdue', label: 'Quá hạn', align: 'right', width: 85 },
-  { key: 'pass', label: 'Chất lượng đạt', align: 'right', width: 120 }
+  { key: 'completed', label: 'Hoàn thành', align: 'right', width: 100 },
+  { key: 'onTime', label: 'Đúng hạn', align: 'right', width: 95 },
+  { key: 'overdueOpen', label: 'Quá hạn', align: 'right', width: 85 },
+  { key: 'qualityOk', label: 'Chất lượng đạt', align: 'right', width: 120 }
 ];
 const hourCols = [
   { key: 'full_name', label: 'Nhân sự', minWidth: 180 },

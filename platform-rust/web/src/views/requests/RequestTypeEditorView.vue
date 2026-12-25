@@ -35,7 +35,7 @@
           </div>
           <div v-if="form.counter_enabled" class="field-row" style="margin-top: 10px">
             <div class="field-group"><label>Mẫu số ({counter}, {day}, {month}, {year})</label><NInput v-model:value="form.counter_pattern" placeholder="DX-{year}-{counter}" /></div>
-            <div class="field-group"><label>Giá trị bắt đầu</label><NInputNumber v-model:value="form.counter_value" :min="0" style="width: 100%" /></div>
+            <div class="field-group"><label>Số bắt đầu</label><NInputNumber v-model:value="form.counter_start" :min="1" :max="999999999" style="width: 100%" /></div>
           </div>
           <div class="field-row" style="margin-top: 10px">
             <div class="field-group"><label>Giới hạn phòng sử dụng (trống = tất cả)</label><DeptSelect v-model="form.allow_depts" multiple /></div>
@@ -179,7 +179,7 @@ const form = reactive({
   print_approved_only: false,
   counter_enabled: false,
   counter_pattern: 'DX-{year}-{counter}',
-  counter_value: 0,
+  counter_start: 1,
   default_followers: [],
   allow_depts: [],
   allow_users: [],
@@ -230,7 +230,7 @@ async function load() {
       print_approved_only: Boolean(t.print_approved_only),
       counter_enabled: Boolean(t.counter_enabled),
       counter_pattern: t.counter_pattern || 'DX-{year}-{counter}',
-      counter_value: Number(t.counter_value) || 0,
+      counter_start: Number(t.counter_start) || 1,
       default_followers: Array.isArray(t.default_followers) ? t.default_followers : [],
       allow_depts: Array.isArray(t.allow_depts) ? t.allow_depts : [],
       allow_users: Array.isArray(t.allow_users) ? t.allow_users : [],

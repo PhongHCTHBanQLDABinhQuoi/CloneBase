@@ -102,7 +102,7 @@
     </BaseModal>
     <BaseModal :open="msModal" title="Thêm mốc dự án" width="420px" @close="msModal = false">
       <div class="field-group"><label>Tên mốc *</label><NInput v-model:value="msForm.name" /></div>
-      <div class="field-group" style="margin-bottom: 0"><label>Ngày mốc *</label><NDatePicker v-model:formatted-value="msForm.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
+      <div class="field-group" style="margin-bottom: 0"><label>Ngày mốc *</label><NDatePicker v-model:formatted-value="msForm.date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
       <template #footer><BaseButton variant="ghost" @click="msModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="addMilestone">Thêm</BaseButton></template>
     </BaseModal>
     <ConfirmModal :open="delOpen" title="Xóa dự án" message="Bạn có chắc muốn xóa dự án này?" ok-text="Xóa" danger @close="delOpen = false" @confirm="deleteProject" />
@@ -153,7 +153,8 @@ const taskFormOpen = ref(false);
 const secModal = ref(false);
 const newSecName = ref('');
 const msModal = ref(false);
-const msForm = reactive({ name: '', due_date: null });
+// Mốc dự án dùng cột `date` bên máy chủ (crates/platform-web/src/tasks/project.rs).
+const msForm = reactive({ name: '', date: null });
 const delOpen = ref(false);
 const settingsForm = reactive({ lock_result: false, require_due: false, require_description: false, dep_auto_shift: false });
 
@@ -234,7 +235,7 @@ async function addSection() {
   try { await tasksApi.addSection(project.value.id, { name: newSecName.value.trim() }); secModal.value = false; newSecName.value = ''; load(); } catch (e) { toast.push(e.message, 'error'); }
 }
 async function addMilestone() {
-  try { await tasksApi.addMilestone(project.value.id, { ...msForm }); msModal.value = false; msForm.name = ''; msForm.due_date = null; load(); } catch (e) { toast.push(e.message, 'error'); }
+  try { await tasksApi.addMilestone(project.value.id, { ...msForm }); msModal.value = false; msForm.name = ''; msForm.date = null; load(); } catch (e) { toast.push(e.message, 'error'); }
 }
 async function saveSettings() {
   try { await tasksApi.setProjectSettings(project.value.id, { ...settingsForm }); toast.push('Đã lưu cấu hình dự án.', 'success'); } catch (e) { toast.push(e.message, 'error'); }

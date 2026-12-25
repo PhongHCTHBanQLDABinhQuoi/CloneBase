@@ -23,8 +23,8 @@
               <StatusChip v-if="task.is_urgent" tone="danger">Khẩn cấp</StatusChip>
               <StatusChip v-if="task.is_important" tone="review">Quan trọng</StatusChip>
               <StatusChip v-if="task.overdue" tone="danger">Quá hạn</StatusChip>
-              <StatusChip v-if="task.quality" :tone="task.quality === 'pass' ? 'done' : 'danger'">
-                {{ task.quality === 'pass' ? 'Đạt' : 'Không đạt' }}
+              <StatusChip v-if="task.quality" :tone="task.quality === 'dat' ? 'done' : 'danger'">
+                {{ task.quality === 'dat' ? 'Đạt' : 'Không đạt' }}
               </StatusChip>
             </div>
             <h1>{{ task.title }}</h1>
@@ -190,7 +190,7 @@
     </BaseModal>
 
     <BaseModal :open="approveModal" title="Duyệt hoàn thành" width="440px" @close="approveModal = false">
-      <div class="field-group"><label>Đánh giá chất lượng</label><NSelect v-model:value="appForm.quality" :options="[{ value: 'pass', label: 'Đạt' }, { value: 'fail', label: 'Không đạt' }]" /></div>
+      <div class="field-group"><label>Đánh giá chất lượng</label><NSelect v-model:value="appForm.quality" :options="[{ value: 'dat', label: 'Đạt' }, { value: 'khong_dat', label: 'Không đạt' }]" /></div>
       <div class="field-group" style="margin-bottom: 0"><label>Nhận xét</label><NInput v-model:value="appForm.note" type="textarea" :rows="3" /></div>
       <template #footer><BaseButton variant="ghost" @click="approveModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="doApprove">Xác nhận duyệt</BaseButton></template>
     </BaseModal>
@@ -259,7 +259,7 @@ const progForm = reactive({ progress: 0, note: '' });
 const submitModal = ref(false);
 const subForm = reactive({ result: '', files: [] });
 const approveModal = ref(false);
-const appForm = reactive({ quality: 'pass', note: '' });
+const appForm = reactive({ quality: 'dat', note: '' });
 const returnModal = ref(false);
 const cancelModal = ref(false);
 const delModal = ref(false);

@@ -162,6 +162,8 @@ const route = useRoute();
 const activeTab = ref('campaigns');
 // Liên kết sâu ?tab=… (vd thông báo trả lại phiếu chấm → /recruit/scoring → ?tab=scoring): áp khi tab đã có trên thanh.
 let wantedTab = typeof route.query.tab === 'string' ? route.query.tab : '';
+// Chuyển hướng /recruit/campaigns/{id} → ?tab=campaigns&id={id}: mở đúng đợt chứ không chỉ đúng tab.
+let wantedId = Number(route.query.id) || 0;
 const search = ref('');
 const statusFilter = ref('all');
 const yearFilter = ref(0);
@@ -256,6 +258,13 @@ function openCreate() {
 async function reload() {
   await rc.reloadAll();
 }
+/** Mở hộp chi tiết đợt theo ?id= (chỉ ở tab Đợt tuyển dụng; các tab khác không nhận id đợt). */
+function openWantedCampaign() {
+  if (!wantedId || activeTab.value !== 'campaigns') return;
+  const id = wantedId;
+  wantedId = 0;
+  rc.openCampaign(id);
+}
 
 watch([statusFilter, yearFilter], loadRows);
 watch(search, () => {
@@ -270,9 +279,11 @@ watch(navTabs, (tabs) => {
   if (wantedTab && tabs.some((t) => t.key === wantedTab)) {
     activeTab.value = wantedTab;
     wantedTab = '';
+    openWantedCampaign();
     return;
   }
   if (!tabs.some((t) => t.key === activeTab.value)) activeTab.value = 'campaigns';
+  openWantedCampaign();
 }, { immediate: true });
 
 onMounted(() => rc.loadBase());
