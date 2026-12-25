@@ -38,7 +38,9 @@
       <NSelect v-model:value="filters.priority" :options="prioOpts" clearable placeholder="Ưu tiên" style="width: 130px" @update:value="apply" />
       <NSelect v-model:value="filters.flag" :options="TASK_FLAG_OPTIONS" clearable placeholder="Cờ" style="width: 150px" @update:value="apply" />
       <NSelect v-if="labels.length" v-model:value="filters.label_id" :options="labels.map((l) => ({ value: l.id, label: l.name }))" clearable placeholder="Nhãn" style="width: 135px" @update:value="apply" />
+      <DeptSelect v-if="scope === 'dept' || scope === 'all'" v-model="filters.department_id" placeholder="Phòng" style="width: 180px" @update:model-value="apply" />
       <NCheckbox v-model:checked="filters.overdue" @update:checked="apply">Quá hạn</NCheckbox>
+      <TaskViewsMenu :active-id="vid" :snapshot="viewConfig" @apply="applyView" @select="selectView" @reset="resetView" />
       <div class="tk-mode-switch">
         <BaseButton v-for="m in modes" :key="m.key" :variant="viewMode === m.key ? 'primary' : 'ghost'" size="sm" @click="setViewMode(m.key)">
           <AppIcon :name="m.icon" :size="14" />
@@ -47,13 +49,25 @@
       <BaseButton variant="ghost" size="sm" @click="doExport('xlsx')"><AppIcon name="fileSpreadsheet" :size="14" /><span>Excel</span></BaseButton>
     </FilterBar>
 
-    <!-- Bulk toolbar -->
-    <div v-if="viewMode === 'list' && checkedIds.length > 0" class="tk-bulk-bar">
-      <span>Đã chọn <b>{{ checkedIds.length }}</b> công việc</span>
-      <BaseButton variant="secondary" size="sm" @click="bulkAction('doing')">Đang thực hiện</BaseButton>
-      <BaseButton variant="danger" size="sm" @click="bulkCancelOpen = true">Hủy việc</BaseButton>
-      <BaseButton variant="ghost" size="sm" @click="checkedIds = []">Bỏ chọn</BaseButton>
+    <div v-if="rangeNote" class="tk-note">
+      <StatusChip tone="info">Đang lọc: {{ rangeNote }}</StatusChip>
+      <BaseButton variant="ghost" size="sm" @click="clearRange">Bỏ lọc này</BaseButton>
     </div>
+
+    <div v-if="viewMode === 'list'" class="tk-listbar">
+      <span class="faint">Nhóm theo</span>
+      <NSelect :value="groupBy" :options="GROUP_OPTIONS" size="small" style="width: 170px" @update:value="setGroup" />
+      <NPopover trigger="click" placement="bottom-start">
+        <template #trigger><BaseButton variant="secondary" size="sm"><AppIcon name="columns" :size="14" /><span>Cột hiển thị</span></BaseButton></template>
+        <NCheckboxGroup :value="cols" @update:value="setCols">
+          <div class="tk-cols"><NCheckbox v-for="c in ALL_TASK_COLUMNS" :key="c.id" :value="c.id" :label="c.label" :disabled="c.id === 'title'" /></div>
+        </NCheckboxGroup>
+        <BaseButton variant="ghost" size="sm" @click="setCols(DEFAULT_VISIBLE_COLS)">Mặc định</BaseButton>
+      </NPopover>
+      <span class="faint">{{ tasks.length }} công việc</span>
+    </div>
+
+    <TaskBulkBar v-if="viewMode === 'list'" :ids="checkedIds" :projects="projects" :labels="labels" @clear="checkedIds = []" @done="onBulkDone" />
 
     <StateView :state="viewState" icon="tasks" title="Chưa có công việc nào phù hợp" :message="errorMsg" @retry="load">
       <template #action>
@@ -63,54 +77,10 @@
       <TaskKanbanBoard v-if="viewMode === 'kanban'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @moved="load" />
       <TaskGanttView v-else-if="viewMode === 'gantt'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @export="doExportGantt" />
       <TaskCalendarView v-else-if="viewMode === 'calendar'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @pick-day="filterByDay" />
-      <DataTable
-        v-else
-        :columns="columns"
-        :rows="tasks"
-        checkable
-        v-model:checked-keys="checkedIds"
-        :scroll-x="920"
-        @row-click="(t) => router.push(`/tasks/${t.id}`)"
-      >
-        <template #cell-title="{ row }">
-          <div>
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-              <StatusChip v-if="row.is_urgent" tone="danger">Khẩn</StatusChip>
-              <b>{{ row.title }}</b>
-            </div>
-            <div class="faint" style="display: flex; gap: 8px; flex-wrap: wrap">
-              <span v-if="row.code" class="mono">{{ row.code }}</span>
-              <span v-if="row.project_name">{{ row.project_name }}</span>
-              <span v-if="row.sub_count">{{ row.sub_done || 0 }}/{{ row.sub_count }} việc con</span>
-              <span v-if="row.check_count">{{ row.check_done || 0 }}/{{ row.check_count }} bước</span>
-            </div>
-          </div>
-        </template>
-        <template #cell-due_date="{ row }">
-          <span :class="{ 'tk-late': row.overdue, 'tk-soon': !row.overdue && isDueSoon(row.due_date) }">
-            {{ fmtDate(row.due_date) }}
-          </span>
-        </template>
-        <template #cell-priority="{ row }">
-          <StatusChip :tone="statusMeta(TASK_PRIORITY, row.priority).tone">{{ statusMeta(TASK_PRIORITY, row.priority).label }}</StatusChip>
-        </template>
-        <template #cell-progress="{ row }">
-          <div class="tk-prog-cell">
-            <div class="tk-prog-bar"><div class="tk-prog-fill" :style="{ width: `${Math.min(100, Number(row.progress) || 0)}%` }" /></div>
-            <span class="tabular faint">{{ row.progress || 0 }}%</span>
-          </div>
-        </template>
-        <template #cell-status="{ row }">
-          <div style="display: flex; flex-direction: column; gap: 3px; align-items: flex-start">
-            <StatusChip :tone="statusMeta(TASK_STATUS, row.status).tone">{{ statusMeta(TASK_STATUS, row.status).label }}</StatusChip>
-            <StatusChip v-if="row.overdue" tone="danger">Quá hạn</StatusChip>
-          </div>
-        </template>
-      </DataTable>
+      <TaskListTable v-else v-model:checked="checkedIds" :tasks="tasks" :cols="cols" :group-by="groupBy" :labels="labels" @open="(t) => router.push(`/tasks/${t.id}`)" />
     </StateView>
 
     <TaskFormModal :open="formOpen" :projects="projects" :labels="labels" @close="formOpen = false" @saved="(id) => { formOpen = false; if (id) router.push(`/tasks/${id}`); else load(); }" />
-    <ConfirmModal :open="bulkCancelOpen" title="Hủy hàng loạt" reason-mode="required" reason-label="Lý do hủy" ok-text="Hủy các việc đã chọn" danger @close="bulkCancelOpen = false" @confirm="doBulkCancel" />
 
     <!-- Labels manager modal -->
     <BaseModal :open="labelsOpen" title="Quản lý nhãn công việc" width="480px" @close="labelsOpen = false">
@@ -127,9 +97,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import { NCheckbox, NDropdown, NInput, NSelect } from 'naive-ui';
+import { NCheckbox, NCheckboxGroup, NDropdown, NInput, NPopover, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
 import { useAuthStore } from '@/stores/auth';
 import { useDirectoryStore } from '@/stores/directory';
@@ -137,17 +107,19 @@ import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { useAbort } from '@/composables/useAbort';
 import { fmtDate } from '@/utils/format';
-import { labelColorStyle, statusMeta } from '@/utils/status';
-import { isDueSoon, TASK_FLAG_OPTIONS, TASK_PRIORITY, TASK_STATUS } from './tasks/tasksShared';
+import { labelColorStyle } from '@/utils/status';
+import { ALL_TASK_COLUMNS, DEFAULT_VISIBLE_COLS, GROUP_OPTIONS, parseCols, TASK_FLAG_OPTIONS, TASK_PRIORITY, TASK_STATUS } from './tasks/tasksShared';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
-import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
-import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import DeptSelect from '@/components/shared/DeptSelect.vue';
+import TaskBulkBar from './tasks/TaskBulkBar.vue';
+import TaskListTable from './tasks/TaskListTable.vue';
+import TaskViewsMenu from './tasks/TaskViewsMenu.vue';
 import TaskFormModal from './tasks/TaskFormModal.vue';
 import TaskKanbanBoard from './tasks/TaskKanbanBoard.vue';
 import TaskGanttView from './tasks/TaskGanttView.vue';
@@ -157,7 +129,7 @@ const router = useRouter();
 const auth = useAuthStore();
 const dir = useDirectoryStore();
 const toast = useToastStore();
-const { setQuery, getParam } = useUrlQuery();
+const { route, setQuery, getParam } = useUrlQuery();
 const { createController } = useAbort();
 
 const counts = ref({});
@@ -168,22 +140,46 @@ const loading = ref(true);
 const errorMsg = ref('');
 const checkedIds = ref([]);
 
-const scope = ref(getParam('scope', 'mine'));
-const viewMode = ref(localStorage.getItem('bql_tasks_view') || 'list');
-const q = ref(getParam('q', ''));
+const COLS_KEY = 'bql_tasks_cols';
+const FILTER_KEYS = ['priority', 'flag', 'assignee_id', 'due_from', 'due_to', 'done_from', 'done_to'];
+
+function stored(key) {
+  try { return localStorage.getItem(key) || ''; } catch { return ''; }
+}
+function store(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* ignore */ }
+}
+
+const scope = ref('mine');
+const viewMode = ref('list');
+const groupBy = ref('');
+const cols = ref([...DEFAULT_VISIBLE_COLS]);
+const vid = ref('');
+const q = ref('');
 const filters = reactive({
-  status: getParam('status', 'open'),
-  priority: getParam('priority', '') || null,
-  flag: getParam('flag', '') || null,
-  label_id: getParam('label_id', '') ? Number(getParam('label_id')) : null,
-  overdue: getParam('overdue', '') === '1',
-  assignee_id: getParam('assignee_id', '') || '',
-  due_from: getParam('due_from', '') || '',
-  due_to: getParam('due_to', '') || ''
+  status: 'open', priority: null, flag: null, label_id: null, department_id: null, overdue: false,
+  assignee_id: '', due_from: '', due_to: '', done_from: '', done_to: ''
 });
 
+/** Đổ trạng thái màn hình từ một bộ tham số (URL hoặc cấu hình chế độ xem đã lưu). */
+function restore(src) {
+  const get = (k) => String((Array.isArray(src[k]) ? src[k][0] : src[k]) ?? '');
+  scope.value = get('scope') || 'mine';
+  q.value = get('q');
+  const status = src.status === undefined ? 'open' : get('status');
+  filters.status = status === 'all' ? '' : status;
+  for (const k of FILTER_KEYS) filters[k] = get(k) || (k === 'priority' || k === 'flag' ? null : '');
+  filters.label_id = get('label_id') ? Number(get('label_id')) : null;
+  filters.department_id = get('department_id') ? Number(get('department_id')) : null;
+  filters.overdue = get('overdue') === '1';
+  groupBy.value = GROUP_OPTIONS.some((g) => g.value === get('group')) ? get('group') : '';
+  cols.value = parseCols(get('cols') || stored(COLS_KEY));
+  viewMode.value = get('view') || stored('bql_tasks_view') || 'list';
+  vid.value = get('vid');
+}
+restore(route.query);
+
 const formOpen = ref(false);
-const bulkCancelOpen = ref(false);
 const labelsOpen = ref(false);
 const newLabelName = ref('');
 let timer = null;
@@ -216,15 +212,6 @@ const modes = [
   { key: 'gantt', icon: 'gantt' },
   { key: 'calendar', icon: 'calendarDays' }
 ];
-const columns = [
-  { key: 'title', label: 'Công việc', minWidth: 250 },
-  { key: 'assignee_name', label: 'Chủ trì', width: 145 },
-  { key: 'assigner_name', label: 'Người giao', width: 135 },
-  { key: 'due_date', label: 'Hạn', width: 115 },
-  { key: 'priority', label: 'Ưu tiên', width: 105 },
-  { key: 'progress', label: 'Tiến độ', width: 120 },
-  { key: 'status', label: 'Trạng thái', width: 130 }
-];
 const moreMenuOpts = computed(() => [
   ...(canCreate.value ? [{ label: 'Nhập từ Excel', key: 'import' }] : []),
   { label: 'Quản lý nhãn', key: 'labels' },
@@ -234,6 +221,7 @@ const moreMenuOpts = computed(() => [
 
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !tasks.value.length ? 'empty' : 'ready'));
 
+/** Bộ lọc gửi máy chủ. Phạm vi "Tất cả" là không gửi `scope`. */
 function queryObj() {
   return {
     scope: scope.value === 'all' ? '' : scope.value,
@@ -242,11 +230,68 @@ function queryObj() {
     priority: filters.priority || '',
     flag: filters.flag || '',
     label_id: filters.label_id || '',
+    department_id: filters.department_id || '',
     overdue: filters.overdue ? '1' : '',
     assignee_id: filters.assignee_id || '',
     due_from: filters.due_from || '',
-    due_to: filters.due_to || ''
+    due_to: filters.due_to || '',
+    done_from: filters.done_from || '',
+    done_to: filters.done_to || ''
   };
+}
+
+/** Cấu hình để lưu thành chế độ xem — cùng dạng `{ query }` với giao diện cũ. */
+function viewConfig() {
+  const query = { ...queryObj(), scope: scope.value, view: viewMode.value, group: groupBy.value, cols: cols.value.join(',') };
+  return { query: Object.fromEntries(Object.entries(query).filter(([k, v]) => v !== '' || k === 'status')) };
+}
+
+function urlQuery() {
+  return {
+    ...queryObj(),
+    scope: scope.value,
+    status: filters.status || 'all',
+    group: groupBy.value,
+    cols: cols.value.join(',') === DEFAULT_VISIBLE_COLS.join(',') ? '' : cols.value.join(','),
+    view: viewMode.value === 'list' ? '' : viewMode.value,
+    vid: vid.value
+  };
+}
+const syncUrl = () => setQuery(urlQuery());
+
+function applyView(v) {
+  restore({ ...(v.config?.query || {}), vid: v.id });
+  store(COLS_KEY, cols.value.join(','));
+  apply();
+}
+function selectView(id) { vid.value = id; syncUrl(); }
+function resetView() {
+  store(COLS_KEY, DEFAULT_VISIBLE_COLS.join(','));
+  restore({});
+  apply();
+}
+function setGroup(v) { groupBy.value = v; syncUrl(); }
+function setCols(list) {
+  cols.value = parseCols(['title', ...list].join(','));
+  store(COLS_KEY, cols.value.join(','));
+  syncUrl();
+}
+
+const rangeNote = computed(() => {
+  const part = (label, from, to) => (from || to ? `${label}${from ? ` từ ${fmtDate(from)}` : ''}${to ? ` đến ${fmtDate(to)}` : ''}` : '');
+  return [
+    filters.assignee_id ? `chủ trì: ${dir.userName(Number(filters.assignee_id))}` : '',
+    part('hạn hoàn thành', filters.due_from, filters.due_to),
+    part('hoàn thành', filters.done_from, filters.done_to)
+  ].filter(Boolean).join(', ');
+});
+function clearRange() {
+  Object.assign(filters, { assignee_id: '', due_from: '', due_to: '', done_from: '', done_to: '' });
+  apply();
+}
+
+async function onBulkDone() {
+  await Promise.all([loadMeta(), load()]);
 }
 
 async function loadMeta() {
@@ -277,29 +322,15 @@ async function load() {
 }
 
 function switchScope(s) { scope.value = s; apply(); }
-function apply() { setQuery(queryObj()); load(); }
+function apply() { syncUrl(); load(); }
 function debouncedLoad() { clearTimeout(timer); timer = setTimeout(apply, 300); }
 function setViewMode(m) {
   viewMode.value = m;
-  try { localStorage.setItem('bql_tasks_view', m); } catch { /* ignore */ }
+  store('bql_tasks_view', m);
+  syncUrl();
 }
 function filterByDay(iso) { filters.due_from = iso; filters.due_to = iso; viewMode.value = 'list'; apply(); }
 
-async function bulkAction(status) {
-  try {
-    const r = await tasksApi.bulk({ ids: checkedIds.value, action: 'status', status });
-    toast.push(`Đã cập nhật ${r?.ok || 0} công việc.`, 'success');
-    load();
-  } catch (e) { toast.push(e.message, 'error'); }
-}
-async function doBulkCancel(reason) {
-  try {
-    const r = await tasksApi.bulk({ ids: checkedIds.value, action: 'status', status: 'cancelled', note: reason });
-    bulkCancelOpen.value = false;
-    toast.push(`Đã hủy ${r?.ok || 0} công việc.`, 'success');
-    load();
-  } catch (e) { toast.push(e.message, 'error'); }
-}
 async function doExport(format) { try { await tasksApi.exportList(queryObj(), format); } catch (e) { toast.push(e.message, 'error'); } }
 async function doExportGantt() { try { await tasksApi.exportGantt(queryObj()); } catch (e) { toast.push(e.message, 'error'); } }
 
@@ -316,6 +347,14 @@ async function delLabel(id) {
   try { await tasksApi.deleteLabel(id); loadMeta(); } catch (e) { toast.push(e.message, 'error'); }
 }
 
+// Liên kết trong chính trang (vd thông báo "/tasks?scope=...") đổi URL mà không dựng lại màn.
+watch(() => route.query, (now) => {
+  if (route.path !== '/tasks') return;
+  const mine = Object.fromEntries(Object.entries(urlQuery()).filter(([, v]) => v !== '').map(([k, v]) => [k, String(v)]));
+  const same = Object.keys({ ...mine, ...now }).every((k) => k === 'new' || String(now[k] ?? '') === String(mine[k] ?? ''));
+  if (!same) { restore(now); load(); }
+});
+
 onMounted(async () => {
   await dir.load();
   await loadMeta();
@@ -331,12 +370,9 @@ onMounted(async () => {
 .tk-cnt { font-size: 11px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink); }
 .tk-tab.active .tk-cnt { background: rgba(255, 255, 255, 0.25); color: #fff; }
 .tk-mode-switch { display: inline-flex; gap: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px; background: var(--surface); }
-.tk-bulk-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 14px; border-radius: var(--r); background: var(--accent-soft); margin-bottom: 12px; font-size: 13px; }
-.tk-late { color: var(--danger); font-weight: 600; }
-.tk-soon { color: var(--warn); font-weight: 600; }
-.tk-prog-cell { display: flex; align-items: center; gap: 7px; }
-.tk-prog-bar { flex: 1; min-width: 50px; height: 6px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
-.tk-prog-fill { height: 100%; background: var(--accent); }
+.tk-listbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.tk-note { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tk-cols { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
 .tk-lbl-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--r-sm); background: var(--surface-2); margin-bottom: 6px; }
 .tk-lbl-chip { padding: 2px 9px; border-radius: var(--r-pill); border: 1px solid; font-size: 12.5px; font-weight: 600; }
 </style>
