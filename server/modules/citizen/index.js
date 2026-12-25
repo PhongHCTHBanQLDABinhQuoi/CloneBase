@@ -132,7 +132,7 @@ CREATE INDEX IF NOT EXISTS idx_ct_hist ON ct_history(entity, entity_id);
       up(db) {
         db.run(`INSERT INTO roles (code, name, description, is_system, created_at) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO NOTHING`,
           'citizen_officer', 'Cán bộ tiếp công dân, xử lý đơn thư',
-          'Tổ Tiếp dân, Phòng HCTH: tiếp công dân, vào sổ đơn thư, xử lý đơn, theo dõi thời hạn, báo cáo; xem danh tính người tố cáo. Gán cho người được phân công (VD: bà Nguyễn Trần Anh Kim, ông Phùng Văn Dũng).',
+          'Tổ Tiếp dân, Phòng HCTH: tiếp công dân, vào sổ đơn thư, xử lý đơn, theo dõi thời hạn, báo cáo; xem danh tính người tố cáo. Gán cho cán bộ được phân công tiếp công dân, xử lý đơn thư.',
           now());
       },
     },

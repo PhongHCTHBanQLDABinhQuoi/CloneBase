@@ -1142,8 +1142,8 @@ async function catalogPage(el, ctx) {
       <div class="k">Địa chỉ in trên mã QR</div><div>${m.settings.qr_base_url || html`<span class="muted">Tự động theo địa chỉ đang truy cập (${location.origin})</span>`}</div>
       <div class="k">Địa danh trên biên bản</div><div>${m.settings.place_name}</div></div>
       <div class="mt"><button class="btn primary" data-act="settings">${icon('edit', 'sm')} Sửa cấu hình</button></div></div>
-      <div class="card card-body mt"><b>${icon('key', 'sm')} Phân quyền</b><div class="small mt">Quyền <b>assets.manage</b> (quản lý tài sản) thuộc vai trò <b>"Quản lý tài sản công"</b>. Quản trị hệ thống gán vai trò này cho đầu mối Phòng HCTH:
-        ông Nguyễn Tuấn Kiệt (<b>kietnt</b> — theo dõi, cấp phát, bàn giao, thu hồi) và ông Lê Duy Khánh (<b>khanhld</b> — quản trị công sở, mua sắm) tại Quản trị hệ thống → Tài khoản.
+      <div class="card card-body mt"><b>${icon('key', 'sm')} Phân quyền</b><div class="small mt">Quyền <b>assets.manage</b> (quản lý tài sản) thuộc vai trò <b>"Quản lý tài sản công"</b>. Quản trị hệ thống gán vai trò này cho đầu mối Phòng HCTH tại Quản trị hệ thống → Tài khoản:
+        một đầu mối theo dõi, cấp phát, bàn giao, thu hồi; một đầu mối quản trị công sở, mua sắm.
         Quyền <b>assets.view_all</b>: Ban Giám đốc xem toàn bộ; Trưởng/Phó phòng chỉ xem tài sản phòng mình. Đại diện Phòng KH-TC tham gia kiểm kê được thêm vào tổ kiểm kê của từng đợt.</div></div>`,
   };
   el.innerHTML = String(html`${pageHead({

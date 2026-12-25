@@ -133,7 +133,7 @@ CREATE INDEX IF NOT EXISTS idx_ast_audit_items ON ast_audit_items(audit_id);
     up(db) {
       db.run(`INSERT INTO roles (code, name, description, is_system, created_at) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO NOTHING`,
         'asset_manager', 'Quản lý tài sản công',
-        'Phòng HCTH: quản lý, quản trị tài sản công — cấp phát, bàn giao, thu hồi, điều chuyển, sửa chữa, thanh lý, kiểm kê, chốt hao mòn. Gán cho đầu mối theo dõi tài sản (ông Nguyễn Tuấn Kiệt) và quản trị công sở (ông Lê Duy Khánh).',
+        'Phòng HCTH: quản lý, quản trị tài sản công — cấp phát, bàn giao, thu hồi, điều chuyển, sửa chữa, thanh lý, kiểm kê, chốt hao mòn. Gán cho đầu mối theo dõi tài sản và đầu mối quản trị công sở của Phòng HCTH.',
         now());
     },
   },
