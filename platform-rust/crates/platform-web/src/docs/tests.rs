@@ -488,6 +488,11 @@ mod noi_bo {
         assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới" }))).await).await, 400);
         assert_eq!(good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới", "reason": "đính chính", "reconfirm": true }))).await).await["version"], 2);
         assert_eq!(good(reads(st(&svc), me(VT), Path(id)).await).await["confirmed"], 0);
+        // Lịch sử sửa đổi ghi tên phòng nhận, không để trống
+        good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "thêm phòng nhận", "recipient_dept_ids": [1, 2] }))).await).await;
+        let ch = good(versions(st(&svc), me(VT), Path(id)).await).await[0]["changes"][0].clone();
+        assert_eq!(ch["field"], "recipients");
+        assert!(ch["after"].as_str().is_some_and(|x| x.contains("; ")), "{ch}");
         assert_eq!(good(register(st(&svc), me(VT), q(&[])).await).await["rows"][0]["symbol"], "01/TB-BQLDA-HCTH-NB");
         assert_eq!(code_of(register(st(&svc), me(CV), q(&[])).await).await, 403);
         assert_eq!(code_of(remove(st(&svc), me(CV), hdr(), Path(id)).await).await, 403);

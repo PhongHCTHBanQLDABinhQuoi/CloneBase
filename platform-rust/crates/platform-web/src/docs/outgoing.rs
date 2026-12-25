@@ -853,8 +853,20 @@ pub(super) async fn versions(State(svc): Svc, AuthUser(u): AuthUser, Path(id): P
 }
 
 /// Sửa sau phát hành: bắt buộc lý do, lưu phiên bản cũ.
+/// Tên các tệp người gọi vừa tải lên và chưa gắn vào đâu (đúng tập `attach_files` sẽ nhận).
+pub(super) async fn own_new_files(svc: &DocsService, u: &User, b: &Value) -> Result<String, Response> {
+    let mut names = vec![];
+    for fid in ids(b, "file_ids") {
+        let row = svc.one("SELECT original_name FROM files WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL", &p![fid, u.id]).await.map_err(ise)?;
+        if let Some(r) = row {
+            names.push(db::s(&r, "original_name"));
+        }
+    }
+    Ok(names.join("; "))
+}
+
 /// Tên nơi nhận nội bộ ghi vào lịch sử sửa đổi: phòng trước, cá nhân sau.
-async fn rec_text(svc: &DocsService, users: &[i64], depts: &[i64]) -> String {
+pub(super) async fn rec_text(svc: &DocsService, users: &[i64], depts: &[i64]) -> String {
     let mut v = vec![];
     for d in depts {
         if let Some(x) = svc.dept(*d).await {
@@ -924,16 +936,9 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     if rec_changed {
         changes.push(json!({ "field": "internal", "label": "Nơi nhận nội bộ", "before": rec_text(&svc, &cu, &cd).await, "after": rec_text(&svc, &nu, &nd).await }));
     }
-    // Tệp thay bản đã ký: chỉ tính tệp chính người gọi vừa tải lên và chưa gắn vào đâu.
-    let mut new_files = vec![];
-    for fid in ids(&b, "file_ids") {
-        let row = svc.one("SELECT original_name FROM files WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL", &p![fid, u.id]).await.map_err(ise)?;
-        if let Some(r) = row {
-            new_files.push(db::s(&r, "original_name"));
-        }
-    }
+    let new_files = own_new_files(&svc, &u, &b).await?;
     if !new_files.is_empty() {
-        changes.push(json!({ "field": "files", "label": "Tệp bản đã ký", "before": "", "after": new_files.join("; ") }));
+        changes.push(json!({ "field": "files", "label": "Tệp bản đã ký", "before": "", "after": new_files }));
     }
     if changes.is_empty() {
         return Err(bad("Không có nội dung nào thay đổi"));

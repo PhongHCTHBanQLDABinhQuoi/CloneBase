@@ -967,7 +967,7 @@ async fn version_list(svc: &DocsService, id: i64) -> Result<Vec<Value>, Response
         })
         .collect())
 }
-async fn versions(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Res {
+pub(super) async fn versions(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Res {
     load(&svc, &u, id).await?;
     reply(json!(version_list(&svc, id).await?))
 }
@@ -1028,8 +1028,7 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
         };
         let before = db::s(&d, k);
         if before != after {
-            let cut = |x: &str| x.chars().take(20_000).collect::<String>();
-            changes.push(json!({ "field": k, "label": label, "before": cut(&before), "after": cut(&after) }));
+            changes.push(json!({ "field": k, "label": label, "before": shown(&svc, k, &before).await, "after": shown(&svc, k, &after).await }));
             cols.push((k, v));
         }
     }
@@ -1041,7 +1040,11 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     if rec_changed {
         check_recipients(&svc, &nu, &nd).await?;
         targets = target_users(&svc, &d, &nu, &nd).await?;
-        changes.push(json!({ "field": "recipients", "label": "Nơi nhận", "before": svc.names(&cu).await, "after": svc.names(&nu).await }));
+        changes.push(json!({ "field": "recipients", "label": "Nơi nhận", "before": super::outgoing::rec_text(&svc, &cu, &cd).await, "after": super::outgoing::rec_text(&svc, &nu, &nd).await }));
+    }
+    let new_files = super::outgoing::own_new_files(&svc, &u, &b).await?;
+    if !new_files.is_empty() {
+        changes.push(json!({ "field": "files", "label": "Tệp đính kèm", "before": "", "after": new_files }));
     }
     if changes.is_empty() {
         return Err(bad("Không có nội dung nào thay đổi"));
@@ -1079,9 +1082,24 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     let labels: Vec<String> = changes.iter().map(|c| db::s(c, "label").to_lowercase()).collect();
     hist_on(&mut tx, KIND, id, u.id, "amend", &format!("sửa đổi sau ban hành (phiên bản {}): {}. Lý do: {reason}", version + 1, labels.join(", "))).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
+    svc.attach_files(u.id, &b, "doc_internal", id).await;
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_internal.amend", "doc_internal", id, &format!("Sửa sau ban hành: {reason}")).await;
     reply(json!({ "ok": true, "version": version + 1 }))
+}
+
+/// Giá trị hiển thị trong lịch sử sửa đổi (khớp `disp` của Node): tên người ký, nhãn độ khẩn, Có/Không, ngày dd/mm/yyyy.
+async fn shown(svc: &DocsService, field: &str, v: &str) -> String {
+    if v.is_empty() {
+        return String::new();
+    }
+    match field {
+        "signer_id" => svc.name_of(v.parse().unwrap_or(0)).await,
+        "urgency" => super::meta::URGENCY.iter().find(|x| x.0 == v).map_or(v, |x| x.1).to_string(),
+        "require_confirm" => if matches!(v, "0" | "false") { "Không" } else { "Có" }.to_string(),
+        "read_deadline" | "effective_date" | "issued_date" if v.len() == 10 => format!("{}/{}/{}", &v[8..], &v[5..7], &v[..4]),
+        _ => v.chars().take(20_000).collect(),
+    }
 }
 
 /// Per-object `doc_internal` — Nền đăng ký vào registry trong `main.rs`.
@@ -1100,5 +1118,5 @@ impl EntityAccess for DocInternalEntity {
 #[cfg(test)]
 pub(super) mod t {
     #![allow(unused_imports)]
-    pub(in crate::docs) use super::{amend, books, book_create, book_delete, confirm, create, detail, give_back, issue, list, reads, register, remind, remove};
+    pub(in crate::docs) use super::{amend, books, book_create, book_delete, confirm, create, detail, give_back, issue, list, reads, register, remind, remove, versions};
 }
