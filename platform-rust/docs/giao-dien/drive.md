@@ -89,7 +89,7 @@
 | 47 | Chi tiết | **Ảnh xem trước** trong ngăn + khối thông tin (vị trí, loại/MIME, kích thước, phiên bản hiện hành, người tạo, cập nhật lần cuối, mô tả, quyền của bạn) | GET /api/drive/files/{id} | **Có** | `location`, `mime`, `size`, `version`, `created_by_name`, `updated_by_name`, `level`. |
 | 48 | Chi tiết | **Lịch sử phiên bản**: số hiệu, tên tệp tải lên / ghi chú, người lưu, thời gian, kích thước; **tải từng phiên bản**; **khôi phục** phiên bản cũ (có hỏi lại) | GET /api/drive/files/{id} → `versions[]` · POST /api/drive/files/{id}/versions/{vid}/restore | **Có** | Tệp thường lấy từ `drive_versions`, tài liệu soạn thảo từ `drive_doc_versions` (không tải/khôi phục trong ngăn — làm trong trình soạn). |
 | 49 | Chi tiết | Cụm nút chân ngăn: Chia sẻ · Yêu thích · Liên kết · Đổi tên · Sửa mô tả · **Mở khóa** · Tải phiên bản mới · Sửa trực tiếp · Mở trình soạn · Xem trước · Tải xuống / Xuất Word | POST /api/drive/files/{id}/unlock | **Có** | Ẩn/hiện theo `can.manage`, `can.edit`, `text_editable`, `kind`, `lock.mine`. Nút **Mở khóa** là mới (tự nhả khóa mình đang giữ ở máy khác). Mục trong thùng rác không hiện cụm nút. |
-| 50 | Chi tiết | **Xem trước PDF ngay trong ngăn** (không phải mở tab mới) | — | **Thiếu** | Thiết kế Lark đặt khung xem PDF ở ngăn bên phải; hiện phải mở tab mới. |
+| 50 | Chi tiết | **Xem trước PDF ngay trong ngăn** (không phải mở tab mới) | — | **Có** (`<iframe>` `/api/files/{id}?inline=1` trong `DriveFileDrawer.vue`) | Thiết kế Lark đặt khung xem PDF ở ngăn bên phải; hiện phải mở tab mới. |
 
 ### F. Chia sẻ
 
