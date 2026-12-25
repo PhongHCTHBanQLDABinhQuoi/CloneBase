@@ -9,9 +9,9 @@
         <header class="did-head">
           <div>
             <div class="did-badges">
-              <StatusChip v-if="doc.secrecy && doc.secrecy !== 'normal'" tone="danger"><AppIcon name="lock" :size="11" /> {{ doc.secrecy }}</StatusChip>
+              <StatusChip v-if="doc.secrecy && doc.secrecy !== 'normal'" tone="danger"><AppIcon name="lock" :size="11" /> {{ secrecyLabel }}</StatusChip>
               <StatusChip :tone="statusMeta(DOC_IN_STATUS, doc.status).tone">{{ statusMeta(DOC_IN_STATUS, doc.status).label }}</StatusChip>
-              <StatusChip v-if="doc.urgency && doc.urgency !== 'normal'" tone="review">{{ doc.urgency }}</StatusChip>
+              <StatusChip v-if="doc.urgency && doc.urgency !== 'normal'" tone="review">{{ urgencyLabel }}</StatusChip>
               <StatusChip v-if="doc.overdue" tone="danger">Quá hạn</StatusChip>
             </div>
             <h1>Văn bản đến số {{ doc.number }}/{{ doc.year }}</h1>
@@ -23,6 +23,7 @@
             <BaseButton v-if="doc.perm?.deptOpinion" variant="primary" @click="openOpinion('dept')">Ý kiến phòng</BaseButton>
             <BaseButton v-if="doc.perm?.handlerOpinion" variant="secondary" @click="openOpinion('handler')">Đề xuất giải quyết</BaseButton>
             <BaseButton v-if="doc.perm?.complete" variant="primary" @click="completeModal = true">Hoàn thành</BaseButton>
+            <BaseButton v-if="doc.perm?.edit" variant="secondary" @click="openEdit">Sửa</BaseButton>
             <BaseButton variant="secondary" @click="printDocx"><AppIcon name="fileDown" :size="14" /><span>Phiếu Word</span></BaseButton>
             <NDropdown v-if="moreOpts.length" :options="moreOpts" trigger="click" @select="onMore">
               <BaseButton variant="secondary" aria-label="Thao tác khác"><AppIcon name="more" :size="16" /></BaseButton>
@@ -113,6 +114,50 @@
       <template #footer><BaseButton variant="ghost" @click="opinionModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!opForm.text.trim()" @click="doOpinion">Lưu</BaseButton></template>
     </BaseModal>
 
+    <BaseModal :open="editModal" title="Sửa thông tin vào sổ văn bản đến" width="600px" @close="editModal = false">
+      <div class="field-row">
+        <div class="field-group"><label>Ngày đến *</label><NDatePicker v-model:formatted-value="editForm.received_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
+        <div class="field-group"><label>Ngày văn bản</label><NDatePicker v-model:formatted-value="editForm.doc_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Số ký hiệu</label><NInput v-model:value="editForm.symbol" /></div>
+        <div class="field-group"><label>Cơ quan ban hành *</label><NInput v-model:value="editForm.issuer" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Loại văn bản</label><NSelect v-model:value="editForm.type_code" :options="typeOpts" filterable /></div>
+        <div class="field-group"><label>Hạn xử lý</label><NDatePicker v-model:formatted-value="editForm.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+      </div>
+      <div class="field-group"><label>Trích yếu *</label><NInput v-model:value="editForm.summary" type="textarea" :rows="2" /></div>
+      <div class="field-row">
+        <div class="field-group"><label>Độ khẩn</label><NSelect v-model:value="editForm.urgency" :options="urgencyOpts" /></div>
+        <div class="field-group"><label>Độ mật</label><NSelect v-model:value="editForm.secrecy" :options="secrecyOpts" /></div>
+      </div>
+      <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="editForm.note" type="textarea" :rows="2" /></div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="editModal = false">Hủy</BaseButton>
+        <BaseButton variant="primary" :disabled="!editForm.issuer.trim() || !editForm.summary.trim()" @click="doEdit">Lưu thay đổi</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="forwardModal" title="Chuyển văn bản để biết" width="480px" @close="forwardModal = false">
+      <div v-if="doc?.secrecy === 'normal'" class="field-group"><label>Phòng ban</label><DeptSelect v-model="fwdForm.dept_ids" multiple /></div>
+      <div v-else class="faint" style="margin-bottom: 10px">Văn bản mật: chỉ chuyển được cho từng cá nhân cụ thể.</div>
+      <div class="field-group"><label>Cá nhân</label><UserSelect v-model="fwdForm.user_ids" multiple /></div>
+      <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="fwdForm.note" type="textarea" :rows="2" /></div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="forwardModal = false">Hủy</BaseButton>
+        <BaseButton variant="primary" :disabled="!fwdForm.user_ids.length && !fwdForm.dept_ids.length" @click="doForward">Chuyển</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="viewersModal" title="Người được chỉ định xem văn bản mật" width="440px" @close="viewersModal = false">
+      <div class="field-group" style="margin-bottom: 0"><label>Chọn người được xem</label><UserSelect v-model="viewerIds" multiple /></div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="viewersModal = false">Hủy</BaseButton>
+        <BaseButton variant="primary" @click="doViewers">Lưu danh sách</BaseButton>
+      </template>
+    </BaseModal>
+
     <ConfirmModal :open="completeModal" title="Hoàn thành xử lý văn bản" reason-mode="required" reason-label="Kết quả xử lý" ok-text="Hoàn thành" @close="completeModal = false" @confirm="doComplete" />
     <ConfirmModal :open="archiveModal" title="Lưu văn bản (chỉ để biết)" reason-mode="optional" reason-label="Ghi chú" ok-text="Lưu" @close="archiveModal = false" @confirm="doArchive" />
     <ConfirmModal :open="reopenModal" title="Mở lại văn bản" reason-mode="required" reason-label="Lý do mở lại" ok-text="Mở lại" @close="reopenModal = false" @confirm="doReopen" />
@@ -123,7 +168,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { NDatePicker, NDropdown, NInput } from 'naive-ui';
+import { NDatePicker, NDropdown, NInput, NSelect } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import { copyToClipboard, fmtDate } from '@/utils/format';
@@ -164,6 +209,18 @@ const completeModal = ref(false);
 const archiveModal = ref(false);
 const reopenModal = ref(false);
 const delModal = ref(false);
+const editModal = ref(false);
+const editForm = reactive({ received_date: '', doc_date: null, symbol: '', issuer: '', type_code: '', due_date: null, summary: '', urgency: 'normal', secrecy: 'normal', note: '' });
+const forwardModal = ref(false);
+const fwdForm = reactive({ user_ids: [], dept_ids: [], note: '' });
+const viewersModal = ref(false);
+const viewerIds = ref([]);
+
+const secrecyLabel = computed(() => meta.value?.secrecy?.[doc.value?.secrecy] || doc.value?.secrecy || '');
+const urgencyLabel = computed(() => meta.value?.urgency?.[doc.value?.urgency] || doc.value?.urgency || '');
+const typeOpts = computed(() => (meta.value?.types || []).map((t) => ({ value: t.code, label: t.name })));
+const urgencyOpts = computed(() => Object.entries(meta.value?.urgency || { normal: 'Thường' }).map(([value, label]) => ({ value, label })));
+const secrecyOpts = computed(() => Object.entries(meta.value?.secrecy || { normal: 'Thường' }).map(([value, label]) => ({ value, label })));
 
 const ORDER = ['registered', 'pending_direction', 'processing', 'done'];
 const steps = computed(() => {
@@ -182,6 +239,8 @@ const steps = computed(() => {
 const moreOpts = computed(() => {
   const p = doc.value?.perm || {};
   const opts = [{ label: 'Soạn VB đi trả lời', key: 'reply' }, { label: 'Sao chép liên kết', key: 'copy' }];
+  if (p.forward) opts.push({ label: 'Chuyển để biết', key: 'forward' });
+  if (p.viewers) opts.push({ label: 'Người xem VB mật', key: 'viewers' });
   if (p.archive) opts.push({ label: 'Lưu (để biết)', key: 'archive' });
   if (p.reopen) opts.push({ label: 'Mở lại', key: 'reopen' });
   if (p.remove) opts.push({ label: 'Xóa khỏi sổ', key: 'delete' });
@@ -221,9 +280,36 @@ async function doComplete(result) {
 async function doArchive(note) { try { await docsApi.inArchive(doc.value.id, { note }); archiveModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doReopen(note) { try { await docsApi.inReopen(doc.value.id, note); reopenModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doDelete(reason) { try { await docsApi.inDelete(doc.value.id, reason); router.replace('/docs?tab=incoming'); } catch (e) { toast.push(e.message, 'error'); } }
+function openEdit() {
+  const d = doc.value;
+  Object.assign(editForm, {
+    received_date: d.received_date || '',
+    doc_date: d.doc_date || null,
+    symbol: d.symbol || '',
+    issuer: d.issuer || '',
+    type_code: d.type_code || '',
+    due_date: d.due_date || null,
+    summary: d.summary || '',
+    urgency: d.urgency || 'normal',
+    secrecy: d.secrecy || 'normal',
+    note: d.note || ''
+  });
+  editModal.value = true;
+}
+async function doEdit() {
+  try { await docsApi.inUpdate(doc.value.id, { ...editForm }); editModal.value = false; toast.push('Đã lưu thay đổi.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
+}
+async function doForward() {
+  try { await docsApi.inForward(doc.value.id, { ...fwdForm }); forwardModal.value = false; toast.push('Đã chuyển văn bản để biết.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
+}
+async function doViewers() {
+  try { await docsApi.inViewers(doc.value.id, viewerIds.value); viewersModal.value = false; toast.push('Đã cập nhật người xem văn bản mật.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
+}
 async function printDocx() { try { await docsApi.inPrintDocx(doc.value.id); } catch (e) { toast.push(e.message, 'error'); } }
 async function onMore(k) {
   if (k === 'archive') archiveModal.value = true;
+  else if (k === 'forward') { fwdForm.user_ids = []; fwdForm.dept_ids = []; fwdForm.note = ''; forwardModal.value = true; }
+  else if (k === 'viewers') { viewerIds.value = (doc.value.viewers || []).map((v) => v.user_id || v.id || v); viewersModal.value = true; }
   else if (k === 'reopen') reopenModal.value = true;
   else if (k === 'delete') delModal.value = true;
   else if (k === 'reply') router.push({ path: '/docs', query: { tab: 'outgoing', new: '1', reply: doc.value.id } });

@@ -1,5 +1,8 @@
 <template>
   <div>
+    <div class="info-banner" style="margin-bottom: 10px">
+      Bản ghi trong thùng rác sẽ tự động xóa vĩnh viễn sau 90 ngày.
+    </div>
     <div class="bar">
       <span class="faint">{{ total }} bản ghi trong thùng rác</span>
       <BaseButton v-if="table.perm.manage && total" variant="danger" size="sm" @click="ask(null)">Dọn thùng rác</BaseButton>

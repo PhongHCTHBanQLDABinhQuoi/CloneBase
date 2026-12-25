@@ -1,5 +1,13 @@
 <template>
   <StateView :state="loading ? 'loading' : error ? 'error' : 'ready'" :message="error" @retry="load">
+    <div class="info-banner" style="margin-bottom: 12px">
+      <span>
+        <b>Quản lý:</b> sửa cột, phân quyền, biểu mẫu, xóa bảng ·
+        <b>Biên tập:</b> thêm, sửa, xóa bản ghi, nhập dữ liệu ·
+        <b>Xem:</b> chỉ xem và xuất Excel.
+        Nếu một người vừa được cấp riêng vừa thuộc phòng (hoặc phòng con) có quyền, hệ thống lấy vai trò cao nhất.
+      </span>
+    </div>
     <div class="field-group">
       <label>Người quản lý chính</label>
       <UserSelect v-if="table.perm.manage" v-model="ownerId" :clearable="false" />

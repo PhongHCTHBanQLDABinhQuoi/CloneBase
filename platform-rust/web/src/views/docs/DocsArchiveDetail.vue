@@ -12,6 +12,7 @@
             <div class="faint">Năm {{ arc.year }} · {{ arc.dept_name }} · {{ arc.storage || 'Chưa nộp kho' }}</div>
           </div>
           <div class="da-actions">
+            <BaseButton variant="secondary" @click="printOpen = true"><AppIcon name="printer" :size="14" /><span>In mục lục</span></BaseButton>
             <BaseButton v-if="arc.perm?.items" variant="secondary" @click="addItemOpen = true">+ Thêm văn bản</BaseButton>
             <BaseButton v-if="arc.perm?.close" variant="primary" @click="doClose">Đóng hồ sơ</BaseButton>
             <BaseButton v-if="arc.perm?.submit" variant="primary" @click="submitModal = true">Nộp lưu</BaseButton>
@@ -67,6 +68,7 @@
 
     <ConfirmModal :open="reopenModal" title="Mở lại hồ sơ" reason-mode="required" ok-text="Mở lại" @close="reopenModal = false" @confirm="doReopen" />
     <ConfirmModal :open="delModal" title="Xóa hồ sơ rỗng" ok-text="Xóa" danger @close="delModal = false" @confirm="doDelete" />
+    <DocsArchiveIndexPrint :open="printOpen" :arc="arc" @close="printOpen = false" />
   
 </template>
 
@@ -87,6 +89,7 @@ import StateView from '@/components/shared/StateView.vue';
 import StepBar from '@/components/shared/StepBar.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
+import DocsArchiveIndexPrint from './DocsArchiveIndexPrint.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -105,6 +108,7 @@ const lendModal = ref(false);
 const lendForm = reactive({ borrower_id: null, due_date: todayIso(), purpose: '' });
 const reopenModal = ref(false);
 const delModal = ref(false);
+const printOpen = ref(false);
 
 const itemCols = [
   { key: 'stt', label: 'TT', width: 55 },
