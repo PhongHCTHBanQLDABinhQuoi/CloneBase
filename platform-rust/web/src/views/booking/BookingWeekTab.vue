@@ -124,8 +124,11 @@ function timeText(x, day) {
 }
 
 function openItem(x) {
-  if (x.source === 'meeting') router.push('/meetings');
-  else emit('open', x.id);
+  if (x.source !== 'meeting') { emit('open', x.id); return; }
+  // Máy chủ trả sẵn `link` = /meetings/{id} (null khi người dùng không được xem cuộc họp đó).
+  if (!x.link) return;
+  const to = String(x.link).replace(/^#/, '');
+  router.push(to.startsWith('/') ? to : `/${to}`);
 }
 
 function newAt(r, d) {

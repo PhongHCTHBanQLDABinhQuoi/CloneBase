@@ -63,8 +63,37 @@ function linkTarget(path) {
   return auth.previewMode ? { path, query: { preview: 'sample' } } : path;
 }
 
-const groups = computed(() => {
-  const canAdmin = auth.user?.is_admin || auth.hasPerm('*') || (auth.user?.perms || []).some((p) => typeof p === 'string' && p.startsWith('admin.'));
+/**
+ * Cờ quyền của máy chủ cho từng mục menu, lấy đúng mã quyền mà bản Node gán cho mục đó
+ * (`nav[].perm` trong server/modules/<phân hệ>/index.js). Mục không có trong bảng này là mục
+ * bản Node cũng không chặn ở menu.
+ *
+ * Lưu ý: `GET /api/auth/me` của cổng Rust KHÔNG trả danh sách phân hệ được dùng (`nav`) như bản
+ * Node, nên menu không thể dựng từ dữ liệu máy chủ; ở đây chỉ LỌC theo `perms` máy chủ trả về.
+ * Xem platform-rust/docs/giao-dien/THIEU-API.md — mục “thanh bên (SideNav)”.
+ */
+const NAV_PERM = {
+  '/esign': ['esign.use'],
+  '/training': ['training.view'],
+  '/gpmb': ['gpmb.view'],
+  '/ipm': ['ipm.view'],
+  '/automation': ['automation.manage'],
+  // Trang Quản trị gộp nhiều thẻ, mỗi thẻ một quyền riêng (xem danh sách `ALL` trong
+  // src/views/AdminView.vue): còn một quyền là còn vào được, nên liệt kê đủ.
+  '/admin': [
+    'admin.users.view', 'admin.users.manage', 'admin.departments.manage', 'admin.settings.manage',
+    'admin.api.manage', 'admin.backup.manage', 'admin.handover.manage', 'admin.usage.view', 'admin.audit.view'
+  ]
+};
+
+/** Chỉ đọc cờ máy chủ trả về, không tự suy diễn quyền ở trình duyệt. */
+function allowed(path) {
+  const perms = NAV_PERM[path];
+  if (!perms) return true;
+  return !!auth.user?.is_admin || perms.some((p) => auth.hasPerm(p));
+}
+
+const allGroups = computed(() => {
   return [
     {
       title: 'Cốt lõi',
@@ -114,12 +143,19 @@ const groups = computed(() => {
         { to: '/citizen', label: 'Tiếp công dân', icon: 'landmark' },
         { to: '/gpmb', label: 'Giải phóng mặt bằng', icon: 'hardhat' },
         { to: '/ipm', label: 'Dự án đầu tư', icon: 'kanban' },
-        ...(canAdmin ? [{ to: '/admin', label: 'Quản trị', icon: 'settings' }] : []),
+        { to: '/admin', label: 'Quản trị', icon: 'settings' },
         { to: '/profile', label: 'Hồ sơ cá nhân', icon: 'user' }
       ]
     }
   ];
 });
+
+// Bỏ mục mà máy chủ đã nói là không được dùng: trước đây menu hiện đủ rồi bấm vào mới nhận 403.
+const groups = computed(() =>
+  allGroups.value
+    .map((g) => ({ title: g.title, items: g.items.filter((i) => allowed(i.to)) }))
+    .filter((g) => g.items.length > 0)
+);
 
 function normText(s) {
   return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();

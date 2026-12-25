@@ -227,14 +227,16 @@
 
 <script setup>
 import { ref, computed, nextTick } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NInput } from 'naive-ui';
+import { HOME_PATH, safeRedirect } from '@/router/index.js';
 import { useAuthStore } from '@/stores/auth';
 import { useThemeStore } from '@/stores/theme';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 
 const router = useRouter();
+const route = useRoute();
 const auth = useAuthStore();
 const themeStore = useThemeStore();
 
@@ -286,6 +288,14 @@ function toggleBackup() {
   nextTick(() => codeInput.value?.focus());
 }
 
+/**
+ * Trang mở sau khi đăng nhập: trang người dùng định mở (liên kết sâu mà router đã lưu vào
+ * `?redirect=`), nếu không thì trang chủ — KHÔNG cứng vào một phân hệ nào.
+ */
+function afterLogin() {
+  return safeRedirect(route.query.redirect) || HOME_PATH;
+}
+
 /** Vào hệ thống, hoặc dừng ở bước đổi mật khẩu nếu tài khoản còn mật khẩu tạm. */
 function enter(me) {
   if (me?.must_change_password) {
@@ -293,7 +303,7 @@ function enter(me) {
     err.value = '';
     return;
   }
-  router.replace('/timeoff');
+  router.replace(afterLogin());
 }
 
 async function submit() {
@@ -360,7 +370,7 @@ async function submitChange() {
     await auth.changePassword(password.value, newPassword.value);
     newPassword.value = '';
     newPassword2.value = '';
-    router.replace('/timeoff');
+    router.replace(afterLogin());
   } catch (e) {
     err.value = e?.message || 'Chưa đổi được mật khẩu.';
   } finally {

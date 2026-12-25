@@ -6,8 +6,11 @@
         <input type="file" accept=".xlsx,.csv,.tsv,.txt" :disabled="busy" @change="pick" />
       </div>
       <div class="field-group">
-        <label>Hoặc dán dữ liệu (dòng đầu là tiêu đề)</label>
+        <label>Hoặc dán dữ liệu</label>
         <NInput v-model:value="pasted" type="textarea" :autosize="{ minRows: 4, maxRows: 10 }" />
+      </div>
+      <div class="opts">
+        <NCheckbox v-model:checked="hasHeader">Dòng đầu tiên là tiêu đề cột</NCheckbox>
       </div>
       <BaseButton size="sm" :disabled="!pasted.trim()" :loading="busy" @click="useText(pasted, 'dữ liệu dán')">Đọc dữ liệu dán</BaseButton>
     </template>
@@ -17,14 +20,15 @@
         <label>Trang tính</label>
         <NSelect :value="sheetIndex" :options="sheets.map((s, i) => ({ value: i, label: `${s.name} (${s.total} dòng)` }))" :disabled="busy" @update:value="useSheet" />
       </div>
-      <p class="faint">{{ rows.length - 1 }} dòng dữ liệu. Ghép cột của tệp với cột của bảng (bắt buộc ghép cột “{{ primary?.name }}”).</p>
+      <p class="faint">{{ dataRows.length }} dòng dữ liệu. Ghép cột của tệp với cột của bảng (bắt buộc ghép cột “{{ primary?.name }}”).</p>
       <div class="map">
-        <div v-for="(h, i) in rows[0]" :key="i" class="map-row">
-          <span class="map-h">{{ h || `Cột ${i + 1}` }}<small class="faint">{{ rows[1]?.[i] }}</small></span>
+        <div v-for="(h, i) in headers" :key="i" class="map-row">
+          <span class="map-h">{{ h }}<small class="faint">{{ dataRows[0]?.[i] }}</small></span>
           <NSelect :value="mapping[i] ?? null" :options="targets" clearable placeholder="Bỏ qua" size="small" style="width: 260px" @update:value="(v) => setMap(i, v)" />
         </div>
       </div>
       <div class="opts">
+        <NCheckbox v-model:checked="hasHeader">Dòng đầu tiên là tiêu đề cột</NCheckbox>
         <NCheckbox v-if="table.perm?.manage" v-model:checked="addChoices" @update:checked="report = null">Tự thêm lựa chọn mới</NCheckbox>
         <NCheckbox v-model:checked="skipErrors">Bỏ qua dòng lỗi</NCheckbox>
       </div>
@@ -67,16 +71,28 @@ const pasted = ref('');
 const fileName = ref('');
 const sheets = ref([]);
 const sheetIndex = ref(0);
+// `rows` = toàn bộ dòng đọc được từ tệp/dữ liệu dán, CHƯA tách dòng tiêu đề.
 const rows = ref([]);
+// Dòng 1 của tệp có phải tiêu đề cột không (mặc định bật, như giao diện cũ public/js/modules/tables.js).
+// Tắt đi thì cột được đặt tên “Cột n” và dòng 1 cũng là một bản ghi (trước đây bị mất không báo gì).
+const hasHeader = ref(true);
 const mapping = ref([]);
 const addChoices = ref(false);
 const skipErrors = ref(false);
 const report = ref(null);
 
+// Bề rộng lấy theo 50 dòng đầu (khớp bản cũ): tệp Excel hay có dòng ngắn hơn hàng tiêu đề.
+const width = computed(() => Math.max(0, ...rows.value.slice(0, 50).map((r) => r.length)));
+const headers = computed(() =>
+  Array.from({ length: width.value }, (_, i) =>
+    (hasHeader.value ? String(rows.value[0]?.[i] ?? '').trim() : '') || `Cột ${i + 1}`)
+);
+const dataRows = computed(() => (hasHeader.value ? rows.value.slice(1) : rows.value));
+
 const usable = computed(() => props.table.columns.filter((c) => c.type !== 'formula' && c.type !== 'file'));
 const primary = computed(() => props.table.columns.find((c) => c.is_primary));
 const targets = computed(() => usable.value.map((c) => ({ value: c.id, label: `${c.name} (${c.type_label})`, disabled: mapping.value.includes(c.id) })));
-const canRun = computed(() => rows.value.length > 1 && mapping.value.includes(primary.value?.id));
+const canRun = computed(() => dataRows.value.length > 0 && mapping.value.includes(primary.value?.id));
 
 function reset() {
   rows.value = [];
@@ -89,14 +105,26 @@ function close() {
   if (!busy.value) emit('close');
 }
 function setRows(list) {
-  if (list.length < 2) {
-    toast.push('Cần ít nhất một dòng tiêu đề và một dòng dữ liệu', 'danger');
+  const need = hasHeader.value ? 2 : 1;
+  if (list.length < need) {
+    toast.push(hasHeader.value ? 'Cần ít nhất một dòng tiêu đề và một dòng dữ liệu' : 'Cần ít nhất một dòng dữ liệu', 'danger');
     return;
   }
   rows.value = list;
   report.value = null;
+  autoMap();
+}
+/**
+ * Ghép cột tự động. Có tiêu đề: khớp theo tên cột. Không có tiêu đề: ghép theo thứ tự cột
+ * (giống bản cũ — cột thứ i của tệp vào cột thứ i của bảng).
+ */
+function autoMap() {
+  if (!hasHeader.value) {
+    mapping.value = headers.value.map((_, i) => usable.value[i]?.id ?? null);
+    return;
+  }
   const used = new Set();
-  mapping.value = list[0].map((h) => {
+  mapping.value = headers.value.map((h) => {
     const c = usable.value.find((x) => !used.has(x.id) && normText(x.name).trim() === normText(h).trim());
     if (!c) return null;
     used.add(c.id);
@@ -159,10 +187,12 @@ function setMap(i, v) {
   report.value = null;
 }
 function chunks() {
-  const data = rows.value.slice(1);
+  const data = dataRows.value;
+  // Số dòng báo lỗi phải khớp số dòng trong tệp: có tiêu đề thì dữ liệu bắt đầu ở dòng 2, không thì dòng 1.
+  const first = hasHeader.value ? 2 : 1;
   const out = [];
   for (let i = 0; i < data.length; i += CHUNK) {
-    out.push({ rows: data.slice(i, i + CHUNK), mapping: mapping.value.map((m) => m || null), start_line: i + 2, add_choices: addChoices.value, file_name: fileName.value });
+    out.push({ rows: data.slice(i, i + CHUNK), mapping: mapping.value.map((m) => m || null), start_line: i + first, add_choices: addChoices.value, file_name: fileName.value });
   }
   return out;
 }
@@ -205,7 +235,12 @@ async function run() {
   }
 }
 
-watch(() => props.open, (o) => { if (o) reset(); });
+// Đổi lựa chọn tiêu đề: ghép lại cột và bỏ kết quả kiểm tra cũ (số dòng/sẽ nhập đã khác).
+watch(hasHeader, () => {
+  report.value = null;
+  if (rows.value.length) autoMap();
+});
+watch(() => props.open, (o) => { if (o) { hasHeader.value = true; reset(); } });
 </script>
 
 <style scoped>
