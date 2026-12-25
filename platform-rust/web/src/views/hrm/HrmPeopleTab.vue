@@ -23,9 +23,9 @@
       <BaseButton variant="ghost" size="sm" title="Excel cần máy chủ Node đang chạy" @click="exportFile('xlsx')"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
     </FilterBar>
 
-    <p v-if="viewState === 'ready'" class="faint">{{ rows.length }} người · tệp xuất là tài liệu nội bộ, có dữ liệu nhân sự</p>
+    <p v-if="viewState === 'ready'" class="faint">{{ total ?? rows.length }} người · tệp xuất là tài liệu nội bộ, có dữ liệu nhân sự</p>
     <StateView :state="viewState" icon="users" title="Không có hồ sơ trong phạm vi quyền xem" :message="error" @retry="load">
-      <DataTable :columns="cols" :rows="rows" :scroll-x="1380" @row-click="(r) => $emit('open', r.id)">
+      <DataTable :columns="cols" :rows="rows" :scroll-x="1380" :pagination="false" @row-click="(r) => $emit('open', r.id)">
         <template #cell-full_name="{ row }">
           <div class="hp-who">
             <span class="hp-ava" :style="row.avatar_color ? { background: row.avatar_color } : null">{{ initials(row.full_name || row.username) }}</span>
@@ -59,7 +59,7 @@
           <StatusChip :tone="WORK_TONE[row.work_status || 'working']">{{ WORK_STATUS[row.work_status || 'working'] || row.work_status }}</StatusChip>
         </template>
       </DataTable>
-      <div v-if="(total ?? 0) > size" class="hp-pager">
+      <div v-if="(total ?? 0) > 20" class="hp-pager">
         <NPagination v-model:page="page" v-model:page-size="size" :item-count="total || 0" :page-sizes="[20, 50, 100, 200]" show-size-picker @update:page="load()" @update:page-size="apply" />
       </div>
     </StateView>
