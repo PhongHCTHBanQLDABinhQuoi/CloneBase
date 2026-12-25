@@ -34,7 +34,15 @@
           Nhập {{ preview.valid }} dòng hợp lệ
         </BaseButton>
       </div>
+      <div v-if="preview.columns?.length" class="faint" style="margin-bottom: 10px">
+        Cột nhận diện: <b>{{ preview.columns.join(', ') }}</b>
+      </div>
       <DataTable :columns="cols" :rows="preview.rows || []" :clickable="false">
+        <template #cell-assignee_id="{ row }">{{ row.assignee_name || (row.assignee_id ? dir.userName(Number(row.assignee_id)) : '—') }}</template>
+        <template #cell-warnings="{ row }">
+          <span v-if="row.warnings?.length" style="color: var(--warn)">{{ row.warnings.join('; ') }}</span>
+          <span v-else class="faint">—</span>
+        </template>
         <template #cell-errors="{ row }">
           <span v-if="row.errors?.length" style="color: var(--danger)">{{ row.errors.join('; ') }}</span>
           <StatusChip v-else tone="done">OK</StatusChip>
@@ -49,6 +57,7 @@ import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { NInput, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
+import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { fileToBase64 } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -57,6 +66,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 
+const dir = useDirectoryStore();
 const toast = useToastStore();
 const projects = ref([]);
 const projectId = ref(null);
@@ -67,11 +77,14 @@ const checking = ref(false);
 const importing = ref(false);
 
 const cols = [
-  { key: 'line', label: 'Dòng', width: 70 },
-  { key: 'title', label: 'Tên việc', minWidth: 220 },
-  { key: 'due_date', label: 'Hạn', width: 120 },
-  { key: 'priority', label: 'Ưu tiên', width: 100 },
-  { key: 'errors', label: 'Kiểm tra', minWidth: 180, sortable: false }
+  { key: 'line', label: 'Dòng', width: 65 },
+  { key: 'title', label: 'Tên việc', minWidth: 200 },
+  { key: 'parent', label: 'Việc cha', width: 130 },
+  { key: 'assignee_id', label: 'Chủ trì', width: 140 },
+  { key: 'due_date', label: 'Hạn', width: 115 },
+  { key: 'priority', label: 'Ưu tiên', width: 95 },
+  { key: 'warnings', label: 'Cảnh báo', minWidth: 140, sortable: false },
+  { key: 'errors', label: 'Kiểm tra', minWidth: 160, sortable: false }
 ];
 
 async function downloadTpl() { try { await tasksApi.importTemplate(projectId.value || ''); } catch (e) { toast.push(e.message, 'error'); } }
@@ -108,6 +121,7 @@ async function doCommit() {
   finally { importing.value = false; }
 }
 onMounted(async () => {
+  dir.load();
   try { const r = await tasksApi.projects({ status: 'active' }); projects.value = Array.isArray(r) ? r : []; } catch { /* ignore */ }
 });
 </script>
