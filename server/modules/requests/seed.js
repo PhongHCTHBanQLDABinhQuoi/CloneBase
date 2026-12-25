@@ -11,6 +11,7 @@
  *  - Ký số (sign_enable) của Base: hệ thống chưa hỗ trợ — ghi chú trong mô tả loại.
  */
 const F = require('./fields');
+const PC = require('../../core/phan-cong');
 
 /** Các loại mẫu cũ (bản trước) — có thể ẩn khi nạp mẫu Base. */
 const OLD_SAMPLE_NAMES = [
@@ -20,7 +21,7 @@ const OLD_SAMPLE_NAMES = [
 
 /** Danh sách cấu hình — điểm cần Phòng HCTH xác nhận ghi trong `note` của bước. */
 const CONFIRM = {
-  pgd: 'Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (PGĐ Nông Quốc Hùng phụ trách). Cần Phòng HCTH xác nhận.',
+  pgd: 'Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (Phó Giám đốc phụ trách khối này). Cần Phòng HCTH xác nhận.',
   itThreshold: 'Ngưỡng chi phí 5.000.000 đồng — cần Phòng HCTH xác nhận.',
   congVanStaff: 'Bước “Nhân viên phòng phối hợp” (Phiếu trình Công văn): vị trí bước và danh sách người được chọn cần Phòng HCTH xác nhận.',
   notRecorded: 'Luồng duyệt chưa ghi nhận được khi khảo sát — tạm đặt, cần Phòng HCTH xác nhận.',
@@ -28,11 +29,16 @@ const CONFIRM = {
 
 function baseTypeDefs(ctx) {
   const { db } = ctx;
+  // Người duyệt tra theo KHÓA NGHIỆP VỤ trong bảng phân công NGOÀI KHO (`data/phan-cong.json` → request),
+  // vì kho này CÔNG KHAI. Không có tệp / không khai báo → trả '' → bước bị bỏ qua êm, không lỗi.
+  const U = (key) => PC.rq(ctx.config.dataDir, key) || '';
+  const UL = (key) => PC.rqList(ctx.config.dataDir, key);
   const uid = (username) => {
     const r = db.get(`SELECT id FROM users WHERE lower(username) = lower(?) AND deleted_at IS NULL`, username);
     return r ? r.id : null;
   };
-  const uids = (list) => [...new Set(String(list).split(/\s+/).filter(Boolean).map(uid).filter(Boolean))];
+  // Nhận cả mảng tên đăng nhập lẫn chuỗi "a b c"
+  const uids = (list) => [...new Set((Array.isArray(list) ? list : String(list).split(/\s+/)).filter(Boolean).map(uid).filter(Boolean))];
   const deptId = (code) => (db.get('SELECT id FROM departments WHERE code = ? AND deleted_at IS NULL', code) || {}).id || null;
 
   // ---- Trình tạo bước (trả về null khi thiếu tài khoản/phòng → bước bị bỏ, không lỗi)
@@ -53,8 +59,8 @@ function baseTypeDefs(ctx) {
       return ids.length ? { ...step, dept_condition: { op: 'in', ids } } : null;
     },
   };
-  const PHOI_HOP = 'phuclv tamnh bichln hientt hungtnn haola tuancq trangdtk';
-  const KE_TOAN = 'tridm lybtt thanhlt';
+  const PHOI_HOP = PC.rqList(ctx.config.dataDir, 'phoi_hop_phong');
+  const KE_TOAN = PC.rqList(ctx.config.dataDir, 'ke_toan');
   const PHONG_BAN = ['HCTH', 'KHTC', 'QLCT', 'BT'];
   const SIGN = 'Trên Base có ký số tệp đính kèm — hệ thống chưa hỗ trợ ký số, ký trên bản in hoặc phần mềm ký số riêng.';
   const deptNames = db.all(`SELECT name FROM departments WHERE deleted_at IS NULL AND kind <> 'board' ORDER BY sort_order, name`).map((d) => d.name);
@@ -62,7 +68,7 @@ function baseTypeDefs(ctx) {
 
   // Phiếu trình / Phiếu trình Công văn: QL trực tiếp → Phòng phối hợp (tự chọn, tùy chọn) → PGĐ theo phòng người trình → Giám đốc; SLA 8 giờ/bước
   const sla8 = { sla_hours: 8 };
-  const pgdQlctxd = S.withDept(S.user('Phó Giám đốc phụ trách', 'hungnq', { ...sla8, note: CONFIRM.pgd }), ['QLCTXD']);
+  const pgdQlctxd = S.withDept(S.user('Phó Giám đốc phụ trách', U('pgd_qlctxd'), { ...sla8, note: CONFIRM.pgd }), ['QLCTXD']);
   const phieuTrinhFields = [
     { key: 've_viec', label: 'Về việc', type: 'text', required: true },
     { key: 'tom_tat', label: 'Tóm tắt nội dung cần trình', type: 'textarea', required: true },
@@ -145,7 +151,7 @@ function baseTypeDefs(ctx) {
         { key: 'phong_to', label: 'Phòng/Tổ', type: 'select', required: true, options: phongTo },
         { key: 'noi_dung', label: 'Nội dung', type: 'textarea', required: true },
       ],
-      steps: [S.manager(), S.user('Quản lý văn phòng phẩm của Ban', 'nguyethhx')],
+      steps: [S.manager(), S.user('Quản lý văn phòng phẩm của Ban', U('quan_ly_vpp'))],
     },
     // ======================= P.BT&PTQĐ
     {
@@ -166,7 +172,7 @@ function baseTypeDefs(ctx) {
         { key: 'ho_ten_cong_dan', label: 'Họ tên công dân', type: 'text', required: true },
         { key: 'dia_chi', label: 'Địa chỉ', type: 'text' },
       ],
-      steps: [S.user('Quản lý phòng HCTH', 'phuclv', { sla_hours: 16 }), S.board('Ban Giám đốc', { sla_hours: 16 })],
+      steps: [S.user('Quản lý phòng HCTH', U('phu_trach_hcth'), { sla_hours: 16 }), S.board('Ban Giám đốc', { sla_hours: 16 })],
     },
     {
       name: 'Mua sắm', group: 'P.HCTH', attach_label: 'Báo giá, tài liệu kèm theo',
@@ -178,7 +184,7 @@ function baseTypeDefs(ctx) {
         { key: 'y_kien_de_xuat', label: 'Ý kiến đề xuất', type: 'textarea' },
         { key: 'phong_ban', label: 'Phòng ban', type: 'select', options: PHONG_BAN },
       ],
-      steps: [S.manager(), S.users('Duyệt phối hợp HCTH – KHTC', 'phuclv bichln', { mode: 'parallel' }), S.director()],
+      steps: [S.manager(), S.users('Duyệt phối hợp HCTH – KHTC', UL('duyet_phoi_hop_hcth_khtc'), { mode: 'parallel' }), S.director()],
     },
     {
       name: 'Tiếp nhận đơn kiến nghị, phản ánh', group: 'P.HCTH', attach_label: 'File đơn',
@@ -204,9 +210,9 @@ function baseTypeDefs(ctx) {
       ],
       steps: [
         S.manager(),
-        S.user('Kiểm tra, đánh giá yêu cầu', 'kietnt'),
-        S.users('Phê duyệt chi phí (vượt ngưỡng)', 'bichln huypna', { mode: 'sequential', condition: { field: 'chi_phi_du_kien', op: '>', value: 5000000 }, note: CONFIRM.itThreshold }),
-        S.user('Phê duyệt (không vượt ngưỡng)', 'phuclv', { condition: { field: 'chi_phi_du_kien', op: '<=', value: 5000000 }, note: CONFIRM.itThreshold }),
+        S.user('Kiểm tra, đánh giá yêu cầu', U('it_thiet_bi')),
+        S.users('Phê duyệt chi phí (vượt ngưỡng)', UL('duyet_chi_phi_vuot_nguong'), { mode: 'sequential', condition: { field: 'chi_phi_du_kien', op: '>', value: 5000000 }, note: CONFIRM.itThreshold }),
+        S.user('Phê duyệt (không vượt ngưỡng)', U('phu_trach_hcth'), { condition: { field: 'chi_phi_du_kien', op: '<=', value: 5000000 }, note: CONFIRM.itThreshold }),
       ],
     },
   ];
