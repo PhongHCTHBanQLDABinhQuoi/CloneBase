@@ -11,6 +11,9 @@
       </template>
     </PageHeader>
 
+    <PinnedApps :key="pinKey" />
+    <ActionCenter />
+
     <div class="stat-grid">
       <StatTile label="Khối thông tin" :value="blocks.length" icon="grid" tone="accent" />
       <StatTile label="Trạng thái iCal" :value="icalStatus?.active ? 'Đang bật' : 'Chưa tạo'" icon="shield" :tone="icalStatus?.active ? 'ok' : 'warn'" />
@@ -19,11 +22,15 @@
     </div>
 
     <div class="pt-tabs" role="tablist">
+      <button type="button" role="tab" :aria-selected="activeTab === 'apps'" :class="['pt-tab', { active: activeTab === 'apps' }]" @click="switchTab('apps')">Kho ứng dụng</button>
       <button type="button" role="tab" :class="['pt-tab', { active: activeTab === 'overview' }]" @click="switchTab('overview')">Tổng quan cá nhân</button>
       <button type="button" role="tab" :class="['pt-tab', { active: activeTab === 'calendar' }]" @click="switchTab('calendar')">Lịch của tôi</button>
     </div>
 
-    <template v-if="activeTab === 'overview'">
+    <PortalAppsTab v-if="activeTab === 'apps'" @pinned="pinKey += 1" />
+
+    <template v-else-if="activeTab === 'overview'">
+      <PortalQuickLinks />
       <StateView :state="viewState" icon="grid" title="Chưa có dữ liệu cổng thông tin" :message="errorMsg" @retry="loadAll">
         <PortalOverviewTab :profile="profile" :blocks="blocks" />
       </StateView>
@@ -35,7 +42,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { portalApi } from '@/api/portal';
 import { fmtDateTime } from '@/utils/format';
@@ -47,11 +54,18 @@ import StateView from '@/components/shared/StateView.vue';
 import PortalOverviewTab from './portal/PortalOverviewTab.vue';
 import PortalCalendarTab from './portal/PortalCalendarTab.vue';
 import PortalIcalModal from './portal/PortalIcalModal.vue';
+import PortalAppsTab from './portal/PortalAppsTab.vue';
+import PortalQuickLinks from './portal/PortalQuickLinks.vue';
+import PinnedApps from '@/components/portal/PinnedApps.vue';
+import ActionCenter from '@/components/portal/ActionCenter.vue';
 
 const route = useRoute();
 const router = useRouter();
 
-const activeTab = ref(route.query.tab === 'calendar' || route.query.view || route.query.date ? 'calendar' : 'overview');
+const tabOf = (q) => (q.tab === 'apps' ? 'apps' : q.tab === 'calendar' || q.view || q.date ? 'calendar' : 'overview');
+const activeTab = ref(tabOf(route.query));
+watch(() => route.query, (q) => { activeTab.value = tabOf(q); });
+const pinKey = ref(0);
 const loading = ref(true);
 const errorMsg = ref('');
 const profile = ref(null);

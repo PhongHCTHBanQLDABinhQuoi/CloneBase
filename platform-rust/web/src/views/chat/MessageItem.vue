@@ -4,13 +4,14 @@
 
     <div v-if="m.kind === 'system'" class="system">{{ m.body }} · {{ clock(m.created_at) }}</div>
 
-    <div v-else :class="['msg', { cont }]">
-      <span v-if="cont" class="spacer" />
+    <div v-else :class="['msg', { cont: cont && !m.urgent, urgent: m.urgent }]">
+      <span v-if="cont && !m.urgent" class="spacer" />
       <ChatAvatar v-else :name="m.user_name || m.bot_name" :color="m.avatar_color" :size="30" />
       <div class="body">
-        <div v-if="!cont" class="head">
+        <div v-if="!cont || m.urgent" class="head">
           <b :class="{ mine: m.user_id === meId }">{{ m.user_name }}</b>
           <StatusChip v-if="m.kind === 'bot'" tone="info">Ứng dụng</StatusChip>
+          <StatusChip v-if="m.urgent" tone="danger">Khẩn</StatusChip>
           <span class="time" :title="fmtDateTime(m.created_at)">{{ clock(m.created_at) }}</span>
         </div>
 
@@ -45,7 +46,8 @@
             <b>{{ m.reply_to.user_name }}</b>
             <span>{{ m.reply_to.recalled ? 'Tin nhắn đã được thu hồi' : m.reply_to.body || (m.reply_to.has_files ? '[Tệp đính kèm]' : '') }}</span>
           </button>
-          <div v-if="m.body" class="text"><MessageText :body="digest ? m.body.split('\n')[0] : m.body" /></div>
+          <CardMessage v-if="m.meta?.card" :card="m.meta.card" @navigate="(to) => $emit('navigate', to)" />
+          <div v-else-if="m.body" class="text"><MessageText :body="digest ? m.body.split('\n')[0] : m.body" /></div>
           <div v-if="digest" class="digest">
             <div v-for="sec in digest" :key="sec.key" class="dg-sec">
               <button type="button" class="dg-title" @click="$emit('navigate', sec.link)">
@@ -84,7 +86,7 @@
             :class="['react', { on: r.user_ids.includes(meId) }]"
             :title="r.user_ids.map((id) => dir.userName(id)).join(', ')"
             @click="$emit('react', m, r.emoji)"
-          >{{ r.emoji }} {{ r.count }}</button>
+          >{{ reactionLabel(r.emoji) }} {{ r.count }}</button>
         </div>
       </div>
 
@@ -106,7 +108,8 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import ChatAvatar from './ChatAvatar.vue';
 import MessageText from './MessageText.vue';
 import MessageFiles from './MessageFiles.vue';
-import { clock, dayLabel, shortTime } from './chatUtils';
+import CardMessage from './CardMessage.vue';
+import { clock, dayLabel, reactionLabel, shortTime } from './chatUtils';
 
 const props = defineProps({
   m: { type: Object, required: true },
@@ -152,6 +155,7 @@ const meta = computed(() => {
 </script>
 
 <style scoped>
+.msg.urgent { border-left: 3px solid var(--danger); background: var(--warn-soft); padding-left: 6px; }
 .day { text-align: center; margin: 14px 0 8px; font-size: 12px; color: var(--ink-faint); }
 .day span { background: var(--surface-3); padding: 3px 10px; border-radius: var(--r-pill); }
 .system { text-align: center; font-size: 12px; color: var(--ink-faint); padding: 4px 0; }

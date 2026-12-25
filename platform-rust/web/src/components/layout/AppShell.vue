@@ -77,6 +77,7 @@
 
         <div class="tb-right">
           <GlobalSearch />
+          <CommandPalette />
 
           <a class="legacy-link" href="/app" title="Mở giao diện HTML cũ (/app)">
             <span>Bản /app</span>
@@ -145,6 +146,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import SideNav from './SideNav.vue';
 import GlobalSearch from './GlobalSearch.vue';
+import CommandPalette from './CommandPalette.vue';
 import NotificationBell from './NotificationBell.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useMetaStore } from '@/stores/meta';

@@ -16,3 +16,8 @@
 {"method":"DELETE","path":"/api/dashboard/boards/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
 {"method":"DELETE","path":"/api/dashboard/boards/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
 {"method":"GET","path":"/api/dashboard/boards","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard/extra-widgets","headers":{}}
+{"method":"GET","path":"/api/dashboard/projects","headers":{}}
+{"method":"GET","path":"/api/dashboard/query?source=tasks&group=status","headers":{}}
+{"method":"GET","path":"/api/dashboard/export","headers":{}}
+{"method":"GET","path":"/api/dashboard/digest","headers":{}}

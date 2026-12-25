@@ -118,18 +118,20 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
-Tài liệu đối chiếu Base (`docs/song-song/doi-chieu-base-D-nentang.md`, nhóm D) xếp `portal` ở mức **95%** và ghi "thiếu chính: không" — mọi chức năng của bản Node đều đã có tuyến Rust. Khoảng trống còn lại đến từ đặc tả kiểu Lark (`docs/lark/portal.md`, `portal-workplace.md`) và nhóm chức năng Base Xspace mà bản Node cố ý không làm.
+Cập nhật 25/12/2026 (gói 1 — nền tảng làm việc). Mục đã làm có tuyến Rust, giao diện `/ui` và đã bấm thử trên bản mẫu dữ liệu giả.
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| **Kho ứng dụng theo vai trò** (lưới 29 phân hệ gom theo 4 nhóm nghiệp vụ, tự ẩn phân hệ không có quyền) | Lark Workplace / Base Xspace | Cao | Menu trái dài 29 mục rất khó tìm. Cần tuyến trả danh mục phân hệ được cấp quyền — chưa có cả máy chủ lẫn giao diện. |
-| **Ghim lối tắt phân hệ** (tối đa 6–8 ứng dụng hay dùng lên đầu trang) | Lark Workplace | Cao | Đặc tả đề nghị bảng `rs_portal_user_prefs` và tuyến `PUT /api/portal/prefs` — **chưa có bảng, chưa có tuyến**. |
-| **Trung tâm "Cần bạn xử lý"** gộp sẵn 4 nhóm việc khẩn của cá nhân trong một lời gọi, tách khỏi số liệu tham khảo | Lark Workplace | Cao | Hiện giao diện phải tự nhặt từ `blocks[].items[]`. Làm được ngay ở giao diện (xem bảng "Giao diện mới có thêm"), nhưng muốn đúng đặc tả thì cần `GET /api/portal/summary` phân biệt `kind: action` / `kind: info`. |
-| **Người dùng tự ẩn/hiện và kéo thả sắp xếp khối** trên trang cá nhân | Lark Workplace | Vừa | Cần `hidden_blocks` + `block_order` trong tùy chọn cá nhân. Chưa có. |
-| **Bảng lệnh tìm nhanh (Ctrl+K)** gộp kết quả nhiều phân hệ + lối tắt thao tác ("Tạo đề xuất", "Đặt phòng họp") | Lark Workplace | Vừa | Đặc tả đề nghị `GET /api/portal/search?q=`; hiện chỉ có `/api/search` lõi do Node phục vụ, chưa gom theo phân hệ và chưa lọc theo tài khoản khách. |
-| **Lối tắt thao tác nhanh cấp cơ quan** (quản trị đặt sẵn danh mục lối tắt cho toàn Ban) | Lark Workplace | Thấp | Đặc tả đề nghị bảng `rs_portal_quick_links` + tuyến `GET/POST/DELETE /api/portal/quick-links`. Chưa có. Nếu làm, phải chặn đường dẫn ngoài và `javascript:`. |
-| **Móc nối `Module::portal(ctx, user)`** để mỗi phân hệ tự trả khối tóm tắt (thay vì cổng đọc thẳng bảng của phân hệ khác) | Chuẩn phát triển nội bộ (`03-QUY-UOC-PHAT-TRIEN.md`) | Vừa | Rust chưa có sổ đăng ký phân hệ nên cổng luôn đọc dự phòng — ghi rõ trong `MODULE-PORTAL.md`. **Không ảnh hưởng giao diện** (cấu trúc `blocks[]` giữ nguyên), nhưng là lý do khối chấm công còn thiếu chỉ số công chuẩn / đi muộn và khối nhân sự chưa có kỳ nâng bậc lương. |
-| Ghi chú cá nhân, tài liệu cá nhân, lịch/nhắn tin/bảng điều khiển riêng của Xspace | Base Xspace | Thấp | Bản Node cố ý không làm — các chức năng này nằm ở phân hệ khác (`docs`, `chat`, `dashboard`). Không đưa vào phạm vi `portal`. |
+| Chức năng | Tình trạng |
+|---|---|
+| Kho ứng dụng theo quyền | Đã có: thẻ "Kho ứng dụng", `GET /api/portal/apps` |
+| Ghim lối tắt phân hệ | Đã có: tối đa 8, `GET/PUT /api/portal/prefs` |
+| Trung tâm "Cần bạn xử lý" | Đã có: `GET /api/portal/actions`, hiện ở Trang chủ và Cổng |
+| Tự ẩn/hiện, sắp xếp khối | Đã có: nút mũi tên, kéo thả, lưu theo người dùng |
+| Khối tóm tắt theo phân hệ (`Module::portal`) | Đã có: `portal/hooks.rs` và chỉ số chấm công, kỳ nâng bậc lương như bản Node; Rust vẫn chưa có sổ đăng ký phân hệ |
+| Tìm nhanh Ctrl+K | Đã có: `GET /api/portal/search`, lọc theo quyền |
+| Lối tắt cấp cơ quan | Đã có: thẻ "Tổng quan cá nhân"; chỉ nhận đường dẫn nội bộ |
+| Ghi chú, tài liệu cá nhân kiểu Xspace | **Chưa làm** — ngoài phạm vi `portal`, đã có ở `docs`, `chat`, `dashboard` |
+
+Giới hạn đối chiếu Node↔Rust: tuyến mới chỉ có ở Rust nên bộ đối chiếu chỉ so được ca chặn người chưa đăng nhập; nghiệp vụ được giữ bằng kiểm thử Rust.
 
 ## 5. Thứ tự làm đề nghị
 

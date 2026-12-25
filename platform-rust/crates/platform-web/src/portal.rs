@@ -26,6 +26,10 @@ use sqlx::SqlitePool;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
+mod hooks;
+mod hub;
+pub(crate) use hub::internal_url;
+use hooks::{booking as hooks_booking, onboarding as hooks_onboarding, payroll as hooks_payroll, recruit as hooks_recruit, training as hooks_training};
 #[cfg(test)]
 mod tests;
 
@@ -480,7 +484,7 @@ async fn b_hrm(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
         items.push(it("Hợp đồng hiện tại", "Chưa cập nhật", None, None));
     }
     if table_exists(db, "hrm_profiles").await {
-        if let Some(p) = q1(db, "SELECT staff_type, rank_title, job_position FROM hrm_profiles WHERE user_id = ?", &[P::I(user.id)]).await? {
+        if let Some(p) = q1(db, "SELECT staff_type, rank_title, job_position, step_date, grade_group, raise_cycle_months, raise_delay_months, salary_step FROM hrm_profiles WHERE user_id = ?", &[P::I(user.id)]).await? {
             let st = s_of(&p, "staff_type");
             if !st.is_empty() {
                 items.push(it("Loại nhân sự", match st.as_str() { "vien_chuc" => "Viên chức", "hdld" => "Hợp đồng lao động", "hd111" => "Hợp đồng theo NĐ 111/2022/NĐ-CP", x => x }, None, None));
@@ -490,6 +494,13 @@ async fn b_hrm(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
             }
             if let Some(r) = opt_s(&p, "job_position") {
                 items.push(it("Vị trí việc làm", r, None, None));
+            }
+            if opt_s(&p, "step_date").is_some() {
+                let u = q1(db, "SELECT u.job_group, ps.name AS position_name FROM users u LEFT JOIN positions ps ON ps.id = u.position_id WHERE u.id = ?", &[P::I(user.id)]).await?.unwrap_or(json!({}));
+                if let Some(d) = crate::hrm::HrmService::new(db.clone()).next_raise_date(&p, &u).await {
+                    let tone = (days_to(&d) <= 60).then_some("blue");
+                    items.push(it("Kỳ nâng bậc lương dự kiến", fmt_d(&d), None, tone));
+                }
             }
         }
     }
@@ -557,13 +568,41 @@ async fn b_attendance(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
     }
     let td = today_str();
     let month = &td[..7];
-    let days = qn(db, "SELECT COUNT(DISTINCT substr(ts, 1, 10)) FROM att_punches WHERE user_id = ? AND deleted_at IS NULL AND substr(ts, 1, 7) = ?", &[P::I(user.id), P::S(month.into())]).await?;
     let t = q1(db, "SELECT MIN(ts) AS first, MAX(ts) AS last, COUNT(*) AS n FROM att_punches WHERE user_id = ? AND deleted_at IS NULL AND substr(ts, 1, 10) = ?", &[P::I(user.id), P::S(td.clone())]).await?.unwrap_or(json!({}));
     let today_txt = if i_of(&t, "n") > 0 {
         let first = s_of(&t, "first");
         format!("Vào {}{}", first.get(11..16).unwrap_or(""), if i_of(&t, "n") > 1 { format!(", ra {}", s_of(&t, "last").get(11..16).unwrap_or("")) } else { String::new() })
     } else { "Chưa chấm công".into() };
-    let items = vec![it("Hôm nay", today_txt, Some("/attendance"), None), it("Số ngày có chấm công", days, Some("/attendance"), None)];
+    let l = Some("/attendance");
+    // Chỉ số tháng lấy từ chính phân hệ chấm công (như Node dùng `attendanceService.monthFor`).
+    let (_, m) = crate::attendance::svc::Svc { db: db.clone() }.month_for(user.id, Some(month)).await;
+    let n = |k: &str| m.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    let cong = |k: &str| fmt_n(n(k), 2);
+    let mut items = vec![it("Hôm nay", today_txt, l, None), it("Công thực tế, công chuẩn", format!("{} / {}", cong("units_actual"), cong("units_standard")), l, None)];
+    let (under, over) = (n("viol_under30") as i64, n("viol_over30") as i64);
+    let viol = under + over;
+    let viol_txt = match (viol, over) {
+        (0, _) => "Không có".to_string(),
+        (_, 0) => format!("{viol} lần"),
+        _ => format!("{viol} lần, {over} lần từ 30 phút"),
+    };
+    items.push(it("Đi muộn, về sớm", viol_txt, None, Some(if over > 0 { "red" } else if viol > 0 { "orange" } else { "green" })));
+    if n("units_leave") != 0.0 {
+        items.push(it("Nghỉ phép, chế độ", format!("{} công", cong("units_leave")), None, None));
+    }
+    if n("units_business") != 0.0 {
+        items.push(it("Công tác", format!("{} công", cong("units_business")), None, None));
+    }
+    if n("absent_days") != 0.0 {
+        items.push(it("Vắng không lý do", format!("{} ngày", fmt_n(n("absent_days"), 0)), None, Some("red")));
+    }
+    if n("incomplete") != 0.0 {
+        items.push(it("Thiếu lượt chấm", format!("{} ngày", fmt_n(n("incomplete"), 0)), None, Some("orange")));
+    }
+    if n("ot_hours") != 0.0 || n("ot_hours_pending") != 0.0 {
+        let wait = if n("ot_hours_pending") != 0.0 { format!(", chờ duyệt {} giờ", cong("ot_hours_pending")) } else { String::new() };
+        items.push(it("Làm thêm giờ", format!("{} giờ{wait}", cong("ot_hours")), None, None));
+    }
     Ok(Some(Blk { key: "attendance", module: "attendance", title: format!("Chấm công tháng {}/{}", &month[5..7], &month[..4]), icon: "clock", link: Some("/attendance"), order: 30, items, list: vec![], note: None, empty: None }.json()))
 }
 
@@ -675,15 +714,6 @@ async fn b_goals(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
     Ok(Some(Blk { key: "goals", module: "goals", title: "Mục tiêu đang theo đuổi".into(), icon: "target", link: Some("/goals"), order: 55, items, list, note: None, empty: Some("Chưa có mục tiêu đang thực hiện") }.json()))
 }
 
-/// Khối "Phiếu lương" chỉ là liên kết (không đọc số liệu lương): hiện khi bảng của module lương tồn tại.
-async fn b_payroll(db: &SqlitePool, _user: &User) -> DbR<Option<Value>> {
-    if !table_exists(db, "pay_periods").await && !table_exists(db, "payroll_periods").await {
-        return Ok(None);
-    }
-    Ok(Some(Blk { key: "payroll", module: "payroll", title: "Phiếu lương".into(), icon: "file-text", link: Some("/payroll"), order: 45,
-        items: vec![it("Phiếu lương của tôi", "Xem phiếu lương", Some("/payroll"), None)], list: vec![], note: Some("Số liệu lương chỉ hiển thị trong module Tiền lương."), empty: None }.json()))
-}
-
 async fn home_blocks(db: &SqlitePool, user: &User) -> Vec<Value> {
     macro_rules! run {
         ($f:ident, $key:expr, $title:expr, $icon:expr) => {
@@ -707,9 +737,14 @@ async fn home_blocks(db: &SqlitePool, user: &User) -> Vec<Value> {
         run!(b_attendance, "attendance", "Chấm công tháng này", "clock"),
         run!(b_meetings, "meetings", "Lịch họp của tôi", "calendar"),
         run!(b_assets, "assets", "Tài sản đang giữ", "archive"),
-        run!(b_payroll, "payroll", "Phiếu lương", "file-text"),
         run!(b_kpi, "kpi", "Đánh giá xếp loại", "award"),
         run!(b_goals, "goals", "Mục tiêu đang theo đuổi", "target"),
+        // Khối do chính phân hệ khai báo (bản Rust của `module.portal`).
+        run!(hooks_booking, "booking", "Đặt lịch tài nguyên", "car"),
+        run!(hooks_onboarding, "onboarding", "Hội nhập – nghỉ việc", "clipboard"),
+        run!(hooks_payroll, "payroll", "Lương", "briefcase"),
+        run!(hooks_recruit, "recruit", "Tuyển dụng", "user-check"),
+        run!(hooks_training, "training", "Đào tạo – Bồi dưỡng", "book"),
     ].into_iter().flatten().collect();
     blocks.sort_by(|a, b| i_of(a, "order").cmp(&i_of(b, "order")).then_with(|| s_of(a, "title").cmp(&s_of(b, "title"))));
     blocks
@@ -969,14 +1004,14 @@ fn server_err(e: sqlx::Error) -> Response {
 
 // ── Địa chỉ tuyệt đối ─────────────────────────────────────────────────────────────────────────
 /// Địa chỉ ứng dụng cấu hình ở `settings.mail.app_url` (Node lưu dạng JSON), bỏ dấu `/` cuối.
-async fn app_url(db: &SqlitePool) -> Option<String> {
+pub(crate) async fn app_url(db: &SqlitePool) -> Option<String> {
     let raw: String = sqlx::query_scalar::<_, Option<String>>("SELECT value FROM settings WHERE key = 'mail.app_url'").fetch_optional(db).await.ok().flatten().flatten()?;
     let v = serde_json::from_str::<String>(&raw).unwrap_or(raw);
     let v = v.trim().trim_end_matches('/');
     (v.starts_with("http://") || v.starts_with("https://")).then(|| v.to_string())
 }
 /// Gốc URL từ chính yêu cầu (dùng khi chưa cấu hình `mail.app_url`).
-fn origin_of(h: &HeaderMap) -> Option<String> {
+pub(crate) fn origin_of(h: &HeaderMap) -> Option<String> {
     let host = h.get(header::HOST)?.to_str().ok()?;
     let proto = h.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).filter(|p| *p == "https").unwrap_or("http");
     Some(format!("{proto}://{host}"))
@@ -1116,6 +1151,7 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/portal/calendar.ics", get(calendar_ics))
         .route("/api/portal/ical-token", get(ical_get).post(ical_new).delete(ical_revoke))
         .route("/api/public/portal/ical/{token}", get(ical_feed))
+        .merge(hub::routes())
         .layer(Extension(PortalDb(db)))
 }
 

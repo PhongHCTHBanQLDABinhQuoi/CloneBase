@@ -53,7 +53,8 @@
 </template>
 
 <script setup>
-import { nextTick, ref } from 'vue';
+import { nextTick, ref, onBeforeUnmount, onMounted, watch } from 'vue';
+import { chatApi } from '@/api/chat';
 import { api } from '@/api/client';
 import { useToastStore } from '@/stores/toast';
 import { fmtSize, normText } from '@/utils/format';
@@ -67,7 +68,9 @@ const props = defineProps({
   replyTo: { type: Object, default: null },
   allowPoll: { type: Boolean, default: false },
   /** async ({ body, file_ids }) => boolean — true khi gửi xong thì xóa ô soạn */
-  send: { type: Function, required: true }
+  send: { type: Function, required: true },
+  /** Có mã hội thoại thì bản nháp được lưu lên máy chủ để gõ tiếp ở thiết bị khác. */
+  conversationId: { type: Number, default: null }
 });
 const emit = defineEmits(['cancel-reply', 'typing', 'poll', 'edit-last']);
 
@@ -81,6 +84,32 @@ const suggest = ref([]);
 const hl = ref(0);
 let range = null;
 let lastTyping = 0;
+
+let draftTimer = null;
+let saved = '';
+function flushDraft() {
+  clearTimeout(draftTimer);
+  if (!props.conversationId || text.value === saved) return;
+  saved = text.value;
+  chatApi.saveDraft(props.conversationId, saved).catch(() => {});
+}
+watch(text, () => {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(flushDraft, 1200);
+});
+onMounted(async () => {
+  if (!props.conversationId) return;
+  try {
+    const d = await chatApi.draft(props.conversationId);
+    if (d.body && !text.value) {
+      saved = d.body;
+      text.value = d.body;
+      await nextTick();
+      autosize();
+    }
+  } catch { /* không đọc được nháp: ô soạn trống */ }
+});
+onBeforeUnmount(flushDraft);
 
 function focus() { ta.value?.focus(); }
 defineExpose({ focus });
@@ -170,6 +199,7 @@ async function submit() {
   sending.value = false;
   if (ok) {
     text.value = '';
+    flushDraft();
     pending.value = [];
     closeMention();
     await nextTick();

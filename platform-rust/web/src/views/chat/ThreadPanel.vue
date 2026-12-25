@@ -28,7 +28,7 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import MessageItem from './MessageItem.vue';
 import MessageComposer from './MessageComposer.vue';
-import { REACTIONS, mergeMessage, msOf, useChatEvents } from './chatUtils';
+import { REACTIONS, reactionLabel, mergeMessage, msOf, useChatEvents } from './chatUtils';
 
 const props = defineProps({
   rootId: { type: Number, required: true },
@@ -68,7 +68,7 @@ function replace(next) {
 function menuFor(m) {
   const mine = m.user_id === props.meId && m.kind === 'text' && (!props.editWindowHours || Date.now() - msOf(m.created_at) < props.editWindowHours * 3600000);
   return [
-    { key: 'emoji', label: 'Thả cảm xúc', children: REACTIONS.map((e) => ({ key: `r:${e}`, label: e })) },
+    { key: 'emoji', label: 'Thả cảm xúc', children: REACTIONS.map((e) => ({ key: `r:${e}`, label: reactionLabel(e) })) },
     mine && { key: 'recall', label: 'Thu hồi' }
   ].filter(Boolean);
 }
