@@ -20,7 +20,25 @@
         <SubNav v-model="tab" :tabs="tabs" aria-label="Chi tiết tài sản" />
 
         <template v-if="tab === 'info'">
-          <img v-if="a.photo_file_id" class="photo" :src="`/api/files/${a.photo_file_id}?inline=1`" alt="Ảnh tài sản" />
+          <div class="photo-box">
+            <a v-if="a.photo_file_id" :href="`/api/files/${a.photo_file_id}?inline=1`" target="_blank" rel="noopener" title="Mở ảnh gốc">
+              <img class="photo" :src="`/api/files/${a.photo_file_id}?inline=1`" alt="Ảnh tài sản" />
+            </a>
+            <label v-if="a.perm?.manage" class="pick">
+              <span>{{ busy ? 'Đang tải…' : a.photo_file_id ? 'Đổi ảnh' : 'Thêm ảnh tài sản' }}</span>
+              <input type="file" accept="image/*" :disabled="busy" @change="changePhoto" />
+            </label>
+          </div>
+          <div class="values">
+            <StatTile label="Nguyên giá" :value="fmtMoney(a.original_cost)" />
+            <StatTile :label="`Hao mòn năm ${a.value_year || ''}`" :value="fmtMoney(a.amount_year)" />
+            <StatTile label="Hao mòn lũy kế" :value="fmtMoney(a.accumulated)" />
+            <StatTile :label="`Còn lại (31/12/${a.value_year || ''})`" :value="a.depreciation?.rate ? fmtMoney(a.remaining) : '—'" :hint="unitPrice" />
+          </div>
+          <div v-if="percent !== null" class="progress">
+            <div class="track" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100" aria-label="Đã hao mòn"><span :style="{ width: `${percent}%` }" /></div>
+            <span class="faint">Đã hao mòn {{ percent }}%</span>
+          </div>
           <dl class="kv">
             <template v-for="[k, v] in info" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
           </dl>
@@ -31,19 +49,23 @@
               <div class="row">
                 <BaseButton variant="secondary" size="sm" @click="print"><AppIcon name="printer" :size="14" /><span>In tem</span></BaseButton>
                 <BaseButton variant="ghost" size="sm" :loading="busy" @click="run(() => assetsApi.downloadQrPng(a.id))">Tải PNG</BaseButton>
+                <BaseButton variant="ghost" size="sm" :loading="busy" @click="run(() => assetsApi.downloadQrSvg(a.id, a.code))">Tải SVG</BaseButton>
               </div>
             </div>
           </div>
         </template>
 
         <template v-else-if="tab === 'dep'">
-          <p class="muted">
-            Tỷ lệ {{ a.depreciation?.rate ?? 0 }}%/năm · mức năm {{ fmtMoney(a.depreciation?.annual) }}
-            <template v-if="a.depreciation?.opening"> · số dư đầu kỳ {{ a.depreciation.opening.year }}: {{ fmtMoney(a.depreciation.opening.accumulated) }}</template>
-          </p>
-          <AstTable :columns="depCols" :rows="a.depreciation?.rows || []" empty-text="Không tính hao mòn.">
-            <template #cell-closed="{ row }">{{ row.closed ? 'Đã chốt' : '' }}</template>
-          </AstTable>
+          <p v-if="!a.depreciation?.rows?.length" class="info-banner">{{ noDepReason }}</p>
+          <template v-else>
+            <p class="muted">
+              Tỷ lệ {{ a.depreciation.rate }}%/năm · mức năm {{ fmtMoney(a.depreciation.annual) }}<template v-if="a.depreciation.end_year"> · hết hao mòn năm {{ a.depreciation.end_year }}</template>
+              <template v-if="a.depreciation.opening"> · số dư đầu kỳ {{ a.depreciation.opening.year }}: {{ fmtMoney(a.depreciation.opening.accumulated) }}</template>
+            </p>
+            <AstTable :columns="depCols" :rows="a.depreciation.rows" :row-class="(r) => (r.year === a.value_year ? 'now' : '')">
+              <template #cell-closed="{ row }">{{ row.closed ? 'Đã chốt' : row.year === a.value_year ? 'Năm hiện tại' : row.year > a.value_year ? 'Dự kiến' : '' }}</template>
+            </AstTable>
+          </template>
           <BaseButton variant="ghost" size="sm" :loading="busy" @click="run(() => assetsApi.exportDepreciation(a.id))"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
         </template>
 
@@ -83,10 +105,11 @@
         <BaseButton variant="danger" size="sm" @click="modal = 'delete'">Xóa</BaseButton>
       </template>
       <BaseButton v-if="a.perm?.report" variant="warn" size="sm" @click="$emit('move', 'report', a)">Báo hỏng / mất</BaseButton>
-      <BaseButton v-if="a.perm?.confirm && a.pending_move" variant="ok" size="sm" @click="$emit('open-move', a.pending_move.id)">Xác nhận nhận</BaseButton>
+      <BaseButton v-if="a.perm?.confirm && a.pending_move" variant="ok" size="sm" @click="modal = 'confirm'">Xác nhận đã nhận</BaseButton>
     </template>
   </DetailDrawer>
 
+  <MoveConfirm :move="a?.pending_move" :action="modal === 'confirm' ? 'confirm' : ''" @close="modal = ''" @done="confirmed" />
   <FieldsModal :open="modal === 'status'" title="Đổi tình trạng" :fields="statusFields" :loading="busy" @close="modal = ''" @submit="setStatus" />
   <ConfirmModal
     :open="modal === 'delete'"
@@ -111,11 +134,13 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+import StatTile from '@/components/ui/StatTile.vue';
+import MoveConfirm from './MoveConfirm.vue';
 import AstTable from './AstTable.vue';
 import FieldsModal from './FieldsModal.vue';
 import { assetsApi } from '@/api/assets';
 import { fmtDateTime } from '@/utils/format';
-import { MOVE_TONE, RESULT_TONE, STATUS_TONE, dash, fmtDate, fmtMoney, opts, printLabels, useAction, useLoader } from './assetsShared';
+import { MOVE_TONE, RESULT_TONE, STATUS_TONE, dash, fmtDate, fmtMoney, opts, printLabels, uploadPending, useAction, useLoader } from './assetsShared';
 
 const props = defineProps({
   assetId: { type: [Number, String], default: null },
@@ -171,14 +196,13 @@ const info = computed(() => {
     ['Số seri', dash(x.serial_no)],
     ['Sản xuất', [x.origin_country, x.manufacture_year].filter(Boolean).join(' · ') || '—'],
     ['Số lượng', `${dash(x.quantity)} ${x.unit || ''}`],
-    ['Phòng sử dụng', dash(x.department_name)],
+    ['Phòng sử dụng', x.department_name || 'Kho / chưa giao phòng'],
     ['Người sử dụng', dash(x.holder_name)],
     ['Địa điểm', dash(x.location_name)],
+    ['Xác nhận nhận bàn giao', x.received_confirmed_at ? fmtDateTime(x.received_confirmed_at) : '—'],
+    ['Kiểm kê gần nhất', x.last_audited_at ? fmtDateTime(x.last_audited_at) : '—'],
     ['Ngày mua', fmtDate(x.purchase_date)],
     ['Ngày đưa vào sử dụng', fmtDate(x.in_use_date)],
-    ['Nguyên giá', fmtMoney(x.original_cost)],
-    [`Hao mòn lũy kế ${x.value_year || ''}`, fmtMoney(x.accumulated)],
-    ['Giá trị còn lại', fmtMoney(x.remaining)],
     ['Nguồn hình thành', dash(x.source_name)],
     ['Nhà cung cấp', dash(x.supplier)],
     ['Chứng từ', [x.voucher_no, x.voucher_date && fmtDate(x.voucher_date)].filter(Boolean).join(' · ') || '—'],
@@ -190,6 +214,37 @@ const info = computed(() => {
     ['Ghi chú', dash(x.note)]
   ];
 });
+
+const percent = computed(() => {
+  const x = a.value;
+  if (!x?.depreciation?.rate || !x.original_cost) return null;
+  return Math.min(100, Math.round((x.accumulated / x.original_cost) * 100));
+});
+const unitPrice = computed(() => {
+  const x = a.value;
+  return x?.kind === 'tool' && x.quantity > 1 && x.original_cost ? `Đơn giá ${fmtMoney(Math.round(x.original_cost / x.quantity))}` : '';
+});
+const noDepReason = computed(() => (a.value?.kind === 'tool'
+  ? 'Công cụ, dụng cụ — không tính hao mòn TSCĐ.'
+  : 'Chưa tính được hao mòn: thiếu tỷ lệ, nguyên giá hoặc ngày đưa vào sử dụng.'));
+
+async function changePhoto(e) {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!files.length) return;
+  const ok = await run(async () => {
+    const [photoId] = await uploadPending(files);
+    return assetsApi.update(a.value.id, { photo_file_id: photoId });
+  }, 'Đã đổi ảnh tài sản');
+  if (!ok) return;
+  load(true);
+  emit('changed');
+}
+function confirmed() {
+  modal.value = '';
+  load(true);
+  emit('changed');
+}
 
 const onBook = computed(() => !['disposed', 'lost'].includes(a.value?.status));
 const canSetStatus = computed(() => onBook.value && a.value?.status !== 'repairing');
@@ -233,7 +288,14 @@ async function remove() {
 .kv { display: grid; grid-template-columns: 170px 1fr; gap: 8px 14px; font-size: 13.5px; margin: 0 0 16px; }
 .kv dt { color: var(--ink-faint); }
 .kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.photo { max-width: 100%; max-height: 220px; margin-bottom: 12px; border-radius: 8px; }
+.photo-box { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
+.photo { display: block; max-width: 100%; max-height: 220px; border-radius: 8px; }
+.pick { cursor: pointer; font-size: 13px; color: var(--accent); }
+.pick input { display: block; margin-top: 4px; font-size: 12px; }
+.values { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.progress { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+.track { flex: 1; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.track span { display: block; height: 100%; background: var(--warn); }
 .qr { display: flex; gap: 14px; align-items: center; }
 .qr img { width: 110px; height: 110px; }
 .hist { list-style: none; padding: 0; margin: 0; }

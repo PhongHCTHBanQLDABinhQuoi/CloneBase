@@ -7,7 +7,7 @@
           <h3>{{ au.code }} — {{ au.name }}</h3>
           <div class="faint">
             {{ fmtDate(au.audit_date) }} · Tổ trưởng: {{ au.leader_name || '—' }} · Tổ: {{ teamNames }}<br />
-            Phạm vi: {{ scopeText }}
+            Phạm vi: {{ scopeText || 'Toàn bộ tài sản còn trên sổ' }}
           </div>
           <div v-if="au.note" class="muted">{{ au.note }}</div>
           <div v-if="au.conclusion" class="muted"><b>Kết luận:</b> {{ au.conclusion }}</div>
@@ -15,12 +15,12 @@
         <div class="acts">
           <StatusChip :tone="au.status === 'open' ? 'doing' : 'done'">{{ au.status === 'open' ? 'Đang kiểm' : 'Đã chốt' }}</StatusChip>
           <BaseButton variant="ghost" size="sm" :loading="busy" @click="run(() => assetsApi.exportAudit(au.id))"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
-          <BaseButton variant="ghost" size="sm" @click="print"><AppIcon name="printer" :size="14" /><span>In biên bản</span></BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="printing = true"><AppIcon name="printer" :size="14" /><span>In biên bản</span></BaseButton>
           <template v-if="au.perm?.manage && au.status === 'open'">
             <BaseButton variant="secondary" size="sm" @click="modal = 'edit'">Sửa</BaseButton>
             <BaseButton variant="danger" size="sm" @click="modal = 'delete'">Xóa đợt</BaseButton>
           </template>
-          <BaseButton v-if="canClose" size="sm" @click="modal = 'close'">Chốt đợt</BaseButton>
+          <BaseButton v-if="au.perm?.close && au.status === 'open'" size="sm" @click="modal = 'close'">Chốt đợt</BaseButton>
           <BaseButton v-if="au.perm?.manage && au.status === 'closed'" variant="secondary" size="sm" @click="modal = 'reopen'">Mở lại</BaseButton>
         </div>
       </div>
@@ -34,39 +34,52 @@
         <StatTile label="Thừa" :value="au.stats.surplus" tone="info" :hint="fmtMoney(au.stats.surplus_cost)" />
       </div>
 
-      <div v-if="au.perm?.work" class="bar">
-        <NInput ref="scanInput" v-model:value="scanCode" class="scan" placeholder="Quét / nhập mã rồi Enter" :input-props="{ 'aria-label': 'Quét mã tài sản' }" @keydown.enter="scan" />
+      <div v-if="au.perm?.work && au.status === 'open'" class="bar">
+        <NInput ref="scanInput" v-model:value="scanCode" class="scan" size="large" placeholder="Quét / nhập mã rồi Enter" :input-props="{ 'aria-label': 'Quét mã tài sản' }" @keydown.enter="scan" />
         <NRadioGroup v-model:value="scanResult">
           <NRadio value="found">Có</NRadio>
           <NRadio value="broken">Hỏng</NRadio>
         </NRadioGroup>
-        <BaseButton size="sm" :loading="busy" @click="scan">Ghi nhận</BaseButton>
+        <BaseButton :loading="busy" @click="scan">Ghi nhận</BaseButton>
         <BaseButton variant="secondary" size="sm" @click="modal = 'surplus'">Thêm tài sản thừa</BaseButton>
       </div>
+      <div v-if="lastScan" :class="lastScan.ok ? 'info-banner' : 'error-banner'" role="status">{{ lastScan.text }}</div>
 
-      <FilterBar v-model="q" placeholder="Lọc theo mã, tên, phòng, người sử dụng...">
-        <NSelect v-model:value="resultFilter" :options="opts(meta.auditResult)" clearable placeholder="Kết quả" class="sel" />
+      <FilterBar :model-value="f.q" @update:model-value="(v) => sync({ q: v })" placeholder="Lọc theo mã, tên, phòng, người sử dụng...">
+        <div class="acts" role="group" aria-label="Lọc theo kết quả">
+          <BaseButton v-for="o in resultOpts" :key="o.key" size="sm" :variant="f.result === o.key ? 'accent' : 'secondary'" :aria-pressed="f.result === o.key" @click="sync({ result: o.key })">{{ o.label }} ({{ o.count }})</BaseButton>
+        </div>
       </FilterBar>
 
-      <DataTable :columns="cols" :rows="rows" :clickable="!!au.perm?.work" @row-click="(r) => (item = r)">
-        <template #cell-name="{ row }"><div><b>{{ row.name || row.surplus_name }}</b><div class="faint">{{ row.code || 'Chưa có trên sổ' }}</div></div></template>
-        <template #cell-book_dept_name="{ row }"><div>{{ row.book_dept_name || '—' }}<div class="faint">{{ row.book_holder_name || '' }}</div></div></template>
-        <template #cell-qty="{ row }"><span class="tabular">{{ row.book_qty }} / {{ row.counted_qty ?? '—' }}</span></template>
+      <AstTable :columns="cols" :rows="pageRows" cards :clickable="canWork" :row-class="(r) => `r-${r.result}`" empty-text="Không có tài sản nào theo bộ lọc." @row-click="(r) => (item = r)">
+        <template #cell-name="{ row }"><b>{{ row.name || row.surplus_name }}</b><div class="faint">{{ row.code || 'Chưa có trên sổ' }}</div></template>
+        <template #cell-book_dept_name="{ row }">{{ row.book_dept_name || '—' }}<div class="faint">{{ row.book_holder_name || '' }}</div></template>
+        <template #cell-qty="{ row }">
+          <span class="tabular">{{ row.book_qty }} / </span>
+          <NInputNumber v-if="canWork && row.in_scope" :key="`${row.id}-${row.counted_qty}`" class="qty" size="small" :default-value="row.counted_qty" :min="0" :precision="0" :show-button="false" placeholder="—" :input-props="{ 'aria-label': `Số lượng thực tế ${row.code}` }" :update-value-on-input="false" @update:value="(v) => setQty(row, v)" />
+          <span v-else class="tabular">{{ row.counted_qty ?? '—' }}</span>
+        </template>
         <template #cell-result="{ row }">
           <StatusChip :tone="RESULT_TONE[row.result]">{{ row.result_label }}</StatusChip>
           <div class="faint">{{ row.checked_by_name || '' }}</div>
         </template>
         <template #cell-_actions="{ row }">
-          <div v-if="au.perm?.work" class="acts">
+          <div v-if="canWork" class="acts">
             <template v-if="row.in_scope">
               <BaseButton v-if="row.result !== 'found'" variant="ok" size="sm" @click="mark(row, 'found')">Có</BaseButton>
+              <BaseButton v-if="row.result !== 'broken'" variant="warn" size="sm" @click="mark(row, 'broken')">Hỏng</BaseButton>
               <BaseButton v-if="row.result !== 'missing'" variant="secondary" size="sm" @click="mark(row, 'missing')">Không</BaseButton>
               <BaseButton variant="ghost" size="sm" @click="item = row">Sửa</BaseButton>
             </template>
             <BaseButton v-else variant="danger" size="sm" @click="removing = row">Xóa</BaseButton>
           </div>
         </template>
-      </DataTable>
+      </AstTable>
+      <div v-if="rows.length > PAGE" class="pager"><NPagination v-model:page="page" :page-size="PAGE" :item-count="rows.length" /></div>
+
+      <AttachmentsPanel entity="asset_audit" :entity-id="au.id" :can-upload="['manage', 'team'].includes(au.role)" title="Biên bản đã ký, ảnh kiểm kê" />
+      <CommentsPanel entity="asset_audit" :entity-id="au.id" />
+      <AuditPrint :open="printing" :audit="au" :members="members" :scope="scopeText" @close="printing = false" />
     </template>
   </StateView>
 
@@ -81,28 +94,30 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { NInput, NRadio, NRadioGroup, NSelect } from 'naive-ui';
+import { NInput, NInputNumber, NPagination, NRadio, NRadioGroup } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
-import DataTable from '@/components/ui/DataTable.vue';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+import AstTable from './AstTable.vue';
+import AuditPrint from './AuditPrint.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import FieldsModal from './FieldsModal.vue';
 import { assetsApi } from '@/api/assets';
-import { useAuthStore } from '@/stores/auth';
 import { useDirectoryStore } from '@/stores/directory';
+import { useUrlState } from '@/composables/useUrlState';
 import { normText } from '@/utils/format';
-import { RESULT_TONE, esc, fmtDate, fmtMoney, openPrint, opts, useAction, useLoader } from './assetsShared';
+import { RESULT_TONE, fmtDate, fmtMoney, opts, useAction, useLoader } from './assetsShared';
 
 const props = defineProps({
   auditId: { type: [Number, String], required: true },
   meta: { type: Object, required: true }
 });
 const emit = defineEmits(['back']);
-const auth = useAuthStore();
 const dir = useDirectoryStore();
 const { busy, run, toast } = useAction();
 const { data: au, state, error, load } = useLoader(() => assetsApi.audit(props.auditId));
@@ -110,8 +125,11 @@ const { data: au, state, error, load } = useLoader(() => assetsApi.audit(props.a
 const modal = ref('');
 const item = ref(null);
 const removing = ref(null);
-const q = ref('');
-const resultFilter = ref(null);
+const { state: f, sync } = useUrlState({ q: '', result: 'all' }, { validators: { result: ['all', 'pending', 'found', 'missing', 'broken', 'surplus'] } });
+const PAGE = 50;
+const page = ref(1);
+const printing = ref(false);
+const lastScan = ref(null);
 const scanCode = ref('');
 const scanResult = ref('found');
 const scanInput = ref(null);
@@ -119,21 +137,27 @@ const scanInput = ref(null);
 onMounted(() => dir.load());
 watch(() => props.auditId, () => load(), { immediate: true });
 
+const members = computed(() => (au.value.team || []).filter((id) => id !== au.value.leader_id).map((id) => dir.userName(id)));
 const teamNames = computed(() => (au.value.team || []).map((id) => dir.userName(id)).join(', ') || '—');
+const canWork = computed(() => !!au.value?.perm?.work && au.value.status === 'open');
 const scopeText = computed(() => {
   const s = au.value.scope || {};
-  return [s.depts?.join(', '), s.categories?.join(', '), s.locations?.join(', '), s.kind].filter(Boolean).join(' · ') || 'Toàn bộ tài sản';
+  return [s.depts?.join(', '), s.categories?.join(', '), s.locations?.join(', '), s.kind].filter(Boolean).join(' · ');
 });
-// Backend cho phép quản lý hoặc tổ trưởng chốt đợt (chưa trả cờ riêng).
-const canClose = computed(() => au.value?.status === 'open' && (au.value.perm?.manage || (au.value.perm?.work && au.value.leader_id === auth.user?.id)));
+// "Có" gồm cả tài sản còn nhưng hỏng.
+const MATCH = { all: () => true, pending: (r) => r.result === 'pending', found: (r) => ['found', 'broken'].includes(r.result), missing: (r) => r.result === 'missing', broken: (r) => r.result === 'broken', surplus: (r) => r.result === 'surplus' };
+const resultOpts = computed(() => [['all', 'Tất cả'], ['pending', 'Chưa kiểm'], ['found', 'Có'], ['missing', 'Không có'], ['broken', 'Hỏng'], ['surplus', 'Thừa']]
+  .map(([key, label]) => ({ key, label, count: (au.value?.items || []).filter(MATCH[key]).length })));
 const rows = computed(() => {
-  const s = normText(q.value);
-  return (au.value?.items || []).filter((r) => (!resultFilter.value || r.result === resultFilter.value)
+  const s = normText(f.q);
+  return (au.value?.items || []).filter((r) => MATCH[f.result](r)
     && (!s || normText([r.code, r.name, r.surplus_name, r.book_dept_name, r.book_holder_name].join(' ')).includes(s)));
 });
+watch(() => [f.q, f.result], () => { page.value = 1; });
+const pageRows = computed(() => rows.value.slice((page.value - 1) * PAGE, page.value * PAGE));
 const cols = [
-  { key: 'name', label: 'Tài sản', minWidth: 200 }, { key: 'book_dept_name', label: 'Theo sổ' }, { key: 'qty', label: 'SL sổ / thực', sortable: false },
-  { key: 'result', label: 'Kết quả' }, { key: 'note', label: 'Ghi chú' }, { key: '_actions', label: '', width: 190 }
+  { key: 'name', label: 'Tài sản' }, { key: 'book_dept_name', label: 'Theo sổ' }, { key: 'qty', label: 'SL sổ / thực' },
+  { key: 'result', label: 'Kết quả' }, { key: 'note', label: 'Ghi chú' }, { key: '_actions', label: '' }
 ];
 
 const itemFields = computed(() => {
@@ -173,15 +197,24 @@ async function scan() {
   const code = scanCode.value.trim();
   if (!code) return;
   const res = await run(() => assetsApi.scan(au.value.id, { code, result: scanResult.value }));
-  if (!res) return;
-  const msg = { checked: 'Đã ghi nhận', already: 'Đã kiểm trước đó, cập nhật lại', already_surplus: 'Đã có trong mục thừa', surplus_added: 'Ngoài phạm vi — ghi vào mục thừa' }[res.state];
-  toast.push(`${res.asset.code} – ${res.asset.name}: ${msg || 'Đã ghi nhận'}`, res.state === 'checked' ? 'ok' : 'warn');
+  if (!res) {
+    lastScan.value = { ok: false, text: `Mã "${code}": không ghi nhận được.` };
+    return;
+  }
+  const msg = { checked: 'Đã ghi nhận', already: 'Đã kiểm trước đó, cập nhật lại', already_surplus: 'Đã có trong mục thừa', surplus_added: 'Ngoài phạm vi — ghi vào mục thừa' }[res.state] || 'Đã ghi nhận';
+  lastScan.value = { ok: true, text: `${res.asset.code} – ${res.asset.name}: ${msg}` };
   scanCode.value = '';
   await load(true);
   scanInput.value?.focus();
 }
 async function mark(row, result) {
   if (await run(() => assetsApi.updateItem(au.value.id, row.id, { result }))) load(true);
+}
+// Số lượng 0 → không có; >0 khi đang "chưa kiểm"/"không có" → có.
+async function setQty(row, v) {
+  if (v === null || v === undefined || v === row.counted_qty) return;
+  const result = v === 0 ? 'missing' : ['missing', 'pending'].includes(row.result) ? 'found' : row.result;
+  if (await run(() => assetsApi.updateItem(au.value.id, row.id, { result, counted_qty: v }))) load(true);
 }
 async function saveItem(body) {
   const payload = { ...body };
@@ -230,21 +263,6 @@ async function removeItem() {
     load(true);
   }
 }
-
-function print() {
-  const out = openPrint();
-  if (!out) return toast.push('Trình duyệt đã chặn cửa sổ in.', 'warn');
-  const x = au.value;
-  out(x.code, `
-    <div class="head"><div>${esc(x.org?.parent)}<br><b>${esc(x.org?.name)}</b></div><div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br><i>${esc(x.org?.place)}, ngày ${esc(fmtDate(x.audit_date))}</i></div></div>
-    <h2>Biên bản kiểm kê tài sản</h2><p class="c">${esc(x.code)} — ${esc(x.name)}</p>
-    <p><b>Tổ kiểm kê:</b> ${esc(teamNames.value)}. <b>Tổ trưởng:</b> ${esc(x.leader_name)}</p><p><b>Phạm vi:</b> ${esc(scopeText.value)}</p>
-    <table><tr><th>STT</th><th>Mã</th><th>Tên tài sản</th><th>Phòng / người sử dụng</th><th>SL sổ</th><th>SL thực</th><th>Nguyên giá</th><th>Kết quả</th><th>Ghi chú</th></tr>
-    ${x.items.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${esc(r.code)}</td><td>${esc(r.name || r.surplus_name)}</td><td>${esc([r.book_dept_name, r.book_holder_name].filter(Boolean).join(' / '))}</td><td class="r">${esc(r.book_qty)}</td><td class="r">${esc(r.counted_qty)}</td><td class="r">${esc(fmtMoney(r.book_cost))}</td><td>${esc(r.result_label)}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>
-    <p>Có ${esc(x.stats.found)}, Hỏng ${esc(x.stats.broken)}, Không có ${esc(x.stats.missing)}, Thừa ${esc(x.stats.surplus)}, chưa kiểm ${esc(x.stats.pending)}.</p>
-    <p><b>Kết luận:</b> ${esc(x.conclusion || '')}</p>
-    <div class="sign"><div><b>TỔ TRƯỞNG KIỂM KÊ</b></div><div><b>KẾ TOÁN</b></div><div><b>THỦ TRƯỞNG ĐƠN VỊ</b></div></div>`);
-}
 </script>
 
 <style scoped>
@@ -254,6 +272,7 @@ function print() {
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 14px; }
 .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .scan { width: 300px; }
-.sel { width: 170px; }
-@media (max-width: 560px) { .scan, .sel { width: 100%; } }
+.qty { display: inline-block; width: 76px; }
+.pager { display: flex; justify-content: flex-end; margin: 12px 0; }
+@media (max-width: 768px) { .scan { width: 100%; } }
 </style>
