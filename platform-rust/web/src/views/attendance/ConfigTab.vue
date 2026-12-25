@@ -5,6 +5,7 @@
       <span class="grow" />
       <BaseButton v-if="view === 'shifts'" size="sm" @click="edit(null)">Thêm ca</BaseButton>
       <BaseButton v-if="view === 'locations'" size="sm" @click="edit(null)">Thêm địa điểm</BaseButton>
+      <BaseButton v-if="view === 'groups'" size="sm" @click="edit(null)">Thêm nhóm</BaseButton>
       <BaseButton v-if="view === 'policies'" size="sm" @click="edit(null)">Thêm chính sách</BaseButton>
       <template v-if="view === 'settings' && data">
         <BaseButton size="sm" variant="secondary" @click="edit(data, 'symbols')">Ký hiệu bảng công</BaseButton>
@@ -15,6 +16,8 @@
     <StateView :state="list.s.state" :message="list.s.message" @retry="list.load">
       <template v-if="data">
         <DataTable v-if="view !== 'settings'" :columns="cols" :rows="rows" @row-click="(row) => edit(row)">
+          <template #cell-schedule_only="{ value }">{{ value ? 'Chỉ theo lịch phân' : 'Có ca mặc định' }}</template>
+          <template #cell-members="{ row }">{{ (row.members || []).map((m) => m.full_name).join(', ') || '—' }}</template>
           <template #cell-active="{ value }">{{ value ? 'Đang dùng' : 'Ngừng' }}</template>
           <template #cell-_actions="{ row }"><BaseButton size="sm" variant="ghost" @click="toDelete = row">Xóa</BaseButton></template>
         </DataTable>
@@ -53,9 +56,9 @@ const props = defineProps({ meta: { type: Object, required: true } });
 const emit = defineEmits(['meta-changed']);
 const dir = useDirectoryStore();
 const r = useRunner();
-const views = [{ key: 'shifts', label: 'Ca làm việc' }, { key: 'locations', label: 'Địa điểm' }, { key: 'policies', label: 'Cách chấm công' }, { key: 'settings', label: 'Thiết lập chung' }];
+const views = [{ key: 'shifts', label: 'Ca làm việc' }, { key: 'groups', label: 'Nhóm phân ca' }, { key: 'locations', label: 'Địa điểm' }, { key: 'policies', label: 'Cách chấm công' }, { key: 'settings', label: 'Thiết lập chung' }];
 const view = ref('shifts');
-const list = useLoader(() => ({ shifts: () => att.shifts(true), locations: () => att.locations(true), policies: att.policies, settings: att.settings })[view.value]());
+const list = useLoader(() => ({ shifts: () => att.shifts(true), groups: att.groups, locations: () => att.locations(true), policies: att.policies, settings: att.settings })[view.value]());
 const data = computed(() => list.s.data);
 const rows = computed(() => (view.value === 'policies' ? data.value?.rows || [] : Array.isArray(data.value) ? data.value : []));
 const form = ref(null);
@@ -66,6 +69,7 @@ const cols = computed(() => {
   const x = { key: '_actions', label: '' };
   if (view.value === 'shifts') return [{ key: 'code', label: 'Mã' }, { key: 'name', label: 'Tên ca' }, { key: 'label', label: 'Khung giờ', minWidth: 180 }, { key: 'work_units', label: 'Công' }, { key: 'active', label: 'Trạng thái' }, x];
   if (view.value === 'locations') return [{ key: 'name', label: 'Địa điểm' }, { key: 'address', label: 'Địa chỉ' }, { key: 'radius', label: 'Bán kính (m)' }, { key: 'active', label: 'Trạng thái' }, x];
+  if (view.value === 'groups') return [{ key: 'name', label: 'Nhóm' }, { key: 'manager_name', label: 'Phụ trách' }, { key: 'schedule_only', label: 'Chế độ' }, { key: 'members', label: 'Thành viên', minWidth: 240, sortable: false }, x];
   return [{ key: 'target_name', label: 'Áp dụng cho' }, { key: 'mode_label', label: 'Cách kiểm tra' }, { key: 'note', label: 'Ghi chú' }, x];
 });
 
@@ -113,6 +117,14 @@ function edit(row, mode) {
       n('sort_order', 'Thứ tự'), c('is_default', 'Ca mặc định'), { ...c('active', 'Đang sử dụng'), default: true },
       { key: 'note', label: 'Ghi chú', type: 'textarea' }
     ] };
+  } else if (view.value === 'groups') {
+    form.value = { title: `${title} nhóm phân ca`, initial: row, fields: [
+      { key: 'name', label: 'Tên nhóm', required: true },
+      { key: 'manager_id', label: 'Người phụ trách phân ca', type: 'user' },
+      { key: 'description', label: 'Mô tả', type: 'textarea' },
+      { key: 'member_ids', label: 'Thành viên', type: 'users' },
+      { key: 'schedule_only', label: 'Chỉ làm theo lịch phân (không áp ca mặc định)', type: 'check' }
+    ] };
   } else if (view.value === 'locations') {
     form.value = { title: `${title} địa điểm`, initial: row, fields: [
       { key: 'name', label: 'Tên địa điểm', required: true, wide: true }, { key: 'address', label: 'Địa chỉ', wide: true },
@@ -143,11 +155,14 @@ function edit(row, mode) {
     form.value = { title: 'Ký hiệu bảng công', initial: {
       ...Object.fromEntries(Object.entries(s.codes || {}).map(([k, v]) => [`codes.${k}`, v])),
       ...Object.fromEntries(Object.entries(s.types || {}).map(([k, v]) => [`types.${k}`, v])),
+      ...Object.fromEntries(Object.entries(s.priority || {}).map(([k, v]) => [`priority.${k}`, v])),
       marks: s.marks, shift_code: s.shift_code
     }, fields: [
       ...Object.entries(data.value.symbol_labels || {}).map(([k, label]) => ({ key: `codes.${k}`, label })),
       ...(data.value.leave_types || []).map((t) => ({ key: `types.${t.code}`, label: `Loại nghỉ: ${t.name}` })),
-      c('marks', 'Đánh dấu đi muộn / về sớm'), c('shift_code', 'Hiện mã ca')
+      c('marks', 'Đánh dấu đi muộn / về sớm'), c('shift_code', 'Hiện mã ca'),
+      // Số ưu tiên: ký hiệu nào nhỏ hơn thì đứng trước khi một ngày có nhiều ký hiệu.
+      ...Object.keys(s.priority || {}).map((k) => ({ key: `priority.${k}`, label: `Ưu tiên của “${k}” (0–999)`, type: 'number' }))
     ] };
   } else {
     form.value = { title: 'Thiết lập chấm công', initial: data.value, fields: settingFields.value };
@@ -163,10 +178,10 @@ function here(model) {
   );
 }
 function symbolsBody(b) {
-  const out = { codes: {}, types: {}, priority: data.value.symbols?.priority || {}, marks: b.marks, shift_code: b.shift_code };
+  const out = { codes: {}, types: {}, priority: { ...(data.value.symbols?.priority || {}) }, marks: b.marks, shift_code: b.shift_code };
   for (const [k, v] of Object.entries(b)) {
-    const [g, name] = k.split('.');
-    if (name) out[g][name] = v;
+    const dot = k.indexOf('.');
+    if (dot > 0 && v !== '' && v !== null) out[k.slice(0, dot)][k.slice(dot + 1)] = v;
   }
   return { symbols: out };
 }
@@ -174,6 +189,7 @@ async function submit(b) {
   const res = await r.run(() => {
     if (view.value === 'shifts') return att.saveShift(editing?.id, Object.fromEntries(Object.entries(b).filter(([k, v]) => !(['color', 'sort_order'].includes(k) && (v === null || v === '')))));
     if (view.value === 'locations') return att.saveLocation(editing?.id, b);
+    if (view.value === 'groups') return att.saveGroup(editing?.id, { ...b, manager_id: b.manager_id || null, schedule_only: b.schedule_only ? 1 : 0 });
     if (view.value === 'policies') {
       const { group_target, user_target, ...rest } = b;
       return att.savePolicy({ ...rest, target_id: b.scope === 'user' ? user_target : group_target });
@@ -187,7 +203,7 @@ async function submit(b) {
 }
 async function del() {
   const id = toDelete.value.id;
-  const fn = { shifts: att.delShift, locations: att.delLocation, policies: att.delPolicy }[view.value];
+  const fn = { shifts: att.delShift, groups: att.delGroup, locations: att.delLocation, policies: att.delPolicy }[view.value];
   if (!(await r.run(() => fn(id), 'Đã xóa'))) return;
   toDelete.value = null;
   list.load();

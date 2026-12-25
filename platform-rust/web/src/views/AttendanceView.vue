@@ -66,7 +66,7 @@ watch(() => route.query, () => { wanted.value = inferTab(); });
 
 function go(key) {
   wanted.value = key;
-  setQuery({ tab: key === 'today' ? '' : key, type: '', open: '', group_id: '' });
+  setQuery({ tab: key === 'today' ? '' : key, type: '', open: '', group_id: '', user_id: '', new: '', date: '', unavail: '' });
 }
 async function loadCounts() {
   try { counts.value = await att.counts(); } catch { counts.value = {}; }

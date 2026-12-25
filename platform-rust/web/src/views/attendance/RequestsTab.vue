@@ -17,19 +17,31 @@
     <StateView :state="list.s.state === 'ready' && !rows.length ? 'empty' : list.s.state" :message="list.s.message" title="" @retry="list.load">
       <DataTable :columns="cols" :rows="rows" @row-click="(row) => (openId = row.id)">
         <template #cell-who="{ row }">{{ kind === 'swaps' ? `${row.requester_name} ↔ ${row.target_name}` : row.full_name }}</template>
-        <template #cell-date="{ row }">{{ fmtDate(row.date) }}<span v-if="kind === 'overtime'"> {{ row.start_time }}–{{ row.end_time }} ({{ num(row.hours) }} giờ)</span></template>
+        <template #cell-date="{ row }">{{ fmtDate(row.date) }}<div v-if="kind === 'overtime'" class="faint">{{ DAY_TYPE[row.day_type] || '' }}</div></template>
+        <template #cell-kind="{ row }">{{ meta.corr_kinds?.[row.kind] || row.kind }}</template>
+        <template #cell-times="{ row }">{{ row.check_in || '—' }} – {{ row.check_out || '—' }}</template>
+        <template #cell-created_at="{ value }">{{ dmhm(value) }}</template>
+        <template #cell-range="{ row }">{{ row.start_time }}–{{ row.end_time }}<div v-if="row.actual_start && (row.actual_start !== row.start_time || row.actual_end !== row.end_time)" class="faint">thực tế {{ row.actual_start }}–{{ row.actual_end }}</div></template>
+        <template #cell-hours="{ value }">{{ num(value) }}</template>
+        <template #cell-mode="{ row }">{{ row.comp_mode_label }}<span v-if="row.comp_choice"> — {{ row.comp_choice === 'comp' ? 'nghỉ bù' : 'trả tiền' }}</span><div v-if="row.compute?.comp_hours" class="faint">nghỉ bù {{ num(row.compute.comp_hours) }} giờ</div></template>
+        <template #cell-reason="{ row }">{{ row.reason }}<div v-for="w in row.warnings || []" :key="w" style="color: var(--danger)">{{ w }}</div></template>
+        <template #cell-target_date="{ row }">{{ row.target_date && row.target_date !== row.date ? fmtDate(row.target_date) : '—' }}</template>
+        <template #cell-cells="{ row }"><div v-for="c in row.cells || []" :key="c.date" class="faint">{{ fmtDate(c.date) }}: {{ c.requester }} ↔ {{ c.target }}</div></template>
         <template #cell-status="{ row }">
           <StatusChip :tone="REQ_TONE[row.status] || 'todo'">{{ REQ_LABEL[row.status] || row.status }}</StatusChip>
           <span v-if="row.actual_status" class="faint"> {{ row.actual_status === 'confirmed' ? 'đã xác nhận giờ' : 'chờ xác nhận giờ' }}</span>
         </template>
       </DataTable>
     </StateView>
+    <p v-if="kind === 'overtime' && rows.length" class="faint">Tổng giờ đã duyệt trong danh sách: <b>{{ num(approvedHours) }}</b></p>
 
     <RequestDrawer :kind="kind" :id="openId" :meta="meta" @close="openId = null" @changed="changed" />
-    <FormModal :open="formOpen" :title="createLabel" :fields="fields" :initial="{ date: todayStr() }" ok-text="Gửi" :busy="r.state.busy" @close="formOpen = false" @submit="submit">
+    <FormModal :open="formOpen" :title="createLabel" :fields="fields" :initial="{ date: startDate || todayStr() }" ok-text="Gửi" :busy="r.state.busy" @close="formOpen = false" @submit="submit">
       <template #default>
         <div v-if="preview" class="info-banner" style="display: block">
-          {{ num(preview.hours) }} giờ · {{ meta.ot_comp[preview.policy] }} · tháng {{ num(preview.month) }}/{{ num(preview.limits?.month) }} giờ, năm {{ num(preview.year) }}/{{ num(preview.limits?.year) }} giờ
+          {{ num(preview.hours) }} giờ · {{ DAY_TYPE[preview.day_type] || preview.day_type }} · trong đó ban đêm {{ num(preview.compute?.split?.night_total) }} giờ · {{ meta.ot_comp[preview.policy] }}
+          <div>Quy ra trả tiền {{ num(preview.compute?.weighted) }} giờ (đã nhân hệ số) · nghỉ bù {{ num(preview.compute?.comp_hours) }} giờ</div>
+          <div>Tổng nếu tính cả đăng ký này: ngày {{ num(preview.day) }} giờ, tháng {{ num(preview.month) }}/{{ num(preview.limits?.month) }} giờ, năm {{ num(preview.year) }}/{{ num(preview.limits?.year) }} giờ</div>
           <div v-for="w in preview.warnings" :key="w" style="color: var(--danger)">{{ w }}</div>
         </div>
       </template>
@@ -48,15 +60,16 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import StateView from '@/components/shared/StateView.vue';
 import { att } from '@/api/attendance';
+import { api } from '@/api/client';
 import { fmtDate } from '@/utils/format';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import FormModal from './FormModal.vue';
 import RequestDrawer from './RequestDrawer.vue';
-import { REQ_LABEL, REQ_TONE, num, toOptions, todayStr, useLoader, useRunner } from './shared';
+import { DAY_TYPE, REQ_LABEL, REQ_TONE, dmhm, num, toOptions, todayStr, useLoader, useRunner } from './shared';
 
 const props = defineProps({ meta: { type: Object, required: true }, counts: { type: Object, default: () => ({}) } });
 const emit = defineEmits(['changed']);
-const { route, getParam } = useUrlQuery();
+const { route, getParam, setQuery } = useUrlQuery();
 const r = useRunner();
 
 const KINDS = { correction: 'corrections', overtime: 'overtime', swap: 'swaps' };
@@ -85,22 +98,28 @@ const scopeOpts = computed(() => {
 });
 const actualOpts = [{ value: 'declared', label: 'Đã khai, chờ xác nhận' }, { value: 'none', label: 'Chưa khai' }];
 const createLabel = computed(() => ({ corrections: 'Tự đề xuất chấm công', overtime: 'Đăng ký làm thêm', swaps: 'Đề xuất đổi ca' })[kind.value]);
-const cols = computed(() => [
-  { key: 'who', label: 'Người đề xuất', sortable: false },
-  { key: 'date', label: 'Ngày' },
-  { key: 'reason', label: 'Lý do', ellipsis: true, minWidth: 180 },
-  { key: 'approver_name', label: 'Người duyệt' },
-  { key: 'status', label: 'Trạng thái' }
-]);
+const startDate = ref('');
+const approvedHours = computed(() => rows.value.filter((x) => x.status === 'approved').reduce((n, x) => n + (x.hours || 0), 0));
+const c = (key, label, extra) => ({ key, label, sortable: false, ...extra });
+const cols = computed(() => {
+  const who = c('who', 'Người đề xuất');
+  const date = { key: 'date', label: 'Ngày' };
+  const reason = c('reason', kind.value === 'overtime' ? 'Nội dung' : 'Lý do', { minWidth: 180 });
+  const tail = [{ key: 'approver_name', label: 'Người duyệt' }, { key: 'status', label: 'Trạng thái' }];
+  if (kind.value === 'corrections') return [who, date, c('kind', 'Loại'), c('times', 'Vào – ra đề nghị'), reason, ...tail, { key: 'created_at', label: 'Gửi lúc' }];
+  if (kind.value === 'overtime') return [who, date, c('range', 'Khung giờ'), { key: 'hours', label: 'Số giờ' }, c('mode', 'Hình thức'), reason, ...tail];
+  return [who, date, c('target_date', 'Ngày trả ca'), c('cells', 'Ca hiện tại của hai người', { minWidth: 220 }), reason, ...tail];
+});
 
 const fields = computed(() => {
   if (kind.value === 'corrections') {
     return [
-      { key: 'date', label: 'Ngày', type: 'date', required: true },
+      { key: 'date', label: 'Ngày', type: 'date', required: true, max: todayStr() },
       { key: 'kind', label: 'Loại đề xuất', type: 'select', options: toOptions(props.meta.corr_kinds), required: true },
       { key: 'check_in', label: 'Giờ vào', type: 'time' },
       { key: 'check_out', label: 'Giờ ra', type: 'time' },
-      { key: 'reason', label: 'Lý do / giải trình', type: 'textarea', required: true, hint: props.meta.correction_month_limit ? `Tối đa ${props.meta.correction_month_limit} đề xuất mỗi tháng. Có thể đính kèm minh chứng sau khi gửi.` : 'Có thể đính kèm minh chứng sau khi gửi.' }
+      { key: 'reason', label: 'Lý do / giải trình', type: 'textarea', required: true, hint: props.meta.correction_month_limit ? `Tối đa ${props.meta.correction_month_limit} đề xuất mỗi tháng.` : '' },
+      { key: 'files', label: 'Tệp minh chứng', type: 'files' }
     ];
   }
   if (kind.value === 'overtime') {
@@ -126,14 +145,26 @@ function reload() {
   list.s.data = null;
   list.load();
 }
-function openCreate() { preview.value = null; formOpen.value = true; }
+function openCreate() { startDate.value = ''; preview.value = null; formOpen.value = true; }
+// Liên kết từ màn "Bảng công": ?type=…&new=1&date=… mở sẵn biểu mẫu cho đúng ngày.
+function openFromQuery() {
+  if (!getParam('new')) return;
+  openCreate();
+  startDate.value = getParam('date');
+  setQuery({ new: '', date: '' });
+}
 async function doPreview(m) {
   if (!m.date || !m.start_time || !m.end_time) return r.toast.push('Nhập ngày và khung giờ trước.', 'danger');
   preview.value = await r.run(() => att.otPreview({ user_id: m.user_id, date: m.date, start_time: m.start_time, end_time: m.end_time, comp_choice: m.comp_choice }));
 }
 async function submit(body) {
   if (!body.user_id) delete body.user_id;
-  const res = await r.run(() => att.create(kind.value, body), 'Đã gửi');
+  const { files, ...rest } = body;
+  const res = await r.run(async () => {
+    const up = files?.length ? await api.upload(files) : [];
+    return att.create(kind.value, up.length ? { ...rest, file_ids: up.map((x) => x.id) } : rest);
+  }, 'Đã gửi');
+  if (res?.approver_name) r.toast.push(`Người duyệt: ${res.approver_name}`, 'ok', 5000);
   if (!res) return;
   formOpen.value = false;
   changed();
@@ -145,6 +176,7 @@ watch(() => route.query, () => {
   const k = KINDS[getParam('type')];
   if (k && k !== kind.value) { kind.value = k; reload(); }
   if (getParam('open')) openId.value = Number(getParam('open'));
+  openFromQuery();
 });
-onMounted(list.load);
+onMounted(() => { list.load(); openFromQuery(); });
 </script>

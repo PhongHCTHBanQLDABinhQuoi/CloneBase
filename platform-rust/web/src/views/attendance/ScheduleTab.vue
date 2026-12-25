@@ -12,13 +12,21 @@
       <BaseButton size="sm" variant="ghost" @click="modal = 'unavail'">Khai không sẵn sàng</BaseButton>
     </div>
 
-    <div v-if="!gid" class="att-card faint">Chưa có nhóm phân ca nào trong phạm vi của bạn.</div>
+    <div class="att-card">
+      <h3>Khai báo không sẵn sàng sắp tới của tôi</h3>
+      <div v-for="u in mine" :key="u.id" class="att-row">
+        <span>{{ fmtDate(u.from_date) }} → {{ fmtDate(u.to_date) }} {{ u.from_time ? `${u.from_time}–${u.to_time}` : '' }} <span class="faint">{{ u.reason }}</span></span>
+        <BaseButton size="sm" variant="ghost" @click="act(() => att.delUnavailability(u.id), 'Đã xóa')">Xóa</BaseButton>
+      </div>
+      <p v-if="!mine.length" class="faint">Chưa khai báo.</p>
+    </div>
+    <div v-if="!gid" class="att-card faint">Chưa có nhóm phân ca nào trong phạm vi của bạn.<BaseButton v-if="meta.perms.schedule" size="sm" style="margin-left: 8px" @click="openGroup(null)">Tạo nhóm</BaseButton></div>
     <StateView v-else :state="s.s.state" :message="s.s.message" @retry="s.load">
       <template v-if="data">
         <div v-if="data.locked" class="info-banner">Bảng công tháng này đã chốt.</div>
         <div v-if="data.can_edit" class="att-bar">
           <NSelect v-model:value="brush" class="sel" :options="brushOpts" />
-          <span class="faint">Bấm vào ô để gán, rồi lưu nháp.</span>
+          <span class="faint">Chọn “bút” rồi bấm ô, kéo ca mẫu vào ô, hoặc bấm chuột phải (phím menu) để chọn từ danh sách. Xong thì lưu nháp.</span>
           <span class="grow" />
           <BaseButton size="sm" :disabled="!changeCount" :loading="r.state.busy" @click="save">Lưu {{ changeCount || '' }} ô</BaseButton>
           <BaseButton v-if="changeCount" size="sm" variant="ghost" @click="changes = {}">Bỏ thay đổi</BaseButton>
@@ -26,20 +34,30 @@
           <BaseButton size="sm" variant="ok" :disabled="!data.drafts" @click="confirm = { title: 'Xuất bản lịch', msg: `${data.drafts} ô chưa xuất bản. Thành viên sẽ nhận thông báo.`, fn: () => att.publish({ group_id: gid, month }) }">Xuất bản ({{ data.drafts }})</BaseButton>
           <BaseButton size="sm" variant="ghost" @click="modal = 'lock'">Khóa phân ca</BaseButton>
         </div>
+        <p class="faint">Nhóm <b>{{ data.group.name }}</b> · {{ data.members.length }} người · phụ trách: {{ data.group.manager_name || 'chưa chỉ định' }}<template v-if="data.group.schedule_only"> · chỉ làm theo lịch phân ca</template></p>
+        <div v-if="data.can_edit" class="att-acts sc-palette" role="list" aria-label="Ca mẫu (kéo thả vào lưới)">
+          <span v-for="o in brushOpts" :key="o.value" role="listitem" draggable="true" :class="['sc-chip', `sc-${shiftById[o.value]?.color || 'none'}`, { on: brush === o.value }]" @dragstart="(e) => e.dataTransfer.setData('text/plain', String(o.value))" @click="brush = o.value">{{ o.label }}</span>
+        </div>
         <div class="att-scroll">
           <table class="att-matrix">
-            <thead><tr><th class="name">Nhân sự</th><th v-for="d in data.days" :key="d.date" :class="{ off: !d.working }" :title="d.holiday || ''">{{ d.date.slice(8) }}<br />{{ DOW[d.dow] }}</th></tr></thead>
+            <thead><tr><th class="name">Nhân sự</th><th v-for="d in data.days" :key="d.date" :class="{ off: !d.working, locked: isLocked(d.date) }" :title="[d.holiday, isLocked(d.date) ? 'Đã khóa phân ca' : ''].filter(Boolean).join(' · ')">{{ d.date.slice(8) }}<br />{{ DOW[d.dow] }}</th></tr></thead>
             <tbody>
               <tr v-for="m in data.members" :key="m.id">
                 <td class="name">{{ m.full_name }}</td>
-                <td v-for="d in data.days" :key="d.date" :class="{ off: !d.working, warn: isUnavail(m.id, d.date) }">
-                  <button type="button" :disabled="!data.can_edit" :class="{ draft: cell(m.id, d.date).draft }" :aria-label="`${m.full_name} ngày ${d.date}`" @click="paint(m.id, d.date)">{{ cell(m.id, d.date).text }}</button>
+                <td v-for="d in data.days" :key="d.date" :class="[`sc-${cell(m.id, d.date).color}`, { off: !d.working, unavail: unavailOf(m.id, d.date), locked: isLocked(d.date), dash: cell(m.id, d.date).draft }]" :title="unavailOf(m.id, d.date) ? `Không sẵn sàng: ${unavailOf(m.id, d.date).reason || 'không nêu lý do'}` : ''">
+                  <button type="button" :disabled="!canCell(d.date)" :class="{ draft: cell(m.id, d.date).draft }" :aria-label="`${m.full_name} ngày ${d.date}: ${cell(m.id, d.date).text}`" @click="paint(m.id, d.date)" @contextmenu.prevent="openMenu($event, m, d.date)" @dragover.prevent @drop.prevent="drop($event, m.id, d.date)">{{ cell(m.id, d.date).text }}</button>
                 </td>
               </tr>
             </tbody>
+            <tfoot>
+              <tr>
+                <td class="name">Số người có ca</td>
+                <td v-for="d in data.days" :key="d.date" :class="{ bad: data.group.schedule_only && !countOn(d.date) }">{{ countOn(d.date) }}</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
-        <p class="faint">Chữ nghiêng: nháp. Ô vàng: nhân sự đã khai không sẵn sàng.</p>
+        <p class="faint">Viền nét đứt, chữ nghiêng: chưa xuất bản. Gạch chéo: báo không sẵn sàng. Cột xám đậm: đã khóa. “N”: nghỉ.</p>
 
         <div class="att-grid2">
           <div class="att-card">
@@ -81,13 +99,18 @@
             <p v-if="!data.schedule_locks.length" class="faint">Không có khóa.</p>
             <template v-if="data.swaps.length">
               <h3 style="margin-top: 14px">Đổi ca đang chờ duyệt</h3>
-              <div v-for="w in data.swaps" :key="w.id" class="att-row"><span>{{ w.requester_name }} ↔ {{ w.target_name }}</span><span class="faint">{{ fmtDate(w.date) }}</span></div>
+              <button v-for="w in data.swaps" :key="w.id" type="button" class="att-row sc-swap" @click="setQuery({ tab: 'requests', type: 'swap', open: w.id, group_id: '' })"><span>{{ w.requester_name }} ↔ {{ w.target_name }}</span><span class="faint">{{ fmtDate(w.date) }} ›</span></button>
             </template>
           </div>
         </div>
       </template>
     </StateView>
 
+    <BaseModal :open="!!menu" :title="menu ? `${menu.name} — ${fmtDate(menu.date)}` : ''" width="360px" @close="menu = null">
+      <div class="sc-menu">
+        <BaseButton v-for="o in brushOpts" :key="o.value" variant="secondary" @click="assign(menu.uid, menu.date, o.value); menu = null">{{ o.label }}</BaseButton>
+      </div>
+    </BaseModal>
     <FormModal :open="!!modal" :title="form.title" :fields="form.fields" :initial="form.initial" :busy="r.state.busy" @close="modal = ''" @submit="submit" />
     <ConfirmModal :open="!!confirm" :title="confirm?.title || ''" :message="confirm?.msg || ''" :loading="r.state.busy" @close="confirm = null" @confirm="doConfirm" />
     <ConfirmModal :open="!!rejectClaim" title="Từ chối đăng ký ca" reason-mode="required" reason-label="Lý do" danger :loading="r.state.busy" @close="rejectClaim = null" @confirm="doReject" />
@@ -100,6 +123,7 @@ import { NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import { att } from '@/api/attendance';
 import { fmtDate } from '@/utils/format';
 import { useAuthStore } from '@/stores/auth';
@@ -111,7 +135,7 @@ const props = defineProps({ meta: { type: Object, required: true } });
 const emit = defineEmits(['meta-changed']);
 const auth = useAuthStore();
 const me = computed(() => Number(auth.user?.id));
-const { getParam } = useUrlQuery();
+const { getParam, setQuery } = useUrlQuery();
 const r = useRunner();
 
 const groups = ref(props.meta.groups || []);
@@ -126,6 +150,8 @@ const modal = ref('');
 const confirm = ref(null);
 const rejectClaim = ref(null);
 const editGroup = ref(null);
+const menu = ref(null);
+const mine = ref([]);
 
 const changeCount = computed(() => Object.keys(changes.value).length);
 const shiftById = computed(() => Object.fromEntries((data.value?.shifts || []).map((x) => [x.id, x])));
@@ -140,14 +166,29 @@ function cell(uid, date) {
   const k = `${uid}|${date}`;
   const ch = changes.value[k];
   const c = ch || cellMap.value[k];
-  if (!c || (!c.shift_id && !c.is_off)) return { text: ch ? '×' : '·', draft: !!ch };
-  return { text: c.shift_id ? shiftById.value[c.shift_id]?.code || '?' : 'N', draft: !!ch || c.status !== 'published' };
+  if (!c || (!c.shift_id && !c.is_off)) return { text: ch ? '×' : '·', draft: !!ch, color: 'none' };
+  const sh = shiftById.value[c.shift_id];
+  return { text: c.shift_id ? sh?.code || '?' : 'N', draft: !!ch || c.status !== 'published', color: sh?.color || 'none' };
 }
-function paint(uid, date) {
-  const b = brush.value;
+const isLocked = (date) => data.value?.locked || (data.value?.schedule_locks || []).some((l) => l.from_date <= date && l.to_date >= date);
+const canCell = (date) => !!data.value?.can_edit && !isLocked(date);
+function assign(uid, date, b) {
+  if (!canCell(date)) return;
   changes.value = { ...changes.value, [`${uid}|${date}`]: { user_id: uid, date, shift_id: typeof b === 'number' ? b : null, is_off: b === 'off' } };
 }
-const isUnavail = (uid, date) => (data.value?.unavailable || []).some((u) => u.user_id === uid && u.from_date <= date && u.to_date >= date);
+const paint = (uid, date) => assign(uid, date, brush.value);
+function drop(e, uid, date) {
+  const v = e.dataTransfer.getData('text/plain');
+  if (v) assign(uid, date, Number(v) || v);
+}
+function openMenu(e, m, date) {
+  if (canCell(date)) menu.value = { uid: m.id, name: m.full_name, date };
+}
+const unavailOf = (uid, date) => (data.value?.unavailable || []).find((u) => u.user_id === uid && u.from_date <= date && u.to_date >= date);
+const countOn = (date) => (data.value?.members || []).filter((m) => !['·', '×', 'N'].includes(cell(m.id, date).text)).length;
+async function loadMine() {
+  try { mine.value = await att.unavailability({ from: todayStr() }); } catch { mine.value = []; }
+}
 const memberName = (uid) => data.value?.members.find((m) => m.id === uid)?.full_name || '';
 
 async function loadGroups() {
@@ -165,7 +206,7 @@ async function refresh() {
   try { open.value = await att.openShifts({ group_id: gid.value, month: month.value }); } catch { open.value = []; }
 }
 async function act(fn, msg) {
-  if (await r.run(fn, msg)) refresh();
+  if (await r.run(fn, msg)) { loadMine(); if (gid.value) refresh(); }
 }
 async function save() {
   if (await r.run(() => att.saveSchedule({ group_id: gid.value, items: Object.values(changes.value) }), 'Đã lưu nháp')) {
@@ -244,6 +285,7 @@ async function submit(b) {
   }, 'Đã lưu');
   if (!res) return;
   modal.value = '';
+  if (kind === 'unavail') loadMine();
   if (kind === 'group') {
     await loadGroups();
     if (res.id) gid.value = res.id;
@@ -252,5 +294,29 @@ async function submit(b) {
   } else if (gid.value) refresh();
 }
 
-onMounted(() => { loadGroups(); reload(); });
+onMounted(() => {
+  loadGroups();
+  reload();
+  loadMine();
+  if (getParam('unavail')) { modal.value = 'unavail'; setQuery({ unavail: '' }); }
+});
 </script>
+
+<style scoped>
+.sc-palette { margin-bottom: 8px; }
+.sc-chip { padding: 3px 9px; border: 1px solid var(--border-strong); border-radius: var(--r-xs); font-size: 12px; cursor: grab; background: var(--surface); }
+.sc-chip.on { outline: 2px solid var(--accent); }
+.sc-blue { background: rgba(37, 99, 235, 0.16) !important; }
+.sc-green { background: rgba(22, 163, 74, 0.18) !important; }
+.sc-orange { background: rgba(234, 88, 12, 0.18) !important; }
+.sc-red { background: rgba(220, 38, 38, 0.16) !important; }
+.sc-gray { background: rgba(100, 116, 139, 0.2) !important; }
+.sc-violet { background: rgba(124, 58, 237, 0.16) !important; }
+.sc-cyan { background: rgba(8, 145, 178, 0.18) !important; }
+.att-matrix td.unavail { background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(180, 83, 9, 0.45) 4px 6px); }
+.att-matrix th.locked, .att-matrix td.locked { background-color: var(--border-strong); }
+.att-matrix td.dash { outline: 1px dashed var(--warn); outline-offset: -3px; }
+.att-matrix tfoot td { font-weight: 700; background: var(--surface-2); }
+.sc-swap { width: 100%; border-left: 0; border-right: 0; border-top: 0; background: transparent; cursor: pointer; text-align: left; }
+.sc-menu { display: grid; gap: 6px; }
+</style>

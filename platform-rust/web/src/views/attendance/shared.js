@@ -7,6 +7,7 @@ export const todayStr = () => new Date().toLocaleDateString('sv-SE');
 export const hm = (ts) => (ts ? String(ts).slice(11, 16) : '—');
 export const dmhm = (ts) => (ts ? `${fmtDate(String(ts).slice(0, 10))} ${hm(ts)}` : '—');
 export const num = (v) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
+export const DAY_TYPE = { normal: 'Ngày thường', weekend: 'Ngày nghỉ hằng tuần', holiday: 'Ngày lễ, Tết' };
 export const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export const REQ_TONE = { pending: 'review', approved: 'done', rejected: 'danger', cancelled: 'cancelled' };

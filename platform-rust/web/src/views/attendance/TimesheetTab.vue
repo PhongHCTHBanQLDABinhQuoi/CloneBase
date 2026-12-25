@@ -44,9 +44,9 @@
             </thead>
             <tbody>
               <tr v-for="row in x.rows" :key="row.user.id">
-                <td class="name">{{ row.user.full_name }}<div class="faint">{{ row.user.department_name }}</div></td>
-                <td v-for="(c, i) in row.days" :key="i" :class="{ bad: ['absent', 'incomplete'].includes(c.status), warn: c.late || c.early }" :title="cellTitle(c)">{{ c.code }}</td>
-                <td v-for="c in SUM" :key="c[0]">{{ num(row.summary[c[0]] || 0) }}</td>
+                <td class="name"><button type="button" class="ts-name" :aria-label="`Mở lịch công của ${row.user.full_name}`" @click="openPerson(row.user.id)">{{ row.user.full_name }}</button><div class="faint">{{ row.user.department_name }}</div></td>
+                <td v-for="(c, i) in row.days" :key="i" :class="{ bad: ['absent', 'incomplete'].includes(c.status), warn: (c.late || c.early) && !c.excused, excused: c.excused }" :title="cellTitle(c)">{{ c.code }}</td>
+                <td v-for="c in SUM" :key="c[0]" :class="{ bad: c[0] === 'viol_over30' && row.summary.demote_flag }">{{ num(row.summary[c[0]] || 0) }}<span v-if="c[0] === 'viol_over30' && row.summary.demote_flag" title="Đủ điều kiện hạ 01 bậc xếp loại"> ⚑</span></td>
               </tr>
             </tbody>
           </table>
@@ -57,9 +57,10 @@
         <div v-if="conf" class="att-card">
           <div class="att-row">
             <h3 style="margin: 0">Xác nhận của nhân sự — {{ conf.stats.agree }} đồng ý, {{ conf.stats.comment }} ý kiến, {{ conf.stats.none }} chưa</h3>
-            <BaseButton v-if="conf.can_remind && conf.sheet_status === 'open'" size="sm" variant="secondary" @click="remindOpen = true">Nhắc xác nhận</BaseButton>
+            <BaseButton v-if="conf.can_remind && conf.sheet_status === 'open'" size="sm" variant="secondary" @click="remindOpen = true">{{ picked.length ? `Nhắc ${picked.length} người đã chọn` : 'Nhắc mọi người chưa xác nhận' }}</BaseButton>
           </div>
-          <DataTable :columns="confCols" :rows="conf.rows" row-key="user_id" :clickable="false">
+          <NSelect v-model:value="confFilter" class="sel" clearable placeholder="Mọi tình trạng" aria-label="Lọc tình trạng xác nhận" :options="CONF_OPTS" />
+          <DataTable v-model:checked-keys="picked" :columns="confCols" :rows="confRows" row-key="user_id" :clickable="false" :checkable="conf.can_remind && conf.sheet_status === 'open'" :row-selectable="(row) => row.status === 'none'">
             <template #cell-status="{ value }"><StatusChip :tone="value === 'agree' ? 'done' : value === 'comment' ? 'review' : 'todo'">{{ value === 'agree' ? 'Đồng ý' : value === 'comment' ? 'Có ý kiến' : 'Chưa' }}</StatusChip></template>
             <template #cell-comment="{ row }">{{ row.comment || '' }}<div v-if="row.response" class="faint">Phản hồi: {{ row.response }}</div></template>
             <template #cell-reminded_at="{ row }">{{ row.reminded_at ? `${dmhm(row.reminded_at)} (${row.remind_count})` : '—' }}</template>
@@ -79,7 +80,15 @@
       </template>
     </StateView>
 
-    <ConfirmModal :open="!!pending" :title="pending?.title || ''" :message="`Tháng ${f.month}`" :reason-mode="pending?.mode || 'none'" :reason-label="pending?.mode === 'required' ? 'Lý do' : 'Ghi chú'" :loading="r.state.busy" @close="pending = null" @confirm="doAction" />
+    <ConfirmModal :open="!!pending" :title="pending?.title || ''" :message="pendingMessage" :reason-mode="pending?.mode || 'none'" :reason-label="pending?.mode === 'required' ? 'Lý do' : 'Ghi chú'" :loading="r.state.busy" @close="pending = null" @confirm="doAction" />
+    <BaseModal :open="deptOpen" title="Duyệt bảng công — chọn phòng" @close="deptOpen = false">
+      <div v-for="d in myDepts" :key="d.id" class="att-row"><label><input v-model="deptIds" type="checkbox" :value="d.id" /> {{ d.name }}</label></div>
+      <input v-model.trim="deptNote" class="att-inp" style="width: 100%; margin-top: 10px" placeholder="Ý kiến (không bắt buộc)" aria-label="Ý kiến duyệt" />
+      <template #footer>
+        <BaseButton variant="ghost" @click="deptOpen = false">Hủy</BaseButton>
+        <BaseButton variant="ok" :disabled="!deptIds.length" :loading="r.state.busy" @click="approveDepts">Duyệt {{ deptIds.length }} phòng</BaseButton>
+      </template>
+    </BaseModal>
     <FormModal :open="remindOpen" title="Nhắc xác nhận bảng công" :fields="remindFields" :busy="r.state.busy" ok-text="Gửi nhắc" @close="remindOpen = false" @submit="remind" />
     <ConfirmModal :open="!!respondTo" :title="`Phản hồi ${respondTo?.full_name || ''}`" :message="respondTo?.comment || ''" reason-mode="required" reason-label="Nội dung phản hồi" :loading="r.state.busy" @close="respondTo = null" @confirm="respond" />
   </div>
@@ -94,6 +103,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import { att } from '@/api/attendance';
 import { useDirectoryStore } from '@/stores/directory';
 import { useUrlQuery } from '@/composables/useUrlQuery';
@@ -103,10 +113,10 @@ import { DOW, dmhm, num, thisMonth, useLoader, useRunner } from './shared';
 
 const props = defineProps({ meta: { type: Object, required: true } });
 const dir = useDirectoryStore();
-const { getParam } = useUrlQuery();
+const { getParam, setQuery } = useUrlQuery();
 const r = useRunner();
 const SHEET = { open: 'Đang mở', locked: 'Đã chốt, chờ duyệt', approved: 'Đã duyệt' };
-const SUM = [['units_standard', 'Công chuẩn'], ['units_actual', 'Công thực'], ['units_leave', 'Nghỉ'], ['units_business', 'Công tác'], ['absent_days', 'Vắng'], ['late_minutes', 'Phút muộn'], ['early_minutes', 'Phút sớm'], ['ot_hours', 'Giờ thêm']];
+const SUM = [['units_standard', 'Công chuẩn'], ['units_actual', 'Công thực'], ['units_leave', 'Nghỉ'], ['units_business', 'Công tác'], ['absent_days', 'Vắng'], ['incomplete', 'Thiếu chấm'], ['viol_under30', '<30′'], ['viol_over30', '≥30′'], ['ot_hours', 'Giờ thêm']];
 const f = reactive({ month: getParam('month') || thisMonth(), department_id: null, group_id: null, q: '' });
 const t = useLoader(() => att.timesheet({ ...f }));
 const x = computed(() => t.s.data);
@@ -115,6 +125,25 @@ const summary = ref(null);
 const pending = ref(null);
 const remindOpen = ref(false);
 const respondTo = ref(null);
+const picked = ref([]);
+const confFilter = ref(null);
+const CONF_OPTS = [{ value: 'agree', label: 'Đồng ý' }, { value: 'comment', label: 'Có ý kiến' }, { value: 'none', label: 'Chưa xác nhận' }];
+const confRows = computed(() => (conf.value?.rows || []).filter((x) => !confFilter.value || x.status === confFilter.value));
+const deptOpen = ref(false);
+const deptIds = ref([]);
+const deptNote = ref('');
+const myDepts = computed(() => {
+  const can = x.value?.approval?.can?.departments || [];
+  return (x.value?.approval?.levels || []).flatMap((l) => l.departments || []).filter((d) => can.includes(d.id));
+});
+// Trước khi chốt, nói rõ còn bao nhiêu việc treo.
+const openPending = ref(0);
+const pendingMessage = computed(() => {
+  if (pending.value?.name !== 'lock') return `Tháng ${f.month}`;
+  const rest = conf.value?.stats?.none;
+  return `Tháng ${f.month}: còn ${openPending.value} đề xuất chấm công chờ duyệt${rest === undefined ? '' : `, ${rest} người chưa xác nhận`}. Sau khi chốt không chấm công, phân ca hay đề xuất cho tháng này được nữa.`;
+});
+function openPerson(id) { setQuery({ tab: 'my', user_id: id, month: f.month }); }
 const confCols = [
   { key: 'full_name', label: 'Nhân sự' }, { key: 'department_name', label: 'Phòng' }, { key: 'status', label: 'Ý kiến' },
   { key: 'comment', label: 'Nội dung', minWidth: 200 }, { key: 'reminded_at', label: 'Đã nhắc' }, { key: '_actions', label: '' }
@@ -133,11 +162,28 @@ async function loadConf() {
 function reload() {
   summary.value = null;
   conf.value = null;
+  picked.value = [];
   t.s.data = null;
   t.load();
   loadConf();
 }
-function ask(name, title, mode) { pending.value = { name, title, mode }; }
+async function ask(name, title, mode) {
+  if (name === 'approve' && x.value.approval?.current === 'dept_head' && myDepts.value.length > 1) {
+    deptIds.value = myDepts.value.map((d) => d.id);
+    deptNote.value = '';
+    deptOpen.value = true;
+    return;
+  }
+  if (name === 'lock') {
+    try { openPending.value = (await att.list('corrections', { scope: 'all', status: 'pending', month: f.month })).length; } catch { openPending.value = 0; }
+  }
+  pending.value = { name, title, mode };
+}
+async function approveDepts() {
+  if (!(await r.run(() => att.timesheetAction('approve', { month: f.month, note: deptNote.value, department_ids: deptIds.value }), 'Đã duyệt'))) return;
+  deptOpen.value = false;
+  t.load();
+}
 async function doAction(text) {
   const { name } = pending.value;
   const body = name === 'reject' || name === 'unlock' ? { month: f.month, reason: text } : { month: f.month, note: text };
@@ -147,10 +193,11 @@ async function doAction(text) {
   loadConf();
 }
 async function remind(b) {
-  const res = await r.run(() => att.remind({ month: f.month, ...b }));
+  const res = await r.run(() => att.remind({ month: f.month, ...b, ...(picked.value.length ? { user_ids: picked.value } : {}) }));
   if (!res) return;
   r.toast.push(`Đã nhắc ${res.reminded} người`, 'ok');
   remindOpen.value = false;
+  picked.value = [];
   loadConf();
 }
 async function respond(text) {
@@ -172,3 +219,8 @@ async function print() {
 }
 onMounted(reload);
 </script>
+
+<style scoped>
+.ts-name { text-align: left; color: var(--accent-strong); text-decoration: underline; padding: 0; cursor: pointer; }
+.att-matrix td.excused { background: var(--surface-3); color: var(--ink-soft); }
+</style>

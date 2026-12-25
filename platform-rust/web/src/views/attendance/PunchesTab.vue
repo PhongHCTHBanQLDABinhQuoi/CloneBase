@@ -17,6 +17,7 @@
       <h3>Nhập dữ liệu máy chấm công (CSV)</h3>
       <p class="faint">Cột: tên đăng nhập hoặc mã nhân viên, ngày giờ, loại, thiết bị. Tệp UTF-8, tối đa 4 MB.</p>
       <input type="file" accept=".csv,.txt" aria-label="Chọn tệp CSV" @change="pick" />
+      <BaseButton size="sm" variant="ghost" @click="sample">Tải tệp CSV mẫu</BaseButton>
       <template v-if="preview">
         <p>{{ preview.total }} dòng · hợp lệ {{ preview.valid }} · trùng {{ preview.duplicates }} · lỗi {{ preview.error_count }} · {{ preview.users }} người</p>
         <div v-for="e in preview.errors" :key="e.line" class="faint" style="color: var(--danger)">Dòng {{ e.line }}: {{ e.reason }}</div>
@@ -102,6 +103,15 @@ async function pick(e) {
   if (f.size > 4 * 1024 * 1024) return r.toast.push('Tệp quá 4 MB.', 'danger');
   file = { content: await f.text(), file_name: f.name };
   preview.value = await r.run(() => att.importCsv({ ...file, dry_run: true }));
+}
+function sample() {
+  const day = todayStr();
+  const text = `\uFEFFusername,datetime,type,device\r\nnhanvien.mau,${day} 07:58,in,May-01\r\nnhanvien.mau,${day} 17:02,out,May-01\r\n`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'mau-nhap-cham-cong.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 async function commit() {
   const res = await r.run(() => att.importCsv({ ...file, dry_run: false }), 'Đã nhập dữ liệu');
