@@ -409,7 +409,14 @@ const routes = [
   { path: '/kpi/annual/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'annual', id: to.params.id } }) },
   { path: '/kpi/annual', redirect: { path: '/kpi', query: { tab: 'annual' } } },
   { path: '/kpi/products/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'products', id: to.params.id } }) },
-  { path: '/:pathMatch(.*)*', redirect: '/home' }
+  { path: '/:pathMatch(.*)*', redirect: '/home' },
+  // Bảng điều hành tùy chỉnh (router xếp hạng theo độ cụ thể nên đứng sau tuyến bắt-tất-cả vẫn khớp).
+  { path: '/dashboard/boards', name: 'dashboard-boards', component: () => import('@/views/dashboard/DashboardBoardsView.vue'), meta: { title: 'Bảng điều hành', subtitle: 'Bảng theo dõi tùy chỉnh', icon: 'chart' } },
+  { path: '/dashboard/boards/:id(\\d+)', name: 'dashboard-board', component: () => import('@/views/dashboard/DashboardBoardView.vue'), meta: { title: 'Bảng điều hành', subtitle: 'Bảng theo dõi tùy chỉnh', icon: 'chart' } },
+  // Đích của các liên kết máy chủ trả trên bảng điều hành.
+  { path: '/docs/incoming', redirect: (to) => ({ path: '/docs', query: to.query }) },
+  { path: '/timeoff/calendar', redirect: { path: '/timeoff', query: { tab: 'calendar' } } },
+  { path: '/workflow/templates/:id(\\d+)', redirect: { path: '/workflow', query: { tab: 'templates' } } }
 ];
 
 const router = createRouter({
