@@ -132,6 +132,11 @@
               />
             </template>
 
+            <!-- Cột chính: in đậm, bấm (hoặc Enter) để mở bản ghi -->
+            <button v-else-if="c.is_primary" type="button" class="ig-primary" @click.stop="$emit('open', row.id)">
+              <CellValue :column="c" :record="row" />
+            </button>
+
             <!-- Hiển thị giá trị -->
             <CellValue v-else :column="c" :record="row" />
           </td>
@@ -319,6 +324,18 @@ function toggleCheckbox(row, col) {
   text-align: center !important;
   padding: 7px 4px !important;
 }
+.ig-primary {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ig-primary:hover { color: var(--accent-strong); }
 .ig-seq {
   width: 68px;
   color: var(--ink-faint);

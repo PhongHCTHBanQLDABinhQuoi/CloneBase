@@ -4,10 +4,10 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 88 · `/ui` đã Có: 83 · Một phần: 4 · Thiếu: 1 → mức phủ ≈ 96,6% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
+- Số chức năng (dòng bảng mục 2): 88 · `/ui` đã Có: 88 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ **100,0%** (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:49
 - **Đây là phân hệ đã dựng lại gần như trọn vẹn.** Toàn bộ 7 không gian (của tôi / phòng / chung cơ quan / được chia sẻ / yêu thích / gần đây / thùng rác), cây thư mục, tải lên kéo thả nhiều tệp theo lô, phiên bản tệp, chia sẻ (trực tiếp + kế thừa), di chuyển / sao chép cây, thùng rác, hạn mức dung lượng (người dùng + quản trị), trình soạn thảo có định dạng kèm khóa mềm, sửa trực tiếp `.txt/.md/.csv` — đều đã có trong `/ui`.
 - **Bản mới còn hơn bản cũ ở vài điểm**: ngăn **Chi tiết thư mục**, nút **Mở khóa** khi tự mình đang giữ khóa, **Chép văn bản thuần** từ tài liệu soạn thảo, **Xuất Word kèm/không kèm tiêu đề**, cảnh báo **rời trang khi chưa lưu**, hỏi lại trước khi **bỏ phần chưa lưu** lúc "Thử sửa lại", chọn vị trí đích có **tìm kiếm bỏ dấu**, ba ô số dung lượng ở đầu trang, phân trang bảng hạn mức.
-- **Còn dở**: nút "Sao chép liên kết nội bộ" của tệp thường luôn ghép `space=shared` thay vì dùng `folder_link` (dòng 37); chưa có tiêu đề kết quả tìm (6); trình soạn chưa có đường dẫn về thư mục chứa (78); người chỉ xem không thấy ai đang giữ khóa tệp văn bản (85); thống kê chưa có thanh so sánh (87).
+- Đợt 26/12/2026 đã làm nốt các dòng 6, 37, 78, 85, 87; mục 2 không còn dòng Một phần / Thiếu.
 - **Đổi lược đồ địa chỉ**: bản mới dùng tham số truy vấn `?doc=`, `?text=`, `?file=`, `?folder=` trên cùng một tuyến `/drive`, thay cho tuyến cũ `#/drive/doc/:id`, `#/drive/text/:id`. Hàm `link_of` của máy chủ đã trả đúng kiểu mới (`/drive?folder=..&file=..`), nhưng **liên kết cũ đã lưu trong thông báo / bài viết sẽ không mở được** — cần chuyển hướng tương thích.
 - Thiếu rõ nhất so với thiết kế kiểu Lark: **mạch nối Drive → Ký điện tử** (gửi trình ký, huy hiệu khóa trình ký, liên kết hồ sơ ký) — phần này máy chủ cũng chưa có tuyến.
 - Theo `docs/song-song/doi-chieu-base-C-office.md`, toàn bộ nhóm chức năng Base Drive đều đã **Native** ở Rust (~95%); không còn khoảng trống phía máy chủ.
@@ -23,7 +23,7 @@
 | 3 | Nạp khung | Danh sách phòng người dùng được xem + phòng mặc định | GET /api/drive/spaces | **Có** | Trả `{ depts[{ id, name, level, mine }], default_dept, org_manage }`. |
 | 4 | Bộ lọc | Ô chọn **phòng** khi được xem nhiều phòng | GET /api/drive/list?space=dept&dept= | **Có** | Chỉ hiện ở gốc tab Phòng và khi `depts.length > 1`; nhãn "(phòng tôi)" theo `mine`. Không thuộc phòng nào → máy chủ trả 400. |
 | 5 | Bộ lọc | **Tìm** theo tên thư mục / tên + mô tả tệp, trong phạm vi được xem | GET /api/drive/search?q= | **Có** | Máy chủ bỏ dấu khi so khớp, trả tối đa 200 mục kèm `location` và `link`. Giao diện chờ 350 ms rồi mới gọi. |
-| 6 | Bộ lọc | Nút **Xóa tìm kiếm** riêng, kèm tiêu đề "Kết quả tìm kiếm … (N)" | — | **Một phần** (ô lọc có nút xóa, số kết quả hiện ở ô "Mục đang hiển thị"; thiếu tiêu đề "Kết quả tìm kiếm …") | |
+| 6 | Bộ lọc | Nút **Xóa tìm kiếm** riêng, kèm tiêu đề "Kết quả tìm kiếm … (N)" | — | **Có** (dòng "Kết quả tìm kiếm … (N)" và nút Xóa tìm kiếm) | Chấm lại 26/12/2026 00:49: dòng "Kết quả tìm kiếm … (N)" và nút Xóa tìm kiếm. Đã bấm thử trên bản mẫu. |
 | 7 | Bộ lọc | Nút **Tải lại** danh sách | GET /api/drive/list | **Có** | Mới thêm (bản cũ tải lại bằng cách ghi lại địa chỉ). |
 | 8 | Đầu trang | Ba ô số: **Mục đang hiển thị**, **Tài liệu của tôi**, **Phòng tôi** (đã dùng + % hạn mức) | GET /api/drive/quota | **Có** | Mới thêm. Dùng `quota.user` và `quota.depts[].mine`. |
 | 9 | Hạn mức | **Thanh hạn mức của vị trí đang xem** (đã dùng / tổng, đổi màu ≥ 80%, ≥ 95%) | GET /api/drive/quota | **Có** | Chỉ xác định được với `space=my` của chính mình (`folder.owner_id` = mình) và `space=dept`; Tài liệu chung không giới hạn. |
@@ -69,7 +69,7 @@
 | 34 | Menu | **Tải xuống** / **Xuất Word (.docx)** | GET /api/files/{fid} (Node proxy) · GET /api/drive/docs/{id}/export | **Có** | Tài liệu soạn thảo xuất `.docx` do Rust dựng. |
 | 35 | Menu | **Chi tiết và lịch sử phiên bản** | GET /api/drive/files/{id} · GET /api/drive/folders/{id} | **Có** | |
 | 36 | Menu | Bật/tắt **Yêu thích** | POST /api/drive/favorites `{ item_type, item_id, favorite }` | **Có** | Trả `{ favorite }`. |
-| 37 | Menu | **Sao chép liên kết nội bộ** | — | **Một phần** (tệp thường luôn ghép `space=shared&file=`) | Máy chủ đã trả `folder_link` đúng ngữ cảnh (`/drive?folder=..&file=..`) ở `GET /api/drive/files/{id}` — nên dùng giá trị đó. Thư mục và tài liệu soạn thảo thì đúng. |
+| 37 | Menu | **Sao chép liên kết nội bộ** | — | **Có** (sao chép liên kết của tệp trỏ tới đúng thư mục chứa (`folder_link`)) | Chấm lại 26/12/2026 00:49: sao chép liên kết của tệp trỏ tới đúng thư mục chứa (`folder_link`). Đã bấm thử trên bản mẫu. |
 | 38 | Menu | **Tải phiên bản mới…** (chọn 1 tệp + ghi chú thay đổi) | POST /api/files (Node proxy) → POST /api/drive/files/{id}/versions `{ file_id, note }` | **Có** | Chỉ với tệp thường có `can.edit`; trả `{ version }`. |
 | 39 | Menu | **Đổi tên** và **Sửa mô tả** | PUT /api/drive/files/{id} · PUT /api/drive/folders/{id} `{ name }` / `{ description }` | **Có** | Tên ≤ 255, mô tả ≤ 2000 ký tự; trùng tên trong cùng vị trí → máy chủ trả 409. |
 | 40 | Menu | **Di chuyển…** | POST /api/drive/move | **Có** | Theo `can.edit`. |
@@ -135,7 +135,7 @@
 | 75 | Trình soạn | **Xuất Word**: *Chỉ nội dung* hoặc *Kèm tên tài liệu làm tiêu đề* | GET /api/drive/docs/{id}/export?title=1 | **Có** | Lựa chọn tiêu đề là mới; tên tệp do máy chủ đặt (`Content-Disposition`). |
 | 76 | Trình soạn | **Chép văn bản thuần** vào bộ nhớ tạm | GET /api/drive/docs/{id}/text | **Có** | Mới thêm (bản cũ không dùng tuyến này). |
 | 77 | Trình soạn | **Yêu thích** và **Sao chép liên kết** ngay trong trình soạn | POST /api/drive/favorites | **Có** | |
-| 78 | Trình soạn | **Quay về thư mục chứa** bằng đường dẫn bấm được | GET /api/drive/docs/{id} → `folder_link` | **Một phần** (chỉ hiện `location` làm phụ đề; chỉ có nút "Quay lại") | Máy chủ đã trả `folder_link`; nên dựng lại đường dẫn Tài liệu › <vị trí> như bản cũ. |
+| 78 | Trình soạn | **Quay về thư mục chứa** bằng đường dẫn bấm được | GET /api/drive/docs/{id} → `folder_link` | **Có** (đường dẫn về thư mục chứa trên trình soạn) | Chấm lại 26/12/2026 00:49: đường dẫn về thư mục chứa trên trình soạn. Đã bấm thử trên bản mẫu. |
 
 ### J. Sửa trực tiếp tệp văn bản (`/drive?text=:id`)
 
@@ -147,14 +147,14 @@
 | 82 | Sửa văn bản | **Xem dạng bảng** cho `.csv` (500 dòng đầu, tự nhận dấu phẩy hoặc chấm phẩy) | — | **Có** | |
 | 83 | Sửa văn bản | **Tải xuống** bản hiện hành | GET /api/files/{fid} (Node proxy) | **Có** | `current_file_id` lấy từ `GET /api/drive/files/{id}`. |
 | 84 | Sửa văn bản | Khóa mềm + dải cảnh báo ai đang sửa + nút **Thử sửa lại**; hỏi lại khi rời trang lúc chưa lưu | POST /api/drive/files/{id}/lock · /unlock | **Có** | Hỏi khi rời trang là mới. |
-| 85 | Sửa văn bản | Hiện sẵn **ai đang giữ khóa** và thời hạn khóa ngay khi mở (trước khi thử xin khóa) | GET /api/drive/files/{id}/text → `lock`, `lock_minutes` | **Một phần** (người được sửa thấy dải báo ngay khi mở; người chỉ xem không thấy `lock`, chưa nhắc `lock_minutes`) | Dữ liệu đã có trong phản hồi, chỉ thiếu phần hiển thị. |
+| 85 | Sửa văn bản | Hiện sẵn **ai đang giữ khóa** và thời hạn khóa ngay khi mở (trước khi thử xin khóa) | GET /api/drive/files/{id}/text → `lock`, `lock_minutes` | **Có** (người chỉ xem thấy ai đang giữ khóa và hạn khóa; người sửa thấy số phút khóa tự hết hạn) | Chấm lại 26/12/2026 00:49: người chỉ xem thấy ai đang giữ khóa và hạn khóa; người sửa thấy số phút khóa tự hết hạn. Đã bấm thử trên bản mẫu. |
 
 ### K. Dung lượng và hạn mức
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
 | 86 | Thống kê | Hộp **Thống kê dung lượng**: từng không gian (số tệp, bản hiện hành, gồm phiên bản cũ, thùng rác) + dòng tổng cá nhân và tổng chung; kèm thanh hạn mức của tôi và từng phòng | GET /api/drive/stats · GET /api/drive/quota | **Có** | `{ items[], personal_total, total }` mỗi mục có `label, files, size, all_size, trash_files, trash_size`. |
-| 87 | Thống kê | **Thanh so sánh trực quan** dung lượng giữa các không gian (cột tỷ lệ theo mức lớn nhất) | — | **Thiếu** | Bản cũ có cột thanh tiến độ trong bảng thống kê. |
+| 87 | Thống kê | **Thanh so sánh trực quan** dung lượng giữa các không gian (cột tỷ lệ theo mức lớn nhất) | — | **Có** (thanh so sánh dung lượng theo mức lớn nhất trong hộp Thống kê) | Chấm lại 26/12/2026 00:49: thanh so sánh dung lượng theo mức lớn nhất trong hộp Thống kê. Đã bấm thử trên bản mẫu. |
 | 88 | Hạn mức | Quản trị hạn mức: **mặc định** mỗi người / mỗi phòng (MB, 0 = không giới hạn); bảng **theo người** / **theo phòng** có lọc tên bỏ dấu và phân trang; **đổi hạn mức riêng** từng người / phòng hoặc trả về mặc định | GET /api/drive/quotas · PUT /api/drive/quotas/defaults `{ user_mb, dept_mb }` · PUT /api/drive/quotas `{ scope, target_id, quota_mb }` | **Có** | Quyền `drive.quota.manage` (`quota.can_manage`). Mỗi dòng có `used, quota_mb, custom, unlimited, pct`; `quota_mb = null` nghĩa là theo mặc định. Hạn mức tính cả phiên bản cũ và mục trong thùng rác. Phân trang là mới. |
 
 **Điều cần biết thêm về máy chủ**

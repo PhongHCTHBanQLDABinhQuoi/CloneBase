@@ -39,6 +39,11 @@
         </BaseButton>
       </FilterBar>
 
+      <div v-if="term" class="drv-result">
+        <h2>Kết quả tìm kiếm “{{ term }}” ({{ results.length }})</h2>
+        <BaseButton variant="ghost" size="sm" @click="clearSearch">Xóa tìm kiếm</BaseButton>
+      </div>
+
       <DriveQuotaBar v-if="targetQuota" :info="targetQuota.info" :label="targetQuota.label" class="drv-quota-line" />
 
       <!-- Đường dẫn -->
@@ -581,9 +586,20 @@ async function toggleFavorite(it) {
   }
 }
 
+function clearSearch() {
+  search.value = '';
+  onSearch('');
+}
+
 async function copyLink(it) {
   const query = it.type === 'folder' ? { folder: it.id } : isDoc(it) ? { doc: it.id } : { space: 'shared', file: it.id };
-  const url = new URL(router.resolve({ path: '/drive', query }).href, window.location.origin).href;
+  let path = router.resolve({ path: '/drive', query }).href;
+  // Tệp: máy chủ trả liên kết đúng ngữ cảnh (thư mục đang chứa) cho người đang hỏi.
+  if (it.type !== 'folder' && !isDoc(it)) {
+    const folderLink = await driveApi.file(it.id).then((r) => r.folder_link).catch(() => null);
+    if (folderLink) path = router.resolve(folderLink).href;
+  }
+  const url = new URL(path, window.location.origin).href;
   const ok = await copyToClipboard(url);
   toast.push(ok ? 'Đã sao chép liên kết nội bộ (chỉ người có quyền mới mở được)' : url, ok ? 'ok' : 'info', ok ? 2800 : 10000);
 }
@@ -681,6 +697,8 @@ async function restore(items) {
 </script>
 
 <style scoped>
+.drv-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.drv-result h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
 .drv-quota-line { margin-bottom: 10px; }
 .drv-crumbs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; color: var(--ink-soft); }

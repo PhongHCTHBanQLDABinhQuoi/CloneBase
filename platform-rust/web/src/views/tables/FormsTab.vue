@@ -16,6 +16,7 @@
         <div class="acts">
           <BaseButton variant="secondary" size="sm" @click="copy(f)">Chép đường dẫn</BaseButton>
           <template v-if="table.perm.forms">
+            <BaseButton variant="secondary" size="sm" :loading="toggling === f.id" @click="toggle(f)">{{ f.enabled ? 'Đóng' : 'Mở lại' }}</BaseButton>
             <BaseButton variant="secondary" size="sm" @click="edit(f)">Sửa</BaseButton>
             <BaseButton variant="ghost" size="sm" @click="ask('token', f)">Đổi đường dẫn</BaseButton>
           </template>
@@ -85,6 +86,19 @@ async function onSaved() {
 async function copy(f) {
   if (await copyToClipboard(fullUrl(f))) toast.push('Đã chép đường dẫn', 'ok');
   else toast.push('Không chép được, hãy chép thủ công', 'danger');
+}
+const toggling = ref(null);
+async function toggle(f) {
+  toggling.value = f.id;
+  try {
+    await tablesApi.updateForm(props.table.id, f.id, { enabled: !f.enabled });
+    await load();
+    emit('changed');
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    toggling.value = null;
+  }
 }
 const ask = (action, form) => { pending.value = { action, form }; };
 async function run() {

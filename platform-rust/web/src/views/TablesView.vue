@@ -75,6 +75,7 @@ const columns = [
   { key: 'owner_name', label: 'Người quản lý', width: 170 },
   { key: 'record_count', label: 'Bản ghi', align: 'right', width: 95 },
   { key: 'column_count', label: 'Cột', align: 'right', width: 70 },
+  { key: 'form_count', label: 'Biểu mẫu đang mở', align: 'right', width: 130 },
   { key: 'updated_at', label: 'Cập nhật', width: 150 },
   { key: 'my_role', label: 'Quyền của tôi', width: 130 }
 ];
@@ -104,8 +105,10 @@ async function loadList() {
   }
   loading.value = false;
 }
-const open = (id) => setQuery({ table: id, tab: '', record: '' }, { replace: false });
-const back = () => setQuery({ table: '', tab: '', record: '' }, { replace: false });
+// Bộ lọc trên địa chỉ thuộc riêng một bảng → đổi bảng thì xóa sạch.
+const CLEAR = { tab: '', record: '', view: '', q: '', mode: '', match: '', f: '', sort: '', group_col: '', date_col: '', cover_col: '' };
+const open = (id) => setQuery({ ...CLEAR, table: id }, { replace: false });
+const back = () => setQuery({ ...CLEAR, table: '' }, { replace: false });
 function onCreated(id) {
   createOpen.value = false;
   open(id);
