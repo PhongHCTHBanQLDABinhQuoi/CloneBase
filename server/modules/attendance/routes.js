@@ -19,7 +19,7 @@ function buildRoutes(r, ctx) {
   const hm = (ts) => (ts ? String(ts).slice(11, 16) : '');
   const isPastOrToday = (d) => d <= today();
   const linkOf = (type, id) => `/attendance/requests?type=${type}&open=${id}`;
-  const decide = (x, user) => !!x && x.status === 'pending' && (x.approver_id === user.id || rbac.isAdmin(user));
+  const decide = (x, user) => !!x && x.status === 'pending' && x.approver_id === user.id;
 
   // ================================================================ THÔNG TIN CHUNG
   r.get('/meta', (req, res) => {

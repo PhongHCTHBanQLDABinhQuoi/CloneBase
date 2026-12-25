@@ -4,8 +4,7 @@
 //! `registry.register("attendance_correction", Arc::new(attendance::CorrectionEntity(attendance::Svc::new(db))))`.
 //!
 //! Kiểm quyền 2 lớp: (1) per-request — `User::can(attendance.*)`; (2) per-object — `Svc::can_view_user`,
-//! `can_schedule_group`, người duyệt (`approver_id`) của từng đề xuất; admin KHÔNG vượt quyền người duyệt được chỉ định
-//! ngoài `decide()` theo Node (admin được duyệt thay).
+//! `can_schedule_group`, người duyệt (`approver_id`) của từng đề xuất; admin KHÔNG vượt quyền người duyệt được chỉ định.
 
 pub mod engine;
 pub mod svc;

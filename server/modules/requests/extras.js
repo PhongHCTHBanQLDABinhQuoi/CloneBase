@@ -239,7 +239,7 @@ function decorateDetail(ctx, svc, me, x, out, { type: t, actor }) {
     convert: (isReq || admin) && !['cancelled'].includes(x.status),
     labels: x.status !== 'draft' && (involved || rbac.can(me, PERM.types)),
     lock_files: involved && !['draft', 'cancelled'].includes(x.status),
-    esign: esignOk && involved && !['draft', 'cancelled', 'invalidated'].includes(x.status),
+    esign: esignOk && (isReq || svc.isApproverAny(x.id, me.id)) && !['draft', 'cancelled', 'invalidated'].includes(x.status),
     print: x.status !== 'draft' && (!out.print_approved_only || x.status === 'approved'),
   });
 }
@@ -519,7 +519,7 @@ function routes(r, ctx, svc, { loadReq, listQuery }) {
     const x = loadReq(req);
     if (!esignOk()) throw badRequest('Chức năng ký điện tử chưa được kích hoạt');
     if (['draft', 'cancelled', 'invalidated'].includes(x.status)) throw badRequest('Chỉ trình ký tệp của đề xuất đã gửi');
-    const involved = x.requester_id === req.user.id || rbac.isAdmin(req.user) || svc.isApproverAny(x.id, req.user.id);
+    const involved = x.requester_id === req.user.id || svc.isApproverAny(x.id, req.user.id);
     if (!involved) throw forbidden('Chỉ người đề xuất hoặc người duyệt được trình ký tệp của đề xuất');
     const d = validate(req.body, {
       file_id: { type: 'int', required: true, label: 'Tệp trình ký' }, title: { type: 'string', max: 300 }, signers: { type: 'array', required: true, label: 'Người ký' },

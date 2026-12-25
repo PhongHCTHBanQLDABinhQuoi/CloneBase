@@ -223,6 +223,11 @@ async fn khong_muon_duoc_tep_cua_phan_he_khac() {
     let q = HashMap::from([("source_type".to_string(), "request".to_string()), ("source_id".to_string(), "7".to_string())]);
     let (st, _) = body(source_files(ext(&svc), AuthUser(admin), core(), Query(q.clone())).await).await;
     assert_eq!(st, StatusCode::FORBIDDEN);
+    // Đề xuất số 7: người số 2 là người đề xuất — chỉ xem được thôi thì không trình ký được.
+    sqlx::query("INSERT INTO req_requests (id, type_id, title, requester_id) VALUES (7, 1, 'Đề xuất kiểm thử', 3)").execute(&db).await.unwrap();
+    let (st, v) = body(create(ext(&svc), AuthUser(user(2, &[PERM_USE])), core(), hdr(), Json(req())).await).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "xem được nhưng không phải người đề xuất/duyệt: {v}");
+    sqlx::query("UPDATE req_requests SET requester_id = 2 WHERE id = 7").execute(&db).await.unwrap();
     // người có quyền: liệt kê được, trình ký được trên BẢN SAO (tệp nguồn giữ nguyên)
     let (_, v) = body(source_files(ext(&svc), AuthUser(user(2, &[PERM_USE])), core(), Query(q.clone())).await).await;
     assert_eq!(v.as_array().unwrap().len(), 1);

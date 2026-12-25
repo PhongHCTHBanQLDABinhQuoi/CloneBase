@@ -957,6 +957,9 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
         if !core.entities.can_view(&u, t, i).await {
             return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền xem mục nguồn"));
         }
+        if t == "request" && !crate::requests::may_esign(&svc.db, i, u.id).await {
+            return Err(fail(StatusCode::FORBIDDEN, "Chỉ người đề xuất hoặc người duyệt được trình ký tệp của đề xuất"));
+        }
     }
     let mime = s_of(&f, "mime");
     if mime != "application/pdf" && !s_of(&f, "original_name").to_lowercase().ends_with(".pdf") {
