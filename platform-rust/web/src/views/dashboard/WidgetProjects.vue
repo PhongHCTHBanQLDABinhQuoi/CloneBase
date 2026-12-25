@@ -113,6 +113,7 @@ watch(() => [props.deptId, props.year], load);
 .wp-table td:first-child { white-space: normal; min-width: 200px; }
 .wp-bar { display: inline-block; width: 80px; height: 7px; margin-right: 6px; background: var(--surface-3); border-radius: var(--r-pill); overflow: hidden; vertical-align: middle; }
 .wp-bar span { display: block; height: 100%; background: var(--accent); }
+.wp-table :deep(.chip), .wp-table td > span:last-child:not(.wp-bar) { margin-left: 6px; }
 .wp-sub { font-size: 13px; margin: 16px 0 6px; }
 .wp-total { font-size: 13px; margin: 0 0 6px; }
 .wp-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 8px; align-items: center; font-size: 12.5px; padding: 4px 0; }

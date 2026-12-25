@@ -396,7 +396,7 @@ async fn invites_post(Extension(s): Svc, AuthUser(u): AuthUser, Path(cid): Path<
         None => crate::portal::origin_of(&h).unwrap_or_default(),
     };
     j(made.map(|(token, mut out)| {
-        let url = format!("{base}/chat?invite={token}");
+        let url = format!("{base}/ui/chat?invite={token}");
         out["qr_svg"] = json!(crate::assets_http::qr_svg(&url, 2));
         out["url"] = json!(url);
         out

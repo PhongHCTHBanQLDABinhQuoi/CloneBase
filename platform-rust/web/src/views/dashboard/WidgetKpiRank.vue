@@ -86,7 +86,9 @@ onMounted(async () => {
     const first = await kpiApi.matrix({});
     const list = (first.periods || []).filter((p) => p.value.startsWith('q:')).slice(0, 4);
     const res = await Promise.all(list.map((p) => (p.value === first.period ? first : kpiApi.matrix({ period: p.value }))));
-    quarters.value = list.map((p, i) => ({ value: p.value, label: p.label, people: res[i].people || [] }));
+    // Ma trận chỉ trả mã phòng của từng người; tên phòng nằm ở danh sách `depts`.
+    const names = new Map((first.depts || []).map((d) => [d.id, d.name]));
+    quarters.value = list.map((p, i) => ({ value: p.value, label: p.label, people: (res[i].people || []).map((x) => ({ ...x, department_name: x.department_name || names.get(x.department_id) })) }));
   } catch (e) {
     error.value = e.status === 403 ? 'Số liệu xếp loại dành cho lãnh đạo và trưởng phòng.' : e.message || 'Không tải được số liệu KPI.';
   } finally {

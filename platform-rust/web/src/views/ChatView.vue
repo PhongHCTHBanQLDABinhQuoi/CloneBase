@@ -313,7 +313,7 @@ async function locateTarget() {
   } catch (e) { toast.push(e.message, 'danger'); }
 }
 
-// Liên kết mời (/chat?invite=…): vào nhóm rồi bỏ mã khỏi thanh địa chỉ.
+// Liên kết mời (/ui/chat?invite=…): vào nhóm rồi bỏ mã khỏi thanh địa chỉ.
 async function joinFromLink() {
   const token = getParam('invite');
   if (!token) return;

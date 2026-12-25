@@ -258,7 +258,7 @@ function mapTone(c) {
 .po-li-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1024px) { .po-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 768px) {
-  .po-profile, .po-grid { grid-template-columns: 1fr; }
+  .po-profile, .po-grid { grid-template-columns: minmax(0, 1fr); }
   .po-kv { grid-template-columns: 115px 1fr; }
 }
 .po-tools { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: -6px; }

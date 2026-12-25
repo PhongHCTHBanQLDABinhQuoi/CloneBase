@@ -498,7 +498,7 @@ async fn search(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, Query(q): Qs
         }
         if open("meetings") {
             let e = crate::meetings::MeetingEntity::new(crate::meetings::MeetingService::new(db.clone()));
-            out.extend(hits(&db, &u, &needle, "mt_meetings", "SELECT id, title, COALESCE(start_at, '') AS extra FROM mt_meetings WHERE deleted_at IS NULL ORDER BY start_at DESC LIMIT 500", &e, "Cuộc họp", "/meetings/").await);
+            out.extend(hits(&db, &u, &needle, "mt_meetings", "SELECT id, title, COALESCE(strftime('%d/%m/%Y %H:%M', start_at), '') AS extra FROM mt_meetings WHERE deleted_at IS NULL ORDER BY start_at DESC LIMIT 500", &e, "Cuộc họp", "/meetings/").await);
         }
     }
     ok(json!({"items": out}))

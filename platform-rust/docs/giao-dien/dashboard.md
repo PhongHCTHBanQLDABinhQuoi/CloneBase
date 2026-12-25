@@ -108,18 +108,20 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
-Base.vn **không có ứng dụng Bảng điều hành riêng** (mỗi ứng dụng tự có trang thống kê của nó), nên tài liệu `docs/song-song/doi-chieu-base-D-nentang.md` lấy chuẩn là bản Node và đánh giá Rust đã **ngang Node (≈95%)**. Các mục dưới đây vì thế lấy từ đặc tả kiểu Lark (`docs/lark/kpi-dashboard.md`) và từ khoảng trống thấy được trong mã.
+Cập nhật 25/12/2026 (gói 1 — nền tảng làm việc). Mục đã làm có tuyến Rust, giao diện `/ui` và đã bấm thử trên bản mẫu dữ liệu giả.
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| Widget chỉ số **KPI xếp loại** (A/B/C/D theo phòng, xu hướng 4 quý) ngay trên bảng điều hành | Lark (đặc tả kpi-dashboard) | Cao | Phân hệ `kpi` đã có đủ số liệu và tuyến `/api/kpi/compare`, `/api/kpi/matrix`; chỉ thiếu widget nối hai bên. Lãnh đạo hiện phải mở riêng phân hệ KPI. |
-| Widget **tiến độ dự án / giải ngân vốn** (từ `ipm`, `gpmb`, Bảng dữ liệu) | Lark (đặc tả kpi-dashboard) | Cao | Đây là nghiệp vụ chính của một Ban QLDA mà bảng điều hành chưa phản ánh. Cần mở rộng cả máy chủ: thêm khóa widget + truy vấn khối mới trong `dashboard.rs`. |
-| **Xuất bảng điều hành** ra Excel/PDF để đính kèm báo cáo giao ban | Chuẩn Base (các app đều xuất được) | Vừa | Hiện chỉ in được từ trình duyệt; `GET /api/dashboard` không nhận `format`. |
-| **Gửi định kỳ** bản tóm tắt bảng điều hành qua thông báo/thư (vd sáng thứ Hai) | Base (báo cáo định kỳ) · Lark | Vừa | Chưa có lịch chạy nào cho phân hệ này. |
-| Widget **tự đặt câu hỏi dữ liệu** (chọn nguồn, nhóm theo, kiểu biểu đồ) thay vì 9 widget cố định | Lark (BI widget) · Base Xspace (XDashboard) | Vừa | Hiện `WIDGETS` là hằng số trong `dashboard.rs`; muốn mở rộng phải sửa mã. |
-| **Ghim bảng tùy chỉnh làm trang chủ** của người dùng | Lark | Thấp | Thuần giao diện, cần một chỗ lưu lựa chọn (cài đặt cá nhân). |
-| **So sánh với kỳ trước** ngay trên thẻ chỉ số ("+12 so với tháng trước") | Lark (Period Comparison Strip) | Thấp | Máy chủ chưa trả số kỳ trước; cần thêm một lượt truy vấn. |
-| Nhúng nguồn ngoài (Power BI, bảng tính) vào bảng | Base Xspace | Thấp | Không phù hợp bối cảnh nội bộ, cũng kéo theo rủi ro lộ dữ liệu ra ngoài. |
+| Chức năng | Tình trạng |
+|---|---|
+| Tiến độ dự án, giải ngân vốn | Đã có: theo quyền `ipm`/`gpmb`, số tiền chỉ người quản lý hoặc tài chính |
+| KPI xếp loại A/B/C/D theo phòng | Đã có: dùng tuyến của `kpi`, tối đa 4 quý theo kỳ hiện có |
+| Xuất Excel/PDF | Đã có mã: `GET /api/dashboard/export` trả đúng tệp `.xlsx`; **chưa bấm thử hai nút Excel và In/PDF trên giao diện** |
+| Gửi tóm tắt định kỳ | Đã có: thông báo trong hệ thống (không gửi thư), có gửi thử |
+| Câu hỏi dữ liệu tự đặt | Đã có: nguồn trong danh sách cho phép (công việc, đề xuất, văn bản, nghỉ phép) |
+| So với kỳ trước | Đã có: bảng riêng, chỉ so số đếm phát sinh trong kỳ |
+| Ghim bảng làm trang chủ | Đã có |
+| Nhúng nguồn ngoài | **Chưa làm** — chủ ý, tránh đưa dữ liệu ra ngoài |
+
+Giới hạn đối chiếu Node↔Rust: tuyến mới chỉ có ở Rust nên bộ đối chiếu chỉ so được ca chặn người chưa đăng nhập; nghiệp vụ được giữ bằng kiểm thử Rust.
 
 ## 5. Thứ tự làm đề nghị
 

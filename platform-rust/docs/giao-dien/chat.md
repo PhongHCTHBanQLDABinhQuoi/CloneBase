@@ -89,18 +89,23 @@ Tuyến Rust thật: `platform-rust/crates/platform-web/src/chat.rs` + `chat/ext
 8. **Thành phần toàn cục**: huy hiệu chưa đọc ở thanh bên, nút chat nổi + cửa sổ nhỏ, thông báo nổi tin 1-1.
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| Danh mục để gom nhóm/kênh | Base Message | Thấp | Cơ quan nhỏ, số kênh ít; lọc Nhóm/Cá nhân đã đủ. |
-| Mời vào kênh bằng liên kết / mã QR | Base Message | Thấp | Nội bộ đã có thêm thành viên trực tiếp và kênh tự động theo phòng. |
-| Gọi thoại / gọi video trong nhóm | Base Message, Lark | Thấp | Ngoài phạm vi hiện tại. |
-| "Chủ đề" trong nhóm đúng nghĩa (kênh con) | Base Message | Thấp | Hệ thống có luồng trả lời, gần tương đương. |
-| Dải thẻ ngữ cảnh ghim trên đầu nhóm (công việc, đề xuất, tài liệu liên quan) | Lark (`docs/lark/chat.md` — bảng `rs_chat_tabs` mới là đề xuất) | Vừa | Chưa có tuyến `/tabs`. |
-| Thẻ tương tác có nút bấm (duyệt nhanh đề xuất, xác nhận dự họp ngay trong tin) | Lark (đề xuất `card-action`) | Vừa | Chưa có tuyến; hiện chỉ có thẻ bản tin buổi sáng dạng liên kết. |
-| Nhắc khẩn một tin (nổi bật + báo ưu tiên, có giới hạn tần suất) | Lark | Thấp | |
-| Nhãn phân nhóm hội thoại cá nhân (ưu tiên / dự án / bot), lọc "@ nhắc tôi" | Lark | Thấp | Đã có `mention` trên từng hội thoại, có thể lọc phía trình duyệt. |
-| Đồng bộ bản nháp đang gõ giữa các thiết bị | Lark | Thấp | |
-| Cảm xúc chuẩn hóa bằng mã (đồng ý, đã rõ, xong…) thay cho biểu tượng tự do | Lark | Thấp | Máy chủ hiện nhận biểu tượng trực tiếp. |
+
+Cập nhật 25/12/2026 (gói 1 — nền tảng làm việc). Mục đã làm có tuyến Rust, giao diện `/ui` và đã bấm thử trên bản mẫu dữ liệu giả.
+
+| Chức năng | Tình trạng |
+|---|---|
+| Dải thẻ ngữ cảnh đầu nhóm | Đã có: `/api/chat/conversations/{id}/tabs` |
+| Thẻ đề xuất, cuộc họp có nút bấm | Đã có: nút chỉ hiện với người có quyền, máy chủ kiểm lại khi bấm |
+| Danh mục gom nhóm | Đã có |
+| Mời bằng liên kết, mã QR | Đã có: có hạn, giới hạn lượt, thu hồi được; khách không vào được. Chưa quét thử mã bằng điện thoại |
+| Chủ đề trong nhóm | Đã có: chỉ thành viên nhóm mẹ vào được |
+| Nhắc khẩn | Đã có: chỉ người gửi tin, tối đa 3 lần mỗi giờ |
+| Nhãn riêng, lọc "@ Nhắc tôi" | Đã có |
+| Đồng bộ bản nháp | Đã có: lưu ở máy chủ |
+| Cảm xúc theo mã | Đã có: thêm đồng ý, đã rõ, đang làm, xong |
+| Gọi thoại, gọi video | **Chưa làm** — ngoài phạm vi |
+
+Giới hạn đối chiếu Node↔Rust: tuyến mới chỉ có ở Rust nên bộ đối chiếu chỉ so được ca chặn người chưa đăng nhập; nghiệp vụ được giữ bằng kiểm thử Rust.
 
 ## 5. Thứ tự làm đề nghị
 1. Sửa cách đọc dữ liệu (`unread`, `last_message{}`, `user_id`, `recalled`, `kind`) và thêm route `/chat/{id}`.
