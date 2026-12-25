@@ -147,30 +147,55 @@ const DEPT_PLAN = {
 
 // ---------------------------------------------------------------- Ngữ cảnh dùng chung giữa các phân hệ
 const C = { users: {}, byId: {}, depts: {}, u: {}, clients: {} };
-/** Lấy khách HTTP đã đăng nhập theo username (đăng nhập một lần, dùng lại). */
+/**
+ * Lấy khách HTTP đã đăng nhập theo username (đăng nhập một lần, dùng lại).
+ *
+ * Phối hợp mật khẩu với ban-mau.mjs / seed của Node:
+ *  - Node tạo MỌI tài khoản với must_change_password = 1. Admin đặt mật khẩu = adminPw;
+ *    16 tài khoản nhân viên đặt mật khẩu = defaultPw (DEFAULT_PASSWORD của Node).
+ *  - Mật khẩu "mong muốn" sau cùng: nhân viên dùng userPw; admin giữ adminPw nhưng máy chủ
+ *    bắt đổi lần đầu nên phải sinh mật khẩu admin mới rồi lưu lại vào ban-mau.json.
+ * Quy trình: thử mật khẩu mong muốn trước (hợp lần chạy lại trên CSDL đã đổi) → nếu sai mật khẩu
+ * hoặc kẹt must_change thì đăng nhập bằng mật khẩu Node đặt (cookie vẫn được cấp dù bị bắt đổi)
+ * rồi ĐỔI sang mật khẩu mong muốn đúng một lần. Nhờ cache theo username, mỗi tài khoản chỉ có
+ * tối đa một lần thử trượt — không bao giờ đủ để máy chủ khoá tài khoản.
+ */
 async function as(username) {
   if (C.clients[username]) return C.clients[username];
+  const isAdmin = username === 'admin';
+  const seedPw = isAdmin ? STATE.adminPw : STATE.defaultPw;   // mật khẩu Node đặt khi tạo tài khoản
+  const wantPw = isAdmin ? STATE.adminPw : STATE.userPw;      // mật khẩu mong muốn sau cùng
+
+  // 1) Thử mật khẩu mong muốn trước — hợp với lần chạy lại trên CSDL đã đổi mật khẩu rồi.
   const cl = makeClient(username);
-  const pw = username === 'admin' ? STATE.adminPw : STATE.userPw;
   try {
-    await cl.login(pw);
+    await cl.login(wantPw);
+    C.clients[username] = cl;
+    return cl;
   } catch (e) {
-    // Tài khoản admin của bản mẫu còn ở trạng thái "bắt đổi mật khẩu lần đầu": đổi MỘT LẦN sang mật khẩu
-    // mới sinh ngẫu nhiên, ghi lại vào data-demo/ban-mau.json (không in ra màn hình). Máy chủ không cho
-    // đặt lại đúng mật khẩu cũ nên bắt buộc phải sinh mật khẩu mới.
-    if (username !== 'admin' || !/must_change_password/.test(e.message)) throw e;
-    const fresh = 'Ad@' + crypto.randomBytes(9).toString('base64url').replace(/[^A-Za-z0-9]/g, 'x') + '7K';
-    await cl.post('/auth/change-password', { old_password: pw, new_password: fresh, current_password: pw });
-    STATE.adminPw = fresh;
-    fs.writeFileSync(STATE_FILE, JSON.stringify(STATE, null, 2) + '\n');
+    const mustChange = /must_change_password/.test(e.message);
+    const wrongCred = /→ 401|sai tài khoản|Unauthorized/i.test(e.message);
+    if (!mustChange && !wrongCred) throw e;   // 429 khoá / lỗi khác: KHÔNG tự vượt
+
+    // 2) Lần đầu: đăng nhập bằng mật khẩu Node đặt, rồi đổi sang mật khẩu mong muốn đúng một lần.
+    const c2 = makeClient(username);
+    try { await c2.login(seedPw); }
+    catch (e2) { if (!/must_change_password/.test(e2.message)) throw e2; }   // bị bắt đổi: cookie vẫn có
+    // Máy chủ không cho đặt lại trùng mật khẩu cũ: admin có seedPw==wantPw nên sinh mật khẩu admin mới.
+    const newPw = isAdmin
+      ? 'Ad@' + crypto.randomBytes(9).toString('base64url').replace(/[^A-Za-z0-9]/g, 'x') + '7K'
+      : wantPw;
+    await c2.post('/auth/change-password', { old_password: seedPw, new_password: newPw, current_password: seedPw });
+    if (isAdmin) {
+      STATE.adminPw = newPw;
+      fs.writeFileSync(STATE_FILE, JSON.stringify(STATE, null, 2) + '\n');
+      mark('pwChangedAdmin', { nguon: 'ban-mau.json:adminPw' });
+    }
     const again = makeClient(username);
-    await again.login(fresh);
-    mark('pwChangedAdmin', { nguon: 'ban-mau.json:adminPw' });
+    await again.login(newPw);
     C.clients[username] = again;
     return again;
   }
-  C.clients[username] = cl;
-  return cl;
 }
 const uid = (username) => {
   const u = C.users[username];
