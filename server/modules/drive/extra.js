@@ -396,6 +396,17 @@ function makeExtra(ctx, svc, { PERM, L }) {
         throw e;
       }
     }));
+    /** Đưa tệp PDF sang Ký điện tử: chép thành tệp mới chưa gắn thực thể của người gọi (dùng tạo hồ sơ ký). */
+    r.post('/files/:id/send-to-esign', ah(async (req, res) => {
+      if (!rbac.can(req.user, 'esign.use')) throw forbidden('Bạn không có quyền dùng Ký điện tử');
+      const { it } = loadFile(req.user, toInt(req.params.id));
+      const f = db.get('SELECT * FROM files WHERE id = ? AND deleted_at IS NULL', it.current_file_id);
+      if (!f || (f.mime !== 'application/pdf' && !String(f.original_name).toLowerCase().endsWith('.pdf'))) throw badRequest('Chỉ trình ký tệp PDF');
+      const created = [];
+      const fileId = cloneFileRow(req.user, f.id, created);
+      audit.log(req, 'drive.esign.send', 'drive_file', it.id, `Chép tệp "${it.name}" sang Ký điện tử`);
+      res.json({ file_id: fileId, name: f.original_name, size: f.size });
+    }));
     r.post('/files/:id/unlock', ah(async (req, res) => {
       const it = svc.getFile(toInt(req.params.id));
       if (!it) throw notFound('Không tìm thấy tệp');

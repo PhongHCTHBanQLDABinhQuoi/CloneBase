@@ -2058,6 +2058,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/drive/files/{id}/versions", post(version_create))
         .route("/api/drive/files/{id}/versions/{vid}/restore", post(version_restore))
         .route("/api/drive/files/{id}/lock", post(lock_post))
+        .route("/api/drive/files/{id}/send-to-esign", post(send_to_esign))
         .route("/api/drive/files/{id}/unlock", post(unlock_post))
         .route("/api/drive/files/{id}/text", get(text_get).put(text_put))
         .route("/api/drive/move", post(move_items))
@@ -2791,6 +2792,25 @@ async fn copy_post(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<
     svc.audit(Some(u.id), "drive.copy", "drive", None, &format!("Sao chép {} tới \"{dest}\" ({nfo} thư mục, {nfi} tệp)", names.join(", ")), Some(json!({"dest": dest}))).await;
     emit(&st, "drive.item.copied", u.id, "drive.item", json!({"items": items_json(&items), "folders": nfo, "files": nfi}));
     js(json!({"ok": true, "folders": nfo, "files": nfi, "bytes": bytes}))
+}
+/// Đưa một tệp PDF trong Tài liệu sang Ký điện tử: chép thành tệp mới CHƯA gắn thực thể của chính người gọi, rồi
+/// dùng `file_id` đó tạo hồ sơ (`POST /api/esign`). Bản chép độc lập nên xóa/sửa tệp gốc không ảnh hưởng hồ sơ ký.
+async fn send_to_esign(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+    csrf(&h)?;
+    if !u.can("esign.use") { return forb("Bạn không có quyền dùng Ký điện tử"); }
+    let cx = svc.cx(&u).await;
+    let (it, _) = load_file(&svc, &cx, id, VIEW).await?;
+    let Some(f) = one(&svc.db, "SELECT * FROM files WHERE id = ? AND deleted_at IS NULL", &[pi(oi(&it, "current_file_id"))]).await else { return bad("Chỉ trình ký tệp PDF") };
+    if vs(&f, "mime") != "application/pdf" && !vs(&f, "original_name").to_lowercase().ends_with(".pdf") {
+        return bad("Chỉ trình ký tệp PDF");
+    }
+    let Some(from) = svc.abs_path(&f) else { return bad("Tệp nguồn không hợp lệ") };
+    let (to, rel) = svc.new_stored_path()?;
+    std::fs::copy(&from, &to).map_err(DriveService::io_err)?;
+    let phys = Phys { original_name: vs(&f, "original_name"), stored_path: rel, mime: os(&f, "mime"), size: vi(&f, "size"), sha256: os(&f, "sha256") };
+    let file_id = svc.insert_file_row(u.id, &phys).await?;
+    svc.audit(Some(u.id), "drive.esign.send", "drive_file", Some(id), &format!("Chép tệp \"{}\" sang Ký điện tử", vs(&it, "name")), None).await;
+    js(json!({ "file_id": file_id, "name": phys.original_name, "size": phys.size }))
 }
 async fn lock_post(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     csrf(&h)?;
