@@ -146,6 +146,10 @@ function makeExt(ctx, svc) {
     const manage = canManage(u, m);
     full.agenda = db.all(`SELECT a.*, us.full_name AS presenter_name FROM mt_agenda_items a LEFT JOIN users us ON us.id = a.presenter_id
                           WHERE a.meeting_id = ? AND a.deleted_at IS NULL ORDER BY a.sort_order, a.id`, m.id);
+    // `agenda` bi gan de bang mang muc chuong trinh (tren), nen chuoi "noi dung du kien" cua cot
+    // mt_meetings.agenda mat o tuyen chi tiet. Tra lai duoi ten `agenda_text` — dung ten ma
+    // `print-data` da dung — va GIU `agenda` la mang de khong pha GATE hien co.
+    full.agenda_text = m.agenda || '';
     full.agenda_minutes = full.agenda.reduce((a, x) => a + (Number(x.duration_min) || 0), 0);
     full.prep = db.all(`SELECT p.*, us.full_name AS user_name, a.title AS agenda_title FROM mt_prep_items p JOIN users us ON us.id = p.user_id
                         LEFT JOIN mt_agenda_items a ON a.id = p.agenda_item_id WHERE p.meeting_id = ? AND p.deleted_at IS NULL ORDER BY p.status = 'done', p.due_at IS NULL, p.due_at, p.id`, m.id)
