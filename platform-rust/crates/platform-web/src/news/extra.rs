@@ -723,7 +723,7 @@ fn page_key(k: &str) -> Result<usize, E> {
 pub async fn pages(State(st): St, u: crate::auth::AuthUser) -> R {
     let rows = st
         .news
-        .all("SELECT n.key, n.title, n.updated_at, n.updated_by, n.sort_order, u.full_name AS updated_by_name FROM news_pages n LEFT JOIN users u ON u.id = n.updated_by ORDER BY n.sort_order, n.key", &[])
+        .all("SELECT n.key, n.title, n.updated_at, n.updated_by, n.sort_order, COALESCE(u.full_name, '') AS updated_by_name FROM news_pages n LEFT JOIN users u ON u.id = n.updated_by ORDER BY n.sort_order, n.key", &[])
         .await?;
     ok(json!({ "items": rows, "can_edit": u.0.can(PERM_PAGES) }))
 }

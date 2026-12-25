@@ -725,8 +725,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/news/{id}/pin", post(posts::pin))
         .route("/api/news/{id}/like", post(posts::like).delete(posts::unlike))
         .route("/api/news/{id}/likes", get(posts::likes))
-        .route("/api/news/{id}/read", post(posts::read))
         .route("/api/news/{id}/confirm", post(posts::confirm))
+        // Node không có tuyến này (đọc bài là đã đánh dấu đọc): trả đúng 404 của Node thay vì chuyển tiếp.
+        .route("/api/news/{id}/read", post(|| async { err(StatusCode::NOT_FOUND, "API không tồn tại") }))
         .route("/api/news/{id}/reads", get(posts::reads))
         .route("/api/news/{id}/viewers", get(posts::viewers))
         .route("/api/news/{id}/remind", post(posts::remind))

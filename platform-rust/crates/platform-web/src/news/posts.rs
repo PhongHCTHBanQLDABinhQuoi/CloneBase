@@ -87,7 +87,7 @@ async fn category(st: &AppState, id: i64) -> Result<Value, E> {
     st.news
         .one("SELECT * FROM news_categories WHERE id = ? AND deleted_at IS NULL", &p![id])
         .await?
-        .ok_or_else(|| missing("không tìm thấy chuyên mục"))
+        .ok_or_else(|| missing("Không tìm thấy chuyên mục"))
 }
 
 pub async fn category_update(State(st): St, Mu(u): Mu, Path(cid): Path<i64>, Body(b): Body) -> R {
@@ -299,7 +299,7 @@ pub async fn list(State(st): St, u: crate::auth::AuthUser, Query(q): Q) -> R {
         }
     }
     // `posts` giữ cho giao diện Vue mới; `items` là khuôn của giao diện đang chạy.
-    ok(json!({ "items": rows, "posts": rows, "total": total, "page": page, "size": size }))
+    ok(json!({ "items": rows, "total": total, "page": page, "size": size }))
 }
 
 pub async fn counts(State(st): St, u: crate::auth::AuthUser) -> R {
@@ -425,7 +425,31 @@ pub(super) async fn attach(st: &AppState, user: &User, ids: &[i64], entity: &str
     Ok(())
 }
 
-pub async fn create(State(st): St, Mu(u): Mu, Body(b): Body) -> R {
+/// Thiếu loại bài / tiêu đề: trả đủ `details` theo từng trường như `validate` của Node.
+fn missing_fields(b: &Value) -> Option<Response> {
+    let empty = |k: &str| b.get(k).and_then(Value::as_str).map_or(true, |x| x.trim().is_empty());
+    let kind = b.get("type").and_then(Value::as_str).unwrap_or("");
+    let mut details = serde_json::Map::new();
+    if kind.is_empty() {
+        details.insert("type".into(), json!("Loại bài là bắt buộc"));
+    } else if !TYPES.iter().any(|t| t.0 == kind) {
+        details.insert("type".into(), json!("Loại bài không hợp lệ"));
+    }
+    if empty("title") {
+        details.insert("title".into(), json!("Tiêu đề là bắt buộc"));
+    }
+    let first = details.get("type").or_else(|| details.get("title"))?.clone();
+    Some((StatusCode::BAD_REQUEST, axum::Json(json!({ "error": first, "details": details }))).into_response())
+}
+
+pub async fn create(st: St, u: Mu, Body(b): Body) -> Response {
+    if let Some(r) = missing_fields(&b) {
+        return r;
+    }
+    create_post(st, u, Body(b)).await.into_response()
+}
+
+pub(crate) async fn create_post(State(st): St, Mu(u): Mu, Body(b): Body) -> R {
     let type_ = opt_str(&b, "type", 20, "Loại bài")?.filter(|x| !x.is_empty()).unwrap_or_else(|| "post".into());
     if !TYPES.iter().any(|t| t.0 == type_) {
         return Err(bad("loại bài không hợp lệ"));
@@ -603,7 +627,6 @@ pub async fn detail(State(st): St, u: crate::auth::AuthUser, Path(id): Path<i64>
     let mut following = false;
     let mut followers = 0;
     let mut experts = vec![];
-    r["topic"] = Value::Null;
     if type_ == "question" {
         let f = st.news.followers("post", id).await?;
         following = f.contains(&user.id);
@@ -654,9 +677,6 @@ pub async fn detail(State(st): St, u: crate::auth::AuthUser, Path(id): Path<i64>
         "to_kb": type_ == "question" && published && (edit || experts.contains(&user.id) || extra::is_kb_manager(&st.news, &user)),
         "export": (type_ == "poll" || type_ == "event") && (edit || user.can(PERM_REPORT) || st.news.is_manager(&user)),
     });
-    // Giữ các khóa cũ cho giao diện Vue mới.
-    r["can_edit"] = json!(edit);
-    r["can_comment"] = json!(comment);
     if edit && published {
         let ids: Vec<i64> = st.news.recipients(&p0, true).await?.iter().map(|x| i(x, "id")).collect();
         let reads = read_rows(&st, id, &ids).await?;
@@ -884,7 +904,7 @@ pub async fn pin(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Body) -
     st.news.update("news_posts", id, vec![("pinned", pinned.into()), ("updated_by", u.id.into()), ("updated_at", now_str().into())]).await?;
     let verb = if pinned { "Ghim" } else { "Bỏ ghim" };
     st.news.audit(Some(u.id), "news.pin", "news_post", id, &format!("{verb} bài: {}", s(&post, "title"))).await;
-    ok(json!({ "ok": true, "pinned": pinned }))
+    ok(json!({ "ok": true, "pinned": i64::from(pinned) }))
 }
 
 // ── Thích ──────────────────────────────────────────────────────────────────────────────────
@@ -901,7 +921,7 @@ async fn set_like(st: &AppState, u: &User, id: i64, want: Option<bool>) -> R {
         st.news.run("DELETE FROM news_likes WHERE post_id = ? AND user_id = ?", &p![id, u.id]).await?;
     }
     let n = st.news.num("SELECT COUNT(*) FROM news_likes WHERE post_id = ?", &p![id]).await?;
-    ok(json!({ "ok": true, "liked": want, "like_count": n }))
+    ok(json!({ "liked": want, "like_count": n }))
 }
 /// POST đảo trạng thái thích (khớp Node).
 pub async fn like(State(st): St, Mu(u): Mu, Path(id): Path<i64>) -> R {
@@ -924,11 +944,6 @@ pub async fn likes(State(st): St, u: crate::auth::AuthUser, Path(id): Path<i64>)
 }
 
 // ── Đã đọc / xác nhận ──────────────────────────────────────────────────────────────────────
-pub async fn read(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Body) -> R {
-    st.news.viewable(&u, id).await?;
-    st.news.mark_read(id, u.id, opt_bool(&b, "confirm") == Some(true)).await?;
-    ok(json!({ "ok": true }))
-}
 pub async fn confirm(State(st): St, Mu(u): Mu, Path(id): Path<i64>) -> R {
     let post = st.news.viewable(&u, id).await?;
     if !NewsService::is_published(&post) {

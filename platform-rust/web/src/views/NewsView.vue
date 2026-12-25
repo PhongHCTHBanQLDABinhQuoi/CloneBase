@@ -47,6 +47,20 @@
             <NCheckbox v-model:checked="filters.saved" @update:checked="loadPosts(1)">Đã lưu</NCheckbox>
           </FilterBar>
 
+          <template v-if="feedTab === 'qa' && !activeChannelId">
+            <NewsTopicsPanel :topics="topics" :selected="filters.topic_id" :can-manage="canKb" @select="(id) => { filters.topic_id = id; loadPosts(1); }" @changed="loadMeta" />
+            <div class="nw-qa">
+              <NSelect v-model:value="filters.topic_id" :options="topics.map((t) => ({ value: t.id, label: t.name }))" clearable placeholder="Chủ đề" style="width: 180px" @update:value="loadPosts(1)" />
+              <NSelect v-model:value="filters.resolved" :options="[{ value: '0', label: 'Chưa giải đáp' }, { value: '1', label: 'Đã giải đáp' }]" clearable placeholder="Giải đáp" style="width: 150px" @update:value="loadPosts(1)" />
+              <NCheckbox v-model:checked="filters.following" @update:checked="loadPosts(1)">Đang theo dõi</NCheckbox>
+              <NCheckbox v-model:checked="filters.starred" @update:checked="loadPosts(1)">Đã gắn sao</NCheckbox>
+              <NCheckbox v-model:checked="filters.bounty" @update:checked="loadPosts(1)">Có điểm thưởng</NCheckbox>
+            </div>
+          </template>
+          <div v-if="feedTab === 'ideas' && !activeChannelId" class="nw-qa">
+            <NSelect v-model:value="filters.idea_status" :options="ideaStatusOpts" clearable placeholder="Trạng thái xét" style="width: 180px" @update:value="loadPosts(1)" />
+          </div>
+
           <StateView :state="viewState" icon="newspaper" title="Chưa có bài viết phù hợp" :message="errorMsg" @retry="loadPosts(page)">
             <div class="nw-feed">
               <article v-for="p in posts" :key="p.id" :class="['nw-card', { unread: p.unread }]" @click="activePostId = p.id">
@@ -155,6 +169,7 @@ import NewsChannelsTab from './news/NewsChannelsTab.vue';
 import NewsKbTab from './news/NewsKbTab.vue';
 import NewsUnitTab from './news/NewsUnitTab.vue';
 import NewsAdminModals from './news/NewsAdminModals.vue';
+import NewsTopicsPanel from './news/NewsTopicsPanel.vue';
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -188,7 +203,14 @@ const statusOpts = [
 const feedTab = ref('feed');
 const activeChannelId = ref(null);
 const q = ref('');
-const filters = reactive({ category_id: null, status: null, unread: false, unconfirmed: false, mine: false, saved: false });
+const filters = reactive({ category_id: null, status: null, unread: false, unconfirmed: false, mine: false, saved: false, topic_id: null, resolved: null, following: false, starred: false, bounty: false, idea_status: null });
+const canKb = computed(() => auth.hasPerm('news.kb') || isManage.value);
+const ideaStatusOpts = [
+  { value: 'new', label: 'Mới' },
+  { value: 'reviewing', label: 'Đang xem xét' },
+  { value: 'applied', label: 'Được áp dụng' },
+  { value: 'rejected', label: 'Không áp dụng' }
+];
 const page = ref(1);
 const PAGE_SIZE = 15;
 const total = ref(0);
@@ -236,6 +258,13 @@ async function loadMeta() {
   if (pm.status === 'fulfilled') pointsMe.value = pm.value;
 }
 
+// Bộ lọc riêng của thẻ Hỏi – đáp / Sáng kiến; thẻ khác không gửi.
+function tabFilters() {
+  if (activeChannelId.value) return {};
+  if (feedTab.value === 'ideas') return { idea_status: filters.idea_status || '' };
+  if (feedTab.value !== 'qa') return {};
+  return { topic_id: filters.topic_id || '', resolved: filters.resolved ?? '', following: filters.following ? 1 : '', starred: filters.starred ? 1 : '', bounty: filters.bounty ? 1 : '' };
+}
 async function loadPosts(p = 1) {
   page.value = p;
   loading.value = true; errorMsg.value = '';
@@ -250,6 +279,7 @@ async function loadPosts(p = 1) {
       unconfirmed: filters.unconfirmed ? 1 : '',
       mine: filters.mine ? 1 : '',
       saved: filters.saved ? 1 : '',
+      ...tabFilters(),
       page: p,
       size: PAGE_SIZE
     });
@@ -292,6 +322,7 @@ onMounted(async () => {
 .nw-tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
 .nw-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 .nw-cnt { font-size: 11px; padding: 0 5px; border-radius: var(--r-pill); background: var(--danger); color: #fff; }
+.nw-qa { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .nw-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
 .nw-main { min-width: 0; }
 .nw-feed { display: flex; flex-direction: column; gap: 10px; }

@@ -16,6 +16,13 @@
           <span v-if="post.view_count"> · {{ post.view_count }} lượt xem</span>
         </div>
 
+        <!-- Chủ đề, điểm thưởng của câu hỏi -->
+        <div v-if="post.type === 'question' && (post.topic || post.bounty)" class="npd-topic">
+          <span v-if="post.topic">Chủ đề: <b>{{ post.topic.name }}</b><template v-if="post.topic.expert_ids?.length"> · Chuyên gia: {{ post.topic.expert_ids.map((i) => dir.userName(i)).join(', ') }}</template></span>
+          <StatusChip v-if="post.bounty && !post.bounty_awarded_name" tone="accent">Treo thưởng {{ post.bounty }} điểm</StatusChip>
+          <StatusChip v-else-if="post.bounty" tone="done">{{ post.bounty }} điểm đã trao cho {{ post.bounty_awarded_name }}</StatusChip>
+        </div>
+
         <!-- Review banner -->
         <div v-if="post.status === 'review' || post.review_status === 'returned'" class="npd-warn">
           <div style="flex: 1">
@@ -74,6 +81,10 @@
               <div class="npd-bar"><div class="npd-bar-fill" :style="{ width: `${opt.pct || 0}%` }" /></div>
               <span class="faint tabular">{{ opt.count || 0 }} ({{ opt.pct || 0 }}%)</span>
             </div>
+            <details v-if="opt.voter_ids?.length" class="npd-voters">
+              <summary>Ai đã chọn ({{ opt.voter_ids.length }})</summary>
+              <span>{{ opt.voter_ids.map((i) => dir.userName(i)).join(', ') }}</span>
+            </details>
           </div>
           <div v-if="post.poll.can_vote && post.poll.open" style="display: flex; gap: 8px; margin-top: 10px">
             <BaseButton variant="primary" size="sm" :disabled="!selectedPollOpts.length" @click="submitVote">Gửi bình chọn</BaseButton>
@@ -85,7 +96,10 @@
         <section v-if="post.event" class="npd-card">
           <div class="npd-card-head">
             <h4>Sự kiện: {{ fmtDateTime(post.event.start_at) }}</h4>
-            <BaseButton v-if="post.perm?.export" variant="ghost" size="sm" @click="exportAttendees">Excel tham dự</BaseButton>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <BaseButton variant="ghost" size="sm" @click="showAttendees">Danh sách đăng ký</BaseButton>
+              <BaseButton v-if="post.perm?.export" variant="ghost" size="sm" @click="exportAttendees">Excel tham dự</BaseButton>
+            </div>
           </div>
           <div class="faint" style="margin-bottom: 8px">
             <span v-if="post.event.location">Địa điểm: <b>{{ post.event.location }}</b> · </span>
@@ -100,14 +114,30 @@
           </div>
         </section>
 
-        <!-- Idea review -->
-        <section v-if="post.type === 'idea' && post.perm?.review" class="npd-card">
-          <h4>Xét sáng kiến ({{ post.idea_status || 'Mới' }})</h4>
-          <div class="field-row">
-            <NSelect v-model:value="ideaForm.status" :options="ideaOpts" />
-            <NInput v-model:value="ideaForm.note" placeholder="Ý kiến xét duyệt..." />
-          </div>
-          <BaseButton variant="primary" size="sm" style="margin-top: 8px" @click="saveIdeaStatus">Cập nhật trạng thái</BaseButton>
+        <!-- Tiến trình xét sáng kiến -->
+        <section v-if="post.type === 'idea'" class="npd-card">
+          <h4>Xét sáng kiến: {{ ideaLabel(post.idea_status) }}</h4>
+          <ol class="npd-steps">
+            <li v-for="(s, i) in ideaSteps" :key="i" :class="{ on: s.done }" :aria-current="s.current ? 'step' : undefined">{{ s.label }}</li>
+          </ol>
+          <dl class="npd-dl">
+            <template v-if="post.idea_decided_by_name"><dt>Người xét</dt><dd>{{ post.idea_decided_by_name }}</dd></template>
+            <template v-if="post.idea_note"><dt>Kết luận</dt><dd>{{ post.idea_note }}</dd></template>
+            <template v-if="post.applied_at"><dt>Ngày áp dụng</dt><dd>{{ fmtDateTime(post.applied_at) }}</dd></template>
+            <template v-if="post.idea_effect"><dt>Hiệu quả</dt><dd>{{ post.idea_effect }}</dd></template>
+          </dl>
+          <details v-if="post.idea_history?.length" class="npd-voters">
+            <summary>Lịch sử xét ({{ post.idea_history.length }})</summary>
+            <div v-for="h in post.idea_history" :key="h.id">{{ fmtDateTime(h.created_at) }} · {{ h.user_name }} · {{ ideaLabel(h.to_status) }}<template v-if="h.note"> — {{ h.note }}</template></div>
+          </details>
+          <template v-if="post.perm?.review">
+            <div class="field-row" style="margin-top: 8px">
+              <NSelect v-model:value="ideaForm.status" :options="ideaOpts" />
+              <NInput v-model:value="ideaForm.note" placeholder="Ý kiến xét duyệt..." />
+            </div>
+            <NInput v-if="ideaForm.status === 'applied'" v-model:value="ideaForm.effect" placeholder="Hiệu quả áp dụng..." />
+            <BaseButton variant="primary" size="sm" style="margin-top: 8px" @click="saveIdeaStatus">Cập nhật trạng thái</BaseButton>
+          </template>
         </section>
 
         <!-- Read stats -->
@@ -155,6 +185,14 @@
           <BaseButton v-if="post.perm?.like !== false" :variant="post.liked ? 'primary' : 'secondary'" size="sm" @click="toggleLike">
             Thích ({{ post.like_count || 0 }})
           </BaseButton>
+          <BaseButton v-if="post.like_count" variant="ghost" size="sm" @click="showLikes">Ai đã thích</BaseButton>
+          <BaseButton v-if="post.perm?.viewers" variant="ghost" size="sm" @click="showViewers">Người đã xem</BaseButton>
+          <template v-if="post.type === 'question' && post.perm?.star">
+            <BaseButton :variant="post.starred ? 'primary' : 'secondary'" size="sm" :aria-pressed="!!post.starred" @click="toggleStar">{{ post.starred ? 'Bỏ sao' : 'Gắn sao' }} ({{ post.star_count || 0 }})</BaseButton>
+            <BaseButton :variant="post.following ? 'primary' : 'secondary'" size="sm" :aria-pressed="!!post.following" @click="toggleFollow">{{ post.following ? 'Bỏ theo dõi' : 'Theo dõi' }}</BaseButton>
+          </template>
+          <BaseButton v-if="canPublishNow" variant="primary" size="sm" @click="setStatus('published')">Đăng ngay</BaseButton>
+          <BaseButton v-if="canHide" variant="ghost" size="sm" @click="setStatus('hidden')">Ẩn bài</BaseButton>
           <BaseButton variant="secondary" size="sm" @click="toggleSave">{{ post.saved ? 'Bỏ lưu' : 'Lưu bài' }}</BaseButton>
           <BaseButton v-if="post.perm?.pin" variant="ghost" size="sm" @click="togglePin">{{ post.pinned ? 'Bỏ ghim' : 'Ghim' }}</BaseButton>
           <BaseButton variant="ghost" size="sm" @click="copyLink">Sao chép liên kết</BaseButton>
@@ -172,6 +210,7 @@
       </div>
     </StateView>
 
+    <NewsPeopleModal v-if="people" :title="people.title" :empty-text="people.emptyText" :loader="people.loader" @close="people = null" />
     <ConfirmModal :open="returnReviewOpen" title="Trả lại bài viết" reason-mode="required" reason-label="Ý kiến trả lại" ok-text="Trả lại" danger @close="returnReviewOpen = false" @confirm="doReturnReview" />
     <ConfirmModal :open="delOpen" title="Xóa bài viết" message="Bài viết sẽ được chuyển vào thùng rác 30 ngày." ok-text="Xóa" danger @close="delOpen = false" @confirm="doDelete" />
     <ConfirmModal :open="unvoteOpen" title="Rút lại bình chọn" message="Bạn muốn rút lại lựa chọn của mình?" ok-text="Rút lại" @close="unvoteOpen = false" @confirm="doUnvote" />
@@ -180,7 +219,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { onMounted, computed, reactive, ref, watch } from 'vue';
 import { NInput, NSelect } from 'naive-ui';
 import { newsApi } from '@/api/news';
 import { useToastStore } from '@/stores/toast';
@@ -193,6 +232,8 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+import { useDirectoryStore } from '@/stores/directory';
+import NewsPeopleModal from './NewsPeopleModal.vue';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -210,7 +251,9 @@ const returnReviewOpen = ref(false);
 const delOpen = ref(false);
 const unvoteOpen = ref(false);
 const cancelEvOpen = ref(false);
-const ideaForm = reactive({ status: 'reviewing', note: '' });
+const ideaForm = reactive({ status: 'reviewing', note: '', effect: '' });
+const dir = useDirectoryStore();
+const people = ref(null);
 const ideaOpts = [
   { value: 'new', label: 'Mới' },
   { value: 'reviewing', label: 'Đang xem xét' },
@@ -218,17 +261,67 @@ const ideaOpts = [
   { value: 'rejected', label: 'Không áp dụng' }
 ];
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : 'ready'));
+const ideaLabel = (k) => ideaOpts.find((o) => o.value === k)?.label || 'Mới';
+const ideaSteps = computed(() => {
+  const st = post.value?.idea_status || 'new';
+  const at = st === 'new' ? 0 : st === 'reviewing' ? 1 : 2;
+  return ['Gửi sáng kiến', 'Đang xem xét', st === 'rejected' ? 'Không áp dụng' : 'Được áp dụng']
+    .map((label, i) => ({ label, done: i <= at, current: i === at }));
+});
+const canPublishNow = computed(() => post.value?.perm?.edit && post.value.status !== 'review' && (['draft', 'hidden'].includes(post.value.status) || post.value.scheduled));
+const canHide = computed(() => post.value?.perm?.edit && post.value.status === 'published' && !post.value.scheduled);
+
+const person = (x, info) => ({ id: x.user_id, name: x.full_name, dept: x.department_name, info });
+function showLikes() {
+  const id = post.value.id;
+  people.value = { title: 'Người đã thích', emptyText: 'Chưa có lượt thích', loader: async () => [{ label: '', people: (await newsApi.likes(id)).map((x) => person(x, fmtDateTime(x.created_at))) }] };
+}
+function showViewers() {
+  const id = post.value.id;
+  people.value = {
+    title: 'Người đã xem', emptyText: 'Chưa có người xem',
+    loader: async () => {
+      const r = await newsApi.viewers(id);
+      return [{ label: 'Đã xem', people: (r.items || []).map((x) => person(x, `Lần đầu ${fmtDateTime(x.first_at)} · gần nhất ${fmtDateTime(x.last_at)} · ${x.view_count} lần`)) }];
+    }
+  };
+}
+function showAttendees() {
+  const id = post.value.id;
+  people.value = {
+    title: 'Danh sách đăng ký', emptyText: 'Chưa có ai đăng ký',
+    loader: async () => {
+      const items = (await newsApi.attendees(id)).items || [];
+      return [['going', 'Tham gia'], ['maybe', 'Có thể'], ['not_going', 'Không tham gia']].map(([k, label]) => ({
+        label,
+        people: items.filter((x) => x.status === k).map((x) => person(x, [fmtDateTime(x.updated_at), x.note].filter(Boolean).join(' · ')))
+      }));
+    }
+  };
+}
+async function toggleStar() { try { await newsApi.star(post.value.id, !post.value.starred); await load(); emit('changed'); } catch (e) { toast.push(e.message, 'error'); } }
+async function toggleFollow() { try { await newsApi.follow(post.value.id, !post.value.following); await load(); } catch (e) { toast.push(e.message, 'error'); } }
+async function setStatus(status) {
+  try {
+    const r = await newsApi.setStatus(post.value.id, status);
+    toast.push(r?.status === 'review' ? 'Đã gửi duyệt.' : status === 'published' ? 'Đã đăng bài.' : 'Đã ẩn bài.', 'success');
+    await load(); emit('changed');
+  } catch (e) { toast.push(e.message, 'error'); }
+}
 
 async function load() {
   if (!props.postId) return;
+  dir.load();
+  people.value = null;
   loading.value = true; errorMsg.value = '';
   try {
     post.value = await newsApi.detail(props.postId);
-    if (post.value?.unread) newsApi.markRead(post.value.id).catch(() => {});
     if (post.value?.poll) {
       selectedPollOpts.value = (post.value.poll.options || []).filter((o) => o.mine).map((o) => o.id);
     }
-    if (post.value?.type === 'idea') ideaForm.status = post.value.idea_status || 'reviewing';
+    if (post.value?.type === 'idea') {
+      Object.assign(ideaForm, { status: post.value.idea_status || 'reviewing', note: post.value.idea_note || '', effect: post.value.idea_effect || '' });
+    }
     if (post.value?.type === 'question') await loadAnswers();
   } catch (e) { errorMsg.value = e.message || 'Không tải được bài viết.'; }
   finally { loading.value = false; }
@@ -277,11 +370,22 @@ async function copyLink() {
 }
 
 watch(() => [props.open, props.postId], ([o]) => { if (o) load(); });
+// Mở thẳng bằng liên kết ?post= thì ngăn đã mở sẵn lúc gắn vào trang, `watch` ở trên không chạy.
+onMounted(() => { if (props.open) load(); });
 </script>
 
 <style scoped>
 .npd-stack { display: flex; flex-direction: column; gap: 12px; }
 .npd-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.npd-topic { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.npd-voters { font-size: 12.5px; margin-top: 3px; overflow-wrap: anywhere; }
+.npd-voters summary { cursor: pointer; color: var(--accent-strong); }
+.npd-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0; padding: 0; }
+.npd-steps li { padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--border); font-size: 12px; color: var(--ink-soft); }
+.npd-steps li.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 600; }
+.npd-dl { display: grid; grid-template-columns: minmax(90px, 30%) 1fr; gap: 3px 10px; margin: 0 0 6px; font-size: 13px; }
+.npd-dl dt { color: var(--ink-soft); }
+.npd-dl dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .npd-warn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); font-size: 13px; }
 .npd-confirm { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-sm); background: var(--danger-soft); border: 1px solid var(--danger-border); font-size: 13px; }
 .npd-body { font-size: 14px; line-height: 1.65; color: var(--ink); word-break: break-word; }

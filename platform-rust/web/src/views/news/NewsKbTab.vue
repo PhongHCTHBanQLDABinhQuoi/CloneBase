@@ -2,7 +2,10 @@
   <div>
     <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px">
       <button v-for="s in subs" :key="s.key" type="button" :class="['nkb-chip', { active: sub === s.key }]" @click="sub = s.key; load()">{{ s.label }}</button>
-      <BaseButton v-if="sub === 'articles' && canManageKb" variant="primary" size="sm" style="margin-left: auto" @click="openNewKb">Viết bài tri thức</BaseButton>
+      <span v-if="sub === 'articles'" style="margin-left: auto; display: inline-flex; gap: 8px; flex-wrap: wrap">
+        <BaseButton v-if="canManageKb" variant="secondary" size="sm" @click="catsOpen = true">Chuyên mục tri thức</BaseButton>
+        <BaseButton v-if="canManageKb" variant="primary" size="sm" @click="openNewKb">Viết bài tri thức</BaseButton>
+      </span>
       <BaseButton v-if="sub === 'library' && canManageLib" variant="primary" size="sm" style="margin-left: auto" @click="openNewLib">Thêm tài liệu</BaseButton>
     </div>
 
@@ -13,6 +16,10 @@
         <NCheckbox v-model:checked="onlyMine" @update:checked="loadKb">Của tôi</NCheckbox>
         <NCheckbox v-model:checked="onlyDraft" @update:checked="loadKb">Nháp</NCheckbox>
       </FilterBar>
+      <div v-if="popularTags.length" class="nkb-tags" role="group" aria-label="Nhãn phổ biến">
+        <span class="faint">Nhãn phổ biến:</span>
+        <button v-for="t in popularTags" :key="t.tag" type="button" :class="['nkb-tag', { active: tag === t.tag }]" :aria-pressed="tag === t.tag" @click="tag = tag === t.tag ? '' : t.tag; loadKb()">{{ t.tag }} ({{ t.count }})</button>
+      </div>
       <StateView :state="kbState" icon="book" title="Chưa có bài tri thức nào" :message="errorMsg" @retry="loadKb">
         <div class="nkb-grid">
           <article v-for="a in articles" :key="a.id" class="nkb-card" @click="openKb(a.id)">
@@ -71,14 +78,34 @@
       <div v-if="kbDetail" style="display: flex; flex-direction: column; gap: 12px">
         <div class="faint">v{{ kbDetail.version || 1 }} · {{ kbDetail.author_name }} · {{ kbDetail.view_count || 0 }} lượt xem</div>
         <div class="nkb-html" v-html="sanitizeHtml(kbDetail.body || '')" />
+        <details v-if="kbDetail.versions?.length" class="nkb-versions">
+          <summary>Lịch sử phiên bản ({{ kbDetail.versions.length }})</summary>
+          <ul>
+            <li v-for="v in kbDetail.versions" :key="v.id">
+              <span>v{{ v.version }} · {{ fmtDateTime(v.created_at) }} · {{ v.created_by_name }}<template v-if="v.note"> — {{ v.note }}</template></span>
+              <BaseButton variant="ghost" size="sm" @click="openVersion(v.id)">Xem</BaseButton>
+            </li>
+          </ul>
+        </details>
         <AttachmentsPanel entity="news_kb" :entity-id="kbDetail.id" :can-upload="Boolean(kbDetail.perm?.edit)" />
         <CommentsPanel entity="news_kb" :entity-id="kbDetail.id" />
       </div>
       <template #footer v-if="kbDetail">
+        <BaseButton :variant="kbDetail.following ? 'primary' : 'secondary'" :aria-pressed="!!kbDetail.following" @click="toggleKbFollow">{{ kbDetail.following ? 'Bỏ theo dõi' : 'Theo dõi' }}</BaseButton>
+        <BaseButton v-if="kbDetail.perm?.edit && kbDetail.status === 'draft'" variant="primary" @click="publishKb">Đăng bài</BaseButton>
         <BaseButton v-if="kbDetail.perm?.edit" variant="secondary" @click="editKb(kbDetail)">Sửa</BaseButton>
         <BaseButton v-if="kbDetail.perm?.delete" variant="danger" @click="delKbTarget = kbDetail">Xóa</BaseButton>
       </template>
     </DetailDrawer>
+
+    <BaseModal :open="!!version" :title="version ? `Phiên bản v${version.version}: ${version.title}` : ''" width="720px" @close="version = null">
+      <div v-if="version" class="nkb-html" v-html="sanitizeHtml(version.body || '')" />
+      <template #footer>
+        <BaseButton variant="ghost" @click="version = null">Đóng</BaseButton>
+        <BaseButton v-if="kbDetail?.perm?.edit" variant="primary" @click="restoreVersion">Khôi phục thành bản hiện hành</BaseButton>
+      </template>
+    </BaseModal>
+    <NewsKbCategories v-if="catsOpen" :categories="kbCats" @close="catsOpen = false" @changed="loadKb" />
 
     <!-- Add Library Doc -->
     <BaseModal :open="libModal" title="Thêm tài liệu thư viện" width="480px" @close="libModal = false">
@@ -100,7 +127,8 @@ import { NCheckbox, NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { newsApi } from '@/api/news';
 import { useToastStore } from '@/stores/toast';
-import { fmtSize, sanitizeHtml } from '@/utils/format';
+import { fmtDateTime, fmtSize, sanitizeHtml } from '@/utils/format';
+import NewsKbCategories from './NewsKbCategories.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
@@ -136,6 +164,10 @@ const kbModal = ref(false);
 const kbForm = reactive({ id: null, title: '', category_id: null, status: 'published', body: '', note: '' });
 const kbDetail = ref(null);
 const delKbTarget = ref(null);
+const popularTags = ref([]);
+const tag = ref('');
+const version = ref(null);
+const catsOpen = ref(false);
 
 const libItems = ref([]);
 const canManageLib = ref(false);
@@ -170,8 +202,9 @@ const libState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'e
 async function loadKb() {
   loading.value = true; errorMsg.value = '';
   try {
+    newsApi.kbTags().then((t) => { popularTags.value = Array.isArray(t) ? t.slice(0, 20) : []; }).catch(() => {});
     const [r, c] = await Promise.all([
-      newsApi.kbList({ q: q.value.trim(), category_id: catId.value || '', mine: onlyMine.value ? 1 : '', status: onlyDraft.value ? 'draft' : '' }),
+      newsApi.kbList({ tag: tag.value, q: q.value.trim(), category_id: catId.value || '', mine: onlyMine.value ? 1 : '', status: onlyDraft.value ? 'draft' : '' }),
       newsApi.kbCategories().catch(() => [])
     ]);
     articles.value = r?.items || (Array.isArray(r) ? r : []);
@@ -198,6 +231,23 @@ function load() { if (sub.value === 'articles') loadKb(); else if (sub.value ===
 
 function openNewKb() { Object.assign(kbForm, { id: null, title: '', category_id: null, status: 'published', body: '', note: '' }); kbModal.value = true; }
 function editKb(a) { kbDetail.value = null; Object.assign(kbForm, { id: a.id, title: a.title, category_id: a.category_id, status: a.status, body: a.body || '', note: '' }); kbModal.value = true; }
+async function toggleKbFollow() {
+  try { await newsApi.kbFollow(kbDetail.value.id, !kbDetail.value.following); kbDetail.value.following = !kbDetail.value.following; }
+  catch (e) { toast.push(e.message, 'error'); }
+}
+async function publishKb() {
+  const id = kbDetail.value.id;
+  try { await newsApi.kbUpdate(id, { status: 'published', note: 'Đăng bản nháp' }); toast.push('Đã đăng bài.', 'success'); await openKb(id); loadKb(); }
+  catch (e) { toast.push(e.message, 'error'); }
+}
+async function openVersion(vid) {
+  try { version.value = await newsApi.kbVersion(kbDetail.value.id, vid); } catch (e) { toast.push(e.message, 'error'); }
+}
+async function restoreVersion() {
+  const id = kbDetail.value.id;
+  try { await newsApi.kbRestoreVersion(id, version.value.id); version.value = null; toast.push('Đã khôi phục phiên bản.', 'success'); await openKb(id); loadKb(); }
+  catch (e) { toast.push(e.message, 'error'); }
+}
 async function openKb(id) { try { kbDetail.value = await newsApi.kbDetail(id); } catch (e) { toast.push(e.message, 'error'); } }
 async function saveKb() {
   try {
@@ -230,7 +280,13 @@ watch(() => props.initialKbId, (id) => { if (id) openKb(id); }, { immediate: tru
 .nkb-card:hover { border-color: var(--accent); }
 .nkb-card h4 { margin: 0; font-size: 14px; }
 .nkb-card p { margin: 0; font-size: 12.5px; }
-.nkb-html { font-size: 14px; line-height: 1.65; }
+.nkb-html { font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.nkb-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.nkb-tag { padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--ink-soft); }
+.nkb-tag.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.nkb-versions summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.nkb-versions ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.nkb-versions li { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--border); }
 @media (max-width: 900px) { .nkb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .nkb-grid { grid-template-columns: 1fr; } }
 </style>
