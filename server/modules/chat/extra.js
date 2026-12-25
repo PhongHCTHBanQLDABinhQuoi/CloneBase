@@ -433,7 +433,8 @@ function makeExtra(ctx, svc, { PERM }) {
       const conv = db.get('SELECT id FROM chat_conversations WHERE direct_key = ? AND deleted_at IS NULL', `assistant:${req.user.id}`);
       res.json({
         enabled: assistantEnabled(req.user.id), custom: !!p, default_enabled: defaultEnabled(req.user.id), time: cfg.time, until: cfg.until,
-        system_enabled: !!cfg.enabled, skip_empty: !!cfg.skip_empty, conversation_id: conv ? conv.id : null, can_manage: rbac.can(req.user, PERM.manageAll),
+        system_enabled: !!cfg.enabled, skip_empty: !!cfg.skip_empty, roles: Array.isArray(cfg.roles) ? cfg.roles.map(String) : [],
+        conversation_id: conv ? conv.id : null, can_manage: rbac.can(req.user, PERM.manageAll),
       });
     });
     r.put('/assistant', ah(async (req, res) => {

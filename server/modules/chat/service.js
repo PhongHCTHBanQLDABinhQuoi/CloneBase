@@ -70,13 +70,17 @@ function makeService(ctx) {
    */
   const isPrivate = (c) => c.auto_scope !== 'org';
   const isChannelAdmin = (mb) => !!mb && mb.role === 'admin';
+  // Duoc quan tri kenh (tao/thu hoi webhook, them thanh vien...): quan tri kenh dang la thanh vien;
+  // rieng kenh toan co quan thi chat.manage_all cung duoc (xem isPrivate). Dung chung cho
+  // `loadForChannelAdmin` (chan that) va co `perms.webhook` cua chi tiet hoi thoai, de khong lech nhau.
+  const mayChannelAdmin = (c, mb, user) => c.kind === 'group' && (isChannelAdmin(mb) || (!isPrivate(c) && canManageAll(user)));
   /** Như loadForManage, nhưng ở kênh riêng tư chỉ nhận quản trị kênh đang là thành viên (dùng cho webhook). */
   function loadForChannelAdmin(user, cid) {
     const c = getConv(cid);
     if (!c) throw notFound('Không tìm thấy hội thoại');
     if (c.kind !== 'group') throw badRequest('Hội thoại cá nhân không có chức năng quản trị');
     const mb = membership(cid, user.id);
-    if (!isChannelAdmin(mb) && !(!isPrivate(c) && canManageAll(user))) throw forbidden('Chỉ quản trị kênh mới thực hiện được thao tác này');
+    if (!mayChannelAdmin(c, mb, user)) throw forbidden('Chỉ quản trị kênh mới thực hiện được thao tác này');
     return { c, mb };
   }
   const canPost = (c, mb) => !!mb && c.kind !== 'bot' && (!c.admin_only_post || mb.role === 'admin');
@@ -576,7 +580,7 @@ function makeService(ctx) {
       .map((m) => ({ ...m, online: notify.isOnline(m.user_id) }));
     const manage = c.kind === 'group' && ((mb && mb.role === 'admin') || canManageAll(user));
     // Thêm thành viên: ở kênh riêng tư chat.manage_all không đủ (xem isPrivate)
-    const manageMembers = c.kind === 'group' && (isChannelAdmin(mb) || (!isPrivate(c) && canManageAll(user)));
+    const manageMembers = mayChannelAdmin(c, mb, user);
     const partner = c.kind === 'direct' ? members.find((m) => m.user_id !== user.id) || null : null;
     const dept = c.department_id ? db.get('SELECT name FROM departments WHERE id = ?', c.department_id) : null;
     return {
@@ -596,6 +600,8 @@ function makeService(ctx) {
         add_members: c.kind === 'group' && (manageMembers || (!!mb && !c.auto_scope && !c.admin_only_post)),
         leave: c.kind === 'group' && !!mb && mb.source === 'manual',
         pin: canPost(c, mb), delete: manage,
+        // `webhook`: bay dung luat cua `loadForChannelAdmin` — tuyen webhook van kiem lai y het.
+        webhook: manageMembers,
       },
     };
   }

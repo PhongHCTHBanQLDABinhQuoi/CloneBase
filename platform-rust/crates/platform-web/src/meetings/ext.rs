@@ -116,6 +116,10 @@ pub(super) async fn decorate(svc: &MeetingService, u: &User, m: &MeetingRow, ful
     let recipients: Value = c["concl_recipients"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!([]));
     let (dn, an, sn) = (svc.name_of(drafter).await, svc.name_of(c["concl_approved_by"].as_i64()).await, svc.name_of(c["concl_sent_by"].as_i64()).await);
     full["agenda"] = json!(agenda);
+    // `agenda` bị gán đè bằng mảng mục chương trình (trên), nên chuỗi "nội dung dự kiến" của cột
+    // `mt_meetings.agenda` mất ở tuyến chi tiết. Trả lại dưới tên `agenda_text` — đúng tên mà
+    // `print-data` đã dùng — và GIỮ `agenda` là mảng để không phá GATE hiện có.
+    full["agenda_text"] = json!(m.agenda.clone().unwrap_or_default());
     full["agenda_minutes"] = json!(minutes);
     full["prep"] = json!(prep);
     full["my_note"] = json!(my);

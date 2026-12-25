@@ -121,7 +121,15 @@ function projectRoutes(r, ctx, svc) {
     if (ctx.gpmbService && typeof ctx.gpmbService.projectStats === 'function') {
       try { out.gpmb = ctx.gpmbService.projectStats(p.id); } catch (e) { out.gpmb = null; }
     }
-    out.perms = svc.permsOf(req.user);
+    // Co quyen PER-OBJECT cua chinh ban ghi nay (thuc the `ipm_project`): giao dien can biet co duoc
+    // mo tab "Trao doi & tep" hay khong. Hoi THANG tang kiem quyen dang chan /api/files va
+    // /api/comments (khong chep lai luat) -> co luon dung bang quyen that; quan tri `*` khong vuot.
+    out.perms = {
+      ...svc.permsOf(req.user),
+      files: ctx.entities.canView(req.user, 'ipm_project', p.id),
+      comment: ctx.entities.canComment(req.user, 'ipm_project', p.id),
+      attach: ctx.entities.canAttach(req.user, 'ipm_project', p.id),
+    };
     res.json(out);
   });
 
