@@ -248,6 +248,7 @@ async function submit(confirmed) {
   if (saving.value) return;
   if (!fileId.value) return toast.push('Vui lòng chọn tệp PDF', 'warn');
   if (!title.value.trim()) return toast.push('Vui lòng nhập tiêu đề', 'warn');
+  if (!signers.value.some((s) => s.role === 'sign')) return toast.push('Cần ít nhất một người có vai trò Ký.', 'warn');
   const list = signers.value;
   if (!list.length || list.some((s) => !s.user_id)) return toast.push('Chọn người cho mọi dòng người ký, hoặc bỏ dòng trống', 'warn');
   const missing = list.filter((s) => s.role !== 'approve' && !s.placements.length);

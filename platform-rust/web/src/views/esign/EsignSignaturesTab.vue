@@ -5,22 +5,44 @@
       <BaseButton @click="creating = true"><AppIcon name="plus" :size="15" /><span>Thêm chữ ký</span></BaseButton>
     </div>
     <StateView :state="state" :message="errorMsg" title="Chưa có mẫu chữ ký" icon="pen" @retry="load">
-      <div class="st-grid">
-        <article v-for="s in sigs" :key="s.id" class="st-card">
-          <div class="st-row">
-            <b>{{ s.name }}</b>
-            <StatusChip :tone="s.kind === 'initial' ? 'info' : 'accent'">{{ s.kind === 'initial' ? 'Ký nháy' : 'Chữ ký' }}</StatusChip>
-            <StatusChip v-if="s.is_default" tone="done">Mặc định</StatusChip>
-          </div>
-          <div class="st-img"><img :src="esignApi.fileUrl(s.file_id)" :alt="s.name" /></div>
-          <div class="st-row">
-            <span class="faint">{{ relTime(s.created_at) }}</span>
-            <span class="st-spacer" />
-            <BaseButton v-if="!s.is_default" variant="ghost" size="sm" @click="setDefault(s)">Đặt mặc định</BaseButton>
-            <BaseButton variant="ghost" size="sm" @click="renaming = s">Đổi tên</BaseButton>
-            <BaseButton variant="ghost" size="sm" @click="deleting = s">Xóa</BaseButton>
-          </div>
-        </article>
+      <div v-if="mainSigs.length" class="st-group">
+        <h3 class="st-group-title">Chữ ký ({{ mainSigs.length }})</h3>
+        <div class="st-grid">
+          <article v-for="s in mainSigs" :key="s.id" class="st-card">
+            <div class="st-row">
+              <b>{{ s.name }}</b>
+              <StatusChip v-if="s.is_default" tone="done">Mặc định</StatusChip>
+            </div>
+            <div class="st-img"><img :src="esignApi.fileUrl(s.file_id)" :alt="s.name" /></div>
+            <div class="st-row">
+              <span class="faint">{{ relTime(s.created_at) }}</span>
+              <span class="st-spacer" />
+              <BaseButton v-if="!s.is_default" variant="ghost" size="sm" @click="setDefault(s)">Đặt mặc định</BaseButton>
+              <BaseButton variant="ghost" size="sm" @click="renaming = s">Đổi tên</BaseButton>
+              <BaseButton variant="ghost" size="sm" @click="deleting = s">Xóa</BaseButton>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div v-if="initialSigs.length" class="st-group">
+        <h3 class="st-group-title">Ký nháy ({{ initialSigs.length }})</h3>
+        <div class="st-grid">
+          <article v-for="s in initialSigs" :key="s.id" class="st-card">
+            <div class="st-row">
+              <b>{{ s.name }}</b>
+              <StatusChip v-if="s.is_default" tone="done">Mặc định</StatusChip>
+            </div>
+            <div class="st-img"><img :src="esignApi.fileUrl(s.file_id)" :alt="s.name" /></div>
+            <div class="st-row">
+              <span class="faint">{{ relTime(s.created_at) }}</span>
+              <span class="st-spacer" />
+              <BaseButton v-if="!s.is_default" variant="ghost" size="sm" @click="setDefault(s)">Đặt mặc định</BaseButton>
+              <BaseButton variant="ghost" size="sm" @click="renaming = s">Đổi tên</BaseButton>
+              <BaseButton variant="ghost" size="sm" @click="deleting = s">Xóa</BaseButton>
+            </div>
+          </article>
+        </div>
       </div>
     </StateView>
 
@@ -34,8 +56,12 @@
         <div class="field-group"><label>Định dạng thời gian</label><NSelect v-model:value="form.date_format" :disabled="!editable" :options="Object.entries(ap.formats || {}).map(([value, label]) => ({ value, label }))" /></div>
         <div class="field-group"><label>Màu chữ</label><NSelect v-model:value="form.color" :disabled="!editable" :options="[{ value: 'blue', label: 'Xanh đậm' }, { value: 'black', label: 'Đen' }]" /></div>
       </div>
-      <div class="faint">Dòng chữ đang áp dụng (cập nhật sau khi lưu):</div>
-      <div :class="['st-sample', { black: ap.effective.color === 'black' }]">{{ ap.sample }}</div>
+      <div class="faint">Xem trước trực tiếp theo lựa chọn hiện tại:</div>
+      <div :class="['st-sample', { black: form.color === 'black' }]">
+        <div v-if="form.show_image" style="font-style: italic; opacity: 0.75">[Ảnh chữ ký]</div>
+        <div v-if="liveSampleLines.length">{{ liveSampleLines.join(' · ') }}</div>
+        <div v-else-if="!form.show_image" class="faint">(Cần bật ít nhất ảnh chữ ký hoặc họ tên)</div>
+      </div>
       <div v-if="editable" class="st-row">
         <BaseButton size="sm" :loading="saving" @click="saveAp">Lưu mẫu của tôi</BaseButton>
         <BaseButton v-if="ap.mine" variant="ghost" size="sm" @click="resetAp">Dùng mẫu chung</BaseButton>
@@ -77,6 +103,16 @@ const saving = ref(false);
 
 const flags = [['show_image', 'Ảnh chữ ký'], ['show_label', 'Nhãn “Đã ký”'], ['show_name', 'Họ tên'], ['show_title', 'Chức vụ'], ['show_time', 'Thời gian ký']];
 const state = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : sigs.value.length ? 'ready' : 'empty'));
+const mainSigs = computed(() => sigs.value.filter((s) => s.kind !== 'initial'));
+const initialSigs = computed(() => sigs.value.filter((s) => s.kind === 'initial'));
+const liveSampleLines = computed(() => {
+  const parts = [];
+  if (form.show_label) parts.push('Đã ký');
+  if (form.show_name) parts.push('Nguyễn Văn A (mẫu)');
+  if (form.show_title) parts.push('Chức vụ');
+  if (form.show_time) parts.push(form.date_format ? '01/01/2026 09:00' : '01/01/2026');
+  return parts;
+});
 const editable = computed(() => ap.value?.global?.allow_personal === true);
 
 async function load() {
@@ -130,6 +166,8 @@ onMounted(() => { load(); loadAp(); });
 <style scoped>
 .st-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
 .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.st-group + .st-group { margin-top: 16px; }
+.st-group-title { font-size: 13.5px; margin: 0 0 8px; color: var(--ink-soft); }
 .st-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px; min-width: 0; }
 .st-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .st-row h3 { margin: 0; font-size: 14.5px; }

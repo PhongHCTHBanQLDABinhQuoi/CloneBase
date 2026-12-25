@@ -20,6 +20,7 @@
       <div class="sg-tools">
         <span class="faint">Ký vào khung bằng chuột, bút hoặc ngón tay.</span>
         <NSelect v-model:value="ink" :options="inkOpts" size="small" style="width: 120px" aria-label="Màu mực" />
+        <NSelect v-model:value="widthPx" :options="widthOpts" size="small" style="width: 115px" aria-label="Độ đậm nét" />
         <BaseButton variant="ghost" size="sm" @click="clear">Vẽ lại</BaseButton>
       </div>
     </div>
@@ -53,11 +54,13 @@ const toast = useToastStore();
 
 const kindOpts = [{ value: 'signature', label: 'Chữ ký' }, { value: 'initial', label: 'Ký nháy (chữ ký tắt)' }];
 const inkOpts = [{ value: '#0b2a8a', label: 'Mực xanh' }, { value: '#111111', label: 'Mực đen' }];
+const widthOpts = [{ value: 2, label: 'Nét mảnh' }, { value: 3, label: 'Nét vừa' }, { value: 5, label: 'Nét đậm' }];
 const kindSel = ref('signature');
 const name = ref('');
 const isDefault = ref(true);
 const mode = ref('draw');
 const ink = ref('#0b2a8a');
+const widthPx = ref(3);
 const cv = ref(null);
 const upload = ref('');
 const transparent = ref(true);
@@ -86,7 +89,7 @@ function pos(e) {
 function stroke(a, b) {
   const g = cv.value.getContext('2d');
   g.strokeStyle = ink.value;
-  g.lineWidth = 3;
+  g.lineWidth = widthPx.value;
   g.lineCap = 'round';
   g.lineJoin = 'round';
   g.beginPath();

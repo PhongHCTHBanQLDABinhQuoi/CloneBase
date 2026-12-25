@@ -25,6 +25,7 @@
           <BaseButton variant="ghost" size="sm" @click="recordPdf">Biên bản ký (PDF)</BaseButton>
           <BaseButton variant="ghost" size="sm" @click="$emit('record', d.id)">Biên bản ký (bản in)</BaseButton>
           <BaseButton variant="ghost" size="sm" @click="copy(d.verify_url, 'liên kết xác minh')">Sao chép liên kết xác minh</BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="copy(currentHref, 'liên kết hồ sơ')">Sao chép liên kết hồ sơ</BaseButton>
           <BaseButton v-if="d.verify_token" variant="ghost" size="sm" @click="$emit('verify', d.verify_token)">Trang xác minh</BaseButton>
         </div>
 
@@ -192,6 +193,7 @@ const watcherIds = ref([]);
 const acting = ref('');
 
 const perm = computed(() => d.value?.perm || {});
+const currentHref = computed(() => (typeof window !== 'undefined' ? window.location.href : ''));
 const versionOpts = computed(() => (d.value?.versions || []).map((v) => ({ value: v.file_id, label: `v${v.version} – ${versionLabel(v)}` })));
 const boxes = computed(() => {
   const doc = d.value;
