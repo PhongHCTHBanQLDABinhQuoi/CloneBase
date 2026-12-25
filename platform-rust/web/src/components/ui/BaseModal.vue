@@ -36,4 +36,10 @@ defineEmits(['close']);
   gap: 8px;
   flex-wrap: wrap;
 }
+@media (max-width: 640px) {
+  .bql-modal-foot {
+    width: 100%;
+    justify-content: stretch;
+  }
+}
 </style>

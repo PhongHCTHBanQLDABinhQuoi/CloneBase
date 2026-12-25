@@ -143,8 +143,84 @@ svg {
 }
 
 @media (max-width: 768px) {
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
   .field-row {
     grid-template-columns: 1fr;
+  }
+  .main-area {
+    overflow-x: clip;
+  }
+  .table-wrap,
+  .n-data-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Đảm bảo vùng chạm tối thiểu 44px trên màn hẹp cho nút hành động chính */
+  .n-button,
+  .sub-nav button,
+  [role="tab"],
+  .icon-btn {
+    min-height: 44px;
+  }
+  /* Thanh thao tác trong drawer/modal không bị đẩy khỏi màn hình */
+  .bql-drawer-foot .n-button,
+  .bql-modal-foot .n-button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  /* Bảng dữ liệu rộng tự cuộn trong khung riêng */
+  .n-card .n-data-table,
+  .table-wrap > table {
+    min-width: 100%;
+  }
+  /* Tránh zoom tự động iOS khi chạm ô nhập nhỏ hơn 16px */
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Ngăn kéo và hộp thoại chiếm trọn màn hình trên điện thoại */
+  .n-drawer {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+  .n-modal.n-card {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-height: 100dvh;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+  }
+  .n-modal.n-card .n-card__content {
+    overflow-y: auto;
+  }
+  .n-modal.n-card .n-card__footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .error-banner,
+  .info-banner {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+  .stat-grid,
+  .kpi-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .stat-grid,
+  .kpi-tiles {
+    grid-template-columns: 1fr !important;
   }
 }
 

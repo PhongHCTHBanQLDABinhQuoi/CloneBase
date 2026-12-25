@@ -55,4 +55,17 @@ defineProps({
   gap: 8px;
   flex-wrap: wrap;
 }
+@media (max-width: 640px) {
+  .page-head {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .page-title-row h1 {
+    font-size: 19px;
+    overflow-wrap: anywhere;
+  }
+  .page-actions {
+    width: 100%;
+  }
+}
 </style>
