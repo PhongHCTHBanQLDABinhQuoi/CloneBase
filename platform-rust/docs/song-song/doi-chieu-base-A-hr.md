@@ -1,5 +1,7 @@
 # Đối chiếu tính năng Base.vn ↔ CloneBase (Node) ↔ CloneBase (Rust) — Nhóm A: Nhân sự & Công/Lương
 
+> **Cập nhật 25/12/2026:** cột Rust đã sửa theo mã nguồn (đọc tuyến khai trong `platform-web/src`, chưa gọi thử). Các con số % hoàn thiện và đoạn tổng kết viết trước đó chưa tính lại.
+
 > Phạm vi: 4 module **hrm, payroll, timeoff, attendance**.
 > Nguồn tính năng Base = kho `help.base.vn` (skill `base-assistant`, `INDEX.md` + `modules/*.md`).
 > Ánh xạ: hrm→base-hrm (+base-pit, +base-timesheet phần nghỉ phép); payroll→base-payroll (+base-pit);
@@ -27,11 +29,11 @@
 | Quá trình (thẻ con) | Hợp đồng, quá trình công tác, lương, khen thưởng, đào tạo | Có | Có (native) | CRUD thẻ con `contracts/work/salary/rewards/trainings` |
 | Hợp đồng | Thêm/sửa hợp đồng, phân loại hợp đồng | Có | Có (native) | thẻ `contracts` + `/contract-types` |
 | Hợp đồng | Nhắc hết hạn hợp đồng theo loại | Có | Có (native) | `/reminders/run` + `remind_days` theo loại |
-| Hợp đồng | Mẫu hợp đồng, in hợp đồng (.docx), gửi email hợp đồng, ký số | Có | Proxy-Node / Thiếu | sinh .docx qua `/templates` ⇒ **proxy Node**; email/ký số OOS |
+| Hợp đồng | Mẫu hợp đồng, in hợp đồng (.docx), gửi email hợp đồng, ký số | Có | Có (native) / Thiếu | sinh .docx qua `/templates/{id}/generate` tại Rust; email/ký số ngoài phạm vi |
 | Hợp đồng | Thêm quyết định nhận tuyển | Có | Có (native) | thuộc nhóm quyết định (`h4.rs`) |
 | Quyết định & PTSN | Điều chuyển, bổ nhiệm/tăng lương, giảm cấp, kế hoạch phát triển, nghỉ việc, tạm nghỉ | Có | Có (native) | `/decisions` (+`/apply`,`/cancel`,`/run`), `/leaves` (tạm nghỉ/quay lại) |
 | Quyết định & PTSN | Duyệt/sửa/xóa hàng loạt quyết định; SLA duyệt | Một phần | Một phần | có tạo/apply; duyệt hàng loạt + SLA chưa đầy đủ |
-| Quyết định & PTSN | Mẫu in quyết định (.docx), trình ký | Có | Proxy-Node / Thiếu | in .docx ⇒ proxy; trình ký OOS |
+| Quyết định & PTSN | Mẫu in quyết định (.docx), trình ký | Có | Có (native) / Thiếu | in .docx qua `/templates` tại Rust; trình ký ngoài phạm vi |
 | Nghỉ phép (trong HRM) | Xem/sửa quỹ phép năm, nhập phép từ Excel, báo cáo biến động phép | Có | Một phần | dữ liệu phép năm có (`/leaves`); quỹ/biến động chủ yếu ở module **timeoff** |
 | Bảo hiểm | Chính sách bảo hiểm, gán cho nhân sự | Thiếu | Thiếu | chưa clone (OOS giai đoạn này) |
 | Phúc lợi | Chính sách phúc lợi, gán cho nhân sự | Thiếu | Thiếu | chưa clone (OOS) |
@@ -46,13 +48,13 @@
 | Thành tựu & cống hiến | Biểu mẫu giải thưởng, đề cử, trao thưởng | Thiếu | Thiếu | OOS |
 | Tài khoản ảo | Thêm/gắn hồ sơ vào tài khoản ảo | Thiếu | Thiếu | OOS |
 | Phân quyền | Phân quyền thao tác, truy cập văn phòng, trường nhạy cảm | Có | Có (native) | per-request + per-object + trường nhạy cảm (admin KHÔNG vượt quyền) |
-| Nhập/Xuất Excel | Nhập hồ sơ từ Excel, xuất hồ sơ ra Excel/xlsx | Có | Proxy-Node | `/import`, `/import/template`, `?format=xlsx` ⇒ **proxy Node** (CSV native) |
-| Mẫu in | Mẫu in hồ sơ/quyết định/PTSN (.docx), biến in | Có | Proxy-Node | `/templates/*` ⇒ proxy Node sinh .docx |
+| Nhập/Xuất Excel | Nhập hồ sơ từ Excel, xuất hồ sơ ra Excel/xlsx | Có | Một phần | `/import`, `/import/template` native; riêng `?format=xlsx` → proxy Node |
+| Mẫu in | Mẫu in hồ sơ/quyết định/PTSN (.docx), biến in | Có | Có (native) | `/templates/*` sinh .docx tại Rust |
 | App mobile | App Base chấm công/hồ sơ trên điện thoại | Thiếu | Thiếu | OOS |
 | Bàn giao nhân sự | Bàn giao công việc người cũ → mới | Một phần | Proxy-Node | xử lý ở Node; Rust chưa port |
 | Báo cáo | Báo cáo tổng hợp nhân sự, biến động nhân sự | Có | Có (native) | `/reports`, `/reports/movement` |
 
-**Hoàn thiện Rust ước lượng: ~88%** (so với bản Node) — thiếu chính: sinh **mẫu in .docx** (hợp đồng/quyết định) còn proxy Node; **nhập Excel + xuất .xlsx** còn proxy; **bàn giao nhân sự** chưa port. (So với Base.vn toàn phần còn thiếu bảo hiểm/phúc lợi/thành tựu/tài khoản ảo/app mobile — nhưng đó là OOS của dự án.)
+**Hoàn thiện Rust:** còn chuyển tiếp Node các bản xuất `?format=xlsx`; **bàn giao nhân sự** chưa port. (So với Base.vn còn thiếu bảo hiểm/phúc lợi/app mobile — ngoài phạm vi.)
 
 ---
 
@@ -102,10 +104,10 @@
 | Lịch & đồng bộ | Màn Tổng quan, lịch vắng mặt, hôm nay | Có | Có (native) | `/overview`, `/calendar`, `/today` |
 | Lịch & đồng bộ | Đồng bộ Google Calendar | Có | Thiếu | OOS |
 | Báo cáo | Báo cáo nghỉ phép, nhật ký biến động quỹ (ledger), xuất | Có | Có (native) | `/report`, `/ledger`, `/ledger/report` (CSV native; .xlsx có thể proxy) |
-| Mẫu in | Mẫu in đơn nghỉ phép/vắng mặt (.docx), nghỉ theo giờ | Có | Proxy-Node | `/requests/{id}/docx`, `/templates/*` ⇒ **proxy Node** |
+| Mẫu in | Mẫu in đơn nghỉ phép/vắng mặt (.docx), nghỉ theo giờ | Có | Có (native) | `/requests/{id}/docx`, `/templates/*` |
 | Phân quyền | Phân quyền thao tác trên Timeoff | Có | Có (native) | kiểm quyền trong handler |
 
-**Hoàn thiện Rust ước lượng: ~90%** (so với Node) — thiếu chính: **mẫu in .docx đơn nghỉ** (`/requests/{id}/docx`, `/templates`) còn proxy Node; **đồng bộ Google Calendar** OOS; luồng duyệt điều kiện/ủy quyền và thâm niên theo kiểu Base ở mức rút gọn. Toàn bộ quỹ phép (năm/tồn/kết chuyển/cộng dồn/bù/tùy chỉnh), trừ quỹ theo thứ tự, ledger đã native.
+**Hoàn thiện Rust:** mẫu in .docx đơn nghỉ và quỹ phép đã native; còn chuyển tiếp Node các bản xuất `?format=xlsx`. Đồng bộ Google Calendar ngoài phạm vi.
 
 ---
 

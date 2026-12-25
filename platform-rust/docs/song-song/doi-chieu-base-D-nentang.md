@@ -1,5 +1,7 @@
 # Đối chiếu tính năng Base.vn — Node vs Rust (nền tảng D)
 
+> **Cập nhật 25/12/2026:** cột Rust đã sửa theo mã nguồn (đọc tuyến khai trong `platform-web/src`, chưa gọi thử). Các con số % hoàn thiện và đoạn tổng kết viết trước đó chưa tính lại.
+
 > Phạm vi: 9 module `recruit, onboarding, training, esign, assets, admin, delegation, portal, dashboard`.
 > Nguồn chuẩn Base: `help.base.vn` (skill base-assistant, INDEX.md + file module). Với module Base không có app tương ứng (training/dashboard/delegation một phần), lấy **chuẩn = tính năng Node đang có**.
 > Node = `server/modules/<m>/` · Rust = `platform-rust/crates/platform-web/src/<m>.rs` (+ thư mục con).
@@ -67,8 +69,8 @@
 | Ghi danh | Ghi danh, tự ghi danh, nhắc, đồng bộ HRM | Có | Có (native) | enroll/self-enroll/remind/hrm-sync |
 | Học tập | Học bài (learn), đánh dấu hoàn thành, xác nhận (ack) | Có | Có (native) | learn/{id}/* |
 | Làm bài | Start/lưu đáp án/nộp attempt, chấm (grade), hàng đợi chấm | Có | Có (native) | attempts/* + grading |
-| Chứng nhận | Mẫu chứng nhận + cấp (certificate), số chứng nhận | Có | Proxy-Node | render PDF chứng nhận đẩy proxy |
-| Xuất bản | Xuất kế hoạch (export), báo cáo | Một phần | Proxy-Node | 1 số nhánh export/report trỏ proxy_handler |
+| Chứng nhận | Mẫu chứng nhận + cấp (certificate), số chứng nhận | Có | Có (native) | `/enrollments/{id}/certificate` |
+| Xuất bản | Xuất kế hoạch (export), báo cáo | Một phần | **Một phần** | chỉ nhánh `?format=xlsx` → proxy Node |
 | Báo cáo | Thống kê đào tạo | Có | Có (native) | reports (native), vài nhánh xuất proxy |
 
 **Hoàn thiện Rust ước lượng: 90%** — thiếu chính: render PDF chứng nhận và một vài nhánh xuất bản (còn proxy sang Node).
@@ -133,18 +135,18 @@
 | Mật khẩu | Đặt lại mật khẩu | Có | Có (native) | reset-password |
 | Vô hiệu hóa | Khóa/mở trạng thái tài khoản | Có | Có (native) | {id}/status |
 | 2 lớp | Đặt lại 2FA | Có | Có (native) | reset-2fa |
-| Phân quyền | Vai trò (roles) CRUD, danh sách quyền | Có | Một phần | list/create native; update/delete → Proxy-Node |
-| Phòng ban | Phòng ban CRUD (≈ thiết kế tổ chức) | Có | Một phần | create native; list/update/delete → Proxy-Node |
-| Vị trí/Chức danh | Chức danh/vị trí CRUD | Có | Một phần | create native; update/delete → Proxy-Node |
+| Phân quyền | Vai trò (roles) CRUD, danh sách quyền | Có | Có (native) | CRUD vai trò tại `admin.rs` |
+| Phòng ban | Phòng ban CRUD (≈ thiết kế tổ chức) | Có | **Một phần** | thêm/sửa/xóa native; liệt kê → proxy Node |
+| Vị trí/Chức danh | Chức danh/vị trí CRUD | Có | **Một phần** | thêm/sửa/xóa native; liệt kê → proxy Node |
 | Cài đặt chung | Thông tin tổ chức, logo | Có | Một phần | settings GET native; PUT + logo → Proxy-Node |
 | Nghỉ lễ | Ngày nghỉ lễ CRUD + bulk + copy | Có | Có (native) | holidays/* |
 | Nhật ký | Nhật ký hệ thống (audit), lịch sử đăng nhập | Có | Có (native) | audit + login-history |
 | Phiên | Danh sách/thu hồi phiên đăng nhập | Có | Có (native) | sessions |
-| Email hệ thống | Cấu hình SMTP, gửi thử, gửi lại | Có | Proxy-Node | /mail* qua catch-all → proxy |
-| Sao lưu | Backup list/tạo/tải/xóa/khôi phục | Có | Proxy-Node | /backups* → proxy |
-| API/Webhook | Service account, API token + log, webhook CRUD/test/deliveries | Có | Proxy-Node | platform.js → catch-all proxy |
-| Bàn giao | Bàn giao công việc người cũ→mới (handover) | Có | Proxy-Node | /handover* → proxy |
-| Sử dụng | Thống kê dung lượng/usage + export | Có | Proxy-Node | /usage* → proxy |
+| Email hệ thống | Cấu hình SMTP, gửi thử, gửi lại | Có | **Một phần** | xem + gửi lại native; lưu cấu hình, gửi thử → proxy Node |
+| Sao lưu | Backup list/tạo/tải/xóa/khôi phục | Có | **Một phần** | liệt kê/tạo/tải/xóa native; khôi phục → proxy Node |
+| API/Webhook | Service account, API token + log, webhook CRUD/test/deliveries | Có | **Một phần** | token + webhook CRUD/deliveries native; test, resend, process → proxy Node |
+| Bàn giao | Bàn giao công việc người cũ→mới (handover) | Có | **Một phần** | nhật ký native; xem trước/thực hiện/danh sách hook → proxy Node |
+| Sử dụng | Thống kê dung lượng/usage + export | Có | Có (native) | `/usage`, `/usage/export` |
 
 **Hoàn thiện Rust ước lượng: 45%** — thiếu chính (đang proxy): email hệ thống, backup, API token & webhook, service account, handover, usage, logo, ghi settings, sửa/xóa role–phòng ban–chức danh.
 

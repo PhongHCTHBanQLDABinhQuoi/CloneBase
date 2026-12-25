@@ -1,5 +1,7 @@
 # Đối chiếu tính năng — nhóm C: module kiểu "văn phòng" (news, chat, meetings, booking, drive, docs, tables)
 
+> **Cập nhật 25/12/2026:** cột Rust đã sửa theo mã nguồn (đọc tuyến khai trong `platform-web/src`, chưa gọi thử). Các con số % hoàn thiện và đoạn tổng kết viết trước đó chưa tính lại.
+
 > Đối chiếu DANH SÁCH tính năng **Base.vn** (từ `base-assistant/references`: base-inside, base-message,
 > base-meeting, base-booking, base-drive, base-office + base-knowledge, base-table) với bản **Node**
 > (`server/modules/<m>`) và bản **Rust** (`platform-rust/.../src/<m>`). 15/12/2026.
@@ -15,19 +17,19 @@
 | Bài viết | Ghim bài; đánh dấu quan trọng; đặt lịch hẹn lên bài (publish_at) | Có | **Native** | `/{id}/pin`, publish_at |
 | Chuyên mục | Nhóm nội dung / chuyên mục tin tức (categories) | Có | **Native** | `/categories` CRUD |
 | Tương tác | Thích (like); bình luận; đóng bình luận | Có | **Một phần (like native)** | like native; comment chung bảng `comments` → proxy |
-| Tương tác | Xác nhận đã đọc; danh sách đã đọc; nhắc đọc; lượt xem (viewers) | Có | **Proxy-Node** | `/{id}/confirm,reads,remind,viewers` chưa native |
-| Tương tác | Lưu (save) / đánh dấu sao (star) / theo dõi (follow) bài | Có | **Proxy-Node** | extra.js |
-| Kênh | Tạo kênh, thêm/xóa thành viên, rời kênh, mở/đóng kênh, quyền đăng/quản lý | Có | **Proxy-Node** | inside.js `/channels*` — Rust chưa port |
-| Bình chọn | Tạo poll, vote, đóng/mở lại, tắt thông báo, xuất kết quả | Có | **Proxy-Node** | inside.js + extra.js export |
-| Sự kiện | Sự kiện nội bộ, RSVP, danh sách tham dự, hủy, xuất | Có | **Proxy-Node** | inside.js `/{id}/event*` |
-| Kiểm duyệt | Hàng chờ duyệt, duyệt/kiểm duyệt nội dung theo kênh/phòng ban, lịch sử duyệt | Có | **Proxy-Node** | extra.js `/review*` |
-| Trang công ty | Giá trị cốt lõi, Thư ban lãnh đạo (CEO letter), Nguyên tắc làm việc, Chào đón | Có | **Proxy-Node** | extra.js `/pages/:key` |
-| Hỏi-đáp (Q&A) | Chủ đề hỏi-đáp, trả lời, vote câu trả lời, chấp thuận | Có | **Proxy-Node** | extra.js `/qa/*`, `/answers` |
-| Điểm/Xếp hạng | Point & Gold, bảng xếp hạng (leaderboard) | Có | **Proxy-Node** | extra.js `/points/me`, `/leaderboard` |
-| Kho tri thức | KB: chuyên mục, bài, phiên bản/khôi phục, tags, chuyển bài→KB (base-knowledge) | Có | **Proxy-Node** | extra.js `/kb/*` (tri thức nằm trong news) |
-| Thư viện | Upload/sửa/xóa/tải/reindex tài liệu thư viện | Có | **Proxy-Node** | extra.js `/library/*` |
-| Phân quyền | Quyền thao tác, quyền duyệt/tạo theo kênh & loại nội dung; settings | Có | **Proxy-Node** | extra.js `/roles`, `/settings` |
-| Báo cáo/Xuất | Báo cáo tổng quan + xuất Excel; xuất poll/attendees | Có | **Proxy-Node** | extra.js `/report*`, `/export` |
+| Tương tác | Xác nhận đã đọc; danh sách đã đọc; nhắc đọc; lượt xem (viewers) | Có | **Native** | route khai tại `news.rs` |
+| Tương tác | Lưu (save) / đánh dấu sao (star) / theo dõi (follow) bài | Có | **Native** | route khai tại `news.rs` |
+| Kênh | Tạo kênh, thêm/xóa thành viên, rời kênh, mở/đóng kênh, quyền đăng/quản lý | Có | **Native** | route khai tại `news.rs` |
+| Bình chọn | Tạo poll, vote, đóng/mở lại, tắt thông báo, xuất kết quả | Có | **Native** | route khai tại `news.rs` |
+| Sự kiện | Sự kiện nội bộ, RSVP, danh sách tham dự, hủy, xuất | Có | **Native** | route khai tại `news.rs` |
+| Kiểm duyệt | Hàng chờ duyệt, duyệt/kiểm duyệt nội dung theo kênh/phòng ban, lịch sử duyệt | Có | **Native** | route khai tại `news.rs` |
+| Trang công ty | Giá trị cốt lõi, Thư ban lãnh đạo (CEO letter), Nguyên tắc làm việc, Chào đón | Có | **Native** | route khai tại `news.rs` |
+| Hỏi-đáp (Q&A) | Chủ đề hỏi-đáp, trả lời, vote câu trả lời, chấp thuận | Có | **Native** | route khai tại `news.rs` |
+| Điểm/Xếp hạng | Point & Gold, bảng xếp hạng (leaderboard) | Có | **Native** | route khai tại `news.rs` |
+| Kho tri thức | KB: chuyên mục, bài, phiên bản/khôi phục, tags, chuyển bài→KB (base-knowledge) | Có | **Native** | route khai tại `news.rs` |
+| Thư viện | Upload/sửa/xóa/tải/reindex tài liệu thư viện | Có | **Native** | route khai tại `news.rs` |
+| Phân quyền | Quyền thao tác, quyền duyệt/tạo theo kênh & loại nội dung; settings | Có | **Native** | route khai tại `news.rs` |
+| Báo cáo/Xuất | Báo cáo tổng quan + xuất Excel; xuất poll/attendees | Có | **Native** | route khai tại `news.rs` |
 | Thùng rác | Thùng rác + khôi phục/xóa vĩnh viễn | Có | **Native (bài)** | `/trash`,`/{id}/restore|purge` native; trash kênh/KB → proxy |
 
 > **Cập nhật 16/12 (WAVE 8.2, nhánh `module/news-full`):** bảng trên là hiện trạng TRƯỚC 8.2. Nay 89/89 tuyến
@@ -73,9 +75,9 @@ danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rus
 | Tổng hợp/Kết luận | Kết luận cuộc họp: submit/duyệt/trả/mở lại/gửi | Có | **Native** | ext.rs `/conclusion/*` |
 | Công việc | Tạo công việc từ cuộc họp / kết luận (assign task) | Có | **Native** | `/conclusions/{cid}/assign` |
 | Bình chọn | Poll trong cuộc họp, vote, đóng/mở lại, xuất | Có | **Native** | ext.rs `/polls*` (export → proxy) |
-| Họp lặp lại | Cuộc họp định kỳ / chuỗi (series) | Có | **Proxy-Node** | `/api/meetings/series` khai `any(proxy_handler)` |
-| Mẫu in | In cuộc họp theo mẫu (.docx template) | Có | **Proxy-Node** | `/api/meetings/templates`, `/{id}/docx` → Node |
-| Thống kê | Thống kê cuộc họp (stats) | Có | **Proxy-Node** | `/api/meetings/stats` → Node |
+| Họp lặp lại | Cuộc họp định kỳ / chuỗi (series) | Có | **Native** | `/api/meetings/series/*` |
+| Mẫu in | In cuộc họp theo mẫu (.docx template) | Có | **Native** | `/api/meetings/templates`, `/{id}/docx` |
+| Thống kê | Thống kê cuộc họp (stats) | Có | **Native** | `/api/meetings/stats` |
 | Email thông báo | Thiết lập email thông báo trong cuộc họp | Có | **Native** | cấu hình qua settings + notify |
 
 **Hoàn thiện Rust ước lượng: ~80%** — thiếu chính: họp lặp lại (series), mẫu in .docx, thống kê (đều proxy Node do cần lib docx/tổng hợp).
@@ -86,9 +88,9 @@ danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rus
 | Tài nguyên | Tạo/sửa/xóa tài nguyên; nhật ký tài nguyên | Có | **Native** | `/resources*`, `/resources/{rid}/log` |
 | Đăng ký | Đăng ký tài nguyên; sửa; xem lịch; xung đột; đếm | Có | **Native** | `/bookings` CRUD, `/calendar`, `/conflicts` |
 | Duyệt | Duyệt/từ chối/hủy/trả tài nguyên; cập nhật log chuyến | Có | **Native** | `/{id}/approve|reject|cancel|return|log` |
-| Chế độ duyệt | Bật/tắt chế độ duyệt cho từng tài nguyên (rules) | Có | **Proxy-Node** | `/api/booking/rules` khai `any(proxy_handler)` |
-| Đặt định kỳ/lặp | Đặt lặp (ngày/tuần) + đặt nhiều tài nguyên 1 lần (batch) | Có | **Proxy-Node** | `/api/booking/bookings/batch` → Node; ext.js |
-| Nhóm lượt đặt | Xem/duyệt/hủy cả nhóm (group); đổi tài nguyên; nhận xe (pickup) | Có | **Proxy-Node** | ext.js `/group*`, `/change-resource`, `/pickup` rơi fallback |
+| Chế độ duyệt | Bật/tắt chế độ duyệt cho từng tài nguyên (rules) | Có | **Native** | `/api/booking/rules` |
+| Đặt định kỳ/lặp | Đặt lặp (ngày/tuần) + đặt nhiều tài nguyên 1 lần (batch) | Có | **Native** | `/api/booking/bookings/batch` |
+| Nhóm lượt đặt | Xem/duyệt/hủy cả nhóm (group); đổi tài nguyên; nhận xe (pickup) | Có | **Native** | `/group*`, `/change-resource`, `/pickup` |
 | Báo cáo | Báo cáo tổng quan sử dụng tài nguyên | Có | **Native** | `/report` |
 | Email thông báo | Email khi đăng ký/duyệt | Có | **Native** | qua notify |
 | Nhóm tài nguyên | Tạo & phân quyền nhóm tài nguyên | Thiếu | **Thiếu** | Base có; Node mới có tài nguyên đơn |
@@ -131,11 +133,11 @@ danh mục quản lý nhóm, mời qua link/QR, gọi video (cả Node lẫn Rus
 | Liên kết/phiên bản | Phiên bản cha & liên kết văn bản | Có | **Native** | ext.rs `/links*` |
 | Kho lưu trữ | Thiết lập kho lưu trữ, hồ sơ lưu trữ, mượn/trả | Có | **Native** | archive.rs `/archive*` |
 | Sổ & báo cáo | Sổ đăng ký đến/đi/theo dõi, thống kê, settings | Có | **Native** | reports.rs `/registers*`, `/stats` |
-| In theo mẫu | In văn bản theo mẫu .docx + mẫu in CRUD + QR | Có | **Proxy-Node** | routes-print.js — không có print.rs |
-| Upload hàng loạt | Nhập/upload văn bản hàng loạt từ Excel | Có | **Proxy-Node** | routes-import.js — không có import.rs |
-| Gửi email ngoài | Gửi văn bản tới email ngoài hệ thống + danh bạ (contacts) | Có | **Proxy-Node** | routes-send.js — không có send.rs |
+| In theo mẫu | In văn bản theo mẫu .docx + mẫu in CRUD + QR | Có | **Native** | `docs/print.rs` |
+| Upload hàng loạt | Nhập/upload văn bản hàng loạt từ Excel | Có | **Native** | `docs/import.rs` |
+| Gửi email ngoài | Gửi văn bản tới email ngoài hệ thống + danh bạ (contacts) | Có | **Native** | `docs/send.rs` |
 | Meta/SLA | `/meta`; SLA người duyệt; duyệt lần lượt | Có | **Một phần** | `/meta` → proxy; SLA/duyệt trong vòng đời native |
-| Kho tri thức (wiki) | base-knowledge: kho tri thức, thư mục, duyệt tài liệu | Có | **Proxy-Node** | tri thức hiện thuộc **module news** (news_kb), không ở docs |
+| Kho tri thức (wiki) | base-knowledge: kho tri thức, thư mục, duyệt tài liệu | Có | **Native** | kho tri thức thuộc phân hệ news (`news/kb*`), không ở docs |
 
 **Hoàn thiện Rust ước lượng: ~75%** — lõi công văn (đến/đi/nội bộ/số/kho/liên kết/báo cáo) đã native; thiếu
 chính: in theo mẫu .docx, upload hàng loạt, gửi email ngoài, `/meta` (proxy). Kho tri thức nằm ở module news.
@@ -152,10 +154,10 @@ chính: in theo mẫu .docx, upload hàng loạt, gửi email ngoài, `/meta` (p
 | Phân quyền | Thành viên bảng + vai trò (members) | Có | **Native** | `/members` |
 | Biểu mẫu | Form thu thập + token công khai | Có | **Native** | `/forms*`, `/forms/{fid}/token` |
 | From Base Table | Trường tham chiếu dùng ở Request/Workflow | Có | **Native** | options + link trong requests/workflow |
-| Nhập Excel | Nhập dữ liệu từ Excel: parse + commit | Có | **Một phần** | `/import` (commit) native; `/import/parse` → **Proxy-Node** |
-| Xuất Excel | Xuất dữ liệu ra Excel | Có | **Proxy-Node** | `/export` khai `any(proxy_handler)` (cần lib xlsx) |
+| Nhập Excel | Nhập dữ liệu từ Excel: parse + commit | Có | **Native** | `/import/parse`, `/import` |
+| Xuất Excel | Xuất dữ liệu ra Excel | Có | **Native** | `/{id}/export` |
 | Cấu hình | settings (ghi) | Có | **Một phần** | GET native; PUT → **Proxy-Node** |
-| Form công khai | Trang nộp form công khai + chống spam (publicforms) | Có | **Proxy-Node** | `/api/public/...` do Node giữ (rate-limit/secret) |
+| Form công khai | Trang nộp form công khai + chống spam (publicforms) | Có | **Native** | `/api/public/tables/forms/{token}` |
 
 **Hoàn thiện Rust ước lượng: ~85%** — gần đủ native (bảng/cột/bản ghi/view/form/công thức); thiếu chính:
 parse Excel + xuất Excel, PUT settings, trang form công khai (đều proxy Node).
