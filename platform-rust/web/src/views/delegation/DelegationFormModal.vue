@@ -1,5 +1,8 @@
 <template>
   <BaseModal :open="open" title="Tạo ủy quyền" width="600px" @close="close">
+    <p class="dl-intro">
+      Người nhận ủy quyền sẽ xử lý thay bạn trong phạm vi đã chọn. Bạn vẫn có thể tự xử lý khi cần; lịch sử thao tác ghi rõ “thay mặt”. Ủy quyền không được chuyển tiếp cho người thứ ba.
+    </p>
     <div v-if="canManage" class="field-group">
       <label>Người ủy quyền</label>
       <UserSelect v-model="form.principal_id" placeholder="Để trống nếu ủy quyền của chính bạn" />
@@ -83,10 +86,28 @@ function resetDates() {
   form.end_at = null;
 }
 
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtLocalDt(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function defaultWindow() {
+  const now = new Date();
+  const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 17, 30, 0);
+  return { start: fmtLocalDt(now), end: fmtLocalDt(tmr) };
+}
+
 watch(() => props.open, (isOpen) => {
   if (!isOpen) return;
-  Object.assign(form, { principal_id: null, delegate_id: null, scopes: [], start_at: null, end_at: null, note: '' });
-  withTime.value = false;
+  const { start, end } = defaultWindow();
+  withTime.value = true;
+  Object.assign(form, {
+    principal_id: null,
+    delegate_id: null,
+    scopes: props.scopeOptions.map((s) => s.value),
+    start_at: start,
+    end_at: end,
+    note: ''
+  });
   error.value = '';
 });
 
@@ -130,4 +151,5 @@ async function submit() {
 .dl-scopes { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .dl-withtime { margin-bottom: 10px; }
 .dl-rule { margin: -6px 0 14px; }
+.dl-intro { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--info-soft); border-left: 3px solid var(--info); color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
 </style>
