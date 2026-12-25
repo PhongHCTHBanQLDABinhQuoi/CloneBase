@@ -13,9 +13,14 @@ pub const EVENTS: &[Ev] = &[
     ("schedule.weekly", "Hằng tuần vào thứ đã hẹn", "Theo lịch", &["title", "date", "weekday"]),
     ("schedule.monthly", "Hằng tháng (chọn ngày hoặc cuối tháng)", "Theo lịch", &["title", "date", "weekday"]),
     ("schedule.date_reminder", "Nhắc trước N ngày theo cột ngày", "Theo lịch", &["id", "title", "due_date", "days_left", "assignee_id", "assigner_id", "priority", "status", "department_id"]),
+    ("schedule.on.task_overdue", "Công việc vừa quá hạn", "Theo dõi dữ liệu", &["id", "title", "due_date", "assignee_id", "assigner_id", "priority", "department_id"]),
+    ("schedule.on.request_overdue", "Đề xuất chờ duyệt quá số ngày đã hẹn", "Theo dõi dữ liệu", &["id", "title", "code", "type_name", "requester_id", "department_id"]),
+    ("schedule.on.leave_created", "Có đơn nghỉ mới", "Theo dõi dữ liệu", &["id", "title", "user_id", "type_name", "from_date", "to_date", "days", "department_id"]),
+    ("schedule.on.booking_created", "Có lượt đặt phòng / xe mới", "Theo dõi dữ liệu", &["id", "title", "start_at", "end_at", "requester_id", "department_id"]),
+    ("schedule.on.asset_assigned", "Tài sản được cấp phát / điều chuyển", "Theo dõi dữ liệu", &["id", "title", "code", "asset_id", "to_user_id", "department_id"]),
 ];
 /// Số mục tối đa một luật nhắc hạn xử lý mỗi lượt quét.
-const MAX_ITEMS: i64 = 200;
+pub(super) const MAX_ITEMS: i64 = 200;
 
 fn hhmm_ok(s: &str) -> bool {
     let b = s.as_bytes();
@@ -24,6 +29,17 @@ fn hhmm_ok(s: &str) -> bool {
 
 /// Kiểm phần cấu hình không cần CSDL; trả cấu hình đã chuẩn hóa.
 pub fn normalize(event: &str, raw: &Value) -> Result<Value, String> {
+    // Sự kiện theo dõi dữ liệu không cần giờ chạy.
+    if event.starts_with("schedule.on.") {
+        if !EVENTS.iter().any(|e| e.0 == event) {
+            return Err("Sự kiện theo dõi không hợp lệ".into());
+        }
+        if event == "schedule.on.request_overdue" {
+            let days = to_int(raw.get("days_before")).filter(|d| (1..=365).contains(d)).ok_or("Số ngày chờ phải từ 1 đến 365")?;
+            return Ok(json!({ "days_before": days }));
+        }
+        return Ok(json!({}));
+    }
     let time = raw.get("time").and_then(Value::as_str).unwrap_or("");
     if !hhmm_ok(time) {
         return Err("Chọn giờ chạy (dạng HH:MM)".into());
@@ -69,6 +85,9 @@ fn weekday_of(date: &str) -> Option<(u8, bool)> {
 /// Luật theo lịch đến giờ chạy chưa. `now` dạng 'YYYY-MM-DD HH:MM:SS'; `saved_at` = lần lưu/bật gần nhất —
 /// khung giờ đã trôi qua TRƯỚC khi lưu thì không chạy bù.
 pub fn is_due(event: &str, cfg: &Value, now: &str, saved_at: &str) -> bool {
+    if event.starts_with("schedule.on.") {
+        return true;
+    }
     let (Some(date), Some(time)) = (now.get(..10), cfg.get("time").and_then(Value::as_str)) else { return false };
     let slot = format!("{date} {time}:00");
     if now < slot.as_str() || saved_at > slot.as_str() {
@@ -108,7 +127,7 @@ impl AutomationService {
     }
 
     /// Giành quyền chạy cho một (luật, khóa): chỉ lượt đầu tiên trả `true`.
-    async fn claim(&self, rule_id: i64, key: &str) -> bool {
+    pub(super) async fn claim(&self, rule_id: i64, key: &str) -> bool {
         run(&self.db, "INSERT OR IGNORE INTO auto_schedule_fires (rule_id, fire_key, fired_at) VALUES (?, ?, ?)", &[P::I(rule_id), P::S(key.into()), P::S(now())])
             .await
             .is_ok_and(|n| n == 1)
@@ -181,7 +200,9 @@ impl AutomationService {
                     continue;
                 }
             };
-            let items = if event == "schedule.date_reminder" {
+            let items = if event.starts_with("schedule.on.") {
+                self.watch_items(&rule, &event, &cfg, &user, &today).await
+            } else if event == "schedule.date_reminder" {
                 self.due_items(&cfg, &user, &today).await
             } else {
                 let dow = weekday_of(&today).map_or(0, |x| x.0);
@@ -222,7 +243,7 @@ impl AutomationService {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     #[test]
@@ -247,7 +268,7 @@ mod tests {
         assert!(!is_due("schedule.monthly", &end, "2028-02-28 17:30:00", ""));
     }
 
-    async fn setup() -> (SqlitePool, AutomationService) {
+    pub(in crate::automation) async fn setup() -> (SqlitePool, AutomationService) {
         let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
         platform_core::migrate::run(&db).await.unwrap();
         crate::automation::seed_perms(&db).await.unwrap();

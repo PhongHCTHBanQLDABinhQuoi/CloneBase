@@ -1,11 +1,14 @@
 <template>
   <div class="au-sched">
-    <label>Giờ chạy *<input v-model="modelValue.time" type="time" class="au-time" required /></label>
+    <label v-if="!event.startsWith('schedule.on.')">Giờ chạy *<input v-model="modelValue.time" type="time" class="au-time" required /></label>
     <label v-if="event === 'schedule.weekly'">Thứ *
       <NSelect v-model:value="modelValue.weekday" :options="weekdays" />
     </label>
     <label v-if="event === 'schedule.monthly'">Ngày trong tháng *
       <NSelect v-model:value="modelValue.day" :options="monthDays" />
+    </label>
+    <label v-if="event === 'schedule.on.request_overdue'">Chờ duyệt quá (số ngày) *
+      <NInputNumber v-model:value="modelValue.days_before" :min="1" :max="365" />
     </label>
     <template v-if="event === 'schedule.date_reminder'">
       <label>Nhắc trước (số ngày) *
@@ -24,7 +27,7 @@
       </template>
     </template>
   </div>
-  <p class="faint">Chạy theo giờ máy chủ, dưới quyền của người lưu luật. Chỉ nhắc những mục người đó xem được.</p>
+  <p class="faint">{{ event.startsWith('schedule.on.') ? 'Quét mỗi phút; mỗi mục chỉ chạy một lần, tính từ lúc lưu luật.' : 'Chạy theo giờ máy chủ.' }} Chạy dưới quyền của người lưu luật, chỉ với mục người đó xem được.</p>
 </template>
 
 <script setup>

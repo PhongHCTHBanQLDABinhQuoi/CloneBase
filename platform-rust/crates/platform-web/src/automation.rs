@@ -18,6 +18,7 @@
 //! NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung) và webhook HTTPS (reqwest chưa bật TLS) → 400.
 
 mod schedule;
+mod watch;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::tables_svc::{all, count, ids_p, insert_id, one, parse_json, placeholders, run, unaccent, vi, vs, P, R};
