@@ -22,7 +22,7 @@
 
     <section class="toc-card">
       <div class="toc-bar">
-        <div style="display: flex; gap: 6px; align-items: center">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
           <BaseButton variant="secondary" size="sm" aria-label="Kỳ trước" @click="shift(-1)"><AppIcon name="chevronLeft" :size="14" /></BaseButton>
           <BaseButton variant="secondary" size="sm" @click="goToday">Hôm nay</BaseButton>
           <BaseButton variant="secondary" size="sm" aria-label="Kỳ sau" @click="shift(1)"><AppIcon name="chevronRight" :size="14" /></BaseButton>
