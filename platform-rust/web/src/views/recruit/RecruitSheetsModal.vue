@@ -1,6 +1,13 @@
 <template>
   <!-- Bảng phiếu chấm của một vòng (round) hoặc bảng kết quả xét chọn của đợt (mode = result). -->
   <BaseModal :open="!!mode" :title="mode === 'result' ? 'Bảng kết quả xét chọn' : `Tổng hợp phiếu chấm: ${round?.name || ''}`" width="860px" @close="$emit('close')">
+    <template v-if="mode === 'result' && rc.ctx?.access?.allSheets" #footer>
+      <BaseButton variant="secondary" @click="printOpen = true">
+        <AppIcon name="printer" :size="14" />
+        <span>In biên bản (A4 ngang)</span>
+      </BaseButton>
+      <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
+    </template>
     <StateView :state="error ? 'error' : data ? 'ready' : 'loading'" :message="error" @retry="load">
       <div v-if="data && mode === 'sheets'" style="overflow-x: auto">
         <div v-if="!data.rows.length" class="rc-muted-note">Chưa có ứng viên ở vòng này.</div>
@@ -42,13 +49,17 @@
       </div>
     </StateView>
   </BaseModal>
+  <RecruitResultPrint :open="printOpen" :campaign-id="rc.ctx?.id" @close="printOpen = false" />
 </template>
 
 <script setup>
 import { ref, watch } from 'vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import RecruitResultPrint from './RecruitResultPrint.vue';
 import { candidateState, errText, fmtNum, roundResultState } from './recruitShared';
 import { useRecruit } from './useRecruit';
 
@@ -57,6 +68,7 @@ defineEmits(['close']);
 const rc = useRecruit();
 const data = ref(null);
 const error = ref('');
+const printOpen = ref(false);
 
 function sheetText(x, g) {
   const s = x.sheets.find((i) => i.grader_id === g.id);

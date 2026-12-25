@@ -144,6 +144,7 @@
     </StateView>
 
     <template v-if="job" #footer>
+      <BaseButton variant="secondary" size="sm" @click="printOpen = true"><AppIcon name="printer" :size="13" /><span>In phiếu</span></BaseButton>
       <BaseButton v-if="job.perm?.handle && job.next_step" variant="ok" size="sm" @click="action = 'forward'">Chuyển bước</BaseButton>
       <BaseButton v-if="job.perm?.handle && job.can_complete" size="sm" @click="action = 'complete'">Hoàn thành</BaseButton>
       <BaseButton v-if="job.perm?.handle && job.prev_steps?.length" variant="secondary" size="sm" @click="action = 'back'">Trả về</BaseButton>
@@ -161,6 +162,7 @@
 
   <WfActionModal :action="action" :job="job" @close="action = ''" @done="onActed" />
   <WfJobExtraModals :kind="extra" :job="job" :files="files" :doc="signDoc" @close="extra = ''" @done="onExtra" />
+  <WfPrintPreview :open="printOpen" :job="job" :meta="meta" @close="printOpen = false" />
 </template>
 
 <script setup>
@@ -183,6 +185,7 @@ import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import WfValue from './WfValue.vue';
 import WfActionModal from './WfActionModal.vue';
 import WfJobExtraModals from './WfJobExtraModals.vue';
+import WfPrintPreview from './WfPrintPreview.vue';
 import { jobStatus } from './wfUtils';
 
 const props = defineProps({
@@ -206,6 +209,7 @@ const files = ref([]);
 const attach = ref(null);
 const newItem = ref('');
 const withComments = ref(false);
+const printOpen = ref(false);
 let seq = 0;
 
 const state = computed(() => (loading.value && !job.value ? 'loading' : error.value ? errorState.value : 'ready'));
