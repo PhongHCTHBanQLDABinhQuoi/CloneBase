@@ -143,4 +143,14 @@ mod tests {
         let run = one(&db, "SELECT * FROM auto_runs WHERE id = ?", &[P::I(vi(&run, "id"))]).await.unwrap();
         assert!(run["retried_at"].is_null(), "chạy lại một bước không khóa cả lần chạy");
     }
+
+    #[tokio::test]
+    async fn buoc_sau_dung_duoc_ket_qua_buoc_truoc() {
+        let (db, svc) = setup().await;
+        sqlx::query("UPDATE auto_rules SET actions = ?").bind(
+            r#"[{"type":"notify","config":{"recipients":[{"kind":"user","id":2}],"title":"Một"}},{"type":"notify","config":{"recipients":[{"kind":"user","id":2}],"title":"Sau: {{step1.message}}"}}]"#,
+        ).execute(&db).await.unwrap();
+        assert_eq!(svc.tick("2026-12-28 08:01:00").await, 1);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM notifications WHERE title LIKE 'Sau: Đã gửi%'", &[]).await, 1);
+    }
 }

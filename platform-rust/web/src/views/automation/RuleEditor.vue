@@ -51,6 +51,7 @@
       <summary>Biến dùng trong tiêu đề, nội dung</summary>
       <p v-pre><code>{{id}}</code>, <code>{{title}}</code>, <code>{{actor_id}}</code>, <code>{{actor_name}}</code>, <code>{{event_label}}</code>, <code>{{rule_name}}</code>, <code>{{link}}</code>, <code>{{today}}</code>, <code>{{now}}</code>.</p>
       <p>Trường của dữ liệu sự kiện: <code v-for="f in payloadFields" :key="f">{{ wrap(f) }} </code></p>
+      <p v-pre>Kết quả bước trước (dùng từ hành động thứ hai): <code>{{step1.id}}</code>, <code>{{step1.link}}</code>, <code>{{step1.message}}</code>; đổi số theo thứ tự hành động.</p>
       <p v-if="objectFields.length">Trường của đối tượng: <code v-for="f in objectFields" :key="f">{{ wrap(`obj.${f}`) }} </code></p>
       <p v-pre>Bộ lọc: <code>{{requester_id|name}}</code> đổi mã người thành họ tên; <code>{{obj.due_date|date}}</code> định dạng ngày/tháng/năm.</p>
     </details>

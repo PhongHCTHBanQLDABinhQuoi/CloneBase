@@ -406,6 +406,11 @@ pub struct Scope {
     pub actor_name: String,
 }
 impl Scope {
+    /// Kết quả của bước đã chạy, dùng làm biến cho bước sau: `{{step1.id}}`, `{{step1.link}}`, `{{step1.message}}`.
+    fn set_step(&mut self, index: usize, message: &str, made: Option<&Value>) {
+        let field = |k: &str| made.and_then(|r| r.get(k)).cloned().unwrap_or(Value::Null);
+        self.payload.insert(format!("step{}", index + 1), json!({ "id": field("id"), "link": field("link"), "message": message }));
+    }
     fn value_of(&self, field: &str) -> Option<Value> {
         let f = field.trim();
         if let Some(rest) = f.strip_prefix("obj.") { return self.obj.as_ref().and_then(|o| get_path(o, rest)).cloned(); }
@@ -896,7 +901,7 @@ impl AutomationService {
     pub async fn execute(&self, rule: &Value, event: &str, payload: &Map<String, Value>, depth: i64, chain: &[i64], info: &ObjInfo, user: &User, trigger: &str, retry_of: Option<i64>, only: Option<&HashSet<i64>>, prev: &[Value], by: Option<i64>) -> R<Value> {
         let started = std::time::Instant::now();
         let run_id = self.insert_run(rule, event, payload, depth, chain, user.id, trigger, retry_of, by).await?;
-        let scope = self.build_scope(rule, event, payload, info).await;
+        let mut scope = self.build_scope(rule, event, payload, info).await;
         let actions = Self::actions_of(rule);
         let mut results: Vec<Value> = vec![];
         for (i, a) in actions.iter().enumerate() {
@@ -905,13 +910,19 @@ impl AutomationService {
                 if !set.contains(&(i as i64)) {
                     let p = prev.iter().find(|x| oi(x, "index") == Some(i as i64));
                     let msg = match p { Some(p) if p["ok"].as_bool() == Some(true) => format!("Đã thành công ở lần chạy trước: {}", vs(p, "message")), _ => "Không chạy lại".into() };
-                    results.push(json!({"index": i, "type": t, "ok": true, "skipped": true, "message": msg}));
+                    let earlier = p.filter(|p| p["ok"].as_bool() == Some(true));
+                    let kept = earlier.and_then(|p| p.get("ref")).cloned().unwrap_or(Value::Null);
+                    scope.set_step(i, &msg, Some(&kept));
+                    results.push(json!({"index": i, "type": t, "ok": true, "skipped": true, "message": msg, "ref": kept}));
                     continue;
                 }
             }
             let step = std::time::Instant::now();
             let done = self.do_action(user, &scope, a, run_id, i).await;
             let ms = step.elapsed().as_millis() as i64;
+            if let Ok((m, r)) = &done {
+                scope.set_step(i, m, r.as_ref());
+            }
             match done {
                 Ok((m, r)) => results.push(json!({"index": i, "type": t, "ok": true, "message": trunc(&m, 500), "ref": r, "ms": ms})),
                 Err(m) => results.push(json!({"index": i, "type": t, "ok": false, "message": trunc(&m, 500), "ms": ms})),
