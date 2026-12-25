@@ -2252,9 +2252,14 @@ async fn search(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q) -> Out 
     if term.is_empty() { return js(json!([])); }
     let cx = svc.cx(&u).await;
     let mut res = svc.search(&cx, &term, 200).await;
+    // `favorite`: giao diện cần bỏ/đánh dấu yêu thích ngay trên kết quả tìm. Chỉ là cờ của CHÍNH
+    // người gọi (bảng drive_favorites lọc theo user_id) — không lộ yêu thích của người khác.
+    let fav = svc.fav_set(u.id).await;
     for it in res.iter_mut() {
         let link = svc.link_of(&cx, &vs(it, "type"), it).await;
+        let k = format!("{}:{}", vs(it, "type"), vi(it, "id"));
         it["link"] = json!(link);
+        it["favorite"] = json!(fav.contains(&k));
     }
     js(json!(res))
 }
@@ -2287,6 +2292,10 @@ async fn folder_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i
     let row = one(&svc.db, &format!("{FOLDER_SQL} WHERE d.id = ?"), &[P::I(id)]).await.unwrap_or(Value::Null);
     let mut o = svc.out(&cx, "folder", row, a.level);
     o["trashed"] = json!(a.trashed);
+    // `favorite` (cờ của chính người gọi) + `updated_by_name` — trang chi tiết thư mục cần, và tệp
+    // (`file_get`, FILE_SQL) vốn đã trả cả hai. Chỉ lấy tên người sửa gần nhất của chính thư mục này.
+    o["favorite"] = json!(svc.fav_set(u.id).await.contains(&format!("folder:{id}")));
+    o["updated_by_name"] = json!(svc.name_of(it.get("updated_by").and_then(|v| v.as_i64())).await);
     o["location"] = json!(svc.location(&cx, "folder", &it).await);
     js(o)
 }
