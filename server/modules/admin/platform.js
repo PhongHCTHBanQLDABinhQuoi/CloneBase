@@ -468,7 +468,9 @@ function platformRoutes(r, ctx, { P, need }) {
       items.forEach((it, i) => {
         const date = String(it.date || '').slice(0, 10);
         const name = String(it.name || '').trim().slice(0, 200);
-        if (!isDate(date) || isNaN(parseD(date))) { result.errors.push(`Dòng ${i + 1}: ngày không hợp lệ`); return; }
+        // Ngày phải CÓ THẬT: 2040-02-30 khớp định dạng và parseD không trả NaN (JS cuộn sang 01/03),
+        // nên thêm phép kiểm khứ hồi ymd(parseD(date)) === date (giống /holidays/copy) để loại ngày giả.
+        if (!isDate(date) || isNaN(parseD(date)) || ymd(parseD(date)) !== date) { result.errors.push(`Dòng ${i + 1}: ngày không hợp lệ`); return; }
         if (!name) { result.errors.push(`Dòng ${i + 1}: thiếu tên ngày`); return; }
         const kind = KINDS.includes(it.kind) ? it.kind : 'holiday';
         const part = kind === 'makeup' ? 'full' : (PARTS.includes(it.part) ? it.part : 'full');
