@@ -19,17 +19,18 @@
       <template #cell-completed_at="{ value }">{{ fmtDate(value) }}</template>
       <template #cell-status="{ row }"><StatusChip :tone="enrChip(row, meta).tone">{{ enrChip(row, meta).label }}</StatusChip></template>
     </DataTable>
-    <p v-if="data?.by === 'detail' && rows.length >= 5000" class="faint">Máy chủ giới hạn 5.000 dòng.</p>
+    <TruncationNotice :truncated="trunc.truncated" :shown="rows.length" :total="trunc.total" />
   </StateView>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { NInputNumber, NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import TruncationNotice from '@/components/shared/TruncationNotice.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import { fmtDate } from '@/utils/format';
 import { trainingApi } from '@/api/training';
@@ -46,7 +47,13 @@ const by = ref('course');
 const year = ref(new Date().getFullYear());
 const dept = ref(null);
 const query = () => ({ by: by.value, year: year.value, department_id: dept.value });
-const { data, state, message, load } = useLoader(() => trainingApi.reports(query()), { isEmpty: (d) => !d?.rows?.length });
+const trunc = reactive({ total: null, truncated: false });
+const { data, state, message, load } = useLoader(async () => {
+  const r = await trainingApi.reportsMeta(query());
+  trunc.total = r.total;
+  trunc.truncated = r.truncated;
+  return r.data;
+}, { isEmpty: (d) => !d?.rows?.length });
 const rows = computed(() => (data.value?.rows || []).map((r, i) => ({ ...r, _key: r.id ?? `n${i}` })));
 
 const agg = [

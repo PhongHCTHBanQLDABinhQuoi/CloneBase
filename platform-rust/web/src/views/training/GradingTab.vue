@@ -10,14 +10,16 @@
         <div v-if="row.graded_by_name" class="faint">{{ row.graded_by_name }}</div>
       </template>
     </DataTable>
+    <TruncationNotice :truncated="trunc.truncated" :shown="data?.length || 0" :total="trunc.total" />
   </StateView>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { NSelect } from 'naive-ui';
 import DataTable from '@/components/ui/DataTable.vue';
 import StateView from '@/components/shared/StateView.vue';
+import TruncationNotice from '@/components/shared/TruncationNotice.vue';
 import { fmtDateTime } from '@/utils/format';
 import { trainingApi } from '@/api/training';
 import { pct, useLoader, useNav } from './trainingShared';
@@ -25,7 +27,13 @@ import { pct, useLoader, useNav } from './trainingShared';
 const nav = useNav();
 const OPTS = [{ value: 'pending_grading', label: 'Chờ chấm' }, { value: 'graded', label: 'Đã chấm' }];
 const status = ref('pending_grading');
-const { data, state, message, load } = useLoader(() => trainingApi.grading(status.value), { isEmpty: (d) => !d?.length });
+const trunc = reactive({ total: null, truncated: false });
+const { data, state, message, load } = useLoader(async () => {
+  const r = await trainingApi.gradingMeta(status.value);
+  trunc.total = r.total;
+  trunc.truncated = r.truncated;
+  return r.data;
+}, { isEmpty: (d) => !d?.length });
 const cols = [
   { key: 'user_name', label: 'Học viên', minWidth: 180 },
   { key: 'quiz_title', label: 'Bài kiểm tra', minWidth: 240 },

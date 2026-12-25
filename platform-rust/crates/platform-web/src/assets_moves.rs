@@ -5,7 +5,7 @@ use crate::assets::{AssetService, AssetFin, ON_BOOK};
 use crate::assets_http::*;
 use crate::auth::AuthUser;
 use crate::goals::row_json;
-use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out};
+use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, now_str, ok, ok_count, today_str, Out};
 use axum::extract::{Path, Query};
 use axum::http::HeaderMap;
 use axum::response::Response;
@@ -247,66 +247,80 @@ async fn moves_list(
 }
 async fn moves_list_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<String, String>) -> Out {
     let sc = svc.scope_of(u).await;
+    // Mệnh đề WHERE (gồm lọc theo quyền của người gọi) được dựng MỘT lần, dùng cho cả truy vấn
+    // lấy dữ liệu và truy vấn đếm tổng — để tổng số luôn tính SAU khi đã lọc quyền.
+    let apply = |qb: &mut QueryBuilder<Sqlite>| {
+        if sc.all {
+            qb.push("1=1");
+        } else {
+            qb.push("(m.created_by = ").push_bind(u.id);
+            for k in ["m.to_user_id", "m.from_user_id", "m.giver_id", "m.receiver_id"] {
+                qb.push(format!(" OR {k} = ")).push_bind(u.id);
+            }
+            qb.push(" OR EXISTS (SELECT 1 FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = m.id AND (i.from_holder_id = ").push_bind(u.id).push(" OR a.holder_id = ").push_bind(u.id);
+            if !sc.dept_ids.is_empty() {
+                qb.push(" OR a.department_id IN (");
+                let mut s = qb.separated(", ");
+                for d in &sc.dept_ids { s.push_bind(*d); }
+                qb.push(") OR i.from_dept_id IN (");
+                let mut s = qb.separated(", ");
+                for d in &sc.dept_ids { s.push_bind(*d); }
+                qb.push(")");
+            }
+            qb.push("))");
+            if !sc.dept_ids.is_empty() {
+                qb.push(" OR m.to_dept_id IN (");
+                let mut s = qb.separated(", ");
+                for d in &sc.dept_ids { s.push_bind(*d); }
+                qb.push(") OR m.from_dept_id IN (");
+                let mut s = qb.separated(", ");
+                for d in &sc.dept_ids { s.push_bind(*d); }
+                qb.push(")");
+            }
+            qb.push(")");
+        }
+        if let Some(t) = q.get("type").filter(|t| MOVE_TYPE.iter().any(|(k, _)| k == t)) {
+            qb.push(" AND m.type = ").push_bind(t.clone());
+        }
+        match q.get("status").map(|s| s.as_str()) {
+            Some("open") => { qb.push(" AND m.status IN ('pending','in_progress')"); }
+            Some(s) if MOVE_STATUS.iter().any(|(k, _)| *k == s) => { qb.push(" AND m.status = ").push_bind(s.to_string()); }
+            _ => {}
+        }
+        if let Some(f) = q.get("from").filter(|s| !s.is_empty()) { qb.push(" AND m.move_date >= ").push_bind(f.clone()); }
+        if let Some(t) = q.get("to").filter(|s| !s.is_empty()) { qb.push(" AND m.move_date <= ").push_bind(t.clone()); }
+        if let Some(a) = q.get("asset_id").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n != 0) {
+            qb.push(" AND EXISTS (SELECT 1 FROM ast_move_items i WHERE i.move_id = m.id AND i.asset_id = ").push_bind(a).push(")");
+        }
+        if q.get("scope").map(|s| s.as_str()) == Some("mine") {
+            qb.push(" AND (m.created_by = ").push_bind(u.id).push(" OR m.to_user_id = ").push_bind(u.id).push(" OR m.from_user_id = ").push_bind(u.id).push(")");
+        }
+        if let Some(t) = q.get("q").map(|s| s.trim()).filter(|s| !s.is_empty()) {
+            let like = format!("%{t}%");
+            qb.push(" AND (m.code LIKE ").push_bind(like.clone());
+            for c in ["m.reason", "m.decision_no", "m.vendor"] {
+                qb.push(format!(" OR {c} LIKE ")).push_bind(like.clone());
+            }
+            qb.push(" OR EXISTS (SELECT 1 FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = m.id AND (a.code LIKE ").push_bind(like.clone()).push(" OR a.name LIKE ").push_bind(like).push(")))");
+        }
+    };
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(format!("{LIST_SQL} WHERE m.deleted_at IS NULL AND "));
-    if sc.all {
-        qb.push("1=1");
-    } else {
-        qb.push("(m.created_by = ").push_bind(u.id);
-        for k in ["m.to_user_id", "m.from_user_id", "m.giver_id", "m.receiver_id"] {
-            qb.push(format!(" OR {k} = ")).push_bind(u.id);
-        }
-        qb.push(" OR EXISTS (SELECT 1 FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = m.id AND (i.from_holder_id = ").push_bind(u.id).push(" OR a.holder_id = ").push_bind(u.id);
-        if !sc.dept_ids.is_empty() {
-            qb.push(" OR a.department_id IN (");
-            let mut s = qb.separated(", ");
-            for d in &sc.dept_ids { s.push_bind(*d); }
-            qb.push(") OR i.from_dept_id IN (");
-            let mut s = qb.separated(", ");
-            for d in &sc.dept_ids { s.push_bind(*d); }
-            qb.push(")");
-        }
-        qb.push("))");
-        if !sc.dept_ids.is_empty() {
-            qb.push(" OR m.to_dept_id IN (");
-            let mut s = qb.separated(", ");
-            for d in &sc.dept_ids { s.push_bind(*d); }
-            qb.push(") OR m.from_dept_id IN (");
-            let mut s = qb.separated(", ");
-            for d in &sc.dept_ids { s.push_bind(*d); }
-            qb.push(")");
-        }
-        qb.push(")");
-    }
-    if let Some(t) = q.get("type").filter(|t| MOVE_TYPE.iter().any(|(k, _)| k == t)) {
-        qb.push(" AND m.type = ").push_bind(t.clone());
-    }
-    match q.get("status").map(|s| s.as_str()) {
-        Some("open") => { qb.push(" AND m.status IN ('pending','in_progress')"); }
-        Some(s) if MOVE_STATUS.iter().any(|(k, _)| *k == s) => { qb.push(" AND m.status = ").push_bind(s.to_string()); }
-        _ => {}
-    }
-    if let Some(f) = q.get("from").filter(|s| !s.is_empty()) { qb.push(" AND m.move_date >= ").push_bind(f.clone()); }
-    if let Some(t) = q.get("to").filter(|s| !s.is_empty()) { qb.push(" AND m.move_date <= ").push_bind(t.clone()); }
-    if let Some(a) = q.get("asset_id").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n != 0) {
-        qb.push(" AND EXISTS (SELECT 1 FROM ast_move_items i WHERE i.move_id = m.id AND i.asset_id = ").push_bind(a).push(")");
-    }
-    if q.get("scope").map(|s| s.as_str()) == Some("mine") {
-        qb.push(" AND (m.created_by = ").push_bind(u.id).push(" OR m.to_user_id = ").push_bind(u.id).push(" OR m.from_user_id = ").push_bind(u.id).push(")");
-    }
-    if let Some(t) = q.get("q").map(|s| s.trim()).filter(|s| !s.is_empty()) {
-        let like = format!("%{t}%");
-        qb.push(" AND (m.code LIKE ").push_bind(like.clone());
-        for c in ["m.reason", "m.decision_no", "m.vendor"] {
-            qb.push(format!(" OR {c} LIKE ")).push_bind(like.clone());
-        }
-        qb.push(" OR EXISTS (SELECT 1 FROM ast_move_items i JOIN ast_assets a ON a.id = i.asset_id WHERE i.move_id = m.id AND (a.code LIKE ").push_bind(like.clone()).push(" OR a.name LIKE ").push_bind(like).push(")))");
-    }
+    apply(&mut qb);
     let limit = q.get("limit").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n != 0).unwrap_or(500).min(3000);
     qb.push(format!(" ORDER BY m.id DESC LIMIT {limit}"));
     let rs = qb.build().fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    let fetched = rs.len() as i64;
     let mut rows: Vec<Value> = rs.iter().map(row_json).collect();
     rows.iter_mut().for_each(label_move);
-    ok(Value::Array(rows))
+    // Chỉ đếm tổng khi danh sách CHẠM trần (có khả năng bị cắt) — tránh thêm truy vấn khi còn ít.
+    let total = if fetched >= limit {
+        let mut cqb: QueryBuilder<Sqlite> = QueryBuilder::new("SELECT COUNT(*) FROM ast_moves m WHERE m.deleted_at IS NULL AND ");
+        apply(&mut cqb);
+        cqb.build_query_scalar::<i64>().fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?
+    } else {
+        fetched
+    };
+    ok_count(Value::Array(rows), total, total > limit)
 }
 
 // ── lập biên bản ─────────────────────────────────────────────────────────────────────────────

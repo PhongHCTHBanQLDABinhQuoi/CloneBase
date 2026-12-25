@@ -7,8 +7,8 @@ use super::{
     COURSE_STATUS, ENR_STATUS, ITEM_KINDS, ITEM_STATUS, LESSON_KINDS, PERM_MANAGE, Q_TYPES,
 };
 use crate::auth::AuthUser;
-use crate::meetings::{bad, csv_response, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out};
-use crate::tables_svc::{all, one, placeholders, vs, P};
+use crate::meetings::{bad, csv_response, forbidden, guard_csrf, into_resp, not_found, now_str, ok, ok_count, today_str, Out};
+use crate::tables_svc::{all, count, one, placeholders, vs, P};
 use axum::extract::{Extension, Path, Query, Request, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post, put};
@@ -457,15 +457,19 @@ async fn list_courses(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Quer
             ps.push(P::S(format!("%{s}%")));
         }
     }
+    let where_sql = where_.join(" AND ");
+    // Đếm tổng số khóa NHÌN THẤY (sau khi đã lọc theo quyền trong WHERE) để báo giao diện khi bị cắt trần 500.
+    let total = count(&svc.db, &format!("SELECT COUNT(*) FROM tr_courses c WHERE {where_sql}"), &ps).await;
     ps.push(P::S(today_str()));
     let sql = format!(
-        "SELECT c.*, (SELECT COUNT(*) FROM tr_lessons l WHERE l.course_id = c.id AND l.deleted_at IS NULL) AS lesson_count, (SELECT COUNT(*) FROM tr_quizzes q WHERE q.course_id = c.id AND q.deleted_at IS NULL) AS quiz_count, (SELECT COUNT(*) FROM tr_enrollments e WHERE e.course_id = c.id AND e.status <> 'cancelled') AS enrolled, (SELECT COUNT(*) FROM tr_enrollments e WHERE e.course_id = c.id AND e.status = 'completed') AS completed, (SELECT COUNT(*) FROM tr_enrollments e WHERE e.course_id = c.id AND e.status = 'active' AND e.due_date < ?) AS overdue FROM tr_courses c WHERE {} ORDER BY CASE c.status WHEN 'published' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, c.id DESC LIMIT 500",
-        where_.join(" AND ")
+        "SELECT c.*, (SELECT COUNT(*) FROM tr_lessons l WHERE l.course_id = c.id AND l.deleted_at IS NULL) AS lesson_count, (SELECT COUNT(*) FROM tr_quizzes q WHERE q.course_id = c.id AND q.deleted_at IS NULL) AS quiz_count, (SELECT COUNT(*) FROM tr_enrollments e WHERE e.course_id = c.id AND e.status <> 'cancelled') AS enrolled, (SELECT COUNT(*) FROM tr_enrollments e WHERE e.course_id = c.id AND e.status = 'completed') AS completed, (SELECT COUNT(*) FROM tr_enrollments e WHERE e.course_id = c.id AND e.status = 'active' AND e.due_date < ?) AS overdue FROM tr_courses c WHERE {where_sql} ORDER BY CASE c.status WHEN 'published' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, c.id DESC LIMIT 500"
     );
     // today() dùng tham số cuối trong Node nhưng cần đứng đầu các tham số chính trong SELECT con; đặt ngay sau mệnh đề WHERE để khớp placeholder.
     let mut ps2 = vec![ps.pop().unwrap()];
     ps2.extend(ps);
-    ok(json!(all(&svc.db, &sql, &ps2).await))
+    let rows = all(&svc.db, &sql, &ps2).await;
+    let truncated = rows.len() as i64 >= 500 && total > rows.len() as i64;
+    ok_count(json!(rows), total, truncated)
 }
 async fn create_course(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1266,8 +1270,12 @@ async fn grading_list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Quer
         sql.push_str(&format!(" AND c.id IN ({})", placeholders(g.len())));
         ps.extend(g.iter().map(|x| P::I(*x)));
     }
+    // Đếm tổng (sau khi đã lọc theo quyền: gids/course) TRƯỚC khi gắn ORDER BY/LIMIT, để báo khi cắt trần 300.
+    let total = count(&svc.db, &format!("SELECT COUNT(*) FROM ({sql}) x"), &ps).await;
     sql.push_str(&format!(" ORDER BY a.submitted_at {} LIMIT 300", if status == "graded" { "DESC" } else { "ASC" }));
-    ok(json!(all(&svc.db, &sql, &ps).await))
+    let rows = all(&svc.db, &sql, &ps).await;
+    let truncated = rows.len() as i64 >= 300 && total > rows.len() as i64;
+    ok_count(json!(rows), total, truncated)
 }
 async fn grade(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1430,7 +1438,14 @@ async fn reports_inner(svc: TrainingService, u: User, q: HashMap<String, String>
         let body: Vec<Vec<String>> = rows.iter().map(|x| csv_row(by, x)).collect();
         return Ok(csv_response(&format!("bao-cao-dao-tao-{by}{}.csv", year.map(|y| format!("-{y}")).unwrap_or_default()), &header, body));
     }
-    Ok(into_resp_ok(json!({ "by": by, "rows": rows, "scope": if is_self { "self" } else if sc.is_some() { "departments" } else { "all" } })))
+    // Chỉ chế độ "detail" bị chặn cứng (LIMIT 5000); đếm tổng SAU khi đã lọc quyền để báo giao diện khi bị cắt.
+    let total = if by == "detail" && rows.len() as i64 >= 5000 {
+        count(&svc.db, &format!("SELECT COUNT(*) {base}"), &ps).await
+    } else {
+        rows.len() as i64
+    };
+    let truncated = by == "detail" && total > 5000;
+    ok_count(json!({ "by": by, "rows": rows, "scope": if is_self { "self" } else if sc.is_some() { "departments" } else { "all" } }), total, truncated)
 }
 fn csv_row(by: &str, x: &Value) -> Vec<String> {
     let overdue_str = |x: &Value| if by != "detail" { String::new() } else if vi(x, "overdue") != 0 { "Quá hạn".into() } else { lookup(ENR_STATUS, &vs(x, "status")).unwrap_or("").into() };

@@ -1,9 +1,9 @@
 <template>
   <div class="hp">
     <div class="hp-tiles">
-      <StatTile label="Hồ sơ hiển thị" :value="rows.length" icon="users" />
-      <StatTile label="Đang làm việc" :value="rows.filter((r) => (r.work_status || 'working') === 'working').length" icon="userCheck" tone="ok" />
-      <StatTile label="Hợp đồng hết hạn ≤ 30 ngày" :value="expiring" icon="file" tone="warn" />
+      <StatTile label="Tổng hồ sơ (theo lọc)" :value="total ?? rows.length" icon="users" />
+      <StatTile label="Đang làm việc (trang này)" :value="rows.filter((r) => (r.work_status || 'working') === 'working').length" icon="userCheck" tone="ok" />
+      <StatTile label="HĐ hết hạn ≤ 30 ngày (trang này)" :value="expiring" icon="file" tone="warn" />
       <StatTile label="Đề xuất chờ duyệt" :value="pendingChanges ?? '—'" icon="inbox" tone="info" />
     </div>
 
@@ -34,13 +34,16 @@
         <template #cell-next_raise="{ row }">{{ fmtDate(row.next_raise) }}</template>
         <template #cell-job_position_name="{ row }">{{ row.job_position_name || row.job_position || '—' }}</template>
       </DataTable>
+      <div v-if="(total ?? 0) > size" class="hp-pager">
+        <NPagination v-model:page="page" v-model:page-size="size" :item-count="total || 0" :page-sizes="[20, 50, 100, 200]" show-size-picker @update:page="load()" @update:page-size="apply" />
+      </div>
     </StateView>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { NCheckbox, NInput, NSelect } from 'naive-ui';
+import { NCheckbox, NInput, NPagination, NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -61,15 +64,23 @@ const toast = useToastStore();
 const filters = reactive({ q: '', department_id: null, staff_type: null, work_status: null, job_position_id: null, cf: null, cfv: '', all: false });
 const positionOpts = ref([]);
 const cfOpts = ref([]);
+const page = ref(1);
+const size = ref(50);
+const total = ref(null);
 let timer = null;
 
 function query() {
   return {
     q: filters.q.trim(), department_id: filters.department_id, staff_type: filters.staff_type, work_status: filters.work_status,
-    job_position_id: filters.job_position_id, cf: filters.cf, cfv: filters.cf ? filters.cfv : '', status: filters.all ? 'all' : ''
+    job_position_id: filters.job_position_id, cf: filters.cf, cfv: filters.cf ? filters.cfv : '', status: filters.all ? 'all' : '',
+    limit: size.value, offset: (page.value - 1) * size.value
   };
 }
-const loader = useLoader(() => hrmApi.people(query()), []);
+const loader = useLoader(async () => {
+  const r = await hrmApi.peopleMeta(query());
+  total.value = r.total;
+  return r.data;
+}, []);
 const { error, load } = loader;
 const rows = computed(() => loader.data.value || []);
 const viewState = loader.view(() => !rows.value.length);
@@ -87,10 +98,13 @@ const cols = [
   { key: 'work_status', label: 'Tình trạng', width: 130 }
 ];
 
-const apply = () => load();
-function debounced() { clearTimeout(timer); timer = setTimeout(load, 300); }
+// Đổi bộ lọc / cỡ trang: quay về trang 1 rồi nạp lại.
+const apply = () => { page.value = 1; load(); };
+function debounced() { clearTimeout(timer); timer = setTimeout(apply, 300); }
 async function exportCsv() {
-  try { await hrmApi.exportPeople(query()); } catch (e) { toast.push(e.message, 'danger'); }
+  // Trích ngang phải lấy TẤT CẢ hồ sơ trong phạm vi lọc — bỏ limit/offset của phân trang.
+  const { limit, offset, ...clean } = query();
+  try { await hrmApi.exportPeople(clean); } catch (e) { toast.push(e.message, 'danger'); }
 }
 
 onMounted(async () => {
@@ -105,5 +119,6 @@ defineExpose({ reload: load });
 <style scoped>
 .hp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .hp-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-soft); }
+.hp-pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 @media (max-width: 900px) { .hp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

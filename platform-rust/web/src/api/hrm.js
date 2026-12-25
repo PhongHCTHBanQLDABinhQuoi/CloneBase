@@ -14,6 +14,7 @@ function catalog(name) {
 
 export const hrmApi = {
   people: (query) => api.get(`${B}/people`, { query }),
+  peopleMeta: (query) => api.getMeta(`${B}/people`, { query }),
   person: (uid) => api.get(`${B}/people/${uid}`),
   updatePerson: (uid, body) => api.put(`${B}/people/${uid}`, body),
   exportPeople: (query) => api.download(api.withQuery(`${B}/export`, query), 'danh-sach-trich-ngang.csv'),

@@ -117,6 +117,16 @@ export async function request(method, url, body, opts = {}) {
     throw new ApiError(res.status, msg, data);
   }
 
+  if (opts.returnMeta) {
+    // Tổng số THẬT (đã lọc theo quyền) + cờ "bị cắt bớt" do máy chủ đính qua header; body giữ nguyên.
+    const raw = res.headers.get('X-Total-Count');
+    const total = raw === null ? null : Number(raw);
+    return {
+      data,
+      total: Number.isFinite(total) ? total : null,
+      truncated: res.headers.get('X-Truncated') === '1'
+    };
+  }
   return data;
 }
 
@@ -184,6 +194,8 @@ export async function downloadFile(url, fallbackFilename = 'tai-ve', opts = {}) 
 
 export const api = {
   get: (url, opts) => request('GET', url, undefined, opts),
+  // Như get nhưng trả { data, total, truncated } (đọc header X-Total-Count / X-Truncated).
+  getMeta: (url, opts) => request('GET', url, undefined, { ...(opts || {}), returnMeta: true }),
   post: (url, body, opts) => request('POST', url, body, opts),
   put: (url, body, opts) => request('PUT', url, body, opts),
   patch: (url, body, opts) => request('PATCH', url, body, opts),

@@ -33,6 +33,7 @@ export const assetsApi = {
   catalogRemove: (kind, id) => api.del(`${B}/${kind}/${id}`),
 
   moves: (query) => api.get(`${B}/moves`, { query }),
+  movesMeta: (query) => api.getMeta(`${B}/moves`, { query }),
   exportMoves: (query) => csv(`${B}/moves`, query, 'bien-dong-tai-san.csv'),
   move: (id) => api.get(`${B}/moves/${id}`),
   createMove: (body) => api.post(`${B}/moves`, body),
