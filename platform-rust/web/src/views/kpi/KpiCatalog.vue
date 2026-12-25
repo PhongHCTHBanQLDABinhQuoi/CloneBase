@@ -14,8 +14,11 @@
       </template>
     </div>
     <StateView :state="view.state" :message="view.message" title="" @retry="load">
-      <DataTable :columns="cols" :rows="data?.rows || []" :clickable="!!data?.can_manage" :scroll-x="900" @row-click="openForm">
-        <template #cell-name="{ row }"><b>{{ row.name }}</b><div class="faint">{{ row.output }}</div></template>
+      <DataTable :columns="cols" :rows="data?.rows || []" :clickable="!!data?.can_manage" :scroll-x="1300" @row-click="openForm">
+        <template #cell-name="{ row }"><b>{{ row.name }}</b><span v-if="!row.active" class="faint"> (Ngừng áp dụng)</span><div class="faint">{{ row.output }}</div></template>
+        <template #cell-deadline_text="{ row }">{{ row.deadline_text || (row.deadline_days != null && row.deadline_days !== '' ? `${row.deadline_days} ngày làm việc` : '—') }}</template>
+        <template #cell-std_points="{ row }">{{ num(row.std_points) }}</template>
+        <template #cell-difficulty="{ row }">{{ num(row.difficulty) }}%</template>
         <template #cell-work_type="{ row }">{{ data.work_types[row.work_type] }}</template>
         <template #cell-active="{ row }">{{ row.active ? 'Hiệu lực' : 'Ngưng' }}</template>
       </DataTable>
@@ -79,7 +82,10 @@ const { data, view, load } = useLoad(() => kpiApi.catalog(query()), { isEmpty: (
 const cols = [
   { key: 'code', label: 'Mã', width: 100 },
   { key: 'name', label: 'Tên công việc', minWidth: 280 },
+  { key: 'deadline_text', label: 'Thời hạn', width: 150 },
   { key: 'work_type', label: 'Loại', width: 120 },
+  { key: 'std_points', label: 'Điểm chuẩn', width: 100, align: 'right' },
+  { key: 'difficulty', label: 'Hệ số độ khó', width: 110, align: 'right' },
   { key: 'max_points', label: 'Điểm tối đa', width: 110, align: 'right' },
   { key: 'department_name', label: 'Phòng', width: 160 },
   { key: 'active', label: 'Trạng thái', width: 100 }

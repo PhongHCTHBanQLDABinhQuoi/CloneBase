@@ -10,6 +10,7 @@
         <input v-model.number="year" type="number" min="2020" max="2100" aria-label="Năm" class="kpi-score" @change="load()" />
         <select v-model.number="quarter" aria-label="Quý" @change="load()"><option v-for="q in 4" :key="q" :value="q">Quý {{ q }}</option></select>
         <DeptSelect v-model="dept" class="kpi-select" @update:model-value="load()" />
+        <input v-model="q" type="search" placeholder="Tìm theo tên..." aria-label="Tìm theo tên" @change="load()" />
         <span class="kpi-spacer" />
         <template v-if="data">
           <BaseButton variant="secondary" size="sm" :loading="busy" @click="run(() => kpiApi.exportSheets(query()))">Xuất tổng hợp</BaseButton>
@@ -20,9 +21,12 @@
         </template>
       </div>
       <StateView :state="view.state" :message="view.message" title="" @retry="load">
-        <DataTable :columns="cols" :rows="data?.rows || []" :scroll-x="820" @row-click="(r) => go({ tab: 'products', id: r.id })">
+        <DataTable :columns="cols" :rows="data?.rows || []" :scroll-x="1250" @row-click="(r) => go({ tab: 'products', id: r.id })">
           <template #cell-full_name="{ row }"><b>{{ row.full_name }}</b><div class="faint">{{ row.department_name }}</div></template>
           <template #cell-status="{ row }"><StatusChip :tone="SHEET_TONES[row.status]">{{ data.statuses[row.status] }}</StatusChip></template>
+          <template #cell-A="{ row }">{{ num(row.A) }}</template>
+          <template #cell-B="{ row }">{{ num(row.B) }}</template>
+          <template #cell-bonus="{ row }">{{ num(row.bonus) }}</template>
           <template #cell-kpi="{ row }">{{ num(row.kpi) }}</template>
           <template #cell-total="{ row }">{{ num(row.total) }}</template>
           <template #cell-rank="{ row }">{{ rankLabel(row.rank) }}</template>
@@ -54,14 +58,19 @@ const year = ref(thisYear());
 const quarter = ref(thisQuarter());
 const dept = ref(null);
 const forUser = ref(null);
-const query = () => ({ year: year.value, quarter: quarter.value, dept_id: dept.value });
+const q = ref('');
+const query = () => ({ year: year.value, quarter: quarter.value, dept_id: dept.value, q: q.value });
 const { data, view, load } = useLoad(() => kpiApi.sheets(query()), { isEmpty: (r) => !r?.rows?.length });
 const cols = [
   { key: 'full_name', label: 'Họ và tên', minWidth: 190 },
   { key: 'status', label: 'Trạng thái', width: 180 },
   { key: 'n', label: 'Số việc', width: 90, align: 'right' },
+  { key: 'A', label: 'A', width: 80, align: 'right' },
+  { key: 'B', label: 'B', width: 80, align: 'right' },
   { key: 'kpi', label: 'KPI', width: 80, align: 'right' },
+  { key: 'bonus', label: 'Thưởng', width: 90, align: 'right' },
   { key: 'total', label: 'Tổng điểm', width: 100, align: 'right' },
+  { key: 'exceedCount', label: 'Vượt yêu cầu', width: 110, align: 'right' },
   { key: 'rank', label: 'Mức tham khảo', width: 180 }
 ];
 function setSub(k) { sub.value = k; setQuery({ sub: k === 'sheets' ? '' : k }); if (k === 'sheets') load(); }

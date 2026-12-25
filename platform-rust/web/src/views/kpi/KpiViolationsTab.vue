@@ -20,7 +20,12 @@
           </p>
         </BaseCard>
         <p v-if="!data.rows.length" class="faint">Không có vi phạm nào được ghi nhận trong phạm vi đang xem.</p>
-        <DataTable v-else :columns="cols" :rows="data.rows" :scroll-x="900" @row-click="(r) => (current = r)">
+        <DataTable v-else :columns="cols" :rows="data.rows" :scroll-x="1500" @row-click="(r) => (current = r)">
+          <template #cell-criterion="{ row }">{{ row.calc?.criterion_no ? `${row.calc.criterion_no}. ${row.calc.criterion_label || ''}` : '—' }}</template>
+          <template #cell-applied="{ row }">{{ row.calc ? num(row.calc.applied) : '—' }}</template>
+          <template #cell-extra="{ row }">{{ row.calc ? num(row.calc.extra) : '—' }}</template>
+          <template #cell-flags="{ row }">{{ flagText(row) || '—' }}</template>
+          <template #cell-source="{ row }">{{ SOURCES[row.source] || 'Trực tiếp' }}</template>
           <template #cell-date="{ row }">{{ fmtDate(row.date) }}</template>
           <template #cell-full_name="{ row }"><b>{{ row.full_name }}</b><div class="faint">{{ row.department_name }}</div></template>
           <template #cell-label="{ row }">{{ row.label }}<div class="faint">{{ row.description }}</div></template>
@@ -29,6 +34,7 @@
             <span v-else>{{ num(row.points) }} × {{ row.times }}</span>
           </template>
         </DataTable>
+        <p class="faint">Trừ bổ sung tối đa {{ meta.rules?.extraDeductionCapPerMonth ?? 10 }} điểm/tháng (chỉ nhóm I). Đề xuất hạ 01 bậc khi đi trễ/về sớm trên 30 phút từ {{ meta.rules?.demoteLate30Times ?? 5 }} lần, nghỉ không lương từ {{ meta.rules?.demoteUnpaidDays ?? 5 }} ngày hoặc vắng có cờ từ {{ meta.rules?.demoteFlagAbsences ?? 3 }} lần. Có văn bản phê bình: không xếp loại HTXS; từ 02 văn bản trong quý: không quá Hoàn thành nhiệm vụ (Quy chế Điều 8).</p>
       </template>
     </StateView>
 
@@ -46,6 +52,7 @@
           <BaseButton variant="danger" size="sm" @click="remove">Xóa</BaseButton>
         </div>
         <AttachmentsPanel entity="kpi_violation" :entity-id="current.id" :can-upload="!!current.can_edit" />
+        <CommentsPanel entity="kpi_violation" :entity-id="current.id" />
       </template>
     </DetailDrawer>
 
@@ -66,6 +73,7 @@ import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import KpiViolationForm from './KpiViolationForm.vue';
 import KpiSyncModal from './KpiSyncModal.vue';
 import KpiConfirm from './KpiConfirm.vue';
@@ -89,10 +97,17 @@ const cols = [
   { key: 'date', label: 'Ngày', width: 110 },
   { key: 'full_name', label: 'Người vi phạm', minWidth: 180 },
   { key: 'label', label: 'Hành vi', minWidth: 300 },
-  { key: 'points', label: 'Điểm trừ', width: 110, align: 'right' },
+  { key: 'criterion', label: 'Tiêu chí bị trừ', width: 200 },
+  { key: 'points', label: 'Trừ/lần × số lần', width: 120, align: 'right' },
+  { key: 'applied', label: 'Trừ trong khung', width: 110, align: 'right' },
+  { key: 'extra', label: 'Trừ bổ sung', width: 100, align: 'right' },
+  { key: 'flags', label: 'Cờ', width: 150 },
+  { key: 'source', label: 'Nguồn', width: 100 },
   { key: 'file_count', label: 'Tệp', width: 70, align: 'right' }
 ];
 const current = ref(null);
+const SOURCES = { manual: 'Trực tiếp', meeting: 'Lịch họp', meetings: 'Lịch họp', task: 'Công việc', tasks: 'Công việc', attendance: 'Chấm công' };
+const flagText = (v) => [v.demote ? 'Hạ bậc' : '', v.discipline ? 'Kỷ luật' : '', v.criticism ? 'Phê bình' : '', v.reminder ? 'Nhắc nhở' : '', v.excused ? 'Không trừ' : ''].filter(Boolean).join(' · ');
 const editing = ref(null);
 const syncOpen = ref(false);
 const confirm = ref(null);
@@ -103,7 +118,7 @@ function edit() { editing.value = current.value; current.value = null; }
 function onSaved() { editing.value = null; load({ silent: true }); }
 function remove() {
   const row = current.value;
-  confirm.value.ask({ title: 'Xóa dòng vi phạm này?', danger: true, done: 'Đã xóa.', run: async () => { await kpiApi.deleteViolation(row.id); current.value = null; await load({ silent: true }); } });
+  confirm.value.ask({ title: 'Xóa dòng vi phạm này?', danger: true, reasonMode: 'required', reasonLabel: 'Lý do xóa', done: 'Đã xóa.', run: async (reason) => { await kpiApi.deleteViolation(row.id, reason); current.value = null; await load({ silent: true }); } });
 }
 onMounted(async () => {
   await load();

@@ -12,6 +12,7 @@
         </div>
         <p class="faint">{{ ev.department_name }} · {{ d.form?.name }} · Hạn nộp {{ fmtDate(d.period.deadline) }}</p>
         <StepBar :steps="steps" />
+        <div v-if="d.form?.warning" class="info-banner kpi-block">{{ d.form.warning }}</div>
         <div v-if="d.authorityNote" class="info-banner">{{ d.authorityNote }}</div>
         <div v-if="ev.return_note" class="error-banner kpi-block">Bị trả lại{{ d.people.returned_by ? ` bởi ${d.people.returned_by}` : '' }}: {{ ev.return_note }}</div>
 
@@ -19,10 +20,31 @@
           <StatTile label="Điểm đạt được" :value="num(latest?.total)" icon="target" />
           <StatTile label="Trừ bổ sung" :value="num(d.calc.deductions?.extra)" icon="alert" tone="warn" />
           <StatTile label="Điểm chính thức" :value="latest?.complete ? num(latest.official) : '—'" icon="check" tone="ok" :hint="d.calc.frozen ? 'Đã chốt' : 'Tạm tính'" />
-          <StatTile label="Xếp loại" :value="rankLabel(latest?.classification?.rank)" icon="star" tone="info" />
+          <StatTile label="Xếp loại" :value="rankLabel(latest?.classification?.rank)" icon="star" tone="info" :hint="latest?.classification ? `Mức chi TNTT ${latest.classification.tntt}%` : ''" />
         </div>
+        <p v-if="d.calc.latest" class="faint">Kết quả theo cột: {{ COLS.find((c) => c.key === d.calc.latest)?.label }} · thang {{ num(d.form?.total) }} điểm</p>
+        <BaseCard v-if="hasGrounds" class="kpi-block">
+          <h3 class="kpi-warn">Căn cứ điều chỉnh từ sổ theo dõi vi phạm</h3>
+          <p v-if="d.calc.deductions?.extra">Trừ bổ sung: <b>{{ num(d.calc.deductions.extra) }}</b> điểm<span v-if="d.calc.deductions.extraCapped"> (tổng vượt khung {{ num(d.calc.deductions.extraRaw) }} — đã trừ tối đa theo quy chế)</span></p>
+          <p v-for="(r, i) in d.calc.flags?.demoteReasons || []" :key="`f${i}`">Hạ 01 bậc xếp loại: {{ r }}</p>
+          <p v-if="d.calc.flags?.criticisms || d.calc.flags?.criticismsQuarter">Văn bản phê bình trong tháng: {{ d.calc.flags.criticisms || 0 }} (lũy kế quý: {{ d.calc.flags.criticismsQuarter ?? d.calc.flags.criticisms ?? 0 }})</p>
+          <p v-if="d.calc.flags?.discipline" class="kpi-warn"><b>Bị kỷ luật / khởi tố / tạm giữ → Không hoàn thành nhiệm vụ</b></p>
+        </BaseCard>
         <p v-for="(r, i) in latest?.classification?.reasons || []" :key="i" class="kpi-warn">{{ r }}</p>
-        <p v-for="(r, i) in d.calc.flags?.demoteReasons || []" :key="`f${i}`" class="kpi-warn">{{ r }}</p>
+
+        <BaseCard class="kpi-block">
+          <dl class="kpi-info">
+            <dt>Họ và tên</dt><dd>{{ ev.full_name }}</dd>
+            <dt>Chức vụ</dt><dd>{{ ev.title || ev.position_name || '—' }}</dd>
+            <dt>Phòng</dt><dd>{{ ev.department_name || '—' }}</dd>
+            <dt>Kỳ, hạn nộp</dt><dd>{{ d.period.name }} · {{ fmtDate(d.period.deadline) }}</dd>
+            <dt>Ngày làm việc</dt><dd>{{ d.suggestions?.workDays != null ? `thực tế ${num(d.suggestions.actualDays)} / ${num(d.suggestions.workDays)} ngày (không tính ${num(d.suggestions.nonWorkingDays)} ngày)` : '—' }}</dd>
+            <dt>Người nhận xét</dt><dd>{{ ev.is_director ? 'Không áp dụng' : (d.deptReviewers || []).map((x) => x.full_name).join(', ') || '—' }}</dd>
+            <template v-if="ev.submitted_at"><dt>Nộp phiếu</dt><dd>{{ fmtDateTime(ev.submitted_at) }} <StatusChip v-if="late" tone="review">Nộp muộn</StatusChip></dd></template>
+            <template v-if="d.people?.approver"><dt>{{ ev.is_director ? 'Ghi nhận' : 'Phê duyệt' }}</dt><dd>{{ d.people.approver }} · {{ fmtDateTime(ev.approved_at) }}</dd></template>
+            <template v-if="a.appealDeadline"><dt>Hạn kiến nghị</dt><dd>{{ fmtDate(a.appealDeadline) }}</dd></template>
+          </dl>
+        </BaseCard>
 
         <BaseCard class="kpi-block">
           <div class="kpi-bar">
@@ -42,7 +64,9 @@
                       <div>{{ cr.no }}. {{ cr.label }}</div>
                       <div class="faint">{{ cr.ref }}</div>
                       <div v-if="deducted(cr.key)" class="kpi-warn">Đã trừ theo sổ vi phạm: {{ num(deducted(cr.key)) }}</div>
-                      <div v-if="d.suggestions?.items?.[cr.key]?.note" class="faint">Gợi ý: {{ num(d.suggestions.items[cr.key].value) }} — {{ d.suggestions.items[cr.key].note }}</div>
+                      <div v-if="d.suggestions?.items?.[cr.key]?.note" class="faint">Gợi ý: {{ num(d.suggestions.items[cr.key].value) }} — {{ d.suggestions.items[cr.key].note }}
+                        <button v-if="column && usable(cr, d.suggestions.items[cr.key].value)" type="button" class="kpi-link" :aria-label="`Dùng gợi ý cho tiêu chí ${cr.no}`" @click="scores[cr.key] = d.suggestions.items[cr.key].value">Dùng gợi ý</button>
+                      </div>
                       <input v-if="column === 'self'" v-model="notes[cr.key]" type="text" maxlength="1000" placeholder="Minh chứng / ghi chú" :aria-label="`Ghi chú tiêu chí ${cr.no}`" />
                       <div v-else-if="ev.self_notes?.[cr.key]" class="faint">Ghi chú cá nhân: {{ ev.self_notes[cr.key] }}</div>
                     </td>
@@ -63,11 +87,17 @@
                   </tr>
                 </template>
                 <tr class="kpi-group"><td>Điểm chính thức (sau trừ bổ sung)</td><td class="r">{{ num(d.form?.total) }}</td><td v-for="c in shownCols" :key="c.key" class="r">{{ d.calc.columns?.[c.key]?.complete ? num(d.calc.columns[c.key].official) : '—' }}</td></tr>
+                <tr><td>Xếp loại theo cột</td><td></td><td v-for="c in shownCols" :key="c.key" class="r">{{ d.calc.columns?.[c.key]?.complete ? rankLabel(d.calc.columns[c.key].classification?.rank) : '—' }}</td></tr>
               </tbody>
             </table>
           </div>
-          <p v-if="column" class="faint">Tổng cột đang chấm cập nhật sau khi bấm Lưu.</p>
-          <p v-if="d.suggestions?.actualDays != null" class="faint">Ngày làm việc thực tế: {{ num(d.suggestions.actualDays) }} / {{ num(d.suggestions.workDays) }}</p>
+          <p v-if="preview" class="kpi-preview" aria-live="polite">
+            Xem trước cột đang chấm: tổng <b>{{ num(preview.total) }}</b><template v-for="g in ['I', 'II', 'III']" :key="g"> · {{ g }}: {{ num(preview.groups[g]) }}</template>
+            · chính thức <b>{{ num(preview.official) }}</b>
+            <template v-if="preview.rank"> · {{ rankLabel(preview.rank) }} · TNTT {{ preview.tntt }}%</template>
+            <template v-else> · chưa đủ điểm để xếp loại</template>
+            <span class="faint"> (chưa lưu — máy chủ tính lại khi lưu)</span>
+          </p>
           <p v-for="(n, i) in d.suggestions?.notes || []" :key="i" class="faint">{{ n }}</p>
         </BaseCard>
 
@@ -89,8 +119,6 @@
             </template>
             <p v-else-if="ev.rank_override" class="kpi-wide">Quyết định xếp loại: {{ rankLabel(ev.rank_override) }} — {{ ev.override_reason }}</p>
           </div>
-          <p v-if="d.deptReviewers?.length" class="faint">Người nhận xét: {{ d.deptReviewers.map((x) => x.full_name).join(', ') }}</p>
-          <p v-if="d.people.approver" class="faint">Người phê duyệt: {{ d.people.approver }} · {{ fmtDateTime(ev.approved_at) }}</p>
         </BaseCard>
 
         <div class="kpi-bar kpi-actions">
@@ -103,17 +131,36 @@
           <BaseButton v-if="a.appeal" variant="warn" @click="appeal">Kiến nghị kết quả</BaseButton>
           <BaseButton v-if="a.remove" variant="danger" @click="remove">Loại phiếu khỏi kỳ</BaseButton>
           <BaseButton variant="secondary" @click="printOpen = true">In Mẫu {{ d.form?.mau || '1A' }}</BaseButton>
-          <span v-if="a.appealDeadline" class="faint">Hạn kiến nghị: {{ fmtDate(a.appealDeadline) }}</span>
         </div>
 
-        <BaseCard v-if="d.calc.violations?.length" class="kpi-block">
-          <h3>Vi phạm trong kỳ</h3>
-          <p v-for="v in d.calc.violations" :key="v.id">{{ fmtDate(v.date) }} · {{ v.label }} × {{ v.times }} — {{ v.excused ? 'không trừ điểm' : `trừ ${num(v.points)}/lần` }}</p>
+        <BaseCard v-if="d.suggestions" class="kpi-block">
+          <h3>Dữ liệu gợi ý</h3>
+          <template v-if="d.suggestions.stats">
+            <dl class="kpi-info">
+              <dt>Công việc có hạn trong kỳ</dt><dd>{{ d.suggestions.stats.total }}</dd>
+              <dt>Hoàn thành</dt><dd>{{ d.suggestions.stats.completed }} ({{ d.suggestions.stats.completionRate ?? '—' }}%)</dd>
+              <dt>Đúng tiến độ</dt><dd>{{ d.suggestions.stats.onTime }} ({{ d.suggestions.stats.onTimeRate ?? '—' }}%)</dd>
+              <dt>Sớm hạn</dt><dd>{{ d.suggestions.stats.early }} ({{ d.suggestions.stats.earlyRate ?? '—' }}%)</dd>
+              <dt>Quá hạn chưa xong</dt><dd :class="{ 'kpi-warn': d.suggestions.stats.overdueOpen }">{{ d.suggestions.stats.overdueOpen }}</dd>
+              <dt>Đạt chất lượng</dt><dd>{{ d.suggestions.stats.qualityOk }}/{{ d.suggestions.stats.qualityRated || d.suggestions.stats.completed }} ({{ d.suggestions.stats.qualityRate ?? '—' }}%)</dd>
+            </dl>
+            <RouterLink :to="`/tasks?scope=all&assignee_id=${ev.user_id}&due_from=${d.period.from_date}&due_to=${d.period.to_date}`">Xem công việc</RouterLink>
+          </template>
+          <p v-else class="faint">Không có dữ liệu Công việc.</p>
+          <template v-if="d.suggestions.ideas?.length"><p><b>Sáng kiến được áp dụng</b></p><p v-for="(x, i) in d.suggestions.ideas" :key="i">• {{ x.title }}</p></template>
+          <p v-for="(n, i) in d.suggestions.notes || []" :key="i" class="faint">{{ n }}</p>
+        </BaseCard>
+
+        <BaseCard class="kpi-block">
+          <div class="kpi-bar"><h3>Vi phạm trong tháng ({{ d.calc.violations?.length || 0 }})</h3><span class="kpi-spacer" /><RouterLink :to="`/kpi?tab=violations&month=${String(d.period.from_date).slice(0, 7)}&user_id=${ev.user_id}`">Sổ vi phạm</RouterLink></div>
+          <p v-if="!d.calc.violations?.length" class="faint">Không có vi phạm được ghi nhận.</p>
+          <p v-for="v in d.calc.violations" :key="v.id">{{ fmtDate(v.date) }} · {{ v.label }} × {{ v.times }} — {{ v.excused ? 'không trừ điểm' : `trừ ${num(v.points)}/lần` }}<span v-if="v.calc && !v.excused" class="faint"> → trừ trong khung tiêu chí {{ num(v.calc.applied) }}<template v-if="v.calc.extra">, trừ bổ sung {{ num(v.calc.extra) }}</template></span></p>
         </BaseCard>
 
         <BaseCard v-if="d.peer" class="kpi-block">
           <h3>Ý kiến đồng nghiệp ({{ d.peer.count }})</h3>
-          <p>Bình quân tổng điểm: {{ num(d.peer.avgTotal) }} / {{ num(d.peer.maxTotal) }}</p>
+          <p>Bình quân tổng điểm: {{ num(d.peer.avgTotal) }} / {{ num(d.peer.maxTotal) }}<span class="faint"> (điểm tối đa {{ num(d.peer.maxTotal) }})</span></p>
+          <ul v-if="peerRows.length"><li v-for="x in peerRows" :key="x.key">{{ x.label }}: <b>{{ num(x.value) }}</b></li></ul>
           <p v-for="(c, i) in d.peer.comments" :key="i"><b>{{ c.reviewer_name }}</b> ({{ num(c.total) }}): {{ c.comment }}</p>
         </BaseCard>
 
@@ -136,6 +183,9 @@
 
         <BaseCard class="kpi-block">
           <AttachmentsPanel entity="kpi_evaluation" :entity-id="id" :can-upload="!!a.attach" title="Minh chứng đính kèm" />
+        </BaseCard>
+        <BaseCard class="kpi-block">
+          <CommentsPanel entity="kpi_evaluation" :entity-id="id" />
         </BaseCard>
         <BaseCard class="kpi-block">
           <h3>Lịch sử xử lý</h3>
@@ -170,6 +220,7 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import StepBar from '@/components/shared/StepBar.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import KpiConfirm from './KpiConfirm.vue';
 import KpiEvalPrint from './KpiEvalPrint.vue';
 import { kpiApi } from '@/api/kpi';
@@ -218,7 +269,52 @@ const deducted = (key) => d.value?.calc?.deductions?.byCriterion?.[key] || 0;
 const steps = computed(() => {
   const list = d.value ? props.meta.steps || [] : [];
   const at = list.indexOf(ev.value.status);
-  return list.map((key, i) => ({ key, label: props.meta.statuses?.[key] || key, state: i < at || ev.value.status === 'approved' ? 'done' : i === at ? 'active' : 'todo' }));
+  const director = { dept_reviewed: 'Trưởng phòng (không áp dụng)', approved: 'Ghi nhận kết quả' };
+  return list.map((key, i) => ({ key, label: (ev.value.is_director && director[key]) || props.meta.statuses?.[key] || key, state: i < at || ev.value.status === 'approved' ? 'done' : i === at ? 'active' : 'todo' }));
+});
+
+const late = computed(() => !!(ev.value.submitted_at && d.value?.period?.deadline && String(ev.value.submitted_at).slice(0, 10) > d.value.period.deadline));
+const hasGrounds = computed(() => {
+  const f = d.value?.calc?.flags || {};
+  return !!(d.value?.calc?.deductions?.extra || f.demoteReasons?.length || f.criticisms || f.criticismsQuarter || f.discipline);
+});
+const peerRows = computed(() => Object.entries(d.value?.peer?.byCriterion || {}).map(([key, v]) => ({
+  key, label: d.value.form?.criteria?.find((c) => c.key === key)?.label || key, value: v
+})));
+const usable = (c, v) => v != null && (c.type !== 'level' || c.levels.some((l) => l.value === v));
+
+// Xem trước ngay khi gõ: cộng trong trình duyệt theo đúng cách máy chủ tính (kpi.rs: classify). Máy chủ vẫn là nơi quyết định khi lưu.
+const RANKS = ['KHT', 'HT', 'HTT', 'HTXS'];
+const TNTT = { HTXS: 100, HTT: 80, HT: 0, KHT: 0 };
+const preview = computed(() => {
+  if (!column.value || !d.value?.form) return null;
+  const groupsSum = { I: 0, II: 0, III: 0 };
+  let total = 0;
+  let complete = true;
+  for (const c of d.value.form.criteria) {
+    const v = scores[c.key];
+    if (typeof v !== 'number') { complete = false; continue; }
+    const got = Math.max(0, Math.min(v, Math.max(0, c.max - deducted(c.key))));
+    total += got;
+    groupsSum[c.group] += got;
+  }
+  const round = (n) => Math.round(n * 100) / 100;
+  const official = round(Math.max(0, total - (d.value.calc.deductions?.extra || 0)));
+  let rank = null;
+  if (complete) {
+    const min = (k, v) => props.meta.ranks?.[k]?.min ?? v;
+    rank = official >= min('HTXS', 90) ? 'HTXS' : official >= min('HTT', 75) ? 'HTT' : official >= min('HT', 50) ? 'HT' : 'KHT';
+    const f = d.value.calc.flags || {};
+    const quarter = Math.max(f.criticismsQuarter || 0, f.criticisms || 0);
+    if (f.discipline) rank = 'KHT';
+    else {
+      if (quarter >= 2 && RANKS.indexOf(rank) > 1) rank = 'HT';
+      else if ((f.criticisms || 0) >= 1 && rank === 'HTXS') rank = 'HTT';
+      if (f.demote) rank = RANKS[Math.max(0, RANKS.indexOf(rank) - 1)];
+    }
+    if (column.value === 'final' && override.value && RANKS.indexOf(override.value) < RANKS.indexOf(rank)) rank = override.value;
+  }
+  return { total: round(total), official, groups: Object.fromEntries(Object.entries(groupsSum).map(([k, v]) => [k, round(v)])), rank, tntt: TNTT[rank] ?? 0 };
 });
 
 function fill(r) {
@@ -275,7 +371,7 @@ function appeal() {
   confirm.value.ask({ title: 'Kiến nghị về kết quả đánh giá', reasonMode: 'required', reasonLabel: 'Nội dung kiến nghị', done: 'Đã gửi kiến nghị.', run: async (content) => { await kpiApi.appealEvaluation(props.id, content); await reload(); } });
 }
 function remove() {
-  confirm.value.ask({ title: 'Loại phiếu này khỏi kỳ?', danger: true, done: 'Đã loại phiếu.', run: async () => { await kpiApi.deleteEvaluation(props.id); go({ tab: 'periods', id: d.value.period.id }); } });
+  confirm.value.ask({ title: 'Loại phiếu này khỏi kỳ?', danger: true, reasonMode: 'required', reasonLabel: 'Lý do loại phiếu', done: 'Đã loại phiếu.', run: async (reason) => { await kpiApi.deleteEvaluation(props.id, reason); go({ tab: 'periods', id: d.value.period.id }); } });
 }
 const returnOpen = ref(false);
 const ret = reactive({ to: '', reason: '' });
@@ -290,3 +386,12 @@ async function sendReply() {
 }
 onMounted(load);
 </script>
+
+<style scoped>
+.kpi-info { display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.kpi-info dt { color: var(--ink-faint); }
+.kpi-info dd { margin: 0; }
+.kpi-link { border: none; background: none; color: var(--accent); text-decoration: underline; padding: 0 4px; font: inherit; cursor: pointer; }
+.kpi-preview { padding: 8px 10px; border: 1px dashed var(--border-strong); border-radius: var(--r-sm); font-size: 13px; }
+@media (max-width: 480px) { .kpi-info { grid-template-columns: 1fr; } }
+</style>

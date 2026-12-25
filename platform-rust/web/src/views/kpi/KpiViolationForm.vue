@@ -9,7 +9,7 @@
       <label class="kpi-wide">Hành vi
         <select v-model="f.code" :disabled="!formOf">
           <option value="">{{ formOf ? 'Chọn hành vi' : 'Chọn người và ngày trước' }}</option>
-          <option v-for="c in codes" :key="c.code" :value="c.code">{{ c.label }}</option>
+          <option v-for="c in codes" :key="c.code" :value="c.code">{{ c.label }} [{{ codeNote(c) }}]</option>
         </select>
       </label>
       <label v-if="cat?.choose" class="kpi-wide">Tiêu chí bị trừ
@@ -40,7 +40,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import { kpiApi } from '@/api/kpi';
 import { todayIso } from '@/utils/format';
-import { useRun } from './kpiShared';
+import { num, useRun } from './kpiShared';
 
 const props = defineProps({ item: { type: Object, default: null }, catalog: { type: Array, default: () => [] }, canDecide: { type: Boolean, default: false } });
 const emit = defineEmits(['close', 'saved']);
@@ -70,6 +70,13 @@ watch(() => [f.user_id, f.date], async () => {
   }
 }, { immediate: true });
 
+function codeNote(c) {
+  const main = c.noCriterion ? 'xếp loại Không hoàn thành'
+    : c.points === 'full' ? 'trừ toàn bộ điểm tiêu chí'
+      : c.code === 'khac' ? 'Giám đốc quyết định'
+        : c.min ? `tối thiểu ${num(c.points)}đ` : `${num(c.points)}đ/lần`;
+  return c.p1B != null ? `${main}; Mẫu 1B: ${num(c.p1B)}đ/lần` : main;
+}
 const codes = computed(() => props.catalog.filter((c) => formOf.value?.codes.includes(c.code)));
 const cat = computed(() => props.catalog.find((c) => c.code === f.code) || null);
 const criteria = computed(() => (formOf.value?.criteria || []).filter((c) => cat.value?.choose === '*' || c.group === cat.value?.choose));
