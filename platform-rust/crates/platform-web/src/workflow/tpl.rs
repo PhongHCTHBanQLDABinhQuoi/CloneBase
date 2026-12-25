@@ -34,8 +34,23 @@ fn pct(a: usize, b: usize) -> Value {
 }
 
 // ── Cấu hình ─────────────────────────────────────────────────────────────────
+/// Đã cấu hình máy chủ thư hay chưa — CHỈ báo trạng thái, không bật và không gửi gì.
+/// Khớp `isConfigured()` của Node (`server/core/mail.js`): có `mail.host` VÀ có địa chỉ gửi
+/// (`mail.from_addr`, hoặc `mail.user` nếu nó là một địa chỉ thư hợp lệ).
+async fn mail_configured(db: &mut Db) -> R<bool> {
+    let host = super::extras::setting_str(db, "mail.host", "").await?;
+    let mut from = super::extras::setting_str(db, "mail.from_addr", "").await?;
+    if from.is_empty() {
+        let user = super::extras::setting_str(db, "mail.user", "").await?;
+        if crate::recruit::email_ok(&user) {
+            from = user;
+        }
+    }
+    Ok(!host.is_empty() && !from.is_empty())
+}
 pub async fn meta(w: Wf, AuthUser(u): AuthUser) -> Out {
     let mut db = w.read(&u).await?;
+    let mail_cfg = mail_configured(&mut db).await?;
     let roles = db.rows("SELECT code, name FROM roles ORDER BY id", &[]).await?;
     let tables: Vec<Value> = db
         .rows("SELECT id, name FROM tbl_tables WHERE deleted_at IS NULL ORDER BY name", &[])
@@ -52,7 +67,7 @@ pub async fn meta(w: Wf, AuthUser(u): AuthUser) -> Out {
         "canManageTemplates": u.can(PERM_TEMPLATES), "canViewAll": u.can(PERM_VIEW_ALL),
         "assignKinds": assign_kinds(), "prevEdit": prev_edit(), "backModes": back_modes(),
         "emailEvents": email_events(), "emailTo": email_to(), "emailVars": ["ma_phieu", "so_phieu", "tieu_de", "quy_trinh", "buoc", "nguoi_xu_ly", "han_buoc", "nguoi_tao", "lien_ket"],
-        "colTypes": kit::col_types(), "condOps": kit::ops(), "mailConfigured": false,
+        "colTypes": kit::col_types(), "condOps": kit::ops(), "mailConfigured": mail_cfg,
         "hasTables": !tables.is_empty(), "tables": tables, "hasEsign": u.can("esign.use"), "hasRequests": true,
     }))
 }
