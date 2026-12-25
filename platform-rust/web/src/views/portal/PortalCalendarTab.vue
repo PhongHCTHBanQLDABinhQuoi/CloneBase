@@ -33,11 +33,15 @@
         <div
           v-for="d in dayList"
           :key="d.iso"
-          :class="['pc-day', { other: d.other, off: d.off, today: d.iso === today }]"
+          :class="['pc-day', { other: d.other, off: d.off, 'off-am': d.offPart === 'morning', 'off-pm': d.offPart === 'afternoon', today: d.iso === today }]"
         >
           <div class="pc-dn tabular">
             <span>{{ view === 'week' ? `${d.wd}, ` : '' }}{{ d.day }}{{ view === 'week' ? `/${d.month}` : '' }}</span>
-            <span v-if="d.holiday" :class="['pc-hol', { makeup: d.holiday.kind === 'makeup' }]">{{ d.holiday.name }}</span>
+            <span
+              v-if="d.holiday"
+              :class="['pc-hol', { makeup: d.holiday.kind === 'makeup', half: !!d.offPart }]"
+              :title="holTitle(d.holiday)"
+            >{{ d.holiday.name }}<template v-if="d.offPart"> · {{ d.offPart === 'morning' ? 'nghỉ sáng' : 'nghỉ chiều' }}</template></span>
           </div>
           <button
             v-for="(it, idx) in (view === 'week' ? d.items : d.items.slice(0, 4))"
@@ -131,7 +135,12 @@ const dayList = computed(() => {
     const dt = parseYmd(d);
     const dow = dt.getDay();
     const hol = holMap.get(d);
-    const off = (hol && hol.kind !== 'makeup') || ((dow === 0 || dow === 6) && !(hol && hol.kind === 'makeup'));
+    // `holidays[].part` của máy chủ: full | morning | afternoon (migration 0033_holidays.sql).
+    // Chỉ `full` (hoặc thiếu trường) mới là nghỉ trọn ngày; nửa buổi phải hiện khác.
+    const makeup = !!hol && hol.kind === 'makeup';
+    const holPart = hol && !makeup ? String(hol.part || 'full') : '';
+    const offPart = holPart === 'morning' || holPart === 'afternoon' ? holPart : '';
+    const off = (!!hol && !makeup && !offPart) || ((dow === 0 || dow === 6) && !makeup);
     const dayItems = visible.filter((it) => {
       const a = String(it.start).slice(0, 10);
       const b = String(it.end || it.start).slice(0, 10);
@@ -140,13 +149,22 @@ const dayList = computed(() => {
     out.push({
       iso: d, day: dt.getDate(), month: dt.getMonth() + 1, wd: WEEKDAYS[(dow + 6) % 7],
       other: view.value === 'month' && d.slice(0, 7) !== cursor.value.slice(0, 7),
-      off, holiday: hol, items: dayItems
+      off, offPart, holiday: hol, items: dayItems
     });
   }
   return out;
 });
 
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : 'ready'));
+
+/** Mô tả ngày lễ theo đúng lời của phần Quản trị — Ngày nghỉ lễ. */
+function holTitle(h) {
+  if (!h) return '';
+  if (h.kind === 'makeup') return `${h.name} — ngày làm bù`;
+  const part = String(h.part || 'full');
+  const label = part === 'morning' ? 'Nghỉ buổi sáng' : part === 'afternoon' ? 'Nghỉ buổi chiều' : 'Nghỉ cả ngày';
+  return `${h.name} — ${label.toLowerCase()}`;
+}
 
 function toggleSource(key, checked) {
   const next = new Set(hiddenSources.value);
@@ -201,11 +219,15 @@ onMounted(load);
 .pc-dow { padding: 7px; text-align: center; font-size: 12px; font-weight: 700; background: var(--surface-2); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .pc-day { min-height: 96px; padding: 5px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
 .pc-day.off { background: var(--surface-2); }
+/* Lễ nửa buổi: tô nền đúng nửa ngày được nghỉ, không tô cả ô như ngày nghỉ trọn. */
+.pc-day.off-am { background: linear-gradient(to bottom, var(--surface-2) 0 50%, transparent 50% 100%); }
+.pc-day.off-pm { background: linear-gradient(to bottom, transparent 0 50%, var(--surface-2) 50% 100%); }
 .pc-day.other { opacity: 0.55; }
 .pc-day.today { background: var(--accent-soft); }
 .pc-dn { font-size: 11.5px; font-weight: 700; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .pc-hol { font-size: 10px; color: var(--warn); font-weight: 600; }
 .pc-hol.makeup { color: var(--ok); }
+.pc-hol.half { color: var(--accent-strong); font-weight: 500; }
 .pc-ev { border: none; background: var(--info-soft); color: var(--info); border-radius: 4px; padding: 2px 5px; font-size: 11px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-more { border: none; background: transparent; color: var(--accent-strong); font-size: 11px; font-weight: 600; text-align: left; padding: 0 3px; }
 .pc-more-list { display: flex; flex-direction: column; gap: 6px; }
