@@ -47,3 +47,23 @@ fn tags_and_birthdays() {
     assert_eq!(inside::month_day("28/02/1990"), Some((2, 28)));
     assert_eq!(inside::month_day("x"), None);
 }
+
+#[tokio::test]
+async fn can_xac_nhan_chi_bai_quan_trong_nhin_thay_duoc_va_chua_xac_nhan() {
+    let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+    platform_core::migrate::run(&db).await.unwrap();
+    for sql in [
+        "INSERT INTO users (id, username, full_name, status) VALUES (1,'a','A','active'), (2,'b','B','active')",
+        "INSERT INTO news_posts (id, title, important, status, publish_at, author_id) VALUES \
+         (1,'phải đọc',1,'published','2020-01-01 00:00:00',1), (2,'bài thường',0,'published','2020-01-01 00:00:00',1), \
+         (3,'nháp',1,'draft','2020-01-01 00:00:00',1), (4,'hẹn giờ',1,'published','2999-01-01 00:00:00',1)",
+    ] {
+        sqlx::query(sql).execute(&db).await.unwrap();
+    }
+    let svc = NewsService::new(db.clone());
+    let b = platform_core::rbac::load_user(&db, 2).await.unwrap().unwrap();
+    let ids = |v: Vec<Value>| v.iter().filter_map(|x| x["id"].as_i64()).collect::<Vec<_>>();
+    assert_eq!(ids(posts::pending_confirm(&svc, &b).await.unwrap()), vec![1]);
+    sqlx::query("INSERT INTO news_reads (post_id, user_id, read_at, confirmed_at) VALUES (1,2,'2020-01-02','2020-01-02')").execute(&db).await.unwrap();
+    assert!(posts::pending_confirm(&svc, &b).await.unwrap().is_empty());
+}
