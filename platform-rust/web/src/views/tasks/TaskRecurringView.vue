@@ -23,15 +23,17 @@
 
     <BaseModal :open="formOpen" title="Tạo lịch công việc lặp lại" width="520px" @close="formOpen = false">
       <div class="field-group"><label>Tên công việc *</label><NInput v-model:value="form.title" /></div>
-      <div class="field-group"><label>Người chủ trì (nhiều người = mỗi người một lịch) *</label><UserSelect v-model="form.assignee_ids" multiple /></div>
+      <div class="field-group"><label>Người chủ trì (nhiều người = mỗi người một lịch) *</label><UserSelect v-model="form.assignees" multiple /></div>
       <div class="field-row">
-        <div class="field-group"><label>Chu kỳ</label><NSelect v-model:value="form.cycle" :options="cycleOpts" /></div>
-        <div class="field-group"><label>Ngày trong kỳ</label><NInputNumber v-model:value="form.day_of_cycle" :min="1" :max="31" style="width: 100%" /></div>
+        <div class="field-group"><label>Chu kỳ</label><NSelect v-model:value="form.frequency" :options="freqOpts" /></div>
+        <div v-if="form.frequency === 'weekly'" class="field-group"><label>Thứ trong tuần</label><NSelect v-model:value="form.weekday" :options="weekdayOpts" /></div>
+        <div v-else class="field-group"><label>Ngày trong kỳ</label><NInputNumber v-model:value="form.day_of_month" :min="1" :max="31" style="width: 100%" /></div>
       </div>
+      <div v-if="form.frequency === 'yearly'" class="field-group"><label>Tháng trong năm</label><NInputNumber v-model:value="form.month_of_year" :min="1" :max="12" style="width: 100%" /></div>
       <div class="field-group" style="margin-bottom: 0"><label>Mô tả</label><NInput v-model:value="form.description" type="textarea" :rows="3" /></div>
       <template #footer>
         <BaseButton variant="ghost" @click="formOpen = false">Hủy</BaseButton>
-        <BaseButton variant="primary" :disabled="!form.title.trim() || !form.assignee_ids.length" @click="save">Lưu lịch</BaseButton>
+        <BaseButton variant="primary" :disabled="!form.title.trim() || !form.assignees.length" @click="save">Lưu lịch</BaseButton>
       </template>
     </BaseModal>
   
@@ -62,12 +64,23 @@ const rows = ref([]);
 const loading = ref(true);
 const errorMsg = ref('');
 const formOpen = ref(false);
-const form = reactive({ title: '', assignee_ids: [], cycle: 'month', day_of_cycle: 1, description: '' });
-const cycleOpts = [
-  { value: 'week', label: 'Hằng tuần' },
-  { value: 'month', label: 'Hằng tháng' },
-  { value: 'quarter', label: 'Hằng quý' },
-  { value: 'year', label: 'Hằng năm' }
+// Tên trường và giá trị khớp lược đồ máy chủ (crates/platform-web/src/tasks/recurring.rs):
+// frequency = weekly|monthly|quarterly|yearly, weekday 0 = Chủ nhật … 6 = Thứ Bảy, nhiều người chủ trì gửi qua `assignees`.
+const form = reactive({ title: '', assignees: [], frequency: 'monthly', day_of_month: 1, weekday: 1, month_of_year: 1, description: '' });
+const freqOpts = [
+  { value: 'weekly', label: 'Hằng tuần' },
+  { value: 'monthly', label: 'Hằng tháng' },
+  { value: 'quarterly', label: 'Hằng quý' },
+  { value: 'yearly', label: 'Hằng năm' }
+];
+const weekdayOpts = [
+  { value: 1, label: 'Thứ Hai' },
+  { value: 2, label: 'Thứ Ba' },
+  { value: 3, label: 'Thứ Tư' },
+  { value: 4, label: 'Thứ Năm' },
+  { value: 5, label: 'Thứ Sáu' },
+  { value: 6, label: 'Thứ Bảy' },
+  { value: 0, label: 'Chủ nhật' }
 ];
 const cols = [
   { key: 'title', label: 'Công việc', minWidth: 220 },
@@ -85,9 +98,19 @@ async function load() {
   catch (e) { errorMsg.value = e.message || 'Không tải được lịch lặp lại.'; }
   finally { loading.value = false; }
 }
-function openNew() { form.title = ''; form.assignee_ids = []; form.cycle = 'month'; form.day_of_cycle = 1; form.description = ''; formOpen.value = true; }
+function openNew() {
+  Object.assign(form, { title: '', assignees: [], frequency: 'monthly', day_of_month: 1, weekday: 1, month_of_year: 1, description: '' });
+  formOpen.value = true;
+}
+function payload() {
+  const b = { title: form.title.trim(), assignees: form.assignees, frequency: form.frequency, description: form.description };
+  if (form.frequency === 'weekly') b.weekday = form.weekday;
+  else b.day_of_month = form.day_of_month || 1;
+  if (form.frequency === 'yearly') b.month_of_year = form.month_of_year || 1;
+  return b;
+}
 async function save() {
-  try { await tasksApi.createRecurring({ ...form }); formOpen.value = false; toast.push('Đã tạo lịch lặp lại.', 'success'); load(); }
+  try { await tasksApi.createRecurring(payload()); formOpen.value = false; toast.push('Đã tạo lịch lặp lại.', 'success'); load(); }
   catch (e) { toast.push(e.message, 'error'); }
 }
 async function runNow(id) { try { await tasksApi.runRecurring(id); toast.push('Đã tạo công việc kỳ này.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); } }

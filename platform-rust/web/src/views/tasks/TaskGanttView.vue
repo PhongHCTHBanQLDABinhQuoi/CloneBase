@@ -39,9 +39,9 @@
               v-for="m in milestones"
               :key="m.id"
               class="gt-diamond"
-              :class="{ done: m.status === 'done', overdue: m.overdue }"
-              :style="{ left: `${dayOffset(m.due_date) * dayPx}px` }"
-              :title="`${m.name} (${fmtDate(m.due_date)})`"
+              :class="{ done: m.status === 'done', overdue: msOverdue(m) }"
+              :style="{ left: `${dayOffset(m.date) * dayPx}px` }"
+              :title="`${m.name} (${fmtDate(m.date)})`"
             />
           </div>
         </div>
@@ -103,7 +103,7 @@ const rangeStart = computed(() => {
     if (t.due_date) dates.push(new Date(String(t.due_date).slice(0, 10)));
   }
   for (const m of props.milestones) {
-    if (m.due_date) dates.push(new Date(String(m.due_date).slice(0, 10)));
+    if (m.date) dates.push(new Date(String(m.date).slice(0, 10)));
   }
   if (!dates.length) {
     const d = new Date();
@@ -121,7 +121,7 @@ const totalDays = computed(() => {
     if (t.due_date) maxMs = Math.max(maxMs, new Date(String(t.due_date).slice(0, 10)).getTime() + 10 * 86400000);
   }
   for (const m of props.milestones) {
-    if (m.due_date) maxMs = Math.max(maxMs, new Date(String(m.due_date).slice(0, 10)).getTime() + 10 * 86400000);
+    if (m.date) maxMs = Math.max(maxMs, new Date(String(m.date).slice(0, 10)).getTime() + 10 * 86400000);
   }
   return Math.max(30, Math.min(240, Math.ceil((maxMs - rangeStart.value.getTime()) / 86400000)));
 });
@@ -130,6 +130,12 @@ function dayOffset(val) {
   if (!val) return 0;
   const d = new Date(String(val).slice(0, 10));
   return Math.floor((d.getTime() - rangeStart.value.getTime()) / 86400000);
+}
+
+// Chi tiết dự án trả mốc thô (chỉ `date`, `status`); chỉ tuyến /api/tasks/milestones mới kèm cờ `overdue`.
+function msOverdue(m) {
+  if (typeof m.overdue === 'boolean') return m.overdue;
+  return m.status === 'pending' && Boolean(m.date) && String(m.date).slice(0, 10) < today;
 }
 
 const todayOffset = computed(() => dayOffset(today));
