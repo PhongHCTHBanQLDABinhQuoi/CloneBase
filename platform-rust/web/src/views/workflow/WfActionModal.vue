@@ -70,7 +70,9 @@ const TITLES = {
 
 const props = defineProps({
   action: { type: String, default: '' },
-  job: { type: Object, default: null }
+  job: { type: Object, default: null },
+  /** Bước đích chọn sẵn (kéo thả Kanban) cho "Chuyển bước" / "Trả về". */
+  presetStep: { type: Number, default: null }
 });
 const emit = defineEmits(['close', 'done']);
 const dir = useDirectoryStore();
@@ -121,6 +123,10 @@ watch(() => props.action, (a) => {
     assignee_id: a === 'forward' ? j?.next_step?.default_assignee_id || null : null,
     template_id: null, title: j?.title || '', reason: null, note: ''
   });
+  if (props.presetStep) {
+    form.to_step_id = props.presetStep;
+    if (a === 'forward' && props.presetStep !== j?.next_step?.id) onTargetStep(props.presetStep);
+  }
 });
 
 async function submit() {

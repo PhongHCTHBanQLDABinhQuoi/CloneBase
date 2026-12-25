@@ -66,3 +66,31 @@ export function genStepKey(used) {
   } while (used.includes(k));
   return k;
 }
+
+/**
+ * Kéo một phiếu vào một cột Kanban thì được làm thao tác nào. `job` là chi tiết phiếu máy chủ trả
+ * (cờ `perm`, `next_step`, `later_steps`, `prev_steps`, `can_complete`) — không tự suy quyền.
+ * Trả `{ action, step? }` hoặc `{ reason }`.
+ */
+export function dropPlan(job, col) {
+  const perm = job.perm || {};
+  if (job.status !== 'active') return { reason: 'Phiếu đã kết thúc.' };
+  if (col.kind === 'done') {
+    if (!perm.handle) return { reason: 'Chỉ người đang xử lý hoặc quản lý quy trình được hoàn thành phiếu.' };
+    if (!job.can_complete) return { reason: 'Chỉ hoàn thành được ở bước kết thúc của quy trình.' };
+    return { action: 'complete' };
+  }
+  if (col.kind === 'failed') {
+    if (!perm.fail) return { reason: 'Chỉ người đang xử lý hoặc quản lý quy trình được đánh dấu thất bại.' };
+    return { action: 'fail' };
+  }
+  if (col.kind !== 'step' || col.step.id === job.current_step_id) return { reason: 'Không chuyển được vào cột này.' };
+  if (!perm.handle) return { reason: 'Bạn không phải người đang xử lý phiếu này.' };
+  const id = col.step.id;
+  if (col.step.step_no > (job.current_step?.step_no || 0)) {
+    if (job.next_step?.id === id || (perm.manage && (job.later_steps || []).some((s) => s.id === id))) return { action: 'forward', step: id };
+    return { reason: job.next_step ? `Chỉ chuyển được sang bước kế tiếp “${job.next_step.name}” (chuyển vượt bước dành cho quản lý quy trình).` : 'Phiếu đang ở bước cuối, hãy thả vào cột Hoàn thành.' };
+  }
+  if ((job.prev_steps || []).some((s) => s.id === id)) return { action: 'back', step: id };
+  return { reason: 'Quy trình không cho phép trả phiếu về bước này.' };
+}
