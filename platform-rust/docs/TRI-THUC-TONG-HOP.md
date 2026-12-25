@@ -2389,13 +2389,13 @@ File: `functions/api/office-sync.js`. **Mục đích:** đọc văn bản từ B
 File: `functions/api/cv-assign.js`. **Mục đích:** giao xử lý công văn đến ngay trên web sang **Base Wework**, dự án "Xử lý công văn đến" (`PROJECT = 226090`).
 
 - **Body:** `{ n: <mã công văn Base>, user: <username Wework> }`.
-- **Xác thực + quyền:** cần đăng nhập; chỉ qua nếu `canAssignCv()` = thuộc `CV_ASSIGNERS` (`admin`, `khanhld`, `huypna`-Giám đốc, `tudtq`-Văn thư) **hoặc** có quyền `congvan.assign`. Căn cứ NĐ 30/2020 Điều 23: lãnh đạo chỉ đạo, Văn thư/HCTH nhập phân công.
+- **Xác thực + quyền:** cần đăng nhập; chỉ qua nếu `canAssignCv()` = thuộc `CV_ASSIGNERS` (`admin`, Nhân viên HCTH, Giám đốc, Văn thư) **hoặc** có quyền `congvan.assign`. Căn cứ NĐ 30/2020 Điều 23: lãnh đạo chỉ đạo, Văn thư/HCTH nhập phân công.
 - **Token:** Wework v2, gửi bằng tham số `access_token_v2`; Secret **`WEWORK_TOKEN`**. Nếu báo lỗi token thì thử lại một lần với `access_token` (hàm `ww`/`wwOnce`).
 - **Logic giao (hàm `onRequestPost`):**
   1. Tìm nhiệm vụ có sẵn của công văn (ưu tiên `cv-ww.json` > `cv-assign.json` > dữ liệu cũ trong `cv.json`).
   2. Có `taskId` → `task/edit` gán `assign:@user` (phải gửi kèm `name`+`content` cũ, nếu không Wework báo "Task name is empty"); xác nhận bằng `task/get` (`method = 'edit'`).
   3. Không có → `task/create` với `name = "[<số>] <trích yếu>"`, `content` ghi rõ số/ngày/trích yếu/nơi ban hành/link + "Giao từ banqldabinhquoi.com bởi <tên>" (`method = 'create'`).
-- **Người thao tác (`username`):** tài khoản Wework của người bấm; nếu Wework báo "Invalid username" thì thử `WEWORK_EDITOR` rồi Giám đốc `huypna` — nhiệm vụ vẫn ghi đúng người thực sự bấm.
+- **Người thao tác (`username`):** tài khoản Wework của người bấm; nếu Wework báo "Invalid username" thì thử `WEWORK_EDITOR` rồi tài khoản Giám đốc — nhiệm vụ vẫn ghi đúng người thực sự bấm.
 - **Lưu:** `cv-assign.json.items[n] = [newId, user, 0, '', ngayTao, [], [], '']` (cùng dạng mảng `ww` của trang) + ghi `log/cv-assign`.
 - **Output:** `{ ok, method, taskId, user, name, message }`. Lỗi Wework trả **200 + `ok:false`** (tránh Cloudflare thay thân phản hồi 5xx).
 
@@ -3850,7 +3850,7 @@ Grant đặc biệt `{ d:'*', f:null }` (hằng `ALL='*'`) = **toàn bộ bộ d
 - **Hai dự án:**
   - **QR** — thư mục `D:\QR code ho so Base` (in/quét QR hồ sơ, báo cáo dashboard từ Base Workflow).
   - **banqlda web** — mã nguồn `D:\code banqlda\banqldabinhquoi-web-v12`, repo `PhongHCTHBanQLDABinhQuoi/banqldabinhquoi-web`, nhánh `main`, **deploy chỉ bằng `git push`** → GitHub Actions → Cloudflare Pages. Quy tắc: `git pull` trước khi sửa, commit+push ngay.
-- **Tài khoản Google** dùng cho NotebookLM/Cloud: `bqldaphuongbinhquoiai3@gmail.com` (2 bước đã bật: SĐT + Google prompt).
+- **Tài khoản Google** dùng cho NotebookLM/Cloud: `tài khoản Google dự án` (2 bước đã bật: SĐT + Google prompt).
 
 ## 2. NotebookLM làm "bộ não" dự án
 - Sổ **"banqldabinhquoi.com — Tri thức dự án"** (notebook id `de23781a-d849-4590-b645-8b1e7eaac506`).
@@ -3936,7 +3936,7 @@ Tài liệu này tổng hợp toàn bộ quá trình Claude và Phòng HCTH (Ban
 - Một người trong tổ đã deploy TAY bản **v16 cũ** (`D:\code banqlda\banqldabinhquoi-web-v16`, kiến trúc `_worker.js` + đọc Google Sheet qua MCP claude.ai + một mật khẩu chung `/__dangnhap`) THẲNG lên Cloudflare, đè production → banqldabinhquoi.com mất hết phần đã làm, DÙ `git origin/main` vẫn nguyên.
 - Dấu hiệu nhận ra bản v16 live: trang login có `action="/__dangnhap"`. Bản đúng: dùng `fetch('/api/login')`, có `/api/me` (200), `/api/base-page`, `/api/sheet-live` (401).
 - **Khôi phục:** push lên main cho Actions deploy lại (commit `7fe2159`).
-- **Quan hệ git ↔ v16:** git ⊇ v16 (git có mọi thứ v16 có + nhiều hơn: functions/ realtime, KPI, QR, đăng nhập từng người). Thứ duy nhất v16 từng có mà git thiếu đã được gộp (commit `7fe2159`): logic `chuanCb()/CB_ALIAS/CB_TO` (chuẩn hóa tên cán bộ + ép tổ người đã chuyển) và dữ liệu nhân sự "Bùi Tiến Thành chuyển Tổ 2 → Tổ 4 (18/10/2026)" ở `ROSTER0`/`TO_ROSTER`/`ganCbThat`/`gridToLoad` trong index.html (dữ kiện này do đồng nghiệp ghi — nếu nhân sự xác nhận khác thì sửa 4 chỗ đó). Mọi khác biệt còn lại của v16 là kiến trúc cũ đã bị thay — KHÔNG lấy lại.
+- **Quan hệ git ↔ v16:** git ⊇ v16 (git có mọi thứ v16 có + nhiều hơn: functions/ realtime, KPI, QR, đăng nhập từng người). Thứ duy nhất v16 từng có mà git thiếu đã được gộp (commit `7fe2159`): logic `chuanCb()/CB_ALIAS/CB_TO` (chuẩn hóa tên cán bộ + ép tổ người đã chuyển) và dữ liệu nhân sự "điều chuyển 1 cán bộ Tổ 2 → Tổ 4 (18/10/2026)" ở `ROSTER0`/`TO_ROSTER`/`ganCbThat`/`gridToLoad` trong index.html (dữ kiện này do đồng nghiệp ghi — nếu nhân sự xác nhận khác thì sửa 4 chỗ đó). Mọi khác biệt còn lại của v16 là kiến trúc cũ đã bị thay — KHÔNG lấy lại.
 
 ### 2.3. Quy tắc git pull trước khi sửa code (user yêu cầu 19/10/2026)
 - Mỗi khi chuẩn bị sửa code phải `git fetch` + `git pull --ff-only origin main` (hoặc kiểm `git log origin/main`) để lấy commit mới nhất TRƯỚC, rồi mới Edit/Write, sau đó commit + push ngay.
@@ -3992,7 +3992,7 @@ Yêu cầu: (1) hướng dẫn chấm KPI theo NĐ30 có ảnh; (2) phân quyề
 - `_middleware.js`: `requiredPerm` theo path — /data/hoso.json → hoso.view, /data/cv* → congvan.view, /hoso → hoso.view, /congvan → congvan.view, /kpi → kpi.self, /api/office-sync → congvan.sync. Admin bypass; vé cũ suy theo vai trò. Đã test live (admin) không hồi quy.
 
 ### 4.3. Quyền giao công văn (28/10, commit `53d6df9`)
-- `congvan.assign` có hiệu lực THẬT — `canAssignCv()` (_lib.js) honor quyền này qua `effectivePerms` NGOÀI 4 tài khoản mặc định (admin/khanhld/huypna/tudtq, tương thích ngược). Admin cấp quyền → người đó giao xử lý công văn @tên được (áp cả `/api/me` ẩn/hiện nút lẫn `/api/cv-assign` chặn server).
+- `congvan.assign` có hiệu lực THẬT — `canAssignCv()` (_lib.js) honor quyền này qua `effectivePerms` NGOÀI 4 tài khoản mặc định (admin + Nhân viên HCTH/Giám đốc/Văn thư, tương thích ngược). Admin cấp quyền → người đó giao xử lý công văn @tên được (áp cả `/api/me` ẩn/hiện nút lẫn `/api/cv-assign` chặn server).
 
 ### 4.4. Nhóm quyền "Nhân sự" (30/10, commit `4d9c6e0`) → tổng 24 quyền
 - Menu Nhân sự mới (`functions/api/nhansu.js`) trước chưa có quyền. Thêm 4 key: `nhansu.view` (xem danh bạ — VIEWER, mọi vai trò), `nhansu.phone` (xem SĐT có log — VIEWER, giữ hành vi cũ), `nhansu.manage` (thêm/sửa/xóa + đọc Base HRM — mặc định CHỈ admin), `nhansu.log` (xem lịch sử — CHỈ admin).
@@ -4220,7 +4220,7 @@ Yêu cầu HCTH: "api không đưa ra cho ai có api đọc được dữ liệu
 | (gộp) | 13/10/2026 | Kiến trúc functions/, gộp đăng nhập + QR + KPI, kiểm tra toàn bộ production OK |
 | — | 15/10/2026 | Số liệu Base real-time qua base-page.js (limit 50, 5 luồng retry) |
 | — | 16/10/2026 | Dọn 635 tên hồ sơ sai (550 qua API, 85 tay) |
-| `7fe2159` | 19/10/2026 | Khôi phục sau sự cố v16 deploy tay; gộp chuanCb + Bùi Tiến Thành Tổ 2→4 |
+| `7fe2159` | 19/10/2026 | Khôi phục sau sự cố v16 deploy tay; gộp chuanCb + điều chuyển 1 cán bộ Tổ 2→4 |
 | `db4694a` / `ced647d` | 19/10/2026 | Nút Soạn tin báo cáo; ẩn phần thừa trang Báo cáo |
 | `edb1416` | 22/10/2026 | office-sync công văn từ Base Office API (+141 VB → 177 đến/111 đi) |
 | `4bd2256` | 23/10/2026 | Tối ưu backend: vá IDOR file.js, giảm ghi KV, cache |
@@ -4300,7 +4300,7 @@ Module **KPI** nằm trong site `banqldabinhquoi-com-site`. Nguồn chuẩn là 
   - Mục 4 Điểm cộng (≤4). TỔNG CHUNG = `MIN(30, cộng123 + MIN(4, điểmcộng))`.
   - **Điểm KPI 70 (r25) = link O27, DÙNG CHUNG cho cả 3 cột.** TỔNG THÁNG = `MIN(100, MAX(0, chung30 + KPI70 − trừ))`.
   - Xếp loại: HTXS cần ĐỒNG THỜI ≥90đ + 100% hoàn thành (B≥A) + ≥30% việc vượt mức; else ≥75 Tốt; ≥50 HT; <50 Không HT.
-  - Chữ ký: NGƯỜI QUẢN LÝ TRỰC TIẾP | CÁ NHÂN + GIÁM ĐỐC **Phan Ngọc Anh Huy**. Header "BAN QUẢN LÝ DỰ ÁN / ĐẦU TƯ XÂY DỰNG".
+  - Chữ ký: NGƯỜI QUẢN LÝ TRỰC TIẾP | CÁ NHÂN + GIÁM ĐỐC. Header "BAN QUẢN LÝ DỰ ÁN / ĐẦU TƯ XÂY DỰNG".
 - `kpi.js` CRITERIA A1/A2 ĐÃ KHỚP mẫu; công thức `export.js` ĐÃ KHỚP mô hình.
 
 **Khoảng cách `export.js` ban đầu so với mẫu (đã nêu để sửa):** (1) tên sheet phải đổi thành "Danh mục công việc (KH tháng)" / "Bảng A1 (Lãnh đạo, quản lý)" / "Bảng A2 (Viên chức, NLĐ)"; (2) THIẾU sheet "GHI CHÚ"; (3) web làm sheet "Điểm KPI" **3 cấp** (self/dept/board) nhưng mẫu chỉ **2 cấp** (Tự + QL) → QL chấm = effective (dept→board); (4) xuất đúng Bảng theo chức danh (lãnh đạo→A1, viên chức→A2); (5) header/chữ ký/GIÁM ĐỐC. Cách chắc ăn nhất "đúng mẫu": dùng chính file mẫu làm TEMPLATE (ExcelJS load rồi điền).
@@ -4328,10 +4328,10 @@ Module **KPI** nằm trong site `banqldabinhquoi-com-site`. Nguồn chuẩn là 
 HRM `employee/list` (hrm.base.vn, token `BASE_HRM_TOKEN`) có `title`, `position_id`, `profile.m1` (quản lý trực tiếp); `team_id = 0` (không dùng). Vị trí "Phụ trách phòng KHTC/BT/HCTH/QLCTXD" (position 10318–10321) ĐỂ TRỐNG trong HRM → suy trưởng phòng theo `m1`.
 
 **Đã set role `truongphong` (KV USERS qua `POST /api/users action=setRole`) cho 7 người:**
-- Lư Vĩnh Phúc (HCTH), Lê Ngọc Bích (KHTC), Nguyễn Hoàng Tâm (QLCTXD), Trần Thị Hiền (Bồi thường).
-- 3 Tổ trưởng bồi thường: Trịnh Nguyễn Như Hùng, Lý Anh Hào, Cao Quang Tuấn (đã có từ `roleFromTitle`).
+- Phụ trách HCTH, Phụ trách kế toán (KHTC), phụ trách Phòng QLCTXD, Tổ trưởng Tổ Pháp chế (Bồi thường).
+- 3 Tổ trưởng bồi thường (Tổ nghiệp vụ Bồi thường 1/2/4) (đã có từ `roleFromTitle`).
 
-Giám đốc: Phan Ngọc Anh Huy; Phó GĐ: Nông Quốc Hùng + Lương Quí Hoà.
+Giám đốc; Phó GĐ: phụ trách QLCTXD + phụ trách Bồi thường.
 - **Còn thiếu (ghi nhận):** web chưa map phòng→thành viên từ HRM nên KPI dept-scoring hiện role-based, chưa giới hạn đúng phòng.
 
 ### Khóa kỳ đánh giá (commit 06de673)
@@ -4351,11 +4351,11 @@ Admin mở/khóa KPI theo tháng. KV key `_lock:<month>` = `{open, everyone, rol
 
 **Kích hoạt:** nút "Đồng bộ ngay" (lặp from/next tới cycleDone) + cron Worker 7:00 & 13:00 giờ VN + bước `office-sync.yml` chỉ khi dispatch tay. KHÔNG chạy mỗi vài phút.
 
-**Bỏ nhiệm vụ từ dự án CÁ NHÂN (2/11/2026, commit 909334d):** user quyết "bỏ hết cho mọi người" — việc cá nhân KHÔNG tính KPI. Lọc ở CLIENT `app.js`: `isPersonalProj = (t) => /^\s*công việc của/i.test(t.projectName)` dùng trong `personTasks`. Server vẫn SEED + sync như cũ (giữ dữ liệu, dễ revert); chỉ frontend ẩn. ⚠️ MÂU THUẪN chủ đích với SEED (SEED kéo dự án cá nhân về) → phiên sau ĐỪNG "sửa" bằng cách bỏ filter. **Hệ quả đã báo & user chấp nhận:** 5 cán bộ Phòng Biệt phái (Lê Tấn Lộc, Vương Vĩ Đại, Nguyễn Trung Bình, Nguyễn Quang Trung, Nguyễn Minh Tùng) ghi toàn bộ việc ở dự án cá nhân → nay về 0 nhiệm vụ cho tới khi ghi việc vào dự án phòng/tổ. (Cùng phiên: bỏ ô "Chi tiết chấm công" — commit bf22241; nhãn đầu đơn vị theo loại "Phụ trách phòng / Phụ trách tổ / Giám đốc" — commit 60a6439.)
+**Bỏ nhiệm vụ từ dự án CÁ NHÂN (2/11/2026, commit 909334d):** user quyết "bỏ hết cho mọi người" — việc cá nhân KHÔNG tính KPI. Lọc ở CLIENT `app.js`: `isPersonalProj = (t) => /^\s*công việc của/i.test(t.projectName)` dùng trong `personTasks`. Server vẫn SEED + sync như cũ (giữ dữ liệu, dễ revert); chỉ frontend ẩn. ⚠️ MÂU THUẪN chủ đích với SEED (SEED kéo dự án cá nhân về) → phiên sau ĐỪNG "sửa" bằng cách bỏ filter. **Hệ quả đã báo & user chấp nhận:** 5 cán bộ Phòng Biệt phái ghi toàn bộ việc ở dự án cá nhân → nay về 0 nhiệm vụ cho tới khi ghi việc vào dự án phòng/tổ. (Cùng phiên: bỏ ô "Chi tiết chấm công" — commit bf22241; nhãn đầu đơn vị theo loại "Phụ trách phòng / Phụ trách tổ / Giám đốc" — commit 60a6439.)
 
 **Fix "người khác không thấy sau đồng bộ" (29/10, commit 3415646):** triệu chứng = máy bấm sync thấy dữ liệu mới, người khác reload vẫn cũ. Nguyên nhân: `ww-tasks.js` + `wf-tasks.js` cache cứng 60s trong từng isolate; Cloudflare nhiều isolate → bản cũ tới 60s. (Dữ liệu đồng bộ nằm ở KV dùng chung, KHÔNG ở localStorage — localStorage chỉ giữ bản nháp điểm `editKey` + `kpi_names`.) Sửa: cửa sổ gom cụm 5s + kiểm theo `idx.updatedAt` (ww-tasks) / TTL 5s (wf-tasks). ⚠️ Vẫn cần RELOAD mới thấy (không có live-push).
 
-**Fix "nhiệm vụ hoàn thành trên Base nhưng web không ra điểm" (29/10, commit 18a1b74) — bug thật:** VD 12 việc của tudtq (dự án 225597 HCTH, phuclv bấm hoàn thành giúp → 100% trên Base) nhưng web lưu status 0. Gốc: sync chỉ kéo lại dự án khi `project/list.stat` đổi mà stat Base trễ → bị bỏ qua nhiều ngày. Sửa: (1) thêm `STALE_MS = 3h` — mọi dự án quá 3h vẫn kéo lại dù stat "không đổi"; (2) nút "Đồng bộ ngay" dùng `full=1` ép kéo lại tất cả. ⚠️ Dự án 225597 >400 task → `fetchProjectTasks` trần 8 trang (`PAGES_PER_PROJ`) chỉ lấy 400 task mới nhất.
+**Fix "nhiệm vụ hoàn thành trên Base nhưng web không ra điểm" (29/10, commit 18a1b74) — bug thật:** VD 12 việc của Văn thư (dự án 225597 HCTH, Phụ trách HCTH bấm hoàn thành giúp → 100% trên Base) nhưng web lưu status 0. Gốc: sync chỉ kéo lại dự án khi `project/list.stat` đổi mà stat Base trễ → bị bỏ qua nhiều ngày. Sửa: (1) thêm `STALE_MS = 3h` — mọi dự án quá 3h vẫn kéo lại dù stat "không đổi"; (2) nút "Đồng bộ ngay" dùng `full=1` ép kéo lại tất cả. ⚠️ Dự án 225597 >400 task → `fetchProjectTasks` trần 8 trang (`PAGES_PER_PROJ`) chỉ lấy 400 task mới nhất.
 
 **Fix 503 (29/10, commit 6e3094d):** `from=0` trước đây quét cả ~48 dự án trong 1 invocation → vượt **10ms CPU gói Free** → worker bị giết → 503 liên tục. `BUDGET=40` chỉ chặn fetch ngoài (gọi WeWork), không chặn vòng quét. Thêm **`SCAN_BUDGET=12`**: dừng sau 12 dự án/lượt, đặt `next=idx`; frontend lặp tới 30 lượt theo from/next (mỗi lượt 1 POST nhẹ). Giới hạn Free: **10ms CPU + 50 fetch ngoài/invocation** (KV ở hạn mức 1000 dịch vụ, không phải 50).
 
@@ -4368,7 +4368,7 @@ Yêu cầu sếp (27/10): KPI phải kéo cả **đầu việc con**, không só
 - Diag/audit tạm (admin, GET, chỉ-đọc) trong `ww-kpi-sync.js`: `?auditall=1`, `?audit=<pid>` — GỠ sau khi xong.
 
 ### 4.3. Workflow (kéo nhiệm vụ theo giai đoạn) (22/10, commit f19ebfe + b72c648)
-`functions/api/workflow-sync.js` (POST admin) + `wf-tasks.js` (GET); nút ở `quantri.html`. Tách theo TỪNG giai đoạn: `workflow/jobs` trả sẵn mảng `moves` (mỗi move = `{username, stage_id, stage_start/deadline/end}`) → KHÔNG cần job/get, chỉ ~29 request (dưới giới hạn Free 50). Mỗi move (bỏ Done/Failed) = 1 task gán `move.username`, schema trùng `tasks.json` + `source:'workflow'`/stage/workflowId/jobId, ghi KV `wf-tasks`. LOẠI id=16526 (bồi thường) + name ~/test/i. Chạy thật: **559 nhiệm vụ / 9 quy trình** (lybtt 236, kimnta 150, tramlp 87…). ⚠️ 17204 "Ngăn chặn bồi thường" (5 việc) hiện đang kéo — còn hỏi user có loại không.
+`functions/api/workflow-sync.js` (POST admin) + `wf-tasks.js` (GET); nút ở `quantri.html`. Tách theo TỪNG giai đoạn: `workflow/jobs` trả sẵn mảng `moves` (mỗi move = `{username, stage_id, stage_start/deadline/end}`) → KHÔNG cần job/get, chỉ ~29 request (dưới giới hạn Free 50). Mỗi move (bỏ Done/Failed) = 1 task gán `move.username`, schema trùng `tasks.json` + `source:'workflow'`/stage/workflowId/jobId, ghi KV `wf-tasks`. LOẠI id=16526 (bồi thường) + name ~/test/i. Chạy thật: **559 nhiệm vụ / 9 quy trình** (theo cán bộ: 236, 150, 87…). ⚠️ 17204 "Ngăn chặn bồi thường" (5 việc) hiện đang kéo — còn hỏi user có loại không.
 
 ### 4.4. Checkin (chấm công, mục 1.3) — xem chi tiết §5
 Base Checkin: `POST checkin.base.vn/extapi/v1/getlogs` + `access_token_v2` + `start_date` + `end_date` (Unix giây). Triển khai ở `functions/api/checkin-late.js` GET `?month=YYYY-MM&user=<username WeWork>`.
@@ -4377,10 +4377,10 @@ Base Checkin: `POST checkin.base.vn/extapi/v1/getlogs` + `access_token_v2` + `st
 `GET office.base.vn/extapi/v1/docs/get`. `functions/api/office-sync.js` (POST, admin) GỘP docs vào KV `data/cv.json` (giữ phân loại tay); nút "Cập nhật công văn" ở `quantri.html`. `congvan.html` đọc `data/cv.json` từ KV. (Trước đó tưởng "endpoint chưa tìm ra" — đã tìm được qua Postman Office.) Chạy thật: +141 VB mới → 177 công văn đến + 111 đi.
 
 ### 4.6. HRM (user_id, họ tên)
-`sync-hrm.js` POST `hrm.base.vn/extapi/v1/employee/list` lưu `user_id` vào KV USERS. **Lỗ hổng còn treo:** 15 tài khoản thiếu `user_id` Base (đồng bộ HRM chưa xong) → Schedule không chấm được kể cả tháng tốt: duyentk, duynhn, giaotnh, hattn, huongdnt, kiendt, kimnta, namlh, tantn, thamhth, thanhlq, thanhtdd, thuongctm, trinhntt, yenlnn.
+`sync-hrm.js` POST `hrm.base.vn/extapi/v1/employee/list` lưu `user_id` vào KV USERS. **Lỗ hổng còn treo:** 15 tài khoản thiếu `user_id` Base (đồng bộ HRM chưa xong) → Schedule không chấm được kể cả tháng tốt (danh sách 15 tài khoản cụ thể lưu ngoài kho).
 
 ### 4.7. Trạng thái triển khai (22/10/2026 — đã xong + kiểm chứng live)
-2 Cloudflare Secret `BASE_CHECKIN_TOKEN` + `BASE_OFFICE_TOKEN` đã thêm qua dashboard (type Secret) + deploy lại bằng `gh workflow run "Deploy to Cloudflare Pages" --ref main` (workflow_dispatch, KHÔNG deploy tay dashboard). Chấm công 1.3 chạy thật (vd Anh Huy T9/2026: 4 trễ → 1.3 = 1/5). Office-sync chạy thật, trang congvan hiện banner "Đồng bộ thành công".
+2 Cloudflare Secret `BASE_CHECKIN_TOKEN` + `BASE_OFFICE_TOKEN` đã thêm qua dashboard (type Secret) + deploy lại bằng `gh workflow run "Deploy to Cloudflare Pages" --ref main` (workflow_dispatch, KHÔNG deploy tay dashboard). Chấm công 1.3 chạy thật (vd một cán bộ T9/2026: 4 trễ → 1.3 = 1/5). Office-sync chạy thật, trang congvan hiện banner "Đồng bộ thành công".
 
 ---
 
@@ -4454,7 +4454,7 @@ User muốn mỗi lần nhiệm vụ *chờ đánh giá (review)* bị chuyển 
 - KHÔNG hạn + chưa xong → **period rỗng → ẨN** (sửa lỗi HCTH báo: việc không-hạn-chưa-xong trước đây rơi vào THÁNG TẠO theo start_time).
 
 Code: `ww-kpi-sync.js`: `period = dl ? periodOf(dl) : (done ? periodOf(ct||lu||st) : '')`. `workflow-sync.js` giữ nguyên `done ? periodOf(dl||end) : ''` (ẩn việc đang làm). `app.js buildPersonModel` carried: `if (f.period !== month) return`.
-- ⚠️ **Lịch sử đổi nhiều lần:** ban đầu theo kết thúc; 5/11 → theo HẠN (Phùng Văn Dũng); 9/11 user muốn "theo ngày hoàn thành" NHƯNG rà soát bắt kẽ hở (xong trễ dời tháng = gỡ phạt quá hạn + lách KPI 70B/A) → giữ deadline-rule cho việc có hạn, chỉ sửa case không-hạn-chưa-xong. period chỉ đổi sau khi RE-SYNC ("Đồng bộ ngay").
+- ⚠️ **Lịch sử đổi nhiều lần:** ban đầu theo kết thúc; 5/11 → theo HẠN; 9/11 user muốn "theo ngày hoàn thành" NHƯNG rà soát bắt kẽ hở (xong trễ dời tháng = gỡ phạt quá hạn + lách KPI 70B/A) → giữ deadline-rule cho việc có hạn, chỉ sửa case không-hạn-chưa-xong. period chỉ đổi sau khi RE-SYNC ("Đồng bộ ngay").
 
 ---
 
@@ -4470,7 +4470,7 @@ Mẫu: 2 file Excel `C:\Users\ADMIN\Desktop\SKILL PHONG HCTH\` ("Bảng tính KP
 - Lưu ý: formula Excel nhúng trong file xuất (`export.js` biến `f`) vẫn là bản rút gọn; chỉ `result` (giá trị hiển thị) đã khớp logic mới.
 
 **Đã làm nốt (push 28/10, commits a3322d7 · ed9c852 · 857f8e0 · 6ca2b1c) — 8 việc còn lại:**
-- Gộp "Phòng Biệt phái" (unit 229052) vào "Phòng Hành chính - Tổng hợp" (225597, cùng TP phuclv). `app.js`: `UNIT_MERGE`, `mergeUnit`, `homeUnitOf`, `realUnits` ẩn 229052, `unitPeople` gộp + viewUnit redirect. HCTH = 32 người, không mất ai (test headless 104/104).
+- Gộp "Phòng Biệt phái" (unit 229052) vào "Phòng Hành chính - Tổng hợp" (225597, cùng Trưởng phòng HCTH). `app.js`: `UNIT_MERGE`, `mergeUnit`, `homeUnitOf`, `realUnits` ẩn 229052, `unitPeople` gộp + viewUnit redirect. HCTH = 32 người, không mất ai (test headless 104/104).
 - Nhóm "Đã nghỉ việc" (`LEFT_UNIT='__left__'`): lưu KV qua `api/kpi-config` (key `_config`, field `left:[]`, GET mọi người đọc / POST admin). `state.leftUsers`; loại khỏi phòng + tổng quan; thẻ riêng ở Tổng quan; nút admin ở phiếu "Đánh dấu đã nghỉ việc / Khôi phục về phòng".
 - Danh sách phòng (viewUnit): 3 cột trạng thái **Tự | TP | Ban** (✓ chốt `_done` / ◐ đang / ○ chưa) + Điểm (Ban) + Xếp loại. `personBoardSummary`/`levelStatus` (bỏ qua 1.3 auto). Nút "Hoàn thành & lưu" → chốt cấp của người đăng nhập (`myFinalizeLevel`); lưu `model._done` (mỗi cấp chỉ chốt phần mình).
 - Khung lý do trừ 1.3 (`#checkinBox`).
@@ -4481,7 +4481,7 @@ Mẫu: 2 file Excel `C:\Users\ADMIN\Desktop\SKILL PHONG HCTH\` ("Bảng tính KP
 
 **Giữ họ tên người đã nghỉ (push 28/10, commit 7cc3d7c):** names.json chỉ có người đang làm (HRM) nên người nghỉ rớt tên → hiện username. Fix: `api/kpi-config` thêm map `names` (ghi đè họ tên dùng chung, admin sửa, gộp từng key, rỗng=xoá). `app.js`: `state.sharedNames` đè names.json (`{...names, ...local, ...sharedNames}`). Đã review 3 agent + sửa 3 lỗi (left group biến mất khi HRM loại; race debounce tên; khôi phục trả tên HRM). ⚠️ sharedNames thắng cả local override (admin là chuẩn — cố ý).
 
-**Lấy họ tên từ HRM (push 28/10, commit 8a62a4a):** 17 người (gồm đang làm: Ngô Hoàng Thành/thanhnhh, Trần Thuỳ Linh/linhttl) hiện username vì không có trong names.json & `EMAIL_TO_USERNAME`. Fix: (1) thêm 17 dòng email→username vào `_lib.js EMAIL_TO_USERNAME` (nay 105 email, khớp qua EMAIL vì HRM không có field username); (2) `api/kpi-hrm-names` (admin) kéo `employee/list` (cả người nghỉ `is_terminated`) → map theo email → gộp họ tên vào KV `_config.names`; (3) nút "👤 Lấy họ tên từ HRM" ở Tổng quan. Dry-run: 0 người còn hiện username (105 tên), 3 người trên HRM không có tài khoản KPI (bỏ qua).
+**Lấy họ tên từ HRM (push 28/10, commit 8a62a4a):** 17 người (gồm 2 cán bộ đang làm) hiện username vì không có trong names.json & `EMAIL_TO_USERNAME`. Fix: (1) thêm 17 dòng email→username vào `_lib.js EMAIL_TO_USERNAME` (nay 105 email, khớp qua EMAIL vì HRM không có field username); (2) `api/kpi-hrm-names` (admin) kéo `employee/list` (cả người nghỉ `is_terminated`) → map theo email → gộp họ tên vào KV `_config.names`; (3) nút "👤 Lấy họ tên từ HRM" ở Tổng quan. Dry-run: 0 người còn hiện username (105 tên), 3 người trên HRM không có tài khoản KPI (bỏ qua).
 
 > **Lưu ý:** thi đua/preview tháng cũ dựa trên `tasks.json` snapshot — nếu tháng cũ không còn trong `tasks.json` thì điểm KPI phần nhiệm vụ = 0 (giới hạn sẵn có của `buildPersonModel`, không phải lỗi mới).
 
@@ -4543,7 +4543,7 @@ Mẫu: 2 file Excel `C:\Users\ADMIN\Desktop\SKILL PHONG HCTH\` ("Bảng tính KP
 **④ Chấm nhanh theo mốc + ⑤ điểm mặc định 30đ cả Ban (23/11, commit 7dd1b32 — LIVE, CHỉ bản riêng):**
 - **④** đặt cùng 1 mốc cho mọi nhiệm vụ của người đã chọn: chọn cột (self/dept/board/`all3`), mốc TĐ (`MUC_TD` 100/80/60/0) + KQ (`MUC_KQ` 100/75/50/25/0), "— giữ nguyên —" = không đổi.
 - **⑤** bảng tiêu chí chung A2 (11 ô 1.1–3.2 + điểm cộng `cong`/trừ `tru`): nhập ô nào áp ô đó, nút "Điền tối đa"/"Xóa hết", clamp theo `max`.
-- Cả ④⑤ qua `runBulk(op, label, btn, {skipLeader})`: **BỎ QUA người bảng A1 (lãnh đạo)** — checkbox `#btSkipLeader` mặc định BẬT (HCTH: "không đụng tới phòng ban lãnh đạo"). Verify live (Phòng KH-TC): bichln A1 giữ 100/100 (bỏ qua), 4 người A2 → dept 80/75.
+- Cả ④⑤ qua `runBulk(op, label, btn, {skipLeader})`: **BỎ QUA người bảng A1 (lãnh đạo)** — checkbox `#btSkipLeader` mặc định BẬT (HCTH: "không đụng tới phòng ban lãnh đạo"). Verify live (Phòng KH-TC): Phụ trách kế toán (A1) giữ 100/100 (bỏ qua), 4 người A2 → dept 80/75.
 - ⚠️ ④⑤ chỉ chấm nhiệm vụ đang trên phiếu tháng đó; nhiệm vụ đã chấm nhưng dời kỳ được server `mergeModel` giữ nguyên điểm cũ.
 
 **Chỉ admin được xóa mọi loại nhiệm vụ — kể cả Base (24/11/2026, commit 0967eac — LIVE, cả /kpi và /kpicopy; verify live + review đa-agent):** HCTH: "chỉ duy nhất admin có quyền xóa mọi loại nhiệm vụ... kể cả nhiệm vụ base". Trước đây chỉ nhiệm vụ thủ công (`x-`) xóa được bởi `perm.self`; nhiệm vụ Base khóa 🔒. NAY: ô "Xóa" hiện 🗑 cho mọi nhiệm vụ CHỈ KHI `state.me.admin`, người khác thấy 🔒.
@@ -4573,7 +4573,7 @@ Mẫu: 2 file Excel `C:\Users\ADMIN\Desktop\SKILL PHONG HCTH\` ("Bảng tính KP
 **Trước 30/11/2026: bản đồ người→tổ là ẢNH CHỤP TĨNH** (people.json/units.json commit 1 lần `9095773`, không script nào tự sinh). Sync chỉ kéo NHIỆM VỤ, không kéo ai-thuộc-tổ. Đổi tổ trên Base KHÔNG tự phản ánh. Ô "Phòng" trong Quản trị→⚙ Quyền (`user.phong`) chỉ cho Danh bạ Nhân sự, KHÁC tổ KPI.
 
 **Cập nhật tổ/phòng từ Base (30/11, commit 2db6319, LIVE xanh — CHƯA verify member shape):** nút "🔄 Cập nhật tổ/phòng từ Base" ở Tổng quan KPI (quyền `kpi.hrmnames`). `functions/api/kpi-people-sync.js`: đọc thành viên 9 dự án qua `wework.base.vn/extapi/v3/project/get` (token `WEWORK_TOKEN`), dựng `{username:projectId}`, ghi `_config.homeUnits`. GET = xem trước KHÔNG ghi; POST = ghi (chặn nếu Base trả 0 thành viên). `app.js` loadData đọc `cfg.homeUnits` ĐÈ homeUnit tĩnh + THÊM người mới. Nút: GET xem trước → tính thay đổi ở CLIENT → bấm "Áp dụng" mới POST.
-- ⚠️ `extractMembers()` đoán nhiều field (members/users/member_usernames…) VÌ KHÔNG test được WeWork tại máy (local chỉ có BASE_TOKEN + BASE_HRM_TOKEN, không có WEWORK_TOKEN); nếu preview trả 0 thành viên xem `diag.units[].shapes/projKeys` để sửa. Tie-break người ở nhiều đơn vị: thứ tự mảng UNITS (phòng/tổ > Ban > Biệt phái). 2 người `homeUnit:null`: namlh, thanhbt.
+- ⚠️ `extractMembers()` đoán nhiều field (members/users/member_usernames…) VÌ KHÔNG test được WeWork tại máy (local chỉ có BASE_TOKEN + BASE_HRM_TOKEN, không có WEWORK_TOKEN); nếu preview trả 0 thành viên xem `diag.units[].shapes/projKeys` để sửa. Tie-break người ở nhiều đơn vị: thứ tự mảng UNITS (phòng/tổ > Ban > Biệt phái). 2 người `homeUnit:null` (tài khoản cụ thể lưu ngoài kho).
 
 **Gán tay không cần Base (30/11, commit 22da3ca, LIVE xanh):** vì nút đồng bộ Base chưa ra thành viên. Nút "✏️ Đổi tổ/phòng (thủ công)" ở Tổng quan KPI (quyền `kpi.hrmnames`) → modal danh sách người + ô chọn 1 trong 9 đơn vị → Lưu 1 lần. `kpi-people-sync.js` POST `{set:{username:projectId}}` → ghi `_config.homeUnitsManual` (merge; projectId rỗng = bỏ gán tay; chỉ nhận 9 mã hợp lệ). **homeUnitsManual THẮNG cả people.json tĩnh lẫn homeUnits(Base)** → Base re-sync KHÔNG xoá gán tay. `app.js` overlay = `{...homeUnits, ...homeUnitsManual}`. Dropdown dùng `realUnits()` (Biệt phái 229052 không hiện, chọn HCTH=225597).
 
@@ -4596,7 +4596,7 @@ Mẫu: 2 file Excel `C:\Users\ADMIN\Desktop\SKILL PHONG HCTH\` ("Bảng tính KP
 
 **Chấp nhận (by-design):** cột "HĐ chấm" KPI = "Điểm thực tế" KPI (KPI cấp Ban kế thừa cấp dưới theo quy chế; phiếu cũng dùng 1 giá trị KPI cho 3 cột).
 
-**Sửa điểm sai bảng chi tiết (commit b890100, 12/11/2026):** `thiDuaDetail` cũ đẩy 3 nhóm cột với 3 điều kiện "đã chấm" khác nhau → mỗi cột bình quân trên tập tháng khác nhau → breakdown không khớp tổng (vd Đào Thị Quỳnh Tư: muc 14+8+2 + cộng 0.5 + KPI 35 ≈ 59.5 nhưng bảng ghi 50). Sửa: gộp 1 vòng theo BIẾN THỂ, cấp nào đã chấm trong tháng thì đẩy TẤT CẢ thành phần cùng lượt → muc+cộng+KPI = tổng. `genScored` khớp hệt levelTouched. "Điểm thực tế" + "Xếp loại thực tế" = qTotal/qLoai (= cột quý bảng 1 = điểm cuối của Ban). ⚠️ Bảng KHÔNG có cột "Điểm trừ" → người có điểm trừ thì muc+cộng+KPI vẫn > tổng đúng bằng điểm trừ (chưa thêm cột, giữ "y chang" mẫu).
+**Sửa điểm sai bảng chi tiết (commit b890100, 12/11/2026):** `thiDuaDetail` cũ đẩy 3 nhóm cột với 3 điều kiện "đã chấm" khác nhau → mỗi cột bình quân trên tập tháng khác nhau → breakdown không khớp tổng (vd một cán bộ: muc 14+8+2 + cộng 0.5 + KPI 35 ≈ 59.5 nhưng bảng ghi 50). Sửa: gộp 1 vòng theo BIẾN THỂ, cấp nào đã chấm trong tháng thì đẩy TẤT CẢ thành phần cùng lượt → muc+cộng+KPI = tổng. `genScored` khớp hệt levelTouched. "Điểm thực tế" + "Xếp loại thực tế" = qTotal/qLoai (= cột quý bảng 1 = điểm cuối của Ban). ⚠️ Bảng KHÔNG có cột "Điểm trừ" → người có điểm trừ thì muc+cộng+KPI vẫn > tổng đúng bằng điểm trừ (chưa thêm cột, giữ "y chang" mẫu).
 
 ---
 
@@ -4647,7 +4647,7 @@ Tài liệu tổng hợp lịch sử công việc của Claude và Phòng HCTH (
 
 ### 1.2 Workflow Base 16526 — nguồn sự thật
 - Workflow mục tiêu **thật** (user xác nhận, URL `quytrinhcongtacboithuong-16526`): **id 16526** "Quy trình công tác bồi thường", **25 giai đoạn**, khoảng **2.373 job** (số nhích dần theo ngày). Đây là `WORKFLOW_ID` mặc định. (16979 "Test -…" là bản test cũ, không dùng.) Lưu ý 16526 **không** nằm trong phân trang `workflows/get` → UI phải tự chèn vào bộ chọn từ `/api/config`.
-- Job 16526 có người thụ lý thật ở `username` (vd baotd có 71 job, nghiadt, hiennv…); `assignee=<username>` lọc phía server.
+- Job 16526 có người thụ lý thật ở `username` (vd một cán bộ có 71 job…); `assignee=<username>` lọc phía server.
 - Vì nhiều job (~2.373) nên **mọi lọc đều server-side**: tên → `q`, mã hồ sơ → `job/get` (q toàn chữ số bị timeout), cán bộ → `assignee`, thêm stage/status/date. Client chỉ tải ≤ limit, hiện "khớp N". Dropdown cán bộ tích lũy qua các lần fetch.
 - **Hiệu năng:** limit mặc định **50** (limit 200 làm Base ~4,3s; 50 ~1s). Server cache `/api/jobs` 45s. Workflow cố định 16526 (bỏ bộ chọn workflow); endpoint `/api/workflows` còn nhưng client không gọi.
 - "Mã hồ sơ" = `id` của job (workflow `counter_enable=0` nên Base tắt tự đánh số).
@@ -4686,7 +4686,7 @@ Các trường gate lấy từ `form.customs` trong `workflow/get` (mỗi trư�
 - gid các tab: đợt1=0, đợt2=1928402245, tổng=1519936930. Tab "Bảng tên cán bộ" gid=1744946242 (46 dòng, 2 cột: rút gọn → đầy đủ).
 
 ### 2.2 Workbook 1wravV của Phòng KTHTĐT + bảng đối chiếu P.NĐHS ↔ BQLDA
-- Google Sheet **1wravV** (id `1wravV-4OtLFc4YUy_c58b8NOulKUACvIx9xeN00deos`, tên "cập nhật 13.10") = workbook làm việc **14 tab** của P.KTHTĐT. **KHÔNG công khai** (CSV ẩn danh trả 400); connector Google Sheets của user (`bqldaphuongbinhquoiai3@gmail.com`) đọc/ghi được. Tách biệt với sheet báo cáo web 15wjDNTgo.
+- Google Sheet **1wravV** (id `1wravV-4OtLFc4YUy_c58b8NOulKUACvIx9xeN00deos`, tên "cập nhật 13.10") = workbook làm việc **14 tab** của P.KTHTĐT. **KHÔNG công khai** (CSV ẩn danh trả 400); connector Google Sheets của user (`tài khoản Google dự án`) đọc/ghi được. Tách biệt với sheet báo cáo web 15wjDNTgo.
 - **Tab 'P. NĐHS - BQLDA SO SÁNH'** = "BÁO CÁO ĐỐI CHIẾU VÀ TỔNG HỢP CHÊNH LỆCH HỒ SƠ GIỮA P. NĐHS VÀ BQLDA", đối soát theo **mã + họ tên + số tờ + số thửa + ngày + địa chỉ**. **CHẠY BẰNG CÔNG THỨC**, đọc từ:
   - tab **'P. NĐHS'** = phía giao nhận (~2.128 HS; cấu trúc theo link "giao nhận" `2PACX-1vQwFSE0`).
   - tab **'BQLDA'** / **'SO SÁNH B'** = phía chuyển PKTHT (~2.340 HS; = danh sách gộp, link "chuyển PKTHT" `2PACX-1vQl_XxFv` = sheet 15wjDNTgo gid 1091081041).
@@ -4700,7 +4700,7 @@ Các trường gate lấy từ `form.customs` trong `workflow/get` (mỗi trư�
 - **Tab 'HS Trình'** (workbook 1wravV, gid 362721477, công khai qua `2PACX-1vQs8yJg6`) = hồ sơ **ĐÃ TRÌNH UBND**: cột **E "Số hồ sơ" + H "Khu phố" → mã** (vd 448/KP18); **ngày trình = cột A "NGÀY"** (điền xuôi theo nhóm) = cột P "Ghi chú" (khớp 318/318 với ngày trình gộp). ~324 hồ sơ.
 - **Tab "Danh sách gộp"** (sheetId 1091081041, workbook 15wjDNTgo): **G**=Mã, **Q**=Trạng thái, **T**=Ngày trình UBND (literal text, KHÔNG phải công thức → xóa tay an toàn), hàng 3 = dòng tổng (COUNT cột T), dữ liệu từ dòng 5.
 - **Đồng bộ tự động 'HS Trình' → gộp (thiết lập 20/10/2026, qua điều khiển Chrome của user):**
-  - Dự án **Apps Script standalone** (KHÔNG gắn sheet): id `1MXh9j4FJTe-8DxaaCiWMZgNojZLM7z5A92KZ_bv1FUu5DVNp3KXSMwLt`, chủ sở hữu `bqldaphuongbinhquoiai3@gmail.com`. Mã nguồn gốc = scratchpad `DongBo-HS-Trinh.gs`.
+  - Dự án **Apps Script standalone** (KHÔNG gắn sheet): id `1MXh9j4FJTe-8DxaaCiWMZgNojZLM7z5A92KZ_bv1FUu5DVNp3KXSMwLt`, chủ sở hữu `tài khoản Google dự án`. Mã nguồn gốc = scratchpad `DongBo-HS-Trinh.gs`.
   - Hàm **`syncTrinh`:** với mỗi mã có trong HS Trình, trong gộp đặt Q="5. Đã trình UBND phường" + điền T (ngày trình) nếu trống. **An toàn:** mã đã "5" → bỏ qua; mã đang "2/4 trả về" → KHÔNG đổi, ghi log xem tay; gửi email cho chủ khi có mã HS Trình MỚI không có trong gộp (dedup qua ScriptProperties). Idempotent.
   - **Trigger (ĐANG CHẠY):** theo thời gian, đồng hồ đếm phút, **5 phút/lần**, chạy lần đầu 11:09:30 20/10/2026, 0% lỗi. (Đặt 5' thay vì 1' để tránh vượt quota ~90 phút/ngày của Gmail → khỏi bị Google tự tắt.)
   - **⚠️ Báo cáo đếm trình theo cột T (ngày trình), KHÔNG theo Q.** Mã trùng dòng phải chọn 1 dòng (đã có dòng "5" thì bỏ).
@@ -4747,14 +4747,14 @@ Các trường gate lấy từ `form.customs` trong `workflow/get` (mỗi trư�
 - **Chưa test trực tiếp /hoso** (không có mật khẩu) → đã validate LOGIC offline bằng chính `_lib.js` trên job Base thật (32 field, 13 file, đánh số khớp, GCS tải 200). User cần quét thử để xác nhận giao diện. **Trạng thái: logic verified, UI chờ người dùng xác nhận.**
 
 ### 3.5 Hiển thị TÊN ĐẦY ĐỦ cán bộ thay username
-- **Vấn đề (2026-10-08, commit 1eddbff):** Base `job.username` = mã đăng nhập ("hainv","dunglq","baotd","trucplx"…). /hoso + /print hiện mã này; Base không cho tên đầy đủ (owners rỗng, account/get không trả JSON).
+- **Vấn đề (2026-10-08, commit 1eddbff):** Base `job.username` = mã đăng nhập (dạng mã viết tắt, ví dụ `nv01`, `nv02`…). /hoso + /print hiện mã này; Base không cho tên đầy đủ (owners rỗng, account/get không trả JSON).
 - **Nguồn tên:** cột B "Cán bộ thụ lý BQLDA" của **Danh sách gộp** (user nhập tên đầy đủ) > Danh sách tổng; tab **"Bảng tên cán bộ"** (gid 1744946242) = rút gọn → đầy đủ. `_lib.js getMaToName(env)` (cache 10') dựng map maKey → tên; dự phòng hằng `USERNAME_FULLNAME` (41 cán bộ). `fullCanbo(...)`.
 - **SỬA (commit 30f8a12):** cách "mã→gộp" BỊ SAI (gộp & tổng ghi cán bộ khác nhau cho cùng mã → đổi nhầm người). Fix: `fullCanbo` ưu tiên **USERNAME_FULLNAME[username]** (đúng người được giao trên Base); /api/baocao bung tên rút gọn → đầy đủ ngay trên chuỗi tên qua `getShortToFull` (tab "Bảng tên cán bộ"), giữ đúng người.
 - **Dùng BASE HRM API (2026-10-08, commit 9f9bf97):** `POST https://hrm.base.vn/extapi/v1/employee/list` (param `access_token_v2`) → `{code:1, employees:[...]}`, mỗi nhân sự có `user_id`, `name` đầy đủ, first/last_name, code, email… **105 nhân sự.** **Token HRM riêng:** token Workflow (`BASE_TOKEN`) KHÔNG vào được HRM (access_token_v2_invalid). User tạo token quyền app "Nhân sự" tại account.base.vn/tokensv2 → lưu `BASE_HRM_TOKEN` trong `.env`/`.dev.vars` (gitignored). **Prod không cần token** vì đã nhúng map.
-  - `_lib.js` hằng **`HRM_NAMES` = {user_id → họ tên đầy đủ}** (105, nhúng cố định). `fullCanbo(user_id, username, fullName)` = HRM_NAMES[user_id] (chuẩn nhất — Base job có `user_id`) → USERNAME_FULLNAME[username] → tên theo mã → username. mapJob/mapJobFull truyền `j.user_id`. Verify: hainv/937420→Ngô Văn Hải, trucplx/926662→Phạm Lê Xuân Trúc. **HRM join dùng `employee.user_id`** (= workflow user_id), KHÔNG phải employee.id.
-  - /baocao bung rút gọn→đầy đủ qua tab "Bảng tên cán bộ", điền đủ bằng đối chiếu HRM (A.Lộc→Lê Tấn Lộc, Tài→Lê Thành Tài, Nam→Lý Hùng Nam, Trãi→Lê Quang Trãi); **trùng tên → user chọn:** Kiệt→Phùng Anh Kiệt, Khánh→Phạm Trần Vân Khánh, A.Dũng→Lâm Quốc Dũng.
+  - `_lib.js` hằng **`HRM_NAMES` = {user_id → họ tên đầy đủ}** (105, nhúng cố định). `fullCanbo(user_id, username, fullName)` = HRM_NAMES[user_id] (chuẩn nhất — Base job có `user_id`) → USERNAME_FULLNAME[username] → tên theo mã → username. mapJob/mapJobFull truyền `j.user_id`. Verify: 2 mẫu (username + user_id → họ tên đầy đủ) khớp đúng người. **HRM join dùng `employee.user_id`** (= workflow user_id), KHÔNG phải employee.id.
+  - /baocao bung rút gọn→đầy đủ qua tab "Bảng tên cán bộ", điền đủ bằng đối chiếu HRM (tên rút gọn → họ tên đầy đủ); **trùng tên rút gọn → user chọn đúng người**.
   - **(commit 34d3a17) CÁN BỘ = NGƯỜI ĐANG NẮM HỒ SƠ TRÊN BASE** (user yêu cầu "dựa trên cán bộ đang nắm hồ sơ trên base, không theo note"): kéo TẤT CẢ job (`fetch_all_jobs.py`, phân trang là **`page_id`** không phải `page`; 2.467 job ~3,3') → maKey→user_id→HRM. **Đã ghi 1 lần cột B "Danh sách tổng"** = người nắm trên Base (`update_canbo.py --write`, round-trip 28 cột qua Apps Script; **254 hồ sơ sửa lại đúng người**). sync-apply ghi B=hrmName(user_id) để duy trì.
-  - **Còn lại không resolve (ngoài Base nên không có người nắm):** 65 hồ sơ trống cán bộ (KP19 chưa có Base), 3 ô ghi chú ("Quang nhận làm", "Bảo nhỏ đang thụ lý", "Đã chuyển giao KP18…"), 2 ô nhiều người (đã là tên đầy đủ). → tạo trên Base rồi đồng bộ, hoặc user tự điền.
+  - **Còn lại không resolve (ngoài Base nên không có người nắm):** 65 hồ sơ trống cán bộ (KP19 chưa có Base), 3 ô ghi chú dạng tự do ("… nhận làm", "… đang thụ lý", "Đã chuyển giao KP18…"), 2 ô nhiều người (đã là tên đầy đủ). → tạo trên Base rồi đồng bộ, hoặc user tự điền.
 - **Cập nhật roster khi nhân sự đổi:** chạy lại fetch HRM (`BASE_HRM_TOKEN`) → cập nhật `HRM_NAMES`. Cân nhắc đưa live (cần `BASE_HRM_TOKEN` vào Cloudflare env) để tự cập nhật.
 
 ### 3.6 Đồng bộ GIAO DIỆN toàn app + logo
@@ -4864,7 +4864,7 @@ Các trường gate lấy từ `form.customs` trong `workflow/get` (mỗi trư�
 - Thêm **bộ chọn "NGUỒN SỐ LIỆU BÁO CÁO"** (id `rpSrcSeg`, state `window.RPDOT` + localStorage `rp.src`):
   - **"Danh sách gộp"** (mặc định) = báo cáo GỐC: Phần 1 "Đã chuyển P.KTHTĐT", Phần 2 "Trình UBND", đọc gid 1091081041 + Danh sách tổng (được giao). **GIỮ NGUYÊN.**
   - **"Đợt 1 + Đợt 2 (rà soát lại)"** = infographic cùng bố cục (theo Tổ + chi tiết cán bộ): gộp tab gid 0 + gid 1928402245. **ĐẾM THẲNG MỖI LƯỢT** chuyển P.KTHTĐT (cột D) / trình UBND (cột T) — **KHÔNG khử trùng mã** (đợt 2 rà soát lại tính riêng), giữ **2.178 + 1.270 = 3.448 dòng**. KHÔNG có "được giao" (load=null) → bảng hiện số lượt chuyển theo cán bộ theo kỳ.
-- **Lý do (user yêu cầu):** user có file `Thống kê hồ sơ chuyển KTHTĐT tháng 7,8,9.xlsx` (đếm lượt theo tháng, đợt 1+2, không khử trùng) → web phải khớp. Chọn "Khoảng ngày" 01/07-30/09 → **3.292 lượt** (Excel 3.293); từng cán bộ khớp (Hồ Quốc Thạch 118, Tố Lam 116…). Vài người lệch 1-3 do web tự chuẩn hóa/gán lại tên cán bộ pháp chế (`ganCbThat`). **Phải dùng "Khoảng ngày", KHÔNG dùng "Lũy kế đến nay"** (lũy kế gồm cả tháng 6+10 = 3.448).
+- **Lý do (user yêu cầu):** user có file `Thống kê hồ sơ chuyển KTHTĐT tháng 7,8,9.xlsx` (đếm lượt theo tháng, đợt 1+2, không khử trùng) → web phải khớp. Chọn "Khoảng ngày" 01/07-30/09 → **3.292 lượt** (Excel 3.293); từng cán bộ khớp. Vài người lệch 1-3 do web tự chuẩn hóa/gán lại tên cán bộ pháp chế (`ganCbThat`). **Phải dùng "Khoảng ngày", KHÔNG dùng "Lũy kế đến nay"** (lũy kế gồm cả tháng 6+10 = 3.448).
 - Cài đặt index.html: `canon()` bỏ khử trùng khi `window.RPDOT`; nhánh `if(window.RPDOT)` trong `syncSheet` giữ tất cả recs + load=null; `setRpSecs()` giữ nhãn gộp; chốt chống race trước useData. (Bản cũ 6cf66db từng làm "thông qua + khử trùng" — đã đổi.)
 
 ### 4.14 banqldabinhquoi.com — web NỘI BỘ khác (2026-10-12, commit ccf4b98)
@@ -4895,13 +4895,13 @@ Quy trình chuẩn lập danh sách hồ sơ bồi thường theo tổ + cán b�
 - **KHÔNG gộp mã.** Mã trùng phần lớn là 2 thửa hợp lệ, không phải lỗi → giữ nguyên tất cả. (Lần trước gộp mã là SAI, làm thiếu số.)
 - **Hồ sơ LƯU TRỮ (is_archive=1):** GIỮ nếu KHÔNG có bản đang chạy (is_archive=0) cùng mã (vd 267, 337, 935/KP19); BỎ nếu trùng mã với 1 bản active (vd 918/KP19 lưu trữ = bản dư). Đánh dấu "ĐÃ LƯU TRỮ" trong Excel.
 - **Số thật (snapshot 26/10):** Base `total_items` 2.579; trong đó 4 archive (267, 337, 935 giữ + 918 là bản trùng bỏ) → **2.578 hồ sơ**. Nhích theo ngày (có người thêm HS liên tục).
-- **Gán tổ = theo CÁN BỘ đang giữ** (định nghĩa của sếp: tổ Hào=Tổ2, Trang=Tổ3, Hùng=Tổ4):
+- **Gán tổ = theo CÁN BỘ đang giữ** (định nghĩa của sếp: theo Tổ trưởng từng tổ — Tổ 2/3/4):
   - KP17 → Tổ 1 (toàn bộ); KP18 → Tổ 2 (toàn bộ); KP19 → Tổ 2/3/4 theo cán bộ.
   - Cán bộ = `username` của job → tổ qua bản đồ username→tổ (scratchpad `kp19_thuly.json`).
-  - **Hồ sơ ở bước "7.1.1 Tổ Pháp Chế" (hoặc username trống):** KHÔNG tính cho người Pháp Chế. `dunglq` = **Lâm Quốc Dũng** là người Tổ Pháp Chế đang kiểm tra, KHÔNG phải chủ. Phải **trả về người giữ BƯỚC TRƯỚC** (bước "5. Nhận Định Hồ Sơ Pháp Lý") lấy từ `moves` (move không phải 7.1.1 có `stage_start` lớn nhất → `username`/`user_id` = cán bộ thụ lý thật). Tổ suy từ cán bộ đó.
-  - Tên đầy đủ: dùng `HRM_NAMES` (user_id→tên, chuẩn nhất) rồi `USERNAME_FULLNAME` trong `app/functions/_lib.js`. **Lưu ý: USERNAME_FULLNAME ghi nhầm dunglq="Võ Trọng Phúc"; thực tế HRM = Lâm Quốc Dũng.**
-- **Kết quả chốt 26/10 (2.578 bộ, gồm 3 HS lưu trữ thật ở Tổ 4):** Tổ 1 = **677** (KP17) · Tổ 2 = **594** (KP18 498 + KP19 96) · Tổ 3 = **617** (KP19) · Tổ 4 = **690** (KP19). Bộ 103/KP19 đi qua 2 tổ: user chốt tính Tổ 4 (người giữ gần nhất Trúc); nếu tính cán bộ gốc Hiển thì Tổ 3=618 / Tổ 4=689.
-- **19 hồ sơ ở 7.1.1 đã trả về chủ:** trucplx (Tổ4) 8 bộ [103,104,117,118,130,131,1507,1508], baotd (Tổ3) 6 [644,790,945,1426,1427,1568], khanhptv (Tổ3) 2 [1459,1580], baohlq (Tổ4) 2 [259,1547], phucvt (Tổ3) 1 [1320].
+  - **Hồ sơ ở bước "7.1.1 Tổ Pháp Chế" (hoặc username trống):** KHÔNG tính cho người Pháp Chế. Cán bộ Tổ Pháp chế đang kiểm tra KHÔNG phải chủ. Phải **trả về người giữ BƯỚC TRƯỚC** (bước "5. Nhận Định Hồ Sơ Pháp Lý") lấy từ `moves` (move không phải 7.1.1 có `stage_start` lớn nhất → `username`/`user_id` = cán bộ thụ lý thật). Tổ suy từ cán bộ đó.
+  - Tên đầy đủ: dùng `HRM_NAMES` (user_id→tên, chuẩn nhất) rồi `USERNAME_FULLNAME` trong `app/functions/_lib.js`. **Lưu ý: USERNAME_FULLNAME từng ghi nhầm họ tên của một username; đã sửa lại đúng theo HRM.**
+- **Kết quả chốt 26/10 (2.578 bộ, gồm 3 HS lưu trữ thật ở Tổ 4):** Tổ 1 = **677** (KP17) · Tổ 2 = **594** (KP18 498 + KP19 96) · Tổ 3 = **617** (KP19) · Tổ 4 = **690** (KP19). Bộ 103/KP19 đi qua 2 tổ: user chốt tính Tổ 4 (người giữ gần nhất); nếu tính cán bộ gốc (Tổ 3) thì Tổ 3=618 / Tổ 4=689.
+- **19 hồ sơ ở 7.1.1 đã trả về chủ:** (Tổ4) 8 bộ [103,104,117,118,130,131,1507,1508], (Tổ3) 6 [644,790,945,1426,1427,1568], (Tổ3) 2 [1459,1580], (Tổ4) 2 [259,1547], (Tổ3) 1 [1320].
 - **Script dựng:** `kpiwork/build_live.py` (base_live.json + sheet gộp + moves → records_live.json + to_canbo_kp.json) → `build_live_xlsx.py` xuất **`D:\QR code ho so Base\Ho-so-theo-To-va-tung-can-bo-BASE.xlsx`** (Bảng tổ + Theo cán bộ + Toàn bộ + 1 sheet/cán bộ, cột Ghi chú báo bộ đang ở Pháp Chế). Sheet gộp còn có cột "Cán bộ thụ lý BQLDA" (dự phòng khi moves không có).
 
 ---
@@ -4909,21 +4909,21 @@ Quy trình chuẩn lập danh sách hồ sơ bồi thường theo tổ + cán b�
 ## 7. Báo cáo biệt phái KP11-19 (file `Bao-cao-tien-do-biet-phai-TONG-KP11-19-*.xlsx`)
 
 - **Sự thật nguồn:** 3 file nguồn (`Desktop\mới\`: "Báo cáo cán bộ biệt phái KP 17,18,19.xlsx", "Danh sách xác nhận nguồn gốc Khu Phố 11-12-13.xlsx", "DS KP 14, 15, 16 HS dự án BQ.xlsx") CHỈ có **11 cán bộ thụ lý thật** (~11 TỔNG, không phải mỗi KP). Mỗi KP do 3-7 người xử lý là bình thường. Tổng **3.512 HS**.
-- **11 người (thụ lý ĐẤT):** Nguyễn Văn Bình 683, Đỗ Hồng An 571, Nguyễn Minh Tùng 566, Lê Thành Tài 407, Yến 301, Phượng 229, Dương Thị Thùy Trinh 202, Lê Tấn Lộc 148, Phương 140, Trần Tấn Trường 128, Phùng Anh Kiệt 117 (+ "chưa phân công" 20).
-- **Lỗi v1/v2/v3** (`build_tong_kp.py` dòng 43-59 hàm `to_roster` + excluded): lọc theo roster 18 tên cứng, khớp token cuối → LOẠI OAN 4 người (An, Yến, Phượng, Phương = 1.263 HS ~36% mất) + GÁN SAI "Nguyễn Văn Bình" → "Nguyễn Trung Bình". v3 chỉ còn 7 người.
-- **v4** (`build_tong_kp_v4.py`): bỏ lọc, gộp-không-loại, sửa đúng Nguyễn Văn Bình; giữ Yến/Phượng/Phương. NHƯNG v4 CHỈ đếm cán bộ thụ lý ĐẤT (Tổ NN-MT), BỎ SÓT cán bộ thụ lý NHÀ (Tổ XD-CT).
-- **v5 (`build_tong_kp_v5.py`) — DÙNG BẢN NÀY:** thêm nhóm THỤ LÝ NHÀ + cột "Vai trò" (Đất/Nhà). Nguồn nhà: KP11-13 cột J; KP14-16 cột K "Tổ XD-CT"; KP17-19 = workbook gốc 1wravV tab HS thẩm định L1(nhà=N)/L2(nhà=M)/L1(7.9.26)(nhà=M). **Nhà theo người:** Trường 579, Lộc 391, Dũng 360, Vương Vĩ Đại 135, Phong Gia Hào 130, Huy 121, Sang 119, Minh 92, Bình 2 = **TỔNG NHÀ 1.929** (Đất vẫn 3.512). Mỗi hồ sơ 1 lượt đất + 1 lượt nhà.
-- **CHỜ USER XÁC NHẬN họ đầy đủ:** Huy, Sang (nhà KP11-13), Minh (nhà KP14-16), Dũng (nhà KP17-19 — có thể Lâm Quốc Dũng pháp chế, chưa chắc biệt phái). Nguyễn Quang Trung làm SỐ LIỆU → bỏ qua (không thụ lý).
-- **Roster 20 tên user cấp = danh sách phòng rộng**, lệch với 11 người thực thụ lý KP11-19. Cần xác nhận: họ đầy đủ Yến/Phượng/Phương; An/Yến/Phượng/Phương có đúng diện biệt phái không. **Trạng thái: còn treo — chờ user xác nhận roster.**
+- **11 người (thụ lý ĐẤT):** CB1 683, CB2 571, CB3 566, CB4 407, CB5 301, CB6 229, CB7 202, CB8 148, CB9 140, CB10 128, CB11 117 (+ "chưa phân công" 20). (Danh tính từng cán bộ tra ở roster ngoài kho.)
+- **Lỗi v1/v2/v3** (`build_tong_kp.py` dòng 43-59 hàm `to_roster` + excluded): lọc theo roster 18 tên cứng, khớp token cuối → LOẠI OAN 4 người (= 1.263 HS ~36% mất) + GÁN SAI do trùng token tên (2 cán bộ tên gần giống). v3 chỉ còn 7 người.
+- **v4** (`build_tong_kp_v4.py`): bỏ lọc, gộp-không-loại, sửa đúng trường hợp trùng tên; giữ 3 cán bộ bị loại oan. NHƯNG v4 CHỈ đếm cán bộ thụ lý ĐẤT (Tổ NN-MT), BỎ SÓT cán bộ thụ lý NHÀ (Tổ XD-CT).
+- **v5 (`build_tong_kp_v5.py`) — DÙNG BẢN NÀY:** thêm nhóm THỤ LÝ NHÀ + cột "Vai trò" (Đất/Nhà). Nguồn nhà: KP11-13 cột J; KP14-16 cột K "Tổ XD-CT"; KP17-19 = workbook gốc 1wravV tab HS thẩm định L1(nhà=N)/L2(nhà=M)/L1(7.9.26)(nhà=M). **Nhà theo người:** CBa 579, CBb 391, CBc 360, CBd 135, CBe 130, CBf 121, CBg 119, CBh 92, CBi 2 = **TỔNG NHÀ 1.929** (Đất vẫn 3.512). Mỗi hồ sơ 1 lượt đất + 1 lượt nhà.
+- **CHỜ USER XÁC NHẬN họ đầy đủ một số cán bộ thụ lý nhà:** 2 người (nhà KP11-13), 1 người (nhà KP14-16), 1 người (nhà KP17-19 — có thể là cán bộ Tổ Pháp chế, chưa chắc biệt phái). 1 cán bộ làm SỐ LIỆU → bỏ qua (không thụ lý).
+- **Roster 20 tên user cấp = danh sách phòng rộng**, lệch với 11 người thực thụ lý KP11-19. Cần xác nhận: họ đầy đủ một số cán bộ; 4 cán bộ có đúng diện biệt phái không. **Trạng thái: còn treo — chờ user xác nhận roster.**
 
 ---
 
 ## 8. NotebookLM — kho tri thức dự án + nối API/MCP Google
 
-- **Sổ NotebookLM (Gemini Notebook)** "banqldabinhquoi.com — Tri thức dự án", notebook id `de23781a-d849-4590-b645-8b1e7eaac506`, tài khoản **bqldaphuongbinhquoiai3@gmail.com**. Có **11 nguồn** tài liệu kỹ thuật (00 tổng quan + 01..10 mảng hệ thống), biên tự động từ mã nguồn v12 bằng workflow, **KHÔNG PII/secret**. Bản markdown gốc lưu ở `D:\code banqlda\notebooklm-nguon-banqlda\` (ngoài repo → Cloudflare không phục vụ công khai) + bản copy `scratchpad\notebooklm\`.
+- **Sổ NotebookLM (Gemini Notebook)** "banqldabinhquoi.com — Tri thức dự án", notebook id `de23781a-d849-4590-b645-8b1e7eaac506`. Có **11 nguồn** tài liệu kỹ thuật (00 tổng quan + 01..10 mảng hệ thống), biên tự động từ mã nguồn v12 bằng workflow, **KHÔNG PII/secret**; tài khoản Google dự án (lưu ngoài kho). Bản markdown gốc lưu ở `D:\code banqlda\notebooklm-nguon-banqlda\` (ngoài repo → Cloudflare không phục vụ công khai) + bản copy `scratchpad\notebooklm\`.
 - **Nối API/MCP CHÍNH THỨC của Google (đã dựng xong 02/12/2026):**
   - Project Google Cloud **`notebooklm-banqlda`**, đã bật API `notebook.googleapis.com`.
-  - Token mặc định của gcloud **bị Google chặn** scope `notebook` ("Ứng dụng này đã bị chặn" — scope nhạy cảm). **Cách vượt:** tạo **OAuth client Desktop riêng** trong Google Auth Platform (External + Testing, thêm ai3 làm test user), rồi: `gcloud auth application-default login --client-id-file=<client.json> --scopes="https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/notebook"` → qua cảnh báo "ứng dụng chưa xác minh → Tiếp tục".
+  - Token mặc định của gcloud **bị Google chặn** scope `notebook` ("Ứng dụng này đã bị chặn" — scope nhạy cảm). **Cách vượt:** tạo **OAuth client Desktop riêng** trong Google Auth Platform (External + Testing, thêm tài khoản dự án làm test user), rồi: `gcloud auth application-default login --client-id-file=<client.json> --scopes="https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/notebook"` → qua cảnh báo "ứng dụng chưa xác minh → Tiếp tục".
   - **Token hết hạn 1 giờ**, lấy lại: `gcloud auth application-default print-access-token` (gcloud ở `%LOCALAPPDATA%\Google\Cloud SDK\...\bin\gcloud.cmd`).
   - **REST tạo nguồn:** `POST https://notebook.googleapis.com/v1/notebooks/<id>/sources` body `{"displayName":"...","textContent":{"content":"<markdown>"}}` + headers `Authorization: Bearer <token>` và `x-goog-user-project: notebooklm-banqlda`. (textContent **không** nhận mimeType.)
   - **API KHÔNG hỗ trợ DELETE nguồn (501)** → xóa nguồn phải làm qua giao diện web.
