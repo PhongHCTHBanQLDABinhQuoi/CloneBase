@@ -24,6 +24,10 @@ module.exports = function auditRoutes(r, ctx) {
     return au;
   };
   const canWork = (au) => ['manage', 'team'].includes(au.role);
+  // Duoc CHOT dot kiem ke: nguoi quan ly tai san HOAC to truong cua chinh dot do.
+  // Dung chung cho tuyen `close` (chan that) va co `perm.close` cua chi tiet dot, de co hien thi
+  // khong bao gio lech voi luat dang ap dung. Luat "dot con mo" do `needOpen` giu.
+  const mayClose = (au, user) => au.role === 'manage' || au.leader_id === user.id;
   const needOpen = (au) => { if (au.status !== 'open') throw badRequest('Đợt kiểm kê đã chốt'); };
   const sendAudit = (au, ids, title, body, actorId) => notify.send(ids, {
     type: 'asset', title: `${title}: ${au.name}`, body, link: `/assets/audits/${au.id}`, entity: 'asset_audit', entityId: au.id, actorId,
@@ -130,7 +134,8 @@ module.exports = function auditRoutes(r, ctx) {
     au.items.forEach((it) => { it.result_label = AUDIT_RESULT[it.result]; it.book_status_label = STATUS[it.book_status] || ''; });
     au.stats = stats(au.id);
     au.org = { name: settings.get('org.name', ''), parent: settings.get('org.parent', ''), place: svc.cfg('place_name') };
-    au.perm = { work: canWork(au) && au.status === 'open', manage: au.role === 'manage' };
+    // `close`: bay dung luat cua tuyen chot dot — co hien thi, tuyen chot van kiem lai y het.
+    au.perm = { work: canWork(au) && au.status === 'open', manage: au.role === 'manage', close: mayClose(au, req.user) && au.status === 'open' };
     if (req.query.format === 'csv') {
       return sendCsv(res, `kiem-ke-${au.code}.csv`, [
         { label: 'Mã tài sản', value: (x) => x.code || '' }, { label: 'Tên tài sản', value: (x) => x.name || x.surplus_name },
@@ -245,7 +250,7 @@ module.exports = function auditRoutes(r, ctx) {
 
   r.post('/audits/:aid/close', ah(async (req, res) => {
     const au = loadAudit(req);
-    if (au.role !== 'manage' && au.leader_id !== req.user.id) throw forbidden('Chỉ tổ trưởng kiểm kê hoặc người quản lý tài sản được chốt đợt');
+    if (!mayClose(au, req.user)) throw forbidden('Chỉ tổ trưởng kiểm kê hoặc người quản lý tài sản được chốt đợt');
     needOpen(au);
     const data = validate(req.body, { conclusion: { type: 'string', max: 5000 }, apply_broken: { type: 'bool' }, force: { type: 'bool' } });
     const st = stats(au.id);
