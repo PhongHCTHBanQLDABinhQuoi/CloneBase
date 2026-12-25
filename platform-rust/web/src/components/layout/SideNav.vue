@@ -24,6 +24,7 @@
           <a
             :href="href"
             :class="['nav-link', { active: isActive }]"
+            :title="item.label"
             @click="(e) => { navigate(e); $emit('navigate'); }"
           >
             <span class="nav-ic">

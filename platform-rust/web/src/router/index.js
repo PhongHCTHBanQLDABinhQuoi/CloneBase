@@ -409,7 +409,9 @@ const routes = [
   { path: '/kpi/annual/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'annual', id: to.params.id } }) },
   { path: '/kpi/annual', redirect: { path: '/kpi', query: { tab: 'annual' } } },
   { path: '/kpi/products/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'products', id: to.params.id } }) },
-  { path: '/:pathMatch(.*)*', redirect: '/home' }
+  { path: '/:pathMatch(.*)*', redirect: '/home' },
+  // Đặt lại mật khẩu bằng mã trong email — công khai, App.vue tự dựng màn này.
+  { path: '/reset-password', name: 'reset-password', component: () => import('@/views/ResetPasswordView.vue'), meta: { public: true } }
 ];
 
 const router = createRouter({

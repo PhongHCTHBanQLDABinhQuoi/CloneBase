@@ -16,6 +16,7 @@ import StateView from '@/components/shared/StateView.vue';
 import UsersTab from './admin/UsersTab.vue';
 import OrgTab from './admin/OrgTab.vue';
 import RolesTab from './admin/RolesTab.vue';
+import GroupsTab from './admin/GroupsTab.vue';
 import ApiTab from './admin/ApiTab.vue';
 import WebhooksTab from './admin/WebhooksTab.vue';
 import SettingsTab from './admin/SettingsTab.vue';
@@ -38,6 +39,7 @@ const ALL = [
   { key: 'users', label: 'Tài khoản', perms: ['admin.users.view'], comp: UsersTab },
   { key: 'org', label: 'Phòng ban & chức danh', perms: ['admin.users.view', 'admin.departments.manage'], comp: OrgTab },
   { key: 'roles', label: 'Vai trò & quyền', perms: ['admin.users.view'], comp: RolesTab },
+  { key: 'groups', label: 'Nhóm người dùng', perms: ['admin.users.view', 'admin.groups.manage'], comp: GroupsTab },
   { key: 'api', label: 'Mã API', perms: ['admin.api.manage'], comp: ApiTab },
   { key: 'webhooks', label: 'Webhook', perms: ['admin.api.manage'], comp: WebhooksTab },
   { key: 'settings', label: 'Cấu hình', perms: ['admin.users.view', 'admin.settings.manage'], comp: SettingsTab },

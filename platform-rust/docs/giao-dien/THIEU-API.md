@@ -100,3 +100,13 @@ Còn thiếu, cần máy chủ bổ sung:
 - Trả cờ tài khoản khách (`is_guest` + `allowed_modules`). Lõi Rust đã tính sẵn hai giá trị này
   (`rbac::guest_allowed_modules`, `User.guest/allowed`) nhưng không lộ ra tuyến `me`, nên giao
   diện KHÔNG thể ẩn phân hệ với tài khoản khách — khách vẫn thấy đủ menu, bấm vào mới nhận 403.
+
+## Khung ứng dụng / xác thực (nhánh fe/quantri)
+
+| METHOD đường dẫn | Hiện trạng | Ảnh hưởng / đề nghị cho máy chủ |
+|---|---|---|
+| `GET /api/auth/me`, `POST /api/auth/login` (Rust) | Không trả `must_setup_2fa`, `twofa_required` | Giao diện phải gọi thêm `GET /api/me/security` sau đăng nhập. Nên trả cờ ngay trong `me` |
+| `POST /api/auth/login` (Rust) | `LoginReq` không nhận `remember`; bước 2FA cũng ghi `remember = 0` | Chưa làm ô "Ghi nhớ đăng nhập" (làm ô giả thì vô tác dụng) |
+| Liên kết đặt lại mật khẩu trong email (Node) | Dạng `${app_url}/#/reset-password?token=…` | Chỉ mở giao diện mới khi `app_url` kết thúc bằng `/ui`; để trống `/ui` thì mở bản cũ |
+| `public/sw.js` | Mọi điều hướng đều lưu đệm vào khóa `/` | Chưa đăng ký service worker từ `/ui` (sẽ ghi HTML của `/ui` đè trang bản cũ khi mất mạng). Cần sửa `sw.js` trước |
+

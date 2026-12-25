@@ -2,7 +2,9 @@
   <NConfigProvider :theme="naiveTheme" :theme-overrides="themeOverrides" :locale="viVN" :date-locale="dateViVN">
     <NMessageProvider placement="bottom-right" :duration="3200">
       <NDialogProvider>
-        <LoginView v-if="isLoginRoute" />
+        <ResetPasswordView v-if="isResetRoute" />
+        <Setup2faView v-else-if="needs2fa" />
+        <LoginView v-else-if="isLoginRoute" />
         <AppShell v-else-if="showShell">
           <RouterView />
         </AppShell>
@@ -26,6 +28,8 @@ import { getNaiveTheme, getThemeOverrides } from '@/theme/naiveTheme';
 import AppShell from '@/components/layout/AppShell.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
 import LoginView from '@/views/LoginView.vue';
+import ResetPasswordView from '@/views/ResetPasswordView.vue';
+import Setup2faView from '@/views/Setup2faView.vue';
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -34,7 +38,11 @@ const themeStore = useThemeStore();
 const naiveTheme = computed(() => getNaiveTheme(themeStore.isDark));
 const themeOverrides = computed(() => getThemeOverrides(themeStore.isDark));
 
-const isLoginRoute = computed(() => route.name === 'login' || (!auth.booting && !auth.isAuthenticated));
+const isResetRoute = computed(() => !auth.booting && route.name === 'reset-password');
+const needs2fa = computed(() => !auth.booting && auth.isAuthenticated && auth.mustSetup2fa);
+// Còn nợ đổi mật khẩu thì luôn ở màn đăng nhập, kể cả khi đăng nhập lại ngay trên trang đang mở.
+const isLoginRoute = computed(() => route.name === 'login'
+  || (!auth.booting && (!auth.isAuthenticated || (!auth.previewMode && !!auth.user?.must_change_password))));
 const showShell = computed(() => !auth.booting && auth.isAuthenticated && route.name !== 'login');
 </script>
 

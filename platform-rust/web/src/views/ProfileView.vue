@@ -23,42 +23,21 @@
         <AppIcon name="shield" :size="15" />
         <span>Bảo mật & đăng nhập</span>
       </button>
+      <button
+        v-if="meta.mailEnabled"
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'email'"
+        :class="['ptab', { active: tab === 'email' }]"
+        @click="setTab('email')"
+      >
+        <AppIcon name="bell" :size="15" />
+        <span>Thông báo qua email</span>
+      </button>
     </div>
 
-    <div v-if="tab === 'info'" class="prof-grid">
-      <section class="card">
-        <div class="prof-id">
-          <span class="prof-avatar">{{ userInitials(displayName) }}</span>
-          <div>
-            <h2>{{ displayName }}</h2>
-            <div class="muted">{{ auth.user?.title || 'Cán bộ' }}</div>
-            <div class="faint">@{{ auth.user?.username }}</div>
-          </div>
-        </div>
-        <dl class="kv-grid">
-          <dt>Tên đăng nhập</dt>
-          <dd>@{{ auth.user?.username }}</dd>
-          <dt>Chức danh</dt>
-          <dd>{{ auth.user?.title || '—' }}</dd>
-          <dt>Vai trò hệ thống</dt>
-          <dd>
-            <StatusChip :tone="auth.user?.is_admin ? 'accent' : 'todo'">
-              {{ auth.user?.is_admin ? 'Quản trị hệ thống' : 'Người dùng' }}
-            </StatusChip>
-          </dd>
-        </dl>
-      </section>
-
-      <section class="card">
-        <h3 class="card-title">Quyền của tôi</h3>
-        <p class="faint" style="margin: 4px 0 12px">Danh sách quyền được cấp qua vai trò trên máy chủ.</p>
-        <div class="perm-wrap">
-          <StatusChip v-if="auth.hasPerm('*')" tone="danger">Toàn quyền quản trị</StatusChip>
-          <StatusChip v-for="p in permsList" :key="p" tone="todo">{{ p }}</StatusChip>
-          <span v-if="!permsList.length && !auth.hasPerm('*')" class="faint">Không có quyền đặc biệt nào.</span>
-        </div>
-      </section>
-    </div>
+    <ProfileInfo v-if="tab === 'info'" />
+    <ProfileNotify v-else-if="tab === 'email'" />
 
     <div v-else class="sec-stack">
       <div class="prof-grid">
@@ -94,9 +73,10 @@
             <p class="faint" style="margin: 6px 0 12px">
               Ngoài mật khẩu, mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng xác thực trên điện thoại.
             </p>
+            <p v-if="twofa?.required" class="req-note">Vai trò của bạn bắt buộc dùng xác thực hai lớp.</p>
             <div v-if="twofa?.enabled" class="sec-meta">
               <div>Bật từ: <b>{{ fmtDateTime(twofa.enabled_at) }}</b></div>
-              <div>Mã dự phòng còn lại: <b>{{ twofa.backup_remaining ?? 0 }}</b> mã</div>
+              <div>Mã dự phòng còn lại: <b>{{ twofa.backup_remaining ?? 0 }}</b> mã <StatusChip v-if="(twofa.backup_remaining ?? 0) <= 3" tone="review">Sắp hết, nên tạo mã mới</StatusChip></div>
               <div class="sec-actions">
                 <BaseButton variant="secondary" size="sm" @click="openRegen">Tạo mã dự phòng mới</BaseButton>
                 <BaseButton v-if="!twofa.required" variant="ghost" size="sm" @click="openDisable2fa">Tắt 2FA</BaseButton>
@@ -131,7 +111,7 @@
                 <StatusChip v-if="s.current" tone="done">Thiết bị này</StatusChip>
               </div>
               <div class="faint">
-                IP {{ s.ip || 'không rõ' }} · Đăng nhập {{ fmtDateTime(s.created_at) }} · Hoạt động {{ relTime(s.last_seen_at) }}
+                IP {{ s.ip || 'không rõ' }} · Đăng nhập {{ fmtDateTime(s.created_at) }} · Hoạt động {{ relTime(s.last_seen_at) }}{{ s.remember ? ' · có ghi nhớ đăng nhập' : '' }}
               </div>
             </div>
             <BaseButton v-if="!s.current" variant="ghost" size="sm" @click="revokeSession(s.id)">Đăng xuất</BaseButton>
@@ -154,33 +134,22 @@
             <StatusChip :tone="row.success ? 'done' : 'danger'">
               {{ row.success ? 'Thành công' : 'Thất bại' }}
             </StatusChip>
+            <div v-if="row.reason" class="faint">{{ row.reason }}</div>
           </template>
+          <template #cell-method="{ row }">{{ LOGIN_METHODS[row.method] || row.method || '—' }}</template>
         </DataTable>
         <div v-else class="faint" style="margin-top: 8px">Chưa có lịch sử đăng nhập nào được ghi nhận.</div>
+        <div v-if="histTotal > HIST_SIZE" class="hist-pager">
+          <span class="faint">Trang {{ histPage }} / {{ Math.ceil(histTotal / HIST_SIZE) }}</span>
+          <BaseButton variant="secondary" size="sm" :disabled="histPage <= 1" @click="goHist(histPage - 1)">Trang trước</BaseButton>
+          <BaseButton variant="secondary" size="sm" :disabled="histPage * HIST_SIZE >= histTotal" @click="goHist(histPage + 1)">Trang sau</BaseButton>
+        </div>
       </section>
     </div>
 
     <!-- Thiết lập 2FA -->
     <BaseModal :open="!!setupData" title="Bật xác thực hai lớp" width="480px" @close="setupData = null">
-      <div v-if="setupData" class="twofa-setup">
-        <p class="faint" style="margin: 0">Quét mã QR bằng Google Authenticator / Microsoft Authenticator hoặc nhập khóa thủ công:</p>
-        <div class="qr-row">
-          <img v-if="setupData.qr" :src="setupData.qr" alt="Mã QR xác thực hai lớp" width="160" height="160" class="qr-img" />
-          <div class="qr-info">
-            <div class="faint">Khóa thiết lập</div>
-            <code class="mono">{{ setupData.secret_display || setupData.secret }}</code>
-          </div>
-        </div>
-        <div class="field-group" style="margin-bottom: 0">
-          <label for="tf-enable-code">Nhập mã 6 số để xác nhận</label>
-          <NInput id="tf-enable-code" v-model:value="tfCode" placeholder="000000" maxlength="7" />
-        </div>
-        <div v-if="tfErr" class="err-txt">{{ tfErr }}</div>
-      </div>
-      <template #footer>
-        <BaseButton variant="ghost" @click="setupData = null">Hủy</BaseButton>
-        <BaseButton variant="primary" :loading="tfSaving" @click="confirmEnable2fa">Xác nhận & bật</BaseButton>
-      </template>
+      <TwoFactorSetup v-if="setupData" :data="setupData" @enabled="onEnabled" />
     </BaseModal>
 
     <!-- Xác nhận mật khẩu + mã (tắt 2FA / tạo lại mã) -->
@@ -200,16 +169,7 @@
       </template>
     </BaseModal>
 
-    <!-- Hiển thị mã dự phòng một lần -->
-    <BaseModal :open="backupCodes.length > 0" title="Lưu mã dự phòng (chỉ hiện một lần)" width="440px" @close="backupCodes = []">
-      <p class="faint" style="margin-top: 0">Mỗi mã chỉ dùng được một lần khi không có điện thoại.</p>
-      <ol class="backup-grid">
-        <li v-for="c in backupCodes" :key="c"><code>{{ c }}</code></li>
-      </ol>
-      <template #footer>
-        <BaseButton variant="primary" @click="backupCodes = []">Tôi đã lưu các mã này</BaseButton>
-      </template>
-    </BaseModal>
+    <BackupCodesModal :codes="backupCodes" @close="backupCodes = []" />
 
     <ConfirmModal
       :open="confirmRevokeOthers"
@@ -230,7 +190,12 @@ import { api } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
-import { fmtDateTime, relTime, userInitials } from '@/utils/format';
+import { fmtDateTime, relTime } from '@/utils/format';
+import { useMetaStore } from '@/stores/meta';
+import ProfileInfo from './profile/ProfileInfo.vue';
+import ProfileNotify from './profile/ProfileNotify.vue';
+import TwoFactorSetup from '@/components/security/TwoFactorSetup.vue';
+import BackupCodesModal from '@/components/security/BackupCodesModal.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -244,9 +209,17 @@ const auth = useAuthStore();
 const toast = useToastStore();
 const { setQuery, getParam } = useUrlQuery();
 
-const tab = computed(() => (getParam('tab', 'info') === 'security' ? 'security' : 'info'));
-const displayName = computed(() => auth.user?.full_name || auth.user?.username || 'Người dùng');
-const permsList = computed(() => (Array.isArray(auth.user?.perms) ? auth.user.perms.filter((p) => p !== '*') : []));
+const meta = useMetaStore();
+meta.load();
+const tab = computed(() => {
+  const t = getParam('tab', 'info');
+  return t === 'security' || (t === 'email' && meta.mailEnabled) ? t : 'info';
+});
+
+const LOGIN_METHODS = { password: 'Mật khẩu', totp: 'Mật khẩu và mã xác thực', backup_code: 'Mật khẩu và mã dự phòng' };
+const HIST_SIZE = 15;
+const histPage = ref(1);
+const histTotal = ref(0);
 
 const pwForm = reactive({ old: '', next: '', confirm: '' });
 const pwErr = ref('');
@@ -260,7 +233,6 @@ const loginHistory = ref([]);
 const confirmRevokeOthers = ref(false);
 
 const setupData = ref(null);
-const tfCode = ref('');
 const tfErr = ref('');
 const tfSaving = ref(false);
 const codeAction = ref(null);
@@ -293,16 +265,30 @@ async function loadSecurity() {
     const [secRes, sesRes, histRes] = await Promise.allSettled([
       api.get('/api/me/security'),
       api.get('/api/me/sessions'),
-      api.get('/api/me/login-history', { query: { page: 1, size: 15 } })
+      api.get('/api/me/login-history', { query: { page: histPage.value, size: HIST_SIZE } })
     ]);
     if (secRes.status === 'fulfilled') twofa.value = secRes.value?.twofa || null;
     if (sesRes.status === 'fulfilled') sessions.value = Array.isArray(sesRes.value) ? sesRes.value : [];
-    if (histRes.status === 'fulfilled') loginHistory.value = histRes.value?.items || [];
+    if (histRes.status === 'fulfilled') {
+      loginHistory.value = histRes.value?.items || [];
+      histTotal.value = histRes.value?.total || 0;
+    }
     if (secRes.status === 'rejected' && sesRes.status === 'rejected') {
       secErr.value = secRes.reason?.message || 'Không tải được thông tin bảo mật.';
     }
   } finally {
     secLoading.value = false;
+  }
+}
+
+async function goHist(p) {
+  histPage.value = p;
+  try {
+    const r = await api.get('/api/me/login-history', { query: { page: p, size: HIST_SIZE } });
+    loginHistory.value = r?.items || [];
+    histTotal.value = r?.total || 0;
+  } catch (e) {
+    toast.push(e.message || 'Không tải được lịch sử.', 'error');
   }
 }
 
@@ -332,7 +318,6 @@ async function savePassword() {
 
 async function startSetup2fa() {
   tfErr.value = '';
-  tfCode.value = '';
   try {
     setupData.value = await api.post('/api/me/2fa/setup');
   } catch (e) {
@@ -340,25 +325,11 @@ async function startSetup2fa() {
   }
 }
 
-async function confirmEnable2fa() {
-  const code = tfCode.value.replace(/\s/g, '');
-  if (!/^\d{6}$/.test(code)) {
-    tfErr.value = 'Vui lòng nhập đủ 6 chữ số.';
-    return;
-  }
-  tfSaving.value = true;
-  tfErr.value = '';
-  try {
-    const r = await api.post('/api/me/2fa/enable', { code });
-    setupData.value = null;
-    backupCodes.value = r?.backup_codes || [];
-    toast.push('Đã bật xác thực hai lớp.', 'success');
-    await loadSecurity();
-  } catch (e) {
-    tfErr.value = e.message || 'Mã xác thực không hợp lệ.';
-  } finally {
-    tfSaving.value = false;
-  }
+async function onEnabled(codes) {
+  setupData.value = null;
+  backupCodes.value = codes;
+  toast.push('Đã bật xác thực hai lớp.', 'success');
+  await loadSecurity();
 }
 
 function openRegen() {
@@ -474,33 +445,6 @@ watch(tab, (t) => {
   justify-content: space-between;
   gap: 10px;
 }
-.prof-id {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-.prof-avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  font-weight: 700;
-}
-.kv-grid {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 8px 12px;
-  margin: 0;
-  font-size: 13.5px;
-}
-.kv-grid dt { color: var(--ink-faint); }
-.kv-grid dd { margin: 0; font-weight: 500; }
-.perm-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
 .err-txt { color: var(--danger); font-size: 12.5px; margin: 8px 0; }
 .sec-meta { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
 .sec-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -516,16 +460,8 @@ watch(tab, (t) => {
 }
 .session-main { flex: 1; min-width: 0; }
 .session-title { display: flex; align-items: center; gap: 8px; }
-.twofa-setup { display: flex; flex-direction: column; gap: 12px; }
-.qr-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.qr-img { border-radius: var(--r); border: 1px solid var(--border); background: #fff; }
-.backup-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  padding-left: 20px;
-  margin: 0;
-}
+.req-note { color: var(--warn); font-size: 13px; margin: 0 0 8px; }
+.hist-pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; }
 @media (max-width: 820px) {
   .prof-grid { grid-template-columns: 1fr; }
 }

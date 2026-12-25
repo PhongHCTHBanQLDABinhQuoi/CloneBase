@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { api, setUnauthorizedHandler, setSamplePreview } from '@/api/client';
+import { api, setUnauthorizedHandler, setAccountGateHandler, setSamplePreview } from '@/api/client';
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null);
@@ -8,12 +8,42 @@ export const useAuthStore = defineStore('auth', () => {
   const previewMode = ref(false);
 
   const isAuthenticated = computed(() => !!user.value);
+  // Chỉ để hiển thị màn chặn; máy chủ vẫn tự từ chối mọi chức năng.
+  const mustSetup2fa = ref(false);
+  const notice = ref('');
 
   setUnauthorizedHandler(() => {
     if (!previewMode.value) {
+      if (user.value) notice.value = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
       user.value = null;
+      mustSetup2fa.value = false;
     }
   });
+
+  setAccountGateHandler((code) => {
+    if (!user.value || previewMode.value) return;
+    if (code === 'MUST_SETUP_2FA') mustSetup2fa.value = true;
+    else if (code === 'MUST_CHANGE_PASSWORD') user.value = { ...user.value, must_change_password: true };
+  });
+
+  /**
+   * `/api/auth/me` của cổng Rust chưa trả cờ `must_setup_2fa`, nên hỏi `/api/me/security` (máy chủ cho phép
+   * gọi cả khi đang bị chặn). Gọi TRƯỚC khi đặt `user` để giao diện không kịp dựng vỏ ứng dụng.
+   * Còn nợ đổi mật khẩu thì tuyến này bị chặn — bỏ qua, sẽ hỏi lại sau khi đổi.
+   */
+  async function refreshSecurity(me = user.value) {
+    if (!me || me.must_change_password) {
+      mustSetup2fa.value = false;
+      return;
+    }
+    try {
+      const t = (await api.get('/api/me/security', { skipUnauthorized: true }))?.twofa;
+      mustSetup2fa.value = !!(t?.required && !t.enabled);
+    } catch (e) {
+      // Không đọc được (mất kết nối…): giữ nguyên cờ; mã 403 MUST_SETUP_2FA của máy chủ sẽ bật lại màn chặn.
+      if (e?.data?.details?.code === 'MUST_SETUP_2FA') mustSetup2fa.value = true;
+    }
+  }
 
   function isSamplePreviewRequested() {
     if (typeof window === 'undefined') return false;
@@ -45,6 +75,7 @@ export const useAuthStore = defineStore('auth', () => {
       previewMode.value = false;
       setSamplePreview(false);
       const me = await api.get('/api/auth/me');
+      await refreshSecurity(me);
       user.value = me;
       return true;
     } catch {
@@ -64,6 +95,8 @@ export const useAuthStore = defineStore('auth', () => {
     previewMode.value = false;
     setSamplePreview(false);
     if (me && me.twofa_required) return me;
+    await refreshSecurity(me);
+    notice.value = '';
     user.value = me;
     return me;
   }
@@ -74,6 +107,8 @@ export const useAuthStore = defineStore('auth', () => {
     const me = await api.get('/api/auth/me');
     previewMode.value = false;
     setSamplePreview(false);
+    await refreshSecurity(me);
+    notice.value = '';
     user.value = me;
     return { me, backupRemaining: out?.backup_remaining };
   }
@@ -81,8 +116,10 @@ export const useAuthStore = defineStore('auth', () => {
   /** Đổi mật khẩu (bắt buộc ở lần đăng nhập đầu); xong thì nạp lại người dùng để bỏ cờ `must_change_password`. */
   async function changePassword(oldPassword, newPassword) {
     await api.post('/api/auth/change-password', { old_password: oldPassword, new_password: newPassword });
-    user.value = await api.get('/api/auth/me');
-    return user.value;
+    const me = await api.get('/api/auth/me');
+    await refreshSecurity(me);
+    user.value = me;
+    return me;
   }
 
   async function logout() {
@@ -95,6 +132,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
     previewMode.value = false;
     setSamplePreview(false);
+    mustSetup2fa.value = false;
+    notice.value = '';
     user.value = null;
   }
 
@@ -110,6 +149,9 @@ export const useAuthStore = defineStore('auth', () => {
     booting,
     previewMode,
     isAuthenticated,
+    mustSetup2fa,
+    notice,
+    refreshSecurity,
     hasPerm,
     checkSession,
     login,

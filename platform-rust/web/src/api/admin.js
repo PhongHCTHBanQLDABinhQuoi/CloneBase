@@ -23,6 +23,15 @@ export const adminApi = {
   departments: () => api.get('/api/directory/departments'),
   positions: () => api.get('/api/directory/positions'),
 
+  // Nhóm người dùng (ngoài phòng ban) — do Node phục vụ qua cổng.
+  groups: () => api.get('/api/groups'),
+  group: (id) => api.get(`/api/groups/${id}`),
+  createGroup: (b) => api.post('/api/groups', b),
+  updateGroup: (id, b) => api.put(`/api/groups/${id}`, b),
+  deleteGroup: (id) => api.del(`/api/groups/${id}`),
+  addGroupMembers: (id, b) => api.post(`/api/groups/${id}/members`, b),
+  removeGroupMember: (id, userId) => api.del(`/api/groups/${id}/members/${userId}`),
+
   roles: () => api.get(`${A}/roles`),
   permissions: () => api.get(`${A}/permissions`),
   createRole: (b) => api.post(`${A}/roles`, b),

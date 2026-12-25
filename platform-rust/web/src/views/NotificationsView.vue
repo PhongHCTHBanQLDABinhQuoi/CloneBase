@@ -39,6 +39,14 @@
       <span class="faint tabular">{{ total }} thông báo</span>
     </div>
 
+    <section v-if="showPending && pending.length" class="pending">
+      <h3>Việc đang chờ bạn</h3>
+      <RouterLink v-for="(c, i) in pending" :key="i" :to="toPath(c.link)" class="pending-row">
+        <span>{{ c.label }}<span class="faint">, {{ c.module_name }}</span></span>
+        <b class="tabular">{{ c.value }}</b>
+      </RouterLink>
+    </section>
+
     <StateView
       :state="viewState"
       icon="bell"
@@ -85,7 +93,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { useToastStore } from '@/stores/toast';
@@ -157,7 +165,29 @@ const viewState = computed(() => {
   return 'ready';
 });
 
+// Số liệu "việc đang chờ" từ các phân hệ: chỉ ở thẻ Cần xử lý, trang 1, không lọc phân hệ.
+const pending = ref([]);
+const showPending = computed(() => tab.value === 'action' && page.value === 1 && !mod.value);
+
+function toPath(link) {
+  const clean = String(link || '/home').replace(/^#/, '');
+  return clean.startsWith('/') && !clean.startsWith('//') ? clean : '/home';
+}
+
+async function loadPending() {
+  if (!showPending.value) return;
+  try {
+    const blocks = await api.get('/api/home/summary');
+    pending.value = (Array.isArray(blocks) ? blocks : []).flatMap((b) => (b.cards || [])
+      .filter((c) => c.kind !== 'info' && Number(String(c.value ?? 0).replace(',', '.')) > 0)
+      .map((c) => ({ ...c, module_name: b.name })));
+  } catch {
+    pending.value = [];
+  }
+}
+
 async function load() {
+  loadPending();
   loading.value = true;
   errorMsg.value = '';
   const ctrl = createController();
@@ -295,6 +325,23 @@ onBeforeUnmount(() => {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 14px;
+}
+.pending {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.pending h3 { margin: 0 0 6px; font-size: 14px; }
+.pending-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 13.5px;
 }
 .notif-card {
   background: var(--surface);

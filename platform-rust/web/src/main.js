@@ -1,3 +1,6 @@
+// PHẢI là import đầu tiên: gỡ mã đặt lại mật khẩu khỏi địa chỉ trước khi router được tạo
+// (App.vue kéo theo router qua LoginView).
+import { captureResetToken } from './utils/resetToken';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App.vue';
@@ -15,3 +18,8 @@ app.use(router);
 useThemeStore(pinia).init();
 
 app.mount('#app');
+
+// Liên kết đặt lại mật khẩu mở ngay trong thẻ đang dùng (chỉ đổi phần sau dấu #).
+window.addEventListener('hashchange', () => {
+  if (captureResetToken()) router.push('/reset-password');
+});
