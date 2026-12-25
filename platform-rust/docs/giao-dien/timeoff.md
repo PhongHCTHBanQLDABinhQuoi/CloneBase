@@ -1,0 +1,130 @@
+# Giao diện `timeoff` — Nghỉ phép – Công tác : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/timeoff.js (1003 dòng) · Tệp mới: platform-rust/web/src/views/TimeoffView.vue (839 dòng, trong đó ~160 dòng CSS) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 74 · `/ui` đã Có: 6 · Một phần: 14 · Thiếu: 54 → mức phủ ≈ 18% (tính Một phần = ½)
+- `/ui` chỉ có MỘT màn (danh sách đơn 3 tab + tab "Quỹ phép & Lịch" rất mỏng). Giao diện cũ có **10 màn**: danh sách, chi tiết, in đơn, lịch vắng mặt, lịch tổng quan, quỹ phép, sổ biến động, báo cáo, loại nghỉ, mẫu in — 8 màn sau **chưa có gì** ở `/ui`.
+- Biểu mẫu đăng ký thiếu phần lớn trường: nghỉ theo giờ, buổi bắt đầu/kết thúc riêng, đột xuất, bàn giao công việc, đính kèm giấy tờ; khối "xem trước" chỉ hiện số ngày (thiếu người duyệt, ngày trở lại, trừ quỹ nào, số dư phép, lỗi chặn).
+- Toàn bộ nghiệp vụ của Phòng HCTH (quyền `timeoff.manage`) vắng mặt: tạo hộ/tạo hàng loạt, điều chỉnh quỹ phép, cấp – cộng dồn, kết chuyển phép tồn, nhập từ Excel, nghỉ bù, cấu hình, loại nghỉ, mẫu in.
+- Chi tiết đơn thiếu: sửa đơn, bình luận, tệp đính kèm, in đơn / tải Word, quỹ phép của người nộp, danh sách ngày, các cảnh báo (kỳ đã chốt công, duyệt thay ủy quyền, thiếu giấy tờ).
+- Không có lọc phía máy chủ (loại, phòng, khoảng ngày, người), không có tab "Toàn cơ quan", không xuất Excel.
+- Lỗi hiển thị hiện có: khối "Vắng mặt hôm nay" đọc `user_name` nhưng API `/api/timeoff/today` trả `full_name` → tên luôn hiện "—"; tab "Theo phòng" luôn hiện kể cả khi người dùng không quản lý phòng nào.
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: mọi đường dẫn có tiền tố `/api`. "Rust" = tuyến trong `platform-web/src/timeoff.rs` + `timeoff/`. `?format=xlsx` được Rust chuyển tiếp sang Node (bộ ghi .xlsx); `?format=csv` Rust tự trả. Quyền: `timeoff.manage` (HCTH quản lý), `timeoff.view_all` (xem toàn cơ quan), `timeoff.period_override` (mở khóa kỳ chốt công).
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Danh sách – đầu trang | Thanh nút đi tới 7 màn con: Lịch vắng mặt, Lịch tổng quan, Quỹ phép, Sổ biến động, Báo cáo, Loại nghỉ, Mẫu in đơn | — | **Một phần** (chỉ có 4 tab trong một màn; không có 7 màn con) | Nên là sub-nav/route con `/timeoff/calendar`, `/overview`, `/balances`, `/ledger`, `/report`, `/types`, `/templates`. |
+| 2 | Danh sách – thẻ số liệu | 4 thẻ bấm được: phép năm còn lại (kèm tổng, chờ duyệt) → Quỹ phép; đơn của tôi chờ duyệt → lọc; đơn chờ tôi duyệt → tab duyệt; số người vắng hôm nay → Lịch | GET `/timeoff/requests/counts`, GET `/timeoff/balances?year=`, GET `/timeoff/today` | **Một phần** (có 4 thẻ, không bấm được; thẻ "Đơn của tôi" sai nghĩa) | `counts` = `{mine, approve, dept, all}` (mine = đơn của tôi đang chờ). `balances` trả MỘT đối tượng (`remaining,total,pending,used…`), không phải mảng. `today.items[]` dùng `full_name` (không phải `user_name`). |
+| 3 | Danh sách – tab phạm vi | Tab: Đơn của tôi / Cần tôi duyệt / Phòng tôi quản lý / Toàn cơ quan, kèm số đếm | GET `/timeoff/requests?scope=mine\|approve\|dept\|all` | **Một phần** (thiếu "Toàn cơ quan"; tab phòng luôn hiện; chỉ đếm tab duyệt) | Tab `dept` chỉ hiện khi người dùng có phòng quản lý (`me.managedDeptIds`); tab `all` chỉ khi có `timeoff.view_all` hoặc `timeoff.manage`. Tab `approve` mặc định lọc `status=pending`. |
+| 4 | Danh sách – lọc | Tìm theo tên, lý do, địa điểm (máy chủ lọc) | GET `/timeoff/requests?q=` | **Một phần** (lọc phía trình duyệt trên dữ liệu đã tải) | Gửi `q` lên máy chủ; đồng bộ bộ lọc vào query URL để chia sẻ liên kết. |
+| 5 | Danh sách – lọc | Lọc theo trạng thái: chờ duyệt / đã duyệt / không duyệt / đã hủy | `?status=pending\|approved\|rejected\|cancelled` | **Có** (lọc phía trình duyệt) | Nên chuyển sang tham số máy chủ. |
+| 6 | Danh sách – lọc | Lọc theo loại nghỉ | `?type_id=`; danh mục: GET `/timeoff/types?all=1` | **Thiếu** | |
+| 7 | Danh sách – lọc | Lọc theo phòng (chỉ ở tab phòng / toàn cơ quan) | `?department_id=` | **Thiếu** | Danh sách phòng lấy từ danh bạ chung (`/api/directory/*`, Node qua cổng). |
+| 8 | Danh sách – lọc | Lọc khoảng ngày Từ – Đến | `?from=&to=` | **Thiếu** | |
+| 9 | Danh sách – lọc | Lọc theo một người (thẻ tên có nút bỏ lọc; đến từ liên kết ở màn khác) | `?user_id=` | **Thiếu** | |
+| 10 | Danh sách | Xuất Excel danh sách theo đúng bộ lọc | GET `/timeoff/requests?…&format=xlsx` (Rust → Node); `format=csv` Rust | **Thiếu** | Tải bằng liên kết trực tiếp (cookie phiên). |
+| 11 | Danh sách – bảng | Cột: người đăng ký + phòng; loại (nhãn màu) + địa điểm công tác; thời gian (ngày/buổi/giờ); số ngày (hoặc giờ + quy đổi); người duyệt + ghi chú "Bạn duyệt thay (ủy quyền)"; trạng thái + cờ Đột xuất / Nộp muộn / Tự đăng ký; ngày nộp + "Tạo hộ bởi…" | GET `/timeoff/requests` | **Một phần** (thiếu cột người duyệt, ngày nộp, cờ Tự đăng ký, tạo hộ, ủy quyền, nhãn màu loại) | Trường: `user_id,user_name,department_name,type_name,type_color,kind,location,unit,from_date,from_part,to_date,to_part,from_time,to_time,days,hours,approver_name,on_behalf_of,status,is_urgent,is_late,self_registered,created_at,created_by,created_by_name`. Hiện đếm "N đơn". |
+| 12 | Danh sách | Bấm dòng mở chi tiết đơn | GET `/timeoff/requests/{id}` | **Có** (ngăn kéo) | 403/404: báo "không có quyền xem đơn" và đóng ngăn. |
+| 13 | Danh sách | Liên kết sâu `?new=1` tự mở biểu mẫu đăng ký (từ trang chủ/phím tắt) | — | **Thiếu** | |
+| 14 | Biểu mẫu đăng ký | Chọn loại nghỉ và hiện ngay thuộc tính của loại: nhóm (nghỉ / công tác), hưởng lương, trừ quỹ nào, có tính ngày làm việc thực tế, cần giấy tờ, phải nộp trước N ngày, tối đa ngày/đơn, tối đa đơn/tháng, cho nghỉ theo giờ, mô tả, lưu ý | GET `/timeoff/types` | **Một phần** (chỉ có ô chọn loại) | Trường loại: `kind,paid,fund_mode(none\|pool\|comp),counts_as_working,require_attachment,advance_days,late_policy(block\|warn),max_days,max_per_month,allow_hourly,allow_urgent,description,note,color`. Không có loại nào → báo "chưa cấu hình loại nghỉ". |
+| 15 | Biểu mẫu đăng ký | Nghỉ theo ngày/buổi: từ ngày + buổi bắt đầu, đến ngày + buổi kết thúc; tự điền ngày kết thúc, nghỉ trong 1 ngày thì buổi kết thúc theo buổi bắt đầu | body `from_date,from_part,to_date,to_part` (`full\|am\|pm`) | **Một phần** (một ô "buổi" áp cho cả hai đầu) | Cần 2 ô buổi riêng để đăng ký kiểu "chiều thứ Hai đến sáng thứ Tư". |
+| 16 | Biểu mẫu đăng ký | Nghỉ theo giờ trong một ngày (từ giờ – đến giờ) khi loại cho phép | body `unit:'hour',from_time,to_time` | **Thiếu** | Chỉ hiện lựa chọn "Theo giờ" khi `type.allow_hourly`; khi theo giờ ẩn các ô buổi và "đến ngày". |
+| 17 | Biểu mẫu đăng ký | Đánh dấu nghỉ đột xuất (nộp bổ sung sau) | body `is_urgent` | **Thiếu** | Kèm lời giải thích quy định; xem trước trả `urgent_deadline`. |
+| 18 | Biểu mẫu đăng ký | Địa điểm đi họp/công tác — bắt buộc và chỉ hiện với loại nhóm công tác | body `location` | **Một phần** (luôn hiện, không bắt buộc) | Hiện khi `type.kind === 'business'`; loại nghỉ thì gửi `null`. |
+| 19 | Biểu mẫu đăng ký | Nhập lý do / nội dung công việc (bắt buộc) | body `reason` | **Có** | |
+| 20 | Biểu mẫu đăng ký | Chọn người nhận bàn giao công việc + nội dung bàn giao | body `handover_user_id,handover_note` | **Thiếu** | Bộ chọn người (loại trừ chính người nghỉ); danh bạ từ `/api/directory/*`. |
+| 21 | Biểu mẫu đăng ký | Đính kèm giấy tờ (nhiều tệp) | tải lên: `/api/files` (Node qua cổng); body `file_ids[]` | **Thiếu** | Bắt buộc khi `type.require_attachment` (xem trước sẽ cảnh báo). |
+| 22 | Biểu mẫu đăng ký | Khối xem trước cập nhật mỗi lần đổi trường: số ngày làm việc (hoặc số giờ + quy đổi, ghi rõ đã làm tròn), người duyệt + cấp duyệt, ngày trở lại, trừ quỹ nào bao nhiêu, quỹ nghỉ bù còn, căn cứ chọn người duyệt, hạn hoàn thiện đơn đột xuất, số dư phép từng năm, danh sách cảnh báo; nếu không hợp lệ hiện lỗi đỏ | GET `/timeoff/preview?type_id&unit&from_date&from_part&to_date&to_part&from_time&to_time&is_urgent&handover_user_id&has_files&exclude_id&user_id&relax` | **Một phần** (chỉ số ngày + cảnh báo đầu tiên; lỗi bị nuốt) | Trả `{ok, error, unit, days, hours, raw_minutes, self_approve, approver_name, approver_level(head\|leader\|director\|user\|self), approver_basis, return_date, allocation_text, fund_mode, comp{available,available_hours}, urgent_deadline, balances[{year,total,used,pending,available}], warnings[]}`. Chống lệch thứ tự phản hồi (chỉ nhận phản hồi mới nhất). |
+| 23 | Biểu mẫu đăng ký | Gửi đơn; báo "đã gửi tới <người duyệt>" hoặc "đã ghi nhận (tự đăng ký)" + các cảnh báo; chuyển sang chi tiết đơn | POST `/timeoff/requests` | **Có** (thiếu tên người duyệt và cảnh báo trong thông báo) | Trả `{id,status,approver_name,days,warnings[]}`. Lỗi 400/409 (trùng đơn, hết phép, kỳ đã chốt) phải hiện nguyên văn. |
+| 24 | Sửa đơn | Sửa đơn đang chờ duyệt (cùng biểu mẫu, điền sẵn; bổ sung tệp) | PUT `/timeoff/requests/{id}` | **Thiếu** | Nút hiện theo `perm.edit`. Xem trước gửi `exclude_id` = id đơn, và `user_id` nếu đơn của người khác do mình tạo hộ. |
+| 25 | Tạo hộ (HCTH) | Tạo đơn thay cho MỘT người; tùy chọn bỏ kiểm tra thời hạn nộp | POST `/timeoff/requests` với `user_id, relax_deadline` | **Thiếu** | Chỉ khi `timeoff.manage`. Xem trước truyền `user_id` và `relax=0` nếu không nới hạn. |
+| 26 | Tạo hộ (HCTH) | Tạo hàng loạt cho NHIỀU người cùng loại/thời gian; hộp kết quả từng người (đạt / lỗi, số ngày, người duyệt, cảnh báo, liên kết đơn) | POST `/timeoff/requests/bulk` với `user_ids[]` | **Thiếu** | Trả `{created, failed, results[{user_id, ok, id, status, days, approver_name, warnings[], error}]}`. Không đính kèm tệp khi tạo nhiều người. |
+| 27 | Chi tiết đơn | Thanh bước: Nộp đơn → Chờ <người> duyệt / Đã duyệt (hoặc tự đăng ký) / Không duyệt / Đã hủy, kèm thời điểm | GET `/timeoff/requests/{id}` | **Thiếu** | Trường `created_at,status,approver_name,decided_by_name,decided_at,self_registered,cancelled_at`. |
+| 28 | Chi tiết đơn | Khối thông tin đầy đủ: người đăng ký; loại + nhãn hưởng lương / tính ngày làm việc / trừ quỹ; thời gian; số ngày (đã trừ T7, CN, lễ) hoặc số giờ; ngày trở lại; trừ quỹ (ghi "giữ chỗ" khi chờ, "đã hoàn" khi hủy/không duyệt); nộp muộn; đột xuất + hạn; địa điểm; lý do; bàn giao; người duyệt + cấp + căn cứ; ý kiến duyệt; thông tin hủy | như trên | **Một phần** (có thời gian, số ngày, phòng, lý do, địa điểm, bàn giao, người duyệt, ý kiến) | Thêm: `paid,counts_as_working,deduct_annual,return_date,allocation_text,is_late,is_urgent,urgent_deadline,handover_note,approver_level,approver_basis,decided_by_name,decided_at,cancelled_at,cancel_reason`. Đơn theo giờ `/ui` đang ghi nhầm đơn vị "ngày". |
+| 29 | Chi tiết đơn | Cảnh báo đơn thuộc tháng đã chốt bảng công (không sửa/duyệt/hủy được, trừ người có quyền mở khóa) | trường `period{months[],override}` | **Thiếu** | Khi bị khóa, backend đã tắt `perm.decide/edit/cancel`. |
+| 30 | Chi tiết đơn | Dải thông báo "bạn đang duyệt thay <người> theo ủy quyền" | `perm.decide_mode === 'delegate'`, `perm.on_behalf_name` | **Thiếu** | |
+| 31 | Chi tiết đơn | Ghi chú "đơn do <người> tạo hộ" | `created_on_behalf`, `created_by_name` | **Thiếu** | |
+| 32 | Chi tiết đơn | Cảnh báo loại nghỉ cần giấy tờ mà chưa có tệp (kèm hạn bổ sung) | `type.require_attachment`, `file_count`, `urgent_deadline` | **Thiếu** | |
+| 33 | Chi tiết đơn | Thẻ quỹ phép năm của người nộp: tổng, đã nghỉ, chờ duyệt, còn lại, đơn này trừ, hạn dùng phép tồn | trường `balance{year,total,used,pending,remaining,carry_expiry,carry_expired}` | **Thiếu** | Chỉ có khi loại trừ quỹ phép (`fund_mode=pool`). |
+| 34 | Chi tiết đơn | Danh sách từng ngày nghỉ (thứ, ngày, buổi hoặc giờ) | trường `day_list[{date,part,from_time,to_time}]` | **Thiếu** | |
+| 35 | Chi tiết đơn | Thẻ quỹ nghỉ bù của người nộp (còn, đã dùng, chờ duyệt) | trường `comp{available,available_hours,used,pending}` | **Thiếu** | |
+| 36 | Chi tiết đơn | Xem / tải lên / xóa giấy tờ đính kèm | `/api/files?entity=timeoff_request&entity_id=` (Node qua cổng) | **Thiếu** | Cho tải lên khi `perm.attach`. `/ui` chưa có thành phần đính tệp dùng chung — cần dựng một lần cho mọi phân hệ. |
+| 37 | Chi tiết đơn | Bình luận trao đổi trong đơn | `/api/comments` với `entity=timeoff_request` (Node qua cổng) | **Thiếu** | Cũng cần thành phần bình luận dùng chung. |
+| 38 | Chi tiết đơn | Dòng thời gian lịch sử xử lý | trường `history[]` | **Có** | `user_name` đã gồm "(thay mặt …)" khi duyệt thay. |
+| 39 | Duyệt | Duyệt đơn kèm ý kiến tùy chọn; hộp xác nhận tóm tắt đơn + trừ quỹ; hiện cảnh báo trả về | POST `/timeoff/requests/{id}/approve` `{note}` | **Một phần** (duyệt ngay, không ô ý kiến, không tóm tắt, bỏ qua `warning`) | Nút theo `perm.decide`. |
+| 40 | Duyệt | Không duyệt, bắt buộc nhập lý do | POST `/timeoff/requests/{id}/reject` `{reason}` | **Có** | |
+| 41 | Hủy đơn | Hủy đơn; lý do bắt buộc khi người hủy không phải chủ đơn (HCTH xử lý sai sót); báo trước số phép sẽ hoàn và báo kết quả hoàn | POST `/timeoff/requests/{id}/cancel` `{reason}` | **Một phần** (lý do luôn tùy chọn, không nêu phần hoàn quỹ) | Nút theo `perm.cancel`. Trả `refund_text`. Chủ đơn = `user_id` hoặc `created_by`. |
+| 42 | In đơn | Trang xem trước bản in A4 theo thể thức hành chính (quốc hiệu, kính gửi, nội dung, ô ký), nút In | GET `/timeoff/requests/{id}` | **Thiếu** | Tiêu đề theo loại: đơn xin nghỉ phép / đơn xin nghỉ / giấy đăng ký đi công tác. Tên cơ quan lấy từ thông tin hệ thống (`meta.orgName`, `meta.parentOrg`). |
+| 43 | In đơn | Tải đơn dạng Word; nếu có nhiều mẫu thì chọn mẫu, hoặc mẫu gợi ý của hệ thống | GET `/timeoff/requests/{id}/docx?template_id=`; danh sách: GET `/timeoff/templates` | **Thiếu** | Rust native (`timeoff/tpl.rs`). |
+| 44 | Lịch vắng mặt | Khối "Vắng mặt hôm nay": tên, phòng, loại, buổi/giờ, địa điểm công tác; bấm mở đơn nếu được xem | GET `/timeoff/today` | **Một phần** (nằm trong tab Quỹ phép; tên hiện "—" do đọc sai trường) | `items[{id,user_id,full_name,department_name,type_name,part,from_time,to_time,location,can_open}]`. Lý do nghỉ không bao giờ trả ra. |
+| 45 | Lịch vắng mặt | Lịch dạng Tuần / Tháng, nút lùi – hôm nay – tới; mỗi ô ngày liệt kê người vắng (tên, loại, buổi/giờ) | GET `/timeoff/calendar?from=&to=&department_id=&pending=` | **Thiếu** | Trả `{items[], holidays[{date,name}]}`; `items[{date,part,from_time,to_time,request_id,user_id,full_name,type_name,type_code,kind,status,color,location,can_open}]`. |
+| 46 | Lịch vắng mặt | Lọc theo phòng; bật/tắt hiện đơn đang chờ duyệt (màu xám); đếm số buổi vắng | như trên (`pending=0` để ẩn) | **Thiếu** | |
+| 47 | Lịch vắng mặt | Tô nền cuối tuần và ngày lễ (hiện tên ngày lễ), đánh dấu hôm nay; bấm sự kiện mở đơn khi `can_open` | như trên | **Thiếu** | |
+| 48 | Lịch tổng quan | Lưới người × ngày của một tháng: mỗi ô hiện mã loại nghỉ (+s/c/g cho sáng/chiều/theo giờ), viền nét đứt cho đơn chờ duyệt; dòng cuối đếm số người vắng mỗi ngày | GET `/timeoff/overview?from=&to=&department_id=&q=` | **Thiếu** | Trả `{days[{date,dow,working,holiday}], users[{id,department_name}], items[…], can_create, locked_months[]}`. Cột tên cố định khi cuộn ngang. |
+| 49 | Lịch tổng quan | Chuyển tháng trước / này / sau; lọc phòng; tìm theo tên | như trên | **Thiếu** | |
+| 50 | Lịch tổng quan | Bấm ô trống của ngày làm việc để tạo hộ đơn cho người đó (HCTH); cảnh báo tháng đã chốt công | mở biểu mẫu tạo hộ (dòng 25) | **Thiếu** | Chỉ khi `can_create`. |
+| 51 | Quỹ phép | Thẻ quỹ phép cá nhân chi tiết: ngày vào làm + thâm niên, phép cơ bản, cộng thâm niên, số tháng làm việc (tính tỷ lệ), số ngày HCTH ấn định, được hưởng (kèm đã cộng dồn đến tháng này), phép năm trước chuyển sang (hạn dùng, đã dùng, hết hạn), điều chỉnh + ghi chú, tổng, đã nghỉ, chờ duyệt, còn lại, còn đăng ký được sau hạn phép tồn | GET `/timeoff/balances?year=&user_id=` | **Một phần** (chỉ tổng / đã dùng / còn + thanh tiến độ) | Trường: `full_name,joined_at,serviceYears,base,seniority,months,base_override,annual,annual_full,accrual_mode,carried_over,carry_expiry,carried_used,carried_left,carried_expired,carry_expired,adjustment,note,total,used,pending,remaining,available_after_expiry`. Số âm tô đỏ. |
+| 52 | Quỹ phép | Chọn năm; xem quỹ của người khác (từ bảng toàn cơ quan), nút về "quỹ phép của tôi" | như trên | **Thiếu** | 403 khi không được xem người đó. |
+| 53 | Quỹ phép | Danh sách đơn trừ phép trong năm (thời gian, loại, trừ quỹ nào, số ngày, trạng thái) + bảng số ngày đã duyệt theo từng loại | trường `requests[]`, `by_type[]` của `/timeoff/balances` | **Thiếu** | |
+| 54 | Quỹ phép – nghỉ bù | Thẻ quỹ nghỉ bù: còn dùng được (ngày + giờ), đã dùng, chờ duyệt, hết hạn; bảng từng khoản (ngày làm thêm, nguồn: phiếu làm thêm hay HCTH cộng, giờ, còn, hạn dùng / đã thu hồi) | trường `comp{available,available_hours,used,pending,expired,grants[]}` (cũng có GET `/timeoff/comp`) | **Thiếu** | Khoản nguồn `overtime` liên kết sang phiếu làm thêm bên Chấm công. |
+| 55 | Quỹ phép – nghỉ bù | HCTH cộng nghỉ bù thủ công (ngày phát sinh, số giờ, căn cứ) | POST `/timeoff/comp` `{user_id,work_date,hours,note}` | **Thiếu** | `timeoff.manage`. |
+| 56 | Quỹ phép – nghỉ bù | HCTH thu hồi một khoản nghỉ bù (bắt buộc lý do) | POST `/timeoff/comp/{gid}/revoke` `{reason}` | **Thiếu** | Trả `revoked_days`. |
+| 57 | Quỹ phép – toàn cơ quan | Bảng quỹ phép cả cơ quan / phòng mình quản lý: vào làm, cơ bản, thâm niên, được hưởng, năm trước, điều chỉnh, tổng, đã nghỉ, chờ duyệt, còn lại, nghỉ bù; lọc phòng; bấm tên xem chi tiết | GET `/timeoff/balances/all?year=&department_id=` | **Thiếu** | Trả `{rows[], can_edit, carry_expiry, accrual_mode}`. Hiện khi có `timeoff.view_all`/`manage` hoặc quản lý phòng. |
+| 58 | Quỹ phép – toàn cơ quan | Xuất Excel bảng quỹ phép | GET `/timeoff/balances/all?…&format=xlsx` | **Thiếu** | |
+| 59 | Quỹ phép – HCTH | Điều chỉnh quỹ phép từng người: ấn định số ngày phép năm, phép năm trước chuyển sang, điều chỉnh ±, ghi chú căn cứ | PUT `/timeoff/balances/{uid}` `{year,base_override,carried_over,adjustment,note}` | **Thiếu** | Nút theo `can_edit`. Hiện công thức tự tính trong hộp thoại. |
+| 60 | Quỹ phép – HCTH | Chạy cấp phép đầu năm / cộng dồn hằng tháng + ghi nhận phép tồn, nghỉ bù hết hạn | POST `/timeoff/balances/accrue` | **Thiếu** | Hỏi xác nhận trước. Trả `{mode,year,changed,expired}`. |
+| 61 | Quỹ phép – HCTH | Chuyển phép còn lại sang năm sau, có trần mỗi người | POST `/timeoff/balances/carry-over` `{from_year,max_days}` | **Thiếu** | Trả `{count,capped,max_days}`. |
+| 62 | Quỹ phép – HCTH | Nhập quỹ phép hàng loạt bằng cách dán bảng từ Excel: chọn năm, cột đích, ghi đè hay cộng thêm → bảng xem trước (trước/sau, dòng lỗi) → áp dụng | POST `/timeoff/balances/import` `{year,text,target,mode,apply:false\|true}` | **Thiếu** | Trả `{valid,invalid,header,mode,rows[{line,ok,username,full_name,before,after,after_total,warning,error}]}`. |
+| 63 | Quỹ phép – HCTH | Cấu hình nghỉ phép: phép cơ bản, bước thâm niên, hạn đơn đột xuất, hạn dùng phép tồn, chính sách cấp (đầu năm / cộng dồn), trần phép tồn, thứ tự trừ 3 quỹ, hạn dùng nghỉ bù, giờ chuẩn/ngày, bước làm tròn giờ, giờ làm việc và nghỉ trưa | GET `/timeoff/settings`, PUT `/timeoff/settings` | **Thiếu** | Trường: `annual_base,seniority_step_years,urgent_late_days,carry_expiry,accrual_mode,carry_max,deduct_order[],comp_expiry_months,hours_per_day,hour_rounding,work_start,work_end,break_start,break_end`. |
+| 64 | Sổ biến động | Sổ biến động phép của tôi / của một người: thời điểm, quỹ, loại biến động, ± số ngày (giờ), nội dung + liên kết đơn, người thực hiện; lọc năm, quỹ; chọn người khác | GET `/timeoff/ledger?user_id=&year=&fund=` | **Thiếu** | Trả `{full_name, funds{}, rows[{created_at,fund,fund_label,year,kind_label,days,hours,note,request_id,actor_name}]}`. |
+| 65 | Sổ biến động | Báo cáo biến động: bảng tổng hợp theo người + quỹ (cộng, trừ, thuần) và bảng chi tiết phân trang 50 dòng; lọc năm, phòng, quỹ, loại biến động | GET `/timeoff/ledger/report?year=&department_id=&fund=&kind=` | **Thiếu** | Trả `{funds{},kinds{},summary[],rows[],total}`. Chỉ người xem được toàn cơ quan hoặc quản lý phòng. |
+| 66 | Sổ biến động | Xuất Excel (tổng hợp + chi tiết) | GET `/timeoff/ledger/report?…&format=xlsx` | **Thiếu** | |
+| 67 | Báo cáo | Báo cáo đơn đã duyệt theo người: xem theo loại hoặc theo 12 tháng; cột Nghỉ / Công tác / Tổng; 4 thẻ tổng; lọc năm, tháng, phòng; chú giải mã loại | GET `/timeoff/report?year=&month=&department_id=` | **Thiếu** | Trả `{from,to,calendar_working_days,types[{code,name}],rows[{id,department_name,byType{},byMonth{},nonWorking,business,total}]}`. |
+| 68 | Báo cáo | Xuất Excel (người × tháng × loại); In | GET `/timeoff/report?…&format=xlsx` | **Thiếu** | |
+| 69 | Loại nghỉ | Bảng loại nghỉ: mã (nhãn màu), tên + mô tả + lưu ý + giới hạn, người duyệt, nộp trước, hưởng lương, trừ quỹ, theo giờ, tính ngày làm việc, cần giấy tờ, đột xuất; loại ngừng dùng làm mờ | GET `/timeoff/types?all=1` | **Thiếu** | Mọi người xem được; nút sửa chỉ khi `timeoff.manage`. |
+| 70 | Loại nghỉ | Thêm / sửa loại (20 trường, ô "người duyệt chỉ định" chỉ hiện khi quy tắc = chỉ định) | POST `/timeoff/types`, PUT `/timeoff/types/{id}` | **Thiếu** | `approver_rule`: `duration\|dept_head\|leader\|director\|user`; `approver_user_id`. |
+| 71 | Loại nghỉ | Xóa loại (đã có đơn thì chuyển sang ngừng sử dụng) | DELETE `/timeoff/types/{id}` | **Thiếu** | Trả `deactivated:true` khi chỉ ngừng dùng. |
+| 72 | Mẫu in đơn | Danh sách mẫu Word (tên, áp dụng cho loại nào, tệp, số biến, mặc định, đang dùng) + bảng tra cứu biến dùng trong mẫu | GET `/timeoff/templates?all=1`, GET `/timeoff/templates/variables` | **Thiếu** | `variables` trả `{syntax, variables[{key,label,example}]}`. |
+| 73 | Mẫu in đơn | Tải mẫu gợi ý của hệ thống | GET `/timeoff/templates/sample` | **Thiếu** | |
+| 74 | Mẫu in đơn | Thêm / sửa / xóa mẫu: tên, mô tả, áp dụng cho loại, tệp .docx, mặc định, đang dùng; cảnh báo biến chưa hỗ trợ | POST `/timeoff/templates`, PUT/DELETE `/timeoff/templates/{id}`; tệp qua `/api/files` (Node) | **Thiếu** | Body `{name,description,type_codes[],file_id,is_default,active}`; trả `unknown[]`. `timeoff.manage`. |
+
+Ghi chú API: `GET /api/timeoff/summary` có ở Rust nhưng giao diện cũ không gọi (dùng cho KPI).
+
+## 3. Màn hình và bố cục nên có
+1. **Danh sách đơn** (`/timeoff`): 4 thẻ số liệu bấm được; tab phạm vi (Của tôi / Cần tôi duyệt / Phòng tôi / Toàn cơ quan — ẩn theo quyền); thanh lọc (tìm, trạng thái, loại, phòng, từ–đến, thẻ người); bảng 7 cột; nút "Đăng ký nghỉ / công tác", "Tạo hộ đơn" (HCTH), "Xuất Excel".
+2. **Biểu mẫu đăng ký / sửa / tạo hộ** (hộp thoại lớn 2 cột): loại + dải nhãn thuộc tính; hình thức ngày/giờ; ngày – buổi hoặc giờ; đột xuất; địa điểm (công tác); lý do; bàn giao; đính kèm; **khối xem trước** cố định ở cuối. Chế độ tạo hộ thêm bộ chọn nhiều người + ô "bỏ kiểm tra thời hạn".
+3. **Chi tiết đơn** (trang riêng hoặc ngăn kéo rộng): thanh bước; các dải cảnh báo (kỳ đã chốt, duyệt thay, tạo hộ, thiếu giấy tờ); cột trái = thông tin + bình luận; cột phải = quỹ phép người nộp, danh sách ngày, nghỉ bù, tệp đính kèm, lịch sử; thanh nút Duyệt / Không duyệt / Sửa / Hủy / In / Tải Word theo `perm.*`.
+4. **Bản in đơn** (`/timeoff/:id/print`): tờ A4 thể thức hành chính + nút In, Tải Word.
+5. **Lịch vắng mặt** (`/timeoff/calendar`): khối vắng hôm nay; lịch Tuần/Tháng; lọc phòng; bật/tắt đơn chờ.
+6. **Lịch tổng quan** (`/timeoff/overview`): lưới người × ngày, cột tên cố định, dòng tổng; bấm ô trống để tạo hộ.
+7. **Quỹ phép** (`/timeoff/balances`): thẻ quỹ cá nhân; đơn trừ phép; nghỉ bù; theo loại; bảng toàn cơ quan; nhóm nút HCTH (Cấu hình, Chạy cấp – cộng dồn, Nhập từ Excel, Chuyển phép tồn).
+8. **Sổ biến động** (`/timeoff/ledger`): tab "của tôi / một người" và tab "báo cáo biến động".
+9. **Báo cáo** (`/timeoff/report`): bộ lọc + 4 thẻ + bảng người × loại/tháng; xuất, in.
+10. **Loại nghỉ** (`/timeoff/types`) và **Mẫu in đơn** (`/timeoff/templates`): bảng + hộp thoại thêm/sửa.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Nhóm đề xuất nghỉ với trường tùy chỉnh riêng, nhân bản nhóm | Base Timeoff | Thấp | Hệ thống dùng "loại nghỉ" cố định trường theo quy chế cơ quan; đủ dùng. |
+| Luồng duyệt nhiều kiểu (cố định nhiều bước / linh động / có điều kiện) | Base Timeoff | Vừa | Hiện duyệt MỘT cấp, chọn người theo thời lượng hoặc chỉ định; có ủy quyền duyệt thay. |
+| Chạy phép thâm niên theo nhiều phương pháp | Base Timeoff | Thấp | Chỉ có một quy tắc "cứ N năm thêm 1 ngày". |
+| Đồng bộ lịch nghỉ sang Google Calendar | Base Timeoff | Thấp | Ngoài phạm vi (không đưa dữ liệu ra dịch vụ ngoài). |
+| Trung tâm cá nhân gộp chấm công + số dư các quỹ phép + biến động trên một màn | Lark Attendance & Timeoff | Vừa | Dữ liệu đã đủ ở API (`/timeoff/balances`, `/timeoff/ledger`, `/attendance/my`); chỉ cần giao diện. |
+| Lịch vắng mặt phòng nối với lịch họp bận/rảnh | Lark | Thấp | Chưa có liên thông với phân hệ họp. |
+| Duyệt hàng loạt nhiều đơn một lần | Base Timeoff | Vừa | Máy chủ chỉ có tạo hàng loạt (`/requests/bulk`), chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt từng đơn. |
+
+## 5. Thứ tự làm đề nghị
+1. Sửa lỗi hiện có (đọc `full_name` ở khối vắng hôm nay; ẩn tab theo quyền) và chuyển bộ lọc sang tham số máy chủ + thêm tab "Toàn cơ quan".
+2. Hoàn chỉnh biểu mẫu đăng ký: 2 ô buổi, nghỉ theo giờ, đột xuất, địa điểm theo loại, bàn giao, đính kèm, **khối xem trước đầy đủ** (người duyệt, trừ quỹ, lỗi).
+3. Chi tiết đơn đầy đủ: thanh bước, cảnh báo, quỹ phép người nộp, danh sách ngày, duyệt có ý kiến, hủy có báo hoàn quỹ, sửa đơn.
+4. Thành phần dùng chung **tệp đính kèm** và **bình luận** (dùng lại cho mọi phân hệ), gắn vào chi tiết đơn.
+5. Lịch vắng mặt (tuần/tháng) + khối vắng hôm nay.
+6. Màn Quỹ phép cá nhân (đủ các dòng) + nghỉ bù + sổ biến động của tôi.
+7. In đơn / tải Word.
+8. Khối HCTH: tạo hộ + tạo hàng loạt, lịch tổng quan, bảng quỹ phép toàn cơ quan + điều chỉnh, cấp – cộng dồn, kết chuyển, nhập Excel.
+9. Báo cáo + báo cáo biến động + các nút xuất Excel.
+10. Cấu hình: loại nghỉ, cấu hình nghỉ phép, mẫu in đơn.

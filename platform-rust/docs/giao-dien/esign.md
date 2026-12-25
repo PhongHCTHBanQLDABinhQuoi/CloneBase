@@ -1,0 +1,114 @@
+# Giao diện `esign` — Ký điện tử nội bộ : đối chiếu cũ ↔ `/ui` ↔ API
+
+> Tệp cũ: public/js/modules/esign.js (1107 dòng) · Tệp mới: platform-rust/web/src/views/EsignView.vue (711 dòng, không có thư mục con `esign/`) · Ngày lập: 24/12/2026
+
+## 1. Tóm tắt
+- Số chức năng (dòng bảng mục 2): 52 · `/ui` đã Có: 8 · Một phần: 12 · Thiếu: 32  → mức phủ ≈ 27% (tính Một phần = ½)
+- **Không ký được trên `/ui`.** Nút "Ký số" và "Xác nhận" gửi thân rỗng `{}`, trong khi máy chủ bắt buộc **nhập lại mật khẩu đăng nhập** và (với ký) **chọn mẫu chữ ký** (`password`, `signature_id`). Thiếu hẳn hộp thoại ký.
+- **Không xem được tài liệu PDF** ở bất kỳ đâu (không có trình xem, không tải phiên bản, không tải bản đã ký). Người ký phải ký "mù".
+- **Trình ký không đặt được vị trí chữ ký** trên trang PDF, không chọn vai trò từng người (mọi người đều là "Ký"), không tải PDF trực tiếp, không người theo dõi, không bước cấp số; danh sách người chọn gọi `/api/_platform/users` — tuyến này cần quyền quản trị (`admin.users.view`) nên người dùng thường sẽ không có ai để chọn.
+- **Không tạo được mẫu chữ ký** (vẽ tay / tải ảnh); tab "Chữ ký mẫu" chỉ liệt kê tên, không hiện ảnh, không đặt mặc định / đổi tên / xóa.
+- Thiếu: ký hàng loạt, xác minh bằng cách tải tệp lên, biên bản ký, báo cáo ký, thiết lập, mẫu hiển thị chữ ký, hồ sơ thay thế, điền số – ngày ban hành, bình luận, phân trang, 4 hộp (Tất cả / Đã từ chối / Đã vô hiệu / Tôi theo dõi).
+- Tiêu đề `/ui` ghi "Ký số" — sai bản chất: đây là **chữ ký điện tử nội bộ**, không phải chữ ký số CA. Phải hiện câu lưu ý pháp lý do máy chủ trả (`meta.disclaimer`).
+
+## 2. Bảng chức năng (theo giao diện cũ)
+
+Quy ước: đường dẫn có tiền tố `/api`. "Node (proxy)" = tuyến do Node phục vụ qua cổng. `meta` = `GET /esign/meta`. Trường mật khẩu trong các hộp thoại ký là ô người dùng **tự gõ mỗi lần**; giao diện không được lưu, không điền sẵn.
+
+| # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
+|---|---|---|---|---|---|
+| 1 | Khung chung | Thanh tab phân hệ: Hồ sơ ký · Chữ ký của tôi · Xác minh tài liệu · Báo cáo ký | GET /esign/meta | **Một phần** (gộp "Chữ ký mẫu" vào dãy hộp; xác minh là hộp thoại; không có Báo cáo; không gọi meta) | "Báo cáo ký" chỉ hiện khi `meta.perms.report`. `meta` còn có: `perms{viewAll,settings,number,report}`, `statuses`, `roles`, `signerStatuses`, `sources`, `sourceTypes`, `disclaimer`, `font{ok,path,warning}`, `settings`, `slaHours`, `providers[{code,name,configured}]`, `dateFormats`, `appearance`, `hasDocs`, `numberUsers[]`, `uploadMaxMb`. |
+| 2 | Khung chung | Hộp "Lưu ý pháp lý" (chữ ký nội bộ không thay chữ ký số CA) và cảnh báo máy chủ thiếu phông tiếng Việt | (trong meta: `disclaimer`, `font`) | **Thiếu** | Hiện ở danh sách, chi tiết, hộp thoại ký, chữ ký của tôi, xác minh. `font.ok=false` → dải đỏ với `font.warning`. |
+| 3 | Danh sách | Bảng hồ sơ ký: Tài liệu (tiêu đề, mã, số trang, nhãn nguồn, "Hồ sơ thay thế"), Người trình, Người ký (ảnh đại diện + k/n + tuần tự/song song), Hạn ký, Hạn lượt, Trạng thái, Cập nhật | GET /esign?box=&status=&source=&q=&page=&size=30 | **Một phần** (4 cột: tiêu đề, tiến độ, hạn, trạng thái) | Trả `{items,total,page,size}`. Trường dòng: `title`, `code`, `page_count`, `source_group`, `replaces_id`, `provider`, `created_by`, `signer_ids[]`, `done_count`, `signer_count`, `sign_order`, `due_date`, `overdue`, `sla_due_at`, `sla_overdue`, `status`, `my_status`, `my_role`, `pending_ids[]`, `updated_at`. |
+| 4 | Danh sách | Chọn hộp: Tất cả · Đến lượt tôi ký · Chờ tôi xác nhận · Chưa đến lượt tôi · Tôi đã tạo · Tôi đã ký · Đã từ chối · Đã vô hiệu · Tôi theo dõi, kèm số đếm | GET /esign/counts | **Một phần** (5/9 hộp) | Giá trị `box`: `all` (mặc định), `my_turn`, `my_confirm`, `waiting`, `created`, `signed`, `rejected`, `voided`, `following`. `counts` có `my_turn`, `my_confirm`, `waiting`, `created`, `following`. Nhãn "Tất cả (toàn cơ quan)" khi `meta.perms.viewAll`. |
+| 5 | Danh sách | Lọc: ô tìm (tiêu đề, mã), trạng thái, nơi ký (Ký điện tử / Đề xuất / Quy trình / Văn bản) | GET /esign?q=&status=&source= | **Một phần** (lọc phía trình duyệt trên trang đầu; thiếu "nơi ký") | `source`: `esign`, `request`, `workflow`, `docs`. Phải lọc phía máy chủ vì danh sách có phân trang. |
+| 6 | Danh sách | Phân trang 30 hồ sơ/trang, hiện tổng số | GET /esign?page= | **Thiếu** | Hiện chỉ thấy 30 hồ sơ đầu. |
+| 7 | Danh sách | Dấu hiệu trên dòng: chip "Đến lượt bạn ký / xác nhận", dòng "Đang chờ: <tên>", chip "Quá hạn ký", hạn lượt tô đỏ khi quá | (trong dòng danh sách) | **Thiếu** (chỉ có chip "Quá hạn" trong ngăn chi tiết) | Dùng `my_status==="pending"`, `my_role`, `pending_ids`, `overdue`, `sla_overdue`. |
+| 8 | Danh sách | Ký hàng loạt: ở hộp "Đến lượt tôi ký", tích chọn nhiều hồ sơ → chọn mẫu chữ ký, nhập mật khẩu một lần, ý kiến chung → xem bảng kết quả từng hồ sơ | POST /esign/batch-sign `{ids, password, signature_id, note}` · GET /esign/signatures | **Thiếu** | Chỉ tích được dòng có `status=pending`, `my_status=pending`, `my_role` là `sign` hoặc `initial`. Trả `{signed,total,results[{id,code,title,ok,error,version,status}]}`. |
+| 9 | Danh sách | Thiết lập phân hệ (quản trị): đường dẫn phông, địa chỉ hệ thống cho mã QR, thời hạn mỗi lượt, nhắc trước hạn, giờ làm việc, địa danh, mẫu hiển thị chữ ký chung, cho phép cá nhân tự chỉnh | PUT /esign/settings (Rust chuyển tiếp sang Node) | **Thiếu** | Nút chỉ hiện khi `meta.perms.settings`. Giá trị hiện tại ở `meta.settings`. Thân: `font_path`, `base_url`, `sla_hours`, `sla_remind_hours`, `work_hours`, `place_name`, `appearance{show_image,show_label,show_name,show_title,show_time,date_format,color,allow_personal}`. Lưu xong nạp lại meta. |
+| 10 | Trình ký | Tạo hồ sơ trình ký (tiêu đề bắt buộc, tệp PDF, người ký) | POST /esign | **Một phần** (tạo được hồ sơ tối giản) | Thân đầy đủ: `file_id`*, `title`*, `description`, `sign_order`, `signers[{user_id,role,placements[]}]`*, `watchers[]`, `due_date`, `source_type`, `source_id`, `sla_hours`, `provider`, `replaces_id`. Trả `{id,code}` → báo "Đã trình ký — mã hồ sơ …" và mở chi tiết. |
+| 11 | Trình ký | Tải tệp PDF từ máy lên để trình ký | POST /files (Node proxy) | **Thiếu** | Chỉ nhận PDF; giới hạn dung lượng theo `meta.uploadMaxMb`. Tự điền tiêu đề theo tên tệp nếu còn trống. |
+| 12 | Trình ký | Chọn tệp PDF đã đính kèm ở đề xuất / quy trình / văn bản (lọc theo nguồn; 60 tệp gần nhất mà người dùng được xem) | GET /esign/source-files?group= | **Một phần** (ô chọn thả xuống, không lọc nguồn, **không gửi `source_type`/`source_id`** nên hồ sơ mất liên kết nguồn) | `group`: `request`, `workflow`, `docs`. Dòng: `id`, `original_name`, `size`, `created_at`, `source_type`, `source_id`, `source_label`, `source_title`. |
+| 13 | Trình ký | Xem từng trang PDF và **bấm lên trang để đặt ô chữ ký** cho người đang chọn; đặt nhiều vị trí; bấm × để xóa; mỗi người một màu | GET /files/{id}?inline=1 (Node proxy) | **Thiếu** | Tọa độ **tương đối 0–1** so với trang: `{page,x,y,w,h}`. Kích thước mặc định: ký 0,26×0,085; ký nháy 0,15×0,055; ô số 0,34×0,026; ô ngày 0,47×0,026. Không đặt vị trí → máy chủ tự đặt cuối trang cuối (hỏi xác nhận trước). |
+| 14 | Trình ký | Danh sách người ký: thêm/bớt dòng, chọn người, chọn vai trò từng người (Ký / Ký nháy / Xác nhận / Cấp số), đưa lên – xuống để đổi thứ tự | POST /esign (`signers[]`) · danh bạ người dùng: /directory/* (Node proxy) | **Một phần** (chọn nhiều người, tất cả vai trò "Ký"; nguồn người dùng cần quyền quản trị) | Kiểm phía giao diện: không trùng người; không dòng trống; tối đa 1 người "Cấp số" và phải có ít nhất 1 người "Ký"; "Xác nhận" không có vị trí chữ ký. |
+| 15 | Trình ký | Chọn thứ tự ký: tuần tự hoặc song song | POST /esign (`sign_order`) | **Có** | `sequential` hoặc `parallel`. |
+| 16 | Trình ký | Đặt hạn ký | POST /esign (`due_date`) | **Có** | `/ui` chỉ chọn ngày (máy chủ tự hiểu 17:00); bản cũ chọn cả giờ — gửi `YYYY-MM-DD HH:MM`. |
+| 17 | Trình ký | Ghi chú / nội dung trình | POST /esign (`description`) | **Có** | Tối đa 5000 ký tự. |
+| 18 | Trình ký | Chọn người theo dõi hồ sơ | POST /esign (`watchers[]`) | **Thiếu** | |
+| 19 | Trình ký | Đặt thời hạn riêng cho mỗi lượt ký (giờ làm việc) và chọn hình thức ký | POST /esign (`sla_hours`, `provider`) | **Thiếu** | Để trống `sla_hours` = `meta.slaHours`. Hình thức chưa cấu hình (`configured=false`) hiện mờ, không chọn được. |
+| 20 | Trình ký | Thêm bước "Cấp số, ngày ban hành" cho văn thư trong luồng ký, đặt 2 ô (Số, Ngày) trên trang | POST /esign (`signers[].role="number"`) | **Thiếu** | Vai trò này chỉ hiện khi `meta.numberUsers` không rỗng. Tối đa 2 ô; không đặt thì máy chủ tự đặt đầu trang 1. |
+| 21 | Trình ký | Tạo hồ sơ thay thế cho một hồ sơ cũ (sao người ký sang, hồ sơ cũ bị vô hiệu) | POST /esign (`replaces_id`) | **Thiếu** | Mở từ menu chi tiết khi `perm.replace`. Hiện dải ghi chú "Thay thế cho <mã>". |
+| 22 | Trình ký | Mở trình ký từ phân hệ khác với tệp và nguồn điền sẵn (văn bản đi, đề xuất, quy trình) | POST /esign (`source_type`, `source_id`) · GET /esign/by-source?source_type=&source_id= | **Thiếu** | Cần dựng thành thành phần dùng lại được (nhận `fileId`, `title`, `sourceType`, `sourceId`). `by-source` để phân hệ gọi liệt kê hồ sơ ký đã tạo. |
+| 23 | Chi tiết | Xem thông tin hồ sơ: mã, trạng thái, người trình, thời điểm trình, thứ tự ký, hạn ký, số trang, hình thức ký, thời hạn mỗi lượt, số – ngày ban hành, nơi ký, người theo dõi, nội dung trình | GET /esign/{id} | **Một phần** (4 dòng: người trình, luồng, hạn, mô tả) | 403/404 khi không được xem → hiện trang báo không có quyền. Trường: `code`, `status`, `overdue`, `created_by`, `creator_name`, `created_at`, `sign_order`, `due_date`, `page_count`, `provider_name`, `sla_hours`, `number_text`, `number_date`, `source{label,id,title,link,can_view}`, `watchers[]`, `description`, `me{role,placements}`, `verify_token`, `current_file_id`, `final_file_id`, `final_sha256`. |
+| 24 | Chi tiết | Danh sách người ký / xác nhận: thứ tự, tên, chức danh, vai trò, trạng thái, thời điểm thực hiện, địa chỉ IP, hạn lượt, ý kiến, ghi chú "vị trí đặt tự động" | (trong GET chi tiết: `signers[]`) | **Một phần** (tên, bước, vai trò, trạng thái) | Thêm thanh bước ngang ở đầu trang (xong ✓ / đang đến lượt / bị từ chối). Trường: `full_name`, `signer_title`, `role`, `status`, `acted_at`, `ip`, `sla_due_at`, `note`, `auto_placed`, `placements[]`. |
+| 25 | Chi tiết | Xem tài liệu PDF ngay trong trang; khi hồ sơ còn chờ ký thì tô các ô vị trí chữ ký còn chờ, ô của mình tô đậm "Vị trí của bạn" | GET /files/{file_id}?inline=1 (Node proxy) | **Thiếu** | Dựng một thành phần xem PDF dùng chung với trình ký và văn bản mật. |
+| 26 | Chi tiết | Chọn xem từng phiên bản (bản gốc, sau mỗi lần ký, bản cuối), tải phiên bản; thẻ "Phiên bản và mã băm" hiện SHA-256 từng bản | (trong GET chi tiết: `versions[]`) · GET /files/{id} (Node proxy) | **Thiếu** | `versions[{id,version,kind,file_id,user_name,role,created_at,size,sha256}]`; `kind`: `original`, `final`, còn lại là "sau khi <tên> ký". |
+| 27 | Chi tiết | **Ký / Ký nháy**: chọn mẫu chữ ký (có thể tạo mới ngay tại chỗ), nhập lại mật khẩu đăng nhập, ý kiến | POST /esign/{id}/sign `{password, signature_id, note}` · GET /esign/signatures | **Một phần** (nút có nhưng gửi `{}` → máy chủ từ chối) | Hiện khi `perm.sign`. Tự chọn mẫu mặc định đúng loại (`initial` khi `me.role="initial"`). Sai mật khẩu → xóa ô, báo lỗi, cho nhập lại. Trả `{status,version,warning}`; `status="completed"` → báo đã tạo bản cuối. |
+| 28 | Chi tiết | **Xác nhận** đã đọc và đồng ý (nhập lại mật khẩu, ý kiến) | POST /esign/{id}/approve `{password, note}` | **Một phần** (nút có, gửi `{}`) | Hiện khi `perm.approve`. |
+| 29 | Chi tiết | Văn thư **điền số, ngày ban hành** vào ô đặt sẵn: dùng số đã giữ hoặc cấp số mới theo sổ; chọn in kèm chữ "Số:" và địa danh; nhập lại mật khẩu | POST /esign/{id}/number (Rust chuyển tiếp sang Node) · GET /docs/numbers?scope=all&status=approved · GET /docs/meta | **Thiếu** | Hiện khi `perm.number`. Hồ sơ từ văn bản đi (`source_type="doc_outgoing"`) thì chỉ cần ngày. Thân: `issued_date`*, `number_label`, `date_place`, `password`*, và `reservation_id` hoặc `kind`+`type_code`+`dept_id`+`book_id`. Trả `symbol`. Mã Rust ghi rõ tuyến này cố ý để Node xử lý — nếu Node không chạy sẽ lỗi 502. |
+| 30 | Chi tiết | Từ chối ký (bắt buộc lý do) | POST /esign/{id}/reject `{reason}` | **Có** | `perm.reject`. |
+| 31 | Chi tiết | Thu hồi / vô hiệu hồ sơ (bắt buộc lý do) | POST /esign/{id}/void `{reason}` | **Có** | `perm.void`. Ghi rõ trong hộp thoại: các chữ ký đã có không còn giá trị. |
+| 32 | Chi tiết | Hoàn tất lại (tạo lại bản cuối khi mọi người đã ký) | POST /esign/{id}/finalize | **Có** | `perm.finalize`. Kết quả có `warning` thì hiện cảnh báo vàng. |
+| 33 | Chi tiết | Nhắc người đang đến lượt | POST /esign/{id}/remind | **Có** | `perm.remind`. |
+| 34 | Chi tiết | Sửa danh sách người theo dõi | PUT /esign/{id}/watchers `{watchers}` | **Thiếu** | `perm.watchers`. |
+| 35 | Chi tiết | Tải bản đã ký (bản cuối) / tải phiên bản hiện tại | GET /files/{final_file_id} · GET /files/{current_file_id} (Node proxy) | **Thiếu** | Nút "Tải bản đã ký" chỉ hiện khi có `final_file_id`. |
+| 36 | Chi tiết | Xem / in / tải **biên bản ký**: các bước ký (đến lượt lúc, thực hiện lúc, thời gian xử lý, IP, kết quả), mã băm các phiên bản, nhật ký thao tác | GET /esign/{id}/record · GET /esign/{id}/record.pdf | **Thiếu** | `record` trả `orgParent`, `orgName`, `code`, `status`, `title`, `creator`, `createdAt`, `completedAt`, `signOrder`, `source`, `provider`, `sla_hours`, `verifyUrl`, `steps[]`, `versions[]`, `events[]`, `disclaimer`, `generatedAt`, `generatedBy`. |
+| 37 | Chi tiết | Dải thông báo theo tình huống: "Đến lượt bạn ký/xác nhận/điền số", "Đã từ chối bởi … : lý do", "Đã thu hồi …", "Hoàn thành ký lúc … + SHA-256 bản cuối", "Thay thế cho / Đã được thay thế bởi" | (trong GET chi tiết) | **Thiếu** | Trường: `rejected_by_name`, `rejected_at`, `reject_reason`, `voided_by_name`, `voided_at`, `void_reason`, `completed_at`, `replaces{id,code,title,can_view}`, `replaced_by{…}`. |
+| 38 | Chi tiết | Liên kết về nơi phát sinh (đề xuất / quy trình / văn bản) | (trong GET chi tiết: `source`) | **Thiếu** | Chỉ cho bấm khi `source.can_view` và có `source.link`. |
+| 39 | Chi tiết | Bình luận trao đổi | /comments (Node proxy), `entity=esign_doc` | **Thiếu** | |
+| 40 | Chi tiết | Lịch sử thao tác | (trong GET chi tiết: `history[]`) | **Có** | |
+| 41 | Chi tiết | Tự làm mới khi hồ sơ vừa được người khác ký (sự kiện đẩy) | sự kiện đẩy từ máy chủ (kênh SSE do Node giữ — cần kiểm tên kênh) | **Thiếu** | Bản cũ nghe sự kiện `esign`; không làm mới khi đang mở hộp thoại. Tối thiểu: nút "Tải lại" + làm mới sau mỗi thao tác. |
+| 42 | Chi tiết | Mở trang xác minh của hồ sơ; sao chép liên kết hồ sơ | — | **Thiếu** | Cần đường dẫn riêng `/esign/:id` (hiện `/ui` chỉ có `/esign`). |
+| 43 | Chữ ký của tôi | Xem các mẫu chữ ký theo hai nhóm (Chữ ký / Ký nháy) có ảnh xem trước, nhãn "Mặc định" | GET /esign/signatures · ảnh: GET /files/{file_id}?inline=1 (Node proxy) | **Một phần** (bảng tên – loại – mặc định, không có ảnh) | Dòng: `id`, `name`, `kind` (`signature` hoặc `initial`), `is_default`, `file_id`, `created_at`. Ảnh chữ ký là riêng tư — chỉ chủ nhân xem được. |
+| 44 | Chữ ký của tôi | Tạo mẫu bằng cách **vẽ tay** trên khung (chuột / bút / ngón tay; chọn màu mực, độ đậm; vẽ lại); tự cắt sát nét | POST /esign/signatures `{data_url, kind, name, is_default}` | **Thiếu** | `data_url` là ảnh PNG nền trong suốt. Dùng sự kiện con trỏ để chạy được trên màn cảm ứng. |
+| 45 | Chữ ký của tôi | Tạo mẫu bằng cách **tải ảnh** PNG/JPG (tối đa 5 MB), tùy chọn làm trong nền trắng, xem trước | POST /esign/signatures | **Thiếu** | Xử lý ảnh ở trình duyệt rồi gửi `data_url`. |
+| 46 | Chữ ký của tôi | Đặt làm mặc định · Đổi tên · Xóa mẫu | PUT /esign/signatures/{sid} `{is_default}` hoặc `{name}` · DELETE /esign/signatures/{sid} | **Thiếu** | Xóa mẫu không ảnh hưởng tài liệu đã ký. |
+| 47 | Chữ ký của tôi | Mẫu hiển thị chữ ký cá nhân: bật/tắt ảnh, nhãn "Đã ký", họ tên, chức vụ, thời gian; định dạng thời gian; màu chữ; xem trước trực tiếp; quay về mẫu chung | GET /esign/appearance · PUT /esign/appearance/me · DELETE /esign/appearance/me | **Thiếu** | Trả `effective`, `global{allow_personal}`, `mine`, `formats`, `sample`. `allow_personal=false` → chỉ xem. Phải còn ít nhất ảnh hoặc họ tên. |
+| 48 | Xác minh | Tra cứu theo mã xác minh: hiện thẻ tóm tắt hồ sơ (mã, tài liệu, trạng thái, người trình, thời điểm, người ký, SHA-256 bản cuối) | GET /esign/verify/{code} | **Một phần** (hộp thoại nhập mã, hiện một dòng kết quả) | Người không được xem hồ sơ sẽ **không** nhận tiêu đề / người ký (máy chủ chủ động che) — giao diện phải hiển thị được khi thiếu các trường đó. Nên có trang riêng nhận `?code=`. |
+| 49 | Xác minh | Tải (kéo thả) tệp PDF lên để so mã băm SHA-256 với bản cuối; hiện kết quả màu xanh / vàng / đỏ | POST /esign/verify (multipart, tùy chọn `?code=`) | **Thiếu** | Tệp không được lưu lại. Trả `{valid, level, message, sha256, doc}`; `level`: `success`, `warning`, còn lại là lỗi. Giới hạn 30 MB. |
+| 50 | Báo cáo ký | Báo cáo theo khoảng ngày: 4 ô số liệu (hồ sơ trong kỳ, thời gian ký trung bình mỗi lượt, thời gian hoàn thành trung bình, lượt chờ quá hạn), bảng theo người ký, bảng lượt ký đang quá hạn | GET /esign/report?from=&to= | **Thiếu** | 403 nếu không phải lãnh đạo / quản trị → hiện trạng thái "không có quyền". Trả `docs_total`, `docs{completed,rejected,voided}`, `avg_action_hours`, `avg_doc_hours`, `pending`, `pending_overdue`, `sla_hours`, `work_hours`, `people[]`, `overdue[]`. |
+| 51 | Báo cáo ký | Xuất báo cáo ra tệp | GET /esign/report?from=&to=&format=xlsx (hoặc `csv`) | **Thiếu** | Rust nhận cả hai định dạng. |
+| 52 | Báo cáo ký | Quản trị bấm "Kiểm tra thời hạn ngay" để chạy nhắc hạn / báo quá hạn | POST /esign/sla/run | **Thiếu** | Chỉ khi `meta.perms.settings`. Trả `{reminded, overdue}`. |
+
+## 3. Màn hình và bố cục nên có
+
+1. **Khung phân hệ** `/esign/*` — tiêu đề "Ký điện tử nội bộ", 4 tab (Hồ sơ ký · Chữ ký của tôi · Xác minh tài liệu · Báo cáo ký), hộp lưu ý pháp lý cố định dưới tab.
+2. **Hồ sơ ký – danh sách** `/esign` — dãy 9 hộp có số đếm; hàng lọc (tìm, trạng thái, nơi ký); bảng 7 cột có phân trang; ở hộp "Đến lượt tôi ký" có cột tích chọn + nút "Ký N hồ sơ đã chọn"; nút "Trình ký", "Thiết lập".
+3. **Trình ký** (hộp thoại toàn màn hoặc trang `/esign/new`) — bố cục hai phần: trái là trình xem PDF có lớp đặt ô chữ ký + thanh "Đặt vị trí chữ ký cho: <người>"; phải là thẻ tệp (tải lên / chọn từ nguồn), tiêu đề, thứ tự ký, danh sách người ký (người + vai trò + số vị trí + lên/xuống/bỏ), người theo dõi, hạn ký, thời hạn mỗi lượt, hình thức ký, ghi chú. Phải dùng lại được từ phân hệ khác.
+4. **Hồ sơ ký – chi tiết** `/esign/:id` — đầu trang: nút Ký / Xác nhận / Điền số / Từ chối / Hoàn tất lại / Tải bản đã ký + menu khác; dải thông báo tình huống; thanh bước người ký; hai cột: trái = trình xem PDF (chọn phiên bản, tải) + bình luận; phải = thông tin, người ký, phiên bản & mã băm, lịch sử.
+5. **Hộp thoại Ký / Ký nháy** — lưới chọn mẫu chữ ký (có ảnh), nút "Tạo chữ ký mới", ô mật khẩu, ý kiến, lưu ý pháp lý.
+6. **Hộp thoại Xác nhận**, **Từ chối**, **Thu hồi**, **Điền số – ngày ban hành**, **Ký hàng loạt** (+ bảng kết quả).
+7. **Chữ ký của tôi** `/esign/signatures` — hai nhóm thẻ ảnh chữ ký; hộp thoại tạo mẫu (hai chế độ Vẽ / Tải ảnh); thẻ "Mẫu hiển thị chữ ký" có xem trước.
+8. **Xác minh tài liệu** `/esign/verify?code=` — thẻ tóm tắt theo mã + vùng kéo thả tệp + thẻ kết quả.
+9. **Biên bản ký** `/esign/:id/record` — trang in.
+10. **Báo cáo ký** `/esign/report` — lọc ngày, 4 ô số liệu, 2 bảng, nút xuất.
+11. **Thiết lập** (hộp thoại, quản trị).
+
+Thành phần dùng chung cần dựng: trình xem PDF nhiều trang có lớp phủ tọa độ tương đối (dùng cho trình ký, chi tiết, văn bản mật của phân hệ `docs`); ô chọn người (lấy từ danh bạ `/api/directory/*`, không dùng `/api/_platform/users`); khung vẽ chữ ký.
+
+## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
+
+Nguồn: `docs/song-song/doi-chieu-base-D-nentang.md` (mục esign → Base Sign), `docs/song-song/ESIGN.md`, `docs/lark/drive-esign.md`. Lưu ý: bảng đối chiếu Base ghi "đóng dấu PDF, biên bản ký, cấp số, ký hàng loạt, SLA, mẫu hiển thị = Thiếu ở Rust", nhưng mã Rust hiện đã có `esign/pdf.rs`, `esign/ext.rs` với các tuyến tương ứng — **không còn thiếu ở máy chủ** (riêng cấp số và ghi thiết lập vẫn chuyển tiếp sang Node).
+
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
+|---|---|---|---|
+| Ký số bằng chứng thư CA thật (nhà cung cấp dịch vụ chứng thực) | Base Sign | Thấp (đã chốt ngoài phạm vi) | Máy chủ chỉ có điểm cắm `providers` với mục `ca` ở trạng thái chưa cấu hình. Giao diện vẫn nên hiện mục này ở dạng mờ. |
+| Gửi trình ký một chạm từ tệp trong kho Tài liệu | Lark Drive + Sign | Vừa | Máy chủ chỉ nhận nguồn từ đề xuất, quy trình, văn bản đi/đến; tệp Drive chưa là nguồn hợp lệ. Tạm thời: tải tệp về rồi tải lên trình ký. |
+| Đặt khung mã QR xác minh và khung "ngày ký" ở vị trí tùy chọn trên trang | Lark Sign | Thấp | Hiện mã QR nằm ở trang xác nhận cuối tài liệu do máy chủ tự sinh. |
+| Lưu vị trí chữ ký ở trạng thái nháp rồi mới gửi trình | Lark Sign | Thấp | Hiện tạo là trình ngay, không có trạng thái nháp. |
+| Lọc hộp chờ ký theo loại lượt (ký nháy / ký / xác nhận) | Lark Sign | Thấp | Máy chủ có `my_role` trên từng dòng → có thể lọc phía giao diện. |
+| Bàn giao lượt ký cho người được ủy quyền | Base Sign | Vừa | Giao diện cũ có hiển thị "Nhận bàn giao từ …" nhưng mã Rust của esign chưa trả trường này (cần kiểm với phân hệ ủy quyền). |
+| Cấp số trong luồng ký xử lý ngay trên Rust | Base Sign | Vừa | Đang chuyển tiếp sang Node; phụ thuộc Node còn chạy. |
+
+## 5. Thứ tự làm đề nghị
+
+1. **Trình xem PDF dùng chung** + trang chi tiết `/esign/:id` có xem tài liệu, chọn phiên bản, tải bản đã ký. Không có bước này thì không ai dám ký.
+2. **Hộp thoại Ký / Ký nháy và Xác nhận** (chọn mẫu chữ ký + nhập lại mật khẩu) — sửa lỗi hiện không ký được.
+3. **Chữ ký của tôi**: tạo mẫu bằng vẽ tay / tải ảnh, đặt mặc định, đổi tên, xóa (điều kiện tiên quyết của bước 2).
+4. **Trình ký đầy đủ**: tải PDF, chọn từ nguồn (giữ `source_type/source_id`), danh sách người ký có vai trò và thứ tự, **đặt vị trí chữ ký trên trang**, người theo dõi; lấy người dùng từ danh bạ thay cho tuyến quản trị.
+5. **Danh sách**: đủ 9 hộp, lọc phía máy chủ, phân trang, chip "đến lượt bạn", hạn lượt; hộp lưu ý pháp lý; sửa tiêu đề thành "Ký điện tử nội bộ".
+6. **Ký hàng loạt** cho lãnh đạo.
+7. **Xác minh tài liệu** (trang riêng: theo mã + tải tệp so mã băm) và **Biên bản ký** (xem, in, tải PDF).
+8. **Điền số – ngày ban hành** cho văn thư; **hồ sơ thay thế**; sửa người theo dõi; bình luận.
+9. **Thành phần trình ký nhúng** vào văn bản đi / đề xuất / quy trình.
+10. **Báo cáo ký**, **Thiết lập**, **mẫu hiển thị chữ ký**.
