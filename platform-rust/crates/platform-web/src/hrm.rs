@@ -1866,6 +1866,9 @@ async fn person_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(uid): P
     let active_leave = e(svc.row("SELECT * FROM hrm_leaves WHERE user_id = ? AND deleted_at IS NULL AND status IN ('scheduled','on_leave') ORDER BY start_date LIMIT 1", &[json!(uid)]).await)?;
     let policy = if is_self { json!(e(svc.policy().await)?) } else { Value::Null };
     // Quỹ phép năm nay (phân hệ Nghỉ phép). Ai xem được hồ sơ thì xem được, như bản Node.
+    let year: i64 = today_str()[..4].parse().unwrap_or(0);
+    let mut leave = crate::timeoff::balance_of(&svc.db, uid, year).await;
+    leave["year"] = json!(year);
     ok(json!({
         "user": u, "profile": profile,
         "perm": { "sensitive": sensitive, "manage": manage, "edit_self": is_self, "files": sensitive, "hr_sensitive": hr_sens, "family": family, "documents": docs_ok, "changes": docs_ok },
@@ -1877,7 +1880,7 @@ async fn person_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(uid): P
         "rewards": e(list(&sub_of("rewards")).await)?, "trainings": e(list(&sub_of("trainings")).await)?,
         "custom": e(svc.custom_values(uid, sensitive).await)?,
         "counts": counts, "active_leave": active_leave, "policy": policy,
-        "leave": Value::Null,
+        "leave": leave,
     }))
 }
 
