@@ -61,9 +61,13 @@
         <label for="rc-cp-cond">Điều kiện, tiêu chuẩn dự tuyển</label>
         <NInput v-model:value="form.conditions" type="textarea" :autosize="{ minRows: 3, maxRows: 6 }" maxlength="10000" placeholder="" :input-props="{ id: 'rc-cp-cond' }" />
       </div>
-      <div class="field-group" style="margin-bottom: 0">
+      <div class="field-group">
         <label for="rc-cp-desc">Mô tả, ghi chú</label>
         <NInput v-model:value="form.description" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" maxlength="10000" placeholder="" :input-props="{ id: 'rc-cp-desc' }" />
+      </div>
+      <div class="field-group" style="margin-bottom: 0">
+        <label for="rc-cp-legal">Căn cứ pháp lý</label>
+        <NInput v-model:value="form.legal_basis" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" maxlength="3000" placeholder="Để trống: dùng căn cứ mặc định trong cấu hình" :input-props="{ id: 'rc-cp-legal' }" />
       </div>
     </form>
     <template #footer>
@@ -84,8 +88,8 @@ import { useRecruit } from './useRecruit';
 const rc = useRecruit();
 const st = rc.ui.campaignForm;
 
-const FIELDS = ['title', 'code', 'method', 'notice_date', 'apply_from', 'apply_to', 'apply_place', 'contact', 'conditions', 'description'];
-const form = reactive({ title: '', code: '', year: null, plan_id: null, method: 'xet_tuyen', notice_date: '', apply_from: '', apply_to: '', apply_place: '', contact: '', conditions: '', description: '' });
+const FIELDS = ['title', 'code', 'method', 'notice_date', 'apply_from', 'apply_to', 'apply_place', 'contact', 'conditions', 'description', 'legal_basis'];
+const form = reactive({ title: '', code: '', year: null, plan_id: null, method: 'xet_tuyen', notice_date: '', apply_from: '', apply_to: '', apply_place: '', contact: '', conditions: '', description: '', legal_basis: '' });
 const error = ref('');
 const saving = ref(false);
 const plans = ref([]);
@@ -99,7 +103,11 @@ async function loadItems(id) {
   if (!id || st.campaign) return;
   try {
     const d = await rc.get(`/api/recruit/plans/${id}`);
-    itemOptions.value = (d.items || []).map((i) => ({ value: i.id, label: `${i.position_name} × ${i.quantity}` }));
+    const list = (d.items || []).map((i) => ({ value: i.id, label: `${i.position_name} × ${i.quantity}`, method: i.method }));
+    itemOptions.value = list;
+    // Tự động tích sẵn toàn bộ vị trí lấy từ kế hoạch đã duyệt.
+    itemIds.value = list.map((x) => x.value);
+    if (!form.title && d.items?.[0]?.method) form.method = d.items[0].method;
   } catch {
     itemOptions.value = [];
   }
@@ -125,6 +133,11 @@ watch(() => st.open, (open) => {
     form.year = Number(String(rc.meta?.today || '').slice(0, 4)) || new Date().getFullYear();
     const phone = rc.meta?.cfg?.contact_phone;
     form.contact = phone ? `Phòng Hành chính – Tổng hợp, điện thoại ${phone}` : '';
+    if (st.presetPlanId) {
+      form.plan_id = st.presetPlanId;
+      loadItems(st.presetPlanId);
+      st.presetPlanId = null;
+    }
   }
 });
 

@@ -50,7 +50,7 @@
                 size="large"
                 type="password"
                 show-password-on="click"
-                placeholder="Ít nhất 8 ký tự, có cả chữ và số"
+                :placeholder="passwordHint"
                 :status="err && !newPassword ? 'error' : undefined"
                 :input-props="{ id: 'login-np', autocomplete: 'new-password' }"
               />
@@ -163,6 +163,7 @@
 </template>
 
 <script setup>
+import { usePasswordHint } from '@/composables/usePasswordHint';
 import { ref, computed, nextTick, onBeforeUnmount } from 'vue';
 import { api } from '@/api/client';
 import { useMetaStore } from '@/stores/meta';
@@ -369,6 +370,7 @@ async function cancelChange() {
   askCurrent.value = false;
   backToLogin();
 }
+const passwordHint = usePasswordHint();
 </script>
 
 <style scoped>

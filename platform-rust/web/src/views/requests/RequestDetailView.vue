@@ -15,6 +15,14 @@
       </template>
 
       <div v-if="req" class="rd-page">
+        <!-- Bản in hành chính (chỉ hiện khi in) -->
+        <div class="rd-print-head print-only">
+          <div style="text-align: center; font-weight: 700; text-transform: uppercase">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div style="text-align: center; margin-bottom: 10px"><u>Độc lập - Tự do - Hạnh phúc</u></div>
+          <div style="text-align: center; font-size: 16px; font-weight: 700; margin-top: 8px; text-transform: uppercase">PHIẾU ĐỀ XUẤT – TỜ TRÌNH</div>
+          <div style="text-align: center; font-size: 12.5px; margin-bottom: 12px">{{ req.type_name }} · Mã: {{ req.code || '—' }}<template v-if="req.counter_label"> · {{ req.counter_label }}</template></div>
+        </div>
+
         <header class="rd-header">
           <div class="rd-title-block">
             <div class="rd-badges">
@@ -45,7 +53,7 @@
             </BaseButton>
             <BaseButton v-if="req.perm?.approve" variant="secondary" @click="actionMode = 'return'">Trả lại</BaseButton>
             <BaseButton v-if="req.perm?.approve" variant="danger" @click="actionMode = 'reject'">Từ chối</BaseButton>
-            <BaseButton v-if="req.perm?.submit" variant="primary" @click="submitDraft">
+            <BaseButton v-if="req.perm?.submit" variant="primary" @click="confirmSubmitOpen = true">
               <AppIcon name="send" :size="14" />
               <span>{{ req.status === 'returned' ? 'Gửi lại' : 'Gửi duyệt' }}</span>
             </BaseButton>
@@ -66,9 +74,19 @@
         </header>
 
         <!-- Banners -->
+        <div v-if="req.perm?.approve" class="info-banner no-print">
+          <AppIcon name="clock" :size="15" />
+          <span>Đề xuất này đang chờ bạn phê duyệt.</span>
+        </div>
         <div v-if="req.perm?.on_behalf_name" class="info-banner">
           <AppIcon name="key" :size="15" />
           <span>Bạn đang xử lý thay cho <b>{{ req.perm.on_behalf_name }}</b> theo ủy quyền.</span>
+        </div>
+        <div v-if="req.status === 'approved'" class="rd-banner ok">
+          <b>Đã phê duyệt</b><template v-if="req.decided_at"> lúc {{ fmtDateTime(req.decided_at) }}</template>.
+        </div>
+        <div v-if="req.status === 'cancelled'" class="rd-banner muted">
+          <b>Đã hủy đề xuất</b><template v-if="req.decided_note">: {{ req.decided_note }}</template>
         </div>
         <div v-if="req.status === 'returned'" class="rd-banner warn">
           <b>Bị trả lại bổ sung:</b> {{ req.decided_note || 'Vui lòng kiểm tra và cập nhật lại nội dung.' }}
@@ -110,12 +128,14 @@
                       <StatusChip :tone="statusMeta(STEP_STATUS_MAP, s.status).tone">
                         {{ statusMeta(STEP_STATUS_MAP, s.status).label }}
                       </StatusChip>
-                      <StatusChip v-if="s.overdue" tone="danger">Quá hạn</StatusChip>
+                      <StatusChip v-if="s.overdue && s.status === 'pending'" tone="danger">Quá hạn</StatusChip>
+                      <StatusChip v-else-if="s.overdue" tone="warn">Duyệt trễ hạn</StatusChip>
                     </div>
                     <span class="faint">{{ MODE_LABELS[s.mode] || s.mode }}<template v-if="s.sla_hours"> · SLA {{ fmtHours(s.sla_hours) }}</template></span>
                   </div>
                   <div v-if="s.condition_text" class="faint">Điều kiện: {{ s.condition_text }}</div>
                   <div v-if="s.skip_reason" class="faint">Bỏ qua: {{ s.skip_reason }}</div>
+                  <div v-if="s.activated_at && s.status === 'pending'" class="faint">Chờ từ {{ relTime(s.activated_at) }}</div>
                   <div v-if="s.due_at && s.status === 'pending'" class="faint">Hạn xử lý: {{ fmtDateTime(s.due_at) }}</div>
                   <ul v-if="(s.approvers || []).length" class="rd-approvers">
                     <li v-for="(ap, idx) in s.approvers" :key="idx" class="rd-ap">
@@ -167,6 +187,18 @@
           />
         </div>
 
+        <!-- Chữ ký bản in -->
+        <div class="rd-print-sign print-only">
+          <div>
+            <b>NGƯỜI ĐỀ XUẤT</b>
+            <div style="margin-top: 48px">{{ req.requester_name || dir.userName(req.requester_id) }}</div>
+          </div>
+          <div>
+            <b>LÃNH ĐẠO PHÊ DUYỆT</b>
+            <div style="margin-top: 48px">{{ lastApproverName }}</div>
+          </div>
+        </div>
+
         <!-- Mobile sticky approve bar -->
         <div v-if="req.perm?.approve" class="rd-sticky-bar no-print">
           <BaseButton variant="secondary" style="flex: 1; min-height: 44px" @click="actionMode = 'return'">Trả lại</BaseButton>
@@ -175,6 +207,14 @@
       </div>
     </StateView>
 
+    <ConfirmModal
+      :open="confirmSubmitOpen"
+      :title="req?.status === 'returned' ? 'Gửi lại đề xuất duyệt?' : 'Gửi đề xuất duyệt?'"
+      message="Đề xuất sẽ được chuyển tới người duyệt theo luồng đã cấu hình."
+      :ok-text="req?.status === 'returned' ? 'Gửi lại' : 'Gửi duyệt'"
+      @close="confirmSubmitOpen = false"
+      @confirm="() => { confirmSubmitOpen = false; submitDraft(); }"
+    />
     <RequestActionModals
       :mode="actionMode"
       :req="req"
@@ -212,6 +252,7 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import StepBar from '@/components/shared/StepBar.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import DynamicFieldDisplay from './DynamicFieldDisplay.vue';
 import RequestDetailSide from './RequestDetailSide.vue';
 import RequestActionModals from './RequestActionModals.vue';
@@ -231,6 +272,14 @@ const esignDocId = ref(null);
 const formOpen = ref(false);
 const formType = ref(null);
 const isCloneMode = ref(false);
+const confirmSubmitOpen = ref(false);
+const lastApproverName = computed(() => {
+  const approved = (req.value?.steps || []).flatMap((s) => s.approvers || []).filter((a) => a.status === 'approved');
+  const last = approved[approved.length - 1];
+  if (!last) return '';
+  const name = last.user_name || dir.userName(last.user_id);
+  return last.acted_by_name && last.acted_by !== last.user_id ? `${last.acted_by_name} (thay mặt ${name})` : name;
+});
 
 const viewState = computed(() => {
   if (loading.value) return 'loading';
@@ -389,6 +438,9 @@ watch(() => route.params.id, load, { immediate: true });
 .rd-banner { padding: 10px 14px; border-radius: var(--r-sm); font-size: 13px; border: 1px solid; }
 .rd-banner.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
 .rd-banner.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+.rd-banner.ok { background: var(--ok-soft); border-color: var(--ok-border, var(--border)); color: var(--ok); }
+.rd-banner.muted { background: var(--surface-2); border-color: var(--border); color: var(--ink-soft); }
+.print-only { display: none; }
 .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
 .rd-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .rd-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px 18px; }
@@ -429,6 +481,8 @@ watch(() => route.params.id, load, { immediate: true });
 }
 @media print {
   .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .rd-print-sign { display: grid !important; grid-template-columns: 1fr 1fr; text-align: center; margin-top: 28px; page-break-inside: avoid; }
   .rd-grid { grid-template-columns: 1fr; }
 }
 </style>

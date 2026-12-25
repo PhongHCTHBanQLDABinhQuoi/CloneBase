@@ -16,6 +16,12 @@
           <BaseButton variant="ghost" size="sm" :disabled="i === 0" @click="move(i, -1)"><AppIcon name="arrowUp" :size="13" /></BaseButton>
           <BaseButton variant="ghost" size="sm" :disabled="i === widgets.length - 1" @click="move(i, 1)"><AppIcon name="arrowDown" :size="13" /></BaseButton>
           <BaseButton variant="ghost" size="sm" @click="widgets.splice(i, 1)"><AppIcon name="trash" :size="13" /></BaseButton>
+          <div v-if="w.key === 'query' && w.query" class="dbe-query">
+            <label>Tên<NInput v-model:value="w.query.title" size="small" maxlength="80" /></label>
+            <label>Nguồn<NSelect :value="w.query.source" size="small" :options="sources.map((s) => ({ value: s.key, label: s.label }))" @update:value="(v) => setSource(w, v)" /></label>
+            <label>Nhóm theo<NSelect v-model:value="w.query.group" size="small" :options="groupsOf(w.query.source)" /></label>
+            <label>Biểu đồ<NSelect v-model:value="w.query.chart" size="small" :options="CHART_OPTS" /></label>
+          </div>
         </div>
       </div>
 
@@ -65,7 +71,8 @@ import DeptSelect from '@/components/shared/DeptSelect.vue';
 const props = defineProps({
   open: { type: Boolean, default: false },
   board: { type: Object, default: null },
-  library: { type: Array, default: () => [] }
+  library: { type: Array, default: () => [] },
+  sources: { type: Array, default: () => [] }
 });
 const emit = defineEmits(['close', 'saved']);
 const toast = useToastStore();
@@ -86,7 +93,17 @@ const labelOf = (k) => props.library.find((x) => x.key === k)?.label || k;
 
 function addWidget(key) {
   if (widgets.value.length >= 24) { toast.push('Tối đa 24 widget mỗi bảng.', 'warning'); return; }
-  widgets.value.push({ key, size: ['tasks_by_dept', 'kpi_tiles'].includes(key) ? 'full' : 'half' });
+  const size = ['tasks_by_dept', 'kpi_tiles', 'projects'].includes(key) ? 'full' : 'half';
+  if (key !== 'query') { widgets.value.push({ key, size }); return; }
+  const s = props.sources[0];
+  if (!s) { toast.push('Chưa tải được danh sách nguồn dữ liệu.', 'warning'); return; }
+  widgets.value.push({ key, size, query: { source: s.key, group: s.groups[0].key, chart: 'bar', title: '' } });
+}
+const CHART_OPTS = [{ value: 'bar', label: 'Thanh ngang' }, { value: 'donut', label: 'Vòng tròn' }, { value: 'table', label: 'Bảng số' }];
+const groupsOf = (src) => (props.sources.find((s) => s.key === src)?.groups || []).map((g) => ({ value: g.key, label: g.label }));
+function setSource(w, v) {
+  w.query.source = v;
+  if (!groupsOf(v).some((g) => g.value === w.query.group)) w.query.group = groupsOf(v)[0]?.value;
 }
 function move(i, dir) {
   const j = i + dir;
@@ -105,7 +122,7 @@ watch(() => props.open, (o) => {
       name: b.name || '', preset: b.preset || 'month', description: b.description || '',
       share_users: [...(b.share_users || [])], share_depts: [...(b.share_depts || [])]
     });
-    widgets.value = (b.widgets || []).map((w) => ({ ...w }));
+    widgets.value = (b.widgets || []).map((w) => ({ ...w, ...(w.query ? { query: { ...w.query } } : {}) }));
   } else {
     Object.assign(form, { name: '', preset: 'month', description: '', share_users: [], share_depts: [] });
     widgets.value = [{ key: 'my_work', size: 'full' }];
@@ -137,7 +154,9 @@ async function save() {
 .dbe-scroll { max-height: 68vh; overflow-y: auto; padding-right: 4px; }
 .dbe-h { margin: 14px 0 8px; font-size: 13.5px; }
 .dbe-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.dbe-row { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
+.dbe-query { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.dbe-query label { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--ink-soft); }
+.dbe-row { flex-wrap: wrap; display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
 .dbe-lib { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .dbe-lib-item { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; }
 .dbe-lib-item:hover { border-color: var(--accent); background: var(--accent-soft); }

@@ -14,6 +14,9 @@
       </RouterLink>
     </div>
 
+    <PinnedApps />
+    <ActionCenter />
+
     <StateView
       :state="viewState"
       title="Không tải được trang tổng quan"
@@ -34,38 +37,12 @@
 
       <div class="home-grid">
         <div class="home-col">
-          <section v-if="workCards.length" class="card">
-            <div class="card-head">
-              <AppIcon name="inbox" :size="16" />
-              <h3>Cần bạn xử lý</h3>
+          <details v-if="pendingCards.length" class="card ledger-idle">
+            <summary>Số liệu theo phân hệ ({{ pendingCards.length }})</summary>
+            <div class="idle-links">
+              <RouterLink v-for="(c, i) in pendingCards" :key="i" :to="normalizeLink(c.link)">{{ c.label }}: <b class="tabular">{{ c.value }}</b></RouterLink>
             </div>
-            <div v-if="pendingCards.length" class="ledger-list">
-              <RouterLink
-                v-for="(c, i) in pendingCards"
-                :key="i"
-                :to="normalizeLink(c.link)"
-                :class="['ledger-row', `tone-${c.tone || 'blue'}`]"
-              >
-                <span class="ledger-lbl">{{ c.label }}</span>
-                <span class="ledger-num tabular">{{ c.value }}</span>
-              </RouterLink>
-            </div>
-            <div v-else class="ledger-clear">
-              Không có việc nào đang chờ bạn xử lý.
-            </div>
-            <details v-if="idleCards.length" class="ledger-idle">
-              <summary>{{ idleCards.length }} mục khác hiện không có việc</summary>
-              <div class="idle-links">
-                <RouterLink
-                  v-for="(c, i) in idleCards"
-                  :key="i"
-                  :to="normalizeLink(c.link)"
-                >
-                  {{ c.label }}
-                </RouterLink>
-              </div>
-            </details>
-          </section>
+          </details>
 
           <section v-for="(l, i) in oddLists" :key="`o-${i}`" class="card">
             <div class="card-head">
@@ -135,6 +112,8 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import PinnedApps from '@/components/portal/PinnedApps.vue';
+import ActionCenter from '@/components/portal/ActionCenter.vue';
 
 const auth = useAuthStore();
 const { createController } = useAbort();
@@ -174,7 +153,6 @@ const pendingCards = computed(() =>
     .filter((c) => toNum(c.value) > 0)
     .sort((a, b) => (RANK[a.tone] ?? 9) - (RANK[b.tone] ?? 9))
 );
-const idleCards = computed(() => workCards.value.filter((c) => toNum(c.value) <= 0));
 const evenLists = computed(() => lists.value.filter((_, i) => i % 2 === 0));
 const oddLists = computed(() => lists.value.filter((_, i) => i % 2 === 1));
 
@@ -299,36 +277,6 @@ onMounted(load);
   color: var(--accent-strong);
 }
 .head-link:hover { text-decoration: underline; }
-.ledger-list {
-  display: flex;
-  flex-direction: column;
-}
-.ledger-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  transition: background var(--t-fast);
-}
-.ledger-row:hover { background: var(--row-hover); }
-.ledger-row.tone-red { border-left-color: var(--danger); }
-.ledger-row.tone-orange { border-left-color: var(--warn); }
-.ledger-row.tone-green { border-left-color: var(--ok); }
-.ledger-lbl { font-size: 13.5px; color: var(--ink); }
-.ledger-num {
-  font-size: 14px;
-  font-weight: 700;
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-.ledger-row.tone-red .ledger-num { background: var(--danger-soft); color: var(--danger); }
-.ledger-row.tone-orange .ledger-num { background: var(--warn-soft); color: var(--warn); }
-.ledger-clear,
 .sum-empty {
   padding: 22px 16px;
   font-size: 13px;

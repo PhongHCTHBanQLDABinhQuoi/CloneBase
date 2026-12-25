@@ -16,6 +16,7 @@ pub mod files;
 pub mod migrate;
 pub mod rbac;
 pub mod scope;
+pub mod security;
 pub mod seed;
 
 // Re-export các kiểu hạ tầng để binary (platform-web) dùng qua `platform_core::`

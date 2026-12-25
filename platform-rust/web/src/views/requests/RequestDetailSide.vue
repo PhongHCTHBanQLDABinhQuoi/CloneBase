@@ -193,9 +193,23 @@
         <label>Tiêu đề hồ sơ ký</label>
         <NInput v-model:value="esignForm.title" />
       </div>
-      <div class="field-group" style="margin-bottom: 0">
+      <div class="field-group">
         <label>Người ký *</label>
         <UserSelect v-model="esignForm.signer_ids" multiple />
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label>Thứ tự ký</label>
+          <NSelect v-model:value="esignForm.sign_order" :options="[{ value: 'sequential', label: 'Tuần tự' }, { value: 'parallel', label: 'Song song' }]" />
+        </div>
+        <div class="field-group">
+          <label>Hạn ký</label>
+          <NDatePicker v-model:formatted-value="esignForm.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" />
+        </div>
+      </div>
+      <div class="field-group" style="margin-bottom: 0">
+        <label>Người theo dõi</label>
+        <UserSelect v-model="esignForm.followers" multiple />
       </div>
       <template #footer>
         <BaseButton variant="ghost" @click="esignFile = null">Hủy</BaseButton>
@@ -247,7 +261,7 @@ const taskModal = ref(false);
 const taskForm = reactive({ title: '', assignee_id: null, due_date: null, description: '' });
 
 const esignFile = ref(null);
-const esignForm = reactive({ title: '', signer_ids: [] });
+const esignForm = reactive({ title: '', signer_ids: [], sign_order: 'sequential', due_date: null, followers: [] });
 
 function normalizeLink(link) {
   const clean = String(link || '').replace(/^#/, '');
@@ -316,6 +330,9 @@ function openEsign(file) {
   esignFile.value = file;
   esignForm.title = props.req.title || file.original_name;
   esignForm.signer_ids = [];
+  esignForm.sign_order = 'sequential';
+  esignForm.due_date = null;
+  esignForm.followers = [];
 }
 
 async function submitEsign() {
@@ -324,7 +341,10 @@ async function submitEsign() {
     await requestsApi.createEsign(props.req.id, {
       file_id: esignFile.value.id,
       title: esignForm.title,
-      signers: esignForm.signer_ids
+      signers: esignForm.signer_ids,
+      sign_order: esignForm.sign_order,
+      ...(esignForm.due_date ? { due_date: esignForm.due_date } : {}),
+      ...(esignForm.followers?.length ? { followers: esignForm.followers } : {})
     });
     esignFile.value = null;
     toast.push('Đã tạo hồ sơ trình ký điện tử.', 'success');

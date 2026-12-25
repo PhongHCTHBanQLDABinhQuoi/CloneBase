@@ -25,7 +25,8 @@ use sqlx::{Column, Row, SqlitePool};
 use std::collections::{HashMap, HashSet};
 
 pub const PERM_MANAGE_ALL: &str = "chat.manage_all";
-pub const REACTIONS: [&str; 7] = ["👍", "❤️", "😂", "😮", "😢", "🙏", "✅"];
+/// Biểu tượng (như Node) + mã cảm xúc chuẩn hóa: đồng ý, đã rõ, đang làm, đã xong.
+pub const REACTIONS: [&str; 11] = ["👍", "❤️", "😂", "😮", "😢", "🙏", "✅", "agree", "understood", "working", "done"];
 const COLORS: [&str; 10] = ["#1d64d8", "#0891b2", "#059669", "#65a30d", "#d97706", "#dc2626", "#db2777", "#7c3aed", "#4f46e5", "#0d9488"];
 const MAX_BODY: usize = 5000;
 const MAX_FILES: usize = 20;
@@ -449,6 +450,8 @@ impl ChatService {
                 .collect(),
             None => HashSet::new(),
         };
+        // Bảng chỉ có ở Rust; thiếu (CSDL chưa nâng cấp) thì coi như không tin nào khẩn.
+        let urgent: HashSet<i64> = self.all("SELECT message_id FROM rs_chat_urgent WHERE message_id IN (SELECT value FROM json_each(?))", &a![ids.clone()]).await.unwrap_or_default().iter().map(|r| vi(r, "message_id")).collect();
         let reacts = self.all("SELECT message_id, emoji, user_id FROM chat_reactions WHERE message_id IN (SELECT value FROM json_each(?)) ORDER BY created_at, user_id", &a![ids]).await?;
         let reply_ids: Vec<i64> = rows.iter().filter_map(|r| vopt(r, "reply_to_id")).collect::<HashSet<_>>().into_iter().collect();
         let mut rep_map: HashMap<i64, Value> = HashMap::new();
@@ -533,6 +536,12 @@ impl ChatService {
             if viewer.is_some() {
                 if let Some(last) = out.last_mut() {
                     last["saved"] = json!(saved.contains(&id));
+                }
+            }
+            // Chỉ thêm khi có, giữ nguyên hình dạng phản hồi của các tin thường.
+            if urgent.contains(&id) {
+                if let Some(last) = out.last_mut() {
+                    last["urgent"] = json!(true);
                 }
             }
         }
@@ -623,6 +632,11 @@ impl ChatService {
     }
 
     pub async fn send_message(&self, u: &User, cid: i64, b: &Value) -> R<Value> {
+        self.send_with_card(u, cid, b, None).await
+    }
+
+    /// Như `send_message`; `card` (chỉ mã máy chủ truyền vào, không nhận từ client) biến tin thành thẻ tương tác.
+    pub(crate) async fn send_with_card(&self, u: &User, cid: i64, b: &Value, card: Option<Value>) -> R<Value> {
         let (c, mb) = self.load_for_member(u, cid).await?;
         if !Self::can_post(&c, Some(&mb)) {
             return Err(forbidden("Chỉ quản trị kênh được gửi tin nhắn trong kênh này"));
@@ -659,6 +673,9 @@ impl ChatService {
                 &[Arg::I(cid), Arg::I(u.id), Arg::S(body.clone()), Arg::S(unaccent(&body)), Arg::from(reply_id), Self::mentions_col(&mentions), Arg::S(t.clone()), Arg::from(root)],
             )
             .await?;
+        if let Some(card) = card {
+            self.exec("UPDATE chat_messages SET kind = 'bot', meta = ? WHERE id = ?", &a![card.to_string(), mid]).await?;
+        }
         match root {
             Some(rid) => {
                 self.exec(
@@ -741,6 +758,24 @@ impl ChatService {
         let (c, mb) = self.load_for_member(u, vi(&m, "conversation_id")).await?;
         Ok((m, c, mb))
     }
+    /// Thành viên kênh bấm "Xác nhận" trên thẻ. Mỗi người một lần; ghi bằng một câu lệnh nên bấm đồng thời không mất.
+    pub async fn confirm_card(&self, u: &User, mid: i64) -> R<Value> {
+        let m = self.one("SELECT * FROM chat_messages WHERE id = ? AND deleted_at IS NULL AND recalled_at IS NULL", &a![mid]).await?.ok_or_else(|| not_found("Không tìm thấy tin nhắn"))?;
+        let cid = vi(&m, "conversation_id");
+        self.load_for_member(u, cid).await?;
+        let meta: Value = serde_json::from_str(vs(&m, "meta")).unwrap_or(Value::Null);
+        if meta["type"] != "card" || meta["confirm"] != true {
+            return Err(bad("Tin này không yêu cầu xác nhận"));
+        }
+        self.exec(
+            "UPDATE chat_messages SET meta = json_insert(meta, '$.confirmed[#]', ?) WHERE id = ? AND NOT EXISTS(SELECT 1 FROM json_each(meta, '$.confirmed') WHERE value = ?)",
+            &a![u.id, mid, u.id],
+        )
+        .await?;
+        self.push_message(cid, "message.update", mid).await;
+        self.msg_or_404(mid, Some(u.id)).await
+    }
+
     pub async fn toggle_reaction(&self, u: &User, mid: i64, emoji: &str) -> R<Value> {
         if !REACTIONS.contains(&emoji) {
             return Err(bad("Biểu tượng cảm xúc không hợp lệ"));
@@ -1221,8 +1256,14 @@ impl ChatService {
         if !manage && !(mb.is_some() && vs(&c, "auto_scope").is_empty() && vi(&c, "admin_only_post") == 0) {
             return Err(forbidden("Chỉ quản trị kênh mới thêm được thành viên"));
         }
+        let parent = self.one("SELECT parent_id FROM rs_chat_topics WHERE conversation_id = ?", &a![cid]).await.ok().flatten();
         let mut add = vec![];
         for id in self.active_user_ids(ids).await? {
+            if let Some(p) = &parent {
+                if self.membership(vi(p, "parent_id"), id).await?.is_none() {
+                    return Err(bad("Chủ đề con chỉ nhận thành viên của nhóm cha"));
+                }
+            }
             if self.membership(cid, id).await?.is_none() {
                 add.push(id);
             }
@@ -1425,6 +1466,7 @@ impl From<crate::meetings::ApiErr> for CErr {
 }
 
 mod extra;
+mod tools;
 
 // ── Chặn theo trạng thái tài khoản (như Node `requireAuth`; `AuthUser` chung chưa kiểm) ───────
 impl ChatService {
@@ -1655,6 +1697,10 @@ async fn msg_recall(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i6
     guard_csrf(&h)?;
     j(s.recall_message(&u, mid).await)
 }
+async fn msg_card_confirm(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    j(s.confirm_card(&u, mid).await)
+}
 async fn msg_react(Extension(s): Svc, AuthUser(u): AuthUser, Path(mid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     j(s.toggle_reaction(&u, mid, b.get("emoji").and_then(|v| v.as_str()).unwrap_or("")).await)
@@ -1685,7 +1731,7 @@ async fn saved_list(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
 }
 
 pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
-    extra::routes(Router::new())
+    tools::routes(extra::routes(Router::new()))
         // Route tĩnh TRƯỚC route có tham số `{id}` (bẫy 405 → không rơi proxy).
         .route("/api/chat/unread", get(unread))
         .route("/api/chat/search", get(search))
@@ -1710,6 +1756,7 @@ pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/chat/messages/{mid}/thread", get(msg_thread))
         .route("/api/chat/messages/{mid}/recall", post(msg_recall))
         .route("/api/chat/messages/{mid}/react", post(msg_react))
+        .route("/api/chat/messages/{mid}/card-confirm", post(msg_card_confirm))
         .route("/api/chat/messages/{mid}/pin", post(msg_pin))
         .route("/api/chat/messages/{mid}/save", post(msg_save))
         .route("/api/chat/messages/{mid}/forward", post(msg_forward))

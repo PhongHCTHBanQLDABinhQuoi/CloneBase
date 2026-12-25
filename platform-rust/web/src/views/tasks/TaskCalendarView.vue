@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { pad2, todayIso } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -44,11 +44,22 @@ const props = defineProps({
   tasks: { type: Array, default: () => [] }
 });
 
-defineEmits(['open', 'pick-day']);
+const emit = defineEmits(['open', 'pick-day', 'range-change']);
 
 const today = todayIso();
 const cursor = ref(new Date());
 const monthLabel = computed(() => `${pad2(cursor.value.getMonth() + 1)}/${cursor.value.getFullYear()}`);
+
+function emitRange() {
+  const y = cursor.value.getFullYear();
+  const m = cursor.value.getMonth();
+  const last = new Date(y, m + 1, 0).getDate();
+  emit('range-change', {
+    due_from: `${y}-${pad2(m + 1)}-01`,
+    due_to: `${y}-${pad2(m + 1)}-${pad2(last)}`
+  });
+}
+watch(cursor, emitRange);
 
 const byDate = computed(() => {
   const m = new Map();
@@ -95,10 +106,10 @@ function goToday() { cursor.value = new Date(); }
 .cal-day { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
 .cal-ev {
   border: none; background: var(--info-soft); color: var(--info);
-  border-radius: var(--r-xs); padding: 2px 5px; font-size: 11px; text-align: left;
+  border-radius: var(--r-xs); padding: 2px 5px; font-size: 12px; text-align: left;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cal-ev.overdue { background: var(--danger-soft); color: var(--danger); }
 .cal-ev.done { background: var(--ok-soft); color: var(--ok); }
-.cal-more { border: none; background: transparent; color: var(--accent-strong); font-size: 11px; font-weight: 600; text-align: left; padding: 0 3px; }
+.cal-more { border: none; background: transparent; color: var(--accent-strong); font-size: 12px; font-weight: 600; text-align: left; padding: 0 3px; }
 </style>

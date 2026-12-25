@@ -29,10 +29,10 @@
         </button>
       </div>
 
-      <WeekTab v-if="tab === 'week'" :key="`w${version}`" @open="openDetail" @create="openCreate" />
+      <WeekTab v-if="tab === 'week'" :key="`w${version}`" :meta="meta" @open="openDetail" @create="openCreate" />
       <ListTab v-else-if="tab === 'list'" :key="`l${version}`" v-model:scope="listScope" :meta="meta" @open="openDetail" />
       <RoomsTab v-else-if="tab === 'rooms'" :key="`r${version}`" :meta="meta" @open="openDetail" @create="openCreate" @changed="loadMeta" />
-      <SeriesTab v-else-if="tab === 'series'" :key="`s${version}`" :meta="meta" @open="openSeries" @changed="reload" />
+      <SeriesTab v-else-if="tab === 'series'" :key="`s${version}`" :meta="meta" @open="openSeries" @create="openCreate" @changed="reload" />
       <StatsTab v-else-if="tab === 'stats' && meta.perms.stats" :meta="meta" />
       <TemplatesTab v-else-if="tab === 'templates' && meta.perms.templates" :meta="meta" />
     </StateView>
@@ -46,6 +46,7 @@
       @changed="reload"
       @edit="onEdit"
       @series="openSeries"
+      @duplicate="openCreate"
     />
     <SeriesDrawer
       :open="!!seriesId"

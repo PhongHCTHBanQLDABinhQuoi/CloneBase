@@ -80,7 +80,13 @@
             <p v-if="activeLesson.body" class="tr-pre">{{ activeLesson.body }}</p>
 
             <div v-if="safeUrl(activeLesson.url)" class="trl-link-box">
-              <div class="faint" style="margin-bottom: 4px">Mở liên kết, đọc xong quay lại bấm “Đánh dấu đã học”.</div>
+              <div class="faint" style="margin-bottom: 6px">Mở liên kết, đọc xong quay lại bấm “Đánh dấu đã học”.</div>
+              <div class="tr-acts" style="margin-bottom: 6px">
+                <a :href="safeUrl(activeLesson.url)" target="_blank" rel="noopener noreferrer" class="trl-open-btn">
+                  <AppIcon name="externalLink" :size="14" />
+                  <span>Mở liên kết</span>
+                </a>
+              </div>
               <a :href="safeUrl(activeLesson.url)" target="_blank" rel="noopener noreferrer" class="tr-break tr-link">
                 {{ activeLesson.url }}
               </a>
@@ -151,17 +157,27 @@
               <span class="faint tabular">{{ fmtDateTime(a.submitted_at || a.started_at) }}{{ a.percent !== null && a.percent !== undefined ? ` · ${pct(a.percent)}` : '' }}</span>
             </div>
             <div v-if="d.enrolled && d.course.status === 'published' && (z.in_progress || z.attempts_left !== 0) && z.question_count" class="tr-acts">
-              <BaseButton size="sm" :loading="busy === `q${z.id}`" @click="start(z)">{{ z.in_progress ? 'Làm tiếp' : 'Bắt đầu làm bài' }}</BaseButton>
+              <BaseButton size="sm" :loading="busy === `q${z.id}`" @click="start(z)">
+                {{ z.in_progress ? 'Làm tiếp' : (z.attempts?.length ? 'Làm lại' : 'Bắt đầu làm bài') }}
+              </BaseButton>
             </div>
           </div>
         </div>
       </template>
 
-      <div v-if="d.can_ack" class="tr-item tr-col">
+      <div v-if="d.enrollment?.ack_at" class="faint" style="margin-top: 12px">Đã xác nhận đọc lúc {{ fmtDateTime(d.enrollment.ack_at) }}.</div>
+      <div v-else-if="d.course.kind === 'policy' && d.enrolled" class="tr-item tr-col" style="margin-top: 12px">
         <p class="tr-pre">{{ d.course.ack_text || 'Tôi xác nhận đã đọc và hiểu nội dung tài liệu này.' }}</p>
-        <div class="tr-acts"><BaseButton variant="ok" @click="ack">Xác nhận đã đọc</BaseButton></div>
+        <div class="tr-acts">
+          <BaseButton variant="ok" :disabled="!d.can_ack" @click="ack">Xác nhận đã đọc</BaseButton>
+          <span v-if="!d.can_ack" class="faint">Đọc hết tài liệu bắt buộc và đạt câu hỏi kiểm tra trước khi xác nhận.</span>
+        </div>
       </div>
-      <div v-else-if="d.enrollment?.ack_at" class="faint">Đã xác nhận đọc lúc {{ fmtDateTime(d.enrollment.ack_at) }}.</div>
+
+      <div v-if="d.enrolled || d.staff" style="margin-top: 16px">
+        <h3 class="tr-h">Hỏi đáp</h3>
+        <CommentsPanel entity="tr_course" :entity-id="d.course.id" />
+      </div>
     </template>
   </StateView>
   <CertificateModal :enrollment-id="certId" @close="certId = null" />
@@ -174,6 +190,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import CertificateModal from './CertificateModal.vue';
 import { fmtDate, fmtDateTime, fmtSize } from '@/utils/format';
@@ -235,7 +252,7 @@ async function act(key, fn, okMsg) {
   return ok;
 }
 const enroll = () => act('enroll', () => trainingApi.selfEnroll(props.id), 'Đã đăng ký khóa học');
-const done = (l) => act(`l${l.id}`, () => trainingApi.lessonDone(props.id, l.id), 'Đã ghi nhận');
+const done = (l) => act(`l${l.id}`, () => trainingApi.lessonDone(props.id, l.id), (r) => (r?.status === 'completed' ? 'Bạn đã hoàn thành khóa học!' : 'Đã ghi nhận bài học'));
 const ack = () => ask({ title: 'Xác nhận đã đọc', message: d.value.course.title, run: () => act('ack', () => trainingApi.ack(props.id), 'Đã xác nhận') });
 
 function start(z) {
@@ -245,8 +262,11 @@ function start(z) {
     if (ok) nav.openAttempt(aid);
     return ok;
   };
-  if (z.in_progress || !z.time_limit_min) go();
-  else ask({ title: 'Bắt đầu làm bài', message: `Bài có giới hạn ${z.time_limit_min} phút, tính giờ ngay khi bắt đầu.`, okText: 'Bắt đầu', run: go });
+  if (z.in_progress) { go(); return; }
+  const nextNo = (z.attempts?.length || 0) + 1;
+  const parts = [`Lượt thứ ${nextNo}`, `${z.question_count} câu hỏi`];
+  if (z.time_limit_min) parts.push(`thời gian ${z.time_limit_min} phút tính ngay khi bắt đầu`);
+  ask({ title: 'Bắt đầu làm bài', message: `${parts.join(', ')}. Sẵn sàng làm bài?`, okText: 'Bắt đầu', run: go });
 }
 
 onMounted(() => load());
@@ -265,6 +285,8 @@ onMounted(() => load());
 .trl-nav-name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .trl-pane { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); padding: 16px; min-width: 0; }
 .trl-link-box { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); margin: 10px 0; }
+.trl-open-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+.trl-open-btn:hover { opacity: 0.9; }
 .trl-media { margin: 10px 0; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; background: var(--surface-2); }
 .trl-pdf { display: block; width: 100%; height: 68vh; min-height: 440px; border: 0; background: #fff; }
 .trl-video { display: block; width: 100%; max-height: 62vh; background: #000; }

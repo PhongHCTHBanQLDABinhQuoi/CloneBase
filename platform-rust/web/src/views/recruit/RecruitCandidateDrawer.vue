@@ -6,6 +6,7 @@
         <div v-if="x" class="rc-chips" style="margin-top: 6px">
           <span class="faint">{{ x.position_name || '—' }}</span>
           <StatusChip :tone="state[1]">{{ state[0] }}</StatusChip>
+          <StatusChip v-if="x.anonymized_at" tone="review">Đã ẩn danh</StatusChip>
           <StatusChip v-if="x.status === 'active' && !x.result && currentRound" tone="todo">{{ shortRound(currentRound) }}</StatusChip>
         </div>
       </div>
@@ -32,7 +33,8 @@
         <strong>Có thể trùng với hồ sơ khác:</strong>
         <ul>
           <li v-for="d in x.duplicates" :key="d.id">
-            {{ d.full_name }} · {{ d.same_campaign ? 'cùng đợt này' : d.campaign_title }} ({{ (d.reasons || []).join(', ') }})
+            <button type="button" class="rc-dup-link" @click="openDuplicate(d)">{{ d.full_name }}</button>
+            · {{ d.same_campaign ? 'cùng đợt này' : d.campaign_title }} ({{ (d.reasons || []).join(', ') }})
           </li>
         </ul>
       </div>
@@ -72,7 +74,12 @@
           </div>
           <div v-if="x.result_note" class="rc-kv"><span class="rc-kv-k">Ghi chú kết quả</span><span class="rc-kv-v">{{ x.result_note }}</span></div>
         </template>
-        <div v-if="x.hired_user" class="rc-kv"><span class="rc-kv-k">Đã chuyển thành nhân sự</span><span class="rc-kv-v">{{ x.hired_user.full_name }} ({{ x.hired_user.username }})</span></div>
+        <div v-if="x.hired_user" class="rc-kv">
+          <span class="rc-kv-k">Đã chuyển thành nhân sự</span>
+          <span class="rc-kv-v">
+            <router-link class="rc-link" :to="`/hrm?user=${x.hired_user.id || x.hired_user_id}`">{{ x.hired_user.full_name }} ({{ x.hired_user.username }})</router-link>
+          </span>
+        </div>
       </div>
 
       <!-- Các vòng -->
@@ -96,7 +103,32 @@
           <!-- Thành viên hội đồng chấm độc lập: máy chủ chỉ trả điểm tổng hợp của vòng sau khi đợt đã xác định kết quả. -->
           <div v-if="scoreWithheld(r)" class="rc-hist-note" style="margin-bottom: 8px">Điểm tổng hợp của vòng chưa công bố cho thành viên hội đồng.</div>
 
-          <div v-if="sheetsOf(r).length" class="rc-list" style="margin-bottom: 8px">
+          <div v-if="sheetsOf(r).length && r.scoring === 'sheet' && r.criteria?.length" style="overflow-x: auto; margin-bottom: 8px">
+            <table class="rc-crit-table">
+              <thead>
+                <tr>
+                  <th>Người chấm</th>
+                  <th v-for="cr in r.criteria" :key="cr.id" style="text-align: right" :title="cr.description || cr.name">{{ cr.name }} ({{ fmtNum(cr.max_score) }})</th>
+                  <th style="text-align: right">Tổng</th>
+                  <th>Trạng thái</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="s in sheetsOf(r)" :key="s.id">
+                  <td>
+                    <div><b>{{ s.grader_name || 'Người chấm' }}</b></div>
+                    <div v-if="s.comment" class="faint">{{ s.comment }}</div>
+                  </td>
+                  <td v-for="cr in r.criteria" :key="cr.id" class="tabular" style="text-align: right">{{ sheetCritScore(s, cr.id) }}</td>
+                  <td class="tabular" style="text-align: right"><b>{{ fmtNum(s.total) }}</b></td>
+                  <td><StatusChip :tone="s.status === 'submitted' ? 'done' : 'todo'">{{ s.status === 'submitted' ? 'Đã nộp' : 'Đang nháp' }}</StatusChip></td>
+                  <td><BaseButton v-if="canReopen(s)" variant="ghost" size="sm" :loading="busy === `reopen-${s.id}`" @click="reopenSheet(s)">Trả lại</BaseButton></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else-if="sheetsOf(r).length" class="rc-list" style="margin-bottom: 8px">
             <div v-for="s in sheetsOf(r)" :key="s.id" class="rc-item">
               <div class="rc-item-main">
                 <div class="rc-item-title">{{ s.grader_name || 'Người chấm' }}</div>
@@ -122,6 +154,18 @@
             <BaseButton v-else-if="r.scoring === 'sheet' && mySheet(r)" variant="ghost" size="sm" @click="rc.openSheet(x.id, r.id)">Xem phiếu của tôi</BaseButton>
           </div>
         </div>
+      </section>
+
+      <!-- Tệp hồ sơ dự tuyển (dữ liệu cá nhân: không xem trước tự động) -->
+      <section v-if="acc.candidates" class="rc-sec" aria-label="Tệp hồ sơ dự tuyển">
+        <p class="rc-hint" style="margin: 0 0 6px">Tệp hồ sơ chứa dữ liệu cá nhân — không tự động xem trước và không chia sẻ ra ngoài.</p>
+        <AttachmentsPanel
+          entity="rc_candidate"
+          :entity-id="x.id"
+          :can-upload="canAttach"
+          title="Tệp hồ sơ dự tuyển"
+          empty-text="Chưa có tệp hồ sơ đính kèm."
+        />
       </section>
 
       <!-- Lịch sử -->
@@ -242,6 +286,7 @@ import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import { LOCKED, SCORING_OPEN, candidateState, errText, fmtDate, fmtDateTime, fmtNum, roundResultState, shortRound, stageOpen } from './recruitShared';
 import { useRecruit } from './useRecruit';
 import RecruitTransferModal from './RecruitTransferModal.vue';
@@ -266,6 +311,7 @@ const state = computed(() => candidateState(x.value));
 const currentRound = computed(() => (x.value?.rounds || []).find((r) => r.seq === x.value.round_seq) || null);
 const canStage = computed(() => !!acc.value.manageCandidates && stageOpen(campStatus.value));
 const canEdit = computed(() => !!acc.value.manageCandidates && !LOCKED.includes(campStatus.value) && !x.value?.anonymized_at);
+const canAttach = computed(() => !!acc.value.manageCandidates && !['closed', 'cancelled'].includes(campStatus.value) && !x.value?.anonymized_at);
 const transferOpen = ref(false);
 const canTransfer = computed(() => !!acc.value.manageCandidates && ['announced', 'closed'].includes(campStatus.value) && x.value?.result === 'passed' && !x.value?.hired_user_id);
 const myId = computed(() => rc.auth.user?.id);
@@ -283,6 +329,17 @@ const moreOptions = computed(() => {
 
 function sheetsOf(r) {
   return (x.value?.sheets || []).filter((s) => s.round_id === r.id);
+}
+function sheetCritScore(s, critId) {
+  const val = s?.items?.[critId] ?? s?.items?.[String(critId)];
+  return val === null || val === undefined || val === '' ? '—' : fmtNum(val);
+}
+async function openDuplicate(d) {
+  if (!d?.id) return;
+  if (d.campaign_id && d.campaign_id !== rc.selectedId) {
+    await rc.selectCampaign(d.campaign_id);
+  }
+  rc.openCandidate(d.id);
 }
 function mySheet(r) {
   return sheetsOf(r).find((s) => s.grader_id === myId.value) || null;

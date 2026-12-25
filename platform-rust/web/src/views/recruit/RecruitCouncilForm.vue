@@ -16,6 +16,7 @@
             :aria-label="`Thành viên thứ ${i + 1}`"
           />
           <NSelect v-model:value="m.role" :options="roleOptions" :aria-label="`Vai trò của thành viên thứ ${i + 1}`" />
+          <NInput v-model:value="m.note" placeholder="Ghi chú (tùy chọn)" maxlength="300" :aria-label="`Ghi chú thành viên thứ ${i + 1}`" />
           <BaseButton variant="ghost" size="sm" :aria-label="`Bỏ thành viên thứ ${i + 1}`" @click="members.splice(i, 1)">
             <AppIcon name="x" :size="15" />
             <span>Bỏ</span>
@@ -37,7 +38,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { NSelect } from 'naive-ui';
+import { NInput, NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';

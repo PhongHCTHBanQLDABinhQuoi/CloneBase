@@ -4,24 +4,51 @@
 
     <template v-if="!form && !crit">
       <div class="rc-list">
-        <div v-for="r in rounds" :key="r.id" class="rc-item">
-          <div class="rc-item-main">
-            <div class="rc-item-title">{{ r.seq }}. {{ r.name }}</div>
-            <div class="faint">
-              {{ rc.meta?.round_kinds?.[r.kind] || r.kind }} · {{ rc.labels.scoring[r.scoring] || r.scoring }}
-              <template v-if="r.scoring !== 'pass_fail'"> · đạt {{ fmtNum(r.pass_score) }}/{{ fmtNum(r.max_score) }}</template>
-              <template v-if="r.is_final"> · vòng tính kết quả</template>
-              <template v-if="r.scoring === 'sheet'"> · {{ r.criteria?.length || 0 }} tiêu chí</template>
+        <div v-for="r in rounds" :key="r.id" class="rc-item" style="flex-direction: column; align-items: stretch; gap: 8px">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+            <div class="rc-item-main">
+              <div class="rc-item-title">{{ r.seq }}. {{ r.name }}</div>
+              <div class="faint">
+                {{ rc.meta?.round_kinds?.[r.kind] || r.kind }} · {{ rc.labels.scoring[r.scoring] || r.scoring }}
+                <template v-if="r.scoring !== 'pass_fail'"> · đạt {{ fmtNum(r.pass_score) }}/{{ fmtNum(r.max_score) }}</template>
+                <template v-if="r.is_final"> · <strong>vòng tính kết quả</strong></template>
+                <template v-if="r.scoring === 'sheet'"> · {{ r.criteria?.length || 0 }} tiêu chí</template>
+              </div>
+              <div v-if="r.description" class="rc-hint" style="margin-top: 3px">{{ r.description }}</div>
+            </div>
+            <div class="rc-item-side">
+              <BaseButton v-if="r.scoring === 'sheet'" size="sm" variant="secondary" @click="editCriteria(r)">Tiêu chí</BaseButton>
+              <BaseButton size="sm" variant="ghost" @click="editRound(r)">Sửa</BaseButton>
+              <BaseButton size="sm" variant="ghost" @click="removeRound(r)">Xóa</BaseButton>
             </div>
           </div>
-          <div class="rc-item-side">
-            <BaseButton v-if="r.scoring === 'sheet'" size="sm" variant="secondary" @click="editCriteria(r)">Tiêu chí</BaseButton>
-            <BaseButton size="sm" variant="ghost" @click="editRound(r)">Sửa</BaseButton>
-            <BaseButton size="sm" variant="ghost" @click="removeRound(r)">Xóa</BaseButton>
+          <div v-if="r.scoring === 'sheet' && r.criteria?.length" style="overflow-x: auto">
+            <table class="rc-crit-table">
+              <thead>
+                <tr><th>Tiêu chí chấm</th><th style="width: 90px; text-align: right">Điểm tối đa</th><th>Hướng dẫn</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in r.criteria" :key="c.id || c.name">
+                  <td>{{ c.name }}</td>
+                  <td class="tabular" style="text-align: right">{{ fmtNum(c.max_score) }}</td>
+                  <td class="faint">{{ c.description || '—' }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td><b>Cộng điểm tiêu chí</b></td>
+                  <td class="tabular" style="text-align: right"><b>{{ fmtNum(sumCriteria(r.criteria)) }}</b> / {{ fmtNum(r.max_score) }}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
           </div>
         </div>
       </div>
       <div v-if="!rounds.length" class="rc-muted-note">Chưa có vòng xét chọn.</div>
+      <p class="rc-hint" style="margin-top: 12px">
+        Quy tắc xét trúng tuyển: điểm vòng tính kết quả phải đạt tối thiểu {{ fmtNum(rc.meta?.cfg?.pass_score ?? 50) }} điểm (hoặc mức điểm đạt cấu hình của vòng); tổng điểm = điểm vòng cuối + điểm ưu tiên (nếu áp dụng).
+      </p>
     </template>
 
     <template v-else-if="form">
@@ -82,6 +109,7 @@ const crit = ref(null);
 const busy = ref(false);
 const error = ref('');
 const rounds = computed(() => rc.ctx?.rounds || []);
+const sumCriteria = (list) => (list || []).reduce((s, x) => s + (Number(x.max_score) || 0), 0);
 const critSum = computed(() => (crit.value?.items || []).reduce((s, x) => s + (Number(x.max_score) || 0), 0));
 const base = () => `/api/recruit/campaigns/${rc.ctx.id}/rounds`;
 

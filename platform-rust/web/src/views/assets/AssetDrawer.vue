@@ -42,6 +42,31 @@
           <dl class="kv">
             <template v-for="[k, v] in info" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
           </dl>
+          <section v-if="customFields.length" class="cf-box">
+            <div class="cf-box-head">
+              <h4>Thông tin bổ sung</h4>
+              <BaseButton v-if="a.perm?.manage && !cfEditing" variant="ghost" size="sm" @click="startEditCustom">Sửa</BaseButton>
+            </div>
+            <dl v-if="!cfEditing" class="kv" style="margin-bottom: 0">
+              <template v-for="cf in customFields" :key="cf.id">
+                <dt>{{ cf.label }}</dt>
+                <dd>{{ formatCustomVal(cf) }}</dd>
+              </template>
+            </dl>
+            <div v-else class="cf-edit">
+              <div v-for="cf in customFields" :key="cf.id" class="field-group">
+                <label>{{ cf.label }}<span v-if="cf.required" style="color: var(--danger)"> *</span></label>
+                <NCheckbox v-if="cf.type === 'bool'" :checked="cfDraft[cf.id] === '1'" @update:checked="(v) => (cfDraft[cf.id] = v ? '1' : '0')">Có</NCheckbox>
+                <NDatePicker v-else-if="cf.type === 'date'" v-model:formatted-value="cfDraft[cf.id]" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" />
+                <NSelect v-else-if="cf.type === 'select'" v-model:value="cfDraft[cf.id]" :options="(cf.options || []).map((o) => ({ value: o, label: o }))" clearable style="width: 100%" />
+                <NInput v-else v-model:value="cfDraft[cf.id]" :input-props="{ type: cf.type === 'number' ? 'text' : 'text', inputmode: cf.type === 'number' ? 'decimal' : undefined }" maxlength="1000" />
+              </div>
+              <div class="row" style="margin-bottom: 0">
+                <BaseButton size="sm" :loading="busy" @click="saveCustom">Lưu thông tin bổ sung</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="cfEditing = false">Hủy</BaseButton>
+              </div>
+            </div>
+          </section>
           <div class="qr">
             <img :src="assetsApi.qrSvgUrl(a.id)" alt="Mã QR tài sản" />
             <div>
@@ -124,7 +149,8 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { NCheckbox, NDatePicker, NInput, NSelect } from 'naive-ui';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
@@ -152,12 +178,49 @@ const { busy, run, toast } = useAction();
 const { data: a, state, error, load } = useLoader(() => assetsApi.detail(props.assetId));
 const tab = ref('info');
 const modal = ref('');
+const customFields = ref([]);
+const cfEditing = ref(false);
+const cfDraft = reactive({});
+
+async function loadCustom(id) {
+  customFields.value = [];
+  cfEditing.value = false;
+  if (!id) return;
+  try {
+    const r = await assetsApi.customValues(id);
+    customFields.value = Array.isArray(r?.fields) ? r.fields : [];
+  } catch { customFields.value = []; }
+}
+function formatCustomVal(cf) {
+  if (cf.value === null || cf.value === undefined || cf.value === '') return '—';
+  if (cf.type === 'bool') return cf.value === '1' || cf.value === true ? 'Có' : 'Không';
+  if (cf.type === 'date') return fmtDate(cf.value);
+  return String(cf.value);
+}
+function startEditCustom() {
+  for (const k of Object.keys(cfDraft)) delete cfDraft[k];
+  for (const cf of customFields.value) {
+    cfDraft[cf.id] = cf.value === null || cf.value === undefined ? (cf.type === 'bool' ? '0' : null) : String(cf.value);
+  }
+  cfEditing.value = true;
+}
+async function saveCustom() {
+  const payload = {};
+  for (const cf of customFields.value) payload[String(cf.id)] = cfDraft[cf.id] ?? '';
+  if (await run(() => assetsApi.saveCustomValues(a.value.id, payload), 'Đã lưu thông tin bổ sung')) {
+    cfEditing.value = false;
+    loadCustom(a.value.id);
+  }
+}
 
 watch(() => props.assetId, (id) => {
   tab.value = 'info';
   modal.value = '';
   a.value = null;
-  if (id) load();
+  if (id) {
+    load();
+    loadCustom(id);
+  }
 }, { immediate: true });
 watch(() => props.version, () => props.assetId && load(true));
 
@@ -301,5 +364,9 @@ async function remove() {
 .hist { list-style: none; padding: 0; margin: 0; }
 .hist li { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
-@media (max-width: 560px) { .kv { grid-template-columns: 1fr; gap: 2px; } }
+.cf-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+.cf-box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.cf-box-head h4 { margin: 0; font-size: 13.5px; }
+.cf-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+@media (max-width: 560px) { .kv { grid-template-columns: 1fr; gap: 2px; } .cf-edit { grid-template-columns: 1fr; } }
 </style>

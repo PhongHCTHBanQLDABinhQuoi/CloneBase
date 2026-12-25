@@ -26,6 +26,9 @@
               <StatusChip v-if="task.quality" :tone="task.quality === 'dat' ? 'done' : 'danger'">
                 {{ task.quality === 'dat' ? 'Đạt' : 'Không đạt' }}
               </StatusChip>
+              <StatusChip v-if="task.on_time === 1 || task.on_time === true" tone="done">Đúng hạn</StatusChip>
+              <StatusChip v-else-if="task.on_time === 0 || task.on_time === false" tone="danger">Trễ hạn</StatusChip>
+              <span v-for="lb in taskLabels" :key="lb.id" class="td-lbl" :style="labelColorStyle(lb.color)">{{ lb.name }}</span>
             </div>
             <h1>{{ task.title }}</h1>
             <div class="faint">Giao bởi {{ task.assigner_name || dir.userName(task.assigner_id) }} · {{ fmtDateTime(task.created_at) }}</div>
@@ -50,8 +53,8 @@
             Hạn mới đề xuất <b>{{ fmtDateTime(pendingExt.new_due) }}</b>. Lý do: {{ pendingExt.reason || '—' }}
           </div>
           <div v-if="task.perm?.manage" style="display: flex; gap: 6px">
-            <BaseButton variant="primary" size="sm" @click="decideExt(pendingExt, true)">Đồng ý</BaseButton>
-            <BaseButton variant="danger" size="sm" @click="decideExt(pendingExt, false)">Từ chối</BaseButton>
+            <BaseButton variant="primary" size="sm" @click="openDecideExt(pendingExt, true)">Đồng ý</BaseButton>
+            <BaseButton variant="danger" size="sm" @click="openDecideExt(pendingExt, false)">Từ chối</BaseButton>
           </div>
         </div>
         <div v-if="task.locked" class="td-banner warn">Công việc đã khóa kết quả.</div>
@@ -78,6 +81,23 @@
                 <div class="td-pre">{{ task.result }}</div>
                 <div v-if="task.quality_note" class="faint" style="margin-top: 6px">Nhận xét người duyệt: {{ task.quality_note }}</div>
               </div>
+            </section>
+
+            <!-- Custom fields (Thông tin bổ sung) -->
+            <section v-if="(task.fields || []).length" class="td-card">
+              <div class="td-card-head">
+                <h3>Thông tin bổ sung</h3>
+                <BaseButton v-if="task.perm?.fields" variant="secondary" size="sm" @click="openCfModal">Cập nhật</BaseButton>
+              </div>
+              <dl class="td-kv td-cf-kv">
+                <template v-for="f in task.fields" :key="f.id">
+                  <dt v-if="f.type === 'heading'" class="td-cf-head">{{ f.name }}</dt>
+                  <template v-else>
+                    <dt>{{ f.name }}</dt>
+                    <dd>{{ formatCfValue(f) }}</dd>
+                  </template>
+                </template>
+              </dl>
             </section>
 
             <!-- Checklist -->
@@ -124,9 +144,10 @@
               <div v-if="(task.predecessors || []).length" class="td-dep-grp">
                 <div class="td-k">Việc trước</div>
                 <div v-for="d in task.predecessors" :key="d.id" class="td-list-item">
-                  <span class="mono">{{ d.type }}</span>
+                  <span class="mono">{{ d.type }}<template v-if="d.lag_days"> {{ d.lag_days > 0 ? '+' : '' }}{{ d.lag_days }}d</template></span>
                   <RouterLink :to="`/tasks/${d.predecessor_id}`" class="td-a" style="flex: 1">{{ d.predecessor_code }} · {{ d.predecessor_title }}</RouterLink>
-                  <button v-if="task.perm?.deps" type="button" class="td-x" @click="delDep(d.id)"><AppIcon name="x" :size="13" /></button>
+                  <button v-if="task.perm?.deps" type="button" class="td-x" aria-label="Sửa phụ thuộc" @click="openEditDep(d)"><AppIcon name="edit" :size="13" /></button>
+                  <button v-if="task.perm?.deps" type="button" class="td-x" aria-label="Xóa phụ thuộc" @click="delDep(d.id)"><AppIcon name="x" :size="13" /></button>
                 </div>
               </div>
               <div v-if="(task.successors || []).length" class="td-dep-grp">
@@ -147,13 +168,56 @@
               <dl class="td-kv">
                 <dt>Chủ trì</dt><dd>{{ task.assignee_name || dir.userName(task.assignee_id) }}</dd>
                 <dt>Người giao</dt><dd>{{ task.assigner_name || dir.userName(task.assigner_id) }}</dd>
+                <template v-if="collabNames"><dt>Phối hợp</dt><dd>{{ collabNames }}</dd></template>
+                <template v-if="followerNames"><dt>Theo dõi</dt><dd>{{ followerNames }}</dd></template>
                 <dt>Phòng chủ trì</dt><dd>{{ task.department_name || '—' }}</dd>
                 <dt>Bắt đầu</dt><dd>{{ fmtDate(task.start_date) }}</dd>
                 <dt>Hạn hoàn thành</dt><dd :class="{ 'td-late': task.overdue }">{{ fmtDateTime(task.due_date) }}</dd>
                 <template v-if="task.original_due_date"><dt>Hạn ban đầu</dt><dd>{{ fmtDateTime(task.original_due_date) }}</dd></template>
                 <dt>Định mức</dt><dd>{{ task.estimated_hours ? `${task.estimated_hours} giờ` : '—' }}</dd>
-                <template v-if="task.actual_done_at"><dt>Xong thực tế</dt><dd>{{ fmtDateTime(task.actual_done_at) }}</dd></template>
+                <template v-if="task.completed_at"><dt>Duyệt xong</dt><dd>{{ fmtDateTime(task.completed_at) }}</dd></template>
+                <template v-if="sourceInfo">
+                  <dt>Nguồn tạo</dt>
+                  <dd>
+                    <RouterLink v-if="sourceInfo.link" :to="sourceInfo.link" class="td-a">{{ sourceInfo.label }}</RouterLink>
+                    <span v-else>{{ sourceInfo.label }}</span>
+                  </dd>
+                </template>
+                <template v-if="task.project_id && (task.sections || []).length">
+                  <dt>Nhóm việc</dt>
+                  <dd>
+                    <NSelect
+                      v-if="task.perm?.work"
+                      :value="task.section_id || null"
+                      :options="(task.sections || []).map((s) => ({ value: s.id, label: s.name }))"
+                      clearable
+                      size="small"
+                      placeholder="Chưa phân nhóm"
+                      @update:value="changeSection"
+                    />
+                    <span v-else>{{ task.section_name || 'Chưa phân nhóm' }}</span>
+                  </dd>
+                </template>
+                <template v-if="task.actual_done_at">
+                  <dt>Xong thực tế</dt>
+                  <dd>
+                    {{ fmtDateTime(task.actual_done_at) }}
+                    <BaseButton v-if="task.perm?.edit_done_at" variant="ghost" size="sm" style="margin-left: 4px" @click="openDoneAt">Điều chỉnh</BaseButton>
+                  </dd>
+                </template>
+                <template v-else-if="task.perm?.edit_done_at">
+                  <dt>Xong thực tế</dt>
+                  <dd><BaseButton variant="ghost" size="sm" @click="openDoneAt">Đặt ngày hoàn thành</BaseButton></dd>
+                </template>
               </dl>
+              <div v-if="(task.completion_edits || []).length" class="td-edits">
+                <div class="td-k">Nhật ký điều chỉnh ngày hoàn thành</div>
+                <div v-for="(c, i) in task.completion_edits" :key="i" class="faint">
+                  {{ fmtDateTime(c.created_at) }}, <b>{{ c.user_name }}</b>:
+                  {{ c.old_value ? fmtDateTime(c.old_value) : 'trống' }} → {{ fmtDateTime(c.new_value) }}.
+                  Lý do: {{ c.reason }}
+                </div>
+              </div>
             </section>
 
             <AttachmentsPanel entity="task" :entity-id="task.id" :can-upload="Boolean(task.perm?.collaborate || task.perm?.manage)" />
@@ -161,8 +225,13 @@
             <section v-if="(task.extensions || []).length" class="td-card">
               <h4>Lịch sử gia hạn</h4>
               <div v-for="e in task.extensions" :key="e.id" class="td-ext-row">
-                <div><b>{{ fmtDateTime(e.new_due) }}</b> · {{ e.status }}</div>
+                <div>
+                  <b>{{ e.old_due ? `${fmtDateTime(e.old_due)} → ` : '' }}{{ fmtDateTime(e.new_due) }}</b>
+                  · <StatusChip :tone="extStatusMeta(e.status).tone">{{ extStatusMeta(e.status).label }}</StatusChip>
+                </div>
+                <div v-if="e.requester_name" class="faint">Đề nghị: {{ e.requester_name }}</div>
                 <div class="faint">{{ e.reason }}</div>
+                <div v-if="e.decision_note" class="faint">Ý kiến: {{ e.decision_note }}</div>
               </div>
             </section>
 
@@ -205,10 +274,82 @@
       <template #footer><BaseButton variant="ghost" @click="extModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!extForm.new_due || !extForm.reason.trim()" @click="submitExt">Gửi đề nghị</BaseButton></template>
     </BaseModal>
 
-    <BaseModal :open="depModal" title="Thêm việc phụ thuộc (việc trước)" width="440px" @close="depModal = false">
-      <div class="field-group"><label>Việc trước *</label><NSelect v-model:value="depForm.predecessor_id" :options="projectTasks.filter((x) => x.id !== task?.id).map((x) => ({ value: x.id, label: `${x.code} · ${x.title}` }))" filterable /></div>
-      <div class="field-group"><label>Kiểu phụ thuộc</label><NSelect v-model:value="depForm.type" :options="DEP_TYPE_OPTIONS" /></div>
-      <template #footer><BaseButton variant="ghost" @click="depModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!depForm.predecessor_id" @click="submitDep">Thêm</BaseButton></template>
+    <BaseModal :open="depModal" :title="editingDep ? 'Sửa phụ thuộc' : 'Thêm việc phụ thuộc (việc trước)'" width="440px" @close="depModal = false">
+      <div v-if="!editingDep" class="field-group"><label>Việc trước *</label><NSelect v-model:value="depForm.predecessor_id" :options="projectTasks.filter((x) => x.id !== task?.id).map((x) => ({ value: x.id, label: `${x.code} · ${x.title}` }))" filterable /></div>
+      <div class="field-row">
+        <div class="field-group"><label>Kiểu phụ thuộc</label><NSelect v-model:value="depForm.type" :options="DEP_TYPE_OPTIONS" /></div>
+        <div class="field-group"><label>Số ngày trễ (lag)</label><NInputNumber v-model:value="depForm.lag_days" :min="-365" :max="365" style="width: 100%" /></div>
+      </div>
+      <template #footer><BaseButton variant="ghost" @click="depModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!editingDep && !depForm.predecessor_id" @click="submitDep">{{ editingDep ? 'Lưu' : 'Thêm' }}</BaseButton></template>
+    </BaseModal>
+
+    <ConfirmModal
+      :open="!!decideExtTarget"
+      :title="decideExtApprove ? 'Đồng ý gia hạn' : 'Từ chối gia hạn'"
+      :ok-text="decideExtApprove ? 'Đồng ý' : 'Từ chối'"
+      :danger="!decideExtApprove"
+      :reason-mode="decideExtApprove ? 'optional' : 'required'"
+      reason-label="Ý kiến"
+      @close="decideExtTarget = null"
+      @confirm="confirmDecideExt"
+    />
+
+    <ConfirmModal
+      :open="forceSubmitOpen"
+      title="Vẫn còn việc con chưa hoàn thành"
+      message="Vẫn còn việc con chưa xong. Bạn có chắc chắn muốn nộp báo cáo kết quả cho công việc cha?"
+      ok-text="Vẫn nộp kết quả"
+      @close="forceSubmitOpen = false"
+      @confirm="() => { forceSubmitOpen = false; doSubmit(true); }"
+    />
+
+    <BaseModal :open="cloneModal" title="Nhân bản công việc" width="480px" @close="cloneModal = false">
+      <div class="field-group"><label>Tên công việc mới *</label><NInput v-model:value="cloneForm.title" /></div>
+      <div class="field-row">
+        <div class="field-group"><label>Người chủ trì</label><UserSelect v-model="cloneForm.assignee_id" /></div>
+        <div class="field-group"><label>Ngày bắt đầu mới</label><NDatePicker v-model:formatted-value="cloneForm.start_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <NCheckbox v-model:checked="cloneForm.copy_checklist">Sao chép các bước thực hiện</NCheckbox>
+        <NCheckbox v-model:checked="cloneForm.copy_people">Sao chép người phối hợp &amp; theo dõi</NCheckbox>
+        <NCheckbox v-model:checked="cloneForm.copy_subtasks">Sao chép việc con</NCheckbox>
+      </div>
+      <template #footer><BaseButton variant="ghost" @click="cloneModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!cloneForm.title.trim()" @click="submitClone">Nhân bản</BaseButton></template>
+    </BaseModal>
+
+    <BaseModal :open="labelFlagModal" title="Nhãn &amp; cờ công việc" width="440px" @close="labelFlagModal = false">
+      <div class="field-group"><label>Nhãn</label><NSelect v-model:value="lfForm.labels" multiple :options="labels.map((l) => ({ value: l.id, label: l.name }))" clearable /></div>
+      <div style="display: flex; gap: 16px">
+        <NCheckbox v-model:checked="lfForm.is_urgent">Khẩn cấp</NCheckbox>
+        <NCheckbox v-model:checked="lfForm.is_important">Quan trọng</NCheckbox>
+      </div>
+      <template #footer><BaseButton variant="ghost" @click="labelFlagModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="saveLabelFlags">Lưu</BaseButton></template>
+    </BaseModal>
+
+    <BaseModal :open="cfModal" title="Cập nhật thông tin bổ sung" width="540px" @close="cfModal = false">
+      <div class="td-cf-grid">
+        <template v-for="f in (task?.fields || [])" :key="f.id">
+          <div v-if="f.type === 'heading'" class="td-cf-head">{{ f.name }}</div>
+          <div v-else class="field-group" style="margin-bottom: 0">
+            <label>{{ f.name }}</label>
+            <NInput v-if="f.type === 'text' || f.type === 'textarea'" v-model:value="cfEditVals[f.id]" :type="f.type === 'textarea' ? 'textarea' : 'text'" />
+            <NInputNumber v-else-if="f.type === 'int' || f.type === 'decimal' || f.type === 'money'" v-model:value="cfEditVals[f.id]" style="width: 100%" />
+            <NDatePicker v-else-if="f.type === 'date'" v-model:formatted-value="cfEditVals[f.id]" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" />
+            <NDatePicker v-else-if="f.type === 'datetime'" v-model:formatted-value="cfEditVals[f.id]" type="datetime" value-format="yyyy-MM-dd HH:mm" format="dd/MM/yyyy HH:mm" clearable style="width: 100%" />
+            <NSelect v-else-if="f.type === 'select' || f.type === 'multiselect'" v-model:value="cfEditVals[f.id]" :multiple="f.type === 'multiselect'" :options="(f.options || []).map((o) => ({ value: o, label: o }))" clearable />
+            <NCheckbox v-else-if="f.type === 'checkbox'" v-model:checked="cfEditVals[f.id]">Có</NCheckbox>
+            <UserSelect v-else-if="f.type === 'user'" v-model="cfEditVals[f.id]" />
+            <NInput v-else v-model:value="cfEditVals[f.id]" />
+          </div>
+        </template>
+      </div>
+      <template #footer><BaseButton variant="ghost" @click="cfModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="saveCfValues">Lưu</BaseButton></template>
+    </BaseModal>
+
+    <BaseModal :open="doneAtModal" title="Điều chỉnh ngày hoàn thành thực tế" width="440px" @close="doneAtModal = false">
+      <div class="field-group"><label for="da-val">Ngày hoàn thành thực tế *</label><NDatePicker id="da-val" v-model:formatted-value="doneAtForm.completed_at" type="datetime" value-format="yyyy-MM-dd HH:mm" format="dd/MM/yyyy HH:mm" style="width: 100%" /></div>
+      <div class="field-group" style="margin-bottom: 0"><label for="da-reason">Lý do điều chỉnh *</label><NInput id="da-reason" v-model:value="doneAtForm.reason" type="textarea" :rows="3" placeholder="Nêu rõ căn cứ điều chỉnh..." /></div>
+      <template #footer><BaseButton variant="ghost" @click="doneAtModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!doneAtForm.completed_at || !doneAtForm.reason.trim()" @click="saveDoneAt">Lưu điều chỉnh</BaseButton></template>
     </BaseModal>
 
     <TaskFormModal :open="editOpen" :edit-task="task" :projects="projects" :labels="labels" @close="editOpen = false" @saved="() => { editOpen = false; load(); }" />
@@ -226,7 +367,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { copyToClipboard, fmtDate, fmtDateTime } from '@/utils/format';
-import { statusMeta } from '@/utils/status';
+import { labelColorStyle, statusMeta } from '@/utils/status';
 import { DEP_TYPE_OPTIONS, showWarnings, TASK_PRIORITY, TASK_STATUS } from './tasksShared';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -237,6 +378,7 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
+import UserSelect from '@/components/shared/UserSelect.vue';
 import TaskFormModal from './TaskFormModal.vue';
 
 const route = useRoute();
@@ -266,9 +408,62 @@ const delModal = ref(false);
 const extModal = ref(false);
 const extForm = reactive({ new_due: null, reason: '' });
 const depModal = ref(false);
-const depForm = reactive({ predecessor_id: null, type: 'FS' });
+const editingDep = ref(null);
+const depForm = reactive({ predecessor_id: null, type: 'FS', lag_days: 0 });
+const decideExtTarget = ref(null);
+const decideExtApprove = ref(true);
+const forceSubmitOpen = ref(false);
+const cloneModal = ref(false);
+const cloneForm = reactive({ title: '', assignee_id: null, start_date: null, copy_checklist: true, copy_people: true, copy_subtasks: false });
+const labelFlagModal = ref(false);
+const lfForm = reactive({ labels: [], is_urgent: false, is_important: false });
+const cfModal = ref(false);
+const cfEditVals = reactive({});
+const doneAtModal = ref(false);
+const doneAtForm = reactive({ completed_at: null, reason: '' });
 const editOpen = ref(false);
 const subFormOpen = ref(false);
+
+const taskLabels = computed(() => {
+  const ids = task.value?.label_ids || [];
+  return ids.map((id) => labels.value.find((l) => Number(l.id) === Number(id))).filter(Boolean);
+});
+const collabNames = computed(() => (task.value?.collaborators || []).map((u) => (typeof u === 'object' ? u.full_name || dir.userName(u.id) : dir.userName(u))).filter(Boolean).join(', '));
+const followerNames = computed(() => (task.value?.followers || []).map((u) => (typeof u === 'object' ? u.full_name || dir.userName(u.id) : dir.userName(u))).filter(Boolean).join(', '));
+const sourceInfo = computed(() => {
+  const t = task.value?.source_type;
+  const id = task.value?.source_id;
+  if (!t || !id) return null;
+  const map = {
+    meeting: { label: `Cuộc họp #${id}`, link: `/meetings/${id}` },
+    meeting_conclusion: { label: `Kết luận cuộc họp #${id}`, link: `/meetings/${id}` },
+    request: { label: `Đề xuất #${id}`, link: `/requests/${id}` },
+    workflow: { label: `Quy trình #${id}`, link: `/workflow/jobs/${id}` },
+    workflow_job: { label: `Quy trình #${id}`, link: `/workflow/jobs/${id}` },
+    doc: { label: `Văn bản #${id}`, link: `/docs/${id}` },
+    goal: { label: `Mục tiêu #${id}`, link: `/goals/${id}` }
+  };
+  return map[t] || { label: `${t} #${id}`, link: '' };
+});
+function extStatusMeta(st) {
+  if (st === 'approved') return { label: 'Đã duyệt', tone: 'done' };
+  if (st === 'rejected') return { label: 'Từ chối', tone: 'danger' };
+  return { label: 'Chờ duyệt', tone: 'review' };
+}
+function formatCfValue(f) {
+  const v = task.value?.field_values?.[f.id];
+  if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '—';
+  if (f.type === 'checkbox') return v ? 'Có' : 'Không';
+  if (f.type === 'user') return dir.userName(Number(v)) || `#${v}`;
+  if (f.type === 'date') return fmtDate(v);
+  if (f.type === 'datetime') return fmtDateTime(v);
+  if (f.type === 'file') {
+    const files = task.value?.field_files || [];
+    const ids = Array.isArray(v) ? v : [v];
+    return ids.map((id) => files.find((x) => x.id === id)?.original_name || `Tệp #${id}`).join(', ');
+  }
+  return Array.isArray(v) ? v.join(', ') : String(v);
+}
 
 const isOpen = computed(() => ['todo', 'doing', 'review'].includes(task.value?.status));
 const canSubmit = computed(() => Number(task.value?.assignee_id) === Number(auth.user?.id) || task.value?.perm?.manage);
@@ -287,6 +482,7 @@ const moreOpts = computed(() => {
   const p = task.value?.perm || {};
   const opts = [];
   if (p.manage) opts.push({ label: 'Sửa công việc', key: 'edit' });
+  if (p.work) opts.push({ label: 'Nhãn & cờ', key: 'labels' });
   if (isOpen.value && Number(task.value?.assignee_id) === Number(auth.user?.id) && !pendingExt.value) {
     opts.push({ label: 'Đề nghị gia hạn', key: 'ext' });
   }
@@ -335,6 +531,11 @@ async function uploadResultFiles(e) {
   e.target.value = '';
 }
 async function doSubmit(force) {
+  const openSubs = (task.value?.subtasks || []).filter((st) => ['todo', 'doing', 'review'].includes(st.status));
+  if (!force && openSubs.length) {
+    forceSubmitOpen.value = true;
+    return;
+  }
   try {
     await tasksApi.submit(task.value.id, { result: subForm.result.trim(), file_ids: subForm.files.map((f) => f.id), force });
     submitModal.value = false; subForm.result = ''; subForm.files = [];
@@ -353,8 +554,16 @@ async function doCancel(reason) {
 async function doDelete() {
   try { await tasksApi.remove(task.value.id); toast.push('Đã xóa công việc.', 'success'); router.replace('/tasks'); } catch (e) { toast.push(e.message, 'error'); }
 }
-async function decideExt(ext, approve) {
-  try { await tasksApi.decideExtension(ext.id, { approve, note: '' }); toast.push(approve ? 'Đã duyệt gia hạn.' : 'Đã từ chối gia hạn.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
+function openDecideExt(ext, approve) {
+  decideExtTarget.value = ext;
+  decideExtApprove.value = approve;
+}
+async function confirmDecideExt(note) {
+  if (!decideExtTarget.value) return;
+  const ext = decideExtTarget.value;
+  const approve = decideExtApprove.value;
+  decideExtTarget.value = null;
+  try { await tasksApi.decideExtension(ext.id, { approve, note: note || '' }); toast.push(approve ? 'Đã duyệt gia hạn.' : 'Đã từ chối gia hạn.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
 }
 async function submitExt() {
   try { await tasksApi.requestExtension(task.value.id, { ...extForm }); extModal.value = false; toast.push('Đã gửi đề nghị gia hạn.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
@@ -370,22 +579,105 @@ async function delCheck(cid) {
   try { await tasksApi.deleteChecklist(cid); load(); } catch (e) { toast.push(e.message, 'error'); }
 }
 async function openDepModal() {
+  editingDep.value = null;
+  depForm.predecessor_id = null;
+  depForm.type = 'FS';
+  depForm.lag_days = 0;
   depModal.value = true;
   try {
-    const r = await tasksApi.list({ project_id: task.value.project_id, status: '', limit: 500 });
+    const r = await tasksApi.list({ project_id: task.value.project_id, status: '', limit: 2000 });
     projectTasks.value = Array.isArray(r) ? r : (r?.items || []);
   } catch { projectTasks.value = []; }
 }
+function openEditDep(d) {
+  editingDep.value = d;
+  depForm.predecessor_id = d.predecessor_id;
+  depForm.type = d.type || 'FS';
+  depForm.lag_days = Number(d.lag_days) || 0;
+  depModal.value = true;
+}
 async function submitDep() {
-  try { await tasksApi.addDep(task.value.id, { ...depForm }); depModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); }
+  try {
+    if (editingDep.value) {
+      await tasksApi.updateDep(editingDep.value.id, { type: depForm.type, lag_days: Number(depForm.lag_days) || 0 });
+    } else {
+      await tasksApi.addDep(task.value.id, { ...depForm, lag_days: Number(depForm.lag_days) || 0 });
+    }
+    depModal.value = false; load();
+  } catch (e) { toast.push(e.message, 'error'); }
+}
+function openCfModal() {
+  for (const k of Object.keys(cfEditVals)) delete cfEditVals[k];
+  Object.assign(cfEditVals, task.value?.field_values || {});
+  cfModal.value = true;
+}
+async function saveCfValues() {
+  try {
+    await tasksApi.setFields(task.value.id, { ...cfEditVals });
+    cfModal.value = false;
+    toast.push('Đã cập nhật thông tin bổ sung.', 'success');
+    load();
+  } catch (e) { toast.push(e.message || 'Không lưu được thông tin bổ sung.', 'error'); }
+}
+async function saveLabelFlags() {
+  try {
+    await Promise.all([
+      tasksApi.setLabels(task.value.id, lfForm.labels),
+      tasksApi.setFlags(task.value.id, { is_urgent: lfForm.is_urgent ? 1 : 0, is_important: lfForm.is_important ? 1 : 0 })
+    ]);
+    labelFlagModal.value = false;
+    toast.push('Đã cập nhật nhãn & cờ.', 'success');
+    load();
+  } catch (e) { toast.push(e.message || 'Không cập nhật được.', 'error'); }
+}
+async function submitClone() {
+  try {
+    const r = await tasksApi.clone(task.value.id, {
+      title: cloneForm.title.trim(),
+      assignee_id: cloneForm.assignee_id || undefined,
+      start_date: cloneForm.start_date || undefined,
+      copy_checklist: cloneForm.copy_checklist ? 1 : 0,
+      copy_people: cloneForm.copy_people ? 1 : 0,
+      copy_subtasks: cloneForm.copy_subtasks ? 1 : 0
+    });
+    cloneModal.value = false;
+    toast.push(`Đã nhân bản công việc${r?.subtasks ? ` (${r.subtasks} việc con)` : ''}.`, 'success');
+    if (r?.id) router.push(`/tasks/${r.id}`);
+  } catch (e) { toast.push(e.message || 'Không nhân bản được.', 'error'); }
 }
 async function delDep(did) {
   try { await tasksApi.deleteDep(did); load(); } catch (e) { toast.push(e.message, 'error'); }
 }
+async function changeSection(sectionId) {
+  try {
+    const r = await tasksApi.move(task.value.id, { section_id: sectionId || null });
+    showWarnings(toast, r);
+    toast.push('Đã chuyển nhóm việc.', 'success');
+    load();
+  } catch (e) { toast.push(e.message || 'Không đổi được nhóm việc.', 'error'); }
+}
+function openDoneAt() {
+  doneAtForm.completed_at = task.value?.actual_done_at ? String(task.value.actual_done_at).replace('T', ' ').slice(0, 16) : null;
+  doneAtForm.reason = '';
+  doneAtModal.value = true;
+}
+async function saveDoneAt() {
+  try {
+    await tasksApi.setCompletedAt(task.value.id, { completed_at: doneAtForm.completed_at, reason: doneAtForm.reason.trim() });
+    doneAtModal.value = false;
+    toast.push('Đã điều chỉnh ngày hoàn thành.', 'success');
+    load();
+  } catch (e) { toast.push(e.message || 'Không điều chỉnh được ngày hoàn thành.', 'error'); }
+}
 
 async function onMore(key) {
   if (key === 'edit') editOpen.value = true;
-  else if (key === 'ext') extModal.value = true;
+  else if (key === 'labels') {
+    lfForm.labels = [...(task.value?.label_ids || [])].map(Number);
+    lfForm.is_urgent = Boolean(task.value?.is_urgent);
+    lfForm.is_important = Boolean(task.value?.is_important);
+    labelFlagModal.value = true;
+  } else if (key === 'ext') extModal.value = true;
   else if (key === 'return') returnModal.value = true;
   else if (key === 'cancel') cancelModal.value = true;
   else if (key === 'delete') delModal.value = true;
@@ -395,7 +687,13 @@ async function onMore(key) {
   } else if (key === 'reopen') {
     try { await tasksApi.reopen(task.value.id); load(); } catch (e) { toast.push(e.message, 'error'); }
   } else if (key === 'clone') {
-    try { const r = await tasksApi.clone(task.value.id, {}); if (r?.id) router.push(`/tasks/${r.id}`); } catch (e) { toast.push(e.message, 'error'); }
+    cloneForm.title = `${task.value?.title || ''} (bản sao)`;
+    cloneForm.assignee_id = task.value?.assignee_id ? Number(task.value.assignee_id) : null;
+    cloneForm.start_date = null;
+    cloneForm.copy_checklist = true;
+    cloneForm.copy_people = true;
+    cloneForm.copy_subtasks = false;
+    cloneModal.value = true;
   }
 }
 
@@ -438,6 +736,11 @@ watch(() => route.params.id, load, { immediate: true });
 .td-x { border: none; background: transparent; color: var(--ink-faint); padding: 2px; }
 .td-x:hover { color: var(--danger); }
 .td-ext-row { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.td-lbl { padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid; font-size: 12px; font-weight: 600; }
+.td-cf-kv { grid-template-columns: 160px 1fr; font-size: 13px; }
+.td-cf-head { grid-column: 1 / -1; font-weight: 700; color: var(--ink-soft); padding-top: 6px; border-bottom: 1px solid var(--border); }
+.td-cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.td-edits { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
 .td-up-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: 1px dashed var(--border-strong); border-radius: var(--r-sm); font-size: 12.5px; cursor: pointer; }
 @media (max-width: 920px) { .td-grid { grid-template-columns: 1fr; } }
 </style>

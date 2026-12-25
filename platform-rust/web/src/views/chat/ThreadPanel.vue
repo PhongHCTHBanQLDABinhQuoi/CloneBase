@@ -7,9 +7,9 @@
     <div ref="scroller" class="content">
       <StateView :state="state" :message="error" @retry="load">
         <template v-if="root">
-          <MessageItem :m="root" :me-id="meId" in-thread :can-close-poll="false" @react="react" @vote="vote" @navigate="(to) => $emit('navigate', to)" @jump="(id) => $emit('jump', { id })" />
+          <MessageItem :m="root" :me-id="meId" in-thread :can-close-poll="false" @react="react" @card-confirm="cardConfirm" @vote="vote" @navigate="(to) => $emit('navigate', to)" @jump="(id) => $emit('jump', { id })" />
           <div class="count">{{ items.length }} trả lời</div>
-          <MessageItem v-for="m in items" :key="m.id" :m="m" :me-id="meId" in-thread :menu="menuFor(m)" @react="react" @action="onAction" @navigate="(to) => $emit('navigate', to)" />
+          <MessageItem v-for="m in items" :key="m.id" :m="m" :me-id="meId" in-thread :menu="menuFor(m)" @react="react" @card-confirm="cardConfirm" @action="onAction" @navigate="(to) => $emit('navigate', to)" />
         </template>
       </StateView>
     </div>
@@ -28,7 +28,7 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import MessageItem from './MessageItem.vue';
 import MessageComposer from './MessageComposer.vue';
-import { REACTIONS, mergeMessage, msOf, useChatEvents } from './chatUtils';
+import { REACTIONS, reactionLabel, mergeMessage, msOf, useChatEvents } from './chatUtils';
 
 const props = defineProps({
   rootId: { type: Number, required: true },
@@ -68,7 +68,7 @@ function replace(next) {
 function menuFor(m) {
   const mine = m.user_id === props.meId && m.kind === 'text' && (!props.editWindowHours || Date.now() - msOf(m.created_at) < props.editWindowHours * 3600000);
   return [
-    { key: 'emoji', label: 'Thả cảm xúc', children: REACTIONS.map((e) => ({ key: `r:${e}`, label: e })) },
+    { key: 'emoji', label: 'Thả cảm xúc', children: REACTIONS.map((e) => ({ key: `r:${e}`, label: reactionLabel(e) })) },
     mine && { key: 'recall', label: 'Thu hồi' }
   ].filter(Boolean);
 }
@@ -85,6 +85,9 @@ async function send({ body, file_ids }) {
 }
 async function react(m, emoji) {
   try { replace(await chatApi.react(m.id, emoji)); } catch (e) { toast.push(e.message, 'danger'); }
+}
+async function cardConfirm(m) {
+  try { replace(await chatApi.cardConfirm(m.id)); } catch (e) { toast.push(e.message, 'danger'); }
 }
 async function vote(m, ids) {
   try { replace(await chatApi.vote(m.id, ids)); } catch (e) { toast.push(e.message, 'danger'); }

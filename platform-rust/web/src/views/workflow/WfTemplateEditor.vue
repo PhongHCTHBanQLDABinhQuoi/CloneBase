@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :open="open" :title="template ? `Thiết kế quy trình: ${template.name}` : 'Tạo quy trình mới'" width="900px" @close="$emit('close')">
+  <BaseModal :open="open" :title="template?.id ? `Thiết kế quy trình: ${template.name}` : 'Tạo quy trình mới'" width="900px" @close="$emit('close')">
     <template v-if="d">
       <SubNav v-model="tab" :tabs="TABS" />
 
@@ -41,13 +41,27 @@
       </div>
 
       <div v-show="tab === 'fields'">
+        <div class="we-fbar">
+          <NInput v-model:value="fieldQ" size="small" clearable placeholder="Lọc trường theo tên..." style="width: 220px" />
+          <BaseButton variant="ghost" size="sm" @click="setAllGroups(true)">Mở tất cả</BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="setAllGroups(false)">Thu gọn</BaseButton>
+          <BaseButton variant="secondary" size="sm" @click="addField('title')">+ Tiêu đề nhóm</BaseButton>
+          <BaseButton variant="primary" size="sm" :disabled="d.fields.length >= 250" @click="addField('text')">+ Thêm trường</BaseButton>
+        </div>
         <div class="we-split">
           <div class="we-list">
-            <button v-for="(f, i) in d.fields" :key="i" type="button" :class="['we-item', { active: fieldIdx === i }]" @click="fieldIdx = i">
-              {{ f.label || '(chưa đặt tên)' }}
-              <span class="faint">{{ meta.fieldTypes?.[f.type] }}<template v-if="f.stage_key"> · B{{ stepNo(f.stage_key) }}</template></span>
-            </button>
-            <BaseButton variant="secondary" size="sm" :disabled="d.fields.length >= 250" @click="addField">Thêm trường</BaseButton>
+            <div v-for="grp in groupedFields" :key="grp.key" class="we-grp">
+              <button type="button" class="we-grp-head" @click="openGroups[grp.key] = !isGroupOpen(grp.key)">
+                <span>{{ isGroupOpen(grp.key) ? '▾' : '▸' }} <b>{{ grp.label }}</b></span>
+                <span class="faint">{{ grp.items.length }} trường<template v-if="grp.reqCount"> · {{ grp.reqCount }} bb</template><template v-if="grp.inCount"> · {{ grp.inCount }} vào</template></span>
+              </button>
+              <template v-if="isGroupOpen(grp.key)">
+                <button v-for="item in grp.items" :key="item.idx" type="button" :class="['we-item', { active: fieldIdx === item.idx }]" @click="fieldIdx = item.idx">
+                  {{ item.f.label || '(chưa đặt tên)' }}
+                  <span class="faint">{{ meta.fieldTypes?.[item.f.type] || item.f.type }}<template v-if="item.f.required"> · *</template></span>
+                </button>
+              </template>
+            </div>
           </div>
           <div v-if="curField" class="we-body">
             <div class="we-tools">
@@ -94,14 +108,23 @@
       </div>
     </template>
     <template #footer>
+      <BaseButton variant="secondary" @click="previewOpen = true">Xem trước biểu mẫu</BaseButton>
       <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
       <BaseButton :loading="saving" @click="save">Lưu quy trình</BaseButton>
     </template>
   </BaseModal>
+
+  <BaseModal :open="previewOpen" title="Xem trước biểu mẫu tạo phiếu" width="680px" @close="previewOpen = false">
+    <div v-if="previewFields.length">
+      <WfDataFields v-model="previewData" :fields="previewFields" />
+    </div>
+    <p v-else class="faint">Chưa có trường chung hoặc trường đầu vào ở bước bắt đầu.</p>
+    <template #footer><BaseButton variant="ghost" @click="previewOpen = false">Đóng</BaseButton></template>
+  </BaseModal>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { NCheckbox, NColorPicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
 import { useToastStore } from '@/stores/toast';
@@ -112,6 +135,7 @@ import UserSelect from '@/components/shared/UserSelect.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import WfStepEditor from './WfStepEditor.vue';
 import WfFieldEditor from './WfFieldEditor.vue';
+import WfDataFields from './WfDataFields.vue';
 import { clone, genStepKey } from './wfUtils';
 
 const props = defineProps({
@@ -131,6 +155,32 @@ const d = ref(null);
 const stepIdx = ref(0);
 const fieldIdx = ref(0);
 const saving = ref(false);
+const fieldQ = ref('');
+const openGroups = reactive({});
+const previewOpen = ref(false);
+const previewData = ref({});
+const isGroupOpen = (k) => openGroups[k] !== false;
+function setAllGroups(val) { for (const g of groupedFields.value) openGroups[g.key] = val; }
+const groupedFields = computed(() => {
+  const k = fieldQ.value.trim().toLowerCase();
+  const list = (d.value?.fields || []).map((f, idx) => ({ f, idx })).filter(({ f }) => !k || `${f.label || ''} ${f.key || ''}`.toLowerCase().includes(k));
+  const groups = [{ key: '__general', label: 'Thông tin chung', items: [] }, ...(d.value?.steps || []).map((s, i) => ({ key: s.step_key, label: `Bước ${i + 1}: ${s.name || '(chưa đặt tên)'}`, items: [] }))];
+  const map = new Map(groups.map((g) => [g.key, g]));
+  for (const item of list) {
+    const g = map.get(item.f.stage_key || '__general') || groups[0];
+    g.items.push(item);
+  }
+  return groups.filter((g) => g.items.length || !k).map((g) => ({
+    ...g,
+    reqCount: g.items.filter((x) => x.f.required).length,
+    inCount: g.items.filter((x) => x.f.stage_key && x.f.io === 'input').length
+  }));
+});
+const previewFields = computed(() => {
+  if (!d.value) return [];
+  const startKey = d.value.start_step_key || d.value.steps?.[0]?.step_key;
+  return (d.value.fields || []).filter((f) => !f.stage_key || (f.stage_key === startKey && f.io === 'input')).map(outField);
+});
 
 const opts = (o) => Object.entries(o || {}).map(([value, label]) => ({ value, label }));
 const emailVarText = computed(() => (props.meta.emailVars || []).map((v) => `{{${v}}}`).join(' '));
@@ -172,8 +222,8 @@ function removeStep() {
   for (const s of d.value.steps) s.config.jumps = s.config.jumps.filter((j) => j.to !== key);
   if (d.value.start_step_key === key) d.value.start_step_key = null;
 }
-function addField() {
-  d.value.fields.push(draftField({ key: '', label: '', type: 'text', required: false, stage_key: '', io: '' }));
+function addField(type = 'text') {
+  d.value.fields.push(draftField({ key: '', label: '', type, required: false, stage_key: '', io: '' }));
   fieldIdx.value = d.value.fields.length - 1;
 }
 function move(list, i, dir) {
@@ -214,9 +264,41 @@ function outField(f) {
   return out;
 }
 
+function validateTemplate(x) {
+  if (!x.name.trim()) { tab.value = 'info'; return 'Nhập tên quy trình.'; }
+  for (let i = 0; i < x.steps.length; i++) {
+    const s = x.steps[i];
+    if (!s.name?.trim()) { tab.value = 'steps'; stepIdx.value = i; return `Bước ${i + 1} chưa có tên.`; }
+    if (s.assignee_type === 'user' && !s.assignee_user_id) { tab.value = 'steps'; stepIdx.value = i; return `Bước “${s.name}” chưa chọn người phụ trách.`; }
+    if (s.assignee_type === 'role' && !s.assignee_role) { tab.value = 'steps'; stepIdx.value = i; return `Bước “${s.name}” chưa chọn vai trò phụ trách.`; }
+    if (s.assignee_type === 'department' && !s.assignee_dept_id) { tab.value = 'steps'; stepIdx.value = i; return `Bước “${s.name}” chưa chọn phòng phụ trách.`; }
+  }
+  const seenKeys = new Set();
+  for (let i = 0; i < x.fields.length; i++) {
+    const f = x.fields[i];
+    if (!f.label?.trim()) { tab.value = 'fields'; fieldIdx.value = i; return `Trường thứ ${i + 1} chưa có tên.`; }
+    if (f.type !== 'title') {
+      if (!f.key || !/^[a-z][a-z0-9_]{0,39}$/.test(f.key)) { tab.value = 'fields'; fieldIdx.value = i; return `Mã trường “${f.label}” không hợp lệ (chữ thường, số, gạch dưới, bắt đầu bằng chữ).`; }
+      if (seenKeys.has(f.key)) { tab.value = 'fields'; fieldIdx.value = i; return `Mã trường “${f.key}” bị trùng.`; }
+      seenKeys.add(f.key);
+    }
+    if (['select', 'select_multi'].includes(f.type) && !String(f.optionsText || '').split('\n').map((s) => s.trim()).filter(Boolean).length) {
+      tab.value = 'fields'; fieldIdx.value = i; return `Trường “${f.label}” chưa có lựa chọn nào.`;
+    }
+    if (f.type === 'table' && !(f.columns || []).length) {
+      tab.value = 'fields'; fieldIdx.value = i; return `Bảng “${f.label}” chưa có cột nào.`;
+    }
+    if (f.type === 'formula' && !f.formula?.trim()) {
+      tab.value = 'fields'; fieldIdx.value = i; return `Trường công thức “${f.label}” chưa nhập công thức.`;
+    }
+  }
+  return '';
+}
+
 async function save() {
   const x = d.value;
-  if (!x.name.trim()) { tab.value = 'info'; return toast.push('Nhập tên quy trình', 'warn'); }
+  const err = validateTemplate(x);
+  if (err) return toast.push(err, 'warn', 5000);
   const body = {
     name: x.name.trim(), code: x.code.trim() || undefined, description: x.description, department_id: x.department_id, color: x.color || '',
     counter_enabled: x.counter_enabled, counter_pattern: x.counter_pattern, counter_reset: x.counter_reset,
@@ -228,7 +310,7 @@ async function save() {
   if (x.counter_next && x.counter_next !== props.template?.counter_next) body.counter_next = x.counter_next;
   saving.value = true;
   try {
-    if (props.template) await workflowApi.updateTemplate(props.template.id, body);
+    if (props.template?.id) await workflowApi.updateTemplate(props.template.id, body);
     else await workflowApi.createTemplate(body);
     toast.push('Đã lưu quy trình', 'ok');
     emit('saved');
@@ -241,7 +323,10 @@ async function save() {
 </script>
 
 <style scoped>
-.we-split { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+.we-split { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; margin-top: 10px; }
+.we-fbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.we-grp { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
+.we-grp-head { display: flex; flex-direction: column; align-items: flex-start; border: none; background: var(--surface-2); border-radius: var(--r-xs); padding: 5px 8px; font-size: 12px; cursor: pointer; text-align: left; }
 .we-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; }
 .we-item { text-align: left; border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: var(--r-sm); padding: 6px 9px; cursor: pointer; font-size: 13px; }
 .we-item span { display: block; font-size: 11.5px; }

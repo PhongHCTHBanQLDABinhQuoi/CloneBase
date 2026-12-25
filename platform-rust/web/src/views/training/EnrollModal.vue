@@ -1,5 +1,8 @@
 <template>
   <BaseModal :open="open" title="Ghi danh học viên" @close="$emit('close')">
+    <div v-if="courseStatus && courseStatus !== 'published'" class="info-banner" style="margin-bottom: 10px">
+      <span class="faint">Khóa học chưa mở (đang soạn thảo): học viên được ghi danh sẽ chưa nhận thông báo cho tới khi bạn mở khóa học.</span>
+    </div>
     <div class="field-group"><label>Cách ghi danh</label><NSelect v-model:value="mode" :options="MODES" @update:value="ids = []" /></div>
     <div v-if="mode === 'users'" class="field-group"><label>Người học</label><UserSelect v-model="ids" multiple /></div>
     <div v-else-if="mode === 'department'" class="field-group"><label>Phòng (gồm cả đơn vị trực thuộc)</label><DeptSelect v-model="ids" multiple /></div>
@@ -30,7 +33,7 @@ import { useDirectoryStore } from '@/stores/directory';
 import { trainingApi } from '@/api/training';
 import { useAction } from './trainingShared';
 
-const props = defineProps({ open: Boolean, courseId: { type: Number, required: true } });
+const props = defineProps({ open: Boolean, courseId: { type: Number, required: true }, courseStatus: { type: String, default: '' } });
 const emit = defineEmits(['close', 'saved']);
 const { busy, run } = useAction();
 const dir = useDirectoryStore();

@@ -2,7 +2,8 @@
 //   node platform-rust/scripts/ban-mau.mjs            → Node (8181) + cổng Rust (8180) trên thư mục `data-demo/`
 // Mọi tài khoản/nhân sự ở đây là GIẢ ("… Mẫu"). `data-demo/` đã nằm trong .gitignore.
 // Biến tuỳ chọn: BAN_MAU_EXE (đường dẫn platform-web.exe), BAN_MAU_UI_DIST (thư mục web/dist muốn phục vụ ở /ui),
-//                BAN_MAU_PORT (cổng Rust, mặc định 8180; Node = cổng + 1).
+//                BAN_MAU_PORT (cổng Rust, mặc định 8180; Node = cổng + 1),
+//                BAN_MAU_PORTED (danh sách phân hệ chạy Rust, dùng khi worktree không có platform-rust/.env).
 // Mật khẩu sinh ngẫu nhiên lần đầu, lưu ở data-demo/ban-mau.json — KHÔNG in ra màn hình.
 // Nạp dữ liệu nghiệp vụ mẫu: node platform-rust/scripts/ban-mau-nap.mjs (sau khi bản mẫu đã chạy).
 import { spawn } from 'node:child_process';
@@ -21,7 +22,7 @@ const uiDist = process.env.BAN_MAU_UI_DIST || path.join(RUST, 'web', 'dist');
 // Danh sách phân hệ đã chuyển sang Rust: lấy đúng MỘT dòng PORTED_MODULES trong platform-rust/.env (không đọc khoá nào khác).
 const envLine = fs.existsSync(path.join(RUST, '.env'))
   ? (fs.readFileSync(path.join(RUST, '.env'), 'utf8').split(/\r?\n/).find((l) => l.startsWith('PORTED_MODULES=')) || '') : '';
-const ported = envLine.replace('PORTED_MODULES=', '').trim().replace(/^"|"$/g, '');
+const ported = process.env.BAN_MAU_PORTED || envLine.replace('PORTED_MODULES=', '').trim().replace(/^"|"$/g, '');
 if (!ported) { console.error('Thiếu PORTED_MODULES trong platform-rust/.env'); process.exit(2); }
 
 fs.mkdirSync(path.join(DATA, 'import'), { recursive: true });

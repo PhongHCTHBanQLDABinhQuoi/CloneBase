@@ -99,19 +99,34 @@
         </div>
       </div>
 
-      <div v-if="projectFields.length" class="field-group full tf-cf">
+      <div v-if="visibleProjectFields.length" class="field-group full tf-cf">
         <h4>Thông tin bổ sung của dự án</h4>
         <div class="tf-cf-grid">
-          <div v-for="cf in projectFields" :key="cf.id" class="field-group" style="margin-bottom: 0">
-            <label>{{ cf.name }}<span v-if="cf.required" class="tf-req">*</span></label>
-            <NInput v-if="cf.type === 'text' || cf.type === 'textarea'" v-model:value="cfValues[cf.id]" :type="cf.type === 'textarea' ? 'textarea' : 'text'" />
-            <NInputNumber v-else-if="cf.type === 'int' || cf.type === 'decimal' || cf.type === 'money'" v-model:value="cfValues[cf.id]" style="width: 100%" />
-            <NDatePicker v-else-if="cf.type === 'date'" v-model:formatted-value="cfValues[cf.id]" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" />
-            <NSelect v-else-if="cf.type === 'select' || cf.type === 'multiselect'" v-model:value="cfValues[cf.id]" :multiple="cf.type === 'multiselect'" :options="(cf.options || []).map((o) => ({ value: o, label: o }))" clearable />
-            <NCheckbox v-else-if="cf.type === 'checkbox'" v-model:checked="cfValues[cf.id]">Có</NCheckbox>
-            <UserSelect v-else-if="cf.type === 'user'" v-model="cfValues[cf.id]" />
-            <NInput v-else v-model:value="cfValues[cf.id]" />
-          </div>
+          <template v-for="cf in visibleProjectFields" :key="cf.id">
+            <div v-if="cf.type === 'heading'" class="tf-cf-head">{{ cf.name }}</div>
+            <div v-else class="field-group" style="margin-bottom: 0">
+              <label>{{ cf.name }}<span v-if="cf.required" class="tf-req">*</span></label>
+              <NInput v-if="cf.type === 'text' || cf.type === 'textarea'" v-model:value="cfValues[cf.id]" :type="cf.type === 'textarea' ? 'textarea' : 'text'" :placeholder="cf.help || ''" />
+              <NInputNumber v-else-if="cf.type === 'int' || cf.type === 'decimal' || cf.type === 'money'" v-model:value="cfValues[cf.id]" style="width: 100%" />
+              <NDatePicker v-else-if="cf.type === 'date'" v-model:formatted-value="cfValues[cf.id]" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" />
+              <NDatePicker v-else-if="cf.type === 'datetime'" v-model:formatted-value="cfValues[cf.id]" type="datetime" value-format="yyyy-MM-dd HH:mm" format="dd/MM/yyyy HH:mm" clearable style="width: 100%" />
+              <NSelect v-else-if="cf.type === 'select' || cf.type === 'multiselect'" v-model:value="cfValues[cf.id]" :multiple="cf.type === 'multiselect'" :options="(cf.options || []).map((o) => ({ value: o, label: o }))" clearable />
+              <NCheckbox v-else-if="cf.type === 'checkbox'" v-model:checked="cfValues[cf.id]">Có</NCheckbox>
+              <UserSelect v-else-if="cf.type === 'user'" v-model="cfValues[cf.id]" />
+              <div v-else-if="cf.type === 'file'" class="tf-files">
+                <span v-for="fid in (Array.isArray(cfValues[cf.id]) ? cfValues[cf.id] : [])" :key="fid" class="tf-chip">
+                  <AppIcon name="paperclip" :size="12" /><span>Tệp #{{ fid }}</span>
+                  <button type="button" class="tf-x" @click="cfValues[cf.id] = cfValues[cf.id].filter((x) => x !== fid)"><AppIcon name="x" :size="11" /></button>
+                </span>
+                <label class="tf-up">
+                  <AppIcon name="upload" :size="14" /><span>Tải tệp</span>
+                  <input type="file" multiple hidden @change="(ev) => onPickCfFiles(cf.id, ev)" />
+                </label>
+              </div>
+              <NInput v-else v-model:value="cfValues[cf.id]" />
+              <div v-if="errors[`cf_${cf.id}`]" class="tf-err">{{ errors[`cf_${cf.id}`] }}</div>
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -179,8 +194,41 @@ async function loadProjectFields(pid) {
   if (!pid) return;
   try {
     const res = await tasksApi.projectFields(pid);
-    projectFields.value = (Array.isArray(res) ? res : []).filter((f) => f.type !== 'heading');
+    projectFields.value = Array.isArray(res) ? res : [];
   } catch { projectFields.value = []; }
+}
+
+const visibleProjectFields = computed(() => {
+  const byId = new Map(projectFields.value.map((f) => [f.id, f]));
+  const isVis = (f, depth = 0) => {
+    if (!f.cond_field_id || depth > 20) return true;
+    const parent = byId.get(f.cond_field_id);
+    if (!parent) return true;
+    if (!isVis(parent, depth + 1)) return false;
+    const raw = cfValues[parent.id];
+    const curVals = Array.isArray(raw)
+      ? raw.map(String)
+      : parent.type === 'checkbox'
+        ? [raw ? '1' : '0']
+        : raw !== null && raw !== undefined && raw !== ''
+          ? [String(raw)]
+          : [];
+    return (f.cond_values || []).some((cv) => curVals.includes(String(cv)));
+  };
+  return projectFields.value.filter((f) => isVis(f));
+});
+
+async function onPickCfFiles(cfId, e) {
+  const list = e.target.files;
+  if (!list?.length) return;
+  try {
+    const res = await api.upload(list);
+    if (Array.isArray(res)) {
+      const prev = Array.isArray(cfValues[cfId]) ? cfValues[cfId] : [];
+      cfValues[cfId] = prev.concat(res.map((f) => f.id));
+    }
+  } catch (err) { toast.push(err.message || 'Lỗi tải tệp.', 'error'); }
+  finally { e.target.value = ''; }
 }
 
 function init() {
@@ -238,6 +286,12 @@ async function submit() {
   for (const k of Object.keys(errors)) delete errors[k];
   if (!form.title.trim()) errors.title = 'Vui lòng nhập tên công việc.';
   if (!form.assignee_id) errors.assignee_id = 'Vui lòng chọn người chủ trì.';
+  for (const cf of visibleProjectFields.value) {
+    if (cf.type === 'heading' || !cf.required) continue;
+    const val = cfValues[cf.id];
+    const empty = val === undefined || val === null || val === '' || (Array.isArray(val) && !val.length);
+    if (empty) errors[`cf_${cf.id}`] = `Vui lòng nhập ${cf.name}.`;
+  }
   if (Object.keys(errors).length) return;
 
   const payload = {
@@ -280,6 +334,7 @@ watch(() => props.open, (o) => { if (o) init(); });
 .tf-cf { padding: 12px; border-radius: var(--r); border: 1px solid var(--border); background: var(--surface-2); }
 .tf-cf h4 { margin: 0 0 10px; font-size: 13px; }
 .tf-cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tf-cf-head { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); padding-top: 6px; border-bottom: 1px solid var(--border); }
 .tf-err-banner { margin-top: 10px; padding: 9px 12px; border-radius: var(--r-sm); background: var(--danger-soft); color: var(--danger); font-size: 13px; }
 @media (max-width: 768px) { .tf-grid, .tf-cf-grid { grid-template-columns: 1fr; } }
 </style>

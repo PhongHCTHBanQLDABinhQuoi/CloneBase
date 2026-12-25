@@ -20,7 +20,7 @@
     <p style="margin-top: 0">Mọi phiên đăng nhập của <b>{{ user?.full_name }}</b> sẽ bị đăng xuất và người này phải đổi mật khẩu khi đăng nhập lại.</p>
     <div class="field-group" style="margin-bottom: 0">
       <label>Mật khẩu tạm (để trống để máy chủ tự sinh)</label>
-      <NInput v-model:value="newPassword" type="password" show-password-on="click" :input-props="{ autocomplete: 'new-password' }" placeholder="Tối thiểu 8 ký tự, có chữ và số" />
+      <NInput v-model:value="newPassword" type="password" show-password-on="click" :input-props="{ autocomplete: 'new-password' }" :placeholder="passwordHint" />
     </div>
     <template #footer>
       <BaseButton variant="ghost" @click="closeReset">Hủy</BaseButton>
@@ -33,6 +33,7 @@
 </template>
 
 <script setup>
+import { usePasswordHint } from '@/composables/usePasswordHint';
 import { computed, ref, watch } from 'vue';
 import { NInput } from 'naive-ui';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
@@ -143,4 +144,5 @@ function remove() {
     }
   });
 }
+const passwordHint = usePasswordHint();
 </script>

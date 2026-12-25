@@ -31,27 +31,52 @@
       <BaseButton variant="secondary" size="sm" @click="loadCurrent">Thử lại</BaseButton>
     </div>
 
-    <div v-if="activeReceived.length" class="info-banner dl-rec-banner">
-      <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px">
-        <AppIcon name="info" :size="16" />
-        <span>Bạn đang xử lý thay: <b>{{ principalNames }}</b>.</span>
-      </div>
-      <div style="display: flex; gap: 6px; flex-wrap: wrap">
-        <BaseButton variant="secondary" size="sm" @click="$router.push('/requests')">Đề xuất chờ duyệt</BaseButton>
-        <BaseButton variant="secondary" size="sm" @click="$router.push('/timeoff')">Đơn nghỉ phép</BaseButton>
-        <BaseButton variant="secondary" size="sm" @click="$router.push('/workflow')">Phiếu quy trình</BaseButton>
+    <div v-if="activeReceived.length || activeGiven.length || upcomingList.length" class="dl-now">
+      <article v-for="d in activeReceived" :key="`r-${d.id}`" class="dl-card dl-card-rec">
+        <div class="dl-card-main">
+          <div>
+            Bạn đang <b>xử lý thay {{ d.principal_name || '—' }}</b> đến <span class="tabular">{{ fmtDateTime(d.end_at) }}</span>
+          </div>
+          <div class="dl-chips">
+            <span v-for="c in d.scopes || []" :key="c" :class="['dl-scope-chip', `sc-${c}`]">{{ scopeLabels[c] || c }}</span>
+          </div>
+          <div v-if="d.note" class="faint dl-note">{{ d.note }}</div>
+        </div>
+        <div class="dl-card-acts">
+          <BaseButton v-if="(d.scopes || []).includes('requests')" variant="secondary" size="sm" @click="$router.push('/requests?scope=todo')">Đề xuất chờ duyệt</BaseButton>
+          <BaseButton v-if="(d.scopes || []).includes('timeoff')" variant="secondary" size="sm" @click="$router.push('/timeoff?scope=approve')">Đơn nghỉ chờ duyệt</BaseButton>
+          <BaseButton v-if="(d.scopes || []).includes('workflow')" variant="secondary" size="sm" @click="$router.push('/workflow?scope=mine')">Phiếu quy trình chờ xử lý</BaseButton>
+        </div>
+      </article>
+
+      <article v-for="d in activeGiven" :key="`g-${d.id}`" class="dl-card dl-card-giv">
+        <div class="dl-card-main">
+          <div>
+            Bạn đang <b>ủy quyền cho {{ d.delegate_name || '—' }}</b> đến <span class="tabular">{{ fmtDateTime(d.end_at) }}</span>
+          </div>
+          <div class="dl-chips">
+            <span v-for="c in d.scopes || []" :key="c" :class="['dl-scope-chip', `sc-${c}`]">{{ scopeLabels[c] || c }}</span>
+          </div>
+          <div v-if="d.note" class="faint dl-note">{{ d.note }}</div>
+        </div>
+        <BaseButton v-if="d.can_cancel" variant="danger" size="sm" @click="cancelTarget = d">Hủy trước hạn</BaseButton>
+      </article>
+
+      <div v-for="d in upcomingList" :key="`u-${d.id}`" class="dl-upcoming">
+        Sắp có hiệu lực: <b>{{ d.principal_name }}</b> ủy quyền cho <b>{{ d.delegate_name }}</b>, từ <span class="tabular">{{ fmtDateTime(d.start_at) }}</span> đến <span class="tabular">{{ fmtDateTime(d.end_at) }}</span>.
       </div>
     </div>
-    <div v-if="warnings.length" class="error-banner dl-gap" role="alert">
+
+    <div v-if="warnings.length" class="dl-warn-banner dl-gap" role="status">
       <span>{{ warnings.join(' ') }}</span>
       <BaseButton variant="ghost" size="sm" @click="warnings = []">Đã hiểu</BaseButton>
     </div>
 
     <FilterBar v-model="q" placeholder="Tìm theo tên hoặc ghi chú..." @update:model-value="debouncedLoad">
-      <NSelect v-model:value="status" :options="statusOptions" clearable placeholder="Trạng thái" aria-label="Lọc trạng thái" class="dl-sel" @update:value="loadList" />
-      <NSelect v-model:value="scopeCode" :options="scopeOptions" clearable placeholder="Phạm vi" aria-label="Lọc phạm vi" class="dl-sel" @update:value="loadList" />
+      <NSelect v-model:value="status" :options="statusOptions" clearable placeholder="Trạng thái" aria-label="Lọc trạng thái" class="dl-sel" @update:value="onFilterChange" />
+      <NSelect v-model:value="scopeCode" :options="scopeOptions" clearable placeholder="Phạm vi" aria-label="Lọc phạm vi" class="dl-sel" @update:value="onFilterChange" />
       <UserSelect v-if="scope === 'all'" v-model="userId" placeholder="Người liên quan" include-inactive class="dl-sel" @update:model-value="loadList" />
-      <!-- Máy chủ chỉ xuất được CSV (?format=csv); ?format=xlsx trả JSON nên đã bỏ nút Excel. -->
+      <span v-if="!loading && !errorMsg" class="faint tabular" style="font-size: 12.5px; white-space: nowrap">{{ rows.length }} ủy quyền</span>
       <BaseButton variant="ghost" size="sm" :loading="exporting === 'csv'" @click="exportFile('csv')">
         <AppIcon name="fileDown" :size="14" /><span>CSV (mở được bằng Excel)</span>
       </BaseButton>
@@ -59,23 +84,43 @@
 
     <StateView
       :state="viewState" icon="key" :message="errorMsg"
-      :title="viewState === 'empty' ? (hasFilter ? 'Không có bản ghi phù hợp' : 'Chưa có ủy quyền nào') : ''"
+      :title="viewState === 'empty' ? emptyTitle : ''"
       @retry="loadList"
     >
       <template #action>
         <BaseButton v-if="viewState === 'empty' && hasFilter" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
+        <BaseButton v-else-if="viewState === 'empty'" size="sm" @click="formOpen = true">
+          <AppIcon name="plus" :size="14" /><span>Tạo ủy quyền</span>
+        </BaseButton>
       </template>
       <DataTable :columns="columns" :rows="rows" :selected-key="detailId" @row-click="(row) => openDetail(row.id)">
         <template #cell-principal_name="{ row }">
-          <b>{{ row.principal_name || '—' }}</b>
-          <div class="faint">{{ row.principal_department_name || '' }}</div>
+          <div class="dl-user">
+            <span class="dl-avatar" aria-hidden="true">{{ initials(row.principal_name) }}</span>
+            <div>
+              <b>{{ row.principal_name || '—' }}</b>
+              <div class="faint">{{ row.principal_department_name || '' }}</div>
+            </div>
+          </div>
         </template>
         <template #cell-delegate_name="{ row }">
-          <b>{{ row.delegate_name || '—' }}</b>
-          <div class="faint">{{ row.delegate_department_name || '' }}</div>
+          <div class="dl-user">
+            <span class="dl-avatar" aria-hidden="true">{{ initials(row.delegate_name) }}</span>
+            <div>
+              <b>{{ row.delegate_name || '—' }}</b>
+              <div class="faint">{{ row.delegate_department_name || '' }}</div>
+            </div>
+          </div>
         </template>
         <template #cell-scopes="{ row }">
-          {{ (row.scopes || []).map((c) => scopeLabels[c] || c).join(', ') || '—' }}
+          <div class="dl-chips">
+            <span v-for="c in row.scopes || []" :key="c" :class="['dl-scope-chip', `sc-${c}`]">{{ scopeLabels[c] || c }}</span>
+            <span v-if="!(row.scopes || []).length">—</span>
+          </div>
+          <div v-if="row.note" class="faint dl-note">{{ row.note }}</div>
+          <div v-if="row.created_by && row.created_by !== row.principal_id && row.created_by_name" class="faint dl-sub">
+            Tạo hộ bởi {{ row.created_by_name }}
+          </div>
         </template>
         <template #cell-start_at="{ row }">
           <div class="tabular">{{ fmtDateTime(row.start_at) }}</div>
@@ -83,9 +128,34 @@
         </template>
         <template #cell-state="{ row }">
           <StatusChip :tone="STATE_TONES[row.state] || 'todo'">{{ stateLabels[row.state] || row.state }}</StatusChip>
+          <div v-if="row.state === 'cancelled'" class="faint dl-sub">
+            <div v-if="row.cancelled_by_name">Hủy bởi {{ row.cancelled_by_name }}</div>
+            <div v-if="row.cancelled_at" class="tabular">{{ fmtDateTime(row.cancelled_at) }}</div>
+            <div v-if="row.cancel_reason">“{{ row.cancel_reason }}”</div>
+          </div>
+        </template>
+        <template #cell-_actions="{ row }">
+          <BaseButton v-if="row.can_cancel" variant="ghost" size="sm" @click.stop="cancelTarget = row">Hủy</BaseButton>
         </template>
       </DataTable>
     </StateView>
+
+    <p class="faint dl-footer-rule">
+      Quy tắc: không tự ủy quyền cho chính mình, không ủy quyền vòng tròn, người nhận ủy quyền không duyệt thay phiếu do chính mình lập.
+    </p>
+
+    <ConfirmModal
+      :open="!!cancelTarget"
+      title="Hủy ủy quyền"
+      :message="cancelTarget ? `Hủy ủy quyền của ${cancelTarget.principal_name} cho ${cancelTarget.delegate_name}?` : ''"
+      reason-mode="optional"
+      reason-label="Lý do hủy (không bắt buộc)"
+      ok-text="Xác nhận hủy"
+      danger
+      :loading="cancelling"
+      @close="cancelTarget = null"
+      @confirm="doCancelRow"
+    />
 
     <DelegationFormModal
       :open="formOpen" :can-manage="canManage" :scope-options="scopeOptions"
@@ -114,6 +184,7 @@ import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import StateView from '@/components/shared/StateView.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import DelegationFormModal from './delegation/DelegationFormModal.vue';
 import DelegationDetailDrawer from './delegation/DelegationDetailDrawer.vue';
@@ -127,10 +198,12 @@ const SCOPE_KEYS = ['related', 'mine', 'received', 'all'];
 const readScope = () => (SCOPE_KEYS.includes(getParam('scope')) ? getParam('scope') : 'related');
 
 const scope = ref(readScope());
-const q = ref('');
-const status = ref(null);
-const scopeCode = ref(null);
+const q = ref(getParam('q', ''));
+const status = ref(getParam('status', '') || null);
+const scopeCode = ref(getParam('scope_code', '') || null);
 const userId = ref(null);
+const cancelTarget = ref(null);
+const cancelling = ref(false);
 
 const meta = ref(null);
 const current = ref(null);
@@ -166,17 +239,29 @@ const tabs = computed(() => {
 });
 
 const columns = [
-  { key: 'principal_name', label: 'Người ủy quyền', minWidth: 160 },
-  { key: 'delegate_name', label: 'Người nhận', minWidth: 160 },
-  { key: 'scopes', label: 'Phạm vi', minWidth: 180, sortable: false },
-  { key: 'start_at', label: 'Thời hạn', width: 185 },
-  { key: 'state', label: 'Trạng thái', width: 150 }
+  { key: 'principal_name', label: 'Người ủy quyền', minWidth: 165 },
+  { key: 'delegate_name', label: 'Người nhận', minWidth: 165 },
+  { key: 'scopes', label: 'Phạm vi', minWidth: 190, sortable: false },
+  { key: 'start_at', label: 'Thời hạn', width: 175 },
+  { key: 'state', label: 'Trạng thái', width: 160 },
+  { key: '_actions', label: '', width: 76, sortable: false }
 ];
 
 const activeGiven = computed(() => (current.value?.given || []).filter((d) => d.state === 'active'));
 const activeReceived = computed(() => (current.value?.received || []).filter((d) => d.state === 'active'));
-const upcomingCount = computed(() => [...(current.value?.given || []), ...(current.value?.received || [])].filter((d) => d.state === 'upcoming').length);
-const principalNames = computed(() => [...new Set(activeReceived.value.map((d) => d.principal_name || '—'))].join(', '));
+const upcomingList = computed(() => [...(current.value?.given || []), ...(current.value?.received || [])].filter((d) => d.state === 'upcoming'));
+const upcomingCount = computed(() => upcomingList.value.length);
+const emptyTitle = computed(() => {
+  if (hasFilter.value) return 'Không có bản ghi phù hợp';
+  if (scope.value === 'received') return 'Chưa có ai ủy quyền cho bạn';
+  if (scope.value === 'mine') return 'Bạn chưa tạo ủy quyền nào';
+  return 'Chưa có ủy quyền nào';
+});
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 const hasFilter = computed(() => !!(q.value.trim() || status.value || scopeCode.value || (scope.value === 'all' && userId.value)));
 const viewState = computed(() => {
@@ -239,9 +324,14 @@ function reload() {
   loadList();
 }
 
+function onFilterChange() {
+  setQuery({ status: status.value || '', scope_code: scopeCode.value || '', q: q.value.trim() });
+  loadList();
+}
+
 function debouncedLoad() {
   clearTimeout(timer);
-  timer = setTimeout(loadList, 300);
+  timer = setTimeout(onFilterChange, 300);
 }
 
 function switchScope(next) {
@@ -252,6 +342,7 @@ function switchScope(next) {
 
 function showOnly(nextScope, nextStatus) {
   status.value = nextStatus;
+  setQuery({ status: nextStatus || '' });
   switchScope(nextScope);
 }
 
@@ -260,7 +351,23 @@ function resetFilters() {
   status.value = null;
   scopeCode.value = null;
   userId.value = null;
+  setQuery({ status: '', scope_code: '', q: '' });
   loadList();
+}
+
+async function doCancelRow(reason) {
+  if (!cancelTarget.value) return;
+  cancelling.value = true;
+  try {
+    await delegationApi.cancel(cancelTarget.value.id, reason || undefined);
+    toast.push('Đã hủy ủy quyền.', 'ok');
+    cancelTarget.value = null;
+    reload();
+  } catch (e) {
+    toast.push(e.message || 'Không hủy được ủy quyền.', 'danger');
+  } finally {
+    cancelling.value = false;
+  }
 }
 
 function openDetail(id) {
@@ -293,7 +400,13 @@ watch(() => route.query.scope, () => {
   loadList();
 });
 
-onMounted(reload);
+onMounted(() => {
+  reload();
+  if (getParam('new') === '1') {
+    setQuery({ new: '' });
+    formOpen.value = true;
+  }
+});
 onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
@@ -302,5 +415,24 @@ onBeforeUnmount(() => clearTimeout(timer));
 .stat-btn { border: none; background: transparent; padding: 0; text-align: left; cursor: pointer; }
 .dl-gap { margin-bottom: 16px; }
 .dl-sel { width: 190px; }
+.dl-sel { width: 190px; }
+.dl-now { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.dl-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 11px 14px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; font-size: 13px; }
+.dl-card-rec { border-left-color: var(--accent); }
+.dl-card-giv { border-left-color: var(--ok); }
+.dl-card-main { flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; }
+.dl-card-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.dl-upcoming { padding: 8px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); border-left: 4px solid var(--warn); font-size: 12.5px; color: var(--ink); }
+.dl-warn-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); font-size: 13px; }
+.dl-user { display: flex; align-items: center; gap: 8px; }
+.dl-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.dl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.dl-scope-chip { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-soft); }
+.dl-scope-chip.sc-requests { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+.dl-scope-chip.sc-timeoff { background: #ffedd5; border-color: #fdba74; color: #9a3412; }
+.dl-scope-chip.sc-workflow { background: #dcfce7; border-color: #86efac; color: #166534; }
+.dl-note { font-size: 12px; margin-top: 2px; }
+.dl-sub { font-size: 11.5px; margin-top: 2px; }
+.dl-footer-rule { margin-top: 14px; font-size: 12px; }
 @media (max-width: 720px) { .stat-grid { grid-template-columns: 1fr; } .dl-sel { width: 100%; } }
 </style>

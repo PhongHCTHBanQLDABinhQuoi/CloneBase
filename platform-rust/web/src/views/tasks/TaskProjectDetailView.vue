@@ -6,9 +6,10 @@
 
     <StateView :state="viewState" :message="errorMsg" @retry="load">
       <div v-if="project" class="pd-wrap">
-        <PageHeader :title="project.name" :subtitle="`${project.code || ''} · ${project.department_name || 'Chưa gắn phòng'}`">
+        <PageHeader :title="project.name" :subtitle="`${project.code || ''} · ${project.department_name || 'Chưa gắn phòng'} · ${(project.members || []).length} thành viên`">
           <template #actions>
             <StatusChip :tone="project.status === 'closed' ? 'todo' : 'done'">{{ project.status === 'closed' ? 'Đã đóng' : 'Đang thực hiện' }}</StatusChip>
+            <BaseButton v-if="project.can_manage" variant="secondary" @click="openEditProject">Sửa dự án</BaseButton>
             <BaseButton variant="secondary" @click="exportExcel">Xuất Excel</BaseButton>
             <BaseButton variant="primary" @click="taskFormOpen = true"><AppIcon name="plus" :size="14" /><span>Thêm việc</span></BaseButton>
           </template>
@@ -26,17 +27,74 @@
             <div style="display: flex; gap: 4px">
               <BaseButton v-for="m in viewModes" :key="m.key" :variant="mode === m.key ? 'primary' : 'secondary'" size="sm" @click="mode = m.key">{{ m.label }}</BaseButton>
             </div>
+            <NInput v-model:value="taskFilters.q" size="small" clearable placeholder="Tìm việc..." style="width: 170px" @update:value="debouncedLoadTasks" />
+            <NSelect v-model:value="taskFilters.status" :options="statusOpts" size="small" clearable placeholder="Trạng thái" style="width: 130px" @update:value="loadTasks" />
+            <UserSelect v-model="taskFilters.assignee_id" placeholder="Chủ trì" style="width: 165px" @update:model-value="loadTasks" />
+            <NSelect v-if="labels.length" v-model:value="taskFilters.label_id" :options="labels.map((l) => ({ value: l.id, label: l.name }))" size="small" clearable placeholder="Nhãn" style="width: 130px" @update:value="loadTasks" />
+            <NSelect v-model:value="taskFilters.flag" :options="TASK_FLAG_OPTIONS" size="small" clearable placeholder="Cờ" style="width: 135px" @update:value="loadTasks" />
+            <NSelect
+              v-for="cf in filterableCf"
+              :key="cf.id"
+              v-model:value="taskFilters.cf[cf.id]"
+              :options="(cf.options || []).map((o) => ({ value: o, label: o }))"
+              size="small"
+              clearable
+              :placeholder="cf.name"
+              style="width: 145px"
+              @update:value="loadTasks"
+            />
             <BaseButton v-if="project.can_manage" variant="ghost" size="sm" @click="secModal = true">+ Nhóm việc</BaseButton>
-            <BaseButton v-if="project.can_manage" variant="ghost" size="sm" @click="msModal = true">+ Mốc dự án</BaseButton>
+            <BaseButton v-if="project.can_manage" variant="ghost" size="sm" @click="openMsForm(null)">+ Mốc dự án</BaseButton>
           </div>
+
+          <div v-if="project.can_manage && (project.sections || []).length" class="pd-chips-bar">
+            <span class="faint">Nhóm việc:</span>
+            <span v-for="s in project.sections" :key="s.id" class="pd-sec-chip">
+              <span>{{ s.name }}</span>
+              <button type="button" class="pd-ic" aria-label="Đổi tên nhóm" @click="openEditSec(s)"><AppIcon name="edit" :size="11" /></button>
+              <button type="button" class="pd-ic" aria-label="Xóa nhóm" @click="delSec = s"><AppIcon name="x" :size="11" /></button>
+            </span>
+          </div>
+
           <TaskKanbanBoard v-if="mode === 'kanban'" :tasks="tasks" :sections="project.sections || []" mode="section" @open="(t) => router.push(`/tasks/${t.id}`)" @moved="loadTasks" />
-          <TaskGanttView v-else-if="mode === 'gantt'" :tasks="tasks" :milestones="project.milestones || []" @open="(t) => router.push(`/tasks/${t.id}`)" @export="exportGantt" />
+          <TaskGanttView v-else-if="mode === 'gantt'" :tasks="tasks" :milestones="project.milestones || []" :project-id="project.id" @open="(t) => router.push(`/tasks/${t.id}`)" @export="exportGantt" @milestone-changed="load" />
           <TaskCalendarView v-else-if="mode === 'calendar'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" />
           <DataTable v-else :columns="taskCols" :rows="tasks" @row-click="(t) => router.push(`/tasks/${t.id}`)">
             <template #cell-due_date="{ row }">{{ fmtDate(row.due_date) }}</template>
             <template #cell-progress="{ row }">{{ row.progress || 0 }}%</template>
             <template #cell-status="{ row }"><StatusChip :tone="statusMeta(TASK_STATUS, row.status).tone">{{ statusMeta(TASK_STATUS, row.status).label }}</StatusChip></template>
+            <template v-for="cf in listCfCols" :key="cf.id" #[`cell-cf_${cf.id}`]="{ row }">
+              {{ formatCfCell(row, cf) }}
+            </template>
           </DataTable>
+
+          <section v-if="(project.milestones || []).length || project.can_manage" class="pd-card" style="margin-top: 14px">
+            <div class="pd-card-head">
+              <h3>
+                Mốc dự án ({{ (project.milestones || []).length }})
+                <span v-if="overdueMsCount" class="pd-late-badge">{{ overdueMsCount }} quá ngày</span>
+              </h3>
+              <span v-if="nextMilestone" class="faint">Kế tiếp: <b>{{ nextMilestone.name }}</b> ({{ fmtDate(nextMilestone.date) }})</span>
+            </div>
+            <div v-if="!(project.milestones || []).length" class="faint">Chưa có mốc dự án nào.</div>
+            <div v-else class="pd-ms-list">
+              <div v-for="m in project.milestones" :key="m.id" class="pd-ms-row">
+                <div>
+                  <b>{{ m.name }}</b>
+                  <span class="faint"> · {{ fmtDate(m.date) }}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px">
+                  <StatusChip :tone="m.status === 'done' ? 'done' : m.status === 'cancelled' ? 'cancelled' : isMsLate(m) ? 'danger' : 'info'">
+                    {{ m.status === 'done' ? 'Đã đạt' : m.status === 'cancelled' ? 'Đã hủy' : isMsLate(m) ? 'Quá ngày' : 'Chưa đạt' }}
+                  </StatusChip>
+                  <template v-if="project.can_manage">
+                    <BaseButton variant="secondary" size="sm" @click="openMsForm(m)">Sửa</BaseButton>
+                    <BaseButton variant="ghost" size="sm" @click="delMs = m">Xóa</BaseButton>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
 
         <!-- Tổng quan -->
@@ -47,9 +105,37 @@
             <StatTile label="Quá hạn" :value="overview.overdue || 0" tone="danger" />
             <StatTile label="Đến hạn 7 ngày" :value="overview.due_week || 0" tone="review" />
           </div>
+          <section v-if="overview.by_status" class="pd-card">
+            <h3>Phân bổ theo trạng thái</h3>
+            <div class="pd-status-bar">
+              <div v-for="seg in statusBars" :key="seg.key" :style="{ flex: seg.count, background: seg.color }" :title="`${seg.label}: ${seg.count}`" />
+            </div>
+            <div class="pd-status-legend">
+              <span v-for="seg in statusBars" :key="seg.key" class="faint"><b :style="{ color: seg.color }">●</b> {{ seg.label }}: {{ seg.count }}</span>
+            </div>
+          </section>
+          <section v-if="(overview.milestones_upcoming || []).length" class="pd-card">
+            <h3>Mốc sắp tới</h3>
+            <div v-for="m in overview.milestones_upcoming" :key="m.id" class="pd-ms-row">
+              <b>{{ m.name }}</b>
+              <span class="faint tabular">{{ fmtDate(m.date) }}</span>
+            </div>
+          </section>
           <section class="pd-card">
-            <h3>Theo thành viên</h3>
-            <DataTable :columns="memberCols" :rows="overview.members || []" :clickable="false" :pagination="false" />
+            <h3>Theo thành viên (bấm dòng để lọc việc)</h3>
+            <DataTable :columns="memberCols" :rows="overview.members || []" :pagination="false" @row-click="filterByMember" />
+          </section>
+          <section v-if="(overview.overdue_tasks || []).length" class="pd-card">
+            <h3>Công việc quá hạn ({{ overview.overdue_tasks.length }})</h3>
+            <DataTable :columns="miniTaskCols" :rows="overview.overdue_tasks" :pagination="false" @row-click="(t) => router.push(`/tasks/${t.id}`)">
+              <template #cell-due_date="{ row }"><span style="color: var(--danger)">{{ fmtDate(row.due_date) }}</span></template>
+            </DataTable>
+          </section>
+          <section v-if="(overview.due_soon || []).length" class="pd-card">
+            <h3>Công việc sắp đến hạn ({{ overview.due_soon.length }})</h3>
+            <DataTable :columns="miniTaskCols" :rows="overview.due_soon" :pagination="false" @row-click="(t) => router.push(`/tasks/${t.id}`)">
+              <template #cell-due_date="{ row }">{{ fmtDate(row.due_date) }}</template>
+            </DataTable>
           </section>
         </div>
 
@@ -57,54 +143,121 @@
         <CommentsPanel v-else-if="activeTab === 'discuss'" entity="task_project" :entity-id="project.id" />
 
         <!-- Tài liệu -->
-        <AttachmentsPanel v-else-if="activeTab === 'docs'" entity="task_project" :entity-id="project.id" :can-upload="!!project.can_upload" />
+        <TaskProjectDocsTab v-else-if="activeTab === 'docs'" :project-id="project.id" />
 
         <!-- Hoạt động -->
         <section v-else-if="activeTab === 'activity'" class="pd-card">
-          <h3>Hoạt động dự án</h3>
+          <div class="pd-card-head" style="flex-wrap: wrap; gap: 8px">
+            <h3>Hoạt động dự án</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <NSelect v-model:value="actFilter.kind" :options="actKindOpts" size="small" clearable placeholder="Loại hoạt động" style="width: 155px" @update:value="loadActivity(true)" />
+              <UserSelect v-model="actFilter.user_id" placeholder="Người thực hiện" style="width: 175px" @update:model-value="loadActivity(true)" />
+            </div>
+          </div>
           <ApprovalTimeline :items="activityItems" />
+          <div v-if="actMore" style="text-align: center; margin-top: 12px">
+            <BaseButton variant="secondary" size="sm" @click="loadActivity(false)">Xem thêm</BaseButton>
+          </div>
         </section>
 
         <!-- Báo cáo tiến độ SPI -->
-        <div v-else-if="activeTab === 'progress' && progressData">
+        <div v-else-if="activeTab === 'progress' && progressData" class="pd-ov">
+          <div class="pd-sub-bar">
+            <span class="faint">Ngày tính toán:</span>
+            <NDatePicker v-model:formatted-value="progAsOf" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable @update:value="loadProgress" />
+            <BaseButton variant="secondary" size="sm" @click="exportProgress">Xuất Excel</BaseButton>
+            <BaseButton variant="ghost" size="sm" @click="printPage"><AppIcon name="printer" :size="14" /><span>In</span></BaseButton>
+          </div>
           <div class="pd-tiles">
             <StatTile label="% thực tế" :value="`${progressData.summary?.actual_pct ?? 0}%`" />
             <StatTile label="% kế hoạch" :value="`${progressData.summary?.planned_pct ?? 0}%`" />
-            <StatTile label="Chỉ số SPI" :value="progressData.summary?.spi ?? '—'" />
+            <StatTile label="Chỉ số SPI" :value="`${progressData.summary?.spi ?? '—'}`" :subtitle="spiLabel" />
             <StatTile label="Độ lệch ngày" :value="progressData.summary?.deviation_days ?? 0" />
           </div>
-          <BaseButton variant="secondary" @click="exportProgress">Xuất báo cáo tiến độ Excel</BaseButton>
+          <div v-if="progressData.summary" class="info-banner" style="margin-bottom: 0">
+            <span>
+              Kế hoạch: <b>{{ fmtDate(progressData.summary.planned_start) }}</b> → <b>{{ fmtDate(progressData.summary.planned_end) }}</b>
+              <template v-if="progressData.summary.forecast_end"> · Dự kiến xong: <b>{{ fmtDate(progressData.summary.forecast_end) }}</b></template>
+              <template v-if="progressData.spi_warn"> · Ngưỡng SPI cảnh báo: <b>{{ progressData.spi_warn }}</b></template>
+            </span>
+          </div>
+          <section v-if="(progressData.members || []).length" class="pd-card">
+            <h3>Tiến độ theo thành viên</h3>
+            <DataTable :columns="progMemberCols" :rows="progressData.members" :clickable="false" :pagination="false" />
+          </section>
+          <section v-if="(progressData.tasks || []).length" class="pd-card">
+            <h3>Chi tiết công việc</h3>
+            <DataTable :columns="progTaskCols" :rows="progressData.tasks" :pagination="false" @row-click="(t) => router.push(`/tasks/${t.id}`)">
+              <template #cell-actual_pct="{ row }">{{ row.actual_pct ?? row.progress ?? 0 }}%</template>
+              <template #cell-planned_pct="{ row }">{{ row.planned_pct ?? 0 }}%</template>
+            </DataTable>
+          </section>
         </div>
 
         <!-- Cấu hình -->
-        <section v-else-if="activeTab === 'settings' && project.can_manage" class="pd-card">
-          <h3>Kiểm soát dự án</h3>
-          <div class="pd-checks">
-            <NCheckbox v-model:checked="settingsForm.lock_result">Khóa kết quả sau khi hoàn thành</NCheckbox>
-            <NCheckbox v-model:checked="settingsForm.require_due">Bắt buộc nhập hạn hoàn thành</NCheckbox>
-            <NCheckbox v-model:checked="settingsForm.require_description">Bắt buộc nhập mô tả</NCheckbox>
-            <NCheckbox v-model:checked="settingsForm.dep_auto_shift">Tự dời ngày khi việc trước thay đổi</NCheckbox>
-          </div>
-          <div style="display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap">
-            <BaseButton variant="primary" @click="saveSettings">Lưu cấu hình</BaseButton>
-            <BaseButton variant="secondary" @click="toggleProjectStatus">{{ project.status === 'closed' ? 'Mở lại dự án' : 'Đóng dự án' }}</BaseButton>
-            <BaseButton variant="secondary" @click="saveTemplate">Lưu thành mẫu</BaseButton>
-            <BaseButton variant="danger" @click="delOpen = true">Xóa dự án</BaseButton>
-          </div>
-        </section>
+        <template v-else-if="activeTab === 'settings' && project.can_manage">
+          <section class="pd-card">
+            <h3>Kiểm soát dự án</h3>
+            <div class="field-row" style="margin-bottom: 12px">
+              <div class="field-group" style="margin-bottom: 0">
+                <label>Chế độ kiểm tra phụ thuộc</label>
+                <NSelect v-model:value="settingsForm.dep_mode" :options="depModeOpts" />
+              </div>
+              <div class="field-group" style="margin-bottom: 0">
+                <label>Cách tính tỷ trọng tiến độ</label>
+                <NSelect v-model:value="settingsForm.weight_mode" :options="weightModeOpts" />
+              </div>
+            </div>
+            <div class="pd-checks">
+              <NCheckbox v-model:checked="settingsForm.lock_result">Khóa kết quả sau khi hoàn thành</NCheckbox>
+              <NCheckbox v-model:checked="settingsForm.require_due">Bắt buộc nhập hạn hoàn thành</NCheckbox>
+              <NCheckbox v-model:checked="settingsForm.require_description">Bắt buộc nhập mô tả</NCheckbox>
+              <NCheckbox v-model:checked="settingsForm.dep_auto_shift">Tự dời ngày khi việc trước thay đổi</NCheckbox>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap">
+              <BaseButton variant="primary" @click="saveSettings">Lưu cấu hình</BaseButton>
+              <BaseButton v-if="canCreateProj" variant="secondary" @click="cloneOpen = true">Nhân bản dự án</BaseButton>
+              <BaseButton variant="secondary" @click="toggleProjectStatus">{{ project.status === 'closed' ? 'Mở lại dự án' : 'Đóng dự án' }}</BaseButton>
+              <BaseButton variant="secondary" @click="saveTemplate">Lưu thành mẫu</BaseButton>
+              <BaseButton variant="danger" @click="delOpen = true">Xóa dự án</BaseButton>
+            </div>
+          </section>
+          <TaskProjectFieldsPanel :project-id="project.id" @changed="loadProjectFields" />
+        </template>
       </div>
     </StateView>
 
     <TaskFormModal :open="taskFormOpen" :default-project-id="project?.id" :projects="project ? [project] : []" @close="taskFormOpen = false" @saved="() => { taskFormOpen = false; loadTasks(); }" />
-    <BaseModal :open="secModal" title="Thêm nhóm việc" width="400px" @close="secModal = false">
-      <NInput v-model:value="newSecName" placeholder="Tên nhóm / giai đoạn..." />
-      <template #footer><BaseButton variant="ghost" @click="secModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="addSection">Thêm</BaseButton></template>
+    <BaseModal :open="secModal" :title="editSec ? 'Đổi tên nhóm việc' : 'Thêm nhóm việc'" width="400px" @close="secModal = false; editSec = null">
+      <NInput v-model:value="newSecName" placeholder="Tên nhóm / giai đoạn..." @keydown.enter.prevent="saveSection" />
+      <template #footer><BaseButton variant="ghost" @click="secModal = false; editSec = null">Hủy</BaseButton><BaseButton variant="primary" @click="saveSection">{{ editSec ? 'Lưu' : 'Thêm' }}</BaseButton></template>
     </BaseModal>
-    <BaseModal :open="msModal" title="Thêm mốc dự án" width="420px" @close="msModal = false">
+    <BaseModal :open="msModal" :title="editMs ? 'Sửa mốc dự án' : 'Thêm mốc dự án'" width="420px" @close="msModal = false; editMs = null">
       <div class="field-group"><label>Tên mốc *</label><NInput v-model:value="msForm.name" /></div>
-      <div class="field-group" style="margin-bottom: 0"><label>Ngày mốc *</label><NDatePicker v-model:formatted-value="msForm.date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
-      <template #footer><BaseButton variant="ghost" @click="msModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="addMilestone">Thêm</BaseButton></template>
+      <div class="field-row">
+        <div class="field-group" style="margin-bottom: 0"><label>Ngày mốc *</label><NDatePicker v-model:formatted-value="msForm.date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
+        <div v-if="editMs" class="field-group" style="margin-bottom: 0"><label>Trạng thái</label><NSelect v-model:value="msForm.status" :options="msStatusOpts" /></div>
+      </div>
+      <template #footer><BaseButton variant="ghost" @click="msModal = false; editMs = null">Hủy</BaseButton><BaseButton variant="primary" :disabled="!msForm.name.trim() || !msForm.date" @click="saveMilestone">{{ editMs ? 'Lưu' : 'Thêm' }}</BaseButton></template>
     </BaseModal>
+    <BaseModal :open="editProjOpen" title="Sửa thông tin &amp; thành viên dự án" width="540px" @close="editProjOpen = false">
+      <div class="field-group"><label>Tên dự án *</label><NInput v-model:value="projForm.name" /></div>
+      <div class="field-row">
+        <div class="field-group"><label>Mã dự án</label><NInput v-model:value="projForm.code" /></div>
+        <div class="field-group"><label>Phòng chủ trì</label><DeptSelect v-model="projForm.department_id" /></div>
+      </div>
+      <div class="field-group"><label>Người quản lý</label><UserSelect v-model="projForm.owner_id" /></div>
+      <div class="field-group"><label>Thành viên</label><UserSelect v-model="projForm.members" multiple /></div>
+      <div class="field-group" style="margin-bottom: 0"><label>Mô tả</label><NInput v-model:value="projForm.description" type="textarea" :rows="2" /></div>
+      <template #footer><BaseButton variant="ghost" @click="editProjOpen = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!projForm.name.trim()" @click="saveProject">Lưu thay đổi</BaseButton></template>
+    </BaseModal>
+    <BaseModal :open="cloneOpen" title="Nhân bản dự án" width="440px" @close="cloneOpen = false">
+      <div class="field-group"><label>Tên dự án mới *</label><NInput v-model:value="cloneForm.name" /></div>
+      <div class="field-group" style="margin-bottom: 0"><label>Ngày bắt đầu mới</label><NDatePicker v-model:formatted-value="cloneForm.start_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+      <template #footer><BaseButton variant="ghost" @click="cloneOpen = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!cloneForm.name.trim()" @click="doCloneProject">Nhân bản</BaseButton></template>
+    </BaseModal>
+    <ConfirmModal :open="!!delSec" title="Xóa nhóm việc" :message="delSec ? `Xóa nhóm “${delSec.name}”?` : ''" ok-text="Xóa" danger @close="delSec = null" @confirm="confirmDelSec" />
+    <ConfirmModal :open="!!delMs" title="Xóa mốc dự án" :message="delMs ? `Xóa mốc “${delMs.name}”?` : ''" ok-text="Xóa" danger @close="delMs = null" @confirm="confirmDelMs" />
     <ConfirmModal :open="delOpen" title="Xóa dự án" message="Bạn có chắc muốn xóa dự án này?" ok-text="Xóa" danger @close="delOpen = false" @confirm="deleteProject" />
   
 </template>
@@ -112,11 +265,13 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { NCheckbox, NDatePicker, NInput } from 'naive-ui';
+import { NCheckbox, NDatePicker, NInput, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
+import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
-import { fmtDate } from '@/utils/format';
+import { fmtDate, todayIso } from '@/utils/format';
 import { statusMeta, TASK_STATUS } from '@/utils/status';
+import { TASK_FLAG_OPTIONS } from './tasksShared';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -127,36 +282,80 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
-import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
+import UserSelect from '@/components/shared/UserSelect.vue';
+import DeptSelect from '@/components/shared/DeptSelect.vue';
 import TaskFormModal from './TaskFormModal.vue';
 import TaskKanbanBoard from './TaskKanbanBoard.vue';
 import TaskGanttView from './TaskGanttView.vue';
 import TaskCalendarView from './TaskCalendarView.vue';
+import TaskProjectFieldsPanel from './TaskProjectFieldsPanel.vue';
+import TaskProjectDocsTab from './TaskProjectDocsTab.vue';
 
 const route = useRoute();
 const router = useRouter();
+const auth = useAuthStore();
 const toast = useToastStore();
 
 const project = ref(null);
 const tasks = ref([]);
+const labels = ref([]);
+const projFields = ref([]);
 const overview = ref(null);
 const activityItems = ref([]);
+const actMore = ref(false);
+const actNextBefore = ref('');
+const actFilter = reactive({ kind: null, user_id: null });
 const progressData = ref(null);
+const progAsOf = ref(null);
 const loading = ref(true);
 const errStatus = ref(0);
 const errorMsg = ref('');
 const activeTab = ref('tasks');
 const mode = ref('kanban');
 
+const taskFilters = reactive({ q: '', status: null, assignee_id: null, label_id: null, flag: null, cf: {} });
+const statusOpts = Object.entries(TASK_STATUS).map(([value, m]) => ({ value, label: m.label }));
+const actKindOpts = [
+  { value: 'task', label: 'Công việc' },
+  { value: 'project', label: 'Dự án' },
+  { value: 'comment', label: 'Thảo luận' }
+];
+const msStatusOpts = [
+  { value: 'pending', label: 'Chưa đạt' },
+  { value: 'done', label: 'Đã đạt' },
+  { value: 'cancelled', label: 'Đã hủy' }
+];
+const depModeOpts = [
+  { value: 'warn', label: 'Cảnh báo khi vi phạm' },
+  { value: 'block', label: 'Chặn lưu khi vi phạm' }
+];
+const weightModeOpts = [
+  { value: 'equal', label: 'Mỗi việc như nhau' },
+  { value: 'hours', label: 'Theo giờ định mức' }
+];
+
 const taskFormOpen = ref(false);
 const secModal = ref(false);
+const editSec = ref(null);
+const delSec = ref(null);
 const newSecName = ref('');
 const msModal = ref(false);
-// Mốc dự án dùng cột `date` bên máy chủ (crates/platform-web/src/tasks/project.rs).
-const msForm = reactive({ name: '', date: null });
+const editMs = ref(null);
+const delMs = ref(null);
+const msForm = reactive({ name: '', date: null, status: 'pending' });
+const editProjOpen = ref(false);
+const projForm = reactive({ name: '', code: '', department_id: null, owner_id: null, members: [], description: '' });
+const cloneOpen = ref(false);
+const cloneForm = reactive({ name: '', start_date: null });
 const delOpen = ref(false);
-const settingsForm = reactive({ lock_result: false, require_due: false, require_description: false, dep_auto_shift: false });
+const settingsForm = reactive({
+  lock_result: false, require_due: false, require_description: false, dep_auto_shift: false,
+  dep_mode: 'warn', weight_mode: 'equal'
+});
+const canCreateProj = computed(() => auth.hasPerm('tasks.project.create') || auth.user?.is_admin);
+const today = todayIso();
+let qTimer = null;
 
 const viewModes = [
   { key: 'kanban', label: 'Kanban' },
@@ -177,20 +376,68 @@ const visibleTabs = computed(() => {
   return base;
 });
 
-const taskCols = [
+const listCfCols = computed(() => projFields.value.filter((f) => f.show_in_list && f.type !== 'heading'));
+const filterableCf = computed(() => projFields.value.filter((f) => f.type === 'select'));
+const taskCols = computed(() => [
   { key: 'code', label: 'Mã', width: 105 },
   { key: 'title', label: 'Công việc', minWidth: 220 },
   { key: 'assignee_name', label: 'Chủ trì', width: 145 },
   { key: 'due_date', label: 'Hạn', width: 115 },
   { key: 'progress', label: 'Tiến độ', width: 90, align: 'right' },
-  { key: 'status', label: 'Trạng thái', width: 135 }
-];
+  { key: 'status', label: 'Trạng thái', width: 135 },
+  ...listCfCols.value.map((cf) => ({ key: `cf_${cf.id}`, label: cf.name, width: 130 }))
+]);
 const memberCols = [
   { key: 'full_name', label: 'Thành viên', minWidth: 180 },
   { key: 'total', label: 'Tổng việc', align: 'right', width: 100 },
   { key: 'done', label: 'Hoàn thành', align: 'right', width: 110 },
   { key: 'overdue', label: 'Quá hạn', align: 'right', width: 100 }
 ];
+const miniTaskCols = [
+  { key: 'code', label: 'Mã', width: 100 },
+  { key: 'title', label: 'Công việc', minWidth: 200 },
+  { key: 'assignee_name', label: 'Chủ trì', width: 140 },
+  { key: 'due_date', label: 'Hạn', width: 110 }
+];
+const progMemberCols = [
+  { key: 'full_name', label: 'Thành viên', minWidth: 180 },
+  { key: 'total', label: 'Tổng', align: 'right', width: 80 },
+  { key: 'done', label: 'Hoàn thành', align: 'right', width: 100 },
+  { key: 'overdue', label: 'Quá hạn', align: 'right', width: 90 }
+];
+const progTaskCols = [
+  { key: 'code', label: 'Mã', width: 100 },
+  { key: 'title', label: 'Công việc', minWidth: 200 },
+  { key: 'assignee_name', label: 'Chủ trì', width: 135 },
+  { key: 'actual_pct', label: '% TT', align: 'right', width: 80 },
+  { key: 'planned_pct', label: '% KH', align: 'right', width: 80 }
+];
+const isMsLate = (m) => m.status === 'pending' && Boolean(m.date) && String(m.date).slice(0, 10) < today;
+const overdueMsCount = computed(() => (project.value?.milestones || []).filter(isMsLate).length);
+const nextMilestone = computed(() =>
+  (project.value?.milestones || [])
+    .filter((m) => m.status === 'pending' && m.date)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0] || null
+);
+const statusBars = computed(() => {
+  const bs = overview.value?.by_status || {};
+  const colors = { todo: '#94a3b8', doing: '#0284c7', review: '#d97706', done: '#059669', cancelled: '#e11d48' };
+  return Object.entries(TASK_STATUS)
+    .map(([key, m]) => ({ key, label: m.label, count: Number(bs[key]) || 0, color: colors[key] || '#64748b' }))
+    .filter((x) => x.count > 0);
+});
+const spiLabel = computed(() => {
+  const s = progressData.value?.summary?.spi;
+  const w = Number(progressData.value?.spi_warn ?? 0.85);
+  if (s === null || s === undefined) return 'Chưa đến kỳ';
+  if (s >= 1) return 'Đạt / vượt KH';
+  return s >= w ? 'Chậm nhẹ' : 'Chậm tiến độ';
+});
+function formatCfCell(row, cf) {
+  const v = row.cf?.[cf.id];
+  if (v === null || v === undefined || v === '') return '—';
+  return Array.isArray(v) ? v.join(', ') : cf.type === 'checkbox' ? (v ? 'Có' : 'Không') : String(v);
+}
 
 const viewState = computed(() => {
   if (loading.value) return 'loading';
@@ -200,16 +447,30 @@ const viewState = computed(() => {
   return 'ready';
 });
 
+async function loadProjectFields() {
+  if (!route.params.id) return;
+  try {
+    const r = await tasksApi.projectFields(route.params.id);
+    projFields.value = Array.isArray(r) ? r : [];
+  } catch { projFields.value = []; }
+}
+
 async function load() {
   loading.value = true;
   errStatus.value = 0;
   errorMsg.value = '';
   try {
-    project.value = await tasksApi.projectDetail(route.params.id);
-    // Máy chủ trả các cờ thẳng trên dự án (0/1), không gói trong `settings`.
-    for (const k of Object.keys(settingsForm)) settingsForm[k] = !!project.value?.[k];
+    const [p, lb] = await Promise.all([
+      tasksApi.projectDetail(route.params.id),
+      tasksApi.labels().catch(() => [])
+    ]);
+    project.value = p;
+    labels.value = Array.isArray(lb) ? lb : [];
+    for (const k of ['lock_result', 'require_due', 'require_description', 'dep_auto_shift']) settingsForm[k] = !!project.value?.[k];
+    settingsForm.dep_mode = project.value?.dep_mode || 'warn';
+    settingsForm.weight_mode = project.value?.weight_mode || 'equal';
     applyLink();
-    await loadTasks();
+    await Promise.all([loadProjectFields(), loadTasks()]);
   } catch (e) {
     errStatus.value = e.status || 0;
     errorMsg.value = e.message || 'Không tải được dự án.';
@@ -225,30 +486,120 @@ function applyLink() {
 }
 watch(() => [route.query.tab, route.query.view], () => { if (project.value) applyLink(); });
 
+function debouncedLoadTasks() {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(loadTasks, 280);
+}
 async function loadTasks() {
-  const r = await tasksApi.list({ project_id: route.params.id, status: '', limit: 500 });
+  const qObj = {
+    project_id: route.params.id,
+    status: taskFilters.status || '',
+    q: taskFilters.q?.trim() || '',
+    assignee_id: taskFilters.assignee_id || '',
+    label_id: taskFilters.label_id || '',
+    flag: taskFilters.flag || '',
+    with_fields: 1,
+    limit: 500
+  };
+  for (const [fid, val] of Object.entries(taskFilters.cf)) {
+    if (val) qObj[`cf_${fid}`] = val;
+  }
+  const r = await tasksApi.list(qObj);
   tasks.value = (Array.isArray(r) ? r : (r?.items || [])).filter((t) => !t.parent_id);
+}
+
+async function loadActivity(reset = true) {
+  if (!project.value) return;
+  const r = await tasksApi.projectActivity(project.value.id, {
+    limit: 50,
+    kind: actFilter.kind || '',
+    user_id: actFilter.user_id || '',
+    before: !reset ? actNextBefore.value : ''
+  }).catch(() => null);
+  const items = r?.items || [];
+  activityItems.value = reset ? items : activityItems.value.concat(items);
+  actMore.value = Boolean(r?.more);
+  actNextBefore.value = r?.next_before || '';
+}
+async function loadProgress() {
+  if (!project.value) return;
+  progressData.value = await tasksApi.projectProgress(project.value.id, { as_of: progAsOf.value || '' }).catch(() => null);
+}
+function filterByMember(m) {
+  taskFilters.assignee_id = m.user_id || m.id;
+  activeTab.value = 'tasks';
+  mode.value = 'list';
+  loadTasks();
 }
 
 watch(activeTab, async (t) => {
   if (!project.value) return;
   if (t === 'overview') overview.value = await tasksApi.projectOverview(project.value.id).catch(() => null);
-  else if (t === 'activity') {
-    const r = await tasksApi.projectActivity(project.value.id, { limit: 50 }).catch(() => null);
-    activityItems.value = r?.items || [];
-  } else if (t === 'progress') progressData.value = await tasksApi.projectProgress(project.value.id, {}).catch(() => null);
+  else if (t === 'activity') loadActivity(true);
+  else if (t === 'progress') loadProgress();
 });
 
-async function addSection() {
+function openEditSec(s) { editSec.value = s; newSecName.value = s.name || ''; secModal.value = true; }
+async function saveSection() {
   if (!newSecName.value.trim()) return;
-  try { await tasksApi.addSection(project.value.id, { name: newSecName.value.trim() }); secModal.value = false; newSecName.value = ''; load(); } catch (e) { toast.push(e.message, 'error'); }
+  try {
+    if (editSec.value) await tasksApi.updateSection(editSec.value.id, { name: newSecName.value.trim() });
+    else await tasksApi.addSection(project.value.id, { name: newSecName.value.trim() });
+    secModal.value = false; editSec.value = null; newSecName.value = ''; load();
+  } catch (e) { toast.push(e.message, 'error'); }
 }
-async function addMilestone() {
-  try { await tasksApi.addMilestone(project.value.id, { ...msForm }); msModal.value = false; msForm.name = ''; msForm.date = null; load(); } catch (e) { toast.push(e.message, 'error'); }
+async function confirmDelSec() {
+  const id = delSec.value.id; delSec.value = null;
+  try { await tasksApi.deleteSection(id); load(); } catch (e) { toast.push(e.message, 'error'); }
+}
+function openMsForm(m) {
+  editMs.value = m;
+  msForm.name = m ? m.name : '';
+  msForm.date = m?.date ? String(m.date).slice(0, 10) : null;
+  msForm.status = m?.status || 'pending';
+  msModal.value = true;
+}
+async function saveMilestone() {
+  try {
+    if (editMs.value) await tasksApi.updateMilestone(editMs.value.id, { ...msForm });
+    else await tasksApi.addMilestone(project.value.id, { name: msForm.name, date: msForm.date });
+    msModal.value = false; editMs.value = null; load();
+  } catch (e) { toast.push(e.message, 'error'); }
+}
+async function confirmDelMs() {
+  const id = delMs.value.id; delMs.value = null;
+  try { await tasksApi.deleteMilestone(id); load(); } catch (e) { toast.push(e.message, 'error'); }
+}
+function openEditProject() {
+  const p = project.value;
+  Object.assign(projForm, {
+    name: p.name || '', code: p.code || '', department_id: p.department_id || null,
+    owner_id: p.owner_id || null,
+    members: (p.members || []).map((m) => Number(m.user_id || m.id || m)),
+    description: p.description || ''
+  });
+  editProjOpen.value = true;
+}
+async function saveProject() {
+  try {
+    await tasksApi.updateProject(project.value.id, { ...projForm });
+    editProjOpen.value = false;
+    toast.push('Đã cập nhật dự án.', 'success');
+    load();
+  } catch (e) { toast.push(e.message, 'error'); }
+}
+async function doCloneProject() {
+  try {
+    const r = await tasksApi.cloneProject(project.value.id, { name: cloneForm.name.trim(), start_date: cloneForm.start_date || undefined });
+    cloneOpen.value = false;
+    toast.push('Đã nhân bản dự án.', 'success');
+    if (r?.id) router.push(`/tasks/projects/${r.id}`);
+  } catch (e) { toast.push(e.message, 'error'); }
 }
 async function saveSettings() {
   try { await tasksApi.setProjectSettings(project.value.id, { ...settingsForm }); toast.push('Đã lưu cấu hình dự án.', 'success'); } catch (e) { toast.push(e.message, 'error'); }
 }
+function printPage() { window.print(); }
 async function toggleProjectStatus() {
   const next = project.value.status === 'closed' ? 'active' : 'closed';
   try { await tasksApi.setProjectStatus(project.value.id, next); load(); } catch (e) { toast.push(e.message, 'error'); }
@@ -275,6 +626,18 @@ watch(() => route.params.id, load, { immediate: true });
 .pd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .pd-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px 18px; }
 .pd-card h3 { margin: 0 0 12px; font-size: 15px; }
+.pd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.pd-card-head h3 { margin: 0; }
+.pd-ov { display: flex; flex-direction: column; gap: 14px; }
+.pd-chips-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12.5px; }
+.pd-sec-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--border); }
+.pd-ic { border: none; background: transparent; color: var(--ink-faint); padding: 1px; }
+.pd-ic:hover { color: var(--danger); }
+.pd-ms-list { display: flex; flex-direction: column; gap: 6px; }
+.pd-ms-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); font-size: 13px; }
+.pd-late-badge { margin-left: 6px; font-size: 12px; color: var(--danger); font-weight: 700; }
+.pd-status-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; gap: 2px; margin-bottom: 8px; }
+.pd-status-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 12.5px; }
 .pd-checks { display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 820px) { .pd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

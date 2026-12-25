@@ -45,7 +45,7 @@ watch(() => props.open, (open) => {
   Object.assign(f, {
     title: c.title || '', kind: c.kind || 'course', code: c.code || '', category: c.category || '', hours: c.hours ?? null,
     default_due_days: c.default_due_days ?? null, description: c.description || '', ack_text: c.ack_text || '',
-    self_enroll: !!c.self_enroll, certificate: !!c.certificate
+    self_enroll: !!c.self_enroll, certificate: props.course ? !!c.certificate : true
   });
 }, { immediate: true });
 

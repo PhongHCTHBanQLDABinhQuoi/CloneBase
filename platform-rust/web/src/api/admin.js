@@ -16,6 +16,7 @@ export const adminApi = {
   bulkUsers: (b) => api.post(`${A}/users/bulk`, b),
   importUsers: (b) => api.post(`${A}/users/import`, b),
 
+  mergeDept: (id, into_id) => api.post(`${A}/departments/${id}/merge`, { into_id }),
   createOrg: (kind, b) => api.post(`${A}/${kind}`, b),
   updateOrg: (kind, id, b) => api.put(`${A}/${kind}/${id}`, b),
   deleteOrg: (kind, id) => api.del(`${A}/${kind}/${id}`),
@@ -36,11 +37,19 @@ export const adminApi = {
   permissions: () => api.get(`${A}/permissions`),
   createRole: (b) => api.post(`${A}/roles`, b),
   updateRole: (id, b) => api.put(`${A}/roles/${id}`, b),
+  roleImpact: (id, perms) => api.post(`${A}/roles/${id}/impact`, { perms }),
+  invites: () => api.get(`${A}/invites`),
+  createInvite: (b) => api.post(`${A}/invites`, b),
+  revokeInvite: (id) => api.del(`${A}/invites/${id}`),
+  ipAllowlist: () => api.get(`${A}/ip-allowlist`),
+  saveIpAllowlist: (entries) => api.put(`${A}/ip-allowlist`, { entries }),
   deleteRole: (id) => api.del(`${A}/roles/${id}`),
   modules: () => api.get(`${A}/modules`),
 
   settings: () => api.get(`${A}/settings`),
   saveSettings: (b) => api.put(`${A}/settings`, b),
+  passwordPolicy: () => api.get('/api/auth/password-policy'),
+  savePasswordPolicy: (b) => api.put(`${A}/security-policy`, b),
   uploadLogo: (file) => {
     const form = new FormData();
     form.append('file', file);
@@ -62,6 +71,7 @@ export const adminApi = {
   loginHistory: (query) => api.get(`${A}/login-history`, { query }),
   exportLoginHistory: (query) => api.download(`${A}/login-history`, 'lich-su-dang-nhap.csv', { query: { ...query, format: 'csv' } }),
   audit: (query) => api.get(`${A}/audit`, { query }),
+  securityLog: (query) => api.get(`${A}/security-log`, { query }),
   auditOne: (id) => api.get(`${A}/audit/${enc(id)}`),
   exportAudit: (query) => api.download(`${A}/audit`, 'nhat-ky-hoat-dong.csv', { query: { ...query, format: 'csv' } }),
   sessions: () => api.get(`${A}/sessions`),

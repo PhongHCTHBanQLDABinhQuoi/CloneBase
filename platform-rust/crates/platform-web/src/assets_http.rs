@@ -1473,7 +1473,7 @@ pub(crate) fn fin_of_value(a: &Value) -> crate::assets::AssetFin {
 }
 
 // ── mã QR & tem ──────────────────────────────────────────────────────────────────────────────
-fn qr_svg(content: &str, margin: usize) -> String {
+pub(crate) fn qr_svg(content: &str, margin: usize) -> String {
     use qrcode::{Color, EcLevel, QrCode};
     let Ok(code) = QrCode::with_error_correction_level(content.as_bytes(), EcLevel::M) else { return String::new() };
     let w = code.width();

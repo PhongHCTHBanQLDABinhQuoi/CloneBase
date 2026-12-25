@@ -313,10 +313,26 @@ async function locateTarget() {
   } catch (e) { toast.push(e.message, 'danger'); }
 }
 
+// Liên kết mời (/ui/chat?invite=…): vào nhóm rồi bỏ mã khỏi thanh địa chỉ.
+async function joinFromLink() {
+  const token = getParam('invite');
+  if (!token) return;
+  try {
+    const r = await chatApi.joinInvite(token);
+    await loadList();
+    router.replace({ path: '/chat', query: { c: String(r.conversation_id) } });
+    toast.push(r.joined ? 'Bạn đã vào nhóm' : 'Bạn đã ở trong nhóm này', 'ok');
+  } catch (e) {
+    router.replace({ path: '/chat' });
+    toast.push(e.message, 'danger');
+  }
+}
+
 onMounted(() => {
   dir.load();
   loadList();
   locateTarget();
+  joinFromLink();
   presenceTimer = setInterval(refreshPresence, 60000);
 });
 onBeforeUnmount(() => {

@@ -45,7 +45,7 @@
           <div class="card-head-inline">
             <h3 class="card-title">Đổi mật khẩu</h3>
           </div>
-          <p class="faint" style="margin: 6px 0 12px">Mật khẩu tối thiểu 8 ký tự, gồm cả chữ và số.</p>
+          <p class="faint" style="margin: 6px 0 12px">{{ passwordHint }}</p>
           <div class="field-group">
             <label for="pw-old">Mật khẩu hiện tại</label>
             <NInput id="pw-old" v-model:value="pwForm.old" type="password" show-password-on="click" />
@@ -184,6 +184,7 @@
 </template>
 
 <script setup>
+import { usePasswordHint } from '@/composables/usePasswordHint';
 import { computed, reactive, ref, watch } from 'vue';
 import { NInput } from 'naive-ui';
 import { api } from '@/api/client';
@@ -394,6 +395,7 @@ async function revokeOthers() {
 watch(tab, (t) => {
   if (t === 'security') loadSecurity();
 }, { immediate: true });
+const passwordHint = usePasswordHint();
 </script>
 
 <style scoped>

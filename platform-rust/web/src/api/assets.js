@@ -61,5 +61,12 @@ export const assetsApi = {
   exportDepreciationYear: (query) => csv(`${B}/depreciation`, query, `bang-hao-mon-${query.year}.csv`),
   depreciationRuns: () => api.get(`${B}/depreciation/runs`),
   closeDepreciation: (body) => api.post(`${B}/depreciation/close`, body),
-  reopenDepreciation: (year) => api.del(`${B}/depreciation/runs/${year}`)
+  reopenDepreciation: (year) => api.del(`${B}/depreciation/runs/${year}`),
+
+  customFields: () => api.get(`${B}/custom-fields`),
+  createCustomField: (body) => api.post(`${B}/custom-fields`, body),
+  updateCustomField: (fid, body) => api.put(`${B}/custom-fields/${fid}`, body),
+  deleteCustomField: (fid) => api.del(`${B}/custom-fields/${fid}`),
+  customValues: (id) => api.get(`${B}/${id}/custom`),
+  saveCustomValues: (id, values) => api.put(`${B}/${id}/custom`, { values })
 };

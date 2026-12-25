@@ -27,6 +27,8 @@ function client() {
     const sc = res.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
     const ct = res.headers.get('content-type') || '';
     const data = ct.includes('json') ? await res.json() : (ct.includes('spreadsheet') ? Buffer.from(await res.arrayBuffer()) : await res.text());
+    // Node trả /api/auth/me là {user, nav}; cổng Rust trả phẳng: chuẩn hóa để một bộ kiểm chạy được cả hai.
+    if (p === '/api/auth/me' && res.status === 200 && !data.user) data.user = { ...data };
     return { status: res.status, ct, data, headers: res.headers };
   };
   c.get = (p) => c('GET', p); c.post = (p, b) => c('POST', p, b || {}); c.put = (p, b) => c('PUT', p, b || {}); c.del = (p) => c('DELETE', p);
@@ -37,7 +39,7 @@ async function login(username, password) {
   let r = await c.post('/api/auth/login', { username, password });
   if (r.status !== 200 && password !== NEWPW) r = await c.post('/api/auth/login', { username, password: NEWPW });
   if (r.status !== 200) throw new Error(`login ${username}: ${JSON.stringify(r.data)}`);
-  if (r.data.user && r.data.user.must_change_password) {
+  if ((r.data.user || r.data).must_change_password) { // Node: {user}, Rust: phẳng
     const r2 = await c.post('/api/auth/change-password', { old_password: password, new_password: NEWPW });
     if (r2.status !== 200) throw new Error(`chpw ${username}: ${JSON.stringify(r2.data)}`);
   }

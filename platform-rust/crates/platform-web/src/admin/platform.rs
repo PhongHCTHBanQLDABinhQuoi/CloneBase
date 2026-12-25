@@ -140,7 +140,7 @@ async fn service_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: He
         return Err(forb("Cần quyền quản lý tài khoản để tạo tài khoản dịch vụ"));
     }
     const SF: &[F] = &[f("username", "Tên đăng nhập", K::S(50), true), f("full_name", "Tên hiển thị", K::S(120), true), f("note", "note", K::S(500), false)];
-    let mut d = validate(&b, SF, false).map_err(bad)?;
+    let mut d = checked(&b, SF, false)?;
     let roles: Vec<String> = match b.get("roles").and_then(Value::as_array) {
         Some(a) => a.iter().map(jstr).collect(),
         None => vec!["staff".into()],
@@ -226,7 +226,7 @@ async fn token_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Head
         f("expires_at", "Hạn dùng", K::D, true),
         f("note", "note", K::S(500), false),
     ];
-    let d = validate(&b, TF, false).map_err(bad)?;
+    let d = checked(&b, TF, false)?;
     let uid = d_int(&d, "user_id").unwrap_or(0);
     let t = one(&st.pg, "SELECT username, status, account_type FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(uid)]).await;
     let Some(t) = t.filter(|t| str_of(t, "account_type") == "service") else { return Err(bad("Mã truy cập phải gắn với một tài khoản dịch vụ")) };
@@ -352,7 +352,7 @@ const HOOK_F: &[F] = &[
     f("enabled", "enabled", K::B, false),
 ];
 fn clean_hook(b: &Value, partial: bool) -> Result<Data, Response> {
-    let mut d = validate(b, HOOK_F, partial).map_err(bad)?;
+    let mut d = checked(b, HOOK_F, partial)?;
     // PUT một phần không được xóa trắng trường bắt buộc.
     if d.iter().any(|(k, p)| *k != "enabled" && matches!(p, P::N) || matches!(p, P::S(s) if s.is_empty())) {
         return Err(bad("Tên, địa chỉ nhận và sự kiện không được để trống"));

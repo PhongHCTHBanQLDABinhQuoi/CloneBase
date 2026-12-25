@@ -3,13 +3,44 @@
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
+## Trạng thái gói 8 (admin 14 · automation 7), cập nhật 25/12/2026
+
+"Xong" = đủ 6 điều kiện của `giao-viec-base-lark/00-LUAT-CHUNG.md`. Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+"Một phần" = còn thiếu điều nêu ở cột ghi chú.
+
+| # | Mục | Trạng thái | Ghi chú |
+|---|---|---|---|
+| A1 | Màn bắt buộc bật xác thực hai lớp | Xong | Màn đã có sẵn; chuyển tuyến máy chủ sang Rust |
+| A2 | Quên / đặt lại mật khẩu | Xong | Màn đã có sẵn; chuyển tuyến máy chủ sang Rust. Thư do tiến trình Node gửi |
+| A3 | Nhóm người dùng và vai trò thừa hưởng | Xong | Có ca kiểm leo thang quyền; nhóm hết hạn không cấp quyền |
+| A4 | Tự sửa hồ sơ, riêng tư, thông báo qua thư | Xong | Màn đã có sẵn; chuyển tuyến máy chủ sang Rust |
+| A5 | Đăng nhập một lần (SSO) | **Chưa làm** | Bản Rust chưa có ứng dụng khách HTTPS và gói này không được thêm phụ thuộc; chưa có thông tin hệ thống định danh |
+| A6 | Chính sách mật khẩu cấu hình được | Xong | |
+| A7 | Nhật ký thao tác nhạy cảm 200/403 | Xong | Chỉ ghi yêu cầu đi qua cổng Rust |
+| A8 | Ctrl+K và phím tắt | Xong | |
+| A9 | Chỉ báo kết nối, xử lý nhanh trên thẻ thông báo | Một phần | Xử lý nhanh đã có sẵn; luồng sự kiện vẫn do Node phát, cổng chỉ chuyển tiếp |
+| A10 | Cây phòng ban kéo thả, gộp / tách | Một phần | Có kéo thả và gộp; chưa có thao tác tách (làm tay: tạo đơn vị con rồi chuyển người) |
+| A11 | Giới hạn truy cập theo dải IP | Xong | Sau proxy phải bật `TRUST_PROXY`; không chặn truy cập thẳng vào cổng Node |
+| A12 | Lọc "cần xác nhận đã đọc" và nút xác nhận | Xong | |
+| A13 | Xem trước tác động phân quyền | Xong | |
+| A14 | Liên kết mời khách có hạn | Xong | |
+| T1 | Kích hoạt theo lịch, nhắc trước hạn | Xong | |
+| T2 | Kịch bản liên ứng dụng dựng sẵn | Một phần | Thêm 5 mẫu; mới bấm thử mẫu tài sản tới trình sửa. Luật theo sự kiện vẫn do Node thực thi |
+| T3 | Dựng luồng dạng khối, dùng kết quả bước trước | Một phần | Bố cục khối đã có sẵn; biến kết quả bước mới có ca đơn vị, chưa bấm thử. Chỉ chạy với luật do Rust thực thi |
+| T4 | Thẻ tương tác vào kênh tin nhắn | Xong | Chỉ luật do Rust thực thi mới gửi dạng thẻ; nút "Mở phiếu" chỉ hiện khi sự kiện có đối tượng |
+| T5 | Thêm sự kiện nguồn | Một phần | Đã bấm thử "đặt phòng mới", công việc quá hạn có ca đơn vị; đề xuất quá hạn, đơn nghỉ mới, cấp tài sản chưa chạy thử |
+| T6 | Nhận webhook từ ngoài | Xong | |
+| T7 | Nhật ký từng bước, chạy lại từng bước | Xong | |
+
+Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận dự họp ngay trong tin) **chưa làm**; mới có thẻ xác nhận từ Tự động hóa.
+
 ## Tóm tắt số lượng
 
 - **Tổng số phân hệ có mục §4:** 28
-- **Tổng số mục:** 239
-  - **Cao:** 34
-  - **Vừa:** 106
-  - **Thấp:** 99
+- **Tổng số mục:** 217
+  - **Cao:** 29
+  - **Vừa:** 99
+  - **Thấp:** 89
 
 ### Phân bổ theo phân hệ
 
@@ -20,8 +51,8 @@
 | `attendance` | 7 | 0 | 3 | 4 |
 | `automation` | 7 | 1 | 4 | 2 |
 | `booking` | 9 | 1 | 6 | 2 |
-| `chat` | 10 | 0 | 2 | 8 |
-| `dashboard` | 8 | 2 | 3 | 3 |
+| `chat` | 1 | 0 | 0 | 1 |
+| `dashboard` | 2 | 0 | 1 | 1 |
 | `delegation` | 6 | 1 | 3 | 2 |
 | `docs` | 8 | 0 | 4 | 4 |
 | `drive` | 9 | 3 | 3 | 3 |
@@ -35,7 +66,7 @@
 | `news` | 8 | 0 | 2 | 6 |
 | `onboarding` | 10 | 2 | 6 | 2 |
 | `payroll` | 11 | 0 | 5 | 6 |
-| `portal` | 8 | 3 | 3 | 2 |
+| `portal` | 1 | 0 | 0 | 1 |
 | `recruit` | 9 | 0 | 3 | 6 |
 | `requests` | 9 | 2 | 4 | 3 |
 | `tables` | 10 | 4 | 4 | 2 |
@@ -50,7 +81,6 @@
 |---|---|---|---|---|---|---|
 | **Cao** | `admin` | **Màn bắt buộc bật xác thực hai lớp** | Lark `d15` | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã chặn theo `must_setup_2fa`; giao diện mới chưa có lối thoát. |
 | **Cao** | `automation` | Kích hoạt **theo lịch** (mỗi sáng thứ Hai, cuối tháng) và **nhắc trước hạn N ngày** trên cột ngày của bảng dữ liệu / công việc | Lark Automation | Vừa | Cần máy chủ | Máy chủ chỉ có kích hoạt theo sự kiện. Nhắc hạn (gói thầu, hợp đồng, nghiệm thu) là nhu cầu thường xuyên của Ban. |
-| **Cao** | `dashboard` | Widget **tiến độ dự án / giải ngân vốn** (từ `ipm`, `gpmb`, Bảng dữ liệu) | Lark (đặc tả kpi-dashboard) | Vừa | Cần máy chủ | Đây là nghiệp vụ chính của một Ban QLDA mà bảng điều hành chưa phản ánh. Cần mở rộng cả máy chủ: thêm khóa widget + truy vấn khối mới trong `dashboard.rs`. |
 | **Cao** | `delegation` | Nhật ký các việc người nhận **đã xử lý thay mặt** trong thời gian ủy quyền, xem ngay tại chi tiết ủy quyền | Lark (đặc tả D1) | Vừa | Cần máy chủ | Máy chủ chưa có tuyến trả danh sách này; lịch sử "thay mặt" hiện chỉ nằm trong từng phiếu đề xuất/nghỉ phép/quy trình. Cần cho việc kiểm tra, giải trình sau khi đi công tác về. |
 | **Cao** | `drive` | **Xem trước PDF ngay trong ngăn chi tiết** (không tải về, không mở tab mới) | Lark Drive | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có `GET /api/files/{id}?inline=1`; nhánh `fe/con-sot` đã bổ sung khung xem PDF nội tuyến. |
 | ~~Cao~~ (đã làm máy chủ) | `drive` | **"Gửi trình ký" ngay từ tệp PDF trong Drive**, tự bật khóa xóa tệp nguồn | Lark Drive & Sign | Vừa | Cần máy chủ | Máy chủ đã có (nhánh `fix/may-chu-dot2`) — xem bảng phân hệ. |
@@ -60,9 +90,6 @@
 | **Cao** | `meetings` | **Tìm giờ trống (lưới rảnh/bận)**: xem song song lịch bận của từng người được mời, ngày nghỉ phép và lịch phòng trên một trục thời gian khi đang chọn giờ | Lark Calendar | Vừa | Cần máy chủ | Hiện chỉ báo trùng **sau khi** đã chọn giờ (`/check`). Cần tuyến `GET /api/meetings/availability` — chỉ trả `start_at, end_at, status: busy\ |
 | ~~Cao~~ (đã làm máy chủ) | `onboarding` | **Biểu mẫu khai báo thông tin cá nhân của người mới → đề xuất cập nhật Hồ sơ nhân sự** | Base Onboard (thư mời hội nhập) | Vừa | Cần máy chủ | Máy chủ đã chạy ở Rust (nhánh `fix/may-chu-dot2`) — xem bảng phân hệ. |
 | **Cao** | `onboarding` | **Lịch chạy nhắc hết thử việc hằng ngày (07:30)** | Base Onboard (nhắc tự động) | Vừa | Cần máy chủ | Rust có tuyến `/probation/run` nhưng không có bộ lập lịch; hiện phải bấm tay. Giao diện đã có nút, nhưng không thay được việc chạy tự động. |
-| **Cao** | `portal` | **Kho ứng dụng theo vai trò** (lưới 29 phân hệ gom theo 4 nhóm nghiệp vụ, tự ẩn phân hệ không có quyền) | Lark Workplace / Base Xspace | Lớn | Cần máy chủ | Menu trái dài 29 mục rất khó tìm. Cần tuyến trả danh mục phân hệ được cấp quyền — chưa có cả máy chủ lẫn giao diện. |
-| **Cao** | `portal` | **Ghim lối tắt phân hệ** (tối đa 6–8 ứng dụng hay dùng lên đầu trang) | Lark Workplace | Vừa | Cần máy chủ | Đặc tả đề nghị bảng `rs_portal_user_prefs` và tuyến `PUT /api/portal/prefs` — **chưa có bảng, chưa có tuyến**. |
-| **Cao** | `portal` | **Trung tâm "Cần bạn xử lý"** gộp sẵn 4 nhóm việc khẩn của cá nhân trong một lời gọi, tách khỏi số liệu tham khảo | Lark Workplace | Vừa | Cần máy chủ | Hiện giao diện phải tự nhặt từ `blocks[].items[]`. Làm được ngay ở giao diện (xem bảng "Giao diện mới có thêm"), nhưng muốn đúng đặc tả thì cần `GET /api/portal/summary` phân biệt `kind: action` / `kind: info`. |
 | **Cao** | `requests` | **Nhắc duyệt thủ công** từ người lập / người theo dõi (có giới hạn tần suất) | Lark Approval | Vừa | Cần máy chủ | Hiện chỉ có nhắc tự động khi quá hạn và nút "Kiểm tra quá hạn" của quản trị. |
 | **Cao** | `tables` | **Cột Tra cứu (Lookup) thành cột thật** — kéo giá trị một cột của bảng đích thành cột riêng, lọc và xuất được | Lark Base | Lớn | Cần máy chủ | Hiện chỉ hiện kèm trong chú giải của ô Liên kết (`options.lookup_cols`), không lọc, không sắp xếp, không xuất Excel riêng. |
 | **Cao** | `tables` | **Cột Tổng hợp (Rollup)** — đếm/tổng/trung bình/nhỏ nhất/lớn nhất theo các bản ghi liên kết | Lark Base | Vừa | Cần máy chủ | Ví dụ: tổng giá trị hợp đồng của một nhà thầu. Chưa có ở máy chủ lẫn giao diện. |
@@ -76,7 +103,6 @@
 | **Cao** | `admin` | **Quên mật khẩu / đặt lại bằng email** trên giao diện mới | Base Account · Lark `d15` | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có `/api/auth/forgot`, `/api/auth/reset` và cấu hình SMTP; chỉ thiếu hai màn. |
 | **Cao** | `admin` | **Tự sửa hồ sơ cá nhân + quyền công khai/riêng tư + nhận thông báo qua email** | Base Account | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có `/api/me/profile`, `/api/me/privacy`, `/api/me/notify-prefs`, `/api/me/avatar`. |
 | **Cao** | `booking` | **Duyệt nhanh ngay trong thẻ thông báo / trên điện thoại** (Duyệt · Từ chối · Xem) | Lark | Nhỏ (UI) | Đã có API (chỉ UI) | Lãnh đạo hay duyệt xe trên điện thoại. Tuyến duyệt hiện có dùng được, chỉ thiếu giao diện. |
-| **Cao** | `dashboard` | Widget chỉ số **KPI xếp loại** (A/B/C/D theo phòng, xu hướng 4 quý) ngay trên bảng điều hành | Lark (đặc tả kpi-dashboard) | Nhỏ (UI) | Đã có API (chỉ UI) | Phân hệ `kpi` đã có đủ số liệu và tuyến `/api/kpi/compare`, `/api/kpi/matrix`; chỉ thiếu widget nối hai bên. Lãnh đạo hiện phải mở riêng phân hệ KPI. |
 | **Cao** | `meetings` | **Thẻ cuộc họp trong thông báo** có nút xác nhận tham dự một chạm + tóm tắt giờ, địa điểm, chủ trì | Lark Calendar | Nhỏ (UI) | Đã có API (chỉ UI) | Lãnh đạo xác nhận trên điện thoại. Dùng lại `POST /{id}/respond`, chưa cần tuyến mới. |
 | **Cao** | `requests` | **Duyệt nhanh ngay trong thông báo / thẻ tin nhắn** (Duyệt · Từ chối · Xem), tóm tắt 3–5 trường chính | Lark Approval | Nhỏ (UI) | Đã có API (chỉ UI) | Lãnh đạo hay duyệt trên điện thoại. Máy chủ chưa có tuyến duyệt nhanh riêng; có thể tạm dùng tuyến duyệt hiện có từ bảng thông báo. |
 | **Cao** | `tables` | Nhắc **không thu thập CCCD / số tài khoản / thông tin người dân** ngay khi tạo bảng và tạo biểu mẫu công khai | Lark (ràng buộc bảo mật §6) | Nhỏ (UI) | Đã có API (chỉ UI) | Chưa có ở cả hai giao diện; là ranh giới bảo mật đã chốt của dự án — nên hiện thành dải nhắc cố định. |
@@ -106,11 +132,7 @@
 | **Vừa** | `booking` | **Xuất Excel danh sách đơn đăng ký** (không phải báo cáo tháng) | Base Booking | Vừa | Cần máy chủ | Báo cáo tháng đã có 2 kiểu xuất, nhưng không xuất được đúng danh sách đang lọc ở tab Danh sách. Nên thêm `GET /api/booking/bookings?format=xlsx` dùng lại hàm `export` sẵn có. |
 | **Vừa** | `booking` | **Lưới thời gian ngang theo giờ** trong ngày cho từng tài nguyên (không chỉ theo ngày) | Lark (`docs/lark/booking.md`) | Vừa | Cần máy chủ | Hiện mỗi ô là một ngày, xếp chồng các lượt; lịch dày thì khó nhìn ra khoảng trống. |
 | **Vừa** | `booking` | Trạng thái **409 Conflict** hiển thị thành màn lỗi riêng có gợi ý đổi giờ / đổi tài nguyên | Lark (đặc tả D1) | Vừa | Cần máy chủ | `/ui` hiện chỉ hiện thông báo nổi với nguyên văn thông điệp máy chủ. |
-| **Vừa** | `chat` | Dải thẻ ngữ cảnh ghim trên đầu nhóm (công việc, đề xuất, tài liệu liên quan) | Lark (`docs/lark/chat.md` — bảng `rs_chat_tabs` mới là đề xuất) | Vừa | Cần máy chủ | Chưa có tuyến `/tabs`. |
-| **Vừa** | `chat` | Thẻ tương tác có nút bấm (duyệt nhanh đề xuất, xác nhận dự họp ngay trong tin) | Lark (đề xuất `card-action`) | Vừa | Cần máy chủ | Chưa có tuyến; hiện chỉ có thẻ bản tin buổi sáng dạng liên kết. |
-| **Vừa** | `dashboard` | **Xuất bảng điều hành** ra Excel/PDF để đính kèm báo cáo giao ban | Chuẩn Base (các app đều xuất được) | Vừa | Cần máy chủ | Hiện chỉ in được từ trình duyệt; `GET /api/dashboard` không nhận `format`. |
-| **Vừa** | `dashboard` | **Gửi định kỳ** bản tóm tắt bảng điều hành qua thông báo/thư (vd sáng thứ Hai) | Base (báo cáo định kỳ) · Lark | Lớn | Cần máy chủ | Chưa có lịch chạy nào cho phân hệ này. |
-| **Vừa** | `dashboard` | Widget **tự đặt câu hỏi dữ liệu** (chọn nguồn, nhóm theo, kiểu biểu đồ) thay vì 9 widget cố định | Lark (BI widget) · Base Xspace (XDashboard) | Vừa | Cần máy chủ | Hiện `WIDGETS` là hằng số trong `dashboard.rs`; muốn mở rộng phải sửa mã. |
+| **Vừa** | `dashboard` | **Xuất bảng điều hành** ra Excel/PDF để đính kèm báo cáo giao ban | Chuẩn Base (các app đều xuất được) | Vừa | Cần máy chủ | Đã có mã và tuyến xuất; còn thiếu bước bấm thử nút Excel, In/PDF trên giao diện. |
 | **Vừa** | `delegation` | Sửa ủy quyền đang chạy (gia hạn thời gian, đổi phạm vi) mà không phải hủy rồi tạo lại | Lark (đặc tả ghi PUT) | Vừa | Cần máy chủ | Hiện chỉ có tạo và hủy. Gia hạn thêm vài ngày là tình huống hay gặp. |
 | **Vừa** | `delegation` | Ủy quyền theo **loại việc hẹp hơn** (vd chỉ một nhóm đề xuất, một quy trình cụ thể) thay vì cả phân hệ | Base (ủy quyền duyệt trong ứng dụng đề xuất) | Vừa | Cần máy chủ | Hiện phạm vi chỉ có 3 mức phân hệ. |
 | **Vừa** | `delegation` | Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Lark (phê duyệt khi vắng mặt) | Vừa | Cần máy chủ | Có thể làm ở giao diện: sau khi đơn nghỉ được duyệt, gợi ý mở `/delegation?new=1` với thời gian điền sẵn. |
@@ -151,8 +173,6 @@
 | **Vừa** | `payroll` | Xác thực lại trước khi mở phiếu lương của tôi | Lark (shell-ui-pii-modules) | Vừa | Cần máy chủ | Hiện chỉ dựa vào phiên đăng nhập. |
 | **Vừa** | `payroll` | Che mặc định trường nhạy cảm, bấm mới hiện | Lark (shell-ui-pii-modules) | Vừa | Cần máy chủ | Máy chủ không có cờ che theo trường: hoặc trả đủ, hoặc từ chối. Nếu làm thì chỉ là che hiển thị ở giao diện, không thay cho kiểm quyền. |
 | **Vừa** | `payroll` | Bố cục riêng cho màn hình hẹp ≤ 768px | Lark (mockup payroll) | Vừa | Cần máy chủ | Người lao động thường xem phiếu trên điện thoại. |
-| **Vừa** | `portal` | **Người dùng tự ẩn/hiện và kéo thả sắp xếp khối** trên trang cá nhân | Lark Workplace | Vừa | Cần máy chủ | Cần `hidden_blocks` + `block_order` trong tùy chọn cá nhân. Chưa có. |
-| **Vừa** | `portal` | **Móc nối `Module::portal(ctx, user)`** để mỗi phân hệ tự trả khối tóm tắt (thay vì cổng đọc thẳng bảng của phân hệ khác) | Chuẩn phát triển nội bộ (`03-QUY-UOC-PHAT-TRIEN.md`) | Vừa | Cần máy chủ | Rust chưa có sổ đăng ký phân hệ nên cổng luôn đọc dự phòng — ghi rõ trong `MODULE-PORTAL.md`. **Không ảnh hưởng giao diện** (cấu trúc `blocks[]` giữ nguyên), nhưng là lý do khối chấm công còn thiếu chỉ số công chuẩn / đi muộn và khối nhân sự chưa có kỳ nâng bậc lương. |
 | **Vừa** | `recruit` | Chấm ẩn danh theo mã ứng viên (che họ tên với người chấm cho tới khi khóa vòng) | Lark (đặc tả + mockup) | Vừa | Cần máy chủ | Máy chủ hiện chỉ che điểm và phiếu của người khác (`round_result_for`), vẫn trả `full_name` cho hội đồng. Cần đổi ở máy chủ trước, giao diện không tự che được |
 | **Vừa** | `recruit` | Khóa vòng bởi chủ tịch/thư ký rồi mới công bố bảng xếp hạng vòng | Lark (đặc tả đề xuất bảng khóa vòng và tuyến khóa) | Vừa | Cần máy chủ | Chưa có tuyến khóa vòng; mốc công bố hiện là trạng thái đợt `finalized`. Tuyến `/pipeline`, `/rounds/{rid}/score`, `/rounds/{rid}/lock` trong đặc tả Lark **không tồn tại** — đừng gọi |
 | **Vừa** | `recruit` | Bộ kịch bản liên ứng dụng dựng sẵn (tuyển dụng → hội nhập → đề xuất → giao việc) | Base (nhiều app) | Vừa | Cần máy chủ | Hiện chỉ có một nối: chuyển người trúng tuyển kèm khởi tạo hội nhập |
@@ -174,7 +194,6 @@
 | **Vừa** | `workflow` | **Gửi email theo sự kiện bước** thật sự chạy | Base Workflow | Vừa | Cần máy chủ | Cấu hình đã lưu đủ (sự kiện, bước, người nhận, tiêu đề, nội dung, biến), nhưng Rust **không gửi thư** (`meta.mailConfigured = false`). Giao diện phải nói rõ. |
 | **Vừa** | `workflow` | **Bước ký điện tử nằm trong luồng** (tự đẩy tệp sang ký, tự khóa tệp, hiện tiến độ ký trên dòng thời gian) | Lark Approval | Vừa | Cần máy chủ | Hiện ký điện tử là khối riêng thao tác tay + “Ký và chuyển bước”. |
 | **Vừa** | `esign` | Cấp số trong luồng ký xử lý ngay trên Rust | Base Sign | Vừa | Còn phụ thuộc Node / cần port Rust | Đang chuyển tiếp sang Node; phụ thuộc Node còn chạy. |
-| **Vừa** | `portal` | **Bảng lệnh tìm nhanh (Ctrl+K)** gộp kết quả nhiều phân hệ + lối tắt thao tác ("Tạo đề xuất", "Đặt phòng họp") | Lark Workplace | Vừa | Còn phụ thuộc Node / cần port Rust | Đặc tả đề nghị `GET /api/portal/search?q=`; hiện chỉ có `/api/search` lõi do Node phục vụ, chưa gom theo phân hệ và chưa lọc theo tài khoản khách. |
 | **Vừa** | `admin` | **Cây phòng ban dạng cây** (kéo thả sắp xếp, gộp/tách đơn vị) | Lark `d17` · Base Account | Nhỏ (UI) | Đã có API (chỉ UI) | Hiện là bảng phẳng; máy chủ đã có `parent_id` và `sort_order`. |
 | **Vừa** | `assets` | Quét mã bằng **máy ảnh điện thoại** (không cần máy quét rời) | Lark (đặc tả D1 — kiểm kê trên mobile ≤ 768px) | Nhỏ (UI) | Đã có API (chỉ UI) | Thuần giao diện: thêm nút mở máy ảnh ở ô quét của Chi tiết đợt kiểm kê, giải mã tại trình duyệt rồi gọi `POST /api/assets/audits/{aid}/scan` như hiện nay. Đi kiểm kê trong kho không ai cầm máy tính xách tay. |
 | **Vừa** | `attendance` | Nút "giải trình / bổ sung công" ngay trên từng dòng ngày bất thường của bảng công | Lark Attendance | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã đủ (đề xuất chấm công); chỉ là cách bố trí giao diện — nên làm khi dựng lịch tháng. |
@@ -204,14 +223,6 @@
 | **Thấp** | `automation` | Nhật ký theo **từng bước** có thời lượng riêng, chạy lại riêng từng bước | Lark Automation | Vừa | Cần máy chủ | Hiện đã có kết quả từng hành động và chạy lại các hành động lỗi của cả lần chạy — đủ dùng. |
 | **Thấp** | `booking` | **Người theo dõi tài nguyên** (nhận thông báo mọi lượt đặt của tài nguyên đó) | Base Booking | Vừa | Cần máy chủ | Hiện mới có người đi cùng, lái xe và người quản lý nhận thông báo. |
 | **Thấp** | `booking` | **Tạo công việc từ lượt đặt** (giao việc chuẩn bị xe, thiết bị) | Base Booking (Wework) | Vừa | Cần máy chủ | Chưa có cả ở máy chủ. |
-| **Thấp** | `chat` | Danh mục để gom nhóm/kênh | Base Message | Vừa | Cần máy chủ | Cơ quan nhỏ, số kênh ít; lọc Nhóm/Cá nhân đã đủ. |
-| **Thấp** | `chat` | Mời vào kênh bằng liên kết / mã QR | Base Message | Vừa | Cần máy chủ | Nội bộ đã có thêm thành viên trực tiếp và kênh tự động theo phòng. |
-| **Thấp** | `chat` | "Chủ đề" trong nhóm đúng nghĩa (kênh con) | Base Message | Vừa | Cần máy chủ | Hệ thống có luồng trả lời, gần tương đương. |
-| **Thấp** | `chat` | Nhắc khẩn một tin (nổi bật + báo ưu tiên, có giới hạn tần suất) | Lark | Vừa | Cần máy chủ |  |
-| **Thấp** | `chat` | Nhãn phân nhóm hội thoại cá nhân (ưu tiên / dự án / bot), lọc "@ nhắc tôi" | Lark | Vừa | Cần máy chủ | Đã có `mention` trên từng hội thoại, có thể lọc phía trình duyệt. |
-| **Thấp** | `chat` | Đồng bộ bản nháp đang gõ giữa các thiết bị | Lark | Vừa | Cần máy chủ |  |
-| **Thấp** | `chat` | Cảm xúc chuẩn hóa bằng mã (đồng ý, đã rõ, xong…) thay cho biểu tượng tự do | Lark | Vừa | Cần máy chủ | Máy chủ hiện nhận biểu tượng trực tiếp. |
-| **Thấp** | `dashboard` | **So sánh với kỳ trước** ngay trên thẻ chỉ số ("+12 so với tháng trước") | Lark (Period Comparison Strip) | Vừa | Cần máy chủ | Máy chủ chưa trả số kỳ trước; cần thêm một lượt truy vấn. |
 | **Thấp** | `docs` | Mã QR trên bản in văn bản | Base Office (in theo mẫu + QR) | Vừa | Cần máy chủ | `print.rs` sinh .docx theo mẫu, không thấy phần QR. |
 | **Thấp** | `docs` | Soạn thảo theo khối, nhúng thẻ công việc/đề xuất/bảng, nhắc @ | Lark Docs | Vừa | Cần máy chủ | Chưa có máy chủ; không thuộc nghiệp vụ văn thư NĐ 30. |
 | **Thấp** | `docs` | Bình luận gắn vào từng đoạn + trạng thái đã giải quyết | Lark Docs | Vừa | Cần máy chủ | Hiện chỉ có bình luận chung theo văn bản. |
@@ -249,7 +260,6 @@
 | **Thấp** | `payroll` | Nguồn dữ liệu từ lịch ca / làm theo giờ | Base Schedule, Hourly | Vừa | Cần máy chủ | Danh mục nguồn hiện có: hồ sơ nhân sự, chấm công tháng (gồm giờ làm thêm), ứng lương, tham số, kỳ nguồn. |
 | **Thấp** | `payroll` | Mẫu in bảng lương / phiếu lương bằng tệp Word, Excel tự thiết kế | Base Payroll | Vừa | Cần máy chủ | Hiện in bằng trang trình duyệt với bố cục cố định. |
 | **Thấp** | `payroll` | Bước "Kiểm tra công thức" là một trạng thái riêng trong luồng | Lark (mockup payroll) | Vừa | Cần máy chủ | Hiện máy chủ chặn trình duyệt khi còn ô tính lỗi; luồng vẫn 4 trạng thái. |
-| **Thấp** | `portal` | **Lối tắt thao tác nhanh cấp cơ quan** (quản trị đặt sẵn danh mục lối tắt cho toàn Ban) | Lark Workplace | Vừa | Cần máy chủ | Đặc tả đề nghị bảng `rs_portal_quick_links` + tuyến `GET/POST/DELETE /api/portal/quick-links`. Chưa có. Nếu làm, phải chặn đường dẫn ngoài và `javascript:`. |
 | **Thấp** | `portal` | Ghi chú cá nhân, tài liệu cá nhân, lịch/nhắn tin/bảng điều khiển riêng của Xspace | Base Xspace | Vừa | Cần máy chủ | Bản Node cố ý không làm — các chức năng này nằm ở phân hệ khác (`docs`, `chat`, `dashboard`). Không đưa vào phạm vi `portal`. |
 | **Thấp** | `recruit` | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Lark (mockup) | Vừa | Cần máy chủ | Hiện kết quả do người quản lý xác định, lãnh đạo chỉ quyết định trường hợp đồng điểm |
 | **Thấp** | `recruit` | Trình soạn mẫu thư tự động theo sự kiện (tự gửi khi đổi vòng, nhắc lịch…) | Base E-Hiring | Vừa | Cần máy chủ | Hệ thống có 3 mẫu thư gửi thủ công; đủ cho quy mô cơ quan |
@@ -269,7 +279,6 @@
 | **Thấp** | `training` | Nhận xét/đánh giá khóa học của học viên sau khi hoàn thành | Base Test (khảo sát) / Lark | Vừa | Cần máy chủ | Chưa có bảng lẫn tuyến. Có thể thay tạm bằng khối bình luận khóa. |
 | **Thấp** | `workflow` | **Luồng rẽ nhánh dạng cây** (Nếu / Ngược lại, khối song song, nhiều bước chạy cùng lúc) | Lark (trình dựng luồng) | Vừa | Cần máy chủ | Hiện là chuỗi bước tuyến tính có điều kiện tự chuyển bước — đủ cho cơ quan nhỏ. |
 | **Thấp** | `workflow` | **In mã QR tra cứu phiếu** trên bản in | Base Workflow (in QR) | Vừa | Cần máy chủ | Khớp với dự án QR hồ sơ của Ban; chưa có cả ở máy chủ lẫn giao diện. |
-| **Thấp** | `dashboard` | **Ghim bảng tùy chỉnh làm trang chủ** của người dùng | Lark | Nhỏ (UI) | Đã có API (chỉ UI) | Thuần giao diện, cần một chỗ lưu lựa chọn (cài đặt cá nhân). |
 | **Thấp** | `delegation` | Thẻ xác nhận / thu hồi gọn trên điện thoại | Lark (đặc tả D1) | Nhỏ (UI) | Đã có API (chỉ UI) | Thuần giao diện. |
 | **Thấp** | `gpmb` | Lọc danh sách theo bước hoàn thành gần nhất | Máy chủ đã có (`step=`), giao diện chưa dùng | Nhỏ (UI) | Đã có API (chỉ UI) | Chỉ cần thêm ô lọc. |
 | **Thấp** | `ipm` | Biểu đồ đường thời gian (kiểu Gantt) cho mốc tiến độ và thời hạn hợp đồng | Lark (vỏ §2.5 chỉ nêu thẻ, chưa có thiết kế) | Nhỏ (UI) | Đã có API (chỉ UI) | Dữ liệu đã đủ ở `…/progress` và hợp đồng; chỉ cần giao diện. |

@@ -18,6 +18,7 @@
         <button type="button" class="icon" title="Thành viên và thông tin" aria-label="Thành viên và thông tin" @click="$emit('panel', 'info')">
           <AppIcon :name="conv.kind === 'group' ? 'users' : 'user'" :size="16" />
         </button>
+        <button v-if="conv.is_member && !conv.is_bot" type="button" class="icon" title="Thẻ, chủ đề, nhãn, liên kết mời" aria-label="Công cụ hội thoại" @click="toolsOpen = true"><AppIcon name="grid" :size="16" /></button>
         <NDropdown v-if="headMenu.length" trigger="click" :options="headMenu" @select="onHeadMenu">
           <button type="button" class="icon" aria-label="Tùy chọn"><AppIcon name="more" :size="16" /></button>
         </NDropdown>
@@ -39,6 +40,8 @@
         <em v-if="pins.length > 1">+{{ pins.length - 1 }} tin ghim</em>
       </button>
 
+      <TabsBar v-if="!conv.is_bot" :conversation-id="conversationId" :can-add="!!conv.perms?.post" @navigate="(to) => $emit('navigate', to)" />
+
       <div ref="scroller" class="scroll" @scroll="onScroll" @load.capture="onImageLoad">
         <StateView :state="msgState" :message="msgError" icon="comment" title="Chưa có tin nhắn" @retry="loadInitial()">
           <div class="older">
@@ -57,6 +60,7 @@
             :can-close-poll="m.poll?.created_by === meId || conv.my_role === 'admin'"
             @action="onAction"
             @react="react"
+            @card-confirm="cardConfirm"
             @vote="vote"
             @close-poll="(msg) => (confirm = { kind: 'poll', m: msg })"
             @jump="jumpTo"
@@ -82,6 +86,7 @@
         :reply-to="replyTo"
         :allow-poll="conv.kind === 'group'"
         :send="send"
+        :conversation-id="conversationId"
         @cancel-reply="replyTo = null"
         @typing="sendTyping"
         @poll="pollOpen = true"
@@ -96,6 +101,15 @@
       </div>
     </template>
 
+    <GroupToolsModal
+      v-if="conv?.is_member"
+      :open="toolsOpen"
+      :conv="conv"
+      @close="toolsOpen = false"
+      @sent="onSent"
+      @changed="$emit('changed')"
+      @open-conversation="(id) => $emit('navigate', `/chat?c=${id}`)"
+    />
     <PollModal :open="pollOpen" :conversation-id="conversationId" @close="pollOpen = false" @created="onSent" />
     <ForwardModal :open="!!forwardMsg" :message="forwardMsg" :conversations="conversations" :me-id="meId" @close="forwardMsg = null" />
     <TaskModal :open="!!taskMsg" :message="taskMsg" :conversation-name="conv?.name || ''" :me-id="meId" @close="taskMsg = null" @created="refreshMessage" />
@@ -139,7 +153,9 @@ import PollModal from './PollModal.vue';
 import ForwardModal from './ForwardModal.vue';
 import TaskModal from './TaskModal.vue';
 import RequestModal from './RequestModal.vue';
-import { REACTIONS, SCOPE_LABELS, mergeMessage, msOf, shortName, useChatEvents } from './chatUtils';
+import TabsBar from './TabsBar.vue';
+import GroupToolsModal from './GroupToolsModal.vue';
+import { REACTIONS, reactionLabel, SCOPE_LABELS, mergeMessage, msOf, shortName, useChatEvents } from './chatUtils';
 
 const props = defineProps({
   conversationId: { type: Number, required: true },
@@ -172,6 +188,7 @@ const newBelow = ref(false);
 const flashId = ref(null);
 const typers = ref(new Map());
 const pollOpen = ref(false);
+const toolsOpen = ref(false);
 const forwardMsg = ref(null);
 const taskMsg = ref(null);
 const requestMsg = ref(null);
@@ -245,7 +262,7 @@ function menuFor(m) {
   const post = conv.value.perms?.post;
   const notPoll = m.kind !== 'poll';
   return [
-    { key: 'emoji', label: 'Thả cảm xúc', children: REACTIONS.map((e) => ({ key: `r:${e}`, label: e })) },
+    { key: 'emoji', label: 'Thả cảm xúc', children: REACTIONS.map((e) => ({ key: `r:${e}`, label: reactionLabel(e) })) },
     post && notPoll && { key: 'reply', label: 'Trả lời trích dẫn' },
     { key: 'thread', label: m.thread_count ? `Xem luồng (${m.thread_count} trả lời)` : 'Trả lời trong luồng' },
     { key: 'forward', label: 'Chuyển tiếp' },
@@ -253,6 +270,7 @@ function menuFor(m) {
     notPoll && auth.hasPerm('tasks.create') && { key: 'task', label: 'Tạo công việc từ tin này' },
     notPoll && { key: 'request', label: 'Lập đề xuất từ tin này' },
     conv.value.perms?.pin && { key: 'pin', label: m.pinned ? 'Bỏ ghim tin nhắn' : 'Ghim tin nhắn' },
+    m.user_id === props.meId && !m.urgent && !m.recalled && { key: 'urgent', label: 'Nhắc khẩn mọi người' },
     { key: 'link', label: 'Sao chép liên kết tin' },
     m.body && { key: 'copy', label: 'Sao chép nội dung' },
     canModify(m) && m.body !== null && { key: 'edit', label: 'Sửa tin nhắn' },
@@ -426,6 +444,9 @@ const sendTyping = () => chatApi.typing(cid).catch(() => {});
 async function react(m, emoji) {
   try { replaceMessage(await chatApi.react(m.id, emoji)); } catch (e) { fail(e); }
 }
+async function cardConfirm(m) {
+  try { replaceMessage(await chatApi.cardConfirm(m.id)); } catch (e) { fail(e); }
+}
 async function vote(m, ids) {
   try { replaceMessage(await chatApi.vote(m.id, ids)); toast.push('Đã ghi nhận bình chọn', 'ok'); } catch (e) { fail(e); }
 }
@@ -477,6 +498,9 @@ async function onAction(key, m) {
   else if (key === 'task') taskMsg.value = m;
   else if (key === 'request') requestMsg.value = m;
   else if (key === 'pin') togglePin(m);
+  else if (key === 'urgent') {
+    try { replaceMessage(await chatApi.urgent(m.id)); toast.push('Đã nhắc khẩn', 'ok'); } catch (e) { fail(e); }
+  }
   else if (key === 'edit') startEdit(m);
   else if (key === 'recall') confirm.value = { kind: 'recall', m };
   else if (key === 'link' || key === 'copy') {

@@ -157,9 +157,14 @@ pub async fn proxy_handler(State(st): State<AppState>, req: Request) -> Response
 
     let status = resp.status();
     let resp_headers = resp.headers().clone();
-    let resp_body = match resp.bytes().await {
-        Ok(b) => b,
-        Err(_) => return (StatusCode::BAD_GATEWAY, "lỗi đọc phản hồi upstream").into_response(),
+    // Luồng sự kiện (SSE) không bao giờ kết thúc: phải chuyển từng đoạn, gom hết thì trình duyệt không nhận được gì.
+    let resp_body = if is_event_stream(&resp_headers) {
+        Body::new(axum::http::Response::from(resp).into_body())
+    } else {
+        match resp.bytes().await {
+            Ok(b) => Body::from(b),
+            Err(_) => return (StatusCode::BAD_GATEWAY, "lỗi đọc phản hồi upstream").into_response(),
+        }
     };
 
     let mut builder = Response::builder().status(status);
@@ -170,8 +175,12 @@ pub async fn proxy_handler(State(st): State<AppState>, req: Request) -> Response
         builder = builder.header(name, value);
     }
     builder
-        .body(Body::from(resp_body))
+        .body(resp_body)
         .unwrap_or_else(|_| (StatusCode::BAD_GATEWAY, "lỗi dựng phản hồi").into_response())
+}
+
+fn is_event_stream(h: &HeaderMap) -> bool {
+    h.get("content-type").and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("text/event-stream"))
 }
 
 #[cfg(test)]

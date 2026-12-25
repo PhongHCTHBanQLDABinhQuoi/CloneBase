@@ -8,5 +8,12 @@ export const dashboardApi = {
   boardData: (id, query, opts) => api.get(`/api/dashboard/boards/${id}/data`, { ...opts, query }),
   createBoard: (body) => api.post('/api/dashboard/boards', body),
   updateBoard: (id, body) => api.put(`/api/dashboard/boards/${id}`, body),
-  deleteBoard: (id) => api.del(`/api/dashboard/boards/${id}`)
+  deleteBoard: (id) => api.del(`/api/dashboard/boards/${id}`),
+  extraWidgets: (opts) => api.get('/api/dashboard/extra-widgets', opts),
+  projects: (query, opts) => api.get('/api/dashboard/projects', { ...opts, query }),
+  query: (query, opts) => api.get('/api/dashboard/query', { ...opts, query }),
+  exportXlsx: (query) => api.download(api.withQuery('/api/dashboard/export', query), `bang-dieu-hanh-${query.from}-${query.to}.xlsx`),
+  digest: () => api.get('/api/dashboard/digest'),
+  saveDigest: (body) => api.put('/api/dashboard/digest', body),
+  testDigest: () => api.post('/api/dashboard/digest/test', {})
 };

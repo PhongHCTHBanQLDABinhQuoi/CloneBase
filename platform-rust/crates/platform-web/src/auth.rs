@@ -81,6 +81,7 @@ pub async fn auth_middleware(
                 let owned = req.extensions().get::<axum::extract::MatchedPath>().is_some();
                 if owned {
                     if let Some((msg, code)) = gate_decision(req.uri().path(), &acc) {
+                        crate::security_log::write(&st.pg, uid, req.method().as_str(), req.uri().path(), 403, "").await;
                         return (StatusCode::FORBIDDEN, Json(json!({ "error": msg, "details": { "code": code } }))).into_response();
                     }
                 }
@@ -126,33 +127,49 @@ async fn account_state(pg: &sqlx::SqlitePool, uid: i64) -> Account {
     let service = kind.as_deref() == Some("service");
     let guest = kind.as_deref() == Some("guest");
     // Vai trò bắt buộc 2FA (settings `security.require_2fa_roles`): chưa bật thì chỉ được vào phần thiết lập.
-    let required: Vec<String> = req2fa.and_then(|v| serde_json::from_str::<Vec<String>>(&v).ok()).unwrap_or_default();
-    let mut must_setup_2fa = false;
-    if !required.is_empty() && totp_on == 0 && !service {
-        let roles: Vec<(String,)> = sqlx::query_as(
-            "SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? \
-             UNION \
-             SELECT r.code FROM user_group_members m \
-               JOIN user_groups g ON g.id = m.group_id AND g.deleted_at IS NULL \
-               JOIN user_group_roles gr ON gr.group_id = m.group_id \
-               JOIN roles r ON r.id = gr.role_id \
-              WHERE m.user_id = ? AND r.code <> 'admin'",
-        )
-        .bind(uid)
-        .bind(uid)
-        .fetch_all(pg)
-        .await
-        .unwrap_or_default();
-        must_setup_2fa = roles.iter().any(|(c,)| required.contains(c));
-    }
+    let must_setup_2fa = totp_on == 0 && !service && role_requires_2fa(pg, uid, req2fa).await;
     Account {
         guest,
         service,
         expired: expired != 0,
-        must_change: must_change.unwrap_or(0) != 0,
+        must_change: must_change.unwrap_or(0) != 0 || crate::policy::expired(pg, uid).await,
         must_setup_2fa,
         allowed: if guest { rbac::guest_allowed_modules(allowed_raw.as_deref()) } else { vec![] },
     }
+}
+
+/// Người này có mang vai trò (trực tiếp hoặc qua nhóm còn hiệu lực) bị bắt buộc bật 2FA không.
+async fn role_requires_2fa(pg: &sqlx::SqlitePool, uid: i64, req2fa: Option<String>) -> bool {
+    let required: Vec<String> = req2fa.and_then(|v| serde_json::from_str::<Vec<String>>(&v).ok()).unwrap_or_default();
+    if required.is_empty() {
+        return false;
+    }
+    let roles: Vec<(String,)> = sqlx::query_as(
+        "SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? \
+         UNION \
+         SELECT r.code FROM user_group_members m \
+           JOIN user_groups g ON g.id = m.group_id AND g.deleted_at IS NULL \
+           JOIN user_group_roles gr ON gr.group_id = m.group_id \
+           JOIN roles r ON r.id = gr.role_id \
+          WHERE m.user_id = ? AND r.code <> 'admin'",
+    )
+    .bind(uid)
+    .bind(uid)
+    .fetch_all(pg)
+    .await
+    .unwrap_or_default();
+    roles.iter().any(|(c,)| required.contains(c))
+}
+
+/// Như trên, tự đọc cấu hình — dùng cho trang bảo mật cá nhân.
+pub(crate) async fn twofa_required(pg: &sqlx::SqlitePool, uid: i64) -> bool {
+    let req: Option<String> = sqlx::query_scalar::<_, Option<String>>("SELECT value FROM settings WHERE key = 'security.require_2fa_roles'")
+        .fetch_optional(pg)
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+    role_requires_2fa(pg, uid, req).await
 }
 
 /// Phần thuần của cổng chung: trả `(lời lỗi, mã)` nếu phải chặn 403. Cùng thứ tự + cùng lời với `requireAuth` của Node.
@@ -523,10 +540,11 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
         "title": title,
         "is_admin": user.is_admin,
         "perms": user.perms,
-        "must_change_password": must_change.map(|v| v != 0).unwrap_or(false),
+        "must_change_password": acc.must_change || must_change.map(|v| v != 0).unwrap_or(false),
         "is_guest": acc.guest,
         "allowed_modules": guest,
         "nav": nav,
+        "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
     }))
     .into_response()
 }
@@ -548,13 +566,6 @@ pub async fn change_password(
     if !csrf_ok(&headers) {
         return err(StatusCode::FORBIDDEN, "thiếu header X-Requested-With: qtdh");
     }
-    if auth::validate_password_policy(&body.new_password).is_err() {
-        return err(
-            StatusCode::BAD_REQUEST,
-            "mật khẩu mới không đạt: tối thiểu 8 ký tự, có cả chữ và số",
-        );
-    }
-
     let phc: Option<String> = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?")
         .bind(user.id)
         .fetch_optional(&st.pg)
@@ -569,12 +580,19 @@ pub async fn change_password(
         return err(StatusCode::BAD_REQUEST, "Mật khẩu hiện tại không đúng");
     }
 
+    if body.new_password == body.old_password {
+        return err(StatusCode::BAD_REQUEST, "Mật khẩu mới phải khác mật khẩu cũ");
+    }
+    if let Err(m) = crate::policy::check(&st.pg, Some(user.id), &body.new_password).await {
+        return err(StatusCode::BAD_REQUEST, &m);
+    }
     let new_hash = match auth::hash_password(&body.new_password) {
         Ok(h) => h,
         Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "không băm được mật khẩu"),
     };
+    crate::policy::remember(&st.pg, user.id).await;
     if sqlx::query(
-        "UPDATE users SET password_hash = ?, must_change_password = 0, \
+        "UPDATE users SET password_hash = ?, must_change_password = 0, password_changed_at = datetime('now','localtime'), \
          updated_at = datetime('now','localtime') WHERE id = ?",
     )
     .bind(&new_hash)

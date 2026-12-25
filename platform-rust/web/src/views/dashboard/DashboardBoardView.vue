@@ -14,6 +14,9 @@
         <BaseButton variant="ghost" size="sm" class="no-print" @click="printPage">
           <AppIcon name="printer" :size="14" /><span>In</span>
         </BaseButton>
+        <BaseButton variant="ghost" size="sm" class="no-print" :loading="pinning" :aria-pressed="isHome" @click="toggleHome">
+          <AppIcon name="pin" :size="14" /><span>{{ isHome ? 'Bỏ trang chủ' : 'Đặt làm trang chủ' }}</span>
+        </BaseButton>
         <BaseButton v-if="board.can_edit" variant="primary" size="sm" class="no-print" @click="editorOpen = true">Sửa / chia sẻ</BaseButton>
         <BaseButton v-if="board.can_edit" variant="danger" size="sm" class="no-print" @click="delOpen = true">Xóa</BaseButton>
       </template>
@@ -45,7 +48,11 @@
 
         <div v-if="data" class="bv-grid">
           <div v-for="(w, i) in board.widgets" :key="`${w.key}-${i}`" :class="{ 'bv-full': w.size === 'full' }">
+            <WidgetProjects v-if="w.key === 'projects'" :dept-id="deptId" />
+            <WidgetKpiRank v-else-if="w.key === 'kpi_rank'" />
+            <WidgetQuery v-else-if="w.key === 'query'" :config="w.query" :range="presetRange(preset)" :dept-id="deptId" />
             <DashboardWidgets
+              v-else
               :widget-key="w.key"
               :title="labelOf(w.key)"
               :dash="data.dashboard"
@@ -60,7 +67,7 @@
       </template>
     </StateView>
 
-    <DashboardBoardEditor :open="editorOpen" :board="board" :library="library" @close="editorOpen = false" @saved="onSaved" />
+    <DashboardBoardEditor :open="editorOpen" :board="board" :library="library" :sources="sources" @close="editorOpen = false" @saved="onSaved" />
     <ConfirmModal
       :open="delOpen"
       title="Xóa bảng điều hành"
@@ -89,6 +96,10 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import DashboardWidgets from './DashboardWidgets.vue';
 import DashboardBoardEditor from './DashboardBoardEditor.vue';
+import WidgetProjects from './WidgetProjects.vue';
+import WidgetKpiRank from './WidgetKpiRank.vue';
+import WidgetQuery from './WidgetQuery.vue';
+import { portalApi } from '@/api/portal';
 import { BOARD_PRESETS, presetRange } from './boardUtils';
 
 const toast = useToastStore();
@@ -101,6 +112,23 @@ const { state: filter, sync, route, router } = useUrlState(
 const board = ref(null);
 const data = ref(null);
 const library = ref([]);
+const sources = ref([]);
+const homeId = ref(null);
+const pinning = ref(false);
+const isHome = computed(() => !!board.value && homeId.value === board.value.id);
+
+async function toggleHome() {
+  pinning.value = true;
+  try {
+    const res = await portalApi.savePrefs({ home_board_id: isHome.value ? null : board.value.id });
+    homeId.value = res?.home_board_id ?? null;
+    toast.push(isHome.value ? 'Bảng này sẽ mở khi bạn vào Bảng điều hành.' : 'Đã trả về bảng chung.', 'success');
+  } catch (e) {
+    toast.push(e.message || 'Không lưu được.', 'danger');
+  } finally {
+    pinning.value = false;
+  }
+}
 const depts = ref([]);
 const seesAll = ref(false);
 const loading = ref(true);
@@ -165,10 +193,17 @@ async function load() {
   data.value = null;
   depts.value = [];
   try {
-    const [detail, lib] = await Promise.all([dashboardApi.boardDetail(id), dashboardApi.widgets()]);
+    const [detail, lib, extra, prefs] = await Promise.all([
+      dashboardApi.boardDetail(id),
+      dashboardApi.widgets(),
+      dashboardApi.extraWidgets().catch(() => null),
+      portalApi.prefs().catch(() => null)
+    ]);
     if (mine !== seq) return;
     board.value = detail;
-    library.value = lib;
+    library.value = [...lib, ...(extra?.widgets || [])];
+    sources.value = extra?.sources || [];
+    homeId.value = prefs?.home_board_id ?? null;
     await loadData();
   } catch (e) {
     if (mine !== seq) return;

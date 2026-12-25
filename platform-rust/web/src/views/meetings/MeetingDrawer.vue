@@ -9,7 +9,8 @@
         </div>
         <div v-if="m.status === 'cancelled'" class="mt-warn">Đã hủy: {{ m.cancel_reason }}</div>
         <div v-if="m.series_issue" class="mt-warn">
-          {{ m.series_issue.detail }}<template v-if="m.series_issue.conflict_title"> — {{ m.series_issue.conflict_title }}</template>
+          {{ m.series_issue.detail }}<template v-if="m.series_issue.conflict_title"> — {{ m.series_issue.conflict_title }}</template>.
+          Chọn <b>Sửa → Chỉ lần này</b> để đổi phòng hoặc giờ.
         </div>
         <SubNav v-model="tab" :tabs="tabs" aria-label="Nội dung cuộc họp" />
 
@@ -45,6 +46,8 @@
       </template>
       <BaseButton v-if="m.perm.edit" variant="secondary" size="sm" @click="$emit('edit', { meeting: m, following: false })">Sửa</BaseButton>
       <BaseButton v-if="m.perm.edit && canFollow" variant="secondary" size="sm" @click="$emit('edit', { meeting: m, following: true })">Sửa lần này và sau</BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="duplicateNextWeek">Tạo lịch tương tự</BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="copyLink">Sao chép liên kết</BaseButton>
       <BaseButton v-if="m.perm.cancel" variant="warn" size="sm" @click="cancel(false)">Hủy họp</BaseButton>
       <BaseButton v-if="canFollow && m.status === 'scheduled'" variant="warn" size="sm" @click="cancel(true)">Hủy lần này và sau</BaseButton>
       <BaseButton v-if="m.perm.remove" variant="danger" size="sm" @click="remove">Xóa</BaseButton>
@@ -56,7 +59,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { meetingsApi } from '@/api/meetings';
-import { fmtDateTime } from '@/utils/format';
+import { copyToClipboard, fmtDateTime } from '@/utils/format';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
@@ -74,7 +77,7 @@ import ConclusionPanel from './detail/ConclusionPanel.vue';
 import GuestsPanel from './detail/GuestsPanel.vue';
 import NotesPanel from './detail/NotesPanel.vue';
 import DocsPanel from './detail/DocsPanel.vue';
-import { MEETING_STATUS, useAct, useConfirm, whenText } from './util';
+import { MEETING_STATUS, addDays, useAct, useConfirm, whenText } from './util';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -82,8 +85,8 @@ const props = defineProps({
   meta: { type: Object, required: true },
   version: { type: Number, default: 0 }
 });
-const emit = defineEmits(['close', 'changed', 'edit', 'series']);
-const { busy, run } = useAct();
+const emit = defineEmits(['close', 'changed', 'edit', 'series', 'duplicate']);
+const { busy, run, toast } = useAct();
 const confirm = useConfirm();
 
 const m = ref(null);
@@ -147,6 +150,15 @@ watch(() => [props.meetingId, props.version], load, { immediate: true });
 // Cha tăng `version` → watch ở trên nạp lại chi tiết.
 const changed = () => emit('changed');
 
+async function copyLink() {
+  const url = `${window.location.origin}/ui/meetings/${m.value.id}`;
+  const ok = await copyToClipboard(url);
+  toast.push(ok ? 'Đã sao chép liên kết cuộc họp.' : 'Không sao chép được liên kết.', ok ? 'ok' : 'danger');
+}
+function duplicateNextWeek() {
+  const nextDate = addDays(String(m.value.start_at).slice(0, 10), 7);
+  emit('duplicate', { date: nextDate, copy: m.value });
+}
 async function accept() {
   if (await run(() => meetingsApi.respond(m.value.id, { response: 'accept' }), 'Đã xác nhận tham dự')) changed();
 }

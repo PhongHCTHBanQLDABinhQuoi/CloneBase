@@ -4,7 +4,11 @@ const base = '/api/automation';
 
 export const automationApi = {
   meta: () => api.get(`${base}/meta`),
-  templates: () => api.get(`${base}/templates`),
+  scheduleMeta: () => api.get(`${base}/schedule-meta`),
+  templates: async () => {
+    const [a, b] = await Promise.all([api.get(`${base}/templates`), api.get(`${base}/templates-more`)]);
+    return [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])];
+  },
   sample: (event) => api.get(`${base}/sample`, { query: { event } }),
   testUnsaved: (rule, payload) => api.post(`${base}/test`, { rule, payload }),
 
@@ -20,7 +24,8 @@ export const automationApi = {
 
   runs: (query) => api.get(`${base}/runs`, { query }),
   run: (id) => api.get(`${base}/runs/${id}`),
-  retryRun: (id) => api.post(`${base}/runs/${id}/retry`, {}),
+  createHook: (id) => api.post(`${base}/rules/${id}/hook`, {}),
+  retryRun: (id, step) => api.post(`${base}/runs/${id}/retry`, step === undefined ? {} : { step }),
 
   /** Cột của bảng dữ liệu đích (hành động tạo bản ghi). */
   table: (id) => api.get(`/api/tables/${id}`)

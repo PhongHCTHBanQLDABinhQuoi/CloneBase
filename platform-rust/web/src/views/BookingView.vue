@@ -37,6 +37,7 @@
           :kinds="meta.kinds"
           :version="version"
           @open="openDetail"
+          @open-week="(k) => { tab = 'week'; setQuery({ tab: '', kind: k }); }"
           @changed="onChanged"
           @meta-changed="loadMeta(true)"
         />

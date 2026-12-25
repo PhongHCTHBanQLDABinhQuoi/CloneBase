@@ -29,21 +29,20 @@ pub async fn load_user(pool: &PgPool, user_id: i64) -> Result<Option<User>, sqlx
 
     // Quyền = hợp quyền của vai trò GÁN TRỰC TIẾP (user_roles) + vai trò THỪA HƯỞNG qua nhóm
     // người dùng (user_group_*). Vai trò admin KHÔNG bao giờ thừa hưởng qua nhóm (`r.code <> 'admin'`)
-    // ⇒ là thành viên nhóm không thể lên admin. Khớp `rbac.js::loadUser`.
+    // và quyền `*` cũng không (kể cả vai trò tùy chỉnh mang `*`) ⇒ là thành viên nhóm không thể lên admin.
+    // Chặt hơn Node: nhóm chưa tới ngày hoạt động hoặc đã hết thời hạn thì không còn cấp quyền.
     let perm_rows: Vec<(String,)> = sqlx::query_as(
-        "WITH role_ids AS ( \
-             SELECT role_id FROM user_roles WHERE user_id = ? \
-             UNION \
-             SELECT gr.role_id \
-               FROM user_group_members m \
-               JOIN user_groups g      ON g.id = m.group_id AND g.deleted_at IS NULL \
-               JOIN user_group_roles gr ON gr.group_id = m.group_id \
-               JOIN roles r             ON r.id = gr.role_id \
-              WHERE m.user_id = ? AND r.code <> 'admin' \
-         ) \
-         SELECT DISTINCT rp.perm_code \
-           FROM role_ids ri \
-           JOIN role_permissions rp ON rp.role_id = ri.role_id",
+        "SELECT rp.perm_code FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id WHERE ur.user_id = ? \
+         UNION \
+         SELECT rp.perm_code \
+           FROM user_group_members m \
+           JOIN user_groups g       ON g.id = m.group_id AND g.deleted_at IS NULL \
+           JOIN user_group_roles gr ON gr.group_id = m.group_id \
+           JOIN roles r             ON r.id = gr.role_id \
+           JOIN role_permissions rp ON rp.role_id = r.id \
+          WHERE m.user_id = ? AND r.code <> 'admin' AND rp.perm_code <> '*' \
+            AND (g.start_date IS NULL OR g.start_date = '' OR substr(g.start_date,1,10) <= date('now','localtime')) \
+            AND (g.end_date IS NULL OR g.end_date = '' OR substr(g.end_date,1,10) >= date('now','localtime'))",
     )
     .bind(id)
     .bind(id)

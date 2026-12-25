@@ -1,0 +1,35 @@
+{"method": "GET", "path": "/api/meta", "headers": {}}
+{"method": "GET", "path": "/api/me/privacy", "headers": {}}
+{"method": "GET", "path": "/api/me/privacy", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/security", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/notify-prefs", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/me/notify-prefs", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"categories\": [\"tasks\"]}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"email\": \"sai-dinh-dang\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"phone\": \"abc\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"phone\": \"0900 000 003\", \"hide_phone\": true}"}
+{"method": "GET", "path": "/api/me/privacy", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?size=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/me/sessions/0000000000000000", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/me/sessions/revoke-others", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/me/avatar", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/avatars/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/me/2fa/enable", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"code\": \"000000\"}"}
+{"method": "POST", "path": "/api/me/2fa/backup-codes", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"password\": \"x\", \"code\": \"000000\"}"}
+{"method": "POST", "path": "/api/auth/forgot", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"login\": \"admin\"}"}
+{"method": "POST", "path": "/api/auth/reset", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"token\": \"khong-co\", \"new_password\": \"Abcdefg123\"}"}
+{"method": "POST", "path": "/api/auth/login/2fa", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"challenge\": \"khong-co\", \"code\": \"000000\"}"}
+{"method": "GET", "path": "/api/groups", "headers": {}}
+{"method": "GET", "path": "/api/groups/kinds", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/groups", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/groups", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"\"}"}
+{"method": "POST", "path": "/api/groups", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhóm kiểm thử\", \"kind\": \"sai\"}"}
+{"method": "POST", "path": "/api/groups", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhóm kiểm thử\", \"start_date\": \"2026-02-01\", \"end_date\": \"2026-01-01\"}"}
+{"method": "POST", "path": "/api/groups", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhóm kiểm thử\", \"member_ids\": [1]}"}
+{"method": "GET", "path": "/api/groups/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/groups/1", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Nhóm đổi tên\"}"}
+{"method": "POST", "path": "/api/groups/1/members", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"user_ids\": [2], \"role\": \"manager\"}"}
+{"method": "GET", "path": "/api/groups/1/members", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/groups/1/roles", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"roles\": [\"admin\"]}"}
+{"method": "DELETE", "path": "/api/groups/1/members/999999", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/groups/1", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/groups/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

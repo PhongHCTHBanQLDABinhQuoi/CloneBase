@@ -49,13 +49,14 @@
       </template>
       <template v-if="meta.canManageTemplates">
         <BaseButton size="sm" variant="secondary" @click="edit(detail)">Thiết kế</BaseButton>
+        <BaseButton size="sm" variant="secondary" @click="cloneTpl(detail)">Nhân bản</BaseButton>
         <BaseButton size="sm" variant="warn" :loading="busy" @click="toggle(detail)">{{ detail.is_active ? 'Ngừng sử dụng' : 'Kích hoạt' }}</BaseButton>
         <BaseButton size="sm" variant="danger" @click="confirm = { type: 'remove', t: detail }">Xóa</BaseButton>
       </template>
     </template>
   </DetailDrawer>
 
-  <WfTemplateEditor :open="editorOpen" :template="editing" :templates="templates" :meta="meta" @close="editorOpen = false" @saved="editorOpen = false; $emit('reload')" />
+  <WfTemplateEditor :open="editorOpen" :template="editing" :is-clone="isClone" :templates="templates" :meta="meta" @close="editorOpen = false" @saved="editorOpen = false; $emit('reload')" />
   <WfPrintModal :template="printTpl" :can-manage="!!meta.canManageTemplates" @close="printTpl = null" />
   <WfImportModal :template="importTpl" @close="importTpl = null" @done="$emit('reload')" />
 
@@ -107,6 +108,7 @@ const detailId = ref(null);
 const busy = ref(false);
 const editorOpen = ref(false);
 const editing = ref(null);
+const isClone = ref(false);
 const printTpl = ref(null);
 const importTpl = ref(null);
 const confirm = ref(null);
@@ -130,12 +132,20 @@ const detail = computed(() => props.templates.find((t) => t.id === detailId.valu
 const rows = computed(() => {
   const k = normText(q.value.trim());
   return props.templates
-    .filter((t) => (!dept.value || t.department_id === dept.value) && (!k || normText(`${t.name} ${t.code} ${t.department_name || ''}`).includes(k)));
+    .filter((t) => (!dept.value || t.department_id === dept.value) && (!k || normText(`${t.name} ${t.code} ${t.department_name || ''}`).includes(k)))
+    .slice()
+    .sort((a, b) => String(a.department_name || 'zzz').localeCompare(String(b.department_name || 'zzz'), 'vi') || String(a.name).localeCompare(String(b.name), 'vi'));
 });
 const deptOptions = computed(() => [...new Map(props.templates.filter((t) => t.department_id).map((t) => [t.department_id, { value: t.department_id, label: t.department_name }])).values()]);
 const state = computed(() => (props.loading && !props.templates.length ? 'loading' : props.error ? 'error' : !rows.value.length ? 'empty' : 'ready'));
 
-function edit(t) { editing.value = t; detailId.value = null; editorOpen.value = true; }
+function edit(t) { isClone.value = false; editing.value = t; detailId.value = null; editorOpen.value = true; }
+function cloneTpl(t) {
+  isClone.value = true;
+  editing.value = { ...t, id: null, name: `${t.name} (bản sao)`, code: '' };
+  detailId.value = null;
+  editorOpen.value = true;
+}
 async function act(fn) {
   busy.value = true;
   try { await fn(); emit('reload'); } catch (e) { toast.push(e.message, 'danger', 6000); } finally { busy.value = false; }
