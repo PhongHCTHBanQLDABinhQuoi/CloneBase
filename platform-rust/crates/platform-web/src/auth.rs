@@ -544,6 +544,7 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
         "is_guest": acc.guest,
         "allowed_modules": guest,
         "nav": nav,
+        "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
     }))
     .into_response()
 }

@@ -724,6 +724,30 @@ async fn profile(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap
     ok(json!({ "user": public_user(db, u.id).await? }))
 }
 
+/// Vai trò thừa hưởng qua nhóm đang hiệu lực (cùng điều kiện với `rbac::load_user`).
+async fn group_roles(db: &PgPool, uid: i64) -> Vec<Value> {
+    all(
+        db,
+        "SELECT DISTINCT r.id, r.code, r.name, g.name AS group_name FROM user_group_members m JOIN user_groups g ON g.id = m.group_id AND g.deleted_at IS NULL \
+         JOIN user_group_roles gr ON gr.group_id = m.group_id JOIN roles r ON r.id = gr.role_id WHERE m.user_id = ? AND r.code <> 'admin' \
+         AND (g.start_date IS NULL OR g.start_date = '' OR substr(g.start_date,1,10) <= date('now','localtime')) \
+         AND (g.end_date IS NULL OR g.end_date = '' OR substr(g.end_date,1,10) >= date('now','localtime'))",
+        &[P::I(uid)],
+    )
+    .await
+}
+
+/// Trường `inherited_roles` của `/api/auth/me`: chỉ vai trò chưa được gán trực tiếp.
+pub(crate) async fn inherited_roles(db: &PgPool, uid: i64) -> Vec<Value> {
+    let direct = all(db, "SELECT role_id FROM user_roles WHERE user_id = ?", &[P::I(uid)]).await;
+    group_roles(db, uid)
+        .await
+        .into_iter()
+        .filter(|g| !direct.iter().any(|d| d["role_id"] == g["id"]))
+        .map(|g| json!({ "code": g["code"], "name": g["name"], "group": g["group_name"] }))
+        .collect()
+}
+
 /// Hồ sơ công khai của chính người dùng, cùng các trường với `publicUser` của Node.
 async fn public_user(db: &PgPool, uid: i64) -> Result<Value, Response> {
     let r = one(
@@ -740,14 +764,7 @@ async fn public_user(db: &PgPool, uid: i64) -> Result<Value, Response> {
     let loaded = rbac::load_user(db, uid).await.map_err(db_err)?.ok_or_else(|| err(StatusCode::NOT_FOUND, "Không tìm thấy tài khoản"))?;
     let mut roles = all(db, "SELECT r.id, r.code, r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ?", &[P::I(uid)]).await;
     let mut inherited = vec![];
-    for g in all(
-        db,
-        "SELECT DISTINCT r.id, r.code, r.name, g.name AS group_name FROM user_group_members m JOIN user_groups g ON g.id = m.group_id AND g.deleted_at IS NULL \
-         JOIN user_group_roles gr ON gr.group_id = m.group_id JOIN roles r ON r.id = gr.role_id WHERE m.user_id = ? AND r.code <> 'admin'",
-        &[P::I(uid)],
-    )
-    .await
-    {
+    for g in group_roles(db, uid).await {
         if !roles.iter().any(|x| x["id"] == g["id"]) {
             inherited.push(json!({ "code": g["code"], "name": g["name"], "group": g["group_name"] }));
             roles.push(g);
