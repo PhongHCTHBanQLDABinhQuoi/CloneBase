@@ -114,7 +114,7 @@ worker webhook, bộ nhớ đệm cấu hình, khôi phục sao lưu) — không
 
 | Việc | Trạng thái đã xác minh | Vì sao cần |
 |---|---|---|
-| **Quên mật khẩu** | **KHÔNG CÓ.** Toàn hệ thống chỉ có `POST /api/auth/change-password` (tự đổi khi đã đăng nhập) và `POST /api/admin/users/{id}/reset-password` (quản trị đặt lại). Không có màn hình "Quên mật khẩu" nào trong `web/src`. | Người dùng quên mật khẩu **phải gọi quản trị**. Nếu chính tài khoản quản trị bị khóa thì **không ai vào được**. |
+| ~~Quên mật khẩu~~ | **Đã có** (ghi nhầm trước đây): màn đăng nhập và trang đặt lại ở `/ui`, tuyến `POST /api/auth/forgot` + `/reset` ở Node. Chỉ hiện khi đã cấu hình gửi thư. | Cần thử gửi thư thật khi triển khai. |
 | **Tải nặng thật** | Đã phân trang các danh sách lớn (gói 14), nhưng **chưa ai đo** hệ thống với dữ liệu một năm vận hành. | Phân trang đúng không bảo đảm truy vấn đủ nhanh. Cần đo trước khi bàn giao. |
 | **Tài liệu vận hành & bàn giao** | `docs/04-HUONG-DAN-CAI-DAT-VAN-HANH.md` có, nhưng chưa rà lại sau toàn bộ đợt này. | Người tiếp quản cần biết cách cài, sao lưu, phục hồi, xử lý sự cố. |
 | **Hướng dẫn người dùng cuối** | Chưa có. | 29 phân hệ, cán bộ không tự mò ra được. |
@@ -128,7 +128,7 @@ xuất Excel, thông báo trong hệ thống, lớp in A4 theo Nghị định 30
 
 1. ~~Gộp 13 nhánh~~ đã xong.
 2. ~~Chấm điểm lại các bảng~~ đã xong. Việc tiếp: sửa các lỗi giao diện phát hiện khi chấm (đối tượng nhận bài ở `news`, lưu cấu hình dự án ở `tasks`, đọc sai dữ liệu ở `docs`).
-3. **E1 quên mật khẩu** — đây là thứ khóa người dùng ra ngoài hệ thống, không phải thiếu tính năng.
+3. ~~Quên mật khẩu~~ đã có sẵn.
 4. **D1** 47 mục máy chủ (ưu tiên `can_delete` của tệp và bình luận — đang sai quyền ở cả hai chiều).
 5. **A2** chép tệp phân công khi triển khai.
 6. Phần C còn lại, chia gói theo phân hệ như các gói 01–20.

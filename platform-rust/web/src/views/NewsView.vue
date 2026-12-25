@@ -135,7 +135,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NCheckbox, NSelect } from 'naive-ui';
 import { newsApi } from '@/api/news';
@@ -270,12 +270,17 @@ async function readAll() {
   catch (e) { toast.push(e.message, 'error'); }
 }
 
+// Liên kết từ thông báo: ?post= / ?tab= / ?article=, kể cả khi đang đứng sẵn ở trang này.
+watch(() => [route.query.post, route.query.tab, route.query.article], ([post, tab, article]) => {
+  if (route.path !== '/news') return;
+  if (post) activePostId.value = post;
+  if (tab === 'kb' || tab === 'unit') area.value = tab;
+  if (tab === 'kb' && article) initialKbId.value = article;
+}, { immediate: true });
+
 onMounted(async () => {
   await loadMeta();
   await loadPosts(1);
-  if (route.query.post) activePostId.value = route.query.post;
-  if (route.query.tab === 'kb') area.value = 'kb';
-  if (route.query.tab === 'unit') area.value = 'unit';
 });
 </script>
 

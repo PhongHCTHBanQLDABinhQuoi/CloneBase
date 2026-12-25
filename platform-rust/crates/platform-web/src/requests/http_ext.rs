@@ -846,7 +846,7 @@ pub(super) async fn esign(State(st): State<AppState>, AuthUser(u): AuthUser, Pat
     if matches!(vs(&x, "status").as_str(), "draft" | "cancelled" | "invalidated") {
         return Err(bad("Chỉ trình ký tệp của đề xuất đã gửi"));
     }
-    if !(vi(&x, "requester_id") == u.id || u.is_admin || flow::is_approver_any(db, id, u.id).await) {
+    if !(vi(&x, "requester_id") == u.id || flow::is_approver_any(db, id, u.id).await) {
         return Err(forbid("Chỉ người đề xuất hoặc người duyệt được trình ký tệp của đề xuất"));
     }
     let fid = req_int(&b, "file_id", "Tệp trình ký")?;

@@ -22,7 +22,7 @@
         <template #cell-received_date="{ row }">{{ fmtDate(row.received_date) }}</template>
         <template #cell-summary="{ row }">
           <div>
-            <StatusChip v-if="row.secrecy && row.secrecy !== 'normal'" tone="danger"><AppIcon name="lock" :size="11" /> {{ row.secrecy }}</StatusChip>
+            <StatusChip v-if="row.secrecy && row.secrecy !== 'normal'" tone="danger"><AppIcon name="lock" :size="11" /> {{ meta?.secrecy?.[row.secrecy] || row.secrecy }}</StatusChip>
             <b> {{ row.summary }}</b>
             <div class="faint">{{ row.type_name || '' }}<span v-if="row.file_count"> · {{ row.file_count }} tệp</span></div>
           </div>

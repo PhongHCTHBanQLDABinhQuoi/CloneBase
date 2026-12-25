@@ -417,6 +417,10 @@ function makeService(ctx) {
       } else { srcType = f.entity === 'doc_outgoing_signed' ? 'doc_outgoing' : f.entity; srcId = f.entity_id; }
     }
     if (srcType && !entities.canView(user, srcType, srcId)) throw forbidden(`Bạn không có quyền xem ${SOURCE_TYPES[srcType].toLowerCase()} #${srcId}`);
+    // Đề xuất: xem được (theo dõi, quản trị) chưa đủ để trình ký — cùng luật với tuyến /requests/:id/esign.
+    if (srcType === 'request' && !db.get(`SELECT 1 FROM req_requests WHERE id = ? AND requester_id = ?
+        UNION ALL SELECT 1 FROM req_approvers WHERE request_id = ? AND user_id = ?`, srcId, user.id, srcId, user.id))
+      throw forbidden('Chỉ người đề xuất hoặc người duyệt được trình ký tệp của đề xuất');
     if (!(f.mime === 'application/pdf' || /\.pdf$/i.test(f.original_name))) throw badRequest('Chỉ hỗ trợ trình ký tệp PDF');
 
     const bytes = readBytes(f);

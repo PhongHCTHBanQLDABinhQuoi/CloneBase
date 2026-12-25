@@ -90,7 +90,7 @@ const scopes = computed(() => {
   return s;
 });
 const statusOpts = Object.entries(DOC_OUT_STATUS).map(([value, m]) => ({ value, label: m.label }));
-const typeOpts = computed(() => (props.meta?.types || []).map((t) => ({ value: t.code, label: t.name })));
+const typeOpts = computed(() => (props.meta?.types || []).filter((t) => t.scope !== 'in').map((t) => ({ value: t.code, label: t.name })));
 const signModeOpts = computed(() => Object.entries(props.meta?.signModes || { gd: 'Giám đốc ký', kt: 'KT. Giám đốc', tl: 'TL. Giám đốc' }).map(([value, label]) => ({ value, label })));
 const cols = [
   { key: 'symbol', label: 'Số ký hiệu', width: 135 },

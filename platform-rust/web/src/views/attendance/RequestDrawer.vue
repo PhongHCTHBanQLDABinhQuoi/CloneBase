@@ -34,6 +34,7 @@
         <div class="att-acts" style="margin: 12px 0">
           <BaseButton v-if="x.can?.decide" variant="ok" size="sm" @click="ask('approve', 'Duyệt', 'optional')">Duyệt</BaseButton>
           <BaseButton v-if="x.can?.decide" variant="danger" size="sm" @click="ask('reject', 'Không duyệt', 'required')">Không duyệt</BaseButton>
+          <BaseButton v-if="canRefuse" variant="danger" size="sm" @click="ask('reject', 'Từ chối đổi ca', 'required')">Từ chối đổi ca</BaseButton>
           <BaseButton v-if="x.can?.cancel" variant="secondary" size="sm" @click="ask('cancel', 'Hủy đề xuất', 'none')">Hủy đề xuất</BaseButton>
           <BaseButton v-if="x.can?.declare" variant="secondary" size="sm" @click="timeAction = 'actual'">Khai giờ thực tế</BaseButton>
           <BaseButton v-if="x.can?.confirm" size="sm" @click="timeAction = 'confirm-actual'">Xác nhận giờ thực tế</BaseButton>
@@ -67,6 +68,7 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import { att } from '@/api/attendance';
+import { useAuthStore } from '@/stores/auth';
 import { fmtDate } from '@/utils/format';
 import FormModal from './FormModal.vue';
 import { REQ_LABEL, REQ_TONE, dmhm, hm, num, useLoader, useRunner } from './shared';
@@ -78,6 +80,9 @@ const r = useRunner();
 const d = useLoader(() => att.detail(props.kind, props.id));
 const x = computed(() => d.s.data);
 const pending = ref(null);
+// Người được đề nghị đổi ca được từ chối dù không có quyền duyệt (máy chủ kiểm lại).
+const auth = useAuthStore();
+const canRefuse = computed(() => props.kind === 'swaps' && x.value?.status === 'pending' && x.value.target_id === auth.user?.id && !x.value.can?.decide);
 const timeAction = ref('');
 const timeFields = [
   { key: 'start_time', label: 'Giờ bắt đầu thực tế', type: 'time', required: true },

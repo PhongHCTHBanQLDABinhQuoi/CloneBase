@@ -10,7 +10,7 @@
 - Đã có đủ Kế hoạch năm, Đề nghị, Cấu hình, vòng – tiêu chí, nhập tệp, bảng điểm, bảng kết quả, **in biên bản A4 ngang** và chuyển thành nhân sự.
 - **Tệp đính kèm trống hoàn toàn**: kế hoạch (dòng 14), đợt (dòng 31), hồ sơ ứng viên (dòng 58, và đính khi thêm hồ sơ ở dòng 44).
 - **Chưa có Kanban kéo thả theo vòng** (dòng 40, 41).
-- Lỗi mã: gợi ý biến mẫu thư sai cú pháp (dòng 85); liên kết `/recruit/plans/{id}` không mở đúng kế hoạch (dòng 28).
+- Lỗi mã: liên kết `/recruit/plans/{id}` không mở đúng kế hoạch (dòng 28).
 - Thiếu nhỏ: số quyết định khi duyệt kế hoạch (12), ô Phòng của vị trí (30), căn cứ pháp lý khi sửa đợt (23), tìm không dấu (43), cột danh sách ứng viên (42), điểm theo tiêu chí (56).
 
 ### Bản đồ quyền (đọc trước khi dựng — giao diện chỉ ẩn/hiện theo cờ máy chủ trả, không tự suy diễn)
@@ -139,7 +139,7 @@ Hệ quả cần xử lý trên giao diện: quản trị hệ thống `*` (khô
 | 82 | Báo cáo | Xuất báo cáo ra Excel | GET `/reports?year=&format=xlsx` (Rust chuyển tiếp Node) ; `format=csv` → Rust trả CSV | **Có** | Tải bằng liên kết thường |
 | 83 | Cấu hình | Xem và sửa ngưỡng – thời hạn: điểm tối thiểu vòng cuối, tỷ lệ đạt vòng 1 trắc nghiệm, cộng ưu tiên cho hợp đồng lao động, số ngày nhận hồ sơ tối thiểu, số ngày hoàn thiện hồ sơ, số tháng lưu dữ liệu, điện thoại liên hệ, ghi chú căn cứ | GET `/settings` · PUT `/settings` `{cfg}` | **Có** | Chỉ `perms.admin` (403). GET trả `cfg, priorities, templates, defaults, vars, legal_basis`. Sau khi lưu phải tải lại `/meta` |
 | 84 | Cấu hình | Bảng đối tượng ưu tiên (mã, đối tượng, điểm cộng) và sửa | PUT `/settings` `{priorities:[{code, label, points}]}` | **Có** | Bản cũ sửa bằng ô chữ nhiều dòng "Mã \| Điểm cộng \| Đối tượng"; nên đổi thành bảng sửa từng dòng. Mã không trùng, điểm 0–20. Có thể dùng `defaults.priorities` cho nút "khôi phục mặc định" |
-| 85 | Cấu hình | Ba mẫu thư gửi ứng viên (thư mời, trúng tuyển, không trúng tuyển): tiêu đề + nội dung; danh sách biến dùng được; trạng thái máy chủ thư | PUT `/settings` `{templates:{invite, result_pass, result_fail}}` | **Một phần** (`RecruitSettingsTab.vue` sửa được ba mẫu; chưa hiện trạng thái máy chủ thư; lỗi: gợi ý biến hiện một ngoặc `{ho_ten}` trong khi máy chủ chỉ thay `{{ho_ten}}`) | Biến lấy `vars` (ví dụ `{{ho_ten}}`, `{{vi_tri}}`, `{{thoi_gian}}`…). Tiêu đề ≤ 250, nội dung ≤ 5000 ký tự |
+| 85 | Cấu hình | Ba mẫu thư gửi ứng viên (thư mời, trúng tuyển, không trúng tuyển): tiêu đề + nội dung; danh sách biến dùng được; trạng thái máy chủ thư | PUT `/settings` `{templates:{invite, result_pass, result_fail}}` | **Một phần** (`RecruitSettingsTab.vue` sửa được ba mẫu, gợi ý biến đúng cú pháp `{{…}}`; chưa hiện trạng thái máy chủ thư) | Biến lấy `vars` (ví dụ `{{ho_ten}}`, `{{vi_tri}}`, `{{thoi_gian}}`…). Tiêu đề ≤ 250, nội dung ≤ 5000 ký tự |
 | 86 | Cấu hình | Danh mục lý do loại hồ sơ: thêm, sửa tên, đánh dấu ngừng dùng, xóa | GET `/reasons` · POST `/reasons` · PUT, DELETE `/reasons/{id}` | **Có** | GET không kiểm quyền (trả cả mục ngừng dùng); ghi cần `perms.admin`. Sau khi đổi phải tải lại `/meta` (hộp "Loại hồ sơ" dùng `meta.reasons`) |
 | 87 | Cấu hình | Khối thời hạn lưu dữ liệu ứng viên: số tháng, số hồ sơ đến hạn, số đã ẩn danh; nút "Ẩn danh ngay N hồ sơ đến hạn" (xác nhận: xóa vĩnh viễn) | GET `/retention` · POST `/retention/run` | **Có** | Chỉ gọi khi `perms.manage` (quản trị `*` không có đúng mã `recruit.manage` sẽ bị 403). Trả `{months, due, anonymized}`. Không hoàn tác: hộp xác nhận kiểu nguy hiểm, vô hiệu nút khi `due = 0`. Tác vụ hằng ngày do Node chạy |
 

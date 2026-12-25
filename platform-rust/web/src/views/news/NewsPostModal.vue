@@ -52,7 +52,7 @@
         </div>
         <div class="np-checks">
           <NCheckbox v-model:checked="poll.multi" :disabled="pollLocked">Chọn nhiều</NCheckbox>
-          <NCheckbox v-model:checked="poll.anonymous">Ẩn danh</NCheckbox>
+          <NCheckbox v-model:checked="poll.anonymous" :disabled="pollLocked && editPost?.poll?.anonymous">Ẩn danh</NCheckbox>
           <NCheckbox v-model:checked="poll.allow_change">Cho đổi lựa chọn</NCheckbox>
         </div>
         <div class="field-row" style="margin-top: 10px">
@@ -74,7 +74,7 @@
         </div>
         <div class="field-row">
           <div class="field-group"><label>Số người tối đa</label><NInputNumber v-model:value="ev.capacity" :min="0" clearable style="width: 100%" /></div>
-          <div class="field-group"><label>Nhắc trước (phút)</label><NSelect v-model:value="ev.remind_minutes" :options="remindOpts" clearable /></div>
+          <div class="field-group"><label>Nhắc trước (phút)</label><NSelect v-model:value="ev.remind_minutes" :options="remindOpts" /></div>
         </div>
         <NCheckbox v-model:checked="ev.rsvp_enabled">Bật đăng ký tham dự (RSVP)</NCheckbox>
       </section>
@@ -84,13 +84,13 @@
         <h4>Đối tượng nhận</h4>
         <NRadioGroup v-model:value="form.audience" style="margin-bottom: 10px">
           <NRadio value="all">Toàn cơ quan</NRadio>
-          <NRadio value="target">Chọn phòng / cá nhân / vai trò</NRadio>
+          <NRadio value="depts">Chọn phòng / cá nhân / vai trò</NRadio>
         </NRadioGroup>
-        <div v-if="form.audience === 'target'" class="field-row">
+        <div v-if="form.audience === 'depts'" class="field-row">
           <div class="field-group"><label>Phòng ban</label><DeptSelect v-model="form.dept_ids" multiple /></div>
           <div class="field-group"><label>Cá nhân</label><UserSelect v-model="form.user_ids" multiple /></div>
         </div>
-        <div v-if="form.audience === 'target' && roleOpts.length" class="field-group" style="margin-bottom: 0">
+        <div v-if="form.audience === 'depts' && roleOpts.length" class="field-group" style="margin-bottom: 0">
           <label>Vai trò</label>
           <NSelect v-model:value="form.role_codes" :options="roleOpts" multiple clearable />
         </div>
@@ -99,7 +99,7 @@
       <div class="np-checks" style="margin-top: 12px">
         <NCheckbox v-if="canOfficial" v-model:checked="form.pinned">Ghim lên đầu</NCheckbox>
         <NCheckbox v-if="canOfficial && ['post', 'announcement'].includes(form.type)" v-model:checked="form.important">Quan trọng (yêu cầu xác nhận đã đọc)</NCheckbox>
-        <NCheckbox v-model:checked="form.allow_comments">Cho phép bình luận</NCheckbox>
+        <NCheckbox v-if="form.type !== 'question'" v-model:checked="form.allow_comments">Cho phép bình luận</NCheckbox>
       </div>
 
       <div class="field-row" style="margin-top: 12px">
@@ -187,21 +187,25 @@ const topicOpts = computed(() => (props.topics || []).map((t) => ({ value: Numbe
 const roleOpts = computed(() => (props.roles || []).map((r) => ({ value: r.code || r.value, label: r.name || r.label })));
 const pollResultsOpts = [
   { value: 'always', label: 'Luôn hiển thị' },
-  { value: 'after_vote', label: 'Sau khi bình chọn' },
-  { value: 'after_close', label: 'Khi kết thúc' }
+  { value: 'voted', label: 'Sau khi bình chọn' },
+  { value: 'closed', label: 'Khi kết thúc' }
 ];
 const remindOpts = [
+  { value: 0, label: 'Không nhắc' },
   { value: 15, label: '15 phút' },
+  { value: 30, label: '30 phút' },
   { value: 60, label: '1 giờ' },
+  { value: 120, label: '2 giờ' },
   { value: 1440, label: '1 ngày' },
   { value: 2880, label: '2 ngày' }
 ];
-const statusOpts = [
+// "Ẩn bài" chỉ có khi sửa: tạo mới máy chủ chỉ nhận nháp hoặc đăng.
+const statusOpts = computed(() => [
   { value: 'published', label: 'Đăng ngay' },
   { value: 'draft', label: 'Lưu nháp' },
   { value: 'scheduled', label: 'Hẹn giờ đăng' },
-  { value: 'hidden', label: 'Ẩn bài' }
-];
+  ...(isEdit.value ? [{ value: 'hidden', label: 'Ẩn bài' }] : [])
+]);
 
 const form = reactive({
   type: 'post', channel_id: null, category_id: null, qa_topic_id: null, title: '', body: '',
@@ -221,21 +225,31 @@ const reviewNotice = computed(() => {
   return Boolean(ch?.review_required || cat?.review_required);
 });
 
+// Giờ địa phương theo định dạng ô chọn ngày giờ; chuỗi máy chủ có thêm giây nên phải cắt.
+const toInput = (v) => (v ? String(v).slice(0, 16) : null);
+function nowInput() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ');
+}
+const isFuture = (v) => Boolean(v) && toInput(v) > nowInput();
+
 function init() {
   err.value = '';
   uploadedFiles.value = [];
   const p = props.editPost;
   if (p) {
+    // Máy chủ không có trạng thái "scheduled": đó là bài đăng/chờ duyệt có giờ đăng ở tương lai.
+    const scheduled = p.scheduled || (p.status === 'review' && isFuture(p.publish_at));
     Object.assign(form, {
       type: p.type || 'post', channel_id: p.channel_id || null, category_id: p.category_id || null,
       qa_topic_id: p.qa_topic_id || null, title: p.title || '', body: p.body || '', bounty: p.bounty || 0,
       audience: p.audience || 'all', dept_ids: p.dept_ids || [], user_ids: p.user_ids || [], role_codes: p.role_codes || [],
       pinned: Boolean(p.pinned), important: Boolean(p.important), allow_comments: p.allow_comments !== 0,
-      status: p.status === 'review' ? 'published' : (p.status || 'published'), publish_at: p.publish_at || null
+      status: scheduled ? 'scheduled' : p.status === 'review' ? 'published' : (p.status || 'published'), publish_at: toInput(p.publish_at)
     });
     pollOptionsText.value = (p.poll?.options || []).map((o) => o.label).join('\n');
-    if (p.poll) Object.assign(poll, { multi: Boolean(p.poll.multi), anonymous: Boolean(p.poll.anonymous), allow_change: p.poll.allow_change !== 0, results: p.poll.results || 'always', deadline: p.poll.deadline || null });
-    if (p.event) Object.assign(ev, { start_at: p.event.start_at || null, end_at: p.event.end_at || null, location: p.event.location || '', organizer: p.event.organizer || '', capacity: p.event.capacity || null, remind_minutes: p.event.remind_minutes || 60, rsvp_enabled: p.event.rsvp_enabled !== 0 });
+    if (p.poll) Object.assign(poll, { multi: Boolean(p.poll.multi), anonymous: Boolean(p.poll.anonymous), allow_change: Boolean(p.poll.allow_change), results: p.poll.results || 'always', deadline: toInput(p.poll.deadline) });
+    if (p.event) Object.assign(ev, { start_at: toInput(p.event.start_at), end_at: toInput(p.event.end_at), location: p.event.location || '', organizer: p.event.organizer || '', capacity: p.event.capacity || null, remind_minutes: p.event.remind_minutes ?? 60, rsvp_enabled: Boolean(p.event.rsvp_enabled) });
   } else {
     const allowedDefault = typeOpts.value.some((o) => o.value === props.defaultType) ? props.defaultType : typeOpts.value[0]?.value || 'question';
     Object.assign(form, {
@@ -261,6 +275,13 @@ async function submit() {
   err.value = '';
   if (!form.title.trim()) { err.value = 'Vui lòng nhập tiêu đề.'; return; }
   const payload = { ...form, title: form.title.trim(), file_ids: uploadedFiles.value.map((f) => f.id) };
+  if (form.status === 'scheduled') {
+    if (!isFuture(form.publish_at)) { err.value = 'Vui lòng chọn giờ đăng ở tương lai.'; return; }
+    payload.status = 'published';
+  } else {
+    // Để trống = giữ giờ đăng cũ; riêng bài đang hẹn giờ mà chọn "Đăng ngay" thì phải gửi giờ hiện tại.
+    payload.publish_at = form.status === 'published' && isFuture(props.editPost?.publish_at) ? nowInput() : null;
+  }
   if (form.type === 'poll') {
     const opts = pollOptionsText.value.split('\n').map((s) => s.trim()).filter(Boolean);
     if (!pollLocked.value && opts.length < 2) { err.value = 'Bình chọn cần ít nhất 2 lựa chọn.'; return; }
@@ -275,7 +296,7 @@ async function submit() {
     const r = isEdit.value ? await newsApi.update(props.editPost.id, payload) : await newsApi.create(payload);
     if (r?.review) toast.push('Đã gửi duyệt bài viết.', 'info');
     else if (r?.status === 'draft') toast.push('Đã lưu nháp.', 'success');
-    else if (r?.scheduled) toast.push('Đã hẹn giờ đăng bài.', 'success');
+    else if (form.status === 'scheduled') toast.push('Đã hẹn giờ đăng bài.', 'success');
     else toast.push(isEdit.value ? 'Đã cập nhật bài viết.' : 'Đã đăng bài viết.', 'success');
     emit('saved', r?.id || props.editPost?.id);
   } catch (e) { err.value = e.message || 'Không lưu được bài viết.'; }

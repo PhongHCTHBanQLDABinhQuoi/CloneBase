@@ -6,7 +6,7 @@
         <AppIcon :name="icon" :size="15" />
       </span>
     </div>
-    <div class="stat-val tabular">{{ value }}</div>
+    <div :class="['stat-val', 'tabular', tone]">{{ value }}</div>
     <div v-if="hint" class="stat-hint">{{ hint }}</div>
   </div>
 </template>
@@ -71,6 +71,10 @@ defineProps({
   color: var(--ink);
   line-height: 1.15;
 }
+.stat-val.ok, .stat-val.done { color: var(--ok); }
+.stat-val.warn, .stat-val.review { color: var(--warn); }
+.stat-val.danger { color: var(--danger); }
+.stat-val.info { color: var(--info); }
 .stat-hint {
   font-size: 12px;
   color: var(--ink-faint);

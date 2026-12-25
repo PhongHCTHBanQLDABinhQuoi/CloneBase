@@ -30,7 +30,7 @@
 
       <section class="rc-sec" aria-label="Mẫu thư">
         <div class="rc-sec-head"><span class="rc-sec-kicker">Mẫu thư gửi ứng viên</span></div>
-        <div class="rc-hint">Biến dùng được: <span v-for="(label, k) in vars" :key="k" class="mono" :title="label">{{ '{' + k + '}' }} </span></div>
+        <div class="rc-hint">Biến dùng được: <span v-for="(label, k) in vars" :key="k" class="mono" :title="label" v-text="`{{${k}}} `" /></div>
         <div v-for="t in TEMPLATES" :key="t.key" style="margin-top: 12px">
           <template v-if="templates[t.key]">
             <div class="field-group"><label>{{ t.label }} – tiêu đề</label><NInput v-model:value="templates[t.key].subject" maxlength="250" /></div>

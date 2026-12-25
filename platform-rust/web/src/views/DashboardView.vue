@@ -76,6 +76,7 @@
             :dash="boardData.dashboard"
             :dash-error="boardData.dashboard_error"
             :my-work="boardData.my_work || []"
+            :my-work-error="boardData.my_work_error || ''"
           />
         </div>
       </div>
@@ -130,7 +131,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NDatePicker, NSelect } from 'naive-ui';
 import { dashboardApi } from '@/api/dashboard';
@@ -277,7 +278,9 @@ async function openBoard(id) {
     if (nextPreset === 'custom' && filterState.from) query.from = filterState.from;
     if (nextPreset === 'custom' && filterState.to) query.to = filterState.to;
     if (filterState.dept) query.dept = filterState.dept;
-    router.replace({ path: route.path, query });
+    // Chờ địa chỉ (và bộ lọc đọc từ địa chỉ) đổi xong rồi mới tính khoảng thời gian.
+    await router.replace({ path: route.path, query });
+    await nextTick();
     boardData.value = await dashboardApi.boardData(id, { ...rangeObj(), department_id: deptId.value || undefined });
   } catch (e) { errorMsg.value = e.message; }
   finally { loading.value = false; }

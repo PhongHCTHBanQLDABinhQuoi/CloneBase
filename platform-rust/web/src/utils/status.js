@@ -59,7 +59,7 @@ export const DOC_OUT_STATUS = {
 
 export const DOC_INT_STATUS = {
   draft: { label: 'Dự thảo', tone: 'todo' },
-  pending_issue: { label: 'Chờ cấp số, ban hành', tone: 'review' },
+  pending: { label: 'Chờ cấp số, ban hành', tone: 'review' },
   issued: { label: 'Đã ban hành', tone: 'done' },
   returned: { label: 'Bị trả lại', tone: 'danger' }
 };

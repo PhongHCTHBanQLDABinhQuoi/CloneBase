@@ -31,19 +31,7 @@
           <template v-if="job.archived_at"><dt>Lưu trữ</dt><dd>{{ job.archived_by_name || 'Tự động' }} · {{ fmtDateTime(job.archived_at) }}</dd></template>
         </dl>
 
-        <section v-if="dataFields.length || job.hidden_fields?.length">
-          <h4>Biểu mẫu</h4>
-          <dl class="wd-kv">
-            <template v-for="f in dataFields" :key="f.key">
-              <dt v-if="f.type === 'title'" class="wd-group">{{ f.label }}</dt>
-              <template v-else>
-                <dt>{{ f.label }}</dt>
-                <dd><WfValue :field="f" :value="job.data?.[f.key]" :files-meta="job.files_meta || {}" /></dd>
-              </template>
-            </template>
-          </dl>
-          <div v-if="job.hidden_fields?.length" class="faint">Có {{ job.hidden_fields.length }} trường bảo mật bạn không được xem.</div>
-        </section>
+        <WfStepData v-if="job.fields?.length" :key="job.id" :job="job" />
 
         <section>
           <div class="wd-head"><h4>Nhãn &amp; người theo dõi</h4>
@@ -182,7 +170,7 @@ import StepBar from '@/components/shared/StepBar.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
-import WfValue from './WfValue.vue';
+import WfStepData from './WfStepData.vue';
 import WfActionModal from './WfActionModal.vue';
 import WfJobExtraModals from './WfJobExtraModals.vue';
 import WfPrintPreview from './WfPrintPreview.vue';
@@ -214,10 +202,6 @@ let seq = 0;
 
 const state = computed(() => (loading.value && !job.value ? 'loading' : error.value ? errorState.value : 'ready'));
 const lockedIds = computed(() => (job.value?.locked_files || []).map((l) => l.file_id));
-const dataFields = computed(() => {
-  const hidden = new Set(job.value?.hidden_fields || []);
-  return (job.value?.fields || []).filter((f) => !hidden.has(f.key));
-});
 const stepBar = computed(() => {
   const j = job.value;
   const curNo = j.current_step?.step_no || 0;
@@ -303,7 +287,6 @@ async function print(p) {
 .wd-kv { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 6px 14px; font-size: 13.5px; margin: 14px 0; }
 .wd-kv dt { color: var(--ink-faint); }
 .wd-kv dd { margin: 0; word-break: break-word; min-width: 0; }
-.wd-group { grid-column: 1 / -1; font-weight: 700; }
 .pre { white-space: pre-wrap; }
 section { margin: 18px 0; }
 h4 { margin: 0 0 8px; font-size: 13px; }

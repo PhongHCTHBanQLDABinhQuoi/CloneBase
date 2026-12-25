@@ -11,7 +11,8 @@
 
     <div class="wv-body">
       <WfJobsTab v-if="tab === 'jobs'" :key="jobsTemplate || 0" :templates="templates" :meta="meta" :version="version" :initial-template="jobsTemplate" @open="openJob" @changed="bump" />
-      <WfTemplatesTab v-else-if="tab === 'templates'" :templates="templates" :meta="meta" :loading="loading" :error="error" @reload="loadBase" @create="openCreate" @jobs="showJobs" />
+      <WfBoardTab v-else-if="tab === 'board'" :templates="templates" :version="version" @open="openJob" @changed="bump" />
+      <WfTemplatesTab v-else-if="tab === 'templates'" :templates="templates" :meta="meta" :loading="loading" :error="error" @reload="loadBase" @create="openCreate" @jobs="showJobs" @board="showBoard" />
       <WfReportTab v-else-if="tab === 'report'" :templates="templates" />
       <WfHandlersTab v-else-if="tab === 'handlers'" :templates="templates" />
     </div>
@@ -32,6 +33,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import WfJobsTab from './workflow/WfJobsTab.vue';
+import WfBoardTab from './workflow/WfBoardTab.vue';
 import WfTemplatesTab from './workflow/WfTemplatesTab.vue';
 import WfReportTab from './workflow/WfReportTab.vue';
 import WfHandlersTab from './workflow/WfHandlersTab.vue';
@@ -40,6 +42,7 @@ import WfJobFormModal from './workflow/WfJobFormModal.vue';
 
 const TABS = [
   { key: 'jobs', label: 'Phiếu' },
+  { key: 'board', label: 'Bảng theo bước' },
   { key: 'templates', label: 'Quy trình' },
   { key: 'report', label: 'Báo cáo quy trình' },
   { key: 'handlers', label: 'Người xử lý' }
@@ -101,9 +104,15 @@ function showJobs(templateId) {
   tab.value = 'jobs';
 }
 
+async function showBoard(templateId) {
+  // Ghi `tpl` lên URL trước khi dựng bảng để bảng mở đúng quy trình.
+  await setQuery({ tab: 'board', tpl: templateId });
+  tab.value = 'board';
+}
+
 watch(tab, (v) => {
   if (v !== 'jobs') jobsTemplate.value = null;
-  setQuery({ tab: v === 'jobs' ? '' : v });
+  setQuery(v === 'board' ? { tab: v } : { tab: v === 'jobs' ? '' : v, tpl: '' });
 });
 watch(() => route.query.job, (v) => {
   if (route.path === '/workflow') jobId.value = Number(v) || null;

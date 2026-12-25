@@ -49,7 +49,7 @@
         </div>
       </template>
 
-      <NCheckbox v-if="selectedType?.allow_urgent !== false" v-model:checked="form.is_urgent" style="margin-bottom: 12px">
+      <NCheckbox v-if="selectedType && Number(selectedType.allow_urgent) !== 0" v-model:checked="form.is_urgent" style="margin-bottom: 12px">
         Nghỉ đột xuất (nộp bổ sung sau)
       </NCheckbox>
 

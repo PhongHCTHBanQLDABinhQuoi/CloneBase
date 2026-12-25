@@ -11,6 +11,16 @@ fn qs<'a>(q: &'a HashMap<String, String>, k: &str) -> &'a str {
     q.get(k).map(String::as_str).unwrap_or("")
 }
 
+/// Trường lựa chọn: bỏ trống thì dùng mặc định, có giá trị thì phải nằm trong danh sách.
+fn check_choice(b: &Value, key: &str, allowed: &[&str]) -> Result<(), E> {
+    let v = s(b, key);
+    if v.is_empty() || allowed.contains(&v.as_str()) {
+        Ok(())
+    } else {
+        Err(bad(format!("Giá trị \"{key}\" không hợp lệ")))
+    }
+}
+
 // ── Chuyên mục ─────────────────────────────────────────────────────────────────────────────
 pub async fn categories(State(st): St, _u: crate::auth::AuthUser) -> R {
     let mut rows = st
@@ -430,6 +440,9 @@ pub async fn create(State(st): St, Mu(u): Mu, Body(b): Body) -> R {
     let now = now_str();
     let poll = if type_ == "poll" { Some(inside::norm_poll(&st.news, b.get("poll"), None).await?) } else { None };
     let event = if type_ == "event" { Some(inside::norm_event(&st.news, b.get("event"), None).await?) } else { None };
+    // Giá trị lạ phải bị từ chối: hiểu ngầm thành "published" / "all" sẽ phát tán bài ngoài ý người đăng.
+    check_choice(&b, "status", &["draft", "published"])?;
+    check_choice(&b, "audience", &["all", "depts"])?;
     let status = if s(&b, "status") == "draft" { "draft" } else { "published" };
     let mut publish_at = opt_datetime(&b, "publish_at", "Thời điểm đăng")?.flatten();
     if status == "published" && publish_at.as_deref().is_none_or(|t| t < now.as_str()) {
@@ -719,6 +732,7 @@ pub async fn update(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Body
     } else {
         let has_list = ["dept_ids", "user_ids", "role_codes"].iter().any(|k| b.get(*k).is_some());
         if b.get("audience").is_some() {
+            check_choice(&b, "audience", &["all", "depts"])?;
             let a = if s(&b, "audience") == "depts" { "depts" } else { "all" };
             upd.push(("audience", a.into()));
             targets = Some(if a == "depts" {

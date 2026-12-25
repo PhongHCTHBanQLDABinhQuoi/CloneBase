@@ -71,9 +71,9 @@ fn body_of(b: Option<Json<Value>>) -> Value {
 fn link_of(t: &str, id: i64) -> String {
     format!("/attendance/requests?type={t}&open={id}")
 }
-/// Người duyệt được chỉ định hoặc admin (theo Node), chỉ khi đang chờ duyệt.
+/// Chỉ người duyệt được chỉ định (kể cả admin cũng không duyệt thay), chỉ khi đang chờ duyệt.
 fn decide(x: &Value, u: &User) -> bool {
-    vs(x, "status") == "pending" && (vi(x, "approver_id") == u.id || u.is_admin)
+    vs(x, "status") == "pending" && vi(x, "approver_id") == u.id
 }
 fn pn(v: Option<i64>) -> P {
     v.map_or(P::N, P::I)
@@ -1602,4 +1602,22 @@ async fn ts_unlock(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: Heade
 #[allow(dead_code)]
 fn _keep(_: f64) -> f64 {
     round2(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chi_nguoi_duyet_duoc_chi_dinh_moi_duyet() {
+        let user = |id, is_admin| User {
+            id, is_admin, username: String::new(), perms: vec![], department_id: None, is_manager: false,
+            managed_dept_ids: vec![], direct_report_ids: vec![],
+        };
+        let x = json!({ "status": "pending", "approver_id": 7 });
+        assert!(decide(&x, &user(7, false)));
+        assert!(!decide(&x, &user(1, true)), "admin không duyệt thay");
+        assert!(!decide(&json!({ "status": "pending", "approver_id": null }), &user(1, true)));
+        assert!(!decide(&json!({ "status": "approved", "approver_id": 7 }), &user(7, false)));
+    }
 }

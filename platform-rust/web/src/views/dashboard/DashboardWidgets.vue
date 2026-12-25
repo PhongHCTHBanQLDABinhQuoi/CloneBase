@@ -2,7 +2,8 @@
   <!-- My work -->
   <section v-if="widgetKey === 'my_work'" class="dw-card">
     <div class="dw-head"><h3>{{ title || 'Việc đang chờ tôi' }}</h3></div>
-    <div v-if="myWorkPending.length" class="dw-list">
+    <div v-if="myWorkError" class="dw-err">{{ myWorkError }}</div>
+    <div v-else-if="myWorkPending.length" class="dw-list">
       <RouterLink v-for="(c, i) in myWorkPending" :key="i" :to="normLink(c.link)" class="dw-row">
         <span>{{ c.label }}</span>
         <StatusChip :tone="mapTone(c.tone)">{{ c.value }}</StatusChip>
@@ -178,7 +179,8 @@ const props = defineProps({
   title: { type: String, default: '' },
   dash: { type: Object, default: null },
   dashError: { type: String, default: '' },
-  myWork: { type: Array, default: () => [] }
+  myWork: { type: Array, default: () => [] },
+  myWorkError: { type: String, default: '' }
 });
 
 const tasks = computed(() => props.dash?.tasks || null);

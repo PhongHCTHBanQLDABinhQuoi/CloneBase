@@ -99,7 +99,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { NDatePicker, NSelect } from 'naive-ui';
 import { timeoffApi } from '@/api/timeoff';
 import { useAuthStore } from '@/stores/auth';
@@ -130,7 +130,7 @@ import TimeoffTemplatesTab from './timeoff/TimeoffTemplatesTab.vue';
 const auth = useAuthStore();
 const dir = useDirectoryStore();
 const toast = useToastStore();
-const { setQuery, getParam } = useUrlQuery();
+const { route, setQuery, getParam } = useUrlQuery();
 
 const isManage = computed(() => auth.hasPerm('timeoff.manage') || auth.user?.is_admin);
 const canViewAll = computed(() => auth.hasPerm('timeoff.view_all') || isManage.value);
@@ -223,9 +223,22 @@ function onOverviewProxy({ userId, date }) { editItem.value = null; proxyMode.va
 function openDetail(row) { detailId.value = row.id; }
 function onEditFromDrawer(item) { detailId.value = null; editItem.value = item; proxyMode.value = false; formOpen.value = true; }
 function onSaved(id) { formOpen.value = false; reloadAll(); if (id) detailId.value = id; }
+// Liên kết từ thông báo (/timeoff/{id}, /timeoff/balances, ?scope=) kể cả khi đang đứng sẵn ở trang này.
+function openFromQuery() {
+  const id = Number(getParam('id'));
+  if (id) detailId.value = id;
+}
+watch(() => [getParam('tab'), getParam('scope'), getParam('id')], ([nextTab, nextScope], [prevTab]) => {
+  if (route.path !== '/timeoff') return;
+  if (nextTab !== prevTab) tab.value = navTabs.some((t) => t.key === nextTab) ? nextTab : 'list';
+  if (nextScope && nextScope !== scope.value) { scope.value = nextScope; loadList(); }
+  openFromQuery();
+});
+watch(detailId, (id) => { if (!id && getParam('id')) setQuery({ id: '' }); });
 async function exportExcel() { try { await timeoffApi.exportList(queryObj()); } catch (e) { toast.push(e.message, 'error'); } }
 
 onMounted(async () => {
+  openFromQuery();
   await dir.load();
   await reloadAll();
   if (getParam('new') === '1') openCreate();

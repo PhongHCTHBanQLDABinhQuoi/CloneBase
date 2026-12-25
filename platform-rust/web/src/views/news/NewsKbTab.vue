@@ -219,6 +219,7 @@ async function doDeleteLib() { try { await newsApi.libraryDelete(delLibTarget.va
 
 watch(() => props.initialKbId, (id) => { if (id) openKb(id); });
 onMounted(load);
+watch(() => props.initialKbId, (id) => { if (id) openKb(id); }, { immediate: true });
 </script>
 
 <style scoped>

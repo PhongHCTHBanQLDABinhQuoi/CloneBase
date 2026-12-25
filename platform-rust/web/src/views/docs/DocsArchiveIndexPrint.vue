@@ -19,8 +19,8 @@
       <div class="dip-scroll">
         <div v-if="arc" class="dip-sheet">
           <div class="dip-center">
-            <div v-if="arc.parent_org">{{ String(arc.parent_org).toUpperCase() }}</div>
-            <div class="dip-bold">{{ String(arc.org_name || '').toUpperCase() }}</div>
+            <div>{{ String(arc.parent_org || org.parentOrg).toUpperCase() }}</div>
+            <div class="dip-bold">{{ String(arc.org_name || org.orgName).toUpperCase() }}</div>
           </div>
 
           <h2>MỤC LỤC VĂN BẢN</h2>
@@ -85,6 +85,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { fmtDate, pad2 } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import { useOrgInfo } from '@/components/print/orgInfo';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -93,6 +94,7 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 const now = new Date();
+const org = useOrgInfo();
 const retentionLabel = computed(() => {
   const f = props.arc;
   if (!f) return '';

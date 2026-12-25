@@ -40,6 +40,7 @@
     <template v-if="detail" #footer>
       <BaseButton v-if="detail.can_create" size="sm" @click="$emit('create', detail.id)">Tạo phiếu</BaseButton>
       <BaseButton size="sm" variant="secondary" @click="$emit('jobs', detail.id)">Xem phiếu</BaseButton>
+      <BaseButton size="sm" variant="secondary" @click="$emit('board', detail.id)">Bảng theo bước</BaseButton>
       <BaseButton size="sm" variant="secondary" @click="printTpl = detail">Mẫu in</BaseButton>
       <BaseButton v-if="detail.can_import" size="sm" variant="secondary" @click="importTpl = detail">Nhập từ tệp</BaseButton>
       <template v-if="detail.can_manage_jobs">
@@ -97,7 +98,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' }
 });
-const emit = defineEmits(['reload', 'create', 'jobs']);
+const emit = defineEmits(['reload', 'create', 'jobs', 'board']);
 const dir = useDirectoryStore();
 const toast = useToastStore();
 const q = ref('');

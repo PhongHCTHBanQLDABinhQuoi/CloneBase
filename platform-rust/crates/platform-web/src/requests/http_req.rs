@@ -302,7 +302,8 @@ pub(super) async fn detail(State(st): State<AppState>, AuthUser(me): AuthUser, P
     let is_req = vi(&x, "requester_id") == me.id;
     let admin = me.is_admin;
     let own = is_req || admin;
-    let involved = own || flow::is_approver_any(db, id, me.id).await;
+    let approver_any = flow::is_approver_any(db, id, me.id).await;
+    let involved = own || approver_any;
     let on_behalf = actor.as_ref().and_then(|a| a.1);
     out["perm"] = json!({
         "edit": own && editing,
@@ -324,7 +325,7 @@ pub(super) async fn detail(State(st): State<AppState>, AuthUser(me): AuthUser, P
         "convert": own && status != "cancelled",
         "labels": status != "draft" && (involved || me.can(PERM_TYPES)),
         "lock_files": involved && status != "draft" && status != "cancelled",
-        "esign": me.can("esign.use") && involved && !["draft", "cancelled", "invalidated"].contains(&status.as_str()),
+        "esign": me.can("esign.use") && (is_req || approver_any) && !["draft", "cancelled", "invalidated"].contains(&status.as_str()),
         "print": status != "draft" && (!approved_only || status == "approved"),
     });
     ok(out)

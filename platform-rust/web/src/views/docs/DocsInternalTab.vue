@@ -10,8 +10,8 @@
     <StateView :state="viewState" icon="file" title="Chưa có văn bản nội bộ nào" :message="errorMsg" @retry="load">
       <DataTable :columns="cols" :rows="rows" @row-click="(r) => router.push(`/docs/internal/${r.id}`)">
         <template #cell-symbol="{ row }"><span class="mono">{{ row.symbol || 'Chưa cấp số' }}</span></template>
-        <template #cell-read="{ row }">{{ row.rec_read || 0 }}/{{ row.rec_total || 0 }}</template>
-        <template #cell-status="{ row }"><StatusChip :tone="statusMeta(DOC_INT_STATUS, row.status).tone">{{ statusMeta(DOC_INT_STATUS, row.status).label }}</StatusChip></template>
+        <template #cell-read="{ row }">{{ row.rec_total == null ? '—' : `${row.rec_read}/${row.rec_total}` }}</template>
+        <template #cell-status="{ row }"><StatusChip :tone="statusMeta(INT_STATUS, row.status).tone">{{ statusMeta(INT_STATUS, row.status).label }}</StatusChip></template>
       </DataTable>
     </StateView>
 
@@ -50,6 +50,8 @@ import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 
+// Máy chủ dùng mã 'pending' cho trạng thái chờ cấp số, ban hành.
+const INT_STATUS = DOC_INT_STATUS;
 const props = defineProps({ meta: { type: Object, default: null } });
 const router = useRouter();
 const toast = useToastStore();

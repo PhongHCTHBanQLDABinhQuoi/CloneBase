@@ -18,6 +18,11 @@ use serde_json::Value;
 mod fields;
 pub(crate) mod docx;
 mod flow;
+
+/// Trình ký tệp của đề xuất: chỉ người đề xuất hoặc người duyệt — xem được (theo dõi, quản trị) chưa đủ.
+pub(crate) async fn may_esign(db: &sqlx::SqlitePool, rid: i64, uid: i64) -> bool {
+    flow::get_req(db, rid).await.is_some_and(|x| x["requester_id"].as_i64() == Some(uid)) || flow::is_approver_any(db, rid, uid).await
+}
 mod http_ext;
 mod http_list;
 mod http_req;

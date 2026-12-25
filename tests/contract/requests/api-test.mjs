@@ -306,6 +306,12 @@ ok(r.status === 200 && r.data.locked, 'khóa tệp trình ký', r.data);
 r = await staff.del(`/files/${pdfFile.id}`);
 ok(r.status === 403, 'tệp đã khóa không xóa được', r.data);
 if (meta.hasEsign) {
+  r = await admin.get(`/requests/${reqE}`);
+  ok(r.status === 200 && r.data.perm.esign === false, 'admin ngoài đề xuất: perm.esign = false', r.data.perm);
+  r = await admin.post(`/requests/${reqE}/esign`, { file_id: pdfFile.id, signers: [{ user_id: uid.mgr, role: 'sign' }] });
+  ok(r.status === 403, 'admin ngoài đề xuất không trình ký được tệp', r.data);
+  r = await admin.post('/esign', { title: 'Thu trinh ky', file_id: pdfFile.id, signers: [{ user_id: uid.mgr, role: 'sign' }] });
+  ok(r.status === 403, 'admin ngoài đề xuất không trình ký được qua đường ký điện tử chung', r.data);
   r = await staff.post(`/requests/${reqE}/esign`, { file_id: pdfFile.id, signers: [{ user_id: uid.mgr, role: 'sign' }] });
   ok(r.status === 200 && r.data.id, 'tạo hồ sơ ký từ tệp đề xuất', r.data);
   const docId = r.data.id;

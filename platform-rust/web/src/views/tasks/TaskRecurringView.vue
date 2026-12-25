@@ -15,7 +15,7 @@
           <div v-if="row.can_manage" style="display: flex; gap: 4px">
             <BaseButton variant="ghost" size="sm" @click="runNow(row.id)">Tạo ngay</BaseButton>
             <BaseButton variant="ghost" size="sm" @click="toggle(row.id)">{{ row.active ? 'Dừng' : 'Chạy' }}</BaseButton>
-            <BaseButton variant="ghost" size="sm" @click="remove(row.id)">Xóa</BaseButton>
+            <BaseButton variant="ghost" size="sm" @click="delRow = row">Xóa</BaseButton>
           </div>
         </template>
       </DataTable>
@@ -36,6 +36,7 @@
         <BaseButton variant="primary" :disabled="!form.title.trim() || !form.assignees.length" @click="save">Lưu lịch</BaseButton>
       </template>
     </BaseModal>
+    <ConfirmModal :open="!!delRow" title="Xóa lịch lặp" :message="delRow ? `Bạn có chắc muốn xóa lịch lặp “${delRow.title}”?` : ''" ok-text="Xóa" danger @close="delRow = null" @confirm="remove" />
   
 </template>
 
@@ -54,6 +55,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 
 const auth = useAuthStore();
@@ -64,6 +66,7 @@ const rows = ref([]);
 const loading = ref(true);
 const errorMsg = ref('');
 const formOpen = ref(false);
+const delRow = ref(null);
 // Tên trường và giá trị khớp lược đồ máy chủ (crates/platform-web/src/tasks/recurring.rs):
 // frequency = weekly|monthly|quarterly|yearly, weekday 0 = Chủ nhật … 6 = Thứ Bảy, nhiều người chủ trì gửi qua `assignees`.
 const form = reactive({ title: '', assignees: [], frequency: 'monthly', day_of_month: 1, weekday: 1, month_of_year: 1, description: '' });
@@ -115,6 +118,10 @@ async function save() {
 }
 async function runNow(id) { try { await tasksApi.runRecurring(id); toast.push('Đã tạo công việc kỳ này.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function toggle(id) { try { await tasksApi.toggleRecurring(id); load(); } catch (e) { toast.push(e.message, 'error'); } }
-async function remove(id) { try { await tasksApi.deleteRecurring(id); load(); } catch (e) { toast.push(e.message, 'error'); } }
+async function remove() {
+  const { id } = delRow.value;
+  delRow.value = null;
+  try { await tasksApi.deleteRecurring(id); load(); } catch (e) { toast.push(e.message, 'error'); }
+}
 onMounted(load);
 </script>

@@ -95,7 +95,7 @@
           <div v-if="post.event.can_rsvp" style="display: flex; gap: 6px; flex-wrap: wrap">
             <BaseButton :variant="post.event.my_rsvp === 'going' ? 'primary' : 'secondary'" size="sm" @click="doRsvp('going')">Tham gia</BaseButton>
             <BaseButton :variant="post.event.my_rsvp === 'maybe' ? 'primary' : 'secondary'" size="sm" @click="doRsvp('maybe')">Có thể</BaseButton>
-            <BaseButton :variant="post.event.my_rsvp === 'no' ? 'danger' : 'secondary'" size="sm" @click="doRsvp('no')">Không tham gia</BaseButton>
+            <BaseButton :variant="post.event.my_rsvp === 'not_going' ? 'danger' : 'secondary'" size="sm" @click="doRsvp('not_going')">Không tham gia</BaseButton>
             <BaseButton v-if="post.event.can_cancel" variant="ghost" size="sm" @click="cancelEvOpen = true">Hủy sự kiện</BaseButton>
           </div>
         </section>
