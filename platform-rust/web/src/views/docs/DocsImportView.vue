@@ -21,7 +21,11 @@
         <span style="color: var(--warn)">Nghi trùng: <b>{{ preview.duplicates }}</b></span>
         <BaseButton variant="primary" style="margin-left: auto" :loading="committing" @click="doCommit">Ghi vào sổ</BaseButton>
       </div>
-      <DataTable :columns="cols" :rows="preview.rows || []" :clickable="false" />
+      <DataTable :columns="cols" :rows="preview.rows || []" row-key="row" :clickable="false">
+        <template #cell-summary="{ row }">{{ row.data?.summary || '—' }}</template>
+        <template #cell-errors="{ row }">{{ [...(row.errors || []), ...(row.warnings || [])].join('; ') || '—' }}</template>
+        <template #cell-duplicate="{ row }">{{ row.duplicate ? 'Có' : '' }}</template>
+      </DataTable>
     </section>
   
 </template>
@@ -46,6 +50,8 @@ const checking = ref(false);
 const committing = ref(false);
 const cols = [
   { key: 'row', label: 'Dòng', width: 70 },
+  { key: 'summary', label: 'Trích yếu', minWidth: 220 },
+  { key: 'errors', label: 'Lỗi, cảnh báo', minWidth: 220 },
   { key: 'duplicate', label: 'Trùng', width: 75 }
 ];
 

@@ -27,6 +27,8 @@
         <section class="da-card">
           <h3>Mục lục văn bản ({{ (arc.items || []).length }})</h3>
           <DataTable :columns="itemCols" :rows="arc.items || []" :clickable="false" :pagination="false">
+            <template #cell-symbol="{ row }">{{ row.symbol || row.label }}</template>
+            <template #cell-date="{ row }">{{ fmtDate(row.date) }}</template>
             <template #cell-_actions="{ row }">
               <div v-if="arc.perm?.items" style="display: flex; gap: 2px">
                 <BaseButton variant="ghost" size="sm" @click="moveItem(row.id, 'up')"><AppIcon name="arrowUp" :size="13" /></BaseButton>
@@ -40,7 +42,7 @@
         <section v-if="(arc.loans || []).length" class="da-card">
           <h3>Lịch sử mượn – trả</h3>
           <div v-for="l in arc.loans" :key="l.id" class="da-loan">
-            <span><b>{{ l.borrower_name }}</b> · {{ fmtDate(l.loan_date) }} → {{ fmtDate(l.due_date) }}</span>
+            <span><b>{{ l.borrower_name }}</b> · {{ fmtDate(l.borrowed_at) }} → {{ fmtDate(l.due_date) }}<template v-if="l.returned_at"> · đã trả {{ fmtDate(l.returned_at) }}</template></span>
             <BaseButton v-if="!l.returned_at && arc.perm?.give_back" variant="secondary" size="sm" @click="returnLoan(l.id)">Nhận trả</BaseButton>
           </div>
         </section>
@@ -136,7 +138,7 @@ async function load() {
 }
 async function searchDocs(q) {
   const r = await docsApi.arcDocOptions({ kind: itemForm.doc_kind, q: q || '' }).catch(() => []);
-  docOpts.value = (Array.isArray(r) ? r : []).map((x) => ({ value: x.id, label: `${x.symbol || x.label} — ${x.summary || ''}` }));
+  docOpts.value = (Array.isArray(r) ? r : []).map((x) => ({ value: x.id, label: x.label }));
 }
 async function submitAddItem() { try { await docsApi.arcAddItem(arc.value.id, { ...itemForm }); addItemOpen.value = false; itemForm.doc_id = null; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function moveItem(iid, dir) { try { await docsApi.arcMoveItem(arc.value.id, iid, dir); load(); } catch (e) { toast.push(e.message, 'error'); } }

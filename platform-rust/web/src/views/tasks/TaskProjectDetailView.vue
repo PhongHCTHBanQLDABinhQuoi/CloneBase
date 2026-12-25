@@ -57,7 +57,7 @@
         <CommentsPanel v-else-if="activeTab === 'discuss'" entity="task_project" :entity-id="project.id" />
 
         <!-- Tài liệu -->
-        <AttachmentsPanel v-else-if="activeTab === 'docs'" entity="task_project" :entity-id="project.id" :can-upload="Boolean(project.can_manage || true)" />
+        <AttachmentsPanel v-else-if="activeTab === 'docs'" entity="task_project" :entity-id="project.id" :can-upload="!!project.can_upload" />
 
         <!-- Hoạt động -->
         <section v-else-if="activeTab === 'activity'" class="pd-card">
@@ -206,7 +206,9 @@ async function load() {
   errorMsg.value = '';
   try {
     project.value = await tasksApi.projectDetail(route.params.id);
-    Object.assign(settingsForm, project.value?.settings || {});
+    // Máy chủ trả các cờ thẳng trên dự án (0/1), không gói trong `settings`.
+    for (const k of Object.keys(settingsForm)) settingsForm[k] = !!project.value?.[k];
+    applyLink();
     await loadTasks();
   } catch (e) {
     errStatus.value = e.status || 0;
@@ -215,6 +217,13 @@ async function load() {
     loading.value = false;
   }
 }
+
+/** Liên kết từ thông báo: ?tab=discuss, ?view=list. */
+function applyLink() {
+  if (visibleTabs.value.some((t) => t.key === route.query.tab)) activeTab.value = route.query.tab;
+  if (viewModes.some((m) => m.key === route.query.view)) mode.value = route.query.view;
+}
+watch(() => [route.query.tab, route.query.view], () => { if (project.value) applyLink(); });
 
 async function loadTasks() {
   const r = await tasksApi.list({ project_id: route.params.id, status: '', limit: 500 });

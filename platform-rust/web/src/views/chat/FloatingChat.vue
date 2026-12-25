@@ -6,7 +6,7 @@
           <button v-if="activeId" type="button" class="fc-icon-btn" aria-label="Danh sách cuộc trò chuyện" @click="activeId = null">
             <AppIcon name="chevronLeft" :size="16" />
           </button>
-          <b>{{ activeId ? (activeConv?.title || activeConv?.name || 'Tin nhắn') : 'Nhắn tin nhanh' }}</b>
+          <b>{{ activeId ? (activeConv?.name || 'Tin nhắn') : 'Nhắn tin nhanh' }}</b>
         </div>
         <div class="fc-head-right">
           <button type="button" class="fc-icon-btn" title="Mở toàn màn hình" aria-label="Mở toàn màn hình" @click="goFull">
@@ -19,7 +19,7 @@
       </header>
 
       <div v-if="!activeId" class="fc-list">
-        <div v-if="loadingList" class="fc-empty">Đang tải…</div>
+        <div v-if="loadingList && !convs.length" class="fc-empty">Đang tải…</div>
         <div v-else-if="!convs.length" class="fc-empty">Chưa có cuộc trò chuyện nào.</div>
         <button
           v-for="c in convs"
@@ -29,10 +29,10 @@
           @click="openConv(c.id)"
         >
           <div class="fc-conv-main">
-            <span class="fc-conv-name">{{ c.title || c.name || 'Hội thoại' }}</span>
-            <span v-if="c.last_message?.body" class="fc-conv-sub">{{ c.last_message.body }}</span>
+            <span class="fc-conv-name">{{ c.name || 'Hội thoại' }}</span>
+            <span v-if="c.last_message" class="fc-conv-sub">{{ lastPreview(c, myId) }}</span>
           </div>
-          <span v-if="c.unread_count" class="fc-badge">{{ c.unread_count }}</span>
+          <span v-if="c.unread" class="fc-badge">{{ c.unread }}</span>
         </button>
       </div>
 
@@ -42,10 +42,10 @@
           <div
             v-for="m in messages"
             :key="m.id"
-            :class="['fc-msg', { mine: Number(m.sender_id || m.user_id) === myId }]"
+            :class="['fc-msg', { mine: m.user_id === myId }]"
           >
-            <div v-if="Number(m.sender_id || m.user_id) !== myId" class="fc-msg-sender">{{ m.sender_name || m.user_name }}</div>
-            <div class="fc-msg-body">{{ m.body || (m.recalled_at ? 'Tin nhắn đã thu hồi' : '') }}</div>
+            <div v-if="m.user_id !== myId" class="fc-msg-sender">{{ m.user_name || m.bot_name }}</div>
+            <div class="fc-msg-body">{{ m.recalled ? 'Tin nhắn đã được thu hồi' : m.body }}</div>
           </div>
         </div>
         <form class="fc-compose" @submit.prevent="send">
@@ -70,12 +70,13 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { chatApi } from '@/api/chat';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import { lastPreview, useChatEvents } from './chatUtils';
 
 const props = defineProps({
   unread: { type: Number, default: 0 }
@@ -138,9 +139,7 @@ async function send() {
   try {
     const msg = await chatApi.send(activeId.value, { body });
     draft.value = '';
-    if (msg) messages.value.push(msg);
-    await nextTick();
-    if (scrollEl.value) scrollEl.value.scrollTop = scrollEl.value.scrollHeight;
+    if (msg) await append(msg);
   } catch (e) {
     toast.push(e?.message || 'Không gửi được tin nhắn.', 'danger');
   } finally {
@@ -159,19 +158,40 @@ function goFull() {
   router.push(target);
 }
 
-function onChatEvent(e) {
-  const d = e?.detail;
-  if (d?.action === 'message' && !open.value && !route.path.startsWith('/chat') && d?.preview) {
-    toast.push(`Tin nhắn mới: ${d.preview}`, 'info', 4000);
-  }
-  if (open.value) {
-    if (activeId.value && Number(d?.conversation_id) === Number(activeId.value)) openConv(activeId.value);
-    else loadList();
-  }
+/** Thêm tin vào khung đang mở; tin của chính mình có thể đến qua SSE trước khi POST trả về. */
+async function append(m) {
+  if (messages.value.some((x) => x.id === m.id)) return;
+  messages.value.push(m);
+  await nextTick();
+  if (scrollEl.value) scrollEl.value.scrollTop = scrollEl.value.scrollHeight;
 }
 
-onMounted(() => window.addEventListener('qtdh:chat', onChatEvent));
-onBeforeUnmount(() => window.removeEventListener('qtdh:chat', onChatEvent));
+// Sự kiện: message.new / message.update {conversation_id, message}, read {user_id}, typing, conversation.*
+useChatEvents(async (type, d) => {
+  if (!visible.value || type === 'typing') return;
+  const m = d.message;
+  if (!open.value) {
+    if (type !== 'message.new' || !m || m.kind === 'system' || m.user_id === myId.value) return;
+    await loadList();
+    const c = convs.value.find((x) => x.id === d.conversation_id);
+    // Chỉ báo nổi tin 1-1, bỏ hội thoại đã tắt thông báo.
+    if (c?.kind !== 'direct' || c.muted) return;
+    toast.push(`Tin nhắn mới: ${m.user_name || m.bot_name || ''}: ${m.body || '[Tệp đính kèm]'}`.slice(0, 160), 'info', 4000);
+    return;
+  }
+  if (!activeId.value) {
+    if (type !== 'read' || d.user_id === myId.value) loadList();
+    return;
+  }
+  if (d.conversation_id !== activeId.value || !m) return;
+  if (type === 'message.new' && !m.thread_root_id) {
+    await append(m);
+    chatApi.read(activeId.value, m.id).catch(() => {});
+  } else if (type === 'message.update') {
+    const i = messages.value.findIndex((x) => x.id === m.id);
+    if (i >= 0) messages.value[i] = m;
+  }
+});
 </script>
 
 <style scoped>

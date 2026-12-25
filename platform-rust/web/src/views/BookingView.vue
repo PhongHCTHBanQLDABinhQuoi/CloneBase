@@ -165,6 +165,11 @@ async function refreshAll() {
 }
 
 // Liên kết từ thông báo / trang khác khi đang đứng sẵn ở trang này.
+watch(() => [route.query.tab, route.query.scope], ([t, s]) => {
+  if (route.name !== 'booking') return;
+  tab.value = tabs.value.some((x) => x.key === t) ? t : 'week';
+  if (s) listScope.value = s;
+});
 watch(() => route.query.id, (v) => {
   if (route.name === 'booking') detailId.value = Number(v) || null;
 });

@@ -43,7 +43,7 @@
               <h3>Thông tin dự thảo / văn bản</h3>
               <dl class="dod-kv">
                 <dt>Trích yếu</dt><dd><b>{{ doc.summary }}</b></dd>
-                <dt>Ký hiệu dự kiến</dt><dd class="mono">{{ doc.symbol || doc.preview_symbol || '—' }}</dd>
+                <dt>Ký hiệu dự kiến</dt><dd class="mono">{{ doc.symbol || previewSymbol || '—' }}</dd>
                 <dt>Ngày ban hành</dt><dd>{{ fmtDate(doc.issued_date) }}</dd>
                 <dt>Phòng soạn</dt><dd>{{ doc.dept_name || '—' }}</dd>
                 <dt>Người soạn</dt><dd>{{ doc.drafter_name || '—' }}</dd>
@@ -81,8 +81,8 @@
 
           <aside class="dod-side">
             <DocsOutgoingEsignSends :doc="doc" @changed="load" />
-            <AttachmentsPanel entity="doc_outgoing_signed" :entity-id="doc.id" title="Bản đã ký (phát hành)" :can-upload="Boolean(doc.perm?.upload_signed)" />
-            <AttachmentsPanel entity="doc_outgoing" :entity-id="doc.id" title="Tệp dự thảo & kèm theo" :can-upload="Boolean(doc.perm?.upload_draft)" />
+            <AttachmentsPanel entity="doc_outgoing_signed" :entity-id="doc.id" title="Bản đã ký (phát hành)" :can-upload="Boolean(doc.perm?.upload_signed)" @change="refresh" />
+            <AttachmentsPanel entity="doc_outgoing" :entity-id="doc.id" title="Tệp dự thảo & kèm theo" :can-upload="Boolean(doc.perm?.upload_draft)" @change="refresh" />
             <section class="dod-card">
               <h4>Lịch sử xử lý</h4>
               <ApprovalTimeline :items="doc.history || []" />
@@ -177,6 +177,7 @@ const toast = useToastStore();
 
 const meta = ref(null);
 const doc = ref(null);
+const previewSymbol = ref('');
 const loading = ref(true);
 const errStatus = ref(0);
 const errorMsg = ref('');
@@ -221,9 +222,17 @@ async function load() {
     issueForm.recipients = d?.recipients || '';
     issueForm.copies = d?.copies || 1;
     issueForm.issued_date = d?.issued_date || todayIso();
+    previewSymbol.value = '';
+    if (d && !d.symbol) {
+      docsApi.outPreviewSymbol({ type_code: d.type_code, dept_id: d.dept_id, secrecy: d.secrecy })
+        .then((r) => { previewSymbol.value = r?.symbol || ''; })
+        .catch(() => {});
+    }
   } catch (e) { errStatus.value = e.status || 0; errorMsg.value = e.message || 'Không tải được văn bản.'; }
   finally { loading.value = false; }
 }
+// Sau khi tải/xóa tệp: cập nhật số tệp (mở khóa "Phát hành") mà không dựng lại cả trang.
+async function refresh() { try { doc.value = await docsApi.outDetail(doc.value.id); } catch (e) { toast.push(e.message, 'error'); } }
 async function doSubmit() { try { await docsApi.outSubmit(doc.value.id); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doWithdraw() { try { await docsApi.outWithdraw(doc.value.id); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doReview(note) { try { await docsApi.outReview(doc.value.id, note); reviewModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }

@@ -368,12 +368,27 @@ const routes = [
   { path: '/hrm/changes/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { tab: 'changes', change: to.params.id } }) },
   { path: '/hrm/decisions', redirect: { path: '/hrm', query: { tab: 'decisions' } } },
   // Chấm công (giữ nguyên query type/open/group_id/month/tab)
-  { path: '/attendance/requests', redirect: (to) => ({ path: '/attendance', query: to.query }) },
-  { path: '/attendance/schedule', redirect: (to) => ({ path: '/attendance', query: to.query }) },
-  { path: '/attendance/timesheet', redirect: (to) => ({ path: '/attendance', query: to.query }) },
+  { path: '/attendance/requests', redirect: (to) => ({ path: '/attendance', query: { ...to.query, tab: 'requests' } }) },
+  { path: '/attendance/schedule', redirect: (to) => ({ path: '/attendance', query: { ...to.query, tab: 'schedule' } }) },
+  // `tab=confirm` (ý kiến bảng công) cũng thuộc thẻ Bảng công tổng hợp.
+  { path: '/attendance/timesheet', redirect: (to) => ({ path: '/attendance', query: { ...to.query, tab: 'timesheet' } }) },
+  // Nghỉ phép
+  { path: '/timeoff/:id(\\d+)', redirect: (to) => ({ path: '/timeoff', query: { ...to.query, id: to.params.id } }) },
+  { path: '/timeoff/:tab(balances|calendar|templates)', redirect: (to) => ({ path: '/timeoff', query: { ...to.query, tab: to.params.tab } }) },
+  // Bảng tin
+  { path: '/news/:id(\\d+)', redirect: (to) => ({ path: '/news', query: { ...to.query, post: to.params.id } }) },
+  { path: '/news/kb', redirect: (to) => ({ path: '/news', query: { ...to.query, tab: 'kb' } }) },
+  { path: '/news/kb/:id(\\d+)', redirect: (to) => ({ path: '/news', query: { tab: 'kb', article: to.params.id } }) },
+  // Văn thư: danh sách theo sổ (chi tiết từng văn bản đã có route riêng ở trên)
+  { path: '/docs/:tab(incoming|outgoing|internal|archive|numbers|setup)', redirect: (to) => {
+    const { tab: sec, ...rest } = to.query;
+    return { path: '/docs', query: { ...rest, ...(sec ? { sec } : {}), tab: to.params.tab } };
+  } },
   // Tuyển dụng
   { path: '/recruit/campaigns/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'campaigns', id: to.params.id } }) },
   { path: '/recruit/plans/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { tab: 'plans', id: to.params.id } }) },
+  { path: '/recruit/:tab(campaigns|plans)', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: to.params.tab } }) },
+  { path: '/recruit/candidates/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'candidates', candidate: to.params.id } }) },
   { path: '/recruit/requests', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'requests' } }) },
   // Tiếp công dân – đơn thư
   { path: '/citizen/petitions/:id(\\d+)', redirect: (to) => ({ path: '/citizen', query: { tab: 'petitions', id: to.params.id } }) },
@@ -388,6 +403,8 @@ const routes = [
   { path: '/citizen/reports', redirect: (to) => citizenTo('reports', to, ['period', 'year', 'n', 'from', 'to']) },
   { path: '/citizen/reports/print', redirect: (to) => citizenTo('reports', to, ['period', 'year', 'n', 'from', 'to'], { print: '1' }) },
   { path: '/citizen/settings', redirect: (to) => citizenTo(to.query.tab === 'templates' ? 'templates' : 'settings', to, []) },
+  { path: '/citizen/:id(\\d+)', redirect: (to) => ({ path: '/citizen', query: { tab: 'petitions', id: to.params.id } }) },
+  { path: '/gpmb/:id(\\d+)', redirect: (to) => ({ path: `/gpmb/cases/${to.params.id}` }) },
   // GPMB (GpmbView đọc route.params.id)
   { path: '/gpmb/cases/:id(\\d+)', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Hồ sơ bồi thường, phương án, chi trả và bàn giao mặt bằng', icon: 'hardhat' } },
   { path: '/gpmb/report', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Báo cáo tiến độ bồi thường, giải phóng mặt bằng', icon: 'hardhat' } },
@@ -415,6 +432,7 @@ const routes = [
   { path: '/automation/rules/:id(\\d+)', redirect: (to) => ({ path: '/automation', query: { rule: to.params.id } }) },
   // Đặt phòng & xe
   { path: '/booking/:id(\\d+)', redirect: (to) => ({ path: '/booking', query: { id: to.params.id } }) },
+  { path: '/booking/:tab(list|resources|report)', redirect: (to) => ({ path: '/booking', query: { ...to.query, tab: to.params.tab } }) },
   // Tin nhắn (ChatView đọc params.id)
   { path: '/chat/:id(\\d+)', component: ChatView, meta: { title: 'Tin nhắn', subtitle: 'Trao đổi trực tiếp & kênh nhóm nội bộ', icon: 'comment' } },
   { path: '/chat/msg/:mid(\\d+)', redirect: (to) => ({ path: '/chat', query: { msg: to.params.mid } }) },
@@ -428,6 +446,7 @@ const routes = [
   { path: '/goals/:id(\\d+)', redirect: (to) => ({ path: '/goals', query: { id: to.params.id } }) },
   // Ký số
   { path: '/esign/:id(\\d+)', redirect: (to) => ({ path: '/esign', query: { id: to.params.id } }) },
+  { path: '/esign/:tab(signatures|verify|report)', redirect: (to) => ({ path: '/esign', query: { ...to.query, tab: to.params.tab } }) },
   // Hội nhập
   { path: '/onboarding/templates/:id(\\d+)', redirect: (to) => ({ path: '/onboarding', query: { tab: 'templates', id: to.params.id } }) },
   { path: '/onboarding/templates', redirect: { path: '/onboarding', query: { tab: 'templates' } } },
@@ -437,6 +456,9 @@ const routes = [
   { path: '/training/learn/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { learn: to.params.id } }) },
   { path: '/training/attempts/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { attempt: to.params.id } }) },
   { path: '/training/grading/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'grading', attempt: to.params.id } }) },
+  { path: '/training/courses/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'courses', id: to.params.id } }) },
+  { path: '/training/:tab(courses|plans|grading)', redirect: (to) => ({ path: '/training', query: { ...to.query, tab: to.params.tab } }) },
+  { path: '/workflow/templates/:id(\\d+)', redirect: { path: '/workflow', query: { tab: 'templates' } } },
   // KPI
   { path: '/kpi/evaluations/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'eval', id: to.params.id } }) },
   { path: '/kpi/periods/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'periods', id: to.params.id } }) },

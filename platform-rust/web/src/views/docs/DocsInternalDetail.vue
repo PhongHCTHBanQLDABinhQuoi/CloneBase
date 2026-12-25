@@ -7,7 +7,7 @@
       <div v-if="doc" class="din-page">
         <header class="din-head">
           <div>
-            <StatusChip :tone="statusMeta(DOC_INT_STATUS, doc.status).tone">{{ statusMeta(DOC_INT_STATUS, doc.status).label }}</StatusChip>
+            <StatusChip :tone="statusMeta(INT_STATUS, doc.status).tone">{{ statusMeta(INT_STATUS, doc.status).label }}</StatusChip>
             <h1>{{ doc.symbol || 'Chưa cấp số' }}</h1>
             <div class="faint">{{ doc.book_name }} · {{ doc.dept_name }}</div>
           </div>
@@ -79,7 +79,10 @@
         <span>Đã đọc: <b>{{ reads.read }}/{{ reads.total }}</b> · Đã xác nhận: <b>{{ reads.confirmed }}</b></span>
         <BaseButton variant="secondary" size="sm" @click="doRemind">Nhắc chưa đọc</BaseButton>
       </div>
-      <DataTable :columns="readCols" :rows="reads?.items || []" :clickable="false" :pagination="false" />
+      <DataTable :columns="readCols" :rows="reads?.items || []" row-key="user_id" :clickable="false" :pagination="false">
+        <template #cell-read_at="{ row }">{{ fmtDateTime(row.read_at) }}</template>
+        <template #cell-confirmed_at="{ row }">{{ fmtDateTime(row.confirmed_at) }}</template>
+      </DataTable>
     </BaseModal>
   
 </template>
@@ -104,6 +107,8 @@ import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
 import DocLinksCard from './DocLinksCard.vue';
 
+// Máy chủ dùng mã 'pending' cho trạng thái chờ cấp số, ban hành.
+const INT_STATUS = DOC_INT_STATUS;
 const route = useRoute();
 const router = useRouter();
 const toast = useToastStore();

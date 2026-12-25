@@ -9,11 +9,9 @@
         <div v-for="ed in esignDocs" :key="ed.id" class="does-item">
           <div>
             <RouterLink :to="`/esign/${ed.id}`" class="does-link">{{ ed.code || `#${ed.id}` }} · {{ ed.title }}</RouterLink>
-            <div class="faint">
-              {{ ed.status_label || ed.status }} · {{ esignProgress(ed) }}
-            </div>
+            <div class="faint">{{ ed.done_count }}/{{ ed.signer_count }} người đã ký</div>
           </div>
-          <StatusChip tone="info">{{ ed.status_label || ed.status }}</StatusChip>
+          <StatusChip :tone="ESIGN_STATUS[ed.status]?.tone || 'todo'">{{ ESIGN_STATUS[ed.status]?.label || ed.status }}</StatusChip>
         </div>
       </div>
       <div v-else class="faint" style="margin-bottom: 8px">Chưa có hồ sơ trình ký điện tử nào cho văn bản này.</div>
@@ -198,6 +196,7 @@ const canEsign = computed(() => auth.hasPerm('esign.use') || !!auth.user?.is_adm
 const canStartEsign = computed(() => canEsign.value && ['draft', 'returned', 'reviewing', 'signing'].includes(props.doc?.status));
 
 const esignDocs = ref([]);
+const lockedFileIds = ref(new Set());
 const draftFiles = ref([]);
 const esignFile = ref(null);
 const esignForm = reactive({ title: '', sign_order: 'sequential', signers: [{ user_id: null, role: 'sign' }] });
@@ -213,8 +212,7 @@ const busy = ref(false);
 const signerRoles = [
   { value: 'initial', label: 'Ký nháy' },
   { value: 'approve', label: 'Phê duyệt' },
-  { value: 'sign', label: 'Ký chính thức' },
-  { value: 'number', label: 'Văn thư cấp số' }
+  { value: 'sign', label: 'Ký chính thức' }
 ];
 
 const pdfDrafts = computed(() =>
@@ -238,15 +236,26 @@ const canSubmitEsign = computed(() =>
   Boolean(esignForm.title.trim()) && esignForm.signers.some((s) => s.user_id)
 );
 
-function isFileLocked(fileId) {
-  return esignDocs.value.some((ed) => Number(ed.file_id) === Number(fileId) && !['rejected', 'cancelled', 'void'].includes(ed.status));
-}
+const ESIGN_STATUS = {
+  pending: { label: 'Chờ ký', tone: 'review' },
+  completed: { label: 'Hoàn thành', tone: 'done' },
+  rejected: { label: 'Đã từ chối', tone: 'danger' },
+  voided: { label: 'Đã vô hiệu', tone: 'cancelled' }
+};
+const isFileLocked = (fileId) => lockedFileIds.value.has(Number(fileId));
 
-function esignProgress(ed) {
-  const list = ed.signers || [];
-  if (!list.length) return ed.progress || '';
-  const done = list.filter((s) => ['signed', 'approved', 'done'].includes(s.status)).length;
-  return `${done}/${list.length} người ký`;
+// Danh sách by-source không trả tệp nguồn: đọc `source_file_id` từ chi tiết của hồ sơ đang chờ ký.
+async function loadEsign(id) {
+  try {
+    const r = await api.get('/api/esign/by-source', { query: { source_type: 'doc_outgoing', source_id: id } });
+    const list = Array.isArray(r) ? r : [];
+    const pending = await Promise.all(list.filter((d) => d.status === 'pending').map((d) => api.get(`/api/esign/${d.id}`).catch(() => null)));
+    lockedFileIds.value = new Set(pending.map((d) => Number(d?.source_file_id)).filter(Boolean));
+    esignDocs.value = list;
+  } catch {
+    esignDocs.value = [];
+    lockedFileIds.value = new Set();
+  }
 }
 
 const SEND_MAP = {
@@ -266,9 +275,7 @@ async function loadExtras() {
   const tasks = [];
   if (canEsign.value) {
     tasks.push(
-      api.get('/api/esign/by-source', { query: { source_type: 'doc_outgoing', source_id: id } })
-        .then((r) => { esignDocs.value = Array.isArray(r) ? r : (r?.items || []); })
-        .catch(() => { esignDocs.value = []; }),
+      loadEsign(id),
       api.get('/api/files', { query: { entity: 'doc_outgoing', entity_id: id } })
         .then((r) => { draftFiles.value = Array.isArray(r) ? r : (r?.files || []); })
         .catch(() => { draftFiles.value = []; })
@@ -365,7 +372,7 @@ async function doRevoke() {
   }
 }
 
-watch(() => [props.doc?.id, props.doc?.status], loadExtras, { immediate: true });
+watch(() => [props.doc?.id, props.doc?.status, props.doc?.draft_count, props.doc?.signed_count], loadExtras, { immediate: true });
 </script>
 
 <style scoped>

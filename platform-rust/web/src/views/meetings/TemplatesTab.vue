@@ -12,8 +12,8 @@
             <BaseButton size="sm" :loading="busy" :disabled="!f.doc_type || !f.name.trim() || !file" @click="upload">Tải lên</BaseButton>
           </div>
           <details>
-            <summary class="faint">Biến dùng trong mẫu (viết dạng {tên_biến})</summary>
-            <p class="mt-pre faint">{{ (data.placeholders || []).join('\n') }}</p>
+            <summary v-pre class="faint">Biến dùng trong mẫu (viết dạng {{tên_biến}})</summary>
+            <p class="mt-pre faint">{{ (data.placeholders || []).map(placeholderText).join('\n') }}</p>
           </details>
         </div>
 
@@ -54,6 +54,12 @@ const error = ref('');
 const f = reactive({ doc_type: null, meeting_kind: null, name: '' });
 const file = ref(null);
 const fileInput = ref(null);
+// Máy chủ trả tên trần; vòng lặp có dạng "#ten_vong: cột, cột".
+function placeholderText(p) {
+  if (!p.startsWith('#')) return `{{${p}}}`;
+  const [name, cols] = p.slice(1).split(': ');
+  return `{{#${name}}} … {{/${name}}} (cột: ${cols.split(', ').map((c) => `{{${c}}}`).join(', ')})`;
+}
 const state = computed(() => (loading.value ? 'loading' : error.value ? 'error' : 'ready'));
 
 async function load() {

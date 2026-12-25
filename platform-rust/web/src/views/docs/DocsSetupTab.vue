@@ -28,7 +28,11 @@
 
     <div v-else-if="sub === 'sends'" class="dsu-card">
       <div style="margin-bottom: 10px"><BaseButton variant="secondary" size="sm" @click="exportSends">Xuất nhật ký CSV</BaseButton></div>
-      <DataTable :columns="sendCols" :rows="sends" :clickable="false" />
+      <DataTable :columns="sendCols" :rows="sends" :clickable="false">
+        <template #cell-sent_at="{ row }">{{ fmtDateTime(row.sent_at) }}</template>
+        <template #cell-expires_at="{ row }">{{ fmtDateTime(row.expires_at) }}</template>
+        <template #cell-state="{ row }">{{ SEND_STATE[row.state] || row.state }}</template>
+      </DataTable>
     </div>
 
     <div v-else class="dsu-card">
@@ -42,15 +46,18 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { NInput } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import { labelColorStyle } from '@/utils/status';
+import { fmtDateTime } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 
 const toast = useToastStore();
+const route = useRoute();
 const sub = ref('tags');
 const subTabs = [
   { key: 'tags', label: 'Nhãn văn bản' },
@@ -72,15 +79,20 @@ const contactCols = [
   { key: '_actions', label: '', width: 80, sortable: false }
 ];
 const sendCols = [
-  { key: 'created_at', label: 'Thời điểm', width: 150 },
-  { key: 'recipient_email', label: 'Nơi nhận', minWidth: 180 },
-  { key: 'status', label: 'Trạng thái', width: 120 }
+  { key: 'sent_at', label: 'Thời điểm', width: 140 },
+  { key: 'symbol', label: 'Số ký hiệu', width: 130 },
+  { key: 'email', label: 'Nơi nhận', minWidth: 180 },
+  { key: 'sent_by_name', label: 'Người gửi', width: 140 },
+  { key: 'expires_at', label: 'Hạn liên kết', width: 140 },
+  { key: 'download_count', label: 'Lượt tải', width: 80, align: 'right' },
+  { key: 'state', label: 'Trạng thái', width: 130 }
 ];
+const SEND_STATE = { queued: 'Đã xếp hàng gửi', sent: 'Đã gửi', downloaded: 'Đã tải', expired: 'Hết hạn', revoked: 'Đã thu hồi', failed: 'Gửi lỗi' };
 
 async function load() {
   if (sub.value === 'tags') tags.value = await docsApi.tags().catch(() => []);
   else if (sub.value === 'contacts') contacts.value = await docsApi.contacts('').catch(() => []);
-  else if (sub.value === 'sends') sends.value = (await docsApi.sends({}).catch(() => []))?.items || [];
+  else if (sub.value === 'sends') sends.value = await docsApi.sends({}).catch((e) => { toast.push(e.message, 'error'); return []; });
   else templates.value = await docsApi.printTemplates().catch(() => []);
 }
 async function addTag() { try { await docsApi.createTag({ name: newTag.value.trim(), color: 'blue' }); newTag.value = ''; load(); } catch (e) { toast.push(e.message, 'error'); } }
@@ -89,6 +101,9 @@ async function addContact() { try { await docsApi.createContact({ ...newContact 
 async function delContact(id) { try { await docsApi.deleteContact(id); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function exportSends() { try { await docsApi.sendsExport({}); } catch (e) { toast.push(e.message, 'error'); } }
 async function resetTpl(k) { try { await docsApi.resetPrintTemplate(k); load(); } catch (e) { toast.push(e.message, 'error'); } }
+watch(() => route.query.sec, (sec) => {
+  if (subTabs.some((t) => t.key === sec) && sub.value !== sec) { sub.value = sec; load(); }
+}, { immediate: true });
 onMounted(load);
 </script>
 

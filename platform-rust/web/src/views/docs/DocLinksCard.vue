@@ -7,8 +7,8 @@
     <div v-if="loading" class="faint">Đang tải...</div>
     <template v-else-if="data">
       <div class="dlc-row">
-        <StatusChip :tone="data.validity === 'expired' ? 'danger' : data.validity === 'valid' ? 'done' : 'todo'">
-          {{ data.validity || 'Chưa xác định' }}
+        <StatusChip :tone="data.validity === 'expired' ? 'danger' : data.validity === 'active' ? 'done' : 'todo'">
+          {{ VALIDITY[data.validity] || 'Chưa xác định' }}
         </StatusChip>
         <span v-if="data.effective_date" class="faint">Hiệu lực: {{ fmtDate(data.effective_date) }}</span>
         <span v-if="data.expiry_date" class="faint">Hết hiệu lực: {{ fmtDate(data.expiry_date) }}</span>
@@ -61,12 +61,12 @@ const addOpen = ref(false);
 const optList = ref([]);
 const pickedKey = ref(null);
 const relType = ref('replace');
+const VALIDITY = { active: 'Còn hiệu lực', pending: 'Chưa có hiệu lực', expired: 'Hết hiệu lực' };
 const note = ref('');
 const relOpts = [
   { value: 'replace', label: 'Thay thế' },
   { value: 'amend', label: 'Sửa đổi, bổ sung' },
-  { value: 'repeal', label: 'Bãi bỏ' },
-  { value: 'ref', label: 'Liên quan' }
+  { value: 'repeal', label: 'Bãi bỏ' }
 ];
 
 async function load() {
@@ -78,7 +78,7 @@ async function load() {
 async function searchOpts(q) {
   try {
     const r = await docsApi.linkOptions(q || '');
-    optList.value = (Array.isArray(r) ? r : []).map((x) => ({ value: `${x.kind}:${x.id}`, label: `${x.label} — ${x.summary || ''}` }));
+    optList.value = (Array.isArray(r) ? r : []).map((x) => ({ value: `${x.kind}:${x.id}`, label: x.label }));
   } catch { optList.value = []; }
 }
 async function submitAdd() {

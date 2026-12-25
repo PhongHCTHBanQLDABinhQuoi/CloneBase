@@ -50,6 +50,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import { adminApi } from '@/api/admin';
+import { useAuthStore } from '@/stores/auth';
 import { useDirectoryStore } from '@/stores/directory';
 import { ACCOUNT_TYPES, JOB_GROUPS, toOptions, useAction } from './shared';
 
@@ -67,7 +68,11 @@ const { busy, run, toast } = useAction();
 const typeOptions = toOptions(ACCOUNT_TYPES);
 const jobOptions = toOptions(JOB_GROUPS);
 const genderOptions = ['Nam', 'Nữ'].map((v) => ({ value: v, label: v }));
-const roleOptions = computed(() => props.roles.map((r) => ({ value: r.code, label: r.name })));
+const auth = useAuthStore();
+// Chỉ quản trị hệ thống được gán/gỡ vai trò `admin`; người khác chỉ thấy (khóa) khi tài khoản đã có sẵn.
+const roleOptions = computed(() => props.roles
+  .filter((r) => auth.user?.is_admin || r.code !== 'admin' || props.user?.roles?.includes('admin'))
+  .map((r) => ({ value: r.code, label: r.name, disabled: r.code === 'admin' && !auth.user?.is_admin })));
 const moduleOptions = computed(() => props.modules.filter((m) => m.guest_allowed).map((m) => ({ value: m.id, label: m.name })));
 const positionOptions = computed(() => dir.positions.map((p) => ({ value: p.id, label: p.name })));
 

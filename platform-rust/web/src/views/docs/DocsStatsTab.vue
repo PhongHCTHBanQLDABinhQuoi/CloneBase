@@ -15,7 +15,10 @@
       </div>
       <section v-if="(stats?.overdue_list || []).length" class="dst-card">
         <h3>Văn bản đến quá hạn xử lý</h3>
-        <DataTable :columns="cols" :rows="stats.overdue_list" @row-click="(r) => router.push(`/docs/incoming/${r.id}`)" />
+        <DataTable :columns="cols" :rows="stats.overdue_list" @row-click="(r) => router.push(`/docs/incoming/${r.id}`)">
+          <template #cell-number="{ row }">{{ row.number }}/{{ row.year }}</template>
+          <template #cell-due_date="{ row }">{{ fmtDate(row.due_date) }}</template>
+        </DataTable>
       </section>
     </StateView>
   </div>
@@ -26,7 +29,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NDatePicker } from 'naive-ui';
 import { docsApi } from '@/api/docs';
-import { todayIso, yearStartIso } from '@/utils/format';
+import { fmtDate, todayIso, yearStartIso } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StatTile from '@/components/ui/StatTile.vue';

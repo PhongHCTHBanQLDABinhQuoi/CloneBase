@@ -82,7 +82,7 @@ const NAV_PERM = {
   // Trang Quản trị gộp nhiều thẻ, mỗi thẻ một quyền riêng (xem danh sách `ALL` trong
   // src/views/AdminView.vue): còn một quyền là còn vào được, nên liệt kê đủ.
   '/admin': [
-    'admin.users.view', 'admin.users.manage', 'admin.departments.manage', 'admin.settings.manage',
+    'admin.users.view', 'admin.users.manage', 'admin.departments.manage', 'admin.settings.manage', 'admin.groups.manage',
     'admin.api.manage', 'admin.backup.manage', 'admin.handover.manage', 'admin.usage.view', 'admin.audit.view'
   ]
 };

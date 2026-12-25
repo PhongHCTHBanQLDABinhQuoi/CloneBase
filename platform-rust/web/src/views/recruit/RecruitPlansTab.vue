@@ -119,6 +119,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { NInput, NInputNumber, NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -249,5 +250,10 @@ async function removePlan() {
 }
 
 watch(year, load);
+// Chuyển hướng /recruit/plans/{id} → ?tab=plans&id={id}.
+const route = useRoute();
+watch(() => route.query.id, (id) => {
+  if (route.path === '/recruit' && route.query.tab === 'plans' && Number(id)) openPlan(Number(id));
+}, { immediate: true });
 onMounted(load);
 </script>
