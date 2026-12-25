@@ -25,6 +25,7 @@
               <BaseButton v-else variant="secondary" @click="askStatus('active')">Mở lại</BaseButton>
             </template>
             <BaseButton v-if="p.share" variant="ghost" @click="openShare"><AppIcon name="share" :size="14" /><span>Chia sẻ</span></BaseButton>
+            <BaseButton variant="ghost" @click="copyGoalLink"><AppIcon name="link" :size="14" /><span>Sao chép liên kết</span></BaseButton>
             <BaseButton v-if="p.delete" variant="danger" @click="askDelete">Xóa</BaseButton>
           </template>
         </PageHeader>
@@ -200,7 +201,7 @@ import { NInput, NInputNumber } from 'naive-ui';
 import { goalsApi } from '@/api/goals';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
-import { fmtDate, fmtDateTime, fmtNumber } from '@/utils/format';
+import { copyToClipboard, fmtDate, fmtDateTime, fmtNumber } from '@/utils/format';
 import { statusMeta, TASK_STATUS } from '@/utils/status';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -385,6 +386,11 @@ const askUnlink = (k, t) => ask('Gỡ liên kết công việc', 'Công việc v
 function askDetach(c) {
   const id = g.value.id;
   ask('Gỡ căn chỉnh mục tiêu con', 'Mục tiêu con vẫn được giữ, nhưng không còn tính vào tiến độ mục tiêu này.', () => goalsApi.update(id, { detach_children: [c.id] }), 'Đã gỡ căn chỉnh');
+}
+async function copyGoalLink() {
+  const url = `${window.location.origin}/ui/goals/${g.value?.id || props.goalId}`;
+  const ok = await copyToClipboard(url);
+  toast.push(ok ? 'Đã sao chép liên kết mục tiêu.' : url, ok ? 'ok' : 'info');
 }
 
 watch(() => props.goalId, () => {

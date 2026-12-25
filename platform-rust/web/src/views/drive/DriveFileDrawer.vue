@@ -14,6 +14,13 @@
         </div>
 
         <img v-if="!isFolder && IMG_MIME.test(item.mime || '') && item.current_file_id" class="drv-img" :src="fileUrl(item.current_file_id, true)" :alt="item.name" />
+        <div v-if="!isFolder && item.mime === 'application/pdf' && item.current_file_id" class="drv-pdf-box">
+          <div class="drv-pdf-head">
+            <span class="faint">Xem trước PDF</span>
+            <a class="drv-pdf-link" :href="fileUrl(item.current_file_id, true)" target="_blank" rel="noopener">Mở tab mới</a>
+          </div>
+          <iframe :src="fileUrl(item.current_file_id, true)" :title="item.name" class="drv-pdf-frame" />
+        </div>
 
         <div class="kv-list">
           <div class="kv"><span class="kv-k">Vị trí</span><span class="kv-v">{{ item.location || '—' }}</span></div>
@@ -170,6 +177,10 @@ async function restore() {
 <style scoped>
 .drv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .drv-img { display: block; max-width: 100%; max-height: 40vh; margin: 0 auto 12px; border-radius: 8px; }
+.drv-pdf-box { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+.drv-pdf-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.drv-pdf-link { font-size: 12px; font-weight: 600; color: var(--accent-strong); }
+.drv-pdf-frame { display: block; width: 100%; height: 420px; border: 0; background: #fff; }
 .kv-list { display: flex; flex-direction: column; }
 .kv { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .kv-k { width: 140px; flex-shrink: 0; color: var(--ink-faint); }

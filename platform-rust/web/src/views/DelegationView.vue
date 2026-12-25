@@ -31,9 +31,16 @@
       <BaseButton variant="secondary" size="sm" @click="loadCurrent">Thử lại</BaseButton>
     </div>
 
-    <div v-if="activeReceived.length" class="info-banner">
-      <AppIcon name="info" :size="16" />
-      <span>Bạn đang xử lý thay: <b>{{ principalNames }}</b>.</span>
+    <div v-if="activeReceived.length" class="info-banner dl-rec-banner">
+      <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px">
+        <AppIcon name="info" :size="16" />
+        <span>Bạn đang xử lý thay: <b>{{ principalNames }}</b>.</span>
+      </div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap">
+        <BaseButton variant="secondary" size="sm" @click="$router.push('/requests')">Đề xuất chờ duyệt</BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="$router.push('/timeoff')">Đơn nghỉ phép</BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="$router.push('/workflow')">Phiếu quy trình</BaseButton>
+      </div>
     </div>
     <div v-if="warnings.length" class="error-banner dl-gap" role="alert">
       <span>{{ warnings.join(' ') }}</span>

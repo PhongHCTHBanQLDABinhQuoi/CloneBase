@@ -54,7 +54,7 @@ Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goal
 | 34 | Tệp | Tệp đính kèm của mục tiêu | /api/files, entity `goal` (Node proxy) | **Có** | Cho tải lên khi `perm.checkin`. |
 | 35 | Thao tác | Đánh dấu đã hoàn thành / Mở lại / Hủy mục tiêu (có hỏi xác nhận khi hủy) | PUT /api/goals/{id} `{status}` | **Có** | `perm.edit`. Mục tiêu đã hủy không tính vào tiến độ cha. |
 | 36 | Thao tác | Chia sẻ riêng cho người khác xem (khi phạm vi là nội bộ phòng / hạn chế) | PUT /api/goals/{id}/viewers `{user_ids[]}` | **Có** | `perm.share`. |
-| 37 | Thao tác | Sao chép liên kết mục tiêu | — | **Thiếu** | Trang chi tiết chưa có nút này; `/goals/:id` đã chuyển hướng về `/goals?id=` nên liên kết dán tay vẫn mở đúng mục tiêu. |
+| 37 | Thao tác | Sao chép liên kết mục tiêu | — | **Có** (nút "Sao chép liên kết" trong `GoalDetail.vue`) | Trang chi tiết chưa có nút này; `/goals/:id` đã chuyển hướng về `/goals?id=` nên liên kết dán tay vẫn mở đúng mục tiêu. |
 | 38 | Thao tác | Xóa mục tiêu (kèm KR) | DELETE /api/goals/{id} | **Có** | Nên dùng `perm.delete` (không xóa được khi còn mục tiêu con hoặc cây đã khóa) thay vì `can_edit`. |
 | 39 | Kỳ mục tiêu | Danh sách kỳ: tên (liên kết về trang chính theo kỳ), loại (năm/quý/tháng), từ – đến, số mục tiêu, trạng thái (đang mở / đã đóng), "đã khóa cây", "kỳ hiện tại" | GET /api/goals/meta hoặc GET /api/goals/periods | **Có** | `kind, goal_count, tree_locked, note`. |
 | 40 | Kỳ mục tiêu | Tạo kỳ (loại, năm, quý/tháng, tên tự đặt, khoảng ngày, ghi chú) | POST /api/goals/periods | **Có** | Chỉ khi `perms.manage_periods`. Trường trống thì không gửi (máy chủ tự đặt tên, ngày). |

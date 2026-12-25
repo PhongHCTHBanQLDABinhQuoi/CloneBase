@@ -120,6 +120,7 @@
         <BaseButton variant="danger" @click="confirmLogout">Đăng xuất</BaseButton>
       </template>
     </BaseModal>
+    <FloatingChat :unread="badges.chat" />
   </div>
 </template>
 
@@ -138,6 +139,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import SideNav from './SideNav.vue';
 import GlobalSearch from './GlobalSearch.vue';
 import NotificationBell from './NotificationBell.vue';
+import FloatingChat from '@/views/chat/FloatingChat.vue';
 
 const route = useRoute();
 const router = useRouter();
