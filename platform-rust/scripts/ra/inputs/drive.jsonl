@@ -32,3 +32,34 @@
 {"method":"GET","path":"/api/drive/docs/999999/export","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
 {"method":"PUT","path":"/api/drive/docs/1/content","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"content\": \"Noi dung moi\"}"}
 {"method":"DELETE","path":"/api/drive/shares/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/spaces", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/quota", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/list?space=my", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/list?space=org", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/tree?space=my", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/targets", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/stats", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/drive/folders", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Ho so kiem thu\", \"space\": \"my\"}"}
+{"method": "POST", "path": "/api/drive/folders", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Ho so kiem thu\", \"space\": \"my\"}"}
+{"method": "POST", "path": "/api/drive/folders", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"\"}"}
+{"method": "POST", "path": "/api/drive/docs", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Ghi chu kiem thu\", \"space\": \"my\", \"html\": \"<p>Noi dung thu</p>\"}"}
+{"method": "GET", "path": "/api/drive/list?space=my", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/folders/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/folders/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/files/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/files/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/docs/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/docs/1/versions", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/drive/search?q=kiem", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/drive/folders/1", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Ho so doi ten\"}"}
+{"method": "POST", "path": "/api/drive/favorites", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"item_type\": \"folder\", \"item_id\": 1}"}
+{"method": "POST", "path": "/api/drive/favorites", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"item_type\": \"folder\", \"item_id\": 999999}"}
+{"method": "POST", "path": "/api/drive/files/1/send-to-esign", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "POST", "path": "/api/drive/files/999999/send-to-esign", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "GET", "path": "/api/drive/shares?item_type=folder&item_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/drive/shares", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"item_type\": \"folder\", \"item_id\": 1, \"user_ids\": [2], \"permission\": \"view\"}"}
+{"method": "GET", "path": "/api/drive/shares?item_type=folder&item_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/drive/trash", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"items\": [{\"type\": \"folder\", \"id\": 1}]}"}
+{"method": "GET", "path": "/api/drive/list?space=my", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/drive/restore", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"items\": [{\"type\": \"folder\", \"id\": 1}]}"}
+{"method": "GET", "path": "/api/drive/list?space=my", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

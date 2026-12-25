@@ -21,6 +21,7 @@ mod proxy;
 // WAVE 8.4: engine điền mẫu Word (.docx) dùng chung cho hrm/timeoff/meetings/docs doc-gen.
 mod docx_template;
 // A4: neo lại theo lược đồ Node (SQLite). news ĐÃ XONG (bật theo PORTED_MODULES); tasks/requests đợt sau.
+mod nav;
 mod news;
 mod tasks;
 mod requests;
@@ -56,6 +57,7 @@ mod payroll;
 mod meetings;
 mod goals;
 mod assets;
+mod assets_custom;
 mod assets_http;
 mod assets_moves;
 mod assets_audits;

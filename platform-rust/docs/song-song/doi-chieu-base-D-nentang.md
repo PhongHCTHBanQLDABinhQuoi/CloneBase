@@ -1,5 +1,7 @@
 # Đối chiếu tính năng Base.vn — Node vs Rust (nền tảng D)
 
+> **Cập nhật 25/12/2026:** cột Rust đã sửa theo mã nguồn (đọc tuyến khai trong `platform-web/src`, chưa gọi thử). Các con số % hoàn thiện và đoạn tổng kết viết trước đó chưa tính lại.
+
 > Phạm vi: 9 module `recruit, onboarding, training, esign, assets, admin, delegation, portal, dashboard`.
 > Nguồn chuẩn Base: `help.base.vn` (skill base-assistant, INDEX.md + file module). Với module Base không có app tương ứng (training/dashboard/delegation một phần), lấy **chuẩn = tính năng Node đang có**.
 > Node = `server/modules/<m>/` · Rust = `platform-rust/crates/platform-web/src/<m>.rs` (+ thư mục con).
@@ -67,8 +69,8 @@
 | Ghi danh | Ghi danh, tự ghi danh, nhắc, đồng bộ HRM | Có | Có (native) | enroll/self-enroll/remind/hrm-sync |
 | Học tập | Học bài (learn), đánh dấu hoàn thành, xác nhận (ack) | Có | Có (native) | learn/{id}/* |
 | Làm bài | Start/lưu đáp án/nộp attempt, chấm (grade), hàng đợi chấm | Có | Có (native) | attempts/* + grading |
-| Chứng nhận | Mẫu chứng nhận + cấp (certificate), số chứng nhận | Có | Proxy-Node | render PDF chứng nhận đẩy proxy |
-| Xuất bản | Xuất kế hoạch (export), báo cáo | Một phần | Proxy-Node | 1 số nhánh export/report trỏ proxy_handler |
+| Chứng nhận | Mẫu chứng nhận + cấp (certificate), số chứng nhận | Có | Có (native) | `/enrollments/{id}/certificate` |
+| Xuất bản | Xuất kế hoạch (export), báo cáo | Một phần | **Một phần** | chỉ nhánh `?format=xlsx` → proxy Node |
 | Báo cáo | Thống kê đào tạo | Có | Có (native) | reports (native), vài nhánh xuất proxy |
 
 **Hoàn thiện Rust ước lượng: 90%** — thiếu chính: render PDF chứng nhận và một vài nhánh xuất bản (còn proxy sang Node).

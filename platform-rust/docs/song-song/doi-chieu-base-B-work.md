@@ -1,5 +1,7 @@
 # Đối chiếu tính năng Base.vn ↔ CloneBase (nhóm B-work)
 
+> **Cập nhật 25/12/2026:** cột Rust đã sửa theo mã nguồn (đọc tuyến khai trong `platform-web/src`, chưa gọi thử). Các con số % hoàn thiện và đoạn tổng kết viết trước đó chưa tính lại.
+
 Phạm vi: 6 module **tasks, requests, workflow, automation, goals, kpi**.
 
 - **Nguồn tính năng Base**: `base-assistant/references/INDEX.md` (ánh xạ: tasks→Base Wework; requests→Base Request; workflow→Base Workflow; automation→Base Workflow/Process + API-Webhook; goals→Base Goal; kpi→Base Review).
@@ -44,15 +46,15 @@ Ký hiệu: Node = **Có** / **Một phần** / **Thiếu**; Rust = **Có** (nat
 | Nhãn | Labels CRUD + gán | Có | Có | native |
 | Liên kết / chuyển tiếp nội dung | Links giữa đề xuất, chuyển tiếp nội dung | Có | Có | `/links` native |
 | Chuyển đổi (convert) | Convert đề xuất → app khác (+preview) | Có | Có | native |
-| Tạo nhóm từ mẫu Base | `types/load-base` (Base Template) | Có | **Proxy** | rơi proxy_handler |
-| Mẫu in / in QR | Print-templates CRUD + sample, in đề xuất, in QR | Có | **Proxy** | `print-templates*`, `{id}/print/{pid}` proxy |
-| Ký số (eSign) | Trình ký / ký số Base Sign | Có | **Proxy** (một phần) | `{id}/esign` proxy; chỉ `sign-approve` native |
-| Tạo công việc từ đề xuất | `{id}/tasks` (liên kết Wework) | Có | **Proxy** | proxy |
-| Base Table custom field | `table-options`, `table-parse` (From Base Table) | Có | **Proxy** | proxy |
-| Xuất Excel nhóm / meta / flow-preview | export-group, meta, flow-preview | Có | **Proxy** | proxy |
+| Tạo nhóm từ mẫu Base | `types/load-base` (Base Template) | Có | Có | native |
+| Mẫu in / in QR | Print-templates CRUD + sample, in đề xuất, in QR | Có | Có | native |
+| Ký số (eSign) | Trình ký / ký số Base Sign | Có | Có | native |
+| Tạo công việc từ đề xuất | `{id}/tasks` (liên kết Wework) | Có | Có | native |
+| Base Table custom field | `table-options`, `table-parse` (From Base Table) | Có | Có | native |
+| Xuất Excel nhóm / meta / flow-preview | export-group, meta, flow-preview | Có | Có | native |
 | File lock | Khóa file đính kèm | Có | Có | native |
 
-**Hoàn thiện Rust ước lượng: ~75%** — thiếu chính (đang proxy Node): mẫu in & in QR, ký số eSign, tạo công việc từ đề xuất, Base Table custom field, tạo nhóm từ mẫu Base, export-group/meta/flow-preview.
+**Hoàn thiện Rust:** mọi tuyến requests đã khai tại Rust (không còn chuyển tiếp Node).
 
 ---
 
@@ -107,20 +109,20 @@ kết + tags/followers + nhập Excel + báo cáo đã native; chỉ còn **thê
 | Nhóm | Tính năng (Base) | Node | Rust | Ghi chú |
 |---|---|---|---|---|
 | Chu kỳ (periods) | Tạo/sửa/xóa chu kỳ, đổi trạng thái | Có | Có | `/periods` CRUD + `status` native |
-| Khóa/mở khóa cây mục tiêu | `periods/{pid}/lock` | Có | **Proxy** | rơi fallback → proxy |
+| Khóa/mở khóa cây mục tiêu | `periods/{pid}/lock` | Có | Có | native |
 | Mục tiêu (goals) | Tạo/sửa/xóa mục tiêu các cấp | Có | Có | `/goals` CRUD native |
 | Kết quả then chốt (KR) | Tạo/sửa/xóa KR | Có | Có | `/krs` CRUD native |
 | Checkin | Checkin mục tiêu & checkin KR (thủ công) | Có | Có | `{id}/checkins`, `krs/{kid}/checkins` native |
 | Checkin tự động (webhook) | Bắn dữ liệu từ Work+ về Goal | Một phần | Một phần | qua module automation/webhook, không có route Goal riêng |
-| Tạo công việc từ KR | `krs/{kid}/tasks` (liên kết Wework) | Có | **Proxy** | proxy |
-| Đánh giá mục tiêu | `{gid}/review` | Có | **Proxy** | proxy |
-| Phân quyền xem (viewers) | `{gid}/viewers` | Có | **Proxy** | proxy |
-| Bảng xếp hạng (scoreboard) | `/scoreboard` | Có | **Proxy** | proxy (khai báo trong main.rs) |
-| Nhập/Xuất Excel | `/export`, `/import` (+template) | Có | **Proxy** | proxy (khai báo trong main.rs) |
-| Metric & công thức | Thiết lập metric, nhóm metric, công thức metric | Một phần | **Proxy** | cấu hình qua `ext/config` → proxy |
+| Tạo công việc từ KR | `krs/{kid}/tasks` (liên kết Wework) | Có | Có | native |
+| Đánh giá mục tiêu | `{gid}/review` | Có | Có | native |
+| Phân quyền xem (viewers) | `{gid}/viewers` | Có | Có | native |
+| Bảng xếp hạng (scoreboard) | `/scoreboard` | Có | Có | native |
+| Nhập/Xuất Excel | `/export`, `/import` (+template) | Có | Có | native |
+| Metric & công thức | Thiết lập metric, nhóm metric, công thức metric | Một phần | Có | native |
 | Liên kết chéo mục tiêu | Liên kết/gỡ liên kết mục tiêu | Thiếu | Thiếu | chưa thấy route riêng |
 
-**Hoàn thiện Rust ước lượng: ~60%** — native: chu kỳ, mục tiêu, KR, checkin thủ công. Thiếu chính (proxy Node): scoreboard, nhập/xuất Excel, tạo việc từ KR, đánh giá mục tiêu, phân quyền xem, khóa cây mục tiêu, cấu hình metric (ext/config).
+**Hoàn thiện Rust:** mọi tuyến goals đã khai tại Rust (scoreboard, nhập/xuất, việc theo KR, đánh giá, quyền xem, cấu hình).
 
 ---
 

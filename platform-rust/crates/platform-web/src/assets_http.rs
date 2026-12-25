@@ -1670,6 +1670,7 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/{id}", get(asset_detail).put(asset_update).delete(asset_delete))
         .route("/api/assets/{id}/status", post(asset_status))
         .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
+        .merge(crate::assets_custom::routes())
         .merge(crate::assets_moves::routes())
         .merge(crate::assets_audits::routes())
         .merge(crate::assets_reports::routes())

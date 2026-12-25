@@ -207,7 +207,7 @@ function buildRoutes(r, ctx) {
     const rows = db.all(`${OUT_SQL} WHERE ${where.join(' AND ')}
                          ORDER BY CASE WHEN d.status = 'active' AND d.end_at >= ? THEN 0 ELSE 1 END, d.start_at DESC, d.id DESC LIMIT 2000`, ...params, t)
       .map(out(me));
-    if (q.format === 'csv') {
+    if (q.format === 'csv' || q.format === 'xlsx') { // sendCsv tự xuất .xlsx khi format=xlsx
       return sendCsv(res, 'danh-sach-uy-quyen.csv', [
         { label: 'Người ủy quyền', key: 'principal_name' }, { label: 'Phòng', key: 'principal_department_name' },
         { label: 'Người nhận ủy quyền', key: 'delegate_name' }, { label: 'Từ', value: (d) => fmtDT(d.start_at) }, { label: 'Đến', value: (d) => fmtDT(d.end_at) },

@@ -815,6 +815,7 @@ pub(super) async fn chg_detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(
 /// Duyệt/từ chối + phát `hrm.change_request.decided` (không kèm giá trị trường) sang cầu A3.
 async fn decide(st: &crate::AppState, svc: &HrmService, u: &User, cr: &Value, approve: bool, note: Option<String>) -> R<Option<i64>> {
     let result = svc.decide_change_request(u, cr, approve, note.clone()).await?;
+    crate::onboarding::on_change_decided(&st.pg, cr, if approve { "approved" } else { "rejected" }, u.id, note.as_deref()).await;
     st.events.emit("hrm.change_request.decided", json!({
         "id": cr["id"], "type": "hrm.change_request", "title": cr["summary"], "status": if approve { "approved" } else { "rejected" },
         "user_id": cr["user_id"], "actor_id": u.id, "source": cr["source"], "source_id": cr["source_id"], "note": note,
@@ -889,6 +890,7 @@ pub(super) async fn chg_cancel(State(st): St, Extension(svc): Svc, AuthUser(u): 
         return Err(bad_r("Đề xuất không còn ở trạng thái chờ duyệt"));
     }
     svc.audit(Some(u.id), "hrm.change.cancel", "hrm_change_request", vi(&cr, "id"), &format!("Hủy đề xuất cập nhật thông tin: {}", audit_summary(&vs(&cr, "kind"), &vs(&cr, "action"), &vs(&cr, "summary"))), None).await;
+    crate::onboarding::on_change_decided(&st.pg, &cr, "cancelled", u.id, None).await;
     st.events.emit("hrm.change_request.decided", json!({ "id": cr["id"], "type": "hrm.change_request", "status": "cancelled", "user_id": cr["user_id"], "actor_id": u.id, "source": cr["source"], "source_id": cr["source_id"] }));
     ok(json!({ "ok": true }))
 }

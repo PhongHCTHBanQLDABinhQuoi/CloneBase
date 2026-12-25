@@ -1073,7 +1073,7 @@ impl HrmService {
     }
 
     /// Tạo đề xuất cập nhật hồ sơ (kind = profile) cho chính chủ tự gửi. Bảng `hrm_change_requests` dùng chung với Node.
-    async fn create_profile_request(&self, actor: &User, uid: i64, payload: &Value, note: Option<String>) -> R<(i64, Vec<String>)> {
+    async fn create_profile_request(&self, actor: &User, uid: i64, payload: &Value, note: Option<String>, source: Option<(&str, i64)>) -> R<(i64, Vec<String>)> {
         let subject = self.user_row(uid).await?.ok_or_else(|| not_found("Không tìm thấy nhân sự"))?;
         let mut labels = vec![];
         let p = self.profile_row(uid).await?;
@@ -1102,10 +1102,10 @@ impl HrmService {
         let t = now_str();
         let res = sqlx::query(
             "INSERT INTO hrm_change_requests (user_id, kind, action, target_id, payload, before_data, summary, note, status, assigned_to, source, source_id, created_by, created_at, updated_at) \
-             VALUES (?, 'profile', 'update', NULL, ?, ?, ?, ?, 'pending', ?, NULL, NULL, ?, ?, ?)",
+             VALUES (?, 'profile', 'update', NULL, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)",
         )
         .bind(uid).bind(payload.to_string()).bind(Value::Object(before).to_string()).bind(summary.chars().take(500).collect::<String>())
-        .bind(note.map(|n| n.chars().take(2000).collect::<String>())).bind(assigned).bind(actor.id).bind(&t).bind(&t)
+        .bind(note.map(|n| n.chars().take(2000).collect::<String>())).bind(assigned).bind(source.map(|s| s.0)).bind(source.map(|s| s.1)).bind(actor.id).bind(&t).bind(&t)
         .execute(&self.db).await.map_err(db_err)?;
         let id = res.last_insert_rowid();
         self.audit(Some(actor.id), "hrm.change.create", "hrm_change_request", Some(id), &format!("Gửi đề xuất cập nhật thông tin ({}): {summary}", vs(&subject, "full_name")), None).await;
@@ -1477,6 +1477,86 @@ fn bind_one<'q>(q: Q<'q>, v: &Value) -> Q<'q> {
     }
 }
 
+// ── Biểu mẫu khai báo của phân hệ Hội nhập (`ctx.hrmService` của Node) ───────────────────────
+fn form_def(k: &str) -> Option<&'static Fld> {
+    fld(k).or_else(|| ufld(k))
+}
+/// Khóa được phép đưa vào biểu mẫu hội nhập (mọi trường hồ sơ + trường người dùng).
+pub(crate) fn profile_field_keys() -> impl Iterator<Item = &'static str> {
+    FIELDS.iter().chain(USER_FIELDS).map(|x| x.key)
+}
+/// `meta.profile_fields` của phân hệ Hội nhập.
+pub(crate) fn onboarding_profile_fields() -> Vec<Value> {
+    USER_FIELDS
+        .iter()
+        .map(|x| json!({ "key": x.key, "label": x.label, "group": "Thông tin chung" }))
+        .chain(FIELDS.iter().filter(|x| x.group != "employment").map(|x| json!({ "key": x.key, "label": x.label, "group": x.group })))
+        .collect()
+}
+/// Chuỗi hóa như `String(v ?? '')` của JavaScript để so giá trị gửi lên với giá trị đang lưu.
+fn js_text(v: &Value) -> String {
+    match v {
+        Value::Null => String::new(),
+        Value::String(s) => s.clone(),
+        Value::Number(n) => match n.as_f64() {
+            Some(f) if f.fract() == 0.0 => format!("{f:.0}"),
+            _ => n.to_string(),
+        },
+        o => o.to_string(),
+    }
+}
+
+impl HrmService {
+    /// Trường + giá trị đang có trong hồ sơ của CHÍNH người gọi (người gọi phải tự bảo đảm `uid` là chính chủ).
+    pub(crate) async fn own_form_fields(&self, uid: i64, keys: &[String]) -> Result<Vec<Value>, Response> {
+        let prof = e(self.profile_row(uid).await)?;
+        let user = e(self.user_row(uid).await)?.unwrap_or_else(|| json!({}));
+        Ok(keys
+            .iter()
+            .filter_map(|k| {
+                let d = form_def(k)?;
+                let (ty, values) = match d.ty {
+                    Ty::S(_) => ("string", Value::Null),
+                    Ty::Date => ("date", Value::Null),
+                    Ty::Enum(v) => ("enum", json!(v)),
+                    Ty::Int(..) => ("int", Value::Null),
+                    Ty::Num(..) => ("number", Value::Null),
+                };
+                let value = if fld(k).is_some() { prof[k.as_str()].clone() } else { user[k.as_str()].clone() };
+                Some(json!({ "key": k, "label": d.label, "type": ty, "values": values, "group": d.group, "sensitive": d.group == "sensitive", "value": value }))
+            })
+            .collect())
+    }
+
+    /// Những giá trị khác với hồ sơ hiện tại (chuỗi rỗng = xóa giá trị), chỉ trong các khóa của biểu mẫu.
+    pub(crate) async fn own_form_changes(&self, uid: i64, keys: &[String], values: &Value) -> Result<Map<String, Value>, Response> {
+        let prof = e(self.profile_row(uid).await)?;
+        let user = e(self.user_row(uid).await)?.unwrap_or_else(|| json!({}));
+        let mut changed = Map::new();
+        for k in keys {
+            let Some(v) = values.get(k.as_str()) else { continue };
+            if form_def(k).is_none() {
+                continue;
+            }
+            let cur = if fld(k).is_some() { &prof[k.as_str()] } else { &user[k.as_str()] };
+            let v = if v.as_str() == Some("") { Value::Null } else { v.clone() };
+            if js_text(&v) != js_text(cur) {
+                changed.insert(k.clone(), v);
+            }
+        }
+        Ok(changed)
+    }
+
+    /// Kiểm giá trị rồi tạo đề xuất cập nhật hồ sơ chờ duyệt, gắn nguồn `onboarding`.
+    pub(crate) async fn submit_own_form(&self, actor: &User, changed: Map<String, Value>, item_id: i64, title: &str) -> Result<(i64, usize), Response> {
+        let payload = Value::Object(changed);
+        e(self.precheck_profile(actor.id, &payload).await)?;
+        let note = Some(format!("Khai báo khi hội nhập: {title}"));
+        let (id, labels) = e(self.create_profile_request(actor, actor.id, &payload, note, Some(("onboarding", item_id))).await)?;
+        Ok((id, labels.len()))
+    }
+}
+
 // ── Thực thể per-object ──────────────────────────────────────────────────────────────────────
 /// Hợp đồng lao động: xem theo quyền xem hồ sơ chủ hợp đồng; đính kèm chỉ HR.
 pub struct HrmContractEntity {
@@ -1807,6 +1887,10 @@ async fn person_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(uid): P
     });
     let active_leave = e(svc.row("SELECT * FROM hrm_leaves WHERE user_id = ? AND deleted_at IS NULL AND status IN ('scheduled','on_leave') ORDER BY start_date LIMIT 1", &[json!(uid)]).await)?;
     let policy = if is_self { json!(e(svc.policy().await)?) } else { Value::Null };
+    // Quỹ phép năm nay (phân hệ Nghỉ phép). Ai xem được hồ sơ thì xem được, như bản Node.
+    let year: i64 = today_str()[..4].parse().unwrap_or(0);
+    let mut leave = crate::timeoff::balance_of(&svc.db, uid, year).await;
+    leave["year"] = json!(year);
     ok(json!({
         "user": u, "profile": profile,
         "perm": { "sensitive": sensitive, "manage": manage, "edit_self": is_self, "files": sensitive, "hr_sensitive": hr_sens, "family": family, "documents": docs_ok, "changes": docs_ok },
@@ -1818,8 +1902,7 @@ async fn person_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(uid): P
         "rewards": e(list(&sub_of("rewards")).await)?, "trainings": e(list(&sub_of("trainings")).await)?,
         "custom": e(svc.custom_values(uid, sensitive).await)?,
         "counts": counts, "active_leave": active_leave, "policy": policy,
-        // Cân đối phép (module timeoff) chưa port ⇒ null (Node chỉ có khi timeoff bật).
-        "leave": Value::Null,
+        "leave": leave,
     }))
 }
 
@@ -1878,7 +1961,7 @@ async fn person_update(Extension(svc): Svc, AuthUser(me): AuthUser, h: HeaderMap
     let (mut request_id, mut pending) = (Value::Null, vec![]);
     if has_approval {
         let note = body.get("request_note").and_then(Value::as_str).map(String::from);
-        let (id, labels) = e(svc.create_profile_request(&me, uid, &approval, note).await)?;
+        let (id, labels) = e(svc.create_profile_request(&me, uid, &approval, note, None).await)?;
         request_id = json!(id);
         pending = labels;
     }
