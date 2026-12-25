@@ -32,7 +32,7 @@ mod cases;
 mod config;
 
 use async_trait::async_trait;
-use axum::extract::Request;
+use axum::extract::{DefaultBodyLimit, Request};
 use axum::middleware::{from_fn, Next};
 use axum::routing::{delete, get, post, put};
 use axum::{Extension, Json, Router};
@@ -586,8 +586,10 @@ pub fn routes_with(svc: GpmbService) -> Router<crate::AppState> {
         .route("/api/gpmb/cases/{id}/files/{fid}", delete(c::delete_file))
         .route("/api/gpmb/wf-jobs", get(c::wf_jobs))
         .route("/api/gpmb/import/template", get(c::import_template))
-        .route("/api/gpmb/import/preview", post(c::import_preview))
-        .route("/api/gpmb/import/commit", post(c::import_commit))
+        // Nhập .xlsx: thân yêu cầu là JSON kèm base64 của tệp → giới hạn 2 MB mặc định của axum không đủ.
+        // Node nhận tới 5 MB (express.json({ limit: '5mb' }) ở server/index.js) → đặt đúng 5 MB cho hai tuyến này.
+        .route("/api/gpmb/import/preview", post(c::import_preview).layer(DefaultBodyLimit::max(5 * 1024 * 1024)))
+        .route("/api/gpmb/import/commit", post(c::import_commit).layer(DefaultBodyLimit::max(5 * 1024 * 1024)))
         // Báo cáo tiến độ: JSON + xuất Excel (report?format=xlsx) đều native.
         .route("/api/gpmb/report", get(c::report))
         .route("/api/gpmb/settings", get(c::get_settings))

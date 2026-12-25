@@ -45,6 +45,12 @@ async fn load_audit(svc: &AssetService, u: &platform_core::User, id: i64) -> Res
 fn can_work(role: &str) -> bool {
     role == "manage" || role == "team"
 }
+/// Được CHỐT đợt kiểm kê: người quản lý tài sản HOẶC tổ trưởng của chính đợt đó.
+/// Dùng chung cho tuyến `audit_close` (chặn thật) và cờ `perm.close` của chi tiết đợt,
+/// để cờ hiển thị không bao giờ lệch với luật đang áp dụng. Luật "đợt còn mở" do `need_open` giữ.
+fn may_close(role: &str, leader_id: Option<i64>, me: i64) -> bool {
+    role == "manage" || leader_id == Some(me)
+}
 fn need_open(au: &Value) -> Result<(), Response> {
     if s_of(au, "status") != "open" { Err(into_resp(bad("Đợt kiểm kê đã chốt"))) } else { Ok(()) }
 }
@@ -276,6 +282,8 @@ async fn audit_detail_inner(svc: &AssetService, u: &platform_core::User, aid: i6
     let org = json!({ "name": setting_str(svc, "org.name").await, "parent": setting_str(svc, "org.parent").await, "place": cfg["place_name"] });
     let st = stats(svc, aid).await;
     let open = s_of(&au, "status") == "open";
+    // `close`: bày đúng luật của `audit_close` — cờ hiển thị, tuyến chốt vẫn kiểm lại y hệt.
+    let can_close = may_close(role, i_of(&au, "leader_id"), u.id) && open;
     let o = au.as_object_mut().unwrap();
     o.insert("role".into(), json!(role));
     o.insert("leader_name".into(), json!(leader));
@@ -284,7 +292,7 @@ async fn audit_detail_inner(svc: &AssetService, u: &platform_core::User, aid: i6
     o.insert("items".into(), Value::Array(items));
     o.insert("stats".into(), st);
     o.insert("org".into(), org);
-    o.insert("perm".into(), json!({ "work": can_work(role) && open, "manage": role == "manage" }));
+    o.insert("perm".into(), json!({ "work": can_work(role) && open, "manage": role == "manage", "close": can_close }));
     ok(au)
 }
 
@@ -498,7 +506,7 @@ async fn item_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path((aid, iid)
 async fn audit_close(Extension(svc): Svc, AuthUser(u): AuthUser, Path(aid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (au, role) = load_audit(&svc, &u, aid).await?;
-    if role != "manage" && i_of(&au, "leader_id") != Some(u.id) {
+    if !may_close(role, i_of(&au, "leader_id"), u.id) {
         return Err(into_resp(forbidden("Chỉ tổ trưởng kiểm kê hoặc người quản lý tài sản được chốt đợt")));
     }
     need_open(&au)?;
@@ -583,4 +591,25 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/assets/audits/{aid}/items/{iid}", put(item_update).delete(item_delete))
         .route("/api/assets/audits/{aid}/close", post(audit_close))
         .route("/api/assets/audits/{aid}/reopen", post(audit_reopen))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Khớp luật của `audit_close` (Node: `routes-audits.js` → "Chỉ tổ trưởng kiểm kê hoặc người
+    /// quản lý tài sản được chốt đợt"): người quản lý tài sản, hoặc tổ trưởng của chính đợt đó.
+    #[test]
+    fn may_close_khop_luat_chot_dot() {
+        // người quản lý tài sản: chốt được mọi đợt, kể cả đợt do người khác làm tổ trưởng
+        assert!(may_close("manage", Some(9), 2));
+        assert!(may_close("manage", None, 2));
+        // tổ trưởng của chính đợt này: chốt được
+        assert!(may_close("team", Some(2), 2));
+        // thành viên tổ nhưng không phải tổ trưởng: KHÔNG
+        assert!(!may_close("team", Some(9), 2));
+        // người chỉ được xem, và đợt không có tổ trưởng: KHÔNG
+        assert!(!may_close("view", Some(9), 2));
+        assert!(!may_close("team", None, 2));
+    }
 }

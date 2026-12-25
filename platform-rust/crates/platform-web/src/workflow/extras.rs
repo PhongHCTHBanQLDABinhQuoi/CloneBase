@@ -832,7 +832,7 @@ fn read_upload(stored: &str) -> Option<Vec<u8>> {
 fn money_like(f: &Value) -> bool {
     ["money", "currency"].contains(&st(f, "type")) || (st(f, "type") == "formula" && st(f, "format") == "money")
 }
-async fn setting_str(db: &mut Db, key: &str, default: &str) -> R<String> {
+pub(super) async fn setting_str(db: &mut Db, key: &str, default: &str) -> R<String> {
     if let Some(r) = db.row("SELECT value FROM settings WHERE key = ?", &p![key]).await? {
         if let Some(s_) = engine::parse(&r["value"], Value::Null).as_str() {
             if !s_.is_empty() {
