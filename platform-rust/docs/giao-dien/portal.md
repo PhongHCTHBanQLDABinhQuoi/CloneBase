@@ -53,7 +53,7 @@
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
-| 25 | Điều hướng | Màn lịch có **địa chỉ riêng** mang `view` (tháng/tuần) và `date` → chia sẻ, đánh dấu, quay lại được | — | **Thiếu** | `/ui` chỉ ghi `?tab=calendar`; đổi kỳ hay đổi chế độ xem không vào địa chỉ, làm mới là mất. Bản cũ dùng `setQuery({ date, view }, { replace: true })`. |
+| 25 | Điều hướng | Màn lịch có **địa chỉ riêng** mang `view` (tháng/tuần) và `date` → chia sẻ, đánh dấu, quay lại được | — | **Có** (dùng `useUrlState` trong `PortalCalendarTab.vue`, `PortalView.vue` tự mở tab lịch khi có `view`/`date`) | `/ui` chỉ ghi `?tab=calendar`; đổi kỳ hay đổi chế độ xem không vào địa chỉ, làm mới là mất. Bản cũ dùng `setQuery({ date, view }, { replace: true })`. |
 | 26 | Điều hướng | Nút quay lại Cổng cá nhân | — | **Một phần** (bấm tab) | |
 | 27 | Thanh công cụ | **Kỳ trước / Hôm nay / Kỳ sau** + tiêu đề kỳ ("Tháng 12 năm 2026" hoặc "Tuần … đến …") | GET /api/portal/calendar?from=&to= | **Có** | Khoảng gửi lên: tháng = từ thứ Hai của tuần chứa ngày 1 đến Chủ nhật của tuần chứa ngày cuối tháng; tuần = thứ Hai → Chủ nhật. Máy chủ từ chối `from > to` (400) và khoảng > **400 ngày** (400). Thiếu `from`/`to` thì mặc định tháng hiện tại. |
 | 28 | Thanh công cụ | Số mục đang hiển thị ("N mục", đếm sau khi ẩn nguồn) | — (đếm phía trình duyệt) | **Thiếu** | |

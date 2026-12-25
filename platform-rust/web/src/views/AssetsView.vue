@@ -10,6 +10,15 @@
       </template>
     </PageHeader>
 
+    <div v-if="codeLookup.loading" class="info-banner" role="status">
+      <AppIcon name="search" :size="15" />
+      <span>Đang tra cứu tài sản theo mã QR <b>{{ codeLookup.code }}</b>…</span>
+    </div>
+    <div v-else-if="codeLookup.error" class="error-banner" role="alert" style="margin-bottom: 12px">
+      <span><strong>Không mở được tài sản mã “{{ codeLookup.code }}”:</strong> {{ codeLookup.error }}</span>
+      <BaseButton variant="secondary" size="sm" @click="clearCodeLookup">Về sổ tài sản</BaseButton>
+    </div>
+
     <StateView :state="state" :message="error" @retry="load()">
       <template v-if="meta">
         <SubNav :model-value="tab" :tabs="tabs" aria-label="Phân mục tài sản" @update:model-value="switchTab" />
@@ -46,7 +55,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -73,12 +82,48 @@ const { route, router, getParam } = useUrlQuery();
 const { data: meta, state, error, load } = useLoader(() => assetsApi.meta());
 load();
 
-// Hỗ trợ cả ?asset=/?move=/?audit= và liên kết thông báo /assets/{id}, /assets/moves/{id}, /assets/audits/{id}, /assets/reports.
+// Hỗ trợ cả ?asset=/?move=/?audit= và liên kết thông báo /assets/{id}, /assets/code/{mã}, /assets/moves/{id}, /assets/audits/{id}, /assets/reports.
 const seg = computed(() => route.path.replace(/^\/assets\/?/, '').split('/').filter(Boolean));
 const fromPath = (name) => (seg.value[0] === name ? Number(seg.value[1]) || null : null);
-const assetId = computed(() => Number(getParam('asset')) || Number(seg.value[0]) || null);
+const qrCode = computed(() => {
+  if (seg.value[0] !== 'code' || !seg.value[1]) return '';
+  try { return decodeURIComponent(seg.value[1]).trim(); } catch { return seg.value[1].trim(); }
+});
+const assetId = computed(() => Number(getParam('asset')) || (/^\d+$/.test(seg.value[0] || '') ? Number(seg.value[0]) : null));
 const moveId = computed(() => Number(getParam('move')) || fromPath('moves'));
 const auditId = computed(() => Number(getParam('audit')) || fromPath('audits'));
+
+const codeLookup = reactive({ loading: false, error: '', code: '' });
+async function resolveQrCode(code) {
+  if (!code) {
+    codeLookup.loading = false;
+    codeLookup.error = '';
+    codeLookup.code = '';
+    return;
+  }
+  codeLookup.loading = true;
+  codeLookup.error = '';
+  codeLookup.code = code;
+  try {
+    const res = await assetsApi.lookup(code);
+    if (res?.id && /^\d+$/.test(String(res.id))) {
+      codeLookup.loading = false;
+      router.replace({ path: '/assets', query: { asset: String(res.id) } });
+      return;
+    }
+    codeLookup.error = 'Không tìm thấy tài sản tương ứng với mã này.';
+  } catch (e) {
+    codeLookup.error = e?.message || 'Không tra cứu được mã tài sản.';
+  } finally {
+    codeLookup.loading = false;
+  }
+}
+function clearCodeLookup() {
+  codeLookup.error = '';
+  codeLookup.code = '';
+  router.replace({ path: '/assets' });
+}
+watch(qrCode, (c) => { resolveQrCode(c); }, { immediate: true });
 
 const tabs = computed(() => {
   const p = meta.value?.perm || {};

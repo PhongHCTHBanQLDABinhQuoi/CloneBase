@@ -58,7 +58,7 @@
 | 43 | Mẫu luật | Lưới thẻ mẫu: tiêu đề, mô tả, tóm tắt Khi / Điều kiện / Thì | GET /api/automation/templates | **Có** | Trả mảng `{ key, title, description, rule: { event, conditions, actions } }`. |
 | 44 | Mẫu luật | **Dùng mẫu này** → mở trình soạn đã điền sẵn để xem lại người nhận, điều kiện rồi lưu | (lưu bằng POST /api/automation/rules, gửi kèm `template_key`) | **Có** | Không có tuyến "tạo từ mẫu" riêng; làm ở phía giao diện. Một số mẫu để trống người/kênh (`id: null`) — buộc người dùng chọn trước khi lưu. |
 | 45 | Chung | Màn "không có quyền" khi thiếu `automation.manage` | mọi tuyến trả 403 | **Có** — `StateView` trạng thái `forbidden` | Thông điệp: "bạn không có quyền dùng chức năng này". Nên ẩn mục khỏi thanh điều hướng hoặc hiện trang giải thích. |
-| 46 | Chung | Tab và bộ lọc nằm trên địa chỉ (`?tab=runs`, `?status=`, `?rule_id=`); liên kết sâu tới luật và lần chạy | — | **Một phần** — tab, mã luật, mã lần chạy nằm trên địa chỉ và có chuyển hướng `/automation/rules/:id`, `/automation/runs/:id`; bộ lọc nhật ký (trạng thái, luật, ngày) chưa lên địa chỉ | Thông báo/nhật ký ở phân hệ khác có thể dẫn tới `/automation/runs/:id`. |
+| 46 | Chung | Tab và bộ lọc nằm trên địa chỉ (`?tab=runs`, `?status=`, `?rule_id=`); liên kết sâu tới luật và lần chạy | — | **Có** (dùng `useUrlState` trong `RunsList.vue` cho `rstatus`, `rrule`, `revent`, `rfrom`, `rto`, `rpage`) | Thông báo/nhật ký ở phân hệ khác có thể dẫn tới `/automation/runs/:id`. |
 
 **Điều cần biết thêm về máy chủ**
 - Cả 13 tuyến `/api/automation/*` do Rust phục vụ (không tuyến nào chuyển tiếp Node). Yêu cầu ghi cần tiêu đề `X-Requested-With` (thiếu → 403).

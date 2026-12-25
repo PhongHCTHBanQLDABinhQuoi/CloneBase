@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|
 | 7 | Bộ lọc | Chọn loại tài nguyên: **Xe công / Thiết bị / Phòng họp** | GET /api/booking/calendar?kind= | **Có** | Máy chủ ép về `vehicle` nếu `kind` lạ, và chỉ nhận `room` khi có bảng phòng họp. |
 | 8 | Điều hướng | **Tuần trước · Tuần này · Tuần sau**; hiện "Tuần từ … đến …" | GET /api/booking/calendar?date= | **Có** | Máy chủ tự lùi về thứ Hai của tuần chứa `date`; trả `start, end, days[7], today`. |
-| 9 | Điều hướng | **`kind` và `date` nằm trên địa chỉ** (gửi được liên kết một tuần cụ thể, giữ được khi F5) | — | **Thiếu** | `/ui` giữ trong biến cục bộ, chuyển tab là mất. |
+| 9 | Điều hướng | **`kind` và `date` nằm trên địa chỉ** (gửi được liên kết một tuần cụ thể, giữ được khi F5) | — | **Có** (dùng `useUrlState` trong `BookingWeekTab.vue`) | `/ui` giữ trong biến cục bộ, chuyển tab là mất. |
 | 10 | Lưới | Bảng: hàng = tài nguyên (tên + biển số / số chỗ / sức chứa / loại / nơi để), cột = 7 ngày; tô nền hôm nay, làm mờ ngày đã qua | GET /api/booking/calendar | **Có** | `resources[]` trong `calendar` chỉ có `id, kind, name, label, seats, plate_no, category, location`. |
 | 11 | Lưới | Thẻ sự kiện trong ô: khung giờ (hoặc "Từ …" / "Đến …" / "Cả ngày" với lượt nhiều ngày), nhãn **Của tôi**, mục đích, người đặt + điểm đến; màu theo trạng thái | GET /api/booking/calendar | **Có** | `items[]`: `id, resource_kind, resource_id, title, start_at, end_at, status, destination, requester_id, requester_name, source('booking'\|'meeting'), link, mine`. Lượt kết thúc đúng 00:00 không vẽ vào ngày hôm sau. |
 | 12 | Lưới | Bấm thẻ mở chi tiết lượt đặt | — | **Có** | |

@@ -66,6 +66,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { bookingApi } from '@/api/booking';
+import { useUrlState } from '@/composables/useUrlState';
 import { fmtDate } from '@/utils/format';
 import { statusMeta } from '@/utils/status';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -81,8 +82,22 @@ const emit = defineEmits(['open', 'create']);
 const router = useRouter();
 
 const DAY_NAMES = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
-const kind = ref('vehicle');
-const date = ref('');
+const validKinds = computed(() => props.kinds.map((k) => k.value));
+const { state: urlState, sync } = useUrlState(
+  { kind: 'vehicle', date: '' },
+  {
+    types: { kind: 'string', date: 'date' },
+    validators: { kind: (v) => !validKinds.value.length || validKinds.value.includes(v) }
+  }
+);
+const kind = computed({
+  get: () => urlState.kind || 'vehicle',
+  set: (v) => sync({ kind: v })
+});
+const date = computed({
+  get: () => urlState.date || '',
+  set: (v) => sync({ date: v || '' })
+});
 const data = ref(null);
 const loading = ref(true);
 const errorMsg = ref('');

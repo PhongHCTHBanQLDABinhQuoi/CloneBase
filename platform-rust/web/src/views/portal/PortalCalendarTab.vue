@@ -8,8 +8,8 @@
         <h3 style="margin: 0 0 0 8px; font-size: 15.5px">{{ title }}</h3>
       </div>
       <div style="display: flex; gap: 6px; align-items: center; margin-left: auto; flex-wrap: wrap">
-        <BaseButton :variant="view === 'month' ? 'primary' : 'secondary'" size="sm" @click="view = 'month'; load()">Tháng</BaseButton>
-        <BaseButton :variant="view === 'week' ? 'primary' : 'secondary'" size="sm" @click="view = 'week'; load()">Tuần</BaseButton>
+        <BaseButton :variant="view === 'month' ? 'primary' : 'secondary'" size="sm" @click="setView('month')">Tháng</BaseButton>
+        <BaseButton :variant="view === 'week' ? 'primary' : 'secondary'" size="sm" @click="setView('week')">Tuần</BaseButton>
         <BaseButton variant="ghost" size="sm" @click="downloadIcs"><AppIcon name="download" :size="14" /><span>Tải .ics</span></BaseButton>
       </div>
     </div>
@@ -76,6 +76,7 @@ import { useRouter } from 'vue-router';
 import { NCheckbox } from 'naive-ui';
 import { portalApi } from '@/api/portal';
 import { useToastStore } from '@/stores/toast';
+import { useUrlState } from '@/composables/useUrlState';
 import { fmtDate, pad2, todayIso } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -88,9 +89,16 @@ const toast = useToastStore();
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const HIDDEN_KEY = 'bql_portal_cal_hidden';
 
-const view = ref('month');
 const today = todayIso();
-const cursor = ref(today);
+const { state: urlState, sync } = useUrlState(
+  { view: 'month', date: '' },
+  {
+    types: { view: 'string', date: 'date' },
+    validators: { view: ['month', 'week'] }
+  }
+);
+const view = computed(() => urlState.view || 'month');
+const cursor = computed(() => urlState.date || today);
 const loading = ref(true);
 const errorMsg = ref('');
 const sources = ref([]);
@@ -173,16 +181,23 @@ function toggleSource(key, checked) {
   try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next])); } catch { /* ignore */ }
 }
 
-function shift(delta) {
-  if (view.value === 'week') cursor.value = addD(cursor.value, delta * 7);
-  else {
-    const d = parseYmd(`${cursor.value.slice(0, 7)}-01`);
-    d.setMonth(d.getMonth() + delta);
-    cursor.value = ymd(d);
-  }
+function setView(v) {
+  sync({ view: v });
   load();
 }
-function goToday() { cursor.value = today; load(); }
+
+function shift(delta) {
+  const nextDate = view.value === 'week'
+    ? addD(cursor.value, delta * 7)
+    : (() => {
+        const d = parseYmd(`${cursor.value.slice(0, 7)}-01`);
+        d.setMonth(d.getMonth() + delta);
+        return ymd(d);
+      })();
+  sync({ date: nextDate });
+  load();
+}
+function goToday() { sync({ date: '' }); load(); }
 
 function openEvent(it) {
   moreDay.value = null;
