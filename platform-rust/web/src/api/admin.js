@@ -16,6 +16,7 @@ export const adminApi = {
   bulkUsers: (b) => api.post(`${A}/users/bulk`, b),
   importUsers: (b) => api.post(`${A}/users/import`, b),
 
+  mergeDept: (id, into_id) => api.post(`${A}/departments/${id}/merge`, { into_id }),
   createOrg: (kind, b) => api.post(`${A}/${kind}`, b),
   updateOrg: (kind, id, b) => api.put(`${A}/${kind}/${id}`, b),
   deleteOrg: (kind, id) => api.del(`${A}/${kind}/${id}`),

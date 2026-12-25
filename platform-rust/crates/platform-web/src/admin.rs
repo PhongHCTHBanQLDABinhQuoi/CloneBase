@@ -584,6 +584,7 @@ pub fn routes_with(st: AppState) -> Router<AppState> {
         // Phòng ban, chức danh
         .route("/api/admin/departments", post(dept_create).fallback(proxy::proxy_handler))
         .route("/api/admin/departments/{id}", put(dept_update).delete(dept_delete).fallback(proxy::proxy_handler))
+        .route("/api/admin/departments/{id}/merge", post(dept_merge))
         .route("/api/admin/positions", post(pos_create).fallback(proxy::proxy_handler))
         .route("/api/admin/positions/{id}", put(pos_update).delete(pos_delete).fallback(proxy::proxy_handler))
         // Vai trò, quyền
@@ -910,6 +911,77 @@ async fn user_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     let un = t.get("username").and_then(|v| v.as_str()).unwrap_or("");
     audit(&st.pg, u.id, "user.delete", "user", Some(id), &format!("Xóa tài khoản {un}"), None).await;
     ok(json!({ "ok": true }))
+}
+
+/// Gộp đơn vị `src` vào `dst`: chuyển người và đơn vị trực thuộc rồi xóa mềm `src`. Hồ sơ cũ (công việc,
+/// văn bản...) vẫn ghi theo đơn vị cũ nên không ai tự nhiên xem được thêm qua lịch sử.
+async fn merge_departments(db: &PgPool, src: i64, dst: i64, at: &str) -> Result<(u64, u64), String> {
+    let fail = |e: sqlx::Error| {
+        tracing::error!("dept merge: {e}");
+        "Không gộp được phòng ban".to_string()
+    };
+    if src == dst {
+        return Err("Chọn một phòng ban khác để gộp vào".into());
+    }
+    let mut tx = db.begin().await.map_err(fail)?;
+    for id in [src, dst] {
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM departments WHERE id = ? AND deleted_at IS NULL").bind(id).fetch_one(&mut *tx).await.map_err(fail)?;
+        if n == 0 {
+            return Err("Phòng ban không tồn tại".into());
+        }
+    }
+    let below: i64 = sqlx::query_scalar(
+        "WITH RECURSIVE d(id) AS (SELECT ?1 UNION SELECT c.id FROM departments c JOIN d ON c.parent_id = d.id WHERE c.deleted_at IS NULL) SELECT COUNT(*) FROM d WHERE id = ?2",
+    )
+    .bind(src)
+    .bind(dst)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(fail)?;
+    if below > 0 {
+        return Err("Không gộp được vào đơn vị trực thuộc của chính nó".into());
+    }
+    let users = sqlx::query("UPDATE users SET department_id = ?1, updated_at = ?2 WHERE department_id = ?3 AND deleted_at IS NULL")
+        .bind(dst).bind(at).bind(src).execute(&mut *tx).await.map_err(fail)?.rows_affected();
+    let children = sqlx::query("UPDATE departments SET parent_id = ?1, updated_at = ?2 WHERE parent_id = ?3 AND deleted_at IS NULL")
+        .bind(dst).bind(at).bind(src).execute(&mut *tx).await.map_err(fail)?.rows_affected();
+    sqlx::query("UPDATE departments SET deleted_at = ?1 WHERE id = ?2").bind(at).bind(src).execute(&mut *tx).await.map_err(fail)?;
+    tx.commit().await.map_err(fail)?;
+    Ok((users, children))
+}
+async fn dept_merge(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    // Chuyển người sang đơn vị khác là sửa tài khoản, nên cần cả hai quyền.
+    need(&u, DEPTS)?;
+    need(&u, "admin.users.manage")?;
+    let into = b.get("into_id").and_then(Value::as_i64).ok_or_else(|| bad("Chọn phòng ban nhận"))?;
+    let (users, children) = merge_departments(&st.pg, id, into, &now_ts()).await.map_err(bad)?;
+    audit(&st.pg, u.id, "department.merge", "department", Some(id), &format!("Gộp phòng ban #{id} vào #{into}: {users} người, {children} đơn vị trực thuộc"), None).await;
+    ok(json!({ "ok": true, "users": users, "children": children }))
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn gop_chuyen_nguoi_va_don_vi_con() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for sql in [
+            "INSERT INTO departments (id, name, created_at, updated_at) VALUES (91,'A','x','x'), (92,'B','x','x')",
+            "INSERT INTO departments (id, name, parent_id, created_at, updated_at) VALUES (93,'A1',91,'x','x')",
+            "INSERT INTO users (id, username, full_name, department_id, status, password_hash) VALUES (91,'u91','U',91,'active','x')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        assert!(merge_departments(&db, 91, 91, "t").await.is_err());
+        assert!(merge_departments(&db, 91, 93, "t").await.is_err(), "không gộp vào đơn vị con");
+        assert_eq!(merge_departments(&db, 91, 92, "t").await.unwrap(), (1, 1));
+        assert!(merge_departments(&db, 91, 92, "t").await.is_err(), "đơn vị đã xóa");
+        let parent: i64 = sqlx::query_scalar("SELECT parent_id FROM departments WHERE id = 93").fetch_one(&db).await.unwrap();
+        assert_eq!(parent, 92);
+    }
 }
 
 // ── Phòng ban ──────────────────────────────────────────────────────────────────────────────
