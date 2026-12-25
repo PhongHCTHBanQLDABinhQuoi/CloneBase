@@ -21,7 +21,7 @@
             <input v-if="p.can_vote" :type="p.multi ? 'checkbox' : 'radio'" :name="`poll-${p.id}`" :checked="picked(p).includes(i)" @change="(e) => toggle(p, i, e.target.checked)" />
             <span>{{ o }}<strong v-if="p.my_choices?.includes(i)"> (phiếu của tôi)</strong></span>
           </label>
-          <span v-if="p.results" class="tabular">{{ p.results[i] }} phiếu</span>
+          <span v-if="p.results" class="tabular">{{ p.results[i] }} phiếu ({{ p.voters_count ? Math.round((p.results[i] / p.voters_count) * 100) : 0 }}%)</span>
         </div>
         <div v-if="p.results" class="pl-bar"><div :style="{ width: `${p.voters_count ? Math.min(100, (p.results[i] / p.voters_count) * 100) : 0}%` }" /></div>
         <div v-if="p.by_option?.[i]?.length" class="faint">{{ p.by_option[i].map((x) => x.full_name).join(', ') }}</div>
@@ -85,7 +85,7 @@ async function act(fn, msg) {
 async function vote(p) {
   if (await act(() => meetingsApi.vote(p.id, picked(p)), 'Đã ghi phiếu')) delete choices[p.id];
 }
-function openNew() { Object.assign(form, { open: true, question: '', options: '', multi: false, secret: false }); }
+function openNew() { Object.assign(form, { open: true, question: '', options: 'Đồng ý\nKhông đồng ý\nÝ kiến khác', multi: false, secret: false }); }
 async function create() {
   const body = { question: form.question.trim(), options: optionList.value, multi: form.multi, secret: form.secret };
   if (await act(() => meetingsApi.addPoll(props.m.id, body), 'Đã mở biểu quyết')) form.open = false;

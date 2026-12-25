@@ -19,6 +19,17 @@ export const MEETING_STATUS = {
 export const SERIES_TONE = { active: 'done', paused: 'review', ended: 'cancelled' };
 export const WEEKDAY_NAMES = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 
+export const KIND_COLORS = {
+  weekly_briefing: '#0369a1',
+  topic: '#2563eb',
+  dept: '#059669',
+  external: '#7c3aed',
+  citizen: '#d97706',
+  flag_ceremony: '#dc2626',
+  business_trip: '#0891b2'
+};
+export const kindColor = (k) => KIND_COLORS[k] || '#0369a1';
+
 export const hm = (s) => String(s || '').slice(11, 16);
 
 export function whenText(row) {

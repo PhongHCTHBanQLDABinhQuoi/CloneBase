@@ -20,14 +20,24 @@
         </div>
 
         <template v-for="t in tables" :key="t.title">
-          <h4 class="mt-h">{{ t.title }}</h4>
+          <div class="mt-between">
+            <h4 class="mt-h">{{ t.title }}</h4>
+            <input v-if="t.key === 'people'" v-model="personQ" type="search" class="mt-input" placeholder="Tìm họ tên..." aria-label="Tìm họ tên trong bảng thống kê" style="width: 220px" />
+          </div>
           <p v-if="!t.rows.length" class="faint">Không có dữ liệu.</p>
           <div v-else class="table-wrap">
             <table class="mt-table">
               <thead><tr><th v-for="c in t.cols" :key="c[0]">{{ c[1] }}</th></tr></thead>
               <tbody>
                 <tr v-for="(r, i) in t.rows" :key="i">
-                  <td v-for="c in t.cols" :key="c[0]" :class="{ 'mt-num': typeof r[c[0]] === 'number' }">{{ c[2] ? c[2](r[c[0]]) : r[c[0]] ?? '—' }}</td>
+                  <td v-for="c in t.cols" :key="c[0]" :class="{ 'mt-num': typeof r[c[0]] === 'number', 'st-bad': c[0] === 'absent_unexcused' && r[c[0]] > 0 }">
+                    <RouterLink v-if="t.key === 'tasks' && c[0] === 'title' && r.id" :to="`/tasks/${r.id}`" class="mt-link">{{ r[c[0]] }}</RouterLink>
+                    <div v-else-if="t.key === 'kind' && c[0] === 'count'">
+                      <div>{{ r[c[0]] }}</div>
+                      <div class="st-bar"><i :style="{ width: `${maxKindCount ? Math.round((r[c[0]] / maxKindCount) * 100) : 0}%` }" /></div>
+                    </div>
+                    <template v-else>{{ c[2] ? c[2](r[c[0]]) : r[c[0]] ?? '—' }}</template>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -40,6 +50,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import { NSelect } from 'naive-ui';
 import { meetingsApi } from '@/api/meetings';
 import { fmtDate, todayIso, yearStartIso } from '@/utils/format';
@@ -58,6 +69,9 @@ const d = ref(null);
 const loading = ref(true);
 const error = ref('');
 const errorStatus = ref(0);
+const personQ = ref('');
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const maxKindCount = computed(() => Math.max(0, ...(d.value?.by_kind || []).map((x) => Number(x.count) || 0)));
 const state = computed(() => (loading.value ? 'loading' : errorStatus.value === 403 ? 'forbidden' : error.value ? 'error' : 'ready'));
 const pct = (v) => (v === null || v === undefined ? '—' : `${v}%`);
 
@@ -65,13 +79,18 @@ const attendCols = [
   ['invited', 'Được mời'], ['checked', 'Đã điểm danh'], ['present', 'Có mặt'], ['late', 'Muộn'],
   ['absent_excused', 'Vắng có lý do'], ['absent_unexcused', 'Vắng không lý do'], ['rate', 'Tỷ lệ', pct]
 ];
-const tables = computed(() => (d.value ? [
-  { title: 'Theo loại họp', rows: d.value.by_kind, cols: [['label', 'Loại'], ['count', 'Số cuộc'], ['hours', 'Giờ']] },
-  { title: 'Theo tháng', rows: d.value.by_month, cols: [['month', 'Tháng'], ['count', 'Số cuộc'], ['hours', 'Giờ']] },
-  { title: 'Theo phòng', rows: d.value.depts, cols: [['department_name', 'Phòng'], ['people', 'Số người'], ...attendCols] },
-  { title: 'Theo người', rows: d.value.people, cols: [['full_name', 'Họ và tên'], ['department_name', 'Phòng'], ...attendCols, ['declined', 'Báo vắng']] },
-  { title: 'Việc sau họp quá hạn', rows: d.value.tasks.items, cols: [['title', 'Công việc'], ['assignee_name', 'Người thực hiện'], ['due_date', 'Hạn', (v) => fmtDate(v)], ['meeting_title', 'Cuộc họp']] }
-] : []));
+const tables = computed(() => {
+  if (!d.value) return [];
+  const pq = norm(personQ.value.trim());
+  const people = pq ? (d.value.people || []).filter((p) => norm(p.full_name).includes(pq)) : (d.value.people || []);
+  return [
+    { key: 'kind', title: 'Theo loại họp', rows: d.value.by_kind, cols: [['label', 'Loại'], ['count', 'Số cuộc'], ['hours', 'Giờ']] },
+    { key: 'month', title: 'Theo tháng', rows: d.value.by_month, cols: [['month', 'Tháng'], ['count', 'Số cuộc'], ['hours', 'Giờ']] },
+    { key: 'depts', title: 'Theo phòng', rows: d.value.depts, cols: [['department_name', 'Phòng'], ['people', 'Số người'], ...attendCols] },
+    { key: 'people', title: 'Theo người', rows: people, cols: [['full_name', 'Họ và tên'], ['department_name', 'Phòng'], ...attendCols, ['declined', 'Báo vắng']] },
+    { key: 'tasks', title: 'Việc sau họp quá hạn', rows: d.value.tasks.items, cols: [['title', 'Công việc'], ['assignee_name', 'Người thực hiện'], ['due_date', 'Hạn', (v) => fmtDate(v)], ['meeting_title', 'Cuộc họp']] }
+  ];
+});
 
 async function load() {
   loading.value = true;
@@ -90,3 +109,9 @@ function exportXlsx() { run(() => meetingsApi.exportStats({ ...f })); }
 
 onMounted(load);
 </script>
+
+<style scoped>
+.st-bar { height: 5px; background: var(--surface-3); border-radius: 5px; overflow: hidden; margin-top: 3px; min-width: 60px; }
+.st-bar i { display: block; height: 100%; background: var(--accent); }
+.st-bad { color: var(--danger); font-weight: 700; }
+</style>

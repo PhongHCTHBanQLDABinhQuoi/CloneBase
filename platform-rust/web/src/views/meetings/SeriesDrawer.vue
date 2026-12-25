@@ -6,11 +6,28 @@
           <StatusChip :tone="SERIES_TONE[s.status]">{{ s.status_name }}</StatusChip>
           <span class="faint">{{ s.rule_text }}</span>
         </div>
+        <div v-if="s.status === 'paused'" class="mt-warn">
+          <b>Đang tạm dừng</b><template v-if="s.pause_reason">: {{ s.pause_reason }}</template>
+        </div>
+        <div v-if="s.status === 'ended'" class="mt-warn">
+          <b>Đã kết thúc</b><template v-if="s.end_reason">: {{ s.end_reason }}</template>
+        </div>
+        <div class="sd-tiles">
+          <StatTile label="Đã họp" :value="s.held_count ?? 0" />
+          <StatTile label="Sắp tới" :value="s.upcoming_count ?? 0" />
+          <StatTile label="Đã hủy" :value="s.cancelled_count ?? 0" tone="danger" />
+          <StatTile label="Trùng phòng" :value="s.issues?.length ?? 0" tone="review" />
+        </div>
         <dl class="mt-kv">
           <dt>Loại</dt><dd>{{ s.kind_name }}</dd>
+          <template v-if="s.start_date"><dt>Bắt đầu từ</dt><dd>{{ fmtDate(s.start_date) }}</dd></template>
+          <dt>Điều kiện kết thúc</dt>
+          <dd>{{ s.end_mode === 'until' && s.until_date ? `Đến ${fmtDate(s.until_date)}` : s.end_mode === 'count' && s.count_limit ? `Sau ${s.count_limit} lần` : 'Không thời hạn' }}</dd>
+          <dt>Ngày nghỉ lễ</dt><dd>{{ s.skip_holidays ? 'Bỏ qua ngày lễ' : 'Vẫn họp' }}</dd>
           <dt>Địa điểm</dt><dd>{{ s.place || '—' }}</dd>
           <dt>Chủ trì</dt><dd>{{ s.chair_name || s.chair_text || '—' }}</dd>
           <dt>Thư ký</dt><dd>{{ s.secretary_name || '—' }}</dd>
+          <template v-if="s.department_name"><dt>Đơn vị tổ chức</dt><dd>{{ s.department_name }}</dd></template>
           <dt>Thành phần</dt>
           <dd>
             {{ s.member_count }} người
@@ -18,9 +35,9 @@
             <template v-if="s.role_names?.length"> · vai trò: {{ s.role_names.join(', ') }}</template>
             <template v-if="s.dept_names?.length"> · phòng: {{ s.dept_names.join(', ') }}</template>
           </dd>
+          <template v-if="s.guests"><dt>Khách mời</dt><dd class="mt-pre">{{ s.guests }}</dd></template>
+          <template v-if="s.agenda"><dt>Nội dung</dt><dd class="mt-pre">{{ s.agenda }}</dd></template>
           <dt>Người tạo</dt><dd>{{ s.created_by_name || '—' }}</dd>
-          <template v-if="s.pause_reason"><dt>Lý do tạm dừng</dt><dd>{{ s.pause_reason }}</dd></template>
-          <template v-if="s.end_reason"><dt>Lý do kết thúc</dt><dd>{{ s.end_reason }}</dd></template>
         </dl>
 
         <template v-if="s.issues?.length">
@@ -38,6 +55,7 @@
             <div>
               <button type="button" class="mt-link" @click="$emit('open', m.id)">{{ whenText(m) }}</button>
               <div class="faint">{{ m.room_name || m.location || '—' }}</div>
+              <div v-if="m.status === 'cancelled' && m.cancel_reason" class="faint">Lý do hủy: {{ m.cancel_reason }}</div>
             </div>
             <div class="mt-row">
               <StatusChip v-if="m.status === 'cancelled'" tone="cancelled">Đã hủy</StatusChip>
@@ -73,8 +91,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { meetingsApi } from '@/api/meetings';
-import { fmtDateTime, todayIso } from '@/utils/format';
+import { fmtDate, fmtDateTime, todayIso } from '@/utils/format';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
+import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
@@ -87,7 +106,7 @@ const props = defineProps({
   version: { type: Number, default: 0 }
 });
 const emit = defineEmits(['close', 'changed', 'edit', 'open']);
-const { busy, run } = useAct();
+const { busy, run, toast } = useAct();
 const confirm = useConfirm();
 
 const groups = [{ key: 'upcoming', label: 'Các lần sắp tới' }, { key: 'past', label: 'Các lần đã qua' }];
@@ -128,14 +147,34 @@ watch(() => [props.seriesId, props.version], load, { immediate: true });
 
 function pause() {
   const id = s.value.id;
-  confirm.ask({ title: 'Tạm dừng cuộc họp lặp lại', message: 'Các lần chưa diễn ra sẽ được gỡ khỏi lịch.', okText: 'Tạm dừng', reasonMode: 'optional' }, async (reason) => {
-    const ok = await run(() => meetingsApi.pauseSeries(id, reason), 'Đã tạm dừng');
-    if (ok) emit('changed');
-    return ok;
+  confirm.ask({
+    title: 'Tạm dừng cuộc họp lặp lại',
+    message: `${s.value.upcoming_count || 0} lần họp chưa diễn ra sẽ được gỡ khỏi lịch và thông báo cho thành phần.`,
+    okText: 'Tạm dừng',
+    reasonMode: 'optional',
+    reasonLabel: 'Lý do tạm dừng'
+  }, async (reason) => {
+    const r = await run(() => meetingsApi.pauseSeries(id, reason));
+    if (r) {
+      toast.push(`Đã tạm dừng, gỡ ${r.removed ?? 0} lần họp sắp tới.`, 'ok');
+      emit('changed');
+    }
+    return r;
   });
 }
-async function resume() {
-  if (await run(() => meetingsApi.resumeSeries(s.value.id), 'Đã tiếp tục và sinh lại lịch')) emit('changed');
+function resume() {
+  confirm.ask({
+    title: 'Tiếp tục chuỗi họp',
+    message: 'Hệ thống sẽ tạo lại các lần họp sắp tới theo quy tắc chuỗi.',
+    okText: 'Tiếp tục'
+  }, async () => {
+    const r = await run(() => meetingsApi.resumeSeries(s.value.id));
+    if (r) {
+      toast.push(`Đã tiếp tục: thêm ${r.created ?? 0}, gỡ ${r.removed ?? 0}, trùng phòng ${r.conflicts?.length || 0}.`, r.conflicts?.length ? 'warn' : 'ok', 6000);
+      emit('changed');
+    }
+    return r;
+  });
 }
 function openEnd() { endFrom.value = todayIso(); endOpen.value = true; }
 async function doEnd(reason) {
@@ -145,3 +184,8 @@ async function doEnd(reason) {
   emit('changed');
 }
 </script>
+
+<style scoped>
+.sd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 600px) { .sd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

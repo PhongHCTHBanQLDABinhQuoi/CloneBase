@@ -10,11 +10,11 @@
         </div>
       </div>
       <div class="field-row">
-        <div class="field-group"><label>Giờ bắt đầu *</label><input v-model="f.start_time" type="time" class="mt-input" required /></div>
+        <div class="field-group"><label>Giờ bắt đầu *</label><input v-model="f.start_time" type="time" class="mt-input" required @change="onStartTimeChange" /></div>
         <div class="field-group">
           <label>Kết thúc *</label>
           <div class="mt-row">
-            <input v-model="f.end_time" type="time" class="mt-input" required aria-label="Giờ kết thúc" />
+            <input v-model="f.end_time" type="time" class="mt-input" required aria-label="Giờ kết thúc" @change="updateDur" />
             <input v-if="mode === 'edit' || (mode === 'create' && !repeat)" v-model="f.end_date" type="date" class="mt-input" :min="f.date" aria-label="Ngày kết thúc (nếu nhiều ngày)" />
           </div>
         </div>
@@ -176,6 +176,42 @@ function fillTemplate(src) {
   f.in_week_schedule = !!src.in_week_schedule;
 }
 
+let lastDurMin = 90;
+function toMin(t) {
+  const [h, m] = String(t || '').split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+}
+function fromMin(mins) {
+  const c = Math.max(0, Math.min(23 * 60 + 59, mins));
+  return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
+}
+function updateDur() {
+  const s = toMin(f.start_time);
+  const e = toMin(f.end_time);
+  if (s !== null && e !== null && e > s) lastDurMin = e - s;
+}
+function onStartTimeChange() {
+  const s = toMin(f.start_time);
+  if (s !== null && lastDurMin > 0) f.end_time = fromMin(s + lastDurMin);
+}
+function defaultDateTime() {
+  const now = new Date();
+  const nextH = now.getHours() + 1;
+  if (nextH >= 8 && nextH < 17) {
+    return {
+      date: todayIso(),
+      start_time: `${String(nextH).padStart(2, '0')}:00`,
+      end_time: fromMin(nextH * 60 + 60)
+    };
+  }
+  const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return {
+    date: `${tmr.getFullYear()}-${String(tmr.getMonth() + 1).padStart(2, '0')}-${String(tmr.getDate()).padStart(2, '0')}`,
+    start_time: '08:00',
+    end_time: '09:30'
+  };
+}
+
 function init() {
   Object.assign(f, blank());
   repeat.value = false;
@@ -207,16 +243,40 @@ function init() {
     f.until_date = s.until_date || '';
     f.count_limit = s.count_limit ?? null;
     f.skip_holidays = !!s.skip_holidays;
-  } else if (props.prefill) {
-    if (props.prefill.date) f.date = props.prefill.date;
-    if (props.prefill.room_id) f.room_id = props.prefill.room_id;
+  } else {
+    const dt = defaultDateTime();
+    f.date = dt.date;
+    f.start_time = dt.start_time;
+    f.end_time = dt.end_time;
+    if (props.prefill) {
+      if (props.prefill.date) f.date = props.prefill.date;
+      if (props.prefill.room_id) f.room_id = props.prefill.room_id;
+      if (props.prefill.repeat) repeat.value = true;
+      if (props.prefill.copy) {
+        fillTemplate({ ...props.prefill.copy, agenda: props.prefill.copy.agenda_text });
+        f.start_time = hm(props.prefill.copy.start_at) || f.start_time;
+        f.end_time = hm(props.prefill.copy.end_at) || f.end_time;
+        f.member_ids = (props.prefill.copy.members || []).map((x) => x.user_id);
+      }
+    }
   }
+  updateDur();
   membersAtOpen = memberKey();
   agendaAtOpen = f.agenda;
 }
 
 function onKind(k) {
-  if (k === 'flag_ceremony' && props.mode === 'create') f.all_staff = true;
+  if (props.mode !== 'create') return;
+  if (k === 'flag_ceremony') {
+    f.all_staff = true;
+    f.in_week_schedule = true;
+    if (!f.title.trim()) f.title = 'Lễ chào cờ đầu tuần';
+  } else if (k === 'weekly_briefing') {
+    f.in_week_schedule = true;
+    if (!f.title.trim()) f.title = 'Giao ban công tác tuần';
+  } else if (k === 'business_trip') {
+    f.room_id = null;
+  }
 }
 
 function templateBody() {
@@ -285,9 +345,15 @@ onBeforeUnmount(() => clearTimeout(timer));
 function reportSave(r) {
   const warn = r?.warnings?.length || 0;
   const conflicts = r?.conflicts?.length || 0;
-  if (conflicts) toast.push(`Đã lưu. ${conflicts} lần họp trùng phòng, chưa được bố trí phòng.`, 'warn', 6000);
-  else if (warn) toast.push(`Đã lưu. Có ${warn} trường hợp thành viên trùng lịch.`, 'warn', 6000);
-  else toast.push('Đã lưu', 'ok');
+  const parts = [];
+  if (r?.created !== undefined) parts.push(`tạo ${r.created}`);
+  if (r?.updated !== undefined) parts.push(`cập nhật ${r.updated}`);
+  if (r?.removed !== undefined) parts.push(`gỡ ${r.removed}`);
+  if (r?.cancelled !== undefined) parts.push(`hủy ${r.cancelled}`);
+  const summary = parts.length ? ` (${parts.join(', ')})` : '';
+  if (conflicts) toast.push(`Đã lưu${summary}. ${conflicts} lần họp trùng phòng — xem chi tiết chuỗi để bố trí lại phòng.`, 'warn', 7000);
+  else if (warn) toast.push(`Đã lưu${summary}. Có ${warn} trường hợp thành viên trùng lịch.`, 'warn', 6000);
+  else toast.push(`Đã lưu${summary}`, 'ok');
 }
 
 async function submit() {

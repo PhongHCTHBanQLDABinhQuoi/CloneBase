@@ -1,7 +1,10 @@
 <template>
   <div class="mt-stack">
     <div class="mt-between">
-      <h4 class="mt-h">Chương trình ({{ m.agenda_minutes || 0 }} phút)</h4>
+      <div class="mt-row">
+        <h4 class="mt-h">Chương trình ({{ m.agenda_minutes || 0 }}<template v-if="meetingMinutes">/{{ meetingMinutes }}</template> phút)</h4>
+        <StatusChip v-if="agendaOver" tone="danger">Vượt thời lượng cuộc họp</StatusChip>
+      </div>
       <BaseButton v-if="m.perm.agenda" variant="secondary" size="sm" @click="openAgenda(null)">Thêm mục</BaseButton>
     </div>
     <p v-if="!m.agenda?.length && !m.perm.agenda" class="faint">Chưa có chương trình chi tiết.</p>
@@ -96,6 +99,13 @@ const confirm = useConfirm();
 const ag = reactive({ open: false, id: null, title: '', presenter_id: null, presenter_text: '', duration_min: null, note: '' });
 const pr = reactive({ open: false, id: null, user_id: null, content: '', due_at: '', agenda_item_id: null });
 const agendaOpts = computed(() => (props.m.agenda || []).map((a) => ({ value: a.id, label: a.title })));
+const meetingMinutes = computed(() => {
+  if (!props.m.start_at || !props.m.end_at) return 0;
+  const s = new Date(String(props.m.start_at).replace(' ', 'T')).getTime();
+  const e = new Date(String(props.m.end_at).replace(' ', 'T')).getTime();
+  return Number.isFinite(s) && Number.isFinite(e) && e > s ? Math.round((e - s) / 60000) : 0;
+});
+const agendaOver = computed(() => meetingMinutes.value > 0 && Number(props.m.agenda_minutes || 0) > meetingMinutes.value);
 
 async function act(fn, msg) {
   const ok = await run(fn, msg);
