@@ -299,7 +299,10 @@ async function loadCurrent() {
   plannedNotice.value = false;
   loading.value = true;
   if (auth.previewMode) {
-    rows.value = cfg.value.sampleRows?.[tab.key] || [];
+    const sample = cfg.value.sampleRows?.[tab.key];
+    rows.value = Array.isArray(sample) ? sample : [];
+    // Phân hệ không khai báo dữ liệu mẫu (vd: Quản trị) thì báo "chờ API", không bịa bản ghi.
+    if (!sample && cfg.value.plannedApi) plannedNotice.value = true;
     loading.value = false;
     return;
   }

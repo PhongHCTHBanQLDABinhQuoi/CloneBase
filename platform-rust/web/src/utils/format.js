@@ -143,31 +143,67 @@ export function yearStartIso(year = new Date().getFullYear()) {
   return `${year}-01-01`;
 }
 
+// --- Làm sạch HTML dùng chung -------------------------------------------------
+// Danh sách trắng BẰNG với danh sách của backend (`drive.rs`, mod `html`) để phân hệ
+// Tài liệu, Bảng tin, Đề xuất, Quy trình dùng chung một bộ lọc: giữ tiêu đề, bảng,
+// liên kết; chặn script/style/iframe, mọi thuộc tính `on*`, và `javascript:`/`data:`.
+const HTML_ALLOWED = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'SUB', 'SUP', 'H1', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI',
+  'BLOCKQUOTE', 'PRE', 'CODE', 'HR', 'DIV', 'SPAN', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'A']);
+// Thẻ bị XÓA CẢ NỘI DUNG (thẻ ngoài danh sách trắng mà không nằm đây thì chỉ bị bóc vỏ, giữ chữ bên trong)
+const HTML_DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'NOSCRIPT', 'TEMPLATE', 'TEXTAREA', 'SELECT', 'OPTION', 'SVG', 'MATH',
+  'HEAD', 'TITLE', 'XML', 'FRAME', 'FRAMESET', 'APPLET', 'CANVAS', 'AUDIO', 'VIDEO', 'BUTTON', 'FORM', 'LINK', 'META', 'BASE']);
+// Thuộc tính được giữ, theo từng thẻ. Mọi thuộc tính khác (kể cả `on*`, `style`, `srcset`) đều bị bỏ.
+const HTML_KEEP_ATTRS = { A: ['href', 'title'], TD: ['colspan', 'rowspan'], TH: ['colspan', 'rowspan'] };
+
+/** Đường dẫn được phép trong `href`/`src`: http(s), mailto, tel, neo trong trang, đường dẫn tuyệt đối cùng gốc. */
+export const SAFE_HREF = /^(https?:\/\/|mailto:|tel:|#|\/(?!\/))/i;
+const EXTERNAL_HREF = /^(https?:|mailto:|tel:)/i;
+
 export function sanitizeHtml(input) {
-  if (!input || typeof document === 'undefined') return String(input || '');
-  const allowed = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'P', 'DIV', 'UL', 'OL', 'LI']);
-  const tpl = document.createElement('template');
-  tpl.innerHTML = String(input);
+  const raw = String(input || '');
+  if (!raw) return '';
+  // Ngoài trình duyệt (dựng bản, kiểm thử nút) thì bỏ hẳn thẻ cho chắc, không trả về HTML thô.
+  if (typeof DOMParser === 'undefined') return raw.replace(/<[^>]*>/g, '');
+  // DOMParser: tài liệu trơ — không chạy script, không tải tài nguyên
+  const doc = new DOMParser().parseFromString(`<!doctype html><body>${raw}</body>`, 'text/html');
   const walk = (node) => {
-    const children = Array.from(node.childNodes);
-    for (const child of children) {
-      if (child.nodeType === 1) {
-        if (!allowed.has(child.tagName)) {
-          const text = document.createTextNode(child.textContent || '');
-          node.replaceChild(text, child);
-        } else {
-          for (const attr of Array.from(child.attributes)) {
-            child.removeAttribute(attr.name);
-          }
-          walk(child);
-        }
-      } else if (child.nodeType === 8) {
-        node.removeChild(child);
+    for (const ch of [...node.childNodes]) {
+      if (ch.nodeType === 3) continue; // văn bản
+      if (ch.nodeType !== 1) { ch.remove(); continue; } // chú thích, CDATA...
+      const tag = ch.tagName.toUpperCase();
+      if (!HTML_ALLOWED.has(tag)) {
+        if (HTML_DROP.has(tag)) { ch.remove(); continue; }
+        walk(ch);
+        ch.replaceWith(...ch.childNodes); // bóc vỏ, giữ chữ bên trong
+        continue;
       }
+      const keep = HTML_KEEP_ATTRS[tag] || [];
+      const href = (ch.getAttribute('href') || '').trim();
+      const src = (ch.getAttribute('src') || '').trim();
+      for (const a of [...ch.attributes]) {
+        if (!keep.includes(a.name.toLowerCase())) ch.removeAttribute(a.name);
+      }
+      if (keep.includes('href') && href) {
+        if (!SAFE_HREF.test(href)) ch.removeAttribute('href');
+        else ch.setAttribute('href', href);
+      }
+      if (keep.includes('src') && src) {
+        if (!SAFE_HREF.test(src)) ch.removeAttribute('src');
+        else ch.setAttribute('src', src);
+      }
+      if (tag === 'A' && ch.hasAttribute('href')) {
+        if (EXTERNAL_HREF.test(ch.getAttribute('href'))) ch.setAttribute('target', '_blank');
+        ch.setAttribute('rel', 'noopener noreferrer');
+      }
+      walk(ch);
     }
   };
-  walk(tpl.content);
-  return tpl.innerHTML;
+  walk(doc.body);
+  return doc.body.innerHTML;
+}
+
+export function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export async function copyToClipboard(text) {

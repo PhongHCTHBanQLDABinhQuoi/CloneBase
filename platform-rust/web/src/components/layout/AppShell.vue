@@ -148,8 +148,10 @@ const toast = useToastStore();
 
 const askLogout = ref(false);
 const mobileNavOpen = ref(false);
-const badges = ref({ timeoff: 0, tasks: 0, requests: 0 });
+const badges = ref({ timeoff: 0, tasks: 0, requests: 0, chat: 0 });
 let eventSource = null;
+let unreadTimer = null;
+let unreadAt = 0;
 
 const currentTitle = computed(() => route.meta?.title || 'Không gian làm việc');
 const currentSub = computed(() => route.meta?.subtitle || 'Ban QLDA ĐTXD phường Bình Quới');
@@ -184,6 +186,7 @@ async function confirmLogout() {
     eventSource.close();
     eventSource = null;
   }
+  stopChatUnread();
   dir.reset();
   await auth.logout();
   router.replace('/login');
@@ -205,6 +208,7 @@ function connectEvents() {
       try {
         const d = JSON.parse(e.data);
         if (d?.module) window.dispatchEvent(new CustomEvent(`qtdh:${d.module}`, { detail: d }));
+        if (d?.module === 'chat') loadChatUnread();
       } catch { /* ignore */ }
     });
   } catch {
@@ -212,10 +216,41 @@ function connectEvents() {
   }
 }
 
+// Huy hiệu tin nhắn chưa đọc: `GET /api/chat/unread` -> { unread, conversations }.
+// Gọi nhẹ nhàng: 60 giây/lần, dừng khi tab bị ẩn hoặc chưa đăng nhập, và chặn gọi dồn (<15 giây).
+async function loadChatUnread(force = false) {
+  if (auth.previewMode || !auth.isAuthenticated) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  const now = Date.now();
+  if (!force && now - unreadAt < 15000) return;
+  unreadAt = now;
+  try {
+    const r = await api.get('/api/chat/unread');
+    badges.value = { ...badges.value, chat: Number(r?.unread) || 0 };
+  } catch {
+    // Im lặng khi backend chưa bật phân hệ Tin nhắn
+  }
+}
+
+function onVisibility() {
+  if (!document.hidden) loadChatUnread();
+}
+
+function stopChatUnread() {
+  if (unreadTimer) {
+    clearInterval(unreadTimer);
+    unreadTimer = null;
+  }
+  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
+}
+
 onMounted(async () => {
   if (auth.previewMode || !auth.isAuthenticated) return;
   dir.load();
   connectEvents();
+  loadChatUnread(true);
+  unreadTimer = setInterval(() => loadChatUnread(true), 60000);
+  document.addEventListener('visibilitychange', onVisibility);
   try {
     const [toCnt, tCnt, rCnt] = await Promise.allSettled([
       api.get('/api/timeoff/requests/counts'),
@@ -237,6 +272,7 @@ onBeforeUnmount(() => {
     eventSource.close();
     eventSource = null;
   }
+  stopChatUnread();
 });
 </script>
 

@@ -30,7 +30,7 @@
               <AppIcon :name="item.icon" :size="16" />
             </span>
             <span class="nav-label">{{ item.label }}</span>
-            <span v-if="item.badge" class="nav-badge tabular">{{ item.badge }}</span>
+            <span v-if="item.badge" class="nav-badge tabular" :title="`${item.badge} mục cần xem`">{{ item.badge > 99 ? '99+' : item.badge }}</span>
           </a>
         </RouterLink>
       </div>
@@ -97,7 +97,7 @@ const groups = computed(() => {
         { to: '/docs', label: 'Văn thư', icon: 'file' },
         { to: '/drive', label: 'Kho tệp', icon: 'folder' },
         { to: '/esign', label: 'Ký số', icon: 'pen' },
-        { to: '/chat', label: 'Tin nhắn', icon: 'comment' },
+        { to: '/chat', label: 'Tin nhắn', icon: 'comment', badge: props.badges.chat || 0 },
         { to: '/meetings', label: 'Cuộc họp', icon: 'video' },
         { to: '/booking', label: 'Đặt phòng & xe', icon: 'pin' },
         { to: '/goals', label: 'Mục tiêu OKR', icon: 'flag' },
