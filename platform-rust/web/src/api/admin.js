@@ -64,6 +64,7 @@ export const adminApi = {
   loginHistory: (query) => api.get(`${A}/login-history`, { query }),
   exportLoginHistory: (query) => api.download(`${A}/login-history`, 'lich-su-dang-nhap.csv', { query: { ...query, format: 'csv' } }),
   audit: (query) => api.get(`${A}/audit`, { query }),
+  securityLog: (query) => api.get(`${A}/security-log`, { query }),
   auditOne: (id) => api.get(`${A}/audit/${enc(id)}`),
   exportAudit: (query) => api.download(`${A}/audit`, 'nhat-ky-hoat-dong.csv', { query: { ...query, format: 'csv' } }),
   sessions: () => api.get(`${A}/sessions`),

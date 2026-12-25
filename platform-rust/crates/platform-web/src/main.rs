@@ -17,6 +17,7 @@ use std::sync::Arc;
 mod account; // Tài khoản của chính mình: 2 lớp, quên mật khẩu, hồ sơ, phiên, ảnh đại diện.
 mod groups;
 mod policy;
+mod security_log;
 mod auth;
 mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
 mod events;
@@ -389,7 +390,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/app-demo", get(demo_page));
 
     // A4: mount route Rust cho phân hệ ĐÃ bật trong PORTED_MODULES; còn lại rơi fallback → proxy Node.
-    let mut app = app.merge(account::routes()).merge(groups::routes()).merge(policy::routes());
+    let mut app = app.merge(account::routes()).merge(groups::routes()).merge(policy::routes()).merge(security_log::routes());
     if cfg.is_ported("news") {
         app = app.merge(news::routes());
         tracing::info!("phân hệ 'news' BẬT — mount route Rust /api/news/*");
@@ -474,6 +475,8 @@ async fn main() -> anyhow::Result<()> {
     let app = app
         .nest_service("/ui", ui_service)
         .fallback(proxy::proxy_handler)
+        // Ghi thao tác nhạy cảm kèm kết quả — nằm trong auth để đã biết người dùng.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), security_log::record))
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),

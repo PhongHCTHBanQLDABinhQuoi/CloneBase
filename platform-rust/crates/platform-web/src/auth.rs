@@ -81,6 +81,7 @@ pub async fn auth_middleware(
                 let owned = req.extensions().get::<axum::extract::MatchedPath>().is_some();
                 if owned {
                     if let Some((msg, code)) = gate_decision(req.uri().path(), &acc) {
+                        crate::security_log::write(&st.pg, uid, req.method().as_str(), req.uri().path(), 403, "").await;
                         return (StatusCode::FORBIDDEN, Json(json!({ "error": msg, "details": { "code": code } }))).into_response();
                     }
                 }
