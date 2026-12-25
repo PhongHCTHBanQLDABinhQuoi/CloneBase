@@ -780,6 +780,39 @@ qua cổng Rust **229/231**; cùng bộ trên Node gốc 230/231 (lỗi chung: t
 > **Số migration module kế (0015–0026 ĐÃ GỘP, chừa 0019):** esign **0027** (đánh số mới, KHÔNG dùng lại 0019) ·
 > recruit 0028 · admin 0029. ⛔ Module PII (payroll/lương, citizen/dân, gpmb, ipm) để CUỐI (0030+) và CHỈ khi HCTH chốt.
 
+## 🎨 WAVE 9 — LÀM LẠI GIAO DIỆN `/ui` (24–25/12)
+
+**Vì sao:** máy chủ đã đủ 29 phân hệ nhưng `/ui` chỉ là khung — ở các phân hệ dùng hằng ngày mới phủ
+15–40% thao tác của giao diện cũ (`public/js/modules/<m>.js`). HCTH mở ra thấy "thiếu rất nhiều so với
+Base/Lark". Thêm nữa CSDL thật `data/app.db` chưa có dữ liệu nghiệp vụ nên màn nào cũng hiện số 0.
+
+**Đã làm**
+- `platform-rust/docs/giao-dien/<m>.md` — 15 bảng đối chiếu: mỗi dòng = một thao tác + tuyến API +
+  trạng thái `/ui` (Có / Một phần / Thiếu) + ghi chú cho người dựng. Nguồn: giao diện cũ Node.
+- `platform-rust/docs/GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN.md` — lệnh giao: phạm vi, 7 lằn ranh bảo mật,
+  môi trường, thứ tự 7 đợt, tiêu chí "xong".
+- **BẢN CHẠY MẪU** `platform-rust/scripts/ban-mau.mjs`: cổng Rust **8180** + Node nền 8181, thư mục
+  `data-demo/` (git-ignored), 16 tài khoản tên giả "… Mẫu", mật khẩu ngẫu nhiên ở `data-demo/ban-mau.json`.
+  **Mọi việc dựng/kiểm giao diện chạy trên 8180 — KHÔNG đụng 8080/8081 (hệ thống thật).**
+  `web/vite.config.js` đã mặc định proxy `/api` sang 8180.
+- 4 lane FE (`fe/sync-1..4` → `fe/integrate` → `frontend/vue-ui`, PR #1) đã **làm lại cả 29 phân hệ**:
+  415 tệp Vue, +57.864 dòng. Nhánh `frontend/vue-ui` đi trước `main` 41 commit, hợp nhất khô **sạch**.
+- Nền (`d054e0a`): deep-link thông báo cho 18 phân hệ, tone toast, bỏ `AppShell` lồng ở 23 view,
+  cờ quyền admin ở SideNav.
+
+**Đang chạy (25/12)**
+| Việc | Nhánh / nơi làm | Nội dung |
+|---|---|---|
+| Nạp dữ liệu mẫu | `platform-rust/scripts/ban-mau-nap.mjs` + `data-demo/` | sinh dữ liệu nghiệp vụ giả cho 29 phân hệ trên bản mẫu |
+| Tệp dùng chung | `frontend/vue-ui` | `sanitizeHtml` đủ thẻ, huy hiệu tin chưa đọc, bỏ dữ liệu mẫu ở `modulesRegistry`, proxy `/vendor` |
+| Vá máy chủ theo `THIEU-API.md` | `fix/be-ui-gaps` | meetings `agenda`, assets `perm.close`, drive `favorite`, chat `roles`/cờ webhook, `GET /api/hrm/meta`, giới hạn 5 MB nhập gpmb, cờ per-object ipm |
+
+**Còn lại**
+- Hợp nhất `frontend/vue-ui` → `main` sau khi kiểm trên bản mẫu có dữ liệu.
+- 14 phân hệ chưa có bảng đối chiếu (`admin, assets, booking, citizen, dashboard, docs?, drive, hrm,
+  kpi, meetings, onboarding, portal, tables, training, workflow`) — chỉ cần khi rà lại độ phủ.
+- `/vendor/pdfjs` vẫn do Node phát (Rust proxy) — chấp nhận theo WAVE 8.4, ghi để nhớ.
+
 ## 🌊 WAVE 2 (HCTH giao 11/12 tối) — ✅ ĐÃ GỘP HẾT 7 MODULE (commit `93a3a6a`)
 > **✅ 7 module wave-2 (automation/workflow/kpi/dashboard/portal/onboarding/training) ĐÃ GỘP vào `main` + BẬT.** Bảng dưới giữ để tham chiếu worktree/nhánh.
 > terminal nào xong module hiện tại thì **tự lấy** 1 dòng dưới đây
