@@ -50,10 +50,47 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[contenteditable="true"]:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-outline, var(--accent));
   outline-offset: 2px;
   box-shadow: var(--focus-ring);
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 2000;
+  padding: 10px 16px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  box-shadow: var(--sh-2);
+  transition: top var(--t-fast);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 12px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 svg {
@@ -88,6 +125,17 @@ svg {
   gap: 12px;
 }
 
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger) !important;
+}
+
 .error-banner {
   padding: 13px 16px;
   border-radius: var(--r);
@@ -118,7 +166,7 @@ svg {
 }
 
 .n-data-table .n-data-table-tr.dt-clickable:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-outline, var(--accent));
   outline-offset: -2px;
   background-color: var(--row-hover);
 }

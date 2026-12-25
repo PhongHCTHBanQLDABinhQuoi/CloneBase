@@ -507,14 +507,15 @@ async function restore() {
 
 <style scoped>
 .drv-status { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-bottom: 8px; font-size: 13px; }
-.drv-err { color: #c93b3b; }
+.drv-err { color: var(--danger); }
 .drv-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid #d98b1f; border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; font-size: 13.5px; }
 .drv-editor { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .drv-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--border); }
 .drv-toolbar button, .drv-toolbar select { border: 1px solid var(--border); background: transparent; color: var(--ink); border-radius: 6px; padding: 4px 9px; font-size: 13px; cursor: pointer; }
 .drv-toolbar button:hover { background: var(--accent-soft); }
 .drv-toolbar select option { color: #000; }
-.drv-doc { min-height: 480px; padding: 24px; outline: none; line-height: 1.55; overflow-wrap: anywhere; overflow-x: auto; }
+.drv-doc { min-height: 480px; padding: 24px; line-height: 1.55; overflow-wrap: anywhere; overflow-x: auto; }
+.drv-doc:focus-visible { outline: 2px solid var(--focus-outline, var(--accent)); outline-offset: -2px; }
 .drv-preview { min-height: 0; max-height: 65vh; overflow: auto; padding: 4px; }
 .drv-doc :deep(table) { border-collapse: collapse; width: 100%; margin: 8px 0; }
 .drv-doc :deep(td), .drv-doc :deep(th) { border: 1px solid var(--border); padding: 5px 8px; vertical-align: top; }

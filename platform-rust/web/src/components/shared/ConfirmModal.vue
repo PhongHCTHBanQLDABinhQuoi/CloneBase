@@ -13,9 +13,11 @@
         type="textarea"
         :rows="3"
         :placeholder="reasonPlaceholder"
+        :status="errorMsg ? 'error' : undefined"
+        :input-props="{ 'aria-invalid': errorMsg ? 'true' : undefined, 'aria-describedby': errorMsg ? inputId + '-err' : undefined }"
         @keydown.ctrl.enter.prevent="onConfirm"
       />
-      <div v-if="errorMsg" class="cm-err" role="alert">{{ errorMsg }}</div>
+      <div v-if="errorMsg" :id="inputId + '-err'" class="cm-err" role="alert">{{ errorMsg }}</div>
     </div>
     <template #footer>
       <BaseButton variant="ghost" :disabled="loading" @click="onClose">{{ cancelText }}</BaseButton>
