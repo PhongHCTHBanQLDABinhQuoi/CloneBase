@@ -4,13 +4,12 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 76 · Một phần: 7 · Thiếu: 7 → mức phủ ≈ **88%** (Có = 1, Một phần = 0,5)
+- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 82 · Một phần: 6 · Thiếu: 2 → mức phủ ≈ **94%** (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
 - **Đây là phân hệ được dựng lại đầy đủ nhất trong `/ui`.** Toàn bộ 6 màn chính đã có: danh sách bảng, không gian làm việc 5 tab (Dữ liệu · Thùng rác · Cột · Phân quyền · Biểu mẫu công khai), 4 kiểu hiển thị (Lưới · Kanban · Lịch · Thư viện), ngăn kéo bản ghi kèm bình luận và lịch sử, nhập Excel 2 bước, cấu hình biểu mẫu công khai. Mọi tuyến `/api/tables/*` mà giao diện cũ dùng đều đã có trong Rust — chỉ `PUT /api/tables/settings` còn đi qua Node (proxy), nhưng vẫn gọi được từ `/ui`.
-- **Thiếu lớn nhất: không sửa được dữ liệu ngay trên lưới.** Giao diện cũ cho bấm vào ô để sửa tại chỗ (Enter lưu, Esc hủy), bật/tắt ô đánh dấu bằng một cú bấm. `/ui` buộc mở ngăn kéo cho từng bản ghi — nhập liệu hàng loạt kiểu bảng tính chậm hơn hẳn. Đây là thao tác dùng nhiều nhất của một "sổ theo dõi".
-- **Không sắp xếp được bằng cách bấm tiêu đề cột**: `/ui` đặt `sortable: false` cho mọi cột lưới, phải mở ngăn Lọc/Sắp xếp. Giao diện cũ bấm tiêu đề để xoay vòng tăng → giảm → bỏ.
-- **Nhập Excel bỏ tùy chọn "dòng đầu tiên là tiêu đề"**: `/ui` luôn coi dòng 1 là tiêu đề, nên tệp không có dòng tiêu đề sẽ mất bản ghi đầu tiên. Màn ghép cột cũng chỉ xem trước một giá trị mẫu mỗi cột (cũ: 8 dòng), và không hiện tiến độ khi nhập nhiều lô.
-- **Bộ lọc và chế độ xem không ghi lên địa chỉ**: `/ui` chỉ đưa `table`, `tab`, `record` lên địa chỉ; đổi tab là mất bộ lọc đang dùng, không gửi được liên kết tới "bảng đang lọc theo điều kiện X" (giao diện cũ cũng chỉ có `?view=`, nhưng ít nhất giữ được chế độ xem).
-- **Vài lời nhắc nghiệp vụ bị mất**: không còn nhắc "bản ghi trong thùng rác tự xóa sau 90 ngày", không còn giải thích ba vai trò Quản lý / Biên tập / Xem trong màn phân quyền, không còn cảnh báo khi bảng mới tạo chỉ có cột "Tên".
+- **Đã có lại** sửa trực tiếp trong ô, sắp xếp bằng tiêu đề cột (`InlineGrid.vue`), ô "dòng đầu tiên là tiêu đề" khi nhập, các dải nhắc ba vai trò và 90 ngày, `?record=` trên địa chỉ.
+- **Bộ lọc và chế độ xem không ghi lên địa chỉ** (dòng 43), và **chưa kiểm trường bắt buộc trên giao diện** (dòng 49) — hai dòng `Thiếu` còn lại.
+- **Cột chính trên lưới** không còn in đậm / bấm để mở: người sửa được bấm vào là sửa ô, mở bản ghi bằng STT hoặc nút cuối dòng (dòng 16).
+- Nhập Excel chỉ xem trước một giá trị mẫu mỗi cột (cũ: 8 dòng), không hiện tiến độ khi nhập nhiều lô (dòng 78, 81).
 - Điểm tốt vượt bản cũ: cột có `hidden` (ẩn mặc định) và `width` (độ rộng), lọc theo cột **Liên kết** và toán tử `in` cho cột Chọn một, Lịch lọc theo tháng **ở máy chủ** (bản cũ tải 1.000 bản ghi rồi lọc trên trình duyệt), nhập được tệp CSV/TSV, báo trước **danh sách lựa chọn mới sẽ thêm** khi nhập, thêm thẻ ngay từ làn Kanban, chọn số dòng mỗi trang, xuất được cả CSV lẫn XLSX.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -44,10 +43,10 @@
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
-| 16 | Lưới | Bảng dữ liệu: cột STT + các cột đang hiện, cuộn ngang, cột chính in đậm mở bản ghi | GET /api/tables/{id}/records?page=&size= | **Có** | Trả `{ total, page, size, records[] }`; mỗi bản ghi: `id, seq, label, data{}, files{}, links{}, source, form_id, created_by, created_at, updated_by, updated_at` (+ `deleted_at` khi ở thùng rác). Khóa ô trong `data` là `c<id cột>`. `size` tối đa 1000. |
+| 16 | Lưới | Bảng dữ liệu: cột STT + các cột đang hiện, cuộn ngang, cột chính in đậm mở bản ghi | GET /api/tables/{id}/records?page=&size= | **Một phần** (`InlineGrid.vue` đủ cột và cuộn ngang; cột chính không in đậm, người sửa được bấm vào là sửa ô chứ không mở bản ghi) | Trả `{ total, page, size, records[] }`; mỗi bản ghi: `id, seq, label, data{}, files{}, links{}, source, form_id, created_by, created_at, updated_by, updated_at` (+ `deleted_at` khi ở thùng rác). Khóa ô trong `data` là `c<id cột>`. `size` tối đa 1000. |
 | 17 | Lưới | Hiển thị đúng từng kiểu ô: số/tiền (thập phân + đơn vị), ngày (kèm giờ nếu có), chọn một/nhiều (nhãn có màu), ô đánh dấu, người dùng (tên), tệp (liên kết tải), liên kết (nhãn + cột tra cứu trong chú giải), văn bản dài rút gọn | GET /api/tables/{id}/records | **Có** | Tải tệp: GET /api/files/{id} (Node proxy); ảnh xem trực tiếp thêm `?inline=1`. Bản ghi liên kết mà người xem không được xem bảng nguồn trả `{ id, hidden: true }` → hiện "(không có quyền xem)", không lộ nhãn. |
 | 18 | Lưới | **Sửa trực tiếp trong ô** (bấm ô → ô nhập theo kiểu cột, Enter lưu, Esc hủy, rời ô thì lưu); bật/tắt **ô đánh dấu** bằng một cú bấm; cột Công thức không sửa | PUT /api/tables/{id}/records/{rid} `{ data: { c<id>: giá trị } }` → `{ record }` | **Có** (`InlineGrid.vue`, gửi sửa từng phần và cập nhật dòng tại chỗ) | Thao tác dùng nhiều nhất của phân hệ. Máy chủ nhận **sửa từng phần**: chỉ gửi ô đã đổi, các ô khác giữ nguyên. Trả về bản ghi đã tính lại công thức → thay dòng tại chỗ, không tải lại cả trang. Với kiểu Chọn nhiều, Người dùng, Tệp, Liên kết thì bản cũ mở ngăn bản ghi thay vì sửa tại ô. |
-| 19 | Lưới | **Sắp xếp bằng cách bấm tiêu đề cột** (tăng → giảm → bỏ) kèm mũi tên chỉ hướng | GET /api/tables/{id}/records?sort=[{"col":"c3","dir":"asc"}] | **Có** (`InlineGrid.vue`, bấm tiêu đề cột xoay `asc` → `desc` → bỏ) | `/ui` đặt `sortable: false` cho mọi cột, chỉ sắp xếp được trong ngăn Lọc/Sắp xếp. Máy chủ sắp xếp cột Chọn một theo **thứ tự lựa chọn đã khai**, không theo bảng chữ cái. |
+| 19 | Lưới | **Sắp xếp bằng cách bấm tiêu đề cột** (tăng → giảm → bỏ) kèm mũi tên chỉ hướng | GET /api/tables/{id}/records?sort=[{"col":"c3","dir":"asc"}] | **Có** (`InlineGrid.vue`, bấm tiêu đề cột xoay `asc` → `desc` → bỏ) | Cột Chọn nhiều, Tệp, Liên kết không sắp được. Máy chủ sắp xếp cột Chọn một theo **thứ tự lựa chọn đã khai**, không theo bảng chữ cái. |
 | 20 | Lưới | **Chọn dòng** bằng ô đánh dấu + chọn tất cả dòng trên trang | — | **Có** | Chỉ hiện khi `perm.edit`. |
 | 21 | Lưới | **Xóa hàng loạt** các dòng đã chọn vào thùng rác (hỏi xác nhận, báo số lượng) | POST /api/tables/{id}/records/bulk-delete `{ ids[] }` → `{ deleted }` | **Có** | Tối đa 5.000 mã mỗi lần. Vai trò `editor` trở lên. |
 | 22 | Lưới | **Phân trang** + tổng số bản ghi | GET /api/tables/{id}/records?page=&size= | **Có** | `/ui` thêm bộ chọn số dòng mỗi trang (20/50/100/200) và tự lùi về trang cuối còn dữ liệu sau khi xóa hết trang hiện tại. |
@@ -139,7 +138,7 @@
 |---|---|---|---|---|---|
 | 74 | Nhập – bước 1 | Chọn **tệp Excel (.xlsx, tối đa 3,5 MB)**, đọc mọi trang tính, chọn trang tính (kèm số dòng) | POST /api/tables/{id}/import/parse `{ file_b64 }` → `{ sheets[{ name, total, rows[][] }] }` | **Có** | Tuyến này **đã native trong Rust** (tài liệu đối chiếu Base còn ghi "Proxy" — đã lạc hậu). Giới hạn thân yêu cầu 6 MB. `/ui` nhận thêm .csv/.tsv/.txt và tự đoán dấu phân cách. |
 | 75 | Nhập – bước 1 | **Dán dữ liệu** sao chép từ Excel (mỗi dòng một bản ghi, cột cách nhau bằng Tab) | — (xử lý tại trình duyệt) | **Có** | |
-| 76 | Nhập – bước 1 | Ô **"Dòng đầu tiên là tiêu đề cột"** (bỏ chọn thì mọi dòng đều là dữ liệu và cột ghép theo thứ tự) | — | **Thiếu** | `/ui` luôn coi dòng 1 là tiêu đề → tệp không có tiêu đề sẽ **mất bản ghi đầu tiên** mà không báo. Cần đưa lại ô này. |
+| 76 | Nhập – bước 1 | Ô **"Dòng đầu tiên là tiêu đề cột"** (bỏ chọn thì mọi dòng đều là dữ liệu và cột ghép theo thứ tự) | — | **Có** (`ImportModal.vue`: ô `hasHeader`, tắt thì ghép theo thứ tự cột) | |
 | 77 | Nhập – bước 2 | **Tự ghép cột** theo tên cột trùng (bỏ dấu, không phân biệt hoa thường) | — | **Có** | `/ui` chặt hơn: mỗi cột đích chỉ ghép một lần. |
 | 78 | Nhập – bước 2 | Ghép tay từng cột tệp ↔ cột bảng (có **Bỏ qua**), kèm **xem trước dữ liệu** để đối chiếu; bắt buộc ghép cột chính | — | **Một phần** (chỉ xem trước một giá trị mẫu mỗi cột; bản cũ hiện 8 dòng đầu) | Cột Công thức và cột Tệp không nhận dữ liệu nhập. |
 | 79 | Nhập – bước 2 | Ô **"Tự thêm lựa chọn mới cho cột Chọn một, Chọn nhiều"** | POST /api/tables/{id}/import `{ add_choices: true }` | **Có** | Chỉ `perm.manage`. `/ui` còn hiện trước **danh sách lựa chọn sẽ được thêm** (`new_choices`) — tốt hơn bản cũ. |
@@ -205,12 +204,12 @@ Tài liệu đối chiếu Base (`docs/song-song/doi-chieu-base-C-office.md`, m�
 
 ## 5. Thứ tự làm đề nghị
 
-1. **Sửa trực tiếp trong ô trên Lưới** (mục 18) + bật/tắt ô đánh dấu một chạm + **sắp xếp bằng cách bấm tiêu đề cột** (mục 19) — hai việc này trả lại cảm giác "bảng tính" mà `/ui` đang mất.
-2. **Vá lỗi nhập Excel**: trả lại ô "dòng đầu tiên là tiêu đề" (mục 76 — đang **làm mất bản ghi** một cách im lặng), mở rộng xem trước lên 8 dòng, thêm tiến độ "đang nhập x/y".
+1. **Cột chính trên Lưới** in đậm, bấm để mở bản ghi (mục 16).
+2. **Nhập Excel**: mở rộng xem trước lên 8 dòng, thêm tiến độ "đang nhập x/y" (78, 81).
 3. **Kiểm tra trường bắt buộc trên giao diện** trước khi lưu bản ghi (mục 49) và báo lỗi tại từng ô.
-4. **Trả lại các dải nhắc nghiệp vụ**: giải thích ba vai trò ở tab Phân quyền (69), nhắc 90 ngày ở Thùng rác (73), nhắc đổi/bỏ lựa chọn sẽ sửa mọi bản ghi (58), nhắc bảng mới chỉ có cột "Tên" (7), và **nhắc không thu thập CCCD/số tài khoản** khi tạo bảng và tạo biểu mẫu công khai.
-5. **Bộ lọc và chế độ xem lên địa chỉ** (mục 43): `view`, `mode`, `q` và bộ lọc nén; mở/đóng bản ghi ghi vào `?record=` (55) để nút Quay lại hoạt động.
-6. **Hoàn thiện vặt**: cột "Biểu mẫu đang mở" trên danh sách bảng (5), đóng/mở biểu mẫu một chạm (87), trạng thái rỗng phân biệt "chưa có dữ liệu" và "không khớp bộ lọc" (23), khóa không cho ẩn cột chính (38).
+4. **Lời nhắc còn thiếu**: đổi/bỏ lựa chọn sẽ sửa mọi bản ghi (58), bảng mới chỉ có cột "Tên" (7), **không thu thập CCCD/số tài khoản** khi tạo bảng và biểu mẫu công khai.
+5. **Bộ lọc và chế độ xem lên địa chỉ** (mục 43): `view`, `mode`, `q` và bộ lọc nén.
+6. **Hoàn thiện vặt**: tìm bảng phía máy chủ (2), cột "Biểu mẫu đang mở" trên danh sách bảng (5), đóng/mở biểu mẫu một chạm (87), khóa không cho ẩn cột chính (38).
 7. **Thanh tổng hợp cuối bảng** (Đếm/Tổng/Trung bình) — cần thêm tuyến máy chủ trả số tổng hợp theo bộ lọc; là thứ cán bộ hỏi nhiều nhất sau khi lọc xong.
 8. **Nhóm dòng trong Lưới** và **cố định cột + kéo đổi độ rộng**, lưu theo từng chế độ xem.
 9. **Cột Tra cứu (Lookup) và Tổng hợp (Rollup)** — việc lớn, cần làm ở máy chủ trước (bảng chỉ mục liên kết + chặn vòng lặp), rồi mới thêm vào trình soạn cột.

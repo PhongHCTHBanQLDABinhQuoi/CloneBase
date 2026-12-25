@@ -1,17 +1,16 @@
 # Giao diện `workflow` — Quy trình : đối chiếu cũ ↔ `/ui` ↔ API
 
-> Tệp cũ: public/js/modules/workflow.js (1785 dòng) · Tệp mới: platform-rust/web/src/views/WorkflowView.vue (120 dòng) + platform-rust/web/src/views/workflow/ (18 tệp .vue = 2318 dòng + wfUtils.js) + platform-rust/web/src/api/workflow.js (61 dòng) · Ngày lập: 25/12/2026
+> Tệp cũ: public/js/modules/workflow.js (1785 dòng) · Tệp mới: platform-rust/web/src/views/WorkflowView.vue (120 dòng) + platform-rust/web/src/views/workflow/ (19 tệp .vue + wfUtils.js) + platform-rust/web/src/api/workflow.js (61 dòng) · Ngày lập: 25/12/2026
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 55 · Một phần: 19 · Thiếu: 16 → mức phủ ≈ 72% (Có = 1, Một phần = 0,5)
+- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 56 · Một phần: 20 · Thiếu: 14 → mức phủ ≈ 73% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
 - Nền của phân hệ đã dựng khá đủ: 4 tab (Phiếu · Quy trình · Báo cáo quy trình · Người xử lý), ngăn kéo chi tiết phiếu với đủ 11 nút thao tác theo `perm.*`, trình thiết kế quy trình 5 thẻ (kể cả **cây điều kiện VÀ/HOẶC**), nhập phiếu từ CSV **và** `.xlsx`, mẫu in Word, ký điện tử, việc cần làm, nhãn, liên kết đề xuất. Toàn bộ 46 tuyến `/api/workflow/*` giao diện cũ dùng **đều đã có trong Rust**; chỉ **POST `…/print-templates`** (thêm mẫu in) còn đi qua Node.
 - **Thiếu hẳn bảng Kanban theo bước và kéo thả** — đây là lối làm việc chính của người xử lý hồ sơ ở giao diện cũ (kéo thẻ sang cột kế = chuyển bước, kéo về = trả về, kéo vào Hoàn thành / Thất bại). Không có trang riêng của một quy trình, chỉ có ngăn kéo tóm tắt + lọc danh sách.
 - **Dữ liệu biểu mẫu trong chi tiết bị dàn phẳng**: giao diện cũ nhóm trường **theo từng bước** (Thông tin chung / Bước 1 / Bước 2 …) kèm huy hiệu trạng thái bước (Bước hiện tại · Đã qua — chỉ đọc · Chưa đến · Dừng tại bước này), đếm `đã nhập/tổng`, nhãn “vào”, biểu tượng khóa cho trường bảo mật, tô đỏ “Chưa nhập”, và nút **Lưu dữ liệu bước** ngay tại bước. `/ui` chỉ in một danh sách khóa–giá trị và một dòng “có N trường bảo mật bạn không được xem”.
-- **Không có bản in A4** “PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH” (quốc hiệu, bảng các bước xử lý, dữ liệu theo bước, chỗ ký, tùy chọn in kèm thảo luận) — chỉ in được theo mẫu Word đã tải lên, nên quy trình nào chưa có mẫu Word thì **không in được gì**.
 - **Số tiền mất phần “bằng chữ”** và không chấm phân cách nghìn khi nhập; trường **công thức** chỉ hiện “Tự tính khi lưu”, không tính ngay và không báo lỗi cú pháp lúc thiết kế; **bảng nhiều dòng** khi nhập không có dòng Tổng và không chặn `max_rows`.
 - Trình thiết kế **không kiểm tra hợp lệ trước khi lưu** (mã trường sai/trùng, bước thiếu người phụ trách, công thức lỗi, bảng chưa có cột) — người dùng chỉ biết khi máy chủ từ chối; cũng không có **Xem trước biểu mẫu**, không **nhân bản quy trình**, và danh sách trường là một danh sách phẳng (cũ gom theo bước, mở–thu, lọc theo tên).
-- Danh sách phiếu thiếu cột **Người tạo + ngày tạo**, huy hiệu **Đã lưu trữ**, **lý do thất bại** trên dòng, và cảnh báo hạn bước (tô màu, “quá N ngày”); không hiển thị số kết quả, không phân trang (máy chủ trả tối đa 1000 dòng).
+- Danh sách phiếu thiếu cột **Người tạo + ngày tạo**, huy hiệu **Đã lưu trữ**, **lý do thất bại** trên dòng, và cảnh báo hạn bước (tô màu, “quá N ngày”); không hiển thị tổng số kết quả, chỉ phân trang phía trình duyệt (máy chủ trả tối đa 1000 dòng).
 - Điểm tốt hơn bản cũ: lọc theo **bước đang ở** và **người xử lý**, nhập `.xlsx`, trình soạn **văn bản định dạng** thật, màn 403/404 riêng, liên kết đề xuất ngay khi khởi tạo phiếu.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -24,7 +23,7 @@
 | 2 | Phân mục | 4 tab: **Phiếu · Quy trình · Báo cáo quy trình · Người xử lý** | — | **Có** | Cũ là 4 trang rời (`/workflow`, `/workflow/templates/:id`, `/workflow/stats`, `/workflow/design/:id`). |
 | 3 | Dữ liệu nền | Nạp cờ quyền + mọi danh mục một lần khi vào phân hệ | GET /api/workflow/meta | **Có** | Trả `canManageTemplates`, `canViewAll`, `hasEsign` (`esign.use`), `hasTables`, `tables[]`, `hasRequests`, `mailConfigured` (hiện luôn `false`), `defaultCounterPattern`, `otherReason`, `roles[]` và các từ điển `assigneeTypes, assignKinds, fieldTypes, colTypes, ioTypes, condOps, counterReset, prevEdit, backModes, emailEvents, emailTo, emailVars[], statuses, visitResults`. **Phải dùng từ điển của máy chủ, không tự đặt nhãn.** |
 | 4 | Tra cứu | Tra **mã phiếu / số phiếu** trên mọi quy trình; đúng một kết quả chính xác thì mở luôn phiếu, nhiều kết quả thì liệt kê | GET /api/workflow/jobs/lookup?code= | **Có** | Mỗi dòng trả `id, code, counter_no, title, template_name, status_label, archived_at, exact`. Chỉ trong phạm vi người dùng được xem. |
-| 5 | Điều hướng | Địa chỉ giữ trạng thái và mở thẳng được một phiếu / một quy trình / màn thiết kế | — | **Một phần** (chỉ `?tab=`, `?job=`, `?scope=`, `?status=`) | Cần tuyến con `/workflow/jobs/:id`, `/workflow/jobs/:id/print`, `/workflow/templates/:id`, `/workflow/design/:id?`, `/workflow/stats`, `/workflow/import` — thông báo và các phân hệ khác dẫn vào `/workflow/jobs/{id}`. |
+| 5 | Điều hướng | Địa chỉ giữ trạng thái và mở thẳng được một phiếu / một quy trình / màn thiết kế | — | **Một phần** (có `?tab=`, `?job=`, `?scope=`, `?status=` và `/workflow/jobs/:id` chuyển về `?job=`; chưa có địa chỉ cho một quy trình, màn thiết kế, nhập tệp) | Cần tuyến con `/workflow/jobs/:id`, `/workflow/jobs/:id/print`, `/workflow/templates/:id`, `/workflow/design/:id?`, `/workflow/stats`, `/workflow/import` — thông báo và các phân hệ khác dẫn vào `/workflow/jobs/{id}`. |
 
 ### B. Danh sách phiếu (tab “Phiếu”)
 
@@ -44,7 +43,7 @@
 | 17 | Bảng | Cột **Người tạo + ngày tạo**, huy hiệu **Đã lưu trữ**, **lý do thất bại** hiện ngay trên dòng | GET /api/workflow/jobs | **Thiếu** | `created_by, created_at, archived_at, fail_reason`. |
 | 18 | Hàng loạt | Chọn nhiều phiếu đang xử lý (**tối đa 20**) → **Chuyển bước hàng loạt** / **Kéo ngược hàng loạt** (lý do bắt buộc) → bảng kết quả từng phiếu | POST /api/workflow/jobs/bulk `{ ids, action: forward\|back, note, assignee_id }` | **Có** | Trả `{ total, ok, failed, results[{ id, code, title, ok, step_name, assignee_name, error }] }`. Chỉ cho chọn dòng `status = 'active'`. Nên chặn ngay khi chọn quá 20 (hiện chỉ cảnh báo lúc mở hộp thoại). |
 | 19 | Xuất | **Xuất Excel / CSV** danh sách theo đúng bộ lọc đang áp dụng (kèm trường dữ liệu) | GET /api/workflow/jobs?format=xlsx\|csv&…(bộ lọc) | **Có** | Giới hạn 5000 dòng khi xuất. |
-| 20 | Bảng | Hiện **số kết quả** và phân trang khi danh sách dài | GET /api/workflow/jobs?limit= | **Thiếu** | Máy chủ mặc định trả 1000 dòng (tối đa 5000) và **không** trả tổng số — cần đếm riêng hoặc tải thêm theo `limit`. Bản cũ cũng chỉ hiện “N phiếu” của trang hiện tại. |
+| 20 | Bảng | Hiện **số kết quả** và phân trang khi danh sách dài | GET /api/workflow/jobs?limit= | **Một phần** (`DataTable.vue` tự phân trang phía trình duyệt khi > 20 dòng; không hiện dòng tổng số kết quả, không gửi `limit` nên danh sách quá 1000 phiếu bị cắt mà không báo) | Máy chủ mặc định trả 1000 dòng (tối đa 5000) và **không** trả tổng số — cần đếm riêng hoặc tải thêm theo `limit`. Bản cũ cũng chỉ hiện “N phiếu” của trang hiện tại. |
 
 ### C. Khởi tạo và sửa phiếu
 
@@ -154,7 +153,7 @@
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
 | 89 | In | **In theo mẫu Word** của quy trình: chọn mẫu, tùy chọn kèm thảo luận, tải tệp về | GET /api/workflow/jobs/{id}/print/{pid}?comments=0\|1 | **Có** | Danh sách mẫu ở `print_templates[{ id, name, description, include_comments }]` trong chi tiết phiếu. |
-| 90 | In | **Bản in A4 “PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH”**: quốc hiệu + tên cơ quan, bảng thông tin phiếu (mã, số, tiêu đề, phòng, người tạo, trạng thái, nhãn, mô tả), **I. Thông tin chung**, **II. Các bước xử lý** (TT, bước, người xử lý, nhận lúc + hạn, kết thúc, kết quả + ý kiến), **III. Dữ liệu theo bước**, tùy chọn **in kèm thảo luận**, hai chỗ ký (Người tạo phiếu – Người đang xử lý / xử lý cuối), dòng “In từ Hệ thống … lúc …” | — (dựng và in từ trình duyệt; thảo luận lấy ở /api/comments — Node proxy) | **Có** (xem trước A4 `WfPrintPreview.vue` dùng chung `PrintSheet`, mở từ nút "In phiếu" trong ngăn kéo chi tiết phiếu) | Cần tuyến `/workflow/jobs/:id/print` và khổ giấy A4 dùng chung với các phân hệ khác. **Quy trình chưa tải mẫu Word thì hiện không in được gì** — đây là lỗ hổng nghiệp vụ, hồ sơ giấy vẫn phải kẹp phiếu in. |
+| 90 | In | **Bản in A4 “PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH”**: quốc hiệu + tên cơ quan, bảng thông tin phiếu (mã, số, tiêu đề, phòng, người tạo, trạng thái, nhãn, mô tả), **I. Thông tin chung**, **II. Các bước xử lý** (TT, bước, người xử lý, nhận lúc + hạn, kết thúc, kết quả + ý kiến), **III. Dữ liệu theo bước**, tùy chọn **in kèm thảo luận**, hai chỗ ký (Người tạo phiếu – Người đang xử lý / xử lý cuối), dòng “In từ Hệ thống … lúc …” | — (dựng và in từ trình duyệt; thảo luận lấy ở /api/comments — Node proxy) | **Có** (xem trước A4 `WfPrintPreview.vue` dùng chung `PrintSheet`, mở từ nút "In phiếu" trong ngăn kéo chi tiết phiếu) | In được cả khi quy trình chưa có mẫu Word; trường bảo mật không được xem không lên bản in. Chưa có địa chỉ riêng `/workflow/jobs/:id/print`. |
 
 **Điều cần biết thêm về máy chủ**
 
@@ -190,7 +189,6 @@ Tài liệu đối chiếu Base nhóm B (`docs/song-song/doi-chieu-base-B-work.m
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
 | **Kéo thả Kanban theo bước** (bản cũ đã có, giao diện mới bỏ mất) | Base Workflow | Cao | Không phải thiếu ở máy chủ — chỉ là giao diện; xếp đầu danh sách việc phải làm lại. |
-| **In phiếu khổ A4 không cần mẫu Word** | Base Workflow (in phiếu) | Cao | Hồ sơ giấy của Ban vẫn phải kẹp phiếu in; hiện chỉ in được khi quy trình đã tải mẫu `.docx`. |
 | **Chuyển bước nhanh ngay trong thông báo / trên điện thoại** (Chuyển bước · Trả về · Xem, kèm 3–5 trường chính) | Lark (thẻ tác vụ) | Cao | Máy chủ chưa có tuyến rút gọn; tạm dùng `forward`/`back` hiện có từ bảng thông báo. |
 | **Nhắc sắp đến hạn** (trước khi quá hạn bước) và **leo thang** lên quản lý quy trình khi quá hạn lâu | Lark Approval / Base Workflow | Vừa | Hiện chỉ nhắc khi **đã** quá hạn (08:05 ngày làm việc, mỗi phiếu một lần/ngày). |
 | **Gửi email theo sự kiện bước** thật sự chạy | Base Workflow | Vừa | Cấu hình đã lưu đủ (sự kiện, bước, người nhận, tiêu đề, nội dung, biến), nhưng Rust **không gửi thư** (`meta.mailConfigured = false`). Giao diện phải nói rõ. |
@@ -204,12 +202,11 @@ Tài liệu đối chiếu Base nhóm B (`docs/song-song/doi-chieu-base-B-work.m
 
 1. **Dữ liệu theo bước trong chi tiết phiếu** — nhóm trường theo Thông tin chung / từng bước, huy hiệu trạng thái bước, đếm trường, nhãn vào/ra, ô “Bảo mật — bạn không được xem” đúng chỗ, tô đỏ “Chưa nhập”, hộp “Còn thiếu trường bắt buộc” ở đầu phiếu, và nút **Lưu dữ liệu bước** tại chỗ.
 2. **Bảng Kanban theo bước + kéo thả** và **trang riêng của một quy trình** (`/workflow/templates/:id`) với 4 chế độ xem.
-3. **Bản in A4 của phiếu** (`/workflow/jobs/:id/print`), kèm tùy chọn in thảo luận; dùng lại khung in chung với phân hệ Đề xuất.
-4. **Hoàn thiện biểu mẫu nhập liệu**: số tiền (chấm nghìn + **bằng chữ**), bảng nhiều dòng có **dòng Tổng** và chặn `max_rows`, công thức tính ngay, **kiểm tra trường bắt buộc phía giao diện**, tệp đính kèm ngay khi khởi tạo, nạp sẵn người theo dõi mặc định.
-5. **Danh sách phiếu đủ cột và cảnh báo**: Người tạo + ngày tạo, huy hiệu Đã lưu trữ, lý do thất bại, “bước … từ N ngày”, hạn bước tô màu + “quá N ngày”, số kết quả; ẩn phạm vi “Nhân viên của tôi” khi không có cấp dưới.
-6. **Dải cảnh báo trong chi tiết** (hoàn thành / thất bại / hủy / quá hạn / chờ bạn xử lý kèm hướng dẫn bước), lượt xử lý có định dạng thời lượng và dấu “trễ hạn”, việc cần làm hiện ai làm / lúc nào, khối **Công việc giao từ phiếu**, nút **Sao chép liên kết**.
-7. **Trình thiết kế đúng nghĩa**: gom trường theo bước + lọc theo tên, **kiểm tra hợp lệ trước khi lưu**, **Xem trước biểu mẫu**, **Nhân bản quy trình**, báo lỗi công thức ngay; gom nhóm danh sách quy trình theo phòng phụ trách.
-8. **Hỗ trợ nhập liệu**: tải tệp CSV mẫu theo quy trình, tải danh sách dòng lỗi, phần hướng dẫn định dạng; chặn thiếu cột “Tiêu đề phiếu”.
-9. **Báo cáo trực quan**: thanh tiến trình cho phễu và thời gian xử lý, định dạng phút/giờ/ngày, tô đỏ vượt hạn; thống kê người xử lý thêm cột “Không có hạn”, bấm dòng xem phiếu, nút In và chú thích cách tính.
-10. **Gợi ý người xử lý theo cách giao việc** và thời hạn bước đích trong hộp chuyển bước; bắt buộc ghi chú khi chọn lý do thất bại “Khác”.
-11. **Bố cục điện thoại**: thẻ thay bảng, chi tiết một cột, thanh dính đáy Trả về / Chuyển bước, Kanban cuộn ngang.
+3. **Hoàn thiện biểu mẫu nhập liệu**: số tiền (chấm nghìn + **bằng chữ**), bảng nhiều dòng có **dòng Tổng** và chặn `max_rows`, công thức tính ngay, **kiểm tra trường bắt buộc phía giao diện**, tệp đính kèm ngay khi khởi tạo, nạp sẵn người theo dõi mặc định.
+4. **Danh sách phiếu đủ cột và cảnh báo**: Người tạo + ngày tạo, huy hiệu Đã lưu trữ, lý do thất bại, “bước … từ N ngày”, hạn bước tô màu + “quá N ngày”, số kết quả; ẩn phạm vi “Nhân viên của tôi” khi không có cấp dưới.
+5. **Dải cảnh báo trong chi tiết** (hoàn thành / thất bại / hủy / quá hạn / chờ bạn xử lý kèm hướng dẫn bước), lượt xử lý có định dạng thời lượng và dấu “trễ hạn”, việc cần làm hiện ai làm / lúc nào, khối **Công việc giao từ phiếu**, nút **Sao chép liên kết**.
+6. **Trình thiết kế đúng nghĩa**: gom trường theo bước + lọc theo tên, **kiểm tra hợp lệ trước khi lưu**, **Xem trước biểu mẫu**, **Nhân bản quy trình**, báo lỗi công thức ngay; gom nhóm danh sách quy trình theo phòng phụ trách.
+7. **Hỗ trợ nhập liệu**: tải tệp CSV mẫu theo quy trình, tải danh sách dòng lỗi, phần hướng dẫn định dạng; chặn thiếu cột “Tiêu đề phiếu”.
+8. **Báo cáo trực quan**: thanh tiến trình cho phễu và thời gian xử lý, định dạng phút/giờ/ngày, tô đỏ vượt hạn; thống kê người xử lý thêm cột “Không có hạn”, bấm dòng xem phiếu, nút In và chú thích cách tính.
+9. **Gợi ý người xử lý theo cách giao việc** và thời hạn bước đích trong hộp chuyển bước; bắt buộc ghi chú khi chọn lý do thất bại “Khác”.
+10. **Bố cục điện thoại**: thẻ thay bảng, chi tiết một cột, thanh dính đáy Trả về / Chuyển bước, Kanban cuộn ngang.

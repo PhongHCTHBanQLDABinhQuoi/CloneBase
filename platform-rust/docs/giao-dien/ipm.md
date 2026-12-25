@@ -6,7 +6,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): **111** · `/ui` đã **Có: 111** · **Một phần: 0** · **Thiếu: 0** → mức phủ **100%** theo bảng này (bổ sung 25/12/2026).
+- Số chức năng (dòng bảng mục 2): 111 · `/ui` đã Có: 111 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
 - Đã bù: đường dẫn và bộ lọc trên URL, in 3 báo cáo nộp cấp trên, biểu đồ giải ngân theo tháng, các bộ lọc còn thiếu, khối tóm tắt và vốn theo năm trong chi tiết dự án, các chỗ thiếu nhỏ ở hợp đồng, bảo lãnh, cấu hình.
 - Kiểm trên bản mẫu dữ liệu giả với `ipm.finance`, `ipm.manage`, chỉ `ipm.view`, quản trị `*` và tài khoản không có quyền. Các lệnh ghi mới (nạp thủ tục theo giai đoạn, đánh giá từ hợp đồng, đổi thứ tự danh mục) mới kiểm tới biểu mẫu/nút, **chưa bấm lưu**.
 - Điểm tốt: ngăn chi tiết gói thầu, hợp đồng, nhà thầu nối chéo nhau bằng liên kết bấm được; mọi nút ghi đều theo đúng cờ `perms` máy chủ trả (kể cả `perms` per-object của từng dự án, nên quản trị `*` không vượt quyền); biểu mẫu sửa chỉ gửi trường đã đổi; xác nhận trước khi xóa nêu rõ điều kiện không xóa được.
@@ -41,7 +41,7 @@
 | 1 | Khung chung | Thanh 7 thẻ: Dự án · Gói thầu · Hợp đồng · Nhà thầu · Vốn và giải ngân · Báo cáo · Cấu hình | GET /api/ipm/meta | **Có** | Thẻ "Vốn và giải ngân" chỉ hiện khi `perms.finance`. |
 | 2 | Khung chung | Màn chặn khi chưa được cấp quyền xem phân hệ | GET /api/ipm/meta → 403 | **Có** | Hiện tên 3 quyền cần xin. Lỗi khác 403 → băng lỗi + nút Thử lại. |
 | 3 | Khung chung | Đường dẫn sâu tới từng bản ghi và giữ bộ lọc trên URL (dự án kèm thẻ con, hợp đồng, nhà thầu, năm, loại báo cáo) | — | **Có** | Bản cũ có 10 đường dẫn (`/ipm`, `/ipm/projects/:id?tab=`, `/ipm/packages`, `/ipm/contracts`, `/ipm/contracts/:id`, `/ipm/contractors`, `/ipm/contractors/:id`, `/ipm/capital?tab=&year=`, `/ipm/reports?type=`, `/ipm/settings`). Thông báo nhắc hạn của máy chủ trỏ `/ipm/contracts/{id}` và `/ipm/projects/{id}?tab=progress`. Chỉ đưa số định danh lên URL, không đưa tên. `/ui` đưa thẻ, bộ lọc, từ khóa, năm, loại báo cáo và bản ghi đang mở lên `/ipm?…` (`useIpmQuery.js`); các đường dẫn cũ `/ipm/...` chuyển hướng về, `?tab=` của dự án đổi thành `ptab`. Từ khóa ở thẻ Nhà thầu cố ý không lên URL (có thể là tên người). |
-| 4 | Khung chung | Phân trang danh sách | — (cắt trang phía trình duyệt) | **Có** | Bản cũ 30 dòng/trang (giải ngân 50); `/ui` 10 dòng/trang + sắp xếp cột. Máy chủ trả toàn bộ danh sách (giải ngân tối đa 2000 dòng). |
+| 4 | Khung chung | Phân trang danh sách | — (cắt trang phía trình duyệt) | **Có** | Bản cũ 30 dòng/trang (giải ngân 50); `/ui` 20 dòng/trang + sắp xếp cột. Máy chủ trả toàn bộ danh sách (giải ngân tối đa 2000 dòng). |
 | 5 | Danh mục dự án | Bảng dự án: mã, tên + địa điểm + nhóm, giai đoạn, trạng thái, tổng mức đầu tư, khối lượng (thanh %), giải ngân năm + nhãn "Chậm", cán bộ phụ trách; bấm dòng mở chi tiết | GET /api/ipm/projects | **Có** | Cột tổng mức chỉ hiện khi `perms.values`; cột giải ngân chỉ khi `perms.finance` (`year_plan`=0 → "Chưa giao vốn"). Trường: `code`, `name`, `location`, `group_name`, `phase`/`phase_name`, `status`/`status_name`, `total`, `progress_pct`, `rate`, `late`, `officer_name`. Đã có cột Phụ trách. |
 | 6 | Danh mục dự án | 4 ô thống kê: số dự án theo bộ lọc · đang chuẩn bị · đang thực hiện · tỷ lệ giải ngân năm (bấm sang Vốn và giải ngân; không có quyền tài chính thì thay bằng "Kết thúc xây dựng") | GET /api/ipm/projects | **Có** | Tính từ danh sách đã lọc: tổng `year_plan`, `year_disbursed`; tô cảnh báo khi có dòng `late`. Tính trên danh sách đang lọc; bấm ô giai đoạn để lọc, bấm ô giải ngân sang Vốn và giải ngân. |
 | 7 | Danh mục dự án | Tìm theo mã, tên, địa điểm (gõ xong chờ ~0,4 giây) | GET /api/ipm/projects?q= | **Có** | |
@@ -124,13 +124,13 @@
 | 84 | Vốn – Tổng hợp | Biểu đồ giải ngân theo tháng: cột % giải ngân trong tháng, đường tỷ lệ lũy kế (vẽ đến tháng tham chiếu), đường chỉ tiêu lũy kế; kèm bảng số liệu 12 tháng thu gọn | cùng tuyến (`chart`) | **Có** | `chart`: `plan`, `months[]` (`m`, `amount`, `cum`, `rate`, `target`), `ref_month`, `late`, `target`. Chưa có kế hoạch vốn → dòng chữ thay biểu đồ. `IpmMonthChart.vue`: cột % trong tháng, đường lũy kế, đường chỉ tiêu, chú giải, bảng 12 tháng. |
 | 85 | Vốn – Tổng hợp | Bảng theo nguồn vốn: giao đầu năm, điều chỉnh, bổ sung, tổng kế hoạch, đã giải ngân, tỷ lệ + cảnh báo | cùng tuyến (`sources`) | **Có** | Bảng đủ giao đầu năm, điều chỉnh, bổ sung, kế hoạch, giải ngân, tỷ lệ. |
 | 86 | Vốn – Tổng hợp | Bảng theo dự án × nguồn vốn, bấm mở dự án | cùng tuyến (`rows`) | **Có** | |
-| 87 | Vốn và giải ngân | Chọn năm kế hoạch | …?year= | **Có** (5 năm; bản cũ 10 năm) | 10 năm. |
+| 87 | Vốn và giải ngân | Chọn năm kế hoạch | …?year= | **Có** | 10 năm. |
 | 88 | Vốn và giải ngân | Lọc theo dự án, theo nguồn vốn (áp cho tổng hợp, kế hoạch vốn, giải ngân) | …?project_id= · ?source= | **Có** | Lọc dự án và nguồn vốn áp cho tổng hợp, kế hoạch vốn, giải ngân. |
-| 89 | Vốn – Kế hoạch vốn | Bảng kế hoạch vốn năm + dòng tổng theo bộ lọc | GET /api/ipm/capital/plans?year= | **Có** (thiếu dòng tổng) | Có dòng tổng theo bộ lọc. |
+| 89 | Vốn – Kế hoạch vốn | Bảng kế hoạch vốn năm + dòng tổng theo bộ lọc | GET /api/ipm/capital/plans?year= | **Có** | `IpmFinancePanel.vue`: dòng "Tổng kế hoạch vốn theo bộ lọc" ngay trên bảng. |
 | 90 | Vốn – Kế hoạch vốn | Thêm kế hoạch vốn (dự án, năm, nguồn, loại, số vốn, QĐ giao vốn) | POST /api/ipm/capital/plans | **Có** | Chỉ loại "Điều chỉnh" được nhập số âm. |
 | 91 | Vốn – Kế hoạch vốn | Sửa kế hoạch vốn | PUT /api/ipm/capital/plans/{kid} | **Có** | |
 | 92 | Vốn – Kế hoạch vốn | Xóa kế hoạch vốn | DELETE /api/ipm/capital/plans/{kid} | **Có** | |
-| 93 | Vốn – Giải ngân | Bảng các lần giải ngân thuộc kế hoạch năm + số lần và tổng tiền | GET /api/ipm/disbursements?year= | **Có** (có thêm lọc loại `kind`; thiếu dòng tổng) | Có lọc loại `kind`, số lần và tổng tiền. Lọc theo `plan_year`. |
+| 93 | Vốn – Giải ngân | Bảng các lần giải ngân thuộc kế hoạch năm + số lần và tổng tiền | GET /api/ipm/disbursements?year= | **Có** | `IpmFinancePanel.vue`: lọc loại `kind`, dòng số lần và tổng tiền ngay trên bảng. Lọc theo `plan_year`. |
 | 94 | Vốn – Giải ngân | Ghi nhận giải ngân (ô "Thu hồi tạm ứng" chỉ hiện với loại Thanh toán; danh sách hợp đồng thu hẹp theo dự án) | POST /api/ipm/disbursements | **Có** | Tạm ứng/thanh toán bắt buộc gắn hợp đồng. Vượt giá trị hợp đồng hoặc thu hồi quá số dư tạm ứng → 400 kèm số còn lại. Bỏ trống `plan_year` → theo năm ngày chi. |
 | 95 | Vốn – Giải ngân | Sửa một lần giải ngân | PUT /api/ipm/disbursements/{did} | **Có** | |
 | 96 | Vốn – Giải ngân | Xóa một lần giải ngân | DELETE /api/ipm/disbursements/{did} | **Có** | Tạm ứng đã bị thu hồi một phần → 400. |
@@ -192,15 +192,6 @@ Trạng thái phải có ở mọi màn: đang tải, rỗng (kèm nút thêm n�
 
 Lưu ý: tài liệu nhóm E ghi "xuất .xlsx còn proxy Node", nhưng mã hiện tại đã có `ipm/xlsx.rs` và ba tuyến báo cáo tự trả tệp `.xlsx` — coi mã là đúng.
 
-## 5. Thứ tự làm đề nghị
+## 5. Việc còn lại
 
-1. **Khung + đường dẫn:** tách đường dẫn cho từng thẻ và từng bản ghi (dự án kèm thẻ con, hợp đồng, nhà thầu), đưa bộ lọc lên chuỗi truy vấn; ẩn thẻ Vốn khi không có `perms.finance`. Việc này mở khóa liên kết từ thông báo nhắc hạn.
-2. **Danh mục dự án đủ bộ lọc:** trạng thái mặc định "đang triển khai + tạm dừng", nhóm, nguồn vốn, năm, "Tôi phụ trách", cột phụ trách, ô thống kê theo giai đoạn.
-3. **Chi tiết dự án – hoàn thiện ghi:** sửa/xóa quyết định; thêm/sửa đầy đủ/xóa thủ tục pháp lý + nạp mẫu theo giai đoạn; sửa/xóa mốc tiến độ (nhập ngày thực tế, % mốc).
-4. **Chi tiết hợp đồng – hoàn thiện ghi:** phụ lục thêm/sửa/xóa; bảo lãnh sửa/xóa; sửa/xóa lần giải ngân; biểu mẫu nghiệm thu – bảo hành – quyết toán riêng có hai ô ghi chú; thêm đánh giá nhà thầu.
-5. **Vốn và giải ngân:** biểu đồ theo tháng + bảng số liệu; lọc dự án, nguồn vốn; sửa kế hoạch vốn và lần giải ngân; thẻ "Bảo lãnh sắp hết hạn" có chọn số ngày và nút gửi nhắc; thẻ Vốn trong chi tiết dự án có chọn năm + biểu đồ.
-6. **Báo cáo:** màn xem 3 báo cáo dựng theo `columns`, bộ lọc, đơn vị tính, xuất Excel đúng bộ lọc, in có tiêu đề/chữ ký, nhập vướng mắc – kiến nghị.
-7. **Tệp đính kèm và bình luận:** một thành phần dùng chung gọi `/api/files`, `/api/comments` cho `ipm_project`, `ipm_legal`, `ipm_contract`; xử lý 403 đúng quy tắc quyền.
-8. **Cấu hình:** tham số, chỉ tiêu 12 tháng, cột báo cáo giám sát, sửa/khôi phục danh mục.
-9. **Nhà thầu và phần còn lại:** thêm/xóa đánh giá ở chi tiết nhà thầu; lọc gói thầu theo dự án/lĩnh vực, hợp đồng theo dự án/"Đang bảo hành"; liên kết dự án Công việc; thẻ GPMB đầy đủ + liên kết sang phân hệ GPMB.
-10. **Rà quyền lần cuối** bằng 4 loại tài khoản: chỉ `ipm.view`, `ipm.manage`, `ipm.finance`, quản trị `*` — kiểm cột tiền, khối tài chính, nút ghi, tệp hợp đồng đúng theo bảng "Quy tắc quyền". Khi dựng và chụp màn hình dùng `?preview=sample`, không dùng số liệu thật.
+Bảng mục 2 đã đủ; còn lại là các mục ở mục 4. Các lệnh ghi nêu ở mục 1 (nạp thủ tục theo giai đoạn, đánh giá từ hợp đồng, đổi thứ tự danh mục) vẫn cần bấm lưu thử trên bản mẫu dữ liệu giả.

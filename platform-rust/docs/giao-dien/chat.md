@@ -4,8 +4,8 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 61 · `/ui` đã **Có: 58** · **Một phần: 1** · **Thiếu: 2** → mức phủ ≈ **95,9%** (Có = 1, Một phần = 0,5)
-- **Chỉ còn 2 việc chưa làm, cả hai đều ở lớp "toàn cục" ngoài trang Tin nhắn**: nút chat nổi góc dưới phải kèm bảng danh sách nhanh và cửa sổ chat nhỏ (dòng 10); và thông báo nổi khi có tin 1-1 mới mà mình đang mở trang khác (dòng 11) — hiện máy chủ chỉ gửi chuông `chat.direct` cho người **đang ngoại tuyến** (`skip_online`), còn giao diện không tự dựng thông báo từ sự kiện `message.new`.
+- Số chức năng (dòng bảng mục 2): 61 · `/ui` đã Có: 58 · Một phần: 2 · Thiếu: 1 → mức phủ ≈ 96,7% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
+- **Cửa sổ chat nổi đã có nhưng đọc sai dữ liệu** (dòng 10, 11): `FloatingChat.vue` nghe `detail.action/preview/conversation_id` trong khi sự kiện có dạng `{type, data}` → thông báo nổi không bao giờ hiện, cửa sổ đang mở không tự nhận tin mới. Máy chủ chỉ gửi chuông `chat.direct` cho người **đang ngoại tuyến** (`skip_online`).
 - Thiếu sót nhỏ duy nhất còn lại: dòng "N người đã xem" mới hiện số và danh sách tên khi rê chuột, **chưa có ảnh đại diện** người đã xem (dòng 21).
 - Không còn lỗi đọc sai trường nào trong 3 lỗi cũ: xem trước tin cuối dựng từ `last_message` đúng dạng (`lastPreview`), huy hiệu chưa đọc đọc `unread`, tin "của tôi" so `user_id`; tin thu hồi, tin hệ thống, tin bình chọn và tin của bot đều có cách hiển thị riêng.
 - Điểm tốt: đây là phân hệ phủ sâu nhất — đã có **thời gian thực đầy đủ** (`/api/events` → `qtdh:chat`: tin mới, sửa, thu hồi, cảm xúc, đang soạn, đã đọc, hội thoại bị gỡ), phân trang 2 chiều `before`/`after`/`around` có giữ vị trí cuộn, bù tin khi tab ẩn trở lại, luồng trả lời, bình chọn, webhook, Trợ lý điều hành và trang Quản lý kênh.
@@ -26,8 +26,8 @@ Tuyến Rust thật: `platform-rust/crates/platform-web/src/chat.rs` + `chat/ext
 | 7 | Cột hội thoại | Tìm trong mọi tin nhắn (≥ 2 ký tự, có dấu hoặc không dấu), bấm kết quả nhảy tới tin | GET /api/chat/search?q= | **Có** | Kết quả: `id, conversation_id, conversation_name, user_name, body, created_at, thread_root_id`. |
 | 8 | Cột hội thoại | "Tin đã lưu": danh sách tin mình đã lưu, bấm để mở đúng chỗ, bỏ lưu | GET /api/chat/saved · POST /api/chat/messages/{mid}/save `{saved:false}` | **Có** (thẻ "Tin đã lưu", bấm mở đúng chỗ, bỏ lưu) | |
 | 9 | Toàn cục | Huy hiệu tổng số chưa đọc trên mục "Tin nhắn" của thanh bên | GET /api/chat/unread → `{unread, conversations}` | **Có** (`AppShell` gọi `/api/chat/unread`, làm mới theo sự kiện SSE và mỗi 60 giây) | Cập nhật khi có sự kiện `message.new`/`read`. |
-| 10 | Toàn cục | Nút chat nổi góc dưới phải ở mọi trang + bảng danh sách nhanh + cửa sổ chat nhỏ (ẩn khi đang ở trang Tin nhắn) | như mục 1 và khung hội thoại | **Thiếu** | Có thể làm sau; ưu tiên thấp hơn trang chính. |
-| 11 | Toàn cục | Thông báo nổi khi có tin 1-1 mới mà không mở hội thoại đó (bỏ qua nếu đã tắt thông báo) | SSE `message.new` | **Thiếu** | |
+| 10 | Toàn cục | Nút chat nổi góc dưới phải ở mọi trang + bảng danh sách nhanh + cửa sổ chat nhỏ (ẩn khi đang ở trang Tin nhắn) | như mục 1 và khung hội thoại | **Một phần** (`FloatingChat.vue` gắn trong `AppShell.vue`: nút, danh sách, cửa sổ nhỏ, gửi tin. LỖI: không tự nhận tin mới; đọc `unread_count`/`recalled_at` thay vì `unread`/`recalled` → mất huy hiệu từng hội thoại, tin thu hồi hiện trống) | Ưu tiên thấp hơn trang chính. |
+| 11 | Toàn cục | Thông báo nổi khi có tin 1-1 mới mà không mở hội thoại đó (bỏ qua nếu đã tắt thông báo) | SSE `message.new` | **Thiếu** (đoạn mã trong `FloatingChat.vue` kiểm `detail.action`/`detail.preview` không tồn tại nên không chạy; cần đọc `type`/`data.message`, lọc 1-1 và bỏ hội thoại đã tắt báo) | |
 | 12 | Khung hội thoại | Đầu khung: ảnh đại diện, tên, dòng phụ (1-1: trực tuyến + chức danh; nhóm: số thành viên, số đang trực tuyến, kiểu tự động, "chỉ quản trị đăng"); hàng nút Tìm, Ghim, Tệp, Thông tin, "…" | GET /api/chat/conversations/{id} | **Có** (đủ dòng phụ 1-1 / nhóm và hàng nút Tìm, Ghim, Tệp, Thông tin, "…") | Chi tiết trả thêm `members[], perms{post,manage,add_members,leave,pin,delete}, pinned_count, edit_window_hours, is_member, last_read_id`. |
 | 13 | Khung hội thoại | Tải 40 tin gần nhất; cuộn lên tự tải tin cũ hơn; khi đang xem giữa lịch sử thì cuộn xuống tải tin mới hơn | GET /api/chat/conversations/{id}/messages?limit=&before=&after=&around= → `{items, has_more_before, has_more_after}` | **Có** (40 tin, `before` / `after` / `around`, giữ vị trí cuộn khi chèn tin cũ, bù tin khi tab ẩn trở lại) | Giữ vị trí cuộn khi chèn tin cũ. |
 | 14 | Khung hội thoại | Trình bày tin: gộp các tin liên tiếp cùng người (< 5 phút), vạch ngăn ngày (Hôm nay / Hôm qua / thứ, ngày), tin hệ thống canh giữa, tên mình tô màu | `items[].{kind(text\|system\|poll\|bot), user_id, user_name, avatar_color, created_at}` | **Có** | |
@@ -113,4 +113,4 @@ Tuyến Rust thật: `platform-rust/crates/platform-web/src/chat.rs` + `chat/ext
 7. Luồng trả lời; tìm trong hội thoại và tìm mọi tin; tệp đã chia sẻ; tin đã lưu.
 8. Bình chọn trong nhóm; tạo công việc / đề xuất từ tin.
 9. Trợ lý điều hành, webhook, trang quản lý kênh.
-10. Nút chat nổi + cửa sổ nhỏ, trạng thái trực tuyến, "đang soạn tin".
+10. Sửa cửa sổ chat nổi (đọc đúng sự kiện và tên trường), thông báo nổi tin 1-1, ảnh người đã xem.

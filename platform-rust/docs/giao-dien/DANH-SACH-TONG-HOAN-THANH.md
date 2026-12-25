@@ -11,11 +11,11 @@
 |---|---|
 | Phân hệ | 29 |
 | Tuyến API cấp phân hệ cổng Rust phục vụ trực tiếp | ~1.430 / ~1.445 (≈ 99%) |
-| Kiểm thử Rust | 23 + 286 đạt, 0 hỏng |
+| Kiểm thử Rust | 23 + 290 đạt, 0 hỏng |
 | Kiểm thử hợp đồng | **4289 đạt / 0 hỏng** (trước đây 14 lỗi "có sẵn", đã dọn về 0) |
 | Kiểm thử đầu-cuối xuyên phân hệ | 42/42 đạt (7 mạch nghiệp vụ) |
 | Bộ đối chiếu Node↔Rust | đủ 29 phân hệ (11 bộ mới bổ sung) |
-| Giao diện `/ui` phủ chức năng | ~80% trên ~1.400 chức năng |
+| Giao diện `/ui` phủ chức năng | ≈ 84% trên 2.297 chức năng |
 
 Gói 01–20 đã chạy xong. Những gì dưới đây là **phần còn lại thật sự**.
 
@@ -25,60 +25,65 @@ Gói 01–20 đã chạy xong. Những gì dưới đây là **phần còn lại
 
 | # | Việc | Vì sao không giao được |
 |---|---|---|
-| A1 | **Gộp 13 nhánh** đang chờ (xem Phần B) | Người gộp phải có quyền đẩy `main`; và phải chạy lại bộ kiểm thử sau mỗi lần gộp. |
+| A1 | ~~Gộp 13 nhánh~~ **đã xong** (xem Phần B) | — |
 | A2 | **Chép `data/phan-cong.json`** vào thư mục dữ liệu hệ thống thật | Đổi cấu hình hệ thống đang chạy. Thiếu tệp này, hai nút *"Nạp mẫu quy trình theo Base"* và *"Nạp mẫu loại đề xuất theo Base"* sẽ giao bước cho **phòng** thay vì đúng người. CSDL hiện có không bị ảnh hưởng. |
 | A3 | **`migrations/0007_assets.sql`** còn 1 dòng ghi họ tên thật | Không sửa được: `migrate.rs` đối chiếu checksum migration đã áp — đổi một chữ là máy chủ **không khởi động nổi** trên mọi CSDL đã chạy. Hai đường: xử lý checksum cho bản đã cài, hoặc viết lại lịch sử Git. |
 | A4 | **Lịch sử Git** vẫn còn đủ danh tính ở các commit cũ | Kho đang **công khai**. Viết lại lịch sử là thao tác không đảo ngược và buộc mọi bản sao phải lấy lại. |
 
 ---
 
-## B. 13 nhánh chờ gộp
+## B. 13 nhánh — ĐÃ GỘP vào `main` (25/12/2026, nhiệm vụ 21)
 
-Gộp theo thứ tự này (ít đụng nhau trước, nhiều nhất sau). **Sau mỗi lần gộp** chạy:
-`platform-rust\build.ps1 test -p platform-core -p platform-web` và `node tests/contract/run.mjs -j 2`.
+Đã gộp đủ 13 nhánh theo đúng thứ tự. Sau khi gộp: Rust 23 + 290 đạt, hợp đồng 4289 đạt / 0 hỏng.
 
-| Thứ tự | Nhánh | Gói | Quy mô | Ghi chú khi gộp |
-|---|---|---|---|---|
-| 1 | `fix/may-chu-dot2` | 09 máy chủ | 10 commit, 28 tệp | Máy chủ — gộp trước để các nhánh giao diện có API. |
-| 2 | `fe/in-an` | 01 lớp in A4 | 31 tệp | Thêm `components/print/**`, ít đụng ai. |
-| 3 | `fe/dia-chi` | 02 trạng thái trên URL | 17 tệp | Đụng `router/index.js`. |
-| 4 | `fe/vanthu-bang` | 03 Văn thư + Bảng | 12 tệp | |
-| 5 | `fe/taisan` | 05 Tài sản | 6 commit, 70 tệp | Đã tự nối lên 01 và 02. |
-| 6 | `fe/quantri` | 06 Quản trị + khung | 3 commit, 40 tệp | Đụng `AppShell.vue` — gộp trước các nhánh chạm khung. |
-| 7 | `fe/bang-dieu-hanh` | 07 Bảng điều hành | 8 commit | **Chưa đẩy lên origin** — phải `git push -u origin fe/bang-dieu-hanh` trước. |
-| 8 | `fe/congviec-quytrinh` | 08 Công việc + Quy trình | 1 commit | **Chưa đẩy lên origin.** |
-| 9 | `fe/pii` | 04 năm phân hệ dữ liệu cá nhân | 84 tệp | Lớn nhất. Gộp xong **phải rà lại quyền**: đây là nhóm chạm dữ liệu công dân, nhân sự, lương. |
-| 10 | `fe/con-sot` | 10 nốt 29 việc nhỏ | 12 tệp | |
-| 11 | `fe/base-lark` | 17 chức năng Base/Lark | 4 tệp | |
-| 12 | `fe/dien-thoai` | 15 điện thoại | 4 tệp | Chủ yếu CSS — gộp gần cuối. |
-| 13 | `fe/tiep-can` | 16 tiếp cận | 10 tệp | Chủ yếu CSS — gộp cuối. |
+**Chưa nằm trong nhánh nào** (còn là tệp chưa commit ở hai worktree, chưa gộp, chưa được chấm):
+
+- `CloneBase-bdh` (`fe/bang-dieu-hanh`): 11 tệp giao diện Bảng điều hành.
+- `CloneBase-cvqt` (`fe/congviec-quytrinh`): 7 tệp giao diện Quy trình.
+
+Xử lý hai chỗ này **trước** khi giao việc `dashboard` và `workflow`, kẻo làm trùng.
 
 ---
 
-## C. Giao diện còn lại — khoảng 128 việc
+## C. Giao diện còn lại — 610 việc (130 thiếu, 480 một phần)
 
-**Cảnh báo về con số này.** Nó lấy từ cột `/ui` của 28 bảng đối chiếu, chọn bản mới nhất có được
-cho từng phân hệ. Nhiều nhánh **làm xong việc nhưng không cập nhật lại bảng**, nên con số dưới đây
-**có thể cao hơn thực tế**. Việc đầu tiên sau khi gộp xong 13 nhánh là **chấm điểm lại toàn bộ 28 bảng
-trên `main` đã gộp** — làm xong mới biết con số thật.
+Chấm lại trên `main` đã gộp, trên 2.297 chức năng (đủ 29 bảng): 1.687 Có → mức phủ ≈ 84% (Có = 1, Một phần = 0,5).
+Con số "128 việc" trước đây thấp hơn thực tế vì nhiều bảng ghi số đếm lệch với chính bảng. Chấm bằng đọc mã,
+**chưa chạy thử trên trình duyệt**. Chi tiết từng việc: `CON-THIEU.md` (sinh bằng `node platform-rust/scripts/sinh-con-thieu.mjs`).
 
-| Phân hệ | Thiếu | Một phần | Ghi chú |
-|---|---|---|---|
-| `dashboard` | 16 | 5 | Nhánh 07 chưa cập nhật bảng — **gần như chắc chắn đã làm bớt**. |
-| `tasks` | 14 | 0 | Nhánh 08 chưa cập nhật bảng — **cần chấm lại trước khi giao**. |
-| `portal` | 12 | 0 | |
-| `docs` | 10 | 0 | |
-| `workflow` | 10 | 0 | Nhánh 08 chưa cập nhật bảng. |
-| `admin` | 2 | 5 | |
-| `kpi` | 7 | 0 | |
-| `meetings` | 6 | 0 | |
-| `news` | 6 | 0 | |
-| `timeoff` | 6 | 0 | |
-| `training` | 6 | 0 | |
-| `recruit` | 4 | 0 | |
-| `attendance` · `onboarding` · `tables` | 3 mỗi phân hệ | 0 | |
-| `booking` · `chat` · `delegation` · `drive` | 2 mỗi phân hệ | 0/1 | |
-| `assets` · `esign` | 1 mỗi phân hệ | 0 | |
+Máy chủ đã sẵn, giao diện chưa dùng (giao được ngay): trường tùy biến của tài sản; gửi tệp PDF trong Tài liệu sang Ký điện tử.
+
+| Phân hệ | Chức năng | Có | Một phần | Thiếu |
+|---|---|---|---|---|
+| `docs` | 101 | 40 | 51 | 10 |
+| `news` | 100 | 48 | 34 | 18 |
+| `kpi` | 85 | 38 | 36 | 11 |
+| `admin` | 118 | 75 | 40 | 3 |
+| `tasks` | 98 | 55 | 38 | 5 |
+| `dashboard` | 60 | 18 | 25 | 17 |
+| `meetings` | 90 | 48 | 35 | 7 |
+| `timeoff` | 74 | 40 | 27 | 7 |
+| `workflow` | 90 | 56 | 20 | 14 |
+| `attendance` | 62 | 33 | 27 | 2 |
+| `recruit` | 87 | 59 | 24 | 4 |
+| `training` | 76 | 51 | 19 | 6 |
+| `requests` | 92 | 68 | 23 | 1 |
+| `portal` | 48 | 27 | 9 | 12 |
+| `onboarding` | 68 | 48 | 17 | 3 |
+| `delegation` | 30 | 15 | 13 | 2 |
+| `esign` | 52 | 43 | 8 | 1 |
+| `booking` | 84 | 76 | 6 | 2 |
+| `tables` | 90 | 82 | 6 | 2 |
+| `payroll` 🔒 | 81 | 74 | 7 | 0 |
+| `drive` | 88 | 83 | 4 | 1 |
+| `chat` | 61 | 58 | 2 | 1 |
+| `goals` | 44 | 41 | 3 | 0 |
+| `hrm` 🔒 | 114 | 111 | 3 | 0 |
+| `gpmb` 🔒 | 65 | 63 | 2 | 0 |
+| `assets` | 83 | 82 | 0 | 1 |
+| `citizen` 🔒 | 99 | 98 | 1 | 0 |
+| `automation` | 46 | 46 | 0 | 0 |
+| `ipm` 🔒 | 111 | 111 | 0 | 0 |
 
 ---
 
@@ -121,8 +126,8 @@ xuất Excel, thông báo trong hệ thống, lớp in A4 theo Nghị định 30
 
 ## F. Thứ tự đề nghị
 
-1. **A1** gộp 13 nhánh → chạy lại toàn bộ kiểm thử.
-2. **Chấm điểm lại 28 bảng** trên `main` đã gộp → mới biết con số thật ở Phần C.
+1. ~~Gộp 13 nhánh~~ đã xong.
+2. ~~Chấm điểm lại các bảng~~ đã xong. Việc tiếp: sửa các lỗi giao diện phát hiện khi chấm (đối tượng nhận bài ở `news`, lưu cấu hình dự án ở `tasks`, đọc sai dữ liệu ở `docs`).
 3. **E1 quên mật khẩu** — đây là thứ khóa người dùng ra ngoài hệ thống, không phải thiếu tính năng.
 4. **D1** 47 mục máy chủ (ưu tiên `can_delete` của tệp và bình luận — đang sai quyền ở cả hai chiều).
 5. **A2** chép tệp phân công khi triển khai.

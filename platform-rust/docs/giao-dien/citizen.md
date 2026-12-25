@@ -15,7 +15,8 @@
 > - Ví dụ trong tài liệu dùng "Nguyễn Văn A (mẫu)". Không chép dữ liệu thật, không chụp màn hình có dữ liệu thật.
 
 ## 1. Tóm tắt
-- Số chức năng (dòng bảng mục 2): 99 · `/ui` đã Có: 99 · Một phần: 0 · Thiếu: 0
+- Số chức năng (dòng bảng mục 2): 99 · `/ui` đã Có: 98 · Một phần: 1 · Thiếu: 0 → mức phủ ≈ 99% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
+- Còn dở: dòng 92 (dòng nhắc rà soát căn cứ pháp lý ở thẻ Thời hạn).
 - `/ui` mới **làm rất sát phần nghiệp vụ lõi**: toàn bộ 16 thao tác xử lý đơn, luồng thời hạn (thụ lý – gia hạn – tạm đình chỉ – đình chỉ – kết quả), tống đạt, theo dõi sau giải quyết, dò trùng, xem trước hạn, cấu hình 4 nhóm, mẫu Word. Lớp che PII được xử lý đúng và cẩn thận hơn bản cũ ở vài chỗ (tìm kiếm qua POST, lọc từ khóa khỏi URL xuất tệp, dải cảnh báo "quyền quản trị không tự bao gồm quyền xem dữ liệu công dân").
 - Các khoảng thiếu của đợt đối chiếu đầu (bản in sổ sách và báo cáo, lịch gom theo ngày, "Lập văn bản ngay?", liên kết sâu, thẻ Tổng quan) đã được bổ sung. Cột "Ghi chú cho người dựng" ở mục 2 vẫn mô tả tình trạng lúc đối chiếu, giữ để tra cứu yêu cầu.
 
@@ -23,7 +24,7 @@
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
-| 1 | Khung trang | 6 thẻ: Tổng quan · Lịch tiếp công dân · Sổ tiếp công dân · Sổ đơn thư (đổi tên "Đơn được giao" khi không có `see_all`) · Báo cáo định kỳ · Cấu hình, mẫu văn bản | GET /api/citizen/meta → `perms` | **Có** (7 thẻ, Mẫu văn bản giữ thẻ riêng; ẩn/hiện theo `perms`) | Ẩn/hiện thẻ theo `perms`: Báo cáo cần `perms.report` (= view ∨ receive ∨ manage); Cấu hình cần `perms.config ∨ see_all ∨ can_handle`. `/ui` **luôn hiện** thẻ *Sổ tiếp công dân* (bản cũ chỉ hiện khi `see_all ∨ can_receive`) — bên trong có chặn 403 nên không lộ dữ liệu, nhưng nên ẩn thẻ cho gọn. |
+| 1 | Khung trang | 6 thẻ: Tổng quan · Lịch tiếp công dân · Sổ tiếp công dân · Sổ đơn thư (đổi tên "Đơn được giao" khi không có `see_all`) · Báo cáo định kỳ · Cấu hình, mẫu văn bản | GET /api/citizen/meta → `perms` | **Có** (7 thẻ, Mẫu văn bản giữ thẻ riêng; ẩn/hiện theo `perms`) | Ẩn/hiện thẻ theo `perms`: Báo cáo cần `perms.report` (= view ∨ receive ∨ manage); Cấu hình cần `perms.config ∨ see_all ∨ can_handle`. Thẻ *Sổ tiếp công dân* chỉ hiện khi `see_all ∨ can_receive`. |
 | 2 | Khung trang | Nút đầu trang: **Vào sổ tiếp công dân** và **Vào sổ đơn** (chỉ khi `can_receive`) | POST /api/citizen/receptions · POST /api/citizen/petitions | **Có** | |
 | 3 | Khung trang | Dải cảnh báo cho tài khoản chưa có quyền nghiệp vụ | GET /api/citizen/meta | **Có** (`/ui` thêm mới, bản cũ không có) | Câu "Quyền quản trị hệ thống không tự bao gồm quyền xem dữ liệu công dân" là đúng cơ chế máy chủ — **giữ nguyên**, đừng sửa thành "liên hệ quản trị viên". |
 | 4 | Khung trang | Đồng bộ thẻ và bản ghi đang mở với đường dẫn (`#/citizen/petitions/:id` …) | — | **Có** (`?tab=…&id=…` + chuyển hướng đường dẫn cũ; từ khóa không lên URL) | 13 đường dẫn cũ không có đường dẫn thay thế. Đề nghị: `/citizen?tab=…&id=…` + chuyển hướng từ các đường dẫn cũ, như các phân hệ khác đã làm. |
@@ -63,7 +64,7 @@
 | 38 | Sổ đơn thư | 6 thẻ lọc nhanh: Đang xử lý · Sắp đến hạn · Quá hạn · Tôi xử lý · Đã kết thúc · Tất cả | GET /api/citizen/petitions?status=&due=&scope= | **Có** (6 nút + ô chọn) | Ô chọn tiết kiệm chỗ nhưng mất cái nhìn tổng; cân nhắc giữ 3 thẻ quan trọng (Đang xử lý / Sắp đến hạn / Quá hạn) ở dạng nút. |
 | 39 | Sổ đơn thư | Bảng 8 cột: Số vào sổ (+ "Gửi lần N") · **Ngày nhận (+ nguồn)** · Người đứng đơn · Phân loại (+ "Nhiều nội dung") · Tóm tắt nội dung · Trạng thái (+ "Quá hạn" khi đã kết thúc trễ) · Hạn · Người xử lý | GET /api/citizen/petitions | **Có** (8 cột) | `times_sent` đã được **cắt theo quyền** (đơn bí mật với người xem → luôn là 1). Không tự suy ra số lần gửi từ danh sách đơn trùng. |
 | 40 | Sổ đơn thư | Đánh dấu rõ đơn giữ bí mật trong bảng | GET /api/citizen/petitions → `confidential`, `petitioner` | **Có** (`/ui` làm tốt hơn: huy hiệu "Giữ bí mật" có biểu tượng khiên) | Bản cũ chỉ đổi kiểu chữ khi chuỗi bắt đầu bằng "Người tố cáo". Cách của `/ui` rõ hơn — giữ. |
-| 41 | Sổ đơn thư | Lọc: từ khóa (số vào sổ, **mã tra cứu**, họ tên, CCCD, nội dung), trạng thái, loại đơn, nguồn, nhận từ – đến ngày, "Đơn trùng, gửi nhiều lần" | POST /api/citizen/petitions/search · GET /api/citizen/petitions?status=&category=&source=&from=&to=&dup=1 | **Có** (`/ui` thêm lọc theo **người xử lý** khi `see_all`) | Lọc người xử lý dùng `handler_id` — **cần kiểm** máy chủ có đọc tham số này không; nếu chưa thì bộ lọc im lặng không có tác dụng. |
+| 41 | Sổ đơn thư | Lọc: từ khóa (số vào sổ, **mã tra cứu**, họ tên, CCCD, nội dung), trạng thái, loại đơn, nguồn, nhận từ – đến ngày, "Đơn trùng, gửi nhiều lần" | POST /api/citizen/petitions/search · GET /api/citizen/petitions?status=&category=&source=&from=&to=&dup=1 | **Có** (`/ui` thêm lọc theo **người xử lý** khi `see_all`) | Lọc người xử lý dùng `handler_id` — máy chủ có đọc (`petition.rs`). |
 | 42 | Sổ đơn thư | Phân trang 30 dòng + dòng tổng số đơn | GET /api/citizen/petitions?page=&size= | **Có** | |
 | 43 | Sổ đơn thư | **Xuất Excel** theo bộ lọc (chỉ khi `see_all`) | GET /api/citizen/petitions/export | **Có** (.xlsx) | Như dòng 22. |
 | 44 | Sổ đơn thư | **In sổ theo dõi tiếp nhận, xử lý đơn thư** (thể thức văn bản, bảng 10 cột, in tới 1.000 đơn) | GET /api/citizen/petitions?size=1000 | **Có** (10 cột; cột Tóm tắt theo tóm lược 220 ký tự của API danh sách) | Sổ phải lưu theo quy định — xem dòng 23. |
@@ -114,7 +115,7 @@
 | 89 | Báo cáo định kỳ | Danh sách đơn trong kỳ | GET /api/citizen/reports → `list[]` | **Có** (`/ui` thêm mới, bản cũ không hiện) | Danh sách này có thể chứa thông tin người đứng đơn — kiểm lại trường nào được trả và áp đúng cách che như bảng sổ đơn. |
 | 90 | Báo cáo định kỳ | **Xuất Excel** báo cáo | GET /api/citizen/reports/export | **Có** | Tuyến này **chuyển tiếp sang Node** (xem khối dưới bảng). |
 | 91 | Báo cáo định kỳ | **In báo cáo** theo thể thức văn bản (quốc hiệu, "BÁO CÁO Kết quả công tác tiếp công dân, xử lý đơn thư", bảng số liệu, Nơi nhận, chỗ ký Giám đốc) | GET /api/citizen/reports (in ở giao diện) | **Có** | Báo cáo định kỳ phải gửi UBND phường — bản in là sản phẩm cuối. |
-| 92 | Cấu hình | Thẻ con **Thời hạn theo loại đơn**: bảng từng loại đơn × (xử lý ban đầu + đơn vị ngày, tối đa khi kéo dài, giải quyết + đơn vị, vụ việc phức tạp, gia hạn mỗi lần, số lần gia hạn) + ô nhập **căn cứ pháp lý** từng loại | GET, PUT /api/citizen/config | **Có** | Giữ dòng nhắc "pháp luật có thể thay đổi: Phòng HC-TH rà soát, cập nhật căn cứ" và mốc Luật số 136/2025/QH15 (hiệu lực 01/7/2026) — **cần kiểm** `/ui` có còn không. |
+| 92 | Cấu hình | Thẻ con **Thời hạn theo loại đơn**: bảng từng loại đơn × (xử lý ban đầu + đơn vị ngày, tối đa khi kéo dài, giải quyết + đơn vị, vụ việc phức tạp, gia hạn mỗi lần, số lần gia hạn) + ô nhập **căn cứ pháp lý** từng loại | GET, PUT /api/citizen/config | **Một phần** (`SettingsTab.vue` sửa thời hạn và căn cứ được; thiếu dòng nhắc thời hạn tính theo ngày làm việc, pháp luật có thể thay đổi, Phòng HC-TH rà soát theo Luật số 136/2025/QH15) | Giữ dòng nhắc "pháp luật có thể thay đổi: Phòng HC-TH rà soát, cập nhật căn cứ" và mốc Luật số 136/2025/QH15 (hiệu lực 01/7/2026) — **cần kiểm** `/ui` có còn không. |
 | 93 | Cấu hình | Thẻ con **Nhắc hạn, tra cứu, ký văn bản**: nhắc trước hạn, dời hạn khi rơi vào ngày nghỉ, mặc định tạo công việc, kỳ số liệu báo cáo, bật/tắt tra cứu công khai + giới hạn lượt theo địa chỉ IP, địa danh, ký hiệu văn bản, chức vụ và họ tên người ký | GET, PUT /api/citizen/config | **Có** | Giữ liên kết tới trang tra cứu công khai (`meta.lookup_url`) kèm câu "chỉ hiển thị tình trạng và các mốc ngày" — `/ui` có. |
 | 94 | Cấu hình | Thẻ con **Thẩm quyền, lĩnh vực**: hai ô nhập nhiều dòng (`mã \| nội dung` cho thẩm quyền, mỗi dòng một lĩnh vực) | GET, PUT /api/citizen/config | **Có** | Giữ chú thích "bắt buộc có mã `ban`". |
 | 95 | Cấu hình | Dải cảnh báo "Bạn chỉ xem cấu hình; người có quyền quản lý mới sửa được" | GET /api/citizen/config → `can_edit` | **Có** | |
@@ -165,17 +166,6 @@ Phân hệ này **không phải bản sao một ứng dụng Base/Lark** — nó
 | **Bản đồ, thống kê theo địa bàn** (đơn theo tổ dân phố, theo dự án) | — | Thấp | Dữ liệu đã có `project_ref`; có thể gộp với phân hệ `gpmb`. Chú ý: gộp theo địa bàn làm dữ liệu dễ truy ngược về cá nhân ⇒ chỉ thống kê ở mức đủ lớn. |
 | **Lưu trữ dài hạn, số hóa hồ sơ đơn** (đóng gói hồ sơ một vụ việc để nộp lưu trữ) | — | Thấp | Hiện tệp nằm rời theo từng bản ghi. |
 
-## 5. Thứ tự làm đề nghị
+## 5. Việc còn lại
 
-1. **Dựng lại 4 bản in** (sổ tiếp công dân, sổ đơn thư, lịch tiếp tháng, báo cáo định kỳ) dùng chung một khối thể thức. Đây là sản phẩm bắt buộc theo quy định, và là khoảng trống lớn nhất. Bản in sổ tiếp công dân chỉ mở cho `citizen.receive`; bản ghi bị che danh tính in đúng "(Được giữ bí mật)".
-2. **Nối lại chuỗi "thao tác → lập văn bản"**: sau thụ lý / không thụ lý / hướng dẫn / chuyển đơn, hỏi lập văn bản ngay và điền sẵn số, ngày, cơ quan, lý do từ thao tác vừa làm.
-3. **Đưa thẻ và bản ghi đang mở lên địa chỉ** (`/citizen?tab=&id=`) + chuyển hướng 13 đường dẫn cũ. Không có bước này thì không thông báo nào, không công văn nào trỏ được tới một đơn.
-4. **Trả lịch tiếp về dạng lịch**: gom theo ngày, huy hiệu hình thức tiếp, thành phần tham dự, ghi chú, và **nút "Lượt tiếp"** để vào sổ ngay theo buổi lịch.
-5. **Hoàn thiện lớp hiển thị PII còn thiếu**: dòng "Bảo mật" tường minh trên đơn bí mật; ẩn ô "Người nhận" ở hộp tống đạt khi `identity_hidden`; kiểm lại câu nhắc "(Được giữ bí mật)" trên bản in văn bản; kiểm các trường của `report.list` và áp đúng cách che như bảng sổ đơn.
-6. **Bổ sung cột và nhãn còn thiếu** ở hai bảng sổ: địa chỉ công dân + huy hiệu "Đoàn N người" + liên kết sang đơn (sổ tiếp công dân); cột Nguồn tiếp nhận + nhãn "Nhiều nội dung" (sổ đơn thư).
-7. **Thêm lại ô "Phòng xử lý"** ở biểu mẫu vào sổ đơn và hộp Giao xử lý (`handler_dept_id` máy chủ vẫn nhận), cùng các câu dẫn đã mất ở Giao xử lý và Phiếu quy trình.
-8. **Thêm lại cảnh báo thời hiệu khiếu nại 90 ngày** và **chú thích định mức cử người đại diện** ở biểu mẫu vào sổ.
-9. **Ô thống kê bấm được** ở đầu trang (mở thẻ kèm bộ lọc đặt sẵn) và khôi phục 3 ô còn thiếu.
-10. **Kiểm hai điểm còn ngờ**: (a) bộ lọc **người xử lý** (`handler_id`) — máy chủ có đọc không, nếu không thì bỏ hoặc xin bổ sung; (b) nhãn thao tác trong lịch sử — xin máy chủ bổ sung `labels.action` cho `document` và `delete` thay vì bù ở giao diện.
-11. **Thêm lại đoạn hướng dẫn cú pháp mẫu Word** (`{{ten_bien}}`, bảng lặp `{{#ds_nguoi_dung_don}}`) và câu về mốc pháp lý ở thẻ Thời hạn (Luật số 136/2025/QH15, hiệu lực 01/7/2026) nếu đã mất.
-12. **Bố cục điện thoại**: gập sẵn khối người đứng đơn, ngăn chi tiết toàn màn hình.
+1. Dòng 92: thêm lại dòng nhắc ở `SettingsTab.vue` (thời hạn tính theo ngày làm việc, pháp luật có thể thay đổi, mốc Luật số 136/2025/QH15 hiệu lực 01/7/2026).

@@ -3,12 +3,12 @@
 > Tệp cũ: public/js/modules/delegation.js (140 dòng) · Tệp mới: platform-rust/web/src/views/DelegationView.vue (301 dòng) + views/delegation/{DelegationFormModal, DelegationDetailDrawer}.vue + delegationState.js + api/delegation.js (≈596 dòng) · Ngày lập: 24/12/2026 · chấm lại 25/12/2026 trên giao diện đã làm lại
 
 ## 1. Tóm tắt
-- Số chức năng (dòng bảng mục 2): 30 · `/ui` đã **Có: 15** · **Một phần: 12** · **Thiếu: 3** → mức phủ ≈ **70%** (Có = 1, Một phần = 0,5)
-- **Khối "Hiện tại" ở đầu trang mới làm được một nửa**: đã có 3 ô đếm (đang ủy quyền / đang xử lý thay / sắp hiệu lực, bấm vào thì lọc danh sách) và một dải "Bạn đang xử lý thay: <tên>", nhưng **chưa có thẻ đúng nghĩa** — thiếu thời hạn, huy hiệu phạm vi, ghi chú (dòng 2, 4, 5) — và **thiếu hẳn các nút tắt** sang Đề xuất chờ duyệt / Đơn nghỉ chờ duyệt / Phiếu quy trình chờ xử lý (dòng 3), tức thứ người nhận ủy quyền cần nhất vẫn chưa có.
+- Số chức năng (dòng bảng mục 2): 30 · `/ui` đã Có: 15 · Một phần: 13 · Thiếu: 2 → mức phủ ≈ **72%** (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
+- **Khối "Hiện tại" ở đầu trang mới làm được một nửa**: đã có 3 ô đếm (đang ủy quyền / đang xử lý thay / sắp hiệu lực, bấm vào thì lọc danh sách) và một dải "Bạn đang xử lý thay: <tên>", nhưng **chưa có thẻ đúng nghĩa** — thiếu thời hạn, huy hiệu phạm vi, ghi chú (dòng 2, 4, 5) — ba nút tắt sang Đề xuất / Nghỉ phép / Quy trình đã có nhưng hiện cả ba bất kể phạm vi được ủy quyền và không mở đúng tab chờ duyệt (dòng 3).
 - **Hộp thoại tạo thiếu phần giải thích và các giá trị mặc định**: không có đoạn nói rõ người nhận xử lý thay theo phạm vi, người ủy quyền vẫn xử lý được, lịch sử ghi "thay mặt", ủy quyền không chuyển tiếp (dòng 23); mở ra chưa chọn sẵn phạm vi nào (dòng 21) và chưa đặt sẵn Từ = bây giờ, Đến = 17:30 ngày mai (dòng 20).
 - **Bảng danh sách còn ba chi tiết nhỏ**: chưa có ảnh đại diện (dòng 12); phạm vi nối bằng dấu phẩy thay vì huy hiệu màu kèm ghi chú (dòng 14); dòng "Tạo hộ bởi…" cùng người hủy / thời điểm hủy chỉ xem được khi mở ngăn chi tiết (dòng 15, 16). Nút Hủy cũng vẫn phải mở ngăn chi tiết, không có trên dòng.
 - **Chưa đưa bộ lọc lên địa chỉ** (`status`, `q`, `scope_code`) và chưa hỗ trợ `?new=1` để mở sẵn hộp thoại tạo (dòng 27); thiếu dòng nhắc quy tắc ở chân trang (dòng 28) và thông điệp rỗng riêng theo từng tab (dòng 29).
-- **LỖI cần sửa:** nút **Excel** gọi `?format=xlsx` nhưng Node chỉ xử lý `format === 'csv'`, nên tệp `.xlsx` tải về thực chất chứa JSON (dòng 26).
+- Lỗi tệp Excel chứa JSON đã hết: máy chủ Rust tự xuất cả `csv` lẫn `xlsx`; `/ui` hiện chỉ còn nút CSV.
 - **Đã hết các lỗi chặn của bản 24/12:** 4 tab phạm vi (`related / mine / received / all`) đã có và ghi lên địa chỉ; danh sách cán bộ lấy từ `GET /api/directory/users` nên người thường tạo được ủy quyền; giờ phút hiện đủ ở bảng và chi tiết; `q`, `status` (có cả `open`), `scope_code`, `user_id` đều gửi lên máy chủ; tạo hộ, xuất CSV, `warnings`, thông báo theo `state` và phép kiểm `can_cancel` đã đúng.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|
 | 1 | Đầu trang | Tiêu đề "Ủy quyền", dòng mô tả, nút **Tạo ủy quyền** | — | **Có** | `/ui` có thêm nút "Tải lại". |
 | 2 | Khối đang hiệu lực (đầu trang) | Thẻ "Bạn đang **xử lý thay** <người ủy quyền> đến <giờ ngày>" + huy hiệu phạm vi + ghi chú | GET /api/delegation/current | **Một phần** — dải "Bạn đang xử lý thay: <tên>" dựng từ `/current`; thiếu thời hạn, huy hiệu phạm vi, ghi chú và viền màu nhấn | Trả `{ given: [...], received: [...] }`. Lọc `state === 'active'` trong `received`. Viền trái màu nhấn. |
-| 3 | Khối đang hiệu lực | Nút tắt tới nơi xử lý thay theo từng phạm vi: `requests` → "Đề xuất chờ duyệt" (`/requests?scope=todo`), `timeoff` → "Đơn nghỉ chờ duyệt" (`/timeoff?scope=approve`), `workflow` → "Phiếu quy trình chờ xử lý" (`/workflow?scope=mine`) | — (điều hướng) | **Có** (nút tắt trong dải đang xử lý thay của `DelegationView.vue`) | Chỉ hiện nút cho phạm vi có trong `d.scopes`. |
+| 3 | Khối đang hiệu lực | Nút tắt tới nơi xử lý thay theo từng phạm vi: `requests` → "Đề xuất chờ duyệt" (`/requests?scope=todo`), `timeoff` → "Đơn nghỉ chờ duyệt" (`/timeoff?scope=approve`), `workflow` → "Phiếu quy trình chờ xử lý" (`/workflow?scope=mine`) | — (điều hướng) | **Một phần** (`DelegationView.vue` có 3 nút tắt; chưa lọc theo `d.scopes`, đường dẫn thiếu `?scope=todo` / `?scope=approve` / `?scope=mine`) | Chỉ hiện nút cho phạm vi có trong `d.scopes`. |
 | 4 | Khối đang hiệu lực | Thẻ "Bạn đang **ủy quyền cho** <người nhận> đến …" + nút **Hủy trước hạn** ngay trên thẻ | GET /api/delegation/current · POST /api/delegation/{id}/cancel | **Một phần** — ô thống kê "Tôi đang ủy quyền" bấm để lọc danh sách; chưa có thẻ nêu tên người nhận và hạn, hủy vẫn phải mở ngăn chi tiết | Lọc `state === 'active'` trong `given`; nút chỉ hiện khi `can_cancel`. |
 | 5 | Khối đang hiệu lực | Dòng "Sắp có hiệu lực: A ủy quyền cho B, từ … đến …" | GET /api/delegation/current | **Một phần** — có ô đếm riêng "Sắp hiệu lực" (không gộp vào đang hiệu lực), bấm để lọc `status=upcoming`; chưa có dòng nêu tên và khoảng thời gian | `/current` trả cả bản ghi chưa đến giờ (`state: 'upcoming'`). Đừng đếm chúng là "đang hiệu lực". |
 | 6 | Tab phạm vi | Tab **Tôi ủy quyền** (mặc định) | GET /api/delegation?scope=mine | **Có** — `scope=mine`, ghi lên địa chỉ | `/ui` chỉ có "Tất cả" và "Đang hiệu lực". |
@@ -40,7 +40,7 @@
 | 23 | Tạo ủy quyền | Đoạn giải thích trong hộp thoại: người nhận xử lý thay theo phạm vi, người ủy quyền vẫn xử lý được, lịch sử ghi "thay mặt", ủy quyền không chuyển tiếp | — | **Thiếu** | Viết lại bằng lời ngắn gọn, đặt đầu hộp thoại. |
 | 24 | Tạo ủy quyền | Kiểm tra trước khi gửi (không chọn chính mình, Đến phải sau Từ) và hiển thị lỗi máy chủ | POST /api/delegation | **Có** — kiểm tự ủy quyền, Đến sau Từ, thiếu phạm vi; lỗi máy chủ (gồm 409) hiện ngay trong hộp thoại | Lỗi cần hiển thị rõ: **409** ủy quyền vòng tròn (B đang ủy quyền cho A cùng phạm vi, cùng thời gian); **409** đã có ủy quyền trùng cho cùng người nhận (gợi ý hủy cái cũ); 400 các lỗi dữ liệu. Nên hiện ngay trong hộp thoại, không chỉ thông báo nổi. |
 | 25 | Tạo ủy quyền | Sau khi tạo: thông báo khác nhau theo kết quả (đã có hiệu lực ngay / sẽ có hiệu lực từ thời điểm bắt đầu) và hiện từng **cảnh báo** máy chủ trả về | POST /api/delegation → `{ id, state, warnings[] }` | **Có** — thông báo khác nhau theo `state`, `warnings` hiện thành dải riêng có nút "Đã hiểu" (đang dùng dải đỏ, nên đổi sang vàng) | `warnings` vd: người nhận cũng đang ủy quyền cho người khác trong thời gian này (ủy quyền không bắc cầu). Hiện dạng cảnh báo vàng, giữ lâu hơn thông báo thường. |
-| 26 | Xuất | Nút **CSV** xuất danh sách theo bộ lọc đang chọn | GET /api/delegation?format=csv&scope=&status=&q= (Node proxy) | **Có** | Rust chuyển tiếp sang Node khi có `format`. Tải bằng yêu cầu có phiên đăng nhập (cùng nguồn). LỖI: nút "Excel" gọi `?format=xlsx`, nhưng Node chỉ xử lý `format === 'csv'` (`server/modules/delegation/index.js`) nên rơi xuống `res.json(rows)` — người dùng tải về một tệp `.xlsx` chứa JSON. Bỏ nút Excel hoặc bổ sung nhánh xlsx ở Node. |
+| 26 | Xuất | Nút **CSV** xuất danh sách theo bộ lọc đang chọn | GET /api/delegation?format=csv&scope=&status=&q= (Node proxy) | **Có** (`DelegationView.vue`) | Máy chủ Rust tự xuất `csv` và `xlsx`. Tải bằng yêu cầu có phiên đăng nhập (cùng nguồn). |
 | 27 | Điều hướng | Bộ lọc và tab nằm trên địa chỉ (`?scope=&status=&q=`); mở `?new=1` thì bật sẵn hộp thoại tạo (các phân hệ khác và thông báo dẫn về `/delegation?scope=received`, `/delegation?scope=mine`) | — | **Một phần** — tab (`?scope=`) và mã bản ghi (`?id=`) nằm trên địa chỉ, đọc được liên kết `/delegation?scope=received` và `/delegation?scope=mine` từ thông báo; chưa đưa `status`, `q`, `scope_code` lên địa chỉ và chưa hỗ trợ `?new=1` | Thông báo của máy chủ dùng liên kết `/delegation?scope=received` và `/delegation?scope=mine` — bộ định tuyến `/ui` phải đọc `scope` từ query. |
 | 28 | Chân trang | Dòng nhắc quy tắc: không tự ủy quyền, không vòng tròn, người nhận không duyệt thay phiếu do chính mình lập | — | **Thiếu** | Chữ nhỏ, mờ, dưới bảng. |
 | 29 | Trạng thái rỗng | Thông điệp rỗng khác nhau theo tab + nút tạo | — | **Một phần** — một thông điệp rỗng chung cho mọi tab (chỉ tách "có lọc / chưa có gì") kèm nút "Xóa bộ lọc"; chưa đổi lời theo tab, không có nút tạo trong trạng thái rỗng | `/ui` còn có nút "Xóa bộ lọc". |
@@ -54,7 +54,6 @@
 - `GET /api/delegation` còn nhận `user_id` (lọc theo một người) và `scope_code` (lọc theo một phạm vi) — chưa giao diện nào dùng; hữu ích cho tab "Toàn cơ quan".
 - Thứ tự máy chủ trả về: ủy quyền còn hiệu lực/sắp hiệu lực lên trước, rồi theo `start_at` giảm dần.
 - Quyền `delegation.manage` mặc định gán cho vai trò `director` và `hr`.
-- `/ui` hiện có chế độ xem mẫu (`auth.previewMode`) dùng dữ liệu cứng trong tệp — khi dựng lại nên bỏ dữ liệu giả, chỉ dùng dữ liệu máy chủ.
 
 ## 3. Màn hình và bố cục nên có
 
@@ -84,16 +83,11 @@ Base không có ứng dụng Ủy quyền riêng (chức năng nằm rải ở c
 | Ủy quyền theo **loại việc hẹp hơn** (vd chỉ một nhóm đề xuất, một quy trình cụ thể) thay vì cả phân hệ | Base (ủy quyền duyệt trong ứng dụng đề xuất) | Vừa | Hiện phạm vi chỉ có 3 mức phân hệ. |
 | Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Lark (phê duyệt khi vắng mặt) | Vừa | Có thể làm ở giao diện: sau khi đơn nghỉ được duyệt, gợi ý mở `/delegation?new=1` với thời gian điền sẵn. |
 | Thẻ xác nhận / thu hồi gọn trên điện thoại | Lark (đặc tả D1) | Thấp | Thuần giao diện. |
-| Xuất Excel (ngoài CSV) | Chuẩn Node | Thấp | Rust chuyển tiếp mọi `format` sang Node; bản Node chỉ thấy nhánh `csv` (cần kiểm `xlsx`). |
+| Xuất Excel (ngoài CSV) | Chuẩn Node | Thấp | Máy chủ đã xuất được `?format=xlsx`; chỉ còn thiếu nút ở `/ui`. |
 
 ## 5. Thứ tự làm đề nghị
 
-1. Sửa nguồn danh sách cán bộ trong form tạo sang `GET /api/directory/users` để người thường tạo được ủy quyền.
-2. Dựng 3 tab phạm vi (`scope=mine|received|all`), đọc/ghi `scope`, `status`, `q` trên địa chỉ; ẩn "Toàn cơ quan" theo `meta.canManage`.
-3. Dựng khối "Hiện tại" ở đầu trang với ba loại thẻ và các nút tắt sang Đề xuất / Nghỉ phép / Quy trình.
-4. Đổi ô Từ/Đến sang ngày-giờ có mặc định; hiển thị giờ phút ở bảng và chi tiết.
-5. Hoàn thiện form: tạo hộ (`principal_id`), đoạn giải thích, mặc định chọn đủ 3 phạm vi, báo lỗi 409 trong hộp thoại, hiện `warnings` và thông báo theo `state`.
-6. Hoàn thiện bảng: tách hai cột người (ảnh + phòng), huy hiệu phạm vi màu, ghi chú, "Tạo hộ bởi", thông tin hủy, nút Hủy trên dòng.
-7. Chuyển tìm kiếm và lọc trạng thái sang tham số máy chủ; thêm "Đang và sắp hiệu lực".
-8. Thêm nút xuất CSV theo bộ lọc; hỗ trợ `?new=1`.
-9. Bỏ dữ liệu mẫu cứng và phép kiểm `perm.cancel`; thêm dòng nhắc quy tắc ở chân trang; rà bố cục điện thoại.
+1. Khối "Hiện tại" đủ ba loại thẻ (thời hạn, phạm vi, ghi chú, nút Hủy trước hạn); nút tắt lọc theo phạm vi và mở đúng tab chờ duyệt (2–5).
+2. Hộp thoại tạo: đoạn giải thích, mặc định chọn đủ phạm vi, mặc định Từ / Đến (20, 21, 23).
+3. Bảng: ảnh đại diện, huy hiệu phạm vi + ghi chú, "Tạo hộ bởi", thông tin hủy, nút Hủy trên dòng, số bản ghi (11, 12, 14–17).
+4. Đưa `status`, `q`, `scope_code` lên địa chỉ, hỗ trợ `?new=1`; dòng nhắc quy tắc; thông điệp rỗng theo tab (27–29).

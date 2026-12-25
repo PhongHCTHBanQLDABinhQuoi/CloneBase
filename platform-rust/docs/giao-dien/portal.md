@@ -4,13 +4,13 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 48 · `/ui` đã Có: 26 · Một phần: 9 · Thiếu: 13 → mức phủ ≈ 64% (Có = 1, Một phần = 0,5)
+- Số chức năng (dòng bảng mục 2): 48 · `/ui` đã Có: 27 · Một phần: 9 · Thiếu: 12 → mức phủ ≈ 66% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
+- **Liên kết sang phân hệ khác còn hỏng**: `/timeoff/{id}`, `/timeoff/balances`, `/news/{id}` chưa có tuyến nên rơi về Trang chủ (dòng 18, 19, 34).
 - Đây là phân hệ **phủ tốt nhất** trong các phân hệ đã rà: cả 5 tuyến Rust đều đã được giao diện mới gọi, ba màn của bản cũ (cổng cá nhân, lịch của tôi, hộp đăng ký .ics) đều đã dựng. Khoảng trống còn lại là **chi tiết hiển thị**, không phải chức năng lõi.
 - **Mất lối đi sang hồ sơ cá nhân**: bản cũ có hai nút đầu trang **Thông tin cá nhân** (`links.profile`) và **Hồ sơ nhân sự** (`links.hrm`, chỉ hiện khi cơ sở dữ liệu có bảng HRM) — `/ui` bỏ cả hai, trong khi tuyến `/profile` đã có sẵn ở bộ định tuyến mới.
 - **Thẻ người quản lý không gọi/gửi thư được**: bản cũ có nút `tel:` và `mailto:` trên từng thẻ (quản lý trực tiếp, phụ trách phòng, lãnh đạo Ban); `/ui` chỉ in tên. Máy chủ đã trả sẵn `phone`, `email` kèm cờ `phone_hidden` / `email_hidden` theo lựa chọn ẩn danh bạ của từng người.
 - **Lịch mất màu theo nguồn**: 6 nguồn (công việc, họp, nghỉ phép, đặt xe/thiết bị, sự kiện bảng tin, hạn ký) đang hiển thị **cùng một màu** — người dùng không phân biệt được loại mục; chú giải cũng không có chấm màu và không hiện lỗi từng nguồn (`sources[].error`).
-- **Lịch không có địa chỉ riêng**: bản cũ là tuyến `#/me/calendar?view=&date=` chia sẻ/đánh dấu được; `/ui` gộp thành tab trong `/portal` và chỉ ghi `?tab=calendar`, mất `view` và `date` — làm mới trình duyệt là nhảy về tháng hiện tại.
-- Vài sai khác nhỏ cần sửa: ngày lễ **nửa buổi** (`holidays.part`) đang bị tô nền nghỉ cả ngày; thiếu dòng "Chức danh" và "Ngày sinh" trong bảng thông tin; thiếu số đếm "N mục" trên thanh lịch; khối chỉ số toàn số 0 không hiện thông điệp rỗng.
+- Vài sai khác nhỏ cần sửa: thiếu dòng "Chức danh" và "Ngày sinh" trong bảng thông tin; thiếu số đếm "N mục" trên thanh lịch; khối chỉ số toàn số 0 không hiện thông điệp rỗng.
 - Điểm tốt của `/ui`: thêm 4 ô số đầu trang, trạng thái iCal hiện ngay không cần mở hộp thoại, và `Promise.allSettled` làm lỗi iCal không kéo sập cả trang (xem mục "Giao diện mới có thêm").
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -22,7 +22,7 @@
 | 1 | Đầu trang | Tiêu đề, mô tả, dòng "Cập nhật lúc … ngày …" | GET /api/portal | **Có** | Lấy `generated_at`. Trả `{ profile, blocks[], generated_at }`. Mọi tham số `user_id` gửi lên đều bị máy chủ bỏ qua — cổng chỉ trả dữ liệu của chính người đăng nhập. |
 | 2 | Đầu trang | Nút **Thông tin cá nhân** → trang hồ sơ | GET /api/portal → `profile.links.profile` | **Thiếu** | Giá trị hiện là `/profile`; bộ định tuyến mới đã có tuyến `/profile`. Dùng giá trị máy chủ trả, đừng viết cứng. |
 | 3 | Đầu trang | Nút **Hồ sơ nhân sự** → `/hrm/{id}`, **chỉ hiện khi có phân hệ HRM** | GET /api/portal → `profile.links.hrm` | **Thiếu** | `links.hrm` = `null` khi cơ sở dữ liệu chưa có bảng `hrm_profiles`/`hrm_contracts` → ẩn nút. Còn `links.directory` = `/directory` chưa bản nào dùng. |
-| 4 | Đầu trang | Nút **Lịch của tôi** mở màn lịch | — | **Một phần** (là tab trong cùng trang, không có tuyến riêng) | Xem dòng 26. |
+| 4 | Đầu trang | Nút **Lịch của tôi** mở màn lịch | — | **Có** (thẻ "Lịch của tôi" trong `PortalView.vue`, địa chỉ `?tab=calendar`) | Xem dòng 26. |
 | 5 | Đầu trang | Nút **Làm mới** tải lại dữ liệu | GET /api/portal | **Có** | |
 | 6 | Hồ sơ | Thẻ hồ sơ: ảnh đại diện lớn, họ tên, chức danh, phòng/tổ (phòng + đơn vị cấp trên) | GET /api/portal → `profile` | **Một phần** (ảnh là chữ cái đầu tên, bỏ `avatar_color`) | Phòng = `department_name` + `parent_department_name` nối bằng dấu phẩy; máy chủ đã loại đơn vị cấp trên kiểu `board`. Chức danh = `title` hoặc `position_name`. |
 | 7 | Hồ sơ | Bảng thông tin: **Tên đăng nhập** (`@username`), **Mã nhân sự**, **Phòng, tổ công tác** kèm "(N đồng nghiệp)" | GET /api/portal | **Có** | `username`, `employee_code` (ẩn hàng khi trống), `colleagues` = số người cùng phòng đang làm việc, không tính mình. |
@@ -41,8 +41,8 @@
 |---|---|---|---|---|---|
 | 16 | Lưới khối | Lưới 3 cột các khối, xếp theo `order` máy chủ trả | GET /api/portal → `blocks[]` | **Có** | Khối: `{ key, module, title, icon, link, order, items[], list[], note, empty }` (+ `error` khi hỏng). Máy chủ đã sắp xếp sẵn theo `order` rồi tới tiêu đề — **giữ nguyên thứ tự trả về**, đừng sắp lại. |
 | 17 | Đầu khối | Biểu tượng khối + tiêu đề + liên kết **Mở** sang phân hệ | GET /api/portal → `blocks[].icon`, `.link` | **Một phần** (thiếu biểu tượng) | `icon` là tên biểu tượng máy chủ đặt: `check-square, rss, file-text, user-check, umbrella, send, clock, calendar, archive, award, target`. Cần ánh xạ sang bộ biểu tượng của `/ui`. |
-| 18 | Khối – chỉ số | Dòng chỉ số: nhãn trái – giá trị phải, **tô màu cảnh báo**, bấm được để mở danh sách đã lọc sẵn | GET /api/portal → `blocks[].items[]` | **Có** | `item = { label, value, link, tone }`; `tone` ∈ `red, orange, green, blue` (đỏ = quá hạn, cam = sắp đến hạn / chờ xử lý). Giá trị rỗng máy chủ trả "—". Tối đa 20 dòng một khối. |
-| 19 | Khối – danh sách | Danh sách việc/bài/đơn: tiêu đề, phụ đề, huy hiệu trạng thái có màu, bấm mở chi tiết | GET /api/portal → `blocks[].list[]` | **Có** | `list = { title, subtitle, link, badge, badgeColor }`; `badgeColor` ∈ `red, orange, green, blue, gray`. Tối đa 8 dòng một khối. |
+| 18 | Khối – chỉ số | Dòng chỉ số: nhãn trái – giá trị phải, **tô màu cảnh báo**, bấm được để mở danh sách đã lọc sẵn | GET /api/portal → `blocks[].items[]` | **Một phần** (hiện chỉ số có màu và bấm được, nhưng `/timeoff/balances` rơi về Trang chủ; `/news?tab=feed&unconfirmed=1` không lọc sẵn; `/assets/mine` không mở thẻ Của tôi với người quản lý tài sản / phòng) | `item = { label, value, link, tone }`; `tone` ∈ `red, orange, green, blue` (đỏ = quá hạn, cam = sắp đến hạn / chờ xử lý). Giá trị rỗng máy chủ trả "—". Tối đa 20 dòng một khối. |
+| 19 | Khối – danh sách | Danh sách việc/bài/đơn: tiêu đề, phụ đề, huy hiệu trạng thái có màu, bấm mở chi tiết | GET /api/portal → `blocks[].list[]` | **Một phần** (danh sách và huy hiệu đủ; bấm mục `/news/{id}`, `/timeoff/{id}` rơi về Trang chủ vì `router/index.js` thiếu tuyến) | `list = { title, subtitle, link, badge, badgeColor }`; `badgeColor` ∈ `red, orange, green, blue, gray`. Tối đa 8 dòng một khối. |
 | 20 | Khối | Thông điệp rỗng riêng của khối | GET /api/portal → `blocks[].empty` | **Một phần** (chỉ hiện khi khối trống hẳn) | Bản cũ còn hiện `empty` khi **có chỉ số nhưng mọi giá trị đều bằng "0"** (vd "Không có việc đang mở" dù vẫn in 3 dòng số 0) — `/ui` bỏ mất nhánh này. |
 | 21 | Khối | Ghi chú cuối khối | GET /api/portal → `blocks[].note` | **Có** | Hiện chỉ khối Phiếu lương dùng (nhắc số liệu lương chỉ xem trong phân hệ Tiền lương). |
 | 22 | Khối | **Khối lỗi cô lập**: báo "Không tải được khối thông tin này. Các khối khác vẫn hiển thị bình thường." | GET /api/portal → `blocks[].error` | **Có** | Khối lỗi vẫn giữ `key`, `title`, `icon`, `order` = 999 (xuống cuối). Một phân hệ hỏng không được làm sập trang. |
@@ -53,16 +53,16 @@
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
-| 25 | Điều hướng | Màn lịch có **địa chỉ riêng** mang `view` (tháng/tuần) và `date` → chia sẻ, đánh dấu, quay lại được | — | **Có** (dùng `useUrlState` trong `PortalCalendarTab.vue`, `PortalView.vue` tự mở tab lịch khi có `view`/`date`) | `/ui` chỉ ghi `?tab=calendar`; đổi kỳ hay đổi chế độ xem không vào địa chỉ, làm mới là mất. Bản cũ dùng `setQuery({ date, view }, { replace: true })`. |
-| 26 | Điều hướng | Nút quay lại Cổng cá nhân | — | **Một phần** (bấm tab) | |
+| 25 | Điều hướng | Màn lịch có **địa chỉ riêng** mang `view` (tháng/tuần) và `date` → chia sẻ, đánh dấu, quay lại được | — | **Có** (dùng `useUrlState` trong `PortalCalendarTab.vue`, `PortalView.vue` tự mở tab lịch khi có `view`/`date`) | `view` và `date` đã nằm trên địa chỉ. |
+| 26 | Điều hướng | Nút quay lại Cổng cá nhân | — | **Có** (thẻ "Tổng quan cá nhân" trong `PortalView.vue`) | |
 | 27 | Thanh công cụ | **Kỳ trước / Hôm nay / Kỳ sau** + tiêu đề kỳ ("Tháng 12 năm 2026" hoặc "Tuần … đến …") | GET /api/portal/calendar?from=&to= | **Có** | Khoảng gửi lên: tháng = từ thứ Hai của tuần chứa ngày 1 đến Chủ nhật của tuần chứa ngày cuối tháng; tuần = thứ Hai → Chủ nhật. Máy chủ từ chối `from > to` (400) và khoảng > **400 ngày** (400). Thiếu `from`/`to` thì mặc định tháng hiện tại. |
 | 28 | Thanh công cụ | Số mục đang hiển thị ("N mục", đếm sau khi ẩn nguồn) | — (đếm phía trình duyệt) | **Thiếu** | |
 | 29 | Thanh công cụ | Chuyển **Tháng / Tuần** | GET /api/portal/calendar | **Có** | |
 | 30 | Lưới tháng | 7 cột có hàng tên thứ (Thứ Hai → Chủ nhật), ngày của tháng khác làm mờ, tối đa 4 mục mỗi ô | GET /api/portal/calendar | **Có** | Tuần bắt đầu từ thứ Hai. |
 | 31 | Lưới tuần | 7 cột, mỗi ô hiện **hết** mục trong ngày, nhãn ngày kèm tên thứ và ngày/tháng | GET /api/portal/calendar | **Có** | |
-| 32 | Lưới ngày | Ngày nghỉ (thứ Bảy, Chủ nhật, ngày lễ) nền xám; **ngày làm bù** không tính nghỉ | GET /api/portal/calendar → `holidays[]` | **Một phần** (bỏ qua `part`) | `holidays = { date, name, part, kind }`. Bản cũ chỉ tô nghỉ khi `part` trống hoặc `full` và `kind != 'makeup'`; `/ui` tô cả **ngày lễ nửa buổi** thành nghỉ cả ngày → sai lịch làm việc. |
+| 32 | Lưới ngày | Ngày nghỉ (thứ Bảy, Chủ nhật, ngày lễ) nền xám; **ngày làm bù** không tính nghỉ | GET /api/portal/calendar → `holidays[]` | **Có** (`PortalCalendarTab.vue` tô nửa ô cho lễ buổi sáng / chiều, ghi rõ trên nhãn; ngày làm bù không tính nghỉ) | `holidays = { date, name, part, kind }`. |
 | 33 | Lưới ngày | Tên ngày lễ hiện trong ô ngày (màu khác cho ngày làm bù) | GET /api/portal/calendar → `holidays[]` | **Có** | |
-| 34 | Mục lịch | Mỗi mục: giờ bắt đầu in đậm (mục cả ngày thì không) + tiêu đề; bấm mở chi tiết ở phân hệ nguồn | GET /api/portal/calendar → `items[]` | **Có** | `item = { uid, source, title, start, end, all_day, location, link, badge }`. `link` trỏ `/tasks/{id}`, `/meetings/{id}`, `/timeoff/{id}`, `/booking/{id}`, `/news/{id}`, `/esign/{id}` — cần đủ các tuyến đó. Mục nhiều ngày phải xuất hiện ở **mọi ngày trong khoảng** `start`–`end`. |
+| 34 | Mục lịch | Mỗi mục: giờ bắt đầu in đậm (mục cả ngày thì không) + tiêu đề; bấm mở chi tiết ở phân hệ nguồn | GET /api/portal/calendar → `items[]` | **Một phần** (giờ, tiêu đề, nhiều ngày đúng; bấm mục nghỉ phép `/timeoff/{id}` và bảng tin `/news/{id}` rơi về Trang chủ) | `item = { uid, source, title, start, end, all_day, location, link, badge }`. `link` trỏ `/tasks/{id}`, `/meetings/{id}`, `/timeoff/{id}`, `/booking/{id}`, `/news/{id}`, `/esign/{id}` — cần đủ các tuyến đó. Mục nhiều ngày phải xuất hiện ở **mọi ngày trong khoảng** `start`–`end`. |
 | 35 | Mục lịch | **Màu mục theo nguồn** và chú thích khi rê chuột (tiêu đề, địa điểm, khoảng giờ) | GET /api/portal/calendar → `items[].source` | **Thiếu** | 6 nguồn đang cùng một màu. Cần bảng màu cho `tasks, meetings, timeoff, booking, news, esign` dùng chung với chấm ở chú giải (dòng 38). |
 | 36 | Mục lịch | Nút **"Thêm N mục"** mở hộp danh sách đầy đủ của ngày (nhãn nguồn, giờ, địa điểm, huy hiệu) | — (dữ liệu đã có) | **Một phần** (có hộp, thiếu chấm màu nguồn và **huy hiệu** `badge`) | `badge` là chữ ngắn máy chủ đặt: "Ưu tiên cao", "Chờ duyệt", "Đến lượt ký". |
 | 37 | Chú giải | Ô tích bật/tắt **từng nguồn** kèm số mục, nhớ lựa chọn giữa các lần vào | GET /api/portal/calendar → `sources[]` | **Có** | `sources = { key, label, available, count, error? }`; chỉ hiện nguồn `available = true` (bảng của phân hệ tồn tại và tài khoản khách được cấp phân hệ đó). Lựa chọn ẩn lưu ở bộ nhớ trình duyệt. |
@@ -136,8 +136,8 @@ Tài liệu đối chiếu Base (`docs/song-song/doi-chieu-base-D-nentang.md`, n
 
 1. **Vá nhanh những chỗ mất chức năng** (ít việc, thấy ngay): hai nút Thông tin cá nhân / Hồ sơ nhân sự; nút gọi và gửi thư trên thẻ người quản lý (tôn trọng `phone_hidden` / `email_hidden`); dòng Chức danh và Ngày sinh; liên kết `tel:` / `mailto:` trong bảng thông tin.
 2. **Màu theo nguồn cho lịch**: bảng màu 6 nguồn dùng chung cho mục lịch, chấm ở chú giải và chấm trong hộp "Thêm N mục"; thêm huy hiệu `badge` và chú thích rê chuột.
-3. **Trả địa chỉ riêng cho lịch**: tuyến `/portal/calendar` giữ `view` + `date`, hoặc tối thiểu đẩy hai tham số này vào `?tab=calendar`.
-4. **Sửa ngày lễ nửa buổi** (`holidays.part`) và bổ sung số đếm "N mục", ghi chú giải thích màu nền, thông điệp rỗng khi mọi chỉ số bằng 0.
+3. **Thêm tuyến chuyển hướng** `/timeoff/{id}`, `/timeoff/balances`, `/news/{id}` trong `router/index.js` (kèm cho `TimeoffView` mở đơn theo tham số).
+4. Bổ sung số đếm "N mục", ghi chú giải thích màu nền, thông điệp rỗng khi mọi chỉ số bằng 0.
 5. **Hiện lỗi cục bộ đúng chỗ**: `sources[].error` trong chú giải lịch, biểu tượng khối (`blocks[].icon`) ở đầu mỗi khối.
 6. **Hoàn thiện hộp .ics**: hướng dẫn "Thêm lịch từ URL", hiện 6 ký tự đầu mã (`prefix`), thông điệp riêng cho lỗi 429.
 7. **Ba màn chặn cổng vào** (401 hết hạn, 403 `GUEST_FORBIDDEN`, 403 `MUST_CHANGE_PASSWORD`) — dùng chung cho mọi phân hệ, không chỉ `portal`.

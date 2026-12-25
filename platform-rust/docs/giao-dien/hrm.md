@@ -11,11 +11,11 @@
 > - Ví dụ trong tài liệu dùng "Nguyễn Văn A (mẫu)". Không chép dữ liệu thật vào bất cứ tài liệu hay ảnh chụp màn hình nào.
 
 ## 1. Tóm tắt
-- Số chức năng (dòng bảng mục 2): 114 · `/ui` đã Có: 112 · Một phần: 2 · Thiếu: 0 → mức phủ ≈ 99% (Có = 1, Một phần = 0,5) — cập nhật 25/12/2026
+- Số chức năng (dòng bảng mục 2): 114 · `/ui` đã Có: 111 · Một phần: 3 · Thiếu: 0 → mức phủ ≈ 99% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
 - `/ui` là một trang `/hrm` với 8 thẻ cộng ngăn hồ sơ (khối tóm tắt 8 ô, thẻ con, In). Đã có lại tô cảnh báo hạn, khối căn cứ pháp lý, dòng nhắc dữ liệu nhạy cảm, khối bình luận trên đề xuất và chuyển hướng liên kết sâu.
-- Còn dở: dòng 32 (Nghỉ phép trong hồ sơ) và dòng 43 (thao tác quyết định, tạm nghỉ ngay trong hồ sơ). Ngoài bảng: bộ lọc của các bảng lớn chưa ghi lên địa chỉ.
+- Còn dở: dòng 10 (phân trang danh sách), dòng 32 (quỹ phép trong hồ sơ) và dòng 43 (thao tác quyết định, tạm nghỉ ngay trong hồ sơ). Ngoài bảng: bộ lọc của các bảng lớn chưa ghi lên địa chỉ (riêng từ khóa tìm kiếm không nên đưa lên).
 - Xuất Excel (`?format=xlsx`) đi qua Node; CSV do Rust sinh, không phụ thuộc Node.
-- Các ghi chú "`/ui` mất…" ở cột cuối bảng mục 2 và danh sách mục 5 là hiện trạng ngày 24/12, giữ làm yêu cầu tham chiếu.
+- Các ghi chú "`/ui` mất…" ở cột cuối bảng mục 2 là hiện trạng ngày 24/12, giữ làm yêu cầu tham chiếu.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
@@ -30,7 +30,7 @@
 | 7 | Danh sách | Huy hiệu tình trạng làm việc khi khác "Đang làm việc" | GET /api/hrm/people → `work_status` | **Có** | `working / leave / resigned / retired`. |
 | 8 | Danh sách | Lọc: từ khóa (tên, mã, vị trí, ngạch), Phòng ban, Loại nhân sự, Vị trí việc làm, Tình trạng làm việc, "Kể cả tài khoản đã khóa" | GET /api/hrm/people?q=&department_id=&staff_type=&job_position_id=&work_status=&status=all | **Có** | `status=all` mới gồm người đã nghỉ / tài khoản khóa. Mặc định chỉ người đang hoạt động. |
 | 9 | Danh sách | Lọc theo **trường tùy chỉnh**: chọn trường rồi nhập/chọn giá trị (ô đổi kiểu theo `field_type`) | GET /api/hrm/people?cf=&cfv= | **Có** | Danh sách trường lấy `GET /api/hrm/custom-fields` (không `all`) ⇒ **đã lọc bỏ trường nhạy cảm với người không có quyền**; đừng tự lọc lại ở giao diện. |
-| 10 | Danh sách | Phân trang 50 dòng/trang ở phía trình duyệt + dòng "N người" | — | **Có** | Máy chủ trả hết một lần nên bảng dài sẽ nặng khi cơ quan tăng người — giữ phân trang phía trình duyệt. |
+| 10 | Danh sách | Phân trang 50 dòng/trang ở phía trình duyệt + dòng "N người" | — | **Một phần** (`HrmPeopleTab.vue` đã phân trang máy chủ; còn thiếu: tắt phân trang chồng 20 dòng của `DataTable`, dòng "N người" theo tổng thay vì số dòng của trang, giữ ô chọn cỡ trang khi tổng nhỏ hơn cỡ trang) | `GET /api/hrm/people` nhận `limit`/`offset` tùy chọn, tổng nằm ở tiêu đề `X-Total-Count`. |
 | 11 | Danh sách | Xuất **Danh sách trích ngang** theo đúng bộ lọc đang chọn | GET /api/hrm/export?…&format=xlsx (xlsx ⇒ **Node proxy**) · không có `format` hoặc `format=csv` ⇒ CSV native Rust | **Có** | Bản cũ gửi `format=xlsx`; Rust **chuyển tiếp mọi `?format=xlsx` sang Node**. Nên có hai nút (CSV / Excel) và nói rõ Excel cần Node đang chạy. Bản xuất chứa dữ liệu nhân sự — nhắc người dùng đây là tệp nội bộ. |
 | 12 | Danh sách | **Nhập hồ sơ từ Excel**: tải tệp mẫu, chọn tệp, bấm *Kiểm tra* (chạy thử) xem bảng kết quả từng dòng, rồi *Ghi vào hồ sơ* | GET /api/hrm/import/template · POST /api/hrm/import `{file_id, dry_run}` | **Có** (đặt trong Danh mục & cấu hình → Nhập hồ sơ) | Kết quả: `{total, valid, applied, unknown_columns[], rows[{row, code, full_name, fields, errors[], applied}]}`. Máy chủ kiểm **trùng CCCD và mã số BHXH với mọi hồ sơ kể cả người đã nghỉ** → lỗi 409 có nêu tên người trùng; nếu người trùng không thuộc phạm vi xem thì thông điệp chỉ nói "trùng với một hồ sơ khác trong hệ thống, liên hệ Phòng HC-TH" — **hiển thị đúng nguyên văn, không tự đoán tên**. |
 | 13 | Hồ sơ | Mở hồ sơ một người | GET /api/hrm/people/{uid} | **Có** (ngăn kéo rộng 860px thay vì trang riêng) | 403 khi không được xem (không phải chính chủ, không `view_all`/`manage`, không quản lý phòng/cấp trên trực tiếp); 404 khi không tồn tại. `/ui` đã tách `forbidden` / `not-found` riêng — giữ. |
@@ -52,7 +52,7 @@
 | 29 | Hồ sơ → Diễn biến lương | Khối đầu thẻ: "Hiện hưởng …, nâng bậc dự kiến …" + đoạn **căn cứ pháp lý** (3 năm / 2 năm / NĐ 111 đủ 36 tháng, QĐ 03/QĐ-BQLDA-HCTH Điều 4) + chỉ dẫn nơi đổi chu kỳ | — | **Có** | Đoạn này là thứ Phòng HCTH trích vào tờ trình nâng lương. |
 | 30 | Hồ sơ → Khen thưởng–Kỷ luật | Bảng (huy hiệu Khen thưởng xanh / Kỷ luật đỏ, ngày, số quyết định, hình thức, thành tích–lý do, cấp quyết định) + thêm/sửa/xóa | GET,POST /api/hrm/people/{uid}/rewards · PUT,DELETE /api/hrm/rewards/{rid} | **Có** | Thông tin kỷ luật là dữ liệu bất lợi cho cá nhân: chỉ hiện trong hồ sơ cho người xem được hồ sơ, **không** đưa ra bảng danh sách chung. |
 | 31 | Hồ sơ → Đào tạo–Bồi dưỡng | Bảng + thêm/sửa/xóa: khóa học, cơ sở đào tạo, thời gian, văn bằng–chứng chỉ, ghi chú | GET,POST /api/hrm/people/{uid}/trainings · PUT,DELETE /api/hrm/trainings/{rid} | **Có** | |
-| 32 | Hồ sơ → Nghỉ phép | Khối quỹ phép năm: phép được hưởng (cơ bản + thâm niên), năm trước chuyển sang, điều chỉnh, tổng, đã nghỉ, chờ duyệt, còn lại + 2 nút sang phân hệ Nghỉ phép | GET /api/hrm/people/{uid} → `leave` | **Một phần** (đã thêm thẻ *Nghỉ phép* với 2 liên kết sang `/timeoff`; chưa lọc theo người vì `TimeoffView` không đọc `user_id` (ngoài phạm vi), khối quỹ phép chờ máy chủ (`leave: null`)) | **Máy chủ Rust luôn trả `leave: null`** (ghi chú trong `hrm.rs`: cân đối phép thuộc phân hệ `timeoff`, chưa nối). Không dựng khối số liệu; chỉ nên để hai liên kết sang `/timeoff/balances?user_id=` và `/timeoff?user_id=`. |
+| 32 | Hồ sơ → Nghỉ phép | Khối quỹ phép năm: phép được hưởng (cơ bản + thâm niên), năm trước chuyển sang, điều chỉnh, tổng, đã nghỉ, chờ duyệt, còn lại + 2 nút sang phân hệ Nghỉ phép | GET /api/hrm/people/{uid} → `leave` | **Một phần** (đã thêm thẻ *Nghỉ phép* với 2 liên kết sang `/timeoff`; còn thiếu: khối quỹ phép đọc từ `leave` mà máy chủ đã trả (`HrmPersonDrawer.vue` chưa dùng), và liên kết lọc đúng người) | Máy chủ trả `leave` (tổng, đã nghỉ, chờ duyệt, còn lại, khả dụng, chuyển sang, điều chỉnh, năm). |
 | 33 | Hồ sơ → Gia đình | Bảng người phụ thuộc: họ tên, quan hệ, ngày sinh, **số định danh/CCCD**, **mã số thuế**, giảm trừ gia cảnh (huy hiệu + khoảng ngày), ghi chú | GET /api/hrm/people/{uid}/dependents | **Có** | Cả thẻ chỉ mở khi `perm.family` = `perm.sensitive` (chính chủ hoặc đúng `hrm.manage`). Số định danh và mã số thuế của **người thân** là PII của bên thứ ba: nên che một phần khi hiển thị trên bảng (vd `•••• 1234`) và chỉ hiện đủ khi mở sửa. Bản ghi trả về `can = {manage, request}`. |
 | 34 | Hồ sơ → Gia đình | Dòng cảnh báo: "Số định danh, mã số thuế là dữ liệu nhạy cảm (chỉ chính chủ và Phòng HCTH xem)" + "Người đăng ký giảm trừ gia cảnh dùng để tính thuế TNCN" | — | **Có** | Phải đưa lại — đây là dòng nhắc trách nhiệm cho người đang nhập liệu. |
 | 35 | Hồ sơ → Gia đình | Chính chủ **khai báo / đề nghị sửa / đề nghị xóa** người phụ thuộc (tạo đề xuất chờ duyệt thay vì ghi thẳng) | POST /api/hrm/people/{uid}/dependents · PUT,DELETE /api/hrm/dependents/{rid} | **Có** | Khi `can.request`, máy chủ trả `{request_id}` ⇒ thông báo "Đã gửi đề xuất, chờ Phòng HCTH duyệt". `/ui` xử lý đúng. Nhãn nút nên đổi theo quyền ("Khai báo" / "Đề nghị sửa"). |
@@ -63,7 +63,7 @@
 | 40 | Hồ sơ → Giấy tờ | Ô "Ngày hết hạn" chỉ hiện khi loại giấy tờ có thời hạn (`has_expiry`) | GET /api/hrm/doc-types | **Có** | Thuần giao diện, tránh nhập nhầm cho CCCD không thời hạn. |
 | 41 | Hồ sơ → Giấy tờ | Nút **Tệp (N)** mở hộp đính kèm bản chụp từng giấy tờ | /api/files (Node proxy) · entity `hrm_document` | **Có** | |
 | 42 | Hồ sơ → Giấy tờ | Khối **"Tệp khác trong hồ sơ"** (bản chụp, văn bản sinh từ mẫu) kèm dòng nhắc chỉ chính chủ và HCTH xem được | /api/files (Node proxy) · entity `hrm_profile` | **Có** | Hiện khi `perm.files` (= `perm.sensitive`). |
-| 43 | Hồ sơ → Quyết định, tạm nghỉ | Bảng quyết định của người đó + bảng kỳ tạm nghỉ, kèm đủ thao tác (áp dụng, sửa, hủy, tạo văn bản, tệp; trở lại làm việc) | GET /api/hrm/people/{uid}/decisions · GET,POST /api/hrm/people/{uid}/leaves | **Một phần** (đã có liên kết từng quyết định sang thẻ Quyết định; thao tác vẫn làm ở thẻ cấp trang, chưa làm ngay trong hồ sơ) | Chấp nhận được, nhưng nên có liên kết "Mở ở thẻ Quyết định" trên từng dòng. |
+| 43 | Hồ sơ → Quyết định, tạm nghỉ | Bảng quyết định của người đó + bảng kỳ tạm nghỉ, kèm đủ thao tác (áp dụng, sửa, hủy, tạo văn bản, tệp; trở lại làm việc) | GET /api/hrm/people/{uid}/decisions · GET,POST /api/hrm/people/{uid}/leaves | **Một phần** (đã có liên kết từng quyết định sang thẻ Quyết định; còn thiếu trong hồ sơ: áp dụng / sửa / hủy / tạo văn bản / tệp quyết định; trở lại làm việc / sửa / hủy kỳ tạm nghỉ) | `HrmPersonTimeline.vue` hiện chỉ có thêm kỳ tạm nghỉ và liên kết sang thẻ Quyết định. |
 | 44 | Hồ sơ → Đề xuất cập nhật | Bảng đề xuất của riêng người đó | GET /api/hrm/changes?user_id={uid} | **Có** | Chỉ còn huy hiệu "N đề xuất chờ duyệt" ở đầu ngăn. Thêm thẻ con dùng lại `GET /api/hrm/changes?user_id=`. |
 | 45 | Hồ sơ → Sửa | **Phòng HCTH sửa toàn bộ hồ sơ**: biểu mẫu chia 6 khối (Thông tin chung, Cá nhân–liên hệ, [Nhạy cảm], Trình độ, Công việc–tiền lương, Trường tùy chỉnh) | PUT /api/hrm/people/{uid} | **Có** | `/ui` dựng trường từ `PROFILE_GROUPS` (khớp `FIELDS`/`USER_FIELDS` trong `hrm.rs`) và **chỉ gửi trường thực sự đổi** (`diffBody`) — cách này đúng và cần giữ, vì nó tránh ghi đè trường nhạy cảm bằng giá trị rỗng khi người sửa không được xem trường đó. |
 | 46 | Hồ sơ → Sửa | Khối Nhạy cảm chỉ hiện với người có **đúng** `hrm.manage` | PUT /api/hrm/people/{uid} → `perm.hr_sensitive` | **Có** | `/ui` kiểm `perm.hr_sensitive` — đúng. Tuyệt đối không thay bằng `perm.manage`. |
@@ -143,9 +143,9 @@
 - `?format=xlsx` ở **mọi** tuyến của phân hệ này được **chuyển tiếp sang Node**; `format=csv` (hoặc không có `format`) do Rust sinh trực tiếp. `/ui` mới dùng CSV ở mọi chỗ ⇒ không phụ thuộc Node, nhưng người dùng quen tệp .xlsx sẽ thấy khác.
 - `GET /api/hrm/templates/*` và `POST /api/hrm/import` **đã native Rust từ WAVE 8.4** (`hrm/tpl.rs`). Tài liệu `docs/song-song/doi-chieu-base-A-hr.md` vẫn ghi "Proxy-Node" cho mẫu in và nhập Excel — **đã lỗi thời**, nên cập nhật.
 - Tác vụ nền (áp dụng quyết định đến hạn lúc 07:00, nhắc hợp đồng / nâng bậc / giấy tờ / tạm nghỉ) **do bộ lập lịch Node chạy**. Giao diện phải luôn có nút chạy tay (`/decisions/run`, `/reminders/run`, `/documents/reminders/run`) và nên ghi rõ mốc 07:00 để người dùng không chờ vô ích.
-- `GET /api/hrm/people` trả mảng phẳng, **không phân trang** — phân trang là việc của giao diện.
+- `GET /api/hrm/people` trả mảng phẳng; `limit`/`offset` là tùy chọn, tổng số ở tiêu đề `X-Total-Count`.
 - Trùng CCCD / mã số BHXH bị chặn ở mức 409 khi sửa hồ sơ và khi nhập Excel; thông điệp có thể **không nêu tên** người trùng nếu người đó ngoài phạm vi xem — hiển thị nguyên văn.
-- `GET /api/hrm/people/{uid}` trả `leave: null` cố định (quỹ phép nằm ở phân hệ `timeoff`, chưa nối).
+- `GET /api/hrm/people/{uid}` trả `leave` (quỹ phép năm, lấy từ phân hệ `timeoff`).
 - Tuyến tĩnh được khai trước `{uid}` để không bị nuốt; `/api/hrm/people/{uid}` nhận `uid` phải là số dương, sai → 404.
 
 ## 3. Màn hình và bố cục nên có
@@ -187,16 +187,8 @@ Nguồn: `docs/song-song/doi-chieu-base-A-hr.md` mục `hrm` (ánh xạ Base HRM
 | **Ứng dụng di động** xem hồ sơ, giấy tờ | Base (app) | Thấp | Ngoài phạm vi; nên lo bố cục điện thoại của `/ui` trước. |
 | **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | Base HRM | Thấp | Hiện sửa thẳng qua hồ sơ. |
 
-## 5. Thứ tự làm đề nghị
+## 5. Việc còn lại
 
-1. **Khối tóm tắt đầu hồ sơ** (8 ô) + đưa lại huy hiệu/tô cảnh báo hạn ở bảng Nhân sự, bảng Hợp đồng, bảng Giấy tờ, bảng Tạm nghỉ. Đây là phần việc hằng ngày của Phòng HC-TH.
-2. **Rà lại lớp PII hiển thị**: đưa lại huy hiệu "Nhạy cảm" + dòng giải thích ở khối nhạy cảm, thẻ Gia đình, thẻ Giấy tờ, khối "Tệp khác"; che một phần số định danh / mã số thuế của người phụ thuộc trên bảng; giữ nguyên cách dùng `perm.sensitive` / `perm.hr_sensitive` (không gộp, không thay bằng `is_admin`).
-3. **Đưa bộ lọc lên địa chỉ** cho cả 4 bảng lớn (Nhân sự, Giấy tờ, Quyết định, Đề xuất) và **sửa chuyển hướng liên kết sâu**: `/hrm/:id?tab=contracts|salary` → `/hrm?uid=…&ptab=…`; thêm chuyển hướng cho `/hrm/positions`, `/hrm/documents`, `/hrm/leaves`, `/hrm/templates`, `/hrm/settings`, `/hrm/reports`, `/hrm/movement`.
-4. **Sửa ba lỗi chức năng đã thấy trong mã**: (a) ô chọn *Nhóm lý do nghỉ việc* chưa nạp options từ `/leave-reason-categories` nên không tạo được lý do mới; (b) lưu định biên chỉ gửi dòng khác `null` nên **không bỏ được định biên đã đặt**; (c) biểu mẫu HCTH sửa hồ sơ chưa gửi `check_required` nên bỏ qua trường tùy chỉnh bắt buộc.
-5. **Hoàn thiện hộp Tạo văn bản**: thêm 5 ô biến (`so_quyet_dinh`, `ngay_ky`, `ngay_hieu_luc`, `den_ngay`, `noi_dung`) — hiện văn bản tạo ra thiếu số và ngày; thêm cảnh báo khi tạo hàng loạt.
-6. **Bổ sung cột còn thiếu** ở các bảng danh mục có ý nghĩa về quyền và về dữ liệu: *Người nhận nhắc* + *Ẩn với nhân viên* (loại giấy tờ), *Nhạy cảm* + *Số hồ sơ có dữ liệu* (trường tùy chỉnh), *Đang dùng cho N* (loại hợp đồng), *Số người* (lý do nghỉ việc); và đưa các con số này vào hộp xác nhận xóa.
-7. **Khối bình luận** trên phiếu Đề xuất cập nhật + cột *Người duyệt, ý kiến* + nhãn "Từ hội nhập" + nút "Mở hồ sơ".
-8. **Thẻ Báo cáo**: 4 ô thống kê, tham số `days`, sửa biểu đồ thanh về tỷ lệ trên tổng (có %), bấm dòng mở hồ sơ đúng thẻ, nút In và Xuất Excel; khối gập "Giảm theo lý do / Người vào làm – nghỉ việc" của bảng biến động.
-9. **Vị trí việc làm**: ô tìm + lọc nhóm, huy hiệu Thiếu/Thừa/Đủ, cột chức danh nghề nghiệp, nút bật/tắt nhanh, dải thẻ tổng quan định biên, xuất báo cáo định biên, nhận `?pos=`.
-10. Thêm thẻ con *Đề xuất cập nhật* và *Nghỉ phép* (chỉ liên kết) trong ngăn hồ sơ; bổ sung các cột còn thiếu ở thẻ con (ngày ký + ghi chú hợp đồng, mã ngạch + TNVK lương, thành tích + cấp quyết định khen thưởng, nơi cấp + số ngày của giấy tờ).
-11. Nút **In** hồ sơ và bản in báo cáo; đọc `leave_kinds` từ `/decisions/meta` thay cho danh sách ghi cứng; thay cách dò quyền bằng `GET /api/hrm/decisions` bằng một tuyến `meta` nhẹ (đề nghị bổ sung ở máy chủ).
+1. Dòng 10: `HrmPeopleTab.vue` chỉ để một bộ phân trang (máy chủ), dòng "N người" theo tổng.
+2. Dòng 32: dựng khối quỹ phép trong `HrmPersonDrawer.vue` từ `leave`.
+3. Dòng 43: thao tác trên quyết định và kỳ tạm nghỉ ngay trong hồ sơ.

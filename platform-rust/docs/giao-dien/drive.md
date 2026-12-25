@@ -1,17 +1,15 @@
 # Giao diện `drive` — Tài liệu : đối chiếu cũ ↔ `/ui` ↔ API
 
-> Tệp cũ: public/js/modules/drive.js (1006 dòng) · Tệp mới: platform-rust/web/src/views/DriveView.vue (707 dòng) + views/drive/ (11 tệp .vue ≈ 1600 dòng: DriveDocEditor, DriveFileDrawer, DriveMoveModal, DriveNameModal, DriveQuotaBar, DriveQuotaModal, DriveShareModal, DriveStatsModal, DriveTextEditor, DriveTree, DriveVersionModal + 3 tệp trợ giúp driveUtils.js, useSoftLock.js, docHtml.js) + api/drive.js · Ngày lập: 25/12/2026
->
-> Giao diện mới đọc ở worktree `D:\code banqlda\CloneBase-lark` (nhánh `frontend/vue-ui`), nơi `/ui` đã được làm lại; kho chính còn bản cũ.
+> Tệp cũ: public/js/modules/drive.js (1006 dòng) · Tệp mới: platform-rust/web/src/views/DriveView.vue (707 dòng) + views/drive/ (11 tệp .vue ≈ 1600 dòng: DriveDocEditor, DriveFileDrawer, DriveMoveModal, DriveNameModal, DriveQuotaBar, DriveQuotaModal, DriveShareModal, DriveStatsModal, DriveTextEditor, DriveTree, DriveVersionModal + 3 tệp trợ giúp driveUtils.js, useSoftLock.js, docHtml.js) + api/drive.js · Ngày lập: 25/12/2026 · chấm lại 25/12/2026 trên nhánh `main`
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 88 · `/ui` đã **Có: 81** · **Một phần: 5** · **Thiếu: 2** → mức phủ ≈ **95%** (Có = 1, Một phần = 0,5)
+- Số chức năng (dòng bảng mục 2): 88 · `/ui` đã Có: 83 · Một phần: 4 · Thiếu: 1 → mức phủ ≈ 96,6% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
 - **Đây là phân hệ đã dựng lại gần như trọn vẹn.** Toàn bộ 7 không gian (của tôi / phòng / chung cơ quan / được chia sẻ / yêu thích / gần đây / thùng rác), cây thư mục, tải lên kéo thả nhiều tệp theo lô, phiên bản tệp, chia sẻ (trực tiếp + kế thừa), di chuyển / sao chép cây, thùng rác, hạn mức dung lượng (người dùng + quản trị), trình soạn thảo có định dạng kèm khóa mềm, sửa trực tiếp `.txt/.md/.csv` — đều đã có trong `/ui`.
 - **Bản mới còn hơn bản cũ ở vài điểm**: ngăn **Chi tiết thư mục**, nút **Mở khóa** khi tự mình đang giữ khóa, **Chép văn bản thuần** từ tài liệu soạn thảo, **Xuất Word kèm/không kèm tiêu đề**, cảnh báo **rời trang khi chưa lưu**, hỏi lại trước khi **bỏ phần chưa lưu** lúc "Thử sửa lại", chọn vị trí đích có **tìm kiếm bỏ dấu**, ba ô số dung lượng ở đầu trang, phân trang bảng hạn mức.
-- **Lỗi nhỏ cần sửa**: `GET /api/drive/folders/{id}` **không trả `favorite`** nên ngăn Chi tiết thư mục phải mượn cờ từ dòng danh sách — mở từ liên kết sâu sẽ hiện sai trạng thái Yêu thích. Nút "Sao chép liên kết nội bộ" của tệp thường luôn ghép `space=shared` thay vì dùng `folder_link` mà máy chủ đã trả.
+- **Còn dở**: nút "Sao chép liên kết nội bộ" của tệp thường luôn ghép `space=shared` thay vì dùng `folder_link` (dòng 37); chưa có tiêu đề kết quả tìm (6); trình soạn chưa có đường dẫn về thư mục chứa (78); người chỉ xem không thấy ai đang giữ khóa tệp văn bản (85); thống kê chưa có thanh so sánh (87).
 - **Đổi lược đồ địa chỉ**: bản mới dùng tham số truy vấn `?doc=`, `?text=`, `?file=`, `?folder=` trên cùng một tuyến `/drive`, thay cho tuyến cũ `#/drive/doc/:id`, `#/drive/text/:id`. Hàm `link_of` của máy chủ đã trả đúng kiểu mới (`/drive?folder=..&file=..`), nhưng **liên kết cũ đã lưu trong thông báo / bài viết sẽ không mở được** — cần chuyển hướng tương thích.
-- Thiếu rõ nhất so với thiết kế kiểu Lark: **xem trước PDF ngay trong ngăn chi tiết** (phải mở tab mới) và **mạch nối Drive → Ký điện tử** (gửi trình ký, huy hiệu khóa trình ký, liên kết hồ sơ ký) — phần này máy chủ cũng chưa có tuyến.
+- Thiếu rõ nhất so với thiết kế kiểu Lark: **mạch nối Drive → Ký điện tử** (gửi trình ký, huy hiệu khóa trình ký, liên kết hồ sơ ký) — phần này máy chủ cũng chưa có tuyến.
 - Theo `docs/song-song/doi-chieu-base-C-office.md`, toàn bộ nhóm chức năng Base Drive đều đã **Native** ở Rust (~95%); không còn khoảng trống phía máy chủ.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -25,7 +23,7 @@
 | 3 | Nạp khung | Danh sách phòng người dùng được xem + phòng mặc định | GET /api/drive/spaces | **Có** | Trả `{ depts[{ id, name, level, mine }], default_dept, org_manage }`. |
 | 4 | Bộ lọc | Ô chọn **phòng** khi được xem nhiều phòng | GET /api/drive/list?space=dept&dept= | **Có** | Chỉ hiện ở gốc tab Phòng và khi `depts.length > 1`; nhãn "(phòng tôi)" theo `mine`. Không thuộc phòng nào → máy chủ trả 400. |
 | 5 | Bộ lọc | **Tìm** theo tên thư mục / tên + mô tả tệp, trong phạm vi được xem | GET /api/drive/search?q= | **Có** | Máy chủ bỏ dấu khi so khớp, trả tối đa 200 mục kèm `location` và `link`. Giao diện chờ 350 ms rồi mới gọi. |
-| 6 | Bộ lọc | Nút **Xóa tìm kiếm** riêng, kèm tiêu đề "Kết quả tìm kiếm … (N)" | — | **Một phần** (chỉ xóa chữ trong ô lọc; số kết quả hiện ở ô số "Mục đang hiển thị") | |
+| 6 | Bộ lọc | Nút **Xóa tìm kiếm** riêng, kèm tiêu đề "Kết quả tìm kiếm … (N)" | — | **Một phần** (ô lọc có nút xóa, số kết quả hiện ở ô "Mục đang hiển thị"; thiếu tiêu đề "Kết quả tìm kiếm …") | |
 | 7 | Bộ lọc | Nút **Tải lại** danh sách | GET /api/drive/list | **Có** | Mới thêm (bản cũ tải lại bằng cách ghi lại địa chỉ). |
 | 8 | Đầu trang | Ba ô số: **Mục đang hiển thị**, **Tài liệu của tôi**, **Phòng tôi** (đã dùng + % hạn mức) | GET /api/drive/quota | **Có** | Mới thêm. Dùng `quota.user` và `quota.depts[].mine`. |
 | 9 | Hạn mức | **Thanh hạn mức của vị trí đang xem** (đã dùng / tổng, đổi màu ≥ 80%, ≥ 95%) | GET /api/drive/quota | **Có** | Chỉ xác định được với `space=my` của chính mình (`folder.owner_id` = mình) và `space=dept`; Tài liệu chung không giới hạn. |
@@ -84,12 +82,12 @@
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
 | 44 | Chi tiết | Mở **chi tiết tệp** theo `?file=` trên địa chỉ (thông báo, tìm kiếm toàn cục dẫn vào) | GET /api/drive/files/{id} | **Có** | Tệp trong thùng rác mà chỉ có quyền xem → 403 kèm thông điệp riêng. |
-| 45 | Chi tiết | **Chi tiết thư mục** (vị trí, số mục bên trong, người tạo, mô tả, quyền) | GET /api/drive/folders/{id} | **Một phần** | Mới thêm, nhưng máy chủ **không trả `favorite`** cho thư mục → giao diện mượn cờ từ dòng danh sách; mở từ liên kết sâu sẽ hiện sai nút Yêu thích. Nên bổ sung `favorite` vào `folder_get`. |
+| 45 | Chi tiết | **Chi tiết thư mục** (vị trí, số mục bên trong, người tạo, mô tả, quyền) | GET /api/drive/folders/{id} | **Có** (`DriveFileDrawer.vue`; `folder_get` đã trả `favorite`) | Mới thêm. |
 | 46 | Chi tiết | Dải huy hiệu: **đang ở thùng rác**, **ai đang sửa (khóa đến hh:mm)**, **bạn đang giữ khóa**, **tài liệu soạn thảo**, **đang được chia sẻ**, **yêu thích** | GET /api/drive/files/{id} | **Có** | `trashed`, `lock{ user_id, user_name, expires_at, mine }`, `kind`, `shared`, `favorite`. |
 | 47 | Chi tiết | **Ảnh xem trước** trong ngăn + khối thông tin (vị trí, loại/MIME, kích thước, phiên bản hiện hành, người tạo, cập nhật lần cuối, mô tả, quyền của bạn) | GET /api/drive/files/{id} | **Có** | `location`, `mime`, `size`, `version`, `created_by_name`, `updated_by_name`, `level`. |
 | 48 | Chi tiết | **Lịch sử phiên bản**: số hiệu, tên tệp tải lên / ghi chú, người lưu, thời gian, kích thước; **tải từng phiên bản**; **khôi phục** phiên bản cũ (có hỏi lại) | GET /api/drive/files/{id} → `versions[]` · POST /api/drive/files/{id}/versions/{vid}/restore | **Có** | Tệp thường lấy từ `drive_versions`, tài liệu soạn thảo từ `drive_doc_versions` (không tải/khôi phục trong ngăn — làm trong trình soạn). |
 | 49 | Chi tiết | Cụm nút chân ngăn: Chia sẻ · Yêu thích · Liên kết · Đổi tên · Sửa mô tả · **Mở khóa** · Tải phiên bản mới · Sửa trực tiếp · Mở trình soạn · Xem trước · Tải xuống / Xuất Word | POST /api/drive/files/{id}/unlock | **Có** | Ẩn/hiện theo `can.manage`, `can.edit`, `text_editable`, `kind`, `lock.mine`. Nút **Mở khóa** là mới (tự nhả khóa mình đang giữ ở máy khác). Mục trong thùng rác không hiện cụm nút. |
-| 50 | Chi tiết | **Xem trước PDF ngay trong ngăn** (không phải mở tab mới) | — | **Có** (`<iframe>` `/api/files/{id}?inline=1` trong `DriveFileDrawer.vue`) | Thiết kế Lark đặt khung xem PDF ở ngăn bên phải; hiện phải mở tab mới. |
+| 50 | Chi tiết | **Xem trước PDF ngay trong ngăn** (không phải mở tab mới) | — | **Có** (`<iframe>` `/api/files/{id}?inline=1` trong `DriveFileDrawer.vue`) | Thiết kế Lark đặt khung xem PDF ở ngăn bên phải. |
 
 ### F. Chia sẻ
 
@@ -149,7 +147,7 @@
 | 82 | Sửa văn bản | **Xem dạng bảng** cho `.csv` (500 dòng đầu, tự nhận dấu phẩy hoặc chấm phẩy) | — | **Có** | |
 | 83 | Sửa văn bản | **Tải xuống** bản hiện hành | GET /api/files/{fid} (Node proxy) | **Có** | `current_file_id` lấy từ `GET /api/drive/files/{id}`. |
 | 84 | Sửa văn bản | Khóa mềm + dải cảnh báo ai đang sửa + nút **Thử sửa lại**; hỏi lại khi rời trang lúc chưa lưu | POST /api/drive/files/{id}/lock · /unlock | **Có** | Hỏi khi rời trang là mới. |
-| 85 | Sửa văn bản | Hiện sẵn **ai đang giữ khóa** và thời hạn khóa ngay khi mở (trước khi thử xin khóa) | GET /api/drive/files/{id}/text → `lock`, `lock_minutes` | **Một phần** (chỉ hiện sau khi xin khóa thất bại; không nhắc thời hạn khóa như trình soạn) | Dữ liệu đã có trong phản hồi, chỉ thiếu phần hiển thị. |
+| 85 | Sửa văn bản | Hiện sẵn **ai đang giữ khóa** và thời hạn khóa ngay khi mở (trước khi thử xin khóa) | GET /api/drive/files/{id}/text → `lock`, `lock_minutes` | **Một phần** (người được sửa thấy dải báo ngay khi mở; người chỉ xem không thấy `lock`, chưa nhắc `lock_minutes`) | Dữ liệu đã có trong phản hồi, chỉ thiếu phần hiển thị. |
 
 ### K. Dung lượng và hạn mức
 
@@ -176,7 +174,7 @@
 5. **Hộp thoại Tải phiên bản mới** — chọn tệp + ghi chú thay đổi.
 6. **Hộp thoại Thống kê dung lượng** — thanh hạn mức của tôi và từng phòng, rồi bảng theo không gian (nên thêm lại cột thanh so sánh).
 7. **Hộp thoại Hạn mức dung lượng** (quản trị) — khối mặc định → tab Theo người / Theo phòng → ô lọc → bảng có phân trang → hộp con "Đổi hạn mức".
-8. **Trình soạn tài liệu** (`/drive?doc=:id`) — đầu trang (Quay lại · Đổi tên · Phiên bản · Lưu phiên bản · Yêu thích · Liên kết · Chép văn bản · In · Xuất Word) → dòng trạng thái lưu → dải cảnh báo khóa → thanh công cụ + vùng soạn A4 → ghi chú về tự lưu và khóa mềm. Cần thêm **đường dẫn bấm được về thư mục chứa**.
+8. **Trình soạn tài liệu** (`/drive?doc=:id`; còn thiếu đường dẫn về thư mục) — đầu trang (Quay lại · Đổi tên · Phiên bản · Lưu phiên bản · Yêu thích · Liên kết · Chép văn bản · In · Xuất Word) → dòng trạng thái lưu → dải cảnh báo khóa → thanh công cụ + vùng soạn A4 → ghi chú về tự lưu và khóa mềm. Cần thêm **đường dẫn bấm được về thư mục chứa**.
 9. **Trình sửa tệp văn bản** (`/drive?text=:id`) — đầu trang (Quay lại · Xem dạng bảng · Tải xuống · Lưu) → dòng trạng thái → dải cảnh báo khóa → ô soạn đơn sắc.
 10. **Điện thoại (≤ 768px)** — danh sách dạng thẻ, ẩn cây thư mục, ngăn chi tiết chiếm toàn màn, vùng chạm nút ≥ 44px; trình soạn thảo thu gọn thanh công cụ thành nhóm cuộn ngang.
 
@@ -186,8 +184,7 @@ Theo `docs/song-song/doi-chieu-base-C-office.md`, **mọi nhóm chức năng c�
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| **Xem trước PDF ngay trong ngăn chi tiết** (không tải về, không mở tab mới) | Lark Drive | Cao | Cần thư viện đọc PDF phía trình duyệt; máy chủ chỉ cần `GET /api/files/{id}?inline=1` đã có. |
-| **"Gửi trình ký" ngay từ tệp PDF trong Drive**, tự bật khóa xóa tệp nguồn | Lark Drive & Sign | Cao | **Máy chủ chưa có tuyến** (đặc tả đề xuất `POST /api/drive/files/{id}/send-to-esign`); hiện phải sang phân hệ Ký điện tử tạo hồ sơ rồi chọn tệp. |
+| **"Gửi trình ký" ngay từ tệp PDF trong Drive**, tự bật khóa xóa tệp nguồn | Lark Drive & Sign | Cao | **Máy chủ đã có** `POST /api/drive/files/{id}/send-to-esign`, **giao diện chưa gọi** — giao việc được ngay. |
 | **Huy hiệu "Khóa trình ký"** trên dòng tệp và trong ngăn chi tiết | Lark Drive | Cao | Lõi đã chặn xóa/ghi đè tệp đang trình ký kể cả quản trị, nhưng danh sách Drive chưa trả cờ đó nên người dùng chỉ biết khi thao tác bị từ chối. |
 | Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết (mã hồ sơ, trạng thái, người ký, biên bản hoàn tất) | Lark Drive & Sign | Vừa | Cần một tuyến tra hồ sơ ký theo `file_id`. |
 | **Đặt khung chữ ký / mã QR trực tiếp trên trang PDF** | Lark Sign | Vừa | Thuộc phân hệ `esign`, nhưng khởi đầu từ Drive. |
@@ -198,9 +195,9 @@ Theo `docs/song-song/doi-chieu-base-C-office.md`, **mọi nhóm chức năng c�
 
 ## 5. Thứ tự làm đề nghị
 
-1. **Sửa 5 điểm dở dang** (chi phí thấp, lợi ích ngay): bổ sung `favorite` vào `GET /api/drive/folders/{id}` (hoặc nạp cờ riêng); dùng `folder_link` cho nút Sao chép liên kết; đường dẫn bấm được trong trình soạn; hiện sẵn tình trạng khóa ở trình sửa tệp văn bản; nút Xóa tìm kiếm + nhãn số kết quả.
+1. **Sửa 4 điểm dở dang** (chi phí thấp, lợi ích ngay): dùng `folder_link` cho nút Sao chép liên kết; đường dẫn bấm được trong trình soạn; hiện sẵn tình trạng khóa ở trình sửa tệp văn bản; tiêu đề kết quả tìm.
 2. **Chuyển hướng tương thích địa chỉ cũ**: `#/drive/doc/:id` → `/drive?doc=:id`, `#/drive/text/:id` → `/drive?text=:id`, để liên kết đã phát trong thông báo và bài viết không chết.
-3. **Xem trước PDF trong ngăn chi tiết** (và cho phép xem trước Word/Excel bằng cách tải về khi không hỗ trợ).
+3. **Xem trước Word/Excel** bằng cách tải về khi không hỗ trợ.
 4. **Mạch Drive → Ký điện tử**: huy hiệu "Khóa trình ký" trên danh sách (cần máy chủ trả cờ), khối Hồ sơ ký trong ngăn chi tiết, nút **Gửi trình ký** từ tệp PDF (cần tuyến mới).
 5. **Thanh so sánh dung lượng** trong hộp Thống kê; cân nhắc thêm xuất Excel danh sách kiểm kê.
 6. **Hoàn thiện bảng danh sách**: bật sắp xếp theo cột (tên, kích thước, cập nhật) và nhớ lựa chọn sắp xếp; cân nhắc phân trang cho thư mục nhiều mục.

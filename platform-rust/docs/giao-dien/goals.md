@@ -4,8 +4,8 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 44 · `/ui` đã **Có: 40** · **Một phần: 3** · **Thiếu: 1** → mức phủ ≈ **94,3%** (Có = 1, Một phần = 0,5)
-- **Chưa sao chép được liên kết mục tiêu** (dòng 37 — mục duy nhất còn Thiếu hẳn): trang chi tiết không có nút này. Liên kết dán tay vẫn mở đúng mục tiêu vì `/goals/:id` đã chuyển hướng về `/goals?id=`.
+- Số chức năng (dòng bảng mục 2): 44 · `/ui` đã Có: 41 · Một phần: 3 · Thiếu: 0 → mức phủ ≈ 97% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
+- Không còn dòng nào Thiếu hẳn; chỉ còn 3 dòng Một phần dưới đây.
 - **Dải số liệu còn thiếu hai ô** (dòng 6): hiện 4 ô (số mục tiêu, tiến độ bình quân, "có rủi ro + chệch hướng" gộp chung, đến hạn check-in) — chưa tách ô "đúng hướng" và chưa có ô "chưa check-in" như bản cũ.
 - **Thẻ "Theo phòng" chưa tự chọn sẵn phòng của người dùng** (dòng 7): các khối phòng đã đủ tên phòng, số mục tiêu, tiến độ bình quân và cây riêng, kèm ô lọc phòng, nhưng mặc định vẫn liệt kê mọi phòng chứ không mở sẵn phòng mình quản lý / phòng mình.
 - **Ô "căn chỉnh vào mục tiêu cha" chưa dạng cây** (dòng 16): là danh sách phẳng có nhãn "kỳ: cấp, tên mục tiêu", lọc được bằng chữ và đã loại chính nó cùng con cháu, nhưng không thụt lề theo cây nên chọn cha trong cơ cấu nhiều tầng còn khó nhìn.
@@ -54,7 +54,7 @@ Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goal
 | 34 | Tệp | Tệp đính kèm của mục tiêu | /api/files, entity `goal` (Node proxy) | **Có** | Cho tải lên khi `perm.checkin`. |
 | 35 | Thao tác | Đánh dấu đã hoàn thành / Mở lại / Hủy mục tiêu (có hỏi xác nhận khi hủy) | PUT /api/goals/{id} `{status}` | **Có** | `perm.edit`. Mục tiêu đã hủy không tính vào tiến độ cha. |
 | 36 | Thao tác | Chia sẻ riêng cho người khác xem (khi phạm vi là nội bộ phòng / hạn chế) | PUT /api/goals/{id}/viewers `{user_ids[]}` | **Có** | `perm.share`. |
-| 37 | Thao tác | Sao chép liên kết mục tiêu | — | **Có** (nút "Sao chép liên kết" trong `GoalDetail.vue`) | Trang chi tiết chưa có nút này; `/goals/:id` đã chuyển hướng về `/goals?id=` nên liên kết dán tay vẫn mở đúng mục tiêu. |
+| 37 | Thao tác | Sao chép liên kết mục tiêu | — | **Có** (nút "Sao chép liên kết" trong `GoalDetail.vue`) | Liên kết chép ra dạng `/ui/goals/{id}`, được chuyển hướng về `/goals?id=`. |
 | 38 | Thao tác | Xóa mục tiêu (kèm KR) | DELETE /api/goals/{id} | **Có** | Nên dùng `perm.delete` (không xóa được khi còn mục tiêu con hoặc cây đã khóa) thay vì `can_edit`. |
 | 39 | Kỳ mục tiêu | Danh sách kỳ: tên (liên kết về trang chính theo kỳ), loại (năm/quý/tháng), từ – đến, số mục tiêu, trạng thái (đang mở / đã đóng), "đã khóa cây", "kỳ hiện tại" | GET /api/goals/meta hoặc GET /api/goals/periods | **Có** | `kind, goal_count, tree_locked, note`. |
 | 40 | Kỳ mục tiêu | Tạo kỳ (loại, năm, quý/tháng, tên tự đặt, khoảng ngày, ghi chú) | POST /api/goals/periods | **Có** | Chỉ khi `perms.manage_periods`. Trường trống thì không gửi (máy chủ tự đặt tên, ngày). |
@@ -88,13 +88,6 @@ Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goal
 | Sao chép khung mục tiêu từ kỳ trước | Lark OKR (docs/lark/goals.md) | Vừa | Máy chủ chưa có; tạm dùng Xuất Excel kỳ trước → Nhập Excel kỳ mới. |
 
 ## 5. Thứ tự làm đề nghị
-1. Thêm ô chọn kỳ + đưa kỳ lên URL; sửa hộp thoại tạo mục tiêu cho đủ trường (đặc biệt phòng, người phụ trách, mục tiêu cha) để hết lỗi khi tạo mục tiêu cấp phòng.
-2. Dựng **cây mục tiêu** (Toàn Ban) với thanh tiến độ, mức tự tin, thu gọn/mở rộng và dải số liệu tổng.
-3. Dựng **trang chi tiết** đủ khối: tiến độ, KR (thêm/sửa/xóa), check-in đúng quyền từng KR, cập nhật nhanh một KR, lịch sử check-in.
-4. Thẻ **Mục tiêu của tôi** dạng thẻ có KR và nút Check-in (dùng hằng tuần, ưu tiên di động).
-5. Mục tiêu con + thêm mục tiêu con; thẻ Theo phòng.
-6. Công việc liên kết của KR (liên kết, gỡ, giao việc mới) — phụ thuộc hộp thoại Giao việc của phân hệ Công việc.
-7. Lãnh đạo đánh giá + thẻ Bảng điểm, xếp hạng (xuất Excel, cấu hình).
-8. Trang Kỳ mục tiêu: tạo, sửa, đóng/mở, khóa cây, xóa.
-9. Bình luận, tệp đính kèm, chia sẻ riêng, đổi trạng thái có xác nhận, sao chép liên kết.
-10. Nhập / xuất Excel.
+1. Tách dải số liệu: thêm ô "đúng hướng" và "chưa check-in" (dòng 6).
+2. Thẻ Theo phòng chọn sẵn phòng mình quản lý / phòng mình (dòng 7).
+3. Ô "căn chỉnh vào mục tiêu cha" thụt lề dạng cây (dòng 16).

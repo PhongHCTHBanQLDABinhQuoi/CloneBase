@@ -112,7 +112,7 @@ Còn thiếu, cần máy chủ bổ sung:
 
 ## Khoảng cách mức Cao từ tổng hợp §4 (chưa có API máy chủ — xem `BASE-LARK-CON-THIEU.md`)
 
-Các mục sau cần máy chủ mở rộng/bổ sung tuyến (giao diện không tự bịa dữ liệu):
+Các mục sau cần máy chủ mở rộng/bổ sung tuyến (giao diện không tự bịa dữ liệu). Đã bỏ hai mục `drive` gửi trình ký và `onboarding` biểu mẫu khai báo: nhánh `fix/may-chu-dot2` đã làm.
 
 | Phân hệ | Chức năng mức Cao | Tình trạng máy chủ hiện tại |
 |---|---|---|
@@ -120,14 +120,12 @@ Các mục sau cần máy chủ mở rộng/bổ sung tuyến (giao diện khôn
 | `automation` | Kích hoạt theo lịch và nhắc trước hạn N ngày | Mới chỉ kích hoạt theo sự kiện |
 | `dashboard` | Widget tiến độ dự án / giải ngân vốn | Chưa có khóa widget và truy vấn khối mới trong `dashboard.rs` |
 | `delegation` | Nhật ký việc đã xử lý thay mặt trong thời gian ủy quyền | Chưa có tuyến tổng hợp theo ủy quyền |
-| `drive` | Gửi trình ký ngay từ tệp PDF trong Drive | Chưa có tuyến (đặc tả đề xuất `POST /api/drive/files/{id}/send-to-esign`) |
 | `drive` | Cờ khóa trình ký trên danh sách Drive | Lõi đã chặn xóa/ghi đè nhưng danh sách chưa trả cờ để hiển thị huy hiệu |
 | `gpmb` | Cảnh báo hạn niêm yết dự thảo và hạn thông báo thu hồi đất | `listing_days`, `notice_days_*` đã lưu nhưng chưa có logic tính cờ cảnh báo |
 | `hrm` | Bàn giao nhân sự khi thôi việc / điều động | Không có tuyến Rust nào cho bàn giao nhân sự |
 | `ipm` | Lịch nhắc tự động hằng ngày trên Rust | Lịch 07:40 vẫn chạy ở Node; Rust mới có chạy tay `POST /api/ipm/reminders/run` |
 | `kpi` | Mở danh sách bằng chứng chi tiết từ dòng tiêu chí | Mới trả số tổng hợp trong `suggestions`, chưa có tuyến trả danh sách chi tiết |
 | `meetings` | Tìm giờ trống (lưới rảnh/bận không lộ tiêu đề họp) | Chưa có tuyến `GET /api/meetings/availability` |
-| `onboarding` | Biểu mẫu khai báo cá nhân → đề xuất cập nhật HRM | Rust trả 400 do `hrm.rs` chưa mở hàm tạo đề xuất cập nhật |
 | `onboarding` | Lịch chạy nhắc hết thử việc hằng ngày (07:30) | Có tuyến `/probation/run` nhưng chưa có bộ lập lịch |
 | `portal` | Kho ứng dụng theo vai trò | Chưa có tuyến trả danh mục phân hệ được cấp quyền |
 | `portal` | Ghim lối tắt phân hệ cá nhân | Chưa có bảng `rs_portal_user_prefs` và tuyến `PUT /api/portal/prefs` |

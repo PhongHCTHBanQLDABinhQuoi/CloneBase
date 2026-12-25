@@ -3,11 +3,11 @@
 > Tệp cũ: public/js/modules/automation.js (474 dòng) · Tệp mới: platform-rust/web/src/views/AutomationView.vue (175 dòng) + views/automation/{RulesTab, RuleDrawer, RuleEditor, ActionEditor, RecipientEditor, RecipientList, FieldInput, RunsList, RunDrawer, TestModal, TemplatesTab}.vue + meta.js + api/automation.js (≈1.470 dòng) · Ngày lập: 24/12/2026 · chấm lại 25/12/2026 trên giao diện đã làm lại
 
 ## 1. Tóm tắt
-- Số chức năng (dòng bảng mục 2): 46 · `/ui` đã **Có: 45** · **Một phần: 1** · **Thiếu: 0** → mức phủ ≈ **99%** (Có = 1, Một phần = 0,5)
+- Số chức năng (dòng bảng mục 2): 46 · `/ui` đã Có: 46 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
 - **Phân hệ này đã dựng xong gần như trọn vẹn.** Trình soạn luật có đủ ba khối Khi – Và – Thì, cả 6 loại hành động (tạo công việc, gửi thông báo, thao tác phiếu quy trình, tạo bản ghi bảng dữ liệu, nhắn vào kênh, gọi webhook kèm nút xem khóa ký), bộ chọn người nhận đủ 7 kiểu và khối tra biến đổi theo sự kiện. Mọi lỗi nêu trong bản chấm 24/12 (đọc sai `rows`, sai `events[].name`, mặc định `timeoff.created`, `kind: 'field'`, nhãn trạng thái sai) đều đã hết.
-- **Còn thiếu duy nhất**: bộ lọc của tab Nhật ký thực thi (trạng thái, luật, sự kiện, khoảng ngày) chưa được đưa lên địa chỉ, nên không chia sẻ / lưu lại được một bộ lọc (dòng 46). Tab và mã luật / mã lần chạy thì đã nằm trên địa chỉ và `/automation/rules/:id`, `/automation/runs/:id` đã có chuyển hướng.
+- Bộ lọc tab Nhật ký đã nằm trên địa chỉ (`rstatus`, `rrule`, `revent`, `rfrom`, `rto`, `rpage`); tab, mã luật, mã lần chạy cũng vậy, và `/automation/rules/:id`, `/automation/runs/:id` có chuyển hướng.
 - **Khác biệt về hình thức so với mô tả cũ (không tính là thiếu):** chi tiết luật và chi tiết lần chạy làm bằng **ngăn kéo** (`?rule=`, `?run=`) thay vì trang riêng; Sửa / Nhân bản / Xóa nằm ở **chân ngăn kéo** thay vì menu ⋯ trên dòng; khối tra biến là danh sách liệt kê, chưa bấm-để-chèn.
-- **Nên xem lại khi dựng tiếp:** mục 3–5 bên dưới viết theo bản chấm cũ nên phần lớn đã xong; chỉ còn ý "đưa bộ lọc lên địa chỉ" và "trình bày trình soạn theo khối nối dọc kiểu Lark" là việc thật sự còn lại.
+- Việc còn lại chỉ là cải tiến trình bày (mục 5), không phải khoảng thiếu chức năng so với giao diện cũ.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
@@ -64,8 +64,6 @@
 - Cả 13 tuyến `/api/automation/*` do Rust phục vụ (không tuyến nào chuyển tiếp Node). Yêu cầu ghi cần tiêu đề `X-Requested-With` (thiếu → 403).
 - `GET /api/automation/meta` trả: `events`, `ops`, `actions`, `roles`, `conversations`, `tables`, `has: { tasks, workflow, chat, tables, can_task }`, `max_depth` (= 3), `listen_mode` (`onAny` / `none` — khi `none` luật sẽ không tự chạy theo sự kiện; nên hiện cảnh báo).
 - Luật chạy bằng quyền của **người lưu gần nhất**; khi người đó mất quyền, luật bị bỏ qua và ghi lý do. Chuỗi luật gọi nhau tối đa 3 cấp.
-- `/ui` hiện có dữ liệu mẫu cứng cho chế độ xem thử — bỏ khi dựng lại.
-
 ## 3. Màn hình và bố cục nên có
 
 1. **Trang Liên kết tự động** (`/automation`) — đầu trang + nút Tạo luật + 3 tab.
@@ -92,13 +90,5 @@
 
 ## 5. Thứ tự làm đề nghị
 
-1. Sửa các lỗi khiến `/ui` không dùng được: đọc `rows` cho nhật ký, dùng `events[].name`, bỏ mặc định `timeoff.created`, bỏ `kind: 'field'`; thêm màn không có quyền.
-2. Hoàn thiện tab Luật: bảng đủ cột (Khi/Thì/số lần chạy/lần gần nhất/người chạy), công tắc bật/tắt trên dòng, lọc theo sự kiện, menu ⋯ với Nhân bản và Xóa.
-3. Dựng trình soạn luật bản đầu: sự kiện + hành động **Gửi thông báo** và **Tạo công việc** kèm bộ chọn người nhận 7 kiểu và bảng tra biến; hỗ trợ cả tạo lẫn sửa.
-4. Thêm khối điều kiện (nhóm, VÀ/HOẶC, gợi ý trường).
-5. Dựng hộp thoại Chạy thử hiển thị đủ kết quả đánh giá; thêm "Chạy thật".
-6. Dựng tab Nhật ký đầy đủ (lọc, đếm, phân trang) và trang chi tiết lần chạy có Chạy lại hành động lỗi.
-7. Dựng trang chi tiết luật (nội dung bằng chữ, bộ đếm, cảnh báo người chạy luật, nhật ký riêng).
-8. Tab Mẫu: thẻ có tóm tắt + "Dùng mẫu này" mở trình soạn điền sẵn.
-9. Bổ sung 4 loại hành động còn lại: phiếu quy trình, bản ghi bảng dữ liệu, tin nhắn kênh, webhook (kèm Xem khóa).
-10. Đưa tab/bộ lọc lên địa chỉ; trình bày trình soạn theo khối nối dọc kiểu Lark.
+1. Trình bày trình soạn theo khối nối dọc kiểu Lark.
+2. Bấm-để-chèn biến trong trình soạn (dòng 28).
