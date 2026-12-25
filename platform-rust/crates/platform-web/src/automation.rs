@@ -908,9 +908,12 @@ impl AutomationService {
                     continue;
                 }
             }
-            match self.do_action(user, &scope, a, run_id, i).await {
-                Ok((m, r)) => results.push(json!({"index": i, "type": t, "ok": true, "message": trunc(&m, 500), "ref": r})),
-                Err(m) => results.push(json!({"index": i, "type": t, "ok": false, "message": trunc(&m, 500)})),
+            let step = std::time::Instant::now();
+            let done = self.do_action(user, &scope, a, run_id, i).await;
+            let ms = step.elapsed().as_millis() as i64;
+            match done {
+                Ok((m, r)) => results.push(json!({"index": i, "type": t, "ok": true, "message": trunc(&m, 500), "ref": r, "ms": ms})),
+                Err(m) => results.push(json!({"index": i, "type": t, "ok": false, "message": trunc(&m, 500), "ms": ms})),
             }
         }
         let ran: Vec<&Value> = results.iter().filter(|r| r.get("skipped").is_none()).collect();
@@ -993,8 +996,20 @@ impl AutomationService {
         Ok(out)
     }
 
+    /// Các bước của lần chạy này đã chạy lại thành công (để không làm hai lần cùng một việc).
+    async fn redone_steps(&self, run_id: i64) -> HashSet<i64> {
+        all(&self.db, "SELECT results FROM auto_runs WHERE retry_of = ?", &[P::I(run_id)])
+            .await
+            .iter()
+            .flat_map(|r| parse_json(r.get("results").and_then(Value::as_str), json!([])).as_array().cloned().unwrap_or_default())
+            .filter(|r| r["ok"].as_bool() == Some(true) && r.get("skipped").is_none())
+            .filter_map(|r| oi(&r, "index"))
+            .collect()
+    }
+
     /// Chạy lại các hành động lỗi của một lần chạy (dưới danh nghĩa người lưu luật hiện tại).
-    pub async fn retry(&self, run_row: &Value, by: &User) -> R<Value> {
+    /// `step` = chỉ chạy lại đúng một bước lỗi.
+    pub async fn retry(&self, run_row: &Value, by: &User, step: Option<i64>) -> R<Value> {
         let Some(rule) = one(&self.db, "SELECT * FROM auto_rules WHERE id = ? AND deleted_at IS NULL", &[P::I(vi(run_row, "rule_id"))]).await else { return nf("Luật không còn tồn tại") };
         let st = vs(run_row, "status");
         if st != "failed" && st != "partial" { return bad("Chỉ chạy lại được lần chạy bị lỗi"); }
@@ -1006,14 +1021,24 @@ impl AutomationService {
         let event = vs(run_row, "event");
         let info = self.load_object(&event, &payload, &ra).await;
         if info.status == "denied" { return forb("Người lưu luật không có quyền xem đối tượng của sự kiện"); }
-        let failed: Option<HashSet<i64>> = if prev.is_empty() { None } else { Some(prev.iter().filter(|r| r["ok"].as_bool() != Some(true)).filter_map(|r| oi(r, "index")).collect()) };
+        let redone = self.redone_steps(vi(run_row, "id")).await;
+        let mut failed: Option<HashSet<i64>> = if prev.is_empty() { None } else { Some(prev.iter().filter(|r| r["ok"].as_bool() != Some(true)).filter_map(|r| oi(r, "index")).filter(|i| !redone.contains(i)).collect()) };
+        if let Some(i) = step {
+            if !failed.as_ref().is_some_and(|f| f.contains(&i)) { return bad("Bước này không lỗi hoặc đã được chạy lại"); }
+            failed = Some(HashSet::from([i]));
+        } else if failed.as_ref().is_some_and(HashSet::is_empty) {
+            return bad("Các bước lỗi đều đã được chạy lại");
+        }
         let actions = Self::actions_of(&rule);
         for (i, a) in actions.iter().enumerate() {
             if failed.as_ref().map_or(true, |f| f.contains(&(i as i64))) {
                 if let Some(m) = Self::unsupported(a) { return bad(&format!("Chưa chạy lại được: {m}")); }
             }
         }
-        run(&self.db, "UPDATE auto_runs SET retried_at = ? WHERE id = ?", &[P::S(now()), P::I(vi(run_row, "id"))]).await?;
+        // Chạy lại một bước không khóa cả lần chạy: các bước lỗi khác vẫn chạy lại được.
+        if step.is_none() {
+            run(&self.db, "UPDATE auto_runs SET retried_at = ? WHERE id = ?", &[P::S(now()), P::I(vi(run_row, "id"))]).await?;
+        }
         self.execute(&rule, &event, &payload, oi(run_row, "depth").unwrap_or(0), &chain, &info, &ra, "retry", oi(run_row, "id"), failed.as_ref(), &prev, Some(by.id)).await
     }
 }
@@ -1536,10 +1561,10 @@ async fn get_run(AuthUser(u): AuthUser, Extension(s): Svc, Path(rid): Path<i64>)
     js(x)
 }
 
-async fn retry_run(AuthUser(u): AuthUser, Extension(s): Svc, Path(rid): Path<i64>, h: HeaderMap) -> Out {
+async fn retry_run(AuthUser(u): AuthUser, Extension(s): Svc, Path(rid): Path<i64>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     csrf(&h)?; need(&u)?;
     let Some(x) = one(&s.db, "SELECT * FROM auto_runs WHERE id = ?", &[P::I(rid)]).await else { return nf("Không tìm thấy lần chạy") };
-    let out = s.retry(&x, &u).await?;
+    let out = s.retry(&x, &u, body.as_ref().and_then(|b| b.0.get("step")).and_then(Value::as_i64)).await?;
     s.audit(u.id, "automation.run.retry", vi(&x, "rule_id"), &format!("Chạy lại luật tự động “{}” (lần chạy #{rid})", vs(&x, "rule_name")), None).await;
     js(out)
 }

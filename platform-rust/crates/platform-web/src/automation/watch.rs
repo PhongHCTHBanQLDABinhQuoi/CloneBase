@@ -125,4 +125,22 @@ mod tests {
         assert_eq!(svc.tick("2026-12-28 09:01:00").await, 0);
         assert_eq!(count(&db, "SELECT COUNT(*) FROM notifications", &[]).await, 1);
     }
+
+    #[tokio::test]
+    async fn chay_lai_tung_buoc_chi_buoc_loi() {
+        let (db, svc) = setup().await;
+        sqlx::query("UPDATE auto_rules SET actions = ?").bind(
+            r#"[{"type":"notify","config":{"recipients":[{"kind":"user","id":2}],"title":"Được"}},{"type":"create_task","config":{"title":"x","assignee":{"kind":"user","id":2}}}]"#,
+        ).execute(&db).await.unwrap();
+        assert_eq!(svc.tick("2026-12-28 08:01:00").await, 1);
+        let user = platform_core::rbac::load_user(&db, 1).await.unwrap().unwrap();
+        let run = one(&db, "SELECT * FROM auto_runs ORDER BY id LIMIT 1", &[]).await.unwrap();
+        assert_eq!(run["status"], "partial");
+        assert!(svc.retry(&run, &user, Some(0)).await.is_err(), "bước đã thành công không chạy lại");
+        let again = svc.retry(&run, &user, Some(1)).await.unwrap();
+        assert_eq!(again["results"][0]["skipped"], true);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM notifications WHERE title = 'Được'", &[]).await, 1);
+        let run = one(&db, "SELECT * FROM auto_runs WHERE id = ?", &[P::I(vi(&run, "id"))]).await.unwrap();
+        assert!(run["retried_at"].is_null(), "chạy lại một bước không khóa cả lần chạy");
+    }
 }

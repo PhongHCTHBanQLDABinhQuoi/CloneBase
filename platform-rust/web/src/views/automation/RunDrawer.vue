@@ -12,9 +12,10 @@
           <li v-for="r in run.results" :key="r.index">
             <span :class="r.ok ? 'au-ok' : 'au-err'"><AppIcon :name="r.ok ? 'check' : 'x'" :size="15" /></span>
             <div class="au-grow">
-              <b>{{ meta?.actions?.[r.type] || r.type }}</b>
+              <b>{{ meta?.actions?.[r.type] || r.type }}</b><small v-if="r.ms != null" class="faint tabular"> · {{ fmtNumber(r.ms) }} ms</small>
               <div :class="r.ok ? 'faint' : 'au-err'">{{ r.message }}</div>
             </div>
+            <BaseButton v-if="!r.ok && retryable" variant="secondary" size="sm" :disabled="busy" @click="retry(r.index)">Chạy lại bước này</BaseButton>
             <BaseButton v-if="r.ref?.link && canOpen(router, r.ref.link)" variant="secondary" size="sm" @click="router.push(r.ref.link)">Mở</BaseButton>
           </li>
         </ul>
@@ -52,7 +53,7 @@
 
     <template v-if="run && run.rule_exists" #footer>
       <BaseButton variant="secondary" size="sm" @click="$emit('open-rule', run.rule_id)">Xem luật</BaseButton>
-      <BaseButton v-if="retryable" size="sm" :loading="busy" @click="retry">Chạy lại hành động lỗi</BaseButton>
+      <BaseButton v-if="retryable" size="sm" :loading="busy" @click="retry()">Chạy lại hành động lỗi</BaseButton>
     </template>
   </DetailDrawer>
 </template>
@@ -103,10 +104,10 @@ async function load() {
   }
 }
 
-async function retry() {
+async function retry(step) {
   busy.value = true;
   try {
-    const r = await automationApi.retryRun(run.value.id);
+    const r = await automationApi.retryRun(run.value.id, step);
     toast.push(r.status === 'success' ? 'Chạy lại thành công' : 'Chạy lại vẫn lỗi', r.status === 'success' ? 'ok' : 'danger');
     emit('changed');
     emit('open-run', r.runId);
