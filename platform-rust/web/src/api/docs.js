@@ -86,6 +86,7 @@ export const docsApi = {
   arcReopen: (id, note) => api.post(`/api/docs/archive/${id}/reopen`, { note }),
   arcSubmit: (id, body) => api.post(`/api/docs/archive/${id}/submit`, body),
   arcAddItem: (id, body) => api.post(`/api/docs/archive/${id}/items`, body),
+  arcUpdateItem: (id, iid, body) => api.put(`/api/docs/archive/${id}/items/${iid}`, body),
   arcMoveItem: (id, iid, dir) => api.post(`/api/docs/archive/${id}/items/${iid}/move`, { dir }),
   arcDeleteItem: (id, iid) => api.del(`/api/docs/archive/${id}/items/${iid}`),
   arcLend: (id, body) => api.post(`/api/docs/archive/${id}/loans`, body),
