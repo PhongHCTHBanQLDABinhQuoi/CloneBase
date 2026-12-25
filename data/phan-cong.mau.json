@@ -1,0 +1,82 @@
+{
+  "_doc": [
+    "MẪU bảng phân công nhân sự — chép thành `data/phan-cong.json` rồi điền theo đơn vị mình.",
+    "Vì sao tách ra: kho mã nguồn này CÔNG KHAI, nên định danh cán bộ thật (tên đăng nhập, họ tên,",
+    "ai phụ trách phòng nào, ai xử lý bước nào) KHÔNG nằm trong Git. `data/` đã .gitignore;",
+    "riêng tệp mẫu này được commit để nơi triển khai mới biết cấu trúc.",
+    "Mọi khóa đều TÙY CHỌN: thiếu tệp / thiếu khóa thì hệ thống bỏ qua êm, không lỗi, không gán ai.",
+    "Tên trong tệp mẫu này là TÊN GIẢ (nv01, Nguyễn Văn A...) — không phải người thật."
+  ],
+
+  "_vai_tro": "Vai trò đặc biệt theo tên đăng nhập. Người không có trong danh sách chỉ mang vai trò 'staff'. Bỏ trống → không ai được gán thêm vai trò theo tên.",
+  "vai_tro": {
+    "director": ["gd01"],
+    "manager": ["nv01", "kt01"],
+    "clerk": ["nv06"],
+    "hr": ["nv03", "nv04", "nv07", "nv10"],
+    "admin": ["nv11"]
+  },
+
+  "_phong_ban": "Trưởng đơn vị (head) và lãnh đạo phụ trách (leader) từng phòng/tổ, theo MÃ phòng trong cơ cấu tổ chức (BGD, HCTH, TTD, KHTC, QLCTXD, BTPTQD, TOBT1..4, TPC, BP). Tên đăng nhập không tồn tại → để trống, không lỗi.",
+  "phong_ban": {
+    "BGD": { "head": "gd01", "leader": null },
+    "HCTH": { "head": "nv01", "leader": "gd01" },
+    "TTD": { "head": "nv01", "leader": "gd01" },
+    "KHTC": { "head": "kt01", "leader": "gd01" },
+    "QLCTXD": { "head": null, "leader": null },
+    "BTPTQD": { "head": null, "leader": null },
+    "TOBT1": { "head": null, "leader": null },
+    "TOBT2": { "head": null, "leader": null },
+    "TOBT3": { "head": null, "leader": null },
+    "TOBT4": { "head": null, "leader": null },
+    "TPC": { "head": null, "leader": null },
+    "BP": { "head": "nv01", "leader": "gd01" }
+  },
+
+  "_workflow": "Người đảm nhiệm các bước khuôn mẫu quy trình, theo KHÓA NGHIỆP VỤ (không theo số thứ tự bước). Không khai báo → bước rơi về cách gán chung đã có sẵn: giao cho PHÒNG DỰ PHÒNG của bước (không bước nào mất người xử lý).",
+  "workflow": {
+    "quan_ly_quy_trinh_bt": ["nv01"],
+    "to_phap_che": "nv01",
+    "phu_trach_hcth": "nv01",
+    "phu_trach_ke_toan": "kt01",
+    "tong_dat": "nv12",
+    "giao_lien": "nv12",
+    "it_thiet_bi": "nv12",
+    "mua_sam_vpp": "nv12"
+  },
+
+  "_request": "Người duyệt các bước mẫu loại đề xuất, theo khóa nghiệp vụ. Nhiều người: mảng, hoặc chuỗi cách nhau bởi dấu cách. Không khai báo / tài khoản không tồn tại → bỏ bước đó, không lỗi.",
+  "request": {
+    "pgd_qlctxd": "gd01",
+    "phu_trach_hcth": "nv01",
+    "phu_trach_ke_toan": "kt01",
+    "giam_doc": "gd01",
+    "quan_ly_vpp": "nv03",
+    "it_thiet_bi": "nv12",
+    "phoi_hop_phong": "nv01 kt01",
+    "ke_toan": "kt01",
+    "duyet_phoi_hop_hcth_khtc": "nv01 kt01",
+    "duyet_chi_phi_vuot_nguong": "kt01 gd01"
+  },
+
+  "_chat": "quan_tri_kenh: người làm quản trị mọi kênh nhóm. to_cntt: người được thêm vào kênh Tổ CNTT ngoài quy tắc sẵn có (vai trò quản trị hệ thống, chức danh chứa 'CNTT').",
+  "_meetings": "Thư ký lịch họp cố định hằng tuần (người tạo chuỗi họp). Không khai báo → dùng tài khoản admin.",
+  "meetings": { "thu_ky_lich_hop": "nv01" },
+
+  "chat": {
+    "quan_tri_kenh": ["nv01"],
+    "to_cntt": ["nv11", "nv12"]
+  },
+
+  "_nhan_su_mau": "Bộ nhân sự tạo sẵn khi cài mới trên CSDL trống (chỉ dùng khi KHÔNG có data/import/nhan-su-tu-base.csv). Bỏ trống/bỏ hẳn khóa này → hệ thống dùng bộ tên giả ghi trong mã (nv01..nv15). Trường: username, full_name, title, dept (mặc định HCTH), pos (mặc định NV), is_manager, job_group, support_kind, roles, sort, manager, note.",
+  "nhan_su_mau": [
+    { "username": "gd01", "full_name": "Nguyễn Văn R", "title": "Giám đốc", "dept": "BGD", "pos": "GD", "is_manager": true, "job_group": "leader", "roles": ["director"], "sort": 1 },
+    { "username": "nv01", "full_name": "Nguyễn Văn A", "title": "Phụ trách Phòng Hành chính - Tổng hợp", "pos": "PTP", "is_manager": true, "job_group": "leader", "roles": ["manager"], "manager": "gd01" },
+    { "username": "nv02", "full_name": "Nguyễn Văn B", "title": "Nhân viên Quản trị công sở", "pos": "NV", "manager": "nv01" },
+    { "username": "nv03", "full_name": "Nguyễn Văn C", "title": "Nhân viên Tổ chức cán bộ, thi đua khen thưởng", "pos": "NV", "roles": ["hr"], "manager": "nv01" },
+    { "username": "nv06", "full_name": "Nguyễn Văn G", "title": "Nhân viên Văn thư", "pos": "NV", "roles": ["clerk"], "manager": "nv01" },
+    { "username": "nv11", "full_name": "Nguyễn Văn M", "title": "Nhân viên CNTT – Quản trị phần mềm", "pos": "NV", "roles": ["admin"], "manager": "nv01" },
+    { "username": "nv12", "full_name": "Nguyễn Văn N", "title": "Nhân viên CNTT – Thiết bị, tài sản công, giao liên", "pos": "NV", "manager": "nv01" },
+    { "username": "kt01", "full_name": "Nguyễn Văn S", "title": "Phụ trách kế toán", "dept": "KHTC", "pos": "KT", "is_manager": true, "job_group": "leader", "roles": ["manager"], "sort": 40, "manager": "gd01" }
+  ]
+}

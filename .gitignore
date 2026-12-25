@@ -1,5 +1,8 @@
 node_modules/
-data/
+data/*
+# Riêng tệp MẪU bảng phân công (toàn tên giả) được commit làm hướng dẫn triển khai.
+# Bảng phân công THẬT là data/phan-cong.json — vẫn bị bỏ qua như mọi thứ khác trong data/.
+!data/phan-cong.mau.json
 config.json
 *.log
 .claude/
