@@ -40,14 +40,36 @@ const AUDIT: &str = "admin.audit.view";
 /// Module tài khoản khách KHÔNG bao giờ được dùng (khớp `GUEST_BLOCKED_MODULES` của `rbac.js`).
 const GUEST_BLOCKED: &[&str] = &["admin", "hrm", "payroll", "kpi", "dashboard", "attendance", "onboarding", "delegation", "recruit", "training", "automation"];
 /// Mã + tên 29 phân hệ (khớp `ctx.modules` của Node) — dùng lọc `allowed_modules` và tên nhóm quyền.
-const MODULES: &[(&str, &str)] = &[
-    ("admin", "Quản trị hệ thống"), ("assets", "Tài sản công"), ("attendance", "Chấm công – Phân ca"), ("automation", "Liên kết tự động"),
-    ("booking", "Đặt lịch tài nguyên"), ("chat", "Tin nhắn"), ("citizen", "Tiếp công dân – Đơn thư"), ("dashboard", "Bảng điều hành"),
-    ("delegation", "Ủy quyền"), ("docs", "Văn bản – Văn thư"), ("drive", "Tài liệu"), ("esign", "Ký điện tử"), ("goals", "Mục tiêu"),
-    ("gpmb", "Bồi thường – GPMB"), ("hrm", "Hồ sơ nhân sự"), ("ipm", "Dự án đầu tư"), ("kpi", "Đánh giá xếp loại"),
-    ("meetings", "Lịch họp – Lịch công tác"), ("news", "Bảng tin"), ("onboarding", "Hội nhập – nghỉ việc"), ("payroll", "Mẫu bảng lương minh họa"),
-    ("portal", "Cổng nhân viên"), ("recruit", "Tuyển dụng"), ("requests", "Đề xuất – Phê duyệt"), ("tables", "Bảng dữ liệu"),
-    ("tasks", "Công việc"), ("timeoff", "Nghỉ phép – Công tác"), ("training", "Đào tạo – Bồi dưỡng"), ("workflow", "Quy trình"),
+pub(crate) const MODULES: &[(&str, &str)] = &[
+    ("admin", "Quản trị hệ thống"),
+    ("portal", "Cổng nhân viên"),
+    ("chat", "Tin nhắn"),
+    ("dashboard", "Bảng điều hành"),
+    ("news", "Bảng tin"),
+    ("tasks", "Công việc"),
+    ("goals", "Mục tiêu"),
+    ("docs", "Văn bản – Văn thư"),
+    ("requests", "Đề xuất – Phê duyệt"),
+    ("workflow", "Quy trình"),
+    ("esign", "Ký điện tử"),
+    ("timeoff", "Nghỉ phép – Công tác"),
+    ("attendance", "Chấm công – Phân ca"),
+    ("meetings", "Lịch họp – Lịch công tác"),
+    ("booking", "Đặt lịch tài nguyên"),
+    ("delegation", "Ủy quyền"),
+    ("ipm", "Dự án đầu tư"),
+    ("citizen", "Tiếp công dân – Đơn thư"),
+    ("gpmb", "Bồi thường – GPMB"),
+    ("drive", "Tài liệu"),
+    ("tables", "Bảng dữ liệu"),
+    ("assets", "Tài sản công"),
+    ("kpi", "Đánh giá xếp loại"),
+    ("hrm", "Hồ sơ nhân sự"),
+    ("onboarding", "Hội nhập – nghỉ việc"),
+    ("payroll", "Lương"),
+    ("recruit", "Tuyển dụng"),
+    ("training", "Đào tạo – Bồi dưỡng"),
+    ("automation", "Liên kết tự động"),
 ];
 const SETTING_KEYS: &[&str] = &[
     "org.name", "org.short_name", "org.parent", "org.app_name", "org.address", "org.phone", "org.email", "org.tax_code", "org.director_user_id",
@@ -65,7 +87,7 @@ fn forb(m: &str) -> Response {
     err(StatusCode::FORBIDDEN, m)
 }
 fn nf() -> Response {
-    err(StatusCode::NOT_FOUND, "Không tìm thấy")
+    err(StatusCode::NOT_FOUND, "Không tìm thấy dữ liệu")
 }
 fn ok(v: Value) -> Out {
     Ok(Json(v).into_response())
@@ -260,6 +282,14 @@ fn validate(body: &Value, fs: &[F], partial: bool) -> Result<Data, String> {
         Some(e) => Err(e),
         None => Ok(out),
     }
+}
+/// Như `validate`, lỗi trả về kèm `details` theo từng trường (cùng dạng `validate` của Node).
+fn checked(body: &Value, fs: &[F], partial: bool) -> Result<Data, Response> {
+    validate(body, fs, partial).map_err(|first| {
+        let details: serde_json::Map<String, Value> =
+            fs.iter().filter_map(|x| validate(body, std::slice::from_ref(x), partial).err().map(|m| (x.key.trim_end_matches("_lower").to_string(), json!(m)))).collect();
+        (StatusCode::BAD_REQUEST, Json(json!({ "error": first, "details": details }))).into_response()
+    })
 }
 fn d_get<'a>(d: &'a Data, k: &str) -> Option<&'a P> {
     d.iter().find(|(a, _)| *a == k).map(|(_, p)| p)
@@ -729,7 +759,7 @@ fn norm_account(data: &mut Data, old: Option<&Value>) -> Result<String, Response
 async fn user_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, USERS_MANAGE)?;
-    let mut data = validate(&b, USER_F, false).map_err(bad)?;
+    let mut data = checked(&b, USER_F, false)?;
     let typ = norm_account(&mut data, None)?;
     let pw = if typ == "service" {
         format!("Sv@{}1", rand_hex(32))
@@ -771,7 +801,7 @@ async fn user_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     csrf(&h)?;
     need(&u, USERS_MANAGE)?;
     let old = one(&st.pg, "SELECT * FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await.ok_or_else(nf)?;
-    let mut data = validate(&b, USER_F, true).map_err(bad)?;
+    let mut data = checked(&b, USER_F, true)?;
     // Per-object: các trường cho phép chiếm/khóa tài khoản quản trị chỉ quản trị hệ thống được đổi.
     const GUARDED: [&str; 4] = ["username", "email", "expires_at", "account_type"];
     if id != u.id && !is_sysadmin(&u) && GUARDED.iter().any(|k| d_get(&data, k).is_some()) && is_admin_account(&st.pg, id).await {
@@ -886,7 +916,7 @@ async fn user_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
 async fn dept_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let mut d = validate(&b, DEPT_F, false).map_err(bad)?;
+    let mut d = checked(&b, DEPT_F, false)?;
     let name = d_str(&d, "name").unwrap_or_default();
     let ts = now_ts();
     d.push(("created_at", P::S(ts.clone())));
@@ -900,7 +930,7 @@ async fn dept_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
 async fn dept_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let d = validate(&b, DEPT_F, true).map_err(bad)?;
+    let d = checked(&b, DEPT_F, true)?;
     if let Some(pid) = d_int(&d, "parent_id").filter(|p| *p != 0) {
         let n = count(
             &st.pg,
@@ -938,7 +968,7 @@ async fn dept_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
 async fn pos_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let mut d = validate(&b, POS_F, false).map_err(bad)?;
+    let mut d = checked(&b, POS_F, false)?;
     let name = d_str(&d, "name").unwrap_or_default();
     d.push(("created_at", P::S(now_ts())));
     let mut tx = begin(&st.pg).await?;
@@ -950,7 +980,7 @@ async fn pos_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
 async fn pos_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let d = validate(&b, POS_F, true).map_err(bad)?;
+    let d = checked(&b, POS_F, true)?;
     let mut tx = begin(&st.pg).await?;
     tx_update(&mut tx, "positions", id, &d).await?;
     commit(tx).await?;
@@ -989,7 +1019,7 @@ async fn roles_list(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
 }
 async fn perms_list(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
     need(&u, USERS_VIEW)?;
-    let mut rows = all(&st.pg, "SELECT * FROM permissions ORDER BY module, sort_order", &[]).await;
+    let mut rows = all(&st.pg, "SELECT * FROM permissions WHERE code <> '*' ORDER BY module, sort_order", &[]).await;
     for p in rows.iter_mut() {
         let m = p.get("module").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let name = MODULES.iter().find(|(id, _)| *id == m).map_or(m.clone(), |(_, n)| n.to_string());
@@ -1008,7 +1038,7 @@ async fn role_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
     if let Some(c) = b.get("code") {
         body["code_lower"] = c.clone();
     }
-    let d0 = validate(&body, RF, false).map_err(bad)?;
+    let d0 = checked(&body, RF, false)?;
     let mut d: Data = vec![];
     for (k, p) in d0 {
         d.push((if k == "code_lower" { "code" } else { k }, p));
@@ -1027,7 +1057,7 @@ async fn role_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     need(&u, ROLES)?;
     let role = one(&st.pg, "SELECT * FROM roles WHERE id = ?", &[P::I(id)]).await.ok_or_else(nf)?;
     const RF: &[F] = &[f("name", "name", K::S(120), false), f("description", "description", K::S(500), false)];
-    let d = validate(&b, RF, true).map_err(bad)?;
+    let d = checked(&b, RF, true)?;
     let code = role.get("code").and_then(|v| v.as_str()).unwrap_or("").to_string();
     // Chỉ quản trị hệ thống được cấp hoặc sửa vai trò có `*` (chặn tự nâng quyền qua ma trận phân quyền).
     if !is_sysadmin(&u) {
@@ -1074,6 +1104,8 @@ async fn settings_get(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out 
         let raw: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(*k).fetch_optional(&st.pg).await.map_err(dberr)?.flatten();
         let v = match raw {
             Some(s) => serde_json::from_str::<Value>(&s).unwrap_or(Value::String(s)),
+            // Node trả mảng rỗng khi chưa cấu hình; giao diện lặp trực tiếp trên giá trị này.
+            None if *k == "security.require_2fa_roles" => json!([]),
             None => Value::Null,
         };
         out.insert((*k).into(), v);
@@ -1098,7 +1130,7 @@ async fn holiday_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: He
         f("part", "Buổi nghỉ", K::E(&["full", "morning", "afternoon"]), false),
         f("kind", "Loại ngày", K::E(&["holiday", "makeup"]), false),
     ];
-    let mut d = validate(&b, HF, false).map_err(bad)?;
+    let mut d = checked(&b, HF, false)?;
     if d_get(&d, "part").is_none() {
         d.push(("part", P::S("full".into())));
     }
@@ -1135,7 +1167,7 @@ async fn holiday_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(
         f("part", "part", K::E(&["full", "morning", "afternoon"]), false),
         f("kind", "kind", K::E(&["holiday", "makeup"]), false),
     ];
-    let mut d = validate(&b, HF, true).map_err(bad)?;
+    let mut d = checked(&b, HF, true)?;
     let kind = d_str(&d, "kind").or_else(|| old.get("kind").and_then(|v| v.as_str()).map(String::from)).unwrap_or_default();
     if kind == "makeup" {
         d_set(&mut d, "part", P::S("full".into()));

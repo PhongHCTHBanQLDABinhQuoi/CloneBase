@@ -721,7 +721,71 @@ async fn profile(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap
         let fields: Vec<&str> = set.iter().map(|(k, _)| *k).collect();
         audit(db, Some(u.id), "user.profile", "user", Some(u.id), &format!("Cập nhật thông tin cá nhân ({})", fields.join(", ")), &ip_of(&h)).await;
     }
-    ok(json!({ "ok": true }))
+    ok(json!({ "user": public_user(db, u.id).await? }))
+}
+
+/// Hồ sơ công khai của chính người dùng, cùng các trường với `publicUser` của Node.
+async fn public_user(db: &PgPool, uid: i64) -> Result<Value, Response> {
+    let r = one(
+        db,
+        "SELECT u.id, u.username, u.full_name, u.email, u.phone, u.department_id, d.name AS department_name, u.position_id, p.name AS position_name, \
+                u.title, u.is_manager, u.job_group, u.avatar_color, u.avatar_path, u.avatar_updated_at, u.manager_id, u.must_change_password, u.last_login_at, \
+                u.hide_phone, u.hide_email, u.hide_birth_date, u.birth_date, u.account_type, u.guest_org, u.expires_at, u.allowed_modules, \
+                u.totp_secret IS NOT NULL AND u.totp_secret <> '' AS totp_on \
+         FROM users u LEFT JOIN departments d ON d.id = u.department_id LEFT JOIN positions p ON p.id = u.position_id WHERE u.id = ? AND u.deleted_at IS NULL",
+        &[P::I(uid)],
+    )
+    .await
+    .ok_or_else(|| err(StatusCode::NOT_FOUND, "Không tìm thấy tài khoản"))?;
+    let loaded = rbac::load_user(db, uid).await.map_err(db_err)?.ok_or_else(|| err(StatusCode::NOT_FOUND, "Không tìm thấy tài khoản"))?;
+    let mut roles = all(db, "SELECT r.id, r.code, r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ?", &[P::I(uid)]).await;
+    let mut inherited = vec![];
+    for g in all(
+        db,
+        "SELECT DISTINCT r.id, r.code, r.name, g.name AS group_name FROM user_group_members m JOIN user_groups g ON g.id = m.group_id AND g.deleted_at IS NULL \
+         JOIN user_group_roles gr ON gr.group_id = m.group_id JOIN roles r ON r.id = gr.role_id WHERE m.user_id = ? AND r.code <> 'admin'",
+        &[P::I(uid)],
+    )
+    .await
+    {
+        if !roles.iter().any(|x| x["id"] == g["id"]) {
+            inherited.push(json!({ "code": g["code"], "name": g["name"], "group": g["group_name"] }));
+            roles.push(g);
+        }
+    }
+    let ids: Vec<i64> = roles.iter().filter_map(|x| x["id"].as_i64()).collect();
+    let mut perms: Vec<Value> = vec![];
+    if !ids.is_empty() {
+        let marks = vec!["?"; ids.len()].join(",");
+        let ps: Vec<P> = ids.iter().map(|i| P::I(*i)).collect();
+        for x in all(db, &format!("SELECT DISTINCT perm_code FROM role_permissions WHERE role_id IN ({marks})"), &ps).await {
+            // Chỉ giữ quyền mà máy chủ thật sự công nhận (đã lọc theo khách / thừa hưởng nhóm).
+            if x["perm_code"].as_str().is_some_and(|p| loaded.perms.iter().any(|q| q == p)) {
+                perms.push(x["perm_code"].clone());
+            }
+        }
+    }
+    let flag = |k: &str| r[k].as_i64().unwrap_or(0) != 0;
+    let guest = r["account_type"].as_str() == Some("guest");
+    let avatar = r["avatar_path"].as_str().filter(|s| !s.is_empty()).map(|_| {
+        format!("/api/avatars/{uid}?v={}", r["avatar_updated_at"].as_str().unwrap_or("1").replace(' ', "%20").replace(':', "%3A"))
+    });
+    let required = twofa_required(db, uid).await;
+    Ok(json!({
+        "id": r["id"], "username": r["username"], "full_name": r["full_name"], "email": r["email"], "phone": r["phone"],
+        "department_id": r["department_id"], "department_name": r["department_name"], "position_id": r["position_id"],
+        "position_name": r["position_name"], "title": r["title"], "is_manager": flag("is_manager"), "job_group": r["job_group"],
+        "avatar_color": r["avatar_color"], "roles": roles.iter().map(|x| x["code"].clone()).collect::<Vec<_>>(),
+        "roleNames": roles.iter().map(|x| x["name"].clone()).collect::<Vec<_>>(), "perms": perms,
+        "managedDeptIds": loaded.managed_dept_ids, "manager_id": r["manager_id"], "directReportIds": loaded.direct_report_ids,
+        "must_change_password": flag("must_change_password"), "last_login_at": r["last_login_at"], "avatar_url": avatar,
+        "hide_phone": flag("hide_phone"), "hide_email": flag("hide_email"), "twofa_enabled": flag("totp_on"), "twofa_required": required,
+        "must_setup_2fa": required && !flag("totp_on"), "birth_date": r["birth_date"],
+        "hide_birth_date": r["hide_birth_date"].as_i64() != Some(0), "account_type": r["account_type"].as_str().unwrap_or("staff"),
+        "is_guest": guest, "guest_org": r["guest_org"], "expires_at": r["expires_at"],
+        "allowed_modules": if guest { json!(rbac::guest_allowed_modules(r["allowed_modules"].as_str())) } else { Value::Null },
+        "inherited_roles": inherited,
+    }))
 }
 
 // ── Nhận thông báo qua thư ─────────────────────────────────────────────────────────────────
@@ -733,7 +797,9 @@ async fn categories(db: &PgPool, u: &User) -> Vec<(String, String)> {
     for n in crate::nav::nav_for(|p| u.can(p), guest.as_deref()) {
         let id = n["module"].as_str().unwrap_or("").to_string();
         if id != "admin" && !out.iter().any(|(k, _)| *k == id) {
-            out.push((id, n["label"].as_str().unwrap_or("").to_string()));
+            // Tên phân hệ (không phải nhãn menu) — khớp `mail.categories` của Node.
+            let name = crate::admin::MODULES.iter().find(|(m, _)| *m == id).map_or_else(|| n["label"].as_str().unwrap_or("").to_string(), |(_, x)| x.to_string());
+            out.push((id, name));
         }
     }
     out.push(("comment".into(), "Bình luận và nhắc tên".into()));
@@ -818,7 +884,7 @@ async fn avatar_set(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
     std::fs::write(dir.join(&name), data).map_err(io)?;
     set_avatar(&st.pg, u.id, Some(format!("avatars/{name}"))).await?;
     audit(&st.pg, Some(u.id), "user.avatar", "user", Some(u.id), "Cập nhật ảnh đại diện", &ip_of(&h)).await;
-    ok(json!({ "ok": true }))
+    ok(json!({ "user": public_user(&st.pg, u.id).await? }))
 }
 
 async fn set_avatar(db: &PgPool, uid: i64, rel: Option<String>) -> Result<(), Response> {
@@ -842,7 +908,7 @@ async fn avatar_remove(State(st): State<AppState>, AuthUser(u): AuthUser, h: Hea
     csrf(&h)?;
     set_avatar(&st.pg, u.id, None).await?;
     audit(&st.pg, Some(u.id), "user.avatar_remove", "user", Some(u.id), "Xóa ảnh đại diện", &ip_of(&h)).await;
-    ok(json!({ "ok": true }))
+    ok(json!({ "user": public_user(&st.pg, u.id).await? }))
 }
 
 async fn avatar_get(State(st): State<AppState>, AuthUser(_u): AuthUser, Path(id): Path<String>) -> Out {

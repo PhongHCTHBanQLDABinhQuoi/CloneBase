@@ -39,6 +39,10 @@ pub fn routes() -> Router<AppState> {
 fn bad(m: &str) -> Response {
     err(StatusCode::BAD_REQUEST, m)
 }
+/// Lỗi nhập liệu kèm tên trường, cùng dạng `validate` của Node.
+fn bad_field(key: &str, m: &str) -> Response {
+    (StatusCode::BAD_REQUEST, Json(json!({ "error": m, "details": { (key): m } }))).into_response()
+}
 fn forb(m: &str) -> Response {
     err(StatusCode::FORBIDDEN, m)
 }
@@ -219,7 +223,7 @@ fn fields(b: &Value, partial: bool) -> Result<Vec<(&'static str, P)>, Response> 
     for (key, label, max) in [("name", "Tên nhóm", 200), ("code", "code", 40), ("description", "description", 2000), ("decision_ref", "decision_ref", 200)] {
         let Some(v) = b.get(key) else {
             if key == "name" && !partial {
-                return Err(bad("Tên nhóm là bắt buộc"));
+                return Err(bad_field("name", "Tên nhóm là bắt buộc"));
             }
             continue;
         };
@@ -229,15 +233,15 @@ fn fields(b: &Value, partial: bool) -> Result<Vec<(&'static str, P)>, Response> 
             other => other.to_string(),
         };
         if key == "name" && s.is_empty() {
-            return Err(bad("Tên nhóm là bắt buộc"));
+            return Err(bad_field("name", "Tên nhóm là bắt buộc"));
         }
         if s.chars().count() > max {
-            return Err(bad(&format!("{label} tối đa {max} ký tự")));
+            return Err(bad_field(key, &format!("{label} tối đa {max} ký tự")));
         }
         out.push((key, if s.is_empty() { P::N } else { P::S(s) }));
     }
     if let Some(v) = b.get("kind").filter(|v| !v.is_null() && v.as_str() != Some("")) {
-        let k = v.as_str().filter(|k| KINDS.iter().any(|(c, _)| c == k)).ok_or_else(|| bad("Loại nhóm không hợp lệ"))?;
+        let k = v.as_str().filter(|k| KINDS.iter().any(|(c, _)| c == k)).ok_or_else(|| bad_field("kind", "Loại nhóm không hợp lệ"))?;
         out.push(("kind", P::S(k.into())));
     }
     for key in ["start_date", "end_date"] {
@@ -249,7 +253,7 @@ fn fields(b: &Value, partial: bool) -> Result<Vec<(&'static str, P)>, Response> 
         }
         let d: String = s.chars().take(10).collect();
         if !valid_date(&d) {
-            return Err(bad(&format!("{key} không phải ngày hợp lệ")));
+            return Err(bad_field(key, &format!("{key} không phải ngày hợp lệ")));
         }
         out.push((key, P::S(d)));
     }
