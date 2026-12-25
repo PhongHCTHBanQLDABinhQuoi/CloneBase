@@ -70,41 +70,8 @@
       <div v-else class="faint">Chưa gửi cho nơi nhận bên ngoài.</div>
     </section>
 
-    <!-- Modal Trình ký điện tử -->
-    <BaseModal :open="!!esignFile" :title="`Trình ký điện tử: ${esignFile?.original_name || ''}`" width="540px" @close="esignFile = null">
-      <div class="field-group">
-        <label>Tiêu đề hồ sơ trình ký *</label>
-        <NInput v-model:value="esignForm.title" :maxlength="300" />
-      </div>
-      <div class="field-group">
-        <label>Thứ tự ký</label>
-        <NSelect
-          v-model:value="esignForm.sign_order"
-          :options="[{ value: 'sequential', label: 'Tuần tự theo danh sách' }, { value: 'parallel', label: 'Song song' }]"
-        />
-      </div>
-      <div class="field-group" style="margin-bottom: 0">
-        <label>Người ký / xác nhận * (theo thứ tự)</label>
-        <div v-for="(s, idx) in esignForm.signers" :key="idx" class="does-signer-row">
-          <UserSelect v-model="s.user_id" style="flex: 1" />
-          <NSelect
-            v-model:value="s.role"
-            :options="signerRoles"
-            style="width: 145px"
-          />
-          <BaseButton variant="ghost" size="sm" :disabled="esignForm.signers.length <= 1" @click="esignForm.signers.splice(idx, 1)">
-            <AppIcon name="x" :size="14" />
-          </BaseButton>
-        </div>
-        <BaseButton variant="ghost" size="sm" style="align-self: flex-start; margin-top: 6px" @click="esignForm.signers.push({ user_id: null, role: 'sign' })">
-          <AppIcon name="plus" :size="13" /><span>Thêm người ký</span>
-        </BaseButton>
-      </div>
-      <template #footer>
-        <BaseButton variant="ghost" @click="esignFile = null">Hủy</BaseButton>
-        <BaseButton variant="primary" :loading="busy" :disabled="!canSubmitEsign" @click="submitEsign">Trình ký</BaseButton>
-      </template>
-    </BaseModal>
+    <!-- Trình ký bằng trình thuật sĩ của Ký số: đặt được vị trí chữ ký -->
+    <EsignCreateModal :open="!!preset" :meta="esignMeta" :preset="preset" @close="preset = null" @created="onEsignCreated" />
 
     <!-- Modal Gửi văn bản qua thư điện tử -->
     <BaseModal :open="sendOpen" :title="`Gửi văn bản ${doc?.symbol || ''} qua thư điện tử`" width="560px" @close="sendOpen = false">
@@ -183,6 +150,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
+import EsignCreateModal from '@/views/esign/EsignCreateModal.vue';
 
 const props = defineProps({
   doc: { type: Object, required: true }
@@ -198,8 +166,8 @@ const canStartEsign = computed(() => canEsign.value && ['draft', 'returned', 're
 const esignDocs = ref([]);
 const lockedFileIds = ref(new Set());
 const draftFiles = ref([]);
-const esignFile = ref(null);
-const esignForm = reactive({ title: '', sign_order: 'sequential', signers: [{ user_id: null, role: 'sign' }] });
+const preset = ref(null);
+const esignMeta = ref(null);
 
 const sendsInfo = ref({ can_send: false, mail_configured: false, link_days: 7, items: [] });
 const contacts = ref([]);
@@ -208,12 +176,6 @@ const confirmSendOpen = ref(false);
 const revokeId = ref(null);
 const sendForm = reactive({ contact_ids: [], emails: '', days: 7, message: '' });
 const busy = ref(false);
-
-const signerRoles = [
-  { value: 'initial', label: 'Ký nháy' },
-  { value: 'approve', label: 'Phê duyệt' },
-  { value: 'sign', label: 'Ký chính thức' }
-];
 
 const pdfDrafts = computed(() =>
   draftFiles.value.filter((f) => f.mime === 'application/pdf' || /\.pdf$/i.test(f.original_name || ''))
@@ -232,10 +194,6 @@ const extraEmails = computed(() =>
 );
 const sendTargetCount = computed(() => (sendForm.contact_ids?.length || 0) + extraEmails.value.length);
 const hasSendTarget = computed(() => sendTargetCount.value > 0);
-const canSubmitEsign = computed(() =>
-  Boolean(esignForm.title.trim()) && esignForm.signers.some((s) => s.user_id)
-);
-
 const ESIGN_STATUS = {
   pending: { label: 'Chờ ký', tone: 'review' },
   completed: { label: 'Hoàn thành', tone: 'done' },
@@ -291,36 +249,20 @@ async function loadExtras() {
   await Promise.allSettled(tasks);
 }
 
-function openEsignModal(file) {
-  esignFile.value = file;
-  esignForm.title = props.doc?.summary || file.original_name;
-  esignForm.sign_order = 'sequential';
-  esignForm.signers = [{ user_id: props.doc?.signer_id || null, role: 'sign' }];
-}
-
-async function submitEsign() {
-  if (!esignFile.value) return;
-  const signers = esignForm.signers.filter((s) => s.user_id).map((s) => ({ user_id: s.user_id, role: s.role }));
-  if (!signers.length) return;
-  busy.value = true;
-  try {
-    const r = await api.post('/api/esign', {
-      title: esignForm.title.trim(),
-      file_id: esignFile.value.id,
-      sign_order: esignForm.sign_order,
-      source_type: 'doc_outgoing',
-      source_id: props.doc.id,
-      signers
-    });
-    esignFile.value = null;
-    toast.push(`Đã tạo hồ sơ trình ký ${r?.code || `#${r?.id || ''}`}.`, 'success');
-    await loadExtras();
-    emit('changed');
-  } catch (e) {
-    toast.push(e?.message || 'Không trình ký được.', 'error');
-  } finally {
-    busy.value = false;
+async function openEsignModal(file) {
+  if (!esignMeta.value) {
+    try { esignMeta.value = await api.get('/api/esign/meta'); } catch (e) { toast.push(e.message, 'error'); return; }
   }
+  preset.value = {
+    file_id: file.id, file_name: file.original_name, title: props.doc?.summary || file.original_name,
+    source_type: 'doc_outgoing', source_id: props.doc.id,
+    signers: props.doc?.signer_id ? [{ user_id: props.doc.signer_id, role: 'sign' }] : []
+  };
+}
+async function onEsignCreated() {
+  preset.value = null;
+  await loadExtras();
+  emit('changed');
 }
 
 async function openSendModal() {

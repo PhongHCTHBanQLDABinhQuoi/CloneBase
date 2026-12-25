@@ -19,7 +19,7 @@ async fn setup() -> DocsService {
     for ddl in [
         "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT, updated_by INTEGER)",
         "CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT NOT NULL, entity TEXT, entity_id INTEGER, summary TEXT, data TEXT, ip TEXT, created_at TEXT NOT NULL)",
-        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, entity TEXT, entity_id INTEGER, deleted_at TEXT)",
+        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, entity TEXT, entity_id INTEGER, uploaded_by INTEGER, deleted_at TEXT)",
     ] {
         sqlx::query(ddl).execute(&db).await.unwrap();
     }
@@ -250,6 +250,12 @@ mod vb_di {
         assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới" }))).await).await, 400);
         assert_eq!(good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới", "reason": "đính chính" }))).await).await["version"], 1);
         assert_eq!(good(versions(st(&svc), me(VT), Path(id)).await).await[0]["changes"][0]["field"], "summary");
+        // Sửa nơi nhận nội bộ: lịch sử ghi tên phòng; tệp không thuộc người gọi không được tính là thay đổi
+        assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "tệp lạ", "file_ids": [999999] }))).await).await, 400);
+        good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "thêm nơi nhận", "internal_dept_ids": [1, 2] }))).await).await;
+        let ch = good(versions(st(&svc), me(VT), Path(id)).await).await[0]["changes"][0].clone();
+        assert_eq!(ch["field"], "internal");
+        assert!(ch["before"].as_str().is_some_and(|x| !x.is_empty()) && ch["after"].as_str().is_some_and(|x| x.contains("; ")));
         // Số thứ hai tăng tiếp
         let id2 = tao(&svc, json!({})).await;
         ky(&svc, id2).await;

@@ -32,7 +32,7 @@
         </header>
 
         <div v-if="doc.status === 'returned'" class="dod-warn">
-          <b>Bị trả lại:</b> {{ doc.return_reason || '—' }}
+          <b>Bị trả lại<template v-if="returnedBy"> bởi {{ returnedBy }}</template>:</b> {{ doc.return_reason || '—' }}
         </div>
 
         <section class="dod-card"><StepBar :steps="steps" /></section>
@@ -48,6 +48,12 @@
                 <dt>Phòng soạn</dt><dd>{{ doc.dept_name || '—' }}</dd>
                 <dt>Người soạn</dt><dd>{{ doc.drafter_name || '—' }}</dd>
                 <dt>Hình thức ký</dt><dd>{{ signModeLabel }}</dd>
+                <dt>Người ký nháy</dt><dd>{{ doc.reviewer_name || '—' }}<span v-if="doc.reviewed_at" class="faint"> · đã ký nháy {{ fmtDateTime(doc.reviewed_at) }}</span><div v-if="doc.review_note" class="faint">Ý kiến: {{ doc.review_note }}</div></dd>
+                <dt>Người ký</dt><dd>{{ doc.signer_name || '—' }}<span v-if="doc.signed_at" class="faint"> · đã ký {{ fmtDateTime(doc.signed_at) }}</span><div v-if="doc.sign_note" class="faint">Ý kiến: {{ doc.sign_note }}</div></dd>
+                <dt>Phát hành</dt><dd>{{ doc.issued_at ? `${doc.issued_by_name || ''} · ${fmtDateTime(doc.issued_at)}` : '—' }}</dd>
+                <dt>Độ khẩn</dt><dd>{{ meta?.urgency?.[doc.urgency] || '—' }}</dd>
+                <dt>Nơi nhận nội bộ</dt><dd>{{ internalNames || '—' }}</dd>
+                <dt>Ghi chú</dt><dd>{{ doc.note || '—' }}</dd>
                 <dt>Nơi nhận</dt><dd>{{ doc.recipients || '—' }}</dd>
                 <dt>Số bản</dt><dd>{{ doc.copies || '—' }}</dd>
                 <template v-if="doc.reply_to"><dt>Trả lời VB đến</dt><dd><RouterLink v-if="doc.reply_to.can_view" :to="`/docs/incoming/${doc.reply_to.id}`" class="dod-a">{{ doc.reply_to.symbol || `Số ${doc.reply_to.number}/${doc.reply_to.year}` }}</RouterLink><span v-else class="faint">Một văn bản đến (không có quyền xem)</span></dd></template>
@@ -96,7 +102,11 @@
     </StateView>
 
     <ConfirmModal :open="reviewModal" title="Ký nháy dự thảo" reason-mode="optional" reason-label="Ý kiến" ok-text="Ký nháy" @close="reviewModal = false" @confirm="doReview" />
-    <ConfirmModal :open="signModal" title="Ký duyệt văn bản" reason-mode="optional" reason-label="Ý kiến" ok-text="Ký duyệt" @close="signModal = false" @confirm="doSign" />
+    <BaseModal :open="signModal" title="Ký duyệt văn bản" width="460px" @close="signModal = false">
+      <div class="field-group"><label>Ý kiến</label><NInput v-model:value="signForm.note" type="textarea" :rows="3" /></div>
+      <div class="field-group" style="margin-bottom: 0"><label>Bản đã ký số (nếu có)</label><input type="file" multiple aria-label="Bản đã ký số" @change="onPickFiles($event, signForm)" /></div>
+      <template #footer><BaseButton variant="ghost" @click="signModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="doSign">Ký duyệt</BaseButton></template>
+    </BaseModal>
     <ConfirmModal :open="returnModal" title="Trả lại người soạn" reason-mode="required" reason-label="Lý do trả lại" ok-text="Trả lại" danger @close="returnModal = false" @confirm="doReturn" />
     <ConfirmModal :open="delModal" title="Xóa dự thảo" message="Bạn có chắc muốn xóa dự thảo văn bản đi này?" ok-text="Xóa" danger @close="delModal = false" @confirm="doDelete" />
 
@@ -105,20 +115,13 @@
       <template #footer><BaseButton variant="ghost" @click="numberModal = false">Hủy</BaseButton><BaseButton variant="primary" @click="doNumber">Cấp số</BaseButton></template>
     </BaseModal>
 
-    <BaseModal :open="editModal" :title="doc?.perm?.edit_full ? 'Sửa dự thảo văn bản đi' : 'Sửa nơi nhận, số bản'" width="580px" @close="editModal = false">
-      <template v-if="doc?.perm?.edit_full">
-        <div class="field-group"><label>Trích yếu *</label><NInput v-model:value="editForm.summary" type="textarea" :rows="2" /></div>
-        <div class="field-row">
-          <div class="field-group"><label>Hình thức ký</label><NSelect v-model:value="editForm.sign_mode" :options="signModeOpts" /></div>
-          <div class="field-group"><label>Độ khẩn</label><NSelect v-model:value="editForm.urgency" :options="urgencyOpts" /></div>
-        </div>
-      </template>
-      <div class="field-row">
+    <BaseModal :open="editModal" :title="doc?.perm?.edit_full ? 'Sửa dự thảo văn bản đi' : 'Sửa nơi nhận, số bản'" :width="doc?.perm?.edit_full ? '760px' : '580px'" @close="editModal = false">
+      <OutgoingForm v-if="editModal && doc?.perm?.edit_full" :form="editForm" :meta="meta" :locked="!!doc?.reservation_id" />
+      <template v-else>
         <div class="field-group"><label>Số bản</label><NInputNumber v-model:value="editForm.copies" :min="1" style="width: 100%" /></div>
-        <div class="field-group" v-if="doc?.perm?.edit_full"><label>Độ mật</label><NSelect v-model:value="editForm.secrecy" :options="secrecyOpts" /></div>
-      </div>
-      <div class="field-group"><label>Nơi nhận</label><NInput v-model:value="editForm.recipients" type="textarea" :rows="2" /></div>
-      <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="editForm.note" type="textarea" :rows="2" /></div>
+        <div class="field-group"><label>Nơi nhận</label><NInput v-model:value="editForm.recipients" type="textarea" :rows="2" /></div>
+        <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="editForm.note" type="textarea" :rows="2" /></div>
+      </template>
       <template #footer>
         <BaseButton variant="ghost" @click="editModal = false">Hủy</BaseButton>
         <BaseButton variant="primary" :disabled="doc?.perm?.edit_full && !editForm.summary.trim()" @click="doEdit">Lưu thay đổi</BaseButton>
@@ -134,6 +137,11 @@
       </div>
       <div class="field-group"><label>Độ khẩn</label><NSelect v-model:value="amendForm.urgency" :options="urgencyOpts" /></div>
       <div class="field-group"><label>Nơi nhận</label><NInput v-model:value="amendForm.recipients" type="textarea" :rows="2" /></div>
+      <div class="field-row">
+        <div class="field-group"><label>Nơi nhận nội bộ (phòng)</label><DeptSelect v-model="amendForm.internal_dept_ids" multiple /></div>
+        <div class="field-group"><label>Nơi nhận nội bộ (cá nhân)</label><UserSelect v-model="amendForm.internal_user_ids" multiple /></div>
+      </div>
+      <div class="field-group"><label>Thay bản đã ký (nếu có)</label><input type="file" multiple aria-label="Tệp thay bản đã ký" @change="onPickFiles($event, amendForm)" /></div>
       <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="amendForm.note" type="textarea" :rows="2" /></div>
       <template #footer>
         <BaseButton variant="ghost" @click="amendModal = false">Hủy</BaseButton>
@@ -158,6 +166,11 @@ import { computed, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { docsApi } from '@/api/docs';
+import { api } from '@/api/client';
+import { useDirectoryStore } from '@/stores/directory';
+import DeptSelect from '@/components/shared/DeptSelect.vue';
+import UserSelect from '@/components/shared/UserSelect.vue';
+import OutgoingForm from './OutgoingForm.vue';
 import { useToastStore } from '@/stores/toast';
 import { copyToClipboard, fmtDate, fmtDateTime, todayIso } from '@/utils/format';
 import { DOC_OUT_STATUS, statusMeta } from '@/utils/status';
@@ -180,6 +193,8 @@ import DocsOutgoingEsignSends from './DocsOutgoingEsignSends.vue';
 const route = useRoute();
 const router = useRouter();
 const toast = useToastStore();
+const dir = useDirectoryStore();
+const signForm = reactive({ note: '', file_ids: [] });
 
 const meta = ref(null);
 const doc = ref(null);
@@ -197,15 +212,22 @@ const editModal = ref(false);
 const amendModal = ref(false);
 const delModal = ref(false);
 const issueForm = reactive({ issued_date: todayIso(), copies: 1, recipients: '' });
-const editForm = reactive({ summary: '', sign_mode: 'gd', urgency: 'normal', secrecy: 'normal', copies: 1, recipients: '', note: '' });
-const amendForm = reactive({ reason: '', summary: '', issued_date: todayIso(), copies: 1, urgency: 'normal', recipients: '', note: '' });
+const editForm = reactive({ type_code: '', dept_id: null, summary: '', sign_mode: 'gd', signer_id: null, reviewer_id: null, reply_to_incoming_id: null, urgency: 'normal', secrecy: 'normal', secret_until: null, secret_marks: [], copies: 1, recipients: '', internal_dept_ids: [], internal_user_ids: [], effective_date: null, expiry_date: null, note: '' });
+const amendForm = reactive({ reason: '', summary: '', issued_date: todayIso(), copies: 1, urgency: 'normal', recipients: '', note: '', internal_dept_ids: [], internal_user_ids: [], file_ids: [] });
 
 const secrecyLabel = computed(() => meta.value?.secrecy?.[doc.value?.secrecy] || doc.value?.secrecy || '');
 const signModeLabel = computed(() => meta.value?.signModes?.[doc.value?.sign_mode] || doc.value?.sign_mode || '—');
-const signModeOpts = computed(() => Object.entries(meta.value?.signModes || { gd: 'Giám đốc ký' }).map(([value, label]) => ({ value, label })));
 const urgencyOpts = computed(() => Object.entries(meta.value?.urgency || { normal: 'Thường' }).map(([value, label]) => ({ value, label })));
-const secrecyOpts = computed(() => Object.entries(meta.value?.secrecy || { normal: 'Thường' }).map(([value, label]) => ({ value, label })));
 
+const internalNames = computed(() => [
+  ...(doc.value?.internal_dept_ids || []).map((i) => dir.deptName(i)),
+  ...(doc.value?.internal_user_ids || []).map((i) => dir.userName(i))
+].join(', '));
+const returnedBy = computed(() => (doc.value?.history || []).find((h) => h.action === 'return')?.user_name || '');
+async function onPickFiles(e, target) {
+  if (!e.target.files?.length) return;
+  try { target.file_ids = ((await api.upload(e.target.files)) || []).map((x) => x.id); } catch (err) { toast.push(err.message, 'error'); }
+}
 const ORDER = ['draft', 'reviewing', 'signing', 'signed', 'issued'];
 const steps = computed(() => {
   const idx = ORDER.indexOf(doc.value?.status);
@@ -221,6 +243,7 @@ const viewState = computed(() => (loading.value ? 'loading' : errStatus.value ==
 
 async function load() {
   loading.value = true; errStatus.value = 0; errorMsg.value = '';
+  dir.load();
   try {
     const [m, d] = await Promise.all([docsApi.meta().catch(() => null), docsApi.outDetail(route.params.id)]);
     meta.value = m;
@@ -242,20 +265,18 @@ async function refresh() { try { doc.value = await docsApi.outDetail(doc.value.i
 async function doSubmit() { try { await docsApi.outSubmit(doc.value.id); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doWithdraw() { try { await docsApi.outWithdraw(doc.value.id); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doReview(note) { try { await docsApi.outReview(doc.value.id, note); reviewModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
-async function doSign(note) { try { await docsApi.outSign(doc.value.id, { note }); signModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
+async function doSign() { try { await docsApi.outSign(doc.value.id, { ...signForm }); Object.assign(signForm, { note: '', file_ids: [] }); signModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doReturn(reason) { try { await docsApi.outReturn(doc.value.id, reason); returnModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doNumber() { try { const r = await docsApi.outNumber(doc.value.id, issueForm.issued_date); numberModal.value = false; toast.push(`Đã cấp số ${r?.symbol || ''}.`, 'success'); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doIssue() { try { await docsApi.outIssue(doc.value.id, { ...issueForm }); issueModal.value = false; toast.push('Đã phát hành văn bản.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); } }
 function openEdit() {
   const d = doc.value;
   Object.assign(editForm, {
-    summary: d.summary || '',
-    sign_mode: d.sign_mode || 'gd',
-    urgency: d.urgency || 'normal',
-    secrecy: d.secrecy || 'normal',
-    copies: d.copies || 1,
-    recipients: d.recipients || '',
-    note: d.note || ''
+    type_code: d.type_code, dept_id: d.dept_id, summary: d.summary || '', sign_mode: d.sign_mode || 'gd',
+    signer_id: d.signer_id || null, reviewer_id: d.reviewer_id || null, reply_to_incoming_id: d.reply_to_incoming_id || null,
+    urgency: d.urgency || 'normal', secrecy: d.secrecy || 'normal', secret_until: d.secret_until || null, secret_marks: [...(d.secret_marks || [])],
+    copies: d.copies || 1, recipients: d.recipients || '', internal_dept_ids: [...(d.internal_dept_ids || [])], internal_user_ids: [...(d.internal_user_ids || [])],
+    effective_date: d.effective_date || null, expiry_date: d.expiry_date || null, note: d.note || ''
   });
   editModal.value = true;
 }
@@ -274,7 +295,10 @@ function openAmend() {
     copies: d.copies || 1,
     urgency: d.urgency || 'normal',
     recipients: d.recipients || '',
-    note: d.note || ''
+    note: d.note || '',
+    internal_dept_ids: [...(d.internal_dept_ids || [])],
+    internal_user_ids: [...(d.internal_user_ids || [])],
+    file_ids: []
   });
   amendModal.value = true;
 }

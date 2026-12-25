@@ -80,3 +80,4 @@
 {"method": "GET", "path": "/api/docs/internal/books", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/docs/archive/loans?status=all&mine=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/docs/archive/by-doc?kind=in&id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/docs/outgoing/999/amend", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"reason\": \"x\", \"file_ids\": [999]}"}

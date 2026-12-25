@@ -853,6 +853,21 @@ pub(super) async fn versions(State(svc): Svc, AuthUser(u): AuthUser, Path(id): P
 }
 
 /// Sửa sau phát hành: bắt buộc lý do, lưu phiên bản cũ.
+/// Tên nơi nhận nội bộ ghi vào lịch sử sửa đổi: phòng trước, cá nhân sau.
+async fn rec_text(svc: &DocsService, users: &[i64], depts: &[i64]) -> String {
+    let mut v = vec![];
+    for d in depts {
+        if let Some(x) = svc.dept(*d).await {
+            v.push(db::s(&x, "name"));
+        }
+    }
+    if !users.is_empty() {
+        v.push(svc.names(users).await);
+    }
+    v.retain(|x| !x.is_empty());
+    v.join("; ")
+}
+
 pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {
     require_csrf(&h)?;
     let d = svc.load_out(&u, id).await?;
@@ -907,7 +922,18 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     let nd = if b.get("internal_dept_ids").is_some() { ids(&b, "internal_dept_ids") } else { cd.clone() };
     let rec_changed = nu != cu || nd != cd;
     if rec_changed {
-        changes.push(json!({ "field": "internal", "label": "Nơi nhận nội bộ", "before": svc.names(&cu).await, "after": svc.names(&nu).await }));
+        changes.push(json!({ "field": "internal", "label": "Nơi nhận nội bộ", "before": rec_text(&svc, &cu, &cd).await, "after": rec_text(&svc, &nu, &nd).await }));
+    }
+    // Tệp thay bản đã ký: chỉ tính tệp chính người gọi vừa tải lên và chưa gắn vào đâu.
+    let mut new_files = vec![];
+    for fid in ids(&b, "file_ids") {
+        let row = svc.one("SELECT original_name FROM files WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL", &p![fid, u.id]).await.map_err(ise)?;
+        if let Some(r) = row {
+            new_files.push(db::s(&r, "original_name"));
+        }
+    }
+    if !new_files.is_empty() {
+        changes.push(json!({ "field": "files", "label": "Tệp bản đã ký", "before": "", "after": new_files.join("; ") }));
     }
     if changes.is_empty() {
         return Err(bad("Không có nội dung nào thay đổi"));
@@ -942,6 +968,9 @@ pub(super) async fn amend(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
         .await
         .map_err(ise)?;
     tx.commit().await.map_err(ise)?;
+    if svc.attach_files(u.id, &b, "doc_outgoing_signed", id).await > 0 {
+        svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
+    }
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_outgoing.amend", "doc_outgoing", id, &format!("Sửa sau phát hành: {reason}")).await;
     reply(json!({ "ok": true, "version": version }))

@@ -4,45 +4,54 @@
       <button v-for="s in scopes" :key="s.key" type="button" :class="['dt-chip', { active: scope === s.key }]" @click="scope = s.key; load()">
         {{ s.label }} <span v-if="counts[s.key]" class="tabular">({{ counts[s.key] }})</span>
       </button>
-      <BaseButton variant="primary" size="sm" style="margin-left: auto" @click="openCreate()">
+      <BaseButton variant="secondary" size="sm" style="margin-left: auto" @click="router.push({ path: '/docs', query: { tab: 'numbers' } })">Xin số</BaseButton>
+      <BaseButton variant="primary" size="sm" @click="openCreate()">
         <AppIcon name="plus" :size="14" /><span>Soạn văn bản đi</span>
       </BaseButton>
     </div>
 
     <FilterBar v-model="q" placeholder="Tìm số ký hiệu, trích yếu..." @update:model-value="debouncedLoad">
+      <NSelect v-model:value="filters.year" :options="yearOpts" clearable placeholder="Năm" style="width: 105px" @update:value="load" />
+      <NSelect v-model:value="filters.type_code" :options="typeOpts" clearable filterable placeholder="Loại văn bản" style="width: 160px" @update:value="load" />
+      <DeptSelect v-model="filters.dept_id" placeholder="Phòng soạn" style="width: 170px" @update:model-value="load" />
       <NSelect v-model:value="status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 170px" @update:value="load" />
+      <ColumnPicker :all="allCols" :selected="selected" @toggle="toggle" />
       <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
     </FilterBar>
     <DocAdvancedSearch kind="out" :meta="meta" :value="adv" @apply="load" />
 
     <StateView :state="viewState" icon="send" title="Chưa có văn bản đi nào" :message="errorMsg" @retry="load">
-      <DataTable :columns="cols" :rows="rows" @row-click="(r) => router.push(`/docs/outgoing/${r.id}`)">
+      <DataTable :columns="columns" :rows="tableRows" @row-click="(r) => router.push(`/docs/outgoing/${r.id}`)">
         <template #cell-symbol="{ row }"><span class="mono">{{ row.symbol || 'Chưa cấp số' }}</span></template>
         <template #cell-issued_date="{ row }">{{ fmtDate(row.issued_date) }}</template>
+        <template #cell-summary="{ row }">
+          <div>
+            <StatusChip v-if="row.secrecy && row.secrecy !== 'normal'" tone="danger">{{ meta?.secrecy?.[row.secrecy] || row.secrecy }}</StatusChip>
+            <b> {{ row.summary }}</b>
+            <span class="dt-chips">
+              <StatusChip v-if="row.urgency && row.urgency !== 'normal'" tone="review">{{ meta?.urgency?.[row.urgency] || row.urgency }}</StatusChip>
+              <StatusChip v-for="t in row.tags || []" :key="t" tone="info">{{ t }}</StatusChip>
+            </span>
+            <div class="faint">Soạn: {{ row.drafter_name || '—' }}<template v-if="row.reply_to_label"> · Trả lời VB đến {{ row.reply_to_label }}</template></div>
+          </div>
+        </template>
+        <template #cell-signer_name="{ row }">{{ SIGN_PREFIX[row.sign_mode] || '' }}{{ row.signer_name || '—' }}</template>
+        <template #cell-recipients="{ row }">{{ row.recipients || '—' }}</template>
+        <template #cell-urgency="{ row }">{{ meta?.urgency?.[row.urgency] || row.urgency }}</template>
+        <template #cell-secrecy="{ row }">{{ meta?.secrecy?.[row.secrecy] || row.secrecy }}</template>
+        <template #cell-effective_date="{ row }">{{ row.effective_date ? fmtDate(row.effective_date) : '—' }}</template>
         <template #cell-status="{ row }"><StatusChip :tone="statusMeta(DOC_OUT_STATUS, row.status).tone">{{ statusMeta(DOC_OUT_STATUS, row.status).label }}</StatusChip></template>
       </DataTable>
     </StateView>
 
-    <BaseModal :open="createOpen" title="Soạn dự thảo văn bản đi" width="660px" @close="createOpen = false">
+    <BaseModal :open="createOpen" title="Soạn dự thảo văn bản đi" width="760px" @close="createOpen = false">
       <p v-if="reservation" class="dt-reserved" role="note">Soạn từ số đã giữ <b class="mono">{{ reservation.symbol }}</b> — loại, phòng soạn và độ mật theo số đã cấp.</p>
-      <div class="field-row">
-        <div class="field-group"><label>Loại văn bản *</label><NSelect v-model:value="form.type_code" :options="typeOpts" :disabled="!!reservation" filterable /></div>
-        <div class="field-group"><label>Phòng soạn *</label><DeptSelect v-model="form.dept_id" :disabled="!!reservation" /></div>
+      <p v-if="replyNote" class="dt-reserved" role="note">{{ replyNote }}</p>
+      <div v-if="!reservation && usable.length" class="field-group">
+        <label>Dùng số đã giữ</label>
+        <NSelect :value="null" :options="usable.map((r) => ({ value: r.id, label: `${r.symbol} — ${r.summary || r.type_code}` }))" placeholder="Chọn số đã được duyệt giữ (không bắt buộc)" @update:value="useReservation" />
       </div>
-      <div class="field-group"><label>Trích yếu *</label><NInput v-model:value="form.summary" type="textarea" :rows="3" /></div>
-      <div class="field-row">
-        <div class="field-group"><label>Hình thức ký</label><NSelect v-model:value="form.sign_mode" :options="signModeOpts" /></div>
-        <div class="field-group"><label>Người ký *</label><UserSelect v-model="form.signer_id" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field-group"><label>Người ký nháy</label><UserSelect v-model="form.reviewer_id" /></div>
-        <div class="field-group"><label>Nơi nhận</label><NInput v-model:value="form.recipients" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field-group"><label>Độ khẩn</label><NSelect v-model:value="form.urgency" :options="opts(meta?.urgency)" /></div>
-        <div class="field-group"><label>Độ mật</label><NSelect v-model:value="form.secrecy" :options="opts(meta?.secrecy)" :disabled="!!reservation" /></div>
-      </div>
-      <SecretFields v-if="form.secrecy !== 'normal'" v-model:until="form.secret_until" v-model:marks="form.secret_marks" :meta="meta" :secrecy="form.secrecy" />
+      <OutgoingForm v-if="createOpen" :form="form" :meta="meta" :locked="!!reservation" show-preview />
       <CustomFieldInputs v-model="form.custom" :fields="fieldsFor(meta, 'out', form.type_code)" />
       <div v-if="meta?.tags?.length" class="field-group"><label>Nhãn</label><NSelect v-model:value="form.tag_ids" multiple filterable :options="tagOptions(meta)" /></div>
       <div class="field-group"><label>Tệp dự thảo</label><input type="file" multiple aria-label="Tệp dự thảo" @change="onPickFiles" /></div>
@@ -62,7 +71,7 @@ import { NInput, NSelect } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
-import { fmtDate } from '@/utils/format';
+import { fmtDate, todayIso } from '@/utils/format';
 import { DOC_OUT_STATUS, statusMeta } from '@/utils/status';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -71,13 +80,14 @@ import FilterBar from '@/components/ui/FilterBar.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
-import UserSelect from '@/components/shared/UserSelect.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import { api } from '@/api/client';
 import DocAdvancedSearch from './DocAdvancedSearch.vue';
-import SecretFields from './SecretFields.vue';
+import OutgoingForm from './OutgoingForm.vue';
+import ColumnPicker from './ColumnPicker.vue';
+import { useDocColumns } from './useDocColumns';
 import CustomFieldInputs from './CustomFieldInputs.vue';
-import { advQuery, fieldsFor, opts, tagOptions } from './docsFields';
+import { advQuery, fieldsFor, tagOptions } from './docsFields';
 
 const props = defineProps({ meta: { type: Object, default: null } });
 const router = useRouter();
@@ -97,7 +107,7 @@ let timer = null;
 const adv = reactive({});
 const reservation = ref(null);
 const fileIds = ref([]);
-const emptyForm = () => ({ type_code: 'CV', dept_id: null, summary: '', sign_mode: 'gd', signer_id: null, reviewer_id: null, recipients: '', urgency: 'normal', secrecy: 'normal', reply_to_incoming_id: null, secret_until: null, secret_marks: [], custom: {}, tag_ids: [] });
+const emptyForm = () => ({ type_code: 'CV', dept_id: null, summary: '', sign_mode: 'gd', signer_id: null, reviewer_id: null, recipients: '', copies: 1, internal_dept_ids: [], internal_user_ids: [], note: '', effective_date: null, expiry_date: null, urgency: 'normal', secrecy: 'normal', reply_to_incoming_id: null, secret_until: null, secret_marks: [], custom: {}, tag_ids: [] });
 const form = reactive(emptyForm());
 const scopes = computed(() => {
   const s = [
@@ -108,10 +118,15 @@ const scopes = computed(() => {
   s.push({ key: 'received', label: 'Gửi đến tôi' }, { key: 'all', label: 'Tất cả' });
   return s;
 });
-const statusOpts = Object.entries(DOC_OUT_STATUS).map(([value, m]) => ({ value, label: m.label }));
+const statusOpts = [{ value: 'open', label: 'Chưa phát hành' }, ...Object.entries(DOC_OUT_STATUS).map(([value, m]) => ({ value, label: m.label }))];
+const filters = reactive({ year: null, type_code: null, dept_id: null });
+const thisYear = Number(todayIso().slice(0, 4));
+const yearOpts = Array.from({ length: 6 }, (_, i) => ({ value: thisYear - i, label: String(thisYear - i) }));
+const SIGN_PREFIX = { tl: 'TL. ', kt: 'KT. ' };
+const usable = ref([]);
+const replyNote = ref('');
 const typeOpts = computed(() => (props.meta?.types || []).filter((t) => t.scope !== 'in').map((t) => ({ value: t.code, label: t.name })));
-const signModeOpts = computed(() => Object.entries(props.meta?.signModes || { gd: 'Giám đốc ký', kt: 'KT. Giám đốc', tl: 'TL. Giám đốc' }).map(([value, label]) => ({ value, label })));
-const cols = [
+const BASE_COLS = [
   { key: 'symbol', label: 'Số ký hiệu', width: 135 },
   { key: 'issued_date', label: 'Ngày ban hành', width: 115 },
   { key: 'type_name', label: 'Loại', width: 120 },
@@ -120,9 +135,23 @@ const cols = [
   { key: 'signer_name', label: 'Người ký', width: 140 },
   { key: 'status', label: 'Trạng thái', width: 150 }
 ];
+const allCols = computed(() => [
+  ...BASE_COLS,
+  { key: 'recipients', label: 'Nơi nhận', width: 180, optional: true },
+  { key: 'urgency', label: 'Độ khẩn', width: 95, optional: true },
+  { key: 'secrecy', label: 'Độ mật', width: 95, optional: true },
+  { key: 'effective_date', label: 'Ngày hiệu lực', width: 120, optional: true },
+  ...(props.meta?.customFields?.out || []).map((x) => ({ key: `cf_${x.code}`, label: x.label, width: 150, optional: true }))
+]);
+const { columns, selected, toggle } = useDocColumns('out', allCols);
+const tableRows = computed(() => rows.value.map((r) => {
+  const out = { ...r };
+  for (const [k, v] of Object.entries(r.custom || {})) out[`cf_${k}`] = v;
+  return out;
+}));
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
 
-function queryObj() { return { scope: scope.value === 'all' ? '' : scope.value, q: q.value.trim(), status: status.value || '', ...advQuery(adv) }; }
+function queryObj() { return { scope: scope.value === 'all' ? '' : scope.value, q: q.value.trim(), status: status.value || '', year: filters.year || '', type_code: filters.type_code || '', dept_id: filters.dept_id || '', ...advQuery(adv) }; }
 async function load() {
   loading.value = true; errorMsg.value = '';
   try {
@@ -153,7 +182,18 @@ function openCreate(replyTo = null) {
   fileIds.value = [];
   reservation.value = null;
   form.reply_to_incoming_id = replyTo;
+  replyNote.value = '';
   createOpen.value = true;
+  docsApi.numList({}).then((l) => { usable.value = (Array.isArray(l) ? l : []).filter((x) => x.kind === 'out' && x.can_use); }).catch(() => { usable.value = []; });
+  if (replyTo) prefillReply(replyTo);
+}
+/** Điền "V/v trả lời …" từ số ký hiệu và cơ quan; không chép trích yếu (có thể là văn bản mật). */
+async function prefillReply(id) {
+  try {
+    const d = await docsApi.inDetail(id);
+    replyNote.value = `Đang trả lời văn bản đến số ${d.number}/${d.year}${d.symbol ? ` (${d.symbol})` : ''} của ${d.issuer}.`;
+    if (!form.summary) form.summary = `V/v trả lời văn bản ${d.symbol || `số đến ${d.number}/${d.year}`} của ${d.issuer}`;
+  } catch (e) { toast.push(e.message, 'error'); }
 }
 
 // Liên kết sâu ?new=1[&reply=<id văn bản đến>] (nút "Soạn văn bản đi trả lời" ở chi tiết văn bản đến).

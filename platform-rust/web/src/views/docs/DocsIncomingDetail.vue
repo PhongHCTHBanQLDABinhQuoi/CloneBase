@@ -22,8 +22,9 @@
             <BaseButton v-if="doc.perm?.doDirect" variant="primary" @click="directModal = true">Cho bút phê</BaseButton>
             <BaseButton v-if="doc.perm?.deptOpinion" variant="primary" @click="openOpinion('dept')">Ý kiến phòng</BaseButton>
             <BaseButton v-if="doc.perm?.handlerOpinion" variant="secondary" @click="openOpinion('handler')">Đề xuất giải quyết</BaseButton>
-            <BaseButton v-if="doc.perm?.complete" variant="primary" @click="completeModal = true">Hoàn thành</BaseButton>
+            <BaseButton v-if="doc.perm?.complete" variant="primary" @click="openComplete">Hoàn thành</BaseButton>
             <BaseButton v-if="doc.perm?.edit" variant="secondary" @click="openEdit">Sửa</BaseButton>
+            <BaseButton variant="secondary" @click="printOpen = true"><AppIcon name="printer" :size="14" /><span>In phiếu</span></BaseButton>
             <BaseButton variant="secondary" @click="printDocx"><AppIcon name="fileDown" :size="14" /><span>Phiếu Word</span></BaseButton>
             <NDropdown v-if="moreOpts.length" :options="moreOpts" trigger="click" @select="onMore">
               <BaseButton variant="secondary" aria-label="Thao tác khác"><AppIcon name="more" :size="16" /></BaseButton>
@@ -43,22 +44,61 @@
                 <dt>Ngày văn bản</dt><dd>{{ fmtDate(doc.doc_date) }}</dd>
                 <dt>Ngày đến</dt><dd>{{ fmtDate(doc.received_date) }}</dd>
                 <dt>Cơ quan ban hành</dt><dd>{{ doc.issuer || '—' }}</dd>
+                <dt>Nguồn nhận</dt><dd>{{ meta?.channels?.[doc.channel] || '—' }}</dd>
+                <dt>Số trang</dt><dd>{{ doc.pages || '—' }}</dd>
+                <template v-if="doc.effective_date || doc.expiry_date"><dt>Hiệu lực</dt><dd>{{ fmtDate(doc.effective_date) }} → {{ fmtDate(doc.expiry_date) }}</dd></template>
                 <dt>Loại văn bản</dt><dd>{{ doc.type_name || doc.type_code || '—' }}</dd>
                 <dt>Hạn xử lý</dt><dd :class="{ 'did-late': doc.overdue }">{{ fmtDate(doc.due_date) }}</dd>
                 <dt>Ghi chú</dt><dd>{{ doc.note || '—' }}</dd>
               </dl>
             </section>
 
-            <section v-if="doc.direction || doc.dept_note || doc.handler_note" class="did-card">
+            <section v-if="doc.leader_name || doc.direction || doc.dept_note || doc.handler_note || doc.assignees?.length" class="did-card">
               <h3>Ý kiến chỉ đạo – phân công</h3>
-              <div v-if="doc.direction" class="did-note"><b>Bút phê ({{ doc.directed_by_name || '' }}):</b> {{ doc.direction }}</div>
+              <div v-if="doc.leader_name" class="did-note">
+                <b>Trình lãnh đạo:</b> {{ doc.leader_name }}<template v-if="doc.submitted_at"> · {{ fmtDateTime(doc.submitted_at) }}</template>
+                <div v-if="doc.submit_note">Ghi chú trình: {{ doc.submit_note }}</div>
+              </div>
+              <div v-if="doc.direction" class="did-note"><b>Bút phê ({{ doc.directed_by_name || '' }}<template v-if="doc.directed_at"> · {{ fmtDateTime(doc.directed_at) }}</template>):</b> {{ doc.direction }}</div>
+              <dl v-if="assigneeGroups.length" class="did-kv did-assign">
+                <template v-for="g in assigneeGroups" :key="g.role"><dt>{{ g.label }}</dt><dd>{{ g.names }}</dd></template>
+              </dl>
               <div v-if="doc.dept_note" class="did-note"><b>Ý kiến phòng:</b> {{ doc.dept_note }}</div>
               <div v-if="doc.handler_note" class="did-note"><b>Đề xuất giải quyết:</b> {{ doc.handler_note }}</div>
             </section>
 
-            <section v-if="doc.result" class="did-card did-ok">
+            <section v-if="mainTaskDone && doc.status === 'processing'" class="did-card did-ok" role="status">
+              Công việc liên kết đã hoàn thành nhưng văn bản còn đang xử lý — hãy xác nhận kết quả.
+            </section>
+
+            <section v-if="(doc.tasks || []).length" class="did-card">
+              <h3>Tiến độ xử lý (công việc liên kết)</h3>
+              <div class="did-tasks">
+                <table>
+                  <thead><tr><th>Công việc</th><th>Người nhận</th><th>Hạn</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead>
+                  <tbody>
+                    <tr v-for="t in doc.tasks" :key="t.id">
+                      <td :class="{ 'did-sub': t.parent_id }"><RouterLink :to="`/tasks/${t.id}`" class="did-a">{{ t.title }}</RouterLink></td>
+                      <td>{{ t.assignee_name || '—' }}</td>
+                      <td class="tabular">{{ fmtDate(t.due_date) }}</td>
+                      <td class="tabular">{{ t.progress || 0 }}%</td>
+                      <td><StatusChip :tone="statusMeta(TASK_STATUS, t.status).tone">{{ statusMeta(TASK_STATUS, t.status).label }}</StatusChip></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section v-if="doc.result || doc.reply_outgoing || doc.replies?.length" class="did-card did-ok">
               <h3>Kết quả xử lý</h3>
-              <div>{{ doc.result }}</div>
+              <div v-if="doc.result">{{ doc.result }}</div>
+              <div v-if="doc.completed_at" class="faint">Hoàn thành lúc {{ fmtDateTime(doc.completed_at) }}</div>
+              <ul v-if="replyList.length" class="did-replies">
+                <li v-for="o in replyList" :key="o.id">
+                  <template v-if="o.can_view === false">Đã có văn bản trả lời (bạn không được xem).</template>
+                  <RouterLink v-else :to="`/docs/outgoing/${o.id}`" class="did-a">Văn bản trả lời: {{ o.symbol || 'chưa cấp số' }} — {{ o.summary }}</RouterLink>
+                </li>
+              </ul>
             </section>
 
             <DocLinksCard kind="in" :doc-id="doc.id" />
@@ -71,14 +111,6 @@
             <DocArchiveCard kind="in" :doc-id="doc.id" />
             <SecureFilesCard v-if="doc.secrecy && doc.secrecy !== 'normal'" kind="in" :doc-id="doc.id" />
             <AttachmentsPanel v-else entity="doc_incoming" :entity-id="doc.id" :can-upload="Boolean(doc.perm?.upload)" />
-
-            <section v-if="(doc.tasks || []).length" class="did-card">
-              <h4>Công việc liên kết ({{ doc.tasks.length }})</h4>
-              <div v-for="t in doc.tasks" :key="t.id" class="did-task">
-                <RouterLink :to="`/tasks/${t.id}`" class="did-a">{{ t.title }}</RouterLink>
-                <span class="faint">{{ t.progress || 0 }}%</span>
-              </div>
-            </section>
 
             <section class="did-card">
               <h4>Lịch sử xử lý</h4>
@@ -96,15 +128,27 @@
       <template #footer><BaseButton variant="ghost" @click="submitModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!submitForm.leader_id" @click="doSubmit">Trình</BaseButton></template>
     </BaseModal>
 
-    <BaseModal :open="directModal" title="Cho bút phê & phân công" width="520px" @close="directModal = false">
+    <BaseModal :open="directModal" title="Cho bút phê & phân công" width="560px" @close="directModal = false">
       <div class="field-group"><label>Ý kiến chỉ đạo (bút phê) *</label><NInput v-model:value="dirForm.direction" type="textarea" :rows="3" /></div>
+      <NRadioGroup v-model:value="dirForm.mode" style="margin-bottom: 10px" aria-label="Hình thức">
+        <NRadio value="assign">Giao xử lý</NRadio>
+        <NRadio value="info">Chỉ để biết</NRadio>
+      </NRadioGroup>
+      <template v-if="dirForm.mode === 'assign'">
+        <div class="field-row">
+          <div class="field-group"><label>Chủ trì (phòng)</label><DeptSelect v-model="dirForm.main_dept_id" /></div>
+          <div class="field-group"><label>Hoặc chủ trì (cá nhân)</label><UserSelect v-model="dirForm.main_user_id" /></div>
+        </div>
+        <div class="field-group"><label>Hạn xử lý</label><NDatePicker v-model:formatted-value="dirForm.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+        <div class="field-row">
+          <div class="field-group"><label>Phối hợp (phòng)</label><DeptSelect v-model="dirForm.collab_dept_ids" multiple /></div>
+          <div class="field-group"><label>Phối hợp (cá nhân)</label><UserSelect v-model="dirForm.collab_user_ids" multiple /></div>
+        </div>
+      </template>
       <div class="field-row">
-        <div class="field-group"><label>Chủ trì (phòng)</label><DeptSelect v-model="dirForm.main_dept_id" /></div>
-        <div class="field-group"><label>Hoặc chủ trì (cá nhân)</label><UserSelect v-model="dirForm.main_user_id" /></div>
+        <div class="field-group"><label>Để biết (phòng)</label><DeptSelect v-model="dirForm.info_dept_ids" multiple /></div>
+        <div class="field-group"><label>Để biết (cá nhân)</label><UserSelect v-model="dirForm.info_user_ids" multiple /></div>
       </div>
-      <div class="field-group"><label>Hạn xử lý</label><NDatePicker v-model:formatted-value="dirForm.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
-      <div class="field-group"><label>Phối hợp (phòng)</label><DeptSelect v-model="dirForm.collab_dept_ids" multiple /></div>
-      <div class="field-group" style="margin-bottom: 0"><label>Để biết (cá nhân)</label><UserSelect v-model="dirForm.info_user_ids" multiple /></div>
       <template #footer><BaseButton variant="ghost" @click="directModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!dirForm.direction.trim()" @click="doDirect">Lưu bút phê</BaseButton></template>
     </BaseModal>
 
@@ -117,25 +161,8 @@
       <template #footer><BaseButton variant="ghost" @click="opinionModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!opForm.text.trim()" @click="doOpinion">Lưu</BaseButton></template>
     </BaseModal>
 
-    <BaseModal :open="editModal" title="Sửa thông tin vào sổ văn bản đến" width="600px" @close="editModal = false">
-      <div class="field-row">
-        <div class="field-group"><label>Ngày đến *</label><NDatePicker v-model:formatted-value="editForm.received_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
-        <div class="field-group"><label>Ngày văn bản</label><NDatePicker v-model:formatted-value="editForm.doc_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field-group"><label>Số ký hiệu</label><NInput v-model:value="editForm.symbol" /></div>
-        <div class="field-group"><label>Cơ quan ban hành *</label><NInput v-model:value="editForm.issuer" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field-group"><label>Loại văn bản</label><NSelect v-model:value="editForm.type_code" :options="typeOpts" filterable /></div>
-        <div class="field-group"><label>Hạn xử lý</label><NDatePicker v-model:formatted-value="editForm.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
-      </div>
-      <div class="field-group"><label>Trích yếu *</label><NInput v-model:value="editForm.summary" type="textarea" :rows="2" /></div>
-      <div class="field-row">
-        <div class="field-group"><label>Độ khẩn</label><NSelect v-model:value="editForm.urgency" :options="urgencyOpts" /></div>
-        <div class="field-group"><label>Độ mật</label><NSelect v-model:value="editForm.secrecy" :options="secrecyOpts" /></div>
-      </div>
-      <div class="field-group" style="margin-bottom: 0"><label>Ghi chú</label><NInput v-model:value="editForm.note" type="textarea" :rows="2" /></div>
+    <BaseModal :open="editModal" title="Sửa thông tin vào sổ văn bản đến" width="720px" @close="editModal = false">
+      <IncomingForm v-if="editModal" :form="editForm" :meta="meta" />
       <template #footer>
         <BaseButton variant="ghost" @click="editModal = false">Hủy</BaseButton>
         <BaseButton variant="primary" :disabled="!editForm.issuer.trim() || !editForm.summary.trim()" @click="doEdit">Lưu thay đổi</BaseButton>
@@ -161,7 +188,13 @@
       </template>
     </BaseModal>
 
-    <ConfirmModal :open="completeModal" title="Hoàn thành xử lý văn bản" reason-mode="required" reason-label="Kết quả xử lý" ok-text="Hoàn thành" @close="completeModal = false" @confirm="doComplete" />
+    <BaseModal :open="completeModal" title="Hoàn thành xử lý văn bản" width="520px" @close="completeModal = false">
+      <div v-if="openTasks.length" class="did-note did-warn" role="alert">Còn {{ openTasks.length }} công việc liên kết chưa xong: {{ openTasks.map((t) => t.title).join('; ') }}.</div>
+      <div class="field-group"><label>Kết quả xử lý *</label><NInput v-model:value="doneForm.result" type="textarea" :rows="3" /></div>
+      <div class="field-group" style="margin-bottom: 0"><label>Văn bản đi trả lời (nếu có)</label><NSelect v-model:value="doneForm.reply_outgoing_id" :options="outOpts" filterable clearable placeholder="Chọn văn bản đi..." /></div>
+      <template #footer><BaseButton variant="ghost" @click="completeModal = false">Hủy</BaseButton><BaseButton variant="primary" :disabled="!doneForm.result.trim()" @click="doComplete">Hoàn thành</BaseButton></template>
+    </BaseModal>
+    <IncomingPrint :open="printOpen" :doc="doc" @close="printOpen = false" />
     <ConfirmModal :open="archiveModal" title="Lưu văn bản (chỉ để biết)" reason-mode="optional" reason-label="Ghi chú" ok-text="Lưu" @close="archiveModal = false" @confirm="doArchive" />
     <ConfirmModal :open="reopenModal" title="Mở lại văn bản" reason-mode="required" reason-label="Lý do mở lại" ok-text="Mở lại" @close="reopenModal = false" @confirm="doReopen" />
     <ConfirmModal :open="delModal" title="Xóa văn bản khỏi sổ" message="Số đến sẽ không được cấp lại." reason-mode="required" reason-label="Lý do xóa" ok-text="Xóa" danger @close="delModal = false" @confirm="doDelete" />
@@ -171,11 +204,13 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { NDatePicker, NDropdown, NInput, NSelect } from 'naive-ui';
+import { NDatePicker, NDropdown, NInput, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
-import { copyToClipboard, fmtDate } from '@/utils/format';
-import { DOC_IN_STATUS, statusMeta } from '@/utils/status';
+import { copyToClipboard, fmtDate, fmtDateTime } from '@/utils/format';
+import { DOC_IN_STATUS, TASK_STATUS, statusMeta } from '@/utils/status';
+import IncomingForm from './IncomingForm.vue';
+import IncomingPrint from './IncomingPrint.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -207,7 +242,10 @@ const errorMsg = ref('');
 const submitModal = ref(false);
 const submitForm = reactive({ leader_id: null, note: '' });
 const directModal = ref(false);
-const dirForm = reactive({ direction: '', mode: 'assign', main_dept_id: null, main_user_id: null, due_date: null, collab_dept_ids: [], info_user_ids: [] });
+const dirForm = reactive({ direction: '', mode: 'assign', main_dept_id: null, main_user_id: null, due_date: null, collab_dept_ids: [], collab_user_ids: [], info_dept_ids: [], info_user_ids: [] });
+const printOpen = ref(false);
+const outOpts = ref([]);
+const doneForm = reactive({ result: '', reply_outgoing_id: null });
 const opinionModal = ref(false);
 const opinionKind = ref('dept');
 const opForm = reactive({ text: '', assignee_id: null, due_date: null });
@@ -216,7 +254,7 @@ const archiveModal = ref(false);
 const reopenModal = ref(false);
 const delModal = ref(false);
 const editModal = ref(false);
-const editForm = reactive({ received_date: '', doc_date: null, symbol: '', issuer: '', type_code: '', due_date: null, summary: '', urgency: 'normal', secrecy: 'normal', note: '' });
+const editForm = reactive({ received_date: '', channel: null, doc_date: null, symbol: '', issuer: '', type_code: '', pages: null, due_date: null, summary: '', urgency: 'normal', secrecy: 'normal', note: '', effective_date: null, expiry_date: null, viewer_ids: [], secret_until: null, secret_marks: [] });
 const forwardModal = ref(false);
 const fwdForm = reactive({ user_ids: [], dept_ids: [], note: '' });
 const viewersModal = ref(false);
@@ -224,9 +262,18 @@ const viewerIds = ref([]);
 
 const secrecyLabel = computed(() => meta.value?.secrecy?.[doc.value?.secrecy] || doc.value?.secrecy || '');
 const urgencyLabel = computed(() => meta.value?.urgency?.[doc.value?.urgency] || doc.value?.urgency || '');
-const typeOpts = computed(() => (meta.value?.types || []).map((t) => ({ value: t.code, label: t.name })));
-const urgencyOpts = computed(() => Object.entries(meta.value?.urgency || { normal: 'Thường' }).map(([value, label]) => ({ value, label })));
-const secrecyOpts = computed(() => Object.entries(meta.value?.secrecy || { normal: 'Thường' }).map(([value, label]) => ({ value, label })));
+const ROLE_LABEL = { main: 'Chủ trì', collab: 'Phối hợp', handler: 'Người giải quyết', info: 'Để biết' };
+const assigneeGroups = computed(() => Object.entries(ROLE_LABEL)
+  .map(([role, label]) => ({ role, label, names: (doc.value?.assignees || []).filter((a) => a.role === role).map((a) => [a.dept_name, a.user_name].filter(Boolean).join(' – ')).join('; ') }))
+  .filter((g) => g.names));
+const openTasks = computed(() => (doc.value?.tasks || []).filter((t) => !['done', 'cancelled'].includes(t.status)));
+const mainTaskDone = computed(() => (doc.value?.tasks || []).some((t) => !t.parent_id && t.status === 'done'));
+const replyList = computed(() => {
+  const list = [...(doc.value?.replies || [])];
+  const linked = doc.value?.reply_outgoing;
+  if (linked && !list.some((x) => x.id === linked.id)) list.push(linked);
+  return list;
+});
 
 const ORDER = ['registered', 'pending_direction', 'processing', 'done'];
 const steps = computed(() => {
@@ -280,8 +327,16 @@ function openOpinion(kind) { opinionKind.value = kind; opForm.text = ''; opForm.
 async function doOpinion() {
   try { await docsApi.inOpinion(doc.value.id, { kind: opinionKind.value, ...opForm }); opinionModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); }
 }
-async function doComplete(result) {
-  try { await docsApi.inComplete(doc.value.id, { result }); completeModal.value = false; toast.push('Đã hoàn thành xử lý.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
+async function openComplete() {
+  Object.assign(doneForm, { result: '', reply_outgoing_id: doc.value.replies?.[0]?.id || null });
+  completeModal.value = true;
+  try {
+    const list = await docsApi.outOptions('');
+    outOpts.value = (Array.isArray(list) ? list : []).map((x) => ({ value: x.id, label: x.label || `${x.symbol || 'chưa cấp số'} – ${x.summary || ''}` }));
+  } catch { outOpts.value = []; }
+}
+async function doComplete() {
+  try { await docsApi.inComplete(doc.value.id, { ...doneForm }); completeModal.value = false; toast.push('Đã hoàn thành xử lý.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
 }
 async function doArchive(note) { try { await docsApi.inArchive(doc.value.id, { note }); archiveModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function doReopen(note) { try { await docsApi.inReopen(doc.value.id, note); reopenModal.value = false; load(); } catch (e) { toast.push(e.message, 'error'); } }
@@ -295,6 +350,13 @@ function openEdit() {
     issuer: d.issuer || '',
     type_code: d.type_code || '',
     due_date: d.due_date || null,
+    channel: d.channel || null,
+    pages: d.pages || null,
+    effective_date: d.effective_date || null,
+    expiry_date: d.expiry_date || null,
+    viewer_ids: [...(d.viewers || [])],
+    secret_until: d.secret_until || null,
+    secret_marks: [...(d.secret_marks || [])],
     summary: d.summary || '',
     urgency: d.urgency || 'normal',
     secrecy: d.secrecy || 'normal',
@@ -303,7 +365,11 @@ function openEdit() {
   editModal.value = true;
 }
 async function doEdit() {
-  try { await docsApi.inUpdate(doc.value.id, { ...editForm }); editModal.value = false; toast.push('Đã lưu thay đổi.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
+  try { const body = { ...editForm };
+    // Không gửi ô trống để khỏi xóa nhầm giá trị máy chủ tự tính.
+    if (!body.channel) delete body.channel;
+    if (body.secrecy === 'normal') { delete body.viewer_ids; delete body.secret_until; delete body.secret_marks; }
+    await docsApi.inUpdate(doc.value.id, body); editModal.value = false; toast.push('Đã lưu thay đổi.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
 }
 async function doForward() {
   try { await docsApi.inForward(doc.value.id, { ...fwdForm }); forwardModal.value = false; toast.push('Đã chuyển văn bản để biết.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
@@ -341,6 +407,13 @@ watch(() => route.params.id, load, { immediate: true });
 .did-kv dt { color: var(--ink-faint); }
 .did-kv dd { margin: 0; }
 .did-note { padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); margin-bottom: 8px; font-size: 13px; }
+.did-assign { margin-bottom: 8px; }
+.did-warn { background: var(--warn-soft); color: var(--warn); }
+.did-tasks { overflow-x: auto; }
+.did-tasks table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.did-tasks th, .did-tasks td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--border); }
+.did-sub { padding-left: 18px !important; }
+.did-replies { margin: 6px 0 0; padding-left: 18px; }
 .did-late { color: var(--danger); font-weight: 600; }
 .did-task { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 @media (max-width: 920px) { .did-grid { grid-template-columns: 1fr; } }
