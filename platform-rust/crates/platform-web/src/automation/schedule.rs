@@ -18,6 +18,7 @@ pub const EVENTS: &[Ev] = &[
     ("schedule.on.leave_created", "Có đơn nghỉ mới", "Theo dõi dữ liệu", &["id", "title", "user_id", "type_name", "from_date", "to_date", "days", "department_id"]),
     ("schedule.on.booking_created", "Có lượt đặt phòng / xe mới", "Theo dõi dữ liệu", &["id", "title", "start_at", "end_at", "requester_id", "department_id"]),
     ("schedule.on.asset_assigned", "Tài sản được cấp phát / điều chuyển", "Theo dõi dữ liệu", &["id", "title", "code", "asset_id", "to_user_id", "department_id"]),
+    ("schedule.on.webhook", "Hệ thống ngoài gọi webhook đến", "Theo dõi dữ liệu", &["id", "title", "body"]),
 ];
 /// Số mục tối đa một luật nhắc hạn xử lý mỗi lượt quét.
 pub(super) const MAX_ITEMS: i64 = 200;

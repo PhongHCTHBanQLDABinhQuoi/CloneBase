@@ -30,6 +30,7 @@ export const WF_OPS = {
 export const toOptions = (map) => Object.entries(map || {}).map(([value, label]) => ({ value, label }));
 
 export function scheduleText(s, event) {
+  if (event === 'schedule.on.webhook') return 'chạy ngay khi nhận lời gọi';
   if (event.startsWith('schedule.on.')) return event === 'schedule.on.request_overdue' ? `quá ${s.days_before} ngày` : 'quét mỗi phút';
   const parts = [`lúc ${s.time}`];
   if (event === 'schedule.weekly') parts.push(s.weekday === 7 ? 'Chủ nhật' : `thứ ${s.weekday + 1}`);

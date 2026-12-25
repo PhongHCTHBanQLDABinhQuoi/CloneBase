@@ -19,6 +19,7 @@
 
 mod schedule;
 mod watch;
+mod hooks;
 mod templates_more;
 
 use crate::auth::{csrf_ok, err, AuthUser};
@@ -1586,6 +1587,8 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/automation/runs", get(list_runs))
         .route("/api/automation/runs/{runId}", get(get_run))
         .route("/api/automation/runs/{runId}/retry", post(retry_run))
+        .route("/api/automation/rules/{id}/hook", post(hooks::create))
+        .route("/api/public/automation/hooks/{id}", post(hooks::receive))
 }
 pub fn routes_with(svc: AutomationService) -> Router<crate::AppState> {
     routes().layer(Extension(svc))

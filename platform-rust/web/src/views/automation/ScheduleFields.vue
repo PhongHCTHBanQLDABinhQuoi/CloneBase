@@ -27,7 +27,7 @@
       </template>
     </template>
   </div>
-  <p class="faint">{{ event.startsWith('schedule.on.') ? 'Quét mỗi phút; mỗi mục chỉ chạy một lần, tính từ lúc lưu luật.' : 'Chạy theo giờ máy chủ.' }} Chạy dưới quyền của người lưu luật, chỉ với mục người đó xem được.</p>
+  <p class="faint">{{ event === 'schedule.on.webhook' ? 'Sau khi lưu, mở chi tiết luật để tạo khóa gọi.' : event.startsWith('schedule.on.') ? 'Quét mỗi phút; mỗi mục chỉ chạy một lần, tính từ lúc lưu luật.' : 'Chạy theo giờ máy chủ.' }} Chạy dưới quyền của người lưu luật, chỉ với mục người đó xem được.</p>
 </template>
 
 <script setup>

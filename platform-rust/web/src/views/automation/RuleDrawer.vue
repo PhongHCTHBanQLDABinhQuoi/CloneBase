@@ -30,6 +30,7 @@
           <dt>Sửa lần cuối</dt><dd>{{ rule.updated_by_name || '—' }}, {{ fmtDateTime(rule.updated_at) }}</dd>
         </dl>
 
+        <HookPanel v-if="rule.event === 'schedule.on.webhook'" :rule-id="rule.id" />
         <h4>Nhật ký thực thi</h4>
         <RunsList :key="`${rule.id}-${version}`" :meta="meta" :rule-id="rule.id" @open="(id) => $emit('open-run', id)" />
       </template>
@@ -68,6 +69,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import RunsList from './RunsList.vue';
+import HookPanel from './HookPanel.vue';
 import { actionText, conditionText, scheduleText } from './meta';
 
 const props = defineProps({

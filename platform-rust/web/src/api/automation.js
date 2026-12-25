@@ -24,6 +24,7 @@ export const automationApi = {
 
   runs: (query) => api.get(`${base}/runs`, { query }),
   run: (id) => api.get(`${base}/runs/${id}`),
+  createHook: (id) => api.post(`${base}/rules/${id}/hook`, {}),
   retryRun: (id, step) => api.post(`${base}/runs/${id}/retry`, step === undefined ? {} : { step }),
 
   /** Cột của bảng dữ liệu đích (hành động tạo bản ghi). */
