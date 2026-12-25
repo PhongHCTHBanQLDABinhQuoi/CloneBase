@@ -34,21 +34,21 @@ Trong quá trình xây dựng, nhóm phát triển gặp một số điểm mà 
 ## E. Cấu hình chuyển từ Base cần xác nhận (đợt bổ sung 07/12/2026)
 | # | Vấn đề | Hệ thống đang áp dụng |
 |---|---|---|
-| 18 | Bước PGĐ trong Phiếu trình/Phiếu trình Công văn (Base: điều kiện "nhóm 1005040") | Người trình thuộc P.QLCTXD → PGĐ Nông Quốc Hùng; khối Bồi thường chưa có bước PGĐ Lương Quí Hoà |
-| 19 | Ngưỡng chi phí Yêu cầu sửa chữa IT | 5.000.000 đ: ≤ ngưỡng → Lư Vĩnh Phúc; > ngưỡng → Lê Ngọc Bích → Giám đốc |
+| 18 | Bước PGĐ trong Phiếu trình/Phiếu trình Công văn (Base: điều kiện "nhóm 1005040") | Người trình thuộc P.QLCTXD → PGĐ phụ trách QLCTXD; khối Bồi thường chưa có bước PGĐ phụ trách Bồi thường |
+| 19 | Ngưỡng chi phí Yêu cầu sửa chữa IT | 5.000.000 đ: ≤ ngưỡng → Phụ trách HCTH; > ngưỡng → Phụ trách kế toán → Giám đốc |
 | 20 | "Nhân viên phòng phối hợp" trong Phiếu trình Công văn | Bước tự chọn (không bắt buộc, tối đa 3 người) trước bước Phòng phối hợp |
 | 21 | Bộ đếm & SLA các loại đề xuất | Bật bộ đếm cho Phiếu trình, Phiếu trình Công văn; SLA 8 giờ (16 giờ cho Dự thảo VB trả lời đơn); SLA tính theo giờ làm việc |
-| 22 | Người phụ trách từng bước của 13 quy trình (trên Base đều là "admin") | Bước Tổ BT → người tạo phiếu; Tổ Pháp chế → Trần Thị Hiền; KH-TC → Lê Ngọc Bích; HCTH → Lư Vĩnh Phúc / Nguyễn Tuấn Kiệt; bước P.KTHT (cơ quan ngoài) → người tạo phiếu theo dõi |
+| 22 | Người phụ trách từng bước của 13 quy trình (trên Base đều là "admin") | Bước Tổ BT → người tạo phiếu; Tổ Pháp chế → Tổ trưởng Tổ Pháp chế; KH-TC → Phụ trách kế toán; HCTH → Phụ trách HCTH / Nhân viên CNTT; bước P.KTHT (cơ quan ngoài) → người tạo phiếu theo dõi |
 | 23 | Danh sách lựa chọn của quy trình bồi thường (loại đất, pháp lý, tài sản, tình trạng người dân, đo đạc, TĐC, BGMB) | Lấy đúng theo Base; cờ bắt buộc và thời hạn bước là ước lượng |
 | 24 | Chuyển tiếp giữa quy trình | 3A → 3B, 4A; 3B → 4A; thêm Duyệt mua sắm → Thanh toán hóa đơn; Kiểm duyệt HĐ → Thanh toán HĐ mua bán |
 | 25 | Địa điểm Chào cờ, Họp cơ quan (≈ 90 người) | Ghi tạm "Trụ sở Ban QLDA"; Họp cán bộ quản lý: Phòng họp lớn |
 | 26 | Phản hồi tham dự của cuộc họp lặp lại | Mặc định "Tham dự", ai vắng tự báo từng lần |
 
 ## D. Dữ liệu cần bổ sung trước khi vận hành
-> **Cập nhật 07/12/2026:** đã thu thập cơ cấu 13 nhóm, 93 nhân sự (chức danh, quản lý trực tiếp) từ Base Account → `data/import/nhan-su-tu-base.csv`; tên 02 Phó Giám đốc: Nông Quốc Hùng, Lương Quí Hoà. Xem `06-KHAO-SAT-THUC-TE-BASE.md`.
+> **Cập nhật 07/12/2026:** đã thu thập cơ cấu 13 nhóm, 93 nhân sự (chức danh, quản lý trực tiếp) từ Base Account → `data/import/nhan-su-tu-base.csv` (ngoài kho, tra đích danh tại đây); đã bổ sung chức danh 02 Phó Giám đốc (phụ trách QLCTXD và phụ trách Bồi thường). Xem `06-KHAO-SAT-THUC-TE-BASE.md`.
 
 - Họ tên 03 Phó Giám đốc (đang là tài khoản tạm `pgd.qlctxd`, `pgd.phapche`, `pgd.boithuong`).
-- Nhân sự Phòng KH-TC, Phòng QLCTXD, Phòng BT&PTQĐ; trưởng/phó các phòng này (quyết định người duyệt nghỉ phép, đề xuất). Hiện bước "Phòng KH-TC kiểm tra hồ sơ" trong quy trình thanh toán tạm giao bà Lê Ngọc Bích.
+- Nhân sự Phòng KH-TC, Phòng QLCTXD, Phòng BT&PTQĐ; trưởng/phó các phòng này (quyết định người duyệt nghỉ phép, đề xuất). Hiện bước "Phòng KH-TC kiểm tra hồ sơ" trong quy trình thanh toán tạm giao Phụ trách kế toán (KH-TC).
 - Ngày vào làm, ngày sinh, giới tính (tính phép thâm niên, báo cáo cơ cấu).
 - Lịch nghỉ Tết Nguyên đán, Giỗ Tổ Hùng Vương, nghỉ bù năm 2026–2027.
 - Ảnh chụp màn hình tài khoản Base đang dùng (danh sách tại Mục 7 của `01-KHAO-SAT-PHAN-TICH.md`) để đối chiếu, bổ sung chức năng còn thiếu.
@@ -89,7 +89,7 @@ Trong quá trình xây dựng, nhóm phát triển gặp một số điểm mà 
 2. Ủy quyền chỉ áp dụng cho việc đang chờ người ủy quyền trong khung thời gian, không tự giao lại việc cũ, không chuyển tiếp (A→B, B→C thì C không làm thay A). Người nhận ủy quyền không tự duyệt đề xuất/đơn của chính mình.
 
 ### F7. Văn bản nội bộ, kho lưu trữ, Bảng tin
-1. Quyền phát hành văn bản nội bộ (`docs.internal.issue`) và quản lý kho lưu trữ (`docs.archive.manage`) chỉ cấp sẵn cho vai trò Văn thư — cần gán thêm cho nhân viên lưu trữ (thuynt, oanhnth) nếu phù hợp.
+1. Quyền phát hành văn bản nội bộ (`docs.internal.issue`) và quản lý kho lưu trữ (`docs.archive.manage`) chỉ cấp sẵn cho vai trò Văn thư — cần gán thêm cho nhân viên Lưu trữ / Kho lưu trữ nếu phù hợp.
 2. Có sẵn 5 sổ văn bản nội bộ; rà soát ký hiệu, cách đánh số theo quy chế công tác văn thư của Ban.
 3. Bình chọn chỉ thông báo cho toàn cơ quan khi người tạo có quyền đăng thông báo (tránh làm phiền).
 

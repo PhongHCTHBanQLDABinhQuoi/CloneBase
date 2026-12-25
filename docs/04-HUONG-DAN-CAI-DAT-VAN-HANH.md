@@ -34,7 +34,7 @@ Hệ thống Quản trị – Điều hành · Ban QLDA ĐTXD phường Bình Qu
 7. **Cấu hình → Thư điện tử (SMTP)**: nhập máy chủ thư, cổng, kiểu bảo mật, tài khoản, mật khẩu, địa chỉ người gửi, địa chỉ truy cập hệ thống → bấm **Gửi thư thử**. Khi chưa cấu hình, chức năng "Quên mật khẩu" và "Thông báo qua email" tự ẩn.
 8. **Cấu hình → Bảo mật đăng nhập**: sau khi các quản trị viên đã tự bật xác thực 2 lớp (Thông tin cá nhân → Bảo mật), bật "bắt buộc 2FA" cho vai trò Quản trị hệ thống.
 9. Gán vai trò, quyền cho các phân hệ mới: "Quản lý tài sản công" (tài sản), quyền `payroll.*` (lương — quản trị hệ thống không tự xem được), `booking.manage` (duyệt đặt xe, thiết bị), `onboarding.manage` (hội nhập); đặt địa chỉ mạng nội bộ cố định cho mã QR của Tài sản (`qr_base_url`) và Ký điện tử (`esign.base_url`).
-10. Thông báo cho viên chức, người lao động: tên đăng nhập (dạng `tên + chữ cái đầu họ, đệm`, ví dụ Lư Vĩnh Phúc → `phuclv`) và mật khẩu ban đầu (mặc định `BinhQuoi@2026`, đổi được tại `config.json → defaultPassword` trước lần chạy đầu). Mọi người phải đổi mật khẩu ở lần đăng nhập đầu.
+10. Thông báo cho viên chức, người lao động: tên đăng nhập (dạng `tên + chữ cái đầu họ, đệm`, ví dụ Trần Văn An → `antv`) và mật khẩu ban đầu (mặc định `BinhQuoi@2026`, đổi được tại `config.json → defaultPassword` trước lần chạy đầu). Mọi người phải đổi mật khẩu ở lần đăng nhập đầu.
 
 ## 4. Chạy như dịch vụ Windows (tự khởi động cùng máy chủ)
 Khuyến nghị dùng NSSM (công cụ miễn phí, tải tại nssm.cc):

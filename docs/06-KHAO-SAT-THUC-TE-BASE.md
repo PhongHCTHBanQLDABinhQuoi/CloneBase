@@ -1,6 +1,6 @@
 # KHẢO SÁT THỰC TẾ TÀI KHOẢN BASE ĐANG SỬ DỤNG
 
-**Ngày khảo sát:** 07/12/2026 · **Tài khoản dùng để khảo sát:** Lê Duy Khánh (Nhân viên HCTH) · **Phương thức:** xem trực tiếp trên trình duyệt, chỉ đọc, không thay đổi dữ liệu Base.
+**Ngày khảo sát:** 07/12/2026 · **Tài khoản dùng để khảo sát:** một Nhân viên HCTH · **Phương thức:** xem trực tiếp trên trình duyệt, chỉ đọc, không thay đổi dữ liệu Base.
 
 > **Phạm vi dữ liệu thu thập:** chỉ thu cấu trúc chức năng, cấu hình (loại đề xuất, quy trình, nhóm, chức danh, quan hệ quản lý). KHÔNG chép nội dung tin nhắn, công việc, đơn từ, lương, thông tin liên lạc, ngày sinh của cá nhân. Một số ứng dụng tài khoản khảo sát không có quyền (Process, HRM, Onboard, VSS, PIT) — cần khảo sát bổ sung bằng tài khoản quản trị.
 >
@@ -21,43 +21,43 @@
 |---|---|---|---|---|---|
 | Account | Tài khoản, nhóm, quản lý trực tiếp | 94 | Base Admin | Quản trị hệ thống | Có — **thiếu "quản lý trực tiếp", ủy quyền tạm thời, 2FA** |
 | Message / XSpace | Chat nhóm, kênh, chia sẻ tệp, bot | toàn bộ | Base Admin | — | **Chưa có** |
-| Wework | Công việc, dự án | 71 | Lư Vĩnh Phúc | Công việc | Có — **thiếu việc lặp lại, mục tiêu, lịch biểu, tab dự án** |
-| Workflow | Quy trình (13 mẫu) | 71 | Lư Vĩnh Phúc | Quy trình | Có — **thiếu trường theo bước, thất bại, chuyển tiếp, bộ đếm** |
+| Wework | Công việc, dự án | 71 | Phụ trách HCTH | Công việc | Có — **thiếu việc lặp lại, mục tiêu, lịch biểu, tab dự án** |
+| Workflow | Quy trình (13 mẫu) | 71 | Phụ trách HCTH | Quy trình | Có — **thiếu trường theo bước, thất bại, chuyển tiếp, bộ đếm** |
 | Request | Đề xuất (12 nhóm) | 37 | Base Admin | Đề xuất | Có — **thiếu duyệt theo QL trực tiếp, người duyệt tự chọn, song song, SLA giờ, bộ đếm** |
-| Process | Trung tâm liên kết | 36 | Phúc, Tư | — | Chưa khảo sát được (không có quyền) |
-| Sign | Ký điện tử trên tệp của Office/Request/Workflow/HRM | 35 | Đào Thị Quỳnh Tư | — | **Chưa có** |
+| Process | Trung tâm liên kết | 36 | Phụ trách HCTH, Văn thư | — | Chưa khảo sát được (không có quyền) |
+| Sign | Ký điện tử trên tệp của Office/Request/Workflow/HRM | 35 | Văn thư | — | **Chưa có** |
 | Table | Dữ liệu hợp nhất | 35 | Base Admin | — | Chưa có bảng nào → không cần |
-| Drive Pro / Drive | Lưu trữ tệp | 34 | Tư | Tài liệu | Có |
-| Office | Văn bản đến/đi/nội bộ/thông báo, cấp số | 2 | Tư | Văn bản | Có — **thiếu văn bản nội bộ, kho lưu trữ, quét văn bản** |
-| Timeoff | Nghỉ phép (3 loại đang dùng) | 6 QT | Dũng, Huy, Phúc, Thủy | Nghỉ phép – Công tác | Có |
-| Checkin | Chấm công (khuôn mặt, web), đề xuất chấm công | 5 QT | Dũng, Thủy | — | **Chưa có** |
-| Schedule | Phân ca bảo vệ, làm thêm, bảng công | 3 QT | Dũng, Thủy | — | **Chưa có** |
-| Payroll | Chu kỳ lương, mẫu bảng lương, phiếu lương, ứng lương | 6 QT | Thủy, Minh | — | **Chưa có** |
-| HRM / Me / Onboard / VSS / PIT / eBHXH | Hồ sơ, cổng nhân viên, hội nhập, BHXH, thuế TNCN | 3–5 QT | Huy, Thủy, Dũng | Hồ sơ nhân sự | Một phần (chưa có cổng nhân viên, BHXH, thuế) |
-| Meeting | Cuộc họp (239), lịch, **họp lặp lại**, báo cáo | 5 QT | Khánh, Kiệt | Lịch họp | Có — **thiếu họp lặp lại** |
-| Booking | Đặt phòng họp A, B | 4 QT | Kiệt | Lịch họp (phòng họp) | Có |
-| Asset | Tài sản, cấp phát, kiểm kê | 4 QT | Dũng, Kiệt, Thủy | — | **Chưa có** |
-| Inside | Mạng nội bộ: tin, thông báo, sự kiện, bình chọn, sinh nhật | 4 QT | Trâm, Khánh | Bảng tin | Có — **thiếu bình chọn, sự kiện, sinh nhật** |
+| Drive Pro / Drive | Lưu trữ tệp | 34 | Văn thư | Tài liệu | Có |
+| Office | Văn bản đến/đi/nội bộ/thông báo, cấp số | 2 | Văn thư | Văn bản | Có — **thiếu văn bản nội bộ, kho lưu trữ, quét văn bản** |
+| Timeoff | Nghỉ phép (3 loại đang dùng) | 6 QT | Chuyên viên Tiếp dân, Giám đốc, Phụ trách HCTH, Nhân viên Lưu trữ | Nghỉ phép – Công tác | Có |
+| Checkin | Chấm công (khuôn mặt, web), đề xuất chấm công | 5 QT | Chuyên viên Tiếp dân, Nhân viên Lưu trữ | — | **Chưa có** |
+| Schedule | Phân ca bảo vệ, làm thêm, bảng công | 3 QT | Chuyên viên Tiếp dân, Nhân viên Lưu trữ | — | **Chưa có** |
+| Payroll | Chu kỳ lương, mẫu bảng lương, phiếu lương, ứng lương | 6 QT | Nhân viên Lưu trữ, cán bộ phụ trách lương | — | **Chưa có** |
+| HRM / Me / Onboard / VSS / PIT / eBHXH | Hồ sơ, cổng nhân viên, hội nhập, BHXH, thuế TNCN | 3–5 QT | Giám đốc, Nhân viên Lưu trữ, Chuyên viên Tiếp dân | Hồ sơ nhân sự | Một phần (chưa có cổng nhân viên, BHXH, thuế) |
+| Meeting | Cuộc họp (239), lịch, **họp lặp lại**, báo cáo | 5 QT | Nhân viên HCTH, Nhân viên CNTT | Lịch họp | Có — **thiếu họp lặp lại** |
+| Booking | Đặt phòng họp A, B | 4 QT | Nhân viên CNTT | Lịch họp (phòng họp) | Có |
+| Asset | Tài sản, cấp phát, kiểm kê | 4 QT | Chuyên viên Tiếp dân, Nhân viên CNTT, Nhân viên Lưu trữ | — | **Chưa có** |
+| Inside | Mạng nội bộ: tin, thông báo, sự kiện, bình chọn, sinh nhật | 4 QT | Nhân viên Tổ Tiếp dân, Nhân viên HCTH | Bảng tin | Có — **thiếu bình chọn, sự kiện, sinh nhật** |
 | Square | Hỏi đáp tri thức | 4 | — | Bảng tin (Diễn đàn) | Chưa dùng |
 
 ## 3. Cơ cấu tổ chức thực tế (13 nhóm, 93 nhân sự)
 | Nhóm trên Base | Mã đề xuất | Số người | Ghi chú |
 |---|---|---|---|
-| Ban Lãnh đạo | BGD | 3 | Giám đốc Phan Ngọc Anh Huy; PGĐ Nông Quốc Hùng (phụ trách QLCTXD); PGĐ Lương Quí Hoà |
-| Phòng Hành chính - Tổng hợp | HCTH | 12 (+ Tổ Tiếp dân 2) | Phụ trách: Lư Vĩnh Phúc |
+| Ban Lãnh đạo | BGD | 3 | Giám đốc; PGĐ phụ trách QLCTXD; PGĐ phụ trách Bồi thường |
+| Phòng Hành chính - Tổng hợp | HCTH | 12 (+ Tổ Tiếp dân 2) | Phụ trách: Phụ trách phòng HCTH |
 | Tổ Tiếp dân | TTD (thuộc HCTH) | 2 | |
-| Phòng Kế hoạch - Tài chính | KHTC | 6 | Kế toán viên Lê Ngọc Bích quản lý trực tiếp |
-| Phòng Quản lý công trình xây dựng | QLCTXD | 4 | Chuyên viên Nguyễn Hoàng Tâm quản lý trực tiếp; PGĐ Hùng phụ trách |
+| Phòng Kế hoạch - Tài chính | KHTC | 6 | Phụ trách kế toán quản lý trực tiếp |
+| Phòng Quản lý công trình xây dựng | QLCTXD | 4 | Chuyên viên phụ trách phòng quản lý trực tiếp; PGĐ phụ trách QLCTXD |
 | Phòng Bồi thường và PTQĐ | BTPTQD | 1 trực tiếp + các tổ | |
-| Tổ nghiệp vụ Bồi thường 1 | TOBT1 | 11 | Tổ trưởng Cao Quang Tuấn |
-| Tổ nghiệp vụ Bồi thường 2 | TOBT2 | 12 | Tổ trưởng Lý Anh Hào |
-| Tổ nghiệp vụ Bồi thường 3 | TOBT3 | 10 | Đỗ Thị Kiều Trang quản lý |
-| Tổ nghiệp vụ Bồi thường 4 | TOBT4 | 10 | Tổ trưởng Trịnh Nguyễn Như Hùng |
-| Tổ Pháp chế | TPC | 8 | Trần Thị Hiền quản lý trực tiếp |
+| Tổ nghiệp vụ Bồi thường 1 | TOBT1 | 11 | Tổ trưởng |
+| Tổ nghiệp vụ Bồi thường 2 | TOBT2 | 12 | Tổ trưởng |
+| Tổ nghiệp vụ Bồi thường 3 | TOBT3 | 10 | Tổ trưởng quản lý |
+| Tổ nghiệp vụ Bồi thường 4 | TOBT4 | 10 | Tổ trưởng |
+| Tổ Pháp chế | TPC | 8 | Tổ trưởng quản lý trực tiếp |
 | Nhóm Biệt phái (P.KT,HT&ĐT – VP Đảng ủy – UB MTTQ – BCH QS) | BP | 14 | Phụ trách HCTH quản lý |
 
-- Danh sách chi tiết (tên đăng nhập, họ tên, chức danh, phòng/tổ, quản lý trực tiếp) đã lưu tại **`data/import/nhan-su-tu-base.csv`** để nhập vào hệ thống mới. Thư mục `data` không đưa vào bản phân phối mã nguồn.
-- **Khác biệt so với văn bản nội bộ:** một số nhân sự trong TB 20/TB-BQLDA-HCTH (Trương Nguyễn Hoàng Giao, Đỗ Ngọc Thanh Hương, Nguyễn Trần Anh Kim) không có trên Base; Base có thêm Lê Phương Trâm (thư ký lịch họp, Tổ Tiếp dân). Tên đăng nhập Ngô Hoàng Thành trên Base là `thanhnhh`. → Lấy Base làm dữ liệu gốc, Phòng HCTH rà soát lại.
+- Danh sách chi tiết (tên đăng nhập, họ tên, chức danh, phòng/tổ, quản lý trực tiếp) đã lưu tại **`data/import/nhan-su-tu-base.csv`** (và `data/phan-cong.json`) để nhập vào hệ thống mới — tra đích danh tại đây. Thư mục `data` nằm ngoài kho công khai, không đưa vào bản phân phối mã nguồn.
+- **Khác biệt so với văn bản nội bộ:** một số nhân sự trong TB 20/TB-BQLDA-HCTH (03 cán bộ) không có trên Base; Base có thêm 01 nhân viên (thư ký lịch họp, Tổ Tiếp dân). Có trường hợp tên đăng nhập trên Base không theo đúng quy ước đặt tên nội bộ. → Lấy Base làm dữ liệu gốc, Phòng HCTH rà soát lại.
 
 ## 4. Đối chiếu và danh sách cần bổ sung
 | # | Chức năng Base đang dùng | Hệ thống mới hiện tại | Việc cần làm | Ưu tiên |
@@ -91,8 +91,8 @@
 
 ## Phụ lục — Ghi chép chi tiết theo ứng dụng
 ## Danh sách ứng dụng đơn vị đang đăng ký (25) — số người dùng/100 giấy phép, hết hạn 15/12/2028
-- Wework 71 (QL: Lư Vĩnh Phúc, Base Admin) · Workflow 71 (QL: Phúc) · Request 37 · Process "Trung tâm liên kết" 36 (QL: Phúc, Tư) · Sign 35 (QL: Tư) · Table 35 · Drive Pro "Lưu trữ" 34 (QL: Tư)
-- Payroll 6 · Timeoff 6 (QL: Dũng, Huy, Phúc, Thủy) · HRM 5 (QL: Huy, Thủy) · Checkin 5 · Meeting 5 (QL: Khánh, Kiệt) · Inside 4 · Booking 4 (QL: Kiệt) · Asset 4 · Onboard 4 · Square 4 · Schedule 3 · VSS 3 · PIT 3 · Office "Công văn và thông báo" 2 (QL: Tư)
+- Wework 71 (QL: Phụ trách HCTH, Base Admin) · Workflow 71 (QL: Phụ trách HCTH) · Request 37 · Process "Trung tâm liên kết" 36 (QL: Phụ trách HCTH, Văn thư) · Sign 35 (QL: Văn thư) · Table 35 · Drive Pro "Lưu trữ" 34 (QL: Văn thư)
+- Payroll 6 · Timeoff 6 (QL: Chuyên viên Tiếp dân, Giám đốc, Phụ trách HCTH, Nhân viên Lưu trữ) · HRM 5 (QL: Giám đốc, Nhân viên Lưu trữ) · Checkin 5 · Meeting 5 (QL: Nhân viên HCTH, Nhân viên CNTT) · Inside 4 · Booking 4 (QL: Nhân viên CNTT) · Asset 4 · Onboard 4 · Square 4 · Schedule 3 · VSS 3 · PIT 3 · Office "Công văn và thông báo" 2 (QL: Văn thư)
 - Không giới hạn: XSpace (Không gian số), Message (Chat nhóm — đang dùng nhiều, có kênh nhóm đánh số 1..9), Account, Me (Cổng nhân viên), Drive, eBHXH (efy)
 - Có tích hợp "Trợ lý GĐ" (bot trong Message).
 
@@ -144,7 +144,7 @@
   - P.HCTH: Dự thảo VB trả lời đơn (Họ tên công dân, Địa chỉ, File; QL phòng HCTH 16h → Ban Giám đốc 16h); **Mua sắm** (Số tiền dự trù (currency), Về việc, Tóm tắt, Ý kiến đề xuất, Phòng ban; QL trực tiếp → Duyệt phối hợp HCTH–KHTC **song song** → Giám đốc; ký số); Tiếp nhận đơn kiến nghị, phản ánh (QL trực tiếp → Phòng phối hợp → Giám đốc; ký số); **Yêu cầu sửa chữa IT** (Loại yêu cầu, Mức độ, Loại sự cố, Thiết bị, Mô tả, Vị trí, Chi phí dự kiến; QL trực tiếp → Kiểm tra, đánh giá → điều kiện theo chi phí dự kiến (> ngưỡng → 2 người)).
 - Khối lượng: Phiếu trình ~230 phiếu, Phiếu trình Công văn ~341 phiếu, Mua sắm ~53 (đến 12/2026).
 
-## Office (Văn bản) — văn thư Đào Thị Quỳnh Tư quản lý
+## Office (Văn bản) — do Văn thư quản lý
 - Menu: Trang chủ, Đang theo dõi, Chờ tôi duyệt; CÁ NHÂN: Yêu thích, Tạo bởi tôi, **Duyệt cấp số văn bản**; KHO LƯU TRỮ: Văn thư; LOẠI VĂN BẢN (22): Báo cáo, Biên bản, Công văn đi, Đề án, Giấy mời, Giấy thôi trả lương, Giấy ủy quyền, Hợp đồng, Hợp đồng lao động, Hợp đồng thử việc, Hướng dẫn, Kế hoạch, Lệnh khởi công, Phiếu chuyển, Phụ lục hợp đồng, Phương án, Quy chế, Quy định, Quyết định, Quyết định nhân sự, Thông báo, Tờ trình, Văn bản đến; CÂY THƯ MỤC theo loại (gồm Giấy giới thiệu, HĐ khoán, HĐ viên chức, Thông báo – Tổ đánh giá…); GỬI BỞI: Ban Lãnh đạo, Ban QLDA, Nhóm Biệt phái qua P.KT,HT&ĐT – VP Đảng ủy – UB MTTQ, Phòng BT&PTQĐ, P.HCTH, P.KH-TC, P.QLCTXD, **Tổ nghiệp vụ Bồi thường 1–4**, **Tổ Pháp chế**, **Tổ Tiếp dân**; ĐÃ LƯU: Hết hạn, Không thông qua, Cất giữ, Đã tạm xóa.
 - Thao tác: Xuất văn bản, **Quét văn bản**, Tạo văn bản; thẻ: Tất cả / Thông báo / Văn bản đến / Văn bản đi / **Văn bản nội bộ**; bảng cột: Mã số văn bản (dãy số chung theo năm, VD 1720/2026), Tên văn bản (số ký hiệu + trích yếu), Trạng thái (Đã ban hành), Tệp, Kiểu, Ngày ban hành, Loại, Nhóm nội dung, Kho lưu trữ; cột tùy chỉnh, bộ lọc & sắp xếp.
 - Văn bản đến được GĐ chuyển thành công việc trong Wework (dự án "Xử lý Văn bản đến", kèm liên kết văn bản Office).
@@ -159,8 +159,8 @@
 ## Timeoff — chỉ dùng 3 loại: Nghỉ phép năm; **Đi họp công tác bên ngoài cơ quan** (nhóm "Làm việc ngoài văn phòng"); Nghỉ phép ngày không lương.
 - Trang chủ/Tổng quan; Danh sách đề xuất / Lịch biểu; ô số dư: Số ngày phép (10.00), Số đề xuất đã duyệt trong tháng, Nghỉ phép năm, **Nghỉ bù**; lọc vai trò (Gửi đến tôi, Gửi đi bởi tôi, **Xác nhận bởi tôi**, Đang theo dõi), trạng thái (Đến lượt duyệt, Quá hạn duyệt, Đang chờ, Đã phê duyệt, Từ chối, Hủy), loại cảnh báo (đã/chờ xác nhận), đánh dấu, người tạo, ngày tạo/bắt đầu/kết thúc, nhóm; đơn theo khung giờ (VD 8:00–11:30).
 ## Checkin — chấm công thực tế: lịch tháng giờ VÀO/RA mỗi ngày; **Faces** (nhận diện khuôn mặt); **Tự đề xuất chấm công**; Chấm công trên web; Phê duyệt; Đề xuất nghỉ.
-## Meeting — 239 cuộc họp; menu Cuộc họp / Lịch / **Cuộc họp lặp lại** / Quản lý / Báo cáo; thống kê sắp diễn ra / chờ hành động / tạo bởi tôi; lịch cố định hằng tuần: **07:15 Thứ Hai Chào cờ đầu tuần (~90 người)**, 07:30 Họp cơ quan đầu tuần, 09:00 Họp cán bộ quản lý; họp phòng HCTH; họp dự án Metro 2; họp chi bộ/tổ đảng. Thư ký tạo lịch: Lê Phương Trâm (NV HCTH).
-- Quy mô thực tế: ~90 người dùng (nhiều "Nhân viên BT" thuộc các Tổ bồi thường); PGĐ: Nông Quốc Hùng (theo lịch họp).
+## Meeting — 239 cuộc họp; menu Cuộc họp / Lịch / **Cuộc họp lặp lại** / Quản lý / Báo cáo; thống kê sắp diễn ra / chờ hành động / tạo bởi tôi; lịch cố định hằng tuần: **07:15 Thứ Hai Chào cờ đầu tuần (~90 người)**, 07:30 Họp cơ quan đầu tuần, 09:00 Họp cán bộ quản lý; họp phòng HCTH; họp dự án Metro 2; họp chi bộ/tổ đảng. Thư ký tạo lịch: Nhân viên Tổ Tiếp dân (NV HCTH).
+- Quy mô thực tế: ~90 người dùng (nhiều "Nhân viên BT" thuộc các Tổ bồi thường); PGĐ phụ trách QLCTXD (theo lịch họp).
 
 ## Inside — Trang chủ, Tin tức nội bộ, Thông báo, Sự kiện, Báo cáo, Tùy chỉnh; Công ty: Thư từ CEO, Giá trị cốt lõi, Nguyên tắc làm việc; Kênh, Thành viên; Cá nhân: Phê duyệt, Bài viết đã lưu, Tìm kiếm; loại bài: Chia sẻ, Cập nhật nhanh, Thông báo, **Bình chọn**, **Sự kiện**; khối "Mới gia nhập", "**Sinh nhật sắp tới**"; "Xem bởi n thành viên".
 ## Square — Câu hỏi, Tri thức, Thư viện, Bảng xếp hạng, Chủ đề; chưa có câu hỏi nào (không dùng).
