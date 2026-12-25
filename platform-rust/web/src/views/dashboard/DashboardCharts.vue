@@ -1,6 +1,8 @@
 <template>
+  <div ref="box" class="dch-box">
   <svg
     :viewBox="`0 0 ${W} ${H}`"
+    :style="{ minWidth: W > boxW ? `${W}px` : undefined }"
     class="dch-svg"
     role="img"
     :aria-label="title"
@@ -73,11 +75,17 @@
           >
             <title>{{ c.full || c.label }} · {{ s.name }}: {{ c.values[si] || 0 }}</title>
           </rect>
-          <text :x="barX(ci, si) + (barW - 2) / 2" :y="yOf(c.values[si] || 0) - 4" text-anchor="middle" class="dch-val">
+          <text v-if="barW >= 12" :x="barX(ci, si) + (barW - 2) / 2" :y="yOf(c.values[si] || 0) - 4" text-anchor="middle" class="dch-val">
             {{ c.values[si] || 0 }}
           </text>
         </g>
-        <text :x="groupCenter(ci)" :y="H - B + 16" text-anchor="middle" class="dch-lbl">
+        <text
+          :x="groupCenter(ci)"
+          :y="H - B + 16"
+          :text-anchor="rotate ? 'end' : 'middle'"
+          :transform="rotate ? `rotate(-35 ${groupCenter(ci)} ${H - B + 12})` : undefined"
+          class="dch-lbl"
+        >
           <title>{{ c.full || c.label }}</title>{{ short(c.label) }}
         </text>
       </g>
@@ -96,7 +104,7 @@
         stroke-linejoin="round"
       />
       <g v-for="(p, pi) in points" :key="`pt-${pi}`">
-        <text v-if="points.length <= 12 || pi % 2 === 0" :x="ptX(pi)" :y="H - B + 16" text-anchor="middle" class="dch-lbl">{{ p.label }}</text>
+        <text v-if="pi % labelEvery === 0" :x="ptX(pi)" :y="H - B + 16" text-anchor="middle" class="dch-lbl">{{ p.label }}</text>
         <circle
           v-for="(s, si) in series"
           :key="`d-${si}`"
@@ -116,10 +124,11 @@
 
     <line :x1="L" :x2="W - R" :y1="T + plotH" :y2="T + plotH" class="dch-base" />
   </svg>
+  </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 const props = defineProps({
@@ -132,14 +141,27 @@ const props = defineProps({
 
 const router = useRouter();
 const uid = `dch-${Math.random().toString(36).slice(2, 7)}`;
-const W = 640;
-const H = 260;
+// Bề rộng vẽ theo cột lưới đang chứa biểu đồ, để chữ giữ nguyên cỡ thay vì co theo ảnh.
+const box = ref(null);
+const boxW = ref(640);
+let observer = null;
+onMounted(() => {
+  observer = new ResizeObserver(([e]) => { if (e.contentRect.width) boxW.value = Math.round(e.contentRect.width); });
+  observer.observe(box.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
+
+const rotate = computed(() => props.type === 'column' && props.categories.length > 7);
 const L = 40;
 const R = 16;
 const T = 38;
-const B = 38;
-const plotW = W - L - R;
-const plotH = H - T - B;
+const B = computed(() => (rotate.value ? 70 : 38));
+const H = computed(() => 222 + B.value);
+// Nhiều phòng quá thì giữ mỗi nhóm tối thiểu 44px và cho cuộn ngang.
+const W = computed(() => Math.max(boxW.value, 300, props.type === 'column' ? L + R + props.categories.length * 44 : 0));
+const plotW = computed(() => W.value - L - R);
+const plotH = 184;
+const labelEvery = computed(() => Math.max(1, Math.ceil((props.points.length * 40) / Math.max(1, plotW.value))));
 
 const maxVal = computed(() => {
   const vals = props.type === 'column'
@@ -156,12 +178,12 @@ const maxVal = computed(() => {
 const yTicks = computed(() => [0, 0.25, 0.5, 0.75, 1].map((f) => maxVal.value * f));
 const yOf = (v) => T + plotH - (Math.max(0, v) / maxVal.value) * plotH;
 
-const gw = computed(() => plotW / Math.max(1, props.categories.length));
+const gw = computed(() => plotW.value / Math.max(1, props.categories.length));
 const barW = computed(() => Math.max(6, Math.min(24, (gw.value - 10) / Math.max(1, props.series.length))));
 const barX = (ci, si) => L + ci * gw.value + (gw.value - barW.value * props.series.length) / 2 + si * barW.value;
 const groupCenter = (ci) => L + ci * gw.value + gw.value / 2;
 
-const ptX = (i) => L + (props.points.length <= 1 ? plotW / 2 : (i * plotW) / (props.points.length - 1));
+const ptX = (i) => L + (props.points.length <= 1 ? plotW.value / 2 : (i * plotW.value) / (props.points.length - 1));
 const polylineOf = (si) => props.points.map((p, i) => `${ptX(i)},${yOf(p.values[si] || 0)}`).join(' ');
 
 const legendItems = computed(() => {
@@ -186,6 +208,7 @@ function onSelect(link) {
 </script>
 
 <style scoped>
+.dch-box { overflow-x: auto; }
 .dch-svg { width: 100%; height: auto; display: block; font-family: var(--font); }
 .dch-grid { stroke: var(--border); stroke-width: 1; }
 .dch-base { stroke: var(--border-strong); stroke-width: 1; }
@@ -194,4 +217,5 @@ function onSelect(link) {
 .dch-val { font-size: 10.5px; fill: var(--ink); font-variant-numeric: tabular-nums; }
 .dch-lbl { font-size: 10.5px; fill: var(--ink-soft); }
 .dch-click { cursor: pointer; }
+@media print { .dch-box { overflow: visible; } .dch-svg { min-width: 0 !important; } }
 </style>

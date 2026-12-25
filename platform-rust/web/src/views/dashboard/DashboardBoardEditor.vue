@@ -26,15 +26,17 @@
           :key="x.key"
           type="button"
           class="dbe-lib-item"
-          :disabled="x.available === false"
+          :class="{ dim: x.available === false }"
           @click="addWidget(x.key)"
         >
           <b>{{ x.label }}</b>
           <span class="faint">{{ x.description }}</span>
+          <span v-if="x.available === false" class="faint">Bạn chưa có quyền xem; người được chia sẻ có quyền vẫn xem được.</span>
         </button>
       </div>
 
       <h4 class="dbe-h">Chia sẻ</h4>
+      <p class="faint" style="margin: 0 0 8px; font-size: 12.5px">Người được chia sẻ chỉ xem; mỗi người thấy số liệu theo quyền của chính họ.</p>
       <div class="field-row">
         <div class="field-group"><label>Chia sẻ cho người</label><UserSelect v-model="form.share_users" multiple /></div>
         <div class="field-group"><label>Chia sẻ cho phòng</label><DeptSelect v-model="form.share_depts" multiple /></div>
@@ -110,12 +112,18 @@ watch(() => props.open, (o) => {
   }
 });
 
+const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+
 async function save() {
   err.value = '';
   if (!form.name.trim()) { err.value = 'Vui lòng nhập tên bảng.'; return; }
   if (!widgets.value.length) { err.value = 'Vui lòng thêm ít nhất một widget.'; return; }
   saving.value = true;
-  const body = { ...form, name: form.name.trim(), widgets: widgets.value };
+  const body = { name: form.name.trim(), preset: form.preset, description: form.description, widgets: widgets.value };
+  // Chỉ gửi danh sách chia sẻ khi thật sự đổi — không gửi thì máy chủ giữ nguyên.
+  for (const k of ['share_users', 'share_depts']) {
+    if (!props.board || !sameIds(form[k], props.board[k] || [])) body[k] = form[k];
+  }
   try {
     const r = props.board ? await dashboardApi.updateBoard(props.board.id, body) : await dashboardApi.createBoard(body);
     toast.push(props.board ? 'Đã cập nhật bảng.' : 'Đã tạo bảng điều hành.', 'success');
@@ -132,8 +140,8 @@ async function save() {
 .dbe-row { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
 .dbe-lib { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .dbe-lib-item { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; }
-.dbe-lib-item:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
-.dbe-lib-item:disabled { opacity: 0.55; cursor: not-allowed; }
+.dbe-lib-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.dbe-lib-item.dim { opacity: 0.6; }
 .dbe-err { color: var(--danger); font-size: 13px; margin-top: 8px; }
 @media (max-width: 640px) { .dbe-lib { grid-template-columns: 1fr; } }
 </style>
