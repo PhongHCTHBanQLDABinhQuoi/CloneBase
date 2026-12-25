@@ -57,7 +57,10 @@
               <tr v-for="(c, i) in constants" :key="c._k">
                 <td><NInput v-model:value="c.code" size="small" style="width: 140px" /></td>
                 <td><NInput v-model:value="c.name" size="small" style="width: 200px" /></td>
-                <td><NInput v-model:value="c.value" size="small" style="width: 130px" /></td>
+                <td>
+                  <NInput v-if="!c.source" v-model:value="c.value" size="small" style="width: 130px" />
+                  <span v-else class="faint tabular" title="Lấy từ cấu hình, không nhập tay">{{ configValue(c.source) }}</span>
+                </td>
                 <td><NSelect v-model:value="c.source" size="small" :options="cfgOptions" clearable style="width: 220px" /></td>
                 <td><NInput v-model:value="c.note" size="small" style="width: 220px" /></td>
                 <td class="te-ops"><button type="button" aria-label="Xóa hằng số" @click="constants.splice(i, 1)">×</button></td>
@@ -167,6 +170,11 @@ const description = ref('');
 const origin = ref('blank');
 const columns = ref([]);
 const constants = ref([]);
+const configValues = ref({});
+function configValue(src) {
+  const v = configValues.value[src] ?? configValues.value[String(src).replace(/^cfg[.:]/, '')];
+  return v === undefined || v === null ? 'theo cấu hình' : `hiện hành: ${Number(v).toLocaleString('vi-VN')}`;
+}
 const catalog = ref({ groups: [], roles: {}, presets: [] });
 const loading = ref(false);
 const loadError = ref(null);
@@ -209,6 +217,7 @@ async function load() {
       description.value = t.description || '';
       columns.value = (t.columns || []).map((c) => ({ ...c, formula: str(c.formula), source: c.source || null, role: c.role || null, show_on_slip: !!c.show_on_slip, _k: ++seq }));
       constants.value = (t.constants || []).map((c) => ({ ...c, value: str(c.value).replace('.', ','), source: c.source || null, note: str(c.note), _k: ++seq }));
+      configValues.value = t.config_values || {};
       checked.value = t.errors?.length ? { ok: false, errors: t.errors } : null;
       baseline.value = JSON.stringify(payload());
     }

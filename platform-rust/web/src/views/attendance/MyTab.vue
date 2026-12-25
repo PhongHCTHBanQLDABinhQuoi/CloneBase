@@ -108,7 +108,7 @@
         <dt>Công</dt><dd class="tabular">chuẩn {{ num(day.units_expected) }} · thực tế {{ num(day.units_actual) }} · nghỉ {{ num(day.units_leave) }} · công tác {{ num(day.units_business) }} · vắng {{ num(day.units_absent) }}</dd>
         <template v-if="day.leaves?.length">
           <dt>Đơn nghỉ / công tác</dt>
-          <dd><div v-for="(l, i) in day.leaves" :key="i"><RouterLink :to="`/timeoff?open=${l.request_id}`">{{ l.type_name }}</RouterLink> <span class="faint">{{ PART[l.part] || '' }} {{ l.from_time ? `${l.from_time}–${l.to_time}` : '' }}</span></div></dd>
+          <dd><div v-for="(l, i) in day.leaves" :key="i"><RouterLink :to="`/timeoff?id=${l.request_id}`">{{ l.type_name }}</RouterLink> <span class="faint">{{ PART[l.part] || '' }} {{ l.from_time ? `${l.from_time}–${l.to_time}` : '' }}</span></div></dd>
         </template>
         <template v-if="day.ot_hours"><dt>Làm thêm</dt><dd class="tabular">{{ num(day.ot_hours) }} giờ đã duyệt</dd></template>
         <template v-if="day.correction_id"><dt>Đã điều chỉnh</dt><dd><a href="#" @click.prevent="openRequest('correction', day.correction_id)">Đề xuất #{{ day.correction_id }}</a></dd></template>

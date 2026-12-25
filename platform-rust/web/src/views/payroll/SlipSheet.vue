@@ -27,12 +27,13 @@
       </div>
     </div>
     <p v-if="!(slip.groups || []).length" class="faint">Phiếu lương này không có khoản mục nào được hiển thị.</p>
+    <p class="faint slip-foot">Đơn vị tính: đồng.<template v-if="slip.period && slip.period.sent_at"> Gửi ngày {{ fmtDate(slip.period.sent_at) }}.</template> Thông tin lương là riêng tư của cá nhân, đề nghị không chia sẻ.</p>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue';
-import { fmtVal } from './payrollUtil';
+import { fmtDate, fmtVal } from './payrollUtil';
 
 const props = defineProps({
   slip: { type: Object, required: true }
@@ -42,6 +43,7 @@ const person = computed(() => props.slip.person || {});
 
 <style scoped>
 .slip-org { margin-bottom: 10px; }
+.slip-foot { font-size: 12px; margin-top: 6px; }
 .slip-org-name { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
 .slip-person { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; font-size: 15px; color: var(--ink); }
 .net-box {

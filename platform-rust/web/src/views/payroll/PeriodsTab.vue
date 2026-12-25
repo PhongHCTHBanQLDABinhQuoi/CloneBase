@@ -65,6 +65,9 @@
         <template #cell-created_at="{ row }">
           <div>{{ row.created_by_name || '—' }}</div>
           <div class="faint tabular">{{ fmtDateTime(row.created_at) }}</div>
+          <div v-if="row.submitted_at" class="faint tabular">Trình {{ fmtDateTime(row.submitted_at) }}</div>
+          <div v-if="row.approved_at" class="faint tabular">Duyệt {{ fmtDateTime(row.approved_at) }}</div>
+          <div v-if="row.sent_at" class="faint tabular">Gửi phiếu {{ fmtDateTime(row.sent_at) }}</div>
         </template>
       </DataTable>
     </StateBlock>
@@ -160,7 +163,7 @@ const columns = [
   { key: 'ky', label: 'Tháng', width: '150px' },
   { key: 'row_count', label: 'Số người', align: 'right', width: '110px' },
   { key: 'status', label: 'Trạng thái' },
-  { key: 'created_at', label: 'Người lập', width: '180px' }
+  { key: 'created_at', label: 'Người lập, mốc xử lý', width: '210px' }
 ];
 
 const hasFilter = computed(() => !!search.value.trim() || yearFilter.value !== 'all' || statusFilter.value !== 'all' || kindFilter.value !== 'all');

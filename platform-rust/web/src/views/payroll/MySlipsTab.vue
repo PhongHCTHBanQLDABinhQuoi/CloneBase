@@ -55,6 +55,7 @@
               {{ income.authorization && income.authorization.authorized ? 'Đã đăng ký ủy quyền quyết toán thuế' : 'Chưa đăng ký ủy quyền quyết toán thuế' }}
             </StatusChip>
           </div>
+          <p v-if="income.authorization && income.authorization.authorized && income.authorization.at" class="faint">{{ income.authorization.self_registered ? 'Bạn tự đăng ký' : 'Phòng phụ trách đánh dấu' }} lúc {{ fmtDateTime(income.authorization.at) }}</p>
           <BaseButton size="sm" variant="secondary" style="margin-bottom: 12px" :loading="authorizing" @click="toggleAuthorize">
             {{ income.authorization && income.authorization.authorized ? 'Hủy đăng ký ủy quyền' : 'Đăng ký ủy quyền quyết toán' }}
           </BaseButton>
@@ -94,6 +95,12 @@
                   <td class="num">{{ fmtMoney(x.net) }}</td>
                 </tr>
               </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="2">Cộng năm {{ income.year }}</th>
+                  <th v-for="k in ['gross', 'insurance', 'taxable', 'tax', 'net']" :key="k" class="num">{{ yearSum(k) }}</th>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </template>
@@ -190,6 +197,11 @@ const store = inject(PAYROLL_STORE);
 
 const INQUIRY_SHORT = { open: 'đang chờ trả lời', answered: 'đã được trả lời', closed: 'đã đóng' };
 
+// Không có giá trị ở mọi kỳ thì hiện "—", không coi là 0.
+function yearSum(k) {
+  const v = (income.value?.detail || []).map((x) => x[k]).filter((n) => n !== null && n !== undefined);
+  return v.length ? fmtMoney(v.reduce((a, b) => a + Number(b), 0)) : '—';
+}
 const columns = [
   { key: 'name', label: 'Phiếu lương' },
   { key: 'ky', label: 'Tháng', width: '150px' },
