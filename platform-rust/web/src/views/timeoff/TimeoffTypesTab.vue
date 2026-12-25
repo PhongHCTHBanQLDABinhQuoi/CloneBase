@@ -4,13 +4,13 @@
       <h3 style="margin: 0; font-size: 15px">Danh mục loại nghỉ / công tác</h3>
       <BaseButton v-if="isManage" variant="primary" size="sm" @click="openForm(null)"><AppIcon name="plus" :size="14" /><span>Thêm loại</span></BaseButton>
     </div>
-    <DataTable :columns="cols" :rows="types" :clickable="false" :scroll-x="1250">
+    <DataTable :columns="cols" :rows="types" :clickable="false" :scroll-x="1400">
       <template #cell-code="{ row }"><span :class="['tt-code', `tt-${row.color || 'gray'}`, { off: row.active === 0 }]">{{ row.code }}</span></template>
       <template #cell-name="{ row }">
         <div :class="{ off: row.active === 0 }">
           <b>{{ row.name }}</b><span v-if="row.active === 0" class="faint"> (ngừng sử dụng)</span>
-          <div v-if="row.description" class="faint">{{ row.description }}</div>
-          <div v-if="row.note" class="faint">Lưu ý: {{ row.note }}</div>
+          <div v-if="row.description" class="faint tt-desc" :title="row.description">{{ row.description }}</div>
+          <div v-if="row.note" class="faint tt-desc" :title="row.note">Lưu ý: {{ row.note }}</div>
           <div v-if="row.max_days || row.max_per_month" class="faint">{{ row.max_days ? `Tối đa ${row.max_days} ngày/đơn` : '' }} {{ row.max_per_month ? `· ${row.max_per_month} đơn/tháng` : '' }}</div>
         </div>
       </template>
@@ -96,7 +96,7 @@ const editId = ref(null);
 const toDelete = ref(null);
 const form = reactive(blank());
 const cols = [
-  { key: 'code', label: 'Mã', width: 90 }, { key: 'name', label: 'Tên loại', minWidth: 220 }, { key: 'kind', label: 'Nhóm', width: 90 },
+  { key: 'code', label: 'Mã', width: 90 }, { key: 'name', label: 'Tên loại', width: 320 }, { key: 'kind', label: 'Nhóm', width: 90 },
   { key: 'approver_rule', label: 'Người duyệt', width: 140 }, { key: 'advance_days', label: 'Nộp trước', width: 110 },
   { key: 'paid', label: 'Hưởng lương', width: 80 }, { key: 'fund_mode', label: 'Trừ quỹ', width: 90 }, { key: 'allow_hourly', label: 'Theo giờ', width: 70 },
   { key: 'counts_as_working', label: 'Ngày làm việc', width: 80 }, { key: 'require_attachment', label: 'Giấy tờ', width: 70 },
@@ -136,6 +136,7 @@ onMounted(() => dir.load());
 </script>
 
 <style scoped>
+.tt-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; }
 .tt-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 15px 17px; }
 .tt-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; max-height: 66vh; overflow-y: auto; }
 .tt-wide, .tt-checks { grid-column: 1 / -1; }

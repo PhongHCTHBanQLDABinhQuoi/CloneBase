@@ -21,7 +21,7 @@
       <template v-if="preview">
         <p>{{ preview.total }} dòng · hợp lệ {{ preview.valid }} · trùng {{ preview.duplicates }} · lỗi {{ preview.error_count }} · {{ preview.users }} người</p>
         <div v-for="e in preview.errors" :key="e.line" class="faint" style="color: var(--danger)">Dòng {{ e.line }}: {{ e.reason }}</div>
-        <div v-for="p in preview.preview" :key="p.line" class="att-row"><span>{{ p.full_name }}</span><span class="faint">{{ dmhm(p.ts) }} {{ p.kind }} {{ p.device }}</span></div>
+        <div v-for="p in preview.preview" :key="p.line" class="att-row"><span>{{ p.full_name }}</span><span class="faint">{{ dmhm(p.ts) }} {{ KIND_VI[p.kind] || p.kind }} {{ p.device }}</span></div>
         <BaseButton size="sm" :disabled="!preview.valid" :loading="r.state.busy" style="margin-top: 10px" @click="commit">Nhập {{ preview.valid }} lần chấm</BaseButton>
       </template>
     </div>
@@ -29,6 +29,8 @@
     <div v-if="view === 'log' && !meta.perms.view_all && !userId" class="att-card faint">Chọn một nhân sự thuộc phạm vi phụ trách để xem.</div>
     <StateView v-else :state="list.s.state" :message="list.s.message" @retry="list.load">
       <DataTable v-if="list.s.data" :columns="cols" :rows="list.s.data" :clickable="false">
+        <template #cell-kind="{ value }">{{ KIND_VI[value] || value }}</template>
+        <template #cell-source="{ value }">{{ SOURCE_VI[value] || value }}</template>
         <template #cell-ts="{ value }">{{ dmhm(value) }}</template>
         <template #cell-created_at="{ value }">{{ dmhm(value) }}</template>
         <template #cell-errors="{ row }"><span :title="(row.errors_list || []).map((e) => `Dòng ${e.line}: ${e.reason}`).join('\n')">{{ row.errors }}</span></template>
@@ -67,6 +69,8 @@ const userId = ref(null);
 const from = ref('');
 const to = ref('');
 const source = ref(null);
+const KIND_VI = { in: 'Vào', out: 'Ra', auto: 'Tự nhận' };
+const SOURCE_VI = { web: 'Web', device: 'Máy chấm công', proxy: 'Chấm hộ', correction: 'Đề xuất bổ sung' };
 const month = ref(thisMonth());
 const proxyOpen = ref(false);
 const delId = ref(null);

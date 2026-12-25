@@ -1161,6 +1161,14 @@ pub async fn advances_list(Extension(db): Db, AuthUser(u): AuthUser, Query(q): Q
 pub async fn advance_create(Extension(db): Db, AuthUser(u): AuthUser, h: HeaderMap, body: Bytes) -> Out {
     write_guard(&h)?;
     let b = body_of(&body);
+    // Thiếu trường bắt buộc: báo đủ mọi trường một lần kèm `details` để biểu mẫu tô đúng ô.
+    let empty = |k: &str| matches!(b.get(k), None | Some(Value::Null)) || b.get(k).and_then(Value::as_str) == Some("");
+    let missing: Vec<(&str, String)> = [("amount", "Số tiền đề nghị ứng"), ("reason", "Lý do")].iter()
+        .filter(|(k, _)| empty(k)).map(|(k, label)| (*k, format!("{label} là bắt buộc"))).collect();
+    if let Some((_, first)) = missing.first() {
+        let details: serde_json::Map<String, Value> = missing.iter().map(|(k, m)| ((*k).to_string(), Value::String(m.clone()))).collect();
+        return Err(super::bad_with(first.clone(), Value::Object(details)));
+    }
     let amount = v_num(&b, "amount", "Số tiền đề nghị ứng", true, Some(1000.0), Some(10_000_000_000.0), false)?.unwrap();
     let reason = v_str(&b, "reason", "Lý do", true, 2000)?.unwrap_or_default();
     let needed = match b.get("needed_date") {
