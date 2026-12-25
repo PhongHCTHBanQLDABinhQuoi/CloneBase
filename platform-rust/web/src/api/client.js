@@ -6,6 +6,13 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }
 
+// 403 do cổng chung của máy chủ (MUST_CHANGE_PASSWORD, MUST_SETUP_2FA) → đưa người dùng tới đúng màn chặn.
+let onAccountGate = null;
+
+export function setAccountGateHandler(fn) {
+  onAccountGate = fn;
+}
+
 // Chế độ xem mẫu (`?preview=sample`) phải TUYỆT ĐỐI không chạm máy chủ: nếu còn phiên
 // đăng nhập thật thì dữ liệu thật sẽ hiện dưới dải báo "dữ liệu giả lập". Cờ này do
 // store xác thực bật/tắt; khi bật, mọi lời gọi API bị chặn ngay tại đây.
@@ -108,6 +115,7 @@ export async function request(method, url, body, opts = {}) {
       const signingIn = finalUrl.startsWith('/api/auth/login');
       if (!signingIn) onUnauthorized();
     }
+    if (res.status === 403 && data?.details?.code && onAccountGate) onAccountGate(data.details.code);
     const signingIn = finalUrl.startsWith('/api/auth/login');
     const msg = res.status === 401 && !signingIn
       ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'

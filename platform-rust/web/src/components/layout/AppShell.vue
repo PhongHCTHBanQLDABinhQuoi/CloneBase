@@ -1,18 +1,23 @@
 <template>
   <div class="app-shell">
     <!-- Sidebar cố định trên desktop >= 1024px -->
-    <aside class="sidebar">
+    <aside :class="['sidebar', { collapsed }]">
       <div class="brand">
         <span class="logo">
-          <AppIcon name="building" :size="19" />
+          <img v-if="meta.logoUrl" :src="meta.logoUrl" alt="" class="logo-img" />
+          <AppIcon v-else name="building" :size="19" />
         </span>
         <div class="brand-txt">
-          <b>BQL Platform</b>
-          <small>Ban QLDA ĐTXD P. Bình Quới</small>
+          <b>{{ meta.appName }}</b>
+          <small>{{ meta.orgShort }}</small>
         </div>
       </div>
       <SideNav :badges="badges" />
       <div class="side-foot">
+        <button type="button" class="collapse-btn" :aria-pressed="collapsed" :title="collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'" @click="toggleCollapsed">
+          <AppIcon name="menu" :size="15" />
+          <span class="collapse-txt">Thu gọn</span>
+        </button>
         <div class="foot-row">
           <AppIcon name="shield" :size="14" />
           <span>Rust · Axum · RBAC 2 lớp</span>
@@ -31,11 +36,12 @@
         <div class="drawer-nav-wrap">
           <div class="brand drawer-brand">
             <span class="logo">
-              <AppIcon name="building" :size="19" />
+              <img v-if="meta.logoUrl" :src="meta.logoUrl" alt="" class="logo-img" />
+              <AppIcon v-else name="building" :size="19" />
             </span>
             <div class="brand-txt">
-              <b>BQL Platform</b>
-              <small>Ban QLDA ĐTXD P. Bình Quới</small>
+              <b>{{ meta.appName }}</b>
+              <small>{{ meta.orgShort }}</small>
             </div>
             <button
               type="button"
@@ -90,10 +96,10 @@
 
           <NDropdown :options="userMenuOptions" trigger="click" @select="onUserMenu">
             <button type="button" class="user-chip" aria-label="Menu tài khoản">
-              <span class="avatar">{{ initials }}</span>
+              <UserAvatar :name="displayName" :url="self?.avatar_url" :color="self?.avatar_color" :size="28" />
               <div class="user-meta">
                 <div class="user-name">{{ displayName }}</div>
-                <div class="user-role">{{ roleLabel }}</div>
+                <div class="user-role">{{ roleLabel }}<span v-if="self?.account_type === 'guest'" class="guest-tag">Khách</span></div>
               </div>
               <AppIcon name="chevronDown" :size="14" class="user-caret" />
             </button>
@@ -138,6 +144,8 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import SideNav from './SideNav.vue';
 import GlobalSearch from './GlobalSearch.vue';
 import NotificationBell from './NotificationBell.vue';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
+import { useMetaStore } from '@/stores/meta';
 
 const route = useRoute();
 const router = useRouter();
@@ -145,6 +153,7 @@ const auth = useAuthStore();
 const dir = useDirectoryStore();
 const themeStore = useThemeStore();
 const toast = useToastStore();
+const meta = useMetaStore();
 
 const askLogout = ref(false);
 const mobileNavOpen = ref(false);
@@ -158,13 +167,25 @@ const currentSub = computed(() => route.meta?.subtitle || 'Ban QLDA ĐTXD phư�
 
 const displayName = computed(() => auth.user?.full_name || auth.user?.username || 'Người dùng');
 const roleLabel = computed(() => (auth.user?.is_admin ? 'Quản trị hệ thống' : auth.user?.title || 'Cán bộ'));
-const initials = computed(() => {
-  const parts = displayName.value.trim().split(/\s+/);
-  return parts.map((w) => w[0] || '').slice(-2).join('').toUpperCase() || 'U';
-});
+// Bản ghi danh bạ của chính mình: ảnh đại diện, loại tài khoản (máy chủ trả).
+const self = computed(() => dir.user(auth.user?.id));
+
+const COLLAPSE_KEY = 'qtdh.sidebar.collapsed';
+const collapsed = ref(readCollapsed());
+function readCollapsed() {
+  try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
+}
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value;
+  try { localStorage.setItem(COLLAPSE_KEY, collapsed.value ? '1' : ''); } catch { /* không lưu được thì thôi */ }
+}
 
 const userMenuOptions = computed(() => [
   { label: 'Trang chủ tổng hợp', key: 'home' },
+  ...(self.value?.account_type === 'guest' ? [] : [
+    { label: 'Cổng nhân viên', key: 'portal' },
+    { label: 'Lịch của tôi', key: 'calendar' }
+  ]),
   { label: 'Hồ sơ cá nhân', key: 'profile' },
   { label: 'Bảo mật & đổi mật khẩu', key: 'security' },
   { label: 'Tất cả thông báo', key: 'notifications' },
@@ -174,6 +195,8 @@ const userMenuOptions = computed(() => [
 
 function onUserMenu(key) {
   if (key === 'home') router.push('/home');
+  else if (key === 'portal') router.push('/portal');
+  else if (key === 'calendar') router.push('/portal?tab=calendar');
   else if (key === 'profile') router.push('/profile');
   else if (key === 'security') router.push('/profile?tab=security');
   else if (key === 'notifications') router.push('/notifications');
@@ -197,6 +220,11 @@ function connectEvents() {
   if (eventSource) eventSource.close();
   try {
     eventSource = new EventSource('/api/events');
+    // Quản trị vừa phục hồi CSDL: dữ liệu đang hiển thị đã lệch, tải lại trang.
+    eventSource.addEventListener('reload', () => {
+      toast.push('Dữ liệu hệ thống vừa được phục hồi, đang tải lại…', 'info', 4000);
+      setTimeout(() => window.location.reload(), 1500);
+    });
     eventSource.addEventListener('notification', (e) => {
       try {
         const n = JSON.parse(e.data);
@@ -245,8 +273,10 @@ function stopChatUnread() {
 }
 
 onMounted(async () => {
+  meta.load();
   if (auth.previewMode || !auth.isAuthenticated) return;
-  dir.load();
+  // Tải mới: sau khi phiên hết hạn, người đăng nhập lại có thể là tài khoản khác.
+  dir.load(true);
   connectEvents();
   loadChatUnread(true);
   unreadTimer = setInterval(() => loadChatUnread(true), 60000);
@@ -343,6 +373,33 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
 }
+.logo-img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+.collapse-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  margin-bottom: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.collapse-btn:hover { color: #fff; }
+.sidebar.collapsed { width: 64px; }
+.sidebar.collapsed .brand { justify-content: center; padding-left: 0; padding-right: 0; }
+.sidebar.collapsed .brand-txt,
+.sidebar.collapsed .foot-row,
+.sidebar.collapsed .collapse-txt,
+.sidebar.collapsed :deep(.nav-filter),
+.sidebar.collapsed :deep(.nav-group-label),
+.sidebar.collapsed :deep(.nav-label),
+.sidebar.collapsed :deep(.nav-badge) { display: none; }
+.sidebar.collapsed .collapse-btn,
+.sidebar.collapsed :deep(.nav-link) { justify-content: center; }
+.guest-tag { margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn); font-weight: 700; }
 .app-content {
   flex: 1;
   min-width: 0;
