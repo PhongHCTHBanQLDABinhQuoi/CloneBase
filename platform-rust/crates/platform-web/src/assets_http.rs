@@ -1625,7 +1625,7 @@ pub(crate) async fn import_template(
     ];
     let row1: [&str; 24] = [
         "", "Máy tính để bàn Dell OptiPlex 7010", cat_code.as_str(), "Core i5, RAM 16GB, SSD 512GB", "SN123456", "Trung Quốc",
-        "2024", "15/03/2025", "01/04/2025", "18.500.000", "NSNN", "1", "bộ", dept_code.as_str(), "kietnt", "", "Đang sử dụng",
+        "2024", "15/03/2025", "01/04/2025", "18.500.000", "NSNN", "1", "bộ", dept_code.as_str(), "nv01", "", "Đang sử dụng",
         "", "", "", "HĐ 0001234", "", "12", "Để trống Mã tài sản → hệ thống tự sinh",
     ];
     let row2: [&str; 24] = [

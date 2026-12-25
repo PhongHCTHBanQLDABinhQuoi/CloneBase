@@ -718,9 +718,14 @@ pub async fn seed_base(w: Wf, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
                 depts[slot].extend(dept_code(&mut db, &text_of(c)).await?);
             }
         }
+        // `managers`: mảng tên đăng nhập, hoặc '@<khóa>' tra trong bảng phân công ngoài kho.
         let mut managers = vec![];
-        for m in list(def, "managers") {
-            managers.extend(active_username(&mut db, &text_of(m)).await?);
+        let mgr_names: Vec<String> = match def["managers"].as_str() {
+            Some(k) => crate::phan_cong::list("workflow", k.trim_start_matches('@')),
+            None => list(def, "managers").iter().map(text_of).collect(),
+        };
+        for m in mgr_names {
+            managers.extend(active_username(&mut db, &m).await?);
         }
         let dept = dept_code(&mut db, st(def, "dept")).await?;
         let counter = &def["counter"];
@@ -744,14 +749,25 @@ pub async fn seed_base(w: Wf, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
         ];
         let id = insert_tpl(&mut db, &cols).await?;
         for (i, x) in steps.iter().enumerate() {
-            // `who`: creator | director | direct_manager | dept_head | dept_leader | u:<tên đăng nhập>:<mã phòng>
+            // `who`: creator | director | direct_manager | dept_head | dept_leader
+            //        | u:<tên đăng nhập>:<mã phòng> | u:@<khóa nghiệp vụ>:<mã phòng>
             let who = st(x, "who");
             let (mut kind, mut uid, mut did) = ("creator", None, None);
             if ["director", "direct_manager", "dept_head", "dept_leader"].contains(&who) {
                 kind = who;
             } else if let Some(rest) = who.strip_prefix("u:") {
                 let mut part = rest.split(':');
-                uid = active_username(&mut db, part.next().unwrap_or("")).await?;
+                // '@<khóa nghiệp vụ>' ⇒ tra tên đăng nhập trong bảng phân công NGOÀI KHO (data/phan-cong.json).
+                // Không có tệp / không khai báo khóa ⇒ coi như không có tài khoản ⇒ rơi về phòng dự phòng.
+                let raw = part.next().unwrap_or("");
+                let name = match raw.strip_prefix('@') {
+                    Some(k) => crate::phan_cong::one("workflow", k),
+                    None => Some(raw.to_string()),
+                };
+                uid = match name {
+                    Some(ref n) => active_username(&mut db, n).await?,
+                    None => None,
+                };
                 if uid.is_some() {
                     kind = "user";
                 } else {

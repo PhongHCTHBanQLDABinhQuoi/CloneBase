@@ -65,6 +65,8 @@ mod tables_http;
 mod tables_svc;
 mod booking;
 mod delegation;
+/// Bảng phân công nhân sự ngoài kho (định danh cán bộ không nằm trong Git — kho CÔNG KHAI).
+mod phan_cong;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]

@@ -136,14 +136,23 @@ struct Lookup {
     dept_names: Vec<String>,
 }
 impl Lookup {
+    /// `@u:<tên đăng nhập>` | `@d:<mã phòng>` | `@k:<khóa nghiệp vụ>` (tra bảng phân công ngoài kho).
     fn id(&self, v: &Value) -> Option<i64> {
         let s = v.as_str()?;
+        if let Some(k) = s.strip_prefix("@k:") {
+            let u = crate::phan_cong::one("request", k)?;
+            return self.users.get(&u).copied();
+        }
         match s.strip_prefix("@u:") {
             Some(u) => self.users.get(&u.to_lowercase()).copied(),
             None => self.depts.get(s.strip_prefix("@d:")?).copied(),
         }
     }
+    /// Nhận mảng ký hiệu, hoặc một chuỗi `@k:<khóa>` trỏ tới DANH SÁCH người trong bảng phân công.
     fn ids(&self, v: &Value) -> Vec<i64> {
+        if let Some(k) = v.as_str().and_then(|s| s.strip_prefix("@k:")) {
+            return crate::phan_cong::list("request", k).iter().filter_map(|u| self.users.get(u).copied()).collect();
+        }
         v.as_array().into_iter().flatten().filter_map(|x| self.id(x)).collect()
     }
     /// Thay ký hiệu tài khoản/phòng bằng id; None ⇒ bỏ bước (thiếu tài khoản/phòng).
