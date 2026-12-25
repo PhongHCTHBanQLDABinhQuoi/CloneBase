@@ -219,6 +219,15 @@ pub(super) async fn detail(State(st): State<crate::AppState>, Extension(svc): Sv
         None
     };
     let gpmb = svc.gpmb_stats(pid).await;
+    // Cờ quyền PER-OBJECT của chính bản ghi này (thực thể `ipm_project`): giao diện cần biết có được
+    // mở tab "Trao đổi & tệp" hay không. Hỏi THẲNG tầng kiểm quyền đang chặn `/api/files` và
+    // `/api/comments` (không chép lại luật) → cờ luôn đúng bằng quyền thật; quản trị `*` không vượt.
+    let mut perms = IpmService::perms_of(&u);
+    if let Some(pm) = perms.as_object_mut() {
+        pm.insert("files".into(), json!(st.entities.can_view(&u, "ipm_project", pid).await));
+        pm.insert("comment".into(), json!(st.entities.can_comment(&u, "ipm_project", pid).await));
+        pm.insert("attach".into(), json!(st.entities.can_attach(&u, "ipm_project", pid).await));
+    }
     if let Some(m) = out.as_object_mut() {
         m.insert("decisions".into(), Value::Array(ds));
         m.insert("counts".into(), counts);
@@ -231,7 +240,7 @@ pub(super) async fn detail(State(st): State<crate::AppState>, Extension(svc): Sv
         if !gpmb.is_null() {
             m.insert("gpmb".into(), gpmb);
         }
-        m.insert("perms".into(), IpmService::perms_of(&u));
+        m.insert("perms".into(), perms);
     }
     ok(out)
 }
