@@ -821,9 +821,16 @@ impl ChatService {
         let cfg = self.assist_cfg().await;
         let custom = self.val("SELECT COUNT(*) FROM chat_assistant_prefs WHERE user_id = ?", &a![u.id]).await? > 0;
         let conv = self.one("SELECT id FROM chat_conversations WHERE direct_key = ? AND deleted_at IS NULL", &a![format!("assistant:{}", u.id)]).await?;
+        // `roles`: vai trò mặc định được nhận bản tin — giao diện cần hiện ĐÚNG cấu hình hiện tại
+        // (trước đây ô chọn vai trò luôn trống). Chỉ là mã vai trò, không có dữ liệu cá nhân.
+        // Khớp Node (`server/modules/chat/extra.js`: `Array.isArray(cfg.roles) ? cfg.roles.map(String) : []`).
+        let roles: Vec<String> = cfg["roles"]
+            .as_array()
+            .map(|a| a.iter().map(|v| v.as_str().map(|x| x.to_string()).unwrap_or_else(|| v.to_string())).collect())
+            .unwrap_or_default();
         Ok(json!({
             "enabled": self.assistant_enabled(u.id).await?, "custom": custom, "default_enabled": self.assistant_default(u.id).await?,
-            "time": cfg["time"], "until": cfg["until"], "system_enabled": cfg["enabled"], "skip_empty": cfg["skip_empty"],
+            "time": cfg["time"], "until": cfg["until"], "system_enabled": cfg["enabled"], "skip_empty": cfg["skip_empty"], "roles": roles,
             "conversation_id": conv.map(|c| vi(&c, "id")), "can_manage": Self::can_manage_all(u),
         }))
     }

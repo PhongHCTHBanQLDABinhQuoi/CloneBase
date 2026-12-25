@@ -982,7 +982,9 @@ impl ChatService {
             "partner": partner, "member_count": members.len(), "members": members, "pinned_count": pinned_count, "edit_window_hours": self.edit_window_hours().await,
             "perms": {"post": can_post, "manage": manage,
                       "add_members": group && (manage_members || (mb.is_some() && auto.is_empty() && vi(&c, "admin_only_post") == 0)),
-                      "leave": group && mb.as_ref().map(|m| vs(m, "source") == "manual").unwrap_or(false), "pin": can_post, "delete": manage},
+                      "leave": group && mb.as_ref().map(|m| vs(m, "source") == "manual").unwrap_or(false), "pin": can_post, "delete": manage,
+                      // `webhook`: bày đúng luật của `load_for_channel_admin` — tuyến webhook vẫn kiểm lại y hệt.
+                      "webhook": manage_members},
         }))
     }
 
