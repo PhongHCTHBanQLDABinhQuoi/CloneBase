@@ -121,10 +121,30 @@ fn filtered(svc: &DocsService, u: &User, q: &HashMap<String, String>) -> Visible
 }
 
 const LIST_SQL: &str = "SELECT o.*, dr.full_name AS drafter_name, rv.full_name AS reviewer_name, sg.full_name AS signer_name, \
-    dp.name AS dept_name, dp.code AS dept_code, ib.full_name AS issued_by_name \
+    dp.name AS dept_name, dp.code AS dept_code, ib.full_name AS issued_by_name, \
+    (SELECT group_concat(tg.name, '|') FROM doc_tag_links tl JOIN doc_tags tg ON tg.id = tl.tag_id AND tg.deleted_at IS NULL WHERE tl.doc_kind = 'out' AND tl.doc_id = o.id) AS tag_names \
     FROM doc_outgoing o LEFT JOIN users dr ON dr.id = o.drafter_id LEFT JOIN users rv ON rv.id = o.reviewer_id \
     LEFT JOIN users sg ON sg.id = o.signer_id LEFT JOIN departments dp ON dp.id = o.dept_id LEFT JOIN users ib ON ib.id = o.issued_by WHERE ";
 
+/// `LIST_SQL` kèm `reply_to_label` (số đến của văn bản được trả lời): chỉ lộ khi người xem được xem văn bản đến đó.
+/// Tham số trả về phải đứng TRƯỚC tham số của mệnh đề WHERE.
+fn list_sql(svc: &DocsService, u: &User) -> (String, Vec<P>) {
+    let vi = svc.in_visible(u);
+    let label = format!(
+        "CASE WHEN o.reply_to_incoming_id IS NULL THEN NULL ELSE COALESCE((SELECT i.number || '/' || i.year FROM doc_incoming i \
+         WHERE i.id = o.reply_to_incoming_id AND i.deleted_at IS NULL AND {}), '{NO_VIEW}') END AS reply_to_label",
+        vi.sql
+    );
+    (LIST_SQL.replacen(" FROM doc_outgoing o ", &format!(", {label} FROM doc_outgoing o "), 1), vi.ps)
+}
+
+/// Trích yếu văn bản mật không đi ra khỏi hệ thống qua tệp xuất (khớp Node).
+fn mask_export(mut d: Value) -> Value {
+    if !matches!(db::s(&d, "secrecy").as_str(), "" | "normal") {
+        d["summary"] = json!("(Văn bản mật)");
+    }
+    d
+}
 fn decorate(mut d: Value) -> Value {
     let t = type_of(&db::s(&d, "type_code"));
     if let Some(o) = d.as_object_mut() {
@@ -132,24 +152,36 @@ fn decorate(mut d: Value) -> Value {
         o.insert("type_abbr".into(), json!(t.map_or("", |t| t.2)));
         o.remove("search_text");
     }
+    let custom = super::ext::custom_of(&d);
+    let validity = super::ext::validity_of("out", &d);
+    let tags: Vec<String> = db::s(&d, "tag_names").split('|').filter(|x| !x.is_empty()).map(str::to_string).collect();
+    if let Some(o) = d.as_object_mut() {
+        o.insert("tags".into(), json!(tags));
+        o.insert("custom".into(), custom);
+        o.insert("validity".into(), json!(validity));
+        o.remove("tag_names");
+        o.remove("custom_json");
+    }
     d
 }
 
 pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Res {
     let f = filtered(&svc, &u, &q);
     let limit = q.get("limit").and_then(|v| v.parse::<i64>().ok()).filter(|v| *v > 0).unwrap_or(1000).min(5000);
+    let (sql, mut ps) = list_sql(&svc, &u);
+    ps.extend(f.ps.iter().cloned());
     let rows = svc
         .all(
             &format!(
-                "{LIST_SQL}{} ORDER BY CASE o.status WHEN 'issued' THEN 1 ELSE 0 END, COALESCE(o.issued_date, '9999') DESC, o.year DESC, o.number DESC, o.id DESC LIMIT {limit}",
+                "{sql}{} ORDER BY CASE o.status WHEN 'issued' THEN 1 ELSE 0 END, COALESCE(o.issued_date, '9999') DESC, o.year DESC, o.number DESC, o.id DESC LIMIT {limit}",
                 f.sql
             ),
-            &f.ps,
+            &ps,
         )
         .await
         .map_err(ise)?;
     if super::csv::wanted(&q) {
-        let rows: Vec<Value> = rows.into_iter().map(decorate).collect();
+        let rows: Vec<Value> = rows.into_iter().map(decorate).map(mask_export).collect();
         return super::csv::send("van-ban-di.csv", &[("Số, ký hiệu", "symbol"), ("Ngày ban hành", "issued_date"), ("Loại", "type_name"), ("Trích yếu", "summary"),
             ("Phòng soạn thảo", "dept_name"), ("Người soạn", "drafter_name"), ("Người ký", "signer_name"), ("Nơi nhận", "recipients"), ("Trạng thái", "status")], &rows);
     }
@@ -298,6 +330,9 @@ pub(super) async fn create(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         return Err(bad("Ngày hết hiệu lực phải sau ngày có hiệu lực"));
     }
     let secret_until = if secrecy != "normal" { date(&b, "secret_until", "Thời hạn bảo vệ bí mật")? } else { None };
+    let marks = if secrecy != "normal" { super::ext::norm_marks(&b) } else { None };
+    let custom = super::ext::norm_custom(&svc, "out", &type_code, b.get("custom").filter(|v| !v.is_null()).unwrap_or(&json!({})), &json!({})).await?;
+    let tag_ids = ids(&b, "tag_ids");
     let res_id = db::id_of(&b, "reservation_id");
     let t = now_str();
     let mut cols: Vec<(&str, P)> = vec![
@@ -317,6 +352,8 @@ pub(super) async fn create(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         ("effective_date", effective.into()),
         ("expiry_date", expiry.into()),
         ("secret_until", secret_until.into()),
+        ("secret_marks", marks.into()),
+        ("custom_json", super::ext::stored_custom(&custom).into()),
         ("status", "draft".into()),
         ("created_by", u.id.into()),
         ("created_at", t.clone().into()),
@@ -338,6 +375,7 @@ pub(super) async fn create(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
         numbers::mark_used(&mut tx, r, "out", id).await.map_err(ise)?;
     }
     set_recipients(&mut tx, id, &ids(&b, "internal_user_ids"), &ids(&b, "internal_dept_ids")).await.map_err(ise)?;
+    super::ext::set_tags(&mut tx, "out", id, &tag_ids).await.map_err(ise)?;
     let tail = if reserved_symbol.is_empty() { String::new() } else { format!(" từ số đã giữ {reserved_symbol}") };
     hist_on(&mut tx, "out", id, u.id, "create", &format!("tạo dự thảo{tail}")).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
@@ -346,13 +384,29 @@ pub(super) async fn create(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap,
     svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &secrecy).await;
     refresh_search(&svc, id).await;
     svc.audit(u.id, "doc_outgoing.create", "doc_outgoing", id, "Tạo dự thảo văn bản đi").await;
-    reply(json!({ "id": id, "status": "draft" }))
+    // "Lưu & trình ký": lỗi bước trình không làm mất dự thảo đã lưu (khớp Node).
+    let mut out = json!({ "id": id, "status": "draft", "submit_error": Value::Null });
+    if b.get("submit").and_then(Value::as_bool) == Some(true) {
+        match submit(State(svc.clone()), AuthUser(u.clone()), h, Path(id)).await {
+            Ok(_) => {
+                let d = svc.load_out(&u, id).await?;
+                out["status"] = json!(db::s(&d, "status"));
+            }
+            Err(r) => {
+                let bytes = axum::body::to_bytes(r.into_body(), 64 * 1024).await.unwrap_or_default();
+                out["submit_error"] = serde_json::from_slice::<Value>(&bytes).map(|v| v["error"].clone()).unwrap_or(Value::Null);
+            }
+        }
+    }
+    reply(out)
 }
 
 pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Res {
     let d = svc.load_out(&u, id).await?;
     svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
-    let row = svc.one(&format!("{LIST_SQL} o.id = ?"), &p![id]).await.map_err(ise)?.ok_or_else(|| missing("Không tìm thấy văn bản đi"))?;
+    let (sql, mut ps) = list_sql(&svc, &u);
+    ps.push(P::I(id));
+    let row = svc.one(&format!("{sql} o.id = ?"), &ps).await.map_err(ise)?.ok_or_else(|| missing("Không tìm thấy văn bản đi"))?;
     let mut full = decorate(row);
     let (ru, rd) = recipients(&svc, id).await?;
     full["internal_user_ids"] = json!(ru);
@@ -362,6 +416,7 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
             full["reply_to"] = reply_to_json(&x, svc.can_view_in(&u, i).await);
         }
     }
+    full["secret_marks"] = json!(super::ext::marks_of(&d));
     full["signed_count"] = json!(svc.count_files("doc_outgoing_signed", id).await);
     full["draft_count"] = json!(svc.count_files("doc_outgoing", id).await);
     full["history"] = json!(svc.history("out", id).await);
@@ -390,6 +445,10 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
         "upload_signed": (matches!(status.as_str(), "signing" | "signed") && is_signer) || (matches!(status.as_str(), "signed" | "issued") && issue),
     });
     reply(full)
+}
+
+fn type_code_of(b: &Value, d: &Value) -> String {
+    text(b, "type_code", 10).unwrap_or_else(|| db::s(d, "type_code"))
 }
 
 pub(super) async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<Value>) -> Res {
@@ -429,7 +488,19 @@ pub(super) async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: Header
             if secrecy == "normal" {
                 set.extend([("secret_until", P::N), ("secret_marks", P::N)]);
             }
-            set.push(("secrecy", secrecy.into()));
+            set.push(("secrecy", secrecy.clone().into()));
+        }
+        if secrecy != "normal" {
+            if let Some(m) = super::ext::norm_marks(&b) {
+                set.push(("secret_marks", m.into()));
+            }
+            if has("secret_until") {
+                set.push(("secret_until", date(&b, "secret_until", "Thời hạn bảo vệ bí mật")?.into()));
+            }
+        }
+        if let Some(input) = b.get("custom") {
+            let out = super::ext::norm_custom(&svc, "out", &type_code_of(&b, &d), input, &super::ext::custom_of(&d)).await?;
+            set.push(("custom_json", super::ext::stored_custom(&out).into()));
         }
         if has("summary") {
             set.push(("summary", need(&b, "summary", 3000, "trích yếu")?.into()));
@@ -468,6 +539,10 @@ pub(super) async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: Header
     let (cu, cd) = recipients(&svc, id).await?;
     let mut tx = svc.begin().await?;
     db::update(&mut tx, "doc_outgoing", id, set).await.map_err(ise)?;
+    // Đến được đây là người soạn (dự thảo) hoặc văn thư → được gắn nhãn (khớp Node).
+    if b.get("tag_ids").is_some() {
+        super::ext::set_tags(&mut tx, "out", id, &ids(&b, "tag_ids")).await.map_err(ise)?;
+    }
     if has("internal_user_ids") || has("internal_dept_ids") {
         let nu = if has("internal_user_ids") { ids(&b, "internal_user_ids") } else { cu };
         let nd = if has("internal_dept_ids") { ids(&b, "internal_dept_ids") } else { cd };

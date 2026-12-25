@@ -144,6 +144,71 @@ pub(super) fn list_filters(kind: &str, a: &str, q: &HashMap<String, String>, wh:
         wh.push(format!("EXISTS (SELECT 1 FROM doc_tag_links tl WHERE tl.doc_kind = ? AND tl.doc_id = {a}.id AND tl.tag_id = ?)"));
         ps.extend(p![kind, t]);
     }
+    // Trường tùy chỉnh `cf_<mã>=giá trị` (khớp `listFilters` Node): mã không có trong sổ thì bỏ qua.
+    let mut keys: Vec<&String> = q.keys().filter(|k| k.starts_with("cf_")).collect();
+    keys.sort();
+    for key in keys.into_iter().take(10) {
+        let code = &key[3..];
+        let value = q[key].trim();
+        if value.is_empty() || code.is_empty() || !code.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            continue;
+        }
+        let at = format!("json_extract({a}.custom_json, ?)");
+        wh.push(format!(
+            "NOT EXISTS (SELECT 1 FROM doc_custom_fields cf WHERE cf.kind = ? AND cf.code = ? AND cf.deleted_at IS NULL AND cf.active = 1 \
+             AND COALESCE(CASE WHEN cf.field_type IN ('text','textarea') THEN {at} LIKE ? \
+             WHEN cf.field_type = 'number' THEN CAST({at} AS REAL) = CAST(? AS REAL) ELSE {at} = ? END, 0) = 0)"
+        ));
+        let path = format!("$.{code}");
+        ps.extend(p![kind, code, path.clone(), format!("%{value}%"), path.clone(), value.replace(',', "."), path, value]);
+    }
+}
+
+/// Chỉ dẫn phạm vi lưu hành gửi lên → chuỗi JSON để lưu; không gửi mảng → None (giữ nguyên).
+pub(super) fn norm_marks(b: &Value) -> Option<String> {
+    let a = b.get("secret_marks")?.as_array()?;
+    let mut out: Vec<&str> = vec![];
+    for k in a.iter().filter_map(Value::as_str).filter(|k| *k == "recall" || *k == "named") {
+        if !out.contains(&k) {
+            out.push(k);
+        }
+    }
+    Some(json!(out).to_string())
+}
+
+/// Ngày hết thời hạn bảo vệ mặc định: ngày văn bản + số năm theo độ mật (cấu hình `docs.secret_term_years`).
+pub(super) async fn default_secret_until(svc: &DocsService, secrecy: &str, from: &str) -> Option<String> {
+    let base = match secrecy {
+        "confidential" => 10,
+        "secret" => 20,
+        "top_secret" => 30,
+        _ => return None,
+    };
+    let years = svc
+        .setting("docs.secret_term_years")
+        .await
+        .and_then(|v| v.get(secrecy).and_then(Value::as_i64))
+        .filter(|x| *x > 0)
+        .unwrap_or(base);
+    add_years(from, years)
+}
+/// Cộng số năm vào ngày `YYYY-MM-DD`; 29/02 rơi vào năm thường thì sang 01/03 (như `Date.setFullYear`).
+fn add_years(from: &str, years: i64) -> Option<String> {
+    let y: i64 = from.get(0..4)?.parse().ok()?;
+    let md = from.get(4..10)?;
+    let y = y + years;
+    let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    let md = if md == "-02-29" && !leap { "-03-01" } else { md };
+    Some(format!("{y:04}{md}"))
+}
+
+/// Gắn lại toàn bộ nhãn của một văn bản (nhãn đã xóa bị bỏ qua).
+pub(super) async fn set_tags(c: &mut sqlx::SqliteConnection, kind: &str, id: i64, tag_ids: &[i64]) -> Result<(), sqlx::Error> {
+    db::exec(c, "DELETE FROM doc_tag_links WHERE doc_kind = ? AND doc_id = ?", &p![kind, id]).await?;
+    for t in tag_ids {
+        db::exec(c, "INSERT OR IGNORE INTO doc_tag_links (tag_id, doc_kind, doc_id) SELECT id, ?, ? FROM doc_tags WHERE id = ? AND deleted_at IS NULL", &p![kind, id, *t]).await?;
+    }
+    Ok(())
 }
 
 /// Nhãn ngắn của một văn bản; trích yếu chỉ hiện khi được xem và không mật.
@@ -495,12 +560,7 @@ pub(super) async fn tags_of_set(State(svc): Svc, AuthUser(u): AuthUser, h: Heade
     }
     let wanted = ids(&b, "tag_ids");
     let mut tx = svc.begin().await?;
-    db::exec(&mut tx, "DELETE FROM doc_tag_links WHERE doc_kind = ? AND doc_id = ?", &p![kind.as_str(), id]).await.map_err(ise)?;
-    for t in wanted {
-        db::exec(&mut tx, "INSERT OR IGNORE INTO doc_tag_links (tag_id, doc_kind, doc_id) SELECT id, ?, ? FROM doc_tags WHERE id = ? AND deleted_at IS NULL", &p![kind.as_str(), id, t])
-            .await
-            .map_err(ise)?;
-    }
+    set_tags(&mut tx, &kind, id, &wanted).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
     svc.audit(u.id, "doc.tags", table(&kind), id, "Gắn nhãn văn bản").await;
     reply(json!({ "ok": true, "tags": tags_of(&svc, &kind, id).await? }))
@@ -637,16 +697,11 @@ async fn field_delete(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path
     svc.audit(u.id, "doc.custom_field.delete", "doc_custom_field", tid, "Xóa trường tùy chỉnh (giữ dữ liệu đã nhập)").await;
     reply(json!({ "ok": true }))
 }
-pub(super) async fn custom_set(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path((kind, id)): Path<(String, i64)>, Json(b): Json<Value>) -> Res {
-    require_csrf(&h)?;
-    let d = load(&svc, &u, &kind, id).await?;
-    if !can_manage(&u, &kind, &d) {
-        return Err(deny("Bạn không được sửa thông tin bổ sung của văn bản này"));
-    }
-    let input = b.get("custom").and_then(Value::as_object).ok_or_else(|| bad("Trường tùy chỉnh không hợp lệ"))?;
-    let prev = custom_of(&d);
+/// Kiểm và chuẩn hóa trường tùy chỉnh theo định nghĩa của sổ + loại văn bản; trường không gửi giữ giá trị cũ.
+pub(super) async fn norm_custom(svc: &DocsService, kind: &str, type_code: &str, input: &Value, prev: &Value) -> Result<serde_json::Map<String, Value>, Response> {
+    let input = input.as_object().ok_or_else(|| bad("Trường tùy chỉnh không hợp lệ"))?;
     let mut out = serde_json::Map::new();
-    for f in field_list(&svc, &kind, Some(&db::s(&d, "type_code")), false).await? {
+    for f in field_list(svc, kind, Some(type_code), false).await? {
         let (code, label) = (db::s(&f, "code"), db::s(&f, "label"));
         let v = input.get(&code).or_else(|| prev.get(&code)).cloned().unwrap_or(Value::Null);
         let raw = match &v {
@@ -675,13 +730,53 @@ pub(super) async fn custom_set(State(svc): Svc, AuthUser(u): AuthUser, h: Header
         };
         out.insert(code, value);
     }
-    let stored = (!out.is_empty()).then(|| Value::Object(out.clone()).to_string());
+    Ok(out)
+}
+pub(super) fn stored_custom(m: &serde_json::Map<String, Value>) -> Option<String> {
+    (!m.is_empty()).then(|| Value::Object(m.clone()).to_string())
+}
+pub(super) async fn custom_set(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path((kind, id)): Path<(String, i64)>, Json(b): Json<Value>) -> Res {
+    require_csrf(&h)?;
+    let d = load(&svc, &u, &kind, id).await?;
+    if !can_manage(&u, &kind, &d) {
+        return Err(deny("Bạn không được sửa thông tin bổ sung của văn bản này"));
+    }
+    let input = b.get("custom").ok_or_else(|| bad("Trường tùy chỉnh không hợp lệ"))?;
+    let out = norm_custom(&svc, &kind, &db::s(&d, "type_code"), input, &custom_of(&d)).await?;
+    let stored = stored_custom(&out);
     let mut tx = svc.begin().await?;
     db::update(&mut tx, table(&kind), id, vec![("custom_json", stored.into()), ("updated_at", now_str().into())]).await.map_err(ise)?;
     hist_on(&mut tx, &kind, id, u.id, "custom", "cập nhật thông tin bổ sung (trường tùy chỉnh)").await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
     svc.audit(u.id, "doc.custom", table(&kind), id, "Cập nhật trường tùy chỉnh").await;
     reply(json!({ "ok": true, "custom": out }))
+}
+
+#[cfg(test)]
+mod unit {
+    use super::*;
+
+    #[test]
+    fn cong_nam_giu_ngay_va_xu_ly_29_thang_2() {
+        assert_eq!(add_years("2026-03-15", 10).as_deref(), Some("2036-03-15"));
+        assert_eq!(add_years("2024-02-29", 1).as_deref(), Some("2025-03-01"));
+        assert_eq!(add_years("2024-02-29", 4).as_deref(), Some("2028-02-29"));
+        assert_eq!(add_years("", 4), None);
+    }
+    #[test]
+    fn chi_dan_luu_hanh_chi_nhan_ma_hop_le() {
+        assert_eq!(norm_marks(&json!({ "secret_marks": ["named", "x", "named", "recall"] })).as_deref(), Some(r#"["named","recall"]"#));
+        assert_eq!(norm_marks(&json!({})), None);
+    }
+    #[test]
+    fn loc_truong_tuy_chinh_bo_qua_ma_sai_dang() {
+        let q: HashMap<String, String> = [("cf_a'b".to_string(), "1".to_string()), ("cf_so_tien".to_string(), "1,5".to_string()), ("cf_rong".to_string(), " ".to_string())].into();
+        let (mut wh, mut ps) = (vec![], vec![]);
+        list_filters("out", "o", &q, &mut wh, &mut ps);
+        assert_eq!(wh.len(), 1);
+        assert_eq!(ps.len(), 8);
+        assert_eq!(wh[0].matches('?').count(), 8);
+    }
 }
 
 #[cfg(test)]

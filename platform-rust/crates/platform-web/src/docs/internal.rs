@@ -371,7 +371,8 @@ const LIST_SQL: &str = "SELECT n.*, b.name AS book_name, b.code AS book_code, dp
     CASE WHEN me.user_id IS NULL THEN 0 ELSE 1 END AS is_recipient, \
     (SELECT COUNT(*) FROM doc_internal_reads x WHERE x.doc_id = n.id) AS rec_total, \
     (SELECT COUNT(*) FROM doc_internal_reads x WHERE x.doc_id = n.id AND x.read_at IS NOT NULL) AS rec_read, \
-    (SELECT COUNT(*) FROM doc_internal_reads x WHERE x.doc_id = n.id AND x.confirmed_at IS NOT NULL) AS rec_confirmed \
+    (SELECT COUNT(*) FROM doc_internal_reads x WHERE x.doc_id = n.id AND x.confirmed_at IS NOT NULL) AS rec_confirmed, \
+    (SELECT group_concat(tg.name, '|') FROM doc_tag_links tl JOIN doc_tags tg ON tg.id = tl.tag_id AND tg.deleted_at IS NULL WHERE tl.doc_kind = 'internal' AND tl.doc_id = n.id) AS tag_names \
     FROM doc_internal n LEFT JOIN doc_internal_books b ON b.id = n.book_id LEFT JOIN departments dp ON dp.id = n.dept_id \
     LEFT JOIN users dr ON dr.id = n.drafter_id LEFT JOIN users sg ON sg.id = n.signer_id LEFT JOIN users ib ON ib.id = n.issued_by \
     LEFT JOIN doc_internal_reads me ON me.doc_id = n.id AND me.user_id = ? WHERE ";
@@ -384,7 +385,15 @@ fn decorate(u: &User, mut d: Value) -> Value {
     let track = can_track(u, &d);
     let name = type_name(&db::s(&d, "type_code"));
     let excerpt: String = db::s(&d, "content").chars().take(200).collect();
+    let custom = super::ext::custom_of(&d);
+    let validity = super::ext::validity_of(KIND, &d);
+    let tags: Vec<String> = db::s(&d, "tag_names").split('|').filter(|x| !x.is_empty()).map(str::to_string).collect();
     if let Some(o) = d.as_object_mut() {
+        o.insert("tags".into(), json!(tags));
+        o.insert("custom".into(), custom);
+        o.insert("validity".into(), json!(validity));
+        o.remove("tag_names");
+        o.remove("custom_json");
         o.insert("type_name".into(), json!(name));
         o.insert("is_recipient".into(), json!(recipient));
         o.insert("my_pending".into(), json!(pending));
@@ -546,10 +555,13 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
     if matches!((&effective, &expiry), (Some(a), Some(z)) if z <= a) {
         return Err(bad("Ngày hết hiệu lực phải sau ngày có hiệu lực"));
     }
+    let custom = super::ext::norm_custom(&svc, KIND, &type_code, b.get("custom").filter(|v| !v.is_null()).unwrap_or(&json!({})), &json!({})).await?;
+    let tag_ids = ids(&b, "tag_ids");
     let res_id = db::id_of(&b, "reservation_id");
     let t = now_str();
     let mut cols: Vec<(&str, P)> = vec![
         ("book_id", book.into()),
+        ("custom_json", super::ext::stored_custom(&custom).into()),
         ("type_code", type_code.clone().into()),
         ("summary", summary.into()),
         ("content", content_of(&b).into()),
@@ -582,6 +594,7 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
         numbers::mark_used(&mut tx, r, KIND, id).await.map_err(ise)?;
     }
     set_recipients(&mut tx, id, &ru, &rd).await.map_err(ise)?;
+    super::ext::set_tags(&mut tx, KIND, id, &tag_ids).await.map_err(ise)?;
     hist_on(&mut tx, KIND, id, u.id, "create", "tạo dự thảo văn bản nội bộ").await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
     svc.attach_files(u.id, &b, "doc_internal", id).await; // khớp `files.attach` của Node
@@ -691,6 +704,11 @@ async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
     if let Some(v) = one_of(&b, "urgency", URGENCY, "Độ khẩn")? {
         set.push(("urgency", v.into()));
     }
+    if let Some(input) = b.get("custom") {
+        let code = text(&b, "type_code", 10).unwrap_or_else(|| db::s(&d, "type_code"));
+        let out = super::ext::norm_custom(&svc, KIND, &code, input, &super::ext::custom_of(&d)).await?;
+        set.push(("custom_json", super::ext::stored_custom(&out).into()));
+    }
     if let Some(v) = b.get("require_confirm").and_then(Value::as_bool) {
         set.push(("require_confirm", v.into()));
     }
@@ -713,6 +731,9 @@ async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(i
     set.push(("updated_at", now_str().into()));
     let mut tx = svc.begin().await?;
     db::update(&mut tx, "doc_internal", id, set).await.map_err(ise)?;
+    if has("tag_ids") {
+        super::ext::set_tags(&mut tx, KIND, id, &ids(&b, "tag_ids")).await.map_err(ise)?;
+    }
     if rec_change {
         set_recipients(&mut tx, id, &nu, &nd).await.map_err(ise)?;
     }

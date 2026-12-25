@@ -62,3 +62,21 @@
 {"method": "POST", "path": "/api/docs/incoming/1/opinion", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"kind\": \"dept\", \"text\": \"Giao anh xu ly\", \"assignee_id\": 7, \"due_date\": \"2026-11-30\"}"}
 {"method": "GET", "path": "/api/docs/incoming/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
 {"method": "GET", "path": "/api/docs/registers/tracking?from=2026-01-01&to=2026-12-31", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/docs/custom-fields", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"kind\": \"in\", \"label\": \"Ma ho so\", \"field_type\": \"text\"}"}
+{"method": "POST", "path": "/api/docs/custom-fields", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"kind\": \"in\", \"label\": \"Gia tri\", \"field_type\": \"number\"}"}
+{"method": "POST", "path": "/api/docs/custom-fields", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"kind\": \"out\", \"label\": \"Du an\", \"field_type\": \"select\", \"options\": [\"A\", \"B\"]}"}
+{"method": "POST", "path": "/api/docs/tags", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"Dau tu\", \"color\": \"blue\"}"}
+{"method": "GET", "path": "/api/docs/custom-fields?all=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/docs/incoming", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"received_date\": \"2026-03-10\", \"issuer\": \"So Xay dung\", \"summary\": \"Ve viec bo sung ho so\", \"doc_date\": \"2026-03-09\", \"type_code\": \"CV\", \"custom\": {\"ma_ho_so\": \"HS-77\", \"gia_tri\": \"12,5\"}, \"tag_ids\": [1]}"}
+{"method": "POST", "path": "/api/docs/incoming", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"received_date\": \"2026-03-10\", \"issuer\": \"So Xay dung\", \"summary\": \"Van ban mat\", \"doc_date\": \"2026-03-09\", \"type_code\": \"CV\", \"secrecy\": \"confidential\", \"secret_marks\": [\"named\", \"x\"]}"}
+{"method": "POST", "path": "/api/docs/incoming", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"received_date\": \"2026-03-10\", \"issuer\": \"So Xay dung\", \"summary\": \"Ve viec bo sung ho so\", \"doc_date\": \"2026-03-09\", \"type_code\": \"CV\", \"custom\": {\"gia_tri\": \"khong phai so\"}}"}
+{"method": "GET", "path": "/api/docs/incoming?cf_ma_ho_so=hs-7", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/docs/incoming?cf_gia_tri=12.5", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/docs/incoming?cf_khong_co=1&tag=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/docs/incoming?doc_from=2026-03-01&doc_to=2026-03-31&secrecy=secret&issuer=xay", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/docs/outgoing", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"type_code\": \"CV\", \"summary\": \"Phuc dap\", \"dept_id\": 2, \"signer_id\": 2, \"sign_mode\": \"gd\", \"custom\": {\"du_an\": \"A\"}, \"tag_ids\": [1], \"submit\": true}"}
+{"method": "POST", "path": "/api/docs/outgoing", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"type_code\": \"CV\", \"summary\": \"Phuc dap 2\", \"dept_id\": 2, \"signer_id\": 2, \"sign_mode\": \"gd\", \"custom\": {\"du_an\": \"Z\"}}"}
+{"method": "GET", "path": "/api/docs/outgoing?cf_du_an=A&tag=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/docs/internal/books", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/docs/archive/loans?status=all&mine=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/docs/archive/by-doc?kind=in&id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

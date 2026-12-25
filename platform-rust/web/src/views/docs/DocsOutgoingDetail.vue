@@ -80,6 +80,9 @@
           </div>
 
           <aside class="dod-side">
+            <SecretNotice :doc="doc" :meta="meta" />
+            <DocTagsCard kind="out" :doc-id="doc.id" />
+            <DocArchiveCard kind="out" :doc-id="doc.id" :can-add="doc.status === 'issued'" />
             <DocsOutgoingEsignSends :doc="doc" @changed="load" />
             <AttachmentsPanel entity="doc_outgoing_signed" :entity-id="doc.id" title="Bản đã ký (phát hành)" :can-upload="Boolean(doc.perm?.upload_signed)" @change="refresh" />
             <AttachmentsPanel entity="doc_outgoing" :entity-id="doc.id" title="Tệp dự thảo & kèm theo" :can-upload="Boolean(doc.perm?.upload_draft)" @change="refresh" />
@@ -169,6 +172,9 @@ import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
 import DocLinksCard from './DocLinksCard.vue';
+import DocTagsCard from './DocTagsCard.vue';
+import DocArchiveCard from './DocArchiveCard.vue';
+import SecretNotice from './SecretNotice.vue';
 import DocsOutgoingEsignSends from './DocsOutgoingEsignSends.vue';
 
 const route = useRoute();

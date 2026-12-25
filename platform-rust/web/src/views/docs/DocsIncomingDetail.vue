@@ -66,6 +66,9 @@
           </div>
 
           <aside class="did-side">
+            <SecretNotice :doc="doc" :meta="meta" />
+            <DocTagsCard kind="in" :doc-id="doc.id" />
+            <DocArchiveCard kind="in" :doc-id="doc.id" />
             <SecureFilesCard v-if="doc.secrecy && doc.secrecy !== 'normal'" kind="in" :doc-id="doc.id" />
             <AttachmentsPanel v-else entity="doc_incoming" :entity-id="doc.id" :can-upload="Boolean(doc.perm?.upload)" />
 
@@ -186,6 +189,9 @@ import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import DocLinksCard from './DocLinksCard.vue';
+import DocTagsCard from './DocTagsCard.vue';
+import DocArchiveCard from './DocArchiveCard.vue';
+import SecretNotice from './SecretNotice.vue';
 import SecureFilesCard from './SecureFilesCard.vue';
 
 const route = useRoute();

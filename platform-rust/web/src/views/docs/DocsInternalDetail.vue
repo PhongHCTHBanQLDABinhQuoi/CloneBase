@@ -42,6 +42,8 @@
             <CommentsPanel entity="doc_internal" :entity-id="doc.id" />
           </div>
           <aside class="din-side">
+            <DocTagsCard kind="internal" :doc-id="doc.id" />
+            <DocArchiveCard kind="internal" :doc-id="doc.id" :can-add="doc.status === 'issued'" />
             <AttachmentsPanel entity="doc_internal" :entity-id="doc.id" :can-upload="Boolean(doc.perm?.upload)" />
             <section class="din-card"><h4>Lịch sử</h4><ApprovalTimeline :items="doc.history || []" /></section>
           </aside>
@@ -106,6 +108,8 @@ import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
 import DocLinksCard from './DocLinksCard.vue';
+import DocTagsCard from './DocTagsCard.vue';
+import DocArchiveCard from './DocArchiveCard.vue';
 
 // Máy chủ dùng mã 'pending' cho trạng thái chờ cấp số, ban hành.
 const INT_STATUS = DOC_INT_STATUS;

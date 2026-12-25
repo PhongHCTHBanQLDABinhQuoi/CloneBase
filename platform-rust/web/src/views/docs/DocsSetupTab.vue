@@ -15,6 +15,8 @@
       </div>
     </div>
 
+    <div v-else-if="sub === 'fields'" class="dsu-card"><DocFieldsPanel /></div>
+
     <div v-else-if="sub === 'contacts'" class="dsu-card">
       <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px">
         <NInput v-model:value="newContact.name" placeholder="Tên cơ quan..." style="flex: 1" />
@@ -55,12 +57,14 @@ import { labelColorStyle } from '@/utils/status';
 import { fmtDateTime } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
+import DocFieldsPanel from './DocFieldsPanel.vue';
 
 const toast = useToastStore();
 const route = useRoute();
 const sub = ref('tags');
 const subTabs = [
   { key: 'tags', label: 'Nhãn văn bản' },
+  { key: 'fields', label: 'Trường bổ sung' },
   { key: 'contacts', label: 'Danh bạ cơ quan' },
   { key: 'templates', label: 'Mẫu in Word' },
   { key: 'sends', label: 'Nhật ký gửi thư' }
@@ -91,6 +95,7 @@ const SEND_STATE = { queued: 'Đã xếp hàng gửi', sent: 'Đã gửi', downl
 
 async function load() {
   if (sub.value === 'tags') tags.value = await docsApi.tags().catch(() => []);
+  else if (sub.value === 'fields') return;
   else if (sub.value === 'contacts') contacts.value = await docsApi.contacts('').catch(() => []);
   else if (sub.value === 'sends') sends.value = await docsApi.sends({}).catch((e) => { toast.push(e.message, 'error'); return []; });
   else templates.value = await docsApi.printTemplates().catch(() => []);

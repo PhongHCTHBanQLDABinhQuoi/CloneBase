@@ -123,6 +123,7 @@ export const docsApi = {
 
   customFields: (all = 1) => api.get('/api/docs/custom-fields', { query: { all } }),
   createCustomField: (body) => api.post('/api/docs/custom-fields', body),
+  updateCustomField: (tid, body) => api.put(`/api/docs/custom-fields/${tid}`, body),
   deleteCustomField: (tid) => api.del(`/api/docs/custom-fields/${tid}`),
 
   contacts: (q = '') => api.get('/api/docs/contacts', { query: { all: 1, q } }),

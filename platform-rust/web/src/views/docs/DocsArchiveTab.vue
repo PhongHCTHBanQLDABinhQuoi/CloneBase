@@ -1,5 +1,10 @@
 <template>
   <div>
+    <div class="dar-views" role="tablist" aria-label="Kho lưu trữ">
+      <button v-for="v in VIEWS" :key="v.key" type="button" role="tab" :aria-selected="view === v.key" :class="['dar-view', { active: view === v.key }]" @click="setView(v.key)">{{ v.label }}</button>
+    </div>
+    <DocLoansPanel v-if="view === 'loans'" />
+    <template v-else>
     <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px">
       <FilterBar v-model="q" placeholder="Tìm mã, tiêu đề hồ sơ..." style="flex: 1; margin-bottom: 0" @update:model-value="load">
         <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
@@ -20,6 +25,7 @@
       <div class="field-group"><label>Đơn vị lập</label><DeptSelect v-model="form.dept_id" /></div>
       <template #footer><BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton><BaseButton variant="primary" @click="save">Tạo hồ sơ</BaseButton></template>
     </BaseModal>
+    </template>
   </div>
 </template>
 
@@ -38,8 +44,17 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
+import { useUrlQuery } from '@/composables/useUrlQuery';
+import DocLoansPanel from './DocLoansPanel.vue';
 
 const router = useRouter();
+const { getParam, setQuery } = useUrlQuery();
+const VIEWS = [{ key: 'files', label: 'Hồ sơ' }, { key: 'loans', label: 'Phiếu mượn' }];
+const view = ref(getParam('view') === 'loans' ? 'loans' : 'files');
+function setView(v) {
+  view.value = v;
+  setQuery({ view: v === 'files' ? '' : v });
+}
 const toast = useToastStore();
 const q = ref('');
 const rows = ref([]);
@@ -70,3 +85,9 @@ async function save() {
 async function exportCsv() { try { await docsApi.arcExport({ q: q.value.trim() }); } catch (e) { toast.push(e.message, 'error'); } }
 onMounted(load);
 </script>
+
+<style scoped>
+.dar-views { display: flex; gap: 6px; margin-bottom: 12px; }
+.dar-view { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
+.dar-view.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+</style>

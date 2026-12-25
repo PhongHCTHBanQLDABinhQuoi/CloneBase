@@ -629,6 +629,32 @@ mod mo_rong {
     }
 
     #[tokio::test]
+    async fn vao_so_kem_nhan_truong_tuy_chinh_va_dau_mat() {
+        let svc = setup().await;
+        let tag = good(tag_create(st(&svc), me(VT), hdr(), Json(json!({ "name": "Đầu tư" }))).await).await["id"].as_i64().unwrap();
+        good(field_create(st(&svc), me(VT), hdr(), Json(json!({ "kind": "in", "label": "Mã hồ sơ", "field_type": "text", "required": true }))).await).await;
+        let base = json!({ "received_date": "2026-03-10", "issuer": "Sở X", "summary": "Kèm trường" });
+        // Thiếu trường bắt buộc → không vào sổ
+        assert_eq!(code_of(den::create(st(&svc), ev(), me(VT), hdr(), Json(base.clone())).await).await, 400);
+        let mut b = base.clone();
+        b["custom"] = json!({ "ma_ho_so": "HS-77" });
+        b["tag_ids"] = json!([tag]);
+        b["secrecy"] = json!("confidential");
+        b["secret_marks"] = json!(["named", "bậy"]);
+        let id = good(den::create(st(&svc), ev(), me(VT), hdr(), Json(b)).await).await["id"].as_i64().unwrap();
+        let d = good(den::detail(st(&svc), me(VT), Path(id)).await).await;
+        assert_eq!(d["custom"]["ma_ho_so"], "HS-77");
+        assert_eq!(d["secret_until"], "2036-03-10");
+        assert_eq!(d["secret_marks"], json!(["named"]));
+        let count = |v: Value| v.as_array().unwrap().len();
+        assert_eq!(count(good(den::list(st(&svc), me(VT), q(&[("cf_ma_ho_so", "hs-7")])).await).await), 1);
+        assert_eq!(count(good(den::list(st(&svc), me(VT), q(&[("cf_ma_ho_so", "khác")])).await).await), 0);
+        assert_eq!(count(good(den::list(st(&svc), me(VT), q(&[("tag", &tag.to_string())])).await).await), 1);
+        // Người không liên quan: lọc theo giá trị không làm lộ văn bản mật
+        assert_eq!(count(good(den::list(st(&svc), me(LA), q(&[("cf_ma_ho_so", "HS-77")])).await).await), 0);
+    }
+
+    #[tokio::test]
     async fn tep_van_ban_mat_tach_sang_thuc_the_rieng() {
         let svc = setup().await;
         let mat = vb(&svc, "Kín", "secret").await;

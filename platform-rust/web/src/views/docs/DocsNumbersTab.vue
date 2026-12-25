@@ -18,6 +18,7 @@
           <div style="display: flex; gap: 4px">
             <BaseButton v-if="row.can_decide" variant="primary" size="sm" @click="approveNum(row)">Duyệt</BaseButton>
             <BaseButton v-if="row.can_decide" variant="danger" size="sm" @click="rejectTarget = row">Từ chối</BaseButton>
+            <BaseButton v-if="row.can_use" variant="secondary" size="sm" @click="useNum(row)">Tạo văn bản</BaseButton>
             <BaseButton v-if="row.can_cancel" variant="ghost" size="sm" @click="cancelTarget = row">Hủy</BaseButton>
           </div>
         </template>
@@ -57,6 +58,7 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import { useDirectoryStore } from '@/stores/directory';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 
 const props = defineProps({ meta: { type: Object, default: null } });
 const dir = useDirectoryStore();
@@ -77,7 +79,7 @@ const cols = [
   { key: 'dept_id', label: 'Đơn vị', width: 140 },
   { key: 'symbol', label: 'Số ký hiệu', width: 130 },
   { key: 'status', label: 'Trạng thái', width: 110 },
-  { key: '_actions', label: 'Thao tác', width: 170, sortable: false }
+  { key: '_actions', label: 'Thao tác', width: 230, sortable: false }
 ];
 const bookOpts = computed(() => (props.meta?.books || []).map((b) => ({ value: b.id, label: b.name })));
 // Sổ nội bộ chỉ nhận một số loại văn bản; loại chỉ dùng cho văn bản đến (scope 'in') không xin số được.
@@ -105,6 +107,8 @@ async function load() {
   } catch (e) { errorMsg.value = e.message; }
   finally { loading.value = false; }
 }
+const { setQuery } = useUrlQuery();
+const useNum = (row) => setQuery({ tab: row.kind === 'internal' ? 'internal' : 'outgoing', new: '1', reservation: String(row.id) }, { replace: false });
 async function createReq() {
   try { const r = await docsApi.numCreate({ ...form }); reqOpen.value = false; toast.push(`Đã gửi yêu cầu giữ số ${r?.symbol || ''}.`, 'success'); load(); }
   catch (e) { toast.push(e.message, 'error'); }

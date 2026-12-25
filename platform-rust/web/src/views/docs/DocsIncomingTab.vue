@@ -13,11 +13,13 @@
       <NSelect v-model:value="filters.status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 155px" @update:value="load" />
       <NSelect v-model:value="filters.urgency" :options="urgencyOpts" clearable placeholder="Độ khẩn" style="width: 130px" @update:value="load" />
       <NCheckbox v-model:checked="filters.overdue" @update:checked="load">Quá hạn</NCheckbox>
+      <ColumnPicker :all="allCols" :selected="selected" @toggle="toggle" />
       <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
     </FilterBar>
+    <DocAdvancedSearch kind="in" :meta="meta" :value="adv" @apply="load" />
 
     <StateView :state="viewState" icon="file" title="Không có văn bản đến nào" :message="errorMsg" @retry="load">
-      <DataTable :columns="cols" :rows="rows" @row-click="(r) => router.push(`/docs/incoming/${r.id}`)">
+      <DataTable :columns="columns" :rows="tableRows" @row-click="(r) => router.push(`/docs/incoming/${r.id}`)">
         <template #cell-number="{ row }"><span class="mono">{{ row.number }}/{{ row.year }}</span></template>
         <template #cell-received_date="{ row }">{{ fmtDate(row.received_date) }}</template>
         <template #cell-summary="{ row }">
@@ -30,6 +32,11 @@
         <template #cell-due_date="{ row }">
           <span :class="{ 'dt-late': row.overdue }">{{ fmtDate(row.due_date) }}</span>
         </template>
+        <template #cell-urgency="{ row }">{{ meta?.urgency?.[row.urgency] || row.urgency }}</template>
+        <template #cell-secrecy="{ row }">{{ meta?.secrecy?.[row.secrecy] || row.secrecy }}</template>
+        <template #cell-effective_date="{ row }">{{ row.effective_date ? fmtDate(row.effective_date) : '—' }}</template>
+        <template #cell-validity="{ row }">{{ meta?.validity?.[row.validity] || '—' }}</template>
+        <template #cell-tags="{ row }">{{ (row.tags || []).join(', ') || '—' }}</template>
         <template #cell-status="{ row }">
           <StatusChip :tone="statusMeta(DOC_IN_STATUS, row.status).tone">{{ statusMeta(DOC_IN_STATUS, row.status).label }}</StatusChip>
         </template>
@@ -55,6 +62,9 @@
         <div class="field-group"><label>Hạn xử lý</label><NDatePicker v-model:formatted-value="form.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
         <div class="field-group"><label>Trình ngay cho lãnh đạo</label><UserSelect v-model="form.leader_id" :only-ids="meta?.leaderIds || null" /></div>
       </div>
+      <SecretFields v-if="form.secrecy !== 'normal'" v-model:until="form.secret_until" v-model:marks="form.secret_marks" :meta="meta" :secrecy="form.secrecy" />
+      <CustomFieldInputs v-model="form.custom" :fields="fieldsFor(meta, 'in', form.type_code)" />
+      <div v-if="meta?.tags?.length" class="field-group"><label>Nhãn</label><NSelect v-model:value="form.tag_ids" multiple filterable :options="tagOptions(meta)" /></div>
       <div class="field-group"><label>Tệp đính kèm</label><input type="file" multiple @change="onPickFiles" /></div>
       <template #footer>
         <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
@@ -81,6 +91,12 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
+import DocAdvancedSearch from './DocAdvancedSearch.vue';
+import ColumnPicker from './ColumnPicker.vue';
+import SecretFields from './SecretFields.vue';
+import CustomFieldInputs from './CustomFieldInputs.vue';
+import { useDocColumns } from './useDocColumns';
+import { advQuery, fieldsFor, tagOptions } from './docsFields';
 
 const props = defineProps({ meta: { type: Object, default: null } });
 const router = useRouter();
@@ -100,8 +116,10 @@ let timer = null;
 
 const form = reactive({
   received_date: todayIso(), symbol: '', doc_date: todayIso(), type_code: 'CV',
-  issuer: '', summary: '', urgency: 'normal', secrecy: 'normal', due_date: null, leader_id: null
+  issuer: '', summary: '', urgency: 'normal', secrecy: 'normal', due_date: null, leader_id: null,
+  secret_until: null, secret_marks: [], custom: {}, tag_ids: []
 });
+const adv = reactive({});
 
 const scopes = [
   { key: 'todo', label: 'Chờ tôi chỉ đạo/xử lý' },
@@ -113,7 +131,7 @@ const statusOpts = [{ value: 'open', label: 'Đang mở' }, ...Object.entries(DO
 const urgencyOpts = computed(() => Object.entries(props.meta?.urgency || { normal: 'Thường', urgent: 'Khẩn', very_urgent: 'Hỏa tốc' }).map(([value, label]) => ({ value, label })));
 const secrecyOpts = computed(() => Object.entries(props.meta?.secrecy || { normal: 'Thường', secret: 'Mật', top_secret: 'Tuyệt mật' }).map(([value, label]) => ({ value, label })));
 const typeOpts = computed(() => (props.meta?.types || []).map((t) => ({ value: t.code, label: t.name })));
-const cols = [
+const BASE_COLS = [
   { key: 'number', label: 'Số đến', width: 95 },
   { key: 'received_date', label: 'Ngày đến', width: 105 },
   { key: 'symbol', label: 'Số ký hiệu', width: 130 },
@@ -122,10 +140,26 @@ const cols = [
   { key: 'due_date', label: 'Hạn xử lý', width: 105 },
   { key: 'status', label: 'Trạng thái', width: 135 }
 ];
+const allCols = computed(() => [
+  ...BASE_COLS,
+  { key: 'type_name', label: 'Loại', width: 130, optional: true },
+  { key: 'urgency', label: 'Độ khẩn', width: 95, optional: true },
+  { key: 'secrecy', label: 'Độ mật', width: 95, optional: true },
+  { key: 'effective_date', label: 'Ngày hiệu lực', width: 120, optional: true },
+  { key: 'validity', label: 'Hiệu lực', width: 120, optional: true },
+  { key: 'tags', label: 'Nhãn', width: 160, optional: true },
+  ...(props.meta?.customFields?.in || []).map((f) => ({ key: `cf_${f.code}`, label: f.label, width: 150, optional: true }))
+]);
+const { columns, selected, toggle } = useDocColumns('in', allCols);
+const tableRows = computed(() => rows.value.map((r) => {
+  const out = { ...r };
+  for (const [k, v] of Object.entries(r.custom || {})) out[`cf_${k}`] = v;
+  return out;
+}));
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
 
 function queryObj() {
-  return { scope: scope.value === 'all' ? '' : scope.value, q: q.value.trim(), status: filters.status || '', urgency: filters.urgency || '', overdue: filters.overdue ? '1' : '' };
+  return { scope: scope.value === 'all' ? '' : scope.value, q: q.value.trim(), status: filters.status || '', urgency: filters.urgency || '', overdue: filters.overdue ? '1' : '', ...advQuery(adv) };
 }
 async function load() {
   loading.value = true; errorMsg.value = '';
