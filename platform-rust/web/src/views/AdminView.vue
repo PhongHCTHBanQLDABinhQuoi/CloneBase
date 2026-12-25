@@ -26,6 +26,8 @@ import BackupsTab from './admin/BackupsTab.vue';
 import HandoverTab from './admin/HandoverTab.vue';
 import UsageTab from './admin/UsageTab.vue';
 import LogsTab from './admin/LogsTab.vue';
+import SecurityLogTab from './admin/SecurityLogTab.vue';
+import InvitesTab from './admin/InvitesTab.vue';
 import SessionsTab from './admin/SessionsTab.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useUrlQuery } from '@/composables/useUrlQuery';
@@ -49,6 +51,8 @@ const ALL = [
   { key: 'handover', label: 'Bàn giao', perms: ['admin.handover.manage'], comp: HandoverTab },
   { key: 'usage', label: 'Sử dụng', perms: ['admin.usage.view'], comp: UsageTab },
   { key: 'audit', label: 'Nhật ký', perms: ['admin.audit.view'], comp: LogsTab, props: { kind: 'audit' } },
+  { key: 'invites', label: 'Mời khách', perms: ['admin.users.manage'], comp: InvitesTab },
+  { key: 'security', label: 'Thao tác nhạy cảm', perms: ['admin.audit.view'], comp: SecurityLogTab },
   { key: 'logins', label: 'Đăng nhập', perms: ['admin.audit.view', 'admin.users.manage'], comp: LogsTab, props: { kind: 'logins' } },
   { key: 'sessions', label: 'Phiên', perms: ['admin.users.manage'], comp: SessionsTab }
 ];

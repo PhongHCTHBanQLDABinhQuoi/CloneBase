@@ -22,6 +22,7 @@
 //! dựng trước còn thiếu so với lược đồ Node: settings/audit_logs/notifications/files, login_history,
 //! email_queue, rate_events, api_tokens, webhooks, handover_logs…).
 //! Sau đó: 0036_assets_custom.sql (trường tùy biến của tài sản).
+//! Gói quản trị – tự động hóa: 0081_password_history, 0082_automation_schedule, 0083_security_log, 0084_automation_hooks, 0085_guest_invites.
 //! Sau đó: 0101_goi1_portal.sql (gói 1: tùy chọn cá nhân của Cổng, lối tắt cơ quan).
 //! Sau đó: 0102_goi1_dashboard.sql (gói 1: lịch nhận tóm tắt bảng điều hành).
 //! Sau đó: 0103_goi1_chat.sql (gói 1: tiện ích tin nhắn).

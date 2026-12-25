@@ -10,6 +10,9 @@ $db = Join-Path $tmp 'app.db'
 $env:DATABASE_URL = 'sqlite:' + ($db -replace '\\','/')
 $env:BIND_ADDR    = '127.0.0.1:' + $env:PORT
 $env:NODE_UPSTREAM= ''
+# Khớp môi trường của bản Node tham chiếu (orig-node.ps1 / seed-db.ps1).
+$env:DEFAULT_PASSWORD = 'TrialDef1aZ'
+$env:MAIL_TRANSPORT = 'file'
 # Mount route native cho phân hệ đã port (nếu không set, mọi /api/* rơi proxy -> 502)
 $env:PORTED_MODULES = 'news,tasks,requests,hrm,docs,drive,chat,timeoff,attendance,automation,workflow,kpi,dashboard,portal,onboarding,training,esign,recruit,goals,meetings,assets,tables,delegation,booking,admin,citizen,gpmb,ipm,payroll'
 # RA_EXE: worker trỏ vào binary target riêng (target-<m>\debug\platform-web.exe); mặc định target chung.

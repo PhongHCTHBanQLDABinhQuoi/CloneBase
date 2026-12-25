@@ -60,6 +60,7 @@
             :can-close-poll="m.poll?.created_by === meId || conv.my_role === 'admin'"
             @action="onAction"
             @react="react"
+            @card-confirm="cardConfirm"
             @vote="vote"
             @close-poll="(msg) => (confirm = { kind: 'poll', m: msg })"
             @jump="jumpTo"
@@ -442,6 +443,9 @@ const sendTyping = () => chatApi.typing(cid).catch(() => {});
 
 async function react(m, emoji) {
   try { replaceMessage(await chatApi.react(m.id, emoji)); } catch (e) { fail(e); }
+}
+async function cardConfirm(m) {
+  try { replaceMessage(await chatApi.cardConfirm(m.id)); } catch (e) { fail(e); }
 }
 async function vote(m, ids) {
   try { replaceMessage(await chatApi.vote(m.id, ids)); toast.push('Đã ghi nhận bình chọn', 'ok'); } catch (e) { fail(e); }

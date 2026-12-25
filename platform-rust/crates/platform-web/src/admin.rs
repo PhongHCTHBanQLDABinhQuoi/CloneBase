@@ -40,14 +40,36 @@ const AUDIT: &str = "admin.audit.view";
 /// Module tài khoản khách KHÔNG bao giờ được dùng (khớp `GUEST_BLOCKED_MODULES` của `rbac.js`).
 const GUEST_BLOCKED: &[&str] = &["admin", "hrm", "payroll", "kpi", "dashboard", "attendance", "onboarding", "delegation", "recruit", "training", "automation"];
 /// Mã + tên 29 phân hệ (khớp `ctx.modules` của Node) — dùng lọc `allowed_modules` và tên nhóm quyền.
-const MODULES: &[(&str, &str)] = &[
-    ("admin", "Quản trị hệ thống"), ("assets", "Tài sản công"), ("attendance", "Chấm công – Phân ca"), ("automation", "Liên kết tự động"),
-    ("booking", "Đặt lịch tài nguyên"), ("chat", "Tin nhắn"), ("citizen", "Tiếp công dân – Đơn thư"), ("dashboard", "Bảng điều hành"),
-    ("delegation", "Ủy quyền"), ("docs", "Văn bản – Văn thư"), ("drive", "Tài liệu"), ("esign", "Ký điện tử"), ("goals", "Mục tiêu"),
-    ("gpmb", "Bồi thường – GPMB"), ("hrm", "Hồ sơ nhân sự"), ("ipm", "Dự án đầu tư"), ("kpi", "Đánh giá xếp loại"),
-    ("meetings", "Lịch họp – Lịch công tác"), ("news", "Bảng tin"), ("onboarding", "Hội nhập – nghỉ việc"), ("payroll", "Mẫu bảng lương minh họa"),
-    ("portal", "Cổng nhân viên"), ("recruit", "Tuyển dụng"), ("requests", "Đề xuất – Phê duyệt"), ("tables", "Bảng dữ liệu"),
-    ("tasks", "Công việc"), ("timeoff", "Nghỉ phép – Công tác"), ("training", "Đào tạo – Bồi dưỡng"), ("workflow", "Quy trình"),
+pub(crate) const MODULES: &[(&str, &str)] = &[
+    ("admin", "Quản trị hệ thống"),
+    ("portal", "Cổng nhân viên"),
+    ("chat", "Tin nhắn"),
+    ("dashboard", "Bảng điều hành"),
+    ("news", "Bảng tin"),
+    ("tasks", "Công việc"),
+    ("goals", "Mục tiêu"),
+    ("docs", "Văn bản – Văn thư"),
+    ("requests", "Đề xuất – Phê duyệt"),
+    ("workflow", "Quy trình"),
+    ("esign", "Ký điện tử"),
+    ("timeoff", "Nghỉ phép – Công tác"),
+    ("attendance", "Chấm công – Phân ca"),
+    ("meetings", "Lịch họp – Lịch công tác"),
+    ("booking", "Đặt lịch tài nguyên"),
+    ("delegation", "Ủy quyền"),
+    ("ipm", "Dự án đầu tư"),
+    ("citizen", "Tiếp công dân – Đơn thư"),
+    ("gpmb", "Bồi thường – GPMB"),
+    ("drive", "Tài liệu"),
+    ("tables", "Bảng dữ liệu"),
+    ("assets", "Tài sản công"),
+    ("kpi", "Đánh giá xếp loại"),
+    ("hrm", "Hồ sơ nhân sự"),
+    ("onboarding", "Hội nhập – nghỉ việc"),
+    ("payroll", "Lương"),
+    ("recruit", "Tuyển dụng"),
+    ("training", "Đào tạo – Bồi dưỡng"),
+    ("automation", "Liên kết tự động"),
 ];
 const SETTING_KEYS: &[&str] = &[
     "org.name", "org.short_name", "org.parent", "org.app_name", "org.address", "org.phone", "org.email", "org.tax_code", "org.director_user_id",
@@ -65,7 +87,7 @@ fn forb(m: &str) -> Response {
     err(StatusCode::FORBIDDEN, m)
 }
 fn nf() -> Response {
-    err(StatusCode::NOT_FOUND, "Không tìm thấy")
+    err(StatusCode::NOT_FOUND, "Không tìm thấy dữ liệu")
 }
 fn ok(v: Value) -> Out {
     Ok(Json(v).into_response())
@@ -261,6 +283,14 @@ fn validate(body: &Value, fs: &[F], partial: bool) -> Result<Data, String> {
         None => Ok(out),
     }
 }
+/// Như `validate`, lỗi trả về kèm `details` theo từng trường (cùng dạng `validate` của Node).
+fn checked(body: &Value, fs: &[F], partial: bool) -> Result<Data, Response> {
+    validate(body, fs, partial).map_err(|first| {
+        let details: serde_json::Map<String, Value> =
+            fs.iter().filter_map(|x| validate(body, std::slice::from_ref(x), partial).err().map(|m| (x.key.trim_end_matches("_lower").to_string(), json!(m)))).collect();
+        (StatusCode::BAD_REQUEST, Json(json!({ "error": first, "details": details }))).into_response()
+    })
+}
 fn d_get<'a>(d: &'a Data, k: &str) -> Option<&'a P> {
     d.iter().find(|(a, _)| *a == k).map(|(_, p)| p)
 }
@@ -441,6 +471,16 @@ fn rand_hex(n: usize) -> String {
 fn temp_password() -> String {
     format!("Bq@{}{}", rand_hex(6), 10 + (rand_hex(2).bytes().map(|b| b as u32).sum::<u32>() % 90))
 }
+/// Mật khẩu tạm dài đủ theo chính sách đang cấu hình.
+async fn temp_password_for(db: &PgPool) -> String {
+    let min = crate::policy::load(db).await.min_length as usize;
+    let mut pw = temp_password();
+    if pw.len() < min {
+        let pad: String = rand_hex(min - pw.len());
+        pw.push_str(&pad);
+    }
+    pw
+}
 fn check_policy(pw: &str) -> Result<(), Response> {
     if pw.chars().count() < 8 {
         return Err(bad("Mật khẩu phải có ít nhất 8 ký tự"));
@@ -544,6 +584,7 @@ pub fn routes_with(st: AppState) -> Router<AppState> {
         // Phòng ban, chức danh
         .route("/api/admin/departments", post(dept_create).fallback(proxy::proxy_handler))
         .route("/api/admin/departments/{id}", put(dept_update).delete(dept_delete).fallback(proxy::proxy_handler))
+        .route("/api/admin/departments/{id}/merge", post(dept_merge))
         .route("/api/admin/positions", post(pos_create).fallback(proxy::proxy_handler))
         .route("/api/admin/positions/{id}", put(pos_update).delete(pos_delete).fallback(proxy::proxy_handler))
         // Vai trò, quyền
@@ -666,6 +707,15 @@ async fn set_roles(tx: &mut Tx<'_>, db: &PgPool, req_user: &User, user_id: i64, 
     if had_admin != wants_admin && !is_sysadmin(req_user) {
         return Err(forb("Chỉ quản trị hệ thống được gán hoặc gỡ vai trò Quản trị hệ thống"));
     }
+    // Vai trò tùy chỉnh mang toàn quyền `*` cũng là quyền quản trị hệ thống: người thường không gán được.
+    if !is_sysadmin(req_user) {
+        for c in &codes {
+            let star = count(db, "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.code = ? AND r.code <> 'admin' AND rp.perm_code = '*'", &[P::S(c.clone())]).await;
+            if star > 0 {
+                return Err(forb("Chỉ quản trị hệ thống được gán vai trò có toàn quyền"));
+            }
+        }
+    }
     tx_run(tx, "DELETE FROM user_roles WHERE user_id = ?", &[P::I(user_id)]).await?;
     for c in &codes {
         tx_run(tx, "INSERT OR IGNORE INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE code = ?", &[P::I(user_id), P::S(c.clone())]).await?;
@@ -710,7 +760,7 @@ fn norm_account(data: &mut Data, old: Option<&Value>) -> Result<String, Response
 async fn user_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, USERS_MANAGE)?;
-    let mut data = validate(&b, USER_F, false).map_err(bad)?;
+    let mut data = checked(&b, USER_F, false)?;
     let typ = norm_account(&mut data, None)?;
     let pw = if typ == "service" {
         format!("Sv@{}1", rand_hex(32))
@@ -723,6 +773,10 @@ async fn user_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
         }
     };
     check_policy(&pw)?;
+    // Mật khẩu người quản trị tự gõ phải đạt chính sách đang cấu hình (mật khẩu mặc định thì bắt đổi ngay).
+    if typ != "service" && b.get("password").is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty())) {
+        crate::policy::check(&st.pg, None, &pw).await.map_err(bad)?;
+    }
     let username = d_str(&data, "username").unwrap_or_default();
     let full_name = d_str(&data, "full_name").unwrap_or_default();
     let ts = now_ts();
@@ -748,7 +802,7 @@ async fn user_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     csrf(&h)?;
     need(&u, USERS_MANAGE)?;
     let old = one(&st.pg, "SELECT * FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await.ok_or_else(nf)?;
-    let mut data = validate(&b, USER_F, true).map_err(bad)?;
+    let mut data = checked(&b, USER_F, true)?;
     // Per-object: các trường cho phép chiếm/khóa tài khoản quản trị chỉ quản trị hệ thống được đổi.
     const GUARDED: [&str; 4] = ["username", "email", "expires_at", "account_type"];
     if id != u.id && !is_sysadmin(&u) && GUARDED.iter().any(|k| d_get(&data, k).is_some()) && is_admin_account(&st.pg, id).await {
@@ -796,10 +850,17 @@ async fn user_reset_password(State(st): State<AppState>, AuthUser(u): AuthUser, 
         return Err(forb("Chỉ quản trị hệ thống mới đặt lại mật khẩu tài khoản quản trị"));
     }
     let given = body.as_ref().and_then(|Json(b)| b.get("password")).filter(|v| !v.is_null() && v.as_str() != Some("")).map(jstr);
-    let pw = given.unwrap_or_else(temp_password);
-    check_policy(&pw)?;
+    let pw = match given {
+        Some(p) => {
+            check_policy(&p)?;
+            crate::policy::check(&st.pg, Some(id), &p).await.map_err(bad)?;
+            p
+        }
+        None => temp_password_for(&st.pg).await,
+    };
     let hp = hash(&pw)?;
     let db = &st.pg;
+    crate::policy::remember(db, id).await;
     sqlx::query("UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?")
         .bind(hp)
         .bind(now_ts())
@@ -852,11 +913,82 @@ async fn user_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     ok(json!({ "ok": true }))
 }
 
+/// Gộp đơn vị `src` vào `dst`: chuyển người và đơn vị trực thuộc rồi xóa mềm `src`. Hồ sơ cũ (công việc,
+/// văn bản...) vẫn ghi theo đơn vị cũ nên không ai tự nhiên xem được thêm qua lịch sử.
+async fn merge_departments(db: &PgPool, src: i64, dst: i64, at: &str) -> Result<(u64, u64), String> {
+    let fail = |e: sqlx::Error| {
+        tracing::error!("dept merge: {e}");
+        "Không gộp được phòng ban".to_string()
+    };
+    if src == dst {
+        return Err("Chọn một phòng ban khác để gộp vào".into());
+    }
+    let mut tx = db.begin().await.map_err(fail)?;
+    for id in [src, dst] {
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM departments WHERE id = ? AND deleted_at IS NULL").bind(id).fetch_one(&mut *tx).await.map_err(fail)?;
+        if n == 0 {
+            return Err("Phòng ban không tồn tại".into());
+        }
+    }
+    let below: i64 = sqlx::query_scalar(
+        "WITH RECURSIVE d(id) AS (SELECT ?1 UNION SELECT c.id FROM departments c JOIN d ON c.parent_id = d.id WHERE c.deleted_at IS NULL) SELECT COUNT(*) FROM d WHERE id = ?2",
+    )
+    .bind(src)
+    .bind(dst)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(fail)?;
+    if below > 0 {
+        return Err("Không gộp được vào đơn vị trực thuộc của chính nó".into());
+    }
+    let users = sqlx::query("UPDATE users SET department_id = ?1, updated_at = ?2 WHERE department_id = ?3 AND deleted_at IS NULL")
+        .bind(dst).bind(at).bind(src).execute(&mut *tx).await.map_err(fail)?.rows_affected();
+    let children = sqlx::query("UPDATE departments SET parent_id = ?1, updated_at = ?2 WHERE parent_id = ?3 AND deleted_at IS NULL")
+        .bind(dst).bind(at).bind(src).execute(&mut *tx).await.map_err(fail)?.rows_affected();
+    sqlx::query("UPDATE departments SET deleted_at = ?1 WHERE id = ?2").bind(at).bind(src).execute(&mut *tx).await.map_err(fail)?;
+    tx.commit().await.map_err(fail)?;
+    Ok((users, children))
+}
+async fn dept_merge(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    // Chuyển người sang đơn vị khác là sửa tài khoản, nên cần cả hai quyền.
+    need(&u, DEPTS)?;
+    need(&u, "admin.users.manage")?;
+    let into = b.get("into_id").and_then(Value::as_i64).ok_or_else(|| bad("Chọn phòng ban nhận"))?;
+    let (users, children) = merge_departments(&st.pg, id, into, &now_ts()).await.map_err(bad)?;
+    audit(&st.pg, u.id, "department.merge", "department", Some(id), &format!("Gộp phòng ban #{id} vào #{into}: {users} người, {children} đơn vị trực thuộc"), None).await;
+    ok(json!({ "ok": true, "users": users, "children": children }))
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn gop_chuyen_nguoi_va_don_vi_con() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for sql in [
+            "INSERT INTO departments (id, name, created_at, updated_at) VALUES (91,'A','x','x'), (92,'B','x','x')",
+            "INSERT INTO departments (id, name, parent_id, created_at, updated_at) VALUES (93,'A1',91,'x','x')",
+            "INSERT INTO users (id, username, full_name, department_id, status, password_hash) VALUES (91,'u91','U',91,'active','x')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        assert!(merge_departments(&db, 91, 91, "t").await.is_err());
+        assert!(merge_departments(&db, 91, 93, "t").await.is_err(), "không gộp vào đơn vị con");
+        assert_eq!(merge_departments(&db, 91, 92, "t").await.unwrap(), (1, 1));
+        assert!(merge_departments(&db, 91, 92, "t").await.is_err(), "đơn vị đã xóa");
+        let parent: i64 = sqlx::query_scalar("SELECT parent_id FROM departments WHERE id = 93").fetch_one(&db).await.unwrap();
+        assert_eq!(parent, 92);
+    }
+}
+
 // ── Phòng ban ──────────────────────────────────────────────────────────────────────────────
 async fn dept_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let mut d = validate(&b, DEPT_F, false).map_err(bad)?;
+    let mut d = checked(&b, DEPT_F, false)?;
     let name = d_str(&d, "name").unwrap_or_default();
     let ts = now_ts();
     d.push(("created_at", P::S(ts.clone())));
@@ -870,7 +1002,7 @@ async fn dept_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
 async fn dept_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let d = validate(&b, DEPT_F, true).map_err(bad)?;
+    let d = checked(&b, DEPT_F, true)?;
     if let Some(pid) = d_int(&d, "parent_id").filter(|p| *p != 0) {
         let n = count(
             &st.pg,
@@ -908,7 +1040,7 @@ async fn dept_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
 async fn pos_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let mut d = validate(&b, POS_F, false).map_err(bad)?;
+    let mut d = checked(&b, POS_F, false)?;
     let name = d_str(&d, "name").unwrap_or_default();
     d.push(("created_at", P::S(now_ts())));
     let mut tx = begin(&st.pg).await?;
@@ -920,7 +1052,7 @@ async fn pos_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
 async fn pos_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     need(&u, DEPTS)?;
-    let d = validate(&b, POS_F, true).map_err(bad)?;
+    let d = checked(&b, POS_F, true)?;
     let mut tx = begin(&st.pg).await?;
     tx_update(&mut tx, "positions", id, &d).await?;
     commit(tx).await?;
@@ -959,7 +1091,7 @@ async fn roles_list(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
 }
 async fn perms_list(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
     need(&u, USERS_VIEW)?;
-    let mut rows = all(&st.pg, "SELECT * FROM permissions ORDER BY module, sort_order", &[]).await;
+    let mut rows = all(&st.pg, "SELECT * FROM permissions WHERE code <> '*' ORDER BY module, sort_order", &[]).await;
     for p in rows.iter_mut() {
         let m = p.get("module").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let name = MODULES.iter().find(|(id, _)| *id == m).map_or(m.clone(), |(_, n)| n.to_string());
@@ -978,7 +1110,7 @@ async fn role_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
     if let Some(c) = b.get("code") {
         body["code_lower"] = c.clone();
     }
-    let d0 = validate(&body, RF, false).map_err(bad)?;
+    let d0 = checked(&body, RF, false)?;
     let mut d: Data = vec![];
     for (k, p) in d0 {
         d.push((if k == "code_lower" { "code" } else { k }, p));
@@ -997,8 +1129,16 @@ async fn role_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     need(&u, ROLES)?;
     let role = one(&st.pg, "SELECT * FROM roles WHERE id = ?", &[P::I(id)]).await.ok_or_else(nf)?;
     const RF: &[F] = &[f("name", "name", K::S(120), false), f("description", "description", K::S(500), false)];
-    let d = validate(&b, RF, true).map_err(bad)?;
+    let d = checked(&b, RF, true)?;
     let code = role.get("code").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    // Chỉ quản trị hệ thống được cấp hoặc sửa vai trò có `*` (chặn tự nâng quyền qua ma trận phân quyền).
+    if !is_sysadmin(&u) {
+        let wants_star = b.get("perms").and_then(|v| v.as_array()).is_some_and(|a| a.iter().any(|p| p.as_str() == Some("*")));
+        let has_star = count(&st.pg, "SELECT COUNT(*) FROM role_permissions WHERE role_id = ? AND perm_code = '*'", &[P::I(id)]).await > 0;
+        if code != "admin" && (wants_star || (has_star && b.get("perms").is_some())) {
+            return Err(forb("Chỉ quản trị hệ thống được cấp hoặc sửa quyền toàn hệ thống"));
+        }
+    }
     let mut tx = begin(&st.pg).await?;
     tx_update(&mut tx, "roles", id, &d).await?;
     if let Some(arr) = b.get("perms").and_then(|v| v.as_array()) {
@@ -1036,6 +1176,8 @@ async fn settings_get(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out 
         let raw: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(*k).fetch_optional(&st.pg).await.map_err(dberr)?.flatten();
         let v = match raw {
             Some(s) => serde_json::from_str::<Value>(&s).unwrap_or(Value::String(s)),
+            // Node trả mảng rỗng khi chưa cấu hình; giao diện lặp trực tiếp trên giá trị này.
+            None if *k == "security.require_2fa_roles" => json!([]),
             None => Value::Null,
         };
         out.insert((*k).into(), v);
@@ -1060,7 +1202,7 @@ async fn holiday_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: He
         f("part", "Buổi nghỉ", K::E(&["full", "morning", "afternoon"]), false),
         f("kind", "Loại ngày", K::E(&["holiday", "makeup"]), false),
     ];
-    let mut d = validate(&b, HF, false).map_err(bad)?;
+    let mut d = checked(&b, HF, false)?;
     if d_get(&d, "part").is_none() {
         d.push(("part", P::S("full".into())));
     }
@@ -1097,7 +1239,7 @@ async fn holiday_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(
         f("part", "part", K::E(&["full", "morning", "afternoon"]), false),
         f("kind", "kind", K::E(&["holiday", "makeup"]), false),
     ];
-    let mut d = validate(&b, HF, true).map_err(bad)?;
+    let mut d = checked(&b, HF, true)?;
     let kind = d_str(&d, "kind").or_else(|| old.get("kind").and_then(|v| v.as_str()).map(String::from)).unwrap_or_default();
     if kind == "makeup" {
         d_set(&mut d, "part", P::S("full".into()));
@@ -1339,7 +1481,7 @@ async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
                 if id != u.id && admin_acc && !is_sysadmin(&u) {
                     Err("chỉ quản trị hệ thống mới đặt lại mật khẩu tài khoản quản trị".into())
                 } else {
-                    let pw = temp_password();
+                    let pw = temp_password_for(db).await;
                     let hp = hash(&pw)?;
                     tx_run(&mut tx, "UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(hp), P::S(ts), P::I(id)]).await?;
                     tx_run(&mut tx, "DELETE FROM sessions WHERE user_id = ?", &[P::I(id)]).await?;

@@ -14,6 +14,9 @@
         </div>
       </BaseCard>
 
+      <PasswordPolicyCard :can-manage="canManage" />
+      <IpAllowCard v-if="canManage" />
+
       <BaseCard v-if="canManage">
         <h3 class="adm-h">Biểu trưng đơn vị</h3>
         <img v-if="logoOk" :src="logoSrc" alt="Biểu trưng hiện tại" style="max-height: 80px; max-width: 100%; margin-bottom: 10px; display: block" @error="logoOk = false" />
@@ -40,6 +43,8 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import PasswordPolicyCard from './PasswordPolicyCard.vue';
+import IpAllowCard from './IpAllowCard.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';

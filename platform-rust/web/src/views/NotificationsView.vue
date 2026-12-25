@@ -39,6 +39,8 @@
       <span class="faint tabular">{{ total }} thông báo</span>
     </div>
 
+    <MustConfirm />
+
     <section v-if="showPending && pending.length" class="pending">
       <h3>Việc đang chờ bạn</h3>
       <RouterLink v-for="(c, i) in pending" :key="i" :to="toPath(c.link)" class="pending-row">
@@ -118,6 +120,7 @@ import { api } from '@/api/client';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { useAbort } from '@/composables/useAbort';
+import MustConfirm from '@/components/shared/MustConfirm.vue';
 import { relTime, userInitials } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';

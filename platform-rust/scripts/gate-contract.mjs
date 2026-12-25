@@ -25,7 +25,7 @@ for (const suite of suites) {
     start(process.execPath, [path.join(REPO, 'server/index.js')], { cwd: REPO, env: nenv }, 'node.log');
     if (!(await wait(`http://127.0.0.1:${N}/api/meta`))) throw new Error('Node không sẵn sàng');
     const db = path.join(data, 'app.db');
-    start(EXE, [], { cwd: data, env: { ...process.env, DATABASE_URL: 'sqlite:' + db.replaceAll('\\', '/'), BIND_ADDR: '127.0.0.1:' + R, NODE_UPSTREAM: `http://127.0.0.1:${N}`, PORTED_MODULES: ported, COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(data, 'uploads'), UI_DIST_DIR: path.join(REPO, 'platform-rust', 'web', 'dist'), INTERNAL_EVENT_SECRET: secret, REDIS_URL: '' } }, 'rust.log');
+    start(EXE, [], { cwd: data, env: { ...process.env, DATABASE_URL: 'sqlite:' + db.replaceAll('\\', '/'), BIND_ADDR: '127.0.0.1:' + R, NODE_UPSTREAM: `http://127.0.0.1:${N}`, PORTED_MODULES: ported, COOKIE_SECURE: 'false', DEFAULT_PASSWORD: d, UPLOAD_DIR: path.join(data, 'uploads'), UI_DIST_DIR: path.join(REPO, 'platform-rust', 'web', 'dist'), INTERNAL_EVENT_SECRET: secret, REDIS_URL: '' } }, 'rust.log');
     if (!(await wait(`http://127.0.0.1:${R}/api/meta`))) throw new Error('Rust không sẵn sàng: ' + fs.readFileSync(path.join(data, 'rust.log'), 'utf8').slice(-600));
     const run = spawn(process.execPath, [path.join(REPO, 'tests/contract/run.mjs'), '--base', `http://127.0.0.1:${R}`, '--db', db, suite], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, QTDH_ADMIN_PW: a, QTDH_DEFAULT_PW: d, QTDH_TEST_PW: t } });
     let out = ''; run.stdout.on('data', (b) => { out += b; }); run.stderr.on('data', (b) => { out += b; });

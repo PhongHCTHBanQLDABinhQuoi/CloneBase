@@ -3,6 +3,37 @@
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
+## Trạng thái gói 8 (admin 14 · automation 7), cập nhật 25/12/2026
+
+"Xong" = đủ 6 điều kiện của `giao-viec-base-lark/00-LUAT-CHUNG.md`. Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+"Một phần" = còn thiếu điều nêu ở cột ghi chú.
+
+| # | Mục | Trạng thái | Ghi chú |
+|---|---|---|---|
+| A1 | Màn bắt buộc bật xác thực hai lớp | Xong | Màn đã có sẵn; chuyển tuyến máy chủ sang Rust |
+| A2 | Quên / đặt lại mật khẩu | Xong | Màn đã có sẵn; chuyển tuyến máy chủ sang Rust. Thư do tiến trình Node gửi |
+| A3 | Nhóm người dùng và vai trò thừa hưởng | Xong | Có ca kiểm leo thang quyền; nhóm hết hạn không cấp quyền |
+| A4 | Tự sửa hồ sơ, riêng tư, thông báo qua thư | Xong | Màn đã có sẵn; chuyển tuyến máy chủ sang Rust |
+| A5 | Đăng nhập một lần (SSO) | **Chưa làm** | Bản Rust chưa có ứng dụng khách HTTPS và gói này không được thêm phụ thuộc; chưa có thông tin hệ thống định danh |
+| A6 | Chính sách mật khẩu cấu hình được | Xong | |
+| A7 | Nhật ký thao tác nhạy cảm 200/403 | Xong | Chỉ ghi yêu cầu đi qua cổng Rust |
+| A8 | Ctrl+K và phím tắt | Xong | |
+| A9 | Chỉ báo kết nối, xử lý nhanh trên thẻ thông báo | Một phần | Xử lý nhanh đã có sẵn; luồng sự kiện vẫn do Node phát, cổng chỉ chuyển tiếp |
+| A10 | Cây phòng ban kéo thả, gộp / tách | Một phần | Có kéo thả và gộp; chưa có thao tác tách (làm tay: tạo đơn vị con rồi chuyển người) |
+| A11 | Giới hạn truy cập theo dải IP | Xong | Sau proxy phải bật `TRUST_PROXY`; không chặn truy cập thẳng vào cổng Node |
+| A12 | Lọc "cần xác nhận đã đọc" và nút xác nhận | Xong | |
+| A13 | Xem trước tác động phân quyền | Xong | |
+| A14 | Liên kết mời khách có hạn | Xong | |
+| T1 | Kích hoạt theo lịch, nhắc trước hạn | Xong | |
+| T2 | Kịch bản liên ứng dụng dựng sẵn | Một phần | Thêm 5 mẫu; mới bấm thử mẫu tài sản tới trình sửa. Luật theo sự kiện vẫn do Node thực thi |
+| T3 | Dựng luồng dạng khối, dùng kết quả bước trước | Một phần | Bố cục khối đã có sẵn; biến kết quả bước mới có ca đơn vị, chưa bấm thử. Chỉ chạy với luật do Rust thực thi |
+| T4 | Thẻ tương tác vào kênh tin nhắn | Xong | Chỉ luật do Rust thực thi mới gửi dạng thẻ; nút "Mở phiếu" chỉ hiện khi sự kiện có đối tượng |
+| T5 | Thêm sự kiện nguồn | Một phần | Đã bấm thử "đặt phòng mới", công việc quá hạn có ca đơn vị; đề xuất quá hạn, đơn nghỉ mới, cấp tài sản chưa chạy thử |
+| T6 | Nhận webhook từ ngoài | Xong | |
+| T7 | Nhật ký từng bước, chạy lại từng bước | Xong | |
+
+Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận dự họp ngay trong tin) **chưa làm**; mới có thẻ xác nhận từ Tự động hóa.
+
 ## Tóm tắt số lượng
 
 - **Tổng số phân hệ có mục §4:** 28

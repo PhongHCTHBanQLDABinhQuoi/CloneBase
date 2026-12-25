@@ -93,12 +93,17 @@ const dirty = computed(() => [...perms.value].sort().join() !== [...(selected.va
 
 const { busy, run, toast } = useAction();
 const confirm = useConfirm();
-function savePerms() {
+let impact = null;
+async function savePerms() {
   const r = selected.value;
   const next = [...perms.value];
+  const hit = await run(() => adminApi.roleImpact(r.id, next).then((x) => (impact = x)));
+  if (!hit) return;
+  const label = (code) => (list.data?.permissions || []).find((p) => p.code === code)?.name || code;
+  const part = (title, codes) => (codes.length ? `${title}: ${codes.map(label).join('; ')}. ` : '');
   confirm.ask({
     title: 'Lưu quyền của vai trò',
-    message: `Thay đổi quyền của "${r.name}" áp dụng cho ${r.user_count} người đang giữ vai trò này.`,
+    message: `${part('Thêm', impact.added)}${part('Bớt', impact.removed)}${impact.holders} người đang giữ vai trò (kể cả qua nhóm): ${impact.gaining} người được thêm quyền, ${impact.losing} người mất quyền.`,
     okText: 'Lưu quyền',
     action: async () => {
       const ok = await run(() => adminApi.updateRole(r.id, { perms: next }), 'Đã lưu quyền');

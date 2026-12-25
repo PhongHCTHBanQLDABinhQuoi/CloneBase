@@ -7,7 +7,8 @@
           <BaseButton v-if="canManage" size="sm" @click="openForm(s.kind, null)">Thêm</BaseButton>
         </div>
         <StateView :state="s.rows.length ? 'ready' : 'empty'" icon="building">
-          <DataTable :columns="s.cols" :rows="s.rows" :clickable="canManage" :scroll-x="420" @row-click="(r) => openForm(s.kind, r)" />
+          <DeptTree v-if="s.kind === 'departments'" :rows="s.rows" :can-manage="canManage" @open="(r) => openForm(s.kind, r)" @move="moveDept" />
+          <DataTable v-else :columns="s.cols" :rows="s.rows" :clickable="canManage" :scroll-x="420" @row-click="(r) => openForm(s.kind, r)" />
         </StateView>
       </div>
     </div>
@@ -32,6 +33,14 @@
       <div class="field-group"><label>Thứ tự</label><NInputNumber v-model:value="f.sort_order" :precision="0" clearable style="width: 100%" /></div>
     </div>
     <div class="field-group" style="margin-bottom: 0"><label>Mô tả</label><NInput v-model:value="f.description" type="textarea" :rows="2" :maxlength="2000" /></div>
+    <div v-if="isDept && editing && canMerge" class="field-group" style="margin-top: 14px">
+      <label>Gộp đơn vị này vào đơn vị khác</label>
+      <div class="adm-row">
+        <DeptSelect v-model="mergeInto" :exclude-ids="[editing.id]" />
+        <BaseButton variant="danger" :disabled="!mergeInto" @click="merge">Gộp</BaseButton>
+      </div>
+      <p class="faint">Người và đơn vị trực thuộc chuyển sang đơn vị nhận; đơn vị này bị xóa. Hồ sơ cũ vẫn ghi theo đơn vị cũ.</p>
+    </div>
     <template #footer>
       <BaseButton v-if="editing" variant="danger" @click="remove">Xóa</BaseButton>
       <BaseButton variant="ghost" @click="open = false">Hủy</BaseButton>
@@ -50,6 +59,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
+import DeptTree from './DeptTree.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
@@ -59,6 +69,8 @@ import { DEPT_KINDS, JOB_GROUPS, listOf, toOptions, useAction, useConfirm, useLo
 const auth = useAuthStore();
 const dir = useDirectoryStore();
 const canManage = computed(() => auth.hasPerm('admin.departments.manage'));
+const canMerge = computed(() => canManage.value && auth.hasPerm('admin.users.manage'));
+const mergeInto = ref(null);
 const list = useLoader(async () => {
   const [d, p] = await Promise.all([adminApi.departments(), adminApi.positions()]);
   return { departments: listOf(d), positions: listOf(p) };
@@ -94,6 +106,7 @@ const keys = () => (isDept.value ? DEPT_KEYS : POS_KEYS);
 function openForm(k, row) {
   kind.value = k;
   editing.value = row;
+  mergeInto.value = null;
   for (const key of keys()) f[key] = row?.[key] ?? null;
   open.value = true;
 }
@@ -115,6 +128,30 @@ async function submit() {
     open.value = false;
     reload();
   }
+}
+function moveDept({ row, parent }) {
+  confirm.ask({
+    title: 'Chuyển đơn vị',
+    message: parent ? `Chuyển "${row.name}" về trực thuộc "${parent.name}"?` : `Đưa "${row.name}" lên cấp cao nhất?`,
+    okText: 'Chuyển',
+    action: async () => { if (await run(() => adminApi.updateOrg('departments', row.id, { parent_id: parent?.id ?? null }), 'Đã chuyển')) reload(); }
+  });
+}
+function merge() {
+  const row = editing.value;
+  const into = list.data.departments.find((d) => d.id === mergeInto.value);
+  if (!into) return;
+  confirm.ask({
+    title: 'Xác nhận gộp đơn vị',
+    message: `Gộp "${row.name}" (${row.member_count ?? 0} người) vào "${into.name}"? Đơn vị "${row.name}" sẽ bị xóa, không hoàn tác được.`,
+    okText: 'Gộp',
+    action: async () => {
+      if (await run(() => adminApi.mergeDept(row.id, into.id), 'Đã gộp')) {
+        open.value = false;
+        reload();
+      }
+    }
+  });
 }
 function remove() {
   const row = editing.value;

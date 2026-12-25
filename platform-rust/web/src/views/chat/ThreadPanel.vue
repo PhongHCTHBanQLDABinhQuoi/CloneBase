@@ -7,9 +7,9 @@
     <div ref="scroller" class="content">
       <StateView :state="state" :message="error" @retry="load">
         <template v-if="root">
-          <MessageItem :m="root" :me-id="meId" in-thread :can-close-poll="false" @react="react" @vote="vote" @navigate="(to) => $emit('navigate', to)" @jump="(id) => $emit('jump', { id })" />
+          <MessageItem :m="root" :me-id="meId" in-thread :can-close-poll="false" @react="react" @card-confirm="cardConfirm" @vote="vote" @navigate="(to) => $emit('navigate', to)" @jump="(id) => $emit('jump', { id })" />
           <div class="count">{{ items.length }} trả lời</div>
-          <MessageItem v-for="m in items" :key="m.id" :m="m" :me-id="meId" in-thread :menu="menuFor(m)" @react="react" @action="onAction" @navigate="(to) => $emit('navigate', to)" />
+          <MessageItem v-for="m in items" :key="m.id" :m="m" :me-id="meId" in-thread :menu="menuFor(m)" @react="react" @card-confirm="cardConfirm" @action="onAction" @navigate="(to) => $emit('navigate', to)" />
         </template>
       </StateView>
     </div>
@@ -85,6 +85,9 @@ async function send({ body, file_ids }) {
 }
 async function react(m, emoji) {
   try { replace(await chatApi.react(m.id, emoji)); } catch (e) { toast.push(e.message, 'danger'); }
+}
+async function cardConfirm(m) {
+  try { replace(await chatApi.cardConfirm(m.id)); } catch (e) { toast.push(e.message, 'danger'); }
 }
 async function vote(m, ids) {
   try { replace(await chatApi.vote(m.id, ids)); } catch (e) { toast.push(e.message, 'danger'); }

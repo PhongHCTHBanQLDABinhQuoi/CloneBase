@@ -929,6 +929,21 @@ pub async fn read(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Body) 
     st.news.mark_read(id, u.id, opt_bool(&b, "confirm") == Some(true)).await?;
     ok(json!({ "ok": true }))
 }
+/// Bài quan trọng người dùng nhìn thấy được mà chưa xác nhận đã đọc.
+pub(super) async fn pending_confirm(news: &super::NewsService, u: &platform_core::User) -> Result<Vec<Value>, sqlx::Error> {
+    let (cond, mut ps) = news.visible_where(u).await?;
+    ps.push(P::I(u.id));
+    news.all(
+        &format!("SELECT p.id, p.title, p.publish_at FROM news_posts p WHERE p.deleted_at IS NULL AND p.important = 1 AND {cond} AND NOT EXISTS (SELECT 1 FROM news_reads r WHERE r.post_id = p.id AND r.user_id = ? AND r.confirmed_at IS NOT NULL) ORDER BY p.publish_at DESC LIMIT 50"),
+        &ps,
+    )
+    .await
+}
+
+pub async fn must_confirm(State(st): St, Mu(u): Mu) -> R {
+    ok(json!({ "items": pending_confirm(&st.news, &u).await? }))
+}
+
 pub async fn confirm(State(st): St, Mu(u): Mu, Path(id): Path<i64>) -> R {
     let post = st.news.viewable(&u, id).await?;
     if !NewsService::is_published(&post) {

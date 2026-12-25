@@ -470,6 +470,7 @@ const routes = [
   { path: '/kpi/products/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'products', id: to.params.id } }) },
   { path: '/:pathMatch(.*)*', redirect: '/home' },
   // Đặt lại mật khẩu bằng mã trong email — công khai, App.vue tự dựng màn này.
+  { path: '/invite', name: 'invite', component: () => import('@/views/InviteView.vue'), meta: { public: true } },
   { path: '/reset-password', name: 'reset-password', component: () => import('@/views/ResetPasswordView.vue'), meta: { public: true } },
   // Bảng điều hành tùy chỉnh (router xếp hạng theo độ cụ thể nên đứng sau tuyến bắt-tất-cả vẫn khớp).
   { path: '/dashboard/boards', name: 'dashboard-boards', component: () => import('@/views/dashboard/DashboardBoardsView.vue'), meta: { title: 'Bảng điều hành', subtitle: 'Bảng theo dõi tùy chỉnh', icon: 'chart' } },

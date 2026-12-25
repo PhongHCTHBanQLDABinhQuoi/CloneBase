@@ -1,5 +1,6 @@
 <template>
   <div class="app-shell">
+    <ShortcutPalette />
     <a href="#main-content" class="skip-link">Bỏ qua tới nội dung chính</a>
     <!-- Sidebar cố định trên desktop >= 1024px -->
     <aside :class="['sidebar', { collapsed }]">
@@ -94,6 +95,10 @@
             <AppIcon :name="themeStore.isDark ? 'sun' : 'moon'" :size="18" />
           </button>
 
+          <span v-if="liveState" :class="['live', liveState]" role="status" :title="LIVE[liveState]">
+            <i aria-hidden="true" /><span class="live-txt">{{ LIVE[liveState] }}</span>
+          </span>
+
           <NotificationBell />
 
           <NDropdown :options="userMenuOptions" trigger="click" @select="onUserMenu">
@@ -145,8 +150,11 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import SideNav from './SideNav.vue';
-import GlobalSearch from './GlobalSearch.vue';
+// Hai bảng khác nhau: CommandPalette = tìm nhanh toàn hệ thống (Ctrl+K);
+// ShortcutPalette = bảng lệnh điều hướng + phím tắt (Ctrl+Shift+K, phím “?”).
 import CommandPalette from './CommandPalette.vue';
+import ShortcutPalette from './ShortcutPalette.vue';
+import GlobalSearch from './GlobalSearch.vue';
 import NotificationBell from './NotificationBell.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useMetaStore } from '@/stores/meta';
@@ -164,6 +172,10 @@ const askLogout = ref(false);
 const mobileNavOpen = ref(false);
 const badges = ref({ timeoff: 0, tasks: 0, requests: 0, chat: 0 });
 let eventSource = null;
+let retryTimer = null;
+// Trạng thái luồng thời gian thực; rỗng = chưa mở luồng (chưa đăng nhập, chế độ xem mẫu).
+const liveState = ref('');
+const LIVE = { connecting: 'Đang kết nối', open: 'Trực tuyến', lost: 'Mất kết nối, đang thử lại' };
 let unreadTimer = null;
 let unreadAt = 0;
 
@@ -210,6 +222,8 @@ function onUserMenu(key) {
 
 async function confirmLogout() {
   askLogout.value = false;
+  clearTimeout(retryTimer);
+  liveState.value = '';
   if (eventSource) {
     eventSource.close();
     eventSource = null;
@@ -225,6 +239,17 @@ function connectEvents() {
   if (eventSource) eventSource.close();
   try {
     eventSource = new EventSource('/api/events');
+    const source = eventSource;
+    liveState.value = 'connecting';
+    source.onopen = () => { liveState.value = 'open'; };
+    source.onerror = () => {
+      liveState.value = 'lost';
+      // Trình duyệt tự nối lại khi rớt mạng; chỉ khi bị đóng hẳn (máy chủ trả lỗi) mới phải mở lại.
+      if (source.readyState === EventSource.CLOSED && source === eventSource) {
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(connectEvents, 10000);
+      }
+    };
     // Quản trị vừa phục hồi CSDL: dữ liệu đang hiển thị đã lệch, tải lại trang.
     eventSource.addEventListener('reload', () => {
       toast.push('Dữ liệu hệ thống vừa được phục hồi, đang tải lại…', 'info', 4000);
@@ -303,6 +328,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  clearTimeout(retryTimer);
+  liveState.value = '';
   if (eventSource) {
     eventSource.close();
     eventSource = null;
@@ -626,4 +653,10 @@ onBeforeUnmount(() => {
     height: 38px;
   }
 }
+.live { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); }
+.live.open i { background: var(--done, #2e7d32); }
+.live.lost { color: var(--danger, #c62828); }
+.live.lost i { background: var(--danger, #c62828); }
+@media (max-width: 1279px) { .live-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 </style>

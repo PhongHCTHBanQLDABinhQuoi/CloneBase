@@ -3,7 +3,7 @@
 // Mọi tài khoản/nhân sự ở đây là GIẢ ("… Mẫu"). `data-demo/` đã nằm trong .gitignore.
 // Biến tuỳ chọn: BAN_MAU_EXE (đường dẫn platform-web.exe), BAN_MAU_UI_DIST (thư mục web/dist muốn phục vụ ở /ui),
 //                BAN_MAU_PORT (cổng Rust, mặc định 8180; Node = cổng + 1),
-//                BAN_MAU_PORTED (danh sách phân hệ chạy Rust, dùng khi không có platform-rust/.env).
+//                BAN_MAU_PORTED (danh sách phân hệ chạy Rust, dùng khi worktree không có platform-rust/.env).
 // Mật khẩu sinh ngẫu nhiên lần đầu, lưu ở data-demo/ban-mau.json — KHÔNG in ra màn hình.
 // Nạp dữ liệu nghiệp vụ mẫu: node platform-rust/scripts/ban-mau-nap.mjs (sau khi bản mẫu đã chạy).
 import { spawn } from 'node:child_process';

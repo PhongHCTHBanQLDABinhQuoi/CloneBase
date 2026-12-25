@@ -46,8 +46,15 @@
             <b>{{ m.reply_to.user_name }}</b>
             <span>{{ m.reply_to.recalled ? 'Tin nhắn đã được thu hồi' : m.reply_to.body || (m.reply_to.has_files ? '[Tệp đính kèm]' : '') }}</span>
           </button>
+          <!-- Hai loại thẻ khác nhau, không gộp: `meta.card` là thẻ đề xuất / cuộc họp (gói 1),
+               còn `meta.type === 'card'` là thẻ do máy phát kèm nút xác nhận đã đọc (gói 8). -->
           <CardMessage v-if="m.meta?.card" :card="m.meta.card" @navigate="(to) => $emit('navigate', to)" />
           <div v-else-if="m.body" class="text"><MessageText :body="digest ? m.body.split('\n')[0] : m.body" /></div>
+          <div v-if="card" class="card-acts">
+            <BaseButton v-if="card.link" size="sm" variant="secondary" @click="$emit('navigate', card.link)">Mở phiếu</BaseButton>
+            <BaseButton v-if="card.confirm" size="sm" :disabled="card.confirmed.includes(meId)" @click="$emit('card-confirm', m)">{{ card.confirmed.includes(meId) ? 'Bạn đã xác nhận' : 'Xác nhận' }}</BaseButton>
+            <span v-if="card.confirm" class="meta-line">{{ card.confirmed.length }} người đã xác nhận</span>
+          </div>
           <div v-if="digest" class="digest">
             <div v-for="sec in digest" :key="sec.key" class="dg-sec">
               <button type="button" class="dg-title" @click="$emit('navigate', sec.link)">
@@ -121,7 +128,7 @@ const props = defineProps({
   canClosePoll: { type: Boolean, default: false },
   menu: { type: Array, default: () => [] }
 });
-const emit = defineEmits(['action', 'react', 'vote', 'close-poll', 'jump', 'thread', 'navigate']);
+const emit = defineEmits(['action', 'react', 'vote', 'close-poll', 'jump', 'thread', 'navigate', 'card-confirm']);
 
 const dir = useDirectoryStore();
 const myVotes = computed(() => props.m.poll?.my_votes || []);
@@ -143,6 +150,10 @@ const pollNote = computed(() => {
     p.deadline && `hạn ${fmtDateTime(p.deadline)}`,
     p.closed && 'đã kết thúc'
   ].filter(Boolean).join(' · ');
+});
+const card = computed(() => {
+  const d = props.m.meta;
+  return !props.m.recalled && props.m.kind === 'bot' && d?.type === 'card' ? { ...d, confirmed: d.confirmed || [] } : null;
 });
 const digest = computed(() => {
   const d = props.m.meta;
@@ -189,6 +200,7 @@ const meta = computed(() => {
 .bar i { display: block; height: 100%; background: var(--accent); }
 .cnt { font-size: 12px; color: var(--ink-faint); white-space: nowrap; }
 .poll-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--ink-faint); margin-top: 6px; }
+.card-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-left: 3px solid var(--accent); padding-left: 10px; }
 .digest { width: min(480px, 100%); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; }
 .dg-sec { padding: 4px 0; }
 .dg-title, .dg-link { border: 0; background: transparent; padding: 0; text-align: left; }

@@ -29,6 +29,16 @@ export const WF_OPS = {
 
 export const toOptions = (map) => Object.entries(map || {}).map(([value, label]) => ({ value, label }));
 
+export function scheduleText(s, event) {
+  if (event === 'schedule.on.webhook') return 'chạy ngay khi nhận lời gọi';
+  if (event.startsWith('schedule.on.')) return event === 'schedule.on.request_overdue' ? `quá ${s.days_before} ngày` : 'quét mỗi phút';
+  const parts = [`lúc ${s.time}`];
+  if (event === 'schedule.weekly') parts.push(s.weekday === 7 ? 'Chủ nhật' : `thứ ${s.weekday + 1}`);
+  if (event === 'schedule.monthly') parts.push(s.day === 'last' ? 'ngày cuối tháng' : `ngày ${s.day}`);
+  if (event === 'schedule.date_reminder') parts.push(`trước ${s.days_before} ngày theo ${s.source === 'table' ? 'cột ngày của bảng' : 'hạn công việc'}`);
+  return parts.join(', ');
+}
+
 export function eventLabel(meta, name) {
   return meta?.events?.find((e) => e.name === name)?.label || name;
 }

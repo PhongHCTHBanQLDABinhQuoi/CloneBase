@@ -3,6 +3,7 @@
     <NMessageProvider placement="bottom-right" :duration="3200">
       <NDialogProvider>
         <ResetPasswordView v-if="isResetRoute" />
+        <InviteView v-else-if="isInviteRoute" />
         <Setup2faView v-else-if="needs2fa" />
         <LoginView v-else-if="isLoginRoute" />
         <AppShell v-else-if="showShell">
@@ -30,6 +31,7 @@ import ToastHost from '@/components/ui/ToastHost.vue';
 import LoginView from '@/views/LoginView.vue';
 import ResetPasswordView from '@/views/ResetPasswordView.vue';
 import Setup2faView from '@/views/Setup2faView.vue';
+import InviteView from '@/views/InviteView.vue';
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -39,6 +41,7 @@ const naiveTheme = computed(() => getNaiveTheme(themeStore.isDark));
 const themeOverrides = computed(() => getThemeOverrides(themeStore.isDark));
 
 const isResetRoute = computed(() => !auth.booting && route.name === 'reset-password');
+const isInviteRoute = computed(() => !auth.booting && route.name === 'invite');
 const needs2fa = computed(() => !auth.booting && auth.isAuthenticated && auth.mustSetup2fa);
 // Còn nợ đổi mật khẩu thì luôn ở màn đăng nhập, kể cả khi đăng nhập lại ngay trên trang đang mở.
 const isLoginRoute = computed(() => route.name === 'login'
