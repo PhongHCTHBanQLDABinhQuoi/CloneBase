@@ -825,7 +825,11 @@ impl AutomationService {
                 let body = self.render(&gs("body"), scope, 4000).await.trim().to_string();
                 if body.is_empty() { return Err("Nội dung tin nhắn trống sau khi thay biến".into()); }
                 let cid = to_int(cfg.get("conversation_id")).unwrap_or(0);
-                let msg = match crate::chat::ChatService::new(self.db.clone()).send_message(user, cid, &json!({"body": body})).await { Ok(m) => m, Err(e) => return Err(resp_msg(e.into_response()).await) };
+                // Thẻ tương tác: liên kết chỉ trong hệ thống; tiêu đề là dòng đầu của nội dung.
+                let card = (cfg.get("card") == Some(&json!(true))).then(|| {
+                    json!({"type": "card", "link": Some(scope.link.as_str()).filter(|l| l.starts_with('/') && !l.starts_with("//")), "confirm": cfg.get("confirm") == Some(&json!(true)), "confirmed": []})
+                });
+                let msg = match crate::chat::ChatService::new(self.db.clone()).send_with_card(user, cid, &json!({"body": body}), card).await { Ok(m) => m, Err(e) => return Err(resp_msg(e.into_response()).await) };
                 Ok(("Đã gửi tin vào kênh".into(), Some(json!({"type": "chat", "id": msg.get("id"), "link": format!("/chat/{cid}")}))))
             }
             _ => self.call_webhook(scope, &cfg, run_id, index).await,
@@ -1190,7 +1194,11 @@ impl AutomationService {
                     }
                     let body = cs("body", 4000).trim().to_string();
                     if body.is_empty() { return bad(&format!("{whr}: cần nhập nội dung tin nhắn")); }
-                    json!({"conversation_id": cid, "body": body})
+                    let mut chat = json!({"conversation_id": cid, "body": body});
+                    for k in ["card", "confirm"] {
+                        if c.get(k) == Some(&json!(true)) { chat[k] = json!(true); }
+                    }
+                    chat
                 }
                 _ => {
                     let url = cs("url", 500).trim().to_string();

@@ -63,6 +63,8 @@
       <NSelect v-model:value="c.conversation_id" :options="meta.conversations.map((x) => ({ value: x.id, label: x.name || `#${x.id}` }))" filterable placeholder="Chọn kênh" />
     </div>
     <div class="field-group"><label>Nội dung tin nhắn *</label><NInput v-model:value="c.body" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" :maxlength="4000" /></div>
+    <NCheckbox v-model:checked="c.card">Gửi dạng thẻ, có nút mở phiếu</NCheckbox>
+    <NCheckbox v-if="c.card" v-model:checked="c.confirm">Thêm nút “Xác nhận”, hiện số người đã bấm</NCheckbox>
   </template>
 
   <template v-else-if="action.type === 'webhook'">

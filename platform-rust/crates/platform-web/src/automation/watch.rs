@@ -153,4 +153,32 @@ mod tests {
         assert_eq!(svc.tick("2026-12-28 08:01:00").await, 1);
         assert_eq!(count(&db, "SELECT COUNT(*) FROM notifications WHERE title LIKE 'Sau: Đã gửi%'", &[]).await, 1);
     }
+
+    #[tokio::test]
+    async fn the_tuong_tac_chi_thanh_vien_xac_nhan_mot_lan() {
+        let (db, _) = setup().await;
+        for sql in [
+            "INSERT INTO users (id, username, full_name, status) VALUES (3,'c','C','active')",
+            "INSERT OR IGNORE INTO role_permissions (role_id, perm_code) VALUES (90,'chat.use')",
+            "INSERT INTO chat_conversations (id, kind, name) VALUES (5,'group','Tổ')",
+            "INSERT INTO chat_members (conversation_id, user_id) VALUES (5,1), (5,2)",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        let chat = crate::chat::ChatService::new(db.clone());
+        let user = |id| {
+            let db = db.clone();
+            async move { platform_core::rbac::load_user(&db, id).await.unwrap().unwrap() }
+        };
+        let card = json!({"type": "card", "link": "/tasks/1", "confirm": true, "confirmed": []});
+        let m = chat.send_with_card(&user(1).await, 5, &json!({"body": "Họp"}), Some(card)).await.ok().unwrap();
+        let mid = m["id"].as_i64().unwrap();
+        assert!(chat.confirm_card(&user(3).await, mid).await.is_err(), "người ngoài kênh");
+        let b = user(2).await;
+        chat.confirm_card(&b, mid).await.ok().unwrap();
+        let after = chat.confirm_card(&b, mid).await.ok().unwrap();
+        assert_eq!(after["meta"]["confirmed"], json!([2]));
+        let plain = chat.send_message(&b, 5, &json!({"body": "thường", "meta": {"type": "card"}})).await.ok().unwrap();
+        assert!(chat.confirm_card(&b, plain["id"].as_i64().unwrap()).await.is_err(), "client không tự tạo được thẻ");
+    }
 }

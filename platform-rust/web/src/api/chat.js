@@ -40,6 +40,7 @@ export const chatApi = {
   locate: (mid) => api.get(`${M}/${mid}/locate`),
   thread: (mid) => api.get(`${M}/${mid}/thread`),
   recall: (mid) => api.post(`${M}/${mid}/recall`, {}),
+  cardConfirm: (mid) => api.post(`${M}/${mid}/card-confirm`, {}),
   react: (mid, emoji) => api.post(`${M}/${mid}/react`, { emoji }),
   pinMessage: (mid, pinned) => api.post(`${M}/${mid}/pin`, { pinned }),
   save: (mid, saved) => api.post(`${M}/${mid}/save`, { saved }),
