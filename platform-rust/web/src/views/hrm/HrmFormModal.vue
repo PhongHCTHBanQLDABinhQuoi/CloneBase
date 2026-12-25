@@ -9,7 +9,7 @@
           <NInput v-if="fd.type === 'textarea'" v-model:value="model[fd.key]" type="textarea" :rows="3" />
           <NInputNumber v-else-if="fd.type === 'number'" v-model:value="model[fd.key]" :show-button="false" clearable />
           <NDatePicker v-else-if="fd.type === 'date'" v-model:formatted-value="model[fd.key]" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable />
-          <NSelect v-else-if="fd.type === 'select' || fd.type === 'multiselect'" v-model:value="model[fd.key]" :options="fd.options || []" :multiple="fd.type === 'multiselect'" filterable clearable />
+          <NSelect v-else-if="fd.type === 'select' || fd.type === 'multiselect'" v-model:value="model[fd.key]" :options="fd.options || []" :multiple="fd.type === 'multiselect'" :disabled="fd.disabled" filterable clearable />
           <NSwitch v-else-if="fd.type === 'bool'" v-model:value="model[fd.key]" :checked-value="1" :unchecked-value="0" />
           <UserSelect v-else-if="fd.type === 'user'" v-model="model[fd.key]" />
           <UserSelect v-else-if="fd.type === 'users'" v-model="model[fd.key]" multiple />

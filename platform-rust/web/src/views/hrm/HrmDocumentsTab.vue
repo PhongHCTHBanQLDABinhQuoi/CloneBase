@@ -1,21 +1,31 @@
 <template>
   <div>
+    <SubNav v-if="viewState !== 'forbidden'" :model-value="filters.status || 'all'" :tabs="statusTabs" aria-label="Tình trạng giấy tờ" @update:model-value="pickStatus" />
     <FilterBar v-model="q" placeholder="Tìm tên, loại giấy tờ..." @update:model-value="debounced">
       <NSelect v-model:value="filters.type_id" :options="typeOpts" clearable placeholder="Loại giấy tờ" style="width: 200px" @update:value="apply" />
-      <NSelect v-model:value="filters.status" :options="statusOpts" clearable placeholder="Tình trạng" style="width: 160px" @update:value="apply" />
       <DeptSelect v-model="filters.department_id" style="width: 180px" @update:model-value="apply" />
-      <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="exportFile('csv')"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" title="Excel cần máy chủ Node đang chạy" @click="exportFile('xlsx')"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
       <BaseButton variant="secondary" size="sm" @click="bulkOpen = true; bulk = null"><AppIcon name="upload" :size="14" /><span>Tải lên hàng loạt</span></BaseButton>
       <BaseButton variant="secondary" size="sm" :loading="busy" @click="remind">Gửi nhắc hết hạn</BaseButton>
     </FilterBar>
-    <p v-if="data?.counts" class="faint">
-      Còn hạn {{ data.counts.valid }} · Sắp hết hạn {{ data.counts.expiring }} · Đã hết hạn {{ data.counts.expired }} · Không thời hạn {{ data.counts.noexpiry }}
-    </p>
 
     <StateView :state="viewState" icon="file" title="Chưa có giấy tờ" :message="error" @retry="load">
-      <DataTable :columns="cols" :rows="data?.rows || []" :pagination="false" :scroll-x="920" @row-click="(r) => $emit('open', r.user_id, 'documents')">
+      <DataTable :columns="cols" :rows="data?.rows || []" :pagination="false" :scroll-x="1150" @row-click="(r) => $emit('open', r.user_id, 'documents')">
+        <template #cell-full_name="{ row }">
+          <div>{{ row.full_name }}</div>
+          <div class="faint">{{ row.department_name }}</div>
+        </template>
+        <template #cell-issue_date="{ row }">
+          <div>{{ fmtDate(row.issue_date) }}</div>
+          <div class="faint">{{ row.issue_place }}</div>
+        </template>
+        <template #cell-file_count="{ row }">{{ row.file_count ?? 0 }}</template>
         <template #cell-expiry_date="{ row }">{{ fmtDate(row.expiry_date) }}</template>
-        <template #cell-status="{ row }"><StatusChip :tone="DOC_STATUS[row.status]?.tone">{{ DOC_STATUS[row.status]?.label }}</StatusChip></template>
+        <template #cell-status="{ row }">
+          <StatusChip :tone="DOC_STATUS[row.status]?.tone">{{ DOC_STATUS[row.status]?.label }}</StatusChip>
+          <div class="faint">{{ dayText(row.days_left) }}</div>
+        </template>
       </DataTable>
       <NPagination v-if="(data?.total || 0) > size" v-model:page="page" :page-size="size" :item-count="data.total" style="margin-top: 12px" @update:page="load" />
     </StateView>
@@ -40,7 +50,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { NPagination, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -49,17 +59,18 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import SubNav from '@/components/ui/SubNav.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import StateView from '@/components/shared/StateView.vue';
 import { fmtDate } from '@/utils/format';
 import { hrmApi } from '@/api/hrm';
-import { DOC_STATUS, useAction, useLoader } from './hrmShared';
+import { DOC_STATUS, dayText, useAction, useLoader } from './hrmShared';
 
 defineEmits(['open']);
 const { busy, run, toast } = useAction();
 
 const q = ref('');
-const filters = reactive({ type_id: null, status: null, department_id: null });
+const filters = reactive({ type_id: null, status: 'expiring', department_id: null });
 const page = ref(1);
 const size = 50;
 const typeOpts = ref([]);
@@ -68,20 +79,25 @@ const bulk = ref(null);
 let fileIds = [];
 let timer = null;
 
-const statusOpts = Object.entries(DOC_STATUS).map(([value, m]) => ({ value, label: m.label }));
 const cols = [
   { key: 'full_name', label: 'Nhân sự', width: 180 },
-  { key: 'department_name', label: 'Phòng', width: 150 },
   { key: 'type_name', label: 'Loại giấy tờ', minWidth: 180 },
   { key: 'doc_no', label: 'Số hiệu', width: 130 },
+  { key: 'issue_date', label: 'Ngày cấp, nơi cấp', width: 160 },
   { key: 'expiry_date', label: 'Hết hạn', width: 110 },
-  { key: 'status', label: 'Tình trạng', width: 140 }
+  { key: 'status', label: 'Tình trạng', width: 140 },
+  { key: 'file_count', label: 'Số tệp', width: 80 }
 ];
 const query = () => ({ q: q.value.trim(), ...filters });
 const loader = useLoader(() => hrmApi.documents({ ...query(), page: page.value, size }));
 const { data, error, load } = loader;
 const viewState = loader.view(() => !data.value?.rows?.length);
 
+const statusTabs = computed(() => [...['expiring', 'expired', 'valid', 'noexpiry'].map((k) => [k, DOC_STATUS[k].label]), ['all', 'Tất cả']].map(([key, label]) => ({
+  key, label,
+  count: key === 'all' ? Object.values(data.value?.counts || {}).reduce((a, b) => a + Number(b || 0), 0) : data.value?.counts?.[key]
+})));
+function pickStatus(s) { filters.status = s === 'all' ? null : s; apply(); }
 function apply() { page.value = 1; load(); }
 function debounced() { clearTimeout(timer); timer = setTimeout(apply, 300); }
 async function pick(e) {
@@ -98,8 +114,8 @@ async function commit() {
   if (ok) load();
 }
 const remind = () => run(() => hrmApi.runDocReminders(), (r) => `Đã gửi nhắc ${r.sent} giấy tờ.`);
-async function exportCsv() {
-  try { await hrmApi.exportDocuments(query()); } catch (e) { toast.push(e.message, 'danger'); }
+async function exportFile(format) {
+  try { await hrmApi.exportDocuments(query(), format); } catch (e) { toast.push(e.message, 'danger'); }
 }
 onMounted(async () => {
   load();

@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef } from 'vue';
 import { useToastStore } from '@/stores/toast';
-import { fmtDate } from '@/utils/format';
+import { fmtDate, todayIso } from '@/utils/format';
 
 export const NO_ACCESS = 'Không có quyền xem';
 
@@ -24,6 +24,38 @@ export const STATE_TONE = {
   pending: 'review', approved: 'done', rejected: 'danger', cancelled: 'cancelled', applied: 'done',
   scheduled: 'info', on_leave: 'review', returned: 'done'
 };
+
+/** Ngưỡng cảnh báo hạn của bản cũ: hợp đồng ≤ 30 ngày, nâng bậc ≤ 60 ngày. */
+export const CONTRACT_WARN_DAYS = 30;
+export const RAISE_WARN_DAYS = 60;
+
+/** Số ngày từ hôm nay tới `date` (âm = đã qua); null khi không có ngày. */
+export function daysLeft(date) {
+  if (!date) return null;
+  const d = Date.parse(String(date).slice(0, 10));
+  return Number.isNaN(d) ? null : Math.round((d - Date.parse(todayIso())) / 86400000);
+}
+export const contractClass = (end) => { const n = daysLeft(end); return n !== null && n <= CONTRACT_WARN_DAYS ? 'hrm-danger' : ''; };
+export const raiseClass = (date) => { const n = daysLeft(date); return n !== null && n <= RAISE_WARN_DAYS ? 'hrm-warn' : ''; };
+
+/** Huy hiệu thời hạn hợp đồng. Không có ngày kết thúc = không xác định thời hạn (không phải thiếu dữ liệu). */
+export function termChip(end) {
+  const n = daysLeft(end);
+  if (n === null) return { label: 'Không xác định thời hạn', tone: 'done' };
+  if (n < 0) return { label: `Đã hết hạn ${-n} ngày`, tone: 'todo' };
+  return { label: `Còn ${n} ngày`, tone: n <= CONTRACT_WARN_DAYS ? 'danger' : 'done' };
+}
+/** Dòng "còn N ngày / quá N ngày". */
+export function dayText(n) {
+  if (n === null || n === undefined) return '';
+  return n < 0 ? `quá ${-n} ngày` : `còn ${n} ngày`;
+}
+
+/** Che một phần số định danh / mã số thuế của người thân trên bảng. */
+export const maskNo = (v) => (v ? `•••• ${String(v).slice(-4)}` : '—');
+
+/** Nhãn thời điểm in + người in cho chân bản in. */
+export const printStamp = (name) => `Người in: ${name || '—'} · ${new Date().toLocaleString('vi-VN')}`;
 
 const f = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...extra });
 
@@ -66,11 +98,64 @@ export const PROFILE_GROUPS = [
   ] }
 ];
 
+/** Các dòng [nhãn, giá trị] của một khối hồ sơ — dùng chung cho ngăn hồ sơ và bản in. */
+export function profileRows(detail, group) {
+  const u = detail.user || {};
+  const p = detail.profile || {};
+  const rows = [];
+  if (group.key === 'user') {
+    rows.push(['Họ và tên', show(u.full_name)], ['Tên đăng nhập', u.username ? `@${u.username}` : '—'], ['Mã nhân viên', show(u.employee_code)],
+      ['Phòng', show(u.department_name)], ['Chức vụ', show(u.position_name)], ['Chức danh', show(u.title)], ['Điện thoại', show(u.phone)], ['Email', show(u.email)]);
+  }
+  for (const fd of group.fields) {
+    let value;
+    if (fd.key === 'job_position_id') {
+      const j = detail.job_position;
+      value = j ? [`${j.code} – ${j.name}`, [j.rank_title, j.rank_grade].filter(Boolean).join(' ')].filter(Boolean).join(' · ') : show(p.job_position_id);
+    } else if (fd.key === 'leave_reason_id') value = show(detail.leave_reason);
+    else if (fd.key === 'grade_group') {
+      const g = GRADE_GROUPS[p.grade_group || detail.default_group];
+      value = g ? `${g}${p.grade_group ? '' : ' (tự xác định)'}` : show(p.grade_group);
+    } else value = show(fd.source === 'user' ? u[fd.key] : p[fd.key], fd.type, fd.options);
+    rows.push([fd.label, value]);
+  }
+  if (group.key === 'employment' && detail.next_raise) {
+    const nr = detail.next_raise;
+    rows.push(['Nâng bậc dự kiến', nr.date ? `${fmtDate(nr.date)}, ${nr.basis}` : nr.basis || '—']);
+  }
+  return rows;
+}
+
+/** Trường tùy chỉnh gom theo nhóm (máy chủ đã lọc trường nhạy cảm theo quyền). */
+export function customGroups(custom) {
+  const groups = new Map();
+  for (const c of custom || []) {
+    const g = c.group_name || 'Thông tin bổ sung';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(c);
+  }
+  return [...groups.entries()];
+}
+
+/** Biểu mẫu kỳ tạm nghỉ; hình thức lấy từ `/decisions/meta` → leave_kinds. */
+export const leaveFieldDefs = (kinds) => [
+  { key: 'kind', label: 'Hình thức', type: 'select', required: true, options: toOptions(kinds) },
+  { key: 'start_date', label: 'Ngày bắt đầu', type: 'date', required: true },
+  { key: 'expected_end', label: 'Ngày dự kiến trở lại', type: 'date', required: true },
+  { key: 'note', label: 'Ghi chú', type: 'textarea' }
+];
+
 /** Năm thẻ con của hồ sơ — khớp `subs()` trong hrm.rs. */
 export const SUB_DEFS = {
   contracts: {
     label: 'Hợp đồng',
-    cols: [['contract_type', 'Loại'], ['contract_no', 'Số'], ['start_date', 'Từ ngày', 'date'], ['end_date', 'Đến ngày', 'date']],
+    cols: [
+      { key: 'contract_no', label: 'Số, loại', format: (r) => r.contract_no || '—', sub: (r) => r.contract_type },
+      { key: 'signed_date', label: 'Ngày ký', type: 'date' },
+      { key: 'start_date', label: 'Hiệu lực', format: (r) => `${fmtDate(r.start_date)} – ${r.end_date ? fmtDate(r.end_date) : '…'}`, cls: (r) => contractClass(r.end_date) },
+      { key: 'end_date', label: 'Thời hạn', chip: (r) => termChip(r.end_date) },
+      { key: 'note', label: 'Ghi chú' }
+    ],
     fields: [
       f('contract_type_id', 'Loại hợp đồng (danh mục)', 'select', { lookup: 'contractTypes' }),
       f('contract_type', 'Tên loại (nếu không chọn danh mục)'), f('contract_no', 'Số hợp đồng'), f('signed_date', 'Ngày ký', 'date'),
@@ -79,7 +164,10 @@ export const SUB_DEFS = {
   },
   work: {
     label: 'Công tác',
-    cols: [['unit', 'Cơ quan, đơn vị'], ['position', 'Chức vụ'], ['from_date', 'Từ ngày', 'date'], ['to_date', 'Đến ngày', 'date']],
+    cols: [
+      { key: 'from_date', label: 'Từ ngày', type: 'date' }, { key: 'to_date', label: 'Đến ngày', format: (r) => (r.to_date ? fmtDate(r.to_date) : 'nay') },
+      { key: 'unit', label: 'Cơ quan, đơn vị' }, { key: 'position', label: 'Chức vụ' }, { key: 'decision_no', label: 'Số QĐ' }, { key: 'note', label: 'Ghi chú' }
+    ],
     fields: [
       f('from_date', 'Từ ngày', 'date', { required: true }), f('to_date', 'Đến ngày', 'date'),
       f('unit', 'Cơ quan, đơn vị', 'text', { required: true }), f('position', 'Chức vụ, chức danh'), f('decision_no', 'Số quyết định'), f('note', 'Ghi chú', 'textarea')
@@ -87,7 +175,11 @@ export const SUB_DEFS = {
   },
   salary: {
     label: 'Diễn biến lương',
-    cols: [['effective_date', 'Ngày hưởng', 'date'], ['rank_title', 'Ngạch'], ['step', 'Bậc'], ['coef', 'Hệ số'], ['decision_no', 'Số QĐ']],
+    cols: [
+      { key: 'effective_date', label: 'Ngày hưởng', type: 'date' }, { key: 'rank_title', label: 'Ngạch', sub: (r) => r.rank_code }, { key: 'step', label: 'Bậc' },
+      { key: 'coef', label: 'Hệ số' }, { key: 'seniority_pct', label: 'TN vượt khung', format: (r) => (r.seniority_pct ? `${r.seniority_pct}%` : '—') },
+      { key: 'decision_no', label: 'Số QĐ' }, { key: 'note', label: 'Ghi chú' }
+    ],
     fields: [
       f('effective_date', 'Ngày hưởng', 'date', { required: true }), f('rank_title', 'Ngạch / chức danh'), f('rank_code', 'Mã ngạch'),
       f('step', 'Bậc', 'number'), f('coef', 'Hệ số', 'number'), f('seniority_pct', 'Thâm niên vượt khung (%)', 'number'),
@@ -97,7 +189,11 @@ export const SUB_DEFS = {
   },
   rewards: {
     label: 'Khen thưởng – kỷ luật',
-    cols: [['kind', 'Loại', 'reward'], ['form', 'Hình thức'], ['date', 'Ngày', 'date'], ['decision_no', 'Số QĐ']],
+    cols: [
+      { key: 'kind', label: 'Loại', chip: (r) => (r.kind === 'discipline' ? { label: 'Kỷ luật', tone: 'danger' } : { label: 'Khen thưởng', tone: 'done' }) },
+      { key: 'date', label: 'Ngày', type: 'date' }, { key: 'decision_no', label: 'Số QĐ' }, { key: 'form', label: 'Hình thức' },
+      { key: 'reason', label: 'Thành tích, lý do' }, { key: 'level', label: 'Cấp quyết định' }
+    ],
     fields: [
       f('kind', 'Loại', 'select', { required: true, options: [{ value: 'reward', label: 'Khen thưởng' }, { value: 'discipline', label: 'Kỷ luật' }] }),
       f('date', 'Ngày quyết định', 'date', { required: true }), f('form', 'Hình thức', 'text', { required: true }),
@@ -106,7 +202,10 @@ export const SUB_DEFS = {
   },
   trainings: {
     label: 'Đào tạo',
-    cols: [['course', 'Khóa học'], ['institution', 'Cơ sở'], ['from_date', 'Từ ngày', 'date'], ['to_date', 'Đến ngày', 'date'], ['certificate', 'Chứng chỉ']],
+    cols: [
+      { key: 'course', label: 'Khóa học' }, { key: 'institution', label: 'Cơ sở' }, { key: 'from_date', label: 'Từ ngày', type: 'date' },
+      { key: 'to_date', label: 'Đến ngày', type: 'date' }, { key: 'certificate', label: 'Chứng chỉ' }, { key: 'note', label: 'Ghi chú' }
+    ],
     fields: [
       f('course', 'Tên khóa học', 'text', { required: true }), f('institution', 'Cơ sở đào tạo'), f('from_date', 'Từ ngày', 'date'),
       f('to_date', 'Đến ngày', 'date'), f('certificate', 'Văn bằng, chứng chỉ'), f('note', 'Ghi chú', 'textarea')

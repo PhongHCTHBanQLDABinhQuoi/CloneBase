@@ -109,6 +109,8 @@
               <span class="ipm-kv-k">Bảo hành</span>
               <span class="ipm-kv-v">{{ rec.warranty_months ? `${rec.warranty_months} tháng` : '' }}<template v-if="rec.warranty_end"> · đến {{ fmtDate(rec.warranty_end) }}</template></span>
             </div>
+            <div v-if="rec.acceptance_note" class="ipm-kv"><span class="ipm-kv-k">Ghi chú nghiệm thu</span><span class="ipm-kv-v">{{ rec.acceptance_note }}</span></div>
+            <div v-if="rec.warranty_note" class="ipm-kv"><span class="ipm-kv-k">Ghi chú bảo hành</span><span class="ipm-kv-v">{{ rec.warranty_note }}</span></div>
             <div v-if="moneyOrNull(rec.settlement_value) !== null" class="ipm-kv"><span class="ipm-kv-k">Giá trị quyết toán</span><span class="ipm-kv-v ipm-money">{{ fmtMoney(rec.settlement_value) }}</span></div>
             <div v-if="rec.note" class="ipm-kv"><span class="ipm-kv-k">Ghi chú</span><span class="ipm-kv-v">{{ rec.note }}</span></div>
           </div>
@@ -127,7 +129,12 @@
           <div class="ipm-fig-grid">
             <div class="ipm-fig"><div class="ipm-fig-label">Đã tạm ứng</div><div class="ipm-fig-val">{{ fmtMoney(rec.advance) }}</div></div>
             <div class="ipm-fig"><div class="ipm-fig-label">Đã thanh toán</div><div class="ipm-fig-val">{{ fmtMoney(rec.payment) }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Tạm ứng chưa thu hồi</div><div class="ipm-fig-val">{{ fmtMoney(rec.advance_outstanding) }}</div></div>
+            <div class="ipm-fig"><div class="ipm-fig-label">Đã thu hồi tạm ứng</div><div class="ipm-fig-val">{{ fmtMoney(rec.recovered) }}</div></div>
+            <div class="ipm-fig">
+              <div class="ipm-fig-label">Tạm ứng chưa thu hồi</div>
+              <div class="ipm-fig-val">{{ fmtMoney(rec.advance_outstanding) }}</div>
+              <StatusChip v-if="rec.advance_outstanding > 0" tone="review">Còn phải thu hồi</StatusChip>
+            </div>
             <div class="ipm-fig"><div class="ipm-fig-label">Tổng đã giải ngân</div><div class="ipm-fig-val">{{ fmtMoney(rec.disbursed) }}</div></div>
             <div class="ipm-fig"><div class="ipm-fig-label">Còn lại</div><div class="ipm-fig-val">{{ fmtMoney(rec.remaining) }}</div></div>
           </div>
@@ -214,15 +221,22 @@
           <div v-else class="ipm-empty-line">Hợp đồng chưa có lần giải ngân nào.</div>
         </div>
 
-        <div v-if="rec.reviews && rec.reviews.length" class="ipm-sec">
-          <div class="ipm-sec-kicker" style="margin-bottom: 10px">Đánh giá thực hiện</div>
-          <div class="ipm-item-list">
+        <div v-if="(rec.reviews && rec.reviews.length) || (can.procure && rec.contractor_id)" class="ipm-sec">
+          <div class="ipm-sec-head">
+            <span class="ipm-sec-kicker">Đánh giá thực hiện</span>
+            <BaseButton v-if="can.procure && rec.contractor_id" variant="secondary" size="sm" @click="ipm.actions.addContractReview(rec)">
+              <AppIcon name="plus" :size="14" />
+              <span>Đánh giá</span>
+            </BaseButton>
+          </div>
+          <div v-if="!rec.reviews || !rec.reviews.length" class="ipm-empty-line">Chưa có đánh giá.</div>
+          <div v-else class="ipm-item-list">
             <div v-for="v in rec.reviews" :key="v.id" class="ipm-item">
               <div class="ipm-item-top">
                 <span class="ipm-item-title tabular">{{ fmtDate(v.review_date) }}</span>
                 <span class="ipm-item-side"><StatusChip :tone="tone('rating', v.rating)">{{ v.rating_name }}</StatusChip></span>
               </div>
-              <div class="ipm-item-meta">{{ v.reviewer_name || '—' }}<template v-if="v.content"> · {{ v.content }}</template></div>
+              <div class="ipm-item-meta">{{ v.reviewer_name || '—' }}<template v-if="v.score !== null && v.score !== undefined"> · {{ v.score }} điểm</template><template v-if="v.content"> · {{ v.content }}</template></div>
               <div v-if="can.procure" class="ipm-row-actions">
                 <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteReview(v)">Xóa</BaseButton>
               </div>
@@ -372,7 +386,8 @@ const lastRating = computed(() => {
 function guaranteeTone(g) {
   if (g.status !== 'active') return 'todo';
   if (g.days_left !== null && g.days_left !== undefined && g.days_left < 0) return 'danger';
-  if (g.days_left !== null && g.days_left !== undefined && g.days_left <= 30) return 'review';
+  const soon = Math.max(30, ...((ipm.meta.value?.options?.guarantee_remind_days) || []));
+  if (g.days_left !== null && g.days_left !== undefined && g.days_left <= soon) return 'review';
   return 'doing';
 }
 

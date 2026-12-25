@@ -139,3 +139,8 @@ export function todayStr(meta) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+
+/** Danh sách năm chọn được: năm nay +2 đến −7. */
+export function yearChoices(thisYear) {
+  return Array.from({ length: 10 }, (_, i) => thisYear + 2 - i).map((y) => ({ label: `Năm ${y}`, value: y }));
+}

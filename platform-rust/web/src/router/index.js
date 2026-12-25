@@ -51,6 +51,14 @@ const GpmbView = () => import('@/views/GpmbView.vue');
 const IpmView = () => import('@/views/IpmView.vue');
 const AdminView = () => import('@/views/AdminView.vue');
 
+// Đường dẫn cũ của phân hệ Tiếp công dân → `/citizen?tab=…`. Chỉ giữ tham số trong danh sách:
+// từ khóa tìm kiếm (họ tên, số CCCD) và lý do, cơ quan gõ tay KHÔNG được mang theo lên địa chỉ.
+function citizenTo(tab, to, keys, extra = {}) {
+  const query = { tab, ...extra };
+  for (const k of keys) if (to.query[k]) query[k] = to.query[k];
+  return { path: '/citizen', query };
+}
+
 const routes = [
   { path: '/', redirect: '/home' },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
@@ -348,7 +356,15 @@ const routes = [
   },
   // ===== Liên kết sâu từ thông báo backend: đưa về trang module (giữ query) =====
   // HRM
-  { path: '/hrm/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { uid: to.params.id } }) },
+  { path: '/hrm/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { uid: to.params.id, ...(to.query.tab && to.query.tab !== 'general' ? { ptab: to.query.tab } : {}) } }) },
+  { path: '/hrm/positions', redirect: (to) => ({ path: '/hrm', query: { tab: 'positions', ...(to.query.id ? { pos: to.query.id } : {}) } }) },
+  { path: '/hrm/documents', redirect: { path: '/hrm', query: { tab: 'documents' } } },
+  { path: '/hrm/leaves', redirect: { path: '/hrm', query: { tab: 'leaves' } } },
+  { path: '/hrm/changes', redirect: { path: '/hrm', query: { tab: 'changes' } } },
+  { path: '/hrm/templates', redirect: { path: '/hrm', query: { tab: 'catalog', cat: 'templates' } } },
+  { path: '/hrm/settings', redirect: { path: '/hrm', query: { tab: 'catalog' } } },
+  { path: '/hrm/reports', redirect: { path: '/hrm', query: { tab: 'reports' } } },
+  { path: '/hrm/movement', redirect: { path: '/hrm', query: { tab: 'reports' } } },
   { path: '/hrm/changes/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { tab: 'changes', change: to.params.id } }) },
   { path: '/hrm/decisions', redirect: { path: '/hrm', query: { tab: 'decisions' } } },
   // Chấm công (giữ nguyên query type/open/group_id/month/tab)
@@ -360,13 +376,34 @@ const routes = [
   { path: '/recruit/plans/:id(\\d+)', redirect: (to) => ({ path: '/recruit', query: { tab: 'plans', id: to.params.id } }) },
   { path: '/recruit/requests', redirect: (to) => ({ path: '/recruit', query: { ...to.query, tab: 'requests' } }) },
   // Tiếp công dân – đơn thư
-  { path: '/citizen/petitions/:id(\\d+)', redirect: (to) => ({ path: '/citizen', query: { petition: to.params.id } }) },
-  { path: '/citizen/schedule', redirect: { path: '/citizen', query: { tab: 'schedule' } } },
+  { path: '/citizen/petitions/:id(\\d+)', redirect: (to) => ({ path: '/citizen', query: { tab: 'petitions', id: to.params.id } }) },
+  { path: '/citizen/petitions/:id(\\d+)/print/:kind', redirect: (to) => citizenTo('petitions', to, ['doc_no', 'doc_date'], { id: to.params.id, doc: to.params.kind }) },
+  { path: '/citizen/receptions/:id(\\d+)', redirect: (to) => ({ path: '/citizen', query: { tab: 'receptions', id: to.params.id } }) },
+  { path: '/citizen/schedule', redirect: (to) => citizenTo('schedules', to, ['month', 'kind', 'mine']) },
+  { path: '/citizen/schedule/print', redirect: (to) => citizenTo('schedules', to, ['month', 'kind'], { print: '1' }) },
+  { path: '/citizen/receptions', redirect: (to) => citizenTo('receptions', to, ['category', 'kind', 'result', 'from', 'to', 'group']) },
+  { path: '/citizen/receptions/print', redirect: (to) => citizenTo('receptions', to, ['category', 'kind', 'result', 'from', 'to', 'group'], { print: '1' }) },
+  { path: '/citizen/petitions', redirect: (to) => citizenTo('petitions', to, ['status', 'category', 'source', 'from', 'to', 'due', 'scope', 'dup']) },
+  { path: '/citizen/petitions/print', redirect: (to) => citizenTo('petitions', to, ['status', 'category', 'source', 'from', 'to', 'due', 'scope', 'dup'], { print: '1' }) },
+  { path: '/citizen/reports', redirect: (to) => citizenTo('reports', to, ['period', 'year', 'n', 'from', 'to']) },
+  { path: '/citizen/reports/print', redirect: (to) => citizenTo('reports', to, ['period', 'year', 'n', 'from', 'to'], { print: '1' }) },
+  { path: '/citizen/settings', redirect: (to) => citizenTo(to.query.tab === 'templates' ? 'templates' : 'settings', to, []) },
   // GPMB (GpmbView đọc route.params.id)
   { path: '/gpmb/cases/:id(\\d+)', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Hồ sơ bồi thường, phương án, chi trả và bàn giao mặt bằng', icon: 'hardhat' } },
+  { path: '/gpmb/report', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Báo cáo tiến độ bồi thường, giải phóng mặt bằng', icon: 'hardhat' } },
+  { path: '/gpmb/import', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Nhập hồ sơ từ Excel', icon: 'hardhat' } },
+  { path: '/gpmb/settings', component: GpmbView, meta: { title: 'Giải phóng mặt bằng', subtitle: 'Danh mục, tham số', icon: 'hardhat' } },
   // Dự án đầu tư
-  { path: '/ipm/projects/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { ...to.query, project: to.params.id } }) },
-  { path: '/ipm/contracts/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { contract: to.params.id } }) },
+  { path: '/ipm/projects/:id(\\d+)', redirect: (to) => {
+    // `?tab=` của bản cũ (thẻ con dự án) → `ptab`; `tab` trên /ipm là thẻ chính.
+    const { tab, ...rest } = to.query;
+    const ptab = { legal: 'legal', progress: 'legal', packages: 'procure', contracts: 'procure', finance: 'finance' }[tab];
+    return { path: '/ipm', query: { ...rest, project: to.params.id, ...(ptab ? { ptab } : {}) } };
+  } },
+  { path: '/ipm/contracts/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { tab: 'contracts', contract: to.params.id } }) },
+  { path: '/ipm/contractors/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { tab: 'contractors', contractor: to.params.id } }) },
+  { path: '/ipm/:section(packages|contracts|contractors|reports|settings)', redirect: (to) => ({ path: '/ipm', query: { ...to.query, tab: to.params.section } }) },
+  { path: '/ipm/capital', redirect: (to) => ({ path: '/ipm', query: { ...to.query, tab: 'finance' } }) },
   // Bảng dữ liệu
   { path: '/tables/:id(\\d+)', redirect: (to) => ({ path: '/tables', query: { ...to.query, table: to.params.id } }) },
   // Tài sản: tem QR dán trên tài sản trỏ tới /assets/code/<mã> → tra mã qua /api/assets/lookup rồi mở tài sản.

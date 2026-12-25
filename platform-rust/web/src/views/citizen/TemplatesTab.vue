@@ -57,6 +57,16 @@
     </div>
 
     <template v-if="vars.length && !loading && !forbidden && !loadError">
+      <div class="sec-kicker">Cú pháp soạn mẫu Word</div>
+      <BaseCard>
+        <ol class="tpl-guide">
+          <li>Bấm "Tải mẫu gốc", mở bằng Word và chỉnh thể thức, câu chữ.</li>
+          <li>Giữ nguyên các biến dạng <span class="mono">{{ braces('ten_bien') }}</span>; hệ thống thay biến bằng dữ liệu của đơn khi lập văn bản.</li>
+          <li>Bảng lặp (danh sách người đứng đơn): đặt <span class="mono">{{ braces('#ds_nguoi_dung_don') }} … {{ braces('/ds_nguoi_dung_don') }}</span> trong một dòng của bảng; dòng đó được lặp cho từng người.</li>
+          <li>Lưu dạng .docx rồi bấm "Tải mẫu lên".</li>
+        </ol>
+      </BaseCard>
+
       <div class="sec-kicker">Danh mục biến dùng trong mẫu</div>
       <BaseCard>
         <div class="var-grid">
@@ -238,6 +248,9 @@ defineExpose({ reload: load });
 </script>
 
 <style scoped src="./citizen.css"></style>
+<style scoped>
+.tpl-guide { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+</style>
 <style scoped>
 .tpl-info {
   flex-wrap: nowrap;

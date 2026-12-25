@@ -58,6 +58,23 @@
           <BaseButton size="sm" variant="secondary" style="margin-bottom: 12px" :loading="authorizing" @click="toggleAuthorize">
             {{ income.authorization && income.authorization.authorized ? 'Hủy đăng ký ủy quyền' : 'Đăng ký ủy quyền quyết toán' }}
           </BaseButton>
+          <div class="est">
+            <h4 class="sec-h">Ước tính quyết toán thuế TNCN năm {{ income.year }}</h4>
+            <p v-if="!estimate" class="faint">Chưa ước tính được: {{ estimateBlocked }}</p>
+            <template v-else>
+              <p v-if="estimatePartial" class="warn-text" role="status">Có kỳ lương không có đủ cột thu nhập chịu thuế hoặc thuế đã khấu trừ — ước tính có thể thiếu.</p>
+              <dl class="est-list">
+                <template v-for="l in estimate" :key="l.k">
+                  <dt>{{ l.k }}</dt>
+                  <dd class="tabular" :class="{ strong: l.strong }">{{ l.v }}</dd>
+                </template>
+              </dl>
+              <p class="faint">
+                Ước tính từ phiếu lương tại đơn vị, chưa gồm thu nhập nơi khác, khoản từ thiện, khuyến học.
+                <template v-if="income.tax && income.tax.basis">Biểu thuế: {{ income.tax.basis }}.</template>
+              </p>
+            </template>
+          </div>
           <div class="table-wrap">
             <table class="mini-table">
               <thead>
@@ -288,6 +305,33 @@ const incomeSummary = computed(() => {
   ];
 });
 
+// Mọi số do máy chủ tính; hai dòng giảm trừ dùng đúng công thức của hệ thống (mức × 12, mức × số tháng).
+const hasAny = (k) => (income.value?.detail || []).some((x) => x[k] !== null && x[k] !== undefined);
+const estimateBlocked = computed(() => {
+  if (!income.value?.tax) return 'hệ thống chưa cấu hình biểu thuế cho năm này.';
+  if (!hasAny('taxable')) return 'bảng lương trong năm không có cột thu nhập chịu thuế.';
+  return '';
+});
+const estimatePartial = computed(() => (income.value?.detail || []).some((x) => x.taxable === null || x.tax === null));
+const estimate = computed(() => {
+  const r = income.value?.row;
+  const gt = income.value?.gt;
+  if (!r || !gt || estimateBlocked.value) return null;
+  let diff = 'Không chênh lệch';
+  if (r.payable) diff = `Phải nộp thêm ${fmtMoney(r.payable)}${r.exempt_small ? ' (thuộc diện được miễn)' : ''}`;
+  else if (r.refund) diff = `Nộp thừa ${fmtMoney(r.refund)}`;
+  return [
+    { k: 'Thu nhập chịu thuế', v: fmtMoney(r.taxable) },
+    { k: 'Giảm trừ bản thân (12 tháng)', v: fmtMoney(Number(gt.self || 0) * 12) },
+    { k: `Giảm trừ người phụ thuộc (${r.npt_months ?? 0} tháng)`, v: fmtMoney(Number(gt.npt || 0) * Number(r.npt_months || 0)) },
+    { k: 'Bảo hiểm bắt buộc được trừ', v: fmtMoney(r.insurance) },
+    { k: 'Thu nhập tính thuế', v: fmtMoney(r.assessable) },
+    { k: 'Thuế phải nộp cả năm', v: fmtMoney(r.tax_due) },
+    { k: 'Thuế đã khấu trừ', v: hasAny('tax') ? fmtMoney(r.withheld) : '—' },
+    { k: 'Chênh lệch', v: hasAny('tax') ? diff : '—', strong: true }
+  ];
+});
+
 async function loadIncome() {
   incomeLoading.value = true;
   incomeError.value = null;
@@ -315,6 +359,12 @@ onMounted(() => Promise.all([loadIncome(), props.initialSlipId ? openSlip(props.
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .sec-h { font-size: 15.5px; font-weight: 700; margin: 0; }
 .year-sel { width: 140px; }
+.est { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.est-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; margin: 10px 0; font-size: 13.5px; }
+.est-list dt { color: var(--ink-soft); }
+.est-list dd { margin: 0; text-align: right; color: var(--ink); font-weight: 600; }
+.est-list dd.strong { font-weight: 800; }
+.warn-text { color: var(--warn); font-size: 13px; margin: 6px 0 0; }
 .sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
 .sum-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); }
 .meta-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); }

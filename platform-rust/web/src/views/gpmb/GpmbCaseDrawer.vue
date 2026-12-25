@@ -9,6 +9,12 @@
             <StatusChip v-if="detail.overdue_payment" tone="danger" icon="clock">Quá hạn chi trả</StatusChip>
             <span class="faint">{{ detail.kind_name }}</span>
           </div>
+          <div v-if="detail" class="dr-meta">
+            <span class="faint">{{ detail.team_name || 'Chưa phân Tổ' }} · {{ detail.officer_name ? `phụ trách: ${detail.officer_name}` : 'chưa phân công cán bộ' }}</span>
+            <RouterLink :to="{ path: '/gpmb', query: { project_id: String(detail.project_id) } }">
+              Hồ sơ của dự án {{ (detail.project && detail.project.code) || `#${detail.project_id}` }}
+            </RouterLink>
+          </div>
         </div>
       </template>
 
@@ -100,6 +106,8 @@
                   <span v-if="detail.workflow.counter_no" class="faint"> ({{ detail.workflow.counter_no }})</span>
                   <div v-if="detail.workflow.title">{{ detail.workflow.title }}</div>
                   <div class="faint">Bước hiện tại: {{ detail.workflow.step_name || (detail.workflow.status === 'done' ? 'Đã hoàn thành' : detail.workflow.status) || '—' }}</div>
+                  <RouterLink v-if="detail.workflow.can_view" :to="`/workflow/jobs/${detail.workflow.id}`">Mở phiếu</RouterLink>
+                  <div v-else class="faint">Bạn không có quyền xem phiếu này.</div>
                 </template>
               </span>
             </div>
@@ -350,6 +358,7 @@
 // Ngăn chi tiết hồ sơ bồi thường: thông tin + chủ sử dụng, tiến trình theo bước, phương án và chi trả, tái định cư,
 // bàn giao mặt bằng, cưỡng chế. Chỉ hiển thị đúng những gì máy chủ trả (đã lược theo quyền); nút thao tác theo `perms`.
 import { computed, reactive, ref, watch } from 'vue';
+import { RouterLink } from 'vue-router';
 import { gpmbApi } from '@/api/gpmb';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -730,6 +739,14 @@ watch(
   gap: 8px;
   margin-top: 6px;
   flex-wrap: wrap;
+}
+.dr-meta {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 400;
 }
 .pre {
   white-space: pre-wrap;

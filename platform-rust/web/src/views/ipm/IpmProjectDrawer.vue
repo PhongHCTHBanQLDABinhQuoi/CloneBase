@@ -38,6 +38,21 @@
         </div>
 
         <div class="ipm-sec">
+          <div class="ipm-sec-kicker" style="margin-bottom: 10px">Tóm tắt</div>
+          <div class="ipm-item-list">
+            <button v-for="s in summaryRows" :key="s.label" type="button" class="ipm-item" @click="sub = s.tab">
+              <span class="ipm-item-top">
+                <span class="ipm-item-title">{{ s.label }}</span>
+                <span class="ipm-item-side">
+                  <StatusChip v-if="s.warn" tone="danger">{{ s.warn }}</StatusChip>
+                  <strong class="tabular">{{ s.value }}</strong>
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ipm-sec">
           <div class="ipm-sec-kicker" style="margin-bottom: 4px">Thông tin dự án</div>
           <div class="ipm-kv-list">
             <div class="ipm-kv"><span class="ipm-kv-k">Nhóm dự án</span><span class="ipm-kv-v">{{ detail.group_name || '—' }}</span></div>
@@ -56,7 +71,13 @@
             <div class="ipm-kv"><span class="ipm-kv-k">Tổng mức đầu tư</span><span class="ipm-kv-v ipm-money"><strong>{{ money(detail.total, detail) }}</strong></span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Phòng phụ trách</span><span class="ipm-kv-v">{{ detail.department_name || '—' }}</span></div>
             <div class="ipm-kv"><span class="ipm-kv-k">Cán bộ phụ trách</span><span class="ipm-kv-v">{{ detail.officer_name || '—' }}</span></div>
-            <div v-if="detail.task_project" class="ipm-kv"><span class="ipm-kv-k">Dự án bên Công việc</span><span class="ipm-kv-v">{{ detail.task_project.name || 'Đã liên kết (không có quyền xem)' }}</span></div>
+            <div v-if="detail.task_project" class="ipm-kv">
+              <span class="ipm-kv-k">Dự án bên Công việc</span>
+              <span class="ipm-kv-v">
+                <RouterLink v-if="detail.task_project.name" class="ipm-link" :to="`/tasks/projects/${detail.task_project.id}`">{{ detail.task_project.name }}</RouterLink>
+                <template v-else>Đã liên kết (bạn không có quyền xem dự án này bên Công việc)</template>
+              </span>
+            </div>
             <div v-if="detail.description" class="ipm-kv"><span class="ipm-kv-k">Ghi chú</span><span class="ipm-kv-v">{{ detail.description }}</span></div>
           </div>
           <p v-if="detail.values_hidden" class="faint" style="margin: 8px 0 0">
@@ -66,11 +87,12 @@
 
         <div v-if="costRows.length" class="ipm-sec">
           <div class="ipm-sec-kicker" style="margin-bottom: 10px">Cơ cấu tổng mức đầu tư</div>
-          <div class="ipm-fig-grid">
-            <div v-for="c in costRows" :key="c.key" class="ipm-fig">
-              <div class="ipm-fig-label">{{ c.label }}</div>
-              <div class="ipm-fig-val">{{ fmtMoney(c.value) }}</div>
+          <div v-for="c in costRows" :key="c.key" class="ipm-meter">
+            <div class="ipm-meter-top">
+              <span>{{ c.label }}</span>
+              <span class="ipm-money">{{ fmtMoney(c.value) }}<template v-if="c.share !== null"> · {{ fmtPct(c.share) }}</template></span>
             </div>
+            <div v-if="c.share !== null" class="ipm-bar" aria-hidden="true"><div class="ipm-bar-fill" :style="{ width: `${clampPct(c.share)}%` }"></div></div>
           </div>
         </div>
 
@@ -112,18 +134,19 @@
           <div v-else class="ipm-empty-line">Chưa nhập quyết định chủ trương, phê duyệt dự án.</div>
         </div>
 
-        <div v-if="detail.gpmb && detail.gpmb.total > 0" class="ipm-sec">
-          <div class="ipm-sec-kicker" style="margin-bottom: 10px">Bồi thường, giải phóng mặt bằng (số tổng hợp)</div>
-          <div class="ipm-fig-grid">
-            <div class="ipm-fig"><div class="ipm-fig-label">Tổng số hồ sơ</div><div class="ipm-fig-val">{{ detail.gpmb.total }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Đã kiểm đếm</div><div class="ipm-fig-val">{{ detail.gpmb.counted }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Đã niêm yết phương án</div><div class="ipm-fig-val">{{ detail.gpmb.listed }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Diện tích bàn giao / thu hồi (m²)</div><div class="ipm-fig-val">{{ detail.gpmb.area_handed }} / {{ detail.gpmb.area_total }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Đã phê duyệt phương án</div><div class="ipm-fig-val">{{ detail.gpmb.approved }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Đã chi trả</div><div class="ipm-fig-val">{{ detail.gpmb.paid }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Đã bàn giao mặt bằng</div><div class="ipm-fig-val">{{ detail.gpmb.handed }}</div></div>
-            <div class="ipm-fig"><div class="ipm-fig-label">Đang vướng mắc</div><div class="ipm-fig-val">{{ detail.gpmb.blocked }}</div></div>
+        <div v-if="detail.gpmb" class="ipm-sec">
+          <div class="ipm-sec-head">
+            <span class="ipm-sec-kicker">Bồi thường, giải phóng mặt bằng (số tổng hợp)</span>
+            <RouterLink v-if="auth.hasPerm('gpmb.view')" class="ipm-link" :to="{ path: '/gpmb', query: { project_id: detail.id } }">Mở hồ sơ GPMB</RouterLink>
           </div>
+          <template v-if="detail.gpmb.total > 0">
+            <div v-for="m in gpmbRows" :key="m.label" class="ipm-meter">
+              <div class="ipm-meter-top"><span>{{ m.label }}</span><span class="tabular">{{ m.text }}</span></div>
+              <div class="ipm-bar" aria-hidden="true"><div class="ipm-bar-fill" :style="{ width: `${clampPct(m.pct)}%` }"></div></div>
+            </div>
+            <StatusChip v-if="detail.gpmb.blocked" tone="danger">{{ detail.gpmb.blocked }} hồ sơ vướng mắc</StatusChip>
+          </template>
+          <div v-else class="ipm-empty-line">Dự án chưa có hồ sơ bồi thường, GPMB.</div>
         </div>
       </template>
 
@@ -146,7 +169,7 @@
             </div>
             <template v-if="legal.length">
               <template v-for="grp in legalGroups" :key="grp.phase">
-                <div class="ipm-group-label">{{ grp.name }}</div>
+                <div class="ipm-group-label">{{ grp.name }} <span class="faint tabular">· {{ grp.done }}/{{ grp.total }} hoàn thành</span></div>
                 <div class="ipm-item-list">
                   <div v-for="l in grp.items" :key="l.id" class="ipm-item">
                     <div class="ipm-item-top">
@@ -200,12 +223,13 @@
                 <div class="ipm-item-top">
                   <span class="ipm-item-title">{{ m.name }}</span>
                   <span class="ipm-item-side">
-                    <StatusChip v-if="m.late" tone="danger">Chậm {{ m.delay_days }} ngày</StatusChip>
-                    <StatusChip v-else-if="m.actual_date" tone="done">Đã đạt</StatusChip>
+                    <StatusChip v-if="m.late && m.actual_date" tone="review">Hoàn thành trễ {{ m.delay_days }} ngày</StatusChip>
+                    <StatusChip v-else-if="m.late" tone="danger">Quá hạn {{ m.delay_days }} ngày</StatusChip>
+                    <StatusChip v-else-if="m.actual_date" tone="done">Đạt đúng hạn</StatusChip>
                     <StatusChip v-else tone="todo">Chưa đến hạn</StatusChip>
                   </span>
                 </div>
-                <div class="ipm-item-meta tabular">{{ m.kind_name }} · Kế hoạch {{ fmtDate(m.planned_date) }} · Thực tế {{ fmtDate(m.actual_date) }}</div>
+                <div class="ipm-item-meta tabular">{{ m.kind_name }} · Kế hoạch {{ fmtDate(m.planned_date) }} · Thực tế {{ fmtDate(m.actual_date) }}<template v-if="m.percent !== null && m.percent !== undefined"> · Hạng mục {{ fmtPct(m.percent) }}</template></div>
                 <div v-if="m.note" class="ipm-item-meta">{{ m.note }}</div>
                 <div v-if="can.manage" class="ipm-row-actions">
                   <BaseButton variant="ghost" size="sm" @click="ipm.actions.editMilestone(m)">Sửa</BaseButton>
@@ -308,6 +332,8 @@
           <BaseButton variant="secondary" size="sm" @click="loadSub">Thử lại</BaseButton>
         </div>
         <template v-else>
+          <IpmProjectFinance v-if="can.finance" :project-id="detail.id" />
+
           <div class="ipm-sec">
             <div class="ipm-sec-head">
               <span class="ipm-sec-kicker">Kế hoạch vốn</span>
@@ -388,21 +414,30 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
+import { RouterLink } from 'vue-router';
 import { ipmApi } from '@/api/ipm';
+import { useAuthStore } from '@/stores/auth';
+import IpmProjectFinance from './IpmProjectFinance.vue';
 import { clampPct, docRef, enumOptions, errText, fmtDate, fmtMoney, fmtPct, money, moneyOrNull, tone } from './ipmUtil';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
-  projectId: { type: Number, default: null }
+  projectId: { type: Number, default: null },
+  tab: { type: String, default: 'overview' } // thẻ con, lấy từ đường dẫn
 });
-defineEmits(['close']);
+const emit = defineEmits(['close', 'update:tab']);
+const auth = useAuthStore();
 
 const ipm = inject('ipmCtx');
 
 const detail = ref(null);
 const loading = ref(false);
 const error = ref('');
-const sub = ref('overview');
+const SUBS = ['overview', 'legal', 'procure', 'finance', 'files'];
+const sub = computed({
+  get: () => (SUBS.includes(props.tab) ? props.tab : 'overview'),
+  set: (v) => emit('update:tab', v)
+});
 const subLoading = ref(false);
 const subError = ref('');
 const legal = ref([]);
@@ -441,7 +476,40 @@ const costRows = computed(() => {
   const d = detail.value;
   if (!d || !d.costs) return [];
   const fields = (ipm.meta.value && ipm.meta.value.cost_fields) || [];
-  return fields.map((f) => ({ key: f.key, label: f.label, value: d.costs[f.key] })).filter((r) => moneyOrNull(r.value) !== null);
+  const total = moneyOrNull(d.total);
+  return fields
+    .map((f) => ({ key: f.key, label: f.label, value: moneyOrNull(d.costs[f.key]) }))
+    .filter((r) => r.value !== null)
+    .map((r) => ({ ...r, share: total ? (r.value / total) * 100 : null }));
+});
+
+// Khối tóm tắt: mỗi dòng nhảy sang thẻ con tương ứng. Khóa `finance` vắng mặt khi không có quyền tài chính.
+const summaryRows = computed(() => {
+  const d = detail.value;
+  if (!d) return [];
+  const c = d.counts || {};
+  const out = [
+    { label: 'Hồ sơ pháp lý hoàn thành', value: `${c.legal_done ?? 0}/${c.legal ?? 0}`, warn: c.legal_overdue ? `${c.legal_overdue} quá hạn` : '', tab: 'legal' },
+    { label: 'Gói thầu', value: c.packages ?? 0, tab: 'procure' },
+    { label: 'Hợp đồng', value: c.contracts ?? 0, tab: 'procure' },
+    { label: 'Khối lượng hoàn thành', value: fmtPct(d.progress_pct), tab: 'legal' }
+  ];
+  if (d.finance) {
+    out.push({ label: `Giải ngân năm ${d.finance.year}`, value: d.finance.plan ? fmtPct(d.finance.rate) : 'Chưa giao vốn', warn: d.finance.late ? 'Chậm' : '', tab: 'finance' });
+    out.push({ label: 'Lũy kế giải ngân từ khởi công', value: fmtMoney(d.finance.cumulative), tab: 'finance' });
+  }
+  if (d.gpmb && d.gpmb.total > 0) out.push({ label: 'GPMB đã bàn giao mặt bằng', value: `${d.gpmb.handed}/${d.gpmb.total}`, tab: 'overview' });
+  return out;
+});
+
+const gpmbRows = computed(() => {
+  const g = detail.value && detail.value.gpmb;
+  if (!g || !g.total) return [];
+  const rows = [['Đã kiểm đếm', g.counted], ['Đã niêm yết phương án', g.listed], ['Đã phê duyệt phương án', g.approved], ['Đã chi trả', g.paid], ['Đã bàn giao mặt bằng', g.handed]]
+    .map(([label, n]) => ({ label, text: `${n}/${g.total}`, pct: (n / g.total) * 100 }));
+  const num = (v) => Number(v || 0).toLocaleString('vi-VN');
+  rows.push({ label: 'Diện tích đã bàn giao', text: `${num(g.area_handed)}/${num(g.area_total)} m²`, pct: g.area_total ? (g.area_handed / g.area_total) * 100 : 0 });
+  return rows;
 });
 
 const legalOptions = computed(() => enumOptions(ipm.meta.value, 'legal_status'));
@@ -456,7 +524,8 @@ const legalGroups = computed(() => {
     }
     g.items.push(l);
   });
-  return groups;
+  // Thủ tục “Không áp dụng” không tính vào mẫu số (giống máy chủ).
+  return groups.map((g) => ({ ...g, done: g.items.filter((x) => x.status === 'done').length, total: g.items.filter((x) => x.status !== 'na').length }));
 });
 
 function contractValue(c) {
@@ -466,7 +535,8 @@ function contractValue(c) {
 
 async function loadSub(quiet) {
   const id = props.projectId;
-  if (!id || sub.value === 'overview' || sub.value === 'files') return;
+  if (!id || detail.value?.id !== id || sub.value === 'overview' || sub.value === 'files') return;
+  if (sub.value === 'finance' && !can.value.finance) return;
   subSeq += 1;
   const my = subSeq;
   subError.value = '';
@@ -505,7 +575,6 @@ async function load(soft = false) {
   if (!keepSub) {
     subSeq += 1;
     subLoading.value = false;
-    sub.value = 'overview';
     detail.value = null;
     loading.value = true;
   }

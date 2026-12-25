@@ -12,7 +12,13 @@
         <AppIcon name="download" :size="14" />
         <span>Xuất Excel</span>
       </BaseButton>
+      <BaseButton v-if="report" variant="secondary" size="sm" :disabled="loading" @click="printing = true">
+        <AppIcon name="printer" :size="14" />
+        <span>In báo cáo</span>
+      </BaseButton>
     </FilterBar>
+
+    <ReportPrint :open="printing && !loading" :report="report" @close="closePrint" />
 
     <div v-if="forbidden" class="ct-deny">
       <EmptyState icon="shield" title="Bạn không đủ quyền xem báo cáo" :description="forbidden" />
@@ -94,6 +100,8 @@ import FilterBar from '@/components/ui/FilterBar.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatTile from '@/components/ui/StatTile.vue';
 import { fmtDate, todayStr } from './shared';
+import ReportPrint from './ReportPrint.vue';
+import { qv, useCitizenQuery } from './query';
 
 defineProps({
   meta: { type: Object, default: null }
@@ -104,12 +112,19 @@ const today = todayStr();
 const curYear = Number(today.slice(0, 4));
 const curMonth = Number(today.slice(5, 7));
 
-const period = ref('month');
-const from = ref(`${curYear}-01-01`);
-const to = ref(today);
+const { route, patch } = useCitizenQuery();
+const q0 = route.query;
+const period = ref(['month', 'quarter', 'half', 'year', 'custom'].includes(qv(q0.period)) ? qv(q0.period) : 'month');
+const from = ref(qv(q0.from) || `${curYear}-01-01`);
+const to = ref(qv(q0.to) || today);
 const exporting = ref(false);
-const n = ref(curMonth);
-const year = ref(curYear);
+const n = ref(Number(qv(q0.n)) || (period.value === 'quarter' ? Math.ceil(curMonth / 3) : period.value === 'half' ? (curMonth <= 6 ? 1 : 2) : curMonth));
+const year = ref(Number(qv(q0.year)) || curYear);
+const printing = ref(qv(q0.print) === '1');
+function closePrint() {
+  printing.value = false;
+  patch({ print: '' });
+}
 const loading = ref(false);
 const loadError = ref('');
 const forbidden = ref('');
@@ -197,7 +212,10 @@ watch(period, (p) => {
   else if (p === 'quarter') n.value = Math.ceil(curMonth / 3);
   else if (p === 'half') n.value = curMonth <= 6 ? 1 : 2;
 });
-watch([period, n, year, from, to], load, { flush: 'post' });
+watch([period, n, year, from, to], () => {
+  load();
+  patch({ period: period.value, year: '', n: '', from: '', to: '', ...params() });
+}, { flush: 'post' });
 
 onMounted(load);
 defineExpose({ reload: load });

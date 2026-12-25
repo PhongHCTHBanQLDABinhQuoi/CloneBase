@@ -9,6 +9,16 @@
     width="520px"
     @close="$emit('close')"
     @submit="submit"
+  >
+    <p class="faint">Ô thông tin văn bản điền vào biến tương ứng trong mẫu, có thể để trống{{ decisionId ? ' (để trống thì lấy theo quyết định)' : '' }}. Biến nhạy cảm chỉ được điền khi người tạo có quyền quản lý hồ sơ.</p>
+  </HrmFormModal>
+  <ConfirmModal
+    :open="!!confirming"
+    title="Tạo văn bản hàng loạt"
+    :message="`Sẽ tạo ${confirming?.user_ids?.length || 0} văn bản trong một tệp .zip chứa dữ liệu cá nhân của nhiều người. Tên tệp có họ tên. Tiếp tục?`"
+    :loading="busy"
+    @close="confirming = null"
+    @confirm="generate(confirming)"
   />
 </template>
 
@@ -16,6 +26,7 @@
 import { computed, ref, watch } from 'vue';
 import { api } from '@/api/client';
 import { hrmApi } from '@/api/hrm';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import HrmFormModal from './HrmFormModal.vue';
 import { useAction } from './hrmShared';
 
@@ -29,15 +40,24 @@ const emit = defineEmits(['close']);
 const { busy, run, toast } = useAction();
 const templates = ref([]);
 const initial = ref({});
+const confirming = ref(null);
 
 const fields = computed(() => {
   const list = [{ key: 'template_id', label: 'Mẫu văn bản', type: 'select', required: true, options: templates.value }];
   if (!props.decisionId) list.push({ key: 'user_ids', label: 'Nhân sự (tối đa 200)', type: 'users', required: true });
-  list.push({ key: 'save', label: 'Lưu một bản vào hồ sơ từng người', type: 'bool' });
+  list.push(
+    { key: 'so_quyet_dinh', label: 'Số văn bản {{so_quyet_dinh}}', type: 'text' },
+    { key: 'ngay_ky', label: 'Ngày ký {{ngay_ky}}', type: 'date' },
+    { key: 'ngay_hieu_luc', label: 'Ngày hiệu lực {{ngay_hieu_luc}}', type: 'date' },
+    { key: 'den_ngay', label: 'Đến ngày {{den_ngay}}', type: 'date' },
+    { key: 'noi_dung', label: 'Nội dung {{noi_dung}}', type: 'textarea' },
+    { key: 'save', label: 'Lưu một bản vào hồ sơ từng người', type: 'bool' }
+  );
   return list;
 });
 
 watch(() => props.open, async (v) => {
+  confirming.value = null;
   if (!v) return;
   initial.value = { template_id: props.templateId, user_ids: [...props.userIds] };
   try {
@@ -47,14 +67,20 @@ watch(() => props.open, async (v) => {
   }
 });
 
-async function submit(m) {
-  const body = { save: !!m.save };
+const EXTRA_KEYS = ['so_quyet_dinh', 'ngay_ky', 'ngay_hieu_luc', 'den_ngay', 'noi_dung'];
+function submit(m) {
+  if (!props.decisionId && m.user_ids.length > 1) confirming.value = m;
+  else generate(m);
+}
+async function generate(m) {
+  const extra = Object.fromEntries(EXTRA_KEYS.filter((k) => m[k]).map((k) => [k, m[k]]));
+  const body = { save: !!m.save, extra };
   if (props.decisionId) body.decision_id = props.decisionId;
   else body.user_ids = m.user_ids;
   const ok = await run(async () => {
     const res = await hrmApi.generate(m.template_id, body);
     await api.download(`/api/files/${res.file_id}`, res.name);
   }, 'Đã tạo văn bản.');
-  if (ok) emit('close');
+  if (ok) { confirming.value = null; emit('close'); }
 }
 </script>

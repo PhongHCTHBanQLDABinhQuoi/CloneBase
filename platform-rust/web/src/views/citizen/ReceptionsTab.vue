@@ -9,13 +9,19 @@
       <NCheckbox v-model:checked="groupFilter">Đoàn đông người</NCheckbox>
       <BaseButton v-if="meta?.perms?.see_all" variant="secondary" size="sm" :loading="exporting" title="Xuất theo bộ lọc (không gồm từ khóa tìm kiếm)" @click="exportList">
         <AppIcon name="download" :size="14" />
-        <span>Xuất sổ</span>
+        <span>Xuất Excel</span>
+      </BaseButton>
+      <BaseButton v-if="meta?.perms?.can_receive" variant="secondary" size="sm" :disabled="!rows.length" @click="openLedger">
+        <AppIcon name="printer" :size="14" />
+        <span>In sổ</span>
       </BaseButton>
       <BaseButton v-if="canCreate" size="sm" @click="openCreate">
         <AppIcon name="plus" :size="15" />
         <span>Vào sổ tiếp dân</span>
       </BaseButton>
     </FilterBar>
+    <p v-if="meta?.perms?.see_all" class="faint export-note">Xuất Excel theo bộ lọc, không gồm từ khóa tìm kiếm. Tệp có họ tên, địa chỉ, số CCCD — tài liệu nội bộ.</p>
+    <ReceptionLedger v-if="ledger.open" :open="ledger.open" :meta="meta" :params="ledger.params" :scope="ledger.scope" @close="closeLedger" />
 
     <div v-if="forbidden" class="ct-deny">
       <EmptyState icon="shield" title="Bạn không đủ quyền xem sổ tiếp công dân" :description="forbidden" />
@@ -53,28 +59,32 @@
     </EmptyState>
 
     <template v-else>
-      <DataTable :columns="columns" :rows="rows" :selected-key="detail?.id ?? null" @row-click="openDetail">
-        <template #cell-code="{ row }">
-          <div class="cell-primary mono-strong">{{ row.code }}</div>
-          <div class="faint cell-sub tabular">{{ fmtDateTime(row.received_at) }}</div>
+      <DataTable :columns="columns" :rows="rows" :scroll-x="1180" :selected-key="detail?.id ?? null" @row-click="openDetail">
+        <template #cell-code="{ row }"><div class="cell-primary mono-strong">{{ row.code }}</div></template>
+        <template #cell-received_at="{ row }">
+          <div class="tabular">{{ fmtDateTime(row.received_at) }}</div>
+          <div class="faint cell-sub">{{ shortLabel(L(meta, 'reception_kind', row.kind)) }}</div>
         </template>
         <template #cell-full_name="{ row }">
-          <div class="cell-primary">{{ row.full_name || (row.is_group ? 'Đoàn đông người' : '—') }}</div>
-          <div class="faint cell-sub cell-clip">{{ row.content }}</div>
-          <div v-if="row.is_group || row.confidential" class="chip-row">
+          <div v-if="row.identity_hidden" class="chip-row"><StatusChip tone="danger" icon="shield">{{ row.full_name }}</StatusChip></div>
+          <template v-else>
+            <div class="cell-primary">{{ row.full_name || row.representatives?.[0]?.full_name || '—' }}</div>
+            <div v-if="row.address" class="faint cell-sub">{{ row.address }}</div>
+          </template>
+          <div v-if="row.is_group || (row.confidential && !row.identity_hidden)" class="chip-row">
             <StatusChip v-if="row.is_group" tone="info" icon="users">Đoàn {{ row.group_size || '' }} người</StatusChip>
-            <StatusChip v-if="row.confidential" tone="danger" icon="shield">Giữ bí mật</StatusChip>
+            <StatusChip v-if="row.confidential && !row.identity_hidden" tone="danger" icon="shield">Giữ bí mật</StatusChip>
           </div>
         </template>
+        <template #cell-content="{ row }"><div class="cell-clip">{{ row.content }}</div></template>
         <template #cell-category="{ row }">
           <StatusChip :tone="catTone(row.category)">{{ shortLabel(L(meta, 'reception_category', row.category)) }}</StatusChip>
         </template>
-        <template #cell-kind="{ row }">{{ shortLabel(L(meta, 'reception_kind', row.kind)) }}</template>
         <template #cell-result="{ row }">
           <div>{{ L(meta, 'reception_result', row.result) }}</div>
-          <div v-if="row.petition_code" class="faint cell-sub">Đơn <span class="mono-strong">{{ row.petition_code }}</span></div>
+          <div v-if="row.petition_code" class="faint cell-sub">Đơn <button type="button" class="link-btn mono-strong" @click.stop="$emit('open-petition', row.petition_id)">{{ row.petition_code }}</button></div>
         </template>
-        <template #cell-receiver_name="{ row }">{{ row.receiver_name || '—' }}</template>
+        <template #cell-receiver_name="{ row }">{{ [row.host_name, row.receiver_name].filter(Boolean).join(', ') || '—' }}</template>
       </DataTable>
       <div v-if="total > PAGE_SIZE" class="tool-row ct-foot-note">
         <span class="faint">Trang {{ page }}/{{ Math.ceil(total / PAGE_SIZE) }} · {{ total }} lượt</span>
@@ -83,7 +93,7 @@
       </div>
     </template>
 
-    <DetailDrawer :open="drawerOpen" :width="640" @close="drawerOpen = false">
+    <DetailDrawer :open="drawerOpen" :width="640" @close="closeDrawer">
       <template #header>
         <div>
           <h3 class="dr-title">Lượt tiếp {{ detail?.code || '' }}</h3>
@@ -123,6 +133,7 @@
           <div class="person">
             <div class="person-name">
               <strong>{{ detail.full_name || '—' }}</strong>
+              <StatusChip v-if="Number(detail.visits) > 0" tone="review">Đã đến {{ Number(detail.visits) + 1 }} lần (kể cả lần này)</StatusChip>
               <StatusChip v-if="detail.is_group" tone="info" icon="users">Đoàn {{ detail.group_size || '' }} người</StatusChip>
             </div>
             <div class="person-grid">
@@ -140,7 +151,6 @@
             </div>
           </div>
         </div>
-        <p v-if="Number(detail.visits) > 0" class="faint basis">Công dân này đã có {{ detail.visits }} lượt tiếp khác trong sổ.</p>
 
         <div class="sec-kicker">Nội dung, hướng xử lý</div>
         <div class="kv-list">
@@ -239,7 +249,7 @@
 
 <script setup>
 // Sổ tiếp công dân: danh sách, chi tiết, vào sổ / sửa, xóa (quản lý), vào sổ đơn thư từ lượt tiếp.
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { NCheckbox, NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { citizenApi } from '@/api/citizen';
@@ -256,6 +266,8 @@ import FilesBox from './FilesBox.vue';
 import FormDialog from './FormDialog.vue';
 import PetitionForm from './PetitionForm.vue';
 import ReceptionForm from './ReceptionForm.vue';
+import ReceptionLedger from './ReceptionLedger.vue';
+import { qv, useCitizenQuery } from './query';
 import { L, apiDelete, catTone, dash, fmtDate, fmtDateTime, loadUserOptions, optsOf, shortLabel } from './shared';
 
 const props = defineProps({
@@ -266,14 +278,17 @@ const emit = defineEmits(['changed', 'open-petition']);
 const toast = useToastStore();
 
 const PAGE_SIZE = 500;
+const { route, patch } = useCitizenQuery();
+const q0 = route.query; // bộ lọc theo địa chỉ trang; từ khóa không bao giờ nằm trên URL
 const search = ref('');
-const catFilter = ref('all');
-const kindFilter = ref('all');
-const resultFilter = ref('all');
-const fromFilter = ref('');
-const toFilter = ref('');
-const groupFilter = ref(false);
-const page = ref(1);
+const catFilter = ref(qv(q0.category) || 'all');
+const kindFilter = ref(qv(q0.kind) || 'all');
+const resultFilter = ref(qv(q0.result) || 'all');
+const fromFilter = ref(qv(q0.from));
+const toFilter = ref(qv(q0.to));
+const groupFilter = ref(qv(q0.group) === '1');
+const page = ref(Number(qv(q0.page)) || 1);
+const ledger = reactive({ open: false, params: {}, scope: '' });
 const exporting = ref(false);
 const loading = ref(false);
 const loadError = ref('');
@@ -296,11 +311,12 @@ const delError = ref('');
 const delFields = [{ name: 'reason', label: 'Lý do xóa', type: 'textarea', required: true, placeholder: 'Vào sổ nhầm, trùng bản ghi...' }];
 
 const columns = [
-  { key: 'code', label: 'Số vào sổ', width: '140px' },
-  { key: 'full_name', label: 'Công dân / Nội dung trình bày' },
-  { key: 'category', label: 'Nội dung', width: '120px' },
-  { key: 'kind', label: 'Hình thức tiếp', width: '150px' },
-  { key: 'result', label: 'Hướng xử lý', width: '190px' },
+  { key: 'code', label: 'Số vào sổ', width: '132px' },
+  { key: 'received_at', label: 'Thời gian', width: '140px' },
+  { key: 'full_name', label: 'Công dân', width: '200px' },
+  { key: 'content', label: 'Nội dung trình bày' },
+  { key: 'category', label: 'Phân loại', width: '120px' },
+  { key: 'result', label: 'Hướng xử lý', width: '180px' },
   { key: 'receiver_name', label: 'Người tiếp', width: '150px' }
 ];
 
@@ -367,8 +383,19 @@ function reloadFirst() {
 function goPage(d) {
   page.value += d;
   load();
+  syncFilters();
 }
-watch([catFilter, kindFilter, resultFilter, fromFilter, toFilter, groupFilter], reloadFirst);
+function syncFilters() {
+  const p = listParams();
+  patch({
+    category: p.category || '', kind: p.kind || '', result: p.result || '', from: p.from || '', to: p.to || '', group: p.group || '',
+    page: page.value > 1 ? String(page.value) : ''
+  });
+}
+watch([catFilter, kindFilter, resultFilter, fromFilter, toFilter, groupFilter], () => {
+  reloadFirst();
+  syncFilters();
+});
 watch(search, () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(reloadFirst, 350);
@@ -389,20 +416,46 @@ async function fetchDetail(id) {
   return api.get(`/api/citizen/receptions/${id}`);
 }
 
-async function openDetail(row) {
+async function loadDetail(id) {
   drawerOpen.value = true;
   detailLoading.value = true;
   detail.value = null;
   try {
-    detail.value = await fetchDetail(row.id);
+    detail.value = await fetchDetail(id);
     if (!detail.value) throw new Error('Không tìm thấy lượt tiếp');
     if ((detail.value.co_receivers || []).length) ensureUsers();
   } catch (e) {
     toast.push(e?.status === 403 ? (e?.message || 'Bạn không đủ quyền xem lượt tiếp này') : (e?.message || 'Không tải được chi tiết lượt tiếp'), 'danger');
-    drawerOpen.value = false;
+    closeDrawer();
   } finally {
     detailLoading.value = false;
   }
+}
+async function openDetail(row) {
+  if (Number(qv(route.query.id)) === row.id) await loadDetail(row.id);
+  else patch({ tab: 'receptions', id: String(row.id) });
+}
+function closeDrawer() {
+  drawerOpen.value = false;
+  patch({ id: '' });
+}
+
+function openLedger() {
+  const { size, page: _page, ...params } = listParams();
+  const text = search.value.trim();
+  if (text) params.q = text;
+  const filters = [
+    params.category ? shortLabel(L(props.meta, 'reception_category', params.category)) : '',
+    params.kind ? shortLabel(L(props.meta, 'reception_kind', params.kind)) : '',
+    params.result ? L(props.meta, 'reception_result', params.result) : '',
+    params.group ? 'đoàn đông người' : '',
+    text ? 'theo từ khóa tìm kiếm' : ''
+  ].filter(Boolean);
+  Object.assign(ledger, { open: true, params, scope: filters.length ? `Sổ in theo bộ lọc: ${filters.join('; ')}` : '' });
+}
+function closeLedger() {
+  ledger.open = false;
+  patch({ print: '' });
 }
 
 async function refreshAfterChange() {
@@ -413,7 +466,7 @@ async function refreshAfterChange() {
     try {
       detail.value = await fetchDetail(id);
     } catch {
-      drawerOpen.value = false;
+      closeDrawer();
     }
   }
 }
@@ -471,7 +524,7 @@ async function submitDelete(vals) {
     await apiDelete(`/api/citizen/receptions/${x.id}`, { reason: vals.reason });
     toast.push(`Đã xóa lượt tiếp ${x.code}`, 'ok');
     delOpen.value = false;
-    drawerOpen.value = false;
+    closeDrawer();
     detail.value = null;
     await load();
     emit('changed');
@@ -482,8 +535,26 @@ async function submitDelete(vals) {
   }
 }
 
-onMounted(load);
+watch(() => [qv(route.query.tab), qv(route.query.id)], async ([tab, v]) => {
+  if (tab !== 'receptions') return;
+  const id = Number(v) || 0;
+  if (!id) drawerOpen.value = false;
+  else if (!drawerOpen.value || detail.value?.id !== id) await loadDetail(id);
+});
+
+onMounted(async () => {
+  const loaded = load();
+  const id = Number(qv(route.query.id)) || 0;
+  if (id) loadDetail(id);
+  if (qv(route.query.print) === '1' && props.meta?.perms?.can_receive) {
+    await loaded;
+    openLedger();
+  }
+});
 defineExpose({ openCreate, reload: load });
 </script>
 
 <style scoped src="./citizen.css"></style>
+<style scoped>
+.export-note { margin: -6px 0 10px; font-size: 12px; }
+</style>

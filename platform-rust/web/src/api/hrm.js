@@ -2,6 +2,9 @@ import { api } from '@/api/client';
 
 const B = '/api/hrm';
 
+/** Xuất tệp: 'csv' do Rust sinh; 'xlsx' được Rust chuyển tiếp sang Node (cần Node đang chạy). */
+const dl = (path, query, base, format = 'csv') => api.download(api.withQuery(`${B}/${path}`, { ...query, format }), `${base}.${format}`);
+
 /** CRUD của một danh mục /api/hrm/<name>. */
 function catalog(name) {
   return {
@@ -13,11 +16,12 @@ function catalog(name) {
 }
 
 export const hrmApi = {
+  meta: () => api.get(`${B}/meta`),
   people: (query) => api.get(`${B}/people`, { query }),
   peopleMeta: (query) => api.getMeta(`${B}/people`, { query }),
   person: (uid) => api.get(`${B}/people/${uid}`),
   updatePerson: (uid, body) => api.put(`${B}/people/${uid}`, body),
-  exportPeople: (query) => api.download(api.withQuery(`${B}/export`, query), 'danh-sach-trich-ngang.csv'),
+  exportPeople: (query, format) => dl('export', query, 'danh-sach-trich-ngang', format),
 
   // Thẻ con: contracts | work | salary | rewards | trainings
   subList: (uid, key) => api.get(`${B}/people/${uid}/${key}`),
@@ -36,7 +40,7 @@ export const hrmApi = {
   personDocuments: (uid) => api.get(`${B}/people/${uid}/documents`),
   addDocument: (uid, body) => api.post(`${B}/people/${uid}/documents`, body),
   documents: (query) => api.get(`${B}/documents`, { query }),
-  exportDocuments: (query) => api.download(api.withQuery(`${B}/documents`, { ...query, format: 'csv' }), 'giay-to-nhan-su.csv'),
+  exportDocuments: (query, format) => dl('documents', query, 'giay-to-nhan-su', format),
   document: (rid) => api.get(`${B}/documents/${rid}`),
   updateDocument: (rid, body) => api.put(`${B}/documents/${rid}`, body),
   deleteDocument: (rid) => api.del(`${B}/documents/${rid}`),
@@ -45,7 +49,7 @@ export const hrmApi = {
 
   decisionMeta: () => api.get(`${B}/decisions/meta`),
   decisions: (query) => api.get(`${B}/decisions`, { query }),
-  exportDecisions: (query) => api.download(api.withQuery(`${B}/decisions`, { ...query, format: 'csv' }), 'quyet-dinh-nhan-su.csv'),
+  exportDecisions: (query, format) => dl('decisions', query, 'quyet-dinh-nhan-su', format),
   decision: (rid) => api.get(`${B}/decisions/${rid}`),
   createDecision: (body) => api.post(`${B}/decisions`, body),
   updateDecision: (rid, body) => api.put(`${B}/decisions/${rid}`, body),
@@ -56,7 +60,7 @@ export const hrmApi = {
   personDecisions: (uid) => api.get(`${B}/people/${uid}/decisions`),
 
   leaves: (query) => api.get(`${B}/leaves`, { query }),
-  exportLeaves: (query) => api.download(api.withQuery(`${B}/leaves`, { ...query, format: 'csv' }), 'tam-nghi.csv'),
+  exportLeaves: (query, format) => dl('leaves', query, 'tam-nghi', format),
   personLeaves: (uid) => api.get(`${B}/people/${uid}/leaves`),
   createLeave: (uid, body) => api.post(`${B}/people/${uid}/leaves`, body),
   updateLeave: (rid, body) => api.put(`${B}/leaves/${rid}`, body),
@@ -64,7 +68,7 @@ export const hrmApi = {
   cancelLeave: (rid) => api.post(`${B}/leaves/${rid}/cancel`, {}),
 
   changes: (query) => api.get(`${B}/changes`, { query }),
-  exportChanges: (query) => api.download(api.withQuery(`${B}/changes`, { ...query, format: 'csv' }), 'de-xuat-cap-nhat.csv'),
+  exportChanges: (query, format) => dl('changes', query, 'de-xuat-cap-nhat', format),
   change: (rid) => api.get(`${B}/changes/${rid}`),
   approveChange: (rid, note) => api.post(`${B}/changes/${rid}/approve`, { note }),
   rejectChange: (rid, note) => api.post(`${B}/changes/${rid}/reject`, { note }),
@@ -81,10 +85,12 @@ export const hrmApi = {
   saveQuotas: (rid, quotas) => api.put(`${B}/positions/${rid}/quotas`, { quotas }),
   assignPosition: (rid, userIds) => api.post(`${B}/positions/${rid}/assign`, { user_ids: userIds }),
   positionReport: () => api.get(`${B}/positions/report`),
+  exportPositionReport: () => dl('positions/report', {}, 'dinh-bien-theo-phong', 'xlsx'),
   exportPositions: () => api.download(`${B}/positions/export`, 'vi-tri-viec-lam.csv'),
 
   reports: (query) => api.get(`${B}/reports`, { query }),
   movement: (query) => api.get(`${B}/reports/movement`, { query }),
+  exportMovement: (query) => dl('reports/movement', query, 'bien-dong-nhan-su', 'xlsx'),
 
   contractTypes: catalog('contract-types'),
   leaveReasons: catalog('leave-reasons'),

@@ -18,7 +18,11 @@
             <NInput v-model:value="it.code" :disabled="!data.can_edit" :maxlength="30" placeholder="Mã" />
             <NInput v-model:value="it.name" :disabled="!data.can_edit" :maxlength="300" placeholder="Tên" />
             <NInput v-model:value="it.note" :disabled="!data.can_edit" :maxlength="500" placeholder="Ghi chú, căn cứ" />
-            <BaseButton v-if="data.can_edit" variant="ghost" size="sm" @click="items.splice(i, 1)">Bỏ</BaseButton>
+            <template v-if="data.can_edit">
+              <BaseButton variant="ghost" size="sm" :disabled="i === 0" aria-label="Chuyển lên" @click="moveItem(i, -1)">↑</BaseButton>
+              <BaseButton variant="ghost" size="sm" :disabled="i === items.length - 1" aria-label="Chuyển xuống" @click="moveItem(i, 1)">↓</BaseButton>
+              <BaseButton variant="ghost" size="sm" @click="items.splice(i, 1)">Bỏ</BaseButton>
+            </template>
           </div>
           <div v-if="data.can_edit" class="ipm-row-actions">
             <BaseButton variant="secondary" size="sm" @click="items.push({ code: '', name: '', note: '', phase: cat.phased ? 'prepare' : undefined })">Thêm mục</BaseButton>
@@ -173,6 +177,11 @@ const saveColumns = () => save('cols', () => ipmApi.saveMonitorColumns({
 
 function move(i, step) {
   const list = cols.value;
+  [list[i], list[i + step]] = [list[i + step], list[i]];
+}
+
+function moveItem(i, step) {
+  const list = items.value;
   [list[i], list[i + step]] = [list[i + step], list[i]];
 }
 

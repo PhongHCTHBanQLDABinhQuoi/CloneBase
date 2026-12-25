@@ -143,7 +143,8 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   meta: { type: Object, default: null },
   reception: { type: Object, default: null }, // chi tiết lượt tiếp khi sửa
-  userOptions: { type: Array, default: () => [] }
+  userOptions: { type: Array, default: () => [] },
+  preset: { type: Object, default: null } // điền sẵn khi vào sổ theo một buổi lịch tiếp
 });
 const emit = defineEmits(['close', 'saved']);
 
@@ -169,12 +170,13 @@ const scheduleOpts = computed(() => schedules.value.map((s) => ({ value: s.id, l
 
 function reset() {
   const x = props.reception;
+  const pre = x ? {} : (props.preset || {});
   Object.assign(f, {
-    received_at: x?.received_at ? String(x.received_at).replace(' ', 'T').slice(0, 16) : nowLocalInput(),
-    kind: x?.kind || 'regular',
-    schedule_id: x?.schedule_id ?? null,
+    received_at: pre.received_at ? String(pre.received_at).replace(' ', 'T').slice(0, 16) : x?.received_at ? String(x.received_at).replace(' ', 'T').slice(0, 16) : nowLocalInput(),
+    kind: x?.kind || pre.kind || 'regular',
+    schedule_id: x?.schedule_id ?? pre.schedule_id ?? null,
     receiver_id: x?.receiver_id ?? (auth.user?.id ?? null),
-    host_id: x?.host_id ?? null,
+    host_id: x?.host_id ?? pre.host_id ?? null,
     co_receivers: [...(x?.co_receivers || [])],
     project_ref: x?.project_ref || null,
     project_name: x?.project_name || '',
