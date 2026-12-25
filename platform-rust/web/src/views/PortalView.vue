@@ -51,7 +51,7 @@ import PortalIcalModal from './portal/PortalIcalModal.vue';
 const route = useRoute();
 const router = useRouter();
 
-const activeTab = ref(route.query.tab === 'calendar' ? 'calendar' : 'overview');
+const activeTab = ref(route.query.tab === 'calendar' || route.query.view || route.query.date ? 'calendar' : 'overview');
 const loading = ref(true);
 const errorMsg = ref('');
 const profile = ref(null);

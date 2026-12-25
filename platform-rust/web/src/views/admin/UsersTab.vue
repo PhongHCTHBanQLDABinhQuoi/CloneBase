@@ -1,9 +1,9 @@
 <template>
   <FilterBar v-model="q" placeholder="Tìm họ tên, tài khoản, email, điện thoại..." @update:model-value="debounced">
-    <NSelect v-model:value="filters.status" clearable placeholder="Trạng thái" :options="statusOptions" class="adm-sel" @update:value="list.load" />
-    <NSelect v-model:value="filters.type" clearable placeholder="Loại tài khoản" :options="typeOptions" class="adm-sel" @update:value="list.load" />
-    <NSelect v-model:value="filters.role" clearable placeholder="Vai trò" :options="roleOptions" class="adm-sel" @update:value="list.load" />
-    <DeptSelect v-model="filters.department_id" placeholder="Phòng ban" class="adm-sel" @update:model-value="list.load" />
+    <NSelect v-model:value="filters.status" clearable placeholder="Trạng thái" :options="statusOptions" class="adm-sel" @update:value="applyFilters" />
+    <NSelect v-model:value="filters.type" clearable placeholder="Loại tài khoản" :options="typeOptions" class="adm-sel" @update:value="applyFilters" />
+    <NSelect v-model:value="filters.role" clearable placeholder="Vai trò" :options="roleOptions" class="adm-sel" @update:value="applyFilters" />
+    <DeptSelect v-model="filters.department_id" placeholder="Phòng ban" class="adm-sel" @update:model-value="applyFilters" />
   </FilterBar>
 
   <div class="adm-bar">
@@ -75,17 +75,37 @@ import SecretModal from './SecretModal.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
 import { useUrlQuery } from '@/composables/useUrlQuery';
+import { useUrlState } from '@/composables/useUrlState';
 import { ACCOUNT_TYPES, listOf, toOptions, useAction, useConfirm, useLoader } from './shared';
 
 const auth = useAuthStore();
 const { setQuery, getParam } = useUrlQuery();
+const { state: urlState, sync: syncUrl } = useUrlState(
+  { q: '', status: '', type: '', role: '', department_id: '' },
+  { types: { department_id: 'string' } }
+);
 const canManage = computed(() => auth.hasPerm('admin.users.manage'));
 const canRoles = computed(() => auth.hasPerm('admin.roles.manage'));
 const isSysadmin = computed(() => !!auth.user?.is_admin);
 
-const q = ref('');
-const filters = reactive({ status: null, type: null, role: null, department_id: null });
+const q = ref(urlState.q || '');
+const filters = reactive({
+  status: urlState.status || null,
+  type: urlState.type || null,
+  role: urlState.role || null,
+  department_id: urlState.department_id ? Number(urlState.department_id) || null : null
+});
 const list = useLoader(async () => listOf(await adminApi.users({ q: q.value.trim(), ...filters })));
+function applyFilters() {
+  syncUrl({
+    q: q.value.trim(),
+    status: filters.status || '',
+    type: filters.type || '',
+    role: filters.role || '',
+    department_id: filters.department_id ? String(filters.department_id) : ''
+  });
+  list.load();
+}
 const rows = computed(() => list.data || []);
 const roles = ref([]);
 const modules = ref([]);
@@ -166,7 +186,7 @@ function exportCsv() {
 let timer = null;
 function debounced() {
   clearTimeout(timer);
-  timer = setTimeout(list.load, 300);
+  timer = setTimeout(applyFilters, 300);
 }
 onBeforeUnmount(() => clearTimeout(timer));
 watch(rows, (r) => {

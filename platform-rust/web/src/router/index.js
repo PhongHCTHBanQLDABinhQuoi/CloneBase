@@ -369,6 +369,8 @@ const routes = [
   { path: '/ipm/contracts/:id(\\d+)', redirect: (to) => ({ path: '/ipm', query: { contract: to.params.id } }) },
   // Bảng dữ liệu
   { path: '/tables/:id(\\d+)', redirect: (to) => ({ path: '/tables', query: { ...to.query, table: to.params.id } }) },
+  // Tài sản: tem QR dán trên tài sản trỏ tới /assets/code/<mã> → tra mã qua /api/assets/lookup rồi mở tài sản.
+  { path: '/assets/code/:code', name: 'assets-code', component: AssetsView, meta: { title: 'Tra cứu tài sản theo mã QR', subtitle: 'Quét tem tài sản công và mở hồ sơ chi tiết', icon: 'box' } },
   // Tài sản (AssetsView tự đọc phần đường dẫn con)
   { path: '/assets/:pathMatch(.*)*', component: AssetsView, meta: { title: 'Tài sản', subtitle: 'Quản lý tài sản công, điều chuyển & kiểm kê', icon: 'box' } },
   // Tự động hóa

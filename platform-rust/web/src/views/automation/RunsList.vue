@@ -30,7 +30,7 @@
       <template #cell-duration_ms="{ value }"><span class="tabular">{{ value == null ? '—' : `${fmtNumber(value)} ms` }}</span></template>
     </DataTable>
     <div v-if="total > size" class="au-pager">
-      <NPagination :page="page" :page-size="size" :item-count="total" @update:page="(p) => { page = p; load(); }" />
+      <NPagination :page="page" :page-size="size" :item-count="total" @update:page="onPage" />
     </div>
   </StateView>
 </template>
@@ -39,6 +39,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { NDatePicker, NPagination, NSelect } from 'naive-ui';
 import { automationApi } from '@/api/automation';
+import { useUrlState } from '@/composables/useUrlState';
 import { fmtDateTime, fmtNumber } from '@/utils/format';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -56,13 +57,26 @@ const props = defineProps({
 defineEmits(['open']);
 
 const size = 30;
-const page = ref(1);
+const { state: urlState, sync } = useUrlState(
+  { rstatus: '', rrule: '', revent: '', rfrom: '', rto: '', rpage: 1 },
+  {
+    types: { rstatus: 'string', rrule: 'string', revent: 'string', rfrom: 'date', rto: 'date', rpage: 'number' },
+    validators: { rpage: (v) => v >= 1 }
+  }
+);
+const page = ref(props.ruleId ? 1 : (urlState.rpage || 1));
 const total = ref(0);
 const rows = ref([]);
 const counts = ref({});
 const loading = ref(true);
 const errorMsg = ref('');
-const f = reactive({ status: null, rule_id: null, event: null, from: null, to: null });
+const f = reactive({
+  status: props.ruleId ? null : (urlState.rstatus || null),
+  rule_id: props.ruleId ? null : (urlState.rrule ? Number(urlState.rrule) || null : null),
+  event: props.ruleId ? null : (urlState.revent || null),
+  from: props.ruleId ? null : (urlState.rfrom || null),
+  to: props.ruleId ? null : (urlState.rto || null)
+});
 let seq = 0;
 
 const statusOptions = Object.entries(RUN_STATUS).map(([value, m]) => ({ value, label: m.label }));
@@ -94,7 +108,19 @@ async function load() {
     if (my === seq) loading.value = false;
   }
 }
-function apply() { page.value = 1; load(); }
+function syncUrl() {
+  if (props.ruleId) return;
+  sync({
+    rstatus: f.status || '',
+    rrule: f.rule_id ? String(f.rule_id) : '',
+    revent: f.event || '',
+    rfrom: f.from || '',
+    rto: f.to || '',
+    rpage: page.value > 1 ? page.value : 1
+  });
+}
+function apply() { page.value = 1; syncUrl(); load(); }
+function onPage(p) { page.value = p; syncUrl(); load(); }
 
 watch(() => props.ruleId, apply);
 onMounted(load);

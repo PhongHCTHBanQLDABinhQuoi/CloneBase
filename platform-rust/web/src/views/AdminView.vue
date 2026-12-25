@@ -56,8 +56,7 @@ const tab = computed(() => tabs.value.find((t) => t.key === getParam('tab'))?.ke
 const current = computed(() => tabs.value.find((t) => t.key === tab.value));
 
 function switchTab(key) {
-  const query = { ...route.query, tab: key };
-  delete query.id;
+  const query = key === tabs.value[0]?.key ? {} : { tab: key };
   router.replace({ path: route.path, query });
 }
 </script>
