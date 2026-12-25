@@ -208,10 +208,12 @@ const filteredGroups = computed(() => {
   color: #94a3b8;
 }
 .nav-filter-input:focus {
-  outline: none;
   border-color: #38bdf8;
   background: rgba(255, 255, 255, 0.09);
-  box-shadow: none;
+}
+.nav-filter-input:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 1px;
 }
 
 .sidenav {

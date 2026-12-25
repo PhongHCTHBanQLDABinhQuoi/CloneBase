@@ -2,8 +2,8 @@
   /* Light mode — Modern slate dashboard */
   --bg: #f4f6fa;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --surface-3: #f1f5f9;
+  --surface-2: #eef2f6;
+  --surface-3: #e6ecf2;
   --surface-elevated: #ffffff;
   --ink: #0f172a;
   --ink-soft: #334155;
@@ -53,7 +53,8 @@
   --sh-2: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
   --sh-3: 0 20px 48px rgba(15, 23, 42, 0.16);
 
-  --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+  --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.24);
+  --focus-outline: #0369a1;
   --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 
@@ -64,7 +65,7 @@
 :root[data-theme="dark"] {
   --bg: #090d16;
   --surface: #0f172a;
-  --surface-2: #111c30;
+  --surface-2: #17253d;
   --surface-3: #1e293b;
   --surface-elevated: #131c31;
   --ink: #f8fafc;
@@ -79,8 +80,8 @@
   --brand-muted: #cbd5e1;
   --brand-faint: #94a3b8;
 
-  --accent: #0284c7;
-  --accent-hover: #0369a1;
+  --accent: #0369a1;
+  --accent-hover: #075985;
   --accent-ink: #ffffff;
   --accent-soft: rgba(56, 189, 248, 0.15);
   --accent-strong: #7dd3fc;
@@ -107,5 +108,6 @@
   --sh-2: 0 10px 28px rgba(0, 0, 0, 0.45);
   --sh-3: 0 24px 56px rgba(0, 0, 0, 0.65);
 
-  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.35);
+  --focus-outline: #38bdf8;
 }

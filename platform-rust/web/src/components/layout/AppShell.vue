@@ -1,5 +1,6 @@
 <template>
   <div class="app-shell">
+    <a href="#main-content" class="skip-link">Bỏ qua tới nội dung chính</a>
     <!-- Sidebar cố định trên desktop >= 1024px -->
     <aside :class="['sidebar', { collapsed }]">
       <div class="brand">
@@ -114,7 +115,7 @@
         </span>
       </div>
 
-      <main class="main-area">
+      <main id="main-content" class="main-area" tabindex="-1">
         <slot />
       </main>
     </div>

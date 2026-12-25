@@ -120,7 +120,10 @@ function onInput() {
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink);
-  outline: none;
+}
+.rte-editor:focus-visible {
+  outline: 2px solid var(--focus-outline, var(--accent));
+  outline-offset: -2px;
 }
 .rte-editor:empty::before {
   content: attr(data-placeholder);

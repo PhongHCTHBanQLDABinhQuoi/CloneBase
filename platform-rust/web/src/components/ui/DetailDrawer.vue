@@ -3,6 +3,9 @@
     :show="open"
     placement="right"
     :width="widthNum"
+    :close-on-esc="true"
+    :trap-focus="true"
+    :auto-focus="true"
     :style="{ maxWidth: '96vw' }"
     @update:show="(val) => { if (!val) $emit('close'); }"
   >

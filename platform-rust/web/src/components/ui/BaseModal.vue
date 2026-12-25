@@ -5,6 +5,11 @@
     :title="title"
     :bordered="false"
     :mask-closable="true"
+    :close-on-esc="true"
+    :trap-focus="true"
+    :auto-focus="true"
+    role="dialog"
+    aria-modal="true"
     :style="{ width: width, maxWidth: '94vw' }"
     @update:show="(val) => { if (!val) $emit('close'); }"
   >

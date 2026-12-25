@@ -139,10 +139,13 @@ onBeforeUnmount(() => {
   transition: border-color var(--t-fast), background var(--t-fast);
 }
 .gs-input:focus {
-  outline: none;
-  border-color: var(--accent);
+  border-color: var(--focus-outline, var(--accent));
   background: var(--surface);
   box-shadow: var(--focus-ring);
+}
+.gs-input:focus-visible {
+  outline: 2px solid var(--focus-outline, var(--accent));
+  outline-offset: 1px;
 }
 .gs-dd {
   position: absolute;
