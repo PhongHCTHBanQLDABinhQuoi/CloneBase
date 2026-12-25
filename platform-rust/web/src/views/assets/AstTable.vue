@@ -5,7 +5,7 @@
         <tr><th v-for="c in columns" :key="c.key" :class="c.align">{{ c.label }}</th></tr>
       </thead>
       <tbody>
-        <tr v-for="(row, i) in rows" :key="row.id ?? row.key ?? i" :class="{ click: clickable }" :tabindex="clickable ? 0 : undefined" @click="clickable && $emit('row-click', row)" @keydown.enter="clickable && $emit('row-click', row)">
+        <tr v-for="(row, i) in rows" :key="row.id ?? row.key ?? i" :class="[{ click: clickable }, rowClass?.(row)]" :tabindex="clickable ? 0 : undefined" @click="pick($event, row)" @keydown.enter="pick($event, row)">
           <td v-for="c in columns" :key="c.key" :class="c.align">
             <slot :name="`cell-${c.key}`" :row="row" :index="i">{{ show(row, c) }}</slot>
           </td>
@@ -22,14 +22,20 @@
 <script setup>
 import { dash, fmtDate, fmtMoney } from './assetsShared';
 
-defineProps({
+const props = defineProps({
   columns: { type: Array, required: true }, // [{ key, label, type?: 'money'|'date', align? }]
   rows: { type: Array, required: true },
   totals: { type: Object, default: null },
   clickable: { type: Boolean, default: false },
+  rowClass: { type: Function, default: null },
   emptyText: { type: String, default: 'Chưa có dữ liệu.' }
 });
-defineEmits(['row-click']);
+const emit = defineEmits(['row-click']);
+
+// Bấm vào nút / ô nhập trong dòng thì không mở chi tiết.
+function pick(e, row) {
+  if (props.clickable && !e.target.closest('button, a, input, label, [data-stop-row]')) emit('row-click', row);
+}
 
 function show(row, c) {
   const v = row[c.key];
