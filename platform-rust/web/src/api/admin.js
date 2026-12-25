@@ -37,6 +37,12 @@ export const adminApi = {
   permissions: () => api.get(`${A}/permissions`),
   createRole: (b) => api.post(`${A}/roles`, b),
   updateRole: (id, b) => api.put(`${A}/roles/${id}`, b),
+  roleImpact: (id, perms) => api.post(`${A}/roles/${id}/impact`, { perms }),
+  invites: () => api.get(`${A}/invites`),
+  createInvite: (b) => api.post(`${A}/invites`, b),
+  revokeInvite: (id) => api.del(`${A}/invites/${id}`),
+  ipAllowlist: () => api.get(`${A}/ip-allowlist`),
+  saveIpAllowlist: (entries) => api.put(`${A}/ip-allowlist`, { entries }),
   deleteRole: (id) => api.del(`${A}/roles/${id}`),
   modules: () => api.get(`${A}/modules`),
 

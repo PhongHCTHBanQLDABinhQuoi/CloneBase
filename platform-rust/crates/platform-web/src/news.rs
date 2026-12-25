@@ -718,6 +718,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/news", get(posts::list).post(posts::create))
         .route("/api/news/counts", get(posts::counts))
         .route("/api/news/read-all", post(posts::read_all))
+        .route("/api/news/must-confirm", get(posts::must_confirm))
         .route("/api/news/categories", get(posts::categories).post(posts::category_create))
         .route("/api/news/categories/{cid}", put(posts::category_update).delete(posts::category_delete))
         .route("/api/news/{id}", get(posts::detail).put(posts::update).delete(posts::remove))

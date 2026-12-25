@@ -17,6 +17,9 @@ use std::sync::Arc;
 mod account; // Tài khoản của chính mình: 2 lớp, quên mật khẩu, hồ sơ, phiên, ảnh đại diện.
 mod groups;
 mod policy;
+mod role_impact;
+mod ip_guard;
+mod invites;
 mod security_log;
 mod auth;
 mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
@@ -390,7 +393,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/app-demo", get(demo_page));
 
     // A4: mount route Rust cho phân hệ ĐÃ bật trong PORTED_MODULES; còn lại rơi fallback → proxy Node.
-    let mut app = app.merge(account::routes()).merge(groups::routes()).merge(policy::routes()).merge(security_log::routes());
+    let mut app = app.merge(account::routes()).merge(groups::routes()).merge(policy::routes()).merge(security_log::routes()).merge(role_impact::routes()).merge(ip_guard::routes()).merge(invites::routes());
     if cfg.is_ported("news") {
         app = app.merge(news::routes());
         tracing::info!("phân hệ 'news' BẬT — mount route Rust /api/news/*");
@@ -482,6 +485,8 @@ async fn main() -> anyhow::Result<()> {
             state.clone(),
             auth::auth_middleware,
         ))
+        // Giới hạn theo dải IP — chạy sau `peer_ip` (cần địa chỉ khách), trước xác thực.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), ip_guard::enforce))
         // WAVE 8.6: IP máy khách đáng tin cho MỌI route (esign/docs/citizen/portal/tables đọc
         // `x-forwarded-for` để ghi bằng chứng + làm khoá giới hạn tần suất) — chạy TRƯỚC auth và handler.
         .layer(axum::middleware::from_fn(peer_ip))
