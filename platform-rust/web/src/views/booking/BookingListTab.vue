@@ -7,10 +7,13 @@
     </div>
 
     <FilterBar v-model="q" placeholder="Tìm mục đích, điểm đến, người đặt...">
-      <NSelect v-model:value="kind" clearable :options="kinds" placeholder="Loại tài nguyên" style="width: 160px" />
-      <NSelect v-if="scope !== 'approve'" v-model:value="status" clearable :options="statusOptions" placeholder="Trạng thái" style="width: 180px" />
-      <NDatePicker v-model:formatted-value="from" type="date" clearable value-format="yyyy-MM-dd" format="dd/MM/yyyy" placeholder="Từ ngày" style="width: 140px" />
-      <NDatePicker v-model:formatted-value="to" type="date" clearable value-format="yyyy-MM-dd" format="dd/MM/yyyy" placeholder="Đến ngày" style="width: 140px" />
+      <NSelect v-model:value="kind" clearable :options="kinds" placeholder="Loại tài nguyên" style="width: 150px" />
+      <NSelect v-model:value="resourceId" clearable filterable :options="resourceOpts" placeholder="Tài nguyên cụ thể" style="width: 190px" />
+      <NSelect v-if="scope !== 'approve'" v-model:value="status" clearable :options="statusOptions" placeholder="Trạng thái" style="width: 170px" />
+      <NSelect v-model:value="when" :options="whenOptions" style="width: 130px" />
+      <NDatePicker v-model:formatted-value="from" type="date" clearable value-format="yyyy-MM-dd" format="dd/MM/yyyy" placeholder="Từ ngày" style="width: 135px" />
+      <NDatePicker v-model:formatted-value="to" type="date" clearable value-format="yyyy-MM-dd" format="dd/MM/yyyy" placeholder="Đến ngày" style="width: 135px" />
+      <NSelect v-model:value="limit" :options="limitOptions" style="width: 115px" aria-label="Số dòng tối đa" />
     </FilterBar>
 
     <StateView
@@ -47,7 +50,9 @@
           </div>
         </template>
       </DataTable>
-      <div class="faint ls-total">{{ rows.length }} lượt đặt</div>
+      <div class="faint ls-total">
+        {{ rows.length }} lượt đặt<template v-if="rows.length >= limit"> (có thể còn nữa — hãy tăng giới hạn hoặc lọc thêm)</template>
+      </div>
     </StateView>
 
     <ConfirmModal
@@ -69,6 +74,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NDatePicker, NSelect } from 'naive-ui';
 import { bookingApi } from '@/api/booking';
 import { useToastStore } from '@/stores/toast';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 import { fmtDate } from '@/utils/format';
 import { statusMeta } from '@/utils/status';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -88,18 +94,38 @@ const props = defineProps({
 });
 const emit = defineEmits(['open', 'changed']);
 const toast = useToastStore();
+const { setQuery, getParam } = useUrlQuery();
 
 const scope = ref(props.initialScope);
-const q = ref('');
-const kind = ref(null);
-const status = ref(null);
-const from = ref(null);
-const to = ref(null);
+const q = ref(getParam('q', ''));
+const kind = ref(getParam('kind', '') || null);
+const resourceId = ref(Number(getParam('resource_id', '')) || null);
+const when = ref(getParam('when', 'all') || 'all');
+const status = ref(getParam('status', '') || null);
+const from = ref(getParam('from', '') || null);
+const to = ref(getParam('to', '') || null);
+const limit = ref(Number(getParam('limit', '')) || 300);
+const resources = ref([]);
 const rows = ref([]);
 const loading = ref(true);
 const errorMsg = ref('');
 const acting = ref(null);
 const rejecting = ref(null);
+
+const whenOptions = [
+  { value: 'all', label: 'Mọi thời điểm' },
+  { value: 'upcoming', label: 'Sắp tới' }
+];
+const limitOptions = [
+  { value: 300, label: '300 dòng' },
+  { value: 500, label: '500 dòng' },
+  { value: 1000, label: '1000 dòng' }
+];
+const resourceOpts = computed(() =>
+  resources.value
+    .filter((r) => !kind.value || r.kind === kind.value)
+    .map((r) => ({ value: r.id, label: r.label || r.name }))
+);
 
 const scopes = computed(() => [
   { key: 'mine', label: 'Của tôi' },
@@ -129,10 +155,13 @@ async function load() {
     const r = await bookingApi.list({
       scope: scope.value,
       kind: kind.value,
+      resource_id: resourceId.value || undefined,
+      when: when.value === 'upcoming' ? 'upcoming' : undefined,
       status: scope.value === 'approve' ? '' : status.value,
       q: q.value.trim(),
       from: from.value,
-      to: to.value
+      to: to.value,
+      limit: limit.value
     });
     if (my === seq) rows.value = Array.isArray(r) ? r : [];
   } catch (e) {
@@ -146,11 +175,31 @@ function setScope(key) {
   scope.value = key;
 }
 
+function syncQuery() {
+  setQuery({
+    q: q.value.trim(),
+    kind: kind.value || '',
+    resource_id: resourceId.value || '',
+    when: when.value === 'upcoming' ? 'upcoming' : '',
+    status: status.value || '',
+    from: from.value || '',
+    to: to.value || '',
+    limit: limit.value !== 300 ? limit.value : ''
+  });
+}
+
 let timer = null;
-watch(q, () => { clearTimeout(timer); timer = setTimeout(load, 300); });
-watch([scope, kind, status, from, to, () => props.version], load);
+watch(q, () => { clearTimeout(timer); timer = setTimeout(() => { syncQuery(); load(); }, 300); });
+watch([scope, kind, resourceId, when, status, from, to, limit], () => { syncQuery(); load(); });
+watch(() => props.version, load);
 watch(() => props.initialScope, (v) => { scope.value = v; });
-onMounted(load);
+onMounted(async () => {
+  try {
+    const res = await bookingApi.resources({});
+    resources.value = Array.isArray(res) ? res : [];
+  } catch { /* ignore */ }
+  load();
+});
 onBeforeUnmount(() => clearTimeout(timer));
 
 async function approve(row) {

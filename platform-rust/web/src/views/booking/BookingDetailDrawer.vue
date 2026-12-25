@@ -1,7 +1,11 @@
 <template>
   <DetailDrawer :open="!!bookingId" :width="660" @close="$emit('close')">
     <template #header>
+      <div class="faint" style="font-size: 12px; margin-bottom: 3px">Đặt lịch › Danh sách</div>
       <h3 class="bk-title">{{ b?.title || 'Chi tiết lượt đặt' }}</h3>
+      <div v-if="b" class="faint" style="font-size: 12.5px; margin-top: 2px">
+        {{ b.kind_label }}: {{ res.label || '(đã xóa)' }} · {{ fmtRange(b.start_at, b.end_at) }}
+      </div>
       <div v-if="b" class="bk-head-meta">
         <StatusChip :tone="statusMeta(BK_STATUS, b.status).tone">{{ statusMeta(BK_STATUS, b.status).label }}</StatusChip>
         <StatusChip>{{ b.kind_label }}</StatusChip>
@@ -34,7 +38,14 @@
           <dd>{{ b.requester_name || '—' }}<span v-if="b.department_name" class="faint"> · {{ b.department_name }}</span></dd>
           <template v-if="b.participants?.length">
             <dt>Người đi cùng</dt>
-            <dd>{{ b.participants.map((id) => dir.userName(id)).join(', ') }}</dd>
+            <dd>
+              <div class="bk-parts">
+                <span v-for="id in b.participants" :key="id" class="bk-part-chip">
+                  <span class="bk-av" aria-hidden="true">{{ initials(dir.userName(id)) }}</span>
+                  <span>{{ dir.userName(id) }}</span>
+                </span>
+              </div>
+            </dd>
           </template>
           <template v-if="b.participants_text"><dt>Khách, người ngoài</dt><dd>{{ b.participants_text }}</dd></template>
           <template v-if="b.note"><dt>Ghi chú</dt><dd class="bk-pre">{{ b.note }}</dd></template>
@@ -160,6 +171,11 @@ const prompt = ref('');
 const action = ref('');
 
 const can = computed(() => b.value?.can || {});
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 const res = computed(() => b.value?.resource || {});
 const isCar = computed(() => b.value?.resource_kind === 'vehicle');
 const fuelText = computed(() => {
@@ -264,5 +280,8 @@ function onActionDone() {
 .bk-group-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .bk-hist li { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .bk-panel { margin-top: 18px; }
+.bk-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.bk-part-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px; }
+.bk-av { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); display: inline-grid; place-items: center; font-size: 9.5px; font-weight: 700; }
 @media (max-width: 560px) { .bk-kv { grid-template-columns: 1fr; } .bk-kv dt { border-bottom: 0; padding-bottom: 0; } }
 </style>

@@ -34,6 +34,7 @@
           <template #cell-rules="{ row }">{{ rulesText(row.rules) || 'Không giới hạn' }}</template>
           <template #cell-_actions="{ row }">
             <div class="rs-acts">
+              <BaseButton variant="ghost" size="sm" @click="emit('open-week', row.kind)">Lịch</BaseButton>
               <BaseButton v-if="row.kind !== 'room'" variant="ghost" size="sm" @click="openLog(row)">Nhật ký</BaseButton>
               <BaseButton v-if="row.can_approve" variant="ghost" size="sm" @click="openRules(row)">Quy định</BaseButton>
               <template v-if="meta.perms.manage && row.kind !== 'room'">
@@ -128,7 +129,7 @@ const props = defineProps({
   kinds: { type: Array, required: true },
   version: { type: Number, default: 0 }
 });
-const emit = defineEmits(['open', 'changed', 'meta-changed']);
+const emit = defineEmits(['open', 'open-week', 'changed', 'meta-changed']);
 const toast = useToastStore();
 
 const list = ref([]);
