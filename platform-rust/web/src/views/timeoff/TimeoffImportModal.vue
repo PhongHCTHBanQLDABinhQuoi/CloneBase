@@ -16,7 +16,7 @@
           <thead><tr><th>Dòng</th><th>Tài khoản</th><th>Họ tên</th><th>Trước</th><th>Sau</th><th>Tổng sau</th><th>Ghi chú</th></tr></thead>
           <tbody>
             <tr v-for="r in preview.rows" :key="r.line" :class="{ bad: !r.ok }">
-              <td>{{ r.line }}</td><td>{{ r.username }}</td><td>{{ r.full_name }}</td><td>{{ r.before }}</td><td>{{ r.after }}</td><td>{{ r.after_total }}</td><td>{{ r.error || r.warning }}</td>
+              <td>{{ r.line }}</td><td>{{ r.username }}</td><td>{{ r.full_name }}</td><td>{{ quota(r.before) }}</td><td>{{ quota(r.after) }}</td><td>{{ r.after_total }}</td><td>{{ r.error || r.warning }}</td>
             </tr>
           </tbody>
         </table>
@@ -70,6 +70,11 @@ async function run(apply) {
   } finally {
     busy.value = false;
   }
+}
+// before/after là đối tượng {base_override, carried_over, adjustment, total?}.
+function quota(v) {
+  if (!v || typeof v !== 'object') return v ?? '—';
+  return `cơ bản ${v.base_override ?? 'theo quy định'} · chuyển sang ${v.carried_over ?? 0} · điều chỉnh ${v.adjustment ?? 0}${v.total !== undefined ? ` · tổng ${v.total}` : ''}`;
 }
 </script>
 

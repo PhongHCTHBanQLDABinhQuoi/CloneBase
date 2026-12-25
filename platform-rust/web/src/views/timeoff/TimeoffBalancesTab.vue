@@ -54,7 +54,7 @@
 
       <TimeoffCompCard v-if="bal" :comp="bal.comp" :user-id="targetUserId || Number(auth.user?.id)" :can-manage="isManage" @changed="load" />
 
-      <section v-if="allRows.length" class="tb-card">
+      <section v-if="allRows.length || deptId" class="tb-card">
         <div class="tb-card-head">
           <h3>Bảng quỹ phép toàn cơ quan / phòng</h3>
           <div style="display: flex; gap: 8px; align-items: center">
@@ -133,7 +133,7 @@ const isManage = computed(() => auth.hasPerm('timeoff.manage') || auth.user?.is_
 const curYear = new Date().getFullYear();
 const year = ref(curYear);
 const yearOpts = [curYear - 1, curYear, curYear + 1].map((y) => ({ value: y, label: `Năm ${y}` }));
-const targetUserId = ref(null);
+const targetUserId = ref(Number(new URLSearchParams(window.location.search).get('user_id')) || null);
 const deptId = ref(null);
 const bal = ref(null);
 const allRows = ref([]);
@@ -189,6 +189,7 @@ async function load() {
       timeoffApi.balanceAll({ year: year.value, department_id: deptId.value || undefined })
     ]);
     if (b.status === 'fulfilled') bal.value = b.value;
+    else { bal.value = null; errorMsg.value = b.reason?.message || 'Không tải được quỹ phép.'; }
     if (a.status === 'fulfilled') {
       allRows.value = (a.value?.rows || []).map((x) => ({ ...x, joined_at: x.joined_at ? fmtDate(x.joined_at) : '—' }));
       canEditAll.value = Boolean(a.value?.can_edit);
@@ -212,7 +213,7 @@ async function openSettings() {
     settingsOpen.value = true;
   } catch (e) { toast.push(e.message, 'error'); }
 }
-async function saveSettings() { try { const { funds, ...body } = settingsForm; await timeoffApi.saveSettings(body); settingsOpen.value = false; toast.push('Đã lưu cấu hình.', 'success'); } catch (e) { toast.push(e.message, 'error'); } }
+async function saveSettings() { try { const { funds, ...body } = settingsForm; await timeoffApi.saveSettings(body); settingsOpen.value = false; toast.push('Đã lưu cấu hình.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function exportExcel() { try { await timeoffApi.exportBalances({ year: year.value, department_id: deptId.value || undefined }); } catch (e) { toast.push(e.message, 'error'); } }
 onMounted(load);
 </script>

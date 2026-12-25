@@ -162,7 +162,7 @@ function edit(row, mode) {
       ...(data.value.leave_types || []).map((t) => ({ key: `types.${t.code}`, label: `Loại nghỉ: ${t.name}` })),
       c('marks', 'Đánh dấu đi muộn / về sớm'), c('shift_code', 'Hiện mã ca'),
       // Số ưu tiên: ký hiệu nào nhỏ hơn thì đứng trước khi một ngày có nhiều ký hiệu.
-      ...Object.keys(s.priority || {}).map((k) => ({ key: `priority.${k}`, label: `Ưu tiên của “${k}” (0–999)`, type: 'number' }))
+      ...[...new Set([...Object.values(s.codes || {}), ...Object.values(s.types || {}), ...Object.keys(s.priority || {})])].filter(Boolean).map((k) => ({ key: `priority.${k}`, label: `Ưu tiên của “${k}” (0–999)`, type: 'number' }))
     ] };
   } else {
     form.value = { title: 'Thiết lập chấm công', initial: data.value, fields: settingFields.value };
@@ -181,7 +181,11 @@ function symbolsBody(b) {
   const out = { codes: {}, types: {}, priority: { ...(data.value.symbols?.priority || {}) }, marks: b.marks, shift_code: b.shift_code };
   for (const [k, v] of Object.entries(b)) {
     const dot = k.indexOf('.');
-    if (dot > 0 && v !== '' && v !== null) out[k.slice(0, dot)][k.slice(dot + 1)] = v;
+    if (dot < 0) continue;
+    const group = k.slice(0, dot);
+    // Gửi cả chuỗi rỗng để xóa trắng được ký hiệu; ô ưu tiên bỏ trống thì giữ số cũ.
+    if (group !== 'priority') out[group][k.slice(dot + 1)] = v ?? '';
+    else if (v !== '' && v !== null) out.priority[k.slice(dot + 1)] = v;
   }
   return { symbols: out };
 }

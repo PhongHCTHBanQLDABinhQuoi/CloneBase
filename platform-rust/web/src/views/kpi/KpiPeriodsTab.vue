@@ -41,7 +41,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -55,6 +55,7 @@ const props = defineProps({ meta: { type: Object, required: true } });
 const go = useKpiNav();
 const { busy, run, toast } = useRun();
 const route = useRoute();
+const router = useRouter();
 const { data, view, load } = useLoad(() => kpiApi.periods(), { isEmpty: (r) => !r?.length });
 const kind = ref('');
 const year = ref('');
@@ -87,5 +88,5 @@ async function submit() {
   }); });
   if (ok) { toast.push(`Đã mở kỳ và tạo ${res?.created ?? 0} phiếu đánh giá.`, 'ok'); formOpen.value = false; load(); }
 }
-onMounted(() => { load(); if (route.query.new === '1' && props.meta.perms.manage) openForm(); });
+onMounted(() => { load(); if (route.query.new === '1' && props.meta.perms.manage) { openForm(); router.replace({ query: { ...route.query, new: undefined } }); } });
 </script>

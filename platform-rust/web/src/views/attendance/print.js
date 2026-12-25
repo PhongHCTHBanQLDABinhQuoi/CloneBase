@@ -38,7 +38,7 @@ export function printTimesheet(win, p) {
   for (const s of p.signers) {
     const box = el('div', null, signs);
     el('b', s.label, box);
-    if (s.at) el('div', `(đã duyệt ${fmtDate(String(s.at).slice(0, 10))})`, box);
+    if (s.at) el('div', `(đã duyệt trên hệ thống ${fmtDate(String(s.at).slice(0, 10))})`, box);
     el('div', s.name || '', box).style.marginTop = '48px';
   }
   win.focus();

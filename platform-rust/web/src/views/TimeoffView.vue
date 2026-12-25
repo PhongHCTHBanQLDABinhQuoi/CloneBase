@@ -71,7 +71,7 @@
             <template v-else>{{ fmtDate(row.from_date) }}{{ row.from_part && row.from_part !== 'full' ? ` (${PART_LABELS[row.from_part]})` : '' }} → {{ fmtDate(row.to_date) }}{{ row.to_part && row.to_part !== 'full' ? ` (${PART_LABELS[row.to_part]})` : '' }}</template>
           </template>
           <template #cell-duration="{ row }">
-            <span class="tabular">{{ row.unit === 'hour' ? `${row.hours} giờ` : `${row.days} ngày` }}</span>
+            <span class="tabular">{{ row.unit === 'hour' ? `${row.hours} giờ (${row.days} ngày)` : `${row.days} ngày` }}</span>
           </template>
           <template #cell-status="{ row }">
             <StatusChip :tone="statusMeta(TIMEOFF_STATUS, row.status).tone">{{ statusMeta(TIMEOFF_STATUS, row.status).label }}</StatusChip>
@@ -86,12 +86,12 @@
     </template>
 
     <TimeoffCalendarTab v-else-if="tab === 'calendar'" @open="(id) => openDetail({ id })" />
-    <TimeoffOverviewTab v-else-if="tab === 'overview'" @proxy-create="onOverviewProxy" />
+    <TimeoffOverviewTab v-else-if="tab === 'overview'" :key="overviewKey" @proxy-create="onOverviewProxy" />
     <TimeoffBalancesTab v-else-if="tab === 'balances'" />
     <TimeoffLedgerTab v-else-if="tab === 'ledger'" />
     <TimeoffReportTab v-else-if="tab === 'report'" />
     <TimeoffTypesTab v-else-if="tab === 'types'" :types="types" @changed="loadMeta" />
-    <TimeoffTemplatesTab v-else-if="tab === 'templates'" />
+    <TimeoffTemplatesTab v-else-if="tab === 'templates'" :types="types" />
 
     <TimeoffFormModal
       :open="formOpen"
@@ -165,11 +165,12 @@ const navTabs = [
   { key: 'templates', label: 'Mẫu in đơn' }
 ];
 const tab = ref(navTabs.some((t) => t.key === getParam('tab')) ? getParam('tab') : 'list');
-const scope = ref(getParam('scope', getParam('user_id') ? 'all' : 'mine'));
+const scope = ref(getParam('scope', getParam('user_id') && canViewAll.value ? 'all' : 'mine'));
 const q = ref(getParam('q', ''));
-const filters = reactive({ status: getParam('status', '') || null, type_id: null, department_id: null, from: null, to: null, user_id: Number(getParam('user_id')) || null });
+const filters = reactive({ status: getParam('status', '') || null, type_id: Number(getParam('type_id')) || null, department_id: Number(getParam('department_id')) || null, from: getParam('from', '') || null, to: getParam('to', '') || null, user_id: Number(getParam('user_id')) || null });
 
 const types = ref([]);
+const overviewKey = ref(0);
 const counts = ref({});
 const myBal = ref(null);
 const todayCount = ref(0);
@@ -235,7 +236,8 @@ async function loadList() {
   catch (e) { errorMsg.value = e.message; }
   finally { loading.value = false; }
 }
-async function reloadAll() { await loadMeta(); await loadList(); }
+async function reloadAll() {
+  overviewKey.value += 1; await loadMeta(); await loadList(); }
 function openCreate() { editItem.value = null; proxyMode.value = false; prefillUserId.value = null; prefillDate.value = ''; formOpen.value = true; }
 function openProxy() { editItem.value = null; proxyMode.value = true; prefillUserId.value = null; prefillDate.value = ''; formOpen.value = true; }
 function onOverviewProxy({ userId, date }) { editItem.value = null; proxyMode.value = true; prefillUserId.value = userId; prefillDate.value = date; formOpen.value = true; }

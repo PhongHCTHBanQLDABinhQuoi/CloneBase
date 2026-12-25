@@ -21,7 +21,7 @@
             <dt>Khung giờ</dt><dd>{{ x.start_time }}–{{ x.end_time }} ({{ num(x.hours) }} giờ)</dd>
             <dt>Hình thức</dt><dd>{{ x.comp_mode_label }}<span v-if="x.comp_choice"> — {{ x.comp_choice === 'comp' ? 'nghỉ bù' : 'trả tiền' }}</span></dd>
             <dt v-if="x.compute">Quy đổi</dt><dd v-if="x.compute">trả tiền {{ num(x.compute.weighted) }} giờ (đã nhân hệ số), nghỉ bù {{ num(x.compute.comp_hours) }} giờ</dd>
-            <dt v-if="x.actual_status">Giờ thực tế</dt><dd v-if="x.actual_status">{{ x.actual_start }}–{{ x.actual_end }} ({{ x.actual_status === 'confirmed' ? 'đã xác nhận' : 'chờ xác nhận' }}{{ x.actual_by_name ? `, ${x.actual_by_name}` : '' }})</dd>
+            <dt v-if="x.actual_status">Giờ thực tế</dt><dd v-if="x.actual_status">{{ x.actual_start }}–{{ x.actual_end }} ({{ x.actual_status === 'confirmed' ? 'đã xác nhận' : 'chờ xác nhận' }}{{ x.actual_by_name ? `, ${x.actual_by_name}` : '' }})<div v-if="x.actual_note" class="faint">{{ x.actual_note }}</div></dd>
           </template>
           <dt>Lý do</dt><dd>{{ x.reason }}</dd>
           <dt>Người duyệt</dt><dd>{{ x.approver_name || '—' }}</dd>

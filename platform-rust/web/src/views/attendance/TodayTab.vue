@@ -15,7 +15,7 @@
         <div v-if="d.locked" class="info-banner">Bảng công tháng này đã chốt.</div>
         <input v-model="note" class="att-inp" style="width: 100%; margin-bottom: 10px" maxlength="300" placeholder="Ghi chú (không bắt buộc)" aria-label="Ghi chú chấm công" />
         <div class="att-acts">
-          <BaseButton v-if="d.can_in" :loading="r.state.busy" :disabled="d.locked" @click="punch('in')">Chấm vào</BaseButton>
+          <BaseButton v-if="d.can_in" :loading="r.state.busy" :disabled="d.locked || (d.ip_required && !d.ip_allowed)" @click="punch('in')">Chấm vào</BaseButton>
           <BaseButton v-if="d.can_out" variant="secondary" :loading="r.state.busy" :disabled="d.locked" @click="punch('out')">Chấm ra</BaseButton>
         </div>
         <p v-if="d.needs_gps" class="faint">Cách kiểm tra này cần vị trí thiết bị; trình duyệt sẽ xin quyền khi bạn chấm.</p>

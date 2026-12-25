@@ -28,13 +28,13 @@
           <template #cell-source="{ row }">{{ SOURCES[row.source] || 'Trực tiếp' }}</template>
           <template #cell-date="{ row }">{{ fmtDate(row.date) }}</template>
           <template #cell-full_name="{ row }"><b>{{ row.full_name }}</b><div class="faint">{{ row.department_name }}</div></template>
-          <template #cell-label="{ row }">{{ row.label }}<div class="faint">{{ row.description }}</div></template>
+          <template #cell-label="{ row }">{{ row.label }}<div v-if="row.section" class="faint">{{ row.section }}</div><div class="faint">{{ row.description }}</div></template>
           <template #cell-points="{ row }">
             <StatusChip v-if="row.excused" tone="cancelled">Không trừ</StatusChip>
             <span v-else>{{ num(row.points) }} × {{ row.times }}</span>
           </template>
         </DataTable>
-        <p class="faint">Trừ bổ sung tối đa {{ meta.rules?.extraDeductionCapPerMonth ?? 10 }} điểm/tháng (chỉ nhóm I). Đề xuất hạ 01 bậc khi đi trễ/về sớm trên 30 phút từ {{ meta.rules?.demoteLate30Times ?? 5 }} lần, nghỉ không lương từ {{ meta.rules?.demoteUnpaidDays ?? 5 }} ngày hoặc vắng có cờ từ {{ meta.rules?.demoteFlagAbsences ?? 3 }} lần. Có văn bản phê bình: không xếp loại HTXS; từ 02 văn bản trong quý: không quá Hoàn thành nhiệm vụ (Quy chế Điều 8).</p>
+        <p class="faint">Trừ bổ sung tối đa {{ meta.rules?.extraDeductionCapPerMonth ?? 10 }} điểm/tháng (chỉ nhóm I). Đề xuất hạ 01 bậc khi đi trễ/về sớm trên 30 phút từ {{ meta.rules?.demoteLate30Times ?? 5 }} lần, nghỉ không phép từ {{ meta.rules?.demoteUnpaidDays ?? 5 }} ngày hoặc vắng Lễ chào cờ đầu tuần từ {{ meta.rules?.demoteFlagAbsences ?? 3 }} lần. Có văn bản phê bình: không xếp loại HTXS; từ 02 văn bản trong quý: không quá Hoàn thành nhiệm vụ (Quy chế Điều 8).</p>
       </template>
     </StateView>
 
@@ -42,6 +42,8 @@
       <template v-if="current">
         <p><b>{{ current.full_name }}</b> · {{ fmtDate(current.date) }}</p>
         <p>{{ current.label }}</p>
+        <p class="faint">{{ [current.department_name, current.section, SOURCES[current.source] || 'Trực tiếp'].filter(Boolean).join(' · ') }}</p>
+        <p v-if="current.calc?.criterion_no">Tiêu chí bị trừ: {{ current.calc.criterion_no }}. {{ current.calc.criterion_label }}</p>
         <p class="kpi-pre">{{ current.description }}</p>
         <p>{{ num(current.points) }} điểm × {{ current.times }} lần<span v-if="current.calc"> · trừ trong tiêu chí {{ num(current.calc.applied) }}, trừ bổ sung {{ num(current.calc.extra) }}</span></p>
         <p v-if="current.excused" class="faint">Không trừ điểm: {{ current.excuse_note }}</p>
@@ -126,6 +128,11 @@ onMounted(async () => {
   if (!id) return;
   const found = data.value?.rows.find((r) => r.id === id);
   if (found) { current.value = found; return; }
-  try { current.value = await kpiApi.violation(id); } catch (e) { toast.push(e.message, 'danger'); }
+  try {
+    const one = await kpiApi.violation(id);
+    // Bản ghi lẻ không kèm phần tính điểm và phòng: lấy dòng đầy đủ từ sổ của đúng người, đúng tháng.
+    const list = await kpiApi.violations({ month: String(one.date).slice(0, 7), user_id: one.user_id }).catch(() => null);
+    current.value = { ...one, ...(list?.rows || []).find((r) => r.id === id) };
+  } catch (e) { toast.push(e.message, 'danger'); }
 });
 </script>

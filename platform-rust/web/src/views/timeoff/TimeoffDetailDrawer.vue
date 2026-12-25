@@ -27,9 +27,9 @@
           <dt>Loại</dt>
           <dd>{{ item.type_name }}
             <div class="tod-badges">
-              <StatusChip :tone="item.type?.paid ? 'ok' : 'neutral'">{{ item.type?.paid ? 'Hưởng lương' : 'Không hưởng lương' }}</StatusChip>
-              <StatusChip v-if="item.type?.counts_as_working" tone="info">Tính ngày làm việc</StatusChip>
-              <StatusChip tone="neutral">{{ FUND_TEXT[item.fund_mode] || 'Không trừ quỹ' }}</StatusChip>
+              <StatusChip :tone="(item.paid ?? item.type?.paid) ? 'done' : 'todo'">{{ (item.paid ?? item.type?.paid) ? 'Hưởng lương' : 'Không hưởng lương' }}</StatusChip>
+              <StatusChip v-if="item.counts_as_working ?? item.type?.counts_as_working" tone="info">Tính ngày làm việc</StatusChip>
+              <StatusChip tone="todo">{{ FUND_TEXT[item.fund_mode] || 'Không trừ quỹ' }}</StatusChip>
             </div>
           </dd>
           <dt>Thời gian</dt>
@@ -47,7 +47,7 @@
           <template v-if="item.is_late"><dt>Nộp muộn</dt><dd>Nộp sau thời hạn quy định</dd></template>
           <template v-if="item.location"><dt>Địa điểm</dt><dd>{{ item.location }}</dd></template>
           <dt>Lý do</dt><dd>{{ item.reason }}</dd>
-          <template v-if="item.handover_user_name"><dt>Bàn giao</dt><dd>{{ item.handover_user_name }} {{ item.handover_note ? `— ${item.handover_note}` : '' }}</dd></template>
+          <template v-if="item.handover_name"><dt>Bàn giao</dt><dd>{{ item.handover_name }} {{ item.handover_note ? `— ${item.handover_note}` : '' }}</dd></template>
           <dt>Người duyệt</dt>
           <dd>{{ item.approver_name || '—' }}<span v-if="LEVEL[item.approver_level]" class="faint"> · {{ LEVEL[item.approver_level] }}</span><div v-if="item.approver_basis" class="faint">{{ item.approver_basis }}</div></dd>
           <template v-if="item.decided_at"><dt>Người quyết định</dt><dd>{{ item.decided_by_name || '—' }} · {{ fmtDateTime(item.decided_at) }}</dd></template>

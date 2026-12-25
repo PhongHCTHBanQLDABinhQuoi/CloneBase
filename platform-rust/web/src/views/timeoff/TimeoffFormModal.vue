@@ -88,12 +88,12 @@
         <div v-if="!preview.ok" class="bold">{{ preview.error || 'Dữ liệu chưa hợp lệ.' }}</div>
         <template v-else>
           <div class="to-prev-grid">
-            <div>Thời lượng: <b>{{ preview.unit === 'hour' ? `${preview.hours} giờ` : `${preview.days} ngày làm việc` }}</b></div>
+            <div>Thời lượng: <b>{{ preview.unit === 'hour' ? `${preview.hours} giờ (${preview.days} ngày)` : `${preview.days} ngày làm việc` }}</b></div>
             <div>Người duyệt: <b>{{ preview.approver_name || (preview.self_approve ? 'Tự đăng ký' : '—') }}</b><span v-if="LEVEL[preview.approver_level]"> · {{ LEVEL[preview.approver_level] }}</span></div>
             <div v-if="preview.approver_basis">Căn cứ: {{ preview.approver_basis }}</div>
             <div v-if="preview.return_date">Ngày trở lại: <b>{{ fmtDate(preview.return_date) }}</b></div>
             <div v-if="preview.allocation_text">Trừ quỹ: <b>{{ preview.allocation_text }}</b></div>
-            <div v-if="preview.fund_mode === 'comp' && preview.comp">Quỹ nghỉ bù còn: <b>{{ preview.comp.available }} ngày ({{ preview.comp.available_hours }} giờ)</b></div>
+            <div v-if="preview.comp">Quỹ nghỉ bù còn: <b>{{ preview.comp.available }} ngày ({{ preview.comp.available_hours }} giờ)</b></div>
             <div v-for="b in preview.balances || []" :key="b.year">Phép {{ b.year }}: còn <b>{{ b.available }}</b> / {{ b.total }} (đã nghỉ {{ b.used }}, chờ {{ b.pending }})</div>
             <div v-if="preview.unit === 'hour' && preview.raw_minutes != null && Math.abs(preview.raw_minutes / 60 - preview.hours) > 0.001">Đã làm tròn từ {{ preview.raw_minutes }} phút thành {{ preview.hours }} giờ</div>
             <div v-if="preview.urgent_deadline">Hạn hoàn thiện đơn đột xuất: <b>{{ fmtDate(preview.urgent_deadline) }}</b></div>
@@ -109,7 +109,7 @@
         <ul class="to-bulk">
           <li v-for="x in bulkResult.results || []" :key="x.user_id">
             <b>{{ dir.userName(x.user_id) }}</b>:
-            <template v-if="x.ok"><RouterLink :to="`/timeoff?id=${x.id}`" @click="$emit('close')">đơn #{{ x.id }}</RouterLink> · {{ x.days }} ngày · {{ x.approver_name ? `người duyệt ${x.approver_name}` : 'tự đăng ký' }}<span v-if="(x.warnings || []).length" class="to-warns"> · {{ x.warnings.join('; ') }}</span></template>
+            <template v-if="x.ok"><RouterLink :to="`/timeoff?id=${x.id}`" @click="$emit('close')">đơn #{{ x.id }}</RouterLink> · {{ x.days }} ngày · {{ x.approver_name && x.approver_name !== dir.userName(x.user_id) ? `người duyệt ${x.approver_name}` : 'tự đăng ký' }}<span v-if="(x.warnings || []).length" class="to-warns"> · {{ x.warnings.join('; ') }}</span></template>
             <span v-else style="color: var(--danger)">{{ x.error }}</span>
           </li>
         </ul>
@@ -185,6 +185,12 @@ const form = reactive({
 });
 
 const selectedType = computed(() => activeTypes.value.find((t) => Number(t.id) === Number(form.type_id)) || null);
+// Đổi sang loại không cho theo giờ / đột xuất thì bỏ lựa chọn cũ.
+watch(selectedType, (t) => {
+  if (!t) return;
+  if (!t.allow_hourly) form.unit = 'day';
+  if (Number(t.allow_urgent) === 0) form.is_urgent = false;
+});
 
 function onFromDateChange(val) {
   if (val && (!form.to_date || form.to_date < val)) form.to_date = val;
@@ -237,9 +243,10 @@ function schedulePreview() {
         to_time: form.unit === 'hour' ? form.to_time : undefined,
         is_urgent: form.is_urgent ? 1 : 0,
         handover_user_id: form.handover_user_id || undefined,
-        has_files: uploadedFiles.value.length ? 1 : 0,
+        // Đơn đang sửa có thể đã đính kèm sẵn; máy chủ vẫn kiểm lại khi lưu.
+        has_files: uploadedFiles.value.length || isEdit.value ? 1 : 0,
         exclude_id: props.editItem?.id || undefined,
-        user_id: props.proxyMode && form.user_id ? form.user_id : undefined,
+        user_id: isEdit.value ? form.user_id : props.proxyMode && form.user_id ? form.user_id : undefined,
         relax: props.proxyMode && form.relax_deadline ? 1 : 0
       });
       if (seq === previewSeq) preview.value = r;
@@ -264,6 +271,10 @@ async function submit() {
   }
   if (selectedType.value?.kind === 'business' && !form.location.trim()) {
     submitErr.value = 'Vui lòng nhập địa điểm công tác.';
+    return;
+  }
+  if (!isEdit.value && props.proxyMode && !bulkMode.value && !form.user_id) {
+    submitErr.value = 'Vui lòng chọn người được đăng ký hộ.';
     return;
   }
   saving.value = true;
@@ -299,7 +310,7 @@ async function submit() {
         user_id: props.proxyMode ? form.user_id : undefined,
         relax_deadline: props.proxyMode ? form.relax_deadline : undefined
       });
-      toast.push(r?.approver_name ? `Đã gửi đơn tới ${r.approver_name}.` : 'Đã ghi nhận đơn (tự đăng ký).', 'success');
+      toast.push(r?.status !== 'approved' && r?.approver_name ? `Đã gửi đơn tới ${r.approver_name}.` : 'Đã ghi nhận đơn (tự đăng ký).', 'success');
       if (r?.warnings?.length) toast.push(r.warnings.join(' · '), 'warning', 7000);
       emit('saved', r?.id);
     }

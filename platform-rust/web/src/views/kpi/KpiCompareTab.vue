@@ -24,7 +24,7 @@
           <span v-for="(s, i) in data.series" :key="s.key" class="faint"><i class="kpi-legend" :style="{ background: COLORS[i % COLORS.length] }" />{{ s.label }}</span>
         </div>
         <div class="table-wrap">
-          <svg :viewBox="`0 0 ${W} 240`" :style="{ minWidth: `${Math.min(W, 560)}px`, width: '100%' }" role="img" :aria-label="`Biểu đồ điểm qua ${data.periods.length} kỳ. Số liệu chi tiết ở bảng bên dưới.`">
+          <svg :viewBox="`0 0 ${W} 240`" :style="{ minWidth: `${Math.min(W, 560)}px`, width: '100%', maxWidth: '760px' }" role="img" :aria-label="`Biểu đồ điểm qua ${data.periods.length} kỳ. Số liệu chi tiết ở bảng bên dưới.`">
             <g v-for="t in [90, 75, 50, 0]" :key="t">
               <line x1="30" :x2="W" :y1="yOf(t)" :y2="yOf(t)" stroke="var(--border-strong)" :stroke-dasharray="t ? '4 3' : ''" />
               <text x="2" :y="yOf(t) + 3" font-size="10" fill="currentColor">{{ t }}</text>

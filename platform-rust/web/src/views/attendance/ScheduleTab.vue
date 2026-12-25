@@ -25,8 +25,8 @@
       <template v-if="data">
         <div v-if="data.locked" class="info-banner">Bảng công tháng này đã chốt.</div>
         <div v-if="data.can_edit" class="att-bar">
-          <NSelect v-model:value="brush" class="sel" :options="brushOpts" />
-          <span class="faint">Chọn “bút” rồi bấm ô, kéo ca mẫu vào ô, hoặc bấm chuột phải (phím menu) để chọn từ danh sách. Xong thì lưu nháp.</span>
+          <NSelect v-model:value="brush" class="sel" clearable placeholder="Không chọn bút" :options="brushOpts" />
+          <span class="faint">Bấm ô để chọn ca từ danh sách; hoặc chọn “bút” rồi bấm nhiều ô, hay kéo ca mẫu vào ô. Xong thì lưu nháp.</span>
           <span class="grow" />
           <BaseButton size="sm" :disabled="!changeCount" :loading="r.state.busy" @click="save">Lưu {{ changeCount || '' }} ô</BaseButton>
           <BaseButton v-if="changeCount" size="sm" variant="ghost" @click="changes = {}">Bỏ thay đổi</BaseButton>
@@ -34,9 +34,9 @@
           <BaseButton size="sm" variant="ok" :disabled="!data.drafts" @click="confirm = { title: 'Xuất bản lịch', msg: `${data.drafts} ô chưa xuất bản. Thành viên sẽ nhận thông báo.`, fn: () => att.publish({ group_id: gid, month }) }">Xuất bản ({{ data.drafts }})</BaseButton>
           <BaseButton size="sm" variant="ghost" @click="modal = 'lock'">Khóa phân ca</BaseButton>
         </div>
-        <p class="faint">Nhóm <b>{{ data.group.name }}</b> · {{ data.members.length }} người · phụ trách: {{ data.group.manager_name || 'chưa chỉ định' }}<template v-if="data.group.schedule_only"> · chỉ làm theo lịch phân ca</template></p>
+        <p class="faint">Nhóm <b>{{ data.group.name }}</b> · {{ data.members.length }} người · phụ trách: {{ data.group.manager_name || 'chưa chỉ định' }}<template v-if="data.group.schedule_only"> · chỉ làm theo lịch phân ca</template> · {{ data.drafts ? `${data.drafts} ô chưa xuất bản` : data.cells.length ? 'đã xuất bản' : 'chưa có lịch' }}</p>
         <div v-if="data.can_edit" class="att-acts sc-palette" role="list" aria-label="Ca mẫu (kéo thả vào lưới)">
-          <span v-for="o in brushOpts" :key="o.value" role="listitem" draggable="true" :class="['sc-chip', `sc-${shiftById[o.value]?.color || 'none'}`, { on: brush === o.value }]" @dragstart="(e) => e.dataTransfer.setData('text/plain', String(o.value))" @click="brush = o.value">{{ o.label }}</span>
+          <span v-for="o in brushOpts" :key="o.value" role="listitem" draggable="true" :class="['sc-chip', `sc-${shiftById[o.value]?.color || 'none'}`, { on: brush === o.value }]" @dragstart="(e) => e.dataTransfer.setData('text/plain', String(o.value))" @click="brush = brush === o.value ? null : o.value">{{ o.label }}</span>
         </div>
         <div class="att-scroll">
           <table class="att-matrix">
@@ -45,7 +45,7 @@
               <tr v-for="m in data.members" :key="m.id">
                 <td class="name">{{ m.full_name }}</td>
                 <td v-for="d in data.days" :key="d.date" :class="[`sc-${cell(m.id, d.date).color}`, { off: !d.working, unavail: unavailOf(m.id, d.date), locked: isLocked(d.date), dash: cell(m.id, d.date).draft }]" :title="unavailOf(m.id, d.date) ? `Không sẵn sàng: ${unavailOf(m.id, d.date).reason || 'không nêu lý do'}` : ''">
-                  <button type="button" :disabled="!canCell(d.date)" :class="{ draft: cell(m.id, d.date).draft }" :aria-label="`${m.full_name} ngày ${d.date}: ${cell(m.id, d.date).text}`" @click="paint(m.id, d.date)" @contextmenu.prevent="openMenu($event, m, d.date)" @dragover.prevent @drop.prevent="drop($event, m.id, d.date)">{{ cell(m.id, d.date).text }}</button>
+                  <button type="button" :disabled="!canCell(d.date)" :class="{ draft: cell(m.id, d.date).draft }" :aria-label="`${m.full_name} ngày ${d.date}: ${cell(m.id, d.date).text}`" @click="paint($event, m, d.date)" @contextmenu.prevent="openMenu($event, m, d.date)" @dragover.prevent @drop.prevent="drop($event, m.id, d.date)">{{ cell(m.id, d.date).text }}</button>
                 </td>
               </tr>
             </tbody>
@@ -145,7 +145,7 @@ const s = useLoader(() => att.schedule({ group_id: gid.value, month: month.value
 const data = computed(() => s.s.data);
 const open = ref([]);
 const changes = ref({});
-const brush = ref('off');
+const brush = ref(null);
 const modal = ref('');
 const confirm = ref(null);
 const rejectClaim = ref(null);
@@ -176,7 +176,7 @@ function assign(uid, date, b) {
   if (!canCell(date)) return;
   changes.value = { ...changes.value, [`${uid}|${date}`]: { user_id: uid, date, shift_id: typeof b === 'number' ? b : null, is_off: b === 'off' } };
 }
-const paint = (uid, date) => assign(uid, date, brush.value);
+const paint = (e, m, date) => (brush.value === null ? openMenu(e, m, date) : assign(m.id, date, brush.value));
 function drop(e, uid, date) {
   const v = e.dataTransfer.getData('text/plain');
   if (v) assign(uid, date, Number(v) || v);
@@ -306,13 +306,13 @@ onMounted(() => {
 .sc-palette { margin-bottom: 8px; }
 .sc-chip { padding: 3px 9px; border: 1px solid var(--border-strong); border-radius: var(--r-xs); font-size: 12px; cursor: grab; background: var(--surface); }
 .sc-chip.on { outline: 2px solid var(--accent); }
-.sc-blue { background: rgba(37, 99, 235, 0.16) !important; }
-.sc-green { background: rgba(22, 163, 74, 0.18) !important; }
-.sc-orange { background: rgba(234, 88, 12, 0.18) !important; }
-.sc-red { background: rgba(220, 38, 38, 0.16) !important; }
-.sc-gray { background: rgba(100, 116, 139, 0.2) !important; }
-.sc-violet { background: rgba(124, 58, 237, 0.16) !important; }
-.sc-cyan { background: rgba(8, 145, 178, 0.18) !important; }
+.att-matrix td.sc-blue, .sc-chip.sc-blue { background-color: rgba(37, 99, 235, 0.16); }
+.att-matrix td.sc-green, .sc-chip.sc-green { background-color: rgba(22, 163, 74, 0.18); }
+.att-matrix td.sc-orange, .sc-chip.sc-orange { background-color: rgba(234, 88, 12, 0.18); }
+.att-matrix td.sc-red, .sc-chip.sc-red { background-color: rgba(220, 38, 38, 0.16); }
+.att-matrix td.sc-gray, .sc-chip.sc-gray { background-color: rgba(100, 116, 139, 0.2); }
+.att-matrix td.sc-violet, .sc-chip.sc-violet { background-color: rgba(124, 58, 237, 0.16); }
+.att-matrix td.sc-cyan, .sc-chip.sc-cyan { background-color: rgba(8, 145, 178, 0.18); }
 .att-matrix td.unavail { background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(180, 83, 9, 0.45) 4px 6px); }
 .att-matrix th.locked, .att-matrix td.locked { background-color: var(--border-strong); }
 .att-matrix td.dash { outline: 1px dashed var(--warn); outline-offset: -3px; }

@@ -108,6 +108,10 @@ pub struct CatItem {
     pub discipline: bool,
     #[serde(rename = "noCriterion", default)]
     pub no_criterion: bool,
+    #[serde(default)]
+    pub section: String,
+    #[serde(rename = "ref", default)]
+    pub reference: String,
 }
 #[derive(Deserialize, Clone, Debug)]
 pub struct RankDef {
@@ -996,6 +1000,8 @@ impl KpiService {
         let item = cat_item(vs(&v, "code"));
         let label = item.map(|i| i.label.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| vs(&v, "code").to_string());
         v["label"] = json!(label);
+        v["section"] = json!(item.map(|i| i.section.clone()).unwrap_or_default());
+        v["ref"] = json!(item.map(|i| i.reference.clone()).unwrap_or_default());
         v
     }
     pub async fn violations_for(&self, uid: i64, from: &str, to: &str) -> R<Vec<Value>> {
@@ -1386,7 +1392,7 @@ impl KpiService {
         let self_ok = selfc.get("complete").and_then(|x| x.as_bool()).unwrap_or(false);
         let t = now_str();
         let snapshot = json!({"deductions": calc["deductions"], "flags": calc["flags"], "columns": calc["columns"], "latest": "final", "violations": calc["violations"],
-            "suggestions": {"workDays": sug["workDays"], "nonWorkingDays": sug["nonWorkingDays"], "actualDays": sug["actualDays"], "stats": null, "items": sug["items"], "notes": sug["notes"]}, "approvedAt": t});
+            "suggestions": {"workDays": sug["workDays"], "nonWorkingDays": sug["nonWorkingDays"], "actualDays": sug["actualDays"], "stats": sug["stats"], "items": sug["items"], "notes": sug["notes"]}, "approvedAt": t});
         let comment = body.get("comment").map(|v| v.as_str().unwrap_or("").chars().take(5000).collect::<String>()).or_else(|| ev.get("director_comment").and_then(|v| v.as_str()).map(String::from));
         self.exec(
             "UPDATE kpi_evaluations SET status = 'approved', final_scores = ?, director_comment = ?, rank_override = ?, override_reason = ?, approver_id = ?, approved_at = ?, \

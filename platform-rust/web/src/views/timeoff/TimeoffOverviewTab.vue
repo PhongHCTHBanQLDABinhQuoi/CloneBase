@@ -71,7 +71,7 @@ const suffix = (c) => (c.from_time ? 'g' : c.part === 'am' ? 's' : c.part === 'p
 const absent = (date) => new Set((data.value.items || []).filter((x) => String(x.date).slice(0, 10) === date).map((x) => x.user_id)).size;
 function onCell(uid, d) {
   if (data.value.can_create && d.working && !cellOf(uid, d.date)) {
-    const m = (data.value.locked_months || []).find((x) => String(x?.month || x?.[0] || x) === d.date.slice(0, 7));
+    const m = (data.value.locked_months || []).find((x) => String(x?.month || x) === d.date.slice(0, 7));
     if (m) toast.push(`Tháng ${d.date.slice(0, 7)} đã chốt bảng công; đơn tạo cho tháng này có thể bị chặn.`, 'warning', 6000);
     emit('proxy-create', { userId: uid, date: d.date });
   }

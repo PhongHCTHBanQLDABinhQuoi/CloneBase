@@ -144,11 +144,10 @@
               <dt>Quá hạn chưa xong</dt><dd :class="{ 'kpi-warn': d.suggestions.stats.overdueOpen }">{{ d.suggestions.stats.overdueOpen }}</dd>
               <dt>Đạt chất lượng</dt><dd>{{ d.suggestions.stats.qualityOk }}/{{ d.suggestions.stats.qualityRated || d.suggestions.stats.completed }} ({{ d.suggestions.stats.qualityRate ?? '—' }}%)</dd>
             </dl>
-            <RouterLink :to="`/tasks?scope=all&assignee_id=${ev.user_id}&due_from=${d.period.from_date}&due_to=${d.period.to_date}`">Xem công việc</RouterLink>
+            <RouterLink :to="`/tasks?scope=all&status=all&assignee_id=${ev.user_id}&due_from=${d.period.from_date}&due_to=${d.period.to_date}`">Xem công việc</RouterLink>
           </template>
           <p v-else class="faint">Không có dữ liệu Công việc.</p>
           <template v-if="d.suggestions.ideas?.length"><p><b>Sáng kiến được áp dụng</b></p><p v-for="(x, i) in d.suggestions.ideas" :key="i">• {{ x.title }}</p></template>
-          <p v-for="(n, i) in d.suggestions.notes || []" :key="i" class="faint">{{ n }}</p>
         </BaseCard>
 
         <BaseCard class="kpi-block">
@@ -269,7 +268,7 @@ const deducted = (key) => d.value?.calc?.deductions?.byCriterion?.[key] || 0;
 const steps = computed(() => {
   const list = d.value ? props.meta.steps || [] : [];
   const at = list.indexOf(ev.value.status);
-  const director = { dept_reviewed: 'Trưởng phòng (không áp dụng)', approved: 'Ghi nhận kết quả' };
+  const director = { submitted: 'Trưởng phòng (không áp dụng)', approved: 'Ghi nhận kết quả' };
   return list.map((key, i) => ({ key, label: (ev.value.is_director && director[key]) || props.meta.statuses?.[key] || key, state: i < at || ev.value.status === 'approved' ? 'done' : i === at ? 'active' : 'todo' }));
 });
 

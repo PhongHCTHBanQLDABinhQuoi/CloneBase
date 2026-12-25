@@ -45,7 +45,7 @@
             <tbody>
               <tr v-for="row in x.rows" :key="row.user.id">
                 <td class="name"><button type="button" class="ts-name" :aria-label="`Mở lịch công của ${row.user.full_name}`" @click="openPerson(row.user.id)">{{ row.user.full_name }}</button><div class="faint">{{ row.user.department_name }}</div></td>
-                <td v-for="(c, i) in row.days" :key="i" :class="{ bad: ['absent', 'incomplete'].includes(c.status), warn: (c.late || c.early) && !c.excused, excused: c.excused }" :title="cellTitle(c)">{{ c.code }}</td>
+                <td v-for="(c, i) in row.days" :key="i" :class="{ bad: ['absent', 'incomplete'].includes(c.status), warn: (c.late || c.early) && !c.excused, excused: c.excused && (c.late || c.early), 'ts-leave': c.status === 'leave', 'ts-biz': ['business', 'leave_business'].includes(c.status) }" :title="cellTitle(c)">{{ c.code }}</td>
                 <td v-for="c in SUM" :key="c[0]" :class="{ bad: c[0] === 'viol_over30' && row.summary.demote_flag }">{{ num(row.summary[c[0]] || 0) }}<span v-if="c[0] === 'viol_over30' && row.summary.demote_flag" title="Đủ điều kiện hạ 01 bậc xếp loại"> ⚑</span></td>
               </tr>
             </tbody>
@@ -138,10 +138,11 @@ const myDepts = computed(() => {
 });
 // Trước khi chốt, nói rõ còn bao nhiêu việc treo.
 const openPending = ref(0);
+const lockNone = ref(undefined);
 const pendingMessage = computed(() => {
   if (pending.value?.name !== 'lock') return `Tháng ${f.month}`;
-  const rest = conf.value?.stats?.none;
-  return `Tháng ${f.month}: còn ${openPending.value} đề xuất chấm công chờ duyệt${rest === undefined ? '' : `, ${rest} người chưa xác nhận`}. Sau khi chốt không chấm công, phân ca hay đề xuất cho tháng này được nữa.`;
+  const rest = lockNone.value;
+  return `Tháng ${f.month}: còn ${openPending.value} đề xuất (chấm công, làm thêm) chờ duyệt${rest === undefined ? '' : `, ${rest} người chưa xác nhận`}. Sau khi chốt không chấm công, phân ca hay đề xuất cho tháng này được nữa.`;
 });
 function openPerson(id) { setQuery({ tab: 'my', user_id: id, month: f.month }); }
 const confCols = [
@@ -175,7 +176,11 @@ async function ask(name, title, mode) {
     return;
   }
   if (name === 'lock') {
-    try { openPending.value = (await att.list('corrections', { scope: 'all', status: 'pending', month: f.month })).length; } catch { openPending.value = 0; }
+    const q = { scope: 'all', status: 'pending', month: f.month };
+    const [co, ot] = await Promise.allSettled([att.list('corrections', q), att.list('overtime', q)]);
+    openPending.value = [co, ot].reduce((n, x) => n + (x.status === 'fulfilled' ? (Array.isArray(x.value) ? x.value : x.value?.rows || []).length : 0), 0);
+    // Chốt là toàn cơ quan nên đếm người chưa xác nhận không theo phòng đang lọc.
+    try { lockNone.value = (await att.confirmations({ month: f.month })).stats?.none; } catch { lockNone.value = undefined; }
   }
   pending.value = { name, title, mode };
 }
@@ -187,7 +192,9 @@ async function approveDepts() {
 async function doAction(text) {
   const { name } = pending.value;
   const body = name === 'reject' || name === 'unlock' ? { month: f.month, reason: text } : { month: f.month, note: text };
-  if (!(await r.run(() => att.timesheetAction(name, body), 'Đã thực hiện'))) return;
+  const res = await r.run(() => att.timesheetAction(name, body), 'Đã thực hiện');
+  if (!res) return;
+  if (name === 'lock' && (res.pending_requests || res.unconfirmed)) r.toast.push(`Đã chốt khi còn ${res.pending_requests || 0} đề xuất chờ duyệt, ${res.unconfirmed || 0} người chưa xác nhận`, 'warn');
   pending.value = null;
   t.load();
   loadConf();
@@ -221,6 +228,8 @@ onMounted(reload);
 </script>
 
 <style scoped>
+.att-matrix td.ts-leave { background-color: rgba(37, 99, 235, 0.12); }
+.att-matrix td.ts-biz { background-color: rgba(8, 145, 178, 0.16); }
 .ts-name { text-align: left; color: var(--accent-strong); text-decoration: underline; padding: 0; cursor: pointer; }
 .att-matrix td.excused { background: var(--surface-3); color: var(--ink-soft); }
 </style>

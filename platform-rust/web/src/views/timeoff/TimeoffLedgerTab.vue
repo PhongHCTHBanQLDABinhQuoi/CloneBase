@@ -18,7 +18,7 @@
             <tbody><tr v-for="x in summary" :key="`${x.user_id}-${x.fund}`"><td>{{ x.full_name }}</td><td>{{ x.department_name }}</td><td>{{ x.fund_label }}</td><td>{{ x.plus }}</td><td>{{ x.minus }}</td><td><b>{{ x.net }}</b></td><td>{{ x.count }}</td></tr></tbody>
           </table>
         </div>
-        <h3>Chi tiết ({{ rows.length }} dòng)</h3>
+        <h3>Chi tiết ({{ total }} dòng<template v-if="total > rows.length">, hiện {{ rows.length }}</template>)</h3>
       </template>
       <DataTable :columns="cols" :rows="rows" :clickable="false" :page-size="50" :scroll-x="1000">
         <template #cell-created_at="{ row }">{{ fmtDateTime(row.created_at) }}</template>
@@ -53,7 +53,8 @@ const cy = new Date().getFullYear();
 const view = ref('mine');
 const year = ref(cy);
 const yearOpts = [cy - 1, cy, cy + 1].map((y) => ({ value: y, label: `Năm ${y}` }));
-const userId = ref(null);
+const userId = ref(Number(new URLSearchParams(window.location.search).get('user_id')) || null);
+const total = ref(0);
 const deptId = ref(null);
 const fund = ref(null);
 const kind = ref(null);
@@ -88,13 +89,24 @@ async function load() {
     const r = view.value === 'report' ? await timeoffApi.ledgerReport(params()) : await timeoffApi.ledger(params());
     if (mine !== seq) return;
     rows.value = r?.rows || [];
+    total.value = r?.total ?? rows.value.length;
     summary.value = r?.summary || [];
     funds.value = r?.funds || funds.value;
     kinds.value = r?.kinds || kinds.value;
   } catch (e) { if (mine === seq) errorMsg.value = e.message; }
   finally { if (mine === seq) loading.value = false; }
 }
+// Sổ của một người: máy chủ chỉ xuất được báo cáo chung nên xuất CSV từ đúng các dòng đang xem.
+function exportOwn() {
+  const q = (v) => `"${String(v ?? '').replace(/^([=+\-@\t\r])(?!\d)/, "'$1").replace(/"/g, '""')}"`;
+  const head = cols.value.map((c) => c.label);
+  const body = rows.value.map((r) => cols.value.map((c) => (c.key === 'created_at' ? fmtDateTime(r.created_at) : r[c.key])));
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + [head, ...body].map((l) => l.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  Object.assign(document.createElement('a'), { href: url, download: `so-bien-dong-${year.value}.csv` }).click();
+  URL.revokeObjectURL(url);
+}
 async function exportExcel() {
+  if (view.value !== 'report') return exportOwn();
   try { await timeoffApi.exportLedgerReport({ year: year.value, department_id: deptId.value || undefined, fund: fund.value || undefined, kind: view.value === 'report' ? kind.value || undefined : undefined }); }
   catch (e) { toast.push(e.message, 'error'); }
 }
