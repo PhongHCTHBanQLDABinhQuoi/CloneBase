@@ -11,6 +11,30 @@ fn concl_label(s: &str) -> &'static str {
     CONCL_STATUS.iter().find(|x| x.0 == s).map(|x| x.1).unwrap_or("Đang tổng hợp")
 }
 
+/// Giá trị cấu hình dạng chuỗi (bảng `settings` lưu JSON) — rỗng nếu chưa đặt.
+async fn setting_str(svc: &MeetingService, key: &str) -> String {
+    let raw: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(key).fetch_optional(&svc.db).await.ok().flatten();
+    let Some(raw) = raw else { return String::new() };
+    match serde_json::from_str::<Value>(&raw) {
+        Ok(Value::String(x)) => x,
+        Ok(_) => String::new(),
+        Err(_) => raw,
+    }
+}
+/// Đã cấu hình máy chủ thư hay chưa — CHỈ báo trạng thái, không bật/gửi gì.
+/// Khớp `isConfigured()` của Node (`server/core/mail.js`): có `mail.host` VÀ có địa chỉ gửi
+/// (`mail.from_addr`, hoặc `mail.user` nếu nó là một địa chỉ thư hợp lệ).
+pub(super) async fn mail_configured(svc: &MeetingService) -> bool {
+    let mut from = setting_str(svc, "mail.from_addr").await;
+    if from.is_empty() {
+        let user = setting_str(svc, "mail.user").await;
+        if email_ok(&user) {
+            from = user;
+        }
+    }
+    !setting_str(svc, "mail.host").await.is_empty() && !from.is_empty()
+}
+
 fn is_chair(u: &User, m: &MeetingRow) -> bool {
     match m.chair_id {
         Some(c) => c == u.id,
@@ -128,8 +152,19 @@ pub(super) async fn decorate(svc: &MeetingService, u: &User, m: &MeetingRow, ful
         },
     });
     full["guests_list"] = if manage { json!(sqlx::query("SELECT * FROM mt_guests WHERE meeting_id = ? AND deleted_at IS NULL ORDER BY id").bind(m.id).fetch_all(&svc.db).await?.iter().map(row_json).collect::<Vec<_>>()) } else { json!([]) };
-    full["mail_configured"] = json!(false);
-    full["templates"] = json!([]);
+    full["mail_configured"] = json!(mail_configured(svc).await);
+    // Mẫu .docx đang bật, lọc theo loại cuộc họp (mẫu dùng chung có `meeting_kind` NULL) — khớp Node.
+    full["templates"] = json!(sqlx::query(
+        "SELECT id, doc_type, meeting_kind, name FROM mt_doc_templates \
+         WHERE deleted_at IS NULL AND active = 1 AND (meeting_kind IS NULL OR meeting_kind = ?) \
+         ORDER BY doc_type, meeting_kind IS NULL, name",
+    )
+    .bind(&m.kind)
+    .fetch_all(&svc.db)
+    .await?
+    .iter()
+    .map(row_json)
+    .collect::<Vec<_>>());
     if let Some(p) = full.get_mut("perm").and_then(|p| p.as_object_mut()) {
         let sched = m.status == "scheduled";
         p.insert("agenda".into(), json!(manage && sched));
