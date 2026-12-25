@@ -54,4 +54,9 @@ const widthNum = computed(() => {
   flex-wrap: wrap;
   width: 100%;
 }
+@media (max-width: 640px) {
+  .bql-drawer-foot {
+    gap: 6px;
+  }
+}
 </style>
