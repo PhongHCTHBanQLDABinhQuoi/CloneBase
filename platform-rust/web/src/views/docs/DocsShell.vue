@@ -33,6 +33,7 @@
       <div class="field-group"><label>Mã cơ quan</label><NInput v-model:value="sForm.orgCode" /></div>
       <div class="field-group"><label>Mã phòng ký TL.</label><NInput v-model:value="sForm.tlDeptCode" /></div>
       <div class="field-group"><label>Hạn xử lý mặc định (ngày)</label><NInputNumber v-model:value="sForm.dueDays" :min="1" :max="60" style="width: 100%" /></div>
+      <div class="field-group"><label>Loại văn bản đánh số theo dãy riêng</label><NSelect v-model:value="sForm.separateSeries" multiple filterable :options="(meta?.types || []).filter((t) => t.scope !== 'in').map((t) => ({ value: t.code, label: t.name }))" /></div>
       <NCheckbox v-model:checked="sForm.secretSeries">Dãy số riêng cho văn bản mật</NCheckbox>
       <template #footer>
         <BaseButton variant="ghost" @click="settingsOpen = false">Hủy</BaseButton>
@@ -45,7 +46,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCheckbox, NInput, NInputNumber } from 'naive-ui';
+import { NCheckbox, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -64,7 +65,7 @@ const toast = useToastStore();
 
 const settingsOpen = ref(false);
 const savingSettings = ref(false);
-const sForm = reactive({ orgCode: '', tlDeptCode: '', dueDays: 7, secretSeries: false });
+const sForm = reactive({ orgCode: '', tlDeptCode: '', dueDays: 7, secretSeries: false, separateSeries: [] });
 
 const visibleTabs = computed(() => {
   const p = props.meta?.perms || {};
@@ -86,7 +87,7 @@ const visibleTabs = computed(() => {
 async function openSettings() {
   try {
     const s = await docsApi.settings();
-    Object.assign(sForm, { orgCode: s?.orgCode || '', tlDeptCode: s?.tlDeptCode || '', dueDays: Number(s?.dueDays) || 7, secretSeries: Boolean(s?.secretSeries) });
+    Object.assign(sForm, { orgCode: s?.orgCode || '', tlDeptCode: s?.tlDeptCode || '', dueDays: Number(s?.dueDays) || 7, secretSeries: Boolean(s?.secretSeries), separateSeries: [...(s?.separateSeries || [])] });
     settingsOpen.value = true;
   } catch (e) { toast.push(e.message, 'error'); }
 }

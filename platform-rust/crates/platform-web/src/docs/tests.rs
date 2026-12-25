@@ -402,6 +402,10 @@ mod giu_so {
         // Số đã cấp: chỉ văn thư hủy
         assert_eq!(code_of(cancel(st(&svc), me(CV), hdr(), Path(id), Json(json!({}))).await).await, 403);
         good(cancel(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "đổi ý" }))).await).await;
+        // Văn thư đổi được năm khi duyệt; năm ngoài khoảng bị từ chối
+        let id3 = good(create(st(&svc), me(CV), hdr(), Json(req(json!({})))).await).await["id"].as_i64().unwrap();
+        assert_eq!(code_of(approve(st(&svc), me(VT), hdr(), Path(id3), Json(json!({ "year": 1900 }))).await).await, 400);
+        assert_eq!(good(approve(st(&svc), me(VT), hdr(), Path(id3), Json(json!({ "year": 2025, "number": 7 }))).await).await["year"], 2025);
     }
 
     /// WAVE 8.7 (DOC-5): phiếu giữ số của văn bản MẬT — quản trị (`*`) không xem/duyệt; danh sách che trích yếu.

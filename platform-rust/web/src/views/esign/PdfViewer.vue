@@ -6,7 +6,7 @@
       <p v-if="placeable" class="faint">Vẫn trình ký được — vị trí chữ ký sẽ được hệ thống tự đặt ở cuối trang cuối.</p>
       <div class="pv-actions">
         <BaseButton variant="secondary" size="sm" @click="render">Thử lại</BaseButton>
-        <a :href="esignApi.fileUrl(fileId)" target="_blank" rel="noopener">Mở tệp trong tab mới</a>
+        <a v-if="!src" :href="esignApi.fileUrl(fileId)" target="_blank" rel="noopener">Mở tệp trong tab mới</a>
       </div>
     </div>
     <template v-for="p in pages" :key="p.no">
@@ -35,7 +35,9 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import { esignApi } from '@/api/esign';
 
 const props = defineProps({
-  fileId: { type: [Number, String], required: true },
+  fileId: { type: [Number, String], default: null },
+  // Nguồn PDF khác tệp ký số (vd bản xem văn bản mật có dấu chìm): không kèm liên kết mở tab mới.
+  src: { type: String, default: '' },
   boxes: { type: Array, default: () => [] },
   placeable: { type: Boolean, default: false }
 });
@@ -74,7 +76,7 @@ async function render() {
   doc = null;
   try {
     const lib = await loadPdfjs();
-    const next = await lib.getDocument({ url: esignApi.fileUrl(props.fileId), isEvalSupported: false, withCredentials: true }).promise;
+    const next = await lib.getDocument({ url: props.src || esignApi.fileUrl(props.fileId), isEvalSupported: false, withCredentials: true }).promise;
     if (mine !== token) { next.destroy?.(); return; }
     doc = next;
     numPages.value = next.numPages;
@@ -106,7 +108,7 @@ function onClick(e, page) {
   emit('place', { page, rx: (e.clientX - r.left) / r.width, ry: (e.clientY - r.top) / r.height });
 }
 
-watch(() => props.fileId, render);
+watch(() => props.src || props.fileId, render);
 onMounted(render);
 onBeforeUnmount(() => {
   token++;

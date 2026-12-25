@@ -129,6 +129,9 @@ export const docsApi = {
 
   contacts: (q = '') => api.get('/api/docs/contacts', { query: { all: 1, q } }),
   createContact: (body) => api.post('/api/docs/contacts', body),
+  printDefault: (tpl) => api.download(`/api/docs/print/templates/${tpl}/default.docx`, `mau-${tpl}-mac-dinh.docx`),
+  printCurrent: (tpl) => api.download(`/api/docs/print/templates/${tpl}/current.docx`, `mau-${tpl}.docx`),
+  updateContact: (cid, body) => api.put(`/api/docs/contacts/${cid}`, body),
   deleteContact: (cid) => api.del(`/api/docs/contacts/${cid}`),
 
   sends: (query) => api.get('/api/docs/sends', { query }),

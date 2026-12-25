@@ -109,7 +109,7 @@
             <SecretNotice :doc="doc" :meta="meta" />
             <DocTagsCard kind="in" :doc-id="doc.id" />
             <DocArchiveCard kind="in" :doc-id="doc.id" />
-            <SecureFilesCard v-if="doc.secrecy && doc.secrecy !== 'normal'" kind="in" :doc-id="doc.id" />
+            <SecureFilesCard v-if="doc.secrecy && doc.secrecy !== 'normal'" kind="in" :doc-id="doc.id" :can-edit="Boolean(doc.perm?.edit)" />
             <AttachmentsPanel v-else entity="doc_incoming" :entity-id="doc.id" :can-upload="Boolean(doc.perm?.upload)" />
 
             <section class="did-card">

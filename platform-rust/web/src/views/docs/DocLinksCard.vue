@@ -2,7 +2,10 @@
   <section class="dlc-card">
     <div class="dlc-head">
       <h4>Hiệu lực & liên kết văn bản</h4>
-      <BaseButton v-if="data?.can_manage" variant="ghost" size="sm" @click="addOpen = true">+ Liên kết</BaseButton>
+      <span v-if="data?.can_manage" style="display: inline-flex; gap: 4px">
+        <BaseButton variant="ghost" size="sm" @click="openValidity">Sửa hiệu lực</BaseButton>
+        <BaseButton variant="ghost" size="sm" @click="addOpen = true">+ Liên kết</BaseButton>
+      </span>
     </div>
     <div v-if="loading" class="faint">Đang tải...</div>
     <template v-else-if="data">
@@ -29,6 +32,11 @@
       </ul>
     </template>
 
+    <BaseModal :open="validityOpen" title="Sửa hiệu lực văn bản" width="420px" @close="validityOpen = false">
+      <div class="field-group"><label>Ngày có hiệu lực</label><NDatePicker v-model:formatted-value="validity.effective_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+      <div class="field-group" style="margin-bottom: 0"><label>Ngày hết hiệu lực</label><NDatePicker v-model:formatted-value="validity.expiry_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+      <template #footer><BaseButton variant="ghost" @click="validityOpen = false">Hủy</BaseButton><BaseButton variant="primary" @click="saveValidity">Lưu</BaseButton></template>
+    </BaseModal>
     <BaseModal :open="addOpen" title="Thêm liên kết văn bản" width="460px" @close="addOpen = false">
       <div class="field-group"><label>Tìm văn bản</label><NSelect v-model:value="pickedKey" :options="optList" filterable remote placeholder="Nhập số ký hiệu hoặc trích yếu..." @search="searchOpts" @focus="() => searchOpts('')" /></div>
       <div class="field-group"><label>Quan hệ</label><NSelect v-model:value="relType" :options="relOpts" /></div>
@@ -39,8 +47,8 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
-import { NInput, NSelect } from 'naive-ui';
+import { reactive, ref, watch } from 'vue';
+import { NDatePicker, NInput, NSelect } from 'naive-ui';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate } from '@/utils/format';
@@ -69,6 +77,15 @@ const relOpts = [
   { value: 'repeal', label: 'Bãi bỏ' }
 ];
 
+const validityOpen = ref(false);
+const validity = reactive({ effective_date: null, expiry_date: null });
+function openValidity() {
+  Object.assign(validity, { effective_date: data.value?.effective_date || null, expiry_date: data.value?.expiry_date || null });
+  validityOpen.value = true;
+}
+async function saveValidity() {
+  try { await docsApi.setValidity(props.kind, props.docId, { ...validity }); validityOpen.value = false; toast.push('Đã lưu hiệu lực.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); }
+}
 async function load() {
   if (!props.docId) return;
   loading.value = true;

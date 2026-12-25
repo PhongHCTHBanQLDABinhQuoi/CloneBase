@@ -90,8 +90,11 @@
             <DocTagsCard kind="out" :doc-id="doc.id" />
             <DocArchiveCard kind="out" :doc-id="doc.id" :can-add="doc.status === 'issued'" />
             <DocsOutgoingEsignSends :doc="doc" @changed="load" />
-            <AttachmentsPanel entity="doc_outgoing_signed" :entity-id="doc.id" title="Bản đã ký (phát hành)" :can-upload="Boolean(doc.perm?.upload_signed)" @change="refresh" />
-            <AttachmentsPanel entity="doc_outgoing" :entity-id="doc.id" title="Tệp dự thảo & kèm theo" :can-upload="Boolean(doc.perm?.upload_draft)" @change="refresh" />
+            <SecureFilesCard v-if="doc.secrecy && doc.secrecy !== 'normal'" kind="out" :doc-id="doc.id" :can-edit="Boolean(doc.perm?.upload_draft)" :can-signed="Boolean(doc.perm?.upload_signed)" />
+            <template v-else>
+              <AttachmentsPanel entity="doc_outgoing_signed" :entity-id="doc.id" title="Bản đã ký (phát hành)" :can-upload="Boolean(doc.perm?.upload_signed)" @change="refresh" />
+              <AttachmentsPanel entity="doc_outgoing" :entity-id="doc.id" title="Tệp dự thảo & kèm theo" :can-upload="Boolean(doc.perm?.upload_draft)" @change="refresh" />
+            </template>
             <section class="dod-card">
               <h4>Lịch sử xử lý</h4>
               <ApprovalTimeline :items="doc.history || []" />
@@ -171,6 +174,7 @@ import { useDirectoryStore } from '@/stores/directory';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import OutgoingForm from './OutgoingForm.vue';
+import SecureFilesCard from './SecureFilesCard.vue';
 import { useToastStore } from '@/stores/toast';
 import { copyToClipboard, fmtDate, fmtDateTime, todayIso } from '@/utils/format';
 import { DOC_OUT_STATUS, statusMeta } from '@/utils/status';
