@@ -28,8 +28,12 @@ node tests/e2e/run.mjs --base http://127.0.0.1:9000   # chạy vào máy chủ c
 3. Chạy `node --test` lần lượt 7 tệp mạch (tuần tự, để không tranh chấp dữ liệu trên cùng bản mẫu).
 4. **Dọn**: tắt toàn bộ tiến trình bản mẫu (`taskkill /T`) và xóa thư mục `data-demo/` (trừ khi `--keep`).
 
-> Yêu cầu: `node_modules/` cho Node nền (dự án đã cài). `platform-web.exe` (build: trong `platform-rust`
-> chạy `.\build.ps1 b -p platform-web`; hoặc đặt `BAN_MAU_EXE=<đường dẫn exe>`).
+> Yêu cầu chạy:
+> - `node_modules/` cho Node nền (dự án đã cài; worktree có thể tạo junction trỏ kho chính).
+> - `platform-web.exe` (build: trong `platform-rust` chạy `.\build.ps1 b -p platform-web`; hoặc đặt
+>   `BAN_MAU_EXE=<đường dẫn exe>`).
+> - `platform-rust/.env` có dòng `PORTED_MODULES=...` (ban-mau.mjs đọc để bật route Rust). Tệp này bị
+>   gitignore và KHÔNG chứa secret — chỉ là danh sách 29 phân hệ (xem `scripts/ra/run-lane.ps1`).
 
 ## Cấu trúc
 ```
