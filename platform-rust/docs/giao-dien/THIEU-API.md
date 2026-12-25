@@ -11,6 +11,7 @@
 | METHOD đường dẫn | Hiện trạng | Cần cho chức năng nào |
 |---|---|---|
 | GET /api/delegation?format=csv\|xlsx | Rust chưa tự xuất, chuyển tiếp sang Node | Nút Excel/CSV (tắt Node thì lỗi) |
+| GET /api/delegation?format=xlsx | **Không có thật**: `server/modules/delegation/index.js:210` chỉ xử lý `format === 'csv'`, giá trị khác rơi xuống `res.json(rows)` nên tệp tải về là JSON đội tên .xlsx. Giao diện (2026-12-25) đã bỏ nút "Excel", chỉ còn nút CSV. | Xuất danh sách ủy quyền ra Excel thật (cần máy chủ sinh xlsx) |
 | (nền) `delegation.start_notice` và thẻ tổng quan | Vẫn chỉ chạy ở Node | Nhắc người nhận khi ủy quyền đặt trước bắt đầu hiệu lực |
 
 ## gpmb

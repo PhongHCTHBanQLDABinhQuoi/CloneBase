@@ -44,11 +44,9 @@
       <NSelect v-model:value="status" :options="statusOptions" clearable placeholder="Trạng thái" aria-label="Lọc trạng thái" class="dl-sel" @update:value="loadList" />
       <NSelect v-model:value="scopeCode" :options="scopeOptions" clearable placeholder="Phạm vi" aria-label="Lọc phạm vi" class="dl-sel" @update:value="loadList" />
       <UserSelect v-if="scope === 'all'" v-model="userId" placeholder="Người liên quan" include-inactive class="dl-sel" @update:model-value="loadList" />
-      <BaseButton variant="ghost" size="sm" :loading="exporting === 'xlsx'" @click="exportFile('xlsx')">
-        <AppIcon name="fileSpreadsheet" :size="14" /><span>Excel</span>
-      </BaseButton>
+      <!-- Máy chủ chỉ xuất được CSV (?format=csv); ?format=xlsx trả JSON nên đã bỏ nút Excel. -->
       <BaseButton variant="ghost" size="sm" :loading="exporting === 'csv'" @click="exportFile('csv')">
-        <AppIcon name="fileDown" :size="14" /><span>CSV</span>
+        <AppIcon name="fileDown" :size="14" /><span>CSV (mở được bằng Excel)</span>
       </BaseButton>
     </FilterBar>
 
