@@ -85,6 +85,10 @@ module.exports = {
     const { db, auth, rbac, audit, settings, backup, notify } = ctx;
     const need = (perm) => auth.requirePerm(perm);
     const t = () => ctx.now();
+    const isAdminAccount = (id) => !!db.get(`SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.code = 'admin'`, id);
+    // Trường cho phép CHIẾM tài khoản (đổi email rồi đặt lại mật khẩu, đổi tên đăng nhập, hạn dùng, loại tài khoản):
+    // chỉ quản trị hệ thống mới được đổi trên tài khoản quản trị (khớp admin.rs: hằng GUARDED trong user_update).
+    const GUARDED_USER_FIELDS = ['username', 'email', 'expires_at', 'account_type'];
 
     // ============ TÀI KHOẢN / NHÂN SỰ ============
     r.get('/users', need(P.usersView), (req, res) => {
@@ -176,6 +180,11 @@ module.exports = {
       const old = db.get('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL', id);
       if (!old) throw notFound();
       const data = validate(req.body, userSchema, { partial: true });
+      // Per-object: chặn leo thang quyền — người không phải quản trị hệ thống không được đổi thông tin
+      // đăng nhập của tài khoản quản trị (đổi email + đặt lại mật khẩu là chiếm được tài khoản đó).
+      if (id !== req.user.id && !rbac.isAdmin(req.user) && isAdminAccount(id) && GUARDED_USER_FIELDS.some((k) => data[k] !== undefined)) {
+        throw forbidden('Chỉ quản trị hệ thống được đổi thông tin đăng nhập của tài khoản quản trị');
+      }
       if (data.manager_id && data.manager_id === id) throw badRequest('Quản lý trực tiếp không thể là chính người này');
       normAccount(data, old);
       if (data.account_type && data.account_type !== 'staff' && id === req.user.id) throw badRequest('Không thể tự đổi tài khoản của mình sang khách hoặc dịch vụ');
@@ -274,8 +283,6 @@ module.exports = {
       audit.log(req, 'user.delete', 'user', id, `Xóa tài khoản ${u.username}`);
       res.json({ ok: true });
     }));
-
-    const isAdminAccount = (id) => !!db.get(`SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.code = 'admin'`, id);
 
     // Đặt lại xác thực hai lớp (người dùng mất điện thoại / mã dự phòng)
     r.post('/users/:id/reset-2fa', need(P.usersManage), ah(async (req, res) => {

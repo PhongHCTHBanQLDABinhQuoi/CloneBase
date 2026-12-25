@@ -15,7 +15,10 @@ function createBackup({ db, config, settings }) {
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   };
   const safeName = (name) => {
-    if (!/^[\w.-]+$/.test(name)) throw new HttpError(400, 'Tên bản sao lưu không hợp lệ');
+    // Tên bản sao lưu hợp lệ PHẢI bắt đầu bằng "backup-" (quy ước đặt tên ở create/list) và chỉ gồm
+    // chữ-số-_.- — tên lạ như "khac" là 400 (không phải tên sao lưu), khác với tên đúng dạng nhưng
+    // không tồn tại là 404. Khớp valid_backup_name bên Rust (admin/platform.rs).
+    if (!/^backup-[\w.-]*$/.test(name)) throw new HttpError(400, 'Tên bản sao lưu không hợp lệ');
     const p = path.join(config.backupDir, name);
     if (!fs.existsSync(p)) throw new HttpError(404, 'Không tìm thấy bản sao lưu');
     return p;

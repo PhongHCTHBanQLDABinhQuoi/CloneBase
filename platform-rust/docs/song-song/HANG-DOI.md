@@ -4,6 +4,34 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## ✅ DỌN 14 LỖI CONTRACT "CÓ SẴN" VỀ 0 (25/12, nhánh `fix/loi-co-san`)
+> **Mốc mới:** `node tests/contract/run.mjs -j 2` — **29 bộ: 4289 đạt / 0 lỗi** (trước: 4273/14). Mốc trở lại
+> "0 hỏng" để lỗi thứ 15 không còn lọt. Mốc Rust GIỮ nguyên (`cargo test` không đổi — không sửa tệp `.rs` nào).
+> 14 ca đã xử (phân loại a/b/c theo nhiệm vụ 19):
+> - **admin "tên sao lưu lạ: 400" (a — lỗi Node):** `safeName` ở `server/core/backup.js` nhận "khac" là tên hợp
+>   lệ rồi báo 404; Rust `valid_backup_name` đã đúng (bắt buộc tiền tố `backup-`). Siết Node cho khớp: tên không
+>   bắt đầu bằng `backup-` → 400 (khác với tên đúng dạng nhưng không tồn tại → 404).
+> - **assets `GET /api/assets/moves` 500 (a — lỗi Node):** `visibleWhere` ghép WHERE thiếu một `)` (SQLite báo
+>   "near ORDER: syntax error") nên tuyến đổ 500 với MỌI người không phải admin → 2 ca "Biến động của tôi" /
+>   "theo quyền xem". Bỏ dấu `(` thừa ở đầu (nhóm ngoài đã do `(${where})` tạo). assets chỉ có ở Node (proxy),
+>   không đụng Rust.
+> - **timeoff-attendance 11 ca nghỉ theo giờ (b — ca/kỳ vọng sai):** `isWk` của bộ test chỉ loại cuối tuần, LỆCH
+>   với `calendar.isWorkingDay` của máy chủ (loại cả ngày lễ). Chạy sát ngày lễ (25/12 → `nextWork` lần 5 rơi
+>   đúng 01/01 Tết Dương lịch đã seed) nên chọn nhầm ngày lễ, máy chủ TỪ CHỐI nghỉ theo giờ ngày đó → 11 ca (gồm
+>   2 ca in .docx phụ thuộc đơn `H1`). Sửa: nạp `/api/admin/holidays` vào tập `HOLIDAYS`, `isWk` loại luôn ngày lễ
+>   cho KHỚP máy chủ. Không đổi hành vi máy chủ — Node và Rust đều đúng, đều từ chối nghỉ theo giờ vào ngày lễ.
+> - **2 lỗ của bản Node (mục 3 — SIẾT, sửa ở cả Node lẫn Rust cho khớp):**
+>   - *hr đổi được email tài khoản quản trị* (đường leo thang quyền — ưu tiên cao nhất): Rust `user_update` đã
+>     chặn sẵn (hằng `GUARDED`); siết Node PUT `/api/admin/users/:id` — người không phải quản trị hệ thống không
+>     được đổi `username/email/expires_at/account_type` của tài khoản quản trị → 403. Nay hai bên cùng trả 403.
+>   - *khai báo hàng loạt nhận ngày không có thật*: `/holidays/bulk` của Node nhận `2040-02-30` (JS cuộn sang
+>     01/03 rồi ghi vào CSDL); Rust `valid_date` đã đúng. Thêm kiểm khứ hồi `ymd(parseD(date)) === date` cho Node
+>     (giống `/holidays/copy`) → loại ngày giả thành 1 lỗi. Hai bên cùng loại đúng ngày giả.
+>   - Hai ca `knownIssue` tương ứng đã chuyển thành phép kiểm thường (bug hết, đúng gợi ý in ra của khung test).
+> - **Ngoại lệ CÓ CHỦ Ý giữ nguyên:** `knownIssue('đăng nhập không được ghi vào login_history')` — Node đã ghi
+>   nhưng cổng Rust (`auth.rs`, lane Nền) chưa ghi; để nguyên `knownIssue` để chạy `CONTRACT_STRICT=1` xuyên cổng
+>   Rust vẫn báo đúng. Việc này của **lane Nền**, không thuộc phạm vi nhiệm vụ 19.
+
 ## 🔐 WAVE 8.7 (Nền, 24/12) — RÀ + VÁ RÒ DỮ LIỆU CÁ NHÂN / PHÂN QUYỀN TOÀN HỆ THỐNG
 > HCTH giao "làm sao cho tối ưu nhất" + "chia 8 agent chạy song song". Sau khi 8.6 lộ lỗi rò PII ở citizen, Nền
 > rà **toàn bộ 29 phân hệ** theo mẫu lỗi đó thay vì port thêm. 8 agent RÀ (chỉ đọc, thử thật trên hệ thống thử

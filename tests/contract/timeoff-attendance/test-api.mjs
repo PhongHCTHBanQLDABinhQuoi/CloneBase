@@ -3,7 +3,12 @@ import { login, client, ok, summary, stats, BASE, E } from './tlib.mjs';
 const T = (d) => d; const td = new Date(); const pad = (n) => String(n).padStart(2, '0');
 const TODAY = `${td.getFullYear()}-${pad(td.getMonth() + 1)}-${pad(td.getDate())}`;
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); const x = new Date(y, m - 1, d); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
-const isWk = (s) => { const w = new Date(s + 'T00:00:00').getDay(); return w !== 0 && w !== 6; };
+// Ngày làm việc phải KHỚP định nghĩa của máy chủ (calendar.isWorkingDay / timeoff plan): không phải thứ Bảy,
+// Chủ nhật VÀ không phải ngày lễ. Trước đây isWk chỉ loại cuối tuần nên khi chạy sát ngày lễ (vd. 25/12 →
+// nextWork lần 5 rơi đúng 01/01 Tết Dương lịch) đã chọn nhầm ngày lễ, và máy chủ từ chối nghỉ theo giờ ngày đó.
+// HOLIDAYS được nạp từ /api/admin/holidays sau khi đăng nhập admin, trước khi tính các mốc ngày.
+const HOLIDAYS = new Set();
+const isWk = (s) => { const w = new Date(s + 'T00:00:00').getDay(); return w !== 0 && w !== 6 && !HOLIDAYS.has(s); };
 const nextWork = (s, n) => { let d = s; let k = 0; while (k < n) { d = addDays(d, 1); if (isWk(d)) k++; } return d; };
 const prevSat = (s) => { let d = addDays(s, -1); while (new Date(d + 'T00:00:00').getDay() !== 6) d = addDays(d, -1); return d; };
 const prevWork = (s) => { let d = addDays(s, -1); while (!isWk(d)) d = addDays(d, -1); return d; };
@@ -11,6 +16,8 @@ const MONTH = TODAY.slice(0, 7);
 const prevMonth = (m, n = 1) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 - n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 
 const admin = await login('admin', E.env.ADMIN_PW, E.env.TEST_PW);
+// Nạp danh sách ngày lễ của máy chủ để isWk/nextWork chọn đúng ngày làm việc (tránh rơi vào ngày lễ seed).
+for (const h of ((await admin.get('/api/admin/holidays')).data || [])) if (h && h.date) HOLIDAYS.add(h.date);
 // Người thử chọn theo vai trò (không gắn tên đăng nhập): HCNS, phụ trách HCTH, nhân viên HCTH, Giám đốc, phụ trách KHTC, 2 bảo vệ
 const U = await E.personas();
 const hr = await login(U.hr.username); const boss = await login(U.mgr.username); const st = await login(U.staff2.username); const dir = await login(U.director.username);

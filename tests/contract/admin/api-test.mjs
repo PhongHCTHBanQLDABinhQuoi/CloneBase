@@ -70,7 +70,9 @@ ok((await hr('DELETE', `/api/admin/users/${u2}`)).status === 403, 'hr không xó
 r = await hr('POST', '/api/admin/users/bulk', { ids: [adminId], action: 'disable' });
 ok(r.status === 200 && r.data.done === 0, 'hr không khóa được quản trị', r.data);
 r = await hr('PUT', `/api/admin/users/${adminId}`, { email: 'khac@example.test' });
-E.knownIssue(r.status === 403, 'hr đổi được email tài khoản quản trị', r.status);
+// Đã sửa ở cả Node lẫn Rust: đổi email tài khoản quản trị rồi đặt lại mật khẩu qua email là đường
+// leo thang quyền — chỉ quản trị hệ thống mới được đổi thông tin đăng nhập của tài khoản quản trị.
+ok(r.status === 403, 'hr không đổi được email tài khoản quản trị', r.status);
 ok((await admin('POST', `/api/admin/users/${u1}/reset-2fa`, {})).status === 400, 'chưa bật 2FA: 400');
 ok((await admin('POST', '/api/admin/users/999999/reset-2fa', {})).status === 404, 'reset 2FA người không tồn tại: 404');
 ok((await admin('DELETE', `/api/admin/users/${u2}`)).status === 200 && !(await byName('hd.hai')), 'xóa mềm tài khoản');
@@ -97,7 +99,9 @@ r = await admin('GET', '/api/admin/settings');
 ok(r.status === 200 && 'org.name' in r.data && !('mail.pass' in r.data), 'đọc cấu hình');
 r = await admin('POST', '/api/admin/holidays/bulk', { items: [{ date: '2040-01-01', name: 'A' }, { date: '2040-02-30', name: 'B' }] });
 ok(r.data.created >= 1, 'khai báo nhiều ngày', r.data);
-E.knownIssue(r.data.errors.length === 1, 'khai báo hàng loạt nhận ngày không có thật', r.data);
+// Đã sửa ở cả Node lẫn Rust: 2040-02-30 là ngày không có thật (tháng 2 không có ngày 30) — phải bị
+// loại thành 1 lỗi, không được âm thầm cuộn sang 01/03 rồi ghi vào CSDL như dữ liệu rác.
+ok(r.data.errors.length === 1, 'khai báo hàng loạt loại ngày không có thật', r.data);
 r = await admin('POST', '/api/admin/holidays/bulk', { text: '1/1/2040; A sửa' });
 ok(r.data.updated === 1, 'trùng ngày thì cập nhật', r.data);
 const h = (await admin('GET', '/api/admin/holidays?year=2040')).data[0];
