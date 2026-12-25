@@ -47,23 +47,39 @@
         <DeptSelect v-if="scope === 'dept' || scope === 'all'" v-model="filters.department_id" placeholder="Phòng" style="width: 180px" @update:model-value="apply" />
         <NDatePicker v-model:formatted-value="filters.from" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Từ ngày" style="width: 135px" @update:formatted-value="apply" />
         <NDatePicker v-model:formatted-value="filters.to" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Đến ngày" style="width: 135px" @update:formatted-value="apply" />
+        <UserSelect v-if="scope !== 'mine'" v-model="filters.user_id" placeholder="Lọc theo người" style="width: 200px" @update:model-value="apply" />
         <BaseButton variant="ghost" size="sm" @click="exportExcel"><AppIcon name="fileSpreadsheet" :size="14" /><span>Excel</span></BaseButton>
       </FilterBar>
 
+      <div v-if="filters.user_id" class="to-scopes">
+        <button type="button" class="to-chip active" :aria-label="`Bỏ lọc ${dir.userName(filters.user_id)}`" @click="filters.user_id = null; apply()">{{ dir.userName(filters.user_id) }} ×</button>
+      </div>
+
       <StateView :state="viewState" icon="calendar" title="Chưa có đơn nghỉ / công tác nào" :message="errorMsg" @retry="loadList">
-        <DataTable :columns="cols" :rows="rows" @row-click="openDetail">
+        <DataTable :columns="cols" :rows="rows" :scroll-x="1100" @row-click="openDetail">
           <template #cell-user_name="{ row }">
             <div><b>{{ row.user_name }}</b><div class="faint">{{ row.department_name || '' }}</div></div>
           </template>
+          <template #cell-type_name="{ row }">
+            <span :class="['to-type', `to-c-${row.type_color || 'gray'}`]">{{ row.type_name }}</span>
+            <div v-if="row.location" class="faint">{{ row.location }}</div>
+          </template>
+          <template #cell-approver_name="{ row }">{{ row.approver_name || '—' }}<div v-if="row.on_behalf_of" class="faint">Duyệt thay (ủy quyền)</div></template>
+          <template #cell-created_at="{ row }">{{ fmtDate(row.created_at) }}<div v-if="row.created_by && row.created_by !== row.user_id" class="faint">Tạo hộ bởi {{ row.created_by_name }}</div></template>
           <template #cell-time="{ row }">
             <template v-if="row.unit === 'hour'">{{ fmtDate(row.from_date) }} ({{ row.from_time }}–{{ row.to_time }})</template>
-            <template v-else>{{ fmtDate(row.from_date) }} → {{ fmtDate(row.to_date) }}</template>
+            <template v-else>{{ fmtDate(row.from_date) }}{{ row.from_part && row.from_part !== 'full' ? ` (${PART_LABELS[row.from_part]})` : '' }} → {{ fmtDate(row.to_date) }}{{ row.to_part && row.to_part !== 'full' ? ` (${PART_LABELS[row.to_part]})` : '' }}</template>
           </template>
           <template #cell-duration="{ row }">
             <span class="tabular">{{ row.unit === 'hour' ? `${row.hours} giờ` : `${row.days} ngày` }}</span>
           </template>
           <template #cell-status="{ row }">
             <StatusChip :tone="statusMeta(TIMEOFF_STATUS, row.status).tone">{{ statusMeta(TIMEOFF_STATUS, row.status).label }}</StatusChip>
+            <div class="to-flags">
+              <StatusChip v-if="row.is_urgent" tone="danger">Đột xuất</StatusChip>
+              <StatusChip v-if="row.is_late" tone="review">Nộp muộn</StatusChip>
+              <StatusChip v-if="row.self_registered" tone="info">Tự đăng ký</StatusChip>
+            </div>
           </template>
         </DataTable>
       </StateView>
@@ -86,6 +102,7 @@
       :prefill-date="prefillDate"
       @close="formOpen = false"
       @saved="onSaved"
+      @refresh="reloadAll"
     />
 
     <TimeoffDetailDrawer
@@ -106,7 +123,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
-import { fmtDate } from '@/utils/format';
+import { fmtDate, PART_LABELS } from '@/utils/format';
 import { statusMeta, TIMEOFF_STATUS } from '@/utils/status';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -117,6 +134,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
+import UserSelect from '@/components/shared/UserSelect.vue';
 import TimeoffFormModal from './timeoff/TimeoffFormModal.vue';
 import TimeoffDetailDrawer from './timeoff/TimeoffDetailDrawer.vue';
 import TimeoffCalendarTab from './timeoff/TimeoffCalendarTab.vue';
@@ -147,9 +165,9 @@ const navTabs = [
   { key: 'templates', label: 'Mẫu in đơn' }
 ];
 const tab = ref(navTabs.some((t) => t.key === getParam('tab')) ? getParam('tab') : 'list');
-const scope = ref(getParam('scope', 'mine'));
+const scope = ref(getParam('scope', getParam('user_id') ? 'all' : 'mine'));
 const q = ref(getParam('q', ''));
-const filters = reactive({ status: getParam('status', '') || null, type_id: null, department_id: null, from: null, to: null });
+const filters = reactive({ status: getParam('status', '') || null, type_id: null, department_id: null, from: null, to: null, user_id: Number(getParam('user_id')) || null });
 
 const types = ref([]);
 const counts = ref({});
@@ -183,7 +201,8 @@ const cols = [
   { key: 'time', label: 'Thời gian', width: 185, sortable: false },
   { key: 'duration', label: 'Thời lượng', width: 100, align: 'right', sortable: false },
   { key: 'approver_name', label: 'Người duyệt', width: 145 },
-  { key: 'status', label: 'Trạng thái', width: 125 }
+  { key: 'status', label: 'Trạng thái', width: 125 },
+  { key: 'created_at', label: 'Ngày nộp', width: 130 }
 ];
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
 
@@ -191,7 +210,7 @@ function queryObj() {
   return {
     scope: scope.value, q: q.value.trim(), status: filters.status || '',
     type_id: filters.type_id || '', department_id: filters.department_id || '',
-    from: filters.from || '', to: filters.to || ''
+    from: filters.from || '', to: filters.to || '', user_id: filters.user_id || ''
   };
 }
 function switchTab(next) { tab.value = next; setQuery({ tab: next === 'list' ? '' : next }); }
@@ -228,8 +247,9 @@ function openFromQuery() {
   const id = Number(getParam('id'));
   if (id) detailId.value = id;
 }
-watch(() => [getParam('tab'), getParam('scope'), getParam('id')], ([nextTab, nextScope], [prevTab]) => {
+watch(() => [getParam('tab'), getParam('scope'), getParam('id'), getParam('user_id')], ([nextTab, nextScope, , nextUser], [prevTab]) => {
   if (route.path !== '/timeoff') return;
+  if ((Number(nextUser) || null) !== filters.user_id) { filters.user_id = Number(nextUser) || null; loadList(); }
   if (nextTab !== prevTab) tab.value = navTabs.some((t) => t.key === nextTab) ? nextTab : 'list';
   if (nextScope && nextScope !== scope.value) { scope.value = nextScope; loadList(); }
   openFromQuery();
@@ -251,6 +271,10 @@ onMounted(async () => {
 .to-ntab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .to-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .to-tile-btn { border: none; background: transparent; padding: 0; text-align: left; }
+.to-flags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.to-type { padding: 2px 8px; border-radius: var(--r-xs); font-weight: 600; font-size: 12px; }
+.to-c-blue { background: rgba(37, 99, 235, 0.16); } .to-c-green { background: rgba(22, 163, 74, 0.18); } .to-c-orange { background: rgba(234, 88, 12, 0.18); }
+.to-c-red { background: rgba(220, 38, 38, 0.16); } .to-c-gray { background: rgba(100, 116, 139, 0.2); } .to-c-violet { background: rgba(124, 58, 237, 0.16); } .to-c-cyan { background: rgba(8, 145, 178, 0.18); }
 .to-scopes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .to-chip { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
 .to-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }

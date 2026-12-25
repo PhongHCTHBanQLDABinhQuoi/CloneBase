@@ -49,5 +49,6 @@ export const timeoffApi = {
   templateVariables: () => api.get('/api/timeoff/templates/variables'),
   downloadSample: () => api.download('/api/timeoff/templates/sample', 'mau-don-nghi-phep.docx'),
   createTemplate: (body) => api.post('/api/timeoff/templates', body),
+  updateTemplate: (tid, body) => api.put(`/api/timeoff/templates/${tid}`, body),
   deleteTemplate: (tid) => api.del(`/api/timeoff/templates/${tid}`)
 };

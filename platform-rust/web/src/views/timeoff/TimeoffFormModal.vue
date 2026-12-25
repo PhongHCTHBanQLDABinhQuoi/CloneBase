@@ -20,8 +20,12 @@
           <StatusChip v-if="selectedType.fund_mode === 'comp'" tone="accent">Trừ nghỉ bù</StatusChip>
           <StatusChip v-if="selectedType.require_attachment" tone="review">Cần giấy tờ</StatusChip>
           <StatusChip v-if="selectedType.advance_days" tone="todo">Nộp trước {{ selectedType.advance_days }} ngày</StatusChip>
+          <StatusChip v-if="selectedType.counts_as_working" tone="info">Tính ngày làm việc thực tế</StatusChip>
+          <StatusChip v-if="selectedType.max_days" tone="todo">Tối đa {{ selectedType.max_days }} ngày/đơn</StatusChip>
+          <StatusChip v-if="selectedType.max_per_month" tone="todo">Tối đa {{ selectedType.max_per_month }} đơn/tháng</StatusChip>
         </div>
         <div v-if="selectedType?.description" class="faint" style="margin-top: 4px">{{ selectedType.description }}</div>
+        <div v-if="selectedType?.note" class="faint">Lưu ý: {{ selectedType.note }}</div>
       </div>
 
       <div v-if="selectedType?.allow_hourly" class="field-group">
@@ -85,9 +89,13 @@
         <template v-else>
           <div class="to-prev-grid">
             <div>Thời lượng: <b>{{ preview.unit === 'hour' ? `${preview.hours} giờ` : `${preview.days} ngày làm việc` }}</b></div>
-            <div>Người duyệt: <b>{{ preview.approver_name || (preview.self_approve ? 'Tự đăng ký' : '—') }}</b></div>
+            <div>Người duyệt: <b>{{ preview.approver_name || (preview.self_approve ? 'Tự đăng ký' : '—') }}</b><span v-if="LEVEL[preview.approver_level]"> · {{ LEVEL[preview.approver_level] }}</span></div>
+            <div v-if="preview.approver_basis">Căn cứ: {{ preview.approver_basis }}</div>
             <div v-if="preview.return_date">Ngày trở lại: <b>{{ fmtDate(preview.return_date) }}</b></div>
             <div v-if="preview.allocation_text">Trừ quỹ: <b>{{ preview.allocation_text }}</b></div>
+            <div v-if="preview.fund_mode === 'comp' && preview.comp">Quỹ nghỉ bù còn: <b>{{ preview.comp.available }} ngày ({{ preview.comp.available_hours }} giờ)</b></div>
+            <div v-for="b in preview.balances || []" :key="b.year">Phép {{ b.year }}: còn <b>{{ b.available }}</b> / {{ b.total }} (đã nghỉ {{ b.used }}, chờ {{ b.pending }})</div>
+            <div v-if="preview.unit === 'hour' && preview.raw_minutes != null && Math.abs(preview.raw_minutes / 60 - preview.hours) > 0.001">Đã làm tròn từ {{ preview.raw_minutes }} phút thành {{ preview.hours }} giờ</div>
             <div v-if="preview.urgent_deadline">Hạn hoàn thiện đơn đột xuất: <b>{{ fmtDate(preview.urgent_deadline) }}</b></div>
           </div>
           <ul v-if="(preview.warnings || []).length" class="to-warns">
@@ -96,12 +104,23 @@
         </template>
       </div>
 
+      <div v-if="bulkResult" class="to-prev">
+        <b>Kết quả: tạo được {{ bulkResult.created }}, lỗi {{ bulkResult.failed }}</b>
+        <ul class="to-bulk">
+          <li v-for="x in bulkResult.results || []" :key="x.user_id">
+            <b>{{ dir.userName(x.user_id) }}</b>:
+            <template v-if="x.ok"><RouterLink :to="`/timeoff?id=${x.id}`" @click="$emit('close')">đơn #{{ x.id }}</RouterLink> · {{ x.days }} ngày · {{ x.approver_name ? `người duyệt ${x.approver_name}` : 'tự đăng ký' }}<span v-if="(x.warnings || []).length" class="to-warns"> · {{ x.warnings.join('; ') }}</span></template>
+            <span v-else style="color: var(--danger)">{{ x.error }}</span>
+          </li>
+        </ul>
+      </div>
+
       <div v-if="submitErr" class="to-err-banner">{{ submitErr }}</div>
     </div>
 
     <template #footer>
-      <BaseButton variant="ghost" :disabled="saving" @click="$emit('close')">Hủy</BaseButton>
-      <BaseButton variant="primary" :loading="saving" :disabled="!bulkMode && preview && !preview.ok" @click="submit">
+      <BaseButton variant="ghost" :disabled="saving" @click="$emit('close')">{{ bulkResult ? 'Đóng' : 'Hủy' }}</BaseButton>
+      <BaseButton v-if="!bulkResult" variant="primary" :loading="saving" :disabled="!bulkMode && preview && !preview.ok" @click="submit">
         {{ isEdit ? 'Lưu thay đổi' : bulkMode ? `Tạo cho ${bulkUserIds.length} người` : 'Gửi đơn' }}
       </BaseButton>
     </template>
@@ -114,6 +133,7 @@ import { NCheckbox, NDatePicker, NInput, NRadio, NRadioGroup, NSelect } from 'na
 import { api } from '@/api/client';
 import { timeoffApi } from '@/api/timeoff';
 import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate, todayIso } from '@/utils/format';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -131,7 +151,10 @@ const props = defineProps({
   prefillDate: { type: String, default: '' }
 });
 
-const emit = defineEmits(['close', 'saved']);
+const emit = defineEmits(['close', 'saved', 'refresh']);
+const dir = useDirectoryStore();
+const bulkResult = ref(null);
+const LEVEL = { head: 'Phụ trách phòng', leader: 'Lãnh đạo Ban', director: 'Giám đốc', user: 'Người chỉ định', self: 'Tự đăng ký' };
 const auth = useAuthStore();
 const toast = useToastStore();
 
@@ -169,6 +192,7 @@ function onFromDateChange(val) {
 
 function init() {
   submitErr.value = '';
+  bulkResult.value = null;
   preview.value = null;
   uploadedFiles.value = [];
   bulkMode.value = false;
@@ -267,15 +291,16 @@ async function submit() {
     } else if (bulkMode.value) {
       if (!bulkUserIds.value.length) { submitErr.value = 'Vui lòng chọn ít nhất một người.'; saving.value = false; return; }
       const r = await timeoffApi.bulkCreate({ ...body, user_ids: bulkUserIds.value, relax_deadline: form.relax_deadline });
-      toast.push(`Đã tạo ${r?.created || 0} đơn (lỗi ${r?.failed || 0}).`, 'success', 4500);
-      emit('saved', null);
+      bulkResult.value = r;
+      emit('refresh');
     } else {
       const r = await timeoffApi.create({
         ...body,
         user_id: props.proxyMode ? form.user_id : undefined,
         relax_deadline: props.proxyMode ? form.relax_deadline : undefined
       });
-      toast.push(r?.approver_name ? `Đã gửi đơn tới ${r.approver_name}.` : 'Đã ghi nhận đơn.', 'success');
+      toast.push(r?.approver_name ? `Đã gửi đơn tới ${r.approver_name}.` : 'Đã ghi nhận đơn (tự đăng ký).', 'success');
+      if (r?.warnings?.length) toast.push(r.warnings.join(' · '), 'warning', 7000);
       emit('saved', r?.id);
     }
   } catch (e) { submitErr.value = e.message || 'Không gửi được đơn.'; }
@@ -299,6 +324,7 @@ watch([form, uploadedFiles, bulkMode], schedulePreview, { deep: true });
 .to-prev.err { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
 .to-prev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; }
 .to-warns { margin: 6px 0 0; padding-left: 18px; color: var(--warn); font-size: 12.5px; }
+.to-bulk { margin: 6px 0 0; padding-left: 18px; }
 .to-err-banner { margin-top: 10px; padding: 9px 12px; border-radius: var(--r-sm); background: var(--danger-soft); color: var(--danger); font-size: 13px; }
 @media (max-width: 768px) { .to-prev-grid { grid-template-columns: 1fr; } }
 </style>

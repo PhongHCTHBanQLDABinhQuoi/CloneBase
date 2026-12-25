@@ -9,6 +9,7 @@
       </div>
       <DeptSelect v-model="deptId" placeholder="Tất cả phòng" style="width: 200px" @update:model-value="load" />
       <NInput v-model:value="q" clearable placeholder="Tìm tên..." style="width: 180px" @update:value="load" />
+      <span class="faint">s = sáng · c = chiều · g = theo giờ · viền đứt = chờ duyệt</span>
     </div>
     <div class="tov-scroll">
       <table class="tov-tbl">
@@ -27,12 +28,18 @@
               :class="['tov-td', { wk: !d.working, click: data.can_create && d.working && !cellOf(u.id, d.date) }]"
               @click="onCell(u.id, d)"
             >
-              <span v-if="cellOf(u.id, d.date)" :class="['tov-tag', { pend: cellOf(u.id, d.date).status === 'pending' }]">
-                {{ cellOf(u.id, d.date).type_code }}
+              <span v-for="(c, i) in cellsOf(u.id, d.date)" :key="i" :class="['tov-tag', { pend: c.status === 'pending' }]" :title="`${c.type_name}${c.from_time ? ` ${c.from_time}-${c.to_time}` : ''}`">
+                {{ c.type_code }}{{ suffix(c) }}
               </span>
             </td>
           </tr>
         </tbody>
+        <tfoot>
+          <tr>
+            <th class="tov-sticky">Số người vắng</th>
+            <th v-for="d in data.days || []" :key="d.date" class="tabular">{{ absent(d.date) || '' }}</th>
+          </tr>
+        </tfoot>
       </table>
     </div>
   </div>
@@ -45,9 +52,11 @@ import { timeoffApi } from '@/api/timeoff';
 import { pad2 } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import { useToastStore } from '@/stores/toast';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 
 const emit = defineEmits(['proxy-create']);
+const toast = useToastStore();
 const cursor = ref(new Date());
 const deptId = ref(null);
 const q = ref('');
@@ -57,8 +66,15 @@ const label = computed(() => `${pad2(cursor.value.getMonth() + 1)}/${cursor.valu
 function cellOf(uid, date) {
   return (data.value.items || []).find((x) => Number(x.user_id) === Number(uid) && String(x.date).slice(0, 10) === date) || null;
 }
+const cellsOf = (uid, date) => (data.value.items || []).filter((x) => Number(x.user_id) === Number(uid) && String(x.date).slice(0, 10) === date);
+const suffix = (c) => (c.from_time ? 'g' : c.part === 'am' ? 's' : c.part === 'pm' ? 'c' : '');
+const absent = (date) => new Set((data.value.items || []).filter((x) => String(x.date).slice(0, 10) === date).map((x) => x.user_id)).size;
 function onCell(uid, d) {
-  if (data.value.can_create && d.working && !cellOf(uid, d.date)) emit('proxy-create', { userId: uid, date: d.date });
+  if (data.value.can_create && d.working && !cellOf(uid, d.date)) {
+    const m = (data.value.locked_months || []).find((x) => String(x?.month || x?.[0] || x) === d.date.slice(0, 7));
+    if (m) toast.push(`Tháng ${d.date.slice(0, 7)} đã chốt bảng công; đơn tạo cho tháng này có thể bị chặn.`, 'warning', 6000);
+    emit('proxy-create', { userId: uid, date: d.date });
+  }
 }
 function shift(delta) { cursor.value = new Date(cursor.value.getFullYear(), cursor.value.getMonth() + delta, 1); load(); }
 function goToday() { cursor.value = new Date(); load(); }
