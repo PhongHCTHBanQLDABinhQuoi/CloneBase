@@ -7,12 +7,25 @@
       </template>
     </PageHeader>
 
+    <div class="rc-bar">
+      <div class="rc-tabs">
+        <button type="button" :class="['rc-tab', { active: filterScope === 'mine' }]" @click="filterScope = 'mine'">Chỉ của tôi</button>
+        <button type="button" :class="['rc-tab', { active: filterScope === 'all' }]" @click="filterScope = 'all'">Tất cả được phép</button>
+      </div>
+      <span class="faint tabular">{{ filteredRows.length }} lịch lặp</span>
+    </div>
+
     <StateView :state="viewState" icon="rotateCcw" title="Chưa có việc lặp lại nào" :message="errorMsg" @retry="load">
-      <DataTable :columns="cols" :rows="rows" :clickable="false">
+      <DataTable :columns="cols" :rows="filteredRows" :clickable="false">
+        <template #cell-title="{ row }">
+          <div><b>{{ row.title }}</b></div>
+          <RouterLink v-if="row.last_task_id" :to="`/tasks/${row.last_task_id}`" class="faint rc-lnk">Xem việc gần nhất →</RouterLink>
+        </template>
         <template #cell-active="{ row }"><StatusChip :tone="row.active ? 'done' : 'todo'">{{ row.active ? 'Đang chạy' : 'Tạm dừng' }}</StatusChip></template>
         <template #cell-next_run="{ row }">{{ fmtDate(row.next_run) }}</template>
         <template #cell-_actions="{ row }">
-          <div v-if="row.can_manage" style="display: flex; gap: 4px">
+          <div v-if="row.can_manage" style="display: flex; gap: 4px; flex-wrap: wrap">
+            <BaseButton variant="secondary" size="sm" @click="openEdit(row)">Sửa</BaseButton>
             <BaseButton variant="ghost" size="sm" @click="runNow(row.id)">Tạo ngay</BaseButton>
             <BaseButton variant="ghost" size="sm" @click="toggle(row.id)">{{ row.active ? 'Dừng' : 'Chạy' }}</BaseButton>
             <BaseButton variant="ghost" size="sm" @click="delRow = row">Xóa</BaseButton>
@@ -21,19 +34,33 @@
       </DataTable>
     </StateView>
 
-    <BaseModal :open="formOpen" title="Tạo lịch công việc lặp lại" width="520px" @close="formOpen = false">
-      <div class="field-group"><label>Tên công việc *</label><NInput v-model:value="form.title" /></div>
-      <div class="field-group"><label>Người chủ trì (nhiều người = mỗi người một lịch) *</label><UserSelect v-model="form.assignees" multiple /></div>
-      <div class="field-row">
+    <BaseModal :open="formOpen" :title="editingId ? 'Sửa lịch công việc lặp lại' : 'Tạo lịch công việc lặp lại'" width="620px" @close="formOpen = false">
+      <div class="rc-grid">
+        <div class="field-group full"><label>Tên công việc *</label><NInput v-model:value="form.title" /></div>
+        <div v-if="!editingId" class="field-group full"><label>Người chủ trì (nhiều người = mỗi người một lịch) *</label><UserSelect v-model="form.assignees" multiple /></div>
         <div class="field-group"><label>Chu kỳ</label><NSelect v-model:value="form.frequency" :options="freqOpts" /></div>
         <div v-if="form.frequency === 'weekly'" class="field-group"><label>Thứ trong tuần</label><NSelect v-model:value="form.weekday" :options="weekdayOpts" /></div>
         <div v-else class="field-group"><label>Ngày trong kỳ</label><NInputNumber v-model:value="form.day_of_month" :min="1" :max="31" style="width: 100%" /></div>
+        <div v-if="form.frequency === 'yearly'" class="field-group"><label>Tháng trong năm</label><NInputNumber v-model:value="form.month_of_year" :min="1" :max="12" style="width: 100%" /></div>
+        <div class="field-group"><label>Tạo trước (ngày)</label><NInputNumber v-model:value="form.lead_days" :min="0" :max="30" style="width: 100%" /></div>
+        <div class="field-group"><label>Hạn sau khi tạo (ngày)</label><NInputNumber v-model:value="form.due_days" :min="0" :max="365" style="width: 100%" /></div>
+        <div class="field-group"><label>Áp dụng từ ngày</label><NDatePicker v-model:formatted-value="form.start_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+        <div class="field-group"><label>Đến ngày</label><NDatePicker v-model:formatted-value="form.end_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
+        <div class="field-group"><label>Dự án</label><NSelect v-model:value="form.project_id" :options="projects.map((p) => ({ value: p.id, label: p.name }))" clearable filterable /></div>
+        <div class="field-group"><label>Mức ưu tiên</label><NSelect v-model:value="form.priority" :options="prioOpts" /></div>
+        <div class="field-group"><label>Người phối hợp</label><UserSelect v-model="form.collaborators" multiple /></div>
+        <div class="field-group"><label>Người theo dõi</label><UserSelect v-model="form.followers" multiple /></div>
+        <div class="field-group full"><label>Sản phẩm đầu ra</label><NInput v-model:value="form.expected_output" /></div>
+        <div class="field-group full"><label>Các bước thực hiện (mỗi dòng một bước)</label><NInput v-model:value="form.checklist_text" type="textarea" :rows="2" /></div>
+        <div class="field-group full"><label>Mô tả</label><NInput v-model:value="form.description" type="textarea" :rows="2" /></div>
+        <div class="field-group full" style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 0">
+          <NCheckbox v-model:checked="form.append_period">Gắn kỳ vào tên công việc</NCheckbox>
+          <NCheckbox v-model:checked="form.require_approval">Yêu cầu duyệt kết quả</NCheckbox>
+        </div>
       </div>
-      <div v-if="form.frequency === 'yearly'" class="field-group"><label>Tháng trong năm</label><NInputNumber v-model:value="form.month_of_year" :min="1" :max="12" style="width: 100%" /></div>
-      <div class="field-group" style="margin-bottom: 0"><label>Mô tả</label><NInput v-model:value="form.description" type="textarea" :rows="3" /></div>
       <template #footer>
         <BaseButton variant="ghost" @click="formOpen = false">Hủy</BaseButton>
-        <BaseButton variant="primary" :disabled="!form.title.trim() || !form.assignees.length" @click="save">Lưu lịch</BaseButton>
+        <BaseButton variant="primary" :disabled="!form.title.trim() || (!editingId && !form.assignees.length)" @click="save">{{ editingId ? 'Lưu thay đổi' : 'Lưu lịch' }}</BaseButton>
       </template>
     </BaseModal>
     <ConfirmModal :open="!!delRow" title="Xóa lịch lặp" :message="delRow ? `Bạn có chắc muốn xóa lịch lặp “${delRow.title}”?` : ''" ok-text="Xóa" danger @close="delRow = null" @confirm="remove" />
@@ -43,8 +70,9 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
-import { NInput, NInputNumber, NSelect } from 'naive-ui';
+import { NCheckbox, NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
+import { TASK_PRIORITY } from './tasksShared';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate } from '@/utils/format';
@@ -63,13 +91,20 @@ const toast = useToastStore();
 const canCreate = computed(() => auth.hasPerm('tasks.create') || auth.user?.is_admin);
 
 const rows = ref([]);
+const projects = ref([]);
+const filterScope = ref('all');
+const editingId = ref(null);
 const loading = ref(true);
 const errorMsg = ref('');
 const formOpen = ref(false);
 const delRow = ref(null);
-// Tên trường và giá trị khớp lược đồ máy chủ (crates/platform-web/src/tasks/recurring.rs):
-// frequency = weekly|monthly|quarterly|yearly, weekday 0 = Chủ nhật … 6 = Thứ Bảy, nhiều người chủ trì gửi qua `assignees`.
-const form = reactive({ title: '', assignees: [], frequency: 'monthly', day_of_month: 1, weekday: 1, month_of_year: 1, description: '' });
+const prioOpts = Object.entries(TASK_PRIORITY).map(([value, m]) => ({ value, label: m.label }));
+const form = reactive({
+  title: '', assignees: [], frequency: 'monthly', day_of_month: 1, weekday: 1, month_of_year: 1,
+  lead_days: 0, due_days: 3, start_date: null, end_date: null, project_id: null, priority: 'normal',
+  collaborators: [], followers: [], expected_output: '', checklist_text: '', description: '',
+  append_period: true, require_approval: true
+});
 const freqOpts = [
   { value: 'weekly', label: 'Hằng tuần' },
   { value: 'monthly', label: 'Hằng tháng' },
@@ -88,33 +123,98 @@ const weekdayOpts = [
 const cols = [
   { key: 'title', label: 'Công việc', minWidth: 220 },
   { key: 'rule_text', label: 'Chu kỳ', minWidth: 160 },
+  { key: 'current_period', label: 'Kỳ hiện tại', width: 115 },
   { key: 'next_run', label: 'Lần kế tiếp', width: 120 },
   { key: 'run_count', label: 'Đã tạo', width: 80, align: 'right' },
   { key: 'active', label: 'Trạng thái', width: 115 },
-  { key: '_actions', label: 'Thao tác', width: 185, sortable: false }
+  { key: '_actions', label: 'Thao tác', width: 230, sortable: false }
 ];
-const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
+const filteredRows = computed(() => {
+  if (filterScope.value === 'mine') {
+    const uid = Number(auth.user?.id);
+    return rows.value.filter((r) => Number(r.assignee_id) === uid || Number(r.created_by) === uid);
+  }
+  return rows.value;
+});
+const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !filteredRows.value.length ? 'empty' : 'ready'));
 
 async function load() {
   loading.value = true; errorMsg.value = '';
-  try { const r = await tasksApi.recurring(); rows.value = Array.isArray(r) ? r : []; }
+  try {
+    const [r, p] = await Promise.all([tasksApi.recurring(), tasksApi.projects({ status: 'active' }).catch(() => [])]);
+    rows.value = Array.isArray(r) ? r : [];
+    projects.value = Array.isArray(p) ? p : [];
+  }
   catch (e) { errorMsg.value = e.message || 'Không tải được lịch lặp lại.'; }
   finally { loading.value = false; }
 }
 function openNew() {
-  Object.assign(form, { title: '', assignees: [], frequency: 'monthly', day_of_month: 1, weekday: 1, month_of_year: 1, description: '' });
+  editingId.value = null;
+  Object.assign(form, {
+    title: '', assignees: [], frequency: 'monthly', day_of_month: 1, weekday: 1, month_of_year: 1,
+    lead_days: 0, due_days: 3, start_date: null, end_date: null, project_id: null, priority: 'normal',
+    collaborators: [], followers: [], expected_output: '', checklist_text: '', description: '',
+    append_period: true, require_approval: true
+  });
+  formOpen.value = true;
+}
+function openEdit(r) {
+  editingId.value = r.id;
+  Object.assign(form, {
+    title: r.title || '',
+    assignees: r.assignee_id ? [Number(r.assignee_id)] : [],
+    frequency: r.frequency || 'monthly',
+    day_of_month: Number(r.day_of_month) || 1,
+    weekday: Number(r.weekday ?? 1),
+    month_of_year: Number(r.month_of_year) || 1,
+    lead_days: Number(r.lead_days) || 0,
+    due_days: Number(r.due_days ?? 3),
+    start_date: r.start_date ? String(r.start_date).slice(0, 10) : null,
+    end_date: r.end_date ? String(r.end_date).slice(0, 10) : null,
+    project_id: r.project_id ? Number(r.project_id) : null,
+    priority: r.priority || 'normal',
+    collaborators: Array.isArray(r.collaborators) ? r.collaborators.map(Number) : [],
+    followers: Array.isArray(r.followers) ? r.followers.map(Number) : [],
+    expected_output: r.expected_output || '',
+    checklist_text: Array.isArray(r.checklist) ? r.checklist.join('\n') : '',
+    description: r.description || '',
+    append_period: r.append_period !== 0,
+    require_approval: r.require_approval !== 0
+  });
   formOpen.value = true;
 }
 function payload() {
-  const b = { title: form.title.trim(), assignees: form.assignees, frequency: form.frequency, description: form.description };
+  const b = {
+    title: form.title.trim(),
+    frequency: form.frequency,
+    lead_days: Number(form.lead_days) || 0,
+    due_days: Number(form.due_days) || 0,
+    start_date: form.start_date || null,
+    end_date: form.end_date || null,
+    project_id: form.project_id || null,
+    priority: form.priority || 'normal',
+    collaborators: form.collaborators,
+    followers: form.followers,
+    expected_output: form.expected_output.trim(),
+    checklist: form.checklist_text.split('\n').map((s) => s.trim()).filter(Boolean),
+    description: form.description,
+    append_period: form.append_period ? 1 : 0,
+    require_approval: form.require_approval ? 1 : 0
+  };
+  if (!editingId.value) b.assignees = form.assignees;
   if (form.frequency === 'weekly') b.weekday = form.weekday;
   else b.day_of_month = form.day_of_month || 1;
   if (form.frequency === 'yearly') b.month_of_year = form.month_of_year || 1;
   return b;
 }
 async function save() {
-  try { await tasksApi.createRecurring(payload()); formOpen.value = false; toast.push('Đã tạo lịch lặp lại.', 'success'); load(); }
-  catch (e) { toast.push(e.message, 'error'); }
+  try {
+    if (editingId.value) await tasksApi.updateRecurring(editingId.value, payload());
+    else await tasksApi.createRecurring(payload());
+    formOpen.value = false;
+    toast.push(editingId.value ? 'Đã cập nhật lịch lặp.' : 'Đã tạo lịch lặp lại.', 'success');
+    load();
+  } catch (e) { toast.push(e.message, 'error'); }
 }
 async function runNow(id) { try { await tasksApi.runRecurring(id); toast.push('Đã tạo công việc kỳ này.', 'success'); load(); } catch (e) { toast.push(e.message, 'error'); } }
 async function toggle(id) { try { await tasksApi.toggleRecurring(id); load(); } catch (e) { toast.push(e.message, 'error'); } }
@@ -125,3 +225,14 @@ async function remove() {
 }
 onMounted(load);
 </script>
+
+<style scoped>
+.rc-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.rc-tabs { display: flex; gap: 6px; }
+.rc-tab { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
+.rc-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rc-lnk { color: var(--accent-strong); font-weight: 600; }
+.rc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; max-height: 64vh; overflow-y: auto; }
+.rc-grid .full { grid-column: 1 / -1; }
+@media (max-width: 640px) { .rc-grid { grid-template-columns: 1fr; } }
+</style>

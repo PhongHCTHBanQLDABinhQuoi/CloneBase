@@ -121,7 +121,8 @@
               <span v-else-if="s.missing" class="rf-missing">Thiếu người duyệt: {{ s.note || 'Cần chọn người duyệt' }}</span>
               <span v-else>{{ (s.approver_names || []).join(', ') || 'Chưa xác định' }}</span>
             </div>
-            <div v-if="s.sla_hours && !s.cond_skipped" class="faint">SLA: {{ fmtHours(s.sla_hours) }}</div>
+            <div v-if="s.mode && !s.cond_skipped" class="faint">{{ MODE_LABELS[s.mode] || s.mode }}<template v-if="s.sla_hours"> · SLA {{ fmtHours(s.sla_hours) }}</template></div>
+            <div v-if="s.condition_text" class="faint">ĐK: {{ s.condition_text }}</div>
           </li>
         </ol>
       </aside>
@@ -134,12 +135,22 @@
       <BaseButton variant="secondary" :loading="saving && saveMode === 'draft'" :disabled="saving" @click="submitForm(false)">
         Lưu nháp
       </BaseButton>
-      <BaseButton variant="primary" :loading="saving && saveMode === 'submit'" :disabled="saving || hasMissingApprover" @click="submitForm(true)">
+      <BaseButton variant="primary" :loading="saving && saveMode === 'submit'" :disabled="saving || hasMissingApprover" @click="confirmSubmitOpen = true">
         <AppIcon name="send" :size="14" />
         <span>{{ isReturned ? 'Gửi lại duyệt' : 'Gửi duyệt' }}</span>
       </BaseButton>
     </template>
   </BaseModal>
+
+  <ConfirmModal
+    :open="confirmSubmitOpen"
+    :title="isReturned ? 'Gửi lại đề xuất duyệt?' : 'Gửi đề xuất duyệt?'"
+    message="Sau khi gửi, đề xuất sẽ được chuyển tới người duyệt theo luồng đã cấu hình."
+    :ok-text="isReturned ? 'Gửi lại' : 'Gửi duyệt'"
+    :loading="saving && saveMode === 'submit'"
+    @close="confirmSubmitOpen = false"
+    @confirm="() => { confirmSubmitOpen = false; submitForm(true); }"
+  />
 </template>
 
 <script setup>
@@ -153,6 +164,7 @@ import { fmtHours, MODE_LABELS } from './requestsShared';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import DynamicFormFields from './DynamicFormFields.vue';
 
@@ -180,6 +192,7 @@ const submitError = ref('');
 const uploading = ref(false);
 const saving = ref(false);
 const saveMode = ref('draft');
+const confirmSubmitOpen = ref(false);
 
 const previewSteps = ref([]);
 const previewLoading = ref(false);

@@ -4,9 +4,19 @@
 
     <div v-if="done" class="rc-kv-list">
       <div v-if="done.username" class="rc-kv"><span class="rc-kv-k">Tên đăng nhập</span><span class="rc-kv-v mono">{{ done.username }}</span></div>
-      <div v-if="done.password" class="rc-kv"><span class="rc-kv-k">Mật khẩu tạm</span><span class="rc-kv-v mono">{{ done.password }}</span></div>
-      <div v-if="done.password" class="rc-hint">Mật khẩu chỉ hiện một lần; người mới phải đổi khi đăng nhập.</div>
+      <div v-if="done.password" class="rc-kv">
+        <span class="rc-kv-k">Mật khẩu tạm</span>
+        <span class="rc-kv-v" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <span class="mono">{{ done.password }}</span>
+          <BaseButton size="sm" variant="secondary" @click="copyTempPwd">{{ copied ? 'Đã chép' : 'Sao chép' }}</BaseButton>
+        </span>
+      </div>
+      <div v-if="done.password" class="rc-hint">Mật khẩu chỉ hiện một lần — vui lòng giao trực tiếp cho người mới và yêu cầu đổi khi đăng nhập.</div>
       <div v-if="done.onboarding_note" class="rc-hint">{{ done.onboarding_note }}</div>
+      <div v-if="done.user_id" class="rc-kv">
+        <span class="rc-kv-k">Hồ sơ nhân sự</span>
+        <span class="rc-kv-v"><router-link class="rc-link" :to="`/hrm?user=${done.user_id}`">Mở hồ sơ nhân sự</router-link></span>
+      </div>
       <div v-if="!done.username">Đã liên kết với tài khoản có sẵn.</div>
     </div>
 
@@ -56,8 +66,20 @@ const STAFF = [{ value: 'vien_chuc', label: 'Viên chức' }, { value: 'hdld', l
 
 const info = ref(null);
 const done = ref(null);
+const copied = ref(false);
 const error = ref('');
 const busy = ref(false);
+
+async function copyTempPwd() {
+  if (!done.value?.password) return;
+  try {
+    await navigator.clipboard.writeText(done.value.password);
+    copied.value = true;
+    setTimeout(() => { copied.value = false; }, 2000);
+  } catch {
+    error.value = 'Không sao chép được, vui lòng bôi đen và chép thủ công.';
+  }
+}
 const form = reactive({ existing_user_id: 0, username: '', department_id: null, title: '', joined_at: '', staff_type: 'vien_chuc', create_profile: true, onboarding_template_id: null });
 
 const accountOptions = computed(() => [

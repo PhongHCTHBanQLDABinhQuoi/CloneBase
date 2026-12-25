@@ -12,6 +12,22 @@
       <BaseButton variant="secondary" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>Xuất CSV</span></BaseButton>
     </FilterBar>
 
+    <div v-if="pendingInvites.length && scope !== 'invites'" class="mt-card mt-soft">
+      <div class="mt-between" style="margin-bottom: 6px">
+        <b>Lời mời chờ phản hồi ({{ pendingInvites.length }})</b>
+        <button type="button" class="mt-link" @click="setScope('invites')">Xem tất cả</button>
+      </div>
+      <div v-for="inv in pendingInvites.slice(0, 5)" :key="inv.id" class="mt-between" style="padding: 5px 0; border-top: 1px solid var(--border)">
+        <button type="button" class="mt-link" @click="$emit('open', inv.id)">
+          {{ inv.title }} <span class="faint">· {{ whenText(inv) }} · {{ inv.place || inv.chair_name || '' }}</span>
+        </button>
+        <div class="mt-row">
+          <BaseButton variant="ok" size="sm" @click="quickAccept(inv)">Tham dự</BaseButton>
+          <BaseButton variant="secondary" size="sm" @click="quickDecline(inv)">Không dự</BaseButton>
+        </div>
+      </div>
+    </div>
+
     <StateView :state="state" :message="error" title="" icon="video" @retry="load">
       <DataTable :columns="cols" :rows="rows" @row-click="(r) => $emit('open', r.id)">
         <template #cell-title="{ row }">
@@ -29,11 +45,19 @@
         <template #cell-status="{ row }">
           <div class="mt-row">
             <StatusChip :tone="MEETING_STATUS[row.status]?.tone">{{ MEETING_STATUS[row.status]?.label || row.status }}</StatusChip>
-            <StatusChip v-if="row.my_response" :tone="RESPONSE[row.my_response]?.tone">{{ RESPONSE[row.my_response]?.label }}</StatusChip>
+            <template v-if="filters.when === 'past' && row.my_attendance">
+              <StatusChip :tone="myAttendMeta(row).tone">{{ myAttendMeta(row).label }}</StatusChip>
+            </template>
+            <StatusChip v-else-if="row.my_response" :tone="RESPONSE[row.my_response]?.tone">{{ RESPONSE[row.my_response]?.label }}</StatusChip>
+          </div>
+          <div v-if="scope === 'invites' && row.status === 'scheduled'" class="mt-row" style="margin-top: 4px" @click.stop>
+            <BaseButton variant="ok" size="sm" @click="quickAccept(row)">Tham dự</BaseButton>
+            <BaseButton variant="secondary" size="sm" @click="quickDecline(row)">Không dự</BaseButton>
           </div>
         </template>
       </DataTable>
     </StateView>
+    <ConfirmModal v-bind="confirm.bind.value" @close="confirm.close" @confirm="confirm.confirm" />
   </div>
 </template>
 
@@ -49,7 +73,8 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
-import { MEETING_STATUS, RESPONSE, optionsOf, useAct, whenText } from './util';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import { MEETING_STATUS, RESPONSE, optionsOf, useAct, useConfirm, whenText } from './util';
 
 const props = defineProps({
   meta: { type: Object, required: true },
@@ -57,14 +82,31 @@ const props = defineProps({
 });
 const emit = defineEmits(['open', 'update:scope']);
 const { run } = useAct();
+const confirm = useConfirm();
 
-const scopes = [
-  { key: 'mine', label: 'Của tôi' },
-  { key: 'invites', label: 'Lời mời chờ phản hồi' },
-  { key: 'created', label: 'Tôi tổ chức' },
-  { key: 'org', label: 'Lịch cơ quan' },
-  { key: 'all', label: 'Tất cả' }
-];
+const scopes = computed(() => {
+  const list = [
+    { key: 'mine', label: 'Của tôi' },
+    { key: 'invites', label: 'Lời mời chờ phản hồi' },
+    { key: 'created', label: 'Tôi tổ chức' },
+    { key: 'org', label: 'Lịch cơ quan' }
+  ];
+  if (props.meta?.perms?.viewAll) list.push({ key: 'all', label: 'Tất cả' });
+  return list;
+});
+const pendingInvites = ref([]);
+function myAttendMeta(row) {
+  const a = row.my_attendance;
+  if (a === 'present') return { label: 'Có mặt', tone: 'done' };
+  if (a === 'late') {
+    const mins = Number(row.my_late_minutes) || 0;
+    const thr = Number(props.meta?.lateThreshold) || 15;
+    const bad = mins >= thr && !row.my_excused;
+    return { label: `Muộn ${mins}′${row.my_excused ? ' (được phép)' : ''}`, tone: bad ? 'danger' : 'review' };
+  }
+  if (a === 'absent') return { label: row.my_excused ? 'Vắng có lý do' : 'Vắng không lý do', tone: row.my_excused ? 'review' : 'danger' };
+  return { label: a, tone: 'todo' };
+}
 const whenOpts = [
   { value: 'upcoming', label: 'Sắp và đang diễn ra' },
   { value: 'past', label: 'Đã diễn ra' },
@@ -99,8 +141,14 @@ async function load() {
   loading.value = true;
   error.value = '';
   try {
-    const r = await meetingsApi.list(query());
-    if (my === seq) rows.value = Array.isArray(r) ? r : [];
+    const [r, inv] = await Promise.all([
+      meetingsApi.list(query()),
+      props.scope === 'mine' ? meetingsApi.list({ scope: 'invites', when: 'upcoming' }).catch(() => []) : Promise.resolve([])
+    ]);
+    if (my === seq) {
+      rows.value = Array.isArray(r) ? r : [];
+      if (props.scope === 'mine') pendingInvites.value = Array.isArray(inv) ? inv : [];
+    }
   } catch (e) {
     if (my === seq) error.value = e.message;
   } finally {
@@ -110,6 +158,16 @@ async function load() {
 function debounced() { clearTimeout(timer); timer = setTimeout(load, 300); }
 function setScope(s) { emit('update:scope', s); }
 function exportCsv() { run(() => meetingsApi.exportList(query())); }
+async function quickAccept(row) {
+  if (await run(() => meetingsApi.respond(row.id, { response: 'accept' }), 'Đã xác nhận tham dự')) load();
+}
+function quickDecline(row) {
+  confirm.ask({ title: 'Báo không tham dự', message: row.title, okText: 'Gửi', reasonMode: 'required', reasonLabel: 'Lý do không tham dự' }, async (note) => {
+    const ok = await run(() => meetingsApi.respond(row.id, { response: 'decline', note }), 'Đã ghi nhận không tham dự');
+    if (ok) load();
+    return ok;
+  });
+}
 
 watch(() => props.scope, load);
 onMounted(load);

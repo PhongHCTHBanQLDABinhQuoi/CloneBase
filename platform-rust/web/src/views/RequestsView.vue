@@ -155,6 +155,14 @@
             <div v-if="row.on_behalf_ids?.length" class="rq-behalf">
               Duyệt thay {{ row.on_behalf_ids.map((id) => dir.userName(id)).join(', ') }} (ủy quyền)
             </div>
+            <div v-if="row.label_ids?.length" class="rq-lbl-row">
+              <span
+                v-for="lid in row.label_ids"
+                :key="lid"
+                class="rq-lbl-chip"
+                :style="labelStyleById(lid)"
+              >{{ labelNameById(lid) }}</span>
+            </div>
           </div>
         </template>
         <template #cell-requester="{ row }">
@@ -209,7 +217,11 @@
         </div>
         <div v-for="r in bulkResult.results || []" :key="r.id" class="rq-bres-row">
           <StatusChip :tone="r.ok ? 'done' : 'danger'">{{ r.ok ? 'Đạt' : 'Lỗi' }}</StatusChip>
-          <span style="flex: 1">{{ r.code }} · {{ r.title }}<span v-if="r.error" class="rq-overdue"> — {{ r.error }}</span></span>
+          <span style="flex: 1">
+            {{ r.code }} · {{ r.title }}
+            <span v-if="r.on_behalf_name" class="faint"> (thay mặt {{ r.on_behalf_name }})</span>
+            <span v-if="r.error" class="rq-overdue"> — {{ r.error }}</span>
+          </span>
         </div>
       </div>
       <template #footer>
@@ -231,7 +243,7 @@ import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { useAbort } from '@/composables/useAbort';
 import { fmtDate, relTime } from '@/utils/format';
-import { statusMeta } from '@/utils/status';
+import { labelColorStyle, statusMeta } from '@/utils/status';
 import { REQUEST_STATUS } from './requests/requestsShared';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -311,6 +323,9 @@ const typeOptions = computed(() =>
     .map((t) => ({ value: t.id, label: t.name }))
 );
 const labelOptions = computed(() => allLabels.value.map((l) => ({ value: l.id, label: l.name })));
+const labelMap = computed(() => new Map(allLabels.value.map((l) => [Number(l.id), l])));
+const labelNameById = (id) => labelMap.value.get(Number(id))?.name || `#${id}`;
+const labelStyleById = (id) => labelColorStyle(labelMap.value.get(Number(id))?.color);
 const statusOptions = [
   { value: 'open', label: 'Đang xử lý' },
   ...Object.entries(REQUEST_STATUS).map(([value, m]) => ({ value, label: m.label }))

@@ -1,5 +1,9 @@
 <template>
   <BaseModal :open="!!template" :title="`Nhập phiếu từ tệp — ${template?.name || ''}`" width="820px" @close="$emit('close')">
+    <div class="wi-guide faint">
+      <b>Hướng dẫn định dạng:</b> Tệp UTF-8; ngày <code>dd/mm/yyyy</code>; số tiền <code>1.234.567</code>; nhiều lựa chọn cách nhau dấu <code>;</code>; người dùng ghi tên đăng nhập hoặc họ tên; trường kiểu Tệp không nhập từ tệp.
+      <BaseButton variant="link" size="sm" style="margin-left: 6px" @click="downloadSampleCsv">Tải CSV mẫu</BaseButton>
+    </div>
     <div class="field-group"><label>Tệp CSV hoặc Excel (.xlsx), tối đa 5 MB / 3.000 dòng</label><input :key="template?.id" type="file" accept=".csv,.txt,.xlsx" @change="pick" /></div>
     <div v-if="busy && !preview" class="faint">Đang đọc tệp...</div>
     <template v-if="preview">
@@ -11,7 +15,10 @@
       <div class="field-group"><label>Bước bắt đầu</label><NSelect v-model:value="startStep" :options="preview.steps.map((s) => ({ value: s.id, label: `${s.step_no}. ${s.name}` }))" @update:value="result = null" /></div>
       <div class="field-group"><NCheckbox v-model:checked="allowMissing">Cho phép thiếu trường bắt buộc</NCheckbox></div>
       <template v-if="result">
-        <p><b>{{ result.dry_run ? 'Chạy thử' : 'Đã nhập' }}:</b> {{ result.created }} hợp lệ, {{ result.failed }} lỗi / {{ result.total }} dòng.</p>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+          <p style="margin: 0"><b>{{ result.dry_run ? 'Chạy thử' : 'Đã nhập' }}:</b> {{ result.created }} hợp lệ, {{ result.failed }} lỗi / {{ result.total }} dòng.</p>
+          <BaseButton v-if="result.failed" variant="secondary" size="sm" @click="downloadErrorCsv">Tải danh sách dòng lỗi</BaseButton>
+        </div>
         <div class="wi-res">
           <div v-for="r in result.results" :key="r.line">Dòng {{ r.line }}: {{ r.title }} — {{ r.ok ? (result.dry_run ? `hợp lệ (${r.assignee_name})` : `${r.code} · ${r.assignee_name}`) : r.error }}</div>
         </div>
@@ -66,7 +73,30 @@ async function pick(e) {
     preview.value = p;
   } catch (err) { toast.push(err.message, 'danger', 5000); } finally { busy.value = false; }
 }
+function triggerCsv(name, rows) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function downloadSampleCsv() {
+  const t = props.template;
+  if (!t) return;
+  const fields = (t.fields || []).filter((f) => !['title', 'file', 'formula', 'table'].includes(f.type));
+  triggerCsv(`mau-${t.code || t.id}.csv`, [['Tiêu đề phiếu', 'Mô tả', 'Khẩn', ...fields.map((f) => f.label)]]);
+}
+function downloadErrorCsv() {
+  const errs = (result.value?.results || []).filter((r) => !r.ok);
+  if (!errs.length) return;
+  triggerCsv('dong-loi-nhap-quy-trinh.csv', [['Dòng', 'Tiêu đề', 'Lỗi'], ...errs.map((r) => [r.line, r.title, r.error])]);
+}
+
 async function run(dry) {
+  if (!mapping.value.includes('__title')) return toast.push('Vui lòng ghép ít nhất một cột với “Tiêu đề phiếu”.', 'warn');
   busy.value = true;
   try {
     result.value = await workflowApi.importRun({ template_id: props.template.id, ...source.value, mapping: mapping.value, start_step_id: startStep.value, allow_missing: allowMissing.value, dry_run: dry });
@@ -76,6 +106,7 @@ async function run(dry) {
 </script>
 
 <style scoped>
+.wi-guide { padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 10px; font-size: 12.5px; }
 .wi-map { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; align-items: center; }
 .wi-res { max-height: 240px; overflow-y: auto; font-size: 12.5px; }
 </style>

@@ -14,9 +14,38 @@
         <div v-if="doing && left !== null" :class="['tr-timer', { 'tr-danger': left < 60 }]" role="timer">{{ clock }}</div>
       </div>
 
-      <div v-if="a.status === 'graded'" class="tr-item">
-        <StatusChip :tone="a.passed ? 'done' : 'danger'">{{ a.passed ? 'Đạt' : 'Chưa đạt' }}</StatusChip>
-        <span class="tabular">{{ num(a.points) }}/{{ num(a.max_points) }} điểm ({{ pct(a.percent) }}) · yêu cầu {{ pct(a.quiz.pass_percent) }}</span>
+      <div v-if="a.quiz.description" class="info-banner" style="margin-bottom: 12px">
+        <AppIcon name="info" :size="16" />
+        <span class="tr-pre" style="margin: 0">{{ a.quiz.description }}</span>
+      </div>
+
+      <div v-if="a.status === 'graded' || a.status === 'pending_grading'" class="tr-sum-row">
+        <div class="tr-sum-box">
+          <div class="faint">Kết quả</div>
+          <div class="tr-line" style="margin-top: 4px">
+            <StatusChip v-if="a.status === 'graded'" :tone="a.passed ? 'done' : 'danger'">{{ a.passed ? 'Đạt' : 'Chưa đạt' }}</StatusChip>
+            <StatusChip v-else tone="warn">Chờ chấm tự luận</StatusChip>
+            <strong v-if="a.percent !== null && a.percent !== undefined" class="tabular">{{ pct(a.percent) }}</strong>
+          </div>
+          <div class="faint" style="margin-top: 2px">Yêu cầu {{ pct(a.quiz.pass_percent) }}</div>
+        </div>
+        <div class="tr-sum-box">
+          <div class="faint">{{ a.status === 'pending_grading' ? 'Điểm phần trắc nghiệm' : 'Tổng điểm' }}</div>
+          <div class="tabular" style="font-size: 18px; font-weight: 700; margin-top: 2px">{{ num(a.points) }} / {{ num(a.max_points) }}</div>
+        </div>
+        <div class="tr-sum-box">
+          <div class="faint">Thời điểm nộp</div>
+          <div class="tabular" style="font-weight: 600; margin-top: 4px">{{ fmtDateTime(a.submitted_at) || '—' }}</div>
+        </div>
+      </div>
+
+      <div v-if="grading" class="info-banner" style="margin-bottom: 12px">
+        <AppIcon name="pen" :size="16" />
+        <span>Điểm phần trắc nghiệm (chấm tự động): <b>{{ num(a.points) }} / {{ num(a.max_points) }}</b>. Chấm từng câu tự luận bên dưới rồi bấm Lưu điểm.</span>
+      </div>
+      <div v-if="!doing && a.status !== 'in_progress' && a.revealed === false" class="info-banner" style="margin-bottom: 12px">
+        <AppIcon name="shield" :size="16" />
+        <span>Bài kiểm tra này không hiển thị đáp án sau khi nộp.</span>
       </div>
       <p v-if="a.grade_note" class="tr-pre">Nhận xét: {{ a.grade_note }}</p>
       <EmptyState v-if="a.status === 'in_progress' && a.user_name" icon="clock" title="Học viên đang làm bài" />
@@ -25,6 +54,8 @@
         <div v-for="(q, i) in a.questions" :key="q.id" class="tr-item tr-col">
           <div class="tr-line">
             <strong class="tr-grow tr-pre">Câu {{ i + 1 }}. {{ q.text }}</strong>
+            <StatusChip v-if="q.type === 'short' && grading" tone="warn">Chấm tay</StatusChip>
+            <span class="faint">{{ Q_TYPE_LABEL[q.type] || q.type }}</span>
             <span class="faint tabular">{{ doing ? '' : `${q.earned ?? '?'}/` }}{{ num(q.points) }} điểm</span>
           </div>
 
@@ -41,8 +72,10 @@
           <template v-else>
             <p v-if="q.type === 'short'" class="tr-pre">Trả lời: {{ q.answer || '(để trống)' }}</p>
             <ul v-else class="tr-opts">
-              <li v-for="o in q.options" :key="o.id" :class="{ 'tr-ok': q.correct?.includes(o.id) }">
-                {{ o.text }}<strong v-if="(q.answer || []).includes(o.id)"> — đã chọn</strong><span v-if="q.correct?.includes(o.id)"> (đáp án đúng)</span>
+              <li v-for="o in q.options" :key="o.id" :class="optCls(q, o.id)">
+                {{ o.text }}
+                <strong v-if="(q.answer || []).includes(o.id)"> — đã chọn</strong>
+                <span v-if="q.correct?.includes(o.id)"> (đáp án đúng)</span>
               </li>
             </ul>
             <div v-if="q.explanation" class="faint">Giải thích: {{ q.explanation }}</div>
@@ -81,8 +114,27 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import { fmtDateTime } from '@/utils/format';
 import { trainingApi } from '@/api/training';
 import { ATTEMPT_STATUS, num, pct, useAction, useConfirm, useLoader, useNav } from './trainingShared';
+
+const Q_TYPE_LABEL = {
+  single: 'Chọn một đáp án',
+  multi: 'Chọn một hoặc nhiều đáp án',
+  truefalse: 'Đúng hoặc sai',
+  short: 'Trả lời ngắn'
+};
+function optCls(q, oid) {
+  const picked = (q.answer || []).includes(oid);
+  const hasCorrect = Array.isArray(q.correct);
+  const isCorrect = hasCorrect && q.correct.includes(oid);
+  if (hasCorrect) {
+    if (picked && isCorrect) return 'tr-opt-ok-pick';
+    if (picked && !isCorrect) return 'tr-opt-wrong';
+    if (!picked && isCorrect) return 'tr-ok';
+  }
+  return picked ? 'tr-opt-picked' : '';
+}
 
 const props = defineProps({ id: { type: Number, required: true } });
 const emit = defineEmits(['changed']);
@@ -202,3 +254,12 @@ onBeforeUnmount(() => {
   clearTimeout(auto);
 });
 </script>
+
+<style scoped>
+.tr-sum-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.tr-sum-box { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); padding: 10px 12px; }
+.tr-opt-ok-pick { color: var(--ok); font-weight: 700; }
+.tr-opt-wrong { color: var(--danger); font-weight: 600; text-decoration: line-through; }
+.tr-opt-picked { color: var(--accent); font-weight: 600; }
+@media (max-width: 640px) { .tr-sum-row { grid-template-columns: 1fr; } }
+</style>

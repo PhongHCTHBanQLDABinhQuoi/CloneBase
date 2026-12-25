@@ -20,6 +20,10 @@
         </div>
         <DataTable :columns="columns" :rows="rows" row-key="key" :clickable="false" :scroll-x="1280">
           <template #cell-name="{ row }"><b>{{ row.name }}</b><div class="faint">{{ row.code }}</div></template>
+          <template #cell-not_returned="{ value }">
+            <span v-if="value === null || value === undefined" class="faint">—</span>
+            <span v-else :class="['tabular', { 'rp-danger': Number(value) > 0 }]">{{ fmtNumber(value) }}</span>
+          </template>
         </DataTable>
         <div class="faint rp-note">Tính các lượt đặt đã duyệt hoặc đã hoàn thành có thời gian bắt đầu trong tháng; số km lấy từ nhật ký trả xe. Phòng họp tính thêm các cuộc họp đặt phòng.</div>
       </template>
@@ -103,5 +107,6 @@ onMounted(load);
 .rp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .rp-fuel { font-size: 13px; margin-bottom: 12px; }
 .rp-note { font-size: 12.5px; margin-top: 8px; }
+.rp-danger { color: var(--danger); font-weight: 700; }
 @media (max-width: 820px) { .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

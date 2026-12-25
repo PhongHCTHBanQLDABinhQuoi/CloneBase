@@ -15,6 +15,13 @@
           <div class="faint rc-cell-sub">Năm {{ row.year }} · {{ row.created_by_name || '—' }}</div>
         </template>
         <template #cell-item_count="{ row }"><span class="tabular">{{ row.item_count }} vị trí · {{ row.total_quantity }} người</span></template>
+        <template #cell-decided="{ row }">
+          <template v-if="row.decided_by_name">
+            <div>{{ row.decided_by_name }}</div>
+            <div v-if="row.decided_at" class="faint rc-cell-sub tabular">{{ fmtDateTime(row.decided_at) }}</div>
+          </template>
+          <span v-else class="faint">—</span>
+        </template>
         <template #cell-status="{ row }"><StatusChip :tone="TONE[row.status] || 'todo'">{{ statusLabel(row.status) }}</StatusChip></template>
       </DataTable>
     </StateView>
@@ -43,7 +50,10 @@
           <div v-if="plan.items.length" class="rc-list">
             <div v-for="it in plan.items" :key="it.id" class="rc-item">
               <div class="rc-item-main">
-                <div class="rc-item-title">{{ it.position_name }} × {{ it.quantity }}</div>
+                <div class="rc-item-title">
+                  {{ it.position_name }} × {{ it.quantity }}
+                  <span v-if="it.request_id" class="faint" style="font-weight: 400; font-size: 12px"> · Từ đề nghị của phòng</span>
+                </div>
                 <div class="faint">{{ [it.department_name, rc.labels.methods[it.method], it.expected_time, it.requirements, it.note].filter(Boolean).join(' · ') }}</div>
               </div>
               <div v-if="plan.can_edit" class="rc-item-side">
@@ -51,8 +61,22 @@
                 <BaseButton variant="ghost" size="sm" @click="removeItem(it)">Xóa</BaseButton>
               </div>
             </div>
+            <div class="rc-item" style="background: var(--surface); font-weight: 700">
+              <div class="rc-item-main">Tổng cộng</div>
+              <div class="rc-item-side tabular">{{ plan.items.length }} vị trí · {{ totalPlanQty }} người</div>
+            </div>
           </div>
           <div v-else class="rc-muted-note">Kế hoạch chưa có vị trí nào.</div>
+        </section>
+
+        <section class="rc-sec" aria-label="Tệp đính kèm kế hoạch">
+          <AttachmentsPanel
+            entity="rc_plan"
+            :entity-id="plan.id"
+            :can-upload="!!rc.perms.admin"
+            title="Tệp đính kèm (tờ trình, quyết định)"
+            empty-text="Chưa có tệp đính kèm cho kế hoạch này."
+          />
         </section>
 
         <section v-if="plan.campaigns?.length" class="rc-sec" aria-label="Đợt tuyển dụng theo kế hoạch">
@@ -75,10 +99,14 @@
             <BaseButton variant="danger" size="sm" @click="removePlan">Xóa</BaseButton>
           </template>
           <template v-if="plan.can_decide">
-            <BaseButton variant="ok" size="sm" @click="decide(true)">Duyệt</BaseButton>
+            <BaseButton variant="ok" size="sm" @click="openApproveModal">Duyệt</BaseButton>
             <BaseButton variant="danger" size="sm" @click="decide(false)">Không duyệt</BaseButton>
           </template>
-          <span v-if="!plan.can_edit && !plan.can_decide" class="faint">Chỉ xem</span>
+          <BaseButton v-if="plan.status === 'approved' && rc.perms.admin" size="sm" @click="createCampaignFromPlan">
+            <AppIcon name="plus" :size="14" />
+            <span>Lập đợt tuyển dụng</span>
+          </BaseButton>
+          <span v-if="!plan.can_edit && !plan.can_decide && !(plan.status === 'approved' && rc.perms.admin)" class="faint">Chỉ xem</span>
         </template>
       </template>
     </DetailDrawer>
@@ -114,6 +142,15 @@
         <BaseButton :loading="busy" @click="saveItem">Lưu</BaseButton>
       </template>
     </BaseModal>
+    <BaseModal :open="approveOpen" title="Duyệt kế hoạch tuyển dụng" width="480px" @close="approveOpen = false">
+      <div v-if="formError" class="rc-form-error" role="alert">{{ formError }}</div>
+      <div class="field-group"><label for="rc-pl-decno">Số quyết định phê duyệt</label><NInput v-model:value="approveForm.decision_no" maxlength="100" placeholder="VD: 123/QĐ-BQLDA" :input-props="{ id: 'rc-pl-decno' }" /></div>
+      <div class="field-group" style="margin-bottom: 0"><label for="rc-pl-decnote">Ý kiến (không bắt buộc)</label><NInput v-model:value="approveForm.note" type="textarea" :rows="3" maxlength="2000" :input-props="{ id: 'rc-pl-decnote' }" /></div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="approveOpen = false">Hủy</BaseButton>
+        <BaseButton variant="ok" :loading="busy" @click="submitApprove">Duyệt kế hoạch</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -128,6 +165,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import StateView from '@/components/shared/StateView.vue';
 import { errText, fmtDateTime, optionsOf } from './recruitShared';
@@ -143,6 +181,8 @@ const year = ref(0);
 const plan = ref(null);
 const busy = ref(false);
 const formError = ref('');
+const approveOpen = ref(false);
+const approveForm = reactive({ decision_no: '', note: '' });
 const planForm = reactive({ open: false, id: null, year: null, title: '', note: '' });
 const itemForm = reactive({ open: false, id: null, position_ref: null, position_name: '', department_id: null, quantity: 1, method: 'xet_tuyen', expected_time: '', requirements: '', note: '' });
 
@@ -150,9 +190,11 @@ const thisYear = new Date().getFullYear();
 const yearOptions = [{ label: 'Mọi năm', value: 0 }, ...[1, 0, -1, -2, -3].map((d) => ({ label: `Năm ${thisYear + d}`, value: thisYear + d }))];
 const columns = [
   { key: 'title', label: 'Kế hoạch' },
-  { key: 'item_count', label: 'Nhu cầu', width: '200px' },
+  { key: 'item_count', label: 'Nhu cầu', width: '180px' },
+  { key: 'decided', label: 'Người duyệt / Ngày', width: '180px' },
   { key: 'status', label: 'Trạng thái', width: '150px' }
 ];
+const totalPlanQty = computed(() => (plan.value?.items || []).reduce((s, it) => s + (Number(it.quantity) || 0), 0));
 const state = computed(() => (loading.value ? 'loading' : error.value ? 'error' : rows.value.length ? 'ready' : 'empty'));
 const statusLabel = (s) => rc.meta?.plan_status?.[s] || s;
 
@@ -229,6 +271,28 @@ async function removeItem(it) {
 async function submitPlan() {
   if (!(await rc.confirm({ title: 'Trình duyệt kế hoạch?', message: 'Kế hoạch đã trình không sửa được cho tới khi có quyết định.', label: 'Trình duyệt' }))) return;
   rc.toastError(await send({ url: `/api/recruit/plans/${plan.value.id}/submit`, ok: 'Đã trình duyệt kế hoạch' }));
+}
+function openApproveModal() {
+  formError.value = '';
+  approveForm.decision_no = plan.value?.decision_no || '';
+  approveForm.note = '';
+  approveOpen.value = true;
+}
+async function submitApprove() {
+  formError.value = '';
+  const r = await send({
+    url: `/api/recruit/plans/${plan.value.id}/approve`,
+    body: { decision_no: (approveForm.decision_no || '').trim(), note: (approveForm.note || '').trim() },
+    ok: 'Đã duyệt kế hoạch'
+  });
+  if (r.error) { formError.value = r.message; return; }
+  approveOpen.value = false;
+}
+function createCampaignFromPlan() {
+  if (!plan.value) return;
+  rc.ui.campaignForm.campaign = null;
+  rc.ui.campaignForm.presetPlanId = plan.value.id;
+  rc.ui.campaignForm.open = true;
 }
 async function decide(approve) {
   const yes = await rc.confirm({

@@ -45,7 +45,7 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import { optionsOf, useAct, useConfirm } from './util';
 
 defineProps({ meta: { type: Object, required: true } });
-const { busy, run } = useAct();
+const { busy, run, toast } = useAct();
 const confirm = useConfirm();
 
 const data = ref(null);
@@ -73,13 +73,15 @@ async function load() {
   }
 }
 async function upload() {
-  const ok = await run(async () => {
+  const res = await run(async () => {
     const up = await api.upload([file.value]);
     const fileId = up?.[0]?.id;
     if (!fileId) throw new Error('Không tải được tệp mẫu.');
     return meetingsApi.createTemplate({ doc_type: f.doc_type, meeting_kind: f.meeting_kind, name: f.name.trim(), file_id: fileId });
-  }, 'Đã thêm mẫu');
-  if (!ok) return;
+  });
+  if (!res) return;
+  const n = res?.placeholders?.length;
+  toast.push(n !== undefined ? `Đã thêm mẫu (nhận diện ${n} biến).` : 'Đã thêm mẫu.', 'ok');
   f.name = '';
   file.value = null;
   if (fileInput.value) fileInput.value.value = '';

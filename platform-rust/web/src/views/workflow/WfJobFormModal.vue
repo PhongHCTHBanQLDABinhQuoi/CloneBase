@@ -5,6 +5,14 @@
       <NSelect v-model:value="form.template_id" filterable :options="tplOptions" placeholder="Chọn quy trình..." @update:value="onTemplate" />
       <div v-if="!tplOptions.length" class="faint">Không có quy trình nào bạn được tạo phiếu.</div>
     </div>
+    <div v-if="!job && tpl" class="wjf-intro">
+      <div v-if="tpl.description" class="wjf-desc">{{ tpl.description }}</div>
+      <div class="wjf-meta">
+        <span>Bắt đầu tại bước: <b>{{ startStep?.name || 'Bước 1' }}</b></span>
+        <span>Tổng cộng: <b>{{ (tpl.steps || []).length }}</b> bước</span>
+        <StatusChip v-if="tpl.counter_enabled" tone="info">Có bộ đếm số phiếu</StatusChip>
+      </div>
+    </div>
     <template v-if="!job || job.perm?.edit">
       <div class="field-group"><label>Tiêu đề phiếu *</label><NInput v-model:value="form.title" :maxlength="500" /></div>
       <div class="field-group"><label>Mô tả, ghi chú</label><NInput v-model:value="form.description" type="textarea" :autosize="{ minRows: 2, maxRows: 6 }" /></div>
@@ -21,6 +29,19 @@
         <label>Liên kết đề xuất</label>
         <NSelect v-model:value="form.link_request_id" filterable remote clearable :options="reqOptions" placeholder="Gõ để tìm đề xuất" @focus="searchReq('')" @search="searchReq" />
       </div>
+      <div class="field-group">
+        <label>Tài liệu đính kèm khác</label>
+        <div class="wjf-files">
+          <span v-for="f in extraFiles" :key="f.id" class="wjf-chip">
+            <AppIcon name="paperclip" :size="12" /><span>{{ f.original_name }}</span>
+            <button type="button" class="wjf-x" aria-label="Gỡ tệp" @click="extraFiles = extraFiles.filter((x) => x.id !== f.id)"><AppIcon name="x" :size="11" /></button>
+          </span>
+          <label class="wjf-up">
+            <AppIcon name="upload" :size="13" /><span>{{ uploading ? 'Đang tải...' : 'Chọn tệp' }}</span>
+            <input type="file" multiple hidden :disabled="uploading" @change="uploadExtra" />
+          </label>
+        </div>
+      </div>
     </template>
     <template #footer>
       <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
@@ -32,10 +53,13 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { NCheckbox, NInput, NSelect } from 'naive-ui';
+import { api } from '@/api/client';
 import { workflowApi } from '@/api/workflow';
 import { useToastStore } from '@/stores/toast';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import WfDataFields from './WfDataFields.vue';
 import { clone, emptyOf, isEmptyValue, NO_INPUT, same } from './wfUtils';
@@ -52,9 +76,15 @@ const saving = ref(false);
 const form = reactive({ template_id: null, title: '', description: '', urgent: false, assignee_id: null, followers: [], link_request_id: null });
 const data = ref({});
 const reqs = ref([]);
+const extraFiles = ref([]);
+const uploading = ref(false);
 
 const tplOptions = computed(() => props.templates.filter((t) => t.can_create).map((t) => ({ label: t.name, value: t.id })));
 const tpl = computed(() => props.templates.find((t) => t.id === form.template_id) || null);
+const startStep = computed(() => {
+  const steps = tpl.value?.steps || [];
+  return steps.find((s) => s.step_key === tpl.value?.start_step_key) || steps[0] || null;
+});
 const reqOptions = computed(() => reqs.value.map((r) => ({ label: `${r.counter_label || r.code || `#${r.id}`} · ${r.title}`, value: r.id })));
 
 const shownFields = computed(() => {
@@ -81,12 +111,26 @@ watch(() => props.open, (v) => {
   Object.assign(form, {
     template_id: j?.template_id || props.templateId || null,
     title: j?.title || '', description: j?.description || '', urgent: !!j?.urgent,
-    assignee_id: null, followers: [], link_request_id: null
+    assignee_id: null, followers: [...(tpl.value?.default_followers || [])], link_request_id: null
   });
+  extraFiles.value = [];
   data.value = clone(j?.data || {});
 }, { immediate: true });
 
-function onTemplate() { data.value = {}; }
+function onTemplate() {
+  data.value = {};
+  form.followers = [...(tpl.value?.default_followers || [])];
+}
+async function uploadExtra(e) {
+  const list = e.target.files;
+  if (!list?.length) return;
+  uploading.value = true;
+  try {
+    const r = await api.upload(list);
+    if (Array.isArray(r)) extraFiles.value = extraFiles.value.concat(r);
+  } catch (err) { toast.push(err.message || 'Lỗi tải tệp.', 'danger'); }
+  finally { uploading.value = false; e.target.value = ''; }
+}
 async function searchReq(q) {
   try { const r = await workflowApi.requests(q); reqs.value = Array.isArray(r) ? r : []; } catch { reqs.value = []; }
 }
@@ -99,6 +143,7 @@ async function save() {
   for (const f of shownFields.value) {
     if (NO_INPUT.includes(f.type)) continue;
     const v = data.value[f.key] ?? emptyOf(f);
+    if (f.required && isEmptyValue(v)) return toast.push(`Vui lòng nhập trường bắt buộc: ${f.label}`, 'warn');
     if (j ? !same(v, j.data?.[f.key] ?? emptyOf(f)) : !isEmptyValue(v)) values[f.key] = v;
   }
   saving.value = true;
@@ -112,7 +157,9 @@ async function save() {
     } else {
       const res = await workflowApi.createJob({
         template_id: form.template_id, title: form.title.trim(), description: form.description || undefined, urgent: form.urgent,
-        data: values, followers: form.followers, assignee_id: form.assignee_id || undefined, link_request_id: form.link_request_id || undefined
+        data: values, followers: form.followers, assignee_id: form.assignee_id || undefined,
+        link_request_id: form.link_request_id || undefined,
+        file_ids: extraFiles.value.length ? extraFiles.value.map((f) => f.id) : undefined
       });
       toast.push(`Đã tạo phiếu ${res.code || ''}`, 'ok');
       emit('saved', res.id);
@@ -124,3 +171,13 @@ async function save() {
   }
 }
 </script>
+
+<style scoped>
+.wjf-intro { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 12px; font-size: 13px; }
+.wjf-desc { color: var(--ink-soft); margin-bottom: 6px; white-space: pre-wrap; }
+.wjf-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wjf-files { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wjf-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: var(--r-xs); border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; }
+.wjf-x { border: none; background: transparent; color: var(--ink-faint); padding: 0; }
+.wjf-up { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: var(--r-sm); border: 1px dashed var(--border-strong); font-size: 12.5px; cursor: pointer; }
+</style>

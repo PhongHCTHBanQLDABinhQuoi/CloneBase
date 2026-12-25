@@ -20,6 +20,7 @@
         </template>
       </PageHeader>
       <SubNav :model-value="tab" :tabs="tabs" aria-label="Ký điện tử" @update:model-value="(k) => go(k === 'docs' ? {} : { tab: k })" />
+      <div v-if="meta?.disclaimer" class="es-disclaimer">{{ meta.disclaimer }}</div>
       <div v-if="meta?.font && !meta.font.ok" class="es-warn" role="alert">{{ meta.font.warning }}</div>
       <div class="es-body">
         <EsignSignaturesTab v-if="tab === 'signatures'" />
@@ -136,4 +137,5 @@ onMounted(loadMeta);
 <style scoped>
 .es-body { margin-top: 14px; }
 .es-warn { border: 1px solid var(--danger-border); background: var(--danger-soft); border-radius: var(--r-sm); padding: 9px 12px; margin-top: 10px; font-size: 13px; }
+.es-disclaimer { border: 1px solid var(--border); border-left: 3px solid var(--info); background: var(--surface-2); border-radius: var(--r-sm); padding: 7px 12px; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); }
 </style>

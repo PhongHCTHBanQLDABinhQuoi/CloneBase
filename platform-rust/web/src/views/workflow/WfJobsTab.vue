@@ -29,6 +29,7 @@
   <div class="wj-bar">
     <NInput v-model:value="code" placeholder="Tra mã / số phiếu" style="width: 220px" @keyup.enter="lookup" />
     <BaseButton variant="secondary" size="sm" @click="lookup">Tra cứu</BaseButton>
+    <span class="faint tabular" style="margin-left: auto">{{ rows.length }} phiếu<template v-if="rows.length >= 1000"> (đã chạm giới hạn 1.000 dòng — hãy thu hẹp bộ lọc)</template></span>
     <template v-if="checked.length">
       <span class="faint">Đã chọn {{ checked.length }} phiếu (tối đa 20)</span>
       <BaseButton size="sm" variant="ok" @click="openBulk('forward')">Chuyển bước hàng loạt</BaseButton>
@@ -47,18 +48,34 @@
       <template #cell-title="{ row }">
         <div><b>{{ row.title }}</b></div>
         <div class="faint">{{ row.code }}<span v-if="row.counter_no"> · số {{ row.counter_no }}</span> · {{ row.template_name }}<span v-if="row.comment_count"> · {{ row.comment_count }} trao đổi</span></div>
+        <div v-if="row.fail_reason" class="wj-fail">Lý do thất bại: {{ row.fail_reason }}</div>
         <div v-if="row.tags?.length" class="wj-tags"><StatusChip v-for="t in row.tags" :key="t" tone="info">{{ t }}</StatusChip></div>
       </template>
       <template #cell-step_name="{ row }">
-        <template v-if="row.step_name">{{ row.step_no }}/{{ row.step_total }} · {{ row.step_name }}</template><template v-else>—</template>
+        <template v-if="row.step_name">
+          <div>{{ row.step_no }}/{{ row.step_total }} · {{ row.step_name }}</div>
+          <div v-if="row.step_started_at && row.status === 'active'" class="faint">từ {{ relTime(row.step_started_at) }}</div>
+        </template>
+        <template v-else>—</template>
       </template>
       <template #cell-assignee_name="{ row }">{{ row.assignee_name || '—' }}<div v-if="row.on_behalf_of" class="faint">bạn xử lý thay</div></template>
-      <template #cell-step_due_at="{ row }">{{ row.step_due_at ? fmtDateTime(row.step_due_at) : '—' }}</template>
+      <template #cell-created_at="{ row }">
+        <div>{{ row.creator_name || '—' }}</div>
+        <div class="faint tabular">{{ row.created_at ? fmtDateTime(row.created_at) : '' }}</div>
+      </template>
+      <template #cell-step_due_at="{ row }">
+        <span v-if="row.step_due_at" :class="dueClass(row)">
+          {{ fmtDateTime(row.step_due_at) }}
+          <span v-if="dueNote(row)"> ({{ dueNote(row) }})</span>
+        </span>
+        <span v-else>—</span>
+      </template>
       <template #cell-status="{ row }">
         <div class="wj-tags">
           <StatusChip :tone="jobStatus(row.status).tone">{{ jobStatus(row.status).label }}</StatusChip>
           <StatusChip v-if="row.urgent" tone="danger">Khẩn</StatusChip>
           <StatusChip v-if="row.overdue" tone="review">Quá hạn</StatusChip>
+          <StatusChip v-if="row.archived_at" tone="todo">Đã lưu trữ</StatusChip>
         </div>
       </template>
     </DataTable>
@@ -84,9 +101,11 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { NDatePicker, NInput, NSelect } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
+import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
-import { fmtDateTime } from '@/utils/format';
+import { fmtDateTime, relTime } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -105,12 +124,14 @@ const props = defineProps({
   initialTemplate: { type: Number, default: null }
 });
 const emit = defineEmits(['open', 'changed']);
+const auth = useAuthStore();
+const dir = useDirectoryStore();
 const toast = useToastStore();
 const { getParam, setQuery } = useUrlQuery();
 
 const f = reactive({
   scope: getParam('scope', 'mine'), tab: getParam('status', 'active'), q: '', template_id: props.initialTemplate, step_id: null,
-  assignee_id: null, from: null, to: null, tag: null, sort: ''
+  assignee_id: Number(getParam('assignee_id')) || null, from: null, to: null, tag: null, sort: ''
 });
 if (f.scope === 'visible') f.scope = '';
 if (f.tab === 'any') f.tab = '';
@@ -135,14 +156,37 @@ const tiles = [
   { key: 'follow', scope: 'follow', tab: 'active', label: 'Đang theo dõi', tone: 'ok' },
   { key: 'team', scope: 'team', tab: 'active', label: 'Của nhân viên tôi', tone: 'warn' }
 ];
-const scopes = computed(() => [
-  { key: 'mine', label: 'Tôi xử lý' },
-  { key: 'created', label: 'Tôi tạo' },
-  { key: 'follow', label: 'Theo dõi' },
-  { key: 'handled', label: 'Đã xử lý' },
-  { key: 'team', label: 'Nhân viên của tôi' },
-  { key: '', label: props.meta.canViewAll ? 'Toàn cơ quan' : 'Tất cả tôi được xem' }
-]);
+const hasTeamScope = computed(() => dir.directReports(auth.user?.id).length > 0 || dir.managedDeptIds(auth.user?.id).length > 0 || auth.user?.is_admin);
+const scopes = computed(() => {
+  const list = [
+    { key: 'mine', label: 'Tôi xử lý' },
+    { key: 'created', label: 'Tôi tạo' },
+    { key: 'follow', label: 'Theo dõi' },
+    { key: 'handled', label: 'Đã xử lý' }
+  ];
+  if (hasTeamScope.value) list.push({ key: 'team', label: 'Nhân viên của tôi' });
+  list.push({ key: '', label: props.meta.canViewAll ? 'Toàn cơ quan' : 'Tất cả tôi được xem' });
+  return list;
+});
+function dueDiffDays(row) {
+  if (!row.step_due_at || row.status !== 'active') return null;
+  const d = new Date(String(row.step_due_at).replace(' ', 'T')).getTime();
+  if (!Number.isFinite(d)) return null;
+  return (d - Date.now()) / 86400000;
+}
+function dueClass(row) {
+  if (row.overdue) return 'wj-due-late';
+  const dd = dueDiffDays(row);
+  if (dd !== null && dd <= 1) return 'wj-due-soon';
+  return '';
+}
+function dueNote(row) {
+  if (!row.overdue) return '';
+  const dd = dueDiffDays(row);
+  if (dd === null) return 'quá hạn';
+  const n = Math.max(1, Math.floor(-dd));
+  return `quá ${n} ngày`;
+}
 const statusTabs = [
   { key: '', label: 'Tất cả' }, { key: 'active', label: 'Đang xử lý' }, { key: 'overdue', label: 'Quá hạn' }, { key: 'done', label: 'Hoàn thành' },
   { key: 'failed', label: 'Thất bại' }, { key: 'cancelled', label: 'Đã hủy' }, { key: 'archived', label: 'Lưu trữ' }
@@ -152,8 +196,9 @@ const COLS = [
   { key: 'title', label: 'Phiếu', minWidth: 260 },
   { key: 'step_name', label: 'Bước', width: 180 },
   { key: 'assignee_name', label: 'Người xử lý', width: 150 },
-  { key: 'step_due_at', label: 'Hạn bước', width: 140 },
-  { key: 'status', label: 'Trạng thái', width: 130 }
+  { key: 'created_at', label: 'Người tạo / ngày tạo', width: 160 },
+  { key: 'step_due_at', label: 'Hạn bước', width: 145 },
+  { key: 'status', label: 'Trạng thái', width: 150 }
 ];
 const stepOptions = computed(() => (props.templates.find((t) => t.id === f.template_id)?.steps || []).map((s) => ({ value: s.id, label: `${s.step_no}. ${s.name}` })));
 const state = computed(() => (loading.value ? 'loading' : error.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
@@ -220,6 +265,9 @@ onMounted(load);
 .wj-chip { border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
 .wj-chip.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .wj-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.wj-fail { font-size: 12px; color: var(--danger); margin-top: 2px; }
+.wj-due-late { color: var(--danger); font-weight: 700; }
+.wj-due-soon { color: var(--warn); font-weight: 600; }
 .wj-hits { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 6px 10px; margin-bottom: 10px; }
 .wj-hit { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); cursor: pointer; padding: 4px 0; }
 .wj-res { font-size: 13px; padding: 3px 0; border-bottom: 1px solid var(--border); }

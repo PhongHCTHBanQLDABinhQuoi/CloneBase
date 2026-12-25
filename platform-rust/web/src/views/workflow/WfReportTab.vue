@@ -22,14 +22,27 @@
         <StatTile label="TB hoàn thành (giờ)" :value="stats.totals.avg_total_hours ?? '—'" />
       </div>
       <h4>Theo bước</h4>
-      <DataTable :columns="STEP_COLS" :rows="stats.steps" row-key="step_id" :clickable="false" />
+      <DataTable :columns="STEP_COLS" :rows="stats.steps" row-key="step_id" :clickable="false">
+        <template #cell-avg_hours="{ row }">
+          <span :class="{ 'wr-bad': isStepSlow(row) }">{{ fmtDur(row.avg_hours) }}</span>
+        </template>
+      </DataTable>
       <h4>Phễu chuyển đổi</h4>
       <DataTable :columns="FUNNEL_COLS" :rows="report.funnel" row-key="step_id" :clickable="false">
-        <template #cell-pct_total="{ value }">{{ pc(value) || '—' }}</template>
-        <template #cell-conversion="{ value }">{{ pc(value) || '—' }}</template>
+        <template #cell-pct_total="{ value }">
+          <div class="wr-bar-cell">
+            <span>{{ pc(value) || '—' }}</span>
+            <div v-if="value !== null && value !== undefined" class="wr-bar"><i :style="{ width: `${Math.min(100, Number(value) || 0)}%` }" /></div>
+          </div>
+        </template>
+        <template #cell-conversion="{ value }">
+          <span :class="{ 'wr-bad': value !== null && value !== undefined && Number(value) < 50 }">{{ pc(value) || '—' }}</span>
+        </template>
       </DataTable>
       <h4>Theo bước và người xử lý</h4>
-      <DataTable :columns="USER_COLS" :rows="report.by_step_user" row-key="_k" :clickable="false" />
+      <DataTable :columns="USER_COLS" :rows="report.by_step_user" row-key="_k" :clickable="false">
+        <template #cell-avg_hours="{ value }">{{ fmtDur(value) }}</template>
+      </DataTable>
       <h4>Lý do thất bại</h4>
       <div v-if="!report.fail_reasons.length" class="faint">Không có phiếu thất bại.</div>
       <div v-for="r in report.fail_reasons" :key="r.reason" class="wr-row">
@@ -62,9 +75,18 @@ const error = ref('');
 let seq = 0;
 
 const num = (key, label) => ({ key, label, align: 'right', width: 110 });
-const STEP_COLS = [{ key: 'name', label: 'Bước', minWidth: 180 }, num('open', 'Đang ở'), num('overdue', 'Quá hạn'), num('failed', 'Thất bại'), num('processed', 'Đã qua'), num('late', 'Trễ hạn'), num('avg_hours', 'TB giờ')];
+const STEP_COLS = [{ key: 'name', label: 'Bước', minWidth: 180 }, num('duration_days', 'Hạn (ngày)'), num('open', 'Đang ở'), num('overdue', 'Quá hạn'), num('failed', 'Thất bại'), num('processed', 'Đã qua'), num('late', 'Trễ hạn'), num('avg_hours', 'TB xử lý')];
 const FUNNEL_COLS = [{ key: 'name', label: 'Bước', minWidth: 180 }, num('reached', 'Đã đến'), num('pct_total', '% tổng'), num('conversion', '% chuyển đổi'), num('at_step', 'Đang ở'), num('done_here', 'Hoàn thành'), num('failed_here', 'Thất bại'), num('backs', 'Kéo ngược')];
-const USER_COLS = [{ key: 'step_name', label: 'Bước', minWidth: 180 }, { key: 'name', label: 'Người xử lý', minWidth: 160 }, num('n', 'Số lượt'), num('avg_hours', 'TB giờ'), num('late', 'Trễ hạn')];
+const USER_COLS = [{ key: 'step_name', label: 'Bước', minWidth: 180 }, { key: 'name', label: 'Người xử lý', minWidth: 160 }, num('n', 'Số lượt'), num('avg_hours', 'TB xử lý'), num('late', 'Trễ hạn')];
+const fmtDur = (h) => {
+  if (h === null || h === undefined) return '—';
+  const n = Number(h);
+  if (!Number.isFinite(n)) return '—';
+  if (n < 1) return `${Math.round(n * 60)} phút`;
+  if (n < 24) return `${n.toFixed(1)} giờ`;
+  return `${(n / 24).toFixed(1)} ngày`;
+};
+const isStepSlow = (row) => row.duration_days && Number(row.avg_hours) > Number(row.duration_days) * 24;
 
 const state = computed(() => (loading.value ? 'loading' : error.value ? 'error' : !stats.value ? 'empty' : 'ready'));
 const query = () => ({ from: from.value, to: to.value });
@@ -97,6 +119,10 @@ watch([tid, from, to], load);
 <style scoped>
 .wr-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .wr-row { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.wr-bar-cell { display: flex; flex-direction: column; gap: 3px; }
+.wr-bar { height: 5px; background: var(--surface-3); border-radius: 5px; overflow: hidden; }
+.wr-bar i { display: block; height: 100%; background: var(--accent); }
+.wr-bad { color: var(--danger); font-weight: 700; }
 h4 { margin: 18px 0 8px; }
 @media (max-width: 1000px) { .wr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

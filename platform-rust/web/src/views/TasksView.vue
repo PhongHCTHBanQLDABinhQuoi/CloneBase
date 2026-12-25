@@ -75,24 +75,42 @@
       </template>
 
       <TaskKanbanBoard v-if="viewMode === 'kanban'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @moved="load" />
-      <TaskGanttView v-else-if="viewMode === 'gantt'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @export="doExportGantt" />
-      <TaskCalendarView v-else-if="viewMode === 'calendar'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @pick-day="filterByDay" />
+      <TaskGanttView v-else-if="viewMode === 'gantt'" :tasks="tasks" :milestones="allMilestones" @open="(t) => router.push(`/tasks/${t.id}`)" @export="doExportGantt" @milestone-changed="loadMilestones" />
+      <TaskCalendarView v-else-if="viewMode === 'calendar'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @pick-day="filterByDay" @range-change="onCalRange" />
       <TaskListTable v-else v-model:checked="checkedIds" :tasks="tasks" :cols="cols" :group-by="groupBy" :labels="labels" @open="(t) => router.push(`/tasks/${t.id}`)" />
     </StateView>
 
     <TaskFormModal :open="formOpen" :projects="projects" :labels="labels" @close="formOpen = false" @saved="(id) => { formOpen = false; if (id) router.push(`/tasks/${id}`); else load(); }" />
 
     <!-- Labels manager modal -->
-    <BaseModal :open="labelsOpen" title="Quản lý nhãn công việc" width="480px" @close="labelsOpen = false">
-      <div style="display: flex; gap: 8px; margin-bottom: 12px">
-        <NInput v-model:value="newLabelName" placeholder="Tên nhãn mới..." style="flex: 1" />
-        <BaseButton variant="primary" :disabled="!newLabelName.trim()" @click="addLabel">Thêm</BaseButton>
+    <BaseModal :open="labelsOpen" title="Quản lý nhãn công việc" width="540px" @close="labelsOpen = false; cancelEditLabel()">
+      <div class="tk-lbl-form">
+        <div class="field-row">
+          <NInput v-model:value="labelForm.name" placeholder="Tên nhãn..." />
+          <NSelect v-model:value="labelForm.color" :options="LABEL_COLORS" />
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 8px">
+          <NInput v-model:value="labelForm.description" placeholder="Mô tả ngắn (không bắt buộc)..." style="flex: 1" />
+          <BaseButton v-if="editingLabelId" variant="ghost" @click="cancelEditLabel">Hủy</BaseButton>
+          <BaseButton variant="primary" :disabled="!labelForm.name.trim()" @click="saveLabel">{{ editingLabelId ? 'Lưu' : 'Thêm' }}</BaseButton>
+        </div>
       </div>
       <div v-for="l in labels" :key="l.id" class="tk-lbl-row">
-        <span class="tk-lbl-chip" :style="labelColorStyle(l.color)">{{ l.name }}</span>
-        <BaseButton v-if="l.can_manage" variant="ghost" size="sm" @click="delLabel(l.id)">Xóa</BaseButton>
+        <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span class="tk-lbl-chip" :style="labelColorStyle(l.color)">{{ l.name }}</span>
+            <span class="faint tabular">{{ l.task_count ?? 0 }} việc</span>
+          </div>
+          <span v-if="l.description" class="faint">{{ l.description }}</span>
+        </div>
+        <div v-if="l.can_manage" style="display: flex; gap: 4px; flex-shrink: 0">
+          <BaseButton variant="secondary" size="sm" @click="startEditLabel(l)">Sửa</BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="delLabel(l.id)">Xóa</BaseButton>
+        </div>
       </div>
     </BaseModal>
+
+    <TaskConfigModal :open="configOpen" @close="configOpen = false" @saved="loadMeta" />
   
 </template>
 
@@ -124,6 +142,7 @@ import TaskFormModal from './tasks/TaskFormModal.vue';
 import TaskKanbanBoard from './tasks/TaskKanbanBoard.vue';
 import TaskGanttView from './tasks/TaskGanttView.vue';
 import TaskCalendarView from './tasks/TaskCalendarView.vue';
+import TaskConfigModal from './tasks/TaskConfigModal.vue';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -136,6 +155,7 @@ const counts = ref({});
 const tasks = ref([]);
 const projects = ref([]);
 const labels = ref([]);
+const allMilestones = ref([]);
 const loading = ref(true);
 const errorMsg = ref('');
 const checkedIds = ref([]);
@@ -181,7 +201,18 @@ restore(route.query);
 
 const formOpen = ref(false);
 const labelsOpen = ref(false);
-const newLabelName = ref('');
+const configOpen = ref(false);
+const editingLabelId = ref(null);
+const labelForm = reactive({ name: '', color: 'blue', description: '' });
+const LABEL_COLORS = [
+  { value: 'blue', label: 'Xanh dương' },
+  { value: 'green', label: 'Xanh lá' },
+  { value: 'orange', label: 'Cam' },
+  { value: 'red', label: 'Đỏ' },
+  { value: 'violet', label: 'Tím' },
+  { value: 'cyan', label: 'Xanh ngọc' },
+  { value: 'gray', label: 'Xám' }
+];
 let timer = null;
 
 const canCreate = computed(() => auth.hasPerm('tasks.create') || auth.user?.is_admin);
@@ -216,7 +247,8 @@ const moreMenuOpts = computed(() => [
   ...(canCreate.value ? [{ label: 'Nhập từ Excel', key: 'import' }] : []),
   { label: 'Quản lý nhãn', key: 'labels' },
   { label: 'Xuất Gantt Excel', key: 'gantt' },
-  { label: 'Xuất CSV', key: 'csv' }
+  { label: 'Xuất CSV', key: 'csv' },
+  ...((auth.hasPerm('tasks.config') || auth.user?.is_admin) ? [{ label: 'Cấu hình phân hệ', key: 'config' }] : [])
 ]);
 
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !tasks.value.length ? 'empty' : 'ready'));
@@ -294,6 +326,13 @@ async function onBulkDone() {
   await Promise.all([loadMeta(), load()]);
 }
 
+async function loadMilestones() {
+  try {
+    const r = await tasksApi.milestones({});
+    allMilestones.value = Array.isArray(r) ? r : [];
+  } catch { allMilestones.value = []; }
+}
+
 async function loadMeta() {
   const [c, p, l] = await Promise.allSettled([
     tasksApi.counts(),
@@ -303,6 +342,7 @@ async function loadMeta() {
   if (c.status === 'fulfilled') counts.value = c.value || {};
   if (p.status === 'fulfilled') projects.value = Array.isArray(p.value) ? p.value : [];
   if (l.status === 'fulfilled') labels.value = Array.isArray(l.value) ? l.value : [];
+  if (viewMode.value === 'gantt') loadMilestones();
 }
 
 async function load() {
@@ -327,7 +367,14 @@ function debouncedLoad() { clearTimeout(timer); timer = setTimeout(apply, 300); 
 function setViewMode(m) {
   viewMode.value = m;
   store('bql_tasks_view', m);
+  if (m === 'gantt' && !allMilestones.value.length) loadMilestones();
   syncUrl();
+}
+function onCalRange({ due_from, due_to }) {
+  if (viewMode.value !== 'calendar') return;
+  filters.due_from = due_from;
+  filters.due_to = due_to;
+  load();
 }
 function filterByDay(iso) { filters.due_from = iso; filters.due_to = iso; viewMode.value = 'list'; apply(); }
 
@@ -339,9 +386,28 @@ function onMoreMenu(key) {
   else if (key === 'labels') labelsOpen.value = true;
   else if (key === 'gantt') doExportGantt();
   else if (key === 'csv') doExport('csv');
+  else if (key === 'config') configOpen.value = true;
 }
-async function addLabel() {
-  try { await tasksApi.createLabel({ name: newLabelName.value.trim(), color: 'blue' }); newLabelName.value = ''; loadMeta(); } catch (e) { toast.push(e.message, 'error'); }
+function startEditLabel(l) {
+  editingLabelId.value = l.id;
+  labelForm.name = l.name || '';
+  labelForm.color = l.color || 'blue';
+  labelForm.description = l.description || '';
+}
+function cancelEditLabel() {
+  editingLabelId.value = null;
+  labelForm.name = '';
+  labelForm.color = 'blue';
+  labelForm.description = '';
+}
+async function saveLabel() {
+  const body = { name: labelForm.name.trim(), color: labelForm.color || 'blue', description: labelForm.description.trim() };
+  try {
+    if (editingLabelId.value) await tasksApi.updateLabel(editingLabelId.value, body);
+    else await tasksApi.createLabel(body);
+    cancelEditLabel();
+    loadMeta();
+  } catch (e) { toast.push(e.message, 'error'); }
 }
 async function delLabel(id) {
   try { await tasksApi.deleteLabel(id); loadMeta(); } catch (e) { toast.push(e.message, 'error'); }
@@ -373,6 +439,7 @@ onMounted(async () => {
 .tk-listbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .tk-note { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .tk-cols { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
-.tk-lbl-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: var(--r-sm); background: var(--surface-2); margin-bottom: 6px; }
+.tk-lbl-form { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.tk-lbl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); margin-bottom: 6px; }
 .tk-lbl-chip { padding: 2px 9px; border-radius: var(--r-pill); border: 1px solid; font-size: 12.5px; font-weight: 600; }
 </style>

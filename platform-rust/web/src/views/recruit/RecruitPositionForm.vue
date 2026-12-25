@@ -19,6 +19,10 @@
         <NInput v-model:value="form.position_name" maxlength="300" placeholder="VD: Chuyên viên quản lý dự án" :input-props="{ id: 'rc-ps-name' }" />
       </div>
       <div class="field-group">
+        <label>Phòng ban</label>
+        <DeptSelect v-model="form.department_id" />
+      </div>
+      <div class="field-group">
         <label for="rc-ps-quota">Chỉ tiêu *</label>
         <NInputNumber v-model:value="form.quota" :min="1" :max="500" :precision="0" :input-props="{ id: 'rc-ps-quota' }" style="width: 160px" />
       </div>
@@ -39,12 +43,13 @@ import { computed, reactive, ref, watch } from 'vue';
 import { NInput, NInputNumber, NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
+import DeptSelect from '@/components/shared/DeptSelect.vue';
 import { useRecruit } from './useRecruit';
 
 const rc = useRecruit();
 const st = rc.ui.positionForm;
 
-const form = reactive({ position_ref: null, position_name: '', quota: 1, requirements: '' });
+const form = reactive({ position_ref: null, position_name: '', department_id: null, quota: 1, requirements: '' });
 const error = ref('');
 const saving = ref(false);
 
@@ -56,6 +61,7 @@ watch(() => st.open, (open) => {
   const p = st.position;
   form.position_ref = p?.position_ref ?? null;
   form.position_name = p?.position_name || '';
+  form.department_id = p?.department_id ?? null;
   form.quota = Number(p?.quota) || 1;
   form.requirements = p?.requirements || '';
 });
@@ -75,7 +81,7 @@ async function submit() {
   if (!Number.isInteger(form.quota) || form.quota < 1) { error.value = 'Chỉ tiêu phải là số nguyên từ 1 trở lên.'; return; }
   const cid = rc.selectedId;
   if (!cid) return;
-  const body = { position_ref: form.position_ref || null, position_name: name, quota: form.quota, requirements: (form.requirements || '').trim() };
+  const body = { position_ref: form.position_ref || null, position_name: name, department_id: form.department_id || null, quota: form.quota, requirements: (form.requirements || '').trim() };
   const p = st.position;
   saving.value = true;
   const r = await rc.mutate(p

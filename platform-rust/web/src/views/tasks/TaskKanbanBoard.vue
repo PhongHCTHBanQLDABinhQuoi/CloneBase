@@ -25,14 +25,23 @@
             <span v-if="t.code" class="mono">{{ t.code }}</span>
             <StatusChip v-if="t.is_urgent" tone="danger">Khẩn</StatusChip>
             <StatusChip v-else-if="t.overdue" tone="danger">Quá hạn</StatusChip>
+            <StatusChip v-else-if="t.priority" :tone="statusMeta(TASK_PRIORITY, t.priority).tone">{{ statusMeta(TASK_PRIORITY, t.priority).label }}</StatusChip>
           </div>
           <div class="kb-title">{{ t.title }}</div>
           <div class="kb-prog">
             <div class="kb-prog-fill" :style="{ width: `${Math.min(100, Number(t.progress) || 0)}%` }" />
           </div>
           <div class="kb-foot">
-            <span class="faint">{{ t.assignee_name || '—' }}</span>
-            <span :class="['faint tabular', { 'kb-late': t.overdue }]">{{ fmtDate(t.due_date, '') }}</span>
+            <span class="kb-assignee">
+              <span class="kb-av">{{ userInitials(t.assignee_name || '?') }}</span>
+              <span class="faint">{{ t.assignee_name || '—' }}</span>
+            </span>
+            <span class="kb-meta-r">
+              <span v-if="t.comment_count" class="kb-cmt faint tabular" :title="`${t.comment_count} bình luận`">
+                <AppIcon name="comment" :size="12" />{{ t.comment_count }}
+              </span>
+              <span :class="['faint tabular', { 'kb-late': t.overdue }]">{{ fmtDate(t.due_date, '') }}</span>
+            </span>
           </div>
         </article>
         <div v-if="!col.items.length" class="kb-empty">Kéo thẻ vào đây</div>
@@ -45,8 +54,10 @@
 import { computed, ref } from 'vue';
 import { tasksApi } from '@/api/tasks';
 import { useToastStore } from '@/stores/toast';
-import { fmtDate } from '@/utils/format';
-import { showWarnings, TASK_STATUS } from './tasksShared';
+import { fmtDate, userInitials } from '@/utils/format';
+import { statusMeta } from '@/utils/status';
+import { showWarnings, TASK_PRIORITY, TASK_STATUS } from './tasksShared';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 
 const props = defineProps({
@@ -145,7 +156,12 @@ async function onDrop(col) {
 .kb-title { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.35; }
 .kb-prog { height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; margin: 8px 0; }
 .kb-prog-fill { height: 100%; background: var(--accent); }
-.kb-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; }
+.kb-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
+.kb-assignee { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; }
+.kb-assignee .faint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-av { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.kb-meta-r { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.kb-cmt { display: inline-flex; align-items: center; gap: 2px; }
 .kb-late { color: var(--danger); font-weight: 600; }
 .kb-empty { padding: 18px 8px; text-align: center; font-size: 12px; color: var(--ink-faint); border: 1px dashed var(--border-strong); border-radius: var(--r-sm); }
 </style>

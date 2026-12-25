@@ -18,10 +18,10 @@
     </PageHeader>
 
     <div class="rc-stat-grid">
-      <StatTile label="Đợt đang triển khai" :value="stats.active" icon="briefcase" tone="accent" :hint="`${rc.allCampaigns.length} đợt trong phạm vi được xem`" />
-      <StatTile label="Tổng chỉ tiêu" :value="stats.quota" icon="target" tone="info" hint="Các đợt chưa hủy" />
-      <StatTile label="Hồ sơ ứng viên" :value="stats.candidates" icon="users" tone="ok" :hint="`${stats.passed} người trúng tuyển`" />
-      <StatTile label="Phiếu chờ tôi chấm" :value="rc.counts.sheets || 0" icon="pen" tone="warn" hint="Theo lịch được phân công" />
+      <StatTile label="Đợt đang triển khai" :value="stats.active" icon="briefcase" tone="accent" clickable :hint="`${rc.allCampaigns.length} đợt trong phạm vi được xem`" @click="jumpStat('active')" />
+      <StatTile label="Phiếu chờ tôi chấm" :value="rc.counts.sheets || 0" icon="pen" tone="warn" clickable hint="Theo lịch được phân công" @click="jumpStat('scoring')" />
+      <StatTile label="Đề nghị chờ duyệt" :value="rc.counts.requests || 0" icon="fileText" tone="info" clickable hint="Từ các phòng đề xuất" @click="jumpStat('requests')" />
+      <StatTile label="Kế hoạch chờ duyệt" :value="rc.counts.plans || 0" icon="table" tone="ok" clickable hint="Chờ lãnh đạo phê duyệt" @click="jumpStat('plans')" />
     </div>
 
     <!-- Lỗi nền: không tải được meta / danh sách đợt -->
@@ -118,6 +118,9 @@
     <RecruitScheduleForm />
     <RecruitScoreSheet />
     <RecruitConfirm />
+    <p v-if="rc.meta?.legal_basis" class="rc-hint" style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 10px">
+      Căn cứ pháp lý: {{ rc.meta.legal_basis }}
+    </p>
   </div>
 </template>
 
@@ -189,12 +192,24 @@ const stats = computed(() => {
   const list = rc.allCampaigns;
   const sum = (arr, k) => arr.reduce((s, c) => s + (Number(c[k]) || 0), 0);
   return {
-    active: list.filter((c) => c.status === 'open' || c.status === 'in_progress').length,
+    active: list.filter((c) => ['open', 'in_progress', 'finalized'].includes(c.status)).length,
     quota: sum(list.filter((c) => c.status !== 'cancelled'), 'quota'),
     candidates: sum(list, 'candidate_count'),
     passed: sum(list, 'passed_count')
   };
 });
+
+function jumpStat(target) {
+  if (target === 'active') {
+    activeTab.value = 'campaigns';
+  } else if (target === 'scoring' && isCouncil.value) {
+    activeTab.value = 'scoring';
+  } else if (target === 'requests' && (rc.perms.view || rc.perms.request || rc.perms.leader)) {
+    activeTab.value = 'requests';
+  } else if (target === 'plans' && rc.perms.view) {
+    activeTab.value = 'plans';
+  }
+}
 
 const navTabs = computed(() => [
   { key: 'campaigns', label: 'Đợt tuyển dụng', count: rc.allCampaigns.length || null },

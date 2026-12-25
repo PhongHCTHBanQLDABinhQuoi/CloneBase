@@ -3,16 +3,22 @@
     <StateView :state="loading ? 'loading' : error ? 'error' : 'ready'" title="Chưa mở được biểu mẫu" :message="error" @retry="load">
       <template v-if="data">
         <p class="faint">Thông tin được gửi Phòng HCTH duyệt trước khi cập nhật vào Hồ sơ nhân sự.</p>
+        <div class="info-banner" style="margin-bottom: 10px; font-size: 12.5px">
+          Dữ liệu nhạy cảm (số CCCD, BHXH, mã số thuế, tài khoản ngân hàng) chỉ bạn và Phòng HCTH xem được.
+        </div>
         <div v-if="data.item?.note" class="info-banner">{{ data.item.note }}</div>
         <div v-if="pendingReview" class="info-banner">Thông tin đã gửi đang chờ Phòng HCTH duyệt.</div>
-        <div class="ob-form">
-          <div v-for="f in data.fields || []" :key="f.key" class="field-group">
-            <label>{{ f.label }}</label>
-            <NDatePicker v-if="f.type === 'date'" v-model:formatted-value="values[f.key]" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable />
-            <NSelect v-else-if="f.type === 'enum' && f.values" v-model:value="values[f.key]" clearable :options="f.values.map((v) => ({ value: v, label: v }))" />
-            <NInput v-else v-model:value="values[f.key]" :input-props="{ autocomplete: 'off' }" />
+        <section v-for="g in groupedFields" :key="g.name" class="ob-fg">
+          <h4 class="ob-fg-title">{{ g.name }}</h4>
+          <div class="ob-form">
+            <div v-for="f in g.fields" :key="f.key" class="field-group">
+              <label>{{ f.label }}<span v-if="f.sensitive" class="faint" style="font-size: 11px"> (bảo mật)</span></label>
+              <NDatePicker v-if="f.type === 'date'" v-model:formatted-value="values[f.key]" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable />
+              <NSelect v-else-if="f.type === 'enum' && f.values" v-model:value="values[f.key]" clearable :options="f.values.map((v) => ({ value: v, label: v }))" />
+              <NInput v-else v-model:value="values[f.key]" :input-props="{ autocomplete: 'off' }" />
+            </div>
           </div>
-        </div>
+        </section>
       </template>
     </StateView>
     <template #footer>
@@ -40,6 +46,15 @@ const loading = ref(false);
 const saving = ref(false);
 const error = ref('');
 const pendingReview = computed(() => data.value?.change_request?.status === 'pending');
+const groupedFields = computed(() => {
+  const map = new Map();
+  for (const f of data.value?.fields || []) {
+    const name = f.group || 'Thông tin chung';
+    if (!map.has(name)) map.set(name, []);
+    map.get(name).push(f);
+  }
+  return Array.from(map.entries()).map(([name, fields]) => ({ name, fields }));
+});
 
 async function load() {
   const id = props.itemId;
@@ -79,5 +94,7 @@ watch(() => props.itemId, load, { immediate: true });
 
 <style scoped>
 .ob-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.ob-fg + .ob-fg { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.ob-fg-title { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: var(--ink-soft); }
 @media (max-width: 640px) { .ob-form { grid-template-columns: 1fr; } }
 </style>

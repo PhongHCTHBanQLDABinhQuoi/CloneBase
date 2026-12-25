@@ -17,15 +17,26 @@
     </div>
 
     <StateView :state="state" :message="error" @retry="load">
+      <div class="wk-sum faint tabular">Tổng cộng <b>{{ data.items.length }}</b> sự kiện trong tuần</div>
       <div class="wk-grid">
-        <section v-for="(d, i) in data.days" :key="d" :class="['wk-day', { today: d === todayIso() }]">
+        <section v-for="(d, i) in data.days" :key="d" :class="['wk-day', { today: d === todayIso(), weekend: i >= 5 }]">
           <header class="wk-head">
             <span><strong>{{ WEEKDAY_NAMES[i] }}</strong> <span class="faint">{{ fmtDate(d) }}</span></span>
             <button type="button" class="mt-link" :aria-label="`Tạo cuộc họp ngày ${fmtDate(d)}`" @click="$emit('create', { date: d })"><AppIcon name="plus" :size="14" /></button>
           </header>
           <p v-if="!byDay(d).length" class="faint wk-empty">Không có lịch</p>
-          <button v-for="m in byDay(d)" :key="m.id" type="button" :class="['wk-item', { off: m.status === 'cancelled' }]" @click="$emit('open', m.id)">
-            <span class="wk-time tabular">{{ hm(m.start_at) }}–{{ hm(m.end_at) }}</span>
+          <button
+            v-for="m in byDay(d)"
+            :key="m.id"
+            type="button"
+            :class="['wk-item', { off: m.status === 'cancelled' }]"
+            :style="m.status !== 'cancelled' ? { borderLeftColor: kindColor(m.kind) } : undefined"
+            @click="$emit('open', m.id)"
+          >
+            <span class="wk-time tabular">
+              {{ hm(m.start_at) }}–{{ hm(m.end_at) }}
+              <span v-if="m.series_id" class="wk-rep" title="Cuộc họp lặp lại">↻</span>
+            </span>
             <span class="mt-title-cell">{{ m.title }}</span>
             <span class="faint">{{ m.place || 'Chưa có địa điểm' }}</span>
             <span v-if="m.chair_name || m.chair_text" class="faint">Chủ trì: {{ m.chair_name || m.chair_text }}</span>
@@ -36,6 +47,12 @@
             </span>
           </button>
         </section>
+      </div>
+      <div v-if="legendKinds.length" class="wk-legend">
+        <span v-for="lk in legendKinds" :key="lk.key" class="wk-lg-item faint">
+          <i class="wk-lg-dot" :style="{ background: lk.color }" />{{ lk.label }}
+        </span>
+        <span class="wk-lg-item faint"><b>↻</b> Cuộc họp lặp lại</span>
       </div>
     </StateView>
     <WeekPrintPreview :open="printOpen" :data="data" @close="printOpen = false" />
@@ -53,17 +70,27 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import WeekPrintPreview from './WeekPrintPreview.vue';
-import { RESPONSE, WEEKDAY_NAMES, addDays, hm, useAct } from './util';
+import { RESPONSE, WEEKDAY_NAMES, addDays, hm, kindColor, useAct } from './util';
 
+const props = defineProps({
+  meta: { type: Object, default: () => ({ kinds: {}, perms: {} }) }
+});
 defineEmits(['open', 'create']);
 const { run } = useAct();
 
-const scopes = [
-  { value: 'org', label: 'Lịch cơ quan' },
-  { value: 'mine', label: 'Lịch của tôi' },
-  { value: 'dept', label: 'Lịch phòng' },
-  { value: 'all', label: 'Tất cả tôi được xem' }
-];
+const legendKinds = computed(() =>
+  Object.entries(props.meta?.kinds || {}).map(([key, label]) => ({ key, label, color: kindColor(key) }))
+);
+
+const scopes = computed(() => {
+  const list = [
+    { value: 'org', label: 'Lịch cơ quan' },
+    { value: 'mine', label: 'Lịch của tôi' },
+    { value: 'dept', label: 'Lịch phòng' }
+  ];
+  if (props.meta?.perms?.viewAll) list.push({ value: 'all', label: 'Tất cả tôi được xem' });
+  return list;
+});
 const date = ref(todayIso());
 const scope = ref('org');
 const deptId = ref(null);
@@ -106,7 +133,13 @@ onMounted(load);
 <style scoped>
 .wk-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 8px; overflow-x: auto; }
 .wk-day { border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wk-day.weekend { background: var(--surface-3); }
 .wk-day.today { border-color: var(--accent); }
+.wk-sum { margin-bottom: 6px; font-size: 12.5px; }
+.wk-rep { margin-left: 4px; font-weight: 700; color: var(--ink-soft); }
+.wk-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); font-size: 12px; }
+.wk-lg-item { display: inline-flex; align-items: center; gap: 5px; }
+.wk-lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .wk-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12.5px; }
 .wk-empty { margin: 4px 0; }
 .wk-item { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-xs); background: var(--surface); padding: 7px 8px; font-size: 12.5px; }

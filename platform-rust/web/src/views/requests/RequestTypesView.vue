@@ -24,6 +24,16 @@
                 <div v-if="row.description" class="faint">{{ row.description }}</div>
               </div>
             </template>
+            <template #cell-scope="{ row }">
+              <span class="faint">{{ row.scope_text || (row.restricted ? 'Giới hạn' : 'Tất cả') }}</span>
+            </template>
+            <template #cell-counter="{ row }">
+              <span v-if="row.counter_enabled" class="mono">{{ row.counter_pattern || 'Có' }}</span>
+              <span v-else class="faint">—</span>
+            </template>
+            <template #cell-fields="{ row }">
+              <span class="tabular">{{ (row.fields || []).length }} trường{{ row.attach_required ? ' · BB tệp' : '' }}</span>
+            </template>
             <template #cell-flow="{ row }">
               <span class="faint">{{ summarizeFlowSteps(row.steps) }}</span>
             </template>
@@ -33,6 +43,7 @@
             <template #cell-_actions="{ row }">
               <div v-if="meta?.canManageTypes" class="rt-acts">
                 <RouterLink :to="`/requests/types/${row.id}`"><BaseButton variant="ghost" size="sm">Sửa</BaseButton></RouterLink>
+                <RouterLink :to="`/requests/types/new?clone=${row.id}`"><BaseButton variant="ghost" size="sm">Nhân bản</BaseButton></RouterLink>
                 <BaseButton variant="ghost" size="sm" @click="toggleActive(row)">{{ row.is_active ? 'Ngừng' : 'Dùng lại' }}</BaseButton>
                 <BaseButton variant="ghost" size="sm" @click="delTarget = row">Xóa</BaseButton>
               </div>
@@ -53,13 +64,22 @@
       <div v-else class="rt-lbl-list">
         <div v-for="l in labels" :key="l.id" class="rt-lbl-row">
           <span class="rt-lbl-chip" :style="labelColorStyle(l.color)">{{ l.name }}</span>
-          <span class="faint">{{ l.group_name || 'Dùng chung' }}</span>
+          <span class="faint">{{ l.group_name || 'Dùng chung' }}<template v-if="l.usage_count ?? l.request_count"> · {{ l.usage_count ?? l.request_count }} phiếu</template></span>
           <BaseButton variant="ghost" size="sm" @click="delLabel(l.id)">Xóa</BaseButton>
         </div>
       </div>
     </BaseModal>
 
     <!-- Nạp bộ loại mẫu -->
+    <BaseModal :open="!!loadBaseResult" title="Kết quả nạp bộ loại đề xuất mẫu" width="560px" @close="loadBaseResult = null">
+      <div v-if="loadBaseResult" class="rt-lbl-list">
+        <div><b>Đã thêm ({{ (loadBaseResult.created || []).length }}):</b> {{ (loadBaseResult.created || []).join(', ') || 'Không có' }}</div>
+        <div><b>Giữ nguyên ({{ (loadBaseResult.skipped || []).length }}):</b> {{ (loadBaseResult.skipped || []).join(', ') || 'Không có' }}</div>
+        <div v-if="(loadBaseResult.deactivated || []).length"><b>Đã ngừng ({{ loadBaseResult.deactivated.length }}):</b> {{ loadBaseResult.deactivated.join(', ') }}</div>
+        <div v-if="(loadBaseResult.warnings || []).length" style="color: var(--warn)"><b>Lưu ý:</b> {{ loadBaseResult.warnings.join('; ') }}</div>
+      </div>
+    </BaseModal>
+
     <ConfirmModal
       :open="loadBaseModal"
       title="Nạp bộ loại đề xuất mẫu"
@@ -78,7 +98,13 @@
         <UserSelect v-model="repForm.from_user_id" @update:model-value="previewReplace" />
       </div>
       <div v-if="repPreview" class="rt-prev-box">
-        Sẽ ảnh hưởng: <b>{{ (repPreview.requests || []).length }}</b> phiếu đang chờ và <b>{{ (repPreview.types || []).length }}</b> loại đề xuất.
+        <div>Sẽ ảnh hưởng: <b>{{ (repPreview.requests || []).length }}</b> phiếu đang chờ và <b>{{ (repPreview.types || []).length }}</b> loại đề xuất.</div>
+        <ul v-if="(repPreview.requests || []).length" style="margin: 6px 0 0; padding-left: 18px; max-height: 110px; overflow-y: auto">
+          <li v-for="rq in repPreview.requests.slice(0, 10)" :key="rq.id">{{ rq.code || `#${rq.id}` }} — {{ rq.title }}</li>
+        </ul>
+      </div>
+      <div v-if="repResult" class="rt-prev-box" style="margin-top: 8px">
+        <b>Kết quả:</b> Đã thay {{ (repResult.requests || []).length }} phiếu, bỏ qua {{ (repResult.skipped || []).length }}, cập nhật {{ (repResult.types || []).length }} loại.
       </div>
       <div class="field-group">
         <label>Người duyệt mới</label>
@@ -89,6 +115,15 @@
         <BaseButton variant="ghost" @click="replaceModal = false">Hủy</BaseButton>
         <BaseButton variant="primary" :disabled="!repForm.from_user_id || !repForm.to_user_id" @click="doReplace">Thực hiện thay thế</BaseButton>
       </template>
+    </BaseModal>
+
+    <BaseModal :open="!!loadBaseResult" title="Kết quả nạp bộ loại đề xuất mẫu" width="560px" @close="loadBaseResult = null">
+      <div v-if="loadBaseResult" class="rt-lbl-list">
+        <div><b>Đã thêm ({{ (loadBaseResult.created || []).length }}):</b> {{ (loadBaseResult.created || []).join(', ') || 'Không có' }}</div>
+        <div><b>Giữ nguyên ({{ (loadBaseResult.skipped || []).length }}):</b> {{ (loadBaseResult.skipped || []).join(', ') || 'Không có' }}</div>
+        <div v-if="(loadBaseResult.deactivated || []).length"><b>Đã ngừng ({{ loadBaseResult.deactivated.length }}):</b> {{ loadBaseResult.deactivated.join(', ') }}</div>
+        <div v-if="(loadBaseResult.warnings || []).length" style="color: var(--warn)"><b>Lưu ý:</b> {{ loadBaseResult.warnings.join('; ') }}</div>
+      </div>
     </BaseModal>
 
     <ConfirmModal
@@ -131,10 +166,12 @@ const errorMsg = ref('');
 const labelsModal = ref(false);
 const newLabel = reactive({ name: '', color: 'blue' });
 const loadBaseModal = ref(false);
+const loadBaseResult = ref(null);
 const deactivateOld = ref(false);
 const replaceModal = ref(false);
 const repForm = reactive({ from_user_id: null, to_user_id: null, include_types: true });
 const repPreview = ref(null);
+const repResult = ref(null);
 const delTarget = ref(null);
 
 const grouped = computed(() => groupTypesByCategory(types.value));
@@ -146,11 +183,14 @@ const viewState = computed(() => {
 });
 
 const columns = [
-  { key: 'name', label: 'Tên loại đề xuất', minWidth: 220 },
-  { key: 'flow', label: 'Luồng duyệt', minWidth: 200, sortable: false },
-  { key: 'request_count', label: 'Số phiếu', width: 90, align: 'right' },
-  { key: 'is_active', label: 'Trạng thái', width: 115 },
-  { key: '_actions', label: 'Thao tác', width: 200, sortable: false }
+  { key: 'name', label: 'Tên loại đề xuất', minWidth: 200 },
+  { key: 'scope', label: 'Phạm vi', width: 130, sortable: false },
+  { key: 'counter', label: 'Bộ đếm', width: 130, sortable: false },
+  { key: 'fields', label: 'Biểu mẫu', width: 120, sortable: false },
+  { key: 'flow', label: 'Luồng duyệt', minWidth: 180, sortable: false },
+  { key: 'request_count', label: 'Số phiếu', width: 85, align: 'right' },
+  { key: 'is_active', label: 'Trạng thái', width: 110 },
+  { key: '_actions', label: 'Thao tác', width: 250, sortable: false }
 ];
 
 async function load() {
@@ -217,7 +257,7 @@ async function doLoadBase() {
   try {
     const r = await requestsApi.loadBaseTypes(deactivateOld.value);
     loadBaseModal.value = false;
-    toast.push(`Đã nạp ${(r?.created || []).length} loại mới, giữ nguyên ${(r?.skipped || []).length} loại.`, 'success', 4500);
+    loadBaseResult.value = r || {};
     await load();
   } catch (e) { toast.push(e.message || 'Không nạp được bộ mẫu.', 'error'); }
 }
@@ -231,7 +271,7 @@ async function previewReplace(uid) {
 async function doReplace() {
   try {
     const r = await requestsApi.replaceApprover({ ...repForm });
-    replaceModal.value = false;
+    repResult.value = r || {};
     toast.push(`Đã thay người duyệt trên ${(r?.requests || []).length} phiếu.`, 'success');
     await load();
   } catch (e) { toast.push(e.message || 'Không thay thế được.', 'error'); }

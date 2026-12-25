@@ -28,6 +28,7 @@
         <StatTile label="Học viên" :value="c.stats?.enrolled || 0" icon="users" />
         <StatTile label="Hoàn thành" :value="c.stats?.completed || 0" icon="check" tone="ok" />
         <StatTile label="Quá hạn" :value="c.stats?.overdue || 0" icon="clock" tone="danger" />
+        <StatTile label="Số giờ" :value="c.hours ? num(c.hours) : 0" icon="book" tone="info" />
       </div>
 
       <SubNav :model-value="sec" :tabs="tabs" aria-label="Mục của khóa học" @update:model-value="(k) => nav.go({ tab: 'courses', id, sec: k }, true)" />

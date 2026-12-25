@@ -20,32 +20,43 @@
           <h2 class="pv-center">{{ data.title }}</h2>
           <p v-if="data.subtitle" class="pv-center"><b>{{ data.subtitle }}</b></p>
           <p v-if="data.doc === 'invite'">Trân trọng kính mời đến dự: <b>{{ data.meeting.title }}</b></p>
+          <p v-if="data.doc === 'invite' && data.guests?.length">
+            Kính mời: {{ data.guests.map((g) => g.name || g).join(', ') }}
+          </p>
           <p>Thời gian: {{ data.meeting.time }}, {{ data.meeting.weekday }}, ngày {{ data.meeting.date }}</p>
           <p>Địa điểm: {{ data.meeting.place }}</p>
           <p>Chủ trì: {{ data.meeting.chair_title }} {{ data.meeting.chair }}</p>
           <p v-if="data.meeting.secretary">Thư ký: {{ data.meeting.secretary }}</p>
           <p>Thành phần: {{ data.meeting.participants }}</p>
-          <p v-if="data.doc === 'minutes'">Có mặt: {{ data.present }}<template v-if="data.absent.length">; vắng: {{ data.absent.join(', ') }}</template></p>
+          <template v-if="data.doc === 'minutes'">
+            <p>Hôm nay, vào lúc {{ data.meeting.time }}, ngày {{ data.meeting.date }}, tại {{ data.meeting.place }}, đã diễn ra cuộc họp “{{ data.meeting.title }}”.</p>
+            <p><b>I. THÀNH PHẦN THAM DỰ</b></p>
+            <p>Có mặt: {{ data.present }}<template v-if="data.absent.length">; vắng: {{ data.absent.join(', ') }}</template></p>
+          </template>
           <template v-if="data.doc !== 'notice' && (data.agenda.length || data.meeting.agenda_text)">
-            <p><b>Nội dung:</b></p>
+            <p><b>{{ data.doc === 'minutes' ? 'II. NỘI DUNG' : 'Nội dung:' }}</b></p>
             <ol v-if="data.agenda.length">
               <li v-for="a in data.agenda" :key="a.stt">{{ a.title }}<template v-if="a.presenter"> — {{ a.presenter }}</template><template v-if="a.duration"> ({{ a.duration }} phút)</template></li>
             </ol>
             <p v-else class="pv-pre">{{ data.meeting.agenda_text }}</p>
           </template>
           <template v-if="data.doc === 'minutes'">
-            <p><b>Diễn biến:</b></p>
             <p class="pv-pre">{{ data.meeting.minutes }}</p>
           </template>
           <template v-if="data.doc !== 'invite'">
+            <div v-if="data.doc === 'notice' && data.approved === false" class="mt-warn" style="margin-bottom: 10px">
+              Kết luận chưa được chủ trì phê duyệt — đây là bản dự thảo.
+            </div>
             <p v-if="data.meeting.notice_text" class="pv-pre">{{ data.meeting.notice_text }}</p>
             <template v-if="data.conclusions.length">
-              <p><b>Kết luận:</b></p>
+              <p><b>{{ data.doc === 'minutes' ? 'III. KẾT LUẬN' : 'Kết luận:' }}</b></p>
               <ol>
                 <li v-for="c in data.conclusions" :key="c.stt">{{ c.content }}<template v-if="c.assignee"> — {{ c.assignee }}</template><template v-if="c.due"> (hạn {{ c.due }})</template></li>
               </ol>
             </template>
+            <p v-if="data.doc === 'minutes'"><i>Biên bản kết thúc cùng ngày, đã đọc lại cho mọi người cùng nghe và thống nhất./.</i></p>
           </template>
+          <p v-if="data.doc === 'invite'">Đề nghị Quý đại biểu sắp xếp thời gian đến dự đúng giờ.</p>
           <table class="pv-plain">
             <tbody>
               <tr v-if="data.signer.left">

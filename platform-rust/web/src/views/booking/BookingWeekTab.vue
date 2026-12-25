@@ -12,7 +12,13 @@
       <b v-if="data">Tuần từ {{ fmtDate(data.start) }} đến {{ fmtDate(data.end) }}</b>
     </div>
 
-    <StateView :state="state" :message="errorMsg" :title="state === 'empty' ? 'Chưa có tài nguyên loại này' : ''" icon="calendar" @retry="load">
+    <StateView
+      :state="state"
+      :message="errorMsg"
+      :title="state === 'empty' ? (kind === 'room' ? 'Chưa có phòng họp nào. Thêm phòng họp tại mục Cuộc họp.' : 'Chưa có tài nguyên loại này') : ''"
+      icon="calendar"
+      @retry="load"
+    >
       <div v-if="data" class="wk-wrap">
         <table class="wk-table">
           <thead>

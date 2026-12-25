@@ -7,6 +7,10 @@
           <NSelect v-model:value="form.to_step_id" :options="job.later_steps.map((s) => ({ value: s.id, label: `${s.step_no}. ${s.name}` }))" @update:value="onTargetStep" />
         </div>
         <p v-else>Chuyển sang bước <b>{{ job.next_step?.name }}</b></p>
+        <div v-if="targetStepInfo" class="faint wam-hint">
+          <span v-if="targetStepInfo.duration_days">Thời hạn: <b>{{ targetStepInfo.duration_days }} ngày làm việc</b>. </span>
+          <span v-if="assignHowText(targetStepInfo.assign_how)">{{ assignHowText(targetStepInfo.assign_how) }}</span>
+        </div>
       </template>
 
       <div v-if="missing.length" class="wam-missing">
@@ -86,6 +90,22 @@ const reasons = computed(() => {
   const list = props.job?.template?.fail_reasons || [];
   return list.length ? [...list, 'Khác'] : [];
 });
+const targetStepInfo = computed(() => {
+  const j = props.job;
+  if (!j || props.action !== 'forward') return null;
+  if (form.to_step_id && j.later_steps?.length) return j.later_steps.find((s) => s.id === form.to_step_id) || j.next_step || null;
+  return j.next_step || null;
+});
+function assignHowText(how) {
+  const map = {
+    rule: 'Giao tự động theo quy tắc điều kiện.',
+    random: 'Nếu để trống, hệ thống chọn ngẫu nhiên trong nhóm phụ trách.',
+    least_busy: 'Nếu để trống, hệ thống giao người đang ít việc nhất trong nhóm.',
+    owner_decides: 'Người phụ trách bước sẽ tự phân công.'
+  };
+  return map[how] || '';
+}
+
 const missing = computed(() => {
   if (serverMissing.value) return serverMissing.value;
   if (props.action === 'complete') return props.job?.missing_complete || [];
@@ -141,6 +161,7 @@ async function submit() {
     body.reason = form.reason.trim();
   } else if (a === 'fail') {
     if (!form.reason?.trim()) return toast.push('Chọn lý do thất bại', 'warn');
+    if (form.reason.trim() === 'Khác' && !note) return toast.push('Chọn “Khác” cần nhập ghi chú cụ thể.', 'warn');
     Object.assign(body, { reason: form.reason.trim(), note });
   } else {
     if (a === 'reassign' && !form.assignee_id) return toast.push('Chọn người xử lý mới', 'warn');
@@ -175,4 +196,5 @@ async function submit() {
 
 <style scoped>
 .wam-missing { border: 1px solid #b45309; border-radius: var(--r-sm); padding: 8px 12px; margin-bottom: 12px; font-size: 13px; }
+.wam-hint { padding: 6px 10px; border-radius: var(--r-xs); background: var(--surface-2); margin-bottom: 10px; font-size: 12.5px; }
 </style>

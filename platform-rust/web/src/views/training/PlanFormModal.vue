@@ -25,7 +25,12 @@ const f = reactive({ year: new Date().getFullYear(), title: '', note: '' });
 
 watch(() => props.open, (open) => {
   if (!open) return;
-  Object.assign(f, { year: props.plan?.year || new Date().getFullYear(), title: props.plan?.title || '', note: props.plan?.note || '' });
+  const nextYear = new Date().getFullYear() + 1;
+  Object.assign(f, {
+    year: props.plan?.year || nextYear,
+    title: props.plan?.title || `Kế hoạch đào tạo, bồi dưỡng viên chức, người lao động năm ${nextYear}`,
+    note: props.plan?.note || ''
+  });
 });
 
 async function save() {

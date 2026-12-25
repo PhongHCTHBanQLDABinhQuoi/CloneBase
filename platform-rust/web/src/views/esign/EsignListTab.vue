@@ -39,7 +39,12 @@
           <div class="faint">{{ row.code }} · {{ row.page_count || '?' }} trang<template v-if="row.source_group && row.source_group !== 'esign'"> · {{ SOURCE_GROUPS[row.source_group] || row.source_group }}</template><template v-if="row.replaces_id"> · Hồ sơ thay thế</template></div>
         </template>
         <template #cell-progress="{ row }">
-          <span class="tabular">{{ row.done_count }}/{{ row.signer_count }}</span>
+          <div class="ls-signers">
+            <span v-for="uid in (row.signer_ids || []).slice(0, 4)" :key="uid" class="ls-av" :title="dir.userName(uid)">
+              {{ initials(dir.userName(uid)) }}
+            </span>
+            <span class="tabular">{{ row.done_count }}/{{ row.signer_count }}</span>
+          </div>
           <div class="faint">{{ row.sign_order === 'parallel' ? 'song song' : 'tuần tự' }}</div>
         </template>
         <template #cell-due_date="{ row }">
@@ -129,6 +134,11 @@ const columns = [
   { key: 'status', label: 'Trạng thái', width: 180, sortable: false },
   { key: 'updated_at', label: 'Cập nhật', width: 110, sortable: false }
 ];
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 const canBatch = (r) => r.status === 'pending' && r.my_status === 'pending' && ['sign', 'initial'].includes(r.my_role);
 const batchable = computed(() => box.value === 'my_turn' && rows.value.some(canBatch));
 const picked = computed(() => (batchable.value ? rows.value.filter((r) => checked.value.includes(r.id) && canBatch(r)) : []));
@@ -204,5 +214,7 @@ onBeforeUnmount(() => {
 .ls-late { color: var(--danger); font-weight: 700; }
 .ls-turn { font-size: 12.5px; font-weight: 700; color: var(--accent-strong); }
 .ls-pages { display: flex; justify-content: flex-end; margin-top: 10px; }
+.ls-signers { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ls-av { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; }
 @media (max-width: 820px) { .ls-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

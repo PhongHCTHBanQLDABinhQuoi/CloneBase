@@ -19,7 +19,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in rooms" :key="r.id">
+            <tr v-for="r in rooms.filter((x) => x.active || meta.perms.rooms)" :key="r.id">
               <td>
                 <div class="mt-title-cell">{{ r.name }}</div>
                 <div class="faint">{{ [r.capacity ? `${r.capacity} chỗ` : '', r.location, r.equipment].filter(Boolean).join(' · ') }}</div>

@@ -104,6 +104,16 @@ export function roundResultState(res, round) {
   return res.passed ? [`Đạt${score}`, 'done'] : [`Không đạt${score}`, 'danger'];
 }
 
+/** Bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu. */
+export function stripVi(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
 /** Thông báo lỗi cho người dùng; 403 được diễn giải thành "không đủ quyền". */
 export function errText(e, fallback = 'Thao tác chưa thực hiện được') {
   const msg = e?.message && !/^Lỗi máy chủ/.test(e.message) ? e.message : '';

@@ -2,7 +2,10 @@
   <div class="mt-stack">
     <div class="mt-between">
       <h4 class="mt-h">Biên bản họp</h4>
-      <BaseButton v-if="m.perm.minutes" variant="secondary" size="sm" @click="openMinutes">Ghi biên bản / thông báo</BaseButton>
+      <div class="mt-row">
+        <BaseButton v-if="m.perm.minutes && m.conclusion_visible" variant="ghost" size="sm" @click="createOutgoingDraft">Tạo dự thảo văn bản đi</BaseButton>
+        <BaseButton v-if="m.perm.minutes" variant="secondary" size="sm" @click="openMinutes">Ghi biên bản / thông báo</BaseButton>
+      </div>
     </div>
     <div v-if="m.minutes" class="mt-card mt-pre">{{ m.minutes }}</div>
     <p v-else class="faint">Chưa có biên bản.</p>
@@ -46,7 +49,10 @@
           <div v-if="k.task_id" class="mt-row">
             <RouterLink :to="`/tasks/${k.task_id}`" class="mt-link">Công việc #{{ k.task_id }}</RouterLink>
             <StatusChip v-if="k.task_status" :tone="statusMeta(TASK_STATUS, k.task_status).tone">{{ statusMeta(TASK_STATUS, k.task_status).label }}</StatusChip>
-            <span v-if="k.task_progress != null" class="faint">{{ k.task_progress }}%</span>
+            <span v-if="k.task_progress != null" class="cl-prog">
+              <span class="cl-prog-bar"><i :style="{ width: `${Math.min(100, Number(k.task_progress) || 0)}%` }" /></span>
+              <span class="faint tabular">{{ k.task_progress }}%</span>
+            </span>
           </div>
         </div>
         <div v-if="m.perm.conclusions" class="mt-row">
@@ -58,8 +64,20 @@
     </template>
 
     <BaseModal :open="min.open" title="Biên bản và thông báo kết luận" width="720px" @close="min.open = false">
-      <div class="field-group"><label>Biên bản</label><NInput v-model:value="min.minutes" type="textarea" :autosize="{ minRows: 6, maxRows: 14 }" maxlength="100000" /></div>
-      <div class="field-group"><label>Nội dung thông báo kết luận</label><NInput v-model:value="min.notice" type="textarea" :autosize="{ minRows: 4, maxRows: 10 }" maxlength="50000" /></div>
+      <div class="field-group">
+        <div class="mt-between" style="margin-bottom: 4px">
+          <label style="margin: 0">Biên bản</label>
+          <BaseButton variant="ghost" size="sm" @click="fillMinutesTpl">Chèn mẫu biên bản</BaseButton>
+        </div>
+        <NInput v-model:value="min.minutes" type="textarea" :autosize="{ minRows: 6, maxRows: 14 }" maxlength="100000" />
+      </div>
+      <div class="field-group">
+        <div class="mt-between" style="margin-bottom: 4px">
+          <label style="margin: 0">Nội dung thông báo kết luận</label>
+          <BaseButton variant="ghost" size="sm" @click="fillNoticeTpl">Soạn theo mẫu TBKL</BaseButton>
+        </div>
+        <NInput v-model:value="min.notice" type="textarea" :autosize="{ minRows: 4, maxRows: 10 }" maxlength="50000" />
+      </div>
       <NCheckbox v-model:checked="min.notify">Thông báo cho thành phần cuộc họp</NCheckbox>
       <template #footer>
         <BaseButton variant="ghost" @click="min.open = false">Đóng</BaseButton>
@@ -120,7 +138,7 @@
 
 <script setup>
 import { computed, reactive } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { NCheckbox, NInput, NSelect } from 'naive-ui';
 import { meetingsApi } from '@/api/meetings';
 import { fmtDate, fmtDateTime } from '@/utils/format';
@@ -134,6 +152,7 @@ import { useAct, useConfirm } from '../util';
 
 const props = defineProps({ m: { type: Object, required: true } });
 const emit = defineEmits(['reload']);
+const router = useRouter();
 const { busy, run } = useAct();
 const confirm = useConfirm();
 
@@ -158,6 +177,57 @@ async function act(fn, msg) {
 
 function openMinutes() {
   Object.assign(min, { open: true, minutes: props.m.minutes || '', notice: props.m.conclusion_notice || '', notify: false });
+}
+function fillMinutesTpl() {
+  const m = props.m;
+  const chair = m.chair_name || m.chair_text || '—';
+  const sec = m.secretary_name || '—';
+  const place = m.room_name || m.location || '—';
+  const part = m.participants_label || (m.members || []).map((x) => x.user_name).join(', ') || '—';
+  min.minutes = [
+    `Thời gian: ${fmtDateTime(m.start_at)} – ${fmtDateTime(m.end_at)}`,
+    `Địa điểm: ${place}`,
+    `Chủ trì: ${chair}`,
+    `Thư ký: ${sec}`,
+    `Thành phần: ${part}`,
+    '',
+    'NỘI DUNG:',
+    m.agenda_text || (m.agenda || []).map((a, i) => `${i + 1}. ${a.title}`).join('\n') || ''
+  ].join('\n');
+}
+function fillNoticeTpl() {
+  const m = props.m;
+  const chair = m.chair_name || m.chair_text || 'chủ trì';
+  const place = m.room_name || m.location || 'phòng họp Ban QLDA';
+  const part = m.participants_label || (m.members || []).map((x) => x.user_name).join(', ') || 'các thành viên dự họp';
+  const conclLines = (m.conclusions || []).map((k, i) => {
+    const who = k.assignee_name ? ` (giao ${k.assignee_name}` : '';
+    const due = k.due_date ? `${who ? ', ' : ' ('}hạn ${fmtDate(k.due_date)})` : (who ? ')' : '');
+    return `${i + 1}. ${k.content}${who}${due}.`;
+  });
+  min.notice = [
+    `Ngày ${fmtDate(m.start_at)}, tại ${place}, ${chair} đã chủ trì cuộc họp “${m.title}”. Tham dự có: ${part}.`,
+    '',
+    `Sau khi nghe báo cáo và ý kiến của các thành viên dự họp, ${chair} kết luận như sau:`,
+    ...(conclLines.length ? conclLines : ['1. ...']),
+    '',
+    'Phòng Hành chính - Tổng hợp thông báo để các bộ phận, cá nhân liên quan biết và triển khai thực hiện./.'
+  ].join('\n');
+}
+function createOutgoingDraft() {
+  const m = props.m;
+  const internalIds = (m.members || []).map((x) => x.user_id).filter(Boolean).join(',');
+  router.push({
+    path: '/docs',
+    query: {
+      tab: 'out',
+      new: '1',
+      type_code: 'TBKL',
+      subject: `Thông báo kết luận cuộc họp: ${m.title}`,
+      note: `Từ cuộc họp #${m.id}: /meetings/${m.id}`,
+      internal_ids: internalIds
+    }
+  });
 }
 async function saveMinutes() {
   const body = { minutes: min.minutes, notify: min.notify };
@@ -218,3 +288,9 @@ async function send() {
   if (await act(() => meetingsApi.conclSend(props.m.id, body), 'Đã gửi thông báo kết luận')) sn.open = false;
 }
 </script>
+
+<style scoped>
+.cl-prog { display: inline-flex; align-items: center; gap: 6px; }
+.cl-prog-bar { width: 72px; height: 6px; border-radius: 6px; background: var(--surface-3); overflow: hidden; display: inline-block; }
+.cl-prog-bar i { display: block; height: 100%; background: var(--accent); }
+</style>

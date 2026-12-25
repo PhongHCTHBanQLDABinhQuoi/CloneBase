@@ -16,6 +16,7 @@
               </div>
             </div>
             <div class="ob-actions">
+              <BaseButton size="sm" variant="ghost" @click="reload"><AppIcon name="refresh" :size="14" /><span>Tải lại</span></BaseButton>
               <BaseButton v-if="can.manage && p.status === 'active'" size="sm" @click="openEdit('add')"><AppIcon name="plus" :size="14" /><span>Thêm đầu mục</span></BaseButton>
               <BaseButton v-if="can.manage" size="sm" variant="secondary" @click="ask('pnote')">Ghi chú</BaseButton>
               <BaseButton v-if="can.manage && p.kind === 'onboard'" size="sm" variant="secondary" @click="openProbation">Hạn thử việc</BaseButton>
@@ -24,18 +25,26 @@
           </div>
 
           <div v-if="p.status === 'cancelled'" class="info-banner">
-            Đã hủy ngày {{ fmtDate(p.cancelled_at) }}: {{ p.cancel_reason || '—' }}
+            Đã hủy ngày {{ fmtDate(p.cancelled_at) }}<template v-if="p.cancelled_by_name"> bởi <b>{{ p.cancelled_by_name }}</b></template>: {{ p.cancel_reason || '—' }}
           </div>
 
           <div class="ob-progress">
-            <div class="ob-bar"><span :style="{ width: `${progress.pct || 0}%` }" /></div>
+            <div class="ob-bar"><span :style="{ width: `${progress.pct || 0}%`, background: progressBarColor }" /></div>
             <b class="tabular">{{ progress.pct ?? 0 }}%</b>
           </div>
           <div class="faint">
             Hoàn thành {{ progress.done ?? 0 }}/{{ (progress.total || 0) - (progress.skipped || 0) }} đầu mục<template v-if="progress.skipped">, bỏ qua {{ progress.skipped }}</template><template v-if="progress.open">, còn {{ progress.open }} chưa xong</template>.
+            Đầu mục có công việc liên kết tự hoàn thành khi công việc được báo cáo kết quả, duyệt hoàn thành.
           </div>
 
           <dl class="ob-kv">
+            <div>
+              <dt>Nhân sự</dt>
+              <dd>
+                <span>{{ employeeName }}</span>
+                <RouterLink v-if="meta.has_hrm && p.employee_id" class="ob-link" style="margin-left: 8px; font-size: 12px" :to="`/hrm?user=${p.employee_id}`">Hồ sơ nhân sự</RouterLink>
+              </dd>
+            </div>
             <div><dt>Phòng</dt><dd>{{ p.department_name || p.employee?.department_name || '—' }}</dd></div>
             <div><dt>Chức danh</dt><dd>{{ p.employee?.title || p.employee?.position_name || '—' }}</dd></div>
             <div><dt>Quản lý trực tiếp</dt><dd>{{ p.manager_name || 'Chưa khai báo' }}</dd></div>
@@ -50,7 +59,7 @@
         <h3 class="ob-h3">Đầu mục ({{ items.length }})</h3>
         <StateView :state="items.length ? 'ready' : 'empty'" icon="list" title="Chưa có đầu mục">
           <ol class="ob-items">
-            <li v-for="(it, idx) in items" :key="it.id" class="ob-card">
+            <li v-for="(it, idx) in items" :key="it.id" :class="['ob-card', { 'ob-self': SELF_KINDS.includes(it.item_kind) }]">
               <div class="ob-head">
                 <div class="ob-grow">
                   <b :class="{ 'ob-struck': it.status === 'done' }">{{ idx + 1 }}. {{ it.title }}</b>
@@ -59,7 +68,10 @@
                 <StatusChip :tone="ITEM_TONE[it.status] || 'todo'">{{ meta.item_status?.[it.status] || it.status }}</StatusChip>
               </div>
               <div class="ob-meta">
-                <span>Phụ trách: <b>{{ it.owner_name || (it.owner_id ? '—' : 'Chưa xác định') }}</b></span>
+                <span>
+                  Phụ trách:
+                  <b :class="{ 'ob-danger': !it.owner_id && !SELF_KINDS.includes(it.item_kind) }">{{ it.owner_name || (it.owner_id ? '—' : 'Chưa xác định') }}</b>
+                </span>
                 <span :class="{ 'ob-danger': it.overdue }">Hạn {{ fmtDate(it.due_date) }}<template v-if="it.overdue"> (quá hạn)</template></span>
                 <span v-if="it.done_at && it.status === 'done'">Xong {{ fmtDate(it.done_at) }}<template v-if="it.done_by_name"> · {{ it.done_by_name }}</template></span>
                 <span v-if="SELF_KINDS.includes(it.item_kind)">{{ SELF_LABEL[it.item_kind] }}</span>
@@ -69,7 +81,10 @@
                   · {{ statusMeta(TASK_STATUS, it.task_status).label }}
                 </span>
                 <span v-else>Chưa giao công việc</span>
-                <span v-if="it.change_request">Đề xuất cập nhật hồ sơ #{{ it.change_request.id }}</span>
+                <span v-if="it.change_request">
+                  <RouterLink class="ob-link" :to="`/hrm?tab=changes&id=${it.change_request.id}`">Đề xuất cập nhật #{{ it.change_request.id }}</RouterLink>
+                  <template v-if="it.change_request.status"> · {{ it.change_request.status === 'pending' ? 'Chờ duyệt' : it.change_request.status === 'approved' ? 'Đã duyệt' : it.change_request.status === 'rejected' ? 'Từ chối' : it.change_request.status }}</template>
+                </span>
               </div>
               <div v-if="it.note" class="ob-note ob-pre">{{ it.note }}</div>
               <div v-if="it.item_kind === 'read_ack' && (docLink(it.doc_url) || it.docs?.length)" class="ob-docs">
@@ -182,6 +197,11 @@ const state = computed(() => (loading.value ? 'loading' : error.value ? failStat
 const can = computed(() => p.value?.can || {});
 const items = computed(() => p.value?.items || []);
 const progress = computed(() => p.value?.progress || {});
+const progressBarColor = computed(() => {
+  if (p.value?.status === 'done' || (progress.value.pct || 0) >= 100) return 'var(--ok)';
+  if (progress.value.overdue && p.value?.status === 'active') return 'var(--danger)';
+  return 'var(--accent)';
+});
 const employeeName = computed(() => p.value?.employee_name || p.value?.employee?.full_name || '—');
 
 const dialogCfg = computed(() => {
@@ -205,13 +225,7 @@ async function load({ silent = false } = {}) {
   try {
     const r = await onboardingApi.process(props.processId);
     if (my !== seq) return;
-    if (r?.can_view === false) {
-      p.value = null;
-      failState.value = 'forbidden';
-      error.value = 'Bạn không có quyền xem quy trình này.';
-    } else {
-      p.value = r;
-    }
+    p.value = r;
   } catch (e) {
     if (my !== seq) return;
     error.value = e.message;
@@ -318,6 +332,7 @@ watch(() => props.processId, () => {
 .ob-meta, .ob-docs { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
 .ob-note { margin-top: 6px; font-size: 13px; color: var(--warn); }
 .ob-link { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-strong); font-weight: 600; }
+.ob-self { border-left: 3px solid var(--accent); }
 .ob-danger { color: var(--danger); }
 .ob-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-top: 18px; align-items: start; }
 .ob-stack { display: flex; flex-direction: column; gap: 14px; }
