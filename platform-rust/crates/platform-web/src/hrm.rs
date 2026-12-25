@@ -1548,6 +1548,7 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 /// (templates, import) để rơi xuống proxy Node. Tuyến tĩnh (`people`, `reports`, `export`, `settings`, `reminders/run`) không đụng `{uid}`.
 pub fn routes() -> Router<crate::AppState> {
     Router::new()
+        .route("/api/hrm/meta", get(meta))
         .route("/api/hrm/people", get(people_list))
         .route("/api/hrm/people/{uid}", get(person_detail).put(person_update))
         .route("/api/hrm/people/{uid}/contracts", get(sub_list_contracts).post(sub_create_contracts))
@@ -2143,6 +2144,18 @@ async fn reminders_run(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap)
     ok(json!({ "contracts": contracts, "raises": raises, "documents": documents, "leaves": leaves }))
 }
 const SETTING_KEYS: &[(&str, i64)] = &[("raise_cycle_high", 36), ("raise_cycle_low", 24), ("raise_cycle_hd111", 36), ("contract_remind_days", 30), ("raise_remind_days", 60), ("leave_return_remind_days", 7)];
+/// Cờ quyền cấp phân hệ cho giao diện (ẩn/hiện thẻ Danh mục, Giấy tờ, nút quản lý vị trí…).
+/// CHỈ trả cờ quyền của chính người gọi — không danh sách người, không dữ liệu cá nhân.
+/// Giá trị lấy đúng từ các hàm quyền đang dùng để chặn tuyến, nên cờ không bao giờ rộng hơn
+/// quyền thật: `can_manage` = `hrm.manage` (như `GET /api/hrm/decisions`),
+/// `can_review` = ĐÚNG `hrm.manage` cấp trực tiếp — admin `*` không tự có (như `GET /api/hrm/changes`).
+async fn meta(AuthUser(u): AuthUser) -> Out {
+    ok(json!({
+        "can_manage": HrmService::can_manage(&u),
+        "can_view_all": HrmService::can_view_all(&u),
+        "can_review": HrmService::has_sensitive(&u),
+    }))
+}
 async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
     let mut out = Map::new();
     for (k, def) in SETTING_KEYS {
