@@ -6,6 +6,15 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }
 
+// Chế độ xem mẫu (`?preview=sample`) phải TUYỆT ĐỐI không chạm máy chủ: nếu còn phiên
+// đăng nhập thật thì dữ liệu thật sẽ hiện dưới dải báo "dữ liệu giả lập". Cờ này do
+// store xác thực bật/tắt; khi bật, mọi lời gọi API bị chặn ngay tại đây.
+let samplePreview = false;
+
+export function setSamplePreview(on) {
+  samplePreview = !!on;
+}
+
 export class ApiError extends Error {
   constructor(status, message, data = null) {
     super(message);
@@ -64,6 +73,10 @@ export async function request(method, url, body, opts = {}) {
   } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     fetchBody = JSON.stringify(body);
+  }
+
+  if (samplePreview) {
+    throw new ApiError(0, 'Chế độ xem mẫu: không gọi máy chủ. Thoát chế độ xem mẫu để dùng dữ liệu thật.');
   }
 
   let res;

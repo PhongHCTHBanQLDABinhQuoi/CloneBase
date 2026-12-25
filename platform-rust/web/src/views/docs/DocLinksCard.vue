@@ -18,7 +18,7 @@
         <li v-for="rel in data.relations" :key="rel.id" class="dlc-item">
           <div style="flex: 1; min-width: 0">
             <span class="mono">{{ rel.label }}</span>
-            <template v-if="rel.other?.can_view !== false">
+            <template v-if="rel.other?.can_view === true">
               <b> {{ rel.other?.label }}</b>
               <div class="faint">{{ rel.other?.summary }}</div>
             </template>
