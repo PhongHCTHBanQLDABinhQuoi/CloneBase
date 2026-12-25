@@ -102,6 +102,10 @@
             <a v-if="canAddCandidate" class="rc-link" style="font-size: 12.5px" :href="`/api/recruit/campaigns/${c.id}/import-template`" target="_blank" rel="noopener">Tệp mẫu nhập (CSV)</a>
             <BaseButton v-if="canConfig" variant="secondary" size="sm" @click="roundsOpen = true">Vòng, tiêu chí</BaseButton>
             <BaseButton v-if="a.candidates" variant="secondary" size="sm" @click="openSheets('result', null)">Bảng kết quả</BaseButton>
+            <BaseButton v-if="a.candidates && a.allSheets" variant="secondary" size="sm" @click="printOpen = true">
+              <AppIcon name="printer" :size="14" />
+              <span>In biên bản</span>
+            </BaseButton>
             <BaseButton v-if="canAddCandidate" variant="secondary" size="sm" @click="importOpen = true">Nhập từ tệp</BaseButton>
             <BaseButton v-if="canAddCandidate" variant="secondary" size="sm" @click="openCandidateForm">
               <AppIcon name="plus" :size="14" />
@@ -250,6 +254,7 @@
   <RecruitRoundsModal :open="roundsOpen" @close="roundsOpen = false" />
   <RecruitImportModal :open="importOpen" @close="importOpen = false" />
   <RecruitSheetsModal :mode="sheets.mode" :round="sheets.round" @close="sheets.mode = ''" />
+  <RecruitResultPrint :open="printOpen" :campaign-id="c?.id" @close="printOpen = false" />
 
   <!-- Thông báo kết quả -->
   <BaseModal :open="announceOpen" title="Thông báo kết quả tuyển dụng" width="500px" @close="announceOpen = false">
@@ -288,12 +293,14 @@ import { useRecruit } from './useRecruit';
 import RecruitImportModal from './RecruitImportModal.vue';
 import RecruitRoundsModal from './RecruitRoundsModal.vue';
 import RecruitSheetsModal from './RecruitSheetsModal.vue';
+import RecruitResultPrint from './RecruitResultPrint.vue';
 
 const rc = useRecruit();
 
 const busy = ref('');
 const roundsOpen = ref(false);
 const importOpen = ref(false);
+const printOpen = ref(false);
 const sheets = reactive({ mode: '', round: null });
 function openSheets(mode, round) {
   sheets.round = round;

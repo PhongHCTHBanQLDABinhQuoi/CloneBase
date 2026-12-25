@@ -7,6 +7,7 @@
       <span class="kpi-spacer" />
       <template v-if="data">
         <BaseButton v-if="data.mine" variant="secondary" size="sm" @click="go({ tab: 'annual', id: data.mine.id })">Phiếu năm của tôi</BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="printOpen = true">In danh sách</BaseButton>
         <BaseButton v-if="data.can.export" variant="secondary" size="sm" :loading="busy" @click="run(() => kpiApi.exportAnnual({ year, dept_id: dept, status }))">Xuất Excel</BaseButton>
         <BaseButton v-if="data.can.recompute && data.generated" variant="secondary" size="sm" @click="act('Tính lại điểm năm cho các phiếu chưa duyệt?', () => kpiApi.annualRecompute(year))">Tính lại</BaseButton>
         <BaseButton v-if="data.can.generate" size="sm" @click="act(`Lập phiếu đánh giá năm ${year}?`, () => kpiApi.annualGenerate(year))">Lập phiếu năm</BaseButton>
@@ -30,6 +31,7 @@
       </template>
     </StateView>
     <KpiConfirm ref="confirm" />
+    <KpiAnnualListPrint :open="printOpen" :year="year" :rows="data?.rows || []" @close="printOpen = false" />
   </div>
 </template>
 
@@ -42,6 +44,7 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import KpiConfirm from './KpiConfirm.vue';
+import KpiAnnualListPrint from './KpiAnnualListPrint.vue';
 import { kpiApi } from '@/api/kpi';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { ANNUAL_TONES, num, rankLabel, rankOptions, thisYear, useKpiNav, useLoad, useRun } from './kpiShared';
@@ -62,6 +65,7 @@ const cols = [
   { key: 'proposed_rank', label: 'Xếp loại đề xuất', width: 190 }
 ];
 const confirm = ref(null);
+const printOpen = ref(false);
 function apply() { checked.value = []; setQuery({ year: year.value }); load(); }
 async function bulk() { await kpiApi.annualBulkApprove(year.value, checked.value); checked.value = []; }
 function act(title, fn) {

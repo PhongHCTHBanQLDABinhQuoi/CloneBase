@@ -45,6 +45,7 @@
           <BaseButton v-if="a.return && x.status === 'reviewed'" variant="warn" @click="ask('return', 'Trả về lãnh đạo trực tiếp', 'Đã trả lại.', 'self_submitted')">Trả về bước nhận xét</BaseButton>
           <BaseButton v-if="a.revoke" variant="danger" @click="ask('revoke', 'Thu hồi phê duyệt', 'Đã thu hồi.')">Thu hồi phê duyệt</BaseButton>
           <BaseButton v-if="x.status !== 'approved' && (a.role.owner || meta.perms.manage)" variant="secondary" :loading="busy" @click="send(() => kpiApi.annualAction(id, 'recompute'), 'Đã tính lại điểm.')">Tính lại điểm</BaseButton>
+          <BaseButton variant="secondary" @click="printOpen = true">In phiếu đánh giá</BaseButton>
         </div>
         <BaseCard class="kpi-block">
           <h3>Lịch sử xử lý</h3>
@@ -53,6 +54,7 @@
       </template>
     </StateView>
     <KpiConfirm ref="confirm" />
+    <KpiAnnualEvalPrint :open="printOpen" :data="d" @close="printOpen = false" />
   </div>
 </template>
 
@@ -64,6 +66,7 @@ import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import KpiConfirm from './KpiConfirm.vue';
+import KpiAnnualEvalPrint from './KpiAnnualEvalPrint.vue';
 import { kpiApi } from '@/api/kpi';
 import { fmtDateTime } from '@/utils/format';
 import { ANNUAL_TONES, num, rankLabel, rankOptions, useKpiNav, useLoad, useRun } from './kpiShared';
@@ -83,6 +86,7 @@ const a = computed(() => d.value?.actions || {});
 const reload = () => load({ silent: true });
 async function send(fn, message) { if (await run(fn, message)) reload(); }
 const confirm = ref(null);
+const printOpen = ref(false);
 function self(submit) {
   const body = { self_report: f.self_report, self_rank: f.self_rank, submit };
   if (!submit) return send(() => kpiApi.annualSelf(props.id, body), 'Đã lưu nháp.');

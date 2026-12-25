@@ -5,6 +5,7 @@
       <select v-model.number="quarter" aria-label="Quý" @change="apply"><option v-for="q in 4" :key="q" :value="q">Quý {{ q }}</option></select>
       <span class="kpi-spacer" />
       <template v-if="data">
+        <BaseButton variant="secondary" size="sm" @click="printOpen = true">In Phụ lục I</BaseButton>
         <BaseButton v-if="data.can.export" variant="secondary" size="sm" :loading="busy" @click="run(() => kpiApi.exportQuarter({ year, quarter }))">Xuất Phụ lục I</BaseButton>
         <BaseButton v-if="data.can.close" size="sm" @click="close">Chốt tổng hợp</BaseButton>
         <BaseButton v-if="data.can.approve" variant="ok" size="sm" @click="approve">Phê duyệt quý</BaseButton>
@@ -70,6 +71,7 @@
       </template>
     </StateView>
     <KpiConfirm ref="confirm" />
+    <KpiQuarterPrint :open="printOpen" :data="data" @close="printOpen = false" />
   </div>
 </template>
 
@@ -80,6 +82,7 @@ import BaseCard from '@/components/ui/BaseCard.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import KpiConfirm from './KpiConfirm.vue';
+import KpiQuarterPrint from './KpiQuarterPrint.vue';
 import { kpiApi } from '@/api/kpi';
 import { useAuthStore } from '@/stores/auth';
 import { useUrlQuery } from '@/composables/useUrlQuery';
@@ -102,6 +105,7 @@ const { data, view, load } = useLoad(async () => {
   return r;
 });
 const confirm = ref(null);
+const printOpen = ref(false);
 const reload = () => load({ silent: true });
 function apply() { setQuery({ year: year.value, quarter: quarter.value }); load(); }
 function close() {
