@@ -56,7 +56,9 @@ let rowKey = 0;
 
 const roleOptions = computed(() => optionsOf(rc.labels.roles));
 const userOptions = computed(() => {
-  const list = users.value.filter((u) => u.is_active !== false).map((u) => ({ value: u.id, label: u.full_name || u.username }));
+  const list = users.value
+    .filter((u) => !u.is_guest && (!u.status || u.status === 'active'))
+    .map((u) => ({ value: u.id, label: u.department_name ? `${u.full_name} — ${u.department_name}` : (u.full_name || u.username) }));
   // Thành viên hiện tại luôn có trong lựa chọn, kể cả khi danh sách tài khoản không trả về họ.
   for (const m of rc.ctx?.council || []) {
     if (!list.some((u) => u.value === m.user_id)) list.push({ value: m.user_id, label: m.full_name });
@@ -70,7 +72,8 @@ watch(() => rc.ui.councilForm, async (open) => {
   members.value = (rc.ctx?.council || []).map((m) => ({ key: ++rowKey, user_id: m.user_id, role: m.role, note: m.note || '' }));
   loadingUsers.value = true;
   try {
-    const res = await rc.get('/api/_platform/users');
+    // Danh bạ dùng chung: mọi người dùng xem được (tuyến `/api/_platform/users` đòi quyền admin.users.view nên người chỉ có recruit.manage bị 403).
+    const res = await rc.get('/api/directory/users');
     users.value = Array.isArray(res) ? res : (res?.users || res?.items || []);
   } catch (e) {
     users.value = [];
