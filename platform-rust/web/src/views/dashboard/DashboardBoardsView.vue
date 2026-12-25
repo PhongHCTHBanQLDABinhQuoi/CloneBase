@@ -26,7 +26,7 @@
       </section>
     </StateView>
 
-    <DashboardBoardEditor :open="editorOpen" :library="library" @close="editorOpen = false" @saved="onSaved" />
+    <DashboardBoardEditor :open="editorOpen" :library="library" :sources="sources" @close="editorOpen = false" @saved="onSaved" />
   </div>
 </template>
 
@@ -44,6 +44,7 @@ import DashboardBoardEditor from './DashboardBoardEditor.vue';
 const router = useRouter();
 const boards = ref([]);
 const library = ref([]);
+const sources = ref([]);
 const loading = ref(true);
 const errorMsg = ref('');
 const editorOpen = ref(false);
@@ -64,9 +65,10 @@ async function load() {
   loading.value = true;
   errorMsg.value = '';
   try {
-    const [list, lib] = await Promise.all([dashboardApi.boards(), dashboardApi.widgets()]);
+    const [list, lib, extra] = await Promise.all([dashboardApi.boards(), dashboardApi.widgets(), dashboardApi.extraWidgets().catch(() => null)]);
+    sources.value = extra?.sources || [];
     boards.value = list;
-    library.value = lib;
+    library.value = [...lib, ...(extra?.widgets || [])];
   } catch (e) {
     errorMsg.value = e.message || 'Không tải được danh sách bảng.';
   } finally {

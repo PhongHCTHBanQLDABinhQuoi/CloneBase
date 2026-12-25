@@ -24,6 +24,9 @@ use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use time::{Date, Duration, Month, OffsetDateTime, UtcOffset};
 
+mod extra;
+pub(crate) use extra::start_digest;
+
 pub const PERM_VIEW: &str = "dashboard.view";
 pub const PERM_VIEW_ALL: &str = "dashboard.view_all";
 const MAX_WIDGETS: usize = 24;
@@ -52,6 +55,11 @@ fn db_err(e: sqlx::Error) -> Response {
 }
 fn bad(msg: impl Into<String>) -> Response {
     err(StatusCode::BAD_REQUEST, &msg.into())
+}
+/// Lỗi trường của biểu mẫu bảng: kèm `details` theo trường như `validate` của Node.
+fn bad_field(msg: String) -> Response {
+    let field = if msg.starts_with("Tên bảng") { "name" } else if msg.starts_with("description") { "description" } else { "preset" };
+    (StatusCode::BAD_REQUEST, Json(json!({ "error": msg, "details": { field: msg } }))).into_response()
 }
 fn forbidden(msg: &str) -> Response {
     err(StatusCode::FORBIDDEN, msg)
@@ -271,7 +279,7 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
 
 // ── Routes ───────────────────────────────────────────────────────────────────────────────────
 pub fn routes() -> Router<AppState> {
-    Router::new()
+    extra::routes(Router::new())
         .route("/api/dashboard", get(main_dashboard))
         .route("/api/dashboard/widgets", get(list_widgets))
         .route("/api/dashboard/boards", get(list_boards).post(create_board))
@@ -847,10 +855,11 @@ fn clean_widgets(list: &Value) -> Result<String, String> {
         .iter()
         .filter_map(|w| {
             let key = w.get("key")?.as_str()?;
-            WIDGETS.iter().any(|x| x.0 == key).then(|| {
-                let size = if w.get("size").and_then(Value::as_str) == Some("full") { "full" } else { "half" };
-                json!({ "key": key, "size": size })
-            })
+            let size = if w.get("size").and_then(Value::as_str) == Some("full") { "full" } else { "half" };
+            if key == "query" {
+                return extra::clean_query(w.get("query")?).map(|q| json!({ "key": key, "size": size, "query": q }));
+            }
+            (WIDGETS.iter().any(|x| x.0 == key) || extra::EXTRA_WIDGETS.iter().any(|x| x.0 == key)).then(|| json!({ "key": key, "size": size }))
         })
         .collect();
     if ws.len() > MAX_WIDGETS {
@@ -1005,7 +1014,7 @@ async fn create_board(
 ) -> Result<Response, Response> {
     require_csrf(&headers)?;
     guard_guest(&st.pg, &user).await?;
-    let input = board_input(&b, false).map_err(bad)?;
+    let input = board_input(&b, false).map_err(bad_field)?;
     let default_widgets = json!([{ "key": "my_work", "size": "full" }]);
     let widgets = clean_widgets(b.get("widgets").filter(|w| !w.is_null()).unwrap_or(&default_widgets)).map_err(bad)?;
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM dash_boards WHERE owner_id = ? AND deleted_at IS NULL")
@@ -1054,7 +1063,7 @@ async fn update_board(
     if board.owner_id != user.id {
         return Err(forbidden("Chỉ người tạo bảng được sửa"));
     }
-    let input = board_input(&b, true).map_err(bad)?;
+    let input = board_input(&b, true).map_err(bad_field)?;
     let widgets = match b.get("widgets") {
         Some(w) => clean_widgets(w).map_err(bad)?,
         None => board.widgets.clone(),

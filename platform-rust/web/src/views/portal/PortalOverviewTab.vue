@@ -61,8 +61,35 @@
     </section>
 
     <!-- Blocks Grid -->
+    <div v-if="blocks.length" class="po-tools">
+      <BaseButton variant="secondary" size="sm" :aria-pressed="editing" @click="editing = !editing">
+        <AppIcon name="sliders" :size="14" /><span>{{ editing ? 'Xong' : 'Tùy chỉnh khối' }}</span>
+      </BaseButton>
+      <BaseButton v-if="editing && (hidden.length || order.length)" variant="secondary" size="sm" :disabled="saving" @click="save([], [])">Về mặc định</BaseButton>
+    </div>
+    <div v-if="editing && hiddenBlocks.length" class="po-hidden">
+      <span class="faint">Đang ẩn:</span>
+      <button v-for="b in hiddenBlocks" :key="b.key" type="button" :disabled="saving" @click="show(b.key)">
+        <AppIcon name="eye" :size="13" /> Hiện “{{ b.title }}”
+      </button>
+    </div>
+
     <div v-if="blocks.length" class="po-grid">
-      <section v-for="b in blocks" :key="b.key" class="po-block">
+      <section
+        v-for="(b, idx) in shown"
+        :key="b.key"
+        :class="['po-block', { editing }]"
+        :draggable="editing"
+        @dragstart="dragKey = b.key"
+        @dragover.prevent="editing"
+        @drop.prevent="dropOn(b.key)"
+      >
+        <div v-if="editing" class="po-edit">
+          <AppIcon name="grip" :size="14" />
+          <button type="button" :disabled="saving || idx === 0" :aria-label="`Đưa khối ${b.title} lên trước`" @click="move(idx, -1)"><AppIcon name="arrowUp" :size="14" /></button>
+          <button type="button" :disabled="saving || idx === shown.length - 1" :aria-label="`Đưa khối ${b.title} ra sau`" @click="move(idx, 1)"><AppIcon name="arrowDown" :size="14" /></button>
+          <button type="button" :disabled="saving" :aria-label="`Ẩn khối ${b.title}`" @click="hide(b.key)"><AppIcon name="eyeOff" :size="14" /> Ẩn</button>
+        </div>
         <div class="po-bhead">
           <h3>{{ b.title }}</h3>
           <RouterLink v-if="b.link" :to="normLink(b.link)" class="po-link">
@@ -110,11 +137,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { fmtDate, userInitials } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import { portalApi } from '@/api/portal';
+import { useToastStore } from '@/stores/toast';
 
 const props = defineProps({
   profile: { type: Object, default: null },
@@ -122,6 +152,64 @@ const props = defineProps({
 });
 
 const deptText = computed(() => [props.profile?.department_name, props.profile?.parent_department_name].filter(Boolean).join(', '));
+const toast = useToastStore();
+const editing = ref(false);
+const saving = ref(false);
+const hidden = ref([]);
+const order = ref([]);
+const dragKey = ref('');
+
+// Khối người dùng đã xếp đứng trước theo đúng thứ tự; khối mới xuất hiện giữ thứ tự máy chủ ở phía sau.
+const sorted = computed(() => {
+  const rank = (b) => {
+    const i = order.value.indexOf(b.key);
+    return i < 0 ? order.value.length + props.blocks.indexOf(b) : i;
+  };
+  return [...props.blocks].sort((a, b) => rank(a) - rank(b));
+});
+const shown = computed(() => sorted.value.filter((b) => !hidden.value.includes(b.key)));
+const hiddenBlocks = computed(() => sorted.value.filter((b) => hidden.value.includes(b.key)));
+
+async function save(nextHidden, nextOrder) {
+  saving.value = true;
+  try {
+    const res = await portalApi.savePrefs({ hidden_blocks: nextHidden, block_order: nextOrder });
+    hidden.value = res?.hidden_blocks || [];
+    order.value = res?.block_order || [];
+  } catch (e) {
+    toast.push(e.message || 'Không lưu được cách bày khối.', 'danger');
+  } finally {
+    saving.value = false;
+  }
+}
+const hide = (key) => save([...hidden.value, key], order.value);
+const show = (key) => save(hidden.value.filter((k) => k !== key), order.value);
+function reorder(keys) {
+  return save(hidden.value, [...keys, ...hiddenBlocks.value.map((b) => b.key)]);
+}
+function move(i, d) {
+  const keys = shown.value.map((b) => b.key);
+  [keys[i], keys[i + d]] = [keys[i + d], keys[i]];
+  reorder(keys);
+}
+function dropOn(target) {
+  if (!editing.value || !dragKey.value || dragKey.value === target) return;
+  const keys = shown.value.map((b) => b.key).filter((k) => k !== dragKey.value);
+  keys.splice(keys.indexOf(target), 0, dragKey.value);
+  dragKey.value = '';
+  reorder(keys);
+}
+
+onMounted(async () => {
+  try {
+    const p = await portalApi.prefs();
+    hidden.value = p?.hidden_blocks || [];
+    order.value = p?.block_order || [];
+  } catch {
+    // Không đọc được tùy chọn: hiện đủ khối theo thứ tự mặc định.
+  }
+});
+
 function normLink(link) {
   const s = String(link || '/portal').replace(/^#/, '');
   return s.startsWith('/') ? s : `/${s}`;
@@ -173,4 +261,11 @@ function mapTone(c) {
   .po-profile, .po-grid { grid-template-columns: 1fr; }
   .po-kv { grid-template-columns: 115px 1fr; }
 }
+.po-tools { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: -6px; }
+.po-hidden { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.po-hidden button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px; border: 1px dashed var(--border-strong); border-radius: var(--r-pill); background: var(--surface); font-size: 12.5px; }
+.po-block.editing { border-style: dashed; cursor: grab; }
+.po-edit { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--ink-faint); }
+.po-edit button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; min-height: 32px; border: 1px solid var(--border); border-radius: var(--r-xs); background: var(--surface); font-size: 12px; }
+.po-edit button:disabled { opacity: 0.4; }
 </style>

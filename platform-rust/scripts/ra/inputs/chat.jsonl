@@ -87,3 +87,8 @@
 {"method": "POST", "path": "/api/chat/conversations", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"name\": \"K\\u00eanh x\\u00f3a\"}"}
 {"method": "DELETE", "path": "/api/chat/conversations/7", "headers": {"X-Requested-With": "qtdh", "Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
 {"method": "GET", "path": "/api/chat/conversations/7", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/chat/organize"}
+{"method": "GET", "path": "/api/chat/conversations/1/tabs"}
+{"method": "GET", "path": "/api/chat/conversations/1/topics"}
+{"method": "GET", "path": "/api/chat/conversations/1/invites"}
+{"method": "GET", "path": "/api/chat/conversations/1/draft"}

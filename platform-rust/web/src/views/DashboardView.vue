@@ -6,7 +6,13 @@
           <AppIcon name="refresh" :size="14" /><span>Làm mới</span>
         </BaseButton>
         <BaseButton variant="ghost" size="sm" class="no-print" @click="printPage">
-          <AppIcon name="printer" :size="14" /><span>In</span>
+          <AppIcon name="printer" :size="14" /><span>In / PDF</span>
+        </BaseButton>
+        <BaseButton variant="ghost" size="sm" class="no-print" :disabled="!mainData" :loading="exporting" @click="exportXlsx">
+          <AppIcon name="download" :size="14" /><span>Excel</span>
+        </BaseButton>
+        <BaseButton variant="ghost" size="sm" class="no-print" @click="digestOpen = true">
+          <AppIcon name="bell" :size="14" /><span>Nhận định kỳ</span>
         </BaseButton>
       </template>
     </PageHeader>
@@ -28,6 +34,7 @@
         style="width: 220px"
         @update:value="reload"
       />
+      <label class="db-compare"><input v-model="compare" type="checkbox" @change="loadPrevious" /> So với kỳ trước</label>
     </div>
 
     <StateView :state="viewState" icon="chart" :message="errorMsg" :show-retry="!forbidden" @retry="reload">
@@ -37,6 +44,8 @@
 
       <div v-if="mainData" class="db-stack">
         <DashboardWidgets widget-key="kpi_tiles" :dash="mainData" />
+        <CompareCard v-if="compare && previous" :current="mainData" :previous="previous" :prev-range="prevRange" />
+        <WidgetProjects v-if="extras.projects" :dept-id="deptId" />
         <DashboardWidgets widget-key="tasks_by_dept" :dash="mainData" />
         <div class="db-grid2">
           <DashboardWidgets widget-key="tasks_trend" :dash="mainData" />
@@ -50,6 +59,7 @@
           <DashboardWidgets widget-key="meetings" :dash="mainData" />
           <DashboardWidgets widget-key="timeoff" :dash="mainData" />
         </div>
+        <WidgetKpiRank v-if="extras.kpi_rank" />
       </div>
 
       <p v-if="mainData" class="faint db-note">
@@ -59,6 +69,7 @@
       </p>
     </StateView>
 
+    <DigestModal :open="digestOpen" @close="digestOpen = false" />
   </div>
 </template>
 
@@ -76,6 +87,12 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DashboardWidgets from './dashboard/DashboardWidgets.vue';
 import DashboardTabs from './dashboard/DashboardTabs.vue';
+import WidgetProjects from './dashboard/WidgetProjects.vue';
+import WidgetKpiRank from './dashboard/WidgetKpiRank.vue';
+import CompareCard from './dashboard/CompareCard.vue';
+import DigestModal from './dashboard/DigestModal.vue';
+import { portalApi } from '@/api/portal';
+import { useToastStore } from '@/stores/toast';
 
 const auth = useAuthStore();
 const canMain = computed(() => auth.hasPerm('dashboard.view') || auth.hasPerm('dashboard.view_all'));
@@ -146,10 +163,48 @@ function rangeObj() {
   return { from: `${y}-${pad2(m + 1)}-01`, to: todayIso() };
 }
 
+const toast = useToastStore();
+const digestOpen = ref(false);
+const exporting = ref(false);
+const extras = ref({});
+const compare = ref(false);
+const previous = ref(null);
+const prevRange = ref({ from: '', to: '' });
+
+// Kỳ trước dài đúng bằng kỳ đang xem và kết thúc ngay trước ngày đầu kỳ.
+function previousRange({ from, to }) {
+  const day = 86400000;
+  const a = Date.parse(`${from}T00:00:00Z`);
+  const b = Date.parse(`${to}T00:00:00Z`);
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  return { from: iso(a - (b - a) - day), to: iso(a - day) };
+}
+async function loadPrevious() {
+  previous.value = null;
+  if (!compare.value) return;
+  try {
+    prevRange.value = previousRange(rangeObj());
+    previous.value = await dashboardApi.main({ ...prevRange.value, department_id: deptId.value || undefined });
+  } catch (e) {
+    toast.push(e.message || 'Không tải được số liệu kỳ trước.', 'danger');
+  }
+}
+async function exportXlsx() {
+  exporting.value = true;
+  try {
+    await dashboardApi.exportXlsx({ ...rangeObj(), department_id: deptId.value || undefined });
+  } catch (e) {
+    toast.push(e.message || 'Không xuất được Excel.', 'danger');
+  } finally {
+    exporting.value = false;
+  }
+}
+
 async function reload() {
   loading.value = true; errorMsg.value = ''; forbidden.value = false;
   try {
     mainData.value = await dashboardApi.main({ ...rangeObj(), department_id: deptId.value || undefined });
+    loadPrevious();
   } catch (e) {
     mainData.value = null;
     forbidden.value = e.status === 403;
@@ -161,11 +216,19 @@ async function reload() {
 function onPresetChange() { if (preset.value !== 'custom') reload(); }
 function printPage() { window.print(); }
 
-onMounted(() => {
+onMounted(async () => {
   // Liên kết kiểu cũ `?board=` / `?tab=boards`, và người không có quyền xem số liệu chung.
   const { board, tab, ...rest } = route.query;
   if (/^\d+$/.test(board || '')) return router.replace({ path: `/dashboard/boards/${board}`, query: rest });
   if (tab === 'boards' || !canMain.value) return router.replace('/dashboard/boards');
+  // Bảng người dùng đã ghim làm trang chủ; mở từ thẻ "Tổng quan" (?main=1) thì ở lại đây.
+  if (!Object.keys(route.query).length) {
+    const home = await portalApi.prefs().then((p) => p?.home_board_id).catch(() => null);
+    if (home) return router.replace(`/dashboard/boards/${home}`);
+  }
+  dashboardApi.extraWidgets().then((r) => {
+    extras.value = Object.fromEntries((r.widgets || []).map((w) => [w.key, w.available]));
+  }).catch(() => {});
   dashboardApi.boards().then((list) => { boardCount.value = list.length; }).catch(() => {});
   reload();
 });
@@ -176,6 +239,7 @@ onMounted(() => {
 .db-stack { display: flex; flex-direction: column; gap: 16px; }
 .db-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .db-note { font-size: 12px; margin: 0; }
+.db-compare { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; min-height: 32px; }
 @media (max-width: 960px) { .db-grid2 { grid-template-columns: 1fr; } }
 @media print { .no-print { display: none !important; } .db-grid2 { grid-template-columns: 1fr; } }
 </style>

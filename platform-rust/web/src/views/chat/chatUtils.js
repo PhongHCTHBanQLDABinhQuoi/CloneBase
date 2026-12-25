@@ -1,7 +1,10 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 import { fmtDate, normText, todayIso, pad2, WEEKDAYS_VI } from '@/utils/format';
 
-export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '✅'];
+// Bốn mã cuối là cảm xúc công việc chuẩn hóa: lưu bằng mã, hiển thị bằng chữ.
+export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '✅', 'agree', 'understood', 'working', 'done'];
+const REACTION_LABELS = { agree: 'Đồng ý', understood: 'Đã rõ', working: 'Đang làm', done: 'Đã xong' };
+export const reactionLabel = (code) => REACTION_LABELS[code] || code;
 export const COLORS = ['#1d64d8', '#0891b2', '#059669', '#65a30d', '#d97706', '#dc2626', '#db2777', '#7c3aed', '#4f46e5', '#0d9488'];
 export const SCOPE_LABELS = { org: 'Toàn cơ quan', dept: 'Theo phòng ban', roles: 'Theo vai trò' };
 export const ROLE_OPTIONS = [

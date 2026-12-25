@@ -600,6 +600,10 @@ impl HrmService {
     }
 
     // — nâng bậc lương
+    /// Cổng nhân viên: ngày nâng bậc dự kiến của một người (cùng cách tính với hồ sơ nhân sự).
+    pub(crate) async fn next_raise_date(&self, profile: &Value, user_row: &Value) -> Option<String> {
+        Self::next_raise(profile, user_row, self.cycles().await)["date"].as_str().map(str::to_string)
+    }
     fn default_group(u: &Value) -> &'static str {
         if vs(u, "job_group") == "support" {
             return "none";

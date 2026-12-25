@@ -1,6 +1,6 @@
 <template>
   <nav class="db-tabs no-print">
-    <RouterLink v-if="canMain" to="/dashboard" :class="['db-tab', { active: active === 'main' }]">Bảng điều hành chung</RouterLink>
+    <RouterLink v-if="canMain" to="/dashboard?main=1" :class="['db-tab', { active: active === 'main' }]">Bảng điều hành chung</RouterLink>
     <RouterLink to="/dashboard/boards" :class="['db-tab', { active: active === 'boards' }]">
       Bảng tùy chỉnh<template v-if="count !== null"> ({{ count }})</template>
     </RouterLink>
