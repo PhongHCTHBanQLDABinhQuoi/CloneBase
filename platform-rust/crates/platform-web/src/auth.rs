@@ -512,6 +512,10 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
             .ok()
             .flatten();
     let (full_name, title) = load_profile(&st.pg, user.id).await;
+    // Cùng tên trường với bản Node (`user.is_guest`, `user.allowed_modules`, `nav`) nhưng đặt phẳng.
+    let acc = account_state(&st.pg, user.id).await;
+    let guest = acc.guest.then_some(acc.allowed.as_slice());
+    let nav = crate::nav::nav_for(|p| user.can(p), guest);
     Json(json!({
         "id": user.id,
         "username": user.username,
@@ -520,6 +524,9 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
         "is_admin": user.is_admin,
         "perms": user.perms,
         "must_change_password": must_change.map(|v| v != 0).unwrap_or(false),
+        "is_guest": acc.guest,
+        "allowed_modules": guest,
+        "nav": nav,
     }))
     .into_response()
 }
