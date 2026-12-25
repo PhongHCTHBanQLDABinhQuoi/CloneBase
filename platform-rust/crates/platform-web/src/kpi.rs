@@ -1082,9 +1082,11 @@ impl KpiService {
         }
         let per: HashMap<i64, Value> = ded.per_violation.iter().map(|p| (vi(p, "id"), p.clone())).collect();
         let violations: Vec<Value> = viols.into_iter().map(|mut v| { let c = per.get(&vi(&v, "id")).cloned().unwrap_or(Value::Null); v["calc"] = c; v }).collect();
+        let mut flags_json = flags.to_json();
+        flags_json["criticismsQuarter"] = json!(crit_q);
         Ok(json!({"frozen": false,
             "deductions": {"byCriterion": ded.by_criterion, "extraRaw": ded.extra_raw, "extra": ded.extra, "extraCapped": ded.extra_raw > ded.extra, "discarded": ded.discarded, "perViolation": ded.per_violation},
-            "flags": { let mut f = flags.to_json(); f["criticismsQuarter"] = json!(crit_q); f }, "columns": columns, "latest": latest, "violations": violations}))
+            "flags": flags_json, "columns": columns, "latest": latest, "violations": violations}))
     }
     /// Kết quả hiển thị nhanh: phiếu đã duyệt → số đã chốt; ngược lại tạm tính theo cột mới nhất.
     pub async fn quick_result(&self, ev: &Value, period: &Value) -> Value {
