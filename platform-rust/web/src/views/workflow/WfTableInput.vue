@@ -21,10 +21,20 @@
             <td><BaseButton variant="ghost" size="sm" aria-label="Xóa dòng" @click="remove(i)"><AppIcon name="trash" :size="13" /></BaseButton></td>
           </tr>
         </tbody>
+        <tfoot v-if="hasTotals && rows.length">
+          <tr class="wti-total">
+            <td>Tổng</td>
+            <td v-for="c in field.columns || []" :key="c.key">
+              <b v-if="showColTotal(c)" class="tabular">{{ colTotal(c) }}</b>
+            </td>
+            <td />
+          </tr>
+        </tfoot>
       </table>
     </div>
     <div class="wti-foot">
-      <BaseButton variant="secondary" size="sm" @click="add"><AppIcon name="plus" :size="13" /><span>Thêm dòng</span></BaseButton>
+      <BaseButton variant="secondary" size="sm" :disabled="atLimit" @click="add"><AppIcon name="plus" :size="13" /><span>Thêm dòng</span></BaseButton>
+      <span v-if="field.max_rows" class="faint tabular">{{ rows.length }}/{{ field.max_rows }} dòng</span>
       <label class="wti-file">
         <AppIcon name="upload" :size="13" />
         <span>Nạp từ Excel / CSV</span>
@@ -52,9 +62,19 @@ const emit = defineEmits(['update:modelValue']);
 const toast = useToastStore();
 const warnings = ref([]);
 const rows = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []));
+const atLimit = computed(() => props.field.max_rows > 0 && rows.value.length >= Number(props.field.max_rows));
+const showColTotal = (c) => ['number', 'money'].includes(c.type) && c.total !== false;
+const hasTotals = computed(() => (props.field.columns || []).some(showColTotal));
+function colTotal(c) {
+  const sum = rows.value.reduce((acc, r) => acc + (Number(r[c.key]) || 0), 0);
+  return sum.toLocaleString('vi-VN') + (c.type === 'money' ? ' đ' : '');
+}
 
 const set = (i, key, v) => emit('update:modelValue', rows.value.map((r, x) => (x === i ? { ...r, [key]: v } : r)));
-const add = () => emit('update:modelValue', [...rows.value, {}]);
+const add = () => {
+  if (atLimit.value) return toast.push(`Tối đa ${props.field.max_rows} dòng.`, 'warn');
+  emit('update:modelValue', [...rows.value, {}]);
+};
 const remove = (i) => emit('update:modelValue', rows.value.filter((_, x) => x !== i));
 
 async function load(e) {

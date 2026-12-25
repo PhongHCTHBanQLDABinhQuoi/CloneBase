@@ -11,6 +11,9 @@
         <NInputNumber v-else-if="['int', 'float', 'number', 'money', 'currency'].includes(f.type)" :value="modelValue[f.key] ?? null" :show-button="false" :precision="f.type === 'int' ? 0 : undefined" :min="isMoney(f) ? 0 : undefined" style="width: 100%" @update:value="set(f, $event)">
           <template v-if="isMoney(f)" #suffix>đ</template>
         </NInputNumber>
+        <div v-if="isMoney(f) && Number(modelValue[f.key]) > 0" class="faint wdf-help">
+          {{ Number(modelValue[f.key]).toLocaleString('vi-VN') }} đồng
+        </div>
         <NDatePicker v-else-if="f.type === 'date'" :formatted-value="modelValue[f.key] || null" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" @update:formatted-value="set(f, $event)" />
         <NDatePicker v-else-if="f.type === 'datetime'" :formatted-value="toFull(modelValue[f.key])" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" format="dd/MM/yyyy HH:mm" clearable style="width: 100%" @update:formatted-value="set(f, $event)" />
         <NSelect v-else-if="f.type === 'select' || f.type === 'select_multi'" :value="modelValue[f.key] ?? (f.type === 'select' ? null : [])" :multiple="f.type === 'select_multi'" :options="(f.options || []).map((o) => ({ label: o, value: o }))" clearable filterable @update:value="set(f, $event)" />

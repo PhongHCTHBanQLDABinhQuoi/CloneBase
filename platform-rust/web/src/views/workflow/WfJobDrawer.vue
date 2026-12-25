@@ -17,6 +17,18 @@
     <StateView :state="state" :message="error" @retry="load">
       <template v-if="job">
         <div v-if="job.perm?.on_behalf_name" class="wd-note">Bạn đang xử lý thay {{ job.perm.on_behalf_name }} (theo ủy quyền).</div>
+        <div v-if="job.status === 'active' && job.overdue" class="wd-banner danger">Phiếu đang quá hạn bước (người xử lý: <b>{{ job.assignee_name || '—' }}</b>).</div>
+        <div v-if="job.status === 'failed'" class="wd-banner danger">
+          Thất bại: <b>{{ job.fail_reason || '—' }}</b><template v-if="job.fail_note"> — {{ job.fail_note }}</template>.
+          <span v-if="job.perm?.reopen"> Có thể bấm “Mở lại”.</span>
+        </div>
+        <div v-if="job.status === 'active' && job.perm?.handle && job.current_step?.description" class="wd-banner info">
+          <b>Hướng dẫn bước “{{ job.current_step.name }}”:</b> {{ job.current_step.description }}
+        </div>
+        <div v-if="missingSummary.length" class="wd-banner warn">
+          <b>Còn thiếu trường bắt buộc:</b>
+          <span v-for="g in missingSummary" :key="g.title" style="margin-left: 6px">{{ g.title }}: {{ g.fields.map((f) => f.label).join(', ') }}</span>
+        </div>
         <StepBar v-if="job.steps?.length" :steps="stepBar" />
 
         <dl class="wd-kv">
@@ -46,8 +58,10 @@
 
         <section v-if="job.checklist?.length || job.perm?.checklist">
           <h4>Việc cần làm ở bước này</h4>
-          <div v-for="c in job.checklist" :key="c.id">
+          <div v-if="job.current_step?.config?.checklist_required" class="faint" style="margin-bottom: 6px">Phải hoàn thành hết trước khi chuyển bước.</div>
+          <div v-for="c in job.checklist" :key="c.id" class="wd-chk">
             <NCheckbox :checked="!!c.done" :disabled="!job.perm?.checklist || busy" @update:checked="(v) => toggle(c, v)"><span :class="{ 'wd-done': c.done }">{{ c.content }}</span></NCheckbox>
+            <span v-if="c.done && (c.done_by || c.done_at)" class="faint"> — {{ c.done_by ? dir.userName(c.done_by) : '' }} {{ c.done_at ? fmtDateTime(c.done_at) : '' }}</span>
           </div>
           <div v-if="job.perm?.checklist" class="wd-row">
             <NInput v-model:value="newItem" :maxlength="300" placeholder="Thêm việc cần làm..." @keyup.enter="addItem" />
@@ -115,10 +129,17 @@
           <div v-for="v in job.visits" :key="v.id" class="wd-item">
             <div>
               <b>{{ v.step_no }}. {{ v.step_name }}</b> · {{ v.assignee_name }}
-              <div class="faint">{{ fmtDateTime(v.started_at) }} → {{ v.ended_at ? fmtDateTime(v.ended_at) : 'đang xử lý' }} · {{ v.hours }} giờ<span v-if="v.due_at"> · hạn {{ fmtDateTime(v.due_at) }}</span><span v-if="v.ended_by_name"> · thực hiện: {{ v.ended_by_name }}</span></div>
+              <div class="faint">
+                {{ fmtDateTime(v.started_at) }} → {{ v.ended_at ? fmtDateTime(v.ended_at) : 'đang xử lý' }} · {{ fmtDur(v.hours) }}
+                <span v-if="v.due_at"> · hạn {{ fmtDateTime(v.due_at) }}</span>
+                <span v-if="v.ended_by_name"> · thực hiện: {{ v.ended_by_name }}</span>
+              </div>
               <div v-if="v.note" class="faint">{{ v.note }}</div>
             </div>
-            <StatusChip v-if="v.result" tone="todo">{{ meta.visitResults?.[v.result] || v.result }}</StatusChip>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end">
+              <StatusChip v-if="isVisitLate(v)" tone="danger">Trễ hạn</StatusChip>
+              <StatusChip v-if="v.result" tone="todo">{{ meta.visitResults?.[v.result] || v.result }}</StatusChip>
+            </div>
           </div>
         </section>
 
@@ -133,6 +154,7 @@
 
     <template v-if="job" #footer>
       <BaseButton variant="secondary" size="sm" @click="printOpen = true"><AppIcon name="printer" :size="13" /><span>In phiếu</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="copyLink"><AppIcon name="link" :size="13" /><span>Sao chép liên kết</span></BaseButton>
       <BaseButton v-if="job.perm?.handle && job.next_step" variant="ok" size="sm" @click="action = 'forward'">Chuyển bước</BaseButton>
       <BaseButton v-if="job.perm?.handle && job.can_complete" size="sm" @click="action = 'complete'">Hoàn thành</BaseButton>
       <BaseButton v-if="job.perm?.handle && job.prev_steps?.length" variant="secondary" size="sm" @click="action = 'back'">Trả về</BaseButton>
@@ -160,7 +182,7 @@ import { NCheckbox, NInput } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
-import { fmtDateTime } from '@/utils/format';
+import { copyToClipboard, fmtDateTime } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
@@ -202,6 +224,29 @@ let seq = 0;
 
 const state = computed(() => (loading.value && !job.value ? 'loading' : error.value ? errorState.value : 'ready'));
 const lockedIds = computed(() => (job.value?.locked_files || []).map((l) => l.file_id));
+const missingSummary = computed(() => {
+  const j = job.value;
+  if (!j || j.status !== 'active') return [];
+  return (j.can_complete ? j.missing_complete : j.missing_next) || [];
+});
+function fmtDur(h) {
+  if (h === null || h === undefined) return '—';
+  const n = Number(h);
+  if (!Number.isFinite(n)) return '—';
+  if (n < 1) return `${Math.round(n * 60)} phút`;
+  if (n < 24) return `${n.toFixed(1)} giờ`;
+  return `${(n / 24).toFixed(1)} ngày`;
+}
+function isVisitLate(v) {
+  if (!v.due_at || v.result === 'reassign') return false;
+  const end = v.ended_at ? new Date(String(v.ended_at).replace(' ', 'T')).getTime() : Date.now();
+  const due = new Date(String(v.due_at).replace(' ', 'T')).getTime();
+  return Number.isFinite(end) && Number.isFinite(due) && end > due;
+}
+async function copyLink() {
+  const ok = await copyToClipboard(`${window.location.origin}/ui/workflow/jobs/${job.value.id}`);
+  toast.push(ok ? 'Đã sao chép liên kết phiếu.' : 'Không sao chép được.', ok ? 'ok' : 'danger');
+}
 const stepBar = computed(() => {
   const j = job.value;
   const curNo = j.current_step?.step_no || 0;
@@ -284,6 +329,11 @@ async function print(p) {
 .wd-h { font-size: 16.5px; font-weight: 700; margin: 0; }
 .wd-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .wd-note { padding: 8px 12px; border-radius: var(--r-sm); background: var(--surface-2); margin-bottom: 10px; }
+.wd-banner { padding: 8px 12px; border-radius: var(--r-sm); font-size: 13px; margin-bottom: 8px; border: 1px solid; }
+.wd-banner.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+.wd-banner.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+.wd-banner.info { background: var(--info-soft); border-color: var(--info-border); color: var(--info); }
+.wd-chk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
 .wd-kv { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 6px 14px; font-size: 13.5px; margin: 14px 0; }
 .wd-kv dt { color: var(--ink-faint); }
 .wd-kv dd { margin: 0; word-break: break-word; min-width: 0; }
