@@ -12,6 +12,7 @@
     <FilterBar v-model="search" placeholder="Tìm theo tên nhân sự, mẫu quy trình..." @update:model-value="onSearch">
       <NSelect :value="kind" :options="kindOptions" class="ob-sel" aria-label="Loại quy trình" @update:value="(v) => setQuery({ kind: v })" />
       <NSelect :value="status" :options="statusOptions" class="ob-sel" aria-label="Trạng thái" @update:value="(v) => setQuery({ status: v })" />
+      <span v-if="!loading && !error" class="faint tabular ob-count">{{ rows.length }} quy trình</span>
       <BaseButton variant="ghost" size="sm" :loading="exporting" @click="exportCsv">
         <AppIcon name="download" :size="14" /><span>CSV</span>
       </BaseButton>
@@ -20,19 +21,26 @@
     <StateView
       :state="state"
       icon="userCheck"
-      :title="state === 'empty' ? 'Chưa có quy trình phù hợp' : ''"
+      :title="state === 'empty' ? emptyTitle : ''"
       :message="error"
       @retry="load"
     >
-      <DataTable :columns="columns" :rows="rows" :scroll-x="900" @row-click="(r) => emit('open', r.id)">
+      <DataTable :columns="columns" :rows="rows" :scroll-x="920" @row-click="(r) => emit('open', r.id)">
         <template #cell-employee_name="{ row }">
-          <div><b>{{ row.employee_name || '—' }}</b><div class="faint">{{ row.department_name || '' }}</div></div>
+          <div class="ob-user">
+            <span class="ob-avatar" aria-hidden="true">{{ initials(row.employee_name) }}</span>
+            <div><b>{{ row.employee_name || '—' }}</b><div class="faint">{{ row.department_name || '' }}</div></div>
+          </div>
         </template>
-        <template #cell-kind="{ row }">{{ meta.kinds?.[row.kind] || row.kind }}</template>
+        <template #cell-kind="{ row }">
+          <StatusChip :tone="row.kind === 'offboard' ? 'warn' : 'info'">{{ meta.kinds?.[row.kind] || row.kind }}</StatusChip>
+        </template>
         <template #cell-start_date="{ row }">{{ fmtDate(row.start_date) }}</template>
         <template #cell-end_date="{ row }">{{ fmtDate(row.end_date) }}</template>
         <template #cell-pct="{ row }">
-          <div class="ob-bar"><span :style="{ width: `${row.pct || 0}%` }" /></div>
+          <div class="ob-bar">
+            <span :style="{ width: `${row.pct || 0}%`, background: barColor(row) }" />
+          </div>
           <div class="faint tabular">
             {{ row.pct ?? 0 }}% · {{ row.item_done }}/{{ row.item_total - row.item_skipped }}
             <span v-if="row.item_overdue && row.status === 'active'" class="ob-danger">· {{ row.item_overdue }} quá hạn</span>
@@ -86,12 +94,27 @@ let seq = 0;
 let timer = null;
 
 const state = computed(() => (loading.value ? 'loading' : error.value ? failState.value : rows.value.length ? 'ready' : 'empty'));
+const emptyTitle = computed(() => ({
+  mine: 'Bạn không có đầu mục hội nhập, nghỉ việc nào đang phụ trách',
+  me: 'Bạn chưa có quy trình hội nhập hoặc nghỉ việc nào',
+  team: 'Nhân sự bạn quản lý chưa có quy trình nào phù hợp'
+}[scope.value] || 'Chưa có quy trình phù hợp'));
 const scopeTabs = computed(() => [
-  { key: 'all', label: props.meta.perms?.manage ? 'Tất cả' : 'Tôi được xem' },
+  { key: 'all', label: props.meta.perms?.manage ? 'Tất cả' : 'Tôi được xem', count: counts.value.all },
   { key: 'mine', label: 'Đầu mục tôi phụ trách', count: counts.value.mine },
   { key: 'me', label: 'Của tôi', count: counts.value.me },
-  { key: 'team', label: 'Nhân sự tôi quản lý', count: counts.value.team }
+  ...((props.meta.perms?.manage || (counts.value.team || 0) > 0) ? [{ key: 'team', label: 'Nhân sự tôi quản lý', count: counts.value.team }] : [])
 ]);
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+function barColor(row) {
+  if (row.status === 'done' || row.pct >= 100) return 'var(--ok)';
+  if (row.item_overdue && row.status === 'active') return 'var(--danger)';
+  return 'var(--accent)';
+}
 const kindOptions = computed(() => [{ value: '', label: 'Hội nhập và nghỉ việc' }, ...toOptions(props.meta.kinds)]);
 const statusOptions = computed(() => [{ value: 'any', label: 'Mọi trạng thái' }, ...toOptions(props.meta.proc_status)]);
 const columns = [
@@ -142,6 +165,9 @@ onBeforeUnmount(() => { clearTimeout(timer); seq++; });
 .ob-bar { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
 .ob-bar span { display: block; height: 100%; background: var(--accent); }
 .ob-danger { color: var(--danger); }
+.ob-count { font-size: 12.5px; white-space: nowrap; }
+.ob-user { display: flex; align-items: center; gap: 8px; }
+.ob-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
 @media (max-width: 900px) { .ob-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ob-sel { width: 100%; } }
 </style>

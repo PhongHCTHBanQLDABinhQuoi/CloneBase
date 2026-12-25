@@ -10,7 +10,7 @@
 
     <StateView :state="meta ? 'ready' : metaError ? metaState : 'loading'" :message="metaError" @retry="loadMeta">
       <template v-if="meta">
-        <SubNav :model-value="tab" :tabs="TABS" aria-label="Phân mục hội nhập" @update:model-value="switchTab" />
+        <SubNav v-if="navTabs.length > 1" :model-value="tab" :tabs="navTabs" aria-label="Phân mục hội nhập" @update:model-value="switchTab" />
 
         <template v-if="tab === 'templates'">
           <TemplateDetail v-if="id" :meta="meta" :template-id="id" @back="back" />
@@ -47,6 +47,7 @@ const TABS = [
   { key: 'processes', label: 'Quy trình' },
   { key: 'templates', label: 'Mẫu quy trình' }
 ];
+const navTabs = computed(() => (meta.value?.perms?.manage ? TABS : [TABS[0]]));
 
 const { setQuery, getParam } = useUrlQuery();
 const tab = computed(() => (getParam('tab') === 'templates' ? 'templates' : 'processes'));

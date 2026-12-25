@@ -12,16 +12,19 @@
       <div class="field-group">
         <label>Ngày bắt đầu *</label>
         <NDatePicker v-model:formatted-value="form.start_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" />
+        <div class="faint" style="font-size: 11.5px; margin-top: 3px">Hội nhập: ngày nhận việc. Nghỉ việc: ngày nhận đơn hoặc ngày có quyết định.</div>
       </div>
-      <div class="field-group">
+      <div v-if="selectedKind !== 'offboard'" class="field-group">
         <label>Ngày hết thử việc</label>
         <NDatePicker v-model:formatted-value="form.probation_end" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable />
+        <div class="faint" style="font-size: 11.5px; margin-top: 3px">Hệ thống nhắc quản lý và Phòng HCTH trước ngày này.</div>
       </div>
     </div>
     <div class="field-group">
       <label>Ghi chú</label>
       <NInput v-model:value="form.note" type="textarea" :rows="2" />
     </div>
+    <div v-if="submitError" class="error-banner" role="alert" style="margin-bottom: 10px">{{ submitError }}</div>
 
     <div v-if="tplError" class="error-banner" role="alert">
       <span>{{ tplError }}</span><BaseButton variant="secondary" size="sm" @click="loadTemplates">Thử lại</BaseButton>
@@ -33,7 +36,15 @@
       <span>{{ previewError }}</span><BaseButton variant="secondary" size="sm" @click="loadPreview">Thử lại</BaseButton>
     </div>
     <template v-else-if="preview">
-      <b>{{ preview.items.length }} đầu mục</b>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+        <b>{{ preview.items.length }} đầu mục</b>
+        <span v-if="unassignedCount" class="ob-unassigned" role="alert">
+          {{ unassignedCount }} đầu mục chưa xác định người phụ trách
+        </span>
+      </div>
+      <p class="faint" style="font-size: 12px; margin: 4px 0 8px">
+        Có thể đổi người phụ trách từng đầu mục trước khi khởi tạo. Hạn tính theo ngày làm việc (trừ thứ Bảy, Chủ nhật).
+      </p>
       <ul class="ob-preview">
         <li v-for="it in preview.items" :key="it.template_item_id">
           <div class="ob-preview-main">
@@ -41,7 +52,14 @@
             <div class="faint">{{ it.basis }} · Hạn {{ fmtDate(it.due_date) }}</div>
           </div>
           <span v-if="SELF_KINDS.includes(it.item_kind)" class="faint">Chính người mới</span>
-          <UserSelect v-else class="ob-preview-owner" :model-value="owners[it.template_item_id] ?? it.owner_id" :clearable="false" placeholder="Chưa xác định" @update:model-value="(v) => (owners[it.template_item_id] = v)" />
+          <UserSelect
+            v-else
+            class="ob-preview-owner"
+            :model-value="owners[it.template_item_id] === undefined ? it.owner_id : owners[it.template_item_id]"
+            clearable
+            placeholder="Chưa xác định"
+            @update:model-value="(v) => (owners[it.template_item_id] = v || null)"
+          />
         </li>
       </ul>
     </template>
@@ -77,9 +95,20 @@ const previewing = ref(false);
 const previewError = ref('');
 const owners = ref({});
 const saving = ref(false);
+const submitError = ref('');
 let seq = 0;
 
 const ready = computed(() => !!(form.template_id && form.employee_id && form.start_date));
+const selectedKind = computed(() => templates.value.find((t) => t.id === form.template_id)?.kind || '');
+const unassignedCount = computed(() => {
+  if (!preview.value?.items?.length) return 0;
+  return preview.value.items.filter((it) => {
+    if (SELF_KINDS.includes(it.item_kind)) return false;
+    const v = owners.value[it.template_item_id];
+    const effective = v === undefined ? it.owner_id : v;
+    return !effective;
+  }).length;
+});
 const templateOptions = computed(() => templates.value.map((t) => ({
   value: t.id,
   label: `${props.meta.kinds?.[t.kind] || t.kind}: ${t.name} (${t.item_count} đầu mục)`
@@ -110,10 +139,12 @@ async function loadPreview() {
 }
 function close() { if (!saving.value) emit('close'); }
 async function submit() {
+  submitError.value = '';
   const changed = {};
   for (const it of preview.value.items) {
+    if (SELF_KINDS.includes(it.item_kind)) continue;
     const v = owners.value[it.template_item_id];
-    if (v && v !== it.owner_id) changed[it.template_item_id] = v;
+    if (v !== undefined && v !== it.owner_id) changed[it.template_item_id] = v || 0;
   }
   saving.value = true;
   try {
@@ -121,14 +152,15 @@ async function submit() {
       template_id: form.template_id,
       employee_id: form.employee_id,
       start_date: form.start_date,
-      probation_end: form.probation_end || null,
+      probation_end: selectedKind.value === 'offboard' ? null : (form.probation_end || null),
       note: form.note.trim() || null,
       owners: changed
     });
     toast.push(`Đã khởi tạo: ${r.items} đầu mục, giao ${r.tasks} công việc`, 'ok');
     emit('created', r.id);
   } catch (e) {
-    toast.push(e.message, 'danger');
+    submitError.value = e.message || 'Không khởi tạo được quy trình.';
+    toast.push(submitError.value, 'danger');
   } finally {
     saving.value = false;
   }
@@ -136,6 +168,7 @@ async function submit() {
 
 watch(() => props.open, (v) => {
   if (!v) return;
+  submitError.value = '';
   Object.assign(form, { template_id: null, employee_id: null, start_date: todayLocal(), probation_end: null, note: '' });
   loadPreview();
   loadTemplates();
@@ -148,4 +181,5 @@ watch(() => [form.template_id, form.employee_id, form.start_date], loadPreview);
 .ob-preview li { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
 .ob-preview-main { flex: 1 1 260px; min-width: 0; }
 .ob-preview-owner { width: 260px; max-width: 100%; }
+.ob-unassigned { color: var(--danger); font-size: 12.5px; font-weight: 700; }
 </style>

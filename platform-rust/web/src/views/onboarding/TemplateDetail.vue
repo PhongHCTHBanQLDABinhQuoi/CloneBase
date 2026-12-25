@@ -46,6 +46,7 @@
         <BaseModal :open="!!docsItem" title="Tài liệu cần đọc" @close="closeDocs">
           <template v-if="docsItem">
             <p class="faint">{{ docsItem.title }}</p>
+            <p class="faint" style="font-size: 12.5px; margin-top: -4px">Người mới mở tài liệu từ quy trình hội nhập của mình rồi bấm “Tôi đã đọc và xác nhận”.</p>
             <AttachmentsPanel entity="ob_template_item" :entity-id="docsItem.id" :can-upload="manage" title="Tài liệu" />
           </template>
         </BaseModal>
