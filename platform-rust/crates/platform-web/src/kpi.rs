@@ -1931,9 +1931,18 @@ async fn meta(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
         "statuses": {"draft": status_label("draft"), "submitted": status_label("submitted"), "dept_reviewed": status_label("dept_reviewed"), "hr_reviewed": status_label("hr_reviewed"), "approved": status_label("approved")},
         "steps": STEPS,
         "perms": {"manage": u.can(PERM_MANAGE), "approve": u.can(PERM_APPROVE), "viewAll": KpiService::can_see_all(&u), "record": u.can(PERM_RECORD) || u.is_admin, "managedDeptIds": u.managed_dept_ids},
-        "modules": {"tasks": false, "timeoff": false, "meetings": false, "news": false}}))
+        "modules": {"tasks": true, "timeoff": true, "meetings": true, "news": true}}))
 }
-async fn periods_list(Extension(s): Svc, AuthUser(_u): AuthUser) -> Out {
+/// Danh sách kỳ kèm số phiếu toàn cơ quan: chỉ người xem được phiếu của người khác (cùng điều kiện với chi tiết kỳ).
+fn need_period_access(u: &User) -> Result<(), axum::response::Response> {
+    if KpiService::can_see_all(u) || !u.managed_dept_ids.is_empty() {
+        Ok(())
+    } else {
+        Err(into_resp(forbidden("Bạn chỉ xem được phiếu đánh giá của mình (trang Đánh giá xếp loại)")))
+    }
+}
+async fn periods_list(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
+    need_period_access(&u)?;
     j(s.list_periods().await)
 }
 /// Sau khi một bước trên phiếu thành công: nhật ký, thông báo đúng người, sự kiện A3.

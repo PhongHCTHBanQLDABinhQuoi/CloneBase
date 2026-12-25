@@ -50,6 +50,8 @@ function buildRoutes(r, ctx) {
 
   // ===================================================================== Kỳ đánh giá
   r.get('/periods', (req, res) => {
+    // Danh sách kỳ kèm số phiếu toàn cơ quan: cùng điều kiện với chi tiết kỳ.
+    if (!svc.canSeeAll(req.user) && !(req.user.managedDeptIds || []).length) throw forbidden('Bạn chỉ xem được phiếu đánh giá của mình (trang Đánh giá xếp loại)');
     const rows = db.all(`SELECT p.*, u.full_name AS created_by_name,
         (SELECT COUNT(*) FROM kpi_evaluations e WHERE e.period_id = p.id AND e.deleted_at IS NULL) AS total,
         (SELECT COUNT(*) FROM kpi_evaluations e WHERE e.period_id = p.id AND e.deleted_at IS NULL AND e.status = 'draft') AS n_draft,
