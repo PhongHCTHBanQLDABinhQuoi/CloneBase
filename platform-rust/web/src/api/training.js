@@ -23,6 +23,7 @@ export const trainingApi = {
   exportPlan: (id, format) => api.download(`${B}/plans/${id}/export`, `ke-hoach-dao-tao.${format}`, { query: { format } }),
 
   courses: (query) => api.get(`${B}/courses`, { query }),
+  coursesMeta: (query) => api.getMeta(`${B}/courses`, { query }),
   course: (id) => api.get(`${B}/courses/${id}`),
   createCourse: (body) => api.post(`${B}/courses`, body),
   updateCourse: (id, body) => api.put(`${B}/courses/${id}`, body),
@@ -62,8 +63,10 @@ export const trainingApi = {
   saveAnswers: (aid, answers) => api.put(`${B}/attempts/${aid}/answers`, { answers }),
   submitAttempt: (aid, answers) => api.post(`${B}/attempts/${aid}/submit`, { answers }),
   grading: (status) => api.get(`${B}/grading`, { query: { status } }),
+  gradingMeta: (status) => api.getMeta(`${B}/grading`, { query: { status } }),
   grade: (aid, body) => api.post(`${B}/attempts/${aid}/grade`, body),
 
   reports: (query) => api.get(`${B}/reports`, { query }),
+  reportsMeta: (query) => api.getMeta(`${B}/reports`, { query }),
   exportReport: (query, format) => api.download(`${B}/reports`, `bao-cao-dao-tao.${format}`, { query: { ...query, format } })
 };

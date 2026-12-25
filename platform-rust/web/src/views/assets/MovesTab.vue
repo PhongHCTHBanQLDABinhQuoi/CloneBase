@@ -8,6 +8,7 @@
     <BaseButton variant="ghost" size="sm" :loading="busy" @click="run(() => assetsApi.exportMoves(query()))"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
   </FilterBar>
 
+  <TruncationNotice :truncated="trunc.truncated" :shown="data?.length || 0" :total="trunc.total" />
   <StateView :state="state === 'ready' && !data?.length ? 'empty' : state" title="Chưa có biên bản nào" icon="send" :message="error" @retry="load()">
     <DataTable :columns="cols" :rows="data || []" @row-click="(r) => $emit('open', r.id)">
       <template #cell-code="{ row }"><div><b>{{ row.code }}</b><div class="faint">{{ row.type_label }}</div></div></template>
@@ -28,6 +29,7 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import StateView from '@/components/shared/StateView.vue';
+import TruncationNotice from '@/components/shared/TruncationNotice.vue';
 import { assetsApi } from '@/api/assets';
 import { MOVE_TONE, fmtDate, opts, useAction, useLoader } from './assetsShared';
 
@@ -41,7 +43,13 @@ const { busy, run } = useAction();
 const f = reactive({ q: '', type: null, status: null, from: null, to: null });
 const mine = ref(false);
 const query = () => ({ ...f, scope: mine.value ? 'mine' : null });
-const { data, state, error, load } = useLoader(() => assetsApi.moves(query()));
+const trunc = reactive({ total: null, truncated: false });
+const { data, state, error, load } = useLoader(async () => {
+  const r = await assetsApi.movesMeta(query());
+  trunc.total = r.total;
+  trunc.truncated = r.truncated;
+  return r.data;
+});
 const statusOpts = [{ value: 'open', label: 'Đang mở' }, ...opts(props.meta.moveStatus)];
 const cols = [
   { key: 'code', label: 'Biên bản' }, { key: 'asset_names', label: 'Tài sản', minWidth: 220 }, { key: 'to', label: 'Đến', sortable: false },

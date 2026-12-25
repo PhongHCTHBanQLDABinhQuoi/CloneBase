@@ -27,7 +27,7 @@ use tpl::*;
 
 use crate::auth::AuthUser;
 use crate::goals::row_json;
-use crate::meetings::{add_days, bad, conflict, csv_response, db_err, fmt_d_vn, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out, R};
+use crate::meetings::{add_days, bad, conflict, csv_response, db_err, fmt_d_vn, forbidden, guard_csrf, into_resp, not_found, now_str, ok, ok_count, today_str, Out, R};
 use async_trait::async_trait;
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::HeaderMap;
@@ -1636,7 +1636,9 @@ async fn load_user(svc: &HrmService, u: &User, uid: i64) -> Result<Value, Respon
 }
 
 // ---- Danh sách
-async fn people_rows(svc: &HrmService, user: &User, q: &HashMap<String, String>) -> R<Vec<Value>> {
+/// Dựng mệnh đề WHERE của danh sách nhân sự (GỒM lọc theo quyền của người gọi). Dùng chung cho cả
+/// truy vấn lấy dữ liệu lẫn truy vấn đếm tổng, để tổng số luôn tính SAU khi đã lọc quyền.
+async fn people_where(svc: &HrmService, user: &User, q: &HashMap<String, String>) -> R<(String, Vec<Value>)> {
     let mut wh: Vec<String> = vec!["u.deleted_at IS NULL".into(), "u.username <> 'admin'".into()];
     let mut b: Vec<Value> = vec![];
     if let Some(ids) = HrmService::scope_dept_ids(user) {
@@ -1694,19 +1696,34 @@ async fn people_rows(svc: &HrmService, user: &User, q: &HashMap<String, String>)
             }
         }
     }
-    let rows = svc
-        .rows(
-            &format!(
-                "SELECT u.id, u.username, u.full_name, u.email, u.phone, u.gender, u.birth_date, u.joined_at, u.department_id, u.title, u.job_group, \
-                 u.status, u.avatar_color, u.employee_code, d.name AS department_name, ps.name AS position_name, p.*, jp.name AS job_position_name, jp.code AS job_position_code \
-                 FROM users u LEFT JOIN departments d ON d.id = u.department_id LEFT JOIN positions ps ON ps.id = u.position_id \
-                 LEFT JOIN hrm_profiles p ON p.user_id = u.id LEFT JOIN hrm_job_positions jp ON jp.id = p.job_position_id \
-                 WHERE {} ORDER BY d.sort_order, COALESCE(ps.level, 9), u.sort_order, u.full_name",
-                wh.join(" AND ")
-            ),
-            &b,
-        )
-        .await?;
+    Ok((wh.join(" AND "), b))
+}
+
+// Các bảng nối của danh sách nhân sự — DÙNG CHUNG cho truy vấn lấy dữ liệu và truy vấn đếm tổng.
+const PEOPLE_FROM: &str = "FROM users u LEFT JOIN departments d ON d.id = u.department_id \
+     LEFT JOIN positions ps ON ps.id = u.position_id \
+     LEFT JOIN hrm_profiles p ON p.user_id = u.id LEFT JOIN hrm_job_positions jp ON jp.id = p.job_position_id";
+
+/// Tổng số hồ sơ NHÌN THẤY sau khi đã lọc theo quyền của người gọi (đếm trên cùng WHERE với danh sách).
+async fn people_count(svc: &HrmService, user: &User, q: &HashMap<String, String>) -> R<i64> {
+    let (where_sql, b) = people_where(svc, user, q).await?;
+    svc.count(&format!("SELECT COUNT(*) {PEOPLE_FROM} WHERE {where_sql}"), &b).await
+}
+
+async fn people_rows(svc: &HrmService, user: &User, q: &HashMap<String, String>) -> R<Vec<Value>> {
+    let (where_sql, b) = people_where(svc, user, q).await?;
+    let mut sql = format!(
+        "SELECT u.id, u.username, u.full_name, u.email, u.phone, u.gender, u.birth_date, u.joined_at, u.department_id, u.title, u.job_group, \
+         u.status, u.avatar_color, u.employee_code, d.name AS department_name, ps.name AS position_name, p.*, jp.name AS job_position_name, jp.code AS job_position_code \
+         {PEOPLE_FROM} WHERE {where_sql} ORDER BY d.sort_order, COALESCE(ps.level, 9), u.sort_order, u.full_name"
+    );
+    // Phân trang TÙY CHỌN: giữ mặc định cũ (trả tất cả) khi KHÔNG có `limit` để không phá bên gọi hiện có
+    // (báo cáo và xuất Excel gọi không kèm `limit` nên vẫn nhận đủ). Có `limit` thì chỉ nạp + làm giàu 1 trang.
+    if let Some(lim) = q.get("limit").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n > 0) {
+        let off = q.get("offset").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n >= 0).unwrap_or(0);
+        sql.push_str(&format!(" LIMIT {} OFFSET {}", lim.min(5000), off));
+    }
+    let rows = svc.rows(&sql, &b).await?;
     let cy = svc.cycles().await;
     let mut out = vec![];
     for mut x in rows {
@@ -1728,9 +1745,14 @@ async fn people_rows(svc: &HrmService, user: &User, q: &HashMap<String, String>)
 
 async fn people_list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     // Danh sách chỉ trả trường không nhạy cảm (kể cả với HR) — trường nhạy cảm xem trong chi tiết từng hồ sơ
+    let total = e(people_count(&svc, &u, &q).await)?;
     let mut rows = e(people_rows(&svc, &u, &q).await)?;
     rows.iter_mut().for_each(strip_sensitive);
-    ok(json!(rows))
+    // Chỉ coi là "bị cắt" khi người gọi CÓ phân trang (limit) mà vẫn còn hồ sơ phía sau trang hiện tại.
+    let paged = q.get("limit").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n > 0).is_some();
+    let off = q.get("offset").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n >= 0).unwrap_or(0);
+    let truncated = paged && (off + rows.len() as i64) < total;
+    ok_count(json!(rows), total, truncated)
 }
 
 // ---- Chi tiết

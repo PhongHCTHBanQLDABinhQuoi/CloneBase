@@ -18,14 +18,14 @@
       </template>
       <template #cell-status="{ value }"><StatusChip :tone="COURSE_TONE[value]">{{ meta.course_status[value] || value }}</StatusChip></template>
     </DataTable>
-    <div v-if="(data || []).length >= 500" class="faint">Máy chủ chỉ trả tối đa 500 khóa; hãy lọc thêm để thấy đủ.</div>
+    <TruncationNotice :truncated="trunc.truncated" :shown="data?.length || 0" :total="trunc.total" />
   </StateView>
 
   <CourseFormModal :open="formOpen" :meta="meta" @close="formOpen = false" @saved="onCreated" />
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -33,6 +33,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import TruncationNotice from '@/components/shared/TruncationNotice.vue';
 import CourseFormModal from './CourseFormModal.vue';
 import { trainingApi } from '@/api/training';
 import { COURSE_TONE, toOptions, useLoader, useNav } from './trainingShared';
@@ -45,8 +46,14 @@ const kind = ref(null);
 const formOpen = ref(false);
 let timer = null;
 
+const trunc = reactive({ total: null, truncated: false });
 const { data, state, message, load } = useLoader(
-  () => trainingApi.courses({ q: search.value.trim(), status: status.value, kind: kind.value }),
+  async () => {
+    const r = await trainingApi.coursesMeta({ q: search.value.trim(), status: status.value, kind: kind.value });
+    trunc.total = r.total;
+    trunc.truncated = r.truncated;
+    return r.data;
+  },
   { isEmpty: (d) => !d?.length }
 );
 const cols = [

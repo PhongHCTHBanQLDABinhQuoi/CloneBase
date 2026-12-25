@@ -1207,6 +1207,19 @@ pub(crate) fn need_perm(u: &User, p: &str) -> Result<(), Response> {
 pub(crate) fn ok(v: Value) -> Out {
     Ok(Json(v).into_response())
 }
+/// Như `ok` nhưng đính kèm tổng số bản ghi THẬT (đếm SAU khi đã lọc theo quyền của người gọi) và
+/// cờ "đã cắt bớt" qua HTTP header `X-Total-Count` / `X-Truncated`. Giữ nguyên hình dạng JSON (mảng
+/// phẳng) để KHÔNG phá bên gọi cũ; giao diện đọc header để báo "đang hiện N trên tổng M — lọc hẹp lại".
+pub(crate) fn ok_count(v: Value, total: i64, truncated: bool) -> Out {
+    use axum::http::{HeaderName, HeaderValue};
+    let mut resp = Json(v).into_response();
+    let h = resp.headers_mut();
+    if let Ok(hv) = HeaderValue::from_str(&total.to_string()) {
+        h.insert(HeaderName::from_static("x-total-count"), hv);
+    }
+    h.insert(HeaderName::from_static("x-truncated"), HeaderValue::from_static(if truncated { "1" } else { "0" }));
+    Ok(resp)
+}
 pub(crate) fn e<T>(r: R<T>) -> Result<T, Response> {
     r.map_err(into_resp)
 }

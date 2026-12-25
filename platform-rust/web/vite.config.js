@@ -38,6 +38,9 @@ export default defineConfig({
           if (id.includes('node_modules/vue/') || id.includes('node_modules/@vue/') || id.includes('node_modules/vue-router') || id.includes('node_modules/pinia')) {
             return 'vue-vendor';
           }
+          // Da thu dua toan bo naive-ui vao 1 chunk "naive-vendor": index giam 440->76KB nhung TANG
+          // tai lan dau (~+110KB gzip) vi gom mac dinh ca phan naive-ui dang lazy theo tung tuyen thanh
+          // eager. Giu nguyen cach tach hien tai (tuyen dung import() + vue-vendor + lucide) la toi uu hon.
           return undefined;
         }
       }
