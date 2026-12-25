@@ -2,14 +2,16 @@
   <BaseModal :open="!!enrollmentId" title="Chứng nhận hoàn thành" width="720px" @close="$emit('close')">
     <StateView :state="state" :message="message" @retry="load">
       <div v-if="data" class="tr-cert">
-        <div class="tr-cert-org">{{ data.org?.parent }}<br /><strong>{{ data.org?.name }}</strong></div>
+        <div style="font-weight: 700; text-transform: uppercase">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <div style="margin-bottom: 10px"><u>Độc lập - Tự do - Hạnh phúc</u></div>
+        <div class="tr-cert-org" style="text-transform: uppercase">{{ data.org?.parent }}<br /><strong>{{ data.org?.name }}</strong></div>
         <h2>{{ data.template.title }}</h2>
         <div>{{ data.template.subtitle }}</div>
         <p class="tr-pre">{{ body }}</p>
         <div class="tr-cert-foot">
           <span>Số: {{ data.certificate_no }}</span>
           <span>
-            {{ data.template.place }}, ngày {{ fmtDate(data.completed_at) }}<br />
+            {{ data.template.place }}, {{ fmtLongDate(data.completed_at) }}<br />
             <strong>{{ data.template.signer_title }}</strong><br /><br /><br />
             {{ data.template.signer_name }}
           </span>
@@ -42,6 +44,12 @@ watch(() => props.enrollmentId, (id) => { if (id) load(); }, { immediate: true }
 
 const body = computed(() => String(data.value?.template?.body || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => data.value?.data?.[k] ?? ''));
 
+function fmtLongDate(s) {
+  const d = fmtDate(s);
+  const p = d.split('/');
+  return p.length === 3 ? `ngày ${p[0]} tháng ${p[1]} năm ${p[2]}` : `ngày ${d}`;
+}
+
 function print() {
   const w = window.open('', '_blank', 'width=1000,height=720');
   if (!w) {
@@ -62,14 +70,16 @@ function print() {
     parent.appendChild(el);
     return el;
   };
-  add('div', d.org?.parent);
-  add('strong', d.org?.name);
+  add('div', 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', doc.body).style.fontWeight = 'bold';
+  add('div', 'Độc lập - Tự do - Hạnh phúc', doc.body).style.textDecoration = 'underline';
+  add('div', String(d.org?.parent || '').toUpperCase());
+  add('strong', String(d.org?.name || '').toUpperCase());
   add('h1', d.template.title);
   add('div', d.template.subtitle);
   add('p', body.value);
   const foot = add('div', '', doc.body, 'f');
   add('div', `Số: ${d.certificate_no}`, foot);
-  add('div', `${d.template.place}, ngày ${fmtDate(d.completed_at)}\n${d.template.signer_title}\n\n\n\n${d.template.signer_name}`, foot);
+  add('div', `${d.template.place}, ${fmtLongDate(d.completed_at)}\n${d.template.signer_title}\n\n\n\n${d.template.signer_name}`, foot);
   w.focus();
   w.print();
 }

@@ -1,5 +1,7 @@
 <template>
   <div class="tr-toolbar">
+    <NInput v-model:value="search" clearable placeholder="Tìm tên học viên, phòng..." style="width: 240px" />
+    <NSelect v-model:value="statusFilter" :options="STATUS_OPTS" class="tr-sel" style="width: 170px" />
     <NCheckbox v-model:checked="showAll" @update:checked="() => load()">Gồm cả đã hủy ghi danh</NCheckbox>
     <span class="tr-grow" />
     <BaseButton variant="ghost" size="sm" :loading="busy === 'xlsx'" @click="exportAs('xlsx')">Excel</BaseButton>
@@ -11,16 +13,18 @@
   </div>
 
   <StateView :state="state" :message="message" icon="users" :title="state === 'empty' ? 'Chưa có học viên' : ''" @retry="load">
-    <DataTable :columns="cols" :rows="data || []" :clickable="false" :scroll-x="980">
+    <DataTable :columns="cols" :rows="filtered" :clickable="false" :page-size="50" :scroll-x="1080">
       <template #cell-full_name="{ row }">
         <div class="tr-strong">{{ row.full_name }}</div>
         <div class="faint">{{ [row.user_title, row.department_name].filter(Boolean).join(' · ') }}</div>
       </template>
+      <template #cell-enrolled_at="{ value }">{{ fmtDate(value) }}</template>
       <template #cell-due_date="{ value }">{{ fmtDate(value) }}</template>
       <template #cell-progress_pct="{ row }"><span class="tabular">{{ pct(row.progress_pct) }}</span></template>
       <template #cell-best_percent="{ value }"><span class="tabular">{{ pct(value) }}</span></template>
       <template #cell-status="{ row }">
         <StatusChip :tone="enrChip(row, meta).tone">{{ enrChip(row, meta).label }}</StatusChip>
+        <div v-if="row.ack_at" class="faint" style="font-size: 11.5px">Xác nhận {{ fmtDate(row.ack_at) }}</div>
         <div v-if="row.certificate_no" class="mono">{{ row.certificate_no }}</div>
       </template>
       <template #cell-_actions="{ row }">
@@ -36,7 +40,7 @@
     </DataTable>
   </StateView>
 
-  <EnrollModal :open="enrollOpen" :course-id="course.id" @close="enrollOpen = false" @saved="enrollOpen = false; changed()" />
+  <EnrollModal :open="enrollOpen" :course-id="course.id" :course-status="course.status" @close="enrollOpen = false" @saved="enrollOpen = false; changed()" />
   <CertificateModal :enrollment-id="certId" @close="certId = null" />
   <BaseModal :open="!!dueRow" title="Đổi hạn hoàn thành" @close="dueRow = null">
     <div class="field-group">
@@ -52,8 +56,8 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
-import { NCheckbox, NDatePicker } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import { NCheckbox, NDatePicker, NInput, NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -62,7 +66,7 @@ import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import EnrollModal from './EnrollModal.vue';
 import CertificateModal from './CertificateModal.vue';
-import { fmtDate } from '@/utils/format';
+import { fmtDate, normText } from '@/utils/format';
 import { trainingApi } from '@/api/training';
 import { enrChip, pct, useAction, useConfirm, useLoader } from './trainingShared';
 
@@ -70,18 +74,37 @@ const props = defineProps({ course: { type: Object, required: true }, meta: { ty
 const emit = defineEmits(['changed']);
 const { busy, run } = useAction();
 const { box, bind, ask, confirm } = useConfirm();
+const STATUS_OPTS = [
+  { value: 'all', label: 'Mọi trạng thái' },
+  { value: 'active', label: 'Đang học' },
+  { value: 'completed', label: 'Đã hoàn thành' },
+  { value: 'overdue', label: 'Quá hạn' }
+];
+const search = ref('');
+const statusFilter = ref('all');
 const showAll = ref(false);
 const enrollOpen = ref(false);
 const certId = ref(null);
 const dueRow = ref(null);
 const due = ref(null);
 const { data, state, message, load } = useLoader(() => trainingApi.enrollments(props.course.id, { all: showAll.value ? 1 : '' }), { isEmpty: (d) => !d?.length });
+const filtered = computed(() => {
+  const q = normText(search.value.trim());
+  return (data.value || []).filter((r) => {
+    if (statusFilter.value === 'overdue' && !r.overdue) return false;
+    if (statusFilter.value === 'active' && r.status !== 'active') return false;
+    if (statusFilter.value === 'completed' && r.status !== 'completed') return false;
+    if (!q) return true;
+    return normText(`${r.full_name || ''} ${r.department_name || ''} ${r.user_title || ''}`).includes(q);
+  });
+});
 const cols = [
   { key: 'full_name', label: 'Học viên', minWidth: 200 },
+  { key: 'enrolled_at', label: 'Ngày ghi danh', width: 120 },
   { key: 'due_date', label: 'Hạn', width: 110 },
   { key: 'progress_pct', label: 'Tiến độ', width: 90, align: 'right' },
   { key: 'best_percent', label: 'Điểm', width: 80, align: 'right' },
-  { key: 'status', label: 'Trạng thái', width: 140 },
+  { key: 'status', label: 'Trạng thái', width: 150 },
   { key: '_actions', label: '', width: 260 }
 ];
 

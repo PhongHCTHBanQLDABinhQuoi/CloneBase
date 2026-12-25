@@ -7,14 +7,16 @@
 
   <StateView :state="state" :message="message" icon="book" :title="state === 'empty' ? 'Chưa có khóa học phù hợp' : ''" @retry="load">
     <DataTable :columns="cols" :rows="data || []" @row-click="open">
+      <template #cell-code="{ value }"><span class="mono">{{ value || '—' }}</span></template>
       <template #cell-title="{ row }">
         <div class="tr-strong">{{ row.title }}</div>
-        <div class="faint">{{ [row.code, row.category, meta.course_kinds[row.kind]].filter(Boolean).join(' · ') }}</div>
+        <div class="faint">{{ [row.category, meta.course_kinds[row.kind]].filter(Boolean).join(' · ') }}</div>
       </template>
-      <template #cell-content="{ row }"><span class="tabular">{{ row.lesson_count }} bài · {{ row.quiz_count }} KT</span></template>
-      <template #cell-enrolled="{ row }">
-        <span class="tabular">{{ row.completed }}/{{ row.enrolled }}</span>
-        <div v-if="row.overdue" class="tr-danger">{{ row.overdue }} quá hạn</div>
+      <template #cell-lesson_count="{ value }"><span class="tabular">{{ value ?? 0 }}</span></template>
+      <template #cell-quiz_count="{ value }"><span class="tabular">{{ value ?? 0 }}</span></template>
+      <template #cell-enrolled="{ row }"><span class="tabular">{{ row.completed }}/{{ row.enrolled }}</span></template>
+      <template #cell-overdue="{ value }">
+        <span :class="['tabular', { 'tr-danger': value > 0 }]"><strong>{{ value || 0 }}</strong></span>
       </template>
       <template #cell-status="{ value }"><StatusChip :tone="COURSE_TONE[value]">{{ meta.course_status[value] || value }}</StatusChip></template>
     </DataTable>
@@ -57,9 +59,12 @@ const { data, state, message, load } = useLoader(
   { isEmpty: (d) => !d?.length }
 );
 const cols = [
-  { key: 'title', label: 'Khóa học', minWidth: 260 },
-  { key: 'content', label: 'Nội dung', width: 120, sortable: false },
-  { key: 'enrolled', label: 'Hoàn thành', width: 120, align: 'right' },
+  { key: 'code', label: 'Mã', width: 100 },
+  { key: 'title', label: 'Khóa học', minWidth: 240 },
+  { key: 'lesson_count', label: 'Bài học', width: 85, align: 'right' },
+  { key: 'quiz_count', label: 'Kiểm tra', width: 90, align: 'right' },
+  { key: 'enrolled', label: 'Hoàn thành', width: 110, align: 'right' },
+  { key: 'overdue', label: 'Quá hạn', width: 90, align: 'right' },
   { key: 'status', label: 'Trạng thái', width: 130 }
 ];
 const debounced = () => { clearTimeout(timer); timer = setTimeout(() => load(), 300); };

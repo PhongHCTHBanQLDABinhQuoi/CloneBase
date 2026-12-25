@@ -27,6 +27,7 @@
       <p v-if="p.note" class="tr-pre">{{ p.note }}</p>
       <div v-if="p.submitted_at" class="faint">Trình bởi {{ p.submitted_by_name || '—' }} lúc {{ fmtDateTime(p.submitted_at) }}</div>
       <div v-if="p.decided_at" class="faint">{{ meta.plan_status[p.status] }} bởi {{ p.decided_by_name || '—' }} lúc {{ fmtDateTime(p.decided_at) }}{{ p.decision_note ? `: ${p.decision_note}` : '' }}</div>
+      <div class="faint" style="margin-top: 4px">Tổng kinh phí dự kiến (các dòng chưa hủy): <strong class="tabular">{{ fmtMoney(totalBudget) }}</strong></div>
 
       <div class="tr-toolbar">
         <strong>Khóa, lớp ({{ p.items.length }})</strong>
@@ -48,7 +49,7 @@
           </div>
           <div class="tr-acts">
             <BaseButton v-if="p.can_update_items" variant="secondary" size="sm" @click="openItem(x)">{{ p.can_edit ? 'Sửa' : 'Cập nhật' }}</BaseButton>
-            <BaseButton v-if="p.can_update_items && !x.course_title" variant="ghost" size="sm" @click="toCourse(x)">Tạo khóa nội bộ</BaseButton>
+            <BaseButton v-if="p.can_update_items && !x.course_title && x.kind !== 'external'" variant="ghost" size="sm" @click="toCourse(x)">Tạo khóa nội bộ</BaseButton>
             <BaseButton v-if="p.can_edit" variant="ghost" size="sm" @click="removeItem(x)">Xóa</BaseButton>
           </div>
         </div>
@@ -64,7 +65,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
@@ -88,6 +89,7 @@ const formOpen = ref(false);
 const itemOpen = ref(false);
 const item = ref(null);
 const { data: p, state, message, load } = useLoader(() => trainingApi.plan(props.id));
+const totalBudget = computed(() => (p.value?.items || []).filter((x) => x.status !== 'cancelled').reduce((s, x) => s + (Number(x.budget) || 0), 0));
 
 async function act(key, fn, okMsg) {
   const ok = await run(key, fn, okMsg);
