@@ -19,6 +19,7 @@
 
 mod schedule;
 mod watch;
+mod templates_more;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::tables_svc::{all, count, ids_p, insert_id, one, parse_json, placeholders, run, unaccent, vi, vs, P, R};
@@ -1295,6 +1296,10 @@ async fn schedule_meta(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
     js(json!({"events": events, "tables": tables}))
 }
 
+async fn more_templates(AuthUser(u): AuthUser) -> Out {
+    need(&u)?;
+    js(json!(templates_more::list()))
+}
 async fn templates(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
     need(&u)?;
     let dept = |code: &'static str| { let db = s.db.clone(); async move { one(&db, "SELECT id, name FROM departments WHERE code = ? AND deleted_at IS NULL", &[P::S(code.into())]).await } };
@@ -1544,6 +1549,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/automation/meta", get(meta))
         .route("/api/automation/schedule-meta", get(schedule_meta))
         .route("/api/automation/templates", get(templates))
+        .route("/api/automation/templates-more", get(more_templates))
         .route("/api/automation/sample", get(sample))
         .route("/api/automation/test", post(test_unsaved))
         .route("/api/automation/rules", get(list_rules).post(create_rule))
