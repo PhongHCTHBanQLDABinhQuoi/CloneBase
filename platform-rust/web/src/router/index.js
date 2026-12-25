@@ -415,13 +415,30 @@ const router = createRouter({
   routes
 });
 
+export const HOME_PATH = '/home';
+
+/**
+ * Lọc tham số `redirect` trước khi điều hướng: chỉ nhận đường dẫn nội bộ của chính ứng dụng,
+ * để một liên kết bên ngoài không lái người vừa đăng nhập sang nơi khác.
+ */
+export function safeRedirect(raw) {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof v !== 'string' || !v) return null;
+  // Chặn `//máy-chủ-khác`, `http://…`, `javascript:…` và chính trang đăng nhập (tránh lặp vô hạn).
+  if (!v.startsWith('/') || v.startsWith('//')) return null;
+  if (v === '/login' || v.startsWith('/login?') || v.startsWith('/login#')) return null;
+  return v;
+}
+
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
   if (auth.booting) {
     await auth.checkSession();
   }
   if (!to.meta?.public && !auth.isAuthenticated) {
-    return { path: '/login', query: to.query };
+    // Nhớ trang người dùng định mở (liên kết sâu từ thông báo, thư) để quay lại sau khi đăng nhập.
+    const back = safeRedirect(to.fullPath);
+    return { path: '/login', query: back ? { ...to.query, redirect: back } : { ...to.query } };
   }
   // Tài khoản còn mật khẩu tạm: máy chủ chặn mọi chức năng (403 MUST_CHANGE_PASSWORD) cho tới khi đổi xong,
   // nên giữ người dùng ở màn đăng nhập — nơi có bước đổi mật khẩu.
@@ -430,7 +447,10 @@ router.beforeEach(async (to) => {
     return { path: '/login' };
   }
   if (to.path === '/login' && auth.isAuthenticated && !mustChange) {
-    return { path: '/home', query: to.query };
+    const back = safeRedirect(to.query.redirect);
+    if (back) return back;
+    const { redirect: _unused, ...rest } = to.query;
+    return { path: HOME_PATH, query: rest };
   }
   return true;
 });
