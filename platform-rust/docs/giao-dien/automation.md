@@ -78,6 +78,8 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+> Gói 8 (25/12/2026): phần lớn mục dưới đây đã làm. Xem bảng "Trạng thái gói 8" trong `BASE-LARK-CON-THIEU.md`; bảng cũ bên dưới giữ để đối chiếu.
+
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
 | Kích hoạt **theo lịch** (mỗi sáng thứ Hai, cuối tháng) và **nhắc trước hạn N ngày** trên cột ngày của bảng dữ liệu / công việc | Lark Automation | Cao | Máy chủ chỉ có kích hoạt theo sự kiện. Nhắc hạn (gói thầu, hợp đồng, nghiệm thu) là nhu cầu thường xuyên của Ban. |

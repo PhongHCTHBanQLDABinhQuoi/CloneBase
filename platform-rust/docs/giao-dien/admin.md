@@ -244,6 +244,8 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+> Gói 8 (25/12/2026): phần lớn mục dưới đây đã làm. Xem bảng "Trạng thái gói 8" trong `BASE-LARK-CON-THIEU.md`; bảng cũ bên dưới giữ để đối chiếu.
+
 Nguồn: `docs/song-song/doi-chieu-base-D-nentang.md` (mục `admin`, ánh xạ **Base Account**) và các đặc tả Lark `d15-auth-states`, `d17-admin-shell`, `d18-notifications`, `d20-command-palette`, `notifications-search`.
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |

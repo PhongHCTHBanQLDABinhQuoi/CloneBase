@@ -135,3 +135,16 @@ Các mục sau cần máy chủ mở rộng/bổ sung tuyến (giao diện khôn
 | `tables` | Cột Tổng hợp (Rollup) | Chưa có ở máy chủ lẫn giao diện |
 | `tables` | Thanh tổng hợp cuối bảng (Đếm/Tổng/TB) | Chưa có tuyến trả số tổng hợp |
 | `training` | Kết xuất PDF chứng nhận từ máy chủ | Rust chưa sinh PDF chứng nhận |
+
+## Phát hiện khi chạy bộ hợp đồng qua cổng Rust (gói 8, 25/12/2026)
+
+Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản dựng của `main`.
+
+| Phân hệ | Đường dẫn | Hiện tượng |
+|---|---|---|
+| meetings, delegation, booking, tasks | `...?format=csv&as=xlsx` | Cổng Rust không trả tệp xlsx |
+| core | Mã API `Authorization: Bearer` trên tuyến Rust đã nhận | Trả 401 "Phiên đăng nhập đã hết hạn" |
+| drive | Tìm trong nội dung tệp Word, PDF | 2 ca không đạt |
+| hrm | Bộ `tests/contract/hrm` | Dừng ở ca đầu (`r.data.every is not a function`) |
+| admin | SSO với hệ thống định danh | Chưa có ở cả hai bản |
+
