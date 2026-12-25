@@ -80,7 +80,7 @@ async function usersTab(el, ctx) {
 
   const userFields = (isNew) => [
     { type: 'section', label: 'Tài khoản' },
-    { name: 'username', label: 'Tên đăng nhập', required: true, disabled: !isNew, help: 'Chữ không dấu, số, dấu chấm. VD: phuclv' },
+    { name: 'username', label: 'Tên đăng nhập', required: true, disabled: !isNew, help: 'Chữ không dấu, số, dấu chấm. VD: nv01' },
     { name: 'full_name', label: 'Họ và tên', required: true },
     isNew ? { name: 'password', label: 'Mật khẩu ban đầu', type: 'password', help: 'Để trống = mật khẩu mặc định của hệ thống. Người dùng phải đổi khi đăng nhập lần đầu.' } : null,
     canRoles ? { name: 'roles', label: 'Vai trò', type: 'checks', options: roles.map((r) => ({ value: r.code, label: r.name })) } : null,
