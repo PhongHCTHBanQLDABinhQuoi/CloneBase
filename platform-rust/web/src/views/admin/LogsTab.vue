@@ -20,7 +20,7 @@
       <template #cell-success="{ row }"><StatusChip :tone="row.success ? 'done' : 'danger'">{{ row.success ? 'Thành công' : 'Thất bại' }}</StatusChip></template>
     </DataTable>
     <div class="adm-pager">
-      <NPagination v-model:page="page" :page-size="50" :item-count="list.data?.total || 0" @update:page="list.load"><template #prefix>{{ list.data?.total }} dòng</template></NPagination>
+      <NPagination v-model:page="page" :page-size="50" :item-count="list.data?.total || 0" @update:page="onPage"><template #prefix>{{ list.data?.total }} dòng</template></NPagination>
     </div>
   </StateView>
 
@@ -50,14 +50,28 @@ import StateView from '@/components/shared/StateView.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import { adminApi } from '@/api/admin';
 import { useUrlQuery } from '@/composables/useUrlQuery';
+import { useUrlState } from '@/composables/useUrlState';
 import { fmtDateTime } from '@/utils/format';
 import { useAction, useLoader } from './shared';
 
 const props = defineProps({ kind: { type: String, required: true } }); // audit | logins
 const isAudit = computed(() => props.kind === 'audit');
 const { setQuery, getParam } = useUrlQuery();
-const f = reactive({ q: '', from: null, to: null, user_id: null, action: '', entity: '', success: null, ip: '' });
-const page = ref(1);
+const { state: urlState, sync: syncUrl } = useUrlState(
+  { q: '', from: '', to: '', user_id: '', action: '', entity: '', success: '', ip: '', page: 1 },
+  { types: { from: 'date', to: 'date', page: 'number' }, validators: { page: (v) => v >= 1 } }
+);
+const f = reactive({
+  q: urlState.q || '',
+  from: urlState.from || null,
+  to: urlState.to || null,
+  user_id: urlState.user_id ? Number(urlState.user_id) || null : null,
+  action: urlState.action || '',
+  entity: urlState.entity || '',
+  success: urlState.success || null,
+  ip: urlState.ip || ''
+});
+const page = ref(urlState.page || 1);
 const successOptions = [{ value: '1', label: 'Thành công' }, { value: '0', label: 'Thất bại' }];
 const auditCols = [{ key: 'created_at', label: 'Thời điểm', width: 140 }, { key: 'user_name', label: 'Người thực hiện', width: 160 }, { key: 'action', label: 'Hành động', width: 170 }, { key: 'summary', label: 'Nội dung', minWidth: 240 }];
 const loginCols = [{ key: 'created_at', label: 'Thời điểm', width: 140 }, { key: 'username', label: 'Tài khoản', width: 130 }, { key: 'full_name', label: 'Họ tên', width: 150 }, { key: 'success', label: 'Kết quả', width: 110 }, { key: 'reason', label: 'Lý do', width: 150 }, { key: 'ip', label: 'IP', width: 120 }, { key: 'browser', label: 'Trình duyệt', width: 140 }];
@@ -67,8 +81,27 @@ function params() {
   return isAudit.value ? { ...base, action: f.action, entity: f.entity } : { ...base, success: f.success, ip: f.ip };
 }
 const list = useLoader(() => (isAudit.value ? adminApi.audit : adminApi.loginHistory)({ ...params(), page: page.value, size: 50 }));
+function syncState() {
+  syncUrl({
+    q: f.q.trim(),
+    from: f.from || '',
+    to: f.to || '',
+    user_id: f.user_id ? String(f.user_id) : '',
+    action: isAudit.value ? f.action.trim() : '',
+    entity: isAudit.value ? f.entity.trim() : '',
+    success: isAudit.value ? '' : (f.success || ''),
+    ip: isAudit.value ? '' : f.ip.trim(),
+    page: page.value > 1 ? page.value : 1
+  });
+}
 function apply() {
   page.value = 1;
+  syncState();
+  list.load();
+}
+function onPage(p) {
+  page.value = p;
+  syncState();
   list.load();
 }
 let timer = null;

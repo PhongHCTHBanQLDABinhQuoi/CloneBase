@@ -136,6 +136,7 @@ import { NDatePicker, NSelect } from 'naive-ui';
 import { dashboardApi } from '@/api/dashboard';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
+import { useUrlState } from '@/composables/useUrlState';
 import { fmtDate, fmtDateTime, pad2, todayIso } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -154,10 +155,31 @@ const toast = useToastStore();
 const canMain = computed(() => auth.hasPerm('dashboard.view') || auth.hasPerm('dashboard.view_all') || auth.user?.is_admin);
 const activeTab = ref(canMain.value ? (route.query.tab === 'boards' ? 'boards' : 'main') : 'boards');
 
-const preset = ref('month');
-const customFrom = ref(`${new Date().getFullYear()}-${pad2(new Date().getMonth() + 1)}-01`);
-const customTo = ref(todayIso());
-const deptId = ref(null);
+const defaultFrom = `${new Date().getFullYear()}-${pad2(new Date().getMonth() + 1)}-01`;
+const defaultTo = todayIso();
+const { state: filterState, sync: syncFilters } = useUrlState(
+  { preset: 'month', from: '', to: '', dept: '' },
+  {
+    types: { preset: 'string', from: 'date', to: 'date', dept: 'string' },
+    validators: { preset: ['month', 'last_month', 'quarter', 'year', 'd30', 'd90', 'custom'] }
+  }
+);
+const preset = computed({
+  get: () => filterState.preset || 'month',
+  set: (v) => syncFilters({ preset: v, ...(v === 'custom' ? { from: customFrom.value, to: customTo.value } : { from: '', to: '' }) })
+});
+const customFrom = computed({
+  get: () => filterState.from || defaultFrom,
+  set: (v) => syncFilters({ from: v || '' })
+});
+const customTo = computed({
+  get: () => filterState.to || defaultTo,
+  set: (v) => syncFilters({ to: v || '' })
+});
+const deptId = computed({
+  get: () => (filterState.dept ? Number(filterState.dept) || null : null),
+  set: (v) => syncFilters({ dept: v ? String(v) : '' })
+});
 
 const presetOpts = [
   { value: 'month', label: 'Tháng này' },
@@ -233,7 +255,13 @@ function switchTab(t) {
   activeTab.value = t;
   selectedBoard.value = null;
   boardData.value = null;
-  router.replace({ path: route.path, query: t === 'main' ? {} : { tab: t } });
+  const keep = {};
+  if (t !== 'main') keep.tab = t;
+  if (filterState.preset && filterState.preset !== 'month') keep.preset = filterState.preset;
+  if (filterState.preset === 'custom' && filterState.from) keep.from = filterState.from;
+  if (filterState.preset === 'custom' && filterState.to) keep.to = filterState.to;
+  if (filterState.dept) keep.dept = filterState.dept;
+  router.replace({ path: route.path, query: keep });
   reload();
 }
 function onPresetChange() { if (preset.value !== 'custom') reload(); }
@@ -243,15 +271,23 @@ async function openBoard(id) {
   try {
     selectedBoard.value = await dashboardApi.boardDetail(id);
     activeTab.value = 'boards';
-    preset.value = selectedBoard.value?.preset || 'month';
-    router.replace({ path: route.path, query: { tab: 'boards', board: id } });
+    const nextPreset = selectedBoard.value?.preset || filterState.preset || 'month';
+    const query = { tab: 'boards', board: String(id) };
+    if (nextPreset !== 'month') query.preset = nextPreset;
+    if (nextPreset === 'custom' && filterState.from) query.from = filterState.from;
+    if (nextPreset === 'custom' && filterState.to) query.to = filterState.to;
+    if (filterState.dept) query.dept = filterState.dept;
+    router.replace({ path: route.path, query });
     boardData.value = await dashboardApi.boardData(id, { ...rangeObj(), department_id: deptId.value || undefined });
   } catch (e) { errorMsg.value = e.message; }
   finally { loading.value = false; }
 }
 function closeBoard() {
   selectedBoard.value = null; boardData.value = null;
-  router.replace({ path: route.path, query: { tab: 'boards' } });
+  const query = { tab: 'boards' };
+  if (filterState.preset && filterState.preset !== 'month') query.preset = filterState.preset;
+  if (filterState.dept) query.dept = filterState.dept;
+  router.replace({ path: route.path, query });
 }
 function openNewBoard() { editingBoard.value = null; editorOpen.value = true; }
 function editBoard(b) { editingBoard.value = b; editorOpen.value = true; }
