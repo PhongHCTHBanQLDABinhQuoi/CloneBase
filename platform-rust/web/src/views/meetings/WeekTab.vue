@@ -11,6 +11,7 @@
         <NSelect v-model:value="scope" :options="scopes" class="mt-sel" aria-label="Phạm vi lịch" @update:value="load" />
         <DeptSelect v-if="scope === 'dept'" v-model="deptId" class="mt-sel" placeholder="Phòng của tôi" @update:model-value="load" />
         <NCheckbox v-model:checked="cancelled" @update:checked="load">Cả lịch đã hủy</NCheckbox>
+        <BaseButton variant="secondary" size="sm" :disabled="!data.days.length" @click="printOpen = true"><AppIcon name="printer" :size="14" /><span>In lịch tuần</span></BaseButton>
         <BaseButton variant="secondary" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>Xuất CSV</span></BaseButton>
       </div>
     </div>
@@ -37,6 +38,7 @@
         </section>
       </div>
     </StateView>
+    <WeekPrintPreview :open="printOpen" :data="data" @close="printOpen = false" />
   </div>
 </template>
 
@@ -50,6 +52,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
+import WeekPrintPreview from './WeekPrintPreview.vue';
 import { RESPONSE, WEEKDAY_NAMES, addDays, hm, useAct } from './util';
 
 defineEmits(['open', 'create']);
@@ -66,6 +69,7 @@ const scope = ref('org');
 const deptId = ref(null);
 const cancelled = ref(false);
 const data = ref({ days: [], items: [] });
+const printOpen = ref(false);
 const loading = ref(true);
 const error = ref('');
 let seq = 0;

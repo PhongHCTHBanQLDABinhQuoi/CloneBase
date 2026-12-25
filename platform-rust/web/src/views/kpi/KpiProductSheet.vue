@@ -7,6 +7,7 @@
           <h3>{{ d.sheet.full_name }} — Quý {{ d.sheet.quarter }}/{{ d.sheet.year }}</h3>
           <StatusChip :tone="SHEET_TONES[d.sheet.status]">{{ d.statuses[d.sheet.status] }}</StatusChip>
           <span class="kpi-spacer" />
+          <BaseButton variant="secondary" size="sm" @click="printOpen = true">In bảng sản phẩm</BaseButton>
           <BaseButton variant="secondary" size="sm" :loading="busy" @click="run(() => kpiApi.exportSheet(id))">Xuất Excel</BaseButton>
           <BaseButton v-if="d.can.import_tasks" variant="secondary" size="sm" :loading="busy" @click="importTasks">Lấy từ Công việc</BaseButton>
           <BaseButton v-if="d.can.edit" size="sm" @click="openItem()">Thêm dòng</BaseButton>
@@ -72,6 +73,7 @@
       </template>
     </BaseModal>
     <KpiConfirm ref="confirm" />
+    <KpiProductSheetPrint :open="printOpen" :data="d" @close="printOpen = false" />
   </div>
 </template>
 
@@ -84,6 +86,7 @@ import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import KpiConfirm from './KpiConfirm.vue';
+import KpiProductSheetPrint from './KpiProductSheetPrint.vue';
 import { kpiApi } from '@/api/kpi';
 import { useAuthStore } from '@/stores/auth';
 import { fmtDate, fmtDateTime } from '@/utils/format';
@@ -105,6 +108,7 @@ const reload = () => load({ silent: true });
 const item = ref(null);
 const catalog = ref([]);
 const confirm = ref(null);
+const printOpen = ref(false);
 const TEXT = ['name', 'output', 'work_type', 'std_points', 'difficulty', 'due_date', 'done_date', 'progress_pct', 'evidence', 'note'];
 
 async function openItem(it) {

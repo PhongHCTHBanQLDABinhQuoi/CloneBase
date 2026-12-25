@@ -102,6 +102,7 @@
           <BaseButton v-if="a.revoke" variant="danger" @click="revoke">Thu hồi phê duyệt</BaseButton>
           <BaseButton v-if="a.appeal" variant="warn" @click="appeal">Kiến nghị kết quả</BaseButton>
           <BaseButton v-if="a.remove" variant="danger" @click="remove">Loại phiếu khỏi kỳ</BaseButton>
+          <BaseButton variant="secondary" @click="printOpen = true">In Mẫu {{ d.form?.mau || '1A' }}</BaseButton>
           <span v-if="a.appealDeadline" class="faint">Hạn kiến nghị: {{ fmtDate(a.appealDeadline) }}</span>
         </div>
 
@@ -155,6 +156,7 @@
       </template>
     </BaseModal>
     <KpiConfirm ref="confirm" />
+    <KpiEvalPrint :open="printOpen" :data="d" @close="printOpen = false" />
   </div>
 </template>
 
@@ -169,6 +171,7 @@ import StateView from '@/components/shared/StateView.vue';
 import StepBar from '@/components/shared/StepBar.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import KpiConfirm from './KpiConfirm.vue';
+import KpiEvalPrint from './KpiEvalPrint.vue';
 import { kpiApi } from '@/api/kpi';
 import { fmtDate, fmtDateTime } from '@/utils/format';
 import { EVAL_TONES, num, rankLabel, rankOptions, useKpiNav, useLoad, useRun } from './kpiShared';
@@ -196,6 +199,7 @@ const report = ref('');
 const comment = ref('');
 const override = ref('');
 const overrideReason = ref('');
+const printOpen = ref(false);
 
 const { data: d, view, load } = useLoad(async () => {
   const r = await kpiApi.evaluation(props.id);

@@ -71,12 +71,14 @@
       <BaseButton v-if="item.perm?.decide" variant="danger" @click="rejectOpen = true">Không duyệt</BaseButton>
       <BaseButton v-if="item.perm?.edit" variant="secondary" @click="$emit('edit', item)">Sửa đơn</BaseButton>
       <BaseButton v-if="item.perm?.cancel" variant="ghost" @click="cancelOpen = true">Hủy đơn</BaseButton>
+      <BaseButton variant="secondary" @click="printOpen = true"><AppIcon name="printer" :size="14" /><span>In đơn</span></BaseButton>
       <BaseButton variant="ghost" @click="downloadDocx"><AppIcon name="fileDown" :size="14" /><span>Word</span></BaseButton>
     </template>
 
     <ConfirmModal :open="approveOpen" title="Duyệt đơn nghỉ / công tác" reason-mode="optional" reason-label="Ý kiến duyệt" ok-text="Phê duyệt" @close="approveOpen = false" @confirm="doApprove" />
     <ConfirmModal :open="rejectOpen" title="Không duyệt đơn" reason-mode="required" reason-label="Lý do không duyệt" ok-text="Không duyệt" danger @close="rejectOpen = false" @confirm="doReject" />
     <ConfirmModal :open="cancelOpen" title="Hủy đơn nghỉ / công tác" :reason-mode="isOwner ? 'optional' : 'required'" reason-label="Lý do hủy" ok-text="Hủy đơn" danger @close="cancelOpen = false" @confirm="doCancel" />
+    <TimeoffPrintPreview :open="printOpen" :item="item" @close="printOpen = false" />
   </DetailDrawer>
 </template>
 
@@ -97,6 +99,7 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
+import TimeoffPrintPreview from './TimeoffPrintPreview.vue';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -112,6 +115,7 @@ const errorMsg = ref('');
 const approveOpen = ref(false);
 const rejectOpen = ref(false);
 const cancelOpen = ref(false);
+const printOpen = ref(false);
 
 const isOwner = computed(() => Number(item.value?.user_id) === Number(auth.user?.id) || Number(item.value?.created_by) === Number(auth.user?.id));
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : 'ready'));
