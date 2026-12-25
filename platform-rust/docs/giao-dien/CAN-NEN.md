@@ -53,3 +53,28 @@
 4. `components/layout/SideNav.vue`: `canAdmin` kiểm `admin.view`/`admin.manage` (không tồn tại) nên hr/director/manager không thấy mục Quản trị.
 5. `config/modulesRegistry.js`: còn dữ liệu mẫu của admin.
 6. Ký số xem trước PDF nạp `/vendor/pdfjs` do Node phát: cần Rust tự phục vụ và proxy `/vendor` trong `vite.config.js`.
+
+---
+
+# Trạng thái xử lý (phiên Nền)
+
+Mọi mục ghi ở trên đã được xử lý, chia làm hai đợt:
+
+- **Đợt 1 — commit `d054e0a`:** redirect deep-link trong `router/index.js` cho hrm, recruit, attendance,
+  gpmb, citizen, ipm, tables, assets, automation, booking, chat, meetings, workflow, goals, esign,
+  onboarding, training, kpi; `ToastHost` nhận thêm tone `success`/`error`; bỏ `AppShell` bọc lồng trong
+  các view; sửa cờ quyền `canAdmin` của `SideNav.vue`.
+- **Đợt 2 — commit `93d6b81`:** 4 mục còn lại dưới đây.
+
+| # | Mục | Trạng thái | Cách xử lý |
+|---|---|---|---|
+| 1 | `utils/format.js` `sanitizeHtml` bỏ tiêu đề/bảng/liên kết; Drive phải tự viết bộ lọc riêng | **ĐÃ XONG** (`93d6b81`) | Đưa danh sách trắng đầy đủ (h1–h4, table/thead/tbody/tr/th/td, a, blockquote/pre/code/hr/span/s/sub/sup) vào `utils/format.js`, khớp danh sách trắng của backend `drive.rs`; chặn `script`/`style`/`iframe`/`svg`/`form`…, bỏ mọi thuộc tính ngoài danh sách (kể cả `on*`), loại `href`/`src` không hợp `SAFE_HREF` (`javascript:`, `data:`), luôn thêm `rel="noopener noreferrer"` cho `a` (và `target="_blank"` cho liên kết ngoài). `views/drive/docHtml.js` bỏ bản sao, gọi lại hàm chung (giữ nguyên tên `sanitizeDocHtml`, `SAFE_HREF`, `escapeHtml`, `printDoc`). |
+| 2 | Chat chưa có huy hiệu tin nhắn chưa đọc | **ĐÃ XONG** (`93d6b81`) | `AppShell.vue` gọi `GET /api/chat/unread` (trả `{ unread, conversations }`), đổ vào `badges.chat`; `SideNav.vue` hiện số trên mục "Tin nhắn" (>99 hiện `99+`). Làm mới 60 giây/lần, khi quay lại tab và khi có sự kiện SSE `module=chat`; chặn gọi dồn (<15 giây); dừng hẳn khi tab bị ẩn, khi chưa đăng nhập/xem mẫu, khi đăng xuất hoặc rời khung. |
+| 3 | `config/modulesRegistry.js` còn dữ liệu mẫu của admin | **ĐÃ XONG** (`93d6b81`) | Bỏ hẳn `sampleRows` của phân hệ `admin` (tài khoản `admin_sample` và dòng "dịch vụ" bịa). `ModuleWorkspaceView` nay hiện trạng thái "chờ backend hoàn thiện tuyến API" khi phân hệ `plannedApi` không có dữ liệu mẫu, thay vì bảng rỗng. Rà cả tệp: 31 dòng mẫu, 6 dòng chưa gắn nhãn (payroll/meetings/booking/goals/assets/automation) đã thêm "(mẫu)"; `sampleRows` chỉ chạy khi mở `?preview=sample`. |
+| 4 | Ký số xem trước PDF nạp `/vendor/pdfjs` nên hỏng ở `npm run dev` | **ĐÃ XONG** (`93d6b81`) | Thêm `'/vendor'` vào `server.proxy` của `web/vite.config.js`, cùng đích với `/api` (`VITE_API_TARGET`, mặc định `http://127.0.0.1:8180`). Không đổi `base`, `build` hay đích mặc định. |
+
+Ghi chú còn treo (không thuộc 4 mục trên):
+
+- Tab "Trạng thái dịch vụ" của phân hệ Quản trị trỏ `GET /health` — máy chủ trả một đối tượng, không
+  phải danh sách, nên bảng hiện trạng thái rỗng. Cần backend bổ sung tuyến trả danh sách dịch vụ.
+- `ModuleWorkspaceView` vẫn còn liên kết `Kiểm tra bản /app` trong dải báo "chờ API" (giao diện cũ).
