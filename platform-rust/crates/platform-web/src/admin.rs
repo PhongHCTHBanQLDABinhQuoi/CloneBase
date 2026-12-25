@@ -441,6 +441,16 @@ fn rand_hex(n: usize) -> String {
 fn temp_password() -> String {
     format!("Bq@{}{}", rand_hex(6), 10 + (rand_hex(2).bytes().map(|b| b as u32).sum::<u32>() % 90))
 }
+/// Mật khẩu tạm dài đủ theo chính sách đang cấu hình.
+async fn temp_password_for(db: &PgPool) -> String {
+    let min = crate::policy::load(db).await.min_length as usize;
+    let mut pw = temp_password();
+    if pw.len() < min {
+        let pad: String = rand_hex(min - pw.len());
+        pw.push_str(&pad);
+    }
+    pw
+}
 fn check_policy(pw: &str) -> Result<(), Response> {
     if pw.chars().count() < 8 {
         return Err(bad("Mật khẩu phải có ít nhất 8 ký tự"));
@@ -666,6 +676,15 @@ async fn set_roles(tx: &mut Tx<'_>, db: &PgPool, req_user: &User, user_id: i64, 
     if had_admin != wants_admin && !is_sysadmin(req_user) {
         return Err(forb("Chỉ quản trị hệ thống được gán hoặc gỡ vai trò Quản trị hệ thống"));
     }
+    // Vai trò tùy chỉnh mang toàn quyền `*` cũng là quyền quản trị hệ thống: người thường không gán được.
+    if !is_sysadmin(req_user) {
+        for c in &codes {
+            let star = count(db, "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.code = ? AND r.code <> 'admin' AND rp.perm_code = '*'", &[P::S(c.clone())]).await;
+            if star > 0 {
+                return Err(forb("Chỉ quản trị hệ thống được gán vai trò có toàn quyền"));
+            }
+        }
+    }
     tx_run(tx, "DELETE FROM user_roles WHERE user_id = ?", &[P::I(user_id)]).await?;
     for c in &codes {
         tx_run(tx, "INSERT OR IGNORE INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE code = ?", &[P::I(user_id), P::S(c.clone())]).await?;
@@ -723,6 +742,10 @@ async fn user_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
         }
     };
     check_policy(&pw)?;
+    // Mật khẩu người quản trị tự gõ phải đạt chính sách đang cấu hình (mật khẩu mặc định thì bắt đổi ngay).
+    if typ != "service" && b.get("password").is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty())) {
+        crate::policy::check(&st.pg, None, &pw).await.map_err(bad)?;
+    }
     let username = d_str(&data, "username").unwrap_or_default();
     let full_name = d_str(&data, "full_name").unwrap_or_default();
     let ts = now_ts();
@@ -796,10 +819,17 @@ async fn user_reset_password(State(st): State<AppState>, AuthUser(u): AuthUser, 
         return Err(forb("Chỉ quản trị hệ thống mới đặt lại mật khẩu tài khoản quản trị"));
     }
     let given = body.as_ref().and_then(|Json(b)| b.get("password")).filter(|v| !v.is_null() && v.as_str() != Some("")).map(jstr);
-    let pw = given.unwrap_or_else(temp_password);
-    check_policy(&pw)?;
+    let pw = match given {
+        Some(p) => {
+            check_policy(&p)?;
+            crate::policy::check(&st.pg, Some(id), &p).await.map_err(bad)?;
+            p
+        }
+        None => temp_password_for(&st.pg).await,
+    };
     let hp = hash(&pw)?;
     let db = &st.pg;
+    crate::policy::remember(db, id).await;
     sqlx::query("UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?")
         .bind(hp)
         .bind(now_ts())
@@ -999,6 +1029,14 @@ async fn role_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     const RF: &[F] = &[f("name", "name", K::S(120), false), f("description", "description", K::S(500), false)];
     let d = validate(&b, RF, true).map_err(bad)?;
     let code = role.get("code").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    // Chỉ quản trị hệ thống được cấp hoặc sửa vai trò có `*` (chặn tự nâng quyền qua ma trận phân quyền).
+    if !is_sysadmin(&u) {
+        let wants_star = b.get("perms").and_then(|v| v.as_array()).is_some_and(|a| a.iter().any(|p| p.as_str() == Some("*")));
+        let has_star = count(&st.pg, "SELECT COUNT(*) FROM role_permissions WHERE role_id = ? AND perm_code = '*'", &[P::I(id)]).await > 0;
+        if code != "admin" && (wants_star || (has_star && b.get("perms").is_some())) {
+            return Err(forb("Chỉ quản trị hệ thống được cấp hoặc sửa quyền toàn hệ thống"));
+        }
+    }
     let mut tx = begin(&st.pg).await?;
     tx_update(&mut tx, "roles", id, &d).await?;
     if let Some(arr) = b.get("perms").and_then(|v| v.as_array()) {
@@ -1339,7 +1377,7 @@ async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
                 if id != u.id && admin_acc && !is_sysadmin(&u) {
                     Err("chỉ quản trị hệ thống mới đặt lại mật khẩu tài khoản quản trị".into())
                 } else {
-                    let pw = temp_password();
+                    let pw = temp_password_for(db).await;
                     let hp = hash(&pw)?;
                     tx_run(&mut tx, "UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(hp), P::S(ts), P::I(id)]).await?;
                     tx_run(&mut tx, "DELETE FROM sessions WHERE user_id = ?", &[P::I(id)]).await?;

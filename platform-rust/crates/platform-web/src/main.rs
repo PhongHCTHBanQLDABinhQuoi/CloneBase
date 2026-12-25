@@ -14,6 +14,9 @@ use platform_core::{cache, config::Config, db, PgPool, RedisConn};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
+mod account; // Tài khoản của chính mình: 2 lớp, quên mật khẩu, hồ sơ, phiên, ảnh đại diện.
+mod groups;
+mod policy;
 mod auth;
 mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
 mod events;
@@ -386,7 +389,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/app-demo", get(demo_page));
 
     // A4: mount route Rust cho phân hệ ĐÃ bật trong PORTED_MODULES; còn lại rơi fallback → proxy Node.
-    let mut app = app;
+    let mut app = app.merge(account::routes()).merge(groups::routes());
     if cfg.is_ported("news") {
         app = app.merge(news::routes());
         tracing::info!("phân hệ 'news' BẬT — mount route Rust /api/news/*");
