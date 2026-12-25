@@ -1716,10 +1716,14 @@ async fn series_fixed(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
         return Err(into_resp(forbidden("Chỉ quản trị hệ thống được tạo lịch họp cố định hằng tuần")));
     }
     let notify = body.map_or(true, |j| j.0.get("notify") != Some(&Value::Bool(false)));
+    // Thư ký lịch họp theo bảng phân công NGOÀI KHO (data/phan-cong.json → meetings.thu_ky_lich_hop);
+    // không khai báo / không có tài khoản ⇒ tài khoản admin, rồi tới chính người bấm.
+    let mut names: Vec<String> = crate::phan_cong::one("meetings", "thu_ky_lich_hop").into_iter().collect();
+    names.push("admin".to_string());
     let mut sec = None;
-    for name in ["tramlp", "admin"] {
+    for name in names {
         sec = q(sqlx::query_scalar::<_, i64>("SELECT id FROM users WHERE username = ? AND status = 'active' AND deleted_at IS NULL")
-            .bind(name)
+            .bind(&name)
             .fetch_optional(&svc.db)
             .await)?;
         if sec.is_some() {

@@ -57,27 +57,14 @@
    {
     "name": "Nhân viên kế toán",
     "approver_type": "flexible",
-    "candidates": [
-     "@u:tridm",
-     "@u:lybtt",
-     "@u:thanhlt"
-    ],
+    "candidates": "@k:ke_toan",
     "required": true,
     "max": 1
    },
    {
     "name": "Phòng phối hợp",
     "approver_type": "flexible",
-    "candidates": [
-     "@u:phuclv",
-     "@u:tamnh",
-     "@u:bichln",
-     "@u:hientt",
-     "@u:hungtnn",
-     "@u:haola",
-     "@u:tuancq",
-     "@u:trangdtk"
-    ],
+    "candidates": "@k:phoi_hop_phong",
     "required": false,
     "max": 8
    },
@@ -132,16 +119,7 @@
    {
     "name": "Phòng phối hợp",
     "approver_type": "flexible",
-    "candidates": [
-     "@u:phuclv",
-     "@u:tamnh",
-     "@u:bichln",
-     "@u:hientt",
-     "@u:hungtnn",
-     "@u:haola",
-     "@u:tuancq",
-     "@u:trangdtk"
-    ],
+    "candidates": "@k:phoi_hop_phong",
     "required": false,
     "max": 8,
     "sla_hours": 8
@@ -149,9 +127,9 @@
    {
     "name": "Phó Giám đốc phụ trách",
     "approver_type": "user",
-    "user_id": "@u:hungnq",
+    "user_id": "@k:pgd_qlctxd",
     "sla_hours": 8,
-    "note": "Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (PGĐ Nông Quốc Hùng phụ trách). Cần Phòng HCTH xác nhận.",
+    "note": "Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (Phó Giám đốc phụ trách khối này). Cần Phòng HCTH xác nhận.",
     "dept_condition": {
      "op": "in",
      "ids": [
@@ -220,16 +198,7 @@
    {
     "name": "Phòng phối hợp",
     "approver_type": "flexible",
-    "candidates": [
-     "@u:phuclv",
-     "@u:tamnh",
-     "@u:bichln",
-     "@u:hientt",
-     "@u:hungtnn",
-     "@u:haola",
-     "@u:tuancq",
-     "@u:trangdtk"
-    ],
+    "candidates": "@k:phoi_hop_phong",
     "required": false,
     "max": 8,
     "sla_hours": 8
@@ -237,9 +206,9 @@
    {
     "name": "Phó Giám đốc phụ trách",
     "approver_type": "user",
-    "user_id": "@u:hungnq",
+    "user_id": "@k:pgd_qlctxd",
     "sla_hours": 8,
-    "note": "Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (PGĐ Nông Quốc Hùng phụ trách). Cần Phòng HCTH xác nhận.",
+    "note": "Trên Base là điều kiện “người tạo thuộc nhóm id 1005040” — tạm hiểu là Phòng QLCTXD (Phó Giám đốc phụ trách khối này). Cần Phòng HCTH xác nhận.",
     "dept_condition": {
      "op": "in",
      "ids": [
@@ -343,7 +312,7 @@
    {
     "name": "Quản lý văn phòng phẩm của Ban",
     "approver_type": "user",
-    "user_id": "@u:nguyethhx"
+    "user_id": "@k:quan_ly_vpp"
    }
   ]
  },
@@ -402,7 +371,7 @@
    {
     "name": "Quản lý phòng HCTH",
     "approver_type": "user",
-    "user_id": "@u:phuclv",
+    "user_id": "@k:phu_trach_hcth",
     "sla_hours": 16
    },
    {
@@ -462,10 +431,7 @@
    {
     "name": "Duyệt phối hợp HCTH – KHTC",
     "approver_type": "users",
-    "user_ids": [
-     "@u:phuclv",
-     "@u:bichln"
-    ],
+    "user_ids": "@k:duyet_phoi_hop_hcth_khtc",
     "mode": "parallel"
    },
    {
@@ -506,16 +472,7 @@
    {
     "name": "Phòng phối hợp",
     "approver_type": "flexible",
-    "candidates": [
-     "@u:phuclv",
-     "@u:tamnh",
-     "@u:bichln",
-     "@u:hientt",
-     "@u:hungtnn",
-     "@u:haola",
-     "@u:tuancq",
-     "@u:trangdtk"
-    ],
+    "candidates": "@k:phoi_hop_phong",
     "required": false,
     "max": 8
    },
@@ -599,15 +556,12 @@
    {
     "name": "Kiểm tra, đánh giá yêu cầu",
     "approver_type": "user",
-    "user_id": "@u:kietnt"
+    "user_id": "@k:it_thiet_bi"
    },
    {
     "name": "Phê duyệt chi phí (vượt ngưỡng)",
     "approver_type": "users",
-    "user_ids": [
-     "@u:bichln",
-     "@u:huypna"
-    ],
+    "user_ids": "@k:duyet_chi_phi_vuot_nguong",
     "mode": "sequential",
     "condition": {
      "field": "chi_phi_du_kien",
@@ -619,7 +573,7 @@
    {
     "name": "Phê duyệt (không vượt ngưỡng)",
     "approver_type": "user",
-    "user_id": "@u:phuclv",
+    "user_id": "@k:phu_trach_hcth",
     "condition": {
      "field": "chi_phi_du_kien",
      "op": "<=",
