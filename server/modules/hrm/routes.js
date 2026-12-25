@@ -230,6 +230,15 @@ function buildRoutes(r, ctx) {
   }
   svc.peopleRows = peopleRows;
 
+  // Co quyen cap phan he cho giao dien (an/hien the Danh muc, Giay to, nut quan ly vi tri...).
+  // CHI tra co quyen cua chinh nguoi goi — khong danh sach nguoi, khong du lieu ca nhan.
+  // Gia tri lay dung tu cac ham quyen dang dung de chan tuyen, nen co khong bao gio rong hon
+  // quyen that: `can_manage` = svc.canManage (nhu GET /api/hrm/decisions),
+  // `can_review` = DUNG quyen hrm.manage cap truc tiep (svc.hasSensitive, nhu GET /api/hrm/changes).
+  r.get('/meta', (req, res) => {
+    res.json({ can_manage: svc.canManage(req.user), can_view_all: svc.canViewAll(req.user), can_review: svc.hasSensitive(req.user) });
+  });
+
   r.get('/people', (req, res) => {
     // Danh sách chỉ trả trường không nhạy cảm (kể cả với HR) — trường nhạy cảm xem trong chi tiết từng hồ sơ
     res.json(peopleRows(req.user, req.query).map((x) => svc.stripSensitive(x)));
