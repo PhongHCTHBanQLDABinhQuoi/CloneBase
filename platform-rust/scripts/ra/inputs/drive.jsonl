@@ -1,0 +1,34 @@
+{"method":"GET","path":"/api/drive/list","headers":{}}
+{"method":"GET","path":"/api/drive/spaces","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/list","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/list?space=my","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/list?space=dept","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/tree","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/targets","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/search?q=thu","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/stats","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/quota","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/quotas","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/shares","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/drive/folders","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Thu muc thu\", \"space\": \"my\"}"}
+{"method":"POST","path":"/api/drive/folders","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/drive/folders/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/folders/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/drive/folders/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Thu muc sua\"}"}
+{"method":"POST","path":"/api/drive/files","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"file_ids\": [999999], \"space\": \"my\"}"}
+{"method":"POST","path":"/api/drive/files","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/drive/files/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/drive/files/999999/lock","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/drive/files/999999/text","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/drive/move","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"items\": [], \"target\": {}}"}
+{"method":"POST","path":"/api/drive/trash","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"items\": []}"}
+{"method":"POST","path":"/api/drive/favorites","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"item_type\": \"folder\", \"item_id\": 999999}"}
+{"method":"POST","path":"/api/drive/copy","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"file_id\": 999999}"}
+{"method":"POST","path":"/api/drive/docs","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Tai lieu thu\", \"space\": \"my\"}"}
+{"method":"GET","path":"/api/drive/docs/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/docs/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/docs/1/versions","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/docs/1/text","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/drive/docs/999999/export","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/drive/docs/1/content","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"content\": \"Noi dung moi\"}"}
+{"method":"DELETE","path":"/api/drive/shares/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}

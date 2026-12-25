@@ -1,0 +1,18 @@
+{"method":"GET","path":"/api/dashboard","headers":{}}
+{"method":"GET","path":"/api/dashboard","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard?preset=month","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard?preset=week","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard?department_id=1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard/widgets","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard/boards","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/dashboard/boards","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Bang thu\", \"description\": \"mo ta\", \"preset\": \"month\", \"widgets\": []}"}
+{"method":"POST","path":"/api/dashboard/boards","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/dashboard/boards/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard/boards/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard/boards/1/data","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard/boards/999999/data","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"PUT","path":"/api/dashboard/boards/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"Bang thu sua\", \"widgets\": []}"}
+{"method":"PUT","path":"/api/dashboard/boards/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"name\": \"x\"}"}
+{"method":"DELETE","path":"/api/dashboard/boards/1","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"DELETE","path":"/api/dashboard/boards/999999","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/dashboard/boards","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}

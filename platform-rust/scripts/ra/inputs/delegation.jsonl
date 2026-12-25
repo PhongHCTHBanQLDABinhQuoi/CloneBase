@@ -1,0 +1,17 @@
+{"method":"GET","path":"/api/delegation","headers":{}}
+{"method":"GET","path":"/api/delegation/meta","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/delegation","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/delegation?scope=received","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/delegation?scope=given","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/delegation/current","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/delegation/999999","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/delegation","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"delegate_id\": 2, \"end_at\": \"2027-06-30\", \"scopes\": [\"request\"], \"note\": \"Uy quyen thu\"}"}
+{"method":"POST","path":"/api/delegation","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"POST","path":"/api/delegation","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"delegate_id\": 2, \"scopes\": [\"request\"]}"}
+{"method":"POST","path":"/api/delegation","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"delegate_id\": 999999, \"end_at\": \"2027-06-30\", \"scopes\": [\"request\"]}"}
+{"method":"POST","path":"/api/delegation","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"delegate_id\": 2, \"end_at\": \"2027-06-30\", \"scopes\": []}"}
+{"method":"GET","path":"/api/delegation","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/delegation/1","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"POST","path":"/api/delegation/1/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\": \"Khong dung nua\"}"}
+{"method":"POST","path":"/api/delegation/999999/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
+{"method":"GET","path":"/api/delegation/current","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
