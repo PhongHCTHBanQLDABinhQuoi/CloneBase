@@ -3,9 +3,7 @@
  * (`nav[].perm` trong server/modules/<phân hệ>/index.js). Mục không có trong bảng này là mục
  * bản Node cũng không chặn ở menu.
  *
- * Lưu ý: `GET /api/auth/me` của cổng Rust KHÔNG trả danh sách phân hệ được dùng (`nav`) như bản
- * Node, nên menu không thể dựng từ dữ liệu máy chủ; ở đây chỉ LỌC theo `perms` máy chủ trả về.
- * Xem platform-rust/docs/giao-dien/THIEU-API.md — mục “thanh bên (SideNav)”.
+ * `GET /api/auth/me` trả `nav` (các phân hệ người này được dùng): menu lọc theo cả `nav` lẫn `perms`.
  */
 const NAV_PERM = {
   '/esign': ['esign.use'],
@@ -21,8 +19,14 @@ const NAV_PERM = {
   ]
 };
 
+// Mục của `/ui` gắn với phân hệ nào trong `nav` máy chủ trả. Mục không có ở đây luôn hiện.
+const ALWAYS = new Set(['/home', '/notifications', '/profile', '/admin']);
+
 /** Chỉ đọc cờ máy chủ trả về, không tự suy diễn quyền ở trình duyệt. */
 export function allowed(auth, path) {
+  const nav = auth.user?.nav;
+  // Máy chủ đã nói phân hệ nào được dùng (vd. tài khoản khách) thì ẩn phần còn lại.
+  if (Array.isArray(nav) && nav.length && !ALWAYS.has(path) && !nav.some((n) => n.module === path.slice(1))) return false;
   const perms = NAV_PERM[path];
   if (!perms) return true;
   return !!auth.user?.is_admin || perms.some((p) => auth.hasPerm(p));
