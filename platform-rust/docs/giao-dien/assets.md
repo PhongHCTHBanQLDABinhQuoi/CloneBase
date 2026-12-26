@@ -4,8 +4,8 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 83 · `/ui` đã Có: 82 · Một phần: 0 · Thiếu: 1 → mức phủ ≈ 99% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
-- **Còn thiếu duy nhất trường tùy biến (dòng 81)**: máy chủ đã có, giao diện chưa dùng.
+- Số chức năng (dòng bảng mục 2): 83 · `/ui` đã Có: 83 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 08:14
+- Trường tùy biến (dòng 81) đã đủ định nghĩa, nhập và xem. Đã sửa lỗi tải lại `/ui/assets` rơi ra ngoài `/ui` (trùng tên thư mục build; `vite.config.js` đổi `assetsDir`).
 - Điểm `/ui` làm tốt hơn bản cũ, nên giữ: tra nhanh một mã tài sản ở đầu sổ, lọc theo người sử dụng (`holder_id`) và phạm vi `scope=mine|dept`, lọc "Liên quan tôi" ở Biến động, ngăn kéo chi tiết chia 5 thẻ, trạng thái 403/404 riêng.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -92,7 +92,7 @@
 | 78 | Danh mục | Loại tài sản: bảng (mã, tên, phân loại, **thời gian sử dụng**, tỷ lệ hao mòn, **chu kỳ bảo dưỡng**, **tiền tố mã**, số tài sản) + thêm / sửa / xóa | GET,POST /api/assets/categories · PUT,DELETE /api/assets/categories/{cid} | **Có** | Đã làm (nhánh `fe/taisan`, 25/12/2026). Trước đó: Bảng `/ui` thiếu 3 cột trên (biểu mẫu thì có đủ trường). Thiếu ghi chú "thời gian sử dụng, tỷ lệ hao mòn khởi tạo là tham khảo — rà theo Thông tư 23/2023/TT-BTC; chỉ nhập số năm thì tỷ lệ tự tính = 100 / số năm" (máy chủ đúng là tự tính như vậy). |
 | 79 | Danh mục | Địa điểm / phòng: bảng (tên, mã, thuộc phòng, **Kho / Kho mặc định**, số tài sản) + thêm / sửa / xóa | GET,POST /api/assets/locations · PUT,DELETE /api/assets/locations/{lid} | **Có** | Đã làm (nhánh `fe/taisan`, 25/12/2026). Trước đó: Thiếu cột đánh dấu kho và kho mặc định (`is_store`, so với `meta.settings.store_location_id`) — kho mặc định là nơi nhận tài sản thu hồi. |
 | 80 | Danh mục | Nguồn hình thành: bảng + thêm / sửa / xóa; đánh dấu "Ngừng sử dụng" thay vì xóa khi mục đang có tài sản | GET,POST /api/assets/sources · PUT,DELETE /api/assets/sources/{sid} | **Có** | Hộp xóa của `/ui` đã nhắc "Mục đang có tài sản chỉ có thể ngừng sử dụng" — tốt. |
-| 81 | Trường tùy biến | Thêm trường dữ liệu tự định nghĩa cho tài sản (ngoài 27 trường cố định) | GET,POST /api/assets/custom-fields · PUT,DELETE /api/assets/custom-fields/{fid} · GET,PUT /api/assets/{id}/custom | **Thiếu** (`web/src/views/assets` và `api/assets.js` chưa gọi tuyến nào: thiếu màn định nghĩa trường và chỗ nhập / xem giá trị ở biểu mẫu, chi tiết tài sản) | Máy chủ đã có (`assets_custom.rs`): kiểu `text, number, date, select, bool`; đọc theo quyền xem tài sản, ghi chỉ người quản lý. |
+| 81 | Trường tùy biến | Thêm trường dữ liệu tự định nghĩa cho tài sản (ngoài 27 trường cố định) | GET,POST /api/assets/custom-fields · PUT,DELETE /api/assets/custom-fields/{fid} · GET,PUT /api/assets/{id}/custom | **Có** | Định nghĩa trường ở thẻ Cấu hình (`SettingsTab.vue`); nhập ở biểu mẫu ghi tăng/sửa (`AssetFormModal.vue`, mục "Thông tin bổ sung"); xem, sửa ở ngăn chi tiết (`AssetDrawer.vue`). Đã bấm thử trên bản mẫu. chấm lại 26/12/2026 08:14 |
 | 82 | Cấu hình | Xem và sửa 7 mục: mẫu mã tài sản, quy tắc hao mòn năm đầu, ngưỡng nguyên giá TSCĐ, số ngày nhắc bảo dưỡng, kho mặc định, địa chỉ in trên mã QR, địa danh ghi trên biên bản — kèm giải thích từng mục | GET /api/assets/settings · PUT /api/assets/settings (Node proxy) | **Có** | Đã làm (nhánh `fe/taisan`, 25/12/2026). Trước đó: Sửa được đủ 7 mục (chỉ `perm.manage` thấy nút). Thiếu phần giải thích: biến của mẫu mã ({prefix} tiền tố theo loại, {yyyy}/{yy} năm sử dụng, {seq:4} số thứ tự đếm riêng theo tiền tố + năm) và ví dụ mã sinh ra, nhắc "xác nhận quy tắc năm đầu với Phòng KH-TC theo Thông tư 23/2023/TT-BTC", nhắc "đổi địa chỉ QR sau khi đã in tem thì tem cũ vẫn quét được theo mã nhưng liên kết có thể sai". **`PUT` do Node phục vụ** (ghi cấu hình + làm mới bộ nhớ đệm Node). |
 | 83 | Cấu hình | Khối "Phân quyền": quyền `assets.manage` thuộc vai trò nào và ai được gán, `assets.view_all` dành cho ai, đại diện Phòng KH-TC tham gia qua tổ kiểm kê từng đợt | — | **Có** | Đã làm (nhánh `fe/taisan`, 25/12/2026). Trước đó: Viết lại **không kèm tên người thật** (bản cũ ghi tên và tên đăng nhập của hai cán bộ — bỏ hẳn). Ví dụ nếu cần: "Nguyễn Văn A (mẫu)". Trỏ sang Quản trị hệ thống → Tài khoản. |
 
@@ -146,4 +146,4 @@ Theo `docs/song-song/doi-chieu-base-D-nentang.md` (mục `assets`, ánh xạ **B
 
 ## 5. Thứ tự làm đề nghị
 
-1. **Trường tùy biến (dòng 81)**: quản lý định nghĩa trường ở thẻ Danh mục; nhập / xem giá trị ở biểu mẫu ghi tăng và ngăn chi tiết.
+Không còn mục nào trong bảng.
