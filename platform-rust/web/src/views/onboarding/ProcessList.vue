@@ -27,10 +27,7 @@
     >
       <DataTable :columns="columns" :rows="rows" :scroll-x="920" @row-click="(r) => emit('open', r.id)">
         <template #cell-employee_name="{ row }">
-          <div class="ob-user">
-            <span class="ob-avatar" aria-hidden="true">{{ initials(row.employee_name) }}</span>
-            <div><b>{{ row.employee_name || '—' }}</b><div class="faint">{{ row.department_name || '' }}</div></div>
-          </div>
+          <PersonChip :user-id="row.employee_id" :name="row.employee_name" :sub="row.department_name || ''" :size="28" />
         </template>
         <template #cell-kind="{ row }">
           <StatusChip :tone="row.kind === 'offboard' ? 'warn' : 'info'">{{ meta.kinds?.[row.kind] || row.kind }}</StatusChip>
@@ -59,6 +56,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { NSelect } from 'naive-ui';
 import { onboardingApi } from '@/api/onboarding';
+import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { fmtDate } from '@/utils/format';
@@ -70,11 +69,15 @@ import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import StateView from '@/components/shared/StateView.vue';
+import PersonChip from './PersonChip.vue';
 import { errorState, procStatus, toOptions } from './onboardingShared';
 
 const props = defineProps({ meta: { type: Object, required: true } });
 const emit = defineEmits(['open']);
 const toast = useToastStore();
+const auth = useAuthStore();
+const dir = useDirectoryStore();
+dir.load();
 const { setQuery, getParam } = useUrlQuery();
 
 const SCOPES = ['all', 'mine', 'me', 'team'];
@@ -99,17 +102,17 @@ const emptyTitle = computed(() => ({
   me: 'Bạn chưa có quy trình hội nhập hoặc nghỉ việc nào',
   team: 'Nhân sự bạn quản lý chưa có quy trình nào phù hợp'
 }[scope.value] || 'Chưa có quy trình phù hợp'));
+const isLeader = computed(() => {
+  const me = auth.user?.id;
+  return (counts.value.team || 0) > 0 || dir.directReports(me).length > 0 || dir.managedDeptIds(me).length > 0;
+});
 const scopeTabs = computed(() => [
   { key: 'all', label: props.meta.perms?.manage ? 'Tất cả' : 'Tôi được xem', count: counts.value.all },
   { key: 'mine', label: 'Đầu mục tôi phụ trách', count: counts.value.mine },
   { key: 'me', label: 'Của tôi', count: counts.value.me },
-  ...((props.meta.perms?.manage || (counts.value.team || 0) > 0) ? [{ key: 'team', label: 'Nhân sự tôi quản lý', count: counts.value.team }] : [])
+  // Chỉ hiện khi người dùng quản lý phòng hoặc có cấp dưới (hoặc máy chủ đếm được quy trình của đội).
+  ...((isLeader.value || scope.value === 'team') ? [{ key: 'team', label: 'Nhân sự tôi quản lý', count: counts.value.team }] : [])
 ]);
-function initials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 function barColor(row) {
   if (row.status === 'done' || row.pct >= 100) return 'var(--ok)';
   if (row.item_overdue && row.status === 'active') return 'var(--danger)';
@@ -166,8 +169,6 @@ onBeforeUnmount(() => { clearTimeout(timer); seq++; });
 .ob-bar span { display: block; height: 100%; background: var(--accent); }
 .ob-danger { color: var(--danger); }
 .ob-count { font-size: 12.5px; white-space: nowrap; }
-.ob-user { display: flex; align-items: center; gap: 8px; }
-.ob-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
 @media (max-width: 900px) { .ob-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ob-sel { width: 100%; } }
 </style>

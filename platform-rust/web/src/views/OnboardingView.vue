@@ -12,7 +12,8 @@
       <template v-if="meta">
         <SubNav v-if="navTabs.length > 1" :model-value="tab" :tabs="navTabs" aria-label="Phân mục hội nhập" @update:model-value="switchTab" />
 
-        <template v-if="tab === 'templates'">
+        <StateView v-if="tab === 'templates' && !meta.perms?.manage" state="forbidden" message="Bạn không có quyền quản lý mẫu quy trình." />
+        <template v-else-if="tab === 'templates'">
           <TemplateDetail v-if="id" :meta="meta" :template-id="id" @back="back" />
           <TemplateList v-else :meta="meta" @open="open" />
         </template>

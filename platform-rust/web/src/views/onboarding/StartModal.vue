@@ -56,9 +56,9 @@
             v-else
             class="ob-preview-owner"
             :model-value="owners[it.template_item_id] === undefined ? it.owner_id : owners[it.template_item_id]"
-            clearable
+            :clearable="!it.owner_id"
             placeholder="Chưa xác định"
-            @update:model-value="(v) => (owners[it.template_item_id] = v || null)"
+            @update:model-value="(v) => setOwner(it.template_item_id, v)"
           />
         </li>
       </ul>
@@ -137,6 +137,11 @@ async function loadPreview() {
     if (my === seq) previewing.value = false;
   }
 }
+// Máy chủ bỏ qua giá trị rỗng (giữ người mặc định), nên xóa lựa chọn = quay về mặc định.
+function setOwner(key, v) {
+  if (v) owners.value[key] = v;
+  else delete owners.value[key];
+}
 function close() { if (!saving.value) emit('close'); }
 async function submit() {
   submitError.value = '';
@@ -144,7 +149,7 @@ async function submit() {
   for (const it of preview.value.items) {
     if (SELF_KINDS.includes(it.item_kind)) continue;
     const v = owners.value[it.template_item_id];
-    if (v !== undefined && v !== it.owner_id) changed[it.template_item_id] = v || 0;
+    if (v && v !== it.owner_id) changed[it.template_item_id] = v;
   }
   saving.value = true;
   try {
