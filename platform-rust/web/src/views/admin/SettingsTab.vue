@@ -19,12 +19,12 @@
 
       <BaseCard v-if="canManage">
         <h3 class="adm-h">Biểu trưng đơn vị</h3>
-        <img v-if="logoOk" :src="logoSrc" alt="Biểu trưng hiện tại" style="max-height: 80px; max-width: 100%; margin-bottom: 10px; display: block" @error="logoOk = false" />
-        <p v-else class="faint">Đang dùng biểu trưng mặc định.</p>
-        <p class="faint">Ảnh tối đa 1 MB.</p>
+        <img v-if="meta.logoUrl" :src="meta.logoUrl" alt="Biểu trưng hiện tại" style="max-height: 80px; max-width: 100%; margin-bottom: 10px; display: block" />
+        <p><span class="adm-tag">{{ meta.logoUrl ? 'Đang dùng biểu trưng riêng' : 'Đang dùng biểu trưng mặc định' }}</span></p>
+        <p class="faint">Ảnh vuông JPG, PNG hoặc WebP, tối đa 1 MB, nên dùng cỡ 320×320.</p>
         <div class="adm-row">
-          <input type="file" accept="image/*" aria-label="Chọn ảnh biểu trưng" :disabled="busy" @change="upload" />
-          <BaseButton v-if="logoOk" size="sm" variant="danger" @click="removeLogo">Dùng mặc định</BaseButton>
+          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh biểu trưng" :disabled="busy" @change="upload" />
+          <BaseButton v-if="meta.logoUrl" size="sm" variant="danger" @click="removeLogo">Dùng mặc định</BaseButton>
         </div>
       </BaseCard>
     </div>
@@ -48,6 +48,7 @@ import IpAllowCard from './IpAllowCard.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
+import { useMetaStore } from '@/stores/meta';
 import { listOf, useAction, useConfirm, useLoader } from './shared';
 
 const item = (key, label, type = 'text', min, max) => ({ key, label, type, min, max });
@@ -109,19 +110,14 @@ async function save() {
   if (ok) reload();
 }
 
-const logoVersion = ref(0);
-const logoOk = ref(true);
-const logoSrc = computed(() => `/api/meta/logo?v=${logoVersion.value}`);
-function logoChanged() {
-  logoVersion.value = Date.now();
-  logoOk.value = true;
-}
+const meta = useMetaStore();
 async function upload(e) {
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;
   if (file.size > 1024 * 1024) return toast.push('Ảnh vượt quá 1 MB', 'warn');
-  if (await run(() => adminApi.uploadLogo(file), 'Đã thay biểu trưng')) logoChanged();
+  // Đọc lại thông tin đơn vị để ảnh ở thanh bên đổi ngay.
+  if (await run(() => adminApi.uploadLogo(file), 'Đã thay biểu trưng')) await meta.load(true);
 }
 function removeLogo() {
   confirm.ask({
@@ -129,13 +125,14 @@ function removeLogo() {
     message: 'Xóa biểu trưng hiện tại?',
     action: async () => {
       const ok = await run(() => adminApi.deleteLogo(), 'Đã dùng lại mặc định');
-      if (ok) logoOk.value = false;
+      if (ok) await meta.load(true);
       return ok;
     }
   });
 }
 
 onMounted(async () => {
+  meta.load(true);
   reload();
   try {
     roleOptions.value = listOf(await adminApi.roles()).map((r) => ({ value: r.code, label: r.name }));

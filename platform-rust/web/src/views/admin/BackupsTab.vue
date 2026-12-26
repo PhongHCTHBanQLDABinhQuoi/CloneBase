@@ -1,6 +1,6 @@
 <template>
   <div class="adm-bar">
-    <span class="faint">{{ jobNote }}</span>
+    <span class="faint">{{ rows.length }} bản sao lưu</span>
     <div class="adm-row">
       <NInput v-model:value="note" placeholder="Ghi chú bản sao lưu" :maxlength="200" style="width: 220px" />
       <BaseButton :loading="busy" @click="create">Tạo bản sao lưu</BaseButton>
@@ -11,7 +11,7 @@
       <div v-for="b in rows" :key="b.name" class="adm-item">
         <div style="min-width: 0">
           <b class="mono" style="word-break: break-all">{{ b.name }}</b>
-          <div class="faint">{{ fmtSize(b.size) }} · {{ b.kind }} · {{ fmtDateTime(b.created_at) }}{{ b.note ? ` · ${b.note}` : '' }}</div>
+          <div class="faint">{{ fmtSize(b.size) }} · {{ KINDS[b.kind] || b.kind }} · {{ fmtDateTime(b.created_at) }}{{ b.note ? ` · ${b.note}` : '' }}</div>
         </div>
         <div class="adm-row">
           <BaseButton size="sm" variant="secondary" @click="download(b)">Tải CSDL</BaseButton>
@@ -21,6 +21,24 @@
       </div>
     </div>
   </StateView>
+
+  <div class="adm-split" style="margin-top: 14px">
+    <BaseCard>
+      <h3 class="adm-h">Hướng dẫn</h3>
+      <ul class="faint" style="margin: 0; padding-left: 18px">
+        <li>Bản sao lưu nằm ở thư mục <code>data/backups</code> trên máy chủ; nên chép định kỳ sang ổ đĩa khác.</li>
+        <li>Phục hồi thay toàn bộ dữ liệu và tệp hiện tại bằng bản đã chọn.</li>
+        <li>Giờ sao lưu và số bản giữ lại chỉnh ở thẻ <RouterLink to="/admin?tab=settings">Cấu hình</RouterLink>.</li>
+      </ul>
+    </BaseCard>
+    <BaseCard>
+      <h3 class="adm-h">Tác vụ tự động</h3>
+      <p v-if="!(list.data?.jobs || []).length" class="faint">Chưa bật tác vụ sao lưu tự động.</p>
+      <div v-for="j in list.data?.jobs || []" :key="j.name" class="adm-kv">
+        <span>{{ JOBS[j.name] || j.name }}</span><span>{{ j.kind === 'daily' ? 'Hằng ngày' : j.kind }}{{ j.at ? ` lúc ${j.at}` : '' }}</span>
+      </div>
+    </BaseCard>
+  </div>
 
   <BaseModal :open="!!restoring" title="Phục hồi dữ liệu" width="480px" @close="restoring = null">
     <div class="adm-note">Toàn bộ dữ liệu và tệp hiện tại sẽ bị thay bằng bản <b>{{ restoring?.name }}</b>. Thay đổi sau thời điểm đó sẽ mất. Máy chủ tự sao lưu trước khi phục hồi.</div>
@@ -35,6 +53,8 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { RouterLink } from 'vue-router';
+import BaseCard from '@/components/ui/BaseCard.vue';
 import { NInput } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -49,10 +69,8 @@ const auth = useAuthStore();
 const isSysadmin = computed(() => !!auth.user?.is_admin);
 const list = useLoader(() => adminApi.backups());
 const rows = computed(() => listOf(list.data?.items));
-const jobNote = computed(() => {
-  const j = listOf(list.data?.jobs).find((x) => x.name === 'core.backup');
-  return j ? `Sao lưu tự động hằng ngày lúc ${j.at || '—'}` : '';
-});
+const KINDS = { manual: 'Thủ công', auto: 'Tự động', 'pre-restore': 'Trước phục hồi' };
+const JOBS = { 'core.backup': 'Sao lưu dữ liệu' };
 const note = ref('');
 const { busy, run } = useAction();
 const confirm = useConfirm();

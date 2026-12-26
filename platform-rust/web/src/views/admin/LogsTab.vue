@@ -17,6 +17,11 @@
   <StateView :state="list.state === 'ready' && !list.data.items.length ? 'empty' : list.state" :message="list.message" icon="list" @retry="list.load">
     <DataTable :columns="isAudit ? auditCols : loginCols" :rows="list.data?.items || []" :clickable="isAudit" :pagination="false" :loading="list.loading" @row-click="(r) => setQuery({ id: r.id })">
       <template #cell-created_at="{ row }">{{ fmtDateTime(row.created_at) }}</template>
+      <template #cell-action="{ row }">
+        <span class="mono">{{ row.action }}</span>
+        <div v-if="row.entity" class="faint">{{ row.entity }}{{ row.entity_id ? ` #${row.entity_id}` : '' }}</div>
+      </template>
+      <template #cell-method="{ row }">{{ METHODS[row.method] || row.method || '—' }}</template>
       <template #cell-success="{ row }"><StatusChip :tone="row.success ? 'done' : 'danger'">{{ row.success ? 'Thành công' : 'Thất bại' }}</StatusChip></template>
     </DataTable>
     <div class="adm-pager">
@@ -72,9 +77,10 @@ const f = reactive({
   ip: urlState.ip || ''
 });
 const page = ref(urlState.page || 1);
+const METHODS = { password: 'Mật khẩu', totp: 'Mật khẩu và mã xác thực', backup_code: 'Mật khẩu và mã dự phòng' };
 const successOptions = [{ value: '1', label: 'Thành công' }, { value: '0', label: 'Thất bại' }];
-const auditCols = [{ key: 'created_at', label: 'Thời điểm', width: 140 }, { key: 'user_name', label: 'Người thực hiện', width: 160 }, { key: 'action', label: 'Hành động', width: 170 }, { key: 'summary', label: 'Nội dung', minWidth: 240 }];
-const loginCols = [{ key: 'created_at', label: 'Thời điểm', width: 140 }, { key: 'username', label: 'Tài khoản', width: 130 }, { key: 'full_name', label: 'Họ tên', width: 150 }, { key: 'success', label: 'Kết quả', width: 110 }, { key: 'reason', label: 'Lý do', width: 150 }, { key: 'ip', label: 'IP', width: 120 }, { key: 'browser', label: 'Trình duyệt', width: 140 }];
+const auditCols = [{ key: 'created_at', label: 'Thời điểm', width: 140 }, { key: 'user_name', label: 'Người thực hiện', width: 160 }, { key: 'action', label: 'Hành động', width: 170 }, { key: 'summary', label: 'Nội dung', minWidth: 240 }, { key: 'ip', label: 'IP', width: 120 }];
+const loginCols = [{ key: 'created_at', label: 'Thời điểm', width: 140 }, { key: 'username', label: 'Tài khoản', width: 130 }, { key: 'full_name', label: 'Họ tên', width: 150 }, { key: 'success', label: 'Kết quả', width: 110 }, { key: 'reason', label: 'Lý do', width: 150 }, { key: 'method', label: 'Phương thức', width: 170 }, { key: 'ip', label: 'IP', width: 120 }, { key: 'browser', label: 'Trình duyệt', width: 140 }];
 
 function params() {
   const base = { q: f.q.trim(), from: f.from, to: f.to, user_id: f.user_id };

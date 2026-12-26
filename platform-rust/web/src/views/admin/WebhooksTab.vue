@@ -7,10 +7,21 @@
     </div>
   </div>
   <StateView :state="list.state === 'ready' && !hooks.length ? 'empty' : list.state" :message="list.message" icon="zap" title="" @retry="list.load">
-    <DataTable :columns="cols" :rows="hooks" @row-click="openDetail">
+    <DataTable :columns="cols" :rows="hooks" :scroll-x="980" @row-click="openDetail">
+      <template #cell-name="{ row }"><b>{{ row.name }}</b><div class="mono faint">{{ row.secret_hint }}</div></template>
+      <template #cell-events="{ row }">{{ row.events.map(eventLabel).join(', ') }}</template>
+      <template #cell-last_status="{ row }">
+        {{ row.last_status || 'Chưa gửi' }}
+        <div v-if="row.last_delivery_at" class="faint">{{ fmtDateTime(row.last_delivery_at) }}</div>
+      </template>
       <template #cell-url="{ row }"><span class="mono" style="word-break: break-all">{{ row.url }}</span></template>
       <template #cell-stats="{ row }">{{ row.stats.ok24h }} / {{ row.stats.pending }} / {{ row.stats.failed }}</template>
-      <template #cell-enabled="{ row }"><StatusChip :tone="row.enabled ? 'done' : 'cancelled'">{{ row.enabled ? 'Đang bật' : 'Tạm tắt' }}</StatusChip></template>
+      <template #cell-enabled="{ row }">
+        <div class="adm-row" style="flex-wrap: nowrap" data-stop-row>
+          <NSwitch :value="row.enabled" :loading="toggling === row.id" :aria-label="`Bật hoặc tắt webhook ${row.name}`" @update:value="(v) => toggle(row, v)" />
+          <span class="faint">{{ row.enabled ? 'Đang bật' : 'Tạm tắt' }}</span>
+        </div>
+      </template>
     </DataTable>
   </StateView>
 
@@ -64,7 +75,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { NCheckbox, NInput, NPagination, NSelect } from 'naive-ui';
+import { NCheckbox, NInput, NPagination, NSelect, NSwitch } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -85,10 +96,21 @@ const eventOptions = computed(() => [{ value: '*', label: 'Mọi sự kiện' },
 const eventLabel = (name) => eventOptions.value.find((e) => e.value === name)?.label || name;
 const cols = [
   { key: 'name', label: 'Tên', width: 160 },
-  { key: 'url', label: 'URL', minWidth: 220 },
-  { key: 'stats', label: 'OK 24h / chờ / lỗi', width: 150, sortable: false },
-  { key: 'enabled', label: 'Trạng thái', width: 110 }
+  { key: 'url', label: 'Địa chỉ nhận', minWidth: 200 },
+  { key: 'events', label: 'Sự kiện', minWidth: 160, sortable: false },
+  { key: 'last_status', label: 'Kết quả gần nhất', width: 150 },
+  { key: 'stats', label: 'OK 24h / chờ / lỗi', width: 130, sortable: false },
+  { key: 'enabled', label: 'Trạng thái', width: 130 }
 ];
+const toggling = ref(null);
+async function toggle(row, enabled) {
+  toggling.value = row.id;
+  await run(async () => {
+    await adminApi.updateWebhook(row.id, { enabled });
+    await refresh();
+  }, enabled ? 'Đã bật webhook' : 'Đã tắt webhook');
+  toggling.value = null;
+}
 
 const { busy, run, toast } = useAction();
 const confirm = useConfirm();

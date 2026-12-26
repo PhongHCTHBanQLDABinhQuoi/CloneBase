@@ -13,9 +13,18 @@
           </div>
         </div>
         <StateView :state="tokens.length ? 'ready' : 'empty'" icon="key" title="Chưa có mã truy cập">
-          <DataTable :columns="tokenCols" :rows="tokens" @row-click="openDetail">
-            <template #cell-prefix="{ row }"><span class="mono">{{ row.prefix }}…</span></template>
+          <DataTable :columns="tokenCols" :rows="tokens" :scroll-x="980" @row-click="openDetail">
+            <template #cell-name="{ row }">
+              <b>{{ row.name }}</b> <span class="mono faint">{{ row.prefix }}…</span>
+              <div v-if="row.note" class="faint">{{ row.note }}</div>
+            </template>
+            <template #cell-scope="{ row }">{{ row.scope === 'write' ? 'Đọc và ghi' : 'Chỉ đọc' }}</template>
+            <template #cell-modules="{ row }">{{ (row.modules || []).map(moduleName).join(', ') || '—' }}</template>
             <template #cell-expires_at="{ row }">{{ fmtDate(row.expires_at) }}</template>
+            <template #cell-last_used_at="{ row }">
+              {{ fmtDateTime(row.last_used_at, 'Chưa dùng') }}
+              <div v-if="row.last_used_at" class="faint">{{ row.last_used_ip }} · {{ row.use_count ?? 0 }} lượt</div>
+            </template>
             <template #cell-state="{ row }"><StatusChip :tone="STATE[row.state]?.tone">{{ STATE[row.state]?.label || row.state }}</StatusChip></template>
           </DataTable>
         </StateView>
@@ -84,11 +93,34 @@
   <DetailDrawer :open="!!docs" title="Tài liệu API" width="720" @close="docs = null">
     <template v-if="docs">
       <p class="faint">Địa chỉ gốc: <code>{{ docs.base_url }}</code></p>
-      <NCollapse>
-        <NCollapseItem v-for="m in docGroups" :key="m.id" :name="m.id" :title="`${m.name} (${m.endpoints.length})`">
-          <div v-for="(e, i) in m.endpoints" :key="i" class="mono" style="padding: 2px 0; word-break: break-all">{{ String(e.method || '').toUpperCase() }} {{ e.path }}</div>
-        </NCollapseItem>
-      </NCollapse>
+
+      <h3 class="adm-h">Các bước kết nối</h3>
+      <ol class="adm-doc">
+        <li>Tạo <b>tài khoản dịch vụ</b> và gán vai trò vừa đủ.</li>
+        <li>Tạo <b>mã truy cập</b> cho tài khoản đó: chọn phạm vi đọc hay ghi, chức năng được gọi và hạn dùng.</li>
+        <li>Gửi mã ở header <code>Authorization: Bearer &lt;mã&gt;</code>.</li>
+        <li>Giới hạn {{ docs.rate_per_minute }} lượt/phút. Lỗi: <code>401</code> mã sai hoặc hết hạn, <code>403</code> ngoài quyền hoặc phạm vi, <code>429</code> gọi quá giới hạn.</li>
+        <li>Ngày dạng <code>YYYY-MM-DD</code>, thời điểm dạng <code>YYYY-MM-DD HH:MM:SS</code> theo giờ máy chủ.</li>
+      </ol>
+      <pre class="adm-pre">curl -H "Authorization: Bearer &lt;mã&gt;" {{ docs.base_url }}/api/directory/departments</pre>
+
+      <h3 class="adm-h">Webhook ra</h3>
+      <p>Hệ thống gửi <code>POST</code> với thân JSON tới địa chỉ đã khai, kèm 4 header:
+        <code>X-QTDH-Event</code>, <code>X-QTDH-Delivery</code>, <code>X-QTDH-Timestamp</code>, <code>X-QTDH-Signature</code>.
+        Chữ ký là <code>sha256=</code> cộng HMAC-SHA256 (khóa ký, thân gốc) dạng hex.</p>
+      <pre class="adm-pre">expected = "sha256=" + hex(hmac_sha256(khoa_ky, than_goc))
+hợp lệ khi so sánh thời gian cố định expected == header X-QTDH-Signature</pre>
+      <p v-if="listOf(docs.events).length" class="faint">Sự kiện chuẩn: {{ listOf(docs.events).map((e) => `${e.label} (${e.name})`).join('; ') }}.</p>
+
+      <template v-for="s in docSections" :key="s.title">
+        <h3 class="adm-h" style="margin-top: 14px">{{ s.title }}</h3>
+        <NCollapse>
+          <NCollapseItem v-for="m in s.items" :key="m.id" :name="m.id" :title="`${m.name} (${m.endpoints.length})`">
+            <p v-if="m.token_allowed === false" class="adm-note">Phân hệ này không gọi được bằng mã truy cập.</p>
+            <div v-for="(e, i) in m.endpoints" :key="i" class="mono" style="padding: 2px 0; word-break: break-all">{{ String(e.method || '').toUpperCase() }} {{ e.path }}</div>
+          </NCollapseItem>
+        </NCollapse>
+      </template>
     </template>
   </DetailDrawer>
 
@@ -129,12 +161,15 @@ const list = useLoader(async () => {
 const tokens = computed(() => list.data?.tokens || []);
 const services = computed(() => list.data?.services || []);
 const tokenCols = [
-  { key: 'name', label: 'Tên mã', minWidth: 160 },
-  { key: 'prefix', label: 'Tiền tố', width: 150 },
-  { key: 'username', label: 'Tài khoản', width: 140 },
-  { key: 'expires_at', label: 'Hết hạn', width: 110 },
-  { key: 'state', label: 'Trạng thái', width: 130 }
+  { key: 'name', label: 'Tên mã', minWidth: 180 },
+  { key: 'username', label: 'Tài khoản', width: 130 },
+  { key: 'scope', label: 'Phạm vi', width: 100 },
+  { key: 'modules', label: 'Chức năng được gọi', minWidth: 160, sortable: false },
+  { key: 'expires_at', label: 'Hạn dùng', width: 100 },
+  { key: 'last_used_at', label: 'Dùng gần nhất', width: 150 },
+  { key: 'state', label: 'Trạng thái', width: 120 }
 ];
+const moduleName = (id) => (list.data?.modules || []).find((m) => m.id === id)?.name || id;
 const svcCols = [{ key: 'username', label: 'Tài khoản' }, { key: 'full_name', label: 'Tên hiển thị' }, { key: 'roles', label: 'Vai trò' }, { key: 'status', label: 'Trạng thái', width: 110 }, { key: 'tokens', label: 'Mã', width: 70, align: 'right' }];
 const serviceOptions = computed(() => services.value.filter((x) => x.status === 'active').map((x) => ({ value: x.id, label: `${x.full_name} (${x.username})` })));
 const moduleOptions = computed(() => (list.data?.modules || []).map((m) => ({ value: m.id, label: m.name })));
@@ -188,6 +223,16 @@ function revoke() {
 const tokenOpen = ref(false);
 const t = reactive({ name: '', user_id: null, scope: 'read', modules: [], expires_at: null, note: '' });
 function openToken() {
+  if (!serviceOptions.value.length) {
+    if (!canUsers.value) return toast.push('Chưa có tài khoản dịch vụ. Nhờ người quản lý tài khoản tạo trước.', 'warn');
+    return confirm.ask({
+      title: 'Chưa có tài khoản dịch vụ',
+      message: 'Mã truy cập chỉ cấp cho tài khoản dịch vụ (tài khoản này không đăng nhập được vào giao diện). Tạo tài khoản dịch vụ trước?',
+      okText: 'Tạo tài khoản',
+      danger: false,
+      action: () => { openSvc(); }
+    });
+  }
   Object.assign(t, { name: '', user_id: null, scope: 'read', modules: [], expires_at: null, note: '' });
   tokenOpen.value = true;
 }
@@ -225,9 +270,13 @@ async function createSvc() {
 }
 
 const docs = ref(null);
-const docGroups = computed(() => [...listOf(docs.value?.core), ...listOf(docs.value?.modules), ...listOf(docs.value?.public)]);
+const docSections = computed(() => [
+  { title: 'Lõi', items: listOf(docs.value?.core) },
+  { title: 'Phân hệ', items: listOf(docs.value?.modules) },
+  { title: 'Công khai — không cần đăng nhập', items: listOf(docs.value?.public) }
+].filter((s) => s.items.length));
 function showDocs() {
-  run(async () => { docs.value = await adminApi.apiDocs(); });
+  run(async () => { docs.value = { ...(await adminApi.apiDocs()), base_url: window.location.origin }; });
 }
 
 onMounted(list.load);

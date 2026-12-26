@@ -25,7 +25,13 @@
 
       <BaseCard>
         <h3 class="adm-h">Tình trạng gửi thư</h3>
-        <div class="adm-kv"><span>Cấu hình</span><span>{{ list.data?.configured ? 'Đủ để gửi' : 'Chưa đủ' }} · chế độ {{ list.data?.transport }}</span></div>
+        <div class="adm-row" style="margin-bottom: 10px">
+          <StatusChip :tone="list.data?.configured ? 'done' : 'review'">{{ list.data?.configured ? 'Đã cấu hình' : 'Chưa cấu hình, hệ thống chưa gửi email' }}</StatusChip>
+          <StatusChip v-if="list.data?.pass_set" tone="info">Mật khẩu SMTP đã đặt</StatusChip>
+        </div>
+        <div v-if="list.data?.transport === 'file'" class="adm-note" role="alert">
+          <b>Chế độ kiểm thử:</b> thư được ghi ra tệp, không gửi thật tới người nhận.
+        </div>
         <div class="adm-kv"><span>Đã gửi 24 giờ</span><span>{{ list.data?.stats?.sent24h ?? 0 }}</span></div>
         <div class="adm-kv"><span>Đang chờ</span><span>{{ list.data?.stats?.pending ?? 0 }}</span></div>
         <div class="adm-kv"><span>Lỗi</span><span>{{ list.data?.stats?.failed ?? 0 }}</span></div>
@@ -48,6 +54,7 @@ import { NCheckbox, NInput, NInputNumber, NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import StateView from '@/components/shared/StateView.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import { adminApi } from '@/api/admin';
 import { useAction, useConfirm, useLoader } from './shared';
