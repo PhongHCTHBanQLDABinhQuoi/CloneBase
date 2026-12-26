@@ -47,6 +47,7 @@
 
     <BookingDetailDrawer
       :booking-id="detailId"
+      :crumb="tabs.find((t) => t.key === tab)?.label"
       :version="detailVersion"
       @close="closeDetail"
       @changed="onChanged"
@@ -77,7 +78,7 @@ import BookingDetailDrawer from './booking/BookingDetailDrawer.vue';
 import BookingFormModal from './booking/BookingFormModal.vue';
 
 const dir = useDirectoryStore();
-const { route, setQuery, getParam } = useUrlQuery();
+const { route, router, setQuery, getParam } = useUrlQuery();
 
 const meta = ref(null);
 const counts = ref({});
@@ -129,13 +130,19 @@ function goList(scope) {
   setQuery({ tab: 'list', scope });
 }
 
+// Mở chi tiết thêm một mục lịch sử duyệt để nút Lùi đóng ngăn kéo; chuyển giữa các lượt thì thay tại chỗ.
+let pushedDetail = false;
 function openDetail(id) {
+  const fresh = !detailId.value;
   detailId.value = Number(id);
-  setQuery({ id });
+  if (fresh) pushedDetail = true;
+  setQuery({ id }, { replace: !fresh });
 }
 function closeDetail() {
   detailId.value = null;
-  setQuery({ id: '' });
+  if (pushedDetail) router.back();
+  else setQuery({ id: '' });
+  pushedDetail = false;
 }
 
 function openCreate(initial) {
@@ -172,7 +179,9 @@ watch(() => [route.query.tab, route.query.scope], ([t, s]) => {
   if (s) listScope.value = s;
 });
 watch(() => route.query.id, (v) => {
-  if (route.name === 'booking') detailId.value = Number(v) || null;
+  if (route.name !== 'booking') return;
+  detailId.value = Number(v) || null;
+  if (!v) pushedDetail = false;
 });
 
 onMounted(async () => {

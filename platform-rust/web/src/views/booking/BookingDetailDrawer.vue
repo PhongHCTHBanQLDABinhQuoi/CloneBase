@@ -1,7 +1,9 @@
 <template>
   <DetailDrawer :open="!!bookingId" :width="660" @close="$emit('close')">
     <template #header>
-      <div class="faint" style="font-size: 12px; margin-bottom: 3px">Đặt lịch › Danh sách</div>
+      <nav class="faint bk-crumb" aria-label="Đường dẫn">
+        <button type="button" @click="$emit('close')">Đặt lịch › {{ crumb }}</button>
+      </nav>
       <h3 class="bk-title">{{ b?.title || 'Chi tiết lượt đặt' }}</h3>
       <div v-if="b" class="faint" style="font-size: 12.5px; margin-top: 2px">
         {{ b.kind_label }}: {{ res.label || '(đã xóa)' }} · {{ fmtRange(b.start_at, b.end_at) }}
@@ -41,7 +43,7 @@
             <dd>
               <div class="bk-parts">
                 <span v-for="id in b.participants" :key="id" class="bk-part-chip">
-                  <span class="bk-av" aria-hidden="true">{{ initials(dir.userName(id)) }}</span>
+                  <UserAvatar :name="dir.userName(id)" :url="dir.user(id)?.avatar_url" :color="dir.user(id)?.avatar_color" :size="20" aria-hidden="true" />
                   <span>{{ dir.userName(id) }}</span>
                 </span>
               </div>
@@ -152,11 +154,13 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import BookingActionModal from './BookingActionModal.vue';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { BK_STATUS, fmtRange, notReturned, rulesText } from './bookingShared';
 
 const props = defineProps({
   bookingId: { type: Number, default: null },
-  version: { type: Number, default: 0 } // tăng khi lượt đặt được sửa từ bên ngoài
+  version: { type: Number, default: 0 }, // tăng khi lượt đặt được sửa từ bên ngoài
+  crumb: { type: String, default: 'Danh sách' }
 });
 const emit = defineEmits(['close', 'changed', 'edit', 'navigate']);
 const toast = useToastStore();
@@ -171,11 +175,6 @@ const prompt = ref('');
 const action = ref('');
 
 const can = computed(() => b.value?.can || {});
-function initials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 const res = computed(() => b.value?.resource || {});
 const isCar = computed(() => b.value?.resource_kind === 'vehicle');
 const fuelText = computed(() => {
@@ -282,6 +281,8 @@ function onActionDone() {
 .bk-panel { margin-top: 18px; }
 .bk-parts { display: flex; flex-wrap: wrap; gap: 6px; }
 .bk-part-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px; }
-.bk-av { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); display: inline-grid; place-items: center; font-size: 9.5px; font-weight: 700; }
+.bk-crumb { font-size: 12px; margin-bottom: 3px; }
+.bk-crumb button { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.bk-crumb button:hover { text-decoration: underline; }
 @media (max-width: 560px) { .bk-kv { grid-template-columns: 1fr; } .bk-kv dt { border-bottom: 0; padding-bottom: 0; } }
 </style>

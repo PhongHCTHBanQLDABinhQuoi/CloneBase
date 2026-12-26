@@ -8,7 +8,7 @@
 
     <FilterBar v-model="q" placeholder="Tìm mục đích, điểm đến, người đặt...">
       <NSelect v-model:value="kind" clearable :options="kinds" placeholder="Loại tài nguyên" style="width: 150px" />
-      <NSelect v-model:value="resourceId" clearable filterable :options="resourceOpts" placeholder="Tài nguyên cụ thể" style="width: 190px" />
+      <NSelect v-model:value="resourceKey" clearable filterable :options="resourceOpts" placeholder="Tài nguyên cụ thể" style="width: 190px" />
       <NSelect v-if="scope !== 'approve'" v-model:value="status" clearable :options="statusOptions" placeholder="Trạng thái" style="width: 170px" />
       <NSelect v-model:value="when" :options="whenOptions" style="width: 130px" />
       <NDatePicker v-model:formatted-value="from" type="date" clearable value-format="yyyy-MM-dd" format="dd/MM/yyyy" placeholder="Từ ngày" style="width: 135px" />
@@ -83,7 +83,7 @@ import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
-import { BK_STATUS, KIND_LABELS, hm, notReturned } from './bookingShared';
+import { BK_STATUS, KIND_LABELS, hm, notReturned, resKey } from './bookingShared';
 
 const props = defineProps({
   kinds: { type: Array, required: true },
@@ -96,10 +96,11 @@ const emit = defineEmits(['open', 'changed']);
 const toast = useToastStore();
 const { setQuery, getParam } = useUrlQuery();
 
-const scope = ref(props.initialScope);
+const scope = ref(getParam('scope', '') || props.initialScope);
 const q = ref(getParam('q', ''));
 const kind = ref(getParam('kind', '') || null);
-const resourceId = ref(Number(getParam('resource_id', '')) || null);
+// Mã tài nguyên của phòng họp và xe / thiết bị đếm riêng nên khóa chọn phải gồm cả loại.
+const resourceKey = ref(Number(getParam('resource_id', '')) && getParam('kind', '') ? `${getParam('kind', '')}:${Number(getParam('resource_id', ''))}` : null);
 const when = ref(getParam('when', 'all') || 'all');
 const status = ref(getParam('status', '') || null);
 const from = ref(getParam('from', '') || null);
@@ -124,7 +125,7 @@ const limitOptions = [
 const resourceOpts = computed(() =>
   resources.value
     .filter((r) => !kind.value || r.kind === kind.value)
-    .map((r) => ({ value: r.id, label: r.label || r.name }))
+    .map((r) => ({ value: resKey(r), label: r.label || r.name }))
 );
 
 const scopes = computed(() => [
@@ -152,10 +153,11 @@ async function load() {
   loading.value = true;
   errorMsg.value = '';
   try {
+    const [resKind, resId] = resourceKey.value ? resourceKey.value.split(':') : [];
     const r = await bookingApi.list({
       scope: scope.value,
-      kind: kind.value,
-      resource_id: resourceId.value || undefined,
+      kind: resKind || kind.value,
+      resource_id: resId || undefined,
       when: when.value === 'upcoming' ? 'upcoming' : undefined,
       status: scope.value === 'approve' ? '' : status.value,
       q: q.value.trim(),
@@ -176,10 +178,12 @@ function setScope(key) {
 }
 
 function syncQuery() {
+  const [resKind, resId] = resourceKey.value ? resourceKey.value.split(':') : [];
   setQuery({
+    scope: scope.value === 'mine' ? '' : scope.value,
     q: q.value.trim(),
-    kind: kind.value || '',
-    resource_id: resourceId.value || '',
+    kind: resKind || kind.value || '',
+    resource_id: resId || '',
     when: when.value === 'upcoming' ? 'upcoming' : '',
     status: status.value || '',
     from: from.value || '',
@@ -190,7 +194,8 @@ function syncQuery() {
 
 let timer = null;
 watch(q, () => { clearTimeout(timer); timer = setTimeout(() => { syncQuery(); load(); }, 300); });
-watch([scope, kind, resourceId, when, status, from, to, limit], () => { syncQuery(); load(); });
+watch(kind, (k) => { if (k && resourceKey.value && !resourceKey.value.startsWith(`${k}:`)) resourceKey.value = null; });
+watch([scope, kind, resourceKey, when, status, from, to, limit], () => { syncQuery(); load(); });
 watch(() => props.version, load);
 watch(() => props.initialScope, (v) => { scope.value = v; });
 onMounted(async () => {
