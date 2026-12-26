@@ -4,6 +4,12 @@
 > Tổng việc: **43 mục** (3 Thiếu hẳn + 40 Một phần) trên 2 phân hệ.
 > Nguồn duy nhất của danh sách: các bảng đối chiếu `platform-rust/docs/giao-dien/<phân-hệ>.md`, mục 2. Số dòng trong bảng là số hiệu mục — trích dẫn theo số đó.
 
+> **Quyết định đã chốt (26/12/2026, HCTH):** gói 1 và gói 8 từng cùng dựng một tệp
+> `components/layout/CommandPalette.vue` cho **hai tính năng khác nhau**. Khi gộp vào `main` đã tách:
+> `CommandPalette.vue` = tìm nhanh toàn hệ thống (**Ctrl + K**), `ShortcutPalette.vue` = bảng lệnh
+> điều hướng kèm phím tắt (**Ctrl + Shift + K**). **Giữ nguyên cách gán phím này, không gộp lại
+> hai tệp, không trả bảng lệnh về Ctrl + K.**
+
 ## 1. Khối lượng
 
 | Phân hệ | Bảng đối chiếu | Thiếu | Một phần | Mức phủ hiện tại |

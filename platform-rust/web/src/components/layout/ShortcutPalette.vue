@@ -94,7 +94,8 @@ function run(item) {
 }
 
 function onKey(e) {
-  // Ctrl+K dành cho CommandPalette (tìm nhanh toàn hệ thống). Bảng lệnh dùng Ctrl+Shift+K.
+  // HCTH đã chốt 26/12/2026: Ctrl+K dành cho CommandPalette (tìm nhanh toàn hệ thống),
+  // bảng lệnh này dùng Ctrl+Shift+K. KHÔNG đổi lại thành Ctrl+K.
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if (mode.value === 'commands') close(); else open('commands');
