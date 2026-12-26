@@ -438,8 +438,9 @@ const routes = [
   { path: '/chat/msg/:mid(\\d+)', redirect: (to) => ({ path: '/chat', query: { msg: to.params.mid } }) },
   { path: '/chat/admin', redirect: { path: '/chat', query: { tab: 'admin' } } },
   // Cuộc họp
-  { path: '/meetings/:id(\\d+)', redirect: (to) => ({ path: '/meetings', query: { id: to.params.id } }) },
-  { path: '/meetings/series/:sid(\\d+)', redirect: (to) => ({ path: '/meetings', query: { series: to.params.sid } }) },
+  { path: '/meetings/:id(\\d+)', component: () => import('@/views/MeetingDetailView.vue'), meta: { title: 'Cuộc họp', subtitle: 'Chi tiết cuộc họp', icon: 'video' } },
+  { path: '/meetings/:id(\\d+)/print', component: () => import('@/views/MeetingPrintView.vue'), meta: { title: 'In văn bản cuộc họp', subtitle: 'Bản in khổ A4', icon: 'video' } },
+  { path: '/meetings/series/:sid(\\d+)', component: () => import('@/views/MeetingSeriesView.vue'), meta: { title: 'Cuộc họp lặp lại', subtitle: 'Quy tắc và các lần họp', icon: 'video' } },
   // Quy trình
   { path: '/workflow/jobs/:id(\\d+)', redirect: (to) => ({ path: '/workflow', query: { job: to.params.id } }) },
   // Mục tiêu OKR
