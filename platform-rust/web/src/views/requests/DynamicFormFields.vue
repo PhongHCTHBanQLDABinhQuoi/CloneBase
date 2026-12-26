@@ -272,11 +272,19 @@
         <div v-if="errors[field.key]" class="df-err" role="alert">{{ errors[field.key] }}</div>
       </template>
     </div>
+    <BaseModal :open="!!pendingImport" title="Nhập dữ liệu vào bảng" width="440px" @close="pendingImport = null">
+      <p v-if="pendingImport" style="margin: 0">Đọc được {{ pendingImport.rows.length }} dòng. Bảng đang có dữ liệu — thêm vào cuối hay thay toàn bộ?</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="pendingImport = null">Hủy</BaseButton>
+        <BaseButton variant="danger" @click="applyImport(pendingImport.field, pendingImport.rows, true)">Thay toàn bộ</BaseButton>
+        <BaseButton variant="primary" @click="applyImport(pendingImport.field, pendingImport.rows, false)">Thêm vào cuối</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { NCheckbox, NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { requestsApi } from '@/api/requests';
@@ -285,6 +293,7 @@ import { fileToBase64, fmtMoney, fmtNumber, moneyToWords } from '@/utils/format'
 import { computeAllFormulas, tableColumnTotals } from './requestsShared';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseModal from '@/components/ui/BaseModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import RichTextEditor from '@/components/shared/RichTextEditor.vue';
 
@@ -460,6 +469,16 @@ function totalsOf(field) {
   return tableColumnTotals(field, tableRows(field.key));
 }
 
+const pendingImport = ref(null);
+function applyImport(field, parsed, replace) {
+  const max = field.max_rows || 200;
+  const all = replace ? parsed : [...tableRows(field.key), ...parsed];
+  setVal(field.key, all.slice(0, max));
+  pendingImport.value = null;
+  if (all.length > max) toast.push(`Chỉ giữ ${max} dòng đầu (giới hạn của bảng).`, 'warning');
+  else toast.push(`Đã nhập ${parsed.length} dòng từ tệp.`, 'success');
+}
+
 async function importTableExcel(field, e) {
   const file = e.target.files?.[0];
   e.target.value = '';
@@ -476,9 +495,10 @@ async function importTableExcel(field, e) {
       toast.push('Không đọc được dòng dữ liệu nào trong tệp.', 'warning');
       return;
     }
-    setVal(field.key, [...tableRows(field.key), ...parsed].slice(0, field.max_rows || 200));
-    toast.push(`Đã nhập ${parsed.length} dòng từ tệp.`, 'success');
     if (res?.warnings?.length) toast.push(res.warnings[0], 'warning');
+    // Bảng đang có dữ liệu thì hỏi: thêm vào cuối hay thay toàn bộ.
+    if (tableRows(field.key).some((r) => Object.values(r).some((v) => v !== '' && v !== null))) pendingImport.value = { field, rows: parsed };
+    else applyImport(field, parsed, true);
   } catch (err) {
     toast.push(err.message || 'Không nhập được tệp bảng.', 'error');
   }

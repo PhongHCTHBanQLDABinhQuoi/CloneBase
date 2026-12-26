@@ -20,9 +20,9 @@
           <span v-else-if="f.type === 'date'">{{ fmtDate(data[f.key]) }}</span>
           <span v-else-if="f.type === 'datetime'">{{ fmtDateTime(data[f.key]) }}</span>
           <span v-else-if="f.type === 'checkbox'">{{ data[f.key] ? 'Có' : 'Không' }}</span>
-          <span v-else-if="f.type === 'user'">{{ dir.userName(data[f.key]) }}</span>
+          <UserChip v-else-if="f.type === 'user'" :user-id="data[f.key]" />
           <div v-else-if="f.type === 'users'" class="dd-chips">
-            <span v-for="uid in asArr(data[f.key])" :key="uid" class="dd-chip">{{ dir.userName(uid) }}</span>
+            <UserChip v-for="uid in asArr(data[f.key])" :key="uid" :user-id="uid" class="dd-chip" />
           </div>
           <span v-else-if="f.type === 'table_ref'">
             {{ typeof data[f.key] === 'object' ? (data[f.key].label || `#${data[f.key].id}`) : data[f.key] }}
@@ -73,18 +73,16 @@
 </template>
 
 <script setup>
-import { useDirectoryStore } from '@/stores/directory';
 import { fmtDate, fmtDateTime, fmtMoney, fmtNumber, moneyToWords, sanitizeHtml } from '@/utils/format';
 import { tableColumnTotals } from './requestsShared';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import UserChip from './UserChip.vue';
 
 const props = defineProps({
   fields: { type: Array, default: () => [] },
   data: { type: Object, default: () => ({}) },
   filesMeta: { type: Object, default: () => ({}) }
 });
-
-const dir = useDirectoryStore();
 
 const isFull = (f) => ['textarea', 'richtext', 'table', 'files'].includes(f.type);
 const isHidden = (f) => f.hidden || props.data?.[f.key] === '***';
