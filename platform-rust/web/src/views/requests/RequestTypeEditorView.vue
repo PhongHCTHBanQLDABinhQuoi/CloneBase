@@ -3,9 +3,9 @@
     <PageHeader :title="isNew ? 'Thêm loại đề xuất' : `Thiết kế loại: ${form.name || ''}`" subtitle="Cấu hình thông tin, bộ đếm, biểu mẫu nhập liệu và luồng phê duyệt">
       <template #actions>
         <RouterLink to="/requests/types"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Danh sách loại</span></BaseButton></RouterLink>
-        <BaseButton v-if="!isNew" variant="secondary" @click="openTemplates">Mẫu in Word</BaseButton>
+        <BaseButton v-if="!isNew && canManage" variant="secondary" @click="openTemplates">Mẫu in Word</BaseButton>
         <BaseButton variant="secondary" @click="previewOpen = true">Xem trước biểu mẫu</BaseButton>
-        <BaseButton variant="primary" :loading="saving" @click="save">
+        <BaseButton v-if="canManage" variant="primary" :loading="saving" @click="save">
           <AppIcon name="save" :size="14" />
           <span>Lưu loại đề xuất</span>
         </BaseButton>
@@ -37,7 +37,7 @@
             <NCheckbox v-model:checked="form.counter_enabled">Bật bộ đếm số phiếu</NCheckbox>
           </div>
           <div v-if="form.counter_enabled" class="field-row" style="margin-top: 10px">
-            <div class="field-group"><label>Mẫu số ({counter}, {day}, {month}, {year})</label><NInput v-model:value="form.counter_pattern" placeholder="DX-{year}-{counter}" /></div>
+            <div class="field-group"><label>Mẫu số ({counter}, {day}, {month}, {year})</label><NInput v-model:value="form.counter_pattern" placeholder="{counter}/{day}-{month}-{year} (để trống dùng mẫu này)" /></div>
             <div class="field-group"><label>Số bắt đầu</label><NInputNumber v-model:value="form.counter_start" :min="1" :max="999999999" style="width: 100%" /></div>
           </div>
           <div class="field-row" style="margin-top: 10px">
@@ -68,21 +68,25 @@
                 </div>
               </div>
               <div class="te-row-extra">
-                <NInput v-if="f.type === 'select'" :value="(f.options || []).join(', ')" size="small" placeholder="Các lựa chọn, ngăn cách bằng dấu phẩy" @update:value="(v) => f.options = v.split(',').map((s) => s.trim()).filter(Boolean)" />
+                <NInput v-if="f.type === 'select'" type="textarea" :autosize="{ minRows: 2, maxRows: 6 }" :value="(f.options || []).join('\n')" size="small" placeholder="Mỗi dòng một lựa chọn" style="min-width: 200px; flex: 1" @update:value="(v) => f.options = v.split('\n')" />
                 <template v-if="f.type === 'formula'">
                   <NInput v-model:value="f.formula" size="small" placeholder="Công thức VD: so_luong * don_gia" />
                   <span v-if="validateFormula(f.formula)" class="te-err">{{ validateFormula(f.formula) }}</span>
+                  <NSelect :value="f.format || 'number'" :options="[{ value: 'number', label: 'Kết quả là số' }, { value: 'money', label: 'Kết quả là tiền' }]" size="small" style="width: 160px" @update:value="(v) => f.format = v" />
                 </template>
                 <NSelect
                   v-if="f.type === 'table_ref'"
-                  v-model:value="f.table_id"
+                  :value="f.table_id ? String(f.table_id) : null"
                   :options="tableOpts"
                   size="small"
                   clearable
+                  filterable
                   placeholder="Chọn bảng dữ liệu nguồn"
                   style="min-width: 200px"
+                  @update:value="(v) => setTableRef(f, v)"
                 />
                 <NSelect
+                  v-if="f.type !== 'title'"
                   v-model:value="f.approver_step"
                   :options="approverStepOpts"
                   size="small"
@@ -95,16 +99,23 @@
               <div v-if="f.type === 'table'" class="te-cols-box">
                 <div class="te-card-head" style="margin-bottom: 6px">
                   <span class="faint"><b>Cột bảng ({{ (f.columns || []).length }})</b></span>
+                  <span class="te-maxrows">
+                    <span class="faint">Số dòng tối đa</span>
+                    <NInputNumber :value="f.max_rows || null" size="small" :min="1" :max="500" :show-button="false" placeholder="200" style="width: 80px" @update:value="(v) => f.max_rows = v || undefined" />
+                  </span>
                   <BaseButton variant="ghost" size="sm" @click="addTableCol(f)">+ Thêm cột</BaseButton>
                 </div>
-                <div v-for="(col, ci) in f.columns || []" :key="ci" class="te-col-row">
+                <template v-for="(col, ci) in f.columns || []" :key="ci">
+                <div class="te-col-row">
                   <NInput v-model:value="col.label" size="small" placeholder="Tên cột" @blur="() => { if (!col.key) col.key = slugKey(col.label); }" />
                   <NInput v-model:value="col.key" size="small" placeholder="ma_cot" />
                   <NSelect v-model:value="col.type" :options="COL_TYPE_OPTS" size="small" />
                   <NCheckbox v-model:checked="col.required">BB</NCheckbox>
                   <NCheckbox v-model:checked="col.total">Tổng</NCheckbox>
-                  <BaseButton variant="ghost" size="sm" @click="f.columns.splice(ci, 1)"><AppIcon name="x" :size="12" /></BaseButton>
+                  <BaseButton variant="ghost" size="sm" aria-label="Xóa cột" @click="f.columns.splice(ci, 1)"><AppIcon name="x" :size="12" /></BaseButton>
                 </div>
+                <NInput v-if="col.type === 'select'" type="textarea" :autosize="{ minRows: 2, maxRows: 5 }" :value="(col.options || []).join('\n')" size="small" :placeholder="`Lựa chọn của cột “${col.label || ci + 1}” — mỗi dòng một mục`" style="margin-top: 4px" @update:value="(v) => col.options = v.split('\n')" />
+                </template>
               </div>
             </div>
           </div>
@@ -116,7 +127,7 @@
             <h3>3. Luồng phê duyệt ({{ form.steps.length }} bước)</h3>
             <BaseButton variant="secondary" size="sm" @click="addStep"><AppIcon name="plus" :size="14" /><span>Thêm bước</span></BaseButton>
           </div>
-          <div v-if="!form.steps.length" class="faint">Không có bước duyệt — đề xuất sẽ được tự động duyệt khi gửi.</div>
+          <div v-if="!form.steps.length" class="faint">Chưa có bước duyệt — cần ít nhất một bước mới lưu được loại đề xuất.</div>
           <div v-else class="te-list">
             <div v-for="(s, idx) in form.steps" :key="idx" class="te-row">
               <div class="te-row-grid">
@@ -133,10 +144,10 @@
               <div class="te-row-extra">
                 <UserSelect v-if="s.approver_type === 'user'" v-model="s.user_id" placeholder="Chọn người duyệt" />
                 <UserSelect v-if="s.approver_type === 'users'" v-model="s.user_ids" multiple placeholder="Chọn những người duyệt" />
-                <NInput v-if="s.approver_type === 'role'" v-model:value="s.role" size="small" placeholder="Mã vai trò" />
+                <NSelect v-if="s.approver_type === 'role'" v-model:value="s.role" :options="roleOpts" size="small" filterable placeholder="Chọn vai trò" style="min-width: 220px" />
                 <template v-if="s.approver_type === 'flexible'">
                   <NCheckbox v-model:checked="s.candidates_all">Mọi nhân sự</NCheckbox>
-                  <UserSelect v-if="s.candidates_all === false" v-model="s.candidates" multiple placeholder="Danh sách ứng viên" style="min-width: 220px" />
+                  <UserSelect v-if="!s.candidates_all" v-model="s.candidates" multiple placeholder="Danh sách ứng viên" style="min-width: 220px" />
                   <NInputNumber v-model:value="s.max" size="small" :min="1" :max="20" placeholder="Tối đa" style="width: 100px" />
                   <NCheckbox v-model:checked="s.required">Bắt buộc chọn</NCheckbox>
                 </template>
@@ -146,7 +157,7 @@
                 <span class="faint" style="font-size: 12px">Điều kiện áp dụng bước:</span>
                 <NSelect
                   :value="s.condition?.field || null"
-                  :options="condFieldOpts"
+                  :options="simpleCondFieldOpts"
                   size="small"
                   clearable
                   placeholder="Luôn áp dụng (theo trường)"
@@ -154,8 +165,8 @@
                   @update:value="(v) => setStepCondField(s, v)"
                 />
                 <template v-if="s.condition?.field">
-                  <NSelect v-model:value="s.condition.op" :options="COND_OP_OPTS" size="small" style="width: 130px" />
-                  <NInput v-model:value="s.condition.value" size="small" placeholder="Giá trị" style="width: 140px" />
+                  <NSelect v-model:value="s.condition.op" :options="condOpsFor(fieldByKey(s.condition.field))" size="small" style="width: 130px" />
+                  <ConditionValue v-model="s.condition.value" :field="fieldByKey(s.condition.field)" :op="s.condition.op" />
                 </template>
                 <NSelect
                   :value="s.dept_condition?.op || null"
@@ -168,6 +179,7 @@
                 />
                 <DeptSelect v-if="s.dept_condition?.op" v-model="s.dept_condition.ids" multiple style="min-width: 200px" />
               </div>
+              <ConditionTreeEditor :model-value="s.cond || null" :fields="form.fields" @update:model-value="(v) => s.cond = v" />
             </div>
           </div>
         </section>
@@ -184,14 +196,15 @@
           <div v-if="!form.cond_followers.length" class="faint">Chưa có quy tắc người theo dõi theo điều kiện.</div>
           <div v-else class="te-list">
             <div v-for="(cf, ci) in form.cond_followers" :key="ci" class="te-row">
+              <div class="te-card-head" style="margin: 0">
+                <b style="font-size: 12.5px">Quy tắc {{ ci + 1 }} — khi:</b>
+                <BaseButton variant="ghost" size="sm" aria-label="Xóa quy tắc" @click="form.cond_followers.splice(ci, 1)"><AppIcon name="trash" :size="13" /></BaseButton>
+              </div>
+              <span v-if="!cf.cond" class="faint">Chưa đặt điều kiện — người bên dưới được thêm vào mọi đề xuất của loại này.</span>
+              <ConditionTreeEditor :model-value="cf.cond || null" :fields="form.fields" add-label="Thêm điều kiện" @update:model-value="(v) => cf.cond = v" />
               <div class="te-row-extra">
-                <span class="faint">Khi</span>
-                <NSelect v-model:value="cf.field" :options="condFieldOpts" size="small" placeholder="Chọn trường" style="width: 185px" />
-                <NSelect v-model:value="cf.op" :options="COND_OP_OPTS" size="small" style="width: 130px" />
-                <NInput v-model:value="cf.value" size="small" placeholder="Giá trị" style="width: 130px" />
-                <span class="faint">thì thêm</span>
+                <span class="faint">thì thêm người theo dõi:</span>
                 <UserSelect v-model="cf.user_ids" multiple placeholder="Người theo dõi" style="flex: 1; min-width: 200px" />
-                <BaseButton variant="ghost" size="sm" @click="form.cond_followers.splice(ci, 1)"><AppIcon name="trash" :size="13" /></BaseButton>
               </div>
             </div>
           </div>
@@ -229,9 +242,13 @@
         </div>
       </div>
       <details style="margin-top: 12px; font-size: 12.5px">
-        <summary style="cursor: pointer; font-weight: 600; color: var(--accent-strong)">Bảng tra biến mẫu in Word</summary>
-        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px">
-          <code v-for="v in printVarsList" :key="v" class="te-var">{{ v }}</code>
+        <summary style="cursor: pointer; font-weight: 600; color: var(--accent-strong)">Bảng tra biến mẫu in Word ({{ printVars.length }})</summary>
+        <div v-for="g in varGroups" :key="g.group" style="margin-top: 8px">
+          <b>{{ g.group }}</b>
+          <div v-for="v in g.items" :key="v.var" class="te-var-row">
+            <code class="te-var" v-text="`{{${v.var}}}`" />
+            <span>{{ v.label }}</span>
+          </div>
         </div>
       </details>
     </BaseModal>
@@ -247,7 +264,7 @@ import { requestsApi } from '@/api/requests';
 import { useToastStore } from '@/stores/toast';
 import { slugKey } from '@/utils/format';
 import { validateFormula } from '@/utils/formula';
-import { APPROVER_TYPE_OPTIONS, FIELD_TYPE_OPTIONS, MODE_LABELS } from './requestsShared';
+import { APPROVER_TYPE_OPTIONS, COND_FIELD_TYPES, condOpsFor, FIELD_TYPE_OPTIONS, MODE_LABELS } from './requestsShared';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -257,6 +274,8 @@ import StateView from '@/components/shared/StateView.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import DynamicFormFields from './DynamicFormFields.vue';
+import ConditionTreeEditor from './ConditionTreeEditor.vue';
+import ConditionValue from './ConditionValue.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -272,6 +291,7 @@ const previewData = ref({});
 const tplModal = ref(false);
 const tplName = ref('');
 const printTemplates = ref([]);
+const printVars = ref([]);
 const metaInfo = ref(null);
 const allTypes = ref([]);
 
@@ -282,15 +302,6 @@ const COL_TYPE_OPTS = [
   { value: 'date', label: 'Ngày' },
   { value: 'select', label: 'Chọn' }
 ];
-const COND_OP_OPTS = [
-  { value: '=', label: 'Bằng (=)' },
-  { value: '!=', label: 'Khác (!=)' },
-  { value: '>', label: 'Lớn hơn (>)' },
-  { value: '>=', label: 'Từ (>=)' },
-  { value: '<', label: 'Nhỏ hơn (<)' },
-  { value: '<=', label: 'Đến (<=)' },
-  { value: 'contains', label: 'Chứa' }
-];
 const DEPT_OP_OPTS = [
   { value: 'in', label: 'Thuộc phòng' },
   { value: 'not_in', label: 'Không thuộc phòng' }
@@ -300,34 +311,33 @@ const groupSuggestions = computed(() => {
   const set = new Set(allTypes.value.map((t) => t.group_name).filter(Boolean));
   return [...set].map((g) => ({ label: g, value: g }));
 });
-const roleOpts = computed(() => {
-  const roles = metaInfo.value?.roles;
-  if (Array.isArray(roles)) return roles.map((r) => (typeof r === 'string' ? { value: r, label: r } : { value: r.code || r.value, label: r.name || r.label || r.code }));
-  if (roles && typeof roles === 'object') return Object.entries(roles).map(([value, label]) => ({ value, label }));
-  return [
-    { value: 'director', label: 'Giám đốc' },
-    { value: 'vice_director', label: 'Phó Giám đốc' },
-    { value: 'manager', label: 'Trưởng phòng' },
-    { value: 'staff', label: 'Chuyên viên' }
-  ];
-});
+const roleOpts = computed(() => (metaInfo.value?.roles || []).map((r) => ({ value: r.code, label: r.name || r.code })));
+const canManage = computed(() => metaInfo.value?.canManageTypes !== false);
 const tableOpts = computed(() => (metaInfo.value?.tables || []).map((t) => ({ value: t.id, label: t.name || `Bảng #${t.id}` })));
 const approverStepOpts = computed(() => form.steps.map((s) => ({ value: s.key, label: `Người duyệt bước: ${s.name || s.key}` })));
-const condFieldOpts = computed(() => form.fields.filter((f) => f.key && f.type !== 'title').map((f) => ({ value: f.key, label: f.label || f.key })));
-const printVarsList = computed(() => [
-  '{code}', '{counter_label}', '{title}', '{type_name}', '{requester_name}', '{department_name}',
-  '{submitted_at}', '{decided_at}', '{status_label}',
-  ...form.fields.filter((f) => f.key && f.type !== 'title').map((f) => `{${f.key}}`)
-]);
+const fieldByKey = (key) => form.fields.find((f) => f.key === key) || null;
+const simpleCondFieldOpts = computed(() => form.fields.filter((f) => f.key && COND_FIELD_TYPES.includes(f.type)).map((f) => ({ value: f.key, label: f.label || f.key })));
+const varGroups = computed(() => {
+  const map = new Map();
+  for (const v of printVars.value) {
+    if (!map.has(v.group)) map.set(v.group, []);
+    map.get(v.group).push(v);
+  }
+  return [...map].map(([group, items]) => ({ group, items }));
+});
 
+function setTableRef(f, v) {
+  f.table_id = v;
+  f.table_name = tableOpts.value.find((t) => t.value === v)?.label;
+}
 function addTableCol(f) {
   if (!Array.isArray(f.columns)) f.columns = [];
   f.columns.push({ key: '', label: '', type: 'text', required: false, total: false, options: [] });
 }
 function setStepCondField(s, v) {
-  if (!v) s.condition = null;
-  else if (!s.condition) s.condition = { field: v, op: '>=', value: '' };
-  else s.condition.field = v;
+  if (!v) { s.condition = null; return; }
+  const numeric = ['number', 'money', 'formula'].includes(fieldByKey(v)?.type);
+  s.condition = { field: v, op: numeric ? '>=' : '=', value: '' };
 }
 function setStepDeptCond(s, v) {
   if (!v) s.dept_condition = null;
@@ -335,7 +345,7 @@ function setStepDeptCond(s, v) {
   else s.dept_condition.op = v;
 }
 function addCondFollower() {
-  form.cond_followers.push({ field: '', op: '>=', value: '', user_ids: [] });
+  form.cond_followers.push({ cond: null, user_ids: [] });
 }
 
 const form = reactive({
@@ -348,7 +358,7 @@ const form = reactive({
   sla_editable: false,
   print_approved_only: false,
   counter_enabled: false,
-  counter_pattern: 'DX-{year}-{counter}',
+  counter_pattern: '',
   counter_start: 1,
   default_followers: [],
   allow_depts: [],
@@ -362,7 +372,7 @@ const form = reactive({
 const modeOpts = Object.entries(MODE_LABELS).map(([value, label]) => ({ value, label }));
 const viewState = computed(() => {
   if (loading.value) return 'loading';
-  if (errStatus.value === 403) return 'forbidden';
+  if (errStatus.value === 403 || !canManage.value) return 'forbidden';
   if (errStatus.value === 404) return 'not-found';
   if (errorMsg.value) return 'error';
   return 'ready';
@@ -372,7 +382,7 @@ function addField() {
   form.fields.push({ key: '', label: '', type: 'text', required: false, help: '', options: [] });
 }
 function addStep() {
-  form.steps.push({ key: `step_${Date.now()}`, name: `Bước ${form.steps.length + 1}`, approver_type: 'manager', mode: 'sequential', sla_hours: 24, required: true });
+  form.steps.push({ key: `step_${Date.now()}`, name: `Bước ${form.steps.length + 1}`, approver_type: 'direct_manager', mode: 'sequential', sla_hours: 24, required: true });
 }
 function moveItem(arr, idx, dir) {
   const target = idx + dir;
@@ -409,7 +419,7 @@ async function load() {
       sla_editable: Boolean(t.sla_editable),
       print_approved_only: Boolean(t.print_approved_only),
       counter_enabled: Boolean(t.counter_enabled),
-      counter_pattern: t.counter_pattern || 'DX-{year}-{counter}',
+      counter_pattern: t.counter_pattern || '',
       counter_start: Number(t.counter_start) || 1,
       default_followers: Array.isArray(t.default_followers) ? t.default_followers : [],
       allow_depts: Array.isArray(t.allow_depts) ? t.allow_depts : [],
@@ -458,8 +468,12 @@ async function openTemplates() {
   tplModal.value = true;
   try {
     const res = await requestsApi.printTemplates(route.params.id);
-    printTemplates.value = Array.isArray(res) ? res : [];
-  } catch { printTemplates.value = []; }
+    printTemplates.value = res?.templates || [];
+    printVars.value = res?.vars || [];
+  } catch (e) {
+    printTemplates.value = [];
+    toast.push(e.message || 'Không tải được danh sách mẫu in.', 'error');
+  }
 }
 
 async function uploadTemplate(e) {
@@ -481,7 +495,7 @@ async function uploadTemplate(e) {
 async function toggleTemplateActive(pt) {
   try {
     const next = pt.is_active === 0 ? 1 : 0;
-    await requestsApi.updatePrintTemplate(pt.id, { ...pt, is_active: next });
+    await requestsApi.updatePrintTemplate(pt.id, { is_active: next });
     pt.is_active = next;
     toast.push(next ? 'Đã kích hoạt lại mẫu in.' : 'Đã tạm ngừng mẫu in.', 'success');
   } catch (e) { toast.push(e.message || 'Không cập nhật được mẫu in.', 'error'); }
@@ -523,6 +537,8 @@ onMounted(load);
 .te-tpl-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); }
 .te-cols-box { padding: 8px 10px; border-radius: var(--r-sm); border: 1px dashed var(--border-strong); background: var(--surface); }
 .te-col-row { display: grid; grid-template-columns: 1.2fr 1fr 110px auto auto auto; gap: 6px; align-items: center; margin-top: 6px; }
+.te-var-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-top: 4px; }
+.te-maxrows { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; }
 .te-var { padding: 2px 6px; border-radius: var(--r-xs); background: var(--surface-2); border: 1px solid var(--border); font-size: 11.5px; }
 @media (max-width: 820px) {
   .te-row-grid, .te-col-row { grid-template-columns: 1fr; }

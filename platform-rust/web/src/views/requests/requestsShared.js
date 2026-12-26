@@ -47,9 +47,9 @@ export const COL_TYPE_OPTIONS = [
 ];
 
 export const APPROVER_TYPE_OPTIONS = [
-  { value: 'manager', label: 'Quản lý trực tiếp' },
+  { value: 'direct_manager', label: 'Quản lý trực tiếp' },
   { value: 'dept_head', label: 'Trưởng phòng' },
-  { value: 'leader', label: 'Lãnh đạo phụ trách' },
+  { value: 'dept_leader', label: 'Lãnh đạo phụ trách' },
   { value: 'director', label: 'Giám đốc' },
   { value: 'user', label: 'Một người cụ thể' },
   { value: 'users', label: 'Nhiều người cụ thể' },
@@ -65,6 +65,17 @@ export const COND_OP_OPTIONS = [
   { value: '=', label: 'Bằng (=)' },
   { value: '!=', label: 'Khác (≠)' }
 ];
+
+// Kiểu trường đặt được điều kiện (khớp crates/platform-web/src/requests/fields.rs).
+export const COND_FIELD_TYPES = ['number', 'money', 'select', 'checkbox', 'formula'];
+export const TREE_FIELD_TYPES = [...COND_FIELD_TYPES, 'text', 'textarea', 'table_ref', 'user', 'date'];
+
+export function condOpsFor(field) {
+  const t = field?.type;
+  if (!t || ['number', 'money', 'formula', 'date'].includes(t)) return COND_OP_OPTIONS;
+  const eq = COND_OP_OPTIONS.filter((o) => o.value === '=' || o.value === '!=');
+  return t === 'checkbox' ? eq : [...eq, { value: 'contains', label: 'Có chứa' }];
+}
 
 export function fmtHours(h) {
   if (h === null || h === undefined || Number.isNaN(Number(h))) return '—';
