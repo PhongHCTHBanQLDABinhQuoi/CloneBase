@@ -49,6 +49,7 @@ import { NCheckbox, NDatePicker, NInput, NRadio, NRadioGroup, NSelect } from 'na
 import { api } from '@/api/client';
 import { esignApi } from '@/api/esign';
 import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
 import { todayIso } from '@/utils/format';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -62,6 +63,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'done']);
 const auth = useAuthStore();
+const dir = useDirectoryStore();
 const toast = useToastStore();
 
 const f = reactive({});
@@ -82,7 +84,8 @@ watch(() => props.open, async (v) => {
   if (!v) return;
   error.value = '';
   loadError.value = '';
-  Object.assign(f, { mode: 'new', reservation_id: null, kind: 'out', book_id: null, type_code: null, dept_id: auth.user?.department_id || null, manual_number: '', issued_date: todayIso(), number_label: true, date_place: true });
+  await dir.load();
+  Object.assign(f, { mode: 'new', reservation_id: null, kind: 'out', book_id: null, type_code: null, dept_id: auth.user?.department_id || dir.user(auth.user?.id)?.department_id || null, manual_number: '', issued_date: todayIso(), number_label: true, date_place: true });
   if (fromOut.value || !props.hasDocs) return;
   try {
     const [nums, meta] = await Promise.all([api.get('/api/docs/numbers', { query: { scope: 'all', status: 'approved' } }), api.get('/api/docs/meta')]);
