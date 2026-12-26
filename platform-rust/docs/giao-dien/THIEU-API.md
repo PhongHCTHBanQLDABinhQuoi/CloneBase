@@ -135,6 +135,7 @@ Các mục sau cần máy chủ mở rộng/bổ sung tuyến (giao diện khôn
 | `tables` | Cột Tổng hợp (Rollup) | Chưa có ở máy chủ lẫn giao diện |
 | `tables` | Thanh tổng hợp cuối bảng (Đếm/Tổng/TB) | Chưa có tuyến trả số tổng hợp |
 | `training` | Kết xuất PDF chứng nhận từ máy chủ | Rust chưa sinh PDF chứng nhận |
+| `onboarding` | Gỡ người phụ trách mặc định khi khởi tạo quy trình (dòng 25) | `POST /api/onboarding/processes` bỏ qua `owners` bằng 0 hoặc rỗng |
 
 ## Phát hiện khi chạy bộ hợp đồng qua cổng Rust (gói 8, 25/12/2026)
 
