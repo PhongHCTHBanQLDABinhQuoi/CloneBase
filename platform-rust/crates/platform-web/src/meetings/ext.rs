@@ -177,7 +177,52 @@ pub(super) async fn decorate(svc: &MeetingService, u: &User, m: &MeetingRow, ful
         p.insert("notes_shared".into(), json!(manage || member));
         p.insert("guests".into(), json!(manage));
     }
+    // Gợi ý điểm danh: chỉ người được điểm danh mới thấy ai đang có đơn nghỉ/công tác đã duyệt trong ngày họp.
+    if full["perm"]["attendance"] == true {
+        let away = users_on_leave(&svc.db, m.start_at.get(..10).unwrap_or("")).await;
+        if let Some(list) = full["members"].as_array_mut() {
+            for x in list {
+                let on = x["user_id"].as_i64().map_or(false, |id| away.contains(&id));
+                x["on_leave"] = json!(on);
+            }
+        }
+    }
     Ok(())
+}
+
+/// Người có đơn nghỉ phép/công tác đã duyệt phủ ngày `day` (bảng của phân hệ Nghỉ phép).
+/// Chỉ trả mã người dùng, không lộ loại đơn hay lý do; cơ sở dữ liệu chưa có phân hệ này thì rỗng.
+async fn users_on_leave(db: &SqlitePool, day: &str) -> std::collections::BTreeSet<i64> {
+    sqlx::query_scalar::<_, i64>(
+        "SELECT DISTINCT r.user_id FROM to_request_days d JOIN to_requests r ON r.id = d.request_id \
+         WHERE d.date = ? AND r.status = 'approved' AND r.deleted_at IS NULL",
+    )
+    .bind(day)
+    .fetch_all(db)
+    .await
+    .map(|v| v.into_iter().collect())
+    .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod leave_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn only_approved_requests_of_that_day() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        assert!(users_on_leave(&db, "2026-01-05").await.is_empty()); // chưa có phân hệ Nghỉ phép
+        for sql in [
+            "CREATE TABLE to_requests (id INTEGER, user_id INTEGER, status TEXT, deleted_at TEXT)",
+            "CREATE TABLE to_request_days (request_id INTEGER, date TEXT)",
+            "INSERT INTO to_requests VALUES (1, 11, 'approved', NULL), (2, 12, 'pending', NULL), (3, 13, 'approved', '2026-01-01')",
+            "INSERT INTO to_request_days VALUES (1, '2026-01-05'), (2, '2026-01-05'), (3, '2026-01-05'), (1, '2026-01-06')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        assert_eq!(users_on_leave(&db, "2026-01-05").await.into_iter().collect::<Vec<_>>(), vec![11]);
+        assert!(users_on_leave(&db, "2026-01-07").await.is_empty());
+    }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────
@@ -437,6 +482,8 @@ async fn prep_done(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pat
         return Err(into_resp(bad("Ghi chú tối đa 2000 ký tự")));
     }
     let now = now_str();
+    // Tệp kèm theo xác nhận vào "Tài liệu họp" (chỉ tệp chưa gắn do chính người này tải lên).
+    svc.attach(u.id, &b, "meeting", m.id).await;
     q(sqlx::query("UPDATE mt_prep_items SET status = 'done', done_at = ?, done_note = ?, updated_at = ? WHERE id = ?").bind(&now).bind(note).bind(&now).bind(pid).execute(&svc.db).await)?;
     svc.hist(m.id, u.id, "prep", &format!("xác nhận đã chuẩn bị: {}", content.chars().take(200).collect::<String>())).await;
     let creator: Option<i64> = q(sqlx::query_scalar::<_, Option<i64>>("SELECT created_by FROM mt_prep_items WHERE id = ?").bind(pid).fetch_optional(&svc.db).await)?.flatten();
