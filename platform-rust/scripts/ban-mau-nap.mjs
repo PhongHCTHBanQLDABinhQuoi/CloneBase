@@ -15,7 +15,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const DATA = path.join(REPO, 'data-demo');
+const DATA = process.env.BAN_MAU_DATA || path.join(REPO, 'data-demo'); // BAN_MAU_DATA: nhiều bản mẫu song song trong một worktree
 const STATE_FILE = path.join(DATA, 'ban-mau.json');
 const STATE = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
 const PORT = Number(STATE.port || 8180);

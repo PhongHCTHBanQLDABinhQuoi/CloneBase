@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const R = Number(process.env.BAN_MAU_PORT || 8180), N = R + 1;
-const DATA = path.join(REPO, 'data-demo');
+const DATA = process.env.BAN_MAU_DATA || path.join(REPO, 'data-demo'); // BAN_MAU_DATA: nhiều bản mẫu song song trong một worktree
 const RUST = path.join(REPO, 'platform-rust');
 const exe = [process.env.BAN_MAU_EXE, path.join(RUST, 'target', 'mau', 'platform-web.exe'), path.join(RUST, 'target', 'release', 'platform-web.exe'), path.join(RUST, 'target', 'debug', 'platform-web.exe')]
   .find((p) => p && fs.existsSync(p));
