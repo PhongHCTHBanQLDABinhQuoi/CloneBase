@@ -8,7 +8,7 @@
         </div>
         <StateView :state="s.rows.length ? 'ready' : 'empty'" icon="building">
           <DeptTree v-if="s.kind === 'departments'" :rows="s.rows" :can-manage="canManage" @open="(r) => openForm(s.kind, r)" @move="moveDept" />
-          <DataTable v-else :columns="s.cols" :rows="s.rows" :clickable="canManage" :scroll-x="420" @row-click="(r) => openForm(s.kind, r)" />
+          <DataTable v-else :columns="s.cols" :rows="s.rows" :clickable="canManage" :scroll-x="520" @row-click="(r) => openForm(s.kind, r)" />
         </StateView>
       </div>
     </div>
@@ -85,8 +85,12 @@ const sections = computed(() => [
   {
     kind: 'positions',
     title: 'Chức danh',
-    rows: list.data?.positions || [],
-    cols: [{ key: 'name', label: 'Tên' }, { key: 'code', label: 'Mã', width: 100 }, { key: 'level', label: 'Cấp', width: 80, align: 'right' }]
+    rows: (list.data?.positions || []).map((p) => ({
+      ...p,
+      group_label: JOB_GROUPS[p.job_group] || '—',
+      user_count: dir.activeUsers.filter((u) => u.position_id === p.id).length
+    })),
+    cols: [{ key: 'name', label: 'Tên' }, { key: 'code', label: 'Mã', width: 90 }, { key: 'level', label: 'Cấp', width: 60, align: 'right' }, { key: 'group_label', label: 'Nhóm đánh giá', width: 130 }, { key: 'user_count', label: 'Người', width: 70, align: 'right' }]
   }
 ]);
 const kindOptions = toOptions(DEPT_KINDS);
