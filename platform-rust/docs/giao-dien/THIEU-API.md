@@ -82,24 +82,9 @@ trình ký) cho hai tuyến trên để giao diện dựng nút đúng quyền t
 | admin | POST /api/admin/users | users.manage, không roles.manage | 403 (Node chỉ kiểm khi gửi roles) | hr tạo tài khoản |
 | kpi | GET /api/kpi/violations, /annual/{id}, /quarter | - | Thiếu cờ xuất Phụ lục II, actions.recompute, cờ kiến nghị/trả lời theo dòng | Ẩn/hiện nút |
 
-## Thanh bên (SideNav) — `GET /api/auth/me` chưa trả danh sách phân hệ được dùng
+## Thanh bên (SideNav) — ĐÃ ĐÓNG (chấm lại 26/12/2026 08:29)
 
-Đã đối chiếu mã và gọi thử trên bản mẫu (127.0.0.1:8180):
-
-| METHOD đường dẫn | Node trả | Rust (platform-web/src/auth.rs `me`) trả | Ảnh hưởng ở giao diện |
-|---|---|---|---|
-| `GET /api/auth/me` | `{ user, nav }` — `nav[]` là danh sách phân hệ đã lọc theo quyền và theo `allowed_modules` của tài khoản khách (`navFor` trong server/core/routes.js) | phẳng, chỉ `{ id, username, full_name, title, is_admin, perms, must_change_password }` — **KHÔNG có `nav`**, cũng không có `is_guest`/`allowed_modules` | Thanh bên không dựng được menu từ dữ liệu máy chủ |
-
-Đã làm tạm (src/components/layout/SideNav.vue): giữ danh sách phân hệ viết trong giao diện nhưng
-LỌC theo `perms` máy chủ trả về, dùng đúng mã quyền mà bản Node gán cho từng mục `nav[].perm`
-(`esign.use`, `training.view`, `gpmb.view`, `ipm.view`, `automation.manage`, nhóm `admin.*`).
-
-Còn thiếu, cần máy chủ bổ sung:
-- `GET /api/auth/me` trả **danh sách phân hệ được dùng** (như `nav[]` của Node, hoặc tối thiểu
-  một mảng mã phân hệ) để thanh bên dựng menu từ máy chủ thay vì viết cứng trong giao diện.
-- Trả cờ tài khoản khách (`is_guest` + `allowed_modules`). Lõi Rust đã tính sẵn hai giá trị này
-  (`rbac::guest_allowed_modules`, `User.guest/allowed`) nhưng không lộ ra tuyến `me`, nên giao
-  diện KHÔNG thể ẩn phân hệ với tài khoản khách — khách vẫn thấy đủ menu, bấm vào mới nhận 403.
+`GET /api/auth/me` trên Rust đã trả `nav`; `web/src/components/layout/nav.js` lọc thanh bên theo danh sách đó. Huy hiệu khách và hạn tài khoản hiện ở `AppShell.vue`.
 
 ## Khung ứng dụng / xác thực (nhánh fe/quantri)
 

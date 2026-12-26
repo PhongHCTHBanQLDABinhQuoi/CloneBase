@@ -4,11 +4,8 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 61 · `/ui` đã Có: 60 · Một phần: 1 · Thiếu: 0 → mức phủ ≈ 99,2% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
-- Thiếu sót nhỏ duy nhất còn lại: dòng "N người đã xem" mới hiện số và danh sách tên khi rê chuột, **chưa có ảnh đại diện** người đã xem (dòng 21).
-- Không còn lỗi đọc sai trường nào trong 3 lỗi cũ: xem trước tin cuối dựng từ `last_message` đúng dạng (`lastPreview`), huy hiệu chưa đọc đọc `unread`, tin "của tôi" so `user_id`; tin thu hồi, tin hệ thống, tin bình chọn và tin của bot đều có cách hiển thị riêng.
-- Điểm tốt: đây là phân hệ phủ sâu nhất — đã có **thời gian thực đầy đủ** (`/api/events` → `qtdh:chat`: tin mới, sửa, thu hồi, cảm xúc, đang soạn, đã đọc, hội thoại bị gỡ), phân trang 2 chiều `before`/`after`/`around` có giữ vị trí cuộn, bù tin khi tab ẩn trở lại, luồng trả lời, bình chọn, webhook, Trợ lý điều hành và trang Quản lý kênh.
-- Tất cả nội dung tin đều dựng bằng template (`MessageText`, không `v-html`); webhook chỉ hiện đường dẫn bí mật một lần; màn khóa cho người không phải thành viên chặn đúng cả quản trị hệ thống.
+- Số chức năng (dòng bảng mục 2): 61 · `/ui` đã Có: 61 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 08:29
+- Đợt 26/12/2026 08:29: làm nốt 1 dòng còn khuyết (ghi chú từng dòng ở mục 2). "Có" nghĩa là giao diện đã có thao tác; tuyến nào còn do Node phục vụ hoặc chưa chạy trên tuyến Rust vẫn ghi ở `THIEU-API.md`.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
@@ -36,7 +33,7 @@ Tuyến Rust thật: `platform-rust/crates/platform-web/src/chat.rs` + `chat/ext
 | 18 | Khung hội thoại | Tin đã thu hồi hiện dòng chữ nghiêng "Tin nhắn đã được thu hồi" | `recalled` (khi đó `body=null`, `files=[]`) | **Có** | |
 | 19 | Thời gian thực | Tin mới / tin sửa / thu hồi / cảm xúc hiện ngay không cần tải lại; danh sách hội thoại tự sắp lại | SSE GET /api/events — Node (proxy) | **Có** (`AppShell` nối `/api/events`, phát lại thành `qtdh:chat`; khung tin và danh sách đều cập nhật) | Bắt buộc với một ứng dụng nhắn tin. |
 | 20 | Thời gian thực | Dòng "… đang soạn tin" | POST /api/chat/conversations/{id}/typing (tối đa 3 giây/lần) + SSE `typing` | **Có** | |
-| 21 | Thời gian thực | Dưới tin cuối của mình: "Đã gửi" / "Đã xem" (1-1) hoặc "N người đã xem" kèm ảnh đại diện (nhóm) | `members[].last_read_id` + SSE `read` | **Một phần** (có "Đã gửi" / "Đã xem" / "N người đã xem" kèm danh sách tên khi rê chuột; chưa hiện ảnh đại diện người đã xem) | |
+| 21 | Thời gian thực | Dưới tin cuối của mình: "Đã gửi" / "Đã xem" (1-1) hoặc "N người đã xem" kèm ảnh đại diện (nhóm) | `members[].last_read_id` + SSE `read` | **Có** (ConversationPane.vue: tối đa 5 ảnh đại diện người đã xem + "+N") | |
 | 22 | Khung hội thoại | Tự đánh dấu đã đọc khi đang ở cuối khung và cửa sổ đang hiển thị | POST /api/chat/conversations/{id}/read `{message_id}` | **Có** (gửi kèm `message_id`, chỉ khi ở cuối khung và tab đang hiển thị; phát `qtdh:notif-read` để làm mới chuông) | Phản hồi `notifications_cleared` → làm mới chấm đỏ chuông. |
 | 23 | Khung hội thoại | Nút "Tin nhắn mới" khi đang cuộn lên xem tin cũ mà có tin tới | — | **Có** | |
 | 24 | Khung hội thoại | Trạng thái trực tuyến của thành viên (làm mới mỗi phút) | GET /api/chat/presence?ids= — Node (proxy) | **Có** (gọi `/chat/presence` 60 giây/lần, dừng khi tab ẩn) | Bản Rust của chi tiết hội thoại luôn trả `online:false`; phải hỏi tuyến presence của Node. |
