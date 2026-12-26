@@ -29,6 +29,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Không dùng tên mặc định 'assets': trùng route /ui/assets (phân hệ Tài sản), tải lại trang sẽ rơi ra ngoài /ui.
+    assetsDir: 'static',
     emptyOutDir: true,
     chunkSizeWarningLimit: 600,
     rollupOptions: {
