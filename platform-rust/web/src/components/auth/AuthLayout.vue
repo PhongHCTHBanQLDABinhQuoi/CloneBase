@@ -11,6 +11,7 @@
           </span>
           <div>
             <div class="brand-name">{{ meta.appName }}</div>
+            <div v-if="meta.parentOrg" class="brand-org">{{ meta.parentOrg }}</div>
             <div class="brand-org">{{ meta.orgName }}</div>
           </div>
         </div>

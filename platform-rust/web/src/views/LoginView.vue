@@ -139,6 +139,8 @@
               </div>
             </div>
 
+            <label class="login-remember"><input v-model="remember" type="checkbox" /> Ghi nhớ đăng nhập trên máy này</label>
+
             <div v-if="err" class="login-err" role="alert">
               <AppIcon name="alert" :size="16" />
               <span>{{ err }}</span>
@@ -172,6 +174,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { NInput } from 'naive-ui';
 import { HOME_PATH, safeRedirect } from '@/router/index.js';
 import { useAuthStore } from '@/stores/auth';
+import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 
@@ -183,6 +186,12 @@ const meta = useMetaStore();
 const username = ref('');
 const password = ref('');
 const showPassword = ref(false);
+const toast = useToastStore();
+const REMEMBER_KEY = 'qtdh.login.remember';
+const remember = ref(readRemember());
+function readRemember() {
+  try { return localStorage.getItem(REMEMBER_KEY) === '1'; } catch { return false; }
+}
 const submitting = ref(false);
 const err = ref('');
 
@@ -300,7 +309,8 @@ async function submit() {
   }
   submitting.value = true;
   try {
-    const res = await auth.login(u, password.value);
+    try { localStorage.setItem(REMEMBER_KEY, remember.value ? '1' : ''); } catch { /* không lưu được thì thôi */ }
+    const res = await auth.login(u, password.value, remember.value);
     if (res?.twofa_required) {
       challenge.value = res.challenge;
       step.value = 'twofa';
@@ -324,7 +334,10 @@ async function submitCode() {
   }
   submitting.value = true;
   try {
-    const { me } = await auth.verifyTwoFactor(challenge.value, c);
+    const { me, backupRemaining } = await auth.verifyTwoFactor(challenge.value, c);
+    if (Number.isFinite(backupRemaining) && backupRemaining <= 3) {
+      toast.push(`Chỉ còn ${backupRemaining} mã dự phòng. Hãy tạo bộ mã mới trong Hồ sơ cá nhân → Bảo mật.`, 'warn', 9000);
+    }
     enter(me);
   } catch (e) {
     // Bước 2 hết hạn / nhập sai quá số lần / tài khoản bị khoá: quay về bước 1 kèm lời của máy chủ.
@@ -374,5 +387,6 @@ const passwordHint = usePasswordHint();
 </script>
 
 <style scoped>
+.login-remember { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 8px; font-size: 13px; color: var(--ink-soft); }
 .login-note { font-size: 12.5px; color: var(--ink-faint); }
 </style>

@@ -11,7 +11,7 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
-use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
+use axum_extra::extract::cookie::CookieJar;
 use platform_core::{auth, rbac, security, PgPool, User};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -257,12 +257,13 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
         return Err(bad("Vui lòng nhập mã xác thực"));
     }
     let cid = auth::hash_token(&text(&b, "challenge"));
-    let ch: Option<(i64, i64, Option<String>)> = sqlx::query_as("SELECT user_id, attempts, expires_at FROM login_challenges WHERE id = ?")
+    let ch: Option<(i64, i64, Option<String>, Option<i64>)> = sqlx::query_as("SELECT user_id, attempts, expires_at, remember FROM login_challenges WHERE id = ?")
         .bind(&cid)
         .fetch_optional(db)
         .await
         .map_err(db_err)?;
-    let Some((uid, attempts, expires)) = ch else { return Err(challenge_expired()) };
+    let Some((uid, attempts, expires, remember)) = ch else { return Err(challenge_expired()) };
+    let remember = remember != Some(0);
     if expires.is_none_or(|e| e < now_ts()) {
         drop_challenge(db, &cid).await?;
         return Err(challenge_expired());
@@ -312,19 +313,13 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
     }
     run(db, "UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = datetime('now','localtime') WHERE id = ?", &[P::I(uid)]).await?;
     let token = auth::create_session(db, uid).await.map_err(|_| err(StatusCode::INTERNAL_SERVER_ERROR, "không tạo được phiên"))?;
-    run(db, "UPDATE sessions SET ip = ?, user_agent = ? WHERE id = ?", &[P::S(ip_of(&h)), P::S(ua_of(&h)), P::S(auth::hash_token(&token))]).await?;
+    run(db, "UPDATE sessions SET ip = ?, user_agent = ?, remember = ? WHERE id = ?", &[P::S(ip_of(&h)), P::S(ua_of(&h)), P::I(i64::from(remember)), P::S(auth::hash_token(&token))]).await?;
     login_history_row(db, &h, uid, &username, true, method, None).await;
     let label = if method == "backup_code" { "Đăng nhập (dùng mã dự phòng)" } else { "Đăng nhập (xác thực hai lớp)" };
     audit(db, Some(uid), "auth.login", "user", Some(uid), label, &ip_of(&h)).await;
     let user = rbac::load_user(db, uid).await.map_err(db_err)?.ok_or_else(challenge_expired)?;
     let left = count(db, "SELECT COUNT(*) FROM user_backup_codes WHERE user_id = ? AND used_at IS NULL", &[P::I(uid)]).await;
-    let cookie = Cookie::build((auth::SESSION_COOKIE, token))
-        .http_only(true)
-        .same_site(SameSite::Lax)
-        .path("/")
-        .secure(st.cookie_secure)
-        .max_age(time::Duration::days(auth::SESSION_TTL_DAYS as i64))
-        .build();
+    let cookie = crate::auth::session_cookie(&token, st.cookie_secure, remember);
     let mut out = json!({ "id": user.id, "username": user.username, "perms": user.perms });
     if method == "backup_code" {
         out["backup_remaining"] = json!(left);
