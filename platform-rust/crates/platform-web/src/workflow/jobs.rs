@@ -38,9 +38,10 @@ pub(crate) async fn list_where(db: &mut Db, u: &User, q: &HashMap<String, String
                 wh.push("j.assignee_id = ?".into());
                 binds.push(json!(uid));
             } else {
-                wh.push(format!("(j.assignee_id = ? OR (j.status = 'active' AND j.assignee_id IN ({})))", marks(ps.len())));
+                wh.push(format!("(j.assignee_id = ? OR (j.status = 'active' AND j.assignee_id IN ({}) AND IFNULL(j.created_by, 0) <> ?))", marks(ps.len())));
                 binds.push(json!(uid));
                 binds.extend(vals(&ps));
+                binds.push(json!(uid));
             }
         }
         "created" => {
@@ -145,7 +146,7 @@ pub async fn list_jobs(w: Wf, AuthUser(u): AuthUser, Query(q): Q) -> Out {
         let overdue = active && !st(j, "step_due_at").is_empty() && st(j, "step_due_at") < now.as_str();
         let mut tags: Vec<String> = st(j, "tags_str").split('|').filter(|x| !x.is_empty()).map(String::from).collect();
         tags.sort();
-        let behalf = n(j, "assignee_id").filter(|a| active && *a != u.id && db.principals.contains(a));
+        let behalf = engine::on_behalf_of(&db, &u, j);
         if let Some(m) = j.as_object_mut() {
             m.remove("tags_str");
             m.insert("overdue".into(), json!(overdue));
