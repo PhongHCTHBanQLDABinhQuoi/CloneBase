@@ -27,7 +27,9 @@ export const roleMeta = (r) => meta(ROLES, r);
 export const signerStatus = (s) => meta(SIGNER_STATUS, s);
 
 export const SIGNER_COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#4f46e5'];
-export const BOX_SIZE = { sign: { w: 0.26, h: 0.085 }, initial: { w: 0.15, h: 0.055 } };
+export const BOX_SIZE = { sign: { w: 0.26, h: 0.085 }, initial: { w: 0.15, h: 0.055 }, number: { w: 0.34, h: 0.026 } };
+// Bước cấp số có 2 ô theo thứ tự: ô Số rồi ô Ngày ban hành.
+export const NUMBER_DATE_BOX = { w: 0.47, h: 0.026 };
 
 export const DISCLAIMER_SHORT = 'Chữ ký điện tử NỘI BỘ (mật khẩu đăng nhập, ảnh chữ ký, dấu thời gian, mã băm SHA-256) — KHÔNG thay thế chữ ký số CA cho văn bản phát hành ra ngoài cơ quan.';
 

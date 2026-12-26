@@ -375,6 +375,10 @@ pub(super) fn norm_placements(v: Option<&Value>, page_count: i64, who: &str) -> 
         Ok(json!({"page": page, "x": r4(x), "y": r4(y), "w": r4(w), "h": r4(h)}))
     }).collect()
 }
+/// Ô Số (trái) và ô Địa danh, ngày tháng (phải) ở đầu trang 1 — theo thể thức NĐ 30, khớp Node.
+pub(super) fn number_placements() -> Vec<Value> {
+    vec![json!({"page": 1, "x": 0.07, "y": 0.118, "w": 0.34, "h": 0.026}), json!({"page": 1, "x": 0.47, "y": 0.118, "w": 0.47, "h": 0.026})]
+}
 /// Vị trí tự động: cuối trang cuối, xếp 2 cột từ dưới lên.
 pub(super) fn auto_placement(page_count: i64, role: &str, k: usize) -> Value {
     let (w, h) = if role == "initial" { (0.16, 0.06) } else { (0.3, 0.09) };

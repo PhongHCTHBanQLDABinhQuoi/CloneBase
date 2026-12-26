@@ -990,21 +990,23 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
             return Err(fail(StatusCode::BAD_REQUEST, &format!("{name} được chọn trùng trong danh sách người ký")));
         }
         let role = match s.get("role").and_then(Value::as_str) { Some("initial") => "initial", Some("approve") => "approve", Some("number") => "number", _ => "sign" };
-        if role == "number" {
-            return Err(fail(StatusCode::BAD_REQUEST, &if number_users.contains(&uid) {
-                "Bước “Cấp số, ngày ban hành” chưa dùng được (cần đóng số vào PDF)".to_string()
-            } else {
-                format!("{name} không phải văn thư (không có quyền cấp số) — không giao bước “Cấp số, ngày ban hành”")
-            }));
+        if role == "number" && !number_users.contains(&uid) {
+            return Err(fail(StatusCode::BAD_REQUEST, &format!("{name} không phải văn thư (không có quyền cấp số) — không giao bước “Cấp số, ngày ban hành”")));
         }
         let mut placements = if role == "approve" { vec![] } else { ext::norm_placements(s.get("placements"), max_page, &name)? };
+        if role == "number" && placements.len() > 2 {
+            return Err(fail(StatusCode::BAD_REQUEST, "Bước cấp số chỉ đặt tối đa 2 ô: ô Số và ô Ngày ban hành"));
+        }
         let auto = role != "approve" && placements.is_empty();
-        if auto {
+        if auto && role == "number" {
+            placements = ext::number_placements();
+        } else if auto {
             placements.push(ext::auto_placement(info.page_count.max(1), role, auto_n));
             auto_n += 1;
         }
         signers.push((uid, role, if order == "parallel" { 1 } else { i as i64 + 1 }, json!(placements).to_string(), auto));
     }
+    number_step_last(&mut signers)?;
     let watchers: Vec<i64> = b.get("watchers").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
     let mut active_watchers = vec![];
     for w in watchers {
@@ -1093,6 +1095,30 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     svc.notify_doc(&d, &watchers, "esign.follow", "Bạn được thêm theo dõi trình ký", &format!("Mã hồ sơ {code}"), Some(u.id)).await;
     svc.audit(u.id, "esign.create", Some(doc_id), &format!("Trình ký điện tử {code}")).await;
     ok(json!({"id": doc_id, "code": code}))
+}
+
+/// Bước cấp số (khớp `normSigners` của Node): tối đa một, phải có người Ký, và luôn là bước cuối —
+/// văn thư điền số SAU KHI lãnh đạo ký. Thao tác điền số do Node phục vụ (`/{id}/number`), nên khi đã tắt
+/// hẳn Node (`NODE_UPSTREAM` rỗng) thì không nhận bước này để hồ sơ khỏi kẹt.
+fn number_step_last(signers: &mut Vec<(i64, &'static str, i64, String, bool)>) -> Result<(), Response> {
+    let count = signers.iter().filter(|s| s.1 == "number").count();
+    if count == 0 {
+        return Ok(());
+    }
+    if count > 1 {
+        return Err(fail(StatusCode::BAD_REQUEST, "Mỗi hồ sơ chỉ có một bước “Cấp số, ngày ban hành”"));
+    }
+    if !signers.iter().any(|s| s.1 == "sign") {
+        return Err(fail(StatusCode::BAD_REQUEST, "Bước cấp số phải sau ít nhất một người ký"));
+    }
+    if std::env::var("NODE_UPSTREAM").is_ok_and(|v| v.is_empty()) {
+        return Err(fail(StatusCode::BAD_REQUEST, "Bước “Cấp số, ngày ban hành” chưa dùng được vì máy chủ cấp số đang tắt"));
+    }
+    let pos = signers.iter().position(|s| s.1 == "number").unwrap_or(0);
+    let mut n = signers.remove(pos);
+    n.2 = signers.iter().map(|s| s.2).max().unwrap_or(0) + 1;
+    signers.push(n);
+    Ok(())
 }
 
 // ── Thao tác ký ──────────────────────────────────────────────────────────────────────────────
