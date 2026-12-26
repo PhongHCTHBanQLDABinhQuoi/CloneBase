@@ -5,15 +5,22 @@
       <div v-else class="field-group">
         <label>{{ f.label }}<span v-if="f.required" class="req"> *</span></label>
 
-        <div v-if="f.type === 'formula'" class="faint">{{ isEmptyValue(modelValue[f.key]) ? 'Tự tính khi lưu' : valueText(f, modelValue[f.key], dir) }}</div>
+        <template v-if="f.type === 'formula'">
+          <div class="wdf-formula">
+            <b v-if="!isEmptyValue(formulas[f.key])" class="tabular">{{ valueText(f, formulas[f.key], dir) }}</b>
+            <span v-else class="faint">Tự tính khi nhập đủ dữ liệu</span>
+          </div>
+          <div v-if="isMoney(f) && Number(formulas[f.key])" class="faint wdf-help">{{ moneyToWords(formulas[f.key]) }}</div>
+        </template>
         <NInput v-else-if="f.type === 'textarea'" :value="modelValue[f.key] ?? ''" type="textarea" :autosize="{ minRows: 2, maxRows: 6 }" @update:value="set(f, $event)" />
         <RichTextEditor v-else-if="f.type === 'richtext'" :model-value="modelValue[f.key] || ''" @update:model-value="set(f, $event)" />
-        <NInputNumber v-else-if="['int', 'float', 'number', 'money', 'currency'].includes(f.type)" :value="modelValue[f.key] ?? null" :show-button="false" :precision="f.type === 'int' ? 0 : undefined" :min="isMoney(f) ? 0 : undefined" style="width: 100%" @update:value="set(f, $event)">
-          <template v-if="isMoney(f)" #suffix>đ</template>
-        </NInputNumber>
-        <div v-if="isMoney(f) && Number(modelValue[f.key]) > 0" class="faint wdf-help">
-          {{ Number(modelValue[f.key]).toLocaleString('vi-VN') }} đồng
-        </div>
+        <template v-else-if="isMoney(f)">
+          <NInputNumber :value="modelValue[f.key] ?? null" :show-button="false" :min="0" :precision="0" :format="formatMoneyInput" :parse="parseMoneyInput" style="width: 100%" @update:value="set(f, $event)">
+            <template #suffix>đ</template>
+          </NInputNumber>
+          <div v-if="Number(modelValue[f.key]) > 0" class="faint wdf-help">{{ moneyToWords(modelValue[f.key]) }}</div>
+        </template>
+        <NInputNumber v-else-if="['int', 'float', 'number'].includes(f.type)" :value="modelValue[f.key] ?? null" :show-button="false" :precision="f.type === 'int' ? 0 : undefined" style="width: 100%" @update:value="set(f, $event)" />
         <NDatePicker v-else-if="f.type === 'date'" :formatted-value="modelValue[f.key] || null" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" @update:formatted-value="set(f, $event)" />
         <NDatePicker v-else-if="f.type === 'datetime'" :formatted-value="toFull(modelValue[f.key])" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" format="dd/MM/yyyy HH:mm" clearable style="width: 100%" @update:formatted-value="set(f, $event)" />
         <NSelect v-else-if="f.type === 'select' || f.type === 'select_multi'" :value="modelValue[f.key] ?? (f.type === 'select' ? null : [])" :multiple="f.type === 'select_multi'" :options="(f.options || []).map((o) => ({ label: o, value: o }))" clearable filterable @update:value="set(f, $event)" />
@@ -42,7 +49,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { NCheckbox, NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { workflowApi } from '@/api/workflow';
@@ -52,13 +59,20 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import RichTextEditor from '@/components/shared/RichTextEditor.vue';
 import WfTableInput from './WfTableInput.vue';
-import { isEmptyValue, isMoney, valueText } from './wfUtils';
+import { moneyToWords } from '@/utils/format';
+import { computeFormulas } from './wfFormula';
+import { formatMoneyInput, isEmptyValue, isMoney, parseMoneyInput, valueText } from './wfUtils';
 
 const props = defineProps({
   fields: { type: Array, default: () => [] },
   modelValue: { type: Object, required: true },
-  filesMeta: { type: Object, default: () => ({}) }
+  filesMeta: { type: Object, default: () => ({}) },
+  /** Toàn bộ trường của quy trình (công thức có thể tham chiếu trường ngoài danh sách đang hiện). */
+  allFields: { type: Array, default: null },
+  /** Trường người dùng không được xem. */
+  hidden: { type: Array, default: () => [] }
 });
+const formulas = computed(() => computeFormulas(props.allFields || props.fields, props.modelValue, props.hidden));
 const emit = defineEmits(['update:modelValue']);
 const dir = useDirectoryStore();
 const toast = useToastStore();
@@ -108,6 +122,7 @@ async function upload(f, e) {
 <style scoped>
 .wdf-title { font-weight: 700; margin: 14px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
 .req { color: #be123c; }
+.wdf-formula { padding: 4px 0; }
 .wdf-help { font-size: 12px; margin-top: 3px; }
 .wdf-files { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .wdf-file { display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px 8px; font-size: 12.5px; }

@@ -27,6 +27,28 @@ export function isMoney(f) {
   return f.type === 'money' || f.type === 'currency' || (f.type === 'formula' && f.format === 'money');
 }
 
+/** Ô số tiền: hiện có dấu chấm phân cách nghìn khi rời ô, nhận cả "1.234.567" lẫn số trần. */
+export const formatMoneyInput = (v) => (v === null || v === undefined ? '' : Number(v).toLocaleString('vi-VN'));
+export function parseMoneyInput(text) {
+  const t = String(text || '').replace(/[.\s]/g, '').replace(',', '.');
+  const n = t ? Number(t) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Gom quy trình theo phòng phụ trách; không rõ phòng xếp cuối vào "Quy trình khác". */
+export function groupByDept(templates) {
+  const map = new Map();
+  for (const t of templates) {
+    const name = t.department_name || 'Quy trình khác';
+    if (!map.has(name)) map.set(name, []);
+    map.get(name).push(t);
+  }
+  const rank = (n) => (n === 'Quy trình khác' ? 1 : 0);
+  return [...map]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'vi'))
+    .map(([name, items]) => ({ name, items: items.sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi')) }));
+}
+
 export function cellText(col, v) {
   if (v === null || v === undefined || v === '') return '';
   if (col.type === 'money') return fmtNumber(v);

@@ -14,7 +14,8 @@
             <td class="faint">{{ i + 1 }}</td>
             <td v-for="c in field.columns || []" :key="c.key">
               <NSelect v-if="c.type === 'select'" :value="row[c.key] ?? null" :options="(c.options || []).map((o) => ({ label: o, value: o }))" clearable size="small" @update:value="set(i, c.key, $event)" />
-              <NInputNumber v-else-if="c.type === 'number' || c.type === 'money'" :value="row[c.key] ?? null" :show-button="false" size="small" @update:value="set(i, c.key, $event)" />
+              <NInputNumber v-else-if="c.type === 'money'" :value="row[c.key] ?? null" :show-button="false" :format="formatMoneyInput" :parse="parseMoneyInput" size="small" @update:value="set(i, c.key, $event)" />
+              <NInputNumber v-else-if="c.type === 'number'" :value="row[c.key] ?? null" :show-button="false" size="small" @update:value="set(i, c.key, $event)" />
               <NDatePicker v-else-if="c.type === 'date'" :formatted-value="row[c.key] || null" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable size="small" @update:formatted-value="set(i, c.key, $event)" />
               <NInput v-else :value="row[c.key] ?? ''" size="small" @update:value="set(i, c.key, $event)" />
             </td>
@@ -38,8 +39,9 @@
       <label class="wti-file">
         <AppIcon name="upload" :size="13" />
         <span>Nạp từ Excel / CSV</span>
-        <input type="file" hidden accept=".xlsx,.csv,.txt" @change="load" />
+        <input type="file" class="wti-input" accept=".xlsx,.csv,.txt" @change="load" />
       </label>
+      <NCheckbox v-if="rows.length" v-model:checked="replace">Nạp tệp sẽ thay toàn bộ dòng đang có</NCheckbox>
     </div>
     <div v-for="w in warnings" :key="w" class="faint">{{ w }}</div>
   </div>
@@ -47,12 +49,12 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
+import { NCheckbox, NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
 import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import { fileToB64 } from './wfUtils';
+import { fileToB64, formatMoneyInput, parseMoneyInput } from './wfUtils';
 
 const props = defineProps({
   field: { type: Object, required: true },
@@ -61,6 +63,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue']);
 const toast = useToastStore();
 const warnings = ref([]);
+const replace = ref(false);
 const rows = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []));
 const atLimit = computed(() => props.field.max_rows > 0 && rows.value.length >= Number(props.field.max_rows));
 const showColTotal = (c) => ['number', 'money'].includes(c.type) && c.total !== false;
@@ -84,7 +87,10 @@ async function load(e) {
   try {
     const res = await workflowApi.tableParse({ name: file.name, data: await fileToB64(file), columns: props.field.columns });
     warnings.value = res.warnings || [];
-    emit('update:modelValue', [...rows.value, ...(res.rows || [])]);
+    const next = [...(replace.value ? [] : rows.value), ...(res.rows || [])];
+    const max = Number(props.field.max_rows) || 0;
+    if (max && next.length > max) return toast.push(`Tệp làm bảng vượt ${max} dòng — chưa nạp.`, 'warn', 5000);
+    emit('update:modelValue', next);
     toast.push(`Đã nạp ${res.total} dòng`, 'ok');
   } catch (err) {
     toast.push(err.message, 'danger');
@@ -100,5 +106,7 @@ th, td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: l
 td:not(:first-child):not(:last-child) { min-width: 130px; }
 .req { color: #be123c; }
 .wti-foot { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.wti-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.wti-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wti-file { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; font-size: 12.5px; color: var(--accent); }
 </style>
