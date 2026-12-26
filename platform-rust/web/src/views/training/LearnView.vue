@@ -83,7 +83,7 @@
               <div class="faint" style="margin-bottom: 6px">Mở liên kết, đọc xong quay lại bấm “Đánh dấu đã học”.</div>
               <div class="tr-acts" style="margin-bottom: 6px">
                 <a :href="safeUrl(activeLesson.url)" target="_blank" rel="noopener noreferrer" class="trl-open-btn">
-                  <AppIcon name="externalLink" :size="14" />
+                  <AppIcon name="external" :size="14" />
                   <span>Mở liên kết</span>
                 </a>
               </div>

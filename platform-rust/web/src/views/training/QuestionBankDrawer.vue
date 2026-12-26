@@ -29,7 +29,7 @@
 
     <StateView v-else :state="state" :message="message" icon="book" :title="state === 'empty' ? 'Chưa có câu hỏi' : ''" @retry="load">
       <p class="faint" style="margin: 0 0 10px">
-        {{ activeCount }} câu đang dùng · mỗi lượt rút {{ quiz?.draw_count > 0 ? quiz.draw_count : activeCount }} câu.
+        {{ activeCount }} câu đang dùng · mỗi lượt rút {{ quiz?.draw_count > 0 ? Math.min(quiz.draw_count, activeCount) : activeCount }} câu.
       </p>
       <div class="tr-list">
         <div v-for="(x, i) in data?.items || []" :key="x.id" class="tr-item tr-col">

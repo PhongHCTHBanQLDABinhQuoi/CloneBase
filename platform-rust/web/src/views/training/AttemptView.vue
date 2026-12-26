@@ -24,14 +24,14 @@
           <div class="faint">Kết quả</div>
           <div class="tr-line" style="margin-top: 4px">
             <StatusChip v-if="a.status === 'graded'" :tone="a.passed ? 'done' : 'danger'">{{ a.passed ? 'Đạt' : 'Chưa đạt' }}</StatusChip>
-            <StatusChip v-else tone="warn">Chờ chấm tự luận</StatusChip>
+            <StatusChip v-else tone="review">Chờ chấm tự luận</StatusChip>
             <strong v-if="a.percent !== null && a.percent !== undefined" class="tabular">{{ pct(a.percent) }}</strong>
           </div>
           <div class="faint" style="margin-top: 2px">Yêu cầu {{ pct(a.quiz.pass_percent) }}</div>
         </div>
         <div class="tr-sum-box">
           <div class="faint">{{ a.status === 'pending_grading' ? 'Điểm phần trắc nghiệm' : 'Tổng điểm' }}</div>
-          <div class="tabular" style="font-size: 18px; font-weight: 700; margin-top: 2px">{{ num(a.points) }} / {{ num(a.max_points) }}</div>
+          <div class="tabular" style="font-size: 18px; font-weight: 700; margin-top: 2px">{{ a.status === 'pending_grading' ? `${num(autoPart.points)} / ${num(autoPart.max)}` : `${num(a.points)} / ${num(a.max_points)}` }}</div>
         </div>
         <div class="tr-sum-box">
           <div class="faint">Thời điểm nộp</div>
@@ -41,7 +41,7 @@
 
       <div v-if="grading" class="info-banner" style="margin-bottom: 12px">
         <AppIcon name="pen" :size="16" />
-        <span>Điểm phần trắc nghiệm (chấm tự động): <b>{{ num(a.points) }} / {{ num(a.max_points) }}</b>. Chấm từng câu tự luận bên dưới rồi bấm Lưu điểm.</span>
+        <span>Điểm phần trắc nghiệm (chấm tự động): <b>{{ num(autoPart.points) }} / {{ num(autoPart.max) }}</b>. Chấm từng câu tự luận bên dưới rồi bấm Lưu điểm.</span>
       </div>
       <div v-if="!doing && a.status !== 'in_progress' && a.revealed === false" class="info-banner" style="margin-bottom: 12px">
         <AppIcon name="shield" :size="16" />
@@ -54,9 +54,10 @@
         <div v-for="(q, i) in a.questions" :key="q.id" class="tr-item tr-col">
           <div class="tr-line">
             <strong class="tr-grow tr-pre">Câu {{ i + 1 }}. {{ q.text }}</strong>
-            <StatusChip v-if="q.type === 'short' && grading" tone="warn">Chấm tay</StatusChip>
+            <StatusChip v-if="q.type === 'short' && grading" tone="review">Chấm tay</StatusChip>
             <span class="faint">{{ Q_TYPE_LABEL[q.type] || q.type }}</span>
-            <span class="faint tabular">{{ doing ? '' : `${q.earned ?? '?'}/` }}{{ num(q.points) }} điểm</span>
+            <span v-if="doing" class="faint tabular">{{ num(q.points) }} điểm</span>
+            <StatusChip v-else :tone="scoreTone(q)">{{ q.earned === null || q.earned === undefined ? `Chờ chấm / ${num(q.points)}` : `${num(q.earned)}/${num(q.points)}` }} điểm</StatusChip>
           </div>
 
           <template v-if="doing">
@@ -177,6 +178,14 @@ const { data: a, state, message, load } = useLoader(async () => {
 // user_name chỉ có khi xem bài của người khác; máy chủ chỉ cho người chấm/quản lý xem.
 const doing = computed(() => a.value?.status === 'in_progress' && !a.value.user_name);
 const grading = computed(() => !!a.value?.user_name && ['pending_grading', 'graded'].includes(a.value.status) && a.value.questions.some((q) => q.type === 'short'));
+// Phần máy chấm: tổng các câu không phải tự luận (a.points có thể đã gồm điểm chấm tay).
+const autoPart = computed(() => (a.value?.questions || []).filter((q) => q.type !== 'short')
+  .reduce((s, q) => ({ points: s.points + (Number(q.earned) || 0), max: s.max + (Number(q.points) || 0) }), { points: 0, max: 0 }));
+function scoreTone(q) {
+  if (q.earned === null || q.earned === undefined) return 'review';
+  if (Number(q.earned) >= Number(q.points)) return 'done';
+  return Number(q.earned) > 0 ? 'accent' : 'danger';
+}
 const clock = computed(() => `${Math.floor(left.value / 60)}:${String(left.value % 60).padStart(2, '0')}`);
 
 function countdown() {
