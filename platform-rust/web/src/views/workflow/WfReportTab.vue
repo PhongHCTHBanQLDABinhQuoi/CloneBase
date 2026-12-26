@@ -24,7 +24,10 @@
       <h4>Theo bước</h4>
       <DataTable :columns="STEP_COLS" :rows="stats.steps" row-key="step_id" :clickable="false">
         <template #cell-avg_hours="{ row }">
-          <span :class="{ 'wr-bad': isStepSlow(row) }">{{ fmtDur(row.avg_hours) }}</span>
+          <div class="wr-bar-cell">
+            <span :class="{ 'wr-bad': isStepSlow(row) }">{{ fmtDur(row.avg_hours) }}</span>
+            <div v-if="Number(row.avg_hours) > 0" :class="['wr-bar', { slow: isStepSlow(row) }]"><i :style="{ width: `${(Number(row.avg_hours) / maxHours) * 100}%` }" /></div>
+          </div>
         </template>
       </DataTable>
       <h4>Phễu chuyển đổi</h4>
@@ -53,10 +56,11 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { NDatePicker, NSelect } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
 import { useToastStore } from '@/stores/toast';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
@@ -65,7 +69,8 @@ import StateView from '@/components/shared/StateView.vue';
 
 defineProps({ templates: { type: Array, default: () => [] } });
 const toast = useToastStore();
-const tid = ref(null);
+const { getParam } = useUrlQuery();
+const tid = ref(Number(getParam('tpl')) || null);
 const from = ref(null);
 const to = ref(null);
 const stats = ref(null);
@@ -87,6 +92,7 @@ const fmtDur = (h) => {
   return `${(n / 24).toFixed(1)} ngày`;
 };
 const isStepSlow = (row) => row.duration_days && Number(row.avg_hours) > Number(row.duration_days) * 24;
+const maxHours = computed(() => Math.max(1, ...(stats.value?.steps || []).map((s) => Number(s.avg_hours) || 0)));
 
 const state = computed(() => (loading.value ? 'loading' : error.value ? 'error' : !stats.value ? 'empty' : 'ready'));
 const query = () => ({ from: from.value, to: to.value });
@@ -114,6 +120,7 @@ async function dl(fn) {
   try { await fn(); } catch (e) { toast.push(e.message, 'danger'); }
 }
 watch([tid, from, to], load);
+onMounted(load);
 </script>
 
 <style scoped>
@@ -122,6 +129,7 @@ watch([tid, from, to], load);
 .wr-bar-cell { display: flex; flex-direction: column; gap: 3px; }
 .wr-bar { height: 5px; background: var(--surface-3); border-radius: 5px; overflow: hidden; }
 .wr-bar i { display: block; height: 100%; background: var(--accent); }
+.wr-bar.slow i { background: var(--danger); }
 .wr-bad { color: var(--danger); font-weight: 700; }
 h4 { margin: 18px 0 8px; }
 @media (max-width: 1000px) { .wr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

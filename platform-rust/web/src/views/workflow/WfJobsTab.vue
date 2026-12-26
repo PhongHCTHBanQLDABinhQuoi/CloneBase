@@ -1,6 +1,6 @@
 <template>
   <div class="wj-tiles">
-    <button v-for="t in tiles" :key="t.scope + t.tab" type="button" class="wj-tile" @click="pick(t)">
+    <button v-for="t in shownTiles" :key="t.scope + t.tab" type="button" class="wj-tile" @click="pick(t)">
       <StatTile :label="t.label" :value="counts[t.key] ?? '—'" :tone="t.tone" />
     </button>
   </div>
@@ -135,7 +135,8 @@ const f = reactive({
 });
 if (f.scope === 'visible') f.scope = '';
 if (f.tab === 'any') f.tab = '';
-if (props.initialTemplate) { f.scope = ''; f.tab = ''; }
+// Chọn "Xem phiếu" của một quy trình: mọi trạng thái; đi từ "Người xử lý" thì giữ phiếu đang mở.
+if (props.initialTemplate && !f.assignee_id) { f.scope = ''; f.tab = ''; }
 
 const rows = ref([]);
 const counts = ref({});
@@ -156,7 +157,8 @@ const tiles = [
   { key: 'follow', scope: 'follow', tab: 'active', label: 'Đang theo dõi', tone: 'ok' },
   { key: 'team', scope: 'team', tab: 'active', label: 'Của nhân viên tôi', tone: 'warn' }
 ];
-const hasTeamScope = computed(() => dir.directReports(auth.user?.id).length > 0 || dir.managedDeptIds(auth.user?.id).length > 0 || auth.user?.is_admin);
+const hasTeamScope = computed(() => dir.directReports(auth.user?.id).length > 0 || dir.managedDeptIds(auth.user?.id).length > 0);
+const shownTiles = computed(() => tiles.filter((t) => t.scope !== 'team' || hasTeamScope.value));
 const scopes = computed(() => {
   const list = [
     { key: 'mine', label: 'Tôi xử lý' },

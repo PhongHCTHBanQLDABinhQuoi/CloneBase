@@ -4,7 +4,7 @@
       <b>Hướng dẫn định dạng:</b> Tệp UTF-8; ngày <code>dd/mm/yyyy</code>; số tiền <code>1.234.567</code>; nhiều lựa chọn cách nhau dấu <code>;</code>; người dùng ghi tên đăng nhập hoặc họ tên; trường kiểu Tệp không nhập từ tệp.
       <BaseButton variant="link" size="sm" style="margin-left: 6px" @click="downloadSampleCsv">Tải CSV mẫu</BaseButton>
     </div>
-    <div class="field-group"><label>Tệp CSV hoặc Excel (.xlsx), tối đa 5 MB / 3.000 dòng</label><input :key="template?.id" type="file" accept=".csv,.txt,.xlsx" @change="pick" /></div>
+    <div class="field-group"><label>Tệp CSV hoặc Excel (.xlsx), tối đa 5 MB / 3.000 dòng</label><input :key="template?.id" type="file" accept=".csv,.txt,.xlsx" aria-label="Tệp phiếu cần nhập" @change="pick" /></div>
     <div v-if="busy && !preview" class="faint">Đang đọc tệp...</div>
     <template v-if="preview">
       <p class="faint">{{ preview.total }} dòng dữ liệu</p>
@@ -87,7 +87,7 @@ function downloadSampleCsv() {
   const t = props.template;
   if (!t) return;
   const fields = (t.fields || []).filter((f) => !['title', 'file', 'formula', 'table'].includes(f.type));
-  triggerCsv(`mau-${t.code || t.id}.csv`, [['Tiêu đề phiếu', 'Mô tả', 'Khẩn', ...fields.map((f) => f.label)]]);
+  triggerCsv(`mau-${t.code || t.id}.csv`, [['Tiêu đề phiếu', 'Mô tả', 'Khẩn', 'Người tạo', 'Người xử lý', 'Người theo dõi', ...fields.map((f) => f.label)]]);
 }
 function downloadErrorCsv() {
   const errs = (result.value?.results || []).filter((r) => !r.ok);

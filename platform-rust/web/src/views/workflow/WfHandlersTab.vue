@@ -1,5 +1,5 @@
 <template>
-  <FilterBar :searchable="false">
+  <FilterBar :searchable="false" class="no-print">
     <NDatePicker v-model:formatted-value="f.from" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Từ (đầu năm)" style="width: 140px" @update:formatted-value="load" />
     <NDatePicker v-model:formatted-value="f.to" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Đến (hôm nay)" style="width: 140px" @update:formatted-value="load" />
     <NSelect v-model:value="f.template_id" :options="templates.map((t) => ({ value: t.id, label: t.name }))" clearable filterable placeholder="Quy trình" style="width: 220px" @update:value="load" />
@@ -27,7 +27,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useUrlQuery } from '@/composables/useUrlQuery';
 import { NDatePicker, NSelect } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
 import { useToastStore } from '@/stores/toast';
@@ -40,9 +40,10 @@ import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 
 defineProps({ templates: { type: Array, default: () => [] } });
-const router = useRouter();
+const emit = defineEmits(['open-handler']);
+const { getParam } = useUrlQuery();
 const toast = useToastStore();
-const f = reactive({ from: null, to: null, template_id: null, department_id: null });
+const f = reactive({ from: null, to: null, template_id: Number(getParam('tpl')) || null, department_id: null });
 const rows = ref([]);
 const totals = ref(null);
 const loading = ref(true);
@@ -72,9 +73,7 @@ async function load() {
     if (mine === seq) loading.value = false;
   }
 }
-function openHandler(row) {
-  router.push({ path: '/workflow', query: { tab: 'jobs', status: 'active', assignee_id: row.user_id } });
-}
+const openHandler = (row) => emit('open-handler', { userId: row.user_id, templateId: f.template_id });
 function printPage() { window.print(); }
 async function exportAs(format) {
   try { await workflowApi.exportHandlerStats({ ...f }, format); } catch (e) { toast.push(e.message, 'danger'); }

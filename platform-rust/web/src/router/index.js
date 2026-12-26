@@ -443,6 +443,10 @@ const routes = [
   { path: '/meetings/series/:sid(\\d+)', component: () => import('@/views/MeetingSeriesView.vue'), meta: { title: 'Cuộc họp lặp lại', subtitle: 'Quy tắc và các lần họp', icon: 'video' } },
   // Quy trình
   { path: '/workflow/jobs/:id(\\d+)', redirect: (to) => ({ path: '/workflow', query: { job: to.params.id } }) },
+  { path: '/workflow/jobs/:id(\\d+)/print', redirect: (to) => ({ path: '/workflow', query: { job: to.params.id, print: '1' } }) },
+  { path: '/workflow/design/:id(\\d+)?', redirect: (to) => ({ path: '/workflow', query: { tab: 'templates', design: to.params.id || 'new' } }) },
+  { path: '/workflow/stats', redirect: { path: '/workflow', query: { tab: 'handlers' } } },
+  { path: '/workflow/import', redirect: (to) => ({ path: '/workflow', query: { tab: 'templates', import: to.query.template_id } }) },
   // Mục tiêu OKR
   { path: '/goals/:id(\\d+)', redirect: (to) => ({ path: '/goals', query: { id: to.params.id } }) },
   // Ký số
@@ -459,7 +463,7 @@ const routes = [
   { path: '/training/grading/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'grading', attempt: to.params.id } }) },
   { path: '/training/courses/:id(\\d+)', redirect: (to) => ({ path: '/training', query: { tab: 'courses', id: to.params.id } }) },
   { path: '/training/:tab(courses|plans|grading)', redirect: (to) => ({ path: '/training', query: { ...to.query, tab: to.params.tab } }) },
-  { path: '/workflow/templates/:id(\\d+)', redirect: { path: '/workflow', query: { tab: 'templates' } } },
+  { path: '/workflow/templates/:id(\\d+)', redirect: (to) => ({ path: '/workflow', query: { tab: 'templates', wt: to.params.id } }) },
   // KPI
   { path: '/kpi/evaluations/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'eval', id: to.params.id } }) },
   { path: '/kpi/periods/:id(\\d+)', redirect: (to) => ({ path: '/kpi', query: { tab: 'periods', id: to.params.id } }) },
@@ -479,7 +483,6 @@ const routes = [
   // Đích của các liên kết máy chủ trả trên bảng điều hành.
   { path: '/docs/incoming', redirect: (to) => ({ path: '/docs', query: to.query }) },
   { path: '/timeoff/calendar', redirect: { path: '/timeoff', query: { tab: 'calendar' } } },
-  { path: '/workflow/templates/:id(\\d+)', redirect: { path: '/workflow', query: { tab: 'templates' } } }
 ];
 
 const router = createRouter({

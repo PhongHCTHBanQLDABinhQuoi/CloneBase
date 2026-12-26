@@ -136,6 +136,7 @@ import DeptSelect from '@/components/shared/DeptSelect.vue';
 import WfStepEditor from './WfStepEditor.vue';
 import WfFieldEditor from './WfFieldEditor.vue';
 import WfDataFields from './WfDataFields.vue';
+import { formulaError } from './wfFormula';
 import { clone, genStepKey } from './wfUtils';
 
 const props = defineProps({
@@ -223,7 +224,9 @@ function removeStep() {
   if (d.value.start_step_key === key) d.value.start_step_key = null;
 }
 function addField(type = 'text') {
-  d.value.fields.push(draftField({ key: '', label: '', type, required: false, stage_key: '', io: '' }));
+  // Tiêu đề nhóm không mang dữ liệu nhưng máy chủ vẫn đòi mã riêng.
+  const key = type === 'title' ? `nhom_${genStepKey(d.value.fields.map((f) => String(f.key).replace('nhom_', '')))}` : '';
+  d.value.fields.push(draftField({ key, label: '', type, required: false, stage_key: '', io: '' }));
   fieldIdx.value = d.value.fields.length - 1;
 }
 function move(list, i, dir) {
@@ -273,6 +276,22 @@ function validateTemplate(x) {
     if (s.assignee_type === 'role' && !s.assignee_role) { tab.value = 'steps'; stepIdx.value = i; return `Bước “${s.name}” chưa chọn vai trò phụ trách.`; }
     if (s.assignee_type === 'department' && !s.assignee_dept_id) { tab.value = 'steps'; stepIdx.value = i; return `Bước “${s.name}” chưa chọn phòng phụ trách.`; }
   }
+  const badCond = (cond) => (cond?.groups || []).some((g) => (g.items || []).some((it) => {
+    const noValue = it.value === null || it.value === undefined || String(it.value).trim() === '';
+    if (it.kind === 'tag') return noValue;
+    if (it.kind === 'expr') return !!formulaError(it.expr) || noValue;
+    return !it.field || noValue;
+  }));
+  for (let i = 0; i < x.steps.length; i++) {
+    const { config: c, name } = x.steps[i];
+    const rules = [...c.assign_rules, ...c.jumps, ...c.sla_rules];
+    if (rules.some((r) => badCond(r.cond))) { tab.value = 'steps'; stepIdx.value = i; return `Bước “${name}” có điều kiện thiếu trường, giá trị hoặc công thức sai.`; }
+    for (const r of c.assign_rules) {
+      if ((r.assignee_type === 'user' && !r.assignee_user_id) || (r.assignee_type === 'role' && !r.assignee_role) || (r.assignee_type === 'department' && !r.assignee_dept_id)) {
+        tab.value = 'steps'; stepIdx.value = i; return `Bước “${name}” có quy tắc giao người chưa chọn người, vai trò hoặc phòng.`;
+      }
+    }
+  }
   const seenKeys = new Set();
   for (let i = 0; i < x.fields.length; i++) {
     const f = x.fields[i];
@@ -288,8 +307,12 @@ function validateTemplate(x) {
     if (f.type === 'table' && !(f.columns || []).length) {
       tab.value = 'fields'; fieldIdx.value = i; return `Bảng “${f.label}” chưa có cột nào.`;
     }
-    if (f.type === 'formula' && !f.formula?.trim()) {
-      tab.value = 'fields'; fieldIdx.value = i; return `Trường công thức “${f.label}” chưa nhập công thức.`;
+    if (f.type === 'formula') {
+      const bad = formulaError(f.formula);
+      if (bad) { tab.value = 'fields'; fieldIdx.value = i; return `Trường công thức “${f.label}”: ${bad}.`; }
+    }
+    if (f.type === 'table' && f.columns.some((c) => !c.label?.trim())) {
+      tab.value = 'fields'; fieldIdx.value = i; return `Bảng “${f.label}” có cột chưa đặt tên.`;
     }
   }
   return '';

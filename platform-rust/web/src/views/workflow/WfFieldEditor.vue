@@ -28,7 +28,8 @@
     </template>
 
     <template v-if="field.type === 'formula'">
-      <div class="field-group"><label>Công thức * (dùng mã trường; bang.cot cho cột bảng; sum, round, if...)</label><NInput v-model:value="field.formula" :maxlength="500" /></div>
+      <div class="field-group"><label>Công thức * (dùng mã trường; bang.cot cho cột bảng; sum, round, if...)</label><NInput v-model:value="field.formula" :maxlength="500" />
+        <div v-if="field.formula && formulaError(field.formula)" class="wf-err" role="alert">{{ formulaError(field.formula) }}</div></div>
       <div class="field-row">
         <div class="field-group"><label>Định dạng</label><NSelect :value="field.format || 'number'" :options="[{ value: 'number', label: 'Số' }, { value: 'money', label: 'Số tiền' }]" @update:value="field.format = $event" /></div>
         <div v-if="field.format !== 'money'" class="field-group"><label>Số chữ số lẻ</label><NInputNumber v-model:value="field.decimals" :min="0" :max="6" clearable /></div>
@@ -56,6 +57,7 @@ import { slugKey } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
+import { formulaError } from './wfFormula';
 
 const props = defineProps({
   /** Trường trong bản nháp — sửa tại chỗ. */
@@ -83,5 +85,6 @@ function pickTable(id) {
 
 <style scoped>
 h5 { margin: 14px 0 6px; font-size: 13px; }
+.wf-err { color: var(--danger); font-size: 12px; margin-top: 3px; }
 .wf-col { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 </style>
