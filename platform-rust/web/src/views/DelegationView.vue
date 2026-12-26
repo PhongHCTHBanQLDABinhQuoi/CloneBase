@@ -96,7 +96,7 @@
       <DataTable :columns="columns" :rows="rows" :selected-key="detailId" @row-click="(row) => openDetail(row.id)">
         <template #cell-principal_name="{ row }">
           <div class="dl-user">
-            <span class="dl-avatar" aria-hidden="true">{{ initials(row.principal_name) }}</span>
+            <UserAvatar :name="row.principal_name" :url="dir.user(row.principal_id)?.avatar_url" :color="dir.user(row.principal_id)?.avatar_color" aria-hidden="true" />
             <div>
               <b>{{ row.principal_name || '—' }}</b>
               <div class="faint">{{ row.principal_department_name || '' }}</div>
@@ -105,7 +105,7 @@
         </template>
         <template #cell-delegate_name="{ row }">
           <div class="dl-user">
-            <span class="dl-avatar" aria-hidden="true">{{ initials(row.delegate_name) }}</span>
+            <UserAvatar :name="row.delegate_name" :url="dir.user(row.delegate_id)?.avatar_url" :color="dir.user(row.delegate_id)?.avatar_color" aria-hidden="true" />
             <div>
               <b>{{ row.delegate_name || '—' }}</b>
               <div class="faint">{{ row.delegate_department_name || '' }}</div>
@@ -141,7 +141,7 @@
     </StateView>
 
     <p class="faint dl-footer-rule">
-      Quy tắc: không tự ủy quyền cho chính mình, không ủy quyền vòng tròn, người nhận ủy quyền không duyệt thay phiếu do chính mình lập.
+      Quy tắc: không tự ủy quyền cho chính mình, không ủy quyền vòng tròn, người nhận ủy quyền không duyệt thay đề xuất, đơn nghỉ của chính mình.
     </p>
 
     <ConfirmModal
@@ -186,11 +186,14 @@ import SubNav from '@/components/ui/SubNav.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
+import { useDirectoryStore } from '@/stores/directory';
 import DelegationFormModal from './delegation/DelegationFormModal.vue';
 import DelegationDetailDrawer from './delegation/DelegationDetailDrawer.vue';
 import { STATE_LABELS, STATE_TONES } from './delegation/delegationState';
 
 const toast = useToastStore();
+const dir = useDirectoryStore();
 const { route, setQuery, getParam } = useUrlQuery();
 
 // 'related' = không gửi scope: máy chủ trả bản ghi tôi ủy quyền / được nhận / tạo hộ
@@ -257,12 +260,6 @@ const emptyTitle = computed(() => {
   if (scope.value === 'mine') return 'Bạn chưa tạo ủy quyền nào';
   return 'Chưa có ủy quyền nào';
 });
-function initials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 const hasFilter = computed(() => !!(q.value.trim() || status.value || scopeCode.value || (scope.value === 'all' && userId.value)));
 const viewState = computed(() => {
   if (loading.value) return 'loading';
@@ -334,16 +331,16 @@ function debouncedLoad() {
   timer = setTimeout(onFilterChange, 300);
 }
 
-function switchScope(next) {
+// Ghi địa chỉ một lần: hai lệnh setQuery liền nhau sẽ đè mất tham số của nhau.
+function switchScope(next, patch = {}) {
   scope.value = next;
-  setQuery({ scope: next === 'related' ? '' : next });
+  setQuery({ ...patch, scope: next === 'related' ? '' : next });
   loadList();
 }
 
 function showOnly(nextScope, nextStatus) {
   status.value = nextStatus;
-  setQuery({ status: nextStatus || '' });
-  switchScope(nextScope);
+  switchScope(nextScope, { status: nextStatus || '' });
 }
 
 function resetFilters() {
@@ -401,6 +398,7 @@ watch(() => route.query.scope, () => {
 });
 
 onMounted(() => {
+  dir.load();
   reload();
   if (getParam('new') === '1') {
     setQuery({ new: '' });
@@ -415,7 +413,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 .stat-btn { border: none; background: transparent; padding: 0; text-align: left; cursor: pointer; }
 .dl-gap { margin-bottom: 16px; }
 .dl-sel { width: 190px; }
-.dl-sel { width: 190px; }
 .dl-now { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .dl-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 11px 14px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; font-size: 13px; }
 .dl-card-rec { border-left-color: var(--accent); }
@@ -425,7 +422,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 .dl-upcoming { padding: 8px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); border-left: 4px solid var(--warn); font-size: 12.5px; color: var(--ink); }
 .dl-warn-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); font-size: 13px; }
 .dl-user { display: flex; align-items: center; gap: 8px; }
-.dl-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
 .dl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .dl-scope-chip { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-soft); }
 .dl-scope-chip.sc-requests { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }

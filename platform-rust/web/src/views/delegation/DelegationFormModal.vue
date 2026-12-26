@@ -110,6 +110,10 @@ watch(() => props.open, (isOpen) => {
   });
   error.value = '';
 });
+// Mở bằng ?new=1 thì danh mục phạm vi có thể về sau hộp thoại
+watch(() => props.scopeOptions, (opts) => {
+  if (props.open && !form.scopes.length) form.scopes = opts.map((s) => s.value);
+});
 
 function close() {
   if (!saving.value) emit('close');
