@@ -1,7 +1,6 @@
 <template>
   <div>
     <div class="st-head">
-      <p class="faint">{{ DISCLAIMER_SHORT }}</p>
       <BaseButton @click="creating = true"><AppIcon name="plus" :size="15" /><span>Thêm chữ ký</span></BaseButton>
     </div>
     <StateView :state="state" :message="errorMsg" title="Chưa có mẫu chữ ký" icon="pen" @retry="load">
@@ -88,7 +87,6 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import EsignSignatureModal from './EsignSignatureModal.vue';
-import { DISCLAIMER_SHORT } from './constants';
 
 const toast = useToastStore();
 const auth = useAuthStore();
@@ -175,7 +173,7 @@ onMounted(() => { load(); loadAp(); });
 </script>
 
 <style scoped>
-.st-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+.st-head { display: flex; justify-content: flex-end; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; align-items: center; }
 .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .st-group + .st-group { margin-top: 16px; }
 .st-group-title { font-size: 13.5px; margin: 0 0 8px; color: var(--ink-soft); }
