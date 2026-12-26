@@ -15,7 +15,10 @@
       <div v-if="done.onboarding_note" class="rc-hint">{{ done.onboarding_note }}</div>
       <div v-if="done.user_id" class="rc-kv">
         <span class="rc-kv-k">Hồ sơ nhân sự</span>
-        <span class="rc-kv-v"><router-link class="rc-link" :to="`/hrm?user=${done.user_id}`">Mở hồ sơ nhân sự</router-link></span>
+        <span class="rc-kv-v">
+          <template v-if="done.profile">Đã lập · </template>
+          <router-link class="rc-link" :to="`/hrm?uid=${done.user_id}`">Mở hồ sơ nhân sự</router-link>
+        </span>
       </div>
       <div v-if="!done.username">Đã liên kết với tài khoản có sẵn.</div>
     </div>

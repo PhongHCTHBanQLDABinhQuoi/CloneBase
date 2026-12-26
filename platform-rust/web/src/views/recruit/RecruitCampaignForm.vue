@@ -67,7 +67,7 @@
       </div>
       <div class="field-group" style="margin-bottom: 0">
         <label for="rc-cp-legal">Căn cứ pháp lý</label>
-        <NInput v-model:value="form.legal_basis" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" maxlength="3000" placeholder="Để trống: dùng căn cứ mặc định trong cấu hình" :input-props="{ id: 'rc-cp-legal' }" />
+        <NInput v-model:value="form.legal_basis" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" maxlength="3000" placeholder="Khi lập đợt, để trống thì dùng căn cứ mặc định của hệ thống" :input-props="{ id: 'rc-cp-legal' }" />
       </div>
     </form>
     <template #footer>
@@ -107,6 +107,7 @@ async function loadItems(id) {
     itemOptions.value = list;
     // Tự động tích sẵn toàn bộ vị trí lấy từ kế hoạch đã duyệt.
     itemIds.value = list.map((x) => x.value);
+    if (d.year) form.year = Number(d.year);
     if (!form.title && d.items?.[0]?.method) form.method = d.items[0].method;
   } catch {
     itemOptions.value = [];

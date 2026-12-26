@@ -25,6 +25,9 @@
         </ul>
       </div>
 
+      <SubNav :model-value="section" :tabs="sections" aria-label="Phần của đợt tuyển dụng" @update:model-value="goSection" />
+
+      <template v-if="section === 'info'">
       <div class="rc-kv-list">
         <div class="rc-kv"><span class="rc-kv-k">Năm</span><span class="rc-kv-v tabular">{{ c.year }}</span></div>
         <div v-if="c.plan_title" class="rc-kv"><span class="rc-kv-k">Theo kế hoạch</span><span class="rc-kv-v">{{ c.plan_title }}</span></div>
@@ -40,6 +43,10 @@
         <div v-if="c.finalized_at" class="rc-kv"><span class="rc-kv-k">Xác định kết quả</span><span class="rc-kv-v">{{ c.finalized_by_name || '—' }} · <span class="mono">{{ fmtDateTime(c.finalized_at) }}</span></span></div>
         <div v-if="c.announced_at" class="rc-kv"><span class="rc-kv-k">Thông báo kết quả</span><span class="rc-kv-v">{{ c.announced_by_name || '—' }} · <span class="mono">{{ fmtDateTime(c.announced_at) }}</span></span></div>
         <div v-if="c.legal_basis" class="rc-kv"><span class="rc-kv-k">Căn cứ pháp lý</span><span class="rc-kv-v faint">{{ c.legal_basis }}</span></div>
+      <div v-if="c.council?.length" class="rc-kv">
+        <span class="rc-kv-k">Hội đồng</span>
+        <span class="rc-kv-v">{{ c.council.map((m) => `${m.full_name} (${rc.labels.roles[m.role] || m.role})`).join('; ') }}</span>
+      </div>
       </div>
 
       <!-- Vị trí, chỉ tiêu -->
@@ -71,6 +78,33 @@
         <div v-else class="rc-muted-note">Đợt chưa có vị trí tuyển dụng. Cần ít nhất một vị trí để mở nhận hồ sơ.</div>
       </section>
 
+      <!-- Nhật ký -->
+      <section class="rc-sec" aria-label="Văn bản của đợt">
+        <AttachmentsPanel
+          entity="rc_campaign"
+          :entity-id="c.id"
+          :can-upload="!!rc.perms.admin"
+          title="Văn bản của đợt (thông báo, quyết định, biên bản)"
+          empty-text="Chưa có văn bản đính kèm cho đợt tuyển dụng này."
+        />
+      </section>
+
+      <section v-if="c.history?.length" class="rc-sec" aria-label="Nhật ký đợt">
+        <div class="rc-sec-head"><span class="rc-sec-kicker">Nhật ký đợt</span></div>
+        <div class="rc-hist">
+          <div v-for="h in c.history" :key="h.id" class="rc-hist-row">
+            <span class="rc-hist-dot" aria-hidden="true"></span>
+            <div class="rc-hist-actor">
+              <b>{{ h.user_name || 'Hệ thống' }}</b>
+              <span class="mono">{{ fmtDateTime(h.created_at) }}</span>
+            </div>
+            <div class="rc-hist-note">{{ h.text }}</div>
+          </div>
+        </div>
+      </section>
+
+      </template>
+      <template v-if="section === 'setup'">
       <!-- Hội đồng -->
       <section class="rc-sec" aria-label="Hội đồng tuyển dụng">
         <div class="rc-sec-head">
@@ -94,18 +128,45 @@
         <div v-else class="rc-muted-note">Chưa phân công hội đồng.</div>
       </section>
 
-      <!-- Vòng xét chọn và ứng viên -->
-      <section class="rc-sec" aria-label="Vòng xét chọn và ứng viên">
+      <section class="rc-sec" aria-label="Vòng xét chọn và tiêu chí">
         <div class="rc-sec-head">
-          <span class="rc-sec-kicker">Vòng xét chọn và ứng viên<template v-if="rc.cands"> ({{ items.length }} hồ sơ)</template></span>
+          <span class="rc-sec-kicker">Vòng xét chọn ({{ c.rounds?.length || 0 }})</span>
           <div class="rc-sec-actions">
-            <a v-if="canAddCandidate" class="rc-link" style="font-size: 12.5px" :href="`/api/recruit/campaigns/${c.id}/import-template`" target="_blank" rel="noopener">Tệp mẫu nhập (CSV)</a>
             <BaseButton v-if="canConfig" variant="secondary" size="sm" @click="roundsOpen = true">Vòng, tiêu chí</BaseButton>
-            <BaseButton v-if="a.candidates" variant="secondary" size="sm" @click="openSheets('result', null)">Bảng kết quả</BaseButton>
-            <BaseButton v-if="a.candidates && a.allSheets" variant="secondary" size="sm" @click="printOpen = true">
-              <AppIcon name="printer" :size="14" />
-              <span>In biên bản</span>
-            </BaseButton>
+          </div>
+        </div>
+        <div v-if="!c.rounds?.length" class="rc-muted-note">Đợt chưa cấu hình vòng xét chọn.</div>
+        <div v-for="r in c.rounds || []" :key="r.id" class="rc-round">
+          <div class="rc-round-name">{{ r.seq }}. {{ r.name }}</div>
+          <div class="faint">
+            {{ rc.meta?.round_kinds?.[r.kind] || r.kind }} · {{ rc.labels.scoring[r.scoring] || r.scoring }}
+            <template v-if="r.scoring !== 'pass_fail'"> · đạt từ {{ fmtNum(r.pass_score) }}/{{ fmtNum(r.max_score) }}</template>
+            <template v-if="r.is_final"> · vòng tính kết quả</template>
+          </div>
+          <div v-if="r.description" class="rc-hint">{{ r.description }}</div>
+          <div v-if="r.scoring === 'sheet' && r.criteria?.length" style="overflow-x: auto; margin-top: 6px">
+            <table class="rc-crit-table">
+              <thead><tr><th>Tiêu chí chấm</th><th style="text-align: right">Điểm tối đa</th><th>Hướng dẫn</th></tr></thead>
+              <tbody>
+                <tr v-for="k in r.criteria" :key="k.id">
+                  <td>{{ k.name }}</td>
+                  <td class="tabular" style="text-align: right">{{ fmtNum(k.max_score) }}</td>
+                  <td class="faint">{{ k.description || '—' }}</td>
+                </tr>
+              </tbody>
+              <tfoot><tr><td><b>Cộng</b></td><td class="tabular" style="text-align: right"><b>{{ fmtNum(sumCriteria(r)) }}</b></td><td /></tr></tfoot>
+            </table>
+          </div>
+        </div>
+        <p class="rc-hint">Trúng tuyển: điểm vòng tính kết quả đạt mức của vòng; tổng điểm = điểm vòng đó + điểm ưu tiên (nếu áp dụng); xếp hạng theo chỉ tiêu từng vị trí.</p>
+      </section>
+      </template>
+      <!-- Ứng viên / Chấm điểm: cùng danh sách theo vòng; nút thao tác vòng chỉ ở thẻ Chấm điểm -->
+      <section v-if="section === 'candidates' || section === 'scores'" class="rc-sec" aria-label="Ứng viên theo vòng">
+        <div class="rc-sec-head">
+          <span class="rc-sec-kicker">{{ section === 'scores' ? 'Chấm điểm theo vòng' : 'Ứng viên theo vòng' }}<template v-if="rc.cands"> ({{ items.length }} hồ sơ)</template></span>
+          <div v-if="section === 'candidates'" class="rc-sec-actions">
+            <a v-if="canAddCandidate" class="rc-link" style="font-size: 12.5px" :href="`/api/recruit/campaigns/${c.id}/import-template`" target="_blank" rel="noopener">Tệp mẫu nhập (CSV)</a>
             <BaseButton v-if="canAddCandidate" variant="secondary" size="sm" @click="importOpen = true">Nhập từ tệp</BaseButton>
             <BaseButton v-if="canAddCandidate" variant="secondary" size="sm" @click="openCandidateForm">
               <AppIcon name="plus" :size="14" />
@@ -114,6 +175,10 @@
           </div>
         </div>
 
+        <div v-if="section === 'candidates' && !a.manageCandidates" class="info-banner" role="status" style="margin-bottom: 10px">
+          <AppIcon name="shield" :size="16" />
+          <span>Bạn xem hồ sơ với vai trò thành viên hội đồng; thông tin liên hệ cá nhân được ẩn.</span>
+        </div>
         <div v-if="rc.candsDenied" class="info-banner" role="status" style="margin-bottom: 10px">
           <AppIcon name="shield" :size="16" />
           <span>{{ rc.candsDenied }}</span>
@@ -131,7 +196,7 @@
                 <template v-if="rc.cands"> · {{ r.active.length }} ứng viên đang ở vòng</template>
               </div>
             </div>
-            <div class="rc-sec-actions">
+            <div v-if="section === 'scores'" class="rc-sec-actions">
               <BaseButton v-if="r.scoring === 'sheet' && a.allSheets" variant="ghost" size="sm" @click="openSheets('sheets', r)">Phiếu chấm</BaseButton>
               <BaseButton v-if="r.scoring === 'sheet' && a.secretary && stage && r.active.length" variant="ghost" size="sm" :loading="busy === `agg-${r.id}`" @click="aggregate(r)">
                 Tổng hợp điểm
@@ -160,7 +225,7 @@
           <div v-else-if="rc.cands" class="rc-muted-note">Không có ứng viên đang ở vòng này.</div>
         </div>
 
-        <template v-if="rejected.length">
+        <template v-if="section === 'candidates' && rejected.length">
           <div class="rc-sec-kicker" style="margin: 14px 0 8px">Bị loại ({{ rejected.length }})</div>
           <div class="rc-list">
             <div v-for="x in rejected" :key="x.id" class="rc-item">
@@ -173,23 +238,8 @@
           </div>
         </template>
 
-        <template v-if="ranked.length">
-          <div class="rc-sec-kicker" style="margin: 14px 0 8px">Kết quả xét chọn</div>
-          <div class="rc-list">
-            <div v-for="x in ranked" :key="x.id" class="rc-item">
-              <button type="button" class="rc-item-btn rc-item-main" @click="rc.openCandidate(x.id)">
-                <span class="rc-item-title">{{ x.rank_no ? `${x.rank_no}. ` : '' }}{{ x.full_name }}</span>
-                <span class="faint" style="display: block">
-                  {{ x.position_name || '—' }}
-                  <template v-if="x.total_score !== null && x.total_score !== undefined"> · Tổng điểm {{ fmtNum(x.total_score) }}<template v-if="x.priority_points"> (ưu tiên +{{ fmtNum(x.priority_points) }})</template></template>
-                </span>
-              </button>
-              <StatusChip :tone="candidateState(x)[1]">{{ candidateState(x)[0] }}</StatusChip>
-            </div>
-          </div>
-        </template>
       </section>
-
+      <template v-if="section === 'schedule'">
       <!-- Lịch -->
       <section v-if="a.candidates" class="rc-sec" aria-label="Lịch kiểm tra, phỏng vấn">
         <div class="rc-sec-head">
@@ -216,29 +266,33 @@
         <div v-else class="rc-muted-note">Chưa có lịch nào.</div>
       </section>
 
-      <!-- Nhật ký -->
-      <section class="rc-sec" aria-label="Văn bản của đợt">
-        <AttachmentsPanel
-          entity="rc_campaign"
-          :entity-id="c.id"
-          :can-upload="!!rc.perms.admin"
-          title="Văn bản của đợt (thông báo, quyết định, biên bản)"
-          empty-text="Chưa có văn bản đính kèm cho đợt tuyển dụng này."
-        />
-      </section>
-
-      <section v-if="c.history?.length" class="rc-sec" aria-label="Nhật ký đợt">
-        <div class="rc-sec-head"><span class="rc-sec-kicker">Nhật ký đợt</span></div>
-        <div class="rc-hist">
-          <div v-for="h in c.history" :key="h.id" class="rc-hist-row">
-            <span class="rc-hist-dot" aria-hidden="true"></span>
-            <div class="rc-hist-actor">
-              <b>{{ h.user_name || 'Hệ thống' }}</b>
-              <span class="mono">{{ fmtDateTime(h.created_at) }}</span>
-            </div>
-            <div class="rc-hist-note">{{ h.text }}</div>
+      </template>
+      <section v-if="section === 'result'" class="rc-sec" aria-label="Kết quả xét chọn">
+        <div class="rc-sec-head">
+          <span class="rc-sec-kicker">Kết quả xét chọn</span>
+          <div class="rc-sec-actions">
+            <BaseButton variant="secondary" size="sm" @click="openSheets('result', null)">Bảng kết quả</BaseButton>
+            <BaseButton v-if="a.allSheets" variant="secondary" size="sm" @click="printOpen = true">
+              <AppIcon name="printer" :size="14" />
+              <span>In biên bản</span>
+            </BaseButton>
           </div>
         </div>
+        <div v-if="!ranked.length" class="rc-muted-note">Chưa xác định kết quả trúng tuyển.</div>
+        <template v-if="ranked.length">
+          <div class="rc-list">
+            <div v-for="x in ranked" :key="x.id" class="rc-item">
+              <button type="button" class="rc-item-btn rc-item-main" @click="rc.openCandidate(x.id)">
+                <span class="rc-item-title">{{ x.rank_no ? `${x.rank_no}. ` : '' }}{{ x.full_name }}</span>
+                <span class="faint" style="display: block">
+                  {{ x.position_name || '—' }}
+                  <template v-if="x.total_score !== null && x.total_score !== undefined"> · Tổng điểm {{ fmtNum(x.total_score) }}<template v-if="x.priority_points"> (ưu tiên +{{ fmtNum(x.priority_points) }})</template></template>
+                </span>
+              </button>
+              <StatusChip :tone="candidateState(x)[1]">{{ candidateState(x)[0] }}</StatusChip>
+            </div>
+          </div>
+        </template>
       </section>
     </div>
 
@@ -290,7 +344,8 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { NCheckbox, NDropdown, NInput } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -298,6 +353,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import SubNav from '@/components/ui/SubNav.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import { CAMPAIGN_TONE, LOCKED, SCORING_OPEN, applySpan, candidateState, fmtDate, fmtDateTime, fmtNum, roundResultState, scheduleSpan, stageOpen } from './recruitShared';
 import { useRecruit } from './useRecruit';
@@ -372,6 +428,42 @@ const more = computed(() => {
   if (acc.config && st === 'draft') o.push({ key: 'delete', label: 'Xóa đợt' });
   return o;
 });
+
+/* Sáu thẻ của đợt, địa chỉ riêng: /recruit?tab=campaigns&id={đợt}&sec={thẻ}. */
+const route = useRoute();
+const router = useRouter();
+const SECTIONS = ['info', 'setup', 'candidates', 'schedule', 'scores', 'result'];
+const picked = ref('info');
+const sections = computed(() => {
+  const total = (rc.ctx?.counts || []).reduce((n, x) => n + (Number(x.n) || 0), 0);
+  return [
+    { key: 'info', label: 'Thông tin chung' },
+    { key: 'setup', label: 'Hội đồng và các vòng' },
+    ...(a.value.candidates ? [
+      { key: 'candidates', label: 'Ứng viên', count: total },
+      { key: 'schedule', label: 'Lịch' },
+      { key: 'scores', label: 'Chấm điểm' },
+      { key: 'result', label: 'Kết quả' }
+    ] : [])
+  ];
+});
+const section = computed(() => (sections.value.some((t) => t.key === picked.value) ? picked.value : 'info'));
+function goSection(key) {
+  picked.value = key;
+  router.replace({ path: '/recruit', query: { tab: 'campaigns', id: String(rc.selectedId), sec: key } });
+}
+watch(() => rc.selectedId, (id) => {
+  const fromUrl = Number(route.query.id) === id && SECTIONS.includes(route.query.sec);
+  picked.value = fromUrl ? route.query.sec : 'info';
+}, { immediate: true });
+watch(() => route.query.sec, (sec) => {
+  if (route.path === '/recruit' && SECTIONS.includes(sec)) picked.value = sec;
+});
+watch(() => rc.ui.campaignDrawer, (open) => {
+  if (open || route.path !== '/recruit' || !(route.query.id || route.query.sec)) return;
+  router.replace({ path: '/recruit', query: route.query.tab ? { tab: route.query.tab } : {} });
+});
+const sumCriteria = (r) => (r.criteria || []).reduce((n, k) => n + (Number(k.max_score) || 0), 0);
 
 function openPosition(p) {
   rc.ui.positionForm.position = p;

@@ -77,7 +77,7 @@
         <div v-if="x.hired_user" class="rc-kv">
           <span class="rc-kv-k">Đã chuyển thành nhân sự</span>
           <span class="rc-kv-v">
-            <router-link class="rc-link" :to="`/hrm?user=${x.hired_user.id || x.hired_user_id}`">{{ x.hired_user.full_name }} ({{ x.hired_user.username }})</router-link>
+            <router-link class="rc-link" :to="`/hrm?uid=${x.hired_user.id || x.hired_user_id}`">{{ x.hired_user.full_name }} ({{ x.hired_user.username }})</router-link>
           </span>
         </div>
       </div>
