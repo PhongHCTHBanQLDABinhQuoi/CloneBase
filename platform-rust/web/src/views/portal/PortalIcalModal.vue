@@ -4,6 +4,7 @@
       Đường dẫn đăng ký giúp ứng dụng lịch (Google Calendar, Outlook, iPhone) tự cập nhật lịch công tác cá nhân của bạn (60 ngày trước đến 12 tháng sau).
       <b>Đường dẫn chứa mã bí mật — không chia sẻ cho người khác.</b>
     </p>
+    <p class="faint">Trong ứng dụng lịch, chọn “Thêm lịch từ URL” (hoặc “Đăng ký lịch”) rồi dán đường dẫn.</p>
 
     <div v-if="createdUrl" class="pi-secret">
       <div class="bold" style="font-size: 12.5px; margin-bottom: 5px">Đường dẫn đăng ký (chỉ hiển thị một lần):</div>
@@ -18,6 +19,7 @@
         <dt>Trạng thái</dt>
         <dd><StatusChip :tone="status.active ? 'done' : 'todo'">{{ status.active ? 'Đang có hiệu lực' : 'Chưa tạo' }}</StatusChip></dd>
         <template v-if="status.active">
+          <template v-if="status.prefix"><dt>Mã đang dùng</dt><dd><code class="mono">{{ status.prefix.slice(0, 6) }}…</code></dd></template>
           <dt>Tạo lúc</dt><dd>{{ fmtDateTime(status.created_at) }}</dd>
           <dt>Đọc gần nhất</dt><dd>{{ status.last_used_at ? `${fmtDateTime(status.last_used_at)} (${status.use_count || 0} lượt)` : 'Chưa có lượt đọc' }}</dd>
         </template>
@@ -81,6 +83,8 @@ async function createNew() {
     const r = await portalApi.icalNew();
     status.value = r;
     createdUrl.value = r?.url || '';
+    // Đọc lại trạng thái để hiện đúng phần đầu của mã mới.
+    status.value = await portalApi.icalGet().catch(() => r);
     toast.push('Đã tạo đường dẫn đăng ký lịch.', 'success');
     emit('changed', r);
   } catch (e) { toast.push(e.message, 'error'); }
