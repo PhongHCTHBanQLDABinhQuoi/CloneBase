@@ -560,8 +560,8 @@ pub async fn detail(w: Wf, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out
         if manage {
             let mut rows = vec![];
             for x in &later {
-                let id_ = step_with_assignee(&mut db, x, &t, creator, &full, jid).await?.0;
-                rows.push(json!({ "id": x["id"], "step_no": x["step_no"], "name": x["name"], "step_key": x["step_key"], "default_assignee_id": id_ }));
+                let (id_, how) = step_with_assignee(&mut db, x, &t, creator, &full, jid).await?;
+                rows.push(json!({ "id": x["id"], "step_no": x["step_no"], "name": x["name"], "step_key": x["step_key"], "default_assignee_id": id_, "duration_days": x["duration_days"], "assign_how": how }));
             }
             out["later_steps"] = json!(rows);
         }

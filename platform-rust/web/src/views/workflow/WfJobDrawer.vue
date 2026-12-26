@@ -19,12 +19,17 @@
         <div v-if="job.perm?.on_behalf_name" class="wd-note">Bạn đang xử lý thay {{ job.perm.on_behalf_name }} (theo ủy quyền).</div>
         <div v-if="job.status === 'active' && job.overdue" class="wd-banner danger">Phiếu đang quá hạn bước (người xử lý: <b>{{ job.assignee_name || '—' }}</b>).</div>
         <div v-if="job.status === 'failed'" class="wd-banner danger">
-          Thất bại: <b>{{ job.fail_reason || '—' }}</b><template v-if="job.fail_note"> — {{ job.fail_note }}</template>.
+          Thất bại<template v-if="job.current_step"> tại bước “{{ job.current_step.name }}”</template>: <b>{{ job.fail_reason || '—' }}</b><template v-if="job.fail_note"> — {{ job.fail_note }}</template>
+          ({{ job.failed_by_name || '—' }}, {{ fmtDateTime(job.failed_at) }}).
           <span v-if="job.perm?.reopen"> Có thể bấm “Mở lại”.</span>
         </div>
-        <div v-if="job.status === 'active' && job.perm?.handle && job.current_step?.description" class="wd-banner info">
-          <b>Hướng dẫn bước “{{ job.current_step.name }}”:</b> {{ job.current_step.description }}
+        <div v-if="job.status === 'active' && job.perm?.handle" class="wd-banner info">
+          <template v-if="job.assignee_id === auth.user?.id || job.perm?.on_behalf_of">Phiếu đang chờ bạn xử lý.</template>
+          <template v-else>Bạn có quyền xử lý phiếu này.</template>
+          <div v-if="job.current_step?.description"><b>Hướng dẫn bước “{{ job.current_step.name }}”:</b> {{ job.current_step.description }}</div>
         </div>
+        <div v-if="job.status === 'done'" class="wd-banner ok">Phiếu đã hoàn thành lúc {{ fmtDateTime(job.completed_at) }}.</div>
+        <div v-if="job.status === 'cancelled'" class="wd-banner danger">Phiếu đã hủy lúc {{ fmtDateTime(job.cancelled_at) }}<template v-if="job.cancel_reason">: {{ job.cancel_reason }}</template>.</div>
         <div v-if="missingSummary.length" class="wd-banner warn">
           <b>Còn thiếu trường bắt buộc:</b>
           <span v-for="g in missingSummary" :key="g.title" style="margin-left: 6px">{{ g.title }}: {{ g.fields.map((f) => f.label).join(', ') }}</span>
@@ -43,7 +48,7 @@
           <template v-if="job.archived_at"><dt>Lưu trữ</dt><dd>{{ job.archived_by_name || 'Tự động' }} · {{ fmtDateTime(job.archived_at) }}</dd></template>
         </dl>
 
-        <WfStepData v-if="job.fields?.length" :key="job.id" :job="job" />
+        <WfStepData v-if="job.fields?.length" :key="job.id" :job="job" @saved="refresh" />
 
         <section>
           <div class="wd-head"><h4>Nhãn &amp; người theo dõi</h4>
@@ -87,6 +92,20 @@
             <span class="wd-row-end">
               <StatusChip tone="info">{{ d.status_label }}</StatusChip>
               <BaseButton v-if="d.my_turn && meta.hasEsign" size="sm" @click="signDoc = d; extra = 'sign'">Ký</BaseButton>
+            </span>
+          </div>
+        </section>
+
+        <section v-if="tasks.length">
+          <h4>Công việc đã giao từ phiếu</h4>
+          <div v-for="t in tasks" :key="t.id" class="wd-item">
+            <div>
+              <RouterLink :to="`/tasks/${t.id}`">{{ t.title }}</RouterLink>
+              <div class="faint">{{ t.assignee_name || '—' }}<span v-if="t.due_date"> · hạn {{ fmtDateTime(t.due_date) }}</span></div>
+            </div>
+            <span class="wd-row-end">
+              <StatusChip v-if="t.overdue" tone="danger">Quá hạn</StatusChip>
+              <StatusChip :tone="TASK_STATUS[t.status]?.tone || 'todo'">{{ TASK_STATUS[t.status]?.label || t.status }}</StatusChip>
             </span>
           </div>
         </section>
@@ -172,12 +191,16 @@
 
   <WfActionModal :action="action" :job="job" @close="action = ''" @done="onActed" />
   <WfJobExtraModals :kind="extra" :job="job" :files="files" :doc="signDoc" @close="extra = ''" @done="onExtra" />
-  <WfPrintPreview :open="printOpen" :job="job" :meta="meta" @close="printOpen = false" />
+  <WfPrintPreview :open="printOpen && !!job" :job="job" :meta="meta" @close="closePrint" />
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import { api } from '@/api/client';
+import { useAuthStore } from '@/stores/auth';
+import { useUrlQuery } from '@/composables/useUrlQuery';
+import { TASK_STATUS } from '@/utils/status';
 import { NCheckbox, NInput } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
 import { useDirectoryStore } from '@/stores/directory';
@@ -219,7 +242,23 @@ const files = ref([]);
 const attach = ref(null);
 const newItem = ref('');
 const withComments = ref(false);
+const auth = useAuthStore();
+const { getParam, setQuery } = useUrlQuery();
 const printOpen = ref(false);
+const tasks = ref([]);
+function closePrint() {
+  printOpen.value = false;
+  if (getParam('print')) setQuery({ print: '' });
+}
+/** Danh sách do phân hệ Công việc lọc theo quyền xem của chính người dùng. */
+async function loadTasks(id, mine) {
+  try {
+    const res = await api.get('/api/tasks', { query: { source_type: 'workflow', source_id: id, include_sub: 1 } });
+    if (mine === seq) tasks.value = Array.isArray(res) ? res : res?.rows || [];
+  } catch {
+    if (mine === seq) tasks.value = [];
+  }
+}
 let seq = 0;
 
 const state = computed(() => (loading.value && !job.value ? 'loading' : error.value ? errorState.value : 'ready'));
@@ -264,7 +303,11 @@ async function load() {
   error.value = '';
   try {
     const res = await workflowApi.job(props.jobId);
-    if (mine === seq) job.value = res;
+    if (mine === seq) {
+      job.value = res;
+      if (getParam('print')) printOpen.value = true;
+      loadTasks(res.id, mine);
+    }
   } catch (e) {
     if (mine !== seq) return;
     job.value = null;
@@ -277,6 +320,8 @@ async function load() {
 
 watch(() => props.jobId, () => {
   job.value = null;
+  tasks.value = [];
+  printOpen.value = false;
   files.value = [];
   newItem.value = '';
   action.value = '';
@@ -332,6 +377,7 @@ async function print(p) {
 .wd-banner { padding: 8px 12px; border-radius: var(--r-sm); font-size: 13px; margin-bottom: 8px; border: 1px solid; }
 .wd-banner.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
 .wd-banner.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+.wd-banner.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
 .wd-banner.info { background: var(--info-soft); border-color: var(--info-border); color: var(--info); }
 .wd-chk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
 .wd-kv { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 6px 14px; font-size: 13.5px; margin: 14px 0; }

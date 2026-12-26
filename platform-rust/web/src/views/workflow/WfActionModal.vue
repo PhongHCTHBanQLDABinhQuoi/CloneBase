@@ -7,7 +7,7 @@
           <NSelect v-model:value="form.to_step_id" :options="job.later_steps.map((s) => ({ value: s.id, label: `${s.step_no}. ${s.name}` }))" @update:value="onTargetStep" />
         </div>
         <p v-else>Chuyển sang bước <b>{{ job.next_step?.name }}</b></p>
-        <div v-if="targetStepInfo" class="faint wam-hint">
+        <div v-if="targetStepInfo && (targetStepInfo.duration_days || assignHowText(targetStepInfo.assign_how))" class="faint wam-hint">
           <span v-if="targetStepInfo.duration_days">Thời hạn: <b>{{ targetStepInfo.duration_days }} ngày làm việc</b>. </span>
           <span v-if="assignHowText(targetStepInfo.assign_how)">{{ assignHowText(targetStepInfo.assign_how) }}</span>
         </div>
@@ -29,13 +29,14 @@
       </div>
       <div v-if="action === 'transfer'" class="field-group"><label>Tiêu đề phiếu mới</label><NInput v-model:value="form.title" /></div>
 
-      <WfDataFields v-if="dataFields.length" v-model="data" :fields="dataFields" :files-meta="job.files_meta || {}" />
+      <WfDataFields v-if="dataFields.length" v-model="data" :fields="dataFields" :all-fields="job.fields" :hidden="job.hidden_fields" :files-meta="job.files_meta || {}" />
 
       <div v-if="['forward', 'reassign', 'reopen', 'transfer'].includes(action)" class="field-group">
         <label>{{ action === 'reassign' ? 'Người xử lý mới *' : 'Người xử lý (để trống: theo cấu hình)' }}</label>
         <UserSelect v-model="form.assignee_id" />
       </div>
 
+      <p v-if="action === 'fail'" class="faint">Khác với “Hủy phiếu”: phiếu thất bại được thống kê theo lý do và có thể mở lại. Chọn “Khác” thì phải ghi chú cụ thể.</p>
       <div v-if="action === 'fail'" class="field-group">
         <label>Lý do thất bại *</label>
         <NSelect v-if="reasons.length" v-model:value="form.reason" :options="reasons.map((r) => ({ value: r, label: r }))" />
@@ -93,8 +94,9 @@ const reasons = computed(() => {
 const targetStepInfo = computed(() => {
   const j = props.job;
   if (!j || props.action !== 'forward') return null;
-  if (form.to_step_id && j.later_steps?.length) return j.later_steps.find((s) => s.id === form.to_step_id) || j.next_step || null;
-  return j.next_step || null;
+  // Bước kế lấy thẳng từ `next_step`; bước vượt (chỉ quản lý) lấy từ `later_steps`.
+  if (!form.to_step_id || form.to_step_id === j.next_step?.id) return j.next_step || null;
+  return (j.later_steps || []).find((s) => s.id === form.to_step_id) || null;
 });
 function assignHowText(how) {
   const map = {
@@ -128,9 +130,11 @@ const dataFields = computed(() => {
   });
 });
 
+/** Ngẫu nhiên / ít việc nhất: để trống cho máy chủ chọn lúc chuyển, không chốt người từ lúc xem. */
+const prefill = (s) => (!s || ['random', 'least_busy'].includes(s.assign_how) ? null : s.default_assignee_id || null);
 function onTargetStep(id) {
   serverMissing.value = null;
-  form.assignee_id = props.job.later_steps.find((s) => s.id === id)?.default_assignee_id || null;
+  form.assignee_id = prefill(props.job.later_steps.find((s) => s.id === id));
 }
 
 watch(() => props.action, (a) => {
@@ -140,7 +144,7 @@ watch(() => props.action, (a) => {
   data.value = clone(j?.data || {});
   Object.assign(form, {
     to_step_id: a === 'forward' ? j?.next_step?.id || null : a === 'back' ? j?.prev_steps?.[0]?.id || null : null,
-    assignee_id: a === 'forward' ? j?.next_step?.default_assignee_id || null : null,
+    assignee_id: a === 'forward' ? prefill(j?.next_step) : null,
     template_id: null, title: j?.title || '', reason: null, note: ''
   });
   if (props.presetStep) {
