@@ -175,8 +175,15 @@ async function act(fn, msg) {
   return ok;
 }
 
+// Chưa có biên bản thì mở ra đã có khung dựng sẵn; khung chưa sửa gì thì không lưu thành biên bản.
+let untouched = null;
 function openMinutes() {
   Object.assign(min, { open: true, minutes: props.m.minutes || '', notice: props.m.conclusion_notice || '', notify: false });
+  untouched = null;
+  if (!min.minutes) {
+    fillMinutesTpl();
+    untouched = min.minutes;
+  }
 }
 function fillMinutesTpl() {
   const m = props.m;
@@ -220,7 +227,7 @@ function createOutgoingDraft() {
   router.push({
     path: '/docs',
     query: {
-      tab: 'out',
+      tab: 'outgoing',
       new: '1',
       type_code: 'TBKL',
       subject: `Thông báo kết luận cuộc họp: ${m.title}`,
@@ -230,7 +237,8 @@ function createOutgoingDraft() {
   });
 }
 async function saveMinutes() {
-  const body = { minutes: min.minutes, notify: min.notify };
+  const body = { notify: min.notify };
+  if (min.minutes !== untouched) body.minutes = min.minutes;
   // Người không thấy được thông báo kết luận thì không ghi đè nó bằng chuỗi rỗng.
   if (props.m.conclusion_visible && (min.notice || props.m.conclusion_notice)) body.conclusion_notice = min.notice;
   if (await act(() => meetingsApi.minutes(props.m.id, body), 'Đã lưu')) min.open = false;

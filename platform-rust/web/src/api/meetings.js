@@ -38,7 +38,7 @@ export const meetingsApi = {
   addPrep: (id, body) => api.post(`${M}/${id}/prep`, body),
   updatePrep: (pid, body) => api.put(`${M}/prep/${pid}`, body),
   deletePrep: (pid) => api.del(`${M}/prep/${pid}`),
-  prepDone: (pid, note) => api.post(`${M}/prep/${pid}/done`, { note }),
+  prepDone: (pid, body) => api.post(`${M}/prep/${pid}/done`, body),
   prepUndo: (pid) => api.post(`${M}/prep/${pid}/undo`, {}),
 
   addPoll: (id, body) => api.post(`${M}/${id}/polls`, body),

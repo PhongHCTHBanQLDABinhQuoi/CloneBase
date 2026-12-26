@@ -32,6 +32,12 @@ export const kindColor = (k) => KIND_COLORS[k] || '#0369a1';
 
 export const hm = (s) => String(s || '').slice(11, 16);
 
+/** Kết quả tạo / sửa chuỗi họp, hiện trong SeriesResultModal; giữ được qua lần chuyển trang sau khi lưu. */
+export const seriesResult = reactive({ open: false, title: '', summary: '', conflicts: [], warnings: [], groups: [] });
+export function showSeriesResult({ title, summary = '', conflicts = [], warnings = [], groups = [] }) {
+  Object.assign(seriesResult, { open: true, title, summary, conflicts, warnings, groups });
+}
+
 export function whenText(row) {
   if (!row?.start_at) return '—';
   const sameDay = String(row.start_at).slice(0, 10) === String(row.end_at || '').slice(0, 10);

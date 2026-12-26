@@ -36,6 +36,9 @@
         <div class="field-group"><label>Người ký nháy</label><UserSelect v-model="form.reviewer_id" /></div>
         <div class="field-group"><label>Nơi nhận</label><NInput v-model:value="form.recipients" /></div>
       </div>
+      <p v-if="form.internal_user_ids.length || form.note" class="faint">
+        <template v-if="form.internal_user_ids.length">Người nhận nội bộ điền sẵn: {{ form.internal_user_ids.length }} người. </template>{{ form.note }}
+      </p>
       <template #footer>
         <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
         <BaseButton variant="secondary" @click="save(false)">Lưu dự thảo</BaseButton>
@@ -79,7 +82,7 @@ const status = ref(null);
 const createOpen = ref(false);
 let timer = null;
 
-const form = reactive({ type_code: 'CV', dept_id: null, summary: '', sign_mode: 'gd', signer_id: null, reviewer_id: null, recipients: '', urgency: 'normal', secrecy: 'normal', reply_to_incoming_id: null });
+const form = reactive({ type_code: 'CV', dept_id: null, summary: '', sign_mode: 'gd', signer_id: null, reviewer_id: null, recipients: '', urgency: 'normal', secrecy: 'normal', reply_to_incoming_id: null, note: '', internal_user_ids: [] });
 const scopes = computed(() => {
   const s = [
     { key: 'todo', label: 'Chờ tôi xử lý' },
@@ -135,7 +138,12 @@ function openCreate(replyTo = null) {
 function openFromQuery() {
   if (getParam('new') !== '1') return;
   openCreate(Number(getParam('reply')) || null);
-  setQuery({ new: '', reply: '' });
+  // Dự thảo lập từ phân hệ khác (Thông báo kết luận cuộc họp): điền sẵn loại, trích yếu, ghi chú, người nhận nội bộ.
+  if (getParam('type_code')) form.type_code = getParam('type_code');
+  if (getParam('subject')) form.summary = getParam('subject').slice(0, 3000);
+  form.note = getParam('note');
+  form.internal_user_ids = getParam('internal_ids').split(',').map(Number).filter((n) => n > 0);
+  setQuery({ new: '', reply: '', type_code: '', subject: '', note: '', internal_ids: '' });
 }
 
 onMounted(() => {

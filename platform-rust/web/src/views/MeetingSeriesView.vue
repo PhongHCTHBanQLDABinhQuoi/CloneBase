@@ -1,16 +1,28 @@
 <template>
-  <DetailDrawer :open="open" :title="s?.title || 'Cuộc họp lặp lại'" :width="720" @close="$emit('close')">
+  <div>
+    <nav class="sd-crumbs" aria-label="Nhánh điều hướng">
+      <RouterLink to="/meetings">Lịch họp</RouterLink> › <RouterLink :to="{ path: '/meetings', query: { tab: 'series' } }">Cuộc họp lặp lại</RouterLink>
+    </nav>
+    <PageHeader :title="s?.title || 'Cuộc họp lặp lại'" :subtitle="s?.rule_text || ''">
+      <template v-if="s && (s.perm?.edit || s.perm?.pause || s.perm?.resume || s.perm?.end)" #actions>
+        <BaseButton v-if="s.perm.edit" variant="secondary" size="sm" @click="formOpen = true">Sửa quy tắc / mẫu</BaseButton>
+        <BaseButton v-if="s.perm.pause" variant="warn" size="sm" @click="pause">Tạm dừng</BaseButton>
+        <BaseButton v-if="s.perm.resume" variant="ok" size="sm" :loading="busy" @click="resume">Tiếp tục</BaseButton>
+        <BaseButton v-if="s.perm.end" variant="danger" size="sm" @click="openEnd">Kết thúc chuỗi</BaseButton>
+      </template>
+    </PageHeader>
     <StateView :state="state" :message="error" @retry="load">
       <div v-if="s" class="mt-stack">
         <div class="mt-row">
           <StatusChip :tone="SERIES_TONE[s.status]">{{ s.status_name }}</StatusChip>
-          <span class="faint">{{ s.rule_text }}</span>
+          <button v-if="s.next_id && s.next_at" type="button" class="mt-link" @click="openMeeting(s.next_id)">Lần kế tiếp: {{ fmtDateTime(s.next_at) }}</button>
         </div>
         <div v-if="s.status === 'paused'" class="mt-warn">
           <b>Đang tạm dừng</b><template v-if="s.pause_reason">: {{ s.pause_reason }}</template>
         </div>
         <div v-if="s.status === 'ended'" class="mt-warn">
           <b>Đã kết thúc</b><template v-if="s.end_reason">: {{ s.end_reason }}</template>
+          <template v-if="s.upcoming_count"> · còn {{ s.upcoming_count }} lần họp lên lịch trước ngày kết thúc</template>
         </div>
         <div class="sd-tiles">
           <StatTile label="Đã họp" :value="s.held_count ?? 0" />
@@ -43,7 +55,7 @@
         <template v-if="s.issues?.length">
           <h4 class="mt-h">Lần họp chưa bố trí được phòng</h4>
           <div v-for="i in s.issues" :key="i.id" class="mt-warn">
-            <button type="button" class="mt-link" @click="$emit('open', i.meeting_id)">{{ fmtDateTime(i.start_at) }}</button>
+            <button type="button" class="mt-link" @click="openMeeting(i.meeting_id)">{{ fmtDateTime(i.start_at) }}</button>
             — {{ i.detail }}<template v-if="i.conflict_title"> ({{ i.conflict_title }})</template>
           </div>
         </template>
@@ -53,7 +65,7 @@
           <p v-if="!(s[g.key] || []).length" class="faint">Không có.</p>
           <div v-for="m in s[g.key] || []" :key="m.id" class="mt-card mt-between">
             <div>
-              <button type="button" class="mt-link" @click="$emit('open', m.id)">{{ whenText(m) }}</button>
+              <button type="button" class="mt-link" @click="openMeeting(m.id)">{{ whenText(m) }}</button>
               <div class="faint">{{ m.room_name || m.location || '—' }}</div>
               <div v-if="m.status === 'cancelled' && m.cancel_reason" class="faint">Lý do hủy: {{ m.cancel_reason }}</div>
             </div>
@@ -71,14 +83,6 @@
       </div>
     </StateView>
 
-    <template v-if="s && (s.perm?.edit || s.perm?.pause || s.perm?.resume || s.perm?.end)" #footer>
-      <BaseButton v-if="s.perm.edit" variant="secondary" size="sm" @click="$emit('edit', s)">Sửa quy tắc / mẫu</BaseButton>
-      <BaseButton v-if="s.perm.pause" variant="warn" size="sm" @click="pause">Tạm dừng</BaseButton>
-      <BaseButton v-if="s.perm.resume" variant="ok" size="sm" :loading="busy" @click="resume">Tiếp tục</BaseButton>
-      <BaseButton v-if="s.perm.end" variant="danger" size="sm" @click="openEnd">Kết thúc chuỗi</BaseButton>
-    </template>
-  </DetailDrawer>
-
   <ConfirmModal v-bind="confirm.bind.value" @close="confirm.close" @confirm="confirm.confirm" />
   <ConfirmModal :open="endOpen" title="Kết thúc cuộc họp lặp lại" ok-text="Kết thúc và hủy các lần sau" danger reason-mode="required" :loading="busy" @close="endOpen = false" @confirm="doEnd">
     <div class="field-group">
@@ -86,26 +90,35 @@
       <input id="se-from" v-model="endFrom" type="date" class="mt-input" :min="todayIso()" />
     </div>
   </ConfirmModal>
+    <MeetingFormModal :open="formOpen" mode="series" :series="s" :meta="meta" @close="formOpen = false" @saved="onSaved" />
+    <SeriesResultModal />
+  </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { useDirectoryStore } from '@/stores/directory';
+import PageHeader from '@/components/ui/PageHeader.vue';
+import MeetingFormModal from './meetings/MeetingFormModal.vue';
+import SeriesResultModal from './meetings/SeriesResultModal.vue';
+import './meetings/meetings.css';
 import { meetingsApi } from '@/api/meetings';
 import { fmtDate, fmtDateTime, todayIso } from '@/utils/format';
-import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
-import { SERIES_TONE, useAct, useConfirm, whenText } from './util';
+import { SERIES_TONE, showSeriesResult, useAct, useConfirm, whenText } from './meetings/util';
 
-const props = defineProps({
-  open: { type: Boolean, default: false },
-  seriesId: { type: Number, default: null },
-  version: { type: Number, default: 0 }
-});
-const emit = defineEmits(['close', 'changed', 'edit', 'open']);
+const route = useRoute();
+const router = useRouter();
+const dir = useDirectoryStore();
+const seriesId = computed(() => Number(route.params.sid) || null);
+const meta = ref({ kinds: {}, perms: {}, rooms: [], series: {} });
+const formOpen = ref(false);
+const openMeeting = (id) => router.push(`/meetings/${id}`);
 const { busy, run, toast } = useAct();
 const confirm = useConfirm();
 
@@ -125,7 +138,7 @@ const state = computed(() => {
 });
 
 async function load() {
-  const id = props.seriesId;
+  const id = seriesId.value;
   if (!id) return;
   loading.value = true;
   error.value = '';
@@ -133,9 +146,9 @@ async function load() {
   if (s.value?.id !== id) s.value = null;
   try {
     const r = await meetingsApi.seriesDetail(id);
-    if (props.seriesId === id) s.value = r;
+    if (seriesId.value === id) s.value = r;
   } catch (e) {
-    if (props.seriesId !== id) return;
+    if (seriesId.value !== id) return;
     s.value = null;
     error.value = e.message;
     errorStatus.value = e.status;
@@ -143,7 +156,20 @@ async function load() {
     loading.value = false;
   }
 }
-watch(() => [props.seriesId, props.version], load, { immediate: true });
+watch(seriesId, () => { if (route.path === `/meetings/series/${seriesId.value}`) load(); }, { immediate: true });
+function onSaved() {
+  formOpen.value = false;
+  load();
+}
+onMounted(async () => {
+  dir.load();
+  try {
+    const x = await meetingsApi.meta();
+    meta.value = { ...x, perms: x?.perms || {}, rooms: x?.rooms || [] };
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+});
 
 function pause() {
   const id = s.value.id;
@@ -157,7 +183,7 @@ function pause() {
     const r = await run(() => meetingsApi.pauseSeries(id, reason));
     if (r) {
       toast.push(`Đã tạm dừng, gỡ ${r.removed ?? 0} lần họp sắp tới.`, 'ok');
-      emit('changed');
+      load();
     }
     return r;
   });
@@ -165,13 +191,15 @@ function pause() {
 function resume() {
   confirm.ask({
     title: 'Tiếp tục chuỗi họp',
-    message: 'Hệ thống sẽ tạo lại các lần họp sắp tới theo quy tắc chuỗi.',
+    message: `Hệ thống sẽ tạo lại lịch trong ${s.value.horizon_days ?? '—'} ngày tới theo quy tắc chuỗi.`,
     okText: 'Tiếp tục'
   }, async () => {
     const r = await run(() => meetingsApi.resumeSeries(s.value.id));
     if (r) {
-      toast.push(`Đã tiếp tục: thêm ${r.created ?? 0}, gỡ ${r.removed ?? 0}, trùng phòng ${r.conflicts?.length || 0}.`, r.conflicts?.length ? 'warn' : 'ok', 6000);
-      emit('changed');
+      const text = `Đã tiếp tục: thêm ${r.created ?? 0} lần họp, trùng phòng ${r.conflicts?.length || 0}.`;
+      if (r.conflicts?.length) showSeriesResult({ title: 'Tiếp tục chuỗi họp', summary: text, conflicts: r.conflicts });
+      else toast.push(text, 'ok', 6000);
+      load();
     }
     return r;
   });
@@ -181,11 +209,12 @@ async function doEnd(reason) {
   const ok = await run(() => meetingsApi.endSeries(s.value.id, { from_date: endFrom.value, reason }), 'Đã kết thúc cuộc họp lặp lại');
   if (!ok) return;
   endOpen.value = false;
-  emit('changed');
+  load();
 }
 </script>
 
 <style scoped>
+.sd-crumbs { font-size: 12.5px; color: var(--ink-faint); margin-bottom: 6px; }
 .sd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 600px) { .sd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

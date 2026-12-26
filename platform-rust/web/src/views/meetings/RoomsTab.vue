@@ -19,13 +19,12 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in rooms.filter((x) => x.active || meta.perms.rooms)" :key="r.id">
+            <tr v-for="r in rooms.filter((x) => x.active)" :key="r.id">
               <td>
                 <div class="mt-title-cell">{{ r.name }}</div>
                 <div class="faint">{{ [r.capacity ? `${r.capacity} chỗ` : '', r.location, r.equipment].filter(Boolean).join(' · ') }}</div>
                 <div class="faint">{{ r.upcoming }} lịch sắp tới</div>
                 <div class="mt-row">
-                  <StatusChip v-if="!r.active" tone="cancelled">Ngừng sử dụng</StatusChip>
                   <template v-if="meta.perms.rooms">
                     <button type="button" class="mt-link" @click="openRoom(r)">Sửa</button>
                     <button type="button" class="mt-link" @click="removeRoom(r)">Xóa</button>
@@ -43,13 +42,27 @@
                     <span>Đã có lịch</span>
                   </div>
                 </template>
-                <button v-if="r.active" type="button" class="rm-add" :aria-label="`Đặt ${r.name} ngày ${fmtDate(d)}`" @click="$emit('create', { date: d, room_id: r.id })">
+                <button type="button" class="rm-add" :aria-label="`Đặt ${r.name} ngày ${fmtDate(d)}`" @click="$emit('create', { date: d, room_id: r.id })">
                   <AppIcon name="plus" :size="13" />
                 </button>
               </td>
             </tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="meta.perms.rooms && rooms.some((x) => !x.active)" class="mt-stack" style="margin-top: 10px">
+        <h4 class="mt-h">Phòng ngừng sử dụng</h4>
+        <div v-for="r in rooms.filter((x) => !x.active)" :key="r.id" class="mt-card mt-between">
+          <div>
+            <div class="mt-title-cell">{{ r.name }}</div>
+            <div class="faint">{{ [r.capacity ? `${r.capacity} chỗ` : '', r.location, r.equipment, `${r.upcoming} lịch sắp tới`].filter(Boolean).join(' · ') }}</div>
+          </div>
+          <div class="mt-row">
+            <StatusChip tone="cancelled">Ngừng sử dụng</StatusChip>
+            <button type="button" class="mt-link" @click="openRoom(r)">Sửa</button>
+            <button type="button" class="mt-link" @click="removeRoom(r)">Xóa</button>
+          </div>
+        </div>
       </div>
     </StateView>
 
