@@ -35,9 +35,12 @@
         </BaseButton>
       </div>
       <div v-if="preview.columns?.length" class="faint" style="margin-bottom: 10px">
-        Cột nhận diện: <b>{{ preview.columns.join(', ') }}</b>
+        Cột nhận diện: <b>{{ preview.columns.filter((c) => c.key).map((c) => c.label).join(', ') || '—' }}</b>
+        <template v-if="preview.columns.some((c) => !c.key && c.header)"> · Bỏ qua: {{ preview.columns.filter((c) => !c.key && c.header).map((c) => c.header).join(', ') }}</template>
       </div>
       <DataTable :columns="cols" :rows="preview.rows || []" :clickable="false">
+        <template #cell-priority="{ row }">{{ TASK_PRIORITY[row.priority]?.label || row.priority }}</template>
+        <template #cell-due_date="{ row }">{{ row.due_date ? fmtDateTime(row.due_date) : '—' }}</template>
         <template #cell-assignee_id="{ row }">{{ row.assignee_name || (row.assignee_id ? dir.userName(Number(row.assignee_id)) : '—') }}</template>
         <template #cell-warnings="{ row }">
           <span v-if="row.warnings?.length" style="color: var(--warn)">{{ row.warnings.join('; ') }}</span>
@@ -59,7 +62,8 @@ import { NInput, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
-import { fileToBase64 } from '@/utils/format';
+import { fileToBase64, fmtDateTime } from '@/utils/format';
+import { TASK_PRIORITY } from './tasksShared';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
