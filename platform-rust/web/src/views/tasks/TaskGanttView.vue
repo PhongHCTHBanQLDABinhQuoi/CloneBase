@@ -89,10 +89,10 @@
               <div class="gt-sticky gt-grp-lbl">{{ item.label }} ({{ item.count }})</div>
               <div class="gt-track gt-grp-track" :style="{ width: `${totalDays * dayPx}px` }" />
             </div>
-            <div v-else class="gt-row" @click="$emit('open', item.task)">
+            <div v-else class="gt-row" tabindex="0" role="button" :aria-label="`Mở công việc ${item.task.title}`" @click="$emit('open', item.task)" @keydown.enter.prevent="$emit('open', item.task)">
               <div class="gt-sticky gt-row-lbl">
                 <div class="gt-t-name">{{ item.task.title }}</div>
-                <div class="faint">{{ item.task.code }} · {{ item.task.assignee_name || '—' }}</div>
+                <div class="faint gt-t-sub">{{ item.task.code }} · {{ item.task.assignee_name || '—' }}</div>
               </div>
               <div class="gt-track" :style="{ width: `${totalDays * dayPx}px` }">
                 <div class="gt-today-line" :style="{ left: `${todayOffset * dayPx}px` }" />
@@ -161,7 +161,7 @@ const emit = defineEmits(['open', 'export', 'milestone-changed']);
 const toast = useToastStore();
 
 const LABEL_W = 240;
-const ROW_H = 44;
+const ROW_H = 45; // đúng bằng chiều cao .gt-row (kể cả viền) để đường phụ thuộc không lệch
 const loadedDeps = ref([]);
 const zoom = ref('month');
 const groupBy = ref('');
@@ -394,9 +394,12 @@ const depPaths = computed(() => {
 .gt-scroll { overflow-x: auto; }
 .gt-head, .gt-row { display: flex; border-bottom: 1px solid var(--border); }
 .gt-row { cursor: pointer; }
+.gt-body .gt-row { height: 45px; box-sizing: border-box; overflow: hidden; }
+.gt-body .gt-sticky { padding: 4px 10px; line-height: 1.35; }
+.gt-t-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
 .gt-row:hover { background: var(--row-hover); }
 .gt-sticky {
-  position: sticky; left: 0; width: 240px; flex-shrink: 0;
+  position: sticky; left: 0; width: 240px; box-sizing: border-box; flex-shrink: 0;
   background: var(--surface); border-right: 1px solid var(--border); padding: 7px 10px; z-index: 2;
 }
 .gt-head-lbl { font-size: 12px; font-weight: 700; color: var(--ink-soft); background: var(--surface-2); }
@@ -428,7 +431,7 @@ const depPaths = computed(() => {
 .gt-deps-svg { position: absolute; top: 0; pointer-events: none; z-index: 1; overflow: visible; }
 .gt-dep-path { fill: none; stroke: var(--ink-faint); stroke-width: 1.5; opacity: 0.72; pointer-events: stroke; }
 .gt-dep-path.bad { stroke: var(--danger); stroke-width: 2; opacity: 0.95; }
-.gt-track { position: relative; height: 44px; min-height: 44px; flex-shrink: 0; }
+.gt-track { position: relative; height: 44px; flex-shrink: 0; }
 .gt-today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); opacity: 0.45; }
 .gt-bar-item {
   position: absolute; top: 10px; height: 24px; border-radius: var(--r-xs);
@@ -441,7 +444,7 @@ const depPaths = computed(() => {
 .gt-bar-item.done .gt-bar-fill { background: var(--ok); }
 .gt-bar-item.overdue .gt-bar-fill { background: var(--danger); }
 .gt-bar-txt { position: relative; z-index: 1; font-size: 10.5px; font-weight: 700; padding: 0 5px; color: var(--ink); }
-.gt-ms-row .gt-track { min-height: 28px; }
+.gt-ms-row .gt-track { height: 28px; }
 .gt-diamond { position: absolute; top: 7px; width: 12px; height: 12px; transform: rotate(45deg); background: var(--accent); border: 1px solid var(--surface); }
 .gt-diamond.done { background: var(--ok); }
 .gt-diamond.overdue { background: var(--danger); }

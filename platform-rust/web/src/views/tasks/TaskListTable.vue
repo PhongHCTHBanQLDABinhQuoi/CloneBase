@@ -45,7 +45,7 @@
       </template>
       <template #cell-label_ids="{ row }">
         <div class="tl-line">
-          <span v-for="l in labelsOf(row)" :key="l.id" class="tl-lbl" :style="labelColorStyle(l.color)">{{ l.name }}</span>
+          <span v-for="l in labelsOf(row)" :key="l.id" class="tl-lbl" :style="labelColorStyle(l.tone)">{{ l.name }}</span>
         </div>
       </template>
       <template #cell-progress="{ row }">

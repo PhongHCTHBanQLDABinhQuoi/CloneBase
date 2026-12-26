@@ -18,14 +18,20 @@
           :key="t.id"
           class="kb-card"
           draggable="true"
+          tabindex="0"
+          role="button"
+          :aria-label="`Mở công việc ${t.title}`"
           @dragstart="onDragStart(t)"
           @click="$emit('open', t)"
+          @keydown.enter.prevent="$emit('open', t)"
         >
           <div class="kb-card-top">
             <span v-if="t.code" class="mono">{{ t.code }}</span>
-            <StatusChip v-if="t.is_urgent" tone="danger">Khẩn</StatusChip>
-            <StatusChip v-else-if="t.overdue" tone="danger">Quá hạn</StatusChip>
-            <StatusChip v-else-if="t.priority" :tone="statusMeta(TASK_PRIORITY, t.priority).tone">{{ statusMeta(TASK_PRIORITY, t.priority).label }}</StatusChip>
+            <span class="kb-chips">
+              <StatusChip v-if="t.is_urgent" tone="danger">Khẩn cấp</StatusChip>
+              <StatusChip v-if="t.overdue" tone="danger">Quá hạn</StatusChip>
+              <StatusChip :tone="statusMeta(TASK_PRIORITY, t.priority).tone">{{ statusMeta(TASK_PRIORITY, t.priority).label }}</StatusChip>
+            </span>
           </div>
           <div class="kb-title">{{ t.title }}</div>
           <div class="kb-prog">
@@ -33,7 +39,7 @@
           </div>
           <div class="kb-foot">
             <span class="kb-assignee">
-              <span class="kb-av">{{ userInitials(t.assignee_name || '?') }}</span>
+              <span class="kb-av" :style="t.assignee_color ? { background: t.assignee_color, color: '#fff' } : null">{{ userInitials(t.assignee_name || '?') }}</span>
               <span class="faint">{{ t.assignee_name || '—' }}</span>
             </span>
             <span class="kb-meta-r">
@@ -151,7 +157,8 @@ async function onDrop(col) {
   cursor: pointer;
   box-shadow: var(--sh-1);
 }
-.kb-card:hover { border-color: var(--accent); }
+.kb-card:hover, .kb-card:focus-visible { border-color: var(--accent); }
+.kb-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin-left: auto; }
 .kb-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
 .kb-title { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.35; }
 .kb-prog { height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; margin: 8px 0; }

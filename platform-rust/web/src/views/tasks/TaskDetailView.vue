@@ -28,7 +28,7 @@
               </StatusChip>
               <StatusChip v-if="task.on_time === 1 || task.on_time === true" tone="done">Đúng hạn</StatusChip>
               <StatusChip v-else-if="task.on_time === 0 || task.on_time === false" tone="danger">Trễ hạn</StatusChip>
-              <span v-for="lb in taskLabels" :key="lb.id" class="td-lbl" :style="labelColorStyle(lb.color)">{{ lb.name }}</span>
+              <span v-for="lb in taskLabels" :key="lb.id" class="td-lbl" :style="labelColorStyle(lb.tone)">{{ lb.name }}</span>
             </div>
             <h1>{{ task.title }}</h1>
             <div class="faint">Giao bởi {{ task.assigner_name || dir.userName(task.assigner_id) }} · {{ fmtDateTime(task.created_at) }}</div>
@@ -94,7 +94,10 @@
                   <dt v-if="f.type === 'heading'" class="td-cf-head">{{ f.name }}</dt>
                   <template v-else>
                     <dt>{{ f.name }}</dt>
-                    <dd>{{ formatCfValue(f) }}</dd>
+                    <dd v-if="f.type === 'file' && cfFiles(f).length">
+                      <a v-for="x in cfFiles(f)" :key="x.id" :href="`/api/files/${x.id}`" class="td-a td-cf-file">{{ x.name }}</a>
+                    </dd>
+                    <dd v-else>{{ formatCfValue(f) }}</dd>
                   </template>
                 </template>
               </dl>
@@ -175,7 +178,8 @@
                 <dt>Hạn hoàn thành</dt><dd :class="{ 'td-late': task.overdue }">{{ fmtDateTime(task.due_date) }}</dd>
                 <template v-if="task.original_due_date"><dt>Hạn ban đầu</dt><dd>{{ fmtDateTime(task.original_due_date) }}</dd></template>
                 <dt>Định mức</dt><dd>{{ task.estimated_hours ? `${task.estimated_hours} giờ` : '—' }}</dd>
-                <template v-if="task.completed_at"><dt>Duyệt xong</dt><dd>{{ fmtDateTime(task.completed_at) }}</dd></template>
+                <template v-if="task.approved_at"><dt>Duyệt xong</dt><dd>{{ fmtDateTime(task.approved_at) }}</dd></template>
+                <template v-else-if="task.completed_at"><dt>Hoàn thành lúc</dt><dd>{{ fmtDateTime(task.completed_at) }}</dd></template>
                 <template v-if="sourceInfo">
                   <dt>Nguồn tạo</dt>
                   <dd>
@@ -229,9 +233,9 @@
                   <b>{{ e.old_due ? `${fmtDateTime(e.old_due)} → ` : '' }}{{ fmtDateTime(e.new_due) }}</b>
                   · <StatusChip :tone="extStatusMeta(e.status).tone">{{ extStatusMeta(e.status).label }}</StatusChip>
                 </div>
-                <div v-if="e.requester_name" class="faint">Đề nghị: {{ e.requester_name }}</div>
+                <div v-if="e.requested_by_name" class="faint">Đề nghị: {{ e.requested_by_name }}</div>
                 <div class="faint">{{ e.reason }}</div>
-                <div v-if="e.decision_note" class="faint">Ý kiến: {{ e.decision_note }}</div>
+                <div v-if="e.note" class="faint">Ý kiến{{ e.decided_by_name ? ` của ${e.decided_by_name}` : '' }}: {{ e.note }}</div>
               </div>
             </section>
 
@@ -339,6 +343,13 @@
             <NSelect v-else-if="f.type === 'select' || f.type === 'multiselect'" v-model:value="cfEditVals[f.id]" :multiple="f.type === 'multiselect'" :options="(f.options || []).map((o) => ({ value: o, label: o }))" clearable />
             <NCheckbox v-else-if="f.type === 'checkbox'" v-model:checked="cfEditVals[f.id]">Có</NCheckbox>
             <UserSelect v-else-if="f.type === 'user'" v-model="cfEditVals[f.id]" />
+            <div v-else-if="f.type === 'file'">
+              <div v-for="fid in cfEditVals[f.id] || []" :key="fid" class="td-cf-pick">
+                <span>{{ cfUploadNames[fid] || cfFileName(fid) }}</span>
+                <BaseButton variant="ghost" size="sm" :aria-label="`Bỏ tệp ${cfUploadNames[fid] || cfFileName(fid)}`" @click="cfEditVals[f.id] = cfEditVals[f.id].filter((x) => x !== fid)">Bỏ</BaseButton>
+              </div>
+              <input type="file" multiple :aria-label="f.name" @change="(ev) => pickCfFiles(f.id, ev)" />
+            </div>
             <NInput v-else v-model:value="cfEditVals[f.id]" />
           </div>
         </template>
@@ -435,20 +446,34 @@ const sourceInfo = computed(() => {
   const id = task.value?.source_id;
   if (!t || !id) return null;
   const map = {
-    meeting: { label: `Cuộc họp #${id}`, link: `/meetings/${id}` },
-    meeting_conclusion: { label: `Kết luận cuộc họp #${id}`, link: `/meetings/${id}` },
-    request: { label: `Đề xuất #${id}`, link: `/requests/${id}` },
-    workflow: { label: `Quy trình #${id}`, link: `/workflow/jobs/${id}` },
-    workflow_job: { label: `Quy trình #${id}`, link: `/workflow/jobs/${id}` },
-    doc: { label: `Văn bản #${id}`, link: `/docs/${id}` },
-    goal: { label: `Mục tiêu #${id}`, link: `/goals/${id}` }
+    meeting: ['Cuộc họp', `/meetings/${id}`],
+    request: ['Đề xuất', `/requests/${id}`],
+    workflow: ['Quy trình', `/workflow/jobs/${id}`],
+    workflow_job: ['Quy trình', `/workflow/jobs/${id}`],
+    doc_incoming: ['Văn bản đến', `/docs/incoming/${id}`],
+    doc_outgoing: ['Văn bản đi', `/docs/outgoing/${id}`],
+    esign_doc: ['Hồ sơ ký số', `/esign/${id}`],
+    goal: ['Mục tiêu', `/goals/${id}`],
+    onboarding: ['Hội nhập', `/onboarding/${id}`],
+    chat_message: ['Tin nhắn', `/chat/msg/${id}`],
+    recurring: ['Việc lặp lại', '/tasks/recurring'],
+    citizen_petition: ['Đơn thư', `/citizen/petitions/${id}`],
+    asset_move: ['Điều chuyển tài sản', ''],
+    automation: ['Luật tự động hóa', '']
   };
-  return map[t] || { label: `${t} #${id}`, link: '' };
+  if (t === 'manual') return null;
+  const [name, link] = map[t] || ['Nguồn khác', ''];
+  return { label: `${name} #${id}`, link };
 });
 function extStatusMeta(st) {
   if (st === 'approved') return { label: 'Đã duyệt', tone: 'done' };
   if (st === 'rejected') return { label: 'Từ chối', tone: 'danger' };
   return { label: 'Chờ duyệt', tone: 'review' };
+}
+function cfFiles(f) {
+  const v = task.value?.field_values?.[f.id];
+  const known = task.value?.field_files || [];
+  return (Array.isArray(v) ? v : []).map((id) => ({ id, name: known.find((x) => x.id === id)?.original_name || `Tệp #${id}` }));
 }
 function formatCfValue(f) {
   const v = task.value?.field_values?.[f.id];
@@ -457,11 +482,6 @@ function formatCfValue(f) {
   if (f.type === 'user') return dir.userName(Number(v)) || `#${v}`;
   if (f.type === 'date') return fmtDate(v);
   if (f.type === 'datetime') return fmtDateTime(v);
-  if (f.type === 'file') {
-    const files = task.value?.field_files || [];
-    const ids = Array.isArray(v) ? v : [v];
-    return ids.map((id) => files.find((x) => x.id === id)?.original_name || `Tệp #${id}`).join(', ');
-  }
   return Array.isArray(v) ? v.join(', ') : String(v);
 }
 
@@ -611,6 +631,20 @@ function openCfModal() {
   Object.assign(cfEditVals, task.value?.field_values || {});
   cfModal.value = true;
 }
+const cfUploadNames = reactive({});
+function cfFileName(id) {
+  return (task.value?.field_files || []).find((x) => x.id === id)?.original_name || `Tệp #${id}`;
+}
+async function pickCfFiles(fieldId, e) {
+  const list = Array.from(e.target.files || []);
+  if (!list.length) return;
+  try {
+    const res = await api.upload(list);
+    for (const x of res || []) cfUploadNames[x.id] = x.original_name;
+    cfEditVals[fieldId] = [...(cfEditVals[fieldId] || []), ...(res || []).map((x) => x.id)];
+  } catch (err) { toast.push(err.message || 'Lỗi tải tệp.', 'error'); }
+  finally { e.target.value = ''; }
+}
 async function saveCfValues() {
   try {
     await tasksApi.setFields(task.value.id, { ...cfEditVals });
@@ -636,9 +670,9 @@ async function submitClone() {
       title: cloneForm.title.trim(),
       assignee_id: cloneForm.assignee_id || undefined,
       start_date: cloneForm.start_date || undefined,
-      copy_checklist: cloneForm.copy_checklist ? 1 : 0,
-      copy_people: cloneForm.copy_people ? 1 : 0,
-      copy_subtasks: cloneForm.copy_subtasks ? 1 : 0
+      include_checklist: cloneForm.copy_checklist,
+      include_participants: cloneForm.copy_people,
+      include_subtasks: cloneForm.copy_subtasks
     });
     cloneModal.value = false;
     toast.push(`Đã nhân bản công việc${r?.subtasks ? ` (${r.subtasks} việc con)` : ''}.`, 'success');
@@ -737,7 +771,9 @@ watch(() => route.params.id, load, { immediate: true });
 .td-x:hover { color: var(--danger); }
 .td-ext-row { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
 .td-lbl { padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid; font-size: 12px; font-weight: 600; }
-.td-cf-kv { grid-template-columns: 160px 1fr; font-size: 13px; }
+.td-cf-kv { grid-template-columns: minmax(90px, 160px) 1fr; font-size: 13px; }
+.td-cf-file { display: block; }
+.td-cf-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
 .td-cf-head { grid-column: 1 / -1; font-weight: 700; color: var(--ink-soft); padding-top: 6px; border-bottom: 1px solid var(--border); }
 .td-cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .td-edits { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }

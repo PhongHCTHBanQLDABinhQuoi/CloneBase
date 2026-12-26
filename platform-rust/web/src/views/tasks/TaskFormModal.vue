@@ -115,7 +115,7 @@
               <UserSelect v-else-if="cf.type === 'user'" v-model="cfValues[cf.id]" />
               <div v-else-if="cf.type === 'file'" class="tf-files">
                 <span v-for="fid in (Array.isArray(cfValues[cf.id]) ? cfValues[cf.id] : [])" :key="fid" class="tf-chip">
-                  <AppIcon name="paperclip" :size="12" /><span>Tệp #{{ fid }}</span>
+                  <AppIcon name="paperclip" :size="12" /><span>{{ cfFileNames[fid] || `Tệp #${fid}` }}</span>
                   <button type="button" class="tf-x" @click="cfValues[cf.id] = cfValues[cf.id].filter((x) => x !== fid)"><AppIcon name="x" :size="11" /></button>
                 </span>
                 <label class="tf-up">
@@ -185,6 +185,7 @@ const uploadedFiles = ref([]);
 const uploading = ref(false);
 const projectFields = ref([]);
 const cfValues = reactive({});
+const cfFileNames = reactive({});
 const errors = reactive({});
 const submitErr = ref('');
 const saving = ref(false);
@@ -225,6 +226,7 @@ async function onPickCfFiles(cfId, e) {
     const res = await api.upload(list);
     if (Array.isArray(res)) {
       const prev = Array.isArray(cfValues[cfId]) ? cfValues[cfId] : [];
+      for (const f of res) cfFileNames[f.id] = f.original_name;
       cfValues[cfId] = prev.concat(res.map((f) => f.id));
     }
   } catch (err) { toast.push(err.message || 'Lỗi tải tệp.', 'error'); }
@@ -258,6 +260,7 @@ function init() {
       require_approval: t.require_approval !== 0
     });
     if (t.field_values) Object.assign(cfValues, t.field_values);
+    for (const f of t.field_files || []) cfFileNames[f.id] = f.original_name;
     if (form.project_id) loadProjectFields(form.project_id);
   } else {
     Object.assign(form, {
