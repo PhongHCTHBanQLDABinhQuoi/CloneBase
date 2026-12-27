@@ -394,7 +394,7 @@ const depPaths = computed(() => {
 .gt-scroll { overflow-x: auto; }
 .gt-head, .gt-row { display: flex; border-bottom: 1px solid var(--border); }
 .gt-row { cursor: pointer; }
-.gt-body .gt-row { height: 45px; box-sizing: border-box; overflow: hidden; }
+.gt-body .gt-row { height: 45px; box-sizing: border-box; overflow: clip; } /* clip: không tạo khung cuộn nên cột tên vẫn dính */
 .gt-body .gt-sticky { padding: 4px 10px; line-height: 1.35; }
 .gt-t-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
 .gt-row:hover { background: var(--row-hover); }
