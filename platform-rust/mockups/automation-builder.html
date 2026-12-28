@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trình dựng luồng — Tự động hóa · Mockup bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, .22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .14);
+      --backdrop: rgba(15, 23, 42, .45);
+      --grid-dot: rgba(100, 116, 139, .26);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, .16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, .16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .16);
+      --danger: #f87171;
+      --danger-hover: #fca5a5;
+      --danger-soft: rgba(248, 113, 113, .16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, .16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, .3);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .16);
+      --backdrop: rgba(2, 6, 23, .65);
+      --grid-dot: rgba(148, 163, 184, .22);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .icon.sm { width: 15px; height: 15px; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-soft); }
+    .faint { color: var(--ink-faint); font-size: 12px; }
+    .hidden { display: none !important; }
+
+    /* App Shell */
+    .app-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: var(--s5) var(--s3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      border-right: 1px solid var(--brand-border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: 2px; }
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand-ink-soft);
+      padding: 0 var(--s2);
+      margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      padding: 9px var(--s3);
+      border-radius: var(--r-sm);
+      color: var(--brand-ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      min-height: 40px;
+      cursor: pointer;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active);
+      font-weight: 600;
+      border-left: 3px solid var(--accent-soft);
+      padding-left: 9px;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+    .tb-left { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; min-width: 0; }
+    .tb-right { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .page-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
+    .flow-name-input {
+      font-size: 15px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: transparent;
+      padding: 4px 8px;
+      min-width: 240px;
+    }
+    .flow-name-input:hover { border-color: var(--border); background: var(--surface-2); }
+    .flow-name-input:focus { border-color: var(--accent); background: var(--surface); }
+
+    /* Buttons, badges, switch */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.danger { background: var(--danger); color: var(--accent-ink); }
+    .btn.danger:hover { background: var(--danger-hover); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+
+    .switch-wrap { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      padding: 2px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .switch i {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--ink-faint);
+      transition: transform 140ms ease, background-color 140ms ease;
+    }
+    .switch[aria-checked="true"] { background: var(--ok-soft); border-color: var(--ok); }
+    .switch[aria-checked="true"] i { transform: translateX(18px); background: var(--ok); }
+
+    /* Sub-toolbar */
+    .builder-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      padding: var(--s2) var(--s5);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .tb-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* 3-column builder layout */
+    .builder-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 276px minmax(0, 1fr) 296px;
+      min-height: calc(100vh - 118px);
+    }
+
+    /* Palette */
+    .palette {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: var(--s4);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+    }
+    .palette-title { margin: 0 0 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
+    .palette-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--ink-faint);
+      margin: 0 0 6px;
+    }
+    .palette-list { display: flex; flex-direction: column; gap: 6px; }
+    .block-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: grab;
+      text-align: left;
+      width: 100%;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .block-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .block-item:active { cursor: grabbing; }
+    .block-item .b-ic {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--r-sm);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .block-item.kind-webhook .b-ic { color: var(--info); }
+    .block-item.kind-cond .b-ic { color: var(--warn); }
+    .block-item.kind-action .b-ic { color: var(--ok); }
+    .block-item .b-txt { min-width: 0; flex: 1; }
+    .block-item .b-name { font-size: 12.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+    .block-item .b-code { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); margin-top: 1px; }
+
+    /* Canvas */
+    .canvas-shell {
+      position: relative;
+      overflow: auto;
+      background-color: var(--bg);
+      background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='1.1' fill='%2394a3b8' fill-opacity='0.38'/%3E%3C/svg%3E");
+      min-height: 560px;
+    }
+    .canvas-stage {
+      position: relative;
+      width: 1180px;
+      height: 760px;
+      transform-origin: 0 0;
+    }
+    .wire-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .wire-path {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.2;
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+    .wire-path:hover { stroke: var(--danger); stroke-width: 3; }
+
+    .node-card {
+      position: absolute;
+      width: 256px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--r);
+      box-shadow: var(--sh-1);
+      user-select: none;
+    }
+    .node-card.selected { border-color: var(--accent); box-shadow: var(--focus-ring), var(--sh-2); }
+    .node-card.kind-source { border-top: 3px solid var(--accent); }
+    .node-card.kind-webhook { border-top: 3px solid var(--info); }
+    .node-card.kind-cond { border-top: 3px solid var(--warn); }
+    .node-card.kind-action { border-top: 3px solid var(--ok); }
+    .node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: calc(var(--r) - 2px) calc(var(--r) - 2px) 0 0;
+      cursor: move;
+    }
+    .node-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
+    .node-del {
+      border: none;
+      background: transparent;
+      color: var(--ink-faint);
+      cursor: pointer;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--r-sm);
+    }
+    .node-del:hover { background: var(--danger-soft); color: var(--danger); }
+    .node-body { padding: 10px 12px; }
+    .node-title { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+    .node-desc { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+    .node-ports {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+    .port-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .port-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .port-btn.armed { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+    .port-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .port-btn.in .port-dot { background: var(--ink-faint); }
+    .port-btn.armed .port-dot { background: var(--ok); }
+
+    /* Empty state on canvas */
+    .canvas-empty {
+      position: absolute;
+      inset: 28px;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--r-lg);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: var(--s6);
+      z-index: 5;
+    }
+    .canvas-empty h2 { margin: 10px 0 6px; font-size: 17px; }
+    .canvas-empty p { margin: 0 0 16px; color: var(--ink-soft); max-width: 440px; }
+
+    /* Floating canvas status */
+    .canvas-hint {
+      position: sticky;
+      bottom: 12px;
+      left: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px;
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--sh-1);
+      font-size: 12px;
+      color: var(--ink-soft);
+      z-index: 10;
+    }
+
+    /* Right Inspector */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: var(--s4);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s3);
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select, .textarea {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      width: 100%;
+    }
+    .textarea { min-height: 76px; resize: vertical; }
+    .warn-box {
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn);
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+    .info-box {
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent);
+      font-size: 12.5px;
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--s4);
+      z-index: 60;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      box-shadow: var(--sh-2);
+      width: min(640px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-head, .modal-foot {
+      padding: var(--s4) var(--s5);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+    }
+    .modal-foot { border-bottom: none; border-top: 1px solid var(--border); justify-content: flex-end; }
+    .modal-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 10px 14px;
+      border-radius: var(--r-sm);
+      box-shadow: var(--sh-2);
+      font-size: 13px;
+      z-index: 80;
+    }
+    .pre {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 1180px) {
+      .builder-grid { grid-template-columns: 248px minmax(0, 1fr); }
+      .inspector { grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--border); }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; padding: var(--s3); }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; gap: 4px; }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .builder-grid { grid-template-columns: 1fr; }
+      .palette { border-right: none; border-bottom: 1px solid var(--border); max-height: 280px; }
+      .btn, .port-btn, .input, .select { min-height: 40px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng Tự động hóa">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Tự động hóa</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Tự động hóa</div>
+        <nav class="nav-list">
+          <a class="nav-item active" href="automation-builder.html" aria-current="page">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="9" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M9 6h3a3 3 0 0 1 3 3"/><path d="M9 18h3a3 3 0 0 0 3-3"/></svg>
+            <span>Trình dựng luồng</span>
+          </a>
+          <a class="nav-item" href="automation-runs.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Theo dõi luồng</span>
+          </a>
+          <a class="nav-item" href="automation-steps.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+            <span>Theo dõi từng bước</span>
+          </a>
+          <a class="nav-item" href="automation.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Danh sách luật cũ</span>
+          </a>
+          <a class="nav-item" href="index.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>Mục lục Mockup</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="tb-left">
+          <h1 class="page-title">Trình dựng luồng</h1>
+          <label for="flowName" class="hidden">Tên luồng tự động</label>
+          <input id="flowName" class="flow-name-input" type="text" value="Đề xuất mua sắm được duyệt → Giao việc &amp; báo kênh" aria-label="Tên luồng tự động" />
+          <span class="badge ok" id="flowStatusBadge">Đang bật</span>
+        </div>
+        <div class="tb-right">
+          <div class="switch-wrap">
+            <span id="toggleLabel">Bật luồng</span>
+            <button type="button" id="flowToggle" class="switch" role="switch" aria-checked="true" aria-label="Bật hoặc tắt luồng tự động"><i></i></button>
+          </div>
+          <button type="button" class="btn secondary sm" id="testBtn">
+            <svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Chạy thử</span>
+          </button>
+          <button type="button" class="btn sm" id="saveBtn">
+            <svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+            <span>Lưu lại</span>
+          </button>
+          <button type="button" class="btn ghost sm" id="themeToggle" aria-label="Chuyển chế độ Sáng / Tối">Sáng / Tối</button>
+        </div>
+      </header>
+
+      <div class="builder-toolbar" aria-label="Công cụ khung vẽ">
+        <div class="tb-group">
+          <button type="button" class="btn secondary sm" id="zoomOut" aria-label="Thu nhỏ khung vẽ">−</button>
+          <span class="badge neutral tabular" id="zoomVal">100%</span>
+          <button type="button" class="btn secondary sm" id="zoomIn" aria-label="Phóng to khung vẽ">+</button>
+          <button type="button" class="btn secondary sm" id="zoomFit">Vừa màn hình</button>
+        </div>
+        <div class="tb-group">
+          <button type="button" class="btn secondary sm" id="loadSampleBtn">Nạp luồng mẫu</button>
+          <button type="button" class="btn secondary sm" id="clearCanvasBtn">Xem trạng thái rỗng</button>
+          <span class="faint">Kéo khối từ kho bên trái · Bấm <strong>Cổng ra</strong> → <strong>Cổng vào</strong> để nối dây · Bấm dây để gỡ</span>
+        </div>
+      </div>
+
+      <div class="builder-grid">
+        <!-- Left Palette -->
+        <aside class="palette" aria-label="Kho khối">
+          <div>
+            <h2 class="palette-title">Kho khối</h2>
+            <p class="faint" style="margin:0">Đúng 12 sự kiện hiện có ở máy chủ + Webhook đến + khối điều kiện &amp; hành động.</p>
+          </div>
+
+          <div>
+            <div class="palette-group-label">Nguồn kích hoạt (12 sự kiện)</div>
+            <div class="palette-list" id="paletteSources"></div>
+          </div>
+
+          <div>
+            <div class="palette-group-label">Đầu vào từ bên ngoài</div>
+            <div class="palette-list" id="paletteWebhook"></div>
+          </div>
+
+          <div>
+            <div class="palette-group-label">Điều kiện &amp; Hành động</div>
+            <div class="palette-list" id="paletteActions"></div>
+          </div>
+        </aside>
+
+        <!-- Canvas -->
+        <section class="canvas-shell" id="canvasShell" aria-label="Khung vẽ luồng">
+          <div class="canvas-empty hidden" id="canvasEmpty">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="width:40px;height:40px;color:var(--ink-faint)"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h4a2 2 0 0 1 2 2v7"/></svg>
+            <h2>Chưa có khối nào trong luồng</h2>
+            <p>Kéo khối nguồn kích hoạt đầu tiên (một trong 12 sự kiện hoặc <strong>Webhook đến</strong>) từ <strong>Kho khối</strong> bên trái thả vào đây, hoặc bấm nút bên dưới để thêm nhanh.</p>
+            <div class="tb-group">
+              <button type="button" class="btn sm" id="quickAddSource">+ Thêm “Đề xuất được duyệt”</button>
+              <button type="button" class="btn secondary sm" id="restoreSampleBtn">Nạp lại luồng mẫu</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage" id="canvasStage">
+            <svg class="wire-layer" id="wireLayer" aria-hidden="true"></svg>
+          </div>
+
+          <div class="canvas-hint" id="canvasHint">
+            <span class="badge accent tabular" id="nodeCount">0 khối</span>
+            <span class="badge neutral tabular" id="edgeCount">0 dây nối</span>
+            <span id="connectHint">Sẵn sàng kéo thả</span>
+          </div>
+        </section>
+
+        <!-- Right Inspector -->
+        <aside class="inspector" aria-label="Thuộc tính khối">
+          <div>
+            <h2 class="palette-title">Cấu hình khối</h2>
+            <div class="faint" id="inspSub">Chọn một khối trên khung vẽ để xem và chỉnh thông số.</div>
+          </div>
+          <div id="inspBody"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Test Modal (/api/automation/rules/{id}/test) -->
+  <div id="testModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="testModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="testModalTitle" style="margin:0;font-size:16px">Chạy thử luồng</h2>
+        <button type="button" class="btn ghost sm" id="closeTestModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">Mô phỏng kiểm tra <span class="mono">POST /api/automation/rules/{id}/test</span> (không thực hiện hành động thật).</div>
+        <div class="field">
+          <label for="testPayload">Dữ liệu sự kiện mẫu (non-PII)</label>
+          <textarea id="testPayload" class="textarea mono" rows="6">{
+  "id": 108,
+  "code": "DX-2026-0108",
+  "title": "Mua sắm văn phòng phẩm Quý I",
+  "type_name": "Mua sắm vật tư",
+  "requester_name": "Nguyễn Văn A",
+  "department": "Phòng Hành chính – Tổng hợp"
+}</textarea>
+        </div>
+        <div id="testResult" class="hidden">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <span class="badge ok">Điều kiện KHỚP: luồng sẽ chạy</span>
+            <span class="faint">Chạy dưới danh nghĩa: Nguyễn Văn A (mẫu)</span>
+          </div>
+          <pre class="pre">Bước 1 · Điều kiện lọc — Đạt (type_name chứa "Mua sắm")
+Bước 2 · Tạo công việc — Xem trước: "Xử lý mua sắm theo DX-2026-0108" → giao Phòng Kỹ thuật
+Bước 3 · Gửi thông báo — Xem trước: gửi tới người yêu cầu và trưởng phòng</pre>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn secondary" id="closeTestModal2">Đóng</button>
+        <button type="button" class="btn" id="runTestBtn">Đánh giá chạy thử</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // Đúng 12 sự kiện liệt kê trong ANTIGRAVITY-TRINH-DUNG-LUONG.md §2.1 (không thêm bớt)
+      var SOURCE_EVENTS = [
+        { code: 'request.created', label: 'Đề xuất được gửi', group: 'Đề xuất' },
+        { code: 'request.approved', label: 'Đề xuất được duyệt', group: 'Đề xuất' },
+        { code: 'request.rejected', label: 'Đề xuất bị từ chối', group: 'Đề xuất' },
+        { code: 'workflow.created', label: 'Phiếu quy trình được tạo', group: 'Quy trình' },
+        { code: 'workflow.done', label: 'Phiếu quy trình hoàn thành', group: 'Quy trình' },
+        { code: 'workflow.failed', label: 'Phiếu quy trình thất bại', group: 'Quy trình' },
+        { code: 'task.created', label: 'Công việc được giao', group: 'Công việc' },
+        { code: 'task.done', label: 'Công việc hoàn thành', group: 'Công việc' },
+        { code: 'esign.completed', label: 'Hồ sơ ký số hoàn tất', group: 'Ký số' },
+        { code: 'meeting.created', label: 'Cuộc họp được tạo', group: 'Cuộc họp' },
+        { code: 'timeoff.approved', label: 'Đơn nghỉ phép được duyệt', group: 'Nghỉ phép' },
+        { code: 'automation.failed', label: 'Luật tự động chạy lỗi', group: 'Tự động hóa' }
+      ];
+
+      var WEBHOOK_BLOCK = [
+        { code: 'schedule.on.webhook', label: 'Webhook đến', group: 'Đầu vào ngoài', kind: 'webhook' }
+      ];
+
+      var ACTION_BLOCKS = [
+        { code: 'condition', label: 'Điều kiện lọc (VÀ / HOẶC)', kind: 'cond' },
+        { code: 'create_task', label: 'Tạo công việc', kind: 'action' },
+        { code: 'notify', label: 'Gửi thông báo trong hệ thống', kind: 'action' },
+        { code: 'workflow', label: 'Thao tác phiếu quy trình', kind: 'action' },
+        { code: 'create_record', label: 'Tạo bản ghi bảng dữ liệu', kind: 'action' },
+        { code: 'chat', label: 'Gửi tin vào kênh Tin nhắn', kind: 'action' },
+        { code: 'webhook', label: 'Gọi webhook ngoài (HMAC-SHA256)', kind: 'action' }
+      ];
+
+      var ICONS = {
+        source: '<svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+        webhook: '<svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+        cond: '<svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>',
+        action: '<svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'
+      };
+
+      var stage = document.getElementById('canvasStage');
+      var wireLayer = document.getElementById('wireLayer');
+      var emptyBox = document.getElementById('canvasEmpty');
+      var shell = document.getElementById('canvasShell');
+      var inspBody = document.getElementById('inspBody');
+      var inspSub = document.getElementById('inspSub');
+      var toastEl = document.getElementById('toast');
+
+      var zoom = 1;
+      var nodes = [];
+      var edges = [];
+      var selectedId = null;
+      var pendingFrom = null;
+      var nextSeq = 1;
+      var flowEnabled = true;
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2400);
+      }
+
+      function renderPaletteGroup(containerId, items, defaultKind) {
+        var box = document.getElementById(containerId);
+        box.innerHTML = '';
+        items.forEach(function (it) {
+          var kind = it.kind || defaultKind;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'block-item kind-' + kind;
+          btn.draggable = true;
+          btn.innerHTML =
+            '<span class="b-ic">' + ICONS[kind] + '</span>' +
+            '<span class="b-txt"><div class="b-name">' + it.label + '</div><div class="b-code">' + it.code + '</div></span>';
+          btn.addEventListener('dragstart', function (e) {
+            e.dataTransfer.setData('application/json', JSON.stringify({ kind: kind, code: it.code, label: it.label }));
+          });
+          btn.addEventListener('click', function () {
+            addNode(kind, it.code, it.label, 80 + ((nodes.length * 46) % 520), 80 + ((nodes.length * 52) % 340));
+            toast('Đã thêm khối “' + it.label + '”');
+          });
+          box.appendChild(btn);
+        });
+      }
+
+      renderPaletteGroup('paletteSources', SOURCE_EVENTS, 'source');
+      renderPaletteGroup('paletteWebhook', WEBHOOK_BLOCK, 'webhook');
+      renderPaletteGroup('paletteActions', ACTION_BLOCKS, 'action');
+
+      function addNode(kind, code, label, x, y, note) {
+        var id = 'n' + (nextSeq++);
+        nodes.push({
+          id: id,
+          kind: kind,
+          code: code,
+          label: label,
+          x: Math.max(16, Math.round(x)),
+          y: Math.max(16, Math.round(y)),
+          note: note || defaultNote(kind, code)
+        });
+        selectedId = id;
+        render();
+        return id;
+      }
+
+      function defaultNote(kind, code) {
+        if (kind === 'source') return 'Khi sự kiện phát sinh trên hệ thống';
+        if (kind === 'webhook') return 'POST /api/public/automation/hooks/{id}';
+        if (kind === 'cond') return 'Khớp tất cả điều kiện (VÀ)';
+        if (code === 'create_task') return 'Giao người phụ trách, hạn 5 ngày làm việc';
+        if (code === 'notify') return 'Gửi chuông thông báo trong hệ thống';
+        if (code === 'workflow') return 'Lưu ý: chưa chạy trực tiếp ở cổng Rust';
+        if (code === 'create_record') return 'Ghi dòng mới vào bảng được chọn';
+        if (code === 'chat') return 'Gửi tin nhắn hoặc thẻ vào kênh';
+        if (code === 'webhook') return 'Ký HMAC-SHA256 (Rust hiện mới hỗ trợ HTTP)';
+        return '';
+      }
+
+      function loadSample() {
+        nodes = [];
+        edges = [];
+        nextSeq = 1;
+        var a = addNode('source', 'request.approved', 'Đề xuất được duyệt', 48, 120, 'Nguồn: Đề xuất loại Mua sắm');
+        var b = addNode('cond', 'condition', 'Điều kiện lọc (VÀ / HOẶC)', 352, 120, 'type_name có chứa “Mua sắm”');
+        var c = addNode('action', 'create_task', 'Tạo công việc', 660, 56, 'Giao Trưởng Phòng Kỹ thuật · hạn 5 ngày');
+        var d = addNode('action', 'notify', 'Gửi thông báo trong hệ thống', 660, 260, 'Báo người lập đề xuất & người theo dõi');
+        var w = addNode('webhook', 'schedule.on.webhook', 'Webhook đến', 48, 360, 'POST /api/public/automation/hooks/12');
+        var e = addNode('action', 'chat', 'Gửi tin vào kênh Tin nhắn', 352, 360, 'Kênh Điều hành · dạng thẻ có nút mở');
+        edges.push({ from: a, to: b }, { from: b, to: c }, { from: b, to: d }, { from: w, to: e });
+        selectedId = a;
+        pendingFrom = null;
+        render();
+      }
+
+      function kindLabel(k) {
+        if (k === 'source') return 'Nguồn sự kiện';
+        if (k === 'webhook') return 'Webhook đến';
+        if (k === 'cond') return 'Điều kiện';
+        return 'Hành động';
+      }
+
+      function render() {
+        // Clear old nodes
+        stage.querySelectorAll('.node-card').forEach(function (el) { el.remove(); });
+        emptyBox.classList.toggle('hidden', nodes.length > 0);
+        document.getElementById('nodeCount').textContent = nodes.length + ' khối';
+        document.getElementById('edgeCount').textContent = edges.length + ' dây nối';
+        document.getElementById('connectHint').textContent = pendingFrom
+          ? 'Đang chọn cổng ra — bấm “Cổng vào” của khối đích để nối'
+          : 'Sẵn sàng kéo thả';
+
+        nodes.forEach(function (n) {
+          var el = document.createElement('div');
+          el.className = 'node-card kind-' + n.kind + (n.id === selectedId ? ' selected' : '');
+          el.style.left = n.x + 'px';
+          el.style.top = n.y + 'px';
+          el.dataset.id = n.id;
+
+          var canIn = (n.kind === 'cond' || n.kind === 'action');
+          el.innerHTML =
+            '<div class="node-head">' +
+              '<span class="node-kind">' + kindLabel(n.kind) + '</span>' +
+              '<button type="button" class="node-del" title="Xóa khối" aria-label="Xóa khối ' + n.label + '">×</button>' +
+            '</div>' +
+            '<div class="node-body">' +
+              '<div class="node-title">' + n.label + '</div>' +
+              '<div class="node-desc">' + n.note + '</div>' +
+            '</div>' +
+            '<div class="node-ports">' +
+              (canIn
+                ? '<button type="button" class="port-btn in" data-port="in" title="Bấm để hoàn tất nối dây"><span class="port-dot"></span><span>Cổng vào</span></button>'
+                : '<span class="faint">Khởi phát</span>') +
+              '<button type="button" class="port-btn out' + (pendingFrom === n.id ? ' armed' : '') + '" data-port="out" title="Bấm để bắt đầu nối sang khối sau"><span>Cổng ra</span><span class="port-dot"></span></button>' +
+            '</div>';
+
+          el.addEventListener('click', function () {
+            selectedId = n.id;
+            renderInspector();
+            stage.querySelectorAll('.node-card').forEach(function (c) {
+              c.classList.toggle('selected', c.dataset.id === selectedId);
+            });
+          });
+
+          el.querySelector('.node-del').addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            nodes = nodes.filter(function (x) { return x.id !== n.id; });
+            edges = edges.filter(function (e) { return e.from !== n.id && e.to !== n.id; });
+            if (selectedId === n.id) selectedId = null;
+            if (pendingFrom === n.id) pendingFrom = null;
+            render();
+          });
+
+          var inBtn = el.querySelector('[data-port="in"]');
+          if (inBtn) {
+            inBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              if (!pendingFrom) { toast('Hãy bấm “Cổng ra” của khối trước để bắt đầu nối dây.'); return; }
+              if (pendingFrom === n.id) { pendingFrom = null; render(); return; }
+              var dup = edges.some(function (e) { return e.from === pendingFrom && e.to === n.id; });
+              if (!dup) edges.push({ from: pendingFrom, to: n.id });
+              pendingFrom = null;
+              render();
+              toast('Đã nối dây giữa hai khối.');
+            });
+          }
+
+          el.querySelector('[data-port="out"]').addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            pendingFrom = (pendingFrom === n.id) ? null : n.id;
+            render();
+          });
+
+          // Drag node within canvas
+          var head = el.querySelector('.node-head');
+          head.addEventListener('mousedown', function (ev) {
+            if (ev.target.classList.contains('node-del')) return;
+            ev.preventDefault();
+            var sx = ev.clientX;
+            var sy = ev.clientY;
+            var ox = n.x;
+            var oy = n.y;
+            function onMove(m) {
+              n.x = Math.max(8, Math.round(ox + (m.clientX - sx) / zoom));
+              n.y = Math.max(8, Math.round(oy + (m.clientY - sy) / zoom));
+              el.style.left = n.x + 'px';
+              el.style.top = n.y + 'px';
+              drawWires();
+            }
+            function onUp() {
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+            }
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+
+          stage.appendChild(el);
+        });
+
+        stage.style.transform = 'scale(' + zoom + ')';
+        document.getElementById('zoomVal').textContent = Math.round(zoom * 100) + '%';
+        drawWires();
+        renderInspector();
+      }
+
+      function drawWires() {
+        wireLayer.innerHTML = '';
+        edges.forEach(function (edge, idx) {
+          var fromEl = stage.querySelector('.node-card[data-id="' + edge.from + '"]');
+          var toEl = stage.querySelector('.node-card[data-id="' + edge.to + '"]');
+          if (!fromEl || !toEl) return;
+          var x1 = fromEl.offsetLeft + fromEl.offsetWidth - 10;
+          var y1 = fromEl.offsetTop + fromEl.offsetHeight - 20;
+          var x2 = toEl.offsetLeft + 10;
+          var y2 = toEl.offsetTop + toEl.offsetHeight - 20;
+          var dx = Math.max(48, Math.abs(x2 - x1) * 0.5);
+          var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('class', 'wire-path');
+          path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + dx) + ' ' + y1 + ', ' + (x2 - dx) + ' ' + y2 + ', ' + x2 + ' ' + y2);
+          path.addEventListener('click', function () {
+            edges.splice(idx, 1);
+            render();
+            toast('Đã gỡ dây nối.');
+          });
+          wireLayer.appendChild(path);
+        });
+      }
+
+      function renderInspector() {
+        var n = nodes.find(function (x) { return x.id === selectedId; });
+        if (!n) {
+          inspSub.textContent = 'Chọn một khối trên khung vẽ để xem và chỉnh thông số.';
+          inspBody.innerHTML = '<div class="faint">Chưa chọn khối nào.</div>';
+          return;
+        }
+        inspSub.textContent = kindLabel(n.kind) + ' · ' + n.label;
+        var extra = '';
+        if (n.kind === 'webhook') {
+          extra =
+            '<div class="info-box">Đầu vào ngoài đã có thật ở máy chủ:<div class="mono" style="margin-top:4px">POST /api/public/automation/hooks/{id}</div><div class="faint" style="margin-top:4px">Kèm header <code>x-hook-token</code>; khóa chỉ hiện một lần lúc tạo.</div></div>' +
+            '<button type="button" class="btn secondary sm" id="genHookToken">Mô phỏng tạo khóa bí mật</button>';
+        } else if (n.kind === 'action' && n.code === 'webhook') {
+          extra = '<div class="warn-box">Cổng Rust hiện mới chạy webhook <strong>http://</strong>. Gọi <strong>https://</strong> chưa bật TLS ở gateway (cần bổ sung phía máy chủ).</div>';
+        } else if (n.kind === 'action' && n.code === 'workflow') {
+          extra = '<div class="warn-box">Hành động thao tác phiếu quy trình hiện chưa chạy trực tiếp ở cổng Rust.</div>';
+        } else if (n.kind === 'source' && n.code === 'automation.failed') {
+          extra = '<div class="warn-box"><strong>Lưu ý đối chiếu:</strong> mã <code>automation.failed</code> hiện được phát dạng thông báo lỗi; cần bổ sung vào danh mục sự kiện luật ở máy chủ nếu muốn nối trực tiếp trong luồng.</div>';
+        }
+
+        inspBody.innerHTML =
+          '<div class="field"><label for="insp-label">Nhãn hiển thị (tiếng Việt)</label><input id="insp-label" class="input" value="' + n.label.replace(/"/g, '&quot;') + '" /></div>' +
+          '<div class="field"><label for="insp-code">Mã nội bộ (chỉ đọc)</label><input id="insp-code" class="input mono" value="' + n.code + '" readonly disabled /></div>' +
+          '<div class="field"><label for="insp-note">Ghi chú cấu hình</label><textarea id="insp-note" class="textarea">' + n.note + '</textarea></div>' +
+          '<div class="field"><label>Người chạy dưới danh nghĩa</label><div class="badge neutral">Nguyễn Văn A (mẫu — người lưu luật)</div></div>' +
+          extra;
+
+        document.getElementById('insp-label').addEventListener('input', function (e) {
+          n.label = e.target.value;
+          var titleEl = stage.querySelector('.node-card[data-id="' + n.id + '"] .node-title');
+          if (titleEl) titleEl.textContent = n.label;
+        });
+        document.getElementById('insp-note').addEventListener('input', function (e) {
+          n.note = e.target.value;
+          var descEl = stage.querySelector('.node-card[data-id="' + n.id + '"] .node-desc');
+          if (descEl) descEl.textContent = n.note;
+        });
+        var gen = document.getElementById('genHookToken');
+        if (gen) gen.addEventListener('click', function () { toast('Bản vẽ: khóa bí mật chỉ hiển thị 1 lần lúc tạo trên hệ thống thật.'); });
+      }
+
+      // Drop from palette onto canvas
+      shell.addEventListener('dragover', function (e) { e.preventDefault(); });
+      shell.addEventListener('drop', function (e) {
+        e.preventDefault();
+        var raw = e.dataTransfer.getData('application/json');
+        if (!raw) return;
+        try {
+          var d = JSON.parse(raw);
+          var rect = stage.getBoundingClientRect();
+          addNode(d.kind, d.code, d.label, (e.clientX - rect.left) / zoom - 120, (e.clientY - rect.top) / zoom - 24);
+          toast('Đã thả khối “' + d.label + '” vào khung vẽ');
+        } catch (err) { /* ignore */ }
+      });
+
+      // Controls
+      document.getElementById('zoomIn').addEventListener('click', function () { zoom = Math.min(1.5, zoom + 0.1); render(); });
+      document.getElementById('zoomOut').addEventListener('click', function () { zoom = Math.max(0.6, zoom - 0.1); render(); });
+      document.getElementById('zoomFit').addEventListener('click', function () {
+        zoom = shell.clientWidth < 760 ? 0.7 : 0.92;
+        shell.scrollTo({ left: 0, top: 0 });
+        render();
+      });
+      document.getElementById('loadSampleBtn').addEventListener('click', loadSample);
+      document.getElementById('restoreSampleBtn').addEventListener('click', loadSample);
+      document.getElementById('clearCanvasBtn').addEventListener('click', function () {
+        nodes = [];
+        edges = [];
+        selectedId = null;
+        pendingFrom = null;
+        render();
+      });
+      document.getElementById('quickAddSource').addEventListener('click', function () {
+        addNode('source', 'request.approved', 'Đề xuất được duyệt', 80, 120);
+      });
+
+      // Toggle, Save, Test
+      var toggle = document.getElementById('flowToggle');
+      toggle.addEventListener('click', function () {
+        flowEnabled = !flowEnabled;
+        toggle.setAttribute('aria-checked', flowEnabled ? 'true' : 'false');
+        var badge = document.getElementById('flowStatusBadge');
+        badge.textContent = flowEnabled ? 'Đang bật' : 'Đang tắt';
+        badge.className = 'badge ' + (flowEnabled ? 'ok' : 'neutral');
+        document.getElementById('toggleLabel').textContent = flowEnabled ? 'Bật luồng' : 'Tắt luồng';
+        toast((flowEnabled ? 'Đã bật' : 'Đã tắt') + ' luồng (mô phỏng POST /api/automation/rules/{id}/toggle)');
+      });
+      document.getElementById('saveBtn').addEventListener('click', function () {
+        toast('Đã lưu ' + nodes.length + ' khối và ' + edges.length + ' dây nối (mô phỏng).');
+      });
+
+      var testModal = document.getElementById('testModal');
+      document.getElementById('testBtn').addEventListener('click', function () {
+        document.getElementById('testResult').classList.add('hidden');
+        testModal.classList.remove('hidden');
+      });
+      ['closeTestModal', 'closeTestModal2'].forEach(function (id) {
+        document.getElementById(id).addEventListener('click', function () { testModal.classList.add('hidden'); });
+      });
+      document.getElementById('runTestBtn').addEventListener('click', function () {
+        document.getElementById('testResult').classList.remove('hidden');
+        toast('Đã chạy đánh giá thử (không thực hiện hành động thật).');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { testModal.classList.add('hidden'); pendingFrom = null; render(); }
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', function () {
+        var r = document.documentElement;
+        r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      loadSample();
+    })();
+  </script>
+</body>
+</html>

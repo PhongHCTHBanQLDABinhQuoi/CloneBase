@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theo dõi luồng — Tự động hóa · Mockup bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, .22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .14);
+      --backdrop: rgba(15, 23, 42, .45);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, .16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, .16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .16);
+      --danger: #f87171;
+      --danger-hover: #fca5a5;
+      --danger-soft: rgba(248, 113, 113, .16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, .16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, .3);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .16);
+      --backdrop: rgba(2, 6, 23, .65);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon.sm { width: 15px; height: 15px; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-soft); }
+    .faint { color: var(--ink-faint); font-size: 12px; }
+    .hidden { display: none !important; }
+
+    .app-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: var(--s5) var(--s3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      border-right: 1px solid var(--brand-border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: 2px; }
+    .nav-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { display: flex; align-items: center; gap: var(--s3); padding: 9px var(--s3); border-radius: var(--r-sm); color: var(--brand-ink); font-size: 13.5px; font-weight: 500; min-height: 40px; }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); font-weight: 600; border-left: 3px solid var(--accent-soft); padding-left: 9px; }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; }
+    .page-sub { font-size: 12.5px; color: var(--ink-soft); }
+    .tb-actions { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
+    .content-wrap { padding: var(--s5) var(--s6) var(--s8); display: flex; flex-direction: column; gap: var(--s4); max-width: 1440px; width: 100%; }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: var(--s4);
+      box-shadow: var(--sh-1);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-card:hover { border-color: var(--accent); }
+    .metric-card.active { border-color: var(--accent); box-shadow: var(--focus-ring); }
+    .metric-card.fail.active { border-color: var(--danger); }
+    .metric-label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .metric-val { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .metric-val.danger { color: var(--danger); }
+    .metric-val.ok { color: var(--ok); }
+    .metric-val.info { color: var(--info); }
+
+    .d1-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      padding: var(--s2) var(--s3);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+    .d1-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .d1-btn { padding: 6px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .d1-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .view-tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .tab-btn.active { background: var(--surface); color: var(--accent); border-color: var(--border-strong); box-shadow: var(--sh-1); }
+    .tab-btn.fail.active { color: var(--danger); border-color: var(--danger); }
+    .tab-cnt { padding: 1px 7px; border-radius: var(--r-pill); font-size: 11px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); }
+    .tab-cnt.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+    .tab-cnt.info { background: var(--info-soft); border-color: transparent; color: var(--info); }
+    .tab-cnt.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5); }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-end; margin-bottom: var(--s4); }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.grow { flex: 1 1 220px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select { min-height: 36px; padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: var(--r-sm); border: 1px solid transparent; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.danger { background: var(--danger); color: var(--accent-ink); }
+    .btn.danger:hover { background: var(--danger-hover); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; vertical-align: middle; }
+    th { background: var(--surface-2); color: var(--ink-soft); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-2); }
+    .row-actions { display: flex; gap: 6px; }
+    .err-text { color: var(--danger); font-size: 12.5px; }
+
+    .empty-state { text-align: center; padding: var(--s8) var(--s4); border: 1px dashed var(--border-strong); border-radius: var(--r); }
+    .error-banner { padding: var(--s4); border-radius: var(--r); background: var(--danger-soft); border: 1px solid var(--danger); }
+    .skel { height: 14px; border-radius: 4px; background: var(--border); margin-bottom: 10px; }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: var(--backdrop); display: flex; justify-content: flex-end; z-index: 60; }
+    .drawer { background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--sh-2); width: min(500px, 100vw); height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+    .drawer-head, .drawer-foot { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+    .drawer-foot { border-bottom: none; border-top: 1px solid var(--border); justify-content: flex-end; }
+    .drawer-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+    .kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 12px; font-size: 13px; margin: 0; }
+    .kv dt { color: var(--ink-soft); font-weight: 600; }
+    .kv dd { margin: 0; }
+    .toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: var(--surface); padding: 10px 14px; border-radius: var(--r-sm); font-size: 13px; z-index: 80; }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; padding: var(--s3); }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; gap: 4px; }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .kpi-strip { grid-template-columns: 1fr; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .btn, .tab-btn, .input, .select { min-height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng Tự động hóa">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Tự động hóa</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Tự động hóa</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="automation-builder.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="9" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M9 6h3a3 3 0 0 1 3 3"/><path d="M9 18h3a3 3 0 0 0 3-3"/></svg>
+            <span>Trình dựng luồng</span>
+          </a>
+          <a class="nav-item active" href="automation-runs.html" aria-current="page">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Theo dõi luồng</span>
+          </a>
+          <a class="nav-item" href="automation-steps.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+            <span>Theo dõi từng bước</span>
+          </a>
+          <a class="nav-item" href="automation.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Danh sách luật cũ</span>
+          </a>
+          <a class="nav-item" href="index.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>Mục lục Mockup</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">Theo dõi luồng</h1>
+          <div class="page-sub">Tách riêng thẻ Thất bại để người quản trị kiểm tra và chạy lại hằng ngày</div>
+        </div>
+        <div class="tb-actions">
+          <a class="btn secondary sm" href="automation-builder.html">Mở Trình dựng luồng</a>
+          <button type="button" class="btn secondary sm" id="refreshBtn">Tải lại</button>
+          <button type="button" class="btn ghost sm" id="themeToggle">Sáng / Tối</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="kpi-strip">
+          <button type="button" class="metric-card" data-jump-tab="running">
+            <span class="metric-label">Đang chạy</span>
+            <span class="metric-val info" id="kpiRunning">2</span>
+            <span class="faint">Lượt đang thực thi ngay lúc này</span>
+          </button>
+          <button type="button" class="metric-card fail active" data-jump-tab="failed">
+            <span class="metric-label">Thất bại</span>
+            <span class="metric-val danger" id="kpiFailed">3</span>
+            <span class="faint">Gồm lỗi toàn phần và lỗi một phần</span>
+          </button>
+          <button type="button" class="metric-card" data-jump-tab="active">
+            <span class="metric-label">Đang có hiệu lực</span>
+            <span class="metric-val ok" id="kpiActive">3</span>
+            <span class="faint">Các lượt đã chạy thành công gần đây</span>
+          </button>
+        </div>
+
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint" style="font-weight:700">Trạng thái màn hình:</span>
+            <button type="button" class="d1-btn active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="d1-btn" data-state="loading">Đang tải</button>
+            <button type="button" class="d1-btn" data-state="empty">Rỗng</button>
+            <button type="button" class="d1-btn" data-state="error">Lỗi tải</button>
+          </div>
+          <span class="faint">Dữ liệu giả lập non-PII (mẫu)</span>
+        </div>
+
+        <!-- 3 required tabs -->
+        <div class="view-tabs" role="tablist" aria-label="Nhóm lượt chạy luồng">
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="running">
+            <span>Đang chạy</span><span class="tab-cnt info tabular">2</span>
+          </button>
+          <button type="button" class="tab-btn fail active" role="tab" aria-selected="true" data-tab="failed">
+            <span>Thất bại</span><span class="tab-cnt danger tabular">3</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="active">
+            <span>Đang có hiệu lực</span><span class="tab-cnt ok tabular">3</span>
+          </button>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="field grow">
+              <label for="fSearch">Tìm kiếm việc kích hoạt</label>
+              <input id="fSearch" class="input" type="search" placeholder="Tìm mã đề xuất, tiêu đề, tên luồng..." />
+            </div>
+            <div class="field">
+              <label for="fFlow">Luồng</label>
+              <select id="fFlow" class="select">
+                <option value="">Tất cả luồng</option>
+                <option value="Đề xuất mua sắm → Giao việc">Đề xuất mua sắm → Giao việc</option>
+                <option value="Phiếu quy trình thất bại → Báo phòng">Phiếu quy trình thất bại → Báo phòng</option>
+                <option value="Webhook đến → Nhắn kênh điều hành">Webhook đến → Nhắn kênh điều hành</option>
+                <option value="Hồ sơ ký số hoàn tất → Cập nhật bảng">Hồ sơ ký số hoàn tất → Cập nhật bảng</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fStatus">Trạng thái</label>
+              <select id="fStatus" class="select">
+                <option value="">Mọi trạng thái</option>
+                <option value="running">Đang chạy</option>
+                <option value="failed">Lỗi</option>
+                <option value="partial">Lỗi một phần</option>
+                <option value="success">Thành công</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fFrom">Từ ngày</label>
+              <input id="fFrom" class="input" type="date" />
+            </div>
+            <div class="field">
+              <label for="fTo">Đến ngày</label>
+              <input id="fTo" class="input" type="date" />
+            </div>
+          </div>
+
+          <div id="state-loading" class="hidden" aria-busy="true">
+            <div class="skel" style="width:40%"></div>
+            <div class="skel" style="width:100%"></div>
+            <div class="skel" style="width:92%"></div>
+            <div class="skel" style="width:76%"></div>
+          </div>
+
+          <div id="state-empty" class="empty-state hidden">
+            <h2 style="margin:0 0 6px;font-size:16px">Không có lượt chạy nào</h2>
+            <p class="muted" style="margin:0 0 12px">Thử đổi thẻ khác hoặc xóa bớt điều kiện lọc.</p>
+            <button type="button" class="btn secondary sm" id="clearFiltersBtn">Xóa bộ lọc</button>
+          </div>
+
+          <div id="state-error" class="error-banner hidden" role="alert">
+            <strong>Không tải được danh sách lượt chạy.</strong>
+            <div class="muted" style="margin-top:4px">Vui lòng kiểm tra kết nối và bấm Tải lại.</div>
+          </div>
+
+          <div id="state-ready" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lượt</th>
+                  <th>Việc đã kích hoạt</th>
+                  <th>Luồng đang chạy</th>
+                  <th>Sự kiện nguồn</th>
+                  <th>Trạng thái</th>
+                  <th>Thời điểm</th>
+                  <th>Danh nghĩa chạy</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="runsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Drawer chi tiết -->
+  <div id="runDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2 id="drawerTitle" style="margin:0;font-size:16px">Chi tiết lượt chạy</h2>
+        <button type="button" class="btn secondary sm" id="closeDrawer">Đóng</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-foot">
+        <a class="btn secondary sm" href="automation-steps.html">Mở Theo dõi từng bước</a>
+        <button type="button" class="btn sm" id="drawerRetryBtn">Chạy lại bước lỗi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script>
+    (function () {
+      var DATA = [
+        { id: 412, tab: 'running', status: 'running', triggerObj: 'Đề xuất DX-2026-0142 · Mua sắm vật tư', flow: 'Đề xuất mua sắm → Giao việc', event: 'Đề xuất được duyệt', at: '28/12/2026 · 10:14', actor: 'Nguyễn Văn A', ms: '—', reason: '' },
+        { id: 411, tab: 'running', status: 'running', triggerObj: 'Webhook ngoài #12 · Đồng bộ kỳ họp', flow: 'Webhook đến → Nhắn kênh điều hành', event: 'Webhook đến', at: '28/12/2026 · 10:13', actor: 'Phòng Hành chính – Tổng hợp', ms: '—', reason: '' },
+        { id: 410, tab: 'failed', status: 'failed', triggerObj: 'Phiếu QT-2026-088 · Thanh toán hợp đồng', flow: 'Phiếu quy trình thất bại → Báo phòng', event: 'Phiếu quy trình thất bại', at: '28/12/2026 · 09:52', actor: 'Nguyễn Văn A', ms: '180 ms', reason: 'Không xác định được người nhận thông báo' },
+        { id: 407, tab: 'failed', status: 'partial', triggerObj: 'Đề xuất DX-2026-0139 · Cấp thiết bị', flow: 'Đề xuất mua sắm → Giao việc', event: 'Đề xuất được duyệt', at: '28/12/2026 · 09:18', actor: 'Trần Thị B', ms: '420 ms', reason: 'Bước 2 lỗi: người lưu luật thiếu quyền giao việc' },
+        { id: 401, tab: 'failed', status: 'failed', triggerObj: 'Hồ sơ KS-2026-051 · Biên bản họp', flow: 'Hồ sơ ký số hoàn tất → Cập nhật bảng', event: 'Hồ sơ ký số hoàn tất', at: '27/12/2026 · 16:40', actor: 'Phòng Kỹ thuật', ms: '10.020 ms', reason: 'Gọi webhook ngoài quá 10 giây không phản hồi' },
+        { id: 409, tab: 'active', status: 'success', triggerObj: 'Đề xuất DX-2026-0141 · Mua sắm VPP', flow: 'Đề xuất mua sắm → Giao việc', event: 'Đề xuất được duyệt', at: '28/12/2026 · 09:44', actor: 'Nguyễn Văn A', ms: '215 ms', reason: '' },
+        { id: 406, tab: 'active', status: 'success', triggerObj: 'Cuộc họp HOP-2026-073 · Giao ban tuần', flow: 'Webhook đến → Nhắn kênh điều hành', event: 'Cuộc họp được tạo', at: '28/12/2026 · 08:30', actor: 'Phòng Hành chính – Tổng hợp', ms: '95 ms', reason: '' },
+        { id: 403, tab: 'active', status: 'success', triggerObj: 'Công việc CV-2026-311 · Báo cáo quý', flow: 'Hồ sơ ký số hoàn tất → Cập nhật bảng', event: 'Công việc hoàn thành', at: '27/12/2026 · 17:12', actor: 'Phòng Kỹ thuật', ms: '140 ms', reason: '' }
+      ];
+
+      var STATUS_BADGE = {
+        running: { label: 'Đang chạy', cls: 'info' },
+        failed: { label: 'Lỗi', cls: 'danger' },
+        partial: { label: 'Lỗi một phần', cls: 'warn' },
+        success: { label: 'Thành công', cls: 'ok' }
+      };
+
+      var activeTab = 'failed';
+      var viewState = 'ready';
+      var toastEl = document.getElementById('toast');
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2200);
+      }
+
+      function setState(st) {
+        viewState = st;
+        document.querySelectorAll('.d1-btn[data-state]').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.state === st);
+        });
+        ['loading', 'empty', 'error', 'ready'].forEach(function (k) {
+          document.getElementById('state-' + k).classList.toggle('hidden', k !== st);
+        });
+      }
+
+      function renderTable() {
+        var q = document.getElementById('fSearch').value.trim().toLowerCase();
+        var flow = document.getElementById('fFlow').value;
+        var st = document.getElementById('fStatus').value;
+
+        var rows = DATA.filter(function (r) {
+          if (r.tab !== activeTab) return false;
+          if (flow && r.flow !== flow) return false;
+          if (st && r.status !== st) return false;
+          if (q && (r.triggerObj + ' ' + r.flow + ' ' + r.event + ' ' + r.id).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        var tbody = document.getElementById('runsBody');
+        tbody.innerHTML = '';
+
+        if (!rows.length) {
+          setState('empty');
+          return;
+        }
+        if (viewState === 'empty') setState('ready');
+
+        rows.forEach(function (r) {
+          var sb = STATUS_BADGE[r.status] || { label: r.status, cls: 'neutral' };
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="mono">#' + r.id + '</td>' +
+            '<td><strong>' + r.triggerObj + '</strong>' + (r.reason ? '<div class="err-text">' + r.reason + '</div>' : '') + '</td>' +
+            '<td>' + r.flow + '</td>' +
+            '<td>' + r.event + '</td>' +
+            '<td><span class="badge ' + sb.cls + '">' + sb.label + '</span></td>' +
+            '<td class="tabular">' + r.at + '<div class="faint">' + r.ms + '</div></td>' +
+            '<td>' + r.actor + '</td>' +
+            '<td class="row-actions">' +
+              '<button type="button" class="btn secondary sm" data-detail="' + r.id + '">Chi tiết</button>' +
+              '<a class="btn secondary sm" href="automation-steps.html?run=' + r.id + '">Xem bước</a>' +
+              ((r.status === 'failed' || r.status === 'partial') ? '<button type="button" class="btn danger sm" data-retry="' + r.id + '">Chạy lại</button>' : '') +
+            '</td>';
+          tr.querySelector('[data-detail]').addEventListener('click', function () { openDrawer(r); });
+          var rb = tr.querySelector('[data-retry]');
+          if (rb) rb.addEventListener('click', function () { toast('Mô phỏng chạy lại lượt #' + r.id + ' (POST /api/automation/runs/' + r.id + '/retry)'); });
+          tbody.appendChild(tr);
+        });
+      }
+
+      function setTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          var on = b.dataset.tab === tab;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        document.querySelectorAll('[data-jump-tab]').forEach(function (c) {
+          c.classList.toggle('active', c.dataset.jumpTab === tab);
+        });
+        setState('ready');
+        renderTable();
+      }
+
+      function openDrawer(r) {
+        var sb = STATUS_BADGE[r.status] || { label: r.status, cls: 'neutral' };
+        document.getElementById('drawerTitle').textContent = 'Lượt chạy #' + r.id;
+        document.getElementById('drawerBody').innerHTML =
+          '<div><span class="badge ' + sb.cls + '">' + sb.label + '</span></div>' +
+          '<dl class="kv">' +
+            '<dt>Việc kích hoạt</dt><dd><strong>' + r.triggerObj + '</strong></dd>' +
+            '<dt>Luồng</dt><dd>' + r.flow + '</dd>' +
+            '<dt>Sự kiện nguồn</dt><dd>' + r.event + '</dd>' +
+            '<dt>Thời điểm</dt><dd class="tabular">' + r.at + '</dd>' +
+            '<dt>Thời lượng</dt><dd class="tabular">' + r.ms + '</dd>' +
+            '<dt>Danh nghĩa chạy</dt><dd>' + r.actor + '</dd>' +
+            (r.reason ? '<dt>Lý do / lỗi</dt><dd class="err-text">' + r.reason + '</dd>' : '') +
+          '</dl>';
+        document.getElementById('drawerRetryBtn').classList.toggle('hidden', r.status !== 'failed' && r.status !== 'partial');
+        document.getElementById('runDrawer').classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (b) {
+        b.addEventListener('click', function () { setTab(b.dataset.tab); });
+      });
+      document.querySelectorAll('[data-jump-tab]').forEach(function (c) {
+        c.addEventListener('click', function () { setTab(c.dataset.jumpTab); });
+      });
+      document.querySelectorAll('.d1-btn[data-state]').forEach(function (b) {
+        b.addEventListener('click', function () { setState(b.dataset.state); });
+      });
+      ['fSearch', 'fFlow', 'fStatus'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', renderTable);
+        document.getElementById(id).addEventListener('change', renderTable);
+      });
+      document.getElementById('clearFiltersBtn').addEventListener('click', function () {
+        document.getElementById('fSearch').value = '';
+        document.getElementById('fFlow').value = '';
+        document.getElementById('fStatus').value = '';
+        setState('ready');
+        renderTable();
+      });
+      document.getElementById('refreshBtn').addEventListener('click', function () { toast('Đã làm mới danh sách lượt chạy (mô phỏng).'); });
+      document.getElementById('closeDrawer').addEventListener('click', function () { document.getElementById('runDrawer').classList.add('hidden'); });
+      document.getElementById('drawerRetryBtn').addEventListener('click', function () { toast('Đã gửi yêu cầu chạy lại bước lỗi (mô phỏng).'); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') document.getElementById('runDrawer').classList.add('hidden');
+      });
+      document.getElementById('themeToggle').addEventListener('click', function () {
+        var r = document.documentElement;
+        r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
