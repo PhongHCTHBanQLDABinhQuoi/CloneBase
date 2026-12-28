@@ -14,6 +14,7 @@
 
 mod ext;
 mod extra;
+mod goi6;
 pub mod series;
 mod series_api;
 
@@ -1125,6 +1126,7 @@ where
         .merge(ext::routes())
         .merge(extra::routes())
         .merge(series_api::routes())
+        .merge(goi6::routes())
 }
 
 /// Ba đường dẫn gốc `/series`, `/stats`, `/templates` đã viết native nhưng `main.rs` còn khai proxy Node
@@ -2040,7 +2042,7 @@ async fn respond(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
         return Err(into_resp(bad("Cuộc họp đã hủy")));
     }
     let resp = match b.get("response").and_then(Value::as_str) {
-        Some(r @ ("accept" | "decline")) => r,
+        Some(r @ ("accept" | "decline" | "tentative")) => r,
         _ => return Err(into_resp(bad("Phản hồi không hợp lệ"))),
     };
     let note = match get_str(&b, "note", 1000, "note", false).map_err(|x| into_resp(bad(x)))? {
@@ -2058,10 +2060,17 @@ async fn respond(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(
         .bind(u.id)
         .execute(&svc.db)
         .await)?;
+    // "Xin dự trực tuyến": lưu riêng để không đổi bảng dùng chung với Node.
+    let remote = resp != "decline" && b.get("remote").map_or(false, truthy);
+    q(sqlx::query(if remote { "INSERT OR IGNORE INTO mt_remote (meeting_id, user_id) VALUES (?, ?)" } else { "DELETE FROM mt_remote WHERE meeting_id = ? AND user_id = ?" })
+        .bind(m.id)
+        .bind(u.id)
+        .execute(&svc.db)
+        .await)?;
     let note_copy = note.as_ref().map(|n| n.to_string());
-    let text = if resp == "accept" { "xác nhận tham dự".to_string() } else { format!("báo không tham dự: {}", note.unwrap_or_default()) };
+    let text = if resp == "accept" { "xác nhận tham dự".to_string() } else if resp == "tentative" { "phản hồi có thể tham dự".to_string() } else { format!("báo không tham dự: {}", note.unwrap_or_default()) };
     svc.hist(m.id, u.id, "respond", &text).await;
-    svc.audit(u.id, "meeting.respond", "meeting", Some(m.id), &format!("{}: {}", if resp == "accept" { "Tham dự" } else { "Không tham dự" }, m.title), Some(b.clone())).await;
+    svc.audit(u.id, "meeting.respond", "meeting", Some(m.id), &format!("{}: {}", match resp { "accept" => "Tham dự", "tentative" => "Có thể tham dự", _ => "Không tham dự" }, m.title), Some(b.clone())).await;
     if resp == "decline" {
         let to: Vec<i64> = [m.chair_id, m.secretary_id, m.created_by].into_iter().flatten().collect();
         svc.notify(&m, &to, &format!("{} báo không tham dự", svc.name_of(Some(u.id)).await), note_copy.as_deref(), u.id).await;

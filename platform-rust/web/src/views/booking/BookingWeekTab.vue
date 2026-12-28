@@ -9,6 +9,13 @@
         <BaseButton variant="secondary" size="sm" @click="date = ''">Tuần này</BaseButton>
         <BaseButton variant="secondary" size="sm" :disabled="!data" @click="shift(7)"><span>Tuần sau</span><AppIcon name="chevronRight" :size="14" /></BaseButton>
       </div>
+      <div class="wk-group" role="group" aria-label="Kiểu xem">
+        <button type="button" :class="['wk-chip', { active: !day }]" :aria-pressed="!day" @click="day = ''">Theo ngày</button>
+        <button type="button" :class="['wk-chip', { active: !!day }]" :aria-pressed="!!day" :disabled="!data" @click="day = data.days.includes(data.today) ? data.today : data.days[0]">Theo giờ</button>
+      </div>
+      <select v-if="day && data" v-model="day" class="wk-day" aria-label="Ngày xem theo giờ">
+        <option v-for="(d, i) in data.days" :key="d" :value="d">{{ DAY_NAMES[i] }} {{ fmtDate(d) }}</option>
+      </select>
       <b v-if="data">Tuần từ {{ fmtDate(data.start) }} đến {{ fmtDate(data.end) }}</b>
     </div>
 
@@ -19,7 +26,11 @@
       icon="calendar"
       @retry="load"
     >
-      <div v-if="data" class="wk-wrap">
+      <BookingDayGrid
+        v-if="data && day && data.days.includes(day)" :data="data" :day="day" @open="openItem"
+        @create="(r, h) => emit('create', { resource_kind: r.kind, resource_id: r.id, start_at: `${day} ${String(h).padStart(2, '0')}:00:00`, end_at: `${day} ${String(h + 1).padStart(2, '0')}:00:00` })"
+      />
+      <div v-else-if="data" class="wk-wrap">
         <table class="wk-table">
           <thead>
             <tr>
@@ -79,6 +90,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import { BK_STATUS, KIND_LABELS, addDaysIso, hm } from './bookingShared';
+import BookingDayGrid from './BookingDayGrid.vue';
 
 const props = defineProps({
   kinds: { type: Array, required: true },
@@ -127,8 +139,10 @@ async function load() {
 }
 
 function shift(n) {
+  if (day.value) day.value = addDaysIso(day.value, n);
   date.value = addDaysIso(data.value.start, n);
 }
+const day = ref('');
 
 function dayItems(rid, day) {
   return data.value.items.filter((x) => x.resource_id === rid
@@ -164,6 +178,7 @@ onMounted(load);
 .wk-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
 .wk-group { display: flex; gap: 6px; flex-wrap: wrap; }
 .wk-chip { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.wk-day { padding: 4px 8px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
 .wk-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 .wk-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
 .wk-table { width: 100%; min-width: 1080px; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; }

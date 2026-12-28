@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 48 · `/ui` đã Có: 48 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 08:29
+- Số chức năng (dòng bảng mục 2): 48 · `/ui` đã Có: 48 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:10
 - Đợt 26/12/2026 08:29: làm nốt 19 dòng còn khuyết (ghi chú từng dòng ở mục 2). "Có" nghĩa là giao diện đã có thao tác; tuyến nào còn do Node phục vụ hoặc chưa chạy trên tuyến Rust vẫn ghi ở `THIEU-API.md`.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -124,7 +124,7 @@ Cập nhật 25/12/2026 (gói 1 — nền tảng làm việc). Mục đã làm c
 | Khối tóm tắt theo phân hệ (`Module::portal`) | Đã có: `portal/hooks.rs` và chỉ số chấm công, kỳ nâng bậc lương như bản Node; Rust vẫn chưa có sổ đăng ký phân hệ |
 | Tìm nhanh Ctrl+K | Đã có: `GET /api/portal/search`, lọc theo quyền |
 | Lối tắt cấp cơ quan | Đã có: thẻ "Tổng quan cá nhân"; chỉ nhận đường dẫn nội bộ |
-| Ghi chú, tài liệu cá nhân kiểu Xspace | **Chưa làm** — ngoài phạm vi `portal`, đã có ở `docs`, `chat`, `dashboard` |
+| Ghi chú, tài liệu cá nhân kiểu Xspace | **Chưa làm** — ngoài phạm vi `portal`, đã có ở `docs`, `chat`, `dashboard` (xem lại 28/12/2026 11:10). Lịch của tôi thêm chế độ Ngày |
 
 Giới hạn đối chiếu Node↔Rust: tuyến mới chỉ có ở Rust nên bộ đối chiếu chỉ so được ca chặn người chưa đăng nhập; nghiệp vụ được giữ bằng kiểm thử Rust.
 

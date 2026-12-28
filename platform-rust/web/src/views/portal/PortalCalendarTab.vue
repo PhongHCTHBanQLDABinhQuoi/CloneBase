@@ -11,6 +11,7 @@
       <div style="display: flex; gap: 6px; align-items: center; margin-left: auto; flex-wrap: wrap">
         <BaseButton :variant="view === 'month' ? 'primary' : 'secondary'" size="sm" @click="setView('month')">Tháng</BaseButton>
         <BaseButton :variant="view === 'week' ? 'primary' : 'secondary'" size="sm" @click="setView('week')">Tuần</BaseButton>
+        <BaseButton :variant="view === 'day' ? 'primary' : 'secondary'" size="sm" @click="setView('day')">Ngày</BaseButton>
         <BaseButton variant="ghost" size="sm" @click="downloadIcs"><AppIcon name="download" :size="14" /><span>Tải .ics</span></BaseButton>
       </div>
     </div>
@@ -26,7 +27,7 @@
     </div>
 
     <StateView :state="viewState" icon="calendar" title="Không tải được lịch công tác" :message="errorMsg" @retry="load">
-      <div :class="view === 'week' ? 'pc-week' : 'pc-month'">
+      <div :class="view === 'month' ? 'pc-month' : ['pc-week', { 'pc-one': view === 'day' }]">
         <template v-if="view === 'month'">
           <div v-for="w in WEEKDAYS" :key="w" class="pc-dow">{{ w }}</div>
         </template>
@@ -36,7 +37,7 @@
           :class="['pc-day', { other: d.other, off: d.off, 'off-am': d.offPart === 'morning', 'off-pm': d.offPart === 'afternoon', today: d.iso === today }]"
         >
           <div class="pc-dn tabular">
-            <span>{{ view === 'week' ? `${d.wd}, ` : '' }}{{ d.day }}{{ view === 'week' ? `/${d.month}` : '' }}</span>
+            <span>{{ view !== 'month' ? `${d.wd}, ` : '' }}{{ d.day }}{{ view !== 'month' ? `/${d.month}` : '' }}</span>
             <span
               v-if="d.holiday"
               :class="['pc-hol', { makeup: d.holiday.kind === 'makeup', half: !!d.offPart }]"
@@ -44,7 +45,7 @@
             >{{ d.holiday.name }}<template v-if="d.offPart"> · {{ d.offPart === 'morning' ? 'nghỉ sáng' : 'nghỉ chiều' }}</template></span>
           </div>
           <button
-            v-for="(it, idx) in (view === 'week' ? d.items : d.items.slice(0, 4))"
+            v-for="(it, idx) in (view !== 'month' ? d.items : d.items.slice(0, 4))"
             :key="idx"
             type="button"
             class="pc-ev"
@@ -52,7 +53,7 @@
             :title="tooltip(it)"
             @click="openEvent(it)"
           >
-            <b v-if="!it.all_day">{{ hhmm(it.start) }}</b> {{ it.title }}
+            <b v-if="!it.all_day">{{ hhmm(it.start) }}<template v-if="view === 'day' && it.end">–{{ hhmm(it.end) }}</template></b> {{ it.title }}<template v-if="view === 'day' && it.location"> · {{ it.location }}</template>
           </button>
           <button v-if="view === 'month' && d.items.length > 4" type="button" class="pc-more" @click="moreDay = d">
             +{{ d.items.length - 4 }} mục nữa
@@ -104,7 +105,7 @@ const { state: urlState, sync } = useUrlState(
   { view: 'month', date: '' },
   {
     types: { view: 'string', date: 'date' },
-    validators: { view: ['month', 'week'] }
+    validators: { view: ['month', 'week', 'day'] }
   }
 );
 const view = computed(() => urlState.view || 'month');
@@ -142,6 +143,7 @@ const mondayOf = (s) => { const d = parseYmd(s); d.setDate(d.getDate() - ((d.get
 const hhmm = (s) => (String(s || '').length > 10 ? String(s).slice(11, 16) : '');
 
 const range = computed(() => {
+  if (view.value === 'day') return { from: cursor.value, to: cursor.value };
   if (view.value === 'week') {
     const from = mondayOf(cursor.value);
     return { from, to: addD(from, 6) };
@@ -152,7 +154,8 @@ const range = computed(() => {
 });
 
 const title = computed(() =>
-  view.value === 'week'
+  view.value === 'day' ? `Ngày ${fmtDate(cursor.value)}`
+  : view.value === 'week'
     ? `Tuần ${fmtDate(range.value.from)} – ${fmtDate(range.value.to)}`
     : `Tháng ${Number(cursor.value.slice(5, 7))}/${cursor.value.slice(0, 4)}`
 );
@@ -210,8 +213,8 @@ function setView(v) {
 }
 
 function shift(delta) {
-  const nextDate = view.value === 'week'
-    ? addD(cursor.value, delta * 7)
+  const nextDate = view.value !== 'month'
+    ? addD(cursor.value, delta * (view.value === 'week' ? 7 : 1))
     : (() => {
         const d = parseYmd(`${cursor.value.slice(0, 7)}-01`);
         d.setMonth(d.getMonth() + delta);
@@ -283,4 +286,9 @@ onMounted(load);
 .pc-more-list { display: flex; flex-direction: column; gap: 6px; }
 .pc-more-item { border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--r-sm); padding: 8px 10px; text-align: left; }
 @media (max-width: 768px) { .pc-week { grid-template-columns: 1fr; } }
+</style>
+
+<style scoped>
+.pc-week.pc-one { grid-template-columns: minmax(0, 1fr); }
+.pc-one .pc-ev { white-space: normal; }
 </style>

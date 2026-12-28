@@ -2,6 +2,7 @@
   <div>
     <PageHeader title="Đặt phòng &amp; xe" subtitle="Đặt xe công, thiết bị, phòng họp dùng chung; người quản lý tài nguyên duyệt">
       <template #actions>
+        <BaseButton v-if="meta?.perms.manage" variant="secondary" size="sm" @click="setupOpen = true">Thiết lập</BaseButton>
         <BaseButton variant="secondary" size="sm" @click="refreshAll"><AppIcon name="refresh" :size="15" /><span>Tải lại</span></BaseButton>
         <BaseButton v-if="meta" @click="openCreate(null)"><AppIcon name="plus" :size="16" /><span>Đặt lịch</span></BaseButton>
       </template>
@@ -55,6 +56,7 @@
       @navigate="openDetail"
     />
 
+    <BookingSetupModal :open="setupOpen" @close="setupOpen = false; onChanged()" />
     <BookingFormModal :open="formOpen" :booking="editItem" :initial="prefill" @close="formOpen = false" @saved="onSaved" />
   </div>
 </template>
@@ -76,6 +78,7 @@ import BookingResourcesTab from './booking/BookingResourcesTab.vue';
 import BookingReportTab from './booking/BookingReportTab.vue';
 import BookingDetailDrawer from './booking/BookingDetailDrawer.vue';
 import BookingFormModal from './booking/BookingFormModal.vue';
+import BookingSetupModal from './booking/BookingSetupModal.vue';
 
 const dir = useDirectoryStore();
 const { route, router, setQuery, getParam } = useUrlQuery();
@@ -90,6 +93,7 @@ const version = ref(0);
 const detailId = ref(Number(getParam('id')) || null);
 const detailVersion = ref(0);
 const formOpen = ref(false);
+const setupOpen = ref(false);
 const editItem = ref(null);
 const prefill = ref(null);
 

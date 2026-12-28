@@ -2,6 +2,11 @@
   <BaseModal :open="open" :title="booking ? 'Sửa lượt đặt' : 'Đặt lịch tài nguyên'" width="720px" @close="onClose">
     <StateView :state="loadState" :message="loadError" title="" icon="box" :rows="4" @retry="init">
       <form id="bk-form" @submit.prevent="submit">
+        <BookingConflictHelp
+          v-if="!isBatch && single && (conflicts?.any || conflictError)"
+          :kind="single.kind" :resource-id="single.id" :start="f.start_at" :end="f.end_at" :exclude="booking?.id || null" :message="conflictError"
+          @time="(s) => { f.start_at = s.start_at; f.end_at = s.end_at; }" @resource="(k) => (f.resource = k)"
+        />
         <div class="field-group">
           <label>Tài nguyên *</label>
           <NSelect v-model:value="f.resource" filterable :options="resourceOptions" placeholder="Chọn xe, thiết bị hoặc phòng họp..." />
@@ -67,6 +72,15 @@
           </div>
         </template>
 
+        <div v-for="x in customFields" :key="x.id" class="field-group">
+          <label :for="`bk-cf-${x.id}`">{{ x.label }}{{ x.required ? ' *' : '' }}<span v-if="customKinds > 1" class="faint"> ({{ KIND_LABELS[x.kind] }})</span></label>
+          <select v-if="x.type === 'select'" :id="`bk-cf-${x.id}`" v-model="f.custom[x.id]" class="bk-native">
+            <option value="">— Chọn —</option>
+            <option v-for="o in (x.options || '').split('\n').map((s) => s.trim()).filter(Boolean)" :key="o" :value="o">{{ o }}</option>
+          </select>
+          <input v-else :id="`bk-cf-${x.id}`" v-model="f.custom[x.id]" class="bk-native" :type="x.type === 'number' ? 'number' : x.type === 'date' ? 'date' : 'text'" step="any" maxlength="1000" />
+        </div>
+
         <div class="field-group">
           <label>Người tham gia, đi cùng</label>
           <UserSelect v-model="f.participants" multiple placeholder="Chọn người đi cùng..." />
@@ -131,6 +145,7 @@ import { NCheckbox, NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui'
 import { bookingApi } from '@/api/booking';
 import { useToastStore } from '@/stores/toast';
 import BaseModal from '@/components/ui/BaseModal.vue';
+import BookingConflictHelp from './BookingConflictHelp.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
@@ -165,6 +180,11 @@ const resourceOptions = computed(() => resources.value.map((r) => ({
 const picked = computed(() => [...new Set([f.resource, ...(f.more || [])].filter(Boolean))].map((k) => byKey.value.get(k)).filter(Boolean));
 const isCar = computed(() => picked.value.some((r) => r.kind === 'vehicle'));
 const isBatch = computed(() => !props.booking && (picked.value.length > 1 || !!f.repeat));
+const single = computed(() => byKey.value.get(f.resource) || null);
+const allFields = ref([]);
+const conflictError = ref('');
+const customFields = computed(() => allFields.value.filter((x) => picked.value.some((r) => r.kind === x.kind)));
+const customKinds = computed(() => new Set(picked.value.map((r) => r.kind)).size);
 const canProxy = computed(() => picked.value.length > 0 && picked.value.every((r) => r.can_approve));
 const selectedRules = computed(() => rulesText(byKey.value.get(f.resource)?.rules));
 const checkHint = computed(() => (isBatch.value && f.repeat && !f.until ? 'Chọn ngày kết thúc lặp lại' : 'Chọn tài nguyên và thời gian để kiểm tra lịch trống'));
@@ -197,8 +217,10 @@ function reset() {
     weekdays: [],
     working_days_only: true,
     skip_holidays: true,
-    skip_conflicts: false
+    skip_conflicts: false,
+    custom: {}
   });
+  conflictError.value = '';
   conflicts.value = null;
   preview.value = null;
   checkError.value = '';
@@ -218,6 +240,11 @@ async function init() {
       if (!list.some((r) => r.id === b.resource_id) && b.resource) list.unshift({ ...b.resource, kind: b.resource_kind, id: b.resource_id });
     }
     resources.value = list;
+    allFields.value = await bookingApi.fields().catch(() => []);
+    if (b) {
+      const x = await bookingApi.extras(b.id).catch(() => null);
+      for (const c of x?.custom || []) f.custom[c.field_id] = c.value;
+    }
     loadState.value = list.length ? 'ready' : 'empty';
     if (!list.length) loadError.value = 'Chưa có tài nguyên nào đang sử dụng.';
   } catch (e) {
@@ -242,6 +269,7 @@ let timer = null;
 let seq = 0;
 async function runCheck() {
   const my = ++seq;
+  conflictError.value = '';
   conflicts.value = null;
   preview.value = null;
   checkError.value = '';
@@ -315,6 +343,9 @@ async function submit() {
     Object.assign(body, { destination: f.destination.trim(), pickup: f.pickup.trim() || null, passengers: f.passengers });
   }
   if (!props.booking && canProxy.value && f.requester_id) body.requester_id = f.requester_id;
+  const missing = customFields.value.find((x) => x.required && !String(f.custom[x.id] ?? '').trim());
+  if (missing) return fail(`${missing.label} là bắt buộc`);
+  body.custom = Object.fromEntries(customFields.value.map((x) => [x.id, String(f.custom[x.id] ?? '')]));
 
   saving.value = true;
   try {
@@ -337,7 +368,8 @@ async function submit() {
       emit('saved', res.id);
     }
   } catch (e) {
-    toast.push(e.message, 'danger', 6000);
+    if (e.status === 409 && !isBatch.value) conflictError.value = e.message;
+    else toast.push(e.message, 'danger', 6000);
   } finally {
     saving.value = false;
   }
@@ -350,6 +382,7 @@ async function submit() {
 .bk-ok { color: var(--ok); font-weight: 600; }
 .bk-warn { color: var(--warn); font-weight: 600; }
 .bk-bad { color: var(--danger); }
+.bk-native { width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); }
 .bk-hint { font-size: 12px; margin-top: 4px; }
 .bk-section { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); margin: 16px 0 10px; }
 </style>

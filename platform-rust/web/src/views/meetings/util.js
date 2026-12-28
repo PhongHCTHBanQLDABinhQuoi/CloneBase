@@ -5,7 +5,8 @@ import { fmtDate, pad2 } from '@/utils/format';
 export const RESPONSE = {
   pending: { label: 'Chưa phản hồi', tone: 'review' },
   accept: { label: 'Tham dự', tone: 'done' },
-  decline: { label: 'Không tham dự', tone: 'danger' }
+  decline: { label: 'Không tham dự', tone: 'danger' },
+  tentative: { label: 'Có thể tham dự', tone: 'info' }
 };
 export const ATTEND = {
   present: { label: 'Có mặt', tone: 'done' },

@@ -18,6 +18,40 @@ Ngoài 35 mục: cờ `can_delete` cho `GET /api/files`, `GET /api/comments` (`T
 do Node phục vụ, luật xóa theo từng thực thể đăng ký trong Node; chuyển sang Rust là việc của lane Nền.
 
 Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+## Trạng thái gói 6 + gói 1 (phiên w6, 28 mục), chấm 28/12/2026 11:10
+
+Xong 20 · Một phần 5 · Chưa làm 3. Tuyến chỉ có ở Rust thì bộ đối chiếu chỉ so ca chặn người chưa đăng nhập.
+
+| Phân hệ | Mục | Trạng thái | Ghi chú |
+|---|---|---|---|
+| meetings | Tìm giờ trống | Xong | Lưới giờ trống trong biểu mẫu họp, chỉ trả khung bận/nghỉ; tài khoản khách bị từ chối. Đã bấm thử khung bận; khung nghỉ phép mới có kiểm thử hàm |
+| meetings | Thẻ họp trong thông báo | Xong | Nút đã có từ trước nhưng không hiện với lời mời mới (loại `meeting` không khớp `meeting.`); đã sửa, thêm thành phần, một chạm, "Có thể dự" |
+| meetings | Xuất .ics | Xong | `GET /api/meetings/{id}/ics`, trùng UID với lịch đăng ký ở Cổng, có SEQUENCE và trạng thái hủy |
+| meetings | Điều hành họp trực tiếp | Một phần | Tab "Đang họp": bắt đầu/kết thúc, chuyển mục có đồng hồ, ghi chú. Biểu quyết mở bằng nút chuyển thẻ, chưa chia cột cạnh mục |
+| meetings | Việc tồn kỳ trước | Xong | Khối "Rà soát kỳ trước" trong thẻ Biên bản & kết luận, lọc theo quyền xem từng kỳ |
+| meetings | Trạng thái đang họp / kết thúc | Xong | Trạng thái đang họp / đã kết thúc lưu ở bảng riêng |
+| meetings | Có thể dự / dự trực tuyến | Xong | "Có thể tham dự" và "Xin dự trực tuyến" |
+| meetings | Đường dẫn họp trực tuyến | Xong | Đường dẫn họp trực tuyến (chỉ http/https, người quản lý cuộc họp sửa) |
+| meetings | Lịch hợp nhất | Một phần | Lịch ở Cổng có Tháng / Tuần / Ngày, gộp họp, nghỉ phép, đặt chỗ của chính mình; lịch mọi phòng vẫn xem ở thẻ Phòng họp |
+| booking | Nhóm tài nguyên | Một phần | Nhóm tài nguyên, người quản lý nhóm duyệt được. Tệp và trao đổi (Node phục vụ) chưa mở cho người quản lý nhóm — xem THIEU-API.md |
+| booking | Trường tùy chỉnh | Xong | Trường khai thêm theo loại tài nguyên, bắt buộc hoặc không |
+| booking | Hạn duyệt (SLA) | Xong | Hạn duyệt theo giờ, nhắc ở 3/4 hạn, quá hạn báo người quản lý đặt chỗ. Nhắc/leo thang mới kiểm bằng kiểm thử, chưa chờ chạy thật |
+| booking | Người theo dõi tài nguyên | Xong | Ô "Theo dõi tài nguyên này"; việc gửi thông báo cho người theo dõi chưa bấm xem |
+| booking | Xuất Excel danh sách | Xong | Nút Xuất Excel theo đúng bộ lọc đang chọn |
+| booking | Tạo công việc từ lượt đặt | Xong | Giao việc chuẩn bị ngay trong lượt đặt |
+| booking | Lưới theo giờ | Xong | Chế độ "Theo giờ"; bấm ô trống để đặt |
+| booking | Duyệt nhanh trong thông báo | Xong | Đã có sẵn (nút "Xử lý nhanh"); đã bấm duyệt thử ở 375px |
+| booking | Màn trùng lịch có gợi ý | Xong | Khung trùng lịch ngay trong biểu mẫu, gợi ý giờ khác và tài nguyên còn trống |
+| tasks | Chấm điểm công việc | Xong | Chấm điểm 0–10 kèm nhận xét, người chủ trì không tự chấm việc người khác giao |
+| tasks | Đồng bộ lịch Google | Một phần | Một chiều qua đường dẫn đăng ký `.ics` ở Cổng (đã có sẵn). Đồng bộ hai chiều cần máy khách HTTPS, chưa làm |
+| tasks | Thư nhắc việc theo mẫu | Một phần | Không chép mẫu thư của Base. Đã có nhắc trong hệ thống và thư theo tùy chọn của bản Node; thông báo do tuyến Rust tạo không gửi thư |
+| tasks | Đổi trạng thái trên dòng | Xong | Huy hiệu trạng thái bấm được: đổi thẳng Chưa làm ↔ Đang làm, báo cáo/duyệt thì mở chi tiết |
+| tasks | Ngăn xem nhanh | Xong | Bấm dòng mở ngăn xem nhanh, có "Mở trang đầy đủ" |
+| tasks | Nhập nhanh một dòng | Xong | Ô nhập nhanh trên danh sách, giao cho chính mình |
+| portal | Ghi chú, tài liệu cá nhân kiểu Xspace | **Chưa làm** | Ngoài phạm vi `portal` |
+| dashboard | Xuất Excel / PDF | Xong | Mã đã có; nay đã bấm thử |
+| dashboard | Nhúng nguồn ngoài | **Chưa làm** | Chủ ý, tránh đưa dữ liệu ra ngoài |
+| chat | Gọi thoại, gọi video | **Chưa làm** | Ngoài phạm vi |
 
 ## Trạng thái gói 8 (admin 14 · automation 7), cập nhật 25/12/2026
 

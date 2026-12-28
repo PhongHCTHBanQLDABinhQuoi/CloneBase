@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 90 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ **100%** (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 12:01
+- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 90 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ **100%** (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:10
 - Chi tiết cuộc họp, chuỗi họp và bản in là **trang riêng** (`/meetings/:id`, `/meetings/series/:sid`, `/meetings/:id/print?doc=`); kiểu dùng chung ở `views/meetings/meetings.css`.
 - Điểm có thêm so với bản cũ, cần giữ: bộ lọc danh sách, ô “Cả lịch đã hủy”, nút “+” đặt phòng trong lưới lịch phòng, thống kê theo tháng, 4 ô số đếm đầu phân hệ.
 - Phần còn lại chỉ là nhóm chức năng kiểu Lark ở mục 4 (chưa có cả máy chủ lẫn giao diện), không tính vào mức phủ.
@@ -177,17 +177,17 @@
 
 Tài liệu đối chiếu Base nhóm C (`docs/song-song/doi-chieu-base-C-office.md`) **không liệt kê chức năng nào của Base Meeting là “Thiếu”**: 15/15 nhóm đều đã có ở Node, trong đó Rust đã native 12 nhóm; 3 nhóm từng ghi “Proxy-Node” (họp lặp lại, mẫu in .docx, thống kê) **đến nay đã có tuyến Rust đầy đủ** — tài liệu đó cần cập nhật. Khoảng trống còn lại đến từ đặc tả kiểu Lark (`docs/lark/meetings.md`):
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| **Tìm giờ trống (lưới rảnh/bận)**: xem song song lịch bận của từng người được mời, ngày nghỉ phép và lịch phòng trên một trục thời gian khi đang chọn giờ | Lark Calendar | Cao | Hiện chỉ báo trùng **sau khi** đã chọn giờ (`/check`). Cần tuyến `GET /api/meetings/availability` — chỉ trả `start_at, end_at, status: busy\|timeoff`, **tuyệt đối không trả tiêu đề / địa điểm / thành phần** của cuộc họp người tìm giờ không được xem. |
-| **Thẻ cuộc họp trong thông báo** có nút xác nhận tham dự một chạm + tóm tắt giờ, địa điểm, chủ trì | Lark Calendar | Cao | Lãnh đạo xác nhận trên điện thoại. Dùng lại `POST /{id}/respond`, chưa cần tuyến mới. |
-| **Xuất lịch `.ics`** để đồng bộ vào lịch cá nhân / Outlook (và cập nhật khi đổi giờ, hủy) | Lark Calendar | Vừa | Cần `GET /api/meetings/{id}/ics` + lưu `ical_uid`, `ical_seq`. |
-| **Chế độ điều hành họp trực tiếp**: màn hình chia cột — mục chương trình đang chạy có đồng hồ đếm thời lượng, mở nhanh phiếu biểu quyết ngay cạnh mục đang thảo luận, ghi chú riêng song song biên bản chung | Lark Meetings | Vừa | Cần trạng thái `live_state`, `active_agenda_id`, `agenda_started_at` và tuyến `POST /{id}/live/agenda/{aid}`. Trước mắt giao diện có thể làm nhẹ: một tab “Đang họp” gom Chương trình + Điểm danh nhanh + Biên bản. |
-| **Việc tồn từ kỳ trước** của chuỗi họp: tự kéo kết luận / công việc chưa hoàn thành của kỳ trước lên mục “Rà soát kỳ trước” của kỳ này | Lark Calendar (recurring) | Vừa | Rất hợp với giao ban tuần. Cần `GET /api/meetings/{id}/carry-over` lọc theo `series_id`. |
-| **Trạng thái cuộc họp “đang họp / đã kết thúc”** (hiện chỉ có `scheduled` và `cancelled`) | Lark Meetings | Thấp | Giao diện đang suy “đã diễn ra” từ `end_at < hiện tại`. Đủ dùng cho cơ quan nhỏ. |
-| **Phản hồi “Có thể tham dự” (`tentative`)** và “xin dự trực tuyến” | Lark Calendar | Thấp | Hiện chỉ có `pending / accept / decline`. |
-| **Họp trực tuyến / kết hợp**: đường dẫn phòng họp trực tuyến trên thẻ cuộc họp | Lark Meetings | Thấp | Cần cột `meeting_mode`, `online_link`. |
-| Lịch hợp nhất ngày / tuần / tháng (gộp cuộc họp của tôi + lịch phòng + ngày nghỉ) | Lark Calendar | Thấp | Giao diện ghép được từ `/week` + `/rooms/schedule` hiện có. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Tình trạng (chấm lại 28/12/2026 11:10) |
+|---|---|---|---|---|
+| **Tìm giờ trống (lưới rảnh/bận)**: xem song song lịch bận của từng người được mời, ngày nghỉ phép và lịch phòng trên một trục thời gian khi đang chọn giờ | Lark Calendar | Cao | Hiện chỉ báo trùng **sau khi** đã chọn giờ (`/check`). Cần tuyến `GET /api/meetings/availability` — chỉ trả `start_at, end_at, status: busy\|timeoff`, **tuyệt đối không trả tiêu đề / địa điểm / thành phần** của cuộc họp người tìm giờ không được xem. | **Xong** — Lưới giờ trống trong biểu mẫu họp, chỉ trả khung bận/nghỉ; tài khoản khách bị từ chối. Đã bấm thử khung bận; khung nghỉ phép mới có kiểm thử hàm |
+| **Thẻ cuộc họp trong thông báo** có nút xác nhận tham dự một chạm + tóm tắt giờ, địa điểm, chủ trì | Lark Calendar | Cao | Lãnh đạo xác nhận trên điện thoại. Dùng lại `POST /{id}/respond`, chưa cần tuyến mới. | **Xong** — Nút đã có từ trước nhưng không hiện với lời mời mới (loại `meeting` không khớp `meeting.`); đã sửa, thêm thành phần, một chạm, "Có thể dự" |
+| **Xuất lịch `.ics`** để đồng bộ vào lịch cá nhân / Outlook (và cập nhật khi đổi giờ, hủy) | Lark Calendar | Vừa | Cần `GET /api/meetings/{id}/ics` + lưu `ical_uid`, `ical_seq`. | **Xong** — `GET /api/meetings/{id}/ics`, trùng UID với lịch đăng ký ở Cổng, có SEQUENCE và trạng thái hủy |
+| **Chế độ điều hành họp trực tiếp**: màn hình chia cột — mục chương trình đang chạy có đồng hồ đếm thời lượng, mở nhanh phiếu biểu quyết ngay cạnh mục đang thảo luận, ghi chú riêng song song biên bản chung | Lark Meetings | Vừa | Cần trạng thái `live_state`, `active_agenda_id`, `agenda_started_at` và tuyến `POST /{id}/live/agenda/{aid}`. Trước mắt giao diện có thể làm nhẹ: một tab “Đang họp” gom Chương trình + Điểm danh nhanh + Biên bản. | **Một phần** — Tab "Đang họp": bắt đầu/kết thúc, chuyển mục có đồng hồ, ghi chú. Biểu quyết mở bằng nút chuyển thẻ, chưa chia cột cạnh mục |
+| **Việc tồn từ kỳ trước** của chuỗi họp: tự kéo kết luận / công việc chưa hoàn thành của kỳ trước lên mục “Rà soát kỳ trước” của kỳ này | Lark Calendar (recurring) | Vừa | Rất hợp với giao ban tuần. Cần `GET /api/meetings/{id}/carry-over` lọc theo `series_id`. | **Xong** — Khối "Rà soát kỳ trước" trong thẻ Biên bản & kết luận, lọc theo quyền xem từng kỳ |
+| **Trạng thái cuộc họp “đang họp / đã kết thúc”** (hiện chỉ có `scheduled` và `cancelled`) | Lark Meetings | Thấp | Giao diện đang suy “đã diễn ra” từ `end_at < hiện tại`. Đủ dùng cho cơ quan nhỏ. | **Xong** — Trạng thái đang họp / đã kết thúc lưu ở bảng riêng |
+| **Phản hồi “Có thể tham dự” (`tentative`)** và “xin dự trực tuyến” | Lark Calendar | Thấp | Hiện chỉ có `pending / accept / decline`. | **Xong** — "Có thể tham dự" và "Xin dự trực tuyến" |
+| **Họp trực tuyến / kết hợp**: đường dẫn phòng họp trực tuyến trên thẻ cuộc họp | Lark Meetings | Thấp | Cần cột `meeting_mode`, `online_link`. | **Xong** — Đường dẫn họp trực tuyến (chỉ http/https, người quản lý cuộc họp sửa) |
+| Lịch hợp nhất ngày / tuần / tháng (gộp cuộc họp của tôi + lịch phòng + ngày nghỉ) | Lark Calendar | Thấp | Giao diện ghép được từ `/week` + `/rooms/schedule` hiện có. | **Một phần** — Lịch ở Cổng có Tháng / Tuần / Ngày, gộp họp, nghỉ phép, đặt chỗ của chính mình; lịch mọi phòng vẫn xem ở thẻ Phòng họp |
 
 ## 5. Thứ tự làm đề nghị
 

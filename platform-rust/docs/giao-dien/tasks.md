@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 98 · `/ui` đã Có: 98 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 12:00
+- Số chức năng (dòng bảng mục 2): 98 · `/ui` đã Có: 98 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:10
 - Màn hình: `/tasks`, `/tasks/:id`, `/tasks/projects`, `/tasks/projects/:id` (7 thẻ), `/tasks/recurring`, `/tasks/team`, `/tasks/import`, `/tasks/report` (3 thẻ); 4 chế độ xem Danh sách / Kanban / Gantt / Lịch.
 - Đợt 26/12/2026 12:00 đã sửa các chỗ giao diện gọi sai tên trường của máy chủ: tạo từ mẫu và nhân bản dự án (thiếu ngày bắt đầu), đồng quản lý, nhân bản việc, màu nhãn, lịch lặp, báo cáo tiến độ, lịch sử gia hạn, tên cột khi nhập Excel.
 - Cách kiểm ghi trong từng dòng: "Chrome ẩn" là đã bấm/mở trên màn hình bản mẫu; "API" là gọi đúng tham số giao diện gửi, chưa bấm. Đối chiếu Node ↔ Rust (ra-check) do người điều phối chạy riêng.
@@ -130,14 +130,14 @@ Quy ước: mọi đường dẫn dưới đây đều có tuyến Rust gốc (t
 11. Trạng thái chung: khung chờ tải, trạng thái rỗng có hướng dẫn, băng lỗi có nút thử lại; lỗi 403 hiện "Bạn không có quyền…", 404 hiện "Không tìm thấy công việc/dự án"; mọi phản hồi có `warnings[]`/`shifted[]` phải hiện thông báo vàng.
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| Chấm điểm/đánh giá công việc tách riêng trước khi hoàn thành (thang điểm) | Base Wework | Thấp | Hiện có duyệt Đạt/Không đạt + nhận xét, đủ cho quy chế KPI nội bộ. |
-| Đồng bộ lịch Google | Base Wework | Thấp | Cơ quan nhà nước nhỏ, không bắt buộc. |
-| Thư nhắc việc theo mẫu gốc của Base | Base Wework | Vừa | Nhắc hạn/quá hạn đã có qua thông báo trong hệ thống (tiến trình nền Node). |
-| Bấm huy hiệu trạng thái ngay trên dòng danh sách để đổi nhanh | Lark Tasks (docs/lark/tasks.md) | Vừa | Máy chủ đã có `/start`, `/move`; chỉ thiếu giao diện. |
-| Ngăn kéo chi tiết trượt từ phải, giữ nguyên danh sách phía sau | Lark Tasks | Vừa | `/ui` mở chi tiết thành trang riêng; có thể thêm ngăn kéo xem nhanh, kèm nút "mở trang đầy đủ". |
-| Nhập nhanh một dòng (gõ tên việc + Enter) ngay trên danh sách | Lark Tasks | Thấp | Máy chủ đủ (POST /api/tasks với mặc định). |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Tình trạng (chấm lại 28/12/2026 11:10) |
+|---|---|---|---|---|
+| Chấm điểm/đánh giá công việc tách riêng trước khi hoàn thành (thang điểm) | Base Wework | Thấp | Hiện có duyệt Đạt/Không đạt + nhận xét, đủ cho quy chế KPI nội bộ. | **Xong** — Chấm điểm 0–10 kèm nhận xét, người chủ trì không tự chấm việc người khác giao |
+| Đồng bộ lịch Google | Base Wework | Thấp | Cơ quan nhà nước nhỏ, không bắt buộc. | **Một phần** — Một chiều qua đường dẫn đăng ký `.ics` ở Cổng (đã có sẵn). Đồng bộ hai chiều cần máy khách HTTPS, chưa làm |
+| Thư nhắc việc theo mẫu gốc của Base | Base Wework | Vừa | Nhắc hạn/quá hạn đã có qua thông báo trong hệ thống (tiến trình nền Node). | **Một phần** — Không chép mẫu thư của Base. Đã có nhắc trong hệ thống và thư theo tùy chọn của bản Node; thông báo do tuyến Rust tạo không gửi thư |
+| Bấm huy hiệu trạng thái ngay trên dòng danh sách để đổi nhanh | Lark Tasks (docs/lark/tasks.md) | Vừa | Máy chủ đã có `/start`, `/move`; chỉ thiếu giao diện. | **Xong** — Huy hiệu trạng thái bấm được: đổi thẳng Chưa làm ↔ Đang làm, báo cáo/duyệt thì mở chi tiết |
+| Ngăn kéo chi tiết trượt từ phải, giữ nguyên danh sách phía sau | Lark Tasks | Vừa | `/ui` mở chi tiết thành trang riêng; có thể thêm ngăn kéo xem nhanh, kèm nút "mở trang đầy đủ". | **Xong** — Bấm dòng mở ngăn xem nhanh, có "Mở trang đầy đủ" |
+| Nhập nhanh một dòng (gõ tên việc + Enter) ngay trên danh sách | Lark Tasks | Thấp | Máy chủ đủ (POST /api/tasks với mặc định). | **Xong** — Ô nhập nhanh trên danh sách, giao cho chính mình |
 
 ## 5. Việc còn lại
 Các dòng ở mục 2 đã đủ giao diện. Còn lại là các mục ở bảng mục 4 (chưa có trong hệ thống cũ) — làm khi được yêu cầu.
