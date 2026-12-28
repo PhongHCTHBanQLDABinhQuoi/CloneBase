@@ -484,3 +484,43 @@ fn buoc_cap_so_luon_la_buoc_cuoi() {
     assert!(number_step_last(&mut vec![row(1, "sign", 1), row(2, "number", 2), row(3, "number", 3)]).is_err(), "chỉ một bước cấp số");
     assert_eq!(ext::number_placements().len(), 2);
 }
+
+#[tokio::test]
+async fn ban_nhap_ban_giao_va_khung_tren_trang() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let me = user(2, &[PERM_USE]);
+    // Bản nháp chỉ của người soạn — người khác (kể cả admin) không sửa/xóa được.
+    let (_, v) = body(extra::draft_create(ext(&svc), AuthUser(me.clone()), hdr(), Json(json!({"payload": {"title": "Nháp"}}))).await).await;
+    let draft = v["id"].as_i64().unwrap();
+    let (_, v) = body(extra::draft_list(ext(&svc), AuthUser(admin9())).await).await;
+    assert_eq!(v.as_array().unwrap().len(), 0);
+    let (st, _) = body(extra::draft_delete(ext(&svc), AuthUser(admin9()), hdr(), Path(draft)).await).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    // Hồ sơ có khung QR + ngày ký.
+    let fid = upload_pdf(&db, &svc.upload_dir, 2).await;
+    let marks = json!({"qr": {"page": 1, "x": 0.05, "y": 0.05, "w": 0.15, "h": 0.11}, "date": {"page": 1, "x": 0.55, "y": 0.1, "w": 0.4, "h": 0.04}});
+    let (st, v) = body(create(ext(&svc), AuthUser(me.clone()), core(), hdr(), Json(json!({"title": "Tờ trình C", "file_id": fid, "signers": [1], "marks": marks}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let id = v["id"].as_i64().unwrap();
+    // Chưa ủy quyền thì không bàn giao được.
+    let signer = user(1, &[PERM_USE]);
+    let give = || Json(json!({"user_id": 3}));
+    let (st, _) = body(extra::handover(ext(&svc), AuthUser(signer.clone()), core(), hdr(), Path(id), give()).await).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    sqlx::query("INSERT INTO dl_delegations (principal_id, delegate_id, start_at, end_at, status) VALUES (1, 3, '2000-01-01 00:00:00', '2999-01-01 00:00:00', 'active')").execute(&db).await.unwrap();
+    // Người nhận phải được dùng Ký điện tử.
+    let (st, _) = body(extra::handover(ext(&svc), AuthUser(signer.clone()), core(), hdr(), Path(id), give()).await).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    sqlx::query("INSERT INTO user_roles (user_id, role_id) SELECT 3, role_id FROM role_permissions WHERE perm_code = ? LIMIT 1").bind(PERM_USE).execute(&db).await.unwrap();
+    // Người khác không bàn giao hộ được, kể cả quản trị.
+    let (st, _) = body(extra::handover(ext(&svc), AuthUser(admin9()), core(), hdr(), Path(id), give()).await).await;
+    assert_ne!(st, StatusCode::OK);
+    let (st, v) = body(extra::handover(ext(&svc), AuthUser(signer), core(), hdr(), Path(id), give()).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let (st, v) = body(do_sign(ext(&svc), AuthUser(user(3, &[PERM_USE])), core(), hdr(), Path(id), Json(json!({"password": "Matkhau@123"}))).await).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["status"], json!("completed"));
+    let from: i64 = sqlx::query_scalar("SELECT delegated_from FROM esign_signers WHERE doc_id = ?").bind(id).fetch_one(&db).await.unwrap();
+    assert_eq!(from, 1);
+}

@@ -2,6 +2,13 @@ import { api } from '@/api/client';
 
 export const esignApi = {
   meta: () => api.get('/api/esign/meta'),
+  drafts: () => api.get('/api/esign/drafts'),
+  saveDraft: (id, payload) => (id ? api.put(`/api/esign/drafts/${id}`, { payload }) : api.post('/api/esign/drafts', { payload })),
+  deleteDraft: (id) => api.del(`/api/esign/drafts/${id}`),
+  handoverOptions: (id) => api.get(`/api/esign/${id}/handover`),
+  handover: (id, body) => api.post(`/api/esign/${id}/handover`, body),
+  driveSearch: (q) => api.get('/api/drive/search', { query: { q } }),
+  fromDrive: (id) => api.post(`/api/drive/files/${id}/send-to-esign`, {}),
   counts: () => api.get('/api/esign/counts'),
   list: (query) => api.get('/api/esign', { query }),
   bySource: (sourceType, sourceId) => api.get('/api/esign/by-source', { query: { source_type: sourceType, source_id: sourceId } }),
