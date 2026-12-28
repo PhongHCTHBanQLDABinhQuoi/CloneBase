@@ -18,6 +18,7 @@ export const timeoffApi = {
   bulkCreate: (body) => api.post('/api/timeoff/requests/bulk', body),
   update: (id, body) => api.put(`/api/timeoff/requests/${id}`, body),
   approve: (id, note) => api.post(`/api/timeoff/requests/${id}/approve`, { note }),
+  bulkApprove: (ids, note) => api.post('/api/timeoff/requests/bulk-approve', { ids, note }),
   reject: (id, reason) => api.post(`/api/timeoff/requests/${id}/reject`, { reason }),
   cancel: (id, reason) => api.post(`/api/timeoff/requests/${id}/cancel`, { reason }),
   docx: (id, templateId) => api.download(api.withQuery(`/api/timeoff/requests/${id}/docx`, { template_id: templateId }), `don-nghi-phep-${id}.docx`),

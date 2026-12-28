@@ -13,9 +13,9 @@
     <div v-if="slip.net" class="net-box">
       <div>
         <div>{{ slip.net.name || 'Thực lĩnh' }}</div>
-        <div v-if="slip.net.words" class="net-words">{{ slip.net.words }}</div>
+        <div v-if="slip.net.words" class="net-words">{{ masked ? 'Số tiền đang ẩn' : slip.net.words }}</div>
       </div>
-      <strong class="tabular">{{ fmtVal(slip.net.value, 'money') }}</strong>
+      <strong class="tabular">{{ show(slip.net.value, 'money') }}</strong>
     </div>
 
     <div v-for="g in slip.groups || []" :key="g.grp" class="slip-group">
@@ -23,7 +23,7 @@
       <div v-for="it in g.items" :key="it.code" class="slip-line">
         <span class="slip-name">{{ it.name }}</span>
         <span v-if="it.error" class="line-err">Lỗi tính</span>
-        <span v-else class="slip-val tabular" :class="{ 'val-text': it.kind === 'text' }">{{ fmtVal(it.value, it.kind) }}</span>
+        <span v-else class="slip-val tabular" :class="{ 'val-text': it.kind === 'text' }">{{ show(it.value, it.kind) }}</span>
       </div>
     </div>
     <p v-if="!(slip.groups || []).length" class="faint">Phiếu lương này không có khoản mục nào được hiển thị.</p>
@@ -41,8 +41,11 @@ import { computed } from 'vue';
 import { fmtDateTime, fmtVal } from './payrollUtil';
 
 const props = defineProps({
-  slip: { type: Object, required: true }
+  slip: { type: Object, required: true },
+  masked: { type: Boolean, default: false }
 });
+// Che số tiền khi có người đứng cạnh; cột chữ (mã, ghi chú) vẫn đọc được.
+const show = (value, kind) => (props.masked && kind !== 'text' ? '••••••' : fmtVal(value, kind));
 const person = computed(() => props.slip.person || {});
 const sentAt = computed(() => {
   const at = props.slip.period && props.slip.period.sent_at;

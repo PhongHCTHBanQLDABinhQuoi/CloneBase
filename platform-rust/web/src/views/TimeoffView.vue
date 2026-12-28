@@ -56,7 +56,15 @@
       </div>
 
       <StateView :state="viewState" icon="calendar" title="Chưa có đơn nghỉ / công tác nào" :message="errorMsg" @retry="loadList">
-        <DataTable :columns="cols" :rows="rows" :scroll-x="1100" @row-click="openDetail">
+        <div v-if="canBulk" class="to-bulk">
+          <span class="faint">{{ picked.length ? `Đã chọn ${picked.length} đơn` : 'Chọn đơn để duyệt một lần' }}</span>
+          <BaseButton size="sm" variant="ok" :disabled="!picked.length" @click="bulkOpen = true">Duyệt {{ picked.length || '' }} đơn đã chọn</BaseButton>
+        </div>
+        <div v-if="bulkFailed.length" class="error-banner" role="alert">
+          <p>{{ bulkFailed.length }} đơn chưa duyệt được:</p>
+          <p v-for="f in bulkFailed" :key="f.id"><button type="button" class="to-chip" @click="openDetail({ id: f.id })">{{ f.name }}</button> {{ f.error }}</p>
+        </div>
+        <DataTable v-model:checked-keys="picked" :columns="cols" :rows="rows" :scroll-x="1100" :checkable="canBulk" :row-selectable="(row) => row.status === 'pending'" @row-click="openDetail">
           <template #cell-user_name="{ row }">
             <div><b>{{ row.user_name }}</b><div class="faint">{{ row.department_name || '' }}</div></div>
           </template>
@@ -85,6 +93,7 @@
       </StateView>
     </template>
 
+    <PersonalHub v-else-if="tab === 'me'" />
     <TimeoffCalendarTab v-else-if="tab === 'calendar'" @open="(id) => openDetail({ id })" />
     <TimeoffOverviewTab v-else-if="tab === 'overview'" :key="overviewKey" @proxy-create="onOverviewProxy" />
     <TimeoffBalancesTab v-else-if="tab === 'balances'" />
@@ -92,6 +101,8 @@
     <TimeoffReportTab v-else-if="tab === 'report'" />
     <TimeoffTypesTab v-else-if="tab === 'types'" :types="types" @changed="loadMeta" />
     <TimeoffTemplatesTab v-else-if="tab === 'templates'" :types="types" />
+
+    <ConfirmModal :open="bulkOpen" :title="`Duyệt ${picked.length} đơn?`" message="Mỗi đơn được kiểm quyền và quỹ phép riêng; đơn không đủ điều kiện sẽ được báo lại." reason-mode="optional" reason-label="Ghi chú chung" ok-text="Duyệt" :loading="bulkBusy" @close="bulkOpen = false" @confirm="bulkApprove" />
 
     <TimeoffFormModal
       :open="formOpen"
@@ -137,6 +148,8 @@ import DeptSelect from '@/components/shared/DeptSelect.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import TimeoffFormModal from './timeoff/TimeoffFormModal.vue';
 import TimeoffDetailDrawer from './timeoff/TimeoffDetailDrawer.vue';
+import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import PersonalHub from './timeoff/PersonalHub.vue';
 import TimeoffCalendarTab from './timeoff/TimeoffCalendarTab.vue';
 import TimeoffOverviewTab from './timeoff/TimeoffOverviewTab.vue';
 import TimeoffBalancesTab from './timeoff/TimeoffBalancesTab.vue';
@@ -156,6 +169,7 @@ const managesDept = computed(() => dir.managedDeptIds(auth.user?.id).length > 0)
 
 const navTabs = [
   { key: 'list', label: 'Danh sách đơn' },
+  { key: 'me', label: 'Của tôi' },
   { key: 'calendar', label: 'Lịch vắng mặt' },
   { key: 'overview', label: 'Lịch tổng quan' },
   { key: 'balances', label: 'Quỹ phép' },
@@ -205,6 +219,30 @@ const cols = [
   { key: 'status', label: 'Trạng thái', width: 125 },
   { key: 'created_at', label: 'Ngày nộp', width: 130 }
 ];
+const picked = ref([]);
+const bulkOpen = ref(false);
+const bulkBusy = ref(false);
+const bulkFailed = ref([]);
+const canBulk = computed(() => scope.value === 'approve' && rows.value.some((r) => r.status === 'pending'));
+// Đổi bộ lọc hay phạm vi thì bỏ chọn, tránh duyệt nhầm đơn không còn trên màn hình.
+watch(rows, () => { picked.value = []; });
+watch(scope, () => { bulkFailed.value = []; });
+async function bulkApprove(note) {
+  bulkBusy.value = true;
+  try {
+    const names = new Map(rows.value.map((r) => [r.id, `${r.user_name} · ${r.type_name}`]));
+    const res = await timeoffApi.bulkApprove(picked.value, note || '');
+    bulkOpen.value = false;
+    toast.push(`Đã duyệt ${res.approved.length} đơn.`, res.failed.length ? 'warn' : 'ok');
+    res.warnings.forEach((w) => toast.push(w.warning, 'warn', 6000));
+    bulkFailed.value = res.failed.map((f) => ({ ...f, name: names.get(f.id) || `#${f.id}` }));
+    reloadAll();
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    bulkBusy.value = false;
+  }
+}
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
 
 function queryObj() {
@@ -281,4 +319,5 @@ onMounted(async () => {
 .to-chip { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
 .to-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 @media (max-width: 820px) { .to-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.to-bulk { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 8px; }
 </style>

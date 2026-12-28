@@ -51,8 +51,8 @@
             <div v-for="w in WEEK_HDR" :key="w" class="am-dow">{{ w }}</div>
             <template v-for="(cell, i) in calCells" :key="i">
               <div v-if="!cell" class="am-day am-blank" />
+              <div v-else class="am-wrap">
               <button
-                v-else
                 type="button"
                 :class="['am-day', `am-${DAY_TONE[cell.status] || 'todo'}`, { today: cell.date === todayIso() }]"
                 @click="selectedDay = cell"
@@ -71,6 +71,8 @@
                 </div>
                 <div v-for="t in cellTags(cell)" :key="t" class="am-tag">{{ t }}</div>
               </button>
+              <button v-if="needsExplain(cell)" type="button" class="am-fix" :aria-label="`Giải trình ngày ${fmtDate(cell.date)}`" @click="create('correction', cell.date)">Giải trình</button>
+              </div>
             </template>
           </div>
           <DataTable v-else :columns="cols" :rows="my.s.data.days" row-key="date" :page-size="31" @row-click="(row) => (selectedDay = row)">
@@ -81,6 +83,7 @@
             <template #cell-status="{ row }">
               <StatusChip :tone="DAY_TONE[row.status] || 'todo'">{{ meta.day_status[row.status] || row.status }}</StatusChip>
               <span v-if="row.pending_correction_id" class="faint"> (chờ duyệt đề xuất)</span>
+              <BaseButton v-if="needsExplain(row)" size="sm" variant="secondary" :aria-label="`Giải trình ngày ${fmtDate(row.date)}`" @click.stop="create('correction', row.date)">Giải trình</BaseButton>
             </template>
             <template #cell-late="{ row }">{{ row.late_minutes || row.early_minutes ? `${row.late_minutes || 0} / ${row.early_minutes || 0}` : '—' }}</template>
           </DataTable>
@@ -177,6 +180,9 @@ function cellTags(c) {
   if (c.status === 'ongoing' && !c.check_in) t.push('Chưa chấm công vào');
   return t;
 }
+// Ngày bất thường của chính mình, chưa giải trình và bảng công còn mở.
+const needsExplain = (c) => isSelf.value && !my.s.data?.locked && c.date <= todayIso() && !c.excused && !c.pending_correction_id
+  && (['absent', 'incomplete'].includes(c.status) || !!c.late_minutes || !!c.early_minutes);
 function create(type, date) {
   selectedDay.value = null;
   setQuery({ tab: 'requests', type, new: 1, date: date || '' });
@@ -239,4 +245,7 @@ onMounted(reload);
 .am-kv dd { margin: 0; }
 .am-tag { font-size: 10px; color: var(--accent-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) { .am-cal { gap: 3px; } .am-day { min-height: 58px; padding: 4px; } .am-st, .am-tm, .am-tag { display: none; } .am-kv { grid-template-columns: 1fr; gap: 2px; } }
+.am-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.am-wrap > .am-day { flex: 1; width: 100%; }
+.am-fix { border: 1px solid var(--warn); background: var(--surface); color: var(--warn); border-radius: var(--r-sm); font-size: 11.5px; padding: 3px 2px; cursor: pointer; }
 </style>

@@ -14,6 +14,7 @@ use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream, StringFo
 
 pub mod ttf;
 pub mod img;
+pub mod slip;
 
 const PW: f64 = 595.28; // A4 dọc (pt)
 const PH: f64 = 841.89;

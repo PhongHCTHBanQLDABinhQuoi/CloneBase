@@ -21,6 +21,7 @@ export const goalsApi = {
   createPeriod: (body) => api.post('/api/goals/periods', body),
   updatePeriod: (pid, body) => api.put(`/api/goals/periods/${pid}`, body),
   removePeriod: (pid) => api.del(`/api/goals/periods/${pid}`),
+  copyPeriod: (pid, body) => api.post(`/api/goals/periods/${pid}/copy`, body),
   periodStatus: (pid, status) => api.post(`/api/goals/periods/${pid}/status`, { status }),
   periodLock: (pid, locked) => api.post(`/api/goals/periods/${pid}/lock`, { locked }),
 
