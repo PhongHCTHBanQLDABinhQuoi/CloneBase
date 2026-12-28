@@ -342,7 +342,7 @@ async function doLogin(){
   const r=await api('POST','/api/auth/login',{username:u.value,password:p.value});
   let j={};try{j=await r.json();}catch(e){}
   if(!r.ok){document.getElementById('loginMsg').textContent=j.error||'Đăng nhập thất bại';return;}
-  ME=j;showApp();
+  ME=j.user||j;showApp();
 }
 async function logout(){if(!confirm('Đăng xuất khỏi hệ thống?'))return;await api('POST','/api/auth/logout');ME=null;location.reload();}
 
@@ -859,7 +859,7 @@ function gObjCard(o){const rows=Object.entries(o).filter(([k,v])=>v!=null&&typeo
 /* ========== boot ========== */
 document.getElementById('artLogo').innerHTML=I('building');
 ['f1','f2','f3'].forEach((id,i)=>{const el=document.getElementById(id);el.insertAdjacentHTML('afterbegin',I(['newspaper','tasks','send'][i]));});
-(async()=>{const r=await api('GET','/api/auth/me');if(r.ok){ME=await r.json();showApp();}})();
+(async()=>{const r=await api('GET','/api/auth/me');if(r.ok){const j=await r.json();ME=j.user||j;showApp();}})();
 </script>
 </body>
 </html>

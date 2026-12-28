@@ -2,6 +2,17 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { api, setUnauthorizedHandler, setAccountGateHandler, setSamplePreview } from '@/api/client';
 
+/**
+ * Hình dạng của `/api/auth/login` và `/api/auth/me`: bản Node trả `{ user, nav }`, còn cổng Rust
+ * trước đây trả phẳng. Kho này dùng một đối tượng người dùng PHẲNG có kèm `nav` (xem
+ * `components/layout/nav.js` đọc `auth.user?.nav`), nên gỡ vỏ `user` ra nếu có. Viết chịu cả hai
+ * hình dạng để giao diện không phụ thuộc bên nào trả kiểu gì.
+ */
+function flatUser(me) {
+  if (!me || !me.user) return me;
+  return { ...me.user, nav: me.nav ?? me.user.nav };
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null);
   const booting = ref(true);
@@ -74,7 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
       }
       previewMode.value = false;
       setSamplePreview(false);
-      const me = await api.get('/api/auth/me');
+      const me = flatUser(await api.get('/api/auth/me'));
       await refreshSecurity(me);
       user.value = me;
       return true;
@@ -91,7 +102,7 @@ export const useAuthStore = defineStore('auth', () => {
    * màn đăng nhập phải gọi tiếp `verifyTwoFactor`.
    */
   async function login(username, password, remember = false) {
-    const me = await api.post('/api/auth/login', { username, password, remember });
+    const me = flatUser(await api.post('/api/auth/login', { username, password, remember }));
     previewMode.value = false;
     setSamplePreview(false);
     if (me && me.twofa_required) return me;
@@ -104,7 +115,7 @@ export const useAuthStore = defineStore('auth', () => {
   /** Bước 2: mã 6 số trong ứng dụng xác thực hoặc mã dự phòng. Thành công thì nạp lại người dùng từ phiên mới. */
   async function verifyTwoFactor(challenge, code) {
     const out = await api.post('/api/auth/login/2fa', { challenge, code });
-    const me = await api.get('/api/auth/me');
+    const me = flatUser(await api.get('/api/auth/me'));
     previewMode.value = false;
     setSamplePreview(false);
     await refreshSecurity(me);
@@ -116,7 +127,7 @@ export const useAuthStore = defineStore('auth', () => {
   /** Đổi mật khẩu (bắt buộc ở lần đăng nhập đầu); xong thì nạp lại người dùng để bỏ cờ `must_change_password`. */
   async function changePassword(oldPassword, newPassword) {
     await api.post('/api/auth/change-password', { old_password: oldPassword, new_password: newPassword });
-    const me = await api.get('/api/auth/me');
+    const me = flatUser(await api.get('/api/auth/me'));
     await refreshSecurity(me);
     user.value = me;
     return me;

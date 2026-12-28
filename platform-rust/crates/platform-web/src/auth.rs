@@ -560,21 +560,36 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     } else {
         None
     };
-    Json(json!({
+    // HÌNH DẠNG: trả CẢ HAI, và đây là cố ý.
+    //  * Node (`server/core/routes.js:164`) trả `{ user: publicUser(u), nav }` — thông tin người dùng
+    //    nằm trong khoá `user`. Bộ kiểm hợp đồng `recruit-training`/`training` đọc thẳng
+    //    `data.user.id` ở dòng chuẩn bị, nên thiếu khoá đó là kịch bản chết ngay, chưa chạy ca nào.
+    //  * Nhưng giao diện của chính kho này đọc PHẲNG: `web/src/stores/auth.js` đặt `user.value = me`
+    //    và `web/src/components/layout/nav.js` đọc `auth.user?.nav`. Bản đã dựng sẵn trong
+    //    `web/dist` cũng vậy, mà dựng lại gói đó là việc ngoài phạm vi một lane.
+    // Nên: các trường phẳng giữ nguyên cho giao diện, thêm khoá `user` lồng cho đúng hợp đồng Node.
+    // Đây là tập cha của cả hai, không bộ kiểm nào đòi phản hồi KHÔNG có trường thừa.
+    let profile = json!({
         "id": user.id,
         "username": user.username,
         "full_name": full_name,
         "title": title,
         "is_admin": user.is_admin,
         "perms": user.perms,
+        "department_id": user.department_id,
+        "is_manager": user.is_manager,
+        "managedDeptIds": user.managed_dept_ids,
+        "directReportIds": user.direct_report_ids,
         "expires_at": expires_at,
         "must_change_password": acc.must_change || must_change.map(|v| v != 0).unwrap_or(false),
         "is_guest": acc.guest,
         "allowed_modules": guest,
-        "nav": nav,
         "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
-    }))
-    .into_response()
+    });
+    let mut body = profile.as_object().cloned().unwrap_or_default();
+    body.insert("nav".into(), json!(nav));
+    body.insert("user".into(), profile.clone());
+    Json(serde_json::Value::Object(body)).into_response()
 }
 
 #[derive(Deserialize)]

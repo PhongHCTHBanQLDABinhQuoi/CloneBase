@@ -1,0 +1,189 @@
+# Đợt 4 — Lane 3: `recruit-training` + `training`
+
+Nhánh `gate/training`, worktree `D:\code banqlda\CloneBase-g3`, cổng riêng **8415 / 8416**.
+Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
+
+## 1. Số thật, cả hai lần chạy
+
+Đo bằng `platform-rust/scripts/gate-mod.ps1`, mỗi lần gọi một CSDL tạm mới, hai chiều
+(một lượt qua cổng Rust bật cả 29 phân hệ + 6 nhóm lõi, một lượt `-NodeControl` thẳng vào Node).
+
+| Bộ | Node (đối chiếu) | Rust (qua cổng) | Trước khi vá (bản đồ 28/12) |
+|---|---|---|---|
+| `recruit-training` | **249 đạt / 0 lỗi** (5,3 s) | **249 đạt / 0 lỗi** (24,4 s) | chết, mã thoát 2 |
+| `training` | **102 đạt / 0 lỗi** (2,8 s) | **102 đạt / 0 lỗi** (11,5 s) | chết, mã thoát 2 |
+
+Bộ `core` chạy lại để kiểm tra việc sửa file lõi không phá gì: **404 đạt / 0 lỗi** qua cổng Rust —
+đúng bằng con số trong `BAN-DO-CONG.md`.
+
+Cả ba con số phía Rust ở trên là của **lượt đo lại bằng `gate-mod.ps1` đã vá `UPLOAD_DIR`**
+(commit `37e76c0` của lane 6, đã rebase vào nhánh này trước khi đo lại). Lượt đo đầu của tôi chạy
+bằng bộ gate cũ cũng ra đúng ba con số ấy, nhưng theo cảnh báo của lane 6 thì mọi số Rust đo bằng
+bộ cũ đều không tin được, nên tôi bỏ chúng đi và chỉ ghi số của lượt sau. Ba bộ này không nhạy với
+cái bẫy đó vì `POST /api/files` và `GET /api/files/{id}` đều nằm trong `PORTED_CORE=files`, tức
+Rust vừa ghi vừa đọc trong cùng một thư mục của chính nó, không nhờ Node đọc hộ.
+
+`build.ps1 build -p platform-web` xanh. `build.ps1 test -j 2` xanh: **26 + 417 đạt, 0 lỗi, 1 bỏ qua**.
+
+`kiem-tuyen-gateway.mjs` sạch cho cả hai phân hệ, mã thoát 0:
+
+```
+## training: Node 53 tuyến | Rust xử lý 53 | nuốt nhầm 0 | 405 0 | xuống Node 0
+## recruit:  Node 78 tuyến | Rust xử lý 78 | nuốt nhầm 0 | 405 0 | xuống Node 0
+```
+
+Tức **cả hai nửa của cổng hợp nhất cho lane này đã đạt**. Nhưng tôi **không tự gộp vào `main`** và
+**không thêm tên vào `PORTED_MODULES`** — nhiệm vụ của lane nói rõ là để nhánh `gate/training` cho
+phiên điều phối quyết, vì việc bật cờ phải đi cùng lane Nền.
+
+### Lưu ý về cách gọi: `-Suites training` chạy HAI bộ
+
+`tests/contract/run.mjs` chọn bộ theo `s.dir === w || s.modules.includes(w)`. Mà
+`tests/contract/recruit-training/suite.json` khai `"modules": ["recruit", "training"]`, nên
+`-Suites training` kéo theo **cả** `recruit-training`. Hệ quả cho con số ở trên:
+
+- Số của `recruit-training` lấy từ lượt gọi `-Suites recruit-training` — **chạy một mình**, CSDL sạch.
+- Số của `training` lấy từ lượt gọi `-Suites training` — `recruit-training` chạy trước nó trên
+  **cùng một CSDL**. Tức `training` đạt 102/0 ngay cả khi có bộ chạy trước làm bẩn vai trò người
+  thử; đây là điều kiện khó hơn chứ không dễ hơn. Không có cách gọi nào bắt `run.mjs` chạy riêng
+  mỗi `training` mà không sửa bộ kiểm, nên tôi để nguyên và ghi lại ở đây.
+
+## 2. Nguyên nhân gốc, nói bằng lời
+
+Cả hai bộ chết cùng một chỗ và cùng một lý do: **`GET /api/auth/me` của cổng Rust trả phẳng, còn
+Node trả lồng**.
+
+Node (`server/core/routes.js:164`) trả `{ user: publicUser(req.user), nav: navFor(...) }` — thông tin
+người dùng nằm trong trường `user`. Cổng Rust (`auth::me`) trả thẳng `{ id, username, perms, nav, … }`
+ở cấp gốc, không có trường `user` nào cả. Chú thích trong mã Rust nói là "cùng tên trường với bản Node
+nhưng đặt phẳng" — tức đây là lựa chọn cố ý từ trước, không phải sót.
+
+Hai bộ kiểm đọc thẳng `(...).data.user.id` ở dòng chuẩn bị đầu kịch bản
+(`recruit-training/api-test.mjs:50`, `training/api-test.mjs:48`) để lấy id của 9 người thử. Trên Rust
+`data.user` là `undefined` ⇒ `Cannot read properties of undefined (reading 'id')` ⇒ kịch bản dừng
+ngay, chưa chạy được ca nào. Đúng là "một chỗ hỏng, chết cả hai bộ" như dự đoán của phiên điều phối.
+
+**Vì sao 17 bộ kia không chết:** chúng đều tự chịu cả hai hình dạng. `core/api-test.mjs:31` có một
+dòng chuẩn hóa `if (!data.user) data.user = { ...data }`; `news-drive-chat`, `tables-automation`,
+`core/me-api-test.mjs` dùng `d.user || d`. Chỉ hai bộ của lane này đọc thẳng `data.user`, nên chỉ
+hai bộ này lộ ra lệch. Lệch vẫn có thật ở 17 bộ kia, chỉ là bộ kiểm che mất.
+
+## 3. Danh sách ca lệch
+
+Chỉ có **một** ca lệch, là chính cái chết ở bước chuẩn bị. Vá xong thì **toàn bộ 351 ca của hai bộ
+đạt ngay lần chạy đầu tiên** — không lộ thêm ca lệch nào phía sau.
+
+| # | Ca | Xử lý |
+|---|---|---|
+| 1 | Bước chuẩn bị: `data.user.id` của `GET /api/auth/me` (cả hai bộ) | **Đã vá** |
+
+### Đã vá như thế nào
+
+`crates/platform-web/src/auth.rs`, hàm `me`: **trả cả hai hình dạng** — giữ nguyên các trường phẳng
+và thêm khoá `user` lồng (cùng nội dung), `nav` vẫn ở cấp gốc. Nhân tiện bổ sung bốn trường
+`publicUser` của Node mà `platform_core::User` đã sẵn có nên không tốn truy vấn: `department_id`,
+`is_manager`, `managedDeptIds`, `directReportIds`.
+
+**Vì sao trả cả hai chứ không thay hẳn sang hình dạng Node.** Bản vá đầu của tôi thay hẳn, đo xanh
+cả ba bộ, nhưng sai: giao diện của chính kho này đọc **phẳng** —
+`platform-rust/web/src/stores/auth.js` đặt `user.value = me`, và
+`platform-rust/web/src/components/layout/nav.js:27` đọc `auth.user?.nav`. Nặng hơn: bản đã dựng sẵn
+trong `platform-rust/web/dist` cũng vậy, mà dựng lại gói đó (đổi băm tên tệp của cả bundle) là việc
+ngoài phạm vi một lane và sẽ chọi với 5 lane khác. Tập cha của hai hình dạng là cách duy nhất vừa
+đúng hợp đồng Node vừa không phải đụng `web/dist`. Không bộ kiểm nào đòi phản hồi **không có** trường
+thừa, nên tập cha vẫn qua cổng. Lane 1 (`gate/hrm-ipm`) tìm ra cùng nguyên nhân gốc và cũng chọn tập
+cha — hai lane hội tụ cùng một cách, nên gộp sẽ không chọi nhau về ý.
+
+Các nơi đọc `/api/auth/me` cũng sửa theo, viết **chịu cả hai hình dạng** để không lệ thuộc bên nào
+trả kiểu gì — nay là thừa, nhưng để phòng khi lane Nền dọn về đúng hình dạng Node:
+`crates/platform-web/src/workspace.html` và `demo.html` (mỗi tệp 2 dòng, `ME = j.user || j`), và
+`web/src/stores/auth.js` (thêm hàm `flatUser`, dùng ở 4 chỗ). **Không** dựng lại `web/dist`.
+
+**KHÔNG sửa bộ kiểm.** `core/api-test.mjs:31` giữ nguyên dòng chuẩn hóa — nay nó thành vô hại vì
+`data.user` đã có thật.
+
+### ⚠️ Có chạm file lõi dùng chung — cần biết khi gộp
+
+Lane này **có sửa `crates/platform-web/src/auth.rs`**, là file lõi 6 lane cùng đụng. Sửa gọn trong
+một hàm duy nhất (`pub async fn me`, khoảng 30 dòng), không đổi chữ ký, không đụng `main.rs`,
+`rbac.rs`, `scope.rs`. Hai tệp `.html` và `web/src/stores/auth.js` cũng là tệp dùng chung, mỗi tệp
+vài dòng.
+
+**Chồng lấn với lane 1 đã gỡ xong, gộp sạch.** Lane 1 (`gate/hrm-ipm`) **rút hẳn** thay đổi
+`/api/auth/me` khỏi nhánh họ, chỉ giữ phần `login` mà lane này không đụng. Nay mỗi nhánh có đúng một
+hunk trong `auth.rs`: lane 1 ở `login`, lane 3 ở `me`. Tôi thử gộp khan, **không tạo commit nào**:
+
+```
+git merge-tree --write-tree HEAD origin/gate/hrm-ipm   # mã thoát 0, không một xung đột
+```
+
+Cây kết quả (`bbd48bc`) có đủ **cả hai** bản vá — `body.insert("user", …)` của lane 3 ở dòng 591 và
+`with_user_key` của lane 1 ở dòng 433. Gộp thứ tự nào cũng sạch.
+
+**Việc dọn sau khi gộp (không gấp, lane 1 nêu):** `login` của lane 1 dùng hàm phụ `with_user_key`,
+còn `me` của lane này nội tuyến cùng một phép bọc. Gộp xong nên cho `me` dùng lại hàm đó. Không làm
+trước khi gộp được vì hàm ấy chưa có trong nhánh này.
+
+Nếu vẫn xung đột thì lấy bản nào cũng được miễn là **có cả khoá `user` lồng lẫn các trường phẳng**;
+giữ khối
+
+```rust
+let mut body = profile.as_object().cloned().unwrap_or_default();
+body.insert("nav".into(), json!(nav));
+body.insert("user".into(), profile.clone());
+```
+
+## 4. Cố ý để lệch, và vì sao
+
+### `POST /api/auth/login` vẫn trả phẳng — **không vá**, để lane Nền quyết
+
+Node trả `{ user: publicUser(user), nav }` ở cả `/api/auth/login` (`routes.js:94`) và
+`/api/auth/login/2fa` (`routes.js:109`). Cổng Rust vẫn trả phẳng
+`{ id, username, full_name, title, is_admin, perms, must_change_password }`.
+
+Không bộ kiểm nào của lane này đọc hình dạng đó (chúng chỉ dùng `/api/auth/me`), và 28 bộ kiểm đều
+đã viết chịu cả hai (`(r.data.user || r.data).must_change_password`). Nên vá nó **không làm đổi một
+con số nào** nhưng lại mở rộng vết sửa trong file lõi ra ba hàm, giữa lúc 5 lane khác đang sửa cùng
+file. Ghi lại để lane Nền làm một lượt cho gọn.
+
+### `publicUser` của Node còn ~20 trường cổng Rust chưa trả — **không vá**
+
+Trường `user` của Node còn `email`, `phone`, `department_name`, `position_id`, `position_name`,
+`job_group`, `avatar_color`, `avatar_url`, `roles`, `roleNames`, `last_login_at`, `hide_phone`,
+`hide_email`, `birth_date`, `hide_birth_date`, `twofa_enabled`, `twofa_required`, `must_setup_2fa`,
+`account_type`, `guest_org`. Cổng Rust chưa trả.
+
+Không ca nào của ba bộ đã đo (`recruit-training`, `training`, `core`) đòi các trường này — chỗ duy
+nhất chạm tới là `core/api-test.mjs:349` đọc `data.user.department_id`, và trường đó nay đã có. Thêm
+cả 20 trường sẽ cần truy vấn phòng ban, chức danh, ảnh đại diện, 2FA — một việc của lane Nền, không
+phải của lane này, và làm ở đây thì vết sửa trong `auth.rs` to hẳn lên. Ghi lại, không làm.
+
+## 5. Ghi chú vận hành
+
+Ba cái vấp của lượt chạy, ghi lại cho lane sau:
+
+1. Worktree mới **chưa có `node_modules`**, nên lượt chạy đầu hỏng ngay với
+   `Error: Cannot find module 'express'`, còn gate thì báo "Node KHONG len duoc sau 150 giay" —
+   thông điệp này dễ làm tưởng cổng Rust hỏng. Chạy `npm ci` trong worktree trước (114 gói, 3 giây).
+2. **Đụng cổng mà gate không phát hiện ra — nay ĐÃ VÁ trên `main`.** Một lượt của tôi có tiến trình lạ đang giữ 8415; Node
+   của gate chết với `EADDRINUSE` nhưng `Wait-Up` vẫn thấy `/api/meta` trả lời — của **máy chủ
+   người khác** — nên chạy tiếp và hỏng ở bước chuẩn bị với
+   `[prep] Khong dang nhap duoc admin: Tên đăng nhập hoặc mật khẩu không đúng (còn 3 lần thử)`.
+   Triệu chứng trông như lỗi mật khẩu, thật ra là lỗi cổng. Phiên điều phối đã chặn ở `cc8197a`
+   ("bay thu bay", bắt từ báo cáo này): script dừng ngay nếu thấy ai đang nghe trên cặp cổng.
+3. **16 tệp thử rơi vào `data/uploads` của worktree này** ở các lượt chạy bằng bộ gate cũ (đúng cái
+   bẫy `UPLOAD_DIR` của lane 6). Đây là `data/` của worktree `CloneBase-g3`, tạo hôm nay 28/12 và
+   trước đó không có tệp nào, **không phải `data/` thật của kho chính** — `D:\code banqlda\CloneBase\data`
+   vẫn chỉ có 2 mục và `app.db` vẫn mốc 16/12. Thư mục này nằm trong `.gitignore` nên không lên Git.
+   Tôi **để nguyên 16 tệp, không xóa** — xóa dữ liệu là việc để HCTH quyết. Các lượt đo lại bằng bộ
+   gate đã vá không ghi thêm tệp nào (vẫn đúng 16).
+
+4. **`core` có hai ca chạy đua, không phải lỗi bản port.** Một lượt `core` ra 402/2 với
+   `thân yêu cầu ghi đè tham số URL :: {"ok":true,"updated":0}` và
+   `bộ lọc rỗng: đánh dấu hết :: {"ok":true,"updated":2}`
+   (`tests/contract/core/notifications.mjs:89,93`). Lượt kế tiếp, cùng bản dựng, ra lại **404/0**.
+   Hai ca này gọi `/api/notifications/read-filtered` ngay sau `mention()`: thông báo chưa kịp sinh
+   thì lượt trước đếm 0, lượt sau đánh dấu 2. Tôi **không sửa bộ kiểm**, chỉ ghi lại — ai thấy
+   `core` ra 402/2 thì chạy lại trước khi kết luận.
+
+Lần dựng đầu trong worktree mới mất **21 phút 29 giây** (`build.ps1 build -p platform-web -j 2`).
