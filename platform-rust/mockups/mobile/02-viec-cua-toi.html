@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Việc của tôi (375px) — Mockup di động bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1; --brand: #0f172a; --brand-ink: #f8fafc;
+      --accent: #0369a1; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7; --danger: #b91c1c; --danger-soft: #fee2e2;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px; --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 4px 12px rgba(15,23,42,.08);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif; --focus-ring: 0 0 0 3px rgba(3,105,161,.22);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617; --brand-ink: #f8fafc;
+      --accent: #38bdf8; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16); --danger: #f87171; --danger-soft: rgba(248,113,113,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+    button, input { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .stage { max-width: 440px; margin: 0 auto; padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .ctrl-bar { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+    .ctrl-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ctrl-btn { min-height: 44px; padding: 0 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; }
+    .ctrl-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .phone { width: 375px; max-width: 100%; min-height: 700px; border: 2px solid var(--ink); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--sh-2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .m-head { background: var(--brand); color: var(--brand-ink); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+    .m-head h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .m-sub { font-size: 11.5px; color: #94a3b8; }
+    .head-btn { min-width: 44px; min-height: 44px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: var(--brand-ink); border-radius: var(--r-sm); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .chip-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .chip { min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .m-body { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .task-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 8px; }
+    .task-title { font-weight: 700; font-size: 14px; }
+    .task-meta { font-size: 12px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 6px 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.info { background: var(--accent-soft); color: var(--accent); }
+    .prog-bar { height: 6px; background: var(--border); border-radius: var(--r-pill); overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--accent); }
+    .act-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn { min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid transparent; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); }
+    .btn.secondary { background: var(--surface-2); color: var(--ink); border-color: var(--border-strong); }
+    .skel { height: 14px; border-radius: 4px; background: var(--border); margin-bottom: 8px; }
+    .state-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r); padding: 24px 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .state-box.err { border-style: solid; border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .m-nav { background: var(--surface); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 2px max(6px, env(safe-area-inset-bottom)); }
+    .m-nav a { min-height: 48px; color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: 600; border-radius: var(--r-sm); }
+    .m-nav .active { color: var(--accent); background: var(--accent-soft); }
+    .toast { position: absolute; left: 12px; right: 12px; bottom: 68px; background: var(--ink); color: var(--surface); padding: 10px 12px; border-radius: var(--r-sm); font-size: 12.5px; text-align: center; z-index: 40; }
+    @media (max-width: 400px) { .stage { padding: 0; } .ctrl-bar { border-radius: 0; } .phone { width: 100%; border: none; border-radius: 0; min-height: 100vh; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-btn active" data-state="ready">Đủ dữ liệu</button>
+        <button type="button" class="ctrl-btn" data-state="loading">Đang tải</button>
+        <button type="button" class="ctrl-btn" data-state="empty">Rỗng</button>
+        <button type="button" class="ctrl-btn" data-state="error">Lỗi</button>
+      </div>
+      <div class="ctrl-group">
+        <a class="ctrl-btn" href="../index.html">Mục lục</a>
+        <button type="button" class="ctrl-btn" id="themeBtn">Tối</button>
+      </div>
+    </div>
+
+    <div class="phone" aria-label="Màn việc của tôi 375px">
+      <header class="m-head">
+        <div><h1>Việc của tôi</h1><div class="m-sub">Công việc – Dự án · 375px</div></div>
+        <button type="button" class="head-btn" id="btnAdd" aria-label="Giao việc">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </header>
+
+      <div class="chip-strip" role="tablist" aria-label="Phạm vi công việc">
+        <button type="button" class="chip active" data-scope="lead">Tôi chủ trì (3)</button>
+        <button type="button" class="chip" data-scope="assigned">Tôi giao (1)</button>
+        <button type="button" class="chip" data-scope="coord">Tôi phối hợp (1)</button>
+        <button type="button" class="chip" data-scope="watch">Tôi theo dõi (1)</button>
+      </div>
+
+      <section class="m-body">
+        <div id="st-loading" class="hidden" aria-busy="true">
+          <div class="task-card"><div class="skel" style="width:40%"></div><div class="skel" style="width:92%"></div><div class="skel" style="width:100%"></div></div>
+          <div class="task-card"><div class="skel" style="width:52%"></div><div class="skel" style="width:84%"></div><div class="skel" style="width:70%"></div></div>
+        </div>
+        <div id="st-empty" class="state-box hidden">
+          <strong>Không có công việc trong mục này</strong>
+          <span style="font-size:12.5px;color:var(--ink-soft)">Chuyển sang thẻ phạm vi khác hoặc giao việc mới.</span>
+          <button type="button" class="btn secondary" id="btnBackLead">Về Tôi chủ trì</button>
+        </div>
+        <div id="st-error" class="state-box err hidden" role="alert">
+          <strong>Không tải được danh sách công việc</strong>
+          <span style="font-size:12.5px">Kết nối bị gián đoạn, vui lòng thử lại.</span>
+          <button type="button" class="btn secondary" id="btnRetry">Tải lại</button>
+        </div>
+        <div id="st-ready" style="display:flex;flex-direction:column;gap:10px"></div>
+      </section>
+
+      <nav class="m-nav" aria-label="Điều hướng chính">
+        <a class="active" href="02-viec-cua-toi.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Việc</span></a>
+        <a href="01-duyet-de-xuat.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Đề xuất</span></a>
+        <a href="06-tin-nhan.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Tin nhắn</span></a>
+        <a href="07-thong-bao.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Thông báo</span></a>
+        <a href="09-lich-hop.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>Khác</span></a>
+      </nav>
+      <div id="toast" class="toast hidden" role="status"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var TASKS = [
+        { id: 'CV-318', scope: 'lead', title: 'Tổng hợp báo cáo tiến độ tuần 53', due: 'Hạn: 29/12/2026 · 17:00', pct: 60, status: 'Đang làm', pri: 'Khẩn', act1: 'Cập nhật %', act2: 'Báo cáo kết quả' },
+        { id: 'CV-315', scope: 'lead', title: 'Rà soát hồ sơ thiết kế mẫu đợt 2', due: 'Quá hạn 1 ngày', pct: 25, status: 'Mới giao', pri: 'Quan trọng', act1: 'Bắt đầu', act2: 'Đề nghị gia hạn' },
+        { id: 'CV-312', scope: 'lead', title: 'Chuẩn bị tài liệu họp giao ban thứ Hai', due: 'Hạn: 30/12/2026 · 08:00', pct: 90, status: 'Chờ nộp', pri: 'Thường', act1: 'Cập nhật %', act2: 'Báo cáo kết quả' },
+        { id: 'CV-309', scope: 'assigned', title: 'Kiểm tra hiện trạng phòng họp A', due: 'Chờ duyệt kết quả', pct: 100, status: 'Chờ duyệt', pri: 'Thường', act1: 'Duyệt hoàn thành', act2: 'Trả lại' },
+        { id: 'CV-304', scope: 'coord', title: 'Phối hợp thống kê vật tư quý IV', due: 'Hạn: 31/12/2026 · 17:00', pct: 50, status: 'Đang làm', pri: 'Thường', act1: 'Cập nhật %', act2: 'Xem chi tiết' },
+        { id: 'CV-301', scope: 'watch', title: 'Tổng kết kế hoạch đào tạo năm', due: 'Hạn: 05/01/2027 · 17:00', pct: 40, status: 'Đang làm', pri: 'Thường', act1: 'Xem chi tiết', act2: 'Bỏ theo dõi' }
+      ];
+      var scope = 'lead', toastEl = document.getElementById('toast');
+      function toast(m) { toastEl.textContent = m; toastEl.classList.remove('hidden'); clearTimeout(toastEl._t); toastEl._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2200); }
+      function setState(st) {
+        document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.classList.toggle('active', b.dataset.state === st); });
+        ['ready', 'loading', 'empty', 'error'].forEach(function (k) { document.getElementById('st-' + k).classList.toggle('hidden', k !== st); });
+      }
+      function render() {
+        var box = document.getElementById('st-ready');
+        box.innerHTML = '';
+        var list = TASKS.filter(function (t) { return t.scope === scope; });
+        if (!list.length) { setState('empty'); return; }
+        list.forEach(function (t) {
+          var el = document.createElement('article');
+          el.className = 'task-card';
+          var priCls = t.pri === 'Khẩn' ? 'danger' : t.pri === 'Quan trọng' ? 'warn' : 'info';
+          el.innerHTML =
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<span class="badge info">' + t.id + '</span>' +
+              '<span class="badge ' + priCls + '">' + t.pri + '</span>' +
+              '<span class="badge ok">' + t.status + '</span>' +
+            '</div>' +
+            '<div class="task-title">' + t.title + '</div>' +
+            '<div class="task-meta"><span>' + t.due + '</span><span>Tiến độ: <strong>' + t.pct + '%</strong></span></div>' +
+            '<div class="prog-bar"><div class="prog-fill" style="width:' + t.pct + '%"></div></div>' +
+            '<div class="act-row">' +
+              '<button type="button" class="btn secondary">' + t.act1 + '</button>' +
+              '<button type="button" class="btn primary">' + t.act2 + '</button>' +
+            '</div>';
+          el.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { toast(b.textContent + ' · ' + t.id + ' (mô phỏng)'); }); });
+          box.appendChild(el);
+        });
+      }
+      document.querySelectorAll('.chip').forEach(function (c) {
+        c.addEventListener('click', function () {
+          document.querySelectorAll('.chip').forEach(function (x) { x.classList.remove('active'); });
+          c.classList.add('active'); scope = c.dataset.scope; setState('ready'); render();
+        });
+      });
+      document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.addEventListener('click', function () { setState(b.dataset.state); }); });
+      document.getElementById('btnBackLead').addEventListener('click', function () { document.querySelector('.chip[data-scope="lead"]').click(); });
+      document.getElementById('btnRetry').addEventListener('click', function () { setState('loading'); setTimeout(function () { setState('ready'); render(); toast('Đã tải lại'); }, 350); });
+      document.getElementById('btnAdd').addEventListener('click', function () { toast('Mở hộp Giao việc (mô phỏng)'); });
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var r = document.documentElement; var dark = r.getAttribute('data-theme') !== 'dark';
+        r.setAttribute('data-theme', dark ? 'dark' : 'light'); this.textContent = dark ? 'Sáng' : 'Tối';
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
