@@ -461,6 +461,9 @@ impl RecruitService {
 /// Cột chốt vòng / chấm ẩn danh chưa dùng thì không xuất hiện trong phản hồi (giữ hình dạng cũ).
 pub(crate) fn without_unused(mut v: Value) -> Value {
     if let Some(o) = v.as_object_mut() {
+        // Thông tin phê duyệt trả riêng trong khối `approval` (chỉ khi bật tính năng).
+        o.remove("approved_at");
+        o.remove("approved_by");
         for k in ["locked_at", "locked_by", "anonymous_scoring"] {
             if o.get(k).is_some_and(|x| x.is_null() || x.as_i64() == Some(0)) {
                 o.remove(k);

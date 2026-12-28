@@ -400,9 +400,9 @@ fn has_tasks_table_sync() -> bool {
 }
 async fn process_items(db: &PgPool, pid: i64) -> Vec<Value> {
     let _ = has_tasks_table_sync();
-    all(db, "SELECT i.*, u.full_name AS owner_name, od.name AS owner_department, ud.full_name AS done_by_name, \
+    all(db, "SELECT i.*, u.full_name AS owner_name, ud.full_name AS done_by_name, \
              t.status AS task_status, t.deleted_at AS task_deleted_at, t.due_date AS task_due, t.progress AS task_progress \
-             FROM ob_items i LEFT JOIN users u ON u.id = i.owner_id LEFT JOIN departments od ON od.id = u.department_id LEFT JOIN users ud ON ud.id = i.done_by LEFT JOIN tasks t ON t.id = i.task_id \
+             FROM ob_items i LEFT JOIN users u ON u.id = i.owner_id LEFT JOIN users ud ON ud.id = i.done_by LEFT JOIN tasks t ON t.id = i.task_id \
              WHERE i.process_id = ? ORDER BY i.sort_order, i.id", &[P::I(pid)]).await
         .into_iter().map(without_empty_course).collect()
 }

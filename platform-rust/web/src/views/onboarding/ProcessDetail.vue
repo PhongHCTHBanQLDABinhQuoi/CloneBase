@@ -185,6 +185,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
@@ -218,6 +219,8 @@ const can = computed(() => p.value?.can || {});
 const items = computed(() => p.value?.items || []);
 const progress = computed(() => p.value?.progress || {});
 const auth = useAuthStore();
+const directory = useDirectoryStore();
+directory.load();
 // Mốc hội nhập theo số ngày lịch kể từ ngày bắt đầu (ngày bắt đầu = ngày 1).
 function milestone(it) {
   if (p.value?.kind !== 'onboard' || !it.due_date || !p.value.start_date) return '';
@@ -230,7 +233,7 @@ function milestone(it) {
 }
 const groupBy = ref('milestone');
 function groupOf(it) {
-  if (groupBy.value === 'dept') return it.owner_id ? it.owner_department || 'Chưa thuộc phòng' : 'Chưa xác định người phụ trách';
+  if (groupBy.value === 'dept') return it.owner_id ? directory.dept(directory.user(it.owner_id)?.department_id)?.name || 'Chưa thuộc phòng' : 'Chưa xác định người phụ trách';
   return groupBy.value === 'milestone' ? milestone(it) : '';
 }
 const ordered = computed(() => {
