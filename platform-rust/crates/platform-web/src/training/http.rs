@@ -7,16 +7,20 @@ use super::{
     COURSE_STATUS, ENR_STATUS, ITEM_KINDS, ITEM_STATUS, LESSON_KINDS, PERM_MANAGE, Q_TYPES,
 };
 use crate::auth::AuthUser;
-use crate::meetings::{bad, csv_response, forbidden, guard_csrf, into_resp, not_found, now_str, ok, ok_count, today_str, Out};
+use crate::meetings::{bad, conflict, csv_response, forbidden, guard_csrf, into_resp, not_found, now_str, ok, ok_count, today_str, Out};
 use crate::tables_svc::{all, count, one, placeholders, vs, P};
-use axum::extract::{Extension, Path, Query, Request, State};
+use axum::extract::{Extension, Path, Query, State};
 use axum::http::HeaderMap;
+use axum::response::IntoResponse;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use platform_core::User;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
+
+#[path = "extra.rs"]
+mod extra;
 
 type Svc = Extension<TrainingService>;
 type St = State<crate::AppState>;
@@ -32,8 +36,22 @@ fn flush(st: &crate::AppState, svc: &TrainingService) {
         st.events.emit("training.completed", p);
     }
 }
-fn wants_xlsx(q: &HashMap<String, String>) -> bool {
-    ["format", "as"].iter().any(|k| q.get(*k).map(String::as_str) == Some("xlsx"))
+/// Tệp bảng theo `format`: `xlsx` sinh bằng Rust, còn lại CSV. `name` không kèm đuôi.
+fn table_file(q: &HashMap<String, String>, name: &str, header: &[&str], body: Vec<Vec<String>>) -> axum::response::Response {
+    if !["format", "as"].iter().any(|k| q.get(*k).map(String::as_str) == Some("xlsx")) {
+        return csv_response(&format!("{name}.csv"), header, body);
+    }
+    match crate::docgen::xlsx_bytes("Đào tạo", header, &body) {
+        Ok(bytes) => (
+            [(axum::http::header::CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".to_string()), (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}.xlsx\""))],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => into_resp(bad("Không tạo được tệp Excel")),
+    }
+}
+fn wants_file(q: &HashMap<String, String>) -> bool {
+    q.contains_key("format") || q.contains_key("as")
 }
 /// Tác vụ nền như Node: tự nộp bài hết giờ mỗi 10 phút, nhắc hạn một lần/ngày từ 07:30. Tắt bằng `DISABLE_JOBS=true`.
 fn spawn_jobs(svc: TrainingService) {
@@ -101,6 +119,7 @@ const ENROLL_MODES: &[(&str, &str)] = &[("department", ""), ("position", ""), ("
 pub fn routes_with(svc: TrainingService) -> Router<crate::AppState> {
     spawn_jobs(svc.clone());
     Router::new()
+        .merge(extra::routes())
         .route("/api/training/meta", get(meta))
         .route("/api/training/counts", get(counts))
         .route("/api/training/settings", get(get_settings).put(put_settings))
@@ -130,6 +149,8 @@ pub fn routes_with(svc: TrainingService) -> Router<crate::AppState> {
         .route("/api/training/enrollments/{eid}", put(update_enrollment).delete(cancel_enrollment))
         .route("/api/training/enrollments/{eid}/hrm-sync", post(hrm_sync))
         .route("/api/training/enrollments/{eid}/certificate", get(certificate))
+        .route("/api/training/enrollments/{eid}/certificate.pdf", get(certificate_pdf))
+        .route("/api/training/enrollments/{eid}/certificate/file", post(certificate_file))
         .route("/api/training/my", get(my_courses))
         .route("/api/training/learn/{id}", get(learn))
         .route("/api/training/learn/{id}/lessons/{lid}/done", post(lesson_done))
@@ -403,10 +424,7 @@ async fn reject_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, 
     guard_csrf(&h)?;
     decide_plan(&st, &svc, &u, pid(&id)?, body.and_then(|b| str_field(&b, "note")).as_deref(), false).await
 }
-async fn export_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>, request: Request) -> axum::response::Response {
-    if wants_xlsx(&q) {
-        return crate::proxy::proxy_handler(State(st), request).await;
-    }
+async fn export_plan(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> axum::response::Response {
     match async {
         can_see_plans_guard(&svc, &u).await?;
         let p = load_plan(&svc, pid(&id)?).await?;
@@ -417,7 +435,7 @@ async fn export_plan(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, 
             vs(x, "start_date"), vs(x, "end_date"), vs(x, "time_text"), vs(x, "organizer"), vf(x, "budget").to_string(), vs(x, "funding_source"), vf(x, "actual_cost").to_string(),
             lookup(ITEM_STATUS, &vs(x, "status")).unwrap_or("").into(), vs(x, "note"),
         ]).collect();
-        Ok::<_, axum::response::Response>(csv_response(&format!("ke-hoach-dao-tao-{}.csv", vi(&p, "year")), &header, body))
+        Ok::<_, axum::response::Response>(table_file(&q, &format!("ke-hoach-dao-tao-{}", vi(&p, "year")), &header, body))
     }.await {
         Ok(r) => r,
         Err(r) => r,
@@ -880,10 +898,7 @@ async fn delete_question(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUs
 }
 
 // ── Ghi danh, tiến độ học viên ───────────────────────────────────────────────────────────────
-async fn list_enrollments(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>, request: Request) -> axum::response::Response {
-    if wants_xlsx(&q) {
-        return crate::proxy::proxy_handler(State(st), request).await;
-    }
+async fn list_enrollments(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> axum::response::Response {
     match async {
         let c = load_course(&svc, pid(&id)?).await?;
         need_staff(&svc, &u, vi(&c, "id")).await?;
@@ -897,7 +912,7 @@ async fn list_enrollments(State(st): St, Extension(svc): Svc, AuthUser(u): AuthU
             }
             e
         }).collect();
-        if q.get("format").is_some() {
+        if wants_file(&q) {
             let header = ["Họ và tên", "Phòng", "Ngày ghi danh", "Hạn hoàn thành", "Tiến độ (%)", "Điểm cao nhất (%)", "Trạng thái", "Ngày hoàn thành", "Xác nhận đã đọc", "Số chứng nhận"];
             let body: Vec<Vec<String>> = rows.iter().map(|e| vec![
                 vs(e, "full_name"), vs(e, "department_name"), fmt_d(&vs(e, "enrolled_at")), fmt_d(&vs(e, "due_date")), vi(e, "progress_pct").to_string(),
@@ -905,7 +920,7 @@ async fn list_enrollments(State(st): St, Extension(svc): Svc, AuthUser(u): AuthU
                 if vi(e, "overdue") != 0 { "Quá hạn".into() } else { lookup(ENR_STATUS, &vs(e, "status")).unwrap_or("").into() },
                 fmt_d(&vs(e, "completed_at")), fmt_d(&vs(e, "ack_at")), vs(e, "certificate_no"),
             ]).collect();
-            return Ok::<_, axum::response::Response>(csv_response(&format!("hoc-vien-{}.csv", if vs(&c, "code").is_empty() { vi(&c, "id").to_string() } else { vs(&c, "code") }), &header, body));
+            return Ok::<_, axum::response::Response>(table_file(&q, &format!("hoc-vien-{}", if vs(&c, "code").is_empty() { vi(&c, "id").to_string() } else { vs(&c, "code") }), &header, body));
         }
         Ok(into_resp_ok(json!(rows)))
     }.await {
@@ -1326,11 +1341,91 @@ async fn grade(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Path(a
 }
 
 // ── Chứng nhận ───────────────────────────────────────────────────────────────────────────────
-async fn certificate(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>) -> Out {
-    let e = load_enr(&svc, pid(&eid)?).await?;
-    if vi(&e, "user_id") != u.id && !svc.can_manage(&u) {
+/// Lượt học mà người xem được lấy chứng nhận (chính chủ hoặc người quản lý đào tạo).
+async fn cert_enrollment(svc: &TrainingService, u: &User, eid: &str) -> Result<Value, axum::response::Response> {
+    let e = load_enr(svc, pid(eid)?).await?;
+    if vi(&e, "user_id") != u.id && !svc.can_manage(u) {
         return Err(into_resp(not_found("Không tìm thấy chứng nhận")));
     }
+    Ok(e)
+}
+async fn certificate(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>) -> Out {
+    let e = cert_enrollment(&svc, &u, &eid).await?;
+    ok(certificate_data(&svc, &e).await?)
+}
+/// Thay `{{biến}}` trong mẫu; bỏ ngoặc rỗng khi khóa không khai số giờ.
+fn fill(tpl: &str, data: &Value) -> String {
+    let mut out = tpl.to_string();
+    if let Some(m) = data.as_object() {
+        for (k, v) in m {
+            out = out.replace(&format!("{{{{{k}}}}}"), v.as_str().unwrap_or(""));
+        }
+    }
+    out.replace(" ( giờ)", "")
+}
+/// "2026-12-28 …" → "ngày 28 tháng 12 năm 2026".
+fn long_date(s: &str) -> String {
+    match (s.get(0..4), s.get(5..7), s.get(8..10)) {
+        (Some(y), Some(m), Some(d)) => format!("ngày {d} tháng {m} năm {y}"),
+        _ => String::new(),
+    }
+}
+async fn render_certificate(svc: &TrainingService, e: &Value) -> Result<(String, Vec<u8>), axum::response::Response> {
+    let v = certificate_data(svc, e).await?;
+    let (t, d) = (&v["template"], &v["data"]);
+    let st = |k: &str| t[k].as_str().unwrap_or("").to_string();
+    let place = st("place");
+    let date = long_date(&vs(e, "completed_at"));
+    let number = vs(e, "certificate_no");
+    let doc = crate::esign::pdf::cert::Certificate {
+        org_parent: v["org"]["parent"].as_str().unwrap_or("").into(),
+        org_name: v["org"]["name"].as_str().unwrap_or("").into(),
+        title: fill(&st("title"), d),
+        subtitle: fill(&st("subtitle"), d),
+        body: fill(&st("body"), d),
+        number: number.clone(),
+        place_date: if place.is_empty() { date } else { format!("{place}, {date}") },
+        signer_title: st("signer_title"),
+        signer_name: st("signer_name"),
+    };
+    let font = svc.setting("esign.font_path").await.and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
+    let mut fonts = crate::esign::pdf::Fonts::resolve(&font);
+    // Không phát hành chứng nhận in không dấu: sai họ tên trên văn bản lưu hồ sơ.
+    if !fonts.unicode {
+        return Err(into_resp(bad("Máy chủ chưa có phông tiếng Việt để kết xuất PDF. Quản trị hệ thống cần cấu hình đường dẫn phông (esign.font_path).")));
+    }
+    let bytes = crate::esign::pdf::cert::build(&doc, &mut fonts).map_err(|err| into_resp(bad(format!("Không dựng được PDF: {err}"))))?;
+    let safe: String = number.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '-' }).collect();
+    Ok((format!("chung-nhan-{safe}.pdf"), bytes))
+}
+async fn certificate_pdf(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path<String>) -> Out {
+    let e = cert_enrollment(&svc, &u, &eid).await?;
+    let (name, bytes) = render_certificate(&svc, &e).await?;
+    Ok((
+        [(axum::http::header::CONTENT_TYPE, "application/pdf".to_string()), (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\"")), (axum::http::header::CACHE_CONTROL, "no-store".to_string())],
+        bytes,
+    )
+        .into_response())
+}
+/// Lưu PDF vào tệp của hồ sơ nhân sự. Cần đúng quyền `hrm.manage` (hồ sơ là dữ liệu nhạy cảm).
+async fn certificate_file(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(eid): Path<String>) -> Out {
+    guard_csrf(&h)?;
+    if !crate::hrm::HrmService::has_sensitive(&u) {
+        return Err(into_resp(forbidden("Chỉ cán bộ được cấp quyền quản lý hồ sơ nhân sự được lưu vào hồ sơ")));
+    }
+    let e = load_enr(&svc, pid(&eid)?).await?;
+    let (name, bytes) = render_certificate(&svc, &e).await?;
+    let uid = vi(&e, "user_id");
+    if count(&svc.db, "SELECT COUNT(*) FROM files WHERE entity = 'hrm_profile' AND entity_id = ? AND original_name = ? AND deleted_at IS NULL", &[P::I(uid), P::S(name.clone())]).await > 0 {
+        return Err(into_resp(conflict("Chứng nhận này đã có trong hồ sơ")));
+    }
+    let id = crate::hrm::HrmService::new(svc.db.clone())
+        .store_generated(u.id, &bytes, &name, "application/pdf", "hrm_profile", uid)
+        .await
+        .map_err(into_resp)?;
+    ok(json!({ "file_id": id, "name": name }))
+}
+async fn certificate_data(svc: &TrainingService, e: &Value) -> Result<Value, axum::response::Response> {
     let c = svc.get_course(vi(&e, "course_id")).await.or(one(&svc.db, "SELECT * FROM tr_courses WHERE id = ?", &[P::I(vi(&e, "course_id"))]).await).ok_or_else(|| into_resp(not_found("Không tìm thấy khóa học")))?;
     if vs(&e, "status") != "completed" || vi(&c, "certificate") == 0 || vso(&e, "certificate_no").is_none() {
         return Err(into_resp(bad("Chưa có chứng nhận hoàn thành cho khóa học này")));
@@ -1345,7 +1440,7 @@ async fn certificate(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): Path
     let org = svc.org_name().await;
     let hours = vf(&c, "hours");
     let best = e.get("best_percent").and_then(|v| v.as_f64());
-    ok(json!({
+    Ok(json!({
         "template": tpl,
         "data": {
             "ho_ten": uinfo["full_name"], "chuc_danh": if vs(&uinfo, "title").is_empty() { uinfo["position_name"].clone() } else { uinfo["title"].clone() }, "phong": uinfo["department_name"],
@@ -1375,17 +1470,14 @@ async fn scope_of(svc: &TrainingService, u: &User, dept_id: Option<i64>) -> Resu
     }
     Ok(Some(mine.clone()))
 }
-async fn reports(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>, request: Request) -> axum::response::Response {
-    if wants_xlsx(&q) {
-        return crate::proxy::proxy_handler(State(st), request).await;
-    }
+async fn reports(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> axum::response::Response {
     match reports_inner(svc, u, q).await {
         Ok(r) => r,
         Err(r) => r,
     }
 }
 async fn reports_inner(svc: TrainingService, u: User, q: HashMap<String, String>) -> Result<axum::response::Response, axum::response::Response> {
-    let by = q.get("by").map(String::as_str).filter(|b| ["person", "department", "course", "detail"].contains(b)).unwrap_or("course");
+    let by = q.get("by").map(String::as_str).filter(|b| ["person", "department", "course", "detail", "ack"].contains(b)).unwrap_or("course");
     let year: Option<i64> = q.get("year").and_then(|s| s.parse().ok());
     let dept_id: Option<i64> = q.get("department_id").and_then(|s| s.parse().ok());
     let is_self = !svc.can_manage(&u) && u.managed_dept_ids.is_empty();
@@ -1417,6 +1509,10 @@ async fn reports_inner(svc: TrainingService, u: User, q: HashMap<String, String>
     } else if by == "department" {
         rows = all(&svc.db, &format!("SELECT d.id, COALESCE(d.name, '(Chưa xếp phòng)') AS name, COUNT(DISTINCT e.user_id) AS people, {agg} {base} GROUP BY d.id ORDER BY d.sort_order, d.name"), &ps).await;
         header = vec!["Phòng", "Số người tham gia"];
+    } else if by == "ack" {
+        // Xác nhận đã đọc quy chế theo phòng: phòng còn nhiều người chưa xác nhận xếp trước.
+        rows = all(&svc.db, &format!("SELECT c.id AS course_id, c.title, d.id AS department_id, COALESCE(d.name, '(Chưa xếp phòng)') AS name, COUNT(*) AS enrolled, SUM(CASE WHEN e.ack_at IS NOT NULL THEN 1 ELSE 0 END) AS acked, SUM(CASE WHEN e.ack_at IS NULL THEN 1 ELSE 0 END) AS not_acked {base} AND c.kind = 'policy' GROUP BY c.id, d.id ORDER BY c.title, not_acked DESC, d.sort_order"), &ps).await;
+        header = vec!["Quy chế, tài liệu", "Phòng", "Được giao", "Đã xác nhận", "Chưa xác nhận", "Tỷ lệ xác nhận (%)"];
     } else if by == "person" {
         rows = all(&svc.db, &format!("SELECT uu.id, uu.full_name, d.name AS department_name, {agg} {base} GROUP BY uu.id ORDER BY d.sort_order, uu.full_name"), &ps).await;
         header = vec!["Họ và tên", "Phòng"];
@@ -1424,7 +1520,12 @@ async fn reports_inner(svc: TrainingService, u: User, q: HashMap<String, String>
         rows = all(&svc.db, &format!("SELECT e.id, uu.full_name, d.name AS department_name, c.title, c.kind, c.hours, e.enrolled_at, e.due_date, e.status, e.progress_pct, e.best_percent, e.completed_at, e.ack_at, e.certificate_no, CASE WHEN e.status = 'active' AND e.due_date < '{td}' THEN 1 ELSE 0 END AS overdue {base} ORDER BY d.sort_order, uu.full_name, c.title LIMIT 5000"), &ps).await;
         header = vec!["Họ và tên", "Phòng", "Khóa học", "Số giờ", "Ngày ghi danh", "Hạn hoàn thành", "Tiến độ (%)", "Điểm cao nhất (%)", "Trạng thái", "Ngày hoàn thành", "Xác nhận đã đọc", "Số chứng nhận"];
     }
-    if by != "detail" {
+    if by == "ack" {
+        for x in &mut rows {
+            let rate = (vi(x, "acked") as f64 / vi(x, "enrolled").max(1) as f64 * 1000.0).round() / 10.0;
+            x["rate"] = json!(rate);
+        }
+    } else if by != "detail" {
         for x in &mut rows {
             let enrolled = vi(x, "enrolled");
             let rate = if enrolled > 0 { Some((vi(x, "completed") as f64 / enrolled as f64 * 1000.0).round() / 10.0) } else { None };
@@ -1434,9 +1535,9 @@ async fn reports_inner(svc: TrainingService, u: User, q: HashMap<String, String>
         }
         header.extend(["Số lượt ghi danh", "Hoàn thành", "Đang học", "Quá hạn", "Tỷ lệ hoàn thành (%)", "Điểm trung bình (%)", "Số giờ đã hoàn thành"]);
     }
-    if q.get("format").is_some() {
+    if wants_file(&q) {
         let body: Vec<Vec<String>> = rows.iter().map(|x| csv_row(by, x)).collect();
-        return Ok(csv_response(&format!("bao-cao-dao-tao-{by}{}.csv", year.map(|y| format!("-{y}")).unwrap_or_default()), &header, body));
+        return Ok(table_file(&q, &format!("bao-cao-dao-tao-{by}{}", year.map(|y| format!("-{y}")).unwrap_or_default()), &header, body));
     }
     // Chỉ chế độ "detail" bị chặn cứng (LIMIT 5000); đếm tổng SAU khi đã lọc quyền để báo giao diện khi bị cắt.
     let total = if by == "detail" && rows.len() as i64 >= 5000 {
@@ -1448,6 +1549,9 @@ async fn reports_inner(svc: TrainingService, u: User, q: HashMap<String, String>
     ok_count(json!({ "by": by, "rows": rows, "scope": if is_self { "self" } else if sc.is_some() { "departments" } else { "all" } }), total, truncated)
 }
 fn csv_row(by: &str, x: &Value) -> Vec<String> {
+    if by == "ack" {
+        return vec![vs(x, "title"), vs(x, "name"), vi(x, "enrolled").to_string(), vi(x, "acked").to_string(), vi(x, "not_acked").to_string(), vf(x, "rate").to_string()];
+    }
     let overdue_str = |x: &Value| if by != "detail" { String::new() } else if vi(x, "overdue") != 0 { "Quá hạn".into() } else { lookup(ENR_STATUS, &vs(x, "status")).unwrap_or("").into() };
     let mut row: Vec<String> = match by {
         "course" => vec![vs(x, "code"), vs(x, "title"), lookup(COURSE_KINDS, &vs(x, "kind")).unwrap_or("").into(), vf(x, "course_hours").to_string()],

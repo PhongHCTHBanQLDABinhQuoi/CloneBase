@@ -10,6 +10,8 @@
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
+> **Chấm lại 28/12/2026 10:40** (gói 3): thêm PDF chứng nhận và lưu vào hồ sơ, Excel bằng Rust, lộ trình bắt buộc theo vị trí, báo cáo xác nhận theo phòng, nhập câu hỏi từ Excel, đánh giá khóa học, chứng nhận trên trang cá nhân. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
+
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
 | 1 | Khung chung | Tiêu đề "Đào tạo – Bồi dưỡng" + dòng mô tả phạm vi (khóa nội bộ, bài kiểm tra, tài liệu cần xác nhận đã đọc, kế hoạch năm) | — | **Có** | — |
@@ -154,13 +156,13 @@ Base.vn **không có ứng dụng Đào tạo riêng**; phần gần nhất là 
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Cao | Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
-| Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Chuẩn Node | Vừa | Khi tắt Node thì ba nút xuất Excel (kế hoạch, học viên, báo cáo) sẽ hỏng; CSV vẫn chạy. |
-| **Lộ trình học bắt buộc theo vị trí việc làm** — tự gán bộ khóa cho người mới khi hội nhập xong | Lark (chuỗi Tuyển dụng → Hội nhập → Đào tạo, đặc tả mục 3) | Vừa | Máy chủ đã phát sự kiện `training.completed` và `onboarding` có sự kiện việc hoàn tất; còn thiếu phần nối hai đầu và bảng cấu hình "vị trí ↔ bộ khóa bắt buộc". |
-| **Huy hiệu/chứng nhận hiển thị trên hồ sơ cá nhân** (Certificate Badge) | Lark (mục trải nghiệm Training) | Thấp | Thuần giao diện: lấy từ `GET /api/training/my` rồi gắn vào trang hồ sơ. |
-| Thống kê **tỷ lệ xác nhận quy chế theo phòng** thành báo cáo riêng | Lark (Training Hub) | Vừa | Báo cáo hiện có `ack_at` trong bảng chi tiết nhưng không có cách xem nhanh "phòng nào còn bao nhiêu người chưa xác nhận quy chế X" — đây là số liệu hay bị hỏi khi ban hành quy chế mới. |
-| Nhập Excel hàng loạt câu hỏi vào ngân hàng | Chuẩn Base Test | Thấp | Hiện nhập từng câu. Bộ câu hỏi pháp luật đấu thầu, NĐ 30/2020 thường có sẵn dạng bảng. |
-| Nhận xét/đánh giá khóa học của học viên sau khi hoàn thành | Base Test (khảo sát) / Lark | Thấp | Chưa có bảng lẫn tuyến. Có thể thay tạm bằng khối bình luận khóa. |
+| Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Cao | **Một phần: tải và lưu vào hồ sơ được; chưa gửi kèm thư (hàng đợi thư không có tệp đính kèm)** (28/12/2026 10:40). Trước đó: Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
+| Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Chuẩn Node | Vừa | **Xong** (28/12/2026 10:40). Trước đó: Khi tắt Node thì ba nút xuất Excel (kế hoạch, học viên, báo cáo) sẽ hỏng; CSV vẫn chạy. |
+| **Lộ trình học bắt buộc theo vị trí việc làm** — tự gán bộ khóa cho người mới khi hội nhập xong | Lark (chuỗi Tuyển dụng → Hội nhập → Đào tạo, đặc tả mục 3) | Vừa | **Xong: ghi danh khi quy trình hội nhập hoàn thành** (28/12/2026 10:40). Trước đó: Máy chủ đã phát sự kiện `training.completed` và `onboarding` có sự kiện việc hoàn tất; còn thiếu phần nối hai đầu và bảng cấu hình "vị trí ↔ bộ khóa bắt buộc". |
+| **Huy hiệu/chứng nhận hiển thị trên hồ sơ cá nhân** (Certificate Badge) | Lark (mục trải nghiệm Training) | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Thuần giao diện: lấy từ `GET /api/training/my` rồi gắn vào trang hồ sơ. |
+| Thống kê **tỷ lệ xác nhận quy chế theo phòng** thành báo cáo riêng | Lark (Training Hub) | Vừa | **Xong** (28/12/2026 10:40). Trước đó: Báo cáo hiện có `ack_at` trong bảng chi tiết nhưng không có cách xem nhanh "phòng nào còn bao nhiêu người chưa xác nhận quy chế X" — đây là số liệu hay bị hỏi khi ban hành quy chế mới. |
+| Nhập Excel hàng loạt câu hỏi vào ngân hàng | Chuẩn Base Test | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Hiện nhập từng câu. Bộ câu hỏi pháp luật đấu thầu, NĐ 30/2020 thường có sẵn dạng bảng. |
+| Nhận xét/đánh giá khóa học của học viên sau khi hoàn thành | Base Test (khảo sát) / Lark | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Chưa có bảng lẫn tuyến. Có thể thay tạm bằng khối bình luận khóa. |
 
 ## 5. Thứ tự làm đề nghị
 

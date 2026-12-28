@@ -14,6 +14,7 @@
           <StatusChip v-if="detail.counts?.changes_pending" tone="info">{{ detail.counts.changes_pending }} đề xuất chờ duyệt</StatusChip>
           <span class="pd-grow" />
           <BaseButton v-if="perm.manage" size="sm" variant="secondary" @click="genOpen = true"><AppIcon name="fileDown" :size="14" /><span>Tạo văn bản</span></BaseButton>
+          <BaseButton v-if="canHandover" size="sm" variant="secondary" @click="handoverOpen = true"><AppIcon name="send" :size="14" /><span>Bàn giao</span></BaseButton>
           <BaseButton size="sm" variant="secondary" @click="printOpen = true"><AppIcon name="printer" :size="14" /><span>In</span></BaseButton>
           <BaseButton v-if="perm.manage || perm.edit_self" size="sm" @click="editOpen = true"><AppIcon name="edit" :size="14" /><span>Cập nhật</span></BaseButton>
         </div>
@@ -45,6 +46,8 @@
           </section>
         </template>
 
+        <HrmEmailChange v-if="sub === 'info' && canSeePrivate" :uid="uid" @changed="refresh" />
+
         <p v-if="sub === 'salary'" class="info-banner">
           Hiện hưởng: <b>{{ detail.profile?.rank_title || '—' }}</b><template v-if="detail.profile?.salary_step"> bậc {{ detail.profile.salary_step }}</template><template v-if="detail.profile?.salary_coef">, hệ số {{ detail.profile.salary_coef }}</template><template v-if="detail.profile?.step_date"> từ {{ fmtDate(detail.profile.step_date) }}</template>.
           Nâng bậc dự kiến: <b :class="raiseClass(detail.next_raise?.date)">{{ fmtDate(detail.next_raise?.date) }}</b> ({{ detail.next_raise?.basis }}).
@@ -71,6 +74,7 @@
             <RouterLink :to="{ path: '/timeoff', query: { scope: 'all', q: personName } }">Mở Đơn nghỉ phép của người này</RouterLink>
           </p>
         </template>
+        <HrmPersonViolations v-else-if="sub === 'violations'" :uid="uid" />
         <HrmPersonChanges v-else-if="sub === 'changes'" :uid="uid" @open="(id) => setQuery({ tab: 'changes', change: id, uid: '', ptab: '' })" />
         <HrmCrud
           v-else-if="SUB_DEFS[sub]"
@@ -95,6 +99,7 @@
             <BaseButton v-if="sub === 'contracts' && perm.files" size="sm" variant="ghost" @click="filesOf = { entity: 'hrm_contract', id: row.id, upload: perm.manage }">
               Tệp ({{ row.file_count ?? 0 }})
             </BaseButton>
+            <BaseButton v-if="sub === 'contracts' && perm.manage" size="sm" variant="ghost" @click="sendContract(row)">Gửi thư</BaseButton>
           </template>
         </HrmCrud>
 
@@ -108,11 +113,15 @@
       </template>
     </StateView>
 
+    <HrmHandoverModal :open="handoverOpen" :uid="uid" :name="personName" @close="handoverOpen = false" @done="refresh" />
     <HrmPersonPrint :open="printOpen" :detail="detail" @close="printOpen = false" />
     <HrmProfileEdit :open="editOpen" :detail="detail" @close="editOpen = false" @saved="refresh" />
     <HrmGenerateModal :open="genOpen" :user-ids="uid ? [uid] : []" @close="genOpen = false" />
     <BaseModal :open="!!filesOf" title="Tệp đính kèm" @close="filesOf = null; refresh()">
-      <AttachmentsPanel v-if="filesOf" :entity="filesOf.entity" :entity-id="filesOf.id" :can-upload="filesOf.upload" />
+      <AttachmentsPanel v-if="filesOf" :entity="filesOf.entity" :entity-id="filesOf.id" :can-upload="filesOf.upload" @loaded="(list) => (signFile = list.find((f) => /\.pdf$/i.test(f.original_name)) || null)" />
+      <p v-if="signFile && perm.manage && filesOf?.entity === 'hrm_contract'">
+        <RouterLink :to="{ path: '/esign', query: { new: 1, file_id: signFile.id, title: `Hợp đồng lao động – ${personName}`, source_type: 'hrm_contract', source_id: filesOf.id } }">Trình ký tệp PDF này</RouterLink>
+      </p>
     </BaseModal>
   </DetailDrawer>
 </template>
@@ -132,6 +141,11 @@ import { useUrlQuery } from '@/composables/useUrlQuery';
 import { hrmApi } from '@/api/hrm';
 import HrmCrud from './HrmCrud.vue';
 import HrmGenerateModal from './HrmGenerateModal.vue';
+import HrmHandoverModal from './HrmHandoverModal.vue';
+import HrmEmailChange from './HrmEmailChange.vue';
+import HrmPersonViolations from './HrmPersonViolations.vue';
+import { useToastStore } from '@/stores/toast';
+import { useAuthStore } from '@/stores/auth';
 import HrmPersonChanges from './HrmPersonChanges.vue';
 import HrmPersonDocs from './HrmPersonDocs.vue';
 import HrmPersonFamily from './HrmPersonFamily.vue';
@@ -176,8 +190,25 @@ const sub = ref('info');
 const editOpen = ref(false);
 const genOpen = ref(false);
 const printOpen = ref(false);
+// `handover=1`: mở thẳng hộp bàn giao từ quy trình nghỉ việc, sau khi ngăn hồ sơ đã hiện (hộp nằm trên ngăn).
+const handoverOpen = ref(false);
+let handoverAsked = new URLSearchParams(window.location.search).get('handover') === '1';
+const auth = useAuthStore();
+// Máy chủ kiểm lại; ẩn nút với chính mình vì không tự thu hồi quyền được.
+const canHandover = computed(() => auth.hasPerm('admin.handover.manage') && props.uid !== Number(auth.user?.id));
 const { setQuery } = useUrlQuery();
 const filesOf = ref(null);
+const signFile = ref(null);
+watch(filesOf, () => { signFile.value = null; });
+const toast = useToastStore();
+// Khối riêng tư (đổi email, vi phạm): chính chủ hoặc người có quyền xem dữ liệu nhạy cảm; máy chủ kiểm lại.
+const canSeePrivate = computed(() => perm.value.hr_sensitive || props.uid === Number(auth.user?.id));
+async function sendContract(row) {
+  try {
+    await hrmApi.sendContract(row.id);
+    toast.push('Đã gửi thông báo cho nhân sự.', 'ok');
+  } catch (e) { toast.push(e.message, 'danger'); }
+}
 const contractTypes = ref([]);
 const FILES = { key: 'file_ids', label: 'Tệp hợp đồng', type: 'files' };
 
@@ -191,6 +222,7 @@ const subTabs = computed(() => [
   ...(perm.value.documents ? [{ key: 'documents', label: 'Giấy tờ', count: detail.value?.counts?.documents }] : []),
   { key: 'decisions', label: 'Quyết định & tạm nghỉ', count: detail.value?.counts?.decisions },
   ...(perm.value.changes ? [{ key: 'changes', label: 'Đề xuất cập nhật', count: detail.value?.counts?.changes_pending }] : []),
+  ...(canSeePrivate.value ? [{ key: 'violations', label: 'Vi phạm' }] : []),
   ...(perm.value.files ? [{ key: 'files', label: 'Tệp' }] : [])
 ]);
 const subFields = computed(() => (SUB_DEFS[sub.value]?.fields || []).map((fd) =>
@@ -206,6 +238,10 @@ async function fetchDetail() {
     if (id !== props.uid) return;
     detail.value = res;
     state.value = 'ready';
+    if (handoverAsked) {
+      handoverAsked = false;
+      setTimeout(() => { handoverOpen.value = true; }, 300);
+    }
   } catch (e) {
     error.value = e.message;
     state.value = e.status === 403 ? 'forbidden' : e.status === 404 ? 'not-found' : 'error';

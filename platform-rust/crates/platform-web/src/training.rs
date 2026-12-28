@@ -651,6 +651,21 @@ impl TrainingService {
         (added, react, existing, ids)
     }
 
+    /// Ghi danh các khóa bắt buộc theo lộ trình (chung + theo vị trí việc làm) khi một người hoàn tất hội nhập.
+    pub async fn apply_paths(&self, user_id: i64, by: i64) -> usize {
+        let courses = all(&self.db, "SELECT DISTINCT c.* FROM tr_paths p JOIN tr_courses c ON c.id = p.course_id AND c.deleted_at IS NULL AND c.status = 'published' \
+            WHERE p.job_position_id IS NULL OR p.job_position_id = (SELECT job_position_id FROM hrm_profiles WHERE user_id = ?)", &[P::I(user_id)]).await;
+        let mut n = 0;
+        for c in &courses {
+            let (added, again, _, ids) = self.enroll(c, &[user_id], by, "path", None).await;
+            if added + again > 0 {
+                self.notify(&ids, "training.enroll", &format!("Khóa bắt buộc cho người mới: {}", vs(c, "title")), None, &format!("/training/learn/{}", vi(c, "id")), "tr_course", vi(c, "id"), None).await;
+                n += 1;
+            }
+        }
+        n
+    }
+
     // ── nhắc hạn ──────────────────────────────────────────────────────────────────────────────
     pub async fn run_reminders(&self) -> usize {
         let c = self.cfg().await;
@@ -763,4 +778,28 @@ impl EntityAccess for TrainingEntity {
 /// Gieo quyền + vai trò mặc định. Idempotent.
 pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
     TrainingService::new(db.clone()).seed().await
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn lo_trinh_ghi_danh_dung_vi_tri_va_khong_lap() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for sql in [
+            "INSERT INTO users (id, username, full_name, status) VALUES (1,'a','A mẫu','active')",
+            "INSERT INTO hrm_profiles (user_id, job_position_id) VALUES (1, 7)",
+            "INSERT INTO tr_courses (id, title, status, created_at, updated_at) VALUES (1,'Chung','published','x','x'), (2,'Vị trí 7','published','x','x'), (3,'Vị trí 8','published','x','x'), (4,'Nháp','draft','x','x')",
+            "INSERT INTO tr_paths (job_position_id, course_id, created_at) VALUES (NULL,1,'x'), (7,2,'x'), (8,3,'x'), (NULL,4,'x')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        let svc = TrainingService::new(db.clone());
+        assert_eq!(svc.apply_paths(1, 1).await, 2, "khóa chung + khóa đúng vị trí");
+        let ids: Vec<i64> = sqlx::query_scalar("SELECT course_id FROM tr_enrollments WHERE user_id = 1 ORDER BY course_id").fetch_all(&db).await.unwrap();
+        assert_eq!(ids, vec![1, 2]);
+        assert_eq!(svc.apply_paths(1, 1).await, 0, "chạy lại không ghi danh thêm");
+    }
 }

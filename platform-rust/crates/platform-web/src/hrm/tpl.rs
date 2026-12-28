@@ -285,6 +285,10 @@ impl HrmService {
     fn upload_dir() -> PathBuf {
         PathBuf::from(std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string()))
     }
+    /// Lưu tệp do máy chủ sinh vào một thực thể (người gọi tự kiểm quyền). Trả id `files`.
+    pub(crate) async fn store_generated(&self, uid: i64, buf: &[u8], name: &str, mime: &str, entity: &str, entity_id: i64) -> R<i64> {
+        Ok(self.store_buffer(Some(uid), buf, name, mime, Some(entity), Some(entity_id)).await?.0)
+    }
     /// Đọc dòng `files` + bytes trên đĩa theo id.
     async fn file_buf(&self, id: i64) -> R<(Value, Vec<u8>)> {
         let f = self.row("SELECT * FROM files WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await?.ok_or_else(|| not_found("Không tìm thấy tệp mẫu"))?;

@@ -65,6 +65,9 @@
         <label for="rc-cp-desc">Mô tả, ghi chú</label>
         <NInput v-model:value="form.description" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" maxlength="10000" placeholder="" :input-props="{ id: 'rc-cp-desc' }" />
       </div>
+      <NCheckbox v-if="st.campaign" v-model:checked="anonymous" style="margin-bottom: 12px">
+        Chấm ẩn danh: hội đồng chỉ thấy mã thí sinh cho đến khi các vòng chấm phiếu được chốt
+      </NCheckbox>
       <div class="field-group" style="margin-bottom: 0">
         <label for="rc-cp-legal">Căn cứ pháp lý</label>
         <NInput v-model:value="form.legal_basis" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" maxlength="3000" placeholder="Khi lập đợt, để trống thì dùng căn cứ mặc định của hệ thống" :input-props="{ id: 'rc-cp-legal' }" />
@@ -79,7 +82,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
-import { NInput, NInputNumber, NSelect } from 'naive-ui';
+import { NCheckbox, NInput, NInputNumber, NSelect } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import { optionsOf } from './recruitShared';
@@ -88,6 +91,7 @@ import { useRecruit } from './useRecruit';
 const rc = useRecruit();
 const st = rc.ui.campaignForm;
 
+const anonymous = ref(false);
 const FIELDS = ['title', 'code', 'method', 'notice_date', 'apply_from', 'apply_to', 'apply_place', 'contact', 'conditions', 'description', 'legal_basis'];
 const form = reactive({ title: '', code: '', year: null, plan_id: null, method: 'xet_tuyen', notice_date: '', apply_from: '', apply_to: '', apply_place: '', contact: '', conditions: '', description: '', legal_basis: '' });
 const error = ref('');
@@ -122,11 +126,13 @@ watch(() => st.open, (open) => {
   if (!open) return;
   error.value = '';
   const c = st.campaign;
+  if (c) body.anonymous_scoring = anonymous.value;
   form.plan_id = c?.plan_id || null;
   itemIds.value = [];
   itemOptions.value = [];
   rc.get('/api/recruit/plans').then((l) => { plans.value = l; }).catch(() => { plans.value = []; });
   for (const k of FIELDS) form[k] = c ? (c[k] ?? '') : '';
+  anonymous.value = !!c?.anonymous_scoring;
   if (c) {
     form.year = Number(c.year) || null;
   } else {

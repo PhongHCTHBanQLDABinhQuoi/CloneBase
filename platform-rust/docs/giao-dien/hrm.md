@@ -19,6 +19,8 @@
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
+> **Chấm lại 28/12/2026 10:40** (gói 3): thêm bàn giao nhân sự (`/api/hrm/handover/{uid}`), duyệt quyết định (bật/tắt, mặc định tắt), gửi thông báo qua thư và trình ký hợp đồng / quyết định, gợi ý mã nhân viên, vi phạm nội quy, đổi email hai bước. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
+
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
 | 1 | Điều hướng | Thanh 10 mục của bộ phận tổ chức – nhân sự (Hồ sơ, Vị trí việc làm, Giấy tờ, Đề xuất cập nhật, Quyết định, Tạm nghỉ, Mẫu văn bản, Báo cáo, Biến động, Danh mục) | — | **Có** | `/ui` gộp thành 8 thẻ trên một trang (Mẫu văn bản + Biến động nằm trong Danh mục / Báo cáo). Đổi mới hợp lý, giữ nguyên. |
@@ -177,15 +179,15 @@ Nguồn: `docs/song-song/doi-chieu-base-A-hr.md` mục `hrm` (ánh xạ Base HRM
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| **Bàn giao nhân sự** khi thôi việc / điều động: danh sách việc, tệp, quyền cần chuyển sang người kế nhiệm | Base HRM | Cao | Tài liệu ghi "Proxy-Node", nhưng thực tế **không có tuyến Rust nào** cho việc này và giao diện cũ cũng không có màn hình — coi như chưa có cả hai lớp. Đây là việc thường xuyên của một Ban QLDA khi luân chuyển cán bộ. |
-| **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Base HRM (hợp đồng) | Vừa | Hiện chỉ tạo và tải tệp .docx. Phân hệ `esign` đã có — cần nối "Tạo văn bản → trình ký". |
-| **Chính sách bảo hiểm, phúc lợi** gán theo nhân sự | Base HRM | Vừa | Chưa clone (ngoài phạm vi giai đoạn này). Với cơ quan nhà nước nhỏ, BHXH đã theo lương nên mức cần không cao. |
-| **Duyệt quyết định theo luồng + SLA** (hiện chỉ lập rồi áp dụng) | Base HRM | Vừa | Quyết định nhân sự thực tế phải qua Giám đốc ký; hiện hệ thống coi như đã ký sẵn. Có thể nối sang phân hệ `workflow`. |
-| **Gợi ý mã nhân viên** khi tạo hồ sơ mới | Base HRM | Thấp | Mã hiện nhập tay, dễ trùng. |
-| **Quản lý vi phạm nội quy lao động** (nhóm quy định, lập biên bản vi phạm) | Base HRM | Thấp | Phần kỷ luật đang nằm ở thẻ Khen thưởng–Kỷ luật và ở sổ vi phạm của phân hệ `kpi`. |
-| **Thành tựu – cống hiến** (đề cử, trao thưởng) | Base HRM | Thấp | Ngoài phạm vi; thi đua khen thưởng đang làm trên giấy. |
-| **Ứng dụng di động** xem hồ sơ, giấy tờ | Base (app) | Thấp | Ngoài phạm vi; nên lo bố cục điện thoại của `/ui` trước. |
-| **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | Base HRM | Thấp | Hiện sửa thẳng qua hồ sơ. |
+| **Bàn giao nhân sự** khi thôi việc / điều động: danh sách việc, tệp, quyền cần chuyển sang người kế nhiệm | Base HRM | Cao | **Xong** (28/12/2026 10:40). Trước đó: Tài liệu ghi "Proxy-Node", nhưng thực tế **không có tuyến Rust nào** cho việc này và giao diện cũ cũng không có màn hình — coi như chưa có cả hai lớp. Đây là việc thường xuyên của một Ban QLDA khi luân chuyển cán bộ. |
+| **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Base HRM (hợp đồng) | Vừa | **Một phần: thư báo có văn bản (không đính kèm tệp vì hàng đợi thư chưa hỗ trợ); trình ký từ tệp PDF đã đính kèm (.docx phải xuất PDF trước)** (28/12/2026 10:40). Trước đó: Hiện chỉ tạo và tải tệp .docx. Phân hệ `esign` đã có — cần nối "Tạo văn bản → trình ký". |
+| **Chính sách bảo hiểm, phúc lợi** gán theo nhân sự | Base HRM | Vừa | **Chưa làm: ngoài phạm vi giai đoạn này (ghi ngay trong dòng)** (28/12/2026 10:40). Trước đó: Chưa clone (ngoài phạm vi giai đoạn này). Với cơ quan nhà nước nhỏ, BHXH đã theo lương nên mức cần không cao. |
+| **Duyệt quyết định theo luồng + SLA** (hiện chỉ lập rồi áp dụng) | Base HRM | Vừa | **Xong: một cấp duyệt, hạn duyệt và nhắc quá hạn; mặc định tắt** (28/12/2026 10:40). Trước đó: Quyết định nhân sự thực tế phải qua Giám đốc ký; hiện hệ thống coi như đã ký sẵn. Có thể nối sang phân hệ `workflow`. |
+| **Gợi ý mã nhân viên** khi tạo hồ sơ mới | Base HRM | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Mã hiện nhập tay, dễ trùng. |
+| **Quản lý vi phạm nội quy lao động** (nhóm quy định, lập biên bản vi phạm) | Base HRM | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Phần kỷ luật đang nằm ở thẻ Khen thưởng–Kỷ luật và ở sổ vi phạm của phân hệ `kpi`. |
+| **Thành tựu – cống hiến** (đề cử, trao thưởng) | Base HRM | Thấp | **Chưa làm: ngoài phạm vi** (28/12/2026 10:40). Trước đó: Ngoài phạm vi; thi đua khen thưởng đang làm trên giấy. |
+| **Ứng dụng di động** xem hồ sơ, giấy tờ | Base (app) | Thấp | **Chưa làm: ngoài phạm vi** (28/12/2026 10:40). Trước đó: Ngoài phạm vi; nên lo bố cục điện thoại của `/ui` trước. |
+| **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | Base HRM | Thấp | **Xong: có luồng mã xác nhận; màn sửa hồ sơ cũ vẫn sửa thẳng được** (28/12/2026 10:40). Trước đó: Hiện sửa thẳng qua hồ sơ. |
 
 ## 5. Việc còn lại
 

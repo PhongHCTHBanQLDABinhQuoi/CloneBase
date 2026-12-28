@@ -17,7 +17,11 @@
         </template>
         <div class="field-group"><label>Email</label><NInput v-model:value="f.email" :maxlength="120" /></div>
         <div class="field-group"><label>Điện thoại</label><NInput v-model:value="f.phone" :maxlength="30" /></div>
-        <div class="field-group"><label>Mã nhân viên</label><NInput v-model:value="f.employee_code" :maxlength="30" /></div>
+        <div class="field-group">
+          <label>Mã nhân viên</label>
+          <NInput v-model:value="f.employee_code" :maxlength="30" />
+          <button v-if="!f.employee_code" type="button" class="uf-suggest" @click="suggestCode">Gợi ý mã tiếp theo</button>
+        </div>
         <div class="field-group"><label>Giới tính</label><NSelect v-model:value="f.gender" clearable filterable tag :options="genderOptions" /></div>
         <div class="field-group"><label>Ngày sinh</label><NDatePicker v-model:formatted-value="f.birth_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
         <div class="field-group"><label>Ngày vào làm</label><NDatePicker v-model:formatted-value="f.joined_at" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
@@ -55,6 +59,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import { adminApi } from '@/api/admin';
+import { hrmApi } from '@/api/hrm';
 import { useAuthStore } from '@/stores/auth';
 import { useDirectoryStore } from '@/stores/directory';
 import { ACCOUNT_TYPES, JOB_GROUPS, SUPPORT_KINDS, toOptions, useAction } from './shared';
@@ -82,6 +87,10 @@ const roleOptions = computed(() => props.roles
 const moduleOptions = computed(() => props.modules.filter((m) => m.guest_allowed).map((m) => ({ value: m.id, label: m.name })));
 const positionOptions = computed(() => dir.positions.map((p) => ({ value: p.id, label: p.name })));
 
+async function suggestCode() {
+  // Cần quyền quản lý hồ sơ nhân sự; không có thì máy chủ từ chối.
+  try { f.employee_code = (await hrmApi.nextEmployeeCode()).code; } catch (e) { toast.push(e.message, 'danger'); }
+}
 const TEXT = ['username', 'full_name', 'email', 'phone', 'employee_code', 'title', 'support_kind', 'guest_org', 'note'];
 const PICK = ['gender', 'birth_date', 'joined_at', 'expires_at', 'department_id', 'position_id', 'manager_id', 'job_group', 'sort_order'];
 const f = reactive({});
@@ -149,3 +158,7 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+.uf-suggest { background: none; border: 0; padding: 4px 0; color: var(--accent); cursor: pointer; font-size: 12.5px; }
+</style>

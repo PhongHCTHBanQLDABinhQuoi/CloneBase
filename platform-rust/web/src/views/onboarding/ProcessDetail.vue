@@ -20,6 +20,7 @@
               <BaseButton v-if="can.manage && p.status === 'active'" size="sm" @click="openEdit('add')"><AppIcon name="plus" :size="14" /><span>Thêm đầu mục</span></BaseButton>
               <BaseButton v-if="can.manage" size="sm" variant="secondary" @click="ask('pnote')">Ghi chú</BaseButton>
               <BaseButton v-if="can.manage && p.kind === 'onboard'" size="sm" variant="secondary" @click="openProbation">Hạn thử việc</BaseButton>
+              <RouterLink v-if="p.kind === 'offboard' && auth.hasPerm('admin.handover.manage')" class="ob-link" :to="`/hrm?uid=${p.employee_id}&handover=1`">Bàn giao công việc</RouterLink>
               <BaseButton v-if="can.cancel" size="sm" variant="danger" @click="ask('cancel')">Hủy quy trình</BaseButton>
             </div>
           </div>
@@ -59,7 +60,12 @@
         <h3 class="ob-h3">Đầu mục ({{ items.length }})</h3>
         <StateView :state="items.length ? 'ready' : 'empty'" icon="list" title="Chưa có đầu mục">
           <ol class="ob-items">
-            <li v-for="(it, idx) in items" :key="it.id" :class="['ob-card', { 'ob-self': SELF_KINDS.includes(it.item_kind) }]">
+            <template v-for="(it, idx) in ordered" :key="it.id">
+            <li v-if="milestone(it) && (!idx || milestone(it) !== milestone(ordered[idx - 1]))" class="ob-mile">
+              <b>{{ milestone(it) }}</b>
+              <span class="faint tabular">{{ mileDone(milestone(it)) }}</span>
+            </li>
+            <li :class="['ob-card', { 'ob-self': SELF_KINDS.includes(it.item_kind) }]">
               <div class="ob-head">
                 <div class="ob-grow">
                   <b :class="{ 'ob-struck': it.status === 'done' }">{{ idx + 1 }}. {{ it.title }}</b>
@@ -87,6 +93,7 @@
                   <template v-if="it.change_request.status"> · {{ it.change_request.status === 'pending' ? 'Chờ duyệt' : it.change_request.status === 'approved' ? 'Đã duyệt' : it.change_request.status === 'rejected' ? 'Từ chối' : it.change_request.status }}</template>
                 </span>
               </div>
+              <RouterLink v-if="it.course_id" class="ob-link" :to="`/training?learn=${it.course_id}`">Khóa học gắn kèm</RouterLink>
               <div v-if="it.note" class="ob-note ob-pre">{{ it.note }}</div>
               <div v-if="it.item_kind === 'read_ack' && (docLink(it.doc_url) || it.docs?.length)" class="ob-docs">
                 <a v-if="docLink(it.doc_url)" class="ob-link" :href="docLink(it.doc_url)" target="_blank" rel="noopener noreferrer" @click="markStarted(it)">
@@ -107,6 +114,7 @@
                 <BaseButton v-if="it.can.note" size="sm" variant="ghost" @click="ask('inote', it)">Ghi chú</BaseButton>
               </div>
             </li>
+            </template>
           </ol>
         </StateView>
 
@@ -167,6 +175,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import { useAuthStore } from '@/stores/auth';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
@@ -199,6 +208,22 @@ const state = computed(() => (loading.value ? 'loading' : error.value ? failStat
 const can = computed(() => p.value?.can || {});
 const items = computed(() => p.value?.items || []);
 const progress = computed(() => p.value?.progress || {});
+const auth = useAuthStore();
+// Mốc hội nhập theo số ngày lịch kể từ ngày bắt đầu (ngày bắt đầu = ngày 1).
+function milestone(it) {
+  if (p.value?.kind !== 'onboard' || !it.due_date || !p.value.start_date) return '';
+  const day = Math.round((Date.parse(it.due_date) - Date.parse(p.value.start_date)) / 864e5);
+  if (day <= 1) return 'Mốc T+1 · ngày đầu';
+  if (day <= 3) return 'Mốc T+3';
+  if (day <= 7) return 'Mốc T+7 · tuần đầu';
+  if (day <= 30) return 'Mốc T+30 · tháng đầu';
+  return 'Sau 30 ngày';
+}
+const ordered = computed(() => (p.value?.kind === 'onboard' ? [...items.value].sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))) : items.value));
+function mileDone(m) {
+  const list = items.value.filter((it) => milestone(it) === m);
+  return `${list.filter((it) => ['done', 'skipped'].includes(it.status)).length}/${list.length} đầu mục đã xong`;
+}
 const progressBarColor = computed(() => {
   if (p.value?.status === 'done' || (progress.value.pct || 0) >= 100) return 'var(--ok)';
   if (progress.value.overdue && p.value?.status === 'active') return 'var(--danger)';
@@ -315,6 +340,7 @@ watch(() => props.processId, () => {
 </script>
 
 <style scoped>
+.ob-mile { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 6px 0 0; }
 .ob-back { margin-bottom: 10px; }
 .ob-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; }
 .ob-head { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }

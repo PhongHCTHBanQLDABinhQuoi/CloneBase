@@ -21,6 +21,10 @@
       <NInput v-model:value="form.doc_url" placeholder="http(s)://... hoặc /trang-noi-bo" />
       <span class="faint">Có thể đính kèm tệp sau khi lưu (nút Tài liệu).</span>
     </div>
+    <div v-if="form.item_kind === 'read_ack' && courses.length" class="field-group">
+      <label>Gắn khóa học, quy chế (phải hoàn thành mới xác nhận được)</label>
+      <NSelect v-model:value="form.course_id" :options="courses" clearable filterable placeholder="Không gắn" />
+    </div>
     <div v-if="form.item_kind === 'form'" class="field-group">
       <label>Thông tin người mới cần khai báo</label>
       <NCheckboxGroup v-model:value="form.form_fields">
@@ -40,6 +44,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { NCheckbox, NCheckboxGroup, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { onboardingApi } from '@/api/onboarding';
+import { trainingApi } from '@/api/training';
 import { useToastStore } from '@/stores/toast';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -56,6 +61,11 @@ const emit = defineEmits(['close', 'saved']);
 const toast = useToastStore();
 const saving = ref(false);
 const form = reactive({});
+const courses = ref([]);
+// Người không xem được Đào tạo thì không có ô chọn khóa.
+trainingApi.courses({})
+  .then((r) => { courses.value = (Array.isArray(r) ? r : []).filter((c) => c.status === 'published').map((c) => ({ value: c.id, label: c.title })); })
+  .catch(() => {});
 
 const isSelf = computed(() => SELF_KINDS.includes(form.item_kind));
 const fieldOptions = computed(() => (props.meta.profile_fields?.length
@@ -75,6 +85,7 @@ watch(() => props.open, (v) => {
     due_days: it?.due_days || 0,
     require_approval: !!it?.require_approval,
     doc_url: it?.doc_url || '',
+    course_id: it?.course_id || null,
     form_fields: it?.form_fields?.length ? [...it.form_fields] : [...(props.meta.default_form_fields || [])]
   });
 }, { immediate: true });
@@ -95,7 +106,8 @@ async function submit() {
     owner_user_id: !isSelf.value && form.owner_type === 'user' ? form.owner_user_id : null,
     due_days: form.due_days || 0,
     require_approval: !isSelf.value && form.require_approval,
-    doc_url: form.item_kind === 'read_ack' ? url : null
+    doc_url: form.item_kind === 'read_ack' ? url : null,
+    course_id: form.item_kind === 'read_ack' ? (form.course_id || 0) : null
   };
   if (form.item_kind === 'form') body.form_fields = form.form_fields;
   saving.value = true;

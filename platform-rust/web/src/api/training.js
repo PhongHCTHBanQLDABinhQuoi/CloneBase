@@ -3,6 +3,8 @@ import { api } from '@/api/client';
 const B = '/api/training';
 
 export const trainingApi = {
+  certificatePdf: (eid, name) => api.download(`${B}/enrollments/${eid}/certificate.pdf`, name),
+  certificateToProfile: (eid) => api.post(`${B}/enrollments/${eid}/certificate/file`, {}),
   meta: () => api.get(`${B}/meta`),
   counts: () => api.get(`${B}/counts`),
   settings: () => api.get(`${B}/settings`),
@@ -54,6 +56,12 @@ export const trainingApi = {
   certificate: (eid) => api.get(`${B}/enrollments/${eid}/certificate`),
 
   my: () => api.get(`${B}/my`),
+  paths: () => api.get(`${B}/paths`),
+  savePaths: (body) => api.put(`${B}/paths`, body),
+  reviews: (cid) => api.get(`${B}/learn/${cid}/reviews`),
+  postReview: (cid, body) => api.post(`${B}/learn/${cid}/reviews`, body),
+  questionTemplate: () => api.download(`${B}/questions-template`, 'mau-cau-hoi.xlsx'),
+  importQuestions: (qzid, body) => api.post(`${B}/quizzes/${qzid}/import`, body),
   learn: (cid) => api.get(`${B}/learn/${cid}`),
   lessonDone: (cid, lid) => api.post(`${B}/learn/${cid}/lessons/${lid}/done`, {}),
   ack: (cid) => api.post(`${B}/learn/${cid}/ack`, {}),

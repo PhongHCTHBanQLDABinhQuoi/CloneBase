@@ -48,6 +48,7 @@
           </div>
         </div>
       </div>
+      <LearningPaths />
       <p class="faint">Căn cứ: {{ data.legal_basis }}</p>
       <div class="tr-toolbar">
         <BaseButton variant="ghost" @click="reset">Điền giá trị mặc định</BaseButton>
@@ -64,6 +65,7 @@ import { NCheckbox, NInput, NInputNumber } from 'naive-ui';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import { trainingApi } from '@/api/training';
+import LearningPaths from './LearningPaths.vue';
 import { useAction, useLoader } from './trainingShared';
 
 const emit = defineEmits(['changed']);

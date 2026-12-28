@@ -8,6 +8,8 @@
       </template>
     </PageHeader>
 
+    <HrmApprovals />
+
     <SubNav :model-value="tab" :tabs="tabs" aria-label="Phân mục nhân sự" @update:model-value="switchTab" />
 
     <HrmPeopleTab v-if="tab === 'people'" ref="peopleTab" :pending-changes="pendingChanges" @open="openPerson" />
@@ -32,6 +34,7 @@ import SubNav from '@/components/ui/SubNav.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { hrmApi } from '@/api/hrm';
+import HrmApprovals from './hrm/HrmApprovals.vue';
 import HrmCatalogTab from './hrm/HrmCatalogTab.vue';
 import HrmChangesTab from './hrm/HrmChangesTab.vue';
 import HrmDecisionsTab from './hrm/HrmDecisionsTab.vue';

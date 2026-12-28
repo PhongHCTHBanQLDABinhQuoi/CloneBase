@@ -2,6 +2,7 @@
   <div>
     <PageHeader title="Hội nhập – nghỉ việc" subtitle="Quy trình tiếp nhận nhân sự mới và thủ tục nghỉ việc, chuyển công tác">
       <template #actions>
+        <BaseButton v-if="meta?.perms?.manage" variant="secondary" @click="importOpen = true">Nhập Excel</BaseButton>
         <BaseButton v-if="meta?.perms?.manage" @click="startOpen = true">
           <AppIcon name="plus" :size="15" /><span>Khởi tạo quy trình</span>
         </BaseButton>
@@ -19,9 +20,10 @@
         </template>
         <template v-else>
           <ProcessDetail v-if="id" :meta="meta" :process-id="id" @back="back" />
-          <ProcessList v-else :meta="meta" @open="open" />
+          <ProcessList v-else :key="listKey" :meta="meta" @open="open" />
         </template>
 
+        <OnboardingImportModal :open="importOpen" @close="importOpen = false" @done="listKey++" />
         <StartModal :open="startOpen" :meta="meta" @close="startOpen = false" @created="onCreated" />
       </template>
     </StateView>
@@ -40,6 +42,9 @@ import StateView from '@/components/shared/StateView.vue';
 import ProcessDetail from './onboarding/ProcessDetail.vue';
 import ProcessList from './onboarding/ProcessList.vue';
 import StartModal from './onboarding/StartModal.vue';
+import OnboardingImportModal from './onboarding/OnboardingImportModal.vue';
+const importOpen = ref(false);
+const listKey = ref(0);
 import TemplateDetail from './onboarding/TemplateDetail.vue';
 import TemplateList from './onboarding/TemplateList.vue';
 import { errorState } from './onboarding/onboardingShared';

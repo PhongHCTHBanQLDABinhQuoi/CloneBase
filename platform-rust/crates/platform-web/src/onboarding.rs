@@ -288,19 +288,34 @@ fn is_date(s: &str) -> bool {
 fn add_days(s: &str, n: i64) -> String {
     date_of_index(day_index(s) + n)
 }
-/// Hạn đầu mục: n ngày làm việc sau ngày bắt đầu (0 → chính ngày bắt đầu). Bản tối giản: cộng ngày thường
-/// (bỏ qua thứ Bảy/Chủ nhật), KHÔNG trừ ngày lễ (`ctx.calendar.addWorkingDays` đầy đủ do lane Nền sở hữu `Calendar`).
-fn due_date(start: &str, n: i64) -> String {
+/// Lịch nghỉ lễ: ngày → có đi làm không (`makeup` = làm bù, kể cả rơi vào cuối tuần; `holiday` cả ngày = nghỉ;
+/// nghỉ nửa ngày vẫn tính là ngày làm việc).
+type Calendar = HashMap<String, bool>;
+async fn calendar(db: &PgPool) -> Calendar {
+    all(db, "SELECT date, part, kind FROM holidays", &[]).await.iter()
+        .filter_map(|r| match vs(r, "kind").as_str() {
+            "makeup" => Some((vs(r, "date"), true)),
+            _ if vs(r, "part") != "morning" && vs(r, "part") != "afternoon" => Some((vs(r, "date"), false)),
+            _ => None,
+        })
+        .collect()
+}
+/// Hạn đầu mục: n ngày làm việc sau ngày bắt đầu (0 → chính ngày bắt đầu), trừ thứ Bảy, Chủ nhật và ngày lễ.
+fn due_date(cal: &Calendar, start: &str, n: i64) -> String {
     if n <= 0 {
         return start.to_string();
     }
     let mut d = day_index(start);
     let mut left = n;
-    while left > 0 {
+    // Chặn trên để lịch khai sai không làm vòng lặp chạy vô hạn.
+    for _ in 0..(n.min(10_000) * 3 + 400) {
         d += 1;
         let dow = (d + 4).rem_euclid(7); // 0=CN
-        if dow != 0 && dow != 6 {
+        if cal.get(&date_of_index(d)).copied().unwrap_or(dow != 0 && dow != 6) {
             left -= 1;
+            if left == 0 {
+                break;
+            }
         }
     }
     date_of_index(d)
@@ -349,16 +364,27 @@ async fn resolve_owner(db: &PgPool, item: &Value, employee_id: i64) -> (Option<i
 async fn template_items(db: &PgPool, tid: i64) -> Vec<Value> {
     all(db, "SELECT i.*, u.full_name AS owner_user_name FROM ob_template_items i LEFT JOIN users u ON u.id = i.owner_user_id \
              WHERE i.template_id = ? AND i.deleted_at IS NULL ORDER BY i.sort_order, i.id", &[P::I(tid)]).await
+        .into_iter().map(without_empty_course).collect()
+}
+/// Đầu mục không gắn khóa thì không trả khóa `course_id` (giữ nguyên hình dạng phản hồi cũ).
+fn without_empty_course(mut v: Value) -> Value {
+    if let Some(o) = v.as_object_mut() {
+        if o.get("course_id").is_some_and(Value::is_null) {
+            o.remove("course_id");
+        }
+    }
+    v
 }
 /// Xem trước các đầu mục sẽ tạo khi khởi tạo quy trình.
 async fn preview(db: &PgPool, tpl: &Value, employee_id: i64, start_date: &str) -> Vec<Value> {
     let mut out = vec![];
+    let cal = calendar(db).await;
     for it in template_items(db, vi(tpl, "id")).await {
         let (owner_id, basis) = resolve_owner(db, &it, employee_id).await;
         out.push(json!({
             "template_item_id": it["id"], "title": it["title"], "description": it["description"], "owner_type": it["owner_type"], "owner_role": it["owner_role"],
-            "owner_user_id": it["owner_user_id"], "due_days": it["due_days"], "due_date": due_date(start_date, vi(&it, "due_days")), "require_approval": it["require_approval"],
-            "item_kind": if vs(&it, "item_kind").is_empty() { json!("task") } else { it["item_kind"].clone() }, "doc_url": it["doc_url"], "form_fields": it["form_fields"],
+            "owner_user_id": it["owner_user_id"], "due_days": it["due_days"], "due_date": due_date(&cal, start_date, vi(&it, "due_days")), "require_approval": it["require_approval"],
+            "item_kind": if vs(&it, "item_kind").is_empty() { json!("task") } else { it["item_kind"].clone() }, "doc_url": it["doc_url"], "form_fields": it["form_fields"], "course_id": it["course_id"],
             "owner_id": owner_id, "owner_name": name_of(db, owner_id).await, "basis": basis,
         }));
     }
@@ -373,6 +399,7 @@ async fn process_items(db: &PgPool, pid: i64) -> Vec<Value> {
              t.status AS task_status, t.deleted_at AS task_deleted_at, t.due_date AS task_due, t.progress AS task_progress \
              FROM ob_items i LEFT JOIN users u ON u.id = i.owner_id LEFT JOIN users ud ON ud.id = i.done_by LEFT JOIN tasks t ON t.id = i.task_id \
              WHERE i.process_id = ? ORDER BY i.sort_order, i.id", &[P::I(pid)]).await
+        .into_iter().map(without_empty_course).collect()
 }
 async fn has_active_task(db: &PgPool, item: &Value) -> bool {
     let tid = item.get("task_id").and_then(|x| x.as_i64()).filter(|t| *t != 0);
@@ -433,6 +460,7 @@ async fn refresh_process(db: &PgPool, pid: i64, actor: Option<i64>) {
         let mut to = vec![vi(&p, "created_by"), vi(&p, "manager_id")];
         if vs(&p, "kind") == "onboard" {
             to.push(vi(&p, "employee_id"));
+            crate::training::TrainingService::new(db.clone()).apply_paths(vi(&p, "employee_id"), actor.unwrap_or_else(|| vi(&p, "created_by"))).await;
         }
         notify(db, &to, "onboarding.done", &format!("Hoàn thành quy trình {}: {}", label_of(KINDS, &vs(&p, "kind")).to_lowercase(), name_of(db, Some(vi(&p, "employee_id"))).await), "", &format!("/onboarding/{pid}"), actor).await;
     } else if vs(&p, "status") == "done" && open > 0 {
@@ -490,10 +518,12 @@ async fn apply_task_status_inner(db: &PgPool, item: &Value, task: Option<&Value>
 /// Đối soát toàn bộ đầu mục của quy trình với công việc liên kết (phòng khi sự kiện bị lỡ — thay `events.on('task.status')`).
 async fn reconcile(db: &PgPool, pid: i64) {
     let items = all(db, "SELECT * FROM ob_items WHERE process_id = ? AND task_id IS NOT NULL", &[P::I(pid)]).await;
-    if items.is_empty() {
-        return;
-    }
-    let mut changed = false;
+    // Đầu mục gắn khóa học: hoàn thành khóa thì đầu mục tự xong.
+    let learned = run(db, "UPDATE ob_items SET status = 'done', done_at = ?, updated_at = ?, note = 'Đã hoàn thành khóa học gắn kèm' \
+        WHERE process_id = ? AND course_id IS NOT NULL AND status IN ('open','pending') AND EXISTS (SELECT 1 FROM tr_enrollments e JOIN ob_processes p ON p.id = ob_items.process_id \
+          WHERE e.course_id = ob_items.course_id AND e.user_id = p.employee_id AND e.status = 'completed' AND p.status = 'active')",
+        &[P::S(now_ts()), P::S(now_ts()), P::I(pid)]).await.unwrap_or(0);
+    let mut changed = learned > 0;
     for it in &items {
         let t = one(db, "SELECT id, status, deleted_at, completed_at, assignee_id FROM tasks WHERE id = ?", &[P::I(vi(it, "task_id"))]).await;
         if apply_task_status(db, it, t.as_ref(), None).await {
@@ -524,6 +554,99 @@ fn pct_of(p: &Value) -> i64 {
     }
 }
 
+// ── NHẬP HÀNG LOẠT ───────────────────────────────────────────────────────────────────────────
+const IMPORT_HEADERS: [&str; 5] = ["Tên đăng nhập hoặc mã nhân viên", "Mẫu quy trình", "Ngày bắt đầu", "Ngày hết thử việc", "Ghi chú"];
+/// Ô ngày: `YYYY-MM-DD`, `DD/MM/YYYY` hoặc số ngày kiểu Excel. Rỗng → `None`.
+fn cell_date(s: &str) -> Result<Option<String>, ()> {
+    let s = s.trim();
+    if s.is_empty() {
+        return Ok(None);
+    }
+    if let Ok(n) = s.parse::<f64>() {
+        return if (20_000.0..80_000.0).contains(&n) { Ok(Some(date_of_index(n as i64 - 25_569))) } else { Err(()) };
+    }
+    let part: Vec<&str> = s.split(['/', '-']).collect();
+    let (y, m, d) = match part.as_slice() {
+        [a, b, c] if a.len() == 4 => (a.parse::<i64>(), b.parse::<i64>(), c.get(..2).unwrap_or(c).trim().parse::<i64>()),
+        [a, b, c] if c.len() == 4 => (c.parse::<i64>(), b.parse::<i64>(), a.parse::<i64>()),
+        _ => return Err(()),
+    };
+    let (Ok(y), Ok(m), Ok(d)) = (y, m, d) else { return Err(()) };
+    let iso = format!("{y:04}-{m:02}-{d:02}");
+    // Quy đổi hai chiều để loại ngày không có thật (31/02).
+    if (1..=12).contains(&m) && (1..=31).contains(&d) && date_of_index(day_index(&iso)) == iso { Ok(Some(iso)) } else { Err(()) }
+}
+async fn import_template(Staff(u): Staff) -> Out {
+    need_manage(&u)?;
+    let bytes = crate::docgen::xlsx_bytes("Hội nhập", &IMPORT_HEADERS, &[]).map_err(|_| bad("Không tạo được tệp mẫu"))?;
+    Ok((
+        [(axum::http::header::CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), (axum::http::header::CONTENT_DISPOSITION, "attachment; filename=\"mau-nhap-hoi-nhap.xlsx\"")],
+        bytes,
+    )
+        .into_response())
+}
+/// `{ data_base64, commit }` — xem trước từng dòng; `commit` khởi tạo các dòng hợp lệ.
+async fn import_run(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    use base64::Engine;
+    guard_csrf(&h)?;
+    need_manage(&u)?;
+    let bytes = b.get("data_base64").and_then(Value::as_str).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).ok_or_else(|| bad("Chọn tệp Excel"))?;
+    let rows = crate::docgen::read_xlsx(&bytes).map_err(|_| bad("Tệp không phải Excel .xlsx hợp lệ"))?;
+    if rows.len() < 2 || rows.len() > 201 {
+        return Err(bad("Tệp cần dòng tiêu đề và từ 1 đến 200 dòng dữ liệu"));
+    }
+    let commit = b.get("commit") == Some(&json!(true));
+    let (mut out, mut ready) = (vec![], 0i64);
+    let mut created = 0i64;
+    let mut seen = std::collections::HashSet::new();
+    for (i, r) in rows.iter().enumerate().skip(1) {
+        let cell = |k: usize| r.get(k).map(|s| s.trim()).unwrap_or("");
+        if r.iter().all(|c| c.trim().is_empty()) {
+            continue;
+        }
+        let emp = one(&st.pg, "SELECT id, full_name FROM users WHERE deleted_at IS NULL AND (lower(username) = lower(?) OR lower(employee_code) = lower(?)) LIMIT 1", &[P::S(cell(0).into()), P::S(cell(0).into())]).await;
+        let tpl = one(&st.pg, "SELECT id, kind, name FROM ob_templates WHERE deleted_at IS NULL AND active = 1 AND name = ? LIMIT 1", &[P::S(cell(1).into())]).await;
+        let (start, probation) = (cell_date(cell(2)), cell_date(cell(3)));
+        let error = match (&emp, &tpl, &start, &probation) {
+            (None, ..) => Some("Không tìm thấy nhân sự".to_string()),
+            (_, None, ..) => Some("Không tìm thấy mẫu quy trình đang áp dụng".to_string()),
+            (_, _, Err(()), _) | (_, _, _, Err(())) => Some("Ngày không hợp lệ".to_string()),
+            (Some(e), Some(t), ..) => {
+                if !seen.insert((vi(e, "id"), vs(t, "kind"))) {
+                    Some("Trùng với một dòng phía trên".to_string())
+                } else if count(&st.pg, "SELECT 1 FROM ob_processes WHERE employee_id = ? AND kind = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(vi(e, "id")), P::S(vs(t, "kind"))]).await > 0 {
+                    Some("Đang có quy trình cùng loại chưa hoàn thành".to_string())
+                } else {
+                    None
+                }
+            }
+        };
+        let mut row = json!({ "row": i + 1, "employee": emp.as_ref().map_or_else(|| cell(0).to_string(), |e| vs(e, "full_name")), "template": cell(1), "error": error });
+        if row["error"].is_null() {
+            ready += 1;
+            if commit {
+                let body = json!({
+                    "employee_id": emp.as_ref().map(|e| vi(e, "id")), "template_id": tpl.as_ref().map(|t| vi(t, "id")),
+                    "start_date": start.clone().ok().flatten(), "probation_end": probation.clone().ok().flatten(),
+                    "note": Some(cell(4)).filter(|s| !s.is_empty()),
+                });
+                match start_process(&st, &u, &body).await {
+                    Ok(v) => {
+                        created += 1;
+                        row["process_id"] = v["id"].clone();
+                    }
+                    Err(resp) => {
+                        let b = axum::body::to_bytes(resp.into_body(), 16 * 1024).await.unwrap_or_default();
+                        row["error"] = serde_json::from_slice::<Value>(&b).ok().map(|v| v["error"].clone()).unwrap_or_else(|| json!("Không khởi tạo được"));
+                    }
+                }
+            }
+        }
+        out.push(row);
+    }
+    Ok(ok(json!({ "rows": out, "ready": ready, "created": created })))
+}
+
 // ── routes ───────────────────────────────────────────────────────────────────────────────────
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -539,6 +662,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/onboarding/template-items/{iid}", put(template_item_put).delete(template_item_delete))
         .route("/api/onboarding/processes", get(processes_list).post(processes_create))
         .route("/api/onboarding/counts", get(counts))
+        .route("/api/onboarding/import", get(import_template).post(import_run))
         .route("/api/onboarding/processes/{id}", get(process_get).put(process_put))
         .route("/api/onboarding/processes/{id}/cancel", post(process_cancel))
         .route("/api/onboarding/processes/{id}/items", post(process_item_add))
@@ -567,7 +691,7 @@ async fn meta(State(st): State<AppState>, Staff(u): Staff) -> Out {
 async fn setting_get(db: &PgPool, key: &str) -> Option<String> {
     one(db, "SELECT value FROM settings WHERE key = ?", &[P::S(key.into())]).await.map(|r| vs(&r, "value"))
 }
-async fn default_template_id(db: &PgPool, kind: &str) -> Option<i64> {
+pub(crate) async fn default_template_id(db: &PgPool, kind: &str) -> Option<i64> {
     if let Some(raw) = setting_get(db, &format!("onboarding.default_{kind}_template_id")).await {
         if let Ok(id) = raw.trim_matches('"').parse::<i64>() {
             if id > 0 && count(db, "SELECT 1 FROM ob_templates WHERE id = ? AND active = 1 AND deleted_at IS NULL AND kind = ?", &[P::I(id), P::S(kind.into())]).await > 0 {
@@ -626,6 +750,39 @@ async fn run_probation_reminders(db: &PgPool) -> i64 {
         sent += 1;
     }
     sent
+}
+const LAST_RUN: &str = "onboarding.probation_last_run";
+/// Đến giờ chạy chưa: từ 07:30 và hôm nay chưa chạy. `now` dạng "YYYY-MM-DD HH:MM:SS".
+fn probation_due(now: &str, last: &str) -> bool {
+    now.len() >= 16 && &now[11..16] >= "07:30" && last != &now[..10]
+}
+async fn scheduler_tick(db: &PgPool, now: &str) -> Option<i64> {
+    reconcile_stale(db).await;
+    let last = setting_get(db, LAST_RUN).await.unwrap_or_default();
+    if !probation_due(now, last.trim_matches('"')) {
+        return None;
+    }
+    let sent = run_probation_reminders(db).await;
+    let _ = run(db, "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", &[P::S(LAST_RUN.into()), P::S(format!("\"{}\"", &now[..10]))]).await;
+    Some(sent)
+}
+/// Vòng quét mỗi phút, gọi một lần khi khởi động: nhắc hết thử việc lúc 07:30 (khởi động muộn thì chạy bù trong
+/// ngày) và đối soát tiến độ. `ob_reminders` khử trùng nên không nhắc hai lần dù Node cũng chạy.
+pub fn start_scheduler(db: PgPool) {
+    if std::env::var("DISABLE_JOBS").is_ok_and(|v| v == "true" || v == "1") {
+        return;
+    }
+    tokio::spawn(async move {
+        let mut every = tokio::time::interval(std::time::Duration::from_secs(60));
+        loop {
+            every.tick().await;
+            // Đối soát đầu mục với công việc, khóa học mỗi phút, không chờ ai mở trang.
+            reconcile_stale(&db).await;
+            if let Some(n) = scheduler_tick(&db, &now_ts()).await {
+                tracing::info!("onboarding: đã nhắc hết thử việc cho {n} quy trình");
+            }
+        }
+    });
 }
 async fn probation_run(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
@@ -702,6 +859,21 @@ fn clean_form_fields(d: &Value) -> Option<Value> {
     let list: Vec<Value> = raw.iter().filter_map(|v| v.as_str()).filter(|k| allowed.contains(k) && seen.insert(k.to_string())).map(|k| json!(k)).collect();
     Some(if list.is_empty() { Value::Null } else { json!(serde_json::to_string(&list).unwrap_or_default()) })
 }
+/// `course_id` của đầu mục "đọc tài liệu": `None` = không đổi, `Some(None)` = bỏ gắn.
+async fn course_of(db: &PgPool, b: &Value, item_kind: &str) -> Result<Option<Option<i64>>, Response> {
+    if item_kind != "read_ack" {
+        return Ok(Some(None));
+    }
+    let Some(raw) = b.get("course_id") else { return Ok(None) };
+    let Some(id) = raw.as_i64().filter(|c| *c > 0) else { return Ok(Some(None)) };
+    if count(db, "SELECT 1 FROM tr_courses WHERE id = ? AND status = 'published' AND deleted_at IS NULL", &[P::I(id)]).await == 0 {
+        return Err(bad("Chỉ gắn được khóa học, quy chế đang mở"));
+    }
+    Ok(Some(Some(id)))
+}
+async fn course_completed(db: &PgPool, course: i64, uid: i64) -> bool {
+    count(db, "SELECT 1 FROM tr_enrollments WHERE course_id = ? AND user_id = ? AND status = 'completed'", &[P::I(course), P::I(uid)]).await > 0
+}
 async fn template_item_add(State(st): State<AppState>, Staff(u): Staff, Path(tid): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
@@ -741,10 +913,14 @@ async fn template_item_add(State(st): State<AppState>, Staff(u): Staff, Path(tid
     let due_days = b.get("due_days").and_then(|x| x.as_i64()).unwrap_or(0).clamp(0, 365);
     let require_approval = body_bool(&b, "require_approval").unwrap_or(false);
     let max = one(&st.pg, "SELECT COALESCE(MAX(sort_order), 0) AS m FROM ob_template_items WHERE template_id = ? AND deleted_at IS NULL", &[P::I(vi(&t, "id"))]).await.map(|r| vi(&r, "m")).unwrap_or(0);
+    let course_id = course_of(&st.pg, &b, &item_kind).await?;
     let id = insert_id(&st.pg, "INSERT INTO ob_template_items (template_id, sort_order, title, description, owner_type, owner_role, owner_user_id, due_days, require_approval, item_kind, doc_url, form_fields, created_at, updated_at) \
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         &[P::I(vi(&t, "id")), P::I(max + 1), P::S(title.clone()), body_str(&b, "description").map_or(P::N, P::S), P::S(owner_type), owner_role.map_or(P::N, P::S), owner_user_id.map_or(P::N, P::I),
           P::I(due_days), P::I(require_approval as i64), P::S(item_kind), doc_url.map_or(P::N, P::S), val_p(form_fields), P::S(now_ts()), P::S(now_ts())]).await?;
+    if let Some(c) = course_id.flatten() {
+        run(&st.pg, "UPDATE ob_template_items SET course_id = ? WHERE id = ?", &[P::I(c), P::I(id)]).await?;
+    }
     audit(&st.pg, u.id, "onboarding.template.item", "ob_template", Some(vi(&t, "id")), &format!("Thêm đầu mục mẫu: {title}")).await;
     emit(&st, "onboarding.template.updated", "ob_template", vi(&t, "id"), u.id);
     Ok(ok(json!({ "id": id })))
@@ -783,6 +959,10 @@ async fn template_item_put(State(st): State<AppState>, Staff(u): Staff, Path(iid
         owner_user_id = None;
     }
     let title = body_str(&b, "title").unwrap_or_else(|| vs(&i, "title"));
+    let course_id = course_of(&st.pg, &b, &item_kind).await?;
+    if let Some(c) = course_id {
+        run(&st.pg, "UPDATE ob_template_items SET course_id = ? WHERE id = ?", &[c.map_or(P::N, P::I), P::I(vi(&i, "id"))]).await?;
+    }
     let _ = run(&st.pg, "UPDATE ob_template_items SET title = ?, description = COALESCE(?, description), owner_type = ?, owner_role = ?, owner_user_id = ?, \
         due_days = COALESCE(?, due_days), require_approval = COALESCE(?, require_approval), item_kind = ?, doc_url = COALESCE(?, doc_url), \
         form_fields = ?, updated_at = ? WHERE id = ?",
@@ -834,6 +1014,7 @@ async fn template_copy(State(st): State<AppState>, Staff(u): Staff, Path(tid): P
     let name = format!("{} (bản sao)", vs(&t, "name")).chars().take(200).collect::<String>();
     let nid = insert_id(&st.pg, "INSERT INTO ob_templates (kind, name, description, active, created_by, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, ?)",
         &[P::S(vs(&t, "kind")), P::S(name.clone()), t.get("description").cloned().map_or(P::N, |v| v.as_str().map_or(P::N, |s| P::S(s.into()))), P::I(u.id), P::S(now_ts()), P::S(now_ts())]).await?;
+    let mut copied: Vec<(i64, Option<i64>)> = vec![];
     for i in template_items(&st.pg, vi(&t, "id")).await {
         let _ = insert_id(&st.pg, "INSERT INTO ob_template_items (template_id, sort_order, title, description, owner_type, owner_role, owner_user_id, due_days, require_approval, item_kind, doc_url, form_fields, created_at, updated_at) \
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -841,7 +1022,15 @@ async fn template_copy(State(st): State<AppState>, Staff(u): Staff, Path(tid): P
               i.get("owner_role").cloned().map_or(P::N, |v| v.as_str().map_or(P::N, |s| P::S(s.into()))), i.get("owner_user_id").and_then(|x| x.as_i64()).map_or(P::N, P::I), P::I(vi(&i, "due_days")),
               P::I(vi(&i, "require_approval")), P::S(if vs(&i, "item_kind").is_empty() { "task".into() } else { vs(&i, "item_kind") }),
               i.get("doc_url").cloned().map_or(P::N, |v| v.as_str().map_or(P::N, |s| P::S(s.into()))), i.get("form_fields").cloned().map_or(P::N, |v| v.as_str().map_or(P::N, |s| P::S(s.into()))),
-              P::S(now_ts()), P::S(now_ts())]).await;
+              P::S(now_ts()), P::S(now_ts())]).await
+            .inspect(|new_id| {
+                copied.push((*new_id, i.get("course_id").and_then(|c| c.as_i64())));
+            });
+    }
+    for (item_id, course) in copied {
+        if let Some(c) = course {
+            run(&st.pg, "UPDATE ob_template_items SET course_id = ? WHERE id = ?", &[P::I(c), P::I(item_id)]).await?;
+        }
     }
     audit(&st.pg, u.id, "onboarding.template.copy", "ob_template", Some(nid), &format!("Sao chép mẫu quy trình: {}", vs(&t, "name"))).await;
     emit(&st, "onboarding.template.created", "ob_template", nid, u.id);
@@ -911,7 +1100,18 @@ fn list_query(u: &User, q: &HashMap<String, String>) -> (String, Vec<P>) {
     }
     (w.join(" AND "), ps)
 }
+/// Đối soát các quy trình đang chạy có đầu mục lệch trạng thái công việc liên kết (kể cả việc đã bị xóa).
+async fn reconcile_stale(db: &PgPool) {
+    let rows = all(db, "SELECT DISTINCT i.process_id AS id FROM ob_items i JOIN ob_processes p ON p.id = i.process_id LEFT JOIN tasks t ON t.id = i.task_id \
+        WHERE p.deleted_at IS NULL AND p.status <> 'cancelled' AND ((i.task_id IS NOT NULL AND (t.id IS NULL OR t.deleted_at IS NOT NULL \
+          OR (t.status = 'done') <> (i.status = 'done') OR (t.status = 'cancelled') <> (i.status = 'skipped' AND i.note = 'Công việc liên kết đã bị hủy'))) \
+          OR (p.status = 'active' AND i.status IN ('open','pending') AND EXISTS (SELECT 1 FROM tr_enrollments e WHERE e.course_id = i.course_id AND e.user_id = p.employee_id AND e.status = 'completed')))", &[]).await;
+    for r in rows {
+        reconcile(db, vi(&r, "id")).await;
+    }
+}
 async fn processes_list(State(st): State<AppState>, Staff(u): Staff, Query(q): Query<HashMap<String, String>>) -> Out {
+    reconcile_stale(&st.pg).await;
     let (w, ps) = list_query(&u, &q);
     let mut all_ps = vec![P::S(today())];
     all_ps.extend(ps);
@@ -979,10 +1179,17 @@ async fn start_process(st: &AppState, u: &User, b: &Value) -> Result<Value, Resp
     if let Some(overrides) = b.get("owners").and_then(|x| x.as_object()) {
         for it in items.iter_mut() {
             let tiid = vi(it, "template_item_id").to_string();
-            if let Some(o) = overrides.get(&tiid).and_then(|x| x.as_i64()).filter(|o| *o != 0) {
+            // Có khóa với giá trị `0`/`null` = bỏ người mặc định (để "Chưa xác định"); không có khóa = giữ mặc định.
+            if let Some(raw) = overrides.get(&tiid) {
                 if SELF_KINDS.contains(&vs(it, "item_kind").as_str()) {
                     continue;
                 }
+                let Some(o) = raw.as_i64().filter(|o| *o != 0) else {
+                    if raw.is_null() || raw.as_i64() == Some(0) {
+                        it["owner_id"] = Value::Null;
+                    }
+                    continue;
+                };
                 if !is_active_user(&st.pg, Some(o)).await {
                     return Err(bad(format!("Người phụ trách đầu mục “{}” không hợp lệ", vs(it, "title"))));
                 }
@@ -1011,6 +1218,14 @@ async fn start_process(st: &AppState, u: &User, b: &Value) -> Result<Value, Resp
               if owner_id.is_none() { P::S("Chưa xác định người phụ trách".into()) } else { P::N },
               P::S(vs(it, "item_kind")), it.get("doc_url").cloned().filter(|v| !v.is_null()).map_or(P::N, |v| v.as_str().map_or(P::N, |s| P::S(s.into()))),
               it.get("form_fields").cloned().filter(|v| !v.is_null()).map_or(P::N, |v| v.as_str().map_or(P::N, |s| P::S(s.into()))), P::S(t.clone()), P::S(t.clone())]).await?;
+        if let Some(course) = it.get("course_id").and_then(|c| c.as_i64()) {
+            run(&st.pg, "UPDATE ob_items SET course_id = ? WHERE id = ?", &[P::I(course), P::I(iid)]).await?;
+            // Ghi danh luôn để người mới thấy khóa trong "Khóa của tôi".
+            let training = crate::training::TrainingService::new(st.pg.clone());
+            if let Some(c) = training.get_course(course).await {
+                training.enroll(&c, &[employee_id], u.id, "onboarding", None).await;
+            }
+        }
         let item = get_item(&st.pg, iid).await.unwrap();
         if let Some(tid) = create_task(&st.tasks, &st.pg, u, &p, &item).await {
             let _ = run(&st.pg, "UPDATE ob_items SET task_id = ? WHERE id = ?", &[P::I(tid), P::I(iid)]).await;
@@ -1024,6 +1239,29 @@ async fn start_process(st: &AppState, u: &User, b: &Value) -> Result<Value, Resp
     audit(&st.pg, u.id, "onboarding.process.create", "ob_process", Some(pid), &format!("Khởi tạo {}: {}", label_of(KINDS, &kind).to_lowercase(), vs(&emp, "full_name"))).await;
     emit(st, "onboarding.process.created", "ob_process", pid, u.id);
     Ok(json!({ "id": pid, "items": items.len(), "tasks": task_count }))
+}
+/// Khởi tạo hội nhập cho người vừa trúng tuyển (gọi từ Tuyển dụng). Trả `(id quy trình, lý do không tạo)`;
+/// lỗi ở đây không hủy việc chuyển thành nhân sự.
+pub(crate) async fn start_for_hire(st: &AppState, u: &User, employee_id: i64, template_id: Option<i64>, start_date: &str) -> (Option<i64>, Option<String>) {
+    let explicit = template_id.is_some_and(|t| t != 0);
+    let tpl = match template_id {
+        Some(0) => return (None, None),
+        Some(t) => Some(t),
+        None => default_template_id(&st.pg, "onboard").await,
+    };
+    let Some(tpl) = tpl else { return (None, None) };
+    if need_manage(u).is_err() {
+        return (None, explicit.then(|| "Chưa khởi tạo hội nhập: bạn không có quyền quản lý quy trình hội nhập".into()));
+    }
+    let body = json!({ "employee_id": employee_id, "template_id": tpl, "start_date": start_date });
+    match start_process(st, u, &body).await {
+        Ok(v) => (v["id"].as_i64(), None),
+        Err(resp) => {
+            let bytes = axum::body::to_bytes(resp.into_body(), 16 * 1024).await.unwrap_or_default();
+            let why = serde_json::from_slice::<Value>(&bytes).ok().and_then(|v| v["error"].as_str().map(String::from)).unwrap_or_else(|| "lỗi máy chủ".into());
+            (None, Some(format!("Chưa khởi tạo được hội nhập: {why}")))
+        }
+    }
 }
 async fn processes_create(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1385,6 +1623,11 @@ async fn item_ack(State(st): State<AppState>, Staff(u): Staff, Path(iid): Path<S
     if !OPEN_ITEM.contains(&vs(&i, "status").as_str()) {
         return Err(bad("Đầu mục đã hoàn thành hoặc bỏ qua"));
     }
+    if let Some(course) = i.get("course_id").and_then(|c| c.as_i64()) {
+        if !course_completed(&st.pg, course, u.id).await {
+            return Err(bad("Cần hoàn thành khóa học gắn với đầu mục này (đọc tài liệu, làm bài kiểm tra) trước"));
+        }
+    }
     let note = body_str(&b, "note").unwrap_or_else(|| "Đã đọc và xác nhận".into());
     let started = if vs(&i, "started_at").is_empty() { now_ts() } else { vs(&i, "started_at") };
     let _ = run(&st.pg, "UPDATE ob_items SET status = 'done', started_at = ?, done_at = ?, done_by = ?, note = ?, updated_at = ? WHERE id = ?",
@@ -1588,4 +1831,39 @@ pub async fn seed_templates(db: &PgPool) -> Result<(), sqlx::Error> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn han_tru_cuoi_tuan_va_ngay_le() {
+        // 2026-12-28 là thứ Hai.
+        let mut cal = Calendar::new();
+        assert_eq!(due_date(&cal, "2026-12-25", 1), "2026-12-28");
+        cal.insert("2026-12-28".into(), false);
+        assert_eq!(due_date(&cal, "2026-12-25", 1), "2026-12-29");
+        cal.insert("2026-12-26".into(), true); // thứ Bảy làm bù
+        assert_eq!(due_date(&cal, "2026-12-25", 1), "2026-12-26");
+        assert_eq!(due_date(&cal, "2026-12-25", 0), "2026-12-25");
+    }
+
+    #[test]
+    fn o_ngay_trong_tep_nhap() {
+        assert_eq!(cell_date("2026-12-28"), Ok(Some("2026-12-28".into())));
+        assert_eq!(cell_date("5/1/2027"), Ok(Some("2027-01-05".into())));
+        assert_eq!(cell_date("46384"), Ok(Some("2026-12-28".into())));
+        assert_eq!(cell_date(""), Ok(None));
+        assert!(cell_date("31/02/2027").is_err());
+        assert!(cell_date("mai").is_err());
+    }
+
+    #[test]
+    fn gio_chay_nhac_thu_viec() {
+        assert!(!probation_due("2026-12-28 07:29:59", "2026-12-27"));
+        assert!(probation_due("2026-12-28 07:30:00", "2026-12-27"));
+        assert!(probation_due("2026-12-28 15:00:00", ""));
+        assert!(!probation_due("2026-12-28 15:00:00", "2026-12-28"));
+    }
 }
