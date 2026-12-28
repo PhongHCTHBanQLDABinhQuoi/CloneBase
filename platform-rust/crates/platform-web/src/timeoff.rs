@@ -231,3 +231,13 @@ pub fn routes() -> Router<crate::AppState> {
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
     routes().layer(Extension(TimeoffSvc(db)))
 }
+
+/// Tên đơn nếu người dùng được xem chính đơn đó — cho nhật ký ủy quyền.
+pub(crate) async fn title_if_visible(db: &SqlitePool, user: &User, id: i64) -> Option<String> {
+    let env = fund::Env::load(db).await;
+    let r = util::one(db, "SELECT * FROM to_requests WHERE id = ? AND deleted_at IS NULL", &[util::B::I(id)]).await.ok()??;
+    if !env.can_view(user, &r).await {
+        return None;
+    }
+    Some(format!("{} {} – {}", util::s_of(&r, "type_name"), util::s_of(&r, "from_date"), util::s_of(&r, "to_date")))
+}

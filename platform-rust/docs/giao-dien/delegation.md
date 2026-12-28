@@ -3,12 +3,14 @@
 > Tệp cũ: public/js/modules/delegation.js (140 dòng) · Tệp mới: platform-rust/web/src/views/DelegationView.vue (301 dòng) + views/delegation/{DelegationFormModal, DelegationDetailDrawer}.vue + delegationState.js + api/delegation.js (≈596 dòng) · Ngày lập: 24/12/2026 · chấm lại 25/12/2026 trên giao diện đã làm lại
 
 ## 1. Tóm tắt
-- Số chức năng (dòng bảng mục 2): 30 · `/ui` đã Có: 30 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ **100%** (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 12:01
+- Số chức năng (dòng bảng mục 2): 30 · `/ui` đã Có: 30 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ **100%** (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:50
 - Khối "Hiện tại" đủ ba loại thẻ, hộp thoại tạo đủ giải thích và mặc định, bảng đủ ảnh đại diện, huy hiệu phạm vi, thông tin hủy, nút Hủy trên dòng; bộ lọc nằm trên địa chỉ.
 - Lỗi tệp Excel chứa JSON đã hết: máy chủ Rust tự xuất cả `csv` lẫn `xlsx`; `/ui` hiện chỉ còn nút CSV.
 - **Đã hết các lỗi chặn của bản 24/12:** 4 tab phạm vi (`related / mine / received / all`) đã có và ghi lên địa chỉ; danh sách cán bộ lấy từ `GET /api/directory/users` nên người thường tạo được ủy quyền; giờ phút hiện đủ ở bảng và chi tiết; `q`, `status` (có cả `open`), `scope_code`, `user_id` đều gửi lên máy chủ; tạo hộ, xuất CSV, `warnings`, thông báo theo `state` và phép kiểm `can_cancel` đã đúng.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
+
+> Chấm lại 28/12/2026 11:50 (gói 2): các dòng dưới vẫn đúng với giao diện hiện tại; trạng thái các mục mới ở §4.
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
@@ -73,14 +75,14 @@
 
 Base không có ứng dụng Ủy quyền riêng (chức năng nằm rải ở các ứng dụng tài khoản, đề xuất, nghỉ phép), nên tài liệu đối chiếu lấy chuẩn là bản Node — máy chủ Rust đã ngang Node (≈95%). Các mục dưới đây lấy từ đặc tả kiểu Lark (`docs/lark/delegation.md`) và từ thực tế mã.
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| Nhật ký các việc người nhận **đã xử lý thay mặt** trong thời gian ủy quyền, xem ngay tại chi tiết ủy quyền | Lark (đặc tả D1) | Cao | Máy chủ chưa có tuyến trả danh sách này; lịch sử "thay mặt" hiện chỉ nằm trong từng phiếu đề xuất/nghỉ phép/quy trình. Cần cho việc kiểm tra, giải trình sau khi đi công tác về. |
-| Sửa ủy quyền đang chạy (gia hạn thời gian, đổi phạm vi) mà không phải hủy rồi tạo lại | Lark (đặc tả ghi PUT) | Vừa | Hiện chỉ có tạo và hủy. Gia hạn thêm vài ngày là tình huống hay gặp. |
-| Ủy quyền theo **loại việc hẹp hơn** (vd chỉ một nhóm đề xuất, một quy trình cụ thể) thay vì cả phân hệ | Base (ủy quyền duyệt trong ứng dụng đề xuất) | Vừa | Hiện phạm vi chỉ có 3 mức phân hệ. |
-| Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Lark (phê duyệt khi vắng mặt) | Vừa | Có thể làm ở giao diện: sau khi đơn nghỉ được duyệt, gợi ý mở `/delegation?new=1` với thời gian điền sẵn. |
-| Thẻ xác nhận / thu hồi gọn trên điện thoại | Lark (đặc tả D1) | Thấp | Thuần giao diện. |
-| Xuất Excel `.xlsx` thật | Chuẩn Node | Thấp | Máy chủ đã xuất được `?format=xlsx`; `/ui` chỉ có nút CSV (mở được bằng Excel). |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Trạng thái (28/12/2026 11:50) |
+|---|---|---|---|---|
+| Nhật ký các việc người nhận **đã xử lý thay mặt** trong thời gian ủy quyền, xem ngay tại chi tiết ủy quyền | Lark (đặc tả D1) | Cao | Máy chủ chưa có tuyến trả danh sách này; lịch sử "thay mặt" hiện chỉ nằm trong từng phiếu đề xuất/nghỉ phép/quy trình. Cần cho việc kiểm tra, giải trình sau khi đi công tác về. | **Xong** — Nhật ký chỉ ghi thêm, chặn sửa/xóa ở cơ sở dữ liệu |
+| Sửa ủy quyền đang chạy (gia hạn thời gian, đổi phạm vi) mà không phải hủy rồi tạo lại | Lark (đặc tả ghi PUT) | Vừa | Hiện chỉ có tạo và hủy. Gia hạn thêm vài ngày là tình huống hay gặp. | **Xong** |
+| Ủy quyền theo **loại việc hẹp hơn** (vd chỉ một nhóm đề xuất, một quy trình cụ thể) thay vì cả phân hệ | Base (ủy quyền duyệt trong ứng dụng đề xuất) | Vừa | Hiện phạm vi chỉ có 3 mức phân hệ. | **Một phần** — Kiểm thử đạt; chưa bấm chọn loại trên giao diện |
+| Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Lark (phê duyệt khi vắng mặt) | Vừa | Có thể làm ở giao diện: sau khi đơn nghỉ được duyệt, gợi ý mở `/delegation?new=1` với thời gian điền sẵn. | **Một phần** — Đã bấm thử thấy gợi ý; thiếu kiểm thử |
+| Thẻ xác nhận / thu hồi gọn trên điện thoại | Lark (đặc tả D1) | Thấp | Thuần giao diện. | **Xong** — Đã xem ở 375px |
+| Xuất Excel `.xlsx` thật | Chuẩn Node | Thấp | Máy chủ đã xuất được `?format=xlsx`; `/ui` chỉ có nút CSV (mở được bằng Excel). | **Một phần** — Đã thử tải tệp .xlsx; thiếu kiểm thử |
 
 ## 5. Thứ tự làm đề nghị
 

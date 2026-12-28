@@ -4,10 +4,16 @@
     <p v-if="cfg?.font && !cfg.font.ok" class="cr-err">{{ cfg.font.warning }}</p>
     <p v-if="replaces" class="cr-note">Hồ sơ cũ sẽ bị vô hiệu ngay khi trình ký hồ sơ mới.</p>
 
+    <div v-if="!submitWith && !preset?.files && !preset?.lockFile && drafts.length" class="cr-row cr-drafts">
+      <b>Bản nháp:</b>
+      <NSelect :value="draftId" :options="drafts.map((x) => ({ value: x.id, label: `${x.title || '(chưa đặt tiêu đề)'} · ${fmtDateTime(x.updated_at)}` }))" placeholder="Mở bản nháp đã lưu" size="small" style="width: 340px; max-width: 100%" aria-label="Bản nháp" @update:value="openDraft" />
+      <BaseButton v-if="draftId" variant="ghost" size="sm" @click="removeDraft">Xóa bản nháp này</BaseButton>
+    </div>
+
     <div class="cr-grid">
       <div class="cr-view">
-        <div v-if="fileId && placeable.length" class="cr-cur">
-          <b>Đặt chữ ký cho:</b>
+        <div v-if="fileId && curOptions.length" class="cr-cur">
+          <b>Đặt khung cho:</b>
           <NSelect v-model:value="curKey" :options="curOptions" size="small" style="flex: 1; min-width: 200px" />
           <span class="faint">Bấm lên trang để đặt ô; bấm × để xóa.</span>
         </div>
@@ -29,7 +35,19 @@
               <span>{{ uploading ? 'Đang tải lên…' : 'Tải PDF lên' }}</span>
             </label>
             <BaseButton variant="secondary" size="sm" @click="togglePicker">Chọn từ đề xuất / quy trình / văn bản</BaseButton>
+            <BaseButton variant="secondary" size="sm" :aria-expanded="driveOpen" @click="driveOpen = !driveOpen">Chọn từ kho Tài liệu</BaseButton>
           </div>
+        </div>
+        <div v-if="driveOpen" class="cr-picker">
+          <form class="cr-row" @submit.prevent="searchDrive">
+            <NInput v-model:value="driveQ" size="small" placeholder="Tên tệp PDF cần tìm" style="flex: 1" :input-props="{ 'aria-label': 'Tên tệp PDF trong kho Tài liệu' }" />
+            <BaseButton size="sm" :loading="driveBusy" @click="searchDrive">Tìm</BaseButton>
+          </form>
+          <p v-if="driveHits && !driveHits.length" class="faint">Không có tệp PDF nào khớp trong phần bạn được xem.</p>
+          <button v-for="f in driveHits || []" :key="f.id" type="button" class="cr-src" :disabled="driveBusy" @click="pickDrive(f)">
+            <b>{{ f.name }}</b>
+            <span class="faint">{{ f.location || 'Kho Tài liệu' }} · {{ fmtSize(f.size) }}</span>
+          </button>
         </div>
         <div v-if="pickerOpen" class="cr-picker">
           <NSelect v-model:value="group" :options="groupOpts" size="small" @update:value="loadSources" />
@@ -78,6 +96,7 @@
     </div>
     <template #footer>
       <BaseButton variant="ghost" :disabled="saving" @click="close">Hủy</BaseButton>
+      <BaseButton v-if="!submitWith" variant="secondary" :loading="draftBusy" :disabled="uploading || saving" @click="saveDraft">Lưu nháp</BaseButton>
       <BaseButton :loading="saving" :disabled="uploading" @click="submit(false)">Trình ký</BaseButton>
     </template>
   </BaseModal>
@@ -91,7 +110,7 @@ import { api } from '@/api/client';
 import { esignApi } from '@/api/esign';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
-import { fmtSize } from '@/utils/format';
+import { fmtDateTime, fmtSize } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -99,7 +118,7 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import PdfViewer from './PdfViewer.vue';
-import { BOX_SIZE, NUMBER_DATE_BOX, ROLES, SIGNER_COLORS } from './constants';
+import { BOX_SIZE, MARKS, NUMBER_DATE_BOX, ROLES, SIGNER_COLORS } from './constants';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -148,14 +167,113 @@ const roleOptsFor = (s) => roleKeys.value.map((k) => ({ value: k, label: ROLES[k
 const groupOpts = [{ value: '', label: 'Mọi nguồn' }, { value: 'request', label: 'Đề xuất' }, { value: 'workflow', label: 'Quy trình' }, { value: 'docs', label: 'Văn bản' }];
 const placeable = computed(() => signers.value.filter((s) => s.role !== 'approve'));
 const nameOf = (s) => (s.user_id ? dir.userName(s.user_id) : '(chưa chọn người)');
-const curOptions = computed(() => placeable.value.map((s) => ({ value: s.key, label: `${ROLES[s.role].label} – ${nameOf(s)} (${s.placements.length} vị trí)` })));
-const boxes = computed(() => placeable.value.flatMap((s) => s.placements.map((p, i) => ({ ...p, key: `${s.key}:${i}`, color: s.color, solid: s.key === curKey.value, removable: true, label: s.role === 'number' ? (i === 0 ? 'Ô Số' : 'Ô Ngày ban hành') : `${ROLES[s.role].label}: ${nameOf(s)}` }))));
+// Khung QR / ngày ký: chỉ đi theo POST /api/esign (tuyến riêng của phân hệ khác không nhận) và không dùng cùng bước cấp số.
+const marks = ref({});
+const marksAllowed = computed(() => !props.submitWith && !signers.value.some((s) => s.role === 'number'));
+const markKeys = computed(() => (marksAllowed.value ? Object.keys(MARKS) : []));
+const curOptions = computed(() => [
+  ...placeable.value.map((s) => ({ value: s.key, label: `${ROLES[s.role].label} – ${nameOf(s)} (${s.placements.length} vị trí)` })),
+  ...markKeys.value.map((k) => ({ value: `mark:${k}`, label: `${MARKS[k].label}${marks.value[k] ? ' (đã đặt)' : ' (tùy chọn)'}` }))
+]);
+const boxes = computed(() => [
+  ...placeable.value.flatMap((s) => s.placements.map((p, i) => ({ ...p, key: `${s.key}:${i}`, color: s.color, solid: s.key === curKey.value, removable: true, label: s.role === 'number' ? (i === 0 ? 'Ô Số' : 'Ô Ngày ban hành') : `${ROLES[s.role].label}: ${nameOf(s)}` }))),
+  ...markKeys.value.filter((k) => marks.value[k]).map((k) => ({ ...marks.value[k], key: `mark:${k}`, color: MARKS[k].color, solid: `mark:${k}` === curKey.value, removable: true, label: MARKS[k].label }))
+]);
 const numberHint = (s) => ['chưa đặt: hệ thống đặt ô Số, ô Ngày ở đầu trang 1', 'đã đặt ô Số, bấm tiếp để đặt ô Ngày', 'đã đặt ô Số và ô Ngày'][s.placements.length];
 const srcState = computed(() => (srcLoading.value ? 'loading' : srcError.value ? 'error' : sources.value.length ? 'ready' : 'empty'));
 
-watch(placeable, (list) => {
-  if (!list.some((s) => s.key === curKey.value)) curKey.value = list[0]?.key ?? null;
+watch(curOptions, (list) => {
+  if (!list.some((o) => o.value === curKey.value)) curKey.value = list[0]?.value ?? null;
 });
+
+const drafts = ref([]);
+const draftId = ref(null);
+const draftBusy = ref(false);
+const driveOpen = ref(false);
+const driveQ = ref('');
+const driveHits = ref(null);
+const driveBusy = ref(false);
+
+async function loadDrafts() {
+  if (props.submitWith) return;
+  drafts.value = await esignApi.drafts().catch(() => []);
+}
+function draftPayload() {
+  return {
+    title: title.value.trim(), file_id: fileId.value, file_name: fileName.value, source: source.value, order: order.value,
+    signers: signers.value.map((s) => ({ user_id: s.user_id, role: s.role, placements: s.placements })),
+    watchers: watchers.value, due: due.value, sla_hours: slaHours.value, description: description.value, marks: marks.value
+  };
+}
+async function saveDraft() {
+  draftBusy.value = true;
+  try {
+    const r = await esignApi.saveDraft(draftId.value, draftPayload());
+    draftId.value = r.id;
+    await loadDrafts();
+    toast.push('Đã lưu nháp — chưa gửi cho ai', 'ok');
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    draftBusy.value = false;
+  }
+}
+function openDraft(id) {
+  const p = drafts.value.find((x) => x.id === id)?.payload;
+  if (!p) return;
+  draftId.value = id;
+  title.value = p.title || '';
+  fileId.value = p.file_id || null;
+  fileName.value = p.file_name || '';
+  source.value = p.source || null;
+  order.value = p.order === 'parallel' ? 'parallel' : 'sequential';
+  signers.value = [];
+  (p.signers?.length ? p.signers : [{}]).forEach((s) => {
+    addSigner(s.user_id || null, ROLES[s.role] ? s.role : 'sign');
+    signers.value[signers.value.length - 1].placements = [...(s.placements || [])];
+  });
+  watchers.value = p.watchers || [];
+  due.value = p.due || null;
+  slaHours.value = p.sla_hours ?? null;
+  description.value = p.description || '';
+  marks.value = p.marks || {};
+  curKey.value = curOptions.value[0]?.value ?? null;
+}
+async function removeDraft() {
+  try {
+    await esignApi.deleteDraft(draftId.value);
+    draftId.value = null;
+    await loadDrafts();
+    toast.push('Đã xóa bản nháp', 'ok');
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+async function searchDrive() {
+  const q = driveQ.value.trim();
+  if (!q) return;
+  driveBusy.value = true;
+  try {
+    const res = await esignApi.driveSearch(q);
+    driveHits.value = res.filter((x) => x.type === 'file' && /\.pdf$/i.test(x.name));
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    driveBusy.value = false;
+  }
+}
+async function pickDrive(f) {
+  driveBusy.value = true;
+  try {
+    const r = await esignApi.fromDrive(f.id);
+    setFile(r.file_id, r.name || f.name, null);
+    driveOpen.value = false;
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    driveBusy.value = false;
+  }
+}
 
 function addSigner(uid = null, role = 'sign') {
   seq += 1;
@@ -184,6 +302,12 @@ watch(() => props.open, (v) => {
   description.value = '';
   unplaced.value = '';
   pickerOpen.value = false;
+  marks.value = {};
+  draftId.value = null;
+  driveOpen.value = false;
+  driveQ.value = '';
+  driveHits.value = null;
+  loadDrafts();
   if (!props.meta && !ownMeta.value) esignApi.meta().then((m) => { ownMeta.value = m; }).catch((e) => toast.push(e.message, 'danger'));
 }, { immediate: true }); // liên kết sâu ?new=1 có thể mở hộp thoại ngay lúc component được gắn
 
@@ -192,6 +316,7 @@ function setFile(id, name, src, suggested) {
   fileName.value = name;
   source.value = src;
   signers.value.forEach((s) => { s.placements = []; });
+  marks.value = {};
   if (!title.value.trim()) title.value = String(suggested || name || '').replace(/\.pdf$/i, '').slice(0, 300);
 }
 function chooseFile(id) {
@@ -249,6 +374,13 @@ function move(i, d) {
   [list[i], list[i + d]] = [list[i + d], list[i]];
 }
 function place({ page, rx, ry }) {
+  if (curKey.value?.startsWith('mark:')) {
+    const k = curKey.value.slice(5);
+    const { w, h } = MARKS[k];
+    const at = (v, max) => +Math.max(0, Math.min(max, v)).toFixed(4);
+    marks.value = { ...marks.value, [k]: { page, x: at(rx - w / 2, 1 - w), y: at(ry - h / 2, 1 - h), w, h } };
+    return;
+  }
   const s = signers.value.find((x) => x.key === curKey.value);
   if (!s || s.role === 'approve') return toast.push('Thêm người ký (Ký / Ký nháy) trước khi đặt vị trí', 'warn');
   if (s.role === 'number' && s.placements.length >= 2) return toast.push('Bước cấp số chỉ có ô Số và ô Ngày ban hành', 'warn');
@@ -259,6 +391,10 @@ function place({ page, rx, ry }) {
 }
 function removeBox(key) {
   const [k, i] = key.split(':');
+  if (k === 'mark') {
+    marks.value = { ...marks.value, [i]: undefined };
+    return;
+  }
   signers.value.find((x) => x.key === k)?.placements.splice(Number(i), 1);
 }
 
@@ -291,8 +427,10 @@ async function submit(confirmed) {
       source_id: source.value?.id || null,
       sla_hours: slaHours.value,
       provider: provider.value,
-      replaces_id: replaces.value?.id || null
+      replaces_id: replaces.value?.id || null,
+      marks: marksAllowed.value ? marks.value : null
     });
+    if (draftId.value) await esignApi.deleteDraft(draftId.value).catch(() => {});
     toast.push(`Đã trình ký — mã hồ sơ ${r?.code || ''}`, 'ok');
     emit('created', r);
   } catch (e) {
@@ -306,6 +444,7 @@ async function submit(confirmed) {
 
 <style scoped>
 .cr-top { margin-top: 0; }
+.cr-drafts { margin-bottom: 10px; }
 .cr-note { color: var(--warn); font-size: 13px; }
 .cr-err { color: var(--danger); font-size: 13px; }
 .cr-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }

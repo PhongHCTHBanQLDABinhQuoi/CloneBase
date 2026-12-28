@@ -328,6 +328,7 @@ pub(super) async fn detail(State(st): State<AppState>, AuthUser(me): AuthUser, P
         "esign": me.can("esign.use") && (is_req || approver_any) && !["draft", "cancelled", "invalidated"].contains(&status.as_str()),
         "print": status != "draft" && (!approved_only || status == "approved"),
     });
+    super::extra::detail_extras(db, &me, &x, &mut out).await;
     ok(out)
 }
 async fn can_attach(st: &AppState, me: &User, x: &Value) -> bool {

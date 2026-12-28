@@ -65,7 +65,9 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/delegation", get(list).post(create))
         .route("/api/delegation/meta", get(meta))
         .route("/api/delegation/current", get(current))
-        .route("/api/delegation/{id}", get(detail))
+        .route("/api/delegation/suggestions", get(suggestions))
+        .route("/api/delegation/{id}", get(detail).put(update))
+        .route("/api/delegation/{id}/actions", get(actions))
         .route("/api/delegation/{id}/cancel", post(cancel))
         .route_layer(from_fn(gate))
         .layer(Extension(DlDb(db)))
@@ -122,6 +124,49 @@ fn state_of(d: &Value, t: &str) -> &'static str {
 fn involved(u: &User, d: &Value) -> bool {
     [vi(d, "principal_id"), vi(d, "delegate_id"), vi(d, "created_by")].contains(&u.id)
 }
+fn can_edit(u: &User, d: &Value, state: &str) -> bool {
+    matches!(state, "upcoming" | "active") && (u.can(MANAGE) || vi(d, "principal_id") == u.id)
+}
+
+/// Phạm vi hẹp đã lưu (chuỗi JSON) → đối tượng; không có giới hạn ⇒ `{}`.
+fn limits_value(v: &Value) -> Value {
+    v.as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_else(|| json!({}))
+}
+
+const LIMIT_KEYS: [(&str, &str, &str); 2] = [
+    ("request_types", "requests", "SELECT 1 AS x FROM req_types WHERE id = ? AND deleted_at IS NULL"),
+    ("workflow_templates", "workflow", "SELECT 1 AS x FROM wf_templates WHERE id = ? AND deleted_at IS NULL"),
+];
+
+/// Kiểm `limits` gửi lên: chỉ giữ giới hạn của phạm vi đã chọn, mọi id phải tồn tại. Rỗng ⇒ None (toàn phân hệ).
+async fn parse_limits(db: &SqlitePool, v: &Value, scopes: &[String]) -> Result<Option<String>, axum::response::Response> {
+    let mut out = serde_json::Map::new();
+    for (key, scope, sql) in LIMIT_KEYS {
+        let Some(raw) = v.get(key).filter(|x| !x.is_null()) else { continue };
+        let Some(list) = raw.as_array() else { return Err(bad("Giới hạn loại việc phải là danh sách")) };
+        if !scopes.iter().any(|s| s == scope) {
+            continue;
+        }
+        let mut ids: Vec<i64> = vec![];
+        for x in list {
+            let Some(id) = x.as_i64() else { return Err(bad("Giới hạn loại việc không hợp lệ")) };
+            if one(db, sql, &[P::I(id)]).await.is_none() {
+                return Err(bad("Loại việc được chọn không tồn tại"));
+            }
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        if ids.len() > 200 {
+            return Err(bad("Chọn tối đa 200 loại việc"));
+        }
+        if !ids.is_empty() {
+            out.insert(key.into(), json!(ids));
+        }
+    }
+    Ok((!out.is_empty()).then(|| Value::Object(out).to_string()))
+}
+
 /// Gắn `scopes` (mảng), `state`, `can_cancel` như Node.
 fn out_row(u: &User, mut d: Value, t: &str) -> Value {
     let state = state_of(&d, t);
@@ -129,6 +174,9 @@ fn out_row(u: &User, mut d: Value, t: &str) -> Value {
     d["scopes"] = json!(parse_scopes(&d["scopes"]));
     d["state"] = json!(state);
     d["can_cancel"] = json!(can_cancel);
+    // Người nhận không được tự nới quyền của mình: chỉ người ủy quyền hoặc người quản lý được sửa.
+    d["can_edit"] = json!(can_edit(u, &d, state));
+    d["limits"] = limits_value(&d["limits"]);
     d
 }
 
@@ -272,8 +320,192 @@ async fn detail(Extension(DlDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<S
     if !u.can(MANAGE) && !involved(&u, &row) {
         return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền xem ủy quyền này"));
     }
-    ok(out_row(&u, row, &now_ts()))
+    let mut d = out_row(&u, row, &now_ts());
+    let mut names = serde_json::Map::new();
+    for (key, _, _) in LIMIT_KEYS {
+        let sql = if key == "request_types" { "SELECT name FROM req_types WHERE id = ?" } else { "SELECT name FROM wf_templates WHERE id = ?" };
+        let mut list = vec![];
+        for id in d["limits"][key].as_array().into_iter().flatten().filter_map(Value::as_i64) {
+            list.push(one(&db, sql, &[P::I(id)]).await.map_or_else(|| format!("#{id}"), |r| vs(&r, "name")));
+        }
+        names.insert(key.into(), json!(list));
+    }
+    d["limit_names"] = Value::Object(names);
+    ok(d)
 }
+
+/// Việc người nhận đã xử lý thay trong khuôn khổ ủy quyền này. Lớp 1: chỉ người liên quan / quản lý ủy quyền.
+/// Lớp 2: tiêu đề và liên kết của từng phiếu chỉ trả cho người được xem chính phiếu đó.
+async fn actions(Extension(DlDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
+    let id: i64 = id.parse().map_err(|_| fail(StatusCode::NOT_FOUND, NOT_FOUND))?;
+    let Some(d) = one(&db, "SELECT * FROM dl_delegations WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await else {
+        return Err(fail(StatusCode::NOT_FOUND, NOT_FOUND));
+    };
+    if !u.can(MANAGE) && !involved(&u, &d) {
+        return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền xem ủy quyền này"));
+    }
+    let rows = all(
+        &db,
+        "SELECT l.id, l.module, l.object_id, l.action, l.created_at, x.full_name AS actor_name FROM dl_action_log l \
+         LEFT JOIN users x ON x.id = l.actor_id WHERE l.delegation_id = ? ORDER BY l.id DESC LIMIT 500",
+        &[P::I(id)],
+    )
+    .await;
+    // Một phiếu thường có nhiều dòng: hỏi quyền xem một lần cho mỗi phiếu.
+    let mut seen: HashMap<(String, i64), Option<String>> = HashMap::new();
+    let mut out = Vec::with_capacity(rows.len());
+    for mut r in rows {
+        let (module, oid) = (vs(&r, "module"), vi(&r, "object_id"));
+        let title = match seen.get(&(module.clone(), oid)) {
+            Some(t) => t.clone(),
+            None => {
+                let t = match module.as_str() {
+                    "requests" => crate::requests::title_if_visible(&db, &u, oid).await,
+                    "workflow" => crate::workflow::title_if_visible(&db, &u, oid).await,
+                    "timeoff" => crate::timeoff::title_if_visible(&db, &u, oid).await,
+                    _ => None,
+                };
+                seen.insert((module.clone(), oid), t.clone());
+                t
+            }
+        };
+        r["module_name"] = json!(scope_name(&module));
+        r["action_name"] = json!(action_name(&vs(&r, "action")));
+        r["link"] = match (&title, module.as_str()) {
+            (Some(_), "requests") => json!(format!("/requests/{oid}")),
+            (Some(_), "workflow") => json!(format!("/workflow?job={oid}")),
+            (Some(_), "timeoff") => json!(format!("/timeoff?id={oid}")),
+            _ => Value::Null,
+        };
+        r["title"] = json!(title);
+        out.push(r);
+    }
+    ok(Value::Array(out))
+}
+
+fn action_name(a: &str) -> &str {
+    match a {
+        "approve" => "Duyệt",
+        "reject" => "Từ chối",
+        "return" | "back" => "Trả về",
+        "forward" => "Chuyển bước / chuyển tiếp",
+        "transfer_step" => "Giao người khác duyệt",
+        "add_approver" => "Thêm người duyệt",
+        "approver_data" | "data" => "Điền thông tin",
+        "complete" => "Hoàn thành",
+        "fail" => "Đánh dấu thất bại",
+        "cancel" => "Hủy",
+        "reassign" => "Giao lại",
+        "consult" => "Xin ý kiến",
+        _ => "Xử lý khác",
+    }
+}
+
+/// Đơn nghỉ / công tác đã duyệt, chưa qua, của chính mình mà chưa có ủy quyền nào phủ — để gợi ý tạo ủy quyền.
+async fn suggestions(Extension(DlDb(db)): Db, AuthUser(u): AuthUser) -> Out {
+    let today = now_ts()[..10].to_string();
+    let rows = all(
+        &db,
+        "SELECT r.id, r.type_name, r.kind, r.from_date, r.to_date FROM to_requests r WHERE r.user_id = ? AND r.status = 'approved' \
+         AND r.deleted_at IS NULL AND r.to_date >= ? AND r.unit <> 'hour' AND NOT EXISTS (SELECT 1 FROM dl_delegations d WHERE d.principal_id = r.user_id \
+         AND d.status = 'active' AND d.deleted_at IS NULL AND substr(d.start_at, 1, 10) <= r.to_date AND substr(d.end_at, 1, 10) >= r.from_date) \
+         ORDER BY r.from_date LIMIT 5",
+        &[P::I(u.id), P::S(today)],
+    )
+    .await;
+    ok(Value::Array(rows))
+}
+
+/// Gia hạn / đổi phạm vi ủy quyền đang chạy. Không đổi được hai bên — muốn đổi người thì hủy rồi tạo mới.
+async fn update(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let id: i64 = id.parse().map_err(|_| fail(StatusCode::NOT_FOUND, NOT_FOUND))?;
+    let _guard = LOCK.lock().await;
+    let Some(d) = one(&db, "SELECT * FROM dl_delegations WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await else {
+        return Err(fail(StatusCode::NOT_FOUND, NOT_FOUND));
+    };
+    let t = now_ts();
+    let state = state_of(&d, &t);
+    let (principal, delegate) = (vi(&d, "principal_id"), vi(&d, "delegate_id"));
+    if !u.can(MANAGE) && principal != u.id {
+        return Err(fail(StatusCode::FORBIDDEN, "Chỉ người ủy quyền hoặc người quản lý ủy quyền được sửa"));
+    }
+    if !matches!(state, "upcoming" | "active") {
+        return Err(bad("Ủy quyền đã kết thúc hoặc đã hủy"));
+    }
+    let old_scopes = parse_scopes(&d["scopes"]);
+    let scopes = match b.get("scopes").filter(|v| !v.is_null()) {
+        Some(v) if v.is_array() => parse_scopes(v),
+        Some(_) => return Err(bad("Phạm vi ủy quyền phải là danh sách")),
+        None => old_scopes.clone(),
+    };
+    if scopes.is_empty() {
+        return Err(bad("Cần chọn ít nhất một phạm vi ủy quyền (đề xuất, nghỉ phép, quy trình)"));
+    }
+    // Ủy quyền đã chạy thì giữ nguyên thời điểm bắt đầu — nhật ký thay mặt dựa vào đó.
+    let mut start = vs(&d, "start_at");
+    if state == "upcoming" {
+        if let Some(s) = dt_field(&b, "start_at", "Thời điểm bắt đầu", "00:00:00")? {
+            start = if s >= t { s } else { t.clone() };
+        }
+    }
+    let end = dt_field(&b, "end_at", "Thời điểm kết thúc", "23:59:59")?.unwrap_or_else(|| vs(&d, "end_at"));
+    if end <= start || end <= t {
+        return Err(bad("Thời điểm kết thúc phải sau thời điểm bắt đầu và sau thời điểm hiện tại"));
+    }
+    if end.get(..10).unwrap_or("") > max_end_day(&start, &t).as_str() {
+        return Err(bad("Mỗi lần ủy quyền tối đa 01 năm"));
+    }
+    let note: String = match b.get("note") {
+        Some(v) => v.as_str().unwrap_or("").trim().to_string(),
+        None => vs(&d, "note"),
+    };
+    if note.chars().count() > 2000 {
+        return Err(bad("note tối đa 2000 ký tự"));
+    }
+    let limits = match b.get("limits") {
+        Some(v) => parse_limits(&db, v, &scopes).await?,
+        None => parse_limits(&db, &limits_value(&d["limits"]), &scopes).await?,
+    };
+    let (pname, dname) = (name_of(&db, principal).await, name_of(&db, delegate).await);
+    if overlapping(&db, delegate, principal, &start, &end, &scopes).await.is_some() {
+        return Err(fail(StatusCode::CONFLICT, format!("Không thể ủy quyền vòng tròn: {dname} đang ủy quyền cho {pname} trong thời gian này")));
+    }
+    if let Some(c) = overlapping(&db, principal, delegate, &start, &end, &scopes).await.filter(|c| vi(c, "id") != id) {
+        return Err(fail(StatusCode::CONFLICT, format!("Trùng với một ủy quyền khác cho {dname} từ {} đến {}", fmt_dt(&vs(&c, "start_at")), fmt_dt(&vs(&c, "end_at")))));
+    }
+    let n = run(
+        &db,
+        "UPDATE dl_delegations SET start_at = ?, end_at = ?, scopes = ?, note = ?, limits = ?, updated_at = ? WHERE id = ? AND status = 'active'",
+        &[
+            P::S(start.clone()), P::S(end.clone()), P::S(json!(scopes).to_string()),
+            if note.is_empty() { P::N } else { P::S(note) },
+            limits.map_or(P::N, P::S), P::S(t.clone()), P::I(id),
+        ],
+    )
+    .await?;
+    if n == 0 {
+        return Err(bad("Ủy quyền đã kết thúc hoặc đã hủy"));
+    }
+    let body = format!("Phạm vi: {}; từ {} đến {}", scope_text(&scopes), fmt_dt(&start), fmt_dt(&end));
+    let title = format!("{} đã sửa ủy quyền: {pname} cho {dname}", name_of(&db, u.id).await);
+    for other in [principal, delegate] {
+        notify(&db, other, "delegation.updated", title.clone(), &body, "/delegation", id, u.id).await;
+    }
+    let before = format!("{}, {} – {}", scope_text(&old_scopes), fmt_dt(&vs(&d, "start_at")), fmt_dt(&vs(&d, "end_at")));
+    audit(&db, u.id, "delegation.update", id, &format!("Sửa ủy quyền {pname} cho {dname}: trước [{before}], sau [{body}]")).await;
+    st.events.emit("delegation.updated", json!({ "id": id, "type": "delegation", "actor_id": u.id, "principal_id": principal, "delegate_id": delegate }));
+    ok(json!({ "ok": true }))
+}
+
+/// Ngày kết thúc muộn nhất: một năm kể từ ngày bắt đầu (hoặc hôm nay nếu đã bắt đầu từ trước).
+fn max_end_day(start: &str, now: &str) -> String {
+    let from = start.max(now);
+    format!("{}{}", from.get(..4).and_then(|y| y.parse::<i32>().ok()).unwrap_or(0) + 1, from.get(4..10).unwrap_or(""))
+}
+
+/// Kiểm trùng rồi ghi phải tuần tự, tránh hai yêu cầu song song cùng lọt qua.
+static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 async fn name_of(db: &SqlitePool, id: i64) -> String {
     one(db, "SELECT full_name FROM users WHERE id = ?", &[P::I(id)]).await.map_or_else(|| format!("#{id}"), |r| vs(&r, "full_name"))
@@ -393,13 +625,12 @@ async fn create(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, Auth
     if end <= start {
         return Err(bad("Thời điểm kết thúc phải sau thời điểm bắt đầu và sau thời điểm hiện tại"));
     }
-    let max_day = format!("{}{}", t.get(..4).and_then(|y| y.parse::<i32>().ok()).unwrap_or(0) + 1, t.get(4..10).unwrap_or(""));
+    let max_day = max_end_day(&t, &t);
     if end.get(..10).unwrap_or("") > max_day.as_str() {
         return Err(bad("Mỗi lần ủy quyền tối đa 01 năm"));
     }
 
-    // Kiểm tra trùng rồi ghi phải tuần tự, tránh hai yêu cầu song song cùng lọt qua.
-    static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let limits = parse_limits(&db, b.get("limits").unwrap_or(&Value::Null), &scopes).await?;
     let _guard = LOCK.lock().await;
     let (pname, dname) = (name_of(&db, principal).await, name_of(&db, delegate).await);
     if let Some(c) = overlapping(&db, delegate, principal, &start, &end, &scopes).await {
@@ -429,12 +660,12 @@ async fn create(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, Auth
     let started = start <= t;
     let id = insert_id(
         &db,
-        "INSERT INTO dl_delegations (principal_id, delegate_id, start_at, end_at, scopes, note, status, start_notified_at, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
+        "INSERT INTO dl_delegations (principal_id, delegate_id, start_at, end_at, scopes, note, status, start_notified_at, created_by, created_at, updated_at, limits) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)",
         &[
             P::I(principal), P::I(delegate), P::S(start.clone()), P::S(end.clone()), P::S(json!(scopes).to_string()),
             if note.is_empty() { P::N } else { P::S(note.clone()) },
             if started { P::S(t.clone()) } else { P::N },
-            P::I(u.id), P::S(t.clone()), P::S(t.clone()),
+            P::I(u.id), P::S(t.clone()), P::S(t.clone()), limits.map_or(P::N, P::S),
         ],
     )
     .await?;
@@ -503,5 +734,50 @@ mod tests {
         let d = json!({ "status": "active", "start_at": "2026-01-02 00:00:00", "end_at": "2026-01-03 00:00:00" });
         assert_eq!(state_of(&d, "2026-01-01 00:00:00"), "upcoming");
         assert_eq!(state_of(&d, "2026-01-04 00:00:00"), "expired");
+    }
+
+    #[tokio::test]
+    async fn action_log_is_filled_by_history_and_is_append_only() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for sql in [
+            "INSERT INTO dl_delegations (id, principal_id, delegate_id, start_at, end_at, scopes, status) VALUES (5, 1, 2, '2026-01-01 00:00:00', '2026-02-01 00:00:00', '[\"requests\"]', 'active')",
+            "INSERT INTO req_history (request_id, user_id, action, text, created_at, on_behalf_of) VALUES (9, 2, 'approve', 'x', '2026-01-02 00:00:00', 1)",
+            "INSERT INTO req_history (request_id, user_id, action, text, created_at) VALUES (9, 2, 'comment', 'x', '2026-01-02 00:00:00')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        let rows = all(&db, "SELECT * FROM dl_action_log", &[]).await;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(vi(&rows[0], "delegation_id"), 5);
+        assert!(sqlx::query("UPDATE dl_action_log SET actor_id = 3").execute(&db).await.is_err());
+        assert!(sqlx::query("DELETE FROM dl_action_log").execute(&db).await.is_err());
+    }
+
+    #[test]
+    fn end_limit_counts_from_later_of_start_and_now() {
+        assert_eq!(max_end_day("2026-03-05 00:00:00", "2026-01-01 00:00:00"), "2027-03-05");
+        assert_eq!(max_end_day("2026-01-01 00:00:00", "2026-06-07 00:00:00"), "2027-06-07");
+    }
+}
+
+#[cfg(test)]
+mod limit_tests {
+    use crate::requests::util_test_hooks::{delegates_for, principals_for};
+
+    #[tokio::test]
+    async fn narrowed_delegation_only_covers_listed_request_types() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for sql in [
+            "INSERT INTO users (id, username, password_hash, full_name) VALUES (101, 'a1', 'x', 'A'), (102, 'b1', 'x', 'B')",
+            "INSERT INTO dl_delegations (principal_id, delegate_id, start_at, end_at, scopes, status, limits) VALUES (101, 102, '2000-01-01 00:00:00', '2999-01-01 00:00:00', '[\"requests\"]', 'active', '{\"request_types\":[7]}')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        assert_eq!(principals_for(&db, 102, 7).await, vec![101]);
+        assert!(principals_for(&db, 102, 8).await.is_empty());
+        assert_eq!(delegates_for(&db, 101, 7).await, vec![102]);
+        assert!(delegates_for(&db, 101, 8).await.is_empty());
     }
 }

@@ -18,16 +18,30 @@ use serde_json::Value;
 mod fields;
 pub(crate) mod docx;
 mod flow;
+mod extra;
+pub(crate) use extra::spawn_jobs;
 
 /// Trình ký tệp của đề xuất: chỉ người đề xuất hoặc người duyệt — xem được (theo dõi, quản trị) chưa đủ.
 pub(crate) async fn may_esign(db: &sqlx::SqlitePool, rid: i64, uid: i64) -> bool {
     flow::get_req(db, rid).await.is_some_and(|x| x["requester_id"].as_i64() == Some(uid)) || flow::is_approver_any(db, rid, uid).await
+}
+/// Nhãn đề xuất (mã + tiêu đề) nếu người dùng được xem chính nó — cho nhật ký ủy quyền.
+pub(crate) async fn title_if_visible(db: &sqlx::SqlitePool, user: &User, id: i64) -> Option<String> {
+    let r = flow::get_req(db, id).await?;
+    if !flow::can_view(db, user, &r).await {
+        return None;
+    }
+    Some(format!("{} {}", r["code"].as_str().unwrap_or(""), r["title"].as_str().unwrap_or("")).trim().to_string())
 }
 mod http_ext;
 mod http_list;
 mod http_req;
 mod http_types;
 mod util;
+#[cfg(test)]
+pub(crate) mod util_test_hooks {
+    pub(crate) use super::util::{delegates_for, principals_for};
+}
 
 pub const PERM_TYPES: &str = "requests.types.manage";
 pub const PERM_VIEW_ALL: &str = "requests.view_all";
@@ -140,6 +154,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/requests/{id}", get(q::detail).put(q::update).delete(q::delete))
         .route("/api/requests/{id}/submit", post(q::submit))
         .route("/api/requests/{id}/approve", post(q::approve))
+        .route("/api/requests/{id}/remind", post(extra::remind))
+        .route("/api/requests/{id}/consult", post(extra::consult))
+        .route("/api/requests/{id}/consult/{cid}", post(extra::answer_consult))
+        .route("/api/requests/{id}/insert-step", post(extra::insert_step))
         .route("/api/requests/{id}/reject", post(q::reject))
         .route("/api/requests/{id}/return", post(q::give_back))
         .route("/api/requests/{id}/forward", post(q::forward))

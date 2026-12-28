@@ -9,6 +9,7 @@
             <BaseButton v-if="perm.approve" variant="ok" @click="signMode = 'approve'">Xác nhận</BaseButton>
             <BaseButton v-if="perm.number" variant="ok" @click="numberOpen = true">Điền số, ngày ban hành</BaseButton>
             <BaseButton v-if="perm.reject" variant="warn" @click="reasonKind = 'reject'">Từ chối</BaseButton>
+            <BaseButton v-if="perm.handover" variant="secondary" :loading="acting === 'options'" @click="openHandover">Bàn giao lượt ký</BaseButton>
             <BaseButton v-if="perm.finalize" :loading="acting === 'finalize'" @click="finalize">Hoàn tất lại</BaseButton>
             <BaseButton v-if="perm.remind" variant="secondary" :loading="acting === 'remind'" @click="remind">Nhắc ký</BaseButton>
             <BaseButton v-if="perm.watchers" variant="secondary" @click="openWatchers">Người theo dõi</BaseButton>
@@ -140,6 +141,18 @@
       @close="reasonKind = ''"
       @confirm="submitReason"
     />
+    <BaseModal :open="handoverOpen" title="Bàn giao lượt ký" width="480px" @close="handoverOpen = false">
+      <p v-if="!delegates.length" class="faint">Bạn chưa có người được ủy quyền đang hiệu lực. <RouterLink to="/delegation">Tạo ủy quyền</RouterLink> trước rồi bàn giao.</p>
+      <template v-else>
+        <p class="faint">Người nhận sẽ ký thay vào đúng vị trí của bạn. Sau khi bàn giao, bạn chỉ còn theo dõi hồ sơ.</p>
+        <NSelect v-model:value="handoverTo" :options="delegates.map((x) => ({ value: x.id, label: x.full_name }))" placeholder="Chọn người được ủy quyền" aria-label="Người nhận bàn giao" />
+        <NInput v-model:value="handoverNote" type="textarea" :rows="2" :maxlength="500" placeholder="Ghi chú (không bắt buộc)" style="margin-top: 8px" />
+      </template>
+      <template #footer>
+        <BaseButton variant="ghost" @click="handoverOpen = false">Hủy</BaseButton>
+        <BaseButton :disabled="!handoverTo" :loading="acting === 'handover'" @click="doHandover">Bàn giao</BaseButton>
+      </template>
+    </BaseModal>
     <BaseModal :open="watchersOpen" title="Người theo dõi" width="480px" @close="watchersOpen = false">
       <UserSelect v-model="watcherIds" multiple />
       <template #footer>
@@ -153,7 +166,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import { NSelect } from 'naive-ui';
+import { NInput, NSelect } from 'naive-ui';
 import { esignApi } from '@/api/esign';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
@@ -191,6 +204,36 @@ const reasonKind = ref('');
 const watchersOpen = ref(false);
 const watcherIds = ref([]);
 const acting = ref('');
+const handoverOpen = ref(false);
+const handoverTo = ref(null);
+const handoverNote = ref('');
+const delegates = ref([]);
+async function openHandover() {
+  acting.value = 'options';
+  try {
+    delegates.value = await esignApi.handoverOptions(props.id);
+    handoverTo.value = null;
+    handoverNote.value = '';
+    handoverOpen.value = true;
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    acting.value = '';
+  }
+}
+async function doHandover() {
+  acting.value = 'handover';
+  try {
+    await esignApi.handover(props.id, { user_id: handoverTo.value, note: handoverNote.value.trim() });
+    handoverOpen.value = false;
+    toast.push('Đã bàn giao lượt ký', 'ok');
+    await afterAction();
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  } finally {
+    acting.value = '';
+  }
+}
 
 const perm = computed(() => d.value?.perm || {});
 const currentHref = computed(() => (typeof window !== 'undefined' ? window.location.href : ''));

@@ -4,12 +4,14 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 90 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — **chấm lại 26/12/2026 12:02**.
+- Số chức năng (dòng bảng mục 2): 90 · `/ui` đã Có: 90 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — **chấm lại 28/12/2026 11:50**.
 - Năm tab (Phiếu · Bảng theo bước · Quy trình · Báo cáo quy trình · Người xử lý), ngăn kéo chi tiết phiếu, trình thiết kế 5 thẻ, nhập tệp, mẫu in. Tuyến `/api/workflow/*` đều ở Rust, riêng **POST `…/print-templates`** (thêm mẫu in) còn đi qua Node.
 - Đã bấm thử trên bản mẫu (trình duyệt không giao diện, 1280px và 375px): chọn quy trình dạng thẻ, tạo phiếu có số tiền / công thức / bảng / tệp, lưu dữ liệu bước tại chỗ, chuyển bước, công việc giao từ phiếu, hộp thất bại, người xử lý → danh sách phiếu, ngăn kéo quy trình → báo cáo, kiểm tra và xem trước ở trình thiết kế, nhân bản, tải CSV mẫu, địa chỉ in.
 - Chưa bấm trên màn hình: nạp bảng từ tệp, hộp thoại in giấy của trình duyệt, kéo thả Kanban (không đổi trong đợt này), dải hoàn thành / hủy / quá hạn.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
+
+> Chấm lại 28/12/2026 11:50 (gói 2): các dòng dưới vẫn đúng với giao diện hiện tại; trạng thái các mục mới ở §4.
 
 ### A. Khung phân hệ và điều hướng
 
@@ -182,16 +184,16 @@
 
 Tài liệu đối chiếu Base nhóm B (`docs/song-song/doi-chieu-base-B-work.md`) liệt kê 14 nhóm chức năng của Base Workflow; đối chiếu lại với mã hiện tại thì **mọi nhóm đều đã có ở máy chủ Rust** (tài liệu đó còn ghi “Proxy”/“Thiếu” là đã lạc hậu, xem mục 2). Khoảng trống còn lại đến từ đặc tả kiểu Lark (`docs/lark/workflow.md`, và phần dùng chung ở `docs/lark/requests-approval.md`).
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| **Chuyển bước nhanh ngay trong thông báo / trên điện thoại** (Chuyển bước · Trả về · Xem, kèm 3–5 trường chính) | Lark (thẻ tác vụ) | Cao | Máy chủ chưa có tuyến rút gọn; tạm dùng `forward`/`back` hiện có từ bảng thông báo. |
-| **Nhắc sắp đến hạn** (trước khi quá hạn bước) và **leo thang** lên quản lý quy trình khi quá hạn lâu | Lark Approval / Base Workflow | Vừa | Hiện chỉ nhắc khi **đã** quá hạn (08:05 ngày làm việc, mỗi phiếu một lần/ngày). |
-| **Gửi email theo sự kiện bước** thật sự chạy | Base Workflow | Vừa | Cấu hình đã lưu đủ (sự kiện, bước, người nhận, tiêu đề, nội dung, biến), nhưng Rust **không gửi thư** (`meta.mailConfigured = false`). Giao diện phải nói rõ. |
-| **Luồng rẽ nhánh dạng cây** (Nếu / Ngược lại, khối song song, nhiều bước chạy cùng lúc) | Lark (trình dựng luồng) | Thấp | Hiện là chuỗi bước tuyến tính có điều kiện tự chuyển bước — đủ cho cơ quan nhỏ. |
-| **Bước ký điện tử nằm trong luồng** (tự đẩy tệp sang ký, tự khóa tệp, hiện tiến độ ký trên dòng thời gian) | Lark Approval | Vừa | Hiện ký điện tử là khối riêng thao tác tay + “Ký và chuyển bước”. |
-| **Gắn quy trình với Bảng dữ liệu và Tự động hóa** (sinh phiếu tự động từ sự kiện, ghi ngược kết quả vào bảng) | Base Workflow + API-Webhook | Vừa | Máy chủ đã có catalog sự kiện `workflow.created/stage/done/failed` trong phân hệ Tự động hóa; giao diện Quy trình chưa có chỗ xem/cấu hình. |
-| **SLA theo lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Hiện tính theo ngày làm việc; cần kiểm lại mức hỗ trợ ngày lễ **(cần kiểm)**. |
-| **In mã QR tra cứu phiếu** trên bản in | Base Workflow (in QR) | Thấp | Khớp với dự án QR hồ sơ của Ban; chưa có cả ở máy chủ lẫn giao diện. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Trạng thái (28/12/2026 11:50) |
+|---|---|---|---|---|
+| **Chuyển bước nhanh ngay trong thông báo / trên điện thoại** (Chuyển bước · Trả về · Xem, kèm 3–5 trường chính) | Lark (thẻ tác vụ) | Cao | Máy chủ chưa có tuyến rút gọn; tạm dùng `forward`/`back` hiện có từ bảng thông báo. | **Xong** — Đã có sẵn trong thông báo (không bấm thử lại) |
+| **Nhắc sắp đến hạn** (trước khi quá hạn bước) và **leo thang** lên quản lý quy trình khi quá hạn lâu | Lark Approval / Base Workflow | Vừa | Hiện chỉ nhắc khi **đã** quá hạn (08:05 ngày làm việc, mỗi phiếu một lần/ngày). | **Một phần** — Có tác vụ và kiểm thử; chưa bấm thử trên bản mẫu |
+| **Gửi email theo sự kiện bước** thật sự chạy | Base Workflow | Vừa | Cấu hình đã lưu đủ (sự kiện, bước, người nhận, tiêu đề, nội dung, biến), nhưng Rust **không gửi thư** (`meta.mailConfigured = false`). Giao diện phải nói rõ. | **Một phần** — Xếp vào hàng đợi thư, tiến trình Node gửi khi có SMTP; chưa thử gửi thật; kiểm thử mới phủ phần điền biến |
+| **Luồng rẽ nhánh dạng cây** (Nếu / Ngược lại, khối song song, nhiều bước chạy cùng lúc) | Lark (trình dựng luồng) | Thấp | Hiện là chuỗi bước tuyến tính có điều kiện tự chuyển bước — đủ cho cơ quan nhỏ. | **Chưa làm** — Phải đổi mô hình bước, chờ HCTH quyết |
+| **Bước ký điện tử nằm trong luồng** (tự đẩy tệp sang ký, tự khóa tệp, hiện tiến độ ký trên dòng thời gian) | Lark Approval | Vừa | Hiện ký điện tử là khối riêng thao tác tay + “Ký và chuyển bước”. | **Một phần** — Đã bấm thử: chưa ký thì không chuyển bước được; chưa tự tạo hồ sơ ký, chưa hiện tiến độ; thiếu kiểm thử |
+| **Gắn quy trình với Bảng dữ liệu và Tự động hóa** (sinh phiếu tự động từ sự kiện, ghi ngược kết quả vào bảng) | Base Workflow + API-Webhook | Vừa | Máy chủ đã có catalog sự kiện `workflow.created/stage/done/failed` trong phân hệ Tự động hóa; giao diện Quy trình chưa có chỗ xem/cấu hình. | **Một phần** — Liên kết mở luật soạn sẵn đã bấm thử; chưa lưu và chạy thử luật, chưa thử ghi ngược vào bảng |
+| **SLA theo lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Hiện tính theo ngày làm việc; cần kiểm lại mức hỗ trợ ngày lễ **(cần kiểm)**. | **Một phần** — Hạn rơi vào ngày nghỉ buổi chiều tính đến 11:30; chưa bấm thử, thiếu kiểm thử |
+| **In mã QR tra cứu phiếu** trên bản in | Base Workflow (in QR) | Thấp | Khớp với dự án QR hồ sơ của Ban; chưa có cả ở máy chủ lẫn giao diện. | **Một phần** — Đã bấm thử trên bản in; thiếu kiểm thử đơn vị |
 
 ## 5. Thứ tự làm đề nghị
 

@@ -37,3 +37,7 @@
 {"method": "POST", "path": "/api/esign/999/finalize", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
 {"method": "POST", "path": "/api/esign/999/remind", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
 {"method": "PUT", "path": "/api/esign/999/watchers", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"watchers\": [1]}"}
+{"method":"GET","path":"/api/esign/drafts","headers":{}}
+{"method":"POST","path":"/api/esign/drafts","headers":{"X-Requested-With":"qtdh"}}
+{"method":"GET","path":"/api/esign/1/handover","headers":{}}
+{"method":"POST","path":"/api/esign/1/handover","headers":{"X-Requested-With":"qtdh"}}

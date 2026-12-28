@@ -6,6 +6,7 @@
           <span class="rs-no">{{ s.step_no }}</span>
           <b>{{ s.name }}</b>
           <StatusChip :tone="statusMeta(STEP_STATUS_MAP, s.status).tone">{{ statusMeta(STEP_STATUS_MAP, s.status).label }}</StatusChip>
+          <StatusChip v-if="s.require_sign" tone="accent">Yêu cầu ký</StatusChip>
           <StatusChip v-if="s.overdue && s.status === 'pending'" tone="danger">Quá hạn</StatusChip>
           <StatusChip v-else-if="isLate(s)" tone="review">Duyệt trễ hạn</StatusChip>
         </div>

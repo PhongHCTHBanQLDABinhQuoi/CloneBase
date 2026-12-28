@@ -17,6 +17,7 @@
       </div>
       <FilterBar v-model="search" placeholder="Tìm theo tiêu đề, mã hồ sơ…">
         <NSelect :value="query.status || null" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 160px" @update:value="(v) => $emit('query', { status: v || '', page: '' })" />
+        <NSelect :value="query.role || null" :options="roleFilterOpts" clearable placeholder="Loại lượt của tôi" style="width: 180px" aria-label="Loại lượt của tôi" @update:value="(v) => $emit('query', { role: v || '', page: '' })" />
         <NSelect :value="query.source || null" :options="sourceOpts" clearable placeholder="Nơi ký" style="width: 160px" @update:value="(v) => $emit('query', { source: v || '', page: '' })" />
         <span class="faint">{{ total }} hồ sơ</span>
         <BaseButton v-if="picked.length" size="sm" variant="ok" @click="batchItems = picked">Ký {{ picked.length }} hồ sơ đã chọn</BaseButton>
@@ -105,6 +106,7 @@ let timer = null;
 let seq = 0;
 
 const box = computed(() => props.query.box || 'all');
+const roleFilterOpts = [{ value: 'initial', label: 'Ký nháy' }, { value: 'sign', label: 'Ký' }, { value: 'approve', label: 'Xác nhận' }, { value: 'number', label: 'Cấp số, ngày' }];
 const page = computed(() => Math.max(1, Number(props.query.page) || 1));
 const sourceType = computed(() => props.query.source_type || '');
 const sourceId = computed(() => Number(props.query.source_id) || 0);
@@ -156,7 +158,7 @@ async function load() {
       count = items.length;
     } else {
       const q = props.query;
-      const res = await esignApi.list({ box: box.value, status: q.status, source: q.source, q: q.q, page: page.value, size });
+      const res = await esignApi.list({ box: box.value, role: q.role, status: q.status, source: q.source, q: q.q, page: page.value, size });
       items = res.items || [];
       count = res.total || 0;
     }
@@ -178,7 +180,7 @@ function onBatchDone() {
   loadCounts();
 }
 
-watch(() => JSON.stringify(['box', 'status', 'source', 'q', 'page', 'source_type', 'source_id'].map((k) => props.query[k] || '')), load);
+watch(() => JSON.stringify(['box', 'role', 'status', 'source', 'q', 'page', 'source_type', 'source_id'].map((k) => props.query[k] || '')), load);
 watch(search, (v) => {
   clearTimeout(timer);
   if (v.trim() === (props.query.q || '')) return;

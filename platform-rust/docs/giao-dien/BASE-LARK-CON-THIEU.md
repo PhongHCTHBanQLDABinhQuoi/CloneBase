@@ -127,6 +127,46 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | `training` | Nhập Excel hàng loạt câu hỏi vào ngân hàng | Xong |
 | `training` | Nhận xét/đánh giá khóa học của học viên sau khi hoàn thành | Xong |
 > Chấm lại 28/12/2026 11:02 (đợt 2, phiên w7): 25 mục `ipm`, `gpmb`, `assets` = 21 Xong, 1 Một phần, 3 Không làm; A10, T2, T3 Xong, A9 Một phần. Số đếm dưới đây là của lần lập bảng đầu.
+## Trạng thái gói 2 (requests 9 · workflow 10 · esign 7 · delegation 6), cập nhật 28/12/2026 11:50
+
+"Xong" = đủ 6 điều kiện của `giao-viec-base-lark/00-LUAT-CHUNG.md` (hoặc đã có sẵn). Xong 15 · Một phần 14 · Chưa làm 3.
+Kiểm thử Rust 26 + 348 đạt, 1 bỏ qua. Cổng đối chiếu Node↔Rust: delegation 20/20, requests 37/37, workflow 12/12, esign 43/43
+(tuyến chỉ có ở Rust mới có ca chặn khi chưa đăng nhập). Bộ hợp đồng qua cổng còn ca lỗi **giống hệt bản dựng trước gói 2**.
+
+| # | Mục | Trạng thái | Ghi chú |
+|---|---|---|---|
+| R1 | `requests`: Duyệt nhanh ngay trong thông báo / thẻ tin nhắn , tóm tắt 3–5 trường chính | Một phần | Trong thông báo đã có sẵn; thẻ duyệt trong tin nhắn chưa làm (phân hệ chat thuộc phiên khác) |
+| R2 | `requests`: Nhắc duyệt thủ công từ người lập / người theo dõi | Xong | Giới hạn 4 giờ mỗi người, 3 lượt/ngày mỗi phiếu |
+| R3 | `requests`: Nhắc sắp đến hạn và leo thang lên cấp trên khi quá hạn lâu | Một phần | Có tác vụ 15 phút và kiểm thử; chưa bấm thử trên bản mẫu |
+| R4 | `requests`: SLA tính theo lịch làm việc cơ quan có ngày lễ nửa ngày, ngày làm bù | Xong | Đã có sẵn (ngày lễ, nửa ngày, làm bù), thêm kiểm thử |
+| R5 | `requests`: Xin ý kiến ngoài luồng ; chèn người duyệt trước / sau mình | Một phần | Đã bấm thử cả xin ý kiến và chèn bước; thiếu kiểm thử đơn vị riêng |
+| R6 | `requests`: Người nhận bản sao theo mốc: khi gửi / khi tới bước X / khi duyệt xong; ghi nhận đã xem | Một phần | Chọn mốc trong trình sửa loại, hiện người đã xem; chưa bấm thử cấu hình mốc, thiếu kiểm thử |
+| R7 | `requests`: Trình dựng luồng dạng cây rẽ nhánh Nếu / Ngược lại, khối song song lồng nhau | **Chưa làm** | Phải đổi mô hình luồng duyệt, chờ HCTH quyết |
+| R8 | `requests`: Bước ký điện tử nằm trong luồng | Một phần | Bước bắt buộc ký và tự khóa tệp; chưa tự tạo hồ sơ ký, chưa hiện tiến độ trên dòng thời gian; chưa bấm thử ở đề xuất, thiếu kiểm thử |
+| R9 | `requests`: Hộp thư hợp nhất 4 góc nhìn kèm cờ "duyệt thay ai", trạng thái SLA trong một lời gọi | Xong | Đã có sẵn (cờ duyệt thay, hạn trên danh sách) |
+| W1 | `workflow`: Chuyển bước nhanh ngay trong thông báo / trên điện thoại | Xong | Đã có sẵn trong thông báo (không bấm thử lại) |
+| W2 | `workflow`: Nhắc sắp đến hạn và leo thang lên quản lý quy trình khi quá hạn lâu | Một phần | Có tác vụ và kiểm thử; chưa bấm thử trên bản mẫu |
+| W3 | `workflow`: Gửi email theo sự kiện bước thật sự chạy | Một phần | Xếp vào hàng đợi thư, tiến trình Node gửi khi có SMTP; chưa thử gửi thật; kiểm thử mới phủ phần điền biến |
+| W4 | `workflow`: Luồng rẽ nhánh dạng cây | **Chưa làm** | Phải đổi mô hình bước, chờ HCTH quyết |
+| W5 | `workflow`: Bước ký điện tử nằm trong luồng | Một phần | Đã bấm thử: chưa ký thì không chuyển bước được; chưa tự tạo hồ sơ ký, chưa hiện tiến độ; thiếu kiểm thử |
+| W6 | `workflow`: Gắn quy trình với Bảng dữ liệu và Tự động hóa | Một phần | Liên kết mở luật soạn sẵn đã bấm thử; chưa lưu và chạy thử luật, chưa thử ghi ngược vào bảng |
+| W7 | `workflow`: SLA theo lịch làm việc cơ quan có ngày lễ nửa ngày, ngày làm bù | Một phần | Hạn rơi vào ngày nghỉ buổi chiều tính đến 11:30; chưa bấm thử, thiếu kiểm thử |
+| W8 | `workflow`: In mã QR tra cứu phiếu trên bản in | Một phần | Đã bấm thử trên bản in; thiếu kiểm thử đơn vị |
+| W9 | `workflow`: In phiếu khổ A4 | Xong | Đã có sẵn; đã xem bản in |
+| W10 | `workflow`: Kéo thả Kanban | Xong | Đã có sẵn; thử bằng sự kiện kéo thả giả lập |
+| E1 | `esign`: Ký số bằng chứng thư CA thật | Xong | Mục "chưa cấu hình" đã hiện mờ; ký bằng CA thật ngoài phạm vi |
+| E2 | `esign`: Gửi trình ký một chạm từ tệp trong kho Tài liệu | Xong | Máy chủ đã có sẵn tuyến chép tệp; thêm bộ chọn trong hộp trình ký |
+| E3 | `esign`: Đặt khung mã QR xác minh và khung "ngày ký" ở vị trí tùy chọn trên trang | Xong | Chưa dùng cùng bước cấp số (bước đó do Node hoàn tất) |
+| E4 | `esign`: Lưu vị trí chữ ký ở trạng thái nháp rồi mới gửi trình | Xong | Bản nháp riêng của người soạn, chưa gửi cho ai |
+| E5 | `esign`: Lọc hộp chờ ký theo loại lượt | Xong |  |
+| E6 | `esign`: Bàn giao lượt ký cho người được ủy quyền | Xong | Chỉ cho người đang được ủy quyền và tự xem được mục nguồn |
+| E7 | `esign`: Cấp số trong luồng ký xử lý ngay trên Rust | **Chưa làm** | Cố ý để ở Node (ghi chú trong esign.rs) |
+| D1 | `delegation`: Nhật ký các việc người nhận đã xử lý thay mặt trong thời gian ủy quyền, xem ngay tại chi tiết ủy quyền | Xong | Nhật ký chỉ ghi thêm, chặn sửa/xóa ở cơ sở dữ liệu |
+| D2 | `delegation`: Sửa ủy quyền đang chạy mà không phải hủy rồi tạo lại | Xong |  |
+| D3 | `delegation`: Ủy quyền theo loại việc hẹp hơn thay vì cả phân hệ | Một phần | Kiểm thử đạt; chưa bấm chọn loại trên giao diện |
+| D4 | `delegation`: Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Một phần | Đã bấm thử thấy gợi ý; thiếu kiểm thử |
+| D5 | `delegation`: Thẻ xác nhận / thu hồi gọn trên điện thoại | Xong | Đã xem ở 375px |
+| D6 | `delegation`: Xuất Excel `.xlsx` thật | Một phần | Đã thử tải tệp .xlsx; thiếu kiểm thử |
 
 ## Tóm tắt số lượng
 

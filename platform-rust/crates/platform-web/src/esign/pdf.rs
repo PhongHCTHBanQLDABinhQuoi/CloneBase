@@ -681,6 +681,24 @@ pub fn stamp_signature(pdf: &[u8], placements: &[Value], image: Option<&[u8]>, t
     save_bytes(&mut doc)
 }
 
+/// Vẽ mã QR vào một khung người trình đặt sẵn trên trang (tọa độ tương đối như `stamp_signature`).
+pub fn stamp_qr(pdf: &[u8], b: &Value, url: &str, fonts: &mut Fonts) -> Result<Vec<u8>, String> {
+    let mut doc = Document::load_mem(pdf).map_err(|e| format!("đọc PDF lỗi: {e}"))?;
+    let pno = b.get("page").and_then(Value::as_i64).unwrap_or(0);
+    let page_id = doc.get_pages().into_iter().find(|(n, _)| i64::from(*n) == pno).map(|(_, id)| id).ok_or("trang không tồn tại")?;
+    let g = geom(&doc, page_id);
+    let (wd, hd) = g.disp();
+    let gv = |k: &str| b.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    let (bx, by) = (gv("x") * wd, gv("y") * hd);
+    let size = (gv("w") * wd).min(gv("h") * hd);
+    let (ax, ay) = g.map(bx, by + size);
+    let (cx, cy) = g.map(bx + size, by);
+    let mut cv = Canvas::default();
+    draw_qr(&mut cv, url, ax.min(cx), ay.min(cy), size)?;
+    flush_page(&mut doc, page_id, cv, fonts)?;
+    save_bytes(&mut doc)
+}
+
 // ═══════════════════════════════ 2b) TRANG XÁC NHẬN + QR (appendCertificate) ═══════════════════════════════
 /// Gốc cây trang (Pages) của tài liệu đã có.
 fn pages_root(doc: &Document) -> Result<ObjectId, String> {

@@ -95,6 +95,8 @@
           Bước hiện tại đang quá hạn xử lý.
         </div>
 
+        <RequestExtras :req="req" @reload="load" />
+
         <!-- StepBar for current round -->
         <section v-if="stepBarItems.length" class="rd-card">
           <StepBar :steps="stepBarItems" />
@@ -198,6 +200,7 @@ import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import DynamicFieldDisplay from './DynamicFieldDisplay.vue';
 import RequestSteps from './RequestSteps.vue';
+import RequestExtras from './RequestExtras.vue';
 import RequestPrintSheet from './RequestPrintSheet.vue';
 import RequestDetailSide from './RequestDetailSide.vue';
 import RequestActionModals from './RequestActionModals.vue';
