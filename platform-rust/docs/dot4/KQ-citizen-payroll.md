@@ -19,16 +19,28 @@ Lệnh đo (đúng như đã chạy, mỗi bộ một lượt riêng):
 
 ## 1. Số thật
 
-| Bộ | Node (đối chiếu) | Rust — như trên `main` | Rust — sau khi vá |
+| Bộ | Node (đối chiếu) | Rust — như trên `main` | Rust — sau khi vá (4 lượt, 2 trước + 2 sau bản vá `UPLOAD_DIR`) |
 |---|---|---|---|
-| `citizen` | **206 đạt / 0 lỗi** (5,0 s) | **0 / 0 — chết, mã 1** | **206 / 0** (15,2 s), chạy lại **206 / 0** (15,6 s) |
-| `payroll` | **150 / 0** (2,9 s) | **0 / 0 — chết, mã 1** | **150 / 0** (10,8 s), chạy lại **150 / 0** (14,9 s) |
+| `citizen` | **206 đạt / 0 lỗi** (5,0 s) | **0 / 0 — chết, mã 1** | **206 / 0** × 4 (15,2 s · 15,6 s · 16,5 s · 16,9 s) |
+| `payroll` | **150 / 0** (2,9 s) | **0 / 0 — chết, mã 1** | **150 / 0** × 4 (10,8 s · 14,9 s · 17,2 s · 14,0 s) |
 
-Đạt chỉ tiêu: `citizen` 206/0 và `payroll` 150/0 qua cổng Rust, khớp Node **từng ca**. Chạy lại lần
-hai ra đúng con số, không phải may một lần.
+Đạt chỉ tiêu: `citizen` 206/0 và `payroll` 150/0 qua cổng Rust, khớp Node **từng ca**. Chạy lại ra
+đúng con số, không phải may một lần.
 
 Mốc trung gian đáng ghi: sau khi vá **riêng** hình dạng phản hồi đăng nhập (chưa vá CSRF),
 `citizen` ra **205 đạt / 1 lỗi** — đúng một ca lệch thật lộ ra, mục 3 dưới đây.
+
+### Đã đo lại sau bản vá `UPLOAD_DIR` của lane 6
+
+Hai lượt đầu của mỗi bộ chạy bằng `gate-mod.ps1` **chưa có** bản vá `UPLOAD_DIR` (lane 6 bắt được sau
+đó; xem mục cảnh báo đầu `BAN-DO-CONG.md`). Vì vậy lane này **đo lại cả hai bộ hai lượt nữa** bằng
+script đã vá: **ra đúng cùng con số** — `citizen` 206/0, `payroll` 150/0. Kết luận không đổi.
+
+Dấu vết đã dọn: hai lượt đầu (script cũ) ghi **9 tệp thử** vào `CloneBase-g5\data\uploads` — thư mục
+của **worktree này**, không phải `data/` của kho chính, và nó mới được chính lượt đo đó tạo ra lúc
+23:27 (trước đó không có tệp nào). Đã xoá 9 tệp đó, thư mục trở lại đúng trạng thái trước khi đo.
+Hai lượt sau (script đã vá) ghi vào `$tmp\uploads` như thiết kế — `data/uploads` không sinh thêm tệp
+nào. Cơ sở dữ liệu thật không bị chạm ở bất kỳ lượt nào.
 
 `payroll` bỏ qua hai bước `unit.js` và `sources-unit.js` ở cả hai bên (`suite.json` khai `local: true`,
 `run.mjs` chỉ chạy chúng khi runner tự dựng máy chủ). Nên 150 là con số so sánh được, không phải
