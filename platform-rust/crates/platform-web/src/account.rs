@@ -113,6 +113,23 @@ pub(crate) async fn audit(db: &PgPool, uid: Option<i64>, action: &str, entity: &
     }
 }
 
+/// Như [`audit`] cho việc của chính mình, kèm cột `data` mà `audit.log` của Node ghi.
+async fn audit_self(db: &PgPool, uid: i64, action: &str, summary: &str, data: Value, ip: &str) {
+    let r = sqlx::query("INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, data, ip, created_at) VALUES (?, ?, 'user', ?, ?, ?, ?, ?)")
+        .bind(uid)
+        .bind(action)
+        .bind(uid)
+        .bind(summary)
+        .bind(data.to_string())
+        .bind(ip)
+        .bind(now_ts())
+        .execute(db)
+        .await;
+    if let Err(e) = r {
+        tracing::error!("account audit: {e}");
+    }
+}
+
 /// Giới hạn tần suất theo khóa (bảng `rate_events` dùng chung với Node). `false` = đã vượt.
 pub(crate) async fn rate_hit(db: &PgPool, key: &str, limit: i64, window_ms: i64) -> bool {
     let now = unix_now() * 1000;
@@ -139,9 +156,6 @@ async fn setting_str(db: &PgPool, key: &str, default: &str) -> String {
         _ => default.to_string(),
     }
 }
-fn truthy(v: &Value) -> bool {
-    matches!(v, Value::Bool(true)) || v.as_i64() == Some(1) || v.as_str().is_some_and(|s| s == "true" || s == "1")
-}
 
 pub(crate) async fn mail_configured(db: &PgPool) -> bool {
     let host = setting_str(db, "mail.host", "").await;
@@ -152,7 +166,7 @@ pub(crate) async fn mail_configured(db: &PgPool) -> bool {
 pub(crate) fn valid_email(s: &str) -> bool {
     let bad = |c: char| c.is_whitespace() || "<>(),;:\"".contains(c);
     let Some((a, b)) = s.split_once('@') else { return false };
-    !a.is_empty() && !b.contains('@') && !s.chars().any(bad) && b.split_once('.').is_some_and(|(x, y)| !x.is_empty() && !y.is_empty())
+    !a.is_empty() && !b.contains('@') && !s.chars().any(bad) && b.match_indices('.').any(|(i, _)| i > 0 && i + 1 < b.len())
 }
 fn html_esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
@@ -440,7 +454,7 @@ async fn my_security(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
     ok(json!({
         "twofa": { "enabled": enabled, "enabled_at": row["totp_enabled_at"], "backup_remaining": left, "required": twofa_required(db, u.id).await },
         "mailEnabled": mail_configured(db).await,
-        "email": row["email"],
+        "email": row["email"].as_str().filter(|s| !s.is_empty()),
     }))
 }
 
@@ -613,22 +627,140 @@ async fn revoke_one(State(st): State<AppState>, AuthUser(u): AuthUser, Path(pref
 }
 
 async fn my_history(State(st): State<AppState>, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
-    let num = |k: &str, d: i64| q.get(k).and_then(|v| v.parse::<i64>().ok()).unwrap_or(d);
+    let num = |k: &str, d: i64| q.get(k).and_then(|v| js_parse_int(v)).filter(|n| *n != 0).unwrap_or(d);
     let size = num("size", 20).clamp(1, 100);
     let page = num("page", 1).max(1);
     let total = count(&st.pg, "SELECT COUNT(*) FROM login_history WHERE user_id = ?", &[P::I(u.id)]).await;
     let items = all(
         &st.pg,
         "SELECT id, created_at, success, method, reason, ip, browser FROM login_history WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?",
-        &[P::I(u.id), P::I(size), P::I((page - 1) * size)],
+        &[P::I(u.id), P::I(size), P::I((page - 1).saturating_mul(size))],
     )
     .await;
     ok(json!({ "total": total, "page": page, "size": size, "items": items }))
 }
 
+/// `parseInt(v, 10)` của JavaScript: lấy phần số ở đầu ("5abc" → 5); không có chữ số → `None`.
+fn js_parse_int(v: &str) -> Option<i64> {
+    let t = v.trim_start();
+    let (neg, t) = match t.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, t.strip_prefix('+').unwrap_or(t)),
+    };
+    let digits: String = t.chars().take_while(char::is_ascii_digit).collect();
+    if digits.is_empty() {
+        return None;
+    }
+    let n = digits.parse::<i64>().unwrap_or(i64::MAX);
+    Some(if neg { -n } else { n })
+}
+
+/// `String(v)` của JavaScript cho một giá trị JSON khác null.
+fn js_string(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => match n.as_f64() {
+            Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
+            _ => n.to_string(),
+        },
+        Value::Array(a) => a.iter().map(|x| if x.is_null() { String::new() } else { js_string(x) }).collect::<Vec<_>>().join(","),
+        Value::Object(_) => "[object Object]".into(),
+        other => other.to_string(),
+    }
+}
+
+/// `!!v` của JavaScript (cấu hình khóa: `!!settings.get(…)`).
+fn js_truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64() != Some(0.0),
+        Value::String(s) => !s.is_empty(),
+        _ => true,
+    }
+}
+
+/// Người gọi của tuyến ghi: kiểm CSRF TRƯỚC đăng nhập, đúng thứ tự `csrfGuard` → `requireAuth` của Node.
+fn writer(h: &HeaderMap, user: Option<axum::Extension<User>>) -> Result<User, Response> {
+    csrf(h)?;
+    user.map(|u| u.0).ok_or_else(|| err(StatusCode::UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"))
+}
+
+/// Thân yêu cầu như `express.json()`: không phải JSON → coi như rỗng; JSON hỏng → 400.
+fn json_body(h: &HeaderMap, body: &[u8]) -> Result<Value, Response> {
+    let is_json = h.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.to_ascii_lowercase().starts_with("application/json"));
+    if !is_json || body.is_empty() {
+        return Ok(json!({}));
+    }
+    serde_json::from_slice::<Value>(body)
+        .ok()
+        .filter(|v| v.is_object() || v.is_array())
+        .ok_or_else(|| bad("Dữ liệu gửi lên không đúng định dạng JSON"))
+}
+
+/// Danh sách trắng của `PUT /api/me/profile`, đúng thứ tự lược đồ `validate` của Node. Trường ngoài danh
+/// sách (họ tên, phòng ban, chức vụ, vai trò, tên đăng nhập, trạng thái…) bị BỎ QUA.
+#[derive(Clone, Copy)]
+enum Kind {
+    Text(usize),
+    Flag,
+    Date,
+}
+const PROFILE_FIELDS: [(&str, Kind); 7] = [
+    ("email", Kind::Text(120)),
+    ("phone", Kind::Text(30)),
+    ("avatar_color", Kind::Text(20)),
+    ("hide_phone", Kind::Flag),
+    ("hide_email", Kind::Flag),
+    ("hide_birth_date", Kind::Flag),
+    ("birth_date", Kind::Date),
+];
+
+/// Làm sạch thân yêu cầu như `validate(…, { partial: true })`: chỉ giữ trường trong danh sách trắng.
+/// Lỗi kiểu dữ liệu: `error` là lỗi đầu tiên, `details` là mọi lỗi.
+fn profile_data(b: &Value) -> Result<Vec<(&'static str, P)>, Response> {
+    let mut set: Vec<(&'static str, P)> = vec![];
+    let mut errors: Vec<(&str, String)> = vec![];
+    for (key, kind) in PROFILE_FIELDS {
+        let Some(v) = b.get(key) else { continue };
+        let empty = v.is_null() || v.as_str() == Some("");
+        match kind {
+            Kind::Text(_) if v.is_null() => set.push((key, P::N)),
+            Kind::Text(max) => {
+                let s = js_string(v).trim().to_string();
+                if s.encode_utf16().count() > max {
+                    errors.push((key, format!("{key} tối đa {max} ký tự")));
+                } else {
+                    set.push((key, P::S(s)));
+                }
+            }
+            // Cột hide_* là NOT NULL: Node báo lỗi và không đổi gì; không được hiểu null thành "công khai".
+            Kind::Flag if empty => errors.push((key, format!("{key} không hợp lệ"))),
+            Kind::Flag => {
+                let on = matches!(v, Value::Bool(true)) || v.as_f64() == Some(1.0) || matches!(v.as_str(), Some("1" | "true" | "on"));
+                set.push((key, P::I(on as i64)));
+            }
+            Kind::Date if empty => set.push((key, P::N)),
+            Kind::Date => {
+                let s: String = js_string(v).chars().take(10).collect();
+                let shape = s.len() == 10 && s.bytes().enumerate().all(|(i, c)| if i == 4 || i == 7 { c == b'-' } else { c.is_ascii_digit() });
+                if shape {
+                    set.push((key, P::S(s)));
+                } else {
+                    errors.push((key, format!("{key} không phải ngày hợp lệ")));
+                }
+            }
+        }
+    }
+    let Some((_, first)) = errors.first() else { return Ok(set) };
+    let first = first.clone();
+    let details: serde_json::Map<String, Value> = errors.into_iter().map(|(k, m)| (k.to_string(), Value::String(m))).collect();
+    Err((StatusCode::BAD_REQUEST, Json(json!({ "error": first, "details": details }))).into_response())
+}
+
 // ── Hồ sơ cá nhân ──────────────────────────────────────────────────────────────────────────
 async fn locks(db: &PgPool) -> (bool, bool) {
-    (truthy(&setting(db, "profile.lock_phone").await), truthy(&setting(db, "profile.lock_birth_date").await))
+    (js_truthy(&setting(db, "profile.lock_phone").await), js_truthy(&setting(db, "profile.lock_birth_date").await))
 }
 
 async fn privacy(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
@@ -655,24 +787,11 @@ fn valid_date(s: &str) -> bool {
     time::Month::try_from(m).is_ok_and(|m| time::Date::from_calendar_date(y, m, d).is_ok())
 }
 
-async fn profile(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
-    csrf(&h)?;
+async fn profile(State(st): State<AppState>, user: Option<axum::Extension<User>>, h: HeaderMap, body: Bytes) -> Out {
+    let u = writer(&h, user)?;
     let db = &st.pg;
-    let cur = one(db, "SELECT phone, birth_date FROM users WHERE id = ?", &[P::I(u.id)]).await.unwrap_or(json!({}));
-    let mut set: Vec<(&str, P)> = vec![];
-    // Danh sách trường cố định: người dùng không tự sửa được họ tên, phòng, vai trò, tên đăng nhập.
-    for (key, max, label) in [("email", 120, "email"), ("phone", 30, "phone"), ("avatar_color", 20, "avatar_color"), ("birth_date", 10, "birth_date")] {
-        let Some(v) = b.get(key) else { continue };
-        let s = match v {
-            Value::Null => String::new(),
-            Value::String(s) => s.trim().to_string(),
-            _ => return Err(bad(&format!("{label} không hợp lệ"))),
-        };
-        if s.chars().count() > max {
-            return Err(bad(&format!("{label} tối đa {max} ký tự")));
-        }
-        set.push((key, if s.is_empty() { P::N } else { P::S(s) }));
-    }
+    let set = profile_data(&json_body(&h, &body)?)?;
+    // Chuỗi của một trường đã gửi ("" khi gửi null/rỗng).
     let val = |k: &str| set.iter().find(|(n, _)| *n == k).map(|(_, p)| match p { P::S(s) => s.clone(), _ => String::new() });
     if let Some(e) = val("email").filter(|e| !e.is_empty()) {
         if !valid_email(&e) {
@@ -680,20 +799,17 @@ async fn profile(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap
         }
     }
     if let Some(p) = val("phone").filter(|p| !p.is_empty()) {
-        if p.len() < 6 || !p.chars().all(|c| c.is_ascii_digit() || "+().- ".contains(c)) {
+        if !(6..=30).contains(&p.chars().count()) || !p.chars().all(|c| c.is_ascii_digit() || c.is_whitespace() || "+().-".contains(c)) {
             return Err(bad("Số điện thoại không đúng định dạng"));
         }
     }
+    // Chặt hơn Node (Node nhận mọi chuỗi ≤ 20 ký tự): màu được giao diện chèn vào CSS.
     if let Some(c) = val("avatar_color").filter(|c| !c.is_empty()) {
         if !(c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit())) {
             return Err(bad("Màu không đúng định dạng"));
         }
     }
-    if let Some(d) = val("birth_date").filter(|d| !d.is_empty()) {
-        if !valid_date(&d) || d > now_ts()[..10].to_string() || d.as_str() < "1930-01-01" {
-            return Err(bad("Ngày sinh không hợp lệ"));
-        }
-    }
+    let cur = one(db, "SELECT phone, birth_date FROM users WHERE id = ?", &[P::I(u.id)]).await.unwrap_or(json!({}));
     let (lp, lb) = locks(db).await;
     let changed = |k: &str| val(k).is_some_and(|v| v != cur[k].as_str().unwrap_or(""));
     if lp && changed("phone") {
@@ -702,20 +818,20 @@ async fn profile(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap
     if lb && changed("birth_date") {
         return Err(err(StatusCode::FORBIDDEN, "Quản trị đã khóa việc tự sửa ngày sinh. Liên hệ Phòng Hành chính – Tổng hợp để cập nhật."));
     }
-    for key in ["hide_phone", "hide_email", "hide_birth_date"] {
-        if let Some(v) = b.get(key) {
-            set.push((key, P::I(truthy(v) as i64)));
+    // Chặt hơn Node ở một điểm: ngày không có thật (30/02) bị từ chối.
+    if let Some(d) = val("birth_date").filter(|d| !d.is_empty()) {
+        if !valid_date(&d) || d > now_ts()[..10].to_string() || d.as_str() < "1930-01-01" {
+            return Err(bad("Ngày sinh không hợp lệ"));
         }
     }
-    if !set.is_empty() {
-        let cols: Vec<String> = set.iter().map(|(k, _)| format!("{k} = ?")).collect();
-        let mut ps: Vec<P> = set.iter().map(|(_, p)| p.clone()).collect();
-        ps.push(P::S(now_ts()));
-        ps.push(P::I(u.id));
-        run(db, &format!("UPDATE users SET {}, updated_at = ? WHERE id = ?", cols.join(", ")), &ps).await?;
-        let fields: Vec<&str> = set.iter().map(|(k, _)| *k).collect();
-        audit(db, Some(u.id), "user.profile", "user", Some(u.id), &format!("Cập nhật thông tin cá nhân ({})", fields.join(", ")), &ip_of(&h)).await;
-    }
+    // Node luôn ghi `updated_at` + nhật ký, kể cả khi không có trường nào hợp lệ.
+    let cols: String = set.iter().map(|(k, _)| format!("{k} = ?, ")).collect();
+    let mut ps: Vec<P> = set.iter().map(|(_, p)| p.clone()).collect();
+    ps.push(P::S(now_ts()));
+    ps.push(P::I(u.id));
+    run(db, &format!("UPDATE users SET {cols}updated_at = ? WHERE id = ?"), &ps).await?;
+    let fields: Vec<&str> = set.iter().map(|(k, _)| *k).collect();
+    audit_self(db, u.id, "user.profile", "Cập nhật thông tin cá nhân", json!({ "fields": fields }), &ip_of(&h)).await;
     ok(json!({ "user": public_user(db, u.id).await? }))
 }
 
@@ -805,15 +921,13 @@ async fn public_user(db: &PgPool, uid: i64) -> Result<Value, Response> {
 async fn categories(db: &PgPool, u: &User) -> Vec<(String, String)> {
     let acc = one(db, "SELECT account_type, allowed_modules FROM users WHERE id = ?", &[P::I(u.id)]).await.unwrap_or(json!({}));
     let guest = (acc["account_type"].as_str() == Some("guest")).then(|| rbac::guest_allowed_modules(acc["allowed_modules"].as_str()));
-    let mut out: Vec<(String, String)> = vec![];
-    for n in crate::nav::nav_for(|p| u.can(p), guest.as_deref()) {
-        let id = n["module"].as_str().unwrap_or("").to_string();
-        if id != "admin" && !out.iter().any(|(k, _)| *k == id) {
-            // Tên phân hệ (không phải nhãn menu) — khớp `mail.categories` của Node.
-            let name = crate::admin::MODULES.iter().find(|(m, _)| *m == id).map_or_else(|| n["label"].as_str().unwrap_or("").to_string(), |(_, x)| x.to_string());
-            out.push((id, name));
-        }
-    }
+    let shown: Vec<String> = crate::nav::nav_for(|p| u.can(p), guest.as_deref()).iter().filter_map(|n| n["module"].as_str().map(str::to_string)).collect();
+    // `mail.categories` của Node đi theo thứ tự nạp phân hệ (không theo thứ tự menu), bỏ 'admin'.
+    let mut out: Vec<(String, String)> = crate::admin::MODULES
+        .iter()
+        .filter(|(id, _)| *id != "admin" && shown.iter().any(|s| s == id))
+        .map(|(id, name)| (id.to_string(), name.to_string()))
+        .collect();
     out.push(("comment".into(), "Bình luận và nhắc tên".into()));
     out.push(("other".into(), "Thông báo khác của hệ thống".into()));
     out
@@ -821,14 +935,15 @@ async fn categories(db: &PgPool, u: &User) -> Vec<(String, String)> {
 
 async fn prefs_get(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
     let r = one(&st.pg, "SELECT email, email_notify FROM users WHERE id = ?", &[P::I(u.id)]).await.unwrap_or(json!({}));
-    let selected: Vec<String> = r["email_notify"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
+    let selected: Vec<String> = r["email_notify"].as_str().and_then(|s| serde_json::from_str::<Vec<Value>>(s).ok()).unwrap_or_default().iter().map(js_string).collect();
     let cats: Vec<Value> = categories(&st.pg, &u).await.into_iter().map(|(key, label)| json!({ "key": key, "label": label })).collect();
     let email = r["email"].as_str().filter(|s| !s.is_empty());
     ok(json!({ "enabled": mail_configured(&st.pg).await, "email": email, "categories": cats, "selected": selected }))
 }
 
-async fn prefs_put(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
-    csrf(&h)?;
+async fn prefs_put(State(st): State<AppState>, user: Option<axum::Extension<User>>, h: HeaderMap, body: Bytes) -> Out {
+    let u = writer(&h, user)?;
+    let b = json_body(&h, &body)?;
     if !mail_configured(&st.pg).await {
         return Err(bad("Hệ thống chưa cấu hình máy chủ thư"));
     }
@@ -841,7 +956,7 @@ async fn prefs_put(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderM
         }
     }
     run(&st.pg, "UPDATE users SET email_notify = ?, updated_at = ? WHERE id = ?", &[P::S(json!(picked).to_string()), P::S(now_ts()), P::I(u.id)]).await?;
-    audit(&st.pg, Some(u.id), "user.notify_prefs", "user", Some(u.id), &format!("Chọn nhận {} nhóm thông báo qua email", picked.len()), &ip_of(&h)).await;
+    audit_self(&st.pg, u.id, "user.notify_prefs", &format!("Chọn nhận {} nhóm thông báo qua email", picked.len()), json!({ "categories": picked }), &ip_of(&h)).await;
     ok(json!({ "ok": true, "selected": picked }))
 }
 
@@ -955,6 +1070,25 @@ mod tests {
         let body = b"--XY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\nDATA\r\n--XY--\r\n";
         assert_eq!(file_part("multipart/form-data; boundary=XY", body), Some(&b"DATA"[..]));
         assert_eq!(file_part("application/json", body), None);
+    }
+
+    #[test]
+    fn ho_so_chi_nhan_truong_trong_danh_sach_trang() {
+        let b = json!({ "full_name": "X", "department_id": 1, "position_id": 1, "title": "X", "roles": ["admin"], "is_manager": 1, "status": "active", "username": "x", "phone": " 0900000000 " });
+        let set = profile_data(&b).expect("hợp lệ");
+        assert_eq!(set.iter().map(|(k, _)| *k).collect::<Vec<_>>(), ["phone"]);
+        assert!(matches!(&set[0].1, P::S(s) if s == "0900000000"));
+        assert!(profile_data(&json!({ "hide_phone": null })).is_err());
+        assert!(matches!(profile_data(&json!({ "email": "", "birth_date": "" })).expect("rỗng").as_slice(), [(_, P::S(_)), (_, P::N)]));
+    }
+
+    #[test]
+    fn so_va_chuoi_kieu_javascript() {
+        assert_eq!(js_parse_int(" 5abc"), Some(5));
+        assert_eq!(js_parse_int("abc"), None);
+        assert_eq!(js_parse_int("-3"), Some(-3));
+        assert_eq!(js_string(&json!(12.0)), "12");
+        assert_eq!(js_string(&json!([1, null, "a"])), "1,,a");
     }
 
     #[test]

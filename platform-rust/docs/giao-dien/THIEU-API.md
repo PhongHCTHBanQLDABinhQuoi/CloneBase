@@ -161,3 +161,11 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 
 - `PUT /api/comments/{id}` không kiểm nội dung: sửa thành rỗng và dài quá 10.000 ký tự đều được, trong khi `POST` chặn cả hai.
 - `POST /api/comments` với nội dung trống và `file_ids` không gắn được tệp nào vẫn tạo một bình luận rỗng.
+## Ghi nhận của đợt 3, phiên w5 (28/12/2026) — hồ sơ cá nhân
+
+| Phân hệ | Chỗ còn thiếu | Ghi chú |
+|---|---|---|
+| lõi (Node) | `PUT /api/me/profile` với `hide_phone`/`hide_email`/`hide_birth_date` = `null` hoặc `""` trả 500 (cột NOT NULL) | Rust trả 400, không ghi gì |
+| lõi (Node) | `PUT /api/me/profile` nhận ngày sinh không có thật (vd 30/02) và `avatar_color` là chuỗi bất kỳ ≤ 20 ký tự | Rust giữ kiểm tra chặt hơn đã có; chờ HCTH quyết |
+| lõi (Rust) | Tuyến do Rust phục vụ không nhận mã truy cập API (`Authorization: Bearer`), trả 401 | Lộ ra ở mục 4 của `tests/contract/core`; thuộc lane Nền |
+| lõi (Rust) | `?format=csv&as=xlsx` của meetings, delegation, booking, tasks không đạt ca "xuất .xlsx thật" (vẫn trả 200) | Mục 1 của `tests/contract/core`; ngoài gói w5 |

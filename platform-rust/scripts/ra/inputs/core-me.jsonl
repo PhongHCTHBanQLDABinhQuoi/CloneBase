@@ -1,0 +1,41 @@
+{"method": "GET", "path": "/api/me/privacy", "headers": {}}
+{"method": "GET", "path": "/api/me/security", "headers": {}}
+{"method": "GET", "path": "/api/me/login-history", "headers": {}}
+{"method": "GET", "path": "/api/me/notify-prefs", "headers": {}}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh"}, "body": "{\"phone\": \"0900000001\"}"}
+{"method": "PUT", "path": "/api/me/notify-prefs", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh"}, "body": "{\"categories\": []}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"phone\": \"0900000001\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json"}, "body": "{\"phone\": \"0900000001\"}"}
+{"method": "GET", "path": "/api/me/privacy", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/security", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/notify-prefs", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?size=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?size=0", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?size=-5", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?size=5abc", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?size=1000", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?page=2&size=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?page=999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/login-history?page=abc", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"email\": \"sai-dinh-dang\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"phone\": \"abc\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"phone\": \"123\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"birth_date\": \"17/05/1990\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"birth_date\": \"2099-01-01\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"birth_date\": \"1900-01-01\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"email\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"phone\": \"0000000000000000000000000000000\", \"birth_date\": \"sai\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"email\": 12345}"}
+{"method": "PUT", "path": "/api/me/notify-prefs", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"categories\": [\"tasks\"]}"}
+{"method": "PUT", "path": "/api/me/notify-prefs", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"full_name\": \"Người Thử\", \"department_id\": 2, \"position_id\": 1, \"title\": \"Giám đốc\", \"roles\": [\"admin\"], \"is_manager\": 1, \"username\": \"doi-ten\", \"status\": \"disabled\"}"}
+{"method": "GET", "path": "/api/me/privacy", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"phone\": \"0900 000 003\", \"hide_phone\": true}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"email\": \"thu@example.test\", \"hide_email\": \"1\", \"hide_birth_date\": \"on\"}"}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"birth_date\": \"1990-05-17T00:00:00\", \"hide_birth_date\": false}"}
+{"method": "GET", "path": "/api/me/privacy", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{\"email\": \"\", \"phone\": null, \"avatar_color\": \"\", \"birth_date\": \"\"}"}
+{"method": "GET", "path": "/api/me/privacy", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/me/security", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "PUT", "path": "/api/me/profile", "headers": {"Content-Type": "application/json", "X-Requested-With": "qtdh", "Cookie": "qtdh_sid=__TOKEN__"}, "body": "{}"}
