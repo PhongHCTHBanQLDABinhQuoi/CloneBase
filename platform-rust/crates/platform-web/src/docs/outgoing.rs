@@ -250,6 +250,7 @@ pub(super) async fn refresh_search(svc: &DocsService, id: i64) {
         type_name(&db::s(&d, "type_code")).to_string(),
         db::s(&d, "recipients"),
         db::s(&d, "note"),
+        super::ext::extra_search(svc, "out", &d).await,
     ];
     let joined = parts.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" | ");
     let _ = svc.one("UPDATE doc_outgoing SET search_text = ? WHERE id = ? RETURNING id", &p![unaccent(&joined), id]).await;
@@ -783,6 +784,12 @@ pub(super) async fn issue(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h:
         x if !x.is_empty() => x,
         _ => issued_date_of(&b)?,
     };
+    // Bản phát hành văn thư tải kèm: GẮN TRƯỚC rồi mới đếm — `routes-outgoing.js` phát hành gắn
+    // `file_ids` vào `doc_outgoing_signed` ngay trong giao dịch, TRƯỚC phép đếm bắt buộc. Gắn sau phép
+    // đếm thì lần phát hành đầu luôn bị từ chối dù văn thư có tải bản đã ký.
+    if svc.attach_files(u.id, &b, "doc_outgoing_signed", id).await > 0 {
+        svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
+    }
     if svc.count_files("doc_outgoing_signed", id).await == 0 {
         return Err(bad("Bắt buộc tải lên bản văn bản đã ký (bản scan/bản ký số) trước khi phát hành"));
     }
@@ -808,10 +815,6 @@ pub(super) async fn issue(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h:
         hist_on(&mut tx, "in", i, u.id, "reply", &format!("phát hành văn bản trả lời số {symbol}")).await.map_err(ise)?;
     }
     tx.commit().await.map_err(ise)?;
-    // Bản phát hành văn thư tải kèm (khớp Node).
-    if svc.attach_files(u.id, &b, "doc_outgoing_signed", id).await > 0 {
-        svc.sync_secure_files(&["doc_outgoing", "doc_outgoing_signed"], id, &db::s(&d, "secrecy")).await;
-    }
     refresh_search(&svc, id).await;
     super::ext::apply_pending(&svc, &u, "out", id).await;
     svc.audit(u.id, "doc_outgoing.issue", "doc_outgoing", id, &format!("Phát hành văn bản đi {symbol}")).await;

@@ -510,15 +510,29 @@ pub(super) async fn register(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
 }
 
 // ── Tạo, sửa, trình, ban hành ────────────────────────────────────────────────────────────────
-async fn refresh_search(svc: &DocsService, id: i64) {
+pub(super) async fn refresh_search(svc: &DocsService, id: i64) {
     let Ok(d) = get_doc(svc, id).await else { return };
+    // Khớp `refreshSearchInt` của `service.js`: có cả TÊN SỔ nội bộ và `extraSearch`
+    // (giá trị trường tùy chỉnh + tên nhãn). Thiếu hai phần này thì `?q=` tìm hụt.
+    let book = match db::id_of(&d, "book_id") {
+        Some(b) => svc
+            .one("SELECT name FROM doc_internal_books WHERE id = ?", &p![b])
+            .await
+            .ok()
+            .flatten()
+            .map(|r| db::s(&r, "name"))
+            .unwrap_or_default(),
+        None => String::new(),
+    };
     let parts = [
         db::s(&d, "symbol"),
         db::s(&d, "number"),
         db::s(&d, "summary"),
         type_name(&db::s(&d, "type_code")).to_string(),
+        book,
         db::s(&d, "content").chars().take(2000).collect(),
         db::s(&d, "note"),
+        super::ext::extra_search(svc, "internal", &d).await,
     ];
     let joined = parts.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" | ");
     let _ = svc.one("UPDATE doc_internal SET search_text = ? WHERE id = ? RETURNING id", &p![unaccent(&joined), id]).await;

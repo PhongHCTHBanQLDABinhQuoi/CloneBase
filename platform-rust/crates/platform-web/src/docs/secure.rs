@@ -193,7 +193,9 @@ async fn secure_original(State(svc): Svc, AuthUser(u): AuthUser, Path(fid): Path
     let orig = ds(&f, "original_name");
     Ok(([
         (header::CONTENT_TYPE, mime),
-        (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{orig}")),
+        // `core/files.js` bọc tên tệp bằng `encodeURIComponent`; tên tệp tiếng Việt để nguyên thì
+        // axum từ chối tiêu đề ("failed to parse header value", 500).
+        (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", super::csv::enc(&orig))),
         (header::CACHE_CONTROL, "no-store".to_string()),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
         (header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox".to_string()),

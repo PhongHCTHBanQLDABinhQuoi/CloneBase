@@ -432,7 +432,30 @@ pub(super) async fn detail(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
     if !can_see(&u, &r) {
         return Err(deny("Bạn không có quyền xem yêu cầu giữ số này"));
     }
-    reply(decorate(r, &u))
+    let mut out = decorate(r, &u);
+    // `routes-numbers.js` GET /numbers/:id: phiếu đang chờ mà mình được quyết → kèm số gợi ý;
+    // phiếu đã dùng → kèm nhãn ngắn của văn bản đã dùng số.
+    if db::s(&out, "status") == "pending" && out["can_decide"] == Value::Bool(true) {
+        let exp = Some(db::s(&out, "expected_date")).filter(|x| x.len() >= 4).unwrap_or_else(today_str);
+        let year: i64 = exp[..4].parse().unwrap_or_else(|_| this_year());
+        match suggest_for(&svc, &out, year).await {
+            Ok(s) => out["suggest"] = s,
+            Err(e) => out["suggest_error"] = json!(e),
+        }
+    }
+    let used_kind = db::s(&out, "used_kind");
+    if let (false, Some(uid)) = (used_kind.is_empty(), db::id_of(&out, "used_id")) {
+        out["used"] = super::ext::doc_ref(&svc, &u, &used_kind, uid).await.unwrap_or(Value::Null);
+    }
+    reply(out)
+}
+
+/// Số, ký hiệu gợi ý cho một phiếu giữ số (không ghi CSDL) — `svc.suggestNumber`.
+async fn suggest_for(svc: &DocsService, rec: &Value, year: i64) -> Result<Value, String> {
+    let cfg = config(svc).await;
+    let mut conn = svc.pg.acquire().await.map_err(|e| e.to_string())?;
+    let (series, number, symbol) = next_free(&mut conn, &cfg, rec, year).await.map_err(|e| e.to_string())?;
+    Ok(json!({ "series": Some(series).filter(|s| !s.is_empty()), "number": number, "symbol": symbol }))
 }
 
 pub(super) async fn norm_input(svc: &DocsService, b: &Value) -> Result<Value, Response> {
