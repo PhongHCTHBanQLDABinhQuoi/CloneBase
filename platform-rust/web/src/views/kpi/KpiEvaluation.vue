@@ -19,10 +19,10 @@
         <div class="kpi-tiles">
           <StatTile label="Điểm đạt được" :value="num(latest?.total)" icon="target" />
           <StatTile label="Trừ bổ sung" :value="num(d.calc.deductions?.extra)" icon="alert" tone="warn" />
-          <p v-if="strip" class="faint">Đã phê duyệt kỳ này: <b>{{ num(strip.value) }}</b> điểm<template v-if="strip.delta != null">, {{ signed(strip.delta) }} so với kỳ trước</template><template v-if="strip.dept != null">; bình quân phòng {{ num(strip.dept) }}</template>.</p>
           <StatTile label="Điểm chính thức" :value="latest?.complete ? num(latest.official) : '—'" icon="check" tone="ok" :hint="d.calc.frozen ? 'Đã chốt' : 'Tạm tính'" />
           <StatTile label="Xếp loại" :value="rankLabel(latest?.classification?.rank)" icon="star" tone="info" :hint="latest?.classification ? `Mức chi TNTT ${latest.classification.tntt}%` : ''" />
         </div>
+        <p v-if="strip" class="faint">Đã phê duyệt kỳ này: <b>{{ num(strip.value) }}</b> điểm<template v-if="strip.delta != null">, {{ signed(strip.delta) }} so với kỳ trước</template><template v-if="strip.dept != null">; bình quân phòng {{ num(strip.dept) }}</template>.</p>
         <p v-if="d.calc.latest" class="faint">Kết quả theo cột: {{ COLS.find((c) => c.key === d.calc.latest)?.label }} · thang {{ num(d.form?.total) }} điểm</p>
         <BaseCard v-if="hasGrounds" class="kpi-block">
           <h3 class="kpi-warn">Căn cứ điều chỉnh từ sổ theo dõi vi phạm</h3>

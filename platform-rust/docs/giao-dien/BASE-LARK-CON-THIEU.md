@@ -34,6 +34,18 @@
 
 Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận dự họp ngay trong tin) **chưa làm**; mới có thẻ xác nhận từ Tự động hóa.
 
+## Trạng thái gói 04 (payroll, goals, attendance, timeoff, kpi: 41 mục), cập nhật 28/12/2026 10:16
+
+Xong 16 · Một phần 2 · Chưa làm 17 · Không làm, ngoài phạm vi 6. Chi tiết và lý do từng mục ở §4 của từng tệp.
+
+| Phân hệ | Xong | Một phần | Chưa làm | Không làm |
+|---|---|---|---|---|
+| KPI | 4 | 1 | 0 | 1 |
+| Mục tiêu | 4 | 1 | 5 | 0 |
+| Chấm công | 2 | 0 | 2 | 3 |
+| Nghỉ phép | 2 | 0 | 4 | 1 |
+| Tiền lương | 4 | 0 | 6 | 1 |
+
 ## Tóm tắt số lượng
 
 - **Tổng số phân hệ có mục §4:** 28

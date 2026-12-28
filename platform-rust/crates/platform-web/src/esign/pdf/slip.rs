@@ -74,6 +74,7 @@ pub fn build_slip(slip: &Value, fonts: &mut Fonts) -> Result<Vec<u8>, String> {
     y -= 12.0;
     text!(Weight::Ital, "Thông tin tiền lương là thông tin riêng tư của từng người. Đề nghị không chuyển tiếp, sao chụp hoặc chia sẻ phiếu này.", 8.5, GRAY, false);
     flush_page(&mut nd.doc, page, cv, fonts)?;
+    nd.doc.compress(); // phông nhúng nguyên tệp: không nén thì mỗi phiếu nặng vài MB
     nd.finish("Phieu luong")
 }
 

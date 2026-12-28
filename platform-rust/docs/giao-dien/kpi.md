@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 85 · `/ui` đã Có: 85 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43
+- Số chức năng (dòng bảng mục 2): 85 · `/ui` đã Có: 85 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43 · đợt 2 (gói 04) chấm lại 28/12/2026 10:16, trạng thái từng khoảng cách ghi ở mục 4
 - Đã có: in ấn đủ các biểu mẫu, xem trước khi gõ trên phiếu chấm, thẻ gợi ý, sổ vi phạm nhiều cột, biểu đồ so sánh kỳ, ô thống kê và gom nhóm, lý do khi loại phiếu / xóa vi phạm, bình luận, ẩn tab "Kỳ đánh giá" theo quyền.
 - Điểm cộng của `/ui`: tab **"Quy chế & cấu hình"** (mức xếp loại, bộ tiêu chí từng mẫu, danh mục hành vi vi phạm, sửa cấu hình, chạy nhắc việc).
 - Không còn dòng Một phần hay Thiếu.
@@ -164,12 +164,12 @@ Module `kpi` của CloneBase là hệ đánh giá theo **quy chế nội bộ** 
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| Bảng điều hành lãnh đạo tùy biến: lưới thẻ chỉ số (việc đúng hạn, duyệt đúng hạn, tiến độ mục tiêu quý) + ghim bộ lọc Kỳ / Phòng | Lark BI Dashboard (đặc tả `kpi-dashboard.md`) | Vừa | Máy chủ chưa có tuyến nào: đặc tả đề nghị `/api/dashboard/overview` và `/api/dashboard/layouts`, chưa tồn tại trong mã. Chỉ được lấy số liệu tổng hợp non-PII, trưởng phòng chỉ thấy phòng mình. |
-| Mở danh sách bằng chứng ngay từ dòng tiêu chí (danh sách việc đúng hạn / trễ hạn, lượt điểm danh họp) | Lark "Evidence-linked Review" | Cao | Máy chủ đã trả số tổng hợp trong `suggestions`, nhưng chưa có tuyến trả **danh sách chi tiết** để mở ra đối chiếu. Cần một tuyến đọc, lọc theo quyền. |
-| Lấy lại số liệu gợi ý mới nhất khi phiếu còn nháp (nút "tính lại gợi ý") | Lark (đặc tả đề nghị `/refresh-evidence`) | Vừa | Hiện gợi ý tính khi tải phiếu; chưa có tuyến riêng. Người dùng không biết số liệu chụp lúc nào. |
-| Ảnh chụp bằng chứng tại thời điểm chốt kỳ (lưu lại số liệu công việc / họp để giải trình về sau) | Lark (bảng `rs_kpi_calibration`) | Vừa | Hiện kết quả quý và năm có lưu `snapshot`, nhưng phiếu tháng không lưu ảnh chụp số liệu nguồn. Sau khi dữ liệu Công việc thay đổi thì không dựng lại được căn cứ cũ. |
-| Bộ dựng chỉ số và biểu mẫu đánh giá tổng quát (survey, đồ thị, mô hình hiệu suất, nhóm chỉ số tự định nghĩa) | Base Review | Thấp | Ngoài phạm vi: CloneBase dùng bộ tiêu chí cố định theo quy chế. Ghi lại để khỏi hiểu nhầm là thiếu sót. |
-| Thanh so sánh nhanh "kỳ này so với kỳ trước" (+3,5 điểm) và so với bình quân phòng, ngay trên phiếu | Lark "Period Comparison Strip" | Thấp | Dữ liệu đã có qua `/api/kpi/compare`; thuần giao diện. |
+| Bảng điều hành lãnh đạo tùy biến: lưới thẻ chỉ số (việc đúng hạn, duyệt đúng hạn, tiến độ mục tiêu quý) + ghim bộ lọc Kỳ / Phòng | Lark BI Dashboard (đặc tả `kpi-dashboard.md`) | Vừa | Máy chủ chưa có tuyến nào: đặc tả đề nghị `/api/dashboard/overview` và `/api/dashboard/layouts`, chưa tồn tại trong mã. Chỉ được lấy số liệu tổng hợp non-PII, trưởng phòng chỉ thấy phòng mình. **Một phần** (chấm lại 28/12/2026 10:16): bảng tùy biến đã có ở phân hệ Tổng quan; còn thiếu thẻ duyệt đúng hạn và tiến độ mục tiêu quý (tệp thuộc gói khác). |
+| Mở danh sách bằng chứng ngay từ dòng tiêu chí (danh sách việc đúng hạn / trễ hạn, lượt điểm danh họp) | Lark "Evidence-linked Review" | Cao | Máy chủ đã trả số tổng hợp trong `suggestions`, nhưng chưa có tuyến trả **danh sách chi tiết** để mở ra đối chiếu. Cần một tuyến đọc, lọc theo quyền. **Xong** (chấm lại 28/12/2026 10:16): nút "Xem căn cứ" ở từng tiêu chí; danh sách lọc theo quyền từng bản ghi, bản ghi không được xem thì che tên. |
+| Lấy lại số liệu gợi ý mới nhất khi phiếu còn nháp (nút "tính lại gợi ý") | Lark (đặc tả đề nghị `/refresh-evidence`) | Vừa | Hiện gợi ý tính khi tải phiếu; chưa có tuyến riêng. Người dùng không biết số liệu chụp lúc nào. **Xong** (chấm lại 28/12/2026 10:16): nút "Tính lại gợi ý", giữ nguyên điểm đang nhập; ghi giờ tính. |
+| Ảnh chụp bằng chứng tại thời điểm chốt kỳ (lưu lại số liệu công việc / họp để giải trình về sau) | Lark (bảng `rs_kpi_calibration`) | Vừa | Hiện kết quả quý và năm có lưu `snapshot`, nhưng phiếu tháng không lưu ảnh chụp số liệu nguồn. Sau khi dữ liệu Công việc thay đổi thì không dựng lại được căn cứ cũ. **Xong** (chấm lại 28/12/2026 10:16): chụp căn cứ khi phê duyệt; phiếu duyệt từ trước không có ảnh chụp thì màn hình nói rõ. |
+| Bộ dựng chỉ số và biểu mẫu đánh giá tổng quát (survey, đồ thị, mô hình hiệu suất, nhóm chỉ số tự định nghĩa) | Base Review | Thấp | Ngoài phạm vi: CloneBase dùng bộ tiêu chí cố định theo quy chế. Ghi lại để khỏi hiểu nhầm là thiếu sót. **Không làm (ngoài phạm vi)** (chấm lại 28/12/2026 10:16): dùng bộ tiêu chí cố định theo quy chế. |
+| Thanh so sánh nhanh "kỳ này so với kỳ trước" (+3,5 điểm) và so với bình quân phòng, ngay trên phiếu | Lark "Period Comparison Strip" | Thấp | Dữ liệu đã có qua `/api/kpi/compare`; thuần giao diện. **Xong** (chấm lại 28/12/2026 10:16): dòng so với kỳ trước và bình quân phòng trên phiếu, chỉ số đã phê duyệt. |
 
 ## 5. Việc còn lại
 

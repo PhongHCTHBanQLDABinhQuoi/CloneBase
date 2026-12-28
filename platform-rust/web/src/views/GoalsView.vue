@@ -246,10 +246,10 @@ const onTrackCount = computed(() => filtered.value.filter((g) => g.status === 'a
 const neverCount = computed(() => filtered.value.filter((g) => g.status === 'active' && !g.confidence).length);
 // Vào thẻ Theo phòng thì chọn sẵn phòng mình quản lý, không có thì phòng mình (một lần; người dùng bỏ chọn được).
 let deptPicked = false;
-watch([tab, rows, () => dir.users.length, () => dir.departments.length], () => {
-  if (tab.value !== 'dept' || deptPicked || !rows.value.length || !dir.users.length || !dir.departments.length) return;
+watch([tab, rows, () => dir.users.length, () => dir.depts.length], () => {
+  if (tab.value !== 'dept' || deptPicked || !rows.value.length || !dir.users.length || !dir.depts.length) return;
   deptPicked = true;
-  const deputy = dir.departments.filter((d) => d.deputy_user_id === auth.user?.id).map((d) => d.id);
+  const deputy = dir.depts.filter((d) => d.deputy_user_id === auth.user?.id).map((d) => d.id);
   const mine = [...dir.managedDeptIds(auth.user?.id), ...deputy, dir.users.find((u) => u.id === auth.user?.id)?.department_id].find((id) => rows.value.some((g) => g.department_id === id));
   if (mine && !deptId.value) deptId.value = mine;
 });
