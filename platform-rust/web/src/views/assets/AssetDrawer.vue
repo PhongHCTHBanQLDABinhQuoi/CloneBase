@@ -188,8 +188,9 @@ async function loadCustom(id) {
   if (!id) return;
   try {
     const r = await assetsApi.customValues(id);
+    if (id !== props.assetId) return;
     customFields.value = Array.isArray(r?.fields) ? r.fields : [];
-  } catch { customFields.value = []; }
+  } catch { if (id === props.assetId) customFields.value = []; }
 }
 function formatCustomVal(cf) {
   if (cf.value === null || cf.value === undefined || cf.value === '') return '—';
@@ -222,7 +223,11 @@ watch(() => props.assetId, (id) => {
     loadCustom(id);
   }
 }, { immediate: true });
-watch(() => props.version, () => props.assetId && load(true));
+watch(() => props.version, () => {
+  if (!props.assetId) return;
+  load(true);
+  if (!cfEditing.value) loadCustom(props.assetId);
+});
 
 const tabs = [
   { key: 'info', label: 'Thông tin' },

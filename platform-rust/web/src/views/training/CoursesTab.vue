@@ -10,11 +10,13 @@
       <template #cell-code="{ value }"><span class="mono">{{ value || '—' }}</span></template>
       <template #cell-title="{ row }">
         <div class="tr-strong">{{ row.title }}</div>
-        <div class="faint">{{ [row.category, meta.course_kinds[row.kind]].filter(Boolean).join(' · ') }}</div>
+        <div class="faint">{{ row.category }}</div>
       </template>
       <template #cell-lesson_count="{ value }"><span class="tabular">{{ value ?? 0 }}</span></template>
       <template #cell-quiz_count="{ value }"><span class="tabular">{{ value ?? 0 }}</span></template>
-      <template #cell-enrolled="{ row }"><span class="tabular">{{ row.completed }}/{{ row.enrolled }}</span></template>
+      <template #cell-kind="{ value }">{{ meta.course_kinds[value] || value }}</template>
+      <template #cell-enrolled="{ value }"><span class="tabular">{{ value || 0 }}</span></template>
+      <template #cell-completed="{ value }"><span class="tabular">{{ value || 0 }}</span></template>
       <template #cell-overdue="{ value }">
         <span :class="['tabular', { 'tr-danger': value > 0 }]"><strong>{{ value || 0 }}</strong></span>
       </template>
@@ -61,9 +63,11 @@ const { data, state, message, load } = useLoader(
 const cols = [
   { key: 'code', label: 'Mã', width: 100 },
   { key: 'title', label: 'Khóa học', minWidth: 240 },
+  { key: 'kind', label: 'Loại', width: 150 },
   { key: 'lesson_count', label: 'Bài học', width: 85, align: 'right' },
   { key: 'quiz_count', label: 'Kiểm tra', width: 90, align: 'right' },
-  { key: 'enrolled', label: 'Hoàn thành', width: 110, align: 'right' },
+  { key: 'enrolled', label: 'Học viên', width: 95, align: 'right' },
+  { key: 'completed', label: 'Hoàn thành', width: 110, align: 'right' },
   { key: 'overdue', label: 'Quá hạn', width: 90, align: 'right' },
   { key: 'status', label: 'Trạng thái', width: 130 }
 ];

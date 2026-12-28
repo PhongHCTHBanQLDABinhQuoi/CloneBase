@@ -11,7 +11,7 @@
         <div class="tr-cert-foot">
           <span>Số: {{ data.certificate_no }}</span>
           <span>
-            {{ data.template.place }}, {{ fmtLongDate(data.completed_at) }}<br />
+            {{ placeDate }}<br />
             <strong>{{ data.template.signer_title }}</strong><br /><br /><br />
             {{ data.template.signer_name }}
           </span>
@@ -50,6 +50,8 @@ function fmtLongDate(s) {
   return p.length === 3 ? `ngày ${p[0]} tháng ${p[1]} năm ${p[2]}` : `ngày ${d}`;
 }
 
+const placeDate = computed(() => [data.value?.template?.place, fmtLongDate(data.value?.completed_at)].filter(Boolean).join(', '));
+
 function print() {
   const w = window.open('', '_blank', 'width=1000,height=720');
   if (!w) {
@@ -79,7 +81,7 @@ function print() {
   add('p', body.value);
   const foot = add('div', '', doc.body, 'f');
   add('div', `Số: ${d.certificate_no}`, foot);
-  add('div', `${d.template.place}, ${fmtLongDate(d.completed_at)}\n${d.template.signer_title}\n\n\n\n${d.template.signer_name}`, foot);
+  add('div', `${placeDate.value}\n${d.template.signer_title}\n\n\n\n${d.template.signer_name}`, foot);
   w.focus();
   w.print();
 }

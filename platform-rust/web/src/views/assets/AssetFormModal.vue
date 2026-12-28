@@ -1,6 +1,6 @@
 <template>
   <FieldsModal
-    :open="open"
+    :open="open && ready"
     :title="asset ? `Sửa tài sản ${asset.code}` : 'Ghi tăng tài sản'"
     :fields="fields"
     :initial="initial"
@@ -29,7 +29,38 @@ const props = defineProps({
 const emit = defineEmits(['close', 'saved']);
 const { busy, run, toast, lastError } = useAction();
 const uploading = ref(false);
-watch(() => props.open, () => { lastError.value = ''; });
+
+// Trường tùy biến: tải xong mới mở hộp thoại, vì FieldsModal chỉ khởi tạo ô nhập lúc mở.
+const custom = ref([]);
+const ready = ref(false);
+const cfName = (c) => `cf_${c.id}`;
+const cfValue = (c) => (c.value === null || c.value === undefined || c.value === '' ? null : String(c.value));
+let ticket = 0;
+watch(() => props.open, async (open) => {
+  lastError.value = '';
+  ready.value = false;
+  custom.value = [];
+  const mine = ++ticket;
+  if (!open) return;
+  try {
+    const r = props.asset ? (await assetsApi.customValues(props.asset.id))?.fields : await assetsApi.customFields();
+    if (mine !== ticket) return;
+    custom.value = Array.isArray(r) ? r : [];
+  } catch {
+    if (mine !== ticket) return;
+    toast.push('Chưa tải được trường bổ sung; phần còn lại vẫn nhập được', 'warn');
+  }
+  ready.value = true;
+}, { immediate: true });
+
+function customInput(c) {
+  // Khi sửa: chỉ chặn để trống nếu trước đó đã có giá trị, để tài sản cũ vẫn sửa được.
+  const base = { name: cfName(c), label: c.label, required: c.required && (!props.asset || cfValue(c) !== null) };
+  if (c.type === 'date') return { ...base, type: 'date' };
+  if (c.type === 'select') return { ...base, type: 'select', options: (c.options || []).map((o) => ({ value: o, label: o })) };
+  if (c.type === 'bool') return { ...base, type: 'select', options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] };
+  return { ...base, type: 'text', max: c.type === 'number' ? 30 : 1000, hint: c.type === 'number' ? 'Nhập số, phần thập phân dùng dấu chấm' : '' };
+}
 
 const EDITABLE_STATUS = ['in_use', 'unused', 'broken', 'pending_disposal'];
 const catOf = (form) => props.meta.categories.find((c) => c.id === form.category_id);
@@ -96,10 +127,17 @@ const fields = computed(() => {
     { name: 'files', label: 'Chứng từ (hóa đơn, biên bản nghiệm thu, hợp đồng…)', type: 'files' }
   ];
   // Khi sửa: ảnh đổi ở ngăn chi tiết, chứng từ ở thẻ tệp. Đang sửa chữa/đã ghi giảm: không đổi tình trạng ở đây.
+  if (custom.value.length) {
+    const at = f.findIndex((x) => x.name === 'h_files');
+    f.splice(at, 0, { name: 'h_custom', type: 'heading', label: 'Thông tin bổ sung' }, ...custom.value.map(customInput));
+  }
   return isNew ? f : f.filter((x) => !['h_files', 'photo', 'files'].includes(x.name) && !(x.name === 'status' && !EDITABLE_STATUS.includes(props.asset.status)));
 });
 
-const initial = computed(() => props.asset || { quantity: 1, in_use_date: todayIso(), source_id: props.meta.sources?.[0]?.id ?? null });
+const initial = computed(() => ({
+  ...(props.asset || { quantity: 1, in_use_date: todayIso(), source_id: props.meta.sources?.[0]?.id ?? null }),
+  ...Object.fromEntries(custom.value.map((c) => [cfName(c), cfValue(c)]))
+}));
 
 function onChange(name, value, form) {
   if (name !== 'category_id' || props.asset) return;
@@ -109,11 +147,26 @@ function onChange(name, value, form) {
 
 async function save(body) {
   const { photo, files, ...data } = body;
+  // Tách trường tùy biến: lưu bằng tuyến riêng, chỉ gửi ô đã đổi
+  const values = {};
+  const changedLabels = [];
+  for (const c of custom.value) {
+    const v = data[cfName(c)] ?? null;
+    delete data[cfName(c)];
+    if (v === cfValue(c)) continue;
+    if (c.type === 'number' && v !== null && !/^-?\d+(\.\d+)?$/.test(v)) {
+      lastError.value = `${c.label} không hợp lệ`;
+      return;
+    }
+    values[String(c.id)] = v ?? '';
+    changedLabels.push(c.label);
+  }
+  lastError.value = '';
   let payload;
   if (props.asset) {
     // Chỉ gửi trường đã đổi
     payload = Object.fromEntries(Object.entries(data).filter(([k, v]) => v !== (props.asset[k] === '' ? null : props.asset[k] ?? null)));
-    if (!Object.keys(payload).length) {
+    if (!Object.keys(payload).length && !changedLabels.length) {
       toast.push('Không có thay đổi', 'info');
       return emit('close');
     }
@@ -122,18 +175,34 @@ async function save(body) {
   }
   uploading.value = true;
   const res = await run(async () => {
-    if (props.asset) return assetsApi.update(props.asset.id, payload);
+    if (props.asset) return Object.keys(payload).length ? assetsApi.update(props.asset.id, payload) : {};
     const [photoId] = await uploadPending(photo);
     if (photoId) payload.photo_file_id = photoId;
     const ids = await uploadPending(files);
     if (ids.length) payload.file_ids = ids;
     return assetsApi.create(payload);
   });
+  if (!res) {
+    uploading.value = false;
+    return;
+  }
+  const id = res.id ?? props.asset?.id;
+  // Tài sản đã ghi xong: lỗi ở đây chỉ nhắc nhập lại, không để người dùng bấm Ghi tăng lần nữa
+  let customSaved = true;
+  if (changedLabels.length) {
+    try {
+      await assetsApi.saveCustomValues(id, values);
+    } catch (e) {
+      customSaved = false;
+      toast.push(`Chưa lưu được thông tin bổ sung: ${e?.message || 'lỗi không rõ'}. Mở tài sản để nhập lại.`, 'warn', 9000);
+    }
+  }
   uploading.value = false;
-  if (!res) return;
-  if (props.asset) toast.push(res.changed?.length ? `Đã lưu: ${res.changed.join(', ')}` : 'Không có thay đổi', 'ok', 6000);
-  else toast.push(`Đã ghi tăng tài sản ${res.code}`, 'ok');
+  if (props.asset) {
+    const changed = [...(res.changed || []), ...(customSaved ? changedLabels : [])];
+    if (changed.length) toast.push(`Đã lưu: ${changed.join(', ')}`, 'ok', 6000);
+  } else toast.push(`Đã ghi tăng tài sản ${res.code}`, 'ok');
   if (res.warning) toast.push(res.warning, 'warn', 9000);
-  emit('saved', res.id ?? props.asset?.id);
+  emit('saved', id);
 }
 </script>

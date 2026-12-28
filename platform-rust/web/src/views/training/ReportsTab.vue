@@ -3,7 +3,7 @@
     <NSelect v-model:value="by" :options="BY" class="tr-sel" @update:value="() => load()" />
     <NInputNumber v-model:value="year" :min="2000" :max="2100" :precision="0" clearable placeholder="Mọi năm" class="tr-sel" @update:value="() => load()" />
     <NSelect v-if="meta.perms.manage" v-model:value="dept" :options="allDeptOptions" clearable filterable placeholder="Toàn cơ quan" class="tr-sel" @update:value="() => load()" />
-    <NSelect v-else-if="managedDeptOptions.length" v-model:value="dept" :options="managedDeptOptions" clearable placeholder="Phòng phụ trách" class="tr-sel" @update:value="() => load()" />
+    <NSelect v-else-if="meta.perms.manager" v-model:value="dept" :options="managedDeptOptions" clearable placeholder="Phòng phụ trách" class="tr-sel" @update:value="() => load()" />
     <span class="tr-grow" />
     <BaseButton variant="ghost" size="sm" :loading="busy === 'xlsx'" @click="exportAs('xlsx')">Excel</BaseButton>
     <BaseButton variant="ghost" size="sm" :loading="busy === 'csv'" @click="exportAs('csv')">CSV</BaseButton>
@@ -48,11 +48,17 @@ const SCOPE = { self: 'của cá nhân bạn', departments: 'theo phòng', all: 
 const by = ref('course');
 const year = ref(null);
 const dept = ref(null);
-const allDeptOptions = computed(() => (dir.departments || []).map((d) => ({ value: d.id, label: d.name })));
-const managedDeptOptions = computed(() => {
-  const ids = new Set((props.meta?.managed_dept_ids || []).map(Number));
-  return allDeptOptions.value.filter((d) => ids.has(Number(d.value)));
-});
+const allDeptOptions = computed(() => dir.depts.map((d) => ({ value: d.id, label: d.name })));
+// Trưởng phòng: chỉ bày phòng máy chủ cho xem (báo cáo theo phòng không lọc đã giới hạn đúng phạm vi).
+const managedDeptOptions = ref([]);
+async function loadManagedDepts() {
+  try {
+    const r = await trainingApi.reports({ by: 'department' });
+    managedDeptOptions.value = (r?.rows || []).filter((x) => x.id).map((x) => ({ value: x.id, label: x.name }));
+  } catch {
+    managedDeptOptions.value = [];
+  }
+}
 const query = () => ({ by: by.value, year: year.value, department_id: dept.value });
 const trunc = reactive({ total: null, truncated: false });
 const { data, state, message, load } = useLoader(async () => {
@@ -90,7 +96,8 @@ const cols = computed(() => {
 });
 const exportAs = (fmt) => run(fmt, () => trainingApi.exportReport(query(), fmt));
 onMounted(() => {
-  if (props.meta?.perms?.manage || props.meta?.perms?.manager) dir.load();
+  if (props.meta?.perms?.manage) dir.load();
+  else if (props.meta?.perms?.manager) loadManagedDepts();
   load();
 });
 </script>

@@ -41,13 +41,13 @@
             <div>
               <dt>Nhân sự</dt>
               <dd>
-                <span>{{ employeeName }}</span>
-                <RouterLink v-if="meta.has_hrm && p.employee_id" class="ob-link" style="margin-left: 8px; font-size: 12px" :to="`/hrm?user=${p.employee_id}`">Hồ sơ nhân sự</RouterLink>
+                <PersonChip :user-id="p.employee_id" :name="employeeName" />
+                <RouterLink v-if="meta.has_hrm && p.employee_id" class="ob-link" style="margin-left: 8px; font-size: 12px" :to="`/hrm?uid=${p.employee_id}`">Hồ sơ nhân sự</RouterLink>
               </dd>
             </div>
             <div><dt>Phòng</dt><dd>{{ p.department_name || p.employee?.department_name || '—' }}</dd></div>
             <div><dt>Chức danh</dt><dd>{{ p.employee?.title || p.employee?.position_name || '—' }}</dd></div>
-            <div><dt>Quản lý trực tiếp</dt><dd>{{ p.manager_name || 'Chưa khai báo' }}</dd></div>
+            <div><dt>Quản lý trực tiếp</dt><dd><PersonChip v-if="p.manager_id" :user-id="p.manager_id" :name="p.manager_name" /><template v-else>Chưa khai báo</template></dd></div>
             <div><dt>Bắt đầu</dt><dd>{{ fmtDate(p.start_date) }}</dd></div>
             <div><dt>Hạn dự kiến</dt><dd>{{ fmtDate(p.end_date) }}</dd></div>
             <div v-if="p.kind === 'onboard'"><dt>Hết thử việc</dt><dd>{{ fmtDate(p.probation_end, 'Chưa đặt') }}</dd></div>
@@ -70,7 +70,8 @@
               <div class="ob-meta">
                 <span>
                   Phụ trách:
-                  <b :class="{ 'ob-danger': !it.owner_id && !SELF_KINDS.includes(it.item_kind) }">{{ it.owner_name || (it.owner_id ? '—' : 'Chưa xác định') }}</b>
+                  <PersonChip v-if="it.owner_id" :user-id="it.owner_id" :name="it.owner_name" :size="20" />
+                  <b v-else :class="{ 'ob-danger': !SELF_KINDS.includes(it.item_kind) }">Chưa xác định</b>
                 </span>
                 <span :class="{ 'ob-danger': it.overdue }">Hạn {{ fmtDate(it.due_date) }}<template v-if="it.overdue"> (quá hạn)</template></span>
                 <span v-if="it.done_at && it.status === 'done'">Xong {{ fmtDate(it.done_at) }}<template v-if="it.done_by_name"> · {{ it.done_by_name }}</template></span>
@@ -82,7 +83,7 @@
                 </span>
                 <span v-else>Chưa giao công việc</span>
                 <span v-if="it.change_request">
-                  <RouterLink class="ob-link" :to="`/hrm?tab=changes&id=${it.change_request.id}`">Đề xuất cập nhật #{{ it.change_request.id }}</RouterLink>
+                  <RouterLink class="ob-link" :to="`/hrm?tab=changes&change=${it.change_request.id}`">Đề xuất cập nhật #{{ it.change_request.id }}</RouterLink>
                   <template v-if="it.change_request.status"> · {{ it.change_request.status === 'pending' ? 'Chờ duyệt' : it.change_request.status === 'approved' ? 'Đã duyệt' : it.change_request.status === 'rejected' ? 'Từ chối' : it.change_request.status }}</template>
                 </span>
               </div>
@@ -171,6 +172,7 @@ import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ItemEditModal from './ItemEditModal.vue';
+import PersonChip from './PersonChip.vue';
 import SelfFormModal from './SelfFormModal.vue';
 import { errorState, ITEM_TONE, procStatus, SELF_KINDS, SELF_LABEL } from './onboardingShared';
 

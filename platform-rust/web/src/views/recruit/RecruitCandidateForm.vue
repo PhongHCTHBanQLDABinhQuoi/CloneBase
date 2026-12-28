@@ -66,10 +66,10 @@
       <div v-if="!st.candidate" class="field-group">
         <label>Tệp hồ sơ dự tuyển (tùy chọn)</label>
         <div class="rc-chips">
-          <label class="rc-file-pick">
-            <input type="file" multiple hidden @change="onPickFiles" />
-            <span>{{ uploading ? 'Đang tải...' : 'Chọn tệp đính kèm' }}</span>
-          </label>
+          <button type="button" class="rc-file-pick" :disabled="uploading" @click="fileInput?.click()">
+            {{ uploading ? 'Đang tải...' : 'Chọn tệp đính kèm' }}
+          </button>
+          <input ref="fileInput" type="file" multiple hidden @change="onPickFiles" />
           <span v-for="(f, i) in pickedFiles" :key="f.id" class="rc-file-chip">
             {{ f.original_name || f.name }}
             <button type="button" class="rc-file-rm" aria-label="Bỏ tệp" @click="pickedFiles.splice(i, 1)">×</button>
@@ -106,6 +106,7 @@ const duplicate = ref(false);
 const saving = ref(false);
 const uploading = ref(false);
 const pickedFiles = ref([]);
+const fileInput = ref(null);
 
 const genderOptions = [{ label: 'Nam', value: 'Nam' }, { label: 'Nữ', value: 'Nữ' }];
 const today = computed(() => rc.meta?.today || new Date().toISOString().slice(0, 10));
@@ -156,12 +157,12 @@ async function onPickFiles(e) {
 async function submit(force) {
   error.value = '';
   duplicate.value = false;
-  pickedFiles.value = [];
   const v = values();
   if (!v.full_name) { error.value = 'Vui lòng nhập họ và tên.'; return; }
   if (!v.cpos_id) { error.value = 'Vui lòng chọn vị trí dự tuyển.'; return; }
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) { error.value = 'Email không hợp lệ.'; return; }
   if (v.birth_date && v.birth_date > today.value) { error.value = 'Ngày sinh không hợp lệ.'; return; }
+  if (uploading.value) { error.value = 'Đang tải tệp, vui lòng chờ tải xong rồi lưu.'; return; }
 
   const x = st.candidate;
   let req;

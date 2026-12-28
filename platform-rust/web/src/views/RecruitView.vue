@@ -278,6 +278,7 @@ function openWantedCampaign() {
   if (!wantedId || activeTab.value !== 'campaigns') return;
   const id = wantedId;
   wantedId = 0;
+  if (rc.ui.campaignDrawer && rc.selectedId === id) return;
   rc.openCampaign(id);
 }
 
@@ -291,8 +292,10 @@ watch(activeTab, (tab) => {
   if (tab === 'candidates' || tab === 'schedules') rc.ensureSelected();
 });
 // Liên kết từ thông báo: ?tab=&id= (đợt) và ?candidate= (hồ sơ ứng viên), kể cả khi đang đứng sẵn ở trang này.
-watch(() => [route.query.tab, route.query.id, route.query.candidate], ([tab, id, candidate]) => {
+// So theo giá trị (chuỗi): đổi ?sec= của ngăn đợt không được kéo người dùng về tab cũ.
+watch(() => [route.query.tab, route.query.id, route.query.candidate].join('|'), () => {
   if (route.path !== '/recruit') return;
+  const { tab, id, candidate } = route.query;
   if (navTabs.value.some((t) => t.key === tab)) activeTab.value = tab;
   wantedId = Number(id) || 0;
   openWantedCampaign();

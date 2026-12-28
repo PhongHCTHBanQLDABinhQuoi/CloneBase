@@ -37,6 +37,13 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 
+// Máy chủ trả mã nhóm; nhãn theo cùng cách gọi ở Hồ sơ nhân sự.
+const FIELD_GROUPS = {
+  personal: 'Cá nhân, liên hệ',
+  sensitive: 'Giấy tờ tùy thân, BHXH, thuế, ngân hàng',
+  qualification: 'Trình độ',
+  employment: 'Công việc, tiền lương'
+};
 const props = defineProps({ itemId: { type: Number, default: null } });
 const emit = defineEmits(['close', 'saved']);
 const toast = useToastStore();
@@ -49,7 +56,7 @@ const pendingReview = computed(() => data.value?.change_request?.status === 'pen
 const groupedFields = computed(() => {
   const map = new Map();
   for (const f of data.value?.fields || []) {
-    const name = f.group || 'Thông tin chung';
+    const name = FIELD_GROUPS[f.group] || 'Thông tin chung';
     if (!map.has(name)) map.set(name, []);
     map.get(name).push(f);
   }
