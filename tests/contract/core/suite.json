@@ -9,6 +9,9 @@
   "order": 10,
   "steps": [
     {
+      "file": "directory-test.mjs"
+    },
+    {
       "file": "api-test.mjs"
     },
     {
