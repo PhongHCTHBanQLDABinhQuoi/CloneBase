@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 mod account; // Tài khoản của chính mình: 2 lớp, quên mật khẩu, hồ sơ, phiên, ảnh đại diện.
+mod core_files; // Nhóm lõi `files` (PORTED_CORE).
 mod groups;
 mod policy;
 mod role_impact;
@@ -483,6 +484,12 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("phân hệ 'booking' BẬT — /api/booking/*");
     }
 
+    // Nhóm lõi (PORTED_CORE): mặc định TẮT ⇒ `/api/files*` vẫn chuyển sang Node.
+    if cfg.is_core_ported("files") {
+        app = app.merge(core_files::routes(pg.clone()));
+        tracing::info!("lõi 'files' BẬT — /api/files*");
+    }
+
     // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.
     // An toàn khi web/dist CHƯA tồn tại (Antigravity chưa build): ServeDir trả 404, KHÔNG panic.
     // Đổi đường dẫn dist bằng env UI_DIST_DIR nếu cần.
@@ -529,6 +536,7 @@ async fn security_headers(
     let csp = csp_for(req.uri().path());
     let mut res = next.run(req).await;
     use axum::http::HeaderValue as V;
+    let keep_csp = res.extensions().get::<core_files::KeepCsp>().is_some();
     let h = res.headers_mut();
     h.insert("x-content-type-options", V::from_static("nosniff"));
     h.insert("x-frame-options", V::from_static("SAMEORIGIN"));
@@ -537,7 +545,10 @@ async fn security_headers(
         "permissions-policy",
         V::from_static("camera=(), microphone=(), geolocation=(self)"),
     );
-    h.insert("content-security-policy", V::from_static(csp));
+    // Tải tệp tự đặt CSP (sandbox / chỉ giới hạn khung cho PDF) như Node — không ghi đè.
+    if !keep_csp {
+        h.insert("content-security-policy", V::from_static(csp));
+    }
     if is_api {
         h.insert("cache-control", V::from_static("no-store"));
     }

@@ -157,7 +157,7 @@ pub(crate) fn mp(pairs: Vec<(&str, Value)>) -> Map<String, Value> {
 }
 
 // ── tải / quyền ──────────────────────────────────────────────────────────────────────────────
-async fn can_view_move(svc: &AssetService, u: &platform_core::User, m: &Value) -> bool {
+pub(crate) async fn can_view_move(svc: &AssetService, u: &platform_core::User, m: &Value) -> bool {
     let sc = svc.scope_of(u).await;
     if sc.all {
         return true;

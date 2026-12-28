@@ -20,7 +20,7 @@ mod db_macros {
 }
 
 mod cron;
-mod engine;
+pub(crate) mod engine;
 mod extras;
 mod fields;
 mod jobs;

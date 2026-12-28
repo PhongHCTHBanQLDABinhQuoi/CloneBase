@@ -1,0 +1,37 @@
+{"method": "GET", "path": "/api/files?entity=task&entity_id=1", "headers": {}}
+{"method": "GET", "path": "/api/files/1", "headers": {}}
+{"method": "DELETE", "path": "/api/files/1", "headers": {"X-Requested-With": "qtdh"}}
+{"method": "POST", "path": "/api/files", "headers": {"X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"files\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n------ra--\r\n"}
+{"method": "DELETE", "path": "/api/files/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"files\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n------ra--\r\n"}
+{"method": "GET", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=task", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=khong_co&entity_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=task&entity_id=abc", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=task&entity_id=999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=citizen_petition&entity_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=chat_message&entity_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=user&entity_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files?entity=meeting_template&entity_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/files/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/files/abc", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/files/abc", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/files/-1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/files/-1", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"files\"; filename=\"Tờ trình số 1.txt\"\r\nContent-Type: text/plain\r\n\r\nxin chao\r\n------ra--\r\n"}
+{"method": "GET", "path": "/api/files/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/files/1?inline=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"files\"; filename=\"x.exe\"\r\nContent-Type: text/plain\r\n\r\nx\r\n------ra--\r\n"}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n------ra--\r\n"}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{"}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"entity\"\r\n\r\ncitizen_petition\r\n------ra\r\nContent-Disposition: form-data; name=\"entity_id\"\r\n\r\n1\r\n------ra\r\nContent-Disposition: form-data; name=\"files\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n------ra--\r\n"}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"entity\"\r\n\r\nkhong_co\r\n------ra\r\nContent-Disposition: form-data; name=\"entity_id\"\r\n\r\n1\r\n------ra\r\nContent-Disposition: form-data; name=\"files\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n------ra--\r\n"}
+{"method": "POST", "path": "/api/tasks", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"title\": \"Viec thu tep\", \"assignee_id\": 1}"}
+{"method": "POST", "path": "/api/files", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "multipart/form-data; boundary=----ra"}, "body": "------ra\r\nContent-Disposition: form-data; name=\"entity\"\r\n\r\ntask\r\n------ra\r\nContent-Disposition: form-data; name=\"entity_id\"\r\n\r\n1\r\n------ra\r\nContent-Disposition: form-data; name=\"files\"; filename=\"dinh-kem.txt\"\r\nContent-Type: text/plain\r\n\r\nnoi dung\r\n------ra--\r\n"}
+{"method": "GET", "path": "/api/files?entity=task&entity_id=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/files/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/files/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "DELETE", "path": "/api/files/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}

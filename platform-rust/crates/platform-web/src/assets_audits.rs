@@ -24,7 +24,7 @@ async fn members(svc: &AssetService, aid: i64) -> Vec<i64> {
 }
 
 /// Vai trò của người dùng trong đợt: manage | team | view | None.
-async fn audit_role(svc: &AssetService, u: &platform_core::User, au: &Value) -> Option<&'static str> {
+pub(crate) async fn audit_role(svc: &AssetService, u: &platform_core::User, au: &Value) -> Option<&'static str> {
     let sc = svc.scope_of(u).await;
     if sc.manage {
         return Some("manage");

@@ -63,6 +63,7 @@ enum Check {
     Work,
     ViewProject,
     AttachProject,
+    ManageProject,
 }
 
 /// Bản sao đủ trường để đưa vào giao dịch riêng (`User` không `Clone`).
@@ -103,6 +104,11 @@ impl TaskService {
         Ok(id)
     }
 
+    /// Quản lý MỘT dự án (tồn tại) — dùng cho luật xóa tệp của `/api/files` (core_files).
+    pub(crate) async fn manages_project(&self, user: &User, pid: i64) -> bool {
+        self.check(user, Check::ManageProject, pid).await
+    }
+
     /// Kiểm quyền per-object cho sổ đăng ký thực thể (tệp, bình luận). Lỗi CSDL ⇒ từ chối.
     async fn check(&self, user: &User, what: Check, id: i64) -> bool {
         let run = async {
@@ -119,6 +125,10 @@ impl TaskService {
                 Check::ViewProject => {
                     let p = cx.project(id).await?;
                     cx.can_view_project(&p).await?
+                }
+                Check::ManageProject => {
+                    let p = cx.project(id).await?;
+                    cx.can_manage_project(&p).await?
                 }
                 Check::AttachProject => {
                     let p = cx.project(id).await?;

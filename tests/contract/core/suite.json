@@ -12,6 +12,14 @@
       "file": "api-test.mjs"
     },
     {
+      "file": "files-test.mjs",
+      "db": true
+    },
+    {
+      "file": "files-parity.mjs",
+      "db": true
+    },
+    {
       "file": "inproc-test.js",
       "local": true
     }

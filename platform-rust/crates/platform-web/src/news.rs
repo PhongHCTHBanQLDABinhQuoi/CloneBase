@@ -4,7 +4,7 @@
 //! Tệp con: `posts` (bài viết), `inside` (kênh, bình chọn, sự kiện, khối bên), `extra` (duyệt, lưu,
 //! hỏi đáp, điểm, báo cáo, trang Đơn vị, thùng rác), `kb` (kho tri thức, thư viện), `html` (làm sạch).
 
-mod extra;
+pub(crate) mod extra;
 mod html;
 mod inside;
 mod kb;
