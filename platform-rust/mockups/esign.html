@@ -1,120 +1,177 @@
 <!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/EsignView.vue
+  - web/src/views/esign/constants.js, EsignListTab.vue, EsignDetail.vue, EsignCreateModal.vue
+  - web/src/views/esign/EsignSignaturesTab.vue, EsignVerifyTab.vue, EsignReportTab.vue, EsignSettingsModal.vue
+  - Lưu ý: Chỉ vẽ ký điện tử nội bộ; KHÔNG vẽ nội dung văn bản thật hay chữ ký thật; KHÔNG CDN ngoài.
+-->
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ký điện tử nội bộ (E-Sign) — Mockup bql-platform</title>
+  <title>Ký điện tử nội bộ — Mockup bql-platform</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
-    :root {
-      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
-      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
-      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
-      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
-      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
-      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
-      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
-    }
-    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
-    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
-    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
-    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
-    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
-    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
-    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
-    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
-    .input{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
-    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2)}
-    .d1-error{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger)}
-    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
-    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
-    .hidden{display:none!important}
-    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 12px rgba(15,23,42,.08);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22);--backdrop:rgba(15,23,42,.45)}
+    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3);--backdrop:rgba(2,6,23,.65)}
+    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.mono{font-family:var(--mono);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
+    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+    .brand-box{padding:0 8px 12px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
+    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
+    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
+    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
+    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
+    .disclaimer{border:1px solid var(--border);border-left:3px solid var(--info);background:var(--surface);border-radius:var(--r-sm);padding:10px 14px;font-size:12.5px;color:var(--ink-soft)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.danger{background:var(--danger);color:#fff}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:8px}
+    .tab-btn{min-height:44px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--ink-soft);font-size:13px;font-weight:600;cursor:pointer}
+    .tab-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px}.kpi .lbl{font-size:12px;color:var(--ink-soft);font-weight:600}.kpi .val{font-size:24px;font-weight:700}
+    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
+    .input,.select{min-height:44px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)}
+    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600;white-space:nowrap}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.danger{background:var(--danger-soft);color:var(--danger)}.badge.info{background:var(--info-soft);color:var(--info)}.badge.neutral{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+    table{width:100%;border-collapse:collapse;min-width:740px}
+    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}tbody tr:hover{background:var(--surface-2)}
+    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
+    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
+    .sig-placeholder{border:2px dashed var(--border-strong);border-radius:var(--r-sm);padding:26px;text-align:center;color:var(--ink-faint);background:var(--surface-2)}
+    .modal-bg{position:fixed;inset:0;background:var(--backdrop);display:flex;align-items:center;justify-content:center;padding:16px;z-index:70}
+    .modal{width:min(540px,100%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-2)}
+    .head,.foot{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px}.foot{border-bottom:none;border-top:1px solid var(--border);justify-content:flex-end}
+    .body{padding:18px;display:flex;flex-direction:column;gap:10px}.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:12px;font-weight:600;color:var(--ink-soft)}
+    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
+    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}.kpi-grid{grid-template-columns:1fr 1fr}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  
-    [data-theme="dark"] {
-      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
-      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
-      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
-      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
-      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
-      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
-    }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Điều hướng">
-      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
-      <nav style="display:flex;flex-direction:column;gap:2px">
-        <a class="nav-item" href="portal-workplace.html">Workplace</a>
-        <a class="nav-item active" href="esign.html">Ký điện tử nội bộ (E-Sign)</a>
-        <a class="nav-item" href="00-design-system.html">Design System</a>
-      </nav>
-    </aside>
-    <div>
-      <header class="topbar">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:20px">Ký điện tử nội bộ (E-Sign)</h1><span class="badge">D1 · esign</span></div>
-        <button type="button" class="btn" id="btn-create">+ Tạo mới</button>
-        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
-      </header>
-      <main class="content-wrap">
-        <div class="d1-bar" role="tablist">
-          <button type="button" class="d1-btn active" data-st="main">1. Danh sách + Chi tiết</button>
-          <button type="button" class="d1-btn" data-st="form">2. Form tạo/sửa</button>
-          <button type="button" class="d1-btn" data-st="empty">3. Rỗng</button>
-          <button type="button" class="d1-btn" data-st="error">4. Lỗi</button>
-          <button type="button" class="d1-btn" data-st="loading">5. Skeleton</button>
-          <button type="button" class="d1-btn" data-st="mobile">6. Mobile ≤768px</button>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Ký số</div></div>
+    <button type="button" class="nav-item active" data-go="docs">Hồ sơ ký</button>
+    <button type="button" class="nav-item" data-go="signatures">Chữ ký của tôi</button>
+    <button type="button" class="nav-item" data-go="verify">Xác minh tài liệu</button>
+    <button type="button" class="nav-item" data-go="report">Báo cáo ký</button>
+    <a class="nav-item" href="index.html">Mục lục Mockup</a>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div><h1>Ký điện tử nội bộ</h1><div class="sub">Trình ký tệp PDF: ký, ký nháy, xác nhận, lưu vết mã băm và xác minh</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn secondary" data-msg="Mở Thiết lập ký điện tử (mô phỏng)">Thiết lập</button>
+        <button type="button" class="btn" id="btnCreate">Trình ký</button>
+        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="disclaimer">Chữ ký điện tử NỘI BỘ (mật khẩu đăng nhập, ảnh chữ ký, dấu thời gian, mã băm SHA-256) — KHÔNG thay thế chữ ký số CA cho văn bản phát hành ra ngoài cơ quan.</div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" role="tab" data-tab="docs">Hồ sơ ký</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="signatures">Chữ ký của tôi</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="verify">Xác minh tài liệu</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="report">Báo cáo ký</button>
+      </div>
+      <div class="d1-bar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="faint" style="font-weight:700">Trạng thái:</span>
+          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
+          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
         </div>
-        <section id="st-main" class="card">
-          <h2 style="margin-top:0;font-size:17px">To_trinh_ke_hoach_Q4.pdf · Bước 2/2</h2>
-          <p style="color:var(--ink-soft)">Ký nháy (Đã xong) → Ký duyệt (Chờ bạn) + Mã QR SHA-256.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary sm">Trả lại</button><button type="button" class="btn sm">Phê duyệt / Xác nhận</button></div>
-        </section>
-        <section id="st-form" class="card hidden" style="max-width:560px">
-          <div class="field-group"><label for="f-main">Tiêu đề / Nội dung chính *</label><input id="f-main" class="input" type="text" placeholder="Nhập thông tin..." /></div>
-          <button type="button" class="btn">Lưu</button>
-        </section>
-        <section id="st-empty" class="d1-empty hidden"><strong>Không có văn bản nào chờ bạn ký</strong></section>
-        <section id="st-error" class="d1-error hidden" role="alert"><strong>Lỗi:</strong> Chưa đặt đủ tọa độ khung ký và mã QR trên trang PDF.</section>
-        <section id="st-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:45%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%"></div></section>
-        <section id="st-mobile" class="hidden"><div class="d1-mobile"><span class="badge">375px Mobile</span><strong>To_trinh_ke_hoach_Q4.pdf · Bước 2/2</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn secondary">Trả lại</button><button type="button" class="btn">Duyệt nhanh</button></div></div></section>
-      </main>
-    </div>
-  </div>
-  <script>
-    (function(){
-      var map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
-      function setSt(s){
-        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
-        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
-      }
-      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
-      document.getElementById('btn-create').addEventListener('click',function(){setSt('form');});
-    })();
-  </script>
+        <span class="faint">Khớp EsignView.vue · Gồm Mã QR xác minh &amp; Ngày ký (MARKS)</span>
+      </div>
 
-  <script>
-    (function(){
-      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
-        b.addEventListener('click', function(){
-          var r = document.documentElement;
-          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-        });
-      });
-    })();
-  </script>
+      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:42%"></div><div class="skel" style="width:100%"></div></div>
+      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có hồ sơ ký nào</strong><div class="faint" style="margin:6px 0 12px">Bấm Trình ký để tạo hồ sơ PDF đầu tiên.</div><button type="button" class="btn secondary" id="btnReset">Tải lại</button></div>
+      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được danh sách hồ sơ ký.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
+
+      <div id="d1-ready">
+        <section data-panel="docs" style="display:flex;flex-direction:column;gap:14px">
+          <div class="kpi-grid">
+            <div class="kpi"><div class="lbl">Đến lượt tôi ký</div><div class="val">2</div></div>
+            <div class="kpi"><div class="lbl">Chờ tôi xác nhận</div><div class="val">1</div></div>
+            <div class="kpi"><div class="lbl">Tôi trình, đang chờ</div><div class="val">1</div></div>
+            <div class="kpi"><div class="lbl">Theo dõi, đang chờ</div><div class="val">0</div></div>
+          </div>
+          <div class="card">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <input class="input" type="search" aria-label="Tìm hồ sơ ký" placeholder="Tìm theo tiêu đề, mã hồ sơ…" style="flex:1;min-width:220px" />
+              <select class="select" aria-label="Lọc trạng thái"><option>Mọi trạng thái</option><option>Chờ ký</option><option>Hoàn thành</option><option>Đã từ chối</option><option>Đã vô hiệu</option></select>
+              <select class="select" aria-label="Lọc nơi ký"><option>Mọi nơi ký</option><option>Ký điện tử</option><option>Đề xuất</option><option>Quy trình</option><option>Văn bản</option></select>
+              <button type="button" class="btn" data-msg="Ký hàng loạt các hồ sơ đã chọn (mô phỏng)">Ký 2 hồ sơ đã chọn</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Mã</th><th>Tiêu đề (mẫu)</th><th>Nơi ký</th><th>Vai trò của tôi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">KS-2026-058</td><td>Dự thảo kế hoạch quý I (mẫu)</td><td>Văn bản</td><td><span class="badge info">Ký nháy</span></td><td><span class="badge warn">Chờ ký</span></td><td><button type="button" class="btn" data-msg="Mở hộp Ký nháy (yêu cầu mật khẩu) — mô phỏng">Ký nháy</button></td></tr>
+                <tr><td class="mono">KS-2026-056</td><td>Biên bản bàn giao mẫu</td><td>Ký điện tử</td><td><span class="badge info">Ký</span></td><td><span class="badge warn">Chờ ký</span></td><td><button type="button" class="btn" data-msg="Mở hộp Ký — mô phỏng">Ký</button></td></tr>
+                <tr><td class="mono">KS-2026-051</td><td>Tờ trình mẫu đã hoàn tất</td><td>Đề xuất</td><td><span class="badge neutral">Cấp số, ngày ban hành</span></td><td><span class="badge ok">Hoàn thành</span></td><td><button type="button" class="btn secondary" data-msg="Xem Biên bản ký (mô phỏng)">Biên bản ký</button></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <section data-panel="signatures" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-size:16px">Chữ ký của tôi</h2><button type="button" class="btn" data-msg="Thêm mẫu chữ ký (mô phỏng)">Thêm chữ ký</button></div>
+          <div class="sig-placeholder">Khung xem trước mẫu chữ ký (mô phỏng — không chứa chữ ký thật của cá nhân nào).</div>
+        </section>
+
+        <section data-panel="verify" class="card hidden">
+          <h2 style="margin:0;font-size:16px">Xác minh tài liệu</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" type="text" aria-label="Mã xác minh" placeholder="Mã trên trang xác nhận hoặc mã QR..." style="flex:1;min-width:220px" /><button type="button" class="btn" data-msg="Tra cứu mã xác minh (mô phỏng)">Tra cứu</button></div>
+          <div class="sig-placeholder">Kéo thả tệp PDF vào khung Đối chiếu tệp PDF để tính mã băm SHA-256 (tệp không bị lưu lại).</div>
+        </section>
+
+        <section data-panel="report" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-size:16px">Báo cáo ký</h2><div style="display:flex;gap:8px"><button type="button" class="btn secondary" data-msg="Xuất Excel (mô phỏng)">Xuất Excel</button><button type="button" class="btn secondary" data-msg="Xuất CSV (mô phỏng)">CSV</button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Người ký (mẫu)</th><th>Chờ ký</th><th>Đã ký</th><th>Từ chối</th><th>Thời gian xử lý TB</th></tr></thead><tbody><tr><td>Nguyễn Văn A</td><td class="tabular">1</td><td class="tabular">8</td><td class="tabular">0</td><td class="tabular">3,5 giờ</td></tr></tbody></table></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="createModal" class="modal-bg hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="head"><h2 style="margin:0;font-size:16px">Trình ký hồ sơ PDF mới</h2><button type="button" class="btn secondary" id="closeMd">Đóng</button></div>
+    <div class="body">
+      <div class="field"><label for="esTitle">Tiêu đề *</label><input id="esTitle" class="input" type="text" placeholder="Nhập tiêu đề hồ sơ mẫu..." /></div>
+      <div class="field"><label for="esOrder">Thứ tự ký</label><select id="esOrder" class="select"><option>Tuần tự</option><option>Song song</option></select></div>
+      <div class="field"><label for="esRole">Vai trò người xử lý</label><select id="esRole" class="select"><option>Ký</option><option>Ký nháy</option><option>Xác nhận</option><option>Cấp số, ngày ban hành</option></select></div>
+      <div class="faint">Hỗ trợ đặt vị trí tùy chọn trên PDF: <strong>Mã QR xác minh</strong> và <strong>Ngày ký</strong>.</div>
+    </div>
+    <div class="foot"><button type="button" class="btn secondary" id="cancelMd">Hủy</button><button type="button" class="btn" id="sendMd">Trình ký</button></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+  (function(){
+    var tEl=document.getElementById('toast');
+    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
+    function switchTab(k){ document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active',b.dataset.tab===k); }); document.querySelectorAll('.nav-item[data-go]').forEach(function(b){ b.classList.toggle('active',b.dataset.go===k); }); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==k); }); }
+    function setD1(st){ document.querySelectorAll('[data-d1]').forEach(function(b){ b.classList.toggle('active',b.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }
+    document.querySelectorAll('.tab-btn').forEach(function(b){ b.onclick=function(){ switchTab(b.dataset.tab); }; });
+    document.querySelectorAll('.nav-item[data-go]').forEach(function(b){ b.onclick=function(){ switchTab(b.dataset.go); }; });
+    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ setD1(b.dataset.d1); }; });
+    document.getElementById('btnRetry').onclick=function(){ setD1('loading'); setTimeout(function(){ setD1('ready'); toast('Đã tải lại'); },300); };
+    document.getElementById('btnReset').onclick=function(){ setD1('ready'); };
+    document.getElementById('btnCreate').onclick=function(){ document.getElementById('createModal').classList.remove('hidden'); };
+    document.getElementById('closeMd').onclick=document.getElementById('cancelMd').onclick=function(){ document.getElementById('createModal').classList.add('hidden'); };
+    document.getElementById('sendMd').onclick=function(){ document.getElementById('createModal').classList.add('hidden'); toast('Đã Trình ký hồ sơ mẫu (mô phỏng)'); };
+    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
+    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
+  })();
+</script>
 </body>
 </html>
