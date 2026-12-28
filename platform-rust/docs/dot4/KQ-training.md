@@ -25,6 +25,17 @@ Rust vừa ghi vừa đọc trong cùng một thư mục của chính nó, khôn
 
 `build.ps1 build -p platform-web` xanh. `build.ps1 test -j 2` xanh: **26 + 417 đạt, 0 lỗi, 1 bỏ qua**.
 
+`kiem-tuyen-gateway.mjs` sạch cho cả hai phân hệ, mã thoát 0:
+
+```
+## training: Node 53 tuyến | Rust xử lý 53 | nuốt nhầm 0 | 405 0 | xuống Node 0
+## recruit:  Node 78 tuyến | Rust xử lý 78 | nuốt nhầm 0 | 405 0 | xuống Node 0
+```
+
+Tức **cả hai nửa của cổng hợp nhất cho lane này đã đạt**. Nhưng tôi **không tự gộp vào `main`** và
+**không thêm tên vào `PORTED_MODULES`** — nhiệm vụ của lane nói rõ là để nhánh `gate/training` cho
+phiên điều phối quyết, vì việc bật cờ phải đi cùng lane Nền.
+
 ### Lưu ý về cách gọi: `-Suites training` chạy HAI bộ
 
 `tests/contract/run.mjs` chọn bộ theo `s.dir === w || s.modules.includes(w)`. Mà
