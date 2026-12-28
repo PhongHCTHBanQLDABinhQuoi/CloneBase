@@ -1,120 +1,169 @@
 <!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/DriveView.vue
+  - web/src/views/drive/DriveFileDrawer.vue, DriveTree.vue, DriveQuotaBar.vue
+  - web/src/views/drive/DriveShareModal.vue, DriveQuotaModal.vue, DriveStatsModal.vue, DriveDocEditor.vue
+  - Lưu ý: Đã phản ánh đủ tính năng mới trên mã nguồn thật (Tải thư mục lên, Kiểm kê Excel, Gửi trình ký, Khóa trình ký).
+  - Không CDN ngoài; dùng ngăn phông tự lưu; không dữ liệu cá nhân thật.
+-->
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kho tài liệu dùng chung (Drive) — Mockup bql-platform</title>
+  <title>Kho tệp &amp; Tài liệu — Mockup bql-platform</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
-    :root {
-      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
-      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
-      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
-      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
-      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
-      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
-      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
-    }
-    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
-    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
-    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
-    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
-    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
-    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
-    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
-    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
-    .input{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
-    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2)}
-    .d1-error{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger)}
-    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
-    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
-    .hidden{display:none!important}
-    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 12px rgba(15,23,42,.08);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22);--backdrop:rgba(15,23,42,.45)}
+    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3);--backdrop:rgba(2,6,23,.65)}
+    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
+    button:focus-visible,input:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
+    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+    .brand-box{padding:0 8px 12px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
+    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
+    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
+    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
+    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px}.kpi .lbl{font-size:12px;color:var(--ink-soft);font-weight:600}.kpi .val{font-size:22px;font-weight:700;margin-top:2px}
+    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .drv-layout{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px;align-items:start}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
+    .input{min-height:44px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);flex:1;min-width:220px}
+    .drop-zone{border:1px dashed var(--border-strong);background:var(--surface-2);border-radius:var(--r-sm);padding:14px;text-align:center;color:var(--ink-soft);font-size:13px;cursor:pointer;min-height:48px}
+    .quota-bar{height:8px;background:var(--border);border-radius:var(--r-pill);overflow:hidden}.quota-fill{height:100%;background:var(--accent);width:42%}
+    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
+    .badge.accent{background:var(--accent-soft);color:var(--accent)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--info-soft);color:var(--info)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+    table{width:100%;border-collapse:collapse;min-width:720px}
+    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}tbody tr:hover{background:var(--surface-2);cursor:pointer}
+    .tree-item{min-height:40px;padding:6px 10px;border-radius:var(--r-sm);display:flex;align-items:center;border:none;background:transparent;width:100%;text-align:left;cursor:pointer;font-size:13px}.tree-item.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
+    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
+    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
+    .backdrop{position:fixed;inset:0;background:var(--backdrop);display:flex;justify-content:flex-end;z-index:60}
+    .drawer{width:min(460px,100vw);height:100vh;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+    .head,.foot{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px}.foot{border-bottom:none;border-top:1px solid var(--border);justify-content:flex-end;flex-wrap:wrap}
+    .body{padding:18px;display:flex;flex-direction:column;gap:12px}.kv{display:grid;grid-template-columns:130px 1fr;gap:8px;margin:0;font-size:13px}.kv dt{color:var(--ink-soft);font-weight:600}.kv dd{margin:0}
+    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
+    @media(max-width:960px){.shell,.drv-layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}.kpi-grid{grid-template-columns:1fr}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  
-    [data-theme="dark"] {
-      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
-      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
-      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
-      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
-      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
-      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
-    }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Điều hướng">
-      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
-      <nav style="display:flex;flex-direction:column;gap:2px">
-        <a class="nav-item" href="portal-workplace.html">Workplace</a>
-        <a class="nav-item active" href="drive.html">Kho tài liệu dùng chung (Drive)</a>
-        <a class="nav-item" href="00-design-system.html">Design System</a>
-      </nav>
-    </aside>
-    <div>
-      <header class="topbar">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:20px">Kho tài liệu dùng chung (Drive)</h1><span class="badge">D1 · drive</span></div>
-        <button type="button" class="btn" id="btn-create">+ Tạo mới</button>
-        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
-      </header>
-      <main class="content-wrap">
-        <div class="d1-bar" role="tablist">
-          <button type="button" class="d1-btn active" data-st="main">1. Danh sách + Chi tiết</button>
-          <button type="button" class="d1-btn" data-st="form">2. Form tạo/sửa</button>
-          <button type="button" class="d1-btn" data-st="empty">3. Rỗng</button>
-          <button type="button" class="d1-btn" data-st="error">4. Lỗi</button>
-          <button type="button" class="d1-btn" data-st="loading">5. Skeleton</button>
-          <button type="button" class="d1-btn" data-st="mobile">6. Mobile ≤768px</button>
-        </div>
-        <section id="st-main" class="card">
-          <h2 style="margin-top:0;font-size:17px">Hồ sơ Ban QLDA · 4.2 / 10 GB</h2>
-          <p style="color:var(--ink-soft)">To_trinh_ke_hoach_Q4.pdf (v2 · Khóa trình ký).</p>
-          <button type="button" class="btn sm">Xem chi tiết</button>
-        </section>
-        <section id="st-form" class="card hidden" style="max-width:560px">
-          <div class="field-group"><label for="f-main">Tiêu đề / Nội dung chính *</label><input id="f-main" class="input" type="text" placeholder="Nhập thông tin..." /></div>
-          <button type="button" class="btn">Lưu</button>
-        </section>
-        <section id="st-empty" class="d1-empty hidden"><strong>Thư mục này chưa có tệp nào</strong></section>
-        <section id="st-error" class="d1-error hidden" role="alert"><strong>Lỗi:</strong> Không thể xóa tệp đang khóa trình ký E-Sign (403 Locked).</section>
-        <section id="st-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:45%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%"></div></section>
-        <section id="st-mobile" class="hidden"><div class="d1-mobile"><span class="badge">375px Mobile</span><strong>Hồ sơ Ban QLDA · 4.2 / 10 GB</strong><button type="button" class="btn">Mở</button></div></section>
-      </main>
-    </div>
-  </div>
-  <script>
-    (function(){
-      var map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
-      function setSt(s){
-        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
-        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
-      }
-      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
-      document.getElementById('btn-create').addEventListener('click',function(){setSt('form');});
-    })();
-  </script>
+<div class="shell">
+  <aside class="sidebar" aria-label="Không gian tài liệu">
+    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Kho tệp</div></div>
+    <button type="button" class="nav-item active" data-space="my">Tài liệu của tôi</button>
+    <button type="button" class="nav-item" data-space="dept">Tài liệu phòng</button>
+    <button type="button" class="nav-item" data-space="org">Tài liệu chung cơ quan</button>
+    <button type="button" class="nav-item" data-space="shared">Được chia sẻ với tôi</button>
+    <button type="button" class="nav-item" data-space="favorites">Yêu thích</button>
+    <button type="button" class="nav-item" data-space="recent">Gần đây</button>
+    <button type="button" class="nav-item" data-space="trash">Thùng rác</button>
+    <a class="nav-item" href="index.html">Mục lục Mockup</a>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div><h1>Kho tệp &amp; Tài liệu</h1><div class="sub">Lưu trữ, soạn thảo, chia sẻ tài liệu cá nhân, của phòng và của cơ quan</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn secondary" data-msg="Xuất Kiểm kê Excel (mô phỏng)">Kiểm kê Excel</button>
+        <button type="button" class="btn secondary" data-msg="Mở Thống kê dung lượng (mô phỏng)">Dung lượng</button>
+        <button type="button" class="btn secondary" data-msg="Mở Hạn mức (mô phỏng)">Hạn mức</button>
+        <button type="button" class="btn secondary" data-msg="Tạo thư mục (mô phỏng)">Tạo thư mục</button>
+        <button type="button" class="btn secondary" data-msg="Tạo Tài liệu soạn thảo (mô phỏng)">Tài liệu soạn thảo</button>
+        <button type="button" class="btn secondary" data-msg="Tải thư mục lên (mô phỏng)">Tải thư mục lên</button>
+        <button type="button" class="btn" data-msg="Chọn tệp để Tải lên (mô phỏng)">Tải lên</button>
+        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">Mục đang hiển thị</div><div class="val">4</div><div class="faint">1 thư mục, 3 tệp</div></div>
+        <div class="kpi"><div class="lbl">Tài liệu của tôi</div><div class="val">420 MB</div><div class="faint">42% của 1 GB</div></div>
+        <div class="kpi"><div class="lbl">Phòng Hành chính – Tổng hợp</div><div class="val">1,8 GB</div><div class="faint">36% của 5 GB</div></div>
+      </div>
 
-  <script>
-    (function(){
-      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
-        b.addEventListener('click', function(){
-          var r = document.documentElement;
-          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-        });
-      });
-    })();
-  </script>
+      <div class="d1-bar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="faint" style="font-weight:700">Trạng thái:</span>
+          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
+          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+        </div>
+        <span class="faint">Khớp DriveView.vue · Gồm Tải thư mục lên, Gửi trình ký, Khóa trình ký</span>
+      </div>
+
+      <div class="card" style="flex-direction:row;flex-wrap:wrap;align-items:center">
+        <input class="input" type="search" aria-label="Tìm tài liệu" placeholder="Tìm tài liệu theo tên trong phạm vi bạn được xem..." />
+        <button type="button" class="btn secondary" id="btnReload">Tải lại</button>
+      </div>
+
+      <div class="card" style="gap:6px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><strong id="spaceLabel">Tài liệu của tôi</strong><span class="tabular faint">420 MB / 1 GB (42%)</span></div><div class="quota-bar"><div class="quota-fill"></div></div></div>
+
+      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:40%"></div><div class="skel" style="width:100%"></div><div class="skel" style="width:82%"></div></div>
+      <div id="d1-empty" class="empty-box hidden"><strong>Thư mục trống</strong><div class="faint" style="margin:6px 0 12px">Kéo thả tệp hoặc bấm Tải lên để thêm tài liệu mới.</div><button type="button" class="btn secondary" id="btnReset">Về danh sách mẫu</button></div>
+      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được danh sách tài liệu.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
+
+      <div id="d1-ready" class="drv-layout">
+        <div class="card">
+          <button type="button" class="drop-zone" data-msg="Mở hộp thoại chọn tệp tải lên (mô phỏng)">Kéo thả tệp vào đây để tải lên (nhiều tệp cùng lúc) hoặc bấm để chọn tệp</button>
+          <div class="table-wrap"><table><thead><tr><th>Tên</th><th>Người tạo</th><th>Cập nhật</th><th>Kích thước</th><th>Thao tác</th></tr></thead>
+            <tbody>
+              <tr data-open="Ho-so-mau-2026"><td><strong>Hồ sơ mẫu năm 2026</strong></td><td>Nguyễn Văn A</td><td class="faint">2 giờ trước</td><td class="tabular">5 mục</td><td><button type="button" class="btn secondary" data-msg="Mở thư mục (mô phỏng)">Mở</button></td></tr>
+              <tr data-open="To-trinh-mau.pdf"><td><strong>To-trinh-mau.pdf</strong> <span class="badge warn">Khóa trình ký</span></td><td>Nguyễn Văn A</td><td class="faint">1 ngày trước</td><td class="tabular">420 KB</td><td><button type="button" class="btn secondary" data-open="To-trinh-mau.pdf">Chi tiết</button></td></tr>
+              <tr data-open="Du-thao-ke-hoach"><td><strong>Dự thảo kế hoạch công tác</strong> <span class="badge accent">Soạn thảo</span></td><td>Trần Thị B</td><td class="faint">Hôm nay</td><td class="tabular">18 KB</td><td><button type="button" class="btn secondary" data-msg="Mở trình soạn thảo (mô phỏng)">Soạn thảo</button></td></tr>
+              <tr data-open="Bao-cao-quy.xlsx"><td><strong>Bao-cao-quy-mau.xlsx</strong> <span class="badge info">v2</span></td><td>Trần Thị B</td><td class="faint">3 ngày trước</td><td class="tabular">1,2 MB</td><td><button type="button" class="btn secondary" data-msg="Gửi trình ký chỉ hiện với PDF (mô phỏng)">Chi tiết</button></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <aside class="card">
+          <strong style="font-size:13px">Cây thư mục</strong>
+          <button type="button" class="tree-item active">Tài liệu của tôi</button>
+          <button type="button" class="tree-item" style="padding-left:22px">Hồ sơ mẫu năm 2026</button>
+          <button type="button" class="tree-item" style="padding-left:22px">Biểu mẫu dùng chung</button>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="fileDrawer" class="backdrop hidden" role="dialog" aria-modal="true">
+  <div class="drawer">
+    <div class="head"><h2 id="drName" style="margin:0;font-size:16px">Chi tiết tệp</h2><button type="button" class="btn secondary" id="closeDr">Đóng</button></div>
+    <div class="body">
+      <dl class="kv"><dt>Tên tệp</dt><dd id="drFile">To-trinh-mau.pdf</dd><dt>Quyền</dt><dd><span class="badge accent">Quản lý</span></dd><dt>Phiên bản</dt><dd>v1</dd><dt>Trạng thái ký</dt><dd><span class="badge warn">Khóa trình ký</span></dd></dl>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn secondary" data-msg="Tải xuống tệp (mô phỏng)">Tải xuống</button>
+        <button type="button" class="btn secondary" data-msg="Chia sẻ thư mục/tệp (mô phỏng)">Chia sẻ...</button>
+        <button type="button" class="btn secondary" data-msg="Tải phiên bản mới... (mô phỏng)">Tải phiên bản mới...</button>
+        <button type="button" class="btn" data-msg="Chuyển sang /esign để Gửi trình ký (mô phỏng)">Gửi trình ký</button>
+      </div>
+    </div>
+    <div class="foot"><button type="button" class="btn secondary" id="closeDr2">Đóng</button></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+  (function(){
+    var tEl=document.getElementById('toast');
+    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
+    function setD1(st){ document.querySelectorAll('[data-d1]').forEach(function(b){ b.classList.toggle('active',b.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }
+    document.querySelectorAll('[data-space]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('[data-space]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.getElementById('spaceLabel').textContent=b.textContent; setD1('ready'); }; });
+    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ setD1(b.dataset.d1); }; });
+    document.getElementById('btnReload').onclick=document.getElementById('btnRetry').onclick=function(){ setD1('loading'); setTimeout(function(){ setD1('ready'); toast('Đã tải lại'); },300); };
+    document.getElementById('btnReset').onclick=function(){ setD1('ready'); };
+    document.querySelectorAll('[data-open]').forEach(function(el){ el.addEventListener('click', function(e){ if(e.target.closest('[data-msg]')) return; document.getElementById('drFile').textContent=el.dataset.open; document.getElementById('fileDrawer').classList.remove('hidden'); }); });
+    document.getElementById('closeDr').onclick=document.getElementById('closeDr2').onclick=function(){ document.getElementById('fileDrawer').classList.add('hidden'); };
+    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); toast(b.dataset.msg); }; });
+    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
+  })();
+</script>
 </body>
 </html>
