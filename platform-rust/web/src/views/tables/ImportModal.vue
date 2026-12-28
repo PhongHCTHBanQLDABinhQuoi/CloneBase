@@ -99,7 +99,7 @@ const headers = computed(() =>
 );
 const dataRows = computed(() => (hasHeader.value ? rows.value.slice(1) : rows.value));
 
-const usable = computed(() => props.table.columns.filter((c) => c.type !== 'formula' && c.type !== 'file'));
+const usable = computed(() => props.table.columns.filter((c) => !['formula', 'lookup', 'rollup', 'file'].includes(c.type) && !c.readonly));
 const primary = computed(() => props.table.columns.find((c) => c.is_primary));
 const targets = computed(() => usable.value.map((c) => ({ value: c.id, label: `${c.name} (${c.type_label})`, disabled: mapping.value.includes(c.id) })));
 const canRun = computed(() => dataRows.value.length > 0 && mapping.value.includes(primary.value?.id));

@@ -33,3 +33,4 @@
   .pf-org { font-size: 15px; }
   .pf-submit { width: 100%; }
 }
+.pf-field[hidden] { display: none; }

@@ -182,16 +182,16 @@
 
 Theo `docs/song-song/doi-chieu-base-C-office.md`, **mọi nhóm chức năng của Base Drive đều đã Native ở Rust (~95%)** — không còn dòng "Thiếu" hay "Một phần" nào cho phân hệ này. Khoảng trống còn lại đến từ đặc tả kiểu Lark (`docs/lark/drive-esign.md`):
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| **"Gửi trình ký" ngay từ tệp PDF trong Drive**, tự bật khóa xóa tệp nguồn | Lark Drive & Sign | Cao | **Máy chủ đã có** `POST /api/drive/files/{id}/send-to-esign`, **giao diện chưa gọi** — giao việc được ngay. |
-| **Huy hiệu "Khóa trình ký"** trên dòng tệp và trong ngăn chi tiết | Lark Drive | Cao | Lõi đã chặn xóa/ghi đè tệp đang trình ký kể cả quản trị, nhưng danh sách Drive chưa trả cờ đó nên người dùng chỉ biết khi thao tác bị từ chối. |
-| Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết (mã hồ sơ, trạng thái, người ký, biên bản hoàn tất) | Lark Drive & Sign | Vừa | Cần một tuyến tra hồ sơ ký theo `file_id`. |
-| **Đặt khung chữ ký / mã QR trực tiếp trên trang PDF** | Lark Sign | Vừa | Thuộc phân hệ `esign`, nhưng khởi đầu từ Drive. |
-| **Kéo thả mục vào thư mục trên cây** để di chuyển | Lark Drive | Vừa | Hiện phải qua hộp thoại Di chuyển (bản cũ cũng vậy). |
-| **Tải lên cả thư mục** (giữ nguyên cấu trúc) và tải nhiều tệp về dạng nén | Lark Drive | Thấp | Cần tuyến mới ở máy chủ. |
-| Xem trước **Word / Excel** trong ứng dụng | Lark Drive | Thấp | Cơ quan nhỏ, tải về mở bằng Office là đủ. |
-| **Xuất danh sách tài liệu ra Excel** (kiểm kê theo không gian) | — (không có ở Base/Lark, nhu cầu nội bộ) | Thấp | Hiện chỉ có hộp Thống kê dung lượng. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Chấm lại |
+|---|---|---|---|---|
+| **"Gửi trình ký" ngay từ tệp PDF trong Drive**, tự bật khóa xóa tệp nguồn | Lark Drive & Sign | Cao | **Máy chủ đã có** `POST /api/drive/files/{id}/send-to-esign`, **giao diện chưa gọi** — giao việc được ngay. | **Đã làm** — 28/12/2026 10:03 (w5). Menu và ngăn chi tiết có "Gửi trình ký"; máy chủ ghi liên kết và khóa tệp nguồn khi người gửi có quyền sửa. |
+| **Huy hiệu "Khóa trình ký"** trên dòng tệp và trong ngăn chi tiết | Lark Drive | Cao | Lõi đã chặn xóa/ghi đè tệp đang trình ký kể cả quản trị, nhưng danh sách Drive chưa trả cờ đó nên người dùng chỉ biết khi thao tác bị từ chối. | **Đã làm** — 28/12/2026 10:03 (w5). Cờ `sign_locked`; chặn xóa, thay phiên bản, khôi phục phiên bản, sửa chữ, kể cả quản trị. |
+| Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết (mã hồ sơ, trạng thái, người ký, biên bản hoàn tất) | Lark Drive & Sign | Vừa | Cần một tuyến tra hồ sơ ký theo `file_id`. | **Đã làm** — 28/12/2026 10:03 (w5). Người ngoài cuộc chỉ thấy mã và trạng thái hồ sơ. |
+| **Đặt khung chữ ký / mã QR trực tiếp trên trang PDF** | Lark Sign | Vừa | Thuộc phân hệ `esign`, nhưng khởi đầu từ Drive. | **Một phần** — 28/12/2026 10:03 (w5). Đặt khung chữ ký trên trang PDF đã có trong hộp "Trình ký" (phân hệ `esign`). Chèn mã QR chưa làm: thuộc gói của `esign`. |
+| **Kéo thả mục vào thư mục trên cây** để di chuyển | Lark Drive | Vừa | Hiện phải qua hộp thoại Di chuyển (bản cũ cũng vậy). | **Đã làm** — 28/12/2026 10:03 (w5). Kéo mục từ danh sách thả vào cây; bàn phím dùng hộp "Di chuyển". |
+| **Tải lên cả thư mục** (giữ nguyên cấu trúc) và tải nhiều tệp về dạng nén | Lark Drive | Thấp | Cần tuyến mới ở máy chủ. | **Đã làm** — 28/12/2026 10:03 (w5). "Tải thư mục lên" (tối đa 500 tệp/lần) và `GET /api/drive/zip` (tối đa 1.000 tệp / 200 MB). |
+| Xem trước **Word / Excel** trong ứng dụng | Lark Drive | Thấp | Cơ quan nhỏ, tải về mở bằng Office là đủ. | **Chưa làm** — 28/12/2026 10:03 (w5). Giữ nguyên nhận định "tải về mở bằng Office là đủ"; dựng xem trước Office cần thêm thư viện, trái luật không thêm phụ thuộc. |
+| **Xuất danh sách tài liệu ra Excel** (kiểm kê theo không gian) | — (không có ở Base/Lark, nhu cầu nội bộ) | Thấp | Hiện chỉ có hộp Thống kê dung lượng. | **Đã làm** — 28/12/2026 10:03 (w5). "Kiểm kê Excel" (`GET /api/drive/export`), có cột Khóa trình ký, ghi nhật ký. |
 
 ## 5. Thứ tự làm đề nghị
 

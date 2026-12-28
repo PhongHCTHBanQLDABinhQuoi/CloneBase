@@ -187,18 +187,18 @@
 
 Tài liệu đối chiếu Base (`docs/song-song/doi-chieu-base-C-office.md`, mục `tables`) cho thấy **mọi nhóm chức năng của Base Table đã có ở máy chủ** (bảng, cột, công thức, bản ghi, thùng rác, chế độ xem, phân quyền, biểu mẫu, nhập/xuất Excel, biểu mẫu công khai); ba dòng còn ghi "Một phần/Proxy-Node" (`import/parse`, `export`, biểu mẫu công khai) nay đã native — tài liệu đó cần cập nhật. Khoảng trống còn lại đến từ đặc tả kiểu Lark (`docs/lark/tables.md`):
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| **Cột Tra cứu (Lookup) thành cột thật** — kéo giá trị một cột của bảng đích thành cột riêng, lọc và xuất được | Lark Base | Cao | Hiện chỉ hiện kèm trong chú giải của ô Liên kết (`options.lookup_cols`), không lọc, không sắp xếp, không xuất Excel riêng. |
-| **Cột Tổng hợp (Rollup)** — đếm/tổng/trung bình/nhỏ nhất/lớn nhất theo các bản ghi liên kết | Lark Base | Cao | Ví dụ: tổng giá trị hợp đồng của một nhà thầu. Chưa có ở máy chủ lẫn giao diện. |
-| **Thanh tổng hợp cuối bảng** (Đếm, Tổng, Trung bình cho cột số/tiền), lưu theo chế độ xem | Lark Base | Cao | Việc đối chiếu số liệu hiện phải xuất Excel rồi tự tính. Máy chủ chưa có tuyến trả số tổng hợp. |
-| **Cố định cột bên trái (freeze)** và kéo đổi độ rộng cột ngay trên lưới | Lark Base | Vừa | `/ui` đã lưu `width` trong định nghĩa cột; còn thiếu thao tác kéo và việc lưu độ rộng theo từng chế độ xem. |
-| **Nhóm dòng trong Lưới** (group by) có tiêu đề nhóm gập được và số đếm | Lark Base | Vừa | Hiện chỉ Kanban chia làn được; Lưới chưa nhóm. |
-| **Quyền cấp cột** — ẩn hoặc khóa sửa một số cột với vai trò Xem / Biên tập (ví dụ cột giá dự toán) | Lark Base | Vừa | Đặc tả có bảng `rs_table_column_acl`; máy chủ hiện chỉ phân quyền cấp bảng. Hiện phải tách thành hai bảng mới che được số liệu nhạy cảm. |
-| **Chế độ xem chỉ đọc chia sẻ được** (chia sẻ một góc nhìn thay vì cả bảng) | Lark Base | Vừa | Hiện `config.audience` chỉ ẩn chế độ xem khỏi danh sách, không thu hẹp quyền dữ liệu. |
-| **Trường có điều kiện trên biểu mẫu công khai** (hiện trường B khi trường A có giá trị X) | Lark Base | Thấp | Biểu mẫu hiện là danh sách trường phẳng. |
-| **Lịch theo tuần / theo khoảng (ngày bắt đầu – kết thúc)** và kéo thả đổi ngày trên Lịch | Lark Base | Thấp | Hiện chỉ có lưới tháng theo một cột ngày, không kéo thả. |
-| Nhắc **không thu thập CCCD / số tài khoản / thông tin người dân** ngay khi tạo bảng và tạo biểu mẫu công khai | Lark (ràng buộc bảo mật §6) | Cao | Chưa có ở cả hai giao diện; là ranh giới bảo mật đã chốt của dự án — nên hiện thành dải nhắc cố định. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Chấm lại |
+|---|---|---|---|---|
+| **Cột Tra cứu (Lookup) thành cột thật** — kéo giá trị một cột của bảng đích thành cột riêng, lọc và xuất được | Lark Base | Cao | Hiện chỉ hiện kèm trong chú giải của ô Liên kết (`options.lookup_cols`), không lọc, không sắp xếp, không xuất Excel riêng. | **Đã làm** — 28/12/2026 10:03 (w5). Loại cột `lookup` (`tables_calc.rs`): lọc, sắp xếp, xuất Excel; tính lúc đọc nên kiểm quyền bảng nguồn mỗi lần. |
+| **Cột Tổng hợp (Rollup)** — đếm/tổng/trung bình/nhỏ nhất/lớn nhất theo các bản ghi liên kết | Lark Base | Cao | Ví dụ: tổng giá trị hợp đồng của một nhà thầu. Chưa có ở máy chủ lẫn giao diện. | **Đã làm** — 28/12/2026 10:03 (w5). Loại cột `rollup` (đếm/tổng/TB/nhỏ nhất/lớn nhất). |
+| **Thanh tổng hợp cuối bảng** (Đếm, Tổng, Trung bình cho cột số/tiền), lưu theo chế độ xem | Lark Base | Cao | Việc đối chiếu số liệu hiện phải xuất Excel rồi tự tính. Máy chủ chưa có tuyến trả số tổng hợp. | **Đã làm** — 28/12/2026 10:03 (w5). `GET /api/tables/{id}/summary` + dòng chân bảng, lưu theo chế độ xem. |
+| **Cố định cột bên trái (freeze)** và kéo đổi độ rộng cột ngay trên lưới | Lark Base | Vừa | `/ui` đã lưu `width` trong định nghĩa cột; còn thiếu thao tác kéo và việc lưu độ rộng theo từng chế độ xem. | **Đã làm** — 28/12/2026 10:03 (w5). Cố định 1–5 cột; kéo (hoặc phím mũi tên) đổi độ rộng; lưu theo chế độ xem. |
+| **Nhóm dòng trong Lưới** (group by) có tiêu đề nhóm gập được và số đếm | Lark Base | Vừa | Hiện chỉ Kanban chia làn được; Lưới chưa nhóm. | **Đã làm** — 28/12/2026 10:03 (w5). Nhóm dòng trong Lưới, tiêu đề nhóm gập được, có số đếm. |
+| **Quyền cấp cột** — ẩn hoặc khóa sửa một số cột với vai trò Xem / Biên tập (ví dụ cột giá dự toán) | Lark Base | Vừa | Đặc tả có bảng `rs_table_column_acl`; máy chủ hiện chỉ phân quyền cấp bảng. Hiện phải tách thành hai bảng mới che được số liệu nhạy cảm. | **Đã làm** — 28/12/2026 10:03 (w5). `options.acl`: ẩn / chỉ đọc theo vai trò Biên tập, Xem; áp cho danh sách, chi tiết, ghi, nhập, xuất, tổng hợp, công thức suy từ cột ẩn và hành động tự động hóa. |
+| **Chế độ xem chỉ đọc chia sẻ được** (chia sẻ một góc nhìn thay vì cả bảng) | Lark Base | Vừa | Hiện `config.audience` chỉ ẩn chế độ xem khỏi danh sách, không thu hẹp quyền dữ liệu. | **Chưa làm** — 28/12/2026 10:03 (w5). Đây là mở quyền đọc dữ liệu cho người ngoài danh sách thành viên bảng: cần HCTH quyết ai được xem trước khi viết. |
+| **Trường có điều kiện trên biểu mẫu công khai** (hiện trường B khi trường A có giá trị X) | Lark Base | Thấp | Biểu mẫu hiện là danh sách trường phẳng. | **Đã làm** — 28/12/2026 10:03 (w5). `show_if` dựa vào danh sách chọn hoặc ô đánh dấu đứng trên; máy chủ bỏ qua trường ẩn. |
+| **Lịch theo tuần / theo khoảng (ngày bắt đầu – kết thúc)** và kéo thả đổi ngày trên Lịch | Lark Base | Thấp | Hiện chỉ có lưới tháng theo một cột ngày, không kéo thả. | **Đã làm** — 28/12/2026 10:03 (w5). Theo tuần, khoảng ngày (bắt đầu – kết thúc, dài tối đa khoảng 2 tháng trước khung xem), kéo thả hoặc Alt + mũi tên để đổi ngày. |
+| Nhắc **không thu thập CCCD / số tài khoản / thông tin người dân** ngay khi tạo bảng và tạo biểu mẫu công khai | Lark (ràng buộc bảo mật §6) | Cao | Chưa có ở cả hai giao diện; là ranh giới bảo mật đã chốt của dự án — nên hiện thành dải nhắc cố định. | **Đã làm** — 28/12/2026 10:03 (w5). Dải nhắc khi tạo bảng, cột, biểu mẫu; cảnh báo thêm khi tên gợi ý dữ liệu cá nhân (`PiiNotice.vue`). |
 
 ## 5. Thứ tự làm đề nghị
 

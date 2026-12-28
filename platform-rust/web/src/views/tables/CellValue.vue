@@ -14,7 +14,13 @@
     <span v-else class="faint">—</span>
   </span>
   <span v-else-if="column.type === 'checkbox'">{{ value ? '✓' : '—' }}</span>
+  <span v-else-if="column.no_access" class="faint">(không có quyền xem)</span>
   <span v-else-if="isEmptyValue(value)" class="faint">—</span>
+  <template v-else-if="column.type === 'lookup' || column.type === 'rollup'">
+    <span v-if="typeof value === 'number'" class="tabular">{{ fmtNum(value, column.value_options?.decimals) }}<template v-if="column.value_type === 'currency'"> {{ column.value_options?.unit }}</template></span>
+    <span v-else-if="column.type === 'rollup' && column.value_type === 'date'" class="tabular">{{ fmtDate(value) }}</span>
+    <span v-else class="text">{{ value }}</span>
+  </template>
   <span v-else-if="column.type === 'select' || column.type === 'multiselect'">
     <span v-for="c in asList" :key="c" class="tag" :style="chipStyle(c)">{{ c }}</span>
   </span>

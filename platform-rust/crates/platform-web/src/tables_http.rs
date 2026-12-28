@@ -8,6 +8,7 @@
 use crate::assets_http::{collect, verr, F, T, V};
 use crate::auth::AuthUser;
 use crate::meetings::{guard_csrf, ok, Out};
+use crate::tables_calc as C;
 use crate::tables_formula as FM;
 use crate::tables_svc::*;
 use axum::extract::{Path, Query, State};
@@ -36,6 +37,7 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/tables/{id}/columns/{cid}", put(col_update).delete(col_delete))
         .route("/api/tables/{id}/formula/check", post(formula_check))
         .route("/api/tables/{id}/options", get(options_get))
+        .route("/api/tables/{id}/summary", get(summary_get))
         .route("/api/tables/{id}/records", get(records_list).post(record_create))
         .route("/api/tables/{id}/records/bulk-delete", post(records_bulk_delete))
         .route("/api/tables/{id}/records/{rid}", get(record_get).put(record_update).delete(record_delete))
@@ -121,7 +123,7 @@ async fn active_user(db: &SqlitePool, id: i64) -> bool {
     count(db, "SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(id)]).await > 0
 }
 
-async fn load_table(db: &SqlitePool, u: &platform_core::User, id: i64, need: &str) -> R<(Value, &'static str)> {
+pub(crate) async fn load_table(db: &SqlitePool, u: &platform_core::User, id: i64, need: &str) -> R<(Value, &'static str)> {
     let Some(t) = get_table(db, id).await else { return Err(crate::meetings::into_resp(crate::meetings::not_found("Không tìm thấy bảng dữ liệu"))) };
     let Some(role) = role_of(db, u, &t).await else { return fb("Bạn không có quyền xem bảng dữ liệu này") };
     let rk = |r: &str| match r {
@@ -275,7 +277,30 @@ async fn table_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Pa
     out["owner_name"] = json!(user_name(&db, t.get("owner_id").and_then(|x| x.as_i64())).await);
     out["record_count"] = json!(record_count(&db, id).await);
     out["trash_count"] = json!(count(&db, "SELECT COUNT(*) FROM tbl_records WHERE table_id = ? AND deleted_at IS NOT NULL", &[P::I(id)]).await);
-    out["columns"] = Value::Array(cols_out(&db, &cols).await);
+    let (hidden, readonly) = C::restricted(&cols, role);
+    let mut columns = cols_out(&db, &cols).await;
+    // Cột Tra cứu/Tổng hợp: báo kiểu giá trị để giao diện lọc, định dạng đúng.
+    let mut resolved = cols.clone();
+    resolved.retain(|c| !hidden.contains(&c.id));
+    C::resolve(&db, Some(&u), &mut resolved).await;
+    for c in resolved.iter().filter(|c| C::is_virtual(&c.ty)) {
+        let Some(out_col) = columns.iter_mut().find(|x| vi(x, "id") == c.id) else { continue };
+        match &c.calc {
+            Some(calc) => {
+                let lookup_target = calc.target.as_ref().filter(|_| c.ty == "lookup");
+                out_col["value_type"] = json!(lookup_target.map_or(C::result_type(calc), |t| t.ty.as_str()));
+                out_col["value_options"] = lookup_target.map_or_else(|| out_col["options"].clone(), |t| Value::Object(t.options.clone()));
+            }
+            None => out_col["no_access"] = json!(true),
+        }
+    }
+    columns.retain(|c| !hidden.contains(&vi(c, "id")));
+    for c in &mut columns {
+        if readonly.contains(&vi(c, "id")) {
+            c["readonly"] = json!(true);
+        }
+    }
+    out["columns"] = Value::Array(columns);
     out["perm"] = json!({ "view": true, "edit": role != "viewer", "manage": role == "manager", "forms": role == "manager" && u.can(PERM_FORMS) });
     out["public_forms_enabled"] = json!(public_enabled(&db).await);
     ok(out)
@@ -390,7 +415,7 @@ async fn members_put(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
 fn col_specs() -> Vec<F> {
     vec![
         F { name: "name", label: "Tên cột", t: T::S(100), required: true },
-        F { name: "type", label: "Kiểu cột", t: T::E(&["text", "longtext", "number", "currency", "date", "select", "multiselect", "checkbox", "user", "file", "formula", "link"]), required: true },
+        F { name: "type", label: "Kiểu cột", t: T::E(&["text", "longtext", "number", "currency", "date", "select", "multiselect", "checkbox", "user", "file", "formula", "link", "lookup", "rollup"]), required: true },
         F { name: "required", label: "required", t: T::B, required: false },
         F { name: "hidden", label: "hidden", t: T::B, required: false },
         F { name: "description", label: "Mô tả", t: T::S(500), required: false },
@@ -430,7 +455,10 @@ async fn col_create(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): P
         return bd(format!("Mỗi bảng tối đa {MAX_COLUMNS} cột"));
     }
     assert_name(&cols, &name, None)?;
-    let options = norm_options(&db, &u, &cols, &ty, &opts.unwrap_or(json!({})), None, None).await?;
+    let mut options = norm_options(&db, &u, &cols, &ty, &opts.clone().unwrap_or(json!({})), None, None).await?;
+    if let Some(acl) = opts.as_ref().and_then(|o| o.get("acl")).and_then(C::norm_acl) {
+        options["acl"] = acl;
+    }
     let ts = now_ts();
     let req = if ty == "formula" || ty == "checkbox" { 0 } else { int_of_v(&d, "required").flatten().unwrap_or(0) };
     let sort = count(&db, "SELECT COALESCE(MAX(sort_order), 0) FROM tbl_columns WHERE table_id = ?", &[P::I(id)]).await + 1;
@@ -516,7 +544,12 @@ async fn col_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, c
         }
         raw_opts["choices"] = Value::Array(seen.into_iter().map(|(_, l)| json!({ "label": l })).collect());
     }
-    let options = norm_options(&db, &u, &cols, &new_type, &raw_opts, Some(col.id), Some(&col)).await?;
+    let mut options = norm_options(&db, &u, &cols, &new_type, &raw_opts, Some(col.id), Some(&col)).await?;
+    // Không gửi `acl` = giữ nguyên quyền cột đang có.
+    let acl = raw_opts.get("acl").cloned().or_else(|| col.options.get("acl").cloned());
+    if let Some(acl) = acl.as_ref().and_then(C::norm_acl).filter(|_| !col.is_primary) {
+        options["acl"] = acl;
+    }
     let required = if col.is_primary {
         1
     } else if new_type == "formula" || new_type == "checkbox" {
@@ -692,6 +725,10 @@ async fn col_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, c
     if !users.is_empty() {
         return bd(format!("Cột đang được dùng trong công thức: {}", users.join(", ")));
     }
+    let calc_users: Vec<&str> = cols.iter().filter(|c| C::is_virtual(&c.ty) && c.opt_i("link_col") == Some(col.id)).map(|c| c.name.as_str()).collect();
+    if !calc_users.is_empty() {
+        return bd(format!("Cột đang được dùng bởi cột Tra cứu/Tổng hợp: {}", calc_users.join(", ")));
+    }
     let forms: Vec<Value> = all(&db, "SELECT id, name, fields FROM tbl_forms WHERE table_id = ? AND deleted_at IS NULL", &[P::I(id)])
         .await
         .into_iter()
@@ -752,7 +789,7 @@ async fn formula_check(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id)
                     let mut opts = Map::new();
                     opts.insert("expr".into(), json!(expr));
                     opts.insert("decimals".into(), json!(6));
-                    tmp.push(Col { id: -1, name: "__thu".into(), ty: "formula".into(), required: false, is_primary: false, hidden: false, description: None, width: None, options: opts });
+                    tmp.push(Col { id: -1, name: "__thu".into(), ty: "formula".into(), required: false, is_primary: false, hidden: false, description: None, width: None, options: opts, calc: None });
                     compute_formulas(&tmp, &mut data);
                     data.get("c-1").cloned().unwrap_or(Value::Null)
                 }
@@ -781,12 +818,15 @@ pub(crate) async fn options_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser,
     ok(Value::Array(options(&db, id, q.get("q").map(|s| s.as_str()).unwrap_or(""), to_int(q.get("limit")).filter(|l| *l != 0).unwrap_or(50)).await))
 }
 async fn records_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
-    let (_t, _) = load_table(&db, &u, id, "viewer").await?;
-    let cols = columns_of(&db, id).await;
+    let (_t, role) = load_table(&db, &u, id, "viewer").await?;
+    let (cols, secret) = readable_cols(&db, &u, id, role).await;
     let (qs, filters, sort, any) = read_query(&q)?;
     let (page, size, offset) = paging(&q, 50, 1000);
     // Ô tìm không so khớp trên nhãn bản ghi nguồn của cột liên kết mà người xem không xem được bảng nguồn.
-    let hidden_links = if qs.trim().is_empty() { HashSet::new() } else { hidden_link_ids(&db, Some(&u), &cols).await };
+    let mut hidden_links = if qs.trim().is_empty() { HashSet::new() } else { hidden_link_ids(&db, Some(&u), &cols).await };
+    if !qs.trim().is_empty() {
+        hidden_links.extend(secret.iter().copied());
+    }
     let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, q.get("trash").map(|s| s.as_str()) == Some("1"), &hidden_links)?;
     let total = count(&db, &format!("SELECT COUNT(*) FROM tbl_records r WHERE {}", bq.where_), &bq.params).await;
     let mut ps = bq.params.clone();
@@ -794,20 +834,72 @@ async fn records_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id):
     ps.push(P::I(size));
     ps.push(P::I(offset));
     let rows = all(&db, &format!("SELECT r.* FROM tbl_records r WHERE {} ORDER BY {} LIMIT ? OFFSET ?", bq.where_, bq.order), &ps).await;
-    ok(json!({ "total": total, "page": page, "size": size, "records": decorate(&db, Some(&u), &cols, &rows).await }))
+    let mut records = decorate(&db, Some(&u), &cols, &rows).await;
+    C::strip_hidden(&mut records, &secret);
+    ok(json!({ "total": total, "page": page, "size": size, "records": records }))
+}
+/// Cột người dùng được đọc (đã gắn phần tính Tra cứu/Tổng hợp) và id các cột bị ẩn với vai trò đó.
+async fn readable_cols(db: &SqlitePool, u: &platform_core::User, tid: i64, role: &str) -> (Vec<Col>, HashSet<i64>) {
+    let mut cols = columns_of(db, tid).await;
+    let (hidden, _) = C::restricted(&cols, role);
+    cols.retain(|c| !hidden.contains(&c.id));
+    C::resolve(db, Some(u), &mut cols).await;
+    (cols, hidden)
+}
+/// Chặn ghi vào cột bị ẩn hoặc chỉ đọc; trả tập cột đó để bỏ qua kiểm "bắt buộc".
+fn guard_cols(cols: &[Col], role: &str, input: &Value) -> R<(HashSet<i64>, HashSet<i64>)> {
+    let (hidden, readonly) = C::restricted(cols, role);
+    let locked: HashSet<i64> = hidden.union(&readonly).copied().collect();
+    if let Some(m) = input.as_object() {
+        if m.keys().any(|k| k.trim_start_matches('c').parse::<i64>().is_ok_and(|id| locked.contains(&id))) {
+            return fb("Bạn không được sửa một số cột của bảng này");
+        }
+    }
+    Ok((hidden, locked))
+}
+async fn summary_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
+    let (_t, role) = load_table(&db, &u, id, "viewer").await?;
+    let (cols, secret) = readable_cols(&db, &u, id, role).await;
+    let (qs, filters, _, any) = read_query(&q)?;
+    let mut hidden_links = if qs.trim().is_empty() { HashSet::new() } else { hidden_link_ids(&db, Some(&u), &cols).await };
+    if !qs.trim().is_empty() {
+        hidden_links.extend(secret.iter().copied());
+    }
+    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &[], false, &hidden_links)?;
+    let total = count(&db, &format!("SELECT COUNT(*) FROM tbl_records r WHERE {}", bq.where_), &bq.params).await;
+    let fields = C::parse_fields(q.get("fields").map(String::as_str).unwrap_or(""), &cols);
+    let values = C::summarize(&db, &fields, &bq.where_, &bq.params).await;
+    let mut out = json!({ "total": total, "values": values });
+    let group = q.get("group").and_then(|g| g.trim_start_matches('c').parse::<i64>().ok()).and_then(|g| cols.iter().find(|c| c.id == g));
+    if let Some(col) = group {
+        let mut groups = C::group_counts(&db, col, &bq.where_, &bq.params).await;
+        // Nhãn nhóm theo đúng cách hiện ở ô (người dùng, liên kết).
+        let labelled = col.ty == "user" || (col.ty == "link" && !hidden_link_ids(&db, Some(&u), std::slice::from_ref(col)).await.contains(&col.id));
+        for g in &mut groups {
+            if labelled && !g["value"].is_null() {
+                let raw = g["value"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or_else(|| g["value"].clone());
+                g["label"] = json!(text_of(&db, col, Some(&raw), false).await);
+            }
+        }
+        out["groups"] = Value::Array(groups);
+    }
+    ok(out)
 }
 async fn record_create(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "editor").await?;
-    let cols = columns_of(&db, id).await;
+    let (t, role) = load_table(&db, &u, id, "editor").await?;
+    let mut cols = columns_of(&db, id).await;
     assert_capacity(&db, id, 1).await?;
     let input = b.get("data").cloned().filter(|d| !d.is_null() && d.as_bool() != Some(false)).unwrap_or(json!({}));
-    let data = prepare(&db, Some(&u), &cols, &input, PrepOpts { current: None, partial: false, lenient: false, skip_required: None }, None, None).await?;
+    let (secret, locked) = guard_cols(&cols, role, &input)?;
+    let data = prepare(&db, Some(&u), &cols, &input, PrepOpts { current: None, partial: false, lenient: false, skip_required: Some(&locked) }, None, None).await?;
     let rid = insert_record(&db, Some(&u), id, &cols, &data, "app", None, None).await?;
     let rec = get_record_row(&db, id, rid).await.unwrap_or(Value::Null);
     audit(&db, u.id, "tables.record.create", "tables_record", Some(rid), &format!("Thêm bản ghi #{rid} vào bảng #{id}"), None).await;
     st.events.emit("tables.record.created", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": vs(&rec, "label"), "actor_id": u.id, "source": "app" }));
-    let dec = decorate(&db, Some(&u), &cols, &[rec]).await;
+    C::resolve(&db, Some(&u), &mut cols).await;
+    let mut dec = decorate(&db, Some(&u), &cols, &[rec]).await;
+    C::strip_hidden(&mut dec, &secret);
     ok(json!({ "id": rid, "record": dec.into_iter().next() }))
 }
 async fn records_bulk_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -840,9 +932,11 @@ async fn records_bulk_delete(Extension(TblDb(db)): Db, State(st): State<crate::A
 }
 async fn record_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>) -> Out {
     let (_t, role) = load_table(&db, &u, id, "viewer").await?;
-    let cols = columns_of(&db, id).await;
+    let (cols, secret) = readable_cols(&db, &u, id, role).await;
     let Some(rec) = get_record_row(&db, id, rid).await else { return nf("Không tìm thấy bản ghi") };
-    let mut out = decorate(&db, Some(&u), &cols, &[rec.clone()]).await.into_iter().next().unwrap_or(Value::Null);
+    let mut dec = decorate(&db, Some(&u), &cols, &[rec.clone()]).await;
+    C::strip_hidden(&mut dec, &secret);
+    let mut out = dec.into_iter().next().unwrap_or(Value::Null);
     let hs = all(&db, "SELECT h.*, u.full_name AS user_name FROM tbl_record_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.record_id = ? ORDER BY h.id DESC LIMIT 200", &[P::I(rid)]).await;
     // Nhãn bản ghi nguồn trong lịch sử của cột liên kết bị che khi người xem không xem được bảng nguồn.
     let hidden_links = hidden_history_links(&db, Some(&u), id).await;
@@ -851,6 +945,9 @@ async fn record_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, r
             .map(|mut h| {
                 let mut c = parse_json(h.get("changes").and_then(|x| x.as_str()), Value::Null);
                 mask_history_changes(&mut c, &hidden_links);
+                if let Some(list) = c.as_array_mut() {
+                    list.retain(|ch| !ch.get("c").and_then(|x| x.as_i64()).is_some_and(|x| secret.contains(&x)));
+                }
                 h["changes"] = c;
                 h
             })
@@ -865,11 +962,12 @@ async fn record_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, r
 }
 async fn record_update(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "editor").await?;
-    let cols = columns_of(&db, id).await;
+    let (t, role) = load_table(&db, &u, id, "editor").await?;
+    let mut cols = columns_of(&db, id).await;
     let rec = load_record(&db, id, rid, false).await?;
     let input = b.get("data").cloned().filter(|d| !d.is_null() && d.as_bool() != Some(false)).unwrap_or(json!({}));
-    let data = prepare(&db, Some(&u), &cols, &input, PrepOpts { current: Some(&rec), partial: true, lenient: false, skip_required: None }, None, None).await?;
+    let (secret, locked) = guard_cols(&cols, role, &input)?;
+    let data = prepare(&db, Some(&u), &cols, &input, PrepOpts { current: Some(&rec), partial: true, lenient: false, skip_required: Some(&locked) }, None, None).await?;
     let changes = update_record(&db, Some(&u), id, &cols, &rec, &data).await?;
     let after = get_record_row(&db, id, rid).await.unwrap_or(Value::Null);
     if !changes.is_empty() {
@@ -878,7 +976,9 @@ async fn record_update(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
         audit(&db, u.id, "tables.record.update", "tables_record", Some(rid), &format!("Sửa bản ghi #{rid} của bảng #{id}"), Some(&json!({ "cols": col_ids }))).await;
         st.events.emit("tables.record.updated", json!({ "id": rid, "type": "tables.record", "table_id": id, "table_name": vs(&t, "name"), "title": vs(&after, "label"), "actor_id": u.id }));
     }
-    let dec = decorate(&db, Some(&u), &cols, &[after]).await;
+    C::resolve(&db, Some(&u), &mut cols).await;
+    let mut dec = decorate(&db, Some(&u), &cols, &[after]).await;
+    C::strip_hidden(&mut dec, &secret);
     ok(json!({ "ok": true, "changed": changes.len(), "record": dec.into_iter().next() }))
 }
 async fn record_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
@@ -943,7 +1043,8 @@ async fn import_rows(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
         return bd("Mỗi lần gửi tối đa 2.000 dòng");
     }
     let mapping: Vec<Option<i64>> = b.get("mapping").and_then(|m| m.as_array()).map(|a| a.iter().map(|x| if x.is_null() || x.as_i64() == Some(0) || x.as_str() == Some("") { None } else { body_int(Some(x)).filter(|n| *n != 0) }).collect()).unwrap_or_default();
-    let targets: HashMap<i64, Col> = cols.iter().filter(|c| c.ty != "formula").map(|c| (c.id, c.clone())).collect();
+    let (hidden, readonly) = C::restricted(&cols, role);
+    let targets: HashMap<i64, Col> = cols.iter().filter(|c| !C::is_computed(&c.ty) && !hidden.contains(&c.id) && !readonly.contains(&c.id)).map(|c| (c.id, c.clone())).collect();
     if !mapping.iter().any(|m| m.map_or(false, |m| targets.contains_key(&m))) {
         return bd("Cần ghép ít nhất một cột dữ liệu với cột của bảng");
     }
@@ -1062,11 +1163,14 @@ fn export_workbook(sheet: &str, head: &[(String, f64)], rows: &[Vec<Value>]) -> 
     wb.save_to_buffer()
 }
 async fn export(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
-    let (t, _) = load_table(&db, &u, id, "viewer").await?;
-    let cols = columns_of(&db, id).await;
+    let (t, role) = load_table(&db, &u, id, "viewer").await?;
+    let (cols, secret) = readable_cols(&db, &u, id, role).await;
     let (qs, filters, sort, any) = read_query(&q)?;
     let hidden: HashSet<i64> = q.get("hidden").map(|s| s.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default();
-    let hidden_links = if qs.trim().is_empty() { HashSet::new() } else { hidden_link_ids(&db, Some(&u), &cols).await };
+    let mut hidden_links = if qs.trim().is_empty() { HashSet::new() } else { hidden_link_ids(&db, Some(&u), &cols).await };
+    if !qs.trim().is_empty() {
+        hidden_links.extend(secret.iter().copied());
+    }
     let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, false, &hidden_links)?;
     let mut ps = bq.params.clone();
     ps.extend(bq.order_params.clone());
@@ -1088,6 +1192,7 @@ async fn export(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<
                 "file" => json!(joined("files", &|f| vs(f, "original_name"))),
                 "number" | "currency" | "formula" => v.filter(|x| x.is_number()).cloned().unwrap_or(Value::Null),
                 "date" => v.cloned().unwrap_or(Value::Null),
+                "lookup" | "rollup" => v.cloned().unwrap_or(Value::Null),
                 _ => json!(text_of(&db, c, v, false).await),
             });
         }
@@ -1219,6 +1324,12 @@ fn clean_view_config(cfg: &Value, cols: &[Col]) -> Value {
     let typed_col = |k: &str, ty: &str| c.get(k).and_then(|v| js_str(v).trim_start_matches('c').parse::<i64>().ok()).filter(|i| cols.iter().any(|x| x.id == *i && x.ty == ty));
     if mode == "calendar" {
         out["date_col"] = json!(typed_col("date_col", "date"));
+        if let Some(end) = typed_col("end_col", "date") {
+            out["end_col"] = json!(end);
+        }
+        if c.get("cal").and_then(|v| v.as_str()) == Some("week") {
+            out["cal"] = json!("week");
+        }
     }
     if mode == "gallery" {
         out["cover_col"] = json!(typed_col("cover_col", "file"));
@@ -1232,6 +1343,24 @@ fn clean_view_config(cfg: &Value, cols: &[Col]) -> Value {
     }
     if !audience.is_empty() {
         out["audience"] = Value::Array(audience);
+    }
+    // Lưới: thanh tổng hợp, cố định cột, độ rộng và nhóm dòng theo từng chế độ xem.
+    let col_id = |s: &str| s.trim_start_matches('c').parse::<i64>().ok().filter(|i| ids.contains(i));
+    let summary: Map<String, Value> = c.get("summary").and_then(|v| v.as_object()).into_iter().flatten()
+        .filter_map(|(k, v)| Some((format!("c{}", col_id(k)?), json!(v.as_str().filter(|a| C::AGGS.contains(a))?)))).collect();
+    if !summary.is_empty() {
+        out["summary"] = Value::Object(summary);
+    }
+    let widths: Map<String, Value> = c.get("widths").and_then(|v| v.as_object()).into_iter().flatten()
+        .filter_map(|(k, v)| Some((format!("c{}", col_id(k)?), json!(v.as_i64()?.clamp(60, 800))))).collect();
+    if !widths.is_empty() {
+        out["widths"] = Value::Object(widths);
+    }
+    if let Some(n) = c.get("freeze").and_then(|v| v.as_i64()).filter(|n| (1..=5).contains(n)) {
+        out["freeze"] = json!(n);
+    }
+    if let Some(g) = c.get("group_by").and_then(|v| v.as_str()).and_then(col_id) {
+        out["group_by"] = json!(g);
     }
     out
 }
@@ -1369,12 +1498,28 @@ async fn clean_form_fields(db: &SqlitePool, tid: i64, list: &[Value]) -> R<Vec<V
         let lab: String = lab.chars().filter(|c| (*c as u32) > 0x1f && *c as u32 != 0x7f).collect::<String>().trim().chars().take(200).collect();
         let req = f.get("required").map_or(false, |r| r.as_bool() == Some(true) || r.as_i64().map_or(false, |n| n != 0) || r.as_str().map_or(false, |s| !s.is_empty())) || col.required;
         let help = f.get("help").filter(|h| !is_empty(Some(h))).map(|h| js_str(h).chars().filter(|c| !matches!(*c as u32, 0..=8 | 0x0B | 0x0C | 0x0E..=0x1F | 0x7F)).take(500).collect::<String>()).unwrap_or_default();
-        out.push(json!({ "col_id": col.id, "label": if lab.is_empty() { col.name.clone() } else { lab }, "required": req, "help": help }));
+        let mut item = json!({ "col_id": col.id, "label": if lab.is_empty() { col.name.clone() } else { lab }, "required": req, "help": help });
+        // Chỉ hiện khi một trường đứng TRƯỚC (danh sách chọn hoặc ô đánh dấu) có đúng giá trị này.
+        if let Some(rule) = f.get("show_if").filter(|v| v.is_object()) {
+            let src = body_int(rule.get("col_id")).filter(|i| seen.contains(i) && *i != col.id).and_then(|i| cols.iter().find(|c| c.id == i));
+            let Some(src) = src.filter(|c| matches!(c.ty.as_str(), "select" | "checkbox")) else {
+                return bd(format!("\"{}\": điều kiện hiển thị phải dựa vào một danh sách chọn hoặc ô đánh dấu đứng phía trên", col.name));
+            };
+            if col.required {
+                return bd(format!("Cột \"{}\" bắt buộc trong bảng nên không đặt điều kiện hiển thị được", col.name));
+            }
+            let value = if src.ty == "checkbox" { "1".to_string() } else { rule.get("value").map(js_str).unwrap_or_default() };
+            if src.ty == "select" && !src.choices().iter().any(|(l, _)| *l == value) {
+                return bd(format!("\"{}\": giá trị điều kiện không có trong danh sách của \"{}\"", col.name, src.name));
+            }
+            item["show_if"] = json!({ "col_id": src.id, "value": value });
+        }
+        out.push(item);
     }
     if out.is_empty() {
         return bd("Biểu mẫu cần ít nhất một trường");
     }
-    let missing: Vec<&str> = cols.iter().filter(|c| c.required && c.ty != "formula" && !seen.contains(&c.id)).map(|c| c.name.as_str()).collect();
+    let missing: Vec<&str> = cols.iter().filter(|c| c.required && !C::is_computed(&c.ty) && !seen.contains(&c.id)).map(|c| c.name.as_str()).collect();
     if !missing.is_empty() {
         return bd(format!("Biểu mẫu phải có các cột bắt buộc của bảng: {}", missing.join(", ")));
     }
@@ -1586,6 +1731,19 @@ struct PfField {
     label: String,
     required: bool,
     help: String,
+    /// (cột điều kiện, giá trị): trường chỉ hiện và chỉ được nhận khi điều kiện đúng.
+    show_if: Option<(i64, String)>,
+}
+/// Trường đang hiện với dữ liệu gửi lên không (điều kiện xét theo chuỗi: trường nguồn luôn đứng trước).
+fn pf_visible(fields: &[PfField], sent: &[(String, String)]) -> HashSet<i64> {
+    let mut shown = HashSet::new();
+    for x in fields {
+        let ok = x.show_if.as_ref().map_or(true, |(src, want)| shown.contains(src) && sent.iter().any(|(k, v)| *k == format!("f{src}") && v.trim() == want));
+        if ok {
+            shown.insert(x.col.id);
+        }
+    }
+    shown
 }
 // Tải biểu mẫu theo mã công khai; trả 404 nếu tắt/không tồn tại/không có trường hợp lệ. Khớp loadForm() của Node.
 async fn pf_load(db: &SqlitePool, token: &str) -> R<(Value, Value, Vec<Col>, Vec<PfField>)> {
@@ -1612,7 +1770,8 @@ async fn pf_load(db: &SqlitePool, token: &str) -> R<(Value, Value, Vec<Col>, Vec
         let label = x.get("label").and_then(|l| l.as_str()).filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| col.name.clone());
         let required = x.get("required").map_or(false, |r| r.as_bool() == Some(true) || r.as_i64().map_or(false, |n| n != 0)) || col.required;
         let help = x.get("help").and_then(|h| h.as_str()).filter(|s| !s.is_empty()).map(String::from).or_else(|| col.description.clone()).unwrap_or_default();
-        fields.push(PfField { col: col.clone(), label, required, help });
+        let show_if = x.get("show_if").and_then(|r| Some((body_int(r.get("col_id"))?, r.get("value")?.as_str()?.to_string())));
+        fields.push(PfField { col: col.clone(), label, required, help, show_if });
     }
     if fields.is_empty() {
         return Err(pf_nf());
@@ -1637,6 +1796,9 @@ async fn public_form_get(Extension(TblDb(db)): Db, h: HeaderMap, Path(token): Pa
             o.insert("type".into(), json!(c.ty));
             o.insert("required".into(), json!(x.required));
             o.insert("help".into(), json!(x.help));
+            if let Some((src, value)) = &x.show_if {
+                o.insert("show_if".into(), json!({ "name": format!("f{src}"), "value": value }));
+            }
             match c.ty.as_str() {
                 "select" | "multiselect" => {
                     o.insert("choices".into(), json!(c.choices().into_iter().map(|(l, _)| l).collect::<Vec<_>>()));
@@ -1968,7 +2130,9 @@ async fn public_form_post(Extension(TblDb(db)): Db, State(st): State<crate::AppS
     }
     let mut input = Map::new();
     let mut pending_files: Vec<(i64, Vec<(usize, String)>)> = vec![];
-    for x in &fields {
+    // Trường đang ẩn theo điều kiện: bỏ qua cả giá trị lẫn yêu cầu bắt buộc.
+    let shown = pf_visible(&fields, &form.fields);
+    for x in fields.iter().filter(|x| shown.contains(&x.col.id)) {
         let c = &x.col;
         let name = format!("f{}", c.id);
         if c.ty == "file" {
@@ -2129,5 +2293,16 @@ mod tests {
         let e = pf_check_limits(&body(vec![], many)).unwrap_err();
         assert_eq!(e, (StatusCode::BAD_REQUEST, "Dữ liệu gửi lên vượt giới hạn cho phép".to_string()));
         assert!(pf_check_limits(&body(vec![], vec![("f2".into(), "x".repeat(PF_MAX_FIELD_BYTES))])).is_ok());
+    }
+
+    #[test]
+    fn truong_co_dieu_kien_chi_hien_khi_truong_nguon_dung_gia_tri() {
+        let col = |id: i64| Col { id, name: "c".into(), ty: "text".into(), required: false, is_primary: false, hidden: false, description: None, width: None, options: Map::new(), calc: None };
+        let field = |id: i64, show_if: Option<(i64, &str)>| PfField { col: col(id), label: "x".into(), required: false, help: String::new(), show_if: show_if.map(|(a, b)| (a, b.to_string())) };
+        let fields = vec![field(1, None), field(2, Some((1, "Có"))), field(3, Some((2, "1")))];
+        let sent = |v: &[(&str, &str)]| v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
+        assert_eq!(pf_visible(&fields, &sent(&[("f1", "Có"), ("f2", "1")])), [1, 2, 3].into_iter().collect());
+        // Trường 2 ẩn thì trường 3 phụ thuộc nó cũng ẩn, dù trình duyệt vẫn gửi giá trị.
+        assert_eq!(pf_visible(&fields, &sent(&[("f1", "Không"), ("f2", "1")])), [1].into_iter().collect());
     }
 }

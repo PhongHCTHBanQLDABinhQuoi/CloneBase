@@ -16,6 +16,17 @@
     </div>
 
     <StateView :state="viewState" icon="scroll" title="Chưa có yêu cầu giữ số nào" :message="errorMsg" @retry="load">
+      <!-- Màn hình hẹp: yêu cầu chờ duyệt thành thẻ, duyệt được bằng một tay. -->
+      <ul v-if="shown.some((r) => r.can_decide)" class="dn-cards" aria-label="Yêu cầu chờ tôi duyệt">
+        <li v-for="r in shown.filter((x) => x.can_decide)" :key="r.id" class="dn-card">
+          <b>{{ r.summary }}</b>
+          <div class="faint">{{ seriesLabel(r) }} · {{ r.type_name }} · {{ dir.userName(r.requested_by) }}</div>
+          <div class="dn-card-acts">
+            <BaseButton variant="primary" @click="openApprove(r)">Duyệt cấp số</BaseButton>
+            <BaseButton variant="danger" @click="rejectTarget = r">Từ chối</BaseButton>
+          </div>
+        </li>
+      </ul>
       <DataTable :columns="cols" :rows="shown" :clickable="false">
         <template #cell-series="{ row }">{{ seriesLabel(row) }}</template>
         <template #cell-dept_id="{ row }">{{ dir.dept(row.dept_id)?.name || '—' }}</template>
@@ -181,6 +192,13 @@ onMounted(() => { dir.load(); load(); });
 
 <style scoped>
 .dn-bad { color: var(--danger); }
+.dn-cards { display: none; }
+@media (max-width: 768px) {
+  .dn-cards { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0 0 12px; padding: 0; }
+  .dn-card { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: 12px; }
+  .dn-card-acts { display: flex; gap: 8px; margin-top: 10px; }
+  .dn-card-acts > * { flex: 1; min-height: 44px; }
+}
 .dn-chip { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
 .dn-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 </style>

@@ -5,6 +5,8 @@
       <NSelect :value="state.mode" :options="MODES" size="small" style="width: 125px" @update:value="setMode" />
       <NSelect v-if="state.mode === 'kanban'" v-model:value="state.group_col" :options="groupOptions" placeholder="Nhóm theo cột" size="small" style="width: 180px" @update:value="reload" />
       <NSelect v-if="state.mode === 'calendar'" v-model:value="state.date_col" :options="colsOfType('date')" placeholder="Cột ngày" size="small" style="width: 180px" @update:value="reload" />
+      <NSelect v-if="state.mode === 'calendar'" v-model:value="state.end_col" :options="colsOfType('date').filter((o) => o.value !== state.date_col)" clearable placeholder="Đến ngày (khoảng)" size="small" style="width: 180px" @update:value="reload" />
+      <NSelect v-if="state.mode === 'calendar'" v-model:value="state.cal" :options="[{ value: 'month', label: 'Theo tháng' }, { value: 'week', label: 'Theo tuần' }]" size="small" aria-label="Kiểu lịch" style="width: 130px" @update:value="reload" />
       <NSelect v-if="state.mode === 'gallery'" v-model:value="state.cover_col" :options="colsOfType('file')" clearable placeholder="Cột ảnh bìa" size="small" style="width: 180px" />
       <NInput :value="state.q" placeholder="Tìm trong bảng..." clearable size="small" style="width: 210px" @update:value="onSearch" />
       <BaseButton variant="secondary" size="sm" @click="panelOpen = !panelOpen">
@@ -15,6 +17,10 @@
           <BaseButton variant="secondary" size="sm"><AppIcon name="eye" :size="14" /><span>Cột</span></BaseButton>
         </template>
         <div class="colpick">
+          <label class="faint">Cố định cột bên trái</label>
+          <NSelect :value="state.freeze || 0" :options="[0, 1, 2, 3].map((n) => ({ value: n, label: n ? `${n} cột đầu` : 'Không' }))" size="small" style="width: 200px" :to="false" @update:value="(v) => (state.freeze = v || null)" />
+          <label class="faint">Nhóm dòng trong Lưới theo</label>
+          <NSelect :value="state.group_by" :options="groupByOptions" clearable size="small" style="width: 200px" :to="false" @update:value="setGroupBy" />
           <NCheckbox v-for="c in table.columns" :key="c.id" :checked="!state.hidden.includes(c.id)" @update:checked="(v) => toggleCol(c.id, v)">{{ c.name }}</NCheckbox>
         </div>
       </NPopover>
@@ -32,15 +38,16 @@
       <BaseButton v-if="table.perm.edit" size="sm" @click="openRecord(null)"><AppIcon name="plus" :size="14" /><span>Thêm bản ghi</span></BaseButton>
     </div>
 
-    <FilterSortPanel v-if="panelOpen" :columns="table.columns" :state="state" @apply="reload" />
+    <FilterSortPanel v-if="panelOpen" :columns="valueCols" :state="state" @apply="reload" />
 
     <div v-if="state.mode === 'kanban' && !groupCol" class="note">Kanban cần một cột kiểu “Chọn một”.</div>
     <div v-else-if="state.mode === 'calendar' && !dateCol" class="note">Lịch cần một cột kiểu “Ngày”.</div>
     <template v-else>
       <div v-if="state.mode === 'calendar'" class="cal-head">
-        <BaseButton variant="secondary" size="sm" aria-label="Tháng trước" @click="shiftMonth(-1)"><AppIcon name="chevronLeft" :size="14" /></BaseButton>
-        <b>Tháng {{ month.m }}/{{ month.y }}</b>
-        <BaseButton variant="secondary" size="sm" aria-label="Tháng sau" @click="shiftMonth(1)"><AppIcon name="chevronRight" :size="14" /></BaseButton>
+        <BaseButton variant="secondary" size="sm" :aria-label="state.cal === 'week' ? 'Tuần trước' : 'Tháng trước'" @click="shiftCal(-1)"><AppIcon name="chevronLeft" :size="14" /></BaseButton>
+        <b>{{ calTitle }}</b>
+        <BaseButton variant="secondary" size="sm" :aria-label="state.cal === 'week' ? 'Tuần sau' : 'Tháng sau'" @click="shiftCal(1)"><AppIcon name="chevronRight" :size="14" /></BaseButton>
+        <span v-if="table.perm.edit" class="faint">Kéo sự kiện để đổi ngày, hoặc dùng Alt + mũi tên.</span>
       </div>
       <p v-if="!error && state.mode !== 'grid' && state.mode !== 'gallery' && total > rows.length" class="faint">Đang hiện {{ rows.length }} trên {{ total }} bản ghi; hãy lọc bớt để thấy đủ.</p>
 
@@ -54,6 +61,15 @@
           :checked-keys="checked"
           :editable="table.perm.edit"
           :saving-key="savingKey"
+          :total="total"
+          :summary="state.summary || {}"
+          :summary-values="summaryValues"
+          :widths="state.widths || {}"
+          :freeze="state.freeze || 0"
+          :group-column="groupByCol"
+          :groups="groups"
+          @set-summary="setSummary"
+          @resize="setWidth"
           @update:checked-keys="(k) => (checked = k)"
           @open="(id) => openRecord(id)"
           @toggle-sort="toggleSort"
@@ -73,10 +89,22 @@
 
         <div v-else-if="state.mode === 'calendar'" class="cal">
           <div v-for="d in WEEK" :key="d" class="cal-wd">{{ d }}</div>
-          <div v-for="(cell, i) in calendarCells" :key="i" class="cal-day" :class="{ off: !cell }">
+          <div v-for="(cell, i) in calendarCells" :key="i" class="cal-day" :class="{ off: !cell, week: state.cal === 'week' }" @dragover.prevent @drop="cell && dropDate(cell.iso)">
             <template v-if="cell">
               <span class="faint">{{ cell.day }}</span>
-              <button v-for="r in cell.items" :key="r.id" type="button" class="ev" @click="openRecord(r.id)">{{ r.label || `Bản ghi ${r.seq}` }}</button>
+              <button
+                v-for="r in cell.items"
+                :key="r.id"
+                type="button"
+                class="ev"
+                :draggable="table.perm.edit"
+                @dragstart="startDateDrag(r, cell.iso)"
+                @keydown.alt.left.prevent="nudge(r, -1)"
+                @keydown.alt.right.prevent="nudge(r, 1)"
+                @keydown.alt.up.prevent="nudge(r, -7)"
+                @keydown.alt.down.prevent="nudge(r, 7)"
+                @click="openRecord(r.id)"
+              >{{ r.label || `Bản ghi ${r.seq}` }}</button>
             </template>
           </div>
         </div>
@@ -130,7 +158,7 @@ import FilterSortPanel from './FilterSortPanel.vue';
 import ImportModal from './ImportModal.vue';
 import RecordDrawer from './RecordDrawer.vue';
 import ViewModal from './ViewModal.vue';
-import { NO_VALUE_OPS, SYS_COLS, isEmptyValue, isImage } from './helpers';
+import { NO_VALUE_OPS, SYS_COLS, asValueColumn, isEmptyValue, isImage } from './helpers';
 
 const MODES = [{ value: 'grid', label: 'Lưới' }, { value: 'kanban', label: 'Kanban' }, { value: 'calendar', label: 'Lịch' }, { value: 'gallery', label: 'Thư viện' }];
 const WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -143,7 +171,8 @@ const { setQuery, getParam, route } = useUrlQuery();
 const defaultState = () => ({
   mode: 'grid', q: '', match: 'all', filters: [], sort: [], size: 50,
   hidden: props.table.columns.filter((c) => c.hidden).map((c) => c.id),
-  group_col: null, date_col: null, cover_col: null
+  group_col: null, date_col: null, end_col: null, cal: 'month', cover_col: null,
+  summary: null, widths: null, freeze: null, group_by: null
 });
 const state = reactive(defaultState());
 const rows = ref([]);
@@ -168,6 +197,45 @@ let dragged = null;
 let timer = null;
 let seq = 0;
 
+const valueCols = computed(() => props.table.columns.map(asValueColumn));
+const GROUPABLE = ['text', 'select', 'multiselect', 'checkbox', 'user', 'date', 'number', 'currency', 'link'];
+const groupByCol = computed(() => props.table.columns.find((c) => c.id === state.group_by && GROUPABLE.includes(c.type)) || null);
+const groupByOptions = computed(() => props.table.columns.filter((c) => GROUPABLE.includes(c.type)).map((c) => ({ value: c.id, label: c.name })));
+const summaryValues = ref({});
+const groups = ref([]);
+let summarySeq = 0;
+async function loadSummary() {
+  const n = ++summarySeq;
+  const fields = Object.entries(state.summary || {}).map(([k, a]) => `${k}:${a}`).join(',');
+  const group = state.mode === 'grid' && groupByCol.value ? groupByCol.value.key : '';
+  if (state.mode !== 'grid' || (!fields && !group)) {
+    summaryValues.value = {};
+    groups.value = [];
+    return;
+  }
+  try {
+    const res = await tablesApi.summary(props.table.id, { ...queryParams(), sort: '', fields, group });
+    if (n !== summarySeq) return;
+    summaryValues.value = res.values || {};
+    groups.value = res.groups || [];
+  } catch (e) {
+    if (n === summarySeq) toast.push(e.message, 'danger');
+  }
+}
+function setSummary(key, agg) {
+  const next = { ...(state.summary || {}) };
+  if (agg) next[key] = agg;
+  else delete next[key];
+  state.summary = Object.keys(next).length ? next : null;
+  loadSummary();
+}
+function setWidth(key, width) {
+  state.widths = { ...(state.widths || {}), [key]: Math.max(60, Math.min(800, Math.round(width))) };
+}
+function setGroupBy(id) {
+  state.group_by = id || null;
+  reload();
+}
 const colsOfType = (...types) => props.table.columns.filter((c) => types.includes(c.type)).map((c) => ({ value: c.id, label: c.name }));
 const groupOptions = computed(() => colsOfType('select'));
 const groupCol = computed(() => props.table.columns.find((c) => c.id === state.group_col && c.type === 'select'));
@@ -198,10 +266,19 @@ const queryParams = () => ({
   filters: activeFilters().length ? JSON.stringify(activeFilters()) : '',
   sort: state.sort.length ? JSON.stringify(state.sort) : ''
 });
+/** Đang nhóm trong Lưới thì sắp theo cột nhóm trước để các dòng cùng nhóm đứng liền nhau. */
+const recordParams = () => {
+  const params = queryParams();
+  if (state.mode === 'grid' && groupByCol.value) {
+    const col = groupByCol.value.key;
+    params.sort = JSON.stringify([{ col, dir: 'asc' }, ...state.sort.filter((s) => s.col !== col)].slice(0, 3));
+  }
+  return params;
+};
 const config = () => JSON.parse(JSON.stringify({ ...state, filters: activeFilters() }));
 
 // Chế độ xem, kiểu hiển thị, từ khóa, bộ lọc và sắp xếp nằm trên địa chỉ để gửi được liên kết.
-const COL_KEYS = ['group_col', 'date_col', 'cover_col'];
+const COL_KEYS = ['group_col', 'date_col', 'end_col', 'cover_col'];
 const snapshot = (s) => JSON.stringify([s.mode, s.match, s.filters.filter((f) => NO_VALUE_OPS.includes(f.op) || !isEmptyValue(f.value)), s.sort, ...COL_KEYS.map((k) => s[k] ?? null)]);
 const savedSnapshot = ref('');
 const ready = ref(false);
@@ -256,10 +333,11 @@ async function load() {
   error.value = '';
   checked.value = [];
   try {
-    const params = { ...queryParams(), page: paged.value ? page.value : 1, size: paged.value ? state.size : 1000 };
+    const params = { ...recordParams(), page: paged.value ? page.value : 1, size: paged.value ? state.size : 1000 };
     if (state.mode === 'calendar' && dateCol.value && (state.match !== 'any' || activeFilters().length === 0)) {
-      const last = new Date(month.y, month.m, 0).getDate();
-      const range = { col: dateCol.value.key, op: 'between', value: `${month.y}-${pad2(month.m)}-01`, value2: `${month.y}-${pad2(month.m)}-${pad2(last)}` };
+      const [from, to] = calWindow();
+      // Có cột kết thúc: lấy thêm sự kiện bắt đầu trước đó tối đa 62 ngày còn kéo sang khung đang xem.
+      const range = { col: dateCol.value.key, op: 'between', value: endCol.value ? addDays(from, -62) : from, value2: to };
       params.filters = JSON.stringify([...activeFilters(), range]);
       params.match = '';
     }
@@ -279,6 +357,7 @@ async function load() {
     total.value = 0;
   }
   loading.value = false;
+  loadSummary();
 }
 function reload() {
   page.value = 1;
@@ -325,7 +404,7 @@ function applyView(id) {
   Object.assign(state, defaultState(), cfg ? JSON.parse(JSON.stringify(cfg)) : {});
   delete state.audience;
   // Máy chủ lưu giá trị lọc dạng chuỗi và giữ cả điều kiện của cột đã xóa → chuẩn hóa lại.
-  const all = [...props.table.columns, ...SYS_COLS];
+  const all = [...valueCols.value, ...SYS_COLS];
   const typeOf = (key) => all.find((c) => c.key === key)?.type;
   state.filters = state.filters.filter((f) => typeOf(f.col)).map((f) => {
     if (f.op === 'in') return { ...f, value: String(f.value || '').split(',').filter(Boolean) };
@@ -366,17 +445,66 @@ async function drop(value) {
     toast.push(e.message, 'danger');
   }
 }
+const endCol = computed(() => props.table.columns.find((c) => c.id === state.end_col && c.type === 'date' && c.id !== state.date_col));
+const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dateOf = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+const addDays = (iso, n) => {
+  const d = dateOf(iso);
+  d.setDate(d.getDate() + n);
+  return isoOf(d);
+};
+const mondayOf = (iso) => addDays(iso, -((dateOf(iso).getDay() + 6) % 7));
+const weekStart = ref(mondayOf(isoOf(new Date())));
+function calWindow() {
+  if (state.cal === 'week') return [weekStart.value, addDays(weekStart.value, 6)];
+  const last = new Date(month.y, month.m, 0).getDate();
+  return [`${month.y}-${pad2(month.m)}-01`, `${month.y}-${pad2(month.m)}-${pad2(last)}`];
+}
+const dmy = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const calTitle = computed(() => (state.cal === 'week' ? `Tuần ${dmy(weekStart.value)} – ${dmy(addDays(weekStart.value, 6))}/${addDays(weekStart.value, 6).slice(0, 4)}` : `Tháng ${month.m}/${month.y}`));
+function shiftCal(step) {
+  if (state.cal !== 'week') return shiftMonth(step);
+  weekStart.value = addDays(weekStart.value, 7 * step);
+  reload();
+}
+const dayOf = (r, col) => String(r.data?.[col.key] || '').slice(0, 10);
 const calendarCells = computed(() => {
   if (!dateCol.value) return [];
-  const lead = (new Date(month.y, month.m - 1, 1).getDay() + 6) % 7;
-  const days = new Date(month.y, month.m, 0).getDate();
-  const cells = Array(lead).fill(null);
-  for (let day = 1; day <= days; day++) {
-    const iso = `${month.y}-${pad2(month.m)}-${pad2(day)}`;
-    cells.push({ day, items: rows.value.filter((r) => String(r.data?.[dateCol.value.key] || '').startsWith(iso)) });
+  const [from, to] = calWindow();
+  const cells = state.cal === 'week' ? [] : Array((dateOf(from).getDay() + 6) % 7).fill(null);
+  for (let iso = from; iso <= to; iso = addDays(iso, 1)) {
+    const items = rows.value.filter((r) => {
+      const start = dayOf(r, dateCol.value);
+      const end = (endCol.value && dayOf(r, endCol.value)) || start;
+      return start && start <= iso && iso <= (end < start ? start : end);
+    });
+    cells.push({ iso, day: state.cal === 'week' ? dmy(iso) : Number(iso.slice(8, 10)), items });
   }
   return cells;
 });
+let dateDrag = null;
+const startDateDrag = (r, iso) => { dateDrag = { r, iso }; };
+function dropDate(iso) {
+  const d = dateDrag;
+  dateDrag = null;
+  if (d) nudge(d.r, Math.round((dateOf(iso) - dateOf(d.iso)) / 86400000));
+}
+/** Dời sự kiện `n` ngày, giữ giờ và độ dài khoảng; máy chủ kiểm quyền sửa như sửa ô thường. */
+async function nudge(r, n) {
+  if (!n || !props.table.perm.edit) return;
+  const patch = {};
+  for (const col of [dateCol.value, endCol.value]) {
+    const v = col && String(r.data?.[col.key] || '');
+    if (v) patch[col.key] = addDays(v.slice(0, 10), n) + v.slice(10);
+  }
+  try {
+    await tablesApi.updateRecord(props.table.id, r.id, patch);
+    await load();
+    emit('changed');
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
 const cover = (r) => (state.cover_col ? (r.files?.[`c${state.cover_col}`] || []).find(isImage) : null);
 
 function openRecord(id, preset = null) {
@@ -402,6 +530,7 @@ async function saveCell({ row, col, value }) {
     if (res?.record) {
       const idx = rows.value.findIndex((r) => r.id === row.id);
       if (idx >= 0) rows.value.splice(idx, 1, res.record);
+      loadSummary();
     } else {
       await load();
     }
@@ -473,7 +602,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 <style scoped>
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .spacer { flex: 1; }
-.colpick { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+.colpick { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow: auto; }
 .note { padding: 24px; text-align: center; color: var(--ink-faint); border: 1px dashed var(--border); border-radius: 10px; }
 .pager { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: 12px; }
 .kanban { display: flex; gap: 12px; overflow-x: auto; align-items: flex-start; padding-bottom: 8px; }
@@ -489,5 +618,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 .cal-wd { font-weight: 700; font-size: 12px; text-align: center; }
 .cal-day { min-height: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 4px; min-width: 0; }
 .cal-day.off { border-color: transparent; }
+.cal-day.week { min-height: 240px; }
 .ev { display: block; width: 100%; text-align: left; border: none; border-radius: 4px; background: var(--accent-soft); padding: 2px 5px; margin-top: 3px; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; color: var(--ink); }
 </style>

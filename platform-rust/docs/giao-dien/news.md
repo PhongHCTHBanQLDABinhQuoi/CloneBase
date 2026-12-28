@@ -134,16 +134,16 @@ Quy ước: mọi đường dẫn dưới đây là tuyến Rust thật trong `p
 9. **Đơn vị** (`/news/unit?key=`): thẻ theo từng trang, thân trang HTML, nút Sửa trang.
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| Thả cảm xúc nhiều loại trên bài (ngoài "thích") | Lark (thiết kế `docs/lark/news.md`) | Thấp | Hiện chỉ có thích. |
-| Bình luận nhiều tầng (trả lời lồng nhau) | Lark | Vừa | Bình luận dùng bảng chung, cần kiểm mức hỗ trợ trả lời lồng. |
-| Sắp xếp bảng tin theo "nhiều tương tác" | Lark | Thấp | Máy chủ chỉ xếp ghim → mới nhất. |
-| Mở/đóng kênh, tắt thông báo riêng cho một bình chọn | Base Inside | Thấp | Tài liệu đối chiếu ghi Base có; tuyến hiện tại không có thao tác này (cần kiểm). |
-| Đổi điểm thành quà / hai loại điểm | Base Inside | Thấp | Hệ thống chỉ có một loại điểm thưởng cho hỏi – đáp. |
-| Trang "Chào đón" thành viên mới | Base Inside | Thấp | Hiện có 4 trang cố định; có khối "Thành viên mới" thay thế một phần. |
-| Trích chữ tệp Word/PDF/PowerPoint trong Thư viện để tìm toàn văn | (ghi chú WAVE 8.2 trong tài liệu đối chiếu) | Vừa | Bản Rust còn thiếu phần trích chữ; tìm theo nội dung tệp có thể chưa ra kết quả. |
-| Duyệt tài liệu tri thức theo thư mục | Base Knowledge | Thấp | Kho tri thức hiện là danh sách phẳng theo chuyên mục. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Chấm lại |
+|---|---|---|---|---|
+| Thả cảm xúc nhiều loại trên bài (ngoài "thích") | Lark (thiết kế `docs/lark/news.md`) | Thấp | Hiện chỉ có thích. | **Đã làm** — 28/12/2026 10:03 (w5). 5 cảm xúc (`/api/news/{id}/reactions`), giữ nguyên "Thích". |
+| Bình luận nhiều tầng (trả lời lồng nhau) | Lark | Vừa | Bình luận dùng bảng chung, cần kiểm mức hỗ trợ trả lời lồng. | **Đã làm** — 28/12/2026 10:03 (w5). "Trả lời" lồng nhau (`/api/news/{id}/replies`). Trả lời chưa nhận tệp đính kèm và chưa báo `@nhắc tên`. |
+| Sắp xếp bảng tin theo "nhiều tương tác" | Lark | Thấp | Máy chủ chỉ xếp ghim → mới nhất. | **Đã làm** — 28/12/2026 10:03 (w5). `sort=popular`. |
+| Mở/đóng kênh, tắt thông báo riêng cho một bình chọn | Base Inside | Thấp | Tài liệu đối chiếu ghi Base có; tuyến hiện tại không có thao tác này (cần kiểm). | **Một phần** — 28/12/2026 10:03 (w5). Tắt/bật thông báo riêng từng bài (gồm bình chọn). Chưa có đóng/mở cả kênh. |
+| Đổi điểm thành quà / hai loại điểm | Base Inside | Thấp | Hệ thống chỉ có một loại điểm thưởng cho hỏi – đáp. | **Chưa làm** — 28/12/2026 10:03 (w5). Cần HCTH quyết danh mục quà, người duyệt đổi và quy tắc loại điểm thứ hai. |
+| Trang "Chào đón" thành viên mới | Base Inside | Thấp | Hiện có 4 trang cố định; có khối "Thành viên mới" thay thế một phần. | **Đã làm** — 28/12/2026 10:03 (w5). Trang "Chào đón thành viên mới" (người có `news.pages` soạn). |
+| Trích chữ tệp Word/PDF/PowerPoint trong Thư viện để tìm toàn văn | (ghi chú WAVE 8.2 trong tài liệu đối chiếu) | Vừa | Bản Rust còn thiếu phần trích chữ; tìm theo nội dung tệp có thể chưa ra kết quả. | **Đã làm** — 28/12/2026 10:03 (w5). .docx, .pptx, .pdf, .xlsx (`news/text.rs`). `.doc`, `.ppt` kiểu cũ chưa đọc được. |
+| Duyệt tài liệu tri thức theo thư mục | Base Knowledge | Thấp | Kho tri thức hiện là danh sách phẳng theo chuyên mục. | **Đã làm** — 28/12/2026 10:03 (w5). Kho tri thức "Dạng cây": đặt bài cha, tối đa 20 cấp, chặn vòng lặp. |
 
 ## 5. Thứ tự làm đề nghị
 1. Bổ sung phần còn thiếu của biểu mẫu soạn bài và đăng ký sự kiện (dòng 27, 28, 30, 53).

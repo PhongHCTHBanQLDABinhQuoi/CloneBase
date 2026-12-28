@@ -3,6 +3,22 @@
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
+## Trạng thái gói 5 (tables 10 · drive 9 · docs 8 · news 8), cập nhật 28/12/2026 10:03
+
+Chi tiết từng mục kèm ghi chú ở cột "Chấm lại" của §4 trong `tables.md`, `drive.md`, `docs.md`, `news.md`.
+
+| Phân hệ | Đã làm | Đã có từ trước | Một phần | Chưa làm (lý do) |
+|---|---:|---:|---|---|
+| `tables` | 9 | 0 | — | Chế độ xem chỉ đọc chia sẻ được (mở quyền đọc cho người ngoài bảng: chờ HCTH quyết) |
+| `drive` | 6 | 1 (xem trước PDF) | Khung chữ ký / mã QR (khung đã có ở `esign`, QR chưa) | Xem trước Word/Excel (cần thêm thư viện) |
+| `docs` | 4 | 0 | — | QR trên bản in · soạn thảo theo khối · bình luận theo đoạn · chữ ký số CA |
+| `news` | 6 | 0 | Tắt thông báo theo bài (chưa đóng/mở cả kênh) | Đổi điểm thành quà (chờ HCTH quyết) |
+
+Ngoài 35 mục: cờ `can_delete` cho `GET /api/files`, `GET /api/comments` (`THIEU-API.md` mục 1) **chưa làm** — hai tuyến
+do Node phục vụ, luật xóa theo từng thực thể đăng ký trong Node; chuyển sang Rust là việc của lane Nền.
+
+Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+
 ## Trạng thái gói 8 (admin 14 · automation 7), cập nhật 25/12/2026
 
 "Xong" = đủ 6 điều kiện của `giao-viec-base-lark/00-LUAT-CHUNG.md`. Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.

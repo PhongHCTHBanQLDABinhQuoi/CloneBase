@@ -1,7 +1,7 @@
 <template>
   <div class="nu-wrap">
     <div class="nu-tabs">
-      <button v-for="p in pages" :key="p.key" type="button" :class="['nu-tab', { active: activeKey === p.key }]" @click="selectPage(p.key)">
+      <button v-for="p in tabs" :key="p.key" type="button" :class="['nu-tab', { active: activeKey === p.key }]" @click="selectPage(p.key)">
         {{ p.title }}
       </button>
     </div>
@@ -37,6 +37,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { NInput } from 'naive-ui';
 import { newsApi } from '@/api/news';
 import { useToastStore } from '@/stores/toast';
+import { useAuthStore } from '@/stores/auth';
 import { fmtDateTime, sanitizeHtml } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -50,6 +51,9 @@ const props = defineProps({
 });
 const emit = defineEmits(['updated']);
 const toast = useToastStore();
+const auth = useAuthStore();
+const WELCOME = { key: 'welcome', title: 'Chào đón thành viên mới' };
+const tabs = computed(() => (!auth.hasPerm('news.pages') || props.pages.some((p) => p.key === WELCOME.key) ? props.pages : [...props.pages, WELCOME]));
 
 const activeKey = ref('');
 const current = ref(null);
@@ -65,7 +69,11 @@ async function load(key = activeKey.value) {
   if (!key) return;
   loading.value = true; errorMsg.value = '';
   try { current.value = await newsApi.pageDetail(key); }
-  catch (e) { errorMsg.value = e.message || 'Không tải được trang.'; }
+  catch (e) {
+    // Trang chào mừng chỉ có dòng sau lần lưu đầu tiên; trước đó người soạn thấy trang trống.
+    if (key === WELCOME.key && e.status === 404) current.value = { ...WELCOME, body: '', can_edit: auth.hasPerm('news.pages') };
+    else errorMsg.value = e.message || 'Không tải được trang.';
+  }
   finally { loading.value = false; }
 }
 function selectPage(k) { activeKey.value = k; load(k); }

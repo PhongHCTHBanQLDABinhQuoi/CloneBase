@@ -736,4 +736,5 @@ pub fn routes() -> Router<AppState> {
         .merge(import::routes())
         .merge(send::routes())
         .merge(secure::routes())
+        .layer(axum::middleware::from_fn(csv::as_xlsx))
 }

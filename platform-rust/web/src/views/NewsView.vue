@@ -58,6 +58,7 @@
           <FilterBar v-model="q" placeholder="Tìm tiêu đề, nội dung..." @update:model-value="debouncedLoad">
             <NSelect v-model:value="filters.category_id" :options="categories.map((c) => ({ value: c.id, label: c.name }))" clearable placeholder="Chuyên mục" style="width: 155px" @update:value="loadPosts(1)" />
             <NSelect v-model:value="filters.status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 145px" @update:value="loadPosts(1)" />
+            <NSelect v-model:value="filters.sort" :options="[{ value: '', label: 'Mới nhất' }, { value: 'popular', label: 'Nhiều tương tác' }]" aria-label="Sắp xếp" style="width: 150px" @update:value="loadPosts(1)" />
             <NCheckbox v-model:checked="filters.unread" @update:checked="loadPosts(1)">Chưa đọc</NCheckbox>
             <NCheckbox v-model:checked="filters.mine" @update:checked="loadPosts(1)">Của tôi</NCheckbox>
             <NCheckbox v-model:checked="filters.saved" @update:checked="loadPosts(1)">Đã lưu</NCheckbox>
@@ -260,7 +261,7 @@ const statusOpts = [
 const feedTab = ref('feed');
 const activeChannelId = ref(null);
 const q = ref('');
-const filters = reactive({ category_id: null, status: null, unread: false, unconfirmed: false, mine: false, saved: false, topic_id: null, resolved: null, following: false, starred: false, bounty: false, idea_status: null });
+const filters = reactive({ category_id: null, status: null, unread: false, unconfirmed: false, mine: false, saved: false, topic_id: null, resolved: null, following: false, starred: false, bounty: false, idea_status: null, sort: '' });
 const canKb = computed(() => auth.hasPerm('news.kb') || isManage.value);
 const ideaStatusOpts = [
   { value: 'new', label: 'Mới' },
@@ -336,6 +337,7 @@ async function loadPosts(p = 1) {
       unconfirmed: filters.unconfirmed ? 1 : '',
       mine: filters.mine ? 1 : '',
       saved: filters.saved ? 1 : '',
+      sort: filters.sort || '',
       ...tabFilters(),
       page: p,
       size: PAGE_SIZE

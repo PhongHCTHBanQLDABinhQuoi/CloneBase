@@ -22,7 +22,7 @@
           <NSelect v-model:value="status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 170px" @update:value="load" />
           <DeptSelect v-model="dept" placeholder="Đơn vị soạn" style="width: 170px" @update:model-value="load" />
           <ColumnPicker :all="allCols" :selected="selected" @toggle="toggle" />
-          <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
         </FilterBar>
         <DocAdvancedSearch kind="internal" :meta="meta" :value="adv" @apply="load" />
         <StateView :state="viewState" icon="file" title="Chưa có văn bản nội bộ nào" :message="errorMsg" @retry="load">

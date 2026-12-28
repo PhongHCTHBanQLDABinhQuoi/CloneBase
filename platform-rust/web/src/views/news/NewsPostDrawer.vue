@@ -257,6 +257,20 @@
             Thích ({{ post.like_count || 0 }})
           </BaseButton>
           <BaseButton v-if="post.like_count" variant="ghost" size="sm" @click="showLikes">Ai đã thích</BaseButton>
+          <template v-if="social && post.status === 'published'">
+            <BaseButton
+              v-for="r in social.kinds"
+              :key="r.kind"
+              :variant="social.mine === r.kind ? 'primary' : 'ghost'"
+              size="sm"
+              :aria-pressed="social.mine === r.kind"
+              :title="r.names.join(', ')"
+              @click="react(r.kind)"
+            >
+              {{ r.count ? `${REACTIONS[r.kind]} ${r.count}` : REACTIONS[r.kind] }}
+            </BaseButton>
+          </template>
+          <BaseButton v-if="social" variant="ghost" size="sm" :aria-pressed="social.muted" @click="toggleMute">{{ social.muted ? 'Bật thông báo bài này' : 'Tắt thông báo bài này' }}</BaseButton>
           <BaseButton v-if="post.perm?.viewers" variant="ghost" size="sm" @click="showViewers">Người đã xem</BaseButton>
           <template v-if="post.type === 'question' && post.perm?.star">
             <BaseButton :variant="post.starred ? 'primary' : 'secondary'" size="sm" :aria-pressed="!!post.starred" @click="toggleStar">{{ post.starred ? 'Bỏ sao' : 'Gắn sao' }} ({{ post.star_count || 0 }})</BaseButton>
@@ -276,6 +290,7 @@
           :entity-id="post.id"
           :title="post.type === 'question' ? 'Trả lời câu hỏi' : 'Bình luận'"
           :can-comment="post.perm?.comment !== false"
+          :replies-url="`/api/news/${post.id}/replies`"
           @posted="loadAnswers"
         />
       </div>
@@ -314,6 +329,18 @@ const emit = defineEmits(['close', 'changed', 'edit', 'open-kb']);
 const toast = useToastStore();
 
 const post = ref(null);
+const social = ref(null);
+const REACTIONS = { tim: 'Tâm đắc', vui: 'Vui', ngac_nhien: 'Ngạc nhiên', buon: 'Chia buồn', ung_ho: 'Ủng hộ' };
+async function react(kind) {
+  try { social.value = await newsApi.react(post.value.id, social.value.mine === kind ? null : kind); }
+  catch (e) { toast.push(e.message, 'error'); }
+}
+async function toggleMute() {
+  try {
+    const r = await newsApi.mute(post.value.id, !social.value.muted);
+    social.value = { ...social.value, muted: r.muted };
+  } catch (e) { toast.push(e.message, 'error'); }
+}
 const answers = ref([]);
 const loading = ref(false);
 const errorMsg = ref('');
@@ -440,6 +467,8 @@ async function load() {
   loading.value = true; errorMsg.value = ''; errorStatus.value = 0; reads.value = []; readFilter.value = 'all';
   try {
     post.value = await newsApi.detail(props.postId);
+    social.value = null;
+    newsApi.reactions(props.postId).then((r) => { social.value = r; }).catch(() => {});
     if (post.value?.poll) {
       selectedPollOpts.value = (post.value.poll.options || []).filter((o) => o.mine).map((o) => o.id);
     }
