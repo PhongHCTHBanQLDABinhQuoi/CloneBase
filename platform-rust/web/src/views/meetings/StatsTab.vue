@@ -19,6 +19,14 @@
           <StatTile label="Việc sau họp quá hạn" :value="d.tasks.overdue" :hint="`${d.tasks.done}/${d.tasks.total} hoàn thành, ${d.tasks.done_on_time} đúng hạn`" icon="alert" tone="danger" />
         </div>
 
+        <p v-if="!d.has_tasks" class="faint">Chưa có phân hệ Công việc nên không tổng hợp được việc sau họp.</p>
+        <dl v-else class="mt-card mt-kv">
+          <dt>Việc sau họp</dt><dd>{{ d.tasks.total }} việc</dd>
+          <dt>Đã hoàn thành</dt><dd>{{ d.tasks.done }} (đúng hạn {{ d.tasks.done_on_time }})</dd>
+          <dt>Đang thực hiện</dt><dd>{{ d.tasks.open }}</dd>
+          <dt>Quá hạn</dt><dd :class="{ 'st-bad': d.tasks.overdue > 0 }">{{ d.tasks.overdue }}</dd>
+        </dl>
+
         <template v-for="t in tables" :key="t.title">
           <div class="mt-between">
             <h4 class="mt-h">{{ t.title }}</h4>
@@ -88,7 +96,7 @@ const tables = computed(() => {
     { key: 'month', title: 'Theo tháng', rows: d.value.by_month, cols: [['month', 'Tháng'], ['count', 'Số cuộc'], ['hours', 'Giờ']] },
     { key: 'depts', title: 'Theo phòng', rows: d.value.depts, cols: [['department_name', 'Phòng'], ['people', 'Số người'], ...attendCols] },
     { key: 'people', title: 'Theo người', rows: people, cols: [['full_name', 'Họ và tên'], ['department_name', 'Phòng'], ...attendCols, ['declined', 'Báo vắng']] },
-    { key: 'tasks', title: 'Việc sau họp quá hạn', rows: d.value.tasks.items, cols: [['title', 'Công việc'], ['assignee_name', 'Người thực hiện'], ['due_date', 'Hạn', (v) => fmtDate(v)], ['meeting_title', 'Cuộc họp']] }
+    { key: 'tasks', title: '10 việc quá hạn gần nhất', rows: d.value.tasks.items.slice(0, 10), cols: [['title', 'Công việc'], ['assignee_name', 'Người thực hiện'], ['due_date', 'Hạn', (v) => fmtDate(v)], ['meeting_title', 'Cuộc họp']] }
   ];
 });
 

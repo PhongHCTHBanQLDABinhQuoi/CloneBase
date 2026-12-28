@@ -6,7 +6,7 @@
         <div class="field-group"><label>Loại cuộc họp *</label><NSelect v-model:value="f.kind" :options="optionsOf(meta.kinds)" @update:value="onKind" /></div>
         <div class="field-group">
           <label>{{ mode === 'series' ? 'Áp dụng từ ngày' : repeat ? 'Ngày bắt đầu lặp' : 'Ngày bắt đầu *' }}</label>
-          <input v-model="f.date" type="date" class="mt-input" :disabled="mode === 'following'" :min="mode === 'series' || repeat ? todayIso() : undefined" required />
+          <input v-model="f.date" type="date" class="mt-input" :disabled="mode === 'following'" :min="mode === 'series' || repeat ? todayIso() : undefined" required @change="onDateChange" />
         </div>
       </div>
       <div class="field-row">
@@ -119,7 +119,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
-import { WEEKDAY_NAMES, hm, optionsOf } from './util';
+import { WEEKDAY_NAMES, addDays, hm, optionsOf, showSeriesResult } from './util';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -194,22 +194,31 @@ function onStartTimeChange() {
   const s = toMin(f.start_time);
   if (s !== null && lastDurMin > 0) f.end_time = fromMin(s + lastDurMin);
 }
+// Giờ tròn kế tiếp nếu còn trong giờ làm việc; giờ nghỉ trưa thì đầu buổi chiều; hết giờ thì đầu sáng hôm sau.
 function defaultDateTime() {
-  const now = new Date();
-  const nextH = now.getHours() + 1;
-  if (nextH >= 8 && nextH < 17) {
-    return {
-      date: todayIso(),
-      start_time: `${String(nextH).padStart(2, '0')}:00`,
-      end_time: fromMin(nextH * 60 + 60)
-    };
+  const hours = props.meta?.workHours || {};
+  const [mStart, mEnd] = (hours.morning || ['07:30', '11:30']).map(toMin);
+  const [aStart, aEnd] = (hours.afternoon || ['13:00', '17:00']).map(toMin);
+  const next = (new Date().getHours() + 1) * 60;
+  let day = todayIso();
+  let start = next;
+  if (next < mStart) start = mStart;
+  else if (next >= mEnd && next < aStart) start = aStart;
+  else if (next >= aEnd) {
+    day = addDays(day, 1);
+    start = mStart;
   }
-  const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return {
-    date: `${tmr.getFullYear()}-${String(tmr.getMonth() + 1).padStart(2, '0')}-${String(tmr.getDate()).padStart(2, '0')}`,
-    start_time: '08:00',
-    end_time: '09:30'
-  };
+  return { date: day, start_time: fromMin(start), end_time: fromMin(start + 60) };
+}
+
+// Đổi ngày bắt đầu của lịch nhiều ngày thì ngày kết thúc dời theo cùng khoảng cách.
+let lastDate = '';
+function onDateChange() {
+  if (f.end_date && lastDate && f.date) {
+    const gap = Math.round((new Date(`${f.date}T00:00:00`) - new Date(`${lastDate}T00:00:00`)) / 86400000);
+    f.end_date = addDays(f.end_date, gap);
+  }
+  lastDate = f.date;
 }
 
 function init() {
@@ -251,7 +260,11 @@ function init() {
     if (props.prefill) {
       if (props.prefill.date) f.date = props.prefill.date;
       if (props.prefill.room_id) f.room_id = props.prefill.room_id;
-      if (props.prefill.repeat) repeat.value = true;
+      if (props.prefill.repeat) {
+        repeat.value = true;
+        f.freq = 'weekly';
+        f.in_week_schedule = true;
+      }
       if (props.prefill.copy) {
         fillTemplate({ ...props.prefill.copy, agenda: props.prefill.copy.agenda_text });
         f.start_time = hm(props.prefill.copy.start_at) || f.start_time;
@@ -261,6 +274,7 @@ function init() {
     }
   }
   updateDur();
+  lastDate = f.date;
   membersAtOpen = memberKey();
   agendaAtOpen = f.agenda;
 }
@@ -351,6 +365,12 @@ function reportSave(r) {
   if (r?.removed !== undefined) parts.push(`gỡ ${r.removed}`);
   if (r?.cancelled !== undefined) parts.push(`hủy ${r.cancelled}`);
   const summary = parts.length ? ` (${parts.join(', ')})` : '';
+  // Thao tác trên chuỗi: trùng phòng / trùng lịch phải xử lý tay nên hiện thành bảng.
+  if ((repeat.value || props.mode === 'series' || props.mode === 'following') && (conflicts || warn)) {
+    const scopeNote = props.mode === 'create' ? '' : ' Thay đổi chỉ áp dụng cho các lần họp chưa diễn ra.';
+    showSeriesResult({ title: 'Đã lưu cuộc họp lặp lại', summary: `Đã lưu${summary}.${scopeNote}`, conflicts: r.conflicts || [], warnings: r.warnings || [] });
+    return;
+  }
   if (conflicts) toast.push(`Đã lưu${summary}. ${conflicts} lần họp trùng phòng — xem chi tiết chuỗi để bố trí lại phòng.`, 'warn', 7000);
   else if (warn) toast.push(`Đã lưu${summary}. Có ${warn} trường hợp thành viên trùng lịch.`, 'warn', 6000);
   else toast.push(`Đã lưu${summary}`, 'ok');

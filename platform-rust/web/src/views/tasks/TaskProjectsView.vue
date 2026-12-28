@@ -79,16 +79,37 @@
           <b>Nhóm việc ({{ viewTpl.sections.length }}):</b>
           <span class="faint"> {{ viewTpl.sections.map((s) => s.name || s).join(', ') }}</span>
         </div>
+        <div v-if="viewTpl.milestones?.length" style="margin-bottom: 10px">
+          <b>Mốc ({{ viewTpl.milestones.length }}):</b>
+          <span class="faint"> {{ viewTpl.milestones.map((m) => m.name).join(', ') }}</span>
+        </div>
+        <div v-if="viewTpl.fields?.length" style="margin-bottom: 10px">
+          <b>Trường tùy chỉnh ({{ viewTpl.fields.length }}):</b>
+          <span class="faint"> {{ viewTpl.fields.map((f) => f.name).join(', ') }}</span>
+        </div>
+        <div v-if="viewTpl.duration_days || viewTpl.deps" class="faint" style="margin-bottom: 10px">
+          {{ viewTpl.duration_days ? `Thời gian ${viewTpl.duration_days} ngày` : '' }}{{ viewTpl.duration_days && viewTpl.deps ? ' · ' : '' }}{{ viewTpl.deps ? `${viewTpl.deps} phụ thuộc` : '' }}
+        </div>
         <div v-if="viewTpl.tasks?.length">
           <b>Công việc mẫu ({{ viewTpl.tasks.length }}):</b>
           <ul style="margin: 6px 0 0; padding-left: 18px; font-size: 13px">
-            <li v-for="(t, i) in viewTpl.tasks" :key="i">{{ t.title || t.name }}</li>
+            <li v-for="(t, i) in viewTpl.tasks" :key="i" :style="t.sub ? { marginLeft: '16px' } : null">{{ t.title }}</li>
           </ul>
         </div>
       </template>
       <template #footer>
         <BaseButton variant="ghost" @click="viewTpl = null">Đóng</BaseButton>
         <BaseButton variant="primary" @click="useTemplate(viewTpl); viewTpl = null">Tạo dự án từ mẫu</BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal :open="!!useTpl" title="Tạo dự án từ mẫu" width="440px" @close="useTpl = null">
+      <div class="field-group"><label>Tên dự án mới *</label><NInput v-model:value="useForm.name" /></div>
+      <div class="field-group"><label>Ngày bắt đầu *</label><NDatePicker v-model:formatted-value="useForm.start_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
+      <NCheckbox v-model:checked="useForm.copy_members">Chép thành viên và người thực hiện lưu trong mẫu (nếu có)</NCheckbox>
+      <template #footer>
+        <BaseButton variant="ghost" @click="useTpl = null">Hủy</BaseButton>
+        <BaseButton variant="primary" :disabled="!useForm.name.trim() || !useForm.start_date" @click="instantiate">Tạo dự án</BaseButton>
       </template>
     </BaseModal>
 
@@ -106,11 +127,12 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import { NDatePicker, NInput, NSelect } from 'naive-ui';
+import { NCheckbox, NDatePicker, NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { tasksApi } from '@/api/tasks';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
+import { todayIso } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -137,6 +159,8 @@ const errorMsg = ref('');
 const createOpen = ref(false);
 const viewTpl = ref(null);
 const editTpl = ref(null);
+const useTpl = ref(null);
+const useForm = reactive({ name: '', start_date: null, copy_members: true });
 const tplForm = reactive({ name: '', description: '' });
 const form = reactive({
   name: '', code: '', department_id: null, owner_id: null, visibility: 'members',
@@ -181,7 +205,7 @@ async function createProject() {
     const body = {
       name: form.name, code: form.code, department_id: form.department_id, owner_id: form.owner_id,
       visibility: form.visibility, start_date: form.start_date || undefined, end_date: form.end_date || undefined,
-      co_managers: form.co_managers, members: form.members, sections: sections.length ? sections : undefined,
+      managers: form.co_managers, members: form.members, sections: sections.length ? sections : undefined,
       description: form.description
     };
     const r = await tasksApi.createProject(body);
@@ -214,9 +238,15 @@ async function saveTpl() {
   } catch (e) { toast.push(e.message, 'error'); }
 }
 
-async function useTemplate(tpl) {
+// Máy chủ bắt buộc tên và ngày bắt đầu (ngày của việc, mốc tính lệch từ ngày này).
+function useTemplate(tpl) {
+  Object.assign(useForm, { name: tpl.name || '', start_date: todayIso(), copy_members: true });
+  useTpl.value = tpl;
+}
+async function instantiate() {
   try {
-    const r = await tasksApi.instantiateTemplate(tpl.id, { name: tpl.name });
+    const r = await tasksApi.instantiateTemplate(useTpl.value.id, { name: useForm.name.trim(), start_date: useForm.start_date, copy_members: useForm.copy_members });
+    useTpl.value = null;
     toast.push('Đã tạo dự án từ mẫu.', 'success');
     if (r?.id) router.push(`/tasks/projects/${r.id}`);
   } catch (e) { toast.push(e.message, 'error'); }

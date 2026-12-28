@@ -3,7 +3,8 @@
     <StateView :state="viewState" :message="errorMsg" @retry="load">
       <div class="field-group">
         <label for="tc-prefix">Tiền tố mã công việc</label>
-        <NInput id="tc-prefix" v-model:value="form.code_prefix" placeholder="CV" maxlength="10" />
+        <NInput id="tc-prefix" v-model:value="form.code_prefix" placeholder="CV" maxlength="6" />
+        <div class="faint">Chỉ chữ cái không dấu, tối đa 6 ký tự.</div>
         <div class="faint">Ví dụ: CV → CV-000123</div>
       </div>
       <div class="field-row">

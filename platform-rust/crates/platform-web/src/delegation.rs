@@ -341,8 +341,25 @@ async fn audit(db: &SqlitePool, uid: i64, action: &str, id: i64, summary: &str) 
     .await;
 }
 
+/// Trường bắt buộc còn thiếu khi tạo ủy quyền: thông báo đầu tiên và `details` theo từng trường, như Node.
+fn missing_required(b: &Value) -> Option<(String, serde_json::Map<String, Value>)> {
+    let mut first = None;
+    let mut details = serde_json::Map::new();
+    for (key, label) in [("delegate_id", "Người nhận ủy quyền"), ("end_at", "Thời điểm kết thúc"), ("scopes", "Phạm vi ủy quyền")] {
+        if b.get(key).is_none_or(|v| v.is_null() || v.as_str() == Some("")) {
+            let msg = format!("{label} là bắt buộc");
+            first.get_or_insert_with(|| msg.clone());
+            details.insert(key.into(), json!(msg));
+        }
+    }
+    first.map(|f| (f, details))
+}
+
 async fn create(Extension(DlDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
+    if let Some((first, details)) = missing_required(&b) {
+        return Err((StatusCode::BAD_REQUEST, Json(json!({ "error": first, "details": details }))).into_response());
+    }
     let principal = int_field(&b, "principal_id", "Người ủy quyền")?.filter(|v| *v != 0).unwrap_or(u.id);
     let Some(delegate) = int_field(&b, "delegate_id", "Người nhận ủy quyền")? else { return Err(bad("Người nhận ủy quyền là bắt buộc")) };
     let start_in = dt_field(&b, "start_at", "Thời điểm bắt đầu", "00:00:00")?;

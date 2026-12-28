@@ -91,6 +91,10 @@
         @update:formatted-value="applyFilters"
       />
       <NCheckbox v-model:checked="filters.urgent" @update:checked="applyFilters">Khẩn</NCheckbox>
+      <BaseButton v-if="filters.department_id" variant="secondary" size="sm" title="Bỏ lọc phòng" @click="filters.department_id = null; applyFilters()">
+        <span>Phòng: {{ dir.deptName(filters.department_id) }}</span>
+        <AppIcon name="x" :size="12" />
+      </BaseButton>
       <BaseButton variant="ghost" size="sm" title="Xuất Excel" @click="doExportList">
         <AppIcon name="fileSpreadsheet" :size="14" />
         <span>Excel</span>
@@ -174,8 +178,8 @@
             <span class="tabular bold">{{ row.step_no || 0 }}/{{ row.step_total }}</span>
             <span v-if="row.step_name" class="faint"> · {{ row.step_name }}</span>
           </div>
-          <div v-if="row.current_approver_ids?.length" class="faint">
-            {{ row.current_approver_ids.map((id) => dir.userName(id)).join(', ') }}
+          <div v-if="row.current_approver_ids?.length" class="rq-approvers">
+            <UserChip v-for="id in row.current_approver_ids" :key="id" :user-id="id" />
           </div>
           <div v-if="row.step_due_at" :class="['faint', { 'rq-overdue': row.overdue }]">
             Hạn {{ fmtDate(row.step_due_at) }}
@@ -255,6 +259,7 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import RequestTypePickerModal from './requests/RequestTypePickerModal.vue';
 import RequestFormModal from './requests/RequestFormModal.vue';
+import UserChip from './requests/UserChip.vue';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -281,7 +286,8 @@ const filters = reactive({
   label_id: getParam('label_id', '') ? Number(getParam('label_id')) : null,
   from: getParam('from', '') || null,
   to: getParam('to', '') || null,
-  urgent: getParam('urgent', '') === '1'
+  urgent: getParam('urgent', '') === '1',
+  department_id: getParam('department_id', '') ? Number(getParam('department_id')) : null
 });
 
 const pickerOpen = ref(false);
@@ -310,6 +316,7 @@ const visibleTabs = computed(() => {
   ];
   if (managesAnyDept.value) list.push({ key: 'dept', label: 'Phòng tôi' });
   if (meta.value?.canViewAll) list.push({ key: 'all', label: 'Tất cả' });
+  if (activeScope.value === 'visible') list.push({ key: 'visible', label: 'Trong phạm vi xem' });
   return list;
 });
 
@@ -365,7 +372,8 @@ function currentQueryObj() {
     label_id: filters.label_id || '',
     from: filters.from || '',
     to: filters.to || '',
-    urgent: filters.urgent ? '1' : ''
+    urgent: filters.urgent ? '1' : '',
+    department_id: filters.department_id || ''
   };
 }
 
@@ -513,6 +521,7 @@ watch(() => activeScope.value, () => { selectedIds.value = []; });
 .rq-t-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rq-t-txt { font-size: 13.5px; color: var(--ink); }
 .rq-meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11.5px; }
+.rq-approvers { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
 .rq-behalf { font-size: 11.5px; color: var(--info); font-weight: 600; }
 .rq-overdue { color: var(--danger); font-weight: 600; }
 .rq-st-cell { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }

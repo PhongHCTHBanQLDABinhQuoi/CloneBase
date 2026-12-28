@@ -4,7 +4,6 @@
       <template #actions>
         <RouterLink to="/requests"><BaseButton variant="ghost"><AppIcon name="arrowLeft" :size="14" /><span>Đề xuất</span></BaseButton></RouterLink>
         <BaseButton variant="secondary" @click="exportGeneral"><AppIcon name="fileSpreadsheet" :size="14" /><span>Xuất Excel</span></BaseButton>
-        <BaseButton variant="secondary" @click="exportSlaBy('approver')">SLA người duyệt</BaseButton>
         <BaseButton variant="ghost" @click="doPrint"><AppIcon name="printer" :size="14" /><span>In</span></BaseButton>
       </template>
     </PageHeader>
@@ -18,9 +17,9 @@
 
     <StateView :state="viewState" :message="errorMsg" @retry="load">
       <div class="rp-tiles">
-        <StatTile label="Tổng đã gửi" :value="totals.submitted ?? totals.total ?? 0" />
+        <StatTile label="Tổng đã gửi" :value="totals.total ?? 0" />
         <StatTile label="Đang chờ duyệt" :value="totals.pending ?? 0" tone="review" />
-        <StatTile label="Tỷ lệ duyệt" :value="`${totals.approve_rate ?? 0}%`" tone="done" />
+        <StatTile label="Tỷ lệ duyệt" :value="pct(totals.approved, totals.total)" tone="done" />
         <StatTile label="Từ chối / Trả lại" :value="`${totals.rejected ?? 0} / ${totals.returned ?? 0}`" :tone="(totals.rejected || 0) > 0 ? 'danger' : 'warn'" />
       </div>
 
@@ -39,7 +38,7 @@
         <h3>Theo loại đề xuất</h3>
         <DataTable :columns="typeColumns" :rows="byType" :pagination="false" @row-click="openFiltered">
           <template #cell-avg_hours="{ row }">{{ fmtHours(row.avg_hours) }}</template>
-          <template #cell-approve_rate="{ row }">{{ row.approve_rate ?? 0 }}%</template>
+          <template #cell-approve_rate="{ row }">{{ pct(row.approved, row.total) }}</template>
         </DataTable>
       </section>
 
@@ -48,31 +47,33 @@
           <h3>SLA theo nhóm đề xuất</h3>
           <BaseButton variant="ghost" size="sm" @click="exportSlaBy('group')">Xuất Excel</BaseButton>
         </div>
-        <DataTable :columns="slaGroupColumns" :rows="slaGroups" :clickable="false" :pagination="false">
-          <template #cell-rate="{ row }">{{ row.rate ?? 0 }}%</template>
-          <template #cell-avg_sla="{ row }">{{ fmtHours(row.avg_sla) }}</template>
-          <template #cell-avg_reply="{ row }">{{ fmtHours(row.avg_reply) }}</template>
+        <DataTable :columns="slaGroupColumns" :rows="slaGroups" row-key="group_name" :clickable="false" :pagination="false">
+          <template #cell-rate="{ row }">{{ fmtRate(row.rate) }}</template>
+          <template #cell-overdue_pct="{ row }">{{ fmtRate(row.overdue_pct) }}</template>
         </DataTable>
       </section>
 
       <section v-if="slaTypes.length" class="rp-card">
-        <h3>SLA theo loại đề xuất</h3>
-        <DataTable :columns="slaTypeColumns" :rows="slaTypes" :clickable="false" :pagination="false">
-          <template #cell-rate="{ row }">{{ row.rate ?? 0 }}%</template>
-          <template #cell-avg_sla="{ row }">{{ fmtHours(row.avg_sla) }}</template>
-          <template #cell-avg_reply="{ row }">{{ fmtHours(row.avg_reply) }}</template>
+        <div class="rp-card-head">
+          <h3>SLA theo loại đề xuất</h3>
+          <BaseButton variant="ghost" size="sm" @click="exportSlaBy('type')">Xuất Excel</BaseButton>
+        </div>
+        <DataTable :columns="slaTypeColumns" :rows="slaTypes" row-key="type_id" :clickable="false" :pagination="false">
+          <template #cell-rate="{ row }">{{ fmtRate(row.rate) }}</template>
         </DataTable>
       </section>
 
       <section class="rp-card">
         <div class="rp-card-head">
-          <h3>SLA theo người duyệt (Đúng hạn: {{ slaTotals.rate ?? 0 }}%)</h3>
+          <h3>SLA theo người duyệt (đúng hạn chung: {{ fmtRate(slaTotals.rate) }})</h3>
           <BaseButton variant="ghost" size="sm" @click="exportSlaBy('approver')">Xuất Excel</BaseButton>
         </div>
-        <DataTable :columns="approverColumns" :rows="slaApprovers" :clickable="false" :pagination="false">
-          <template #cell-rate="{ row }">{{ row.rate ?? 0 }}%</template>
-          <template #cell-avg_sla="{ row }">{{ fmtHours(row.avg_sla) }}</template>
-          <template #cell-avg_reply="{ row }">{{ fmtHours(row.avg_reply) }}</template>
+        <div v-if="!slaApprovers.length" class="faint">Chưa có lượt duyệt nào trong kỳ.</div>
+        <DataTable v-else :columns="approverColumns" :rows="slaApprovers" row-key="user_id" :clickable="false" :pagination="false" :scroll-x="1100">
+          <template #cell-rate="{ row }">{{ fmtRate(row.rate) }}</template>
+          <template #cell-avg_sla_hours="{ row }">{{ fmtHours(row.avg_sla_hours) }}</template>
+          <template #cell-avg_hours="{ row }">{{ fmtHours(row.avg_hours) }}</template>
+          <template #cell-avg_late_hours="{ row }">{{ fmtHours(row.avg_late_hours) }}</template>
         </DataTable>
       </section>
     </StateView>
@@ -112,13 +113,14 @@ const slaTypes = computed(() => sla.value?.by_type || []);
 const slaApprovers = computed(() => sla.value?.by_approver || []);
 const statusBars = computed(() => {
   const t = totals.value;
-  const sum = Number(t.submitted ?? t.total ?? 0) || 1;
+  const sum = Number(t.total || 0) || 1;
   return [
     { key: 'pending', label: 'Đang chờ', value: Number(t.pending || 0), color: 'var(--warn)' },
     { key: 'approved', label: 'Đã duyệt', value: Number(t.approved || 0), color: 'var(--ok)' },
     { key: 'rejected', label: 'Từ chối', value: Number(t.rejected || 0), color: 'var(--danger)' },
     { key: 'returned', label: 'Trả lại', value: Number(t.returned || 0), color: 'var(--accent)' },
-    { key: 'cancelled', label: 'Đã hủy', value: Number(t.cancelled || 0), color: 'var(--ink-faint)' }
+    { key: 'cancelled', label: 'Đã hủy', value: Number(t.cancelled || 0), color: 'var(--ink-faint)' },
+    { key: 'invalidated', label: 'Đã vô hiệu', value: Number(t.invalidated || 0), color: 'var(--ink-soft)' }
   ].filter((x) => x.value > 0).map((x) => ({ ...x, pct: Math.round((x.value / sum) * 100) }));
 });
 const viewState = computed(() => {
@@ -138,35 +140,26 @@ const typeColumns = [
   { key: 'avg_hours', label: 'Xử lý TB', align: 'right', width: 100 }
 ];
 
+const num = (key, label, width = 90) => ({ key, label, align: 'right', width });
 const slaGroupColumns = [
-  { key: 'group_name', label: 'Nhóm đề xuất', minWidth: 180 },
-  { key: 'total', label: 'Lượt', align: 'right', width: 75 },
-  { key: 'on_time', label: 'Đúng hạn', align: 'right', width: 90 },
-  { key: 'late', label: 'Trễ hạn', align: 'right', width: 85 },
-  { key: 'rate', label: 'Tỷ lệ', align: 'right', width: 80 },
-  { key: 'avg_sla', label: 'SLA TB', align: 'right', width: 90 },
-  { key: 'avg_reply', label: 'Phản hồi TB', align: 'right', width: 105 }
+  { key: 'group_name', label: 'Nhóm đề xuất', minWidth: 160 },
+  num('requests', 'Đề xuất'), num('overdue_requests', 'Có bước quá hạn', 130), num('overdue_pct', '% quá hạn'),
+  num('sla_steps', 'Bước có SLA', 105), num('on_time', 'Đúng hạn'), num('late', 'Trễ hạn'), num('pending_overdue', 'Đang quá hạn', 110), num('rate', '% đúng hạn', 100)
 ];
 const slaTypeColumns = [
-  { key: 'type_name', label: 'Loại đề xuất', minWidth: 180 },
-  { key: 'total', label: 'Lượt', align: 'right', width: 75 },
-  { key: 'on_time', label: 'Đúng hạn', align: 'right', width: 90 },
-  { key: 'late', label: 'Trễ hạn', align: 'right', width: 85 },
-  { key: 'rate', label: 'Tỷ lệ', align: 'right', width: 80 },
-  { key: 'avg_sla', label: 'SLA TB', align: 'right', width: 90 },
-  { key: 'avg_reply', label: 'Phản hồi TB', align: 'right', width: 105 }
+  { key: 'type_name', label: 'Loại đề xuất', minWidth: 160 },
+  num('sla_steps', 'Bước có SLA', 105), num('decided', 'Có kết quả', 100), num('on_time', 'Đúng hạn'), num('late', 'Trễ hạn'),
+  num('pending', 'Đang chờ'), num('pending_overdue', 'Đang quá hạn', 110), num('rate', '% đúng hạn', 100)
 ];
 const approverColumns = [
-  { key: 'user_name', label: 'Người duyệt', minWidth: 180 },
-  { key: 'total', label: 'Lượt', align: 'right', width: 75 },
-  { key: 'on_time', label: 'Đúng hạn', align: 'right', width: 90 },
-  { key: 'late', label: 'Trễ hạn', align: 'right', width: 85 },
-  { key: 'rate', label: 'Tỷ lệ', align: 'right', width: 80 },
-  { key: 'delegated', label: 'Ủy quyền', align: 'right', width: 90 },
-  { key: 'avg_sla', label: 'SLA TB', align: 'right', width: 90 },
-  { key: 'avg_reply', label: 'Phản hồi TB', align: 'right', width: 105 },
-  { key: 'pending_overdue', label: 'Đang quá hạn', align: 'right', width: 110 }
+  { key: 'name', label: 'Người duyệt', minWidth: 160 },
+  num('actions', 'Lượt xử lý'), num('on_time', 'Đúng hạn'), num('late', 'Trễ hạn'), num('rate', '% đúng hạn', 100),
+  num('avg_sla_hours', 'SLA TB'), num('avg_hours', 'Phản hồi TB', 105), num('avg_late_hours', 'Trễ TB'),
+  num('delegated', 'Xử lý thay (ủy quyền)', 130), num('pending', 'Đang chờ'), num('pending_overdue', 'Đang quá hạn', 110)
 ];
+
+const fmtRate = (v) => (v === null || v === undefined ? '—' : `${v}%`);
+const pct = (a, b) => (Number(b) > 0 ? `${Math.round((Number(a || 0) / Number(b)) * 100)}%` : '—');
 
 async function load() {
   loading.value = true;
@@ -186,7 +179,11 @@ async function load() {
 }
 
 function openFiltered(row) {
-  if (row?.type_id) router.push({ path: '/requests', query: { type_id: row.type_id, scope: 'all' } });
+  if (!row?.type_id) return;
+  // `visible` = mọi đề xuất người dùng được xem (đúng phạm vi mà số liệu trên bảng đã đếm).
+  const query = { type_id: row.type_id, scope: 'visible', from: filters.from || undefined, to: filters.to || undefined };
+  if (filters.department_id) query.department_id = filters.department_id;
+  router.push({ path: '/requests', query });
 }
 
 function doPrint() {

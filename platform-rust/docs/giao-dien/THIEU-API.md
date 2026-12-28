@@ -77,7 +77,7 @@ trình ký) cho hai tuyến trên để giao diện dựng nút đúng quyền t
 | goals | GET /api/goals | - | can_edit không tính cây khóa; can_checkin không tính mục tiêu hủy; thiếu cờ tạo/nhập theo kỳ | Ẩn/hiện nút |
 | training | POST /api/training/attempts/{aid}/grade | - | Không ghi graded_by | Tên người chấm |
 | training | POST /api/training/attempts/{aid}/submit | thiếu answers | Ghi đè đáp án đã lưu thành rỗng | Nộp bài |
-| esign | POST /api/esign | vai trò number | Luôn từ chối | Tạo hồ sơ có bước cấp số |
+| esign | POST /api/esign/{id}/number | - | Đã nhận vai trò number khi tạo (26/12/2026), nhưng thao tác điền số còn chuyển tiếp sang Node | Điền số khi đã tắt Node |
 | esign | POST /api/esign/verify, verify_url | - | Thông báo cũ "chưa đóng dấu"; verify_url trỏ giao diện cũ /#/ | Xác minh |
 | admin | POST /api/admin/users | users.manage, không roles.manage | 403 (Node chỉ kiểm khi gửi roles) | hr tạo tài khoản |
 | kpi | GET /api/kpi/violations, /annual/{id}, /quarter | - | Thiếu cờ xuất Phụ lục II, actions.recompute, cờ kiến nghị/trả lời theo dòng | Ẩn/hiện nút |

@@ -57,6 +57,23 @@
         </template>
       </DataTable>
     </StateView>
+
+    <template v-if="showPast">
+      <h4 class="mt-h">Đã diễn ra (30 ngày qua)</h4>
+      <p v-if="!pastRows.length" class="faint">Không có cuộc họp nào trong 30 ngày qua.</p>
+      <DataTable v-else :columns="pastCols" :rows="pastRows" @row-click="(r) => $emit('open', r.id)">
+        <template #cell-title="{ row }">
+          <div class="mt-title-cell">{{ row.title }}</div>
+          <div class="faint">{{ row.kind_name }}<template v-if="row.series_id"> · Lặp lại</template></div>
+        </template>
+        <template #cell-start_at="{ row }"><span class="tabular">{{ whenText(row) }}</span></template>
+        <template #cell-my_attendance="{ row }">
+          <StatusChip v-if="row.status === 'cancelled'" tone="cancelled">Đã hủy</StatusChip>
+          <StatusChip v-else-if="row.my_attendance" :tone="myAttendMeta(row).tone">{{ myAttendMeta(row).label }}</StatusChip>
+          <span v-else class="faint">Chưa điểm danh</span>
+        </template>
+      </DataTable>
+    </template>
     <ConfirmModal v-bind="confirm.bind.value" @close="confirm.close" @confirm="confirm.confirm" />
   </div>
 </template>
@@ -74,7 +91,8 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
-import { MEETING_STATUS, RESPONSE, optionsOf, useAct, useConfirm, whenText } from './util';
+import { todayIso } from '@/utils/format';
+import { MEETING_STATUS, RESPONSE, addDays, optionsOf, useAct, useConfirm, whenText } from './util';
 
 const props = defineProps({
   meta: { type: Object, required: true },
@@ -95,6 +113,13 @@ const scopes = computed(() => {
   return list;
 });
 const pendingInvites = ref([]);
+const pastRows = ref([]);
+const showPast = computed(() => props.scope === 'mine' && filters.when === 'upcoming' && !loading.value && !error.value);
+const pastCols = [
+  { key: 'title', label: 'Cuộc họp', minWidth: 220 },
+  { key: 'start_at', label: 'Thời gian', width: 190 },
+  { key: 'my_attendance', label: 'Điểm danh của tôi', width: 200 }
+];
 function myAttendMeta(row) {
   const a = row.my_attendance;
   if (a === 'present') return { label: 'Có mặt', tone: 'done' };
@@ -141,13 +166,15 @@ async function load() {
   loading.value = true;
   error.value = '';
   try {
-    const [r, inv] = await Promise.all([
+    const [r, inv, past] = await Promise.all([
       meetingsApi.list(query()),
-      props.scope === 'mine' ? meetingsApi.list({ scope: 'invites', when: 'upcoming' }).catch(() => []) : Promise.resolve([])
+      props.scope === 'mine' ? meetingsApi.list({ scope: 'invites', when: 'upcoming' }).catch(() => []) : Promise.resolve([]),
+      props.scope === 'mine' ? meetingsApi.list({ scope: 'mine', when: 'past', from: addDays(todayIso(), -30) }).catch(() => []) : Promise.resolve([])
     ]);
     if (my === seq) {
       rows.value = Array.isArray(r) ? r : [];
       if (props.scope === 'mine') pendingInvites.value = Array.isArray(inv) ? inv : [];
+      pastRows.value = Array.isArray(past) ? past : [];
     }
   } catch (e) {
     if (my === seq) error.value = e.message;

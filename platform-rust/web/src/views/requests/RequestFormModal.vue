@@ -356,10 +356,8 @@ async function submitForm(doSubmit) {
   try {
     let res;
     if (isEdit.value) {
+      // PUT kèm submit: true đã gửi duyệt ngay (http_req.rs::update).
       res = await requestsApi.update(props.editRequest.id, payload);
-      if (doSubmit) {
-        res = await requestsApi.submit(props.editRequest.id);
-      }
     } else {
       res = await requestsApi.create(payload);
     }

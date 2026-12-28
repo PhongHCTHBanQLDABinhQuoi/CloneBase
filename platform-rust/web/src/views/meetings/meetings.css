@@ -1,0 +1,25 @@
+/* Kiểu dùng chung của phân hệ Cuộc họp (tiền tố mt-). */
+.mt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.mt-tile { border: 0; background: transparent; padding: 0; text-align: left; display: flex; flex-direction: column; }
+.mt-input { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-xs); background: var(--surface); color: var(--ink); min-width: 0; }
+.mt-input:disabled { opacity: 0.6; }
+.mt-sel { width: 180px; }
+.mt-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mt-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mt-stack { display: flex; flex-direction: column; gap: 10px; }
+.mt-card { border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); padding: 10px 12px; font-size: 13px; }
+.mt-soft { background: var(--surface-2); }
+.mt-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); margin: 6px 0 0; }
+.mt-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mt-title-cell { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.mt-link { border: 0; background: transparent; padding: 0; color: var(--accent-strong); font-weight: 600; text-align: left; }
+.mt-warn { border: 1px solid var(--warn-border); background: var(--warn-soft); color: var(--warn); border-radius: var(--r); padding: 9px 12px; font-size: 12.5px; }
+.mt-kv { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 12px; font-size: 13.5px; margin: 0; }
+.mt-kv dt { color: var(--ink-faint); }
+.mt-kv dd { margin: 0; overflow-wrap: anywhere; }
+.mt-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mt-table th, .mt-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.mt-table th { background: var(--surface-2); font-size: 11.5px; color: var(--ink-soft); }
+.mt-num { text-align: right !important; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .mt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mt-sel { width: 100%; } .mt-kv { grid-template-columns: 1fr; } }

@@ -34,10 +34,11 @@
           <StatTile label="Đúng hạn" :value="kpiTotals.onTime" tone="info" />
           <StatTile label="Đang quá hạn" :value="kpiTotals.overdueOpen" tone="danger" />
         </div>
-        <DataTable :columns="kpiCols" :rows="kpiRows" @row-click="(r) => router.push({ path: '/tasks', query: { assignee_id: r.user_id || r.id } })">
+        <DataTable :columns="kpiCols" :rows="kpiRows" @row-click="openPerson">
           <template #cell-completionRate="{ row }">{{ fmtPct(row.completionRate) }}</template>
           <template #cell-onTimeRate="{ row }">{{ fmtPct(row.onTimeRate) }}</template>
           <template #cell-qualityRate="{ row }">{{ fmtPct(row.qualityRate) }}</template>
+          <template #cell-earlyRate="{ row }">{{ fmtPct(row.earlyRate) }}</template>
         </DataTable>
       </div>
       <div v-else-if="tab === 'hours'">
@@ -50,7 +51,7 @@
       </div>
       <div v-else class="tr-matrix">
         <div v-for="q in quads" :key="q.key" class="tr-quad">
-          <h4>{{ q.label }} ({{ (matrixData?.quadrants?.[q.key] || []).length }})</h4>
+          <h4>{{ q.label }} ({{ matrixData?.counts?.[q.key] ?? 0 }})</h4>
           <RouterLink v-for="t in matrixData?.quadrants?.[q.key] || []" :key="t.id" :to="`/tasks/${t.id}`" class="tr-m-item">
             <b>{{ t.title }}</b>
             <span class="faint">{{ t.assignee_name || '' }}</span>
@@ -68,6 +69,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { NDatePicker, NSelect } from 'naive-ui';
 import { tasksApi } from '@/api/tasks';
 import { useToastStore } from '@/stores/toast';
+import { useAuthStore } from '@/stores/auth';
 import { todayIso, yearStartIso } from '@/utils/format';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -79,6 +81,7 @@ import DeptSelect from '@/components/shared/DeptSelect.vue';
 
 const router = useRouter();
 const toast = useToastStore();
+const auth = useAuthStore();
 const tabList = [
   { key: 'kpi', label: 'Kết quả thực hiện' },
   { key: 'hours', label: 'Thời lượng & mức tải' },
@@ -95,14 +98,14 @@ const matrixData = ref(null);
 const labels = ref([]);
 const matrixScope = ref('mine');
 const matrixLabelId = ref(null);
-const matrixScopeOpts = [
+const matrixScopeOpts = computed(() => [
   { value: 'mine', label: 'Tôi chủ trì' },
   { value: 'assigned', label: 'Tôi giao' },
   { value: 'involved', label: 'Tôi liên quan' },
   { value: 'team', label: 'Nhân viên của tôi' },
   { value: 'dept', label: 'Phòng tôi' },
-  { value: 'all', label: 'Toàn cơ quan' }
-];
+  ...(auth.hasPerm('tasks.view_all') || auth.user?.is_admin ? [{ value: 'all', label: 'Toàn cơ quan' }] : [])
+]);
 const fmtPct = (v) => (v === null || v === undefined ? '—' : `${v}%`);
 const kpiTotals = computed(() => kpiRows.value.reduce((acc, r) => ({
   total: acc.total + (Number(r.total) || 0),
@@ -127,8 +130,13 @@ const kpiCols = [
   { key: 'qualityOk', label: 'Đạt CL', align: 'right', width: 75 },
   { key: 'completionRate', label: 'TL xong', align: 'right', width: 80 },
   { key: 'onTimeRate', label: 'TL đúng hạn', align: 'right', width: 100 },
-  { key: 'qualityRate', label: 'TL đạt CL', align: 'right', width: 90 }
+  { key: 'qualityRate', label: 'TL đạt CL', align: 'right', width: 90 },
+  { key: 'earlyRate', label: 'TL vượt', align: 'right', width: 85 }
 ];
+// Phạm vi "Tất cả" (máy chủ tự giới hạn) kèm đúng kỳ đang xem; mặc định "Tôi chủ trì" sẽ ra rỗng.
+function openPerson(r) {
+  router.push({ path: '/tasks', query: { scope: 'all', status: 'all', assignee_id: r.id, due_from: filters.from || undefined, due_to: filters.to || undefined } });
+}
 const hourCols = [
   { key: 'full_name', label: 'Nhân sự', minWidth: 180 },
   { key: 'hours_total', label: 'Tổng giờ', align: 'right', width: 95 },

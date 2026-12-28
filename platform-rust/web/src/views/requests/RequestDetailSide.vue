@@ -187,39 +187,13 @@
       </template>
     </BaseModal>
 
-    <!-- Modal trình ký điện tử -->
-    <BaseModal :open="!!esignFile" title="Trình ký điện tử" width="480px" @close="esignFile = null">
-      <div class="field-group">
-        <label>Tiêu đề hồ sơ ký</label>
-        <NInput v-model:value="esignForm.title" />
-      </div>
-      <div class="field-group">
-        <label>Người ký *</label>
-        <UserSelect v-model="esignForm.signer_ids" multiple />
-      </div>
-      <div class="field-row">
-        <div class="field-group">
-          <label>Thứ tự ký</label>
-          <NSelect v-model:value="esignForm.sign_order" :options="[{ value: 'sequential', label: 'Tuần tự' }, { value: 'parallel', label: 'Song song' }]" />
-        </div>
-        <div class="field-group">
-          <label>Hạn ký</label>
-          <NDatePicker v-model:formatted-value="esignForm.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" />
-        </div>
-      </div>
-      <div class="field-group" style="margin-bottom: 0">
-        <label>Người theo dõi</label>
-        <UserSelect v-model="esignForm.followers" multiple />
-      </div>
-      <template #footer>
-        <BaseButton variant="ghost" @click="esignFile = null">Hủy</BaseButton>
-        <BaseButton variant="primary" :disabled="!esignForm.signer_ids.length" @click="submitEsign">Trình ký</BaseButton>
-      </template>
-    </BaseModal>
+    <!-- Trình ký điện tử: dùng chung hộp thoại của phân hệ Ký số (đặt được vị trí chữ ký) -->
+    <EsignCreateModal :open="!!esignFile" :preset="esignPreset" :submit-with="createEsign" @close="esignFile = null" @created="onEsignCreated" />
   </aside>
 </template>
 
 <script setup>
+import EsignCreateModal from '@/views/esign/EsignCreateModal.vue';
 import { computed, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { NDatePicker, NInput, NSelect } from 'naive-ui';
@@ -261,7 +235,7 @@ const taskModal = ref(false);
 const taskForm = reactive({ title: '', assignee_id: null, due_date: null, description: '' });
 
 const esignFile = ref(null);
-const esignForm = reactive({ title: '', signer_ids: [], sign_order: 'sequential', due_date: null, followers: [] });
+const esignPreset = ref(null);
 
 function normalizeLink(link) {
   const clean = String(link || '').replace(/^#/, '');
@@ -327,31 +301,13 @@ async function submitTask() {
 }
 
 function openEsign(file) {
+  esignPreset.value = { file_id: file.id, file_name: file.original_name, lockFile: true, title: props.req.title || file.original_name, source_type: 'request', source_id: props.req.id };
   esignFile.value = file;
-  esignForm.title = props.req.title || file.original_name;
-  esignForm.signer_ids = [];
-  esignForm.sign_order = 'sequential';
-  esignForm.due_date = null;
-  esignForm.followers = [];
 }
-
-async function submitEsign() {
-  try {
-    // Máy chủ đọc danh sách người ký ở khóa `signers` (crates/platform-web/src/esign.rs), không phải `signer_ids`.
-    await requestsApi.createEsign(props.req.id, {
-      file_id: esignFile.value.id,
-      title: esignForm.title,
-      signers: esignForm.signer_ids,
-      sign_order: esignForm.sign_order,
-      ...(esignForm.due_date ? { due_date: esignForm.due_date } : {}),
-      ...(esignForm.followers?.length ? { followers: esignForm.followers } : {})
-    });
-    esignFile.value = null;
-    toast.push('Đã tạo hồ sơ trình ký điện tử.', 'success');
-    emit('reload');
-  } catch (e) {
-    toast.push(e.message || 'Không tạo được hồ sơ ký.', 'error');
-  }
+const createEsign = (body) => requestsApi.createEsign(props.req.id, body);
+function onEsignCreated() {
+  esignFile.value = null;
+  emit('reload');
 }
 </script>
 

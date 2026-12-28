@@ -42,7 +42,7 @@
       <NCheckbox v-model:checked="filters.overdue" @update:checked="apply">Quá hạn</NCheckbox>
       <TaskViewsMenu :active-id="vid" :snapshot="viewConfig" @apply="applyView" @select="selectView" @reset="resetView" />
       <div class="tk-mode-switch">
-        <BaseButton v-for="m in modes" :key="m.key" :variant="viewMode === m.key ? 'primary' : 'ghost'" size="sm" @click="setViewMode(m.key)">
+        <BaseButton v-for="m in modes" :key="m.key" :variant="viewMode === m.key ? 'primary' : 'ghost'" size="sm" :aria-label="m.label" :title="m.label" :aria-pressed="viewMode === m.key" @click="setViewMode(m.key)">
           <AppIcon :name="m.icon" :size="14" />
         </BaseButton>
       </div>
@@ -69,14 +69,16 @@
 
     <TaskBulkBar v-if="viewMode === 'list'" :ids="checkedIds" :projects="projects" :labels="labels" @clear="checkedIds = []" @done="onBulkDone" />
 
-    <StateView :state="viewState" icon="tasks" title="Chưa có công việc nào phù hợp" :message="errorMsg" @retry="load">
+    <!-- Lịch tự tải theo tháng đang xem nên nằm ngoài StateView (không bị dựng lại khi danh sách tải). -->
+    <TaskCalendarView v-if="viewMode === 'calendar'" :query="calendarQuery" @open="(t) => router.push(`/tasks/${t.id}`)" @pick-day="filterByDay" />
+
+    <StateView v-else :state="viewState" icon="tasks" title="Chưa có công việc nào phù hợp" :message="errorMsg" @retry="load">
       <template #action>
         <BaseButton v-if="canCreate" variant="primary" @click="formOpen = true">Giao công việc đầu tiên</BaseButton>
       </template>
 
       <TaskKanbanBoard v-if="viewMode === 'kanban'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @moved="load" />
       <TaskGanttView v-else-if="viewMode === 'gantt'" :tasks="tasks" :milestones="allMilestones" @open="(t) => router.push(`/tasks/${t.id}`)" @export="doExportGantt" @milestone-changed="loadMilestones" />
-      <TaskCalendarView v-else-if="viewMode === 'calendar'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @pick-day="filterByDay" @range-change="onCalRange" />
       <TaskListTable v-else v-model:checked="checkedIds" :tasks="tasks" :cols="cols" :group-by="groupBy" :labels="labels" @open="(t) => router.push(`/tasks/${t.id}`)" />
     </StateView>
 
@@ -98,7 +100,7 @@
       <div v-for="l in labels" :key="l.id" class="tk-lbl-row">
         <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-            <span class="tk-lbl-chip" :style="labelColorStyle(l.color)">{{ l.name }}</span>
+            <span class="tk-lbl-chip" :style="labelColorStyle(l.tone)">{{ l.name }}</span>
             <span class="faint tabular">{{ l.task_count ?? 0 }} việc</span>
           </div>
           <span v-if="l.description" class="faint">{{ l.description }}</span>
@@ -238,10 +240,10 @@ const statusOpts = [
 ];
 const prioOpts = Object.entries(TASK_PRIORITY).map(([value, m]) => ({ value, label: m.label }));
 const modes = [
-  { key: 'list', icon: 'layoutList' },
-  { key: 'kanban', icon: 'columns' },
-  { key: 'gantt', icon: 'gantt' },
-  { key: 'calendar', icon: 'calendarDays' }
+  { key: 'list', icon: 'layoutList', label: 'Danh sách' },
+  { key: 'kanban', icon: 'columns', label: 'Kanban' },
+  { key: 'gantt', icon: 'gantt', label: 'Gantt' },
+  { key: 'calendar', icon: 'calendarDays', label: 'Lịch' }
 ];
 const moreMenuOpts = computed(() => [
   ...(canCreate.value ? [{ label: 'Nhập từ Excel', key: 'import' }] : []),
@@ -271,6 +273,8 @@ function queryObj() {
     done_to: filters.done_to || ''
   };
 }
+
+const calendarQuery = computed(() => queryObj());
 
 /** Cấu hình để lưu thành chế độ xem — cùng dạng `{ query }` với giao diện cũ. */
 function viewConfig() {
@@ -370,12 +374,6 @@ function setViewMode(m) {
   if (m === 'gantt' && !allMilestones.value.length) loadMilestones();
   syncUrl();
 }
-function onCalRange({ due_from, due_to }) {
-  if (viewMode.value !== 'calendar') return;
-  filters.due_from = due_from;
-  filters.due_to = due_to;
-  load();
-}
 function filterByDay(iso) { filters.due_from = iso; filters.due_to = iso; viewMode.value = 'list'; apply(); }
 
 async function doExport(format) { try { await tasksApi.exportList(queryObj(), format); } catch (e) { toast.push(e.message, 'error'); } }
@@ -391,7 +389,7 @@ function onMoreMenu(key) {
 function startEditLabel(l) {
   editingLabelId.value = l.id;
   labelForm.name = l.name || '';
-  labelForm.color = l.color || 'blue';
+  labelForm.color = l.tone || 'blue';
   labelForm.description = l.description || '';
 }
 function cancelEditLabel() {
@@ -401,7 +399,7 @@ function cancelEditLabel() {
   labelForm.description = '';
 }
 async function saveLabel() {
-  const body = { name: labelForm.name.trim(), color: labelForm.color || 'blue', description: labelForm.description.trim() };
+  const body = { name: labelForm.name.trim(), tone: labelForm.color || 'blue', description: labelForm.description.trim() };
   try {
     if (editingLabelId.value) await tasksApi.updateLabel(editingLabelId.value, body);
     else await tasksApi.createLabel(body);

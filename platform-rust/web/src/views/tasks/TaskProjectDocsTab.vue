@@ -3,7 +3,7 @@
     <aside class="pdoc-side">
       <div class="pdoc-side-head">
         <b>Thư mục</b>
-        <BaseButton v-if="canManage" variant="ghost" size="sm" aria-label="Tạo thư mục" @click="openFolder(null)">
+        <BaseButton v-if="canUpload" variant="ghost" size="sm" :aria-label="activeFolderId === null ? 'Tạo thư mục' : 'Tạo thư mục con'" :title="activeFolderId === null ? 'Tạo thư mục' : 'Tạo thư mục con trong thư mục đang chọn'" @click="openFolder(null)">
           <AppIcon name="plus" :size="14" />
         </BaseButton>
       </div>
@@ -11,12 +11,13 @@
         <AppIcon name="folder" :size="14" />
         <span>Tất cả tài liệu</span>
       </button>
-      <div v-for="f in folders" :key="f.id" :class="['pdoc-folder-row', { active: activeFolderId === f.id }]">
-        <button type="button" class="pdoc-folder-btn" @click="activeFolderId = f.id">
+      <div v-for="f in tree" :key="f.id" :class="['pdoc-folder-row', { active: activeFolderId === f.id }]">
+        <button type="button" class="pdoc-folder-btn" :style="{ paddingLeft: `${f.depth * 14}px` }" @click="activeFolderId = f.id">
           <AppIcon name="folder" :size="14" />
           <span>{{ f.name }}</span>
+          <span v-if="f.file_count" class="faint tabular">{{ f.file_count }}</span>
         </button>
-        <div v-if="canManage" class="pdoc-f-acts">
+        <div v-if="canManage || Number(f.created_by) === Number(auth.user?.id)" class="pdoc-f-acts">
           <button type="button" class="pdoc-ic" aria-label="Đổi tên thư mục" @click.stop="openFolder(f)"><AppIcon name="edit" :size="12" /></button>
           <button type="button" class="pdoc-ic" aria-label="Xóa thư mục" @click.stop="delFolder = f"><AppIcon name="trash" :size="12" /></button>
         </div>
@@ -68,7 +69,7 @@
     </BaseModal>
 
     <BaseModal :open="!!moveTarget" title="Chuyển tệp sang thư mục" width="400px" @close="moveTarget = null">
-      <NSelect v-model:value="moveFolderId" :options="[{ value: 0, label: 'Thư mục gốc' }, ...folders.map((f) => ({ value: f.id, label: f.name }))]" />
+      <NSelect v-model:value="moveFolderId" :options="[{ value: 0, label: 'Thư mục gốc' }, ...tree.map((f) => ({ value: f.id, label: `${'— '.repeat(f.depth)}${f.name}` }))]" />
       <template #footer><BaseButton variant="ghost" @click="moveTarget = null">Hủy</BaseButton><BaseButton variant="primary" @click="doMove">Chuyển</BaseButton></template>
     </BaseModal>
 
@@ -91,6 +92,7 @@ import { NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { tasksApi } from '@/api/tasks';
 import { useToastStore } from '@/stores/toast';
+import { useAuthStore } from '@/stores/auth';
 import { fmtSize } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -101,6 +103,7 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 
 const props = defineProps({ projectId: { type: [Number, String], required: true } });
 const toast = useToastStore();
+const auth = useAuthStore();
 
 const loading = ref(true);
 const errorMsg = ref('');
@@ -128,6 +131,21 @@ const fileCols = [
   { key: '_actions', label: 'Thao tác', width: 165, sortable: false }
 ];
 
+// Cây thư mục: duyệt theo parent_id (máy chủ đã sắp theo tên).
+const tree = computed(() => {
+  const out = [];
+  const ids = new Set(folders.value.map((f) => Number(f.id)));
+  const walk = (parent, depth) => {
+    for (const f of folders.value) {
+      const p = ids.has(Number(f.parent_id)) ? Number(f.parent_id) : 0;
+      if (p !== parent || depth > 10) continue;
+      out.push({ ...f, depth });
+      walk(Number(f.id), depth + 1);
+    }
+  };
+  walk(0, 0);
+  return out;
+});
 const filteredFiles = computed(() => (activeFolderId.value === null ? files.value : files.value.filter((f) => Number(f.folder_id) === Number(activeFolderId.value))));
 const activeFolderName = computed(() => (activeFolderId.value === null ? 'Tất cả tài liệu' : folderName(activeFolderId.value)));
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !filteredFiles.value.length ? 'empty' : 'ready'));
@@ -159,7 +177,7 @@ function openFolder(f) {
 async function saveFolder() {
   try {
     if (editFolder.value) await tasksApi.updateFolder(editFolder.value.id, { name: folderNameInput.value.trim() });
-    else await tasksApi.addFolder(props.projectId, { name: folderNameInput.value.trim() });
+    else await tasksApi.addFolder(props.projectId, { name: folderNameInput.value.trim(), parent_id: activeFolderId.value || null });
     folderModal.value = false;
     load();
   } catch (e) { toast.push(e.message, 'error'); }

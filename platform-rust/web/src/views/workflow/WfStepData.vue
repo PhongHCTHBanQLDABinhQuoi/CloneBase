@@ -8,6 +8,10 @@
       </span>
     </div>
 
+    <div v-if="job.status === 'active' && job.template?.options?.lock_general && job.general_locked" class="faint ws-lock">
+      Thông tin chung đã khóa sau bước đầu tiên (quản lý quy trình vẫn sửa được).
+    </div>
+
     <div v-for="g in groups" :key="g.key" :class="['ws-group', `ws-${g.state}`]">
       <button type="button" class="ws-sum" :aria-expanded="!!open[g.key]" @click="open[g.key] = !open[g.key]">
         <AppIcon :name="open[g.key] ? 'chevronDown' : 'chevronRight'" :size="14" />
@@ -17,7 +21,18 @@
         <StatusChip v-if="g.missing" tone="danger">thiếu {{ g.missing }} bắt buộc</StatusChip>
       </button>
 
-      <dl v-if="open[g.key]" class="ws-kv">
+      <div v-if="open[g.key] && editing === g.key" class="ws-edit">
+        <WfDataFields v-model="draft" :fields="editFields(g)" :all-fields="job.fields" :hidden="job.hidden_fields" :files-meta="job.files_meta || {}" />
+        <div class="ws-actions">
+          <BaseButton size="sm" :loading="saving" @click="save(g)">Lưu dữ liệu bước</BaseButton>
+          <BaseButton size="sm" variant="ghost" @click="editing = ''">Bỏ qua</BaseButton>
+        </div>
+      </div>
+      <div v-else-if="open[g.key] && canEdit(g)" class="ws-actions">
+        <BaseButton size="sm" variant="secondary" @click="start(g)">Nhập / sửa tại chỗ</BaseButton>
+      </div>
+
+      <dl v-if="open[g.key] && editing !== g.key" class="ws-kv">
         <template v-for="f in g.fields" :key="f.key">
           <dt v-if="f.type === 'title'" class="ws-title">{{ f.label }}</dt>
           <template v-else>
@@ -33,14 +48,57 @@
 </template>
 
 <script setup>
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { workflowApi } from '@/api/workflow';
+import { useToastStore } from '@/stores/toast';
+import WfDataFields from './WfDataFields.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import WfValue from './WfValue.vue';
-import { isEmptyValue } from './wfUtils';
+import { clone, emptyOf, isEmptyValue, NO_INPUT, same } from './wfUtils';
 
 const props = defineProps({ job: { type: Object, required: true } });
+const emit = defineEmits(['saved']);
+const toast = useToastStore();
+const editing = ref('');
+const draft = ref({});
+const saving = ref(false);
+
+/** Theo cờ máy chủ: thông tin chung `edit`, bước hiện tại `edit_step`, bước đã qua `edit_prev`. */
+function canEdit(g) {
+  const perm = props.job.perm || {};
+  if (props.job.status !== 'active' || !editFields(g).some((f) => !NO_INPUT.includes(f.type))) return false;
+  if (g.state === 'general') return !!perm.edit;
+  if (g.state === 'current') return !!perm.edit_step;
+  if (g.state === 'past' && g.key !== 'orphan') return !!perm.edit_prev;
+  return false;
+}
+const editFields = (g) => g.fields.filter((f) => !hidden.value.has(f.key));
+function start(g) {
+  draft.value = clone(props.job.data || {});
+  editing.value = g.key;
+}
+async function save(g) {
+  const values = {};
+  for (const f of editFields(g)) {
+    if (NO_INPUT.includes(f.type)) continue;
+    const v = draft.value[f.key] ?? emptyOf(f);
+    if (!same(v, props.job.data?.[f.key] ?? emptyOf(f))) values[f.key] = v;
+  }
+  if (!Object.keys(values).length) return (editing.value = '');
+  saving.value = true;
+  try {
+    await workflowApi.updateJob(props.job.id, { data: values });
+    editing.value = '';
+    toast.push('Đã lưu dữ liệu bước', 'ok');
+    emit('saved');
+  } catch (e) {
+    toast.push(e.message, 'danger', 5000);
+  } finally {
+    saving.value = false;
+  }
+}
 
 const STATES = {
   current: { label: 'Bước hiện tại', tone: 'doing' },
@@ -114,6 +172,10 @@ h4 { margin: 0; font-size: 13px; }
 .ws-kv { display: grid; grid-template-columns: minmax(110px, 180px) 1fr; gap: 6px 14px; margin: 0; padding: 4px 12px 10px; font-size: 13.5px; }
 .ws-kv dt { color: var(--ink-faint); }
 .ws-kv dd { margin: 0; min-width: 0; word-break: break-word; }
+.ws-edit { padding: 4px 12px 10px; }
+.ws-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 12px 8px; }
+.ws-edit .ws-actions { padding-inline: 0; }
+.ws-lock { margin-bottom: 8px; font-size: 12.5px; }
 .ws-title { grid-column: 1 / -1; font-weight: 700; }
 .ws-req { color: var(--danger); }
 .ws-io { font-size: 11px; border: 1px solid var(--border); border-radius: var(--r-pill); padding: 0 6px; }

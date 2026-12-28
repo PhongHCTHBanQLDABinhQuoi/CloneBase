@@ -473,3 +473,14 @@ async fn quan_tri_khong_quan_ho_so_cua_nguoi_khac() {
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM audit_logs WHERE action = 'esign.void' AND user_id = 9 AND entity_id = ?").bind(id).fetch_one(&db).await.unwrap();
     assert_eq!(n, 1);
 }
+
+#[test]
+fn buoc_cap_so_luon_la_buoc_cuoi() {
+    let row = |uid: i64, role: &'static str, step: i64| (uid, role, step, "[]".to_string(), false);
+    let mut list = vec![row(3, "number", 1), row(1, "sign", 2), row(2, "approve", 3)];
+    number_step_last(&mut list).unwrap();
+    assert_eq!(list.iter().map(|s| (s.0, s.2)).collect::<Vec<_>>(), vec![(1, 2), (2, 3), (3, 4)]);
+    assert!(number_step_last(&mut vec![row(3, "number", 1)]).is_err(), "phải có người ký");
+    assert!(number_step_last(&mut vec![row(1, "sign", 1), row(2, "number", 2), row(3, "number", 3)]).is_err(), "chỉ một bước cấp số");
+    assert_eq!(ext::number_placements().len(), 2);
+}

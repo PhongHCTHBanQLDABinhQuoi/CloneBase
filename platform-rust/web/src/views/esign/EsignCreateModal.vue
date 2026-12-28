@@ -1,7 +1,7 @@
 <template>
   <BaseModal :open="open" :title="replaces ? `Trình ký hồ sơ thay thế cho ${replaces.code}` : 'Trình ký điện tử'" width="1140px" @close="close">
-    <p class="faint cr-top">{{ meta?.disclaimer }}</p>
-    <p v-if="meta?.font && !meta.font.ok" class="cr-err">{{ meta.font.warning }}</p>
+    <p class="faint cr-top">{{ cfg?.disclaimer }}</p>
+    <p v-if="cfg?.font && !cfg.font.ok" class="cr-err">{{ cfg.font.warning }}</p>
     <p v-if="replaces" class="cr-note">Hồ sơ cũ sẽ bị vô hiệu ngay khi trình ký hồ sơ mới.</p>
 
     <div class="cr-grid">
@@ -18,8 +18,12 @@
       <div class="cr-form">
         <div class="field-group">
           <label>Tệp PDF *</label>
-          <div v-if="fileId" class="cr-file"><b>{{ fileName || `Tệp #${fileId}` }}</b><span v-if="source" class="faint">Từ {{ meta?.sourceTypes?.[source.type] || source.type }} #{{ source.id }}</span></div>
-          <div class="cr-row">
+          <template v-if="preset?.files">
+            <NSelect :value="fileId" :options="preset.files" placeholder="Chọn tệp" aria-label="Tệp PDF" @update:value="chooseFile" />
+            <div v-if="!preset.files.length" class="faint">Hãy đính kèm tệp PDF và khóa tệp trước khi trình ký.</div>
+          </template>
+          <div v-else-if="fileId" class="cr-file"><b>{{ fileName || `Tệp #${fileId}` }}</b><span v-if="source" class="faint">Từ {{ cfg?.sourceTypes?.[source.type] || source.type }} #{{ source.id }}</span></div>
+          <div v-if="!preset?.files && !preset?.lockFile" class="cr-row">
             <label class="cr-upload">
               <input type="file" accept="application/pdf,.pdf" :disabled="uploading" @change="onUpload" />
               <span>{{ uploading ? 'Đang tải lên…' : 'Tải PDF lên' }}</span>
@@ -46,10 +50,10 @@
         <div class="field-group">
           <label>Người ký / xác nhận *</label>
           <div v-for="(s, i) in signers" :key="s.key" class="cr-signer" :style="{ borderLeftColor: s.color }">
-            <UserSelect :model-value="s.user_id" :exclude-ids="signers.filter((x) => x !== s).map((x) => x.user_id).filter(Boolean)" @update:model-value="(v) => (s.user_id = v)" />
+            <UserSelect :model-value="s.user_id" :exclude-ids="signers.filter((x) => x !== s).map((x) => x.user_id).filter(Boolean)" :only-ids="s.role === 'number' ? numberUsers : null" :placeholder="s.role === 'number' ? 'Chọn văn thư...' : 'Chọn người...'" @update:model-value="(v) => (s.user_id = v)" />
             <div class="cr-row">
-              <NSelect :value="s.role" :options="roleOpts" size="small" style="width: 130px" aria-label="Vai trò" @update:value="(v) => setRole(s, v)" />
-              <span class="faint">{{ s.role === 'approve' ? 'không đặt chữ ký' : s.placements.length ? `${s.placements.length} vị trí` : 'chưa đặt vị trí' }}</span>
+              <NSelect :value="s.role" :options="roleOptsFor(s)" size="small" :consistent-menu-width="false" style="width: 150px" aria-label="Vai trò" @update:value="(v) => setRole(s, v)" />
+              <span class="faint">{{ s.role === 'approve' ? 'không đặt chữ ký' : s.role === 'number' ? numberHint(s) : s.placements.length ? `${s.placements.length} vị trí` : 'chưa đặt vị trí' }}</span>
               <span class="cr-spacer" />
               <BaseButton variant="ghost" size="sm" :disabled="i === 0" aria-label="Lên" @click="move(i, -1)"><AppIcon name="arrowUp" :size="14" /></BaseButton>
               <BaseButton variant="ghost" size="sm" :disabled="i === signers.length - 1" aria-label="Xuống" @click="move(i, 1)"><AppIcon name="arrowDown" :size="14" /></BaseButton>
@@ -63,11 +67,11 @@
         <div class="field-group"><label>Hạn ký</label><NDatePicker v-model:formatted-value="due" type="datetime" value-format="yyyy-MM-dd HH:mm" format="dd/MM/yyyy HH:mm" clearable style="width: 100%" /></div>
         <div class="field-group">
           <label>Thời hạn mỗi lượt (giờ làm việc)</label>
-          <NInputNumber v-model:value="slaHours" :min="1" :max="720" clearable :placeholder="`Theo thiết lập chung: ${meta?.slaHours ?? '—'}`" />
+          <NInputNumber v-model:value="slaHours" :min="1" :max="720" clearable :placeholder="`Theo thiết lập chung: ${cfg?.slaHours ?? '—'}`" />
         </div>
-        <div v-if="meta?.providers?.length" class="field-group">
+        <div v-if="cfg?.providers?.length" class="field-group">
           <label>Hình thức ký</label>
-          <NSelect v-model:value="provider" :options="meta.providers.map((p) => ({ value: p.code, label: p.configured ? p.name : `${p.name} (chưa cấu hình)`, disabled: !p.configured }))" />
+          <NSelect v-model:value="provider" :options="cfg.providers.map((p) => ({ value: p.code, label: p.configured ? p.name : `${p.name} (chưa cấu hình)`, disabled: !p.configured }))" />
         </div>
         <div class="field-group"><label>Nội dung trình</label><NInput v-model:value="description" type="textarea" :rows="3" :maxlength="5000" /></div>
       </div>
@@ -95,17 +99,23 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import PdfViewer from './PdfViewer.vue';
-import { BOX_SIZE, ROLES, SIGNER_COLORS } from './constants';
+import { BOX_SIZE, NUMBER_DATE_BOX, ROLES, SIGNER_COLORS } from './constants';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
   meta: { type: Object, default: null },
-  // { file_id, file_name, title, source_type, source_id, replaces: {id, code}, signers: [{user_id, role}] }
-  preset: { type: Object, default: null }
+  // { file_id, file_name, title, source_type, source_id, replaces: {id, code}, signers: [{user_id, role}],
+  //   lockFile: không cho đổi tệp, files: [{value, label}] = chỉ chọn trong các tệp này }
+  preset: { type: Object, default: null },
+  // Phân hệ gọi có tuyến trình ký riêng (đề xuất, quy trình) truyền hàm gửi của mình; bỏ trống = POST /api/esign.
+  submitWith: { type: Function, default: null }
 });
 const emit = defineEmits(['close', 'created']);
 const toast = useToastStore();
 const dir = useDirectoryStore();
+// Nhúng từ phân hệ khác thì không có sẵn meta, hộp thoại tự tải.
+const ownMeta = ref(null);
+const cfg = computed(() => props.meta || ownMeta.value);
 
 const fileId = ref(null);
 const fileName = ref('');
@@ -130,13 +140,17 @@ const srcLoading = ref(false);
 const srcError = ref('');
 let seq = 0;
 
-// Bước "Cấp số" không đưa vào: máy chủ hiện từ chối khi tạo hồ sơ.
-const roleOpts = ['sign', 'initial', 'approve'].map((k) => ({ value: k, label: ROLES[k].label }));
+// "Cấp số, ngày ban hành" chỉ giao được cho văn thư (meta.numberUsers) và chỉ một người mỗi hồ sơ.
+const numberUsers = computed(() => cfg.value?.numberUsers || []);
+const canNumber = computed(() => numberUsers.value.length > 0);
+const roleKeys = computed(() => ['sign', 'initial', 'approve', ...(canNumber.value ? ['number'] : [])]);
+const roleOptsFor = (s) => roleKeys.value.map((k) => ({ value: k, label: ROLES[k].label, disabled: k === 'number' && signers.value.some((x) => x !== s && x.role === 'number') }));
 const groupOpts = [{ value: '', label: 'Mọi nguồn' }, { value: 'request', label: 'Đề xuất' }, { value: 'workflow', label: 'Quy trình' }, { value: 'docs', label: 'Văn bản' }];
 const placeable = computed(() => signers.value.filter((s) => s.role !== 'approve'));
 const nameOf = (s) => (s.user_id ? dir.userName(s.user_id) : '(chưa chọn người)');
 const curOptions = computed(() => placeable.value.map((s) => ({ value: s.key, label: `${ROLES[s.role].label} – ${nameOf(s)} (${s.placements.length} vị trí)` })));
-const boxes = computed(() => placeable.value.flatMap((s) => s.placements.map((p, i) => ({ ...p, key: `${s.key}:${i}`, color: s.color, solid: s.key === curKey.value, removable: true, label: `${ROLES[s.role].label}: ${nameOf(s)}` }))));
+const boxes = computed(() => placeable.value.flatMap((s) => s.placements.map((p, i) => ({ ...p, key: `${s.key}:${i}`, color: s.color, solid: s.key === curKey.value, removable: true, label: s.role === 'number' ? (i === 0 ? 'Ô Số' : 'Ô Ngày ban hành') : `${ROLES[s.role].label}: ${nameOf(s)}` }))));
+const numberHint = (s) => ['chưa đặt: hệ thống đặt ô Số, ô Ngày ở đầu trang 1', 'đã đặt ô Số, bấm tiếp để đặt ô Ngày', 'đã đặt ô Số và ô Ngày'][s.placements.length];
 const srcState = computed(() => (srcLoading.value ? 'loading' : srcError.value ? 'error' : sources.value.length ? 'ready' : 'empty'));
 
 watch(placeable, (list) => {
@@ -161,7 +175,7 @@ watch(() => props.open, (v) => {
   title.value = p.title || '';
   order.value = 'sequential';
   signers.value = [];
-  (p.signers?.length ? p.signers : [{}]).forEach((s) => addSigner(s.user_id || null, ['sign', 'initial', 'approve'].includes(s.role) ? s.role : 'sign'));
+  (p.signers?.length ? p.signers : [{}]).forEach((s) => addSigner(s.user_id || null, roleKeys.value.includes(s.role) ? s.role : 'sign'));
   curKey.value = placeable.value[0]?.key ?? null;
   watchers.value = [];
   due.value = null;
@@ -170,6 +184,7 @@ watch(() => props.open, (v) => {
   description.value = '';
   unplaced.value = '';
   pickerOpen.value = false;
+  if (!props.meta && !ownMeta.value) esignApi.meta().then((m) => { ownMeta.value = m; }).catch((e) => toast.push(e.message, 'danger'));
 }, { immediate: true }); // liên kết sâu ?new=1 có thể mở hộp thoại ngay lúc component được gắn
 
 function setFile(id, name, src, suggested) {
@@ -179,6 +194,9 @@ function setFile(id, name, src, suggested) {
   signers.value.forEach((s) => { s.placements = []; });
   if (!title.value.trim()) title.value = String(suggested || name || '').replace(/\.pdf$/i, '').slice(0, 300);
 }
+function chooseFile(id) {
+  setFile(id, props.preset.files.find((f) => f.value === id)?.label || '', source.value, '');
+}
 async function onUpload(e) {
   const f = e.target.files?.[0];
   if (!f) return;
@@ -187,7 +205,7 @@ async function onUpload(e) {
     input.value = '';
     return toast.push('Chỉ chọn tệp PDF', 'warn');
   }
-  const max = props.meta?.uploadMaxMb;
+  const max = cfg.value?.uploadMaxMb;
   if (max && f.size > max * 1024 * 1024) {
     input.value = '';
     return toast.push(`Tệp vượt quá ${max} MB`, 'warn');
@@ -217,8 +235,10 @@ function pickSource(s) {
   pickerOpen.value = false;
 }
 function setRole(s, role) {
+  const wasNumber = s.role === 'number';
   s.role = role;
-  if (role === 'approve') s.placements = [];
+  if (role === 'number' && s.user_id && !numberUsers.value.includes(s.user_id)) s.user_id = null;
+  if (role === 'approve' || role === 'number' || wasNumber) s.placements = [];
   else s.placements = s.placements.map((p) => {
     const b = BOX_SIZE[role];
     return { ...p, ...b, x: Math.min(p.x, 1 - b.w), y: Math.min(p.y, 1 - b.h) };
@@ -231,8 +251,9 @@ function move(i, d) {
 function place({ page, rx, ry }) {
   const s = signers.value.find((x) => x.key === curKey.value);
   if (!s || s.role === 'approve') return toast.push('Thêm người ký (Ký / Ký nháy) trước khi đặt vị trí', 'warn');
+  if (s.role === 'number' && s.placements.length >= 2) return toast.push('Bước cấp số chỉ có ô Số và ô Ngày ban hành', 'warn');
   if (s.placements.length >= 50) return toast.push('Tối đa 50 vị trí cho mỗi người', 'warn');
-  const { w, h } = BOX_SIZE[s.role];
+  const { w, h } = s.role === 'number' && s.placements.length === 1 ? NUMBER_DATE_BOX : BOX_SIZE[s.role];
   const clamp = (v, max) => +Math.max(0, Math.min(max, v)).toFixed(4);
   s.placements.push({ page, x: clamp(rx - w / 2, 1 - w), y: clamp(ry - h / 2, 1 - h), w, h });
 }
@@ -251,14 +272,14 @@ async function submit(confirmed) {
   if (!signers.value.some((s) => s.role === 'sign')) return toast.push('Cần ít nhất một người có vai trò Ký.', 'warn');
   const list = signers.value;
   if (!list.length || list.some((s) => !s.user_id)) return toast.push('Chọn người cho mọi dòng người ký, hoặc bỏ dòng trống', 'warn');
-  const missing = list.filter((s) => s.role !== 'approve' && !s.placements.length);
+  const missing = list.filter((s) => (s.role === 'sign' || s.role === 'initial') && !s.placements.length);
   if (!confirmed && missing.length) {
     unplaced.value = missing.map(nameOf).join(', ');
     return;
   }
   saving.value = true;
   try {
-    const r = await esignApi.create({
+    const r = await (props.submitWith || esignApi.create)({
       file_id: fileId.value,
       title: title.value.trim(),
       description: description.value.trim() || null,
@@ -272,7 +293,7 @@ async function submit(confirmed) {
       provider: provider.value,
       replaces_id: replaces.value?.id || null
     });
-    toast.push(`Đã trình ký — mã hồ sơ ${r.code}`, 'ok');
+    toast.push(`Đã trình ký — mã hồ sơ ${r?.code || ''}`, 'ok');
     emit('created', r);
   } catch (e) {
     toast.push(e.message, 'danger');

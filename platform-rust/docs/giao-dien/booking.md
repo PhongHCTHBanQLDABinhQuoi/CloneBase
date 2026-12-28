@@ -4,12 +4,10 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 84 · `/ui` đã Có: 76 · Một phần: 6 · Thiếu: 2 → mức phủ ≈ 94% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
+- Số chức năng (dòng bảng mục 2): 84 · `/ui` đã Có: 84 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 12:01
 - **Đây là phân hệ được dựng lại đầy đủ nhất.** Toàn bộ 24 tuyến `/api/booking/*` mà giao diện cũ dùng đều đã có trong Rust và **đều được `/ui` mới gọi**, kể cả các việc khó: đặt lặp lại + đặt nhiều tài nguyên (batch + xem trước), nhóm lượt đặt (xem / duyệt cả nhóm / hủy từ lượt này), đổi tài nguyên, nhận (pickup) và trả kèm nhật ký nhiên liệu, quy định đặt, báo cáo tháng và hai kiểu xuất Excel.
-- Khoảng trống còn lại **không phải chức năng lõi mà là điều hướng**: chi tiết lượt đặt vẫn là ngăn kéo gắn `?id=` (`/booking/:id` chỉ chuyển hướng); bộ lọc của Danh sách **không ghi lên địa chỉ** (Lịch tuần đã ghi `kind`, `date`).
-- Chưa lọc Danh sách theo một tài nguyên / chỉ lượt sắp tới (dòng 28) và trang Tài nguyên chưa có nút **Lịch** (dòng 69).
-- Mất vài chi tiết nhỏ trong hiển thị: người đi cùng chỉ còn tên (bản cũ có ảnh đại diện), ô "Chưa ghi nhận trả" ở báo cáo không còn tô đỏ, trạng thái rỗng của Lịch tuần phòng họp không còn câu chỉ đường "thêm phòng tại Lịch họp", chi tiết không còn dải đường dẫn (breadcrumb).
-- Bản cũ cũng không dùng hết máy chủ: Rust có `GET /api/booking/bookings?resource_id=&when=upcoming&limit=`, `GET /api/booking/rules` (bảng quy định toàn hệ thống) mà cả hai giao diện đều chưa dùng.
+- Điều hướng đã đủ: bộ lọc Danh sách nằm trên địa chỉ, nút Lùi đóng chi tiết, lọc được theo một tài nguyên, trang Tài nguyên có nút **Lịch**.
+- Bản cũ cũng không dùng hết máy chủ: Rust có `GET /api/booking/rules` (bảng quy định toàn hệ thống) mà cả hai giao diện đều chưa dùng.
 - **Tài liệu đối chiếu Base (`doi-chieu-base-C-office.md`, 15/12) đã lỗi thời cho phân hệ này**: nó ghi `rules`, `batch`, `group*`, `change-resource`, `pickup` là "Proxy-Node", nhưng `main.rs` nay merge cả `booking::routes_with` lẫn `booking::routes_rest` → **không tuyến nào còn nhờ Node** (chỉ `/api/files`, `/api/comments` trong ngăn kéo chi tiết là Node phục vụ qua cổng). Ước lượng "~55%" trong tài liệu đó cần cập nhật.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -23,7 +21,7 @@
 | 3 | Số đếm | Số lượt **của tôi sắp tới** và **chờ tôi duyệt** | GET /api/booking/counts | **Có** | Trả đúng 2 khóa `{mine, approve}`. `mine` = lượt của tôi còn hiệu lực (`status open` + `when=upcoming`); `approve` = 0 nếu không phải người duyệt tài nguyên nào. `/ui` thêm 2 ô số bấm được, mở thẳng Danh sách theo phạm vi. |
 | 4 | Điều hướng | Mở sẵn form đặt lịch khi vào bằng `?new=1` (từ thông báo, trang khác) | — | **Có** | `/ui` xóa `new` khỏi địa chỉ sau khi mở. |
 | 5 | Điều hướng | Mở thẳng một lượt đặt từ thông báo / phân hệ khác | GET /api/booking/bookings/{id} | **Có** | Thông báo của máy chủ trỏ `/booking/{id}`; `/ui` nhận qua `?id=` và theo dõi thay đổi địa chỉ khi đang đứng sẵn ở trang. |
-| 6 | Điều hướng | **Địa chỉ riêng cho chi tiết** (`/booking/:id`) để gửi liên kết, mở tab mới, nút Lùi của trình duyệt | — | **Một phần** (`/booking/:id` chỉ chuyển hướng về ngăn kéo `?id=`; mở/đóng dùng `router.replace` nên nút Lùi không đóng chi tiết, không có trang riêng) | Cần tuyến con `/booking/:id` (và giữ `?id=` để tương thích liên kết cũ). |
+| 6 | Điều hướng | **Địa chỉ riêng cho chi tiết** (`/booking/:id`) để gửi liên kết, mở tab mới, nút Lùi của trình duyệt | — | **Có** (mở chi tiết thêm một mục lịch sử duyệt nên nút Lùi đóng ngăn kéo; `/booking/:id` và `?id=` gửi và mở tab mới được (dạng ngăn kéo, không tách trang riêng); chấm lại 26/12/2026 12:01) | Cần tuyến con `/booking/:id` (và giữ `?id=` để tương thích liên kết cũ). |
 
 ### B. Lịch tuần theo tài nguyên
 
@@ -38,7 +36,7 @@
 | 13 | Lưới | Ở loại **Phòng họp**, lịch gồm cả cuộc họp đã đặt phòng; bấm mở **đúng cuộc họp đó** | GET /api/booking/calendar (kind=room) | **Có** (`BookingWeekTab.vue::openItem` đi theo `item.link`, thẻ không có `link` bị khóa) | Dùng `item.link` máy chủ trả (`/meetings/{id}`); cuộc họp người dùng không được xem có `link = null` và tiêu đề đã bị che → để thẻ không bấm được. |
 | 14 | Lưới | Nút **+** trong ô ngày: đặt nhanh tài nguyên đó, ngày đó (mặc định 08:00–11:00) | (mở form) | **Có** | Chỉ hiện từ hôm nay trở đi. |
 | 15 | Chú thích | Dải màu trạng thái (Chờ duyệt · Đã duyệt · Đã hoàn thành, thêm Cuộc họp khi xem phòng) | — | **Có** | |
-| 16 | Trạng thái rỗng | Thông điệp riêng khi chưa có tài nguyên loại đó, phòng họp thì chỉ đường sang Lịch họp | — | **Một phần** (chỉ câu chung "Chưa có tài nguyên loại này") | Thêm câu "Thêm phòng tại Lịch họp" khi `kind = room`; `/ui` đã có dòng ghi chú phòng họp ở cuối nhưng không ở ô rỗng. |
+| 16 | Trạng thái rỗng | Thông điệp riêng khi chưa có tài nguyên loại đó, phòng họp thì chỉ đường sang Lịch họp | — | **Có** (Lịch tuần phòng họp rỗng: "Thêm phòng họp tại mục Cuộc họp"; chấm lại 26/12/2026 12:01) | Thêm câu "Thêm phòng tại Lịch họp" khi `kind = room`; `/ui` đã có dòng ghi chú phòng họp ở cuối nhưng không ở ô rỗng. |
 
 ### C. Danh sách lượt đặt
 
@@ -49,13 +47,13 @@
 | 19 | Bộ lọc | Lọc theo **loại tài nguyên** | GET /api/booking/bookings?kind= | **Có** | |
 | 20 | Bộ lọc | Lọc **trạng thái**: "Chờ duyệt, đã duyệt" (`open`) + 5 trạng thái | GET /api/booking/bookings?status= | **Có** | `pending` Chờ duyệt · `approved` Đã duyệt · `rejected` Từ chối · `cancelled` Đã hủy · `completed` Đã hoàn thành (`meeting` chỉ dùng cho lịch tuần). Ẩn ô lọc ở tab Chờ tôi duyệt. |
 | 21 | Bộ lọc | Lọc khoảng ngày **Từ – Đến** | GET /api/booking/bookings?from=&to= | **Có** | Máy chủ so `end_at >= from 00:00:00` và `start_at <= to 23:59:59` (giao khoảng, không phải chỉ ngày bắt đầu). |
-| 22 | Bộ lọc | **Bộ lọc nằm trên địa chỉ** (chia sẻ được, giữ khi F5) | — | **Một phần** (chỉ `tab` và `scope` lên địa chỉ) | Đưa `q, kind, status, from, to` lên địa chỉ như bản cũ. |
+| 22 | Bộ lọc | **Bộ lọc nằm trên địa chỉ** (chia sẻ được, giữ khi F5) | — | **Có** (`BookingListTab.vue` ghi `scope, q, kind, resource_id, when, status, from, to, limit` lên địa chỉ; chấm lại 26/12/2026 12:01) | Đưa `q, kind, status, from, to` lên địa chỉ như bản cũ. |
 | 23 | Bảng | Mỗi dòng: giờ + thứ/ngày (ghi cả ngày kết thúc nếu khác ngày) · tài nguyên + loại · mục đích + điểm đến · người sử dụng + phòng · trạng thái + huy hiệu **Chưa trả** | GET /api/booking/bookings | **Có** | Trả nguyên bản ghi `bk_bookings` + `requester_name`, `department_name`, `decided_by_name`, `resource_label` (tài nguyên đã xóa → "(đã xóa)"), `can_approve`. "Chưa trả" tính phía trình duyệt: `approved` + không phải phòng + `end_at` đã qua. |
 | 24 | Bảng | Số lượt đặt của kết quả hiện tại | — | **Có** | Máy chủ cắt `limit` mặc định 300 (tối đa 1000) — nên ghi chú khi đủ 300 dòng. |
 | 25 | Bảng | **Duyệt nhanh** ngay trên dòng | POST /api/booking/bookings/{id}/approve | **Có** | Chỉ dòng có `can_approve` (= `pending` và mình là người duyệt). Máy chủ kiểm trùng lại lúc duyệt → có thể trả 409 "không thể duyệt" nếu cuộc họp chen vào sau. |
 | 26 | Bảng | **Từ chối nhanh** trên dòng, bắt buộc lý do | POST /api/booking/bookings/{id}/reject `{ note }` | **Có** | Thiếu `note` → 400. |
 | 27 | Bảng | Bấm dòng mở chi tiết | — | **Có** | |
-| 28 | Bộ lọc | Lọc theo **một tài nguyên cụ thể**, chỉ lượt **sắp tới**, đổi số dòng | GET /api/booking/bookings?resource_id=&when=upcoming&limit= | **Thiếu** (`BookingListTab.vue` không gửi `resource_id`, `when`, `limit`) | Rust có sẵn, cả giao diện cũ lẫn mới đều chưa dùng. Hữu ích cho nút "Lịch" ở trang Tài nguyên (mục 69) và cho ô số "Lịch sắp tới của tôi". |
+| 28 | Bộ lọc | Lọc theo **một tài nguyên cụ thể**, chỉ lượt **sắp tới**, đổi số dòng | GET /api/booking/bookings?resource_id=&when=upcoming&limit= | **Có** (ô "Tài nguyên cụ thể" (khóa theo loại + mã vì phòng và xe đếm mã riêng), "Sắp tới", số dòng 300/500/1000; chấm lại 26/12/2026 12:01) | Rust có sẵn, cả giao diện cũ lẫn mới đều chưa dùng. Hữu ích cho nút "Lịch" ở trang Tài nguyên (mục 69) và cho ô số "Lịch sắp tới của tôi". |
 
 ### D. Đặt lịch / sửa lượt đặt
 
@@ -82,11 +80,11 @@
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
 |---|---|---|---|---|---|
-| 45 | Chi tiết | Đầu trang: đường dẫn (Đặt lịch › Danh sách), tiêu đề, phụ đề "Loại: tài nguyên, khoảng giờ", huy hiệu trạng thái + loại | GET /api/booking/bookings/{id} | **Một phần** (ngăn kéo: có tiêu đề + 2 huy hiệu, không có đường dẫn và phụ đề khoảng giờ) | `kind_label` máy chủ trả sẵn. |
+| 45 | Chi tiết | Đầu trang: đường dẫn (Đặt lịch › Danh sách), tiêu đề, phụ đề "Loại: tài nguyên, khoảng giờ", huy hiệu trạng thái + loại | GET /api/booking/bookings/{id} | **Có** (ngăn kéo có đường dẫn "Đặt lịch › tab đang đứng", tiêu đề, phụ đề loại + tài nguyên + khoảng giờ, hai huy hiệu; chấm lại 26/12/2026 12:01) | `kind_label` máy chủ trả sẵn. |
 | 46 | Chi tiết | **Dải cảnh báo "Hiện có lịch trùng"** khi lượt đang chờ duyệt bị trùng | GET /api/booking/bookings/{id} → `conflicts` | **Có** | `conflicts` là **chuỗi mô tả** do máy chủ dựng, chỉ khác null khi `status = pending`. |
 | 47 | Chi tiết | **Dải cảnh báo** đã qua giờ sử dụng mà chưa ghi nhận trả | — (tính từ `status`, `end_at`) | **Có** | Chỉ hiện khi `can.return`. |
 | 48 | Chi tiết | **Khối thông tin**: tài nguyên (+ sức chứa, nơi để) · lái xe · thời gian + chuỗi lặp · quy định tài nguyên · đã nhận (ai, lúc nào, km + nhiên liệu khi nhận, ghi chú) · mục đích · điểm đến · điểm đón · số người đi · người sử dụng + phòng · khách ngoài · ghi chú · duyệt/từ chối (ai, lúc nào, ý kiến) · hủy (ai, lúc nào, lý do) · nhật ký xe (km đầu–cuối, tổng km, nhiên liệu) | GET /api/booking/bookings/{id} | **Có** | `resource` gồm `label, seats, location, odometer, driver_user_name, driver_name, manager_name`; phòng họp chỉ trả tập khóa rút gọn. `rules{max_per_month, max_hours, buffer_min}`. Lưu ý `fuel_*` so bằng `!== null` (0% là giá trị hợp lệ). |
-| 49 | Chi tiết | Người đi cùng hiện **ảnh đại diện** + danh sách tên | GET /api/booking/bookings/{id} → `participants[]` · danh bạ | **Một phần** (chỉ danh sách tên) | `participants` là mảng **mã người dùng**, phải tra danh bạ ra tên/ảnh. |
+| 49 | Chi tiết | Người đi cùng hiện **ảnh đại diện** + danh sách tên | GET /api/booking/bookings/{id} → `participants[]` · danh bạ | **Có** (`UserAvatar` + họ tên tra từ danh bạ; chấm lại 26/12/2026 12:01) | `participants` là mảng **mã người dùng**, phải tra danh bạ ra tên/ảnh. |
 | 50 | Xử lý | **Duyệt** kèm ý kiến (không bắt buộc) | POST /api/booking/bookings/{id}/approve `{ note }` | **Có** | Theo `can.approve`. Máy chủ kiểm trùng lần cuối → 409 kèm gợi ý "từ chối hoặc đổi thời gian". |
 | 51 | Xử lý | **Từ chối** (bắt buộc lý do) | POST /api/booking/bookings/{id}/reject `{ note }` | **Có** | Theo `can.approve`. |
 | 52 | Xử lý | **Hủy lượt đặt** (bắt buộc lý do) | POST /api/booking/bookings/{id}/cancel `{ reason }` | **Có** | Theo `can.cancel` = lượt còn hiệu lực và (người quản lý, hoặc người đăng ký khi chưa kết thúc). |
@@ -111,7 +109,7 @@
 | 66 | Danh sách | Nút **Thêm** xe công / thiết bị (không có với phòng họp) | POST /api/booking/resources | **Có** | Chỉ `perms.manage`. Máy chủ chỉ nhận `kind` là `vehicle` hoặc `equipment`. |
 | 67 | Danh sách | Liên kết **quản lý phòng họp tại Lịch họp** | — | **Có** | Phòng họp là dữ liệu của phân hệ Lịch họp, `booking` chỉ đọc. |
 | 68 | Bảng | Mỗi dòng: tên + mã nội bộ + mã tài sản + huy hiệu **Tạm ngừng** · biển số + số chỗ / sức chứa / loại thiết bị · lái xe + số km · nơi để + mô tả · chế độ duyệt ("Cần duyệt: <tên>" / "Cần duyệt" / "Tự xác nhận") · quy định đặt | GET /api/booking/resources?all=1 | **Có** | Mỗi dòng có `rules{}`, `can_approve`, `manager_name`, `driver_user_name`. |
-| 69 | Bảng | Nút **Lịch** mở Lịch tuần đã lọc đúng loại tài nguyên | — | **Thiếu** (`BookingResourcesTab.vue` chỉ có Nhật ký · Quy định · Sửa · Xóa) | Nên mở thẳng lịch tuần lọc theo `kind` (và nếu làm mục 9 thì theo cả tài nguyên). |
+| 69 | Bảng | Nút **Lịch** mở Lịch tuần đã lọc đúng loại tài nguyên | — | **Có** (`BookingResourcesTab.vue` nút "Lịch" mở Lịch tuần đúng loại; chấm lại 26/12/2026 12:01) | Nên mở thẳng lịch tuần lọc theo `kind` (và nếu làm mục 9 thì theo cả tài nguyên). |
 | 70 | Bảng | **Nhật ký** sử dụng tài nguyên: số km hiện tại, tổng km, 100 lượt gần nhất (thời gian, mục đích + điểm đến, người dùng, km đầu/cuối, số km, ghi chú); bấm dòng mở lượt đặt | GET /api/booking/resources/{rid}/log | **Có** | Chỉ các lượt `completed`. Bản cũ chỉ cho xe; `/ui` mở cho cả thiết bị (máy chủ không chặn) — chấp nhận được. |
 | 71 | Bảng | **Quy định đặt**: số lượt tối đa mỗi tháng của mỗi người, số giờ tối đa mỗi lượt, khoảng đệm giữa các lượt (phút) | PUT /api/booking/resources/{kind}/{rid}/rules | **Có** | Hiện theo `can_approve` (đã gồm người có quyền quản lý). Giới hạn: 1–1000 lượt, 0,25–744 giờ, 0–1440 phút; để trống = không giới hạn. Khoảng đệm áp dụng cả với cuộc họp đặt phòng. |
 | 72 | Bảng | **Sửa** tài nguyên | PUT /api/booking/resources/{rid} | **Có** | Chỉ `perms.manage`, không áp dụng cho phòng họp. |
@@ -128,7 +126,7 @@
 | 78 | Ô số | 4 ô: lượt sử dụng đã duyệt · giờ sử dụng · km xe công · cuộc họp đặt phòng | GET /api/booking/report | **Có** | `totals{count, hours, km, meetings, fuel_liters, fuel_cost}`. |
 | 79 | Ô số | Dòng tổng **nhiên liệu xe công**: số lít và chi phí | GET /api/booking/report | **Có** | Chỉ hiện khi khác 0. |
 | 80 | Bảng | Theo từng tài nguyên: loại · tên + mã/biển số · số lượt · đã hoàn thành · số giờ · km · lít nhiên liệu · chi phí nhiên liệu · số người sử dụng · chưa ghi nhận trả · cuộc họp · giờ họp | GET /api/booking/report | **Có** | Cột không áp dụng trả `null` (km/nhiên liệu chỉ cho xe; cuộc họp/giờ họp chỉ cho phòng; chưa trả không tính cho phòng). Tài nguyên tạm ngừng mà không phát sinh thì không liệt kê. |
-| 81 | Bảng | Cột **Chưa ghi nhận trả** tô đỏ khi khác 0 | — | **Một phần** (hiện số thường) | Đây là cột cần người quản lý để mắt tới nhất. |
+| 81 | Bảng | Cột **Chưa ghi nhận trả** tô đỏ khi khác 0 | — | **Có** (`BookingReportTab.vue` tô đỏ khi khác 0; chấm lại 26/12/2026 12:01) | Đây là cột cần người quản lý để mắt tới nhất. |
 | 82 | Xuất | **Xuất Excel tổng hợp** (13 cột theo tài nguyên) | GET /api/booking/report?month=&kind=&format=xlsx | **Có** | Tệp `.xlsx` thật. `format=csv` cũng được (có BOM, chống chèn công thức). |
 | 83 | Xuất | **Xuất Excel nhật ký chi tiết** từng lượt trong tháng (19 cột: loại, tài nguyên, mục đích, giờ bắt đầu/kết thúc, số giờ, người dùng, phòng, điểm đến, km đầu/cuối/số km, giờ nhận, nhiên liệu nhận/trả/lít/chi phí, trạng thái, ghi chú) | GET /api/booking/report?format=xlsx&detail=1 | **Có** | Lấy các lượt `approved` + `completed` bắt đầu trong tháng. |
 | 84 | Ghi chú | Dòng giải thích cách tính (lượt đã duyệt/hoàn thành bắt đầu trong tháng, km lấy từ nhật ký trả xe, phòng tính thêm cuộc họp) | — | **Có** | |

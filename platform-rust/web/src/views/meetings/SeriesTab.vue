@@ -60,9 +60,9 @@ import StatusChip from '@/components/ui/StatusChip.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
-import { SERIES_TONE, optionsOf, useAct, useConfirm } from './util';
+import { SERIES_TONE, optionsOf, showSeriesResult, useAct, useConfirm } from './util';
 
-defineProps({ meta: { type: Object, required: true } });
+const props = defineProps({ meta: { type: Object, required: true } });
 const emit = defineEmits(['open', 'create', 'changed']);
 const { busy, run, toast } = useAct();
 const confirm = useConfirm();
@@ -110,8 +110,17 @@ function createFixed() {
   }, async () => {
     const r = await run(() => meetingsApi.fixedSeries(true));
     if (r) {
-      const errs = r.errors?.length ? `, lỗi ${r.errors.map((x) => x.title).join(', ')}` : '';
-      toast.push(`Đã tạo ${r.created?.length || 0} lịch, bỏ qua ${r.skipped?.length || 0}${errs}`, errs ? 'warn' : 'ok', 6000);
+      const groups = [
+        ...(r.created || []).map((x) => ({ state: 'Đã tạo', title: x.title, note: `${x.meetings ?? 0} lần họp` })),
+        ...(r.skipped || []).map((x) => ({ state: 'Đã có, bỏ qua', title: x.title })),
+        ...(r.errors || []).map((x) => ({ state: 'Lỗi', title: x.title, note: x.error }))
+      ];
+      showSeriesResult({
+        title: 'Lịch họp cố định hằng tuần',
+        summary: `Đã tạo ${r.created?.length || 0} lịch, bỏ qua ${r.skipped?.length || 0}, lỗi ${r.errors?.length || 0}.`,
+        groups,
+        conflicts: (r.created || []).flatMap((x) => x.conflicts || [])
+      });
       emit('changed');
     }
     return r;
@@ -120,7 +129,9 @@ function createFixed() {
 async function generate() {
   const r = await run(() => meetingsApi.generateSeries());
   if (!r) return;
-  toast.push(`Đã xét ${r.series} chuỗi: thêm ${r.created}, gỡ ${r.removed}, bố trí lại phòng ${r.healed}, kết thúc ${r.ended}, trùng phòng ${r.conflicts?.length || 0}`, r.errors?.length ? 'warn' : 'ok', 7000);
+  const text = `Đã xét ${r.series} chuỗi: thêm ${r.created}, gỡ ${r.removed}, bố trí lại phòng ${r.healed}, kết thúc ${r.ended}, trùng phòng ${r.conflicts?.length || 0}.`;
+  if (r.conflicts?.length) showSeriesResult({ title: 'Kết quả sinh lịch', summary: text, conflicts: r.conflicts });
+  else toast.push(text, r.errors?.length ? 'warn' : 'ok', 7000);
   emit('changed');
 }
 function pauseRow(row) {
@@ -142,12 +153,14 @@ function pauseRow(row) {
 function resumeRow(row) {
   confirm.ask({
     title: 'Tiếp tục chuỗi họp',
-    message: `Hệ thống sẽ tạo lại lịch cho “${row.title}” trong kỳ sinh trước.`,
+    message: `Hệ thống sẽ tạo lại lịch cho “${row.title}” trong ${props.meta.series?.horizonDays ?? '—'} ngày tới.`,
     okText: 'Tiếp tục'
   }, async () => {
     const r = await run(() => meetingsApi.resumeSeries(row.id));
     if (r) {
-      toast.push(`Đã tiếp tục: thêm ${r.created ?? 0}, gỡ ${r.removed ?? 0}, trùng phòng ${r.conflicts?.length || 0}.`, r.conflicts?.length ? 'warn' : 'ok', 6000);
+      const text = `Đã tiếp tục: thêm ${r.created ?? 0} lần họp, trùng phòng ${r.conflicts?.length || 0}.`;
+      if (r.conflicts?.length) showSeriesResult({ title: 'Tiếp tục chuỗi họp', summary: text, conflicts: r.conflicts });
+      else toast.push(text, 'ok', 6000);
       emit('changed');
     }
     return r;

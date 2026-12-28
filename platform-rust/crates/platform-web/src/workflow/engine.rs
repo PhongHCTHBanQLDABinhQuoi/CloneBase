@@ -271,14 +271,17 @@ pub async fn can_create(db: &mut Db, u: &User, tpl: &Value) -> R<bool> {
     let d = ids_of(&tpl["create_depts"]);
     Ok(d.is_empty() || can_manage(u, tpl) || in_depts(db, u, &d).await?)
 }
+/// Người ủy quyền mà `uid` đang xử lý thay trên phiếu này. Ủy quyền không áp dụng cho phiếu do chính mình lập.
+fn delegated_from(principals: &[i64], uid: i64, job: &Value) -> Option<i64> {
+    let a = n(job, "assignee_id")?;
+    (st(job, "status") == "active" && a != uid && n(job, "created_by") != Some(uid) && principals.contains(&a)).then_some(a)
+}
 /// Người đang xử lý, hoặc được người xử lý ủy quyền.
 pub fn is_handler(db: &Db, u: &User, job: &Value) -> bool {
-    let a = n(job, "assignee_id");
-    a == Some(u.id) || (st(job, "status") == "active" && a.is_some_and(|a| db.principals.contains(&a)))
+    n(job, "assignee_id") == Some(u.id) || delegated_from(&db.principals, u.id, job).is_some()
 }
 pub fn on_behalf_of(db: &Db, u: &User, job: &Value) -> Option<i64> {
-    let a = n(job, "assignee_id")?;
-    (st(job, "status") == "active" && a != u.id && db.principals.contains(&a)).then_some(a)
+    delegated_from(&db.principals, u.id, job)
 }
 pub async fn can_manage_job(db: &mut Db, u: &User, job: &Value) -> R<bool> {
     if u.is_admin {
@@ -1210,4 +1213,17 @@ pub async fn auto_archive(db: &mut Db, uid: Option<i64>, tid: i64, days: i64) ->
         hist(db, *id, uid, "archive", &format!("tự động lưu trữ sau {days} ngày kết thúc"), None).await?;
     }
     Ok(ids.len() as i64)
+}
+
+#[cfg(test)]
+mod delegation_tests {
+    use super::*;
+
+    #[test]
+    fn delegate_cannot_act_on_own_job() {
+        let job = json!({"assignee_id": 2, "status": "active", "created_by": 3});
+        assert_eq!(delegated_from(&[2], 1, &job), Some(2));
+        assert_eq!(delegated_from(&[2], 3, &job), None);
+        assert_eq!(delegated_from(&[], 1, &job), None);
+    }
 }

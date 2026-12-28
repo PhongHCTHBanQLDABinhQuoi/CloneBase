@@ -1,9 +1,10 @@
 <template>
   <BaseModal :open="open" :title="job ? 'Sửa phiếu quy trình' : 'Khởi tạo phiếu quy trình'" width="720px" @close="$emit('close')">
-    <div v-if="!job" class="field-group">
-      <label>Quy trình *</label>
-      <NSelect v-model:value="form.template_id" filterable :options="tplOptions" placeholder="Chọn quy trình..." @update:value="onTemplate" />
-      <div v-if="!tplOptions.length" class="faint">Không có quy trình nào bạn được tạo phiếu.</div>
+    <WfTemplatePicker v-if="picking" :templates="templates" @pick="pick" />
+    <template v-else>
+    <div v-if="!job" class="field-group wjf-chosen">
+      <span>Quy trình: <b>{{ tpl?.name }}</b></span>
+      <BaseButton variant="ghost" size="sm" @click="form.template_id = null">Đổi quy trình</BaseButton>
     </div>
     <div v-if="!job && tpl" class="wjf-intro">
       <div v-if="tpl.description" class="wjf-desc">{{ tpl.description }}</div>
@@ -20,7 +21,7 @@
     </template>
     <div v-else class="faint field-group">Thông tin chung của phiếu đang khóa — chỉ sửa được trường của bước.</div>
 
-    <WfDataFields v-model="data" :fields="shownFields" :files-meta="job?.files_meta || {}" />
+    <WfDataFields v-model="data" :fields="shownFields" :all-fields="job?.fields || tpl?.fields || []" :hidden="job?.hidden_fields || []" :files-meta="job?.files_meta || {}" />
 
     <template v-if="!job && form.template_id">
       <div class="field-group"><label>Người xử lý bước đầu (để trống: theo cấu hình quy trình)</label><UserSelect v-model="form.assignee_id" /></div>
@@ -38,14 +39,15 @@
           </span>
           <label class="wjf-up">
             <AppIcon name="upload" :size="13" /><span>{{ uploading ? 'Đang tải...' : 'Chọn tệp' }}</span>
-            <input type="file" multiple hidden :disabled="uploading" @change="uploadExtra" />
+            <input type="file" multiple class="wjf-input" :disabled="uploading" @change="uploadExtra" />
           </label>
         </div>
       </div>
     </template>
+    </template>
     <template #footer>
       <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
-      <BaseButton :loading="saving" @click="save">{{ job ? 'Lưu thay đổi' : 'Khởi tạo' }}</BaseButton>
+      <BaseButton v-if="!picking" :loading="saving" @click="save">{{ job ? 'Lưu thay đổi' : 'Khởi tạo' }}</BaseButton>
     </template>
   </BaseModal>
 </template>
@@ -62,6 +64,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import WfDataFields from './WfDataFields.vue';
+import WfTemplatePicker from './WfTemplatePicker.vue';
 import { clone, emptyOf, isEmptyValue, NO_INPUT, same } from './wfUtils';
 
 const props = defineProps({
@@ -79,7 +82,7 @@ const reqs = ref([]);
 const extraFiles = ref([]);
 const uploading = ref(false);
 
-const tplOptions = computed(() => props.templates.filter((t) => t.can_create).map((t) => ({ label: t.name, value: t.id })));
+const picking = computed(() => !props.job && !form.template_id);
 const tpl = computed(() => props.templates.find((t) => t.id === form.template_id) || null);
 const startStep = computed(() => {
   const steps = tpl.value?.steps || [];
@@ -111,13 +114,16 @@ watch(() => props.open, (v) => {
   Object.assign(form, {
     template_id: j?.template_id || props.templateId || null,
     title: j?.title || '', description: j?.description || '', urgent: !!j?.urgent,
-    assignee_id: null, followers: [...(tpl.value?.default_followers || [])], link_request_id: null
+    assignee_id: null, followers: [], link_request_id: null
   });
+  // Đọc người theo dõi mặc định SAU khi đã gán quy trình (trước đó `tpl` còn là quy trình cũ).
+  form.followers = [...(tpl.value?.default_followers || [])];
   extraFiles.value = [];
   data.value = clone(j?.data || {});
 }, { immediate: true });
 
-function onTemplate() {
+function pick(id) {
+  form.template_id = id;
   data.value = {};
   form.followers = [...(tpl.value?.default_followers || [])];
 }
@@ -176,6 +182,9 @@ async function save() {
 .wjf-intro { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 12px; font-size: 13px; }
 .wjf-desc { color: var(--ink-soft); margin-bottom: 6px; white-space: pre-wrap; }
 .wjf-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wjf-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.wjf-up:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wjf-chosen { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .wjf-files { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .wjf-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: var(--r-xs); border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; }
 .wjf-x { border: none; background: transparent; color: var(--ink-faint); padding: 0; }

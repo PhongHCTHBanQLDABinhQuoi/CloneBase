@@ -7,14 +7,14 @@
       </template>
     </PageHeader>
 
-    <SubNav v-model="tab" :tabs="TABS" aria-label="Phân mục quy trình" />
+    <SubNav :model-value="tab" :tabs="TABS" aria-label="Phân mục quy trình" @update:model-value="goTab" />
 
     <div class="wv-body">
       <WfJobsTab v-if="tab === 'jobs'" :key="jobsTemplate || 0" :templates="templates" :meta="meta" :version="version" :initial-template="jobsTemplate" @open="openJob" @changed="bump" />
       <WfBoardTab v-else-if="tab === 'board'" :templates="templates" :version="version" @open="openJob" @changed="bump" />
-      <WfTemplatesTab v-else-if="tab === 'templates'" :templates="templates" :meta="meta" :loading="loading" :error="error" @reload="loadBase" @create="openCreate" @jobs="showJobs" @board="showBoard" />
+      <WfTemplatesTab v-else-if="tab === 'templates'" :templates="templates" :meta="meta" :loading="loading" :error="error" @reload="loadBase" @create="openCreate" @jobs="showJobs" @board="showBoard" @report="(id) => showFor('report', id)" @handlers="(id) => showFor('handlers', id)" />
       <WfReportTab v-else-if="tab === 'report'" :templates="templates" />
-      <WfHandlersTab v-else-if="tab === 'handlers'" :templates="templates" />
+      <WfHandlersTab v-else-if="tab === 'handlers'" :templates="templates" @open-handler="showHandler" />
     </div>
 
     <WfJobDrawer :job-id="jobId" :meta="meta" :version="drawerVersion" @close="openJob(null)" @open="openJob" @changed="bump" @edit="openEdit" />
@@ -23,7 +23,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { workflowApi } from '@/api/workflow';
 import { useDirectoryStore } from '@/stores/directory';
 import { useToastStore } from '@/stores/toast';
@@ -49,16 +49,17 @@ const TABS = [
 ];
 const dir = useDirectoryStore();
 const toast = useToastStore();
-const { route, getParam, setQuery } = useUrlQuery();
+const { getParam, setQuery } = useUrlQuery();
 
-const tab = ref(TABS.some((t) => t.key === getParam('tab')) ? getParam('tab') : 'jobs');
+// Địa chỉ là nguồn duy nhất của tab và phiếu đang mở.
+const tab = computed(() => (TABS.some((t) => t.key === getParam('tab')) ? getParam('tab') : 'jobs'));
 const meta = ref({});
 const templates = ref([]);
 const loading = ref(true);
 const error = ref('');
 const version = ref(0);
 const drawerVersion = ref(0);
-const jobId = ref(Number(getParam('job')) || null);
+const jobId = computed(() => Number(getParam('job')) || null);
 const jobsTemplate = ref(null);
 const formOpen = ref(false);
 const editJob = ref(null);
@@ -81,8 +82,7 @@ async function loadBase() {
 function bump() { version.value += 1; }
 function reload() { loadBase(); bump(); drawerVersion.value += 1; }
 function openJob(id) {
-  jobId.value = id || null;
-  setQuery({ job: id || '' });
+  setQuery({ job: id || '', print: '' });
 }
 function openCreate(templateId) {
   editJob.value = null;
@@ -99,24 +99,23 @@ function onSaved(id) {
   if (editJob.value) drawerVersion.value += 1;
   else openJob(id);
 }
+/** Tham số riêng của từng màn, bỏ khi chuyển màn. */
+const CLEAR = { tpl: '', wt: '', design: '', import: '', assignee_id: '', scope: '', status: '' };
+function goTab(key) {
+  jobsTemplate.value = null;
+  setQuery({ ...CLEAR, tab: key === 'jobs' ? '' : key });
+}
 function showJobs(templateId) {
   jobsTemplate.value = templateId;
-  tab.value = 'jobs';
+  setQuery({ ...CLEAR, tab: '' });
 }
-
-async function showBoard(templateId) {
-  // Ghi `tpl` lên URL trước khi dựng bảng để bảng mở đúng quy trình.
-  await setQuery({ tab: 'board', tpl: templateId });
-  tab.value = 'board';
+const showFor = (key, templateId) => setQuery({ ...CLEAR, tab: key, tpl: templateId });
+const showBoard = (templateId) => showFor('board', templateId);
+/** Bấm một dòng ở "Người xử lý": xem các phiếu người đó đang giữ (trong phạm vi được xem). */
+function showHandler({ userId, templateId }) {
+  jobsTemplate.value = templateId || null;
+  setQuery({ ...CLEAR, tab: '', assignee_id: userId, scope: 'visible' });
 }
-
-watch(tab, (v) => {
-  if (v !== 'jobs') jobsTemplate.value = null;
-  setQuery(v === 'board' ? { tab: v } : { tab: v === 'jobs' ? '' : v, tpl: '' });
-});
-watch(() => route.query.job, (v) => {
-  if (route.path === '/workflow') jobId.value = Number(v) || null;
-});
 
 onMounted(() => {
   dir.load();

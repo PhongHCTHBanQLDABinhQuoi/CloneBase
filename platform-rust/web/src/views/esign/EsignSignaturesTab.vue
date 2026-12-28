@@ -1,7 +1,6 @@
 <template>
   <div>
     <div class="st-head">
-      <p class="faint">{{ DISCLAIMER_SHORT }}</p>
       <BaseButton @click="creating = true"><AppIcon name="plus" :size="15" /><span>Thêm chữ ký</span></BaseButton>
     </div>
     <StateView :state="state" :message="errorMsg" title="Chưa có mẫu chữ ký" icon="pen" @retry="load">
@@ -59,8 +58,8 @@
       <div class="faint">Xem trước trực tiếp theo lựa chọn hiện tại:</div>
       <div :class="['st-sample', { black: form.color === 'black' }]">
         <div v-if="form.show_image" style="font-style: italic; opacity: 0.75">[Ảnh chữ ký]</div>
-        <div v-if="liveSampleLines.length">{{ liveSampleLines.join(' · ') }}</div>
-        <div v-else-if="!form.show_image" class="faint">(Cần bật ít nhất ảnh chữ ký hoặc họ tên)</div>
+        <div v-if="liveSample">{{ liveSample }}</div>
+        <div v-if="!form.show_image && !form.show_name" class="faint">(Cần bật ít nhất ảnh chữ ký hoặc họ tên)</div>
       </div>
       <div v-if="editable" class="st-row">
         <BaseButton size="sm" :loading="saving" @click="saveAp">Lưu mẫu của tôi</BaseButton>
@@ -80,16 +79,17 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { NCheckbox, NSelect } from 'naive-ui';
 import { esignApi } from '@/api/esign';
 import { useToastStore } from '@/stores/toast';
-import { relTime } from '@/utils/format';
+import { useAuthStore } from '@/stores/auth';
+import { pad2, relTime } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import EsignSignatureModal from './EsignSignatureModal.vue';
-import { DISCLAIMER_SHORT } from './constants';
 
 const toast = useToastStore();
+const auth = useAuthStore();
 const sigs = ref([]);
 const loading = ref(true);
 const errorMsg = ref('');
@@ -105,13 +105,22 @@ const flags = [['show_image', 'Ảnh chữ ký'], ['show_label', 'Nhãn “Đã 
 const state = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : sigs.value.length ? 'ready' : 'empty'));
 const mainSigs = computed(() => sigs.value.filter((s) => s.kind !== 'initial'));
 const initialSigs = computed(() => sigs.value.filter((s) => s.kind === 'initial'));
-const liveSampleLines = computed(() => {
-  const parts = [];
-  if (form.show_label) parts.push('Đã ký');
-  if (form.show_name) parts.push('Nguyễn Văn A (mẫu)');
-  if (form.show_title) parts.push('Chức vụ');
-  if (form.show_time) parts.push(form.date_format ? '01/01/2026 09:00' : '01/01/2026');
-  return parts;
+// Dựng đúng như máy chủ đóng lên PDF (`sign_text`), với họ tên của chính người đang xem.
+const liveSample = computed(() => {
+  const n = new Date();
+  const [d, mo, h, mi, sec] = [n.getDate(), n.getMonth() + 1, n.getHours(), n.getMinutes(), n.getSeconds()].map(pad2);
+  const day = `${d}/${mo}/${n.getFullYear()}`;
+  const time = {
+    'dd/MM/yyyy HH:mm': `${day} ${h}:${mi}`, 'HH:mm:ss dd/MM/yyyy': `${h}:${mi}:${sec} ${day}`, 'dd/MM/yyyy': day,
+    long: `lúc ${h}:${mi} ngày ${d} tháng ${mo} năm ${n.getFullYear()}`
+  }[form.date_format] || `${h}:${mi} ${day}`;
+  const parts = [
+    form.show_name && (auth.user?.full_name || auth.user?.username),
+    form.show_title && (auth.user?.title || auth.user?.position_name),
+    form.show_time && time
+  ].filter(Boolean);
+  if (!parts.length) return form.show_label ? 'Đã ký' : '';
+  return `${form.show_label ? 'Đã ký: ' : ''}${parts.join(' – ')}`;
 });
 const editable = computed(() => ap.value?.global?.allow_personal === true);
 
@@ -164,7 +173,7 @@ onMounted(() => { load(); loadAp(); });
 </script>
 
 <style scoped>
-.st-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+.st-head { display: flex; justify-content: flex-end; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; align-items: center; }
 .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .st-group + .st-group { margin-top: 16px; }
 .st-group-title { font-size: 13.5px; margin: 0 0 8px; color: var(--ink-soft); }

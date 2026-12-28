@@ -61,6 +61,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { NCheckbox, NSelect } from 'naive-ui';
 import { meetingsApi } from '@/api/meetings';
 import { fmtDate, todayIso } from '@/utils/format';
@@ -91,7 +92,8 @@ const scopes = computed(() => {
   if (props.meta?.perms?.viewAll) list.push({ value: 'all', label: 'Tất cả tôi được xem' });
   return list;
 });
-const date = ref(todayIso());
+// ?date= : mở đúng tuần khi đi từ nhánh điều hướng của trang chi tiết.
+const date = ref(String(useRoute().query.date || '') || todayIso());
 const scope = ref('org');
 const deptId = ref(null);
 const cancelled = ref(false);

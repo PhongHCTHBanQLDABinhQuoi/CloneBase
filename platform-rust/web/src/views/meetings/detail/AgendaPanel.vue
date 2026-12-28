@@ -74,6 +74,18 @@
         <BaseButton :loading="busy" :disabled="!pr.user_id || !pr.content.trim()" @click="savePrep">Lưu</BaseButton>
       </template>
     </BaseModal>
+    <BaseModal :open="dn.open" title="Xác nhận đã chuẩn bị" @close="dn.open = false">
+      <p class="mt-pre">{{ dn.content }}</p>
+      <div class="field-group"><label>Ghi chú</label><NInput v-model:value="dn.note" type="textarea" :rows="3" maxlength="2000" /></div>
+      <div class="field-group">
+        <label for="mt-prep-files">Tài liệu kèm theo (đưa vào Tài liệu họp)</label>
+        <input id="mt-prep-files" :key="dn.id" type="file" multiple @change="(e) => (dn.files = Array.from(e.target.files || []))" />
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="dn.open = false">Đóng</BaseButton>
+        <BaseButton :loading="busy" @click="saveDone">Xác nhận</BaseButton>
+      </template>
+    </BaseModal>
     <ConfirmModal v-bind="confirm.bind.value" @close="confirm.close" @confirm="confirm.confirm" />
   </div>
 </template>
@@ -81,6 +93,7 @@
 <script setup>
 import { computed, reactive } from 'vue';
 import { NInput, NInputNumber, NSelect } from 'naive-ui';
+import { api } from '@/api/client';
 import { meetingsApi } from '@/api/meetings';
 import { fmtDateTime } from '@/utils/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -97,6 +110,7 @@ const { busy, run } = useAct();
 const confirm = useConfirm();
 
 const ag = reactive({ open: false, id: null, title: '', presenter_id: null, presenter_text: '', duration_min: null, note: '' });
+const dn = reactive({ open: false, id: null, content: '', note: '', files: [] });
 const pr = reactive({ open: false, id: null, user_id: null, content: '', due_at: '', agenda_item_id: null });
 const agendaOpts = computed(() => (props.m.agenda || []).map((a) => ({ value: a.id, label: a.title })));
 const meetingMinutes = computed(() => {
@@ -146,7 +160,14 @@ async function savePrep() {
   if (await act(() => (pr.id ? meetingsApi.updatePrep(pr.id, body) : meetingsApi.addPrep(props.m.id, body)), 'Đã lưu')) pr.open = false;
 }
 function done(p) {
-  confirm.ask({ title: 'Xác nhận đã chuẩn bị', message: p.content, reasonMode: 'optional', reasonLabel: 'Ghi chú' }, (note) => act(() => meetingsApi.prepDone(p.id, note), 'Đã xác nhận'));
+  Object.assign(dn, { open: true, id: p.id, content: p.content, note: '', files: [] });
+}
+async function saveDone() {
+  const ok = await act(async () => {
+    const up = dn.files.length ? await api.upload(dn.files) : [];
+    return meetingsApi.prepDone(dn.id, { note: dn.note.trim(), file_ids: (up || []).map((x) => x.id) });
+  }, 'Đã xác nhận');
+  if (ok) dn.open = false;
 }
 function undo(p) { act(() => meetingsApi.prepUndo(p.id), 'Đã hoàn tác'); }
 function removePrep(p) {
