@@ -1,0 +1,90 @@
+# Bản đồ cổng hợp đồng — đo ngày 28/12/2026
+
+> Đo bằng `platform-rust/scripts/gate-mod.ps1`, **mỗi bộ một cơ sở dữ liệu riêng**, hai chiều:
+> một lượt qua cổng Rust (bật cả 29 phân hệ + 6 nhóm lõi), một lượt đối chiếu thẳng vào Node.
+> Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
+
+## Phải đọc trước: vì sao đo từng bộ một
+
+Các bộ kiểm **không độc lập với nhau**. Bộ chạy trước sửa vai trò người dùng và làm hỏng phép
+chọn người thử của bộ chạy sau trên cùng một CSDL. Bằng chứng đo được hôm nay:
+
+| | chạy 28 bộ liền một mạch | chạy riêng, CSDL sạch |
+|---|---|---|
+| `hrm` trên Node | chết: "Thiếu người thử vai trò staff5" | **275 đạt / 0 lỗi** |
+| `citizen` trên Node | 204 đạt / 2 lỗi | **206 / 0** |
+| `docs-esign` trên Node | 291 / 3 | **294 / 0** |
+| `kpi-goals` hai bên | 142 / 3 | **145 / 0** |
+| `meetings-booking` hai bên | 132 / 2 | **134 / 0** |
+| `news-drive-chat` hai bên | 238 / 4 | **242 / 0** |
+| `tables-automation` hai bên | 250 / 3 | **253 / 0** |
+
+Nhiễm bẩn ăn mất ca của **cả Node**. Vì vậy **mọi con số từ một lượt chạy gộp nhiều bộ đều không
+dùng được** — kể cả con số do chính phiên điều phối chạy ra lúc đầu.
+
+## A. Đã sạch — Rust khớp Node từng ca (17 bộ, 1 895 ca)
+
+`admin` 94 · `assets` 143 · `automation` 71 · `dashboard` 38 · `delegation` 38 · `drive` 81 ·
+`goals` 64 · `kpi` 56 · `kpi-goals` 145 · `meetings` 55 · `meetings-booking` 134 ·
+`news-drive-chat` 242 · `onboarding` 42 · `portal` 27 · `tables` 187 · `tables-automation` 253 ·
+`tasks` 225
+
+Cộng nhóm lõi `core`: Rust 404 / 0, Node 401 / 0 (Rust hơn 3 ca vì có ca chỉ chạy khi bật cờ).
+
+**Không ai cần đụng vào 17 bộ này.**
+
+## B. Lệch thật — Node sạch 0 lỗi, Rust hỏng (11 bộ, 1 995 ca)
+
+| Bộ | Node | Rust | Lệch gì |
+|---|---|---|---|
+| `citizen` | 206 / 0 | chết (mã 1) | chưa rõ, chết sớm |
+| `docs-esign` | 294 / 0 | 3 / 4 | chết sớm sau 3 ca |
+| `hrm` | 275 / 0 | 1 / 2 | **`A1 HR xem danh sách :: 403`** — Rust chặn vai trò `hr` mà Node cho qua; rồi `r.data.every is not a function` (Rust trả object nơi Node trả mảng) |
+| `ipm-gpmb` | 228 / 0 | 2 / 2 | `quyền QLCTXD: manage, values, không finance` → `reading 'finance'` của `undefined`: phản hồi quyền thiếu khối đó |
+| `recruit-training` | 249 / 0 | chết (mã 2) | `reading 'id'` của `undefined` tại `api-test.mjs:50` |
+| `timeoff-attendance` | 171 / 0 | chết (0xC0000409) | chưa rõ |
+| `requests-workflow` | 150 / 0 | chết (mã 1) | Rust sinh .docx **không phải ZIP hợp lệ** → `server/lib/zip.js:87` ném lỗi |
+| `payroll` | 150 / 0 | chết (`smoke.js` mã 1) | chưa rõ |
+| `requests` | 120 / 0 | 119 / 1 | chỉ hỏng **xuất Excel báo cáo theo nhóm** |
+| `training` | 102 / 0 | chết (mã 2) | `reading 'id'` của `undefined` tại `api-test.mjs:48` — cùng dạng với `recruit-training` |
+| `attendance` | 50 / 0 | chết (mã 1) | chưa rõ |
+
+### Hai nhóm nguyên nhân đã nhìn ra
+
+1. **Lệch phân quyền** (`hrm`, `ipm-gpmb`) — nhóm nghiêm trọng nhất. `hrm` là Rust **chặt hơn**
+   Node (403 nơi Node cho qua). Phải kiểm cả chiều ngược lại: nếu có chỗ nào Rust **lỏng hơn**
+   Node thì đó là lỗ hổng, không phải "lệch nhỏ".
+2. **Sinh xlsx/docx** (`requests` xuất Excel, `requests-workflow` docx không phải ZIP) — khớp với
+   phát hiện của gói w3 ở đợt 3 (xlsx của `meetings`/`delegation`/`booking`/`tasks`). Đây là một
+   lỗ hổng **có hệ thống**, không phải vài ca lẻ.
+
+## C. Lỗi của chính kịch bản kiểm, cả hai bên (không phải việc của bản port)
+
+- `docs-esign/test-events.mjs` chết với `0xC0000409` (STATUS_STACK_BUFFER_OVERRUN) **trên cả
+  Node**. Cùng họ với `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)` của libuv thấy
+  trong các lượt chạy gộp. Lỗi của kịch bản trên Windows.
+- `tests/contract/ipm-gpmb/test-api.mjs` đăng nhập admin không có mật khẩu dự phòng, nên chỉ
+  chạy được khi nó là bộ đầu tiên (`lib/env.cjs:81` đổi mật khẩu admin sang `QTDH_TEST_PW` ngay
+  lần đăng nhập đầu). **Đã vá** ngày 28/12.
+
+## D. Con số tổng, nói thẳng
+
+**1 895 ca Rust đã khớp Node. 1 995 ca thuộc 11 bộ thì chưa qua được.** Tức khoảng **một nửa**
+bề mặt hợp đồng vẫn chưa đạt.
+
+Các báo cáo đợt trước không sai — chúng đo từng phân hệ riêng lẻ, trước khi có cổng. Nhưng
+**chưa ai từng chạy các bộ kiểm này qua cổng Rust**, nên bức tranh "đã port xong 29 phân hệ"
+rộng hơn thực tế khá nhiều. Đây là lần đo đầu tiên qua cổng.
+
+## E. Ghi nhận thêm: Rust chậm hơn Node trên cùng bộ kiểm
+
+| Bộ | Node | Rust |
+|---|---|---|
+| `kpi-goals` | 3,4 s | 16,8 s |
+| `meetings-booking` | 3,5 s | 17,9 s |
+| `news-drive-chat` | 14,5 s | 25,7 s |
+| `tables-automation` | 27,5 s | 37,9 s |
+
+Chưa kết luận được: bản Rust đang là **bản gỡ lỗi** (`target/debug`) và phần chưa port còn đi
+vòng qua proxy sang Node. Nhưng gói w6 ở đợt 3 có để ngỏ "chưa so sánh hiệu năng" — đây là số
+đầu tiên, và nó đủ lớn để đáng đo lại bằng bản phát hành.
