@@ -31,6 +31,8 @@
     {
       "file": "me-db-test.mjs",
       "db": true
+    },
+    {
       "file": "search-home-test.mjs"
     },
     {
