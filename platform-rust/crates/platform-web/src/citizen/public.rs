@@ -150,6 +150,13 @@ async fn page_js() -> Response {
 }
 
 async fn lookup(Extension(CitizenService { db }): Svc, headers: HeaderMap, body: Option<Json<Value>>) -> Response {
+    // Chống CSRF: Node đặt `csrfGuard` ở lớp chung (server/core/auth.js:217) nên MỌI yêu cầu đổi
+    // trạng thái ngoài GET/HEAD/OPTIONS — kể cả tuyến công khai này — phải mang
+    // `X-Requested-With: qtdh`. Bản Rust kiểm CSRF theo từng handler, nên tuyến này phải tự kiểm.
+    // Kiểm TRƯỚC bộ đếm tần suất, để yêu cầu bị chặn không ăn mất lượt tra cứu (khớp thứ tự của Node).
+    if let Err(r) = guard_csrf(&headers) {
+        return r;
+    }
     let c = cfg(&db).await;
     if !truthy(&c, "public_lookup") {
         return fail(StatusCode::NOT_FOUND, "Chức năng tra cứu chưa được mở");
