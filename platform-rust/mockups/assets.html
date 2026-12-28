@@ -1,173 +1,118 @@
 <!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/AssetsView.vue
+  - web/src/views/assets/AssetListTab.vue, MineTab.vue, MovesTab.vue, AuditsTab.vue, ReportsTab.vue, ImportTab.vue, CatalogTab.vue, SettingsTab.vue
+  - Lưu ý: Phản ánh tuyến tra cứu QR /assets/code/{mã} thật; KHÔNG CDN ngoài; không dữ liệu cá nhân thật.
+-->
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản lý Tài sản công (D1 Full States) — Mockup bql-platform</title>
+  <title>Quản lý Tài sản — Mockup bql-platform</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
-    :root {
-      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
-      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
-      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2; --info:#1d4ed8; --info-soft:#dbeafe;
-      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
-      --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
-      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
-      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
-    }
-    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border);position:sticky;top:0;height:100vh;overflow-y:auto}
-    .brand-box{padding:0 var(--s2) var(--s3);border-bottom:1px solid var(--brand-border)} .brand-title{font-size:15px;font-weight:700} .brand-sub{font-size:12px;color:var(--brand-ink-soft);margin-top:var(--s1)}
-    .nav-section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--brand-ink-soft);padding:0 var(--s2);margin-bottom:var(--s1)}
-    .nav-list{display:flex;flex-direction:column;gap:2px}
-    .nav-item{display:flex;align-items:center;gap:var(--s3);padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;cursor:pointer;min-height:40px}
-    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .main-col{display:flex;flex-direction:column;min-width:0}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
-    .page-title{margin:0;font-size:20px;font-weight:700}
-    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1440px;width:100%}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
-    .section-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);margin-bottom:var(--s2)}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13.5px;font-weight:600;cursor:pointer}
-    .btn:hover{background:var(--accent-hover)} .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
-    .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;white-space:nowrap}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.warn{background:var(--warn-soft);color:var(--warn)} .badge.neutral{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border)} .badge.accent{background:var(--accent-soft);color:var(--accent)}
-    .mono{font-family:var(--mono);font-size:12.5px}
-    .state-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .state-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
-    .state-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .split-2{display:grid;grid-template-columns:1.3fr 1fr;gap:var(--s4);align-items:start}
-    .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table.data-table{width:100%;border-collapse:collapse;font-size:13px}
-    table.data-table th,table.data-table td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:left}
-    table.data-table th{background:var(--surface-2);font-size:12px;color:var(--ink-soft)} table.data-table tr:last-child td{border-bottom:none}
-    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
-    .input,.select{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
-    .empty-state{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
-    .error-banner{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger);display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
-    .skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
-    .mobile-card{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
-    .hidden{display:none!important}
-    .toast{position:fixed;right:var(--s5);bottom:var(--s5);background:var(--ink);color:var(--accent-ink);padding:10px 16px;border-radius:var(--r-sm);box-shadow:var(--sh-2);font-size:13px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 180ms ease,transform 180ms ease;z-index:50}
-    .toast.show{opacity:1;transform:translateY(0)}
-    @media(max-width:1040px){.split-2{grid-template-columns:1fr}}
-    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:var(--s3) var(--s4);overflow-x:auto}.brand-box{border-bottom:none;padding:0}.brand-sub,.nav-section-label{display:none}.nav-list{flex-direction:row}.nav-item{white-space:nowrap;min-height:44px}.btn,.state-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
+    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
+    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
+    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
+    button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.mono{font-family:var(--mono);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
+    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
+    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
+    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
+    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
+    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
+    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--info-soft);color:var(--info)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+    table{width:100%;border-collapse:collapse;min-width:740px}
+    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}
+    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
+    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
+    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
+    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  
-    [data-theme="dark"] {
-      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
-      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
-      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
-      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
-      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
-      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
-    }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Điều hướng">
-      <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · D1 Assets</div></div>
-      <div>
-        <div class="nav-section-label">Tài sản &amp; Hậu cần</div>
-        <nav class="nav-list">
-          <a class="nav-item" href="portal-workplace.html"><span>Workplace</span></a>
-          <a class="nav-item active" href="assets.html"><span>Tài sản công</span></a>
-          <a class="nav-item" href="booking.html"><span>Đặt lịch tài nguyên</span></a>
-        </nav>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Tài sản</div></div>
+    <button type="button" class="nav-item active" data-tab="list">Sổ tài sản</button>
+    <button type="button" class="nav-item" data-tab="mine">Của tôi</button>
+    <button type="button" class="nav-item" data-tab="moves">Biến động</button>
+    <button type="button" class="nav-item" data-tab="audits">Kiểm kê</button>
+    <button type="button" class="nav-item" data-tab="reports">Báo cáo</button>
+    <button type="button" class="nav-item" data-tab="import">Nhập Excel/CSV</button>
+    <button type="button" class="nav-item" data-tab="catalog">Danh mục</button>
+    <button type="button" class="nav-item" data-tab="settings">Cấu hình</button>
+    <a class="nav-item" href="index.html">Mục lục Mockup</a>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div><h1>Quản lý Tài sản</h1><div class="sub">Sổ tài sản công, cấp phát – điều chuyển, kiểm kê và hao mòn</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn secondary" data-msg="Tải lại (mô phỏng)">Tải lại</button>
+        <button type="button" class="btn secondary" data-msg="Lập biên bản (mô phỏng)">Lập biên bản</button>
+        <button type="button" class="btn" data-msg="Ghi tăng tài sản (mô phỏng)">Ghi tăng tài sản</button>
+        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
       </div>
-    </aside>
-    <div class="main-col">
-      <header class="topbar">
-        <div style="display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap"><h1 class="page-title">Sổ Tài sản công &amp; Kiểm kê QR</h1><span class="badge accent">D1 Full States</span></div>
-        <button type="button" class="btn" id="btn-new">+ Ghi tăng tài sản</button>
-        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
-      </header>
-      <main class="content-wrap">
-        <div class="state-bar" role="tablist">
-          <span class="section-label" style="margin:0 6px 0 0">Trạng thái:</span>
-          <button type="button" class="state-btn active" data-st="main">1. Sổ tài sản + QR</button>
-          <button type="button" class="state-btn" data-st="form">2. Form ghi tăng / điều chuyển</button>
-          <button type="button" class="state-btn" data-st="empty">3. Rỗng (Empty)</button>
-          <button type="button" class="state-btn" data-st="error">4. Lỗi nhập CSV</button>
-          <button type="button" class="state-btn" data-st="loading">5. Đang tải (Skeleton)</button>
-          <button type="button" class="state-btn" data-st="mobile">6. Kiểm kê QR Mobile ≤768px</button>
+    </header>
+    <main class="wrap">
+      <div class="d1-bar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="faint" style="font-weight:700">Trạng thái:</span>
+          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
+          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
         </div>
+        <span class="faint">Khớp AssetsView.vue · 8 thẻ + tra cứu QR /assets/code/{mã}</span>
+      </div>
 
-        <section id="st-main" class="split-2">
-          <div class="card">
-            <div class="section-label">Danh mục TSCĐ – CCDC (Lọc &amp; Sắp xếp)</div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Mã TS</th><th>Tên tài sản</th><th>Phòng giữ</th><th>Trạng thái</th></tr></thead>
-                <tbody>
-                  <tr><td class="mono">TS-0041</td><td><strong>Máy trạm đo đạc hiện trường</strong></td><td>Phòng Kỹ thuật</td><td><span class="badge ok">Đang sử dụng</span></td></tr>
-                  <tr><td class="mono">TS-0042</td><td>Máy in khổ A3 dùng chung</td><td>Phòng HCTH</td><td><span class="badge warn">Chờ bảo trì</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="card">
-            <div class="section-label">Thẻ tài sản &amp; In tem QR · TS-0041</div>
-            <p style="margin-top:0">Nguyên giá: <span class="mono">38.000.000 đ</span> · Hao mòn lũy kế: <span class="mono">7.600.000 đ</span></p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn secondary sm" data-toast="In tem mã QR dán tài sản">In tem QR</button>
-              <button type="button" class="btn sm" data-toast="Mở phiếu điều chuyển phòng sử dụng">Điều chuyển</button>
-            </div>
-          </div>
+      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
+      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có tài sản nào</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
+      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được sổ tài sản.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
+
+      <div id="d1-ready">
+        <section data-panel="list" class="card">
+          <div class="table-wrap"><table><thead><tr><th>Mã QR</th><th>Tên tài sản (mẫu)</th><th>Phòng sử dụng</th><th>Người giữ</th><th>Tình trạng</th><th>Thao tác</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">TS-2026-001</td><td>Máy tính xách tay mẫu #01</td><td>Phòng Kỹ thuật</td><td>Nguyễn Văn A</td><td><span class="badge ok">Đang sử dụng tốt</span></td><td><button type="button" class="btn secondary" data-msg="Mở ngăn chi tiết tài sản & tem QR (mô phỏng)">Chi tiết</button></td></tr>
+              <tr><td class="mono">TS-2026-014</td><td>Máy in văn phòng mẫu #02</td><td>Phòng HCTH</td><td>Trần Thị B</td><td><span class="badge warn">Cần bảo trì</span></td><td><button type="button" class="btn secondary" data-msg="Mở ngăn chi tiết tài sản (mô phỏng)">Chi tiết</button></td></tr>
+            </tbody>
+          </table></div>
         </section>
-
-        <section id="st-form" class="card hidden" style="max-width:640px">
-          <div class="section-label">Ghi tăng tài sản mới</div>
-          <div class="field-group"><label for="as-code">Mã tài sản *</label><input id="as-code" class="input mono" type="text" value="TS-0043" /></div>
-          <div class="field-group"><label for="as-name">Tên tài sản *</label><input id="as-name" class="input" type="text" placeholder="Nhập tên tài sản..." /></div>
-          <button type="button" class="btn" data-toast="Đã ghi tăng tài sản và sinh mã QR">Lưu tài sản</button>
-        </section>
-
-        <section id="st-empty" class="empty-state hidden"><strong>Chưa có tài sản nào thuộc bộ lọc</strong><button type="button" class="btn sm" data-toast="Mở nhập từ CSV">Nhập từ CSV</button></section>
-        <section id="st-error" class="error-banner hidden" role="alert"><span><strong>Lỗi nhập tệp CSV (Dòng 12):</strong> Mã tài sản TS-0041 bị trùng trong sổ hiện tại.</span><button type="button" class="btn secondary sm" data-toast="Tải lại tệp mẫu">Tải mẫu CSV</button></section>
-        <section id="st-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%;margin-bottom:10px"></div><div class="skel" style="width:85%"></div></section>
-
-        <section id="st-mobile" class="hidden">
-          <div class="mobile-card">
-            <span class="badge ok">Kiểm kê QR di động · 375px</span>
-            <strong>TS-0041 · Máy trạm đo đạc hiện trường</strong>
-            <span style="font-size:12.5px;color:var(--ink-soft)">Vị trí sổ: Phòng Kỹ thuật · Đợt kiểm kê Q4/2026</span>
-            <button type="button" class="btn" style="min-height:44px" data-toast="Đã xác nhận khớp tài sản khi kiểm kê QR">Xác nhận đủ &amp; đúng vị trí</button>
-          </div>
-        </section>
-      </main>
-    </div>
+        <section data-panel="mine" class="card hidden"><h2 style="margin:0;font-size:16px">Tài sản của tôi</h2><div class="faint">Xác nhận biên bản cấp phát, báo hỏng và xem tài sản phòng.</div></section>
+        <section data-panel="moves" class="card hidden"><h2 style="margin:0;font-size:16px">Biến động</h2><div class="faint">Cấp phát, điều chuyển, thu hồi, báo hỏng, thanh lý (in biên bản).</div></section>
+        <section data-panel="audits" class="card hidden"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">Kiểm kê</h2><button type="button" class="btn" data-msg="Tạo đợt kiểm kê (mô phỏng)">Tạo đợt kiểm kê</button></div></section>
+        <section data-panel="reports" class="card hidden"><h2 style="margin:0;font-size:16px">Báo cáo tài sản &amp; hao mòn</h2><div class="faint">Tổng hợp nguyên giá, hao mòn và giá trị còn lại theo kỳ.</div></section>
+        <section data-panel="import" class="card hidden"><h2 style="margin:0;font-size:16px">Nhập Excel/CSV</h2><div class="faint">Tải mẫu, kiểm tra dòng lỗi trước khi ghi tăng hàng loạt.</div></section>
+        <section data-panel="catalog" class="card hidden"><h2 style="margin:0;font-size:16px">Danh mục</h2><div class="faint">Loại tài sản, nguồn vốn, vị trí, tỷ lệ hao mòn khởi tạo.</div></section>
+        <section data-panel="settings" class="card hidden"><h2 style="margin:0;font-size:16px">Cấu hình</h2><div class="faint">Thiết lập quy tắc mã tài sản và trường tùy biến.</div></section>
+      </div>
+    </main>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script>
-    (function(){
-      const toast=document.getElementById('toast'); let tm=null;
-      function msg(s){toast.textContent=s;toast.classList.add('show');clearTimeout(tm);tm=setTimeout(()=>toast.classList.remove('show'),2400);}
-      const map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
-      document.querySelectorAll('.state-btn').forEach(b=>b.addEventListener('click',()=>{
-        document.querySelectorAll('.state-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active');
-        Object.entries(map).forEach(([k,id])=>document.getElementById(id).classList.toggle('hidden',k!==b.dataset.st));
-      }));
-      document.querySelectorAll('[data-toast]').forEach(b=>b.addEventListener('click',()=>msg(b.dataset.toast)));
-      document.getElementById('btn-new').addEventListener('click',()=>document.querySelector('[data-st="form"]').click());
-    })();
-  </script>
-
-  <script>
-    (function(){
-      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
-        b.addEventListener('click', function(){
-          var r = document.documentElement;
-          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-        });
-      });
-    })();
-  </script>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+  (function(){
+    var tEl=document.getElementById('toast');
+    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
+    document.querySelectorAll('.nav-item[data-tab]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-tab]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==b.dataset.tab); }); }; });
+    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
+    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
+    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
+    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
+  })();
+</script>
 </body>
 </html>
