@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Xin nghỉ (375px) — Mockup di động bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1; --brand: #0f172a; --brand-ink: #f8fafc;
+      --accent: #0369a1; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7; --danger: #b91c1c; --danger-soft: #fee2e2;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px; --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 4px 12px rgba(15,23,42,.08);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif; --focus-ring: 0 0 0 3px rgba(3,105,161,.22);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617; --brand-ink: #f8fafc;
+      --accent: #38bdf8; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16); --danger: #f87171; --danger-soft: rgba(248,113,113,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .stage { max-width: 440px; margin: 0 auto; padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .ctrl-bar { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; }
+    .ctrl-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ctrl-btn { min-height: 44px; padding: 0 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; }
+    .ctrl-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .phone { width: 375px; max-width: 100%; min-height: 700px; border: 2px solid var(--ink); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--sh-2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .m-head { background: var(--brand); color: var(--brand-ink); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+    .m-head h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .m-sub { font-size: 11.5px; color: #94a3b8; }
+    .m-body { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .kpi-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 10px; }
+    .kpi small { color: var(--ink-soft); font-size: 11.5px; font-weight: 600; }
+    .kpi strong { display: block; font-size: 20px; color: var(--accent); margin-top: 2px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select, .textarea { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+    .textarea { min-height: 68px; resize: vertical; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preview-box { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--r-sm); padding: 10px; font-size: 12.5px; }
+    .btn { min-height: 46px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid transparent; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 100%; }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); }
+    .btn.secondary { background: var(--surface-2); color: var(--ink); border-color: var(--border-strong); min-height: 44px; font-size: 13px; }
+    .skel { height: 14px; border-radius: 4px; background: var(--border); margin-bottom: 8px; }
+    .state-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r); padding: 24px 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .state-box.err { border-style: solid; border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .m-nav { background: var(--surface); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 2px max(6px, env(safe-area-inset-bottom)); }
+    .m-nav a { min-height: 48px; color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: 600; border-radius: var(--r-sm); }
+    .m-nav .active { color: var(--accent); background: var(--accent-soft); }
+    .toast { position: absolute; left: 12px; right: 12px; bottom: 68px; background: var(--ink); color: var(--surface); padding: 10px 12px; border-radius: var(--r-sm); font-size: 12.5px; text-align: center; z-index: 40; }
+    @media (max-width: 400px) { .stage { padding: 0; } .ctrl-bar { border-radius: 0; } .phone { width: 100%; border: none; border-radius: 0; min-height: 100vh; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-btn active" data-state="ready">Đủ dữ liệu</button>
+        <button type="button" class="ctrl-btn" data-state="loading">Đang tải</button>
+        <button type="button" class="ctrl-btn" data-state="empty">Rỗng</button>
+        <button type="button" class="ctrl-btn" data-state="error">Lỗi</button>
+      </div>
+      <div class="ctrl-group">
+        <a class="ctrl-btn" href="../index.html">Mục lục</a>
+        <button type="button" class="ctrl-btn" id="themeBtn">Tối</button>
+      </div>
+    </div>
+
+    <div class="phone" aria-label="Màn xin nghỉ 375px">
+      <header class="m-head">
+        <div><h1>Đăng ký nghỉ / công tác</h1><div class="m-sub">Nghỉ phép – Công tác · 375px</div></div>
+      </header>
+
+      <section class="m-body">
+        <div id="st-loading" class="hidden" aria-busy="true">
+          <div class="card"><div class="skel" style="width:60%"></div><div class="skel" style="width:100%;height:44px"></div><div class="skel" style="width:100%;height:44px"></div></div>
+        </div>
+        <div id="st-empty" class="state-box hidden">
+          <strong>Chưa có đơn nghỉ nào</strong>
+          <span style="font-size:12.5px;color:var(--ink-soft)">Quỹ phép năm vẫn nguyên. Bấm nút bên dưới để tạo đơn mới.</span>
+          <button type="button" class="btn secondary" id="btnBackReady">Mở biểu mẫu đăng ký</button>
+        </div>
+        <div id="st-error" class="state-box err hidden" role="alert">
+          <strong>Không tải được quỹ phép</strong>
+          <span style="font-size:12.5px">Không thể tính số ngày trừ quỹ lúc này. Vui lòng thử lại.</span>
+          <button type="button" class="btn secondary" id="btnRetry">Tải lại</button>
+        </div>
+
+        <div id="st-ready" style="display:flex;flex-direction:column;gap:10px">
+          <div class="kpi-pair">
+            <div class="kpi"><small>Phép năm còn lại</small><strong>8,5 ngày</strong></div>
+            <div class="kpi"><small>Đơn chờ duyệt</small><strong style="color:var(--warn)">1 đơn</strong></div>
+          </div>
+
+          <form class="card" id="leaveForm">
+            <div class="field">
+              <label for="fType">Loại nghỉ / công tác *</label>
+              <select id="fType" class="select">
+                <option value="phep">Nghỉ phép năm</option>
+                <option value="congtac">Đi công tác</option>
+                <option value="viec">Nghỉ việc riêng</option>
+              </select>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="fFrom">Từ ngày *</label><input id="fFrom" class="input" type="date" value="2026-12-29" /></div>
+              <div class="field">
+                <label for="fFromS">Buổi bắt đầu</label>
+                <select id="fFromS" class="select"><option value="all">Cả ngày</option><option value="am">Buổi sáng</option><option value="pm">Buổi chiều</option></select>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="fTo">Đến ngày *</label><input id="fTo" class="input" type="date" value="2026-12-29" /></div>
+              <div class="field">
+                <label for="fToS">Buổi kết thúc</label>
+                <select id="fToS" class="select"><option value="all">Cả ngày</option><option value="am">Buổi sáng</option><option value="pm">Buổi chiều</option></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="fHandover">Người nhận bàn giao</label>
+              <select id="fHandover" class="select"><option>Trần Thị B — Phòng Kỹ thuật</option><option>Nguyễn Văn A — Phòng HCTH</option></select>
+            </div>
+            <div class="field">
+              <label for="fReason">Lý do / nội dung công việc *</label>
+              <textarea id="fReason" class="textarea" placeholder="Nhập lý do nghỉ hoặc nội dung công tác..."></textarea>
+            </div>
+            <div class="preview-box">
+              <strong>Xem trước:</strong> Trừ quỹ phép <strong id="prevDays">1,0 ngày</strong> · Người duyệt: <strong>Trưởng phòng</strong>
+            </div>
+            <button type="submit" class="btn primary">Gửi đơn</button>
+          </form>
+        </div>
+      </section>
+
+      <nav class="m-nav" aria-label="Điều hướng chính">
+        <a href="02-viec-cua-toi.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Việc</span></a>
+        <a href="01-duyet-de-xuat.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Đề xuất</span></a>
+        <a href="03-cham-cong.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Chấm công</span></a>
+        <a class="active" href="04-xin-nghi.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Xin nghỉ</span></a>
+        <a href="07-thong-bao.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Thông báo</span></a>
+      </nav>
+      <div id="toast" class="toast hidden" role="status"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var toastEl = document.getElementById('toast');
+      function toast(m) { toastEl.textContent = m; toastEl.classList.remove('hidden'); clearTimeout(toastEl._t); toastEl._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2200); }
+      function setState(st) {
+        document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.classList.toggle('active', b.dataset.state === st); });
+        ['ready', 'loading', 'empty', 'error'].forEach(function (k) { document.getElementById('st-' + k).classList.toggle('hidden', k !== st); });
+      }
+      function updatePrev() {
+        var fs = document.getElementById('fFromS').value, ts = document.getElementById('fToS').value;
+        var days = (fs === 'am' || fs === 'pm') && fs === ts ? '0,5 ngày' : '1,0 ngày';
+        document.getElementById('prevDays').textContent = days;
+      }
+      document.getElementById('fFromS').addEventListener('change', updatePrev);
+      document.getElementById('fToS').addEventListener('change', updatePrev);
+      document.getElementById('leaveForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!document.getElementById('fReason').value.trim()) { toast('Vui lòng nhập Lý do / nội dung công việc'); return; }
+        toast('Đã gửi đơn nghỉ (mô phỏng)');
+      });
+      document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.addEventListener('click', function () { setState(b.dataset.state); }); });
+      document.getElementById('btnBackReady').addEventListener('click', function () { setState('ready'); });
+      document.getElementById('btnRetry').addEventListener('click', function () { setState('loading'); setTimeout(function () { setState('ready'); toast('Đã tải lại'); }, 350); });
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var r = document.documentElement; var dark = r.getAttribute('data-theme') !== 'dark';
+        r.setAttribute('data-theme', dark ? 'dark' : 'light'); this.textContent = dark ? 'Sáng' : 'Tối';
+      });
+    })();
+  </script>
+</body>
+</html>
