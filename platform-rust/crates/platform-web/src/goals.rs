@@ -7,6 +7,7 @@
 //! Phần ext (khóa kỳ, chia sẻ, đánh giá, bảng điểm, Excel, liên kết việc) ở `goals/ext.rs`.
 //! Nhắc check-in định kỳ vẫn do Node phục vụ (chung CSDL).
 
+mod copy;
 mod ext;
 pub use ext::GoalEntity;
 
@@ -1501,6 +1502,7 @@ where
         .route("/api/goals/periods", get(periods_list).post(period_create))
         .route("/api/goals/periods/{pid}", put(period_update).delete(period_delete))
         .route("/api/goals/periods/{pid}/status", post(period_status))
+        .route("/api/goals/periods/{pid}/copy", post(copy::copy_from))
         .route("/api/goals", get(goals_list).post(goal_create))
         .route("/api/goals/{id}", get(goal_detail).put(goal_update).delete(goal_delete))
         .route("/api/goals/{id}/krs", post(kr_create))

@@ -1,6 +1,9 @@
 <template>
   <div>
     <!-- Phiếu lương của tôi: chỉ gọi endpoint dành cho chính chủ; backend chỉ trả kỳ đã gửi phiếu -->
+    <div class="mask-bar">
+      <BaseButton size="sm" variant="secondary" :aria-pressed="!masked" @click="masked = !masked">{{ masked ? 'Hiện số tiền' : 'Ẩn số tiền' }}</BaseButton>
+    </div>
     <StateBlock
       :loading="store.slipsLoading && !store.slips"
       :error="store.slipsError"
@@ -42,7 +45,8 @@
         </div>
         <NSelect v-model:value="incomeYear" :options="incomeYearOptions" aria-label="Chọn năm" class="year-sel" />
       </div>
-      <StateBlock :loading="incomeLoading" :error="incomeError" label="Không tải được thu nhập năm" :skeleton-count="2" @retry="loadIncome">
+      <ReauthPrompt v-if="incomeLocked" @done="unlocked" />
+      <StateBlock v-else :loading="incomeLoading" :error="incomeError" label="Không tải được thu nhập năm" :skeleton-count="2" @retry="loadIncome">
         <template v-if="income && income.row">
           <div class="sum-grid">
             <div v-for="s in incomeSummary" :key="s.label" class="sum-item">
@@ -88,22 +92,22 @@
                 <tr v-for="x in income.detail || []" :key="x.period_id" class="clickable" tabindex="0" @click="openSlip(x.period_id)" @keydown.enter.prevent="openSlip(x.period_id)">
                   <td>{{ x.name }}</td>
                   <td class="tabular">{{ String(x.month).padStart(2, '0') }}/{{ income.year }}</td>
-                  <td class="num">{{ fmtMoney(x.gross) }}</td>
-                  <td class="num">{{ fmtMoney(x.insurance) }}</td>
-                  <td class="num">{{ fmtMoney(x.taxable) }}</td>
-                  <td class="num">{{ fmtMoney(x.tax) }}</td>
-                  <td class="num">{{ fmtMoney(x.net) }}</td>
+                  <td class="num" data-label="Tổng thu nhập">{{ money(x.gross) }}</td>
+                  <td class="num" data-label="Bảo hiểm">{{ money(x.insurance) }}</td>
+                  <td class="num" data-label="TN chịu thuế">{{ money(x.taxable) }}</td>
+                  <td class="num" data-label="Thuế TNCN">{{ money(x.tax) }}</td>
+                  <td class="num" data-label="Thực lĩnh">{{ money(x.net) }}</td>
                 </tr>
               </tbody>
               <tfoot v-if="income.row">
                 <tr>
                   <td>Cộng năm {{ income.year }}</td>
                   <td class="tabular">{{ income.row.periods ?? (income.detail || []).length }} kỳ</td>
-                  <td class="num">{{ fmtMoney(income.row.gross) }}</td>
-                  <td class="num">{{ fmtMoney(income.row.insurance) }}</td>
-                  <td class="num">{{ fmtMoney(income.row.taxable) }}</td>
-                  <td class="num">{{ fmtMoney(income.row.withheld) }}</td>
-                  <td class="num">{{ fmtMoney(income.row.net) }}</td>
+                  <td class="num" data-label="Tổng thu nhập">{{ money(income.row.gross) }}</td>
+                  <td class="num" data-label="Bảo hiểm">{{ money(income.row.insurance) }}</td>
+                  <td class="num" data-label="TN chịu thuế">{{ money(income.row.taxable) }}</td>
+                  <td class="num" data-label="Thuế TNCN">{{ money(income.row.withheld) }}</td>
+                  <td class="num" data-label="Thực lĩnh">{{ money(income.row.net) }}</td>
                 </tr>
               </tfoot>
             </table>
@@ -126,9 +130,10 @@
         </div>
       </template>
 
-      <StateBlock :loading="slipLoading" :error="slipError" label="Không tải được phiếu lương" :skeleton-count="4" :skeleton-height="44" @retry="openSlip(openPid)">
+      <ReauthPrompt v-if="slipLocked" @done="unlocked" />
+      <StateBlock v-else :loading="slipLoading" :error="slipError" label="Không tải được phiếu lương" :skeleton-count="4" :skeleton-height="44" @retry="openSlip(openPid)">
         <template v-if="slip">
-          <SlipSheet :slip="slip" />
+          <SlipSheet :slip="slip" :masked="masked" />
           <div v-if="slip.ack && slip.ack.confirm_note" class="note-box">
             <div class="sec-kicker">Ghi chú khi xác nhận</div>
             {{ slip.ack.confirm_note }}
@@ -150,7 +155,9 @@
 
       <template #footer>
         <template v-if="slip">
+          <BaseButton size="sm" variant="ghost" @click="masked = !masked">{{ masked ? 'Hiện số tiền' : 'Ẩn số tiền' }}</BaseButton>
           <BaseButton size="sm" variant="secondary" @click="printMine">In phiếu</BaseButton>
+          <BaseButton size="sm" variant="secondary" :loading="downloading" @click="downloadPdf">Tải PDF</BaseButton>
           <BaseButton v-if="!(slip.ack && slip.ack.confirmed_at)" size="sm" @click="askConfirm">
             <AppIcon name="check" :size="15" />
             <span>Xác nhận đã nhận phiếu</span>
@@ -189,6 +196,8 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SlipSheet from './SlipSheet.vue';
 import PrintOverlay from './PrintOverlay.vue';
+import ReauthPrompt from './ReauthPrompt.vue';
+import { api } from '@/api/client';
 import StateBlock from './StateBlock.vue';
 import { PAYROLL_STORE, usePayroll } from './payrollApi';
 import { INQUIRY_STATUS, errInfo, fmtDateTime, fmtMoney, monthLabel, statusLabel, statusTone, yearOptionsFrom } from './payrollUtil';
@@ -216,12 +225,36 @@ const slip = ref(null);
 const slipLoading = ref(false);
 const slipError = ref(null);
 
+// Số tiền ẩn mặc định mỗi lần mở trang.
+const masked = ref(true);
+const money = (v) => (masked.value ? '••••••' : fmtMoney(v));
+const slipLocked = ref(false);
+const incomeLocked = ref(false);
+const needsReauth = (e) => e?.data?.code === 'PAYROLL_REAUTH';
+async function unlocked() {
+  await Promise.all([incomeLocked.value ? loadIncome() : null, slipLocked.value ? openSlip(openPid.value) : null]);
+}
+const downloading = ref(false);
+async function downloadPdf() {
+  if (pr.blockedInPreview()) return;
+  downloading.value = true;
+  try {
+    await api.download(`/api/payroll/slips/${openPid.value}/pdf`, 'phieu-luong.pdf');
+  } catch (e) {
+    if (needsReauth(e)) slipLocked.value = true;
+    else pr.toast.push(e?.message || 'Không tải được PDF', 'danger');
+  } finally {
+    downloading.value = false;
+  }
+}
+
 async function openSlip(pid) {
   if (!pid) return;
   openPid.value = pid;
   drawerOpen.value = true;
   slipLoading.value = true;
   slipError.value = null;
+  slipLocked.value = false;
   slip.value = null;
   try {
     slip.value = await pr.get(`/slips/${pid}`);
@@ -229,7 +262,8 @@ async function openSlip(pid) {
     const item = (store.slips || []).find((s) => s.id === pid);
     if (item && !item.viewed) store.reloadSlips();
   } catch (e) {
-    slipError.value = errInfo(e);
+    if (needsReauth(e)) slipLocked.value = true;
+    else slipError.value = errInfo(e);
   } finally {
     slipLoading.value = false;
   }
@@ -307,6 +341,7 @@ const incomeYearOptions = computed(() => yearOptionsFrom([curYear, incomeYear.va
 const incomeSummary = computed(() => {
   const r = income.value?.row;
   if (!r) return [];
+  const fmtMoney = money;
   return [
     { label: 'Tổng thu nhập', value: fmtMoney(r.gross) },
     { label: 'Bảo hiểm bắt buộc', value: fmtMoney(r.insurance) },
@@ -338,6 +373,7 @@ const estimate = computed(() => {
   const r = income.value?.row;
   const gt = income.value?.gt;
   if (!r || !gt || estimateBlocked.value) return null;
+  const fmtMoney = money;
   let diff = 'Không chênh lệch';
   if (r.payable) diff = `Phải nộp thêm ${fmtMoney(r.payable)}${r.exempt_small ? ' (thuộc diện được miễn)' : ''}`;
   else if (r.refund) diff = `Nộp thừa ${fmtMoney(r.refund)}`;
@@ -356,12 +392,14 @@ const estimate = computed(() => {
 async function loadIncome() {
   incomeLoading.value = true;
   incomeError.value = null;
+  incomeLocked.value = false;
   try {
     const res = await pr.get(`/my/income?year=${incomeYear.value}`);
     income.value = res;
     incomeYears.value = Array.isArray(res?.years) ? res.years : [];
   } catch (e) {
-    incomeError.value = errInfo(e);
+    if (needsReauth(e)) incomeLocked.value = true;
+    else incomeError.value = errInfo(e);
     income.value = null;
   } finally {
     incomeLoading.value = false;
@@ -407,7 +445,17 @@ onMounted(() => Promise.all([loadIncome(), props.initialSlipId ? openSlip(props.
 .inq-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink); }
 .inq-body { margin-top: 3px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .flow-msg { margin: 0; color: var(--ink-soft); font-size: 13.5px; line-height: 1.55; }
+.mask-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 @media (max-width: 560px) {
   .year-sel { width: 100%; }
+}
+/* Màn hẹp: mỗi kỳ lương thành một thẻ, không phải cuộn ngang. */
+@media (max-width: 768px) {
+  .mini-table thead { display: none; }
+  .mini-table, .mini-table tbody, .mini-table tfoot, .mini-table tr, .mini-table td { display: block; width: 100%; }
+  .mini-table tr { border: 1px solid var(--border); border-radius: var(--r-sm); margin-bottom: 8px; padding: 4px 0; }
+  .mini-table td { border: none; padding: 3px 10px; white-space: normal; text-align: left; }
+  .mini-table td[data-label] { display: flex; justify-content: space-between; gap: 12px; }
+  .mini-table td[data-label]::before { content: attr(data-label); color: var(--ink-soft); }
 }
 </style>

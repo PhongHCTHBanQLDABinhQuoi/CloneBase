@@ -117,6 +117,7 @@
             <section class="gd-card">
               <header class="gd-head"><h3>Lịch sử check-in ({{ g.checkins.length }})</h3></header>
               <p v-if="!g.checkins.length" class="faint">Chưa có lần check-in nào.</p>
+              <ProgressCurve :checkins="g.checkins" />
               <div class="gd-history">
                 <div v-for="c in g.checkins" :key="c.id" class="gd-ci">
                   <div class="gd-chips">
@@ -214,6 +215,7 @@ import UserSelect from '@/components/shared/UserSelect.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ProgressBar from './ProgressBar.vue';
+import ProgressCurve from './ProgressCurve.vue';
 import GoalFormModal from './GoalFormModal.vue';
 import KrFormModal from './KrFormModal.vue';
 import CheckinModal from './CheckinModal.vue';

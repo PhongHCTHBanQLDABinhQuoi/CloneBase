@@ -44,6 +44,13 @@ export function krValueText(k) {
   return `${krAmount(k.current_value, k)} trên đích ${krAmount(k.target_value, k)}`;
 }
 
+/** Đang thực hiện, kỳ còn mở và đã hơn 7 ngày không check-in (chưa lần nào thì tính từ ngày tạo). */
+export function isStale(g, period, now = Date.now()) {
+  if (g.status !== 'active' || (g.period_status || period?.status) !== 'open') return false;
+  const last = Date.parse(String(g.last_checkin_at || g.created_at || '').replace(' ', 'T'));
+  return Number.isFinite(last) && now - last > 7 * 86400000;
+}
+
 /** Cây mục tiêu từ danh sách phẳng; mục tiêu có cha không nằm trong danh sách thành gốc. */
 export function buildTree(rows) {
   const byId = new Map(rows.map((g) => [g.id, { ...g, kids: [] }]));

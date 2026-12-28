@@ -14,6 +14,9 @@
           <BaseButton v-if="period && canAddTo(period)" variant="secondary" @click="importOpen = true">
             <AppIcon name="upload" :size="14" /><span>Nhập Excel</span>
           </BaseButton>
+          <BaseButton v-if="period && canAddTo(period) && meta.periods.length > 1" variant="secondary" @click="copyOpen = true">
+            <AppIcon name="copy" :size="14" /><span>Sao chép kỳ trước</span>
+          </BaseButton>
           <BaseButton v-if="!period || canAddTo(period)" @click="formOpen = true">
             <AppIcon name="plus" :size="15" /><span>Tạo mục tiêu</span>
           </BaseButton>
@@ -67,6 +70,14 @@
                 <StatTile label="Đến hạn check-in" :value="dueCount" icon="clock" tone="warn" />
               </div>
 
+              <div class="go-tools">
+                <label class="go-check"><input v-model="staleOnly" type="checkbox" /> Chỉ mục tiêu quá 7 ngày chưa check-in ({{ staleCount }})</label>
+                <div v-if="tab === 'tree'" class="go-views" role="group" aria-label="Kiểu hiển thị">
+                  <BaseButton size="sm" :variant="asMap ? 'ghost' : 'secondary'" :aria-pressed="!asMap" @click="asMap = false">Danh sách</BaseButton>
+                  <BaseButton size="sm" :variant="asMap ? 'secondary' : 'ghost'" :aria-pressed="asMap" @click="asMap = true">Sơ đồ căn chỉnh</BaseButton>
+                </div>
+              </div>
+
               <StateView
                 :state="listState"
                 :message="listError"
@@ -74,7 +85,8 @@
                 :title="listState === 'empty' ? (hasFilter ? 'Không có mục tiêu phù hợp bộ lọc' : 'Chưa có mục tiêu') : ''"
                 @retry="loadList"
               >
-                <div v-if="tab === 'mine'" class="go-cards">
+                <GoalMap v-if="asMap && tab === 'tree'" :roots="mapRoots" @open="openGoal" />
+                <div v-else-if="tab === 'mine'" class="go-cards">
                   <article v-for="g in filtered" :key="g.id" class="go-card">
                     <div class="go-row">
                       <StatusChip :tone="LEVEL[g.level]?.tone">{{ LEVEL[g.level]?.label }}</StatusChip>
@@ -118,6 +130,7 @@
           </template>
 
           <GoalFormModal :open="formOpen" :meta="meta" :initial="{ period_id: period?.id }" @close="formOpen = false" @saved="onCreated" />
+          <CopyModal :open="copyOpen" :period="period" :periods="meta.periods" @close="copyOpen = false" @done="onCopied" />
           <ImportModal :open="importOpen" :period="period" @close="importOpen = false" @done="onImported" />
           <CheckinModal :open="!!checkinGoal" :goal="checkinGoal" :proxy="!!checkinGoal?.perm?.proxy_checkin" @close="checkinGoal = null" @saved="onCheckedIn" />
         </template>
@@ -145,6 +158,8 @@ import StateView from '@/components/shared/StateView.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import CheckinModal from './goals/CheckinModal.vue';
+import CopyModal from './goals/CopyModal.vue';
+import GoalMap from './goals/GoalMap.vue';
 import GoalDetail from './goals/GoalDetail.vue';
 import GoalFormModal from './goals/GoalFormModal.vue';
 import GoalTreeNode from './goals/GoalTreeNode.vue';
@@ -153,7 +168,7 @@ import PeriodsTab from './goals/PeriodsTab.vue';
 import ProgressBar from './goals/ProgressBar.vue';
 import ScoreboardTab from './goals/ScoreboardTab.vue';
 import { useAuthStore } from '@/stores/auth';
-import { CONFIDENCE, GOAL_STATUS, LEVEL, buildTree, krValueText, pct, toOptions } from './goals/goalsShared';
+import { CONFIDENCE, GOAL_STATUS, LEVEL, buildTree, isStale, krValueText, pct, toOptions } from './goals/goalsShared';
 
 const TABS = ['tree', 'dept', 'mine', 'score', 'periods'];
 
@@ -175,6 +190,9 @@ const ownerId = ref(null);
 const collapsed = ref(new Set());
 const formOpen = ref(false);
 const importOpen = ref(false);
+const copyOpen = ref(false);
+const asMap = ref(false);
+const staleOnly = ref(false);
 const checkinGoal = ref(null);
 const preparing = ref(null);
 let seq = 0;
@@ -196,8 +214,8 @@ const periodOptions = computed(() => {
 });
 const metaState = computed(() => (metaLoading.value && !meta.value ? 'loading' : metaError.value && !meta.value ? 'error' : 'ready'));
 
-const hasFilter = computed(() => !!(search.value.trim() || level.value || deptId.value || ownerId.value));
-const filtered = computed(() => {
+const hasFilter = computed(() => !!(search.value.trim() || level.value || deptId.value || ownerId.value || staleOnly.value));
+const matched = computed(() => {
   const s = normText(search.value.trim());
   return rows.value.filter((g) => {
     if (tab.value === 'mine' && !g.mine) return false;
@@ -208,6 +226,9 @@ const filtered = computed(() => {
     return !s || normText(`${g.title} ${g.owner_name || ''} ${g.department_name || ''}`).includes(s);
   });
 });
+const staleCount = computed(() => matched.value.filter((g) => isStale(g, period.value)).length);
+const filtered = computed(() => (staleOnly.value ? matched.value.filter((g) => isStale(g, period.value)) : matched.value));
+const mapRoots = computed(() => buildTree(filtered.value));
 const listState = computed(() => (loading.value ? 'loading' : listError.value ? 'error' : filtered.value.length ? 'ready' : 'empty'));
 const tabs = computed(() => [
   { key: 'tree', label: 'Toàn Ban' },
@@ -225,10 +246,10 @@ const onTrackCount = computed(() => filtered.value.filter((g) => g.status === 'a
 const neverCount = computed(() => filtered.value.filter((g) => g.status === 'active' && !g.confidence).length);
 // Vào thẻ Theo phòng thì chọn sẵn phòng mình quản lý, không có thì phòng mình (một lần; người dùng bỏ chọn được).
 let deptPicked = false;
-watch([tab, rows, () => dir.users.length, () => dir.departments.length], () => {
-  if (tab.value !== 'dept' || deptPicked || !rows.value.length || !dir.users.length || !dir.departments.length) return;
+watch([tab, rows, () => dir.users.length, () => dir.depts.length], () => {
+  if (tab.value !== 'dept' || deptPicked || !rows.value.length || !dir.users.length || !dir.depts.length) return;
   deptPicked = true;
-  const deputy = dir.departments.filter((d) => d.deputy_user_id === auth.user?.id).map((d) => d.id);
+  const deputy = dir.depts.filter((d) => d.deputy_user_id === auth.user?.id).map((d) => d.id);
   const mine = [...dir.managedDeptIds(auth.user?.id), ...deputy, dir.users.find((u) => u.id === auth.user?.id)?.department_id].find((id) => rows.value.some((g) => g.department_id === id));
   if (mine && !deptId.value) deptId.value = mine;
 });
@@ -236,7 +257,7 @@ watch(tab, (next, prev) => { if (prev === 'dept') { deptId.value = null; deptPic
 const dueCount = computed(() => filtered.value.filter((g) => g.needs_checkin).length);
 
 /** Khi đang lọc theo chữ/cấp/người thì hiện danh sách phẳng, kèm tên mục tiêu cha. */
-const isFlat = computed(() => !!(search.value.trim() || level.value || ownerId.value));
+const isFlat = computed(() => !!(search.value.trim() || level.value || ownerId.value || staleOnly.value));
 const withNotes = (list) => {
   const inList = new Set(list.map((g) => g.id));
   const byId = new Map(rows.value.map((g) => [g.id, g]));
@@ -318,6 +339,10 @@ function onCreated(id) {
   onDetailChanged();
   if (id) openGoal(id);
 }
+function onCopied() {
+  copyOpen.value = false;
+  onDetailChanged();
+}
 function onImported() {
   importOpen.value = false;
   onDetailChanged();
@@ -363,6 +388,9 @@ onMounted(() => {
 
 <style scoped>
 .go-select { width: 190px; }
+.go-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.go-check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.go-views { display: flex; gap: 6px; }
 .go-note { margin: 0 0 10px; font-size: 12.5px; }
 .go-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .go-tree-actions { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }

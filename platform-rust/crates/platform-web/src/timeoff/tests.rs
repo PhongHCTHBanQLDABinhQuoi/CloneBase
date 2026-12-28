@@ -297,3 +297,28 @@ async fn nhap_quy_phep_nhan_tieu_de_co_va_khong_dau() {
         assert!(v["rows"][0]["warning"].as_str().unwrap_or("").contains("khác họ tên"), "{v}");
     }
 }
+
+#[tokio::test]
+async fn duyet_hang_loat_giu_nguyen_quyen_tung_don() {
+    let db = setup().await;
+    let pn = pn_type_id(&db).await;
+    let mut ids = vec![];
+    for (uid, dep, n) in [(3, 1, 6), (4, 2, 8)] {
+        let d = work_day(&db, n).await;
+        let (st, v) = body(req::create(ext(&db), AuthUser(user(uid, dep, &[], &[])), hdr(), axum::Json(json!({"type_id": pn, "from_date": d, "to_date": d, "reason": "Việc gia đình"}))).await).await;
+        assert_eq!(st, StatusCode::OK, "{v}");
+        ids.push(v["id"].as_i64().unwrap());
+    }
+    let svc = TimeoffSvc(db.clone());
+    // người không phải người duyệt: không đơn nào qua
+    let r = super::bulk_run(&svc, &user(2, 1, &[], &[1]), &hdr(), ids.clone(), json!(null)).await;
+    assert!(r.approved.is_empty());
+    assert_eq!(r.failed.len(), 2);
+    // người duyệt: đơn không tồn tại lỗi riêng, hai đơn còn lại vẫn qua
+    let mut with_missing = ids.clone();
+    with_missing.insert(0, 9999);
+    let r = super::bulk_run(&svc, &user(1, 2, &[], &[]), &hdr(), with_missing, json!(null)).await;
+    assert_eq!(r.approved, ids);
+    assert_eq!(r.failed.len(), 1);
+    assert_eq!(super::bulk_ids(&json!({"ids": [3, 3, -1, "x", 2]})), vec![3, 2]);
+}

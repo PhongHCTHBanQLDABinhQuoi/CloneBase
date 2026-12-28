@@ -167,6 +167,17 @@ Kiểm thử Rust 26 + 348 đạt, 1 bỏ qua. Cổng đối chiếu Node↔Rust
 | D4 | `delegation`: Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Một phần | Đã bấm thử thấy gợi ý; thiếu kiểm thử |
 | D5 | `delegation`: Thẻ xác nhận / thu hồi gọn trên điện thoại | Xong | Đã xem ở 375px |
 | D6 | `delegation`: Xuất Excel `.xlsx` thật | Một phần | Đã thử tải tệp .xlsx; thiếu kiểm thử |
+## Trạng thái gói 04 (payroll, goals, attendance, timeoff, kpi: 41 mục), cập nhật 28/12/2026 10:16
+
+Xong 16 · Một phần 2 · Chưa làm 17 · Không làm, ngoài phạm vi 6. Chi tiết và lý do từng mục ở §4 của từng tệp.
+
+| Phân hệ | Xong | Một phần | Chưa làm | Không làm |
+|---|---|---|---|---|
+| KPI | 4 | 1 | 0 | 1 |
+| Mục tiêu | 4 | 1 | 5 | 0 |
+| Chấm công | 2 | 0 | 2 | 3 |
+| Nghỉ phép | 2 | 0 | 4 | 1 |
+| Tiền lương | 4 | 0 | 6 | 1 |
 
 ## Tóm tắt số lượng
 

@@ -23,6 +23,14 @@
       </StateBlock>
     </BaseCard>
 
+    <!-- Xác thực lại trước khi xem phiếu lương của mình -->
+    <BaseCard v-if="reauth">
+      <label class="reauth-row">
+        <input type="checkbox" :checked="reauth.required" :disabled="!reauth.can_edit || reauthSaving" @change="saveReauth($event.target.checked)" />
+        <span>Yêu cầu nhập lại mật khẩu trước khi mỗi người xem số liệu lương của mình</span>
+      </label>
+    </BaseCard>
+
     <!-- Tham số lương, bảo hiểm, thuế -->
     <BaseCard>
       <div class="card-head">
@@ -270,10 +278,34 @@ function loadAll() {
   return Promise.all([loadConfig(), loadTemplates()]);
 }
 watch(() => store.tick, loadAll);
-onMounted(loadAll);
+const reauth = ref(null);
+const reauthSaving = ref(false);
+async function loadReauth() {
+  try {
+    reauth.value = await pr.get('/reauth');
+  } catch {
+    reauth.value = null;
+  }
+}
+async function saveReauth(required) {
+  if (pr.blockedInPreview()) return;
+  reauthSaving.value = true;
+  try {
+    await pr.put('/reauth', { required });
+    pr.toast.push('Đã lưu', 'ok');
+  } catch (e) {
+    pr.toast.push(e?.message || 'Không lưu được', 'danger');
+  } finally {
+    await loadReauth();
+    reauthSaving.value = false;
+  }
+}
+
+onMounted(() => { loadAll(); loadReauth(); });
 </script>
 
 <style scoped>
+.reauth-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--ink); cursor: pointer; }
 .cfg { display: flex; flex-direction: column; gap: 16px; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .sec-h { font-size: 15.5px; font-weight: 700; margin: 0; }

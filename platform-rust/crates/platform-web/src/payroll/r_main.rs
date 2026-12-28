@@ -2,15 +2,16 @@
 
 use super::formula::{self as F, Col, Cst};
 use super::svc::*;
-use super::{audit, bad, bad_with, body_of, conflict, forb, id_of, name_of, notf, notify, ok, users_exact, v_bool, v_num, v_str, write_guard, Db, Out, R};
+use super::{audit, bad, bad_with, body_of, conflict, forb, fail, id_of, name_of, notf, notify, ok, users_exact, v_bool, v_num, v_str, write_guard, Db, Out, R};
 use super::{cfg, src};
 use crate::auth::AuthUser;
 use crate::meetings::{now_str, today_str};
 use crate::tables_svc::{all, insert_id, one, run, vi, vs, P};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, Query, Request, State};
-use axum::http::{header, HeaderMap};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::IntoResponse;
+use axum_extra::extract::CookieJar;
 use serde_json::{json, Map, Value};
 use sqlx::SqlitePool;
 use std::collections::HashMap;
@@ -932,9 +933,12 @@ pub async fn period_reopen(Extension(db): Db, AuthUser(u): AuthUser, h: HeaderMa
 }
 
 /// Phiếu lương của một người bất kỳ (người lập/duyệt/xem toàn bộ) — để in, đối chiếu.
-pub async fn slip_other(Extension(db): Db, AuthUser(u): AuthUser, Path((id, uid)): Path<(String, String)>) -> Out {
+pub async fn slip_other(Extension(db): Db, AuthUser(u): AuthUser, jar: CookieJar, Path((id, uid)): Path<(String, String)>) -> Out {
     need_read(&u)?;
     let (id, uid) = (id_of(&id)?, id_of(&uid)?);
+    if uid == u.id {
+        super::reauth::require(&db.0, u.id, &jar).await?;
+    }
     let p = load_period(&db.0, id).await?;
     let raw = one(&db.0, "SELECT * FROM pr_rows WHERE period_id = ? AND user_id = ? AND deleted_at IS NULL", &[P::I(id), P::I(uid)]).await.ok_or_else(|| notf("Người này không có trong bảng lương"))?;
     let row = row_out(&raw);
@@ -993,7 +997,87 @@ async fn get_inquiry(db: &SqlitePool, pid: i64, uid: i64) -> Option<Value> {
     one(db, "SELECT * FROM pr_inquiries WHERE period_id = ? AND user_id = ? AND deleted_at IS NULL", &[P::I(pid), P::I(uid)]).await
 }
 
-pub async fn slip_mine(Extension(db): Db, AuthUser(u): AuthUser, Path(pid): Path<String>) -> Out {
+/// Phiếu lương của chính mình dạng PDF. Cùng hai lớp quyền với xem trên màn hình.
+pub async fn slip_pdf(Extension(db): Db, AuthUser(u): AuthUser, jar: CookieJar, Path(pid): Path<String>) -> Out {
+    super::reauth::require(&db.0, u.id, &jar).await?;
+    let (p, row) = my_slip_row(&db.0, u.id, &pid).await?;
+    let id = vi(&p, "id");
+    let mut slip = slip_for(&db.0, &p, &row).await;
+    text_values(&mut slip);
+    let font = one(&db.0, "SELECT value FROM settings WHERE key = 'esign.font_path'", &[]).await.map(|r| vs(&r, "value").trim_matches('"').to_string()).unwrap_or_default();
+    let pdf = tokio::task::spawn_blocking(move || {
+        let mut fonts = crate::esign::pdf::Fonts::resolve(&font);
+        crate::esign::pdf::slip::build_slip(&slip, &mut fonts)
+    })
+    .await
+    .map_err(|_| fail(StatusCode::INTERNAL_SERVER_ERROR, "Không dựng được tệp PDF"))?
+    .map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, format!("Không dựng được tệp PDF: {e}")))?;
+    run(&db.0, "INSERT INTO pr_slip_views (period_id, user_id, viewed_at) VALUES (?, ?, ?) ON CONFLICT(period_id, user_id) DO UPDATE SET viewed_at = COALESCE(pr_slip_views.viewed_at, excluded.viewed_at)", &[P::I(id), P::I(u.id), P::S(now_str())]).await?;
+    audit(&db.0, u.id, "payroll.slip.pdf", "pr_period", Some(id), &format!("Tải phiếu lương PDF của mình: {}", vs(&p, "name")), None).await;
+    let name = format!("phieu-luong-{:02}-{}.pdf", vi(&p, "month"), vi(&p, "year"));
+    Ok((
+        [(header::CONTENT_TYPE, "application/pdf".to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\"")), (header::CACHE_CONTROL, "no-store".to_string())],
+        pdf,
+    )
+        .into_response())
+}
+
+/// Gắn chuỗi đã định dạng kiểu Việt Nam vào từng giá trị để bản PDF trình bày giống màn hình.
+fn text_values(slip: &mut Value) {
+    fn text_of(v: &Value, kind: &str, error: bool) -> String {
+        if error {
+            return "Lỗi tính".into();
+        }
+        match v {
+            Value::Number(n) => show_number(n.as_f64().unwrap_or(0.0), kind),
+            Value::String(s) => s.clone(),
+            _ => "—".into(),
+        }
+    }
+    for g in slip["groups"].as_array_mut().into_iter().flatten() {
+        for i in g["items"].as_array_mut().into_iter().flatten() {
+            let t = text_of(&i["value"], vs(i, "kind").as_str(), !i["error"].is_null());
+            i["text"] = json!(t);
+        }
+    }
+    if slip["net"].is_object() {
+        let t = text_of(&slip["net"]["value"], "money", false);
+        slip["net"]["text"] = json!(t);
+    }
+}
+/// Số chữ số lẻ theo kiểu cột, khớp `fmtVal` của giao diện.
+fn show_number(x: f64, kind: &str) -> String {
+    match kind {
+        "money" => vn_number(x, 0),
+        "coef" => vn_number(x, 3),
+        "rate" => format!("{}%", vn_number(x * 100.0, 3)),
+        _ => vn_number(x, 2),
+    }
+}
+/// `1234567.5` → `1.234.567,5` (tối đa `decimals` chữ số lẻ).
+fn vn_number(x: f64, decimals: u32) -> String {
+    let scale = 10_i64.pow(decimals);
+    let cents = (x.abs() * scale as f64).round() as i64;
+    let (int, frac) = (cents / scale, cents % scale);
+    let digits = int.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    if frac > 0 {
+        out.push_str(format!(",{frac:0width$}", width = decimals as usize).trim_end_matches('0'));
+    }
+    if x < 0.0 && cents > 0 {
+        out.insert(0, '-');
+    }
+    out
+}
+
+pub async fn slip_mine(Extension(db): Db, AuthUser(u): AuthUser, jar: CookieJar, Path(pid): Path<String>) -> Out {
+    super::reauth::require(&db.0, u.id, &jar).await?;
     let (p, row) = my_slip_row(&db.0, u.id, &pid).await?;
     let id = vi(&p, "id");
     run(&db.0, "INSERT INTO pr_slip_views (period_id, user_id, viewed_at) VALUES (?, ?, ?) ON CONFLICT(period_id, user_id) DO UPDATE SET viewed_at = COALESCE(pr_slip_views.viewed_at, excluded.viewed_at)", &[P::I(id), P::I(u.id), P::S(now_str())]).await?;
@@ -1273,3 +1357,16 @@ pub async fn advance_deduct(Extension(db): Db, AuthUser(u): AuthUser, h: HeaderM
     ok(json!({ "ok": true }))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::show_number;
+
+    #[test]
+    fn so_tren_pdf_giong_man_hinh() {
+        assert_eq!(show_number(1234567.4, "money"), "1.234.567");
+        assert_eq!(show_number(2.34, "coef"), "2,34");
+        assert_eq!(show_number(0.105, "rate"), "10,5%");
+        assert_eq!(show_number(-1000.5, "number"), "-1.000,5");
+        assert_eq!(show_number(0.0, "money"), "0");
+    }
+}

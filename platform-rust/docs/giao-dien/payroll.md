@@ -5,7 +5,7 @@
 > **Lưu ý phạm vi (đọc trước):** `CLAUDE.md` (lệnh thường trực số 4) và `docs/song-song/ANTIGRAVITY-thiet-ke.md` quy định Antigravity **không được chạm phân hệ lương / dữ liệu cá nhân**. Tài liệu này chỉ mô tả chức năng và hợp đồng API, không chứa dữ liệu thật; nhưng việc giao công cụ nào dựng lại giao diện `payroll` là quyết định của người phụ trách, không mặc nhiên theo các phân hệ khác.
 
 ## 1. Tóm tắt
-- Số chức năng (dòng bảng mục 2): 81 · `/ui` đã Có: 81 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 01:00
+- Số chức năng (dòng bảng mục 2): 81 · `/ui` đã Có: 81 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 01:00 · đợt 2 (gói 04) chấm lại 28/12/2026 10:16, trạng thái từng khoảng cách ghi ở mục 4
 - Không còn dòng dở; 7 dòng 4, 17, 40, 45, 47, 60, 75 đã được bổ sung.
 - Đợt bổ sung 25/12/2026 đã làm: lưới sửa trực tiếp và bộ lọc của bảng lương, thêm người có chọn, nhập tệp CSV, thẻ kỳ nguồn, thẻ ước tính quyết toán thuế năm, xem phiếu từ thắc mắc, lọc nhanh quyết toán, tùy chọn in bảng lương / phiếu hàng loạt, tính thử và hướng dẫn công thức khi soạn mẫu.
 - **Cách kiểm:** lần chấm 26/12/2026 chỉ đọc mã giao diện và tuyến Rust, **chưa thử trên trình duyệt**; phần xuất tệp chuyển khoản, xuất Excel và hộp in của trình duyệt cũng chưa thử.
@@ -131,17 +131,17 @@ Yêu cầu chung cho mọi màn: đủ ba trạng thái tải / rỗng / lỗi; 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 | Chức năng | Nguồn (Base app / Lark) | Mức cần (Cao/Vừa/Thấp, theo ngữ cảnh cơ quan nhà nước nhỏ) | Ghi chú |
 |---|---|---|---|
-| Xuất tờ khai quyết toán thuế / tệp XML nộp cơ quan thuế | Base Payroll + PIT | Thấp | Hệ thống chỉ có bảng hỗ trợ và bảng kê Excel; tờ khai chính thức lập trên phần mềm của cơ quan thuế. Tài liệu đối chiếu xếp ngoài phạm vi. |
-| Chính sách thuế riêng gán cho từng nhân sự | Base HRM / PIT | Thấp | Hiện dùng một biểu thuế chung theo ngày áp dụng. |
-| Lương thành phần, chính sách lương, chu kỳ lương đồng bộ hai chiều với hồ sơ nhân sự | Base HRM ↔ Payroll | Vừa | Hiện một chiều: bảng lương kéo hệ số, phụ cấp từ hồ sơ khi cập nhật dữ liệu nguồn. |
-| Nguồn dữ liệu từ lịch ca / làm theo giờ | Base Schedule, Hourly | Thấp | Danh mục nguồn hiện có: hồ sơ nhân sự, chấm công tháng (gồm giờ làm thêm), ứng lương, tham số, kỳ nguồn. |
-| Mẫu in bảng lương / phiếu lương bằng tệp Word, Excel tự thiết kế | Base Payroll | Thấp | Hiện in bằng trang trình duyệt với bố cục cố định. |
-| Phiếu lương xuất thẳng PDF | Base Payroll | Vừa | Hiện in qua trình duyệt rồi lưu PDF; tài liệu tổng hợp ghi cần thư viện PDF. |
-| Hạn xử lý (SLA) cho người duyệt bảng lương | Base Payroll | Thấp | Tài liệu đối chiếu ghi "Có" nhưng không thấy trong mã Rust của phân hệ (cần kiểm). |
-| Xác thực lại trước khi mở phiếu lương của tôi | Lark (shell-ui-pii-modules) | Vừa | Hiện chỉ dựa vào phiên đăng nhập. |
-| Che mặc định trường nhạy cảm, bấm mới hiện | Lark (shell-ui-pii-modules) | Vừa | Máy chủ không có cờ che theo trường: hoặc trả đủ, hoặc từ chối. Nếu làm thì chỉ là che hiển thị ở giao diện, không thay cho kiểm quyền. |
-| Bước "Kiểm tra công thức" là một trạng thái riêng trong luồng | Lark (mockup payroll) | Thấp | Hiện máy chủ chặn trình duyệt khi còn ô tính lỗi; luồng vẫn 4 trạng thái. |
-| Bố cục riêng cho màn hình hẹp ≤ 768px | Lark (mockup payroll) | Vừa | Người lao động thường xem phiếu trên điện thoại. |
+| Xuất tờ khai quyết toán thuế / tệp XML nộp cơ quan thuế | Base Payroll + PIT | Thấp | Hệ thống chỉ có bảng hỗ trợ và bảng kê Excel; tờ khai chính thức lập trên phần mềm của cơ quan thuế. Tài liệu đối chiếu xếp ngoài phạm vi. **Không làm (ngoài phạm vi)** (chấm lại 28/12/2026 10:16): tờ khai chính thức lập trên phần mềm cơ quan thuế. |
+| Chính sách thuế riêng gán cho từng nhân sự | Base HRM / PIT | Thấp | Hiện dùng một biểu thuế chung theo ngày áp dụng. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Lương thành phần, chính sách lương, chu kỳ lương đồng bộ hai chiều với hồ sơ nhân sự | Base HRM ↔ Payroll | Vừa | Hiện một chiều: bảng lương kéo hệ số, phụ cấp từ hồ sơ khi cập nhật dữ liệu nguồn. **Chưa làm** (chấm lại 28/12/2026 10:16): ghi ngược vào hồ sơ nhân sự tức là cho người lập lương quyền sửa hồ sơ, cần HCTH quyết. |
+| Nguồn dữ liệu từ lịch ca / làm theo giờ | Base Schedule, Hourly | Thấp | Danh mục nguồn hiện có: hồ sơ nhân sự, chấm công tháng (gồm giờ làm thêm), ứng lương, tham số, kỳ nguồn. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Mẫu in bảng lương / phiếu lương bằng tệp Word, Excel tự thiết kế | Base Payroll | Thấp | Hiện in bằng trang trình duyệt với bố cục cố định. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Phiếu lương xuất thẳng PDF | Base Payroll | Vừa | Hiện in qua trình duyệt rồi lưu PDF; tài liệu tổng hợp ghi cần thư viện PDF. **Xong** (chấm lại 28/12/2026 10:16): nút "Tải PDF" trên phiếu của mình; cần phông tiếng Việt trên máy chủ. |
+| Hạn xử lý (SLA) cho người duyệt bảng lương | Base Payroll | Thấp | Tài liệu đối chiếu ghi "Có" nhưng không thấy trong mã Rust của phân hệ (cần kiểm). **Chưa làm** (chấm lại 28/12/2026 10:16): đã kiểm: cả Node lẫn Rust đều không có, ghi "Có" trong tài liệu đối chiếu cũ là sai. |
+| Xác thực lại trước khi mở phiếu lương của tôi | Lark (shell-ui-pii-modules) | Vừa | Hiện chỉ dựa vào phiên đăng nhập. **Xong** (chấm lại 28/12/2026 10:16): mặc định TẮT, bật ở Cấu hình lương; giao diện cũ /app chưa có ô nhập mật khẩu nên chỉ bật khi mọi người đã dùng /ui. |
+| Che mặc định trường nhạy cảm, bấm mới hiện | Lark (shell-ui-pii-modules) | Vừa | Máy chủ không có cờ che theo trường: hoặc trả đủ, hoặc từ chối. Nếu làm thì chỉ là che hiển thị ở giao diện, không thay cho kiểm quyền. **Xong** (chấm lại 28/12/2026 10:16): ẩn số tiền mặc định trên phiếu và thu nhập năm; chỉ che hiển thị, không thay kiểm quyền. |
+| Bước "Kiểm tra công thức" là một trạng thái riêng trong luồng | Lark (mockup payroll) | Thấp | Hiện máy chủ chặn trình duyệt khi còn ô tính lỗi; luồng vẫn 4 trạng thái. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Bố cục riêng cho màn hình hẹp ≤ 768px | Lark (mockup payroll) | Vừa | Người lao động thường xem phiếu trên điện thoại. **Xong** (chấm lại 28/12/2026 10:16): bảng thu nhập năm thành thẻ ở màn hẹp; đã thử khổ 375px. |
 
 Ghi chú: xuất .xlsx (bảng lương, bảng kê thuế) và tệp chuyển khoản **đã có**, chỉ là Rust kiểm quyền rồi nhờ Node dựng tệp — không tính là thiếu chức năng. Mockup `mockups/payroll.html` chỉ là vỏ 4 ô giữ chỗ, không có bố cục chi tiết để bám theo.
 
