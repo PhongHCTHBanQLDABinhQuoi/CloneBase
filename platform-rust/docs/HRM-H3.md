@@ -37,14 +37,37 @@ Unit test `hrm`: 5/5.
    `gate_decision` (`auth.rs:191`) còn chặn phía máy chủ: tài khoản còn nợ **bật** 2FA thì mọi tuyến `/api/*`
    ngoài `/api/auth/*`, `/api/me/2fa/*` và `/api/me/security` đều bị từ chối (`MUST_SETUP_2FA`), có ca kiểm
    đơn vị ở `auth.rs:738-739`.
-2. **Đổi mật khẩu bắt buộc — còn đúng MỘT NỬA.** `POST /api/auth/login` của Rust vẫn trả đối tượng **phẳng**
-   (Node trả `{user}` hoặc `{challenge}`), nên client đọc `data.user.must_change_password` không thấy cờ —
-   phần này còn thật, lane 1 đợt 4 đang xử lý. Nhưng vế **"route Rust cũng không chặn tài khoản còn cờ
-   này" là SAI, đã gạch 29/12/2026**: `gate_decision` (`auth.rs:188`) trả `MUST_CHANGE_PASSWORD` cho mọi tuyến
-   ngoài `/api/auth/*`. Chính nhánh này gây ra các ca 403 mà lane 1 đợt 4 gặp ở `hrm` và `ipm-gpmb`, nên
-   nó có bằng chứng đo được chứ không chỉ đọc mã. Đây là lệch **hình dạng phản hồi**, không phải thiếu phép kiểm.
-3. **Gateway không boot trên DB do Node mới tạo:** migration Rust `ADD COLUMN` trùng cột Node đã có
-   (`duplicate column name: dep_mode`). Khi thử đã bỏ 39 cột trùng trên DB tạm trước khi bật gateway.
+2. ~~**Đổi mật khẩu bắt buộc**~~ — **ĐÃ VÁ CẢ HAI VẾ, gạch đi 29/12/2026.** (Gạch lần đầu chỉ bỏ được vế
+   sau; nay trên `origin/main` vế trước cũng hết đúng.) Nội dung cũ: login Rust trả đối tượng phẳng nên
+   client không thấy `must_change_password`, và "route Rust cũng không chặn tài khoản còn cờ này".
+   - **Vế hình dạng phản hồi — đã vá.** `POST /api/auth/login` nay trả **tập cha**: `auth.rs:409` bọc
+     phản hồi qua `with_user_key` (`auth.rs:433`) — giữ nguyên các trường phẳng cho giao diện Vue, **thêm**
+     khoá `user` lồng đúng hợp đồng Node, và `must_change_password` nằm trong đó. Nên
+     `data.user.must_change_password` đọc được. `/api/auth/me` cũng đã bọc tương tự (`auth.rs:591`).
+     Vế `{challenge}` trong ngoặc của nội dung cũ cũng đã có: `auth.rs:363` trả
+     `{twofa_required, challenge}`.
+   - **Vế "route Rust không chặn" — sai ngay từ đầu.** `gate_decision` (`auth.rs:188`) trả
+     `MUST_CHANGE_PASSWORD` cho mọi tuyến ngoài `/api/auth/*`. Chính nhánh ấy gây ra các ca 403 ở `hrm`
+     và `ipm-gpmb` đợt 4, tức có bằng chứng đo được chứ không chỉ đọc mã.
+
+   Số dòng ở trên theo `git show origin/main:platform-rust/crates/platform-web/src/auth.rs` — tự kiểm được.
+3. ~~**Gateway không boot trên DB do Node mới tạo**~~ — **ĐÃ XỬ LÝ, gạch đi 29/12/2026 (lane 1 + lane 3
+   đợt 4, mỗi bên đo độc lập).** Nội dung cũ: migration Rust `ADD COLUMN` trùng cột Node đã có
+   (`duplicate column name: dep_mode`), phải bỏ 39 cột trùng trên DB tạm trước khi bật gateway.
+   Nay **không cần bỏ cột bằng tay nữa**: `platform-core/src/migrate.rs` không dùng
+   `sqlx::migrate!().run()` mà tự quản `_sqlx_migrations`; khi áp một migration **chưa ghi nhận** mà
+   gặp lỗi lành tính `"duplicate column name"` / `"already exists"` thì áp lại theo từng câu lệnh và bỏ
+   qua đúng các lỗi đó (`is_benign`, `apply_tolerant`). Mọi lỗi khác vẫn nổi lên, checksum lệch vẫn bị từ
+   chối `VersionMismatch`, và nhánh khoan dung chỉ đứng cho migration thuần DDL.
+   **Đo được, không phải chỉ đọc mã:** `scripts/gate-mod.ps1` chạy đúng kịch bản mô tả ở trên — Node
+   khởi động trước và tạo + gieo `app.db`, Rust khởi động sau trên **cùng** tệp đó, **không có bước bỏ
+   cột trùng nào**. Kết quả ở mọi lượt đo của lane 3 (đêm 28/12, giờ địa phương): `rust.err.log` **rỗng**,
+   `rust.log` ghi **52** dòng "đã áp migration" chạy thắng từ migration 1 (node core) tới 701 (goi7 du an dat
+   dai) trong ~1,4 giây, **0** lần xuất hiện `dep_mode` hoặc `duplicate column`, cổng lên và phục vụ bình
+   thường. Lane 1 đo ra cùng con số 52 và cùng dải 1–701 bằng bộ dựng môi trường riêng của họ.
+   Cột `dep_mode` nay nằm ở bảng `task_projects` trong CSDL do Node tạo, Rust vẫn áp trọn migration lên đó.
+   **Chưa truy được** bộ chạy khoan dung này có từ trước hay sau ngày 14/12 của tài liệu này, nên đừng
+   ghi là "vá từ WAVE nào".
 
 ## Cần HCTH quyết
 **Lương** (ngạch, bậc, hệ số, diễn biến lương, nội dung quyết định): hiện người quản lý phòng và `hrm.view_all`
