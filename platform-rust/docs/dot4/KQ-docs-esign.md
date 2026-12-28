@@ -17,14 +17,20 @@ cd platform-rust
 | Đối chiếu Node (`-NodeControl`) | 8421 | 1 / 0 | 189 / 0 | 98 / 0 | 6 / 0 | **294 / 0** |
 | Qua cổng Rust — **trước** khi vá | 8422 | 1 / 0 | chết (0/0) | chết (0/0) | 2 / 4 | **3 / 4** |
 | Qua cổng Rust — **sau** khi vá | 8422 | 1 / 0 | 189 / 0 | 98 / 0 | 6 / 0 | **294 / 0** |
+| Qua cổng Rust — **nhắc lại sau khi rebase lên `main`** | 8422 | 1 / 0 | 189 / 0 | 98 / 0 | 6 / 0 | **294 / 0**, mã thoát **0** |
 
 **Đạt mục tiêu: `docs-esign` 294 / 0 qua cổng Rust, khớp Node từng bước, từng ca.**
 Lượt "trước khi vá" tái lập đúng con số 3 / 4 của `BAN-DO-CONG.md`.
+
+Lượt cuối (sau khi rebase lên `main`) chạy **sạch hoàn toàn: `ĐẠT`, mã thoát 0** — không dính
+cái chết libuv nói ở mục 4. Tức là lượt 16:40 và lượt 16:49 cho **cùng 294 / 0**, chỉ khác ở chỗ
+lượt trước bị mã thoát rác.
 
 Nhật ký gốc còn giữ:
 - Node: `%TEMP%\qtdh-contract-logs\2026-12-28T16-21-05-817Z\docs-esign.log`
 - Rust trước khi vá: `…\2026-12-28T16-24-23-432Z\docs-esign.log`
 - Rust sau khi vá: `…\2026-12-28T16-40-59-779Z\docs-esign.log`
+- Rust sau khi rebase: `…\2026-12-28T16-49-14-991Z\docs-esign.log`
 
 ## 2. Vì sao Rust chết sau đúng 3 ca — nói bằng lời
 
@@ -174,17 +180,19 @@ Bằng chứng đây là lỗi kịch bản, không phải lỗi bản port:
 1. **Nó xảy ra SAU khi kết quả đã in xong.** Nhật ký cho thấy thứ tự: `webhook 200 {...}` →
    `@@CONTRACT {"pass":1,"fail":0}` → rồi mới `Assertion failed`. Điểm của bước đó đã được ghi
    đầy đủ và đúng; chỉ mã thoát là rác.
-2. **Nó chập chờn.** Trong các lượt đo hôm nay: lượt đối chiếu Node **không** chết; lượt qua cổng
-   Rust chết ở hai trong ba lượt. `BAN-DO-CONG.md` mục C ghi nhận nó chết **trên cả Node**.
+2. **Nó chập chờn.** Trong năm lượt đo hôm nay: lượt đối chiếu Node **không** chết; bên Rust chết
+   ở ba lượt (16:24, 16:34, 16:40) và **không chết** ở lượt 16:49 — cùng một bản dựng, cùng một
+   bộ kiểm, cùng một máy, chỉ khác lần chạy. `BAN-DO-CONG.md` mục C ghi nhận nó chết **trên cả
+   Node**. Không có cách nào quy nó về bản port.
 3. **Nguyên nhân nằm ở libuv, không ở HTTP.** `Assertion failed: !(handle->flags &
    UV_HANDLE_CLOSING)` trong `src\win\async.c` là lỗi đóng handle hai lần của chính libuv trên
    Windows, phát sinh khi `process.exit()` chạy lúc `node:sqlite` (`DatabaseSync`) còn handle mở.
    Nó không phụ thuộc máy chủ trả gì.
 
 **Hệ quả cần biết khi đọc bảng kết quả:** runner tính `crashed = !parsed || (code !== 0 && fail === 0)`.
-Bước này có `parsed = true`, `fail = 0`, `code ≠ 0` → bị đánh dấu `crashed`. Vì vậy **dòng tổng
-vẫn hiện chữ "LỖI" ngay cả khi đã 294 đạt / 0 lỗi**. Đừng đọc chữ "LỖI" đó là còn ca lệch: cột
-Đạt/Lỗi mới là số thật.
+Khi bước này dính, nó có `parsed = true`, `fail = 0`, `code ≠ 0` → bị đánh dấu `crashed`. Vì vậy
+**dòng tổng có thể hiện chữ "LỖI" ngay cả khi đã 294 đạt / 0 lỗi** (đúng như lượt 16:40). Đừng đọc
+chữ "LỖI" đó là còn ca lệch: cột Đạt/Lỗi mới là số thật. Lượt 16:49 không dính nên hiện `ĐẠT`.
 
 **KHÔNG sửa kịch bản** — ghi lại đúng như đã thấy, theo yêu cầu của lane.
 
