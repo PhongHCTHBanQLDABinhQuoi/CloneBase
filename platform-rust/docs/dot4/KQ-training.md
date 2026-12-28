@@ -135,16 +135,20 @@ body.insert("user".into(), profile.clone());
 
 ## 4. Cố ý để lệch, và vì sao
 
-### `POST /api/auth/login` vẫn trả phẳng — **không vá**, để lane Nền quyết
+### ~~`POST /api/auth/login` vẫn trả phẳng — không vá~~ — **LANE 1 ĐÃ VÁ, đã lên `main`**
 
-Node trả `{ user: publicUser(user), nav }` ở cả `/api/auth/login` (`routes.js:94`) và
-`/api/auth/login/2fa` (`routes.js:109`). Cổng Rust vẫn trả phẳng
-`{ id, username, full_name, title, is_admin, perms, must_change_password }`.
+Khi viết mục này thì cổng Rust còn trả phẳng ở `/api/auth/login`, và lane này cố ý không đụng để không
+mở rộng vết sửa trong file lõi ra ba hàm giữa lúc 5 lane khác đang sửa cùng file. **Nay lane 1
+(`gate/hrm-ipm`) đã vá và đã gộp vào `main`**, nên mục này hết hiệu lực — gạch 29/12/2026.
 
-Không bộ kiểm nào của lane này đọc hình dạng đó (chúng chỉ dùng `/api/auth/me`), và 28 bộ kiểm đều
-đã viết chịu cả hai (`(r.data.user || r.data).must_change_password`). Nên vá nó **không làm đổi một
-con số nào** nhưng lại mở rộng vết sửa trong file lõi ra ba hàm, giữa lúc 5 lane khác đang sửa cùng
-file. Ghi lại để lane Nền làm một lượt cho gọn.
+Tự kiểm trên `git show origin/main:platform-rust/crates/platform-web/src/auth.rs`: `auth.rs:409` bọc
+phản hồi login qua `with_user_key` (`auth.rs:433`) — cùng cách **tập cha** mà lane này dùng cho `me`
+(`auth.rs:591`): giữ các trường phẳng cho giao diện, thêm khoá `user` lồng đúng hợp đồng Node. Hai lane
+độc lập nhau mà ra cùng một cách, vì cùng bị chặn bởi `web/dist` đọc phẳng.
+
+Còn `/api/auth/login/2fa` (Node ở `routes.js:109`): bước 1 trả `{twofa_required, challenge}` tại
+`auth.rs:363`. **Chưa kiểm** hình dạng phản hồi của riêng bước 2 — không bộ kiểm nào của lane này chạy
+qua đó, nên không ghi là đạt hay chưa đạt.
 
 ### `publicUser` của Node còn ~20 trường cổng Rust chưa trả — **không vá**
 
@@ -180,6 +184,10 @@ mã rồi gạch cả hai, không xóa dòng cũ mà để nguyên có gạch k�
   `MUST_CHANGE_PASSWORD`. Chính nhánh ấy gây ra các ca 403 lane 1 gặp ở `hrm`/`ipm-gpmb`, tức có bằng
   chứng đo được chứ không chỉ đọc mã.
 
+- Mục 2 "đổi mật khẩu bắt buộc" — lần gạch đầu chỉ bỏ được vế "route Rust không chặn"; **nay gạch
+  nốt vế còn lại** vì bản vá `login` của lane 1 đã lên `main`: `auth.rs:409` + `with_user_key`
+  (`auth.rs:433`) khiến `data.user.must_change_password` đọc được. Tự kiểm bằng
+  `git show origin/main:...auth.rs`, không chép lời ai.
 - Mục 3 "gateway không boot trên DB do Node mới tạo" — **đã xử lý**, gạch sau khi lane 1 đưa bằng
   chứng. `platform-core/src/migrate.rs` không dùng `sqlx::migrate!().run()` mà tự quản
   `_sqlx_migrations`, bỏ qua đúng hai lỗi lành tính `"duplicate column name"` / `"already exists"` khi
