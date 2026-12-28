@@ -4,25 +4,33 @@
     <section v-if="profile" class="po-profile">
       <div class="po-prof-main">
         <div class="po-id">
-          <span class="po-av">{{ userInitials(profile.full_name || profile.username) }}</span>
+          <span class="po-av" :style="avatarStyle(profile)">{{ userInitials(profile.full_name || profile.username) }}</span>
           <div>
             <h2>{{ profile.full_name || profile.username }}</h2>
             <div class="muted">{{ profile.title || profile.position_name || 'Cán bộ / Viên chức' }}</div>
             <div class="faint">{{ deptText }}</div>
           </div>
         </div>
+        <div class="po-actions">
+          <RouterLink v-if="profile.links?.profile" :to="normLink(profile.links.profile)" class="po-btn"><AppIcon name="user" :size="14" /> Thông tin cá nhân</RouterLink>
+          <RouterLink v-if="profile.links?.hrm" :to="normLink(profile.links.hrm)" class="po-btn"><AppIcon name="briefcase" :size="14" /> Hồ sơ nhân sự</RouterLink>
+        </div>
         <dl class="po-kv">
           <dt>Tên đăng nhập</dt><dd>@{{ profile.username }}</dd>
           <template v-if="profile.employee_code"><dt>Mã nhân sự</dt><dd class="mono">{{ profile.employee_code }}</dd></template>
           <dt>Phòng / tổ</dt><dd>{{ deptText || 'Chưa cập nhật' }}<span v-if="profile.colleagues" class="faint"> ({{ profile.colleagues }} đồng nghiệp)</span></dd>
+          <dt>Chức danh</dt><dd>{{ profile.position_name || 'Chưa cập nhật' }}</dd>
+          <template v-if="profile.birth_date"><dt>Ngày sinh</dt><dd>{{ fmtDate(profile.birth_date) }}</dd></template>
           <dt>Ngày vào làm</dt>
           <dd>
             <template v-if="profile.seniority?.since">{{ fmtDate(profile.seniority.since) }}<span v-if="profile.seniority.basis && profile.seniority.basis !== 'Ngày vào làm'" class="faint"> ({{ profile.seniority.basis }})</span></template>
             <span v-else class="faint">Chưa cập nhật</span>
           </dd>
           <dt>Thâm niên</dt><dd><b>{{ profile.seniority?.text || 'Chưa cập nhật' }}</b></dd>
-          <template v-if="profile.phone"><dt>Điện thoại</dt><dd>{{ profile.phone }}</dd></template>
-          <template v-if="profile.email"><dt>Email</dt><dd>{{ profile.email }}</dd></template>
+          <dt>Điện thoại</dt>
+          <dd><a v-if="profile.phone" :href="telHref(profile.phone)">{{ profile.phone }}</a><span v-else class="faint">Chưa cập nhật</span></dd>
+          <dt>Thư điện tử</dt>
+          <dd><a v-if="profile.email" :href="`mailto:${profile.email}`">{{ profile.email }}</a><span v-else class="faint">Chưa cập nhật</span></dd>
           <template v-if="profile.roles?.length"><dt>Vai trò</dt><dd>{{ profile.roles.join(', ') }}</dd></template>
           <template v-if="profile.direct_reports"><dt>Quản lý trực tiếp</dt><dd>{{ profile.direct_reports }} nhân sự</dd></template>
         </dl>
@@ -30,33 +38,17 @@
 
       <div class="po-managers">
         <h4>Người quản lý của tôi</h4>
-        <div v-if="profile.manager" class="po-person">
-          <span class="po-av sm">{{ userInitials(profile.manager.full_name) }}</span>
+        <div v-for="c in contacts" :key="c.role" class="po-person">
+          <span class="po-av sm" :style="avatarStyle(c.p)">{{ userInitials(c.p.full_name) }}</span>
           <div style="min-width: 0; flex: 1">
-            <div class="faint">{{ profile.manager_is_declared ? 'Quản lý trực tiếp' : 'Quản lý trực tiếp (trưởng phòng)' }}</div>
-            <b>{{ profile.manager.full_name }}</b>
-            <div class="faint">{{ profile.manager.title || profile.manager.position_name || '' }}</div>
+            <div class="faint">{{ c.role }}</div>
+            <b>{{ c.p.full_name }}</b>
+            <div class="faint">{{ c.p.title || c.p.position_name || '' }}</div>
           </div>
+          <a v-if="c.p.phone" :href="telHref(c.p.phone)" class="po-btn" :aria-label="`Gọi ${c.p.full_name}`">Gọi</a>
+          <a v-if="c.p.email" :href="`mailto:${c.p.email}`" class="po-btn" :aria-label="`Gửi thư cho ${c.p.full_name}`">Gửi thư</a>
         </div>
-        <div v-else class="faint">Chưa khai báo quản lý trực tiếp.</div>
-
-        <div v-if="profile.dept_head" class="po-person">
-          <span class="po-av sm">{{ userInitials(profile.dept_head.full_name) }}</span>
-          <div style="min-width: 0; flex: 1">
-            <div class="faint">Phụ trách phòng</div>
-            <b>{{ profile.dept_head.full_name }}</b>
-            <div class="faint">{{ profile.dept_head.title || profile.dept_head.position_name || '' }}</div>
-          </div>
-        </div>
-
-        <div v-if="profile.leader" class="po-person">
-          <span class="po-av sm">{{ userInitials(profile.leader.full_name) }}</span>
-          <div style="min-width: 0; flex: 1">
-            <div class="faint">Lãnh đạo Ban phụ trách</div>
-            <b>{{ profile.leader.full_name }}</b>
-            <div class="faint">{{ profile.leader.title || profile.leader.position_name || '' }}</div>
-          </div>
-        </div>
+        <div v-if="!profile.manager" class="faint">Chưa khai báo quản lý trực tiếp. Liên hệ Phòng Hành chính – Tổng hợp để cập nhật.</div>
       </div>
     </section>
 
@@ -91,7 +83,7 @@
           <button type="button" :disabled="saving" :aria-label="`Ẩn khối ${b.title}`" @click="hide(b.key)"><AppIcon name="eyeOff" :size="14" /> Ẩn</button>
         </div>
         <div class="po-bhead">
-          <h3>{{ b.title }}</h3>
+          <h3><AppIcon :name="BLOCK_ICONS[b.icon] || 'grid'" :size="15" /> {{ b.title }}</h3>
           <RouterLink v-if="b.link" :to="normLink(b.link)" class="po-link">
             <span>Mở</span>
             <AppIcon name="chevronRight" :size="14" />
@@ -129,6 +121,7 @@
           <div v-if="!(b.items || []).length && !(b.list || []).length" class="faint" style="margin-top: 6px">
             {{ b.empty || 'Chưa có dữ liệu.' }}
           </div>
+          <div v-else-if="allZero(b)" class="faint" style="margin-top: 6px">{{ b.empty }}</div>
           <div v-if="b.note" class="faint" style="margin-top: 8px">{{ b.note }}</div>
         </template>
       </section>
@@ -152,6 +145,24 @@ const props = defineProps({
 });
 
 const deptText = computed(() => [props.profile?.department_name, props.profile?.parent_department_name].filter(Boolean).join(', '));
+// Tên biểu tượng máy chủ đặt cho khối → biểu tượng của giao diện này.
+const BLOCK_ICONS = {
+  'check-square': 'tasks', rss: 'newspaper', 'file-text': 'file', 'user-check': 'userCheck', umbrella: 'umbrella',
+  send: 'send', clock: 'clock', calendar: 'calendar', archive: 'archive', award: 'award', target: 'target'
+};
+const contacts = computed(() => {
+  const p = props.profile || {};
+  return [
+    { p: p.manager, role: p.manager_is_declared ? 'Quản lý trực tiếp' : 'Quản lý trực tiếp (trưởng phòng)' },
+    { p: p.dept_head, role: 'Phụ trách phòng' },
+    { p: p.leader, role: 'Lãnh đạo Ban phụ trách' }
+  ].filter((c) => c.p);
+});
+const avatarStyle = (p) => (p?.avatar_color ? { background: p.avatar_color } : null);
+const telHref = (v) => `tel:${String(v).replace(/[^\d+]/g, '')}`;
+// Có dòng chỉ số nhưng toàn số 0 và không có danh sách: vẫn nói rõ là chưa có việc gì.
+const allZero = (b) => !!b.empty && !(b.list || []).length && (b.items || []).length > 0 && b.items.every((i) => String(i.value) === '0');
+
 const toast = useToastStore();
 const editing = ref(false);
 const saving = ref(false);
@@ -233,6 +244,9 @@ function mapTone(c) {
 .po-id h2 { margin: 0 0 2px; font-size: 19px; }
 .po-av { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; display: grid; place-items: center; flex-shrink: 0; }
 .po-av.sm { width: 34px; height: 34px; font-size: 12px; }
+.po-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.po-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.po-kv dd a { color: var(--accent-strong); overflow-wrap: anywhere; }
 .po-kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
 .po-kv dt { color: var(--ink-faint); }
 .po-kv dd { margin: 0; }

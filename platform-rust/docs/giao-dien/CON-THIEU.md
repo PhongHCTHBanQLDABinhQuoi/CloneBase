@@ -4,7 +4,7 @@
 > Mỗi dòng là một thao tác người dùng còn thiếu hoặc mới làm một phần, kèm tuyến API tương ứng.
 > **Thiếu** = chưa có trên màn hình. **Một phần** = có nhưng khuyết, cột Ghi chú nói khuyết gì.
 
-**Tổng: 546 việc** — 107 thiếu hẳn, 439 mới một phần, trên 23 phân hệ (trong 2297 chức năng).
+**Tổng: 480 việc** — 92 thiếu hẳn, 388 mới một phần, trên 19 phân hệ (trong 2297 chức năng).
 
 ## ⛔ Ranh giới giao việc
 
@@ -19,7 +19,6 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | `docs` | 101 | 41 | 50 | 10 |
 | `news` | 100 | 50 | 33 | 17 |
 | `kpi` | 85 | 38 | 36 | 11 |
-| `admin` | 118 | 75 | 40 | 3 |
 | `tasks` | 98 | 55 | 38 | 5 |
 | `meetings` | 90 | 48 | 35 | 7 |
 | `timeoff` | 74 | 40 | 27 | 7 |
@@ -29,23 +28,24 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | `training` | 76 | 51 | 19 | 6 |
 | `requests` | 92 | 68 | 23 | 1 |
 | `onboarding` | 68 | 48 | 17 | 3 |
-| `portal` | 48 | 29 | 7 | 12 |
 | `delegation` | 30 | 15 | 13 | 2 |
 | `esign` | 52 | 43 | 8 | 1 |
 | `booking` | 84 | 76 | 6 | 2 |
 | `tables` | 90 | 82 | 6 | 2 |
 | `drive` | 88 | 83 | 4 | 1 |
-| `dashboard` | 60 | 57 | 3 | 0 |
 | `goals` | 44 | 41 | 3 | 0 |
 | `assets` | 83 | 82 | 0 | 1 |
-| `chat` | 61 | 60 | 1 | 0 |
+| `admin` | 118 | 118 | 0 | 0 |
 | `automation` | 46 | 46 | 0 | 0 |
+| `chat` | 61 | 61 | 0 | 0 |
 | `citizen` 🔒 | 99 | 99 | 0 | 0 |
+| `dashboard` | 60 | 60 | 0 | 0 |
 | `gpmb` 🔒 | 65 | 65 | 0 | 0 |
 | `hrm` 🔒 | 114 | 114 | 0 | 0 |
 | `ipm` 🔒 | 111 | 111 | 0 | 0 |
 | `payroll` 🔒 | 81 | 81 | 0 | 0 |
-| **Tổng** | **2297** | **1751** | **439** | **107** |
+| `portal` | 48 | 48 | 0 | 0 |
+| **Tổng** | **2297** | **1817** | **388** | **92** |
 
 ---
 
@@ -220,54 +220,6 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | 45 | Một phần | Bảng sản phẩm | Bảng 10 cột **đánh số (1) – (10)** đúng Phụ lục 4, cột "(10) Vượt yêu cầu", dòng tổng A/B ở cuối, và dòng phụ mỗi việc (kết quả đầu ra, hạn, ngày hoàn thành, **chậm N ngày làm việc**, đề xuất điểm thưởng, liên kết công việc #id) | GET /api/kpi/products/sheets/{id} | (7 cột không đánh số; thiếu cột Vượt yêu cầu, dòng tổng A/B, số ngày chậm và liên kết sang Công việc) — Mỗi dòng có `calc {maxPts, progress, exec, actual, exceed, late, bonus}`. Số thứ tự cột là để đối chiếu với biểu mẫu giấy — giữ nguyên cách đánh số. |
 | 46 | Một phần | Bảng sản phẩm | Hộp thoại dòng việc: chọn từ danh mục chuẩn (tự điền tên, đầu ra, điểm chuẩn, độ khó), tên, đầu ra, loại công việc, điểm chuẩn, hệ số độ khó, thời hạn, ngày hoàn thành, tiến độ %, kết quả %, cờ nổi trội, minh chứng, ghi chú; kèm nhắc "Không đưa nội dung văn bản MẬT vào minh chứng" | POST /api/kpi/products/sheets/{id}/items · PUT/DELETE .../items/{iid} | (đủ trường; thiếu dòng nhắc về văn bản MẬT) — `result_pct` chỉ nhận các mức trong `config.resultLevels` ⇒ 400 liệt kê các mức hợp lệ. Dòng nhắc về tài liệu MẬT là ràng buộc bảo mật, phải khôi phục. |
 | 47 | Một phần | Danh mục chuẩn | Lọc tìm / phòng / còn hiệu lực và bảng: Mã · Tên (+ đầu ra, dấu "Ngừng áp dụng") · **Thời hạn** · Loại · **Điểm chuẩn** · **Hệ số độ khó** · Quy đổi tối đa · Phòng | GET /api/kpi/products/catalog?q=&dept_id=&active= | (thiếu cột Thời hạn, Điểm chuẩn, Hệ số độ khó) — `/ui` có thêm lọc "chỉ còn hiệu lực" — giữ lại. Điểm chuẩn và hệ số là thứ người lập bảng cần tra. |
-
-## `admin` — Quản trị hệ thống · 43 việc (3 thiếu, 40 một phần)
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Thiếu | Bảng | Cột **Đăng nhập gần nhất** (hoặc "Chưa đăng nhập") | GET /api/admin/users → `last_login_at` | Chỉ còn trong ngăn kéo chi tiết. |
-| 2 | Thiếu | Thông tin | Khối **Phân hệ hỗ trợ bàn giao** (phân hệ tự khai báo móc nối) | GET /api/admin/handover/hooks (**Node proxy**) | Không có khối này thì quản trị không biết phân hệ nào *không* được bàn giao (phải chuyển tay). |
-| 3 | Thiếu | Nền tảng | **Cài như ứng dụng (PWA)**: đăng ký service worker trong ngữ cảnh an toàn, không lưu đệm `/api/` và `/files/` | — (`/sw.js`) | (không có đăng ký service worker trong `web/src`, không có manifest trong `web/index.html`) |
-| 4 | Một phần | Điều hướng | Trang riêng **Tích hợp, API** (`/integrations/:tab`) với 3 thẻ: Mã truy cập API · Webhook · Tài liệu API, gác bởi `admin.api.manage` | — | (`router/index.js` không có đường dẫn `/integrations`, liên kết cũ rơi về trang chủ) — Bản mới gộp vào `/admin?tab=api` và `?tab=webhooks`; Tài liệu API thành ngăn kéo trong thẻ Mã API. Không còn đường dẫn `/integrations` — cần giữ chuyển hướng cho liên kết cũ. |
-| 5 | Một phần | Bộ lọc | Tìm tên, tài khoản, email, điện thoại; lọc **phòng ban**, **trạng thái** (mặc định *Đang hoạt động*), **vai trò**, **loại tài khoản** | GET /api/admin/users?q=&department_id=&status=&role=&type= · GET /api/admin/roles | (mặc định trạng thái để trống = tất cả) — Máy chủ lọc `q` trên `full_name, username, email, phone`. `status` ∈ `active, disabled`; `type` ∈ `staff, guest, service`. Mở màn lần đầu nên đặt `status=active` như bản cũ, nếu không danh sách lẫn cả người đã nghỉ. |
-| 6 | Một phần | Bảng | Cột **Họ và tên**: ảnh đại diện + tên + `@username`, huy hiệu **Khách** kèm đơn vị của khách, huy hiệu **Dịch vụ** | GET /api/admin/users | (tên + `@username` + phòng ban, không huy hiệu loại tài khoản trên dòng) — Loại tài khoản đang nằm ở cột riêng dạng chữ. Trường: `account_type`, `guest_org`. |
-| 7 | Một phần | Bảng | Cột **Phòng ban** (+ huy hiệu *Quản lý* khi `is_manager`) và **Chức danh / Vị trí** (`position_name`, `title`, "QL trực tiếp: …") | GET /api/admin/users | (chỉ `position_name`; phòng ban gộp vào dòng phụ của cột tên) — Thiếu `is_manager`, `title`, `manager_name` — là những thứ cần để soát luồng duyệt "quản lý trực tiếp". |
-| 8 | Một phần | Bảng | Cột **Vai trò** — huy hiệu màu theo vai trò, hiện **tên tiếng Việt** | GET /api/admin/roles | (in mã vai trò, nối bằng dấu phẩy) — Bản cũ có bảng màu: `admin` đỏ, `director` tím, `manager` xanh, `hr` lục lam, `clerk` cam, `staff` xám. Đã tải sẵn danh sách vai trò, chỉ cần tra `code → name`. |
-| 9 | Một phần | Bảng | Cột **Trạng thái**: Hoạt động / **Tạm khóa** (`locked_until` còn hiệu lực) / Vô hiệu; kèm huy hiệu **2 lớp**, dòng **Chờ đổi MK**, dòng **Hết hạn <ngày>** (đỏ khi đã quá) | GET /api/admin/users | (chỉ Hoạt động / Đã khóa) — Trường: `status`, `locked_until`, `twofa`, `must_change_password`, `expires_at`. Tài khoản dịch vụ không hiện "Chờ đổi MK". |
-| 10 | Một phần | Bảng | Dòng tổng "N tài khoản"; mỗi dòng có nút **Sửa** + menu **⋯** | — | (có số đếm + số đang hoạt động; thay menu ⋯ bằng ngăn kéo chi tiết mở khi bấm dòng) — Ngăn kéo là cải tiến, nhưng mất thao tác nhanh ngay trên dòng. |
-| 11 | Một phần | Form | **Thêm tài khoản** — 4 mục: *Tài khoản* (tên đăng nhập, họ tên, mật khẩu ban đầu, vai trò) · *Tổ chức* (phòng ban, chức danh, chức vụ, quản lý trực tiếp, là quản lý, **nhóm đánh giá QĐ 09 — bắt buộc**, vị trí hỗ trợ, thứ tự) · *Thông tin cá nhân* (mã số, giới tính, ngày sinh, ngày vào làm, điện thoại, email, ghi chú) · *Loại tài khoản* | POST /api/admin/users | (`UserFormModal.vue`: `job_group` không bắt buộc, `support_kind` là ô chữ tự do, thiếu dòng hướng dẫn) — Bản mới đủ trường nhưng: `job_group` **không bắt buộc**, `support_kind` là ô chữ tự do thay vì chọn trong 4 giá trị (`driver, guard, janitor, other`), không có dòng hướng dẫn nhập. Bản mới thêm ô **Ẩn ngày sinh trên danh bạ** (`hide_birth_date`, mặc định bật khi tạo mới). Để trống mật khẩu = dùng mật khẩu mặc định của hệ thống, người dùng phải đổi khi đăng nhập lần đầu. |
-| 12 | Một phần | Thao tác | **Mở khóa đăng nhập** riêng cho tài khoản đang bị khóa mềm (sai mật khẩu nhiều lần) trong khi `status` vẫn `active` | POST /api/admin/users/{id}/status `{ status: 'active' }` | (`UserDrawer.vue`: không có nút gỡ `locked_until` khi `status` vẫn `active`) — Bản mới chỉ hiện nút "Mở khóa" khi `status !== 'active'`, nên không gỡ được `locked_until`. Cần thêm nút khi `locked_until` còn hiệu lực. |
-| 13 | Một phần | Hàng loạt | **Đặt lại mật khẩu** nhiều tài khoản → bảng mật khẩu tạm từng người + nút **Sao chép cả danh sách** | POST /api/admin/users/bulk `{ action: 'reset_password', ids[] }` → `{ done, skipped[], passwords[{ username, full_name, password }] }` | (chỉ sao chép từng dòng) — Danh sách chỉ hiện một lần. Nên giữ nút sao chép cả bảng để quản trị dán vào biên bản bàn giao mật khẩu. |
-| 14 | Một phần | Hàng loạt | Câu hỏi xác nhận **nêu tên** (tối đa 5 người, rồi "và N người khác"); bảng kết quả *đã thực hiện / không thực hiện được* | — | (xác nhận chỉ nêu số lượng; có hiện danh sách bỏ qua sau khi chạy) — Nêu tên là rào chắn chống bấm nhầm khi khóa hàng loạt. |
-| 15 | Một phần | Bảng | Bảng phòng ban **phân cấp** (dấu ↳ cho đơn vị con) với: tên + mô tả, mã, loại, **Trưởng/Phụ trách**, **Phó phòng**, **Lãnh đạo Ban phụ trách**, số nhân sự | GET /api/directory/departments (Node proxy) | (chỉ tên, mã, số nhân sự; không phân cấp) — **Ba cột người là dữ liệu nghiệp vụ, không phải trang trí**: `head_user_id`, `deputy_user_id`, `leader_user_id` quyết định ai là người duyệt ở các bước "Trưởng phòng" và "Lãnh đạo phụ trách" của đề xuất, nghỉ phép, phiếu quy trình. Không thấy trên bảng thì không ai soát được luồng duyệt. Trường: `parent_id`, `kind`, `member_count`, `description`. Máy chủ **không có** GET /api/admin/departments — đọc từ danh bạ. |
-| 16 | Một phần | Bảng | Bảng chức danh: tên, mã, **cấp bậc**, **nhóm đánh giá (QĐ 09)**, **số người đang hoạt động** | GET /api/directory/positions (Node proxy) | (thiếu nhóm đánh giá và số người) — Nhóm đánh giá quyết định mẫu phiếu đánh giá (Mẫu 1A lãnh đạo / 1A chuyên môn / 1B hỗ trợ). Số người giúp biết chức danh nào còn dùng trước khi xóa. |
-| 17 | Một phần | Ma trận | **Lưới quyền × vai trò**: hàng là từng quyền (gom theo phân hệ, có mã quyền dưới tên), cột là từng vai trò — nhìn một lần thấy vai trò nào thiếu/thừa quyền gì | GET /api/admin/permissions · GET /api/admin/roles | (bảng vai trò bên trái, bấm chọn một vai trò rồi tick quyền bên phải) — Mô hình mới dễ dựng nhưng **không so sánh được giữa các vai trò** — việc chính của màn này. Nên dựng lại dạng lưới, có thể cuộn ngang, đầu cột dính. `permissions[]`: `{ code, name, module_name }`. |
-| 18 | Một phần | Ma trận | Tick quyền; vai trò **Quản trị hệ thống** luôn toàn quyền và bị khóa; vai trò có `*` tự tick hết; nút **Lưu phân quyền** lưu **mọi vai trò** một lần | PUT /api/admin/roles/{id} `{ perms[] }` | (lưu từng vai trò; chỉ bật nút khi có thay đổi) — Bản mới hiện dải ghi chú "vai trò quản trị có toàn quyền, không sửa được" — giữ. Sau khi lưu cần nhắc "người dùng phải tải lại trang để áp dụng". |
-| 19 | Một phần | Biểu trưng | Xem biểu trưng đang dùng + nhãn "Đang dùng biểu trưng riêng / mặc định của Ban" + hướng dẫn (ảnh vuông JPG/PNG/WebP, ≤ 1 MB, nên 320×320); **Tải biểu trưng mới**; **Dùng lại biểu trưng mặc định**; ảnh trên thanh trên cùng đổi **ngay** | POST /api/admin/logo (multipart, **Node proxy**) · DELETE /api/admin/logo (**Node proxy**) · hiển thị: GET /api/meta/logo (Node) | Bản mới luôn thử tải `/api/meta/logo?v=…` rồi dựa vào sự kiện `error` của thẻ ảnh để đoán là đang dùng mặc định — không chắc chắn. Nên đọc `logoUrl` từ GET /api/meta. Thiếu: cập nhật ngay ảnh trên thanh trên cùng sau khi đổi. |
-| 20 | Một phần | Trạng thái | Huy hiệu: **Đã cấu hình** / *Chưa cấu hình, hệ thống chưa gửi email* · **Mật khẩu SMTP đã đặt** · **Chế độ kiểm thử: thư ghi ra tệp, không gửi thật** | GET /api/admin/mail → `configured, pass_set, transport` | (in chữ thường "Đủ để gửi / Chưa đủ · chế độ <transport>") — `transport === 'file'` nghĩa là thư **không** ra ngoài — phải nổi bật, nếu không quản trị tưởng đã gửi thật. |
-| 21 | Một phần | Bộ lọc | Chọn năm (từ −2 đến +3) + tóm tắt **"Năm N: X ngày nghỉ, Y ngày làm bù"** | GET /api/admin/holidays?year= | (chọn năm −2…+5, không có tóm tắt) — Nghỉ nửa ngày tính 0,5. Năm lọc nên nằm trên địa chỉ. |
-| 22 | Một phần | Bảng | Cột: Ngày, **Thứ** (CN…T7), Tên ngày, Loại — huy hiệu *Nghỉ cả ngày* (đỏ) / *Nghỉ buổi sáng* / *Nghỉ buổi chiều* (lục lam) / *Làm bù* (xanh) | GET /api/admin/holidays | (thiếu cột Thứ; tách thành hai cột Buổi + Loại) — Cột Thứ là cách nhanh nhất để phát hiện khai nhầm ngày. Trường: `date, name, kind (holiday\|makeup), part (full\|morning\|afternoon)`. |
-| 23 | Một phần | Công cụ | **Sao chép sang năm khác**: chọn ngày cần chép + chọn nhiều năm đích, **mặc định tick sẵn các ngày lễ dương lịch cố định** (1/1, 30/4, 1/5, 2/9) và năm kế tiếp | POST /api/admin/holidays/copy `{ ids[], years[] }` → `{ created, updated, skipped[] }` | (chọn bằng ô tick trên bảng, không gợi ý sẵn, không ghi chú) — Ghi chú cần giữ: ngày âm lịch (Tết, Giỗ Tổ), nghỉ bù, làm bù khác nhau mỗi năm nên **phải khai riêng**; chỉ ngày dương lịch cố định mới chép được. Căn cứ: Điều 112 Bộ luật Lao động 2019 + thông báo nghỉ lễ, hoán đổi hằng năm. |
-| 24 | Một phần | Biểu đồ | **Đăng nhập theo ngày/tuần** — thanh ngang, mỗi dòng: kỳ, số lượt, số người khác nhau | GET /api/admin/usage → `logins[{ period, period_end, logins, failed, users }]` | (bảng số thay cho thanh) — Thanh ngang cho thấy xu hướng; bảng số không. |
-| 25 | Một phần | Biểu đồ | **Người dùng hoạt động theo phân hệ** — thanh ngang (số người có ít nhất một thao tác trong kỳ) | GET /api/admin/usage → `modules[{ key, label, users, actions }]` | (bảng số) |
-| 26 | Một phần | Biểu đồ | **Dung lượng tệp theo phân hệ** (thanh) + **Người tải lên nhiều nhất** + dòng *Tệp đã xóa chờ dọn* | GET /api/admin/usage → `storage{ by_module[], top_uploaders[], deleted_files, deleted_size, db_size, backup_size }` | (danh sách khóa–giá trị, không có thanh) |
-| 27 | Một phần | Bảng | **Tài khoản không hoạt động quá N ngày** (tên, phòng, đăng nhập gần nhất, số ngày) + **chọn nhiều dòng → Vô hiệu các tài khoản đã chọn** | GET /api/admin/usage → `inactive[]` · POST /api/admin/users/bulk `{ action: 'disable', ids[] }` | (có bảng, không chọn/vô hiệu được) — Đây là công cụ dọn tài khoản bỏ quên — thiếu thì phải quay sang thẻ Tài khoản lọc tay. Chỉ hiện khi `admin.users.manage`. |
-| 28 | Một phần | Nhật ký | Bảng: thời gian, người thực hiện, hành động (+ `entity #id`), nội dung, **IP**; phân trang 50 dòng | GET /api/admin/audit → `{ items[], total }` | (`LogsTab.vue`: bảng thiếu cột IP và `entity #id`, chỉ còn trong ngăn kéo) — IP là thứ đầu tiên người ta soi khi điều tra. |
-| 29 | Một phần | Đăng nhập | Bảng: thời gian, tài khoản, kết quả (+ **lý do thất bại**), **Phương thức** (Mật khẩu / Mật khẩu và mã xác thực / Mật khẩu và mã dự phòng), IP, trình duyệt; phân trang 50 | GET /api/admin/login-history | (thiếu cột Phương thức) — `method` ∈ `password, totp, backup_code`. Cột này cho biết tài khoản có thực sự dùng 2 lớp hay toàn vào bằng mã dự phòng. |
-| 30 | Một phần | Phiên | Bảng phiên còn hiệu lực: người dùng (+ huy hiệu **Phiên hiện tại**), bắt đầu, hoạt động gần nhất, **hết hạn**, IP / trình duyệt; nút **Thu hồi** từng phiên | GET /api/admin/sessions · DELETE /api/admin/sessions/{prefix} | (thiếu cột Hết hạn) — Cờ quyền `admin.users.manage`. Thu hồi để buộc đăng nhập lại khi nghi lộ mật khẩu hoặc mất máy. Không thu hồi được phiên của chính mình. |
-| 31 | Một phần | Danh sách | Danh sách bản sao lưu: tên tệp, **loại** (Thủ công / Tự động / **Trước phục hồi**), thời điểm, dung lượng, ghi chú | GET /api/admin/backups → `{ items[{ name, kind, created_at, size, note }], jobs[] }` | (`BackupsTab.vue`: cột loại in nguyên mã `kind`, chưa đổi thành Thủ công / Tự động / Trước phục hồi) — Cờ quyền `admin.backup.manage`. Mã: `manual, auto, pre-restore`. |
-| 32 | Một phần | Thao tác | **Xóa bản sao lưu**; khối **Hướng dẫn** (nơi lưu `data/backups`, nên chép sang ổ khác, phục hồi thay toàn bộ dữ liệu, liên kết sang thẻ Cấu hình) + khối **Tác vụ tự động** | DELETE /api/admin/backups/{name} | (chỉ một dòng "Sao lưu tự động hằng ngày lúc …") — `jobs[{ name, kind, at, ms }]` — nên liệt kê đủ để quản trị biết hệ thống đang chạy những tác vụ nền nào. |
-| 33 | Một phần | Mã API | Bảng mã truy cập: tên + tiền tố + ghi chú, tài khoản dịch vụ, **phạm vi** (Chỉ đọc / Đọc và ghi), **chức năng được gọi**, hạn dùng, **dùng gần nhất** (+ IP, số lượt), trạng thái | GET /api/admin/api-tokens → `{ items[], modules[], service_accounts[], rate_per_minute }` | (bảng 5 cột; phạm vi, chức năng, lượt dùng chuyển vào ngăn kéo) — Trạng thái: `active` Đang dùng · `revoked` Đã thu hồi · `expired` Hết hạn · `disabled` Tài khoản bị khóa. Cờ quyền `admin.api.manage`. |
-| 34 | Một phần | Mã API | **Tạo tài khoản dịch vụ** (tên đăng nhập, tên hiển thị, vai trò — không gồm `admin`, ghi chú); khi tạo mã mà chưa có tài khoản dịch vụ nào thì **hỏi tạo trước** | POST /api/admin/service-accounts · GET /api/admin/service-accounts | (có bảng + nút tạo riêng, không có luồng nhắc tạo khi thiếu) — Tài khoản dịch vụ **không đăng nhập được vào giao diện**. Bản mới thêm bảng liệt kê tài khoản dịch vụ (bản cũ không có) — giữ. |
-| 35 | Một phần | Webhook | Bảng webhook: tên + gợi ý khóa ký, địa chỉ nhận, **sự kiện** (hoặc *Mọi sự kiện*), kết quả gần nhất + thời điểm, hàng đợi (*chờ / lỗi / thành công 24 giờ*), trạng thái | GET /api/admin/webhooks → `{ items[], events[], max_attempts }` | (thiếu cột kết quả gần nhất; sự kiện và khóa ký chuyển vào ngăn kéo) — Ký HMAC-SHA256 ở header `X-QTDH-Signature`; lỗi thử lại tối đa `max_attempts` lần, chờ tăng dần (30 giây, 1, 2, 4… phút). |
-| 36 | Một phần | Webhook | **Gửi thử** (báo HTTP và thời gian) và **Bật / Tắt nhanh** webhook | POST /api/admin/webhooks/{id}/test (**Node proxy**) · PUT /api/admin/webhooks/{id} `{ enabled }` | (bật/tắt phải vào hộp thoại Sửa) |
-| 37 | Một phần | Tài liệu API | Trang **Tài liệu API**: 5 bước hướng dẫn (tạo tài khoản dịch vụ → tạo mã → gửi Bearer → giới hạn tần suất và mã lỗi 401/403/429 → định dạng ngày giờ), ví dụ `curl`, mục **Webhook ra** (cấu trúc gói tin, 4 header, ví dụ kiểm chữ ký), danh sách sự kiện chuẩn | GET /api/admin/api-docs (**Node proxy**) | (ngăn kéo chỉ liệt kê endpoint theo nhóm) — Phần hướng dẫn là thứ bên tích hợp thực sự cần; danh sách endpoint không thay thế được. `{ base_url, rate_per_minute, events[], core[], modules[], public[] }`. |
-| 38 | Một phần | Tài liệu API | Danh sách endpoint tự lấy từ hệ thống, gom theo phân hệ (lõi / phân hệ / **công khai không cần đăng nhập**), đánh dấu phân hệ *không gọi được bằng mã truy cập* | GET /api/admin/api-docs | (`ApiTab.vue`: gộp 3 nhóm vào một danh sách, không phân biệt nhóm công khai, không đánh dấu phân hệ không gọi được bằng mã) — Cần tách lõi / phân hệ / công khai và hiện nhãn khi `token_allowed === false`. |
-| 39 | Một phần | Đăng nhập | Biểu mẫu: tên đăng nhập, mật khẩu, ô **Ghi nhớ đăng nhập trên máy này**, báo lỗi inline | POST /api/auth/login `{ username, password, remember }` | (không có ô Ghi nhớ) — `remember` quyết định phiên dài ngày; thiếu thì người dùng bị đăng xuất liên tục. Máy chủ trả `{ twofa_required, challenge }` khi tài khoản bật 2 lớp. |
-| 40 | Một phần | Đăng nhập | Tấm nhận diện bên trái: **biểu trưng, tên đơn vị, cơ quan chủ quản, tên hệ thống lấy từ cấu hình** | GET /api/meta (Node proxy) → `logoUrl, orgName, parentOrg, appName, orgShort, mailEnabled` | (`AuthLayout.vue` đọc biểu trưng, tên đơn vị, tên hệ thống từ `/api/meta`; chưa hiện cơ quan chủ quản `parentOrg`) — Thêm dòng cơ quan chủ quản trên tên đơn vị. |
-| 41 | Một phần | Đăng nhập | **Bước xác thực hai lớp**: ô mã 6 số (`one-time-code`), chuyển qua lại **mã dự phòng**, quay lại đăng nhập; cảnh báo khi còn ≤ 3 mã dự phòng | POST /api/auth/login/2fa `{ challenge, code }` (**Node proxy**) | (`LoginView.vue` đủ bước 2 và mã dự phòng; bỏ qua `backupRemaining` do `stores/auth.js` trả nên không cảnh báo khi còn ≤ 3 mã) — Xử lý đúng: `CHALLENGE_EXPIRED`, 423 (khóa mềm), 403 → quay về bước 1 kèm lời của máy chủ. |
-| 42 | Một phần | Điều hướng | Thanh bên dựng **từ danh sách phân hệ do máy chủ cấp**, gom theo nhóm nghiệp vụ (Công việc · Hành chính – Văn thư · Nghiệp vụ dự án · Nhân sự · Tài sản – Hậu cần · Quản trị · Khác) | GET /api/auth/me → `nav[{ path, label, icon, module, group }]` | (danh sách vẫn viết cứng trong `SideNav.vue`; chỉ lọc theo quyền cho Ký số, Đào tạo, GPMB, Dự án, Tự động hóa, Quản trị; không lọc theo phân hệ được dùng) — Hệ quả: tài khoản khách và đơn vị tắt bớt phân hệ vẫn thấy gần đủ menu, bấm vào mới 403. Bản mới **thêm được** ô tìm nhanh phân hệ và huy hiệu số việc chờ (`/api/tasks/counts`, `/api/requests/counts`, `/api/timeoff/requests/counts`, `/api/chat/unread`). |
-| 43 | Một phần | Thanh trên | Biểu trưng + tên viết tắt đơn vị + tên hệ thống; thẻ tài khoản: ảnh đại diện, họ tên, **huy hiệu Khách kèm ngày hết hạn**, chức vụ hoặc phòng ban | GET /api/meta · GET /api/auth/me | (`AppShell.vue` có biểu trưng, tên từ `/api/meta`, ảnh đại diện, huy hiệu Khách; chưa có ngày hết hạn) — Tài khoản khách cần thấy hạn dùng cạnh huy hiệu. Bản mới **thêm** nút chuyển Sáng / Tối và lối tắt sang giao diện cũ `/app`. |
 
 ## `tasks` — Công việc – Dự án · 43 việc (5 thiếu, 38 một phần)
 
@@ -588,30 +540,6 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | 19 | Một phần | Mẫu quy trình — danh sách | Người **không** có quyền quản lý: bản cũ chặn hẳn ("Bạn không có quyền quản lý mẫu quy trình") | — | (cho xem bảng chỉ-đọc) — Quyết định cần chốt: hoặc ẩn tab (xem dòng 2), hoặc giữ bảng chỉ-đọc nhưng thêm dòng giải thích "Chỉ xem. Việc sửa mẫu do Phòng HCTH thực hiện". |
 | 20 | Một phần | Mẫu — chi tiết | Hộp thoại **Tài liệu cần đọc**: đính kèm tệp cho đầu mục `read_ack` | /api/files với `entity=ob_template_item` (Node qua cổng) | (thiếu dòng hướng dẫn) — Bản cũ ghi: "Người mới mở tài liệu từ quy trình hội nhập của mình rồi bấm *Tôi đã đọc và xác nhận*". Quyền tải lên: `TemplateItemEntity::can_attach` đòi `onboarding.manage`; quyền xem mở cho người liên quan tới một quy trình sinh từ đầu mục mẫu này. |
 
-## `portal` — Cổng cá nhân · 19 việc (12 thiếu, 7 một phần)
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Thiếu | Đầu trang | Nút **Thông tin cá nhân** → trang hồ sơ | GET /api/portal → `profile.links.profile` | Giá trị hiện là `/profile`; bộ định tuyến mới đã có tuyến `/profile`. Dùng giá trị máy chủ trả, đừng viết cứng. |
-| 2 | Thiếu | Đầu trang | Nút **Hồ sơ nhân sự** → `/hrm/{id}`, **chỉ hiện khi có phân hệ HRM** | GET /api/portal → `profile.links.hrm` | `links.hrm` = `null` khi cơ sở dữ liệu chưa có bảng `hrm_profiles`/`hrm_contracts` → ẩn nút. Còn `links.directory` = `/directory` chưa bản nào dùng. |
-| 3 | Thiếu | Hồ sơ | Dòng **Chức danh** (vị trí việc làm) trong bảng thông tin | GET /api/portal → `profile.position_name` | `/ui` chỉ dùng `position_name` làm dự phòng cho dòng chức danh ở thẻ trên, nên khi có `title` thì chức danh biến mất hẳn. |
-| 4 | Thiếu | Hồ sơ | Dòng **Ngày sinh** (chỉ hiện khi có) | GET /api/portal → `profile.birth_date` |  |
-| 5 | Thiếu | Hồ sơ | Nút **Gọi** (`tel:`) và **Gửi thư** (`mailto:`) trên từng thẻ người | GET /api/portal → `manager.phone`, `manager.email` | Thẻ người trả `{ id, full_name, title, phone, email, avatar_color, position_name }`. Người đã bật ẩn liên hệ thì `phone` = `null` kèm `phone_hidden: true` (tương tự `email_hidden`) → ẩn nút, không hiện ô trống. Chỉ người có quyền `admin.users.view` và không phải tài khoản khách mới thấy số đã ẩn. |
-| 6 | Thiếu | Thanh công cụ | Số mục đang hiển thị ("N mục", đếm sau khi ẩn nguồn) | — (đếm phía trình duyệt) |  |
-| 7 | Thiếu | Mục lịch | **Màu mục theo nguồn** và chú thích khi rê chuột (tiêu đề, địa điểm, khoảng giờ) | GET /api/portal/calendar → `items[].source` | 6 nguồn đang cùng một màu. Cần bảng màu cho `tasks, meetings, timeoff, booking, news, esign` dùng chung với chấm ở chú giải (dòng 38). |
-| 8 | Thiếu | Chú giải | Chấm màu theo nguồn + **báo lỗi từng nguồn** ngay trong chú giải | GET /api/portal/calendar → `sources[].error` | Khi một phân hệ đọc hỏng, máy chủ trả `error: "Không đọc được dữ liệu của phân hệ này"` cho riêng nguồn đó và vẫn trả các nguồn còn lại — giao diện đang nuốt mất thông báo này. |
-| 9 | Thiếu | Ghi chú | Dòng giải thích cuối trang: chỉ hiện mục của chính bạn theo quyền xem; nền xám = ngày nghỉ; chữ xanh = ngày làm bù; bấm mục để mở chi tiết | — |  |
-| 10 | Thiếu | Lọc nguồn | Lọc nguồn **phía máy chủ** (tải nhẹ hơn khi ẩn bớt nguồn) | GET /api/portal/calendar?sources=tasks,meetings | Tuyến Rust đã hỗ trợ tham số `sources` (danh sách khóa cách nhau dấu phẩy) nhưng **cả bản cũ lẫn `/ui` đều chưa dùng** — hai bản đều tải hết rồi lọc ở trình duyệt. Nên dùng khi người dùng ẩn nguồn lâu dài. |
-| 11 | Thiếu | Hướng dẫn | Chỉ dẫn thao tác trong ứng dụng lịch: chọn **"Thêm lịch từ URL"** / "Đăng ký lịch" rồi dán đường dẫn | — | Một câu, nhưng là chỗ người dùng hay tắc nhất. |
-| 12 | Thiếu | Nhận diện | Hiện **6 ký tự đầu** của mã để người dùng đối chiếu đường dẫn đang dùng | GET /api/portal/ical-token → `prefix` | Máy chủ đã trả `prefix`; cả bản cũ lẫn `/ui` đều chưa hiển thị. Hữu ích khi nghi ngờ lộ mã. |
-| 13 | Một phần | Hồ sơ | Thẻ hồ sơ: ảnh đại diện lớn, họ tên, chức danh, phòng/tổ (phòng + đơn vị cấp trên) | GET /api/portal → `profile` | (ảnh là chữ cái đầu tên, bỏ `avatar_color`) — Phòng = `department_name` + `parent_department_name` nối bằng dấu phẩy; máy chủ đã loại đơn vị cấp trên kiểu `board`. Chức danh = `title` hoặc `position_name`. |
-| 14 | Một phần | Hồ sơ | **Điện thoại**, **Thư điện tử** dạng liên kết bấm gọi / gửi thư; trống thì hiện "Chưa cập nhật" | GET /api/portal | (in chữ thuần, ẩn hẳn hàng khi trống) — Nên giữ `tel:` / `mailto:` — người dùng hay gọi ngay từ điện thoại. |
-| 15 | Một phần | Hồ sơ | Dòng hướng dẫn khi chưa khai báo quản lý trực tiếp (chỉ chỗ liên hệ để cập nhật) | — | (chỉ ghi "Chưa khai báo quản lý trực tiếp.") — Bản cũ ghi rõ liên hệ Phòng Hành chính – Tổng hợp. |
-| 16 | Một phần | Đầu khối | Biểu tượng khối + tiêu đề + liên kết **Mở** sang phân hệ | GET /api/portal → `blocks[].icon`, `.link` | (thiếu biểu tượng) — `icon` là tên biểu tượng máy chủ đặt: `check-square, rss, file-text, user-check, umbrella, send, clock, calendar, archive, award, target`. Cần ánh xạ sang bộ biểu tượng của `/ui`. |
-| 17 | Một phần | Khối – chỉ số | Dòng chỉ số: nhãn trái – giá trị phải, **tô màu cảnh báo**, bấm được để mở danh sách đã lọc sẵn | GET /api/portal → `blocks[].items[]` | (hiện chỉ số có màu và bấm được; `/news?tab=feed&unconfirmed=1` không lọc sẵn; `/assets/mine` không mở thẻ Của tôi với người quản lý tài sản / phòng) — `item = { label, value, link, tone }`; `tone` ∈ `red, orange, green, blue` (đỏ = quá hạn, cam = sắp đến hạn / chờ xử lý). Giá trị rỗng máy chủ trả "—". Tối đa 20 dòng một khối. |
-| 18 | Một phần | Khối | Thông điệp rỗng riêng của khối | GET /api/portal → `blocks[].empty` | (chỉ hiện khi khối trống hẳn) — Bản cũ còn hiện `empty` khi **có chỉ số nhưng mọi giá trị đều bằng "0"** (vd "Không có việc đang mở" dù vẫn in 3 dòng số 0) — `/ui` bỏ mất nhánh này. |
-| 19 | Một phần | Mục lịch | Nút **"Thêm N mục"** mở hộp danh sách đầy đủ của ngày (nhãn nguồn, giờ, địa điểm, huy hiệu) | — (dữ liệu đã có) | (có hộp, thiếu chấm màu nguồn và huy hiệu `badge`) — `badge` là chữ ngắn máy chủ đặt: "Ưu tiên cao", "Chờ duyệt", "Đến lượt ký". |
-
 ## `delegation` — Ủy quyền · 15 việc (2 thiếu, 13 một phần)
 
 | # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
@@ -682,14 +610,6 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | 4 | Một phần | Trình soạn | **Quay về thư mục chứa** bằng đường dẫn bấm được | GET /api/drive/docs/{id} → `folder_link` | (chỉ hiện `location` làm phụ đề; chỉ có nút "Quay lại") — Máy chủ đã trả `folder_link`; nên dựng lại đường dẫn Tài liệu › <vị trí> như bản cũ. |
 | 5 | Một phần | Sửa văn bản | Hiện sẵn **ai đang giữ khóa** và thời hạn khóa ngay khi mở (trước khi thử xin khóa) | GET /api/drive/files/{id}/text → `lock`, `lock_minutes` | (người được sửa thấy dải báo ngay khi mở; người chỉ xem không thấy `lock`, chưa nhắc `lock_minutes`) — Dữ liệu đã có trong phản hồi, chỉ thiếu phần hiển thị. |
 
-## `dashboard` — Bảng điều hành · 3 việc (0 thiếu, 3 một phần)
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Một phần | Đầu trang | Nút **In** (bản in bỏ tab và bộ lọc) | — | (có `window.print()` và `.no-print` cho tab/bộ lọc, nhưng chưa có khổ in: biểu đồ SVG và lưới 2 cột không co theo khổ A4) — Cần một khối `@media print` đặt lưới về 1 cột, bỏ bóng đổ, ép màu biểu đồ. |
-| 2 | Một phần | Bộ lọc | Hai ô ngày **Từ / Đến** luôn hiện; sửa ngày thì tự chuyển Kỳ sang "Tùy chọn" | GET /api/dashboard?from=&to= | (hai ô chỉ hiện khi đã chọn "Tùy chọn"; không tự chuyển kỳ khi sửa ngày) — Nên giữ cách cũ: hai ô luôn hiện, hiển thị khoảng của kỳ đang chọn, sửa ngày thì `preset = custom`. |
-| 3 | Một phần | Bộ lọc | Chọn **Phòng**; mục trống ghi "Toàn Ban" hoặc "Các phòng tôi phụ trách" | GET /api/dashboard?department_id= | (chỉ hiện khi `scope.departments` có hơn 1 phòng; thiếu thụt lề phòng con) — `scope.departments` = `[{id, name, code, parent_id}]` **đã lọc theo quyền**. Chọn phòng ngoài phạm vi → 403 "Bạn chỉ được xem số liệu của phòng mình phụ trách". Giá trị không phải số bị coi là ngoài phạm vi (fail-closed). Cũ thụt lề phòng con bằng tiền tố "— " theo `parent_id`. |
-
 ## `goals` — Mục tiêu (OKR) · 3 việc (0 thiếu, 3 một phần)
 
 | # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
@@ -703,9 +623,3 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
 |---|---|---|---|---|---|
 | 1 | Thiếu | Trường tùy biến | Thêm trường dữ liệu tự định nghĩa cho tài sản (ngoài 27 trường cố định) | GET,POST /api/assets/custom-fields · PUT,DELETE /api/assets/custom-fields/{fid} · GET,PUT /api/assets/{id}/custom | (`web/src/views/assets` và `api/assets.js` chưa gọi tuyến nào: thiếu màn định nghĩa trường và chỗ nhập / xem giá trị ở biểu mẫu, chi tiết tài sản) — Máy chủ đã có (`assets_custom.rs`): kiểu `text, number, date, select, bool`; đọc theo quyền xem tài sản, ghi chỉ người quản lý. |
-
-## `chat` — Tin nhắn nội bộ · 1 việc (0 thiếu, 1 một phần)
-
-| # | Trạng thái | Nhóm | Chức năng cần làm | API | Ghi chú |
-|---|---|---|---|---|---|
-| 1 | Một phần | Thời gian thực | Dưới tin cuối của mình: "Đã gửi" / "Đã xem" (1-1) hoặc "N người đã xem" kèm ảnh đại diện (nhóm) | `members[].last_read_id` + SSE `read` | (có "Đã gửi" / "Đã xem" / "N người đã xem" kèm danh sách tên khi rê chuột; chưa hiện ảnh đại diện người đã xem) |

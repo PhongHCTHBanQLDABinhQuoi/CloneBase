@@ -1,0 +1,16 @@
+{
+  "name": "Hệ thống Quản trị – Điều hành",
+  "short_name": "Điều hành",
+  "lang": "vi",
+  "id": "/ui/",
+  "start_url": "/ui/",
+  "scope": "/ui/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

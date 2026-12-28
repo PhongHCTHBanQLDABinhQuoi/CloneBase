@@ -10,7 +10,8 @@
       <BaseButton size="sm" @click="$emit('edit', user)">Sửa</BaseButton>
       <BaseButton v-if="!protectedAccount" size="sm" variant="secondary" @click="resetOpen = true">Đặt lại mật khẩu</BaseButton>
       <BaseButton v-if="user.status !== 'active'" size="sm" variant="ok" @click="enable">Mở khóa</BaseButton>
-      <BaseButton v-else-if="!self && !protectedAccount" size="sm" variant="warn" @click="disable">Khóa</BaseButton>
+      <BaseButton v-if="user.status === 'active' && isLocked(user)" size="sm" variant="ok" @click="enable">Mở khóa đăng nhập</BaseButton>
+      <BaseButton v-if="user.status === 'active' && !self && !protectedAccount" size="sm" variant="warn" @click="disable">Khóa</BaseButton>
       <BaseButton v-if="user.twofa && !protectedAccount" size="sm" variant="secondary" @click="reset2fa">Đặt lại 2 lớp</BaseButton>
       <BaseButton v-if="isSysadmin && !self" size="sm" variant="danger" @click="remove">Xóa</BaseButton>
     </template>
@@ -45,7 +46,7 @@ import SecretModal from './SecretModal.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
 import { fmtDate, fmtDateTime } from '@/utils/format';
-import { ACCOUNT_TYPES, JOB_GROUPS, useAction, useConfirm } from './shared';
+import { ACCOUNT_TYPES, JOB_GROUPS, isLocked, useAction, useConfirm } from './shared';
 
 const props = defineProps({
   open: { type: Boolean, default: false },

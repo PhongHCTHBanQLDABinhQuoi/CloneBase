@@ -5,6 +5,12 @@ export const ACCOUNT_TYPES = { staff: 'Viên chức, người lao động', gues
 export const JOB_GROUPS = { leader: 'Lãnh đạo, quản lý', professional: 'Chuyên môn', support: 'Hỗ trợ, phục vụ' };
 export const DEPT_KINDS = { board: 'Ban lãnh đạo', department: 'Phòng', team: 'Tổ' };
 
+export const SUPPORT_KINDS = { driver: 'Lái xe', guard: 'Bảo vệ', janitor: 'Tạp vụ', other: 'Khác' };
+// Màu huy hiệu vai trò (mã vai trò hệ thống); vai trò tự tạo dùng màu xám.
+export const ROLE_COLORS = { admin: '#dc2626', director: '#7c3aed', manager: '#2563eb', hr: '#0d9488', clerk: '#d97706', staff: '#64748b' };
+/** Tạm khóa do đăng nhập sai còn hiệu lực hay không (máy chủ trả giờ địa phương "YYYY-MM-DD HH:MM:SS"). */
+export const isLocked = (u) => !!u?.locked_until && new Date(String(u.locked_until).replace(' ', 'T')) > new Date();
+
 export const toOptions = (map) => Object.entries(map).map(([value, label]) => ({ value, label }));
 
 /** Tải dữ liệu có trạng thái; bỏ kết quả cũ khi gọi chồng. */

@@ -1,6 +1,7 @@
 <template>
   <BaseModal :open="open" :title="user ? `Sửa tài khoản @${user.username}` : 'Tạo tài khoản'" width="720px" @close="$emit('close')">
     <form autocomplete="off" @submit.prevent="submit">
+      <p class="faint" style="margin-top: 0">Mục có dấu * là bắt buộc. Tài khoản mới phải đổi mật khẩu ở lần đăng nhập đầu.</p>
       <div class="adm-grid">
         <div class="field-group"><label>Tên đăng nhập *</label><NInput v-model:value="f.username" :maxlength="50" placeholder="3–50 ký tự: chữ không dấu, số, _ . -" /></div>
         <div class="field-group"><label>Họ và tên *</label><NInput v-model:value="f.full_name" :maxlength="120" /></div>
@@ -24,8 +25,12 @@
         <div class="field-group"><label>Chức danh</label><NSelect v-model:value="f.position_id" clearable filterable :options="positionOptions" /></div>
         <div class="field-group"><label>Chức vụ / vị trí</label><NInput v-model:value="f.title" :maxlength="200" /></div>
         <div class="field-group"><label>Quản lý trực tiếp</label><UserSelect v-model="f.manager_id" :exclude-ids="user ? [user.id] : []" /></div>
-        <div class="field-group"><label>Nhóm công việc</label><NSelect v-model:value="f.job_group" clearable :options="jobOptions" /></div>
-        <div class="field-group"><label>Loại hỗ trợ</label><NInput v-model:value="f.support_kind" :maxlength="20" /></div>
+        <div class="field-group">
+          <label>Nhóm đánh giá (QĐ 09){{ f.account_type === 'staff' ? ' *' : '' }}</label>
+          <NSelect v-model:value="f.job_group" clearable :options="jobOptions" />
+          <span class="faint">Quyết định mẫu phiếu đánh giá xếp loại.</span>
+        </div>
+        <div class="field-group"><label>Vị trí hỗ trợ</label><NSelect v-model:value="f.support_kind" clearable :options="supportOptions" placeholder="Chỉ cho nhóm hỗ trợ, phục vụ" /></div>
         <div class="field-group"><label>Thứ tự sắp xếp</label><NInputNumber v-model:value="f.sort_order" clearable :precision="0" style="width: 100%" /></div>
         <div v-if="canRoles" class="field-group"><label>Vai trò</label><NSelect v-model:value="f.roles" multiple :options="roleOptions" /></div>
       </div>
@@ -52,7 +57,7 @@ import UserSelect from '@/components/shared/UserSelect.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
 import { useDirectoryStore } from '@/stores/directory';
-import { ACCOUNT_TYPES, JOB_GROUPS, toOptions, useAction } from './shared';
+import { ACCOUNT_TYPES, JOB_GROUPS, SUPPORT_KINDS, toOptions, useAction } from './shared';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -67,6 +72,7 @@ const dir = useDirectoryStore();
 const { busy, run, toast } = useAction();
 const typeOptions = toOptions(ACCOUNT_TYPES);
 const jobOptions = toOptions(JOB_GROUPS);
+const supportOptions = toOptions(SUPPORT_KINDS);
 const genderOptions = ['Nam', 'Nữ'].map((v) => ({ value: v, label: v }));
 const auth = useAuthStore();
 // Chỉ quản trị hệ thống được gán/gỡ vai trò `admin`; người khác chỉ thấy (khóa) khi tài khoản đã có sẵn.
@@ -114,6 +120,9 @@ async function submit() {
   const now = snapshot();
   if (!now.username || !now.full_name) return toast.push('Nhập tên đăng nhập và họ tên', 'warn');
   if (!props.user && now.account_type === 'guest' && !now.expires_at) return toast.push('Tài khoản khách phải có ngày hết hạn', 'warn');
+
+  // Bắt buộc khi tạo mới; khi sửa thì không được bỏ trống giá trị đã khai.
+  if (now.account_type === 'staff' && !now.job_group && (!props.user || initial.job_group)) return toast.push('Chọn nhóm đánh giá (QĐ 09)', 'warn');
 
   // Chỉ gửi trường đã đổi: máy chủ giới hạn một số trường của tài khoản quản trị.
   const body = {};

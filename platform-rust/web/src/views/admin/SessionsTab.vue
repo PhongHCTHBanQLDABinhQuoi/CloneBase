@@ -4,12 +4,12 @@
   </div>
   <StateView :state="list.state === 'ready' && !rows.length ? 'empty' : list.state" :message="list.message" icon="shield" @retry="list.load">
     <DataTable :columns="cols" :rows="rows" :clickable="false" :scroll-x="900">
-      <template #cell-full_name="{ row }"><b>{{ row.full_name }}</b><div class="faint">@{{ row.username }}</div></template>
+      <template #cell-full_name="{ row }"><b>{{ row.full_name }}</b> <StatusChip v-if="row.current" tone="info">Phiên hiện tại</StatusChip><div class="faint">@{{ row.username }}</div></template>
+      <template #cell-expires_at="{ row }">{{ fmtDateTime(row.expires_at) }}</template>
       <template #cell-created_at="{ row }">{{ fmtDateTime(row.created_at) }}</template>
       <template #cell-last_seen_at="{ row }">{{ fmtDateTime(row.last_seen_at) }}</template>
       <template #cell-_actions="{ row }">
-        <StatusChip v-if="row.current" tone="info">Phiên này</StatusChip>
-        <BaseButton v-else size="sm" variant="danger" @click="revoke(row)">Thu hồi</BaseButton>
+        <BaseButton v-if="!row.current" size="sm" variant="danger" @click="revoke(row)">Thu hồi</BaseButton>
       </template>
     </DataTable>
   </StateView>
@@ -35,6 +35,7 @@ const cols = [
   { key: 'user_agent', label: 'Thiết bị', minWidth: 200, ellipsis: true },
   { key: 'created_at', label: 'Đăng nhập', width: 140 },
   { key: 'last_seen_at', label: 'Hoạt động cuối', width: 140 },
+  { key: 'expires_at', label: 'Hết hạn', width: 140 },
   { key: '_actions', label: '', width: 110 }
 ];
 const { run } = useAction();

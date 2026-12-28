@@ -142,7 +142,7 @@ const tabs = computed(() => {
 const tab = computed(() => {
   const p = meta.value?.perm || {};
   const home = p.manage || p.deptIds?.length ? 'list' : 'mine';
-  const want = ['moves', 'audits', 'reports'].includes(seg.value[0]) ? seg.value[0] : getParam('tab') || (auditId.value ? 'audits' : home);
+  const want = ['mine', 'moves', 'audits', 'reports'].includes(seg.value[0]) ? seg.value[0] : getParam('tab') || (auditId.value ? 'audits' : home);
   return tabs.value.some((t) => t.key === want) ? want : tabs.value.some((t) => t.key === home) ? home : 'mine';
 });
 const reportSub = computed(() => {

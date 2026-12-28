@@ -6,6 +6,7 @@
         <BaseButton variant="secondary" size="sm" @click="goToday">Hôm nay</BaseButton>
         <BaseButton variant="secondary" size="sm" @click="shift(1)"><AppIcon name="chevronRight" :size="14" /></BaseButton>
         <h3 style="margin: 0 0 0 8px; font-size: 15.5px">{{ title }}</h3>
+        <span class="faint" style="font-size: 12.5px">{{ shownCount }} mục</span>
       </div>
       <div style="display: flex; gap: 6px; align-items: center; margin-left: auto; flex-wrap: wrap">
         <BaseButton :variant="view === 'month' ? 'primary' : 'secondary'" size="sm" @click="setView('month')">Tháng</BaseButton>
@@ -15,14 +16,13 @@
     </div>
 
     <div v-if="availSources.length" class="pc-legend">
-      <NCheckbox
-        v-for="s in availSources"
-        :key="s.key"
-        :checked="!hiddenSources.has(s.key)"
-        @update:checked="(v) => toggleSource(s.key, v)"
-      >
-        <span>{{ s.label }} ({{ s.count || 0 }})</span>
-      </NCheckbox>
+      <span v-for="s in availSources" :key="s.key" class="pc-src">
+        <NCheckbox :checked="!hiddenSources.has(s.key)" @update:checked="(v) => toggleSource(s.key, v)">
+          <span class="pc-dot" :style="{ background: colorOf(s.key) }" aria-hidden="true" />
+          <span>{{ s.label }}<template v-if="!hiddenSources.has(s.key)"> ({{ s.count || 0 }})</template></span>
+        </NCheckbox>
+        <span v-if="s.error" class="pc-src-err" role="alert"><AppIcon name="alertTriangle" :size="12" /> {{ s.error }}</span>
+      </span>
     </div>
 
     <StateView :state="viewState" icon="calendar" title="Không tải được lịch công tác" :message="errorMsg" @retry="load">
@@ -48,6 +48,8 @@
             :key="idx"
             type="button"
             class="pc-ev"
+            :style="{ borderLeftColor: colorOf(it.source) }"
+            :title="tooltip(it)"
             @click="openEvent(it)"
           >
             <b v-if="!it.all_day">{{ hhmm(it.start) }}</b> {{ it.title }}
@@ -59,10 +61,18 @@
       </div>
     </StateView>
 
+    <p class="faint pc-note">
+      Lịch chỉ hiện các mục của chính bạn, theo đúng quyền xem ở từng phân hệ. Ô nền xám là ngày nghỉ, tên ngày chữ xanh là ngày làm bù.
+      Bấm vào một mục để mở chi tiết.
+    </p>
+
     <BaseModal :open="!!moreDay" :title="moreDay ? `Lịch ngày ${fmtDate(moreDay.iso)}` : ''" width="480px" @close="moreDay = null">
       <div v-if="moreDay" class="pc-more-list">
         <button v-for="(it, i) in moreDay.items" :key="i" type="button" class="pc-more-item" @click="openEvent(it)">
-          <div class="bold">{{ it.title }}</div>
+          <div class="bold">
+            <span class="pc-dot" :style="{ background: colorOf(it.source) }" aria-hidden="true" />{{ it.title }}
+            <span v-if="it.badge" class="pc-badge">{{ it.badge }}</span>
+          </div>
           <div class="faint">{{ sourceLabel(it.source) }}<template v-if="!it.all_day"> · {{ hhmm(it.start) }}–{{ hhmm(it.end) }}</template><template v-if="it.location"> · {{ it.location }}</template></div>
         </button>
       </div>
@@ -109,6 +119,18 @@ const moreDay = ref(null);
 let initHidden = [];
 try { initHidden = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'); } catch { initHidden = []; }
 const hiddenSources = ref(new Set(Array.isArray(initHidden) ? initHidden : []));
+
+// Sáu nguồn máy chủ trả ở /api/portal/calendar; mỗi nguồn một màu, dùng chung cho mục lịch và chú giải.
+const SOURCE_COLORS = {
+  tasks: 'var(--info)', meetings: 'var(--accent)', timeoff: 'var(--ok)',
+  booking: 'var(--warn)', news: '#8b5cf6', esign: 'var(--danger)'
+};
+const colorOf = (k) => SOURCE_COLORS[k] || 'var(--ink-faint)';
+const shownCount = computed(() => items.value.filter((it) => !hiddenSources.value.has(it.source)).length);
+function tooltip(it) {
+  const time = it.all_day ? 'Cả ngày' : `${hhmm(it.start)}–${hhmm(it.end)}`;
+  return [it.title, sourceLabel(it.source), time, it.location].filter(Boolean).join('\n');
+}
 
 const availSources = computed(() => sources.value.filter((s) => s.available !== false));
 const sourceLabel = (k) => sources.value.find((s) => s.key === k)?.label || k;
@@ -179,6 +201,7 @@ function toggleSource(key, checked) {
   if (checked) next.delete(key); else next.add(key);
   hiddenSources.value = next;
   try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next])); } catch { /* ignore */ }
+  load();
 }
 
 function setView(v) {
@@ -211,15 +234,22 @@ async function downloadIcs() {
   catch (e) { toast.push(e.message || 'Không tải được tệp .ics.', 'error'); }
 }
 
+let seq = 0;
 async function load() {
+  const mine = ++seq;
   loading.value = true; errorMsg.value = '';
+  // Có nguồn bị ẩn thì chỉ xin máy chủ các nguồn còn lại ('none' = ẩn hết).
+  const keys = Object.keys(SOURCE_COLORS);
+  const wanted = keys.filter((k) => !hiddenSources.value.has(k));
+  const only = wanted.length === keys.length ? undefined : wanted.join(',') || 'none';
   try {
-    const r = await portalApi.calendar(range.value.from, range.value.to);
+    const r = await portalApi.calendar(range.value.from, range.value.to, only);
+    if (mine !== seq) return;
     sources.value = r?.sources || [];
     items.value = r?.items || [];
     holidays.value = r?.holidays || [];
-  } catch (e) { errorMsg.value = e.message || 'Không tải được lịch công tác.'; }
-  finally { loading.value = false; }
+  } catch (e) { if (mine === seq) errorMsg.value = e.message || 'Không tải được lịch công tác.'; }
+  finally { if (mine === seq) loading.value = false; }
 }
 
 onMounted(load);
@@ -243,7 +273,12 @@ onMounted(load);
 .pc-hol { font-size: 10px; color: var(--warn); font-weight: 600; }
 .pc-hol.makeup { color: var(--ok); }
 .pc-hol.half { color: var(--accent-strong); font-weight: 500; }
-.pc-ev { border: none; background: var(--info-soft); color: var(--info); border-radius: 4px; padding: 2px 5px; font-size: 11px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-src { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pc-src-err { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--danger); }
+.pc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.pc-badge { margin-left: 6px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn); }
+.pc-note { font-size: 12px; margin: 10px 0 0; }
+.pc-ev { border: none; border-left: 3px solid transparent; background: var(--info-soft); color: var(--info); border-radius: 4px; padding: 2px 5px; font-size: 11px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-more { border: none; background: transparent; color: var(--accent-strong); font-size: 11px; font-weight: 600; text-align: left; padding: 0 3px; }
 .pc-more-list { display: flex; flex-direction: column; gap: 6px; }
 .pc-more-item { border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--r-sm); padding: 8px 10px; text-align: left; }

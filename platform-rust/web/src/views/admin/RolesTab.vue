@@ -1,6 +1,11 @@
 <template>
   <StateView :state="list.state" :message="list.message" @retry="list.load">
-    <div class="adm-split">
+    <div class="adm-row" style="margin-bottom: 10px">
+      <BaseButton size="sm" :variant="grid ? 'secondary' : 'primary'" :aria-pressed="!grid" @click="setQuery({ view: '' })">Theo vai trò</BaseButton>
+      <BaseButton size="sm" :variant="grid ? 'primary' : 'secondary'" :aria-pressed="grid" @click="setQuery({ view: 'grid' })">Lưới quyền × vai trò</BaseButton>
+    </div>
+    <RoleMatrix v-if="grid" :roles="roles" :groups="groups" :can-manage="canManage" @saved="list.load" />
+    <div v-else class="adm-split">
       <div>
         <div class="adm-bar">
           <h3 class="adm-h" style="margin: 0">Vai trò ({{ roles.length }})</h3>
@@ -61,6 +66,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import RoleMatrix from './RoleMatrix.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
 import { useUrlQuery } from '@/composables/useUrlQuery';
@@ -69,6 +75,7 @@ import { listOf, useAction, useConfirm, useLoader } from './shared';
 const auth = useAuthStore();
 const { setQuery, getParam } = useUrlQuery();
 const canManage = computed(() => auth.hasPerm('admin.roles.manage'));
+const grid = computed(() => getParam('view') === 'grid');
 const list = useLoader(async () => {
   const [r, p] = await Promise.all([adminApi.roles(), adminApi.permissions()]);
   return { roles: listOf(r), permissions: listOf(p) };

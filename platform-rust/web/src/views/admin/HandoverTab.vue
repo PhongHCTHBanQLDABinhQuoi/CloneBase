@@ -28,6 +28,12 @@
       </div>
     </BaseCard>
 
+    <BaseCard v-if="hooks.length">
+      <h3 class="adm-h">Phân hệ hỗ trợ bàn giao</h3>
+      <div class="adm-row"><span v-for="m in hooks" :key="m.id" class="adm-tag">{{ m.name }}</span></div>
+      <p class="faint" style="margin-bottom: 0">Phân hệ không có trong danh sách này phải chuyển việc bằng tay.</p>
+    </BaseCard>
+
     <div>
       <h3 class="adm-h">Nhật ký bàn giao</h3>
       <StateView :state="logs.state === 'ready' && !logs.data.items.length ? 'empty' : logs.state" :message="logs.message" icon="send" @retry="logs.load">
@@ -106,5 +112,9 @@ function execute() {
   });
 }
 
-onMounted(logs.load);
+const hooks = ref([]);
+onMounted(async () => {
+  logs.load();
+  hooks.value = await adminApi.handoverHooks().catch(() => []);
+});
 </script>

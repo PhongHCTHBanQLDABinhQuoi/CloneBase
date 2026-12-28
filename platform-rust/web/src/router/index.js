@@ -356,6 +356,8 @@ const routes = [
   },
   // ===== Liên kết sâu từ thông báo backend: đưa về trang module (giữ query) =====
   // HRM
+  // Liên kết cũ tới trang "Tích hợp, API" nay là hai thẻ trong Quản trị.
+  { path: '/integrations/:tab?', redirect: (to) => ({ path: '/admin', query: { tab: to.params.tab === 'webhooks' ? 'webhooks' : 'api' } }) },
   { path: '/hrm/:id(\\d+)', redirect: (to) => ({ path: '/hrm', query: { uid: to.params.id, ...(to.query.tab && to.query.tab !== 'general' ? { ptab: to.query.tab } : {}) } }) },
   { path: '/hrm/positions', redirect: (to) => ({ path: '/hrm', query: { tab: 'positions', ...(to.query.id ? { pos: to.query.id } : {}) } }) },
   { path: '/hrm/documents', redirect: { path: '/hrm', query: { tab: 'documents' } } },

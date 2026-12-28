@@ -19,6 +19,11 @@ useThemeStore(pinia).init();
 
 app.mount('#app');
 
+// Cài như ứng dụng: chỉ đăng ký ở bản build, trong ngữ cảnh an toàn (https hoặc localhost).
+if (import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/ui/sw.js', { scope: '/ui/' }).catch(() => {});
+}
+
 // Liên kết đặt lại mật khẩu mở ngay trong thẻ đang dùng (chỉ đổi phần sau dấu #).
 window.addEventListener('hashchange', () => {
   if (captureResetToken()) router.push('/reset-password');

@@ -41,14 +41,14 @@ pub fn err(status: StatusCode, msg: &str) -> Response {
 }
 
 /// Dựng cookie phiên `qtdh_sid` (httpOnly, SameSite=Lax, path=/, hạn 7 ngày).
-fn session_cookie(token: &str, secure: bool) -> Cookie<'static> {
-    Cookie::build((auth::SESSION_COOKIE, token.to_owned()))
+pub(crate) fn session_cookie(token: &str, secure: bool, remember: bool) -> Cookie<'static> {
+    let c = Cookie::build((auth::SESSION_COOKIE, token.to_owned()))
         .http_only(true)
         .same_site(SameSite::Lax)
         .path("/")
-        .secure(secure)
-        .max_age(Duration::days(auth::SESSION_TTL_DAYS as i64))
-        .build()
+        .secure(secure);
+    // Không ghi nhớ: không đặt Max-Age, trình duyệt bỏ cookie khi đóng. Hạn phiên ở máy chủ không đổi.
+    if remember { c.max_age(Duration::days(auth::SESSION_TTL_DAYS as i64)).build() } else { c.build() }
 }
 
 // ── Middleware + extractor ──────────────────────────────────────────────────
@@ -231,6 +231,8 @@ async fn load_profile(pg: &sqlx::SqlitePool, id: i64) -> (String, Option<String>
 pub struct LoginReq {
     pub username: String,
     pub password: String,
+    /// `false` = cookie chỉ sống tới khi đóng trình duyệt. Không gửi thì giữ cách cũ (cookie có hạn).
+    pub remember: Option<bool>,
 }
 
 /// POST /api/auth/login — xác thực username/password, mở phiên, đặt cookie.
@@ -347,10 +349,11 @@ pub async fn login(
         let _ = sqlx::query("DELETE FROM login_challenges WHERE expires_at < datetime('now','localtime')").execute(&st.pg).await;
         let saved = sqlx::query(
             "INSERT INTO login_challenges (id, user_id, remember, attempts, ip, created_at, expires_at) \
-             VALUES (?, ?, 0, 0, ?, datetime('now','localtime'), datetime('now','localtime', '+5 minutes'))",
+             VALUES (?, ?, ?, 0, ?, datetime('now','localtime'), datetime('now','localtime', '+5 minutes'))",
         )
         .bind(auth::hash_token(&challenge))
         .bind(uid)
+        .bind(i64::from(body.remember != Some(false)))
         .bind(ip)
         .execute(&st.pg)
         .await;
@@ -391,9 +394,10 @@ pub async fn login(
     };
 
     // Dấu vết phiên + lịch sử đăng nhập + nhật ký (trước WAVE 8.7 đăng nhập qua cổng Rust không để lại dòng nào).
-    let _ = sqlx::query("UPDATE sessions SET ip = ?, user_agent = ? WHERE id = ?")
+    let _ = sqlx::query("UPDATE sessions SET ip = ?, user_agent = ?, remember = ? WHERE id = ?")
         .bind(client_ip(&headers))
         .bind(user_agent(&headers))
+        .bind(i64::from(body.remember == Some(true)))
         .bind(auth::hash_token(&token))
         .execute(&st.pg)
         .await;
@@ -401,7 +405,7 @@ pub async fn login(
     audit_login(&st.pg, &headers, Some(uid), "auth.login", "Đăng nhập").await;
 
     let (full_name, title) = load_profile(&st.pg, uid).await;
-    let jar = jar.add(session_cookie(&token, st.cookie_secure));
+    let jar = jar.add(session_cookie(&token, st.cookie_secure, body.remember != Some(false)));
     (
         jar,
         Json(json!({
@@ -533,6 +537,12 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     let acc = account_state(&st.pg, user.id).await;
     let guest = acc.guest.then_some(acc.allowed.as_slice());
     let nav = crate::nav::nav_for(|p| user.can(p), guest);
+    // Hạn dùng chỉ có nghĩa với tài khoản khách (hiện cạnh huy hiệu Khách).
+    let expires_at: Option<String> = if acc.guest {
+        sqlx::query_scalar::<_, Option<String>>("SELECT expires_at FROM users WHERE id = ?").bind(user.id).fetch_optional(&st.pg).await.ok().flatten().flatten()
+    } else {
+        None
+    };
     Json(json!({
         "id": user.id,
         "username": user.username,
@@ -540,6 +550,7 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
         "title": title,
         "is_admin": user.is_admin,
         "perms": user.perms,
+        "expires_at": expires_at,
         "must_change_password": acc.must_change || must_change.map(|v| v != 0).unwrap_or(false),
         "is_guest": acc.guest,
         "allowed_modules": guest,
@@ -719,5 +730,17 @@ mod tests {
         assert_eq!(short_ua("curl/8.4.0"), "Công cụ curl");
         assert_eq!(short_ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Edg/130.0"), "Edge trên Windows");
         assert_eq!(short_ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"), "Chrome trên Windows");
+    }
+}
+#[cfg(test)]
+mod session_cookie_tests {
+    use super::session_cookie;
+
+    #[test]
+    fn khong_ghi_nho_thi_cookie_het_theo_trinh_duyet() {
+        let c = session_cookie("t", true, false);
+        assert!(c.max_age().is_none());
+        assert_eq!((c.http_only(), c.secure()), (Some(true), Some(true)));
+        assert!(session_cookie("t", true, true).max_age().is_some());
     }
 }

@@ -21,14 +21,16 @@
 
     <div class="db-filters no-print">
       <NSelect v-model:value="preset" :options="presetOpts" style="width: 150px" @update:value="onPresetChange" />
-      <template v-if="preset === 'custom'">
-        <NDatePicker v-model:formatted-value="customFrom" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" @update:formatted-value="reload" />
-        <NDatePicker v-model:formatted-value="customTo" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" @update:formatted-value="reload" />
-      </template>
+      <label class="db-date">Từ
+        <NDatePicker :formatted-value="shownRange.from" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" :clearable="false" @update:formatted-value="(v) => editRange('from', v)" />
+      </label>
+      <label class="db-date">Đến
+        <NDatePicker :formatted-value="shownRange.to" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" :clearable="false" @update:formatted-value="(v) => editRange('to', v)" />
+      </label>
       <NSelect
-        v-if="scopeDepts.length > 1"
+        v-if="scopeDepts.length"
         v-model:value="deptId"
-        :options="scopeDepts.map((d) => ({ value: d.id, label: d.name }))"
+        :options="deptOptions"
         clearable
         :placeholder="scopeAll ? 'Toàn Ban' : 'Các phòng tôi phụ trách'"
         style="width: 220px"
@@ -213,6 +215,24 @@ async function reload() {
     loading.value = false;
   }
 }
+const shownRange = computed(() => rangeObj());
+// Sửa một trong hai ô ngày thì kỳ tự chuyển sang "Tùy chọn", giữ nguyên ô còn lại.
+function editRange(key, value) {
+  if (!value) return;
+  const next = { ...shownRange.value, [key]: value };
+  syncFilters({ preset: 'custom', ...next });
+  reload();
+}
+// Phòng con thụt lề bằng "— " theo số cấp cha nằm trong phạm vi đang xem.
+const deptOptions = computed(() => {
+  const byId = new Map(scopeDepts.value.map((d) => [d.id, d]));
+  const depth = (d) => {
+    let n = 0;
+    for (let p = byId.get(d.parent_id); p && n < 5; p = byId.get(p.parent_id)) n += 1;
+    return n;
+  };
+  return scopeDepts.value.map((d) => ({ value: d.id, label: `${'— '.repeat(depth(d))}${d.name}` }));
+});
 function onPresetChange() { if (preset.value !== 'custom') reload(); }
 function printPage() { window.print(); }
 
@@ -239,7 +259,17 @@ onMounted(async () => {
 .db-stack { display: flex; flex-direction: column; gap: 16px; }
 .db-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .db-note { font-size: 12px; margin: 0; }
+.db-date { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.db-date :deep(.n-date-picker) { width: 140px; }
 .db-compare { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; min-height: 32px; }
 @media (max-width: 960px) { .db-grid2 { grid-template-columns: 1fr; } }
-@media print { .no-print { display: none !important; } .db-grid2 { grid-template-columns: 1fr; } }
+@media print {
+  .no-print { display: none !important; }
+  .db-grid2 { grid-template-columns: 1fr; }
+  .db-stack { gap: 10px; }
+  /* Bản in A4: bỏ bóng đổ, ép in đúng màu biểu đồ, không cắt đôi thẻ giữa hai trang. */
+  .db-stack :deep(*) { box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .db-stack :deep(svg) { max-width: 100%; }
+  .db-grid2 > :deep(*) { break-inside: avoid; min-width: 0; }
+}
 </style>

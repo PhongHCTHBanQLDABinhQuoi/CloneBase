@@ -90,8 +90,8 @@ export const useAuthStore = defineStore('auth', () => {
    * Bước 1. Tài khoản bật xác thực hai lớp nhận `{ twofa_required, challenge }` — CHƯA có phiên, chưa đặt `user`;
    * màn đăng nhập phải gọi tiếp `verifyTwoFactor`.
    */
-  async function login(username, password) {
-    const me = await api.post('/api/auth/login', { username, password });
+  async function login(username, password, remember = false) {
+    const me = await api.post('/api/auth/login', { username, password, remember });
     previewMode.value = false;
     setSamplePreview(false);
     if (me && me.twofa_required) return me;

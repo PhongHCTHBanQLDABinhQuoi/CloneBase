@@ -25,6 +25,7 @@ export const useMetaStore = defineStore('meta', () => {
     appName: computed(() => data.value?.appName || 'Hệ thống Quản trị – Điều hành'),
     orgName: computed(() => data.value?.orgName || ''),
     orgShort: computed(() => data.value?.orgShort || ''),
+    parentOrg: computed(() => data.value?.parentOrg || ''),
     logoUrl: computed(() => data.value?.logoUrl || null),
     mailEnabled: computed(() => !!data.value?.mailEnabled)
   };

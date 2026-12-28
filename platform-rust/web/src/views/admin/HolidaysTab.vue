@@ -2,22 +2,20 @@
   <div class="adm-bar">
     <div class="adm-row">
       <NSelect v-model:value="year" clearable placeholder="Mọi năm" :options="yearOptions" class="adm-sel" @update:value="reload" />
-      <template v-if="canManage && checked.length">
-        <NSelect v-model:value="targetYears" multiple placeholder="Sao chép sang năm" :options="yearOptions" style="min-width: 200px" />
-        <BaseButton size="sm" variant="secondary" :disabled="!targetYears.length" @click="askCopy">Sao chép {{ checked.length }} ngày</BaseButton>
-      </template>
+      <span v-if="year && list.state === 'ready'" class="faint">Năm {{ year }}: <b>{{ totals.off }}</b> ngày nghỉ, <b>{{ totals.makeup }}</b> ngày làm bù</span>
     </div>
     <div v-if="canManage" class="adm-row">
+      <BaseButton size="sm" variant="secondary" :disabled="!rows.length" @click="openCopy">Sao chép sang năm khác</BaseButton>
       <BaseButton size="sm" variant="secondary" @click="openBulk">Khai báo hàng loạt</BaseButton>
       <BaseButton size="sm" @click="openForm(null)">Thêm ngày</BaseButton>
     </div>
   </div>
   <div v-if="notes.length" class="adm-note">{{ notes.join('; ') }}</div>
   <StateView :state="list.state === 'ready' && !rows.length ? 'empty' : list.state" :message="list.message" icon="calendar" title="" @retry="list.load">
-    <DataTable v-model:checked-keys="checked" :columns="cols" :rows="rows" :checkable="canManage" :clickable="canManage" :scroll-x="520" @row-click="openForm">
+    <DataTable :columns="cols" :rows="rows" :clickable="canManage" :scroll-x="480" @row-click="openForm">
       <template #cell-date="{ row }">{{ fmtDate(row.date) }}</template>
-      <template #cell-part="{ row }">{{ PARTS[row.part] || '—' }}</template>
-      <template #cell-kind="{ row }"><StatusChip :tone="row.kind === 'makeup' ? 'review' : 'info'">{{ KINDS[row.kind] || row.kind }}</StatusChip></template>
+      <template #cell-weekday="{ row }">{{ weekday(row.date) }}</template>
+      <template #cell-kind="{ row }"><StatusChip :tone="badge(row).tone">{{ badge(row).label }}</StatusChip></template>
     </DataTable>
   </StateView>
 
@@ -30,6 +28,22 @@
       <BaseButton v-if="editing" variant="danger" @click="remove">Xóa</BaseButton>
       <BaseButton variant="ghost" @click="open = false">Hủy</BaseButton>
       <BaseButton :loading="busy" @click="submit">Lưu</BaseButton>
+    </template>
+  </BaseModal>
+
+  <BaseModal :open="copyOpen" title="Sao chép sang năm khác" width="520px" @close="copyOpen = false">
+    <p class="faint" style="margin-top: 0">
+      Chỉ ngày theo dương lịch cố định mới chép được. Ngày theo âm lịch (Tết, Giỗ Tổ), ngày nghỉ bù và làm bù khác nhau mỗi năm nên phải khai riêng.
+      Căn cứ Điều 112 Bộ luật Lao động 2019 và thông báo nghỉ lễ, hoán đổi hằng năm.
+    </p>
+    <fieldset class="hl-pick">
+      <legend>Ngày cần chép</legend>
+      <label v-for="h in rows" :key="h.id"><input v-model="checked" type="checkbox" :value="h.id" /> {{ fmtDate(h.date) }} · {{ h.name }}</label>
+    </fieldset>
+    <div class="field-group" style="margin: 10px 0 0"><label>Sang các năm</label><NSelect v-model:value="targetYears" multiple :options="yearOptions" /></div>
+    <template #footer>
+      <BaseButton variant="ghost" @click="copyOpen = false">Hủy</BaseButton>
+      <BaseButton :loading="busy" :disabled="!checked.length || !targetYears.length" @click="askCopy">Sao chép {{ checked.length }} ngày</BaseButton>
     </template>
   </BaseModal>
 
@@ -66,13 +80,34 @@ const auth = useAuthStore();
 const canManage = computed(() => auth.hasPerm('admin.settings.manage'));
 const now = new Date().getFullYear();
 const year = ref(now);
-const yearOptions = Array.from({ length: 8 }, (_, i) => now - 2 + i).map((y) => ({ value: y, label: `Năm ${y}` }));
+const yearOptions = Array.from({ length: 6 }, (_, i) => now - 2 + i).map((y) => ({ value: y, label: `Năm ${y}` }));
 const list = useLoader(async () => listOf(await adminApi.holidays(year.value)));
 const rows = computed(() => list.data || []);
 const checked = ref([]);
 const targetYears = ref([]);
 const notes = ref([]);
-const cols = [{ key: 'date', label: 'Ngày', width: 120 }, { key: 'name', label: 'Tên' }, { key: 'part', label: 'Buổi', width: 120 }, { key: 'kind', label: 'Loại', width: 120 }];
+const cols = [{ key: 'date', label: 'Ngày', width: 125 }, { key: 'weekday', label: 'Thứ', width: 60, sortable: false }, { key: 'name', label: 'Tên ngày' }, { key: 'kind', label: 'Loại', width: 150 }];
+const weekday = (d) => ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(`${String(d).slice(0, 10)}T00:00:00`).getDay()];
+function badge(row) {
+  if (row.kind === 'makeup') return { tone: 'done', label: 'Làm bù' };
+  if (row.part === 'morning') return { tone: 'info', label: 'Nghỉ buổi sáng' };
+  if (row.part === 'afternoon') return { tone: 'info', label: 'Nghỉ buổi chiều' };
+  return { tone: 'danger', label: 'Nghỉ cả ngày' };
+}
+// Nghỉ nửa ngày tính 0,5.
+const totals = computed(() => {
+  const sum = (kind) => rows.value.filter((h) => (h.kind === 'makeup') === (kind === 'makeup'))
+    .reduce((n, h) => n + (h.part && h.part !== 'full' ? 0.5 : 1), 0).toLocaleString('vi-VN');
+  return { off: sum('holiday'), makeup: sum('makeup') };
+});
+
+const copyOpen = ref(false);
+const SOLAR = ['01-01', '04-30', '05-01', '09-02'];
+function openCopy() {
+  checked.value = rows.value.filter((h) => h.kind !== 'makeup' && SOLAR.includes(String(h.date).slice(5, 10))).map((h) => h.id);
+  targetYears.value = [(year.value || now) + 1];
+  copyOpen.value = true;
+}
 
 function reload() {
   checked.value = [];
@@ -139,6 +174,7 @@ function askCopy() {
     action: () => run(async () => {
       const out = await adminApi.copyHolidays(body);
       notes.value = listOf(out?.skipped).map((s) => `Bỏ qua ${s}`);
+      copyOpen.value = false;
       toast.push(`Thêm ${out?.created ?? 0}, cập nhật ${out?.updated ?? 0}`, 'ok');
       reload();
     })
@@ -147,3 +183,8 @@ function askCopy() {
 
 onMounted(list.load);
 </script>
+
+<style scoped>
+.hl-pick { max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 6px 10px; }
+.hl-pick label { display: flex; gap: 8px; align-items: center; min-height: 30px; font-size: 13px; }
+</style>

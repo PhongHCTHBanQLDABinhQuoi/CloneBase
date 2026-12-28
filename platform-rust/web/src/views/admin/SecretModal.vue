@@ -13,6 +13,7 @@
     </div>
     <template #footer>
       <div class="adm-row" style="justify-content: flex-end">
+        <BaseButton v-if="items.length > 1" variant="secondary" @click="copy(items.map((x) => `${x.label || ''}\t${x.value}`).join('\n'))">Sao chép cả danh sách</BaseButton>
         <BaseButton @click="$emit('close')">Đã lưu lại, đóng</BaseButton>
       </div>
     </template>

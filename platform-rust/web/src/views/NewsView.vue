@@ -279,6 +279,8 @@ watch(() => [route.query.post, route.query.tab, route.query.article], ([post, ta
 }, { immediate: true });
 
 onMounted(async () => {
+  // Liên kết từ Cổng thông tin: /news?tab=feed&unconfirmed=1
+  if (route.query.unconfirmed === '1') filters.unconfirmed = true;
   await loadMeta();
   await loadPosts(1);
 });

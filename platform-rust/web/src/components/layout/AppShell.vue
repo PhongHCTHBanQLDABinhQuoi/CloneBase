@@ -106,7 +106,7 @@
               <UserAvatar :name="displayName" :url="self?.avatar_url" :color="self?.avatar_color" :size="28" />
               <div class="user-meta">
                 <div class="user-name">{{ displayName }}</div>
-                <div class="user-role">{{ roleLabel }}<span v-if="self?.account_type === 'guest'" class="guest-tag">Khách</span></div>
+                <div class="user-role">{{ roleLabel }}<span v-if="self?.account_type === 'guest' || auth.user?.is_guest" class="guest-tag">Khách<template v-if="auth.user?.expires_at"> đến {{ fmtDate(auth.user.expires_at) }}</template></span></div>
               </div>
               <AppIcon name="chevronDown" :size="14" class="user-caret" />
             </button>
@@ -158,6 +158,7 @@ import GlobalSearch from './GlobalSearch.vue';
 import NotificationBell from './NotificationBell.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useMetaStore } from '@/stores/meta';
+import { fmtDate } from '@/utils/format';
 import FloatingChat from '@/views/chat/FloatingChat.vue';
 
 const route = useRoute();

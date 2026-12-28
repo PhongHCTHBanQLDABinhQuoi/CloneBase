@@ -67,7 +67,11 @@
             @thread="(id) => $emit('thread', id)"
             @navigate="(to) => $emit('navigate', to)"
           />
-          <div v-if="seenText" class="seen" :title="seenTitle">{{ seenText }}</div>
+          <div v-if="seenText" class="seen" :title="seenTitle">
+            <span>{{ seenText }}</span>
+            <ChatAvatar v-for="r in (readers || []).slice(0, 5)" :key="r.user_id" :name="r.full_name" :color="r.avatar_color" :size="18" />
+            <span v-if="(readers || []).length > 5">+{{ readers.length - 5 }}</span>
+          </div>
         </StateView>
       </div>
 
@@ -614,7 +618,7 @@ onBeforeUnmount(() => {
 .pinbar em { font-style: normal; color: var(--accent-strong); white-space: nowrap; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 14px; }
 .older { text-align: center; font-size: 12px; color: var(--ink-faint); padding: 4px 0; }
-.seen { text-align: right; font-size: 12px; color: var(--ink-faint); padding: 4px 0; }
+.seen { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 3px; text-align: right; font-size: 12px; color: var(--ink-faint); padding: 4px 0; }
 .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; min-height: 24px; font-size: 12px; color: var(--ink-faint); }
 .readonly { border-top: 1px solid var(--border); padding: 14px; text-align: center; font-size: 13px; color: var(--ink-faint); }
 .readonly button { border: 0; background: transparent; color: var(--accent-strong); text-decoration: underline; }

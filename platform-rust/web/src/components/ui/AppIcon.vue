@@ -8,7 +8,9 @@
 import { computed } from 'vue';
 import { NIcon } from 'naive-ui';
 import {
+  Archive,
   ArrowDown,
+  Award,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -93,6 +95,7 @@ import {
   Target,
   Trash2,
   TriangleAlert,
+  Umbrella,
   Unlock,
   Upload,
   User,
@@ -206,7 +209,10 @@ const ICONS = {
   hardhat: HardHat,
   kanban: FolderKanban,
   settings: Settings,
-  scroll: ScrollText
+  scroll: ScrollText,
+  archive: Archive,
+  award: Award,
+  umbrella: Umbrella
 };
 
 const iconComp = computed(() => ICONS[props.name] || LayoutGrid);
