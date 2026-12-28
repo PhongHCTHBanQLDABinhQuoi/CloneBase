@@ -109,7 +109,7 @@ import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { useUrlState } from '@/composables/useUrlState';
-import { ACCOUNT_TYPES, ROLE_COLORS, isLocked, listOf, toOptions, useAction, useConfirm, useLoader } from './shared';
+import { ACCOUNT_TYPES, ROLE_COLORS, isLocked, listOf, toOptions, lockAccount, useAction, useConfirm, useLoader } from './shared';
 
 const auth = useAuthStore();
 const { setQuery, getParam } = useUrlQuery();
@@ -185,11 +185,13 @@ function onRowMenu(key, u) {
       if (out?.password) secrets.value = [{ label: who, value: out.password }];
     }, 'Đã đặt lại mật khẩu');
   }
-  if (key === 'disable') return act('Vô hiệu tài khoản', `Vô hiệu ${who} và đăng xuất mọi phiên?`, () => adminApi.setStatus(u.id, 'disabled'), 'Đã vô hiệu');
+  if (key === 'disable') {
+    return confirm.ask({ title: 'Vô hiệu tài khoản', message: `Vô hiệu ${who} và đăng xuất mọi phiên?`, action: () => lockAccount(confirm, (force) => adminApi.setStatus(u.id, 'disabled', force), () => { toast.push('Đã vô hiệu', 'ok'); list.load(); }, toast) });
+  }
   act('Mở khóa', `Cho phép ${who} đăng nhập lại?`, () => adminApi.setStatus(u.id, 'active'), 'Đã mở khóa', false);
 }
 
-const { busy, run } = useAction();
+const { busy, run, toast } = useAction();
 const confirm = useConfirm();
 const secrets = ref([]);
 const bulk = reactive({ action: null, department_id: null, role: null });

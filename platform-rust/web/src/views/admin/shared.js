@@ -71,6 +71,32 @@ export function useAction() {
   return { busy, run, toast };
 }
 
+/**
+ * Khóa tài khoản qua hộp xác nhận. Máy chủ báo còn việc chưa bàn giao (nghỉ việc) thì hỏi lại lần nữa
+ * trước khi khóa khẩn cấp. Trả `false` để hộp xác nhận ở lại với câu hỏi mới.
+ */
+export async function lockAccount(confirm, lock, done, toast) {
+  try {
+    await lock(false);
+  } catch (e) {
+    if (e?.data?.details?.code !== 'HANDOVER_PENDING') {
+      toast.push(e?.message || 'Thao tác thất bại', 'danger');
+      return false;
+    }
+    confirm.ask({
+      title: 'Còn việc chưa bàn giao',
+      message: `${e.message}. Nên bàn giao ở Hồ sơ nhân sự trước. Vẫn khóa ngay (ví dụ vì an toàn)?`,
+      okText: 'Vẫn khóa',
+      action: async () => {
+        try { await lock(true); done(); return true; } catch (err) { toast.push(err?.message || 'Thao tác thất bại', 'danger'); return false; }
+      }
+    });
+    return false;
+  }
+  done();
+  return true;
+}
+
 /** Hộp xác nhận dùng với ConfirmModal. */
 export function useConfirm() {
   const state = reactive({ open: false, title: '', message: '', okText: 'Xác nhận', danger: true, reasonMode: 'none', reasonLabel: '', loading: false });

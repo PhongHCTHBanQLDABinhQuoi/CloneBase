@@ -22,6 +22,7 @@ mod h3;
 mod h4;
 mod extra;
 mod handover;
+pub(crate) use handover::offboard_pending;
 mod tpl;
 use h3::*;
 use h4::*;

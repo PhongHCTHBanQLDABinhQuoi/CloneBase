@@ -143,6 +143,21 @@ const CATS: &[Cat] = &[
         ]),
 ];
 
+/// Số việc còn mở chưa chuyển của người **đang có quy trình nghỉ việc**; 0 nếu không có quy trình đó.
+/// Dùng để chặn khóa tài khoản trước khi bàn giao. Chỉ trả số lượng.
+pub(crate) async fn offboard_pending(db: &sqlx::SqlitePool, uid: i64) -> Result<i64, sqlx::Error> {
+    let leaving: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ob_processes WHERE employee_id = ? AND kind = 'offboard' AND status = 'active' AND deleted_at IS NULL")
+        .bind(uid).fetch_one(db).await?;
+    if leaving == 0 {
+        return Ok(0);
+    }
+    let mut total = 0;
+    for c in CATS {
+        total += sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(c.count.to_string())).bind(uid).bind(0_i64).fetch_one(db).await?;
+    }
+    Ok(total)
+}
+
 /// Quyền trên từng đối tượng sẽ gỡ khi `revoke.memberships`. `?1` = người bàn giao.
 const MEMBERSHIPS: &[(&str, &str, &str)] = &[
     ("Thành viên dự án công việc", "SELECT COUNT(*) FROM task_project_members WHERE user_id = ?1", "DELETE FROM task_project_members WHERE user_id = ?1"),

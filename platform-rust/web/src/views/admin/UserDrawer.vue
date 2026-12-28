@@ -46,7 +46,7 @@ import SecretModal from './SecretModal.vue';
 import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
 import { fmtDate, fmtDateTime } from '@/utils/format';
-import { ACCOUNT_TYPES, JOB_GROUPS, isLocked, useAction, useConfirm } from './shared';
+import { ACCOUNT_TYPES, JOB_GROUPS, isLocked, lockAccount, useAction, useConfirm } from './shared';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -57,7 +57,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'edit', 'changed']);
 
 const auth = useAuthStore();
-const { busy, run } = useAction();
+const { busy, run, toast } = useAction();
 const confirm = useConfirm();
 const resetOpen = ref(false);
 const newPassword = ref('');
@@ -126,7 +126,7 @@ function enable() {
 }
 function disable() {
   const u = props.user;
-  confirm.ask({ title: 'Khóa tài khoản', message: `Khóa @${u.username} (${u.full_name}) và đăng xuất mọi phiên?`, okText: 'Khóa', action: () => act(() => adminApi.setStatus(u.id, 'disabled'), 'Đã khóa tài khoản') });
+  confirm.ask({ title: 'Khóa tài khoản', message: `Khóa @${u.username} (${u.full_name}) và đăng xuất mọi phiên?`, okText: 'Khóa', action: () => lockAccount(confirm, (force) => adminApi.setStatus(u.id, 'disabled', force), () => { toast.push('Đã khóa tài khoản', 'ok'); emit('changed'); }, toast) });
 }
 function reset2fa() {
   const u = props.user;
