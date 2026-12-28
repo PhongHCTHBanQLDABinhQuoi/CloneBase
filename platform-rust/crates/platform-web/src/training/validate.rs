@@ -162,7 +162,14 @@ pub fn parse(body: &Value, rules: &[Rule], partial: bool) -> Result<Data, String
 
 /// Như [`parse`] nhưng trả lỗi 400 sẵn dùng cho handler.
 pub fn validate(body: &Value, rules: &[Rule], partial: bool) -> Result<Data, Response> {
-    parse(body, rules, partial).map_err(|m| into_resp(bad(m)))
+    parse(body, rules, partial).map_err(|first| {
+        let details: serde_json::Map<String, Value> =
+            rules.iter().filter_map(|r| parse(body, std::slice::from_ref(r), partial).err().map(|m| (r.key.to_string(), Value::String(m)))).collect();
+        if details.is_empty() {
+            return into_resp(bad(first));
+        }
+        axum::response::IntoResponse::into_response((axum::http::StatusCode::BAD_REQUEST, axum::Json(json!({ "error": first, "details": details }))))
+    })
 }
 
 #[cfg(test)]

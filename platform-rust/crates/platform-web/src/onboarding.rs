@@ -14,7 +14,7 @@
 
 use crate::hrm::HrmService;
 use crate::auth::{csrf_ok, err, AuthUser};
-use crate::meetings::csv_response;
+use crate::node_compat::csv_response;
 use crate::tables_svc::{all, count, insert_id, now_ts, one, run, vi, vs, P};
 use crate::tasks::{NewTask, TaskService};
 use crate::AppState;
@@ -61,6 +61,11 @@ fn today() -> String {
 }
 fn bad(m: impl Into<String>) -> Response {
     err(StatusCode::BAD_REQUEST, &m.into())
+}
+/// Lỗi 400 nhiều trường: `error` là lỗi đầu tiên, `details` theo từng trường (như `validate` của Node).
+fn bad_fields(errs: &[(&str, &str)]) -> Response {
+    let details: serde_json::Map<String, Value> = errs.iter().map(|(k, m)| (k.to_string(), json!(m))).collect();
+    (StatusCode::BAD_REQUEST, Json(json!({ "error": errs[0].1, "details": details }))).into_response()
 }
 fn fb(m: &str) -> Response {
     err(StatusCode::FORBIDDEN, m)
@@ -535,7 +540,7 @@ async fn reconcile(db: &PgPool, pid: i64) {
     }
 }
 
-const PROC_LIST_SQL: &str = "SELECT p.*, e.full_name AS employee_name, d.name AS department_name, m.full_name AS manager_name, c.full_name AS created_by_name, \
+const PROC_LIST_SQL: &str = "SELECT p.*, e.full_name AS employee_name, e.avatar_color AS employee_color, d.name AS department_name, m.full_name AS manager_name, c.full_name AS created_by_name, \
     (SELECT COUNT(*) FROM ob_items i WHERE i.process_id = p.id) AS item_total, \
     (SELECT COUNT(*) FROM ob_items i WHERE i.process_id = p.id AND i.status = 'done') AS item_done, \
     (SELECT COUNT(*) FROM ob_items i WHERE i.process_id = p.id AND i.status = 'skipped') AS item_skipped, \
@@ -813,8 +818,12 @@ async fn templates_list(State(st): State<AppState>, Staff(u): Staff, Query(q): Q
 async fn templates_create(State(st): State<AppState>, Staff(u): Staff, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
-    let Some(kind) = body_str(&b, "kind").filter(|k| !label_of(KINDS, k).is_empty()) else { return Err(bad("Loại quy trình là bắt buộc")) };
-    let Some(name) = body_str(&b, "name").map(|s| s.chars().take(200).collect::<String>()) else { return Err(bad("Tên mẫu là bắt buộc")) };
+    let kind = body_str(&b, "kind").filter(|k| !label_of(KINDS, k).is_empty());
+    let name = body_str(&b, "name").map(|s| s.chars().take(200).collect::<String>());
+    let (Some(kind), Some(name)) = (kind.clone(), name.clone()) else {
+        let errs: Vec<_> = [(kind.is_none(), ("kind", "Loại quy trình là bắt buộc")), (name.is_none(), ("name", "Tên mẫu là bắt buộc"))].into_iter().filter_map(|(miss, e)| miss.then_some(e)).collect();
+        return Err(bad_fields(&errs));
+    };
     let desc = body_str(&b, "description").map(|s| s.chars().take(3000).collect::<String>());
     let active = body_bool(&b, "active").unwrap_or(true);
     let id = insert_id(&st.pg, "INSERT INTO ob_templates (kind, name, description, active, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -878,8 +887,12 @@ async fn template_item_add(State(st): State<AppState>, Staff(u): Staff, Path(tid
     guard_csrf(&h)?;
     need_manage(&u)?;
     let t = load_tpl(&st.pg, &tid).await?;
-    let Some(title) = body_str(&b, "title").map(|s| s.chars().take(400).collect::<String>()) else { return Err(bad("Nội dung đầu mục là bắt buộc")) };
-    let Some(owner_type) = body_str(&b, "owner_type").filter(|k| !label_of(OWNER_TYPES, k).is_empty()) else { return Err(bad("Người phụ trách là bắt buộc")) };
+    let title = body_str(&b, "title").map(|s| s.chars().take(400).collect::<String>());
+    let owner_type = body_str(&b, "owner_type").filter(|k| !label_of(OWNER_TYPES, k).is_empty());
+    let (Some(title), Some(owner_type)) = (title.clone(), owner_type.clone()) else {
+        let errs: Vec<_> = [(title.is_none(), ("title", "Nội dung đầu mục là bắt buộc")), (owner_type.is_none(), ("owner_type", "Người phụ trách là bắt buộc"))].into_iter().filter_map(|(miss, e)| miss.then_some(e)).collect();
+        return Err(bad_fields(&errs));
+    };
     let mut owner_role = body_str(&b, "owner_role");
     let mut owner_user_id = body_int(&b, "owner_user_id");
     let item_kind = body_str(&b, "item_kind").filter(|k| !label_of(ITEM_KINDS, k).is_empty()).unwrap_or_else(|| "task".into());
@@ -1320,7 +1333,7 @@ async fn process_get(State(st): State<AppState>, Staff(u): Staff, Path(id): Path
         items.push(Value::Object(o));
     }
     out.insert("items".into(), json!(items));
-    out.insert("employee".into(), one(&st.pg, "SELECT u.id, u.full_name, u.username, u.department_id, u.status, u.manager_id, u.title, d.name AS department_name, pos.name AS position_name \
+    out.insert("employee".into(), one(&st.pg, "SELECT u.id, u.full_name, u.username, u.department_id, u.status, u.joined_at, u.manager_id, u.title, d.name AS department_name, pos.name AS position_name \
         FROM users u LEFT JOIN departments d ON d.id = u.department_id LEFT JOIN positions pos ON pos.id = u.position_id WHERE u.id = ? AND u.deleted_at IS NULL", &[P::I(vi(&p, "employee_id"))]).await.unwrap_or_default());
     out.insert("history".into(), json!(all(&st.pg, "SELECT h.*, u.full_name AS user_name FROM ob_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.process_id = ? ORDER BY h.id DESC LIMIT 200", &[P::I(vi(&p, "id"))]).await));
     out.insert("can".into(), json!({ "manage": manage && vs(&p, "status") != "cancelled", "cancel": manage && vs(&p, "status") == "active", "attach": manage || vi(&p, "employee_id") == u.id }));

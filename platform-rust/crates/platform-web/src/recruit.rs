@@ -17,7 +17,7 @@ mod plan;
 use async_trait::async_trait;
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Extension, Router};
 use platform_core::entity::EntityAccess;
@@ -251,10 +251,10 @@ impl Data {
     }
 }
 
-pub(crate) fn validate(body: &Value, schema: &[Field], partial: bool) -> R<Data> {
+fn parse_fields(body: &Value, schema: &[Field], partial: bool) -> Result<Data, String> {
     let mut out = Vec::new();
     for &field in schema {
-        out.extend(validate_message(body, field, partial).map_err(bad)?);
+        out.extend(validate_message(body, field, partial)?);
     }
     Ok(Data(out))
 }
@@ -334,6 +334,14 @@ pub(crate) fn validate_message(body: &Value, (key, ty, required, label): Field, 
         }
     };
     Ok(Some((key, p)))
+}
+
+/// Lỗi 400 kèm `details` theo từng trường (cùng dạng `validate` của Node).
+pub(crate) fn validate(body: &Value, schema: &[Field], partial: bool) -> R<Data> {
+    parse_fields(body, schema, partial).map_err(|first| {
+        let details: serde_json::Map<String, Value> = schema.iter().filter_map(|f| parse_fields(body, std::slice::from_ref(f), partial).err().map(|m| (f.0.to_string(), json!(m)))).collect();
+        (StatusCode::BAD_REQUEST, axum::Json(json!({ "error": first, "details": details }))).into_response()
+    })
 }
 
 // ── SQL: tham số, ghi trong giao dịch ─────────────────────────────────────────────────────────

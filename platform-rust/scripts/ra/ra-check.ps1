@@ -35,6 +35,8 @@ Get-ChildItem (Join-Path $ROOT 'rust\app-cases\http\*.toml') | ForEach-Object {
   $c = [System.IO.File]::ReadAllText($_.FullName, $enc)   # doc UTF-8 (TOML do rust-anything ghi UTF-8)
   $c = $c -replace '(?m)^etag = .*\r?\n', ''
   $c = $c -replace '(?m)^set-cookie = .*\r?\n', ''
+  # X-Total-Count/X-Truncated: header cong Rust them co chu dich (bao danh sach bi cat), Node khong co.
+  $c = $c -replace '(?m)^optional_headers = \[\]', 'optional_headers = ["x-total-count", "x-truncated"]'
   $c = $c -replace '"header set-cookie",?\s*', ''
   $c = $c -replace ',(\s*\])', '$1'
   $c = $c -replace '(?m)^\s*literal = \[\s*\]\r?\n', ''

@@ -64,6 +64,7 @@ mod jobs;
 mod payroll;
 // Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
 mod meetings;
+mod node_compat;
 mod goals;
 mod assets;
 mod assets_custom;

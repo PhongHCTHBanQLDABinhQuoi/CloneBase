@@ -17,6 +17,7 @@
 pub(crate) mod db;
 pub mod archive;
 mod csv;
+pub(crate) use csv::{cell as csv_cell, enc as enc_filename};
 mod docx;
 mod import;
 mod meta;
