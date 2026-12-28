@@ -3,7 +3,7 @@
 > **Bản vẽ:** `platform-rust/mockups/automation.html` (**600 dòng**, cập nhật lần cuối **2026-12-09**)
 > **Giao diện thật:** `platform-rust/web/src/views/automation/` (**14 tệp** .vue/.js)
 > **Sổ tay đối chiếu:** `platform-rust/docs/so-tay/automation.md`
-> **Đánh giá nhanh:** **Khá đầy đủ** — Đề nghị: **Cập nhật nhẹ / đối chiếu bổ sung**
+> **Đánh giá nhanh:** **Đã cập nhật & gỡ CDN 28/12 (Đợt 5 Gói 3)**.
 > **Lưu ý riêng:** Đã có thêm 3 bản vẽ thế hệ mới cho trình dựng luồng: `automation-builder.html`, `automation-runs.html`, `automation-steps.html` (kèm đặc tả `docs/lark/automation-flow-builder.md`).
 
 ---
@@ -16,7 +16,7 @@
 | Kích thước | 600 dòng | Tương đối chi tiết |
 | Chế độ Sáng/Tối | Có (`data-theme="dark"`) | — |
 | Trạng thái D1 (tải/rỗng/lỗi) | Có mô phỏng cơ bản | — |
-| Phụ thuộc ngoài (CDN) | Có nạp Google Fonts ngoài (nên gỡ để mở ngoại tuyến) | — |
+| Phụ thuộc ngoài (CDN) | Đã gỡ sạch CDN ngoài (28/12) | — |
 | Tệp nguồn màn thật | ActionEditor.vue, FieldInput.vue, HookPanel.vue, meta.js, RecipientEditor.vue, RecipientList.vue, RuleDrawer.vue, RuleEditor.vue, RulesTab.vue, RunDrawer.vue, RunsList.vue, ScheduleFields.vue, TemplatesTab.vue, TestModal.vue | Tổng cộng **14 tệp** |
 
 ---

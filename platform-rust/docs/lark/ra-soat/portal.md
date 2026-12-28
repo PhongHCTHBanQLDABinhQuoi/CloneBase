@@ -3,7 +3,7 @@
 > **Bản vẽ:** `platform-rust/mockups/portal.html` (**153 dòng**, cập nhật lần cuối **2026-12-10**)
 > **Giao diện thật:** `platform-rust/web/src/views/portal/` (**5 tệp** .vue/.js)
 > **Sổ tay đối chiếu:** `platform-rust/docs/so-tay/portal.md`
-> **Đánh giá nhanh:** **Lạc hậu vừa** — Đề nghị: **Cập nhật vừa**
+> **Đánh giá nhanh:** **Đã cập nhật 28/12 (Đợt 5 Gói 3)** — Đã chốt giữ duy nhất `portal.html` và gỡ `portal-workplace.html` (trùng lặp, còn gắn chữ *Lark Workplace* và CDN).
 > **Lưu ý riêng:** Ngoài `portal.html` còn có `portal-workplace.html`; cần thống nhất giữ 1 bản chính.
 
 ---
@@ -16,7 +16,7 @@
 | Kích thước | 153 dòng | Mỏng, mới phủ màn chính |
 | Chế độ Sáng/Tối | Có (`data-theme="dark"`) | — |
 | Trạng thái D1 (tải/rỗng/lỗi) | Có mô phỏng cơ bản | — |
-| Phụ thuộc ngoài (CDN) | Có nạp Google Fonts ngoài (nên gỡ để mở ngoại tuyến) | — |
+| Phụ thuộc ngoài (CDN) | Đã gỡ sạch CDN ngoài (28/12) | — |
 | Tệp nguồn màn thật | PortalAppsTab.vue, PortalCalendarTab.vue, PortalIcalModal.vue, PortalOverviewTab.vue, PortalQuickLinks.vue | Tổng cộng **5 tệp** |
 
 ---

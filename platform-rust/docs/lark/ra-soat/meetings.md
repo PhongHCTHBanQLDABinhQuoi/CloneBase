@@ -3,7 +3,7 @@
 > **Bản vẽ:** `platform-rust/mockups/meetings.html` (**925 dòng**, cập nhật lần cuối **2026-12-09**)
 > **Giao diện thật:** `platform-rust/web/src/views/meetings/` (**19 tệp** .vue/.js)
 > **Sổ tay đối chiếu:** `platform-rust/docs/so-tay/meetings.md`
-> **Đánh giá nhanh:** **Khá đầy đủ** — Đề nghị: **Cập nhật nhẹ / đối chiếu bổ sung**
+> **Đánh giá nhanh:** **Đã cập nhật & gỡ CDN 28/12 (Đợt 5 Gói 3)**.
 
 ---
 
@@ -15,7 +15,7 @@
 | Kích thước | 925 dòng | Tương đối chi tiết |
 | Chế độ Sáng/Tối | Có (`data-theme="dark"`) | — |
 | Trạng thái D1 (tải/rỗng/lỗi) | Có mô phỏng cơ bản | — |
-| Phụ thuộc ngoài (CDN) | Có nạp Google Fonts ngoài (nên gỡ để mở ngoại tuyến) | — |
+| Phụ thuộc ngoài (CDN) | Đã gỡ sạch CDN ngoài (28/12) | — |
 | Tệp nguồn màn thật | AgendaPanel.vue, ConclusionPanel.vue, DocsPanel.vue, GuestsPanel.vue, ListTab.vue, MeetingFormModal.vue, MeetingPrintBody.vue, MembersPanel.vue, NotesPanel.vue, OverviewPanel.vue, PollsPanel.vue, RoomsTab.vue, SeriesResultModal.vue, SeriesTab.vue, StatsTab.vue, ... (+4 tệp) | Tổng cộng **19 tệp** |
 
 ---

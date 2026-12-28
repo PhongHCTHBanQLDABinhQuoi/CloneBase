@@ -3,7 +3,7 @@
 > **Bản vẽ:** `platform-rust/mockups/delegation.html` (**166 dòng**, cập nhật lần cuối **2026-12-09**)
 > **Giao diện thật:** `platform-rust/web/src/views/delegation/` (**3 tệp** .vue/.js)
 > **Sổ tay đối chiếu:** `platform-rust/docs/so-tay/delegation.md`
-> **Đánh giá nhanh:** **Lạc hậu vừa** — Đề nghị: **Cập nhật vừa**
+> **Đánh giá nhanh:** **Đã cập nhật & gỡ CDN 28/12 (Đợt 5 Gói 3)**.
 > **Lưu ý riêng:** Màn thật gọn (`3` tệp), dễ cập nhật lại bản vẽ nếu cần.
 
 ---
@@ -16,7 +16,7 @@
 | Kích thước | 166 dòng | Mỏng, mới phủ màn chính |
 | Chế độ Sáng/Tối | Có (`data-theme="dark"`) | — |
 | Trạng thái D1 (tải/rỗng/lỗi) | Có mô phỏng cơ bản | — |
-| Phụ thuộc ngoài (CDN) | Có nạp Google Fonts ngoài (nên gỡ để mở ngoại tuyến) | — |
+| Phụ thuộc ngoài (CDN) | Đã gỡ sạch CDN ngoài (28/12) | — |
 | Tệp nguồn màn thật | DelegationDetailDrawer.vue, DelegationFormModal.vue, delegationState.js | Tổng cộng **3 tệp** |
 
 ---
