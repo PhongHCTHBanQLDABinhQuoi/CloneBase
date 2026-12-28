@@ -55,10 +55,17 @@ impl HrmService {
         }
         Ok(rows.len())
     }
-    async fn queue_mail(&self, to: &str, uid: i64, kind: &str, subject: &str, body: &str) -> R<()> {
-        self.exec("INSERT INTO email_queue (to_addr, user_id, kind, priority, subject, body_text, body_html, status, attempts, created_at) VALUES (?, ?, ?, 0, ?, ?, NULL, 'pending', 0, ?)",
-            &[json!(to), json!(uid), json!(kind), json!(subject), json!(body), json!(now_str())]).await?;
-        Ok(())
+    /// Xếp thư vào hàng đợi (tiến trình Node gửi). Thư và tệp ghi trong một giao dịch để không gửi thiếu tệp.
+    pub(crate) async fn queue_mail(&self, to: &str, uid: i64, kind: &str, subject: &str, body: &str, files: &[(String, Vec<u8>)]) -> R<()> {
+        let mut tx = self.db.begin().await.map_err(db_err)?;
+        let id = sqlx::query("INSERT INTO email_queue (to_addr, user_id, kind, priority, subject, body_text, body_html, status, attempts, created_at) VALUES (?, ?, ?, 0, ?, ?, NULL, 'pending', 0, ?)")
+            .bind(to).bind(uid).bind(kind).bind(subject).bind(body).bind(now_str())
+            .execute(&mut *tx).await.map_err(db_err)?.last_insert_rowid();
+        for (name, content) in files {
+            sqlx::query("INSERT INTO email_attachments (mail_id, name, content) VALUES (?, ?, ?)")
+                .bind(id).bind(name).bind(content.as_slice()).execute(&mut *tx).await.map_err(db_err)?;
+        }
+        tx.commit().await.map_err(db_err)
     }
 }
 
@@ -169,34 +176,48 @@ async fn reject(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(r
 }
 
 // ── Gửi hợp đồng / quyết định qua thư ───────────────────────────────────────────────────────
-/// Thư chỉ báo có văn bản và nơi xem; không kèm lương, hệ số hay tệp.
-async fn send_notice(svc: &HrmService, u: &User, uid: i64, entity: &str, id: i64, what: &str, tab: &str) -> Out {
+/// Thân thư chỉ báo có văn bản và nơi xem, không ghi lương hay hệ số. `attach` (người gửi tự chọn) gửi kèm
+/// các tệp đã đính vào văn bản tới đúng địa chỉ thư trong hồ sơ của nhân sự; cần đúng quyền `hrm.manage`.
+#[allow(clippy::too_many_arguments)]
+async fn send_notice(svc: &HrmService, u: &User, uid: i64, entity: &str, id: i64, what: &str, tab: &str, attach: bool) -> Out {
+    if attach {
+        need_sensitive(u)?;
+    }
     let p = e(svc.user_row(uid).await)?.ok_or_else(|| bad_r("Không tìm thấy nhân sự"))?;
     let to = vs(&p, "email");
     if !to.contains('@') {
         return Err(bad_r("Nhân sự chưa có địa chỉ thư điện tử trong hồ sơ"));
     }
     let body = format!("Kính gửi {},\n\n{what} của bạn đã có trên hệ thống Quản trị – Điều hành. Đăng nhập, mở “Hồ sơ nhân sự” → hồ sơ của bạn để xem.\n\nPhòng Hành chính - Tổng hợp.", vs(&p, "full_name"));
-    e(svc.queue_mail(&to, uid, "hrm.document", &format!("{what} của bạn"), &body).await)?;
+    let files = if attach { e(svc.entity_files(entity, id, MAIL_FILES_MAX).await)? } else { vec![] };
+    if attach && files.is_empty() {
+        return Err(bad_r("Văn bản chưa có tệp đính kèm để gửi"));
+    }
+    e(svc.queue_mail(&to, uid, "hrm.document", &format!("{what} của bạn"), &body, &files).await)?;
     svc.notify(&[uid], "hrm.document", &format!("{what} của bạn"), "Mở hồ sơ để xem", &format!("/hrm?uid={uid}&ptab={tab}"), Some(entity), Some(id), Some(u.id)).await;
-    svc.audit(Some(u.id), "hrm.document.send", entity, Some(id), &format!("Gửi thông báo {} qua thư", what.to_lowercase()), None).await;
-    ok(json!({ "ok": true }))
+    svc.audit(Some(u.id), "hrm.document.send", entity, Some(id), &format!("Gửi {} qua thư ({} tệp đính kèm)", what.to_lowercase(), files.len()), None).await;
+    ok(json!({ "ok": true, "files": files.len() }))
 }
-async fn send_contract(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(rid): Path<String>) -> Out {
+/// Tổng dung lượng tệp đính kèm một thư.
+const MAIL_FILES_MAX: usize = 10 * 1024 * 1024;
+fn wants_attach(b: &Option<Json<Value>>) -> bool {
+    b.as_ref().is_some_and(|Json(v)| v["attach"] == json!(true))
+}
+async fn send_contract(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(rid): Path<String>, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let id = id_param(&rid)?;
     let c = e(svc.row("SELECT user_id FROM hrm_contracts WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy hợp đồng")))?;
-    send_notice(&svc, &u, vi(&c, "user_id").unwrap_or(0), "hrm_contract", id, "Hợp đồng lao động", "contracts").await
+    send_notice(&svc, &u, vi(&c, "user_id").unwrap_or(0), "hrm_contract", id, "Hợp đồng lao động", "contracts", wants_attach(&b)).await
 }
-async fn send_decision(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(rid): Path<String>) -> Out {
+async fn send_decision(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(rid): Path<String>, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let dec = decision_of(&svc, &rid).await?;
     if !["pending", "applied"].contains(&vs(&dec, "status").as_str()) {
         return Err(bad_r("Chỉ gửi được quyết định đã ban hành"));
     }
-    send_notice(&svc, &u, vi(&dec, "user_id").unwrap_or(0), "hrm_decision", vi(&dec, "id").unwrap_or(0), "Quyết định nhân sự", "decisions").await
+    send_notice(&svc, &u, vi(&dec, "user_id").unwrap_or(0), "hrm_decision", vi(&dec, "id").unwrap_or(0), "Quyết định nhân sự", "decisions", wants_attach(&b)).await
 }
 
 // ── Gợi ý mã nhân viên ───────────────────────────────────────────────────────────────────────
@@ -314,7 +335,7 @@ impl HrmService {
         let expires = self.row("SELECT datetime(?, '+30 minutes') AS t", &[json!(now_str())]).await?.map(|r| vs(&r, "t")).unwrap_or_default();
         self.exec("INSERT OR REPLACE INTO hrm_email_changes (user_id, new_email, code_hash, expires_at, attempts, requested_by, created_at) VALUES (?, ?, ?, ?, 0, ?, ?)",
             &[json!(uid), json!(email), json!(code_hash(uid, &code)), json!(expires), json!(by), json!(now_str())]).await?;
-        self.queue_mail(&email, uid, "hrm.email_change", "Mã xác nhận đổi thư điện tử", &format!("Mã xác nhận: {code}\n\nMã có hiệu lực 30 phút. Nếu bạn không yêu cầu đổi địa chỉ thư, hãy bỏ qua thư này.")).await?;
+        self.queue_mail(&email, uid, "hrm.email_change", "Mã xác nhận đổi thư điện tử", &format!("Mã xác nhận: {code}\n\nMã có hiệu lực 30 phút. Nếu bạn không yêu cầu đổi địa chỉ thư, hãy bỏ qua thư này."), &[]).await?;
         Ok(code)
     }
     async fn finish_email_change(&self, uid: i64, code: &str) -> R<String> {

@@ -151,6 +151,7 @@ pub fn routes_with(svc: TrainingService) -> Router<crate::AppState> {
         .route("/api/training/enrollments/{eid}/hrm-sync", post(hrm_sync))
         .route("/api/training/enrollments/{eid}/certificate", get(certificate))
         .route("/api/training/enrollments/{eid}/certificate.pdf", get(certificate_pdf))
+        .route("/api/training/enrollments/{eid}/certificate/send", post(certificate_send))
         .route("/api/training/enrollments/{eid}/certificate/file", post(certificate_file))
         .route("/api/training/my", get(my_courses))
         .route("/api/training/learn/{id}", get(learn))
@@ -1407,6 +1408,22 @@ async fn certificate_pdf(Extension(svc): Svc, AuthUser(u): AuthUser, Path(eid): 
         bytes,
     )
         .into_response())
+}
+/// Gửi PDF chứng nhận tới địa chỉ thư của chính học viên. Người được xem chứng nhận mới gửi được.
+async fn certificate_send(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(eid): Path<String>) -> Out {
+    guard_csrf(&h)?;
+    let e = cert_enrollment(&svc, &u, &eid).await?;
+    let uid = vi(&e, "user_id");
+    let to = one(&svc.db, "SELECT email FROM users WHERE id = ?", &[P::I(uid)]).await.map(|r| vs(&r, "email")).unwrap_or_default();
+    if !to.contains('@') {
+        return Err(into_resp(bad("Học viên chưa có địa chỉ thư điện tử")));
+    }
+    let (name, bytes) = render_certificate(&svc, &e).await?;
+    crate::hrm::HrmService::new(svc.db.clone())
+        .queue_mail(&to, uid, "training.certificate", "Chứng nhận hoàn thành khóa học", "Chứng nhận hoàn thành khóa học của bạn được gửi kèm thư này.", &[(name, bytes)])
+        .await
+        .map_err(into_resp)?;
+    ok(json!({ "ok": true }))
 }
 /// Lưu PDF vào tệp của hồ sơ nhân sự. Cần đúng quyền `hrm.manage` (hồ sơ là dữ liệu nhạy cảm).
 async fn certificate_file(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(eid): Path<String>) -> Out {

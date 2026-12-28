@@ -117,6 +117,7 @@
     <HrmPersonPrint :open="printOpen" :detail="detail" @close="printOpen = false" />
     <HrmProfileEdit :open="editOpen" :detail="detail" @close="editOpen = false" @saved="refresh" />
     <HrmGenerateModal :open="genOpen" :user-ids="uid ? [uid] : []" @close="genOpen = false" />
+    <HrmSendModal :target="mailTarget" @close="mailTarget = null" />
     <BaseModal :open="!!filesOf" title="Tệp đính kèm" @close="filesOf = null; refresh()">
       <AttachmentsPanel v-if="filesOf" :entity="filesOf.entity" :entity-id="filesOf.id" :can-upload="filesOf.upload" @loaded="(list) => (signFile = list.find((f) => /\.pdf$/i.test(f.original_name)) || null)" />
       <p v-if="signFile && perm.manage && filesOf?.entity === 'hrm_contract'">
@@ -131,6 +132,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
+import HrmSendModal from './HrmSendModal.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
@@ -203,11 +205,9 @@ watch(filesOf, () => { signFile.value = null; });
 const toast = useToastStore();
 // Khối riêng tư (đổi email, vi phạm): chính chủ hoặc người có quyền xem dữ liệu nhạy cảm; máy chủ kiểm lại.
 const canSeePrivate = computed(() => perm.value.hr_sensitive || props.uid === Number(auth.user?.id));
-async function sendContract(row) {
-  try {
-    await hrmApi.sendContract(row.id);
-    toast.push('Đã gửi thông báo cho nhân sự.', 'ok');
-  } catch (e) { toast.push(e.message, 'danger'); }
+const mailTarget = ref(null);
+function sendContract(row) {
+  mailTarget.value = { what: 'hợp đồng', send: (attach) => hrmApi.sendContract(row.id, attach) };
 }
 const contractTypes = ref([]);
 const FILES = { key: 'file_ids', label: 'Tệp hợp đồng', type: 'files' };

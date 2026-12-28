@@ -4,6 +4,7 @@ const B = '/api/training';
 
 export const trainingApi = {
   certificatePdf: (eid, name) => api.download(`${B}/enrollments/${eid}/certificate.pdf`, name),
+  certificateSend: (eid) => api.post(`${B}/enrollments/${eid}/certificate/send`, {}),
   certificateToProfile: (eid) => api.post(`${B}/enrollments/${eid}/certificate/file`, {}),
   meta: () => api.get(`${B}/meta`),
   counts: () => api.get(`${B}/counts`),

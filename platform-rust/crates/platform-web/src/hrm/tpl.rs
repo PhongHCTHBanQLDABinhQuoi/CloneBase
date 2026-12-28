@@ -289,6 +289,16 @@ impl HrmService {
     pub(crate) async fn store_generated(&self, uid: i64, buf: &[u8], name: &str, mime: &str, entity: &str, entity_id: i64) -> R<i64> {
         Ok(self.store_buffer(Some(uid), buf, name, mime, Some(entity), Some(entity_id)).await?.0)
     }
+    /// Tên + nội dung các tệp đang đính vào một thực thể (người gọi tự kiểm quyền); quá `max` byte thì từ chối.
+    pub(crate) async fn entity_files(&self, entity: &str, id: i64, max: usize) -> R<Vec<(String, Vec<u8>)>> {
+        let rows = self.rows("SELECT original_name, stored_path, size FROM files WHERE entity = ? AND entity_id = ? AND deleted_at IS NULL ORDER BY id", &[json!(entity), json!(id)]).await?;
+        if rows.iter().map(|f| vi(f, "size").unwrap_or(0).max(0) as usize).sum::<usize>() > max {
+            return Err(conflict(&format!("Tệp đính kèm vượt {} MB, không gửi kèm thư được", max / 1024 / 1024)));
+        }
+        rows.iter()
+            .map(|f| std::fs::read(Self::upload_dir().join(vs(f, "stored_path"))).map(|b| (vs(f, "original_name"), b)).map_err(|_| conflict("Tệp đính kèm đã bị mất trên máy chủ")))
+            .collect()
+    }
     /// Đọc dòng `files` + bytes trên đĩa theo id.
     async fn file_buf(&self, id: i64) -> R<(Value, Vec<u8>)> {
         let f = self.row("SELECT * FROM files WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await?.ok_or_else(|| not_found("Không tìm thấy tệp mẫu"))?;

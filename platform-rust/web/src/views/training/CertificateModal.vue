@@ -21,6 +21,7 @@
     <template #footer>
       <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
       <BaseButton v-if="auth.hasPerm('hrm.manage')" variant="secondary" :disabled="!data || busy" @click="toProfile"><AppIcon name="folder" :size="15" /><span>Lưu vào hồ sơ</span></BaseButton>
+      <BaseButton variant="secondary" :disabled="!data || busy" @click="sendMail"><AppIcon name="send" :size="15" /><span>Gửi thư</span></BaseButton>
       <BaseButton variant="secondary" :disabled="!data" @click="print"><AppIcon name="printer" :size="15" /><span>In</span></BaseButton>
       <BaseButton :disabled="!data || busy" @click="download"><AppIcon name="fileDown" :size="15" /><span>Tải PDF</span></BaseButton>
     </template>
@@ -58,6 +59,10 @@ const download = () => act(() => trainingApi.certificatePdf(props.enrollmentId, 
 const toProfile = () => act(async () => {
   await trainingApi.certificateToProfile(props.enrollmentId);
   toast.push('Đã lưu PDF vào tệp của hồ sơ nhân sự', 'ok');
+});
+const sendMail = () => act(async () => {
+  await trainingApi.certificateSend(props.enrollmentId);
+  toast.push('Đã xếp thư kèm chứng nhận cho học viên', 'ok');
 });
 const { data, state, message, load } = useLoader(() => trainingApi.certificate(props.enrollmentId));
 watch(() => props.enrollmentId, (id) => { if (id) load(); }, { immediate: true });
