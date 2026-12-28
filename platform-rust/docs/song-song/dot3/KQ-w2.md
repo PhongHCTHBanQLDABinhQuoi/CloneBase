@@ -45,3 +45,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File platform-rust\scripts\ra\ra-
 
 ## Cần HCTH quyết
 Có cho sửa `security_headers` để giữ `Cache-Control`/CSP do handler đặt cho tệp nhị phân không?
+
+---
+
+## Bổ sung: GATE đã chạy thật (phiên điều phối, 28/12/2026 16:35)
+
+Phiên w2 không chạy được GATE vì cạn RAM, nên **chưa loại trừ được lỗi biên dịch**. Phiên điều phối đã
+chạy lại trên nhánh `core/w2-kiem` (= `core/w2` + `origin/main`, **không đụng `core/w2`**):
+
+| Phép kiểm | Kết quả |
+|---|---|
+| `cargo build -p platform-web` | **Dựng sạch**, 0 lỗi, 5 phút 14 (63 cảnh báo, hơn `main` đúng 1 — do tệp mới `core_directory.rs`) |
+| `tests/contract core` qua cổng Rust, `PORTED_CORE=directory` | **192 đạt, 0 lỗi** (158 ca `api-test` + 34 ca `directory-test`) |
+
+Môi trường: cổng 8381/8382, CSDL tạm có gieo dữ liệu mẫu, `INTERNAL_EVENT_SECRET` đặt riêng cho lượt chạy.
+**Không dùng cổng 8080/8081 và không đụng `data/` thật.**
+
+Câu w2 hỏi HCTH ("có cho sửa `security_headers` để giữ `Cache-Control`/CSP do handler đặt không?") đã được
+trả lời bằng commit `0f08e76` trên `main`: handler thắng, vì Node đặt hai header đó làm mặc định **trước**
+handler rồi handler ghi đè, còn Rust đặt ở layer ngoài cùng nên chạy **sau** và `insert` xóa mất.
+
+**Còn dở:** w2 mới port nhóm `directory`; tuyến `GET /api/avatars/{id}` **chưa port**, vẫn do Node phục vụ.
+Vì cờ tách theo từng nhóm nên bật `PORTED_CORE=directory` là an toàn, `avatars` cứ để Node.
