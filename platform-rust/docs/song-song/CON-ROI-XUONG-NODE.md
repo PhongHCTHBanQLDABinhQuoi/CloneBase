@@ -85,7 +85,7 @@ tuyến rơi Node thật**. Tất cả đã có lý do giữ (đa số ghi sẵn
 |---|---|---|---|---|
 | **SSE** | `GET /api/events` | 1 | — | **CHỪA WAVE 8.4** (Node giữ kết nối SSE) |
 | **Meta/cache** | `GET /api/meta`, `GET /api/meta/logo` | 2 | Có (mỗi lần tải trang) | Đọc **bộ nhớ đệm cấu hình** (CHỪA WAVE 8.4) |
-| **Thông báo** | `GET /api/notifications` (+`/count`,`/modules`), `POST /{id}/read`,`/read-all`,`/read-filtered` | 6 | **Rất nóng** (poll) | Gắn chặt hệ SSE + bộ đẩy thông báo của Node |
+| **Thông báo** | `GET /api/notifications` (+`/count`,`/modules`), `POST /{id}/read`,`/read-all`,`/read-filtered` | 6 | **Rất nóng** (poll) | ✅ **6/6 đã native** (đợt 3 w7), sau cờ `PORTED_CORE=notifications`, mặc định tắt. Đẩy/SSE vẫn ở Node. Xem `dot3/KQ-w7.md` |
 | **Tệp dùng chung** | `GET /api/files`, `GET /api/files/{id}`, `POST /api/files`, `DELETE /api/files/{id}` | 4 | **Rất nóng** | Kho tệp + per-object; module tự up tệp riêng, còn `/api/files` chung |
 | **Bình luận** | `GET/POST /api/comments`, `PUT/DELETE /api/comments/{id}` | 4 | Nóng (xuyên module) | per-object qua `EntityRegistry` (Rust ĐÃ có sổ) — khả thi |
 | **Hồ sơ cá nhân** | `/api/me/*` (login-history, notify-prefs GET/PUT, privacy, security, sessions, 2FA setup/enable/disable/backup-codes, avatar POST/DELETE, sessions revoke, profile PUT) | 15 | Nóng | 2FA/phiên gắn hạ tầng auth; profile/prefs thì khả thi |
