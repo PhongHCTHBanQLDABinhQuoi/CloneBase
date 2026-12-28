@@ -45,7 +45,12 @@ function createInternalEventsRoute(ctx) {
     const name = typeof body.name === 'string' ? body.name : '';
     if (!name) return res.status(400).json({ error: 'name required' });
     try {
-      ctx.events.emit(name, body.payload);
+      // Việc nội bộ của lõi: KHÔNG đưa lên kênh sự kiện (webhook '*' và Liên kết tự động sẽ nghe thấy).
+      if (name === 'core.comment.added') {
+        const c = ctx.db.get('SELECT * FROM comments WHERE id = ? AND deleted_at IS NULL', Number(body.payload && body.payload.id));
+        const user = c && ctx.auth.loadUser(c.user_id);
+        if (user) ctx.comments.notifyAdded(user, c);
+      } else ctx.events.emit(name, body.payload);
     } catch (e) {
       console.error('[_internal/events]', name, e && e.message);
     }
