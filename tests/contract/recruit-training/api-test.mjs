@@ -30,7 +30,8 @@ class Client {
     if (r.status !== 200 && password !== NEW_PW) { password = NEW_PW; r = await this.post('/api/auth/login', { username, password: NEW_PW }); }
     if (r.status !== 200) throw new Error(`login ${username}: ${r.status} ${JSON.stringify(r.data)}`);
     const me = await this.get('/api/auth/me');
-    if (me.data.user && me.data.user.must_change_password) {
+    const meUser = me.data.user || me.data; // Node: {user}, Rust: phẳng
+    if (meUser.must_change_password) {
       const c = await this.post('/api/auth/change-password', { old_password: password, new_password: NEW_PW });
       if (c.status !== 200) throw new Error(`change pw ${username}: ${JSON.stringify(c.data)}`);
     }
@@ -47,7 +48,7 @@ async function main() {
   await login('hr', P.hr.username); await login('dir', P.director.username); await login('mgr', P.mgr.username); await login('mgr2', P.mgrKt.username);
   await login('staff', P.staff.username); await login('member', P.staff5.username); await login('sec', P.clerk.username); await login('out', P.guard.username);
   const uid = {};
-  for (const [k, c] of Object.entries(U)) uid[k] = (await c.get('/api/auth/me')).data.user.id;
+  for (const [k, c] of Object.entries(U)) { const d = (await c.get('/api/auth/me')).data; uid[k] = (d.user || d).id; }
 
   // ================================================================ TUYỂN DỤNG
   let r = await U.staff.get('/api/recruit/meta');
