@@ -71,7 +71,7 @@ $env:PORT = "$NodePort"; $env:HOST = '127.0.0.1'; $env:DATA_DIR = $tmp
 $env:DISABLE_JOBS = 'true'; $env:MAIL_TRANSPORT = 'file'; $env:STRICT_MODULES = '1'
 $env:SEED_DEMO = 'true'; $env:ADMIN_PASSWORD = $adminPw; $env:DEFAULT_PASSWORD = $defPw
 $env:INTERNAL_EVENT_SECRET = $eventSecret
-Remove-Item Env:DB_FILE,Env:MAIL_OUT_DIR,Env:HTTPS_KEY,Env:HTTPS_CERT,Env:SECURE_COOKIE -EA SilentlyContinue
+Remove-Item Env:DB_FILE,Env:MAIL_OUT_DIR,Env:HTTPS_KEY,Env:HTTPS_CERT,Env:SECURE_COOKIE,Env:UPLOAD_DIR -EA SilentlyContinue
 $node = Start-Process -FilePath 'node' -ArgumentList 'server\index.js' -WorkingDirectory $Repo `
   -RedirectStandardOutput (Join-Path $tmp 'node.log') -RedirectStandardError (Join-Path $tmp 'node.err.log') `
   -PassThru -WindowStyle Hidden
@@ -100,6 +100,18 @@ $target = "http://127.0.0.1:$NodePort"
 if (-not $NodeControl) {
   # ---- 2. Cong Rust, proxy phan chua port ve Node. Bat HET co de do dung ban Rust.
   $env:DATABASE_URL = "sqlite:$($tmp -replace '\\','/')/app.db"
+  # BAY THU SAU (lane 6 bat duoc 28/12): Rust doc UPLOAD_DIR, mac dinh '../data/uploads'
+  # tinh tu thu muc lam viec 'platform-rust' => THU MUC data/ CUA KHO. Node thi doc theo
+  # DATA_DIR=$tmp. Khong dat bien nay thi Rust ghi tep tai len vao data/uploads cua kho
+  # con Node doc o $tmp\uploads, nen MOI tuyen con proxy ve Node ma phai doc tep da tai
+  # len deu hong oan. Lane 6 do duoc: sau mot luot docs-esign, $tmp\uploads co 0 tep con
+  # data/uploads cua worktree co 15 tep moi; trieu chung la POST /api/esign/{id}/number
+  # tra 409 "Tep cua ho so ky da bi mat tren may chu" — thong bao cua NODE
+  # (server/modules/esign/service.js:236), khong phai loi ban port.
+  # Nang hon: chay tu kho chinh thi day la data/ THAT. Cac luot do ngay 28/12 truoc ban va
+  # nay da ghi 121 tep thu vao D:\code banqlda\CloneBase\data\uploads (CSDL khong bi
+  # cham). Vi vay moi so lieu BEN RUST do truoc ban va nay deu phai do lai; ben Node khong doi.
+  $env:UPLOAD_DIR = (Join-Path $tmp 'uploads')
   $env:BIND_ADDR = "127.0.0.1:$RustPort"
   $env:NODE_UPSTREAM = "http://127.0.0.1:$NodePort"
   $env:PORTED_MODULES = 'news,tasks,requests,hrm,docs,drive,chat,timeoff,attendance,automation,workflow,kpi,dashboard,portal,onboarding,training,esign,recruit,goals,meetings,assets,tables,delegation,booking,admin,citizen,gpmb,ipm,payroll'

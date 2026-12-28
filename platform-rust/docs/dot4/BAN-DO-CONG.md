@@ -22,6 +22,29 @@ chọn người thử của bộ chạy sau trên cùng một CSDL. Bằng chứ
 Nhiễm bẩn ăn mất ca của **cả Node**. Vì vậy **mọi con số từ một lượt chạy gộp nhiều bộ đều không
 dùng được** — kể cả con số do chính phiên điều phối chạy ra lúc đầu.
 
+## ⚠️ SỐ LIỆU BÊN RUST PHẢI ĐO LẠI (phát hiện 28/12, sau khi đã ghi bản đồ này)
+
+Lane 6 bắt được một lỗi trong chính `gate-mod.ps1`: script **không đặt `UPLOAD_DIR`** cho tiến
+trình Rust. Rust đọc `UPLOAD_DIR` với mặc định `../data/uploads` tính từ thư mục làm việc
+`platform-rust`, tức **thư mục `data/` của kho**; còn Node đọc theo `DATA_DIR=$tmp`. Hậu quả:
+Rust ghi tệp tải lên một nơi, Node đọc một nơi khác, nên **mọi tuyến còn proxy về Node mà phải
+đọc tệp đã tải lên đều hỏng oan**.
+
+- Bằng chứng: sau một lượt `docs-esign`, `$tmp\uploads` có **0** tệp còn `data/uploads` của
+  worktree có **15** tệp mới. Triệu chứng ở `docs-esign` là `POST /api/esign/{id}/number` trả
+  409 *"Tệp của hồ sơ ký đã bị mất trên máy chủ"* — thông báo của **Node**
+  (`server/modules/esign/service.js:236`), không phải lỗi bản port.
+- **Đã vá** trong `gate-mod.ps1` (đặt `UPLOAD_DIR` vào `$tmp\uploads`).
+- **Cột "Rust" trong hai bảng dưới đây đo TRƯỚC bản vá, nên không tin được.** Cột "Node" không
+  đổi (Node vốn đọc đúng `DATA_DIR`). Nhóm A (17 bộ sạch) vẫn tin được vì chúng **đạt** —
+  một bộ đạt thì không thể vì lỗi cấu hình mà đạt nhầm.
+- Nghi nhất là `requests-workflow`: kết luận "Rust sinh .docx không phải ZIP hợp lệ" rất có thể
+  chỉ là Node mở nhầm tệp khác. **Phải đặt `UPLOAD_DIR` rồi đo lại trước khi kết luận.**
+
+Ghi thêm cho đúng sự thật: các lượt đo ngày 28/12 chạy từ kho chính, nên đã ghi **121 tệp thử**
+vào `D:\code banqlda\CloneBase\data\uploads` — thư mục dữ liệu thật. Cơ sở dữ liệu
+(`data/app.db`) **không** bị chạm. Thư mục đó trước hôm nay không có tệp nào nên không đè mất gì.
+
 ## A. Đã sạch — Rust khớp Node từng ca (17 bộ, 1 895 ca)
 
 `admin` 94 · `assets` 143 · `automation` 71 · `dashboard` 38 · `delegation` 38 · `drive` 81 ·
