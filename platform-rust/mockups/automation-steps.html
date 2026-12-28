@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theo dõi từng bước — Tự động hóa · Mockup bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, .22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .14);
+      --backdrop: rgba(15, 23, 42, .45);
+      --code-bg: #f1f5f9;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, .16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, .16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .16);
+      --danger: #f87171;
+      --danger-hover: #fca5a5;
+      --danger-soft: rgba(248, 113, 113, .16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, .16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, .3);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .16);
+      --backdrop: rgba(2, 6, 23, .65);
+      --code-bg: #020617;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, tr:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon.sm { width: 15px; height: 15px; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-soft); }
+    .faint { color: var(--ink-faint); font-size: 12px; }
+    .hidden { display: none !important; }
+
+    .app-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: var(--s5) var(--s3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      border-right: 1px solid var(--brand-border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: 2px; }
+    .nav-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s1); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { display: flex; align-items: center; gap: var(--s3); padding: 9px var(--s3); border-radius: var(--r-sm); color: var(--brand-ink); font-size: 13.5px; font-weight: 500; min-height: 40px; }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); font-weight: 600; border-left: 3px solid var(--accent-soft); padding-left: 9px; }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; }
+    .page-sub { font-size: 12.5px; color: var(--ink-soft); }
+    .tb-actions { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
+    .content-wrap { padding: var(--s5) var(--s6) var(--s8); display: flex; flex-direction: column; gap: var(--s4); max-width: 1440px; width: 100%; }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: var(--s4);
+      box-shadow: var(--sh-1);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .metric-card:hover { border-color: var(--accent); }
+    .metric-card.active { border-color: var(--accent); box-shadow: var(--focus-ring); }
+    .metric-label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .metric-val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .metric-val.ok { color: var(--ok); }
+    .metric-val.danger { color: var(--danger); }
+    .metric-val.info { color: var(--info); }
+
+    .d1-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      padding: var(--s2) var(--s3);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+    .d1-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .d1-btn { padding: 6px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .d1-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .context-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: var(--r-pill);
+      font-size: 12.5px;
+      font-weight: 600;
+      width: fit-content;
+    }
+    .context-chip button {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); padding: var(--s5); }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-end; margin-bottom: var(--s4); }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.grow { flex: 1 1 220px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select { min-height: 36px; padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: var(--r-sm); border: 1px solid transparent; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--border); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.danger { background: var(--danger); color: var(--accent-ink); }
+    .btn.danger:hover { background: var(--danger-hover); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+    table { width: 100%; border-collapse: collapse; min-width: 920px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; vertical-align: middle; }
+    th { background: var(--surface-2); color: var(--ink-soft); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    tbody tr { cursor: pointer; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr.selected { background: var(--accent-soft); }
+    .row-actions { display: flex; gap: 6px; align-items: center; }
+    .err-text { color: var(--danger); font-size: 12px; margin-top: 2px; }
+
+    .empty-state { text-align: center; padding: var(--s8) var(--s4); border: 1px dashed var(--border-strong); border-radius: var(--r); }
+    .error-banner { padding: var(--s4); border-radius: var(--r); background: var(--danger-soft); border: 1px solid var(--danger); }
+    .skel { height: 14px; border-radius: 4px; background: var(--border); margin-bottom: 10px; }
+
+    .notice-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: var(--s3) var(--s4);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+    .notice-box.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: var(--backdrop); display: flex; justify-content: flex-end; z-index: 60; }
+    .drawer { background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--sh-2); width: min(560px, 100vw); height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+    .drawer-head, .drawer-foot { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-shrink: 0; }
+    .drawer-foot { border-bottom: none; border-top: 1px solid var(--border); justify-content: flex-end; flex-wrap: wrap; }
+    .drawer-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); flex: 1; }
+    .kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 12px; font-size: 13px; margin: 0; }
+    .kv dt { color: var(--ink-soft); font-weight: 600; }
+    .kv dd { margin: 0; word-break: break-word; }
+
+    .json-panel { border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; }
+    .json-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .json-pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--code-bg);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--ink);
+    }
+
+    .toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: var(--surface); padding: 10px 14px; border-radius: var(--r-sm); font-size: 13px; z-index: 80; }
+
+    @media (max-width: 1024px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; padding: var(--s3); }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; gap: 4px; }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .btn, .input, .select, .d1-btn { min-height: 44px; }
+    }
+    @media (max-width: 520px) {
+      .kpi-strip { grid-template-columns: 1fr; }
+      .kv { grid-template-columns: 1fr; gap: 2px; }
+      .kv dd { margin-bottom: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng Tự động hóa">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Tự động hóa</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Tự động hóa</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="automation-builder.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="9" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M9 6h3a3 3 0 0 1 3 3"/><path d="M9 18h3a3 3 0 0 0 3-3"/></svg>
+            <span>Trình dựng luồng</span>
+          </a>
+          <a class="nav-item" href="automation-runs.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Theo dõi luồng</span>
+          </a>
+          <a class="nav-item active" href="automation-steps.html" aria-current="page">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+            <span>Theo dõi từng bước</span>
+          </a>
+          <a class="nav-item" href="automation.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Danh sách luật cũ</span>
+          </a>
+          <a class="nav-item" href="index.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>Mục lục Mockup</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">Theo dõi từng bước</h1>
+          <div class="page-sub">Nhật ký phẳng xuyên suốt các luồng và lượt chạy — bấm một dòng để xem dữ liệu vào / ra</div>
+        </div>
+        <div class="tb-actions">
+          <a class="btn secondary sm" href="automation-runs.html">Xem theo lượt chạy</a>
+          <button type="button" class="btn secondary sm" id="refreshBtn">Tải lại</button>
+          <button type="button" class="btn ghost sm" id="themeToggle">Sáng / Tối</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="kpi-strip">
+          <button type="button" class="metric-card active" data-quick-status="">
+            <span class="metric-label">Tổng số bước (mẫu)</span>
+            <span class="metric-val" id="kpiTotal">0</span>
+            <span class="faint">Trên toàn bộ luồng và lượt chạy</span>
+          </button>
+          <button type="button" class="metric-card" data-quick-status="success">
+            <span class="metric-label">Thành công</span>
+            <span class="metric-val ok" id="kpiSuccess">0</span>
+            <span class="faint">Đã thực thi xong, có dữ liệu ra</span>
+          </button>
+          <button type="button" class="metric-card" data-quick-status="failed">
+            <span class="metric-label">Lỗi</span>
+            <span class="metric-val danger" id="kpiFailed">0</span>
+            <span class="faint">Cần kiểm tra dữ liệu vào và chạy lại</span>
+          </button>
+          <button type="button" class="metric-card" data-quick-status="running">
+            <span class="metric-label">Đang chạy / Bỏ qua</span>
+            <span class="metric-val info" id="kpiOther">0</span>
+            <span class="faint">Đang xử lý hoặc không khớp điều kiện</span>
+          </button>
+        </div>
+
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint" style="font-weight:700">Trạng thái màn hình:</span>
+            <button type="button" class="d1-btn active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="d1-btn" data-state="loading">Đang tải</button>
+            <button type="button" class="d1-btn" data-state="empty">Rỗng</button>
+            <button type="button" class="d1-btn" data-state="error">Lỗi tải</button>
+          </div>
+          <span class="faint">Dữ liệu giả lập non-PII · Trường nhạy cảm đã ẩn khi lưu</span>
+        </div>
+
+        <div id="runFilterChip" class="context-chip hidden">
+          <span>Đang lọc theo lượt chạy <strong id="runFilterChipId"></strong></span>
+          <button type="button" id="clearRunChip" aria-label="Bỏ lọc lượt chạy">×</button>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="field grow">
+              <label for="fSearch">Tìm kiếm bước</label>
+              <input id="fSearch" class="input" type="search" placeholder="Tên bước, đối tượng, người gửi/nhận, thông báo lỗi..." />
+            </div>
+            <div class="field">
+              <label for="fFlow">Luồng</label>
+              <select id="fFlow" class="select">
+                <option value="">Tất cả luồng</option>
+                <option value="Đề xuất mua sắm → Giao việc">Đề xuất mua sắm → Giao việc</option>
+                <option value="Phiếu quy trình thất bại → Báo phòng">Phiếu quy trình thất bại → Báo phòng</option>
+                <option value="Webhook đến → Nhắn kênh điều hành">Webhook đến → Nhắn kênh điều hành</option>
+                <option value="Hồ sơ ký số hoàn tất → Cập nhật bảng">Hồ sơ ký số hoàn tất → Cập nhật bảng</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fRun">Lượt chạy</label>
+              <select id="fRun" class="select">
+                <option value="">Tất cả lượt chạy</option>
+                <option value="412">#412 · Đề xuất mua sắm</option>
+                <option value="411">#411 · Webhook đến</option>
+                <option value="410">#410 · Phiếu quy trình thất bại</option>
+                <option value="409">#409 · Đề xuất VPP</option>
+                <option value="407">#407 · Đề xuất cấp thiết bị</option>
+                <option value="406">#406 · Cuộc họp giao ban</option>
+                <option value="403">#403 · Công việc báo cáo quý</option>
+                <option value="401">#401 · Hồ sơ ký số hoàn tất</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fType">Loại bước</label>
+              <select id="fType" class="select">
+                <option value="">Mọi loại bước</option>
+                <option value="condition">Kiểm tra điều kiện</option>
+                <option value="create_task">Giao việc</option>
+                <option value="notify">Gửi thông báo</option>
+                <option value="chat">Nhắn tin</option>
+                <option value="create_record">Ghi bản ghi bảng</option>
+                <option value="webhook">Gọi webhook ngoài</option>
+                <option value="workflow">Chạy quy trình</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fStatus">Trạng thái</label>
+              <select id="fStatus" class="select">
+                <option value="">Mọi trạng thái</option>
+                <option value="success">Thành công</option>
+                <option value="partial">Lỗi một phần</option>
+                <option value="failed">Lỗi</option>
+                <option value="running">Đang chạy</option>
+                <option value="skipped">Bỏ qua</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="state-loading" class="hidden" aria-busy="true">
+            <div class="skel" style="width:42%"></div>
+            <div class="skel" style="width:100%"></div>
+            <div class="skel" style="width:94%"></div>
+            <div class="skel" style="width:82%"></div>
+            <div class="skel" style="width:70%"></div>
+          </div>
+
+          <div id="state-empty" class="empty-state hidden">
+            <h2 style="margin:0 0 6px;font-size:16px">Không có bước thực thi nào khớp bộ lọc</h2>
+            <p class="muted" style="margin:0 0 12px">Thử chọn lượt chạy khác hoặc xóa bớt điều kiện lọc.</p>
+            <button type="button" class="btn secondary sm" id="clearFiltersBtn">Xóa bộ lọc</button>
+          </div>
+
+          <div id="state-error" class="error-banner hidden" role="alert">
+            <strong>Không tải được danh sách bước thực thi.</strong>
+            <div class="muted" style="margin-top:4px">Máy chủ chưa phản hồi tuyến dữ liệu bước. Vui lòng thử lại sau.</div>
+          </div>
+
+          <div id="state-ready" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời điểm</th>
+                  <th>Luồng</th>
+                  <th>Lượt</th>
+                  <th>Bước</th>
+                  <th>Loại bước</th>
+                  <th>Trạng thái</th>
+                  <th>Thời lượng</th>
+                  <th>Người gửi / nhận (mẫu)</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="stepsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Drawer chi tiết bước: dữ liệu vào / ra JSON -->
+  <div id="stepDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer">
+      <div class="drawer-head">
+        <div>
+          <h2 id="drawerTitle" style="margin:0;font-size:16px">Chi tiết bước thực thi</h2>
+          <div id="drawerSub" class="faint" style="margin-top:2px"></div>
+        </div>
+        <button type="button" class="btn secondary sm" id="closeDrawer">Đóng</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-foot">
+        <a id="drawerRunLink" class="btn secondary sm" href="automation-runs.html">Mở lượt chạy cha</a>
+        <button type="button" class="btn sm hidden" id="drawerRetryBtn">Chạy lại bước này</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script>
+    (function () {
+      var STEPS = [
+        {
+          id: 'ST-9021',
+          runId: 412,
+          stepIndex: 1,
+          at: '28/12/2026 · 10:14:02',
+          flow: 'Đề xuất mua sắm → Giao việc',
+          stepName: 'Kiểm tra nhóm đề xuất',
+          type: 'condition',
+          status: 'success',
+          ms: '12 ms',
+          actor: 'Nguyễn Văn A → Hệ thống',
+          ref: 'Đề xuất DX-2026-0142',
+          error: '',
+          input: {
+            su_kien: 'request.approved',
+            ma_doi_tuong: 'DX-2026-0142',
+            nhom: 'mua_sam',
+            don_vi: 'Phòng Hành chính – Tổng hợp',
+            dieu_kien: { truong: 'category', toan_tu: 'eq', gia_tri: 'mua_sam' }
+          },
+          output: {
+            khop_dieu_kien: true,
+            nhanh_tiep_theo: 'Bước 2 · Giao việc cho bộ phận cung ứng'
+          }
+        },
+        {
+          id: 'ST-9022',
+          runId: 412,
+          stepIndex: 2,
+          at: '28/12/2026 · 10:14:03',
+          flow: 'Đề xuất mua sắm → Giao việc',
+          stepName: 'Giao việc chuẩn bị hồ sơ',
+          type: 'create_task',
+          status: 'running',
+          ms: '—',
+          actor: 'Nguyễn Văn A → Trần Thị B',
+          ref: 'Đề xuất DX-2026-0142',
+          error: '',
+          input: {
+            tieu_de: 'Lập dự toán vật tư cho DX-2026-0142',
+            nguoi_giao: 'Nguyễn Văn A',
+            nguoi_nhan: 'Trần Thị B',
+            phong_ban: 'Phòng Kỹ thuật',
+            han_xu_ly_ngay: 3
+          },
+          output: {
+            trang_thai: 'dang_thuc_thi',
+            ghi_chu: 'Đang chờ máy chủ trả về mã công việc mới'
+          }
+        },
+        {
+          id: 'ST-9020',
+          runId: 411,
+          stepIndex: 1,
+          at: '28/12/2026 · 10:13:44',
+          flow: 'Webhook đến → Nhắn kênh điều hành',
+          stepName: 'Nhắn thông báo vào kênh',
+          type: 'chat',
+          status: 'running',
+          ms: '—',
+          actor: 'Hệ thống ngoài → Kênh Điều hành',
+          ref: 'Webhook ngoài #12',
+          error: '',
+          input: {
+            kenh: 'Dieu-hanh-chung',
+            tieu_de: 'Đồng bộ lịch họp tuần 53',
+            noi_dung_rut_gon: 'Có 01 đầu mục mới từ hệ thống lịch cơ quan.'
+          },
+          output: {
+            trang_thai: 'dang_thuc_thi'
+          }
+        },
+        {
+          id: 'ST-9018',
+          runId: 410,
+          stepIndex: 1,
+          at: '28/12/2026 · 09:52:10',
+          flow: 'Phiếu quy trình thất bại → Báo phòng',
+          stepName: 'Kiểm tra loại quy trình',
+          type: 'condition',
+          status: 'success',
+          ms: '9 ms',
+          actor: 'Nguyễn Văn A → Hệ thống',
+          ref: 'Phiếu QT-2026-088',
+          error: '',
+          input: {
+            su_kien: 'workflow.failed',
+            ma_phieu: 'QT-2026-088',
+            ten_phieu: 'Thanh toán hợp đồng dịch vụ',
+            buoc_loi: 'Kiểm soát chứng từ'
+          },
+          output: {
+            khop_dieu_kien: true,
+            nhanh_tiep_theo: 'Bước 2 · Gửi thông báo nội bộ'
+          }
+        },
+        {
+          id: 'ST-9019',
+          runId: 410,
+          stepIndex: 2,
+          at: '28/12/2026 · 09:52:11',
+          flow: 'Phiếu quy trình thất bại → Báo phòng',
+          stepName: 'Gửi thông báo trưởng phòng',
+          type: 'notify',
+          status: 'failed',
+          ms: '171 ms',
+          actor: 'Nguyễn Văn A → (chưa xác định)',
+          ref: 'Phiếu QT-2026-088',
+          error: 'Không xác định được người nhận thông báo vì trường nguoi_phu_trach đang trống.',
+          input: {
+            nguoi_nhan_nguon: '{{department.head_id}}',
+            tieu_de: 'Cảnh báo phiếu QT-2026-088 thất bại',
+            muc_do: 'cao'
+          },
+          output: {
+            ok: false,
+            ma_loi: 'RECIPIENT_EMPTY',
+            thong_diep: 'Không xác định được người nhận thông báo'
+          }
+        },
+        {
+          id: 'ST-9016',
+          runId: 407,
+          stepIndex: 1,
+          at: '28/12/2026 · 09:18:04',
+          flow: 'Đề xuất mua sắm → Giao việc',
+          stepName: 'Gửi thông báo xác nhận',
+          type: 'notify',
+          status: 'success',
+          ms: '84 ms',
+          actor: 'Trần Thị B → Phòng Hành chính – Tổng hợp',
+          ref: 'Đề xuất DX-2026-0139',
+          error: '',
+          input: {
+            nguoi_nhan: 'Phòng Hành chính – Tổng hợp',
+            tieu_de: 'Đã duyệt đề xuất DX-2026-0139'
+          },
+          output: {
+            ok: true,
+            so_nguoi_nhan: 4
+          }
+        },
+        {
+          id: 'ST-9017',
+          runId: 407,
+          stepIndex: 2,
+          at: '28/12/2026 · 09:18:05',
+          flow: 'Đề xuất mua sắm → Giao việc',
+          stepName: 'Giao việc cấp thiết bị',
+          type: 'create_task',
+          status: 'partial',
+          ms: '336 ms',
+          actor: 'Trần Thị B → Phòng Kỹ thuật',
+          ref: 'Đề xuất DX-2026-0139',
+          error: 'Người lưu luật thiếu quyền giao việc sang Phòng Kỹ thuật.',
+          input: {
+            tieu_de: 'Cấp thiết bị theo DX-2026-0139',
+            danh_nghia_chay: 'Trần Thị B',
+            phong_ban_dich: 'Phòng Kỹ thuật'
+          },
+          output: {
+            ok: false,
+            ma_loi: 'FORBIDDEN_TARGET_SCOPE',
+            thong_diep: 'Người lưu luật thiếu quyền giao việc sang đơn vị đích'
+          }
+        },
+        {
+          id: 'ST-9014',
+          runId: 409,
+          stepIndex: 1,
+          at: '28/12/2026 · 09:44:21',
+          flow: 'Đề xuất mua sắm → Giao việc',
+          stepName: 'Giao việc mua văn phòng phẩm',
+          type: 'create_task',
+          status: 'success',
+          ms: '162 ms',
+          actor: 'Nguyễn Văn A → Trần Thị B',
+          ref: 'Đề xuất DX-2026-0141',
+          error: '',
+          input: {
+            tieu_de: 'Tổng hợp mua văn phòng phẩm quý I',
+            nguoi_nhan: 'Trần Thị B',
+            han_xu_ly: '31/12/2026'
+          },
+          output: {
+            ok: true,
+            ma_cong_viec: 'CV-2026-318'
+          }
+        },
+        {
+          id: 'ST-9015',
+          runId: 409,
+          stepIndex: 2,
+          at: '28/12/2026 · 09:44:21',
+          flow: 'Đề xuất mua sắm → Giao việc',
+          stepName: 'Ghi nhật ký vào bảng theo dõi',
+          type: 'create_record',
+          status: 'success',
+          ms: '53 ms',
+          actor: 'Hệ thống → Bảng Mua sắm',
+          ref: 'Đề xuất DX-2026-0141',
+          error: '',
+          input: {
+            bang_dich: 'Theo dõi đề xuất mua sắm',
+            du_lieu: { ma_de_xuat: 'DX-2026-0141', trang_thai: 'Đã giao việc' }
+          },
+          output: {
+            ok: true,
+            ma_ban_ghi: 'REC-884'
+          }
+        },
+        {
+          id: 'ST-9011',
+          runId: 406,
+          stepIndex: 1,
+          at: '28/12/2026 · 08:30:02',
+          flow: 'Webhook đến → Nhắn kênh điều hành',
+          stepName: 'Nhắn lịch giao ban tuần',
+          type: 'chat',
+          status: 'success',
+          ms: '95 ms',
+          actor: 'Phòng Hành chính – Tổng hợp → Kênh Điều hành',
+          ref: 'Cuộc họp HOP-2026-073',
+          error: '',
+          input: {
+            kenh: 'Dieu-hanh-chung',
+            tieu_de: 'Giao ban tuần 53',
+            thoi_gian: '08:30 thứ Hai'
+          },
+          output: {
+            ok: true,
+            ma_tin_nhan: 'MSG-5501'
+          }
+        },
+        {
+          id: 'ST-9007',
+          runId: 403,
+          stepIndex: 1,
+          at: '27/12/2026 · 17:12:08',
+          flow: 'Hồ sơ ký số hoàn tất → Cập nhật bảng',
+          stepName: 'Kiểm tra trạng thái ký số',
+          type: 'condition',
+          status: 'skipped',
+          ms: '6 ms',
+          actor: 'Phòng Kỹ thuật → Hệ thống',
+          ref: 'Công việc CV-2026-311',
+          error: '',
+          input: {
+            su_kien: 'task.done',
+            ma_cong_viec: 'CV-2026-311',
+            co_ho_so_ky_so: false
+          },
+          output: {
+            khop_dieu_kien: false,
+            ly_do: 'Không phát sinh hồ sơ ký số nên bỏ qua bước gọi webhook'
+          }
+        },
+        {
+          id: 'ST-9002',
+          runId: 401,
+          stepIndex: 1,
+          at: '27/12/2026 · 16:40:00',
+          flow: 'Hồ sơ ký số hoàn tất → Cập nhật bảng',
+          stepName: 'Ghi bản ghi biên bản đã ký',
+          type: 'create_record',
+          status: 'success',
+          ms: '64 ms',
+          actor: 'Phòng Kỹ thuật → Bảng Lưu trữ',
+          ref: 'Hồ sơ KS-2026-051',
+          error: '',
+          input: {
+            bang_dich: 'Sổ hồ sơ ký số nội bộ',
+            du_lieu: { ma_ho_so: 'KS-2026-051', don_vi: 'Phòng Kỹ thuật' }
+          },
+          output: {
+            ok: true,
+            ma_ban_ghi: 'REC-872'
+          }
+        },
+        {
+          id: 'ST-9003',
+          runId: 401,
+          stepIndex: 2,
+          at: '27/12/2026 · 16:40:00',
+          flow: 'Hồ sơ ký số hoàn tất → Cập nhật bảng',
+          stepName: 'Gọi webhook đồng bộ hệ thống ngoài',
+          type: 'webhook',
+          status: 'failed',
+          ms: '10.020 ms',
+          actor: 'Phòng Kỹ thuật → Dịch vụ ngoài (HTTP nội bộ)',
+          ref: 'Hồ sơ KS-2026-051',
+          error: 'Quá thời gian chờ 10 giây khi gọi địa chỉ http://noibo.example/hook/ky-so (đã thử lại 3 lần).',
+          input: {
+            phuong_thuc: 'POST',
+            dia_chi_dich: 'http://noibo.example/hook/ky-so',
+            chu_ky: '[da-an-hmac-sha256]',
+            du_lieu_gui: { su_kien: 'esign.completed', ma_ho_so: 'KS-2026-051' }
+          },
+          output: {
+            ok: false,
+            so_lan_thu: 3,
+            ma_loi: 'TIMEOUT_10000MS',
+            thong_diep: 'Không nhận được phản hồi từ hệ thống ngoài'
+          }
+        }
+      ];
+
+      var TYPE_LABEL = {
+        condition: 'Kiểm tra điều kiện',
+        create_task: 'Giao việc',
+        notify: 'Gửi thông báo',
+        chat: 'Nhắn tin',
+        create_record: 'Ghi bản ghi bảng',
+        webhook: 'Gọi webhook ngoài',
+        workflow: 'Chạy quy trình'
+      };
+
+      var STATUS_BADGE = {
+        success: { label: 'Thành công', cls: 'ok' },
+        partial: { label: 'Lỗi một phần', cls: 'warn' },
+        failed: { label: 'Lỗi', cls: 'danger' },
+        running: { label: 'Đang chạy', cls: 'info' },
+        skipped: { label: 'Bỏ qua', cls: 'neutral' }
+      };
+
+      var viewState = 'ready';
+      var selectedStepId = null;
+      var toastEl = document.getElementById('toast');
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2200);
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function updateKpis() {
+        var total = STEPS.length;
+        var ok = STEPS.filter(function (s) { return s.status === 'success'; }).length;
+        var fail = STEPS.filter(function (s) { return s.status === 'failed' || s.status === 'partial'; }).length;
+        var other = STEPS.filter(function (s) { return s.status === 'running' || s.status === 'skipped'; }).length;
+        document.getElementById('kpiTotal').textContent = total;
+        document.getElementById('kpiSuccess').textContent = ok;
+        document.getElementById('kpiFailed').textContent = fail;
+        document.getElementById('kpiOther').textContent = other;
+      }
+
+      function setState(st) {
+        viewState = st;
+        document.querySelectorAll('.d1-btn[data-state]').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.state === st);
+        });
+        ['loading', 'empty', 'error', 'ready'].forEach(function (k) {
+          document.getElementById('state-' + k).classList.toggle('hidden', k !== st);
+        });
+      }
+
+      function syncRunChip() {
+        var r = document.getElementById('fRun').value;
+        var chip = document.getElementById('runFilterChip');
+        if (r) {
+          document.getElementById('runFilterChipId').textContent = '#' + r;
+          chip.classList.remove('hidden');
+        } else {
+          chip.classList.add('hidden');
+        }
+      }
+
+      function renderTable() {
+        var q = document.getElementById('fSearch').value.trim().toLowerCase();
+        var flow = document.getElementById('fFlow').value;
+        var run = document.getElementById('fRun').value;
+        var type = document.getElementById('fType').value;
+        var st = document.getElementById('fStatus').value;
+
+        syncRunChip();
+
+        var rows = STEPS.filter(function (s) {
+          if (flow && s.flow !== flow) return false;
+          if (run && String(s.runId) !== run) return false;
+          if (type && s.type !== type) return false;
+          if (st === 'failed') {
+            if (s.status !== 'failed' && s.status !== 'partial') return false;
+          } else if (st === 'running') {
+            if (s.status !== 'running' && s.status !== 'skipped') return false;
+          } else if (st && s.status !== st) {
+            return false;
+          }
+          if (q) {
+            var hay = (s.id + ' ' + s.flow + ' ' + s.stepName + ' ' + (TYPE_LABEL[s.type] || s.type) + ' ' + s.actor + ' ' + s.ref + ' ' + s.error + ' #' + s.runId).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        var tbody = document.getElementById('stepsBody');
+        tbody.innerHTML = '';
+
+        if (!rows.length) {
+          setState('empty');
+          return;
+        }
+        if (viewState === 'empty') setState('ready');
+
+        rows.forEach(function (s) {
+          var sb = STATUS_BADGE[s.status] || { label: s.status, cls: 'neutral' };
+          var canRetry = s.status === 'failed' || s.status === 'partial';
+          var tr = document.createElement('tr');
+          tr.tabIndex = 0;
+          if (selectedStepId === s.id) tr.classList.add('selected');
+          tr.innerHTML =
+            '<td class="tabular" style="white-space:nowrap">' + esc(s.at) + '</td>' +
+            '<td><div style="font-weight:600">' + esc(s.flow) + '</div><div class="faint">' + esc(s.ref) + '</div></td>' +
+            '<td class="mono"><a href="automation-runs.html" data-stop="1">#' + esc(s.runId) + '</a></td>' +
+            '<td><div style="font-weight:600">B' + esc(s.stepIndex) + ' · ' + esc(s.stepName) + '</div>' +
+            (s.error ? '<div class="err-text">' + esc(s.error) + '</div>' : '<div class="faint mono">' + esc(s.id) + '</div>') +
+            '</td>' +
+            '<td><span class="badge neutral">' + esc(TYPE_LABEL[s.type] || s.type) + '</span></td>' +
+            '<td><span class="badge ' + sb.cls + '">' + esc(sb.label) + '</span></td>' +
+            '<td class="tabular" style="white-space:nowrap">' + esc(s.ms) + '</td>' +
+            '<td>' + esc(s.actor) + '</td>' +
+            '<td><div class="row-actions">' +
+              '<button type="button" class="btn secondary sm" data-view="' + esc(s.id) + '">Xem dữ liệu</button>' +
+              (canRetry ? '<button type="button" class="btn sm" data-retry="' + esc(s.id) + '">Chạy lại</button>' : '') +
+            '</div></td>';
+
+          tr.addEventListener('click', function (e) {
+            if (e.target.closest('a[data-stop]') || e.target.closest('button[data-retry]')) return;
+            openDrawer(s);
+          });
+          tr.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openDrawer(s);
+            }
+          });
+          var retryBtn = tr.querySelector('button[data-retry]');
+          if (retryBtn) {
+            retryBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              toast('Đã gửi yêu cầu chạy lại bước ' + s.id + ' (mô phỏng)');
+            });
+          }
+          tbody.appendChild(tr);
+        });
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            toast('Đã sao chép ' + label);
+          }).catch(function () {
+            toast('Không thể sao chép tự động');
+          });
+        } else {
+          toast('Đã sao chép ' + label + ' (mô phỏng)');
+        }
+      }
+
+      function openDrawer(step) {
+        selectedStepId = step.id;
+        var sb = STATUS_BADGE[step.status] || { label: step.status, cls: 'neutral' };
+        var inJson = JSON.stringify(step.input, null, 2);
+        var outJson = JSON.stringify(step.output, null, 2);
+
+        document.getElementById('drawerTitle').textContent = 'Bước ' + step.stepIndex + ' · ' + step.stepName;
+        document.getElementById('drawerSub').textContent = step.id + ' · Lượt #' + step.runId + ' · ' + step.at;
+        document.getElementById('drawerRunLink').href = 'automation-runs.html';
+
+        var retryBtn = document.getElementById('drawerRetryBtn');
+        var canRetry = step.status === 'failed' || step.status === 'partial';
+        retryBtn.classList.toggle('hidden', !canRetry);
+        retryBtn.onclick = function () {
+          toast('Đã đưa bước ' + step.id + ' vào hàng đợi chạy lại (mô phỏng)');
+        };
+
+        var body = document.getElementById('drawerBody');
+        body.innerHTML =
+          (step.error
+            ? '<div class="notice-box danger"><strong>Chi tiết lỗi:</strong> <span>' + esc(step.error) + '</span></div>'
+            : '') +
+          '<dl class="kv">' +
+            '<dt>Mã bước</dt><dd class="mono">' + esc(step.id) + '</dd>' +
+            '<dt>Lượt chạy cha</dt><dd><a href="automation-runs.html" class="mono">#' + esc(step.runId) + '</a></dd>' +
+            '<dt>Luồng</dt><dd>' + esc(step.flow) + '</dd>' +
+            '<dt>Loại bước</dt><dd>' + esc(TYPE_LABEL[step.type] || step.type) + '</dd>' +
+            '<dt>Trạng thái</dt><dd><span class="badge ' + sb.cls + '">' + esc(sb.label) + '</span></dd>' +
+            '<dt>Thời lượng</dt><dd class="tabular">' + esc(step.ms) + '</dd>' +
+            '<dt>Đối tượng nguồn</dt><dd>' + esc(step.ref) + '</dd>' +
+            '<dt>Người gửi / nhận</dt><dd>' + esc(step.actor) + '</dd>' +
+          '</dl>' +
+          '<div class="json-panel">' +
+            '<div class="json-head"><span>Dữ liệu vào (JSON đã lọc trường nhạy cảm)</span><button type="button" class="btn secondary sm" id="copyInBtn">Sao chép</button></div>' +
+            '<pre class="json-pre">' + esc(inJson) + '</pre>' +
+          '</div>' +
+          '<div class="json-panel">' +
+            '<div class="json-head"><span>Dữ liệu ra (JSON đã lọc trường nhạy cảm)</span><button type="button" class="btn secondary sm" id="copyOutBtn">Sao chép</button></div>' +
+            '<pre class="json-pre">' + esc(outJson) + '</pre>' +
+          '</div>' +
+          '<div class="notice-box"><strong>Lưu ý bảo mật:</strong> Bản mẫu không chứa thông tin cá nhân thật. Khi triển khai máy chủ, các trường nhạy cảm (<span class="mono">token</span>, <span class="mono">secret</span>, chữ ký HMAC, dữ liệu phân hệ hạn chế) phải được ẩn trước khi ghi vào bảng bước thực thi.</div>';
+
+        document.getElementById('copyInBtn').addEventListener('click', function () { copyText(inJson, 'dữ liệu vào'); });
+        document.getElementById('copyOutBtn').addEventListener('click', function () { copyText(outJson, 'dữ liệu ra'); });
+
+        document.getElementById('stepDrawer').classList.remove('hidden');
+        renderTable();
+      }
+
+      function closeDrawer() {
+        document.getElementById('stepDrawer').classList.add('hidden');
+        selectedStepId = null;
+        renderTable();
+      }
+
+      // Event bindings
+      document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+      document.getElementById('stepDrawer').addEventListener('click', function (e) {
+        if (e.target === this) closeDrawer();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDrawer();
+      });
+
+      document.querySelectorAll('.d1-btn[data-state]').forEach(function (b) {
+        b.addEventListener('click', function () { setState(b.dataset.state); });
+      });
+
+      document.querySelectorAll('.metric-card[data-quick-status]').forEach(function (c) {
+        c.addEventListener('click', function () {
+          document.querySelectorAll('.metric-card[data-quick-status]').forEach(function (x) { x.classList.remove('active'); });
+          c.classList.add('active');
+          document.getElementById('fStatus').value = c.dataset.quickStatus;
+          setState('ready');
+          renderTable();
+        });
+      });
+
+      ['fSearch', 'fFlow', 'fRun', 'fType', 'fStatus'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', function () {
+          if (viewState === 'empty') setState('ready');
+          renderTable();
+        });
+        document.getElementById(id).addEventListener('change', function () {
+          if (viewState === 'empty') setState('ready');
+          renderTable();
+        });
+      });
+
+      document.getElementById('clearRunChip').addEventListener('click', function () {
+        document.getElementById('fRun').value = '';
+        renderTable();
+      });
+
+      document.getElementById('clearFiltersBtn').addEventListener('click', function () {
+        ['fSearch', 'fFlow', 'fRun', 'fType', 'fStatus'].forEach(function (id) {
+          document.getElementById(id).value = '';
+        });
+        setState('ready');
+        renderTable();
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', function () {
+        setState('loading');
+        setTimeout(function () {
+          setState('ready');
+          renderTable();
+          toast('Đã làm mới danh sách bước');
+        }, 350);
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', function () {
+        var root = document.documentElement;
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+      });
+
+      // Read optional ?run= query param (from automation-runs.html)
+      var params = new URLSearchParams(window.location.search);
+      var runParam = params.get('run');
+      if (runParam) {
+        var sel = document.getElementById('fRun');
+        var found = Array.prototype.some.call(sel.options, function (o) { return o.value === runParam; });
+        if (found) sel.value = runParam;
+      }
+
+      updateKpis();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
