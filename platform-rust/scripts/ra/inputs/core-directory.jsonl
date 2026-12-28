@@ -1,0 +1,13 @@
+{"method": "GET", "path": "/api/directory/users", "headers": {}}
+{"method": "GET", "path": "/api/directory/users", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/directory/users", "headers": {"Cookie": "qtdh_sid=khong-ton-tai"}}
+{"method": "GET", "path": "/api/directory/departments", "headers": {}}
+{"method": "GET", "path": "/api/directory/departments", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/directory/departments", "headers": {"Cookie": "qtdh_sid=khong-ton-tai"}}
+{"method": "GET", "path": "/api/directory/positions", "headers": {}}
+{"method": "GET", "path": "/api/directory/positions", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/directory/positions", "headers": {"Cookie": "qtdh_sid=khong-ton-tai"}}
+{"method": "GET", "path": "/api/directory/users?all=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/directory/users?all=0", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/directory/users?all=1&all=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/directory/users?q=a&page=2&size=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

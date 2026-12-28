@@ -88,6 +88,8 @@ mod delegation;
 mod core_notifications;
 /// Bảng phân công nhân sự ngoài kho (định danh cán bộ không nằm trong Git — kho CÔNG KHAI).
 mod phan_cong;
+/// Nhóm tuyến lõi `directory` (đợt 3, sau cờ `PORTED_CORE`).
+mod core_directory;
 
 /// State dùng chung cho các handler. PgPool, RedisConn và reqwest::Client đều Clone (rẻ).
 #[derive(Clone)]
@@ -510,6 +512,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_core_ported("notifications") {
         app = app.merge(core_notifications::routes(state.clone()));
         tracing::info!("lõi 'notifications' BẬT — mount route Rust /api/notifications/*");
+    }
+    if cfg.is_core_ported("directory") {
+        app = app.merge(core_directory::routes());
+        tracing::info!("nhóm lõi 'directory' BẬT — /api/directory/*");
     }
 
     // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.

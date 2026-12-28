@@ -1,0 +1,5 @@
+{"method": "GET", "path": "/api/avatars/1", "headers": {}}
+{"method": "GET", "path": "/api/avatars/1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/avatars/999999", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/avatars/0", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/avatars/abc", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
