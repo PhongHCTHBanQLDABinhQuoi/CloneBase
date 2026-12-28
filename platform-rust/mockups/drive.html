@@ -2,10 +2,9 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/DriveView.vue
-  - web/src/views/drive/DriveFileDrawer.vue, DriveTree.vue, DriveQuotaBar.vue
-  - web/src/views/drive/DriveShareModal.vue, DriveQuotaModal.vue, DriveStatsModal.vue, DriveDocEditor.vue
-  - Lưu ý: Đã phản ánh đủ tính năng mới trên mã nguồn thật (Tải thư mục lên, Kiểm kê Excel, Gửi trình ký, Khóa trình ký).
-  - Không CDN ngoài; dùng ngăn phông tự lưu; không dữ liệu cá nhân thật.
+  - web/src/views/drive/DriveFileDrawer.vue, DriveShareModal.vue
+  - web/src/views/drive/DriveQuotaModal.vue, DriveStatsModal.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -13,157 +12,602 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kho tệp &amp; Tài liệu — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 12px rgba(15,23,42,.08);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22);--backdrop:rgba(15,23,42,.45)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3);--backdrop:rgba(2,6,23,.65)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible,input:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
-    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
-    .brand-box{padding:0 8px 12px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px}.kpi .lbl{font-size:12px;color:var(--ink-soft);font-weight:600}.kpi .val{font-size:22px;font-weight:700;margin-top:2px}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .drv-layout{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px;align-items:start}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
-    .input{min-height:44px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);flex:1;min-width:220px}
-    .drop-zone{border:1px dashed var(--border-strong);background:var(--surface-2);border-radius:var(--r-sm);padding:14px;text-align:center;color:var(--ink-soft);font-size:13px;cursor:pointer;min-height:48px}
-    .quota-bar{height:8px;background:var(--border);border-radius:var(--r-pill);overflow:hidden}.quota-fill{height:100%;background:var(--accent);width:42%}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
-    .badge.accent{background:var(--accent-soft);color:var(--accent)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--info-soft);color:var(--info)}
-    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table{width:100%;border-collapse:collapse;min-width:720px}
-    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
-    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}tbody tr:hover{background:var(--surface-2);cursor:pointer}
-    .tree-item{min-height:40px;padding:6px 10px;border-radius:var(--r-sm);display:flex;align-items:center;border:none;background:transparent;width:100%;text-align:left;cursor:pointer;font-size:13px}.tree-item.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .backdrop{position:fixed;inset:0;background:var(--backdrop);display:flex;justify-content:flex-end;z-index:60}
-    .drawer{width:min(460px,100vw);height:100vh;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
-    .head,.foot{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px}.foot{border-bottom:none;border-top:1px solid var(--border);justify-content:flex-end;flex-wrap:wrap}
-    .body{padding:18px;display:flex;flex-direction:column;gap:12px}.kv{display:grid;grid-template-columns:130px 1fr;gap:8px;margin:0;font-size:13px}.kv dt{color:var(--ink-soft);font-weight:600}.kv dd{margin:0}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell,.drv-layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}.kpi-grid{grid-template-columns:1fr}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .14);
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .10);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, .22);
+      --backdrop: rgba(15, 23, 42, .45);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --surface-3: #334155;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, .16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, .16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, .16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, .16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, .3);
+      --backdrop: rgba(2, 6, 23, .65);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .faint { color: var(--ink-faint); font-size: 12.5px; }
+    .muted { color: var(--ink-soft); }
+    .right { text-align: right; }
+    .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .icon.sm { width: 15px; height: 15px; }
+
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--brand-border); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; border-bottom: 1px solid var(--brand-border); margin-bottom: 6px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+    .brand-name { font-weight: 700; font-size: 14px; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 10px 10px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-sm); color: var(--brand-ink-soft); font-size: 13.5px; min-height: 44px; border: 0; background: transparent; cursor: pointer; text-align: left; width: 100%; text-decoration: none; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); font-weight: 600; }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-demo { font-size: 11.5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+    .content { padding: 18px 20px 40px; max-width: 1480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .page-head h1 { margin: 0; font-size: 22px; }
+    .page-sub { color: var(--ink-soft); font-size: 13.5px; margin-top: 2px; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 13px; border-radius: var(--r-sm); border: 1px solid transparent; font-weight: 600; font-size: 13px; cursor: pointer; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.active-toggle { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .state-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; }
+    .state-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab-btn { min-height: 44px; padding: 0 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--sh-1); }
+    .stat-label { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+    .stat-val { font-size: 24px; font-weight: 800; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); }
+    .drv-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: start; }
+    .drv-tree { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .tree-btn { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 9px; border-radius: var(--r-sm); border: 0; background: transparent; text-align: left; cursor: pointer; font-size: 13px; color: var(--ink-soft); }
+    .tree-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .tree-btn.indent { padding-left: 24px; }
+
+    .drop-zone { width: 100%; border: 1.5px dashed var(--border-strong); border-radius: var(--r); background: var(--surface-2); padding: 12px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-soft); font-size: 13px; cursor: pointer; min-height: 48px; }
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .input, .select, .textarea { min-height: 44px; padding: 8px 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 13.5px; }
+    .input.search { flex: 1 1 260px; max-width: 440px; }
+    .textarea { width: 100%; min-height: 160px; resize: vertical; }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13.5px; }
+    th { background: var(--surface-2); font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .cell-name { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .chip.accent { background: var(--accent-soft); color: var(--accent); }
+    .chip.info { background: var(--info-soft); color: var(--info); }
+    .chip.done { background: var(--ok-soft); color: var(--ok); }
+    .chip.review, .chip.warn { background: var(--warn-soft); color: var(--warn); }
+    .chip.danger { background: var(--danger-soft); color: var(--danger); }
+    .chip.todo { background: var(--surface-3); color: var(--ink-soft); }
+
+    .quota-bar { height: 8px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; margin-top: 4px; }
+    .quota-bar > span { display: block; height: 100%; background: var(--accent); }
+
+    .skeleton-box { display: flex; flex-direction: column; gap: 10px; }
+    .skel { height: 20px; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .empty-box, .error-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: 36px 20px; text-align: center; }
+    .error-box { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+
+    .drawer-backdrop, .modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); z-index: 60; display: flex; }
+    .drawer-backdrop { justify-content: flex-end; }
+    .drawer { width: min(640px, 100%); height: 100%; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; box-shadow: var(--sh-2); }
+    .modal-backdrop { align-items: center; justify-content: center; padding: 16px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); width: 100%; max-width: 740px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: var(--sh-2); overflow: hidden; }
+    .overlay-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .overlay-head h3 { margin: 0; font-size: 17px; }
+    .overlay-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .overlay-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2); }
+    .kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; margin: 0; }
+    .kv dt { color: var(--ink-faint); }
+    .kv dd { margin: 0; }
+    .ver-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+    .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 90; background: var(--brand); color: var(--brand-ink); padding: 12px 16px; border-radius: var(--r); box-shadow: var(--sh-2); font-weight: 600; }
+
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; padding: 10px; align-items: center; }
+      .brand { border-bottom: 0; margin-bottom: 0; padding: 0 10px 0 0; }
+      .nav-label { display: none; }
+      .nav-item { width: auto; white-space: nowrap; }
+      .drv-layout { grid-template-columns: 1fr; }
+      .tiles { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) { .field-row, .kv { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar" aria-label="Không gian tài liệu">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Kho tệp</div></div>
-    <button type="button" class="nav-item active" data-space="my">Tài liệu của tôi</button>
-    <button type="button" class="nav-item" data-space="dept">Tài liệu phòng</button>
-    <button type="button" class="nav-item" data-space="org">Tài liệu chung cơ quan</button>
-    <button type="button" class="nav-item" data-space="shared">Được chia sẻ với tôi</button>
-    <button type="button" class="nav-item" data-space="favorites">Yêu thích</button>
-    <button type="button" class="nav-item" data-space="recent">Gần đây</button>
-    <button type="button" class="nav-item" data-space="trash">Thùng rác</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Kho tệp &amp; Tài liệu</h1><div class="sub">Lưu trữ, soạn thảo, chia sẻ tài liệu cá nhân, của phòng và của cơ quan</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" data-msg="Xuất Kiểm kê Excel (mô phỏng)">Kiểm kê Excel</button>
-        <button type="button" class="btn secondary" data-msg="Mở Thống kê dung lượng (mô phỏng)">Dung lượng</button>
-        <button type="button" class="btn secondary" data-msg="Mở Hạn mức (mô phỏng)">Hạn mức</button>
-        <button type="button" class="btn secondary" data-msg="Tạo thư mục (mô phỏng)">Tạo thư mục</button>
-        <button type="button" class="btn secondary" data-msg="Tạo Tài liệu soạn thảo (mô phỏng)">Tài liệu soạn thảo</button>
-        <button type="button" class="btn secondary" data-msg="Tải thư mục lên (mô phỏng)">Tải thư mục lên</button>
-        <button type="button" class="btn" data-msg="Chọn tệp để Tải lên (mô phỏng)">Tải lên</button>
-        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand">
+        <div class="brand-mark">BQ</div>
+        <div><div class="brand-name">bql-platform</div><div class="brand-sub">Bản vẽ giao diện</div></div>
       </div>
-    </header>
-    <main class="wrap">
-      <div class="kpi-grid">
-        <div class="kpi"><div class="lbl">Mục đang hiển thị</div><div class="val">4</div><div class="faint">1 thư mục, 3 tệp</div></div>
-        <div class="kpi"><div class="lbl">Tài liệu của tôi</div><div class="val">420 MB</div><div class="faint">42% của 1 GB</div></div>
-        <div class="kpi"><div class="lbl">Phòng Hành chính – Tổng hợp</div><div class="val">1,8 GB</div><div class="faint">36% của 5 GB</div></div>
-      </div>
+      <div class="nav-label">Văn bản &amp; Tài liệu</div>
+      <button type="button" class="nav-item active">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Kho tệp &amp; Tài liệu
+      </button>
+      <a class="nav-item" href="esign.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Ký điện tử nội bộ</a>
+      <a class="nav-item" href="dashboard.html"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Bảng điều hành</a>
+      <a class="nav-item" href="training.html"><svg class="icon" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>Đào tạo</a>
+    </aside>
 
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <strong>Kho tệp &amp; Tài liệu</strong>
+          <span class="pill-demo">Dữ liệu mẫu (không PII)</span>
         </div>
-        <span class="faint">Khớp DriveView.vue · Gồm Tải thư mục lên, Gửi trình ký, Khóa trình ký</span>
-      </div>
-
-      <div class="card" style="flex-direction:row;flex-wrap:wrap;align-items:center">
-        <input class="input" type="search" aria-label="Tìm tài liệu" placeholder="Tìm tài liệu theo tên trong phạm vi bạn được xem..." />
-        <button type="button" class="btn secondary" id="btnReload">Tải lại</button>
-      </div>
-
-      <div class="card" style="gap:6px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><strong id="spaceLabel">Tài liệu của tôi</strong><span class="tabular faint">420 MB / 1 GB (42%)</span></div><div class="quota-bar"><div class="quota-fill"></div></div></div>
-
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:40%"></div><div class="skel" style="width:100%"></div><div class="skel" style="width:82%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Thư mục trống</strong><div class="faint" style="margin:6px 0 12px">Kéo thả tệp hoặc bấm Tải lên để thêm tài liệu mới.</div><button type="button" class="btn secondary" id="btnReset">Về danh sách mẫu</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được danh sách tài liệu.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
-
-      <div id="d1-ready" class="drv-layout">
-        <div class="card">
-          <button type="button" class="drop-zone" data-msg="Mở hộp thoại chọn tệp tải lên (mô phỏng)">Kéo thả tệp vào đây để tải lên (nhiều tệp cùng lúc) hoặc bấm để chọn tệp</button>
-          <div class="table-wrap"><table><thead><tr><th>Tên</th><th>Người tạo</th><th>Cập nhật</th><th>Kích thước</th><th>Thao tác</th></tr></thead>
-            <tbody>
-              <tr data-open="Ho-so-mau-2026"><td><strong>Hồ sơ mẫu năm 2026</strong></td><td>Nguyễn Văn A</td><td class="faint">2 giờ trước</td><td class="tabular">5 mục</td><td><button type="button" class="btn secondary" data-msg="Mở thư mục (mô phỏng)">Mở</button></td></tr>
-              <tr data-open="To-trinh-mau.pdf"><td><strong>To-trinh-mau.pdf</strong> <span class="badge warn">Khóa trình ký</span></td><td>Nguyễn Văn A</td><td class="faint">1 ngày trước</td><td class="tabular">420 KB</td><td><button type="button" class="btn secondary" data-open="To-trinh-mau.pdf">Chi tiết</button></td></tr>
-              <tr data-open="Du-thao-ke-hoach"><td><strong>Dự thảo kế hoạch công tác</strong> <span class="badge accent">Soạn thảo</span></td><td>Trần Thị B</td><td class="faint">Hôm nay</td><td class="tabular">18 KB</td><td><button type="button" class="btn secondary" data-msg="Mở trình soạn thảo (mô phỏng)">Soạn thảo</button></td></tr>
-              <tr data-open="Bao-cao-quy.xlsx"><td><strong>Bao-cao-quy-mau.xlsx</strong> <span class="badge info">v2</span></td><td>Trần Thị B</td><td class="faint">3 ngày trước</td><td class="tabular">1,2 MB</td><td><button type="button" class="btn secondary" data-msg="Gửi trình ký chỉ hiện với PDF (mô phỏng)">Chi tiết</button></td></tr>
-            </tbody>
-          </table></div>
+        <div class="topbar-right">
+          <button type="button" class="btn secondary" onclick="openModal('docEditorModal')">Soạn thảo mẫu</button>
+          <button type="button" class="btn secondary" id="btnTheme" aria-pressed="false">Chế độ tối</button>
         </div>
-        <aside class="card">
-          <strong style="font-size:13px">Cây thư mục</strong>
-          <button type="button" class="tree-item active">Tài liệu của tôi</button>
-          <button type="button" class="tree-item" style="padding-left:22px">Hồ sơ mẫu năm 2026</button>
-          <button type="button" class="tree-item" style="padding-left:22px">Biểu mẫu dùng chung</button>
-        </aside>
-      </div>
-    </main>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1>Kho tệp &amp; Tài liệu</h1>
+            <div class="page-sub">Lưu trữ, soạn thảo, chia sẻ tài liệu cá nhân, của phòng và của cơ quan</div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn secondary" onclick="toast('Đã xuất kiểm kê Excel (mẫu)')">Kiểm kê Excel</button>
+            <button type="button" class="btn secondary" onclick="openModal('statsModal')">Dung lượng</button>
+            <button type="button" class="btn secondary" onclick="openModal('quotaModal')">Hạn mức</button>
+            <button type="button" class="btn secondary" onclick="toast('Mở hộp Tạo thư mục (mẫu)')">Tạo thư mục</button>
+            <button type="button" class="btn secondary" onclick="openModal('docEditorModal')">Tài liệu soạn thảo</button>
+            <button type="button" class="btn secondary" onclick="toast('Mở chọn thư mục tải lên (mẫu)')">Tải thư mục lên</button>
+            <button type="button" class="btn" onclick="toast('Mở chọn tệp tải lên (mẫu)')">Tải lên</button>
+          </div>
+        </div>
+
+        <div class="state-bar" role="region" aria-label="Chuyển trạng thái hiển thị">
+          <div class="faint">Trạng thái bản vẽ (D1):</div>
+          <div class="state-group">
+            <button type="button" class="btn ghost active-toggle" data-d1="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-d1="error">Lỗi</button>
+          </div>
+        </div>
+
+        <!-- 7 real spaces from DriveView.vue -->
+        <nav class="tabs" role="tablist" aria-label="Không gian tài liệu">
+          <button type="button" class="tab-btn active" data-tab="my">Tài liệu của tôi</button>
+          <button type="button" class="tab-btn" data-tab="dept">Tài liệu phòng</button>
+          <button type="button" class="tab-btn" data-tab="org">Tài liệu chung cơ quan</button>
+          <button type="button" class="tab-btn" data-tab="shared">Được chia sẻ với tôi</button>
+          <button type="button" class="tab-btn" data-tab="favorites">Yêu thích</button>
+          <button type="button" class="tab-btn" data-tab="recent">Gần đây</button>
+          <button type="button" class="tab-btn" data-tab="trash">Thùng rác</button>
+        </nav>
+
+        <div id="state-loading" class="card skeleton-box hidden" aria-busy="true">
+          <div class="skel" style="width:32%;height:24px"></div>
+          <div class="skel" style="width:100%;height:48px"></div>
+          <div class="skel" style="width:100%;height:48px"></div>
+        </div>
+        <div id="state-error" class="error-box hidden" role="alert">
+          <h3>Không tải được kho tài liệu</h3>
+          <p style="margin:0 0 14px">Kết nối máy chủ tạm thời gián đoạn (mô phỏng lỗi). Vui lòng thử lại.</p>
+          <button type="button" class="btn danger" id="btnRetry">Tải lại</button>
+        </div>
+        <div id="state-empty" class="empty-box hidden">
+          <h3 id="emptyTitle">Thư mục này chưa có tài liệu nào</h3>
+          <p class="muted" id="emptyDesc" style="margin:0 0 14px">Kéo thả tệp hoặc bấm Tải lên để thêm tài liệu.</p>
+          <button type="button" class="btn secondary" id="btnEmptyReset">Tải lại</button>
+        </div>
+
+        <div id="readyArea" style="display:flex;flex-direction:column;gap:14px">
+          <div class="tiles">
+            <div class="stat-tile"><span class="stat-label">Mục đang hiển thị</span><span class="stat-val tabular" id="statShown">6</span><span class="faint">Số liệu (mẫu)</span></div>
+            <div class="stat-tile"><span class="stat-label">Tài liệu của tôi</span><span class="stat-val tabular">148 MB</span><span class="faint">Hạn mức 1.024 MB (14,5%)</span></div>
+            <div class="stat-tile"><span class="stat-label">Phòng QLDA 1</span><span class="stat-val tabular">612 MB</span><span class="faint">Hạn mức 5.120 MB (12,0%)</span></div>
+          </div>
+
+          <div class="filter-bar">
+            <input type="search" class="input search" id="drvSearch" placeholder="Tìm tài liệu theo tên trong phạm vi bạn được xem..." />
+            <button type="button" class="btn ghost" onclick="toast('Đã tải lại danh sách (mẫu)')">Tải lại</button>
+            <button type="button" class="btn danger hidden" id="btnPurgeAll" onclick="toast('Mở xác nhận dọn sạch thùng rác (mẫu)')">Dọn sạch thùng rác</button>
+          </div>
+
+          <div class="card" style="padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
+              <strong id="spaceCrumb">Tài liệu của tôi</strong>
+              <span class="faint tabular" id="quotaText">148 MB / 1.024 MB (mẫu)</span>
+            </div>
+            <div class="quota-bar"><span id="quotaFill" style="width:14.5%"></span></div>
+          </div>
+
+          <div class="drv-layout">
+            <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+              <button type="button" class="drop-zone" id="dropZone" onclick="toast('Mở chọn tệp tải lên (mẫu)')">
+                <svg class="icon sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Kéo thả tệp vào đây để tải lên (nhiều tệp cùng lúc) hoặc bấm để chọn tệp
+              </button>
+              <div class="table-wrap">
+                <table>
+                  <thead id="drvThead"></thead>
+                  <tbody id="drvTbody"></tbody>
+                </table>
+              </div>
+              <div class="faint">Nhấn vào một dòng để mở ngăn chi tiết tài liệu (DriveFileDrawer).</div>
+            </div>
+
+            <aside class="drv-tree" aria-label="Cây thư mục">
+              <div style="font-weight:700;font-size:12.5px;text-transform:uppercase;color:var(--ink-faint);padding:4px 8px">Cây thư mục</div>
+              <button type="button" class="tree-btn active" onclick="toast('Mở thư mục gốc (mẫu)')">Tài liệu của tôi</button>
+              <button type="button" class="tree-btn indent" onclick="toast('Mở thư mục Hồ sơ dự án (mẫu)')">Hồ sơ dự án 2027</button>
+              <button type="button" class="tree-btn indent" onclick="toast('Mở thư mục Biên bản họp (mẫu)')">Biên bản họp</button>
+              <button type="button" class="tree-btn indent" onclick="toast('Mở thư mục Mẫu biểu (mẫu)')">Mẫu biểu hành chính</button>
+              <button type="button" class="tree-btn indent" onclick="toast('Mở thư mục Lưu trữ cũ (mẫu)')">Lưu trữ năm 2026</button>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
   </div>
-</div>
 
-<div id="fileDrawer" class="backdrop hidden" role="dialog" aria-modal="true">
-  <div class="drawer">
-    <div class="head"><h2 id="drName" style="margin:0;font-size:16px">Chi tiết tệp</h2><button type="button" class="btn secondary" id="closeDr">Đóng</button></div>
-    <div class="body">
-      <dl class="kv"><dt>Tên tệp</dt><dd id="drFile">To-trinh-mau.pdf</dd><dt>Quyền</dt><dd><span class="badge accent">Quản lý</span></dd><dt>Phiên bản</dt><dd>v1</dd><dt>Trạng thái ký</dt><dd><span class="badge warn">Khóa trình ký</span></dd></dl>
-      <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" class="btn secondary" data-msg="Tải xuống tệp (mô phỏng)">Tải xuống</button>
-        <button type="button" class="btn secondary" data-msg="Chia sẻ thư mục/tệp (mô phỏng)">Chia sẻ...</button>
-        <button type="button" class="btn secondary" data-msg="Tải phiên bản mới... (mô phỏng)">Tải phiên bản mới...</button>
-        <button type="button" class="btn" data-msg="Chuyển sang /esign để Gửi trình ký (mô phỏng)">Gửi trình ký</button>
+  <!-- DRAWER 1: DriveFileDrawer.vue -->
+  <div id="fileDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Chi tiết tài liệu">
+    <div class="drawer">
+      <div class="overlay-head">
+        <div>
+          <h3 id="fdName">To-trinh-de-xuat-du-an-mau.pdf</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+            <span class="chip review" id="fdLock">Khóa trình ký</span>
+            <span class="chip info">Đang được chia sẻ</span>
+          </div>
+        </div>
+        <button type="button" class="btn ghost" data-close="fileDrawer">Đóng</button>
+      </div>
+      <div class="overlay-body">
+        <dl class="kv">
+          <dt>Vị trí</dt><dd id="fdLoc">Tài liệu của tôi / Hồ sơ dự án 2027</dd>
+          <dt>Loại</dt><dd>application/pdf</dd>
+          <dt>Kích thước</dt><dd class="tabular">1,4 MB</dd>
+          <dt>Phiên bản hiện hành</dt><dd>v2</dd>
+          <dt>Người tạo</dt><dd>Nguyễn Văn A, 08/01/2027 09:15</dd>
+          <dt>Quyền của bạn</dt><dd><span class="chip done">Toàn quyền</span></dd>
+        </dl>
+        <div>
+          <strong>Hồ sơ ký điện tử liên quan (1)</strong>
+          <div class="ver-row" style="margin-top:6px">
+            <div><span class="chip review">Chờ ký</span> <b>KS-2027-014 · Tờ trình mẫu</b><div class="faint">Nguyễn Văn A trình · 10/01/2027</div></div>
+            <a href="esign.html">Mở</a>
+          </div>
+        </div>
+        <div>
+          <strong>Lịch sử phiên bản (2)</strong>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+            <div class="ver-row"><div><span class="chip done">v2</span> <b>To-trinh-de-xuat-du-an-mau-v2.pdf</b><div class="faint">Nguyễn Văn A · 10/01/2027 · 1,4 MB</div></div><button type="button" class="btn ghost" onclick="toast('Tải v2 (mẫu)')">Tải</button></div>
+            <div class="ver-row"><div><span class="chip todo">v1</span> <b>To-trinh-de-xuat-du-an-mau-v1.pdf</b><div class="faint">Nguyễn Văn A · 08/01/2027 · 1,2 MB</div></div><button type="button" class="btn ghost" onclick="toast('Tải v1 (mẫu)')">Tải</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary" onclick="openModal('shareModal')">Chia sẻ</button>
+        <button type="button" class="btn secondary" onclick="toast('Đã chuyển sang Ký điện tử (mẫu)')">Gửi trình ký</button>
+        <button type="button" class="btn secondary" onclick="toast('Tải phiên bản mới (mẫu)')">Tải phiên bản mới</button>
+        <button type="button" class="btn" onclick="toast('Đã tải xuống (mẫu)')">Tải xuống</button>
       </div>
     </div>
-    <div class="foot"><button type="button" class="btn secondary" id="closeDr2">Đóng</button></div>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    function setD1(st){ document.querySelectorAll('[data-d1]').forEach(function(b){ b.classList.toggle('active',b.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }
-    document.querySelectorAll('[data-space]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('[data-space]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.getElementById('spaceLabel').textContent=b.textContent; setD1('ready'); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ setD1(b.dataset.d1); }; });
-    document.getElementById('btnReload').onclick=document.getElementById('btnRetry').onclick=function(){ setD1('loading'); setTimeout(function(){ setD1('ready'); toast('Đã tải lại'); },300); };
-    document.getElementById('btnReset').onclick=function(){ setD1('ready'); };
-    document.querySelectorAll('[data-open]').forEach(function(el){ el.addEventListener('click', function(e){ if(e.target.closest('[data-msg]')) return; document.getElementById('drFile').textContent=el.dataset.open; document.getElementById('fileDrawer').classList.remove('hidden'); }); });
-    document.getElementById('closeDr').onclick=document.getElementById('closeDr2').onclick=function(){ document.getElementById('fileDrawer').classList.add('hidden'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+
+  <!-- MODAL 2: DriveShareModal.vue -->
+  <div id="shareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Chia sẻ tài liệu">
+    <div class="modal">
+      <div class="overlay-head"><h3>Chia sẻ tệp: To-trinh-de-xuat-du-an-mau.pdf</h3><button type="button" class="btn ghost" data-close="shareModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="field-row">
+          <div class="field-group"><label>Người dùng</label><select class="select"><option>Trần Thị B — Phòng HCTH</option><option>Lê Văn C — Phòng KH-TC</option></select></div>
+          <div class="field-group"><label>Phòng ban (mọi thành viên phòng)</label><select class="select"><option>— Không chọn —</option><option>Phòng QLDA 1</option><option>Phòng HCTH</option></select></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="display:flex;gap:14px"><label><input type="radio" name="sp" checked /> Xem</label><label><input type="radio" name="sp" /> Chỉnh sửa</label></div>
+          <button type="button" class="btn" onclick="toast('Đã chia sẻ tài liệu (mẫu)')">Chia sẻ</button>
+        </div>
+        <div style="font-weight:700;margin-top:6px">Đang được chia sẻ</div>
+        <div class="ver-row"><div><b>Trần Thị B</b><div class="faint">Nguyễn Văn A · 2 ngày trước</div></div><span class="chip info">Xem</span></div>
+        <div class="ver-row"><div><b>Phòng QLDA 1</b><div class="faint">Kế thừa từ thư mục "Hồ sơ dự án 2027"</div></div><span class="chip review">Chỉnh sửa</span></div>
+      </div>
+      <div class="overlay-foot"><button type="button" class="btn" data-close="shareModal">Xong</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: DriveStatsModal.vue -->
+  <div id="statsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Thống kê dung lượng">
+    <div class="modal">
+      <div class="overlay-head"><h3>Thống kê dung lượng lưu trữ</h3><button type="button" class="btn ghost" data-close="statsModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="table-wrap">
+          <table style="min-width:540px">
+            <thead><tr><th>Không gian</th><th>So sánh dung lượng</th><th class="right">Số tệp</th><th class="right">Bản hiện hành</th><th class="right">Gồm phiên bản cũ</th></tr></thead>
+            <tbody>
+              <tr><td>Tài liệu của tôi</td><td style="width:160px"><div class="quota-bar"><span style="width:24%"></span></div></td><td class="right tabular">42</td><td class="right tabular">112 MB</td><td class="right tabular">148 MB</td></tr>
+              <tr><td>Phòng QLDA 1</td><td><div class="quota-bar"><span style="width:100%"></span></div></td><td class="right tabular">186</td><td class="right tabular">490 MB</td><td class="right tabular">612 MB</td></tr>
+              <tr><td>Tài liệu chung cơ quan</td><td><div class="quota-bar"><span style="width:62%"></span></div></td><td class="right tabular">94</td><td class="right tabular">340 MB</td><td class="right tabular">380 MB</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="overlay-foot"><button type="button" class="btn" data-close="statsModal">Đóng</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: DriveQuotaModal.vue -->
+  <div id="quotaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Hạn mức dung lượng">
+    <div class="modal">
+      <div class="overlay-head"><h3>Hạn mức dung lượng Tài liệu</h3><button type="button" class="btn ghost" data-close="quotaModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="field-row">
+          <div class="field-group"><label>Mỗi người (MB)</label><input type="number" class="input" value="1024" /></div>
+          <div class="field-group"><label>Mỗi phòng (MB)</label><input type="number" class="input" value="5120" /></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end"><button type="button" class="btn" onclick="toast('Đã lưu hạn mức mặc định (mẫu)')">Lưu mặc định</button></div>
+        <div class="table-wrap">
+          <table style="min-width:480px">
+            <thead><tr><th>Người dùng / Phòng</th><th>Đã dùng</th><th>Hạn mức</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Nguyễn Văn A</td><td class="tabular">148 MB (14,5%)</td><td class="tabular">1.024 MB</td><td><button type="button" class="btn ghost" onclick="toast('Đổi hạn mức (mẫu)')">Đổi</button></td></tr>
+              <tr><td>Trần Thị B</td><td class="tabular">210 MB (20,5%)</td><td class="tabular">1.024 MB</td><td><button type="button" class="btn ghost" onclick="toast('Đổi hạn mức (mẫu)')">Đổi</button></td></tr>
+              <tr><td>Phòng QLDA 1</td><td class="tabular">612 MB (12,0%)</td><td class="tabular">5.120 MB</td><td><button type="button" class="btn ghost" onclick="toast('Đổi hạn mức (mẫu)')">Đổi</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="overlay-foot"><button type="button" class="btn" data-close="quotaModal">Đóng</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: DriveDocEditor preview -->
+  <div id="docEditorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tài liệu soạn thảo">
+    <div class="modal">
+      <div class="overlay-head"><h3>Soạn thảo: Biên bản họp giao ban tuần (mẫu)</h3><button type="button" class="btn ghost" data-close="docEditorModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="faint">Khóa mềm đang giữ bởi bạn · tự động lưu bản nháp</div>
+        <textarea class="textarea">1. Đánh giá tiến độ công việc tuần qua (nội dung mẫu)&#10;2. Phân công nhiệm vụ trọng tâm tuần tới&#10;3. Kiến nghị và phối hợp giữa các phòng ban</textarea>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary" onclick="toast('Đã xuất tệp Word (mẫu)')">Xuất Word</button>
+        <button type="button" class="btn" onclick="closeModal('docEditorModal');toast('Đã lưu phiên bản tài liệu (mẫu)')">Lưu phiên bản</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script>
+    const SPACE_DATA = {
+      my: [
+        { name: 'Hồ sơ dự án 2027', type: 'folder', meta: '12 mục', upd: '2 giờ trước', by: 'Nguyễn Văn A', badge: '' },
+        { name: 'Biên bản họp', type: 'folder', meta: '8 mục', upd: 'Hôm qua', by: 'Nguyễn Văn A', badge: '' },
+        { name: 'To-trinh-de-xuat-du-an-mau.pdf', type: 'file', meta: '1,4 MB', upd: '10/01/2027', by: 'Nguyễn Văn A', badge: 'Khóa trình ký' },
+        { name: 'Bien-ban-hop-giao-ban-tuan.doc', type: 'doc', meta: '68 KB', upd: '12/01/2027', by: 'Nguyễn Văn A', badge: 'Soạn thảo' },
+        { name: 'Bang-tong-hop-tien-do-mau.xlsx', type: 'file', meta: '420 KB', upd: '09/01/2027', by: 'Nguyễn Văn A', badge: 'v2' }
+      ],
+      dept: [
+        { name: 'Kế hoạch quý I/2027', type: 'folder', meta: '6 mục', upd: '1 ngày trước', by: 'Trần Thị B', badge: '' },
+        { name: 'Danh-muc-nhiem-vu-Q1.xlsx', type: 'file', meta: '310 KB', upd: '11/01/2027', by: 'Trần Thị B', badge: 'v3' },
+        { name: 'Bao-cao-thang-01-mau.pdf', type: 'file', meta: '980 KB', upd: '10/01/2027', by: 'Lê Văn C', badge: 'Khóa trình ký' },
+        { name: 'Quy-trinh-phoi-hop-phong.docx', type: 'file', meta: '240 KB', upd: '05/01/2027', by: 'Phạm Thị D', badge: '' },
+        { name: 'Ghi-chu-hop-nhom.txt', type: 'doc', meta: '12 KB', upd: '13/01/2027', by: 'Nguyễn Văn A', badge: 'Soạn thảo' }
+      ],
+      org: [
+        { name: 'Quy chế nội bộ', type: 'folder', meta: '14 mục', upd: '02/01/2027', by: 'Phòng HCTH', badge: '' },
+        { name: 'Biểu mẫu hành chính', type: 'folder', meta: '20 mục', upd: '04/01/2027', by: 'Phòng HCTH', badge: '' },
+        { name: 'Noi-quy-co-quan-mau.pdf', type: 'file', meta: '1,1 MB', upd: '02/01/2027', by: 'Phòng HCTH', badge: 'v2' },
+        { name: 'Huong-dan-su-dung-he-thong.pdf', type: 'file', meta: '2,8 MB', upd: '06/01/2027', by: 'Quản trị', badge: '' },
+        { name: 'Lich-nghi-le-2027-mau.pdf', type: 'file', meta: '185 KB', upd: '03/01/2027', by: 'Phòng HCTH', badge: '' }
+      ],
+      shared: [
+        { name: 'Du-thao-quy-che-chi-tieu-mau.docx', type: 'file', meta: '512 KB', upd: 'Trần Thị B (qua phòng)', by: 'Chỉnh sửa', badge: 'Chia sẻ' },
+        { name: 'Ke-hoach-dao-tao-2027-mau.xlsx', type: 'file', meta: '264 KB', upd: 'Phạm Thị D', by: 'Xem', badge: 'Chia sẻ' },
+        { name: 'Tai-lieu-hoi-nhap-nhan-su-moi', type: 'folder', meta: '5 mục', upd: 'Trần Thị B', by: 'Xem', badge: 'Chia sẻ' },
+        { name: 'Slide-tap-huan-he-thong-mau.pdf', type: 'file', meta: '4,2 MB', upd: 'Lê Văn C', by: 'Xem', badge: 'Chia sẻ' },
+        { name: 'Phieu-khao-sat-mau.docx', type: 'file', meta: '96 KB', upd: 'Hoàng Văn E', by: 'Chỉnh sửa', badge: 'Chia sẻ' }
+      ],
+      favorites: [
+        { name: 'Noi-quy-co-quan-mau.pdf', type: 'file', meta: '1,1 MB', upd: 'Tài liệu chung cơ quan', by: '2 ngày trước', badge: 'Yêu thích' },
+        { name: 'Biểu mẫu hành chính', type: 'folder', meta: '20 mục', upd: 'Tài liệu chung cơ quan', by: 'Hôm qua', badge: 'Yêu thích' },
+        { name: 'To-trinh-de-xuat-du-an-mau.pdf', type: 'file', meta: '1,4 MB', upd: 'Tài liệu của tôi', by: '1 giờ trước', badge: 'Khóa trình ký' },
+        { name: 'Danh-muc-nhiem-vu-Q1.xlsx', type: 'file', meta: '310 KB', upd: 'Phòng QLDA 1', by: '3 ngày trước', badge: 'Yêu thích' },
+        { name: 'Huong-dan-su-dung-he-thong.pdf', type: 'file', meta: '2,8 MB', upd: 'Tài liệu chung cơ quan', by: 'Tuần trước', badge: 'Yêu thích' }
+      ],
+      recent: [
+        { name: 'Bien-ban-hop-giao-ban-tuan.doc', type: 'doc', meta: '68 KB', upd: '15 phút trước', by: 'Tài liệu của tôi', badge: 'Soạn thảo' },
+        { name: 'To-trinh-de-xuat-du-an-mau.pdf', type: 'file', meta: '1,4 MB', upd: '1 giờ trước', by: 'Hồ sơ dự án 2027', badge: 'Khóa trình ký' },
+        { name: 'Bao-cao-thang-01-mau.pdf', type: 'file', meta: '980 KB', upd: '3 giờ trước', by: 'Phòng QLDA 1', badge: '' },
+        { name: 'Danh-muc-nhiem-vu-Q1.xlsx', type: 'file', meta: '310 KB', upd: 'Hôm qua', by: 'Phòng QLDA 1', badge: 'v3' },
+        { name: 'Du-thao-quy-che-chi-tieu-mau.docx', type: 'file', meta: '512 KB', upd: '2 ngày trước', by: 'Được chia sẻ', badge: '' }
+      ],
+      trash: [
+        { name: 'Ban-nhap-cu-khong-dung.docx', type: 'file', meta: '120 KB', upd: '10/01/2027', by: 'Còn 26 ngày', badge: 'Thùng rác' },
+        { name: 'Anh-chup-man-hinh-test.png', type: 'file', meta: '850 KB', upd: '08/01/2027', by: 'Còn 24 ngày', badge: 'Thùng rác' },
+        { name: 'Thư mục nháp 2026', type: 'folder', meta: '3 mục', upd: '01/01/2027', by: 'Còn 17 ngày', badge: 'Thùng rác' },
+        { name: 'Bang-tinh-mau-cu.xlsx', type: 'file', meta: '205 KB', upd: '28/12/2026', by: 'Còn 13 ngày', badge: 'Thùng rác' },
+        { name: 'Ghi-chu-tam.txt', type: 'file', meta: '4 KB', upd: '18/12/2026', by: 'Còn 3 ngày', badge: 'Sắp xóa' }
+      ]
+    };
+
+    const SPACE_LABELS = {
+      my: 'Tài liệu của tôi', dept: 'Tài liệu phòng', org: 'Tài liệu chung cơ quan',
+      shared: 'Được chia sẻ với tôi', favorites: 'Yêu thích', recent: 'Gần đây', trash: 'Thùng rác'
+    };
+    const EMPTY_TEXT = {
+      my: ['Thư mục của bạn chưa có tài liệu nào', 'Kéo thả tệp hoặc bấm Tải lên để lưu trữ tài liệu đầu tiên.'],
+      dept: ['Tài liệu phòng hiện đang trống', 'Thành viên phòng có thể tạo thư mục và chia sẻ tài liệu chung tại đây.'],
+      org: ['Chưa có tài liệu chung cơ quan', 'Người quản lý tài liệu chung sẽ đăng tải quy chế, biểu mẫu tại đây.'],
+      shared: ['Chưa có tài liệu nào được chia sẻ với bạn', 'Các tệp và thư mục người khác chia sẻ cho bạn sẽ hiện ở đây.'],
+      favorites: ['Chưa có tài liệu yêu thích', 'Đánh dấu sao để truy cập nhanh các tài liệu thường dùng.'],
+      recent: ['Chưa có tài liệu mở gần đây', 'Các tài liệu bạn vừa xem hoặc chỉnh sửa sẽ xuất hiện tại đây.'],
+      trash: ['Thùng rác đang trống', 'Mục đã xóa sẽ lưu tại đây 30 ngày trước khi xóa vĩnh viễn.']
+    };
+
+    let activeTab = 'my';
+    let d1State = 'ready';
+
+    function toast(m) {
+      const el = document.getElementById('toast');
+      el.textContent = m;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function applyD1(st) {
+      d1State = st;
+      document.querySelectorAll('[data-d1]').forEach(b => b.classList.toggle('active-toggle', b.dataset.d1 === st));
+      document.getElementById('state-loading').classList.toggle('hidden', st !== 'loading');
+      document.getElementById('state-error').classList.toggle('hidden', st !== 'error');
+      document.getElementById('state-empty').classList.toggle('hidden', st !== 'empty');
+      document.getElementById('readyArea').classList.toggle('hidden', st !== 'ready');
+      if (st === 'empty') {
+        const pair = EMPTY_TEXT[activeTab] || EMPTY_TEXT.my;
+        document.getElementById('emptyTitle').textContent = pair[0];
+        document.getElementById('emptyDesc').textContent = pair[1];
+      }
+    }
+
+    function renderSpace() {
+      const rows = SPACE_DATA[activeTab] || [];
+      const q = document.getElementById('drvSearch').value.trim().toLowerCase();
+      const filtered = q ? rows.filter(r => r.name.toLowerCase().includes(q)) : rows;
+      document.getElementById('spaceCrumb').textContent = SPACE_LABELS[activeTab];
+      document.getElementById('statShown').textContent = filtered.length;
+      document.getElementById('btnPurgeAll').classList.toggle('hidden', activeTab !== 'trash');
+      document.getElementById('dropZone').classList.toggle('hidden', ['shared', 'favorites', 'recent', 'trash'].includes(activeTab));
+
+      const heads = {
+        shared: '<tr><th>Tên tài liệu</th><th>Người chia sẻ</th><th>Quyền</th><th class="right">Kích thước</th><th></th></tr>',
+        trash: '<tr><th>Tên mục đã xóa</th><th>Ngày xóa</th><th>Tự xóa sau</th><th class="right">Kích thước</th><th></th></tr>',
+        default: '<tr><th>Tên tệp / thư mục</th><th>Cập nhật</th><th>Người tạo</th><th class="right">Kích thước</th><th></th></tr>'
+      };
+      document.getElementById('drvThead').innerHTML = heads[activeTab] || heads.default;
+      document.getElementById('drvTbody').innerHTML = filtered.map(r => {
+        const badge = r.badge ? `<span class="chip ${r.badge === 'Khóa trình ký' || r.badge === 'Sắp xóa' ? 'review' : r.badge === 'Soạn thảo' ? 'accent' : 'todo'}">${r.badge}</span>` : '';
+        const act = activeTab === 'trash'
+          ? `<button type="button" class="btn secondary" onclick="event.stopPropagation();toast('Đã khôi phục mục (mẫu)')">Khôi phục</button>`
+          : `<button type="button" class="btn ghost" onclick="event.stopPropagation();openFile('${r.name}')">Chi tiết</button>`;
+        return `<tr onclick="openFile('${r.name}')">
+          <td><div class="cell-name"><strong>${r.name}</strong>${badge}</div></td>
+          <td>${r.upd}</td><td>${r.by}</td><td class="right tabular">${r.meta}</td><td class="right">${act}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function openFile(name) {
+      document.getElementById('fdName').textContent = name;
+      document.getElementById('fdLoc').textContent = SPACE_LABELS[activeTab];
+      openModal('fileDrawer');
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+      activeTab = b.dataset.tab;
+      document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x.dataset.tab === activeTab));
+      renderSpace();
+      applyD1(d1State);
+    }));
+    document.querySelectorAll('[data-d1]').forEach(b => b.addEventListener('click', () => applyD1(b.dataset.d1)));
+    document.getElementById('drvSearch').addEventListener('input', renderSpace);
+    document.getElementById('btnRetry').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnEmptyReset').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnTheme').addEventListener('click', (e) => {
+      const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      e.currentTarget.textContent = dark ? 'Chế độ sáng' : 'Chế độ tối';
+      e.currentTarget.setAttribute('aria-pressed', String(dark));
+    });
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+    document.querySelectorAll('.drawer-backdrop, .modal-backdrop').forEach(bd => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
+
+    renderSpace();
+    applyD1('ready');
+  </script>
 </body>
 </html>
