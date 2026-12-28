@@ -22,6 +22,18 @@ Kiểm thêm để chắc bản vá (chạm file lõi) không phá chỗ khác:
 | `build.ps1 test -j 2` | xanh — 26 + 417 đạt, **0 lỗi**, 1 bỏ qua |
 | bộ `core` qua cổng Rust (nhóm lõi, trước đợt này là 404/0) | **404 đạt / 0 lỗi** — không đổi |
 
+Cổng kiểm tuyến (`node platform-rust/scripts/kiem-tuyen-gateway.mjs <phân hệ>`), **sạch cả ba**:
+
+| Phân hệ | Node | Rust xử lý | nuốt nhầm | 405 | xuống Node | Mã thoát |
+|---|---|---|---|---|---|---|
+| `hrm` | 83 tuyến | 75 | 0 | 0 | 8 | 0 |
+| `ipm` | 63 tuyến | 63 | 0 | 0 | 0 | 0 |
+| `gpmb` | 22 tuyến | 22 | 0 | 0 | 0 | 0 |
+
+Tức **cả hai điều kiện của cổng hợp nhất lane Module đều đạt** cho `hrm`, `ipm`, `gpmb`
+(`tests/contract/<module>` 100% qua cổng + `kiem-tuyen-gateway.mjs` sạch). Việc thêm tên vào
+`PORTED_MODULES` vẫn **để HCTH quyết**, đúng yêu cầu của đợt 4 — lane 1 không tự bật.
+
 Ghi chú về cách đếm: cả hai chiều đều bỏ `hrm/inproc.mjs` (“chỉ chạy khi runner tự khởi động máy chủ”),
 nên 275 là con số **so sánh được** giữa hai bên, không phải toàn bộ bộ `hrm`.
 
