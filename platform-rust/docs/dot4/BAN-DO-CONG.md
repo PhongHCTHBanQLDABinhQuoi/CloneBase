@@ -54,7 +54,24 @@ vào `D:\code banqlda\CloneBase\data\uploads` — thư mục dữ liệu thật.
 
 Cộng nhóm lõi `core`: Rust 404 / 0, Node 401 / 0 (Rust hơn 3 ca vì có ca chỉ chạy khi bật cờ).
 
-**Không ai cần đụng vào 17 bộ này.**
+**Không ai cần đụng vào 17 bộ này** — nhưng xem đính chính ngay dưới đây về chữ "sạch".
+
+### Đính chính: "sạch" ở đây KHÔNG có nghĩa là hình dạng đã khớp Node
+
+Lane 3 chỉ ra, và đúng: lệch hình dạng `GET /api/auth/me` (Rust trả **phẳng**, Node trả **lồng**
+`{ user, nav }`) **cũng có ở cả 17 bộ này**. Chúng không chết chỉ vì bộ kiểm tự chịu được cả hai
+hình dạng — `core/api-test.mjs:31` có dòng chuẩn hoá, `news-drive-chat` và `tables-automation`
+đọc bằng `d.user || d`.
+
+Nên "sạch" ở mục A nghĩa là **bộ kiểm không kén**, không phải **bản port đã khớp Node**. Phiên
+điều phối đã kết luận quá rộng ở lần ghi đầu. Giá trị còn lại của mục A vẫn thật: 1 895 ca đó
+có chạy và có đạt qua cổng Rust. Nhưng đừng đọc nó thành "17 phân hệ này đã khớp Node".
+
+Cùng nguyên nhân gốc đó cũng có ở `POST /api/auth/login` (lane 5 tìm ra độc lập) và là lý do
+chết của ít nhất 6 trong 11 bộ ở mục B. Bản vá chọn **trả tập cha**: giữ nguyên các trường
+phẳng, thêm khoá `user` lồng, `nav` ở cấp gốc. Lý do không đổi hẳn sang hình dạng Node: giao
+diện của chính kho đọc phẳng (`web/src/stores/auth.js` đặt `user.value = me`, `nav.js:27` đọc
+`auth.user?.nav`), kể cả bản đã dựng sẵn trong `web/dist` — dựng lại sẽ đổi băm tên tệp cả gói.
 
 ## B. Lệch thật — Node sạch 0 lỗi, Rust hỏng (11 bộ, 1 995 ca)
 
