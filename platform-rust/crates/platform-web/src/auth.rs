@@ -543,19 +543,27 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     } else {
         None
     };
+    // Node (`server/core/routes.js`) trả `{ user: publicUser(u), nav }` — KHÔNG phẳng. Bộ kiểm hợp đồng
+    // `recruit-training`/`training` đọc thẳng `data.user.id`, nên phẳng làm kịch bản chết ngay dòng chuẩn bị.
     Json(json!({
-        "id": user.id,
-        "username": user.username,
-        "full_name": full_name,
-        "title": title,
-        "is_admin": user.is_admin,
-        "perms": user.perms,
-        "expires_at": expires_at,
-        "must_change_password": acc.must_change || must_change.map(|v| v != 0).unwrap_or(false),
-        "is_guest": acc.guest,
-        "allowed_modules": guest,
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "full_name": full_name,
+            "title": title,
+            "is_admin": user.is_admin,
+            "perms": user.perms,
+            "department_id": user.department_id,
+            "is_manager": user.is_manager,
+            "managedDeptIds": user.managed_dept_ids,
+            "directReportIds": user.direct_report_ids,
+            "expires_at": expires_at,
+            "must_change_password": acc.must_change || must_change.map(|v| v != 0).unwrap_or(false),
+            "is_guest": acc.guest,
+            "allowed_modules": guest,
+            "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
+        },
         "nav": nav,
-        "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
     }))
     .into_response()
 }
