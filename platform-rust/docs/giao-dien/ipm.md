@@ -176,6 +176,24 @@ Trạng thái phải có ở mọi màn: đang tải, rỗng (kèm nút thêm n�
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Chấm lại 28/12/2026 11:02
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Lịch nhắc tự động hằng ngày | **Xong** | Cổng Rust tự chạy 07:40 (bảo lãnh, mốc tiến độ). |
+| Tìm kiếm toàn cục, ô tổng hợp | **Một phần** | Đã tìm được dự án ở ô tìm kiếm chung. Ô tổng hợp trang chủ và bàn giao khi nghỉ việc vẫn do lõi Node làm. |
+| Sửa một đánh giá nhà thầu | **Xong** | Nút "Sửa" trong chi tiết hợp đồng. |
+| Tệp đính kèm cho gói thầu | **Xong** | Đã có sẵn trước đợt này; chỉ chấm lại. |
+| Nhập hàng loạt từ Excel | **Xong** | Nút "Nhập Excel": tệp mẫu, xem thử, ghi. |
+| Xem nhật ký thay đổi | **Xong** | Mục "Lịch sử thay đổi" trong chi tiết dự án, hợp đồng. |
+| Trình duyệt/ký hồ sơ thanh toán | **Xong** | Tùy chọn bắt buộc gắn phiếu đề xuất đã duyệt khi ghi giải ngân (mặc định tắt). Không thêm ký số riêng. |
+| Biểu đồ đường thời gian | **Xong** | Biểu đồ mốc tiến độ trong chi tiết dự án. |
+| Xuất báo cáo ra Word/PDF | **Xong** | Xuất Word cho báo cáo giám sát đầu tư; PDF dùng chức năng in của trình duyệt. |
+
+*Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
+
+**Đối chiếu Node ↔ Rust:** đạt 60/60 khi cấp tạm vai trò `ipm_manager`, `ipm_finance` cho tài khoản quản trị thử. Để nguyên quyền thì đạt 24/60: các ca còn lại là khác biệt **cố ý**, vì cổng Rust không cho quyền `*` của quản trị vượt quyền dự án đầu tư. Không nới Rust cho khớp Node.
+
 **Base không có phân hệ tương ứng** (theo `docs/song-song/doi-chieu-base-E-rieng.md`: phân hệ đặc thù của Ban, chuẩn hoàn thiện là đủ tuyến + đúng nghiệp vụ). Không có `docs/lark/ipm*.md`; chỉ có vỏ chung ở `docs/lark/shell-ui-pii-modules.md` §2.5 và `mockups/ipm.html`. Các điểm còn thiếu so với nghiệp vụ, thấy rõ trong mã:
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |

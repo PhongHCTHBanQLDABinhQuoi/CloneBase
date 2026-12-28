@@ -154,6 +154,14 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Chấm lại 28/12/2026 11:02
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Bảy mục trong bảng dưới | **Không thuộc đợt này** | Phân công giao 29 mục, không mục nào của `citizen`; không sửa mã phân hệ này. |
+
+*Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
+
 Phân hệ này **không phải bản sao một ứng dụng Base/Lark** — nó được dựng theo Luật Tiếp công dân, Luật Khiếu nại, Luật Tố cáo và Thông tư 05/2021/TT-TTCP. Phần đối chiếu dưới đây lấy từ những năng lực chung của nền tảng (Base Request / Workflow / Inside) mà công tác tiếp dân có thể dùng.
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |

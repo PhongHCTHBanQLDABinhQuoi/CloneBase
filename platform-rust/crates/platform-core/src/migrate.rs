@@ -30,6 +30,7 @@
 //! Sau đó: 0151_goi5_news_social.sql (gói 5: cảm xúc, trả lời, cây tri thức).
 //! Sau đó: 0301_goi3_nhan_su.sql (gói 3: lộ trình học, khóa vòng tuyển dụng, duyệt quyết định, vi phạm, đổi email).
 //! Sau đó: 0601_goi6_hop_dat_cho_viec.sql (gói 6: bảng riêng cho họp, đặt chỗ, công việc).
+//! Gói 7: 0701_goi7_du_an_dat_dai (nhắc hạn GPMB).
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

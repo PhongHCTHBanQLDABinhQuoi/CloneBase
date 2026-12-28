@@ -132,6 +132,21 @@ Nguyên tắc chung khi dựng: mọi nút thao tác ẩn theo cờ máy chủ; 
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Chấm lại 28/12/2026 11:02
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Cảnh báo hạn niêm yết | **Xong** | Nút "Cảnh báo hạn" và dải cảnh báo trong hồ sơ. |
+| Nhắc hạn tự động | **Xong** | Thông báo trong hệ thống 07:50 hằng ngày; không gửi thư. |
+| Xuất danh sách hồ sơ ra Excel | **Xong** | Nút "Xuất danh sách", lược cột theo quyền. |
+| Xem lịch sử thay đổi | **Xong** | Thẻ "Lịch sử" trong hồ sơ. |
+| Thao tác hàng loạt | **Xong** | Chọn nhiều hồ sơ: phân Tổ, cán bộ, ghi một bước. |
+| In/soạn văn bản từ hồ sơ | **Xong** | Nút "Soạn từ mẫu Word": điền dữ liệu hồ sơ vào mẫu .docx người dùng tải lên. |
+| Trao đổi nội bộ trong hồ sơ | **Không làm** | Cố ý tắt để tên, số giấy tờ không trôi vào bình luận và thông báo. |
+| Lọc theo bước hoàn thành | **Xong** | Đã có sẵn trên giao diện trước đợt này; chỉ chấm lại. |
+
+*Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
+
 **Base không có phân hệ tương ứng** (`doi-chieu-base-E-rieng.md` xác nhận: đây là phân hệ đặc thù của Ban, chuẩn hoàn thiện = đủ tuyến của bản Node + đúng nghiệp vụ). Tài liệu Lark duy nhất liên quan là `docs/lark/shell-ui-pii-modules.md` §2.4 và `mockups/gpmb.html` — chỉ là vỏ bố cục không dữ liệu (thanh 21 bước, 5 tab chi tiết gồm cả "Tệp hồ sơ"), không thêm chức năng nào ngoài bảng mục 2.
 
 Điểm còn thiếu so với nghiệp vụ, thấy được trong mã (cả máy chủ lẫn giao diện đều chưa có):

@@ -17,6 +17,7 @@
 //! CSDL; `POST /reminders/run` chạy bản Rust của cùng logic.
 
 mod catalogs;
+mod extra;
 mod finance;
 mod procure;
 mod projects;
@@ -32,12 +33,48 @@ use serde_json::{json, Map, Value};
 use sqlx::SqlitePool;
 use std::collections::HashMap;
 use std::sync::Arc;
+use axum::response::IntoResponse;
 
 use crate::auth::AuthUser;
-use crate::meetings::{guard_csrf, now_str, ok, today_str, Out};
+use crate::meetings::{guard_csrf, now_str, today_str, Out};
 use crate::recruit::{bad, forbidden, not_found, parse_date, s, t, vf, Data, R};
 use crate::tables_svc::{all, count, one, pi, vi, vs, P};
 use catalogs::*;
+
+/// Số tròn ghi như Node (`95`, không phải `95.0`).
+fn plain_numbers(v: &mut Value) {
+    match v {
+        Value::Number(n) if n.is_f64() => {
+            if let Some(f) = n.as_f64().filter(|f| f.fract() == 0.0 && f.abs() < 9e15) {
+                *v = json!(f as i64);
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(plain_numbers),
+        Value::Object(o) => o.values_mut().for_each(plain_numbers),
+        _ => {}
+    }
+}
+
+fn ok(mut v: Value) -> Out {
+    plain_numbers(&mut v);
+    crate::meetings::ok(v)
+}
+
+/// Như `recruit::validate`, lỗi trả thêm `details` theo từng trường giống Node.
+fn validate(body: &Value, schema: &[crate::recruit::Field], partial: bool) -> R<Data> {
+    crate::recruit::validate(body, schema, partial).map_err(|first| {
+        let mut details = Map::new();
+        for &(key, ty, required, label) in schema {
+            if let Err(m) = crate::recruit::validate_message(body, (key, ty, required, label), partial) {
+                details.insert(key.into(), json!(m));
+            }
+        }
+        match details.values().next().cloned() {
+            Some(error) => (axum::http::StatusCode::BAD_REQUEST, axum::Json(json!({ "error": error, "details": details }))).into_response(),
+            None => first,
+        }
+    })
+}
 
 pub(crate) use catalogs::{lookup_name, Table};
 
@@ -941,7 +978,7 @@ pub fn routes_with(svc: IpmService) -> Router<crate::AppState> {
         .route("/api/ipm/contractors", get(c::contractor_list).post(c::contractor_create))
         .route("/api/ipm/contractors/{kid}", get(c::contractor_get).put(c::contractor_update).delete(c::contractor_delete))
         .route("/api/ipm/contractors/{kid}/reviews", post(c::review_create))
-        .route("/api/ipm/reviews/{vid}", get(c::review_gone).delete(c::review_delete))
+        .route("/api/ipm/reviews/{vid}", get(c::review_gone).put(extra::review_update).delete(c::review_delete))
         .route("/api/ipm/contracts", get(c::contract_list).post(c::contract_create))
         .route("/api/ipm/contracts/{cid}", get(c::contract_get).put(c::contract_update).delete(c::contract_delete))
         .route("/api/ipm/contracts/{cid}/amendments", post(c::amendment_create))
@@ -960,6 +997,13 @@ pub fn routes_with(svc: IpmService) -> Router<crate::AppState> {
         .route("/api/ipm/reports/disbursement", get(r::report_disbursement))
         .route("/api/ipm/reports/monitoring", get(r::report_monitoring))
         .route("/api/ipm/reports/notes", put(r::report_notes))
+        // Chỉ có ở cổng Rust (xem `extra.rs`).
+        .route("/api/ipm/reports/monitoring/docx", get(extra::monitoring_docx))
+        .route("/api/ipm/projects/{id}/history", get(extra::project_history))
+        .route("/api/ipm/contracts/{cid}/history", get(extra::contract_history))
+        .route("/api/ipm/payment-requests", get(extra::payment_requests))
+        .route("/api/ipm/settings/payment-approval", get(extra::approval_get).put(extra::approval_put))
+        .route("/api/ipm/import/{kind}", get(extra::import_template).post(extra::import).layer(axum::extract::DefaultBodyLimit::max(5 * 1024 * 1024)))
         .route("/api/ipm/settings", get(r::settings_get))
         .route("/api/ipm/settings/catalogs/{key}", put(r::catalog_put).delete(r::catalog_delete))
         .route("/api/ipm/settings/options", put(r::options_put))

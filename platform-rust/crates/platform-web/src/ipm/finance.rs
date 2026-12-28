@@ -2,7 +2,7 @@
 //! giải ngân từng lần (tạm ứng, thanh toán, thu hồi tạm ứng, chi khác), tỷ lệ theo tháng, cảnh báo chậm giải ngân.
 
 use super::*;
-use crate::recruit::{exec, insert, update, validate, Field, T};
+use crate::recruit::{exec, insert, update, Field, T};
 use axum::extract::{Path, Query};
 use axum::http::HeaderMap;
 use axum::Json;
@@ -223,8 +223,14 @@ pub(super) async fn disb_list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(
     }
     let rows = all(&svc.db, &format!("SELECT d.*, p.code AS project_code, p.name AS project_name, c.number AS contract_number FROM ipm_disbursements d \
         JOIN ipm_projects p ON p.id = d.project_id LEFT JOIN ipm_contracts c ON c.id = d.contract_id WHERE {} ORDER BY d.pay_date DESC, d.id DESC LIMIT 2000", w.join(" AND ")), &ps).await;
+    // Phiếu căn cứ (chỉ thêm khóa khi có, để hình dạng JSON cũ giữ nguyên).
+    let links = all(&svc.db, "SELECT x.disbursement_id, r.id AS request_id, r.code FROM ipm_disbursement_requests x JOIN req_requests r ON r.id = x.request_id", &[]).await;
     let cat = svc.cat().await;
     ok(Value::Array(rows.into_iter().map(|mut d| {
+        if let Some(l) = links.iter().find(|l| vi(l, "disbursement_id") == vi(&d, "id")) {
+            d["request_id"] = l["request_id"].clone();
+            d["request_code"] = l["code"].clone();
+        }
         d["kind_name"] = json!(lookup_name(DISB_KINDS, &vs(&d, "kind")));
         d["source_name"] = json!(cat.name_v("funding_sources", &d["funding_source"]));
         d
@@ -236,6 +242,12 @@ pub(super) async fn disb_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: H
     let mut d = validate(&b, D_SCHEMA, false)?;
     let mut m = data_obj(&d);
     check_disb(&svc, &mut m, None).await?;
+    let request_id = b.get("request_id").and_then(|v| v.as_i64()).filter(|x| *x > 0);
+    match request_id {
+        Some(rid) => svc.check_payment_request(&u, rid).await?,
+        None if svc.payment_approval_required().await => return Err(bad("Cần chọn phiếu đề xuất thanh toán đã được duyệt")),
+        None => {}
+    }
     d.set("plan_year", json_p(&m["plan_year"]));
     if let Some(fs) = m.get("funding_source").filter(|v| !v.is_null()) {
         d.set("funding_source", json_p(fs));
@@ -244,6 +256,9 @@ pub(super) async fn disb_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: H
     let mut cols = with_defaults(vec![("advance_recovered", P::I(0))], d);
     cols.extend([("created_by", P::I(u.id)), ("created_at", t()), ("updated_at", t())]);
     let id = insert(&svc.db, "ipm_disbursements", &cols).await?;
+    if let Some(rid) = request_id {
+        insert(&svc.db, "ipm_disbursement_requests", &[("disbursement_id", P::I(id)), ("request_id", P::I(rid)), ("created_by", P::I(u.id)), ("created_at", t())]).await?;
+    }
     let code = svc.get_project(pid).await.map(|p| vs(&p, "code")).unwrap_or_default();
     let v = voucher.filter(|x| !x.is_empty()).map(|x| format!(", chứng từ {x}")).unwrap_or_default();
     svc.audit(u.id, "ipm.disbursement.create", "ipm_project", Some(pid), &format!("{} ngày {date} (dự án {code}{v})", lookup_name(DISB_KINDS, &kind))).await;

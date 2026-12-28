@@ -32,6 +32,12 @@ export const gpmbApi = {
   report: (query) => api.get('/api/gpmb/report', { query }),
   exportReport: (query) => api.download(api.withQuery('/api/gpmb/report', { ...query, format: 'xlsx' }), 'bao-cao-tien-do-gpmb.xlsx'),
 
+  alerts: (query) => api.get('/api/gpmb/alerts', { query }),
+  history: (id) => api.get(`/api/gpmb/cases/${id}/history`),
+  exportCases: (query) => api.download(api.withQuery('/api/gpmb/cases/export', query), 'danh-sach-ho-so-gpmb.xlsx'),
+  bulk: (body) => api.post('/api/gpmb/cases/bulk', body),
+  fillDocument: (id, templateB64, fallback) => api.postDownload(`/api/gpmb/cases/${id}/document`, { template_b64: templateB64 }, fallback),
+
   settings: () => api.get('/api/gpmb/settings'),
   saveCatalog: (key, items) => api.put(`/api/gpmb/settings/catalogs/${key}`, { items }),
   resetCatalog: (key) => api.del(`/api/gpmb/settings/catalogs/${key}`),

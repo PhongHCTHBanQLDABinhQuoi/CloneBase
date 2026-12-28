@@ -78,6 +78,15 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Chấm lại 28/12/2026 11:02
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| T2 – kịch bản liên ứng dụng | **Xong** | Đã bấm cả 11 mẫu tới trình sửa; 8 mẫu lưu ngay, 3 mẫu đòi chọn người, kênh hoặc địa chỉ webhook rồi mới lưu. |
+| T3 – dùng kết quả bước trước | **Xong** | Đã chạy thật luật theo lịch: bước 2 nhận đúng số, liên kết, thông báo của bước 1. Chỉ luật do Rust thực thi. |
+
+*Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
+
 > Gói 8 (25/12/2026): phần lớn mục dưới đây đã làm. Xem bảng "Trạng thái gói 8" trong `BASE-LARK-CON-THIEU.md`; bảng cũ bên dưới giữ để đối chiếu.
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |

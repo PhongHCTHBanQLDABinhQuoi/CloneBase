@@ -74,6 +74,15 @@ export const ipmApi = {
   exportReport: (type, query) => api.download(api.withQuery(`${B}/reports/${type}`, { ...query, format: 'xlsx' }), `bao-cao-${type}.xlsx`),
   reportNotes: (body) => api.put(`${B}/reports/notes`, body),
 
+  history: (kind, id) => api.get(`${B}/${kind}/${id}/history`),
+  updateReview: (id, body) => api.put(`${B}/reviews/${id}`, body),
+  paymentApproval: () => api.get(`${B}/settings/payment-approval`),
+  savePaymentApproval: (body) => api.put(`${B}/settings/payment-approval`, body),
+  paymentRequests: () => api.get(`${B}/payment-requests`),
+  importTemplate: (kind) => api.download(`${B}/import/${kind}`, `mau-nhap-${kind}.xlsx`),
+  importRows: (kind, body) => api.post(`${B}/import/${kind}`, body),
+  exportMonitoringDocx: (query) => api.download(api.withQuery(`${B}/reports/monitoring/docx`, query), 'giam-sat-danh-gia-dau-tu.docx'),
+
   settings: () => api.get(`${B}/settings`),
   saveCatalog: (key, items) => api.put(`${B}/settings/catalogs/${key}`, { items }),
   resetCatalog: (key) => api.del(`${B}/settings/catalogs/${key}`),

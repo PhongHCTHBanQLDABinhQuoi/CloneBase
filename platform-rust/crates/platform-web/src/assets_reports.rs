@@ -86,8 +86,24 @@ fn sum_totals(rows: &[&Value], keys: &[&str]) -> Map<String, Value> {
     m
 }
 
+/// Dựng tệp Excel từ kết quả JSON của một báo cáo.
+async fn as_xlsx(report: &str, out: Out, q: &HashMap<String, String>) -> Response {
+    let res = match out {
+        Ok(r) => r,
+        Err(r) => return r,
+    };
+    let data = axum::body::to_bytes(res.into_body(), 64 * 1024 * 1024).await.ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+    match data.and_then(|d| crate::assets_xlsx::workbook(report, &d, q.get("part").map(String::as_str).unwrap_or(""))) {
+        Some((name, bytes)) => crate::docgen::attachment(crate::docgen::XLSX_MIME, &name, bytes),
+        None => into_resp(bad("Không dựng được tệp Excel")),
+    }
+}
+
 macro_rules! guard {
-    ($st:expr, $svc:expr, $u:expr, $q:expr, $req:expr, $body:expr) => {{
+    ($report:literal, $st:expr, $svc:expr, $u:expr, $q:expr, $req:expr, $body:expr) => {{
+        if crate::assets_xlsx::wanted(&$q) {
+            return as_xlsx($report, $body.await, &$q).await;
+        }
         if proxy_csv(&$q) {
             return crate::proxy::proxy_handler(axum::extract::State($st), $req).await;
         }
@@ -150,7 +166,7 @@ async fn summary_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<
     }))
 }
 async fn summary(axum::extract::State(st): axum::extract::State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q, req: axum::extract::Request) -> Response {
-    guard!(st, svc, u, q, req, summary_inner(&svc, &u, &q))
+    guard!("summary", st, svc, u, q, req, summary_inner(&svc, &u, &q))
 }
 
 // ── sổ TSCĐ ──────────────────────────────────────────────────────────────────────────────────
@@ -176,7 +192,7 @@ async fn fixed_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<St
     ok(json!({ "year": year, "items": rows, "totals": totals, "rule": rule_of(svc).await, "closed": closed > 0 }))
 }
 async fn fixed(axum::extract::State(st): axum::extract::State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q, req: axum::extract::Request) -> Response {
-    guard!(st, svc, u, q, req, fixed_inner(&svc, &u, &q))
+    guard!("fixed-register", st, svc, u, q, req, fixed_inner(&svc, &u, &q))
 }
 
 // ── sổ CCDC ──────────────────────────────────────────────────────────────────────────────────
@@ -228,7 +244,7 @@ async fn tools_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<St
     ok(json!({ "groups": list, "totals": totals }))
 }
 async fn tools(axum::extract::State(st): axum::extract::State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q, req: axum::extract::Request) -> Response {
-    guard!(st, svc, u, q, req, tools_inner(&svc, &u, &q))
+    guard!("tools", st, svc, u, q, req, tools_inner(&svc, &u, &q))
 }
 
 // ── tăng / giảm ──────────────────────────────────────────────────────────────────────────────
@@ -296,7 +312,7 @@ async fn movements_inner(svc: &AssetService, u: &platform_core::User, q: &HashMa
     }))
 }
 async fn movements(axum::extract::State(st): axum::extract::State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q, req: axum::extract::Request) -> Response {
-    guard!(st, svc, u, q, req, movements_inner(&svc, &u, &q))
+    guard!("movements", st, svc, u, q, req, movements_inner(&svc, &u, &q))
 }
 
 // ── hao mòn năm ──────────────────────────────────────────────────────────────────────────────
@@ -334,7 +350,7 @@ async fn dep_inner(svc: &AssetService, u: &platform_core::User, q: &HashMap<Stri
     ok(out)
 }
 async fn depreciation(axum::extract::State(st): axum::extract::State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q, req: axum::extract::Request) -> Response {
-    guard!(st, svc, u, q, req, dep_inner(&svc, &u, &q))
+    guard!("depreciation", st, svc, u, q, req, dep_inner(&svc, &u, &q))
 }
 
 async fn runs_list(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
@@ -436,4 +452,53 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/assets/depreciation/runs", get(runs_list))
         .route("/api/assets/depreciation/runs/{year}", delete(dep_reopen))
         .route("/api/assets/depreciation/close", post(dep_close))
+}
+
+/// Nhắc bảo dưỡng định kỳ (bản Rust của tác vụ `assets.maintenance` 07:45 bên Node): gửi người quản lý tài sản danh sách
+/// tài sản đến hạn, mỗi hạn nhắc một lần (`maintenance_notified_for`). Trả số tài sản vừa nhắc.
+pub(crate) async fn remind_maintenance(svc: &AssetService) -> usize {
+    let days = settings_json(svc).await["maintenance_remind_days"].as_i64().unwrap_or(0);
+    let limit = add_days(&today_str(), days);
+    let rows: Vec<(i64, String, String)> = sqlx::query_as(
+        "SELECT id, code, next_maintenance_date FROM ast_assets WHERE deleted_at IS NULL AND status IN ('in_use','unused','broken') \
+         AND next_maintenance_date IS NOT NULL AND next_maintenance_date <= ? \
+         AND (maintenance_notified_for IS NULL OR maintenance_notified_for <> next_maintenance_date) ORDER BY next_maintenance_date",
+    )
+    .bind(limit)
+    .fetch_all(&svc.db)
+    .await
+    .unwrap_or_default();
+    // Giành từng dòng trước khi báo: nếu bên kia vừa nhắc thì bỏ qua.
+    let mut mine = vec![];
+    for (id, code, date) in rows {
+        let n = sqlx::query("UPDATE ast_assets SET maintenance_notified_for = ? WHERE id = ? AND (maintenance_notified_for IS NULL OR maintenance_notified_for <> ?)")
+            .bind(&date)
+            .bind(id)
+            .bind(&date)
+            .execute(&svc.db)
+            .await
+            .map_or(0, |r| r.rows_affected());
+        if n == 1 {
+            mine.push((code, date));
+        }
+    }
+    if mine.is_empty() {
+        return 0;
+    }
+    let dmy = |d: &str| d.split('-').rev().collect::<Vec<_>>().join("/");
+    let mut body = mine.iter().take(5).map(|(c, d)| format!("{c} ({})", dmy(d))).collect::<Vec<_>>().join(", ");
+    if mine.len() > 5 {
+        body.push('…');
+    }
+    let title = format!("{} tài sản đến hạn bảo dưỡng định kỳ", mine.len());
+    for uid in manager_ids(svc).await {
+        let _ = sqlx::query("INSERT INTO notifications (user_id, type, title, body, link, entity, entity_id, actor_id, is_read, created_at, action) VALUES (?, 'asset.maintenance', ?, ?, '/assets?maintenance_due=1', NULL, NULL, NULL, 0, ?, 0)")
+            .bind(uid)
+            .bind(&title)
+            .bind(&body)
+            .bind(now_str())
+            .execute(&svc.db)
+            .await;
+    }
+    mine.len()
 }

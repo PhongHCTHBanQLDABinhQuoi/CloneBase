@@ -70,15 +70,15 @@ Kiểm ngày 28/12/2026 11:20: Rust 26 + 350 đạt (1 bỏ qua), `npm run build
 | A6 | Chính sách mật khẩu cấu hình được | Xong | |
 | A7 | Nhật ký thao tác nhạy cảm 200/403 | Xong | Chỉ ghi yêu cầu đi qua cổng Rust |
 | A8 | Ctrl+K và phím tắt | Xong | |
-| A9 | Chỉ báo kết nối, xử lý nhanh trên thẻ thông báo | Một phần | Xử lý nhanh đã có sẵn; luồng sự kiện vẫn do Node phát, cổng chỉ chuyển tiếp |
-| A10 | Cây phòng ban kéo thả, gộp / tách | Một phần | Có kéo thả và gộp; chưa có thao tác tách (làm tay: tạo đơn vị con rồi chuyển người) |
+| A9 | Chỉ báo kết nối, xử lý nhanh trên thẻ thông báo | Một phần | Đã có sẵn trên giao diện; luồng sự kiện vẫn do Node phát, chờ HCTH quyết hướng bỏ Node. |
+| A10 | Cây phòng ban kéo thả, gộp / tách | Xong | Thêm "Tách đơn vị này": đơn vị mới, chuyển người và đơn vị trực thuộc đã chọn. |
 | A11 | Giới hạn truy cập theo dải IP | Xong | Sau proxy phải bật `TRUST_PROXY`; không chặn truy cập thẳng vào cổng Node |
 | A12 | Lọc "cần xác nhận đã đọc" và nút xác nhận | Xong | |
 | A13 | Xem trước tác động phân quyền | Xong | |
 | A14 | Liên kết mời khách có hạn | Xong | |
 | T1 | Kích hoạt theo lịch, nhắc trước hạn | Xong | |
-| T2 | Kịch bản liên ứng dụng dựng sẵn | Một phần | Thêm 5 mẫu; mới bấm thử mẫu tài sản tới trình sửa. Luật theo sự kiện vẫn do Node thực thi |
-| T3 | Dựng luồng dạng khối, dùng kết quả bước trước | Một phần | Bố cục khối đã có sẵn; biến kết quả bước mới có ca đơn vị, chưa bấm thử. Chỉ chạy với luật do Rust thực thi |
+| T2 | Kịch bản liên ứng dụng dựng sẵn | Xong | Đã bấm cả 11 mẫu tới trình sửa; 8 mẫu lưu ngay, 3 mẫu đòi chọn người, kênh hoặc địa chỉ webhook rồi mới lưu. |
+| T3 | Dựng luồng dạng khối, dùng kết quả bước trước | Xong | Đã chạy thật luật theo lịch: bước 2 nhận đúng số, liên kết, thông báo của bước 1. Chỉ luật do Rust thực thi. |
 | T4 | Thẻ tương tác vào kênh tin nhắn | Xong | Chỉ luật do Rust thực thi mới gửi dạng thẻ; nút "Mở phiếu" chỉ hiện khi sự kiện có đối tượng |
 | T5 | Thêm sự kiện nguồn | Một phần | Đã bấm thử "đặt phòng mới", công việc quá hạn có ca đơn vị; đề xuất quá hạn, đơn nghỉ mới, cấp tài sản chưa chạy thử |
 | T6 | Nhận webhook từ ngoài | Xong | |
@@ -126,6 +126,7 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | `training` | Thống kê **tỷ lệ xác nhận quy chế theo phòng** thành báo cáo riêng | Xong |
 | `training` | Nhập Excel hàng loạt câu hỏi vào ngân hàng | Xong |
 | `training` | Nhận xét/đánh giá khóa học của học viên sau khi hoàn thành | Xong |
+> Chấm lại 28/12/2026 11:02 (đợt 2, phiên w7): 25 mục `ipm`, `gpmb`, `assets` = 21 Xong, 1 Một phần, 3 Không làm; A10, T2, T3 Xong, A9 Một phần. Số đếm dưới đây là của lần lập bảng đầu.
 
 ## Tóm tắt số lượng
 
@@ -178,7 +179,7 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Cao** | `drive` | **Xem trước PDF ngay trong ngăn chi tiết** (không tải về, không mở tab mới) | Lark Drive | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có `GET /api/files/{id}?inline=1`; nhánh `fe/con-sot` đã bổ sung khung xem PDF nội tuyến. |
 | ~~Cao~~ (đã làm máy chủ) | `drive` | **"Gửi trình ký" ngay từ tệp PDF trong Drive**, tự bật khóa xóa tệp nguồn | Lark Drive & Sign | Vừa | Cần máy chủ | Máy chủ đã có (nhánh `fix/may-chu-dot2`) — xem bảng phân hệ. |
 | **Cao** | `drive` | **Huy hiệu "Khóa trình ký"** trên dòng tệp và trong ngăn chi tiết | Lark Drive | Vừa | Cần máy chủ | Lõi đã chặn xóa/ghi đè tệp đang trình ký kể cả quản trị, nhưng danh sách Drive chưa trả cờ đó nên người dùng chỉ biết khi thao tác bị từ chối. |
-| **Cao** | `gpmb` | Cảnh báo hạn niêm yết dự thảo và hạn thông báo thu hồi đất | Không có ở Base/Lark — suy từ tham số của chính phân hệ | Vừa | Cần máy chủ | `listing_days`, `notice_days_agri`, `notice_days_nonagri` được lưu và hiển thị nhưng không tuyến nào dùng để tính cảnh báo; chỉ `payment_days` có cờ `overdue_payment`. |
+| **Cao** | `gpmb` | Cảnh báo hạn niêm yết dự thảo và hạn thông báo thu hồi đất | Không có ở Base/Lark — suy từ tham số của chính phân hệ | Vừa | **Xong** (28/12/2026 11:02) | Nút "Cảnh báo hạn" và dải cảnh báo trong hồ sơ. |
 | **Cao** | `kpi` | Mở danh sách bằng chứng ngay từ dòng tiêu chí (danh sách việc đúng hạn / trễ hạn, lượt điểm danh họp) | Lark "Evidence-linked Review" | Vừa | Cần máy chủ | Máy chủ đã trả số tổng hợp trong `suggestions`, nhưng chưa có tuyến trả **danh sách chi tiết** để mở ra đối chiếu. Cần một tuyến đọc, lọc theo quyền. |
 | **Cao** | `meetings` | **Tìm giờ trống (lưới rảnh/bận)**: xem song song lịch bận của từng người được mời, ngày nghỉ phép và lịch phòng trên một trục thời gian khi đang chọn giờ | Lark Calendar | Vừa | Cần máy chủ | Hiện chỉ báo trùng **sau khi** đã chọn giờ (`/check`). Cần tuyến `GET /api/meetings/availability` — chỉ trả `start_at, end_at, status: busy\ |
 | ~~Cao~~ (đã làm máy chủ) | `onboarding` | **Biểu mẫu khai báo thông tin cá nhân của người mới → đề xuất cập nhật Hồ sơ nhân sự** | Base Onboard (thư mời hội nhập) | Vừa | Cần máy chủ | Máy chủ đã chạy ở Rust (nhánh `fix/may-chu-dot2`) — xem bảng phân hệ. |
@@ -189,9 +190,9 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Cao** | `tables` | **Thanh tổng hợp cuối bảng** (Đếm, Tổng, Trung bình cho cột số/tiền), lưu theo chế độ xem | Lark Base | Vừa | Cần máy chủ | Việc đối chiếu số liệu hiện phải xuất Excel rồi tự tính. Máy chủ chưa có tuyến trả số tổng hợp. |
 | **Cao** | `training` | Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Vừa | Cần máy chủ | Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
 | **Cao** | `workflow` | **In phiếu khổ A4 không cần mẫu Word** | Base Workflow (in phiếu) | Nhỏ (UI) | Đã có API (chỉ UI) | Đã làm ở nhánh `fe/in-an` (`WfPrintPreview.vue`). |
-| **Cao** | `assets` | Nhập tài sản từ **Excel** (.xlsx) thay vì chỉ CSV | Base Asset | Vừa | Còn phụ thuộc Node / cần port Rust | Hiện `/api/assets/import` và `?format=xlsx` của tệp mẫu đều do Node phục vụ; Rust chưa có crate đọc/ghi xlsx. Người dùng thực tế gửi sổ tài sản dạng .xlsx, phải "Lưu dạng CSV UTF-8" thủ công — bước hay sai nhất khi chuyển số liệu. |
+| **Cao** | `assets` | Nhập tài sản từ **Excel** (.xlsx) thay vì chỉ CSV | Base Asset | Vừa | **Xong** (28/12/2026 11:02) | Rust tự đọc .xlsx/CSV và phát tệp mẫu Excel. |
 | **Cao** | `hrm` | **Bàn giao nhân sự** khi thôi việc / điều động: danh sách việc, tệp, quyền cần chuyển sang người kế nhiệm | Base HRM | Vừa | Còn phụ thuộc Node / cần port Rust | Tài liệu ghi "Proxy-Node", nhưng thực tế **không có tuyến Rust nào** cho việc này và giao diện cũ cũng không có màn hình — coi như chưa có cả hai lớp. Đây là việc thường xuyên của một Ban QLDA khi luân chuyển cán bộ. |
-| **Cao** | `ipm` | Lịch nhắc tự động hằng ngày (bảo lãnh, mốc tiến độ) chạy ở máy chủ Rust | Nghiệp vụ (ghi chú đầu `ipm.rs`) | Vừa | Còn phụ thuộc Node / cần port Rust | Hiện lịch 07:40 vẫn do Node chạy; Rust chỉ có chạy tay `POST /api/ipm/reminders/run`. |
+| **Cao** | `ipm` | Lịch nhắc tự động hằng ngày (bảo lãnh, mốc tiến độ) chạy ở máy chủ Rust | Nghiệp vụ (ghi chú đầu `ipm.rs`) | Vừa | **Xong** (28/12/2026 11:02) | Cổng Rust tự chạy 07:40 (bảo lãnh, mốc tiến độ). |
 | **Cao** | `admin` | **Giao diện nhóm người dùng** (tổ công tác, ban chỉ đạo, hội đồng) + vai trò thừa hưởng theo nhóm | Base Account (nhóm) | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ **đã có đủ** (`/api/groups/*` bên Node); chỉ thiếu giao diện — xem mục I. Cơ quan nhỏ lập tổ công tác liên tục. |
 | **Cao** | `admin` | **Quên mật khẩu / đặt lại bằng email** trên giao diện mới | Base Account · Lark `d15` | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có `/api/auth/forgot`, `/api/auth/reset` và cấu hình SMTP; chỉ thiếu hai màn. |
 | **Cao** | `admin` | **Tự sửa hồ sơ cá nhân + quyền công khai/riêng tư + nhận thông báo qua email** | Base Account | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có `/api/me/profile`, `/api/me/privacy`, `/api/me/notify-prefs`, `/api/me/avatar`. |
@@ -201,9 +202,9 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Cao** | `tables` | Nhắc **không thu thập CCCD / số tài khoản / thông tin người dân** ngay khi tạo bảng và tạo biểu mẫu công khai | Lark (ràng buộc bảo mật §6) | Nhỏ (UI) | Đã có API (chỉ UI) | Chưa có ở cả hai giao diện; là ranh giới bảo mật đã chốt của dự án — nên hiện thành dải nhắc cố định. |
 | **Cao** | `workflow` | **Kéo thả Kanban theo bước** (bản cũ đã có, giao diện mới bỏ mất) | Base Workflow | Nhỏ (UI) | Đã có API (chỉ UI) | Không phải thiếu ở máy chủ — chỉ là giao diện; xếp đầu danh sách việc phải làm lại. |
 | **Cao** | `workflow` | **Chuyển bước nhanh ngay trong thông báo / trên điện thoại** (Chuyển bước · Trả về · Xem, kèm 3–5 trường chính) | Lark (thẻ tác vụ) | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ chưa có tuyến rút gọn; tạm dùng `forward`/`back` hiện có từ bảng thông báo. |
-| **Vừa** | `assets` | Xuất Excel (.xlsx) cho sổ TSCĐ, sổ CCDC, báo cáo tổng hợp (ngoài CSV) | Chuẩn Base + thói quen Phòng KH-TC | Vừa | Cần kiểm tra API | Rust chuyển mọi `format` sang Node; cần kiểm bản Node có nhánh `xlsx` cho từng báo cáo hay chỉ `csv` (cần kiểm). |
+| **Vừa** | `assets` | Xuất Excel (.xlsx) cho sổ TSCĐ, sổ CCDC, báo cáo tổng hợp (ngoài CSV) | Chuẩn Base + thói quen Phòng KH-TC | Vừa | **Xong** (28/12/2026 11:02) | Nút "Excel" trong Báo cáo; Rust tự dựng tệp. |
 | **Vừa** | `esign` | Bàn giao lượt ký cho người được ủy quyền | Base Sign | Vừa | Cần kiểm tra API | Giao diện cũ có hiển thị "Nhận bàn giao từ …" nhưng mã Rust của esign chưa trả trường này (cần kiểm với phân hệ ủy quyền). |
-| **Vừa** | `gpmb` | Nhắc hạn tự động (thông báo/thư khi quá hạn chi trả) | Không có ở Base/Lark | Vừa | Cần kiểm tra API | Máy chủ chỉ tính cờ khi có người mở danh sách; không thấy tác vụ định kỳ cho `gpmb` (cần kiểm phía Node). |
+| **Vừa** | `gpmb` | Nhắc hạn tự động (thông báo/thư khi quá hạn chi trả) | Không có ở Base/Lark | Vừa | **Xong** (28/12/2026 11:02) | Thông báo trong hệ thống 07:50 hằng ngày; không gửi thư. |
 | **Vừa** | `news` | Bình luận nhiều tầng (trả lời lồng nhau) | Lark | Vừa | Cần kiểm tra API | Bình luận dùng bảng chung, cần kiểm mức hỗ trợ trả lời lồng. |
 | **Vừa** | `requests` | SLA tính theo **lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Cần kiểm tra API | Hiện tính theo giờ làm việc; cần kiểm lại mức hỗ trợ ngày lễ (cần kiểm). |
 | **Vừa** | `workflow` | **SLA theo lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Cần kiểm tra API | Hiện tính theo ngày làm việc; cần kiểm lại mức hỗ trợ ngày lễ **(cần kiểm)**. |
@@ -212,8 +213,8 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Vừa** | `admin` | **Nhật ký thao tác nhạy cảm có kết quả 200/403** và bộ lọc riêng cho hành động nhạy cảm | Lark `d17` | Vừa | Cần máy chủ | Nhật ký hiện ghi hành động nhưng không tách nhóm "thao tác nhạy cảm" cũng không lưu kết quả bị từ chối. |
 | **Vừa** | `admin` | **Command Palette `Ctrl+K`** + bảng phím tắt (`g n`, `g t`, `g r`, `?`) | Lark `d20` | Vừa | Cần máy chủ | Tìm kiếm toàn cục đã có; thiếu lớp phủ lệnh nhanh và điều hướng bằng bàn phím. |
 | **Vừa** | `admin` | **Chỉ báo trạng thái kết nối SSE** (*Đã kết nối / Đang kết nối lại*) và **xử lý nhanh ngay trên thẻ thông báo** | Lark `d18`, `notifications-search` | Vừa | Cần máy chủ | Hiện chỉ có chuông + danh sách; bấm là mở trang chi tiết. |
-| **Vừa** | `assets` | Lịch bảo dưỡng định kỳ có nhắc việc tự động, không chỉ cột "hạn kế tiếp" | Base Asset (bảo dưỡng) | Vừa | Cần máy chủ | Hiện chỉ có `next_maintenance_date` + bộ lọc "đến hạn bảo dưỡng"; không ai được nhắc nếu không mở sổ ra lọc. Có thể làm bằng thông báo định kỳ, không cần module mới. |
-| **Vừa** | `assets` | Đề xuất mua sắm tài sản gắn thẳng vào tài sản hình thành sau đó | Base Asset + Base Request | Vừa | Cần máy chủ | Cơ quan đã có phân hệ Đề xuất; chỉ cần nối: đề xuất được duyệt → gợi ý ghi tăng tài sản với chứng từ sẵn. |
+| **Vừa** | `assets` | Lịch bảo dưỡng định kỳ có nhắc việc tự động, không chỉ cột "hạn kế tiếp" | Base Asset (bảo dưỡng) | Vừa | **Xong** (28/12/2026 11:02) | Thông báo nhắc 07:45 hằng ngày. |
+| **Vừa** | `assets` | Đề xuất mua sắm tài sản gắn thẳng vào tài sản hình thành sau đó | Base Asset + Base Request | Vừa | **Xong** (28/12/2026 11:02) | Chọn đề xuất đã duyệt khi ghi tăng để điền số chứng từ (không lập liên kết cấu trúc). |
 | **Vừa** | `attendance` | Kết nối trực tiếp máy chấm công (đẩy dữ liệu tự động) | Base Checkin | Vừa | Cần máy chủ | Hiện nhập tệp CSV thủ công; đủ cho cơ quan nhỏ nhưng tốn công hằng tháng. |
 | **Vừa** | `automation` | Bộ **kịch bản liên ứng dụng dựng sẵn** phong phú (tuyển dụng → tiếp nhận, nhân sự → đề xuất, v.v.) | Base (nhóm bài tích hợp API/Webhook) | Vừa | Cần máy chủ | Hiện có 6 mẫu; máy chủ là bộ máy luật tổng quát nên chỉ cần bổ sung mẫu. |
 | **Vừa** | `automation` | Trình dựng luồng **trực quan dạng khối** nối dọc, bước sau dùng được kết quả bước trước làm biến | Lark Automation | Vừa | Cần máy chủ | Phần bố cục khối làm được ngay ở giao diện; phần "biến đầu ra của bước trước" cần máy chủ hỗ trợ. |
@@ -239,16 +240,16 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Vừa** | `goals` | Sơ đồ căn chỉnh dạng bản đồ (nút – đường nối, xem ngang/dọc) | Lark OKR (docs/lark/goals-okr.md) | Vừa | Cần máy chủ | Dữ liệu `parent_id` đã đủ để vẽ; chưa có tuyến `alignment-tree` riêng (không bắt buộc). |
 | **Vừa** | `goals` | KR lấy số từ cột tổng hợp của Bảng dữ liệu | Lark OKR | Vừa | Cần máy chủ | Hữu ích cho chỉ tiêu giải ngân, GPMB; máy chủ chưa có. |
 | **Vừa** | `goals` | Sao chép khung mục tiêu từ kỳ trước | Lark OKR (docs/lark/goals.md) | Vừa | Cần máy chủ | Máy chủ chưa có; tạm dùng Xuất Excel kỳ trước → Nhập Excel kỳ mới. |
-| **Vừa** | `gpmb` | Xuất danh sách hồ sơ ra Excel | Không có ở Base/Lark | Vừa | Cần máy chủ | Chỉ xuất được báo cáo tổng hợp. Nếu làm phải lược cột theo quyền như danh sách. |
-| **Vừa** | `gpmb` | Xem lịch sử thay đổi của một hồ sơ | Không có ở Base/Lark | Vừa | Cần máy chủ | Nhật ký có ghi (chỉ mã hồ sơ + tên trường đổi) nhưng phân hệ không có tuyến đọc lại theo hồ sơ. |
-| **Vừa** | `gpmb` | Thao tác hàng loạt (phân Tổ/cán bộ, ghi nhận một bước cho nhiều hồ sơ) | Không có ở Base/Lark | Vừa | Cần máy chủ | Mọi tuyến ghi đều theo từng hồ sơ; dự án vài trăm hộ sẽ phải bấm từng cái. |
+| **Vừa** | `gpmb` | Xuất danh sách hồ sơ ra Excel | Không có ở Base/Lark | Vừa | **Xong** (28/12/2026 11:02) | Nút "Xuất danh sách", lược cột theo quyền. |
+| **Vừa** | `gpmb` | Xem lịch sử thay đổi của một hồ sơ | Không có ở Base/Lark | Vừa | **Xong** (28/12/2026 11:02) | Thẻ "Lịch sử" trong hồ sơ. |
+| **Vừa** | `gpmb` | Thao tác hàng loạt (phân Tổ/cán bộ, ghi nhận một bước cho nhiều hồ sơ) | Không có ở Base/Lark | Vừa | **Xong** (28/12/2026 11:02) | Chọn nhiều hồ sơ: phân Tổ, cán bộ, ghi một bước. |
 | **Vừa** | `hrm` | **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Base HRM (hợp đồng) | Vừa | Cần máy chủ | Hiện chỉ tạo và tải tệp .docx. Phân hệ `esign` đã có — cần nối "Tạo văn bản → trình ký". |
 | **Vừa** | `hrm` | **Duyệt quyết định theo luồng + SLA** (hiện chỉ lập rồi áp dụng) | Base HRM | Vừa | Cần máy chủ | Quyết định nhân sự thực tế phải qua Giám đốc ký; hiện hệ thống coi như đã ký sẵn. Có thể nối sang phân hệ `workflow`. |
-| **Vừa** | `ipm` | Tìm kiếm toàn cục, ô tổng hợp trang chủ, bàn giao dự án khi cán bộ nghỉ việc | Nghiệp vụ (hook của Node, tài liệu nhóm E) | Vừa | Cần máy chủ | Chưa có tuyến Rust. |
-| **Vừa** | `ipm` | Tệp đính kèm cho gói thầu (hồ sơ mời thầu, QĐ phê duyệt kết quả) | Nghiệp vụ | Vừa | Cần máy chủ | Thực thể `ipm_package` đã đăng ký quyền tệp nhưng chưa giao diện nào gắn. |
-| **Vừa** | `ipm` | Nhập hàng loạt từ Excel (dự án, hợp đồng, kế hoạch vốn) | Lark (bảng nhập liệu) | Vừa | Cần máy chủ | Không có tuyến nhập. |
-| **Vừa** | `ipm` | Xem nhật ký thay đổi ngay trong chi tiết dự án, hợp đồng | Lark (lịch sử bản ghi) | Vừa | Cần máy chủ | Máy chủ có ghi nhật ký cho mọi thao tác nhưng không có tuyến `ipm` để đọc. |
-| **Vừa** | `ipm` | Trình duyệt/ký hồ sơ thanh toán trước khi ghi nhận giải ngân | Nghiệp vụ | Vừa | Cần máy chủ | Giải ngân hiện là ghi nhận thủ công, không gắn phiếu quy trình. |
+| **Vừa** | `ipm` | Tìm kiếm toàn cục, ô tổng hợp trang chủ, bàn giao dự án khi cán bộ nghỉ việc | Nghiệp vụ (hook của Node, tài liệu nhóm E) | Vừa | **Một phần** (28/12/2026 11:02) | Đã tìm được dự án ở ô tìm kiếm chung. Ô tổng hợp trang chủ và bàn giao khi nghỉ việc vẫn do lõi Node làm. |
+| **Vừa** | `ipm` | Tệp đính kèm cho gói thầu (hồ sơ mời thầu, QĐ phê duyệt kết quả) | Nghiệp vụ | Vừa | **Xong** (28/12/2026 11:02) | Đã có sẵn trước đợt này; chỉ chấm lại. |
+| **Vừa** | `ipm` | Nhập hàng loạt từ Excel (dự án, hợp đồng, kế hoạch vốn) | Lark (bảng nhập liệu) | Vừa | **Xong** (28/12/2026 11:02) | Nút "Nhập Excel": tệp mẫu, xem thử, ghi. |
+| **Vừa** | `ipm` | Xem nhật ký thay đổi ngay trong chi tiết dự án, hợp đồng | Lark (lịch sử bản ghi) | Vừa | **Xong** (28/12/2026 11:02) | Mục "Lịch sử thay đổi" trong chi tiết dự án, hợp đồng. |
+| **Vừa** | `ipm` | Trình duyệt/ký hồ sơ thanh toán trước khi ghi nhận giải ngân | Nghiệp vụ | Vừa | **Xong** (28/12/2026 11:02) | Tùy chọn bắt buộc gắn phiếu đề xuất đã duyệt khi ghi giải ngân (mặc định tắt). Không thêm ký số riêng. |
 | **Vừa** | `kpi` | Bảng điều hành lãnh đạo tùy biến: lưới thẻ chỉ số (việc đúng hạn, duyệt đúng hạn, tiến độ mục tiêu quý) + ghim bộ lọc Kỳ / Phòng | Lark BI Dashboard (đặc tả `kpi-dashboard.md`) | Vừa | Cần máy chủ | Máy chủ chưa có tuyến nào: đặc tả đề nghị `/api/dashboard/overview` và `/api/dashboard/layouts`, chưa tồn tại trong mã. Chỉ được lấy số liệu tổng hợp non-PII, trưởng phòng chỉ thấy phòng mình. |
 | **Vừa** | `kpi` | Lấy lại số liệu gợi ý mới nhất khi phiếu còn nháp (nút "tính lại gợi ý") | Lark (đặc tả đề nghị `/refresh-evidence`) | Vừa | Cần máy chủ | Hiện gợi ý tính khi tải phiếu; chưa có tuyến riêng. Người dùng không biết số liệu chụp lúc nào. |
 | **Vừa** | `kpi` | Ảnh chụp bằng chứng tại thời điểm chốt kỳ (lưu lại số liệu công việc / họp để giải trình về sau) | Lark (bảng `rs_kpi_calibration`) | Vừa | Cần máy chủ | Hiện kết quả quý và năm có lưu `snapshot`, nhưng phiếu tháng không lưu ảnh chụp số liệu nguồn. Sau khi dữ liệu Công việc thay đổi thì không dựng lại được căn cứ cũ. |
@@ -288,7 +289,7 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Vừa** | `workflow` | **Bước ký điện tử nằm trong luồng** (tự đẩy tệp sang ký, tự khóa tệp, hiện tiến độ ký trên dòng thời gian) | Lark Approval | Vừa | Cần máy chủ | Hiện ký điện tử là khối riêng thao tác tay + “Ký và chuyển bước”. |
 | **Vừa** | `esign` | Cấp số trong luồng ký xử lý ngay trên Rust | Base Sign | Vừa | Còn phụ thuộc Node / cần port Rust | Đang chuyển tiếp sang Node; phụ thuộc Node còn chạy. |
 | **Vừa** | `admin` | **Cây phòng ban dạng cây** (kéo thả sắp xếp, gộp/tách đơn vị) | Lark `d17` · Base Account | Nhỏ (UI) | Đã có API (chỉ UI) | Hiện là bảng phẳng; máy chủ đã có `parent_id` và `sort_order`. |
-| **Vừa** | `assets` | Quét mã bằng **máy ảnh điện thoại** (không cần máy quét rời) | Lark (đặc tả D1 — kiểm kê trên mobile ≤ 768px) | Nhỏ (UI) | Đã có API (chỉ UI) | Thuần giao diện: thêm nút mở máy ảnh ở ô quét của Chi tiết đợt kiểm kê, giải mã tại trình duyệt rồi gọi `POST /api/assets/audits/{aid}/scan` như hiện nay. Đi kiểm kê trong kho không ai cầm máy tính xách tay. |
+| **Vừa** | `assets` | Quét mã bằng **máy ảnh điện thoại** (không cần máy quét rời) | Lark (đặc tả D1 — kiểm kê trên mobile ≤ 768px) | Nhỏ (UI) | **Xong** (28/12/2026 11:02) | Nút "Quét bằng máy ảnh" trong đợt kiểm kê. Chưa thử trên điện thoại thật; trình duyệt không hỗ trợ thì báo gõ mã. |
 | **Vừa** | `attendance` | Nút "giải trình / bổ sung công" ngay trên từng dòng ngày bất thường của bảng công | Lark Attendance | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã đủ (đề xuất chấm công); chỉ là cách bố trí giao diện — nên làm khi dựng lịch tháng. **Đã làm 26/12/2026** (bấm ngày → hộp chi tiết → tạo đề xuất đúng ngày; chưa có nút ngay trên ô). |
 | **Vừa** | `attendance` | Thẻ chấm công + số dư quỹ phép gộp một màn cá nhân | Lark Attendance & Timeoff | Nhỏ (UI) | Đã có API (chỉ UI) | Chỉ cần giao diện, ghép `/attendance/my` với `/timeoff/balances`. |
 | **Vừa** | `docs` | Thẻ duyệt nhanh trên điện thoại (bút phê, duyệt cấp số ≤ 768px) | Lark (đặc tả D1) | Nhỏ (UI) | Đã có API (chỉ UI) | Thuần giao diện; máy chủ đã đủ. Lãnh đạo hay dùng điện thoại. |
@@ -298,7 +299,7 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Vừa** | `tasks` | Bấm huy hiệu trạng thái ngay trên dòng danh sách để đổi nhanh | Lark Tasks (docs/lark/tasks.md) | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có `/start`, `/move`; chỉ thiếu giao diện. |
 | **Vừa** | `timeoff` | Trung tâm cá nhân gộp chấm công + số dư các quỹ phép + biến động trên một màn | Lark Attendance & Timeoff | Nhỏ (UI) | Đã có API (chỉ UI) | Dữ liệu đã đủ ở API (`/timeoff/balances`, `/timeoff/ledger`, `/attendance/my`); chỉ cần giao diện. |
 | **Vừa** | `workflow` | **Gắn quy trình với Bảng dữ liệu và Tự động hóa** (sinh phiếu tự động từ sự kiện, ghi ngược kết quả vào bảng) | Base Workflow + API-Webhook | Nhỏ (UI) | Đã có API (chỉ UI) | Máy chủ đã có catalog sự kiện `workflow.created/stage/done/failed` trong phân hệ Tự động hóa; giao diện Quy trình chưa có chỗ xem/cấu hình. |
-| **Vừa** | `assets` | Linh kiện, vật tư tiêu hao kèm tồn kho (nhập – xuất – tồn, cấp phát vật tư) | Base Asset | — | Ngoài phạm vi | Ngoài phạm vi đã chốt (Node cũng không có). Cơ quan nhỏ vẫn cần theo dõi mực in, vật tư văn phòng — hiện ghi tạm thành CCDC. |
+| **Vừa** | `assets` | Linh kiện, vật tư tiêu hao kèm tồn kho (nhập – xuất – tồn, cấp phát vật tư) | Base Asset | — | **Không làm** (28/12/2026 11:02) | Ngoài phạm vi đã chốt. |
 | **Vừa** | `hrm` | **Chính sách bảo hiểm, phúc lợi** gán theo nhân sự | Base HRM | — | Ngoài phạm vi | Chưa clone (ngoài phạm vi giai đoạn này). Với cơ quan nhà nước nhỏ, BHXH đã theo lương nên mức cần không cao. |
 | **Thấp** | `delegation` | Xuất Excel (ngoài CSV) | Chuẩn Node | Vừa | Cần kiểm tra API | Rust chuyển tiếp mọi `format` sang Node; bản Node chỉ thấy nhánh `csv` (cần kiểm `xlsx`). |
 | **Thấp** | `news` | Mở/đóng kênh, tắt thông báo riêng cho một bình chọn | Base Inside | Vừa | Cần kiểm tra API | Tài liệu đối chiếu ghi Base có; tuyến hiện tại không có thao tác này (cần kiểm). |
@@ -307,8 +308,8 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Thấp** | `admin` | **Lọc thông báo "Quan trọng – cần xác nhận đã đọc"** và nút xác nhận đọc ngay trong thông báo | Lark `d18` | Vừa | Cần máy chủ | Gắn với phân hệ Bảng tin (`POST /api/news/{id}/read`). |
 | **Thấp** | `admin` | **Xem trước tác động trước khi lưu phân quyền** (vai trò này sẽ mất/được thêm quyền gì, ảnh hưởng bao nhiêu người) | Lark `d17` | Vừa | Cần máy chủ | Hiện chỉ cảnh báo số người đang giữ vai trò. |
 | **Thấp** | `admin` | Sổ **mời / tự đăng ký tài khoản khách** qua liên kết có hạn | Base Account | Vừa | Cần máy chủ | Hiện quản trị phải tạo tay từng tài khoản khách. |
-| **Thấp** | `assets` | Hành động tùy chỉnh trên tài sản (tự định nghĩa thêm nghiệp vụ ngoài 6 loại) | Base Asset | Vừa | Cần máy chủ | 6 nghiệp vụ hiện có đã phủ quy chế quản lý tài sản công; chưa cần. |
-| **Thấp** | `assets` | Trường dữ liệu tùy biến cho tài sản | Base Asset | Vừa | Cần máy chủ | Xem dòng 81 bảng mục 2 — máy chủ chưa có. 27 trường cố định đang đủ cho sổ TSCĐ và CCDC. |
+| **Thấp** | `assets` | Hành động tùy chỉnh trên tài sản (tự định nghĩa thêm nghiệp vụ ngoài 6 loại) | Base Asset | Vừa | **Không làm** (28/12/2026 11:02) | Chưa cần: 6 nghiệp vụ hiện có đủ dùng. |
+| **Thấp** | `assets` | Trường dữ liệu tùy biến cho tài sản | Base Asset | Vừa | **Xong** (28/12/2026 11:02) | Đã có sẵn trước đợt này; chỉ chấm lại. |
 | **Thấp** | `attendance` | Ứng dụng di động chấm công riêng | Base Checkin | Vừa | Cần máy chủ | Đã có chấm công theo vị trí trên trình duyệt di động. |
 | **Thấp** | `attendance` | Làm việc theo giờ (ca theo giờ, lương theo giờ, công thức riêng) | Base Hourly | Vừa | Cần máy chủ | Chỉ có ở mức rút gọn trong bộ tính công. |
 | **Thấp** | `attendance` | Tạo và đồng bộ ngày nghỉ lễ ngay trong phân hệ chấm công | Base Schedule / Timesheet | Vừa | Cần máy chủ | Ngày lễ quản lý ở Quản trị hệ thống, dùng chung. |
@@ -332,12 +333,12 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Thấp** | `goals` | Check-in tự động từ nguồn ngoài qua webhook | Base Goal | Vừa | Cần máy chủ | Đã có KR tự tính theo công việc liên kết; nguồn khác đi qua phân hệ tự động hóa. |
 | **Thấp** | `goals` | Mức tự tin riêng cho từng KR | Lark OKR | Vừa | Cần máy chủ | Hiện mức tự tin ghi ở cấp mục tiêu. |
 | **Thấp** | `goals` | Bình luận / ghi nhận ngay dưới từng lần check-in | Lark OKR | Vừa | Cần máy chủ | Hiện bình luận ở cấp mục tiêu. |
-| **Thấp** | `gpmb` | In/soạn văn bản từ hồ sơ (biên bản, giấy xác nhận, thông báo) | Không có ở Base/Lark | Vừa | Cần máy chủ | Phân hệ không có tuyến sinh tệp văn bản theo hồ sơ. |
+| **Thấp** | `gpmb` | In/soạn văn bản từ hồ sơ (biên bản, giấy xác nhận, thông báo) | Không có ở Base/Lark | Vừa | **Xong** (28/12/2026 11:02) | Nút "Soạn từ mẫu Word": điền dữ liệu hồ sơ vào mẫu .docx người dùng tải lên. |
 | **Thấp** | `hrm` | **Gợi ý mã nhân viên** khi tạo hồ sơ mới | Base HRM | Vừa | Cần máy chủ | Mã hiện nhập tay, dễ trùng. |
 | **Thấp** | `hrm` | **Quản lý vi phạm nội quy lao động** (nhóm quy định, lập biên bản vi phạm) | Base HRM | Vừa | Cần máy chủ | Phần kỷ luật đang nằm ở thẻ Khen thưởng–Kỷ luật và ở sổ vi phạm của phân hệ `kpi`. |
 | **Thấp** | `hrm` | **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | Base HRM | Vừa | Cần máy chủ | Hiện sửa thẳng qua hồ sơ. |
-| **Thấp** | `ipm` | Sửa một đánh giá nhà thầu | Nghiệp vụ | Vừa | Cần máy chủ | Chỉ có thêm và xóa. |
-| **Thấp** | `ipm` | Xuất báo cáo ra Word/PDF theo mẫu biểu cấp trên | Nghiệp vụ | Vừa | Cần máy chủ | Chỉ có Excel và in từ trình duyệt; mẫu biểu chỉ đổi được tên cột. |
+| **Thấp** | `ipm` | Sửa một đánh giá nhà thầu | Nghiệp vụ | Vừa | **Xong** (28/12/2026 11:02) | Nút "Sửa" trong chi tiết hợp đồng. |
+| **Thấp** | `ipm` | Xuất báo cáo ra Word/PDF theo mẫu biểu cấp trên | Nghiệp vụ | Vừa | **Xong** (28/12/2026 11:02) | Xuất Word cho báo cáo giám sát đầu tư; PDF dùng chức năng in của trình duyệt. |
 | **Thấp** | `meetings` | **Trạng thái cuộc họp “đang họp / đã kết thúc”** (hiện chỉ có `scheduled` và `cancelled`) | Lark Meetings | Vừa | Cần máy chủ | Giao diện đang suy “đã diễn ra” từ `end_at < hiện tại`. Đủ dùng cho cơ quan nhỏ. |
 | **Thấp** | `meetings` | **Phản hồi “Có thể tham dự” (`tentative`)** và “xin dự trực tuyến” | Lark Calendar | Vừa | Cần máy chủ | Hiện chỉ có `pending / accept / decline`. |
 | **Thấp** | `meetings` | **Họp trực tuyến / kết hợp**: đường dẫn phòng họp trực tuyến trên thẻ cuộc họp | Lark Meetings | Vừa | Cần máy chủ | Cần cột `meeting_mode`, `online_link`. |
@@ -373,14 +374,14 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | **Thấp** | `workflow` | **Luồng rẽ nhánh dạng cây** (Nếu / Ngược lại, khối song song, nhiều bước chạy cùng lúc) | Lark (trình dựng luồng) | Vừa | Cần máy chủ | Hiện là chuỗi bước tuyến tính có điều kiện tự chuyển bước — đủ cho cơ quan nhỏ. |
 | **Thấp** | `workflow` | **In mã QR tra cứu phiếu** trên bản in | Base Workflow (in QR) | Vừa | Cần máy chủ | Khớp với dự án QR hồ sơ của Ban; chưa có cả ở máy chủ lẫn giao diện. |
 | **Thấp** | `delegation` | Thẻ xác nhận / thu hồi gọn trên điện thoại | Lark (đặc tả D1) | Nhỏ (UI) | Đã có API (chỉ UI) | Thuần giao diện. |
-| **Thấp** | `gpmb` | Lọc danh sách theo bước hoàn thành gần nhất | Máy chủ đã có (`step=`), giao diện chưa dùng | Nhỏ (UI) | Đã có API (chỉ UI) | Chỉ cần thêm ô lọc. |
-| **Thấp** | `ipm` | Biểu đồ đường thời gian (kiểu Gantt) cho mốc tiến độ và thời hạn hợp đồng | Lark (vỏ §2.5 chỉ nêu thẻ, chưa có thiết kế) | Nhỏ (UI) | Đã có API (chỉ UI) | Dữ liệu đã đủ ở `…/progress` và hợp đồng; chỉ cần giao diện. |
+| **Thấp** | `gpmb` | Lọc danh sách theo bước hoàn thành gần nhất | Máy chủ đã có (`step=`), giao diện chưa dùng | Nhỏ (UI) | **Xong** (28/12/2026 11:02) | Đã có sẵn trên giao diện trước đợt này; chỉ chấm lại. |
+| **Thấp** | `ipm` | Biểu đồ đường thời gian (kiểu Gantt) cho mốc tiến độ và thời hạn hợp đồng | Lark (vỏ §2.5 chỉ nêu thẻ, chưa có thiết kế) | Nhỏ (UI) | **Xong** (28/12/2026 11:02) | Biểu đồ mốc tiến độ trong chi tiết dự án. |
 | **Thấp** | `kpi` | Thanh so sánh nhanh "kỳ này so với kỳ trước" (+3,5 điểm) và so với bình quân phòng, ngay trên phiếu | Lark "Period Comparison Strip" | Nhỏ (UI) | Đã có API (chỉ UI) | Dữ liệu đã có qua `/api/kpi/compare`; thuần giao diện. |
 | **Thấp** | `training` | **Huy hiệu/chứng nhận hiển thị trên hồ sơ cá nhân** (Certificate Badge) | Lark (mục trải nghiệm Training) | Nhỏ (UI) | Đã có API (chỉ UI) | Thuần giao diện: lấy từ `GET /api/training/my` rồi gắn vào trang hồ sơ. |
 | **Thấp** | `attendance` | Chấm công bằng Wifi, nhận diện khuôn mặt, sinh trắc học | Base Checkin | — | Ngoài phạm vi | Cần ứng dụng di động + phần cứng; ngoài phạm vi. |
 | **Thấp** | `chat` | Gọi thoại / gọi video trong nhóm | Base Message, Lark | — | Ngoài phạm vi | Ngoài phạm vi hiện tại. |
 | **Thấp** | `dashboard` | Nhúng nguồn ngoài (Power BI, bảng tính) vào bảng | Base Xspace | — | Ngoài phạm vi | Không phù hợp bối cảnh nội bộ, cũng kéo theo rủi ro lộ dữ liệu ra ngoài. |
-| **Thấp** | `gpmb` | Trao đổi nội bộ trong hồ sơ | Base có bình luận ở hầu hết ứng dụng | — | Ngoài phạm vi | Cố ý tắt (`can_comment = false`) để tên/CCCD không trôi vào bình luận và thông báo. Không nên bật. |
+| **Thấp** | `gpmb` | Trao đổi nội bộ trong hồ sơ | Base có bình luận ở hầu hết ứng dụng | — | **Không làm** (28/12/2026 11:02) | Cố ý tắt để tên, số giấy tờ không trôi vào bình luận và thông báo. |
 | **Thấp** | `hrm` | **Thành tựu – cống hiến** (đề cử, trao thưởng) | Base HRM | — | Ngoài phạm vi | Ngoài phạm vi; thi đua khen thưởng đang làm trên giấy. |
 | **Thấp** | `hrm` | **Ứng dụng di động** xem hồ sơ, giấy tờ | Base (app) | — | Ngoài phạm vi | Ngoài phạm vi; nên lo bố cục điện thoại của `/ui` trước. |
 | **Thấp** | `kpi` | Bộ dựng chỉ số và biểu mẫu đánh giá tổng quát (survey, đồ thị, mô hình hiệu suất, nhóm chỉ số tự định nghĩa) | Base Review | — | Ngoài phạm vi | Ngoài phạm vi: CloneBase dùng bộ tiêu chí cố định theo quy chế. Ghi lại để khỏi hiểu nhầm là thiếu sót. |

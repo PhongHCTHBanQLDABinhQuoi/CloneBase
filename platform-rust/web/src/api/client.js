@@ -187,6 +187,40 @@ export async function fetchBlob(url, opts = {}) {
   return { blob, filename, contentType };
 }
 
+// Gửi JSON, nhận về tệp (máy chủ dựng tệp từ dữ liệu người dùng gửi lên, ví dụ điền mẫu văn bản).
+export async function postDownload(url, body, fallbackFilename = 'tai-ve') {
+  if (samplePreview) throw new ApiError(0, 'Chế độ xem mẫu: không gọi máy chủ.');
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { ...CSRF_HEADER, 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body)
+    });
+  } catch {
+    throw new ApiError(0, 'Không kết nối được máy chủ.');
+  }
+  if (!res.ok) {
+    if (res.status === 401 && onUnauthorized) onUnauthorized();
+    let msg = `Lỗi tạo tệp (${res.status})`;
+    try {
+      msg = (await res.json()).error || msg;
+    } catch {
+      // giữ thông báo mặc định
+    }
+    throw new ApiError(res.status, msg);
+  }
+  const objectUrl = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = parseFilename(res.headers.get('content-disposition'), fallbackFilename);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 2500);
+}
+
 export async function downloadFile(url, fallbackFilename = 'tai-ve', opts = {}) {
   const { blob, filename } = await fetchBlob(url, opts);
   const objectUrl = URL.createObjectURL(blob);
@@ -216,6 +250,7 @@ export const api = {
   upload: uploadFiles,
   blob: fetchBlob,
   download: downloadFile,
+  postDownload,
   buildQuery,
   withQuery
 };

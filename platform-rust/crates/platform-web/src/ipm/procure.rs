@@ -2,7 +2,7 @@
 //! Dữ liệu thương mại: giá gói thầu, giá trúng thầu, giá trị hợp đồng chỉ hiện với người được cấp manage/finance.
 
 use super::*;
-use crate::recruit::{conflict, exec, insert, update, validate, Field, T};
+use crate::recruit::{conflict, exec, insert, update, Field, T};
 use axum::extract::{Path, Query};
 use axum::http::HeaderMap;
 use axum::Json;
