@@ -84,6 +84,8 @@ mod tables_http;
 mod tables_svc;
 mod booking;
 mod delegation;
+// Đợt 3 (w7): thông báo — tuyến lõi, chỉ mount khi PORTED_CORE có 'notifications'.
+mod core_notifications;
 /// Bảng phân công nhân sự ngoài kho (định danh cán bộ không nằm trong Git — kho CÔNG KHAI).
 mod phan_cong;
 
@@ -504,6 +506,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_core_ported("home") {
         app = app.merge(core_home::routes());
         tracing::info!("tuyến lõi 'home' BẬT — /api/home/summary");
+    }
+    if cfg.is_core_ported("notifications") {
+        app = app.merge(core_notifications::routes(state.clone()));
+        tracing::info!("lõi 'notifications' BẬT — mount route Rust /api/notifications/*");
     }
 
     // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.

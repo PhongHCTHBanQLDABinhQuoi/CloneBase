@@ -1,0 +1,71 @@
+{"method": "GET", "path": "/api/notifications", "headers": {}}
+{"method": "GET", "path": "/api/notifications/modules", "headers": {}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"X-Requested-With": "qtdh"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {}}
+{"method": "POST", "path": "/api/notifications/read-all", "headers": {"X-Requested-With": "qtdh"}}
+{"method": "POST", "path": "/api/notifications/read-all", "headers": {}}
+{"method": "POST", "path": "/api/notifications/9001/read", "headers": {"X-Requested-With": "qtdh"}}
+{"method": "POST", "path": "/api/notifications/9001/read", "headers": {}}
+{"method": "GET", "path": "/api/notifications", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications/modules", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?page=2&size=3", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?page=99", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?page=0&size=0", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?page=-1&size=-3", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?page=abc&size=1000", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?tab=unread", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?unread=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?unread=0", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?tab=action", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?tab=mention", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?tab=khongco", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=tasks", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=comment", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=other", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=docs", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=khongco", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=tasks&tab=action", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module=tasks&module=comment", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?tab=unread&tab=action", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?module%5B%5D=tasks", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-all", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/9001/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{khong phai json"}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "\"chuoi\""}
+{"method": "POST", "path": "/api/notifications/9001/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/9001/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/9012/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/123456789/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/abc/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/9004xyz/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/-1/read", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?size=100", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"module\":\"khongco\"}"}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"module\":\"tasks\"}"}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"tab\":\"mention\"}"}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "[]"}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{\"tab\":\"action\"}"}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh", "Content-Type": "application/json"}, "body": "{}"}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-filtered?module=comment", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/modules", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?size=100", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "POST", "path": "/api/notifications/read-all", "headers": {"Cookie": "qtdh_sid=__TOKEN__", "X-Requested-With": "qtdh"}}
+{"method": "GET", "path": "/api/notifications/count", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/notifications?tab=unread", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

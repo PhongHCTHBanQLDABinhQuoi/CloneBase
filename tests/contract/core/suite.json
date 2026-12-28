@@ -31,6 +31,10 @@
       "file": "search-home-test.mjs"
     },
     {
+      "file": "notifications.mjs",
+      "db": true
+    },
+    {
       "file": "inproc-test.js",
       "local": true
     }
