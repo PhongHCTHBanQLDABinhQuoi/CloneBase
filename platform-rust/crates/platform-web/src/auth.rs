@@ -406,6 +406,12 @@ pub async fn login(
 
     let (full_name, title) = load_profile(&st.pg, uid).await;
     let jar = jar.add(session_cookie(&token, st.cookie_secure, body.remember != Some(false)));
+    // ĐỢT 4 — lane xlsx/docx: Node trả `{ user: publicUser(user), nav }` (`server/core/routes.js`).
+    // Thiếu `user` thì giao diện cũ và các bộ kiểm đọc `r.data.user.…` vỡ ngay ở bước đăng nhập
+    // (vd `tests/contract/timeoff-attendance/tlib.mjs:38`). Giữ nguyên các trường phẳng cho giao
+    // diện Vue mới; chỉ THÊM `user` + `nav`.
+    let public_user = crate::account::public_user(&st.pg, uid).await.ok();
+    let nav = crate::nav::nav_for(|p| user.can(p), acc.guest.then_some(acc.allowed.as_slice()));
     (
         jar,
         Json(json!({
@@ -416,6 +422,8 @@ pub async fn login(
             "is_admin": user.is_admin,
             "perms": user.perms,
             "must_change_password": must_change,
+            "user": public_user,
+            "nav": nav,
         })),
     )
         .into_response()
@@ -543,6 +551,13 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     } else {
         None
     };
+    // ĐỢT 4 — lane xlsx/docx: Node trả `{ user: publicUser(...), nav }` (`server/core/routes.js:162`).
+    // Bản Rust chỉ trả các trường ĐẶT PHẲNG, thiếu hẳn `department_id`, `is_manager`, `managedDeptIds`,
+    // `roles`… nên giao diện cũ (`public/js/app.js:452` đọc `me.user`) hỏng, và mọi chỗ cần phòng ban
+    // của chính mình đều nhận `undefined` (bộ kiểm `requests-workflow` tạo quy trình với
+    // `department_id` rỗng ⇒ trưởng phòng không còn là quản lý quy trình). Thêm `user` đầy đủ; các
+    // trường phẳng GIỮ NGUYÊN vì giao diện Vue mới (`platform-rust/web/src/stores/auth.js`) đọc phẳng.
+    let public_user = crate::account::public_user(&st.pg, user.id).await.ok();
     Json(json!({
         "id": user.id,
         "username": user.username,
@@ -556,6 +571,7 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
         "allowed_modules": guest,
         "nav": nav,
         "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
+        "user": public_user,
     }))
     .into_response()
 }

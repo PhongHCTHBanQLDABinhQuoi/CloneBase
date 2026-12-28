@@ -144,7 +144,12 @@ fn workbook(rows: &[Vec<String>]) -> Result<Vec<u8>, rust_xlsxwriter::XlsxError>
 pub(crate) async fn as_xlsx(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
     let want = wants_xlsx(req.uri().query());
     let res = next.run(req).await;
-    if !want || !res.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("text/csv")) {
+    let is_csv = res.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("text/csv"));
+    // Chỉ đổi tệp XUẤT (mọi tuyến xuất đều đặt `Content-Disposition: attachment`, như `sendCsv` của
+    // Node). Nhờ vậy nội dung .csv do người dùng LƯU trên ổ (Drive đọc/sửa tệp văn bản trả
+    // `text/csv` không kèm `attachment`) không bị biến thành bảng tính — Node cũng không đổi.
+    let is_export = res.headers().get(header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("attachment"));
+    if !want || !is_csv || !is_export {
         return res;
     }
     let (mut parts, body) = res.into_parts();
