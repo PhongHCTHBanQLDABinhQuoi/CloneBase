@@ -107,8 +107,25 @@ trả kiểu gì — nay là thừa, nhưng để phòng khi lane Nền dọn v�
 Lane này **có sửa `crates/platform-web/src/auth.rs`**, là file lõi 6 lane cùng đụng. Sửa gọn trong
 một hàm duy nhất (`pub async fn me`, khoảng 30 dòng), không đổi chữ ký, không đụng `main.rs`,
 `rbac.rs`, `scope.rs`. Hai tệp `.html` và `web/src/stores/auth.js` cũng là tệp dùng chung, mỗi tệp
-vài dòng. Khi gộp mà xung đột với lane 1 thì lấy bản nào cũng được miễn là **có cả khoá `user` lồng
-lẫn các trường phẳng**; giữ khối
+vài dòng.
+
+**Chồng lấn với lane 1 đã gỡ xong, gộp sạch.** Lane 1 (`gate/hrm-ipm`) **rút hẳn** thay đổi
+`/api/auth/me` khỏi nhánh họ, chỉ giữ phần `login` mà lane này không đụng. Nay mỗi nhánh có đúng một
+hunk trong `auth.rs`: lane 1 ở `login`, lane 3 ở `me`. Tôi thử gộp khan, **không tạo commit nào**:
+
+```
+git merge-tree --write-tree HEAD origin/gate/hrm-ipm   # mã thoát 0, không một xung đột
+```
+
+Cây kết quả (`bbd48bc`) có đủ **cả hai** bản vá — `body.insert("user", …)` của lane 3 ở dòng 591 và
+`with_user_key` của lane 1 ở dòng 433. Gộp thứ tự nào cũng sạch.
+
+**Việc dọn sau khi gộp (không gấp, lane 1 nêu):** `login` của lane 1 dùng hàm phụ `with_user_key`,
+còn `me` của lane này nội tuyến cùng một phép bọc. Gộp xong nên cho `me` dùng lại hàm đó. Không làm
+trước khi gộp được vì hàm ấy chưa có trong nhánh này.
+
+Nếu vẫn xung đột thì lấy bản nào cũng được miễn là **có cả khoá `user` lồng lẫn các trường phẳng**;
+giữ khối
 
 ```rust
 let mut body = profile.as_object().cloned().unwrap_or_default();
@@ -148,12 +165,12 @@ Ba cái vấp của lượt chạy, ghi lại cho lane sau:
 1. Worktree mới **chưa có `node_modules`**, nên lượt chạy đầu hỏng ngay với
    `Error: Cannot find module 'express'`, còn gate thì báo "Node KHONG len duoc sau 150 giay" —
    thông điệp này dễ làm tưởng cổng Rust hỏng. Chạy `npm ci` trong worktree trước (114 gói, 3 giây).
-2. **Đụng cổng mà gate không phát hiện ra.** Một lượt của tôi có tiến trình lạ đang giữ 8415; Node
+2. **Đụng cổng mà gate không phát hiện ra — nay ĐÃ VÁ trên `main`.** Một lượt của tôi có tiến trình lạ đang giữ 8415; Node
    của gate chết với `EADDRINUSE` nhưng `Wait-Up` vẫn thấy `/api/meta` trả lời — của **máy chủ
    người khác** — nên chạy tiếp và hỏng ở bước chuẩn bị với
    `[prep] Khong dang nhap duoc admin: Tên đăng nhập hoặc mật khẩu không đúng (còn 3 lần thử)`.
-   Triệu chứng trông như lỗi mật khẩu, thật ra là lỗi cổng. Nên kiểm cổng trống trước khi gọi:
-   `Get-NetTCPConnection -State Listen -LocalPort <node>,<rust>`.
+   Triệu chứng trông như lỗi mật khẩu, thật ra là lỗi cổng. Phiên điều phối đã chặn ở `cc8197a`
+   ("bay thu bay", bắt từ báo cáo này): script dừng ngay nếu thấy ai đang nghe trên cặp cổng.
 3. **16 tệp thử rơi vào `data/uploads` của worktree này** ở các lượt chạy bằng bộ gate cũ (đúng cái
    bẫy `UPLOAD_DIR` của lane 6). Đây là `data/` của worktree `CloneBase-g3`, tạo hôm nay 28/12 và
    trước đó không có tệp nào, **không phải `data/` thật của kho chính** — `D:\code banqlda\CloneBase\data`
