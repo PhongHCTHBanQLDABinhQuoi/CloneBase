@@ -10,11 +10,18 @@ Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
 
 | Bộ | Node (đối chiếu) | Rust (qua cổng) | Trước khi vá (bản đồ 28/12) |
 |---|---|---|---|
-| `recruit-training` | **249 đạt / 0 lỗi** (5,3 s) | **249 đạt / 0 lỗi** (22,3 s) | chết, mã thoát 2 |
-| `training` | **102 đạt / 0 lỗi** (2,8 s) | **102 đạt / 0 lỗi** (15,0 s) | chết, mã thoát 2 |
+| `recruit-training` | **249 đạt / 0 lỗi** (5,3 s) | **249 đạt / 0 lỗi** (23,7 s) | chết, mã thoát 2 |
+| `training` | **102 đạt / 0 lỗi** (2,8 s) | **102 đạt / 0 lỗi** (9,6 s) | chết, mã thoát 2 |
 
 Bộ `core` chạy lại để kiểm tra việc sửa file lõi không phá gì: **404 đạt / 0 lỗi** qua cổng Rust —
 đúng bằng con số trong `BAN-DO-CONG.md`.
+
+Cả ba con số phía Rust ở trên là của **lượt đo lại bằng `gate-mod.ps1` đã vá `UPLOAD_DIR`**
+(commit `37e76c0` của lane 6, đã rebase vào nhánh này trước khi đo lại). Lượt đo đầu của tôi chạy
+bằng bộ gate cũ cũng ra đúng ba con số ấy, nhưng theo cảnh báo của lane 6 thì mọi số Rust đo bằng
+bộ cũ đều không tin được, nên tôi bỏ chúng đi và chỉ ghi số của lượt sau. Ba bộ này không nhạy với
+cái bẫy đó vì `POST /api/files` và `GET /api/files/{id}` đều nằm trong `PORTED_CORE=files`, tức
+Rust vừa ghi vừa đọc trong cùng một thư mục của chính nó, không nhờ Node đọc hộ.
 
 `build.ps1 build -p platform-web` xanh. `build.ps1 test -j 2` xanh: **26 + 417 đạt, 0 lỗi, 1 bỏ qua**.
 
@@ -107,8 +114,22 @@ phải của lane này, và làm ở đây thì vết sửa trong `auth.rs` to h
 
 ## 5. Ghi chú vận hành
 
-Worktree mới **chưa có `node_modules`**, nên lượt chạy đầu hỏng ngay với
-`Error: Cannot find module 'express'` và gate báo "Node KHONG len duoc sau 150 giay" — thông điệp
-này dễ làm tưởng cổng hỏng. Chạy `npm ci` trong worktree trước (114 gói, 3 giây).
+Ba cái vấp của lượt chạy, ghi lại cho lane sau:
+
+1. Worktree mới **chưa có `node_modules`**, nên lượt chạy đầu hỏng ngay với
+   `Error: Cannot find module 'express'`, còn gate thì báo "Node KHONG len duoc sau 150 giay" —
+   thông điệp này dễ làm tưởng cổng Rust hỏng. Chạy `npm ci` trong worktree trước (114 gói, 3 giây).
+2. **Đụng cổng mà gate không phát hiện ra.** Một lượt của tôi có tiến trình lạ đang giữ 8415; Node
+   của gate chết với `EADDRINUSE` nhưng `Wait-Up` vẫn thấy `/api/meta` trả lời — của **máy chủ
+   người khác** — nên chạy tiếp và hỏng ở bước chuẩn bị với
+   `[prep] Khong dang nhap duoc admin: Tên đăng nhập hoặc mật khẩu không đúng (còn 3 lần thử)`.
+   Triệu chứng trông như lỗi mật khẩu, thật ra là lỗi cổng. Nên kiểm cổng trống trước khi gọi:
+   `Get-NetTCPConnection -State Listen -LocalPort <node>,<rust>`.
+3. **16 tệp thử rơi vào `data/uploads` của worktree này** ở các lượt chạy bằng bộ gate cũ (đúng cái
+   bẫy `UPLOAD_DIR` của lane 6). Đây là `data/` của worktree `CloneBase-g3`, tạo hôm nay 28/12 và
+   trước đó không có tệp nào, **không phải `data/` thật của kho chính** — `D:\code banqlda\CloneBase\data`
+   vẫn chỉ có 2 mục và `app.db` vẫn mốc 16/12. Thư mục này nằm trong `.gitignore` nên không lên Git.
+   Tôi **để nguyên 16 tệp, không xóa** — xóa dữ liệu là việc để HCTH quyết. Các lượt đo lại bằng bộ
+   gate đã vá không ghi thêm tệp nào (vẫn đúng 16).
 
 Lần dựng đầu trong worktree mới mất **21 phút 29 giây** (`build.ps1 build -p platform-web -j 2`).
