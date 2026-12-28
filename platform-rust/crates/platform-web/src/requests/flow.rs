@@ -225,6 +225,9 @@ pub(crate) async fn norm_steps(db: &SqlitePool, list: &Value, flds: &[Value]) ->
         if let Some(t) = fields::norm_cond_tree(db, &s["cond"], flds, &format!("Điều kiện của bước \"{name}\"")).await? {
             o["cond"] = t;
         }
+        if truthy(&s["require_sign"]) {
+            o["require_sign"] = json!(true);
+        }
         if truthy(&s["note"]) {
             o["note"] = json!(cut(vs(s, "note").trim(), 500));
         }
@@ -272,7 +275,12 @@ pub(crate) async fn norm_cond_followers(db: &SqlitePool, list: &Value, flds: &[V
             return Err(bad(format!("Quy tắc người theo dõi thứ {}: cần chọn người theo dõi", i + 1)));
         }
         let cond = fields::norm_cond_tree(db, &x["cond"], flds, &format!("Quy tắc người theo dõi thứ {}", i + 1)).await?;
-        out.push(json!({ "cond": cond, "user_ids": l }));
+        let at = vs(x, "at");
+        let mut rule = json!({ "cond": cond, "user_ids": l });
+        if at == "approved" || at.strip_prefix("step:").is_some_and(|k| !k.is_empty() && k.len() <= 40) {
+            rule["at"] = json!(at);
+        }
+        out.push(rule);
     }
     Ok(out)
 }
@@ -380,6 +388,7 @@ pub(crate) async fn can_view(db: &SqlitePool, user: &User, r: &Value) -> bool {
         || is_approver_any(db, rid, user.id).await
         || r["department_id"].as_i64().is_some_and(|d| user.managed_dept_ids.contains(&d))
         || one(db, "SELECT 1 AS x FROM req_approvers WHERE request_id = ? AND acted_by = ?", &[P::I(rid), P::I(user.id)]).await.is_some()
+        || one(db, "SELECT 1 AS x FROM req_consults WHERE request_id = ? AND user_id = ?", &[P::I(rid), P::I(user.id)]).await.is_some()
         || actor_row(db, r, user.id).await.is_some()
 }
 
@@ -392,7 +401,8 @@ pub(crate) async fn visible_where(db: &SqlitePool, user: &User) -> String {
     let mut w = format!(
         "(r.requester_id = {uid} OR (r.status <> 'draft' AND (\
          EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = {uid}) \
-         OR EXISTS (SELECT 1 FROM req_approvers a WHERE a.request_id = r.id AND (a.user_id = {uid} OR a.acted_by = {uid}))"
+         OR EXISTS (SELECT 1 FROM req_approvers a WHERE a.request_id = r.id AND (a.user_id = {uid} OR a.acted_by = {uid})) \
+         OR EXISTS (SELECT 1 FROM req_consults c WHERE c.request_id = r.id AND c.user_id = {uid})"
     );
     if !user.managed_dept_ids.is_empty() {
         w.push_str(&format!(" OR r.department_id IN ({})", csv_ids(&user.managed_dept_ids)));
@@ -438,7 +448,7 @@ pub(crate) async fn hist(db: &SqlitePool, rid: i64, uid: Option<i64>, action: &s
     .await;
 }
 pub(crate) async fn set_followers(db: &SqlitePool, rid: i64, list: &[i64], requester: i64) -> R<()> {
-    exec(db, "DELETE FROM req_followers WHERE request_id = ?", &[P::I(rid)]).await?;
+    exec(db, &format!("DELETE FROM req_followers WHERE request_id = ? AND user_id NOT IN ({})", csv_ids(list)), &[P::I(rid)]).await?;
     let mut seen = HashSet::new();
     for id in list.iter().copied() {
         if id != requester && seen.insert(id) && user_exists(db, id).await {
@@ -465,7 +475,7 @@ pub(crate) async fn notify_req(db: &SqlitePool, r: &Value, to: &[i64], title: &s
     )
     .await;
 }
-async fn notify_approvers(db: &SqlitePool, r: &Value, list: &[i64], title: &str, body: Option<&str>, actor: Option<i64>) {
+pub(crate) async fn notify_approvers(db: &SqlitePool, r: &Value, list: &[i64], title: &str, body: Option<&str>, actor: Option<i64>) {
     notify_req(db, r, list, title, body, actor, "request.approve").await;
     for a in list {
         let mut ds = delegates_for(db, *a, vi(r, "type_id")).await;
@@ -622,7 +632,7 @@ pub(crate) async fn build_plan(
             "sla_default": if truthy(&s["sla_hours"]) { s["sla_hours"].clone() } else { Value::Null },
             "approvers": [], "status": "waiting", "skip_reason": null, "note": null,
             "flexible": if ty == "flexible" { json!({ "required": truthy(&s["required"]), "max": s["max"].as_u64().unwrap_or(1), "candidates_all": truthy(&s["candidates_all"]) }) } else { Value::Null },
-            "missing": false, "cond_skipped": false,
+            "missing": false, "cond_skipped": false, "require_sign": truthy(&s["require_sign"]),
             "cond_json": if conditional { json!(json!({ "condition": s["condition"], "cond": s["cond"], "dept_condition": s["dept_condition"] }).to_string()) } else { Value::Null },
         });
         let deferred = cond_uses_approver_fields(s, &flds);
@@ -707,8 +717,28 @@ async fn promote_queued(db: &SqlitePool, r: &Value, step: &Value, actor: i64, si
     }
 }
 
+/// Thêm người nhận bản sao của mốc `at` và báo cho họ.
+async fn add_milestone_followers(db: &SqlitePool, rid: i64, actor: i64, at: &str) -> R<()> {
+    let Some(cur) = get_req(db, rid).await else { return Ok(()) };
+    let Some(t) = get_type(db, vi(&cur, "type_id")).await else { return Ok(()) };
+    let requester = vi(&cur, "requester_id");
+    let mut added = Vec::new();
+    for id in cond_followers_for(db, &t, &jobj(&cur, "data"), requester, at).await {
+        if id != requester && !is_follower(db, rid, id).await {
+            exec(db, "INSERT OR IGNORE INTO req_followers (request_id, user_id) VALUES (?, ?)", &[P::I(rid), P::I(id)]).await?;
+            added.push(id);
+        }
+    }
+    if !added.is_empty() {
+        hist(db, rid, None, "followers", &format!("gửi bản sao cho {}", names(db, &added).await), None).await;
+        let title = if at == "approved" { "Bản sao đề xuất đã được phê duyệt" } else { "Bạn nhận bản sao đề xuất" };
+        notify_req(db, &cur, &added, title, None, Some(actor), "request").await;
+    }
+    Ok(())
+}
+
 /// Kích hoạt bước chờ kế tiếp; hết bước → duyệt (trả None).
-async fn activate_next(db: &SqlitePool, r: &Value, actor: i64, mut after: i64) -> R<Option<Value>> {
+pub(crate) async fn activate_next(db: &SqlitePool, r: &Value, actor: i64, mut after: i64) -> R<Option<Value>> {
     let rid = vi(r, "id");
     let requester = vi(r, "requester_id");
     loop {
@@ -721,6 +751,7 @@ async fn activate_next(db: &SqlitePool, r: &Value, actor: i64, mut after: i64) -
         .await;
         let Some(next) = next else {
             exec(db, "UPDATE req_requests SET status = 'approved', current_step_id = NULL, decided_at = ?, updated_at = ? WHERE id = ?", &[ps(t.clone()), ps(t), P::I(rid)]).await?;
+            add_milestone_followers(db, rid, actor, "approved").await?;
             return Ok(None);
         };
         let sid = vi(&next, "id");
@@ -771,10 +802,18 @@ async fn activate_next(db: &SqlitePool, r: &Value, actor: i64, mut after: i64) -
         exec(db, "UPDATE req_requests SET status = 'pending', current_step_id = ?, updated_at = ? WHERE id = ?", &[P::I(sid), ps(t), P::I(rid)]).await?;
         let list = pending_approvers(db, sid).await;
         let mut body = format!("Bước {step_no}: {name} — người đề xuất: {}", name_of(db, requester).await);
+        if vi(&next, "require_sign") == 1 {
+            let locked = super::extra::lock_for_signing(db, rid, actor).await?;
+            if locked > 0 {
+                hist(db, rid, None, "lock_file", &format!("bước “{name}” yêu cầu ký điện tử: khóa {locked} tệp đính kèm"), None).await;
+            }
+            body.push_str(" — bước này yêu cầu ký điện tử");
+        }
         if let Some(d) = &due {
             body.push_str(&format!(" — hạn xử lý {}", fields::date_text(d)));
         }
         notify_approvers(db, r, &list, "Đề xuất cần bạn duyệt", Some(&body), Some(actor)).await;
+        add_milestone_followers(db, rid, actor, &format!("step:{}", vs(&next, "step_key"))).await?;
         return Ok(Some(next));
     }
 }
@@ -796,12 +835,13 @@ async fn issue_counter(db: &SqlitePool, type_id: i64, at: &str) -> R<(i64, Strin
         .replace("{year}", at.get(0..4).unwrap_or(""));
     Ok((n, label))
 }
-async fn cond_followers_for(db: &SqlitePool, t: &Value, data: &Map<String, Value>, requester: i64) -> Vec<i64> {
+/// Người nhận bản sao của các quy tắc gắn với mốc `at` ("" = khi gửi).
+async fn cond_followers_for(db: &SqlitePool, t: &Value, data: &Map<String, Value>, requester: i64, at: &str) -> Vec<i64> {
     let rules = jarr(t, "cond_followers");
     let flds = jarr(t, "fields");
     let dept = user_dept(db, requester).await;
     let mut out = Vec::new();
-    for r in rules {
+    for r in rules.into_iter().filter(|r| vs(r, "at") == at) {
         if !r["cond"].is_object() || fields::eval_cond_tree(db, &r["cond"], &flds, data, dept).await {
             for id in uniq_ints(&r["user_ids"]) {
                 if !out.contains(&id) && active_user(db, id).await {
@@ -872,12 +912,13 @@ pub(crate) async fn submit(db: &SqlitePool, user: &User, r: &Value, ob: &mut Out
         let reason = if vs(p, "skip_reason").is_empty() { vs(p, "note") } else { vs(p, "skip_reason") };
         let sid = insert(
             db,
-            "INSERT INTO req_steps (request_id, round, step_no, name, approver_type, condition_text, status, skip_reason, step_key, mode, sla_hours, cond_json) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO req_steps (request_id, round, step_no, name, approver_type, condition_text, status, skip_reason, step_key, mode, sla_hours, cond_json, require_sign) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             &[
                 P::I(rid), P::I(round), P::I(vi(p, "step_no")), ps(vs(p, "name")), ps(vs(p, "approver_type")), popt(p["condition_text"].as_str()),
                 ps(vs(p, "status")), popt(Some(&reason)), ps(vs(p, "key")), ps(vs(p, "mode")),
                 p["sla_hours"].as_f64().map_or(P::N, P::R), popt(p["cond_json"].as_str().filter(|_| waiting)),
+                P::I(i64::from(truthy(&p["require_sign"]))),
             ],
         )
         .await?;
@@ -891,7 +932,7 @@ pub(crate) async fn submit(db: &SqlitePool, user: &User, r: &Value, ob: &mut Out
         }
     }
     let mut cf = Vec::new();
-    for id in cond_followers_for(db, &t, &data, requester).await {
+    for id in cond_followers_for(db, &t, &data, requester, "").await {
         if id != requester && !is_follower(db, rid, id).await {
             exec(db, "INSERT OR IGNORE INTO req_followers (request_id, user_id) VALUES (?, ?)", &[P::I(rid), P::I(id)]).await?;
             cf.push(id);
@@ -962,6 +1003,9 @@ pub(crate) async fn approve(db: &SqlitePool, user: &User, r: &Value, note: &str,
     let step_no = vi(&step, "step_no");
     let step_name = vs(&step, "name");
     let now = now_ts();
+    if vi(&step, "require_sign") == 1 && !super::extra::signed_for_step(db, rid, user.id, &vs(&step, "activated_at")).await {
+        return Err(bad(format!("Bước “{step_name}” yêu cầu ký điện tử: hãy trình ký và ký tệp của đề xuất trước khi duyệt")));
+    }
     // Trường dành cho người duyệt ở bước này.
     let afs = approver_fields_of(r, &step);
     if !afs.is_empty() {
@@ -1390,5 +1434,6 @@ pub(crate) async fn check_sla(db: &SqlitePool) -> R<Value> {
             notify_req(db, x, &ds, &title, Some(&body), None, "request.overdue").await;
         }
     }
-    Ok(json!({ "overdue": rows.len(), "marked": marked, "reminded": reminded }))
+    let (soon, escalated) = super::extra::due_soon_and_escalate(db, &t).await?;
+    Ok(json!({ "overdue": rows.len(), "marked": marked, "reminded": reminded, "due_soon": soon, "escalated": escalated }))
 }

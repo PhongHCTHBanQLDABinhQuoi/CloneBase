@@ -403,6 +403,7 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("phân hệ 'tasks' BẬT — mount route Rust /api/tasks/*");
     }
     if cfg.is_ported("requests") {
+        requests::spawn_jobs(pg.clone());
         app = app.merge(requests::routes());
         tracing::info!("phân hệ 'requests' BẬT — mount route Rust /api/requests/*");
     }

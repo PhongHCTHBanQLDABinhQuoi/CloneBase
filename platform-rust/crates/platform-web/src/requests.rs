@@ -18,6 +18,8 @@ use serde_json::Value;
 mod fields;
 pub(crate) mod docx;
 mod flow;
+mod extra;
+pub(crate) use extra::spawn_jobs;
 
 /// Trình ký tệp của đề xuất: chỉ người đề xuất hoặc người duyệt — xem được (theo dõi, quản trị) chưa đủ.
 pub(crate) async fn may_esign(db: &sqlx::SqlitePool, rid: i64, uid: i64) -> bool {
@@ -152,6 +154,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/requests/{id}", get(q::detail).put(q::update).delete(q::delete))
         .route("/api/requests/{id}/submit", post(q::submit))
         .route("/api/requests/{id}/approve", post(q::approve))
+        .route("/api/requests/{id}/remind", post(extra::remind))
+        .route("/api/requests/{id}/consult", post(extra::consult))
+        .route("/api/requests/{id}/consult/{cid}", post(extra::answer_consult))
+        .route("/api/requests/{id}/insert-step", post(extra::insert_step))
         .route("/api/requests/{id}/reject", post(q::reject))
         .route("/api/requests/{id}/return", post(q::give_back))
         .route("/api/requests/{id}/forward", post(q::forward))
