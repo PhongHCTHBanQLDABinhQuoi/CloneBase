@@ -534,8 +534,16 @@ fn csv_cell(s: &str) -> String {
     let s = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) && !numeric { format!("'{s}") } else { s.to_string() };
     if s.contains(['"', ',', '\n', '\r', ';']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s }
 }
+/// `encodeURIComponent` cho tên tệp trong `Content-Disposition` (RFC 5987). BẮT BUỘC: mã hồ sơ ký
+/// bắt đầu bằng "KĐT" nên tên tệp LUÔN có ký tự ngoài ASCII; đặt thẳng vào tiêu đề thì axum từ chối
+/// ("failed to parse header value", 500) — `index.js` cũng bọc bằng `encodeURIComponent`.
+pub(super) fn pct_encode(s: &str) -> String {
+    s.bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect()
+}
 fn download(bytes: Vec<u8>, ctype: &str, name: &str) -> Response {
-    ([(axum::http::header::CONTENT_TYPE, ctype.to_string()), (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{name}"))], bytes).into_response()
+    ([(axum::http::header::CONTENT_TYPE, ctype.to_string()), (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", pct_encode(name)))], bytes).into_response()
 }
 pub(super) async fn report(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
     need_use(&u)?;
@@ -777,7 +785,7 @@ pub(super) async fn record_pdf(Extension(svc): Svc, AuthUser(u): AuthUser, core:
     svc.audit(u.id, "esign.record", Some(id), &format!("Tải biên bản ký {code} (sha256 {})", &sha256_hex(&bytes)[..16])).await;
     let name = format!("bien-ban-ky-{code}.pdf");
     Ok(([(axum::http::header::CONTENT_TYPE, "application/pdf".to_string()),
-        (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{name}")),
+        (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", pct_encode(&name))),
         (axum::http::header::CACHE_CONTROL, "no-store".to_string())], bytes).into_response())
 }
 /// Tên mục nguồn (chỉ gọi SAU khi đã kiểm quyền xem per-object).

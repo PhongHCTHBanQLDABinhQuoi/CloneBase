@@ -359,13 +359,16 @@ impl NewDoc {
         self.kids.push(Object::Reference(page_id));
         page_id
     }
-    fn finish(mut self, title: &str) -> Result<Vec<u8>, String> {
+    fn finish(self, title: &str) -> Result<Vec<u8>, String> {
+        self.finish_as(title, "He thong Quan tri - Dieu hanh (CloneBase)")
+    }
+    fn finish_as(mut self, title: &str, producer: &str) -> Result<Vec<u8>, String> {
         let count = self.kids.len() as i64;
         let pages = dictionary! { "Type" => "Pages", "Kids" => Object::Array(self.kids), "Count" => count };
         self.doc.objects.insert(self.pages_id, Object::Dictionary(pages));
         let info_id = self.doc.add_object(dictionary! {
             "Title" => Object::String(title.as_bytes().to_vec(), StringFormat::Literal),
-            "Producer" => Object::string_literal("He thong Quan tri - Dieu hanh (CloneBase)"),
+            "Producer" => Object::string_literal(producer),
         });
         let catalog_id = self.doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => self.pages_id });
         self.doc.trailer.set("Root", catalog_id);
@@ -935,7 +938,7 @@ pub fn watermark(bytes: &[u8], info: &WmInfo, fonts: &mut Fonts) -> Result<Vec<u
         // dấu chìm trên trang ảnh
         wm_page(&mut cv, fonts, info, 0.0, 0.0, pw, ph);
         flush_page(&mut nd.doc, page, cv, fonts)?;
-        return nd.finish("Ban xem co dau chim");
+        return nd.finish_as("Ban xem co dau chim", WM_PRODUCER);
     } else {
         return Err("Chỉ đóng dấu chìm được tệp PDF hoặc ảnh JPG/PNG".into());
     }
@@ -945,7 +948,31 @@ pub fn watermark(bytes: &[u8], info: &WmInfo, fonts: &mut Fonts) -> Result<Vec<u
         wm_page(&mut cv, fonts, info, g.cx, g.cy, g.w, g.h);
         flush_page(&mut doc, page_id, cv, fonts)?;
     }
+    set_producer(&mut doc, WM_PRODUCER);
     save_bytes(&mut doc)
+}
+
+/// `watermark.js` gắn `Producer` để nhận ra bản có dấu chìm — giữ NGUYÊN VĂN chuỗi của Node,
+/// vì bộ kiểm (và người dùng mở bằng pdf-lib) nhận dạng tệp theo chuỗi này.
+const WM_PRODUCER: &str = "He thong Quan tri - Dieu hanh: dau chim van ban mat";
+
+/// Đặt `/Producer` vào từ điển `Info` của PDF có sẵn, tạo mới `Info` nếu tệp chưa có.
+fn set_producer(doc: &mut Document, producer: &str) {
+    let val = Object::string_literal(producer);
+    match doc.trailer.get(b"Info").and_then(Object::as_reference) {
+        Ok(id) => {
+            if let Ok(d) = doc.get_object_mut(id).and_then(Object::as_dict_mut) {
+                d.set("Producer", val);
+                return;
+            }
+            let info_id = doc.add_object(dictionary! { "Producer" => Object::string_literal(producer) });
+            doc.trailer.set("Info", info_id);
+        }
+        Err(_) => {
+            let info_id = doc.add_object(dictionary! { "Producer" => val });
+            doc.trailer.set("Info", info_id);
+        }
+    }
 }
 fn wm_page(cv: &mut Canvas, fonts: &mut Fonts, info: &WmInfo, bx: f64, by: f64, w: f64, h: f64) {
     let line1 = format!("{} ({})", info.name, info.username);

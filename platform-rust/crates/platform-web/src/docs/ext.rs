@@ -212,7 +212,7 @@ pub(super) async fn set_tags(c: &mut sqlx::SqliteConnection, kind: &str, id: i64
 }
 
 /// Nhãn ngắn của một văn bản; trích yếu chỉ hiện khi được xem và không mật.
-async fn doc_ref(svc: &DocsService, u: &User, kind: &str, id: i64) -> Option<Value> {
+pub(super) async fn doc_ref(svc: &DocsService, u: &User, kind: &str, id: i64) -> Option<Value> {
     let d = get_doc(svc, kind, id).await?;
     let can = can_view(svc, u, kind, id).await;
     let t = type_name(&db::s(&d, "type_code"));
@@ -562,8 +562,39 @@ pub(super) async fn tags_of_set(State(svc): Svc, AuthUser(u): AuthUser, h: Heade
     let mut tx = svc.begin().await?;
     set_tags(&mut tx, &kind, id, &wanted).await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
+    refresh(&svc, &kind, id).await;
     svc.audit(u.id, "doc.tags", table(&kind), id, "Gắn nhãn văn bản").await;
     reply(json!({ "ok": true, "tags": tags_of(&svc, &kind, id).await? }))
+}
+
+/// `refresh(kind, id)` của `routes-ext.js`: dựng lại `search_text` sau khi đổi nhãn hoặc trường tùy chỉnh.
+pub(super) async fn refresh(svc: &DocsService, kind: &str, id: i64) {
+    match kind {
+        "in" => super::incoming::refresh_search(svc, id).await,
+        "out" => super::outgoing::refresh_search(svc, id).await,
+        _ => super::internal::refresh_search(svc, id).await,
+    }
+}
+
+/// `extraSearch` của `service-ext.js`: giá trị các trường tùy chỉnh + tên nhãn, nối bằng " | ".
+/// Thiếu phần này thì `?q=` không tìm được văn bản theo tên nhãn hay theo giá trị trường tùy chỉnh.
+pub(super) async fn extra_search(svc: &DocsService, kind: &str, d: &Value) -> String {
+    let mut parts: Vec<String> = custom_of(d)
+        .as_object()
+        .map(|m| {
+            m.values()
+                .map(|v| match v {
+                    Value::String(x) => x.clone(),
+                    Value::Null => String::new(),
+                    other => other.to_string(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Ok(tags) = tags_of(svc, kind, db::i(d, "id")).await {
+        parts.extend(tags.iter().map(|t| db::s(t, "name")));
+    }
+    parts.join(" | ")
 }
 
 // ── Trường tùy chỉnh ─────────────────────────────────────────────────────────────────────────
@@ -748,6 +779,7 @@ pub(super) async fn custom_set(State(svc): Svc, AuthUser(u): AuthUser, h: Header
     db::update(&mut tx, table(&kind), id, vec![("custom_json", stored.into()), ("updated_at", now_str().into())]).await.map_err(ise)?;
     hist_on(&mut tx, &kind, id, u.id, "custom", "cập nhật thông tin bổ sung (trường tùy chỉnh)").await.map_err(ise)?;
     tx.commit().await.map_err(ise)?;
+    refresh(&svc, &kind, id).await;
     svc.audit(u.id, "doc.custom", table(&kind), id, "Cập nhật trường tùy chỉnh").await;
     reply(json!({ "ok": true, "custom": out }))
 }

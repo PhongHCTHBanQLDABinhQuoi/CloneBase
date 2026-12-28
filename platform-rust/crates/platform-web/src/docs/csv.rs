@@ -56,7 +56,8 @@ pub(super) fn send(filename: &str, cols: &[(&str, &str)], rows: &[Value]) -> Res
 }
 
 /// Mã hóa tên tệp cho `filename*=UTF-8''…` (như `encodeURIComponent` của Node).
-fn enc(s: &str) -> String {
+/// `encodeURIComponent` cho tên tệp trong `Content-Disposition` (RFC 5987).
+pub(super) fn enc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')') {

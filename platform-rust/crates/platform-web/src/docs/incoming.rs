@@ -195,6 +195,11 @@ pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
             "Số đến", "Ngày đến", "Số, ký hiệu", "Ngày văn bản", "Cơ quan ban hành", "Loại", "Trích yếu", "Độ khẩn", "Độ mật", "Số trang",
             "Phương thức nhận", "Lãnh đạo được trình", "Chủ trì xử lý", "Hạn xử lý", "Trạng thái", "Hiệu lực", "Nhãn",
         ];
+        // `routes-incoming.js` nối thêm MỘT CỘT cho MỖI trường tùy chỉnh đang bật của sổ đến,
+        // sau cột "Nhãn"; văn bản mật để trống ô. Thiếu các cột này thì bản xuất lệch tiêu đề.
+        let cfs = super::ext::field_list(&svc, "in", None, false).await?;
+        let mut header: Vec<String> = HEADER.iter().map(|x| x.to_string()).collect();
+        header.extend(cfs.iter().map(|f| db::s(f, "label")));
         let mut out = vec![];
         for d in &rows {
             let secret = is_secret(d);
@@ -227,9 +232,23 @@ pub(super) async fn list(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
                 hieu_luc,
                 tags,
             ]);
+            let row = out.last_mut().expect("vua day");
+            let custom = d.get("custom").cloned().unwrap_or_else(|| json!({}));
+            for f in &cfs {
+                row.push(if secret {
+                    String::new()
+                } else {
+                    match custom.get(db::s(f, "code")) {
+                        Some(Value::String(x)) => x.clone(),
+                        Some(Value::Null) | None => String::new(),
+                        Some(other) => other.to_string(),
+                    }
+                });
+            }
         }
         let year = q.get("year").map(String::as_str).filter(|s| !s.is_empty()).unwrap_or("tat-ca");
-        return super::csv::send_rows(&format!("van-ban-den-{year}.csv"), HEADER, out);
+        let head: Vec<&str> = header.iter().map(String::as_str).collect();
+        return super::csv::send_rows(&format!("van-ban-den-{year}.csv"), &head, out);
     }
     reply(json!(rows.into_iter().map(decorate).collect::<Vec<_>>()))
 }
@@ -316,6 +335,7 @@ pub(super) async fn refresh_search(svc: &DocsService, id: i64) {
         db::s(&d, "summary"),
         type_name(&db::s(&d, "type_code")).to_string(),
         db::s(&d, "note"),
+        super::ext::extra_search(svc, "in", &d).await,
     ];
     let joined = parts.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" | ");
     let _ = svc.one("UPDATE doc_incoming SET search_text = ? WHERE id = ? RETURNING id", &p![unaccent(&joined), id]).await;
