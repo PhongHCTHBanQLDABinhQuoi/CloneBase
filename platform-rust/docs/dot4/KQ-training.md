@@ -146,9 +146,42 @@ phản hồi login qua `with_user_key` (`auth.rs:433`) — cùng cách **tập c
 (`auth.rs:591`): giữ các trường phẳng cho giao diện, thêm khoá `user` lồng đúng hợp đồng Node. Hai lane
 độc lập nhau mà ra cùng một cách, vì cùng bị chặn bởi `web/dist` đọc phẳng.
 
-Còn `/api/auth/login/2fa` (Node ở `routes.js:109`): bước 1 trả `{twofa_required, challenge}` tại
-`auth.rs:363`. **Chưa kiểm** hình dạng phản hồi của riêng bước 2 — không bộ kiểm nào của lane này chạy
-qua đó, nên không ghi là đạt hay chưa đạt.
+### Bước 2 `/api/auth/login/2fa`: từ "chưa kiểm" đến **đã vá trên `main`**
+
+Lúc đầu tôi ghi mục này là "chưa kiểm". Nay đã kiểm — lane 1 truy ra, tôi **tự xác minh lại từng điểm**:
+
+- **Không ai đo:** `grep -rln "login/2fa" tests/contract/` ra **0 tệp**. Cả 28 bộ hợp đồng đều không đi
+  qua bước 2. Vậy bề mặt này nằm **ngoài** toàn bộ con số của đợt 4, kể cả 351 ca của lane này.
+- **Tuyến này là của Rust, không phải Node:** đăng ký ở `account.rs:37`, handler `login_2fa`
+  (`account.rs:263-342`) tự `create_session` (dòng 329), ghi `login_history`, ghi kiểm toán;
+  `main.rs:410` gộp `account::routes()` **không kèm cờ nào**. Hễ cổng Rust đứng trước thì bước 2 không
+  bao giờ rơi xuống Node.
+- **Lệch gì:** Node trả `{user: publicUser(...), nav, backup_remaining}`; Rust trả
+  `{id, username, perms}` + `backup_remaining` (chỉ khi dùng mã dự phòng). Thiếu khoá `user` lồng, thiếu
+  `nav`, thiếu `full_name`/`title`/`is_admin`/`must_change_password` — **dù bước 1 của chính Rust có trả
+  sau bản vá của lane 1**. Chiều lệch là Rust **ít hơn** Node, cùng chiều với phát hiện `publicUser` ở trên.
+- **Vì sao không hỏng:** cả hai giao diện **bỏ qua thân phản hồi** của bước 2. Vue
+  (`platform-rust/web/src/stores/auth.js:117-124`) gọi xong là `GET /api/auth/me` ngay và dùng kết quả đó,
+  chỉ đọc `out?.backup_remaining`. Giao diện Node (`public/js/app.js:170-174`) cũng chỉ đọc
+  `r.backup_remaining` rồi `boot()`. Đúng một trường cả hai thật sự đọc, và hai bên trả **giống hệt**.
+
+### Phần đuôi: **đã vá**, và người vá thấy xa hơn hai lane
+
+Tôi có soạn một bản sửa chú thích sai ở `auth.rs:324` ("bước 2 do **Node** kiểm mã và mở phiên") và
+định dừng ở đó, vì cả lane 1 lẫn tôi đều kết luận "lệch nhưng không hỏng". **Phiên điều phối đã làm
+trước và làm đúng hơn** (`0eaffa2` trên `main`): vừa sửa chú thích, vừa **vá hẳn hình dạng phản hồi** của
+bước 2 cho khớp Node. Khi rebase, bản của tôi xung đột và **tôi bỏ bản của mình, lấy bản trên `main`** —
+`auth.rs` của nhánh này nay không khác `main` một dòng nào.
+
+Đáng ghi lại **chỗ hai lane cùng hụt**: cả lane 1 và tôi dừng ở "hai giao diện đều bỏ qua thân phản hồi
+nên không hỏng" — đúng với **hai giao diện đó**, nhưng đó là lý lẽ "hiện tại không ai đọc", không phải
+"hợp đồng đúng". Một lệch hình dạng ở **tuyến xác thực** thì không nên để lại chỉ vì giao diện hiện nay
+tình cờ không đọc tới. Bài học cho chính tôi: "không hỏng" và "không cần vá" là hai kết luận khác nhau,
+tôi đã nhập hai cái làm một.
+
+Phần vẫn đúng và cần giữ: **bề mặt này nằm ngoài mọi con số của đợt 4**. `login/2fa` không có trong bộ
+kiểm nào, nên bản vá `0eaffa2` cũng **chưa được bộ kiểm hợp đồng nào xác nhận** — không phải chê, chỉ là
+nói đúng phạm vi: 351 ca của lane này và 404 ca của `core` đều không chạm tới nó.
 
 ### `publicUser` của Node còn ~20 trường cổng Rust chưa trả — **không vá**
 
