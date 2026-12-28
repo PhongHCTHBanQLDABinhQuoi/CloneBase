@@ -44,6 +44,22 @@ $ErrorActionPreference = 'Stop'
 $exe = Join-Path $Repo 'platform-rust\target\debug\platform-web.exe'
 if (-not (Test-Path $exe)) { Write-Host "[gate] THIEU $exe — chay .\build.ps1 build -p platform-web truoc"; exit 1 }
 
+# BAY THU BAY (lane 3 bat duoc 28/12): DUNG CONG MA Wait-Up KHONG PHAT HIEN RA.
+# Mot tien trinh la giu san $NodePort => Node cua gate chet EADDRINUSE, nhung Wait-Up van
+# thay /api/meta tra loi — cua MAY CHU LANE KHAC — nen chay tiep va hong o buoc chuan bi voi
+# "[prep] Khong dang nhap duoc admin: Ten dang nhap hoac mat khau khong dung". Trieu chung
+# trong nhu loi mat khau, that ra la loi cong: rat de chan sai. Vi vay chan ngay tu dau.
+$inUse = @()
+foreach ($p in @($NodePort, $RustPort)) {
+  try { if (Get-NetTCPConnection -State Listen -LocalPort $p -EA Stop) { $inUse += $p } } catch { }
+}
+if ($inUse.Count -gt 0) {
+  Write-Host "[gate] CONG $($inUse -join ', ') DANG CO NGUOI NGHE — dung lai."
+  Write-Host "[gate] Chay tiep se do nham may chu cua lane khac va ra so lieu sai."
+  Write-Host "[gate] Chon cap cong khac, hoac tim xem ai dang giu: Get-NetTCPConnection -State Listen -LocalPort $($inUse[0]) | Select-Object OwningProcess"
+  exit 1
+}
+
 $tmp = Join-Path $env:TEMP ('qtdh-gate-' + [guid]::NewGuid().ToString('N').Substring(0,8))
 New-Item -ItemType Directory -Force $tmp | Out-Null
 Write-Host "[gate] bo kiem: $($Suites -join ', ')  |  Node $NodePort  Rust $RustPort  |  tam: $tmp"
