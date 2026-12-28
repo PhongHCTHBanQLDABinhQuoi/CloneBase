@@ -3,6 +3,9 @@
 Đo ngày 28/12/2026, worktree `CloneBase-g4`, nhánh `gate/attendance`, cổng riêng **8417 (Node) / 8418
 (Rust)**. Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
 
+> **Đã đo LẠI sau bản vá `UPLOAD_DIR` của bộ cổng (commit `37e76c0`).** Mọi con số dưới đây là số của
+> lượt đo lại; số cũ trùng khít nên không có gì phải sửa. Chi tiết ở §6.
+
 Lệnh đo (đúng như đã chạy, mỗi lần một CSDL tạm mới):
 
 ```
@@ -16,13 +19,27 @@ này, và bản đồ cổng cũng đo chúng cùng nhau, nên không có chuy�
 
 ## 1. Số thật
 
-| Bộ | Node (đối chiếu) | Rust — trước khi vá | Rust — sau khi vá (2 lần chạy) |
+| Bộ | Node (đối chiếu) | Rust — trước khi vá đăng nhập | Rust — sau khi vá |
 |---|---|---|---|
-| `timeoff-attendance` | **171 đạt / 0 lỗi** (3,5 s) | **0 đạt / 0 lỗi — chết, mã `3221226505`** | **171 / 0** (11,9 s rồi 11,8 s) |
-| `attendance` | **50 / 0** (1,5 s) | **0 / 0 — chết, mã `1`** | **50 / 0** (9,8 s rồi 9,9 s) |
+| `timeoff-attendance` | **171 đạt / 0 lỗi** | **0 đạt / 0 lỗi — chết, mã `3221226505`** | **171 / 0** |
+| `attendance` | **50 / 0** | **0 / 0 — chết, mã `1`** | **50 / 0** |
 
 Đạt chỉ tiêu: `timeoff-attendance` 171/0, `attendance` 50/0 qua cổng Rust, khớp Node **từng ca**.
-Không còn ca lệch nào. Chạy lại lần hai ra đúng con số — không phải may một lần.
+Không còn ca lệch nào.
+
+Chi tiết từng lượt chạy, để ai cũng kiểm lại được:
+
+| # | Lượt | Kết quả | Thời gian |
+|---|---|---|---|
+| 1 | Rust, bộ cổng **chưa** vá `UPLOAD_DIR` | `attendance` 0/0 chết mã `1`; `timeoff-attendance` 0/0 chết mã `3221226505` | 2,3 s / 1,0 s |
+| 2 | Rust, **đã** vá đăng nhập, bộ cổng chưa vá `UPLOAD_DIR` | 50/0 và 171/0 | 9,8 s / 11,9 s |
+| 3 | Rust, lặp lại lượt 2 | 50/0 và 171/0 | 9,9 s / 11,8 s |
+| 4 | Node đối chiếu, bộ cổng chưa vá `UPLOAD_DIR` | 50/0 và 171/0 | 1,5 s / 3,5 s |
+| 5 | Rust, **bộ cổng đã vá `UPLOAD_DIR`** | 50/0 và 171/0 | 19,1 s / 15,8 s |
+| 6 | Rust, chỉ riêng `timeoff-attendance`, bộ cổng đã vá | 171/0 | 22,0 s |
+| 7 | Node đối chiếu, **bộ cổng đã vá `UPLOAD_DIR`** | 50/0 và 171/0 | 1,6 s / 3,7 s |
+
+Bốn lượt Rust đều ra đúng con số — không phải may một lần.
 
 ## 2. Vì sao kịch bản chết — nói bằng lời
 
@@ -100,3 +117,29 @@ tới hết `-BootTimeoutSec`. Chạy `npm ci` trong worktree trước khi gọi
 - `.\build.ps1 build -p platform-web -j 2` — xanh.
 - `.\build.ps1 test -j 2` — xanh: 26 đạt / 0 lỗi, 417 đạt / 0 lỗi / 1 bỏ qua.
 - Nhánh `gate/attendance` đã đẩy.
+
+## 6. Bản vá `UPLOAD_DIR` của bộ cổng: có chạm lane này, nhưng không đổi con số
+
+Bản vá `37e76c0` sửa một lỗi của chính bộ cổng: script không đặt `UPLOAD_DIR` cho tiến trình Rust, nên
+Rust ghi tệp tải lên vào `data/uploads` **của kho** (mặc định `../data/uploads` tính từ thư mục làm việc
+`platform-rust`) còn Node đọc ở `$tmp\uploads`.
+
+Lane này **có** dính: `tests/contract/timeoff-attendance/test-api.mjs:153` tải một tệp `.docx` mẫu lên
+`POST /api/files`. Đã đo lại đủ cả hai chiều (lượt 5–7 ở bảng trên) và **không một con số nào đổi**.
+
+Lý do nó không làm hỏng số của lane này, nói cho rõ: nhóm lõi `files` **nằm trong `PORTED_CORE`** của
+`gate-mod.ps1`, nên khi đo qua cổng Rust thì **chính Rust vừa ghi vừa đọc** tệp đó — sai chỗ nhưng sai
+nhất quán, nên phép kiểm vẫn đúng. Khác hẳn `docs-esign`: ở đó tuyến đánh số còn proxy về **Node**, nên
+Node đi tìm tệp ở `$tmp` và không thấy. Tức bản vá cần thiết, nhưng nó không che giấu lệch nào của chấm
+công hay nghỉ phép.
+
+Đo được kèm theo, xác nhận bản vá chạy đúng: sau lượt 5, `$tmp\uploads` có **2 tệp**, còn
+`data/uploads` của worktree **đứng yên**.
+
+### Tệp thử đã ghi nhầm vào `data/uploads` của worktree g4
+
+Ba lượt chạy Rust đầu (trước khi có bản vá) đã ghi **4 tệp** thử vào
+`D:\code banqlda\CloneBase-g4\data\uploads\2026\12`. Cần nói rõ để khỏi hiểu lầm: đây là thư mục
+`data/` của **worktree g4**, không phải `data/` của kho chính, và nó **trống trước hôm nay** (cả thư mục
+`uploads` lẫn `2026` đều do lượt chạy đầu tạo ra lúc 23:14). Trong `data/` của g4 chỉ còn đúng một tệp
+mẫu có trong kho (`phan-cong.mau.json`). **Không mất gì của HCTH.** 4 tệp thử đó đã xoá.
