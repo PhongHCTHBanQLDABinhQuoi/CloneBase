@@ -236,3 +236,39 @@ Lane 1 và lane 3 ban đầu cùng dừng ở "hai giao diện không đọc th�
 hỏng". Lane 1 tự nhận đó là lý lẽ **"hiện tại không ai đọc"**, không phải **"hợp đồng đúng"** — và
 với một tuyến **xác thực** thì tiêu chuẩn phải là cái sau. Phiên điều phối thì ngược lại: vá đúng,
 nhưng mô tả quá tay. Hai lỗi trái chiều, cùng một gốc là lẫn lộn giữa "không hỏng" và "đã khớp".
+
+### Cách tự dựng lại con số 36 mà không cần chạy phép đo
+
+Ba đường độc lập ra cùng kết quả, nên con số này kiểm được bằng giấy bút:
+
+```
+Node  43 đường khoá = user (1) + 35 trường trong đó + nav (1) + 6 khoá con
+Rust  15 đường khoá = 7 trường phẳng + user (1) + 7 trường trong đó
+giao nhau 7  ⇒  Rust thiếu 36, Rust thừa 8
+```
+
+**21 và 29 là hai số khác nhau, cùng một gốc `publicUser`** — ai trích nhầm thì sai cả hai chiều:
+
+| Tuyến | Rust trả | Trùng `publicUser` | **Thiếu** |
+|---|---|---|---|
+| `/api/auth/me` | 15 | 14 | **21** |
+| `/api/auth/login/2fa` | 7 | 6 | **29** (+ `nav` 7 = 36 đường khoá) |
+
+`is_admin` là trường **duy nhất** bản Rust có mà `publicUser` không có — đó là lý do 15 trường chỉ
+trùng 14, và 7 trường chỉ trùng 6.
+
+### ⚠️ Bẫy đếm: đừng đếm trường bằng regex trên object literal của JS
+
+Phiên điều phối từng ghi "Node trả ~36". Lane 1 truy ra **vì sao** con số đó dễ ra, và nó là bẫy
+của phương pháp chứ không phải bất cẩn — đã kiểm lại và đúng y:
+
+```
+regex LỎNG  "[a-zA-Z_][a-zA-Z_0-9]*\s*:"   → 36   ← bắt nhầm `true`
+regex CHẶT  "[a-zA-Z_][a-zA-Z_0-9]*:"       → 35   ← đúng
+```
+
+Thủ phạm là ba toán tử ba ngôi trong khối đó, ví dụ
+`hide_birth_date: u.hide_birth_date === undefined ? true : !!u.hide_birth_date` — chữ `true` đứng
+trước dấu hai chấm của toán tử ba ngôi nên regex lỏng đếm nó thành một trường. Bẫy này lặp lại ở
+**bất cứ** object literal JS nào có `? x : y`. Đếm trường kiểu này phải đếm tay hoặc phân tích cú
+pháp thật, đừng tin regex.
