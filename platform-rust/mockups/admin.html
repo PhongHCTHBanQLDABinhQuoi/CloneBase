@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị hệ thống — Mockup bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .08);
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+      --backdrop: rgba(15, 23, 42, 0.45);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --danger: #f87171;
+      --danger-hover: #fca5a5;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.16);
+      --backdrop: rgba(2, 6, 23, 0.65);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .icon.sm { width: 15px; height: 15px; }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-soft); }
+    .faint { color: var(--ink-faint); font-size: 12.5px; }
+    .hidden { display: none !important; }
+
+    /* App Shell */
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: var(--s5) var(--s3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand-box { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: var(--s1); }
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand-ink-soft);
+      padding: 0 var(--s2);
+      margin-bottom: var(--s1);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      padding: 9px var(--s3);
+      border-radius: var(--r-sm);
+      color: var(--brand-ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 40px;
+      transition: background-color 150ms ease;
+    }
+    .nav-item:hover { background: var(--brand-hover); text-decoration: none; }
+    .nav-item.active {
+      background: var(--brand-active);
+      font-weight: 600;
+      border-left: 3px solid var(--accent-soft);
+      padding-left: 9px;
+    }
+
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--s3) var(--s6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s4);
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .tb-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .page-sub { font-size: 12.5px; color: var(--ink-soft); }
+    .tb-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s2);
+      padding: 4px 10px 4px 5px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--r-pill);
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .content-wrap {
+      padding: var(--s5) var(--s6) var(--s8);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      max-width: 1440px;
+      width: 100%;
+    }
+
+    /* Banners & State bar */
+    .guard-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--s3);
+      padding: var(--s3) var(--s4);
+      border-radius: var(--r);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .info-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      padding: var(--s3) var(--s4);
+      border-radius: var(--r);
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .d1-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      padding: var(--s2) var(--s3);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+    .d1-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .d1-btn {
+      padding: 6px 11px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .d1-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+    .d1-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    /* Sub-tabs (17 real admin tabs) */
+    .view-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .tab-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--border-strong);
+      box-shadow: var(--sh-1);
+    }
+    .tab-cnt {
+      padding: 1px 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+      font-size: 11px;
+    }
+    .tab-btn.active .tab-cnt { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.danger { background: var(--danger); color: var(--accent-ink); }
+    .btn.danger:hover { background: var(--danger-hover); }
+    .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+
+    .slot-mask {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border-strong);
+      color: var(--ink-soft);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* Cards, KPI strip, Grid, Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--sh-1);
+      padding: var(--s5);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      margin-bottom: var(--s4);
+    }
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--s3);
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: var(--s4);
+      box-shadow: var(--sh-1);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-label { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+    .metric-val { font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .metric-note { font-size: 12px; color: var(--ink-faint); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+    .split-roles { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--s4); align-items: start; }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s3);
+      align-items: flex-end;
+      margin-bottom: var(--s4);
+      padding-bottom: var(--s4);
+      border-bottom: 1px solid var(--border);
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field.grow { flex: 1 1 220px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input, .select, .textarea {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      width: 100%;
+    }
+    .textarea { min-height: 76px; resize: vertical; }
+    .input:disabled, .select:disabled { background: var(--surface-2); color: var(--ink-faint); }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+    .check-row { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13.5px; }
+    .check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-2); }
+    th {
+      background: var(--surface-2);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+
+    /* Org tree */
+    .dept-node {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      margin-bottom: 8px;
+    }
+    .dept-child { margin-left: 28px; border-left: 3px solid var(--accent); }
+    .drop-root {
+      padding: 10px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r-sm);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--ink-faint);
+      margin-bottom: var(--s3);
+    }
+
+    /* Switch */
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      width: 38px;
+      height: 22px;
+      padding: 2px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .switch i {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--ink-faint);
+      transition: transform 140ms ease, background-color 140ms ease;
+    }
+    .switch[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); }
+    .switch[aria-checked="true"] i { transform: translateX(16px); background: var(--accent); }
+
+    /* Bar chart */
+    .bar-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) 64px; gap: var(--s3); align-items: center; margin-bottom: 10px; font-size: 13px; }
+    .bar-track { height: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-pill); overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: var(--r-pill); }
+
+    /* States (D1) */
+    .empty-state {
+      text-align: center;
+      padding: var(--s8) var(--s4);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r);
+      background: var(--surface);
+    }
+    .error-banner {
+      padding: var(--s4);
+      border-radius: var(--r);
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: var(--ink);
+    }
+    .skel {
+      height: 14px;
+      border-radius: 4px;
+      background: var(--border);
+      margin-bottom: 10px;
+    }
+
+    /* Modal & Drawer */
+    .modal-backdrop, .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--s4);
+      z-index: 60;
+    }
+    .drawer-backdrop { justify-content: flex-end; padding: 0; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      box-shadow: var(--sh-2);
+      width: min(560px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--sh-2);
+      width: min(460px, 100vw);
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-head, .modal-foot {
+      padding: var(--s4) var(--s5);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+    }
+    .modal-foot { border-bottom: none; border-top: 1px solid var(--border); justify-content: flex-end; }
+    .modal-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+    .kv-list { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 12px; font-size: 13px; }
+    .kv-list dt { color: var(--ink-soft); font-weight: 600; }
+    .kv-list dd { margin: 0; }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-roles, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+        padding: var(--s3) var(--s4);
+        gap: var(--s3);
+      }
+      .brand-box { border-bottom: none; padding: 0; flex-shrink: 0; }
+      .brand-sub, .nav-section-label { display: none; }
+      .nav-list { flex-direction: row; gap: 4px; }
+      .nav-item { white-space: nowrap; min-height: 44px; padding: 8px 12px; }
+      .topbar, .content-wrap { padding: var(--s4); }
+      .form-grid { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 110px minmax(0, 1fr) 54px; }
+    }
+    @media (max-width: 520px) {
+      .kpi-strip { grid-template-columns: 1fr; }
+      .btn, .tab-btn, .d1-btn, .input, .select { min-height: 44px; }
+      .kv-list { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand-box">
+        <div class="brand-title">Ban QLDA Bình Quới</div>
+        <div class="brand-sub">bql-platform · Quản trị hệ thống</div>
+      </div>
+      <div>
+        <div class="nav-section-label">Điều hướng</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="portal.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Cổng thông tin</span>
+          </a>
+          <a class="nav-item" href="dashboard.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Bảng điều hành</span>
+          </a>
+          <a class="nav-item" href="automation.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Tự động hóa</span>
+          </a>
+          <a class="nav-item active" href="admin.html" aria-current="page">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Quản trị hệ thống</span>
+          </a>
+          <a class="nav-item" href="index.html">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Mục lục Mockup</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="tb-title-wrap">
+          <h1 class="page-title">Quản trị hệ thống</h1>
+          <div class="page-sub">Tài khoản, cơ cấu tổ chức, phân quyền, cấu hình và giám sát · 17 phân mục</div>
+        </div>
+        <div class="tb-actions">
+          <span class="badge accent">Bản vẽ non-PII · /admin</span>
+          <button type="button" class="btn secondary sm" id="themeToggle" aria-label="Đổi chế độ Sáng / Tối">
+            <svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>Sáng / Tối</span>
+          </button>
+          <span class="user-chip">
+            <span class="avatar" aria-hidden="true">QT</span>
+            <span>Quản trị viên (Mẫu)</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="guard-banner" role="note">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--warn)"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <div>
+            <strong>Quy ước dữ liệu mẫu an toàn:</strong> Bản vẽ mô phỏng đủ 17 thẻ của <code>/admin</code> bằng mã giả lập (<code>USR-001</code>, <code>DEPT-HCTH</code>, <code>example.invalid</code>), tuyệt đối không chứa tên thật, email thật hay thông tin nhạy cảm. Mỗi người quản trị chỉ thấy các thẻ đúng với quyền được giao.
+          </div>
+        </div>
+
+        <!-- D1 state switcher -->
+        <div class="d1-bar" aria-label="Thanh xem thử trạng thái D1">
+          <div class="d1-group">
+            <span class="faint" style="font-weight:700">Trạng thái màn hình:</span>
+            <button type="button" class="d1-btn active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="d1-btn" data-state="loading">Đang tải</button>
+            <button type="button" class="d1-btn" data-state="empty">Rỗng</button>
+            <button type="button" class="d1-btn" data-state="error">Lỗi tải</button>
+            <button type="button" class="d1-btn" data-state="forbidden">Không có quyền (403)</button>
+          </div>
+          <span class="faint">Khớp tokens: <span class="mono">00-design-system.md</span></span>
+        </div>
+
+        <!-- 17 real admin tabs -->
+        <div class="view-tabs" role="tablist" aria-label="Phân mục quản trị">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="users">Tài khoản <span class="tab-cnt tabular">4</span></button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="org">Phòng ban &amp; chức danh</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="roles">Vai trò &amp; quyền</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="groups">Nhóm người dùng</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="api">Mã API</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="webhooks">Webhook</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="settings">Cấu hình</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="mail">Email</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="holidays">Ngày lễ</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="backups">Sao lưu</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="handover">Bàn giao</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="usage">Sử dụng</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audit">Nhật ký</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="invites">Mời khách</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="security">Thao tác nhạy cảm</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="logins">Đăng nhập</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sessions">Phiên <span class="tab-cnt tabular">3</span></button>
+        </div>
+
+        <!-- Global non-ready states -->
+        <section id="state-loading" class="card hidden" aria-busy="true">
+          <div class="skel" style="width:32%"></div>
+          <div class="skel" style="width:100%"></div>
+          <div class="skel" style="width:94%"></div>
+          <div class="skel" style="width:88%"></div>
+          <div class="skel" style="width:60%"></div>
+        </section>
+
+        <section id="state-empty" class="empty-state hidden">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="width:32px;height:32px;color:var(--ink-faint);margin-bottom:8px"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <h2 style="margin:0 0 6px;font-size:16px">Không có dữ liệu phù hợp</h2>
+          <p class="muted" style="margin:0 0 14px">Hãy điều chỉnh bộ lọc hoặc bấm tạo mới để bắt đầu.</p>
+          <button type="button" class="btn secondary" data-reset-state="1">Xóa bộ lọc</button>
+        </section>
+
+        <section id="state-error" class="error-banner hidden" role="alert">
+          <h2 style="margin:0 0 4px;font-size:15px">Không tải được dữ liệu quản trị</h2>
+          <p class="muted" style="margin:0 0 12px">Kết nối máy chủ bị gián đoạn tạm thời. Vui lòng thử lại.</p>
+          <button type="button" class="btn secondary sm" data-reset-state="1">Thử lại</button>
+        </section>
+
+        <section id="state-forbidden" class="error-banner hidden" role="alert">
+          <h2 style="margin:0 0 4px;font-size:15px">Không có quyền truy cập (403)</h2>
+          <p class="muted" style="margin:0">Tài khoản hiện tại chưa được cấp quyền quản trị mục này. Vui lòng liên hệ quản trị hệ thống.</p>
+        </section>
+
+        <!-- READY PANELS -->
+        <div id="state-ready">
+          <!-- 1. USERS -->
+          <section class="card tab-panel" data-panel="users">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Danh sách tài khoản</h2>
+                <div class="faint">Quản lý viên chức, người lao động, tài khoản khách và tài khoản dịch vụ</div>
+              </div>
+              <div class="d1-group">
+                <button type="button" class="btn secondary sm">Xuất CSV</button>
+                <button type="button" class="btn secondary sm">Nhập từ tệp</button>
+                <button type="button" class="btn sm" id="openCreateUser">
+                  <svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>Tạo tài khoản</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="kpi-strip" style="margin-bottom:var(--s4)">
+              <div class="metric-card"><span class="metric-label">Đang hoạt động</span><span class="metric-val">42</span><span class="metric-note">Ví dụ số liệu vỏ</span></div>
+              <div class="metric-card"><span class="metric-label">Đã bật 2 lớp</span><span class="metric-val">38</span><span class="metric-note">Bắt buộc với quản trị</span></div>
+              <div class="metric-card"><span class="metric-label">Chờ đổi mật khẩu</span><span class="metric-val">2</span><span class="metric-note">Mật khẩu tạm</span></div>
+              <div class="metric-card"><span class="metric-label">Tài khoản khách</span><span class="metric-val">1</span><span class="metric-note">Có thời hạn truy cập</span></div>
+            </div>
+
+            <div class="filter-bar">
+              <div class="field grow">
+                <label for="f-user-q">Tìm kiếm</label>
+                <input id="f-user-q" class="input" type="search" placeholder="Tìm họ tên, tài khoản, email, điện thoại..." />
+              </div>
+              <div class="field">
+                <label for="f-user-status">Trạng thái</label>
+                <select id="f-user-status" class="select">
+                  <option>Đang hoạt động</option>
+                  <option>Vô hiệu</option>
+                  <option>Mọi trạng thái</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-user-type">Loại tài khoản</label>
+                <select id="f-user-type" class="select">
+                  <option>Tất cả loại</option>
+                  <option>Viên chức, người lao động</option>
+                  <option>Khách</option>
+                  <option>Tài khoản dịch vụ</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-user-dept">Phòng ban</label>
+                <select id="f-user-dept" class="select">
+                  <option>Mọi phòng ban</option>
+                  <option>DEPT-HCTH</option>
+                  <option>DEPT-KTDA</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:36px"><input type="checkbox" aria-label="Chọn tất cả tài khoản" /></th>
+                    <th>Họ và tên</th>
+                    <th>Phòng ban</th>
+                    <th>Chức danh / Vị trí</th>
+                    <th>Vai trò</th>
+                    <th>Đăng nhập gần nhất</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><input type="checkbox" aria-label="Chọn USR-001" /></td>
+                    <td><strong><span class="slot-mask">[HỌ TÊN MẪU A]</span></strong><div class="faint mono">@usr_001</div></td>
+                    <td>DEPT-HCTH <span class="badge accent">Quản lý</span></td>
+                    <td>Trưởng phòng</td>
+                    <td><span class="badge neutral">admin</span></td>
+                    <td class="tabular">Hôm nay · 08:15</td>
+                    <td><span class="badge ok">Hoạt động</span> <span class="badge info">2 lớp</span></td>
+                    <td class="row-actions">
+                      <button type="button" class="btn secondary sm" data-open-drawer="1">Chi tiết</button>
+                      <button type="button" class="btn ghost sm">Sửa</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><input type="checkbox" aria-label="Chọn USR-002" /></td>
+                    <td><strong><span class="slot-mask">[HỌ TÊN MẪU B]</span></strong><div class="faint mono">@usr_002</div></td>
+                    <td>DEPT-KTDA</td>
+                    <td>Chuyên viên</td>
+                    <td><span class="badge neutral">staff</span></td>
+                    <td class="tabular">Hôm qua · 16:40</td>
+                    <td><span class="badge ok">Hoạt động</span> <span class="badge warn">Chờ đổi MK</span></td>
+                    <td class="row-actions">
+                      <button type="button" class="btn secondary sm" data-open-drawer="1">Chi tiết</button>
+                      <button type="button" class="btn ghost sm">Sửa</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><input type="checkbox" aria-label="Chọn USR-003" /></td>
+                    <td><strong><span class="slot-mask">[TÀI KHOẢN KHÁCH]</span></strong> <span class="badge warn">Khách</span><div class="faint mono">@guest_01</div></td>
+                    <td>Đơn vị ngoài (mẫu)</td>
+                    <td>Cộng tác viên</td>
+                    <td><span class="badge neutral">guest</span></td>
+                    <td class="tabular">Chưa đăng nhập</td>
+                    <td><span class="badge danger">Hết hạn 20/12</span></td>
+                    <td class="row-actions">
+                      <button type="button" class="btn secondary sm" data-open-drawer="1">Chi tiết</button>
+                      <button type="button" class="btn ghost sm">Sửa</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><input type="checkbox" aria-label="Chọn SVC-001" /></td>
+                    <td><strong>SVC-SYNC</strong> <span class="badge info">Dịch vụ</span><div class="faint mono">@svc_sync</div></td>
+                    <td>—</td>
+                    <td>Đồng bộ tự động</td>
+                    <td><span class="badge neutral">api_reader</span></td>
+                    <td class="tabular">—</td>
+                    <td><span class="badge ok">Hoạt động</span></td>
+                    <td class="row-actions">
+                      <button type="button" class="btn secondary sm" data-open-drawer="1">Chi tiết</button>
+                      <button type="button" class="btn ghost sm">Sửa</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 2. ORG -->
+          <section class="card tab-panel hidden" data-panel="org">
+            <div class="grid-2">
+              <div>
+                <div class="card-head">
+                  <h2 class="card-title">Phòng ban (3)</h2>
+                  <button type="button" class="btn sm">Thêm phòng ban</button>
+                </div>
+                <div class="drop-root">Thả vào đây để đưa lên cấp cao nhất</div>
+                <div class="dept-node">
+                  <div><strong>Ban lãnh đạo (mẫu)</strong> <span class="mono muted">ORG-ROOT</span><div class="faint">Ban lãnh đạo · 2 nhân sự</div></div>
+                  <button type="button" class="btn secondary sm">Sửa</button>
+                </div>
+                <div class="dept-node dept-child">
+                  <div><strong>Phòng Hành chính – Tổng hợp</strong> <span class="mono muted">DEPT-HCTH</span><div class="faint">Trưởng: <span class="slot-mask">[MẪU A]</span> · 8 nhân sự</div></div>
+                  <button type="button" class="btn secondary sm">Sửa</button>
+                </div>
+                <div class="dept-node dept-child">
+                  <div><strong>Phòng Kỹ thuật – Quản lý Dự án</strong> <span class="mono muted">DEPT-KTDA</span><div class="faint">Trưởng: <span class="slot-mask">[MẪU B]</span> · 12 nhân sự</div></div>
+                  <button type="button" class="btn secondary sm">Sửa</button>
+                </div>
+              </div>
+              <div>
+                <div class="card-head">
+                  <h2 class="card-title">Chức danh (3)</h2>
+                  <button type="button" class="btn secondary sm">Thêm chức danh</button>
+                </div>
+                <div class="table-wrap">
+                  <table style="min-width:420px">
+                    <thead><tr><th>Tên</th><th>Mã</th><th>Cấp</th><th>Nhóm đánh giá</th><th>Người</th></tr></thead>
+                    <tbody>
+                      <tr><td>Giám đốc</td><td class="mono">GD</td><td class="tabular">1</td><td>Lãnh đạo, quản lý</td><td class="tabular">1</td></tr>
+                      <tr><td>Trưởng phòng</td><td class="mono">TP</td><td class="tabular">3</td><td>Lãnh đạo, quản lý</td><td class="tabular">2</td></tr>
+                      <tr><td>Chuyên viên</td><td class="mono">CV</td><td class="tabular">6</td><td>Chuyên môn</td><td class="tabular">18</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. ROLES -->
+          <section class="card tab-panel hidden" data-panel="roles">
+            <div class="card-head">
+              <div class="d1-group">
+                <button type="button" class="d1-btn active" data-role-mode="list">Theo vai trò</button>
+                <button type="button" class="d1-btn" data-role-mode="grid">Lưới quyền × vai trò</button>
+              </div>
+              <div class="d1-group">
+                <button type="button" class="btn secondary sm">Hoàn tác</button>
+                <button type="button" class="btn sm">Thêm vai trò</button>
+              </div>
+            </div>
+
+            <div id="role-mode-list" class="split-roles">
+              <div class="table-wrap">
+                <table style="min-width:280px">
+                  <thead><tr><th>Vai trò</th><th>Mã</th><th>Người</th><th>Loại</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>Quản trị hệ thống</strong></td><td class="mono">admin</td><td class="tabular">2</td><td><span class="badge warn">Hệ thống</span></td></tr>
+                    <tr><td><strong>Trưởng phòng</strong></td><td class="mono">manager</td><td class="tabular">3</td><td><span class="badge warn">Hệ thống</span></td></tr>
+                    <tr><td><strong>Cán bộ mẫu</strong></td><td class="mono">custom_1</td><td class="tabular">5</td><td><span class="badge info">Tùy chỉnh</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="card" style="box-shadow:none;background:var(--surface-2)">
+                <div class="card-head" style="margin-bottom:10px">
+                  <h3 class="card-title">Quyền của vai trò: Cán bộ mẫu</h3>
+                  <button type="button" class="btn sm">Lưu quyền</button>
+                </div>
+                <p class="faint" style="margin:0 0 12px">Sau khi lưu phân quyền, người dùng bị ảnh hưởng phải tải lại trang để áp dụng.</p>
+                <div class="form-grid">
+                  <label class="check-row"><input type="checkbox" checked /> <span>Xem đề xuất phòng</span></label>
+                  <label class="check-row"><input type="checkbox" checked /> <span>Tạo công việc mới</span></label>
+                  <label class="check-row"><input type="checkbox" /> <span>Quản lý tự động hóa</span></label>
+                  <label class="check-row"><input type="checkbox" /> <span>Quản lý sao lưu</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div id="role-mode-grid" class="table-wrap hidden">
+              <table>
+                <thead><tr><th>Quyền theo phân hệ</th><th>admin (khóa)</th><th>manager</th><th>custom_1</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">tasks.create</td><td><input type="checkbox" checked disabled aria-label="admin tasks.create" /></td><td><input type="checkbox" checked aria-label="manager tasks.create" /></td><td><input type="checkbox" checked aria-label="custom_1 tasks.create" /></td></tr>
+                  <tr><td class="mono">admin.users.view</td><td><input type="checkbox" checked disabled aria-label="admin users.view" /></td><td><input type="checkbox" aria-label="manager users.view" /></td><td><input type="checkbox" aria-label="custom_1 users.view" /></td></tr>
+                  <tr><td class="mono">admin.backup.manage</td><td><input type="checkbox" checked disabled aria-label="admin backup.manage" /></td><td><input type="checkbox" aria-label="manager backup.manage" /></td><td><input type="checkbox" aria-label="custom_1 backup.manage" /></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 4. GROUPS -->
+          <section class="card tab-panel hidden" data-panel="groups">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Nhóm người dùng</h2>
+                <div class="faint">Thành viên nhóm được thừa hưởng vai trò gắn cho nhóm trong thời gian tham gia</div>
+              </div>
+              <button type="button" class="btn sm">Tạo nhóm</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tên nhóm</th><th>Loại</th><th>Thành viên</th><th>Người quản lý</th><th>Vai trò thừa hưởng</th><th>Thời gian</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Tổ kiểm kê tài sản (mẫu)</strong> <span class="badge accent">Tôi quản lý</span></td>
+                    <td>Tổ công tác</td>
+                    <td class="tabular">5</td>
+                    <td><span class="slot-mask">[MẪU A]</span></td>
+                    <td><span class="badge neutral">asset_audit</span></td>
+                    <td>01/01/2026 – 31/12/2026</td>
+                    <td class="row-actions"><button type="button" class="btn secondary sm">Sửa</button><button type="button" class="btn ghost sm">Xóa</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 5. API -->
+          <section class="card tab-panel hidden" data-panel="api">
+            <div class="card-head">
+              <h2 class="card-title">Mã API &amp; tài khoản dịch vụ</h2>
+              <div class="d1-group">
+                <button type="button" class="btn secondary sm">Tài liệu API</button>
+                <button type="button" class="btn secondary sm">Thêm tài khoản dịch vụ</button>
+                <button type="button" class="btn sm">Tạo mã</button>
+              </div>
+            </div>
+            <div class="info-banner" style="margin-bottom:var(--s4)">
+              <span>Mã truy cập API <strong>chỉ hiển thị một lần</strong> ngay khi cấp. Tài khoản dịch vụ không đăng nhập được vào giao diện người dùng.</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tên mã</th><th>Tài khoản dịch vụ</th><th>Phạm vi</th><th>Hạn dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>Tích hợp đồng bộ mẫu</td>
+                    <td class="mono">@svc_sync</td>
+                    <td><span class="badge info">Chỉ đọc</span></td>
+                    <td class="tabular">31/12/2027</td>
+                    <td><span class="badge ok">Còn hiệu lực</span></td>
+                    <td><button type="button" class="btn danger sm">Thu hồi mã</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 6. WEBHOOKS -->
+          <section class="card tab-panel hidden" data-panel="webhooks">
+            <div class="card-head">
+              <h2 class="card-title">Webhook ra ngoài</h2>
+              <div class="d1-group">
+                <button type="button" class="btn secondary sm">Gửi hàng đợi ngay</button>
+                <button type="button" class="btn sm">Thêm webhook</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tên</th><th>Địa chỉ nhận</th><th>Sự kiện</th><th>Kết quả gần nhất</th><th>OK 24h / chờ / lỗi</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>Đồng bộ báo cáo mẫu</td>
+                    <td class="mono">https://hooks.example.invalid/events</td>
+                    <td><span class="badge neutral">request.approved</span></td>
+                    <td><span class="badge ok">200 OK</span></td>
+                    <td class="tabular">14 / 0 / 0</td>
+                    <td><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Bật webhook mẫu"><i></i></button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 7. SETTINGS -->
+          <section class="tab-panel hidden" data-panel="settings" style="display:flex;flex-direction:column;gap:var(--s4)">
+            <div class="grid-2">
+              <section class="card">
+                <h2 class="card-title" style="margin-bottom:var(--s3)">Đơn vị</h2>
+                <div class="form-grid">
+                  <div class="field"><label for="s-org">Tên đơn vị</label><input id="s-org" class="input" value="Ban QLDA ĐTXD (mẫu)" /></div>
+                  <div class="field"><label for="s-short">Tên viết tắt</label><input id="s-short" class="input" value="Ban QLDA" /></div>
+                  <div class="field"><label for="s-sys">Tên hệ thống</label><input id="s-sys" class="input" value="Không gian làm việc nội bộ" /></div>
+                  <div class="field"><label for="s-mail">Email đơn vị</label><input id="s-mail" class="input" value="lienhe@example.invalid" /></div>
+                </div>
+              </section>
+              <section class="card">
+                <h2 class="card-title" style="margin-bottom:var(--s3)">Giờ làm việc &amp; Bảo mật chung</h2>
+                <div class="form-grid">
+                  <div class="field"><label for="s-am1">Bắt đầu buổi sáng</label><input id="s-am1" class="input tabular" value="07:30" /></div>
+                  <div class="field"><label for="s-am2">Kết thúc buổi sáng</label><input id="s-am2" class="input tabular" value="11:30" /></div>
+                  <div class="field"><label for="s-pm1">Bắt đầu buổi chiều</label><input id="s-pm1" class="input tabular" value="13:00" /></div>
+                  <div class="field"><label for="s-pm2">Kết thúc buổi chiều</label><input id="s-pm2" class="input tabular" value="17:00" /></div>
+                </div>
+                <label class="check-row" style="margin-top:8px"><input type="checkbox" /> <span>Làm việc thứ Bảy</span></label>
+                <label class="check-row"><input type="checkbox" checked /> <span>Khóa tự sửa số điện thoại trên Hồ sơ cá nhân</span></label>
+              </section>
+            </div>
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s3)">
+              <span class="faint">Lưu chung 4 khối: Đơn vị, Giờ làm việc, Bảo mật và hồ sơ, API và sao lưu. Chính sách mật khẩu &amp; giới hạn IP có nút lưu riêng.</span>
+              <div class="d1-group">
+                <button type="button" class="btn secondary sm">Hoàn tác</button>
+                <button type="button" class="btn sm">Lưu cấu hình</button>
+              </div>
+            </div>
+            <div class="grid-2">
+              <section class="card">
+                <div class="card-head">
+                  <h2 class="card-title">Chính sách mật khẩu</h2>
+                  <button type="button" class="btn secondary sm">Lưu chính sách</button>
+                </div>
+                <div class="form-grid">
+                  <div class="field"><label for="pw-min">Độ dài tối thiểu</label><input id="pw-min" class="input tabular" type="number" value="10" /></div>
+                  <div class="field"><label for="pw-hist">Không dùng lại N mật khẩu gần nhất</label><input id="pw-hist" class="input tabular" type="number" value="3" /></div>
+                </div>
+                <label class="check-row" style="margin-top:8px"><input type="checkbox" checked /> <span>Bắt buộc có chữ hoa</span></label>
+                <label class="check-row"><input type="checkbox" checked /> <span>Bắt buộc có ký tự đặc biệt</span></label>
+              </section>
+              <section class="card">
+                <div class="card-head">
+                  <h2 class="card-title">Giới hạn truy cập theo địa chỉ mạng</h2>
+                  <button type="button" class="btn secondary sm">Lưu giới hạn</button>
+                </div>
+                <div class="field">
+                  <label for="ip-list">Danh sách IP / dải mạng (mỗi dòng một mục, để trống = không giới hạn)</label>
+                  <textarea id="ip-list" class="textarea mono" placeholder="10.1.0.0/16"></textarea>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- 8. MAIL -->
+          <section class="card tab-panel hidden" data-panel="mail">
+            <div class="grid-2">
+              <div>
+                <h2 class="card-title" style="margin-bottom:var(--s3)">Máy chủ thư (SMTP)</h2>
+                <div class="form-grid">
+                  <div class="field"><label for="m-host">Máy chủ</label><input id="m-host" class="input mono" placeholder="smtp.example.invalid" /></div>
+                  <div class="field"><label for="m-port">Cổng</label><input id="m-port" class="input tabular" value="587" /></div>
+                  <div class="field"><label for="m-sec">Bảo mật</label><select id="m-sec" class="select"><option>STARTTLS</option><option>TLS</option><option>Không mã hóa</option></select></div>
+                  <div class="field"><label for="m-from">Địa chỉ người gửi</label><input id="m-from" class="input" placeholder="noreply@example.invalid" /></div>
+                </div>
+                <button type="button" class="btn sm" style="margin-top:var(--s3)">Lưu</button>
+              </div>
+              <div>
+                <h2 class="card-title" style="margin-bottom:var(--s3)">Tình trạng gửi thư</h2>
+                <p style="margin:0 0 10px"><span class="badge warn">Chế độ kiểm thử / chưa cấu hình thật</span></p>
+                <div class="kv-list" style="margin-bottom:var(--s3)">
+                  <dt>Đã gửi 24 giờ</dt><dd class="tabular">0</dd>
+                  <dt>Đang chờ</dt><dd class="tabular">0</dd>
+                  <dt>Lỗi</dt><dd class="tabular">0</dd>
+                </div>
+                <div class="d1-group">
+                  <button type="button" class="btn secondary sm">Gửi thử</button>
+                  <button type="button" class="btn secondary sm">Gửi lại thư lỗi</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 9. HOLIDAYS -->
+          <section class="card tab-panel hidden" data-panel="holidays">
+            <div class="card-head">
+              <h2 class="card-title">Ngày nghỉ lễ</h2>
+              <div class="d1-group">
+                <button type="button" class="btn secondary sm">Sao chép sang năm khác</button>
+                <button type="button" class="btn secondary sm">Khai báo hàng loạt</button>
+                <button type="button" class="btn sm">Thêm ngày</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ngày</th><th>Thứ</th><th>Tên ngày</th><th>Loại</th></tr></thead>
+                <tbody>
+                  <tr><td class="tabular">01/01/2027</td><td>Thứ Sáu</td><td>Tết Dương lịch</td><td><span class="badge info">Nghỉ cả ngày</span></td></tr>
+                  <tr><td class="tabular">30/04/2027</td><td>Thứ Sáu</td><td>Ngày Giải phóng miền Nam</td><td><span class="badge info">Nghỉ cả ngày</span></td></tr>
+                  <tr><td class="tabular">01/05/2027</td><td>Thứ Bảy</td><td>Quốc tế Lao động</td><td><span class="badge info">Nghỉ cả ngày</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 10. BACKUPS -->
+          <section class="card tab-panel hidden" data-panel="backups">
+            <div class="card-head">
+              <h2 class="card-title">Sao lưu &amp; phục hồi</h2>
+              <div class="d1-group">
+                <button type="button" class="btn sm">Tạo bản sao lưu</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tệp sao lưu</th><th>Loại</th><th>Thời điểm</th><th>Dung lượng</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">backup-2026-12-28-auto.db</td>
+                    <td><span class="badge neutral">Tự động</span></td>
+                    <td class="tabular">28/12/2026 · 02:00</td>
+                    <td class="tabular">18,4 MB</td>
+                    <td class="row-actions">
+                      <button type="button" class="btn secondary sm">Tải CSDL</button>
+                      <button type="button" class="btn danger sm" id="openRestoreModal">Phục hồi</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 11. HANDOVER -->
+          <section class="card tab-panel hidden" data-panel="handover">
+            <h2 class="card-title" style="margin-bottom:var(--s3)">Bàn giao công việc khi chuyển / nghỉ việc</h2>
+            <div class="form-grid" style="max-width:680px">
+              <div class="field"><label for="ho-from">Người bàn giao *</label><select id="ho-from" class="select"><option>Chọn người bàn giao (USR-xxx)</option></select></div>
+              <div class="field"><label for="ho-to">Người nhận *</label><select id="ho-to" class="select"><option>Chọn người nhận (USR-xxx)</option></select></div>
+            </div>
+            <div class="d1-group" style="margin-top:var(--s3)">
+              <button type="button" class="btn secondary sm">Xem trước</button>
+              <button type="button" class="btn danger sm" disabled>Thực hiện bàn giao</button>
+            </div>
+            <p class="faint" style="margin:12px 0 0">Cảnh báo: Bàn giao tự động không hoàn tác được; hãy rà soát kỹ từng phân hệ ở bước Xem trước.</p>
+          </section>
+
+          <!-- 12. USAGE -->
+          <section class="card tab-panel hidden" data-panel="usage">
+            <div class="card-head">
+              <h2 class="card-title">Báo cáo sử dụng</h2>
+              <button type="button" class="btn secondary sm">Xuất Excel</button>
+            </div>
+            <div class="kpi-strip" style="margin-bottom:var(--s4)">
+              <div class="metric-card"><span class="metric-label">Lượt đăng nhập</span><span class="metric-val">1.240</span></div>
+              <div class="metric-card"><span class="metric-label">Người hoạt động</span><span class="metric-val">39</span></div>
+              <div class="metric-card"><span class="metric-label">Không hoạt động</span><span class="metric-val">3</span></div>
+              <div class="metric-card"><span class="metric-label">Dung lượng tệp</span><span class="metric-val">2,4 GB</span></div>
+            </div>
+            <div class="bar-row"><span>DEPT-HCTH</span><div class="bar-track"><div class="bar-fill" style="width:82%"></div></div><span class="tabular">82%</span></div>
+            <div class="bar-row"><span>DEPT-KTDA</span><div class="bar-track"><div class="bar-fill" style="width:68%"></div></div><span class="tabular">68%</span></div>
+          </section>
+
+          <!-- 13. AUDIT -->
+          <section class="card tab-panel hidden" data-panel="audit">
+            <div class="card-head">
+              <h2 class="card-title">Nhật ký hoạt động</h2>
+              <button type="button" class="btn secondary sm">Xuất CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Hành động</th><th>Loại đối tượng</th><th>Mã</th></tr></thead>
+                <tbody>
+                  <tr><td class="tabular">28/12/2026 · 09:10</td><td class="mono">USR-001</td><td class="mono">user.update</td><td>user</td><td class="mono">#12</td></tr>
+                  <tr><td class="tabular">28/12/2026 · 09:14</td><td class="mono">USR-001</td><td class="mono">role.permissions</td><td>role</td><td class="mono">custom_1</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 14. INVITES -->
+          <section class="card tab-panel hidden" data-panel="invites">
+            <div class="card-head">
+              <h2 class="card-title">Tạo liên kết mời khách</h2>
+              <button type="button" class="btn sm">Tạo liên kết</button>
+            </div>
+            <div class="form-grid" style="max-width:680px;margin-bottom:var(--s4)">
+              <div class="field"><label for="inv-note">Ghi chú (mời ai, việc gì)</label><input id="inv-note" class="input" placeholder="Ví dụ: Tư vấn kiểm tra hồ sơ mẫu" /></div>
+              <div class="field"><label for="inv-days">Tài khoản có hạn (ngày)</label><input id="inv-days" class="input tabular" type="number" value="14" /></div>
+            </div>
+            <p class="faint" style="margin:0">Liên kết chỉ hiển thị đúng một lần ngay khi tạo và dùng được một lần.</p>
+          </section>
+
+          <!-- 15. SECURITY -->
+          <section class="card tab-panel hidden" data-panel="security">
+            <h2 class="card-title" style="margin-bottom:var(--s3)">Nhật ký thao tác nhạy cảm</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Đường dẫn</th><th>Kết quả</th></tr></thead>
+                <tbody>
+                  <tr><td class="tabular">28/12/2026 · 08:42</td><td class="mono">USR-001</td><td class="mono">/api/admin/backups</td><td><span class="badge ok">Thành công</span></td></tr>
+                  <tr><td class="tabular">28/12/2026 · 08:50</td><td class="mono">USR-002</td><td class="mono">/api/admin/roles</td><td><span class="badge danger">Bị từ chối (403)</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 16. LOGINS -->
+          <section class="card tab-panel hidden" data-panel="logins">
+            <div class="card-head">
+              <h2 class="card-title">Lịch sử đăng nhập</h2>
+              <button type="button" class="btn secondary sm">Xuất CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Phương thức</th><th>Địa chỉ IP</th><th>Kết quả</th></tr></thead>
+                <tbody>
+                  <tr><td class="tabular">28/12/2026 · 08:15</td><td class="mono">USR-001</td><td>Mật khẩu và mã xác thực</td><td class="mono">10.1.0.10</td><td><span class="badge ok">Thành công</span></td></tr>
+                  <tr><td class="tabular">28/12/2026 · 08:04</td><td class="mono">USR-002</td><td>Mật khẩu</td><td class="mono">10.1.0.22</td><td><span class="badge danger">Thất bại</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 17. SESSIONS -->
+          <section class="card tab-panel hidden" data-panel="sessions">
+            <h2 class="card-title" style="margin-bottom:var(--s3)">3 phiên đang mở</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Người dùng</th><th>Trình duyệt</th><th>Địa chỉ IP</th><th>Hoạt động gần nhất</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">USR-001</td><td>Edge · Windows <span class="badge ok">Phiên hiện tại</span></td><td class="mono">10.1.0.10</td><td class="tabular">Vừa xong</td><td>—</td></tr>
+                  <tr><td class="mono">USR-002</td><td>Chrome · Windows</td><td class="mono">10.1.0.22</td><td class="tabular">5 phút trước</td><td><button type="button" class="btn danger sm">Thu hồi</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Drawer: Chi tiết tài khoản -->
+  <div id="userDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="userDrawerTitle">
+    <div class="drawer">
+      <div class="modal-head">
+        <h2 id="userDrawerTitle" class="card-title">Chi tiết tài khoản</h2>
+        <button type="button" class="btn ghost sm" data-close="userDrawer" aria-label="Đóng">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="d1-group">
+          <span class="badge ok">Hoạt động</span>
+          <span class="badge info">Đã bật 2 lớp</span>
+        </div>
+        <dl class="kv-list">
+          <dt>Mã định danh</dt><dd class="mono">USR-001</dd>
+          <dt>Họ và tên</dt><dd><span class="slot-mask">[HỌ TÊN MẪU A]</span></dd>
+          <dt>Phòng ban</dt><dd>DEPT-HCTH</dd>
+          <dt>Chức danh</dt><dd>Trưởng phòng</dd>
+          <dt>Email</dt><dd class="mono">usr001@example.invalid</dd>
+          <dt>Vai trò</dt><dd>admin</dd>
+        </dl>
+        <div class="info-banner"><span>Mật khẩu tạm khi đặt lại <strong>chỉ hiển thị đúng một lần</strong>.</span></div>
+      </div>
+      <div class="modal-foot" style="flex-wrap:wrap">
+        <button type="button" class="btn secondary sm">Đặt lại mật khẩu</button>
+        <button type="button" class="btn secondary sm">Đặt lại 2 lớp</button>
+        <button type="button" class="btn danger sm">Khóa</button>
+        <button type="button" class="btn sm">Sửa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Tạo tài khoản -->
+  <div id="createUserModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createUserTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="createUserTitle" class="card-title">Tạo tài khoản</h2>
+        <button type="button" class="btn ghost sm" data-close="createUserModal" aria-label="Đóng">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label for="nu-user">Tên đăng nhập *</label><input id="nu-user" class="input" placeholder="usr_moi" /></div>
+          <div class="field"><label for="nu-name">Họ và tên *</label><input id="nu-name" class="input" placeholder="[HỌ TÊN MẪU]" /></div>
+          <div class="field"><label for="nu-type">Loại tài khoản</label><select id="nu-type" class="select"><option>Viên chức, người lao động</option><option>Khách</option><option>Tài khoản dịch vụ</option></select></div>
+          <div class="field"><label for="nu-group">Nhóm đánh giá (QĐ 09) *</label><select id="nu-group" class="select"><option>Chuyên môn</option><option>Lãnh đạo, quản lý</option><option>Hỗ trợ, phục vụ</option></select></div>
+          <div class="field"><label for="nu-dept">Phòng ban</label><select id="nu-dept" class="select"><option>DEPT-HCTH</option><option>DEPT-KTDA</option></select></div>
+          <div class="field"><label for="nu-pw">Mật khẩu khởi tạo</label><input id="nu-pw" class="input" type="password" placeholder="Để trống dùng mật khẩu mặc định" /></div>
+        </div>
+        <label class="check-row"><input type="checkbox" checked /> <span>Ẩn ngày sinh trên danh bạ</span></label>
+        <p class="faint" style="margin:0">Lưu ý: Tài khoản mới bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn secondary" data-close="createUserModal">Hủy</button>
+        <button type="button" class="btn" data-close="createUserModal">Tạo tài khoản</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Phục hồi dữ liệu -->
+  <div id="restoreModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="restoreTitle" class="card-title">Phục hồi dữ liệu</h2>
+        <button type="button" class="btn ghost sm" data-close="restoreModal" aria-label="Đóng">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="error-banner">
+          <strong>Cảnh báo:</strong> Phục hồi sẽ ghi đè dữ liệu hiện tại bằng bản <span class="mono">backup-2026-12-28-auto.db</span>. Hệ thống sẽ tạo một bản sao lưu trước khi phục hồi.
+        </div>
+        <div class="field">
+          <label for="restore-confirm">Gõ đúng <strong>PHUC HOI</strong> để xác nhận</label>
+          <input id="restore-confirm" class="input mono" placeholder="PHUC HOI" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn secondary" data-close="restoreModal">Hủy</button>
+        <button type="button" class="btn danger" id="restoreSubmit" disabled data-close="restoreModal">Phục hồi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll('.tab-btn');
+      var panels = document.querySelectorAll('.tab-panel');
+      var stateBtns = document.querySelectorAll('.d1-btn[data-state]');
+      var stateBoxes = ['loading', 'empty', 'error', 'forbidden', 'ready'];
+
+      function setState(st) {
+        stateBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.state === st); });
+        stateBoxes.forEach(function (k) {
+          document.getElementById('state-' + k).classList.toggle('hidden', k !== st);
+        });
+      }
+
+      function setTab(name) {
+        setState('ready');
+        tabs.forEach(function (t) {
+          var on = t.dataset.tab === name;
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panels.forEach(function (p) {
+          p.classList.toggle('hidden', p.dataset.panel !== name);
+        });
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () { setTab(t.dataset.tab); });
+      });
+      stateBtns.forEach(function (b) {
+        b.addEventListener('click', function () { setState(b.dataset.state); });
+      });
+      document.querySelectorAll('[data-reset-state]').forEach(function (b) {
+        b.addEventListener('click', function () { setState('ready'); });
+      });
+
+      document.querySelectorAll('[data-role-mode]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var m = b.dataset.roleMode;
+          document.querySelectorAll('[data-role-mode]').forEach(function (x) {
+            x.classList.toggle('active', x.dataset.roleMode === m);
+          });
+          document.getElementById('role-mode-list').classList.toggle('hidden', m !== 'list');
+          document.getElementById('role-mode-grid').classList.toggle('hidden', m !== 'grid');
+        });
+      });
+
+      document.querySelectorAll('.switch').forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          var on = sw.getAttribute('aria-checked') === 'true';
+          sw.setAttribute('aria-checked', on ? 'false' : 'true');
+        });
+      });
+
+      function openEl(id) { document.getElementById(id).classList.remove('hidden'); }
+      function closeEl(id) { document.getElementById(id).classList.add('hidden'); }
+
+      document.getElementById('openCreateUser').addEventListener('click', function () { openEl('createUserModal'); });
+      document.getElementById('openRestoreModal').addEventListener('click', function () {
+        document.getElementById('restore-confirm').value = '';
+        document.getElementById('restoreSubmit').disabled = true;
+        openEl('restoreModal');
+      });
+      document.querySelectorAll('[data-open-drawer]').forEach(function (b) {
+        b.addEventListener('click', function () { openEl('userDrawer'); });
+      });
+      document.querySelectorAll('[data-close]').forEach(function (b) {
+        b.addEventListener('click', function () { closeEl(b.dataset.close); });
+      });
+      document.getElementById('restore-confirm').addEventListener('input', function (e) {
+        document.getElementById('restoreSubmit').disabled = e.target.value.trim() !== 'PHUC HOI';
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          ['userDrawer', 'createUserModal', 'restoreModal'].forEach(closeEl);
+        }
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', function () {
+        var r = document.documentElement;
+        r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+    })();
+  </script>
+</body>
+</html>
