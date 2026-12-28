@@ -632,9 +632,12 @@ pub(crate) async fn build_plan(
             "sla_default": if truthy(&s["sla_hours"]) { s["sla_hours"].clone() } else { Value::Null },
             "approvers": [], "status": "waiting", "skip_reason": null, "note": null,
             "flexible": if ty == "flexible" { json!({ "required": truthy(&s["required"]), "max": s["max"].as_u64().unwrap_or(1), "candidates_all": truthy(&s["candidates_all"]) }) } else { Value::Null },
-            "missing": false, "cond_skipped": false, "require_sign": truthy(&s["require_sign"]),
+            "missing": false, "cond_skipped": false,
             "cond_json": if conditional { json!(json!({ "condition": s["condition"], "cond": s["cond"], "dept_condition": s["dept_condition"] }).to_string()) } else { Value::Null },
         });
+        if truthy(&s["require_sign"]) {
+            item["require_sign"] = json!(true);
+        }
         let deferred = cond_uses_approver_fields(s, &flds);
         let fail = !deferred && !step_matches(db, s, &flds, data, req_dept).await;
         if deferred {
@@ -1435,5 +1438,13 @@ pub(crate) async fn check_sla(db: &SqlitePool) -> R<Value> {
         }
     }
     let (soon, escalated) = super::extra::due_soon_and_escalate(db, &t).await?;
-    Ok(json!({ "overdue": rows.len(), "marked": marked, "reminded": reminded, "due_soon": soon, "escalated": escalated }))
+    // Hai khóa mới chỉ có mặt khi có việc, để kết quả lúc không có gì giữ nguyên hình dạng cũ.
+    let mut out = json!({ "overdue": rows.len(), "marked": marked, "reminded": reminded });
+    if soon > 0 {
+        out["due_soon"] = json!(soon);
+    }
+    if escalated > 0 {
+        out["escalated"] = json!(escalated);
+    }
+    Ok(out)
 }

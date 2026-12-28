@@ -15,3 +15,6 @@
 {"method":"POST","path":"/api/delegation/1/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"reason\": \"Khong dung nua\"}"}
 {"method":"POST","path":"/api/delegation/999999/cancel","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{}"}
 {"method":"GET","path":"/api/delegation/current","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method":"GET","path":"/api/delegation/suggestions","headers":{}}
+{"method":"PUT","path":"/api/delegation/1","headers":{"X-Requested-With":"qtdh"}}
+{"method":"GET","path":"/api/delegation/1/actions","headers":{}}
