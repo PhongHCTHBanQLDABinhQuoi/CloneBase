@@ -84,8 +84,8 @@ const org = useOrgInfo();
 const toast = useToastStore();
 
 const LEVEL_LABELS = {
-  dept_head: 'Trưởng phòng',
-  deputy: 'Phó Giám đốc',
+  head: 'Trưởng phòng',
+  leader: 'Phó Giám đốc',
   director: 'Giám đốc'
 };
 

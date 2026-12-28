@@ -60,7 +60,10 @@
               <div class="go-tiles">
                 <StatTile label="Mục tiêu" :value="filtered.length" icon="flag" />
                 <StatTile label="Tiến độ bình quân" :value="averageProgress" icon="chart" tone="info" />
-                <StatTile label="Có rủi ro / chệch hướng" :value="riskCount" icon="alertTriangle" tone="danger" />
+                <StatTile label="Đúng hướng" :value="onTrackCount" icon="check" tone="ok" />
+                <StatTile label="Có rủi ro" :value="riskCount" icon="alertTriangle" tone="danger" />
+                <StatTile label="Chệch hướng" :value="offCount" icon="alertTriangle" tone="danger" />
+                <StatTile label="Chưa check-in" :value="neverCount" icon="edit" />
                 <StatTile label="Đến hạn check-in" :value="dueCount" icon="clock" tone="warn" />
               </div>
 
@@ -149,11 +152,13 @@ import ImportModal from './goals/ImportModal.vue';
 import PeriodsTab from './goals/PeriodsTab.vue';
 import ProgressBar from './goals/ProgressBar.vue';
 import ScoreboardTab from './goals/ScoreboardTab.vue';
+import { useAuthStore } from '@/stores/auth';
 import { CONFIDENCE, GOAL_STATUS, LEVEL, buildTree, krValueText, pct, toOptions } from './goals/goalsShared';
 
 const TABS = ['tree', 'dept', 'mine', 'score', 'periods'];
 
 const dir = useDirectoryStore();
+const auth = useAuthStore();
 const toast = useToastStore();
 const { route, setQuery, getParam } = useUrlQuery();
 
@@ -214,7 +219,20 @@ const tabs = computed(() => [
 
 const average = (list) => (list.length ? list.reduce((a, g) => a + (Number(g.progress) || 0), 0) / list.length : null);
 const averageProgress = computed(() => pct(average(filtered.value)));
-const riskCount = computed(() => filtered.value.filter((g) => g.status === 'active' && (g.confidence === 'at_risk' || g.confidence === 'off_track')).length);
+const riskCount = computed(() => filtered.value.filter((g) => g.status === 'active' && g.confidence === 'at_risk').length);
+const offCount = computed(() => filtered.value.filter((g) => g.status === 'active' && g.confidence === 'off_track').length);
+const onTrackCount = computed(() => filtered.value.filter((g) => g.status === 'active' && g.confidence === 'on_track').length);
+const neverCount = computed(() => filtered.value.filter((g) => g.status === 'active' && !g.confidence).length);
+// Vào thẻ Theo phòng thì chọn sẵn phòng mình quản lý, không có thì phòng mình (một lần; người dùng bỏ chọn được).
+let deptPicked = false;
+watch([tab, rows, () => dir.users.length, () => dir.departments.length], () => {
+  if (tab.value !== 'dept' || deptPicked || !rows.value.length || !dir.users.length || !dir.departments.length) return;
+  deptPicked = true;
+  const deputy = dir.departments.filter((d) => d.deputy_user_id === auth.user?.id).map((d) => d.id);
+  const mine = [...dir.managedDeptIds(auth.user?.id), ...deputy, dir.users.find((u) => u.id === auth.user?.id)?.department_id].find((id) => rows.value.some((g) => g.department_id === id));
+  if (mine && !deptId.value) deptId.value = mine;
+});
+watch(tab, (next, prev) => { if (prev === 'dept') { deptId.value = null; deptPicked = false; } });
 const dueCount = computed(() => filtered.value.filter((g) => g.needs_checkin).length);
 
 /** Khi đang lọc theo chữ/cấp/người thì hiện danh sách phẳng, kèm tên mục tiêu cha. */

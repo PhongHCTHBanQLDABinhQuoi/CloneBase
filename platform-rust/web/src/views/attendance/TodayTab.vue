@@ -15,7 +15,7 @@
         <div v-if="d.locked" class="info-banner">Bảng công tháng này đã chốt.</div>
         <input v-model="note" class="att-inp" style="width: 100%; margin-bottom: 10px" maxlength="300" placeholder="Ghi chú (không bắt buộc)" aria-label="Ghi chú chấm công" />
         <div class="att-acts">
-          <BaseButton v-if="d.can_in" :loading="r.state.busy" :disabled="d.locked" @click="punch('in')">Chấm vào</BaseButton>
+          <BaseButton v-if="d.can_in" :loading="r.state.busy" :disabled="d.locked || (d.ip_required && !d.ip_allowed)" @click="punch('in')">Chấm vào</BaseButton>
           <BaseButton v-if="d.can_out" variant="secondary" :loading="r.state.busy" :disabled="d.locked" @click="punch('out')">Chấm ra</BaseButton>
         </div>
         <p v-if="d.needs_gps" class="faint">Cách kiểm tra này cần vị trí thiết bị; trình duyệt sẽ xin quyền khi bạn chấm.</p>
@@ -55,12 +55,17 @@ const note = ref('');
 const d = computed(() => t.s.data || {});
 const day = computed(() => d.value.day || {});
 
+const GEO_ERR = {
+  1: 'Trình duyệt đang chặn quyền định vị. Hãy cho phép trang này dùng vị trí rồi chấm lại.',
+  2: 'Không xác định được vị trí. Hãy bật định vị (GPS) trên thiết bị.',
+  3: 'Hết giờ chờ định vị. Hãy ra chỗ thoáng hơn rồi chấm lại.'
+};
 function position() {
   return new Promise((resolve) => {
-    if (!navigator.geolocation) return resolve({});
+    if (!navigator.geolocation) return resolve({ error: 'Trình duyệt này không hỗ trợ định vị (cần HTTPS).' });
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      () => resolve({}),
+      (e) => resolve({ error: GEO_ERR[e.code] || 'Không lấy được vị trí thiết bị.' }),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   });
@@ -68,7 +73,9 @@ function position() {
 async function punch(kind) {
   const res = await r.run(async () => {
     // Chỉ lấy vị trí khi chính sách chấm công yêu cầu.
-    const geo = d.value.needs_gps ? await position() : {};
+    const { error, ...geo } = d.value.needs_gps ? await position() : {};
+    // "IP hoặc vị trí" mà IP hợp lệ thì lỗi định vị không chặn.
+    if (error && !(d.value.policy?.mode === 'ip_or_gps' && d.value.ip_allowed)) throw new Error(error);
     return att.punch({ kind, note: note.value.trim(), ...geo });
   });
   if (!res) return;

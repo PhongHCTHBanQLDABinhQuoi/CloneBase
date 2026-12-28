@@ -48,6 +48,7 @@
                 <th class="tx-name" scope="col">Họ và tên</th>
                 <th scope="col">Số kỳ</th>
                 <th scope="col">Số tháng</th>
+                <th scope="col">Người phụ thuộc</th>
                 <th scope="col">Tổng thu nhập</th>
                 <th scope="col">Bảo hiểm</th>
                 <th scope="col">TN chịu thuế</th>
@@ -69,6 +70,7 @@
                 </th>
                 <td>{{ r.periods ?? '—' }}</td>
                 <td>{{ r.months ?? '—' }}</td>
+                <td>{{ r.npt_count ?? '—' }}</td>
                 <td>{{ fmtMoney(r.gross) }}</td>
                 <td>{{ fmtMoney(r.insurance) }}</td>
                 <td>{{ fmtMoney(r.taxable) }}</td>

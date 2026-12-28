@@ -93,6 +93,7 @@
         <div v-if="errorRowCount" class="error-banner pd-banner" role="alert">
           <span><strong>{{ errorRowCount }} dòng có ô tính lỗi.</strong> Mở dòng tô đỏ để xem lỗi và sửa trước khi trình duyệt.</span>
         </div>
+        <p v-if="!syncWarnings.length && !missingRowCount && d.sync && d.sync.at" class="faint">Dữ liệu nguồn đủ. Lấy lần cuối: {{ fmtDateTime(d.sync.at) }}<template v-if="d.sync.by_name"> · {{ d.sync.by_name }}</template></p>
         <div v-if="syncWarnings.length || missingRowCount" class="warn-banner pd-banner" role="status">
           <AppIcon name="alert" :size="16" />
           <div>

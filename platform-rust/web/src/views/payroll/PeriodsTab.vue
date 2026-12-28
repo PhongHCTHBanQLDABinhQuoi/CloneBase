@@ -65,7 +65,9 @@
         <template #cell-created_at="{ row }">
           <div>{{ row.created_by_name || '—' }}</div>
           <div class="faint tabular">Lập {{ fmtDateTime(row.created_at) }}</div>
-          <div v-if="milestone(row)" class="faint tabular">{{ milestone(row) }}</div>
+          <div v-if="row.submitted_at" class="faint tabular">Trình {{ fmtDateTime(row.submitted_at) }}</div>
+          <div v-if="row.approved_at" class="faint tabular">Duyệt {{ fmtDateTime(row.approved_at) }}</div>
+          <div v-if="row.sent_at" class="faint tabular">Gửi phiếu {{ fmtDateTime(row.sent_at) }}</div>
         </template>
       </DataTable>
     </StateBlock>
@@ -158,13 +160,6 @@ const yearOptions = computed(() => yearOptionsFrom((store.periods || []).map((p)
 
 // Mốc gần nhất theo trạng thái: đã gửi phiếu → ngày gửi, đã duyệt → ngày duyệt, chờ duyệt → ngày trình.
 // Chỉ hiện một mốc để cột không bị dài; mốc đầy đủ nằm trong chi tiết kỳ.
-function milestone(row) {
-  if (row.sent_at) return `Gửi phiếu ${fmtDateTime(row.sent_at)}`;
-  if (row.approved_at) return `Duyệt ${fmtDateTime(row.approved_at)}`;
-  if (row.submitted_at) return `Trình ${fmtDateTime(row.submitted_at)}`;
-  return '';
-}
-
 const columns = [
   { key: 'name', label: 'Kỳ lương' },
   { key: 'ky', label: 'Tháng', width: '150px' },

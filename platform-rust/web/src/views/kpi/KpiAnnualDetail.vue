@@ -8,6 +8,7 @@
           <StatusChip :tone="ANNUAL_TONES[x.status]">{{ d.statuses[x.status] }}</StatusChip>
         </div>
         <p class="faint">{{ x.department_name }} · {{ x.title || x.position_name }}</p>
+        <StepBar :steps="steps" />
         <div v-if="d.authorityNote" class="info-banner">{{ d.authorityNote }}</div>
         <div v-if="x.return_note" class="error-banner kpi-block">Bị trả lại{{ d.people.returned_by ? ` bởi ${d.people.returned_by}` : '' }}: {{ x.return_note }}</div>
         <div class="kpi-tiles">
@@ -16,8 +17,15 @@
           <StatTile label="Xếp loại năm" :value="rankLabel(x.final_rank)" tone="ok" />
         </div>
         <BaseCard class="kpi-block">
-          <p v-for="q in x.quarters" :key="`q${q.quarter}`">Quý {{ q.quarter }}: {{ num(q.score) }} · {{ rankLabel(q.rank) }}</p>
-          <p v-for="m in x.months" :key="`m${m.month}`" class="faint">Tháng {{ m.month }}: {{ num(m.score) }} · {{ rankLabel(m.rank) }}</p>
+          <div class="table-wrap">
+            <table class="kpi-table">
+              <thead><tr><th>Kỳ</th><th class="r">Điểm</th><th>Xếp loại</th></tr></thead>
+              <tbody>
+                <tr v-for="q in x.quarters" :key="`q${q.quarter}`" class="kpi-group"><td>Quý {{ q.quarter }}</td><td class="r">{{ num(q.score) }}</td><td>{{ rankLabel(q.rank) }}</td></tr>
+                <tr v-for="m in x.months" :key="`m${m.month}`"><td>Tháng {{ m.month }}</td><td class="r">{{ num(m.score) }}</td><td>{{ rankLabel(m.rank) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
           <p v-for="(t, i) in [...(x.reasons || []), ...(x.notes || [])]" :key="i" class="kpi-warn">{{ t }}</p>
         </BaseCard>
         <BaseCard class="kpi-block">
@@ -65,6 +73,7 @@ import BaseCard from '@/components/ui/BaseCard.vue';
 import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
+import StepBar from '@/components/shared/StepBar.vue';
 import KpiConfirm from './KpiConfirm.vue';
 import KpiAnnualEvalPrint from './KpiAnnualEvalPrint.vue';
 import { kpiApi } from '@/api/kpi';
@@ -82,6 +91,10 @@ const { data: d, view, load } = useLoad(async () => {
   return r;
 });
 const x = computed(() => d.value?.annual || {});
+const steps = computed(() => {
+  const at = { draft: 0, self_submitted: 1, reviewed: 2, approved: 3 }[x.value.status] ?? 0;
+  return ['Cá nhân tự đánh giá', 'Lãnh đạo trực tiếp nhận xét', 'Phê duyệt'].map((label, i) => ({ key: label, label, state: i < at ? 'done' : i === at ? 'active' : 'todo' }));
+});
 const a = computed(() => d.value?.actions || {});
 const reload = () => load({ silent: true });
 async function send(fn, message) { if (await run(fn, message)) reload(); }

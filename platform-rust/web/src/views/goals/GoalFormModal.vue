@@ -107,9 +107,17 @@ const parentOptions = computed(() => {
       }
     }
   }
-  const out = parents.value
+  // Xếp theo cây và thụt lề theo độ sâu để thấy mục tiêu nào nằm dưới mục tiêu nào.
+  const byId = new Map(parents.value.map((g) => [g.id, g]));
+  const path = (g) => { const p = []; for (let x = g, n = 0; x && n < 12; x = byId.get(x.parent_id), n += 1) p.unshift(x.id); return p; };
+  const ordered = parents.value.map((g) => ({ g, p: path(g) })).sort((a, b) => {
+    for (let i = 0; i < Math.min(a.p.length, b.p.length); i += 1) if (a.p[i] !== b.p[i]) return a.p[i] - b.p[i];
+    return a.p.length - b.p.length;
+  });
+  const depth = new Map(ordered.map((x) => [x.g.id, x.p.length - 1]));
+  const out = ordered.map((x) => x.g)
     .filter((g) => !excluded.has(g.id) && g.status !== 'cancelled' && LEVEL_RANK[g.level] <= LEVEL_RANK[form.level])
-    .map((g) => ({ value: g.id, label: `${g.period_name}: ${LEVEL[g.level]?.label || g.level}, ${g.title}` }));
+    .map((g) => ({ value: g.id, label: `${'\u2003'.repeat(depth.get(g.id))}${depth.get(g.id) ? '└ ' : ''}${g.period_name}: ${LEVEL[g.level]?.label || g.level}, ${g.title}` }));
   const current = form.parent_id;
   if (current && !out.some((o) => o.value === current)) {
     const a = (props.goal?.ancestors || []).find((x) => x.id === current) || (props.initial.parent?.id === current ? props.initial.parent : null);

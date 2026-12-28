@@ -108,6 +108,10 @@ pub struct CatItem {
     pub discipline: bool,
     #[serde(rename = "noCriterion", default)]
     pub no_criterion: bool,
+    #[serde(default)]
+    pub section: String,
+    #[serde(rename = "ref", default)]
+    pub reference: String,
 }
 #[derive(Deserialize, Clone, Debug)]
 pub struct RankDef {
@@ -996,6 +1000,8 @@ impl KpiService {
         let item = cat_item(vs(&v, "code"));
         let label = item.map(|i| i.label.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| vs(&v, "code").to_string());
         v["label"] = json!(label);
+        v["section"] = json!(item.map(|i| i.section.clone()).unwrap_or_default());
+        v["ref"] = json!(item.map(|i| i.reference.clone()).unwrap_or_default());
         v
     }
     pub async fn violations_for(&self, uid: i64, from: &str, to: &str) -> R<Vec<Value>> {
@@ -1082,9 +1088,11 @@ impl KpiService {
         }
         let per: HashMap<i64, Value> = ded.per_violation.iter().map(|p| (vi(p, "id"), p.clone())).collect();
         let violations: Vec<Value> = viols.into_iter().map(|mut v| { let c = per.get(&vi(&v, "id")).cloned().unwrap_or(Value::Null); v["calc"] = c; v }).collect();
+        let mut flags_json = flags.to_json();
+        flags_json["criticismsQuarter"] = json!(crit_q);
         Ok(json!({"frozen": false,
             "deductions": {"byCriterion": ded.by_criterion, "extraRaw": ded.extra_raw, "extra": ded.extra, "extraCapped": ded.extra_raw > ded.extra, "discarded": ded.discarded, "perViolation": ded.per_violation},
-            "flags": flags.to_json(), "columns": columns, "latest": latest, "violations": violations}))
+            "flags": flags_json, "columns": columns, "latest": latest, "violations": violations}))
     }
     /// Kết quả hiển thị nhanh: phiếu đã duyệt → số đã chốt; ngược lại tạm tính theo cột mới nhất.
     pub async fn quick_result(&self, ev: &Value, period: &Value) -> Value {
@@ -1384,7 +1392,7 @@ impl KpiService {
         let self_ok = selfc.get("complete").and_then(|x| x.as_bool()).unwrap_or(false);
         let t = now_str();
         let snapshot = json!({"deductions": calc["deductions"], "flags": calc["flags"], "columns": calc["columns"], "latest": "final", "violations": calc["violations"],
-            "suggestions": {"workDays": sug["workDays"], "nonWorkingDays": sug["nonWorkingDays"], "actualDays": sug["actualDays"], "stats": null, "items": sug["items"], "notes": sug["notes"]}, "approvedAt": t});
+            "suggestions": {"workDays": sug["workDays"], "nonWorkingDays": sug["nonWorkingDays"], "actualDays": sug["actualDays"], "stats": sug["stats"], "items": sug["items"], "notes": sug["notes"]}, "approvedAt": t});
         let comment = body.get("comment").map(|v| v.as_str().unwrap_or("").chars().take(5000).collect::<String>()).or_else(|| ev.get("director_comment").and_then(|v| v.as_str()).map(String::from));
         self.exec(
             "UPDATE kpi_evaluations SET status = 'approved', final_scores = ?, director_comment = ?, rank_override = ?, override_reason = ?, approver_id = ?, approved_at = ?, \
@@ -2119,11 +2127,11 @@ async fn eval_appeal(State(st): State<AppState>, Extension(s): Svc, AuthUser(u):
     }
     j(r)
 }
-async fn eval_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn eval_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     let r = s.remove_eval(&u, id).await;
     if r.is_ok() {
-        after_eval(&st, &s, &u, id, "delete", "kpi.evaluation.deleted", "").await;
+        after_eval(&st, &s, &u, id, "delete", "kpi.evaluation.deleted", &delete_reason(b)).await;
     }
     j(r)
 }
@@ -2163,8 +2171,12 @@ async fn viol_form_of(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Query<
 async fn viol_list(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Out {
     j(s.list_violations(&u, &q).await)
 }
-async fn after_violation(st: &AppState, s: &KpiService, u: &User, id: i64, action: &str, event: &str) {
-    s.audit(u.id, &format!("kpi.violation.{action}"), "kpi_violation", id, "Sổ theo dõi vi phạm").await;
+/// Lý do người xóa nhập (không bắt buộc ở máy chủ, giống bản cũ) — chỉ để ghi nhật ký.
+fn delete_reason(b: Option<Json<Value>>) -> String {
+    b.and_then(|Json(v)| v.get("reason").and_then(Value::as_str).map(|s| s.trim().chars().take(500).collect())).unwrap_or_default()
+}
+async fn after_violation(st: &AppState, s: &KpiService, u: &User, id: i64, action: &str, event: &str, reason: &str) {
+    s.audit(u.id, &format!("kpi.violation.{action}"), "kpi_violation", id, &format!("Sổ theo dõi vi phạm{}{reason}", if reason.is_empty() { "" } else { ": " })).await;
     st.events.emit(event, json!({"id": id, "type": "kpi_violation", "actor_id": u.id}));
 }
 async fn viol_create(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -2175,7 +2187,7 @@ async fn viol_create(State(st): State<AppState>, Extension(s): Svc, AuthUser(u):
         let id = vi(v, "id");
         s.attach_files(u.id, &b, "kpi_violation", id).await;
         s.notify_violation(u.id, id, "Ghi nhận").await;
-        after_violation(&st, &s, &u, id, "create", "kpi.violation.created").await;
+        after_violation(&st, &s, &u, id, "create", "kpi.violation.created", "").await;
     }
     j(r)
 }
@@ -2204,16 +2216,16 @@ async fn viol_update(State(st): State<AppState>, Extension(s): Svc, AuthUser(u):
         if key(&s).await != before {
             s.notify_violation(u.id, id, "Điều chỉnh").await;
         }
-        after_violation(&st, &s, &u, id, "update", "kpi.violation.updated").await;
+        after_violation(&st, &s, &u, id, "update", "kpi.violation.updated", "").await;
     }
     j(r)
 }
-async fn viol_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+async fn viol_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
     need(&u, &[PERM_RECORD])?;
     let r = s.delete_violation(&u, id).await;
     if r.is_ok() {
-        after_violation(&st, &s, &u, id, "delete", "kpi.violation.deleted").await;
+        after_violation(&st, &s, &u, id, "delete", "kpi.violation.deleted", &delete_reason(b)).await;
     }
     j(r)
 }
@@ -2251,6 +2263,13 @@ pub fn routes_with(svc: KpiService) -> Router<crate::AppState> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn delete_reason_trimmed_and_capped() {
+        assert_eq!(super::delete_reason(None), "");
+        let b = axum::Json(serde_json::json!({"reason": format!("  {}  ", "a".repeat(600))}));
+        assert_eq!(super::delete_reason(Some(b)).len(), 500);
+    }
+
     use super::*;
 
     fn crit(key: &str, group: &str, max: f64) -> Crit {

@@ -59,7 +59,7 @@
                 <td><NInput v-model:value="c.name" size="small" style="width: 200px" /></td>
                 <td>
                   <NInput v-if="!c.source" v-model:value="c.value" size="small" style="width: 130px" :input-props="{ 'aria-label': 'Giá trị hằng số' }" />
-                  <span v-else class="te-cfg tabular">{{ cfgNow(c.source) }}</span>
+                  <span v-else class="te-cfg tabular" title="Lấy từ cấu hình, không nhập tay">{{ cfgNow(c.source) }}</span>
                 </td>
                 <td><NSelect v-model:value="c.source" size="small" :options="cfgOptions" clearable style="width: 220px" /></td>
                 <td><NInput v-model:value="c.note" size="small" style="width: 220px" /></td>

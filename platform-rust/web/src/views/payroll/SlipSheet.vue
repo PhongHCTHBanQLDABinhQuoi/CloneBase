@@ -63,6 +63,7 @@ const sentAt = computed(() => {
   gap: 4px;
 }
 .slip-org { margin-bottom: 10px; }
+.slip-foot { font-size: 12px; margin-top: 6px; }
 .slip-org-name { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
 .slip-person { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; font-size: 15px; color: var(--ink); }
 .net-box {

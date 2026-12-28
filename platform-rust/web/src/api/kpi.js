@@ -19,7 +19,7 @@ export const kpiApi = {
   evaluation: (id) => api.get(`${B}/evaluations/${id}`),
   saveScores: (id, body) => api.put(`${B}/evaluations/${id}/scores`, body),
   evalAction: (id, action, body = {}) => api.post(`${B}/evaluations/${id}/${action}`, body),
-  deleteEvaluation: (id) => api.del(`${B}/evaluations/${id}`),
+  deleteEvaluation: (id, reason) => api.del(`${B}/evaluations/${id}`, { reason }),
   appealEvaluation: (id, content) => api.post(`${B}/evaluations/${id}/appeals`, { content }),
   respondAppeal: (aid, body) => api.post(`${B}/appeals/${aid}/respond`, body),
 
@@ -31,7 +31,7 @@ export const kpiApi = {
   formOf: (query) => api.get(`${B}/violations/form-of`, { query }),
   createViolation: (body) => api.post(`${B}/violations`, body),
   updateViolation: (id, body) => api.put(`${B}/violations/${id}`, body),
-  deleteViolation: (id) => api.del(`${B}/violations/${id}`),
+  deleteViolation: (id, reason) => api.del(`${B}/violations/${id}`, { reason }),
   syncList: (query) => api.get(`${B}/violations/sync`, { query }),
   syncConfirm: (items) => api.post(`${B}/violations/confirm`, { items }),
   exportPl2: (month) => dl('/violations/export-pl2', { month, format: 'xlsx' }, 'phu-luc-II.xlsx'),

@@ -21,17 +21,20 @@
           <StatTile label="Mức tham khảo" :value="d.calc.rankLabel || '—'" tone="info" />
         </div>
         <p v-for="(r, i) in d.calc.reasons || []" :key="i" class="kpi-warn">{{ r }}</p>
+        <p class="faint">Tổng A: <b>{{ num(d.calc.A) }}</b> · Tổng B: <b>{{ num(d.calc.B) }}</b> · {{ d.calc.n ?? d.calc.items.length }} nhiệm vụ · vượt yêu cầu {{ d.calc.exceedCount ?? 0 }} ({{ num(d.calc.exceedRate) }}%) · chậm tiến độ {{ d.calc.lateCount ?? 0 }} · chưa hoàn thành {{ d.calc.notDone ?? 0 }}</p>
         <p v-if="!d.calc.items.length" class="faint">Bảng chưa có công việc nào.</p>
         <div v-else class="table-wrap">
           <table class="kpi-table">
-            <thead><tr><th>Công việc</th><th class="r">Điểm chuẩn</th><th class="r">Độ khó</th><th class="r">Tối đa</th><th class="r">Tiến độ</th><th class="r">Kết quả</th><th class="r">Thực tế</th><th v-if="d.can.edit" /></tr></thead>
+            <thead><tr><th>(1) Stt</th><th>(2) Tên công việc</th><th class="r">(3) Điểm chuẩn</th><th class="r">(4) Hệ số độ khó</th><th class="r">(5) Điểm quy đổi tối đa</th><th class="r">(6) Tiến độ %</th><th class="r">(7) Kết quả %</th><th class="r">(8) Điểm thực hiện</th><th class="r">(9) Điểm quy đổi thực tế</th><th>(10) Vượt yêu cầu</th><th v-if="d.can.edit" /></tr></thead>
             <tbody>
-              <tr v-for="it in d.calc.items" :key="it.id">
-                <td class="kpi-crit">{{ it.name }}<div class="faint">{{ [it.output, d.work_types[it.work_type], it.due_date ? `hạn ${fmtDate(it.due_date)}` : '', it.done_date ? `xong ${fmtDate(it.done_date)}` : '', it.outstanding ? 'nổi trội' : ''].filter(Boolean).join(' · ') }}</div><div v-if="it.evidence || it.note" class="faint">{{ it.evidence }} {{ it.note }}</div></td>
+              <tr v-for="(it, n) in d.calc.items" :key="it.id">
+                <td>{{ n + 1 }}</td>
+                <td class="kpi-crit">{{ it.name }}<div v-if="it.calc.late > 0" class="kpi-warn">Chậm {{ it.calc.late }} ngày làm việc</div><RouterLink v-if="it.task_id" :to="`/tasks/${it.task_id}`">Công việc #{{ it.task_id }}</RouterLink><div class="faint">{{ [it.output, d.work_types[it.work_type], it.due_date ? `hạn ${fmtDate(it.due_date)}` : '', it.done_date ? `xong ${fmtDate(it.done_date)}` : '', it.outstanding ? 'nổi trội' : ''].filter(Boolean).join(' · ') }}</div><div v-if="it.evidence || it.note" class="faint">{{ it.evidence }} {{ it.note }}</div></td>
                 <td class="r">{{ num(it.std_points) }}</td><td class="r">{{ num(it.difficulty) }}%</td><td class="r">{{ num(it.calc.maxPts) }}</td>
-                <td class="r">{{ num(it.calc.progress) }}</td><td class="r">{{ num(it.result_pct) }}</td><td class="r">{{ num(it.calc.actual) }}</td>
+                <td class="r">{{ num(it.calc.progress) }}</td><td class="r">{{ num(it.result_pct) }}</td><td class="r">{{ num(it.calc.exec) }}</td><td class="r">{{ num(it.calc.actual) }}</td><td>{{ it.calc.exceed ? 'X' : '' }}</td>
                 <td v-if="d.can.edit" class="r"><BaseButton variant="ghost" size="sm" @click="openItem(it)">Sửa</BaseButton><BaseButton variant="ghost" size="sm" @click="removeItem(it)">Xóa</BaseButton></td>
               </tr>
+              <tr class="kpi-group"><td /><td>Tổng cộng (A: quy đổi tối đa, B: quy đổi thực tế)</td><td /><td /><td class="r">{{ num(d.calc.A) }}</td><td /><td /><td /><td class="r">{{ num(d.calc.B) }}</td><td /><td v-if="d.can.edit" /></tr>
             </tbody>
           </table>
         </div>
@@ -65,6 +68,7 @@
         <label>Kết quả<select v-model="item.result_pct"><option :value="null">—</option><option v-for="(l, k) in d.result_labels" :key="k" :value="Number(k)">{{ k }}% · {{ l }}</option></select></label>
         <label class="kpi-check"><input v-model="item.outstanding" type="checkbox" /> Đề xuất điểm thưởng (nổi trội)</label>
         <label class="kpi-wide">Minh chứng<textarea v-model="item.evidence" rows="2" maxlength="3000" /></label>
+        <p class="kpi-wide kpi-warn">Không đưa nội dung văn bản MẬT vào minh chứng.</p>
         <label class="kpi-wide">Ghi chú<textarea v-model="item.note" rows="2" maxlength="2000" /></label>
       </div>
       <template #footer>

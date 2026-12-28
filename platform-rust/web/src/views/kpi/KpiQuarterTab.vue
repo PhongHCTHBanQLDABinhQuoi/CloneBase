@@ -23,18 +23,25 @@
           <BaseButton v-for="p in data.monthPeriods" :key="p.id" variant="ghost" size="sm" @click="go({ tab: 'periods', id: p.id })">{{ p.name }}</BaseButton>
           <span v-if="data.appealDeadline" class="faint">Hạn kiến nghị {{ fmtDate(data.appealDeadline) }}</span>
         </div>
+        <div v-if="data.rows.length" class="kpi-tiles">
+          <StatTile v-for="o in rankOptions" :key="o.value" :label="o.label" :value="data.rows.filter((r) => r.rank === o.value).length" />
+        </div>
         <p v-if="!data.rows.length" class="faint">Chưa có kết quả trong phạm vi bạn được xem.</p>
         <div v-else class="table-wrap">
           <table class="kpi-table">
-            <thead><tr><th>Họ và tên</th><th v-for="m in data.months" :key="m" class="r">T{{ m }}</th><th class="r">Bình quân</th><th>Xếp loại</th><th class="r">TNTT</th><th>Căn cứ / ghi chú</th><th v-if="data.can.approve">Quyết định khác</th></tr></thead>
+            <thead><tr><th>STT</th><th>Họ và tên</th><th v-for="m in data.months" :key="m" class="r">T{{ m }}</th><th class="r">Bình quân</th><th>Theo điểm</th><th>Xếp loại</th><th class="r">TNTT</th><th>Căn cứ / ghi chú</th><th v-if="data.can.approve">Quyết định khác</th></tr></thead>
             <tbody>
-              <tr v-for="r in data.rows" :key="r.user_id">
-                <td><b>{{ r.full_name }}</b><div class="faint">{{ r.department_name }}</div></td>
+              <template v-for="g in byDept" :key="g.name">
+              <tr class="kpi-group"><td :colspan="data.months.length + (data.can.approve ? 8 : 7)">{{ g.name }} ({{ g.rows.length }})</td></tr>
+              <tr v-for="r in g.rows" :key="r.user_id">
+                <td>{{ r.stt }}</td>
+                <td><b>{{ r.full_name }}</b></td>
                 <td v-for="m in r.months" :key="m.month" class="r">
                   <button v-if="m.evaluation_id" type="button" class="kpi-link" @click="go({ tab: 'eval', id: m.evaluation_id })">{{ m.score == null ? 'Xem' : num(m.score) }}</button>
                   <span v-else>—</span>
                 </td>
                 <td class="r">{{ num(r.average) }}</td>
+                <td>{{ rankLabel(r.baseRank) }}</td>
                 <td><StatusChip :tone="rankTone(r.rank)">{{ rankLabel(r.rank) }}</StatusChip></td>
                 <td class="r">{{ r.rank ? `${num(r.tntt)}%` : '—' }}</td>
                 <td class="faint kpi-crit">
@@ -48,6 +55,7 @@
                   </template>
                 </td>
               </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -76,7 +84,8 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import StatTile from '@/components/ui/StatTile.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
@@ -103,6 +112,18 @@ const { data, view, load } = useLoad(async () => {
   for (const k of Object.keys(overrides)) delete overrides[k];
   for (const row of r.rows) overrides[row.user_id] = { rank: '', reason: '' };
   return r;
+});
+const byDept = computed(() => {
+  const groups = [];
+  let stt = 0;
+  for (const r of data.value?.rows || []) {
+    const name = r.department_name || 'Chưa xếp phòng';
+    let g = groups.find((x) => x.name === name);
+    if (!g) groups.push((g = { name, rows: [] }));
+    g.rows.push(r);
+  }
+  for (const g of groups) g.rows = g.rows.map((r) => ({ ...r, stt: ++stt }));
+  return groups;
 });
 const confirm = ref(null);
 const printOpen = ref(false);

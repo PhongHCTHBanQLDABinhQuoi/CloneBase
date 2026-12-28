@@ -6,6 +6,7 @@
         <h3>Đánh giá đồng nghiệp — {{ data.period.name }}</h3>
         <p v-if="!data.enabled" class="info-banner">Kỳ này không lấy ý kiến đồng nghiệp.</p>
         <p v-else-if="!data.open" class="info-banner">Kỳ đã khóa, chỉ xem lại.</p>
+        <p v-if="data.targets.length" class="faint">Đã chấm {{ data.targets.filter((t) => t.review?.submitted_at).length }}/{{ data.targets.length }} đồng nghiệp</p>
         <p v-if="!data.targets.length" class="faint">Không có đồng nghiệp nào cần bạn đánh giá trong kỳ này.</p>
         <BaseCard v-for="t in data.targets" :key="t.user_id" class="kpi-block">
           <div class="kpi-bar">
@@ -16,10 +17,13 @@
           </div>
           <template v-if="openId === t.user_id">
             <p v-if="t.warning" class="kpi-warn">{{ t.warning }}</p>
-            <div v-for="c in t.criteria" :key="c.key" class="kpi-item kpi-bar">
+            <template v-for="(c, i) in t.criteria" :key="c.key">
+            <h4 v-if="i === 0 || t.criteria[i - 1].group !== c.group">Nhóm {{ c.group }}</h4>
+            <div class="kpi-item kpi-bar">
               <span class="kpi-grow">{{ c.no }}. {{ c.label }} <span class="faint">(tối đa {{ num(c.max) }})</span></span>
               <input v-model.number="scores[c.key]" type="number" min="0" :max="c.max" step="0.5" class="kpi-score" :disabled="!editable" :aria-label="`Điểm tiêu chí ${c.no}`" />
             </div>
+            </template>
             <div class="kpi-form">
               <label class="kpi-wide">Góp ý<textarea v-model="comment" rows="3" maxlength="4000" :disabled="!editable" /></label>
             </div>

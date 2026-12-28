@@ -17,10 +17,11 @@
       <h3>Nhập dữ liệu máy chấm công (CSV)</h3>
       <p class="faint">Cột: tên đăng nhập hoặc mã nhân viên, ngày giờ, loại, thiết bị. Tệp UTF-8, tối đa 4 MB.</p>
       <input type="file" accept=".csv,.txt" aria-label="Chọn tệp CSV" @change="pick" />
+      <BaseButton size="sm" variant="ghost" @click="sample">Tải tệp CSV mẫu</BaseButton>
       <template v-if="preview">
         <p>{{ preview.total }} dòng · hợp lệ {{ preview.valid }} · trùng {{ preview.duplicates }} · lỗi {{ preview.error_count }} · {{ preview.users }} người</p>
         <div v-for="e in preview.errors" :key="e.line" class="faint" style="color: var(--danger)">Dòng {{ e.line }}: {{ e.reason }}</div>
-        <div v-for="p in preview.preview" :key="p.line" class="att-row"><span>{{ p.full_name }}</span><span class="faint">{{ dmhm(p.ts) }} {{ p.kind }} {{ p.device }}</span></div>
+        <div v-for="p in preview.preview" :key="p.line" class="att-row"><span>{{ p.full_name }}</span><span class="faint">{{ dmhm(p.ts) }} {{ KIND_VI[p.kind] || p.kind }} {{ p.device }}</span></div>
         <BaseButton size="sm" :disabled="!preview.valid" :loading="r.state.busy" style="margin-top: 10px" @click="commit">Nhập {{ preview.valid }} lần chấm</BaseButton>
       </template>
     </div>
@@ -28,6 +29,8 @@
     <div v-if="view === 'log' && !meta.perms.view_all && !userId" class="att-card faint">Chọn một nhân sự thuộc phạm vi phụ trách để xem.</div>
     <StateView v-else :state="list.s.state" :message="list.s.message" @retry="list.load">
       <DataTable v-if="list.s.data" :columns="cols" :rows="list.s.data" :clickable="false">
+        <template #cell-kind="{ value }">{{ KIND_VI[value] || value }}</template>
+        <template #cell-source="{ value }">{{ SOURCE_VI[value] || value }}</template>
         <template #cell-ts="{ value }">{{ dmhm(value) }}</template>
         <template #cell-created_at="{ value }">{{ dmhm(value) }}</template>
         <template #cell-errors="{ row }"><span :title="(row.errors_list || []).map((e) => `Dòng ${e.line}: ${e.reason}`).join('\n')">{{ row.errors }}</span></template>
@@ -66,6 +69,8 @@ const userId = ref(null);
 const from = ref('');
 const to = ref('');
 const source = ref(null);
+const KIND_VI = { in: 'Vào', out: 'Ra', auto: 'Tự nhận' };
+const SOURCE_VI = { web: 'Web', device: 'Máy chấm công', proxy: 'Chấm hộ', correction: 'Đề xuất bổ sung' };
 const month = ref(thisMonth());
 const proxyOpen = ref(false);
 const delId = ref(null);
@@ -102,6 +107,15 @@ async function pick(e) {
   if (f.size > 4 * 1024 * 1024) return r.toast.push('Tệp quá 4 MB.', 'danger');
   file = { content: await f.text(), file_name: f.name };
   preview.value = await r.run(() => att.importCsv({ ...file, dry_run: true }));
+}
+function sample() {
+  const day = todayStr();
+  const text = `\uFEFFusername,datetime,type,device\r\nnhanvien.mau,${day} 07:58,in,May-01\r\nnhanvien.mau,${day} 17:02,out,May-01\r\n`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'mau-nhap-cham-cong.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 async function commit() {
   const res = await r.run(() => att.importCsv({ ...file, dry_run: false }), 'Đã nhập dữ liệu');

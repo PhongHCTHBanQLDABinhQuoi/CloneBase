@@ -1,16 +1,14 @@
 # Giao diện `goals` — Mục tiêu (OKR) : đối chiếu cũ ↔ `/ui` ↔ API
 
-> Tệp cũ: public/js/modules/goals.js (676 dòng) · Tệp mới: platform-rust/web/src/views/GoalsView.vue (362 dòng) + platform-rust/web/src/views/goals/ (11 tệp, 1672 dòng: GoalDetail, GoalFormModal, GoalTreeNode, KrFormModal, CheckinModal, TaskLinkModal, PeriodsTab, ScoreboardTab, ImportModal, ProgressBar, goalsShared.js) · Ngày lập: 24/12/2026 · chấm lại 25/12/2026 trên giao diện đã làm lại
+> Tệp cũ: public/js/modules/goals.js (676 dòng) · Tệp mới: platform-rust/web/src/views/GoalsView.vue (377 dòng) + platform-rust/web/src/views/goals/ (11 tệp, 1686 dòng: GoalDetail, GoalFormModal, GoalTreeNode, KrFormModal, CheckinModal, TaskLinkModal, PeriodsTab, ScoreboardTab, ImportModal, ProgressBar, goalsShared.js) · Ngày lập: 24/12/2026 · chấm lại 26/12/2026 00:39 bằng cách đọc mã (chưa thử trên trình duyệt)
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 44 · `/ui` đã Có: 41 · Một phần: 3 · Thiếu: 0 → mức phủ ≈ 97% (Có = 1, Một phần = 0,5) — chấm lại 25/12/2026
-- Không còn dòng nào Thiếu hẳn; chỉ còn 3 dòng Một phần dưới đây.
-- **Dải số liệu còn thiếu hai ô** (dòng 6): hiện 4 ô (số mục tiêu, tiến độ bình quân, "có rủi ro + chệch hướng" gộp chung, đến hạn check-in) — chưa tách ô "đúng hướng" và chưa có ô "chưa check-in" như bản cũ.
-- **Thẻ "Theo phòng" chưa tự chọn sẵn phòng của người dùng** (dòng 7): các khối phòng đã đủ tên phòng, số mục tiêu, tiến độ bình quân và cây riêng, kèm ô lọc phòng, nhưng mặc định vẫn liệt kê mọi phòng chứ không mở sẵn phòng mình quản lý / phòng mình.
-- **Ô "căn chỉnh vào mục tiêu cha" chưa dạng cây** (dòng 16): là danh sách phẳng có nhãn "kỳ: cấp, tên mục tiêu", lọc được bằng chữ và đã loại chính nó cùng con cháu, nhưng không thụt lề theo cây nên chọn cha trong cơ cấu nhiều tầng còn khó nhìn.
+- Số chức năng (dòng bảng mục 2): 44 · `/ui` đã Có: 44 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43
 - **Điểm tốt**: cây căn chỉnh đã dựng đủ (thụt lề theo `parent_id`, thu gọn/mở rộng từng nút và tất cả, thanh tiến độ, mức tự tin, nhãn "Đến hạn check-in"); ô chọn kỳ có trên URL (`?period=`, kèm "Tất cả kỳ đang mở"); quản lý KR trọn vẹn (thêm/sửa/xóa, cập nhật nhanh một KR, KR tự tính theo công việc, liên kết – gỡ – giao việc mới); check-in đúng quyền từng KR và ghi nhận "check-in hộ"; lịch sử check-in, lãnh đạo đánh giá, mục tiêu con, bình luận, tệp đính kèm, chia sẻ riêng; bảng điểm xếp hạng Cá nhân/Phòng có xuất Excel và cấu hình hệ số tạm tính; trang Kỳ mục tiêu đủ tạo – sửa – đóng/mở – khóa cây – xóa; nhập/xuất Excel có bước kiểm tra thử.
 - Tài liệu đối chiếu Base (B-work) ghi nhiều tuyến goals còn "Proxy"; thực tế mã hiện tại đã có tuyến Rust gốc cho tất cả (scoreboard, export, import, lock, review, viewers, liên kết công việc).
+- Không còn dòng Một phần hay Thiếu.
+- Cách chấm: đối chiếu từng dòng giữa giao diện và máy chủ, sau đó vá các chỗ hổng. Trên bản mẫu dữ liệu giả chỉ bấm thử một phần luồng (xem báo cáo gói việc), **chưa thử hết từng dòng**.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
@@ -23,8 +21,8 @@ Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goal
 | 3 | Toàn Ban | Cây mục tiêu cha–con thụt lề theo `parent_id`; thu gọn/mở rộng từng nút; "Thu gọn tất cả / Mở rộng tất cả" | GET /api/goals | **Có** | Sắp xếp: cấp → tên phòng → `sort_order` → id. Mục tiêu có cha không nằm trong danh sách (không được xem) thì hiện như gốc. |
 | 4 | Toàn Ban | Mỗi dòng: huy hiệu cấp, tên (liên kết), phòng, số KR, số mục tiêu con, người phụ trách, thanh tiến độ + %, mức tự tin hoặc trạng thái, nhãn "Đến hạn check-in" | GET /api/goals | **Có** | Trường: `level, title, department_name, kr_count, owner_id/_name, progress, confidence, status, needs_checkin, parent_id`. |
 | 5 | Trang chính | Tìm theo tên mục tiêu, người phụ trách, phòng (không phân biệt dấu); khi tìm thì hiện danh sách phẳng kèm ghi chú "căn chỉnh vào: …" | — (lọc cục bộ) hoặc GET /api/goals?q= | **Có** | |
-| 6 | Trang chính | Dải số liệu: số mục tiêu, tiến độ bình quân, đúng hướng / có rủi ro / chệch hướng, chưa check-in, đến hạn check-in (tính theo thẻ đang xem) | — (tính từ danh sách) | **Một phần** (4 ô: số mục tiêu, tiến độ bình quân, có rủi ro + chệch hướng gộp một ô, đến hạn check-in; thiếu ô "đúng hướng" và ô "chưa check-in") | |
-| 7 | Theo phòng | Chọn phòng (mặc định phòng mình quản lý / phòng mình); mỗi phòng một khối: tên phòng, số mục tiêu, tiến độ bình quân, cây mục tiêu của phòng | GET /api/goals (lọc cục bộ) hoặc ?department_id= | **Một phần** (mỗi phòng một khối đủ tên phòng, số mục tiêu, tiến độ bình quân và cây riêng, kèm ô lọc phòng; chưa tự chọn sẵn phòng người dùng quản lý / phòng mình) | Danh sách phòng: kho dùng chung (Node: /api/directory/*). |
+| 6 | Trang chính | Dải số liệu: số mục tiêu, tiến độ bình quân, đúng hướng / có rủi ro / chệch hướng, chưa check-in, đến hạn check-in (tính theo thẻ đang xem) | — (tính từ danh sách) | **Có** | 7 ô: số mục tiêu, tiến độ bình quân, đúng hướng, có rủi ro, chệch hướng, chưa check-in, đến hạn check-in. |
+| 7 | Theo phòng | Chọn phòng (mặc định phòng mình quản lý / phòng mình); mỗi phòng một khối: tên phòng, số mục tiêu, tiến độ bình quân, cây mục tiêu của phòng | GET /api/goals (lọc cục bộ) hoặc ?department_id= | **Có** | Chọn sẵn phòng mình làm trưởng, lãnh đạo phụ trách hoặc phó, không có thì phòng mình (lấy từ danh bạ); bỏ chọn được. |
 | 8 | Mục tiêu của tôi | Lưới thẻ: mỗi mục tiêu tôi phụ trách hoặc có KR của tôi — tiến độ, mức tự tin, ngày check-in kế tiếp, từng KR (giá trị hiện tại/đích, thanh %), nút **Check-in** ngay trên thẻ | GET /api/goals (`mine`, `krs[]`, `can_checkin`, `next_checkin`) | **Có** | Đây là màn người dùng thường mở hằng tuần. |
 | 9 | Bảng điểm | Bảng xếp hạng Cá nhân / Phòng: hạng, tên, phòng, số mục tiêu, số đã đánh giá, tiến độ, điểm đánh giá bình quân, điểm (ghi "tạm tính" khi chưa đánh giá) | GET /api/goals/scoreboard?period_id=&type=personal\|dept | **Có** | Trả `rows[{key, name, department_name, rank, goal_count, reviewed_count, progress, review_avg, points, provisional, goals[]}]`, `unreviewed_score`. Lỗi quyền → hiện thông báo trong khung rỗng. |
 | 10 | Bảng điểm | Bấm một dòng để mở danh sách mục tiêu của người/phòng đó (tiến độ, điểm đánh giá, điểm) | (cùng dữ liệu) | **Có** | |
@@ -33,7 +31,7 @@ Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goal
 | 13 | Trang chính | Xuất cây mục tiêu của kỳ ra Excel | GET /api/goals/export?period_id= | **Có** | Tải tệp. |
 | 14 | Trang chính | Nhập mục tiêu + KR từ Excel: tải tệp mẫu → chọn tệp → kiểm tra thử (danh sách lỗi hoặc bảng xem trước) → nhập | GET /api/goals/import/template · POST /api/files (Node proxy) · POST /api/goals/import `{file_id, period_id, dry_run}` | **Có** | Kiểm tra thử trả `{errors[], goals, krs, items[]}`; nhập thật trả `{created_goals, created_krs}`. Chỉ khi kỳ đang mở và chưa khóa cây. |
 | 15 | Trang chính | Băng thông báo "cây mục tiêu đã khóa"; ẩn nút Tạo / Nhập khi khóa | meta.periods[].`tree_locked`, `locked_at` | **Có** | |
-| 16 | Tạo mục tiêu | Hộp thoại đầy đủ: tên, kỳ (chỉ kỳ mở), cấp (theo quyền), phòng (khi cấp phòng), người phụ trách, căn chỉnh vào mục tiêu cha (danh sách dạng cây), mô tả, cách tính tiến độ, trọng số, nhắc check-in, phạm vi xem | POST /api/goals | **Một phần** (đủ mọi trường kể cả phòng, người phụ trách, cách tính, trọng số, nhắc check-in, phạm vi xem; riêng ô "căn chỉnh vào mục tiêu cha" là danh sách phẳng có nhãn kỳ + cấp, chưa thụt lề dạng cây) | Thân: `title, period_id, level, department_id, owner_id, parent_id, description, progress_mode (auto/kr/children), weight, checkin_freq (weekly/biweekly/monthly/none), visibility (public/dept/private)`. `level=dept` bắt buộc `department_id` → `/ui` hiện tại lỗi 400. Không có kỳ mở → báo cần tạo kỳ trước. Danh sách cha: GET /api/goals?period_id=all. |
+| 16 | Tạo mục tiêu | Hộp thoại đầy đủ: tên, kỳ (chỉ kỳ mở), cấp (theo quyền), phòng (khi cấp phòng), người phụ trách, căn chỉnh vào mục tiêu cha (danh sách dạng cây), mô tả, cách tính tiến độ, trọng số, nhắc check-in, phạm vi xem | POST /api/goals | **Có** (đủ mọi trường; ô mục tiêu cha xếp theo cây, thụt lề theo độ sâu, lọc bằng chữ, loại chính nó và con cháu) | Thân: `title, period_id, level, department_id, owner_id, parent_id, description, progress_mode (auto/kr/children), weight, checkin_freq (weekly/biweekly/monthly/none), visibility (public/dept/private)`. `level=dept` bắt buộc `department_id`. Không có kỳ mở → báo cần tạo kỳ trước. Danh sách cha: GET /api/goals?period_id=all. |
 | 17 | Sửa mục tiêu | Sửa mọi trường trên (kể cả đổi người phụ trách, đổi mục tiêu cha) | PUT /api/goals/{id} | **Có** | Hiện khi `perm.edit`. Khi đổi cha phải loại chính nó và con cháu khỏi danh sách chọn. |
 | 18 | Chi tiết | Đầu trang: đường dẫn (Mục tiêu › Kỳ › các mục tiêu tổ tiên), cấp, phòng, phụ trách; khối tiến độ cỡ lớn + thanh + trạng thái + mức tự tin + "đến hạn check-in"; check-in gần nhất, kỳ check-in kế tiếp, cách tính; mô tả | GET /api/goals/{id} | **Có** | Trường: `ancestors[], period, last_checkin_at, next_checkin, checkin_freq, progress_mode, tree_locked`. Bản cũ là trang riêng `/goals/:id` — cần URL. 403/404 → trang báo không có quyền / không tìm thấy. |
 | 19 | Chi tiết | Cột thông tin: kỳ (ngày), cấp, phòng, người phụ trách, người tạo, căn chỉnh vào, trọng số, nhắc check-in, phạm vi xem + danh sách người được chia sẻ riêng | GET /api/goals/{id} | **Có** | `creator_name, weight, visibility, viewers[]`. |
@@ -87,7 +85,7 @@ Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goal
 | Danh sách "quá 7 ngày chưa check-in" của tôi / phòng tôi | Lark OKR | Vừa | Đã có cờ `needs_checkin` trên từng mục tiêu; chỉ cần bộ lọc ở giao diện. |
 | Sao chép khung mục tiêu từ kỳ trước | Lark OKR (docs/lark/goals.md) | Vừa | Máy chủ chưa có; tạm dùng Xuất Excel kỳ trước → Nhập Excel kỳ mới. |
 
-## 5. Thứ tự làm đề nghị
-1. Tách dải số liệu: thêm ô "đúng hướng" và "chưa check-in" (dòng 6).
-2. Thẻ Theo phòng chọn sẵn phòng mình quản lý / phòng mình (dòng 7).
-3. Ô "căn chỉnh vào mục tiêu cha" thụt lề dạng cây (dòng 16).
+## 5. Việc còn lại
+
+Không còn dòng thiếu theo bảng mục 2. Việc còn lại: thử trên trình duyệt từng dòng chưa bấm tới, gồm xuất tệp, hộp in và khổ màn hình hẹp.
+

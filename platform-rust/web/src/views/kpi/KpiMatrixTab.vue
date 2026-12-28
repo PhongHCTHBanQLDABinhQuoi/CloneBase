@@ -6,15 +6,19 @@
     </div>
     <StateView :state="view.state" :message="view.message" @retry="load">
       <template v-if="data">
-        <p class="faint">{{ data.period_label }} · Đánh giá tiềm năng theo năm {{ data.year }}</p>
+        <p class="faint">{{ data.period_label }} · Đánh giá tiềm năng theo năm {{ data.year }} · {{ data.people.filter((p) => p.box).length }}/{{ data.people.length }} người đã đủ dữ liệu</p>
         <div class="kpi-matrix">
           <div v-for="c in data.cells" :key="c.key" class="kpi-cell">
             <b>{{ c.label }} ({{ c.users.length }})</b>
             <div class="faint">Tiềm năng {{ data.potential[c.potential] }} · Hiệu suất {{ data.perf[c.perf] }}</div>
             <div class="faint">{{ c.hint }}</div>
-            <div v-for="u in c.users" :key="u">{{ nameOf(u) }}</div>
+            <div v-for="u in c.users" :key="u" class="kpi-chip" :title="tipOf(u)">{{ nameOf(u) }}<b v-if="byId.get(u)?.score != null"> · {{ num(byId.get(u).score) }}</b></div>
           </div>
         </div>
+        <BaseCard v-if="data.people.some((p) => !p.box)" class="kpi-block">
+          <h3>Chưa đủ dữ liệu ({{ data.people.filter((p) => !p.box).length }})</h3>
+          <span v-for="p in data.people.filter((x) => !x.box)" :key="p.user_id" class="kpi-chip">{{ p.full_name }} — {{ p.score == null ? 'thiếu điểm' : 'chưa chấm tiềm năng' }}</span>
+        </BaseCard>
         <div class="table-wrap">
           <table class="kpi-table">
             <thead><tr><th>Họ và tên</th><th class="r">Điểm</th><th>Xếp loại</th><th>Tiềm năng</th><th>Ghi chú</th><th /></tr></thead>
@@ -54,6 +58,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StateView from '@/components/shared/StateView.vue';
+import BaseCard from '@/components/ui/BaseCard.vue';
 import { kpiApi } from '@/api/kpi';
 import { fmtDate } from '@/utils/format';
 import { num, rankLabel, useLoad, useRun } from './kpiShared';
@@ -72,8 +77,12 @@ const { data, view, load } = useLoad(async () => {
   for (const p of r.people) draft[p.user_id] = { level: p.potential ?? null, note: p.potential_note || '' };
   return r;
 });
-const names = computed(() => new Map((data.value?.people || []).map((p) => [p.user_id, p.full_name])));
-const nameOf = (id) => names.value.get(id) || `#${id}`;
+const byId = computed(() => new Map((data.value?.people || []).map((p) => [p.user_id, p])));
+const nameOf = (id) => byId.value.get(id)?.full_name || `#${id}`;
+const tipOf = (id) => {
+  const p = byId.value.get(id);
+  return p ? [p.department_name, p.score != null ? `điểm ${num(p.score)}` : '', p.potential_note].filter(Boolean).join(' · ') : '';
+};
 const history = ref(null);
 async function showHistory(p) { await run(async () => { history.value = await kpiApi.matrixHistory(p.user_id); }); }
 async function save() {
@@ -82,3 +91,7 @@ async function save() {
 }
 onMounted(load);
 </script>
+
+<style scoped>
+.kpi-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--r-pill); font-size: 12.5px; }
+</style>

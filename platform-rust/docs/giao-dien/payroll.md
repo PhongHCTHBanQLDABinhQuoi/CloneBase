@@ -1,14 +1,14 @@
 # Giao diện `payroll` — Lương : đối chiếu cũ ↔ `/ui` ↔ API
 
-> Tệp cũ: public/js/modules/payroll.js (1390 dòng) · Tệp mới: views/PayrollView.vue + views/payroll/{PeriodsTab, PeriodDetail, PeriodModals, ImportModal, PrintOverlay, MySlipsTab, SlipSheet, AdvancesTab, InquiriesTab, TaxTab, ConfigTab, ParamsEditor, TemplateEditor, StateBlock}.vue + payrollApi.js, payrollUtil.js (≈3.780 dòng; không còn payrollSample.js) · Ngày lập: 24/12/2026 · chấm lại 25/12/2026 trên giao diện đã làm lại
+> Tệp cũ: public/js/modules/payroll.js (1390 dòng) · Tệp mới: views/PayrollView.vue + views/payroll/{PeriodsTab, PeriodDetail, PeriodModals, ImportModal, PrintOverlay, MySlipsTab, SlipSheet, AdvancesTab, InquiriesTab, TaxTab, ConfigTab, ParamsEditor, TemplateEditor, StateBlock}.vue + payrollApi.js, payrollUtil.js (≈3.780 dòng; không còn payrollSample.js) · Ngày lập: 24/12/2026 · chấm lại 26/12/2026 00:39 bằng đọc mã
 
 > **Lưu ý phạm vi (đọc trước):** `CLAUDE.md` (lệnh thường trực số 4) và `docs/song-song/ANTIGRAVITY-thiet-ke.md` quy định Antigravity **không được chạm phân hệ lương / dữ liệu cá nhân**. Tài liệu này chỉ mô tả chức năng và hợp đồng API, không chứa dữ liệu thật; nhưng việc giao công cụ nào dựng lại giao diện `payroll` là quyết định của người phụ trách, không mặc nhiên theo các phân hệ khác.
 
 ## 1. Tóm tắt
-- Số chức năng (dòng bảng mục 2): 81 · `/ui` đã Có: 81 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 01:00
-- Còn dở: dòng 4, 17, 40, 45, 47, 60, 75 (xem mục 5).
+- Số chức năng (dòng bảng mục 2): 81 · `/ui` đã Có: 81 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 01:00
+- Không còn dòng dở; 7 dòng 4, 17, 40, 45, 47, 60, 75 đã được bổ sung.
 - Đợt bổ sung 25/12/2026 đã làm: lưới sửa trực tiếp và bộ lọc của bảng lương, thêm người có chọn, nhập tệp CSV, thẻ kỳ nguồn, thẻ ước tính quyết toán thuế năm, xem phiếu từ thắc mắc, lọc nhanh quyết toán, tùy chọn in bảng lương / phiếu hàng loạt, tính thử và hướng dẫn công thức khi soạn mẫu.
-- **Cách kiểm:** thử trên bản mẫu dữ liệu giả; phần xuất tệp chuyển khoản, xuất Excel và hộp in của trình duyệt chưa thử lại trong đợt này.
+- **Cách kiểm:** lần chấm 26/12/2026 chỉ đọc mã giao diện và tuyến Rust, **chưa thử trên trình duyệt**; phần xuất tệp chuyển khoản, xuất Excel và hộp in của trình duyệt cũng chưa thử.
 - **Chế độ xem mẫu:** `payrollSample.js` đã bị bỏ. Mở `/ui?preview=sample` chỉ đặt `auth.previewMode` và chặn **mọi** lệnh gọi máy chủ ở `api/client.js` (ném `ApiError` mã 0), nên các màn của phân hệ lương chỉ hiện trạng thái lỗi / rỗng — không có dữ liệu giả nào trộn vào dữ liệu thật.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -146,7 +146,6 @@ Yêu cầu chung cho mọi màn: đủ ba trạng thái tải / rỗng / lỗi; 
 Ghi chú: xuất .xlsx (bảng lương, bảng kê thuế) và tệp chuyển khoản **đã có**, chỉ là Rust kiểm quyền rồi nhờ Node dựng tệp — không tính là thiếu chức năng. Mockup `mockups/payroll.html` chỉ là vỏ 4 ô giữ chỗ, không có bố cục chi tiết để bám theo.
 
 ## 5. Việc còn lại
-1. Dòng 40: chân phiếu lương (đơn vị tiền, ngày gửi, lời nhắc riêng tư) trên màn hình và bản in.
-2. Dòng 75: khóa ô giá trị và hiện mức hiện hành với hằng số liên kết cấu hình.
-3. Dòng 45, 47: dòng cộng năm; người đánh dấu ủy quyền và thời điểm.
-4. Dòng 4, 17, 60: mốc thời gian theo trạng thái; lần cập nhật dữ liệu nguồn luôn hiện; cột số kỳ, người phụ thuộc và nhãn "được miễn" trong bảng quyết toán.
+
+Không còn dòng thiếu theo bảng mục 2. Việc còn lại: thử trên trình duyệt từng dòng chưa bấm tới, gồm xuất tệp, hộp in và khổ màn hình hẹp.
+

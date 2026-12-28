@@ -299,7 +299,8 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/payroll/periods/{id}", get(m::period_get).put(m::period_put).delete(m::period_delete))
         .route("/api/payroll/periods/{id}/refresh", post(m::period_refresh))
         .route("/api/payroll/periods/{id}/constants", put(m::period_constants))
-        .route("/api/payroll/periods/{id}/rows", post(m::rows_add))
+        // GET không có thật: trả đúng 404 như bản gốc, không để axum trả 405.
+        .route("/api/payroll/periods/{id}/rows", post(m::rows_add).get(|| async { notf("API không tồn tại") }))
         .route("/api/payroll/periods/{id}/rows/{row_id}", put(m::row_put).delete(m::row_delete))
         .route("/api/payroll/periods/{id}/import/preview", post(m::import_preview))
         .route("/api/payroll/periods/{id}/import", post(m::import_do))

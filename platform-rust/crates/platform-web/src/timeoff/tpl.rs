@@ -520,7 +520,7 @@ pub async fn template_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: Head
     }
     let codes = clean_codes(db, b.get("type_codes").unwrap_or(&Value::Null)).await;
     let is_default = truthy(&b, "is_default");
-    let active = if b.get("active").map(|v| v == &json!(0)).unwrap_or(false) { 0i64 } else { 1 };
+    let active = if b.get("active").map(|v| v == &json!(0) || v == &json!(false)).unwrap_or(false) { 0i64 } else { 1 };
     let fid = i_of(&f, "id").unwrap_or(file_id);
     if is_default {
         e(exec(db, "UPDATE to_templates SET is_default = 0", &[]).await)?;

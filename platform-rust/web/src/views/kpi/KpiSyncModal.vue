@@ -4,13 +4,15 @@
       <input v-model="month" type="month" aria-label="Tháng" @change="load" />
       <DeptSelect v-model="dept" class="kpi-select" @update:model-value="load" />
     </div>
+    <p class="faint">Nguồn: <span v-for="(ok, k) in data?.available || {}" :key="k" style="margin-right: 10px">{{ SOURCES[k] || k }}: {{ ok ? 'sẵn sàng' : 'chưa có dữ liệu' }}</span></p>
     <StateView :state="view.state" :message="view.message" title="" @retry="load">
       <div class="table-wrap">
         <table class="kpi-table">
-          <thead><tr><th><input type="checkbox" :checked="allOn" aria-label="Chọn tất cả" @change="toggleAll" /></th><th>Ngày</th><th>Người</th><th>Đề xuất</th><th class="r">Trừ/lần</th></tr></thead>
+          <thead><tr><th><input type="checkbox" :checked="allOn" aria-label="Chọn tất cả" @change="toggleAll" /></th><th>Nguồn</th><th>Ngày</th><th>Người</th><th>Đề xuất</th><th class="r">Trừ/lần</th></tr></thead>
           <tbody>
             <tr v-for="x in items" :key="x.source_ref">
               <td><input v-model="picked" type="checkbox" :value="x.source_ref" :aria-label="`Chọn ${x.full_name}`" /></td>
+              <td>{{ SOURCES[x.source] || x.source }}<div v-if="x.existing_id"><StatusChip tone="review">Cập nhật</StatusChip></div></td>
               <td>{{ fmtDate(x.date) }}</td>
               <td>{{ x.full_name }}<div class="faint">{{ x.department_name }}</div></td>
               <td>{{ x.label }}<div class="faint">{{ x.description }}</div><div v-if="x.note" class="kpi-warn">{{ x.note }}</div></td>
@@ -34,12 +36,14 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
 import StateView from '@/components/shared/StateView.vue';
+import StatusChip from '@/components/ui/StatusChip.vue';
 import { kpiApi } from '@/api/kpi';
 import { fmtDate } from '@/utils/format';
 import { num, useLoad, useRun } from './kpiShared';
 
 const props = defineProps({ initialMonth: { type: String, required: true } });
 const emit = defineEmits(['close', 'saved']);
+const SOURCES = { meeting: 'Lịch họp', meetings: 'Lịch họp', task: 'Công việc', tasks: 'Công việc', attendance: 'Chấm công' };
 const { busy, run, toast } = useRun();
 const month = ref(props.initialMonth);
 const dept = ref(null);

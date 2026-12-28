@@ -18,7 +18,7 @@
           <KpiCompareTab v-else-if="tab === 'compare'" :meta="meta" />
           <KpiMatrixTab v-else-if="tab === 'matrix'" />
           <KpiRulesTab v-else-if="tab === 'rules'" :meta="meta" />
-          <KpiHomeTab v-else :statuses="meta.statuses" />
+          <KpiHomeTab v-else :statuses="meta.statuses" :meta="meta" />
         </div>
       </template>
     </StateView>
@@ -62,7 +62,7 @@ const tabs = computed(() => {
   const p = meta.value?.perms || {};
   return [
     { key: 'home', label: 'Của tôi' },
-    { key: 'periods', label: 'Kỳ đánh giá' },
+    ...(p.viewAll || p.manage || p.managedDeptIds?.length ? [{ key: 'periods', label: 'Kỳ đánh giá' }] : []),
     { key: 'violations', label: 'Sổ vi phạm' },
     { key: 'quarter', label: 'Tổng hợp quý' },
     { key: 'annual', label: 'Đánh giá năm' },
