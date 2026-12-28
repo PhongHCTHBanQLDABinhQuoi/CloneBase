@@ -334,8 +334,30 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
     let user = rbac::load_user(db, uid).await.map_err(db_err)?.ok_or_else(challenge_expired)?;
     let left = count(db, "SELECT COUNT(*) FROM user_backup_codes WHERE user_id = ? AND used_at IS NULL", &[P::I(uid)]).await;
     let cookie = crate::auth::session_cookie(&token, st.cookie_secure, remember);
-    let mut out = json!({ "id": user.id, "username": user.username, "perms": user.perms });
+    // Node (`server/core/routes.js:109`) tra `{ user: publicUser(out.user), nav, backup_remaining }` cho BUOC 2,
+    // y het buoc 1. Ban Rust truoc day chi tra PHANG dung ba truong {id, username, perms}: thieu ca khoa `user`
+    // long, `full_name`, `title`, `is_admin` va `must_change_password`. Hau qua: ai BAT xac thuc hai lop thi dang
+    // nhap xong khong doc duoc `must_change_password` => bo qua buoc doi mat khau => `gate_decision` chan 403
+    // `MUST_CHANGE_PASSWORD` o moi tuyen `/api/*`. Cung mot lop lech voi buoc 1, nhung chi lo ra voi tai khoan
+    // 2FA nen khong bo kiem hop dong nao cham toi - lane 3 dot 4 neu ro la CHUA AI KIEM thay vi ghi bua la dat.
+    //
+    // `must_change_password` tinh theo cach cua `/api/auth/me` (`auth.rs:584`): cot CSDL HOAC `policy::expired`,
+    // tuc khop dung dieu kien ma `gate_decision` dung de chan. Buoc 1 hien chi doc cot CSDL (`auth.rs:273`) nen
+    // tai khoan het han mat khau theo chinh sach van bao `false` roi dinh 403 - do la muc con treo cua lane 1,
+    // khong sua o day de khoi dung vao khoi ma ho dang giu.
+    let (full_name, title) = crate::auth::load_profile(db, uid).await;
+    let acc = crate::auth::account_state(db, uid).await;
+    let mut out = crate::auth::with_user_key(json!({
+        "id": user.id,
+        "username": user.username,
+        "full_name": full_name,
+        "title": title,
+        "is_admin": user.is_admin,
+        "perms": user.perms,
+        "must_change_password": acc.must_change,
+    }));
     if method == "backup_code" {
+        // Node de `backup_remaining` o CAP GOC, khong nam trong khoi `user`.
         out["backup_remaining"] = json!(left);
     }
     Ok((jar.add(cookie), Json(out)).into_response())

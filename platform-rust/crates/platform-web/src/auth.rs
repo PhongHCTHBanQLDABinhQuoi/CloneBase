@@ -107,7 +107,7 @@ pub(crate) struct Account {
 /// Đường dẫn lõi tài khoản khách luôn dùng được (khớp `GUEST_CORE` của Node).
 const GUEST_CORE: &[&str] = &["auth", "me", "events", "directory", "notifications", "files", "comments", "search", "home", "avatars", "groups", "meta"];
 
-async fn account_state(pg: &sqlx::SqlitePool, uid: i64) -> Account {
+pub(crate) async fn account_state(pg: &sqlx::SqlitePool, uid: i64) -> Account {
     // Cột của Node (account_type, allowed_modules, expires_at, totp_secret) có thể chưa tồn tại trên CSDL chưa từng
     // chạy Node ⇒ truy vấn lỗi thì coi là tài khoản thường (các cột đó khi ấy cũng chưa có dữ liệu để vi phạm).
     type Row = (Option<String>, Option<String>, Option<i64>, i64, i64, Option<String>);
@@ -215,7 +215,7 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
 
 /// Nạp `full_name` + `title` (hiển thị trên AppShell) cho response auth.
 /// Giao diện Vue đọc response **phẳng** (`user.value = me`), nên KHÔNG bọc `{user:{…}}`.
-async fn load_profile(pg: &sqlx::SqlitePool, id: i64) -> (String, Option<String>) {
+pub(crate) async fn load_profile(pg: &sqlx::SqlitePool, id: i64) -> (String, Option<String>) {
     sqlx::query_as::<_, (String, Option<String>)>(
         "SELECT full_name, title FROM users WHERE id = ?",
     )
@@ -321,7 +321,11 @@ pub async fn login(
 
     // Tài khoản đã bật xác thực hai lớp: đúng mật khẩu CHƯA đủ để có phiên (trước WAVE 8.7 cổng Rust tạo phiên
     // ngay ở đây ⇒ bỏ qua bước 2). Khớp `auth.login` của Node: ghi một dòng `login_challenges` (id = SHA-256 của
-    // mã, hạn 5 phút) và trả `{twofa_required, challenge}`; bước 2 `/api/auth/login/2fa` do Node kiểm mã và mở phiên.
+    // mã, hạn 5 phút) và trả `{twofa_required, challenge}`. Bước 2 `/api/auth/login/2fa` do **chính bản Rust**
+    // phục vụ, KHÔNG phải Node: `account.rs:37` đăng ký tuyến, `account.rs:263` làm trọn (đếm tần suất, kiểm mã,
+    // `create_session`, ghi `login_history`, ghi kiểm toán), và `main.rs:410` gộp `account::routes()` KHÔNG kèm cờ
+    // nào — không nằm sau `PORTED_CORE`. Nên hễ cổng Rust đứng trước thì bước 2 là của Rust, bất kể
+    // `PORTED_MODULES`. Chú thích cũ ghi "do Node" là SAI; ai rà bảo mật mà tin nó sẽ bỏ qua đúng tuyến cần soi.
     // Lỗi khi đọc cờ ⇒ coi như ĐANG bật (đóng khi hỏng); chỉ CSDL chưa có cột (chưa từng chạy Node) mới bỏ qua.
     let has_totp_col: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = 'totp_secret'")
         .fetch_one(&st.pg)
@@ -430,7 +434,7 @@ pub async fn login(
 /// CHỈ dùng cho `login`. `/api/auth/me` lệch y hệt nhưng do **lane 3 (`gate/training`, commit `d7965dd`)**
 /// vá — bản của lane 3 còn thêm 4 trường `publicUser` nên phong phú hơn. Lane 1 cố ý KHÔNG đụng `me` để
 /// hai nhánh không chồng lấn khối mã khi gộp. Gộp xong có thể cho `me` dùng lại hàm này.
-fn with_user_key(flat: Value) -> Value {
+pub(crate) fn with_user_key(flat: Value) -> Value {
     let mut out = flat.clone();
     if let Some(m) = out.as_object_mut() {
         m.insert("user".into(), flat);
