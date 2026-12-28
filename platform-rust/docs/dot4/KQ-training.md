@@ -180,6 +180,17 @@ mã rồi gạch cả hai, không xóa dòng cũ mà để nguyên có gạch k�
   `MUST_CHANGE_PASSWORD`. Chính nhánh ấy gây ra các ca 403 lane 1 gặp ở `hrm`/`ipm-gpmb`, tức có bằng
   chứng đo được chứ không chỉ đọc mã.
 
+- Mục 3 "gateway không boot trên DB do Node mới tạo" — **đã xử lý**, gạch sau khi lane 1 đưa bằng
+  chứng. `platform-core/src/migrate.rs` không dùng `sqlx::migrate!().run()` mà tự quản
+  `_sqlx_migrations`, bỏ qua đúng hai lỗi lành tính `"duplicate column name"` / `"already exists"` khi
+  áp migration chưa ghi nhận (`is_benign`, `apply_tolerant`), mọi lỗi khác vẫn nổi lên.
+  **Tôi đo lại trên chính nhật ký các lượt gate của mình chứ không chép số của lane 1**: `gate-mod.ps1`
+  chạy đúng kịch bản đó — Node tạo + gieo `app.db` trước, Rust lên sau trên cùng tệp, không có bước
+  bỏ cột trùng nào. Mọi lượt: `rust.err.log` rỗng, **52** dòng "đã áp migration" từ 1 (node core) tới
+  701 (goi7 du an dat dai), **0** lần `dep_mode` hay `duplicate column`, cổng lên bình thường. Trùng
+  khít số lane 1 đo bằng bộ dựng riêng của họ — hai phép đo độc lập.
+  Không ghi "vá từ WAVE nào" vì **không ai truy được** bộ chạy khoan dung có trước hay sau 14/12.
+
 `HRM-H3.md` không thuộc lane nào trong đợt này và không nhánh lane nào đang sửa nó (đã kiểm bằng
 `git diff --name-only origin/main origin/gate/*`), nên sửa ở đây không chọi ai. Đây là **sửa tài liệu,
 không động mã**, và theo hướng an toàn: nói rằng phép kiểm **có** tồn tại. Mục 3 (migration trùng cột)
